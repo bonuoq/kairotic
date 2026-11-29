@@ -209,7 +209,17 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
   })();
   const tenth = (t) => Math.min(9, Math.floor(10 * t / Math.max(1, n - 1)));
   // (with `continuo`, the chorale thread's tables in place of the chord, the vertical, the moves and the cadence)
-  const CC = continuo ? continuoCosters(continuo) : null, KC = CC ? { major: kindCoster(tables.major), minor: kindCoster(tables.minor) } : null;
+  // (which kind of chord a figure over a degree is: continuo.mjs's BACH_DEGREE_CHORD_KIND where given — so a V/V over ②
+  // is not ii's —, under-tables.mjs's otherwise)
+  const kindOfTable = (m) => {
+    const K = continuo && continuo.BACH_DEGREE_CHORD_KIND && continuo.BACH_DEGREE_CHORD_KIND[m], cols = continuo && continuo.BACH_DEGREE_CHORD && continuo.BACH_DEGREE_CHORD[m].chords;
+    if (!K || !cols) return kindCoster(tables[m]);
+    return (bassRel, figure, kind) => {
+      const row = (K[bassRel] || [])[cols.indexOf(figure)] || {}, z = Object.values(row).reduce((a, b) => a + b, 0);
+      return Math.log(z + 1) - Math.log((row[kind] || 0) + 0.5);
+    };
+  };
+  const CC = continuo ? continuoCosters(continuo) : null, KC = CC ? { major: kindOfTable("major"), minor: kindOfTable("minor") } : null;
   if (CC) Object.assign(W, { chord: 0.6, kind: 1, vertical: 0.4, pair: 0.6, leap: 0.5, cadence: 0.7, cadenceSteps: 0.5, sameChord: 1, dissonance: 1, ...weights });
   const fer = Array.from({ length: n }, (_, t) => (fermata ? !!fermata[t] : t === n - 1));
   // the local keys: the chorale's and those Bach goes to from it (KEY_MOVES), or the chorale's alone
