@@ -100,7 +100,10 @@ function coster(table, alpha = 0.5) {
   return (k) => m.get(String(k)) ?? unseen;
 }
 const costersOf = (T) => ({
-  vertical: coster(T.vertical), motion: coster(T.motion), move: coster(Object.fromEntries(Object.entries(T.move).filter(([k]) => k !== "0"))), chord: coster(T.chord), end: coster(T.end),
+  vertical: coster(T.vertical), motion: coster(T.motion), move: coster(Object.fromEntries(Object.entries(T.move).filter(([k]) => k !== "0"))),
+  // (a leap's size among the leaps: −log P(size | a leap of a 3rd or more), the commonest 0 — so it shapes which leap,
+  // not whether: a 3rd Bach's commonest)
+  leap: (() => { const L = Object.fromEntries(Object.entries(T.move).filter(([k]) => Number(k) >= 3)), c = coster(L), m = Math.min(...Object.keys(L).map(c)); return (k) => c(k) - m; })(), chord: coster(T.chord), end: coster(T.end),
   endChord: coster(T.endChord), held: { strong: coster(T.held.strong), weak: coster(T.held.weak) }, start: coster(T.start),
 });
 /** The chords over each bass degree Bach uses at least `min` times, by mode: [{bassRel, figure, kind}]. */
@@ -223,7 +226,7 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
     };
   };
   const CC = continuo ? continuoCosters(continuo) : null, KC = CC ? { major: kindOfTable("major"), minor: kindOfTable("minor") } : null;
-  if (CC) Object.assign(W, { chord: 0.6, kind: 1, vertical: 0.4, pair: 0.6, leap: 0.5, cadence: 0.7, cadenceSteps: 0.5, sameChord: 1, dissonance: 1, ...weights });
+  if (CC) Object.assign(W, { chord: 0.6, kind: 1, vertical: 0.4, pair: 0.6, leap: 3, cadence: 0.7, cadenceSteps: 0.5, sameChord: 1, dissonance: 1, ...weights });
   const fer = Array.from({ length: n }, (_, t) => (fermata ? !!fermata[t] : t === n - 1));
   // the local keys: the chorale's and those Bach goes to from it (KEY_MOVES), or the chorale's alone
   const M = KEY_MOVES[hm], rels = V.keys === false ? [hm === "minor" ? "0m" : "0M"] : Object.keys(M);
@@ -340,7 +343,7 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
     const mode = z.ch.mode, Cm = C[mode];
     // (the bass's move: held or not by the beat, how far among the moves)
     let c = z.u;
-    if (CC) c += W.pair * CC[mode].pair(s - s0, d) + (ad > 2 ? W.leap * Cm.move(Math.min(13, ad)) : 0);
+    if (CC) c += W.pair * CC[mode].pair(s - s0, d) + (ad > 2 ? W.leap * Cm.leap(Math.min(13, ad)) : 0);
     else {
       c += (ad ? W.move * Cm.move(Math.min(13, ad)) : 0) + W.motion * Cm.motion(!ds && !db ? "static" : !ds || !db ? "oblique" : ds === db ? "similar" : "contrary");
       c += W.held * Cm.held[strong[t] ? "strong" : "weak"](d === 0 ? "held" : "moved");
@@ -351,7 +354,9 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
     // (a secondary dominant — an applied dominant in the chorale's key — goes to its chord, or stays itself)
     if (W.resolve && a.ch.fnHome && a.ch.fnHome.fn === "A" && !(a.ch.root === z.ch.root && a.ch.kind === z.ch.kind) &&
         !(a.ch.fnHome.targets || [a.ch.fnHome.target]).includes(z.ch.root)) c += W.resolve;
-    if (a.ch.root === z.ch.root && a.ch.kind === z.ch.kind && a.ki === z.ki) c += W.sameChord;
+    // (the same chord struck again over the same bass: dearer; over a moving bass — I to I6, IV to IV6, where Bach's
+    // bass goes by a 3rd — not)
+    if (d === 0 && a.ch.root === z.ch.root && a.ch.kind === z.ch.kind && a.ki === z.ki) c += W.sameChord;
     // (the leading tone in the bass of a dominant goes up)
     if (a.ch.fn && a.ch.fn.fn === "D" && mod(a.b - tonicPc(KEYS[a.ki].key), 12) === 11 && d !== 1) c += W.leading;
     // (the cadence: with BACH_CADENCE_STEPS each of the last three steps into the fermata by its own pairs — degrees
