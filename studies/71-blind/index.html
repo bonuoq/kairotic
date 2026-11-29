@@ -146,8 +146,12 @@ input[type="text"] { font: 13px var(--f-ui); color: var(--ink); background: var(
       theirs. <b>The deck</b> also counts the bridges <code>bach-4</code> could not fill — no inner voices by its rules
       over those outer voices — by variant. <b>A deck of whole phrases</b> (Study 76 · continuo) puts against Bach's phrase
       one written under his soprano alone: a figured bass (Study 63's <code>under.mjs</code>) and its voices
-      (<code>bach-4</code>, the figures as a wish), its variants the bass's layers (<code>continuo</code> all on,
-      <code>continuo-no-keys</code>, <code>continuo-no-functions</code>); only the phrases its tables were not counted on.
+      (<code>bach-4</code>, the figures as a wish); only the phrases its tables were not counted on. Its variants are
+      strategies of generation: <code>continuo</code> (the bass drawn as a bridge, every way to the end weighed),
+      <code>continuo-ends</code> (the same, its first and last quarters in Bach's local keys), <code>left-to-right</code>
+      (Bach's keys at the ends, the bass drawn quarter by quarter without looking ahead) and <code>bach-bass</code>, the
+      control (Bach's own bass, chords and keys, our inner voices over them); an earlier deck's were the bass's layers
+      (<code>continuo-no-keys</code>, <code>continuo-no-functions</code>).
       The phrases are from Craig Sapp's edition of the chorales (CC BY-NC-SA 4.0).</p></section>
   </div>
 </div>
@@ -268,6 +272,8 @@ function showScore() {
 function showDeck() {
   const D = st.deck;
   $("deck-n").textContent = `${D.trials.length} trials, the same for every listener (seed ${D.seed})`;
+  // (a session's size by the deck's variants)
+  for (const o of $("per").options) o.textContent = `${+o.value * V().length} (${o.value} a variant)`;
   $("deck").innerHTML = `<tr><th>variant</th><th>trials</th><th>phrases tried</th><th>${D.kind === "continuo" ? "realized" : "filled by bach-4"}</th></tr>` +
     V().map((v) => `<tr><td>${v}</td><td>${D.trials.filter((t) => t.variant === v).length}</td><td>${D.tried[v].tried}</td><td>${pct(D.tried[v].filled / D.tried[v].tried)}</td></tr>`).join("");
   const top = Object.entries(D.failures).sort((a, b) => b[1] - a[1]).slice(0, 3);

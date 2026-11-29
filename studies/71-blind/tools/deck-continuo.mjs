@@ -2,19 +2,25 @@
 // Study 71 · blind: a deck of whole phrases (Study 76 · continuo), drawn once and kept, so every listener hears the
 // same trials: Bach's soprano given, a figured bass written under it (Study 63's under.mjs on @kairotic/rules'
 // continuo.mjs) and the voices that play it (bach-4, the figures as a wish), against Bach's own phrase.
-//   node studies/71-blind/tools/deck-continuo.mjs [per variant] [seed] [out] [unresolved: "keep" to keep them]
+//   node studies/71-blind/tools/deck-continuo.mjs [per variant] [seed] [out] [unresolved: "keep" to keep them] [set: strategies | layers]
 // A phrase of Bach's whose quarters leave a dissonance unresolved — its resolution in the eighths the deck does not
 // play (bach-4 refuses it, read in quarters, on a dissonance rule) — is left out, so his phrase does not sound wrong for
 // lack of them; the deck lists them (`unresolved`), and with "keep" they are in it again (when both sides have eighths).
 // Only the phrases the tables were not counted on (every fifth chorale), no longer than 16 quarters, each phrase once
-// in the deck. Variants: continuo (every layer of the bass on), continuo-no-keys (every quarter in the chorale's key),
-// continuo-no-functions. Writes studies/_shared/chorales/deck.json (adapted from phrases.json: CC BY-NC-SA 4.0).
+// in the deck. Variants, the strategies of generation (each Bach's soprano throughout):
+//   continuo        the bass drawn as a bridge (every way to the end weighed), in the chorale's key, the voices on it
+//   continuo-ends   the same, its first and last quarters in Bach's local keys
+//   left-to-right   Bach's keys at the ends too, but the bass drawn quarter by quarter, each by its cost from the one
+//                   before alone (the end seen only to keep a way to it open), as a chain without lookahead
+//   bach-bass       the control: Bach's own bass, chords and local keys, our inner voices over them
+// ("strategies"; "layers" for the deck of the bass's layers before: continuo, continuo-no-keys, continuo-no-functions)
+// Writes studies/_shared/chorales/deck.json (adapted from phrases.json: CC BY-NC-SA 4.0).
 import { readFileSync, writeFileSync } from "node:fs";
-import { realize, isHeldOut } from "../../76-continuo/kairotic/realize.mjs";
+import { realize, realizeOnBach, isHeldOut } from "../../76-continuo/kairotic/realize.mjs";
 import { rng, bachOf } from "../kairotic/blind.mjs";
 import { fromOuter } from "../kairotic/rules.mjs";
 
-const per = +(process.argv[2] || 40), seed = +(process.argv[3] || 76), out = process.argv[4] || "studies/_shared/chorales/deck.json", keep = process.argv[5] === "keep";
+const per = +(process.argv[2] || 40), seed = +(process.argv[3] || 76), out = process.argv[4] || "studies/_shared/chorales/deck.json", keep = process.argv[5] === "keep", set = process.argv[6] || "strategies";
 
 // (Bach's phrase read in quarters by bach-4: the dissonance rule it breaks first, or null)
 const DISSONANCE = /dissonan|suspension|prepared|held into|resolves|7th|passes by step/;
@@ -27,19 +33,24 @@ export function unresolved(p) {
   return j !== null && DISSONANCE.test(String(j)) ? String(j) : null;
 }
 const P = JSON.parse(readFileSync("studies/_shared/chorales/phrases.json", "utf8"));
-const VARIANTS = { continuo: "all", "continuo-no-keys": "no-keys", "continuo-no-functions": "no-functions" };
+const SETS = {
+  strategies: { continuo: (p, r) => realize(p, { r }), "continuo-ends": (p, r) => realize(p, { r, ends: "bach" }),
+                "left-to-right": (p, r) => realize(p, { r, ends: "bach", lookahead: false }), "bach-bass": (p, r) => realizeOnBach(p, { r }) },
+  layers: { continuo: (p, r) => realize(p, { r }), "continuo-no-keys": (p, r) => realize(p, { variant: "no-keys", r }), "continuo-no-functions": (p, r) => realize(p, { variant: "no-functions", r }) },
+};
+const VARIANTS = SETS[set];
 const r = rng(seed), t0 = Date.now();
 const candidates = P.phrases.filter((p) => isHeldOut(p) && p.satb.length <= 16), left = [];
 const ids = keep ? candidates : candidates.filter((p) => { const w = unresolved(p); if (w) left.push({ phrase: p.id, why: w }); return !w; });
 for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
 const trials = [], tried = Object.fromEntries(Object.keys(VARIANTS).map((v) => [v, { tried: 0, filled: 0 }])), failures = {};
 let next = 0;
-for (let k = 0; k < per; k++) for (const [v, under] of Object.entries(VARIANTS)) {
+for (let k = 0; k < per; k++) for (const [v, make] of Object.entries(VARIANTS)) {
   let done = false;
   while (!done && next < ids.length) {
     const p = ids[next++];
     tried[v].tried++;
-    const x = realize(p, { variant: under, r });
+    const x = make(p, r);
     if (!x.satb) { const w = String(x.fail).replace(/quarter \d+/, "quarter #").replace(/\d+/g, "#"); failures[w] = (failures[w] || 0) + 1; continue; }
     tried[v].filled++;
     trials.push({ id: `${p.id}/${v}/0`, phrase: p.id, variant: v, draw: 0, title: p.title, bwv: p.bwv, key: p.key, strong: p.strong,
@@ -51,7 +62,7 @@ for (let k = 0; k < per; k++) for (const [v, under] of Object.entries(VARIANTS))
 process.stderr.write("\n");
 const deck = {
   source: "Kairotic Study 71 · blind, on Study 76 · continuo: Bach's phrases (phrases.json, the chorales the tables were not counted on) and, under his soprano, a figured bass (Study 63's under.mjs) and its voices (@kairotic/rules' bach-4)",
-  license: P.license, seed, perVariant: per, kind: "continuo", drawn: new Date().toISOString().slice(0, 16) + "Z",
+  license: P.license, seed, perVariant: per, kind: "continuo", set, drawn: new Date().toISOString().slice(0, 16) + "Z",
   variants: Object.keys(VARIANTS), trials, tried, failures, unresolved: keep ? null : left,
 };
 writeFileSync(out, JSON.stringify(deck));
