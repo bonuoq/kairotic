@@ -118,8 +118,9 @@ input[type="text"] { font: 13px var(--f-ui); color: var(--ink); background: var(
     <div class="answer">
       <button class="act" id="stop">■</button>
       <span class="tag">Bach is</span>
-      <button class="act" id="ans-0" disabled>the first</button><button class="act" id="ans-1" disabled>the second</button>
-      <label class="small"><input type="checkbox" id="sure"> I am sure</label>
+      <button class="act" id="ans-first" disabled>the first</button><button class="act" id="ans-second" disabled>the second</button>
+      <button class="act" id="ans-both" disabled>both</button><button class="act" id="ans-neither" disabled>neither</button>
+      <button class="act" id="ans-unsure" disabled>I don't know</button>
       <span class="sep"></span>
       <button class="act primary" id="next" disabled>next →</button>
     </div>
@@ -129,6 +130,7 @@ input[type="text"] { font: 13px var(--f-ui); color: var(--ink); background: var(
     <section class="panel"><h2>Found <span id="score-who">how often Bach was found, by variant · lower: the bridges sound as his</span></h2>
       <div class="scroll"><table class="score" id="score"></table></div>
       <div class="ci"><svg id="ci" viewBox="0 0 360 150"></svg></div>
+      <div class="scroll"><table class="score" id="controls"></table></div>
       <p class="small" id="score-note"></p></section>
     <section class="panel"><h2>The deck <span id="deck-n"></span></h2>
       <div class="scroll"><table class="score" id="deck"></table></div><p class="small" id="deck-note"></p></section>
@@ -151,7 +153,12 @@ input[type="text"] { font: 13px var(--f-ui); color: var(--ink); background: var(
       <code>continuo-ends</code> (the same, its first and last quarters in Bach's local keys), <code>left-to-right</code>
       (Bach's keys at the ends, the bass drawn quarter by quarter without looking ahead) and <code>bach-bass</code>, the
       control (Bach's own bass, chords and keys, our inner voices over them); an earlier deck's were the bass's layers
-      (<code>continuo-no-keys</code>, <code>continuo-no-functions</code>).
+      (<code>continuo-no-keys</code>, <code>continuo-no-functions</code>). <b>Five answers</b>: Bach is the first, the second, <b>both</b>,
+      <b>neither</b>, or <b>I don't know</b> (not counted, but kept: the more a variant leaves the listener unsure, the
+      better it is). Some trials are <b>controls</b>, at least two a listening: both sides Bach's (two of his
+      harmonizations of one tune, the other brought to this key — the right answer, both) or both the engine's (two of its
+      strategies on one soprano — the right answer, neither). The score counts how often Bach was found of the answers
+      given, and how often the engine <b>passed as Bach</b> (taken for him, or "both").
       The phrases are from Craig Sapp's edition of the chorales (CC BY-NC-SA 4.0).</p></section>
   </div>
 </div>
@@ -202,12 +209,14 @@ function play(k) {
   timer = setTimeout(() => $(`side-${k}`).classList.remove("playing"), (Bl.lengthOf(item, { unit }) + 0.2) * 1000);
 }
 // (k: 0 the first heard, 1 the second; Bach is first where bachFirst)
-const itemOf = (tr, k) => ((k === 0) === tr.bachFirst ? tr.trial.bach : tr.trial.bridge);
+// (a control: its two sides a and b, swapped at random)
+const itemOf = (tr, k) => (tr.control ? ((k === 0) !== !!tr.swap ? tr.trial.a : tr.trial.b) : (k === 0) === tr.bachFirst ? tr.trial.bach : tr.trial.bridge);
+const labelOf = (tr, k) => (tr.control ? tr.trial.labels[(k === 0) !== !!tr.swap ? 0 : 1] : (k === 0) === tr.bachFirst ? "Bach" : `${other()} · ${tr.trial.variant}`);
 
 function enable() {
   const on = !!st.session[st.i] && !st.answered;
   $("play-0").disabled = $("play-1").disabled = !st.session[st.i];
-  $("ans-0").disabled = $("ans-1").disabled = !(on && st.heard[0] && st.heard[1]);
+  for (const a of Bl.ANSWERS) $(`ans-${a}`).disabled = !(on && st.heard[0] && st.heard[1]);
   $("next").disabled = !st.answered;
 }
 function showTrial() {
@@ -215,7 +224,7 @@ function showTrial() {
   st.answered = false; st.heard = [false, false];
   ["side-0", "side-1"].forEach((s) => $(s).classList.remove("bach", "wrong", "playing"));
   ["who-0", "who-1"].forEach((s) => ($(s).textContent = "")); ["roll-0", "roll-1"].forEach((s) => ($(s).innerHTML = ""));
-  $("reveal").textContent = ""; $("sure").checked = false;
+  $("reveal").textContent = "";
   if (!tr) {
     $("trial-n").textContent = st.session.length ? `done: ${st.session.length} trials — start another listening, or export` : "start a listening";
     $("bar").style.width = st.session.length ? "100%" : "0";
@@ -225,16 +234,27 @@ function showTrial() {
   }
   enable();
 }
-function answer(k) {
+function answer(ans) {
   const tr = st.session[st.i]; if (!tr || st.answered) return;
-  const correct = (k === 0) === tr.bachFirst, bachSide = tr.bachFirst ? 0 : 1, t = tr.trial;
-  st.mine.push({ who: $("who").value.trim() || "anonymous", deck: st.deck.drawn || null, id: t.id, variant: t.variant, phrase: t.phrase, bachFirst: tr.bachFirst, correct, sure: $("sure").checked, at: new Date().toISOString() });
+  const t = tr.trial, j = Bl.judgeAnswer(tr, ans);
+  st.mine.push({ who: $("who").value.trim() || "anonymous", deck: st.deck.drawn || null, id: t.id, kind: j.kind, variant: t.variant, phrase: t.phrase,
+                 ...(tr.control ? { swap: !!tr.swap } : { bachFirst: tr.bachFirst }), answer: ans, outcome: j.outcome, correct: j.correct, at: new Date().toISOString() });
   save(); st.answered = true;
-  $(`side-${bachSide}`).classList.add("bach"); if (!correct) $(`side-${k}`).classList.add("wrong");
-  $(`who-${bachSide}`).textContent = "Bach"; $(`who-${1 - bachSide}`).textContent = `${other()} · ${t.variant}`;
-  roll($(`roll-${bachSide}`), t.bach); roll($(`roll-${1 - bachSide}`), t.bridge);
-  $("reveal").innerHTML = `${correct ? '<span class="ok">Found.</span>' : `<span class="bad">Not found:</span> ${other() === "a bridge" ? "the bridge" : "the continuo"} was taken for Bach.`} ` +
-    `${t.title ? `<i>${t.title}</i>` : t.phrase}${t.bwv ? ` (${/^BWV/.test(t.bwv) ? t.bwv : "BWV " + t.bwv})` : ""}, ${t.key.tonic} ${t.key.mode}, phrase ${t.phrase.split("-").pop()} · ${other() === "a bridge" ? "the bridge's" : "the continuo's"} variant <code>${t.variant}</code>${t.bridge.figures ? ` · its figures ${t.bridge.figures.map((f) => f || "·").join(" ")}` : ""}`;
+  for (const k of [0, 1]) {
+    const lab = labelOf(tr, k);
+    $(`who-${k}`).textContent = lab; roll($(`roll-${k}`), itemOf(tr, k));
+    if (/^Bach/.test(lab)) $(`side-${k}`).classList.add("bach");
+  }
+  const picked = ans === "first" ? 0 : ans === "second" ? 1 : null;
+  if (picked !== null && !/^Bach/.test(labelOf(tr, picked))) $(`side-${picked}`).classList.add("wrong");
+  const where = `${t.title ? `<i>${t.title}</i>` : t.phrase}${t.bwv ? ` (${/^BWV/.test(t.bwv) ? t.bwv : "BWV " + t.bwv})` : ""}, ${t.key.tonic} ${t.key.mode}, phrase ${t.phrase.split("-").pop()}`;
+  const verdict = j.correct === null ? '<span class="small">No answer counted.</span>'
+    : j.kind === "bach-bach" ? (j.correct ? '<span class="ok">Right: both were Bach.</span>' : '<span class="bad">Both were Bach</span> — two of his harmonizations of the same tune.')
+    : j.kind === "engine-engine" ? (j.correct ? '<span class="ok">Right: neither was Bach.</span>' : `<span class="bad">Neither was Bach:</span> ${j.outcome === "both" ? "both" : "one"} taken for his.`)
+    : j.outcome === "found" ? '<span class="ok">Found.</span>' : j.outcome === "fooled" ? `<span class="bad">Not found:</span> ${other() === "a bridge" ? "the bridge" : "the continuo"} was taken for Bach.`
+    : j.outcome === "both" ? '<span class="bad">Only one was Bach:</span> the other passed as his too.' : '<span class="bad">One was Bach:</span> he did not pass.';
+  $("reveal").innerHTML = `${verdict} ${where}${tr.control ? (t.twin ? ` · the other, ${t.twinTitle || t.twin}${t.twinBwv ? ` (BWV ${t.twinBwv})` : ""}, brought to this key` : ` · strategies <code>${t.labels.join("</code> and <code>")}</code>`)
+    : ` · ${other() === "a bridge" ? "the bridge's" : "the continuo's"} variant <code>${t.variant}</code>${t.bridge.figures ? ` · its figures ${t.bridge.figures.map((f) => f || "·").join(" ")}` : ""}`}`;
   enable(); showScore();
 }
 function next() { stop(); st.i++; showTrial(); }
@@ -242,7 +262,7 @@ function start(seed = Date.now(), per = +$("per").value) {
   stop();
   const done = new Set(st.mine.map((a) => a.id));
   st.session = Bl.sessionOf(st.deck, { perVariant: per, seed, done });
-  if (st.session.length < per * V().length) st.session = Bl.sessionOf(st.deck, { perVariant: per, seed });
+  if (st.session.filter((x) => !x.control).length < per * V().length) st.session = Bl.sessionOf(st.deck, { perVariant: per, seed });
   st.i = 0; showTrial();
 }
 
@@ -252,9 +272,12 @@ function showScore() {
   const ever = [...st.mine, ...st.pooled], all = ever.filter(thisDeck), S = Bl.score(all, V()), who = new Set(all.map((a) => a.who));
   const rows = [...V(), "overall"].map((v) => {
     const s = S[v];
-    return `<tr class="${v === "overall" ? "overall" : ""}"><td>${v}</td><td>${s.n}</td><td>${pct(s.rate)}</td><td>${s.n ? `${pct(s.ci[0])}–${pct(s.ci[1])}` : "—"}</td><td>${s.n ? s.p.toFixed(3) : "—"}</td><td>${s.sure.n ? `${s.sure.found}/${s.sure.n}` : "—"}</td></tr>`;
+    return `<tr class="${v === "overall" ? "overall" : ""}"><td>${v}</td><td>${s.n}</td><td>${pct(s.rate)}</td><td>${s.decided ? `${pct(s.ci[0])}–${pct(s.ci[1])}` : "—"}</td><td>${s.found + s.fooled ? s.p.toFixed(3) : "—"}</td><td>${pct(s.passes)}</td><td>${s.both}/${s.neither}</td><td>${s.unsure}</td></tr>`;
   });
-  $("score").innerHTML = `<tr><th>variant</th><th>heard</th><th>Bach found</th><th>95%</th><th>p vs chance</th><th>sure</th></tr>${rows.join("")}`;
+  $("score").innerHTML = `<tr><th>variant</th><th>heard</th><th>Bach found</th><th>95%</th><th>p vs chance</th><th>passed as Bach</th><th>both / neither</th><th>don't know</th></tr>${rows.join("")}`;
+  const C = S.controls;
+  $("controls").innerHTML = `<tr><th>control</th><th>heard</th><th>both</th><th>one</th><th>neither</th><th>don't know</th></tr>` +
+    [["bach-bach", "both Bach's (right: both)"], ["engine-engine", "both the engine's (right: neither)"]].map(([k, l]) => `<tr><td>${l}</td><td>${C[k].n}</td><td>${C[k].both}</td><td>${C[k].one}</td><td>${C[k].neither}</td><td>${C[k].unsure}</td></tr>`).join("");
   $("score-who").textContent = `${all.length} answer${all.length === 1 ? "" : "s"} · ${who.size} listener${who.size === 1 ? "" : "s"} · lower: ${other() === "a bridge" ? "the bridges sound" : "the continuo sounds"} as his`;
   // (each variant's rate with its interval, chance marked)
   const X = (p) => 90 + p * 250, rowsY = [...V(), "overall"];
@@ -262,7 +285,7 @@ function showScore() {
   rowsY.forEach((v, k) => {
     const s = S[v], y = 16 + k * 20;
     g += `<text x="4" y="${y}">${v}</text>`;
-    if (s.n) g += `<line class="bar" x1="${X(s.ci[0])}" y1="${y}" x2="${X(s.ci[1])}" y2="${y}" opacity="0.45"/><circle class="dot" cx="${X(s.rate)}" cy="${y}" r="4"/>`;
+    if (s.decided) g += `<line class="bar" x1="${X(s.ci[0])}" y1="${y}" x2="${X(s.ci[1])}" y2="${y}" opacity="0.45"/><circle class="dot" cx="${X(s.rate)}" cy="${y}" r="4"/>`;
   });
   g += `<text x="${X(0)}" y="${142}" text-anchor="middle">0%</text><text x="${X(0.5)}" y="${142}" text-anchor="middle">chance</text><text x="${X(1)}" y="${142}" text-anchor="middle">100%</text>`;
   $("ci").innerHTML = g;
@@ -271,7 +294,7 @@ function showScore() {
 }
 function showDeck() {
   const D = st.deck;
-  $("deck-n").textContent = `${D.trials.length} trials, the same for every listener (seed ${D.seed})`;
+  $("deck-n").textContent = `${D.trials.length} trials and ${(D.controls || []).length} controls, the same for every listener (seed ${D.seed})`;
   // (a session's size by the deck's variants)
   for (const o of $("per").options) o.textContent = `${+o.value * V().length} (${o.value} a variant)`;
   $("deck").innerHTML = `<tr><th>variant</th><th>trials</th><th>phrases tried</th><th>${D.kind === "continuo" ? "realized" : "filled by bach-4"}</th></tr>` +
@@ -295,7 +318,8 @@ $("import").onchange = async (e) => {
 };
 $("start").onclick = () => start();
 $("play-0").onclick = () => play(0); $("play-1").onclick = () => play(1); $("stop").onclick = stop;
-$("ans-0").onclick = () => answer(0); $("ans-1").onclick = () => answer(1); $("next").onclick = next;
+for (const a of Bl.ANSWERS) $(`ans-${a}`).onclick = () => answer(a);
+$("next").onclick = next;
 try { $("who").value = localStorage.getItem(STORE + ".who") || ""; } catch {}
 $("who").onchange = () => { try { localStorage.setItem(STORE + ".who", $("who").value); } catch {} };
 

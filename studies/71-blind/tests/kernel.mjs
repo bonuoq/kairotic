@@ -28,6 +28,17 @@ export async function run() {
   is("wilson: 10 of 20 between 0.299 and 0.701", Math.abs(lo - 0.2993) < 1e-3 && Math.abs(hi - 0.7007) < 1e-3);
   const sc = Bl.score([{ variant: "all", correct: true, sure: true }, { variant: "all", correct: false }, { variant: "arch", correct: true }]);
   is("score: by variant and overall, the sure ones apart", sc.all.n === 2 && sc.all.found === 1 && sc.all.sure.found === 1 && sc.arch.rate === 1 && sc.overall.n === 3 && sc["no-tension"].n === 0);
+  // the five answers: Bach first, second, both, neither, or not known — and the controls (both sides Bach's, or the engine's)
+  const pair = { trial: { variant: "all" }, bachFirst: true }, bb = { trial: { kind: "bach-bach" }, control: true }, ee = { trial: { kind: "engine-engine" }, control: true };
+  const J = (it, a) => Bl.judgeAnswer(it, a);
+  is("judgeAnswer: a pair found, fooled, both, neither, not known (no verdict); a control right as both over Bach's two, neither over the engine's",
+     J(pair, "first").outcome === "found" && J(pair, "second").outcome === "fooled" && J(pair, "both").correct === false && J(pair, "unsure").correct === null &&
+     J(bb, "both").correct && J(bb, "second").outcome === "one" && J(ee, "neither").correct && !J(ee, "both").correct);
+  const s5 = Bl.score([{ variant: "all", outcome: "found", correct: true }, { variant: "all", outcome: "both", correct: false }, { variant: "all", outcome: "unsure", correct: null },
+                       { variant: "all", outcome: "fooled", correct: false }, { kind: "bach-bach", variant: "bach-bach", outcome: "both", correct: true }, { kind: "engine-engine", variant: "a+b", outcome: "one", correct: false }]);
+  is("score: the not known apart (found 1 of 3 decided), passed as Bach 2 of 3 (fooled or both), p on found against fooled; the controls counted apart",
+     s5.all.n === 4 && s5.all.decided === 3 && Math.abs(s5.all.rate - 1 / 3) < 1e-9 && Math.abs(s5.all.passes - 2 / 3) < 1e-9 && s5.all.p === 1 &&
+     s5.controls["bach-bach"].both === 1 && s5.controls["engine-engine"].one === 1 && !s5["a+b"]);
 
   // the deck, as it is kept
   const D = await json("../../_shared/chorales/deck.json");
@@ -69,10 +80,20 @@ export async function run() {
   notes.push(`the deck: phrases tried and filled by variant — ${filled}`);
   // a listening
   const S = Bl.sessionOf(D, { perVariant: 4, seed: 7 });
+  const P4 = S.filter((x) => !x.control);
   is(`sessionOf: ${4 * D.variants.length} trials, 4 of each variant, Bach first in some and second in others`,
-     S.length === 4 * D.variants.length && D.variants.every((v) => S.filter((x) => x.trial.variant === v).length === 4) && S.some((x) => x.bachFirst) && S.some((x) => !x.bachFirst));
+     P4.length === 4 * D.variants.length && D.variants.every((v) => P4.filter((x) => x.trial.variant === v).length === 4) && P4.some((x) => x.bachFirst) && P4.some((x) => !x.bachFirst));
+  if (D.controls && D.controls.length) {
+    const bbs = D.controls.filter((c) => c.kind === "bach-bach"), ees = D.controls.filter((c) => c.kind === "engine-engine"), inTrials = new Set(D.trials.map((t) => t.phrase));
+    const sig = (X) => X.slice(1).map((c, i) => c[0] - X[i][0]).join();
+    is(`the controls: ${bbs.length} of Bach's two harmonizations of one tune (the soprano the same, in one key), ${ees.length} of two of the engine's strategies; none on a trial's phrase`,
+       bbs.length > 0 && ees.length > 0 && bbs.every((c) => c.a.satb.length === c.b.satb.length && c.a.satb.every((x, t) => x[0] === c.b.satb[t][0]) && c.twin && c.twin.split("-")[0] !== c.phrase.split("-")[0]) &&
+       ees.every((c) => c.a.satb.every((x, t) => x[0] === c.b.satb[t][0]) && c.labels.length === 2) && D.controls.every((c) => !inTrials.has(c.phrase)) && new Set(D.controls.map((c) => c.phrase)).size === D.controls.length);
+    const C = S.filter((x) => x.control);
+    is(`... a listening carries ${C.length} of them, one of each kind at least`, C.length === Math.max(2, Math.round(0.12 * 4 * D.variants.length)) && new Set(C.map((x) => x.trial.kind)).size === 2);
+  }
   const S2 = Bl.sessionOf(D, { perVariant: 4, seed: 7, done: new Set(S.map((x) => x.trial.id)) });
-  is("... the next one without the trials already heard", S2.length === 4 * D.variants.length && S2.every((x) => !S.some((y) => y.trial.id === x.trial.id)));
+  is("... the next one without the trials already heard", S2.filter((x) => !x.control).length === 4 * D.variants.length && S2.every((x) => !S.some((y) => y.trial.id === x.trial.id)));
   return { results, notes };
 }
 
