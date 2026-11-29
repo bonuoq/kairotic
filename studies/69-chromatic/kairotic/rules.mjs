@@ -1088,10 +1088,17 @@ export const SOFT_BETWEEN = {
     return { "dissonance-map": weight * dissonanceMapCost(!!u.strong, Math.floor((10 * t) / N.B.length), dis) };
   } }),
   /** the chord sounded whole, as Bach's are (97% of his quarters sound three pitch classes or more): four voices
-   *  sounding two pitch classes, or one, pay weight for each missing (Study 76: a listener heard ours emptier). */
-  complete: (N, { weight = 2 } = {}) => ({ id: "complete", cost: ({ t, x }) => {
-    const u = N.B[t], pcs = new Set([mod(N.K.semi(u.d, u.r || 0), 12), ...x.map((c) => mod(N.semi(c), 12))]);
-    return pcs.size < 3 ? { complete: weight * (3 - pcs.size) } : {};
+   *  sounding two pitch classes, or one, pay weight for each missing (Study 76: a listener heard ours emptier). Of his
+   *  two-pitch-class quarters all are a root and its 3rd (the 5th left out, 40% at the end); ours were bare 5ths and
+   *  6ths without their 3rd too, half on a unison: with `bare`, those pay `bare` times as much. */
+  complete: (N, { weight = 2, bare = 1 } = {}) => ({ id: "complete", cost: ({ t, x }) => {
+    const b = mod(N.K.semi(N.B[t].d, N.B[t].r || 0), 12), pcs = new Set([b, ...x.map((c) => mod(N.semi(c), 12))]);
+    if (pcs.size >= 3) return {};
+    // (Bach's two pitch classes are a root and its 3rd, the 5th left out — mostly at the end; a bare 5th, or a 6th
+    // without its 3rd, he does not write: they pay `bare` times as much)
+    const over = [...pcs].map((p) => mod(p - b, 12));
+    const third = pcs.size === 2 && (over.includes(3) || over.includes(4));
+    return { complete: weight * (3 - pcs.size) * (third ? 1 : bare) };
   } }),
   /** the inner voices as Bach's go over a figured bass (Study 76): each inner voice's role — its interval over the
    *  bass — costs −log of how often his alto and tenor take it from the role before, the chord before and this one
@@ -1216,10 +1223,10 @@ Object.assign(STYLES, {
   // bach-vertical, 1.5 —, the species' rewards for a passing note and a suspension off, the moves weighed more — 4 —
   // so a voice does not leap to keep consonant; minor's raised ⑥ as seldom as his in the inner voices — raised-sixth, 2:
   // 1.6.0; bach-vertical 1 in 1.6.1, the bridges tonicizing)
-  "bach-4": { style: "bach-4", version: "1.10.0", parts: 4, extends: ["chorale-4", "1.4.0"], voice: { extends: "partimento-1", rules: [["from-bass", { unison: "any" }], ["dissonance", { overStruck: true, neighbour: true, weakHeld: true, bachSevenths: true }], ["parallels", { direct: "outer" }]],
+  "bach-4": { style: "bach-4", version: "1.11.0", parts: 4, extends: ["chorale-4", "1.4.0"], voice: { extends: "partimento-1", rules: [["from-bass", { unison: "any" }], ["dissonance", { overStruck: true, neighbour: true, weakHeld: true, bachSevenths: true }], ["parallels", { direct: "outer" }]],
                                                                                           soft: [["bach-motion"], ["bach-vertical"], ["raised-sixth"]], weights: { "bach-motion": 4, "bach-vertical": 1, "raised-sixth": 2, passing: 0, "suspension-life": 0 } },
     between: [["order", { within: 7, unison: true }], ["functions", false]],
-    softBetween: [["functions", { local: true, passing: true }], ["voice-exchange"], ["bach-roles"], ["complete"], ["bach-turns"], ["dissonance-map"], ["unison"]], weights: { functions: 2, "voice-exchange": 8, "bach-roles": 2, complete: 6, "bach-turns": 1, "dissonance-map": 2, unison: 25 },
+    softBetween: [["functions", { local: true, passing: true }], ["voice-exchange"], ["bach-roles"], ["complete", { bare: 3 }], ["bach-turns"], ["dissonance-map"], ["unison"]], weights: { functions: 2, "voice-exchange": 8, "bach-roles": 2, complete: 10, "bach-turns": 1, "dissonance-map": 2, unison: 25 },
     // (the voices' ranges as Bach's in the chorales, MIDI: the same in every key)
     ranges: { soprano: [57, 81], alto: [52, 74], tenor: [48, 69] } },
 });

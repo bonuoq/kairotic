@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Chords of two pitch classes as Bach's** (Study 76, from the listener's answers). Bach's two-pitch-class quarters are
+  all a root and its 3rd (the 5th left out, 40% of them at the end), almost never on a unison; ours were bare 5ths and
+  6ths without their 3rd too, half on a unison. `@kairotic/rules` 0.33.0: `complete`'s `bare` (those pay `bare` times
+  as much); `bach-4` 1.11.0: `complete` weight 10, `bare` 3. The deck drawn again: two pitch classes 4.8% of our
+  quarters (7.0% before; Bach 2.3%), unisons 11.1% (9.5%), the rest as before. Runs of unisons were rare (6 in the
+  deck, Bach's 2), and the draws vary: two draws of a phrase differ on 91% of their quarters at temperature 1, 94% at
+  0.5 — what still sounds "too correct" is the inner voices' steps (47% of their moves, Bach's 39%) and leaps (8%,
+  his 11%), which temperature does not change. `@kairotic/cac` 0.16.24 (its pin).
 - **Study 71's deck drawn again on #525's bass** (applied dominants inverted as Bach's: in the deck 47% of ours, 56% of his; 9.3 and 12.2 per 100 quarters).
 - **The bass under Bach's soprano: secondary dominants inverted as his** (#353, after #523). Study 63's `under.mjs`,
   with `continuo`, reads which kind of chord a figure over a degree is from continuo.mjs's BACH_DEGREE_CHORD_KIND (in
