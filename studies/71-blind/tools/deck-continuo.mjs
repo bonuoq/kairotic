@@ -2,7 +2,7 @@
 // Study 71 · blind: a deck of whole phrases (Study 76 · continuo), drawn once and kept, so every listener hears the
 // same trials: Bach's soprano given, a figured bass written under it (Study 63's under.mjs on @kairotic/rules'
 // continuo.mjs) and the voices that play it (bach-4, the figures as a wish), against Bach's own phrase.
-//   node studies/71-blind/tools/deck-continuo.mjs [per variant] [seed] [out] [unresolved: "keep" to keep them] [set: strategies | layers]
+//   node studies/71-blind/tools/deck-continuo.mjs [per variant] [seed] [out] [unresolved: "keep" to keep them] [set: strategies | layers] [controls of each kind: 12]
 // A phrase of Bach's whose quarters leave a dissonance unresolved — its resolution in the eighths the deck does not
 // play (bach-4 refuses it, read in quarters, on a dissonance rule) — is left out, so his phrase does not sound wrong for
 // lack of them; the deck lists them (`unresolved`), and with "keep" they are in it again (when both sides have eighths).
@@ -60,13 +60,43 @@ for (let k = 0; k < per; k++) for (const [v, make] of Object.entries(VARIANTS)) 
   }
 }
 process.stderr.write("\n");
+// the controls: trials whose two sides are both Bach's — two of his harmonizations of one tune (the same soprano, its
+// rhythm and beats, in another chorale), the other brought to this one's key — or both the engine's (two strategies
+// on one soprano, bach-bass aside); on phrases not in the trials, `controls` of each kind
+const used = new Set(trials.map((t) => t.phrase)), sig = (p) => p.satb.slice(1).map((c, i) => c[0] - p.satb[i][0]).join() + "|" + p.strong.map(Number).join("");
+const bySig = {};
+for (const p of P.phrases) (bySig[sig(p)] ||= []).push(p);
+const rest = ids.filter((p) => !used.has(p.id)), controls = [], nc = +(process.argv[7] || 12);
+const shift = (q, k) => ({ satb: q.satb.map((c) => c.map((m) => m + k)), held: q.held.map((h) => h.slice()) });
+for (const p of rest) {
+  if (controls.filter((c) => c.kind === "bach-bach").length >= nc) break;
+  const twin = (bySig[sig(p)] || []).find((q) => q.chorale !== p.chorale && (keep || !unresolved(q)));
+  if (!twin) continue;
+  used.add(p.id);
+  controls.push({ id: `${p.id}/bach-bach/${twin.id}`, kind: "bach-bach", variant: "bach-bach", phrase: p.id, twin: twin.id, title: p.title, bwv: p.bwv, twinTitle: twin.title, twinBwv: twin.bwv,
+                  key: p.key, strong: p.strong, a: bachOf(p), b: shift(twin, p.satb[0][0] - twin.satb[0][0]), labels: ["Bach", `Bach (${twin.bwv ? "BWV " + twin.bwv : twin.id})`] });
+}
+const ENGINE = Object.keys(VARIANTS).filter((v) => v !== "bach-bass");
+for (const p of rest) {
+  if (controls.filter((c) => c.kind === "engine-engine").length >= nc || ENGINE.length < 1) break;
+  if (used.has(p.id)) continue;
+  const va = ENGINE[Math.floor(r() * ENGINE.length)], vb = ENGINE.length > 1 ? ENGINE.filter((v) => v !== va)[Math.floor(r() * (ENGINE.length - 1))] : va;
+  const x = VARIANTS[va](p, r), y = x.satb && VARIANTS[vb](p, r);
+  if (!x.satb || !y || !y.satb) continue;
+  used.add(p.id);
+  controls.push({ id: `${p.id}/engine-engine/${va}+${vb}`, kind: "engine-engine", variant: `${va}+${vb}`, phrase: p.id, title: p.title, bwv: p.bwv, key: p.key, strong: p.strong,
+                  a: { satb: x.satb, held: x.held, figures: x.figures }, b: { satb: y.satb, held: y.held, figures: y.figures }, labels: [va, vb] });
+  process.stderr.write(`\r${controls.length} controls`.padEnd(40));
+}
+process.stderr.write("\n");
 const deck = {
   source: "Kairotic Study 71 · blind, on Study 76 · continuo: Bach's phrases (phrases.json, the chorales the tables were not counted on) and, under his soprano, a figured bass (Study 63's under.mjs) and its voices (@kairotic/rules' bach-4)",
   license: P.license, seed, perVariant: per, kind: "continuo", set, drawn: new Date().toISOString().slice(0, 16) + "Z",
-  variants: Object.keys(VARIANTS), trials, tried, failures, unresolved: keep ? null : left,
+  variants: Object.keys(VARIANTS), trials, controls, tried, failures, unresolved: keep ? null : left,
 };
 writeFileSync(out, JSON.stringify(deck));
 console.log(keep ? "unresolved phrases kept" : `${left.length} of ${candidates.length} phrases left out (a dissonance resolved only in the eighths)`);
+console.log(`${controls.filter((c) => c.kind === "bach-bach").length} Bach–Bach and ${controls.filter((c) => c.kind === "engine-engine").length} engine–engine controls`);
 console.log(`${trials.length} trials in ${((Date.now() - t0) / 1000).toFixed(0)} s → ${out}`);
 for (const v of deck.variants) console.log(`  ${v}: ${tried[v].filled} of ${tried[v].tried} phrases realized`);
 console.log(Object.entries(failures).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([w, n]) => `  ${n} ${w}`).join("\n"));

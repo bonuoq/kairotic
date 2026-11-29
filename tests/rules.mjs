@@ -534,7 +534,7 @@ notes.push(`${counted} counts compared in ${Date.now() - t0} ms`);
   {
     const VX = R.fourOverBass({ key: { tonic: "C" }, bass: [{ d: 2, r: 0, struck: true, strong: true }, { d: 0, r: 0, struck: true, strong: false }], style: "bach-4" });
     is("voice-exchange (bach-4): a soft rule between the voices, rewarded (a negative cost) where an inner voice trades its note with another",
-       R.SOFT_BETWEEN["voice-exchange"] && JSON.stringify(R.resolveStyle("bach-4").softBetween).includes("voice-exchange") && R.resolveStyle("bach-4").weights["voice-exchange"] === 8 && VX.count() > 0n);
+       R.SOFT_BETWEEN["voice-exchange"] && JSON.stringify(R.resolveStyle("bach-4").softBetween).includes("voice-exchange") && R.resolveStyle("bach-4").weights["voice-exchange"] === 12 && VX.count() > 0n);
   }
   // (complete: two pitch classes cost; a root and its 3rd, as Bach's, less than a bare 5th or a 6th without its 3rd)
   {
@@ -544,6 +544,8 @@ notes.push(`${counted} counts compared in ${Date.now() - t0} ms`);
        cost([67, 64, 60]) === 0 && cost([64, 60, 60]) === 6 && cost([67, 60, 55]) === 18 && cost([69, 60, 57]) === 18 &&
        JSON.stringify(R.resolveStyle("bach-4").softBetween).includes('["complete",{"bare":3}]'));
   }
+  is("figures' weak (bach-4): a held or passing note off the chord asked pays half on a weak quarter (Bach's are mostly in his eighths)",
+     R.STYLES["bach-4"].figures && R.STYLES["bach-4"].figures.weak === 0.5 && /weak = passing/.test(String(R.SOFT_BETWEEN.figures)));
   is(`bach-motion (bach-4 ${R.STYLES["bach-4"].version}): a move costs as rarely as Bach's alto and tenor make it — the note kept 0, a whole step 0.3, a tritone 4.36, a 5th 2.48`,
      R.BACH_INNER_MOTION[0] === 0 && R.BACH_INNER_MOTION[2] === 0.3 && R.BACH_INNER_MOTION[6] === 4.36 && R.BACH_INNER_MOTION[7] === 2.48 && JSON.stringify(R.resolveStyle("bach-4").voice).includes("bach-motion"));
   // (bach-4: neighbours may meet on one note — Bach's tenor on the bass's G at the 5th unit — and Bach's own inner voices
