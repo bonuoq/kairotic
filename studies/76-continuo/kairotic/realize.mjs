@@ -54,26 +54,51 @@ export function abbreviate(full, figure) {
  * The bass under a phrase's soprano and the voices over it. phrase: the corpus's ({satb, names, strong, key}).
  * opts: {variant ("all", "no-functions", "no-keys", "no-economy"), r (a random), temp (the inner voices' engine: 1,
  * as bach-4 was measured — its voices moving and dissonating nearly as often as Bach's —; 0 the likeliest), weight
- * (figuresWeight, 8), style (bach-4 by default)}. → {bass, figures (as Bach writes them), full (every number), chords,
- * keys, satb: [[S, A, T, B]…] (MIDI), held, dissonances: [{t, motion, interval}]} or {fail: why, bass?}.
+ * (figuresWeight, 8), style (bach-4 by default), ends ("bach": the first and the last quarter in Bach's local keys),
+ * lookahead (true: the bass drawn as a bridge, every way to the end weighed; false: left to right, Study 71's
+ * strategies)}. → {bass, figures (as Bach writes them), full (every number), chords, keys, satb: [[S, A, T, B]…]
+ * (MIDI), held, dissonances: [{t, motion, interval}]} or {fail: why, bass?}.
  */
-export function realize(phrase, { variant = "all", r = Math.random, temp = 1, weight = 8, style = undefined } = {}) {
+export function realize(phrase, { variant = "all", r = Math.random, temp = 1, weight = 8, style = undefined, ends = null, lookahead = true } = {}) {
   const S = phrase.satb.map((c) => c[0]), n = S.length;
-  const U = underBridge({ soprano: S, key: phrase.key, strong: phrase.strong, variant, continuo: CONTINUO });
+  const keysAt = ends === "bach" && phrase.keys ? { 0: keyText(phrase.keys[0]), [n - 1]: keyText(phrase.keys[n - 1]) } : null;
+  const U = underBridge({ soprano: S, key: phrase.key, strong: phrase.strong, variant, continuo: CONTINUO, keysAt });
   if (!U.possible) return { fail: "no bass under this soprano" };
-  const d = U.draw(r);
+  const d = U.draw(r, { lookahead });
   if (!d) return { fail: "no bass under this soprano" };
   const out = { bass: d.bass, full: d.figures, chords: d.chords, keys: d.keys.map(keyText),
                 figures: d.chords.map((ch, t) => (ch && ch.figure ? abbreviate(d.figures[t], ch.figure) : d.figures[t] || "")),
                 dissonances: d.chords.map((ch, t) => (ch && ch.dissonance ? { t, ...ch.dissonance } : null)).filter(Boolean) };
   // (a bass note repeated onto a weak quarter, the same chord over it, is held)
   const sameAs = (t) => t > 0 && d.bass[t] === d.bass[t - 1] && !phrase.strong[t] && out.figures[t] === out.figures[t - 1] && out.keys[t] === out.keys[t - 1];
-  const bass = [], sop = [];
+  const bass = [];
   d.bass.forEach((m, t) => {
     const fig = ENGINE[d.chords[t] && d.chords[t].figure], pcs = pcsOf(d.chords[t]);
     if (sameAs(t)) { const o = bass[bass.length - 1]; o.units++; o.strong.push(!!phrase.strong[t]); }
     else bass.push({ midi: m, units: 1, strong: [!!phrase.strong[t]], key: out.keys[t], ...(fig ? { fig } : {}), ...(pcs ? { pcs } : {}) });
   });
+  return voicesOver(phrase, bass, d.bass, out, { r, temp, weight, style });
+}
+
+/**
+ * Bach's own bass under his soprano, his chords asked over it (chordOf's figure and the pitch classes his four voices
+ * sound, where they make a chord) and his local keys, and our inner voices on it (bach-4): Study 71's control, the
+ * inner voices heard alone. → as realize's.
+ */
+export function realizeOnBach(phrase, { r = Math.random, temp = 1, weight = 8, style = undefined } = {}) {
+  const B = phrase.satb.map((c) => c[3]), bass = [];
+  const out = { bass: B, full: bachFigures(phrase), chords: null, keys: phrase.keys.map(keyText), figures: bachFigures(phrase), dissonances: [] };
+  B.forEach((m, t) => {
+    const ch = CONTINUO.chordOf(phrase.names[t]), fig = ENGINE[ch], pcs = fig ? [...new Set(phrase.names[t].map(pcOf))] : null;
+    if (t > 0 && phrase.held[t][3]) { const o = bass[bass.length - 1]; o.units++; o.strong.push(!!phrase.strong[t]); }
+    else bass.push({ midi: m, units: 1, strong: [!!phrase.strong[t]], key: out.keys[t], ...(fig ? { fig } : {}), ...(pcs ? { pcs } : {}) });
+  });
+  return voicesOver(phrase, bass, B, out, { r, temp, weight, style });
+}
+
+// (the inner voices over a bass of notes {midi, units, strong, key, fig?, pcs?}: bach-4, the chords a wish)
+function voicesOver(phrase, bass, B, out, { r, temp, weight, style }) {
+  const S = phrase.satb.map((c) => c[0]), n = S.length, sop = [];
   S.forEach((m, t) => sop.push({ midi: m, ...(phrase.names ? { name: phrase.names[t][0] } : {}), units: 1, strong: [!!phrase.strong[t]] }));
   let ob;
   try { ob = fromOuter({ bass, soprano: sop, key: keyText(phrase.key), figuresWeight: weight, ...(style ? { style } : {}) }); } catch (e) { return { ...out, fail: e.message || String(e) }; }
@@ -83,7 +108,7 @@ export function realize(phrase, { variant = "all", r = Math.random, temp = 1, we
   }
   const W = ob.engine({ temp, r });
   if (!W) return { ...out, fail: "no inner voices" };
-  out.satb = Array.from({ length: n }, (_, t) => [S[t], ob.midi(W.alto[t]), ob.midi(W.tenor[t]), d.bass[t]]);
+  out.satb = Array.from({ length: n }, (_, t) => [S[t], ob.midi(W.alto[t]), ob.midi(W.tenor[t]), B[t]]);
   const bassHeld = [];
   bass.forEach((b) => { for (let k = 0; k < b.units; k++) bassHeld.push(k > 0); });
   out.held = Array.from({ length: n }, (_, t) => [!!(phrase.held && phrase.held[t][0]), false, false, bassHeld[t]]);

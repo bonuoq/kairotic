@@ -147,10 +147,13 @@ export const UNDER_VARIANTS = [{ name: "all" }, { name: "no-functions", function
  * The bridge of a bass under a soprano: {soprano: [MIDI a quarter], key (the chorale's), strong: [bool], fermata:
  * [bool] (the cadences; by default the last quarter), costs (tables as under-tables.mjs's, in place of them), continuo
  * (@kairotic/rules' continuo.mjs, or its tables: the chorale thread's costs, read by continuoCosters),
- * weights, variant, temp}. → {possible, logZ, n, draw(r) → {bass, figures, chords, keys}, logProb(bass) (the
- * probability of a given bass line, every chord and key under it summed, the economy aside)}.
+ * weights, variant, temp, keysAt ({quarter: "G major"}: the local key a quarter must be in — Study 71's strategies give
+ * Bach's first and last)}. → {possible, logZ, n, draw(r, {lookahead}) → {bass, figures, chords, keys}, logProb(bass)
+ * (the probability of a given bass line, every chord and key under it summed, the economy aside)}. draw's lookahead
+ * (true): each quarter in proportion to every way from it to the end; false, left to right — each quarter by its own
+ * cost from the one before alone, the end seen only to keep a way to it open (Study 71: against the bridge).
  */
-export function underBridge({ soprano, key, strong = [], fermata = null, costs = null, continuo = null, weights = {}, variant = "all", temp = 1, min = 3, range = UNDER_RANGE }) {
+export function underBridge({ soprano, key, strong = [], fermata = null, costs = null, continuo = null, weights = {}, variant = "all", temp = 1, min = 3, range = UNDER_RANGE, keysAt = null }) {
   const V = typeof variant === "string" ? UNDER_VARIANTS.find((v) => v.name === variant) || UNDER_VARIANTS[0] : variant;
   const W = { chord: 0.7, vertical: 0.5, motion: 0.5, move: 1.2, held: 1, end: 1, endChord: 1, keys: 1, start: 1, functions: 3, sameChord: 0.7, leading: 2, economy: 1,
               position: 1, applied: 0, resolve: 1.5, ...weights };
@@ -275,6 +278,7 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
     const s = soprano[t], out = [];
     const sm = smotion[t], canDis = DIS && sm && !fer[t] && ["suspension", "passing", "neighbour", "held"].includes(sm);
     KEYS.forEach((_, ki) => {
+      if (keysAt && keysAt[t] && keyName(KEYS[ki].key) !== keysAt[t]) return;
       const mode = isMinor(KEYS[ki].key) ? "minor" : "major";
       for (const inv of INV[mode]) {
         const ch = chordIn(ki, inv), tone = ch.pcs.has(mod(s, 12));
@@ -392,10 +396,11 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
   return {
     n, logZ, possible: logZ !== LOG0,
     /** A bass line drawn: each quarter in proportion to every way from it to the end (the economy, forward only). */
-    draw(r = Math.random) {
+    draw(r = Math.random, { lookahead = true } = {}) {
       if (logZ === LOG0) return null;
       const lex = W.economy ? lexicon({ kinds: 60 }) : null;
-      let cs = states[0].map((a, j) => ({ j, lw: -a.u / T + back[0][j] })).filter((x) => x.lw !== LOG0);
+      const ahead = (lw, b) => (b === LOG0 ? LOG0 : lookahead ? lw + b : lw);
+      let cs = states[0].map((a, j) => ({ j, lw: ahead(-a.u / T, back[0][j]) })).filter((x) => x.lw !== LOG0);
       const path = [states[0][pick(cs, r)]];
       for (let t = 1; t < n; t++) {
         const a = path[t - 1];
@@ -405,7 +410,7 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
           let c = step(t, a, z);
           if (c === Infinity) return;
           if (lex) c += economyOf(lex, word(a, z), W.economy);
-          cs.push({ j, lw: -c / T + back[t][j] });
+          cs.push({ j, lw: ahead(-c / T, back[t][j]) });
         });
         if (!cs.length) return null;
         const z = states[t][pick(cs, r)];
