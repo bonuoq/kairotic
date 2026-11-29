@@ -92,6 +92,9 @@ export async function run() {
     const C = S.filter((x) => x.control);
     is(`... a listening carries ${C.length} of them, one of each kind at least`, C.length === Math.max(2, Math.round(0.12 * 4 * D.variants.length)) && new Set(C.map((x) => x.trial.kind)).size === 2);
   }
+  // the page imports this kernel under its version, so a phone's cache cannot keep an older one (#531, #533)
+  const page = await (typeof window !== "undefined" ? (await fetch(new URL("../index.html", import.meta.url))).text() : (await import("node:fs")).readFileSync(new URL("../index.html", import.meta.url), "utf8"));
+  is(`the page imports blind.mjs?v=${Bl.VERSION}, the kernel's version`, page.includes(`./kairotic/blind.mjs?v=${Bl.VERSION}"`));
   // the deck with eighths (Study 63's diminish over our quarters, against Bach's own eighths)
   const E = await json("../../_shared/chorales/deck-eighths.json");
   const lineOK = (L, n) => ["soprano", "alto", "tenor", "bass"].every((v) => { let t = 0; for (const [on, , d] of L[v]) { if (Math.abs(on - t) > 1e-6) return false; t = on + d; } return Math.abs(t - n) < 1e-6; });
