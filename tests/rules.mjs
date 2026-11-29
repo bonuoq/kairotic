@@ -534,7 +534,7 @@ notes.push(`${counted} counts compared in ${Date.now() - t0} ms`);
   {
     const VX = R.fourOverBass({ key: { tonic: "C" }, bass: [{ d: 2, r: 0, struck: true, strong: true }, { d: 0, r: 0, struck: true, strong: false }], style: "bach-4" });
     is("voice-exchange (bach-4): a soft rule between the voices, rewarded (a negative cost) where an inner voice trades its note with another",
-       R.SOFT_BETWEEN["voice-exchange"] && JSON.stringify(R.resolveStyle("bach-4").softBetween).includes("voice-exchange") && R.resolveStyle("bach-4").weights["voice-exchange"] === 8 && VX.count() > 0n);
+       R.SOFT_BETWEEN["voice-exchange"] && JSON.stringify(R.resolveStyle("bach-4").softBetween).includes("voice-exchange") && R.resolveStyle("bach-4").weights["voice-exchange"] === 12 && VX.count() > 0n);
   }
   // (complete: two pitch classes cost; a root and its 3rd, as Bach's, less than a bare 5th or a 6th without its 3rd)
   {
