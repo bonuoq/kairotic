@@ -95,7 +95,7 @@ input[type="text"] { font: 13px var(--f-ui); color: var(--ink); background: var(
 <main>
 <header>
   <h1>Study 71 · blind</h1>
-  <span class="sub">a phrase of Bach's and a bridge between its first and last chords, the inner voices by the rules: which is Bach? (discussions #353, #399)</span>
+  <span class="sub">a chorale phrase twice, under Bach's soprano: his harmonization and the engine's — which is Bach, both, or neither? (discussions #353, #399)</span>
   <span class="status" id="status">loading the deck…</span>
 </header>
 <div class="toolbar">
@@ -211,7 +211,7 @@ function play(k) {
 // (k: 0 the first heard, 1 the second; Bach is first where bachFirst)
 // (a control: its two sides a and b, swapped at random)
 const itemOf = (tr, k) => (tr.control ? ((k === 0) !== !!tr.swap ? tr.trial.a : tr.trial.b) : (k === 0) === tr.bachFirst ? tr.trial.bach : tr.trial.bridge);
-const labelOf = (tr, k) => (tr.control ? tr.trial.labels[(k === 0) !== !!tr.swap ? 0 : 1] : (k === 0) === tr.bachFirst ? "Bach" : `${other()} · ${tr.trial.variant}`);
+const labelOf = (tr, k) => (tr.control ? tr.trial.labels[(k === 0) !== !!tr.swap ? 0 : 1].replace("BWV BWV", "BWV") : (k === 0) === tr.bachFirst ? "Bach" : `${other()} · ${tr.trial.variant}`);
 
 function enable() {
   const on = !!st.session[st.i] && !st.answered;
@@ -253,7 +253,7 @@ function answer(ans) {
     : j.kind === "engine-engine" ? (j.correct ? '<span class="ok">Right: neither was Bach.</span>' : `<span class="bad">Neither was Bach:</span> ${j.outcome === "both" ? "both" : "one"} taken for his.`)
     : j.outcome === "found" ? '<span class="ok">Found.</span>' : j.outcome === "fooled" ? `<span class="bad">Not found:</span> ${other() === "a bridge" ? "the bridge" : "the continuo"} was taken for Bach.`
     : j.outcome === "both" ? '<span class="bad">Only one was Bach:</span> the other passed as his too.' : '<span class="bad">One was Bach:</span> he did not pass.';
-  $("reveal").innerHTML = `${verdict} ${where}${tr.control ? (t.twin ? ` · the other, ${t.twinTitle || t.twin}${t.twinBwv ? ` (BWV ${t.twinBwv})` : ""}, brought to this key` : ` · strategies <code>${t.labels.join("</code> and <code>")}</code>`)
+  $("reveal").innerHTML = `${verdict} ${where}${tr.control ? (t.twin ? ` · the other, ${t.twinTitle || t.twin}${t.twinBwv ? ` (${/^BWV/.test(t.twinBwv) ? t.twinBwv : "BWV " + t.twinBwv})` : ""}, brought to this key` : ` · strategies <code>${t.labels.join("</code> and <code>")}</code>`)
     : ` · ${other() === "a bridge" ? "the bridge's" : "the continuo's"} variant <code>${t.variant}</code>${t.bridge.figures ? ` · its figures ${t.bridge.figures.map((f) => f || "·").join(" ")}` : ""}`}`;
   enable(); showScore();
 }
@@ -274,13 +274,13 @@ function showScore() {
     const s = S[v];
     return `<tr class="${v === "overall" ? "overall" : ""}"><td>${v}</td><td>${s.n}</td><td>${pct(s.rate)}</td><td>${s.decided ? `${pct(s.ci[0])}–${pct(s.ci[1])}` : "—"}</td><td>${s.found + s.fooled ? s.p.toFixed(3) : "—"}</td><td>${pct(s.passes)}</td><td>${s.both}/${s.neither}</td><td>${s.unsure}</td></tr>`;
   });
-  $("score").innerHTML = `<tr><th>variant</th><th>heard</th><th>Bach found</th><th>95%</th><th>p vs chance</th><th>passed as Bach</th><th>both / neither</th><th>don't know</th></tr>${rows.join("")}`;
+  $("score").innerHTML = `<tr><th>variant</th><th>heard</th><th>Bach found</th><th>95%</th><th>p vs chance</th><th title="the engine taken for Bach, or both">passed</th><th title="both / neither">b / n</th><th title="I don't know">?</th></tr>${rows.join("")}`;
   const C = S.controls;
-  $("controls").innerHTML = `<tr><th>control</th><th>heard</th><th>both</th><th>one</th><th>neither</th><th>don't know</th></tr>` +
-    [["bach-bach", "both Bach's (right: both)"], ["engine-engine", "both the engine's (right: neither)"]].map(([k, l]) => `<tr><td>${l}</td><td>${C[k].n}</td><td>${C[k].both}</td><td>${C[k].one}</td><td>${C[k].neither}</td><td>${C[k].unsure}</td></tr>`).join("");
+  $("controls").innerHTML = `<tr><th>control</th><th>heard</th><th>both</th><th>one</th><th>neither</th><th title="I don't know">?</th></tr>` +
+    [["bach-bach", "Bach · Bach (right: both)"], ["engine-engine", "engine · engine (right: neither)"]].map(([k, l]) => `<tr><td>${l}</td><td>${C[k].n}</td><td>${C[k].both}</td><td>${C[k].one}</td><td>${C[k].neither}</td><td>${C[k].unsure}</td></tr>`).join("");
   $("score-who").textContent = `${all.length} answer${all.length === 1 ? "" : "s"} · ${who.size} listener${who.size === 1 ? "" : "s"} · lower: ${other() === "a bridge" ? "the bridges sound" : "the continuo sounds"} as his`;
   // (each variant's rate with its interval, chance marked)
-  const X = (p) => 90 + p * 250, rowsY = [...V(), "overall"];
+  const X = (p) => 112 + p * 236, rowsY = [...V(), "overall"];
   let g = `<line class="axis" x1="${X(0)}" y1="6" x2="${X(0)}" y2="${12 + rowsY.length * 20}"/><line class="chance" x1="${X(0.5)}" y1="6" x2="${X(0.5)}" y2="${12 + rowsY.length * 20}"/>`;
   rowsY.forEach((v, k) => {
     const s = S[v], y = 16 + k * 20;
@@ -296,7 +296,8 @@ function showDeck() {
   const D = st.deck;
   $("deck-n").textContent = `${D.trials.length} trials and ${(D.controls || []).length} controls, the same for every listener (seed ${D.seed})`;
   // (a session's size by the deck's variants)
-  for (const o of $("per").options) o.textContent = `${+o.value * V().length} (${o.value} a variant)`;
+  const nc = (n) => ((D.controls || []).length ? Math.max(2, Math.round(0.12 * n)) : 0);
+  for (const o of $("per").options) { const n = +o.value * V().length; o.textContent = `${n}${nc(n) ? ` + ${nc(n)} controls` : ""} (${o.value} a variant)`; }
   $("deck").innerHTML = `<tr><th>variant</th><th>trials</th><th>phrases tried</th><th>${D.kind === "continuo" ? "realized" : "filled by bach-4"}</th></tr>` +
     V().map((v) => `<tr><td>${v}</td><td>${D.trials.filter((t) => t.variant === v).length}</td><td>${D.tried[v].tried}</td><td>${pct(D.tried[v].filled / D.tried[v].tried)}</td></tr>`).join("");
   const top = Object.entries(D.failures).sort((a, b) => b[1] - a[1]).slice(0, 3);
