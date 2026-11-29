@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Study 71's deck drawn again on #525's bass** (applied dominants inverted as Bach's: in the deck 47% of ours, 56% of his; 9.3 and 12.2 per 100 quarters).
 - **The bass under Bach's soprano: secondary dominants inverted as his** (#353, after #523). Study 63's `under.mjs`,
   with `continuo`, reads which kind of chord a figure over a degree is from continuo.mjs's BACH_DEGREE_CHORD_KIND (in
   place of under-tables.mjs's), so a V/V over ② no longer borrows ii's likelihood. On the 150 held-out phrases our
