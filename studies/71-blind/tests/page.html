@@ -48,6 +48,16 @@ try {
   d.getElementById("export").click();
   is(`exported: the ${all} answers`, await wait(() => saved.length === 1) && JSON.parse(saved[0].text).answers.length === all);
   K.clear();
+  // (the deck with eighths: loaded from the selector, a listening on it, both sides played with their eighths)
+  await K.loadDeck("deck-eighths");
+  const E = K.state();
+  if (E.deck && E.deck.eighths) {
+    K.start(72, 1); K.play(0); K.play(1);
+    const it = E.session[0], side = it.control ? it.trial.a : it.trial.bach;
+    is(`the deck with eighths: ${E.deck.trials.length} trials, a listening started, its sides with their lines (the soprano Bach's eighths)`,
+       E.session.length > 0 && !!side.lines && !d.getElementById("ans-first").disabled && /with eighths/.test(d.getElementById("status").textContent));
+  } else is("the deck with eighths loaded", false);
+  await K.loadDeck("deck");
   is("no errors on the page", errors.length === 0);
 } catch (e) { errors.push(String(e.message || e)); is("ran: " + e.message, false); }
 const bad = results.filter((r) => !r[1]);

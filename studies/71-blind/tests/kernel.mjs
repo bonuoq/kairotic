@@ -92,6 +92,14 @@ export async function run() {
     const C = S.filter((x) => x.control);
     is(`... a listening carries ${C.length} of them, one of each kind at least`, C.length === Math.max(2, Math.round(0.12 * 4 * D.variants.length)) && new Set(C.map((x) => x.trial.kind)).size === 2);
   }
+  // the deck with eighths (Study 63's diminish over our quarters, against Bach's own eighths)
+  const E = await json("../../_shared/chorales/deck-eighths.json");
+  const lineOK = (L, n) => ["soprano", "alto", "tenor", "bass"].every((v) => { let t = 0; for (const [on, , d] of L[v]) { if (Math.abs(on - t) > 1e-6) return false; t = on + d; } return Math.abs(t - n) < 1e-6; });
+  is(`the deck with eighths: ${E.trials.length} trials (${E.variants.join(", ")}), every phrase kept (none left out for the eighths), each side's four lines whole and in time, the soprano's Bach's own`,
+     E.eighths && !E.unresolved && E.trials.every((t) => { const n = t.bach.satb.length; return t.bach.lines && t.bridge.lines && lineOK(t.bach.lines, n) && lineOK(t.bridge.lines, n) &&
+       JSON.stringify(t.bridge.lines.soprano) === JSON.stringify(t.bach.lines.soprano); }));
+  const ebass = E.trials.filter((t) => t.variant === "bach-bass");
+  is("... bach-bass with Bach's bass line too, eighths and all", ebass.length > 0 && ebass.every((t) => JSON.stringify(t.bridge.lines.bass) === JSON.stringify(t.bach.lines.bass)));
   const S2 = Bl.sessionOf(D, { perVariant: 4, seed: 7, done: new Set(S.map((x) => x.trial.id)) });
   is("... the next one without the trials already heard", S2.filter((x) => !x.control).length === 4 * D.variants.length && S2.every((x) => !S.some((y) => y.trial.id === x.trial.id)));
   return { results, notes };
