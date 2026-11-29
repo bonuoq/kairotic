@@ -72,6 +72,15 @@ export async function run() {
   is(`judge at two levels: of ${some.length} of Bach's phrases bach-4 keeps ${one} read in quarters, ${two} read with their eighths (a dissonance or a parallel his eighths explain let through)`, two > 2 * one);
   const snd = C.soundOf({ satb: [[67, 62, 59, 43], [67, 64, 60, 48]], held: [[false, false, false, false], [true, false, false, false]] }, { unit: 1, fermata: 2 });
   is("soundOf: the soprano held over two quarters, the last a fermata", snd.filter((x) => x.voice === "soprano").length === 1 && snd.find((x) => x.voice === "soprano").dur === 3);
+  // the strategies of Study 71's deck: Bach's keys at the ends, left to right, and Bach's own bass under our voices
+  {
+    const q = phrases.find((x) => x.id === "chor005-1"), r = C.rng(71), n = q.satb.length;
+    const e = C.realize(q, { r, ends: "bach" }), l = C.realize(q, { r, ends: "bach", lookahead: false }), b = C.realizeOnBach(q, { r });
+    is(`realize's ends "bach": the first and last quarters in Bach's local keys (${q.keys[0]}, ${q.keys[n - 1]}); lookahead false, left to right, the same ends`,
+       e.satb && e.keys[0] === q.keys[0] && e.keys[n - 1] === q.keys[n - 1] && l.satb && l.keys[0] === q.keys[0] && l.keys[n - 1] === q.keys[n - 1]);
+    is("realizeOnBach: Bach's soprano and bass, his keys, our inner voices between them",
+       b.satb && b.satb.every((c, t) => c[0] === q.satb[t][0] && c[3] === q.satb[t][3] && c[0] >= c[1] && c[1] >= c[2] && c[2] >= c[3]) && b.keys.join() === q.keys.join());
+  }
   return { results, notes };
 }
 
