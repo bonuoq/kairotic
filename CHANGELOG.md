@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **The bass under Bach's soprano: secondary dominants inverted as his** (#353, after #523). Study 63's `under.mjs`,
+  with `continuo`, reads which kind of chord a figure over a degree is from continuo.mjs's BACH_DEGREE_CHORD_KIND (in
+  place of under-tables.mjs's), so a V/V over ② no longer borrows ii's likelihood. On the 150 held-out phrases our
+  secondary dominants are inverted 45.7% of the time (17–38% before; Bach 66.0%), resolved 72.9%; Bach's bass 2.34
+  bits a note, note for note 24.5%, ⑤–① ends 58.0% (Bach 57.3). `tools/under-measure.mjs` counts the inverted ones.
+  Study 63's copy of continuo.mjs and Study 76's of under.mjs synced.
 - **Judging Bach at two levels** (Study 76, #353). `@kairotic/rules` 0.31.0: `fourOverBass` / `fromOuter` take `licence(t,
   who, why)`: a dissonance, a passing or held note, or parallel 5ths or octaves that the quarters refuse is let through
   where the licence says a level below explains it (at its quarter, or the one before, where a rule looking back reports

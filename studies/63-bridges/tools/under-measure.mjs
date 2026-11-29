@@ -77,7 +77,7 @@ console.log(`${variant}: ${P.length} phrases held out, ${none} without a bass, $
 console.log(`  Bach's bass note for note ${pc(same, notes)}, its pitch class ${pc(samePc, notes)}, its pitch class and figure ${pc(sameFig, notes)}`);
 console.log(`  Bach's bass under the model: ${(bits / Math.max(1, bitsN)).toFixed(2)} bits a note (${inf} phrases outside it)`);
 console.log(`  the soprano a dissonance: ${dis} quarters of ${notes}${continuo ? ` (Bach ${disBach})` : ""}`);
-for (const [k, a] of [["ours", secOurs], ["Bach", secBach]]) console.log(`  ${k}: secondary dominants ${(100 * a.n / Math.max(1, a.quarters)).toFixed(1)} a 100 quarters, ${pc(a.resolved, a.n)} resolved · ${dist(a.fig)}`);
+for (const [k, a] of [["ours", secOurs], ["Bach", secBach]]) console.log(`  ${k}: secondary dominants ${(100 * a.n / Math.max(1, a.quarters)).toFixed(1)} a 100 quarters, ${pc(a.resolved, a.n)} resolved, ${pc(a.n - (a.fig["5/3"] || 0) - (a.fig["7"] || 0), a.n)} inverted · ${dist(a.fig)}`);
 for (const [k, st] of [["ours", ours], ["Bach", bach]]) {
   console.log(`  ${k}: figures ${dist(st.fig)}`);
   console.log(`        motion ${dist(st.motion)} · held ${pc(st.held, st.moves)}, steps ${pc(st.steps, st.moves)}, leaps ${pc(st.leaps, st.moves)} · ⑤–① ends ${pc(st.end51, st.ends)}`);
