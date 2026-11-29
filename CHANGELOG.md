@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Fewer held and passing notes on weak quarters** (Study 71's listener, #353). In the trials where he found Bach, 20%
+  of our chords had an inner voice dissonant against the bass against Bach's 11%, most on weak quarters (a note held
+  into a dissonance 7.5% against 1.6%, a passing quarter 4.4% against 1.2%), two thirds over a triad asked: what Bach
+  writes in eighths. `@kairotic/rules` 0.34.0: `SOFT_BETWEEN.figures` takes `weak` (on a weak quarter, a held or
+  passing note off the chord asked pays that much); `bach-4` 1.12.0: `figures: {weak: 0.5}`. Over Bach's own bass and
+  chords (the deck's phrases), our inner voices now dissonate on weak quarters 5.7% of the time, as his (8.7% before).
+  Study 71's deck of strategies drawn again, on #529's bass too. `@kairotic/cac` 0.16.25 (its pin).
 - **The bass under Bach's soprano: secondary dominants inverted where the soprano leaves room** (#353). Study 63's
   `under.mjs`: a secondary dominant in root position costs `appliedRoot` (0.7) more, an inversion as much less (V6/5,
   vii°7 over the raised degree, where the soprano leaves the leading tone to the bass) — penalising the root alone made
