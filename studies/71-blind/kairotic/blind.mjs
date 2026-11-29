@@ -24,6 +24,9 @@ import { fromOuter } from "./rules.mjs";
 // list is the bridges', read from them, so a new layer needs nothing here)
 export const VARIANTS = ["all", "no-functions", "no-tension", "no-economy", "arch"];
 export const variantsOf = (bridges) => { const seen = [...new Set(bridges.map((b) => b.variant))]; return [...VARIANTS.filter((v) => seen.includes(v)), ...seen.filter((v) => !VARIANTS.includes(v)).sort()]; };
+/** This kernel's version: the page imports it as blind.mjs?v=VERSION, so a browser that cached an older one fetches this
+ *  one (tests/kernel.mjs checks the two agree). Change it with every change here. */
+export const VERSION = "2026-11-29-eighths";
 export const VOICES = ["soprano", "alto", "tenor", "bass"];
 
 export const rng = (seed) => { let s = seed % 2147483647 || 1; return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; };
