@@ -8,6 +8,13 @@
   secondary dominants are inverted 45.7% of the time (17–38% before; Bach 66.0%), resolved 72.9%; Bach's bass 2.34
   bits a note, note for note 24.5%, ⑤–① ends 58.0% (Bach 57.3). `tools/under-measure.mjs` counts the inverted ones.
   Study 63's copy of continuo.mjs and Study 76's of under.mjs synced.
+- **Fewer unisons between neighbouring voices** (Study 76; from the listener's surest answers). In the deck two
+  neighbouring voices met on one note in 26% of our quarters against Bach's 9%, and 12% of our chords sounded two pitch
+  classes against his 2%: what the listener heard as emptier chords. `@kairotic/rules` 0.32.0: `bach-4` 1.10.0 adds
+  `unison` (between the voices, weight 25: each unison of neighbours pays) and doubles `voice-exchange` (8); a voice a
+  semitone off a figured tone (its accidental not taken) now pays four times. The deck drawn again: unisons 9.5% (Bach
+  9.0%), chords of two pitch classes 7.3% (2.1%), voice exchanges 3.6 per 100 chords (5.1), inner moves kept / step /
+  3rd / 4th / wider 27 / 47 / 18 / 5 / 3% (Bach 30 / 40 / 19 / 7 / 5). `@kairotic/cac` 0.16.23 (its pin).
 - **Judging Bach at two levels** (Study 76, #353). `@kairotic/rules` 0.31.0: `fourOverBass` / `fromOuter` take `licence(t,
   who, why)`: a dissonance, a passing or held note, or parallel 5ths or octaves that the quarters refuse is let through
   where the licence says a level below explains it (at its quarter, or the one before, where a rule looking back reports
