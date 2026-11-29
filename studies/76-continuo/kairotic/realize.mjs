@@ -124,7 +124,8 @@ function voicesOver(phrase, bass, B, out, { r, temp, weight, style }) {
  */
 export function eighthsOf(phrase, real, { r = Math.random, temp = 1, bass = null } = {}) {
   if (!phrase.lines || !real || !real.satb) return null;
-  const L = (v) => phrase.lines[v].map(([on, m, d]) => [on, m, d]);
+  // (cut at the phrase's last quarter: Bach writes its note longer, the frame has it a quarter)
+  const n = phrase.satb.length, L = (v) => phrase.lines[v].filter(([on]) => on < n - 1e-6).map(([on, m, d]) => [on, m, Math.min(d, n - on)]);
   const given = { soprano: L("soprano"), ...(bass === "bach" ? { bass: L("bass") } : {}) };
   return diminish({ satb: real.satb, strong: phrase.strong, keys: real.keys, lines: given, voices: ["bass", "tenor", "alto"].filter((v) => !given[v]), r, temp });
 }

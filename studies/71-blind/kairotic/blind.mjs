@@ -72,7 +72,10 @@ export function fill(bridge, { phrase = null, r = Math.random, temp = 1, style =
 
 /** Bach's phrase as the corpus has it: {satb, held} — and with `eighths`, his lines too ({voice: [[onset, MIDI, length]]}). */
 export const bachOf = (p, { eighths = false } = {}) => ({ satb: p.satb.map((c) => c.slice()), held: p.held.map((h) => h.slice()),
-  ...(eighths && p.lines ? { lines: Object.fromEntries(VOICES.map((v) => [v, p.lines[v].map(([on, m, d]) => [on, m, d])])) } : {}) });
+  ...(eighths && p.lines ? { lines: Object.fromEntries(VOICES.map((v) => [v, clipLine(p.lines[v], p.satb.length)])) } : {}) });
+/** A line ([[onset, MIDI, length]]) cut at n quarters: the last chord one quarter long, as the frame's (the fermata is
+ *  the player's, the same on both sides — Bach's last note is written longer). */
+export const clipLine = (L, n) => L.filter(([on]) => on < n - 1e-6).map(([on, m, d]) => [on, m, Math.min(d, n - on)]);
 
 /**
  * The deck: perVariant trials of each variant, each on a phrase of its own (no phrase twice in the deck), its bridge
