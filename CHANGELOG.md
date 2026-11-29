@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **The bass under Bach's soprano: secondary dominants inverted where the soprano leaves room** (#353). Study 63's
+  `under.mjs`: a secondary dominant in root position costs `appliedRoot` (0.7) more, an inversion as much less (V6/5,
+  vii°7 over the raised degree, where the soprano leaves the leading tone to the bass) — penalising the root alone made
+  them fewer, not inverted. On the 150 held-out phrases: inverted 67.9% (45.7 before; Bach 66.0), 6.6 a 100 quarters
+  (Bach 8.0), Bach's bass 2.33 bits a note. `diminish.mjs`'s `derives` also takes the chorale thread's form,
+  `derives(frame, lines, t, voice)`. Study 76's copies of under.mjs, diminish.mjs and diminution-tables.mjs synced.
 - **Study 71: strategies of generation in the blind test** (#353). The deck's variants are now ways of writing the
   phrase under Bach's soprano: `continuo` (the bass drawn as a bridge, every way to the end weighed, in the chorale's
   key: only 22 of 49 phrases tried ended in Bach's first and last local keys), `continuo-ends` (the same, its first and
