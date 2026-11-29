@@ -253,6 +253,7 @@ and `dissonance-map` (its dissonances by beat and place in the phrase, as Bach's
 `continuo.mjs`' `BACH_CADENCES_4`.
 `@kairotic/rules` 0.29.0: `continuo.mjs`' `BACH_DEGREE_BY_POSITION` and `BACH_CADENCE_STEPS` (counts, for the bass engine).
 `@kairotic/rules` 0.32.0: `bach-4` 1.10.0: `unison` (25: neighbouring voices on one note pay), `voice-exchange` 8; a figured accidental not taken pays four times.
+`@kairotic/rules` 0.33.0: `bach-4` 1.11.0: `complete` 10, with `bare` 3 (a bare 5th or a 6th without its 3rd pays three times a root and its 3rd, the only two pitch classes Bach leaves).
 `@kairotic/rules` 0.31.0: `fromOuter`'s `licence` (a level below lets through what the quarters refuse: dissonances, passing and
 held notes, parallels); `continuo.mjs`' `kindOf`, `BACH_DEGREE_CHORD_KIND`.
 `@kairotic/rules` 0.30.0: `continuo.mjs`' `appliedOf`, `BACH_APPLIED` and `BACH_APPLIED_WRITTEN` (the applied dominants by target, kind and inversion, and Bach's figures for them).
