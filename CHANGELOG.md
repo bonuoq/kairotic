@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Study 71: strategies of generation in the blind test** (#353). The deck's variants are now ways of writing the
+  phrase under Bach's soprano: `continuo` (the bass drawn as a bridge, every way to the end weighed, in the chorale's
+  key: only 22 of 49 phrases tried ended in Bach's first and last local keys), `continuo-ends` (the same, its first and
+  last quarters in Bach's keys), `left-to-right` (Bach's keys at the ends, the bass drawn quarter by quarter without
+  looking ahead, the end seen only to keep a way to it open) and `bach-bass`, the control (Bach's bass, chords and local
+  keys, our inner voices over them). 30 trials each. Study 63's `under.mjs`: `keysAt` (a quarter's local key given) and
+  `draw(r, {lookahead})`, both off by default; Study 76's `realize`: `ends: "bach"`, `lookahead`, and `realizeOnBach`.
+  `deck-continuo.mjs` takes the set (`strategies`, or `layers` for the earlier deck's). The page counts a session by
+  the deck's variants.
 - **Chords of two pitch classes as Bach's** (Study 76, from the listener's answers). Bach's two-pitch-class quarters are
   all a root and its 3rd (the 5th left out, 40% of them at the end), almost never on a unison; ours were bare 5ths and
   6ths without their 3rd too, half on a unison. `@kairotic/rules` 0.33.0: `complete`'s `bare` (those pay `bare` times
