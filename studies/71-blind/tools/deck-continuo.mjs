@@ -13,14 +13,15 @@
 //   left-to-right   Bach's keys at the ends too, but the bass drawn quarter by quarter, each by its cost from the one
 //                   before alone (the end seen only to keep a way to it open), as a chain without lookahead
 //   bach-bass       the control: Bach's own bass, chords and local keys, our inner voices over them
-// ("strategies"; "layers" for the deck of the bass's layers before: continuo, continuo-no-keys, continuo-no-functions)
+// ("strategies"; "eighths": continuo, continuo-ends and bach-bass with their eighths against Bach's with his, every
+// phrase kept; "layers" for the deck of the bass's layers before: continuo, continuo-no-keys, continuo-no-functions)
 // Writes studies/_shared/chorales/deck.json (adapted from phrases.json: CC BY-NC-SA 4.0).
 import { readFileSync, writeFileSync } from "node:fs";
-import { realize, realizeOnBach, isHeldOut } from "../../76-continuo/kairotic/realize.mjs";
+import { realize, realizeOnBach, eighthsOf, isHeldOut } from "../../76-continuo/kairotic/realize.mjs";
 import { rng, bachOf } from "../kairotic/blind.mjs";
 import { fromOuter } from "../kairotic/rules.mjs";
 
-const per = +(process.argv[2] || 40), seed = +(process.argv[3] || 76), out = process.argv[4] || "studies/_shared/chorales/deck.json", keep = process.argv[5] === "keep", set = process.argv[6] || "strategies";
+const per = +(process.argv[2] || 40), seed = +(process.argv[3] || 76), out = process.argv[4] || "studies/_shared/chorales/deck.json", set = process.argv[6] || "strategies", eighths = set === "eighths", keep = process.argv[5] === "keep" || eighths;
 
 // (Bach's phrase read in quarters by bach-4: the dissonance rule it breaks first, or null)
 const DISSONANCE = /dissonan|suspension|prepared|held into|resolves|7th|passes by step/;
@@ -36,6 +37,14 @@ const P = JSON.parse(readFileSync("studies/_shared/chorales/phrases.json", "utf8
 const SETS = {
   strategies: { continuo: (p, r) => realize(p, { r }), "continuo-ends": (p, r) => realize(p, { r, ends: "bach" }),
                 "left-to-right": (p, r) => realize(p, { r, ends: "bach", lookahead: false }), "bach-bass": (p, r) => realizeOnBach(p, { r }) },
+  // (the same, each with its eighths — Study 63's diminish over the quarters, Bach's soprano line as he wrote it, and
+  // with bach-bass his bass line too —, against Bach's phrase with his own eighths: every phrase, its dissonances
+  // resolved where Bach resolves them)
+  eighths: {
+    continuo: (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
+    "continuo-ends": (p, r) => { const x = realize(p, { r, ends: "bach" }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
+    "bach-bass": (p, r) => { const x = realizeOnBach(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r, bass: "bach" }).lines } : x; },
+  },
   layers: { continuo: (p, r) => realize(p, { r }), "continuo-no-keys": (p, r) => realize(p, { variant: "no-keys", r }), "continuo-no-functions": (p, r) => realize(p, { variant: "no-functions", r }) },
 };
 const VARIANTS = SETS[set];
@@ -54,7 +63,7 @@ for (let k = 0; k < per; k++) for (const [v, make] of Object.entries(VARIANTS)) 
     if (!x.satb) { const w = String(x.fail).replace(/quarter \d+/, "quarter #").replace(/\d+/g, "#"); failures[w] = (failures[w] || 0) + 1; continue; }
     tried[v].filled++;
     trials.push({ id: `${p.id}/${v}/0`, phrase: p.id, variant: v, draw: 0, title: p.title, bwv: p.bwv, key: p.key, strong: p.strong,
-                  bach: bachOf(p), bridge: { satb: x.satb, held: x.held, figures: x.figures, keys: x.keys } });
+                  bach: bachOf(p, { eighths }), bridge: { satb: x.satb, held: x.held, figures: x.figures, keys: x.keys, ...(x.lines ? { lines: x.lines } : {}) } });
     done = true;
     process.stderr.write(`\r${trials.length} trials · ${p.id} ${v}`.padEnd(60));
   }
@@ -67,14 +76,14 @@ const used = new Set(trials.map((t) => t.phrase)), sig = (p) => p.satb.slice(1).
 const bySig = {};
 for (const p of P.phrases) (bySig[sig(p)] ||= []).push(p);
 const rest = ids.filter((p) => !used.has(p.id)), controls = [], nc = +(process.argv[7] || 12);
-const shift = (q, k) => ({ satb: q.satb.map((c) => c.map((m) => m + k)), held: q.held.map((h) => h.slice()) });
+const shift = (q, k) => { const b = bachOf(q, { eighths }); return { satb: b.satb.map((c) => c.map((m) => m + k)), held: b.held, ...(b.lines ? { lines: Object.fromEntries(Object.entries(b.lines).map(([v, L]) => [v, L.map(([on, m, d]) => [on, m + k, d])])) } : {}) }; };
 for (const p of rest) {
   if (controls.filter((c) => c.kind === "bach-bach").length >= nc) break;
   const twin = (bySig[sig(p)] || []).find((q) => q.chorale !== p.chorale && (keep || !unresolved(q)));
   if (!twin) continue;
   used.add(p.id);
   controls.push({ id: `${p.id}/bach-bach/${twin.id}`, kind: "bach-bach", variant: "bach-bach", phrase: p.id, twin: twin.id, title: p.title, bwv: p.bwv, twinTitle: twin.title, twinBwv: twin.bwv,
-                  key: p.key, strong: p.strong, a: bachOf(p), b: shift(twin, p.satb[0][0] - twin.satb[0][0]), labels: ["Bach", `Bach (${twin.bwv ? (/^BWV/.test(twin.bwv) ? twin.bwv : "BWV " + twin.bwv) : twin.id})`] });
+                  key: p.key, strong: p.strong, a: bachOf(p, { eighths }), b: shift(twin, p.satb[0][0] - twin.satb[0][0]), labels: ["Bach", `Bach (${twin.bwv ? (/^BWV/.test(twin.bwv) ? twin.bwv : "BWV " + twin.bwv) : twin.id})`] });
 }
 const ENGINE = Object.keys(VARIANTS).filter((v) => v !== "bach-bass");
 for (const p of rest) {
@@ -85,13 +94,13 @@ for (const p of rest) {
   if (!x.satb || !y || !y.satb) continue;
   used.add(p.id);
   controls.push({ id: `${p.id}/engine-engine/${va}+${vb}`, kind: "engine-engine", variant: `${va}+${vb}`, phrase: p.id, title: p.title, bwv: p.bwv, key: p.key, strong: p.strong,
-                  a: { satb: x.satb, held: x.held, figures: x.figures }, b: { satb: y.satb, held: y.held, figures: y.figures }, labels: [va, vb] });
+                  a: { satb: x.satb, held: x.held, figures: x.figures, ...(x.lines ? { lines: x.lines } : {}) }, b: { satb: y.satb, held: y.held, figures: y.figures, ...(y.lines ? { lines: y.lines } : {}) }, labels: [va, vb] });
   process.stderr.write(`\r${controls.length} controls`.padEnd(40));
 }
 process.stderr.write("\n");
 const deck = {
   source: "Kairotic Study 71 · blind, on Study 76 · continuo: Bach's phrases (phrases.json, the chorales the tables were not counted on) and, under his soprano, a figured bass (Study 63's under.mjs) and its voices (@kairotic/rules' bach-4)",
-  license: P.license, seed, perVariant: per, kind: "continuo", set, drawn: new Date().toISOString().slice(0, 16) + "Z",
+  license: P.license, seed, perVariant: per, kind: "continuo", set, eighths, drawn: new Date().toISOString().slice(0, 16) + "Z",
   variants: Object.keys(VARIANTS), trials, controls, tried, failures, unresolved: keep ? null : left,
 };
 writeFileSync(out, JSON.stringify(deck));
