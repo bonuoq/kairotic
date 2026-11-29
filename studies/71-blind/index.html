@@ -164,7 +164,9 @@ input[type="text"] { font: 13px var(--f-ui); color: var(--ink); background: var(
 </div>
 </main>
 <script type="module">
-import * as Bl from "./kairotic/blind.mjs";
+// (the kernel's version in its URL: a phone's cache that kept an older blind.mjs would otherwise stop the page before
+// the deck is read, "loading the deck…" for ever — #531)
+import * as Bl from "./kairotic/blind.mjs?v=2026-11-29-five";
 const $ = (id) => document.getElementById(id);
 const STORE = "kairotic.study71.answers";
 const load = () => { try { return JSON.parse(localStorage.getItem(STORE) || "[]"); } catch { return []; } };
@@ -325,7 +327,7 @@ try { $("who").value = localStorage.getItem(STORE + ".who") || ""; } catch {}
 $("who").onchange = () => { try { localStorage.setItem(STORE + ".who", $("who").value); } catch {} };
 
 try {
-  st.deck = await (await fetch("../_shared/chorales/deck.json")).json();
+  st.deck = await (await fetch("../_shared/chorales/deck.json", { cache: "no-cache" })).json();
   showDeck(); showScore(); showTrial();
   $("status").textContent = `${st.deck.trials.length} trials`;
 } catch (e) { $("status").textContent = "No deck: " + (e.message || e); }
