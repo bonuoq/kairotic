@@ -74,7 +74,7 @@ for (const p of rest) {
   if (!twin) continue;
   used.add(p.id);
   controls.push({ id: `${p.id}/bach-bach/${twin.id}`, kind: "bach-bach", variant: "bach-bach", phrase: p.id, twin: twin.id, title: p.title, bwv: p.bwv, twinTitle: twin.title, twinBwv: twin.bwv,
-                  key: p.key, strong: p.strong, a: bachOf(p), b: shift(twin, p.satb[0][0] - twin.satb[0][0]), labels: ["Bach", `Bach (${twin.bwv ? "BWV " + twin.bwv : twin.id})`] });
+                  key: p.key, strong: p.strong, a: bachOf(p), b: shift(twin, p.satb[0][0] - twin.satb[0][0]), labels: ["Bach", `Bach (${twin.bwv ? (/^BWV/.test(twin.bwv) ? twin.bwv : "BWV " + twin.bwv) : twin.id})`] });
 }
 const ENGINE = Object.keys(VARIANTS).filter((v) => v !== "bach-bass");
 for (const p of rest) {
