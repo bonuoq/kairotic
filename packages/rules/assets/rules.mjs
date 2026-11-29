@@ -1118,7 +1118,7 @@ export const SOFT_BETWEEN = {
    *  given to bach-4, whose hard rules would otherwise refuse half his phrases realized on them (Study 76). Where the
    *  bass gives the chord's pitch classes too (a bass note's `pcs`, 0 a C: its accidentals, a ♯ that raises a 3rd), they are
    *  what is asked: a tone of the chord left out, or a voice off them, pays — so a figured ♯ is played as one. */
-  figures: (N, { weight = 3, passing = 0 } = {}) => ({ id: "figures", cost: ({ W, t, x }) => {
+  figures: (N, { weight = 3, passing = 0, weak = passing } = {}) => ({ id: "figures", cost: ({ W, t, x }) => {
     const u = N.B[t];
     if (u.pcs) {
       const tonic = mod(N.K.midi(0, 0), 12), want = u.pcs.map((c) => mod(c - tonic, 12)), have = x.map((c) => mod(N.semi(c), 12)), bass = mod(N.K.semi(u.d, u.r || 0), 12);
@@ -1133,7 +1133,10 @@ export const SOFT_BETWEEN = {
       // (but a note whose own degree, raised or lowered, is a tone asked — C for the C♯ the figure's ♯ asks — is the
       // accidental not taken, as Bach's never are: it pays four times, above a unison's cost)
       const semi = (i) => [1, -1].some((k) => want.includes(mod(N.K.semi(codeDegree(x[i]), codeAlter(x[i]) + k), 12)));
-      const off = have.reduce((a, c, i) => a + (want.includes(c) ? 0 : semi(i) ? 4 : asBach(i) ? passing : 1), 0);
+      // (on a weak quarter, `weak` of it: Bach's held and passing notes there are mostly in his eighths, a fourth as many
+      // in quarters as ours were — Study 71's listener heard them)
+      const by = N.B[t].strong ? passing : weak;
+      const off = have.reduce((a, c, i) => a + (want.includes(c) ? 0 : semi(i) ? 4 : asBach(i) ? by : 1), 0);
       const cost = missing + off;
       return cost ? { figures: weight * cost } : {};
     }
@@ -1326,7 +1329,7 @@ export function fourOverBass(spec = {}) {
   // (a style's weights, then the spec's: the voices' soft rules and the doubling between them)
   const W = { doubling: 0.6, ...(st.weights || {}), ...(spec.weights || {}) };
   const softs = (st.softBetween || []).map(([id, p]) => SOFT_BETWEEN[id](N, { ...(W[id] !== undefined ? { weight: W[id] } : {}), ...(p || {}) }));
-  if (soft) softs.push(SOFT_BETWEEN.figures(N, { weight: spec.figuresWeight }));
+  if (soft) softs.push(SOFT_BETWEEN.figures(N, { weight: spec.figuresWeight, ...(st.figures || {}) }));
   const D = codeDegree;
   // (the order of the voices and their octave, at once: as partimento.mjs's triples)
   // (the voices in order as they are chosen — neighbours on one note where the style lets them meet)
