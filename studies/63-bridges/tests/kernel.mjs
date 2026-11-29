@@ -174,12 +174,12 @@ export async function run() {
   const flatC = { BACH_OUTER_VERTICAL: Array(12).fill(0), BACH_OUTER_PAIR: Array(25).fill(0), BACH_CADENCES: { major: [["7:5/3 0:5/3", 0.5]], minor: [["7:5/3 0:5/3", 0.5]] },
     BACH_DEGREE_CHORD: Object.fromEntries(["major", "minor"].map((m) => [m, { chords: ["5/3", "6/3", "6/4", "7", "6/5", "4/3", "4/2", "x"], degree: Array(12).fill(0), chord: Array.from({ length: 12 }, () => Array(8).fill(0)) }])) };
   const UC = U.underBridge({ soprano: sop, key: { tonic: "C", mode: "major" }, strong: st, continuo: flatC });
-  const cl = Array.from({ length: 30 }, (_, i) => UC.draw(wr(i + 7))).filter(Boolean);
+  const cl = Array.from({ length: 100 }, (_, i) => UC.draw(wr(i + 7))).filter(Boolean);
   const UC0 = U.underBridge({ soprano: sop, key: { tonic: "C", mode: "major" }, strong: st, continuo: flatC, weights: { cadence: 0 } });
-  const c0 = Array.from({ length: 30 }, (_, i) => UC0.draw(wr(i + 7))).filter(Boolean);
+  const c0 = Array.from({ length: 100 }, (_, i) => UC0.draw(wr(i + 7))).filter(Boolean);
   const v1 = (xs) => xs.filter((x) => x.bass.at(-1) % 12 === 0 && x.bass.at(-2) % 12 === 7).length;
   is("continuo: the chorale thread's tables (continuo.mjs's shape) in place of under-tables.mjs's — a bass by the same rules, ending more often on the cadence its table names (⑤–① 5/3) than without it",
-     UC.possible && cl.length === 30 && cl.every((x) => !par(x)) && v1(cl) > v1(c0));
+     UC.possible && cl.length === 100 && cl.every((x) => !par(x)) && v1(cl) > v1(c0));
   // (a soprano held into a strong quarter and down a step: with BACH_DISSONANCES, a 4–3 over the bass may be drawn)
   const sus = [67, 72, 72, 71, 72], sst = [0, 1, 1, 0, 1].map(Boolean);
   const UD = U.underBridge({ soprano: sus, key: { tonic: "C", mode: "major" }, strong: sst, continuo: { ...flatC, BACH_DISSONANCES: { "soprano|suspension|4|strong": 200 } } });
@@ -239,7 +239,8 @@ export async function run() {
   is("derives: the eighths explain a quarter's note — held and resolved on its eighth (F tied, E), a neighbour (E–D–E), passing (A–B, C–D–E), resolved (an appoggiatura leapt to), none where they do not",
      DM.derives(jl, 1, "alto", 65) === "held" && DM.derives(jl, 2, "alto", 62) === "neighbour" && DM.derives(jl, 5, "alto", 69) === "passing" &&
      DM.derives({ alto: [[0, 60, 1], [1, 62, 0.5], [1.5, 64, 0.5], [2, 64, 1]] }, 1, "alto", 62) === "passing" &&
-     DM.derives({ alto: [[0, 60, 1], [1, 65, 0.5], [1.5, 64, 0.5], [2, 64, 1]] }, 1, "alto", 65) === "resolved" && DM.derives(jl, 0, "alto", 64) === null);
+     DM.derives({ alto: [[0, 60, 1], [1, 65, 0.5], [1.5, 64, 0.5], [2, 64, 1]] }, 1, "alto", 65) === "resolved" && DM.derives(jl, 0, "alto", 64) === null &&
+     DM.derives([[72, 60, 55, 48], [74, 65, 57, 50], [72, 64, 55, 48]], { alto: [[0, 60, 1], [1, 65, 0.5], [1.5, 64, 0.5], [2, 64, 1]] }, 1, "alto") === "resolved");
   is("… a note the frame repeats tied over now and then (the bass on a weak quarter, as Bach ties half the time)",
      Array.from({ length: 30 }, (_, i) => DM.diminish({ satb: [[72, 67, 64, 48], [72, 67, 64, 48], [71, 67, 62, 55], [72, 67, 64, 48]], strong: [true, false, true, false], key: { tonic: "C" }, r: wr(i + 51) }))
        .some((d) => d.figures.bass[1] === "tie" && d.lines.bass[0][2] === 2));

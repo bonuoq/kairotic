@@ -153,7 +153,7 @@ export const UNDER_VARIANTS = [{ name: "all" }, { name: "no-functions", function
 export function underBridge({ soprano, key, strong = [], fermata = null, costs = null, continuo = null, weights = {}, variant = "all", temp = 1, min = 3, range = UNDER_RANGE }) {
   const V = typeof variant === "string" ? UNDER_VARIANTS.find((v) => v.name === variant) || UNDER_VARIANTS[0] : variant;
   const W = { chord: 0.7, vertical: 0.5, motion: 0.5, move: 1.2, held: 1, end: 1, endChord: 1, keys: 1, start: 1, functions: 3, sameChord: 0.7, leading: 2, economy: 1,
-              position: 1, applied: 0, resolve: 1.5, ...weights };
+              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, ...weights };
   if (V.functions === 0) { W.functions = 0; W.resolve = 0; }
   if (V.economy === 0) W.economy = 0;
   const tables = costs || UNDER_TABLES;
@@ -291,6 +291,10 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
           if (dis) u += W.dissonance * dis.cost;
           if (W.position && POS[mode][tenth(t)]) u += W.position * POS[mode][tenth(t)](`${inv.bassRel}|${inv.figure}`);
           if (W.applied && ch.fnHome && ch.fnHome.fn === "A") u += W.applied * (BA ? BA(ch.fnHome, inv.kind, inv.figure) : APPLIED(inv.figure));
+          // (a secondary dominant inverted where the soprano leaves its leading tone to the bass, as Bach inverts two in
+          // three — V6/5, vii°7 over the raised degree: its root position dearer by appliedRoot, an inversion as much
+          // cheaper, so they are not fewer)
+          if (W.appliedRoot && ch.fnHome && ch.fnHome.fn === "A") u += (inv.figure === "5/3" || inv.figure === "7") ? W.appliedRoot : -W.appliedRoot;
           if (fer[t] && t > 0) u += W.endChord * ch.endCost;
           if (t === 0) u += W.start * C[hm].start(KEYS[ki].rel);
           out.push({ ki, b, ch, u, dis });

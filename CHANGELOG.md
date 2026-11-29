@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **The bass under Bach's soprano: secondary dominants inverted where the soprano leaves room** (#353). Study 63's
+  `under.mjs`: a secondary dominant in root position costs `appliedRoot` (0.7) more, an inversion as much less (V6/5,
+  vii°7 over the raised degree, where the soprano leaves the leading tone to the bass) — penalising the root alone made
+  them fewer, not inverted. On the 150 held-out phrases: inverted 67.9% (45.7 before; Bach 66.0), 6.6 a 100 quarters
+  (Bach 8.0), Bach's bass 2.33 bits a note. `diminish.mjs`'s `derives` also takes the chorale thread's form,
+  `derives(frame, lines, t, voice)`. Study 76's copies of under.mjs, diminish.mjs and diminution-tables.mjs synced.
 - **Chords of two pitch classes as Bach's** (Study 76, from the listener's answers). Bach's two-pitch-class quarters are
   all a root and its 3rd (the 5th left out, 40% of them at the end), almost never on a unison; ours were bare 5ths and
   6ths without their 3rd too, half on a unison. `@kairotic/rules` 0.33.0: `complete`'s `bare` (those pay `bare` times

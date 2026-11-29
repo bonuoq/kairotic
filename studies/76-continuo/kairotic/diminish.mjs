@@ -102,12 +102,15 @@ const STEPS = (d) => Math.abs(d) >= 1 && Math.abs(d) <= 2;
 /**
  * Whether the eighths around a quarter derive its note in a voice — the judge of a diminution, for a rule that reads
  * the quarters (#353: bach-4 at two levels). lines: {voice: [[onset, MIDI, length]]} (the chorale's `lines`, or
- * diminish's); q the quarter; voice; the note the quarter's frame has there (satb). → how the eighths explain it —
+ * diminish's); q the quarter; voice; the note the quarter's frame has there (satb) — or derives(frame, lines, q,
+ * voice), the frame's quarters first. → how the eighths explain it —
  * "resolved" (left by step within the quarter: a suspension or appoggiatura resolved on its eighth), "passing" (in
  * and out by step the same way), "neighbour" (in and out by step, back), "anticipation" (the next quarter's note,
  * reached by step), "held" (tied over, its next eighth by step) — or null where they do not.
  */
 export function derives(lines, q, voice, note) {
+  // (also as derives(frame, lines, t, voice): the frame's quarters (satb) first, the note read from them)
+  if (Array.isArray(lines)) { const frame = lines; [lines, q, voice] = [q, voice, note]; note = frame[q][VOICES.indexOf(voice)]; }
   const L = lines[voice] || [], at = (t) => soundingAt(L, t);
   const before = at(q - 0.5 + EPS) ?? at(q - 0.25 + EPS), inside = L.filter(([on]) => on > q + EPS && on < q + 1 - EPS).map(([, m]) => m), after = at(q + 1);
   const first = at(q);
