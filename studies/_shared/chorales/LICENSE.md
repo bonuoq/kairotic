@@ -21,3 +21,14 @@ Dataset*, ISMIR 2020), Bach's figures in the continuo parts of his cantatas' cho
 licensed under **Creative Commons Attribution 4.0 International** (CC BY 4.0,
 <https://creativecommons.org/licenses/by/4.0/>). The changes: each figure placed on the quarter of a phrase of
 `phrases.json` it falls on (`tools/bcfb.mjs`, Kairotic's code, under the MPL-2.0).
+
+## `lyrics.json`
+
+`lyrics.json` holds the words of the **Chorale Corpus**' digital edition of Bach's 389 *Choralgesänge* (Breitkopf &
+Härtel, ed. no. 3765; digitised by Gertim Alberda; <https://github.com/Chorale-Corpus/Bach_JS>,
+<https://doi.org/10.5281/zenodo.17229783>; Gerhardt, Hentschel, Phan, Kirsch, Kirsch and Gotham, *Beyond Ba(t)ch: A
+Multimodal Meta-Corpus of Digital Chorale Transcriptions and Related Data*, TISMIR 9(1), 2026), licensed under
+**Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International** (CC BY-NC-SA 4.0), and so is `lyrics.json`,
+adapted from it and from `phrases.json`. The changes: the words placed on the quarters of the phrases of `phrases.json`,
+grouped by stanza, the stanza Bach set marked, each syllable given its stress (`tools/lyrics.mjs`, Kairotic's code,
+under the MPL-2.0).
