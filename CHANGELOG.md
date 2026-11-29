@@ -8,7 +8,15 @@
   writes in eighths. `@kairotic/rules` 0.34.0: `SOFT_BETWEEN.figures` takes `weak` (on a weak quarter, a held or
   passing note off the chord asked pays that much); `bach-4` 1.12.0: `figures: {weak: 0.5}`. Over Bach's own bass and
   chords (the deck's phrases), our inner voices now dissonate on weak quarters 5.7% of the time, as his (8.7% before).
-  Study 71's deck of strategies drawn again, on #529's bass too. `@kairotic/cac` 0.16.25 (its pin).
+  `voice-exchange` 12 (two quarters' exchanges pass through a weak passing note, dearer now). Study 71's deck of
+  strategies drawn again, on #529's bass too: chords dissonant against the bass 10.5–11.9% by strategy (Bach 11.8%).
+  `@kairotic/cac` 0.16.25 (its pin).
+- **Study 71: five answers and controls** (the listener's idea). In place of "I am sure": Bach is the first, the second,
+  both, neither, or "I don't know" (kept, not counted). At least two trials a listening (12%) are controls: both sides
+  Bach's — two of his harmonizations of one tune, the other brought to this key (280 of the deck's 434 phrases have
+  one) — or both the engine's, two strategies on one soprano. The score: Bach found of the answers given, the engine
+  passed as Bach (taken for him, or both), the controls apart. `blind.mjs`' `judgeAnswer`, `ANSWERS`, `sessionOf`'s
+  `controls`; the deck 12 controls of each kind. Earlier answers are read as before.
 - **The bass under Bach's soprano: secondary dominants inverted where the soprano leaves room** (#353). Study 63's
   `under.mjs`: a secondary dominant in root position costs `appliedRoot` (0.7) more, an inversion as much less (V6/5,
   vii°7 over the raised degree, where the soprano leaves the leading tone to the bass) — penalising the root alone made
