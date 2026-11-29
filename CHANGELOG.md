@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **The bass under Bach's soprano moves by 3rds as his** (#353: what gave the engine away in Study 71 since #530 —
+  Bach's bass and our inner voices passed as his 5 times in 7, ours far less; our bass went by a 3rd half as often).
+  Study 63's `under.mjs`: the same chord struck again costs `sameChord` only over the same bass (I to I6, IV to IV6 —
+  where Bach's bass goes by a 3rd — no longer); and with `continuo` a leap's size is weighed among the leaps alone
+  (−log P(size | a leap), the commonest — a 3rd — 0; `leap` 3), so it says which leap and not whether, as the moves'
+  table (BACH_OUTER_PAIR) already does. On the 150 held-out phrases the bass's quarter-to-quarter moves are now Bach's:
+  held 10.6% (Bach 9.9), steps 35.3 (35.6), 3rds 22.3 (25.1), wider 31.8 (29.4) — before: held 12.1, 3rds about 13,
+  wider about 40; Bach's bass 2.42 bits a note (2.33: the likelihood prefers a looser leap weight, the ear Bach's
+  3rds). `tools/under-measure.mjs` counts the 3rds. Study 76's copy synced.
 - **Fewer held and passing notes on weak quarters** (Study 71's listener, #353). In the trials where he found Bach, 20%
   of our chords had an inner voice dissonant against the bass against Bach's 11%, most on weak quarters (a note held
   into a dissonance 7.5% against 1.6%, a passing quarter 4.4% against 1.2%), two thirds over a triad asked: what Bach
