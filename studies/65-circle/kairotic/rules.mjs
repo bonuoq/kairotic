@@ -1056,6 +1056,17 @@ export const BETWEEN = {
 };
 // soft rules between the voices: four parts, the bass doubled in a 5/3, a 6/4, a 5/4, a 7/3
 export const SOFT_BETWEEN = {
+  /** two neighbouring voices on one note, as rare as Bach's (a unison between neighbours on 9–10% of his quarters):
+   *  each unison — the soprano and the alto, the alto and the tenor, the tenor and the bass — pays weight. bach-4 lets
+   *  them meet (he does), and a chord with a unison can still sound three pitch classes, so `complete` does not see
+   *  them; a listener heard ours emptier (26% of the quarters, Study 76). In bach-4 1.10.0 its weight is 25 (the other
+   *  costs at temperature 1 outweigh a smaller one): 14% of the quarters, and more steps in the inner voices. */
+  unison: (N, { weight = 1 } = {}) => ({ id: "unison", cost: ({ t, x }) => {
+    const u = N.B[t], m = [...x.map((c) => N.semi(c)), N.K.semi(u.d, u.r || 0)];
+    let k = 0;
+    for (let i = 0; i < 3; i++) if (m[i] === m[i + 1]) k++;
+    return k ? { unison: weight * k } : {};
+  } }),
   /** an inner voice's turns as Bach's (continuo.mjs' turnCost): each move costs −log of how often his alto and tenor make
    *  it after the two moves before, on that beat — a leap taken back by step, a passing line going on (Study 76). */
   "bach-turns": (N, { weight = 1 } = {}) => ({ id: "bach-turns", cost: ({ W, t, x }) => {
@@ -1113,9 +1124,9 @@ export const SOFT_BETWEEN = {
       // it, nothing by default: Bach's inner voices dissonate on a fifth of his quarters)
       const asBach = (i) => { if (t === 0 || i === 0) return false; const a = N.semi(W[i][t - 1]), b = N.semi(x[i]); return Math.abs(b - a) <= 2; };
       // (but a note whose own degree, raised or lowered, is a tone asked — C for the C♯ the figure's ♯ asks — is the
-      // accidental not taken, as Bach's never are: it pays twice)
+      // accidental not taken, as Bach's never are: it pays four times, above a unison's cost)
       const semi = (i) => [1, -1].some((k) => want.includes(mod(N.K.semi(codeDegree(x[i]), codeAlter(x[i]) + k), 12)));
-      const off = have.reduce((a, c, i) => a + (want.includes(c) ? 0 : semi(i) ? 2 : asBach(i) ? passing : 1), 0);
+      const off = have.reduce((a, c, i) => a + (want.includes(c) ? 0 : semi(i) ? 4 : asBach(i) ? passing : 1), 0);
       const cost = missing + off;
       return cost ? { figures: weight * cost } : {};
     }
@@ -1205,10 +1216,10 @@ Object.assign(STYLES, {
   // bach-vertical, 1.5 —, the species' rewards for a passing note and a suspension off, the moves weighed more — 4 —
   // so a voice does not leap to keep consonant; minor's raised ⑥ as seldom as his in the inner voices — raised-sixth, 2:
   // 1.6.0; bach-vertical 1 in 1.6.1, the bridges tonicizing)
-  "bach-4": { style: "bach-4", version: "1.9.0", parts: 4, extends: ["chorale-4", "1.4.0"], voice: { extends: "partimento-1", rules: [["from-bass", { unison: "any" }], ["dissonance", { overStruck: true, neighbour: true, weakHeld: true, bachSevenths: true }], ["parallels", { direct: "outer" }]],
+  "bach-4": { style: "bach-4", version: "1.10.0", parts: 4, extends: ["chorale-4", "1.4.0"], voice: { extends: "partimento-1", rules: [["from-bass", { unison: "any" }], ["dissonance", { overStruck: true, neighbour: true, weakHeld: true, bachSevenths: true }], ["parallels", { direct: "outer" }]],
                                                                                           soft: [["bach-motion"], ["bach-vertical"], ["raised-sixth"]], weights: { "bach-motion": 4, "bach-vertical": 1, "raised-sixth": 2, passing: 0, "suspension-life": 0 } },
     between: [["order", { within: 7, unison: true }], ["functions", false]],
-    softBetween: [["functions", { local: true, passing: true }], ["voice-exchange"], ["bach-roles"], ["complete"], ["bach-turns"], ["dissonance-map"]], weights: { functions: 2, "voice-exchange": 4, "bach-roles": 2, complete: 6, "bach-turns": 1, "dissonance-map": 2 },
+    softBetween: [["functions", { local: true, passing: true }], ["voice-exchange"], ["bach-roles"], ["complete"], ["bach-turns"], ["dissonance-map"], ["unison"]], weights: { functions: 2, "voice-exchange": 8, "bach-roles": 2, complete: 6, "bach-turns": 1, "dissonance-map": 2, unison: 25 },
     // (the voices' ranges as Bach's in the chorales, MIDI: the same in every key)
     ranges: { soprano: [57, 81], alto: [52, 74], tenor: [48, 69] } },
 });
