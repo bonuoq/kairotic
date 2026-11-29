@@ -18,7 +18,7 @@
 import { underBridge, isHeldOut, UNDER_VARIANTS, KIND_INTERVALS } from "./under.mjs";
 import * as CONTINUO from "./continuo.mjs";
 import { fromOuter } from "./rules.mjs";
-import { derives, parallels } from "./diminish.mjs";
+import { derives, parallels, diminish } from "./diminish.mjs";
 
 export { isHeldOut, UNDER_VARIANTS };
 export const VARIANTS = UNDER_VARIANTS.map((v) => v.name);
@@ -113,6 +113,21 @@ function voicesOver(phrase, bass, B, out, { r, temp, weight, style }) {
   bass.forEach((b) => { for (let k = 0; k < b.units; k++) bassHeld.push(k > 0); });
   out.held = Array.from({ length: n }, (_, t) => [!!(phrase.held && phrase.held[t][0]), false, false, bassHeld[t]]);
   return out;
+}
+
+/**
+ * The eighths over a realization (the second level, #353): Study 63's diminish over its quarters, Bach's soprano line
+ * kept as he wrote it (the phrase's `lines`), and with `bass` "bach" his bass line too (realizeOnBach's). Each voice's
+ * figures as often as Bach's in that voice, on that beat, toward that next note; no parallel 5ths or octaves between
+ * any two lines, the soprano's eighths included. real: realize's ({satb, keys}). → {lines: {voice: [[onset, MIDI,
+ * length]]}, figures} — or null where the phrase has no lines.
+ */
+export function eighthsOf(phrase, real, { r = Math.random, temp = 1, bass = null } = {}) {
+  if (!phrase.lines || !real || !real.satb) return null;
+  // (cut at the phrase's last quarter: Bach writes its note longer, the frame has it a quarter)
+  const n = phrase.satb.length, L = (v) => phrase.lines[v].filter(([on]) => on < n - 1e-6).map(([on, m, d]) => [on, m, Math.min(d, n - on)]);
+  const given = { soprano: L("soprano"), ...(bass === "bach" ? { bass: L("bass") } : {}) };
+  return diminish({ satb: real.satb, strong: phrase.strong, keys: real.keys, lines: given, voices: ["bass", "tenor", "alto"].filter((v) => !given[v]), r, temp });
 }
 
 /** Bach's figures for a phrase, read from his four voices (continuo.mjs's figureOf, in the chorale's key signature). */

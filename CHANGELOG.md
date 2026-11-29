@@ -11,6 +11,16 @@
   held 10.6% (Bach 9.9), steps 35.3 (35.6), 3rds 22.3 (25.1), wider 31.8 (29.4) — before: held 12.1, 3rds about 13,
   wider about 40; Bach's bass 2.42 bits a note (2.33: the likelihood prefers a looser leap weight, the ear Bach's
   3rds). `tools/under-measure.mjs` counts the 3rds. Study 76's copy synced.
+- **Study 71: a deck with eighths on both sides** (#353, the second level). Study 76's `eighthsOf` writes the eighths
+  over a realization with Study 63's `diminish` (each voice's figures as often as Bach's in that voice, on that beat,
+  toward that next note; no parallels between any two lines), Bach's soprano line kept as he wrote it, and with
+  `bach-bass` his bass line too. `deck-continuo.mjs`' set `eighths` (`continuo`, `continuo-ends`, `bach-bass`, 40
+  each, and 12 controls of each kind) against Bach's phrases with his own eighths, every phrase kept: the 166 left out
+  of the quarters' deck for a dissonance resolved only in the eighths are in it. Written to `deck-eighths.json`; the
+  page chooses the deck (quarters · strategies, or with eighths; `?deck=`), each deck's answers counted apart.
+  `blind.mjs`' `soundOf` plays lines, `bachOf(p, {eighths})`, `clipLine` (Bach's last note, written longer, a quarter
+  as the frame's, so both sides last alike). Our inner voices diminish less than Bach's (alto 18% of their quarters
+  against 27%, tenor 21% against 29%, bass 16% against 31% where it is ours: the bass moves by a 3rd half as often).
 - **Fewer held and passing notes on weak quarters** (Study 71's listener, #353). In the trials where he found Bach, 20%
   of our chords had an inner voice dissonant against the bass against Bach's 11%, most on weak quarters (a note held
   into a dissonance 7.5% against 1.6%, a passing quarter 4.4% against 1.2%), two thirds over a triad asked: what Bach

@@ -103,6 +103,7 @@ input[type="text"] { font: 13px var(--f-ui); color: var(--ink); background: var(
   <label>trials <select id="per"><option value="2">10 (2 a variant)</option><option value="4" selected>20 (4 a variant)</option><option value="8">40 (8 a variant)</option></select></label>
   <button class="act primary" id="start">new listening</button>
   <span class="sep"></span>
+  <label>deck <select id="deck-file"><option value="deck">quarters · strategies</option><option value="deck-eighths">with eighths</option></select></label>
   <label>tempo <select id="tempo"><option value="0.8">slow</option><option value="0.62" selected>moderate</option><option value="0.48">flowing</option></select></label>
   <button class="act" id="export">export answers</button>
   <label class="act" style="cursor:pointer">import answers <input type="file" id="import" accept=".json,application/json" multiple hidden></label>
@@ -166,7 +167,7 @@ input[type="text"] { font: 13px var(--f-ui); color: var(--ink); background: var(
 <script type="module">
 // (the kernel's version in its URL: a phone's cache that kept an older blind.mjs would otherwise stop the page before
 // the deck is read, "loading the deck…" for ever — #531)
-import * as Bl from "./kairotic/blind.mjs?v=2026-11-29-five";
+import * as Bl from "./kairotic/blind.mjs?v=2026-11-29-eighths";
 const $ = (id) => document.getElementById(id);
 const STORE = "kairotic.study71.answers";
 const load = () => { try { return JSON.parse(localStorage.getItem(STORE) || "[]"); } catch { return []; } };
@@ -326,12 +327,23 @@ $("next").onclick = next;
 try { $("who").value = localStorage.getItem(STORE + ".who") || ""; } catch {}
 $("who").onchange = () => { try { localStorage.setItem(STORE + ".who", $("who").value); } catch {} };
 
-try {
-  st.deck = await (await fetch("../_shared/chorales/deck.json", { cache: "no-cache" })).json();
-  showDeck(); showScore(); showTrial();
-  $("status").textContent = `${st.deck.trials.length} trials`;
-} catch (e) { $("status").textContent = "No deck: " + (e.message || e); }
+// (the decks: the quarters' (deck.json) and the one with eighths on both sides (deck-eighths.json); ?deck= picks one,
+// the choice kept in this browser; the answers carry their deck's date, so the score counts each deck's apart)
+async function loadDeck(name) {
+  stop(); st.session = []; st.i = 0;
+  try {
+    st.deck = await (await fetch(`../_shared/chorales/${name}.json`, { cache: "no-cache" })).json();
+    showDeck(); showScore(); showTrial();
+    $("status").textContent = `${st.deck.trials.length} trials${st.deck.eighths ? " · with eighths" : ""}`;
+  } catch (e) { $("status").textContent = "No deck: " + (e.message || e); }
+}
+let deckName = new URLSearchParams(location.search).get("deck");
+try { deckName = deckName || localStorage.getItem(STORE + ".deck"); } catch {}
+if (![...$("deck-file").options].some((o) => o.value === deckName)) deckName = "deck";
+$("deck-file").value = deckName;
+$("deck-file").onchange = () => { try { localStorage.setItem(STORE + ".deck", $("deck-file").value); } catch {} loadDeck($("deck-file").value); };
+await loadDeck(deckName);
 
 // for the tests (tests/page.html)
-window.kairoticStudy = { state: () => st, start, play, answer, next, score: () => Bl.score([...st.mine, ...st.pooled].filter(thisDeck), V()), clear: () => { st.mine = []; save(); showScore(); } };
+window.kairoticStudy = { state: () => st, loadDeck, start, play, answer, next, score: () => Bl.score([...st.mine, ...st.pooled].filter(thisDeck), V()), clear: () => { st.mine = []; save(); showScore(); } };
 </script>

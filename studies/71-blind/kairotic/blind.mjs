@@ -24,6 +24,9 @@ import { fromOuter } from "./rules.mjs";
 // list is the bridges', read from them, so a new layer needs nothing here)
 export const VARIANTS = ["all", "no-functions", "no-tension", "no-economy", "arch"];
 export const variantsOf = (bridges) => { const seen = [...new Set(bridges.map((b) => b.variant))]; return [...VARIANTS.filter((v) => seen.includes(v)), ...seen.filter((v) => !VARIANTS.includes(v)).sort()]; };
+/** This kernel's version: the page imports it as blind.mjs?v=VERSION, so a browser that cached an older one fetches this
+ *  one (tests/kernel.mjs checks the two agree). Change it with every change here. */
+export const VERSION = "2026-11-29-eighths";
 export const VOICES = ["soprano", "alto", "tenor", "bass"];
 
 export const rng = (seed) => { let s = seed % 2147483647 || 1; return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; };
@@ -70,8 +73,12 @@ export function fill(bridge, { phrase = null, r = Math.random, temp = 1, style =
   return { satb, held };
 }
 
-/** Bach's phrase as the corpus has it: {satb, held}. */
-export const bachOf = (p) => ({ satb: p.satb.map((c) => c.slice()), held: p.held.map((h) => h.slice()) });
+/** Bach's phrase as the corpus has it: {satb, held} — and with `eighths`, his lines too ({voice: [[onset, MIDI, length]]}). */
+export const bachOf = (p, { eighths = false } = {}) => ({ satb: p.satb.map((c) => c.slice()), held: p.held.map((h) => h.slice()),
+  ...(eighths && p.lines ? { lines: Object.fromEntries(VOICES.map((v) => [v, clipLine(p.lines[v], p.satb.length)])) } : {}) });
+/** A line ([[onset, MIDI, length]]) cut at n quarters: the last chord one quarter long, as the frame's (the fermata is
+ *  the player's, the same on both sides — Bach's last note is written longer). */
+export const clipLine = (L, n) => L.filter(([on]) => on < n - 1e-6).map(([on, m, d]) => [on, m, Math.min(d, n - on)]);
 
 /**
  * The deck: perVariant trials of each variant, each on a phrase of its own (no phrase twice in the deck), its bridge
@@ -183,8 +190,14 @@ export function score(answers, variants = VARIANTS) {
 
 /** The notes to play of {satb, held}: a quarter a unit (unit seconds), a note held tied to the one before, the last
  *  chord held fermata times longer. [{midi, on, dur, voice}] */
-export function soundOf({ satb, held }, { unit = 0.62, fermata = 2.2 } = {}) {
+export function soundOf({ satb, held, lines }, { unit = 0.62, fermata = 2.2 } = {}) {
   const n = satb.length, notes = [], len = (t) => (t === n - 1 ? unit * fermata : unit);
+  // (with lines, the eighths: each note at its onset in quarters, the fermata's quarter longer)
+  if (lines) {
+    const at = (q) => (q <= n - 1 ? q * unit : (n - 1) * unit + (q - (n - 1)) * unit * fermata);
+    for (const v of VOICES) for (const [on, m, d] of lines[v] || []) notes.push({ midi: m, on: at(on), dur: at(on + d) - at(on), voice: v });
+    return notes.sort((a, b) => a.on - b.on || b.midi - a.midi);
+  }
   const on = []; let at = 0;
   for (let t = 0; t < n; t++) { on.push(at); at += len(t); }
   for (let v = 0; v < 4; v++) for (let t = 0; t < n; t++) {
