@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Study 77 · haiku: a language as data** (#536, step 1). A language is one EDN file: `:unit` (syllable or mora),
+  `:text`, `:syllabify` / `:morae`, `:weight`, `:accent` (type, source, and what each kind asks of a melody), `:lines`
+  (metres, or counts such as 5-7-5, and their readings in time) and `:phonemes`; its rules are named kinds that
+  `lang/schema.edn` lists, so the file holds no code. Ancient Greek is the first entry (`lang/grc.edn`), tested equal to
+  Study 74's `prosody.mjs` (letters, classes, diphthongs, marks, punctuation, metres) and taking Study 75's
+  pronunciations through `:include`. `language.mjs` loads, merges and checks a language; the page shows the file
+  beside the schema and checks it as you type. Study 75's EDN reader now reads `\uXXXX` in strings; Study 74's
+  `prosody.mjs` exports its tables for the test. No change in what either study does.
 - **Study 75 · voice: a language as data, and singing after a performance** (#536). The voice's sounds (`lang/ipa.edn`)
   and Greek's two pronunciations (`lang/grc.edn`, the shape of a language's `:phonemes`: nuclei, letters, rough,
   assimilate) are read from EDN — no change in what it sings; notes may bring their phonemes instead of Greek text,
