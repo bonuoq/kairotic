@@ -28,6 +28,9 @@ const ELISION = /[’'ʼ᾽]/;
 // (punctuation that ends a phrase: a pause in the melody, Greek's ano teleia · and its question mark ;)
 const PAUSE = /[.,;·;:!?·]/;
 
+// (the tables above, for Study 77's test that its lang/grc.edn says the same: discussion #536, step 1)
+export const TABLES = { VOWELS, DOUBLE, STOPS, LIQUIDS, CONSONANTS, DIPH: [...DIPH], MARK, ELISION: ELISION.source, PAUSE: PAUSE.source };
+
 /** A word's letters, each {ch (the base letter, lower case, σ for ς), marks (a set), raw (as written)}. */
 function letters(word) {
   const out = [];
