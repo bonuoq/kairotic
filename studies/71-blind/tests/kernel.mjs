@@ -89,6 +89,8 @@ export async function run() {
     is(`the controls: ${bbs.length} of Bach's two harmonizations of one tune (the soprano the same, in one key), ${ees.length} of two of the engine's strategies; none on a trial's phrase`,
        bbs.length > 0 && ees.length > 0 && bbs.every((c) => c.a.satb.length === c.b.satb.length && c.a.satb.every((x, t) => x[0] === c.b.satb[t][0]) && c.twin && c.twin.split("-")[0] !== c.phrase.split("-")[0]) &&
        ees.every((c) => c.a.satb.every((x, t) => x[0] === c.b.satb[t][0]) && c.labels.length === 2) && D.controls.every((c) => !inTrials.has(c.phrase)) && new Set(D.controls.map((c) => c.phrase)).size === D.controls.length);
+    is("... no Bach–Bach control nearly the same on both sides: each twin apart from it in 40% or more of the inner and bass notes (Bach set some harmonizations twice)",
+       bbs.every((c) => Bl.apart(c.a.satb, c.b.satb) >= 0.4) && (await json("../../_shared/chorales/deck-eighths.json")).controls.filter((c) => c.kind === "bach-bach").every((c) => Bl.apart(c.a.satb, c.b.satb) >= 0.4));
     const C = S.filter((x) => x.control);
     is(`... a listening carries ${C.length} of them, one of each kind at least`, C.length === Math.max(2, Math.round(0.12 * 4 * D.variants.length)) && new Set(C.map((x) => x.trial.kind)).size === 2);
   }

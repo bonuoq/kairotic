@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Study 71: Bach–Bach controls never nearly the same** (the listener, #353). Bach set some harmonizations twice note
+  for note, and two sides alike gave the control away: in each deck two or three twins differed in 0–8% of the inner
+  and bass notes (Bach against the engine: 67% at the median). `blind.mjs`' `apart` and `twinOf`: of Bach's
+  harmonizations of the same tune, the one most apart from the phrase, none under 40%; the deck tool uses it. The two
+  kept decks' Bach–Bach controls chosen again (52–100% apart; `controlsRedrawn`), their trials and engine–engine
+  controls untouched, so the answers given still count. `VERSION` 2026-11-30-twins.
 - **Where the bridge's phrases end: Bach's local keys** (#353, the ask in #528's heads-up — the bridge ended in
   Bach's first and last local keys in only 22 of 49 held-out phrases). Study 63's `under.mjs` gains `read(bass, r)`:
   the bridge's own reading of a given bass under the soprano (forward filtering, a path drawn back — a chord, a figure
