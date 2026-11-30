@@ -8,6 +8,16 @@
   harmonizations of the same tune, the one most apart from the phrase, none under 40%; the deck tool uses it. The two
   kept decks' Bach–Bach controls chosen again (52–100% apart; `controlsRedrawn`), their trials and engine–engine
   controls untouched, so the answers given still count. `VERSION` 2026-11-30-twins.
+- **Where the bridge's phrases end: Bach's local keys** (#353, the ask in #528's heads-up — the bridge ended in
+  Bach's first and last local keys in only 22 of 49 held-out phrases). Study 63's `under.mjs` gains `read(bass, r)`:
+  the bridge's own reading of a given bass under the soprano (forward filtering, a path drawn back — a chord, a figure
+  and a key a quarter), or null when no path holds it; and a `finish` cost, the phrase's last key against the
+  chorale's as often as in Bach (`tools/under-tables.mjs` counts it), off by default: at 1 or 2 it brought nothing.
+  `tools/under-measure.mjs` counts the phrases whose first, last and both keys are Bach's. On the 150 held-out phrases
+  our draws end in Bach's first key 62.7%, his last 65.3%, both 49.3%; reading Bach's own bass the model finds 61.8,
+  77.8 and 52.8 (every quarter 69.1%) — the ceiling: phrases.json's keys are fitted by scale, the bridge's by function,
+  and most of the gap is that. For ends fixed in Study 76 (`continuo-ends`), the model's reading of Bach's bass
+  (`read`) is the key it can meet. Study 76's copies synced.
 - **The bass under Bach's soprano moves by 3rds as his** (#353: what gave the engine away in Study 71 since #530 —
   Bach's bass and our inner voices passed as his 5 times in 7, ours far less; our bass went by a 3rd half as often).
   Study 63's `under.mjs`: the same chord struck again costs `sameChord` only over the same bass (I to I6, IV to IV6 —
