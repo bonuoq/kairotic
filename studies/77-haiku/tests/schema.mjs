@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 // Kairotic · Study 77 · the language schema's tests (discussion #536, step 1): lang/grc.edn fits lang/schema.edn and
-// says what Study 74's prosody.mjs knows — the same letters, classes, diphthongs, marks, punctuation and metres —
+// says what Study 74's prosody.mjs knew (kept in tests/reference/) — the same letters, classes, diphthongs, marks, punctuation and metres —
 // and Study 75's pronunciations come in whole through :include; check() finds what does not fit.
 // In Node: node -e 'import("./studies/77-haiku/tests/schema.mjs").then(async m => process.exit(m.report(await m.run())))'
 import { loadLanguage, loadSchema, languageUrl, check } from "../kairotic/language.mjs";
 import { readEdn, readText } from "../../75-voice/kairotic/edn.mjs";
-import { TABLES, METRES } from "../../74-aoidos/kairotic/prosody.mjs";
+import { TABLES, METRES } from "./reference/prosody-grc.mjs";
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const sameSet = (a, b) => same([...new Set(a)].sort(), [...new Set(b)].sort());
@@ -37,7 +37,7 @@ export async function run() {
   t("grc: the marks of elision", sameSet(grc.text.elision, charsOf(TABLES.ELISION)));
   t("grc: what ends a phrase", sameSet(grc.text.pause, charsOf(TABLES.PAUSE)));
   // (readText strips the pause marks and these: the regex written in prosody.mjs)
-  const src = await readText(new URL("../../74-aoidos/kairotic/prosody.mjs", import.meta.url));
+  const src = await readText(new URL("./reference/prosody-grc.mjs", import.meta.url));
   const strip = src.match(/tok\.replace\(\/(\[[^\]]*\\\][^\]]*\])\/g/);
   t("grc: what is read past (with the pause marks)", strip && sameSet([...grc.text.strip, ...grc.text.pause], charsOf(strip[1])));
 

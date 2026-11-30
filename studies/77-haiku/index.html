@@ -35,7 +35,8 @@ select, button { font: inherit; }
   <h1>Kairotic Study 77 · Haiku — a language as data</h1>
   <p>A language is one EDN file: what is counted (syllables or morae), how a word is cut, its weights, its accent and
   what the accent asks of a melody, its lines and metres, its pronunciations. The rules are named kinds that the
-  schema lists — the file holds no code. Edit the language: it is checked against the schema as you type.
+  schema lists — the file holds no code. Edit the language: it is checked against the schema as you type, and the
+  text below is read again by the engine with your rules.
   Discussion <a href="https://github.com/bonuoq/kairotic/discussions/536">#536</a>.</p>
 </header>
 
@@ -53,11 +54,19 @@ select, button { font: inherit; }
       <pre class="file" id="schema"></pre>
     </section>
   </div>
+  <section id="reading" style="margin-top:16px">
+    <h2>A text read by the engine with this language</h2>
+    <p><label>Metre <select id="metre"></select></label>
+       <label><input type="checkbox" id="longer" checked> the last unit held longer</label></p>
+    <textarea id="text" spellcheck="false" style="height:6em">ἄνδρα μοι ἔννεπε, Μοῦσα, πολύτροπον, ὃς μάλα πολλὰ</textarea>
+    <pre class="file" id="read" style="height:auto;min-height:8em"></pre>
+  </section>
 </main>
 
 <script type="module">
 import { readEdn, readText } from "../75-voice/kairotic/edn.mjs";
 import { check, mergeUnder, languageUrl, schemaUrl } from "./kairotic/language.mjs";
+import { prosodyOf } from "./kairotic/prosody.mjs";
 
 const $ = (id) => document.getElementById(id);
 const schemaText = await readText(schemaUrl);
@@ -83,12 +92,37 @@ function run() {
     const problems = check(lang, schema);
     out.className = problems.length ? "bad" : "ok";
     out.textContent = problems.length ? problems.map((p) => "✗ " + p).join("\n") : "✓ it fits the schema";
+    if (!problems.length) read(lang);
   } catch (e) {
     out.className = "bad";
     out.textContent = "✗ " + (e.message || e);
   }
   out.style.whiteSpace = "pre-wrap";
 }
+
+// the text read: each line's units, their weights and beats, the strong ones marked, the scansion
+let current = null;
+function read(lang) {
+  current = lang || current;
+  const out = $("read");
+  try {
+    const E = prosodyOf(current), sel = $("metre"), ids = Object.keys(E.METRES);
+    if ([...sel.options].map((o) => o.value).join() !== ids.join()) {
+      const was = sel.value;
+      sel.innerHTML = ids.map((id) => `<option value="${id}">${E.METRES[id].name}</option>`).join("");
+      sel.value = ids.includes(was) ? was : ids.includes("hexameter") ? "hexameter" : ids[0];
+    }
+    out.textContent = E.readText($("text").value).map((line) => {
+      const sc = E.scan(line, sel.value);
+      if (!sc.ok) return `${line.text}\n  (does not scan as ${E.METRES[sel.value].name})`;
+      const units = E.timeOf(line, sc, { lastLonger: $("longer").checked });
+      return `${line.text}\n  ${E.scansionText(sc)}\n  ` +
+        units.map((u) => `${u.strong ? "|" : ""}${u.text}${u.accent ? "(" + u.accent + ")" : ""}:${u.beats}`).join(" ") +
+        `\n  ${units.reduce((a, u) => a + u.beats, 0)} beats`;
+    }).join("\n\n");
+  } catch (e) { out.textContent = "✗ " + (e.message || e); }
+}
+for (const id of ["text", "metre", "longer"]) $(id).addEventListener(id === "text" ? "input" : "change", () => read());
 
 $("edit").addEventListener("input", run);
 $("lang").addEventListener("change", load);

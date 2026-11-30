@@ -35,7 +35,8 @@
           :part-if {:doc "what parts a would-be diphthong"}
           :between {:doc "the consonants between two nuclei: how many close the first syllable"}
           :edges {:doc "where a word's first and last consonants go"}
-          :accent-of {:doc "a syllable with several accent marks: which one is its accent"}}
+          :accent-of {:doc "a syllable with several accent marks: which one is its accent"}
+          :fields {:doc "more fields of each syllable, true or false: {:name {:flag f}} or {:name {:mark m}}"}}
    :rules {:part-if #{:on :mark}
            :between #{:count :pattern :else :close :flag}}}
 
@@ -54,7 +55,7 @@
           :laws {:doc "laws that settle doubtful vowels (Greek: the accent's)"}
           :beats {:required true :doc "beats for each weight"}}
    :rules {:nature #{:diphthong :mark :letter :else :is}
-           :position.rules #{:flag :next-word-onset :no-coda :consonants-after :is}
+           :position.rules #{:flag :next-onset :no-coda :consonants-after :is}
            :quantity #{:position :correption :nature :else :is}
            :laws #{:name :if :then}}}
 
