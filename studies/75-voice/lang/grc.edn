@@ -1,0 +1,25 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 75 · Ancient Greek's pronunciations, as the :phonemes part of a language (discussion #536): the
+;; voice's half of grc, which the prosody engine's language file can take whole. Each pronunciation says what its
+;; nuclei (a vowel or a diphthong, written without its marks) and its letters are as phonemes (ipa.edn's symbols),
+;; what the rough breathing is (nil: nothing), and which phonemes change before others.
+;;
+;;   :attic  the restored pronunciation of the 5th–4th c. BC (after W. S. Allen, Vox Graeca): η an open long e, ει a
+;;           close long e, ου a long u, υ a front y, φ θ χ aspirated stops, ζ zd, the rough breathing an h
+;;   :koine  about the 1st c. AD, when Seikilos's stele was cut: αι an open e, ει an i, οι a y, ζ a z, no h; φ θ χ
+;;           still aspirated stops (they became fricatives later)
+{:phonemes
+ {:attic {:nuclei {"α" ["a"] "ε" ["e"] "η" ["ɛ"] "ι" ["i"] "ο" ["o"] "υ" ["y"] "ω" ["ɔ"]
+                   "αι" ["a" "i"] "ει" ["e"] "οι" ["o" "i"] "υι" ["y" "i"] "ου" ["u"]
+                   "αυ" ["a" "u"] "ευ" ["e" "u"] "ηυ" ["ɛ" "u"] "ωυ" ["ɔ" "u"]}
+          :letters {"π" ["p"] "β" ["b"] "φ" ["pʰ"] "τ" ["t"] "δ" ["d"] "θ" ["tʰ"] "κ" ["k"] "γ" ["g"] "χ" ["kʰ"]
+                    "σ" ["s"] "ζ" ["z" "d"] "ξ" ["k" "s"] "ψ" ["p" "s"] "μ" ["m"] "ν" ["n"] "λ" ["l"] "ρ" ["r"]}
+          :rough "h"
+          :assimilate [{:phoneme "g" :before #{"k" "g" "kʰ"} :as "ŋ"}]}
+  :koine {:nuclei {"α" ["a"] "ε" ["e"] "η" ["ɛ"] "ι" ["i"] "ο" ["o"] "υ" ["y"] "ω" ["ɔ"]
+                   "αι" ["ɛ"] "ει" ["i"] "οι" ["y"] "υι" ["y" "i"] "ου" ["u"]
+                   "αυ" ["a" "u"] "ευ" ["e" "u"] "ηυ" ["ɛ" "u"] "ωυ" ["ɔ" "u"]}
+          :letters {"π" ["p"] "β" ["b"] "φ" ["pʰ"] "τ" ["t"] "δ" ["d"] "θ" ["tʰ"] "κ" ["k"] "γ" ["g"] "χ" ["kʰ"]
+                    "σ" ["s"] "ζ" ["z"] "ξ" ["k" "s"] "ψ" ["p" "s"] "μ" ["m"] "ν" ["n"] "λ" ["l"] "ρ" ["r"]}
+          :rough nil
+          :assimilate [{:phoneme "g" :before #{"k" "g" "kʰ"} :as "ŋ"}]}}}

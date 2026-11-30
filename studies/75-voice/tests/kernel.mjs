@@ -7,6 +7,9 @@ import { readMei } from "../kairotic/mei.mjs";
 import { exportMei } from "../../74-aoidos/kairotic/export.mjs";
 import * as S from "../../74-aoidos/kairotic/seikilos.mjs";
 import * as TU from "../kairotic/tuning.mjs";
+import * as H from "../kairotic/hear.mjs";
+import * as F73 from "../../73-polyphony/kairotic/follow.mjs";
+import * as L73 from "../../73-polyphony/kairotic/listen.mjs";
 
 const J = (x) => JSON.stringify(x);
 const ph = (t, pron) => { const s = P.syllablePhonemes(t, pron); return [...s.onset, "|", ...s.nucleus, "|", ...s.coda].join(" "); };
@@ -85,6 +88,29 @@ export async function run() {
   const tie = readMei(exportMei({ voices: [{ notes: [{ midi: 64, units: 3, syl: "ὦ" }, { midi: 62, units: 1, syl: "δε" }] }], unitDen: 2, unitsPerBar: 2 }).mei, { bpm: 60 });
   is("a note tied over the bar line is one note (three half notes: 6 s at 60)", tie.notes.length === 2 && Math.abs(tie.notes[0].dur - 6) < 1e-9 && tie.notes[1].syl === "δε");
 
+  // ── a language as data (#536): the sounds and Greek's pronunciations read from EDN; morae given as phonemes ──
+  is("the sounds read from ipa.edn: every one with its kind and four formants, Japanese's among them",
+     Object.values(P.TABLE).every((x) => x.kind && x.F.length === 4 && x.B.length === 4) && ["ɯ", "ɸ", "ɕ", "ts", "dʑ", "ɾ", "j", "w", "ɴ"].every((k) => P.TABLE[k]));
+  is("Greek's pronunciations read from grc.edn, in the shape of a language's :phonemes (nuclei, letters, rough, assimilate)",
+     P.PRONUNCIATIONS.attic.letters["φ"][0] === "pʰ" && P.PRONUNCIATIONS.attic.rough === "h" && P.PRONUNCIATIONS.koine.rough === null &&
+     P.PRONUNCIATIONS.koine.nuclei["οι"][0] === "y" && P.PRONUNCIATIONS.attic.assimilate[0].as === "ŋ" && P.PRONUNCIATIONS.attic.assimilate[0].before.includes("kʰ"));
+  // Bashō's furu ike ya, its first line as morae — phonemes given, as Japanese's own engine will give them
+  const mora = (c, v, t, extra = {}) => ({ t, dur: 0.4, midi: 64, ph: { onset: c ? [c] : [], nucleus: [v], ...extra } });
+  const furu = [mora("ɸ", "ɯ", 0), mora("ɾ", "ɯ", 0.4), mora("", "i", 0.8), mora("k", "e", 1.2), mora("j", "a", 1.6)];
+  const FG = T.segments(furu);
+  notes.push("furu ike ya: " + FG.segments.map((x) => `${x.p}${x.kind === "vowel" ? "" : "(" + x.kind[0] + ")"}`).join(" "));
+  is("morae given as phonemes sing as they are: ɸ a fricative, ɯ an unrounded u, ɾ a tap, j a glide; five morae, five notes",
+     FG.syllables.length === 5 && FG.segments.map((x) => x.p).join("") === "ɸɯɾɯikkkeja" && FG.segments.find((x) => x.p === "ɯ").F[1] === 1350 &&
+     FG.segments.find((x) => x.p === "ɸ").AF > 0 && FG.segments.find((x) => x.p === "ɸ").AV === 0);
+  const gem = T.segments([mora("", "a", 0), mora("kː", "a", 0.4)]), sin = T.segments([mora("", "a", 0), mora("k", "a", 0.4)]);
+  const clos = (G0) => { const x = G0.segments.find((y) => y.kind === "closure"); return x.to - x.from; };
+  is("a geminate (kː, after ッ) holds its closure longer than a single k", clos(gem) > 1.5 * clos(sin));
+  const aff = T.segments([mora("ts", "ɯ", 0)]);
+  is("an affricate (ts) is a closure, a burst and its frication", aff.segments.filter((x) => x.p === "ts").map((x) => x.kind).join() === "closure,burst,fricative");
+  const nn = T.segments([mora("k", "a", 0), { t: 0.4, dur: 0.4, midi: 62, ph: { nucleus: ["ɴ"] } }]);
+  const nSeg = nn.segments.find((x) => x.p === "ɴ");
+  is("a moraic nasal (ン) as its own mora: the nasal held for its note, its antiformant at 2800 Hz", Math.abs((nSeg.to - nSeg.from) - 0.4) < 0.05 && nSeg.FNZ === 2800 && nn.syllables.length === 2);
+
   // ── Seikilos in Study 74's Greek system ──
   const ax = TU.seikilos({ shade: "aristoxenus" }), ar = TU.seikilos({ shade: "archytas" });
   const bySign = (r) => Object.fromEntries(r.notes.map((n) => [n.sign, n]));
@@ -97,6 +123,28 @@ export async function run() {
   is("… every note of the song a note of the system, its syllables and times as the stele's",
      ar.notes.every((n) => n.name !== "(not in the system)") && ar.notes.length === 37 && ar.notes[3].syl === "φαί" && ar.notes[4].syl === "" &&
      Math.abs(ar.notes[1].t - 0.42) < 1e-9);
+
+  // ── a melody played, then sung in the player's time (#536) — on ideal posteriorgrams ──
+  const wsk = TU.seikilos({ shade: "aristoxenus", chronos: 0.3 }).notes;
+  const heardOf = (Pf) => {
+    const secs = Math.max(...Pf.notes.map((x) => x.t + x.dur)) + 0.3, { frames: fr, n: nn } = F73.idealFrames(Pf.notes, secs);
+    const on = new Float32Array(fr.length);
+    for (const x of Pf.notes) { const i = L73.frameAt(x.t, nn); if (i < nn) on[i * 88 + x.midi - 21] = 0.9; }
+    return { frames: fr, onsets: on, n: nn, seconds: secs };
+  };
+  const plays = [[5, 0.3], [9, 0.3], [3, 0.5]].map(([seed, rubato]) => {
+    const Pf = H.performed(wsk, { seed, rubato }), times = H.playedTimes(wsk, heardOf(Pf));
+    return { Pf, times, err: times.map((t, j) => Math.abs(t - Pf.onsets[j])) };
+  });
+  notes.push("Seikilos played with rubato, heard back: largest error " + plays.map((x) => Math.round(1000 * Math.max(...x.err)) + " ms").join(", "));
+  is("Seikilos played with rubato (±30%, ±50%): every note found where it was played, within 20 ms — the repeated e's (σον ζῇς) and a's too",
+     plays.every((x) => x.err.every((e) => e < 0.02)));
+  const sung = H.inPlayersTime(wsk, plays[0].times);
+  is("… and sung in the player's time: each note its syllable and pitch as written, from when it was played to the next",
+     sung.every((x, j) => x.syl === wsk[j].syl && x.midi === wsk[j].midi && Math.abs(x.t - plays[0].times[j]) < 1e-3) &&
+     sung.slice(0, -1).every((x, j) => Math.abs(x.t + x.dur - sung[j + 1].t) < 2e-3));
+  const run = T.syllables(sung);
+  is("… its syllables and melismas kept, as the song has them", run.length === S.SONG.flat().length);
 
   return { results, notes };
 }

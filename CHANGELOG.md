@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Study 75 · voice: a language as data, and singing after a performance** (#536). The voice's sounds (`lang/ipa.edn`)
+  and Greek's two pronunciations (`lang/grc.edn`, the shape of a language's `:phonemes`: nuclei, letters, rough,
+  assimilate) are read from EDN — no change in what it sings; notes may bring their phonemes instead of Greek text,
+  so any language's engine can feed it: Japanese's sounds (ɯ, ɸ, ɕ, ts, dʑ, ɾ, j, w, the moraic nasal ɴ), affricates,
+  geminates (ː) and a mora with no vowel. `hear.mjs`: a melody played → Basic Pitch → the 88-key follower → each note
+  snapped to the onset heard for its pitch (runs of repeated notes in order) → the voice sings the written syllables
+  in the player's time. On ideal posteriorgrams every note of Seikilos's song within 11 ms at ±30–50% rubato; with the
+  model, tested in CI. In the page: a performance rendered here, or your own recording.
 - **Study 71: Bach–Bach controls never nearly the same** (the listener, #353). Bach set some harmonizations twice note
   for note, and two sides alike gave the control away: in each deck two or three twins differed in 0–8% of the inner
   and bass notes (Bach against the engine: 67% at the median). `blind.mjs`' `apart` and `twinOf`: of Bach's

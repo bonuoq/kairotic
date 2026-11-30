@@ -7,7 +7,10 @@
 //   - a syllable starts with its note, its onset consonants just before it (as singers put them, before the beat),
 //     its coda consonants and the next syllable's onset together taking at most CONSONANTS_MAX of its time
 //   - a stop is a closure (silence, or a voice bar if voiced), a burst, then its voice onset time as aspiration
-//     (long for φ θ χ); h is aspiration through the next vowel's formants; a diphthong is two vowel targets
+//     (long for φ θ χ); an affricate a closure, a burst and its frication; a geminate (ː) a closure held longer;
+//     h is aspiration through the next vowel's formants; a diphthong is two vowel targets
+//   - a note may bring its phonemes ({onset, nucleus, coda}, from a language's own engine, #536) instead of Greek
+//     text: Japanese's morae, a moraic nasal as its own nucleus
 //   - a sung vowel's first formant is raised to just above the pitch where the pitch is higher (as sopranos tune it,
 //     after Sundberg): an i on a high e" would otherwise lose its fundamental (tuneF1, on by default)
 //   - the vibrato comes in once a note has lasted (VD: none for its first VIBRATO_DELAY, full after VIBRATO_RISE more)
@@ -36,7 +39,7 @@ const SILENCE = { AV: 0, AH: 0, AF: 0, AB: 0, FC: 4000, FB: 2000, FNZ: NOSE };
 export function syllables(notes) {
   const out = [];
   for (const n of notes) {
-    if (n.syl || !out.length) out.push({ text: n.syl || "", start: n.t, end: n.t + n.dur, notes: [n] });
+    if (n.syl || n.ph || !out.length) out.push({ text: n.syl || "", ph: n.ph || null, start: n.t, end: n.t + n.dur, notes: [n] });
     else { const s = out[out.length - 1]; s.notes.push(n); s.end = n.t + n.dur; }
   }
   // legato: a syllable lasts until the next begins, unless a rest parts them (more than REST_GAP)
@@ -47,9 +50,16 @@ export function syllables(notes) {
 /** The segments: each phoneme (a stop as closure, burst and aspiration) with its time and its targets. */
 export function segments(notes, { table = TABLE, pron = "attic", size = 1 } = {}) {
   const T = scaled(table, size), S = syllables(notes);
-  const ph = linePhonemes(S.map((s) => s.text), pron);
-  ph.forEach((p) => { if (!p.nucleus.length) p.nucleus = ["a"]; });          // a syllable that is not Greek: sung on a
-  const ms = (p) => (T[p] && T[p].ms ? T[p].ms : 60) / 1000;
+  // the phonemes: as the notes give them (a language whose engine reads them: {onset, nucleus, coda}), else read
+  // from Greek text in the pronunciation asked for
+  const read = linePhonemes(S.map((s) => (s.ph ? "" : s.text)), pron);
+  const ph = S.map((s, k) => (s.ph ? { onset: [...(s.ph.onset || [])], nucleus: [...(s.ph.nucleus || [])], coda: [...(s.ph.coda || [])] } : read[k]));
+  // (a syllable of text that is not Greek is sung on a; a mora given with no vowel — a moraic nasal — holds its
+  // consonant for its note: give it as its nucleus, {nucleus: ["ɴ"]})
+  ph.forEach((p, k) => { if (!p.nucleus.length) p.nucleus = S[k].ph && (p.onset.length || p.coda.length) ? [...p.onset.splice(0), ...p.coda.splice(0)] : ["a"]; });
+  // a phoneme written with ː is held longer: a consonant (a geminate: its closure, or its frication) twice as long
+  const base = (p) => (p.endsWith("ː") ? p.slice(0, -1) : p), long = (p) => p.endsWith("ː");
+  const ms = (p) => { const t = T[base(p)]; return ((t && t.ms ? t.ms : 60) + (long(p) && t && t.kind !== "vowel" ? (t.closure || t.ms || 60) : 0)) / 1000; };
   const segs = [];
   // the consonants before each boundary (coda of k, onset of k+1) and where they start
   // (after a rest the next onset is placed in the rest, before its note, and the coda before the rest)
@@ -62,9 +72,16 @@ export function segments(notes, { table = TABLE, pron = "attic", size = 1 } = {}
   });
   const firstOn = ph[0] ? ph[0].onset : [], lead = firstOn.reduce((a, p) => a + ms(p), 0);
   const put = (p, from, to, syl) => {
-    const t = T[p] || T.a;
-    if (t.kind !== "stop") { segs.push({ p, kind: t.kind, from, to, syl, ...pick(t) }); return; }
-    const f = (to - from) / ms(p), clos = (t.closure / 1000) * f, burst = 0.008 * f;
+    const t = T[base(p)] || T.a;
+    if (t.kind !== "stop" && t.kind !== "affricate") { segs.push({ p, kind: t.kind, from, to, syl, ...pick(t) }); return; }
+    // (a geminate stop: its closure takes the extra time)
+    const f = (to - from) / ms(p), clos = ((t.closure + (long(p) ? t.closure : 0)) / 1000) * f, burst = 0.008 * f;
+    if (t.kind === "affricate") {
+      segs.push({ p, kind: "closure", from, to: from + clos, syl, ...pick(t), AV: t.AV, AF: 0, AB: 0 });
+      segs.push({ p, kind: "burst", from: from + clos, to: from + clos + burst, syl, ...pick(t), AV: t.AV, AF: 0, AB: t.burst });
+      segs.push({ p, kind: "fricative", from: from + clos + burst, to, syl, ...pick(t), AV: t.AV ? 0.35 : 0 });
+      return;
+    }
     segs.push({ p, kind: "closure", from, to: from + clos, syl, ...pick(t), AV: t.AV, AB: 0 });
     segs.push({ p, kind: "burst", from: from + clos, to: from + clos + burst, syl, ...pick(t), AV: t.AV, AB: t.burst });
     if (to > from + clos + burst + 1e-6)
