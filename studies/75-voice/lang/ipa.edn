@@ -1,0 +1,52 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 75 · the voice's sounds: each phoneme (an IPA symbol) and the targets a formant voice aims at while
+;; it sounds — the same for every language; a language (its :phonemes, discussion #536) says which of these its letters
+;; or morae are. The usual values of formant synthesis (after Klatt 1980 and the vowel charts of Peterson & Barney),
+;; rounded, for a voice of middle size; the voice scales them for a smaller or larger one.
+;;
+;;   :kind      :vowel :stop :affricate :fricative :nasal :liquid :h
+;;   :F :B      four formants and their bandwidths, Hz (a consonant's: its locus; nil: the next vowel's)
+;;   :AV :AH :AF voicing, aspiration, frication, 0–1;  :FC :FB the frication's centre and bandwidth, Hz
+;;   :FNZ       a nasal's antiformant, Hz;  :ms a consonant's own length (a vowel takes what the note leaves it)
+;;   a stop:    :closure ms, :burst 0–1, :vot ms (the aspiration after the burst);  an affricate: its stop's
+;;              :closure and :burst, then :fric ms of frication
+;;   (a phoneme written with ː is held longer: a geminate's closure, a long vowel — the language says where)
+{"i" {:kind :vowel :F [300 2300 3000 3700] :B [80 100 150 200] :AV 1 :AH 0.04 :AF 0}
+ "y" {:kind :vowel :F [300 1850 2300 3600] :B [80 100 150 200] :AV 1 :AH 0.04 :AF 0}
+ "e" {:kind :vowel :F [430 2050 2650 3600] :B [80 100 150 200] :AV 1 :AH 0.04 :AF 0}
+ "ɛ" {:kind :vowel :F [580 1850 2550 3600] :B [80 100 150 200] :AV 1 :AH 0.04 :AF 0}
+ "a" {:kind :vowel :F [750 1300 2600 3600] :B [90 110 150 200] :AV 1 :AH 0.04 :AF 0}
+ "ɔ" {:kind :vowel :F [570 900 2500 3600] :B [80 100 150 200] :AV 1 :AH 0.04 :AF 0}
+ "o" {:kind :vowel :F [450 800 2600 3600] :B [80 100 150 200] :AV 1 :AH 0.04 :AF 0}
+ "u" {:kind :vowel :F [320 750 2500 3600] :B [80 100 150 200] :AV 1 :AH 0.04 :AF 0}
+ "p" {:kind :stop :F [250 900 2200 3500] :B [90 120 180 250] :AV 0 :AH 0 :AF 0 :FC 1200 :FB 1500 :ms 93 :closure 70 :burst 0.35 :vot 15}
+ "b" {:kind :stop :F [250 900 2200 3500] :B [90 120 180 250] :AV 0.25 :AH 0 :AF 0 :FC 1200 :FB 1500 :ms 63 :closure 55 :burst 0.3 :vot 0}
+ "pʰ" {:kind :stop :F [250 900 2200 3500] :B [90 120 180 250] :AV 0 :AH 0 :AF 0 :FC 1200 :FB 1500 :ms 148 :closure 70 :burst 0.35 :vot 70}
+ "t" {:kind :stop :F [300 1800 2700 3600] :B [90 120 180 250] :AV 0 :AH 0 :AF 0 :FC 4000 :FB 2000 :ms 93 :closure 70 :burst 0.6 :vot 15}
+ "d" {:kind :stop :F [300 1800 2700 3600] :B [90 120 180 250] :AV 0.25 :AH 0 :AF 0 :FC 4000 :FB 2000 :ms 63 :closure 55 :burst 0.5 :vot 0}
+ "tʰ" {:kind :stop :F [300 1800 2700 3600] :B [90 120 180 250] :AV 0 :AH 0 :AF 0 :FC 4000 :FB 2000 :ms 148 :closure 70 :burst 0.6 :vot 70}
+ "k" {:kind :stop :F [300 nil 2400 3500] :B [90 120 180 250] :AV 0 :AH 0 :AF 0 :FC 2200 :FB 1000 :ms 98 :closure 70 :burst 0.7 :vot 20}
+ "g" {:kind :stop :F [300 nil 2400 3500] :B [90 120 180 250] :AV 0.25 :AH 0 :AF 0 :FC 2200 :FB 1000 :ms 63 :closure 55 :burst 0.6 :vot 0}
+ "kʰ" {:kind :stop :F [300 nil 2400 3500] :B [90 120 180 250] :AV 0 :AH 0 :AF 0 :FC 2200 :FB 1000 :ms 153 :closure 70 :burst 0.7 :vot 75}
+ "s" {:kind :fricative :F [400 1700 2600 3600] :B [200 200 250 300] :AV 0 :AH 0 :AF 1 :FC 5500 :FB 2500 :ms 110}
+ "z" {:kind :fricative :F [300 1700 2600 3600] :B [200 200 250 300] :AV 0.35 :AH 0 :AF 0.6 :FC 5000 :FB 2500 :ms 80}
+ "h" {:kind :h :F [nil nil nil nil] :B [300 300 300 300] :AV 0 :AH 0.7 :AF 0 :ms 60}
+ "m" {:kind :nasal :F [250 1000 2200 3300] :B [100 300 300 300] :AV 0.45 :AH 0 :AF 0 :FNZ 1000 :ms 70}
+ "n" {:kind :nasal :F [250 1500 2600 3400] :B [100 300 300 300] :AV 0.45 :AH 0 :AF 0 :FNZ 1500 :ms 65}
+ "ŋ" {:kind :nasal :F [250 2000 2700 3400] :B [100 300 300 300] :AV 0.45 :AH 0 :AF 0 :FNZ 2500 :ms 65}
+ "l" {:kind :liquid :F [350 1100 2700 3500] :B [100 150 200 250] :AV 0.75 :AH 0 :AF 0 :ms 60}
+ "r" {:kind :liquid :F [400 1400 2000 3300] :B [120 150 200 250] :AV 0.5 :AH 0 :AF 0.05 :FC 3000 :FB 2000 :ms 35}
+ ;; ── for Japanese (Tokyo) and other languages to come ──
+ "ɯ" {:kind :vowel :F [350 1350 2400 3500] :B [80 100 150 200] :AV 1 :AH 0.04 :AF 0}
+ "ɸ" {:kind :fricative :F [300 1000 2400 3500] :B [200 200 250 300] :AV 0 :AH 0 :AF 0.45 :FC 1500 :FB 3000 :ms 90}
+ "ç" {:kind :fricative :F [300 2200 3000 3600] :B [200 200 250 300] :AV 0 :AH 0 :AF 0.7 :FC 3800 :FB 2000 :ms 90}
+ "ɕ" {:kind :fricative :F [300 2000 2900 3600] :B [200 200 250 300] :AV 0 :AH 0 :AF 0.9 :FC 3500 :FB 2000 :ms 110}
+ "ʑ" {:kind :fricative :F [300 2000 2900 3600] :B [200 200 250 300] :AV 0.35 :AH 0 :AF 0.5 :FC 3500 :FB 2000 :ms 80}
+ "ts" {:kind :affricate :F [300 1800 2700 3600] :B [90 120 180 250] :AV 0 :AH 0 :AF 1 :FC 5500 :FB 2500 :closure 55 :burst 0.5 :fric 70 :ms 133}
+ "dz" {:kind :affricate :F [300 1800 2700 3600] :B [90 120 180 250] :AV 0.3 :AH 0 :AF 0.6 :FC 5000 :FB 2500 :closure 45 :burst 0.4 :fric 50 :ms 103}
+ "tɕ" {:kind :affricate :F [300 2000 2900 3600] :B [90 120 180 250] :AV 0 :AH 0 :AF 0.9 :FC 3500 :FB 2000 :closure 55 :burst 0.5 :fric 80 :ms 143}
+ "dʑ" {:kind :affricate :F [300 2000 2900 3600] :B [90 120 180 250] :AV 0.3 :AH 0 :AF 0.5 :FC 3500 :FB 2000 :closure 45 :burst 0.4 :fric 55 :ms 108}
+ "ɾ" {:kind :liquid :F [400 1500 2500 3400] :B [120 150 200 250] :AV 0.55 :AH 0 :AF 0 :ms 25}
+ "j" {:kind :liquid :F [300 2200 3000 3600] :B [100 150 200 250] :AV 0.85 :AH 0 :AF 0 :ms 50}
+ "w" {:kind :liquid :F [320 750 2400 3400] :B [100 150 200 250] :AV 0.85 :AH 0 :AF 0 :ms 50}
+ "ɴ" {:kind :nasal :F [300 1200 2400 3300] :B [100 300 300 300] :AV 0.45 :AH 0 :AF 0 :FNZ 2800 :ms 70}}

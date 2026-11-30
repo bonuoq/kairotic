@@ -107,6 +107,10 @@ select, label { font: 13px var(--f-ui); color: var(--ink); }
     <section class="panel"><h2>noise.dsp <span>a faust~: aspiration through the same formants, frication and bursts</span></h2>
       <textarea id="noise-code" spellcheck="false"></textarea>
       <div><button class="act" id="compile">compile both</button></div><div class="err" id="dsp-err" hidden></div></section>
+    <section class="panel"><h2>After a performance <span>a melody played, heard (Study 73), then sung in the player's time (#536)</span></h2>
+      <div class="toolbar"><button class="act" id="perform">▶ a performance (piano, rubato)</button><button class="act" id="rec-perf">● record yours</button>
+        <label><input type="checkbox" id="with-perf" checked> with the performance</label></div>
+      <dl class="facts" id="heard"><dt>—</dt><dd>play Seikilos's song (on a piano, or as you like), and the voice sings it after you</dd></dl></section>
     <section class="panel"><h2>About</h2><p class="about">A voice made of parts that can be read, after formant
       synthesis (Klatt's cascade and parallel synthesizer, 1980; Rodet's CHANT) rather than a neural model whose voice is a
       black box (discussion #467). <b>The line</b> comes with its syllables — Seikilos's song as the stele has it, or an
@@ -134,11 +138,13 @@ select, label { font: 13px var(--f-ui); color: var(--ink); }
 window.addEventListener("DOMContentLoaded", function () {
   function show(e) { var st = document.getElementById("status"); st.textContent = "Error: " + ((e && e.message) || e); st.style.color = "var(--error)"; console.error(e); }
   Promise.all([import("./kairotic/phonemes.mjs"), import("./kairotic/tract.mjs"), import("./kairotic/mei.mjs"), import("./kairotic/sing.mjs"),
-               import("../74-aoidos/kairotic/seikilos.mjs"), import("./kairotic/tuning.mjs"),
+               import("../74-aoidos/kairotic/seikilos.mjs"), import("./kairotic/tuning.mjs"), import("./kairotic/hear.mjs"),
+               import("../73-polyphony/kairotic/transcribe.mjs"), import("../73-polyphony/kairotic/listen.mjs"),
                fetch(new URL("./kairotic/voice.dsp", location.href)).then(function (r) { return r.text(); }),
                fetch(new URL("./kairotic/noise.dsp", location.href)).then(function (r) { return r.text(); })]).then(function (ms) {
     // (modules as plain objects: Scittle stumbles on some module namespaces)
-    window.kairoticVoice = { P: { ...ms[0] }, T: { ...ms[1] }, M: { ...ms[2] }, S: { ...ms[3] }, SK: { ...ms[4] }, TU: { ...ms[5] }, voiceDsp: ms[6], noiseDsp: ms[7] };
+    window.kairoticVoice = { P: { ...ms[0] }, T: { ...ms[1] }, M: { ...ms[2] }, S: { ...ms[3] }, SK: { ...ms[4] }, TU: { ...ms[5] },
+                             H: { ...ms[6] }, BPT: { ...ms[7] }, L73: { ...ms[8] }, voiceDsp: ms[9], noiseDsp: ms[10] };
     try { scittle.core.eval_string(document.getElementById("page-cljs").textContent); } catch (e) { show(e); }
   }).catch(show);
 });
@@ -152,6 +158,7 @@ window.addEventListener("DOMContentLoaded", function () {
 
 (def K (.-kairoticVoice js/window))
 (def P (.-P K)) (def T (.-T K)) (def M (.-M K)) (def S (.-S K)) (def SK (.-SK K)) (def TU (.-TU K))
+(def H (.-H K)) (def BPT (.-BPT K)) (def L73 (.-L73 K))
 (defn $ [id] (js/document.getElementById id))
 (defn esc [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace ">" "&gt;")))
 (defn status! [s] (set! (.-textContent ($ "status")) s) (set! (.. ($ "status") -style -color) ""))
@@ -287,11 +294,76 @@ window.addEventListener("DOMContentLoaded", function () {
 (set! (.-value ($ "voice")) (.-voiceDsp K))
 (set! (.-value ($ "noise-code")) (.-noiseDsp K))
 
+;; ───── after a performance (#536): the melody played, heard, then sung in the player's time ─────
+;; The line written (Seikilos's song, in the tuning chosen); a performance of it — rendered here, a piano with rubato,
+;; or recorded —; Basic Pitch hears it, the follower finds each written note in it (hear.mjs), and the voice sings the
+;; written syllables at the times they were played.
+(defn written-line []
+  (let [v (.-value ($ "source"))]
+    (.-notes (.seikilos TU #js {:shade (if (= v "seikilos-archytas") "archytas" "aristoxenus") :chronos (/ 30 (bpm))}))))
+
+(defn facts-heard! [pairs]
+  (set! (.-innerHTML ($ "heard")) (apply str (for [[k v] pairs] (str "<dt>" (esc k) "</dt><dd>" v "</dd>")))))
+
+(defn hear-and-sing! [audio truth]
+  ;; audio: the performance at 22050 Hz; truth: when each note was played, if known (a rendered performance)
+  (if-not (:V @st)
+    (js/Promise.resolve (status! "The two faust~ are not compiled yet."))
+    (let [written (written-line)]
+      (status! "Hearing the performance…")
+      (-> (.transcribe BPT audio)
+          (.then (fn [heard]
+                   (let [times (.playedTimes H written heard)
+                         sung (.inPlayersTime H written times)
+                         r (.sing S (:V @st) sung (opts))
+                         C (.-curves r)
+                         errs (when truth (sort (map (fn [t p] (js/Math.abs (- t p))) (array-seq times) (array-seq truth))))
+                         ;; (the voice and the performance heard together: hear.mjs's withPerformance)
+                         mix (.withPerformance H (.-sound r) (when (.-checked ($ "with-perf")) audio) (.-offset C) 0.5)]
+                     (swap! st assoc :result r :heard #js {:times times :sung sung :errors (clj->js errs)})
+                     (draw! C sung)
+                     (facts-heard! (cond-> [["notes found" (str (count (array-seq times)) " of " (.-length written))]
+                                            ["heard in" (str (js/Math.round (.-ms heard)) " ms (Basic Pitch) · " (r2 (.-seconds heard)) " s played")]]
+                                     errs (conj ["against when they were played" (str "median " (js/Math.round (* 1000 (nth errs (quot (count errs) 2)))) " ms · largest "
+                                                                                     (js/Math.round (* 1000 (last errs))) " ms")])))
+                     (play! mix (/ (.-length mix) 44100))
+                     (status! "Sung after the performance.")
+                     (:heard @st))))
+          (.catch fail!)))))
+
+(defn perform! []
+  (let [written (written-line)
+        P (.performed H written #js {:rubato 0.3 :seed 5})]
+    (hear-and-sing! (.render L73 (.-notes P)) (.-onsets P))))
+(.addEventListener ($ "perform") "click" #(perform!))
+
+(defonce rec (atom nil))
+(.addEventListener ($ "rec-perf") "click"
+  (fn []
+    (if-let [{:keys [mr]} @rec]
+      (.stop mr)
+      (-> (.. js/navigator -mediaDevices (getUserMedia #js {:audio #js {:echoCancellation false :noiseSuppression false :autoGainControl false}}))
+          (.then (fn [stream]
+                   (let [mr (js/MediaRecorder. stream) chunks #js []]
+                     (set! (.-ondataavailable mr) (fn [e] (.push chunks (.-data e))))
+                     (set! (.-onstop mr) (fn []
+                                           (doseq [t (.getTracks stream)] (.stop t))
+                                           (reset! rec nil) (set! (.-textContent ($ "rec-perf")) "● record yours")
+                                           (-> (.arrayBuffer (js/Blob. chunks))
+                                               (.then #(.decodeAudioData (ctx) %))
+                                               (.then #(.toModelRate BPT %))
+                                               (.then #(hear-and-sing! % nil))
+                                               (.catch fail!))))
+                     (reset! rec {:mr mr}) (.start mr)
+                     (set! (.-textContent ($ "rec-perf")) "■ stop recording") (status! "Recording: play the melody…"))))
+          (.catch fail!)))))
+
 ;; for the tests
 (set! (.-kairoticStudy js/window)
       #js {:ready (fn [] (some? (:V @st)))
            :sing (fn [which] (when (apply-table!) (sing! (keyword (or which "both")))))
            :state (fn [] (let [{:keys [result]} @st] #js {:result result}))
-           :setMei (fn [t] (swap! st assoc :mei t) (set! (.-value ($ "source")) "mei"))})
+           :setMei (fn [t] (swap! st assoc :mei t) (set! (.-value ($ "source")) "mei"))
+           :perform perform!})
 (compile!)
 </script>

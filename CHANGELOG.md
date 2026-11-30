@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Study 75 · voice: a language as data, and singing after a performance** (#536). The voice's sounds (`lang/ipa.edn`)
+  and Greek's two pronunciations (`lang/grc.edn`, the shape of a language's `:phonemes`: nuclei, letters, rough,
+  assimilate) are read from EDN — no change in what it sings; notes may bring their phonemes instead of Greek text,
+  so any language's engine can feed it: Japanese's sounds (ɯ, ɸ, ɕ, ts, dʑ, ɾ, j, w, the moraic nasal ɴ), affricates,
+  geminates (ː) and a mora with no vowel. `hear.mjs`: a melody played → Basic Pitch → the 88-key follower → each note
+  snapped to the onset heard for its pitch (runs of repeated notes in order) → the voice sings the written syllables
+  in the player's time. On ideal posteriorgrams every note of Seikilos's song within 11 ms at ±30–50% rubato; with the
+  model, tested in CI. In the page: a performance rendered here, or your own recording.
 - **Study 71: the eighths deck drawn again on #534 and #539** (the bass by 3rds as Bach's; diminution figures in scale
   steps with his accidentals, parallels read either way up), with the Bach–Bach controls of #537. `continuo-ends` now
   fixes the ends to the keys the bridge itself reads in Bach's bass (`underBridge(...).read`, #538), where
