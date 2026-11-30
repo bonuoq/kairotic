@@ -104,7 +104,7 @@ const costersOf = (T) => ({
   // (a leap's size among the leaps: −log P(size | a leap of a 3rd or more), the commonest 0 — so it shapes which leap,
   // not whether: a 3rd Bach's commonest)
   leap: (() => { const L = Object.fromEntries(Object.entries(T.move).filter(([k]) => Number(k) >= 3)), c = coster(L), m = Math.min(...Object.keys(L).map(c)); return (k) => c(k) - m; })(), chord: coster(T.chord), end: coster(T.end),
-  endChord: coster(T.endChord), held: { strong: coster(T.held.strong), weak: coster(T.held.weak) }, start: coster(T.start),
+  endChord: coster(T.endChord), held: { strong: coster(T.held.strong), weak: coster(T.held.weak) }, start: coster(T.start), finish: coster(T.finish || {}),
 });
 /** The chords over each bass degree Bach uses at least `min` times, by mode: [{bassRel, figure, kind}]. */
 /** −log P(kind | the bass degree and the figure), from counts as under-tables.mjs's: which chord a figure is. */
@@ -159,7 +159,7 @@ export const UNDER_VARIANTS = [{ name: "all" }, { name: "no-functions", function
 export function underBridge({ soprano, key, strong = [], fermata = null, costs = null, continuo = null, weights = {}, variant = "all", temp = 1, min = 3, range = UNDER_RANGE, keysAt = null }) {
   const V = typeof variant === "string" ? UNDER_VARIANTS.find((v) => v.name === variant) || UNDER_VARIANTS[0] : variant;
   const W = { chord: 0.7, vertical: 0.5, motion: 0.5, move: 1.2, held: 1, end: 1, endChord: 1, keys: 1, start: 1, functions: 3, sameChord: 0.7, leading: 2, economy: 1,
-              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, ...weights };
+              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, ...weights };
   if (V.functions === 0) { W.functions = 0; W.resolve = 0; }
   if (V.economy === 0) W.economy = 0;
   const tables = costs || UNDER_TABLES;
@@ -304,6 +304,9 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
           if (W.appliedRoot && ch.fnHome && ch.fnHome.fn === "A") u += (inv.figure === "5/3" || inv.figure === "7") ? W.appliedRoot : -W.appliedRoot;
           if (fer[t] && t > 0) u += W.endChord * ch.endCost;
           if (t === 0) u += W.start * C[hm].start(KEYS[ki].rel);
+          // (the key the phrase ends in, as often as Bach's phrases end in it over the chorale's key: its own, V, the
+          // relative… — off by default: it did not bring the bridge's last key nearer to phrases.json's)
+          if (t === n - 1 && W.finish) u += W.finish * C[hm].finish(KEYS[ki].rel);
           out.push({ ki, b, ch, u, dis });
         }
       }
@@ -441,6 +444,28 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
         });
       }
       return f.reduce((a, v) => lse(a, v), LOG0) - logZ;
+    },
+    /** A given bass (Bach's) read as the model reads it: its chords, figures and local keys drawn in proportion to
+     *  every way under it (forward messages, then back) — or null where it is outside the model. */
+    read(bass, r = Math.random) {
+      if (logZ === LOG0 || bass.length !== n) return null;
+      const F = [states[0].map((a) => (a.b === bass[0] ? -a.u / T : LOG0))];
+      for (let t = 1; t < n; t++) F.push(states[t].map((z) => {
+        if (z.b !== bass[t]) return LOG0;
+        let v = LOG0;
+        states[t - 1].forEach((a, i) => { if (F[t - 1][i] === LOG0) return; const c = step(t, a, z); if (c !== Infinity) v = lse(v, F[t - 1][i] - c / T); });
+        return v;
+      }));
+      let cs = F[n - 1].map((lw, j) => ({ j, lw })).filter((x) => x.lw !== LOG0);
+      if (!cs.length) return null;
+      const path = [states[n - 1][pick(cs, r)]];
+      for (let t = n - 1; t > 0; t--) {
+        const z = path[0];
+        cs = states[t - 1].map((a, i) => { if (F[t - 1][i] === LOG0) return null; const c = step(t, a, z); return c === Infinity ? null : { j: i, lw: F[t - 1][i] - c / T }; }).filter(Boolean);
+        if (!cs.length) return null;
+        path.unshift(states[t - 1][pick(cs, r)]);
+      }
+      return out(path);
     },
   };
 }

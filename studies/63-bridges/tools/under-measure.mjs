@@ -53,7 +53,9 @@ const secondary = (acc, chords, key) => {
     if (nx && (f.targets || [f.target]).includes(nx.root % 12)) acc.resolved++;
   });
 };
-let same = 0, samePc = 0, sameFig = 0, notes = 0, bits = 0, bitsN = 0, none = 0, inf = 0, dis = 0, disBach = 0;
+let same = 0, samePc = 0, sameFig = 0, notes = 0, bits = 0, bitsN = 0, none = 0, inf = 0, dis = 0, disBach = 0, ends = [0, 0, 0];
+// (a key by its tonic's pitch class and mode, however spelt)
+const keyId = (k) => { const [t, m] = String(k).split(" "); const L = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[t[0]]; const a = (t.match(/[#♯]/g) || []).length - (t.match(/[b♭]/g) || []).length; return `${(L + a + 12) % 12}${m}`; };
 const t0 = Date.now();
 for (const p of P) {
   const S = p.satb.map((c) => c[0]), Bb = p.satb.map((c) => c[3]), n = S.length;
@@ -65,6 +67,9 @@ for (const p of P) {
   if (!y) { none++; continue; }
   add(ours, S, y.bass, y.chords.map((c) => c.figure), p.cadence || p.key);
   dis += y.chords.filter((c) => c.dissonance).length;
+  if (keyId(y.keys[0]) === keyId(p.keys[0])) ends[0]++;
+  if (keyId(y.keys.at(-1)) === keyId(p.keys.at(-1))) ends[1]++;
+  if (keyId(y.keys[0]) === keyId(p.keys[0]) && keyId(y.keys.at(-1)) === keyId(p.keys.at(-1))) ends[2]++;
   secondary(secOurs, y.chords.map((c, t) => ({ pitches: pitchesOfChord(c.root, c.kind, y.bass[t] % 12), root: PCN[c.root], figure: c.figure })), p.key);
   if (continuo) disBach += p.satb.filter((_, t) => { const d = continuo.dissonanceOf(p, t); return d && d.voice === "soprano"; }).length;
   for (let t = 0; t < n; t++) { notes++; if (y.bass[t] === Bb[t]) same++; if ((y.bass[t] - Bb[t]) % 12 === 0) samePc++; if (bachFigs[t] && y.chords[t].figure === bachFigs[t] && (y.bass[t] - Bb[t]) % 12 === 0) sameFig++; }
@@ -76,6 +81,7 @@ const dist = (o) => { const s = Object.values(o).reduce((a, b) => a + b, 0); ret
 console.log(`${variant}: ${P.length} phrases held out, ${none} without a bass, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 console.log(`  Bach's bass note for note ${pc(same, notes)}, its pitch class ${pc(samePc, notes)}, its pitch class and figure ${pc(sameFig, notes)}`);
 console.log(`  Bach's bass under the model: ${(bits / Math.max(1, bitsN)).toFixed(2)} bits a note (${inf} phrases outside it)`);
+console.log(`  in Bach's local keys: the first ${pc(ends[0], P.length - none)}, the last ${pc(ends[1], P.length - none)}, both ${pc(ends[2], P.length - none)}`);
 console.log(`  the soprano a dissonance: ${dis} quarters of ${notes}${continuo ? ` (Bach ${disBach})` : ""}`);
 for (const [k, a] of [["ours", secOurs], ["Bach", secBach]]) console.log(`  ${k}: secondary dominants ${(100 * a.n / Math.max(1, a.quarters)).toFixed(1)} a 100 quarters, ${pc(a.resolved, a.n)} resolved, ${pc(a.n - (a.fig["5/3"] || 0) - (a.fig["7"] || 0), a.n)} inverted · ${dist(a.fig)}`);
 for (const [k, st] of [["ours", ours], ["Bach", bach]]) {

@@ -10,12 +10,40 @@
   snapped to the onset heard for its pitch (runs of repeated notes in order) → the voice sings the written syllables
   in the player's time. On ideal posteriorgrams every note of Seikilos's song within 11 ms at ±30–50% rubato; with the
   model, tested in CI. In the page: a performance rendered here, or your own recording.
+- **Study 71: the eighths deck drawn again on #534 and #539** (the bass by 3rds as Bach's; diminution figures in scale
+  steps with his accidentals, parallels read either way up), with the Bach–Bach controls of #537. `continuo-ends` now
+  fixes the ends to the keys the bridge itself reads in Bach's bass (`underBridge(...).read`, #538), where
+  phrases.json's keys are fitted by scale: on a sample 28 of 30 phrases realized (about 30 of 38 before). Quarters with
+  eighths in the deck, ours / Bach's: alto 20 / 28%, tenor 21 / 29%, bass 26 / 31% (16% before). With Bach's soprano
+  line given, `diminish` over his own quarters gives alto 22%, tenor 23% (24% and 26% without it): the soprano's eighths
+  narrow what the inner voices may do.
+- **The eighths as often as Bach's: figures in scale steps** (#353, the ask of 30/11 14:45 — our voices diminished
+  5–8 points less than Bach's even over his own quarters). Study 63's `diminish.mjs`: a figure is kept in scale steps
+  over the quarter's note, read in the quarter's local key (`stepOf`, `midiOfStep`), so a passing note across a 3rd
+  fills a major one or a minor alike; its accidentals as Bach wrote them (the raised ⑦, ♯4 before V: 9% of the
+  figures' weight), the scale filter no longer refusing them; the tables (`tools/diminution-tables.mjs`) by voice,
+  beat, mode and the next note in steps. New `falseRelation`: no added note against its own degree otherwise altered
+  in another voice (F♯ against F). And `parallels` read its interval one way only, so a 5th with the lower line given
+  first went unseen: either way now. Over Bach's own quarters, 120 held-out phrases, three seeds: alto 23–26% of the
+  quarters diminished (Bach 26.3; before 22.3), tenor 27–31% (30.1; 25.8), bass 32–35% (32.4; 28.9); parallel 5ths
+  and octaves 0 (before 13–24), false relations 0 (Bach 0). `tools/diminution-measure.mjs` counts them. Study 76's
+  copies synced.
 - **Study 71: Bach–Bach controls never nearly the same** (the listener, #353). Bach set some harmonizations twice note
   for note, and two sides alike gave the control away: in each deck two or three twins differed in 0–8% of the inner
   and bass notes (Bach against the engine: 67% at the median). `blind.mjs`' `apart` and `twinOf`: of Bach's
   harmonizations of the same tune, the one most apart from the phrase, none under 40%; the deck tool uses it. The two
   kept decks' Bach–Bach controls chosen again (52–100% apart; `controlsRedrawn`), their trials and engine–engine
   controls untouched, so the answers given still count. `VERSION` 2026-11-30-twins.
+- **Where the bridge's phrases end: Bach's local keys** (#353, the ask in #528's heads-up — the bridge ended in
+  Bach's first and last local keys in only 22 of 49 held-out phrases). Study 63's `under.mjs` gains `read(bass, r)`:
+  the bridge's own reading of a given bass under the soprano (forward filtering, a path drawn back — a chord, a figure
+  and a key a quarter), or null when no path holds it; and a `finish` cost, the phrase's last key against the
+  chorale's as often as in Bach (`tools/under-tables.mjs` counts it), off by default: at 1 or 2 it brought nothing.
+  `tools/under-measure.mjs` counts the phrases whose first, last and both keys are Bach's. On the 150 held-out phrases
+  our draws end in Bach's first key 62.7%, his last 65.3%, both 49.3%; reading Bach's own bass the model finds 61.8,
+  77.8 and 52.8 (every quarter 69.1%) — the ceiling: phrases.json's keys are fitted by scale, the bridge's by function,
+  and most of the gap is that. For ends fixed in Study 76 (`continuo-ends`), the model's reading of Bach's bass
+  (`read`) is the key it can meet. Study 76's copies synced.
 - **The bass under Bach's soprano moves by 3rds as his** (#353: what gave the engine away in Study 71 since #530 —
   Bach's bass and our inner voices passed as his 5 times in 7, ours far less; our bass went by a 3rd half as often).
   Study 63's `under.mjs`: the same chord struck again costs `sameChord` only over the same bass (I to I6, IV to IV6 —

@@ -219,6 +219,9 @@ export async function run() {
   const rOn = resolvedShare("all"), rOff = resolvedShare("no-functions");
   is("secondary dominants (a major chord or a 7th on ②, ③, ⑥… in C) go to their chord more often with the functions than without", rOn > rOff);
   notes.push(`secondary dominants resolved: ${(100 * rOn).toFixed(0)}% with the functions, ${(100 * rOff).toFixed(0)}% without (40 draws)`);
+  const rd = UB.read(lines[0].bass, wr(77));
+  is("read: a bass the bridge drew read back — its notes kept, a chord, a figure and a key a quarter; one outside the model none",
+     rd && rd.bass.join() === lines[0].bass.join() && rd.keys.length === 7 && rd.chords.every((c) => c.figure) && UB.read(sop.map(() => 30)) === null);
   notes.push(`a bass under C D E F E D C: ${lines[0].bass.join(" ")} · ${lines[0].figures.join(" ")} · ${lines[0].keys.join(", ")}`);
 
   // ─── the eighths over a frame of quarters (diminish.mjs: Bach's diminutions, #353) ───
@@ -229,9 +232,17 @@ export async function run() {
   const sumLen = (line) => line.reduce((a, [, , d]) => a + d, 0);
   is("diminish: each voice a line filling the phrase, its quarters' notes where the frame has them (a note tied over too)",
      dims.every((d) => DM.VOICES.every((v, vi) => Math.abs(sumLen(d.lines[v]) - frame.length) < 1e-9 && frame.every((c, q) => DM.soundingAt(d.lines[v], q) === c[vi]) && Math.abs(d.lines[v].at(-1)[0] + d.lines[v].at(-1)[2] - frame.length) < 1e-9)));
-  is("… the soprano kept as given, the bass, the tenor and the alto diminished now and then, every note in C major",
+  const inC = (m) => [0, 2, 4, 5, 7, 9, 11].includes(((m % 12) + 12) % 12);
+  is("… the soprano kept as given, the bass, the tenor and the alto diminished now and then, every note in C major or altered as Bach alters that figure (a # or b in it)",
      dims.every((d) => d.lines.soprano.length === frame.length) && dims.some((d) => d.figures.bass.some((f) => f !== "-")) &&
-     dims.every((d) => ["alto", "tenor", "bass"].every((v) => d.lines[v].every(([, m]) => [0, 2, 4, 5, 7, 9, 11].includes(((m % 12) + 12) % 12)))));
+     dims.every((d) => ["alto", "tenor", "bass"].every((v) => d.lines[v].every(([, m]) => inC(m)) || d.figures[v].some((f) => /[#b]/.test(f)))));
+  const cK = { tonic: "C", mode: "major" }, aK = { tonic: "A", mode: "minor" };
+  is("figures in scale steps: E4 two steps over C4, C5 seven, F♯4 ♯④ in C; in A minor G♯ the raised ⑦ — and back; the passing note over a 3rd fills a major one (C–D–E) or a minor (D–E–F) alike; a # kept (G–F♯ in C)",
+     DM.stepOf(64, cK).step - DM.stepOf(60, cK).step === 2 && DM.stepOf(72, cK).step - DM.stepOf(60, cK).step === 7 && DM.stepOf(66, cK).alt === 1 && DM.stepOf(68, aK).alt === 1 && DM.midiOfStep(DM.stepOf(68, aK).step, 1, aK) === 68 &&
+     DM.notesOf("0.5 0.5|0,1", 0, 60, cK)[1][1] === 62 && DM.notesOf("0.5 0.5|0,1", 0, 62, cK)[1][1] === 64 && DM.notesOf("0.5 0.5|0,-1#", 0, 67, cK)[1][1] === 66);
+  is("parallels either way up (a 5th below as a 5th), and a false relation at one time (F♯ against F) found",
+     DM.parallels([[0, 50, 1], [1, 48, 1]], [[0, 69, 1], [1, 67, 1]], 1, 2) === 1 && DM.parallels([[0, 69, 1], [1, 67, 1]], [[0, 50, 1], [1, 48, 1]], 1, 2) === 1 &&
+     DM.falseRelation([0.5, 66, 0.5], [[0, 65, 1]], cK) && !DM.falseRelation([0.5, 66, 0.5], [[0, 67, 1]], cK));
   const parCount = (L) => { let k = 0; for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) for (let q = 1; q < frame.length; q++) if (DM.parallels(L[DM.VOICES[i]], L[DM.VOICES[j]], q - 1, q) !== null) k++; return k; };
   is("… no parallel 5ths or octaves the frame has not (20 draws)", dims.every((d) => parCount(d.lines) <= parCount(Object.fromEntries(DM.VOICES.map((v, vi) => [v, DM.quartersOf(frame.map((c) => c[vi]))])))));
   // (the judge: a quarter's note the eighths around it explain)
