@@ -26,7 +26,7 @@ export const VARIANTS = ["all", "no-functions", "no-tension", "no-economy", "arc
 export const variantsOf = (bridges) => { const seen = [...new Set(bridges.map((b) => b.variant))]; return [...VARIANTS.filter((v) => seen.includes(v)), ...seen.filter((v) => !VARIANTS.includes(v)).sort()]; };
 /** This kernel's version: the page imports it as blind.mjs?v=VERSION, so a browser that cached an older one fetches this
  *  one (tests/kernel.mjs checks the two agree). Change it with every change here. */
-export const VERSION = "2026-11-29-eighths";
+export const VERSION = "2026-11-30-twins";
 export const VOICES = ["soprano", "alto", "tenor", "bass"];
 
 export const rng = (seed) => { let s = seed % 2147483647 || 1; return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; };
@@ -131,6 +131,24 @@ export function sessionOf(deck, { perVariant = 4, seed = Date.now(), done = new 
     for (let i = 0; i < k; i++) { const pool = pools[i % 2].length ? pools[i % 2] : pools[(i + 1) % 2]; if (!pool.length) break; items.push({ trial: pool.shift(), control: true, swap: r() < 0.5 }); }
   }
   return shuffle(items);
+}
+
+/** The share of the alto's, tenor's and bass's quarters two phrases of the same soprano differ in (0 the same notes). */
+export const apart = (A, B) => { let d = 0; A.forEach((c, t) => { for (const v of [1, 2, 3]) if (c[v] !== B[t][v]) d++; }); return d / (3 * A.length); };
+/**
+ * A Bach–Bach control's other side: of Bach's harmonizations of the same tune (the soprano's moves and beats) in other
+ * chorales, brought to this one's key, the one most apart from it — and none closer than `min` (0.4 of the inner and
+ * bass notes): Bach set some harmonizations twice, note for note, and two sides alike give the control away (the
+ * listener, #353). twins: the candidates (the corpus's phrases). → {twin, shift, apart} or null.
+ */
+export function twinOf(p, twins, { min = 0.4 } = {}) {
+  let best = null;
+  for (const q of twins) {
+    if (q.chorale === p.chorale || q.satb.length !== p.satb.length) continue;
+    const k = p.satb[0][0] - q.satb[0][0], a = apart(p.satb, q.satb.map((c) => c.map((m) => m + k)));
+    if (a >= min && (!best || a > best.apart)) best = { twin: q, shift: k, apart: a };
+  }
+  return best;
 }
 
 /** The answers a listener may give: Bach is the first, the second, both, neither — or "I don't know". */
