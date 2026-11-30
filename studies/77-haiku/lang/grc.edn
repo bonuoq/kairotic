@@ -45,8 +45,10 @@
             {:pattern [:stop :liquid] :close 0 :flag :muta-cum-liquida}
             {:else true :close 1}]
   :edges {:first :takes-onset :last :takes-coda}    ; the first syllable takes the word's first consonants, the last its last
-  ;; an accent or breathing on a diphthong is the syllable's (marks merged)
-  :accent-of {:prefer [:circumflex :acute :grave]}}
+  ;; a syllable's accent, of the marks on its nucleus (a diphthong's merged): the first of these it has
+  :accent-of {:prefer [:circumflex :acute :grave]}
+  ;; what else each syllable says, true or false: a flag a rule above set, or a mark it carries
+  :fields {:mcl {:flag :muta-cum-liquida} :rough {:mark :rough}}}
 
  ;; ─── weight: long, short or doubtful ───
  :weight
@@ -62,8 +64,9 @@
   :position {:count {:double 2 :else 1}
              :across-words true
              :rules [{:flag :muta-cum-liquida :is :common}
-                     ;; (a stop and a liquid beginning the next word, after a vowel with no coda: ὁ χρόνος)
-                     {:next-word-onset [:stop :liquid] :no-coda true :is :common}
+                     ;; (a stop and a liquid beginning the next syllable, after a vowel with no coda: across words
+                     ;; too, ὁ χρόνος)
+                     {:next-onset [:stop :liquid] :no-coda true :is :common}
                      {:consonants-after 2 :is :long}]}
   ;; epic correption: a long vowel or a diphthong ending a word, before a vowel
   :correption {:word-final true :no-coda true :next-onset :none :nature :long}

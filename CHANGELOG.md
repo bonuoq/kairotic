@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Study 77 · haiku: the prosody engine reads the language** (#536, step 2). `kairotic/prosody.mjs`:
+  `prosodyOf(lang)` → `readText`, `wordSyllables`, `scan`, `timeOf`, `scansionText`, `METRES`, each rule of the file
+  read by its kind (nuclei and what parts them, the consonants between, nature, position across words, correption,
+  quantity, the laws, metres with their preferences, fills and line ends, merges). Study 74's `prosody.mjs` is now
+  this engine on `lang/grc.edn`; the code it had is kept unchanged in `tests/reference/` and the engine is tested equal
+  to it over 457 words, 119 lines and 833 scansions (aoidos's texts, Mesomedes, the Delphic paeans, chosen lines), every
+  scansion timed both ways. Study 74's counts unchanged (Odyssey 1.1: 135,750,965,863,333,805 free,
+  3,972,124,968,366,906 strict; Seikilos's rhythm). The page reads a text with the language as edited. `grc.edn` gains
+  `:syllabify :fields` (what else a syllable says: `:mcl`, `:rough`); `:next-word-onset` becomes `:next-onset`.
 - **Study 77 · haiku: a language as data** (#536, step 1). A language is one EDN file: `:unit` (syllable or mora),
   `:text`, `:syllabify` / `:morae`, `:weight`, `:accent` (type, source, and what each kind asks of a melody), `:lines`
   (metres, or counts such as 5-7-5, and their readings in time) and `:phonemes`; its rules are named kinds that
