@@ -4,6 +4,13 @@
 
 - **Study 75 · Bashō's *furu ike ya*** as a source: the haiku's seventeen morae written as Tokyo Japanese phonemes
   (#536), sung by the formant voice with its kana under the notes; the melody is a placeholder in the yō scale.
+- **The help, made coherent** (from the thematic tree of Kairotic). `docs/reference.md` was written with only the
+  classes whose help the core keeps: `tests/reference.mjs` now brings every official package into the work first, so
+  controls, io, net, `render` and `shift~` are in it too. `knob` gets its help (inlets, outlets, a help patch;
+  `@kairotic/controls` 0.2.4). The `dsp` and `faust` tracks, listed with no lesson, get their first ones: *Signals:
+  making and listening* (a wave in a scope, an envelope, the microphone through `features~`, `chroma~`, `onset~` and
+  `monitor`) and *A first Faust box* (a parameter from a knob, Faust's own elements as a patch, polyphony from a
+  keyboard). `docs/mt.md` gains *Lenses and optics* (#380): `lens` and the paths of `optics/view`, `over`, `put`.
 - **Study 75 · voice: a language as data, and singing after a performance** (#536). The voice's sounds (`lang/ipa.edn`)
   and Greek's two pronunciations (`lang/grc.edn`, the shape of a language's `:phonemes`: nuclei, letters, rough,
   assimilate) are read from EDN — no change in what it sings; notes may bring their phonemes instead of Greek text,
