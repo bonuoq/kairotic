@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **No eighth leapt into a dissonance Bach would not write** (#353: the listener heard "voices moving into
+  dissonances that aren't justified" — on the off-beat eighth, our anticipations, escape tones and leaps rubbed twice as
+  often as Bach's). Study 63's `diminish.mjs`: a figure whose added note is not reached and left by step, and rubs
+  against a voice sounding with it (`dissonantAgainst`: a 2nd, a 7th, the tritone, a 4th over the bass), weighs
+  `leapDissonance` (0.1) of its count, and what it loses goes to the quarter's other figures (up to ×4), not to the
+  quarter kept whole; a voice's new notes are weighed against the leaps already written in the others too (`leapsOf`).
+  Over Bach's own quarters (120 held-out phrases, three seeds): such dissonances 1.0–1.16 per 10 quarters (Bach 1.03;
+  before 2.0–2.4), anticipations / escape tones / leaps 31–40 / 21–32 / 16–28 (Bach 24 / 31 / 18; before 59–67 /
+  37–44 / 44–54); quarters diminished alto 23–25% (26.3), tenor 26–28% (30.1), bass 31–34% (32.4).
+  `tools/diminution-measure.mjs` counts them (and takes `leapDissonance`). Study 76's copies synced.
 - **Study 77 · haiku: the prosody engine reads the language** (#536, step 2). `kairotic/prosody.mjs`:
   `prosodyOf(lang)` → `readText`, `wordSyllables`, `scan`, `timeOf`, `scansionText`, `METRES`, each rule of the file
   read by its kind (nuclei and what parts them, the consonants between, nature, position across words, correption,
