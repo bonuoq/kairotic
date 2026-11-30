@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Study 75 · Bashō's *furu ike ya*** as a source: the haiku's seventeen morae written as Tokyo Japanese phonemes
+  (#536), sung by the formant voice with its kana under the notes; the melody is a placeholder in the yō scale.
 - **The help, made coherent** (from the thematic tree of Kairotic). `docs/reference.md` was written with only the
   classes whose help the core keeps: `tests/reference.mjs` now brings every official package into the work first, so
   controls, io, net, `render` and `shift~` are in it too. `knob` gets its help (inlets, outlets, a help patch;
