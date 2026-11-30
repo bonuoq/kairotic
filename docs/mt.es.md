@@ -377,6 +377,27 @@ un nombre son aritmética.
 - Los cuartos de tono llevan alteraciones de cuarto de tono; para afinaciones por razones, HEJI (más adelante) se
   apoyará en estos mismos nombres.
 
+## Lentes y ópticas: cómo se lee y se escribe un árbol (#380)
+
+Un árbol solo guarda música. Cómo se escribe en pentagramas es una **lente**, elegida para cada caja tree y guardada
+en la obra, nunca en el árbol: `(lens :b3 :open)` (por defecto: cada voz en su pentagrama, de la más aguda a la más
+grave, su clave según su ámbito), `(lens :b3 :closed)` (SA en un pentagrama de sol, TB en uno de fa;
+`[:closed {:upper 1}]` cuántas van arriba), `(lens :b3 :grand)` (el gran pentagrama de un teclado: una voz pasa al
+otro pentagrama solo donde lo necesita, un pulso entero cada vez). La partitura y el MEI se escriben a través de la
+lente de la caja; `(lens :b3)` dice cuál muestra, y `(ln/layout tree lens)` qué hace una lente con un árbol.
+
+Una **óptica** es un camino dentro de un árbol, para leer una parte o cambiarla en su sitio dejando el resto como
+estaba (como lens en Haskell o Specter en Clojure). Un camino es un vector de pasos: `:voices`, `[:voice k]` (un
+índice o un nombre), `:measures` y `[:measures a b]` (desde 1, ambos incluidos), `:notes`, `:rests`, `:chords`,
+`[:tag :t]`, `[:where f]` (o una función), `[:nth i]` (o un entero), `[:id x]`.
+
+- `(optics/view t camino)`: los nodos alcanzados, en orden; `(optics/view1 t camino)` el primero.
+- `(optics/over t camino f)`: el árbol con cada uno como `(f nodo)`.
+- `(optics/put t camino x)`: el árbol con cada uno como `x`.
+
+`(tree! :b3 (optics/over (tree-data :b3) [[:voice "soprano"] [:measures 3 5]] #(mt/transpose 2 %)))` sube un tono
+esos compases de la soprano, y nada más. Una melodía escrita como cadena es una sola hoja hasta `mt/expand`.
+
 ## REPL y componentes
 
 Las funciones están en `mt/`: `mt/transpose`, `mt/invert`, `mt/retrograde`, `mt/augment`, `mt/rotate`,
