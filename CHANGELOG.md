@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Study 71: the eighths deck drawn again on #534 and #539** (the bass by 3rds as Bach's; diminution figures in scale
+  steps with his accidentals, parallels read either way up), with the Bach–Bach controls of #537. `continuo-ends` now
+  fixes the ends to the keys the bridge itself reads in Bach's bass (`underBridge(...).read`, #538), where
+  phrases.json's keys are fitted by scale: on a sample 28 of 30 phrases realized (about 30 of 38 before). Quarters with
+  eighths in the deck, ours / Bach's: alto 20 / 28%, tenor 21 / 29%, bass 26 / 31% (16% before). With Bach's soprano
+  line given, `diminish` over his own quarters gives alto 22%, tenor 23% (24% and 26% without it): the soprano's eighths
+  narrow what the inner voices may do.
 - **The eighths as often as Bach's: figures in scale steps** (#353, the ask of 30/11 14:45 — our voices diminished
   5–8 points less than Bach's even over his own quarters). Study 63's `diminish.mjs`: a figure is kept in scale steps
   over the quarter's note, read in the quarter's local key (`stepOf`, `midiOfStep`), so a passing note across a 3rd
