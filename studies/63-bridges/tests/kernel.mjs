@@ -219,6 +219,9 @@ export async function run() {
   const rOn = resolvedShare("all"), rOff = resolvedShare("no-functions");
   is("secondary dominants (a major chord or a 7th on ②, ③, ⑥… in C) go to their chord more often with the functions than without", rOn > rOff);
   notes.push(`secondary dominants resolved: ${(100 * rOn).toFixed(0)}% with the functions, ${(100 * rOff).toFixed(0)}% without (40 draws)`);
+  const rd = UB.read(lines[0].bass, wr(77));
+  is("read: a bass the bridge drew read back — its notes kept, a chord, a figure and a key a quarter; one outside the model none",
+     rd && rd.bass.join() === lines[0].bass.join() && rd.keys.length === 7 && rd.chords.every((c) => c.figure) && UB.read(sop.map(() => 30)) === null);
   notes.push(`a bass under C D E F E D C: ${lines[0].bass.join(" ")} · ${lines[0].figures.join(" ")} · ${lines[0].keys.join(", ")}`);
 
   // ─── the eighths over a frame of quarters (diminish.mjs: Bach's diminutions, #353) ───

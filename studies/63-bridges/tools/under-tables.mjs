@@ -14,7 +14,7 @@ const P = JSON.parse(readFileSync(src, "utf8")).phrases;
 const TON = { C: 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3, E: 4, F: 5, "F#": 6, Gb: 6, G: 7, "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11 };
 const mod = (a, m) => ((a % m) + m) % m, tp = (k) => TON[String(k.tonic).replace("♯", "#").replace("♭", "b")] ?? 0;
 const T = { major: newTables(), minor: newTables() };
-function newTables() { return { vertical: {}, motion: {}, move: {}, chord: {}, end: {}, endChord: {}, held: { strong: {}, weak: {} }, start: {}, position: Array.from({ length: 10 }, () => ({})) }; }
+function newTables() { return { vertical: {}, motion: {}, move: {}, chord: {}, end: {}, endChord: {}, held: { strong: {}, weak: {} }, start: {}, finish: {}, position: Array.from({ length: 10 }, () => ({})) }; }
 // (the secondary dominants: a chord whose function in the chorale's key is an applied dominant, by its figure; and
 // every chord's figure, to weigh them against)
 const applied = { figure: {}, all: {}, resolved: 0, n: 0 };
@@ -39,6 +39,8 @@ for (const p of P) {
   const n = p.satb.length, keys = p.keys.map(keyOfName), home = p.key;
   const homeMode = home.mode === "minor" ? "minor" : "major";
   inc(T[homeMode].start, mod(tp(keys[0]) - tp(home), 12) + (keys[0].mode === "minor" ? "m" : "M"));
+  // (the key the phrase ends in, over the chorale's: its cadence's)
+  inc(T[homeMode].finish, mod(tp(keys[n - 1]) - tp(home), 12) + (keys[n - 1].mode === "minor" ? "m" : "M"));
   for (let t = 0; t < n; t++) {
     const k = keys[t], m = k.mode === "minor" ? "minor" : "major", tb = T[m], c = p.satb[t], s = c[0], b = c[3];
     const sm = smotion(p.satb.map((x) => x[0]), t);
