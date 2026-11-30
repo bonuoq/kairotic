@@ -41,6 +41,10 @@ try {
   ta.value = w.kairoticVoice.P.tableEdn();
   const m = await S.sing("both");
   is("an MEI from Study 74 sung: its notes and syllables", m && d.querySelectorAll("#score rect.note").length === 2 && /Μῆ/.test(d.getElementById("score").textContent));
+  // Bashō's frog, from morae given as phonemes (#536)
+  d.getElementById("source").value = "basho";
+  const b = await S.sing("both");
+  is("Bashō's furu ike ya sung from its morae: 17 notes, their kana under them", b && d.querySelectorAll("#score rect.note").length === 17 && /ふ/.test(d.getElementById("score").textContent));
   // after a performance: Seikilos played (rendered, with rubato), heard, then sung in the player's time
   d.getElementById("source").value = "seikilos";
   const h = await Promise.race([S.perform(), new Promise((_, no) => setTimeout(() => no(new Error("hearing took more than 60 s")), 60000))]);

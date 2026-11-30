@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Study 75 · Bashō's *furu ike ya*** as a source: the haiku's seventeen morae written as Tokyo Japanese phonemes
+  (#536), sung by the formant voice with its kana under the notes; the melody is a placeholder in the yō scale.
 - **Study 75 · voice: a language as data, and singing after a performance** (#536). The voice's sounds (`lang/ipa.edn`)
   and Greek's two pronunciations (`lang/grc.edn`, the shape of a language's `:phonemes`: nuclei, letters, rough,
   assimilate) are read from EDN — no change in what it sings; notes may bring their phonemes instead of Greek text,
