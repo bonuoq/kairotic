@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **The bass in 3/4 by its beats** (#353: Study 71's listener found every 3/4 phrase at once — Bach holds the bass and
+  its chord into beat 2 and moves on 3; our tables read strong and weak only). Study 63's `under.mjs`: `beatsOf(strong,
+  meter)` gives each quarter its beat ("3:1" "3:2" "3:3" in a triple metre, read from the strong quarters when no
+  `meter` is given; "2:s" "2:w" otherwise), and a `beat` cost (1, in both modes) weighs the bass and its chord kept,
+  the bass kept under another chord, a step or a leap by the beat, against the same on a duple strong or weak quarter —
+  nothing in 4/4. `tools/under-tables.mjs` counts the `beat` table; `tools/under-measure.mjs` prints the bass held,
+  and held under the same chord, by beat (UNDER_METER=3/4 for one metre). On the 43 3/4 phrases of the tuning set,
+  beat 2: held 36%, under the same chord 19–21% (Bach 34 and 16; before 18–20 and 7–9); beat 3: 16–17% (Bach 14.5);
+  on the 19 held out, beat 2 overshoots (40–50% held, Bach 31). Study 76's copies synced.
 - **No eighth leapt into a dissonance Bach would not write** (#353: the listener heard "voices moving into
   dissonances that aren't justified" — on the off-beat eighth, our anticipations, escape tones and leaps rubbed twice as
   often as Bach's). Study 63's `diminish.mjs`: a figure whose added note is not reached and left by step, and rubs

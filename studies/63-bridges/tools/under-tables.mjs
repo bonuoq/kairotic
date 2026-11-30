@@ -7,14 +7,14 @@
 // replace it through bassUnder's `costs`.
 import { readFileSync, writeFileSync } from "node:fs";
 import { chordOf, functionOf } from "../kairotic/functions.mjs";
-import { figureOf, keyOfName, isHeldOut } from "../kairotic/under.mjs";
+import { figureOf, keyOfName, isHeldOut, beatsOf } from "../kairotic/under.mjs";
 
 const src = process.argv[2] || "studies/_shared/chorales/phrases.json", out = process.argv[3] || "studies/63-bridges/kairotic/under-tables.mjs";
 const P = JSON.parse(readFileSync(src, "utf8")).phrases;
 const TON = { C: 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3, E: 4, F: 5, "F#": 6, Gb: 6, G: 7, "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11 };
 const mod = (a, m) => ((a % m) + m) % m, tp = (k) => TON[String(k.tonic).replace("♯", "#").replace("♭", "b")] ?? 0;
 const T = { major: newTables(), minor: newTables() };
-function newTables() { return { vertical: {}, motion: {}, move: {}, chord: {}, end: {}, endChord: {}, held: { strong: {}, weak: {} }, start: {}, finish: {}, position: Array.from({ length: 10 }, () => ({})) }; }
+function newTables() { return { vertical: {}, motion: {}, move: {}, chord: {}, end: {}, endChord: {}, held: { strong: {}, weak: {} }, start: {}, finish: {}, beat: {}, position: Array.from({ length: 10 }, () => ({})) }; }
 // (the secondary dominants: a chord whose function in the chorale's key is an applied dominant, by its figure; and
 // every chord's figure, to weigh them against)
 const applied = { figure: {}, all: {}, resolved: 0, n: 0 };
@@ -36,7 +36,7 @@ let used = 0, skipped = 0, phrases = 0;
 for (const p of P) {
   if (isHeldOut(p)) continue;
   phrases++;
-  const n = p.satb.length, keys = p.keys.map(keyOfName), home = p.key;
+  const n = p.satb.length, keys = p.keys.map(keyOfName), home = p.key, beats = beatsOf(p.strong, p.meter);
   const homeMode = home.mode === "minor" ? "minor" : "major";
   inc(T[homeMode].start, mod(tp(keys[0]) - tp(home), 12) + (keys[0].mode === "minor" ? "m" : "M"));
   // (the key the phrase ends in, over the chorale's: its cadence's)
@@ -65,6 +65,11 @@ for (const p of P) {
       inc(tb.motion, !ds && !db ? "static" : !ds || !db ? "oblique" : ds === db ? "similar" : "contrary");
       inc(tb.move, Math.min(13, Math.abs(b - b0)));
       inc(tb.held[p.strong[t] ? "strong" : "weak"], b === b0 ? "held" : "moved");
+      // (by the metre's beat — in 3/4 Bach holds the bass and its chord into beat 2 and moves on 3 — and pooled, strong
+      // or weak, to weigh it against: the bass and its chord kept, the bass kept under another chord, a step, a leap)
+      const c0 = chordOf(p.satb[t - 1]), same = b === b0 && ch && c0 && ch.root === c0.root && ch.kind === c0.kind;
+      const cat = b === b0 ? (same ? "same" : "held") : Math.abs(b - b0) <= 2 ? "step" : "leap";
+      inc(tb.beat[beats[t]] ??= {}, cat); inc(tb.beat[p.strong[t] ? "s" : "w"] ??= {}, cat);
     }
     if (t === n - 1 && n > 1) {
       inc(tb.end, `${mod(p.satb[t - 1][3] - tp(k), 12)}>${mod(b - tp(k), 12)}`);

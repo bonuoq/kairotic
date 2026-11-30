@@ -224,6 +224,17 @@ export async function run() {
      rd && rd.bass.join() === lines[0].bass.join() && rd.keys.length === 7 && rd.chords.every((c) => c.figure) && UB.read(sop.map(() => 30)) === null);
   notes.push(`a bass under C D E F E D C: ${lines[0].bass.join(" ")} · ${lines[0].figures.join(" ")} · ${lines[0].keys.join(", ")}`);
 
+  // (the metre's beats: 3/4 read from the strong quarters or given; 4/4 strong and weak)
+  is("beatsOf: 3/4's beats 1, 2, 3 read from the strong quarters (a pickup on 3), 4/4's strong and weak, the metre given wins",
+     U.beatsOf([false, true, false, false, true, false, false, true]).join() === "3:3,3:1,3:2,3:3,3:1,3:2,3:3,3:1" &&
+     U.beatsOf([true, false, true, false]).join() === "2:s,2:w,2:s,2:w" && U.beatsOf([true, false, true, false], "3/4")[1] === "3:2");
+  { const sop3 = [67, 67, 69, 71, 71, 72, 74, 74, 72, 71], st3 = sop3.map((_, t) => t % 3 === 0);
+    const held2 = (w) => { let h = 0, k = 0; for (let i = 0; i < 30; i++) { const y = U.underBridge({ soprano: sop3, key: { tonic: "G", mode: "major" }, strong: st3, weights: { beat: w } }).draw(wr(i + 301));
+      if (!y) continue; for (let t = 1; t < sop3.length; t++) if (t % 3 === 1) { k++; if (y.bass[t] === y.bass[t - 1]) h++; } } return h / Math.max(1, k); };
+    const a = held2(0), b = held2(1);
+    notes.push(`3/4: the bass held into beat 2 — beat 0: ${(100 * a).toFixed(0)}%, beat 1: ${(100 * b).toFixed(0)}%`);
+    is("… and in 3/4 the bridge holds the bass into beat 2 more often with the beat's cost than without (30 draws)", b > a); }
+
   // ─── the eighths over a frame of quarters (diminish.mjs: Bach's diminutions, #353) ───
   // (a frame invented for the tests: I IV V I in C, four voices)
   const frame = [[72, 67, 64, 48], [72, 69, 65, 53], [71, 67, 62, 55], [72, 67, 64, 48], [74, 65, 62, 55], [72, 64, 60, 48]];
