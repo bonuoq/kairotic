@@ -49,6 +49,37 @@ chorales but every fifth, kept out to measure against).
 **License:** `figures.json` is CC BY 4.0, after the BCFB dataset. See [LICENSE.md](LICENSE.md).
 
 
+## `lyrics.json` — the words Bach set, a quarter at a time (the prosody thread)
+
+`{source, license, phrases}`; `phrases` maps a phrase's id to `{piece, transpose, kind, bachFound, texts}`: the hymn's text
+under the soprano, for 2,196 of the 2,272 phrases (366 chorales), from the **Chorale Corpus**' edition of Breitkopf's
+389 *Choralgesänge* (Chorale-Corpus/Bach_JS: Gerhardt, Hentschel, Phan, Kirsch, Kirsch and Gotham, *Beyond Ba(t)ch*,
+TISMIR 9(1), 2026; digitised by Gertim Alberda).
+- `texts` — the stanzas the edition prints over the phrase, the main one first: `{stanza, bach, quarters}`, `stanza` its
+  number where the edition numbers it; `bach` true for the stanza Bach set (a cantata's, passion's or oratorio's chorale:
+  the one the title's incipit gives), false for the others printed over his music (the same music, words he did not set
+  — a control), null in a free-standing *Choralsatz* (no text of its own: the hymn's first stanza). A Stollen (the first
+  half repeated, printed once with two texts) gives its phrases two texts of the same stanza. `kind` — `"cantata"` or
+  `"choralsatz"`; `bachFound` false where the edition does not print Bach's stanza (5 chorales, as BWV 18/5).
+- `quarters` — a quarter at a time: `state` `"new"` (a syllable struck on it), `"melisma"` (the soprano strikes a note, no
+  syllable) or `"held"`; `syl`, `kind` (`single`, `begin`, `middle`, `end`), `stress` — the syllable's class in German
+  (`S` a word's stressed syllable, `S2` a heavy suffix's secondary stress, `U` unstressed, `Ue` an unstressed final
+  schwa, `C` a lexical monosyllable, `F` a grammatical one, `?` doubtful); `fermata`; `off` a syllable on the quarter's
+  weak eighth (rare).
+- A phrase is found in its chorale by the BWV number and the soprano (the same notes a quarter at a time, transposed
+  alike, 85 % at least); where Breitkopf's two editions print the same words (the music21 corpus' Greentree encodings,
+  1,251 phrases), they agree on every syllable but 5 quarters in 9,954. Written by
+  `node studies/_shared/chorales/tools/lyrics.mjs <Chorale-Corpus/Bach_JS>`.
+- What the words say about Bach's four voices (checked in `tests/chorales.mjs`): 90 % of the stressed syllables fall on
+  a strong beat — the hymn's metre already holds the words' stress, and at the same metric place a stressed syllable
+  and an unstressed one are set alike; but under a **melisma** of the soprano the other voices hold: all four strike on
+  92 % of the quarters with a new syllable, on half of those with a melisma (the bass moves less, the held voices make
+  more suspensions and common tones; the chord changes as often). The words' meaning, a keyword at a time (pain, joy,
+  heaven, rest…), shows no measurable pattern over the corpus.
+
+**License:** `lyrics.json` is CC BY-NC-SA 4.0, after the Chorale Corpus' edition and `phrases.json`. See [LICENSE.md](LICENSE.md).
+
+
 ## `bridges.json` — the outer voices for the blind test (Study 63)
 
 `{source, license, count, seed, bridges}`; a bridge is `{phrase, soprano, bass, key, keys, readIn, strong, layers, variant, fillable}`:

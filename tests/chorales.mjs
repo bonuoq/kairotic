@@ -118,6 +118,29 @@ is("... what they say: the 5th and the 3rd the soprano's commonest over the bass
    argmin(dc.major.chord[11]) === 1 && dc.major.chords[1] === "6/3" && Co.BACH_CADENCES.major[0][0] === "7:5/3 0:5/3" && Co.BACH_CADENCES.minor[0][0] === "7:5/3 0:5/3" &&
    Math.abs(Co.BACH_OUTER_VERTICAL.reduce((a, c) => a + Math.exp(-c), 0) - 1) < 0.01 && dc.major.chord.every((r) => Math.abs(r.reduce((a, c) => a + Math.exp(-c), 0) - 1) < 0.01));
 
+// the words Bach set (lyrics.json, from the Chorale Corpus' edition): on the phrases, their stress, and the melisma
+{ const LY = JSON.parse(readFileSync(join(here, "../studies/_shared/chorales/lyrics.json"), "utf8")), E = LY.phrases, ids = Object.keys(E);
+  const byId = new Map(P.map((p) => [p.id, p]));
+  is(`lyrics.json: the words of ${ids.length} phrases (${new Set(ids.map((i) => byId.get(i).chorale)).size} chorales), its source and license with it`,
+     ids.length >= 2150 && ids.every((i) => byId.has(i) && E[i].texts.length && E[i].texts.every((t) => t.quarters.length === byId.get(i).satb.length)) &&
+     /Chorale Corpus/.test(LY.source) && /CC BY-NC-SA 4\.0/.test(LY.license));
+  const show = (qs) => qs.map((q) => (q.state === "new" ? q.syl : q.state === "held" ? "-" : "~")).join(" ");
+  is("Aus meines Herzens Grunde, the first phrase a syllable a quarter (two texts: the Stollen's), its stress",
+     show(E["chor001-1"].texts[0].quarters) === "Aus mei - nes Her - zens Grun - ~ de" && E["chor001-1"].texts.length === 2 &&
+     E["chor001-1"].texts[0].quarters.map((q) => q.stress || "").join(" ") === "F S  Ue S  Ue S   Ue");
+  const cant = [...new Set(ids.filter((i) => E[i].kind === "cantata").map((i) => byId.get(i).chorale))];
+  is(`the stanza Bach set, found by the title's incipit in ${cant.filter((c) => ids.some((i) => byId.get(i).chorale === c && E[i].bachFound)).length} of the ${cant.length} cantatas' chorales`,
+     cant.filter((c) => ids.some((i) => byId.get(i).chorale === c && E[i].bachFound)).length >= 140);
+  let sS = 0, nS = 0, nw = 0, n4 = 0, nm = 0, m4 = 0;
+  for (const i of ids) { const p = byId.get(i), qs = E[i].texts[0].quarters;
+    qs.forEach((q, t) => { if (q.stress === "S") { nS++; sS += p.strong[t]; }
+      if (t === 0 || t === qs.length - 1) return;
+      const four = p.held[t].every((h) => !h);
+      if (q.state === "new") { nw++; n4 += four; } else if (q.state === "melisma") { nm++; m4 += four; } }); }
+  is(`the words' stress in the hymn's metre: ${Math.round(100 * sS / nS)}% of the stressed syllables on a strong beat`, sS / nS > 0.85);
+  is(`the melisma: all four voices strike on ${Math.round(100 * n4 / nw)}% of the quarters with a new syllable, on ${Math.round(100 * m4 / nm)}% of the ${nm} with a melisma of the soprano`,
+     n4 / nw > 0.85 && m4 / nm < 0.65); }
+
 const bad = results.filter((r) => !r[1]);
 console.log(`${results.length - bad.length} / ${results.length} passed`);
 for (const [w, ok, why] of results) if (!ok) console.log("  FAIL " + w + (why ? ` — ${why}` : ""));
