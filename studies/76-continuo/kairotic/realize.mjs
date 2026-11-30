@@ -61,7 +61,16 @@ export function abbreviate(full, figure) {
  */
 export function realize(phrase, { variant = "all", r = Math.random, temp = 1, weight = 8, style = undefined, ends = null, lookahead = true } = {}) {
   const S = phrase.satb.map((c) => c[0]), n = S.length;
-  const keysAt = ends === "bach" && phrase.keys ? { 0: keyText(phrase.keys[0]), [n - 1]: keyText(phrase.keys[n - 1]) } : null;
+  // (ends "bach": the keys the bridge itself reads in Bach's bass at the first and last quarters — read(), #538: the
+  // keys it can meet, phrases.json's being fitted by scale, not by function — or, where it cannot read his bass,
+  // phrases.json's)
+  let keysAt = null;
+  if (ends === "bach" && phrase.keys) {
+    const R0 = underBridge({ soprano: S, key: phrase.key, strong: phrase.strong, variant, continuo: CONTINUO });
+    const rd = R0.possible && R0.read ? R0.read(phrase.satb.map((c) => c[3]), r) : null;
+    const K = rd && rd.keys ? rd.keys : phrase.keys.map(keyText);
+    keysAt = { 0: keyText(K[0]), [n - 1]: keyText(K[n - 1]) };
+  }
   const U = underBridge({ soprano: S, key: phrase.key, strong: phrase.strong, variant, continuo: CONTINUO, keysAt });
   if (!U.possible) return { fail: "no bass under this soprano" };
   const d = U.draw(r, { lookahead });
