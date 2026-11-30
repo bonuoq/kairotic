@@ -18,6 +18,12 @@ export const VOICES = ["soprano", "alto", "tenor", "bass"];
 export const DIM_RANGES = { soprano: [59, 81], alto: [53, 74], tenor: [47, 69], bass: [34, 64] };
 const mod = (a, m) => ((a % m) + m) % m;
 const EPS = 1e-9;
+/** How much a figure weighs whose added note, not reached and left by step, rubs against a voice sounding with it
+ *  (0 never, 1 as often as any). */
+export const LEAP_DISSONANCE = 0.1;
+/** The most the other figures of a quarter are raised by to take what the rubbing ones lose. */
+export const RESHARE = 4;
+const STEPS = (d) => Math.abs(d) >= 1 && Math.abs(d) <= 2;
 const TON = { C: 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3, E: 4, F: 5, "F#": 6, Gb: 6, G: 7, "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11 };
 /** The pitch classes a note a voice adds may take in a key: its scale (in minor, ⑥ and ⑦ both ways). */
 export function scaleOf(key) {
@@ -75,6 +81,27 @@ export function falseRelation([on, m, d], line, key) {
   return line.some(([o, x, l]) => o < on + d - EPS && on < o + l - EPS && mod(x - m, 12) !== 0 && mod(stepOf(x, key).step - a.step, 7) === 0);
 }
 
+/** Whether a note [onset, MIDI, length] sounds dissonant against the other lines while it lasts: a 2nd, a 7th or the
+ *  tritone against any of them, or a 4th over the lowest note sounding (the bass). */
+export function dissonantAgainst([on, m, d], lines) {
+  for (const L of lines) for (const [o, y, l] of L) {
+    if (!(o < on + d - EPS && on < o + l - EPS)) continue;
+    const iv = mod(Math.abs(m - y), 12);
+    if ([1, 2, 6, 10, 11].includes(iv)) return true;
+    if (iv === 5) {
+      const t = Math.max(on, o), low = Math.min(m, ...lines.map((x) => soundingAt(x, t)).filter((z) => z !== null));
+      if (Math.min(m, y) === low) return true;
+    }
+  }
+  return false;
+}
+
+/** The notes of a line on an off-beat not reached and left by step (an anticipation, an escape tone, a leap). */
+export const leapsOf = (L) => L.filter((x, i) => i > 0 && Math.abs(x[0] - Math.round(x[0])) > EPS && !(STEPS(x[1] - L[i - 1][1]) && L[i + 1] && STEPS(L[i + 1][1] - x[1])));
+// (a quarter's new notes against the leaps of the voices already diminished: an eighth moving under an escape tone
+// written before it rubs as much as the escape tone over a quarter)
+const rubsAgainstLeaps = (notes, lines) => notes.some((x, i) => i > 0 && lines.some((L) => leapsOf(L).some((y) => dissonantAgainst(y, [[x]]))));
+
 /** Parallel 5ths or octaves between two lines in the time from `t0` to `t1` (the moment before included). */
 export function parallels(a, b, t0, t1) {
   const times = [...new Set([...a, ...b].map(([on]) => on).filter((x) => x > t0 - 1 - EPS && x < t1 + EPS))].sort((x, y) => x - y);
@@ -97,13 +124,13 @@ export function parallels(a, b, t0, t1) {
  * bass} as [[onset, MIDI, length]], figures: {voice: [figure a quarter, "tie" a quarter tied over]}}. A quarter kept
  * whole whose note the quarter before ends on is tied over as often as Bach ties in that voice on that beat.
  */
-export function diminish({ satb, strong = [], keys = null, key = null, voices = ["bass", "tenor", "alto"], lines = {}, temp = 1, min = 2, r = Math.random, tables = DIMINUTION_TABLES }) {
+export function diminish({ satb, strong = [], keys = null, key = null, voices = ["bass", "tenor", "alto"], lines = {}, temp = 1, min = 2, r = Math.random, tables = DIMINUTION_TABLES, leapDissonance = LEAP_DISSONANCE }) {
   const n = satb.length, T = Math.max(1e-3, temp);
   const keyAt = (q) => (keys && keys[q] ? (typeof keys[q] === "string" ? keyOfName(keys[q]) : keys[q]) : key || { tonic: "C" });
   const out = Object.fromEntries(VOICES.map((v, vi) => [v, lines[v] ? lines[v].map((x) => x.slice(0, 3)) : quartersOf(satb.map((c) => c[vi]))]));
   const figs = {};
   for (const v of voices) {
-    const vi = VOICES.indexOf(v), others = VOICES.filter((w) => w !== v), line = [];
+    const vi = VOICES.indexOf(v), others = VOICES.filter((w) => w !== v), line = [], done = [...Object.keys(lines).filter((w) => !voices.includes(w)), ...voices.slice(0, voices.indexOf(v))];
     figs[v] = [];
     for (let q = 0; q < n; q++) {
       const frame = satb[q][vi];
@@ -117,10 +144,20 @@ export function diminish({ satb, strong = [], keys = null, key = null, voices = 
         if (notes.some(([, m], i) => i > 0 && ((!pcs.has(mod(m, 12)) && !altered(f, i)) || m < DIM_RANGES[v][0] || m > DIM_RANGES[v][1]))) continue;
         // (nor one sounding against its own degree otherwise altered in another voice: no F♯ against an F)
         if (notes.some((x, i) => i > 0 && others.some((w) => falseRelation(x, out[w], K)))) continue;
+        // (and a note it adds not reached and left by step — an anticipation, an escape tone, a leap — consonant with every
+        // voice sounding with it: Bach's land where they fit; a passing or neighbour note may rub)
+        const nextOf = (i) => (i + 1 < notes.length ? notes[i + 1][1] : q < n - 1 ? satb[q + 1][vi] : null);
+        const rubs = rubsAgainstLeaps(notes, done.map((w) => out[w])) || notes.some((x, i) => i > 0 && !(STEPS(x[1] - notes[i - 1][1]) && nextOf(i) !== null && STEPS(nextOf(i) - x[1])) &&
+                                          dissonantAgainst(x, others.map((w) => out[w])));
+        if (rubs && !(leapDissonance > 0)) continue;
         const trial = [...line, ...notes, ...(q < n - 1 ? [[q + 1, satb[q + 1][vi], 1]] : [])];
         if (others.some((w) => parallels(trial, out[w], q, q + 1) !== null)) continue;
-        cands.push({ f, notes, w: Math.pow(c, 1 / T) });
+        cands.push({ f, notes, w: Math.pow(c, 1 / T) * (rubs ? leapDissonance : 1), w0: Math.pow(c, 1 / T) });
       }
+      // (what the rubbing figures lose goes to the other figures, not to the quarter kept whole: Bach diminishes as
+      // often, only elsewhere — up to the figures' own weight)
+      { const fs = cands.filter((x) => x.f !== "-"), a = fs.reduce((u, x) => u + x.w0, 0), b = fs.reduce((u, x) => u + x.w, 0);
+        if (b > 0 && a > b) { const k = Math.min(a / b, RESHARE); for (const x of fs) x.w *= k; } }
       // (nothing allowed: the quarter whole, as the frame has it)
       const pick = cands.length ? (() => { let u = r() * cands.reduce((a, x) => a + x.w, 0); for (const x of cands) { u -= x.w; if (u <= 0) return x; } return cands[cands.length - 1]; })()
                                 : { f: "-", notes: [[q, frame, 1]] };
@@ -137,7 +174,6 @@ export function diminish({ satb, strong = [], keys = null, key = null, voices = 
   return { lines: out, figures: figs };
 }
 
-const STEPS = (d) => Math.abs(d) >= 1 && Math.abs(d) <= 2;
 /**
  * Whether the eighths around a quarter derive its note in a voice — the judge of a diminution, for a rule that reads
  * the quarters (#353: bach-4 at two levels). lines: {voice: [[onset, MIDI, length]]} (the chorale's `lines`, or
