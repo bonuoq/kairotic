@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **The eighths as often as Bach's: figures in scale steps** (#353, the ask of 30/11 14:45 — our voices diminished
+  5–8 points less than Bach's even over his own quarters). Study 63's `diminish.mjs`: a figure is kept in scale steps
+  over the quarter's note, read in the quarter's local key (`stepOf`, `midiOfStep`), so a passing note across a 3rd
+  fills a major one or a minor alike; its accidentals as Bach wrote them (the raised ⑦, ♯4 before V: 9% of the
+  figures' weight), the scale filter no longer refusing them; the tables (`tools/diminution-tables.mjs`) by voice,
+  beat, mode and the next note in steps. New `falseRelation`: no added note against its own degree otherwise altered
+  in another voice (F♯ against F). And `parallels` read its interval one way only, so a 5th with the lower line given
+  first went unseen: either way now. Over Bach's own quarters, 120 held-out phrases, three seeds: alto 23–26% of the
+  quarters diminished (Bach 26.3; before 22.3), tenor 27–31% (30.1; 25.8), bass 32–35% (32.4; 28.9); parallel 5ths
+  and octaves 0 (before 13–24), false relations 0 (Bach 0). `tools/diminution-measure.mjs` counts them. Study 76's
+  copies synced.
 - **Study 71: Bach–Bach controls never nearly the same** (the listener, #353). Bach set some harmonizations twice note
   for note, and two sides alike gave the control away: in each deck two or three twins differed in 0–8% of the inner
   and bass notes (Bach against the engine: 67% at the median). `blind.mjs`' `apart` and `twinOf`: of Bach's

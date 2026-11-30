@@ -3,7 +3,9 @@
 // voice's quarters diminished as Bach diminishes them: two eighths through a passing note, a neighbour, a leap filled,
 // a sixteenth turn… drawn from how often he does each in that voice, on that beat, toward that next note
 // (diminution-tables.mjs, counted on the chorales' `lines`), never one that makes parallel 5ths or octaves with
-// another voice, nor a note out of the quarter's key (its scale; in minor ⑥ and ⑦ both ways). One quarter at a time, every candidate weighed by its count: the
+// another voice, nor a note out of the quarter's key (its scale; in minor ⑥ and ⑦ both ways) but those Bach altered
+// in that figure. A figure is kept in scale steps over the quarter's note, read in the quarter's key, so the passing
+// note across a 3rd fills a major 3rd or a minor alike; its accidentals (the raised ⑦, ♯4 before V) as he wrote them. One quarter at a time, every candidate weighed by its count: the
 // draw is exact for the costs it has (each quarter's own), the voices one after another, each against the lines
 // already written.
 //
@@ -23,21 +25,54 @@ export function scaleOf(key) {
   return new Set((minor ? [0, 2, 3, 5, 7, 8, 9, 10, 11] : [0, 2, 4, 5, 7, 9, 11]).map((x) => mod(t + x, 12)));
 }
 
+// (a key's degrees, semitones over its tonic — in minor the natural minor's, the raised ⑥ and ⑦ read as accidentals —
+// and each pitch class off them as a degree altered: in major ♯1 ♭3 ♯4 ♯5 ♭7, in minor ♭2 ♯3 ♯4 ♯6 ♯7)
+const DEGREES = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10] };
+const ALTERED = { major: { 1: [0, 1], 3: [2, -1], 6: [3, 1], 8: [4, 1], 10: [6, -1] }, minor: { 1: [1, -1], 4: [2, 1], 6: [3, 1], 9: [5, 1], 11: [6, 1] } };
+const tonicOf = (key) => TON[String(key.tonic || "C").replace("♯", "#").replace("♭", "b")] ?? 0;
+/** A MIDI note read in a key: {step (degrees from the tonic's C-octave, 7 an octave), alt (−1, 0, +1)}. */
+export function stepOf(m, key) {
+  const mode = key.mode === "minor" ? "minor" : "major", t = tonicOf(key), rel = mod(m - t, 12);
+  const i = DEGREES[mode].indexOf(rel), [deg, alt] = i >= 0 ? [i, 0] : ALTERED[mode][rel];
+  return { step: 7 * Math.round((m - t - rel) / 12) + deg, alt };
+}
+/** The MIDI note of a step and an accidental in a key (stepOf's inverse). */
+export function midiOfStep(step, alt, key) {
+  const mode = key.mode === "minor" ? "minor" : "major", deg = mod(step, 7);
+  return tonicOf(key) + 12 * Math.floor(step / 7) + DEGREES[mode][deg] + alt;
+}
+
 /** A voice of quarters as a line: [[onset, MIDI, length]], a note a quarter. */
 export const quartersOf = (notes) => notes.map((m, t) => [t, m, 1]);
 /** The note a line sounds at a time (or null). */
 export const soundingAt = (line, t) => { for (const [on, m, d] of line) if (on <= t + EPS && t < on + d - EPS) return m; return null; };
 
-/** The figures a quarter may take ({figure: count}), by voice, beat and the next quarter's note (semitones). */
-export function figuresFor(voice, strong, toNext, tables = DIMINUTION_TABLES) {
-  return (tables.tables || tables)[`${voice}|${strong ? "strong" : "weak"}|${toNext}`] || null;
+/** The figures a quarter may take ({figure: count}), by voice, beat, the key's mode and the next quarter's note (scale
+ *  steps in the quarter's key: 1 a 2nd up, −2 a 3rd down — a major 3rd or a minor, the same). */
+export function figuresFor(voice, strong, mode, toNext, tables = DIMINUTION_TABLES) {
+  return (tables.tables || tables)[`${voice}|${strong ? "strong" : "weak"}|${mode === "minor" ? "minor" : "major"}|${toNext}`] || null;
 }
-/** A figure ("0.5 0.5|0,2") over a quarter at `q` whose note is `frame`: its notes [[onset, MIDI, length]]. */
-export function notesOf(figure, q, frame) {
+/** A figure ("0.5 0.5|0,1", "0.5 0.25 0.25|0,-1,-2#") over a quarter at `q` whose note is `frame`, in `key`: its notes
+ *  [[onset, MIDI, length]] — each a number of steps over the frame's, read in the key, with the accidental Bach gave
+ *  it (# raised, b lowered against the key's degrees; none the degree as the key has it); 0 the frame's own note. */
+export function notesOf(figure, q, frame, key = { tonic: "C" }) {
   if (figure === "-") return [[q, frame, 1]];
-  const [rh, ps] = figure.split("|"), lens = rh.split(" ").map(Number), offs = ps.split(",").map(Number);
+  const [rh, ps] = figure.split("|"), lens = rh.split(" ").map(Number), offs = ps.split(",");
+  const f = stepOf(frame, key);
   let on = q;
-  return lens.map((d, i) => { const n = [on, frame + offs[i], d]; on += d; return n; });
+  return lens.map((d, i) => {
+    const o = offs[i], k = parseInt(o, 10), alt = o.endsWith("#") ? 1 : o.endsWith("b") ? -1 : 0;
+    const n = [on, k === 0 && !alt ? frame : midiOfStep(f.step + k, alt, key), d]; on += d; return n;
+  });
+}
+/** Whether a figure's offset carries an accidental of its own. */
+const altered = (figure, i) => { const o = figure.split("|")[1]?.split(",")[i]; return !!o && /[#b]$/.test(o); };
+
+/** Whether a note [onset, MIDI, length] sounds, while it lasts, against another line's note of the same degree in
+ *  `key` but another pitch class (a false relation at one time: F♯ against F). */
+export function falseRelation([on, m, d], line, key) {
+  const a = stepOf(m, key);
+  return line.some(([o, x, l]) => o < on + d - EPS && on < o + l - EPS && mod(x - m, 12) !== 0 && mod(stepOf(x, key).step - a.step, 7) === 0);
 }
 
 /** Parallel 5ths or octaves between two lines in the time from `t0` to `t1` (the moment before included). */
@@ -47,7 +82,8 @@ export function parallels(a, b, t0, t1) {
     if (times[i] < t0 - EPS) continue;
     const a0 = soundingAt(a, times[i - 1]), a1 = soundingAt(a, times[i]), b0 = soundingAt(b, times[i - 1]), b1 = soundingAt(b, times[i]);
     if ([a0, a1, b0, b1].includes(null) || a0 === a1 || b0 === b1) continue;
-    const i0 = mod(a0 - b0, 12), i1 = mod(a1 - b1, 12);
+    // (the interval either way up: a 5th below as a 5th, not its inversion)
+    const i0 = mod(Math.abs(a0 - b0), 12), i1 = mod(Math.abs(a1 - b1), 12);
     if ((i1 === 0 || i1 === 7) && i0 === i1 && Math.sign(a1 - a0) === Math.sign(b1 - b0)) return times[i];
   }
   return null;
@@ -72,12 +108,15 @@ export function diminish({ satb, strong = [], keys = null, key = null, voices = 
     for (let q = 0; q < n; q++) {
       const frame = satb[q][vi];
       // (the last quarter, the fermata's, kept whole; and a quarter whose note the frame holds from the one before)
-      const F = q < n - 1 ? figuresFor(v, strong[q], satb[q + 1][vi] - frame, tables) : null;
+      const K = keyAt(q), F = q < n - 1 ? figuresFor(v, strong[q], K.mode, stepOf(satb[q + 1][vi], K).step - stepOf(frame, K).step, tables) : null;
       const cands = [];
       for (const [f, c] of Object.entries(F || { "-": 1 })) {
         if (c < min && f !== "-") continue;
-        const notes = notesOf(f, q, frame), pcs = scaleOf(keyAt(q));
-        if (notes.some(([, m], i) => i > 0 && (!pcs.has(mod(m, 12)) || m < DIM_RANGES[v][0] || m > DIM_RANGES[v][1]))) continue;
+        // (a note the figure adds: in the key's scale, or altered as Bach altered it there — the raised ⑦, a ♯4 to V)
+        const notes = notesOf(f, q, frame, K), pcs = scaleOf(K);
+        if (notes.some(([, m], i) => i > 0 && ((!pcs.has(mod(m, 12)) && !altered(f, i)) || m < DIM_RANGES[v][0] || m > DIM_RANGES[v][1]))) continue;
+        // (nor one sounding against its own degree otherwise altered in another voice: no F♯ against an F)
+        if (notes.some((x, i) => i > 0 && others.some((w) => falseRelation(x, out[w], K)))) continue;
         const trial = [...line, ...notes, ...(q < n - 1 ? [[q + 1, satb[q + 1][vi], 1]] : [])];
         if (others.some((w) => parallels(trial, out[w], q, q + 1) !== null)) continue;
         cands.push({ f, notes, w: Math.pow(c, 1 / T) });
