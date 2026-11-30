@@ -18,7 +18,7 @@
 // Writes studies/_shared/chorales/deck.json (adapted from phrases.json: CC BY-NC-SA 4.0).
 import { readFileSync, writeFileSync } from "node:fs";
 import { realize, realizeOnBach, eighthsOf, isHeldOut } from "../../76-continuo/kairotic/realize.mjs";
-import { rng, bachOf } from "../kairotic/blind.mjs";
+import { rng, bachOf, twinOf } from "../kairotic/blind.mjs";
 import { fromOuter } from "../kairotic/rules.mjs";
 
 const per = +(process.argv[2] || 40), seed = +(process.argv[3] || 76), out = process.argv[4] || "studies/_shared/chorales/deck.json", set = process.argv[6] || "strategies", eighths = set === "eighths", keep = process.argv[5] === "keep" || eighths;
@@ -79,11 +79,13 @@ const rest = ids.filter((p) => !used.has(p.id)), controls = [], nc = +(process.a
 const shift = (q, k) => { const b = bachOf(q, { eighths }); return { satb: b.satb.map((c) => c.map((m) => m + k)), held: b.held, ...(b.lines ? { lines: Object.fromEntries(Object.entries(b.lines).map(([v, L]) => [v, L.map(([on, m, d]) => [on, m + k, d])])) } : {}) }; };
 for (const p of rest) {
   if (controls.filter((c) => c.kind === "bach-bach").length >= nc) break;
-  const twin = (bySig[sig(p)] || []).find((q) => q.chorale !== p.chorale && (keep || !unresolved(q)));
-  if (!twin) continue;
+  // (the twin most apart from Bach's phrase, none nearly the same: he set some harmonizations twice note for note)
+  const tw = twinOf(p, (bySig[sig(p)] || []).filter((q) => keep || !unresolved(q)));
+  if (!tw) continue;
+  const twin = tw.twin;
   used.add(p.id);
   controls.push({ id: `${p.id}/bach-bach/${twin.id}`, kind: "bach-bach", variant: "bach-bach", phrase: p.id, twin: twin.id, title: p.title, bwv: p.bwv, twinTitle: twin.title, twinBwv: twin.bwv,
-                  key: p.key, strong: p.strong, a: bachOf(p, { eighths }), b: shift(twin, p.satb[0][0] - twin.satb[0][0]), labels: ["Bach", `Bach (${twin.bwv ? (/^BWV/.test(twin.bwv) ? twin.bwv : "BWV " + twin.bwv) : twin.id})`] });
+                  key: p.key, strong: p.strong, a: bachOf(p, { eighths }), b: shift(twin, tw.shift), apart: tw.apart, labels: ["Bach", `Bach (${twin.bwv ? (/^BWV/.test(twin.bwv) ? twin.bwv : "BWV " + twin.bwv) : twin.id})`] });
 }
 const ENGINE = Object.keys(VARIANTS).filter((v) => v !== "bach-bass");
 for (const p of rest) {

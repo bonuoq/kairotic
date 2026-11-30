@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Study 71: Bach–Bach controls never nearly the same** (the listener, #353). Bach set some harmonizations twice note
+  for note, and two sides alike gave the control away: in each deck two or three twins differed in 0–8% of the inner
+  and bass notes (Bach against the engine: 67% at the median). `blind.mjs`' `apart` and `twinOf`: of Bach's
+  harmonizations of the same tune, the one most apart from the phrase, none under 40%; the deck tool uses it. The two
+  kept decks' Bach–Bach controls chosen again (52–100% apart; `controlsRedrawn`), their trials and engine–engine
+  controls untouched, so the answers given still count. `VERSION` 2026-11-30-twins.
 - **The bass under Bach's soprano moves by 3rds as his** (#353: what gave the engine away in Study 71 since #530 —
   Bach's bass and our inner voices passed as his 5 times in 7, ours far less; our bass went by a 3rd half as often).
   Study 63's `under.mjs`: the same chord struck again costs `sameChord` only over the same bass (I to I6, IV to IV6 —
