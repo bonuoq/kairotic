@@ -369,6 +369,28 @@ choosing a name are arithmetic.
 - Quarter tones take quarter-tone accidentals; for tunings by ratios, HEJI (later) builds on these same
   names.
 
+## Lenses and optics: how a tree is read and written (#380)
+
+A tree holds only music. How it is written on staves is a **lens**, chosen per tree box and kept in the work,
+never in the tree: `(lens :b3 :open)` (the default: each voice on its own staff, highest to lowest, its clef by its
+range), `(lens :b3 :closed)` (SA on a treble staff, TB on a bass one; `[:closed {:upper 1}]` how many go up),
+`(lens :b3 :grand)` (a keyboard's grand staff: a voice crosses to the other staff only where it needs to, a beat at
+a time). The score and the MEI are written through the box's lens; `(lens :b3)` says which one it shows, and
+`(ln/layout tree lens)` what a lens makes of a tree.
+
+An **optic** is a path into a tree, to read a part of it or to change it in place, leaving the rest as it was (as
+Haskell's lens or Clojure's Specter). A path is a vector of steps: `:voices`, `[:voice k]` (an index or a name),
+`:measures` and `[:measures a b]` (from 1, both included), `:notes`, `:rests`, `:chords`, `[:tag :t]`,
+`[:where f]` (or a function), `[:nth i]` (or an integer), `[:id x]`.
+
+- `(optics/view t path)`: the nodes reached, in order; `(optics/view1 t path)` the first.
+- `(optics/over t path f)`: the tree with each of them as `(f node)`.
+- `(optics/put t path x)`: the tree with each of them as `x`.
+
+`(tree! :b3 (optics/over (tree-data :b3) [[:voice "soprano"] [:measures 3 5]] #(mt/transpose 2 %)))` moves those
+measures of the soprano up a tone, and nothing else. A melody written as a string is one leaf until
+`mt/expand`.
+
 ## REPL and components
 
 The functions are in `mt/`: `mt/transpose`, `mt/invert`, `mt/retrograde`, `mt/augment`, `mt/rotate`,

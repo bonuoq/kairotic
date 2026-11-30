@@ -172,7 +172,7 @@
 (def packages
   {"@kairotic/synth"    {:version "0.4.1" :classes #{"adsr~" "synth~" "gendy~" "click~"} :local "kairotic/packages/synth.mjs"}
    "@kairotic/spatial"  {:version "0.1.1" :classes #{"pan~" "space~"}   :local "kairotic/packages/spatial.mjs"}
-   "@kairotic/controls" {:version "0.2.3" :classes #{"knob" "keyboard" "scale"} :local "kairotic/packages/controls.mjs"}
+   "@kairotic/controls" {:version "0.2.4" :classes #{"knob" "keyboard" "scale"} :local "kairotic/packages/controls.mjs"}
    "@kairotic/analysis" {:version "0.9.0" :classes #{"features~" "pitch~" "onset~" "chroma~" "spectrum~" "transcribe" "follow" "paths" "monitor" "form~" "realize~"}
                          :local "kairotic/packages/analysis.mjs"}
    "@kairotic/theory"   {:version "0.14.0" :classes #{"pcclock" "fourier" "tonnetz"} :local "kairotic/packages/theory.mjs"}

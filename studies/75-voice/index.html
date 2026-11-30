@@ -75,6 +75,7 @@ select, label { font: 13px var(--f-ui); color: var(--ink); }
     <option value="seikilos">Seikilos's song, as transcribed</option>
     <option value="seikilos-aristoxenus">Seikilos · Iastian diatonic, Aristoxenus</option>
     <option value="seikilos-archytas">Seikilos · Iastian diatonic, Archytas</option>
+    <option value="basho">Bashō · furu ike ya (morae, Tokyo Japanese)</option>
     <option value="vowels">the seven vowels</option>
     <option value="mei">an MEI from Study 74…</option>
   </select><input type="file" id="file" accept=".mei,.xml,.txt" hidden>
@@ -139,12 +140,12 @@ window.addEventListener("DOMContentLoaded", function () {
   function show(e) { var st = document.getElementById("status"); st.textContent = "Error: " + ((e && e.message) || e); st.style.color = "var(--error)"; console.error(e); }
   Promise.all([import("./kairotic/phonemes.mjs"), import("./kairotic/tract.mjs"), import("./kairotic/mei.mjs"), import("./kairotic/sing.mjs"),
                import("../74-aoidos/kairotic/seikilos.mjs"), import("./kairotic/tuning.mjs"), import("./kairotic/hear.mjs"),
-               import("../73-polyphony/kairotic/transcribe.mjs"), import("../73-polyphony/kairotic/listen.mjs"),
+               import("../73-polyphony/kairotic/transcribe.mjs"), import("../73-polyphony/kairotic/listen.mjs"), import("./kairotic/basho.mjs"),
                fetch(new URL("./kairotic/voice.dsp", location.href)).then(function (r) { return r.text(); }),
                fetch(new URL("./kairotic/noise.dsp", location.href)).then(function (r) { return r.text(); })]).then(function (ms) {
     // (modules as plain objects: Scittle stumbles on some module namespaces)
     window.kairoticVoice = { P: { ...ms[0] }, T: { ...ms[1] }, M: { ...ms[2] }, S: { ...ms[3] }, SK: { ...ms[4] }, TU: { ...ms[5] },
-                             H: { ...ms[6] }, BPT: { ...ms[7] }, L73: { ...ms[8] }, voiceDsp: ms[9], noiseDsp: ms[10] };
+                             H: { ...ms[6] }, BPT: { ...ms[7] }, L73: { ...ms[8] }, BA: { ...ms[9] }, voiceDsp: ms[10], noiseDsp: ms[11] };
     try { scittle.core.eval_string(document.getElementById("page-cljs").textContent); } catch (e) { show(e); }
   }).catch(show);
 });
@@ -158,7 +159,7 @@ window.addEventListener("DOMContentLoaded", function () {
 
 (def K (.-kairoticVoice js/window))
 (def P (.-P K)) (def T (.-T K)) (def M (.-M K)) (def S (.-S K)) (def SK (.-SK K)) (def TU (.-TU K))
-(def H (.-H K)) (def BPT (.-BPT K)) (def L73 (.-L73 K))
+(def H (.-H K)) (def BPT (.-BPT K)) (def L73 (.-L73 K)) (def BA (.-BA K))
 (defn $ [id] (js/document.getElementById id))
 (defn esc [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace ">" "&gt;")))
 (defn status! [s] (set! (.-textContent ($ "status")) s) (set! (.. ($ "status") -style -color) ""))
@@ -186,6 +187,7 @@ window.addEventListener("DOMContentLoaded", function () {
 (defn line-notes []
   (case (.-value ($ "source"))
     "vowels" (vowel-notes)
+    "basho" (.notes BA (/ 60 (bpm)))
     "seikilos-aristoxenus" (seikilos-tuned "aristoxenus")
     "seikilos-archytas" (seikilos-tuned "archytas")
     "mei" (if-let [m (:mei @st)] (.-notes (.readMei M m #js {:bpm (bpm)})) (seikilos-notes))
