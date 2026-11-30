@@ -92,6 +92,16 @@ export function figureText(root, kind, figure, home) {
   return all.map((x) => (marks[x] || "") + x).join("/");
 }
 
+/** Each quarter's beat in its metre: "3:1" "3:2" "3:3" in a triple metre (3/4, 3/2), "2:s" "2:w" otherwise — the
+ *  metre given ("3/4"), or read from the strong quarters (two weak ones in a row after a strong one, twice: triple). */
+export function beatsOf(strong = [], meter = null) {
+  let last = -1, gaps = 0;
+  const dist = strong.map((s, t) => (s ? ((last = t), 0) : last < 0 ? null : t - last));
+  dist.forEach((d) => { if (d === 2) gaps++; });
+  const triple = meter ? /^3\//.test(String(meter)) : gaps >= 2;
+  return strong.map((s, t) => (!triple ? (s ? "2:s" : "2:w") : s ? "3:1" : dist[t] === 2 || (dist[t] === null && strong[t + 1]) ? "3:3" : "3:2"));
+}
+
 /** −log of a count's share of its table (counts {category: n}), smoothed: an unseen category as one seen half a time. */
 function coster(table, alpha = 0.5) {
   const entries = Object.entries(table || {}), N = entries.reduce((a, [, c]) => a + c, 0), V = entries.length + 1;
@@ -105,6 +115,7 @@ const costersOf = (T) => ({
   // not whether: a 3rd Bach's commonest)
   leap: (() => { const L = Object.fromEntries(Object.entries(T.move).filter(([k]) => Number(k) >= 3)), c = coster(L), m = Math.min(...Object.keys(L).map(c)); return (k) => c(k) - m; })(), chord: coster(T.chord), end: coster(T.end),
   endChord: coster(T.endChord), held: { strong: coster(T.held.strong), weak: coster(T.held.weak) }, start: coster(T.start), finish: coster(T.finish || {}),
+  beat: Object.fromEntries(Object.entries(T.beat || {}).map(([k, v]) => [k, coster(v)])),
 });
 /** The chords over each bass degree Bach uses at least `min` times, by mode: [{bassRel, figure, kind}]. */
 /** −log P(kind | the bass degree and the figure), from counts as under-tables.mjs's: which chord a figure is. */
@@ -156,15 +167,15 @@ export const UNDER_VARIANTS = [{ name: "all" }, { name: "no-functions", function
  * (true): each quarter in proportion to every way from it to the end; false, left to right — each quarter by its own
  * cost from the one before alone, the end seen only to keep a way to it open (Study 71: against the bridge).
  */
-export function underBridge({ soprano, key, strong = [], fermata = null, costs = null, continuo = null, weights = {}, variant = "all", temp = 1, min = 3, range = UNDER_RANGE, keysAt = null }) {
+export function underBridge({ soprano, key, strong = [], fermata = null, costs = null, continuo = null, weights = {}, variant = "all", temp = 1, min = 3, range = UNDER_RANGE, keysAt = null, meter = null }) {
   const V = typeof variant === "string" ? UNDER_VARIANTS.find((v) => v.name === variant) || UNDER_VARIANTS[0] : variant;
   const W = { chord: 0.7, vertical: 0.5, motion: 0.5, move: 1.2, held: 1, end: 1, endChord: 1, keys: 1, start: 1, functions: 3, sameChord: 0.7, leading: 2, economy: 1,
-              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, ...weights };
+              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, beat: 1, ...weights };
   if (V.functions === 0) { W.functions = 0; W.resolve = 0; }
   if (V.economy === 0) W.economy = 0;
   const tables = costs || UNDER_TABLES;
   if (!tables) throw new Error("bassUnder: no tables (run tools/under-tables.mjs, or give costs)");
-  const n = soprano.length, T = Math.max(1e-3, temp), home = key, hm = isMinor(home) ? "minor" : "major";
+  const n = soprano.length, T = Math.max(1e-3, temp), home = key, hm = isMinor(home) ? "minor" : "major", BEATS = beatsOf(strong, meter);
   const C = { major: costersOf(tables.major), minor: costersOf(tables.minor) }, INV = { major: inventoryOf(tables.major, min), minor: inventoryOf(tables.minor, min) };
   // (the harmonic map: what the chord over its degree costs at this tenth of the phrase beyond what it costs anywhere —
   // −log P(degree|figure | tenth) + log P(degree|figure), so the chord is not counted twice; and an applied dominant's
@@ -350,6 +361,13 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
     else {
       c += (ad ? W.move * Cm.move(Math.min(13, ad)) : 0) + W.motion * Cm.motion(!ds && !db ? "static" : !ds || !db ? "oblique" : ds === db ? "similar" : "contrary");
       c += W.held * Cm.held[strong[t] ? "strong" : "weak"](d === 0 ? "held" : "moved");
+    }
+    // (the bass and its chord by the metre's beat, against the same on a strong or weak quarter in duple time — the
+    // tables the other costs were set on —: nothing in 4/4; in 3/4 the bass and its chord held into beat 2, the bass
+    // moving on 3)
+    if (W.beat && Cm.beat) {
+      const bt = Cm.beat[BEATS[t]], pool = Cm.beat[strong[t] ? "2:s" : "2:w"];
+      if (bt && pool) { const cat = d === 0 ? (a.ch.root === z.ch.root && a.ch.kind === z.ch.kind ? "same" : "held") : ad <= 2 ? "step" : "leap"; c += W.beat * (bt(cat) - pool(cat)); }
     }
     if (a.ki !== z.ki) { const km = keyMove[a.ki][z.ki]; if (km === Infinity) return Infinity; c += W.keys * km; }
     else c += W.keys * keyMove[a.ki][a.ki];
