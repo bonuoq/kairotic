@@ -81,7 +81,7 @@ table.exam td.yes { color: var(--ok); } table.exam td.no { color: var(--ink-soft
 <main>
 <header>
   <h1>Study 74 · aoidos</h1>
-  <span class="sub">a poem sung syllable by syllable: the prosody of classical Greek as the rules of a melody, alone or as the dux of a canon (discussion #192)</span>
+  <span class="sub">a poem sung syllable by syllable: the prosody of classical Greek — and, through Study 77's engine, of Japanese — as the rules of a melody, alone or as the dux of a canon (discussions #192, #536)</span>
 </header>
 <div class="toolbar">
   <span class="tag">text</span>
@@ -89,8 +89,9 @@ table.exam td.yes { color: var(--ok); } table.exam td.no { color: var(--ink-soft
   <label>metre <select id="metre">
     <option value="hexameter">dactylic hexameter</option><option value="elegiac">elegiac couplet</option>
     <option value="pentameter">elegiac pentameter</option><option value="iambic-trimeter">iambic trimeter</option>
-    <option value="iambic-dimeter">iambic dimeter</option><option value="free">free</option><option value="seikilos">Seikilos's (12 chronoi a line)</option></select></label>
-  <label>pitch <select id="sys"><option value="church" selected>a church mode · 12-TET</option><option value="greek">a Greek tonos · in cents</option></select></label>
+    <option value="iambic-dimeter">iambic dimeter</option><option value="free">free</option><option value="seikilos">Seikilos's (12 chronoi a line)</option>
+    <option value="bekku" hidden>Bekku's eight slots a line</option><option value="morae" hidden>the morae as they are</option></select></label>
+  <label>pitch <select id="sys"><option value="church" selected>a church mode · 12-TET</option><option value="greek">a Greek tonos · in cents</option><option value="japanese">a Japanese scale (Koizumi's tetrachords) · in cents</option></select></label>
   <span id="church-opts"><label>final <select id="tonic"><option>C</option><option>D</option><option selected>E</option><option>F</option><option>G</option><option>A</option><option>B</option></select></label>
   <select id="mode" aria-label="the mode"><option value="dorian" selected>dorian</option><option value="phrygian">phrygian</option><option value="lydian">lydian</option><option value="mixolydian">mixolydian</option><option value="aeolian">aeolian</option><option value="ionian">ionian</option></select></span>
   <span id="greek-opts" hidden>
@@ -98,6 +99,11 @@ table.exam td.yes { color: var(--ok); } table.exam td.no { color: var(--ink-soft
     <select id="genus" aria-label="the genus"><option value="diatonic" selected>diatonic</option><option value="chromatic">chromatic</option><option value="enharmonic">enharmonic</option><option value="diatonic chromatic">diatonic and chromatic</option></select>
     <select id="shade" aria-label="whose tuning"><option value="aristoxenus" selected>Aristoxenus's tuning</option><option value="archytas">Archytas's ratios</option></select>
     <label>final <select id="gfinal"></select></label>
+  </span>
+  <span id="japanese-opts" hidden>
+    <select id="jscale" aria-label="the scale"><option value="in" selected>in (miyako-bushi)</option><option value="yo">yo (ritsu)</option><option value="minyo">min'yō</option><option value="ryukyu">ryūkyū</option></select>
+    <label>on <select id="jtonic"><option>C</option><option>D</option><option selected>E</option><option>F</option><option>G</option><option>A</option><option>B</option></select></label>
+    <select id="jtuning" aria-label="the tuning"><option value="fifths" selected>pure fifths</option><option value="equal">equal temperament</option></select>
   </span>
   <label>notes a syllable <select id="melisma"><option value="1">1</option><option value="2">up to 2</option><option value="3" selected>up to 3</option></select></label>
   <label>style <select id="style"><option value="engine" selected>the engine's</option><option value="greek">Greek (Mesomedes, the Delphic paeans)</option></select></label>
@@ -181,14 +187,20 @@ table.exam td.yes { color: var(--ok); } table.exam td.no { color: var(--ink-soft
 <script>
 // The page (below, ClojureScript) is evaluated here so that an error arrives with its message; the kernel (plain JS)
 // is read first, as window.kairoticAoidos ({A: aoidos.mjs, X: export.mjs, K: seikilos.mjs, G: greek.mjs, V: Study 75's
-// voice — sing.mjs and the codes of its two faust~, compiled when it first sings}).
+// voice — sing.mjs and the codes of its two faust~, compiled when it first sings —, J: Japanese — Study 77's prosody
+// engine on lang/ja.edn and its scales, systems/japanese.edn}).
 window.addEventListener("DOMContentLoaded", function () {
   function show(e) { var st = document.getElementById("status"); st.textContent = "Error: " + ((e && e.message) || e); st.style.color = "var(--error)"; console.error(e); }
   var dsp = function (f) { return fetch(new URL("../75-voice/kairotic/" + f, location.href)).then(function (r) { return r.text(); }); };
   Promise.all([import("./kairotic/aoidos.mjs"), import("./kairotic/export.mjs"), import("./kairotic/seikilos.mjs"), import("./kairotic/greek.mjs"),
-               import("../75-voice/kairotic/sing.mjs"), dsp("voice.dsp"), dsp("noise.dsp")]).then(function (ms) {
-    window.kairoticAoidos = { A: { ...ms[0] }, X: { ...ms[1] }, K: { ...ms[2] }, G: { ...ms[3] }, V: { sing: { ...ms[4] }, voiceDsp: ms[5], noiseDsp: ms[6] } };
-    try { scittle.core.eval_string(document.getElementById("page-cljs").textContent); } catch (e) { show(e); }
+               import("../75-voice/kairotic/sing.mjs"), dsp("voice.dsp"), dsp("noise.dsp"),
+               import("../77-haiku/kairotic/language.mjs"), import("../77-haiku/kairotic/prosody.mjs"), import("../77-haiku/kairotic/scales.mjs")]).then(function (ms) {
+    // (Japanese: Study 77's engine on its language file, and its scales by Koizumi's tetrachords)
+    return Promise.all([ms[7].loadLanguage(ms[7].languageUrl("ja")), ms[9].loadScales()]).then(function (ja) {
+      window.kairoticAoidos = { A: { ...ms[0] }, X: { ...ms[1] }, K: { ...ms[2] }, G: { ...ms[3] }, V: { sing: { ...ms[4] }, voiceDsp: ms[5], noiseDsp: ms[6] },
+                                J: { prosody: ms[8].prosodyOf(ja[0]), system: function (spec) { return ms[9].tetrachordSystem(ja[1], spec); } } };
+      try { scittle.core.eval_string(document.getElementById("page-cljs").textContent); } catch (e) { show(e); }
+    });
   }).catch(show);
 });
 </script>
@@ -208,7 +220,19 @@ window.addEventListener("DOMContentLoaded", function () {
 (defn status! [s] (set! (.-textContent ($ "status")) s))
 (defn val-of [id] (.-value ($ id)))
 
-(def TEXTS (js->clj (.-TEXTS AO) :keywordize-keys true))
+(def JA (.-J K))
+;; the texts: aoidos's Greek ones, and Bashō's haiku (Japanese: Study 77's engine, sung in a Japanese scale)
+(def TEXTS (assoc (js->clj (.-TEXTS AO) :keywordize-keys true)
+                  :haiku {:name "Bashō · furu ike ya (Japanese)" :lang "ja" :metre "bekku"
+                          :text "furu ike ya\nkawazu tobikomu\nmizu no oto"}))
+;; the language the text is read in: Greek, or Japanese (a text of the haiku's, or your own after it)
+(defonce LANG (atom "grc"))
+(defn ja? [] (= @LANG "ja"))
+(defn lang! [l]
+  (reset! LANG l)
+  ;; (the metres are the language's: Greek's feet, or Japanese readings)
+  (doseq [o (array-seq (.-options ($ "metre")))]
+    (set! (.-hidden o) (not= (contains? #{"bekku" "morae"} (.-value o)) (= l "ja")))))
 (def COUNT-MS 4000)
 
 ;; what is asked, what was counted and what was sung
@@ -218,6 +242,10 @@ window.addEventListener("DOMContentLoaded", function () {
 (defn metre-name [m] (if (sequential? m) "elegiac" m))
 
 (defn greek? [] (= (val-of "sys") "greek"))
+(defn japanese? [] (= (val-of "sys") "japanese"))
+;; (a system in cents: a Greek tonos or a Japanese scale — its pitches written as MIDI numbers with their cents)
+(defn cents? [] (or (greek?) (japanese?)))
+(defn japanese-system [] (.system JA #js {:scale (val-of "jscale") :tonic (val-of "jtonic") :tuning (val-of "jtuning")}))
 (defn greek-spec [] {:tonos (val-of "tonos") :genera (str/split (val-of "genus") #" ") :shade (val-of "shade")})
 
 (defn spec []
@@ -225,7 +253,9 @@ window.addEventListener("DOMContentLoaded", function () {
     (clj->js (cond-> {:text (val-of "text") :metre (metre-of (val-of "metre")) :strict (.-checked ($ "strict"))
                       :melisma (js/Number (val-of "melisma"))}
                (greek?) (assoc :system (greek-spec) :final (js/Number (val-of "gfinal")))
-               (not (greek?)) (assoc :key {:tonic (val-of "tonic") :mode (val-of "mode")})
+               (japanese?) (assoc :system (japanese-system))
+               (not (cents?)) (assoc :key {:tonic (val-of "tonic") :mode (val-of "mode")})
+               (ja?) (assoc :prosody (.-prosody JA))
                (= (val-of "style") "greek") (assoc :style "greek")
                (= form "canon") (assoc :k (js/Number (val-of "k")) :d (js/Number (val-of "d")) :imitation (js/Number (val-of "imitation")))
                (#{"heterophony" "drone" "ison" "over" "bass"} form) (assoc :practice form)))))
@@ -244,9 +274,9 @@ window.addEventListener("DOMContentLoaded", function () {
           (str/join (for [d (range -7 8)] (let [c (.at G0 d)] (str "<option value=\"" d "\">" (esc (.pitchName G0 c)) " · " (esc (.-name (.noteOf G0 c))) "</option>")))))
     (set! (.-value ($ "gfinal")) (if (str/blank? cur) "0" cur))))
 (defn sys! []
-  (let [g (greek?)]
-    (set! (.-hidden ($ "church-opts")) g)
-    (set! (.-hidden ($ "greek-opts")) (not g))))
+  (set! (.-hidden ($ "church-opts")) (cents?))
+  (set! (.-hidden ($ "greek-opts")) (not (greek?)))
+  (set! (.-hidden ($ "japanese-opts")) (not (japanese?))))
 
 ;; ───── reading and counting ─────
 (defn scansion! [made]
@@ -359,9 +389,11 @@ window.addEventListener("DOMContentLoaded", function () {
              ;; the syllables, their accent, their quantity
              (str/join (for [n Y]
                          (let [acc (.-accent n) xb (x (.-at n))]
-                           (str "<text class=\"syl" (when (#{"acute" "circumflex"} acc) " acc") "\" x=\"" (+ xb 2) "\" y=\"" (+ bot 30) "\">" (esc (.-text n)) "</text>"
-                                "<text class=\"qty\" x=\"" (+ xb (/ (* bw (.-beats n)) 2)) "\" y=\"" (+ bot 48) "\">" (if (= (.-q n) "long") "–" "⏑") "</text>"))))
-             (str "<text class=\"lab\" x=\"4\" y=\"" (+ bot 30) "\">text</text><text class=\"lab\" x=\"4\" y=\"" (+ bot 48) "\">metre</text>"))]
+                           (str "<text class=\"syl" (when (#{"acute" "circumflex" "kernel" "rise-kernel"} acc) " acc") "\" x=\"" (+ xb 2) "\" y=\"" (+ bot 30) "\">" (esc (.-text n)) "</text>"
+                                ;; (Greek: the quantity; Japanese: each mora's pitch in Tokyo's pattern, H or L, ꜜ its kernel)
+                                "<text class=\"qty\" x=\"" (+ xb (/ (* bw (.-beats n)) 2)) "\" y=\"" (+ bot 48) "\">"
+                                (cond (= (.-q n) "long") "–" (= (.-q n) "mora") (str (or (.-pitch n) "?") (when (#{"kernel" "rise-kernel"} acc) "ꜜ")) :else "⏑") "</text>"))))
+             (str "<text class=\"lab\" x=\"4\" y=\"" (+ bot 30) "\">text</text><text class=\"lab\" x=\"4\" y=\"" (+ bot 48) "\">" (if (ja?) "pitch" "metre") "</text>"))]
     (doto ($ "sheet") (.setAttribute "width" W) (.setAttribute "height" H) (.setAttribute "viewBox" (str "0 0 " W " " H)))
     (set! (.-innerHTML ($ "sheet")) svg)
     (set! (.-textContent ($ "sheet-sub")) (cond (aulos?) "the voice (red) sings the text, the aulos (blue) goes with it · a beat a column" (canon?) "the dux (red) sings the text, the comes (blue) answers · a beat a column" :else "a beat a column, the strong beats shaded"))
@@ -380,8 +412,10 @@ window.addEventListener("DOMContentLoaded", function () {
                   by-syl (group-by #(.-syl %) NS)]
               (str (when (:stele @S) "the stele's melody · ")
                    (if why (str "✗ " (esc why)) "✓ every rule kept") " · "
-                   (str/join " · " [(part "acute-rise" "rises to the acute") (part "peak" "the accent the word's highest")
-                                    (part "circumflex-fall" "a circumflex falls") (part "after-accent" "falls after the accent") (part "grave" "no fall after a grave")])
+                   (str/join " · " (if (ja?)
+                                     [(part "acute-rise" "rises where the word's pitch rises") (part "peak" "the kernel the word's highest") (part "after-accent" "falls after the kernel")]
+                                     [(part "acute-rise" "rises to the acute") (part "peak" "the accent the word's highest")
+                                      (part "circumflex-fall" "a circumflex falls") (part "after-accent" "falls after the accent") (part "grave" "no fall after a grave")]))
                    " · melismas <b>" (.melismas A U) "</b> · steps " (js/Math.round (* 100 (.-steps sh))) "%<br>"
                    (str/join " " (map-indexed (fn [i y] (str (esc (.-text y)) ":" (str/join "–" (map #(esc (.name A (.-code %))) (get by-syl i))))) Y))))))))
 
@@ -427,7 +461,8 @@ window.addEventListener("DOMContentLoaded", function () {
   (let [{:keys [made sung text-id]} @S]
     (when sung
       (let [ac (or @ctx (reset! ctx (js/AudioContext.))) A (.-A made) beat 0.26
-            by-voice (= "voice" (val-of "timbre"))
+            ;; (Japanese is not sung by the voice yet — Study 77's step 6 —: a plain tone)
+            by-voice (and (= "voice" (val-of "timbre")) (not (ja?)))
             ;; (the aulos a reed: a sawtooth through a low-pass, a slow vibrato)
             tone (fn [hz s e g0 reed]
                    (let [o (.createOscillator ac) g (.createGain ac) f (.createBiquadFilter ac)]
@@ -498,24 +533,26 @@ window.addEventListener("DOMContentLoaded", function () {
       (let [A (.-A made) Y (vec (.-syllables A))
             nm (fn [c] (.plain X (.name A c)))
             ;; (a Greek system's pitch is its own, in cents: written as its MIDI number, the nearest name and the Hz kept)
-            pitch (fn [c] (if (greek?) {:midi (.midi A c)} {:name (nm c)}))
+            pitch (fn [c] (if (cents?) {:midi (.midi A c)} {:name (nm c)}))
             ;; the dux sings the text: each syllable on the first note of its melisma, its place in its word
             dux (clj->js (map (fn [n] (cond-> (assoc (pitch (.-code n)) :units (.-beats n))
                                         (.-text n) (assoc :syl (.-text n))
                                         (.-wordpos n) (assoc :wordpos (.-wordpos n))))
                               (.lyricNotesOf A (beats-of sung))))
-            comes (when-let [C (comes-line made sung)] (.fromUnits X (clj->js (map #(when (some? %) (if (greek?) (pitch %) (nm %))) C))))
+            comes (when-let [C (comes-line made sung)] (.fromUnits X (clj->js (map #(when (some? %) (if (cents?) (pitch %) (nm %))) C))))
             m (val-of "metre")
             first-strong (or (some #(when (.-strong %) (.-at %)) Y) 0)
             title (str (:name (get TEXTS (keyword (:text-id @S))) "a poem") " · " (case (val-of "form") "canon" "in canon" "melody" "sung" (str "with aulos (" (val-of "form") ")")))
-            x (.exportMei X (clj->js {:title title :source "Kairotic Study 74 · aoidos" :key (if (greek?) {:tonic "C"} {:tonic (val-of "tonic") :mode (val-of "mode")})
-                                     :unitDen 8 :unitsPerBar (if (#{"free" "seikilos"} m) 6 (if (str/starts-with? m "iambic") 6 4)) :pickup first-strong
+            x (.exportMei X (clj->js {:title title :source "Kairotic Study 74 · aoidos" :key (if (cents?) {:tonic "C"} {:tonic (val-of "tonic") :mode (val-of "mode")})
+                                     :unitDen 8 :unitsPerBar (cond (#{"bekku" "morae"} m) 8 (#{"free" "seikilos"} m) 6 (str/starts-with? m "iambic") 6 :else 4) :pickup first-strong
                                      :voices (cond-> [{:label "dux" :notes (js->clj dux :keywordize-keys true)}]
                                                comes (conj {:label (if (aulos?) "aulos" "comes") :notes (js->clj comes :keywordize-keys true)}))
                                      :root {:study "74 · aoidos" :text (val-of "text") :metre m
                                             :scansion (map #(.-scansion %) (.. A -plan -lines))
                                             :syllables (map #(.-text %) Y) :strict (.-strict A) :stele (boolean (:stele @S))
-                                            :system (when (greek?) (assoc (greek-spec) :final (js/Number (val-of "gfinal"))))}}))]
+                                            :language @LANG
+                                            :system (cond (greek?) (assoc (greek-spec) :final (js/Number (val-of "gfinal")))
+                                                          (japanese?) {:scale (val-of "jscale") :tonic (val-of "jtonic") :tuning (val-of "jtuning")})}}))]
         (.then (.offer X x) status!)))))
 
 ;; the stele's own melody (seikilos.mjs: Pöhlmann–West, DAGM 23), as a melody of the engine — in a church mode an
@@ -532,10 +569,16 @@ window.addEventListener("DOMContentLoaded", function () {
 ;; ───── the controls ─────
 (defn load-text! [id]
   (when-let [t (get TEXTS (keyword id))]
+    (lang! (or (:lang t) "grc"))
     (set! (.-value ($ "text")) (:text t))
+    ;; (Japanese sung in a Japanese scale, Greek leaves one)
+    (cond (ja?) (set! (.-value ($ "sys")) "japanese")
+          (japanese?) (set! (.-value ($ "sys")) "church"))
+    (sys!)
     (set! (.-value ($ "metre")) (if (sequential? (:metre t)) "elegiac" (:metre t)))
-    (set! (.-value ($ "tonic")) (get-in t [:key :tonic]))
-    (set! (.-value ($ "mode")) (get-in t [:key :mode]))
+    (when-let [k (:key t)]
+      (set! (.-value ($ "tonic")) (:tonic k))
+      (set! (.-value ($ "mode")) (:mode k)))
     ;; (a text with a Greek system of its own: Seikilos's Iastian, his final e)
     (when-let [g (:system t)]
       (set! (.-value ($ "tonos")) (:tonos g))
@@ -558,7 +601,7 @@ window.addEventListener("DOMContentLoaded", function () {
 (.addEventListener ($ "form") "change" (fn [_] (set! (.-hidden ($ "canon-opts")) (not= (val-of "form") "canon")) (rebuild!)))
 (.addEventListener ($ "sys") "change" (fn [_] (sys!) (rebuild!)))
 (doseq [id ["tonos" "genus" "shade"]] (.addEventListener ($ id) "change" (fn [_] (finals!) (rebuild!))))
-(doseq [id ["metre" "tonic" "mode" "gfinal" "strict" "melisma" "style" "k" "d" "imitation"]] (.addEventListener ($ id) "change" (fn [_] (rebuild!))))
+(doseq [id ["metre" "tonic" "mode" "gfinal" "strict" "melisma" "style" "k" "d" "imitation" "jscale" "jtonic" "jtuning"]] (.addEventListener ($ id) "change" (fn [_] (rebuild!))))
 (.addEventListener ($ "text") "input" (fn [_] (when-not (= (val-of "text-id") "own") (set! (.-value ($ "text-id")) "own") (swap! S assoc :text-id "own"))))
 (.addEventListener ($ "read") "click" (fn [_] (rebuild!)))
 (.addEventListener ($ "engine") "click" (fn [_] (sing! :engine)))
@@ -576,6 +619,8 @@ window.addEventListener("DOMContentLoaded", function () {
            :lyricNotes (fn [] (let [{:keys [made sung]} @S] (when sung (.lyricNotesOf (.-A made) (beats-of sung)))))
            :midiOf (fn [c] (.midi (.-A (:made @S)) c))
            :greek (fn [on] (set! (.-value ($ "sys")) (if on "greek" "church")) (sys!))
+           :system (fn [v] (set! (.-value ($ "sys")) v) (sys!))
+           :language (fn [] @LANG)
            :set (fn [id form] (set! (.-value ($ "text-id")) id) (load-text! id) (set! (.-value ($ "form")) form) (set! (.-hidden ($ "canon-opts")) (not= form "canon")) (rebuild!))})
 
 (rebuild!)

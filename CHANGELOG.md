@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Study 74 · aoidos: the page sings Japanese too** (#536). Bashō's haiku among the texts, read by Study 77's engine
+  (`lang/ja.edn`, loaded with the page): the metres become the Japanese readings (Bekku's slots, the morae as they
+  are), a third pitch system — a Japanese scale by Koizumi's tetrachords (in, yo, min'yō, ryūkyū; on any note; pure
+  fifths or equal) — is chosen with it, the sheet writes each mora's pitch (H, L, ꜜ the kernel) where Greek's
+  quantities go, and the report names the accent's rules as Japanese has them. Canon, aulos, the examiner and the MEI
+  export work as for Greek (the pitches in cents); the voice sings Greek only for now (Japanese is a tone until Study
+  77's step 6). The page's test: the haiku, 11,702,605,049 melodies in the in scale on E, every rule kept.
 - **Study 77 · haiku: Japanese scales by tetrachords** (#536). `systems/japanese.edn`, after Koizumi Fumio (1958): a
   tetrachord two nuclear tones a fourth apart and one inner tone, min'yō (a minor 3rd above the lower), miyako-bushi
   (a minor 2nd), ritsu (a major 2nd) and ryūkyū (a major 3rd); a scale two of them disjunct — min'yō, in
