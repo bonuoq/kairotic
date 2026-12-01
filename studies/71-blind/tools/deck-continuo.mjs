@@ -22,7 +22,7 @@ import { realize, realizeOnBach, eighthsOf, bestOf, isHeldOut } from "../../76-c
 import { rng, bachOf, twinOf } from "../kairotic/blind.mjs";
 import { fromOuter } from "../kairotic/rules.mjs";
 
-const per = +(process.argv[2] || 40), seed = +(process.argv[3] || 76), out = process.argv[4] || "studies/_shared/chorales/deck.json", set = process.argv[6] || "strategies", eighths = set === "eighths" || set === "ternary" || set === "best" || set === "both", keep = process.argv[5] === "keep" || eighths;
+const per = +(process.argv[2] || 40), seed = +(process.argv[3] || 76), out = process.argv[4] || "studies/_shared/chorales/deck.json", set = process.argv[6] || "strategies", eighths = set === "eighths" || set === "ternary" || set === "best" || set === "both" || set === "lines", keep = process.argv[5] === "keep" || eighths;
 
 // (Bach's phrase read in quarters by bach-4: the dissonance rule it breaks first, or null)
 const DISSONANCE = /dissonan|suspension|prepared|held into|resolves|7th|passes by step/;
@@ -65,6 +65,14 @@ const SETS = {
     continuo: (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
     "continuo-best": (p, r) => bestOf(p, (rr) => { const x = realize(p, { r: rr }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r: rr }).lines } : x; }, { draws: 8, r }),
     "continuo-ends-best": (p, r) => bestOf(p, (rr) => { const x = realize(p, { r: rr, ends: "bach" }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r: rr }).lines } : x; }, { draws: 8, r }),
+  },
+  // (the judge of lines over the eighths alone: one draw of the quarters, its eighths the best of 8 by the judge and
+  // as many as Bach's — eighthsOf's default, a few milliseconds —, against the same with one draw of the eighths, as
+  // heard so far, and the best of 8 whole realizations, eight times slower)
+  lines: {
+    continuo: (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
+    "continuo-plain": (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r, draws: 1 }).lines } : x; },
+    "continuo-best": (p, r) => bestOf(p, (rr) => { const x = realize(p, { r: rr }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r: rr, draws: 1 }).lines } : x; }, { draws: 8, r }),
   },
   layers: { continuo: (p, r) => realize(p, { r }), "continuo-no-keys": (p, r) => realize(p, { variant: "no-keys", r }), "continuo-no-functions": (p, r) => realize(p, { variant: "no-functions", r }) },
 };
