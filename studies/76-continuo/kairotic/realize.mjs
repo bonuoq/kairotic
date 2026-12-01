@@ -154,8 +154,31 @@ export function eighthsOf(phrase, real, { r = Math.random, temp = 1, bass = null
   }
   return best ? best.x : null;
 }
-/** How many draws of the eighths eighthsOf picks among, and the bits a note each eighth more or fewer than Bach's costs. */
+/** How many draws of the eighths eighthsOf picks among, and the bits a note each eighth more or fewer than Bach's costs.
+ *  (Picking among them by how the voices move together, togetherOf, was tried and moved nothing: each voice diminished
+ *  on its own, few draws have two voices moving together at all.) */
 export const EIGHTHS_DRAWS = 8, EIGHTHS_RATE_WEIGHT = 0.15;
+/** Bach's pairs of voices moving together into an off-beat eighth, a quarter: the same way in 3rds or 6ths, or in
+ *  contrary motion (the chorales but every fifth, phrases.json's lines, the four voices). */
+export const BACH_EIGHTHS_TOGETHER = { parallel: 0.176, contrary: 0.184 };
+/** The pairs of voices that move together into an off-beat eighth ({voice: [[onset, MIDI, length]]}, n quarters): the
+ *  same way a 3rd or a 6th apart, or in contrary motion — #353, the listener: ours diminished each voice on its own,
+ *  Bach's move together (per 10 quarters, 3rds/6ths 1.3 against his 1.9, contrary 0.6 against 1.7). */
+export function togetherOf(lines, n) {
+  const V = ["soprano", "alto", "tenor", "bass"], E = 1e-6, out = { parallel: 0, contrary: 0 };
+  const at = (L, t) => { for (const [o, m, l] of L || []) if (o <= t + E && t < o + l - E) return [o, m]; return null; };
+  for (let k = 1; k < 2 * n - 1; k += 2) {
+    const t = k / 2, s = V.map((v) => at(lines[v], t)), p = V.map((v) => at(lines[v], t - 0.5));
+    if (s.some((x) => !x) || p.some((x) => !x)) continue;
+    const moved = s.map((x) => Math.abs(x[0] - t) < E);
+    for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) if (moved[i] && moved[j]) {
+      const di = s[i][1] - p[i][1], dj = s[j][1] - p[j][1];
+      if (Math.sign(di) === Math.sign(dj)) { if ([3, 4, 8, 9].includes(mod(s[i][1] - s[j][1], 12))) out.parallel++; }
+      else out.contrary++;
+    }
+  }
+  return out;
+}
 /** Bach's eighths off the beat, a quarter, in each voice (the chorales but every fifth, phrases.json's lines). */
 export const BACH_EIGHTHS_RATE = { alto: 0.275, tenor: 0.292, bass: 0.307 };
 

@@ -46,7 +46,7 @@ notes.push(`bach-4 keeps ${kept} of Bach's ${P.length} phrases as he wrote them;
   Object.entries(why).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k} (${v})`).join(" · "));
 // (pinned: a change of bach-4's rules changes it — say why, and pin it again)
 is(`... bach-4 ${R.STYLES["bach-4"].version} keeps 504 of them (its soft rules — his own moves among them — weigh, they do not refuse), each note as Bach spelt it, the functions read in his local keys a cost (1.2.0: 494, the functions a refusal in the chorale's key; 486 spelt from its MIDI in its key; 1.1.0: 426, 234 in the chorale's key; 1.0.0: 112) — Bach's ranges, his passing and neighbour notes over a moving bass, a note held into a dissonance, direct 5ths and octaves free in the inner voices, his 7ths held into a consonance, rising as the bass takes their note's resolution, passed into the bass`,
-   R.STYLES["bach-4"].version === "1.14.0" && kept === 504, String(kept));
+   R.STYLES["bach-4"].version === "1.15.0" && kept === 504, String(kept));
 
 // Bach's own figures (figures.json, from the BCFB dataset) and the continuo tables (Study 76)
 const FB = JSON.parse(readFileSync(join(here, "../studies/_shared/chorales/figures.json"), "utf8"));
@@ -102,8 +102,9 @@ is("turnCost and dissonanceMapCost: a leap down taken back by step up cheaper th
 is("lineCost: an inner voice's move in semitones after its two before (BACH_INNER_LINES): a 6th up taken back by step cheaper than a second 6th; the rule bach-lines in the catalogue, not in bach-4 (its quarters already as likely as Bach's)",
    Co.lineCost(0, 9, false, -2) < Co.lineCost(0, 9, false, 9) && Number.isFinite(Co.lineCost(null, null, true, 0)) && Object.keys(Co.BACH_INNER_LINES.tri).length > 300 &&
    !JSON.stringify(R.resolveStyle("bach-4").softBetween).includes("bach-lines") && JSON.stringify(R.resolveStyle({ style: "x", extends: "bach-4", softBetween: [["bach-lines"]] }).softBetween).includes("bach-lines"));
-is("bach-4 1.14.0: figures' chromatic 2 (a tone the figure alters, out of the local key's scale, never left out and paying twice)",
-   R.resolveStyle("bach-4").figures.chromatic === 2 && R.resolveStyle("bach-4").figures.weak === 0.5);
+is("bach-4 1.14.0: figures' chromatic 2 (a tone the figure alters, out of the local key's scale, never left out and paying twice); 1.15.0: melodic-minor's bach (the raised ⑥ free where the next chord has no raised ⑦)",
+   R.resolveStyle("bach-4").figures.chromatic === 2 && R.resolveStyle("bach-4").figures.weak === 0.5 &&
+   JSON.stringify(R.resolveStyle("bach-4").voice.rules || R.resolveStyle(R.resolveStyle("bach-4").voice).rules).includes('"melodic-minor",{"bach":true}'));
 { const DP = Co.BACH_DEGREE_BY_POSITION, CS = Co.BACH_CADENCE_STEPS.major, top = (o) => Object.entries(o).sort((a, b) => b[1] - a[1])[0][0];
   const sum = (m) => DP[m].flat(2).reduce((a, b) => a + b, 0), all = (m) => Co.BACH_DEGREE_CHORD[m] && sum(m);
   is("the harmonic map by tenth of the phrase (counts, the bass engine's): ① a 5/3 commonest where the phrase begins; the cadence as three steps, in major IV6/5 → V, V → I",

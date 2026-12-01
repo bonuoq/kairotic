@@ -271,17 +271,23 @@ export const RULES = {
     } }),
 
   /** line · in minor ⑥ and ⑦ go up raised and down natural; the raised ⑥ goes on up to the raised ⑦ (not over a bass rising through them). */
-  "melodic-minor": (w) => ({ id: "melodic-minor", lookback: 1,
+  // (bach: where the chord the voice moves to has no raised ⑦ — its pitch classes given, Study 76's — the raised ⑥ may
+  // go as Bach's does there: held, up a minor 3rd to ①, up a semitone to the natural ⑦, down to ⑤; 247 cases in his
+  // chorales, the raised ⑦ next in a fifth of them only)
+  "melodic-minor": (w, { bach = false } = {}) => ({ id: "melodic-minor", lookback: 1,
     check: ({ t, c, prev, struck }) => {
       if (!struck || prev === null) return null;
       const { K, B, D, A, LOC } = w, step = D(c) - D(prev);
       const lp = w.loc(t - 1, prev), lc = w.loc(t, c), minorP = LOC[t - 1].key.mode === "minor" && lp.deg >= 5;
+      const up = minorP && lp.deg === 5 ? [-1, 0, 1].map((x) => codeOf3(D(prev) + 1, x)).find((x) => { const l = w.loc(t - 1, x); return l.deg === 6 && l.alt === 1; }) : undefined;
+      const free = bach && minorP && lp.deg === 5 && lp.alt === 1 && B[t].pcs && up !== undefined && !B[t].pcs.includes(mod(K.midi(D(up), A(up)), 12)) &&
+                   (step === 0 || (step === 2 && lc.deg === 0) || (step === 1 && lc.deg === 6 && lc.alt === 0) || (step === -1 && lc.deg === 4));
+      if (free) return null;
       if (minorP && Math.abs(step) === 1) {
         if (step > 0 && lp.alt !== 1) return `${K.name(D(prev), A(prev))} goes up raised (melodic minor)`;
         if (step < 0 && lp.alt === 1 && lc.alt !== 1 && !(B[t].r === 1 || B[t - 1].r === 1)) return `${K.name(D(prev), A(prev))} goes down natural (melodic minor)`;
       }
       if (minorP && lp.deg === 5 && lp.alt === 1 && !(step === 1 && lc.alt === 1) && !(B[t].r === 1 || B[t - 1].r === 1)) {
-        const up = [-1, 0, 1].map((x) => codeOf3(D(prev) + 1, x)).find((x) => { const l = w.loc(t - 1, x); return l.deg === 6 && l.alt === 1; });
         return `${K.name(D(prev), A(prev))} goes on up to ${up === undefined ? "the raised ⑦" : K.name(D(up), A(up))} (melodic minor, toward the tonic)`;
       }
       return null;
@@ -1251,7 +1257,9 @@ Object.assign(STYLES, {
   // 1.6.0; bach-vertical 1 in 1.6.1, the bridges tonicizing)
   // (a tone the figure alters — out of the local key's scale, minor's leading tone too — never left out and paying
   // twice: a fifth of the bridge's chromatic tones were not sounded, Bach's tonicizations lost — 1.14.0)
-  "bach-4": { style: "bach-4", version: "1.14.0", parts: 4, figures: { weak: 0.5, chromatic: 2 }, extends: ["chorale-4", "1.4.0"], voice: { extends: "partimento-1", rules: [["from-bass", { unison: "any" }], ["dissonance", { overStruck: true, neighbour: true, weakHeld: true, bachSevenths: true }], ["parallels", { direct: "outer" }]],
+  // (minor's raised ⑥ free as Bach's where the next chord has no raised ⑦: held, up to ①, up to the natural ⑦, down
+  // to ⑤ — melodic-minor's bach: 1.15.0)
+  "bach-4": { style: "bach-4", version: "1.15.0", parts: 4, figures: { weak: 0.5, chromatic: 2 }, extends: ["chorale-4", "1.4.0"], voice: { extends: "partimento-1", rules: [["from-bass", { unison: "any" }], ["dissonance", { overStruck: true, neighbour: true, weakHeld: true, bachSevenths: true }], ["parallels", { direct: "outer" }], ["melodic-minor", { bach: true }]],
                                                                                           soft: [["bach-motion"], ["bach-vertical"], ["raised-sixth"]], weights: { "bach-motion": 4, "bach-vertical": 1, "raised-sixth": 2, passing: 0, "suspension-life": 0 } },
     between: [["order", { within: 7, unison: true }], ["functions", false]],
     softBetween: [["functions", { local: true, passing: true }], ["voice-exchange"], ["bach-roles"], ["complete", { bare: 3 }], ["bach-turns"], ["dissonance-map"], ["unison"]], weights: { functions: 2, "voice-exchange": 12, "bach-roles": 2, complete: 10, "bach-turns": 1, "dissonance-map": 2, unison: 25 },
