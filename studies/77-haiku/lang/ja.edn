@@ -80,6 +80,10 @@
   :kinds {:rise {:rise true}
           :kernel {:peak true :fall-after :level-half}
           :rise-kernel {:rise true :peak true :fall-after :level-half}}
+  ;; the phrase's intonation (aoidos): Tokyo's pattern rises often and falls little, but a Japanese phrase drifts down
+  ;; (declination, and the downstep after a kernel); :downdrift is the cost of a syllable above the highest note of
+  ;; the word before it in its line (0: none)
+  :intonation {:downdrift 1}
   ;; the text may give a word's kernel: ꜜ (or ') after the mora where the pitch falls, ⁰ at the end for none
   ;; (n' before a vowel stays the moraic nasal's separator, as Hepburn writes it)
   :inline {:kernel #{"ꜜ" "'"} :flat #{"⁰"}}

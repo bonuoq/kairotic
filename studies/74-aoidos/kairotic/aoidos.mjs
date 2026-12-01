@@ -193,13 +193,20 @@ export function aoidos(spec = {}) {
   const style = spec.style === "greek" ? GREEK : spec.style && typeof spec.style === "object" ? spec.style : {};
   const maxRepeat = spec.maxRepeat ?? style.maxRepeat ?? 3, strict = !!spec.strict, maxNotes = Math.max(1, spec.melisma ?? 3);
   const turnSmall = spec.turnAfterSmallLeap ?? style.turnAfterSmallLeap ?? true;
-  const W = { ...defaultWeights(), ...prosodyWeights(), ...(style.weights || {}), ...(spec.weights || {}) };
+  // (a language's own intonation: Japanese's downdrift — :accent :intonation in its file)
+  const intonation = ((E.LANGUAGE || E.lang || {}).accent || {}).intonation || {};
+  const W = { ...defaultWeights(), ...prosodyWeights(), downdrift: intonation.downdrift ?? 0, ...(style.weights || {}), ...(spec.weights || {}) };
   const Y = P.syllables, n = P.beats, sylAt = P.sylAt;
   const startOf = (s) => Y[s].at, isStart = (t) => t === Y[sylAt[t]].at, isEnd = (t) => t === Y[sylAt[t]].at + Y[sylAt[t]].beats - 1;
   // (each syllable's word: where it begins, and its accented syllable — the peak)
   const wordFrom = Y.map((x, i) => { let j = i; while (j > 0 && Y[j - 1].word === x.word) j--; return j; });
   const peakOf = Y.map((x, i) => { for (let j = wordFrom[i]; j < Y.length && Y[j].word === x.word; j++) if (K(Y[j]).peak) return j; return -1; });
   const maxSyl = Math.max(1, ...Y.map((y) => y.beats));
+  // (downdrift: each word's first syllable, and the word before it in its line — whose highest note the next word's
+  // notes should not pass)
+  const DD = W.downdrift || 0;
+  const prevWordFrom = Y.map((y, i) => { const w0 = wordFrom[i]; return w0 > 0 && Y[w0 - 1].line === y.line ? wordFrom[w0 - 1] : -1; });
+  const wordTop = (U, w0, t) => { let m = -Infinity; for (let j = startOf(w0); j < t && sylAt[j] !== undefined && Y[sylAt[j]].word === Y[w0].word; j++) m = Math.max(m, h(U[j])); return m; };
   const wordBeats = Math.max(1, ...Y.map((y, i) => y.at + y.beats - Y[wordFrom[i]].at));
   // (the mode's own notes, and the altered ones asked for — chromatic: [[degree, alteration]…], as Mesomedes's c♯')
   const codes = [...S.codesIn(lo, hi)];
@@ -283,7 +290,9 @@ export function aoidos(spec = {}) {
       if (p >= 0 && s > p) wi = Math.max(...sylNotes(U, p, startOf(p) + Y[p].beats));
       else if (p >= 0) { let m = -1e9; for (let i = startOf(wordFrom[s]); i < Math.min(t, startOf(p)); i++) m = Math.max(m, h(U[i])); wi = "<" + m; }
     }
-    return t + "|" + U.slice(a, t).join(",") + "|" + U[t - 1] + "|" + (j >= 1 ? U[j - 1] : "") + "|" + Math.min(k, maxRepeat + 1) + "|" + wi;
+    // (downdrift: the previous word's highest note and this word's so far, what the costs ahead compare with)
+    const dd = DD ? "|" + (prevWordFrom[s] >= 0 ? wordTop(U, prevWordFrom[s], startOf(wordFrom[s])) : "") + "^" + wordTop(U, wordFrom[s], t) : "";
+    return t + "|" + U.slice(a, t).join(",") + "|" + U[t - 1] + "|" + (j >= 1 ? U[j - 1] : "") + "|" + Math.min(k, maxRepeat + 1) + "|" + wi + dd;
   };
 
   // ─── the soft rules: the line's shape (soft.mjs) and the accent, a syllable's cost as it grows ───
@@ -309,6 +318,8 @@ export function aoidos(spec = {}) {
       if (pk["no-fall-before-next"] && first < before) parts.grave = W.grave;
     }
     if (final && y.lineEnd && s < Y.length - 1 && ![0, 3, 4].includes(mod(deg(lastCode), 7))) parts["line-end"] = W["line-end"];
+    // downdrift: a syllable above the highest note of the word before it, in its line, costs
+    if (DD && prevWordFrom[s] >= 0 && top > wordTop(U, prevWordFrom[s], y.at)) parts.downdrift = DD;
     return parts;
   };
   const diff = (a, b) => { const out = {}; for (const id of new Set([...Object.keys(a), ...Object.keys(b)])) { const v = (a[id] || 0) - (b[id] || 0); if (v) out[id] = v; } return out; };

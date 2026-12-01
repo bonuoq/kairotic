@@ -67,6 +67,7 @@
           :kinds {:required true :doc "each kind of accent by name, and what it asks of a melody (aoidos reads them)"}
           :pattern {:doc "how a lexical accent becomes the pitch of each unit (Tokyo: rise after the first, fall after the kernel)"}
           :inline {:doc "a mark the text may use to give or override a word's accent"}
+          :intonation {:doc "the phrase's intonation, as costs for a melody (aoidos): :downdrift"}
           :lexicon {:doc "word → accent, each with its source"}}}
 
   :lines

@@ -44,6 +44,29 @@ export async function run() {
   t("forty of the engine's melodies keep the accent more often than forty at random", kept / applies > kr / ar);
   notes.push(`the haiku, temperature 0: ${U.map(A.name).join(" ")}; accent kept ${Object.entries(R).filter(([, v]) => v[1]).map(([k, v]) => `${k} ${v[0]}/${v[1]}`).join(", ")}; the engine's at temperature 2: ${kept}/${applies}, at random: ${kr}/${ar}`);
 
+  // downdrift (ja.edn's :intonation): a syllable above the word before it in its line costs; the counts unchanged
+  const over = (B, seed) => {
+    const rr = rng(seed), Z = B.syllables;
+    let o = 0, m = 0;
+    for (let i = 0; i < 40; i++) {
+      const P = B.pitchesOf(B.engine({ temp: 2, random: rr }));
+      Z.forEach((y, s) => {
+        let w0 = s; while (w0 > 0 && Z[w0 - 1].word === y.word) w0--;
+        if (w0 === 0 || Z[w0 - 1].line !== y.line) return;
+        let p0 = w0 - 1; while (p0 > 0 && Z[p0 - 1].word === Z[w0 - 1].word) p0--;
+        m++; if (Math.max(...P[s]) > Math.max(...P.slice(p0, w0).flat())) o++;
+      });
+    }
+    return [o, m];
+  };
+  const flat = aoidos({ prosody: J, text: HAIKU, key: KEY, weights: { downdrift: 0 } });
+  const [o1, m1] = over(A, 5), [o0, m0] = over(flat, 5);
+  t("downdrift, weight 1 from ja.edn: the same melodies counted; fewer syllables above the word before them (40 sampled)", A.weights.downdrift === 1 &&
+    flat.count() === count && o1 < o0);
+  t("... and the engine's melody (temperature 0): its last line no longer climbs past the word before (D4 D4 D4 E4), every accent rule kept",
+    U.slice(13).map(A.name).join(" ") === "D4 D4 D4 E4" && Object.values(R).every((v) => v[0] === v[1]));
+  notes.push(`downdrift: syllables above the word before them, 40 sampled: ${o1}/${m1} at weight 1, ${o0}/${m0} without`);
+
   // judgeAccent with Japanese's kinds: the kernel as an acute
   const kinds = J.lang.accent.kinds;
   const two = [{ accent: null, word: 0, line: 0 }, { accent: "rise", word: 0, line: 0 }, { accent: "kernel", word: 0, line: 0 }, { accent: null, word: 0, line: 0 }];
