@@ -21,6 +21,10 @@ const EPS = 1e-9;
 /** How much a figure weighs whose added note, not reached and left by step, rubs against a voice sounding with it
  *  (0 never, 1 as often as any). */
 export const LEAP_DISSONANCE = 0.1;
+/** How much more a figure weighs for each of its off-beat eighths that moves with a voice already written, into the
+ *  same eighth — the same way a 3rd or 6th apart, or by contrary motion — as Bach's voices move together twice as
+ *  often as independent draws make them (×e^weight per eighth). */
+export const TOGETHER = { parallel: 1.6, contrary: 0.7 };
 /** The most the other figures of a quarter are raised by to take what the rubbing ones lose. */
 export const RESHARE = 4;
 const STEPS = (d) => Math.abs(d) >= 1 && Math.abs(d) <= 2;
@@ -124,7 +128,7 @@ export function parallels(a, b, t0, t1) {
  * bass} as [[onset, MIDI, length]], figures: {voice: [figure a quarter, "tie" a quarter tied over]}}. A quarter kept
  * whole whose note the quarter before ends on is tied over as often as Bach ties in that voice on that beat.
  */
-export function diminish({ satb, strong = [], keys = null, key = null, voices = ["bass", "tenor", "alto"], lines = {}, temp = 1, min = 2, r = Math.random, tables = DIMINUTION_TABLES, leapDissonance = LEAP_DISSONANCE }) {
+export function diminish({ satb, strong = [], keys = null, key = null, voices = ["bass", "tenor", "alto"], lines = {}, temp = 1, min = 2, r = Math.random, tables = DIMINUTION_TABLES, leapDissonance = LEAP_DISSONANCE, together = TOGETHER }) {
   const n = satb.length, T = Math.max(1e-3, temp);
   const keyAt = (q) => (keys && keys[q] ? (typeof keys[q] === "string" ? keyOfName(keys[q]) : keys[q]) : key || { tonic: "C" });
   const out = Object.fromEntries(VOICES.map((v, vi) => [v, lines[v] ? lines[v].map((x) => x.slice(0, 3)) : quartersOf(satb.map((c) => c[vi]))]));
@@ -152,7 +156,16 @@ export function diminish({ satb, strong = [], keys = null, key = null, voices = 
         if (rubs && !(leapDissonance > 0)) continue;
         const trial = [...line, ...notes, ...(q < n - 1 ? [[q + 1, satb[q + 1][vi], 1]] : [])];
         if (others.some((w) => parallels(trial, out[w], q, q + 1) !== null)) continue;
-        cands.push({ f, notes, w: Math.pow(c, 1 / T) * (rubs ? leapDissonance : 1), w0: Math.pow(c, 1 / T) });
+        // (eighths moving with a voice already written, into the same off-beat eighth: in 3rds or 6ths, or contrary)
+        let tg = 0;
+        if (together && (together.parallel || together.contrary)) notes.forEach((x, i) => {
+          if (i === 0 || Math.abs(x[0] - Math.round(x[0])) < EPS || x[1] === notes[i - 1][1]) return;
+          const da = Math.sign(x[1] - notes[i - 1][1]);
+          for (const w of done) { const L = out[w], j = L.findIndex((y) => Math.abs(y[0] - x[0]) < EPS); if (j <= 0 || L[j][1] === L[j - 1][1]) continue;
+            const db = Math.sign(L[j][1] - L[j - 1][1]);
+            if (da === db && [3, 4, 8, 9].includes(mod(Math.abs(x[1] - L[j][1]), 12))) tg += together.parallel || 0; else if (da === -db) tg += together.contrary || 0; }
+        });
+        cands.push({ f, notes, w: Math.pow(c, 1 / T) * (rubs ? leapDissonance : 1) * Math.exp(tg), w0: Math.pow(c, 1 / T) });
       }
       // (what the rubbing figures lose goes to the other figures, not to the quarter kept whole: Bach diminishes as
       // often, only elsewhere — up to the figures' own weight)

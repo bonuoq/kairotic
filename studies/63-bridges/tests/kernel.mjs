@@ -282,6 +282,13 @@ export async function run() {
                 .reduce((a, d) => a + ["alto", "tenor", "bass"].reduce((u, v) => u + d.lines[v].filter((x, j, L) => j > 0 && x[0] % 1 && !(Math.abs(x[1] - L[j - 1][1]) <= 2 && L[j + 1] && Math.abs(L[j + 1][1] - x[1]) <= 2 && L[j + 1][1] !== x[1]) &&
                   DM.dissonantAgainst(x, DM.VOICES.filter((w) => w !== v).map((w) => d.lines[w]))).length, 0), 0);
               const a = rub(0), b = rub(1); notes.push(`rubbing off-beat leaps in 40 draws: refused ${a}, unweighed ${b}`); return a === 0 && b > 0; })());
+  { const sat = [[72, 67, 64, 48], [74, 69, 65, 50], [76, 71, 67, 52], [77, 72, 69, 53], [79, 74, 71, 55], [77, 72, 69, 53], [76, 71, 67, 52]], st = sat.map((_, t) => t % 2 === 0);
+    const tog = (w) => { let k = 0; for (let i = 0; i < 40; i++) { const d = DM.diminish({ satb: sat, strong: st, key: { tonic: "C", mode: "major" }, r: wr(i + 601), together: w });
+      const on = (v) => new Map(d.lines[v].filter((x, j, L) => j > 0 && x[0] % 1 && x[1] !== L[j - 1][1]).map((x) => [x[0], Math.sign(x[1] - d.lines[v][d.lines[v].indexOf(x) - 1][1])]));
+      const A = on("alto"), T = on("tenor"), B = on("bass"); for (const [M, N] of [[A, T], [A, B], [T, B]]) for (const [t, s1] of M) if (N.has(t)) k++; } return k; };
+    const a = tog({ parallel: 0, contrary: 0 }), b = tog(DM.TOGETHER);
+    notes.push(`a scale in four voices, 40 draws: eighths moving together — without ${a}, with ${b}`);
+    is("together: eighths moving with a voice already written, in 3rds/6ths or contrary, drawn more often than independent draws make them (40 draws)", b > a); }
   is("parallels either way up (a 5th below as a 5th), and a false relation at one time (F♯ against F) found",
      DM.parallels([[0, 50, 1], [1, 48, 1]], [[0, 69, 1], [1, 67, 1]], 1, 2) === 1 && DM.parallels([[0, 69, 1], [1, 67, 1]], [[0, 50, 1], [1, 48, 1]], 1, 2) === 1 &&
      DM.falseRelation([0.5, 66, 0.5], [[0, 65, 1]], cK) && !DM.falseRelation([0.5, 66, 0.5], [[0, 67, 1]], cK));
