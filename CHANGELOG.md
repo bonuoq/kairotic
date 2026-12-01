@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **The voices sound the chromatic tones the bridge asks** (#353, the structural thread: a fifth of the chords' chromatic
+  tones were not sounded, Bach's tonicizations lost on the way to the voices). The voices already took the chord's
+  pitch classes (`pcs`), not the figure; of the tones lost (Study 76's `realize` on 80 held-out phrases), half were
+  allowed and lost to other costs (a V7 without its leading tone, the tenor's leap to it dearer than the missing tone),
+  half refused by a hard rule later (minor's raised ⑥ that must rise, the next chord without its goal).
+  `@kairotic/rules` 0.37.0: `figures`' `chromatic` (a tone out of the local key's scale — what the figure writes an
+  accidental for, minor's leading tone too — is never left out, the 5th neither, and pays `chromatic` times);
+  `bach-4` 1.14.0 takes 2: tones not sounded 15% → 10% (those left are the hard rules'), the inner voices' quarters
+  3.12 → 3.15 bits a note. Studies' copies synced; `@kairotic/cac` 0.16.28 (its pin).
 - **The judge of lines over the eighths, one draw as good as the best of eight** (#353: in Study 71 the best of 8
   whole realizations by the judge of lines passed as Bach's far more often — found 21 of 47 against one draw's 22 of
   32, p ≈ 0.03 — but is eight times slower, too slow for the cac box). Where the gain is: our quarters are already as
