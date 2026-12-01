@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+- **Study 77 · haiku: Japanese scales by tetrachords** (#536). `systems/japanese.edn`, after Koizumi Fumio (1958): a
+  tetrachord two nuclear tones a fourth apart and one inner tone, min'yō (a minor 3rd above the lower), miyako-bushi
+  (a minor 2nd), ritsu (a major 2nd) and ryūkyū (a major 3rd); a scale two of them disjunct — min'yō, in
+  (miyako-bushi), ritsu (Uehara's yo: 0 2 5 7 9 from its tonic, as Study 78 reads it), ryūkyū —; tuned by pure fifths by default (the fourth 498.04¢, the in's semitone the limma
+  90.22¢, the ryūkyū's third the ditone 407.82¢) or equally. `kairotic/scales.mjs`: `tetrachordSystem(data, {scale,
+  tonic, tuning})` answers what Study 74's `greekSystem` answers, its degrees as letters (the nuclear tones on 0, 3, 4
+  and 7, where aoidos ends lines), spelled with their cents for the tree. The haiku on E: in 11,702,605,049 melodies,
+  min'yō 43,417,725,583, ritsu (yo) 33,070,691,837, ryūkyū 15,550,569,631; the examiner imitates in them. The page sings
+  Japanese in the in scale by default, with the tuning to choose. Tests: 17 / 17.
+- **Study 74 · aoidos on Study 77's engine: melodies for the haiku** (#536, step 5). `aoidos({prosody, …})` and
+  `plan(text, metre, E)` take any language the prosody engine reads (Greek's by default). The accent's costs and hard
+  rules, and `judgeAccent`, read the kinds the language file gives instead of Greek's names: `:rise` (acute-rise),
+  `:peak`, `:fall-within` (circumflex-fall, and its second note), `:fall-after` (after-accent; `:level-half` the same
+  note half) and `:no-fall-before-next` (grave). `grc.edn`'s kinds now say exactly what the code did (the circumflex
+  has no `:rise`; acute and circumflex `:fall-after`): Study 74's counts unchanged. Japanese: each mora's accent by
+  Tokyo's pattern — `rise` where the word's pitch goes up, `kernel`, `rise-kernel` (oto) — with the acute's logic; and
+  `downdrift` (`ja.edn`'s `:accent :intonation`, weight 1): a syllable above the highest note of the word before it in
+  its line costs, since the pattern rises often and falls little while a Japanese phrase drifts down. A reading's
+  rests (Bekku's) are kept out of the melody's beats, as `restAfter`. The haiku in E dorian: 2,121,853,395,932
+  melodies (strict 381,792,700,827); the engine's (E3 F♯3 D3 D3 E3 · G3 A3 F♯3 G3 B3 C♯4 A3 · B3 D4 D4 D4 E4) keeps
+  every hard rule and all 8 of its accent rules; forty of its melodies keep the accent more often than forty at random
+  (185/320 against 121/320); the examiner finds imitation by motion (27,206 comes at 0.3, 259 at 0.6). Study 77's
+  `melodyTree` writes a melody as a rhythm tree, each syllable on its notes (a melisma divided) and the rests in place;
+  its page sings the text in a mode, the engine's melody or another.
 - **Study 71: a deck of #560's ends and the judge of lines together** (`deck-both.json`, "ends by the soprano + best
   of 8"): `continuo` one draw (#560: the phrase ends where Bach's soprano points, the relative or home),
   `continuo-best` the best of 8 by the judge of lines, `continuo-ends-best` the ends fixed to Bach's keys, the best of

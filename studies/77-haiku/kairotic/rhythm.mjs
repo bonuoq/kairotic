@@ -39,7 +39,7 @@ export function lineRhythm(E, line, sc, { lastLonger = true } = {}) {
     const starts = sc.feet.map((f) => f.from);
     groups = starts.map((s, k) => dur.slice(s, k + 1 < starts.length ? starts[k + 1] : dur.length));
   } else {
-    const beat = E.lang.unit === "mora" ? (((E.lang.lines || {}).readings || {})[sc.metre] || {}).beat || 1 : 0;
+    const beat = (E.lang || E.LANGUAGE).unit === "mora" ? ((((E.lang || E.LANGUAGE).lines || {}).readings || {})[sc.metre] || {}).beat || 1 : 0;
     if (beat > 1) {
       // the reading's beats: a rest of several slots cut into single slots, then the slots in beats
       const slots = dur.flatMap((d) => (d < 0 ? Array(-d).fill(-1) : [d]));
@@ -47,7 +47,7 @@ export function lineRhythm(E, line, sc, { lastLonger = true } = {}) {
       for (let i = 0; i < slots.length; i += beat) groups.push(slots.slice(i, i + beat));
     } else groups = [dur];
     // a metre's own :groups (Seikilos's 6+6), where the units fall within them; else as above
-    const G = !sc.feet && E.lang.unit !== "mora" && (((E.lang.lines || {}).metres || {})[sc.metre] || {}).groups;
+    const G = !sc.feet && (E.lang || E.LANGUAGE).unit !== "mora" && ((((E.lang || E.LANGUAGE).lines || {}).metres || {})[sc.metre] || {}).groups;
     if (G && sum(G) === sum(dur.map(Math.abs))) {
       const cut = [];
       let i = 0, ok = true;
@@ -71,24 +71,39 @@ export function toEdn(x) {
   return String(x);
 }
 
+/** A unit's syllable as the lyrics layer has it (:syl, :wordpos); a long vowel's second mora (R) sings on: none. */
+function lyricOf(u) {
+  const a = {};
+  if (u.kind !== "R" && u.text && u.text !== "ː") {
+    a.syl = u.text;
+    if (!(u.first && u.last)) a.wordpos = u.first ? ":i" : u.last ? ":t" : ":m";
+  }
+  return a;
+}
+
 /**
- * The notes an :rtm takes in turn (its :pitches may be notes): each sung unit's note, its pitch from the melody given
- * (cycled), its syllable as the lyrics layer has it (:syl, :wordpos); a long vowel's second mora (R) sings on, no :syl.
+ * The notes an :rtm takes in turn (its :pitches may be notes), one a sung unit — or, with a melody's notes for each
+ * unit (notes: [[{pitch, cents?, beats}…]…], as aoidos sings them), each of them, the unit's syllable on its first.
  */
-function notesOf(sung, melody, start) {
-  return sung.map((u, i) => {
-    const pitch = melody[(start + i) % melody.length];
-    const a = { pitch };
-    if (u.kind !== "R" && u.text && u.text !== "ː") {
-      a.syl = u.text;
-      if (!(u.first && u.last)) a.wordpos = u.first ? ":i" : u.last ? ":t" : ":m";
-    }
-    return [":note", a];
+function notesOf(sung, melody, start, notes) {
+  return sung.flatMap((u, i) => {
+    const ns = notes ? notes[start + i] : [{ pitch: melody[(start + i) % melody.length] }];
+    return ns.map((n, j) => [":note", { pitch: n.pitch, ...(n.cents ? { cents: n.cents } : {}), ...(j === 0 ? lyricOf(u) : {}) }]);
+  });
+}
+
+/** A line's shares with each sung unit sung on several notes divided: [beats [each note's beats]]. */
+function divide(shares, notes, k) {
+  return shares.map((x) => {
+    if (Array.isArray(x)) return [x[0], divide(x[1], notes, k)];
+    if (x < 0) return x;
+    const ns = notes[k.i++];
+    return ns && ns.length > 1 ? [x, ns.map((n) => n.beats)] : x;
   });
 }
 
 /** A text's lines → a rhythm tree, one measure a line. */
-export function rhythmOf(E, text, { metre, lastLonger = true, pitches = "b4" } = {}) {
+export function rhythmOf(E, text, { metre, lastLonger = true, pitches = "b4", notes = null } = {}) {
   const lines = E.readText(text).map((line, i) => {
     const m = Array.isArray(metre) ? metre[i % metre.length] : metre;
     const sc = E.scan(line, m);
@@ -98,12 +113,35 @@ export function rhythmOf(E, text, { metre, lastLonger = true, pitches = "b4" } =
   const melody = String(pitches).trim().split(/\s+/);
   let k = 0;
   const tree = [":voice", ...lines.filter((l) => !l.error).map((l) => {
-    const notes = notesOf(l.sung, melody, k);
+    const ns = notesOf(l.sung, melody, k, notes);
+    if (notes) l.shares = divide(l.shares, notes, { i: k });
     k += l.sung.length;
-    return [":measure", { meter: l.meter }, [":rtm", { shares: l.shares, pitches: notes }]];
+    return [":measure", { meter: l.meter }, [":rtm", { shares: l.shares, pitches: ns }]];
   })];
   for (const l of lines) delete l.sung;
   return { tree, edn: toEdn(tree), lines };
 }
 
-export default { rhythmOf, lineRhythm, toEdn };
+/**
+ * A melody aoidos sang (its engine A on this text, the melody U, a code a beat) as a rhythm tree: rhythmOf's, each unit
+ * on the notes A gives it, their pitches spelled as A names them (a church mode), or as MIDI notes and their cents
+ * (a Greek system), the reading's rests in place.
+ */
+export function melodyTree(E, text, { metre, lastLonger = true } = {}, A, U) {
+  const pc = ["c", "c#", "d", "d#", "e", "f", "f#", "g", "g#", "a", "a#", "b"];
+  const pitchOf = (c) => {
+    // (a system that spells its own notes: a tetrachordal scale, its letters and its cents)
+    if (A.S && A.S.spell) { const sp = A.S.spell(c); return { pitch: sp.pitch, ...(sp.cents ? { cents: sp.cents } : {}) }; }
+    const m = A.midi(c);
+    const nm = String(A.name(c));
+    // (a church mode's name, spelled: F♯3 → f#3; a Greek note's name has no octave: by its MIDI note instead)
+    if (Number.isInteger(m) && /^[A-G][♯♭𝄪]*-?\d$/.test(nm)) return { pitch: nm.replace(/♯/g, "#").replace(/♭/g, "b").replace(/𝄪/g, "##").toLowerCase() };
+    const r = Math.round(m), cents = Math.round((m - r) * 100);
+    return { pitch: pc[((r % 12) + 12) % 12] + (Math.floor(r / 12) - 1), ...(cents ? { cents } : {}) };
+  };
+  const per = A.syllables.map(() => []);
+  for (const x of A.notesOf(U)) per[x.syl].push({ ...pitchOf(x.code), beats: x.beats });
+  return rhythmOf(E, text, { metre, lastLonger, notes: per });
+}
+
+export default { rhythmOf, lineRhythm, melodyTree, toEdn };

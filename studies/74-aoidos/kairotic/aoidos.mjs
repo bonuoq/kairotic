@@ -26,7 +26,14 @@ import { solveVoices, within } from "./rules.mjs";
 import { keySystem } from "./systems.mjs";
 import { melodicParts, defaultWeights, total, shape } from "./soft.mjs";
 import { imitation, canonVoices } from "./canon.mjs";
-import { readText, scan, timeOf, scansionText } from "./prosody.mjs";
+import * as GRC from "./prosody.mjs";
+
+// (a language's prosody: Study 77's engine on a language file — Greek's by default, as prosody.mjs loads it; spec.prosody
+// another, as Japanese's. Its accent's kinds say what each accent asks of a melody: rise (the voice rises to it), peak
+// (it holds its word's highest note), fall-within (it falls within its syllable), fall-after (the next syllable lower;
+// level-half: the same note costs half), no-fall-before-next (the next note not lower))
+const GRC_KINDS = GRC.LANGUAGE.accent.kinds;
+const kindOf = (kinds, y) => (y && y.accent && kinds[y.accent]) || {};
 import { codeOf3 } from "./tonal.mjs";
 import { greekSystem } from "./greek.mjs";
 
@@ -78,17 +85,23 @@ export const TEXTS = {
  * accent, word (in the poem), line, first/last (in its word), lineEnd, q, beats, at, strong}], beats, sylAt (a beat's
  * syllable), error}.
  */
-export function plan(text, metre = "hexameter") {
-  const L = readText(text), lines = [], syllables = [];
+export function plan(text, metre = "hexameter", E = GRC) {
+  const L = E.readText(text), lines = [], syllables = [];
   let at = 0, word0 = 0;
   L.forEach((line, li) => {
     const m = Array.isArray(metre) ? metre[li % metre.length] : metre;
-    const sc = scan(line, m);
+    const sc = E.scan(line, m);
     if (!sc.ok) { lines.push({ text: line.text, metre: m, ok: false }); return; }
-    lines.push({ text: line.text, metre: m, ok: true, scansion: scansionText(sc), scansions: sc.all });
-    const T = timeOf(line, sc);
-    T.forEach((u, i) => syllables.push({ ...u, word: word0 + u.word, line: li, lineEnd: i === T.length - 1, at: at + u.at }));
-    at += T.reduce((a, u) => a + u.beats, 0);
+    lines.push({ text: line.text, metre: m, ok: true, scansion: E.scansionText(sc), scansions: sc.all });
+    // (a reading's rests — Bekku's slots not sung — are not the melody's beats: each is kept as restAfter on the unit
+    // before it, for the score)
+    const T = E.timeOf(line, sc), sung = T.filter((u) => !u.rest);
+    let k = 0;
+    T.forEach((u) => {
+      if (u.rest) { if (syllables.length) syllables[syllables.length - 1].restAfter = (syllables[syllables.length - 1].restAfter || 0) + u.beats; return; }
+      syllables.push({ ...u, word: word0 + u.word, line: li, lineEnd: k === sung.length - 1, at });
+      at += u.beats; k++;
+    });
     word0 += line.words.length;
   });
   const sylAt = []; syllables.forEach((s, i) => { for (let j = 0; j < s.beats; j++) sylAt.push(i); });
@@ -106,22 +119,23 @@ export function plan(text, metre = "hexameter") {
  *   grave            after a grave the next note is not lower
  * (the last two within a line).
  */
-export function judgeAccent(syllables, pitches) {
+export function judgeAccent(syllables, pitches, kinds = GRC_KINDS) {
+  const K = (y) => kindOf(kinds, y);
   const r = { "acute-rise": [0, 0, []], peak: [0, 0, []], "circumflex-fall": [0, 0, []], "after-accent": [0, 0, []], grave: [0, 0, []] };
   const count = (id, ok, i) => { r[id][1]++; if (ok) r[id][0]++; else r[id][2].push(i); };
   const last = (i) => pitches[i][pitches[i].length - 1], first = (i) => pitches[i][0];
   syllables.forEach((s, i) => {
-    if (s.accent === "acute" && i >= 1) count("acute-rise", Math.max(...pitches[i]) > last(i - 1), i);
-    if (s.accent === "acute" || s.accent === "circumflex") {
+    if (K(s).rise && i >= 1) count("acute-rise", Math.max(...pitches[i]) > last(i - 1), i);
+    if (K(s).peak) {
       const top = Math.max(...pitches[i]);
       const word = syllables.map((t, j) => j).filter((j) => syllables[j].word === s.word);
       count("peak", word.every((j) => j === i || Math.max(...pitches[j]) <= top), i);
     }
-    if (s.accent === "circumflex") count("circumflex-fall", last(i) < first(i), i);
+    if (K(s)["fall-within"]) count("circumflex-fall", last(i) < first(i), i);
     const next = syllables[i + 1];
-    if (next && next.line === s.line && (s.accent === "acute" || s.accent === "circumflex") && next.accent !== "acute" && next.accent !== "circumflex")
+    if (next && next.line === s.line && K(s)["fall-after"] && !K(next).peak)
       count("after-accent", first(i + 1) < last(i), i);
-    if (next && next.line === s.line && s.accent === "grave") count("grave", first(i + 1) >= last(i), i);
+    if (next && next.line === s.line && K(s)["no-fall-before-next"]) count("grave", first(i + 1) >= last(i), i);
   });
   return r;
 }
@@ -162,7 +176,9 @@ export function fromFinal(G, final = 0) {
  * accentReport, asDux.
  */
 export function aoidos(spec = {}) {
-  const P = spec.time ? planFromTime(spec.time) : plan(spec.text, spec.metre || "hexameter");
+  // (the language: spec.prosody, Study 77's engine on its file; Greek's by default)
+  const E = spec.prosody || GRC, kinds = (E.LANGUAGE || E.lang || GRC.LANGUAGE).accent.kinds || GRC_KINDS, K = (y) => kindOf(kinds, y);
+  const P = spec.time ? planFromTime(spec.time) : plan(spec.text, spec.metre || (E === GRC ? "hexameter" : undefined), E);
   // (the pitch system: a church mode of 12-TET, or a Greek one — greek.mjs's, its degrees counted from the final)
   const G = spec.system ? (spec.system.greek ? spec.system : greekSystem(spec.system)) : null;
   const key = G ? null : spec.key || { tonic: "E", mode: "dorian" };
@@ -177,13 +193,20 @@ export function aoidos(spec = {}) {
   const style = spec.style === "greek" ? GREEK : spec.style && typeof spec.style === "object" ? spec.style : {};
   const maxRepeat = spec.maxRepeat ?? style.maxRepeat ?? 3, strict = !!spec.strict, maxNotes = Math.max(1, spec.melisma ?? 3);
   const turnSmall = spec.turnAfterSmallLeap ?? style.turnAfterSmallLeap ?? true;
-  const W = { ...defaultWeights(), ...prosodyWeights(), ...(style.weights || {}), ...(spec.weights || {}) };
+  // (a language's own intonation: Japanese's downdrift — :accent :intonation in its file)
+  const intonation = ((E.LANGUAGE || E.lang || {}).accent || {}).intonation || {};
+  const W = { ...defaultWeights(), ...prosodyWeights(), downdrift: intonation.downdrift ?? 0, ...(style.weights || {}), ...(spec.weights || {}) };
   const Y = P.syllables, n = P.beats, sylAt = P.sylAt;
   const startOf = (s) => Y[s].at, isStart = (t) => t === Y[sylAt[t]].at, isEnd = (t) => t === Y[sylAt[t]].at + Y[sylAt[t]].beats - 1;
   // (each syllable's word: where it begins, and its accented syllable — the peak)
   const wordFrom = Y.map((x, i) => { let j = i; while (j > 0 && Y[j - 1].word === x.word) j--; return j; });
-  const peakOf = Y.map((x, i) => { for (let j = wordFrom[i]; j < Y.length && Y[j].word === x.word; j++) if (Y[j].accent === "acute" || Y[j].accent === "circumflex") return j; return -1; });
+  const peakOf = Y.map((x, i) => { for (let j = wordFrom[i]; j < Y.length && Y[j].word === x.word; j++) if (K(Y[j]).peak) return j; return -1; });
   const maxSyl = Math.max(1, ...Y.map((y) => y.beats));
+  // (downdrift: each word's first syllable, and the word before it in its line — whose highest note the next word's
+  // notes should not pass)
+  const DD = W.downdrift || 0;
+  const prevWordFrom = Y.map((y, i) => { const w0 = wordFrom[i]; return w0 > 0 && Y[w0 - 1].line === y.line ? wordFrom[w0 - 1] : -1; });
+  const wordTop = (U, w0, t) => { let m = -Infinity; for (let j = startOf(w0); j < t && sylAt[j] !== undefined && Y[sylAt[j]].word === Y[w0].word; j++) m = Math.max(m, h(U[j])); return m; };
   const wordBeats = Math.max(1, ...Y.map((y, i) => y.at + y.beats - Y[wordFrom[i]].at));
   // (the mode's own notes, and the altered ones asked for — chromatic: [[degree, alteration]…], as Mesomedes's c♯')
   const codes = [...S.codesIn(lo, hi)];
@@ -206,7 +229,7 @@ export function aoidos(spec = {}) {
       // (in a Greek system by size: a chromatic paranete to the mese is three places but a major 3rd)
       if (G ? Math.abs(h(c) - h(U[t - 1])) > 420 : Math.abs(deg(c) - deg(U[t - 1])) > 2) return "a melisma moves by step or a 3rd";
       const s = sylAt[t], k = sylNotes(U, s, t, c).length;
-      const most = Y[s].accent === "circumflex" ? Math.max(2, maxNotes) : maxNotes;
+      const most = K(Y[s])["fall-within"] ? Math.max(2, maxNotes) : maxNotes;
       return k > most ? (most === 1 ? "a note a syllable" : `${most} notes a syllable at most`) : null;
     } },
     { id: "leap-recovery", check: ({ U, t, d, struck }) => {
@@ -241,7 +264,7 @@ export function aoidos(spec = {}) {
   const concordsWith = (c, p) => (G ? !!S.concord(c, p) : S.quality(c, p) !== "dissonant");
   if (pedal !== null) rules.push({ id: "pedal", check: ({ t, c }) => (strongAt(t) && !concordsWith(c, pedal) ? `on a strong beat the voice concords with the ison (${S.pitchName(pedal)})` : null) });
   if (strict) rules.push(
-    { id: "circumflex", check: ({ U, t, c, struck }) => (struck && !isStart(t) && Y[sylAt[t]].accent === "circumflex" && h(c) > h(U[t - 1]) ? "a circumflex does not rise" : null) },
+    { id: "circumflex", check: ({ U, t, c, struck }) => (struck && !isStart(t) && K(Y[sylAt[t]])["fall-within"] && h(c) > h(U[t - 1]) ? "a circumflex does not rise" : null) },
     { id: "peak", check: ({ U, t, c, d, struck }) => {
       const s = sylAt[t], p = peakOf[s];
       if (p < 0) return null;
@@ -267,7 +290,9 @@ export function aoidos(spec = {}) {
       if (p >= 0 && s > p) wi = Math.max(...sylNotes(U, p, startOf(p) + Y[p].beats));
       else if (p >= 0) { let m = -1e9; for (let i = startOf(wordFrom[s]); i < Math.min(t, startOf(p)); i++) m = Math.max(m, h(U[i])); wi = "<" + m; }
     }
-    return t + "|" + U.slice(a, t).join(",") + "|" + U[t - 1] + "|" + (j >= 1 ? U[j - 1] : "") + "|" + Math.min(k, maxRepeat + 1) + "|" + wi;
+    // (downdrift: the previous word's highest note and this word's so far, what the costs ahead compare with)
+    const dd = DD ? "|" + (prevWordFrom[s] >= 0 ? wordTop(U, prevWordFrom[s], startOf(wordFrom[s])) : "") + "^" + wordTop(U, wordFrom[s], t) : "";
+    return t + "|" + U.slice(a, t).join(",") + "|" + U[t - 1] + "|" + (j >= 1 ? U[j - 1] : "") + "|" + Math.min(k, maxRepeat + 1) + "|" + wi + dd;
   };
 
   // ─── the soft rules: the line's shape (soft.mjs) and the accent, a syllable's cost as it grows ───
@@ -276,8 +301,8 @@ export function aoidos(spec = {}) {
     if (!k) return parts;
     const top = Math.max(...ps), first = ps[0], last = ps[k - 1];
     const before = y.at >= 1 ? h(U[y.at - 1]) : null, prevSyl = s >= 1 && Y[s - 1].line === y.line ? Y[s - 1] : null;
-    if (y.accent === "acute" && before !== null) { if (top < before) parts["acute-rise"] = W["acute-rise"]; else if (top === before) parts["acute-rise"] = W["acute-rise"] / 2; }
-    if (y.accent === "circumflex") {
+    if (K(y).rise && before !== null) { if (top < before) parts["acute-rise"] = W["acute-rise"]; else if (top === before) parts["acute-rise"] = W["acute-rise"] / 2; }
+    if (K(y)["fall-within"]) {
       if (k === 1) { if (final) parts["circumflex-fall"] = W["circumflex-fall"] / 2; }
       else if (ps.some((x, i) => i > 0 && x > ps[i - 1]) || last >= first) parts["circumflex-fall"] = W["circumflex-fall"];
       if (k > 2) parts.melisma = (k - 2) * W.melisma;
@@ -286,12 +311,15 @@ export function aoidos(spec = {}) {
     if (p === s) { const above = []; for (let j = startOf(wordFrom[s]); j < y.at; j++) if (h(U[j]) > top) above.push(j); if (above.length) parts.peak = above.length * W.peak; }
     else if (p >= 0 && s > p && top > Math.max(...sylNotes(U, p, startOf(p) + Y[p].beats))) parts.peak = W.peak;
     if (prevSyl && before !== null) {
-      if ((prevSyl.accent === "acute" || prevSyl.accent === "circumflex") && y.accent !== "acute" && y.accent !== "circumflex") {
-        if (first > before) parts["after-accent"] = W["after-accent"]; else if (first === before && prevSyl.accent === "acute") parts["after-accent"] = W["after-accent"] / 2;
+      const pk = K(prevSyl);
+      if (pk["fall-after"] && !K(y).peak) {
+        if (first > before) parts["after-accent"] = W["after-accent"]; else if (first === before && pk["fall-after"] === "level-half") parts["after-accent"] = W["after-accent"] / 2;
       }
-      if (prevSyl.accent === "grave" && first < before) parts.grave = W.grave;
+      if (pk["no-fall-before-next"] && first < before) parts.grave = W.grave;
     }
     if (final && y.lineEnd && s < Y.length - 1 && ![0, 3, 4].includes(mod(deg(lastCode), 7))) parts["line-end"] = W["line-end"];
+    // downdrift: a syllable above the highest note of the word before it, in its line, costs
+    if (DD && prevWordFrom[s] >= 0 && top > wordTop(U, prevWordFrom[s], y.at)) parts.downdrift = DD;
     return parts;
   };
   const diff = (a, b) => { const out = {}; for (const id of new Set([...Object.keys(a), ...Object.keys(b)])) { const v = (a[id] || 0) - (b[id] || 0); if (v) out[id] = v; } return out; };
@@ -351,7 +379,7 @@ export function aoidos(spec = {}) {
       return { ...x, text: y.text, ...(wordpos ? { wordpos } : {}) };
     }),
     /** How a melody keeps the accent: judgeAccent's {rule: [kept, applies, where not]}. */
-    accentReport: (U) => judgeAccent(Y, pitchesOf(U)),
+    accentReport: (U) => judgeAccent(Y, pitchesOf(U), kinds),
     /** How many syllables are sung on more than one note. */
     melismas: (U) => pitchesOf(U).filter((ps) => ps.length > 1).length,
     shape: (U) => shape([notesOf(U).map((x) => deg(x.code))]),
