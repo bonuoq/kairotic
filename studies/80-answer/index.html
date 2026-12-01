@@ -1,0 +1,180 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Kairotic Study 80 · Answer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Study 80 · answer: the notes played (a stream of Study 78, or a MIDI file), what the ear heard of each phrase, the
+   strategy chosen and why, and the engine's answer drawn and played after it; the strategies in strategies.edn,
+   edited beside them. */
+:root { --paper: #eef1f4; --sheet: #f8f9fb; --ink: #1b2430; --ink-soft: #5a6676; --rule: #c3ccd6; --box: #fff;
+        --accent: #2f55d4; --error: #b42318; --note: #1b2430; --answer: #c2410c;
+        --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+        --f-code: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #12161c; --sheet: #171c23; --ink: #e3e8ee; --ink-soft: #95a1b0; --rule: #333c48; --box: #1e252e;
+          --accent: #7d9bff; --error: #ff8a80; --note: #e3e8ee; --answer: #fb923c; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--f-ui); }
+header, main { max-width: 1280px; margin: 0 auto; padding: 16px 20px; }
+header h1 { margin: 0; font-size: 20px; }
+header p { margin: 6px 0 0; color: var(--ink-soft); max-width: 80ch; }
+section { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; min-width: 0; margin-bottom: 16px; }
+h2 { margin: 0 0 8px; font-size: 15px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+select, button { font: inherit; }
+#status { color: var(--ink-soft); font-size: 13px; }
+canvas { width: 100%; height: 300px; display: block; background: var(--box); border: 1px solid var(--rule); border-radius: 4px; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 900px) { .row { grid-template-columns: 1fr; } }
+textarea { width: 100%; height: 56vh; margin: 0; background: var(--box); color: var(--ink); border: 1px solid var(--rule);
+           border-radius: 4px; padding: 8px; font: 12px/1.45 var(--f-code); white-space: pre; }
+#problems { margin-top: 6px; font: 13px var(--f-code); color: var(--error); min-height: 1.2em; }
+#log { font-size: 13px; margin: 0; padding-left: 1.4em; }
+#log li { margin: 4px 0; }
+#log .s { color: var(--answer); font-weight: 600; }
+#log .why { color: var(--ink-soft); }
+#log .sing { font-style: italic; }
+.key { font-size: 12px; color: var(--ink-soft); }
+.key b { display: inline-block; width: 10px; height: 4px; margin: 0 4px 2px 10px; vertical-align: middle; }
+</style>
+
+<header>
+  <h1>Kairotic Study 80 · Answer — strategies as data</h1>
+  <p>The ear of Study 78 tells when a phrase ends and what it was; a strategy says when to answer and how — hold the
+  ground, echo, mirror, bring an open phrase home, sing the haiku's next line, or stay out — and why. The chooser
+  picks among the strategies that hold, by priority and weight, never the same twice unless it may, with a seed: the
+  same playing gets the same answers. Edit <code>strategies.edn</code> and the same notes are answered again. This
+  is the file the work's agent (point 7) will edit between phrases; it is never in the loop. Point 8 of discussion
+  <a href="https://github.com/bonuoq/kairotic/discussions/536">#536</a>.</p>
+</header>
+
+<main>
+  <section>
+    <div class="bar">
+      <label>Notes <select id="stream"></select></label>
+      <button id="openMidi">open a MIDI file…</button><input type="file" id="midi" accept=".mid,.midi,audio/midi" hidden>
+      <button id="play">▶ play with the answers</button>
+      <span id="status"></span>
+    </div>
+    <canvas id="roll" width="1240" height="300"></canvas>
+    <p class="key"><b style="background:var(--note)"></b>played <b style="background:var(--answer)"></b>answered</p>
+    <ol id="log"></ol>
+  </section>
+  <section>
+    <h2>The strategies (<code>strategies.edn</code>) <button id="reset">reload the file</button></h2>
+    <textarea id="edit" spellcheck="false"></textarea>
+    <div id="problems"></div>
+  </section>
+</main>
+
+<script type="module">
+import { readEdn, readText } from "../75-voice/kairotic/edn.mjs";
+import * as E from "../78-listen/kairotic/ear.mjs";
+import { readMidi } from "../78-listen/kairotic/midi.mjs";
+import { STREAMS } from "../78-listen/tests/streams.mjs";
+import * as A from "./kairotic/answer.mjs";
+
+const $ = (id) => document.getElementById(id);
+const listen = readEdn(await readText(new URL("../78-listen/listen.edn", import.meta.url)));
+const fileUrl = new URL("./strategies.edn", import.meta.url);
+let file = null, notes = [], answers = [], phrases = [];
+
+STREAMS.forEach((s, i) => $("stream").add(new Option(s.name + " (Study 78)", i)));
+$("stream").add(new Option("—", "other"));
+$("stream").value = "2";
+
+function answer() {
+  if (!file) return;
+  answers = A.duet(notes, listen, file);
+  phrases = E.hear(notes, listen).filter((e) => e.event === "phrase-end");
+  $("log").innerHTML = "";
+  answers.forEach((a, i) => {
+    const p = phrases[i], li = document.createElement("li");
+    const heard = p ? `${p.start}–${p.t} s · ${p.close} · ${p["key-recent"].tonic} ${p["key-recent"].scale} · ${p.density}/s` + (p.match ? ` · ♪ line ${p.match.line}` : "") : "";
+    li.innerHTML = `<span class="why">${heard}</span> → <span class="s">${a.strategy}</span> (${a.engine}, ${a.notes.length} notes` +
+      (a.candidates.length > 1 ? `; of ${a.candidates.join(", ")}` : "") + `)` +
+      (a.sing ? ` <span class="sing">«${a.sing.text}»</span>` : "") + `<br><span class="why">${a.why}</span>`;
+    $("log").append(li);
+  });
+  draw();
+  window.kairoticAnswer = { file, notes, answers, phrases };
+}
+
+function draw() {
+  const cv = $("roll"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
+  const css = getComputedStyle(document.documentElement), col = (v) => css.getPropertyValue(v).trim();
+  g.clearRect(0, 0, W, H);
+  const all = [...notes, ...answers.flatMap((a) => a.notes)];
+  if (!all.length) return;
+  const t1 = Math.max(...all.map((n) => n.t + n.dur)) + 0.5;
+  const lo = Math.min(...all.map((n) => n.midi)) - 2, hi = Math.max(...all.map((n) => n.midi)) + 2;
+  const x = (t) => 10 + (W - 20) * t / t1, y = (m) => 24 + (H - 34) * (hi - m) / (hi - lo);
+  g.font = "11px sans-serif";
+  for (const a of answers) { g.fillStyle = col("--answer"); g.fillText(a.strategy + (a.sing ? " «" + a.sing.text + "»" : ""), x(a.t), 12); }
+  g.fillStyle = col("--note");
+  for (const n of notes) g.fillRect(x(n.t), y(n.midi) - 2, Math.max(2, x(n.t + n.dur) - x(n.t)), 4);
+  g.fillStyle = col("--answer");
+  for (const a of answers) for (const n of a.notes) g.fillRect(x(n.t), y(n.midi) - 2, Math.max(2, x(n.t + n.dur) - x(n.t)), 4);
+}
+
+function check(c) {
+  const problems = [];
+  if (!Array.isArray(c.strategies)) return [":strategies is not a vector"];
+  c.strategies.forEach((s, i) => {
+    const name = s.id ? `:${s.id}` : `strategy ${i + 1}`;
+    if (!s.id) problems.push(`${name} has no :id`);
+    if (!s.when || typeof s.when !== "object") problems.push(`${name} has no :when`);
+    if (!s.do || !A.ENGINES[s.do.engine]) problems.push(`${name}: no engine :${s.do && s.do.engine} (${Object.keys(A.ENGINES).map((e) => ":" + e).join(" ")})`);
+  });
+  if (c.chooser && c.chooser.otherwise && !A.ENGINES[c.chooser.otherwise]) problems.push(`:otherwise :${c.chooser.otherwise} is not an engine`);
+  return problems;
+}
+
+function edited() {
+  try {
+    const c = readEdn($("edit").value), problems = check(c);
+    $("problems").textContent = problems.map((p) => "✗ " + p).join("\n");
+    if (problems.length) return;
+    file = c; answer();
+  } catch (e) { $("problems").textContent = "✗ " + (e.message || e); }
+}
+async function loadFile() { $("edit").value = await readText(fileUrl); edited(); }
+
+function useStream(i) { notes = STREAMS[i].notes.map((n) => ({ ...n })); $("status").textContent = `${notes.length} notes made in Study 78`; answer(); }
+
+$("openMidi").onclick = () => $("midi").click();
+$("midi").onchange = async () => {
+  const f = $("midi").files[0]; if (!f) return;
+  try { notes = readMidi(new Uint8Array(await f.arrayBuffer())); $("stream").value = "other"; $("status").textContent = `${f.name}: ${notes.length} notes`; answer(); }
+  catch (e) { $("status").textContent = e.message || String(e); }
+};
+
+// play: the notes as a soft triangle on the left, the answers as a sine on the right
+let ac = null, playing = [];
+$("play").onclick = () => {
+  if (playing.length) { playing.forEach((o) => o.stop()); playing = []; $("play").textContent = "▶ play with the answers"; return; }
+  ac = ac || new AudioContext();
+  const t0 = ac.currentTime + 0.1;
+  const voice = (n, type, pan, gain) => {
+    const o = ac.createOscillator(), g = ac.createGain(), p = ac.createStereoPanner();
+    o.type = type; o.frequency.value = 440 * Math.pow(2, (n.midi - 69) / 12); p.pan.value = pan;
+    const v = gain * ((n.vel || 64) / 127), a = t0 + n.t, b = a + Math.max(0.05, n.dur);
+    g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(v, a + 0.02); g.gain.setTargetAtTime(0, b, 0.1);
+    o.connect(g).connect(p).connect(ac.destination); o.start(a); o.stop(b + 0.6); playing.push(o);
+  };
+  notes.forEach((n) => voice(n, "triangle", -0.4, 0.12));
+  answers.forEach((a) => a.notes.forEach((n) => voice(n, "sine", 0.4, 0.16)));
+  $("play").textContent = "■ stop";
+  const end = Math.max(...[...notes, ...answers.flatMap((a) => a.notes)].map((n) => n.t + n.dur)) + 0.8;
+  setTimeout(() => { playing = []; $("play").textContent = "▶ play with the answers"; }, end * 1000);
+};
+
+$("stream").onchange = () => { if ($("stream").value !== "other") useStream(+$("stream").value); };
+$("edit").oninput = edited;
+$("reset").onclick = loadFile;
+useStream(2);
+await loadFile();
+window.kairoticReady = true;
+</script>
