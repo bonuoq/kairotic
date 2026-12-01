@@ -17,6 +17,17 @@
   leaps fewer than Bach's). Study 71: `deck-lines.json` (`continuo`, `continuo-plain` with one draw of the eighths,
   `continuo-best` the best of 8 whole realizations; 10 each, 4 controls of each kind), "eighths by the judge of lines"
   on the page. `@kairotic/cac` 0.16.27 (its pin).
+- **Study 80 · answer: strategies as data** (#536, point 8). A strategy is an EDN map (`strategies.edn`): `:when`
+  (tests on the fields of Study 78's events: a value, nil, `:any`, `[:< x]`, `[:between a b]`, `[:in …]`, nested maps
+  going into the event's), `:do` (an engine and its arguments), `:weight`, `:priority`, `:repeat` and `:why` in words.
+  `kairotic/choose.mjs`: the chooser takes the strategies that hold with the highest priority, picks by weight with a
+  seeded random, never the same twice in a row unless it may, and `:otherwise` when none holds. `kairotic/answer.mjs`:
+  small engines that stay in the scale the ear heard — `:ison` (the tonic and its fifth under the phrase), `:echo`,
+  `:mirror` (by steps of the scale), `:close` (an open phrase brought home by step), `:line` (the next line of a
+  melody of `listen.edn`, in the transposition played, with its words to sing), `:silence` — the door through which
+  aoidos's imitation, continuo's realize and the voice will come. `answerer()` live and `duet()` at once give the
+  same answers. Seven strategies to start with; the page answers Study 78's streams or a MIDI file, plays both, and
+  says why each answer was chosen. The work's agent (point 7) will edit this file between phrases.
 - **Study 77 · haiku: Japanese scales by tetrachords** (#536). `systems/japanese.edn`, after Koizumi Fumio (1958): a
   tetrachord two nuclear tones a fourth apart and one inner tone, min'yō (a minor 3rd above the lower), miyako-bushi
   (a minor 2nd), ritsu (a major 2nd) and ryūkyū (a major 3rd); a scale two of them disjunct — min'yō, in

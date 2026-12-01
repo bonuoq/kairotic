@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 80 · answer · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../index.html" style="width:1280px;height:900px;border:0"></iframe>
+<script type="module">
+// The study's page in a frame: the haiku stream answered line by line, sung; another stream chosen; a strategy's
+// weight edited and the notes answered again; a strategy with no engine reported; the file reloaded.
+const results = [], errors = [];
+const is = (what, ok) => results.push([what, !!ok]);
+const frame = document.getElementById("page");
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+const w = frame.contentWindow, d = frame.contentDocument;
+w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+const wait = async (ok, ms = 20000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 50)); } return false; };
+const ans = () => w.kairoticAnswer.answers;
+try {
+  is("the page loads strategies.edn and answers the haiku stream", await wait(() => w.kairoticReady && w.kairoticAnswer));
+  const ed = d.getElementById("edit");
+  is("strategies.edn shown", ed.value.includes(":id :next-line"));
+  is("3 · haiku: the first three lines answered by the next, with words", ans().slice(0, 3).every((a) => a.strategy === "next-line" && a.sing));
+  is("the answers listed, the words shown", d.querySelectorAll("#log li").length === ans().length && d.getElementById("log").textContent.includes("«kawazu tobikomu»"));
+  const sel = d.getElementById("stream"); sel.value = "1"; sel.dispatchEvent(new w.Event("change"));
+  is("2 · in-abiertas: its open phrases brought home", ans().filter((a, i) => w.kairoticAnswer.phrases[i].close === "open").every((a) => a.strategy === "bring-home"));
+  ed.value = ed.value.replace(":id :bring-home\n   :when {:event :phrase-end :close :open :density [:< 4]}", ":id :bring-home\n   :when {:event :phrase-end :close :never}");
+  ed.dispatchEvent(new w.Event("input"));
+  is("bring-home made never to hold: the open phrases answered otherwise", ans().every((a) => a.strategy !== "bring-home"));
+  ed.value = ed.value.replace(":engine :mirror", ":engine :fugue");
+  ed.dispatchEvent(new w.Event("input"));
+  is("a strategy with no such engine reported", d.getElementById("problems").textContent.includes("no engine :fugue"));
+  d.getElementById("reset").click();
+  is("the file reloaded: open phrases brought home again", await wait(() => d.getElementById("problems").textContent === "" && ans().some((a) => a.strategy === "bring-home")));
+} catch (e) { errors.push(String(e.message || e)); }
+for (const e of errors) results.push(["no error: " + e, false]);
+const bad = results.filter((r) => !r[1]);
+window.kairoticResults = { total: results.length, failed: bad.map((r) => r[0]) };
+document.getElementById("out").textContent = `${results.length - bad.length} / ${results.length} passed\n\n` +
+  results.map(([w, ok]) => (ok ? "  ok   " : "  FAIL ") + w).join("\n");
+</script>
