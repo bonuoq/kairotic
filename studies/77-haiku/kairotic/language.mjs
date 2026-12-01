@@ -80,6 +80,14 @@ export function check(lang, schema) {
     if (m.strong !== undefined && !M.strong.includes(m.strong)) problems.push(`metre :${name}: no :strong :${m.strong}`);
     for (const p of m.prefer || []) for (const pk of Object.keys(p)) if (!M.prefer.includes(pk)) problems.push(`metre :${name}: no preference :${pk}`);
   }
+  const RD = schema.reading, readings = (lang.lines && lang.lines.readings) || {};
+  for (const [name, r] of Object.entries(readings)) {
+    for (const rk of Object.keys(r)) if (!RD.keys.includes(rk)) problems.push(`reading :${name}: an unknown key :${rk}`);
+    if (r.slots != null && !(r.slots > 0)) problems.push(`reading :${name}: :slots is not a number`);
+    if (r.rests !== undefined && !RD.rests.includes(r.rests)) problems.push(`reading :${name}: no :rests :${r.rests}`);
+  }
+  const def = lang.lines && lang.lines["default-reading"];
+  if (def !== undefined && !readings[def]) problems.push(`:lines :default-reading :${def} is not one of its readings`);
   return problems;
 }
 

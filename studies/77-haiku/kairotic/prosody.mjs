@@ -8,16 +8,18 @@
 //   results as Study 74's prosody.mjs had for Greek (tests/engine.mjs checks them against it, kept unchanged in
 //   tests/reference/).
 //
-// (step 2 reads :unit :syllable and :weight :quantity — Greek; morae come with Japanese in step 3)
+// (:unit :syllable with :weight :quantity is read here — Greek; :unit :mora by morae.mjs — Japanese, step 3)
+import { moraProsodyOf } from "./morae.mjs";
 
 const asSet = (x) => new Set(Array.isArray(x) ? x : x == null ? [] : [x]);
 const charsOf = (x) => new Set(typeof x === "string" ? [...x] : Array.isArray(x) ? x : []);
 const escape = (c) => c.replace(/[\\\]\[^\-]/g, "\\$&");
 
 export function prosodyOf(lang) {
-  if (lang.unit !== "syllable") throw new Error(`the engine reads syllables yet, not :${lang.unit} (step 3)`);
+  if (lang.unit === "mora") return moraProsodyOf(lang);
+  if (lang.unit !== "syllable") throw new Error(`the engine reads syllables and morae, not :${lang.unit}`);
   const T = lang.text || {}, Y = lang.syllabify || {}, W = lang.weight || {}, Ln = lang.lines || {};
-  if (W.kind !== "quantity") throw new Error(`the engine reads quantities yet, not :${W.kind} (step 3)`);
+  if (W.kind !== "quantity") throw new Error(`a language of syllables is weighed by quantity, not :${W.kind}`);
 
   // ─── the text: classes of letters, marks, punctuation ───
   const classes = Object.fromEntries(Object.entries(T.classes || {}).map(([k, v]) => [k, charsOf(v)]));

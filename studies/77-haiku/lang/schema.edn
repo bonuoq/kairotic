@@ -73,7 +73,8 @@
   {:doc "what a line is: metres, or counts of units"
    :keys {:metres {:doc "metres by name (see :metre below)"}
           :counts {:doc "forms by counts of units per line (haiku [5 7 5])"}
-          :readings {:doc "ways a counted line is read in time (Bekku's eight slots, morae as they are)"}
+          :readings {:doc "ways a counted line is read in time (Bekku's eight slots, morae as they are): see :reading below"}
+          :default-reading {:doc "the reading used when none is asked for"}
           :end {:doc "the last unit of a line: how long"}
           :merges {:doc "merges a line may make to scan (synizesis)"}}
    :rules {:merges #{:name :vowel :before :in-word :no-coda :is :only-if-needed}}}
@@ -81,6 +82,9 @@
   :phonemes {:doc "per pronunciation: letters and nuclei → the voice's phonemes (Study 75)"}}
 
  ;; a metre in :lines :metres
+ ;; a reading in :lines :readings
+ :reading {:keys #{:name :slots :beat :rests} :rests #{:end}}
+
  :metre {:keys #{:name :bar :feet :prefer :doubtful :strong :fill}
          :elements #{:L :S :X}
          :doubtful #{:by-nature}

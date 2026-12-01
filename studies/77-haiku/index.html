@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 /* Study 77 · a language as data: a language file and the schema it is checked against, side by side; edit the
-   language and the check runs again. (Step 1 of discussion #536; the engine, Japanese and the haiku follow.) */
+   language and the check runs again. (Discussion #536: the schema, step 1; the engine, step 2; Japanese and the haiku, step 3.) */
 :root { --paper: #eef1f4; --sheet: #f8f9fb; --ink: #1b2430; --ink-soft: #5a6676; --rule: #c3ccd6; --box: #fff;
         --accent: #2f55d4; --error: #b42318; --ok: #2e7d4f;
         --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
@@ -41,7 +41,7 @@ select, button { font: inherit; }
 </header>
 
 <main>
-  <p><label>Language <select id="lang"><option value="grc">grc · Ancient Greek (polytonic)</option></select></label>
+  <p><label>Language <select id="lang"><option value="ja">ja · Japanese (Tokyo)</option><option value="grc">grc · Ancient Greek (polytonic)</option></select></label>
      <button id="reset">Reload the file</button></p>
   <div class="row">
     <section>
@@ -58,7 +58,7 @@ select, button { font: inherit; }
     <h2>A text read by the engine with this language</h2>
     <p><label>Metre <select id="metre"></select></label>
        <label><input type="checkbox" id="longer" checked> the last unit held longer</label></p>
-    <textarea id="text" spellcheck="false" style="height:6em">ἄνδρα μοι ἔννεπε, Μοῦσα, πολύτροπον, ὃς μάλα πολλὰ</textarea>
+    <textarea id="text" spellcheck="false" style="height:6em"></textarea>
     <pre class="file" id="read" style="height:auto;min-height:8em"></pre>
   </section>
 </main>
@@ -74,8 +74,11 @@ const schema = readEdn(schemaText);
 $("schema").textContent = schemaText;
 
 let included = {};
+// (the text each language opens with: Bashō, «furu ike ya»; Odyssey 1.1)
+const TEXTS = { ja: "furu ike ya\nkawazu tobikomu\nmizu no oto", grc: "ἄνδρα μοι ἔννεπε, Μοῦσα, πολύτροπον, ὃς μάλα πολλὰ" };
 async function load() {
   const url = languageUrl($("lang").value);
+  $("text").value = TEXTS[$("lang").value] || "";
   $("path").textContent = `lang/${$("lang").value}.edn`;
   const text = await readText(url);
   $("edit").value = text;
@@ -110,16 +113,26 @@ function read(lang) {
     if ([...sel.options].map((o) => o.value).join() !== ids.join()) {
       const was = sel.value;
       sel.innerHTML = ids.map((id) => `<option value="${id}">${E.METRES[id].name}</option>`).join("");
-      sel.value = ids.includes(was) ? was : ids.includes("hexameter") ? "hexameter" : ids[0];
+      const def = (current.lines || {})["default-reading"];
+      sel.value = ids.includes(was) ? was : ids.includes("hexameter") ? "hexameter" : ids.includes(def) ? def : ids[0];
     }
-    out.textContent = E.readText($("text").value).map((line) => {
+    const lines = E.readText($("text").value);
+    const body = lines.map((line) => {
       const sc = E.scan(line, sel.value);
-      if (!sc.ok) return `${line.text}\n  (does not scan as ${E.METRES[sel.value].name})`;
+      if (!sc.ok) return `${line.text}\n  (does not fit ${E.METRES[sel.value].name})`;
       const units = E.timeOf(line, sc, { lastLonger: $("longer").checked });
-      return `${line.text}\n  ${E.scansionText(sc)}\n  ` +
-        units.map((u) => `${u.strong ? "|" : ""}${u.text}${u.accent ? "(" + u.accent + ")" : ""}:${u.beats}`).join(" ") +
-        `\n  ${units.reduce((a, u) => a + u.beats, 0)} beats`;
-    }).join("\n\n");
+      // (morae: each with its pitch, H or L, ? where its word's kernel is not settled; ꜜ after the kernel)
+      const unit = (u) => u.rest ? `rest:${u.beats}` : `${u.strong ? "|" : ""}${u.text}${u.pitch !== undefined ? "(" + (u.pitch || "?") + (u.accent === "kernel" ? "ꜜ" : "") + ")" : u.accent ? "(" + u.accent + ")" : ""}:${u.beats}`;
+      return `${line.text}\n  ${E.scansionText(sc)}\n  ` + units.map(unit).join(" ") + `\n  ${units.reduce((a, u) => a + u.beats, 0)} beats`;
+    });
+    // a language counted in morae: the form's counts, and the words whose accent waits to be checked
+    if (E.form) {
+      const f = E.form(lines, "haiku");
+      body.unshift(`haiku 5-7-5: ${f.counts.join("-")} ${f.ok ? "✓" : "✗"}`);
+      const words = lines.flatMap((l) => l.words).filter((w) => !w.particle);
+      body.push("accents: " + words.map((w) => `${w.text} [${w.kernel === null ? "?" : w.kernel}] ${w.status || ""}${w.source ? " — " + w.source : ""}`).join("\n         "));
+    }
+    out.textContent = body.join("\n\n");
   } catch (e) { out.textContent = "✗ " + (e.message || e); }
 }
 for (const id of ["text", "metre", "longer"]) $(id).addEventListener(id === "text" ? "input" : "change", () => read());
