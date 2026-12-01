@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **Study 79 · wavescape: the tonal shape of every stretch of a piece** (#554). `kairotic/wavescape.mjs`, pure logic:
+  notes (`{t dur midi}`: made here, a Bach chorale of the corpus one phrase after another, or a MIDI file) cut into
+  segments (a beat, or half a second; longer by whole units past `:max`, 64), the pitch classes weighed by the time
+  they sound, and for every stretch of every length the Fourier coefficients of the `fourier` box of @kairotic/theory
+  (same sums, same phase), at once by prefix sums: n(n+1)/2 cells. Drawn in SVG as a triangle of diamonds, the hue the
+  phase and the strength the magnitude, smoothed by a blur clipped to the triangle; the notes under it; f5 large, f3
+  and f4 beside it (click to swap); pointing at a stretch reads it. Everything theoretical is in `tonal.edn`, edited
+  beside it: the pitch-class space (`:edo`, `:names`), weighting, segments, the coefficients drawn, how strong a
+  magnitude looks, and the prototypes that name a phase — sets in every transposition, or key profiles as
+  `{:weights […]}` (Temperley's Kostka–Payne profiles for f5, which name the key the edition gives for 332 of the 370
+  chorales, where bare scales name 58%; triads and augmented triads for f3; diminished and dominant sevenths for f4),
+  with a `:tolerance` for phases that cannot be told apart (a minor key and the major a tone below it on f5). Tests:
+  24 / 24.
 - **The judge of lines** (Study 76, #353). The listener hears moves Bach would not make. At the eighths our lines keep
   the voice-leading rules as his do (parallels 0.2 against 0.3 per 100 quarters, dissonances neither note explains
   0.2 against 0.2), but under a model of his lines ours cost 4.2 bits a note against his 3.3. `line.mjs`: each inner
