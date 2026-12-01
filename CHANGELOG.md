@@ -13,6 +13,13 @@
   aoidos's imitation, continuo's realize and the voice will come. `answerer()` live and `duet()` at once give the
   same answers. Seven strategies to start with; the page answers Study 78's streams or a MIDI file, plays both, and
   says why each answer was chosen. The work's agent (point 7) will edit this file between phrases.
+- **The grand staff: clef changes, and voices merged into chords** (discussion #380). A long passage in the other
+  register — most of a staff's notes needing two or more ledger lines there and fewer on the other clef, for `{:long 2}`
+  measures or more — changes that staff's clef (`<clef>` at the start of the bar, and back after it); a short one still
+  crosses. In the closed score and the grand staff, where a staff holds more than two voices, those moving together in
+  a measure become chords in the highest one's layer, the others silent there (`{:merge false}` keeps every layer).
+  `kairotic.mt` writes a measure's `:clef` as a clef change; a MEI written through a lens that merged voices keeps the
+  tree whole in its EDN (`:tree`), so it still reads back as the same tree.
 - **Study 77 · haiku: Japanese scales by tetrachords** (#536). `systems/japanese.edn`, after Koizumi Fumio (1958): a
   tetrachord two nuclear tones a fourth apart and one inner tone, min'yō (a minor 3rd above the lower), miyako-bushi
   (a minor 2nd), ritsu (a major 2nd) and ryūkyū (a major 3rd); a scale two of them disjunct — min'yō, in
