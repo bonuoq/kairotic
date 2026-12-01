@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **The judge of lines** (Study 76, #353). The listener hears moves Bach would not make. At the eighths our lines keep
+  the voice-leading rules as his do (parallels 0.2 against 0.3 per 100 quarters, dissonances neither note explains
+  0.2 against 0.2), but under a model of his lines ours cost 4.2 bits a note against his 3.3. `line.mjs`: each inner
+  and bass voice as moves (interval, length, beat), costed by how often Bach makes them after the two before
+  (`line-tables.mjs`, counted by `studies/_shared/chorales/tools/lines.mjs` on the chorales but every fifth);
+  `lineBits`. `realize.mjs`' `bestOf(phrase, make, {draws})`: of several draws with their eighths, the one whose lines
+  cost the least. Study 71: `deck-best.json` (`continuo-ends` one draw, `continuo-ends-best` and `bach-bass-best` the
+  best of 8; 30 each), chosen on the page as "best of 8 · with eighths". In it our lines cost 4.37 bits a note in one
+  draw and 3.20 as the best of 8 (Bach's 3.2).
 - **Study 77 · haiku: the inner rhythm as a tree** (#536, step 4). `kairotic/rhythm.mjs`: `rhythmOf(E, text, {metre,
   pitches})` writes what the engine times as the tree's own format — a `:voice`, one `:measure` a line, its meter the
   line's eighths (a short or a mora one) grouped by its feet, by the reading's beats or by the metre's `:groups`, and
