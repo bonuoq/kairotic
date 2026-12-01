@@ -23,7 +23,8 @@ How to edit, select, play and draw in the patch. (It used to be the line under t
   score by default (each voice on its staff, from the highest to the lowest, its clef by its range), `(lens :b3 :closed)`
   the closed score (SA on a treble staff, TB on a bass one), `(lens :b3 :grand)` a keyboard's grand staff (a voice
   crossing to the other staff where it needs to); the tree itself does not change, and its MEI is written through the
-  same lens.
+  same lens. By hand: `(lens-at! :b3 "n12" "lower")` puts a note on a staff; `(fix-lens! :b3)` freezes what the lens
+  does now as an edition (the notes added later placed live; `(lens-status :b3)` says how many).
 
 ## Canvas
 

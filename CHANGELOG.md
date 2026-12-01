@@ -17,6 +17,13 @@
   leaps fewer than Bach's). Study 71: `deck-lines.json` (`continuo`, `continuo-plain` with one draw of the eighths,
   `continuo-best` the best of 8 whole realizations; 10 each, 4 controls of each kind), "eighths by the judge of lines"
   on the page. `@kairotic/cac` 0.16.27 (its pin).
+- **Hand corrections, and a lens fixed as an edition** (discussion #380). A lens's parameters carry its corrections by
+  note `:id`: `{:at {"n12" "lower"}}` draws that note (or the chord it begins) on that staff whatever the lens decides —
+  `(lens-at! :b3 "n12" "lower")`, each lens its own, the tree unchanged. `(fix-lens! :b3)` freezes what the lens does
+  now: every note's staff in `:at`, every clef change in `:clefs`, the step of the history in `:fixed`; the tree's notes
+  get `:id`s first if they have none. Edited afterwards, the notes it fixed keep their place and its clefs stay; notes
+  added later are placed by the live lens, and `(lens-status :b3)` says "grand · fixed at step 42 · 3 notes not fixed".
+  `ln/fix`, `ln/unfixed`.
 - **Study 80 · answer: strategies as data** (#536, point 8). A strategy is an EDN map (`strategies.edn`): `:when`
   (tests on the fields of Study 78's events: a value, nil, `:any`, `[:< x]`, `[:between a b]`, `[:in …]`, nested maps
   going into the event's), `:do` (an engine and its arguments), `:weight`, `:priority`, `:repeat` and `:why` in words.
