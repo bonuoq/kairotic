@@ -5,7 +5,7 @@
 <pre id="out">Running…</pre>
 <iframe id="page" src="../index.html" style="width:1280px;height:900px;border:0"></iframe>
 <script type="module">
-// The study's page in a frame: Greek and the schema shown, the check passing, Odyssey 1.1 read by the engine; an
+// The study's page in a frame: Japanese first (the haiku, its pitches, the accents to check), then Greek and the schema shown, the check passing, Odyssey 1.1 read by the engine; an
 // edit of a rule read again; an edit that breaks the file reported, the file reloaded.
 const results = [], errors = [];
 const is = (what, ok) => results.push([what, !!ok]);
@@ -15,11 +15,17 @@ const w = frame.contentWindow, d = frame.contentDocument;
 w.addEventListener("error", (e) => errors.push(String(e.message || e)));
 const wait = async (ok, ms = 20000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 50)); } return false; };
 try {
-  is("the page loads Greek and the schema", await wait(() => w.kairoticReady));
+  is("the page loads a language and the schema", await wait(() => w.kairoticReady));
   const ed = d.getElementById("edit"), pr = d.getElementById("problems");
+  const rd = d.getElementById("read");
+  is("Japanese first: the haiku read in Bekku's slots, 5-7-5", ed.value.includes("{:language/id :ja") && pr.className === "ok" &&
+     rd.textContent.includes("haiku 5-7-5: 5-7-5 ✓") && rd.textContent.includes("fu ru | i ke | ya · | · ·") && rd.textContent.includes("to(Hꜜ):1"));
+  is("each word's accent listed with how sure it is and its source", rd.textContent.includes("kawazu [0] predicted") && rd.textContent.includes("tobikomu [3] checked"));
+  const lsel = d.getElementById("lang");
+  lsel.value = "grc"; lsel.dispatchEvent(new w.Event("change"));
+  is("Greek chosen", await wait(() => ed.value.includes("{:language/id :grc") && pr.className === "ok"));
   is("the language file shown as EDN", ed.value.includes("{:language/id :grc") && d.getElementById("schema").textContent.includes(":sections"));
   is("Greek fits the schema", pr.className === "ok");
-  const rd = d.getElementById("read");
   is("Odyssey 1.1 read by the engine: five dactyls and a spondee, 24 beats", rd.textContent.includes("– ⏑ ⏑ | – ⏑ ⏑ | – ⏑ ⏑ | – ⏑ ⏑ | – ⏑ ⏑ | – –") && rd.textContent.includes("24 beats"));
   ed.value = ed.value.replace(":beats {:short 1 :long 2}", ":beats {:short 1 :long 3}");
   ed.dispatchEvent(new w.Event("input"));
