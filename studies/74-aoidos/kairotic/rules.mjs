@@ -15,7 +15,7 @@
 import { mod, sign, keyOf, codeOf3, codeDegree, codeAlter, localOf, localNote, FIG_CLASS, CLASS_FIG, isDominant, degreeOf, degreeIn, codeOf, parseKey, guessKey } from "./tonal.mjs";
 import { melodicParts, verticalParts, total, choose, temperature, defaultWeights } from "./soft.mjs";
 import { functionOf, grammarErrors } from "./functions.mjs";
-import { roleCost, chordOfIntervals, bassMoveOf, moveClassOf, turnCost, dissonanceMapCost, beatOf3, beat3Cost, moveBeat3Cost } from "./continuo.mjs";
+import { roleCost, chordOfIntervals, bassMoveOf, moveClassOf, turnCost, lineCost, dissonanceMapCost, beatOf3, beat3Cost, moveBeat3Cost } from "./continuo.mjs";
 
 // ─── a time limit for the count ───
 // The exact count runs where it is asked — in a page, on its only thread —, and a long bass without figures in four
@@ -1081,6 +1081,19 @@ export const SOFT_BETWEEN = {
       if (beat) c += moveBeat3Cost(beat, m(t));
     }
     return { "bach-turns": weight * c };
+  } }),
+  /** an inner voice's line as Bach's, move by move in semitones (continuo.mjs' lineCost): each move costs −log of how
+   *  often his alto and tenor make it after the two before, on that beat — the judge of lines (Study 76, #353) made a
+   *  cost, so one draw sounds as the best of several did. */
+  "bach-lines": (N, { weight = 1 } = {}) => ({ id: "bach-lines", cost: ({ W, t, x }) => {
+    if (t < 1) return {};
+    let c = 0;
+    for (const i of [1, 2]) {
+      const s = (u) => (u === t ? N.semi(x[i]) : N.semi(W[i][u]));
+      const d = (u) => (u >= 1 ? s(u) - s(u - 1) : null);
+      c += lineCost(t >= 3 ? d(t - 2) : null, t >= 2 ? d(t - 1) : null, !!N.B[t].strong, d(t));
+    }
+    return { "bach-lines": weight * c };
   } }),
   /** where in the phrase the inner voices dissonate (continuo.mjs' dissonanceMapCost): a quarter whose alto or tenor
    *  dissonates against the bass, or does not, costs −log of how often Bach's do on that beat at that tenth of the

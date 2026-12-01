@@ -256,6 +256,7 @@ and `dissonance-map` (its dissonances by beat and place in the phrase, as Bach's
 `@kairotic/rules` 0.33.0: `bach-4` 1.11.0: `complete` 10, with `bare` 3 (a bare 5th or a 6th without its 3rd pays three times a root and its 3rd, the only two pitch classes Bach leaves).
 `@kairotic/rules` 0.34.0: `bach-4` 1.12.0: `figures`' `weak` 0.5 (a held or passing note off the chord asked, on a weak quarter, pays half a note off it: Bach's are mostly in his eighths).
 `@kairotic/rules` 0.35.0: `bach-4` 1.13.0: in a bar of three, `dissonance-map` and `bach-turns` shifted to Bach's rates by beat (`continuo.mjs`' `beatOf3`, `beat3Cost`, `moveBeat3Cost`, `BACH_DISSONANCE_BEAT3`, `BACH_INNER_MOVES_BEAT3`); nothing changes in 4/4.
+`@kairotic/rules` 0.36.0: `bach-lines` (an inner voice's move in semitones after its two before, as often as Bach's: `continuo.mjs`' `lineCost`, `BACH_INNER_LINES`), in the catalogue for a style to take; `bach-4` unchanged (its quarters already as likely as Bach's under the judge of lines).
 `@kairotic/rules` 0.31.0: `fromOuter`'s `licence` (a level below lets through what the quarters refuse: dissonances, passing and
 held notes, parallels); `continuo.mjs`' `kindOf`, `BACH_DEGREE_CHORD_KIND`.
 `@kairotic/rules` 0.30.0: `continuo.mjs`' `appliedOf`, `BACH_APPLIED` and `BACH_APPLIED_WRITTEN` (the applied dominants by target, kind and inversion, and Bach's figures for them).

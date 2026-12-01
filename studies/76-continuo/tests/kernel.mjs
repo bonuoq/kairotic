@@ -91,6 +91,18 @@ export async function run() {
     const r = C.rng(5), make = (rr) => { const x = C.realize(q, { r: rr, ends: "bach" }); return x.satb ? { ...x, lines: C.eighthsOf(q, x, { r: rr }).lines } : x; };
     const b = C.bestOf(q, make, { draws: 2, r });
     is("bestOf: of two draws with their eighths, the one whose lines cost the fewest bits", b.satb && b.drawn >= 1 && Number.isFinite(b.bits) && Math.abs(b.bits - Ln.lineBits(b.lines, n).bits) < 1e-9);
+    // (eighthsOf picks among draws of the eighths over the same quarters: over a few phrases, likelier Bach's than one draw)
+    const qs = phrases.filter((x) => x.lines && C.isHeldOut(x) && x.meter !== "3/4" && x.satb.length <= 9).slice(0, 6);
+    let one = 0, eight = 0, k = 0;
+    for (const p of qs) {
+      const rr = C.rng(11), x = C.realize(p, { r: rr });
+      if (!x.satb) continue;
+      const V = { voices: ["alto", "tenor", "bass"] }, m = p.satb.length;
+      one += Ln.lineBits(C.eighthsOf(p, x, { r: C.rng(3), draws: 1 }).lines, m, V).bits;
+      eight += Ln.lineBits(C.eighthsOf(p, x, { r: C.rng(3) }).lines, m, V).bits; k++;
+    }
+    is(`eighthsOf: the best of ${C.EIGHTHS_DRAWS} draws of the eighths by the judge of lines, as many as Bach's — ${(eight / k).toFixed(2)} bits a note against one draw's ${(one / k).toFixed(2)} (${k} phrases)`,
+       k >= 3 && eight < one && C.BACH_EIGHTHS_RATE.bass > 0.25);
   }
   return { results, notes };
 }

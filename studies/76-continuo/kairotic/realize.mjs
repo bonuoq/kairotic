@@ -132,13 +132,32 @@ function voicesOver(phrase, bass, B, out, { r, temp, weight, style }) {
  * any two lines, the soprano's eighths included. real: realize's ({satb, keys}). → {lines: {voice: [[onset, MIDI,
  * length]]}, figures} — or null where the phrase has no lines.
  */
-export function eighthsOf(phrase, real, { r = Math.random, temp = 1, bass = null } = {}) {
+export function eighthsOf(phrase, real, { r = Math.random, temp = 1, bass = null, draws = EIGHTHS_DRAWS, rate = EIGHTHS_RATE_WEIGHT } = {}) {
   if (!phrase.lines || !real || !real.satb) return null;
   // (cut at the phrase's last quarter: Bach writes its note longer, the frame has it a quarter)
   const n = phrase.satb.length, L = (v) => phrase.lines[v].filter(([on]) => on < n - 1e-6).map(([on, m, d]) => [on, m, Math.min(d, n - on)]);
   const given = { soprano: L("soprano"), ...(bass === "bach" ? { bass: L("bass") } : {}) };
-  return diminish({ satb: real.satb, strong: phrase.strong, keys: real.keys, lines: given, voices: ["bass", "tenor", "alto"].filter((v) => !given[v]), r, temp });
+  const voices = ["bass", "tenor", "alto"].filter((v) => !given[v]);
+  const draw = () => diminish({ satb: real.satb, strong: phrase.strong, keys: real.keys, lines: given, voices, r, temp });
+  if (draws <= 1) return draw();
+  // (several draws over the same quarters, the one whose lines are likeliest Bach's — the judge of lines, bits a note —
+  // with as many eighths as his: a draw is a few milliseconds where the quarters are a second or two, and picking among
+  // whole realizations, eight times slower, the listener heard; bits a note alone would pick the draws with fewest)
+  const want = voices.reduce((s, v) => s + (BACH_EIGHTHS_RATE[v] || 0), 0) * n;
+  const eighths = (x) => voices.reduce((s, v) => s + x.lines[v].filter(([on]) => Math.abs(on % 1) > 1e-6).length, 0);
+  let best = null;
+  for (let k = 0; k < draws; k++) {
+    const x = draw();
+    if (!x || !x.lines) continue;
+    const score = lineBits(x.lines, n, { voices }).bits + rate * Math.abs(eighths(x) - want);
+    if (!best || score < best.score) best = { x, score };
+  }
+  return best ? best.x : null;
 }
+/** How many draws of the eighths eighthsOf picks among, and the bits a note each eighth more or fewer than Bach's costs. */
+export const EIGHTHS_DRAWS = 8, EIGHTHS_RATE_WEIGHT = 0.15;
+/** Bach's eighths off the beat, a quarter, in each voice (the chorales but every fifth, phrases.json's lines). */
+export const BACH_EIGHTHS_RATE = { alto: 0.275, tenor: 0.292, bass: 0.307 };
 
 /**
  * The best of several draws by the judge of lines (line.mjs): `make(r)` draws a realization with its eighths ({satb,

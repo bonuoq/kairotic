@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- **The judge of lines over the eighths, one draw as good as the best of eight** (#353: in Study 71 the best of 8
+  whole realizations by the judge of lines passed as Bach's far more often — found 21 of 47 against one draw's 22 of
+  32, p ≈ 0.03 — but is eight times slower, too slow for the cac box). Where the gain is: our quarters are already as
+  likely as Bach's under the judge (alto and tenor 3.13 bits a note on 30 held-out phrases, Bach's 3.24); with their
+  eighths ours cost 4.04 against his 3.36. So Study 76's `eighthsOf` now draws the eighths 8 times over the same
+  quarters (a draw is ~3 ms) and keeps the one whose lines cost the fewest bits a note, plus 0.15 a bit for each eighth
+  more or fewer than Bach's (`BACH_EIGHTHS_RATE`, a quarter: alto 0.28, tenor 0.29, bass 0.31) — bits a note alone
+  pick the draws with fewest eighths. `draws: 1` gives one draw, as before. On Study 71's new deck: ours 3.25 bits a
+  note and 0.83 eighths a quarter (Bach's 3.20 and 0.89), one draw of the eighths 3.73 and 0.45, the best of 8 whole
+  realizations 3.19 and 0.57. `@kairotic/rules` 0.36.0: `bach-lines` (an inner voice's move in semitones after its
+  two before, as often as Bach's: `continuo.mjs`' `lineCost`, `BACH_INNER_LINES`, counted by
+  `tools/continuo.mjs`), in the catalogue; not in `bach-4`, whose quarters it barely moves (3.13 → 3.00 bits, the
+  leaps fewer than Bach's). Study 71: `deck-lines.json` (`continuo`, `continuo-plain` with one draw of the eighths,
+  `continuo-best` the best of 8 whole realizations; 10 each, 4 controls of each kind), "eighths by the judge of lines"
+  on the page. `@kairotic/cac` 0.16.27 (its pin).
 - **Study 77 · haiku: Japanese scales by tetrachords** (#536). `systems/japanese.edn`, after Koizumi Fumio (1958): a
   tetrachord two nuclear tones a fourth apart and one inner tone, min'yō (a minor 3rd above the lower), miyako-bushi
   (a minor 2nd), ritsu (a major 2nd) and ryūkyū (a major 3rd); a scale two of them disjunct — min'yō, in
