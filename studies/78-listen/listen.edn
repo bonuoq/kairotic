@@ -1,0 +1,39 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 78 · listen — what the ear is told to listen for (discussion #536, point 5).
+;; Every threshold is here, not in the code: edit it and the same notes are heard again.
+;; Times in seconds, pitches in semitones, the scales as semitones above their tonic.
+{:listen/id :haiku
+
+ ;; when a phrase is over
+ :phrase {:rest 0.8          ; a silence this long after the last sound ends a phrase
+          :breath 0.25       ; a shorter one only after a long note (see :long)
+          :gap 2.0           ; …or this long from the last onset to the next, whatever the pedal held
+          :long 2.2          ; a long note: this many times the phrase's usual gap between onsets…
+          :long-min 0.6      ; …and at least this long
+          :min-notes 2}      ; fewer notes than this are not a phrase (a stray sound joins the next)
+
+ ;; the scales a key may be in; the first ones listed win a tie
+ :scales {:yo [0 2 5 7 9]    ; D E G A B on D
+          :in [0 1 5 7 8]}   ; E F A B C on E (miyako-bushi)
+
+ ;; how a key is found: the notes' durations in the scale, the tonic heard as final and as long
+ :key {:recent 3             ; the phrases the running key is heard over (the last one counts most)
+       :decay 0.6            ; each phrase before the last counts this much of the one after it
+       :final 0.5            ; the phrase's last note counts this many more times its duration
+       :tonic 0.15           ; how much the tonic's share of the duration adds to a key's score
+       :missing 0.04         ; how much each degree of the scale never heard takes away
+       :sure 0.5             ; a key change is told only this sure and later
+       :margin 0.12}         ; the margin over the next key at which the ear is fully sure
+
+ ;; how a phrase ends
+ :close {:on [0 7]         ; a close: the last note on the tonic or its fifth (semitones above the tonic)…
+         :step true          ; …reached by step (from the next degree of the scale, above or below)…
+         :held 1.5}          ; …and held: this many times the phrase's usual gap between onsets, or :long-min
+
+ ;; the melodies to listen for, each line on its own; matched by its intervals (in any octave, any transposition)
+ :match {:sure 0.75          ; a line is heard if this share of its intervals are there in order…
+         :held true          ; …and it ends where a line ends: on a held note (as :close :held) or the phrase's last
+         :min-notes 4}
+ :melodies {:haiku [[64 65 69 69 71]           ; fu ru i ke ya
+                    [71 72 71 69 65 69 71]     ; ka wa zu to bi ko mu
+                    [69 65 64 65 64]]}}        ; mi zu no o to

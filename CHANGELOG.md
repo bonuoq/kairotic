@@ -4,6 +4,18 @@
 
 - **Study 71: the eighths and 3/4 decks drawn again on #553** (the bass moving with the tune: `follow`, the bass's move
   given the soprano's, as Bach's). The answers to the earlier draws are counted apart.
+- **Study 78 · listen: hearing, summed up phrase by phrase** (#536, point 5). `kairotic/ear.mjs`, pure logic: notes
+  in (`{t dur midi vel}`: made here, from a MIDI file — `kairotic/midi.mjs`, the sustain pedal held as it sounds — or
+  a recording Basic Pitch transcribes, Study 73), and when a phrase is over an event out, as EDN: start, length, the
+  rest before it, density, register, velocity and its trend, pulse (the usual gap between onsets and how even),
+  contour and shape, the last note and its degree, closed or open (on the tonic or its fifth, by step, held), the key
+  of the phrase and of the last three (Japanese *yo* and *in*, by the notes' durations in the scale, the tonic heard
+  as final), and the line of a melody listened for (the haiku's three, by their intervals in any transposition,
+  ending where a line ends); a `:key-change` event when the running key moves, sure enough. A phrase ends at a rest,
+  at a breath after a long note, or when the next onset is long in coming whatever the pedal held. Every threshold is
+  in `listen.edn`; nothing is learnt. Live (`note()` as each note ends, `at()` as time passes) and all at once
+  (`hear()`) give the same events. Six streams made in `tests/streams.mjs`, one for each recording asked for in #536.
+  Only phrase events, no running state (decided in #536).
 - **A bass that moves with the tune** (#353: the listener finds our bass against the soprano — in the trials found
   ours moved contrary 63% of the time against Bach's 57, leapt past a 3rd 39 against 29, ran in parallel 3rds, 6ths and
   10ths 9 against 13). Study 63's `under.mjs`: a `follow` cost (0.7 with `continuo`), the bass's move in semitones
