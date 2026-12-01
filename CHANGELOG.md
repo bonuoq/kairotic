@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Study 71: the eighths and 3/4 decks drawn again on #553** (the bass moving with the tune: `follow`, the bass's move
+  given the soprano's, as Bach's). The answers to the earlier draws are counted apart.
 - **Study 78 · listen: hearing, summed up phrase by phrase** (#536, point 5). `kairotic/ear.mjs`, pure logic: notes
   in (`{t dur midi vel}`: made here, from a MIDI file — `kairotic/midi.mjs`, the sustain pedal held as it sounds — or
   a recording Basic Pitch transcribes, Study 73), and when a phrase is over an event out, as EDN: start, length, the
