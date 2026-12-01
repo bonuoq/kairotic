@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- **Study 74 · aoidos on Study 77's engine: melodies for the haiku** (#536, step 5). `aoidos({prosody, …})` and
+  `plan(text, metre, E)` take any language the prosody engine reads (Greek's by default). The accent's costs and hard
+  rules, and `judgeAccent`, read the kinds the language file gives instead of Greek's names: `:rise` (acute-rise),
+  `:peak`, `:fall-within` (circumflex-fall, and its second note), `:fall-after` (after-accent; `:level-half` the same
+  note half) and `:no-fall-before-next` (grave). `grc.edn`'s kinds now say exactly what the code did (the circumflex
+  has no `:rise`; acute and circumflex `:fall-after`): Study 74's counts unchanged. Japanese: each mora's accent by
+  Tokyo's pattern — `rise` where the word's pitch goes up, `kernel`, `rise-kernel` (oto) — with the acute's logic.
+  A reading's rests (Bekku's) are kept out of the melody's beats, as `restAfter`. The haiku in E dorian: 2,121,853,395,932
+  melodies (strict 381,792,700,827); the engine's keeps the hard rules and 6 of its 8 accent rules; forty of its
+  melodies keep the accent more often than forty at random (188/320 against 121/320); the examiner finds imitation by
+  motion (38,852 comes at 0.3). Study 77's `melodyTree` writes a melody as a rhythm tree, each syllable on its notes
+  (a melisma divided) and the rests in place; its page sings the text in a mode, the engine's melody or another.
 - **Study 77 · haiku: the inner rhythm as a tree** (#536, step 4). `kairotic/rhythm.mjs`: `rhythmOf(E, text, {metre,
   pitches})` writes what the engine times as the tree's own format — a `:voice`, one `:measure` a line, its meter the
   line's eighths (a short or a mora one) grouped by its feet, by the reading's beats or by the metre's `:groups`, and

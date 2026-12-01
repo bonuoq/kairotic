@@ -63,13 +63,22 @@ select, button { font: inherit; }
     <h2 style="margin-top:12px">Its rhythm as a tree (paste it in a <code>tree</code> box's { })</h2>
     <pre class="file" id="tree" style="height:auto;min-height:3em;white-space:pre-wrap"></pre>
   </section>
+  <section id="melody" style="margin-top:16px">
+    <h2>Melodies for it (aoidos, Study 74, with this language's accent)</h2>
+    <p><label>Mode <select id="tonic"><option>C</option><option>D</option><option selected>E</option><option>F</option><option>G</option><option>A</option></select>
+       <select id="mode"><option>dorian</option><option>phrygian</option><option>lydian</option><option>mixolydian</option><option>aeolian</option><option>ionian</option></select></label>
+       <label><input type="checkbox" id="strict"> strict</label>
+       <button id="best">The engine's</button> <button id="another">Another</button></p>
+    <pre class="file" id="sung" style="height:auto;min-height:6em;white-space:pre-wrap"></pre>
+  </section>
 </main>
 
 <script type="module">
 import { readEdn, readText } from "../75-voice/kairotic/edn.mjs";
 import { check, mergeUnder, languageUrl, schemaUrl } from "./kairotic/language.mjs";
 import { prosodyOf } from "./kairotic/prosody.mjs";
-import { rhythmOf } from "./kairotic/rhythm.mjs";
+import { rhythmOf, melodyTree } from "./kairotic/rhythm.mjs";
+import { aoidos } from "../74-aoidos/kairotic/aoidos.mjs";
 
 const $ = (id) => document.getElementById(id);
 const schemaText = await readText(schemaUrl);
@@ -125,7 +134,7 @@ function read(lang) {
       if (!sc.ok) return `${line.text}\n  (does not fit ${E.METRES[sel.value].name})`;
       const units = E.timeOf(line, sc, { lastLonger: $("longer").checked });
       // (morae: each with its pitch, H or L, ? where its word's kernel is not settled; ꜜ after the kernel)
-      const unit = (u) => u.rest ? `rest:${u.beats}` : `${u.strong ? "|" : ""}${u.text}${u.pitch !== undefined ? "(" + (u.pitch || "?") + (u.accent === "kernel" ? "ꜜ" : "") + ")" : u.accent ? "(" + u.accent + ")" : ""}:${u.beats}`;
+      const unit = (u) => u.rest ? `rest:${u.beats}` : `${u.strong ? "|" : ""}${u.text}${u.pitch !== undefined ? "(" + (u.pitch || "?") + (/kernel/.test(u.accent || "") ? "ꜜ" : "") + ")" : u.accent ? "(" + u.accent + ")" : ""}:${u.beats}`;
       return `${line.text}\n  ${E.scansionText(sc)}\n  ` + units.map(unit).join(" ") + `\n  ${units.reduce((a, u) => a + u.beats, 0)} beats`;
     });
     // a language counted in morae: the form's counts, and the words whose accent waits to be checked
@@ -141,6 +150,29 @@ function read(lang) {
   } catch (e) { out.textContent = "✗ " + (e.message || e); }
 }
 for (const id of ["text", "metre", "longer"]) $(id).addEventListener(id === "text" ? "input" : "change", () => read());
+
+// a melody for the text: aoidos with the language read as edited, its accent costs by the language's kinds; the
+// engine's (temperature 0) or another (sampled at temperature 2); how it keeps the accent; its tree with the rests
+let A = null, seed = 1;
+const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+function sing(temp) {
+  const out = $("sung");
+  try {
+    const E = prosodyOf(current);
+    A = aoidos({ prosody: E, text: $("text").value, metre: $("metre").value, key: { tonic: $("tonic").value, mode: $("mode").value }, strict: $("strict").checked });
+    if (A.error) { out.textContent = "✗ " + A.error; return; }
+    const U = temp === 0 ? A.engine({ temp: 0 }) : A.engine({ temp, random: rand });
+    if (!U) { out.textContent = "no melody keeps the hard rules here"; return; }
+    const R = A.accentReport(U);
+    const lines = A.plan.lines.map((l, li) => A.syllables.map((y, s) => (y.line === li ? s : -1)).filter((s) => s >= 0)
+      .map((s) => `${A.syllables[s].text}${A.syllables[s].accent ? "(" + A.syllables[s].accent + ")" : ""} ${A.pitchesOf(U)[s].length ? A.notesOf(U).filter((x) => x.syl === s).map((x) => A.name(x.code)).join("-") : ""}`).join("  "));
+    out.textContent = `${A.count()} melodies keep the hard rules${A.strict ? " (strict)" : ""}\n\n` + lines.join("\n") +
+      "\n\naccent kept: " + Object.entries(R).filter(([, v]) => v[1]).map(([k, v]) => `${k} ${v[0]}/${v[1]}`).join(", ") +
+      "\n\nas a tree:\n" + melodyTree(E, $("text").value, { metre: $("metre").value, lastLonger: $("longer").checked }, A, U).edn;
+  } catch (e) { out.textContent = "✗ " + (e.message || e); }
+}
+$("best").addEventListener("click", () => sing(0));
+$("another").addEventListener("click", () => sing(2));
 
 $("edit").addEventListener("input", run);
 $("lang").addEventListener("change", load);

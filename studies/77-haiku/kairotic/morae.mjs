@@ -108,7 +108,7 @@ export function moraProsodyOf(lang) {
 
   /**
    * A text in lines → [{text, words: [{text, morae, kernel, particle, source, status, pause, cut}], units (the morae
-   * of the line: text, kind, onset, vowel, word, inWord, last, pitch (H/L/null), kernel (the pitch falls after it),
+   * of the line: text, kind, onset, vowel, word, inWord, last, pitch (H/L/null), accent ("rise", "kernel", "rise-kernel" or null), kernel (the pitch falls after it),
    * pause, cut), count}].
    */
   function readText(text) {
@@ -141,10 +141,18 @@ export function moraProsodyOf(lang) {
         if (w.cut || w.pause) host = null;
       }
       const units = [];
-      words.forEach((w, wi) => w.morae.forEach((m, mi) => units.push({
-        ...m, word: wi, inWord: mi, last: mi === w.morae.length - 1, pitch: w.pitches[mi],
-        kernel: !w.particle && w.kernel > 0 && mi === w.kernel - 1,
-        pause: mi === w.morae.length - 1 && (w.pause || w.cut), cut: mi === w.morae.length - 1 && w.cut })));
+      words.forEach((w, wi) => {
+        // the accent of each mora, by its place in Tokyo's pattern: "rise" where the word's pitch goes up (L → H),
+        // "kernel" where it falls after, "rise-kernel" both (oto: o L, to H and the kernel) — :accent :kinds says
+        // what each asks of a melody
+        const rise = w.particle ? -1 : w.pitches.findIndex((p, i) => i >= 1 && p === "H" && w.pitches[i - 1] === "L");
+        const ker = !w.particle && w.kernel > 0 ? w.kernel - 1 : -1;
+        w.morae.forEach((m, mi) => units.push({
+          ...m, word: wi, inWord: mi, last: mi === w.morae.length - 1, pitch: w.pitches[mi],
+          accent: mi === rise && mi === ker ? "rise-kernel" : mi === rise ? "rise" : mi === ker ? "kernel" : null,
+          kernel: mi === ker,
+          pause: mi === w.morae.length - 1 && (w.pause || w.cut), cut: mi === w.morae.length - 1 && w.cut }));
+      });
       for (const w of words) delete w.pitches;
       return { text: line, words, units, count: units.length };
     });
@@ -180,7 +188,7 @@ export function moraProsodyOf(lang) {
     const R = READ[readingOf(sc.metre)], beat = R.beat || 1;
     const out = sc.units.map((u, i) => {
       const m = line.units[u.syl[0]];
-      return { text: m.text || "ː", accent: m.kernel ? "kernel" : null, pitch: m.pitch, kind: m.kind, word: m.word, first: m.inWord === 0, last: m.last,
+      return { text: m.text || "ː", accent: m.accent, pitch: m.pitch, kind: m.kind, word: m.word, first: m.inWord === 0, last: m.last,
                pause: m.pause, q: "mora", beats: 1, at: i, strong: i % beat === 0, synizesis: false };
     });
     const rest = R.slots ? R.slots - out.length : 0;

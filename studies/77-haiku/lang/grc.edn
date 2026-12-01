@@ -93,9 +93,11 @@
  :accent
  {:type :pitch
   :source :marks
-  ;; what each accent asks of a melody (aoidos's costs, step 5, read these by name)
-  :kinds {:acute {:rise true :peak true}
-          :circumflex {:rise true :peak true :fall-within true}
+  ;; what each accent asks of a melody (aoidos's costs read them): :rise the voice rises to it, :peak it holds its
+  ;; word's highest note, :fall-within it falls within its syllable, :fall-after the next syllable lower (:level-half:
+  ;; the same note costs half), :no-fall-before-next the next note not lower
+  :kinds {:acute {:rise true :peak true :fall-after :level-half}
+          :circumflex {:peak true :fall-within true :fall-after true}
           :grave {:no-fall-before-next true}}}
 
  ;; ─── lines: metres ───

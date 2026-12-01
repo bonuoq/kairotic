@@ -74,9 +74,12 @@
   ;; after one with a kernel low.
   :pattern {:first-low-unless-kernel true :high-to-kernel true :low-after-kernel true
             :particle-after-flat :high :particle-after-kernel :low}
-  ;; what the accent asks of a melody (aoidos, step 5): the kernel a peak, the next mora lower
-  :kinds {:kernel {:peak true :fall-after true}
-          :rise {:rise true}}
+  ;; what the accent asks of a melody (aoidos reads them, with the names Greek's use): a word's pitch rising (L → H)
+  ;; asks the voice to rise to that mora, as to a Greek acute; its kernel to hold the word's highest note and the next
+  ;; mora to be lower (the same note half), as after an acute; a kernel where the pitch has just risen (oto), both
+  :kinds {:rise {:rise true}
+          :kernel {:peak true :fall-after :level-half}
+          :rise-kernel {:rise true :peak true :fall-after :level-half}}
   ;; the text may give a word's kernel: ꜜ (or ') after the mora where the pitch falls, ⁰ at the end for none
   ;; (n' before a vowel stays the moraic nasal's separator, as Hepburn writes it)
   :inline {:kernel #{"ꜜ" "'"} :flat #{"⁰"}}
