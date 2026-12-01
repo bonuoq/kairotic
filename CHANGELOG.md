@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Study 71: the eighths and 3/4 decks drawn again on #553** (the bass moving with the tune: `follow`, the bass's move
+  given the soprano's, as Bach's). The answers to the earlier draws are counted apart.
 - **A bass that moves with the tune** (#353: the listener finds our bass against the soprano — in the trials found
   ours moved contrary 63% of the time against Bach's 57, leapt past a 3rd 39 against 29, ran in parallel 3rds, 6ths and
   10ths 9 against 13). Study 63's `under.mjs`: a `follow` cost (0.7 with `continuo`), the bass's move in semitones
