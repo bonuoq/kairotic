@@ -21,6 +21,7 @@ try {
   is("Japanese first: the haiku read in Bekku's slots, 5-7-5", ed.value.includes("{:language/id :ja") && pr.className === "ok" &&
      rd.textContent.includes("haiku 5-7-5: 5-7-5 ✓") && rd.textContent.includes("fu ru | i ke | ya · | · ·") && rd.textContent.includes("to(Hꜜ):1"));
   is("each word's accent listed with how sure it is and its source", rd.textContent.includes("kawazu [0] predicted") && rd.textContent.includes("tobikomu [3] checked"));
+  is("the haiku's rhythm as a tree", d.getElementById("tree").textContent.startsWith('[:voice [:measure {:meter "8/8[2+2+2+2]"} [:rtm {:shares [[2 [1 1]] [2 [1 1]] [2 [1 -1]] -2]'));
   const lsel = d.getElementById("lang");
   lsel.value = "grc"; lsel.dispatchEvent(new w.Event("change"));
   is("Greek chosen", await wait(() => ed.value.includes("{:language/id :grc") && pr.className === "ok"));

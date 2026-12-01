@@ -121,7 +121,9 @@
    :free {:name "free (as the syllables are)" :bar 2 :feet nil :doubtful :by-nature :strong :long}
    ;; Seikilos's lines: twelve chronoi each (two bars of 6/8), filled as the stele fills them
    :seikilos {:name "Seikilos's (twelve chronoi a line)" :bar 12 :feet nil :doubtful :by-nature :strong :long
-              :fill [:last :longs-from-end :last]}}
+              :fill [:last :longs-from-end :last]
+              ;; (its line in the rhythm tree: two groups of six, the two bars of 6/8 it is transcribed in)
+              :groups [6 6]}}
   ;; a line's last syllable: held to the end of its bar (in feet) or one beat more, then to the bar (free)
   :end {:feet :to-bar :free :one-then-bar}
   ;; what a line may merge to scan, tried only where it does not scan without
