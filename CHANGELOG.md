@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Study 71: a deck of #560's ends and the judge of lines together** (`deck-both.json`, "ends by the soprano + best
+  of 8"): `continuo` one draw (#560: the phrase ends where Bach's soprano points, the relative or home),
+  `continuo-best` the best of 8 by the judge of lines, `continuo-ends-best` the ends fixed to Bach's keys, the best of
+  8; 30 each, with eighths, 12 controls of each kind. On the best-of-8 deck, two sessions: one draw found 11 of 16, the
+  best of 8 8 of 16.
 - **Study 79 · wavescape: the tonal shape of every stretch of a piece** (#554). `kairotic/wavescape.mjs`, pure logic:
   notes (`{t dur midi}`: made here, a Bach chorale of the corpus one phrase after another, or a MIDI file) cut into
   segments (a beat, or half a second; longer by whole units past `:max`, 64), the pitch classes weighed by the time
