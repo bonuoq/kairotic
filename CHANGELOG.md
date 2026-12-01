@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **Study 79 · wavescape: the tonal shape of every stretch of a piece** (#554). `kairotic/wavescape.mjs`, pure logic:
+  notes (`{t dur midi}`: made here, a Bach chorale of the corpus one phrase after another, or a MIDI file) cut into
+  segments (a beat, or half a second; longer by whole units past `:max`, 64), the pitch classes weighed by the time
+  they sound, and for every stretch of every length the Fourier coefficients of the `fourier` box of @kairotic/theory
+  (same sums, same phase), at once by prefix sums: n(n+1)/2 cells. Drawn in SVG as a triangle of diamonds, the hue the
+  phase and the strength the magnitude, smoothed by a blur clipped to the triangle; the notes under it; f5 large, f3
+  and f4 beside it (click to swap); pointing at a stretch reads it. Everything theoretical is in `tonal.edn`, edited
+  beside it: the pitch-class space (`:edo`, `:names`), weighting, segments, the coefficients drawn, how strong a
+  magnitude looks, and the prototypes that name a phase — sets in every transposition, or key profiles as
+  `{:weights […]}` (Temperley's Kostka–Payne profiles for f5, which name the key the edition gives for 332 of the 370
+  chorales, where bare scales name 58%; triads and augmented triads for f3; diminished and dominant sevenths for f4),
+  with a `:tolerance` for phases that cannot be told apart (a minor key and the major a tone below it on f5). Tests:
+  24 / 24.
 - **Study 77 · haiku: the inner rhythm as a tree** (#536, step 4). `kairotic/rhythm.mjs`: `rhythmOf(E, text, {metre,
   pitches})` writes what the engine times as the tree's own format — a `:voice`, one `:measure` a line, its meter the
   line's eighths (a short or a mora one) grouped by its feet, by the reading's beats or by the metre's `:groups`, and
