@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- **The phrase ends in the relative where Bach's does** (#353: "the engine often picks D minor when it's clearly F
+  major"). Our bass used the relative key as often as Bach's (its tonic on downbeats, its dominant, phrases ending on
+  it: 12.3 / 6.0 / 10.7% against 12.8 / 5.6 / 12.1% on the 150 held-out phrases) but not where he did: of the 62
+  phrases he ends on the chorale's relative, ours ended there in 33 and stayed home in 24. Study 63's `under.mjs`:
+  `relativeCue(soprano, strong, key)` — the soprano's downbeats and last note (twice) in the chorale's tonic triad
+  less those in its relative's (−3…3), what tells a relative pair apart when the notes do not — and an `endCue` cost
+  (2) at the last quarter: where the phrase ends (`endClass`: the tonic, the relative's, elsewhere) as Bach chooses it
+  given that cue, against how often he ends there at all (`tools/under-tables.mjs` counts `endCue`). Held out: ends
+  on the relative where Bach's do 41 of 62 (before 33), stays home 15 (24), the home end kept 137 of 148 (132); Bach's
+  last local key 64.0% (61.3), his bass 2.47 bits a note (2.48). A cost on each chord's root by beat (strong, weak,
+  the end) was tried and changed nothing. Reading Bach's own bass the model is in phrases.json's relative 6% of the
+  quarters (15% in 3/4), mostly defensible readings (D7–Gm in B♭ read in G minor). Study 76's copies synced.
 - **Study 77 · haiku: the inner rhythm as a tree** (#536, step 4). `kairotic/rhythm.mjs`: `rhythmOf(E, text, {metre,
   pitches})` writes what the engine times as the tree's own format — a `:voice`, one `:measure` a line, its meter the
   line's eighths (a short or a mora one) grouped by its feet, by the reading's beats or by the metre's `:groups`, and
