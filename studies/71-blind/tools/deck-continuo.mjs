@@ -8,6 +8,7 @@
 // lack of them; the deck lists them (`unresolved`), and with "keep" they are in it again (when both sides have eighths).
 // Only the phrases the tables were not counted on (every fifth chorale), no longer than 16 quarters, each phrase once
 // in the deck. Variants, the strategies of generation (each Bach's soprano throughout):
+//   ("ternary": continuo-ends and bach-bass with eighths, phrases in 3/4 only)
 //   continuo        the bass drawn as a bridge (every way to the end weighed), in the chorale's key, the voices on it
 //   continuo-ends   the same, its first and last quarters in Bach's local keys
 //   left-to-right   Bach's keys at the ends too, but the bass drawn quarter by quarter, each by its cost from the one
@@ -21,7 +22,7 @@ import { realize, realizeOnBach, eighthsOf, isHeldOut } from "../../76-continuo/
 import { rng, bachOf, twinOf } from "../kairotic/blind.mjs";
 import { fromOuter } from "../kairotic/rules.mjs";
 
-const per = +(process.argv[2] || 40), seed = +(process.argv[3] || 76), out = process.argv[4] || "studies/_shared/chorales/deck.json", set = process.argv[6] || "strategies", eighths = set === "eighths", keep = process.argv[5] === "keep" || eighths;
+const per = +(process.argv[2] || 40), seed = +(process.argv[3] || 76), out = process.argv[4] || "studies/_shared/chorales/deck.json", set = process.argv[6] || "strategies", eighths = set === "eighths" || set === "ternary", keep = process.argv[5] === "keep" || eighths;
 
 // (Bach's phrase read in quarters by bach-4: the dissonance rule it breaks first, or null)
 const DISSONANCE = /dissonan|suspension|prepared|held into|resolves|7th|passes by step/;
@@ -45,13 +46,24 @@ const SETS = {
     "continuo-ends": (p, r) => { const x = realize(p, { r, ends: "bach" }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
     "bach-bass": (p, r) => { const x = realizeOnBach(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r, bass: "bach" }).lines } : x; },
   },
+  // (phrases in 3/4 only, with their eighths: the held-out ones first, then the others — those the tables were
+  // counted on too, there being only 19 held out —, each phrase once)
+  ternary: {
+    "continuo-ends": (p, r) => { const x = realize(p, { r, ends: "bach" }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
+    "bach-bass": (p, r) => { const x = realizeOnBach(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r, bass: "bach" }).lines } : x; },
+  },
   layers: { continuo: (p, r) => realize(p, { r }), "continuo-no-keys": (p, r) => realize(p, { variant: "no-keys", r }), "continuo-no-functions": (p, r) => realize(p, { variant: "no-functions", r }) },
 };
 const VARIANTS = SETS[set];
 const r = rng(seed), t0 = Date.now();
-const candidates = P.phrases.filter((p) => isHeldOut(p) && p.satb.length <= 16), left = [];
+const ternary = set === "ternary", inThree = (p) => /^3\//.test(String(p.meter));
+const candidates = ternary ? [...P.phrases.filter((p) => inThree(p) && isHeldOut(p) && p.satb.length <= 16), ...P.phrases.filter((p) => inThree(p) && !isHeldOut(p) && p.satb.length <= 16)]
+                           : P.phrases.filter((p) => isHeldOut(p) && p.satb.length <= 16), left = [];
 const ids = keep ? candidates : candidates.filter((p) => { const w = unresolved(p); if (w) left.push({ phrase: p.id, why: w }); return !w; });
-for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+{ const shuffle = (xs) => { for (let i = xs.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [xs[i], xs[j]] = [xs[j], xs[i]]; } return xs; };
+  // (the ternary deck: the held-out phrases first, shuffled, then the others)
+  const parts = ternary ? [ids.filter(isHeldOut), ids.filter((p) => !isHeldOut(p))] : [ids];
+  ids.splice(0, ids.length, ...parts.flatMap(shuffle)); }
 const trials = [], tried = Object.fromEntries(Object.keys(VARIANTS).map((v) => [v, { tried: 0, filled: 0 }])), failures = {};
 let next = 0;
 for (let k = 0; k < per; k++) for (const [v, make] of Object.entries(VARIANTS)) {
