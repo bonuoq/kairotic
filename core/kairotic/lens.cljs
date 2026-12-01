@@ -14,7 +14,9 @@
 ;;                             in the closed score; a voice keeps its identity (its layer, its stems) and crosses to the
 ;;                             other staff only where it needs to — where its notes would need {:ledgers 2} or more
 ;;                             ledger lines on their own staff and fewer on the other —, a whole beat at a time (or a
-;;                             tuplet, a chord), so that it does not jump staff note by note: MEI's cross-staff notes
+;;                             tuplet, a chord), so that it does not jump staff note by note: MEI's cross-staff notes;
+;;                             a long passage in the other register ({:long 2} measures or more) changes the staff's
+;;                             clef there instead
 ;;   [:closed {:upper 1}]      a lens with its parameters
 ;; (layout t lens) says what a lens makes of a tree; (through t lens) is the tree as that lens writes it, the staves
 ;; and clefs on its voices (:staff, :clef: what kairotic.mt writes in MEI), to be engraved; the tree itself is left
@@ -23,8 +25,17 @@
 ;; What older trees carry of their layout (cac partimento's :staff and :clef on its voices, that quantize keeps) is
 ;; read by the open lens as a hint: a voice with a :staff or a :clef keeps it.
 ;;
-;; To come (#380): in the grand staff, a clef change where a voice stays long in the other register, and voices that
-;; move together merged into chords; the ottava systems, hand corrections by note :id, a lens
+;; In the closed score and the grand staff, where a staff holds more than two voices, those that move together in a
+;; measure are merged into chords ({:merge false} keeps every voice in its own layer).
+;;
+;; Hand corrections ("this note, down"), by note :id, are the lens's own parameters: {:at {"n12" "lower"}} draws
+;; that note (or the chord it begins) on that staff whatever the lens would decide; each lens keeps its own. A lens can
+;; be fixed (fix): its result frozen as an edition, every note's staff in :at and every clef change in :clefs, with the
+;; step of the history it was fixed at ({:fixed {:step n}}); the notes it fixed keep their place, the ones added later
+;; are placed by the live lens, and (unfixed t lens) says which those are. A fixed lens is a lens whose every decision
+;; is a hand correction.
+;;
+;; To come (#380): the ottava systems, hand corrections by note :id, a lens
 ;; fixed as an edition, and the MEI written through the lens chosen.
 
 (ns kairotic.lens
@@ -124,13 +135,14 @@
   "The events of a voice that may cross, with where they start: [{:path :onset :group :midi}] — a note, or a chord
    (its notes' mean), or a tuplet's notes together (one group); onsets in beats from the voice's start."
   [v]
-  (let [out (atom []) gid (atom 0)]
+  (let [out (atom []) gid (atom 0) mi (atom -1)]
     (letfn [(dur [n] (or (:dur (mt/attrs n)) 1))
             (go [n path t meter mstart scale tg]
               (let [tag (mt/tag n) a (mt/attrs n)]
                 (case tag
                   (:voice :seq :measure)
-                  (let [meter (or (:meter a) meter) mstart (if (= tag :measure) t mstart)]
+                  (let [meter (or (:meter a) meter) mstart (if (= tag :measure) t mstart)
+                        _ (when (= tag :measure) (swap! mi inc))]
                     (reduce (fn [t [i k]] (go k (conj path i) t meter mstart scale tg)) t (map-indexed vector (mt/kids n))))
                   :tuplet
                   (let [[p q] (or (:ratio a) [3 2]) g (swap! gid inc)]
@@ -138,13 +150,13 @@
                   :note
                   (let [m (mt/midi-of a)]
                     (when (and m (not (:grace a)))
-                      (swap! out conj {:path path :onset t :midi m
+                      (swap! out conj {:path path :onset t :midi m :measure @mi
                                        :group (or tg [:b mstart (js/Math.floor (/ (- t mstart) (beat-of meter)))])}))
                     (if (:grace a) t (+ t (* scale (dur n)))))
                   :chord
                   (let [ms (keep (fn [k] (when (= :note (mt/tag k)) (mt/midi-of (mt/attrs k)))) (mt/kids n))]
                     (when (seq ms)
-                      (swap! out conj {:path path :onset t :midi (/ (reduce + ms) (count ms))
+                      (swap! out conj {:path path :onset t :midi (/ (reduce + ms) (count ms)) :measure @mi
                                        :group (or tg [:b mstart (js/Math.floor (/ (- t mstart) (beat-of meter)))])}))
                     (+ t (* scale (dur n))))
                   :rest (+ t (* scale (dur n)))
@@ -156,20 +168,92 @@
   "Where a voice at home on a staff (clef G or F) crosses to the other one: the paths (inside the voice) of the
    notes and chords drawn there. A note is a candidate where it needs `ledgers` or more ledger lines on its own staff
    and fewer on the other; a beat (or a tuplet) crosses when most of its notes are candidates, all of them together."
-  [v home ledgers-max]
+  ([v home ledgers-max] (crossings v home ledgers-max #{}))
+  ([v home ledgers-max skip]
   (let [other ({"G" "F" "F" "G"} home)
-        evs (events v)
+        evs (remove (fn [e] (contains? skip (:measure e))) (events v))
         cand? (fn [{:keys [midi]}] (let [h (ledgers home midi)] (and (>= h ledgers-max) (< (ledgers other midi) h))))]
     (vec (mapcat (fn [[_ es]] (if (> (count (filter cand? es)) (/ (count es) 2)) (map :path es) []))
-                 (sort-by (comp :onset first second) (group-by :group evs))))))
+                 (sort-by (comp :onset first second) (group-by :group evs)))))))
+
+(defn clef-changes
+  "The measures (by index) where a staff of the grand staff changes to the other clef: where most of the notes of the
+   voices at home on it would need `ledgers` or more ledger lines there and fewer on the other clef, for `long` (2)
+   measures in a row or more — a long passage in the other register changes the clef, a short one crosses."
+  [vs home ledgers-max long]
+  (let [other ({"G" "F" "F" "G"} home)
+        cand? (fn [{:keys [midi]}] (let [h (ledgers home midi)] (and (>= h ledgers-max) (< (ledgers other midi) h))))
+        by-m (group-by :measure (mapcat events vs))
+        n (inc (reduce max -1 (keys by-m)))
+        marked (mapv (fn [j] (let [es (get by-m j)] (and (seq es) (> (count (filter cand? es)) (/ (count es) 2))))) (range n))
+        runs (reduce (fn [acc [j on?]] (if on?
+                                         (if (and (seq acc) (= (dec j) (peek (peek acc)))) (conj (pop acc) (conj (peek acc) j)) (conj acc [j]))
+                                         acc))
+                     [] (map-indexed vector marked))]
+    (set (mapcat (fn [r] (when (>= (count r) long) r)) runs))))
+
+;; ───────── voices that move together, merged into chords ─────────
+
+(defn- rhythm-of
+  "A measure's rhythm, to see whether voices move together: [[:sound dur tie cross] [:rest dur] …], or nil when it holds
+   anything but notes, chords and rests."
+  [m]
+  (let [ks (mt/kids m)]
+    (when (every? (fn [k] (#{:note :rest :chord} (mt/tag k))) ks)
+      (mapv (fn [k] (let [a (mt/attrs k)]
+                      (if (= :rest (mt/tag k))
+                        [:rest (:dur a)]
+                        [:sound (:dur a) (boolean (:tie a)) (:cross a) (boolean (:grace a))])))
+            ks))))
+
+(defn- merge-measures
+  "One measure from several that move together: a chord where they sound, a rest where they rest."
+  [ms]
+  (mt/with-kids (first ms)
+    (apply mapv (fn [& ks]
+                  (if (= :rest (mt/tag (first ks)))
+                    (first ks)
+                    (let [notes (mapcat (fn [k] (if (= :chord (mt/tag k)) (mt/kids k) [(mt/update-attrs k dissoc :dur :cross)])) ks)
+                          a (mt/attrs (first ks))]
+                      (mt/make :chord (cond-> {:dur (:dur a)} (:cross a) (assoc :cross (:cross a))) (vec notes)))))
+           (map mt/kids ms))))
+
+(defn merged
+  "A tree's voices merged into chords where, on a staff holding more than two of them, some move together in a
+   measure (the same rhythm): the highest of them takes the chords, the others are silent there (a chorale written on
+   two staves). `layout` the lens's voices, `ps` the voices' paths."
+  [t lay ps]
+  (let [staves (vals (group-by :staff lay))]
+    (reduce
+     (fn [t on-staff]
+       (if (<= (count on-staff) 2)
+         t
+         (let [vps (mapv (fn [v] (nth ps (:i v))) on-staff)
+               mps (mapv (fn [p] (mapv (fn [q] (into p q)) (o/paths (o/get-in-node t p) :measures))) vps)
+               nm (reduce min (map count mps))]
+           (reduce (fn [t j]
+                     (let [cells (mapv (fn [ms] (nth ms j)) mps)
+                           sigs (mapv (fn [p] (rhythm-of (o/get-in-node t p))) cells)
+                           groups (vals (group-by (fn [i] (nth sigs i)) (filter (fn [i] (some (fn [x] (= :sound (first x))) (nth sigs i))) (range (count cells)))))]
+                       (reduce (fn [t g]
+                                 (if (< (count g) 2)
+                                   t
+                                   (let [[top & rest-of] (sort g)
+                                         merged-m (merge-measures (mapv (fn [i] (o/get-in-node t (nth cells i))) (sort g)))]
+                                     (reduce (fn [t i] (o/update-in-node t (nth cells i) (fn [m] (mt/with-kids m []))))
+                                             (o/update-in-node t (nth cells top) (constantly merged-m))
+                                             rest-of))))
+                               t groups)))
+                   t (range nm)))))
+     t staves)))
 
 (def lenses
   {:open   {:doc "open score: each voice on its own staff, from the highest to the lowest, its clef by its range"
             :layout open-layout}
    :closed {:doc "closed score: the upper voices on a treble staff, the lower ones on a bass staff"
-            :layout closed-layout}
+            :layout closed-layout :merge true}
    :grand  {:doc "a keyboard's grand staff: two staves in a brace, a voice crossing to the other where it needs to"
-            :layout grand-layout :cross true}})
+            :layout grand-layout :cross true :merge true}})
 
 (defn spec
   "A lens as [name params]: nil is the open score; a name, or [name {params}]. Throws on a lens that is not known."
@@ -197,25 +281,72 @@
                         [] vs)]
      {:lens sp :voices vs :staves staves})))
 
+(defn event-id
+  "The :id a note or a chord goes by for a lens: its own, or (a chord) its first note's."
+  [n]
+  (or (:id (mt/attrs n))
+      (when (= :chord (mt/tag n)) (some (fn [k] (when (= :note (mt/tag k)) (:id (mt/attrs k)))) (mt/kids n)))))
+
+(declare through*)
+
 (defn through
   "The tree as a lens writes it: its voices in the order of the layout, each with the :staff and :clef the lens gives
    it (what kairotic.mt writes in MEI). A tree that is one voice without a :voice node is left as it is."
   ([t] (through t nil))
   ([t lens]
+   (if (= [[]] (o/paths t :voices))
+     t
+     (through* t lens))))
+
+(defn- through* [t lens]
    (let [[k m] (spec lens)
          cross? (get-in lenses [k :cross])
-         ;; crossing staves needs every note's place in time: durations and meters written out
-         t (if cross? (mt/with-meters (mt/explicit (mt/expand t))) t)
+         merge? (and (get-in lenses [k :merge]) (not (false? (:merge m))))
+         ;; crossing staves, and merging voices, needs every note's place in time: durations and meters written out
+         t (if (or cross? merge?) (mt/with-meters (mt/explicit (mt/expand t))) t)
          {vs :voices} (layout t lens)
          ps (o/paths t :voices)
-         ;; the notes a voice draws on the other staff, :cross with that staff's name
+         lmax (or (:ledgers m) 2)
+         ;; where a staff changes clef (a long passage in the other register): the clef on those measures of its voices
+         changes (cond
+                   (:clefs m)
+                   (into {} (for [[staff cs] (:clefs m)
+                                  :let [home (:clef (first (filter #(= (str staff) (:staff %)) vs)))]
+                                  :when home]
+                              ;; a fixed lens's clef changes, as it was fixed ({staff {measure clef}}: one clef a staff)
+                              [(str staff) [(or (first (vals cs)) ({"G" "F" "F" "G"} home)) (set (keys cs))]]))
+                   cross?
+                   (into {} (for [[staff on] (group-by :staff vs)
+                                  :let [home (:clef (first on))
+                                        js (clef-changes (mapv (fn [v] (o/get-in-node t (nth ps (:i v)))) on) home lmax (or (:long m) 2))]]
+                              [staff [({"G" "F" "F" "G"} home) js]]))
+                   :else {})
+         t (reduce (fn [t {:keys [i staff]}]
+                     (let [[c js] (get changes staff) p (nth ps i) mps (o/paths (o/get-in-node t p) :measures)]
+                       (reduce (fn [t j] (o/update-in-node t (into p (nth mps j)) (fn [n] (mt/update-attrs n assoc :clef c))))
+                               t (filter #(< % (count mps)) (sort js)))))
+                   t (filter #(seq (second (get changes (:staff %)))) vs))
+         ;; the notes a voice draws on the other staff, :cross with that staff's name (not where its staff changed clef)
          t (if cross?
              (reduce (fn [t {:keys [i staff clef]}]
                        (let [p (nth ps i) other (if (= staff "upper") "lower" "upper")]
                          (reduce (fn [t q] (o/update-in-node t (into p q) (fn [n] (mt/update-attrs n assoc :cross other))))
-                                 t (crossings (o/get-in-node t p) clef (or (:ledgers m) 2)))))
+                                 t (crossings (o/get-in-node t p) clef lmax (or (second (get changes staff)) #{})))))
                      t vs)
-             t)]
+             t)
+         ;; the hand corrections (and a fixed lens's places): a note, or the chord it begins, on the staff :at says
+         staves (set (map :staff vs))
+         at (into {} (for [[id s] (:at m) :when (contains? staves (str s))] [id (str s)]))
+         t (if (seq at)
+             (reduce (fn [t {:keys [i staff]}]
+                       (let [p (nth ps i)]
+                         (o/over t (into p [[:where (fn [n] (and (#{:note :chord} (mt/tag n)) (contains? at (event-id n))))]])
+                                 (fn [n] (let [s (get at (event-id n))]
+                                           (mt/update-attrs n (fn [a] (if (= s staff) (dissoc a :cross) (assoc a :cross s)))))))))
+                     t vs)
+             t)
+         ;; voices moving together, on a staff that holds more than two, as chords
+         t (if merge? (merged t vs ps) t)]
      (if (or (empty? vs) (= ps [[]]))
        t
        (let [by-i (into {} (map (fn [v] [(:i v) v]) vs))
@@ -238,4 +369,42 @@
                                                      moved (reduce (fn [ks [slot [_ p]]] (assoc ks slot (nth (mt/kids (o/get-in-node t2 pp)) (last p))))
                                                                    ks (map vector slots ordered))]
                                                  (mt/with-kids n moved))))))
-                 t2 parents))))))
+                 t2 parents)))))
+
+;; ───────── fixing a lens: its result as an edition ─────────
+
+(defn- placed
+  "Every note and chord a lens writes, with its :id and the staff it is drawn on: [{:id :staff}] (no :id, nil)."
+  [w lay ps]
+  (vec (for [{:keys [i staff]} lay
+             n (o/view w (into (nth ps i) [[:where (fn [n] (#{:note :chord} (mt/tag n)))]]))]
+         {:id (event-id n) :staff (or (:cross (mt/attrs n)) staff)})))
+
+(defn fix
+  "The lens fixed on a tree, as [name params]: what it does now — every note's staff by :id in :at (hand corrections
+   kept), every clef change in :clefs — frozen, with {:fixed {:step step}}. Notes without an :id cannot be fixed
+   (mei/ensure-ids names them first)."
+  [t lens step]
+  (let [[k m] (spec lens)
+        m0 (dissoc m :fixed :clefs)
+        w (through t [k m0])
+        ps (o/paths w :voices)
+        lay (:voices (layout t [k m0]))
+        ;; the written tree's voices are in the layout's order: the i-th of `ps` is the i-th of the layout
+        lay (mapv (fn [r v] (assoc v :i r)) (range) lay)
+        at (into {} (keep (fn [{:keys [id staff]}] (when (some? id) [id staff])) (placed w lay ps)))
+        clefs (reduce (fn [acc {:keys [i staff]}]
+                        (reduce (fn [acc [j mm]] (if-let [c (:clef (mt/attrs mm))] (assoc-in acc [staff j] c) acc))
+                                acc (map-indexed vector (o/view w (into (nth ps i) [:measures])))))
+                      {} lay)]
+    [k (cond-> (assoc m0 :at at :fixed {:step step})
+         (seq clefs) (assoc :clefs clefs))]))
+
+(defn unfixed
+  "The notes and chords with an :id a fixed lens did not fix (added after it was fixed), by their :ids."
+  [t lens]
+  (let [[_ m] (spec lens) at (:at m)]
+    (vec (for [n (o/view t [[:where (fn [n] (#{:note :chord} (mt/tag n)))]])
+               :let [id (event-id n)]
+               :when (and (some? id) (not (contains? at id)))]
+           id))))

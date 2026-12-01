@@ -9,6 +9,61 @@
   quantities go, and the report names the accent's rules as Japanese has them. Canon, aulos, the examiner and the MEI
   export work as for Greek (the pitches in cents); the voice sings Greek only for now (Japanese is a tone until Study
   77's step 6). The page's test: the haiku, 11,702,605,049 melodies in the in scale on E, every rule kept.
+- **Study 71: the engine as it stands, against Bach's bass** (#353). After two sessions on `deck-lines.json` the
+  three strategies there could not be told apart (Bach found 8 of 15 with `continuo`, 10 of 15 one draw of the
+  eighths, 10 of 16 the best of 8; the listener gave the same answer to a repeated trial 13 times in 19). So a larger
+  deck of the engine now — #560's ends, #563's eighths by the judge, #567's chromatic tones — against Bach's own bass
+  under our inner voices, 20 of each and 6 controls of each kind: `deck-now.json`, "the engine now · against Bach's
+  bass" on the page.
+- **The voices sound the chromatic tones the bridge asks** (#353, the structural thread: a fifth of the chords' chromatic
+  tones were not sounded, Bach's tonicizations lost on the way to the voices). The voices already took the chord's
+  pitch classes (`pcs`), not the figure; of the tones lost (Study 76's `realize` on 80 held-out phrases), half were
+  allowed and lost to other costs (a V7 without its leading tone, the tenor's leap to it dearer than the missing tone),
+  half refused by a hard rule later (minor's raised ⑥ that must rise, the next chord without its goal).
+  `@kairotic/rules` 0.37.0: `figures`' `chromatic` (a tone out of the local key's scale — what the figure writes an
+  accidental for, minor's leading tone too — is never left out, the 5th neither, and pays `chromatic` times);
+  `bach-4` 1.14.0 takes 2: tones not sounded 15% → 10% (those left are the hard rules'), the inner voices' quarters
+  3.12 → 3.15 bits a note. Studies' copies synced; `@kairotic/cac` 0.16.28 (its pin).
+- **The judge of lines over the eighths, one draw as good as the best of eight** (#353: in Study 71 the best of 8
+  whole realizations by the judge of lines passed as Bach's far more often — found 21 of 47 against one draw's 22 of
+  32, p ≈ 0.03 — but is eight times slower, too slow for the cac box). Where the gain is: our quarters are already as
+  likely as Bach's under the judge (alto and tenor 3.13 bits a note on 30 held-out phrases, Bach's 3.24); with their
+  eighths ours cost 4.04 against his 3.36. So Study 76's `eighthsOf` now draws the eighths 8 times over the same
+  quarters (a draw is ~3 ms) and keeps the one whose lines cost the fewest bits a note, plus 0.15 a bit for each eighth
+  more or fewer than Bach's (`BACH_EIGHTHS_RATE`, a quarter: alto 0.28, tenor 0.29, bass 0.31) — bits a note alone
+  pick the draws with fewest eighths. `draws: 1` gives one draw, as before. On Study 71's new deck: ours 3.25 bits a
+  note and 0.83 eighths a quarter (Bach's 3.20 and 0.89), one draw of the eighths 3.73 and 0.45, the best of 8 whole
+  realizations 3.19 and 0.57. `@kairotic/rules` 0.36.0: `bach-lines` (an inner voice's move in semitones after its
+  two before, as often as Bach's: `continuo.mjs`' `lineCost`, `BACH_INNER_LINES`, counted by
+  `tools/continuo.mjs`), in the catalogue; not in `bach-4`, whose quarters it barely moves (3.13 → 3.00 bits, the
+  leaps fewer than Bach's). Study 71: `deck-lines.json` (`continuo`, `continuo-plain` with one draw of the eighths,
+  `continuo-best` the best of 8 whole realizations; 10 each, 4 controls of each kind), "eighths by the judge of lines"
+  on the page. `@kairotic/cac` 0.16.27 (its pin).
+- **Hand corrections, and a lens fixed as an edition** (discussion #380). A lens's parameters carry its corrections by
+  note `:id`: `{:at {"n12" "lower"}}` draws that note (or the chord it begins) on that staff whatever the lens decides —
+  `(lens-at! :b3 "n12" "lower")`, each lens its own, the tree unchanged. `(fix-lens! :b3)` freezes what the lens does
+  now: every note's staff in `:at`, every clef change in `:clefs`, the step of the history in `:fixed`; the tree's notes
+  get `:id`s first if they have none. Edited afterwards, the notes it fixed keep their place and its clefs stay; notes
+  added later are placed by the live lens, and `(lens-status :b3)` says "grand · fixed at step 42 · 3 notes not fixed".
+  `ln/fix`, `ln/unfixed`.
+- **Study 80 · answer: strategies as data** (#536, point 8). A strategy is an EDN map (`strategies.edn`): `:when`
+  (tests on the fields of Study 78's events: a value, nil, `:any`, `[:< x]`, `[:between a b]`, `[:in …]`, nested maps
+  going into the event's), `:do` (an engine and its arguments), `:weight`, `:priority`, `:repeat` and `:why` in words.
+  `kairotic/choose.mjs`: the chooser takes the strategies that hold with the highest priority, picks by weight with a
+  seeded random, never the same twice in a row unless it may, and `:otherwise` when none holds. `kairotic/answer.mjs`:
+  small engines that stay in the scale the ear heard — `:ison` (the tonic and its fifth under the phrase), `:echo`,
+  `:mirror` (by steps of the scale), `:close` (an open phrase brought home by step), `:line` (the next line of a
+  melody of `listen.edn`, in the transposition played, with its words to sing), `:silence` — the door through which
+  aoidos's imitation, continuo's realize and the voice will come. `answerer()` live and `duet()` at once give the
+  same answers. Seven strategies to start with; the page answers Study 78's streams or a MIDI file, plays both, and
+  says why each answer was chosen. The work's agent (point 7) will edit this file between phrases.
+- **The grand staff: clef changes, and voices merged into chords** (discussion #380). A long passage in the other
+  register — most of a staff's notes needing two or more ledger lines there and fewer on the other clef, for `{:long 2}`
+  measures or more — changes that staff's clef (`<clef>` at the start of the bar, and back after it); a short one still
+  crosses. In the closed score and the grand staff, where a staff holds more than two voices, those moving together in
+  a measure become chords in the highest one's layer, the others silent there (`{:merge false}` keeps every layer).
+  `kairotic.mt` writes a measure's `:clef` as a clef change; a MEI written through a lens that merged voices keeps the
+  tree whole in its EDN (`:tree`), so it still reads back as the same tree.
 - **Study 77 · haiku: Japanese scales by tetrachords** (#536). `systems/japanese.edn`, after Koizumi Fumio (1958): a
   tetrachord two nuclear tones a fourth apart and one inner tone, min'yō (a minor 3rd above the lower), miyako-bushi
   (a minor 2nd), ritsu (a major 2nd) and ryūkyū (a major 3rd); a scale two of them disjunct — min'yō, in

@@ -624,6 +624,49 @@
        (when-not (= sp (box-lens b)) (dispatch! [:lens id (sane-lens x)]))
        sp))))
 
+(defn lens-at!
+  "A hand correction of the lens a tree box shows (#380), by note :id: (lens-at! :b3 \"n12\" \"lower\") draws that note
+   (or the chord it begins) on that staff whatever the lens decides; (lens-at! :b3 \"n12\" nil) forgets it. Each lens
+   keeps its own; the tree is not changed. The staves are the lens's: \"upper\" and \"lower\" in the grand staff,
+   \"S A\" and \"T B\" in the closed score, the voices' names in the open score."
+  [id note staff]
+  (let [b (need-box id)
+        _ (when-not (= "tree" (klass (:text b))) (fail (str id " is not a tree box")))
+        [k m] (box-lens b)
+        s (when staff (if (keyword? staff) (name staff) (str staff)))
+        names (set (map :name (:staves (ln/layout (tree-data id) [k m]))))]
+    (when (and s (not (names s))) (fail (str "The staves of this lens are " (str/join ", " (map pr-str (sort names))) ": not " (pr-str s))))
+    (let [m2 (if s (assoc-in m [:at note] s) (update m :at dissoc note))
+          m2 (if (empty? (:at m2)) (dissoc m2 :at) m2)]
+      (lens id [k m2]))))
+
+(defn lens-status
+  "What the lens a tree box shows is: (lens-status :b3) → \"grand · fixed at step 42 · 3 notes not fixed\"."
+  [id]
+  (let [b (need-box id) [k m :as sp] (box-lens b)]
+    (str (name k)
+         (when-let [st (get-in m [:fixed :step])]
+           (let [n (count (ln/unfixed (mt/expand (tree-data id)) sp))]
+             (str " · fixed at step " st (when (pos? n) (str " · " n (if (= 1 n) " note" " notes") " not fixed")))))
+         (when (and (seq (:at m)) (not (:fixed m))) (str " · " (count (:at m)) " by hand")))))
+
+(defn fix-lens!
+  "Fixes the lens a tree box shows (#380): what it does now — every note's staff, every clef change — frozen as an
+   edition, with the step of the history it was fixed at. The notes it fixed keep their place when the tree is edited;
+   the ones added later are placed by the live lens ((lens-status :b3) says how many). A tree whose notes have no :id is
+   written out with them first (one edit). (lens :b3 :grand) makes it live again."
+  [id]
+  (let [b (need-box id)
+        _ (when-not (= "tree" (klass (:text b))) (fail (str id " is not a tree box")))
+        t (tree-data id)
+        named? (fn [t] (every? (fn [x] (or (not (and (vector? x) (= :note (first x)))) (and (map? (second x)) (some? (:id (second x))))))
+                               (tree-seq vector? seq (mt/expand t))))
+        _ (when-not (named? t) (tree! id (mei/with-note-ids t)))
+        t (mt/expand-source (tree-data id) id)
+        sp (ln/fix t (box-lens b) (depth-of (norm (:pos @world))))]
+    (dispatch! [:lens id (sane-lens sp)])
+    (lens-status id)))
+
 ;; musical trees (Study 19): mt/… are the functions on trees (mt/transpose, mt/events, mt/pp …)
 ;; A tree box keeps its tree and its history is made of node edits (Study 20): tree! writes the
 ;; difference with what it had; tree-edit! writes exact edits.

@@ -104,3 +104,64 @@
     (let [m (mei/->mei invention :grand)]
       (t/is "the grand staff: the crossing notes on the other staff in the MEI" (= 2 (count (re-seq #"<note [^>]*staff=\"2\"" m))))
       (t/eq "... read back without :cross, as the tree is" (o/view (mei/<-mei m) [[:id :x1]]) (o/view (mei/<-mei (mei/->mei invention)) [[:id :x1]])))))
+
+(def climbing
+  ;; the left hand climbs into the treble for two whole measures (a clef change), and for one beat later (a crossing)
+  [:par
+   [:voice {:name "right"}
+    [:measure {:meter [2 4]} [:note {:pitch "g5" :dur 2}]]
+    [:measure {:meter [2 4]} [:note {:pitch "a5" :dur 2}]]
+    [:measure {:meter [2 4]} [:note {:pitch "b5" :dur 2}]]
+    [:measure {:meter [2 4]} [:note {:pitch "c6" :dur 2}]]]
+   [:voice {:name "left"}
+    [:measure {:meter [2 4]} [:note {:pitch "c3" :dur 1}] [:note {:pitch "e3" :dur 1}]]
+    [:measure {:meter [2 4]} [:note {:pitch "c5" :dur 1 :id :h1}] [:note {:pitch "e5" :dur 1}]]
+    [:measure {:meter [2 4]} [:note {:pitch "d5" :dur 1}] [:note {:pitch "f5" :dur 1}]]
+    [:measure {:meter [2 4]} [:note {:pitch "c5" :dur 1 :id :h2}] [:note {:pitch "c3" :dur 1}]]]])
+
+(t/run! "lenses: the grand staff, clef changes and chords"
+  (fn []
+    (let [w (lens/through climbing :grand)
+          left (o/view1 w [[:voice "left"]])
+          mei (:mei (mt/->mei w "c-"))]
+      (t/eq "two measures in the treble's register: the lower staff's clef changes there"
+            (mapv (comp :clef mt/attrs) (o/view left [:measures])) [nil "G" "G" nil])
+      (t/eq "... its notes there do not cross; a beat up there later crosses" 
+            (vec (keep (fn [n] (when (:cross (mt/attrs n)) (:id (mt/attrs n)))) (o/view left [:notes]))) [:h2])
+      (t/eq "... in the MEI: the treble clef at the start of measure 2 on staff 2, the bass clef back in measure 4"
+            (vec (for [[_ n c] (re-seq #"<measure n=\"(\d)\">(?:(?!</measure>).)*?<staff n=\"2\"><layer n=\"1\"><clef shape=\"([GF])\"" mei)] [n c]))
+            [["2" "G"] ["4" "F"]])
+      (t/eq "... {:long 3}: two measures are not long enough, they cross"
+            (count (filter (comp :cross mt/attrs) (o/view (lens/through climbing [:grand {:long 3}]) [[:voice "left"] :notes]))) 5))
+    (let [w (lens/through chorale [:closed {:upper 3}])
+          upper (o/view w [[:voice "soprano"] :measures 0])
+          ms (o/view w [:voices :measures])]
+      (t/eq "three voices on a staff moving together: one layer of chords (the highest voice's), the others silent there"
+            [(mapv (fn [c] [(mt/tag c) (count (mt/kids c))]) (mt/kids (first ms))) (mapv (comp count mt/kids) ms)]
+            [[[:chord 3] [:chord 3]] [2 0 0 2]])
+      (t/eq "... {:merge false}: each in its own layer" (mapv (comp count mt/kids) (o/view (lens/through chorale [:closed {:upper 3 :merge false}]) [:voices :measures])) [2 2 2 2])
+      (t/eq "... and the MEI read back is the tree all the same" (mei/<-mei (mei/->mei chorale [:closed {:upper 3}])) (mei/<-mei (mei/->mei chorale))))))
+
+(t/run! "lenses: hand corrections, and a lens fixed as an edition"
+  (fn []
+    (let [crossed (fn [w] (vec (for [n (o/view w [:notes]) :when (:cross (mt/attrs n))] [(:id (mt/attrs n)) (:cross (mt/attrs n))])))]
+      (t/eq "{:at {id staff}}: a note put on a staff by hand, another sent back home"
+            (crossed (lens/through invention [:grand {:at {:lone "lower" :x1 "upper"}}])) [[:x2 "lower"] [:lone "lower"]])
+      (let [t (mei/ensure-ids invention)
+            [k m :as fixed] (lens/fix t :grand 7)
+            ;; edited after fixing: x1 an octave up (the live lens would not cross it), the last note a new low one
+            t2 (-> t
+                   (o/over-attrs [[:id :x1]] assoc :pitch "a4")
+                   (o/over [[:voice "right"] :measures] (fn [mm] (mt/with-kids mm (conj (vec (butlast (mt/kids mm))) [:note {:pitch "e3" :dur 1 :id "new"}])))))]
+        (t/eq "fix: every note's staff, by :id, with the step it was fixed at"
+              [k (:fixed m) (count (:at m)) (get (:at m) :x1) (get (:at m) :lone)] [:grand {:step 7} 11 "lower" "upper"])
+        (t/eq "... edited, the notes it fixed keep their place (x1, an octave up, still below); a note added later is placed live"
+              (crossed (lens/through t2 fixed)) [[:x1 "lower"] [:x2 "lower"] ["new" "lower"]])
+        (t/eq "... and it says which notes it did not fix" (lens/unfixed t2 fixed) ["new"])))
+    (let [t (mei/ensure-ids climbing)
+          fixed (lens/fix t :grand 3)
+          ;; measure 3 of the left hand back down: the live lens would change the clef for one measure only, not at all
+          t2 (o/over t [[:voice "left"] [:measures 3] :notes] (fn [n] (mt/transpose -24 n)))]
+      (t/eq "a fixed lens keeps its clef changes" (:clefs (second fixed)) {"lower" {1 "G" 2 "G"}})
+      (t/eq "... and writes them though the tree changed" (mapv (comp :clef mt/attrs) (o/view (lens/through t2 fixed) [[:voice "left"] :measures])) [nil "G" "G" nil])
+      (t/eq "... where the live lens would not" (mapv (comp :clef mt/attrs) (o/view (lens/through t2 :grand) [[:voice "left"] :measures])) [nil nil nil nil]))))

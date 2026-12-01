@@ -15,7 +15,7 @@
 import { mod, sign, keyOf, codeOf3, codeDegree, codeAlter, localOf, localNote, FIG_CLASS, CLASS_FIG, isDominant, degreeOf, degreeIn, codeOf, parseKey, guessKey } from "./tonal.mjs";
 import { melodicParts, verticalParts, total, choose, temperature, defaultWeights } from "./soft.mjs";
 import { functionOf, grammarErrors } from "./functions.mjs";
-import { roleCost, chordOfIntervals, bassMoveOf, moveClassOf, turnCost, dissonanceMapCost, beatOf3, beat3Cost, moveBeat3Cost } from "./continuo.mjs";
+import { roleCost, chordOfIntervals, bassMoveOf, moveClassOf, turnCost, lineCost, dissonanceMapCost, beatOf3, beat3Cost, moveBeat3Cost } from "./continuo.mjs";
 
 // ─── a time limit for the count ───
 // The exact count runs where it is asked — in a page, on its only thread —, and a long bass without figures in four
@@ -1082,6 +1082,19 @@ export const SOFT_BETWEEN = {
     }
     return { "bach-turns": weight * c };
   } }),
+  /** an inner voice's line as Bach's, move by move in semitones (continuo.mjs' lineCost): each move costs −log of how
+   *  often his alto and tenor make it after the two before, on that beat — the judge of lines (Study 76, #353) made a
+   *  cost, so one draw sounds as the best of several did. */
+  "bach-lines": (N, { weight = 1 } = {}) => ({ id: "bach-lines", cost: ({ W, t, x }) => {
+    if (t < 1) return {};
+    let c = 0;
+    for (const i of [1, 2]) {
+      const s = (u) => (u === t ? N.semi(x[i]) : N.semi(W[i][u]));
+      const d = (u) => (u >= 1 ? s(u) - s(u - 1) : null);
+      c += lineCost(t >= 3 ? d(t - 2) : null, t >= 2 ? d(t - 1) : null, !!N.B[t].strong, d(t));
+    }
+    return { "bach-lines": weight * c };
+  } }),
   /** where in the phrase the inner voices dissonate (continuo.mjs' dissonanceMapCost): a quarter whose alto or tenor
    *  dissonates against the bass, or does not, costs −log of how often Bach's do on that beat at that tenth of the
    *  phrase — his strong beats consonant at the start and at the cadence, dissonant on a third of them in the middle. */
@@ -1123,14 +1136,19 @@ export const SOFT_BETWEEN = {
    *  given to bach-4, whose hard rules would otherwise refuse half his phrases realized on them (Study 76). Where the
    *  bass gives the chord's pitch classes too (a bass note's `pcs`, 0 a C: its accidentals, a ♯ that raises a 3rd), they are
    *  what is asked: a tone of the chord left out, or a voice off them, pays — so a figured ♯ is played as one. */
-  figures: (N, { weight = 3, passing = 0, weak = passing } = {}) => ({ id: "figures", cost: ({ W, t, x }) => {
+  figures: (N, { weight = 3, passing = 0, weak = passing, chromatic = 1 } = {}) => ({ id: "figures", cost: ({ W, t, x }) => {
     const u = N.B[t];
     if (u.pcs) {
       const tonic = mod(N.K.midi(0, 0), 12), want = u.pcs.map((c) => mod(c - tonic, 12)), have = x.map((c) => mod(N.semi(c), 12)), bass = mod(N.K.semi(u.d, u.r || 0), 12);
       // (the chord's 5th, its third tone, may be left out, as CHORDS4's; every other tone asked — and a voice a semitone
-      // off a tone asked, the figure's ♯ or ♭ not taken, pays twice)
-      const all = [bass, ...have];
-      const missing = want.filter((c, i) => i !== 2 && !all.includes(c)).length;
+      // off a tone asked, the figure's ♯ or ♭ not taken, pays twice. A tone out of the local key's scale — what the
+      // figure writes an accidental for: minor's raised ⑥ and ⑦ too, its leading tone — is never left out, the 5th
+      // neither, and pays
+      // `chromatic` times: Study 76, a fifth of the bridge's chromatic tones were not sounded, Bach's tonicizations lost)
+      const all = [bass, ...have], L = N.keys && N.keys[t] && N.keys[t].key;
+      const scale = L && L.pattern ? new Set(L.pattern.map((s) => mod(L.pc + s - tonic, 12))) : null;
+      const out = (c) => !!scale && !scale.has(c);
+      const missing = want.reduce((a, c, i) => a + (all.includes(c) ? 0 : out(c) ? chromatic : i !== 2 ? 1 : 0), 0);
       // (a voice off the chord as Bach's are — held from the quarter before, a suspension or a note over a moving bass,
       // or come to by step, a passing or neighbour note: the hard rules see to its resolution — pays only `passing` of
       // it, nothing by default: Bach's inner voices dissonate on a fifth of his quarters)
@@ -1231,7 +1249,9 @@ Object.assign(STYLES, {
   // bach-vertical, 1.5 —, the species' rewards for a passing note and a suspension off, the moves weighed more — 4 —
   // so a voice does not leap to keep consonant; minor's raised ⑥ as seldom as his in the inner voices — raised-sixth, 2:
   // 1.6.0; bach-vertical 1 in 1.6.1, the bridges tonicizing)
-  "bach-4": { style: "bach-4", version: "1.13.0", parts: 4, figures: { weak: 0.5 }, extends: ["chorale-4", "1.4.0"], voice: { extends: "partimento-1", rules: [["from-bass", { unison: "any" }], ["dissonance", { overStruck: true, neighbour: true, weakHeld: true, bachSevenths: true }], ["parallels", { direct: "outer" }]],
+  // (a tone the figure alters — out of the local key's scale, minor's leading tone too — never left out and paying
+  // twice: a fifth of the bridge's chromatic tones were not sounded, Bach's tonicizations lost — 1.14.0)
+  "bach-4": { style: "bach-4", version: "1.14.0", parts: 4, figures: { weak: 0.5, chromatic: 2 }, extends: ["chorale-4", "1.4.0"], voice: { extends: "partimento-1", rules: [["from-bass", { unison: "any" }], ["dissonance", { overStruck: true, neighbour: true, weakHeld: true, bachSevenths: true }], ["parallels", { direct: "outer" }]],
                                                                                           soft: [["bach-motion"], ["bach-vertical"], ["raised-sixth"]], weights: { "bach-motion": 4, "bach-vertical": 1, "raised-sixth": 2, passing: 0, "suspension-life": 0 } },
     between: [["order", { within: 7, unison: true }], ["functions", false]],
     softBetween: [["functions", { local: true, passing: true }], ["voice-exchange"], ["bach-roles"], ["complete", { bare: 3 }], ["bach-turns"], ["dissonance-map"], ["unison"]], weights: { functions: 2, "voice-exchange": 12, "bach-roles": 2, complete: 10, "bach-turns": 1, "dissonance-map": 2, unison: 25 },
