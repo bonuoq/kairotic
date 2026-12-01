@@ -1,0 +1,128 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 77 · Ancient Greek (polytonic) as data: everything Study 74's prosody.mjs knows about the language,
+;; written so that a person can read it and change it (discussion #536, step 1). The prosody engine (step 2) reads it;
+;; the rules are named kinds that lang/schema.edn lists and the engine documents — no code in here.
+;; Its :phonemes (attic and koine) are Study 75's, taken whole from its file (:include).
+{:language/id :grc
+ :language/name "Ancient Greek (polytonic)"
+ :include ["../../75-voice/lang/grc.edn"]
+ :unit :syllable
+
+ ;; ─── how the text is written ───
+ :text
+ {:normalize :nfd                                   ; letters and their marks apart
+  :case :lower
+  :fold {"ς" "σ"}                                   ; final sigma read as σ
+  :classes {:vowel "αεηιουω"
+            :consonant "βγδζθκλμνξπρστφχψ"
+            :stop "πβφκγχτδθ"
+            :liquid "λρμν"                          ; (with the nasals: what may follow a stop in one onset)
+            :double "ζξψ"}
+  ;; the combining marks and what each means (the acute, grave and circumflex in both of Unicode's code points)
+  :marks {"́" :acute "́" :acute
+          "̀" :grave "̀" :grave
+          "͂" :circumflex "̃" :circumflex
+          "̓" :smooth "̔" :rough
+          "̈" :diaeresis "ͅ" :subscript
+          "̄" :macron "̆" :breve}
+  :mark-groups {:accent #{:acute :grave :circumflex} :breathing #{:smooth :rough}}
+  :elision #{"’" "'" "ʼ" "᾽"}                       ; an elided word ends in its consonant
+  :line-break #{"\n" "/"}
+  ;; a phrase ends after them: a pause in the melody (Greek's question mark and ano teleia are ; and · once normalized)
+  :pause #{"." "," ";" "·" ":" "!" "?"}
+  :strip #{"\"" "“" "”" "«" "»" "(" ")" "[" "]"}}           ; read past, meaning nothing
+
+ ;; ─── how a word is cut into syllables ───
+ :syllabify
+ {:nucleus :vowel
+  :diphthongs #{"αι" "ει" "οι" "υι" "αυ" "ευ" "ου" "ηυ" "ωυ"}
+  ;; what parts two vowels that would be a diphthong
+  :part-if [{:on :second :mark :diaeresis}
+            {:on :first :mark :accent}
+            {:on :first :mark :breathing}]
+  ;; the consonants between two nuclei: how many close the first syllable (the first rule that fits)
+  :between [{:count [0 1] :close 0}
+            {:pattern [:stop :liquid] :close 0 :flag :muta-cum-liquida}
+            {:else true :close 1}]
+  :edges {:first :takes-onset :last :takes-coda}    ; the first syllable takes the word's first consonants, the last its last
+  ;; a syllable's accent, of the marks on its nucleus (a diphthong's merged): the first of these it has
+  :accent-of {:prefer [:circumflex :acute :grave]}
+  ;; what else each syllable says, true or false: a flag a rule above set, or a mark it carries
+  :fields {:mcl {:flag :muta-cum-liquida} :rough {:mark :rough}}}
+
+ ;; ─── weight: long, short or doubtful ───
+ :weight
+ {:kind :quantity
+  ;; by nature: the first rule that fits
+  :nature [{:diphthong true :is :long}
+           {:mark #{:subscript :circumflex :macron} :is :long}
+           {:letter #{"η" "ω"} :is :long}
+           {:mark #{:breve} :is :short}
+           {:letter #{"ε" "ο"} :is :short}
+           {:else true :is :doubtful}]
+  ;; by position: the consonants after the vowel up to the next vowel, across the words of a line
+  :position {:count {:double 2 :else 1}
+             :across-words true
+             :rules [{:flag :muta-cum-liquida :is :common}
+                     ;; (a stop and a liquid beginning the next syllable, after a vowel with no coda: across words
+                     ;; too, ὁ χρόνος)
+                     {:next-onset [:stop :liquid] :no-coda true :is :common}
+                     {:consonants-after 2 :is :long}]}
+  ;; epic correption: a long vowel or a diphthong ending a word, before a vowel
+  :correption {:word-final true :no-coda true :next-onset :none :nature :long}
+  ;; nature, position and correption together → the syllable's quantity (the first rule that fits)
+  :quantity [{:position :long :correption true :is :doubtful}
+             {:position :long :is :long}
+             {:correption true :is :doubtful}
+             {:nature :long :is :long}
+             {:position :common :is :doubtful}
+             {:nature :doubtful :is :doubtful}
+             {:else true :is :short}]
+  ;; the laws of the accent: a word's last three syllables (antepenult, penult, ultima), settling doubtful vowels
+  :laws [{:name "the acute on the antepenult: the last vowel short"
+          :if {:antepenult {:accent :acute} :ultima {:nature :doubtful}} :then {:ultima :short}}
+         {:name "the circumflex on the penult: the last vowel short"
+          :if {:penult {:accent :circumflex} :ultima {:nature :doubtful}} :then {:ultima :short}}
+         {:name "an acute, not a circumflex, on the penult before a short last vowel: short"
+          :if {:penult {:accent :acute :nature :doubtful} :ultima {:nature :short}} :then {:penult :short}}
+         {:name "an acute on a long penult: the last vowel long"
+          :if {:penult {:accent :acute :nature :long} :ultima {:nature :doubtful}} :then {:ultima :long}}]
+  :beats {:short 1 :long 2}}
+
+ ;; ─── the accent ───
+ :accent
+ {:type :pitch
+  :source :marks
+  ;; what each accent asks of a melody (aoidos's costs, step 5, read these by name)
+  :kinds {:acute {:rise true :peak true}
+          :circumflex {:rise true :peak true :fall-within true}
+          :grave {:no-fall-before-next true}}}
+
+ ;; ─── lines: metres ───
+ :lines
+ {;; feet as patterns of quantities: :L long, :S short, :X either (the anceps); each foot a choice of patterns, its
+  ;; first element the strong beat (the thesis). :bar: a line's time filled to a multiple of it.
+  :metres
+  {:hexameter {:name "dactylic hexameter" :bar 4
+               :feet [[[:L :S :S] [:L :L]] [[:L :S :S] [:L :L]] [[:L :S :S] [:L :L]] [[:L :S :S] [:L :L]]
+                      [[:L :S :S] [:L :L]] [[:L :X]]]
+               ;; of several scansions: fewer merges, then more dactyls (the fifth foot's half again)
+               :prefer [{:fewer :merges} {:more :feet :pattern [:L :S :S] :bonus {:foot 5 :by 0.5}}]}
+   :pentameter {:name "elegiac pentameter" :bar 4
+                :feet [[[:L :S :S] [:L :L]] [[:L :S :S] [:L :L]] [[:L]] [[:L :S :S]] [[:L :S :S]] [[:X]]]
+                :prefer [{:fewer :merges} {:more :feet :pattern [:L :S :S] :bonus {:foot 5 :by 0.5}}]}
+   :iambic-trimeter {:name "iambic trimeter" :bar 6
+                     :feet [[[:X :L :S :L]] [[:X :L :S :L]] [[:X :L :S :L]]]
+                     :prefer [{:fewer :merges}]}
+   :iambic-dimeter {:name "iambic dimeter" :bar 6
+                    :feet [[[:X :L :S :L]] [[:X :L :S :L]]]
+                    :prefer [{:fewer :merges}]}
+   ;; free: each syllable as it is, a doubtful one long only where its vowel is long by nature; the long ones strong
+   :free {:name "free (as the syllables are)" :bar 2 :feet nil :doubtful :by-nature :strong :long}
+   ;; Seikilos's lines: twelve chronoi each (two bars of 6/8), filled as the stele fills them
+   :seikilos {:name "Seikilos's (twelve chronoi a line)" :bar 12 :feet nil :doubtful :by-nature :strong :long
+              :fill [:last :longs-from-end :last]}}
+  ;; a line's last syllable: held to the end of its bar (in feet) or one beat more, then to the bar (free)
+  :end {:feet :to-bar :free :one-then-bar}
+  ;; what a line may merge to scan, tried only where it does not scan without
+  :merges [{:name :synizesis :vowel "ε" :before :vowel :in-word true :no-coda true :is :long :only-if-needed true}]}}

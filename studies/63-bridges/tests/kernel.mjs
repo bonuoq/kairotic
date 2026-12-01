@@ -224,6 +224,17 @@ export async function run() {
      rd && rd.bass.join() === lines[0].bass.join() && rd.keys.length === 7 && rd.chords.every((c) => c.figure) && UB.read(sop.map(() => 30)) === null);
   notes.push(`a bass under C D E F E D C: ${lines[0].bass.join(" ")} · ${lines[0].figures.join(" ")} · ${lines[0].keys.join(", ")}`);
 
+  // (the metre's beats: 3/4 read from the strong quarters or given; 4/4 strong and weak)
+  is("beatsOf: 3/4's beats 1, 2, 3 read from the strong quarters (a pickup on 3), 4/4's strong and weak, the metre given wins",
+     U.beatsOf([false, true, false, false, true, false, false, true]).join() === "3:3,3:1,3:2,3:3,3:1,3:2,3:3,3:1" &&
+     U.beatsOf([true, false, true, false]).join() === "2:s,2:w,2:s,2:w" && U.beatsOf([true, false, true, false], "3/4")[1] === "3:2");
+  { const sop3 = [67, 67, 69, 71, 71, 72, 74, 74, 72, 71], st3 = sop3.map((_, t) => t % 3 === 0);
+    const held2 = (w) => { let h = 0, k = 0; for (let i = 0; i < 30; i++) { const y = U.underBridge({ soprano: sop3, key: { tonic: "G", mode: "major" }, strong: st3, weights: { beat: w } }).draw(wr(i + 301));
+      if (!y) continue; for (let t = 1; t < sop3.length; t++) if (t % 3 === 1) { k++; if (y.bass[t] === y.bass[t - 1]) h++; } } return h / Math.max(1, k); };
+    const a = held2(0), b = held2(1);
+    notes.push(`3/4: the bass held into beat 2 — beat 0: ${(100 * a).toFixed(0)}%, beat 1: ${(100 * b).toFixed(0)}%`);
+    is("… and in 3/4 the bridge holds the bass into beat 2 more often with the beat's cost than without (30 draws)", b > a); }
+
   // ─── the eighths over a frame of quarters (diminish.mjs: Bach's diminutions, #353) ───
   // (a frame invented for the tests: I IV V I in C, four voices)
   const frame = [[72, 67, 64, 48], [72, 69, 65, 53], [71, 67, 62, 55], [72, 67, 64, 48], [74, 65, 62, 55], [72, 64, 60, 48]];
@@ -240,6 +251,15 @@ export async function run() {
   is("figures in scale steps: E4 two steps over C4, C5 seven, F♯4 ♯④ in C; in A minor G♯ the raised ⑦ — and back; the passing note over a 3rd fills a major one (C–D–E) or a minor (D–E–F) alike; a # kept (G–F♯ in C)",
      DM.stepOf(64, cK).step - DM.stepOf(60, cK).step === 2 && DM.stepOf(72, cK).step - DM.stepOf(60, cK).step === 7 && DM.stepOf(66, cK).alt === 1 && DM.stepOf(68, aK).alt === 1 && DM.midiOfStep(DM.stepOf(68, aK).step, 1, aK) === 68 &&
      DM.notesOf("0.5 0.5|0,1", 0, 60, cK)[1][1] === 62 && DM.notesOf("0.5 0.5|0,1", 0, 62, cK)[1][1] === 64 && DM.notesOf("0.5 0.5|0,-1#", 0, 67, cK)[1][1] === 66);
+  is("dissonantAgainst: a 2nd, a 7th or the tritone against a voice, a 4th over the bass; a 3rd, a 6th, a 4th between upper voices not",
+     DM.dissonantAgainst([0.5, 62, 0.5], [[[0, 60, 1]]]) && DM.dissonantAgainst([0.5, 71, 0.5], [[[0, 60, 1]]]) && DM.dissonantAgainst([0.5, 65, 0.5], [[[0, 60, 1]]]) &&
+     !DM.dissonantAgainst([0.5, 64, 0.5], [[[0, 60, 1]]]) && !DM.dissonantAgainst([0.5, 72, 0.5], [[[0, 67, 1]], [[0, 48, 1]]]));
+  is("… and an escape tone that rubs against what sounds drawn far less often than Bach's figure alone would have it (leapDissonance 0: none; against 1, 40 draws)",
+     (() => { const sat = [[72, 67, 64, 48], [74, 67, 62, 55], [72, 64, 60, 48]], st = [true, false, true];
+              const rub = (ld) => Array.from({ length: 40 }, (_, i) => DM.diminish({ satb: sat, strong: st, key: { tonic: "C", mode: "major" }, r: wr(i + 91), leapDissonance: ld }))
+                .reduce((a, d) => a + ["alto", "tenor", "bass"].reduce((u, v) => u + d.lines[v].filter((x, j, L) => j > 0 && x[0] % 1 && !(Math.abs(x[1] - L[j - 1][1]) <= 2 && L[j + 1] && Math.abs(L[j + 1][1] - x[1]) <= 2 && L[j + 1][1] !== x[1]) &&
+                  DM.dissonantAgainst(x, DM.VOICES.filter((w) => w !== v).map((w) => d.lines[w]))).length, 0), 0);
+              const a = rub(0), b = rub(1); notes.push(`rubbing off-beat leaps in 40 draws: refused ${a}, unweighed ${b}`); return a === 0 && b > 0; })());
   is("parallels either way up (a 5th below as a 5th), and a false relation at one time (F♯ against F) found",
      DM.parallels([[0, 50, 1], [1, 48, 1]], [[0, 69, 1], [1, 67, 1]], 1, 2) === 1 && DM.parallels([[0, 69, 1], [1, 67, 1]], [[0, 50, 1], [1, 48, 1]], 1, 2) === 1 &&
      DM.falseRelation([0.5, 66, 0.5], [[0, 65, 1]], cK) && !DM.falseRelation([0.5, 66, 0.5], [[0, 67, 1]], cK));

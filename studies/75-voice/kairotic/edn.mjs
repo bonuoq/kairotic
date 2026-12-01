@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 // Kairotic · Study 75 · the little of EDN the voice's data needs (after Study 53's reader): maps, vectors, lists,
-// sets (read as arrays), keywords (read as their names), strings, numbers, true/false/nil, comments. A map's keys
+// sets (read as arrays), keywords (read as their names), strings (with \n, \t and \uXXXX), numbers, true/false/nil, comments. A map's keys
 // become strings. And a loader that reads a file of it in the page (fetch) and in Node (the file system).
 
 export function readEdn(text) {
@@ -18,7 +18,7 @@ export function readEdn(text) {
     if (ch === "(") { i++; return coll(")"); }
     if (ch === "\"") {
       i++; let out = "";
-      while (i < s.length && s[i] !== "\"") { if (s[i] === "\\") { i++; const e = s[i]; out += e === "n" ? "\n" : e === "t" ? "\t" : e; } else out += s[i]; i++; }
+      while (i < s.length && s[i] !== "\"") { if (s[i] === "\\") { i++; const e = s[i]; if (e === "u") { out += String.fromCharCode(parseInt(s.slice(i + 1, i + 5), 16)); i += 4; } else out += e === "n" ? "\n" : e === "t" ? "\t" : e; } else out += s[i]; i++; }
       if (s[i] !== "\"") throw new Error("EDN: a string is not closed");
       i++; return out;
     }

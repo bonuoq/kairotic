@@ -1,0 +1,89 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 77 · what a language file may say (discussion #536, step 1). language.mjs's check() reads this
+;; and reports, for a language, every key it does not know, every value outside its choices and every rule with a
+;; condition the engine has no kind for. A new kind of rule is added here and in the engine together, in one PR.
+;;
+;; :keys     a section's keys: {:doc …, :required true, :one-of [choices]} (an empty map: anything)
+;; :rules    the rule lists inside a section, by their path ("position.rules": the :rules of :position): the keys a
+;;           rule may use; a rule is a map, tried in order, the first that fits deciding
+{:sections
+ {:language/id {:required true :doc "a short keyword, ISO 639 where there is one (:grc, :ja)"}
+  :language/name {:doc "its name, for people"}
+  :include {:doc "other files of the same language (paths relative to this one), merged under it: this file wins"}
+  :unit {:required true :one-of [:syllable :mora] :doc "what is counted, and sung on a beat"}
+
+  :text
+  {:doc "how the text is written"
+   :keys {:normalize {:one-of [:nfd :nfc] :doc "Unicode normalization before reading (:nfd: letters and marks apart)"}
+          :case {:one-of [:lower :keep]}
+          :script {:one-of [:greek :romaji :kana] :doc "what the text is written in"}
+          :fold {:doc "letters read as others (ς as σ)"}
+          :classes {:doc "classes of letters, by name: :vowel and :consonant at least"}
+          :marks {:doc "combining marks and what each means"}
+          :mark-groups {:doc "names for sets of marks (:accent, :breathing), usable in rules"}
+          :elision {:doc "the marks of an elided word"}
+          :line-break {:doc "what ends a line"}
+          :pause {:doc "what ends a phrase: a pause in the melody"}
+          :cut {:doc "words after which a phrase ends (Japanese kireji)"}
+          :strip {:doc "characters read past"}
+          :kana {:doc "kana → romaji, for a text written in kana"}}}
+
+  :syllabify
+  {:doc "how a word is cut into syllables (when :unit is :syllable)"
+   :keys {:nucleus {:doc "the class of letters that make a nucleus"}
+          :diphthongs {:doc "pairs of vowels that are one nucleus"}
+          :part-if {:doc "what parts a would-be diphthong"}
+          :between {:doc "the consonants between two nuclei: how many close the first syllable"}
+          :edges {:doc "where a word's first and last consonants go"}
+          :accent-of {:doc "a syllable with several accent marks: which one is its accent"}
+          :fields {:doc "more fields of each syllable, true or false: {:name {:flag f}} or {:name {:mark m}}"}}
+   :rules {:part-if #{:on :mark}
+           :between #{:count :pattern :else :close :flag}}}
+
+  :morae
+  {:doc "how a word is cut into morae (when :unit is :mora)"
+   :keys {:vowels {} :long-vowels {} :onsets {} :special {}}
+   :rules {:special #{:is :letter :not-before :doubled :long-vowel :as}}}
+
+  :weight
+  {:doc "a unit's weight, and how it becomes beats"
+   :keys {:kind {:required true :one-of [:quantity :morae]}
+          :nature {:doc "long, short or doubtful by the vowel itself"}
+          :position {:doc "long or common by the consonants after the vowel"}
+          :correption {:doc "a long vowel ending a word before a vowel: doubtful"}
+          :quantity {:doc "nature, position and correption → the quantity"}
+          :laws {:doc "laws that settle doubtful vowels (Greek: the accent's)"}
+          :beats {:required true :doc "beats for each weight"}}
+   :rules {:nature #{:diphthong :mark :letter :else :is}
+           :position.rules #{:flag :next-onset :no-coda :consonants-after :is}
+           :quantity #{:position :correption :nature :else :is}
+           :laws #{:name :if :then}}}
+
+  :accent
+  {:doc "the accent: what it is, where it is written, and what it asks of a melody"
+   :keys {:type {:required true :one-of [:pitch :stress]}
+          :source {:required true :one-of [:marks :lexicon]
+                   :doc ":marks written in the text (Greek); :lexicon a table of words (Japanese)"}
+          :kinds {:required true :doc "each kind of accent by name, and what it asks of a melody (aoidos reads them)"}
+          :pattern {:doc "how a lexical accent becomes the pitch of each unit (Tokyo: rise after the first, fall after the kernel)"}
+          :inline {:doc "a mark the text may use to give or override a word's accent"}
+          :lexicon {:doc "word → accent, each with its source"}}}
+
+  :lines
+  {:doc "what a line is: metres, or counts of units"
+   :keys {:metres {:doc "metres by name (see :metre below)"}
+          :counts {:doc "forms by counts of units per line (haiku [5 7 5])"}
+          :readings {:doc "ways a counted line is read in time (Bekku's eight slots, morae as they are)"}
+          :end {:doc "the last unit of a line: how long"}
+          :merges {:doc "merges a line may make to scan (synizesis)"}}
+   :rules {:merges #{:name :vowel :before :in-word :no-coda :is :only-if-needed}}}
+
+  :phonemes {:doc "per pronunciation: letters and nuclei → the voice's phonemes (Study 75)"}}
+
+ ;; a metre in :lines :metres
+ :metre {:keys #{:name :bar :feet :prefer :doubtful :strong :fill}
+         :elements #{:L :S :X}
+         :doubtful #{:by-nature}
+         :strong #{:long}
+         :fill #{:last :longs-from-end}
+         :prefer #{:fewer :more :pattern :bonus}}}

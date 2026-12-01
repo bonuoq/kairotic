@@ -8,7 +8,7 @@
 // key under it summed), and the shapes Bach's tables count (figures, motion with the soprano, leaps and steps, the
 // cadence's bass).
 import { readFileSync } from "node:fs";
-import { underBridge, isHeldOut, figureOf } from "../kairotic/under.mjs";
+import { underBridge, isHeldOut, figureOf, beatsOf } from "../kairotic/under.mjs";
 import { chordOf, functionOf } from "../kairotic/functions.mjs";
 import { KIND_INTERVALS } from "../kairotic/under.mjs";
 import * as CONTINUO from "../../../packages/rules/assets/continuo.mjs";
@@ -20,7 +20,13 @@ const r = () => ((x = (x * 16807) % 2147483647) - 1) / 2147483646;
 // weights on without looking at the held-out ones; UNDER_WEIGHTS: weights as JSON)
 // UNDER_COSTS=continuo: the chorale thread's tables (@kairotic/rules' continuo.mjs) in place of under-tables.mjs's)
 const tune = process.env.UNDER_SET === "tune", weights = JSON.parse(process.env.UNDER_WEIGHTS || "{}"), continuo = process.env.UNDER_COSTS === "continuo" ? CONTINUO : null;
-const P = JSON.parse(readFileSync("studies/_shared/chorales/phrases.json", "utf8")).phrases.filter((p) => (tune ? Number(p.chorale) % 5 === 1 : isHeldOut(p)) && p.satb.length >= 3).slice(0, N);
+// (UNDER_METER=3/4: only the phrases in that metre)
+const meterOnly = process.env.UNDER_METER || null;
+const P = JSON.parse(readFileSync("studies/_shared/chorales/phrases.json", "utf8")).phrases.filter((p) => (tune ? Number(p.chorale) % 5 === 1 : isHeldOut(p)) && p.satb.length >= 3 && (!meterOnly || p.meter === meterOnly)).slice(0, N);
+// (by the metre's beat: the bass held, and held under the same chord)
+const byBeat = { ours: {}, Bach: {} };
+const beatAdd = (who, beats, B, chords) => { for (let t = 1; t < B.length; t++) { const o = (byBeat[who][beats[t]] ??= { n: 0, held: 0, same: 0 }); o.n++;
+  if (B[t] === B[t - 1]) { o.held++; if (chords[t] && chords[t - 1] && chords[t].root === chords[t - 1].root && chords[t].kind === chords[t - 1].kind) o.same++; } } };
 const stat = () => ({ fig: {}, motion: {}, steps: 0, thirds: 0, leaps: 0, held: 0, moves: 0, end51: 0, ends: 0 });
 const add = (st, S, B, figs, key) => {
   const tp = { C: 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3, E: 4, F: 5, "F#": 6, Gb: 6, G: 7, "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11 }[key.tonic] ?? 0;
@@ -66,6 +72,8 @@ for (const p of P) {
   const y = U.possible ? U.draw(r) : null;
   if (!y) { none++; continue; }
   add(ours, S, y.bass, y.chords.map((c) => c.figure), p.cadence || p.key);
+  { const bt = beatsOf(p.strong, p.meter); beatAdd("ours", bt, y.bass, y.chords.map((c) => ({ root: PCN[c.root] ?? c.root, kind: c.kind })));
+    beatAdd("Bach", bt, Bb, p.satb.map((c) => chordOf(c))); }
   dis += y.chords.filter((c) => c.dissonance).length;
   if (keyId(y.keys[0]) === keyId(p.keys[0])) ends[0]++;
   if (keyId(y.keys.at(-1)) === keyId(p.keys.at(-1))) ends[1]++;
@@ -88,3 +96,4 @@ for (const [k, st] of [["ours", ours], ["Bach", bach]]) {
   console.log(`  ${k}: figures ${dist(st.fig)}`);
   console.log(`        motion ${dist(st.motion)} · held ${pc(st.held, st.moves)}, steps ${pc(st.steps, st.moves)}, leaps ${pc(st.leaps, st.moves)} (3rds ${pc(st.thirds, st.moves)}) · ⑤–① ends ${pc(st.end51, st.ends)}`);
 }
+console.log("  by beat (the bass held · held under the same chord): " + Object.keys(byBeat.Bach).sort().map((k) => `${k} ours ${pc(byBeat.ours[k]?.held || 0, byBeat.ours[k]?.n)} · ${pc(byBeat.ours[k]?.same || 0, byBeat.ours[k]?.n)}, Bach ${pc(byBeat.Bach[k].held, byBeat.Bach[k].n)} · ${pc(byBeat.Bach[k].same, byBeat.Bach[k].n)}`).join(" | "));

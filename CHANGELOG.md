@@ -2,6 +2,44 @@
 
 ## Unreleased
 
+- **The bass in 3/4 by its beats** (#353: Study 71's listener found every 3/4 phrase at once — Bach holds the bass and
+  its chord into beat 2 and moves on 3; our tables read strong and weak only). Study 63's `under.mjs`: `beatsOf(strong,
+  meter)` gives each quarter its beat ("3:1" "3:2" "3:3" in a triple metre, read from the strong quarters when no
+  `meter` is given; "2:s" "2:w" otherwise), and a `beat` cost (1, in both modes) weighs the bass and its chord kept,
+  the bass kept under another chord, a step or a leap by the beat, against the same on a duple strong or weak quarter —
+  nothing in 4/4. `tools/under-tables.mjs` counts the `beat` table; `tools/under-measure.mjs` prints the bass held,
+  and held under the same chord, by beat (UNDER_METER=3/4 for one metre). On the 43 3/4 phrases of the tuning set,
+  beat 2: held 36%, under the same chord 19–21% (Bach 34 and 16; before 18–20 and 7–9); beat 3: 16–17% (Bach 14.5);
+  on the 19 held out, beat 2 overshoots (40–50% held, Bach 31). Study 76's copies synced.
+- **No eighth leapt into a dissonance Bach would not write** (#353: the listener heard "voices moving into
+  dissonances that aren't justified" — on the off-beat eighth, our anticipations, escape tones and leaps rubbed twice as
+  often as Bach's). Study 63's `diminish.mjs`: a figure whose added note is not reached and left by step, and rubs
+  against a voice sounding with it (`dissonantAgainst`: a 2nd, a 7th, the tritone, a 4th over the bass), weighs
+  `leapDissonance` (0.1) of its count, and what it loses goes to the quarter's other figures (up to ×4), not to the
+  quarter kept whole; a voice's new notes are weighed against the leaps already written in the others too (`leapsOf`).
+  Over Bach's own quarters (120 held-out phrases, three seeds): such dissonances 1.0–1.16 per 10 quarters (Bach 1.03;
+  before 2.0–2.4), anticipations / escape tones / leaps 31–40 / 21–32 / 16–28 (Bach 24 / 31 / 18; before 59–67 /
+  37–44 / 44–54); quarters diminished alto 23–25% (26.3), tenor 26–28% (30.1), bass 31–34% (32.4).
+  `tools/diminution-measure.mjs` counts them (and takes `leapDissonance`). Study 76's copies synced.
+- **Study 77 · haiku: the prosody engine reads the language** (#536, step 2). `kairotic/prosody.mjs`:
+  `prosodyOf(lang)` → `readText`, `wordSyllables`, `scan`, `timeOf`, `scansionText`, `METRES`, each rule of the file
+  read by its kind (nuclei and what parts them, the consonants between, nature, position across words, correption,
+  quantity, the laws, metres with their preferences, fills and line ends, merges). Study 74's `prosody.mjs` is now
+  this engine on `lang/grc.edn`; the code it had is kept unchanged in `tests/reference/` and the engine is tested equal
+  to it over 457 words, 119 lines and 833 scansions (aoidos's texts, Mesomedes, the Delphic paeans, chosen lines), every
+  scansion timed both ways. Study 74's counts unchanged (Odyssey 1.1: 135,750,965,863,333,805 free,
+  3,972,124,968,366,906 strict; Seikilos's rhythm). The page reads a text with the language as edited. `grc.edn` gains
+  `:syllabify :fields` (what else a syllable says: `:mcl`, `:rough`); `:next-word-onset` becomes `:next-onset`.
+- **Study 77 · haiku: a language as data** (#536, step 1). A language is one EDN file: `:unit` (syllable or mora),
+  `:text`, `:syllabify` / `:morae`, `:weight`, `:accent` (type, source, and what each kind asks of a melody), `:lines`
+  (metres, or counts such as 5-7-5, and their readings in time) and `:phonemes`; its rules are named kinds that
+  `lang/schema.edn` lists, so the file holds no code. Ancient Greek is the first entry (`lang/grc.edn`), tested equal to
+  Study 74's `prosody.mjs` (letters, classes, diphthongs, marks, punctuation, metres) and taking Study 75's
+  pronunciations through `:include`. `language.mjs` loads, merges and checks a language; the page shows the file
+  beside the schema and checks it as you type. Study 75's EDN reader now reads `\uXXXX` in strings; Study 74's
+  `prosody.mjs` exports its tables for the test. No change in what either study does.
+- **Study 75 · Bashō's *furu ike ya*** as a source: the haiku's seventeen morae written as Tokyo Japanese phonemes
+  (#536), sung by the formant voice with its kana under the notes; the melody is a placeholder in the yō scale.
 - **The help, made coherent** (from the thematic tree of Kairotic). `docs/reference.md` was written with only the
   classes whose help the core keeps: `tests/reference.mjs` now brings every official package into the work first, so
   controls, io, net, `render` and `shift~` are in it too. `knob` gets its help (inlets, outlets, a help patch;
