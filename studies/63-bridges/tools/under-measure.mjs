@@ -27,7 +27,7 @@ const P = JSON.parse(readFileSync("studies/_shared/chorales/phrases.json", "utf8
 const byBeat = { ours: {}, Bach: {} };
 const beatAdd = (who, beats, B, chords) => { for (let t = 1; t < B.length; t++) { const o = (byBeat[who][beats[t]] ??= { n: 0, held: 0, same: 0 }); o.n++;
   if (B[t] === B[t - 1]) { o.held++; if (chords[t] && chords[t - 1] && chords[t].root === chords[t - 1].root && chords[t].kind === chords[t - 1].kind) o.same++; } } };
-const stat = () => ({ fig: {}, motion: {}, steps: 0, thirds: 0, leaps: 0, held: 0, moves: 0, end51: 0, ends: 0 });
+const stat = () => ({ fig: {}, motion: {}, steps: 0, thirds: 0, leaps: 0, wide: 0, par36: 0, both: 0, held: 0, moves: 0, end51: 0, ends: 0 });
 const add = (st, S, B, figs, key) => {
   const tp = { C: 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3, E: 4, F: 5, "F#": 6, Gb: 6, G: 7, "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11 }[key.tonic] ?? 0;
   figs.forEach((f) => { st.fig[f || "other"] = (st.fig[f || "other"] || 0) + 1; });
@@ -36,6 +36,10 @@ const add = (st, S, B, figs, key) => {
     const m = !ds && !db ? "static" : !ds || !db ? "oblique" : ds === db ? "similar" : "contrary";
     st.motion[m] = (st.motion[m] || 0) + 1; st.moves++;
     if (d === 0) st.held++; else if (d <= 2) st.steps++; else { st.leaps++; if (d <= 4) st.thirds++; }
+    if (d > 4) st.wide++;
+    // (both moving: in parallel 3rds, 6ths or 10ths — the same imperfect consonance before and after, the same way)
+    if (ds && db) { st.both++; const i0 = ((S[t - 1] - B[t - 1]) % 12 + 12) % 12, i1 = ((S[t] - B[t]) % 12 + 12) % 12, imp = (i) => [3, 4, 8, 9].includes(i);
+      if (ds === db && imp(i0) && imp(i1) && Math.abs(i0 - i1) <= 1) st.par36++; }
   }
   st.ends++;
   const b0 = ((B.at(-2) - tp) % 12 + 12) % 12, b1 = ((B.at(-1) - tp) % 12 + 12) % 12;
@@ -94,6 +98,6 @@ console.log(`  the soprano a dissonance: ${dis} quarters of ${notes}${continuo ?
 for (const [k, a] of [["ours", secOurs], ["Bach", secBach]]) console.log(`  ${k}: secondary dominants ${(100 * a.n / Math.max(1, a.quarters)).toFixed(1)} a 100 quarters, ${pc(a.resolved, a.n)} resolved, ${pc(a.n - (a.fig["5/3"] || 0) - (a.fig["7"] || 0), a.n)} inverted · ${dist(a.fig)}`);
 for (const [k, st] of [["ours", ours], ["Bach", bach]]) {
   console.log(`  ${k}: figures ${dist(st.fig)}`);
-  console.log(`        motion ${dist(st.motion)} · held ${pc(st.held, st.moves)}, steps ${pc(st.steps, st.moves)}, leaps ${pc(st.leaps, st.moves)} (3rds ${pc(st.thirds, st.moves)}) · ⑤–① ends ${pc(st.end51, st.ends)}`);
+  console.log(`        motion ${dist(st.motion)} · held ${pc(st.held, st.moves)}, steps ${pc(st.steps, st.moves)}, leaps ${pc(st.leaps, st.moves)} (3rds ${pc(st.thirds, st.moves)}, wider ${pc(st.wide, st.moves)}) · parallel 3rds/6ths/10ths ${pc(st.par36, st.moves)} · ⑤–① ends ${pc(st.end51, st.ends)}`);
 }
 console.log("  by beat (the bass held · held under the same chord): " + Object.keys(byBeat.Bach).sort().map((k) => `${k} ours ${pc(byBeat.ours[k]?.held || 0, byBeat.ours[k]?.n)} · ${pc(byBeat.ours[k]?.same || 0, byBeat.ours[k]?.n)}, Bach ${pc(byBeat.Bach[k].held, byBeat.Bach[k].n)} · ${pc(byBeat.Bach[k].same, byBeat.Bach[k].n)}`).join(" | "));
