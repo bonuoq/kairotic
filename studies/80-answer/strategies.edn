@@ -1,0 +1,59 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 80 · answer — how to answer what was heard (discussion #536, point 8).
+;; A strategy says WHEN (conditions on the events Study 78's ear sends) and WHAT (an engine and its arguments), and
+;; WHY, in words. The chooser picks among those whose :when holds and have the highest :priority (0 if not given),
+;; by :weight, never the same twice in a row unless :repeat; its seed makes it repeatable. An agent (point 7) edits this file between phrases — it is never in the loop.
+;;
+;; :when — each key is a field of the event (nested maps go into it); each value a test:
+;;   a value: equal to it · nil: absent · :any: present · [:< x] [:<= x] [:> x] [:>= x] · [:between a b] · [:in a b …]
+;; engines: :silence · :ison (hold the tonic and its fifth) · :echo (the last notes again) · :mirror (the phrase
+;;   upside down in its scale) · :close (an open phrase brought home) · :line (the next line of a melody, sung)
+{:strategies
+ [{:id :bring-home
+   :when {:event :phrase-end :close :open :density [:< 4]}
+   :do {:engine :close :args {:to :tonic}}
+   :weight 3
+   :why "an open phrase, not fast: close it, as if the other player finished the sentence"}
+
+  {:id :next-line
+   :when {:event :phrase-end :match :any}
+   :do {:engine :line :args {:melody :haiku :next true
+                             :sing ["furu ike ya" "kawazu tobikomu" "mizu no oto"]}}
+   :priority 1
+   :repeat true
+   :why "a line of the haiku was played: answer with the next one, sung (line after line, so it may repeat)"}
+
+  {:id :mirror
+   :when {:event :phrase-end :close :closed :match nil :density [:< 3]}
+   :do {:engine :mirror :args {:around :last :slower 1}}
+   :weight 2
+   :why "a closed phrase of its own: answer with its reflection, in the same scale"}
+
+  {:id :echo-low
+   :when {:event :phrase-end :density [:between 3 5] :match nil}
+   :do {:engine :echo :args {:notes 4 :octave -1 :slower 2}}
+   :weight 2
+   :why "a busy phrase: take its last notes, an octave down and slower, as a shadow"}
+
+  {:id :stay-out
+   :when {:event :phrase-end :density [:>= 5]}
+   :do {:engine :silence}
+   :weight 4
+   :why "very dense: leave the space to the player"}
+
+  {:id :ground
+   :when {:event :key-change}
+   :do {:engine :ison :args {:octave -1 :length 1.5}}
+   :weight 5
+   :why "the scale has changed: hold its tonic and fifth, so it is heard"}
+
+  {:id :hold
+   :when {:event :phrase-end :close :closed :shape [:in :falling :level :valley]}
+   :do {:engine :ison :args {:octave -1 :length 1}}
+   :weight 1
+   :why "a phrase that settles: hold the ground under it"}]
+
+ :chooser {:seed 7            ; the same seed, the same choices
+           :repeat false      ; never the same strategy twice in a row (a strategy's own :repeat true allows it)
+           :delay 0.4         ; seconds after the phrase ends that the answer begins
+           :otherwise :silence}}
