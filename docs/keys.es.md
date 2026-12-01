@@ -24,7 +24,9 @@ Cómo editar, seleccionar, tocar y dibujar en el patch. (Era la línea bajo la c
   caja: la partitura abierta por defecto (cada voz en su pentagrama, de la más aguda a la más grave, con la clave por su
   registro), `(lens :b3 :closed)` la partitura cerrada (SA en un pentagrama de sol, TB en uno de fa), `(lens :b3 :grand)` el gran
   pentagrama de un teclado (una voz cruza al otro pentagrama donde lo necesita); el árbol no cambia, y su MEI se escribe
-  a través de la misma lente.
+  a través de la misma lente. A mano: `(lens-at! :b3 "n12" "lower")` pone una nota en un pentagrama; `(fix-lens! :b3)`
+  fija lo que hace la lente ahora como una edición (las notas añadidas después se colocan en vivo; `(lens-status :b3)`
+  dice cuántas).
 
 ## Lienzo
 

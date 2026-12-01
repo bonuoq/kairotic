@@ -28,6 +28,13 @@
 ;; In the closed score and the grand staff, where a staff holds more than two voices, those that move together in a
 ;; measure are merged into chords ({:merge false} keeps every voice in its own layer).
 ;;
+;; Hand corrections ("this note, down"), by note :id, are the lens's own parameters: {:at {"n12" "lower"}} draws
+;; that note (or the chord it begins) on that staff whatever the lens would decide; each lens keeps its own. A lens can
+;; be fixed (fix): its result frozen as an edition, every note's staff in :at and every clef change in :clefs, with the
+;; step of the history it was fixed at ({:fixed {:step n}}); the notes it fixed keep their place, the ones added later
+;; are placed by the live lens, and (unfixed t lens) says which those are. A fixed lens is a lens whose every decision
+;; is a hand correction.
+;;
 ;; To come (#380): the ottava systems, hand corrections by note :id, a lens
 ;; fixed as an edition, and the MEI written through the lens chosen.
 
@@ -274,6 +281,12 @@
                         [] vs)]
      {:lens sp :voices vs :staves staves})))
 
+(defn event-id
+  "The :id a note or a chord goes by for a lens: its own, or (a chord) its first note's."
+  [n]
+  (or (:id (mt/attrs n))
+      (when (= :chord (mt/tag n)) (some (fn [k] (when (= :note (mt/tag k)) (:id (mt/attrs k)))) (mt/kids n)))))
+
 (declare through*)
 
 (defn through
@@ -295,12 +308,19 @@
          ps (o/paths t :voices)
          lmax (or (:ledgers m) 2)
          ;; where a staff changes clef (a long passage in the other register): the clef on those measures of its voices
-         changes (if cross?
+         changes (cond
+                   (:clefs m)
+                   (into {} (for [[staff cs] (:clefs m)
+                                  :let [home (:clef (first (filter #(= (str staff) (:staff %)) vs)))]
+                                  :when home]
+                              ;; a fixed lens's clef changes, as it was fixed ({staff {measure clef}}: one clef a staff)
+                              [(str staff) [(or (first (vals cs)) ({"G" "F" "F" "G"} home)) (set (keys cs))]]))
+                   cross?
                    (into {} (for [[staff on] (group-by :staff vs)
                                   :let [home (:clef (first on))
                                         js (clef-changes (mapv (fn [v] (o/get-in-node t (nth ps (:i v)))) on) home lmax (or (:long m) 2))]]
                               [staff [({"G" "F" "F" "G"} home) js]]))
-                   {})
+                   :else {})
          t (reduce (fn [t {:keys [i staff]}]
                      (let [[c js] (get changes staff) p (nth ps i) mps (o/paths (o/get-in-node t p) :measures)]
                        (reduce (fn [t j] (o/update-in-node t (into p (nth mps j)) (fn [n] (mt/update-attrs n assoc :clef c))))
@@ -312,6 +332,17 @@
                        (let [p (nth ps i) other (if (= staff "upper") "lower" "upper")]
                          (reduce (fn [t q] (o/update-in-node t (into p q) (fn [n] (mt/update-attrs n assoc :cross other))))
                                  t (crossings (o/get-in-node t p) clef lmax (or (second (get changes staff)) #{})))))
+                     t vs)
+             t)
+         ;; the hand corrections (and a fixed lens's places): a note, or the chord it begins, on the staff :at says
+         staves (set (map :staff vs))
+         at (into {} (for [[id s] (:at m) :when (contains? staves (str s))] [id (str s)]))
+         t (if (seq at)
+             (reduce (fn [t {:keys [i staff]}]
+                       (let [p (nth ps i)]
+                         (o/over t (into p [[:where (fn [n] (and (#{:note :chord} (mt/tag n)) (contains? at (event-id n))))]])
+                                 (fn [n] (let [s (get at (event-id n))]
+                                           (mt/update-attrs n (fn [a] (if (= s staff) (dissoc a :cross) (assoc a :cross s)))))))))
                      t vs)
              t)
          ;; voices moving together, on a staff that holds more than two, as chords
@@ -339,3 +370,41 @@
                                                                    ks (map vector slots ordered))]
                                                  (mt/with-kids n moved))))))
                  t2 parents)))))
+
+;; ───────── fixing a lens: its result as an edition ─────────
+
+(defn- placed
+  "Every note and chord a lens writes, with its :id and the staff it is drawn on: [{:id :staff}] (no :id, nil)."
+  [w lay ps]
+  (vec (for [{:keys [i staff]} lay
+             n (o/view w (into (nth ps i) [[:where (fn [n] (#{:note :chord} (mt/tag n)))]]))]
+         {:id (event-id n) :staff (or (:cross (mt/attrs n)) staff)})))
+
+(defn fix
+  "The lens fixed on a tree, as [name params]: what it does now — every note's staff by :id in :at (hand corrections
+   kept), every clef change in :clefs — frozen, with {:fixed {:step step}}. Notes without an :id cannot be fixed
+   (mei/ensure-ids names them first)."
+  [t lens step]
+  (let [[k m] (spec lens)
+        m0 (dissoc m :fixed :clefs)
+        w (through t [k m0])
+        ps (o/paths w :voices)
+        lay (:voices (layout t [k m0]))
+        ;; the written tree's voices are in the layout's order: the i-th of `ps` is the i-th of the layout
+        lay (mapv (fn [r v] (assoc v :i r)) (range) lay)
+        at (into {} (keep (fn [{:keys [id staff]}] (when (some? id) [id staff])) (placed w lay ps)))
+        clefs (reduce (fn [acc {:keys [i staff]}]
+                        (reduce (fn [acc [j mm]] (if-let [c (:clef (mt/attrs mm))] (assoc-in acc [staff j] c) acc))
+                                acc (map-indexed vector (o/view w (into (nth ps i) [:measures])))))
+                      {} lay)]
+    [k (cond-> (assoc m0 :at at :fixed {:step step})
+         (seq clefs) (assoc :clefs clefs))]))
+
+(defn unfixed
+  "The notes and chords with an :id a fixed lens did not fix (added after it was fixed), by their :ids."
+  [t lens]
+  (let [[_ m] (spec lens) at (:at m)]
+    (vec (for [n (o/view t [[:where (fn [n] (#{:note :chord} (mt/tag n)))]])
+               :let [id (event-id n)]
+               :when (and (some? id) (not (contains? at id)))]
+           id))))

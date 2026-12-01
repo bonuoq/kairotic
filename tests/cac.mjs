@@ -84,6 +84,13 @@ export async function cac(page, check) {
   const same = await cljs(page, `(= lens-back (mei/<-mei (mei ${out})))`);
   check("... its MEI written through the lens (two staves, SA and TB), the tree read back from it the same as without a lens",
         meiClosed === '[["S A" "T B"] true]' && same === "true", meiClosed + " " + same);
+  // a lens fixed as an edition, on a tree box of its own (its notes get :ids first)
+  const fx = (await cljs(page, `(box "tree" 9200 700)`)).trim();
+  await cljs(page, `(tree! ${fx} [:par [:voice {:name "right"} [:measure {:meter [2 4]} "e5/0.5 a3 f3 c5"]] [:voice {:name "left"} [:measure {:meter [2 4]} "c3/1 e3"]]])`);
+  const fixed = await cljs(page, `(do (lens ${fx} :grand) (fix-lens! ${fx}) [(lens-status ${fx}) (count (get-in (lens ${fx}) [1 :at])) (str/includes? (patch->code (current)) ":fixed {:step")])`);
+  check("fix-lens!: the grand staff fixed as an edition (every note's staff by :id, the step), kept in the work",
+        /^\["grand · fixed at step \d+" 6 true\]$/.test(fixed), fixed);
+  await cljs(page, `(delete ${fx})`);
   check("(lens … :closed): its score in closed score (fewer staves), the tree unchanged, the work's code keeps it; nil the open score again",
         Number(closed) < Number(four) && keptLens === "[[:closed {}] true true]" && back4 === four, `${four} ${closed} ${keptLens} ${back4}`);
   const hidden = await cljs(page, `(str/includes? (editor-source (get-in (current) [:boxes ${out}])) ":fig")`);

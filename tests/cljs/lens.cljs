@@ -141,3 +141,27 @@
             [[[:chord 3] [:chord 3]] [2 0 0 2]])
       (t/eq "... {:merge false}: each in its own layer" (mapv (comp count mt/kids) (o/view (lens/through chorale [:closed {:upper 3 :merge false}]) [:voices :measures])) [2 2 2 2])
       (t/eq "... and the MEI read back is the tree all the same" (mei/<-mei (mei/->mei chorale [:closed {:upper 3}])) (mei/<-mei (mei/->mei chorale))))))
+
+(t/run! "lenses: hand corrections, and a lens fixed as an edition"
+  (fn []
+    (let [crossed (fn [w] (vec (for [n (o/view w [:notes]) :when (:cross (mt/attrs n))] [(:id (mt/attrs n)) (:cross (mt/attrs n))])))]
+      (t/eq "{:at {id staff}}: a note put on a staff by hand, another sent back home"
+            (crossed (lens/through invention [:grand {:at {:lone "lower" :x1 "upper"}}])) [[:x2 "lower"] [:lone "lower"]])
+      (let [t (mei/ensure-ids invention)
+            [k m :as fixed] (lens/fix t :grand 7)
+            ;; edited after fixing: x1 an octave up (the live lens would not cross it), the last note a new low one
+            t2 (-> t
+                   (o/over-attrs [[:id :x1]] assoc :pitch "a4")
+                   (o/over [[:voice "right"] :measures] (fn [mm] (mt/with-kids mm (conj (vec (butlast (mt/kids mm))) [:note {:pitch "e3" :dur 1 :id "new"}])))))]
+        (t/eq "fix: every note's staff, by :id, with the step it was fixed at"
+              [k (:fixed m) (count (:at m)) (get (:at m) :x1) (get (:at m) :lone)] [:grand {:step 7} 11 "lower" "upper"])
+        (t/eq "... edited, the notes it fixed keep their place (x1, an octave up, still below); a note added later is placed live"
+              (crossed (lens/through t2 fixed)) [[:x1 "lower"] [:x2 "lower"] ["new" "lower"]])
+        (t/eq "... and it says which notes it did not fix" (lens/unfixed t2 fixed) ["new"])))
+    (let [t (mei/ensure-ids climbing)
+          fixed (lens/fix t :grand 3)
+          ;; measure 3 of the left hand back down: the live lens would change the clef for one measure only, not at all
+          t2 (o/over t [[:voice "left"] [:measures 3] :notes] (fn [n] (mt/transpose -24 n)))]
+      (t/eq "a fixed lens keeps its clef changes" (:clefs (second fixed)) {"lower" {1 "G" 2 "G"}})
+      (t/eq "... and writes them though the tree changed" (mapv (comp :clef mt/attrs) (o/view (lens/through t2 fixed) [[:voice "left"] :measures])) [nil "G" "G" nil])
+      (t/eq "... where the live lens would not" (mapv (comp :clef mt/attrs) (o/view (lens/through t2 :grand) [[:voice "left"] :measures])) [nil nil nil nil]))))
