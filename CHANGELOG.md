@@ -14,6 +14,30 @@
   are. Bashō's «furu ike ya / kawazu tobikomu / mizu no oto» read 5-7-5 in romaji and in kana; in Bekku's slots
   `fu ru | i ke | ya · | · ·`, its pitches L H H H H / L H H L H H L / L H H L H. The page opens on it. Tests: 27 / 27;
   Greek's unchanged.
+- **Study 71: the eighths and 3/4 decks drawn again on #553** (the bass moving with the tune: `follow`, the bass's move
+  given the soprano's, as Bach's). The answers to the earlier draws are counted apart.
+- **Study 78 · listen: hearing, summed up phrase by phrase** (#536, point 5). `kairotic/ear.mjs`, pure logic: notes
+  in (`{t dur midi vel}`: made here, from a MIDI file — `kairotic/midi.mjs`, the sustain pedal held as it sounds — or
+  a recording Basic Pitch transcribes, Study 73), and when a phrase is over an event out, as EDN: start, length, the
+  rest before it, density, register, velocity and its trend, pulse (the usual gap between onsets and how even),
+  contour and shape, the last note and its degree, closed or open (on the tonic or its fifth, by step, held), the key
+  of the phrase and of the last three (Japanese *yo* and *in*, by the notes' durations in the scale, the tonic heard
+  as final), and the line of a melody listened for (the haiku's three, by their intervals in any transposition,
+  ending where a line ends); a `:key-change` event when the running key moves, sure enough. A phrase ends at a rest,
+  at a breath after a long note, or when the next onset is long in coming whatever the pedal held. Every threshold is
+  in `listen.edn`; nothing is learnt. Live (`note()` as each note ends, `at()` as time passes) and all at once
+  (`hear()`) give the same events. Six streams made in `tests/streams.mjs`, one for each recording asked for in #536.
+  Only phrase events, no running state (decided in #536).
+- **A bass that moves with the tune** (#353: the listener finds our bass against the soprano — in the trials found
+  ours moved contrary 63% of the time against Bach's 57, leapt past a 3rd 39 against 29, ran in parallel 3rds, 6ths and
+  10ths 9 against 13). Study 63's `under.mjs`: a `follow` cost (0.7 with `continuo`), the bass's move in semitones
+  given the soprano's as Bach makes it (`tools/under-tables.mjs` counts `follow`, the soprano's move −7…7 × the
+  bass's −12…12), in place of continuo.mjs's five-class BACH_OUTER_PAIR where the soprano moves (that table kept where
+  it holds; raising its weight made the bass more contrary, not less). A cost on the outer voices' interval sequence
+  (10–10, 6–6) was tried and made all three worse: an interval mod 12 does not say how the bass got there.
+  `tools/under-measure.mjs` counts leaps wider than a 3rd and parallel imperfect consonances with the soprano. On the
+  150 held-out phrases: contrary 43.9% (Bach 43.7; before 46.9), leaps past a 3rd 25.3 (29.4; 32.2), parallel 3rds /
+  6ths / 10ths 13.0 (11.6; 9.7); Bach's bass 2.48 bits a note (2.42). Study 76's copies synced.
 - **The inner voices in a bar of three, and a deck of 3/4 phrases** (#353, the listener: ternary phrases told at once).
   `@kairotic/rules` 0.35.0: `continuo.mjs`' `beatOf3` (a quarter's beat in a bar of three, from the strong
   quarters), `BACH_DISSONANCE_BEAT3` and `BACH_INNER_MOVES_BEAT3` (counted), `beat3Cost` and `moveBeat3Cost` (the shift

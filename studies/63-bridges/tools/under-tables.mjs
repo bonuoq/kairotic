@@ -14,7 +14,7 @@ const P = JSON.parse(readFileSync(src, "utf8")).phrases;
 const TON = { C: 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3, E: 4, F: 5, "F#": 6, Gb: 6, G: 7, "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11 };
 const mod = (a, m) => ((a % m) + m) % m, tp = (k) => TON[String(k.tonic).replace("♯", "#").replace("♭", "b")] ?? 0;
 const T = { major: newTables(), minor: newTables() };
-function newTables() { return { vertical: {}, motion: {}, move: {}, chord: {}, end: {}, endChord: {}, held: { strong: {}, weak: {} }, start: {}, finish: {}, beat: {}, position: Array.from({ length: 10 }, () => ({})) }; }
+function newTables() { return { vertical: {}, motion: {}, move: {}, chord: {}, end: {}, endChord: {}, held: { strong: {}, weak: {} }, start: {}, finish: {}, beat: {}, follow: {}, position: Array.from({ length: 10 }, () => ({})) }; }
 // (the secondary dominants: a chord whose function in the chorale's key is an applied dominant, by its figure; and
 // every chord's figure, to weigh them against)
 const applied = { figure: {}, all: {}, resolved: 0, n: 0 };
@@ -70,6 +70,9 @@ for (const p of P) {
       const c0 = chordOf(p.satb[t - 1]), same = b === b0 && ch && c0 && ch.root === c0.root && ch.kind === c0.kind;
       const cat = b === b0 ? (same ? "same" : "held") : Math.abs(b - b0) <= 2 ? "step" : "leap";
       inc(tb.beat[beats[t]] ??= {}, cat); inc(tb.beat[p.strong[t] ? "s" : "w"] ??= {}, cat);
+      // (the bass's move, in semitones, given the soprano's: with it in 10ths and 6ths, against it, held — finer than
+      // continuo.mjs's BACH_OUTER_PAIR, which has five classes a voice)
+      inc(tb.follow[Math.max(-7, Math.min(7, s - s0))] ??= {}, Math.max(-12, Math.min(12, b - b0)));
     }
     if (t === n - 1 && n > 1) {
       inc(tb.end, `${mod(p.satb[t - 1][3] - tp(k), 12)}>${mod(b - tp(k), 12)}`);
