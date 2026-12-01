@@ -66,7 +66,9 @@ select, button { font: inherit; }
   <section id="melody" style="margin-top:16px">
     <h2>Melodies for it (aoidos, Study 74, with this language's accent)</h2>
     <p><label>Mode <select id="tonic"><option>C</option><option>D</option><option selected>E</option><option>F</option><option>G</option><option>A</option></select>
-       <select id="mode"><option>dorian</option><option>phrygian</option><option>lydian</option><option>mixolydian</option><option>aeolian</option><option>ionian</option></select></label>
+       <select id="mode"><optgroup label="Japanese (Koizumi's tetrachords)"><option value="in">in (miyako-bushi)</option><option value="yo">yo (min'yō)</option><option value="ritsu">ritsu</option><option value="ryukyu">ryūkyū</option></optgroup>
+       <optgroup label="church modes"><option>dorian</option><option>phrygian</option><option>lydian</option><option>mixolydian</option><option>aeolian</option><option>ionian</option></optgroup></select></label>
+       <label><select id="tuning"><option value="fifths">pure fifths</option><option value="equal">equal temperament</option></select></label>
        <label><input type="checkbox" id="strict"> strict</label>
        <button id="best">The engine's</button> <button id="another">Another</button></p>
     <pre class="file" id="sung" style="height:auto;min-height:6em;white-space:pre-wrap"></pre>
@@ -79,6 +81,9 @@ import { check, mergeUnder, languageUrl, schemaUrl } from "./kairotic/language.m
 import { prosodyOf } from "./kairotic/prosody.mjs";
 import { rhythmOf, melodyTree } from "./kairotic/rhythm.mjs";
 import { aoidos } from "../74-aoidos/kairotic/aoidos.mjs";
+import { tetrachordSystem, loadScales } from "./kairotic/scales.mjs";
+const SCALES = await loadScales();
+const JAPANESE = ["in", "yo", "ritsu", "ryukyu"];
 
 const $ = (id) => document.getElementById(id);
 const schemaText = await readText(schemaUrl);
@@ -91,6 +96,8 @@ const TEXTS = { ja: "furu ike ya\nkawazu tobikomu\nmizu no oto", grc: "ἄνδρ
 async function load() {
   const url = languageUrl($("lang").value);
   $("text").value = TEXTS[$("lang").value] || "";
+  // (Japanese sung in a Japanese scale by default, Greek in a church mode)
+  $("mode").value = $("lang").value === "ja" ? "in" : "dorian";
   $("path").textContent = `lang/${$("lang").value}.edn`;
   const text = await readText(url);
   $("edit").value = text;
@@ -159,14 +166,18 @@ function sing(temp) {
   const out = $("sung");
   try {
     const E = prosodyOf(current);
-    A = aoidos({ prosody: E, text: $("text").value, metre: $("metre").value, key: { tonic: $("tonic").value, mode: $("mode").value }, strict: $("strict").checked });
+    // (a Japanese scale: Koizumi's tetrachords, systems/japanese.edn, tuned as chosen; else a church mode)
+    const mode = $("mode").value, pitch = JAPANESE.includes(mode)
+      ? { system: tetrachordSystem(SCALES, { scale: mode, tonic: $("tonic").value, tuning: $("tuning").value }) }
+      : { key: { tonic: $("tonic").value, mode } };
+    A = aoidos({ prosody: E, text: $("text").value, metre: $("metre").value, ...pitch, strict: $("strict").checked });
     if (A.error) { out.textContent = "✗ " + A.error; return; }
     const U = temp === 0 ? A.engine({ temp: 0 }) : A.engine({ temp, random: rand });
     if (!U) { out.textContent = "no melody keeps the hard rules here"; return; }
     const R = A.accentReport(U);
     const lines = A.plan.lines.map((l, li) => A.syllables.map((y, s) => (y.line === li ? s : -1)).filter((s) => s >= 0)
       .map((s) => `${A.syllables[s].text}${A.syllables[s].accent ? "(" + A.syllables[s].accent + ")" : ""} ${A.pitchesOf(U)[s].length ? A.notesOf(U).filter((x) => x.syl === s).map((x) => A.name(x.code)).join("-") : ""}`).join("  "));
-    out.textContent = `${A.count()} melodies keep the hard rules${A.strict ? " (strict)" : ""}\n\n` + lines.join("\n") +
+    out.textContent = `${A.count()} melodies keep the hard rules${A.strict ? " (strict)" : ""} · ${A.S.name || ($("tonic").value + " " + mode)}\n\n` + lines.join("\n") +
       "\n\naccent kept: " + Object.entries(R).filter(([, v]) => v[1]).map(([k, v]) => `${k} ${v[0]}/${v[1]}`).join(", ") +
       "\n\nas a tree:\n" + melodyTree(E, $("text").value, { metre: $("metre").value, lastLonger: $("longer").checked }, A, U).edn;
   } catch (e) { out.textContent = "✗ " + (e.message || e); }

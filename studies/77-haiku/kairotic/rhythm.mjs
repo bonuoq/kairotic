@@ -130,6 +130,8 @@ export function rhythmOf(E, text, { metre, lastLonger = true, pitches = "b4", no
 export function melodyTree(E, text, { metre, lastLonger = true } = {}, A, U) {
   const pc = ["c", "c#", "d", "d#", "e", "f", "f#", "g", "g#", "a", "a#", "b"];
   const pitchOf = (c) => {
+    // (a system that spells its own notes: a tetrachordal scale, its letters and its cents)
+    if (A.S && A.S.spell) { const sp = A.S.spell(c); return { pitch: sp.pitch, ...(sp.cents ? { cents: sp.cents } : {}) }; }
     const m = A.midi(c);
     const nm = String(A.name(c));
     // (a church mode's name, spelled: F♯3 → f#3; a Greek note's name has no octave: by its MIDI note instead)

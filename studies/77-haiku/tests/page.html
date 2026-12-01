@@ -24,7 +24,10 @@ try {
   is("the haiku's rhythm as a tree", d.getElementById("tree").textContent.startsWith('[:voice [:measure {:meter "8/8[2+2+2+2]"} [:rtm {:shares [[2 [1 1]] [2 [1 1]] [2 [1 -1]] -2]'));
   d.getElementById("best").click();
   const sung = d.getElementById("sung").textContent;
-  is("a melody for the haiku: 2121853395932 keep the hard rules, the engine's sung, its tree", sung.startsWith("2121853395932 melodies") && sung.includes("fu E3") && sung.includes(":syl \"fu\""));
+  is("a melody for the haiku in the in scale, by pure fifths: 11702605049 keep the hard rules, the engine's sung, its tree with cents",
+     sung.startsWith("11702605049 melodies") && sung.includes("miyako-bushi (in) on E · pure fifths") && sung.includes("fu E3") && sung.includes(":cents -10"));
+  d.getElementById("mode").value = "dorian"; d.getElementById("best").click();
+  is("... and in E dorian: 2121853395932", d.getElementById("sung").textContent.startsWith("2121853395932 melodies"));
   const lsel = d.getElementById("lang");
   lsel.value = "grc"; lsel.dispatchEvent(new w.Event("change"));
   is("Greek chosen", await wait(() => ed.value.includes("{:language/id :grc") && pr.className === "ok"));

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Study 77 · haiku: Japanese scales by tetrachords** (#536). `systems/japanese.edn`, after Koizumi Fumio (1958): a
+  tetrachord two nuclear tones a fourth apart and one inner tone, min'yō (a minor 3rd above the lower), miyako-bushi
+  (a minor 2nd), ritsu (a major 2nd) and ryūkyū (a major 3rd); a scale two of them disjunct — yo (min'yō), in
+  (miyako-bushi), ritsu, ryūkyū —; tuned by pure fifths by default (the fourth 498.04¢, the in's semitone the limma
+  90.22¢, the ryūkyū's third the ditone 407.82¢) or equally. `kairotic/scales.mjs`: `tetrachordSystem(data, {scale,
+  tonic, tuning})` answers what Study 74's `greekSystem` answers, its degrees as letters (the nuclear tones on 0, 3, 4
+  and 7, where aoidos ends lines), spelled with their cents for the tree. The haiku on E: in 11,702,605,049 melodies,
+  yo 43,417,725,583, ritsu 33,070,691,837, ryūkyū 15,550,569,631; the examiner imitates in them. The page sings
+  Japanese in the in scale by default, with the tuning to choose. Tests: 17 / 17.
 - **Study 74 · aoidos on Study 77's engine: melodies for the haiku** (#536, step 5). `aoidos({prosody, …})` and
   `plan(text, metre, E)` take any language the prosody engine reads (Greek's by default). The accent's costs and hard
   rules, and `judgeAccent`, read the kinds the language file gives instead of Greek's names: `:rise` (acute-rise),
