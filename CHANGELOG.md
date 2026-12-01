@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **The inner voices in a bar of three, and a deck of 3/4 phrases** (#353, the listener: ternary phrases told at once).
+  `@kairotic/rules` 0.35.0: `continuo.mjs`' `beatOf3` (a quarter's beat in a bar of three, from the strong
+  quarters), `BACH_DISSONANCE_BEAT3` and `BACH_INNER_MOVES_BEAT3` (counted), `beat3Cost` and `moveBeat3Cost` (the shift
+  from the strong/weak rates to Bach's by beat); `bach-4` 1.13.0: `dissonance-map` and `bach-turns` read them in 3/4,
+  nothing changes in 4/4. On 67 phrases in 3/4, with #549's bass: inner voices moving on beat 2 64% → 50% (Bach 49%);
+  beat 2's chord changes 75% (81%), its bass moves 55% (67%), its dissonance 13% (23%). Study 71: `deck-ternary.json`
+  (`continuo-ends` and `bach-bass` with eighths, 24 each, 3/4 only: the 18 held-out phrases first, then others, the
+  tables counted on those too), chosen on the page as "3/4 · with eighths". `@kairotic/cac` 0.16.26 (its pin).
 - **The bass in 3/4 by its beats** (#353: Study 71's listener found every 3/4 phrase at once — Bach holds the bass and
   its chord into beat 2 and moves on 3; our tables read strong and weak only). Study 63's `under.mjs`: `beatsOf(strong,
   meter)` gives each quarter its beat ("3:1" "3:2" "3:3" in a triple metre, read from the strong quarters when no
