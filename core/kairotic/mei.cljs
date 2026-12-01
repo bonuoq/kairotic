@@ -383,6 +383,8 @@
     (with-meta [:note (assoc (second n) :id (:mei-id (meta n)))] (meta n))
     (node-map n #(with-ids % ids))))
 
+(declare <-mei*)
+
 (defn <-mei
   "A MEI text as a tree (canonical when the MEI was written by ->mei). Throws if it is not MEI."
   [text]
@@ -390,7 +392,17 @@
     (when (seq (all doc "parsererror")) (throw (js/Error. "this is not well-formed XML")))
     (when-not (first (all doc "score")) (throw (js/Error. "no <score> in this MEI")))
     (let [{:keys [measures sig labels figs]} (segments doc)
-          ext (read-ext doc)
+          ext (read-ext doc)]
+      (if (and (:tree ext) (mt/tree? (:tree ext)))
+        ;; written through a lens that merged its voices: the tree as it was kept
+        (:tree ext)
+        (<-mei* doc measures sig labels figs ext)))))
+
+(defn- <-mei*
+  "The tree a MEI's notation and EDN say (<-mei)."
+  [doc measures sig labels figs ext]
+  (do
+    (let [
           vkeys (vec (sort-by (fn [[st ly]] [(js/parseInt st 10) (js/parseInt ly 10)]) (distinct (mapcat (comp keys :voices) measures))))
           kept (:voices ext)
           voice (fn [k]
@@ -489,6 +501,8 @@
         rests (vec (mapcat (fn [vi v] (map (fn [[mi b a]] [vi mi b a]) (rest-extras v))) (range) voices))
         ext (cond-> {:kairotic 1 :voices (if order (mapv own order) (mapv mt/attrs voices)) :notes notes}
               order (assoc :lens {:spec (lens/spec lens-spec) :order order})
+              ;; a lens that merged voices into chords: the notes no longer line up with the tree's, which is kept whole
+              (and order (not same?)) (assoc :tree tree0)
               (seq rests) (assoc :rests rests)
               (not= rtag :voice) (assoc :root-tag rtag :root rattrs))]
     ;; MEI's own gestural attributes, as a mirror of the EDN (what other software can read)

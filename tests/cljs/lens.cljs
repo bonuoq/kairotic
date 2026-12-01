@@ -104,3 +104,40 @@
     (let [m (mei/->mei invention :grand)]
       (t/is "the grand staff: the crossing notes on the other staff in the MEI" (= 2 (count (re-seq #"<note [^>]*staff=\"2\"" m))))
       (t/eq "... read back without :cross, as the tree is" (o/view (mei/<-mei m) [[:id :x1]]) (o/view (mei/<-mei (mei/->mei invention)) [[:id :x1]])))))
+
+(def climbing
+  ;; the left hand climbs into the treble for two whole measures (a clef change), and for one beat later (a crossing)
+  [:par
+   [:voice {:name "right"}
+    [:measure {:meter [2 4]} [:note {:pitch "g5" :dur 2}]]
+    [:measure {:meter [2 4]} [:note {:pitch "a5" :dur 2}]]
+    [:measure {:meter [2 4]} [:note {:pitch "b5" :dur 2}]]
+    [:measure {:meter [2 4]} [:note {:pitch "c6" :dur 2}]]]
+   [:voice {:name "left"}
+    [:measure {:meter [2 4]} [:note {:pitch "c3" :dur 1}] [:note {:pitch "e3" :dur 1}]]
+    [:measure {:meter [2 4]} [:note {:pitch "c5" :dur 1 :id :h1}] [:note {:pitch "e5" :dur 1}]]
+    [:measure {:meter [2 4]} [:note {:pitch "d5" :dur 1}] [:note {:pitch "f5" :dur 1}]]
+    [:measure {:meter [2 4]} [:note {:pitch "c5" :dur 1 :id :h2}] [:note {:pitch "c3" :dur 1}]]]])
+
+(t/run! "lenses: the grand staff, clef changes and chords"
+  (fn []
+    (let [w (lens/through climbing :grand)
+          left (o/view1 w [[:voice "left"]])
+          mei (:mei (mt/->mei w "c-"))]
+      (t/eq "two measures in the treble's register: the lower staff's clef changes there"
+            (mapv (comp :clef mt/attrs) (o/view left [:measures])) [nil "G" "G" nil])
+      (t/eq "... its notes there do not cross; a beat up there later crosses" 
+            (vec (keep (fn [n] (when (:cross (mt/attrs n)) (:id (mt/attrs n)))) (o/view left [:notes]))) [:h2])
+      (t/eq "... in the MEI: the treble clef at the start of measure 2 on staff 2, the bass clef back in measure 4"
+            (vec (for [[_ n c] (re-seq #"<measure n=\"(\d)\">(?:(?!</measure>).)*?<staff n=\"2\"><layer n=\"1\"><clef shape=\"([GF])\"" mei)] [n c]))
+            [["2" "G"] ["4" "F"]])
+      (t/eq "... {:long 3}: two measures are not long enough, they cross"
+            (count (filter (comp :cross mt/attrs) (o/view (lens/through climbing [:grand {:long 3}]) [[:voice "left"] :notes]))) 5))
+    (let [w (lens/through chorale [:closed {:upper 3}])
+          upper (o/view w [[:voice "soprano"] :measures 0])
+          ms (o/view w [:voices :measures])]
+      (t/eq "three voices on a staff moving together: one layer of chords (the highest voice's), the others silent there"
+            [(mapv (fn [c] [(mt/tag c) (count (mt/kids c))]) (mt/kids (first ms))) (mapv (comp count mt/kids) ms)]
+            [[[:chord 3] [:chord 3]] [2 0 0 2]])
+      (t/eq "... {:merge false}: each in its own layer" (mapv (comp count mt/kids) (o/view (lens/through chorale [:closed {:upper 3 :merge false}]) [:voices :measures])) [2 2 2 2])
+      (t/eq "... and the MEI read back is the tree all the same" (mei/<-mei (mei/->mei chorale [:closed {:upper 3}])) (mei/<-mei (mei/->mei chorale))))))

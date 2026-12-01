@@ -29,7 +29,8 @@
 ;; A :voice with :clef "G", "F", "G8" (the tenor's treble clef an octave down), "C3" or "C4" sets its staff's clef.
 ;; A note or a chord with :cross "name" is drawn on that other staff while it stays in its voice (cross-staff notation,
 ;; MEI's @staff on the note); a voice with :staff-label false leaves its staff unnamed, and two such staves are joined by
-;; a brace, as a keyboard's grand staff. (These are what a lens writes, kairotic.lens: not kept in a tree.)
+;; a brace, as a keyboard's grand staff; a :measure with :clef "G" changes its staff's clef there (written at the start
+;; of the bar, and back when a bar has none). (These are what a lens writes, kairotic.lens: not kept in a tree.)
 ;; A note may carry the text it sings (the lyrics layer, #192): :syl the syllable it begins, :wordpos :i :m :t (its place
 ;; in its word), :con (:d, :u, where not derived), :verses [{:syl …} …] the verses after the first; the notes after it
 ;; with no :syl sing it on (a melisma), and the piece a tie goes on into never has one.
@@ -1533,6 +1534,16 @@
                                       mean (if (seq ps) (/ (reduce + ps) (count ps)) 64)]
                                   (if (< mean 57) ["F" 4] ["G" 2])))))
                     staves)
+        ;; a clef changed in a bar (a measure's :clef, as a lens writes it): the staff's clef in every bar, and where it
+        ;; changes a <clef> at the start of the bar
+        clef-shape (fn [own] (let [[_ shape line dis] (re-matches #"([GFC])([1-5])?(8)?" (str own))]
+                               (when shape [shape (js/parseInt (or line ({"G" "2" "F" "4" "C" "3"} shape)) 10) dis])))
+        bar-clef (fn [si i] (let [sk (nth staves si) cells (:cells (nth bar-list i))]
+                              (or (some (fn [k] (clef-shape (:clef (attrs (get cells k))))) (get layers-of sk)) (nth clefs si))))
+        clef-change (fn [si i] (let [c (bar-clef si i) before (if (zero? i) (nth clefs si) (bar-clef si (dec i)))]
+                                 (when (not= c before)
+                                   (let [[shape line dis] c]
+                                     (str "<clef shape=\"" shape "\" line=\"" line "\"" (when dis " dis=\"8\" dis.place=\"below\"") "/>")))))
         ;; every bar's staves first, then the measures with their control events: a tie into the next
         ;; bar is written in the bar where it starts, once that one is done
         staff-xmls (vec (for [i (range nbars)
@@ -1549,6 +1560,7 @@
                                                                    ;; a second layer with nothing in this bar is not written
                                                                    :when (or (zero? li) (seq xml))]
                                                                (str "<layer n=\"" (inc li) "\">"
+                                                                    (when (zero? li) (clef-change (dec staff) i))
                                                                     (if (seq xml) xml (str "<mRest xml:id=\"" (nid) "\"/>"))
                                                                     "</layer>")))
                                                       "</staff>")))))
