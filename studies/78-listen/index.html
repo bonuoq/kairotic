@@ -1,0 +1,211 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Kairotic Study 78 · Listen</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Study 78 · listen: notes in (made here, a MIDI file, or a recording Basic Pitch transcribes), the phrases heard
+   drawn over them, and each phrase's event as EDN; the thresholds in listen.edn, edited beside them. */
+:root { --paper: #eef1f4; --sheet: #f8f9fb; --ink: #1b2430; --ink-soft: #5a6676; --rule: #c3ccd6; --box: #fff;
+        --accent: #2f55d4; --closed: #2e7d4f; --open: #b26a00; --error: #b42318; --note: #1b2430;
+        --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+        --f-code: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #12161c; --sheet: #171c23; --ink: #e3e8ee; --ink-soft: #95a1b0; --rule: #333c48; --box: #1e252e;
+          --accent: #7d9bff; --closed: #7fd1a0; --open: #f0b35a; --error: #ff8a80; --note: #e3e8ee; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--f-ui); }
+header, main { max-width: 1280px; margin: 0 auto; padding: 16px 20px; }
+header h1 { margin: 0; font-size: 20px; }
+header p { margin: 6px 0 0; color: var(--ink-soft); max-width: 80ch; }
+section { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; min-width: 0; margin-bottom: 16px; }
+h2 { margin: 0 0 8px; font-size: 15px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+select, button { font: inherit; }
+#status { color: var(--ink-soft); font-size: 13px; }
+#status.bad { color: var(--error); }
+canvas { width: 100%; height: 280px; display: block; background: var(--box); border: 1px solid var(--rule); border-radius: 4px; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 900px) { .row { grid-template-columns: 1fr; } }
+textarea, pre.file { width: 100%; height: 52vh; margin: 0; overflow: auto; background: var(--box); color: var(--ink);
+                     border: 1px solid var(--rule); border-radius: 4px; padding: 8px; font: 12px/1.45 var(--f-code); white-space: pre; }
+#problems { margin-top: 6px; font: 13px var(--f-code); color: var(--error); min-height: 1.2em; }
+#phrases { font-size: 13px; margin: 8px 0 0; padding-left: 1.2em; }
+#phrases li { margin: 2px 0; }
+.closed { color: var(--closed); } .open { color: var(--open); }
+</style>
+
+<header>
+  <h1>Kairotic Study 78 · Listen — hearing, summed up phrase by phrase</h1>
+  <p>Notes come in — made here, from a MIDI file, or from a recording that Basic Pitch transcribes (Study 73) — and
+  when a phrase is over the ear says so, with what an improviser would want to know of it: how long and how dense,
+  its register and contour, the key it is in (Japanese <i>yo</i> and <i>in</i> for now), whether it closed or stayed
+  open, and whether it was a line of the haiku. Every threshold is in <code>listen.edn</code>: edit it and the same
+  notes are heard again. Nothing is learnt. Point 5 of discussion
+  <a href="https://github.com/bonuoq/kairotic/discussions/536">#536</a>; its events are what the strategies of point 8 will read.</p>
+</header>
+
+<main>
+  <section>
+    <div class="bar">
+      <label>Notes <select id="stream"></select></label>
+      <button id="openMidi">open a MIDI file…</button><input type="file" id="midi" accept=".mid,.midi,audio/midi" hidden>
+      <button id="openSound">open a recording…</button><input type="file" id="sound" accept="audio/*" hidden>
+      <button id="play">▶ play</button>
+      <span id="status"></span>
+    </div>
+    <canvas id="roll" width="1240" height="280"></canvas>
+    <ol id="phrases"></ol>
+  </section>
+  <div class="row">
+    <section>
+      <h2>What the ear listens for (<code>listen.edn</code>) <button id="reset">reload the file</button></h2>
+      <textarea id="edit" spellcheck="false"></textarea>
+      <div id="problems"></div>
+    </section>
+    <section>
+      <h2>What it heard (events, EDN)</h2>
+      <pre class="file" id="events"></pre>
+    </section>
+  </div>
+</main>
+
+<script type="module">
+import { readEdn, readText } from "../75-voice/kairotic/edn.mjs";
+import * as E from "./kairotic/ear.mjs";
+import { readMidi } from "./kairotic/midi.mjs";
+import { STREAMS } from "./tests/streams.mjs";
+
+const $ = (id) => document.getElementById(id);
+const cfgUrl = new URL("./listen.edn", import.meta.url);
+let cfg = null, notes = [], evs = [], source = "";
+
+STREAMS.forEach((s, i) => $("stream").add(new Option(s.name + " (made here)", i)));
+$("stream").add(new Option("—", "other"));
+
+function status(text, bad) { $("status").textContent = text; $("status").className = bad ? "bad" : ""; }
+
+/** Hear the notes again with the current file, and draw. */
+function hear() {
+  if (!cfg) return;
+  evs = E.hear(notes, cfg);
+  $("events").textContent = evs.map(E.edn).join("\n\n");
+  const ph = evs.filter((e) => e.event === "phrase-end");
+  $("phrases").innerHTML = "";
+  for (const e of evs) {
+    if (e.event === "phrase-end") {
+      const li = document.createElement("li");
+      li.innerHTML = `${e.start}–${e.t} s · ${e.notes} notes, ${e.density}/s · ${e.shape} · ` +
+        `<span class="${e.close}">${e.close}</span> on ${E.NAMES[e.last.midi % 12]}${e.last.degree ? ` (${e.last.degree})` : ""} · ` +
+        `${e["key-recent"].tonic} ${e["key-recent"].scale} ${e["key-recent"].confidence}` +
+        (e.match ? ` · ♪ ${e.match.melody} line ${e.match.line} (${e.match.sure})` : "");
+      $("phrases").append(li);
+    } else {
+      // a key change told with the phrase that made it: a line under that phrase
+      const last = $("phrases").lastElementChild, div = document.createElement("div");
+      div.textContent = `→ key: ${e.from ? e.from.tonic + " " + e.from.scale + " → " : ""}${e.to.tonic} ${e.to.scale} (${e.confidence})`;
+      if (last) last.append(div);
+    }
+  }
+  draw(ph);
+  window.kairoticListen = { cfg, notes, evs };
+}
+
+function draw(ph) {
+  const cv = $("roll"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
+  const css = getComputedStyle(document.documentElement), col = (v) => css.getPropertyValue(v).trim();
+  g.clearRect(0, 0, W, H);
+  if (!notes.length) return;
+  const t1 = Math.max(...notes.map((n) => n.t + n.dur)) + 0.5;
+  const lo = Math.min(...notes.map((n) => n.midi)) - 2, hi = Math.max(...notes.map((n) => n.midi)) + 2;
+  const x = (t) => 10 + (W - 20) * t / t1, y = (m) => 30 + (H - 40) * (hi - m) / (hi - lo);
+  for (const e of ph) {
+    g.fillStyle = col(e.close === "closed" ? "--closed" : "--open"); g.globalAlpha = 0.12;
+    g.fillRect(x(e.start), 0, x(e.t) - x(e.start), H); g.globalAlpha = 1;
+    g.fillStyle = col("--ink-soft"); g.font = "11px sans-serif";
+    const k = e["key-recent"], unsure = k.confidence < cfg.key.sure ? " ?" : "";
+    g.fillText(`${k.tonic} ${k.scale}${unsure}${e.match ? " ♪" + e.match.line : ""}`, x(e.start) + 2, 12);
+    g.fillText(e.close, x(e.start) + 2, 24);
+  }
+  g.fillStyle = col("--note");
+  for (const n of notes) g.fillRect(x(n.t), y(n.midi) - 2, Math.max(2, x(n.t + n.dur) - x(n.t)), 4);
+}
+
+function check(text) {
+  const c = readEdn(text);
+  const need = [["phrase", ["rest", "breath", "gap", "long", "long-min", "min-notes"]], ["key", ["recent", "decay", "final", "tonic", "missing", "sure", "margin"]],
+                ["close", ["on", "held"]], ["match", ["sure", "min-notes"]]];
+  const problems = [];
+  if (!c.scales || !Object.keys(c.scales).length) problems.push(":scales is missing");
+  for (const [s, ks] of need) for (const k of ks) if (!c[s] || c[s][k] == null) problems.push(`:${s} :${k} is missing`);
+  for (const [s, v] of Object.entries(c.scales || {})) if (!Array.isArray(v) || !v.every((x) => Number.isInteger(x) && x >= 0 && x < 12)) problems.push(`the scale :${s} is not a vector of semitones 0–11`);
+  return { c, problems };
+}
+
+function edited() {
+  try {
+    const { c, problems } = check($("edit").value);
+    $("problems").textContent = problems.map((p) => "✗ " + p).join("\n");
+    if (problems.length) return;
+    cfg = c; hear();
+  } catch (e) { $("problems").textContent = "✗ " + (e.message || e); }
+}
+
+async function loadFile() { $("edit").value = await readText(cfgUrl); edited(); }
+
+function useStream(i) {
+  notes = STREAMS[i].notes.map((n) => ({ ...n })); source = STREAMS[i].name;
+  status(`${notes.length} notes made here`); hear();
+}
+
+// a MIDI file: its notes, the pedal held as it sounds
+$("openMidi").onclick = () => $("midi").click();
+$("midi").onchange = async () => {
+  const f = $("midi").files[0]; if (!f) return;
+  try { notes = readMidi(new Uint8Array(await f.arrayBuffer())); source = f.name; $("stream").value = "other";
+        status(`${f.name}: ${notes.length} notes`); hear(); }
+  catch (e) { status(e.message || String(e), true); }
+};
+
+// a recording: Basic Pitch (Study 73) transcribes it in the page; its notes heard as the others
+$("openSound").onclick = () => $("sound").click();
+$("sound").onchange = async () => {
+  const f = $("sound").files[0]; if (!f) return;
+  try {
+    status(`${f.name}: loading Basic Pitch…`);
+    const [T, BP, L] = await Promise.all([import("../73-polyphony/kairotic/transcribe.mjs"), import("../73-polyphony/kairotic/basicpitch.mjs"), import("../73-polyphony/kairotic/listen.mjs")]);
+    const ac = new AudioContext();
+    const audio = await T.toModelRate(await ac.decodeAudioData(await f.arrayBuffer()));
+    const res = await T.transcribe(audio, { onProgress: (d, of) => status(`${f.name}: transcribing ${d} / ${of}`) });
+    notes = L.events(BP.notes(res.frames, res.onsets, res.n)).map((n) => ({ t: n.t, dur: n.dur, midi: n.midi, vel: Math.round(Math.min(1, n.amp) * 127) }));
+    source = f.name; $("stream").value = "other";
+    status(`${f.name}: ${notes.length} notes heard by Basic Pitch`); hear();
+  } catch (e) { status(e.message || String(e), true); }
+};
+
+// play the notes, plainly (a soft triangle, so the phrases can be heard against what the ear said)
+let ac = null, playing = [];
+$("play").onclick = () => {
+  if (playing.length) { playing.forEach((o) => o.stop()); playing = []; $("play").textContent = "▶ play"; return; }
+  ac = ac || new AudioContext();
+  const t0 = ac.currentTime + 0.1;
+  for (const n of notes) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = "triangle"; o.frequency.value = 440 * Math.pow(2, (n.midi - 69) / 12);
+    const v = 0.12 * ((n.vel || 70) / 127), a = t0 + n.t, b = a + Math.max(0.05, n.dur);
+    g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(v, a + 0.01); g.gain.setTargetAtTime(0, b, 0.08);
+    o.connect(g).connect(ac.destination); o.start(a); o.stop(b + 0.5); playing.push(o);
+  }
+  $("play").textContent = "■ stop";
+  const end = Math.max(...notes.map((n) => n.t + n.dur)) + 0.6;
+  setTimeout(() => { playing = []; $("play").textContent = "▶ play"; }, end * 1000);
+};
+
+$("stream").onchange = () => { if ($("stream").value !== "other") useStream(+$("stream").value); };
+$("edit").oninput = edited;
+$("reset").onclick = loadFile;
+useStream(0);
+await loadFile();
+window.kairoticReady = true;
+</script>
