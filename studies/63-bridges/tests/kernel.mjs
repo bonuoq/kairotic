@@ -190,6 +190,17 @@ export async function run() {
     const a = par36(0), b = par36(0.7);
     notes.push(`a bass under a scale, 40 draws: parallel 3rds/6ths/10ths with the soprano — follow 0: ${a}, 0.7: ${b}`);
     is("follow: the bass's move given the soprano's (Bach's) — under a scale more parallel 3rds, 6ths and 10ths than without it", b > a); }
+  // (relativeCue: the soprano's downbeats and last note in the chorale's tonic triad or its relative's; endCue: where
+  // the phrase ends, as Bach chooses it given that cue)
+  is("relativeCue: a soprano outlining D minor's triad on its downbeats and ending on its ① leans home (+), F major's leans to the relative (−)",
+     U.relativeCue([62, 64, 65, 64, 62], [true, false, true, false, true], { tonic: "D", mode: "minor" }) > 0 &&
+     U.relativeCue([65, 67, 69, 70, 72], [true, false, true, false, true], { tonic: "D", mode: "minor" }) < 0 && U.endClass(5, { tonic: "D", mode: "minor" }) === "rel");
+  { const so = [65, 67, 69, 67, 65, 64, 65], so_st = so.map((_, t) => t % 2 === 0), dK = { tonic: "D", mode: "minor" };
+    const rel = (w) => { const UB = U.underBridge({ soprano: so, key: dK, strong: so_st, weights: { endCue: w } }); let k = 0;
+      for (let i = 0; i < 40; i++) { const y = UB.draw(wr(i + 501)); if (y && U.endClass(["C","C#","D","Eb","E","F","F#","G","Ab","A","Bb","B"].indexOf(y.chords.at(-1).root), dK) === "rel") k++; } return k; };
+    const a = rel(0), b = rel(2);
+    notes.push(`a soprano in F major's notes under D minor, 40 draws ending on F: endCue 0 ${a}, 2 ${b}`);
+    is("endCue: under D minor, a soprano outlining F major ends on F major more often with the cue than without (40 draws)", b > a); }
   // (a soprano held into a strong quarter and down a step: with BACH_DISSONANCES, a 4–3 over the bass may be drawn)
   const sus = [67, 72, 72, 71, 72], sst = [0, 1, 1, 0, 1].map(Boolean);
   const UD = U.underBridge({ soprano: sus, key: { tonic: "C", mode: "major" }, strong: sst, continuo: { ...flatC, BACH_DISSONANCES: { "soprano|suspension|4|strong": 200 } } });

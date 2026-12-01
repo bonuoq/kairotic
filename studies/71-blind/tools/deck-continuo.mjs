@@ -18,11 +18,11 @@
 // phrase kept; "layers" for the deck of the bass's layers before: continuo, continuo-no-keys, continuo-no-functions)
 // Writes studies/_shared/chorales/deck.json (adapted from phrases.json: CC BY-NC-SA 4.0).
 import { readFileSync, writeFileSync } from "node:fs";
-import { realize, realizeOnBach, eighthsOf, isHeldOut } from "../../76-continuo/kairotic/realize.mjs";
+import { realize, realizeOnBach, eighthsOf, bestOf, isHeldOut } from "../../76-continuo/kairotic/realize.mjs";
 import { rng, bachOf, twinOf } from "../kairotic/blind.mjs";
 import { fromOuter } from "../kairotic/rules.mjs";
 
-const per = +(process.argv[2] || 40), seed = +(process.argv[3] || 76), out = process.argv[4] || "studies/_shared/chorales/deck.json", set = process.argv[6] || "strategies", eighths = set === "eighths" || set === "ternary", keep = process.argv[5] === "keep" || eighths;
+const per = +(process.argv[2] || 40), seed = +(process.argv[3] || 76), out = process.argv[4] || "studies/_shared/chorales/deck.json", set = process.argv[6] || "strategies", eighths = set === "eighths" || set === "ternary" || set === "best" || set === "both", keep = process.argv[5] === "keep" || eighths;
 
 // (Bach's phrase read in quarters by bach-4: the dissonance rule it breaks first, or null)
 const DISSONANCE = /dissonan|suspension|prepared|held into|resolves|7th|passes by step/;
@@ -51,6 +51,20 @@ const SETS = {
   ternary: {
     "continuo-ends": (p, r) => { const x = realize(p, { r, ends: "bach" }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
     "bach-bass": (p, r) => { const x = realizeOnBach(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r, bass: "bach" }).lines } : x; },
+  },
+  // (one draw against the best of 8 by the judge of lines — Study 76's line.mjs, Bach's lines' moves: the draw whose
+  // inner voices and bass, eighths and all, cost the fewest bits a note under his)
+  best: {
+    "continuo-ends": (p, r) => { const x = realize(p, { r, ends: "bach" }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
+    "continuo-ends-best": (p, r) => bestOf(p, (rr) => { const x = realize(p, { r: rr, ends: "bach" }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r: rr }).lines } : x; }, { draws: 8, r }),
+    "bach-bass-best": (p, r) => bestOf(p, (rr) => { const x = realizeOnBach(p, { r: rr }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r: rr, bass: "bach" }).lines } : x; }, { draws: 8, r, voices: ["alto", "tenor"] }),
+  },
+  // (#560's ends and the judge of lines together: the bridge whose phrase ends where Bach's soprano points, one draw or
+  // the best of 8, against the ends fixed to Bach's keys, best of 8)
+  both: {
+    continuo: (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
+    "continuo-best": (p, r) => bestOf(p, (rr) => { const x = realize(p, { r: rr }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r: rr }).lines } : x; }, { draws: 8, r }),
+    "continuo-ends-best": (p, r) => bestOf(p, (rr) => { const x = realize(p, { r: rr, ends: "bach" }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r: rr }).lines } : x; }, { draws: 8, r }),
   },
   layers: { continuo: (p, r) => realize(p, { r }), "continuo-no-keys": (p, r) => realize(p, { variant: "no-keys", r }), "continuo-no-functions": (p, r) => realize(p, { variant: "no-functions", r }) },
 };
@@ -99,7 +113,7 @@ for (const p of rest) {
   controls.push({ id: `${p.id}/bach-bach/${twin.id}`, kind: "bach-bach", variant: "bach-bach", phrase: p.id, twin: twin.id, title: p.title, bwv: p.bwv, twinTitle: twin.title, twinBwv: twin.bwv,
                   key: p.key, strong: p.strong, a: bachOf(p, { eighths }), b: shift(twin, tw.shift), apart: tw.apart, labels: ["Bach", `Bach (${twin.bwv ? (/^BWV/.test(twin.bwv) ? twin.bwv : "BWV " + twin.bwv) : twin.id})`] });
 }
-const ENGINE = Object.keys(VARIANTS).filter((v) => v !== "bach-bass");
+const ENGINE = Object.keys(VARIANTS).filter((v) => !v.startsWith("bach-bass"));
 for (const p of rest) {
   if (controls.filter((c) => c.kind === "engine-engine").length >= nc || ENGINE.length < 1) break;
   if (used.has(p.id)) continue;

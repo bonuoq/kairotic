@@ -17,6 +17,45 @@
   (185/320 against 121/320); the examiner finds imitation by motion (27,206 comes at 0.3, 259 at 0.6). Study 77's
   `melodyTree` writes a melody as a rhythm tree, each syllable on its notes (a melisma divided) and the rests in place;
   its page sings the text in a mode, the engine's melody or another.
+- **Study 71: a deck of #560's ends and the judge of lines together** (`deck-both.json`, "ends by the soprano + best
+  of 8"): `continuo` one draw (#560: the phrase ends where Bach's soprano points, the relative or home),
+  `continuo-best` the best of 8 by the judge of lines, `continuo-ends-best` the ends fixed to Bach's keys, the best of
+  8; 30 each, with eighths, 12 controls of each kind. On the best-of-8 deck, two sessions: one draw found 11 of 16, the
+  best of 8 8 of 16.
+- **Study 79 · wavescape: the tonal shape of every stretch of a piece** (#554). `kairotic/wavescape.mjs`, pure logic:
+  notes (`{t dur midi}`: made here, a Bach chorale of the corpus one phrase after another, or a MIDI file) cut into
+  segments (a beat, or half a second; longer by whole units past `:max`, 64), the pitch classes weighed by the time
+  they sound, and for every stretch of every length the Fourier coefficients of the `fourier` box of @kairotic/theory
+  (same sums, same phase), at once by prefix sums: n(n+1)/2 cells. Drawn in SVG as a triangle of diamonds, the hue the
+  phase and the strength the magnitude, smoothed by a blur clipped to the triangle; the notes under it; f5 large, f3
+  and f4 beside it (click to swap); pointing at a stretch reads it. Everything theoretical is in `tonal.edn`, edited
+  beside it: the pitch-class space (`:edo`, `:names`), weighting, segments, the coefficients drawn, how strong a
+  magnitude looks, and the prototypes that name a phase — sets in every transposition, or key profiles as
+  `{:weights […]}` (Temperley's Kostka–Payne profiles for f5, which name the key the edition gives for 332 of the 370
+  chorales, where bare scales name 58%; triads and augmented triads for f3; diminished and dominant sevenths for f4),
+  with a `:tolerance` for phases that cannot be told apart (a minor key and the major a tone below it on f5). Tests:
+  24 / 24.
+- **The judge of lines** (Study 76, #353). The listener hears moves Bach would not make. At the eighths our lines keep
+  the voice-leading rules as his do (parallels 0.2 against 0.3 per 100 quarters, dissonances neither note explains
+  0.2 against 0.2), but under a model of his lines ours cost 4.2 bits a note against his 3.3. `line.mjs`: each inner
+  and bass voice as moves (interval, length, beat), costed by how often Bach makes them after the two before
+  (`line-tables.mjs`, counted by `studies/_shared/chorales/tools/lines.mjs` on the chorales but every fifth);
+  `lineBits`. `realize.mjs`' `bestOf(phrase, make, {draws})`: of several draws with their eighths, the one whose lines
+  cost the least. Study 71: `deck-best.json` (`continuo-ends` one draw, `continuo-ends-best` and `bach-bass-best` the
+  best of 8; 30 each), chosen on the page as "best of 8 · with eighths". In it our lines cost 4.37 bits a note in one
+  draw and 3.20 as the best of 8 (Bach's 3.2).
+- **The phrase ends in the relative where Bach's does** (#353: "the engine often picks D minor when it's clearly F
+  major"). Our bass used the relative key as often as Bach's (its tonic on downbeats, its dominant, phrases ending on
+  it: 12.3 / 6.0 / 10.7% against 12.8 / 5.6 / 12.1% on the 150 held-out phrases) but not where he did: of the 62
+  phrases he ends on the chorale's relative, ours ended there in 33 and stayed home in 24. Study 63's `under.mjs`:
+  `relativeCue(soprano, strong, key)` — the soprano's downbeats and last note (twice) in the chorale's tonic triad
+  less those in its relative's (−3…3), what tells a relative pair apart when the notes do not — and an `endCue` cost
+  (2) at the last quarter: where the phrase ends (`endClass`: the tonic, the relative's, elsewhere) as Bach chooses it
+  given that cue, against how often he ends there at all (`tools/under-tables.mjs` counts `endCue`). Held out: ends
+  on the relative where Bach's do 41 of 62 (before 33), stays home 15 (24), the home end kept 137 of 148 (132); Bach's
+  last local key 64.0% (61.3), his bass 2.47 bits a note (2.48). A cost on each chord's root by beat (strong, weak,
+  the end) was tried and changed nothing. Reading Bach's own bass the model is in phrases.json's relative 6% of the
+  quarters (15% in 3/4), mostly defensible readings (D7–Gm in B♭ read in G minor). Study 76's copies synced.
 - **Study 77 · haiku: the inner rhythm as a tree** (#536, step 4). `kairotic/rhythm.mjs`: `rhythmOf(E, text, {metre,
   pitches})` writes what the engine times as the tree's own format — a `:voice`, one `:measure` a line, its meter the
   line's eighths (a short or a mora one) grouped by its feet, by the reading's beats or by the metre's `:groups`, and
