@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Study 71: the engine as it stands, against Bach's bass** (#353). After two sessions on `deck-lines.json` the
+  three strategies there could not be told apart (Bach found 8 of 15 with `continuo`, 10 of 15 one draw of the
+  eighths, 10 of 16 the best of 8; the listener gave the same answer to a repeated trial 13 times in 19). So a larger
+  deck of the engine now — #560's ends, #563's eighths by the judge, #567's chromatic tones — against Bach's own bass
+  under our inner voices, 20 of each and 6 controls of each kind: `deck-now.json`, "the engine now · against Bach's
+  bass" on the page.
 - **The voices sound the chromatic tones the bridge asks** (#353, the structural thread: a fifth of the chords' chromatic
   tones were not sounded, Bach's tonicizations lost on the way to the voices). The voices already took the chord's
   pitch classes (`pcs`), not the figure; of the tones lost (Study 76's `realize` on 80 held-out phrases), half were
