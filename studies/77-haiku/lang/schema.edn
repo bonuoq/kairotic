@@ -85,7 +85,7 @@
  ;; a reading in :lines :readings
  :reading {:keys #{:name :slots :beat :rests} :rests #{:end}}
 
- :metre {:keys #{:name :bar :feet :prefer :doubtful :strong :fill}
+ :metre {:keys #{:name :bar :feet :prefer :doubtful :strong :fill :groups}
          :elements #{:L :S :X}
          :doubtful #{:by-nature}
          :strong #{:long}

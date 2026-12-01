@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Study 77 · haiku: the inner rhythm as a tree** (#536, step 4). `kairotic/rhythm.mjs`: `rhythmOf(E, text, {metre,
+  pitches})` writes what the engine times as the tree's own format — a `:voice`, one `:measure` a line, its meter the
+  line's eighths (a short or a mora one) grouped by its feet, by the reading's beats or by the metre's `:groups`, and
+  an `:rtm` whose shares are the units' lengths (rests negative, a group `[weight [shares]]`) and whose `:pitches` are
+  its notes, each with its syllable (`:syl`, `:wordpos`; a long vowel's second mora sings on). The haiku in Bekku's
+  slots: `8/8[2+2+2+2]` `[[2 [1 1]] [2 [1 1]] [2 [1 -1]] -2]`; Odyssey 1.1 `24/8[4+4+4+4+4+4]`; Seikilos's song
+  `12/8[6+6]` with the stele's rhythm (`grc.edn`'s seikilos metre gains `:groups [6 6]`). One reciting note by
+  default: the melody is aoidos's (step 5). The page shows the tree, to paste in a `tree` box. Tests: 12 / 12.
 - **Study 77 · haiku: Japanese, the second language** (#536, step 3). `lang/ja.edn` and `kairotic/morae.mjs` (the
   engine's path for `:unit :mora`, chosen by `prosodyOf`): morae from Hepburn romaji with macrons or from kana (a
   218-entry table; っ doubles, ー lengthens), the moraic nasal (N), a geminate's first half (Q), a long vowel's second

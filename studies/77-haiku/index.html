@@ -60,6 +60,8 @@ select, button { font: inherit; }
        <label><input type="checkbox" id="longer" checked> the last unit held longer</label></p>
     <textarea id="text" spellcheck="false" style="height:6em"></textarea>
     <pre class="file" id="read" style="height:auto;min-height:8em"></pre>
+    <h2 style="margin-top:12px">Its rhythm as a tree (paste it in a <code>tree</code> box's { })</h2>
+    <pre class="file" id="tree" style="height:auto;min-height:3em;white-space:pre-wrap"></pre>
   </section>
 </main>
 
@@ -67,6 +69,7 @@ select, button { font: inherit; }
 import { readEdn, readText } from "../75-voice/kairotic/edn.mjs";
 import { check, mergeUnder, languageUrl, schemaUrl } from "./kairotic/language.mjs";
 import { prosodyOf } from "./kairotic/prosody.mjs";
+import { rhythmOf } from "./kairotic/rhythm.mjs";
 
 const $ = (id) => document.getElementById(id);
 const schemaText = await readText(schemaUrl);
@@ -133,6 +136,8 @@ function read(lang) {
       body.push("accents: " + words.map((w) => `${w.text} [${w.kernel === null ? "?" : w.kernel}] ${w.status || ""}${w.source ? " — " + w.source : ""}`).join("\n         "));
     }
     out.textContent = body.join("\n\n");
+    const r = rhythmOf(E, $("text").value, { metre: sel.value, lastLonger: $("longer").checked });
+    $("tree").textContent = r.edn;
   } catch (e) { out.textContent = "✗ " + (e.message || e); }
 }
 for (const id of ["text", "metre", "longer"]) $(id).addEventListener(id === "text" ? "input" : "change", () => read());
