@@ -116,6 +116,7 @@ const costersOf = (T) => ({
   leap: (() => { const L = Object.fromEntries(Object.entries(T.move).filter(([k]) => Number(k) >= 3)), c = coster(L), m = Math.min(...Object.keys(L).map(c)); return (k) => c(k) - m; })(), chord: coster(T.chord), end: coster(T.end),
   endChord: coster(T.endChord), held: { strong: coster(T.held.strong), weak: coster(T.held.weak) }, start: coster(T.start), finish: coster(T.finish || {}),
   beat: Object.fromEntries(Object.entries(T.beat || {}).map(([k, v]) => [k, coster(v)])),
+  follow: Object.fromEntries(Object.entries(T.follow || {}).map(([k, v]) => [k, coster(v)])),
 });
 /** The chords over each bass degree Bach uses at least `min` times, by mode: [{bassRel, figure, kind}]. */
 /** −log P(kind | the bass degree and the figure), from counts as under-tables.mjs's: which chord a figure is. */
@@ -170,7 +171,7 @@ export const UNDER_VARIANTS = [{ name: "all" }, { name: "no-functions", function
 export function underBridge({ soprano, key, strong = [], fermata = null, costs = null, continuo = null, weights = {}, variant = "all", temp = 1, min = 3, range = UNDER_RANGE, keysAt = null, meter = null }) {
   const V = typeof variant === "string" ? UNDER_VARIANTS.find((v) => v.name === variant) || UNDER_VARIANTS[0] : variant;
   const W = { chord: 0.7, vertical: 0.5, motion: 0.5, move: 1.2, held: 1, end: 1, endChord: 1, keys: 1, start: 1, functions: 3, sameChord: 0.7, leading: 2, economy: 1,
-              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, beat: 1, ...weights };
+              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, beat: 1, follow: 0, ...weights };
   if (V.functions === 0) { W.functions = 0; W.resolve = 0; }
   if (V.economy === 0) W.economy = 0;
   const tables = costs || UNDER_TABLES;
@@ -237,7 +238,7 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
     };
   };
   const CC = continuo ? continuoCosters(continuo) : null, KC = CC ? { major: kindOfTable("major"), minor: kindOfTable("minor") } : null;
-  if (CC) Object.assign(W, { chord: 0.6, kind: 1, vertical: 0.4, pair: 0.6, leap: 3, cadence: 0.7, cadenceSteps: 0.5, sameChord: 1, dissonance: 1, ...weights });
+  if (CC) Object.assign(W, { chord: 0.6, kind: 1, vertical: 0.4, pair: 0.6, leap: 3, cadence: 0.7, cadenceSteps: 0.5, sameChord: 1, dissonance: 1, follow: 0.7, ...weights });
   const fer = Array.from({ length: n }, (_, t) => (fermata ? !!fermata[t] : t === n - 1));
   // the local keys: the chorale's and those Bach goes to from it (KEY_MOVES), or the chorale's alone
   const M = KEY_MOVES[hm], rels = V.keys === false ? [hm === "minor" ? "0m" : "0M"] : Object.keys(M);
@@ -357,7 +358,8 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
     const mode = z.ch.mode, Cm = C[mode];
     // (the bass's move: held or not by the beat, how far among the moves)
     let c = z.u;
-    if (CC) c += W.pair * CC[mode].pair(s - s0, d) + (ad > 2 ? W.leap * Cm.leap(Math.min(13, ad)) : 0);
+    // (with `follow`, the soprano's move and the bass's by follow's finer table where the soprano moves; pair's where it holds)
+    if (CC) c += (W.follow && s !== s0 ? 0 : W.pair * CC[mode].pair(s - s0, d)) + (ad > 2 ? W.leap * Cm.leap(Math.min(13, ad)) : 0);
     else {
       c += (ad ? W.move * Cm.move(Math.min(13, ad)) : 0) + W.motion * Cm.motion(!ds && !db ? "static" : !ds || !db ? "oblique" : ds === db ? "similar" : "contrary");
       c += W.held * Cm.held[strong[t] ? "strong" : "weak"](d === 0 ? "held" : "moved");
@@ -369,6 +371,9 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
       const bt = Cm.beat[BEATS[t]], pool = Cm.beat[strong[t] ? "2:s" : "2:w"];
       if (bt && pool) { const cat = d === 0 ? (a.ch.root === z.ch.root && a.ch.kind === z.ch.kind ? "same" : "held") : ad <= 2 ? "step" : "leap"; c += W.beat * (bt(cat) - pool(cat)); }
     }
+    // (the bass's move in semitones given the soprano's, as Bach moves it under that step or leap: with it in 10ths and
+    // 6ths, against it, by how far — where the soprano moves)
+    if (W.follow && Cm.follow && s !== s0) { const f = Cm.follow[Math.max(-7, Math.min(7, s - s0))]; if (f) c += W.follow * f(Math.max(-12, Math.min(12, d))); }
     if (a.ki !== z.ki) { const km = keyMove[a.ki][z.ki]; if (km === Infinity) return Infinity; c += W.keys * km; }
     else c += W.keys * keyMove[a.ki][a.ki];
     if (W.functions) c += W.functions * fnErrors(a, z);

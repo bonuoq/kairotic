@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **A bass that moves with the tune** (#353: the listener finds our bass against the soprano — in the trials found
+  ours moved contrary 63% of the time against Bach's 57, leapt past a 3rd 39 against 29, ran in parallel 3rds, 6ths and
+  10ths 9 against 13). Study 63's `under.mjs`: a `follow` cost (0.7 with `continuo`), the bass's move in semitones
+  given the soprano's as Bach makes it (`tools/under-tables.mjs` counts `follow`, the soprano's move −7…7 × the
+  bass's −12…12), in place of continuo.mjs's five-class BACH_OUTER_PAIR where the soprano moves (that table kept where
+  it holds; raising its weight made the bass more contrary, not less). A cost on the outer voices' interval sequence
+  (10–10, 6–6) was tried and made all three worse: an interval mod 12 does not say how the bass got there.
+  `tools/under-measure.mjs` counts leaps wider than a 3rd and parallel imperfect consonances with the soprano. On the
+  150 held-out phrases: contrary 43.9% (Bach 43.7; before 46.9), leaps past a 3rd 25.3 (29.4; 32.2), parallel 3rds /
+  6ths / 10ths 13.0 (11.6; 9.7); Bach's bass 2.48 bits a note (2.42). Study 76's copies synced.
 - **The inner voices in a bar of three, and a deck of 3/4 phrases** (#353, the listener: ternary phrases told at once).
   `@kairotic/rules` 0.35.0: `continuo.mjs`' `beatOf3` (a quarter's beat in a bar of three, from the strong
   quarters), `BACH_DISSONANCE_BEAT3` and `BACH_INNER_MOVES_BEAT3` (counted), `beat3Cost` and `moveBeat3Cost` (the shift

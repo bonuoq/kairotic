@@ -180,6 +180,16 @@ export async function run() {
   const v1 = (xs) => xs.filter((x) => x.bass.at(-1) % 12 === 0 && x.bass.at(-2) % 12 === 7).length;
   is("continuo: the chorale thread's tables (continuo.mjs's shape) in place of under-tables.mjs's — a bass by the same rules, ending more often on the cadence its table names (⑤–① 5/3) than without it",
      UC.possible && cl.length === 100 && cl.every((x) => !par(x)) && v1(cl) > v1(c0));
+  // (follow: the bass's move given the soprano's, Bach's table — with flat continuo tables, more parallel 3rds, 6ths
+  // and 10ths with the soprano than without it)
+  { const sc = [60, 62, 64, 65, 67, 65, 64, 62, 60], scs = sc.map((_, t) => t % 2 === 0);
+    const par36 = (w) => { let k = 0; const UB = U.underBridge({ soprano: sc, key: { tonic: "C", mode: "major" }, strong: scs, continuo: flatC, weights: { follow: w } });
+      for (let i = 0; i < 40; i++) { const y = UB.draw(wr(i + 401));
+      if (!y) continue; for (let t = 1; t < sc.length; t++) { const i0 = (((sc[t - 1] - y.bass[t - 1]) % 12) + 12) % 12, i1 = (((sc[t] - y.bass[t]) % 12) + 12) % 12, ds = Math.sign(sc[t] - sc[t - 1]);
+        if (ds && ds === Math.sign(y.bass[t] - y.bass[t - 1]) && [3, 4, 8, 9].includes(i0) && [3, 4, 8, 9].includes(i1)) k++; } } return k; };
+    const a = par36(0), b = par36(0.7);
+    notes.push(`a bass under a scale, 40 draws: parallel 3rds/6ths/10ths with the soprano — follow 0: ${a}, 0.7: ${b}`);
+    is("follow: the bass's move given the soprano's (Bach's) — under a scale more parallel 3rds, 6ths and 10ths than without it", b > a); }
   // (a soprano held into a strong quarter and down a step: with BACH_DISSONANCES, a 4–3 over the bass may be drawn)
   const sus = [67, 72, 72, 71, 72], sst = [0, 1, 1, 0, 1].map(Boolean);
   const UD = U.underBridge({ soprano: sus, key: { tonic: "C", mode: "major" }, strong: sst, continuo: { ...flatC, BACH_DISSONANCES: { "soprano|suspension|4|strong": 200 } } });
@@ -229,7 +239,8 @@ export async function run() {
      U.beatsOf([false, true, false, false, true, false, false, true]).join() === "3:3,3:1,3:2,3:3,3:1,3:2,3:3,3:1" &&
      U.beatsOf([true, false, true, false]).join() === "2:s,2:w,2:s,2:w" && U.beatsOf([true, false, true, false], "3/4")[1] === "3:2");
   { const sop3 = [67, 67, 69, 71, 71, 72, 74, 74, 72, 71], st3 = sop3.map((_, t) => t % 3 === 0);
-    const held2 = (w) => { let h = 0, k = 0; for (let i = 0; i < 30; i++) { const y = U.underBridge({ soprano: sop3, key: { tonic: "G", mode: "major" }, strong: st3, weights: { beat: w } }).draw(wr(i + 301));
+    const held2 = (w) => { let h = 0, k = 0; const UB = U.underBridge({ soprano: sop3, key: { tonic: "G", mode: "major" }, strong: st3, weights: { beat: w } });
+      for (let i = 0; i < 30; i++) { const y = UB.draw(wr(i + 301));
       if (!y) continue; for (let t = 1; t < sop3.length; t++) if (t % 3 === 1) { k++; if (y.bass[t] === y.bass[t - 1]) h++; } } return h / Math.max(1, k); };
     const a = held2(0), b = held2(1);
     notes.push(`3/4: the bass held into beat 2 — beat 0: ${(100 * a).toFixed(0)}%, beat 1: ${(100 * b).toFixed(0)}%`);
