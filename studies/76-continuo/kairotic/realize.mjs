@@ -19,6 +19,7 @@ import { underBridge, isHeldOut, UNDER_VARIANTS, KIND_INTERVALS } from "./under.
 import * as CONTINUO from "./continuo.mjs";
 import { fromOuter } from "./rules.mjs";
 import { derives, parallels, diminish } from "./diminish.mjs";
+import { lineBits } from "./line.mjs";
 
 export { isHeldOut, UNDER_VARIANTS };
 export const VARIANTS = UNDER_VARIANTS.map((v) => v.name);
@@ -137,6 +138,23 @@ export function eighthsOf(phrase, real, { r = Math.random, temp = 1, bass = null
   const n = phrase.satb.length, L = (v) => phrase.lines[v].filter(([on]) => on < n - 1e-6).map(([on, m, d]) => [on, m, Math.min(d, n - on)]);
   const given = { soprano: L("soprano"), ...(bass === "bach" ? { bass: L("bass") } : {}) };
   return diminish({ satb: real.satb, strong: phrase.strong, keys: real.keys, lines: given, voices: ["bass", "tenor", "alto"].filter((v) => !given[v]), r, temp });
+}
+
+/**
+ * The best of several draws by the judge of lines (line.mjs): `make(r)` draws a realization with its eighths ({satb,
+ * lines, …} or {fail}); of `draws` of them the one whose lines (the voices judged: alto, tenor and, unless the bass is
+ * Bach's, the bass) cost the fewest bits a note under Bach's. → the draw, with `bits` and `drawn` (how many were drawn).
+ */
+export function bestOf(phrase, make, { draws = 8, r = Math.random, voices = ["alto", "tenor", "bass"] } = {}) {
+  let best = null, drawn = 0, fail = null;
+  for (let k = 0; k < draws; k++) {
+    const x = make(r);
+    if (!x || !x.satb || !x.lines) { fail = fail || (x && x.fail); continue; }
+    drawn++;
+    const b = lineBits(x.lines, phrase.satb.length, { voices }).bits;
+    if (!best || b < best.bits) best = { ...x, bits: b };
+  }
+  return best ? { ...best, drawn } : { fail: fail || "no draw" };
 }
 
 /** Bach's figures for a phrase, read from his four voices (continuo.mjs's figureOf, in the chorale's key signature). */

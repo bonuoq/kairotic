@@ -2,6 +2,7 @@
 // Study 76 · continuo: the kernel's tests. In the browser (tests/kernel.html) and in Node:
 //   node -e 'import("./studies/76-continuo/tests/kernel.mjs").then(async m => process.exit(m.report(await m.run())))'
 import * as C from "../kairotic/realize.mjs";
+import * as Ln from "../kairotic/line.mjs";
 
 const json = async (rel) => {
   if (typeof window !== "undefined") return (await fetch(new URL(rel, import.meta.url))).json();
@@ -80,6 +81,16 @@ export async function run() {
        e.satb && e.keys[0] === q.keys[0] && e.keys[n - 1] === q.keys[n - 1] && l.satb && l.keys[0] === q.keys[0] && l.keys[n - 1] === q.keys[n - 1]);
     is("realizeOnBach: Bach's soprano and bass, his keys, our inner voices between them",
        b.satb && b.satb.every((c, t) => c[0] === q.satb[t][0] && c[3] === q.satb[t][3] && c[0] >= c[1] && c[1] >= c[2] && c[2] >= c[3]) && b.keys.join() === q.keys.join());
+  }
+  // the judge of lines (line.mjs): Bach's own lines cost a few bits a note; the best of two draws is one of them, costed
+  {
+    const q = phrases.find((x) => x.id === "chor005-1"), n = q.satb.length;
+    const ev = Ln.lineEvents(q.lines.alto, n), bb = Ln.lineBits({ alto: q.lines.alto, tenor: q.lines.tenor, bass: q.lines.bass }, n);
+    is(`lineEvents: the alto's moves as "interval|length|beat" (${ev.slice(0, 2).join(", ")}); lineBits: Bach's lines ${bb.bits.toFixed(2)} bits a note`,
+       ev.length === q.lines.alto.filter(([on]) => on < n).length - 1 && ev.every((e) => /^-?\d+\|[eql]\|(on|off)$/.test(e)) && bb.bits > 1 && bb.bits < 6);
+    const r = C.rng(5), make = (rr) => { const x = C.realize(q, { r: rr, ends: "bach" }); return x.satb ? { ...x, lines: C.eighthsOf(q, x, { r: rr }).lines } : x; };
+    const b = C.bestOf(q, make, { draws: 2, r });
+    is("bestOf: of two draws with their eighths, the one whose lines cost the fewest bits", b.satb && b.drawn >= 1 && Number.isFinite(b.bits) && Math.abs(b.bits - Ln.lineBits(b.lines, n).bits) < 1e-9);
   }
   return { results, notes };
 }
