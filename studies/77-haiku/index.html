@@ -66,7 +66,7 @@ select, button { font: inherit; }
   <section id="melody" style="margin-top:16px">
     <h2>Melodies for it (aoidos, Study 74, with this language's accent)</h2>
     <p><label>Mode <select id="tonic"><option>C</option><option>D</option><option selected>E</option><option>F</option><option>G</option><option>A</option></select>
-       <select id="mode"><optgroup label="Japanese (Koizumi's tetrachords)"><option value="in">in (miyako-bushi)</option><option value="yo">yo (min'yō)</option><option value="ritsu">ritsu</option><option value="ryukyu">ryūkyū</option></optgroup>
+       <select id="mode"><optgroup label="Japanese (Koizumi's tetrachords)"><option value="in">in (miyako-bushi)</option><option value="yo">yo (ritsu)</option><option value="minyo">min'yō</option><option value="ryukyu">ryūkyū</option></optgroup>
        <optgroup label="church modes"><option>dorian</option><option>phrygian</option><option>lydian</option><option>mixolydian</option><option>aeolian</option><option>ionian</option></optgroup></select></label>
        <label><select id="tuning"><option value="fifths">pure fifths</option><option value="equal">equal temperament</option></select></label>
        <label><input type="checkbox" id="strict"> strict</label>
@@ -83,7 +83,7 @@ import { rhythmOf, melodyTree } from "./kairotic/rhythm.mjs";
 import { aoidos } from "../74-aoidos/kairotic/aoidos.mjs";
 import { tetrachordSystem, loadScales } from "./kairotic/scales.mjs";
 const SCALES = await loadScales();
-const JAPANESE = ["in", "yo", "ritsu", "ryukyu"];
+const JAPANESE = ["in", "yo", "minyo", "ritsu", "ryukyu"];
 
 const $ = (id) => document.getElementById(id);
 const schemaText = await readText(schemaUrl);

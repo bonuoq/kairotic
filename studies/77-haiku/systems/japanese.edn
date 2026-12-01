@@ -4,10 +4,13 @@
 ;; inner tone between them, unstable; a scale is two of them, disjunct (a tone between: D–G | A–D), its nuclear tones
 ;; on the 1st, 4th, 5th and octave. The four kinds differ in where the inner tone lies:
 ;;
-;;   min'yō        a minor 3rd above the lower nuclear tone      D F G     (the yo scale's pitches: D F G A C = yo on C)
-;;   miyako-bushi  a minor 2nd above it                          D E♭ G    (the in scale)
-;;   ritsu         a major 2nd above it                          D E G
+;;   min'yō        a minor 3rd above the lower nuclear tone      D F G     (folk song: D F G A C)
+;;   miyako-bushi  a minor 2nd above it                          D E♭ G    (the in scale: D E♭ G A B♭)
+;;   ritsu         a major 2nd above it                          D E G     (D E G A B: the yo scale on D)
 ;;   ryūkyū        a major 3rd above it                          D F♯ G
+;;
+;; (Uehara's yo scale — 2, 3, 2, 2, 3 semitones up from its tonic, D E G A B — is ritsu from the same tonic; min'yō
+;; has the same five pitches read from another of them: min'yō on D is yo on C. Study 78 reads yo so: 0 2 5 7 9.)
 ;;
 ;; Tuned by pure fifths by default, as the twelve ritsu of East Asian theory (a fifth 3/2, a fourth 4/3: a note n
 ;; fifths from the lower nuclear tone, folded into the octave), or in equal temperament. Each inner tone is written
@@ -25,7 +28,7 @@
                :miyako-bushi {:name "miyako-bushi" :inner {:step 1 :fifths -5 :semitones 1}}
                :ritsu        {:name "ritsu"        :inner {:step 1 :fifths 2 :semitones 2}}
                :ryukyu       {:name "ryūkyū"       :inner {:step 2 :fifths 4 :semitones 4}}}
- :scales {:minyo        {:name "min'yō (yo)" :alias "yo" :tetrachords [:minyo :minyo]}
+ :scales {:minyo        {:name "min'yō" :tetrachords [:minyo :minyo]}
           :miyako-bushi {:name "miyako-bushi (in)" :alias "in" :tetrachords [:miyako-bushi :miyako-bushi]}
-          :ritsu        {:name "ritsu" :tetrachords [:ritsu :ritsu]}
+          :ritsu        {:name "ritsu (yo)" :alias "yo" :tetrachords [:ritsu :ritsu]}
           :ryukyu       {:name "ryūkyū" :tetrachords [:ryukyu :ryukyu]}}}

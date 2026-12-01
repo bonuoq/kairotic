@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 // Kairotic · Study 77 · Japanese scales by tetrachords (discussion #536): systems/japanese.edn read; Koizumi's four
-// scales (min'yō or yo, miyako-bushi or in, ritsu, ryūkyū) built as two disjunct tetrachords, by pure fifths or
+// scales (min'yō, miyako-bushi or in, ritsu or yo, ryūkyū) built as two disjunct tetrachords, by pure fifths or
 // equally tempered; their concords and spelling; aoidos singing the haiku in each (its lines ending on nuclear tones as a cost);
 // the examiner imitating in the in scale; the melody as a tree with its cents.
 // In Node: node -e 'import("./studies/77-haiku/tests/scales.mjs").then(async m => process.exit(m.report(await m.run())))'
@@ -23,8 +23,9 @@ export async function run() {
   const octave = (S) => S.codesIn(0, 7).map(S.pitchName).join(" ");
   const In = tetrachordSystem(D, { scale: "in", tonic: "E" });
   t("in (miyako-bushi): E F A B C E, two tetrachords E–F–A | B–C–E", octave(In) === "E3 F3 −10¢ A3 −2¢ B3 +2¢ C4 −8¢ E4");
-  t("yo (min'yō): E G A B D E", octave(tetrachordSystem(D, { scale: "yo", tonic: "E" })) === "E3 G3 −6¢ A3 −2¢ B3 +2¢ D4 −4¢ E4");
-  t("ritsu: E F♯ A B C♯ E", octave(tetrachordSystem(D, { scale: "ritsu", tonic: "E" })) === "E3 F♯3 +4¢ A3 −2¢ B3 +2¢ C♯4 +6¢ E4");
+  t("min'yō: E G A B D E", octave(tetrachordSystem(D, { scale: "minyo", tonic: "E" })) === "E3 G3 −6¢ A3 −2¢ B3 +2¢ D4 −4¢ E4");
+  t("ritsu, Uehara's yo: E F♯ A B C♯ E (0 2 5 7 9 from its tonic, as Study 78 reads yo)", octave(tetrachordSystem(D, { scale: "ritsu", tonic: "E" })) === "E3 F♯3 +4¢ A3 −2¢ B3 +2¢ C♯4 +6¢ E4" &&
+    octave(tetrachordSystem(D, { scale: "yo", tonic: "E" })) === octave(tetrachordSystem(D, { scale: "ritsu", tonic: "E" })));
   t("ryūkyū: E G♯ A B D♯ E", octave(tetrachordSystem(D, { scale: "ryukyu", tonic: "E" })) === "E3 G♯3 +8¢ A3 −2¢ B3 +2¢ D♯4 +10¢ E4");
   // (pure fifths: the fourth 4/3, the fifth 3/2, the in's semitone the limma 256/243, the ryūkyū's third the ditone 81/64)
   const rel = (S, d) => S.noteOf(16 * d).cents;
@@ -41,7 +42,7 @@ export async function run() {
   // aoidos sings the haiku in each
   const J = prosodyOf(await loadLanguage(languageUrl("ja")));
   const counts = {}, lineEnds = [];
-  for (const sc of ["in", "yo", "ritsu", "ryukyu"]) {
+  for (const sc of ["in", "minyo", "ritsu", "ryukyu"]) {
     const A = aoidos({ prosody: J, text: HAIKU, system: tetrachordSystem(D, { scale: sc, tonic: "E" }) });
     counts[sc] = A.count();
     const U = A.engine({ temp: 0 });
@@ -58,8 +59,8 @@ export async function run() {
     }
   }
   notes.push("the engine's lines ending on a nuclear tone: " + lineEnds.join(", "));
-  t("how many melodies, by scale: in 11,702,605,049 · yo 43,417,725,583 · ritsu 33,070,691,837 · ryūkyū 15,550,569,631",
-    counts.in === 11702605049n && counts.yo === 43417725583n && counts.ritsu === 33070691837n && counts.ryukyu === 15550569631n);
+  t("how many melodies, by scale: in 11,702,605,049 · min'yō 43,417,725,583 · ritsu (yo) 33,070,691,837 · ryūkyū 15,550,569,631",
+    counts.in === 11702605049n && counts.minyo === 43417725583n && counts.ritsu === 33070691837n && counts.ryukyu === 15550569631n);
   return { results, notes };
 }
 
