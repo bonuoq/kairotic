@@ -6,12 +6,14 @@
   engine's path for `:unit :mora`, chosen by `prosodyOf`): morae from Hepburn romaji with macrons or from kana (a
   218-entry table; っ doubles, ー lengthens), the moraic nasal (N), a geminate's first half (Q), a long vowel's second
   half (R); Tokyo's pitch accent from the lexicon (first mora low unless the kernel, high to the kernel, low after it;
-  a particle high after a flat word, low after a kernel), each entry with its source and `:status` (five words of the
-  haiku, all `:to-check`; furuike's and kawazu's kernels not yet found, so their morae have no pitch), a mark in the
+  a particle high after a flat word, low after a kernel), each entry with its source and `:status` (tobikomu 3, mizu 0,
+  oto 2 `:checked` in OJAD's word search; furuike and kawazu, not in it, 0 as OJAD's Suzuki-kun estimates them,
+  `:predicted`; a word not in the lexicon gets no pitch), a mark in the
   text giving or overriding a kernel (`kawaꜜzu`, `kawazu⁰`); `:lines :counts` (haiku 5-7-5, tanka) with `form()`, and
   `:readings`: Bekku's eight slots a line, four beats of two, the rests at the end (the default), or the morae as they
   are. Bashō's «furu ike ya / kawazu tobikomu / mizu no oto» read 5-7-5 in romaji and in kana; in Bekku's slots
-  `fu ru | i ke | ya · | · ·`. The page opens on it. Tests: 25 / 25; Greek's unchanged.
+  `fu ru | i ke | ya · | · ·`, its pitches L H H H H / L H H L H H L / L H H L H. The page opens on it. Tests: 27 / 27;
+  Greek's unchanged.
 - **The bass in 3/4 by its beats** (#353: Study 71's listener found every 3/4 phrase at once — Bach holds the bass and
   its chord into beat 2 and moves on 3; our tables read strong and weak only). Study 63's `under.mjs`: `beatsOf(strong,
   meter)` gives each quarter its beat ("3:1" "3:2" "3:3" in a triple metre, read from the strong quarters when no

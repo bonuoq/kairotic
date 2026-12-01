@@ -20,7 +20,7 @@ try {
   const rd = d.getElementById("read");
   is("Japanese first: the haiku read in Bekku's slots, 5-7-5", ed.value.includes("{:language/id :ja") && pr.className === "ok" &&
      rd.textContent.includes("haiku 5-7-5: 5-7-5 ✓") && rd.textContent.includes("fu ru | i ke | ya · | · ·") && rd.textContent.includes("to(Hꜜ):1"));
-  is("the words whose accent waits to be checked listed with their sources", rd.textContent.includes("kawazu [?] to-check") && rd.textContent.includes("tobikomu [3]"));
+  is("each word's accent listed with how sure it is and its source", rd.textContent.includes("kawazu [0] predicted") && rd.textContent.includes("tobikomu [3] checked"));
   const lsel = d.getElementById("lang");
   lsel.value = "grc"; lsel.dispatchEvent(new w.Event("change"));
   is("Greek chosen", await wait(() => ed.value.includes("{:language/id :grc") && pr.className === "ok"));

@@ -5,8 +5,8 @@
 ;; What is decided (#536, 30/11): the text is Hepburn romaji with macrons, kana read through the table below; a
 ;; word's accent comes from :accent :lexicon, each entry with its source, and the text may override it inline; time
 ;; is read by default as Bekku's eight slots a line (the rests at the end), and otherwise as the morae as they are.
-;; What is NOT decided is marked so: a lexicon entry with :status :to-check is waiting for a person to confirm it
-;; against an accent dictionary (NHK 日本語発音アクセント新辞典, 新明解日本語アクセント辞典).
+;; A lexicon entry says how sure it is: :checked (read in an accent dictionary: OJAD), :predicted (a tool's estimate,
+;; waiting for a person to confirm it in NHK 日本語発音アクセント新辞典 or 新明解日本語アクセント辞典), :to-check.
 {:language/id :ja
  :language/name "Japanese (Tokyo)"
  :unit :mora
@@ -80,18 +80,22 @@
   ;; the text may give a word's kernel: ꜜ (or ') after the mora where the pitch falls, ⁰ at the end for none
   ;; (n' before a vowel stays the moraic nasal's separator, as Hepburn writes it)
   :inline {:kernel #{"ꜜ" "'"} :flat #{"⁰"}}
-  ;; word → {:kernel n, :source "…", :status :checked | :to-check}; {:particle true} for the particles
+  ;; word → {:kernel n, :source "…", :status :checked | :predicted | :to-check}; {:particle true} for the particles
   :lexicon
-  {"furuike"  {:kernel nil :status :to-check :gloss "古池 old pond"
-               :source "not found yet: to read in NHK or 新明解 (a compound: furu + ike)"}
-   "kawazu"   {:kernel nil :status :to-check :gloss "蛙 frog (poetic)"
-               :source "not found yet: to read in NHK or 新明解"}
-   "tobikomu" {:kernel 3 :status :to-check :gloss "飛び込む to jump in"
-               :source "Wiktionary's conjugation of 飛び込む: tobikoꜜnda (the kernel on ko); jpdb.io's pitch chart"}
-   "mizu"     {:kernel 0 :status :to-check :gloss "水 water"
-               :source "heiban as commonly given (mizu ga: L H H); to confirm in NHK"}
-   "oto"      {:kernel 2 :status :to-check :gloss "音 sound"
-               :source "JMdict-based mojimori.app: おと[2] odaka"}
+  {;; checked: OJAD 単語検索 (https://www.gavo.t.u-tokyo.ac.jp/ojad/search), read 1/12/2026
+   "tobikomu" {:kernel 3 :status :checked :gloss "飛び込む to jump in"
+               :source "OJAD word search: と び‾ こ‾ꜜ む (the kernel on ko)"}
+   "mizu"     {:kernel 0 :status :checked :gloss "水 water"
+               :source "OJAD word search: み ず‾ (flat)"}
+   "oto"      {:kernel 2 :status :checked :gloss "音 sound"
+               :source "OJAD word search: お と‾ꜜ (odaka)"}
+   ;; not in OJAD's dictionary: its tutor Suzuki-kun (https://www.gavo.t.u-tokyo.ac.jp/ojad/phrasing, an estimate by
+   ;; machine learning) read 古池や。蛙飛び込む。水の音。 as ふ る‾ い‾ け‾ や‾ / か わ‾ ず‾ と‾ び‾ こ‾ꜜ む /
+   ;; み ず‾ の‾ お‾ と‾, both flat, 1/12/2026 — a prediction, to confirm (NHK or 新明解)
+   "furuike"  {:kernel 0 :status :predicted :gloss "古池 old pond"
+               :source "OJAD Suzuki-kun's estimate: ふ る‾ い‾ け‾ (flat); not in OJAD's word search"}
+   "kawazu"   {:kernel 0 :status :predicted :gloss "蛙 frog (poetic)"
+               :source "OJAD Suzuki-kun's estimate: か わ‾ ず‾ (flat); OJAD's word search has only かえる (flat)"}
    "ya"       {:particle true :gloss "や (kireji)"}
    "no"       {:particle true :gloss "の"}
    "kana"     {:particle true :gloss "かな (kireji)"}

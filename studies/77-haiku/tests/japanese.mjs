@@ -44,7 +44,9 @@ export async function run() {
   t("tobikomu (kernel 3): L H H L", pitch(L[1]).slice(3) === "LHHL" && L[1].units[5].kernel);
   t("mizu no (flat, the particle high), oto (odaka): L H H L H", pitch(L[2]) === "LHHLH");
   t("oto ga: the particle low after odaka", pitch(E.readText("oto ga")[0]) === "LHL");
-  t("a word whose kernel is not settled: no pitch (furuike, kawazu)", pitch(L[0]).startsWith("????") && pitch(L[1]).startsWith("???"));
+  t("furuike ya, kawazu (flat, as OJAD's Suzuki-kun reads them): L H H H H, L H H", pitch(L[0]) === "LHHHH" && pitch(L[1]).startsWith("LHH"));
+  t("a word the lexicon does not have: no pitch, unknown", pitch(E.readText("sakura")[0]) === "???" && E.readText("sakura")[0].words[0].status === "unknown");
+  t("each word says how sure its accent is", L.flatMap((l) => l.words).filter((w) => !w.particle).map((w) => w.status).join() === "predicted,predicted,checked,checked,checked");
   t("a mark in the text gives it: kawazu⁰ (flat), kawaꜜzu, kawazuꜜ",
     pitch(E.readText("kawazu⁰ ga")[0]) === "LHHH" && pitch(E.readText("kawaꜜzu ga")[0]) === "LHLL" && pitch(E.readText("kawazuꜜ ga")[0]) === "LHHL");
   t("the mark wins over the lexicon: tobiꜜkomu", pitch(E.readText("tobiꜜkomu")[0]) === "LHLL");
@@ -66,7 +68,7 @@ export async function run() {
   t("Greek still read in syllables", G.readText("μῆνιν ἄειδε")[0].syllables.length === 5 && !G.form);
 
   const lex = lang.accent.lexicon;
-  notes.push("to check in an accent dictionary: " + Object.entries(lex).filter(([, e]) => e.status === "to-check")
+  notes.push("to confirm in an accent dictionary: " + Object.entries(lex).filter(([, e]) => e.status === "to-check" || e.status === "predicted")
     .map(([w, e]) => `${w} (${e.kernel === null ? "?" : e.kernel})`).join(", "));
   notes.push("the haiku in Bekku's slots: " + sc.map((s) => E.scansionText(s)).join("  /  "));
   notes.push("its pitches: " + L.map(pitch).join(" / "));
