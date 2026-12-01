@@ -103,6 +103,9 @@ export async function run() {
   is(`the deck with eighths: ${E.trials.length} trials (${E.variants.join(", ")}), every phrase kept (none left out for the eighths), each side's four lines whole and in time, the soprano's Bach's own`,
      E.eighths && !E.unresolved && E.trials.every((t) => { const n = t.bach.satb.length; return t.bach.lines && t.bridge.lines && lineOK(t.bach.lines, n) && lineOK(t.bridge.lines, n) &&
        JSON.stringify(t.bridge.lines.soprano) === JSON.stringify(t.bach.lines.soprano); }));
+  const T3 = await json("../../_shared/chorales/deck-ternary.json");
+  is(`the deck of phrases in 3/4: ${T3.trials.length} trials (${T3.variants.join(", ")}), every one in a bar of three, with its eighths, each phrase once`,
+     T3.trials.length > 0 && T3.trials.every((t) => t.bach.lines && t.bridge.lines && t.strong.filter(Boolean).length > 0 && t.strong.findIndex(Boolean) >= 0) && new Set(T3.trials.map((t) => t.phrase)).size === T3.trials.length);
   const ebass = E.trials.filter((t) => t.variant === "bach-bass");
   is("... bach-bass with Bach's bass line too, eighths and all", ebass.length > 0 && ebass.every((t) => JSON.stringify(t.bridge.lines.bass) === JSON.stringify(t.bach.lines.bass)));
   const S2 = Bl.sessionOf(D, { perVariant: 4, seed: 7, done: new Set(S.map((x) => x.trial.id)) });

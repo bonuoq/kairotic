@@ -7,7 +7,7 @@
 // one for the chords over a degree), 0.5 added to every cell (a plain −log, so that costs summed are a probability's: Study 63's logProb); written between the
 // `@tables-begin` and `@tables-end` lines of continuo.mjs (default packages/rules/assets/continuo.mjs).
 import { readFileSync, writeFileSync } from "node:fs";
-import { chordOf, CHORDS, dissonanceOf, spelled, bassMoveOf, moveClassOf, appliedOf, normalFigure, kindOf } from "../../../../packages/rules/assets/continuo.mjs";
+import { chordOf, CHORDS, dissonanceOf, spelled, bassMoveOf, moveClassOf, appliedOf, normalFigure, kindOf, beatOf3 } from "../../../../packages/rules/assets/continuo.mjs";
 
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const tonicOf = (k) => { const t = k.split(" ")[0]; return (PC[t[0]] + (t.match(/[#♯]/g) || []).length - (t.match(/[b♭]/g) || []).length + 12) % 12; };
@@ -29,6 +29,10 @@ export function count(phrases, keep = (p) => p.chorale % 5 !== 0, figures = null
   const dkind = { major: Array.from({ length: 12 }, () => Array.from({ length: COLS.length }, () => ({}))), minor: Array.from({ length: 12 }, () => Array.from({ length: COLS.length }, () => ({}))) };
   const cad = { major: {}, minor: {} }, cad4 = { major: {}, minor: {} }, diss = {}, fine = {}, coarse = {}, tri = {}, bi = {};
   const dmap = { strong: Array.from({ length: 10 }, () => [0, 0]), weak: Array.from({ length: 10 }, () => [0, 0]) }, DISS = new Set([1, 2, 5, 6, 10, 11]);
+  // (in a bar of three: the inner voices' dissonance against the bass by beat (1, 2, 3) and third of the phrase)
+  const dbeat3 = { 1: [[0, 0], [0, 0], [0, 0]], 2: [[0, 0], [0, 0], [0, 0]], 3: [[0, 0], [0, 0], [0, 0]] };
+  // (and the inner voices' moves by beat in a bar of three, moveClassOf's classes)
+  const mbeat3 = { 1: Array(9).fill(0), 2: Array(9).fill(0), 3: Array(9).fill(0) };
   const role = (nm, v) => ((((spelled(nm[v]).step - spelled(nm[3]).step) % 7) + 7) % 7);
   let quarters = 0, used = 0;
   for (const p of phrases) {
@@ -50,7 +54,9 @@ export function count(phrases, keep = (p) => p.chorale % 5 !== 0, figures = null
         (fine[`${c0}>${c1}|${bm}|${was}`] ||= Array(7).fill(0))[now]++;
         (coarse[`${c1}|${was}`] ||= Array(7).fill(0))[now]++;
       }
-      { const c = p.satb[q], dis = [1, 2].some((v) => DISS.has((((c[v] - c[3]) % 12) + 12) % 12)); dmap[p.strong[q] ? "strong" : "weak"][Math.min(9, Math.floor((10 * q) / n))][dis ? 1 : 0]++; }
+      { const c = p.satb[q], dis = [1, 2].some((v) => DISS.has((((c[v] - c[3]) % 12) + 12) % 12)); dmap[p.strong[q] ? "strong" : "weak"][Math.min(9, Math.floor((10 * q) / n))][dis ? 1 : 0]++;
+        const beat = beatOf3(p.strong, q); if (beat) dbeat3[beat][Math.min(2, Math.floor((3 * q) / n))][dis ? 1 : 0]++; }
+      if (q >= 1) { const beat = beatOf3(p.strong, q); if (beat) for (const v of [1, 2]) mbeat3[beat][moveClassOf(p.satb[q][v] - p.satb[q - 1][v])]++; }
       if (q >= 2) for (const v of [1, 2]) {
         const m = (u) => moveClassOf(p.satb[u][v] - p.satb[u - 1][v]), b = p.strong[q] ? "S" : "w";
         (bi[`${m(q - 1)}|${b}`] ||= Array(9).fill(0))[m(q)]++;
@@ -88,6 +94,8 @@ export function count(phrases, keep = (p) => p.chorale % 5 !== 0, figures = null
     BACH_INNER_ROLES: { fine: Object.fromEntries(Object.keys(fine).sort().map((k) => [k, fine[k]])), coarse: Object.fromEntries(Object.keys(coarse).sort().map((k) => [k, coarse[k]])) },
     BACH_INNER_TURNS: { tri: Object.fromEntries(Object.keys(tri).sort().map((k) => [k, tri[k]])), bi: Object.fromEntries(Object.keys(bi).sort().map((k) => [k, bi[k]])) },
     BACH_DISSONANCE_MAP: dmap,
+    BACH_DISSONANCE_BEAT3: dbeat3,
+    BACH_INNER_MOVES_BEAT3: mbeat3,
     BACH_DEGREE_CHORD_KIND: Object.fromEntries(["major", "minor"].map((m) => [m, dkind[m].map((row) => row.map((c) => Object.fromEntries(Object.keys(c).sort().map((k) => [k, c[k]])))) ])),
     BACH_DEGREE_BY_POSITION: pos,
     BACH_CADENCE_STEPS: Object.fromEntries(["major", "minor"].map((m) => [m, Object.fromEntries([3, 2, 1].map((j) => [j, Object.fromEntries(Object.keys(pairs[m][j]).sort().map((w) => [w, pairs[m][j][w]]))]))])),
