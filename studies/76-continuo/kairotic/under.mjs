@@ -102,6 +102,19 @@ export function beatsOf(strong = [], meter = null) {
   return strong.map((s, t) => (!triple ? (s ? "2:s" : "2:w") : s ? "3:1" : dist[t] === 2 || (dist[t] === null && strong[t + 1]) ? "3:3" : "3:2"));
 }
 
+/** The soprano's structural cue for where a phrase ends: its strong quarters and its last note (twice), how many in the
+ *  chorale's tonic triad less how many in its relative's (−3…3) — a relative pair has the same notes; only what falls
+ *  on the downbeats and the cadence tells them apart. */
+export function relativeCue(soprano, strong, key) {
+  const tp = tonicPc(key), minor = isMinor(key), n = soprano.length;
+  const H = (minor ? [0, 3, 7] : [0, 4, 7]).map((x) => mod(tp + x, 12)), R = (minor ? [3, 7, 10] : [9, 0, 4]).map((x) => mod(tp + x, 12));
+  let c = 0;
+  soprano.forEach((s, t) => { if (!strong[t] && t !== n - 1) return; const w = t === n - 1 ? 2 : 1, pc = mod(s, 12); if (H.includes(pc)) c += w; if (R.includes(pc)) c -= w; });
+  return Math.max(-3, Math.min(3, c));
+}
+/** Where a chord ends a phrase over the chorale's key: on its tonic, its relative's, or elsewhere. */
+export const endClass = (root, key) => { const rd = mod(root - tonicPc(key), 12); return rd === 0 ? "home" : rd === (isMinor(key) ? 3 : 9) ? "rel" : "other"; };
+
 /** −log of a count's share of its table (counts {category: n}), smoothed: an unseen category as one seen half a time. */
 function coster(table, alpha = 0.5) {
   const entries = Object.entries(table || {}), N = entries.reduce((a, [, c]) => a + c, 0), V = entries.length + 1;
@@ -117,6 +130,7 @@ const costersOf = (T) => ({
   endChord: coster(T.endChord), held: { strong: coster(T.held.strong), weak: coster(T.held.weak) }, start: coster(T.start), finish: coster(T.finish || {}),
   beat: Object.fromEntries(Object.entries(T.beat || {}).map(([k, v]) => [k, coster(v)])),
   follow: Object.fromEntries(Object.entries(T.follow || {}).map(([k, v]) => [k, coster(v)])),
+  endCue: Object.fromEntries(Object.entries(T.endCue || {}).map(([k, v]) => [k, coster(v)])),
 });
 /** The chords over each bass degree Bach uses at least `min` times, by mode: [{bassRel, figure, kind}]. */
 /** −log P(kind | the bass degree and the figure), from counts as under-tables.mjs's: which chord a figure is. */
@@ -171,12 +185,12 @@ export const UNDER_VARIANTS = [{ name: "all" }, { name: "no-functions", function
 export function underBridge({ soprano, key, strong = [], fermata = null, costs = null, continuo = null, weights = {}, variant = "all", temp = 1, min = 3, range = UNDER_RANGE, keysAt = null, meter = null }) {
   const V = typeof variant === "string" ? UNDER_VARIANTS.find((v) => v.name === variant) || UNDER_VARIANTS[0] : variant;
   const W = { chord: 0.7, vertical: 0.5, motion: 0.5, move: 1.2, held: 1, end: 1, endChord: 1, keys: 1, start: 1, functions: 3, sameChord: 0.7, leading: 2, economy: 1,
-              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, beat: 1, follow: 0, ...weights };
+              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, beat: 1, follow: 0, endCue: 2, ...weights };
   if (V.functions === 0) { W.functions = 0; W.resolve = 0; }
   if (V.economy === 0) W.economy = 0;
   const tables = costs || UNDER_TABLES;
   if (!tables) throw new Error("bassUnder: no tables (run tools/under-tables.mjs, or give costs)");
-  const n = soprano.length, T = Math.max(1e-3, temp), home = key, hm = isMinor(home) ? "minor" : "major", BEATS = beatsOf(strong, meter);
+  const n = soprano.length, T = Math.max(1e-3, temp), home = key, hm = isMinor(home) ? "minor" : "major", BEATS = beatsOf(strong, meter), CUE = relativeCue(soprano, strong, key);
   const C = { major: costersOf(tables.major), minor: costersOf(tables.minor) }, INV = { major: inventoryOf(tables.major, min), minor: inventoryOf(tables.minor, min) };
   // (the harmonic map: what the chord over its degree costs at this tenth of the phrase beyond what it costs anywhere —
   // −log P(degree|figure | tenth) + log P(degree|figure), so the chord is not counted twice; and an applied dominant's
@@ -314,6 +328,10 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
           // three — V6/5, vii°7 over the raised degree: its root position dearer by appliedRoot, an inversion as much
           // cheaper, so they are not fewer)
           if (W.appliedRoot && ch.fnHome && ch.fnHome.fn === "A") u += (inv.figure === "5/3" || inv.figure === "7") ? W.appliedRoot : -W.appliedRoot;
+          // (the phrase's end — the chorale's tonic, its relative's, elsewhere — as Bach chooses it given the soprano's cue,
+          // against how often he ends there at all: a soprano whose downbeats and last note outline the relative's triad
+          // ends there, as his do)
+          if (t === n - 1 && W.endCue && C[hm].endCue && C[hm].endCue.all && C[hm].endCue[CUE]) { const cl = endClass(ch.root, home); u += W.endCue * (C[hm].endCue[CUE](cl) - C[hm].endCue.all(cl)); }
           if (fer[t] && t > 0) u += W.endChord * ch.endCost;
           if (t === 0) u += W.start * C[hm].start(KEYS[ki].rel);
           // (the key the phrase ends in, as often as Bach's phrases end in it over the chorale's key: its own, V, the
