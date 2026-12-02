@@ -4,7 +4,7 @@
 <pre id="out">Running…</pre>
 <iframe id="page" src="../index.html" style="width:1320px;height:1000px;border:0"></iframe>
 <script type="module">
-// The study's page itself, in a frame: Odyssey 1.1 read, scanned, counted and sung; strict; in canon; Seikilos;
+// The study's page itself, in a frame: Odyssey 1.1 read, scanned, counted and sung; strict; in canon; Seikilos; Bashō's haiku in Japanese;
 // imitable?; the export, with the text under the dux.
 const results = [], errors = [];
 const is = (what, ok) => results.push([what, !!ok]);
@@ -102,6 +102,17 @@ try {
   P.set("seikilos", "over");
   await wait(() => total() === "264,609,347,386,261,837" && status() === "sung");
   is("... and the voice over the drone: 264,609,347,386,261,837 melodies, every strong beat a concord with it", total() === "264,609,347,386,261,837" && d.querySelectorAll("#sheet rect.comes").length === 1 && /✓ every rule kept/.test(report()));
+  // Japanese (Study 77's engine): Bashō's haiku, read in Bekku's slots, sung in the in scale on E by pure fifths
+  P.greek(false);
+  P.set("haiku", "melody");
+  await wait(() => total() === "11,702,605,049" && status() === "sung");
+  const qty = [...d.querySelectorAll("#sheet text.qty")].map((t) => t.textContent).join(" ");
+  is("Japanese: the haiku in Bekku's slots, in the in scale on E by pure fifths — 11,702,605,049 melodies, its 17 morae with their pitch (H, L, ꜜ the kernel), every rule kept",
+     total() === "11,702,605,049" && P.language() === "ja" && d.getElementById("sys").value === "japanese" && d.querySelectorAll("#scansion .ln").length === 3 &&
+     d.querySelectorAll("#sheet text.syl").length === 17 && qty.startsWith("L H H H H") && qty.includes("Hꜜ") && /✓ every rule kept/.test(report()) && /the kernel the word's highest/.test(report()));
+  P.set("odyssey", "melody");
+  await wait(() => /^\d/.test(total()) && status() === "sung" && P.language() === "grc");
+  is("... and back to Greek: Odyssey 1.1 in a church mode", d.getElementById("sys").value === "church" && d.querySelector("#scansion .sc").textContent.startsWith("– ⏑ ⏑"));
   P.greek(false);
   is("no errors on the page", errors.length === 0 && !/^Error/.test(status()));
 } catch (e) { is("error: " + (e.message || e), false); }

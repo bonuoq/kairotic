@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- **Eighths that move together** (#353: the listener hears some eighths giving us away; Bach's voices move into the
+  same off-beat eighth together twice as often as ours — each voice was diminished on its own). Study 63's
+  `diminish.mjs`: a figure weighs `e^weight` more for each of its off-beat eighths that moves with a voice already
+  written (Bach's soprano too) into the same eighth — the same way a 3rd or 6th apart (`together.parallel`, 1.6) or
+  by contrary motion (`together.contrary`, 0.7). `tools/diminution-measure.mjs` counts pairs of voices moving
+  together into an off-beat eighth (and takes `TOGETHER`). Over Bach's own quarters, 120 held-out phrases, three seeds,
+  per 10 quarters: in 3rds or 6ths 1.75–2.0 (Bach 1.87; before 1.2), contrary 1.63–1.84 (1.73; 1.2–1.5); quarters
+  diminished alto 29–30% (26.3), tenor 30–32% (30.1), bass 30–32.5% (32.4); unjustified off-beat dissonances 0.93–1.16
+  (1.03), parallel 5ths and octaves 0. Study 76's copy synced.
+- **Study 74 · aoidos: the page sings Japanese too** (#536). Bashō's haiku among the texts, read by Study 77's engine
+  (`lang/ja.edn`, loaded with the page): the metres become the Japanese readings (Bekku's slots, the morae as they
+  are), a third pitch system — a Japanese scale by Koizumi's tetrachords (in, yo, min'yō, ryūkyū; on any note; pure
+  fifths or equal) — is chosen with it, the sheet writes each mora's pitch (H, L, ꜜ the kernel) where Greek's
+  quantities go, and the report names the accent's rules as Japanese has them. Canon, aulos, the examiner and the MEI
+  export work as for Greek (the pitches in cents); the voice sings Greek only for now (Japanese is a tone until Study
+  77's step 6). The page's test: the haiku, 11,702,605,049 melodies in the in scale on E, every rule kept.
 - **Minor's raised ⑥ as free as Bach's; how the eighths move together, measured** (#353, the structural thread's
   counts after #567). `@kairotic/rules` 0.38.0: `melodic-minor`'s `bach` — where the chord a voice moves to has no
   raised ⑦ (its pitch classes given), the raised ⑥ may be held, go up a minor 3rd to ①, up a semitone to the natural
