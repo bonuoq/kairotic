@@ -14,7 +14,7 @@
 // The Delphic paeans of Athenaios and of Limenios (nos. 20 and 21, 128/7 BC) are older and a stone's: its signs survive where the stone does,
 // and are written only where the note changes; it is kept as the edition transcribes it (DAGM pp. 63–67), a note as
 // its pitch ("eb'2": e♭' for two chronoi; c' the c an octave above middle c, as Mesomedes's M; absolute, the
-// transcription's key signatures applied), checked against the signs where they survive. Only the stretches with
+// transcription's key signatures applied; "a," an octave below, A3), checked against the signs where they survive. Only the stretches with
 // their notes are kept, each a fragment of its own (`fragments`): "…" a syllable lost at a word's edge, "*" a note
 // the editors supply (a sign lost, or doubtful). A vowel written twice (Φοι-οῖ-βον, the stone's way with a melisma) is
 // one syllable with its notes.
@@ -172,8 +172,8 @@ export const DELPHIC = [
 
 const accentOf = (t) => { const s = t.normalize("NFD"); return /͂/.test(s) ? "circumflex" : /́/.test(s) ? "acute" : /̀/.test(s) ? "grave" : null; };
 const SIGN = /(⌐|Ʊ|[A-ZΦ])(\d)(\*?)/gu;
-const PITCH = /([a-g])(b|#)?('*)(\d)(\*?)/g, PC = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
-const midiOf = (l, acc, oct) => 60 + PC[l] + (acc === "b" ? -1 : acc === "#" ? 1 : 0) + 12 * oct.length;
+const PITCH = /([a-g])(b|#)?('*|,*)(\d)(\*?)/g, PC = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+const midiOf = (l, acc, oct) => 60 + PC[l] + (acc === "b" ? -1 : acc === "#" ? 1 : 0) + 12 * (oct[0] === "," ? -oct.length : oct.length);
 
 /**
  * A piece read: its lines as syllables [{text, accent, word (in the piece), line, first, last (in its word), lineEnd,

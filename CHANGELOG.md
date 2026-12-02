@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Study 77 · haiku: a corpus of Japanese chant** (#536). The six verses of the Nembutsu Wasan (Shinran's Jōdo
+  Wasan in the Sō-fu style of Jōdo Shinshū), read note by note from a staff transcription into `kairotic/wasan.mjs`
+  (only the melodies and their reading; not the pages): 308 syllables, the kana's morae as the transcription divides
+  them, a vowel held on a new note written apart (`ni-~i`), the silence after each phrase. Verses 1–4 lie in ritsu (yo)
+  on A, 5–6 a fifth higher, all but six notes; every verse ends falling a fourth. Study 74's pitch notation reads an
+  octave below (`a,2`: A3).
 - **Study 74 · aoidos: Bekku's rests in the page** (#536). aoidos keeps a reading's rests out of the melody's beats
   (`restAfter`); the page now puts them back in time — the sheet (24 slots for the haiku, each line a bar of eight),
   the tone and the voice's notes, the comes and the aulos, and the MEI export (a rest after each line's last mora) —, so
