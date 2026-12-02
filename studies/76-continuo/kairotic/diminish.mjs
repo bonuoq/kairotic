@@ -128,11 +128,21 @@ export function parallels(a, b, t0, t1) {
  * bass} as [[onset, MIDI, length]], figures: {voice: [figure a quarter, "tie" a quarter tied over]}}. A quarter kept
  * whole whose note the quarter before ends on is tied over as often as Bach ties in that voice on that beat.
  */
-export function diminish({ satb, strong = [], keys = null, key = null, voices = ["bass", "tenor", "alto"], lines = {}, temp = 1, min = 2, r = Math.random, tables = DIMINUTION_TABLES, leapDissonance = LEAP_DISSONANCE, together = TOGETHER }) {
+export function diminish({ satb, strong = [], keys = null, key = null, voices = ["bass", "tenor", "alto"], lines = {}, temp = 1, min = 2, r = Math.random, tables = DIMINUTION_TABLES, leapDissonance = LEAP_DISSONANCE, together = TOGETHER, reshare = RESHARE, score = null }) {
   const n = satb.length, T = Math.max(1e-3, temp);
   const keyAt = (q) => (keys && keys[q] ? (typeof keys[q] === "string" ? keyOfName(keys[q]) : keys[q]) : key || { tonic: "C" });
   const out = Object.fromEntries(VOICES.map((v, vi) => [v, lines[v] ? lines[v].map((x) => x.slice(0, 3)) : quartersOf(satb.map((c) => c[vi]))]));
   const figs = {};
+  // (scoring: `score` is Bach's lines; each voice walks his own, and at each quarter the share the engine gives the figure
+  // he wrote there — its −ln summed, how many quarters his figure was among those allowed, how many not)
+  const S = score ? { nll: 0, hit: 0, miss: 0 } : null;
+  const bachFigure = (L, q, frame, K) => {
+    const starts = L.filter(([on]) => on >= q - EPS && on < q + 1 - EPS);
+    if (!starts.length || Math.abs(starts[0][0] - q) > EPS) return null;
+    if (starts.length === 1) return "-";
+    const f = stepOf(frame, K), rh = starts.map(([on, , d]) => +Math.min(d, q + 1 - on).toFixed(3)).join(" ");
+    return `${rh}|${starts.map(([, m]) => { if (m === frame) return "0"; const x = stepOf(m, K); return `${x.step - f.step}${x.alt > 0 ? "#" : x.alt < 0 ? "b" : ""}`; }).join(",")}`;
+  };
   for (const v of voices) {
     const vi = VOICES.indexOf(v), others = VOICES.filter((w) => w !== v), line = [], done = [...Object.keys(lines).filter((w) => !voices.includes(w)), ...voices.slice(0, voices.indexOf(v))];
     figs[v] = [];
@@ -170,7 +180,14 @@ export function diminish({ satb, strong = [], keys = null, key = null, voices = 
       // (what the rubbing figures lose goes to the other figures, not to the quarter kept whole: Bach diminishes as
       // often, only elsewhere — up to the figures' own weight)
       { const fs = cands.filter((x) => x.f !== "-"), a = fs.reduce((u, x) => u + x.w0, 0), b = fs.reduce((u, x) => u + x.w, 0);
-        if (b > 0 && a > b) { const k = Math.min(a / b, RESHARE); for (const x of fs) x.w *= k; } }
+        if (b > 0 && a > b) { const k = Math.min(a / b, reshare); for (const x of fs) x.w *= k; } }
+      if (S) {
+        const L = score[v], bf = bachFigure(L, q, frame, K);
+        if (bf !== null && q < n - 1) { const tot = cands.reduce((u, x) => u + x.w, 0), me = cands.find((x) => x.f === bf); if (me && tot > 0) { S.nll -= Math.log(me.w / tot); S.hit++; } else S.miss++; }
+        line.push(...L.filter(([on]) => on >= q - EPS && on < q + 1 - EPS).map((x) => [x[0], x[1], Math.min(x[2], q + 1 - x[0])]));
+        figs[v].push(bf);
+        continue;
+      }
       // (nothing allowed: the quarter whole, as the frame has it)
       const pick = cands.length ? (() => { let u = r() * cands.reduce((a, x) => a + x.w, 0); for (const x of cands) { u -= x.w; if (u <= 0) return x; } return cands[cands.length - 1]; })()
                                 : { f: "-", notes: [[q, frame, 1]] };
@@ -182,9 +199,9 @@ export function diminish({ satb, strong = [], keys = null, key = null, voices = 
       line.push(...pick.notes);
       figs[v].push(pick.f);
     }
-    out[v] = line;
+    out[v] = S ? score[v].map((x) => x.slice(0, 3)) : line;
   }
-  return { lines: out, figures: figs };
+  return S ? { ...S, lines: out, figures: figs } : { lines: out, figures: figs };
 }
 
 /**

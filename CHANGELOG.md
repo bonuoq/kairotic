@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- **The eighths' weights by likelihood, and why they stay as they are** (#353, the review thread: learn `diminish`'s
+  weights as the bass's). Study 63's `diminish.mjs` takes `score` (Bach's lines): each voice walks his own, and at each
+  quarter the share the engine gives the figure he wrote there (−ln summed, and how many of his figures were allowed:
+  9050 of 9202 quarters in the tuning chorales); `reshare` is now an option. `tools/diminution-learn.mjs` fits
+  `leapDissonance`, `together`, `reshare` and `temp` by it (tuning ≡ 1 mod 5, validation ≡ 2 mod 5): 0.836 → 0.826 bits
+  a quarter held out of the fit, with `leapDissonance` 0.32 (now 0.1), `together` 1.2 / 0.48 (1.6 / 0.7), `reshare`
+  unbounded. Drawn freely over Bach's quarters, those weights make the unjustified off-beat dissonances 1.6–1.95 per
+  10 quarters (Bach 1.03; with the weights now 1.0–1.16), the listener's complaint of #548: fitted with every other
+  voice Bach's, a rub his lines allow is one free draws make worse. The weights stay; with the learnt `together` alone
+  the alto comes to 26.5–28.3% of its quarters diminished (26.3) but voices move together less (1.53–1.62 in 3rds/6ths,
+  Bach 1.87). `tools/diminution-measure.mjs` takes `RESHARE`. Study 76's `togetherOf` and this tool's count are the same
+  definition. Also tried, for the bass: a dearer change of key (`keys` 2) brings the keys a phrase to 1.17 but the
+  bass's rising chromatic notes to 3.05 a 100 quarters (Bach 4.16) and his bass to 2.54 bits a note — fewer keys is
+  fewer tonicizations; reading Bach's own bass the model finds 1.77 keys a phrase, ours 1.66. Not kept.
 - **Study 71: sessions of 20 and 40 a variant** — the trials selector stopped at 8 a variant, so the fixed deck's 80 pairs (40 a variant) could not be asked in one session; a deck with fewer trials gives what it has.
 - **Study 71: a deck fixed before it is heard** (#353, the review thread). `deck-fixed.json`, "fixed: 80 pairs · the
   engine against Bach's bass" on the page: the engine as it stands (#569, #570, #571) against Bach's own bass under

@@ -296,6 +296,11 @@ export async function run() {
     const a = tog({ parallel: 0, contrary: 0 }), b = tog(DM.TOGETHER);
     notes.push(`a scale in four voices, 40 draws: eighths moving together — without ${a}, with ${b}`);
     is("together: eighths moving with a voice already written, in 3rds/6ths or contrary, drawn more often than independent draws make them (40 draws)", b > a); }
+  is("diminish's score: each voice walking Bach's own line, the share the engine gives his figure at each quarter — his lines kept, a finite −ln, most of his figures allowed",
+     (() => { const L = { soprano: [[0, 72, 1], [1, 74, 1], [2, 76, 1]], alto: [[0, 67, 0.5], [0.5, 65, 0.5], [1, 64, 1], [2, 67, 1]], tenor: [[0, 64, 1], [1, 62, 1], [2, 60, 1]], bass: [[0, 48, 1], [1, 55, 1], [2, 48, 1]] };
+              const sat = [[72, 67, 64, 48], [74, 64, 62, 55], [76, 67, 60, 48]];
+              const d = DM.diminish({ satb: sat, strong: [true, false, true], key: { tonic: "C", mode: "major" }, lines: { soprano: L.soprano }, score: L });
+              return Number.isFinite(d.nll) && d.hit >= 3 && d.lines.alto.length === 4; })());
   is("parallels either way up (a 5th below as a 5th), and a false relation at one time (F♯ against F) found",
      DM.parallels([[0, 50, 1], [1, 48, 1]], [[0, 69, 1], [1, 67, 1]], 1, 2) === 1 && DM.parallels([[0, 69, 1], [1, 67, 1]], [[0, 50, 1], [1, 48, 1]], 1, 2) === 1 &&
      DM.falseRelation([0.5, 66, 0.5], [[0, 65, 1]], cK) && !DM.falseRelation([0.5, 66, 0.5], [[0, 67, 1]], cK));
