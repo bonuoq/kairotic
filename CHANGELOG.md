@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **The bass's weights learnt from Bach's basses** (#353, the review thread: "learn the weights instead of setting
+  them"). Study 63's `under.mjs`: every cost goes through `ac(weight, what it weighs)`, and with `learn: true` the
+  bridge's `stats(bass)` gives, by forward and backward messages over its own lattice, what each weight weighs under a
+  given bass (Bach's) and over every bass it allows — the exact gradient of −ln P(bass), a linear-chain CRF over the
+  features it already has (checked against finite differences). `tools/under-learn.mjs`: AdaGrad on the tuning
+  phrases (chorales ≡ 1 mod 5), validation on ≡ 2 mod 5 (2.75 → 2.43 bits a note in 24 steps, still falling). Learnt
+  alone, Bach's held-out bass is likelier (2.47 → 2.24 bits a note) but the draws move away from him where the
+  listener heard it: leaps past a 3rd 35.2% (Bach 29.4), parallel 10ths/6ths 9.5 (11.6), applied dominants inverted
+  54.3 (66.0), 3/4's beat 2 held 18 (45) — maximum likelihood flattens the costs the model cannot explain. The
+  continuo defaults are now halfway between the weights set by ear and the learnt ones: Bach's bass 2.33 bits a note;
+  leaps 28.0%, parallel 10ths/6ths 11.5, applied dominants inverted 70.0 and resolved 64.4 (51.1; before 75.9),
+  contrary 45.6 (43.7), 3/4's beat 2 held 33–34% (33.9, tuning set); Bach's last local key 60.7% (64.0). Study 76's
+  copy synced.
 - **Eighths that move together** (#353: the listener hears some eighths giving us away; Bach's voices move into the
   same off-beat eighth together twice as often as ours — each voice was diminished on its own). Study 63's
   `diminish.mjs`: a figure weighs `e^weight` more for each of its off-beat eighths that moves with a voice already
