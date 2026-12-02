@@ -3,7 +3,8 @@
 ## Unreleased
 
 - **Study 77 · haiku: a corpus of Japanese chant** (#536). The six verses of the Nembutsu Wasan (Shinran's Jōdo
-  Wasan in the Sō-fu style of Jōdo Shinshū), read note by note from a staff transcription into `kairotic/wasan.mjs`
+  Wasan in the Sō-fu style of Jōdo Shinshū), read note by note from the staff transcription in the *Shin Buddhist
+  Service Book* (Orange County Buddhist Church, 2013, pp. 76–81) into `kairotic/wasan.mjs`
   (only the melodies and their reading; not the pages): 308 syllables, the kana's morae as the transcription divides
   them, a vowel held on a new note written apart (`ni-~i`), the silence after each phrase. Verses 1–4 lie in ritsu (yo)
   on A, 5–6 a fifth higher, all but six notes; every verse ends falling a fourth. Study 74's pitch notation reads an

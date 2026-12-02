@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 // Kairotic · Study 77 · haiku: a corpus of Japanese chant — the six verses of the Nembutsu Wasan (念仏和讃, Shinran's
-// Jōdo Wasan) as Jōdo Shinshū sings them in the Sōfu (草譜) style, read note by note from a staff transcription: the
-// "Chanting" section of a service book in English, Shōshinge (Sō-fu) pp. 69–75 and Nembutsu Wasan pp. 76–81.
+// Jōdo Wasan) as Jōdo Shinshū sings them in the Sōfu (草譜) style, read note by note from the staff transcription in
+// Shin Buddhist Service Book (Buddhist Education Center, Orange County Buddhist Church, 2013), "Chanting": Shōshinge
+// (Sō-fu) from p. 69, Nembutsu Wasan pp. 76–81.
 // Only the melodies (Shinran's verses, a tradition's tune) and this reading of them are kept here, with where they come
 // from; the transcription's pages are not.
 //
@@ -84,7 +85,7 @@ export const NEMBUTSU_WASAN = [
 
 /** A verse as corpus.mjs's readPiece wants it: pitch notation, its phrases as lines. */
 export const asPiece = (v) => ({ id: v.id, name: `Nembutsu Wasan ${v.n}, ${v.name}`, notation: "pitch",
-  ref: "Nembutsu Wasan, staff transcription (Sō-fu), \"Chanting\" pp. 76–81",
+  ref: "Shin Buddhist Service Book (OCBC Buddhist Education Center, 2013), pp. 76–81",
   lines: v.lines.map((l, i) => ({ n: i + 1, text: l.text, rest: l.rest })) });
 
 export default { NEMBUTSU_WASAN, asPiece };
