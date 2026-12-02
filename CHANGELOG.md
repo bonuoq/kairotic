@@ -8,6 +8,15 @@
   a geminate's first half holding the next consonant (a stop's closure silent, `_`, new in `ipa.edn`), a long vowel
   held — read by `kairotic/phonemes.mjs`. Study 74's page now sings the haiku with Study 75's voice, each mora bringing
   its phonemes (`ɸɯ ɾɯ i ke ja · ka wa zɯ to bi ko mɯ · mi zɯ no o to`).
+- **Study 76 · continuo: the eighths read at the eighth** (#353, bach-4's second level). `eighthFaults`: each added
+  note off the beat in its local key, the melodic minor (⑥ and ⑦ up raised, no augmented 2nd), a dissonance reached
+  and left by step, and how many are dissonant with the bass. `eighthsOf` now picks among 16 draws, each break of the
+  melodic minor 1 bit a note and each eighth dissonant with the bass over Bach's share (21.8%) 0.5. On 150 held-out
+  phrases: breaks 3.2% → 1.1% of the eighths (Bach 1.0%), dissonant with the bass 33% → 24% (Bach 25%), bits a note
+  3.47 → 3.49. The listener had found Bach in minor by ours: more ♭⑥ and ♭⑦, half the eighths dissonant with the bass.
+- **Study 71 · blind: deck-judged** (#353), fixed before it is heard: the eighths as heard so far against the judged
+  ones, over our quarters and over Bach's own four voices in quarters (`bach-quarters`), 30 of each and 8 controls of
+  each kind.
 - **Study 77 · haiku: the wasan style** (#536). `WASAN` (`kairotic/wasan.mjs`): the Nembutsu Wasan's own hard rules
   (Study 74's style rules: up to five notes a syllable, a melisma by up to a 4th, the melody ending on A or the E below,
   reached by any interval) and the weights under which its six verses are most likely, fitted as the Greek style was,
