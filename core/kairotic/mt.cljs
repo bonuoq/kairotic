@@ -1,5 +1,5 @@
 ;; SPDX-License-Identifier: MPL-2.0
-;; Kairotic · mt (musical time)
+;; Kairotic · mt (musical trees)
 ;; Musical-temporal data as EDN trees, in the hiccup style: [:tag {attributes} & children].
 ;; It is the common language of notation, composition and CAC in Kairotic: components take trees and
 ;; return trees, and a canvas, a freqt or a score can show one. Like bach's llll it nests freely;
