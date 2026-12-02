@@ -27,7 +27,7 @@ export function count(phrases, keep = (p) => p.chorale % 5 !== 0, figures = null
   const pairs = { major: { 3: {}, 2: {}, 1: {} }, minor: { 3: {}, 2: {}, 1: {} } };
   const applied = { major: {}, minor: {} }, written = { major: {}, minor: {} };
   const dkind = { major: Array.from({ length: 12 }, () => Array.from({ length: COLS.length }, () => ({}))), minor: Array.from({ length: 12 }, () => Array.from({ length: COLS.length }, () => ({}))) };
-  const cad = { major: {}, minor: {} }, cad4 = { major: {}, minor: {} }, diss = {}, fine = {}, coarse = {}, tri = {}, bi = {}, ltri = {}, lbi = {}, luni = {};
+  const cad = { major: {}, minor: {} }, cad4 = { major: {}, minor: {} }, diss = {}, fine = {}, coarse = {}, tri = {}, bi = {}, ltri = {}, lbi = {}, luni = {}, sa = {}, at = {};
   const dmap = { strong: Array.from({ length: 10 }, () => [0, 0]), weak: Array.from({ length: 10 }, () => [0, 0]) }, DISS = new Set([1, 2, 5, 6, 10, 11]);
   // (in a bar of three: the inner voices' dissonance against the bass by beat (1, 2, 3) and third of the phrase)
   const dbeat3 = { 1: [[0, 0], [0, 0], [0, 0]], 2: [[0, 0], [0, 0], [0, 0]], 3: [[0, 0], [0, 0], [0, 0]] };
@@ -71,6 +71,8 @@ export function count(phrases, keep = (p) => p.chorale % 5 !== 0, figures = null
           const f = figures && figures[p.id];
           if (f && !p.held[q][3] && !(f.differs || []).includes(q)) { const at0 = f.figures[q].find((x) => x.at === 0), fig = normalFigure(at0 ? at0.f : []).join("/") || "·";
             (written[m][w] ||= {})[fig] = (written[m][w][fig] || 0) + 1; } } }
+      // (how far apart the upper voices stand: soprano–alto and alto–tenor, in semitones, an octave and more as 13)
+      { const g = (a, b) => String(Math.max(-1, Math.min(13, p.satb[q][a] - p.satb[q][b]))); sa[g(0, 1)] = (sa[g(0, 1)] || 0) + 1; at[g(1, 2)] = (at[g(1, 2)] || 0) + 1; }
       const x = dissonanceOf(p, q);
       if (x) { const w = `${x.voice}|${x.motion}|${x.interval ?? "-"}|${p.strong[q] ? "strong" : "weak"}`; diss[w] = (diss[w] || 0) + 1; }
     }
@@ -97,6 +99,7 @@ export function count(phrases, keep = (p) => p.chorale % 5 !== 0, figures = null
     }])),
     BACH_INNER_ROLES: { fine: Object.fromEntries(Object.keys(fine).sort().map((k) => [k, fine[k]])), coarse: Object.fromEntries(Object.keys(coarse).sort().map((k) => [k, coarse[k]])) },
     BACH_INNER_TURNS: { tri: Object.fromEntries(Object.keys(tri).sort().map((k) => [k, tri[k]])), bi: Object.fromEntries(Object.keys(bi).sort().map((k) => [k, bi[k]])) },
+    BACH_SPACING: { sa: Object.fromEntries(Object.keys(sa).sort((a, b) => a - b).map((k) => [k, sa[k]])), at: Object.fromEntries(Object.keys(at).sort((a, b) => a - b).map((k) => [k, at[k]])) },
     BACH_INNER_LINES: ((so) => ({ tri: so(ltri, (r) => so(r)), bi: so(lbi, (r) => so(r)), uni: so(luni) }))((o, f = (x) => x) => Object.fromEntries(Object.keys(o).sort((a, b) => (a < b ? -1 : 1)).map((k) => [k, f(o[k])]))),
     BACH_DISSONANCE_MAP: dmap,
     BACH_DISSONANCE_BEAT3: dbeat3,

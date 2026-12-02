@@ -259,6 +259,7 @@ and `dissonance-map` (its dissonances by beat and place in the phrase, as Bach's
 `@kairotic/rules` 0.36.0: `bach-lines` (an inner voice's move in semitones after its two before, as often as Bach's: `continuo.mjs`' `lineCost`, `BACH_INNER_LINES`), in the catalogue for a style to take; `bach-4` unchanged (its quarters already as likely as Bach's under the judge of lines).
 `@kairotic/rules` 0.37.0: `bach-4` 1.14.0: `figures`' `chromatic` 2 (a tone the bridge's chord asks out of the local key's scale — what the figure writes an accidental for, minor's leading tone too — is never left out, the 5th neither, and pays twice).
 `@kairotic/rules` 0.38.0: `bach-4` 1.15.0: `melodic-minor`'s `bach` (where the chord a voice moves to has no raised ⑦ — its pitch classes given — minor's raised ⑥ may be held, go up a minor 3rd to ①, up a semitone to the natural ⑦, or down to ⑤, as Bach's do there).
+`@kairotic/rules` 0.39.0: `bach-spacing` (how far apart the soprano and alto, and the alto and tenor, stand, as often as Bach's: `continuo.mjs`' `BACH_SPACING`); `bach-4` 1.16.0 takes it at 8.
 `@kairotic/rules` 0.31.0: `fromOuter`'s `licence` (a level below lets through what the quarters refuse: dissonances, passing and
 held notes, parallels); `continuo.mjs`' `kindOf`, `BACH_DEGREE_CHORD_KIND`.
 `@kairotic/rules` 0.30.0: `continuo.mjs`' `appliedOf`, `BACH_APPLIED` and `BACH_APPLIED_WRITTEN` (the applied dominants by target, kind and inversion, and Bach's figures for them).
