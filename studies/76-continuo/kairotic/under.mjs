@@ -183,6 +183,21 @@ export const UNDER_VARIANTS = [{ name: "all" }, { name: "no-functions", function
  * (true): each quarter in proportion to every way from it to the end; false, left to right — each quarter by its own
  * cost from the one before alone, the end seen only to keep a way to it open (Study 71: against the bridge).
  */
+/** The one count of a bass's moves (#353: the engine's steps had been given as 40.5, 44.7, 45.1 and 49.9% the same
+ *  day): over the bass at the quarter — the bridge's draw, `realize`'s and `eighthsOf`'s alike, the eighths leaving the
+ *  quarters as they are — every move from a quarter to the next, the held ones too, in four classes by semitones: held
+ *  0, step 1–2, 3rd 3–4, wider 5 and more. Pass several basses to pool them. → {n, held, step, third, wider} (counts)
+ *  and {…%} as shares of n. */
+export function bassMovesOf(...basses) {
+  const c = { n: 0, held: 0, step: 0, third: 0, wider: 0 };
+  for (const B of basses) for (let t = 1; t < B.length; t++) {
+    const d = Math.abs(B[t] - B[t - 1]); c.n++;
+    c[d === 0 ? "held" : d <= 2 ? "step" : d <= 4 ? "third" : "wider"]++;
+  }
+  const pc = (k) => (c.n ? (100 * c[k]) / c.n : 0);
+  return { ...c, pct: { held: pc("held"), step: pc("step"), third: pc("third"), wider: pc("wider") } };
+}
+
 /** Weights for the continuo mode halfway between those set by ear and those tools/under-learn.mjs learnt from Bach's
  *  basses (the tuning chorales, 24 steps). Learnt alone, his held-out bass is likelier (2.24 bits a note, against
  *  2.47) but the draws leap more, run less in 10ths and invert fewer applied dominants; halfway: 2.33, each of those
