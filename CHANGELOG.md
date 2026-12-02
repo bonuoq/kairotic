@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Study 76: `realize` takes the bridge's `weights`** (#353, #573: `realize(p, { weights: UNDER_HALFWAY })`). The screen over 150 held-out phrases, AUC: weights set by ear 0.80, `UNDER_HALFWAY` 0.82, learnt 0.90 — no difference for halfway, and the learnt draws easier to tell from Bach's.
 - **The eighths' weights by likelihood, and why they stay as they are** (#353, the review thread: learn `diminish`'s
   weights as the bass's). Study 63's `diminish.mjs` takes `score` (Bach's lines): each voice walks his own, and at each
   quarter the share the engine gives the figure he wrote there (−ln summed, and how many of his figures were allowed:
