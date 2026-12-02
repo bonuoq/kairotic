@@ -11,7 +11,7 @@
 import { aoidos } from "./aoidos.mjs";
 import { degreeOf, codeOf3, keyOf } from "./tonal.mjs";
 import { defaultWeights } from "./soft.mjs";
-import { prosodyWeights } from "./aoidos.mjs";
+import { prosodyWeights, RULE_WEIGHT } from "./aoidos.mjs";
 
 /** A melody a code a beat in a key, from MIDI numbers (moved by octaves to the key's register: shift). */
 export function codesOfMidi(key, midis, shift = 0) {
@@ -25,8 +25,8 @@ export function codesOfMidi(key, midis, shift = 0) {
  * are} (a fragment's start and end not the melody's) → {A (aoidos on the piece's own time), U (its melody, a
  * code a beat), skip (beats not to learn from: supplied notes, unreliable lines)}.
  */
-export function asEngine({ piece, key, system, final = 0, shift = 0, chromatic = [], ambitus, maxRepeat = 8, turnAfterSmallLeap = true, weights }) {
-  const A = aoidos({ time: piece.syllables, key, system, final, chromatic, ambitus, maxRepeat, turnAfterSmallLeap, weights, open: !!piece.fragments });
+export function asEngine({ piece, key, system, final = 0, shift = 0, chromatic = [], ambitus, maxRepeat = 8, turnAfterSmallLeap = true, weights, rules }) {
+  const A = aoidos({ time: piece.syllables, key, system, final, chromatic, ambitus, maxRepeat, turnAfterSmallLeap, weights, rules, open: !!piece.fragments });
   const U = system ? codesInSystem(A, piece.beats.map((m) => m + shift)) : codesOfMidi(key, piece.beats, shift);
   const skip = [];
   piece.syllables.forEach((y) => { let t = y.at; for (const x of y.notes) { for (let j = 0; j < x.chronoi; j++) skip[t + j] = !y.reliable || x.supplied; t += x.chronoi; } });
@@ -88,10 +88,11 @@ export function score(choices, w) {
  */
 export function fit(choices, { w0 = { ...defaultWeights(), ...prosodyWeights() }, lambda = 0.5, rate = 0.02, iters = 600 } = {}) {
   const ids = [...new Set(choices.flatMap((x) => x.cands.flatMap((c) => Object.keys(c.f))))].sort();
-  const w = Object.fromEntries(ids.map((id) => [id, w0[id] ?? 1]));
+  const prior = (id) => w0[id] ?? (id.startsWith("rule-") ? RULE_WEIGHT : 1);
+  const w = Object.fromEntries(ids.map((id) => [id, prior(id)]));
   const before = score(choices, w);
   for (let it = 0; it < iters; it++) {
-    const g = Object.fromEntries(ids.map((id) => [id, -lambda * (w[id] - (w0[id] ?? 1))]));
+    const g = Object.fromEntries(ids.map((id) => [id, -lambda * (w[id] - prior(id))]));
     for (const { cands, obs } of choices) {
       const e = cands.map((x) => -dot(w, x.f)), m = Math.max(...e), p = e.map((v) => Math.exp(v - m)), z = p.reduce((a, v) => a + v, 0);
       for (let k = 0; k < cands.length; k++) for (const id in cands[k].f) g[id] += (p[k] / z) * cands[k].f[id];

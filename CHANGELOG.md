@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- **Study 77 · haiku: the wasan style** (#536). `WASAN` (`kairotic/wasan.mjs`): the Nembutsu Wasan's own hard rules
+  (Study 74's style rules: up to five notes a syllable, a melisma by up to a 4th, the melody ending on A or the E below,
+  reached by any interval) and the weights under which its six verses are most likely, fitted as the Greek style was,
+  every eighth a choice in ritsu by pure fifths. Leaps dear (4.8) and a melisma dear (3.2), a note struck again free,
+  no pull back to where the line has been: the reciting tone. The written note the cheapest 446 → 586 of 685 times;
+  learned from verses 1–4 alone it fits 5–6, a fifth higher (157 → 205 of 230). Only the six Cs and Gs outside the
+  mode are refused (10 beats; 22 with the engine's rules).
+- **Study 77 · haiku: a corpus of Japanese chant** (#536). The six verses of the Nembutsu Wasan (Shinran's Jōdo
+  Wasan in the Sō-fu style of Jōdo Shinshū), read note by note from the staff transcription in the *Shin Buddhist
+  Service Book* (Orange County Buddhist Church, 2013, pp. 76–81) into `kairotic/wasan.mjs`
+  (only the melodies and their reading; not the pages): 308 syllables, the kana's morae as the transcription divides
+  them, a vowel held on a new note written apart (`ni-~i`), the silence after each phrase. Verses 1–4 lie in ritsu (yo)
+  on A, 5–6 a fifth higher, all but six notes; every verse ends falling a fourth. Study 74's pitch notation reads an
+  octave below (`a,2`: A3).
+- **Study 74 · aoidos: a style's own hard rules** (#536). A style (or aoidos's spec) may now change the engine's hard
+  rules, `rules: {id: {…}}` (`RULES`): their parameters — `melisma {notes, within}`, `final {degrees, approach}`,
+  `start {degrees}` —, a rule `{off: true}`, gone, or `{soft: true}`, no longer a rule but a cost when broken,
+  `rule-<id>`, weighing `RULE_WEIGHT` (8, as a rule weighs until a corpus says otherwise; `{soft: w}` for another).
+  `style.mjs`'s fit starts such a weight at `RULE_WEIGHT`, so a corpus can learn how far it leaves a rule. Without
+  rules, the engine's, unchanged (the Greek style's numbers the same). Study 77's aoidos test seeds the engine with its
+  own option (`r`), as it meant to.
 - **One count of the bass's moves** (#353, the review thread: the engine's bass had been given as stepping 40.5, 44.7,
   45.1 and 49.9% the same day — different denominators, different points of the pipeline). Study 63's `under.mjs`:
   `bassMovesOf(...basses)` — over the bass at the quarter (the bridge's draw, `realize`'s and `eighthsOf`'s alike: the

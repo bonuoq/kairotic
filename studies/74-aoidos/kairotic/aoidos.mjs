@@ -60,6 +60,21 @@ export const prosodyWeights = () => Object.fromEntries(PROSODY.map((r) => [r.id,
  * recitation tone), and no turn asked after a 4th or a 5th (Fux's; the hymns go on). Fitted once and kept here as
  * data: tests/style.mjs fits it again.
  */
+/**
+ * The hard rules a style may change (aoidos's spec.rules or a style's rules: {id: {…}}). Any of them {off: true}:
+ * gone; {soft: true}: no longer a rule but a cost when broken, "rule-<id>", weighing RULE_WEIGHT (as a rule weighs
+ * until a corpus says otherwise) — or {soft: w}, w. Their parameters, the engine's when not given:
+ *   start   {degrees}: where the melody may begin, from the final ([0, 2, 3, 4, 7])
+ *   melodic: the system's own (no tritone, no 7th, nothing wider than the octave)
+ *   melisma {notes, within}: notes a syllable at most (3); how far a melisma moves at once — degrees in a church
+ *           mode (2, a 3rd), cents in a Greek or tetrachord system (420)
+ *   leap-recovery: the step back after a large leap (and the turn after a small one: turnAfterSmallLeap)
+ *   repeat: a note struck more than maxRepeat times in a row
+ *   final   {degrees, approach}: where the melody may end ([0, 7]); "step" (the engine's) or "any"
+ */
+export const RULE_WEIGHT = 8;
+export const RULES = ["start", "melodic", "melisma", "leap-recovery", "repeat", "final", "pedal", "circumflex", "peak"];
+
 export const GREEK = {
   name: "greek", from: "Mesomedes, DAGM nos. 24, 25, 27.7–12 (the reliable lines); Athenaios, DAGM no. 20; Limenios, DAGM no. 21", maxRepeat: 8, turnAfterSmallLeap: false,
   // (every rule of soft.mjs and the accent's not listed keeps the engine's weight: none of the corpus's choices weighs it)
@@ -187,15 +202,22 @@ export function aoidos(spec = {}) {
   // since two notes may share a place — the chromatic and the diatonic lichanos)
   const h = G ? (c) => S.cents(c) : deg;
   const [lo, hi] = spec.ambitus || [-1, 8];
-  const starts = spec.starts || [0, 2, 3, 4, 7];
-  const finals = [0, 7].filter((f) => f >= lo && f <= hi);
-  // (a style: weights, and its own way with repeated notes and small leaps — GREEK, learned from Mesomedes)
+  // (a style: weights, its own way with repeated notes and small leaps — GREEK, learned from Mesomedes —, and its own
+  // hard rules: a style's or the spec's rules, {id: {…its parameters, off, soft}} — see RULES)
   const style = spec.style === "greek" ? GREEK : spec.style && typeof spec.style === "object" ? spec.style : {};
-  const maxRepeat = spec.maxRepeat ?? style.maxRepeat ?? 3, strict = !!spec.strict, maxNotes = Math.max(1, spec.melisma ?? 3);
+  const RS = {};
+  for (const src of [style.rules || {}, spec.rules || {}]) for (const id in src) RS[id] = { ...(RS[id] || {}), ...src[id] };
+  const param = (id, k, dflt) => (RS[id] && RS[id][k] !== undefined ? RS[id][k] : dflt);
+  const starts = spec.starts || param("start", "degrees", [0, 2, 3, 4, 7]);
+  const finals = param("final", "degrees", [0, 7]).filter((f) => f >= lo && f <= hi), approach = param("final", "approach", "step");
+  const maxRepeat = spec.maxRepeat ?? style.maxRepeat ?? 3, strict = !!spec.strict, maxNotes = Math.max(1, spec.melisma ?? param("melisma", "notes", 3));
+  const melismaWithin = param("melisma", "within", G ? 420 : 2);
   const turnSmall = spec.turnAfterSmallLeap ?? style.turnAfterSmallLeap ?? true;
   // (a language's own intonation: Japanese's downdrift — :accent :intonation in its file)
   const intonation = ((E.LANGUAGE || E.lang || {}).accent || {}).intonation || {};
-  const W = { ...defaultWeights(), ...prosodyWeights(), downdrift: intonation.downdrift ?? 0, ...(style.weights || {}), ...(spec.weights || {}) };
+  // (a hard rule a style makes soft: a cost, "rule-<id>", RULE_WEIGHT unless the style or the rule says)
+  const ruleWeights = Object.fromEntries(Object.entries(RS).filter(([, r]) => r.soft !== undefined && r.soft !== false && !r.off).map(([id, r]) => ["rule-" + id, r.soft === true ? RULE_WEIGHT : r.soft]));
+  const W = { ...defaultWeights(), ...prosodyWeights(), downdrift: intonation.downdrift ?? 0, ...ruleWeights, ...(style.weights || {}), ...(spec.weights || {}) };
   const Y = P.syllables, n = P.beats, sylAt = P.sylAt;
   const startOf = (s) => Y[s].at, isStart = (t) => t === Y[sylAt[t]].at, isEnd = (t) => t === Y[sylAt[t]].at + Y[sylAt[t]].beats - 1;
   // (each syllable's word: where it begins, and its accented syllable — the peak)
@@ -227,7 +249,7 @@ export function aoidos(spec = {}) {
     { id: "melisma", check: ({ U, t, c, struck }) => {
       if (!struck || isStart(t)) return null;
       // (in a Greek system by size: a chromatic paranete to the mese is three places but a major 3rd)
-      if (G ? Math.abs(h(c) - h(U[t - 1])) > 420 : Math.abs(deg(c) - deg(U[t - 1])) > 2) return "a melisma moves by step or a 3rd";
+      if (Math.abs(h(c) - h(U[t - 1])) > melismaWithin) return melismaWithin === (G ? 420 : 2) ? "a melisma moves by step or a 3rd" : `a melisma moves by ${G ? melismaWithin + "¢" : "a " + S.intervalName(melismaWithin)} at most`;
       const s = sylAt[t], k = sylNotes(U, s, t, c).length;
       const most = K(Y[s])["fall-within"] ? Math.max(2, maxNotes) : maxNotes;
       return k > most ? (most === 1 ? "a note a syllable" : `${most} notes a syllable at most`) : null;
@@ -250,7 +272,7 @@ export function aoidos(spec = {}) {
       if (t !== n - 1) return null;
       if (!finals.includes(d)) return "the melody ends on the final";
       let j = t; while (j > 0 && (j === t ? c : U[j]) === U[j - 1]) j--;
-      return j > 0 && Math.abs(deg(U[j - 1]) - d) === 1 ? null : "the final is approached by step";
+      return approach === "any" || (j > 0 && Math.abs(deg(U[j - 1]) - d) === 1) ? null : "the final is approached by step";
     } },
   ].filter((r) => !spec.open || (r.id !== "start" && r.id !== "final"));
   // (over an ison — spec.pedal, a degree from the final held under the voice, as the aulos's drone: where the system
@@ -275,6 +297,14 @@ export function aoidos(spec = {}) {
       }
       return null;
     } });
+  // (the style's way with the hard rules: off, gone; soft, a cost when broken — and no longer a rule)
+  const softened = [];
+  for (let i = rules.length - 1; i >= 0; i--) {
+    const r = RS[rules[i].id];
+    if (!r) continue;
+    if (r.off) rules.splice(i, 1);
+    else if (r.soft !== undefined && r.soft !== false) softened.unshift(...rules.splice(i, 1));
+  }
   // the memo's key: what the rules read of the past — the syllable's notes so far, the pitch sounding, the pitch before
   // it and how many syllables have struck the one sounding (a leap turned, a note struck again, the final's
   // approach), and, strict, the word's highest note before its accent or the accent's own: two pasts the same there
@@ -330,6 +360,7 @@ export function aoidos(spec = {}) {
       const line = []; for (let j = 0; j < t; j++) if (j === 0 || U[j] !== U[j - 1] || isStart(j)) line.push(deg(U[j]));
       return melodicParts(line, d, W);
     } },
+    { id: "softened", cost: (x) => { const out = {}; for (const r of softened) if (r.check(x)) out["rule-" + r.id] = W["rule-" + r.id]; return out; } },
     { id: "accent", cost: ({ U, t, c, struck }) => {
       const s = sylAt[t], end = isEnd(t);
       if (!struck && !end) return {};
