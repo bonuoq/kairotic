@@ -40,7 +40,7 @@ export async function run() {
     R["circumflex-fall"][1] === 0 && R.grave[1] === 0);
   // (the engine's melodies against melodies at random among those the hard rules allow)
   const keptOf = (gen) => { let k = 0, a = 0; for (let i = 0; i < 40; i++) for (const v of Object.values(A.accentReport(gen()))) { k += v[0]; a += v[1]; } return [k, a]; };
-  const r = rng(7), [kept, applies] = keptOf(() => A.engine({ temp: 2, random: r })), [kr, ar] = keptOf(() => A.sample(r));
+  const r = rng(7), [kept, applies] = keptOf(() => A.engine({ temp: 2, r })), [kr, ar] = keptOf(() => A.sample(r));
   t("forty of the engine's melodies keep the accent more often than forty at random", kept / applies > kr / ar);
   notes.push(`the haiku, temperature 0: ${U.map(A.name).join(" ")}; accent kept ${Object.entries(R).filter(([, v]) => v[1]).map(([k, v]) => `${k} ${v[0]}/${v[1]}`).join(", ")}; the engine's at temperature 2: ${kept}/${applies}, at random: ${kr}/${ar}`);
 
@@ -49,7 +49,7 @@ export async function run() {
     const rr = rng(seed), Z = B.syllables;
     let o = 0, m = 0;
     for (let i = 0; i < 40; i++) {
-      const P = B.pitchesOf(B.engine({ temp: 2, random: rr }));
+      const P = B.pitchesOf(B.engine({ temp: 2, r: rr }));
       Z.forEach((y, s) => {
         let w0 = s; while (w0 > 0 && Z[w0 - 1].word === y.word) w0--;
         if (w0 === 0 || Z[w0 - 1].line !== y.line) return;
@@ -91,7 +91,7 @@ export async function run() {
   const O = aoidos({ text: TEXTS.odyssey.text, metre: "hexameter", key: TEXTS.odyssey.key });
   const ro = rng(3);
   let OU = null;
-  for (let i = 0; i < 50 && !OU; i++) { const V = O.engine({ temp: 3, random: ro }); if (O.melismas(V) > 0) OU = V; }
+  for (let i = 0; i < 50 && !OU; i++) { const V = O.engine({ temp: 3, r: ro }); if (O.melismas(V) > 0) OU = V; }
   const OT = OU && melodyTree(GRC, TEXTS.odyssey.text, { metre: "hexameter" }, O, OU);
   const leaves = (sh) => sh.reduce((a, x) => a + (Array.isArray(x) ? leaves(x[1]) : x > 0 ? 1 : 0), 0);
   t("Odyssey 1.1 with melismas: a syllable on two notes divided [2 [1 1]], one note each in the tree", OT && JSON.stringify(OT.tree[1][2][1].shares).includes("[2,[1,1]]") &&

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Study 74 · aoidos: a style's own hard rules** (#536). A style (or aoidos's spec) may now change the engine's hard
+  rules, `rules: {id: {…}}` (`RULES`): their parameters — `melisma {notes, within}`, `final {degrees, approach}`,
+  `start {degrees}` —, a rule `{off: true}`, gone, or `{soft: true}`, no longer a rule but a cost when broken,
+  `rule-<id>`, weighing `RULE_WEIGHT` (8, as a rule weighs until a corpus says otherwise; `{soft: w}` for another).
+  `style.mjs`'s fit starts such a weight at `RULE_WEIGHT`, so a corpus can learn how far it leaves a rule. Without
+  rules, the engine's, unchanged (the Greek style's numbers the same). Study 77's aoidos test seeds the engine with its
+  own option (`r`), as it meant to.
 - **One count of the bass's moves** (#353, the review thread: the engine's bass had been given as stepping 40.5, 44.7,
   45.1 and 49.9% the same day — different denominators, different points of the pipeline). Study 63's `under.mjs`:
   `bassMovesOf(...basses)` — over the bass at the quarter (the bridge's draw, `realize`'s and `eighthsOf`'s alike: the
