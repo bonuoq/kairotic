@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Study 74 · aoidos: Bekku's rests in the page** (#536). aoidos keeps a reading's rests out of the melody's beats
+  (`restAfter`); the page now puts them back in time — the sheet (24 slots for the haiku, each line a bar of eight),
+  the tone and the voice's notes, the comes and the aulos, and the MEI export (a rest after each line's last mora) —, so
+  the haiku keeps Bekku's metre: two morae a beat, four beats a line.
 - **Study 76: `realize` takes the bridge's `weights`** (#353, #573: `realize(p, { weights: UNDER_HALFWAY })`). The screen over 150 held-out phrases, AUC: weights set by ear 0.80, `UNDER_HALFWAY` 0.82, learnt 0.90 — no difference for halfway, and the learnt draws easier to tell from Bach's.
 - **The eighths' weights by likelihood, and why they stay as they are** (#353, the review thread: learn `diminish`'s
   weights as the bass's). Study 63's `diminish.mjs` takes `score` (Bach's lines): each voice walks his own, and at each
