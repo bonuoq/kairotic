@@ -110,6 +110,15 @@ try {
   is("Japanese: the haiku in Bekku's slots, in the in scale on E by pure fifths — 11,702,605,049 melodies, its 17 morae with their pitch (H, L, ꜜ the kernel), every rule kept",
      total() === "11,702,605,049" && P.language() === "ja" && d.getElementById("sys").value === "japanese" && d.querySelectorAll("#scansion .ln").length === 3 &&
      d.querySelectorAll("#sheet text.syl").length === 17 && qty.startsWith("L H H H H") && qty.includes("Hꜜ") && /✓ every rule kept/.test(report()) && /the kernel the word's highest/.test(report()));
+  // Bekku's rests in time: the sheet three bars of eight slots (17 morae and 7 rests), the line ends after the rests;
+  // the export with the rests (a quarter and an eighth after ya and after to, an eighth after mu)
+  const ends = [...d.querySelectorAll("#sheet line.lineend")].map((l) => Number(l.getAttribute("x1")));
+  const beatsDrawn = d.querySelectorAll("#sheet line.beat").length - 1;
+  is("... Bekku's rests in time: 24 slots drawn (17 morae, 7 rests), each line ending a bar of eight", beatsDrawn === 24 && ends.length === 3 &&
+     Math.abs((ends[1] - ends[0]) - (ends[0] - Number(d.querySelector("#sheet line.beat").getAttribute("x1")))) < 0.5);
+  saved.length = 0;
+  d.getElementById("export").click();
+  is("... and in the export: the rests after each line", await wait(() => saved.length === 1) && (saved[0].text.match(/<rest /g) || []).length >= 3);
   P.set("odyssey", "melody");
   await wait(() => /^\d/.test(total()) && status() === "sung" && P.language() === "grc");
   is("... and back to Greek: Odyssey 1.1 in a church mode", d.getElementById("sys").value === "church" && d.querySelector("#scansion .sc").textContent.startsWith("– ⏑ ⏑"));

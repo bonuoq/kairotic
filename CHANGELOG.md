@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Study 74 · aoidos: Bekku's rests in the page** (#536). aoidos keeps a reading's rests out of the melody's beats
+  (`restAfter`); the page now puts them back in time — the sheet (24 slots for the haiku, each line a bar of eight),
+  the tone and the voice's notes, the comes and the aulos, and the MEI export (a rest after each line's last mora) —, so
+  the haiku keeps Bekku's metre: two morae a beat, four beats a line.
 - **The bass given on some quarters, and the moves the listener hears as weights of their own** (#353: the fixed deck
   says it is the bass — `continuo` found 26 of 40, `bach-bass` 9 of 40 —; the review thread's two follow-ups). Study 63's
   `under.mjs`: `bassAt` ({quarter: MIDI}) fixes the bass a quarter must have, as `keysAt` fixes its key — Study 76's
