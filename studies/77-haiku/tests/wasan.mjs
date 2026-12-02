@@ -2,8 +2,12 @@
 // Kairotic · Study 77 · a corpus of Japanese chant (discussion #536): the six verses of the Nembutsu Wasan (wasan.mjs),
 // read with Study 74's corpus reader; their syllables (the kana's morae, held vowels apart), lengths, finals and scale.
 // In Node: node -e 'import("./studies/77-haiku/tests/wasan.mjs").then(async m => process.exit(m.report(await m.run())))'
-import { NEMBUTSU_WASAN, asPiece } from "../kairotic/wasan.mjs";
+import { NEMBUTSU_WASAN, asPiece, WASAN } from "../kairotic/wasan.mjs";
 import { readPiece } from "../../74-aoidos/kairotic/corpus.mjs";
+import { asEngine, choicesOf, fit, score } from "../../74-aoidos/kairotic/style.mjs";
+import { aoidos, prosodyWeights } from "../../74-aoidos/kairotic/aoidos.mjs";
+import { SOFT, defaultWeights } from "../../74-aoidos/kairotic/soft.mjs";
+import { tetrachordSystem, loadScales } from "../kairotic/scales.mjs";
 
 const PCN = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
 
@@ -34,6 +38,30 @@ export async function run() {
   for (const { v, p } of pieces) if (v.section === "D") for (const s of p.syllables) for (const x of s.notes) hist[x.midi] = (hist[x.midi] || 0) + 1;
   const top = Object.entries(hist).sort((a, b) => b[1] - a[1]).map(([m]) => Number(m));
   t("verses 1–4 sung mostly on D4 and E4, then A3: the nuclear tones of ritsu on A (A, D, E)", top[0] === 62 && top[1] === 64 && top[2] === 57);
+  // the style: each verse in ritsu (verses 5–6 an octave down, in the system's register), every beat a choice
+  const D = await loadScales();
+  const ones = Object.fromEntries([...SOFT.map((r) => r.id), ...Object.keys(prosodyWeights())].map((id) => [id, 1]));
+  const w0 = { ...defaultWeights(), ...prosodyWeights() };
+  const by = {}, refused = [];
+  for (const { v, p } of pieces) {
+    const E = asEngine({ piece: p, system: tetrachordSystem(D, { scale: "ritsu", tonic: v.section === "D" ? "A" : "E" }), final: 0,
+      shift: v.section === "D" ? 0 : -12, ambitus: [-4, 7], maxRepeat: 16, turnAfterSmallLeap: false, weights: ones });
+    const c = choicesOf(E);
+    by[v.n] = c.choices;
+    refused.push(...c.refused.map((x) => ({ ...x, n: v.n, name: x.code === null ? "?" : E.A.name(x.code) })));
+  }
+  const choices = Object.values(by).flat(), why = (re) => refused.filter((x) => re.test(x.why)).length;
+  t("read in ritsu: 673 choices; 22 beats refused — 10 out of the mode (the six Cs and Gs), 8 leaps in a melisma (the final fall of a fourth, and verse 5's A–E–A), 4 in the leader's melismas of five notes",
+    choices.length === 673 && refused.length === 22 && why(/out of the mode/) === 10 && why(/melisma moves/) === 8 && why(/notes a syllable/) === 4);
+  notes.push("refused: " + refused.map((x) => `${x.n}@${x.t} ${x.name}: ${x.why}`).join("; "));
+  const F = fit(choices);
+  t("the fit: the note written the cheapest 446 → 586 of 673 times, a choice's log-likelihood −1.09 → −0.58", F.before.first === 446 && F.after.first === 586 &&
+    Math.abs(F.before.perChoice + 1.092) < 0.005 && Math.abs(F.after.perChoice + 0.577) < 0.005);
+  t("WASAN keeps those weights (within 0.02): leaps dear (4.9), a melisma dear (3.7), a note struck again free, no pull back (step-back, hover 0)",
+    Object.entries(WASAN.weights).every(([id, w]) => Math.abs(F.w[id] - w) < 0.02) && WASAN.weights.repeat === 0 && WASAN.weights["step-back"] === 0);
+  const tr = [1, 2, 3, 4].flatMap((n) => by[n]), te = [5, 6].flatMap((n) => by[n]), F4 = fit(tr);
+  t("learned from verses 1–4 alone, it fits 5–6 a fifth higher: their note the cheapest 157 → 205 of 226 times", te.length === 226 &&
+    score(te, w0).first === 157 && score(te, F4.w).first === 205);
   notes.push("lengths in eighths: " + pieces.map(({ v, p }) => `${v.n}: ${p.length}`).join(", "));
   return { results, notes };
 }
