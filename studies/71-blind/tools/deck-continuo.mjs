@@ -22,7 +22,7 @@ import { realize, realizeOnBach, eighthsOf, bestOf, isHeldOut } from "../../76-c
 import { rng, bachOf, twinOf } from "../kairotic/blind.mjs";
 import { fromOuter } from "../kairotic/rules.mjs";
 
-const per = +(process.argv[2] || 40), seed = +(process.argv[3] || 76), out = process.argv[4] || "studies/_shared/chorales/deck.json", set = process.argv[6] || "strategies", eighths = set === "eighths" || set === "ternary" || set === "best" || set === "both" || set === "lines" || set === "now", keep = process.argv[5] === "keep" || eighths;
+const per = +(process.argv[2] || 40), seed = +(process.argv[3] || 76), out = process.argv[4] || "studies/_shared/chorales/deck.json", set = process.argv[6] || "strategies", eighths = set === "eighths" || set === "ternary" || set === "best" || set === "both" || set === "lines" || set === "now" || set === "fixed", keep = process.argv[5] === "keep" || eighths;
 
 // (Bach's phrase read in quarters by bach-4: the dissonance rule it breaks first, or null)
 const DISSONANCE = /dissonan|suspension|prepared|held into|resolves|7th|passes by step/;
@@ -77,6 +77,13 @@ const SETS = {
   // (the engine as it stands — #560's ends, #563's eighths by the judge, #567's chromatic tones — against Bach's own
   // bass under our inner voices: what still gives it away, the bass and its chords or the inner voices; 20 each)
   now: {
+    continuo: (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
+    "bach-bass": (p, r) => { const x = realizeOnBach(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r, bass: "bach" }).lines } : x; },
+  },
+  // (fixed before it is heard, #353's review thread: the engine as it stands — #569, #570, #571 — against Bach's bass
+  // under our inner voices, 40 of each and 8 controls of each kind; the session stops at 80 answered pairs, analysed
+  // with the earlier ones and the screen's probability as a covariate)
+  fixed: {
     continuo: (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
     "bach-bass": (p, r) => { const x = realizeOnBach(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r, bass: "bach" }).lines } : x; },
   },

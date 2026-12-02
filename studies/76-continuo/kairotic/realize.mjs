@@ -132,7 +132,7 @@ function voicesOver(phrase, bass, B, out, { r, temp, weight, style }) {
  * any two lines, the soprano's eighths included. real: realize's ({satb, keys}). → {lines: {voice: [[onset, MIDI,
  * length]]}, figures} — or null where the phrase has no lines.
  */
-export function eighthsOf(phrase, real, { r = Math.random, temp = 1, bass = null, draws = EIGHTHS_DRAWS, rate = EIGHTHS_RATE_WEIGHT } = {}) {
+export function eighthsOf(phrase, real, { r = Math.random, temp = 1, bass = null, draws = EIGHTHS_DRAWS, rate = EIGHTHS_RATE_WEIGHT, typical = null } = {}) {
   if (!phrase.lines || !real || !real.satb) return null;
   // (cut at the phrase's last quarter: Bach writes its note longer, the frame has it a quarter)
   const n = phrase.satb.length, L = (v) => phrase.lines[v].filter(([on]) => on < n - 1e-6).map(([on, m, d]) => [on, m, Math.min(d, n - on)]);
@@ -143,13 +143,17 @@ export function eighthsOf(phrase, real, { r = Math.random, temp = 1, bass = null
   // (several draws over the same quarters, the one whose lines are likeliest Bach's — the judge of lines, bits a note —
   // with as many eighths as his: a draw is a few milliseconds where the quarters are a second or two, and picking among
   // whole realizations, eight times slower, the listener heard; bits a note alone would pick the draws with fewest)
+  // (typical: the draw nearest that many bits a note rather than the fewest — the review thread's locally typical
+  // sampling. Tried on 141 held-out phrases: no draw of ours comes under Bach's 3.06, so the nearest is the fewest and
+  // the screen told Bach's as often — 76% with 3.2 or 3.6, 80% with 3.4, 76% with the fewest, 84% with one draw)
   const want = voices.reduce((s, v) => s + (BACH_EIGHTHS_RATE[v] || 0), 0) * n;
   const eighths = (x) => voices.reduce((s, v) => s + x.lines[v].filter(([on]) => Math.abs(on % 1) > 1e-6).length, 0);
   let best = null;
   for (let k = 0; k < draws; k++) {
     const x = draw();
     if (!x || !x.lines) continue;
-    const score = lineBits(x.lines, n, { voices }).bits + rate * Math.abs(eighths(x) - want);
+    const bits = lineBits(x.lines, n, { voices }).bits;
+    const score = (typical === null ? bits : Math.abs(bits - typical)) + rate * Math.abs(eighths(x) - want);
     if (!best || score < best.score) best = { x, score };
   }
   return best ? best.x : null;
@@ -160,22 +164,19 @@ export function eighthsOf(phrase, real, { r = Math.random, temp = 1, bass = null
 export const EIGHTHS_DRAWS = 8, EIGHTHS_RATE_WEIGHT = 0.15;
 /** Bach's pairs of voices moving together into an off-beat eighth, a quarter: the same way in 3rds or 6ths, or in
  *  contrary motion (the chorales but every fifth, phrases.json's lines, the four voices). */
-export const BACH_EIGHTHS_TOGETHER = { parallel: 0.176, contrary: 0.184 };
+export const BACH_EIGHTHS_TOGETHER = { parallel: 0.181, contrary: 0.178 };
 /** The pairs of voices that move together into an off-beat eighth ({voice: [[onset, MIDI, length]]}, n quarters): the
  *  same way a 3rd or a 6th apart, or in contrary motion — #353, the listener: ours diminished each voice on its own,
  *  Bach's move together (per 10 quarters, 3rds/6ths 1.3 against his 1.9, contrary 0.6 against 1.7). */
 export function togetherOf(lines, n) {
-  const V = ["soprano", "alto", "tenor", "bass"], E = 1e-6, out = { parallel: 0, contrary: 0 };
-  const at = (L, t) => { for (const [o, m, l] of L || []) if (o <= t + E && t < o + l - E) return [o, m]; return null; };
-  for (let k = 1; k < 2 * n - 1; k += 2) {
-    const t = k / 2, s = V.map((v) => at(lines[v], t)), p = V.map((v) => at(lines[v], t - 0.5));
-    if (s.some((x) => !x) || p.some((x) => !x)) continue;
-    const moved = s.map((x) => Math.abs(x[0] - t) < E);
-    for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) if (moved[i] && moved[j]) {
-      const di = s[i][1] - p[i][1], dj = s[j][1] - p[j][1];
-      if (Math.sign(di) === Math.sign(dj)) { if ([3, 4, 8, 9].includes(mod(s[i][1] - s[j][1], 12))) out.parallel++; }
-      else out.contrary++;
-    }
+  // (one definition with Study 63's tools/diminution-measure.mjs, the review thread asked: a voice moves into an
+  // off-beat when it strikes a new pitch there; two such voices the same way a 3rd or 6th apart, or the opposite way)
+  const V = ["soprano", "alto", "tenor", "bass"], out = { parallel: 0, contrary: 0 }, on = {};
+  for (const v of V) { const L = lines[v] || []; on[v] = new Map(); L.forEach((x, i) => { if (i > 0 && x[0] < n - 1e-9 && Math.abs(x[0] - Math.round(x[0])) > 1e-9 && x[1] !== L[i - 1][1]) on[v].set(x[0].toFixed(3), [L[i - 1][1], x[1]]); }); }
+  for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) for (const [t, [a0, a1]] of on[V[i]]) {
+    const o = on[V[j]].get(t); if (!o) continue;
+    const [b0, b1] = o, da = Math.sign(a1 - a0), db = Math.sign(b1 - b0);
+    if (da === db && [3, 4, 8, 9].includes(mod(a1 - b1, 12))) out.parallel++; else if (da === -db) out.contrary++;
   }
   return out;
 }

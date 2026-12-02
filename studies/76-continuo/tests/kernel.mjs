@@ -3,6 +3,7 @@
 //   node -e 'import("./studies/76-continuo/tests/kernel.mjs").then(async m => process.exit(m.report(await m.run())))'
 import * as C from "../kairotic/realize.mjs";
 import * as Ln from "../kairotic/line.mjs";
+import * as Sc from "../kairotic/screen.mjs";
 
 const json = async (rel) => {
   if (typeof window !== "undefined") return (await fetch(new URL(rel, import.meta.url))).json();
@@ -103,6 +104,16 @@ export async function run() {
     }
     is(`eighthsOf: the best of ${C.EIGHTHS_DRAWS} draws of the eighths by the judge of lines, as many as Bach's — ${(eight / k).toFixed(2)} bits a note against one draw's ${(one / k).toFixed(2)} (${k} phrases)`,
        k >= 3 && eight < one && C.BACH_EIGHTHS_RATE.bass > 0.25);
+    // (the screen: Bach's measures against one draw of ours, a pair model fitted on some phrases and asked of the others)
+    const cut = (p) => { const n = p.satb.length; return Object.fromEntries(Object.entries(p.lines).map(([v, L]) => [v, L.filter(([on]) => on < n - 1e-6).map(([on, mm, d]) => [on, mm, Math.min(d, n - on)])])); };
+    const sp = phrases.filter((x) => x.lines && C.isHeldOut(x) && x.meter !== "3/4" && x.satb.length <= 9).slice(0, 16), D = [];
+    sp.forEach((p, i) => { const x = C.realize(p, { r: C.rng(40 + i) }); if (!x.satb) return; const e = C.eighthsOf(p, x, { r: C.rng(50 + i) });
+      D.push({ b: Sc.measuresOf({ satb: p.satb, lines: cut(p), key: p.key }), o: Sc.measuresOf({ satb: x.satb, lines: e.lines, key: p.key }) }); });
+    const half = Math.floor(D.length / 2), mdl = Sc.fitScreen(D.slice(0, half).map((d) => d.b.map((v, j) => v - d.o[j])), { lambda: 10 });
+    const ok = D.slice(half).filter((d) => Sc.screenP(mdl, d.b, d.o) > 0.5).length;
+    const tg = C.togetherOf({ soprano: [[0, 72, 1], [1, 74, 0.5], [1.5, 76, 0.5]], alto: [[0, 64, 1], [1, 65, 0.5], [1.5, 67, 0.5]], tenor: [[0, 55, 2]], bass: [[0, 48, 1], [1, 53, 0.5], [1.5, 52, 0.5]] }, 2);
+    is(`screen: ${Sc.MEASURES.length} measures a phrase; fitted on ${half} pairs, it tells Bach's in ${ok} of ${D.length - half} others; togetherOf counts the soprano and alto rising in 3rds (1) and the bass falling against them (2)`,
+       D[0].b.length === Sc.MEASURES.length && D.every((d) => d.b.every(Number.isFinite) && d.o.every(Number.isFinite)) && ok >= (D.length - half) / 2 && tg.parallel === 1 && tg.contrary === 2);
   }
   return { results, notes };
 }
