@@ -60,20 +60,20 @@ export function abbreviate(full, figure) {
  * strategies)}. → {bass, figures (as Bach writes them), full (every number), chords, keys, satb: [[S, A, T, B]…]
  * (MIDI), held, dissonances: [{t, motion, interval}]} or {fail: why, bass?}.
  */
-export function realize(phrase, { variant = "all", r = Math.random, temp = 1, weight = 8, style = undefined, ends = null, lookahead = true, weights = {} } = {}) {
+export function realize(phrase, { variant = "all", r = Math.random, temp = 1, weight = 8, style = undefined, ends = null, lookahead = true, weights = {}, bassAt = null } = {}) {
   const S = phrase.satb.map((c) => c[0]), n = S.length;
   // (ends "bach": the keys the bridge itself reads in Bach's bass at the first and last quarters — read(), #538: the
   // keys it can meet, phrases.json's being fitted by scale, not by function — or, where it cannot read his bass,
   // phrases.json's)
   let keysAt = null;
   if (ends === "bach" && phrase.keys) {
-    const R0 = underBridge({ soprano: S, key: phrase.key, strong: phrase.strong, variant, continuo: CONTINUO, weights });
+    const R0 = underBridge({ soprano: S, key: phrase.key, strong: phrase.strong, variant, continuo: CONTINUO, weights, bassAt });
     const rd = R0.possible && R0.read ? R0.read(phrase.satb.map((c) => c[3]), r) : null;
     const K = rd && rd.keys ? rd.keys : phrase.keys.map(keyText);
     keysAt = { 0: keyText(K[0]), [n - 1]: keyText(K[n - 1]) };
   }
   // (weights: the bridge's, e.g. Study 63's UNDER_HALFWAY — learnt from Bach's bass, halfway to the ones set by ear, #573)
-  const U = underBridge({ soprano: S, key: phrase.key, strong: phrase.strong, variant, continuo: CONTINUO, keysAt, weights });
+  const U = underBridge({ soprano: S, key: phrase.key, strong: phrase.strong, variant, continuo: CONTINUO, keysAt, weights, bassAt });
   if (!U.possible) return { fail: "no bass under this soprano" };
   const d = U.draw(r, { lookahead });
   if (!d) return { fail: "no bass under this soprano" };
@@ -96,6 +96,14 @@ export function realize(phrase, { variant = "all", r = Math.random, temp = 1, we
  * sound, where they make a chord) and his local keys, and our inner voices on it (bach-4): Study 71's control, the
  * inner voices heard alone. → as realize's.
  */
+/** Bach's bass on some of a phrase's quarters, as `realize`'s bassAt ({quarter: MIDI}): "strong" — the skeleton, the
+ *  bridge filling the weak quarters (Study 71's continuo-skeleton) —, or "weak", the other way round (continuo-weak).
+ *  Asks whether what gives the engine's bass away is where it goes or how it moves on the way (#353). */
+export function bachBassAt(phrase, which = "strong") {
+  const out = {};
+  phrase.satb.forEach((c, t) => { if (!!phrase.strong[t] === (which === "strong")) out[t] = c[3]; });
+  return out;
+}
 export function realizeOnBach(phrase, { r = Math.random, temp = 1, weight = 8, style = undefined } = {}) {
   const B = phrase.satb.map((c) => c[3]), bass = [];
   const out = { bass: B, full: bachFigures(phrase), chords: null, keys: phrase.keys.map(keyText), figures: bachFigures(phrase), dissonances: [] };
