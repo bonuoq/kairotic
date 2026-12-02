@@ -141,7 +141,7 @@ function voicesOver(phrase, bass, B, out, { r, temp, weight, style }) {
  * any two lines, the soprano's eighths included. real: realize's ({satb, keys}). → {lines: {voice: [[onset, MIDI,
  * length]]}, figures} — or null where the phrase has no lines.
  */
-export function eighthsOf(phrase, real, { r = Math.random, temp = 1, bass = null, draws = EIGHTHS_DRAWS, rate = EIGHTHS_RATE_WEIGHT, typical = null } = {}) {
+export function eighthsOf(phrase, real, { r = Math.random, temp = 1, bass = null, draws = EIGHTHS_DRAWS, rate = EIGHTHS_RATE_WEIGHT, typical = null, minorWeight = EIGHTHS_MINOR_WEIGHT, bassWeight = EIGHTHS_BASS_WEIGHT } = {}) {
   if (!phrase.lines || !real || !real.satb) return null;
   // (cut at the phrase's last quarter: Bach writes its note longer, the frame has it a quarter)
   const n = phrase.satb.length, L = (v) => phrase.lines[v].filter(([on]) => on < n - 1e-6).map(([on, m, d]) => [on, m, Math.min(d, n - on)]);
@@ -162,7 +162,11 @@ export function eighthsOf(phrase, real, { r = Math.random, temp = 1, bass = null
     const x = draw();
     if (!x || !x.lines) continue;
     const bits = lineBits(x.lines, n, { voices }).bits;
-    const score = (typical === null ? bits : Math.abs(bits - typical)) + rate * Math.abs(eighths(x) - want);
+    // (and read at the eighth, bach-4's second level: each break of the melodic minor, and each eighth dissonant with
+    // the bass beyond Bach's share of them)
+    const F = minorWeight || bassWeight ? eighthFaults({ ...given, ...x.lines }, real.keys, n, { voices }) : null;
+    const faults = F ? minorWeight * F.minor.length + bassWeight * Math.max(0, F.bass - BACH_EIGHTHS_BASS_DISSONANT * F.eighths) : 0;
+    const score = (typical === null ? bits : Math.abs(bits - typical)) + rate * Math.abs(eighths(x) - want) + faults;
     if (!best || score < best.score) best = { x, score };
   }
   return best ? best.x : null;
@@ -170,7 +174,13 @@ export function eighthsOf(phrase, real, { r = Math.random, temp = 1, bass = null
 /** How many draws of the eighths eighthsOf picks among, and the bits a note each eighth more or fewer than Bach's costs.
  *  (Picking among them by how the voices move together, togetherOf, was tried and moved nothing: each voice diminished
  *  on its own, few draws have two voices moving together at all.) */
-export const EIGHTHS_DRAWS = 8, EIGHTHS_RATE_WEIGHT = 0.15;
+export const EIGHTHS_DRAWS = 16, EIGHTHS_RATE_WEIGHT = 0.15;
+/** What eighthsOf's pick weighs, in bits a note: each break of the melodic minor (eighthFaults' minor), and each eighth
+ *  dissonant with the bass over Bach's share of them. */
+export const EIGHTHS_MINOR_WEIGHT = 1, EIGHTHS_BASS_WEIGHT = 0.5;
+/** Bach's added notes off the beat dissonant with the bass (a 2nd, 4th, tritone or 7th over it; or the bass's own, under
+ *  a voice), a share of them (eighthFaults over every phrase of phrases.json: 21.8%). */
+export const BACH_EIGHTHS_BASS_DISSONANT = 0.218;
 /** Bach's pairs of voices moving together into an off-beat eighth, a quarter: the same way in 3rds or 6ths, or in
  *  contrary motion (the chorales but every fifth, phrases.json's lines, the four voices). */
 export const BACH_EIGHTHS_TOGETHER = { parallel: 0.181, contrary: 0.178 };
@@ -189,6 +199,50 @@ export function togetherOf(lines, n) {
   }
   return out;
 }
+/**
+ * The eighths read at the eighth (#353: bach-4 at two levels — the listener, finding Bach in minor by ours): each added
+ * note off the beat, in `voices`, with the quarter's local key (keys: "Eb major"…). In minor its moves keep the melodic
+ * minor (⑥ and ⑦ go up raised; no augmented 2nd, ♭⑥ to the raised ⑦); a note dissonant with another voice (a 2nd, a
+ * 7th, a tritone; a 4th over the bass) is reached and left by step; and how many are dissonant with the bass at all.
+ * lines: {voice: [[onset, MIDI, length]]}, n quarters. → {eighths, minor: [{voice, onset, why}], unprepared, bass}
+ * (unprepared: dissonant and not in and out by step; bass: dissonant with the bass).
+ */
+export function eighthFaults(lines, keys, n, { voices = ["alto", "tenor", "bass"] } = {}) {
+  const out = { eighths: 0, minor: [], unprepared: 0, bass: 0 }, V = ["soprano", "alto", "tenor", "bass"];
+  const step = (a, b) => a !== null && b !== null && Math.abs(b - a) >= 1 && Math.abs(b - a) <= 2;
+  for (const v of voices) {
+    const L = (lines[v] || []).filter(([on]) => on < n - 1e-9);
+    L.forEach(([on, m], i) => {
+      if (Math.abs(on - Math.round(on)) < 1e-9) return;
+      out.eighths++;
+      const k = keys[Math.min(n - 1, Math.floor(on + 1e-9))], prev = i > 0 ? L[i - 1][1] : null, next = i + 1 < L.length ? L[i + 1][1] : null;
+      if (/minor/.test(k)) {
+        const t = TONIC_PC[String(k).split(" ")[0].replace("♯", "#").replace("♭", "b")] ?? 0, rel = (p) => mod(p - t, 12);
+        for (const [a, b] of [[prev, m], [m, next]]) {
+          if (a === null || b === null) continue;
+          const d = b - a, ra = rel(a), rb = rel(b);
+          if (Math.abs(d) === 3 && ((ra === 8 && rb === 11) || (ra === 11 && rb === 8))) out.minor.push({ voice: v, onset: on, why: "augmented 2nd" });
+          else if (d > 0 && d <= 2 && (ra === 8 || ra === 10) && rb !== ra + 1) out.minor.push({ voice: v, onset: on, why: "natural ⑥/⑦ going up" });
+        }
+      }
+      let dis = false, onBass = false;
+      for (const w of V) {
+        if (w === v) continue;
+        const p = soundingAt(lines[w] || [], on);
+        if (p === null) continue;
+        const iv = v === "bass" ? mod(p - m, 12) : w === "bass" ? mod(m - p, 12) : mod(Math.abs(m - p), 12);
+        const d = [1, 2, 6, 10, 11].includes(iv) || ((w === "bass" || v === "bass") && iv === 5);
+        if (d) { dis = true; if (w === "bass") onBass = true; }
+      }
+      if (dis && !(step(prev, m) && step(m, next))) out.unprepared++;
+      if (onBass) out.bass++;
+    });
+  }
+  return out;
+}
+const TONIC_PC = { C: 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3, E: 4, F: 5, "F#": 6, Gb: 6, G: 7, "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11, Cb: 11, Fb: 4, "E#": 5, "B#": 0 };
+const soundingAt = (L, t) => { for (const [on, m, d] of L) if (on <= t + 1e-9 && t < on + d - 1e-9) return m; return null; };
+
 /** Bach's eighths off the beat, a quarter, in each voice (the chorales but every fifth, phrases.json's lines). */
 export const BACH_EIGHTHS_RATE = { alto: 0.275, tenor: 0.292, bass: 0.307 };
 
