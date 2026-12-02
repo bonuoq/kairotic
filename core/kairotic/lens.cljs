@@ -367,10 +367,12 @@
              (reduce (fn [t {:keys [i staff]}]
                        (let [p (nth ps i)
                              evs (mapv (fn [e] (let [n (o/get-in-node t (into p (:path e)))] (assoc e :id (event-id n) :node n))) (events (o/get-in-node t p)))
-                             placed-at (fn [e] (when (and (some? (:id e)) (contains? at (:id e)) (not (out-of-range? vs at (:node e)))) (get at (:id e))))
+                             ;; to review: out of the range of the staff it was put on, where the live lens would not put it
+                             review? (fn [e] (and (some? (:id e)) (contains? at (:id e)) (out-of-range? vs at (:node e))
+                                                  (not= (get at (:id e)) (or (:cross (mt/attrs (:node e))) staff))))
+                             placed-at (fn [e] (when (and (some? (:id e)) (contains? at (:id e)) (not (review? e))) (get at (:id e))))
                              fixed? (:fixed m)
                              by-group (group-by :group evs)
-                             review? (fn [e] (and (some? (:id e)) (contains? at (:id e)) (out-of-range? vs at (:node e))))
                              where (fn [e] (or (placed-at e)
                                                (when (and fixed? (not (review? e)))
                                                  (let [ss (keep placed-at (get by-group (:group e)))]
@@ -452,8 +454,13 @@
   [t lens]
   (let [[k m] (spec lens)
         t (mt/expand t)
-        vs (:voices (layout t [k m]))
-        at (kept-at m vs)]
+        lay (:voices (layout t [k m]))
+        at (kept-at m lay)
+        ;; where the live lens puts each note (with the fixed clefs, without the places)
+        m0 (dissoc m :at :fixed)
+        w (through t [k m0])
+        live (into {} (map (juxt :id :staff) (placed w (mapv (fn [r v] (assoc v :i r)) (range) (:voices (layout t [k m0]))) (o/paths w :voices))))]
     (vec (for [n (o/view t [[:where (fn [n] (#{:note :chord} (mt/tag n)))]])
-               :when (out-of-range? vs at n)]
-           (event-id n)))))
+               :let [id (event-id n)]
+               :when (and (out-of-range? lay at n) (not= (get at id) (get live id)))]
+           id))))
