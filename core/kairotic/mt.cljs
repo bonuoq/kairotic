@@ -1,5 +1,5 @@
 ;; SPDX-License-Identifier: MPL-2.0
-;; Kairotic · mt (musical time)
+;; Kairotic · mt (musical trees)
 ;; Musical-temporal data as EDN trees, in the hiccup style: [:tag {attributes} & children].
 ;; It is the common language of notation, composition and CAC in Kairotic: components take trees and
 ;; return trees, and a canvas, a freqt or a score can show one. Like bach's llll it nests freely;
@@ -26,7 +26,9 @@
 ;; :tie true goes on into the next note of the same pitch (across a barline or into a tuplet: one sound,
 ;; tied in the score); :grace true is a grace note before the next one (it takes no time in its container).
 ;; A :voice with :staff "name" is written as a layer of that staff (voices that share it, layers 1, 2 …).
-;; A :voice with :clef "G", "F", "G8" (the tenor's treble clef an octave down), "C3" or "C4" sets its staff's clef.
+;; A :voice with :clef "G", "F", "G8" (the tenor's treble clef an octave down), "C3" or "C4" sets its staff's clef;
+;; "G8va" / "G15ma" a treble clef one or two octaves up, "F8vb" / "F15mb" a bass clef one or two octaves down (the
+;; ottava staves of a very wide range). An empty :measure with :silent true is a bar of space, not a rest.
 ;; A note or a chord with :cross "name" is drawn on that other staff while it stays in its voice (cross-staff notation,
 ;; MEI's @staff on the note); a voice with :staff-label false leaves its staff unnamed, and two such staves are joined by
 ;; a brace, as a keyboard's grand staff; a :measure with :clef "G" changes its staff's clef there (written at the start
@@ -1237,6 +1239,15 @@
   [t]
   (map-cons t (fn [x c] (if (and (:con x) (= (name (:con x)) (some-> c name))) (dissoc x :con) x))))
 
+(defn clef-parse
+  "A clef as a voice or a measure names it — \"G\", \"F\", \"C3\", \"G8\" (an octave down), \"G8va\", \"G15ma\", \"F8vb\",
+   \"F15mb\" — as [shape line dis place] (dis \"8\" or \"15\", place \"above\" or \"below\"), or nil."
+  [own]
+  (let [[_ shape line dis suf] (re-matches #"([GFC])(?:([1-5])(?![0-9]))?(?:(8|15)(va|vb|ma|mb)?)?" (str own))]
+    (when shape
+      [shape (js/parseInt (or line ({"G" "2" "F" "4" "C" "3"} shape)) 10) dis
+       (when dis (if (#{"va" "ma"} suf) "above" "below"))])))
+
 (defn ->mei
   "Measured notation of a tree. Returns {:mei text :pieces [{:id :t :staff}]} (ids → beats, for cursors)."
   [tree pre]
@@ -1525,9 +1536,9 @@
         ;; a staff's clef: the one a voice on it asks for (:clef "G", "F", "G8" the tenor's treble clef an octave
         ;; down, "C3", "C4"), else treble or bass by the mean of its notes
         clefs (mapv (fn [k] (let [own (some (fn [[kk v]] (when (= (voice-staff kk) k) (:clef (attrs v)))) (apply concat sec-voices))
-                                  [_ shape line dis] (when own (re-matches #"([GFC])([1-5])?(8)?" (str own)))]
-                              (if shape
-                                [shape (js/parseInt (or line ({"G" "2" "F" "4" "C" "3"} shape)) 10) dis]
+                                  c (when own (clef-parse own))]
+                              (if c
+                                c
                                 (let [ps (for [vs sec-voices [kk v] vs :when (= (voice-staff kk) k)
                                                n (tree-seq node? kids v) :when (= :note (tag n))
                                                :let [m (midi-of (attrs n))] :when m] m)
@@ -1536,14 +1547,13 @@
                     staves)
         ;; a clef changed in a bar (a measure's :clef, as a lens writes it): the staff's clef in every bar, and where it
         ;; changes a <clef> at the start of the bar
-        clef-shape (fn [own] (let [[_ shape line dis] (re-matches #"([GFC])([1-5])?(8)?" (str own))]
-                               (when shape [shape (js/parseInt (or line ({"G" "2" "F" "4" "C" "3"} shape)) 10) dis])))
+        clef-shape (fn [own] (when own (clef-parse own)))
         bar-clef (fn [si i] (let [sk (nth staves si) cells (:cells (nth bar-list i))]
                               (or (some (fn [k] (clef-shape (:clef (attrs (get cells k))))) (get layers-of sk)) (nth clefs si))))
         clef-change (fn [si i] (let [c (bar-clef si i) before (if (zero? i) (nth clefs si) (bar-clef si (dec i)))]
                                  (when (not= c before)
-                                   (let [[shape line dis] c]
-                                     (str "<clef shape=\"" shape "\" line=\"" line "\"" (when dis " dis=\"8\" dis.place=\"below\"") "/>")))))
+                                   (let [[shape line dis place] c]
+                                     (str "<clef shape=\"" shape "\" line=\"" line "\"" (when dis (str " dis=\"" dis "\" dis.place=\"" place "\"")) "/>")))))
         ;; every bar's staves first, then the measures with their control events: a tie into the next
         ;; bar is written in the bar where it starts, once that one is done
         staff-xmls (vec (for [i (range nbars)
@@ -1561,7 +1571,7 @@
                                                                    :when (or (zero? li) (seq xml))]
                                                                (str "<layer n=\"" (inc li) "\">"
                                                                     (when (zero? li) (clef-change (dec staff) i))
-                                                                    (if (seq xml) xml (str "<mRest xml:id=\"" (nid) "\"/>"))
+                                                                    (if (seq xml) xml (str (if (some-> m attrs :silent) "<mSpace xml:id=\"" "<mRest xml:id=\"") (nid) "\"/>"))
                                                                     "</layer>")))
                                                       "</staff>")))))
         ;; a bend at the very end goes nowhere: a text says it
@@ -1581,12 +1591,12 @@
                "<music><body><mdiv><score>"
                "<scoreDef meter.count=\"" (meter-count 0) "\" meter.unit=\"" q0 "\" key.sig=\"" (sp/mei-key-sig (:sig (key-at 0))) "\">"
                (let [unnamed (fn [k] (some (fn [[kk v]] (and (= (voice-staff kk) k) (false? (:staff-label (attrs v))))) (apply concat sec-voices)))
-                     grand? (and (= 2 (count staves)) (every? unnamed staves))]
+                     grand? (and (>= (count staves) 2) (every? unnamed staves))]
                  (str "<staffGrp" (cond grand? " symbol=\"brace\" bar.thru=\"true\"" (> (count staves) 1) " bar.thru=\"false\"") ">"))
-               (apply str (for [[i [shape line dis]] (map-indexed vector clefs)
+               (apply str (for [[i [shape line dis place]] (map-indexed vector clefs)
                                 :let [k (nth staves i)]]
                             (str "<staffDef n=\"" (inc i) "\" lines=\"5\" clef.shape=\"" shape "\" clef.line=\"" line "\""
-                                 (when dis " clef.dis=\"8\" clef.dis.place=\"below\"")
+                                 (when dis (str " clef.dis=\"" dis "\" clef.dis.place=\"" place "\""))
                                  (when (and (or (> (count staves) 1) (not (str/starts-with? k "voice ")))
                                             (not (some (fn [[kk v]] (and (= (voice-staff kk) k) (false? (:staff-label (attrs v))))) (apply concat sec-voices))))
                                    (str " label=\"" (esc-xml k) "\""))

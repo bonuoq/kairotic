@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- **The ottava lens: a very wide range on up to four staves** (discussion #380). `(lens :b3 :ottava)`: a treble staff
+  an octave up (8va), the treble, the bass, a bass staff an octave down (8vb), in a brace, only those used (Liszt,
+  Ligeti, Crumb). Each voice lives on the staff most of its notes suit best; a beat that needs `{:ledgers 2}` or more
+  there is drawn on the staff that suits it, and an ottava staff only notes go to gets a silent voice (bars of space)
+  so that it is there. `kairotic.mt` names the clefs `"G8va"`, `"G15ma"`, `"F8vb"`, `"F15mb"` (`mt/clef-parse`), writes
+  their `clef.dis` / `dis.place`, braces any number of unnamed staves, and writes an empty `:silent` measure as
+  `<mSpace>`; MEI import reads those clefs back.
+- **A fixed lens with edits, and a MEI's layout as a fixed lens** (discussion #380). In a fixed lens, a note added
+  later goes where the fixed notes of its beat went (it is not placed on its own); a note it fixed that an edit took
+  out of its staff's range (three or more ledger lines there, fewer on another staff) is placed as if new and marked
+  for review — `ln/review`, and `(lens-status :b3)` → "… · 1 note to review". `mei/<-mei+lens`: a MEI written through
+  a lens gives that lens back; a MEI made elsewhere on two staves keeps its edition as a fixed lens (the grand staff in
+  a brace, the closed score otherwise; each note's staff, its cross-staff notes and clef changes; the notes get their
+  xml:id as `:id`), and opening one (Import MEI, a file dropped on the patch) sets it as the box's lens.
+- **Study 76: `realize` takes the bridge's `weights`** (#353, #573: `realize(p, { weights: UNDER_HALFWAY })`). The screen over 150 held-out phrases, AUC: weights set by ear 0.80, `UNDER_HALFWAY` 0.82, learnt 0.90 — no difference for halfway, and the learnt draws easier to tell from Bach's.
 - **The eighths' weights by likelihood, and why they stay as they are** (#353, the review thread: learn `diminish`'s
   weights as the bass's). Study 63's `diminish.mjs` takes `score` (Bach's lines): each voice walks his own, and at each
   quarter the share the engine gives the figure he wrote there (−ln summed, and how many of his figures were allowed:
