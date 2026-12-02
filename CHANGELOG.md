@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **One count of the bass's moves** (#353, the review thread: the engine's bass had been given as stepping 40.5, 44.7,
+  45.1 and 49.9% the same day — different denominators, different points of the pipeline). Study 63's `under.mjs`:
+  `bassMovesOf(...basses)` — over the bass at the quarter (the bridge's draw, `realize`'s and `eighthsOf`'s alike: the
+  eighths leave the quarters as they are), every move from a quarter to the next, the held ones too, in four classes by
+  semitones (held 0, step 1–2, 3rd 3–4, wider 5+), counts and shares of all moves. `tools/under-measure.mjs` counts by
+  it. Study 76's copy synced, for the screen and the matching to count by it too.
 - **Study 71: where the bass goes, or how it moves — a deck fixed before it is heard** (#353, the review thread's
   skeleton arm, on #581's `bassAt`). Study 76: `realize` takes `bassAt`; `bachBassAt(phrase, "strong" | "weak")` gives
   Bach's bass on the strong quarters (the skeleton, the bridge filling the weak) or on the weak ones. The screen over

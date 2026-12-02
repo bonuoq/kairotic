@@ -201,6 +201,8 @@ export async function run() {
     const a = rel(0), b = rel(2);
     notes.push(`a soprano in F major's notes under D minor, 40 draws ending on F: endCue 0 ${a}, 2 ${b}`);
     is("endCue: under D minor, a soprano outlining F major ends on F major more often with the cue than without (40 draws)", b > a); }
+  is("bassMovesOf: every move from a quarter to the next, held 0, step 1–2, 3rd 3–4, wider 5+, pooled over basses",
+     (() => { const m = U.bassMovesOf([48, 48, 50, 53, 45], [55, 54]); return m.n === 5 && m.held === 1 && m.step === 2 && m.third === 1 && m.wider === 1 && m.pct.step === 40; })());
   // (bassAt: a bass given on some quarters, the bridge filling the rest)
   { const sk = [67, 69, 71, 72, 71, 69, 67], skS = sk.map((_, t) => t % 2 === 0), at = { 0: 43, 2: 43, 4: 50, 6: 43 };
     const UB = U.underBridge({ soprano: sk, key: { tonic: "G", mode: "major" }, strong: skS, bassAt: at }), ys = [0, 1, 2, 3, 4].map((i) => UB.draw(wr(i + 701)));
