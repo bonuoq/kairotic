@@ -207,7 +207,7 @@ export async function run() {
     const fd = (k) => { const w0 = { chord: 0.7, keys: 1, move: 1.2 }[k], h = 1e-3;
       return -(U.underBridge({ soprano: sopL, key: gK, strong: stL, weights: { [k]: w0 + h } }).logProb(bassL) - U.underBridge({ soprano: sopL, key: gK, strong: stL, weights: { [k]: w0 - h } }).logProb(bassL)) / (2 * h); };
     is("stats: the gradient of −ln P(a bass) by each weight (what it weighs under that bass less over all) agrees with a finite difference",
-       !!st && ["chord", "keys", "move"].every((k) => Math.abs(((st.clamp[k] || 0) - (st.free[k] || 0)) - fd(k)) < 1e-3) && Math.abs(st.logProb - U.underBridge({ soprano: sopL, key: gK, strong: stL }).logProb(bassL)) < 1e-9); }
+       !!st && U.UNDER_HALFWAY.leap > 0 && ["chord", "keys", "move"].every((k) => Math.abs(((st.clamp[k] || 0) - (st.free[k] || 0)) - fd(k)) < 1e-3) && Math.abs(st.logProb - U.underBridge({ soprano: sopL, key: gK, strong: stL }).logProb(bassL)) < 1e-9); }
   // (a soprano held into a strong quarter and down a step: with BACH_DISSONANCES, a 4–3 over the bass may be drawn)
   const sus = [67, 72, 72, 71, 72], sst = [0, 1, 1, 0, 1].map(Boolean);
   const UD = U.underBridge({ soprano: sus, key: { tonic: "C", mode: "major" }, strong: sst, continuo: { ...flatC, BACH_DISSONANCES: { "soprano|suspension|4|strong": 200 } } });

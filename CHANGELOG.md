@@ -33,8 +33,8 @@
   54.3 (66.0), 3/4's beat 2 held 18 (45) — maximum likelihood flattens the costs the model cannot explain. The
   continuo defaults are now halfway between the weights set by ear and the learnt ones: Bach's bass 2.33 bits a note;
   leaps 28.0%, parallel 10ths/6ths 11.5, applied dominants inverted 70.0 and resolved 64.4 (51.1; before 75.9),
-  contrary 45.6 (43.7), 3/4's beat 2 held 33–34% (33.9, tuning set); Bach's last local key 60.7% (64.0). Study 76's
-  copy synced.
+  contrary 45.6 (43.7), 3/4's beat 2 held 33–34% (33.9, tuning set); Bach's last local key 60.7% (64.0). With it as
+  the default, Study 76's `screen` told Bach's from ours in 2 of 8 phrases (its test asks 4). Study 76's copy synced.
 - **Eighths that move together** (#353: the listener hears some eighths giving us away; Bach's voices move into the
   same off-beat eighth together twice as often as ours — each voice was diminished on its own). Study 63's
   `diminish.mjs`: a figure weighs `e^weight` more for each of its off-beat eighths that moves with a voice already
