@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **The ottava lens: a very wide range on up to four staves** (discussion #380). `(lens :b3 :ottava)`: a treble staff
+  an octave up (8va), the treble, the bass, a bass staff an octave down (8vb), in a brace, only those used (Liszt,
+  Ligeti, Crumb). Each voice lives on the staff most of its notes suit best; a beat that needs `{:ledgers 2}` or more
+  there is drawn on the staff that suits it, and an ottava staff only notes go to gets a silent voice (bars of space)
+  so that it is there. `kairotic.mt` names the clefs `"G8va"`, `"G15ma"`, `"F8vb"`, `"F15mb"` (`mt/clef-parse`), writes
+  their `clef.dis` / `dis.place`, braces any number of unnamed staves, and writes an empty `:silent` measure as
+  `<mSpace>`; MEI import reads those clefs back.
 - **A fixed lens with edits, and a MEI's layout as a fixed lens** (discussion #380). In a fixed lens, a note added
   later goes where the fixed notes of its beat went (it is not placed on its own); a note it fixed that an edit took
   out of its staff's range (three or more ledger lines there, fewer on another staff) is placed as if new and marked
