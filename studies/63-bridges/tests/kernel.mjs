@@ -201,6 +201,10 @@ export async function run() {
     const a = rel(0), b = rel(2);
     notes.push(`a soprano in F major's notes under D minor, 40 draws ending on F: endCue 0 ${a}, 2 ${b}`);
     is("endCue: under D minor, a soprano outlining F major ends on F major more often with the cue than without (40 draws)", b > a); }
+  // (bassAt: a bass given on some quarters, the bridge filling the rest)
+  { const sk = [67, 69, 71, 72, 71, 69, 67], skS = sk.map((_, t) => t % 2 === 0), at = { 0: 43, 2: 43, 4: 50, 6: 43 };
+    const UB = U.underBridge({ soprano: sk, key: { tonic: "G", mode: "major" }, strong: skS, bassAt: at }), ys = [0, 1, 2, 3, 4].map((i) => UB.draw(wr(i + 701)));
+    is("bassAt: the bass given on the strong quarters kept in every draw, the weak ones the bridge's", UB.possible && ys.every((y) => y && Object.entries(at).every(([t, b]) => y.bass[t] === b))); }
   // (learning: the gradient the bridge gives of −ln P(a bass) by each weight, against a finite difference)
   { const sopL = [67, 69, 71, 72, 71, 69, 67], stL = sopL.map((_, t) => t % 2 === 0), bassL = [55, 53, 55, 57, 50, 53, 48], gK = { tonic: "C", mode: "major" };
     const st = U.underBridge({ soprano: sopL, key: gK, strong: stL, learn: true }).stats(bassL);

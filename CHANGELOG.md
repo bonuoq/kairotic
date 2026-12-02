@@ -6,6 +6,19 @@
   (`restAfter`); the page now puts them back in time — the sheet (24 slots for the haiku, each line a bar of eight),
   the tone and the voice's notes, the comes and the aulos, and the MEI export (a rest after each line's last mora) —, so
   the haiku keeps Bekku's metre: two morae a beat, four beats a line.
+- **The bass given on some quarters, and the moves the listener hears as weights of their own** (#353: the fixed deck
+  says it is the bass — `continuo` found 26 of 40, `bach-bass` 9 of 40 —; the review thread's two follow-ups). Study 63's
+  `under.mjs`: `bassAt` ({quarter: MIDI}) fixes the bass a quarter must have, as `keysAt` fixes its key — Study 76's
+  `continuo-skeleton` (Bach's bass on the strong quarters, the bridge filling the rest) can be drawn with it; features
+  of their own for the bass's move by a step, a 3rd or past it (`mstep`, `third`, `wide`, held the baseline) and for
+  parallel 3rds/6ths/10ths with the soprano (`par36`), all 0 unless set or learnt; `stats` keeps each step's cost once
+  (about twice as fast). `tools/under-learn.mjs`: two worker threads, signed weights for the costs that are differences
+  or signs (`beat`, `endCue`, `appliedRoot`) and for the new features, `LEARN_ONLY`, an L2 penalty centred on the
+  weights set by ear. Matching the four features' rates to Bach's on the tuning set (two Newton steps on their
+  expectations — the condition of the likelihood's optimum for a feature of its own) gives, held out, steps 36.6–39.3%
+  (Bach 35.6; now 40.5), 3rds 27.4–29.8 (25.1; now 21.3), wider 22.4–22.7 (29.4; now 25.5), parallel 3rds/6ths/10ths
+  14.3–15.7 (11.6; now 12.1), Bach's bass 2.46–2.47 bits a note: not yet right, so not the default. Study 76's copy
+  synced.
 - **The ottava lens: a very wide range on up to four staves** (discussion #380). `(lens :b3 :ottava)`: a treble staff
   an octave up (8va), the treble, the bass, a bass staff an octave down (8vb), in a brace, only those used (Liszt,
   Ligeti, Crumb). Each voice lives on the staff most of its notes suit best; a beat that needs `{:ledgers 2}` or more
