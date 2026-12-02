@@ -24,7 +24,9 @@ How to edit, select, play and draw in the patch. (It used to be the line under t
   the closed score (SA on a treble staff, TB on a bass one), `(lens :b3 :grand)` a keyboard's grand staff (a voice
   crossing to the other staff where it needs to); the tree itself does not change, and its MEI is written through the
   same lens. By hand: `(lens-at! :b3 "n12" "lower")` puts a note on a staff; `(fix-lens! :b3)` freezes what the lens
-  does now as an edition (the notes added later placed live; `(lens-status :b3)` says how many).
+  does now as an edition (the notes added later placed with the fixed ones of their beat, or live; a note edited out
+  of its staff marked for review: `(lens-status :b3)` says how many). A MEI made elsewhere on two staves opens with its
+  layout as a fixed lens.
 
 ## Canvas
 

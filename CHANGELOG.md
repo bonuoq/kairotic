@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **A fixed lens with edits, and a MEI's layout as a fixed lens** (discussion #380). In a fixed lens, a note added
+  later goes where the fixed notes of its beat went (it is not placed on its own); a note it fixed that an edit took
+  out of its staff's range (three or more ledger lines there, fewer on another staff) is placed as if new and marked
+  for review — `ln/review`, and `(lens-status :b3)` → "… · 1 note to review". `mei/<-mei+lens`: a MEI written through
+  a lens gives that lens back; a MEI made elsewhere on two staves keeps its edition as a fixed lens (the grand staff in
+  a brace, the closed score otherwise; each note's staff, its cross-staff notes and clef changes; the notes get their
+  xml:id as `:id`), and opening one (Import MEI, a file dropped on the patch) sets it as the box's lens.
 - **Study 76: `realize` takes the bridge's `weights`** (#353, #573: `realize(p, { weights: UNDER_HALFWAY })`). The screen over 150 held-out phrases, AUC: weights set by ear 0.80, `UNDER_HALFWAY` 0.82, learnt 0.90 — no difference for halfway, and the learnt draws easier to tell from Bach's.
 - **The eighths' weights by likelihood, and why they stay as they are** (#353, the review thread: learn `diminish`'s
   weights as the bass's). Study 63's `diminish.mjs` takes `score` (Bach's lines): each voice walks his own, and at each

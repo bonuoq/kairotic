@@ -641,14 +641,20 @@
       (lens id [k m2]))))
 
 (defn lens-status
-  "What the lens a tree box shows is: (lens-status :b3) → \"grand · fixed at step 42 · 3 notes not fixed\"."
+  "What the lens a tree box shows is: (lens-status :b3) → \"grand · fixed at step 42 · 3 notes not fixed · 1 note to
+   review\" (not fixed: added after it was fixed, placed live; to review: edited out of the staff it was fixed on)."
   [id]
   (let [b (need-box id) [k m :as sp] (box-lens b)]
-    (str (name k)
-         (when-let [st (get-in m [:fixed :step])]
-           (let [n (count (ln/unfixed (mt/expand (tree-data id)) sp))]
-             (str " · fixed at step " st (when (pos? n) (str " · " n (if (= 1 n) " note" " notes") " not fixed")))))
-         (when (and (seq (:at m)) (not (:fixed m))) (str " · " (count (:at m)) " by hand")))))
+    (let [t (mt/expand (tree-data id))
+          notes (fn [n] (str n (if (= 1 n) " note" " notes")))
+          rv (count (ln/review t sp))]
+      (str (name k)
+           (when-let [f (:fixed m)]
+             (let [n (count (ln/unfixed t sp))]
+               (str (if (:step f) (str " · fixed at step " (:step f)) " · fixed as the MEI it came from")
+                    (when (pos? n) (str " · " (notes n) " not fixed")))))
+           (when (and (seq (:at m)) (not (:fixed m))) (str " · " (count (:at m)) " by hand"))
+           (when (pos? rv) (str " · " (notes rv) " to review"))))))
 
 (defn fix-lens!
   "Fixes the lens a tree box shows (#380): what it does now — every note's staff, every clef change — frozen as an
