@@ -1243,7 +1243,7 @@
   "A clef as a voice or a measure names it — \"G\", \"F\", \"C3\", \"G8\" (an octave down), \"G8va\", \"G15ma\", \"F8vb\",
    \"F15mb\" — as [shape line dis place] (dis \"8\" or \"15\", place \"above\" or \"below\"), or nil."
   [own]
-  (let [[_ shape line dis suf] (re-matches #"([GFC])([1-5])?(?:(8|15)(va|vb|ma|mb)?)?" (str own))]
+  (let [[_ shape line dis suf] (re-matches #"([GFC])(?:([1-5])(?![0-9]))?(?:(8|15)(va|vb|ma|mb)?)?" (str own))]
     (when shape
       [shape (js/parseInt (or line ({"G" "2" "F" "4" "C" "3"} shape)) 10) dis
        (when dis (if (#{"va" "ma"} suf) "above" "below"))])))
