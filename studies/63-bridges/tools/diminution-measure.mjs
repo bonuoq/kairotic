@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import { diminish, VOICES, parallels, falseRelation, dissonantAgainst } from "../kairotic/diminish.mjs";
 import { keyOfName } from "../kairotic/outer.mjs";
 
-const N = Number(process.argv[2] || 1e9), temp = Number(process.argv[3] || 1), seed = Number(process.argv[4] || 1), leapDissonance = process.argv[5] !== undefined ? Number(process.argv[5]) : undefined, togetherW = process.env.TOGETHER ? JSON.parse(process.env.TOGETHER) : undefined;
+const N = Number(process.argv[2] || 1e9), temp = Number(process.argv[3] || 1), seed = Number(process.argv[4] || 1), leapDissonance = process.argv[5] !== undefined ? Number(process.argv[5]) : undefined, togetherW = process.env.TOGETHER ? JSON.parse(process.env.TOGETHER) : undefined, reshareW = process.env.RESHARE ? Number(process.env.RESHARE) : undefined;
 let x = seed * 7919 + 13;
 const r = () => ((x = (x * 16807) % 2147483647) - 1) / 2147483646;
 const P = JSON.parse(readFileSync("studies/_shared/chorales/phrases.json", "utf8")).phrases.filter((p) => Number(p.chorale) % 5 === 0 && p.satb.length >= 3).slice(0, N);
@@ -42,7 +42,7 @@ const t0 = Date.now();
 for (const p of P) {
   const n = p.satb.length, L = Object.fromEntries(VOICES.map((v) => [v, p.lines[v].map((e) => e.slice(0, 3))]));
   count(bach, L, n, p.keys);
-  const d = diminish({ satb: p.satb, strong: p.strong, keys: p.keys, lines: { soprano: L.soprano }, temp, r, leapDissonance, together: togetherW });
+  const d = diminish({ satb: p.satb, strong: p.strong, keys: p.keys, lines: { soprano: L.soprano }, temp, r, leapDissonance, together: togetherW, reshare: reshareW });
   count(ours, d.lines, n, p.keys);
   for (const v of ["bass", "tenor", "alto"]) d.figures[v].forEach((f) => { if (f !== "-") ours.figs[f] = (ours.figs[f] || 0) + 1; });
 }
