@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Study 77 · haiku: the voice sings Japanese** (#536, #467, step 6). How a mora sounds, as data: `ja.edn`'s
+  `:phonemes` (Tokyo) — a mora's onset and vowel in Study 75's symbols, what changes before i and u (shi ɕi, chi tɕi,
+  tsu tsɯ, fu ɸɯ, hi çi), dz and dʑ softened within a word, the moraic nasal taking the place of what follows (m n ŋ ɴ),
+  a geminate's first half holding the next consonant (a stop's closure silent, `_`, new in `ipa.edn`), a long vowel
+  held — read by `kairotic/phonemes.mjs`. Study 74's page now sings the haiku with Study 75's voice, each mora bringing
+  its phonemes (`ɸɯ ɾɯ i ke ja · ka wa zɯ to bi ko mɯ · mi zɯ no o to`).
 - **Study 77 · haiku: the wasan style** (#536). `WASAN` (`kairotic/wasan.mjs`): the Nembutsu Wasan's own hard rules
   (Study 74's style rules: up to five notes a syllable, a melisma by up to a 4th, the melody ending on A or the E below,
   reached by any interval) and the weights under which its six verses are most likely, fitted as the Greek style was,

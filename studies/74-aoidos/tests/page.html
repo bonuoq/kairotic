@@ -4,7 +4,7 @@
 <pre id="out">Running…</pre>
 <iframe id="page" src="../index.html" style="width:1320px;height:1000px;border:0"></iframe>
 <script type="module">
-// The study's page itself, in a frame: Odyssey 1.1 read, scanned, counted and sung; strict; in canon; Seikilos; Bashō's haiku in Japanese;
+// The study's page itself, in a frame: Odyssey 1.1 read, scanned, counted and sung; strict; in canon; Seikilos; Bashō's haiku in Japanese, sung by the voice;
 // imitable?; the export, with the text under the dux.
 const results = [], errors = [];
 const is = (what, ok) => results.push([what, !!ok]);
@@ -119,6 +119,13 @@ try {
   saved.length = 0;
   d.getElementById("export").click();
   is("... and in the export: the rests after each line", await wait(() => saved.length === 1) && (saved[0].text.match(/<rest /g) || []).length >= 3);
+  // sung by the voice (Study 75), each mora with its phonemes as Study 77 reads them (Tokyo): fu ɸɯ, zu zɯ within a word
+  d.getElementById("timbre").value = "voice";
+  const jv = await P.play();
+  const sung = jv ? [...jv.notes].filter((n) => n.syl).map((n) => [...n.ph.onset, ...n.ph.nucleus].join("")) : [];
+  is("... sung by the voice: its 17 morae with their phonemes — ɸɯ ɾɯ i ke ja · ka wa zɯ to bi ko mɯ · mi zɯ no o to",
+     jv && jv.pron === "tokyo" && sung.join(" ") === "ɸɯ ɾɯ i ke ja ka wa zɯ to bi ko mɯ mi zɯ no o to" && jv.seconds > 3 && /sung by the voice/.test(status()));
+  d.getElementById("timbre").value = "tone";
   P.set("odyssey", "melody");
   await wait(() => /^\d/.test(total()) && status() === "sung" && P.language() === "grc");
   is("... and back to Greek: Odyssey 1.1 in a church mode", d.getElementById("sys").value === "church" && d.querySelector("#scansion .sc").textContent.startsWith("– ⏑ ⏑"));
