@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Before 0.3.0-alpha: a tutorial of live coding, the conventions, the ottava lens in the docs.** *Live coding: a patch
+  as data* (track `patch-code`): the Live page, a chain evaluated again (names, `#_`), arguments that are boxes, voices
+  and `:frame`. `docs/conventions.md` (en, es): the rules every box, package and study follows — Hz, counting from 0,
+  distance then speed, names from clojure.core, orders as keywords, trees, one event per change, the code, the
+  licences —, linked from the docs' index. `docs/mt.md`: the `ottava` lens and fixed lenses with hand corrections.
+
 - **One count of the bass's moves** (#353, the review thread: the engine's bass had been given as stepping 40.5, 44.7,
   45.1 and 49.9% the same day — different denominators, different points of the pipeline). Study 63's `under.mjs`:
   `bassMovesOf(...basses)` — over the bass at the quarter (the bridge's draw, `realize`'s and `eighthsOf`'s alike: the
