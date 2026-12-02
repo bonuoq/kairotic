@@ -182,7 +182,13 @@ export const UNDER_VARIANTS = [{ name: "all" }, { name: "no-functions", function
  * (true): each quarter in proportion to every way from it to the end; false, left to right — each quarter by its own
  * cost from the one before alone, the end seen only to keep a way to it open (Study 71: against the bridge).
  */
-export function underBridge({ soprano, key, strong = [], fermata = null, costs = null, continuo = null, weights = {}, variant = "all", temp = 1, min = 3, range = UNDER_RANGE, keysAt = null, meter = null }) {
+/** Weights for the continuo mode halfway between those set by ear and those tools/under-learn.mjs learnt from Bach's
+ *  basses (the tuning chorales, 24 steps). Learnt alone, his held-out bass is likelier (2.24 bits a note, against
+ *  2.47) but the draws leap more, run less in 10ths and invert fewer applied dominants; halfway: 2.33, each of those
+ *  nearer his than either. Not the default until the listener has heard it: pass `weights: UNDER_HALFWAY`. */
+export const UNDER_HALFWAY = { chord: 0.676, kind: 1.1, vertical: 0.201, dissonance: 0.675, position: 0.783, appliedRoot: 0.618, endCue: 1.497, start: 0.883, pair: 0.462, leap: 2.405, follow: 0.577, beat: 1.05, keys: 0.953, functions: 3.084, resolve: 1.156, sameChord: 1.195, leading: 1.691, cadence: 0.55, cadenceSteps: 0.488 };
+
+export function underBridge({ soprano, key, strong = [], fermata = null, costs = null, continuo = null, weights = {}, variant = "all", temp = 1, min = 3, range = UNDER_RANGE, keysAt = null, meter = null, learn = false }) {
   const V = typeof variant === "string" ? UNDER_VARIANTS.find((v) => v.name === variant) || UNDER_VARIANTS[0] : variant;
   const W = { chord: 0.7, vertical: 0.5, motion: 0.5, move: 1.2, held: 1, end: 1, endChord: 1, keys: 1, start: 1, functions: 3, sameChord: 0.7, leading: 2, economy: 1,
               position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, beat: 1, follow: 0, endCue: 2, ...weights };
@@ -253,6 +259,10 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
   };
   const CC = continuo ? continuoCosters(continuo) : null, KC = CC ? { major: kindOfTable("major"), minor: kindOfTable("minor") } : null;
   if (CC) Object.assign(W, { chord: 0.6, kind: 1, vertical: 0.4, pair: 0.6, leap: 3, cadence: 0.7, cadenceSteps: 0.5, sameChord: 1, dissonance: 1, follow: 0.7, ...weights });
+  // (every cost is a weight times what it weighs: `ac` adds one, and — learning — also notes what it weighed, so the
+  // weights can be learnt from Bach's bass: d(−ln P)/dW = what each weighs under his bass less what it weighs in all)
+  let REC = null;
+  const ac = (k, f) => { if (REC) REC[k] = (REC[k] || 0) + f; return W[k] * f; };
   const fer = Array.from({ length: n }, (_, t) => (fermata ? !!fermata[t] : t === n - 1));
   // the local keys: the chorale's and those Bach goes to from it (KEY_MOVES), or the chorale's alone
   const M = KEY_MOVES[hm], rels = V.keys === false ? [hm === "minor" ? "0m" : "0M"] : Object.keys(M);
@@ -273,7 +283,8 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
       const pitches = [48 + bass, ...pcs.map((pc) => 48 + bass + mod(pc - bass, 12) + 12)];
       const mode = isMinor(K) ? "minor" : "major";
       v = { ki, inv, bass, root, pcs: new Set(pcs), kind: inv.kind, figure: inv.figure, pitches, mode,
-            cost: CC ? CC[mode].chord(inv.bassRel, inv.figure) + W.kind * KC[mode](inv.bassRel, inv.figure, inv.kind) / W.chord : C[mode].chord(`${inv.bassRel}|${inv.figure}|${inv.kind}`),
+            cost: CC ? CC[mode].chord(inv.bassRel, inv.figure) : C[mode].chord(`${inv.bassRel}|${inv.figure}|${inv.kind}`),
+            kindCost: CC ? KC[mode](inv.bassRel, inv.figure, inv.kind) : 0,
             endCost: CC ? 0 : C[mode].endChord(`${inv.bassRel}|${inv.figure}|${inv.kind}`),
             fn: functionOf(pitches, K), fnHome: functionOf(pitches, home), fnIn: new Map() };
       chordMemo.set(k, v);
@@ -320,24 +331,26 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
             if (c === Infinity) continue;
             dis = { motion: sm, interval, cost: c };
           }
-          let u = W.chord * ch.cost + W.vertical * (CC ? CC[mode].vertical(mod(s - b, 12)) : C[mode].vertical(mod(s - b, 12)));
-          if (dis) u += W.dissonance * dis.cost;
-          if (W.position && POS[mode][tenth(t)]) u += W.position * POS[mode][tenth(t)](`${inv.bassRel}|${inv.figure}`);
-          if (W.applied && ch.fnHome && ch.fnHome.fn === "A") u += W.applied * (BA ? BA(ch.fnHome, inv.kind, inv.figure) : APPLIED(inv.figure));
+          if (learn) REC = {};
+          let u = ac("chord", ch.cost) + (CC ? ac("kind", ch.kindCost) : 0) + ac("vertical", CC ? CC[mode].vertical(mod(s - b, 12)) : C[mode].vertical(mod(s - b, 12)));
+          if (dis) u += ac("dissonance", dis.cost);
+          if (W.position && POS[mode][tenth(t)]) u += ac("position", POS[mode][tenth(t)](`${inv.bassRel}|${inv.figure}`));
+          if (W.applied && ch.fnHome && ch.fnHome.fn === "A") u += ac("applied", BA ? BA(ch.fnHome, inv.kind, inv.figure) : APPLIED(inv.figure));
           // (a secondary dominant inverted where the soprano leaves its leading tone to the bass, as Bach inverts two in
           // three — V6/5, vii°7 over the raised degree: its root position dearer by appliedRoot, an inversion as much
           // cheaper, so they are not fewer)
-          if (W.appliedRoot && ch.fnHome && ch.fnHome.fn === "A") u += (inv.figure === "5/3" || inv.figure === "7") ? W.appliedRoot : -W.appliedRoot;
+          if (W.appliedRoot && ch.fnHome && ch.fnHome.fn === "A") u += ac("appliedRoot", (inv.figure === "5/3" || inv.figure === "7") ? 1 : -1);
           // (the phrase's end — the chorale's tonic, its relative's, elsewhere — as Bach chooses it given the soprano's cue,
           // against how often he ends there at all: a soprano whose downbeats and last note outline the relative's triad
           // ends there, as his do)
-          if (t === n - 1 && W.endCue && C[hm].endCue && C[hm].endCue.all && C[hm].endCue[CUE]) { const cl = endClass(ch.root, home); u += W.endCue * (C[hm].endCue[CUE](cl) - C[hm].endCue.all(cl)); }
-          if (fer[t] && t > 0) u += W.endChord * ch.endCost;
-          if (t === 0) u += W.start * C[hm].start(KEYS[ki].rel);
+          if (t === n - 1 && W.endCue && C[hm].endCue && C[hm].endCue.all && C[hm].endCue[CUE]) { const cl = endClass(ch.root, home); u += ac("endCue", C[hm].endCue[CUE](cl) - C[hm].endCue.all(cl)); }
+          if (fer[t] && t > 0) u += ac("endChord", ch.endCost);
+          if (t === 0) u += ac("start", C[hm].start(KEYS[ki].rel));
           // (the key the phrase ends in, as often as Bach's phrases end in it over the chorale's key: its own, V, the
           // relative… — off by default: it did not bring the bridge's last key nearer to phrases.json's)
-          if (t === n - 1 && W.finish) u += W.finish * C[hm].finish(KEYS[ki].rel);
-          out.push({ ki, b, ch, u, dis });
+          if (t === n - 1 && W.finish) u += ac("finish", C[hm].finish(KEYS[ki].rel));
+          const uf = REC; REC = null;
+          out.push({ ki, b, ch, u, dis, uf });
         }
       }
     });
@@ -376,39 +389,40 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
     const mode = z.ch.mode, Cm = C[mode];
     // (the bass's move: held or not by the beat, how far among the moves)
     let c = z.u;
+    if (REC && z.uf) for (const k in z.uf) REC[k] = (REC[k] || 0) + z.uf[k];
     // (with `follow`, the soprano's move and the bass's by follow's finer table where the soprano moves; pair's where it holds)
-    if (CC) c += (W.follow && s !== s0 ? 0 : W.pair * CC[mode].pair(s - s0, d)) + (ad > 2 ? W.leap * Cm.leap(Math.min(13, ad)) : 0);
+    if (CC) c += (W.follow && s !== s0 ? 0 : ac("pair", CC[mode].pair(s - s0, d))) + (ad > 2 ? ac("leap", Cm.leap(Math.min(13, ad))) : 0);
     else {
-      c += (ad ? W.move * Cm.move(Math.min(13, ad)) : 0) + W.motion * Cm.motion(!ds && !db ? "static" : !ds || !db ? "oblique" : ds === db ? "similar" : "contrary");
-      c += W.held * Cm.held[strong[t] ? "strong" : "weak"](d === 0 ? "held" : "moved");
+      c += (ad ? ac("move", Cm.move(Math.min(13, ad))) : 0) + ac("motion", Cm.motion(!ds && !db ? "static" : !ds || !db ? "oblique" : ds === db ? "similar" : "contrary"));
+      c += ac("held", Cm.held[strong[t] ? "strong" : "weak"](d === 0 ? "held" : "moved"));
     }
     // (the bass and its chord by the metre's beat, against the same on a strong or weak quarter in duple time — the
     // tables the other costs were set on —: nothing in 4/4; in 3/4 the bass and its chord held into beat 2, the bass
     // moving on 3)
     if (W.beat && Cm.beat) {
       const bt = Cm.beat[BEATS[t]], pool = Cm.beat[strong[t] ? "2:s" : "2:w"];
-      if (bt && pool) { const cat = d === 0 ? (a.ch.root === z.ch.root && a.ch.kind === z.ch.kind ? "same" : "held") : ad <= 2 ? "step" : "leap"; c += W.beat * (bt(cat) - pool(cat)); }
+      if (bt && pool) { const cat = d === 0 ? (a.ch.root === z.ch.root && a.ch.kind === z.ch.kind ? "same" : "held") : ad <= 2 ? "step" : "leap"; c += ac("beat", bt(cat) - pool(cat)); }
     }
     // (the bass's move in semitones given the soprano's, as Bach moves it under that step or leap: with it in 10ths and
     // 6ths, against it, by how far — where the soprano moves)
-    if (W.follow && Cm.follow && s !== s0) { const f = Cm.follow[Math.max(-7, Math.min(7, s - s0))]; if (f) c += W.follow * f(Math.max(-12, Math.min(12, d))); }
-    if (a.ki !== z.ki) { const km = keyMove[a.ki][z.ki]; if (km === Infinity) return Infinity; c += W.keys * km; }
-    else c += W.keys * keyMove[a.ki][a.ki];
-    if (W.functions) c += W.functions * fnErrors(a, z);
+    if (W.follow && Cm.follow && s !== s0) { const f = Cm.follow[Math.max(-7, Math.min(7, s - s0))]; if (f) c += ac("follow", f(Math.max(-12, Math.min(12, d)))); }
+    if (a.ki !== z.ki) { const km = keyMove[a.ki][z.ki]; if (km === Infinity) return Infinity; c += ac("keys", km); }
+    else c += ac("keys", keyMove[a.ki][a.ki]);
+    if (W.functions) c += ac("functions", fnErrors(a, z));
     // (a secondary dominant — an applied dominant in the chorale's key — goes to its chord, or stays itself)
     if (W.resolve && a.ch.fnHome && a.ch.fnHome.fn === "A" && !(a.ch.root === z.ch.root && a.ch.kind === z.ch.kind) &&
-        !(a.ch.fnHome.targets || [a.ch.fnHome.target]).includes(z.ch.root)) c += W.resolve;
+        !(a.ch.fnHome.targets || [a.ch.fnHome.target]).includes(z.ch.root)) c += ac("resolve", 1);
     // (the same chord struck again over the same bass: dearer; over a moving bass — I to I6, IV to IV6, where Bach's
     // bass goes by a 3rd — not)
-    if (d === 0 && a.ch.root === z.ch.root && a.ch.kind === z.ch.kind && a.ki === z.ki) c += W.sameChord;
+    if (d === 0 && a.ch.root === z.ch.root && a.ch.kind === z.ch.kind && a.ki === z.ki) c += ac("sameChord", 1);
     // (the leading tone in the bass of a dominant goes up)
-    if (a.ch.fn && a.ch.fn.fn === "D" && mod(a.b - tonicPc(KEYS[a.ki].key), 12) === 11 && d !== 1) c += W.leading;
+    if (a.ch.fn && a.ch.fn.fn === "D" && mod(a.b - tonicPc(KEYS[a.ki].key), 12) === 11 && d !== 1) c += ac("leading", 1);
     // (the cadence: with BACH_CADENCE_STEPS each of the last three steps into the fermata by its own pairs — degrees
     // over the key of the quarter it goes to, a dissonant quarter "x" —; else the last step alone)
     const lab = (x) => (x.dis ? "x" : x.ch.figure), k = n - t;
-    if (CC && CC[mode].steps && k <= 3 && fer[n - 1]) c += (k === 1 ? W.cadence : W.cadenceSteps) * CC[mode].steps[k](`${mod(a.b - tonicPc(K), 12)}:${lab(a)} ${mod(z.b - tonicPc(K), 12)}:${lab(z)}`);
-    else if (fer[t]) c += CC ? W.cadence * CC[mode].cadence(`${mod(a.b - tonicPc(K), 12)}:${a.ch.figure} ${mod(z.b - tonicPc(K), 12)}:${z.ch.figure}`)
-                             : W.end * Cm.end(`${mod(a.b - tonicPc(K), 12)}>${mod(z.b - tonicPc(K), 12)}`);
+    if (CC && CC[mode].steps && k <= 3 && fer[n - 1]) c += ac(k === 1 ? "cadence" : "cadenceSteps", CC[mode].steps[k](`${mod(a.b - tonicPc(K), 12)}:${lab(a)} ${mod(z.b - tonicPc(K), 12)}:${lab(z)}`));
+    else if (fer[t]) c += CC ? ac("cadence", CC[mode].cadence(`${mod(a.b - tonicPc(K), 12)}:${a.ch.figure} ${mod(z.b - tonicPc(K), 12)}:${z.ch.figure}`))
+                             : ac("end", Cm.end(`${mod(a.b - tonicPc(K), 12)}>${mod(z.b - tonicPc(K), 12)}`));
     return c;
   };
   // the backward messages
@@ -485,6 +499,46 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
         });
       }
       return f.reduce((a, v) => lse(a, v), LOG0) - logZ;
+    },
+    /** Learning (with `learn`): what each weight weighs, expected over all bass lines (`free`) and over those of the
+     *  given bass (`clamp`, Bach's), with ln P(bass) — d(−ln P(bass))/dW_k = (clamp_k − free_k) / temp. */
+    stats(bass) {
+      if (!learn) throw new Error("underBridge: stats needs learn: true");
+      if (logZ === LOG0 || bass.length !== n) return null;
+      const expect = (keep) => {
+        // forward and backward over the states kept (all, or the given bass's), then each step's share of what it weighs
+        const F = [states[0].map((a) => (keep(0, a) ? -a.u / T : LOG0))];
+        for (let t = 1; t < n; t++) F.push(states[t].map((z) => {
+          if (!keep(t, z)) return LOG0;
+          let v = LOG0;
+          states[t - 1].forEach((a, i) => { if (F[t - 1][i] === LOG0) return; const c = step(t, a, z); if (c !== Infinity) v = lse(v, F[t - 1][i] - c / T); });
+          return v;
+        }));
+        const B = Array.from({ length: n }, () => null);
+        B[n - 1] = states[n - 1].map((z) => (keep(n - 1, z) ? 0 : LOG0));
+        for (let t = n - 2; t >= 0; t--) B[t] = states[t].map((a, i) => {
+          if (F[t][i] === LOG0) return LOG0;
+          let v = LOG0;
+          states[t + 1].forEach((z, j) => { if (B[t + 1][j] === LOG0) return; const c = step(t + 1, a, z); if (c !== Infinity) v = lse(v, -c / T + B[t + 1][j]); });
+          return v;
+        });
+        const lz = F[n - 1].reduce((u, v) => lse(u, v), LOG0), E = {};
+        const add = (rec, p) => { for (const k in rec) E[k] = (E[k] || 0) + p * rec[k]; };
+        states[0].forEach((a, i) => { if (F[0][i] === LOG0 || B[0][i] === LOG0) return; const p = Math.exp(F[0][i] + B[0][i] - lz); if (p > 1e-9 && a.uf) add(a.uf, p); });
+        for (let t = 1; t < n; t++) states[t].forEach((z, j) => {
+          if (B[t][j] === LOG0) return;
+          states[t - 1].forEach((a, i) => {
+            if (F[t - 1][i] === LOG0) return;
+            const c = step(t, a, z); if (c === Infinity) return;
+            const p = Math.exp(F[t - 1][i] - c / T + B[t][j] - lz); if (p < 1e-9) return;
+            REC = {}; step(t, a, z); const rec = REC; REC = null; add(rec, p);
+          });
+        });
+        return { lz, E };
+      };
+      const fr = expect(() => true), cl = expect((t, z) => z.b === bass[t]);
+      if (cl.lz === LOG0) return null;
+      return { logProb: cl.lz - fr.lz, free: fr.E, clamp: cl.E };
     },
     /** A given bass (Bach's) read as the model reads it: its chords, figures and local keys drawn in proportion to
      *  every way under it (forward messages, then back) — or null where it is outside the model. */
