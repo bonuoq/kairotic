@@ -177,7 +177,8 @@ export const UNDER_VARIANTS = [{ name: "all" }, { name: "no-functions", function
  * [bool] (the cadences; by default the last quarter), costs (tables as under-tables.mjs's, in place of them), continuo
  * (@kairotic/rules' continuo.mjs, or its tables: the chorale thread's costs, read by continuoCosters),
  * weights, variant, temp, keysAt ({quarter: "G major"}: the local key a quarter must be in — Study 71's strategies give
- * Bach's first and last)}. → {possible, logZ, n, draw(r, {lookahead}) → {bass, figures, chords, keys}, logProb(bass)
+ * Bach's first and last), bassAt ({quarter: MIDI}: the bass note a quarter must have — the skeleton of a bass given, its
+ * strong quarters say, the bridge filling the rest)}. → {possible, logZ, n, draw(r, {lookahead}) → {bass, figures, chords, keys}, logProb(bass)
  * (the probability of a given bass line, every chord and key under it summed, the economy aside)}. draw's lookahead
  * (true): each quarter in proportion to every way from it to the end; false, left to right — each quarter by its own
  * cost from the one before alone, the end seen only to keep a way to it open (Study 71: against the bridge).
@@ -188,10 +189,10 @@ export const UNDER_VARIANTS = [{ name: "all" }, { name: "no-functions", function
  *  nearer his than either. Not the default until the listener has heard it: pass `weights: UNDER_HALFWAY`. */
 export const UNDER_HALFWAY = { chord: 0.676, kind: 1.1, vertical: 0.201, dissonance: 0.675, position: 0.783, appliedRoot: 0.618, endCue: 1.497, start: 0.883, pair: 0.462, leap: 2.405, follow: 0.577, beat: 1.05, keys: 0.953, functions: 3.084, resolve: 1.156, sameChord: 1.195, leading: 1.691, cadence: 0.55, cadenceSteps: 0.488 };
 
-export function underBridge({ soprano, key, strong = [], fermata = null, costs = null, continuo = null, weights = {}, variant = "all", temp = 1, min = 3, range = UNDER_RANGE, keysAt = null, meter = null, learn = false }) {
+export function underBridge({ soprano, key, strong = [], fermata = null, costs = null, continuo = null, weights = {}, variant = "all", temp = 1, min = 3, range = UNDER_RANGE, keysAt = null, bassAt = null, meter = null, learn = false }) {
   const V = typeof variant === "string" ? UNDER_VARIANTS.find((v) => v.name === variant) || UNDER_VARIANTS[0] : variant;
   const W = { chord: 0.7, vertical: 0.5, motion: 0.5, move: 1.2, held: 1, end: 1, endChord: 1, keys: 1, start: 1, functions: 3, sameChord: 0.7, leading: 2, economy: 1,
-              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, beat: 1, follow: 0, endCue: 2, ...weights };
+              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, beat: 1, follow: 0, endCue: 2, mstep: 0, third: 0, wide: 0, par36: 0, ...weights };
   if (V.functions === 0) { W.functions = 0; W.resolve = 0; }
   if (V.economy === 0) W.economy = 0;
   const tables = costs || UNDER_TABLES;
@@ -325,6 +326,7 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
         if (!tone && !canDis) continue;
         for (let b = range[0]; b <= range[1]; b++) {
           if (mod(b, 12) !== ch.bass || s - b < 3 || s - b > 36) continue;
+          if (bassAt && bassAt[t] != null && b !== bassAt[t]) continue;
           let dis = null;
           if (!tone) {
             const interval = generic(s, b, KEYS[ki].key), c = disCost(sm, interval, strong[t] ? "strong" : "weak");
@@ -405,6 +407,12 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
     }
     // (the bass's move in semitones given the soprano's, as Bach moves it under that step or leap: with it in 10ths and
     // 6ths, against it, by how far — where the soprano moves)
+    // (what the listener hears, each a weight of its own — 0 unless set or learnt: the bass's move by a step, a 3rd or past
+    // it (held the baseline); the bass moving with
+    // the soprano in parallel 3rds, 6ths or 10ths. As features of their own, learnt weights bring their rates to Bach's)
+    if (ad > 4) c += ac("wide", 1); else if (ad >= 3) c += ac("third", 1); else if (ad >= 1) c += ac("mstep", 1);
+    if (ds && db && ds === db) { const i0 = mod(s0 - a.b, 12), i1 = mod(s - z.b, 12), imp = (i) => i === 3 || i === 4 || i === 8 || i === 9;
+      if (imp(i0) && imp(i1) && Math.abs(i0 - i1) <= 1) c += ac("par36", 1); }
     if (W.follow && Cm.follow && s !== s0) { const f = Cm.follow[Math.max(-7, Math.min(7, s - s0))]; if (f) c += ac("follow", f(Math.max(-12, Math.min(12, d)))); }
     if (a.ki !== z.ki) { const km = keyMove[a.ki][z.ki]; if (km === Infinity) return Infinity; c += ac("keys", km); }
     else c += ac("keys", keyMove[a.ki][a.ki]);
@@ -505,13 +513,16 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
     stats(bass) {
       if (!learn) throw new Error("underBridge: stats needs learn: true");
       if (logZ === LOG0 || bass.length !== n) return null;
+      // (each step's cost computed once and kept — the forward, backward and expectation passes read it)
+      const CS = [null];
+      for (let t = 1; t < n; t++) CS.push(states[t].map((z) => Float64Array.from(states[t - 1], (a) => step(t, a, z))));
       const expect = (keep) => {
         // forward and backward over the states kept (all, or the given bass's), then each step's share of what it weighs
         const F = [states[0].map((a) => (keep(0, a) ? -a.u / T : LOG0))];
-        for (let t = 1; t < n; t++) F.push(states[t].map((z) => {
+        for (let t = 1; t < n; t++) F.push(states[t].map((z, j) => {
           if (!keep(t, z)) return LOG0;
-          let v = LOG0;
-          states[t - 1].forEach((a, i) => { if (F[t - 1][i] === LOG0) return; const c = step(t, a, z); if (c !== Infinity) v = lse(v, F[t - 1][i] - c / T); });
+          let v = LOG0; const cj = CS[t][j];
+          for (let i = 0; i < cj.length; i++) { if (F[t - 1][i] === LOG0 || cj[i] === Infinity) continue; v = lse(v, F[t - 1][i] - cj[i] / T); }
           return v;
         }));
         const B = Array.from({ length: n }, () => null);
@@ -519,7 +530,7 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
         for (let t = n - 2; t >= 0; t--) B[t] = states[t].map((a, i) => {
           if (F[t][i] === LOG0) return LOG0;
           let v = LOG0;
-          states[t + 1].forEach((z, j) => { if (B[t + 1][j] === LOG0) return; const c = step(t + 1, a, z); if (c !== Infinity) v = lse(v, -c / T + B[t + 1][j]); });
+          for (let j = 0; j < states[t + 1].length; j++) { if (B[t + 1][j] === LOG0) continue; const c = CS[t + 1][j][i]; if (c !== Infinity) v = lse(v, -c / T + B[t + 1][j]); }
           return v;
         });
         const lz = F[n - 1].reduce((u, v) => lse(u, v), LOG0), E = {};
@@ -527,12 +538,12 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
         states[0].forEach((a, i) => { if (F[0][i] === LOG0 || B[0][i] === LOG0) return; const p = Math.exp(F[0][i] + B[0][i] - lz); if (p > 1e-9 && a.uf) add(a.uf, p); });
         for (let t = 1; t < n; t++) states[t].forEach((z, j) => {
           if (B[t][j] === LOG0) return;
-          states[t - 1].forEach((a, i) => {
-            if (F[t - 1][i] === LOG0) return;
-            const c = step(t, a, z); if (c === Infinity) return;
-            const p = Math.exp(F[t - 1][i] - c / T + B[t][j] - lz); if (p < 1e-9) return;
-            REC = {}; step(t, a, z); const rec = REC; REC = null; add(rec, p);
-          });
+          const cj = CS[t][j];
+          for (let i = 0; i < cj.length; i++) {
+            if (F[t - 1][i] === LOG0 || cj[i] === Infinity) continue;
+            const p = Math.exp(F[t - 1][i] - cj[i] / T + B[t][j] - lz); if (p < 1e-9) continue;
+            REC = {}; step(t, states[t - 1][i], z); const rec = REC; REC = null; add(rec, p);
+          }
         });
         return { lz, E };
       };
