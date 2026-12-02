@@ -15,10 +15,43 @@
   them, a vowel held on a new note written apart (`ni-~i`), the silence after each phrase. Verses 1–4 lie in ritsu (yo)
   on A, 5–6 a fifth higher, all but six notes; every verse ends falling a fourth. Study 74's pitch notation reads an
   octave below (`a,2`: A3).
+- **Study 74 · aoidos: a style's own hard rules** (#536). A style (or aoidos's spec) may now change the engine's hard
+  rules, `rules: {id: {…}}` (`RULES`): their parameters — `melisma {notes, within}`, `final {degrees, approach}`,
+  `start {degrees}` —, a rule `{off: true}`, gone, or `{soft: true}`, no longer a rule but a cost when broken,
+  `rule-<id>`, weighing `RULE_WEIGHT` (8, as a rule weighs until a corpus says otherwise; `{soft: w}` for another).
+  `style.mjs`'s fit starts such a weight at `RULE_WEIGHT`, so a corpus can learn how far it leaves a rule. Without
+  rules, the engine's, unchanged (the Greek style's numbers the same). Study 77's aoidos test seeds the engine with its
+  own option (`r`), as it meant to.
+- **One count of the bass's moves** (#353, the review thread: the engine's bass had been given as stepping 40.5, 44.7,
+  45.1 and 49.9% the same day — different denominators, different points of the pipeline). Study 63's `under.mjs`:
+  `bassMovesOf(...basses)` — over the bass at the quarter (the bridge's draw, `realize`'s and `eighthsOf`'s alike: the
+  eighths leave the quarters as they are), every move from a quarter to the next, the held ones too, in four classes by
+  semitones (held 0, step 1–2, 3rd 3–4, wider 5+), counts and shares of all moves. `tools/under-measure.mjs` counts by
+  it. Study 76's copy synced, for the screen and the matching to count by it too.
+- **Study 71: where the bass goes, or how it moves — a deck fixed before it is heard** (#353, the review thread's
+  skeleton arm, on #581's `bassAt`). Study 76: `realize` takes `bassAt`; `bachBassAt(phrase, "strong" | "weak")` gives
+  Bach's bass on the strong quarters (the skeleton, the bridge filling the weak) or on the weak ones. The screen over
+  150 held-out phrases sees no difference (AUC: the engine 0.80, skeleton 0.84, weak 0.80; the skeleton's bass steps
+  as Bach's, 39.7% of its moves against his 39.1%, the engine's 49.9%). `deck-skeleton.json`, "fixed: 120 pairs ·
+  where the bass goes, or how" on the page: `continuo`, `continuo-skeleton`, `continuo-weak`, `bach-bass`, 30 of each
+  and 8 controls of each kind; one session of 120 answered pairs (40 a variant on the page).
 - **Study 74 · aoidos: Bekku's rests in the page** (#536). aoidos keeps a reading's rests out of the melody's beats
   (`restAfter`); the page now puts them back in time — the sheet (24 slots for the haiku, each line a bar of eight),
   the tone and the voice's notes, the comes and the aulos, and the MEI export (a rest after each line's last mora) —, so
   the haiku keeps Bekku's metre: two morae a beat, four beats a line.
+- **The bass given on some quarters, and the moves the listener hears as weights of their own** (#353: the fixed deck
+  says it is the bass — `continuo` found 26 of 40, `bach-bass` 9 of 40 —; the review thread's two follow-ups). Study 63's
+  `under.mjs`: `bassAt` ({quarter: MIDI}) fixes the bass a quarter must have, as `keysAt` fixes its key — Study 76's
+  `continuo-skeleton` (Bach's bass on the strong quarters, the bridge filling the rest) can be drawn with it; features
+  of their own for the bass's move by a step, a 3rd or past it (`mstep`, `third`, `wide`, held the baseline) and for
+  parallel 3rds/6ths/10ths with the soprano (`par36`), all 0 unless set or learnt; `stats` keeps each step's cost once
+  (about twice as fast). `tools/under-learn.mjs`: two worker threads, signed weights for the costs that are differences
+  or signs (`beat`, `endCue`, `appliedRoot`) and for the new features, `LEARN_ONLY`, an L2 penalty centred on the
+  weights set by ear. Matching the four features' rates to Bach's on the tuning set (two Newton steps on their
+  expectations — the condition of the likelihood's optimum for a feature of its own) gives, held out, steps 36.6–39.3%
+  (Bach 35.6; now 40.5), 3rds 27.4–29.8 (25.1; now 21.3), wider 22.4–22.7 (29.4; now 25.5), parallel 3rds/6ths/10ths
+  14.3–15.7 (11.6; now 12.1), Bach's bass 2.46–2.47 bits a note: not yet right, so not the default. Study 76's copy
+  synced.
 - **The ottava lens: a very wide range on up to four staves** (discussion #380). `(lens :b3 :ottava)`: a treble staff
   an octave up (8va), the treble, the bass, a bass staff an octave down (8vb), in a brace, only those used (Liszt,
   Ligeti, Crumb). Each voice lives on the staff most of its notes suit best; a beat that needs `{:ledgers 2}` or more

@@ -8,7 +8,7 @@
 // key under it summed), and the shapes Bach's tables count (figures, motion with the soprano, leaps and steps, the
 // cadence's bass).
 import { readFileSync } from "node:fs";
-import { underBridge, isHeldOut, figureOf, beatsOf } from "../kairotic/under.mjs";
+import { underBridge, isHeldOut, figureOf, beatsOf, bassMovesOf } from "../kairotic/under.mjs";
 import { chordOf, functionOf } from "../kairotic/functions.mjs";
 import { KIND_INTERVALS } from "../kairotic/under.mjs";
 import * as CONTINUO from "../../../packages/rules/assets/continuo.mjs";
@@ -35,7 +35,8 @@ const add = (st, S, B, figs, key) => {
     const ds = Math.sign(S[t] - S[t - 1]), db = Math.sign(B[t] - B[t - 1]), d = Math.abs(B[t] - B[t - 1]);
     const m = !ds && !db ? "static" : !ds || !db ? "oblique" : ds === db ? "similar" : "contrary";
     st.motion[m] = (st.motion[m] || 0) + 1; st.moves++;
-    if (d === 0) st.held++; else if (d <= 2) st.steps++; else { st.leaps++; if (d <= 4) st.thirds++; }
+    // (held, steps, 3rds, wider: bassMovesOf's classes — the one count, under.mjs)
+    { const mv = bassMovesOf([B[t - 1], B[t]]); st.held += mv.held; st.steps += mv.step; st.leaps += mv.third + mv.wider; st.thirds += mv.third; }
     if (d > 4) st.wide++;
     // (both moving: in parallel 3rds, 6ths or 10ths — the same imperfect consonance before and after, the same way)
     if (ds && db) { st.both++; const i0 = ((S[t - 1] - B[t - 1]) % 12 + 12) % 12, i1 = ((S[t] - B[t]) % 12 + 12) % 12, imp = (i) => [3, 4, 8, 9].includes(i);
