@@ -481,6 +481,9 @@
         lensed (when lens-spec (lens/through tagged lens-spec))
         tree (if lensed (o/over-attrs lensed [:voices] dissoc ::ix) tree0)
         order (when lensed (mapv (comp ::ix mt/attrs) (o/view lensed :voices)))
+        ;; a lens that added voices (an ottava staff's silent one) does not line up with the tree: it is kept whole
+        added? (and order (not (every? some? order)))
+        order (when-not added? order)
         lens-keys [:cross]
         {:keys [mei]} (mt/->mei tree "k-")
         doc (.parseFromString (js/DOMParser.) mei "application/xml")
@@ -501,8 +504,9 @@
         rests (vec (mapcat (fn [vi v] (map (fn [[mi b a]] [vi mi b a]) (rest-extras v))) (range) voices))
         ext (cond-> {:kairotic 1 :voices (if order (mapv own order) (mapv mt/attrs voices)) :notes notes}
               order (assoc :lens {:spec (lens/spec lens-spec) :order order})
+              added? (assoc :lens {:spec (lens/spec lens-spec)})
               ;; a lens that merged voices into chords: the notes no longer line up with the tree's, which is kept whole
-              (and order (not same?)) (assoc :tree tree0)
+              (or added? (and order (not same?))) (assoc :tree tree0)
               (seq rests) (assoc :rests rests)
               (not= rtag :voice) (assoc :root-tag rtag :root rattrs))]
     ;; MEI's own gestural attributes, as a mirror of the EDN (what other software can read)
@@ -547,10 +551,17 @@
 
 ;; ───────── a MEI's layout, as a fixed lens (discussion #380) ─────────
 
-(defn- clef-name [el]
-  (let [shape (at el "shape") line (at el "line") dis (at el "dis")]
-    (when shape
-      (str shape (when-not (= line ({"G" "2" "F" "4" "C" "3"} shape)) line) (when (and (= shape "G") (= dis "8")) "8")))))
+(defn- clef-of
+  "A clef as kairotic.mt names it (\"G\", \"F\", \"C3\", \"G8\", \"G8va\", \"F8vb\" …) from its shape, line, dis, dis.place."
+  [shape line dis place]
+  (when shape
+    (str shape (when (and line (not= line ({"G" "2" "F" "4" "C" "3"} shape))) line)
+         (when dis
+           (cond (and (= shape "G") (= dis "8") (not= place "above")) "8"
+                 (= place "above") (str dis (if (= dis "15") "ma" "va"))
+                 :else (str dis (if (= dis "15") "mb" "vb")))))))
+
+(defn- clef-name [el] (clef-of (at el "shape") (at el "line") (at el "dis") (at el "dis.place")))
 
 (defn <-mei+lens
   "A MEI text as a tree and the lens its layout is: [tree lens]. A MEI written through a lens (->mei tree lens) gives
@@ -595,9 +606,7 @@
                           [id s]))
             ;; the clefs: where a staff's clef is not its first one, measure by measure (a clef holds until the next)
             base (into {} (map (fn [d] [(at d "n") (or (some-> (first (all d "clef")) clef-name)
-                                                       (let [shape (at d "clef.shape") line (at d "clef.line")]
-                                                         (when shape (str shape (when-not (= line ({"G" "2" "F" "4" "C" "3"} shape)) line)
-                                                                          (when (and (= shape "G") (= (at d "clef.dis") "8")) "8")))))])
+                                                       (clef-of (at d "clef.shape") (at d "clef.line") (at d "clef.dis") (at d "clef.dis.place")))])
                                defs))
             clefs (loop [ms (map-indexed vector (all doc "measure")) cur base acc {}]
                     (if-let [[j m] (first ms)]

@@ -63,7 +63,7 @@
             (:clef (first (filter #(= "tenor" (:voice %)) (:voices (lens/layout hinted))))) "F"))
     (t/eq "a melody without voices is left as it is" (lens/through "c4 e4 g4" :closed) "c4 e4 g4")
     (t/eq "clefs by range: a soprano, a tenor, a bass" (mapv lens/clef-by-range [[72 74 76] [55 57 59 62] [40 43 48]]) ["G" "G8" "F"])
-    (t/is "an unknown lens says which there are" (try (lens/spec :ottava) false (catch :default e (boolean (re-find #":closed" (.-message e))))))))
+    (t/is "an unknown lens says which there are" (try (lens/spec :partitura) false (catch :default e (boolean (re-find #":closed" (.-message e))))))))
 
 (def invention
   ;; the right hand runs down into the left hand's register for a beat; the left hand climbs for one note only
@@ -196,3 +196,30 @@
       (t/eq "... its clef changes kept" (:clefs p) {"lower" {1 "G" 2 "G"}})
       (t/eq "... and written again" (mapv (comp :clef mt/attrs) (o/view (lens/through t [k p]) [[:voice 1] :measures])) [nil "G" "G" nil]))
     (t/eq "a MEI on one staff: the open score" (second (mei/<-mei+lens (strip-ext (mei/->mei [:voice "c4 d4"])))) nil)))
+
+(def wide
+  ;; the right hand at home in the treble, up into the eighth octave in measure 3; the left hand down to C1
+  [:par
+   [:voice {:name "right"}
+    [:measure {:meter [4 4]} "c5/1 e5 g5 c5"] [:measure {:meter [4 4]} "c5/1 e5 g5 c5"] [:measure {:meter [4 4]} "c6/1 g6 c7 g6"]]
+   [:voice {:name "left"}
+    [:measure {:meter [4 4]} "c3/1 e3 g3 c3"] [:measure {:meter [4 4]} "c3/1 e3 g3 c3"] [:measure {:meter [4 4]} "c1/1 g1 c2 g1"]]])
+
+(t/run! "lenses: ottava staves for a very wide range"
+  (fn []
+    (let [w (lens/through wide :ottava)
+          staves (fn [w] (mapv (fn [v] (let [a (mt/attrs v)] [(or (:staff a) (:name a)) (:clef a) (boolean (:silent a))])) (o/view w :voices)))
+          crossed (fn [w] (frequencies (keep (comp :cross mt/attrs) (o/view w [:notes]))))
+          mei (:mei (mt/->mei w "o-"))]
+      (t/eq "four staves from the top: 8va (silent, for the high notes), treble, bass, 8vb (silent)"
+            (staves w) [["8va" "G8va" true] ["upper" "G" false] ["lower" "F" false] ["8vb" "F8vb" true]])
+      (t/eq "... the third measure's notes drawn on the ottava staves" (crossed w) {"8va" 4 "8vb" 4})
+      (t/is "... in the MEI: four staves in a brace, the ottava clefs, space where they are empty"
+            (and (= 4 (count (re-seq #"<staffDef " mei))) (re-find #"symbol=\"brace\"" mei)
+                 (re-find #"clef.shape=\"G\" clef.line=\"2\" clef.dis=\"8\" clef.dis.place=\"above\"" mei)
+                 (re-find #"clef.shape=\"F\" clef.line=\"4\" clef.dis=\"8\" clef.dis.place=\"below\"" mei)
+                 (re-find #"<mSpace " mei)))
+      (t/eq "... only the staves used: without the low notes, no 8vb"
+            (mapv first (staves (lens/through (o/put wide [[:voice "left"] [:measures 3]] [:measure {:meter [4 4]} "c3/4"]) :ottava))) ["8va" "upper" "lower"])
+      (t/eq "... and the MEI through it reads back as the tree (kept whole)" (mei/<-mei (mei/->mei wide :ottava)) wide)
+      (t/eq "clefs named for the ottavas" (mapv mt/clef-parse ["G8" "G8va" "G15ma" "F8vb" "F"]) [["G" 2 "8" "below"] ["G" 2 "8" "above"] ["G" 2 "15" "above"] ["F" 4 "8" "below"] ["F" 4 nil nil]]))))
