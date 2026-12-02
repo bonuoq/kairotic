@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Study 71: a deck fixed before it is heard** (#353, the review thread). `deck-fixed.json`, "fixed: 80 pairs · the
+  engine against Bach's bass" on the page: the engine as it stands (#569, #570, #571) against Bach's own bass under
+  our inner voices, 40 of each and 8 controls of each kind; one session of 80 answered pairs, analysed with the
+  earlier ones (strategy, engine version and the screen's probability as covariates). Study 76's `eighthsOf` takes
+  `typical` (the draw nearest that many bits a note): tried, no draw of ours comes under Bach's 3.06, so the fewest
+  stays.
 - **A screen before the ear; the upper voices as close as Bach's** (#353, the review thread's suggestions). Study 76:
   `screen.mjs` reads a four-part phrase as 21 measures (bits a note of each lower line under the judge of lines,
   eighths, rising chromatic notes by voice, the bass's leaps and steps, the outer voices' motion, voices moving
