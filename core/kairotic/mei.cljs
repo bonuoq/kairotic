@@ -545,6 +545,73 @@
     (let [s (.serializeToString (js/XMLSerializer.) doc)]
       (if (str/starts-with? s "<?xml") s (str "<?xml version=\"1.0\" encoding=\"UTF-8\"?>" s))))))
 
+;; ───────── a MEI's layout, as a fixed lens (discussion #380) ─────────
+
+(defn- clef-name [el]
+  (let [shape (at el "shape") line (at el "line") dis (at el "dis")]
+    (when shape
+      (str shape (when-not (= line ({"G" "2" "F" "4" "C" "3"} shape)) line) (when (and (= shape "G") (= dis "8")) "8")))))
+
+(defn <-mei+lens
+  "A MEI text as a tree and the lens its layout is: [tree lens]. A MEI written through a lens (->mei tree lens) gives
+   that lens back, as it was. A MEI made elsewhere on two staves keeps its edition as a fixed lens: the grand staff
+   when they are in a brace, the closed score otherwise, each note's staff (its cross-staff notes included) in :at and
+   its clef changes in :clefs ({:fixed {:from \"mei\"}}); its notes get their xml:id as :id, which :at points at. Any
+   other MEI: [tree nil] (the open score)."
+  [text]
+  (let [t (<-mei text)
+        doc (.parseFromString (js/DOMParser.) text "application/xml")
+        ext (read-ext doc)
+        defs (all doc "staffDef")]
+    (cond
+      (get-in ext [:lens :spec]) [t (get-in ext [:lens :spec])]
+      (not= 2 (count defs)) [t nil]
+      :else
+      (let [brace? (some (fn [g] (= "brace" (at g "symbol"))) (all doc "staffGrp"))
+            {:keys [measures]} (segments doc)
+            vkeys (vec (sort-by (fn [[st ly]] [(js/parseInt st 10) (js/parseInt ly 10)]) (distinct (mapcat (comp keys :voices) measures))))
+            upper (max 1 (count (filter (fn [[st]] (= "1" st)) vkeys)))
+            k (if brace? :grand :closed)
+            ;; the notes (a chord by its first note) drawn on another staff: xml:id → staff n
+            first-of (into {} (for [c (all doc "chord")] [(at c "xml:id") (some (fn [x] (when (= "note" (lname x)) (at x "xml:id"))) (el-kids c))]))
+            crossed (into {} (for [x (concat (all doc "note") (all doc "chord")) :let [st (at x "staff")] :when st]
+                               [(get first-of (at x "xml:id") (at x "xml:id")) st]))
+            ;; every note its xml:id as :id, unless it has one
+            t (letfn [(go [n] (if (and (vector? n) (= :note (first n)))
+                                (let [a (if (map? (second n)) (second n) {})]
+                                  (if (or (:id a) (nil? (:mei-id (meta n)))) n
+                                      (with-meta (into [:note (assoc a :id (:mei-id (meta n)))] (subvec n (if (map? (second n)) 2 1))) (meta n))))
+                                (node-map n go)))]
+                (go t))
+            sp0 [k {:upper (min upper (max 1 (dec (count vkeys))))}]
+            names (mapv :name (:staves (lens/layout t sp0)))
+            staff-name (fn [st] (get names (dec (js/parseInt st 10))))
+            mei-id (fn [n] (if (= :chord (mt/tag n)) (some (fn [x] (when (= :note (mt/tag x)) (:mei-id (meta x)))) (mt/kids n)) (:mei-id (meta n))))
+            placed (into {} (for [[i p] (map-indexed vector (o/paths t :voices))
+                              :let [[st] (get vkeys i)]
+                              n (o/view t (into p [[:where (fn [n] (#{:note :chord} (mt/tag n)))]]))
+                              :let [id (lens/event-id n) s (staff-name (get crossed (mei-id n) st))]
+                              :when (and (some? id) s)]
+                          [id s]))
+            ;; the clefs: where a staff's clef is not its first one, measure by measure (a clef holds until the next)
+            base (into {} (map (fn [d] [(at d "n") (or (some-> (first (all d "clef")) clef-name)
+                                                       (let [shape (at d "clef.shape") line (at d "clef.line")]
+                                                         (when shape (str shape (when-not (= line ({"G" "2" "F" "4" "C" "3"} shape)) line)
+                                                                          (when (and (= shape "G") (= (at d "clef.dis") "8")) "8")))))])
+                               defs))
+            clefs (loop [ms (map-indexed vector (all doc "measure")) cur base acc {}]
+                    (if-let [[j m] (first ms)]
+                      (let [now (reduce (fn [cur stf] (if-let [c (some-> (last (all stf "clef")) clef-name)] (assoc cur (at stf "n") c) cur))
+                                        cur (filter (fn [x] (= "staff" (lname x))) (el-kids m)))
+                            ;; the clef at the start of the bar: what held before it, or one written first in it
+                            start (reduce (fn [st stf] (if-let [c (some-> (first (all stf "clef")) clef-name)] (assoc st (at stf "n") c) st))
+                                          cur (filter (fn [x] (= "staff" (lname x))) (el-kids m)))
+                            acc (reduce (fn [acc [n c]] (if (and c (not= c (get base n)) (staff-name n)) (assoc-in acc [(staff-name n) j] c) acc)) acc start)]
+                        (recur (rest ms) now acc))
+                      acc))]
+        [t [k (cond-> {:upper (:upper (second sp0)) :at placed :fixed {:from "mei"}}
+                (seq clefs) (assoc :clefs clefs))]]))))
+
 ;; ───────── tree → line ─────────
 
 (defn tree->line

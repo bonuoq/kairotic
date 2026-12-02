@@ -281,6 +281,31 @@
                         [] vs)]
      {:lens sp :voices vs :staves staves})))
 
+;; ───────── hand corrections, and what to review ─────────
+
+(defn- event-midi [n]
+  (if (= :chord (mt/tag n))
+    (let [ms (keep (fn [k] (when (= :note (mt/tag k)) (mt/midi-of (mt/attrs k)))) (mt/kids n))] (when (seq ms) (/ (reduce + ms) (count ms))))
+    (mt/midi-of (mt/attrs n))))
+
+(defn- kept-at
+  "A lens's corrections ({:at {id staff}}) on the staves it has."
+  [m vs]
+  (let [staves (set (map :staff vs))]
+    (into {} (for [[id s] (:at m) :when (contains? staves (str s))] [id (str s)]))))
+
+(declare event-id)
+
+(defn- out-of-range?
+  "Whether a note (or chord) put on a staff by :at needs three or more ledger lines there and fewer on another of the
+   lens's staves: edited out of its staff's range since it was put there."
+  [vs at n]
+  (when-let [s (get at (event-id n))]
+    (let [clefs (into {} (map (juxt :staff :clef) vs)) mid (event-midi n) c (get clefs s)]
+      (when (and mid (get staff-lines c))
+        (let [h (ledgers c mid)]
+          (and (>= h 3) (some (fn [c2] (and (get staff-lines c2) (< (ledgers c2 mid) h))) (vals clefs))))))))
+
 (defn event-id
   "The :id a note or a chord goes by for a lens: its own, or (a chord) its first note's."
   [n]
@@ -334,15 +359,27 @@
                                  t (crossings (o/get-in-node t p) clef lmax (or (second (get changes staff)) #{})))))
                      t vs)
              t)
-         ;; the hand corrections (and a fixed lens's places): a note, or the chord it begins, on the staff :at says
-         staves (set (map :staff vs))
-         at (into {} (for [[id s] (:at m) :when (contains? staves (str s))] [id (str s)]))
+         ;; the hand corrections (and a fixed lens's places): a note, or the chord it begins, on the staff :at says — unless
+         ;; it was edited out of that staff's range (to review: placed as the live lens would); in a fixed lens, a note
+         ;; it did not fix (added later) goes where the fixed ones of its beat went, if any
+         at (kept-at m vs)
          t (if (seq at)
              (reduce (fn [t {:keys [i staff]}]
-                       (let [p (nth ps i)]
-                         (o/over t (into p [[:where (fn [n] (and (#{:note :chord} (mt/tag n)) (contains? at (event-id n))))]])
-                                 (fn [n] (let [s (get at (event-id n))]
-                                           (mt/update-attrs n (fn [a] (if (= s staff) (dissoc a :cross) (assoc a :cross s)))))))))
+                       (let [p (nth ps i)
+                             evs (mapv (fn [e] (let [n (o/get-in-node t (into p (:path e)))] (assoc e :id (event-id n) :node n))) (events (o/get-in-node t p)))
+                             placed-at (fn [e] (when (and (some? (:id e)) (contains? at (:id e)) (not (out-of-range? vs at (:node e)))) (get at (:id e))))
+                             fixed? (:fixed m)
+                             by-group (group-by :group evs)
+                             review? (fn [e] (and (some? (:id e)) (contains? at (:id e)) (out-of-range? vs at (:node e))))
+                             where (fn [e] (or (placed-at e)
+                                               (when (and fixed? (not (review? e)))
+                                                 (let [ss (keep placed-at (get by-group (:group e)))]
+                                                   (when (seq ss) (key (apply max-key val (frequencies ss))))))))]
+                         (reduce (fn [t e] (if-let [s (where e)]
+                                             (o/update-in-node t (into p (:path e))
+                                                               (fn [n] (mt/update-attrs n (fn [a] (if (= s staff) (dissoc a :cross) (assoc a :cross s))))))
+                                             t))
+                                 t evs)))
                      t vs)
              t)
          ;; voices moving together, on a staff that holds more than two, as chords
@@ -408,3 +445,15 @@
                :let [id (event-id n)]
                :when (and (some? id) (not (contains? at id)))]
            id))))
+
+(defn review
+  "The notes (and chords) a lens's corrections put on a staff that has since become wrong for them — edited out of its
+   range (three or more ledger lines there, fewer on another staff): by :id. The lens places them as if they were new."
+  [t lens]
+  (let [[k m] (spec lens)
+        t (mt/expand t)
+        vs (:voices (layout t [k m]))
+        at (kept-at m vs)]
+    (vec (for [n (o/view t [[:where (fn [n] (#{:note :chord} (mt/tag n)))]])
+               :when (out-of-range? vs at n)]
+           (event-id n)))))

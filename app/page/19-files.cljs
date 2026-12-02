@@ -295,18 +295,24 @@
      (download-bytes! (.encode (js/TextEncoder.) m) nm)
      nm)))
 
-(defn music->tree
-  "Promise of the tree of a MEI or MusicXML text (MusicXML through Verovio)."
+(defn music->tree+lens
+  "Promise of [tree lens] of a MEI or MusicXML text (MusicXML through Verovio): the lens its layout is (#380), nil the
+   open score (mei/<-mei+lens)."
   [text]
   (js/Promise.
    (fn [res rej]
      (try
        (if (mei/musicxml? text)
          (-> (.-kairoticVerovio js/window)
-             (.then (fn [tk] (res (mei/<-mei (mei/musicxml->mei tk text)))))
+             (.then (fn [tk] (res (mei/<-mei+lens (mei/musicxml->mei tk text)))))
              (.catch rej))
-         (res (mei/<-mei text)))
+         (res (mei/<-mei+lens text)))
        (catch :default e (rej e))))))
+
+(defn music->tree
+  "Promise of the tree of a MEI or MusicXML text (MusicXML through Verovio)."
+  [text]
+  (.then (music->tree+lens text) first))
 
 (defn place-tree!
   "A tree into tree box id, or into a new tree box at x y (as (box \"tree\" x y) and (tree! id t) would)."
@@ -319,8 +325,12 @@
   "A .mei or MusicXML file (or a .mei.txt, as claude.ai saves one) into tree box id (or a new one at x y)."
   [f id x y]
   (-> (.text f)
-      (.then music->tree)
-      (.then (fn [t] (let [b (place-tree! t id x y)] (repl-print! "out" (esc (str "; " (.-name f) " → " b " · " (mt/summary t)))))))
+      (.then music->tree+lens)
+      ;; the tree, and the layout the file brought as the box's lens (a fixed one, for a MEI made elsewhere)
+      (.then (fn [[t sp]] (let [b (place-tree! t id x y)]
+                            (when-let [l (sane-lens sp)] (dispatch! [:lens b l]))
+                            (repl-print! "out" (esc (str "; " (.-name f) " → " b " · " (mt/summary t)
+                                                         (when (sane-lens sp) (str " · " (lens-status b)))))))))
       (.catch (fn [e] (repl-print! "err" (esc (str "Could not read " (.-name f) ": " (or (.-message e) e))))))))
 
 ;; (a .mei.txt is a MEI saved on claude.ai, which offers .txt but not .mei — as the studies' exports are)

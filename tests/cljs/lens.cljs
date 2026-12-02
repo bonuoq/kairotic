@@ -2,7 +2,8 @@
 ;; Kairotic · tests · optics and lenses (kairotic.optics, kairotic.lens; discussion #380): paths into a tree that read
 ;; and change a part of it, and the open and closed scores of one tree
 (ns kairotic.test.lens
-  (:require [kairotic.optics :as o]
+  (:require [clojure.string :as str]
+            [kairotic.optics :as o]
             [kairotic.mei :as mei]
             [kairotic.lens :as lens]
             [kairotic.mt :as mt]
@@ -149,13 +150,13 @@
             (crossed (lens/through invention [:grand {:at {:lone "lower" :x1 "upper"}}])) [[:x2 "lower"] [:lone "lower"]])
       (let [t (mei/ensure-ids invention)
             [k m :as fixed] (lens/fix t :grand 7)
-            ;; edited after fixing: x1 an octave up (the live lens would not cross it), the last note a new low one
+            ;; edited after fixing: x1 up a third (still on its staff), the last note a new low one
             t2 (-> t
-                   (o/over-attrs [[:id :x1]] assoc :pitch "a4")
+                   (o/over-attrs [[:id :x1]] assoc :pitch "c4")
                    (o/over [[:voice "right"] :measures] (fn [mm] (mt/with-kids mm (conj (vec (butlast (mt/kids mm))) [:note {:pitch "e3" :dur 1 :id "new"}])))))]
         (t/eq "fix: every note's staff, by :id, with the step it was fixed at"
               [k (:fixed m) (count (:at m)) (get (:at m) :x1) (get (:at m) :lone)] [:grand {:step 7} 11 "lower" "upper"])
-        (t/eq "... edited, the notes it fixed keep their place (x1, an octave up, still below); a note added later is placed live"
+        (t/eq "... edited, the notes it fixed keep their place (x1, a third up, still below); a note added later on its own is placed live"
               (crossed (lens/through t2 fixed)) [[:x1 "lower"] [:x2 "lower"] ["new" "lower"]])
         (t/eq "... and it says which notes it did not fix" (lens/unfixed t2 fixed) ["new"])))
     (let [t (mei/ensure-ids climbing)
@@ -165,3 +166,33 @@
       (t/eq "a fixed lens keeps its clef changes" (:clefs (second fixed)) {"lower" {1 "G" 2 "G"}})
       (t/eq "... and writes them though the tree changed" (mapv (comp :clef mt/attrs) (o/view (lens/through t2 fixed) [[:voice "left"] :measures])) [nil "G" "G" nil])
       (t/eq "... where the live lens would not" (mapv (comp :clef mt/attrs) (o/view (lens/through t2 :grand) [[:voice "left"] :measures])) [nil nil nil nil]))))
+
+(defn strip-ext "A MEI as if made elsewhere: without Kairotic's EDN." [m] (str/replace m #"<extMeta[\s\S]*?</extMeta>" ""))
+
+(t/run! "lenses: what a fixed lens does with edits, and a MEI's layout as a fixed lens"
+  (fn []
+    (let [crossed (fn [w] (vec (for [n (o/view w [:notes]) :when (:cross (mt/attrs n))] [(:id (mt/attrs n)) (:cross (mt/attrs n))])))
+          t (mei/ensure-ids invention)
+          fixed (lens/fix t :grand 7)
+          ;; beat 3 of the right hand gets a new low note between its two fixed ones (c5 and the lone a3, both above)
+          t2 (o/over t [[:voice "right"] :measures] (fn [mm] (mt/with-kids mm (let [ks (vec (mt/kids mm))]
+                                                                                (vec (concat (subvec ks 0 4) [[:note {:pitch "c5" :dur 0.25 :id "c5"}] [:note {:pitch "b3" :dur 0.25 :id "nb"}]] (subvec ks 5)))))))
+          t2 (o/over-attrs t2 [[:id "c5"]] dissoc :id)
+          out (o/over-attrs t [[:id :x1]] assoc :pitch "a4")]
+      (t/eq "a note added among fixed ones goes where they went (b3, alone it would cross, stays above with them)"
+            (filterv (fn [[id]] (= "nb" id)) (crossed (lens/through t2 fixed))) [])
+      (t/eq "... edited out of its staff's range (x1, fixed below, now a4): to review" (lens/review out fixed) [:x1])
+      (t/eq "... and placed as the live lens would, not by its fixed neighbours" (filterv (fn [[id]] (= :x1 id)) (crossed (lens/through out fixed))) []))
+    (let [[t sp] (mei/<-mei+lens (mei/->mei invention [:grand {:ledgers 3}]))]
+      (t/eq "a MEI written through a lens gives the lens back" [sp (= t (mei/<-mei (mei/->mei invention)))] [[:grand {:ledgers 3}] true]))
+    (let [m (strip-ext (mei/->mei invention :grand))
+          [t [k p]] (mei/<-mei+lens m)
+          w (lens/through t [k p])]
+      (t/eq "a MEI made elsewhere in a brace: the grand staff, fixed as it came, every note by its xml:id"
+            [k (:fixed p) (count (:at p)) (every? (fn [n] (some? (:id (mt/attrs n)))) (o/view t [:notes]))] [:grand {:from "mei"} 11 true])
+      (t/eq "... its cross-staff notes where they were" (count (re-seq #"<note [^>]*staff=\"2\"" (:mei (mt/->mei w "x-")))) 2)
+      (t/eq "... and nothing to fix or review" [(lens/unfixed t [k p]) (lens/review t [k p])] [[] []]))
+    (let [[t [k p]] (mei/<-mei+lens (strip-ext (mei/->mei climbing :grand)))]
+      (t/eq "... its clef changes kept" (:clefs p) {"lower" {1 "G" 2 "G"}})
+      (t/eq "... and written again" (mapv (comp :clef mt/attrs) (o/view (lens/through t [k p]) [[:voice 1] :measures])) [nil "G" "G" nil]))
+    (t/eq "a MEI on one staff: the open score" (second (mei/<-mei+lens (strip-ext (mei/->mei [:voice "c4 d4"])))) nil)))
