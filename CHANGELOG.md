@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Study 71: sessions of 20 and 40 a variant** — the trials selector stopped at 8 a variant, so the fixed deck's 80 pairs (40 a variant) could not be asked in one session; a deck with fewer trials gives what it has.
 - **Study 71: a deck fixed before it is heard** (#353, the review thread). `deck-fixed.json`, "fixed: 80 pairs · the
   engine against Bach's bass" on the page: the engine as it stands (#569, #570, #571) against Bach's own bass under
   our inner voices, 40 of each and 8 controls of each kind; one session of 80 answered pairs, analysed with the
