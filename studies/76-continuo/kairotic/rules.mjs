@@ -15,7 +15,7 @@
 import { mod, sign, keyOf, codeOf3, codeDegree, codeAlter, localOf, localNote, FIG_CLASS, CLASS_FIG, isDominant, degreeOf, degreeIn, codeOf, parseKey, guessKey } from "./tonal.mjs";
 import { melodicParts, verticalParts, total, choose, temperature, defaultWeights } from "./soft.mjs";
 import { functionOf, grammarErrors } from "./functions.mjs";
-import { roleCost, chordOfIntervals, bassMoveOf, moveClassOf, turnCost, lineCost, dissonanceMapCost, beatOf3, beat3Cost, moveBeat3Cost } from "./continuo.mjs";
+import { roleCost, chordOfIntervals, bassMoveOf, moveClassOf, turnCost, lineCost, BACH_SPACING, dissonanceMapCost, beatOf3, beat3Cost, moveBeat3Cost } from "./continuo.mjs";
 
 // ─── a time limit for the count ───
 // The exact count runs where it is asked — in a page, on its only thread —, and a long bass without figures in four
@@ -1137,6 +1137,19 @@ export const SOFT_BETWEEN = {
     const c = roleCost(c0, c1, bm, was[1], now[1]) + roleCost(c0, c1, bm, was[2], now[2]);
     return { "bach-roles": weight * c };
   } }),
+  /** how far apart the upper voices stand, as Bach's: −log of how often he puts the soprano and the alto, and the alto
+   *  and the tenor, that many semitones apart (BACH_SPACING), less his commonest. The review thread's screen (#353)
+   *  found ours a semitone and more wider apart than his (soprano–alto 6.7 against 5.3, alto–tenor 6.4 against 5.5) —
+   *  the alto too low for the leading tones above it. */
+  "bach-spacing": (N, { weight = 1 } = {}) => {
+    const cost = (T) => { const tot = Object.values(T).reduce((a, b) => a + b, 0), top = Math.max(...Object.values(T));
+      return (g) => { const k = String(Math.max(-1, Math.min(13, g))); return Math.log((top + 0.5) / ((T[k] || 0) + 0.5)); }; };
+    const sa = cost(BACH_SPACING.sa), at = cost(BACH_SPACING.at);
+    return { id: "bach-spacing", cost: ({ x }) => {
+      const s = N.semi(x[0]), a = N.semi(x[1]), t = N.semi(x[2]);
+      return { "bach-spacing": weight * (sa(s - a) + at(a - t)) };
+    } };
+  },
   /** the bass's figures as a wish (fourOverBass's figuresWeight): a unit whose bass asks a chord (`want`, CHORDS4's)
    *  pays weight for each tone of it the voices leave out and each voice sounding a tone not of it — Bach's figures
    *  given to bach-4, whose hard rules would otherwise refuse half his phrases realized on them (Study 76). Where the
@@ -1259,10 +1272,12 @@ Object.assign(STYLES, {
   // twice: a fifth of the bridge's chromatic tones were not sounded, Bach's tonicizations lost — 1.14.0)
   // (minor's raised ⑥ free as Bach's where the next chord has no raised ⑦: held, up to ①, up to the natural ⑦, down
   // to ⑤ — melodic-minor's bach: 1.15.0)
-  "bach-4": { style: "bach-4", version: "1.15.0", parts: 4, figures: { weak: 0.5, chromatic: 2 }, extends: ["chorale-4", "1.4.0"], voice: { extends: "partimento-1", rules: [["from-bass", { unison: "any" }], ["dissonance", { overStruck: true, neighbour: true, weakHeld: true, bachSevenths: true }], ["parallels", { direct: "outer" }], ["melodic-minor", { bach: true }]],
+  // (the upper voices as close as Bach's, bach-spacing 8: soprano–alto 7.0 → 5.6 semitones, his 5.3; alto–tenor
+  // 6.4 → 5.6, his 5.5 — the screen of #353 found it the plainest difference in the voices: 1.16.0)
+  "bach-4": { style: "bach-4", version: "1.16.0", parts: 4, figures: { weak: 0.5, chromatic: 2 }, extends: ["chorale-4", "1.4.0"], voice: { extends: "partimento-1", rules: [["from-bass", { unison: "any" }], ["dissonance", { overStruck: true, neighbour: true, weakHeld: true, bachSevenths: true }], ["parallels", { direct: "outer" }], ["melodic-minor", { bach: true }]],
                                                                                           soft: [["bach-motion"], ["bach-vertical"], ["raised-sixth"]], weights: { "bach-motion": 4, "bach-vertical": 1, "raised-sixth": 2, passing: 0, "suspension-life": 0 } },
     between: [["order", { within: 7, unison: true }], ["functions", false]],
-    softBetween: [["functions", { local: true, passing: true }], ["voice-exchange"], ["bach-roles"], ["complete", { bare: 3 }], ["bach-turns"], ["dissonance-map"], ["unison"]], weights: { functions: 2, "voice-exchange": 12, "bach-roles": 2, complete: 10, "bach-turns": 1, "dissonance-map": 2, unison: 25 },
+    softBetween: [["functions", { local: true, passing: true }], ["voice-exchange"], ["bach-roles"], ["complete", { bare: 3 }], ["bach-turns"], ["dissonance-map"], ["unison"], ["bach-spacing"]], weights: { functions: 2, "voice-exchange": 12, "bach-roles": 2, complete: 10, "bach-turns": 1, "dissonance-map": 2, unison: 25, "bach-spacing": 8 },
     // (the voices' ranges as Bach's in the chorales, MIDI: the same in every key)
     ranges: { soprano: [57, 81], alto: [52, 74], tenor: [48, 69] } },
 });
