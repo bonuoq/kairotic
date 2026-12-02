@@ -202,7 +202,8 @@
 
 (defn hidden-layers
   "The layers of a tree box the code window hides: :performance (real times, wires, takes, the continuum: discussion
-   #308) and :analysis (figures, degrees, keys, why: #323), each but the ones the box shows (show-layers), its own."
+   #308), :analysis (figures, degrees, keys, why: #323) and :lyrics (the text it sings, #192), each but the ones the box
+   shows (show-layers), its own."
   [b]
   (set (remove (shown-layers b) mt/layer-names)))
 
@@ -217,7 +218,7 @@
 
 (defn toggle-code-layer!
   "A layer of the tree box open in the code window shown or hidden — in its code window and its score, the box's own
-   (show-layers): :performance (Performed) or :analysis (Analysis)."
+   (show-layers): :performance (Performed), :analysis (Analysis) or :lyrics (Lyrics)."
   [layer]
   (when-let [{:keys [id path dirty]} @code-win]
     (if dirty
@@ -250,7 +251,9 @@
                  (str "<button class=\"act cw-pv\" data-cw=\"performance\" aria-pressed=\"" (contains? (shown-layers b) :performance)
                       "\" title=\"Show also what belongs to performing it: real times, wires, takes, the continuum\">Performed</button>"
                       "<button class=\"act cw-pv\" data-cw=\"analysis\" aria-pressed=\"" (contains? (shown-layers b) :analysis)
-                      "\" title=\"Show also what an analysis wrote on it: figures, degrees, keys, why a rule is broken\">Analysis</button>"))
+                      "\" title=\"Show also what an analysis wrote on it: figures, degrees, keys, why a rule is broken\">Analysis</button>"
+                      "<button class=\"act cw-pv\" data-cw=\"lyrics\" aria-pressed=\"" (contains? (shown-layers b) :lyrics)
+                      "\" title=\"Show the text it sings: the syllables on its notes (:syl, :wordpos, :con, :verses)\">Lyrics</button>"))
                (when (= lang "faust")
                  (str "<button class=\"act cw-pv\" data-cw=\"patch\" aria-pressed=\"" (not (false? (:faust-patch? @ui)))
                       "\" title=\"Show or hide its patch: the code as Faust's own elements\">Patch</button>"
@@ -281,6 +284,7 @@
           "recipe" (toggle-recipe!)
           "performance" (toggle-code-layer! :performance)
           "analysis" (toggle-code-layer! :analysis)
+          "lyrics" (toggle-code-layer! :lyrics)
           "find" (find-recipe-click!)
           "play-target" (play-recipe! :target)
           "play-found" (play-recipe! :found)
@@ -666,241 +670,31 @@
 
 (defn keep-owned! [m] (when-let [k (chains-key)] (try (.setItem js/localStorage k (pr-str m)) (catch :default _ nil))))
 
-(defn chain-form? "Whether a form is a chain: (-> …) or (doto …)." [f] (contains? #{"->" "doto"} (form-head f)))
+(defn chain-form? "Whether a form is a chain of calls: (-> …) or (doto …)." [f] (contains? #{"->" "doto"} (form-head f)))
 
-;; ───── forms: a box written as the form it reads as (discussion #407) ─────
-;; The text of a box already reads as Clojure, so in live code a form is the box: (osc~ 220) is the box "osc~ 220",
-;; (map inc) the box "map inc". The same grammar as Faust's: a chain (->) is in series, each box fed by the one
-;; before it; a vector is in parallel — after one wire every element is fed by it (a split), after as many wires as
-;; it has elements each by its own; `_` is a wire that goes on; a box after several wires takes them on its inlets
-;; 0, 1… So (-> (osc~ 220) (gain~ 0.2) [_ _] (dac~ 1 2)) is a stereo patch. ~expr puts a value computed now in a box:
-;; (osc~ ~(* 2 f)). (def osc (osc~ 220)) gives the box the name :osc, so it is the same box each time; (to o X i)
-;; chooses the ports. A list whose head is a command of the page or a Clojure function or form is code, not a box:
-;; inside a chain every list is a box (but box, to and the other calls that make the patch).
-
-(def code-specials
-  #{"def" "defn" "defn-" "defonce" "defmacro" "let" "do" "fn" "if" "if-not" "when" "when-not" "when-let" "if-let"
-    "cond" "condp" "case" "loop" "recur" "doseq" "dotimes" "for" "quote" "->>" "as->" "some->" "cond->" "comment"
-    "try" "throw" "binding" "set!" "new" "ns" "in-ns" "require"})
-
-(defonce code-names
-  ;; the names of the page and of clojure.core, as strings: kept while the page defines no new name
-  (atom {:n -1 :names #{}}))
-
-(defn code-name? [h]
-  (let [pub (try (ns-publics 'user) (catch :default _ {})) n (count pub)]
-    (when (not= n (:n @code-names))
-      (reset! code-names {:n n :names (into (set (map str (keys pub))) (ns-names 'clojure.core ""))}))
-    (contains? (:names @code-names) h)))
-
-(defn code-head?
-  "Whether a list starting with h is code to evaluate — a command of the page (or anything defined there), a
-   Clojure function or form, a name with a namespace — and not a box."
-  [h]
-  (boolean (or (nil? h) (contains? code-specials h) (str/includes? (str h) "/") (code-name? h))))
-
-(defn elems "The forms inside a list or a vector, as text (the list's head first)." [f]
-  (let [inner (subs f 1 (max 1 (dec (count f))))] (mapv (fn [[a b]] (subs inner a b)) (top-forms inner))))
-
-(defn box-form? "Whether a form is a box written as the form it reads as: (osc~ 220)." [f]
-  (boolean (and (str/starts-with? f "(") (not (code-head? (form-head f))) (not (contains? #{"to" "->" "doto"} (form-head f))))))
-
-(def chain-specials (into patch-calls #{"to" "->" "doto" "def"}))
-(defn chain-box? "Inside a chain every list is a box, but the calls that make the patch, to, def and chains." [e]
-  (and (str/starts-with? e "(") (not (contains? chain-specials (form-head e)))))
-
-(declare patch-el? patch-call?)
-(defn def-box?
-  "Whether x, what (def name x) names, is a box: a box form, a name, or a chain or call that makes the patch."
-  [x]
-  (boolean (or (box-form? x) (str/starts-with? x ":")
-               (and (str/starts-with? x "(") (contains? (into patch-calls #{"->" "doto"}) (form-head x)) (patch-call? x)))))
-
-(defn chain-steps-ok?
-  "Whether a chain makes the patch: it starts from something that does (or a name bound to a box) and every step
-   after it does. (-> 1 inc) and (-> {:a 1} (assoc :b 2)) stay Clojure."
+(defn calls-chain-ok?
+  "Whether a Clojure chain, (-> …) or (doto …), makes the patch: every step a call that does — (-> :osc (to :amp
+   \"gain~ 0.2\")), as the Code tab writes the work. It is Clojure's own -> (or doto): (-> 1 inc) stays code."
   [f]
-  (let [[_ e0 & steps] (elems f)]
-    (boolean (and e0 (seq steps) (or (patch-el? e0) (re-matches #"[^\s()\[\]{}\"~:#0-9][^\s()\[\]{}\"]*" e0))
-                  (every? patch-el? steps)))))
-
-(defn patch-el?
-  "Whether an element of a chain makes the patch: a box form, a name (:osc), a wire (_), a vector of them, (to …),
-   (def name box), a nested chain, or a call that makes the patch."
-  [e]
-  (cond (= e "_") true
-        (str/starts-with? e "[") (every? patch-el? (elems e))
-        (str/starts-with? e ":") true
-        (str/starts-with? e "\"") true
-        (str/starts-with? e "(")
-        (let [h (form-head e)]
-          (cond (contains? #{"->" "doto"} h) (chain-steps-ok? e)
-                (= h "def") (let [es (elems e)] (and (= 3 (count es)) (def-box? (nth es 2))))
-                :else true))
-        :else false))
+  (let [inner (subs f 1 (max 1 (dec (count f))))
+        [_ e0 & steps] (mapv (fn [[a b]] (subs inner a b)) (top-forms inner))]
+    (boolean (and e0 (seq steps)
+                  (every? (fn [g] (and (str/starts-with? g "(") (contains? patch-calls (form-head g)))) steps)))))
 
 (defn patch-call?
-  "Whether a form makes the patch: a call that does (box, connect, to…), a box form, (def name box) or a chain whose
-   steps all do: (-> (osc~ 220) (gain~ 0.2) [_ _] (dac~ 1 2)), (-> (box \"osc~\") (to \"dac~\"))."
+  "Whether a form makes the patch: a call that does (box, connect, to…), or a chain of them: (-> :osc (to :amp \"gain~\"))."
   [f]
   (let [h (form-head f)]
-    (cond (contains? patch-calls h) true
-          (contains? #{"->" "doto"} h) (chain-steps-ok? f)
-          (= h "def") (let [es (elems f)] (and (= 3 (count es)) (def-box? (nth es 2))))
-          :else (box-form? f))))
+    (or (contains? patch-calls h) (and (contains? #{"->" "doto"} h) (calls-chain-ok? f)))))
 
 (defn patch-form?
-  "Whether a piece of code is only forms that make the patch (and at least one)."
+  "Whether a piece of code is only calls that make the patch (and at least one)."
   [code]
   (let [fs (map (fn [[a b]] (subs code a b)) (top-forms code))]
     (boolean (and (seq fs) (every? patch-call? fs)))))
 
-(defn form-text
-  "The text of the box a form writes: what is inside its brackets, with ~expr computed now."
-  [f]
-  (let [es (elems f)]
-    (if (some (fn [e] (str/starts-with? e "~")) es)
-      (str/join " " (map (fn [e] (if (str/starts-with? e "~") (let [v (eval-str (subs e 1))] (if (number? v) (str v) (pr-str v))) e)) es))
-      (str/trim (subs f 1 (max 1 (dec (count f))))))))
-
-(defn text-head [t] (first (str/split (str/trim (str t)) #"\s+")))
-
-;; A chain owns the boxes it made, as it owns its lines: evaluated again, a box form takes the next box it made with the
-;; same class (its text changed if it changed), so changing a number changes that box and putting a box in makes only
-;; that one; the boxes it made and no longer writes are deleted. A chain is known by its first box's name (:osc, a def)
-;; or else by the classes it is made of; what it made is kept in this browser for each work. Named boxes are never
-;; deleted this way.
-
-(defn made-key "Where this browser keeps the boxes each chain of the work made." []
-  (let [{:keys [kind id]} @work] (when kind (str "kairotic.chainboxes/" (name kind) "/" id))))
-(defn made-boxes [] (or (try (some-> (made-key) (->> (.getItem js/localStorage)) clojure.edn/read-string) (catch :default _ nil)) {}))
-(defonce made-now (atom {}))   ; what the chains evaluated now made, kept once their event is written
-(defn keep-made! []
-  (when (seq @made-now)
-    (when-let [k (made-key)] (try (.setItem js/localStorage k (pr-str (merge (made-boxes) @made-now))) (catch :default _ nil))))
-  (reset! made-now {}))
-
-(defn chain-key [f]
-  (let [es (rest (elems f)) e0 (first es)]
-    (cond (nil? e0) nil
-          (str/starts-with? e0 ":") e0
-          (= "def" (form-head e0)) (str ":" (second (elems e0)))
-          (re-matches #"[^\s()\[\]{}\"~:]+" e0) e0
-          :else (str/join " " (map (fn [e] (cond (str/starts-with? e "(") (or (when (box-form? e) (text-head (form-text e))) (form-head e))
-                                                 (str/starts-with? e "[") "[]" :else e)) es)))))
-
-(defn below [ends j]
-  (if-let [[id] (first ends)]
-    (let [b (get-in (current) [:boxes id])] (if b [(+ (:x b) (* j 110)) (+ (:y b) to-gap)] [nil nil]))
-    [nil nil]))
-
-(defn new-box! [ctx t nm [x y]]
-  (if nm
-    (named-box nm t x y)
-    (let [h (text-head t)
-          id (first (filter (fn [id] (and (get-in (current) [:boxes id]) (not (get-in (current) [:boxes id :name])))) (get-in @ctx [:old h])))]
-      (if id
-        (do (swap! ctx update-in [:old h] (fn [q] (vec (remove #{id} q))))
-            (when (not= t (get-in (current) [:boxes id :text])) (text! id t)))
-        nil)
-      (let [id (or id (if (number? x) (box t x y) (box t)))]
-        (swap! ctx update :made conj [h id])
-        id))))
-
-(defn feed! [ends id]
-  (if (= 1 (count ends))
-    (let [[a o] (first ends)] (connect a o id 0))
-    (doseq [[j [a o]] (map-indexed vector ends)] (connect a o id j))))
-
-(defn as-id [v e] (let [id (rid v)] (if (and (keyword? id) (get-in (current) [:boxes id])) id (fail (str "Not a box: " e)))))
-
-(declare run-chain)
-(defn run-el
-  "Runs an element of a chain fed by `ends` ([[box outlet] …]); returns the ends it leaves."
-  [ctx ends e j]
-  (let [make (fn [id] (when (seq ends) (feed! ends id)) [[id 0]])]
-    (cond
-      (= e "_") (if (seq ends) ends (fail "A wire (_) with nothing before it"))
-      (str/starts-with? e "[")
-      (let [es (elems e) n (count ends)]
-        (vec (apply concat
-                    (map-indexed (fn [k x] (run-el ctx (cond (<= n 1) ends (= n (count es)) [(nth ends k)]
-                                                             :else (fail (str n " wires into a vector of " (count es))))
-                                                   x (+ j k)))
-                                 es))))
-      (str/starts-with? e ":") (make (as-id (keyword (subs e 1)) e))
-      (str/starts-with? e "\"") (make (new-box! ctx (clojure.edn/read-string e) nil (below ends j)))
-      (str/starts-with? e "(")
-      (let [h (form-head e)]
-        (cond
-          (contains? #{"->" "doto"} h) (run-chain ctx e ends)
-          (= h "to") (let [es (rest (elems e)) [[a]] ends]
-                       (when-not a (fail "(to …) with nothing before it"))
-                       (if (some chain-box? es)
-                         ;; (to (gain~ 0.2)) · (to 1 (gain~ 0.2) 0): a box form, fed by the box before
-                         (let [[o x i] (if (= 3 (count es)) [(js/parseInt (first es)) (second es) (js/parseInt (nth es 2))] [0 (first es) 0])
-                               id (ffirst (run-el ctx [] x j))]
-                           (connect a o id i) [[id 0]])
-                         ;; as the command: (to :amp "gain~ 0.2"), (to 1 :b3 0)…
-                         [[(as-id (eval-str (str "(to " a " " (str/join " " es) ")")) e) 0]]))
-          (= h "def") (let [[_ nm x] (elems e)
-                            ;; a box by a name: placed by its chain the first time, left where it is after
-                            [bx by] (if (get-in (current) [:boxes (rid (keyword nm))]) [nil nil] (below ends j))
-                            id (if (chain-box? x) (named-box (keyword nm) (form-text x) bx by) (ffirst (run-el ctx [] x j)))]
-                        (eval-str (str "(def " nm " " id ")"))
-                        (make id))
-          (contains? patch-calls h) (make (as-id (eval-str e) e))
-          :else (make (new-box! ctx (form-text e) nil (below ends j)))))
-      :else (make (as-id (eval-str e) e)))))
-
-(defn run-chain [ctx f ends]
-  (let [[h & es] (elems f)]
-    (if (= h "doto")
-      (let [e0 (run-el ctx ends (first es) 0)]
-        (doseq [[k s] (map-indexed vector (rest es))] (run-el ctx e0 s k))
-        e0)
-      (reduce (fn [acc s] (run-el ctx acc s 0)) ends es))))
-
-(defn run-form
-  "Runs one top-level form of live code (discussion #407): a chain, a box form or (def name box) as boxes and wires;
-   anything else as code. Returns what it gives (a box's id for a box)."
-  [f]
-  (let [h (form-head f)]
-    (cond
-      (contains? #{"->" "doto"} h)
-      (let [k (chain-key f) old (get (made-boxes) k)
-            ctx (atom {:made [] :old (reduce (fn [m [hh id]] (update m hh (fnil conj []) id)) {} old)})
-            ends (run-chain ctx f [])]
-        ;; the boxes it made before and no longer writes
-        (doseq [id (distinct (mapcat val (:old @ctx)))
-                :let [b (get-in (current) [:boxes id])]
-                :when (and b (not (:name b)) (not (some #{id} (map second (:made @ctx)))))]
-          (delete id))
-        (when k (swap! made-now assoc k (:made @ctx)))
-        (ffirst ends))
-      (and (= h "def") (let [es (elems f)] (and (= 3 (count es)) (def-box? (nth es 2)))))
-      (ffirst (run-el (atom {:made [] :old {}}) [] f 0))
-      (box-form? f) (new-box! (atom {:made [] :old {}}) (form-text f) nil [nil nil])
-      :else (eval-str f))))
-
-(defn forms-code?
-  "Whether code has forms that only live code reads (a box form, a chain of them, a box by a name), and not only
-   calls and Clojure."
-  [code]
-  (boolean (some (fn [[a b]] (let [f (subs code a b) h (form-head f)]
-                               ;; (the calls the work's code is written with first: quick, and most of a work)
-                               (and (not (contains? patch-calls h)) (str/starts-with? f "(")
-                               (or (box-form? f)
-                                   (and (contains? #{"->" "doto"} h) (chain-steps-ok? f)
-                                        (some (fn [e] (or (chain-box? e) (= e "_") (str/starts-with? e "["))) (rest (elems f))))
-                                   (and (= h "def") (let [es (elems f)] (and (= 3 (count es)) (box-form? (nth es 2)))))))))
-                 (top-forms code))))
-
-(defn run-forms! "Runs every top-level form of code, as live code reads it." [code]
-  (doseq [[a b] (top-forms code)] (run-form (subs code a b))))
-
 (defn build-forms
-  "Runs the forms of code one by one on a copy of patch cur: [the patch after, {box #{lines}}: the lines each
+  "Evaluates the forms of code one by one on a copy of patch cur: [the patch after, {box #{lines}}: the lines each
    chain wrote — made now, or already there — by the box it starts from]."
   [cur code]
   (let [prev-s @scratch prev-t @tried]
@@ -909,7 +703,7 @@
     (try
       (let [written (reduce (fn [acc [a b]]
                               (let [f (subs code a b) n (count @tried)]
-                                (run-form f)
+                                (eval-str f)
                                 (let [ls (when (chain-form? f)
                                            (keep (fn [[op & args]] (when (= op :connect) (vec args))) (drop n @tried)))]
                                   (if (seq ls) (update acc (first (first ls)) (fnil into #{}) ls) acc))))
@@ -917,13 +711,13 @@
         [@scratch written])
       (finally (reset! scratch prev-s) (reset! tried prev-t)))))
 
+(declare eval-values!)
 (defn eval-calls!
-  "Evaluates calls of the Code tab on the patch on screen (discussion #407): forms that make the patch change it by
-   the difference, as one event, and a chain evaluated again takes away the lines and boxes it no longer writes
-   (#432); with anything else among them, each form on its own — a form that makes the patch as one event, the rest
-   as lines of the REPL. Returns how many changes it made, or the value, as the REPL shows it."
+  "Evaluates calls of the Code tab on the patch on screen (discussion #407): calls that make the patch change it by
+   the difference, as one event, and a chain evaluated again takes away the lines it no longer writes (#432);
+   anything else is evaluated form by form as lines of the REPL, and a value that is a patch as data, (=> …) or
+   voices, is played (its own event). Returns how many changes it made."
   [code]
-  (reset! made-now {})
   (if (patch-form? code)
     (do
       (repl-print! "in" (str "<span class=\"p\">λ</span>" (esc code)))
@@ -939,16 +733,487 @@
           (doseq [[op id] evs :when (#{:box :delete} op)] (forget-box! id))
           (with-tx (or @tx-now {:via :repl}) (fn [] (dispatch-all! evs)))
           (when (seq written) (keep-owned! (merge owned written)))
-          (keep-made!)
           (repl-print! "out" (esc (str "; " (count evs) (if (= 1 (count evs)) " change" " changes")
                                        (when (pos? taken) (str " (" taken (if (= 1 taken) " line" " lines") " taken away)")))))
           (count evs))
-        (catch :default e (reset! made-now {}) (repl-print! "err" (esc (or (.-message e) (str e)))) nil)))
-    (let [fs (map (fn [[a b]] (subs code a b)) (top-forms code))]
-      (if (and (> (count fs) 1) (some patch-call? fs))
-        ;; forms that make the patch among others: each on its own
-        (last (doall (for [f fs] (if (patch-call? f) (eval-calls! f) (repl-eval! f :repl)))))
-        (repl-eval! code :repl)))))
+        (catch :default e (repl-print! "err" (esc (or (.-message e) (str e)))) nil)))
+    (eval-values! code)))
+
+;; ───── a patch as data (discussion #407) ─────
+;; A patch written as plain EDN, which Clojure's reader and any editor read: values, made by any code, and played as
+;; they are given — the Live view plays the value of each form it evaluates, and (play value) anywhere:
+;;
+;;   [:=> {:osc [:osc- 220]} [:gain- 0.2] [:_ :_] [:dac- 1 2]]
+;;   (=> {:osc [:osc- 220]} [:gain- 0.2] [:_ :_] [:dac- 1 2])      the same: => is a pure function that writes it
+;;
+;; - a box is a vector of its class and arguments, as hiccup writes a tag: [:mtof], [:gain- 0.2], [:map 'inc],
+;;   ["osc~" 220]. A class with ~ is written with - ([:osc- 220] is osc~ 220), since Clojure's reader reads ~ as
+;;   unquote; a class whose own name ends in - (-, !-) stays itself.
+;; - => is in series, each element fed by the one before; a vector that is not a box is in parallel (after one wire
+;;   every element is fed by it, after as many wires as it has elements each by its own), :_ a wire that goes on, and
+;;   a box after several wires takes them on its inlets 0, 1…; [:=> …] a chain inside another.
+;; - a map names: {:osc [:osc- 220]} is that box called :osc, the same box each time; :osc alone is it; [:to o box i]
+;;   chooses the ports.
+;; - {:lead [:=> …] :bass [:=> …]}: voices, each a chain known by its key, as d1 in Tidal. Evaluated again, a voice
+;;   changes only what changed, a voice gone from the map is taken away, and :frame holds the boxes every voice uses —
+;;   {:frame {:mic [:adc- 1] :out [:dac- 1 2]}} —, never taken away by a voice.
+;; - #_ before a box leaves it out (Clojure's reader does): evaluated again, the chain goes round it.
+;; A chain owns the boxes and wires it made: evaluated again, each box takes the box it made before with the same class
+;; (its text changed if it changed), a box put in is the only new one, and a box or a wire it no longer writes is taken
+;; away. Named boxes are never taken away so. What each chain made is kept in this browser for each work.
+
+(defn class-known? [k] (boolean (and (seq k) (or (comp/lookup k) (lib/package-of k)))))
+
+(defn class-name
+  "The class a box vector starts with: a string as it is, a keyword by its name — with ~ for a final - ([:osc- …] is
+   osc~), unless a class has that name ending in - (- and !- stay themselves)."
+  [h]
+  (cond (string? h) h
+        (or (keyword? h) (symbol? h))
+        (let [n (name h)]
+          (if (and (> (count n) 1) (str/ends-with? n "-") (not (class-known? n)))
+            (str (subs n 0 (dec (count n))) "~")
+            n))))
+
+(def data-ops #{:=> :to :_})
+
+(defn box-vec?
+  "Whether a vector is a box: it starts with a class (a string, or a keyword or symbol a class answers to)."
+  [v]
+  (boolean (and (vector? v) (seq v)
+                (let [h (first v)]
+                  (or (string? h)
+                      (and (or (keyword? h) (symbol? h)) (not (contains? data-ops h)) (class-known? (class-name h))))))))
+
+(defn arg-text [a] (cond (string? a) (pr-str a) (number? a) (str a) (or (keyword? a) (symbol? a)) (str a) :else (pr-str a)))
+
+(defn source-arg?
+  "Whether an argument of a box is itself a part of the patch that feeds it — a box, a chain, or a box named by a map
+   — rather than a value: [:osc- [:mtof]], [:gain- (=> [:osc- 2] [:gain- 0.5])]."
+  [a]
+  (boolean (or (box-vec? a)
+               (and (vector? a) (= :=> (first a)))
+               (and (map? a) (= 1 (count a)) (keyword? (ffirst a)) (box-vec? (val (first a)))))))
+
+(defn code-class?
+  "Whether boxes of class cls keep a source (a code box — pbind, pattern, script —, or one with a model: a canvas…);
+   a class of a package not loaded yet is taken to."
+  [cls]
+  (let [d (comp/lookup cls)]
+    (if d (boolean (or (= :code (:display d)) (string? (:language d)) (:model d))) (boolean (lib/package-of cls)))))
+
+(defn source-of-vec
+  "[k a]: the argument of box vector v that is its source — its last, a map for a box that keeps a source
+   ([:pbind 7 {:degree [0 2 4]}]), or a string for one of a class loaded ([:script \"(fn …)\"]) —, or nil."
+  [v]
+  (let [cls (class-name (first v)) as (vec (rest v)) a (peek as)]
+    (when (and (seq as) (not= "faust~" cls) (code-class? cls)
+               (or (and (map? a) (not (source-arg? a))) (and (string? a) (comp/lookup cls))))
+      [(dec (count as)) a])))
+
+(defn box-text
+  "The text of the box a vector writes: [:gain- 0.2] → \"gain~ 0.2\". An argument that is a part of the patch is not
+   written (0 holds its place if values follow it): it feeds the box; nor is its source."
+  [v]
+  (let [as (if-let [[k] (source-of-vec v)] (subvec (vec (rest v)) 0 k) (rest v))
+        kept (if (= "faust~" (class-name (first v))) [] (reverse (drop-while source-arg? (reverse as))))]
+    (str/join " " (cons (class-name (first v)) (map (fn [a] (if (source-arg? a) "0" (arg-text a))) kept)))))
+
+(defn source-data!
+  "Writes src as the source of box id, if it is not that already: with code once its class is loaded, or else as its
+   data, which the class reads when its package comes."
+  [id src]
+  (let [b (get-in (current) [:boxes id])]
+    (if (comp/lookup (klass (:text b)))
+      (when (not= src (comp/source-of b)) (code id src))
+      (when (not= src (get-in b [:data :source])) (dispatch! [:data id {:source src}])))))
+
+(def arg-inlets
+  "The inlet each argument of a class sets, where it is not the one after the left (as + 1, gain~ 0.2, metro 500):
+   osc~ 220 sets the frequency, its left inlet; a number, the inlet every argument that is a part of the patch
+   goes to (a player takes its pattern on the right)."
+  {"osc~" [0] "phasor~" [0] "sig~" [0] "player" 1})
+
+(defn arg-inlet
+  "The inlet that argument k of a box of class cls sets: the class says it (:arg-inlets, or arg-inlets), or else the
+   one after the left (k + 1), as Pd and Max give arguments to the cold inlets."
+  [cls k]
+  (let [m (or (:arg-inlets (comp/lookup cls)) (get arg-inlets cls))]
+    (cond (number? m) m m (get m k) :else (inc k))))
+
+(def chain-outlets
+  "The outlets a box of a class leaves to the next one in a chain, where it is not its left one alone: a player and a
+   keyboard send the Hz and the voice ids together, to a synth~ or a polyphonic faust~."
+  {"player" [0 1] "keyboard" [0 1]})
+
+(defn ends-of "The ends box id leaves in a chain: its outlets, as its class says (chain-outlets), or its left one." [id]
+  (let [cls (klass (str (get-in (current) [:boxes id :text])))]
+    (mapv (fn [o] [id o]) (or (:chain-outlets (comp/lookup cls)) (get chain-outlets cls) [0]))))
+
+(defn spliced [xs] (mapcat (fn [x] (if (seq? x) x [x])) xs))
+
+(defn below [ends j]
+  (if-let [[id] (first ends)]
+    (let [b (get-in (current) [:boxes id])] (if b [(+ (:x b) (* j 110)) (+ (:y b) to-gap)] [nil nil]))
+    [nil nil]))
+
+(defn data-box!
+  "A box a chain writes: the one it made before with the same class (its text changed if it changed), or a new one."
+  [ctx t [x y]]
+  (let [h (first (str/split t #"\s+"))
+        old (first (filter (fn [id] (and (get-in (current) [:boxes id]) (not (get-in (current) [:boxes id :name]))))
+                           (get-in @ctx [:old h])))]
+    (when old
+      (swap! ctx update-in [:old h] (fn [q] (vec (remove #{old} q))))
+      (when (not= t (get-in (current) [:boxes old :text])) (text! old t)))
+    (let [id (or old (if (number? x) (box t x y) (box t)))]
+      (swap! ctx update :made conj [h id])
+      id)))
+
+(defn named-data-box!
+  "A box by a name: made the first time (where its chain puts it), the same box after, its text changed if it changed."
+  [nm t [x y]]
+  (cond
+    ;; a box id, as the Code tab writes the work as data: {:b3 [:osc- 220]} is the box :b3
+    (not (live-name? nm)) (if-let [b (get-in (current) [:boxes nm])]
+                            (do (when (not= t (:text b)) (text! nm t)) nm)
+                            (box nm t (or x 0) (or y 0)))
+    (get-in (current) [:boxes (rid nm)]) (named-box nm t nil nil)
+    :else (named-box nm t x y)))
+
+;; ───── #pat/… in live code ─────
+;; The generators of @kairotic/patterns, written in a pattern as in a pbind's source — {:degree #pat/shuffle [0 2 4 7]
+;; :dur #pat/euclid [5 8]} —, are read by the code you evaluate as tagged literals: values that print as they were
+;; written, so a pbind written as data gets them in its source. Any other tag is still an error.
+
+(def pat-tags '[seq choose shuffle white walk series hold chord euclid pulses necklace chance])
+
+(alter-var-root #'*data-readers* merge
+                (into {} (for [g pat-tags :let [t (symbol "pat" (name g))]] [t (fn [x] (tagged-literal t x))])))
+
+;; ───── Faust as data (discussion #407, #115) ─────
+;; [:faust- …] is a faust~ box whose code is written by the same grammar: its arguments, a chain of Faust's own
+;; elements, are its process —
+;;   [:faust- [:os.sawtooth 110] [:fi.lowpass 2 800] [:* 0.1]]  →  process = os.sawtooth(110) : fi.lowpass(2, 800) : *(0.1);
+;; a box is a Faust function with the first arguments given ([:fi.lowpass 2 800] is fi.lowpass(2, 800): partial
+;; application, the rest its inputs); a chain, (=> …) or [:=> …], is : (<: before a vector, :> after one); a vector
+;; that is not a box is , (in parallel); :_ is _ and :! is ! ; a number is a constant signal, a string is Faust code
+;; as it is; an argument may be a signal itself: [:os.osc (=> [:os.osc 5] [:* 10] [:+ 440])].
+;; Names, as in the patch: {:lfo [:os.osc 5]} defines lfo = os.osc(5); (once) and is it, :lfo after is it again.
+;; [:rec a b] is Faust's a ~ b, a feedback loop. A first map of options, {:nvoices 8 :effect …}, makes it polyphonic:
+;; :freq, :gain and :gate are the voice's own (the sliders and the button Faust's allocator sets), and :effect is applied
+;; once to the sum of the voices.
+
+(def ^:dynamic *faust-defs* nil)
+
+(defn faust-box-vec? [v] (boolean (and (vector? v) (seq v) (let [h (first v)] (or (string? h) (and (or (keyword? h) (symbol? h)) (not (contains? #{:=> :_ :! :to :rec} h))))))))
+
+(defn faust-name? [x] (and (map? x) (= 1 (count x)) (or (keyword? (ffirst x)) (symbol? (ffirst x)))))
+
+(defn unwrap "Faust code without the parentheses round all of it." [e]
+  (if (and (str/starts-with? e "(") (str/ends-with? e ")") (= 1 (count (top-forms e)))) (subs e 1 (dec (count e))) e))
+
+(defn faust-expr
+  "The Faust code of an element written as data; the names it defines are added to *faust-defs*."
+  [x]
+  (letfn [(wire [k] (case k :_ "_" :! "!" nil))
+          (arg [a] (cond (number? a) (str a) (string? a) (pr-str a)
+                         (or (vector? a) (seq? a) (faust-name? a)) (faust-expr a)
+                         (or (keyword? a) (symbol? a)) (or (wire a) (name a))
+                         :else (fail (str "Not a Faust argument: " (pr-str a)))))
+          (par? [e] (and (vector? e) (not (faust-box-vec? e)) (not (#{:=> :rec} (first e)))))]
+    (cond
+      (number? x) (str x)
+      (string? x) x
+      (and (keyword? x) (wire x)) (wire x)
+      (or (keyword? x) (symbol? x)) (name x)
+      (faust-name? x)
+      (let [[[k v]] (seq x) nm (name k) e (unwrap (faust-expr v)) defs *faust-defs*]
+        (when defs
+          (let [had (some (fn [[n d]] (when (= n nm) d)) @defs)]
+            (cond (nil? had) (swap! defs conj [nm e])
+                  (not= had e) (fail (str "Two Faust definitions of " nm ": " had " and " e)))))
+        nm)
+      (seq? x) (faust-expr (into [:=>] x))
+      (and (vector? x) (= :rec (first x)))
+      (let [[_ a b] x] (when-not (= 3 (count x)) (fail "[:rec a b] is a ~ b")) (str "(" (faust-expr a) " ~ " (faust-expr b) ")"))
+      (and (vector? x) (= :=> (first x)))
+      (let [es (vec (spliced (rest x)))]
+        (when (empty? es) (fail "An empty chain"))
+        (if (= 1 (count es))
+          (faust-expr (first es))
+          (str "(" (faust-expr (first es))
+               (apply str (map (fn [a b] (str (cond (par? b) " <: " (par? a) " :> " :else " : ") (faust-expr b)))
+                               es (rest es)))
+               ")")))
+      (faust-box-vec? x)
+      (let [h (first x) nm (if (string? h) h (name h)) as (rest x)]
+        (if (seq as) (str nm "(" (str/join ", " (map arg as)) ")") nm))
+      (vector? x) (str "(" (str/join ", " (map faust-expr (spliced x))) ")")
+      :else (fail (str "Not a part of a Faust process: " (pr-str x))))))
+
+(def faust-voice
+  "What a voice of a polyphonic faust~ has of its own, set note by note by Faust's allocator."
+  [["freq" "hslider(\"freq\", 440, 20, 20000, 0.01)"] ["gain" "hslider(\"gain\", 0.8, 0, 1, 0.01)"] ["gate" "button(\"gate\")"]])
+
+(defn faust-options? [m] (and (map? m) (seq m) (every? #{:nvoices :effect} (keys m))))
+
+(defn faust-code
+  "The code of a faust~ box written as data, its process the chain of els: (faust-code [:os.osc 220] [:* 0.1])
+   writes process = os.osc(220) : *(0.1); after importing stdfaust.lib, and the names it defines before it. A first
+   map of options, {:nvoices 8 :effect [:ef.echo 1 0.33 0.45]}, makes it polyphonic: :freq, :gain and :gate are its
+   voice's own."
+  [& els]
+  (let [[opts els] (if (faust-options? (first els)) [(first els) (rest els)] [nil els])
+        defs (atom [])
+        e (binding [*faust-defs* defs] (unwrap (faust-expr (into [:=>] els))))
+        eff (when-let [x (:effect opts)] (binding [*faust-defs* defs] (unwrap (faust-expr x))))
+        n (:nvoices opts)
+        mine (set (map first @defs))]
+    (when (and n (not (pos-int? n))) (fail "nvoices is a whole number of voices"))
+    (str "import(\"stdfaust.lib\");\n"
+         (when n (str "declare options \"[nvoices:" n "]\";\n"
+                      (apply str (for [[nm d] faust-voice :when (not (mine nm))] (str nm " = " d ";\n")))))
+         (apply str (for [[nm d] @defs] (str nm " = " d ";\n")))
+         "process = " e ";"
+         (when eff (str "\neffect = " eff ";")))))
+
+(defn faust-vec? [v] (and (vector? v) (seq v) (or (keyword? (first v)) (symbol? (first v)) (string? (first v))) (= "faust~" (class-name (first v)))))
+
+(defn faust-source!
+  "The code of faust~ box id written by its vector v, if it is not that already."
+  [id v]
+  (let [src (when (seq (rest v)) (apply faust-code (rest v)))]
+    (when (and src (not= src (comp/source-of (get-in (current) [:boxes id])))) (code id src))))
+
+(declare run-data)
+(defn feed-args!
+  "The arguments of box vector v that are parts of the patch, each made and wired to the inlet its argument sets."
+  [ctx v id j]
+  (let [cls (class-name (first v)) t (get-in (current) [:boxes id :text])
+        n-in (first (comp/io {:text t}))]
+    (when-let [[_ src] (source-of-vec v)] (source-data! id (if (string? src) src (pr-str src))))
+    (if (= "faust~" cls)
+      (faust-source! id v)
+    (doseq [[k a] (map-indexed vector (rest v)) :when (source-arg? a)]
+      (let [i (arg-inlet cls k)]
+        (when-not (and i (or (< i n-in) (nil? (comp/lookup cls)) (comp/dynamic? {:text t})))
+          (fail (str cls " has no inlet for its argument " (inc k))))
+        (doseq [[b o] (run-data ctx [] a (+ j k))]
+          (connect b o id i)
+          (swap! ctx update :wrote conj [b o id i])))))))
+
+(defn feed! [ctx ends id]
+  (doseq [[j [a o]] (map-indexed vector ends)]
+    (let [l [a o id (if (= 1 (count ends)) 0 j)]]
+      (apply connect l)
+      (swap! ctx update :wrote conj l))))
+
+(defn existing! [k] (let [id (rid k)] (if (get-in (current) [:boxes id]) id (fail (str "No box called " k ", nor a class " (class-name k))))))
+
+(defn run-chain-data
+  "The elements of a chain, in series: each fed by the wires the one before leaves."
+  [ctx els ends]
+  (reduce (fn [acc x] (run-data ctx acc x 0)) ends (spliced els)))
+
+(defn run-data
+  "Runs an element of a patch written as data, fed by `ends` ([[box outlet] …]); returns the ends it leaves."
+  [ctx ends x j]
+  (let [make (fn [id] (when (seq ends) (feed! ctx ends id)) (ends-of id))]
+    (cond
+      (= x :_) (if (seq ends) ends (fail "A wire (:_) with nothing before it"))
+      (or (keyword? x) (symbol? x)) (make (existing! x))
+      (map? x) (let [[[nm b]] (seq x)]
+                 (when (not= 1 (count x)) (fail "A map names one box: {:osc [:osc- 220]}"))
+                 (if (box-vec? b)
+                   (let [id (named-data-box! (keyword (name nm)) (box-text b) (below ends j))]
+                     (feed-args! ctx b id j) (make id))
+                   (fail (str "Not a box: " (pr-str b)))))
+      (box-vec? x) (let [id (data-box! ctx (box-text x) (below ends j))]
+                     (feed-args! ctx x id j) (make id))
+      (and (vector? x) (= :=> (first x))) (run-chain-data ctx (rest x) ends)
+      (and (vector? x) (= :to (first x)))
+      (let [args (vec (rest x)) [[a]] ends
+            [o b i] (if (= 3 (count args)) args [0 (first args) 0])
+            id (ffirst (run-data ctx [] b j))]
+        (when-not a (fail "[:to …] with nothing before it"))
+        (connect a o id i) (swap! ctx update :wrote conj [a o id i]) [[id 0]])
+      (vector? x)
+      (let [es (vec (spliced x)) n (count ends)]
+        (vec (apply concat (map-indexed (fn [k e] (run-data ctx (cond (<= n 1) ends (= n (count es)) [(nth ends k)]
+                                                                      :else (fail (str n " wires into a vector of " (count es))))
+                                                            e (+ j k)))
+                                        es))))
+      (seq? x) (run-chain-data ctx x ends)
+      :else (fail (str "Not a box nor a part of a patch: " (pr-str x))))))
+
+(defn made-key "Where this browser keeps the boxes and wires each chain of the work made." []
+  (let [{:keys [kind id]} @work] (when kind (str "kairotic.patchdata/" (name kind) "/" id))))
+(defn made-records [] (or (try (some-> (made-key) (->> (.getItem js/localStorage)) clojure.edn/read-string) (catch :default _ nil)) {}))
+(defn keep-records! [m] (when-let [k (made-key)] (try (.setItem js/localStorage k (pr-str m)) (catch :default _ nil))))
+
+(defn chain-key-of "A chain known by its first box's name, or by the classes it is made of." [els]
+  (let [e0 (first els)]
+    (cond (keyword? e0) e0
+          (map? e0) (keyword (name (ffirst e0)))
+          :else (str/join " " (map (fn [x] (cond (box-vec? x) (class-name (first x)) (map? x) (name (ffirst x)) :else (pr-str x))) els)))))
+
+(defn run-owned!
+  "Runs a chain as its key's: boxes reused by class, and the boxes and wires it made before and no longer writes taken
+   away. Returns [ends record]."
+  [k els records]
+  (let [{:keys [boxes lines]} (get records k)
+        ctx (atom {:made [] :wrote [] :old (reduce (fn [m [h id]] (update m h (fnil conj []) id)) {} boxes)})
+        ends (run-chain-data ctx els [])
+        made (set (map second (:made @ctx))) wrote (set (:wrote @ctx))]
+    (doseq [l lines :when (and (not (wrote l)) (some #{l} (:lines (current))))] (apply disconnect l))
+    (doseq [[_ id] boxes :let [b (get-in (current) [:boxes id])] :when (and b (not (:name b)) (not (made id)))] (delete id))
+    [ends {:boxes (:made @ctx) :lines (vec wrote)}]))
+
+(defn drop-voice! [{:keys [boxes lines]}]
+  (doseq [l lines :when (some #{l} (:lines (current)))] (apply disconnect l))
+  (doseq [[_ id] boxes :let [b (get-in (current) [:boxes id])] :when (and b (not (:name b)))] (delete id)))
+
+(defn chain-vec? [v] (and (vector? v) (= :=> (first v))))
+
+(defn voices-map?
+  "Whether a map is voices: each value a chain, [:=> …], and perhaps a :frame. {} is no voices: all of them stop."
+  [m]
+  (boolean (and (map? m) (or (contains? m :frame) (every? chain-vec? (vals m))))))
+
+(defn playable?
+  "Whether a value is a patch as data that the Live view plays: a chain, [:=> …], or voices, {:lead [:=> …] …}."
+  [v]
+  (or (chain-vec? v) (voices-map? v)))
+
+(defn play-data!
+  "Puts a patch written as data in the patch on screen, as one event of the history (discussion #407): a chain,
+   [:=> …] or a box, or voices, {:frame {…} :lead [:=> …] …}. Evaluated again, a chain changes what changed: its
+   boxes are reused by class, and what it no longer writes is taken away; a voice gone from the map stops. Returns
+   the id of the last box of a chain, or the keys of the voices."
+  [v]
+  (let [els (cond (chain-vec? v) (vec (rest v))
+                  (voices-map? v) [v]
+                  (or (box-vec? v) (map? v)) [v]
+                  :else (fail (str "Not a patch as data: " (pr-str v))))
+        ;; in a scratch patch (the Code tab applied as data) a chain is plain: no records, nothing taken away
+        plain? (some? @scratch)
+        records (if plain? {} (made-records))
+        voices? (and (= 1 (count els)) (voices-map? (first els)))
+        out (atom nil) recs (atom records)]
+    (as-one-event!
+     (fn []
+       (if voices?
+         (let [m (first els) prev (get records ::voices #{})]
+           ;; the frame: boxes by their names, made once, never taken away by a voice
+           (doseq [[nm b] (:frame m)]
+             (when-not (box-vec? b) (fail (str "Not a box in :frame: " (pr-str b))))
+             (let [id (named-data-box! (keyword (name nm)) (box-text b) [nil nil])]
+               (when (faust-vec? b) (faust-source! id b))
+               (when-let [[_ src] (source-of-vec b)] (source-data! id (if (string? src) src (pr-str src))))))
+           (doseq [[k v] (dissoc m :frame)]
+             (let [[_ rec] (run-owned! [::voice k] (rest v) records)] (swap! recs assoc [::voice k] rec)))
+           (doseq [k prev :when (not (contains? m k))]
+             (drop-voice! (get records [::voice k])) (swap! recs dissoc [::voice k]))
+           (swap! recs assoc ::voices (set (keys (dissoc m :frame))))
+           (reset! out (vec (keys (dissoc m :frame)))))
+         (let [k (chain-key-of els) [ends rec] (run-owned! k els records)]
+           (swap! recs assoc k rec)
+           (reset! out (ffirst ends))))))
+    (when-not plain? (keep-records! @recs))
+    @out))
+
+(defn =>
+  "A chain, as data: (=> [:osc- 220] [:gain- 0.2] :out) is [:=> [:osc- 220] [:gain- 0.2] :out]. Pure: it changes
+   nothing; the Live view plays the chains a block gives, and (play chain) anywhere. So chains nest, and are made,
+   kept and joined as any value: (def lead (=> …)), (for …), (assoc voices :bass (=> …))."
+  [& els]
+  (into [:=>] els))
+
+(defn eval-values!
+  "Evaluates code form by form, as lines of the REPL: a form whose value is a patch as data — a chain, [:=> …], or
+   voices — is played, as (play value)."
+  [code]
+  (repl-print! "in" (str "<span class=\"p\">λ</span>" (esc code)))
+  (risky! (if (> (count code) 160) (str (subs code 0 150) " …") code))
+  (try
+    (with-tx (or @tx-now {:via :repl})
+      (fn []
+        (doseq [[a b] (top-forms code)]
+          (let [v (eval-str (subs code a b))]
+            (if (playable? v)
+              (let [r (play v)] (repl-print! "out" (esc (str "; ▶ " (if (vector? r) (str/join " " r) (pr-str r))))))
+              (repl-print! "out" (esc (pr-str v))))))))
+    (catch :default e (repl-print! "err" (esc (or (.-message e) (str e)))) nil)))
+
+;; ───── the work written as data (discussion #407, plan step 5) ─────
+;; The Code tab can write the boxes and lines of the work as data: chains of box vectors, each box by its id the first
+;; time ({:b1 [:osc- 220]}) and :b1 after, and the places of the boxes in a map, so applied it gives the same patch:
+;;   (=> {:b1 [:osc- 220]} {:b2 [:gain- 0.2]} [:_ :_] {:b3 [:dac- 1 2]})
+;;   (places {:b1 [40 30] :b2 [40 90] :b3 [40 150]})
+;; A box whose text a vector would not write again exactly is written as its text: ["osc~ 220.0"].
+
+(defn places
+  "Puts boxes where a map says: (places {:b1 [40 30] :b2 [40 90]}), as the Code tab writes the work as data."
+  [m]
+  (doseq [[id [x y]] m] (move id x y))
+  (count m))
+
+(defn plain-arg?
+  "Whether an argument read from a box's text can be written in a vector as it is: values with no names (a name at
+   the top is quoted) and no lists, and not a part of the patch."
+  [a top?]
+  (cond (symbol? a) top?
+        (seq? a) false
+        (or (map? a) (vector? a) (set? a)) (and (not (source-arg? a)) (every? (fn [x] (plain-arg? x false)) (if (map? a) (mapcat identity a) a)))
+        :else true))
+
+(defn text->data
+  "The vector, as code, that writes the text of a box again exactly — [:osc- 220], [:map 'inc] —, or else the text
+   itself in a vector: [\"osc~ 220.0\"]."
+  [t]
+  (let [k (klass t)
+        fallback (str "[" (pr-str t) "]")
+        args (when (str/starts-with? t k) (try (read-string (str "[" (subs t (count k)) "]")) (catch :default _ nil)))
+        h (if (and (str/ends-with? k "~") (> (count k) 1)) (keyword (str (subs k 0 (dec (count k))) "-")) (keyword k))]
+    (if (and (vector? args) (seq k) (= k (class-name h)) (every? (fn [a] (plain-arg? a true)) args)
+             (box-vec? [h]) (= t (box-text (into [h] args))))
+      (str "[" (str/join " " (cons (pr-str h) (map (fn [a] (if (symbol? a) (str "'" a) (pr-str a))) args))) "]")
+      fallback)))
+
+(defn work->data-lines
+  "The boxes and lines of patch p as data, in the order of its lines: a chain where each line leaves the box the one
+   before reached, [:_ :_] where one outlet goes to the first inlets of the next box, [:to o box i] for other ports;
+   the boxes with no line after; then their places."
+  [p]
+  (let [ls (vec (:lines p)) n (count ls) bs (:boxes p)
+        seen (atom #{})
+        ref (fn [id] (if (@seen id) (str id) (do (swap! seen conj id) (str "{" id " " (text->data (str (get-in bs [id :text]))) "}"))))
+        one-out? (fn [id] (let [cls (klass (str (get-in bs [id :text])))]
+                            (= [0] (or (:chain-outlets (comp/lookup cls)) (get chain-outlets cls) [0]))))
+        chains (loop [i 0 out []]
+                 (if (>= i n)
+                   out
+                   (let [[a] (nth ls i) head (ref a)
+                         [i steps] (loop [i i cur a steps []]
+                                     (if (and (< i n) (= cur (first (nth ls i))))
+                                       (let [[_ o b k] (nth ls i)
+                                             m (if (and (zero? o) (zero? k) (one-out? cur))
+                                                 (count (take-while (fn [[j [a2 o2 b2 k2]]] (and (= a2 cur) (zero? o2) (= b2 b) (= k2 j)))
+                                                                    (map vector (iterate inc 1) (subvec ls (inc i)))))
+                                                 0)]
+                                         (cond
+                                           (pos? m) (recur (+ i m 1) b (conj steps (str "[" (str/join " " (repeat (inc m) ":_")) "]") (ref b)))
+                                           (and (zero? o) (zero? k) (one-out? cur)) (recur (inc i) b (conj steps (ref b)))
+                                           :else (recur (inc i) b (conj steps (str "[:to " o " " (ref b) " " k "]")))))
+                                       [i steps]))]
+                     (recur i (conj out (str "(=> " head " " (str/join " " steps) ")"))))))
+        ids (sort-by box-num (keys bs))
+        alone (for [id ids :when (not (@seen id))] (str "(=> " (ref id) ")"))]
+    (concat chains alone
+            (when (seq ids)
+              ["" ";; places"
+               (str "(places {" (str/join "\n         " (for [id ids :let [{:keys [x y]} (get bs id)]] (str id " [" x " " y "]"))) "})")]))))
 
 (defn same-code? [a b]
   (= (str/replace (str/trim (str a)) #"\s+" " ") (str/replace (str/trim (str b)) #"\s+" " ")))
@@ -1087,14 +1352,22 @@
   ";; Live: your own code, kept in this browser (not in the work).
 ;; ⇧+Enter evaluates a form, Ctrl/⌘+Enter a block (lines between empty ones).
 
-;; a box is the form it reads as: (osc~ 220) is the box \"osc~ 220\"
-;; a name makes it the same box each time: change 220 and evaluate again
-(def osc (osc~ 220))
+;; a patch as data, played as it is evaluated: a box is a vector of its class and arguments
+;; ([:osc- 220] is osc~ 220), => in series, [:_ :_] one wire split in two, a map gives a box a name
+(=> {:osc [:osc- 220]} [:gain- 0.2] [:_ :_] [:dac- 1 2])
 
-;; in series with ->, [_ _] splits one wire in two: left and right
-(-> :osc (gain~ 0.2) [_ _] (dac~ 1 2))
+;; voices, each known by its key: evaluated again, only what changed changes;
+;; #_ leaves a box out, and a voice taken out of the map stops
+{:frame {:out [:dac- 1 2]}
+ :lead  (=> [:gendy- 110] #_[:gain- 0.5] [:gain- 0.2] [:_ :_] :out)}
 
-(play)
+;; chains are values: kept, made by functions, joined as any data
+(defn drone [f] (=> [:osc- f] [:gain- 0.1] :out))
+{:frame {:out [:dac- 1 2]}
+ :lead  (=> [:gendy- 110] [:gain- 0.2] [:_ :_] :out)
+ :low   (drone 55)}
+
+(stop)
 ")
 
 (defn live-key "Where this browser keeps the Live code of the work open." []
@@ -1152,7 +1425,9 @@
           ed ((.-createEditor cm)
               #js {:parent host :doc (.-value ta) :language "clojurescript" :words (clj->js (command-words))
                    :onApply (fn [_] (eval-live! :block))
-                   :keys #js [#js {:key "Shift-Enter" :run (fn [] (eval-live! :form) true)}]
+                   :keys #js [#js {:key "Shift-Enter" :run (fn [] (eval-live! :form) true)}
+                              ;; the patch hidden or shown again, without leaving the code
+                              #js {:key "Mod-Shift-l" :run (fn [] (code-only (not @code-only?)) true)}]
                    :onChange (fn [_] (save-live!))})]
       (.setAttribute (.-contentDOM (.-view ed)) "aria-label" "Live code")
       (reset! live-ed ed))))

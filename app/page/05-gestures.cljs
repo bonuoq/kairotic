@@ -432,6 +432,10 @@
     (cond
       (and piece (:src piece))
       (select-tree-note! id piece (:from c))
+      ;; ⌥⌘-click (alt-ctrl-click): this note starts a bar (issue #106)
+      (and qpiece (or (.-metaKey e) (.-ctrlKey e)))
+      (do (downbeat! id (:t qpiece))
+          (repl-print! "out" (esc (str "; " id " · the note at " (cv/fmt (:t qpiece)) " starts a bar ((downbeat! " id " nil) forgets it)"))))
       (and qpiece (.-shiftKey e) (:midi qpiece))
       (let [nm (enharmonic! id (:t qpiece) (:midi qpiece))]
         (repl-print! "out" (esc (str "; " id " · the note at " (cv/fmt (:t qpiece)) " written " nm " (shift-alt-click again: another name)"))))
@@ -926,8 +930,9 @@
             (case (.. el -dataset -chip)
               "view" (gesture! (str "(view " id " " (next-view b) ")"))
               "code" (js/setTimeout (fn [] (open-code-editor! id)) 0)
-              "analysis" (let [now (shown-layers b) ks (if (now :analysis) (disj now :analysis) (conj now :analysis))]
-                           (gesture! (str "(show-layers " id (apply str (map #(str " " (pr-str %)) (sort ks))) ")")))
+              ("analysis" "lyrics")
+              (let [l (keyword (.. el -dataset -chip)) now (shown-layers b) ks (if (now l) (disj now l) (conj now l))]
+                (gesture! (str "(show-layers " id (apply str (map #(str " " (pr-str %)) (sort ks))) ")")))
               nil)))
 
         ;; a control presented in the panel of a sub-patch

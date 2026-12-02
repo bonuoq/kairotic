@@ -123,13 +123,19 @@ solo desde la pestaña, forma a forma:
 Si la pestaña no tenía nada más sin aplicar, después se escribe de nuevo desde el patch (la caja nueva como
 `(box :b7 "osc~ 220" …)`), con el cursor en su línea.
 
-**Live**, la tercera vista de la pestaña Code (junto a Calls y Data), es una página tuya que la obra nunca
+**Live**, la tercera vista de la pestaña Code (junto a Work y EDN), es una página tuya que la obra nunca
 reescribe: los nombres (`def`) y las cadenas quedan como los escribiste. ⇧+Intro evalúa la forma del cursor,
 **Ctrl/⌘+Intro el bloque** donde está (las líneas entre dos vacías), y lo evaluado parpadea. Se guarda en este
 navegador para cada obra, no en la obra. **`to`** hace una caja debajo de otra, alimentada por ella, como un evento,
 y devuelve su id, así que una cadena se lee como va la señal —`(-> (box "osc~ 220") (to "gain~ 0.2") (to "dac~ 1 2"))`,
 toda la cadena un evento si se evalúa desde la pestaña; `(to a o "texto" i)` elige la salida y la entrada, y
 `(to :b3 :b9)` solo conecta.
+
+**Solo el código.** ‹ bajo el › del separador (o **Ctrl/⌘+Mayús+L**, también desde dentro de la vista Live) oculta
+el patch: el código ocupa toda la obra, en la vista Live, con una letra mayor para una pantalla proyectada. Mientras
+tanto el patch no se dibuja —el sonido, la historia y la REPL siguen— y › lo devuelve, dibujado como está ahora.
+**⇆ work** muestra junto a tu código la obra como datos tal como está: lo que existe y suena, el patch sin el patch.
+`(code-only true)`, `(live-mirror true)`.
 
 **Nombres.** `(box :osc "osc~ 220")` hace una caja que el código llama `:osc`: evaluada otra vez es la misma caja, con
 su texto cambiado si ha cambiado (`(box :osc "osc~ 330")` cambia el oscilador, como un evento, y el sonido sigue), así
@@ -141,30 +147,112 @@ se lo quita. `to` también acepta un nombre para la caja que hace:
 `(-> (box :osc "osc~ 220") (to :amp "gain~ 0.2") (to :out "dac~ 1 2"))` se puede evaluar una y otra vez —solo cambia
 lo que ha cambiado, y una caja con nombre que moviste a mano se queda donde la pusiste—. `(to a o :amp "texto" i)`
 para otros puertos. Una cadena (`->`, `doto`) evaluada desde la pestaña es dueña de las líneas que escribió: evaluada
-otra vez, quita las que ya no escribe —mete `(to :lpf "lop~ 800")` entre `:osc` y `:amp` y la línea vieja `:osc` →
+otra vez, quita las que ya no escribe —mete `(to :half "gain~ 0.5")` entre `:osc` y `:amp` y la línea vieja `:osc` →
 `:amp` se va, en el mismo evento—. Una cadena se reconoce por la caja de la que sale; las líneas hechas de otra manera se
 quedan. Lo que escribió cada cadena se guarda en este navegador para cada obra.
 
-**Formas.** En el código en vivo una caja es la forma que se lee: `(osc~ 220)` es la caja `osc~ 220`, `(map inc)` la
-caja `map inc`. Una cadena con `->` va en serie, cada caja alimentada por la anterior; un vector va en paralelo —después
-de un cable cada elemento se alimenta de él, después de tantos cables como elementos tiene cada uno del suyo—, `_` es un
-cable que sigue, y una caja después de varios cables los toma en sus entradas 0, 1… (la gramática de `:`, `,` y `<:` de
-Faust):
+**Un patch como datos.** En el código en vivo un patch se escribe como EDN normal —que leen el lector de Clojure,
+clj-kondo y cualquier editor—, lo hace cualquier código y se toca como un valor. Una caja es un vector de su clase y sus argumentos, como
+hiccup escribe una etiqueta: `[:mtof]`, `[:gain- 0.2]`, `[:map 'inc]`. Una clase con `~` se escribe con `-` (`[:osc- 220]`
+es la caja `osc~ 220`), porque el lector de Clojure lee `~` como unquote; una clase cuyo nombre acaba en `-` (`-`, `!-`)
+sigue siendo ella, y un string también vale (`["osc~" 220]`).
 
 ```clojure
-(def osc (osc~ 220))                       ; una caja con nombre: la misma cada vez
-(-> :osc (gain~ 0.2) [_ _] (dac~ 1 2))     ; estéreo: un cable partido en dos
-(-> :osc (lop~ 800) (gain~ 0.2) [_ _] (dac~ 1 2))   ; un filtro añadido: solo esa caja es nueva
-(osc~ ~(* 2 110))                          ; ~ calcula un valor ahora: la caja osc~ 220
+[:=> {:osc [:osc- 220]} [:gain- 0.2] [:_ :_] [:dac- 1 2]]
+(=> {:osc [:osc- 220]} [:gain- 0.2] [:_ :_] [:dac- 1 2])   ; lo mismo
 ```
 
-Una cadena es dueña de las cajas que hizo, como lo es de sus cables: evaluada otra vez, cada forma toma la caja que hizo
-antes con la misma clase (con su texto cambiado si ha cambiado), así que cambiar un número cambia esa caja, una caja
-añadida es la única nueva y una caja quitada se borra. Empieza una cadena por un nombre (`:osc`, o un `def`) para cambiar
-su estructura sobre la marcha; las cajas con nombre nunca se borran así. En el nivel superior, una lista cuyo primer
-elemento es un comando o una función de Clojure es código (`(+ 1 2)`, `(play)`); dentro de una cadena toda lista es una
-caja, menos `to`, `def` y las llamadas que hacen el patch. `(to o (caja~ …) i)` elige los puertos. Lo que hizo cada
-cadena se guarda en este navegador para cada obra.
+La vista Live toca el valor de cada forma que evalúa cuando es un patch como datos —una cadena o voces—, y
+`(play valor)` lo toca en cualquier sitio (la REPL, una función), arrancando el motor si no está en marcha. Nada más tiene
+efecto: `=>` es una función pura que escribe `[:=> …]`, así que las cadenas se anidan, y se guardan, se hacen y se juntan
+como cualquier valor: `(def lead (=> …))`, `(for …)`, `(assoc voces :bass (=> …))`.
+
+Una cadena va en serie, cada elemento alimentado por el anterior. Un vector que no es una caja va en paralelo —después de un
+cable cada elemento se alimenta de él, después de tantos cables como elementos tiene cada uno del suyo—, `:_` es un cable
+que sigue, y una caja después de varios cables los toma en sus entradas 0, 1… (la gramática de `:`, `,` y `<:` de Faust).
+Un mapa da nombre a una caja: `{:osc [:osc- 220]}` es la caja llamada `:osc`, la misma cada vez que se evalúa; `:osc`
+sola es esa caja; `[:to o caja i]` elige los puertos; una cadena dentro de otra, `(=> …)` o `[:=> …]`, sigue en ella. Los argumentos son valores,
+así que se pueden calcular (`[:osc- (* 2 110)]`) y una secuencia se inserta: `[:=> :osc (for [g [0.1 0.2]] [:gain- g])]`.
+
+**Argumentos que son cajas.** Un argumento puede ser una parte del patch en lugar de un valor —una caja, una cadena, o
+una caja con nombre en un mapa—: se hace y alimenta la entrada que ese argumento fija, así que un patch se lee como una
+expresión.
+
+```clojure
+(=> [:osc- (=> [:loadbang] [:metro 250] [:counter 1 72 60] [:mtof])]
+    [:gain- 0.2] [:_ :_] [:dac- 1 2])
+```
+
+La cadena de `metro`, `counter` y `mtof` toca la frecuencia de `osc~`. Un argumento fija la entrada siguiente a la
+izquierda, como en Pd y Max (`[:gain- [:adsr- …]]` es el factor de `gain~`), salvo que la clase diga otra (`osc~`,
+`phasor~` y `sig~` fijan su entrada izquierda); no se escribe en el texto de la caja, y `0` ocupa su lugar si le siguen
+valores. Una keyword sigue siendo un valor (`[:route :a :b]`).
+
+**Faust como datos.** `[:faust- …]` es una caja `faust~` cuyo código escribe la misma gramática: sus argumentos son una
+cadena de los elementos propios de Faust, y son su `process`.
+
+```clojure
+(=> [:faust- [:os.osc (=> [:os.osc 5] [:* 10] [:+ 440])] [:* 0.1]]
+    [:_ :_] [:dac- 1 2])
+;; process = os.osc((os.osc(5) : *(10) : +(440))) : *(0.1);
+```
+
+Una caja es una función de Faust con sus primeros argumentos dados —`[:fi.lowpass 2 800]` es `fi.lowpass(2, 800)`, y el
+resto de sus argumentos son sus entradas—; una cadena es `:` (`<:` antes de un vector, `:>` después, así que `[:_ :_]`
+reparte una señal como en el patch); un vector que no es una caja es `,`; `:_` es `_` y `:!` es `!`; un número es una
+señal constante, un string es código Faust tal cual, y un argumento puede ser una señal, como el vibrato de arriba.
+`[:hslider "freq" 220 50 2000 1]` es un control: `[:freq 440]` a la caja lo cambia. Evaluada otra vez, el código de la
+caja solo se escribe si ha cambiado (y se vuelve a compilar). `(faust-code …)` da el código, y la ventana de la caja lo
+muestra también como un patch de los elementos de Faust.
+
+Los nombres funcionan como en el patch: `{:lfo [:os.osc 5]}` define `lfo = os.osc(5);` una vez, y `:lfo` vuelve a ser
+esa señal después —una señal usada en dos sitios—. `[:rec a b]` es el `a ~ b` de Faust, un bucle de realimentación:
+`[:rec [:+] [:* 0.99]]`. Un primer mapa de opciones hace la caja polifónica: `{:nvoices 8}` declara las voces, y
+`:freq`, `:gain` y `:gate` son los de cada voz (los sliders y el botón que el asignador de Faust fija nota a nota);
+`:effect` se aplica una vez a su suma. Con un `player`, que deja juntos los Hz y los ids de voz, la toca un patrón:
+
+```clojure
+(=> [:loadbang] [:msg :start]
+    [:player 120 [:pbind 7 'loop {:degree #pat/shuffle [0 2 4 7] :dur [0.5 0.5 1]}]]
+    [:faust- {:nvoices 8 :effect [:ef.echo 1 0.33 0.45]}
+             [:os.sawtooth :freq] [:* :gain] [:* [:en.adsr 0.01 0.2 0.6 0.4 :gate]] [:* 0.1]]
+    [:_ :_] [:dac- 1 2])
+```
+
+**Patrones como datos.** Una caja que guarda una fuente la toma como su último argumento: un mapa para un `pbind` (y
+para cualquier caja de un paquete que aún no se ha cargado), un string para una caja de código (`script`, `pattern`).
+Los generadores de `@kairotic/patterns` se escriben en el código en vivo como en un pbind —`#pat/shuffle`, `#pat/euclid`,
+`#pat/necklace`…—, leídos como valores que se escriben tal como estaban. Un `player` toma un patrón anidado en él por su
+entrada derecha, y deja los Hz y los ids de voz juntos, para un `synth~` o un `faust~` polifónico (un `keyboard` también):
+
+```clojure
+(=> [:loadbang] [:msg :start]
+    [:player 120 [:pbind 7 'loop {:degree #pat/shuffle [0 2 4 7] :dur #pat/euclid [5 8] :octave [4 5]}]]
+    [:synth-] [:_ :_] [:dac- 1 2])
+```
+
+Evaluada otra vez, la fuente del pbind solo se escribe si ha cambiado (un evento). Para cambiarlo mientras suena, sin
+escribir la caja, mándale un mensaje: `(send! :lead [:set :dur [0.25 0.25 0.5]])`.
+
+**Voces.** Un mapa de cadenas toca voces, cada una reconocida por su clave, como `d1` en Tidal:
+
+```clojure
+{:frame {:mic [:adc- 1] :out [:dac- 1 2]}
+ :lead  (=> [:gendy- 110] #_[:gain- 0.5] [:gain- 0.2] [:_ :_] :out)
+ :echo  (=> :mic [:gain- 0.3] [:_ :_] :out)}
+```
+
+Evaluada otra vez, una voz cambia solo lo que ha cambiado; una voz quitada del mapa se para (se van sus cajas y sus
+cables); `:frame` guarda las cajas que usan todas las voces —las entradas y salidas del set (`adc~`, `dac~`, un `knob`), o
+los `inlet~` y `outlet~` de una línea usada como sub-patch—, hechas una vez y que ninguna voz quita. `#_` delante de una
+caja la deja fuera: evaluada otra vez, la cadena la rodea. `(play {})` para todas las voces.
+
+Una cadena es dueña de las cajas y cables que hizo: evaluada otra vez, cada caja toma la que hizo antes con la misma clase
+(con su texto cambiado si ha cambiado, y el sonido sigue), una caja añadida es la única nueva, y una caja o un cable que
+ya no escribe se quita. Una cadena se reconoce por la clave de su voz, por el nombre de su primera caja, o si no por sus
+clases; las cajas con nombre nunca se quitan así. Lo que hizo cada cadena se guarda en este navegador para cada obra.
+`(-> :osc (to :amp "gain~ 0.2"))` sigue siendo el `->` de Clojure con `to`, como la pestaña Code escribe la obra.
+
 
 
 **Funciones como cajas.** Una caja con el nombre de una función pura de `clojure.core` (o de
@@ -409,8 +497,8 @@ los tooltips de la historia, y la REPL lo lee como datos (discusión #382).
 - Claude, en la pestaña Claude y en una caja agent, lee la historia igual: su herramienta `work_history` da las últimas
   transacciones, o los hechos de una caja, del valor que tenía la historia cuando empezó la petición.
 - `(schema)` — qué son los atributos de un árbol y los eventos de la historia, como datos: `(schema :tree)`, cada
-  atributo con su capa (`:performance`, `:analysis`; ninguna para lo escrito), que leen las capas, la ventana de
-  código y las lentes (#380); `(schema :events)`, cada evento con lo que cambia.
+  atributo con su capa (`:performance`, `:analysis`, `:lyrics` — el texto que canta una voz: `:syl`, `:wordpos`,
+  `:con`, `:verses`; ninguna para lo escrito), que leen las capas, la ventana de código y las lentes (#380); `(schema :events)`, cada evento con lo que cambia.
 
 Los eventos hechos antes de esto no tienen transacción: dicen quién los hizo (los de su segmento), no cuándo ni de
 dónde.
@@ -577,11 +665,14 @@ también lo muestra. Arrastra la barra entre el patch y el panel para darle otro
 la barra lo oculta o lo muestra. Este navegador recuerda cómo lo dejaste. Desde la REPL:
 `(side-panel false)`, `(side-panel true)`, `(side-panel 480)`, `(side-panel :auto)`.
 
-- **Code** — la obra como **Calls** (llamadas: `box`, `connect`, …), editable: Ctrl/⌘+Enter las aplica (solo
+- **Code** — la obra (**Work**) como código (`box`, `connect`, …, o como datos), editable: Ctrl/⌘+Enter las aplica (solo
   lo que cambian, como un evento), ⇧+Intro evalúa sola la forma del cursor. Las líneas que se siguen se
   escriben como cadenas —`(-> :b1 (to :b2) (to 1 :b3 0))`, `(doto :b1 (to :b2) (to :b3))`, con los nombres en lugar de
   los ids—: la misma obra, en el mismo orden, leída como va la señal; con **-> chains** apagado se escribe un `connect`
-  por línea (este navegador recuerda la elección). Los enlaces, el portapapeles y Claude usan siempre la escritura plana. **Data** muestra la misma obra como datos (EDN): el estado que produce la
+  por línea (este navegador recuerda la elección). **[:=> data]** escribe las cajas y las líneas como un patch como
+  datos —`(=> {:b1 [:osc- 220]} {:b2 [:gain- 0.2]} [:_ :_] {:b3 [:dac- 1 2]})`, cada caja por su id la primera vez y
+  `:b1` después, `[:to o caja i]` donde lo dicen los puertos, y `(places {:b1 [40 30] …})` para dónde están—: aplicado,
+  la misma obra; un texto que ningún vector vuelve a escribir exacto queda como string, `["osc~ 220.0"]`. Los enlaces, el portapapeles y Claude usan siempre la escritura plana. **EDN** muestra la misma obra como datos (EDN): el estado que produce la
   historia, todas las claves de todas las cajas, en solo lectura, para inspeccionarlo (plegado y búsqueda
   con Ctrl/⌘+F). Lo que hayas editado sin ejecutar sigue en las llamadas mientras miras los datos.
 - **Components** — las clases que conoce esta obra. Las cajas que las definen (`component`) se guardan

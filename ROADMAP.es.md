@@ -32,9 +32,13 @@ Las discusiones están en inglés.
   [#354](https://github.com/bonuoq/kairotic/discussions/354),
   [#399](https://github.com/bonuoq/kairotic/discussions/399)); puentes entre materiales
   ([#341](https://github.com/bonuoq/kairotic/discussions/341)).
-- **Notación.** Lentes: varias notaciones de un mismo árbol
-  ([#380](https://github.com/bonuoq/kairotic/discussions/380)); notación híbrida y sincronización dibujada con
-  electrónica en vivo ([#217](https://github.com/bonuoq/kairotic/discussions/217)).
+- **Palabra y música.** *Canciones sin guion* ([#536](https://github.com/bonuoq/kairotic/discussions/536)): una lengua como datos, de la prosodia de un
+  poema a una melodía cantada (aoidos, [#192](https://github.com/bonuoq/kairotic/discussions/192)) y una voz cantada transparente en Faust
+  ([#467](https://github.com/bonuoq/kairotic/discussions/467)); escuchar a quien toca frase a frase y responder con estrategias escritas como datos.
+- **Notación.** Lentes: varias notaciones de un mismo árbol, ya con gran pentagrama, pentagramas con ottava y
+  ediciones fijas ([#380](https://github.com/bonuoq/kairotic/discussions/380)); notación híbrida y sincronización dibujada con electrónica en vivo
+  ([#217](https://github.com/bonuoq/kairotic/discussions/217)); wavescapes, la forma tonal de cada tramo de una obra ([#554](https://github.com/bonuoq/kairotic/discussions/554)); cuantizar lo tocado:
+  un corpus de prueba, tempo, compases y coherencia entre pulsos ([#105](https://github.com/bonuoq/kairotic/issues/105)–[#108](https://github.com/bonuoq/kairotic/issues/108)).
 - **Historia y datos.** Las ideas de Datomic para la base de datos, entre ellas el transactor de sala
   ([#382](https://github.com/bonuoq/kairotic/discussions/382)); compactar historias grandes
   ([#298](https://github.com/bonuoq/kairotic/discussions/298)); las líneas como subpatches
@@ -45,8 +49,10 @@ Las discusiones están en inglés.
   ([#256](https://github.com/bonuoq/kairotic/discussions/256)) e incipit, una historia que crece a partir de un
   material dado para elegir en ella ([#296](https://github.com/bonuoq/kairotic/discussions/296)). Siempre con la
   clave o la cuenta de cada persona.
-- **El repositorio.** Ordenar `studies/`, y cuándo un ensayo pasa a ser su propia app
-  ([#416](https://github.com/bonuoq/kairotic/discussions/416)).
+- **Ayuda y tutoriales.** La ayuda organizada por temas y un tutorial para cada parte de la app; cada paquete
+  oficial con su propia ayuda ([#545](https://github.com/bonuoq/kairotic/issues/545)).
+- **El repositorio.** Ordenar `studies/`, que los ensayos carguen los paquetes publicados, y cuándo un ensayo pasa
+  a ser su propia app ([#416](https://github.com/bonuoq/kairotic/discussions/416)).
 
 Todo lo demás que se discute está en [Ideas](https://github.com/bonuoq/kairotic/discussions/categories/ideas);
 lo hecho, en el [Changelog](CHANGELOG.md).

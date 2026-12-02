@@ -1,0 +1,193 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Kairotic Study 77 · Haiku</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Study 77 · a language as data: a language file and the schema it is checked against, side by side; edit the
+   language and the check runs again. (Discussion #536: the schema, step 1; the engine, step 2; Japanese and the haiku, step 3.) */
+:root { --paper: #eef1f4; --sheet: #f8f9fb; --ink: #1b2430; --ink-soft: #5a6676; --rule: #c3ccd6; --box: #fff;
+        --accent: #2f55d4; --error: #b42318; --ok: #2e7d4f;
+        --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+        --f-code: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #12161c; --sheet: #171c23; --ink: #e3e8ee; --ink-soft: #95a1b0; --rule: #333c48; --box: #1e252e;
+          --accent: #7d9bff; --error: #ff8a80; --ok: #7fd1a0; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--f-ui); }
+header, main { max-width: 1200px; margin: 0 auto; padding: 16px 20px; }
+header h1 { margin: 0; font-size: 20px; }
+header p { margin: 6px 0 0; color: var(--ink-soft); max-width: 75ch; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 800px) { .row { grid-template-columns: 1fr; } }
+section { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; min-width: 0; }
+h2 { margin: 0 0 8px; font-size: 15px; }
+textarea, pre.file { width: 100%; height: 60vh; margin: 0; overflow: auto; background: var(--box); color: var(--ink);
+                     border: 1px solid var(--rule); border-radius: 4px; padding: 8px; font: 12px/1.45 var(--f-code); white-space: pre; }
+select, button { font: inherit; }
+#problems { margin: 8px 0 0; font-family: var(--f-code); font-size: 13px; }
+#problems.ok { color: var(--ok); }
+#problems.bad { color: var(--error); }
+</style>
+
+<header>
+  <h1>Kairotic Study 77 · Haiku — a language as data</h1>
+  <p>A language is one EDN file: what is counted (syllables or morae), how a word is cut, its weights, its accent and
+  what the accent asks of a melody, its lines and metres, its pronunciations. The rules are named kinds that the
+  schema lists — the file holds no code. Edit the language: it is checked against the schema as you type, and the
+  text below is read again by the engine with your rules.
+  Discussion <a href="https://github.com/bonuoq/kairotic/discussions/536">#536</a>.</p>
+</header>
+
+<main>
+  <p><label>Language <select id="lang"><option value="ja">ja · Japanese (Tokyo)</option><option value="grc">grc · Ancient Greek (polytonic)</option></select></label>
+     <button id="reset">Reload the file</button></p>
+  <div class="row">
+    <section>
+      <h2>The language (<code id="path"></code>)</h2>
+      <textarea id="edit" spellcheck="false"></textarea>
+      <div id="problems"></div>
+    </section>
+    <section>
+      <h2>The schema (<code>lang/schema.edn</code>)</h2>
+      <pre class="file" id="schema"></pre>
+    </section>
+  </div>
+  <section id="reading" style="margin-top:16px">
+    <h2>A text read by the engine with this language</h2>
+    <p><label>Metre <select id="metre"></select></label>
+       <label><input type="checkbox" id="longer" checked> the last unit held longer</label></p>
+    <textarea id="text" spellcheck="false" style="height:6em"></textarea>
+    <pre class="file" id="read" style="height:auto;min-height:8em"></pre>
+    <h2 style="margin-top:12px">Its rhythm as a tree (paste it in a <code>tree</code> box's { })</h2>
+    <pre class="file" id="tree" style="height:auto;min-height:3em;white-space:pre-wrap"></pre>
+  </section>
+  <section id="melody" style="margin-top:16px">
+    <h2>Melodies for it (aoidos, Study 74, with this language's accent)</h2>
+    <p><label>Mode <select id="tonic"><option>C</option><option>D</option><option selected>E</option><option>F</option><option>G</option><option>A</option></select>
+       <select id="mode"><optgroup label="Japanese (Koizumi's tetrachords)"><option value="in">in (miyako-bushi)</option><option value="yo">yo (ritsu)</option><option value="minyo">min'yō</option><option value="ryukyu">ryūkyū</option></optgroup>
+       <optgroup label="church modes"><option>dorian</option><option>phrygian</option><option>lydian</option><option>mixolydian</option><option>aeolian</option><option>ionian</option></optgroup></select></label>
+       <label><select id="tuning"><option value="fifths">pure fifths</option><option value="equal">equal temperament</option></select></label>
+       <label><input type="checkbox" id="strict"> strict</label>
+       <button id="best">The engine's</button> <button id="another">Another</button></p>
+    <pre class="file" id="sung" style="height:auto;min-height:6em;white-space:pre-wrap"></pre>
+  </section>
+</main>
+
+<script type="module">
+import { readEdn, readText } from "../75-voice/kairotic/edn.mjs";
+import { check, mergeUnder, languageUrl, schemaUrl } from "./kairotic/language.mjs";
+import { prosodyOf } from "./kairotic/prosody.mjs";
+import { rhythmOf, melodyTree } from "./kairotic/rhythm.mjs";
+import { aoidos } from "../74-aoidos/kairotic/aoidos.mjs";
+import { tetrachordSystem, loadScales } from "./kairotic/scales.mjs";
+const SCALES = await loadScales();
+const JAPANESE = ["in", "yo", "minyo", "ritsu", "ryukyu"];
+
+const $ = (id) => document.getElementById(id);
+const schemaText = await readText(schemaUrl);
+const schema = readEdn(schemaText);
+$("schema").textContent = schemaText;
+
+let included = {};
+// (the text each language opens with: Bashō, «furu ike ya»; Odyssey 1.1)
+const TEXTS = { ja: "furu ike ya\nkawazu tobikomu\nmizu no oto", grc: "ἄνδρα μοι ἔννεπε, Μοῦσα, πολύτροπον, ὃς μάλα πολλὰ" };
+async function load() {
+  const url = languageUrl($("lang").value);
+  $("text").value = TEXTS[$("lang").value] || "";
+  // (Japanese sung in a Japanese scale by default, Greek in a church mode)
+  $("mode").value = $("lang").value === "ja" ? "in" : "dorian";
+  $("path").textContent = `lang/${$("lang").value}.edn`;
+  const text = await readText(url);
+  $("edit").value = text;
+  // (the files it includes, read once: the edited file is merged over them)
+  included = {};
+  for (const rel of readEdn(text).include || []) included = mergeUnder(included, readEdn(await readText(new URL(rel, url))));
+  run();
+}
+
+function run() {
+  const out = $("problems");
+  try {
+    const lang = mergeUnder(readEdn($("edit").value), included);
+    const problems = check(lang, schema);
+    out.className = problems.length ? "bad" : "ok";
+    out.textContent = problems.length ? problems.map((p) => "✗ " + p).join("\n") : "✓ it fits the schema";
+    if (!problems.length) read(lang);
+  } catch (e) {
+    out.className = "bad";
+    out.textContent = "✗ " + (e.message || e);
+  }
+  out.style.whiteSpace = "pre-wrap";
+}
+
+// the text read: each line's units, their weights and beats, the strong ones marked, the scansion
+let current = null;
+function read(lang) {
+  current = lang || current;
+  const out = $("read");
+  try {
+    const E = prosodyOf(current), sel = $("metre"), ids = Object.keys(E.METRES);
+    if ([...sel.options].map((o) => o.value).join() !== ids.join()) {
+      const was = sel.value;
+      sel.innerHTML = ids.map((id) => `<option value="${id}">${E.METRES[id].name}</option>`).join("");
+      const def = (current.lines || {})["default-reading"];
+      sel.value = ids.includes(was) ? was : ids.includes("hexameter") ? "hexameter" : ids.includes(def) ? def : ids[0];
+    }
+    const lines = E.readText($("text").value);
+    const body = lines.map((line) => {
+      const sc = E.scan(line, sel.value);
+      if (!sc.ok) return `${line.text}\n  (does not fit ${E.METRES[sel.value].name})`;
+      const units = E.timeOf(line, sc, { lastLonger: $("longer").checked });
+      // (morae: each with its pitch, H or L, ? where its word's kernel is not settled; ꜜ after the kernel)
+      const unit = (u) => u.rest ? `rest:${u.beats}` : `${u.strong ? "|" : ""}${u.text}${u.pitch !== undefined ? "(" + (u.pitch || "?") + (/kernel/.test(u.accent || "") ? "ꜜ" : "") + ")" : u.accent ? "(" + u.accent + ")" : ""}:${u.beats}`;
+      return `${line.text}\n  ${E.scansionText(sc)}\n  ` + units.map(unit).join(" ") + `\n  ${units.reduce((a, u) => a + u.beats, 0)} beats`;
+    });
+    // a language counted in morae: the form's counts, and the words whose accent waits to be checked
+    if (E.form) {
+      const f = E.form(lines, "haiku");
+      body.unshift(`haiku 5-7-5: ${f.counts.join("-")} ${f.ok ? "✓" : "✗"}`);
+      const words = lines.flatMap((l) => l.words).filter((w) => !w.particle);
+      body.push("accents: " + words.map((w) => `${w.text} [${w.kernel === null ? "?" : w.kernel}] ${w.status || ""}${w.source ? " — " + w.source : ""}`).join("\n         "));
+    }
+    out.textContent = body.join("\n\n");
+    const r = rhythmOf(E, $("text").value, { metre: sel.value, lastLonger: $("longer").checked });
+    $("tree").textContent = r.edn;
+  } catch (e) { out.textContent = "✗ " + (e.message || e); }
+}
+for (const id of ["text", "metre", "longer"]) $(id).addEventListener(id === "text" ? "input" : "change", () => read());
+
+// a melody for the text: aoidos with the language read as edited, its accent costs by the language's kinds; the
+// engine's (temperature 0) or another (sampled at temperature 2); how it keeps the accent; its tree with the rests
+let A = null, seed = 1;
+const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+function sing(temp) {
+  const out = $("sung");
+  try {
+    const E = prosodyOf(current);
+    // (a Japanese scale: Koizumi's tetrachords, systems/japanese.edn, tuned as chosen; else a church mode)
+    const mode = $("mode").value, pitch = JAPANESE.includes(mode)
+      ? { system: tetrachordSystem(SCALES, { scale: mode, tonic: $("tonic").value, tuning: $("tuning").value }) }
+      : { key: { tonic: $("tonic").value, mode } };
+    A = aoidos({ prosody: E, text: $("text").value, metre: $("metre").value, ...pitch, strict: $("strict").checked });
+    if (A.error) { out.textContent = "✗ " + A.error; return; }
+    const U = temp === 0 ? A.engine({ temp: 0 }) : A.engine({ temp, random: rand });
+    if (!U) { out.textContent = "no melody keeps the hard rules here"; return; }
+    const R = A.accentReport(U);
+    const lines = A.plan.lines.map((l, li) => A.syllables.map((y, s) => (y.line === li ? s : -1)).filter((s) => s >= 0)
+      .map((s) => `${A.syllables[s].text}${A.syllables[s].accent ? "(" + A.syllables[s].accent + ")" : ""} ${A.pitchesOf(U)[s].length ? A.notesOf(U).filter((x) => x.syl === s).map((x) => A.name(x.code)).join("-") : ""}`).join("  "));
+    out.textContent = `${A.count()} melodies keep the hard rules${A.strict ? " (strict)" : ""} · ${A.S.name || ($("tonic").value + " " + mode)}\n\n` + lines.join("\n") +
+      "\n\naccent kept: " + Object.entries(R).filter(([, v]) => v[1]).map(([k, v]) => `${k} ${v[0]}/${v[1]}`).join(", ") +
+      "\n\nas a tree:\n" + melodyTree(E, $("text").value, { metre: $("metre").value, lastLonger: $("longer").checked }, A, U).edn;
+  } catch (e) { out.textContent = "✗ " + (e.message || e); }
+}
+$("best").addEventListener("click", () => sing(0));
+$("another").addEventListener("click", () => sing(2));
+
+$("edit").addEventListener("input", run);
+$("lang").addEventListener("change", load);
+$("reset").addEventListener("click", load);
+await load();
+window.kairoticReady = true;
+</script>

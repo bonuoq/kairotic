@@ -21,7 +21,7 @@ const rng = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483
   // the studies written on @kairotic/rules keep a copy of it beside their kernel (Study 65 on): the package's, as it is
   const { readdirSync, existsSync } = await import("node:fs");
   const copies = readdirSync(join(root, "studies")).filter((d) => existsSync(join(root, "studies", d, "kairotic", "rules.mjs")));
-  const off = copies.flatMap((d) => ["rules.mjs", "tonal.mjs", "soft.mjs", "functions.mjs"].filter((f) =>
+  const off = copies.flatMap((d) => ["rules.mjs", "tonal.mjs", "soft.mjs", "functions.mjs", "continuo.mjs"].filter((f) =>
     readFileSync(join(root, "studies", d, "kairotic", f), "utf8") !== readFileSync(join(root, "packages/rules/assets", f), "utf8")).map((f) => `${d}/${f}`));
   is(`the studies' copies of @kairotic/rules, as it is (${copies.join(", ")})`, copies.length && off.length === 0);
   // the measure of a description (bits.mjs): the studies that compose or analyse by it keep a copy, the package's
@@ -48,6 +48,9 @@ const rng = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483
   // tension (tension.mjs): Lerdahl's chord distance, the studies' copies
   const tCopies = readdirSync(join(root, "studies")).filter((d) => existsSync(join(root, "studies", d, "kairotic", "tension.mjs")));
   is(`the studies' copies of tension.mjs, as it is (${tCopies.join(", ")})`, tCopies.length >= 1 && tCopies.every((d) => readFileSync(join(root, "studies", d, "kairotic", "tension.mjs"), "utf8") === readFileSync(join(root, "packages/rules/assets/tension.mjs"), "utf8")));
+  // the continuo tables (continuo.mjs): the studies that keep a copy, the package's
+  const coCopies = readdirSync(join(root, "studies")).filter((d) => existsSync(join(root, "studies", d, "kairotic", "continuo.mjs")));
+  is(`the studies' copies of continuo.mjs, as it is (${coCopies.join(", ")})`, coCopies.length >= 1 && coCopies.every((d) => readFileSync(join(root, "studies", d, "kairotic", "continuo.mjs"), "utf8") === readFileSync(join(root, "packages/rules/assets/continuo.mjs"), "utf8")));
   const Tn = await import("../packages/rules/assets/tension.mjs"), I0 = Tn.placed([48, 52, 55], C), dd = (ps) => Tn.distance(I0, Tn.placed(ps, C)).d;
   is("tension.mjs: Lerdahl's δ from I in C — V 5, IV 5, vi 7, iii 7, ii 8, I 0; V → I 5; V/V in G's region (i 1)",
      dd([43, 47, 50]) === 5 && dd([41, 45, 48]) === 5 && dd([45, 48, 52]) === 7 && dd([40, 43, 47]) === 7 && dd([50, 53, 57]) === 8 && dd([48, 52, 55]) === 0 &&
@@ -531,8 +534,18 @@ notes.push(`${counted} counts compared in ${Date.now() - t0} ms`);
   {
     const VX = R.fourOverBass({ key: { tonic: "C" }, bass: [{ d: 2, r: 0, struck: true, strong: true }, { d: 0, r: 0, struck: true, strong: false }], style: "bach-4" });
     is("voice-exchange (bach-4): a soft rule between the voices, rewarded (a negative cost) where an inner voice trades its note with another",
-       R.SOFT_BETWEEN["voice-exchange"] && JSON.stringify(R.resolveStyle("bach-4").softBetween).includes("voice-exchange") && R.resolveStyle("bach-4").weights["voice-exchange"] === 4 && VX.count() > 0n);
+       R.SOFT_BETWEEN["voice-exchange"] && JSON.stringify(R.resolveStyle("bach-4").softBetween).includes("voice-exchange") && R.resolveStyle("bach-4").weights["voice-exchange"] === 12 && VX.count() > 0n);
   }
+  // (complete: two pitch classes cost; a root and its 3rd, as Bach's, less than a bare 5th or a 6th without its 3rd)
+  {
+    const N = { B: [{ d: 0, r: 0 }], K: { semi: (d, r) => [0, 2, 4, 5, 7, 9, 11][d] + r }, semi: (c) => c };
+    const cost = (x) => (R.SOFT_BETWEEN.complete(N, { weight: 6, bare: 3 }).cost({ t: 0, x }).complete || 0);
+    is("complete (bach-4): C E G E pays nothing, C C E C pays 6, a bare 5th C G C pays 18, a 6th without its 3rd C A C 18",
+       cost([67, 64, 60]) === 0 && cost([64, 60, 60]) === 6 && cost([67, 60, 55]) === 18 && cost([69, 60, 57]) === 18 &&
+       JSON.stringify(R.resolveStyle("bach-4").softBetween).includes('["complete",{"bare":3}]'));
+  }
+  is("figures' weak (bach-4): a held or passing note off the chord asked pays half on a weak quarter (Bach's are mostly in his eighths)",
+     R.STYLES["bach-4"].figures && R.STYLES["bach-4"].figures.weak === 0.5 && /weak = passing/.test(String(R.SOFT_BETWEEN.figures)));
   is(`bach-motion (bach-4 ${R.STYLES["bach-4"].version}): a move costs as rarely as Bach's alto and tenor make it — the note kept 0, a whole step 0.3, a tritone 4.36, a 5th 2.48`,
      R.BACH_INNER_MOTION[0] === 0 && R.BACH_INNER_MOTION[2] === 0.3 && R.BACH_INNER_MOTION[6] === 4.36 && R.BACH_INNER_MOTION[7] === 2.48 && JSON.stringify(R.resolveStyle("bach-4").voice).includes("bach-motion"));
   // (bach-4: neighbours may meet on one note — Bach's tenor on the bass's G at the 5th unit — and Bach's own inner voices

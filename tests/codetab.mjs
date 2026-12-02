@@ -100,8 +100,8 @@ export async function codetab(page, check) {
   check("... the form the cursor is in", (await cljs(page, '(form-at "(a 1) ;c\n[b] x #{1} \\"s\\" (c (d))" 28)')) === "[24 31]");
   check("... or the one just before it (a comment between)", (await cljs(page, '(form-at "(a 1) ;c\n" 8)')) === "[0 5]");
   check("... and none in an empty place", (await cljs(page, '(form-at "  (a 1)" 0)')) === "nil");
-  check("calls that make the patch, and those that do not (a def of a box makes it: #407, forms)",
-        (await cljs(page, '[(patch-form? "(box \\"osc~\\") (connect :b1 0 :b2 0)") (patch-form? "(play)") (patch-form? "(def o (box \\"osc~\\"))")]')) === "[true false true]");
+  check("calls that make the patch, and those that do not",
+        (await cljs(page, '[(patch-form? "(box \\"osc~\\") (connect :b1 0 :b2 0)") (patch-form? "(play)") (patch-form? "(def o (box \\"osc~\\"))")]')) === "[true false false]");
 
   // a form alone: a box written again as it was keeps what it keeps
   const r2 = await cljs(page, `(eval-calls! "(box ${c2} \\"freqt\\" 9950 600)")`);
@@ -254,33 +254,183 @@ export async function codetab(page, check) {
         (await cljs(page, `(= #{[${pa} 0 ${pd} 0] [${pd} 0 ${pb} 0] [${pb} 0 ${pc} 0]} (get (owned-lines) ${pa}))`)) === "true");
   await cljs(page, `(delete ${pa} ${pb} ${pc} ${pd})`);
 
-  // ── forms: a box written as the form it reads as (#407) ──
-  check("a head that is code, and one that is a box", (await cljs(page, '[(code-head? "osc~") (code-head? "map") (code-head? "box") (code-head? "dac~")]')) === "[false true true false]");
-  check("forms that make the patch, and code",
-        (await cljs(page, `[(patch-call? "(-> (osc~ 220) (gain~ 0.2) [_ _] (dac~ 1 2))") (patch-call? "(-> {:a 1} (assoc :b 2))") (patch-call? "(def f (fn [x] x))")
-                            (patch-call? "(def lo (osc~ 220))") (patch-call? "(osc~ 220)") (patch-call? "(+ 1 2)") (patch-call? "(-> :o (+ 1) (print))")]`)) === "[true false false true true false true]");
-  const fev = (code) => cljs(page, `(eval-calls! ${JSON.stringify(code)})`);
+  // ── a patch as data (#407): => plays EDN ──
+  check("a class with ~ written with -, a class ending in - itself", (await cljs(page, '[(class-name :osc-) (class-name :-) (class-name :!-) (class-name "osc~") (class-name :mtof)]'))
+        === '["osc~" "-" "!-" "osc~" "mtof"]');
+  check("a box is a vector that starts with a class; any other vector is in parallel",
+        (await cljs(page, "[(box-vec? [:gain- 0.2]) (box-vec? [:map 'inc]) (box-vec? [:_ :_]) (box-vec? [:osc :amp]) (box-vec? [[:mtof] [:mtof]])]")) === "[true true false false false]");
+  check("... and writes its text", (await cljs(page, "(box-text [:gain- 0.2])")) === '"gain~ 0.2"' && (await cljs(page, '(box-text ["dispatch" 2 {60 0}])')) === '"dispatch 2 {60 0}"');
   const k2 = Number(await cljs(page, nEv));
-  await fev("(-> (def fo (mtof)) (ftom) [_ _] (+))");
-  const fo = await cljs(page, "fo"), fg = await cljs(page, `(some (fn [[a _ b _]] (when (= a ${fo}) b)) (:lines (current)))`);
-  const fd = await cljs(page, `(some (fn [[a _ b _]] (when (= a ${fg}) b)) (:lines (current)))`);
+  const fd = await cljs(page, "(play (=> {:fo [:mtof]} [:ftom] [:_ :_] [:+]))");
+  const fo = await cljs(page, "(rid :fo)"), fg = await cljs(page, `(some (fn [[a _ b _]] (when (= a ${fo}) b)) (:lines (current)))`);
   const txt = (id) => cljs(page, `(:text (get-in (current) [:boxes ${id}]))`);
-  check("a chain of forms: the boxes, in series, as one event", /^:b\d+$/.test(fo) && (await txt(fo)) === '"mtof"' && (await txt(fg)) === '"ftom"' && (await txt(fd)) === '"+"'
-        && Number(await cljs(page, nEv)) === k2 + 1 && (await cljs(page, `(:name (get-in (current) [:boxes ${fo}]))`)) === ":fo", `${fo} ${fg} ${fd}`);
-  check("... [_ _]: one wire split in two, on the inlets 0 and 1 of the box after", (await has(`[${fg} 0 ${fd} 0]`)) === "true" && (await has(`[${fg} 0 ${fd} 1]`)) === "true");
+  check("=>: the boxes in series, a name, as one event", /^:b\d+$/.test(fo) && (await txt(fg)) === '"ftom"' && (await txt(fd)) === '"+"'
+        && Number(await cljs(page, nEv)) === k2 + 1, `${fo} ${fg} ${fd}`);
+  check("... [:_ :_]: one wire split in two, on the inlets 0 and 1 of the box after", (await has(`[${fg} 0 ${fd} 0]`)) === "true" && (await has(`[${fg} 0 ${fd} 1]`)) === "true");
   check("... each box below the one that feeds it", (await cljs(page, `(- (:y (get-in (current) [:boxes ${fg}])) (:y (get-in (current) [:boxes ${fo}])))`)) === "60");
-  check("evaluated again as it was: nothing changes", (await fev("(-> (def fo (mtof)) (ftom) [_ _] (+))")) === "0");
-  check("... a number changed: that box's text only", (await fev("(-> (def fo (mtof)) (ftom 1) [_ _] (+))")) === "1" && (await cljs(page, lastEv)) === `[:text ${fg} "ftom 1"]`, await cljs(page, lastEv));
-  await fev("(-> (def fo (mtof)) (mtof 2) (ftom 1) [_ _] (+))");
+  await cljs(page, "(play (=> {:fo [:mtof]} [:ftom] [:_ :_] [:+]))");
+  check("evaluated again as it was: nothing changes", Number(await cljs(page, nEv)) === k2 + 1);
+  await cljs(page, "(play (=> {:fo [:mtof]} [:ftom 1] [:_ :_] [:+]))");
+  check("... a number changed: that box's text only", (await cljs(page, lastEv)) === `[:text ${fg} "ftom 1"]`, await cljs(page, lastEv));
+  await cljs(page, "(play (=> {:fo [:mtof]} [:mtof 2] [:ftom 1] [:_ :_] [:+]))");
   const fl = await cljs(page, `(some (fn [[a _ b _]] (when (= a ${fo}) b)) (:lines (current)))`);
   check("... a box put in: only that box new, the others the same, the old wire taken away",
         fl !== fg && (await txt(fl)) === '"mtof 2"' && (await has(`[${fl} 0 ${fg} 0]`)) === "true" && (await has(`[${fo} 0 ${fg} 0]`)) === "false" && (await txt(fg)) === '"ftom 1"', `${fl} ${fg}`);
-  await fev("(-> (def fo (mtof)) (mtof 2) [_ _] (+))");
-  check("... a box taken out: deleted, its wires with it", (await cljs(page, `(contains? (:boxes (current)) ${fg})`)) === "false" && (await has(`[${fl} 0 ${fd} 1]`)) === "true");
-  await fev("(def fu (mtof ~(* 2 110)))");
-  check("~expr: a value computed now in the box", (await txt(await cljs(page, "fu"))) === '"mtof 220"');
-  await fev("(def fw (mtof))\n(+ 1 2)");
-  check("forms that make the patch among code: each on its own", /^:b\d+$/.test(await cljs(page, "fw")));
-  check("the whole tab can be written as forms too", (await cljs(page, '(let [p (build "(-> (mtof) (ftom) (+))")] [(count (:boxes p)) (count (:lines p))])')) === "[3 2]");
-  await cljs(page, `(delete ${fo} ${fl} ${fd} (rid :fu) (rid :fw))`);
+  await cljs(page, "(play (=> {:fo [:mtof]} [:mtof 2] #_[:ftom 1] [:_ :_] [:+]))");
+  check("... #_ leaves a box out: it goes, its wires with it", (await cljs(page, `(contains? (:boxes (current)) ${fg})`)) === "false" && (await has(`[${fl} 0 ${fd} 1]`)) === "true");
+  await cljs(page, "(play (=> {:fv [:mtof (* 2 110)]}))");
+  check("arguments are values: computed", (await txt(await cljs(page, "(rid :fv)"))) === '"mtof 220"');
+  await cljs(page, `(delete ${fo} ${fl} ${fd} (rid :fv))`);
+
+  // voices: each chain known by its key; the frame never taken away
+  const k3 = Number(await cljs(page, nEv));
+  await cljs(page, "(play (=> {:frame {:vout [:+]} :va [:=> [:mtof 1] :vout] :vb [:=> [:mtof 2] [:ftom] :vout]}))");
+  const vout = await cljs(page, "(rid :vout)");
+  const into = () => cljs(page, `(vec (sort (keep (fn [[a _ b _]] (when (= b ${vout}) (:text (get-in (current) [:boxes a])))) (:lines (current)))))`);
+  check("voices: each chain made, into the frame's box, as one event", (await into()) === '["ftom" "mtof 1"]' && Number(await cljs(page, nEv)) === k3 + 1, await into());
+  await cljs(page, "(play (=> {:frame {:vout [:+]} :va [:=> [:mtof 1] :vout]}))");
+  check("... a voice taken out of the map stops: its boxes go, the frame stays", (await into()) === '["mtof 1"]' && (await cljs(page, `(contains? (:boxes (current)) ${vout})`)) === "true", await into());
+  await cljs(page, "(play (=> {:frame {:vout [:+]} :va [:=> [:mtof 3] :vout]}))");
+  check("... a voice changed: only what changed", (await into()) === '["mtof 3"]' && (await cljs(page, lastEv)).startsWith("[:text "), await cljs(page, lastEv));
+  await cljs(page, `(play {:frame {:vout [:+]}}) (delete ${vout})`);
+
+  // => is pure: chains are values, nested, played by (play …) or by the Live view
+  const k4 = Number(await cljs(page, nEv));
+  check("=> is pure: it writes the chain as data and changes nothing", (await cljs(page, "(=> [:mtof] (=> [:ftom] [:mtof 3]))")) === "[:=> [:mtof] [:=> [:ftom] [:mtof 3]]]"
+        && Number(await cljs(page, nEv)) === k4);
+  await cljs(page, "(play (=> {:na [:mtof]} (=> [:ftom] [:mtof 3])))");
+  const na = await cljs(page, "(rid :na)"), nb = await cljs(page, `(some (fn [[a _ b _]] (when (= a ${na}) b)) (:lines (current)))`);
+  const nc = await cljs(page, `(some (fn [[a _ b _]] (when (= a ${nb}) b)) (:lines (current)))`);
+  check("... a chain nested in another, played", (await txt(nb)) === '"ftom"' && (await txt(nc)) === '"mtof 3"' && Number(await cljs(page, nEv)) === k4 + 1, `${nb} ${nc}`);
+  await cljs(page, '(eval-values! "(def lv-f 7)\n[:=> {:lv [:mtof lv-f]}]\n(+ 1 2)")');
+  check("the Live view plays a form whose value is a chain, and only that", (await txt(await cljs(page, "(rid :lv)"))) === '"mtof 7"' && Number(await cljs(page, nEv)) === k4 + 2,
+        await cljs(page, nEv));
+  check("... voices are played as values too", (await cljs(page, '[(playable? {:a [:=> [:mtof]]}) (playable? {:frame {}}) (playable? {:a 1}) (playable? [:mtof]) (playable? [:=> [:mtof]])]'))
+        === "[true true false false true]");
+  await cljs(page, `(stop) (delete ${na} ${nb} ${nc} (rid :lv))`);
+
+  // arguments that are parts of the patch: each feeds the inlet its argument sets
+  check("an argument that is a box, a chain or a named box feeds the box; a value stays an argument",
+        (await cljs(page, "[(source-arg? [:mtof]) (source-arg? [:=> [:mtof]]) (source-arg? {:l [:mtof]}) (source-arg? [:_ :_]) (source-arg? {60 0}) (source-arg? :a)]")) === "[true true true false false false]");
+  check("... not written in the text, 0 holding its place before values",
+        (await cljs(page, '[(box-text [:gain- [:mtof]]) (box-text [:metro [:mtof] 3]) (box-text [:osc- 220])]')) === '["gain~" "metro 0 3" "osc~ 220"]');
+  check("... the inlet each argument sets: the one after the left, or the class says",
+        (await cljs(page, '[(arg-inlet "gain~" 0) (arg-inlet "+" 0) (arg-inlet "osc~" 0)]')) === "[1 1 0]");
+  const k5 = Number(await cljs(page, nEv));
+  await cljs(page, "(play (=> {:ng [:gain- [:mtof 3]]} {:no [:osc- (=> [:ftom] {:nm [:mtof]})]}))");
+  const ng = await cljs(page, "(rid :ng)"), no = await cljs(page, "(rid :no)"), nm = await cljs(page, "(rid :nm)");
+  const from = (id, i) => cljs(page, `(vec (sort (keep (fn [[a _ b j]] (when (and (= b ${id}) (= j ${i})) (:text (get-in (current) [:boxes a])))) (:lines (current)))))`);
+  check("nested: a box into gain~'s factor, a chain into osc~'s frequency, as one event",
+        (await txt(ng)) === '"gain~"' && (await from(ng, 1)) === '["mtof 3"]' && (await txt(no)) === '"osc~"' && (await from(no, 0)) === '["gain~" "mtof"]'
+        && (await from(nm, 0)) === '["ftom"]' && Number(await cljs(page, nEv)) === k5 + 1, `${await from(ng, 1)} ${await from(no, 0)}`);
+  await cljs(page, "(play (=> {:ng [:gain- [:mtof 3]]} {:no [:osc- (=> [:ftom] {:nm [:mtof]})]}))");
+  check("... evaluated again as it was: nothing changes", Number(await cljs(page, nEv)) === k5 + 1);
+  await cljs(page, "(play (=> {:ng [:gain- [:mtof 4]]} {:no [:osc- (=> [:ftom] {:nm [:mtof]})]}))");
+  check("... a nested number changed: that box's text only", (await cljs(page, lastEv)).startsWith("[:text ") && (await from(ng, 1)) === '["mtof 4"]', await cljs(page, lastEv));
+  check("... an argument with no inlet: said", (await cljs(page, '(try (play (=> [:+ 1 [:mtof]])) (catch :default e (.-message e)))')).includes("no inlet for its argument 2"));
+  await cljs(page, `(stop) (apply delete (keep (fn [[id b]] (when (#{"gain~" "osc~" "mtof 4" "ftom" "mtof" "+ 1"} (:text b)) (when (or (#{${ng} ${no} ${nm}} id) (some (fn [[a _ c _]] (and (= a id) (#{${ng} ${no} ${nm}} c))) (:lines (current)))) id))) (:boxes (current))))`);
+
+  // Faust as data: [:faust- …] is a faust~ whose process is written by the same grammar
+  const fc = (els, want) => cljs(page, `(= (faust-code ${els}) (str "import(\\"stdfaust.lib\\");\\nprocess = " ${JSON.stringify(want)} ";"))`);
+  check("Faust as data: a chain is :, a box is partial application", (await fc("[:os.sawtooth 110] [:fi.lowpass 2 800] [:* 0.1]", "os.sawtooth(110) : fi.lowpass(2, 800) : *(0.1)")) === "true");
+  check("... a vector in parallel: <: before it, :> after it", (await fc("[:no.noise] [[:fi.lowpass 2 400] [:fi.highpass 2 4000]] [:+]", "no.noise <: (fi.lowpass(2, 400), fi.highpass(2, 4000)) :> +")) === "true");
+  check("... an argument that is a signal, a control with its label, wires",
+        (await fc("[:os.osc (=> [:os.osc 5] [:* 10] [:+ 440])]", "os.osc((os.osc(5) : *(10) : +(440)))")) === "true"
+        && (await fc('[:os.osc [:hslider "freq" 220 50 2000 1]] [:_ :_]', 'os.osc(hslider("freq", 220, 50, 2000, 1)) <: (_, _)')) === "true");
+  const k6 = Number(await cljs(page, nEv));
+  await cljs(page, "(play (=> {:fz [:faust- [:os.osc 220] [:* 0.1]]} [:gain- 0.5]))");
+  const fz = await cljs(page, "(rid :fz)");
+  const fsrc = () => cljs(page, `(source ${fz})`);
+  check("... played: a faust~ box with that code, as one event", (await txt(fz)) === '"faust~"' && (await fsrc()).includes("process = os.osc(220) : *(0.1);")
+        && Number(await cljs(page, nEv)) === k6 + 1, `${await txt(fz)} ${await fsrc()}`);
+  await cljs(page, "(play (=> {:fz [:faust- [:os.osc 220] [:* 0.1]]} [:gain- 0.5]))");
+  check("... evaluated again as it was: nothing changes", Number(await cljs(page, nEv)) === k6 + 1);
+  await cljs(page, "(play (=> {:fz [:faust- [:os.osc 330] [:* 0.1]]} [:gain- 0.5]))");
+  check("... a number changed: the code only", (await fsrc()).includes("os.osc(330)") && Number(await cljs(page, nEv)) === k6 + 2, await cljs(page, lastEv));
+  await cljs(page, `(stop) (apply delete ${fz} (keep (fn [[a _ b _]] (when (= a ${fz}) b)) (:lines (current))))`);
+
+  // Faust: names, a feedback loop, polyphony
+  const has1 = (code, sub) => cljs(page, `(str/includes? (faust-code ${code}) ${JSON.stringify(sub)})`);
+  const named = "[:os.osc (=> {:lfo [:os.osc 5]} [:* 10] [:+ 440])] [:* :lfo]";
+  check("Faust names: {:lfo …} defines lfo once, :lfo is it after",
+        (await has1(named, "\nlfo = os.osc(5);\nprocess = os.osc((lfo : *(10) : +(440))) : *(lfo);")) === "true");
+  check("... two definitions of one name: said", (await cljs(page, '(try (faust-code {:a [:os.osc 5]} {:a [:os.osc 6]}) (catch :default e (.-message e)))')).includes("Two Faust definitions of a"));
+  check("... [:rec a b] is a ~ b", (await has1("[:rec [:+] [:* 0.5]]", "process = + ~ *(0.5);")) === "true");
+  const poly = "{:nvoices 8 :effect [:ef.echo 1 0.33 0.45]} [:os.sawtooth :freq] [:* :gain] [:* [:en.adsr 0.01 0.2 0.6 0.4 :gate]]";
+  check("... polyphonic: options declared, the voice's own freq, gain and gate, an effect for all",
+        (await has1(poly, "declare options")) === "true" && (await has1(poly, "[nvoices:8]")) === "true"
+        && (await has1(poly, "\ngate = button(")) === "true" && (await has1(poly, "process = os.sawtooth(freq) : *(gain) : *(en.adsr(0.01, 0.2, 0.6, 0.4, gate));")) === "true"
+        && (await has1(poly, "\neffect = ef.echo(1, 0.33, 0.45);")) === "true");
+  check("... a voice's own defined by a name is not defined twice",
+        (await cljs(page, '(count (re-seq #"freq =" (faust-code {:nvoices 2} [:os.osc {:freq [:hslider "f" 220 20 2000 1]}])))')) === "1");
+
+  // #pat/… in live code; a pbind's source written as data; a player's two outlets at once
+  check("#pat/… is read in live code as a tagged literal, printed as written",
+        (await cljs(page, '[(= "{:d #pat/shuffle [0 2 4]}" (pr-str {:d #pat/shuffle [0 2 4]})) (= (tagged-literal (quote pat/euclid) [3 8]) #pat/euclid [3 8])]')) === "[true true]");
+  check("... another tag is still an error", (await cljs(page, '(try (eval-str "#nope/x 1") (catch :default e (.-message e)))')).includes("No reader function"));
+  const pre = (await cljs(page, '(box "pbind 7" 9800 1900)')).trim();
+  const loaded = await until(page, '(boolean (and (comp/lookup "pbind") (comp/lookup "player")))', (x) => x === "true", 20000);
+  await cljs(page, `(delete ${pre})`);
+  check("(@kairotic/patterns brought)", loaded === "true", loaded);
+  const k7 = Number(await cljs(page, nEv));
+  await cljs(page, "(play (=> {:pp [:pbind 7 {:degree [0 2 4] :dur #pat/euclid [3 8]}]}))");
+  const pp = await cljs(page, "(rid :pp)");
+  const psrc = () => cljs(page, `(get-in (current) [:boxes ${pp} :data :source])`);
+  check("a pbind written as data: its map is its source, the rest its text, as one event",
+        (await txt(pp)) === '"pbind 7"' && (await psrc()) === '"{:degree [0 2 4], :dur #pat/euclid [3 8]}"' && Number(await cljs(page, nEv)) === k7 + 1, `${await txt(pp)} ${await psrc()}`);
+  await cljs(page, "(play (=> {:pp [:pbind 7 {:degree [0 2 4] :dur #pat/euclid [3 8]}]}))");
+  check("... evaluated again as it was: nothing changes", Number(await cljs(page, nEv)) === k7 + 1);
+  await cljs(page, "(play (=> {:pp [:pbind 7 {:degree [0 3 5] :dur #pat/euclid [3 8]}]}))");
+  check("... a value changed: its source only", (await psrc()).includes("[0 3 5]") && Number(await cljs(page, nEv)) === k7 + 2);
+  await cljs(page, "(play (=> {:pl [:player 120 [:pbind 3 {:degree [0 1]}]]} {:pz [:+]}))");
+  const pl = await cljs(page, "(rid :pl)"), pz = await cljs(page, "(rid :pz)");
+  const pin = await cljs(page, `(some (fn [[a _ b i]] (when (and (= b ${pl}) (= i 1)) a)) (:lines (current)))`);
+  check("a player: its pattern nested goes to its right inlet, and it leaves the Hz and the voice ids together",
+        (await txt(pl)) === '"player 120"' && (await txt(pin)) === '"pbind 3"' && (await has(`[${pl} 0 ${pz} 0]`)) === "true" && (await has(`[${pl} 1 ${pz} 1]`)) === "true",
+        `${await txt(pl)} ${await txt(pin)}`);
+  await cljs(page, `(stop) (delete ${pp} ${pl} ${pz} ${pin})`);
+
+
+  // the work written as data (#407, plan step 5)
+  const tdata = await cljs(page, '[(text->data "osc~ 220") (text->data "map inc") (text->data "osc~ 220.0") (text->data "msg :freq 440")]');
+  check("a box's text as a vector, exactly, or as its text",
+        (await cljs(page, `(= [(text->data "osc~ 220") (text->data "map inc") (text->data "osc~ 220.0") (text->data "msg :freq 440")] ["[:osc- 220]" "[:map 'inc]" "[\\"osc~ 220.0\\"]" "[:msg :freq 440]"])`)) === "true", tdata);
+  const small = '(box :b1 \\"osc~ 220\\" 40 30) (box :b2 \\"gain~ 0.2\\" 40 90) (box :b3 \\"dac~ 1 2\\" 40 150) (box :b4 \\"mtof\\" 200 30) (box :b5 \\"player 120\\" 300 30) (box :b6 \\"+\\" 300 90) (connect :b1 0 :b2 0) (connect :b2 0 :b3 0) (connect :b2 0 :b3 1) (connect :b5 1 :b6 1) (connect :b5 0 :b6 0)';
+  const dcode = await cljs(page, `(patch->code (build "${small}") :data)`);
+  check("the work as data: chains of boxes by their ids, [:_ :_], [:to …] where ports say, boxes alone, places",
+        ["(=> {:b1 [:osc- 220]} {:b2 [:gain- 0.2]} [:_ :_] {:b3 [:dac- 1 2]})", "(=> {:b5 [:player 120]} [:to 1 {:b6 [:+]} 1])", "(=> :b5 [:to 0 :b6 0])", "(=> {:b4 [:mtof]})", "(places {:b1 [40 30]"].every((x) => dcode.includes(x)), dcode);
+  check("... applied, it gives the same work", (await cljs(page, `(let [p (build "${small}")] (= (patch->code p) (patch->code (build (patch->code p :data)))))`)) === "true");
+  const whole = await cljs(page, "(run-code! (patch->code (current) :data))");
+  check("... the work on screen written as data and applied: nothing changes", whole === "0", whole);
+  await cljs(page, "(code-style! :data)");
+  check("[:=> data] writes the Code tab so", (await cljs(page, '(str/starts-with? (shown-code (current)) ";; boxes and lines, as data")')) === "true"
+        && (await page.evaluate(() => document.getElementById("code-asdata").getAttribute("aria-pressed"))) === "true");
+  await cljs(page, "(code-style! :chains)");
+
+
+  // the patch hidden: the code takes the whole work (#407)
+  check("the views are Work, Live and EDN", (await page.evaluate(() => ["view-calls", "view-live", "view-data"].map((id) => document.getElementById(id).textContent).join(" "))) === "Work Live EDN");
+  await cljs(page, "(code-only true)");
+  check("code-only: the patch hidden, the Live view as wide as the work",
+        (await page.evaluate(() => [document.querySelector(".work").classList.contains("patch-off"), document.getElementById("view-live").getAttribute("aria-pressed"), document.getElementById("patch-toggle").getAttribute("aria-pressed")].join(" "))) === "true true true");
+  const hb = (await cljs(page, '(box "mtof" 9800 2300)')).trim();
+  await page.waitForTimeout(150);
+  const drawn = () => page.evaluate((id) => !!document.querySelector(`#scene g.box[data-box="${id}"]`), hb.slice(1));
+  check("... meanwhile the patch is not drawn, the history goes on", (await drawn()) === false && (await cljs(page, `(contains? (:boxes (current)) ${hb})`)) === "true");
+  await cljs(page, "(live-mirror true)");
+  await page.waitForTimeout(100);
+  const mirror = () => page.evaluate(() => { const m = document.getElementById("live-mirror"); return m.hidden ? null : m.textContent; });
+  check("... ⇆ work: the work as data beside the code", ((await mirror()) || "").includes(`{${hb} [:mtof]}`), (await mirror() || "").slice(0, 200));
+  await cljs(page, `(text! ${hb} "ftom")`);
+  await page.waitForTimeout(150);
+  check("... and as it changes", ((await mirror()) || "").includes(`{${hb} [:ftom]}`));
+  await page.evaluate(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "L", ctrlKey: true, shiftKey: true, bubbles: true })));
+  await page.waitForTimeout(150);
+  check("Ctrl/⌘+Shift+L: the patch back, drawn again", (await cljs(page, "(code-only)")) === "false" && (await drawn()) === true
+        && (await page.evaluate(() => document.querySelector(".work").classList.contains("patch-off"))) === false);
+  await cljs(page, "(code-only true)");
+  await cljs(page, "(side-panel false)");
+  check("hiding the panel with the patch hidden brings the patch back", (await cljs(page, "(code-only)")) === "false");
+  await cljs(page, `(side-panel true) (live-mirror false) (show-code-view! :calls) (delete ${hb})`);
+
 }

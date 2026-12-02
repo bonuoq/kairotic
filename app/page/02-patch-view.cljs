@@ -221,11 +221,14 @@
         ;; a tree shown live, or the tree a buffer was kept from while it is unchanged (its recipe)
         lt (if tree-box? (own-tree id b) (or (live-tree id) (kept-tree b)))
         ;; the layers a box does not show (show-layers, its own) its score hides too: the analysis, its figures under the
-        ;; bass (discussion #323)
-        an (contains? (shown-layers b) :analysis)
-        lt (if (and lt (not an) (mt/has-layer? lt :analysis)) (mt/without-layers lt #{:analysis}) lt)
+        ;; bass (discussion #323); the lyrics, the text under the notes (#192)
+        an (shown-layers b)
+        hide (when lt (set (filter #(and (not (an %)) (mt/has-layer? lt %)) [:analysis :lyrics])))
+        lt (if (seq hide) (mt/without-layers lt hide) lt)
         sw (first (box-size id b))
-        d [d0 lt sw an] c (get @score-cache id)]
+        ;; the staves, the order of its voices and their clefs: the lens the box shows (discussion #380)
+        lz (when tree-box? (:lens b))
+        d [d0 lt sw an lz] c (get @score-cache id)]
     (cond
       (and c (= (:key c) d)) c
       (nil? @vrv) nil
@@ -234,7 +237,7 @@
         (let [tk @vrv scale 30
               ;; a measured tree as it is; a tree without measures, or the strokes of the buffer, quantized (#86)
               {:keys [mei pieces]} (cond
-                                     lt (qz/->score lt (str (name id) "-"))
+                                     lt (qz/->score (try (ln/through lt lz) (catch :default _ lt)) (str (name id) "-"))
                                      (cv/generic? d0) (sc/->mei-voice (cv/->voice d0) (str (name id) "-"))
                                      :else (qz/->score d0 (str (name id) "-") (:quant d0)))
               g (js/document.createElementNS "http://www.w3.org/2000/svg" "g")]
@@ -616,7 +619,11 @@
                         (.setAttribute ln k v))
                       (.insertBefore root ln (.-firstChild root)))))))))))))
 
-(defn render-overlay! []
+(defonce code-only?
+  ;; the patch hidden, the code taking the whole work (live coding, #407): while so, the patch is not drawn
+  (atom false))
+
+(defn render-overlay!* []
   (let [p (scene-of (current))
         on (eng/running?)
         ;; what each box draws over itself, in its own slot (issue #166)
@@ -661,6 +668,10 @@
                                 (when-let [from (and from (number? t) (local-id from))]
                                   (cursor-at p from t "cur" true (or axis :x) pt))))))))))
 
+(defn render-overlay!
+  "What the boxes draw over themselves; nothing while the patch is hidden (code-only)."
+  [] (when-not @code-only? (render-overlay!*)))
+
 ;; ───── the header of a box with data: ⇄ shows it in its next view, { } opens its data as text in the
 ;;       code window (discussion #30) ─────
 
@@ -676,14 +687,19 @@
   [id b]
   (let [nv (next-view b)
         t (when (= "tree" (klass (:text b))) (mtb/tree-of (:data b)))
-        an (contains? (shown-layers b) :analysis)]
+        an (contains? (shown-layers b) :analysis)
+        ly (contains? (shown-layers b) :lyrics)]
     (cond-> []
       (and (comp/source-of b) (not= :code (display-of b)))
       (conj [:code "{ }" (str "Its data as text, in the code window: (source " id ")")])
       nv (conj [:view (str "⇄ " (name nv)) (str "Show it as " (name nv) ": (view " id " " nv ")")])
       ;; a tree with an analysis (figures under its bass…): this box shows it, or not — its own (show-layers)
       (and t (mt/has-layer? t :analysis))
-      (conj [:analysis "analysis" (str (if an "Hide" "Show") " its analysis (the figures under the bass, degrees, keys) in its score and its code: (show-layers " id (when-not an " :analysis") ")") an]))))
+      (conj [:analysis "analysis" (str (if an "Hide" "Show") " its analysis (the figures under the bass, degrees, keys) in its score and its code: (show-layers " id (when-not an " :analysis") ")") an])
+      ;; a tree that sings a text: its syllables under the notes, shown or hidden — its own
+      (and t (mt/has-layer? t :lyrics))
+      (conj [:lyrics "lyrics" (str (if ly "Hide" "Show") " the text it sings (its syllables under the notes) in its score and its code: (show-layers " id
+                                   (apply str (map #(str " " (pr-str %)) (sort (if ly (disj (shown-layers b) :lyrics) (conj (shown-layers b) :lyrics))))) ")") ly]))))
 
 (def chip-ch 6.4)   ; width of a character of a chip (10.5px mono)
 
@@ -713,7 +729,7 @@
                         (live-tree id) (str "tree · " (mt/summary (live-tree id)) " · (keep! " id ")")
                         (kept-tree b) (str "kept · " (mt/summary (kept-tree b))
                                            (when-let [f (:from (:recipe b))] (str " · from " f)))
-                        :else (str (when (= :score (display-of b)) (if (cv/generic? (canvas-data b)) "approx. · " (str "quantized" (when (:quant (canvas-data b)) " (quant)") " · alt-click: divisions · "))) (cv/summary (canvas-data b))
+                        :else (str (when (= :score (display-of b)) (if (cv/generic? (canvas-data b)) "approx. · " (str "quantized" (when (:quant (canvas-data b)) " (quant)") " · alt-click: divisions, ⌥⌘: starts a bar · "))) (cv/summary (canvas-data b))
                                    (when (:recipe b) (str " · changed since kept (remake! " id ")")))))) "</text>"
          chips)))
 
@@ -858,7 +874,7 @@
                 (.setAttribute g "transform" (str "translate(" (- 10 (* k cx)) " " (- top (* k (first ys))) ") scale(" k ")")))
               (.remove g))))))))
 
-(defn render-scene [p]
+(defn render-scene* [p]
   (let [p (scene-of p)
         {:keys [sel wire hover-in hover-out nsel ldrag]} @ui
         chosen (sel-ids)
@@ -1004,6 +1020,10 @@
     (render-overlay!)
     (render-inspector!)))
 
+(defn render-scene
+  "Draws patch p; nothing while the patch is hidden (code-only): the sound and the history go on."
+  [p] (when-not @code-only? (render-scene* p)))
+
 ;; ───── inspector: the selected box, editable from the patch ─────
 ;; Under a box opened with ⌘/Ctrl+click (a plain click only selects and moves it): its class and usage,
 ;; one field per declared argument (:args) and its whole text. Changing a field rewrites the box with
@@ -1125,17 +1145,24 @@
       (when (> (count ps) 12) (repl-print! "out" (esc (str "print: … and " (- (count ps) 12) " more")))))
     (js/requestAnimationFrame (fn [_] (live!)))))
 
+(declare play-data!)
 (defn play
-  "Starts the engine and fires the loadbang boxes. Everything else acts when messages reach it."
-  []
-  (risky! "▶ play")
-  (let [was-on (eng/running?)]
-    ;; the line on screen is the one that plays from now on (#117, decision 6)
-    (swap! line-state assoc :playing (active-line))
-    (eng/start! engine-patch true)
-    (transport-info!)
-    (when-not was-on (js/requestAnimationFrame (fn [_] (live!))))
-    :running))
+  "Starts the engine and fires the loadbang boxes. Everything else acts when messages reach it.
+   (play x …): puts each patch written as data in the patch first — a chain, (=> …), or voices (discussion #407) —
+   and starts the engine if it is not running: what plays goes on playing. Returns what the last one made."
+  ([]
+   (risky! "▶ play")
+   (let [was-on (eng/running?)]
+     ;; the line on screen is the one that plays from now on (#117, decision 6)
+     (swap! line-state assoc :playing (active-line))
+     (eng/start! engine-patch true)
+     (transport-info!)
+     (when-not was-on (js/requestAnimationFrame (fn [_] (live!))))
+     :running))
+  ([x & more]
+   (let [r (reduce (fn [_ v] (play-data! v)) nil (cons x more))]
+     (when-not (eng/running?) (play))
+     r)))
 
 (defn stop
   "Stops the engine: silence, and ramps, metros and counters go back to their initial state."
@@ -1193,6 +1220,8 @@
     (set! (.-hidden ($ "code-run")) (or data live))
     (set! (.-hidden ($ "code-chains")) (or data live))
     (.setAttribute ($ "code-chains") "aria-pressed" (str (= :chains @code-style)))
+    (set! (.-hidden ($ "code-asdata")) (or data live))
+    (.setAttribute ($ "code-asdata") "aria-pressed" (str (= :data @code-style)))
     (set! (.-hidden ($ "code-revert")) (or data live))
     (set! (.-disabled ($ "code-run")) (not dirty))
     (set! (.-disabled ($ "code-revert")) (not dirty))))

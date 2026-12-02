@@ -31,9 +31,13 @@ tried first as a study and moves into a package or the core once it has proved i
   [#354](https://github.com/bonuoq/kairotic/discussions/354),
   [#399](https://github.com/bonuoq/kairotic/discussions/399)); bridges between materials
   ([#341](https://github.com/bonuoq/kairotic/discussions/341)).
-- **Notation.** Lenses: several notations of one tree
-  ([#380](https://github.com/bonuoq/kairotic/discussions/380)); hybrid notation and drawn synchronisation
-  with live electronics ([#217](https://github.com/bonuoq/kairotic/discussions/217)).
+- **Words and music.** *Songs without Plot* ([#536](https://github.com/bonuoq/kairotic/discussions/536)): a language as data, from a poem's prosody to a
+  sung melody (aoidos, [#192](https://github.com/bonuoq/kairotic/discussions/192)) and a transparent singing voice in Faust
+  ([#467](https://github.com/bonuoq/kairotic/discussions/467)); listening to a performer phrase by phrase and answering by strategies written as data.
+- **Notation.** Lenses: several notations of one tree, now with grand staff, ottava staves and fixed editions
+  ([#380](https://github.com/bonuoq/kairotic/discussions/380)); hybrid notation and drawn synchronisation with live electronics
+  ([#217](https://github.com/bonuoq/kairotic/discussions/217)); wavescapes, the tonal shape of every stretch of a piece ([#554](https://github.com/bonuoq/kairotic/discussions/554)); quantization of
+  played material: a benchmark, tempo, meter and coherence across beats ([#105](https://github.com/bonuoq/kairotic/issues/105)–[#108](https://github.com/bonuoq/kairotic/issues/108)).
 - **History and data.** Datomic's ideas for the database, the room transactor among them
   ([#382](https://github.com/bonuoq/kairotic/discussions/382)); compacting large histories
   ([#298](https://github.com/bonuoq/kairotic/discussions/298)); lines as sub-patches
@@ -43,8 +47,10 @@ tried first as a study and moves into a package or the core once it has proved i
   the agent box ([#256](https://github.com/bonuoq/kairotic/discussions/256)) and incipit, a history grown from
   a given material to choose from ([#296](https://github.com/bonuoq/kairotic/discussions/296)). Always with
   each person's own key or account.
-- **The repository.** Organizing `studies/`, and when a study becomes its own app
-  ([#416](https://github.com/bonuoq/kairotic/discussions/416)).
+- **Help and tutorials.** Help organized by theme and a tutorial for each part of the app; each official package
+  carrying its own help ([#545](https://github.com/bonuoq/kairotic/issues/545)).
+- **The repository.** Organizing `studies/`, the studies loading the published packages, and when a study becomes
+  its own app ([#416](https://github.com/bonuoq/kairotic/discussions/416)).
 
 Everything else under discussion is in [Ideas](https://github.com/bonuoq/kairotic/discussions/categories/ideas);
 what has been done, in the [Changelog](CHANGELOG.md).

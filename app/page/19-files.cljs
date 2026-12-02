@@ -276,14 +276,15 @@
 (defn mei
   "The MEI of a tree box, as text: (mei :b3). Its tree as it is when it is written in measures, quantized first when
    it is in free time. (mei :b3 :written): only what is written — no real times, velocities, wires, takes,
-   continuum — for notation programs and exchange (discussion #308)."
+   continuum — for notation programs and exchange (discussion #308). Its notation is written through the lens the box
+   shows (discussion #380: (lens :b3 :closed)); the tree inside it is the box's, whatever the lens."
   ([id] (mei id :all))
   ([id which]
    (let [t (tree-data id)]
      (when (nil? t) (fail (str id " holds no tree")))
      (when-not (#{:all :written} which) (fail "(mei :bN) or (mei :bN :written)"))
      (let [m (if (mt/measured? t) (qz/measure-free-voices t) (qz/quantize-tree t))]
-       (mei/->mei (if (= which :written) (mt/descriptive m) m))))))
+       (mei/->mei (if (= which :written) (mt/descriptive m) m) (:lens (get-in (current) [:boxes id])))))))
 
 (defn export-mei!
   "Downloads the MEI of a tree box: (export-mei! :b3), or only what is written: (export-mei! :b3 :written)."
@@ -294,18 +295,24 @@
      (download-bytes! (.encode (js/TextEncoder.) m) nm)
      nm)))
 
-(defn music->tree
-  "Promise of the tree of a MEI or MusicXML text (MusicXML through Verovio)."
+(defn music->tree+lens
+  "Promise of [tree lens] of a MEI or MusicXML text (MusicXML through Verovio): the lens its layout is (#380), nil the
+   open score (mei/<-mei+lens)."
   [text]
   (js/Promise.
    (fn [res rej]
      (try
        (if (mei/musicxml? text)
          (-> (.-kairoticVerovio js/window)
-             (.then (fn [tk] (res (mei/<-mei (mei/musicxml->mei tk text)))))
+             (.then (fn [tk] (res (mei/<-mei+lens (mei/musicxml->mei tk text)))))
              (.catch rej))
-         (res (mei/<-mei text)))
+         (res (mei/<-mei+lens text)))
        (catch :default e (rej e))))))
+
+(defn music->tree
+  "Promise of the tree of a MEI or MusicXML text (MusicXML through Verovio)."
+  [text]
+  (.then (music->tree+lens text) first))
 
 (defn place-tree!
   "A tree into tree box id, or into a new tree box at x y (as (box \"tree\" x y) and (tree! id t) would)."
@@ -318,8 +325,12 @@
   "A .mei or MusicXML file (or a .mei.txt, as claude.ai saves one) into tree box id (or a new one at x y)."
   [f id x y]
   (-> (.text f)
-      (.then music->tree)
-      (.then (fn [t] (let [b (place-tree! t id x y)] (repl-print! "out" (esc (str "; " (.-name f) " → " b " · " (mt/summary t)))))))
+      (.then music->tree+lens)
+      ;; the tree, and the layout the file brought as the box's lens (a fixed one, for a MEI made elsewhere)
+      (.then (fn [[t sp]] (let [b (place-tree! t id x y)]
+                            (when-let [l (sane-lens sp)] (dispatch! [:lens b l]))
+                            (repl-print! "out" (esc (str "; " (.-name f) " → " b " · " (mt/summary t)
+                                                         (when (sane-lens sp) (str " · " (lens-status b)))))))))
       (.catch (fn [e] (repl-print! "err" (esc (str "Could not read " (.-name f) ": " (or (.-message e) e))))))))
 
 ;; (a .mei.txt is a MEI saved on claude.ai, which offers .txt but not .mei — as the studies' exports are)

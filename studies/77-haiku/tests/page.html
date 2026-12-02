@@ -1,0 +1,54 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 77 · haiku · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../index.html" style="width:1280px;height:900px;border:0"></iframe>
+<script type="module">
+// The study's page in a frame: Japanese first (the haiku, its pitches, the accents to check), then Greek and the schema shown, the check passing, Odyssey 1.1 read by the engine; an
+// edit of a rule read again; an edit that breaks the file reported, the file reloaded.
+const results = [], errors = [];
+const is = (what, ok) => results.push([what, !!ok]);
+const frame = document.getElementById("page");
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+const w = frame.contentWindow, d = frame.contentDocument;
+w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+const wait = async (ok, ms = 20000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 50)); } return false; };
+try {
+  is("the page loads a language and the schema", await wait(() => w.kairoticReady));
+  const ed = d.getElementById("edit"), pr = d.getElementById("problems");
+  const rd = d.getElementById("read");
+  is("Japanese first: the haiku read in Bekku's slots, 5-7-5", ed.value.includes("{:language/id :ja") && pr.className === "ok" &&
+     rd.textContent.includes("haiku 5-7-5: 5-7-5 ✓") && rd.textContent.includes("fu ru | i ke | ya · | · ·") && rd.textContent.includes("to(Hꜜ):1"));
+  is("each word's accent listed with how sure it is and its source", rd.textContent.includes("kawazu [0] predicted") && rd.textContent.includes("tobikomu [3] checked"));
+  is("the haiku's rhythm as a tree", d.getElementById("tree").textContent.startsWith('[:voice [:measure {:meter "8/8[2+2+2+2]"} [:rtm {:shares [[2 [1 1]] [2 [1 1]] [2 [1 -1]] -2]'));
+  d.getElementById("best").click();
+  const sung = d.getElementById("sung").textContent;
+  is("a melody for the haiku in the in scale, by pure fifths: 11702605049 keep the hard rules, the engine's sung, its tree with cents",
+     sung.startsWith("11702605049 melodies") && sung.includes("miyako-bushi (in) on E · pure fifths") && sung.includes("fu E3") && sung.includes(":cents -10"));
+  d.getElementById("mode").value = "dorian"; d.getElementById("best").click();
+  is("... and in E dorian: 2121853395932", d.getElementById("sung").textContent.startsWith("2121853395932 melodies"));
+  const lsel = d.getElementById("lang");
+  lsel.value = "grc"; lsel.dispatchEvent(new w.Event("change"));
+  is("Greek chosen", await wait(() => ed.value.includes("{:language/id :grc") && pr.className === "ok"));
+  is("the language file shown as EDN", ed.value.includes("{:language/id :grc") && d.getElementById("schema").textContent.includes(":sections"));
+  is("Greek fits the schema", pr.className === "ok");
+  is("Odyssey 1.1 read by the engine: five dactyls and a spondee, 24 beats", rd.textContent.includes("– ⏑ ⏑ | – ⏑ ⏑ | – ⏑ ⏑ | – ⏑ ⏑ | – ⏑ ⏑ | – –") && rd.textContent.includes("24 beats"));
+  ed.value = ed.value.replace(":beats {:short 1 :long 2}", ":beats {:short 1 :long 3}");
+  ed.dispatchEvent(new w.Event("input"));
+  is("a long made three beats in the file: the line read again, 32 beats", rd.textContent.includes("32 beats"));
+  ed.value = ed.value.replace(":unit :syllable", ":unit :word");
+  ed.dispatchEvent(new w.Event("input"));
+  is("an edit outside the choices reported", pr.className === "bad" && pr.textContent.includes(":unit is :word"));
+  ed.value = "{:not";
+  ed.dispatchEvent(new w.Event("input"));
+  is("a file that is not EDN reported", pr.className === "bad" && pr.textContent.includes("EDN"));
+  d.getElementById("reset").click();
+  is("the file reloaded fits again", await wait(() => pr.className === "ok"));
+} catch (e) { errors.push(String(e.message || e)); }
+for (const e of errors) results.push(["no error: " + e, false]);
+const bad = results.filter((r) => !r[1]);
+window.kairoticResults = { total: results.length, failed: bad.map((r) => r[0]) };
+document.getElementById("out").textContent = `${results.length - bad.length} / ${results.length} passed\n\n` +
+  results.map(([w, ok]) => (ok ? "  ok   " : "  FAIL ") + w).join("\n");
+</script>

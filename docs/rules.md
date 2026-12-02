@@ -227,6 +227,42 @@ costs less).
 `@kairotic/rules` 0.22.0: `bach-4` 1.6.0: `bach-vertical` (a voice's interval above the bass costs −log of how often Bach's alto
 and tenor sound it, `BACH_INNER_VERTICAL`; weight 1.5), `raised-sixth` (minor's raised ⑥ in an inner voice costs, more
 where it does not go on up; weight 2); `passing` and `suspension-life` 0, `bach-motion` 4, `voice-exchange` 4.
+`@kairotic/rules` 0.22.1: `bach-4` 1.6.1: `bach-vertical` 1, measured on bridges that tonicize (#466).
+`@kairotic/rules` 0.23.0: `continuo.mjs` (Study 76 · continuo): a chorale's quarter read as a figured bass — its intervals
+over the bass, its chord (5/3, 6/3, 6/4, 7, 6/5, 4/3, 4/2, or a dissonance), Bach's figure for it in the key signature
+(`figureOf`, as he abbreviates in the BCFB dataset: 85% of his figures over a struck bass) — and the tables a bass under
+his soprano is weighed by: the soprano over the bass, their moves together, the chord over each degree, the cadences.
+`@kairotic/rules` 0.24.0: `continuo.mjs`' `dissonanceOf` and `motionOf`: a quarter that is no chord read as a chord and the
+one voice not of it, by how it moves (a suspension, a passing or neighbour note, a note held over a moving bass, an
+appoggiatura, an escape, an anticipation); `BACH_DISSONANCES`, how often each (the states the bass engine must allow
+under a soprano that is not a chord tone, #487).
+`@kairotic/rules` 0.24.1: the continuo tables a plain −log (no row's lowest set to 0: summed, a probability's).
+`@kairotic/rules` 0.25.0: `fourOverBass`'s and `fromOuter`'s `figuresWeight`: the bass's figures a wish — a chord asked
+and not made costs the weight for each tone left out or added (`SOFT_BETWEEN`'s `figures`) — where as orders `bach-4`'s
+hard rules refuse half of Bach's phrases realized on his own chords.
+`@kairotic/rules` 0.25.1: a bass note's `pcs` (its chord's pitch classes): with `figuresWeight` they are what is asked,
+accidentals and all — a voice a semitone off a tone asked (a figured ♯ not taken) paying twice.
+`@kairotic/rules` 0.26.0: `bach-4` 1.7.0: `bach-roles` (between the voices, weight 2): each inner voice's interval over the
+bass costs −log of how often Bach's alto and tenor take it after the one before, over that change of chord and that
+move of the bass (`continuo.mjs`' `roleCost`, `BACH_INNER_ROLES`).
+`@kairotic/rules` 0.27.0: `bach-4` 1.8.0: `complete` (between the voices, weight 6: a chord sounding fewer than three pitch
+classes pays for each missing); `figuresWeight` lets a voice off the chord be a dissonance as Bach's are (held, or by
+step), but not the figure's accidental left out.
+`@kairotic/rules` 0.28.0: `bach-4` 1.9.0: `bach-turns` (an inner voice's move after its two before, as Bach's: `turnCost`)
+and `dissonance-map` (its dissonances by beat and place in the phrase, as Bach's against the engine's: `dissonanceMapCost`);
+`continuo.mjs`' `BACH_CADENCES_4`.
+`@kairotic/rules` 0.29.0: `continuo.mjs`' `BACH_DEGREE_BY_POSITION` and `BACH_CADENCE_STEPS` (counts, for the bass engine).
+`@kairotic/rules` 0.32.0: `bach-4` 1.10.0: `unison` (25: neighbouring voices on one note pay), `voice-exchange` 8; a figured accidental not taken pays four times.
+`@kairotic/rules` 0.33.0: `bach-4` 1.11.0: `complete` 10, with `bare` 3 (a bare 5th or a 6th without its 3rd pays three times a root and its 3rd, the only two pitch classes Bach leaves).
+`@kairotic/rules` 0.34.0: `bach-4` 1.12.0: `figures`' `weak` 0.5 (a held or passing note off the chord asked, on a weak quarter, pays half a note off it: Bach's are mostly in his eighths).
+`@kairotic/rules` 0.35.0: `bach-4` 1.13.0: in a bar of three, `dissonance-map` and `bach-turns` shifted to Bach's rates by beat (`continuo.mjs`' `beatOf3`, `beat3Cost`, `moveBeat3Cost`, `BACH_DISSONANCE_BEAT3`, `BACH_INNER_MOVES_BEAT3`); nothing changes in 4/4.
+`@kairotic/rules` 0.36.0: `bach-lines` (an inner voice's move in semitones after its two before, as often as Bach's: `continuo.mjs`' `lineCost`, `BACH_INNER_LINES`), in the catalogue for a style to take; `bach-4` unchanged (its quarters already as likely as Bach's under the judge of lines).
+`@kairotic/rules` 0.37.0: `bach-4` 1.14.0: `figures`' `chromatic` 2 (a tone the bridge's chord asks out of the local key's scale — what the figure writes an accidental for, minor's leading tone too — is never left out, the 5th neither, and pays twice).
+`@kairotic/rules` 0.38.0: `bach-4` 1.15.0: `melodic-minor`'s `bach` (where the chord a voice moves to has no raised ⑦ — its pitch classes given — minor's raised ⑥ may be held, go up a minor 3rd to ①, up a semitone to the natural ⑦, or down to ⑤, as Bach's do there).
+`@kairotic/rules` 0.39.0: `bach-spacing` (how far apart the soprano and alto, and the alto and tenor, stand, as often as Bach's: `continuo.mjs`' `BACH_SPACING`); `bach-4` 1.16.0 takes it at 8.
+`@kairotic/rules` 0.31.0: `fromOuter`'s `licence` (a level below lets through what the quarters refuse: dissonances, passing and
+held notes, parallels); `continuo.mjs`' `kindOf`, `BACH_DEGREE_CHORD_KIND`.
+`@kairotic/rules` 0.30.0: `continuo.mjs`' `appliedOf`, `BACH_APPLIED` and `BACH_APPLIED_WRITTEN` (the applied dominants by target, kind and inversion, and Bach's figures for them).
 
 ## Next
 

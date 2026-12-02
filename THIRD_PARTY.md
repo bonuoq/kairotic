@@ -18,6 +18,10 @@ the [README](README.md#dependencies).
 | `studies/28-shift/kairotic/shift.mjs` | MPL-2.0 AND MIT | the same module, for Study 28 | stftPitchShift, as above |
 | `studies/29-live/kairotic/shift.mjs` | MPL-2.0 AND MIT | the same module, for Study 29 | stftPitchShift, as above |
 | `studies/73-polyphony/kairotic/basicpitch.mjs` | Apache-2.0 | Basic Pitch's windows and note reading, ported | [Basic Pitch](https://github.com/spotify/basic-pitch) (Spotify), `basic_pitch` and `basic-pitch-ts` |
+| `studies/63-bridges/kairotic/under-tables.mjs` | CC-BY-NC-SA-4.0 | the bass's tables, counted from the chorales | [Bach's chorales](https://github.com/craigsapp/bach-370-chorales), Craig Sapp's edition (`studies/_shared/chorales/`); written by `studies/63-bridges/tools/under-tables.mjs` |
+| `studies/63-bridges/kairotic/diminution-tables.mjs` | CC-BY-NC-SA-4.0 | the diminutions' tables, counted from the chorales | [Bach's chorales](https://github.com/craigsapp/bach-370-chorales), Craig Sapp's edition (`studies/_shared/chorales/`); written by `studies/63-bridges/tools/diminution-tables.mjs` |
+| `studies/76-continuo/kairotic/under-tables.mjs` | CC-BY-NC-SA-4.0 | the bass's tables, for Study 76, counted from the chorales | [Bach's chorales](https://github.com/craigsapp/bach-370-chorales), Craig Sapp's edition (`studies/_shared/chorales/`); written by `its copy from Study 63` |
+| `studies/76-continuo/kairotic/diminution-tables.mjs` | CC-BY-NC-SA-4.0 | the diminutions' tables, for Study 76, counted from the chorales | [Bach's chorales](https://github.com/craigsapp/bach-370-chorales), Craig Sapp's edition (`studies/_shared/chorales/`); written by `its copy from Study 63` |
 
 Not listed, because no code of theirs is in the repository: `gendy~` takes only the names of its parameters from
 [GendyJS](https://github.com/abbernie/gendy) (MIT); its worklet is Kairotic's own, written from Xenakis's GENDY.

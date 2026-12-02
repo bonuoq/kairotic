@@ -17,6 +17,870 @@
   `kairotic-components`) would not run today: they stay as a record in [the studies](docs/studies.md), and their
   code in the repository's history. `componentes/` and `components/` (`kairotic-componentes`,
   `kairotic-components`) are gone too, and both packages are unpublished from npm.
+
+- **Study 77 · haiku: the wasan style** (#536). `WASAN` (`kairotic/wasan.mjs`): the Nembutsu Wasan's own hard rules
+  (Study 74's style rules: up to five notes a syllable, a melisma by up to a 4th, the melody ending on A or the E below,
+  reached by any interval) and the weights under which its six verses are most likely, fitted as the Greek style was,
+  every eighth a choice in ritsu by pure fifths. Leaps dear (4.8) and a melisma dear (3.2), a note struck again free,
+  no pull back to where the line has been: the reciting tone. The written note the cheapest 446 → 586 of 685 times;
+  learned from verses 1–4 alone it fits 5–6, a fifth higher (157 → 205 of 230). Only the six Cs and Gs outside the
+  mode are refused (10 beats; 22 with the engine's rules).
+- **Study 77 · haiku: a corpus of Japanese chant** (#536). The six verses of the Nembutsu Wasan (Shinran's Jōdo
+  Wasan in the Sō-fu style of Jōdo Shinshū), read note by note from the staff transcription in the *Shin Buddhist
+  Service Book* (Orange County Buddhist Church, 2013, pp. 76–81) into `kairotic/wasan.mjs`
+  (only the melodies and their reading; not the pages): 308 syllables, the kana's morae as the transcription divides
+  them, a vowel held on a new note written apart (`ni-~i`), the silence after each phrase. Verses 1–4 lie in ritsu (yo)
+  on A, 5–6 a fifth higher, all but six notes; every verse ends falling a fourth. Study 74's pitch notation reads an
+  octave below (`a,2`: A3).
+- **Study 74 · aoidos: a style's own hard rules** (#536). A style (or aoidos's spec) may now change the engine's hard
+  rules, `rules: {id: {…}}` (`RULES`): their parameters — `melisma {notes, within}`, `final {degrees, approach}`,
+  `start {degrees}` —, a rule `{off: true}`, gone, or `{soft: true}`, no longer a rule but a cost when broken,
+  `rule-<id>`, weighing `RULE_WEIGHT` (8, as a rule weighs until a corpus says otherwise; `{soft: w}` for another).
+  `style.mjs`'s fit starts such a weight at `RULE_WEIGHT`, so a corpus can learn how far it leaves a rule. Without
+  rules, the engine's, unchanged (the Greek style's numbers the same). Study 77's aoidos test seeds the engine with its
+  own option (`r`), as it meant to.
+- **One count of the bass's moves** (#353, the review thread: the engine's bass had been given as stepping 40.5, 44.7,
+  45.1 and 49.9% the same day — different denominators, different points of the pipeline). Study 63's `under.mjs`:
+  `bassMovesOf(...basses)` — over the bass at the quarter (the bridge's draw, `realize`'s and `eighthsOf`'s alike: the
+  eighths leave the quarters as they are), every move from a quarter to the next, the held ones too, in four classes by
+  semitones (held 0, step 1–2, 3rd 3–4, wider 5+), counts and shares of all moves. `tools/under-measure.mjs` counts by
+  it. Study 76's copy synced, for the screen and the matching to count by it too.
+- **Study 71: where the bass goes, or how it moves — a deck fixed before it is heard** (#353, the review thread's
+  skeleton arm, on #581's `bassAt`). Study 76: `realize` takes `bassAt`; `bachBassAt(phrase, "strong" | "weak")` gives
+  Bach's bass on the strong quarters (the skeleton, the bridge filling the weak) or on the weak ones. The screen over
+  150 held-out phrases sees no difference (AUC: the engine 0.80, skeleton 0.84, weak 0.80; the skeleton's bass steps
+  as Bach's, 39.7% of its moves against his 39.1%, the engine's 49.9%). `deck-skeleton.json`, "fixed: 120 pairs ·
+  where the bass goes, or how" on the page: `continuo`, `continuo-skeleton`, `continuo-weak`, `bach-bass`, 30 of each
+  and 8 controls of each kind; one session of 120 answered pairs (40 a variant on the page).
+- **Study 74 · aoidos: Bekku's rests in the page** (#536). aoidos keeps a reading's rests out of the melody's beats
+  (`restAfter`); the page now puts them back in time — the sheet (24 slots for the haiku, each line a bar of eight),
+  the tone and the voice's notes, the comes and the aulos, and the MEI export (a rest after each line's last mora) —, so
+  the haiku keeps Bekku's metre: two morae a beat, four beats a line.
+- **The bass given on some quarters, and the moves the listener hears as weights of their own** (#353: the fixed deck
+  says it is the bass — `continuo` found 26 of 40, `bach-bass` 9 of 40 —; the review thread's two follow-ups). Study 63's
+  `under.mjs`: `bassAt` ({quarter: MIDI}) fixes the bass a quarter must have, as `keysAt` fixes its key — Study 76's
+  `continuo-skeleton` (Bach's bass on the strong quarters, the bridge filling the rest) can be drawn with it; features
+  of their own for the bass's move by a step, a 3rd or past it (`mstep`, `third`, `wide`, held the baseline) and for
+  parallel 3rds/6ths/10ths with the soprano (`par36`), all 0 unless set or learnt; `stats` keeps each step's cost once
+  (about twice as fast). `tools/under-learn.mjs`: two worker threads, signed weights for the costs that are differences
+  or signs (`beat`, `endCue`, `appliedRoot`) and for the new features, `LEARN_ONLY`, an L2 penalty centred on the
+  weights set by ear. Matching the four features' rates to Bach's on the tuning set (two Newton steps on their
+  expectations — the condition of the likelihood's optimum for a feature of its own) gives, held out, steps 36.6–39.3%
+  (Bach 35.6; now 40.5), 3rds 27.4–29.8 (25.1; now 21.3), wider 22.4–22.7 (29.4; now 25.5), parallel 3rds/6ths/10ths
+  14.3–15.7 (11.6; now 12.1), Bach's bass 2.46–2.47 bits a note: not yet right, so not the default. Study 76's copy
+  synced.
+- **The ottava lens: a very wide range on up to four staves** (discussion #380). `(lens :b3 :ottava)`: a treble staff
+  an octave up (8va), the treble, the bass, a bass staff an octave down (8vb), in a brace, only those used (Liszt,
+  Ligeti, Crumb). Each voice lives on the staff most of its notes suit best; a beat that needs `{:ledgers 2}` or more
+  there is drawn on the staff that suits it, and an ottava staff only notes go to gets a silent voice (bars of space)
+  so that it is there. `kairotic.mt` names the clefs `"G8va"`, `"G15ma"`, `"F8vb"`, `"F15mb"` (`mt/clef-parse`), writes
+  their `clef.dis` / `dis.place`, braces any number of unnamed staves, and writes an empty `:silent` measure as
+  `<mSpace>`; MEI import reads those clefs back.
+- **A fixed lens with edits, and a MEI's layout as a fixed lens** (discussion #380). In a fixed lens, a note added
+  later goes where the fixed notes of its beat went (it is not placed on its own); a note it fixed that an edit took
+  out of its staff's range (three or more ledger lines there, fewer on another staff) is placed as if new and marked
+  for review — `ln/review`, and `(lens-status :b3)` → "… · 1 note to review". `mei/<-mei+lens`: a MEI written through
+  a lens gives that lens back; a MEI made elsewhere on two staves keeps its edition as a fixed lens (the grand staff in
+  a brace, the closed score otherwise; each note's staff, its cross-staff notes and clef changes; the notes get their
+  xml:id as `:id`), and opening one (Import MEI, a file dropped on the patch) sets it as the box's lens.
+- **Study 76: `realize` takes the bridge's `weights`** (#353, #573: `realize(p, { weights: UNDER_HALFWAY })`). The screen over 150 held-out phrases, AUC: weights set by ear 0.80, `UNDER_HALFWAY` 0.82, learnt 0.90 — no difference for halfway, and the learnt draws easier to tell from Bach's.
+- **The eighths' weights by likelihood, and why they stay as they are** (#353, the review thread: learn `diminish`'s
+  weights as the bass's). Study 63's `diminish.mjs` takes `score` (Bach's lines): each voice walks his own, and at each
+  quarter the share the engine gives the figure he wrote there (−ln summed, and how many of his figures were allowed:
+  9050 of 9202 quarters in the tuning chorales); `reshare` is now an option. `tools/diminution-learn.mjs` fits
+  `leapDissonance`, `together`, `reshare` and `temp` by it (tuning ≡ 1 mod 5, validation ≡ 2 mod 5): 0.836 → 0.826 bits
+  a quarter held out of the fit, with `leapDissonance` 0.32 (now 0.1), `together` 1.2 / 0.48 (1.6 / 0.7), `reshare`
+  unbounded. Drawn freely over Bach's quarters, those weights make the unjustified off-beat dissonances 1.6–1.95 per
+  10 quarters (Bach 1.03; with the weights now 1.0–1.16), the listener's complaint of #548: fitted with every other
+  voice Bach's, a rub his lines allow is one free draws make worse. The weights stay; with the learnt `together` alone
+  the alto comes to 26.5–28.3% of its quarters diminished (26.3) but voices move together less (1.53–1.62 in 3rds/6ths,
+  Bach 1.87). `tools/diminution-measure.mjs` takes `RESHARE`. Study 76's `togetherOf` and this tool's count are the same
+  definition. Also tried, for the bass: a dearer change of key (`keys` 2) brings the keys a phrase to 1.17 but the
+  bass's rising chromatic notes to 3.05 a 100 quarters (Bach 4.16) and his bass to 2.54 bits a note — fewer keys is
+  fewer tonicizations; reading Bach's own bass the model finds 1.77 keys a phrase, ours 1.66. Not kept.
+- **Study 71: sessions of 20 and 40 a variant** — the trials selector stopped at 8 a variant, so the fixed deck's 80 pairs (40 a variant) could not be asked in one session; a deck with fewer trials gives what it has.
+- **Study 71: a deck fixed before it is heard** (#353, the review thread). `deck-fixed.json`, "fixed: 80 pairs · the
+  engine against Bach's bass" on the page: the engine as it stands (#569, #570, #571) against Bach's own bass under
+  our inner voices, 40 of each and 8 controls of each kind; one session of 80 answered pairs, analysed with the
+  earlier ones (strategy, engine version and the screen's probability as covariates). Study 76's `eighthsOf` takes
+  `typical` (the draw nearest that many bits a note): tried, no draw of ours comes under Bach's 3.06, so the fewest
+  stays.
+- **A screen before the ear; the upper voices as close as Bach's** (#353, the review thread's suggestions). Study 76:
+  `screen.mjs` reads a four-part phrase as 21 measures (bits a note of each lower line under the judge of lines,
+  eighths, rising chromatic notes by voice, the bass's leaps and steps, the outer voices' motion, voices moving
+  together, clashes, held notes, spacing) and judges a pair — Bach's and the engine's over the same soprano — by a
+  logistic model on their difference, fitted by chorale; `tools/screen.mjs` realizes the held-out phrases and fits
+  it. On the engine before this change it told Bach's in 83% of 412 held-out pairs, and leaned most on the spacing:
+  ours soprano–alto 6.7 semitones against his 5.3, alto–tenor 6.4 against 5.5. `@kairotic/rules` 0.39.0:
+  `bach-spacing` (`BACH_SPACING`, counted by `tools/continuo.mjs`); `bach-4` 1.16.0 takes it at 8 — soprano–alto 5.4,
+  alto–tenor 5.6; the screen, fitted again, tells Bach's in 72% (113 pairs), leaning now on the bass (bits a note
+  3.75 against 2.79, steps 50% of its moves against 40%) and the alto (bits 3.41 against 2.95; rising chromatic notes
+  1.1 against 2.4 a hundred quarters). On the 680 trials heard so far the screen does not follow the listener (AUC
+  0.49; 0.55 with eighths): it measures the engine as it stands, the trials older ones. `togetherOf` now counts as
+  Study 63's tools/diminution-measure.mjs does (a voice moves where it strikes a new pitch; Bach's 0.18 and 0.18 a
+  quarter). `@kairotic/cac` 0.16.30 (its pin).
+- **The bass's weights learnt from Bach's basses** (#353, the review thread: "learn the weights instead of setting
+  them"). Study 63's `under.mjs`: every cost goes through `ac(weight, what it weighs)`, and with `learn: true` the
+  bridge's `stats(bass)` gives, by forward and backward messages over its own lattice, what each weight weighs under a
+  given bass (Bach's) and over every bass it allows — the exact gradient of −ln P(bass), a linear-chain CRF over the
+  features it already has (checked against finite differences). `tools/under-learn.mjs`: AdaGrad on the tuning
+  phrases (chorales ≡ 1 mod 5), validation on ≡ 2 mod 5 (2.75 → 2.43 bits a note in 24 steps, still falling). Learnt
+  alone, Bach's held-out bass is likelier (2.47 → 2.24 bits a note) but the draws move away from him where the
+  listener heard it: leaps past a 3rd 35.2% (Bach 29.4), parallel 10ths/6ths 9.5 (11.6), applied dominants inverted
+  54.3 (66.0), 3/4's beat 2 held 18 (45) — maximum likelihood flattens the costs the model cannot explain. The
+  continuo defaults are now halfway between the weights set by ear and the learnt ones: Bach's bass 2.33 bits a note;
+  leaps 28.0%, parallel 10ths/6ths 11.5, applied dominants inverted 70.0 and resolved 64.4 (51.1; before 75.9),
+  contrary 45.6 (43.7), 3/4's beat 2 held 33–34% (33.9, tuning set); Bach's last local key 60.7% (64.0). With it as
+  the default, Study 76's `screen` told Bach's from ours in 2 of 8 phrases (its test asks 4). Study 76's copy synced.
+- **Eighths that move together** (#353: the listener hears some eighths giving us away; Bach's voices move into the
+  same off-beat eighth together twice as often as ours — each voice was diminished on its own). Study 63's
+  `diminish.mjs`: a figure weighs `e^weight` more for each of its off-beat eighths that moves with a voice already
+  written (Bach's soprano too) into the same eighth — the same way a 3rd or 6th apart (`together.parallel`, 1.6) or
+  by contrary motion (`together.contrary`, 0.7). `tools/diminution-measure.mjs` counts pairs of voices moving
+  together into an off-beat eighth (and takes `TOGETHER`). Over Bach's own quarters, 120 held-out phrases, three seeds,
+  per 10 quarters: in 3rds or 6ths 1.75–2.0 (Bach 1.87; before 1.2), contrary 1.63–1.84 (1.73; 1.2–1.5); quarters
+  diminished alto 29–30% (26.3), tenor 30–32% (30.1), bass 30–32.5% (32.4); unjustified off-beat dissonances 0.93–1.16
+  (1.03), parallel 5ths and octaves 0. Study 76's copy synced.
+- **Study 74 · aoidos: the page sings Japanese too** (#536). Bashō's haiku among the texts, read by Study 77's engine
+  (`lang/ja.edn`, loaded with the page): the metres become the Japanese readings (Bekku's slots, the morae as they
+  are), a third pitch system — a Japanese scale by Koizumi's tetrachords (in, yo, min'yō, ryūkyū; on any note; pure
+  fifths or equal) — is chosen with it, the sheet writes each mora's pitch (H, L, ꜜ the kernel) where Greek's
+  quantities go, and the report names the accent's rules as Japanese has them. Canon, aulos, the examiner and the MEI
+  export work as for Greek (the pitches in cents); the voice sings Greek only for now (Japanese is a tone until Study
+  77's step 6). The page's test: the haiku, 11,702,605,049 melodies in the in scale on E, every rule kept.
+- **Minor's raised ⑥ as free as Bach's; how the eighths move together, measured** (#353, the structural thread's
+  counts after #567). `@kairotic/rules` 0.38.0: `melodic-minor`'s `bach` — where the chord a voice moves to has no
+  raised ⑦ (its pitch classes given), the raised ⑥ may be held, go up a minor 3rd to ①, up a semitone to the natural
+  ⑦ or down to ⑤, as Bach's do there (247 cases; the raised ⑦ next in a fifth of them only); `bach-4` 1.15.0 takes
+  it: chromatic tones not sounded 9 → 8 of 94. The leading tones still go to the tenor more than to the alto (rising a
+  semitone, a hundred quarters: alto 1.4 against Bach's 2.7, tenor 1.6 against 1.7): a cost on the tenor taking one
+  the alto does not moved nothing — where the alto could take it, it was refused (an augmented 2nd, a chromatic step,
+  a passing tone not going on) or dearer by its leap. Study 76: `togetherOf` (pairs of voices moving together into an
+  off-beat eighth, the same way in 3rds/6ths or in contrary motion) and Bach's rates (`BACH_EIGHTHS_TOGETHER`: 0.18
+  and 0.18 a quarter); ours 0.12 and 0.13 — picking among `eighthsOf`'s draws by it moved nothing, each voice being
+  diminished on its own. `@kairotic/cac` 0.16.29 (its pin).
+- **Study 71: the engine as it stands, against Bach's bass** (#353). After two sessions on `deck-lines.json` the
+  three strategies there could not be told apart (Bach found 8 of 15 with `continuo`, 10 of 15 one draw of the
+  eighths, 10 of 16 the best of 8; the listener gave the same answer to a repeated trial 13 times in 19). So a larger
+  deck of the engine now — #560's ends, #563's eighths by the judge, #567's chromatic tones — against Bach's own bass
+  under our inner voices, 20 of each and 6 controls of each kind: `deck-now.json`, "the engine now · against Bach's
+  bass" on the page.
+- **The voices sound the chromatic tones the bridge asks** (#353, the structural thread: a fifth of the chords' chromatic
+  tones were not sounded, Bach's tonicizations lost on the way to the voices). The voices already took the chord's
+  pitch classes (`pcs`), not the figure; of the tones lost (Study 76's `realize` on 80 held-out phrases), half were
+  allowed and lost to other costs (a V7 without its leading tone, the tenor's leap to it dearer than the missing tone),
+  half refused by a hard rule later (minor's raised ⑥ that must rise, the next chord without its goal).
+  `@kairotic/rules` 0.37.0: `figures`' `chromatic` (a tone out of the local key's scale — what the figure writes an
+  accidental for, minor's leading tone too — is never left out, the 5th neither, and pays `chromatic` times);
+  `bach-4` 1.14.0 takes 2: tones not sounded 15% → 10% (those left are the hard rules'), the inner voices' quarters
+  3.12 → 3.15 bits a note. Studies' copies synced; `@kairotic/cac` 0.16.28 (its pin).
+- **The judge of lines over the eighths, one draw as good as the best of eight** (#353: in Study 71 the best of 8
+  whole realizations by the judge of lines passed as Bach's far more often — found 21 of 47 against one draw's 22 of
+  32, p ≈ 0.03 — but is eight times slower, too slow for the cac box). Where the gain is: our quarters are already as
+  likely as Bach's under the judge (alto and tenor 3.13 bits a note on 30 held-out phrases, Bach's 3.24); with their
+  eighths ours cost 4.04 against his 3.36. So Study 76's `eighthsOf` now draws the eighths 8 times over the same
+  quarters (a draw is ~3 ms) and keeps the one whose lines cost the fewest bits a note, plus 0.15 a bit for each eighth
+  more or fewer than Bach's (`BACH_EIGHTHS_RATE`, a quarter: alto 0.28, tenor 0.29, bass 0.31) — bits a note alone
+  pick the draws with fewest eighths. `draws: 1` gives one draw, as before. On Study 71's new deck: ours 3.25 bits a
+  note and 0.83 eighths a quarter (Bach's 3.20 and 0.89), one draw of the eighths 3.73 and 0.45, the best of 8 whole
+  realizations 3.19 and 0.57. `@kairotic/rules` 0.36.0: `bach-lines` (an inner voice's move in semitones after its
+  two before, as often as Bach's: `continuo.mjs`' `lineCost`, `BACH_INNER_LINES`, counted by
+  `tools/continuo.mjs`), in the catalogue; not in `bach-4`, whose quarters it barely moves (3.13 → 3.00 bits, the
+  leaps fewer than Bach's). Study 71: `deck-lines.json` (`continuo`, `continuo-plain` with one draw of the eighths,
+  `continuo-best` the best of 8 whole realizations; 10 each, 4 controls of each kind), "eighths by the judge of lines"
+  on the page. `@kairotic/cac` 0.16.27 (its pin).
+- **Hand corrections, and a lens fixed as an edition** (discussion #380). A lens's parameters carry its corrections by
+  note `:id`: `{:at {"n12" "lower"}}` draws that note (or the chord it begins) on that staff whatever the lens decides —
+  `(lens-at! :b3 "n12" "lower")`, each lens its own, the tree unchanged. `(fix-lens! :b3)` freezes what the lens does
+  now: every note's staff in `:at`, every clef change in `:clefs`, the step of the history in `:fixed`; the tree's notes
+  get `:id`s first if they have none. Edited afterwards, the notes it fixed keep their place and its clefs stay; notes
+  added later are placed by the live lens, and `(lens-status :b3)` says "grand · fixed at step 42 · 3 notes not fixed".
+  `ln/fix`, `ln/unfixed`.
+- **Study 80 · answer: strategies as data** (#536, point 8). A strategy is an EDN map (`strategies.edn`): `:when`
+  (tests on the fields of Study 78's events: a value, nil, `:any`, `[:< x]`, `[:between a b]`, `[:in …]`, nested maps
+  going into the event's), `:do` (an engine and its arguments), `:weight`, `:priority`, `:repeat` and `:why` in words.
+  `kairotic/choose.mjs`: the chooser takes the strategies that hold with the highest priority, picks by weight with a
+  seeded random, never the same twice in a row unless it may, and `:otherwise` when none holds. `kairotic/answer.mjs`:
+  small engines that stay in the scale the ear heard — `:ison` (the tonic and its fifth under the phrase), `:echo`,
+  `:mirror` (by steps of the scale), `:close` (an open phrase brought home by step), `:line` (the next line of a
+  melody of `listen.edn`, in the transposition played, with its words to sing), `:silence` — the door through which
+  aoidos's imitation, continuo's realize and the voice will come. `answerer()` live and `duet()` at once give the
+  same answers. Seven strategies to start with; the page answers Study 78's streams or a MIDI file, plays both, and
+  says why each answer was chosen. The work's agent (point 7) will edit this file between phrases.
+- **The grand staff: clef changes, and voices merged into chords** (discussion #380). A long passage in the other
+  register — most of a staff's notes needing two or more ledger lines there and fewer on the other clef, for `{:long 2}`
+  measures or more — changes that staff's clef (`<clef>` at the start of the bar, and back after it); a short one still
+  crosses. In the closed score and the grand staff, where a staff holds more than two voices, those moving together in
+  a measure become chords in the highest one's layer, the others silent there (`{:merge false}` keeps every layer).
+  `kairotic.mt` writes a measure's `:clef` as a clef change; a MEI written through a lens that merged voices keeps the
+  tree whole in its EDN (`:tree`), so it still reads back as the same tree.
+- **Study 77 · haiku: Japanese scales by tetrachords** (#536). `systems/japanese.edn`, after Koizumi Fumio (1958): a
+  tetrachord two nuclear tones a fourth apart and one inner tone, min'yō (a minor 3rd above the lower), miyako-bushi
+  (a minor 2nd), ritsu (a major 2nd) and ryūkyū (a major 3rd); a scale two of them disjunct — min'yō, in
+  (miyako-bushi), ritsu (Uehara's yo: 0 2 5 7 9 from its tonic, as Study 78 reads it), ryūkyū —; tuned by pure fifths by default (the fourth 498.04¢, the in's semitone the limma
+  90.22¢, the ryūkyū's third the ditone 407.82¢) or equally. `kairotic/scales.mjs`: `tetrachordSystem(data, {scale,
+  tonic, tuning})` answers what Study 74's `greekSystem` answers, its degrees as letters (the nuclear tones on 0, 3, 4
+  and 7, where aoidos ends lines), spelled with their cents for the tree. The haiku on E: in 11,702,605,049 melodies,
+  min'yō 43,417,725,583, ritsu (yo) 33,070,691,837, ryūkyū 15,550,569,631; the examiner imitates in them. The page sings
+  Japanese in the in scale by default, with the tuning to choose. Tests: 17 / 17.
+- **Study 74 · aoidos on Study 77's engine: melodies for the haiku** (#536, step 5). `aoidos({prosody, …})` and
+  `plan(text, metre, E)` take any language the prosody engine reads (Greek's by default). The accent's costs and hard
+  rules, and `judgeAccent`, read the kinds the language file gives instead of Greek's names: `:rise` (acute-rise),
+  `:peak`, `:fall-within` (circumflex-fall, and its second note), `:fall-after` (after-accent; `:level-half` the same
+  note half) and `:no-fall-before-next` (grave). `grc.edn`'s kinds now say exactly what the code did (the circumflex
+  has no `:rise`; acute and circumflex `:fall-after`): Study 74's counts unchanged. Japanese: each mora's accent by
+  Tokyo's pattern — `rise` where the word's pitch goes up, `kernel`, `rise-kernel` (oto) — with the acute's logic; and
+  `downdrift` (`ja.edn`'s `:accent :intonation`, weight 1): a syllable above the highest note of the word before it in
+  its line costs, since the pattern rises often and falls little while a Japanese phrase drifts down. A reading's
+  rests (Bekku's) are kept out of the melody's beats, as `restAfter`. The haiku in E dorian: 2,121,853,395,932
+  melodies (strict 381,792,700,827); the engine's (E3 F♯3 D3 D3 E3 · G3 A3 F♯3 G3 B3 C♯4 A3 · B3 D4 D4 D4 E4) keeps
+  every hard rule and all 8 of its accent rules; forty of its melodies keep the accent more often than forty at random
+  (185/320 against 121/320); the examiner finds imitation by motion (27,206 comes at 0.3, 259 at 0.6). Study 77's
+  `melodyTree` writes a melody as a rhythm tree, each syllable on its notes (a melisma divided) and the rests in place;
+  its page sings the text in a mode, the engine's melody or another.
+- **Study 71: a deck of #560's ends and the judge of lines together** (`deck-both.json`, "ends by the soprano + best
+  of 8"): `continuo` one draw (#560: the phrase ends where Bach's soprano points, the relative or home),
+  `continuo-best` the best of 8 by the judge of lines, `continuo-ends-best` the ends fixed to Bach's keys, the best of
+  8; 30 each, with eighths, 12 controls of each kind. On the best-of-8 deck, two sessions: one draw found 11 of 16, the
+  best of 8 8 of 16.
+- **Study 79 · wavescape: the tonal shape of every stretch of a piece** (#554). `kairotic/wavescape.mjs`, pure logic:
+  notes (`{t dur midi}`: made here, a Bach chorale of the corpus one phrase after another, or a MIDI file) cut into
+  segments (a beat, or half a second; longer by whole units past `:max`, 64), the pitch classes weighed by the time
+  they sound, and for every stretch of every length the Fourier coefficients of the `fourier` box of @kairotic/theory
+  (same sums, same phase), at once by prefix sums: n(n+1)/2 cells. Drawn in SVG as a triangle of diamonds, the hue the
+  phase and the strength the magnitude, smoothed by a blur clipped to the triangle; the notes under it; f5 large, f3
+  and f4 beside it (click to swap); pointing at a stretch reads it. Everything theoretical is in `tonal.edn`, edited
+  beside it: the pitch-class space (`:edo`, `:names`), weighting, segments, the coefficients drawn, how strong a
+  magnitude looks, and the prototypes that name a phase — sets in every transposition, or key profiles as
+  `{:weights […]}` (Temperley's Kostka–Payne profiles for f5, which name the key the edition gives for 332 of the 370
+  chorales, where bare scales name 58%; triads and augmented triads for f3; diminished and dominant sevenths for f4),
+  with a `:tolerance` for phases that cannot be told apart (a minor key and the major a tone below it on f5). Tests:
+  24 / 24.
+- **The judge of lines** (Study 76, #353). The listener hears moves Bach would not make. At the eighths our lines keep
+  the voice-leading rules as his do (parallels 0.2 against 0.3 per 100 quarters, dissonances neither note explains
+  0.2 against 0.2), but under a model of his lines ours cost 4.2 bits a note against his 3.3. `line.mjs`: each inner
+  and bass voice as moves (interval, length, beat), costed by how often Bach makes them after the two before
+  (`line-tables.mjs`, counted by `studies/_shared/chorales/tools/lines.mjs` on the chorales but every fifth);
+  `lineBits`. `realize.mjs`' `bestOf(phrase, make, {draws})`: of several draws with their eighths, the one whose lines
+  cost the least. Study 71: `deck-best.json` (`continuo-ends` one draw, `continuo-ends-best` and `bach-bass-best` the
+  best of 8; 30 each), chosen on the page as "best of 8 · with eighths". In it our lines cost 4.37 bits a note in one
+  draw and 3.20 as the best of 8 (Bach's 3.2).
+- **The phrase ends in the relative where Bach's does** (#353: "the engine often picks D minor when it's clearly F
+  major"). Our bass used the relative key as often as Bach's (its tonic on downbeats, its dominant, phrases ending on
+  it: 12.3 / 6.0 / 10.7% against 12.8 / 5.6 / 12.1% on the 150 held-out phrases) but not where he did: of the 62
+  phrases he ends on the chorale's relative, ours ended there in 33 and stayed home in 24. Study 63's `under.mjs`:
+  `relativeCue(soprano, strong, key)` — the soprano's downbeats and last note (twice) in the chorale's tonic triad
+  less those in its relative's (−3…3), what tells a relative pair apart when the notes do not — and an `endCue` cost
+  (2) at the last quarter: where the phrase ends (`endClass`: the tonic, the relative's, elsewhere) as Bach chooses it
+  given that cue, against how often he ends there at all (`tools/under-tables.mjs` counts `endCue`). Held out: ends
+  on the relative where Bach's do 41 of 62 (before 33), stays home 15 (24), the home end kept 137 of 148 (132); Bach's
+  last local key 64.0% (61.3), his bass 2.47 bits a note (2.48). A cost on each chord's root by beat (strong, weak,
+  the end) was tried and changed nothing. Reading Bach's own bass the model is in phrases.json's relative 6% of the
+  quarters (15% in 3/4), mostly defensible readings (D7–Gm in B♭ read in G minor). Study 76's copies synced.
+- **Study 77 · haiku: the inner rhythm as a tree** (#536, step 4). `kairotic/rhythm.mjs`: `rhythmOf(E, text, {metre,
+  pitches})` writes what the engine times as the tree's own format — a `:voice`, one `:measure` a line, its meter the
+  line's eighths (a short or a mora one) grouped by its feet, by the reading's beats or by the metre's `:groups`, and
+  an `:rtm` whose shares are the units' lengths (rests negative, a group `[weight [shares]]`) and whose `:pitches` are
+  its notes, each with its syllable (`:syl`, `:wordpos`; a long vowel's second mora sings on). The haiku in Bekku's
+  slots: `8/8[2+2+2+2]` `[[2 [1 1]] [2 [1 1]] [2 [1 -1]] -2]`; Odyssey 1.1 `24/8[4+4+4+4+4+4]`; Seikilos's song
+  `12/8[6+6]` with the stele's rhythm (`grc.edn`'s seikilos metre gains `:groups [6 6]`). One reciting note by
+  default: the melody is aoidos's (step 5). The page shows the tree, to paste in a `tree` box. Tests: 12 / 12.
+- **Study 77 · haiku: Japanese, the second language** (#536, step 3). `lang/ja.edn` and `kairotic/morae.mjs` (the
+  engine's path for `:unit :mora`, chosen by `prosodyOf`): morae from Hepburn romaji with macrons or from kana (a
+  218-entry table; っ doubles, ー lengthens), the moraic nasal (N), a geminate's first half (Q), a long vowel's second
+  half (R); Tokyo's pitch accent from the lexicon (first mora low unless the kernel, high to the kernel, low after it;
+  a particle high after a flat word, low after a kernel), each entry with its source and `:status` (tobikomu 3, mizu 0,
+  oto 2 `:checked` in OJAD's word search; furuike and kawazu, not in it, 0 as OJAD's Suzuki-kun estimates them,
+  `:predicted`; a word not in the lexicon gets no pitch), a mark in the
+  text giving or overriding a kernel (`kawaꜜzu`, `kawazu⁰`); `:lines :counts` (haiku 5-7-5, tanka) with `form()`, and
+  `:readings`: Bekku's eight slots a line, four beats of two, the rests at the end (the default), or the morae as they
+  are. Bashō's «furu ike ya / kawazu tobikomu / mizu no oto» read 5-7-5 in romaji and in kana; in Bekku's slots
+  `fu ru | i ke | ya · | · ·`, its pitches L H H H H / L H H L H H L / L H H L H. The page opens on it. Tests: 27 / 27;
+  Greek's unchanged.
+- **Study 71: the eighths and 3/4 decks drawn again on #553** (the bass moving with the tune: `follow`, the bass's move
+  given the soprano's, as Bach's). The answers to the earlier draws are counted apart.
+- **Study 78 · listen: hearing, summed up phrase by phrase** (#536, point 5). `kairotic/ear.mjs`, pure logic: notes
+  in (`{t dur midi vel}`: made here, from a MIDI file — `kairotic/midi.mjs`, the sustain pedal held as it sounds — or
+  a recording Basic Pitch transcribes, Study 73), and when a phrase is over an event out, as EDN: start, length, the
+  rest before it, density, register, velocity and its trend, pulse (the usual gap between onsets and how even),
+  contour and shape, the last note and its degree, closed or open (on the tonic or its fifth, by step, held), the key
+  of the phrase and of the last three (Japanese *yo* and *in*, by the notes' durations in the scale, the tonic heard
+  as final), and the line of a melody listened for (the haiku's three, by their intervals in any transposition,
+  ending where a line ends); a `:key-change` event when the running key moves, sure enough. A phrase ends at a rest,
+  at a breath after a long note, or when the next onset is long in coming whatever the pedal held. Every threshold is
+  in `listen.edn`; nothing is learnt. Live (`note()` as each note ends, `at()` as time passes) and all at once
+  (`hear()`) give the same events. Six streams made in `tests/streams.mjs`, one for each recording asked for in #536.
+  Only phrase events, no running state (decided in #536).
+- **A bass that moves with the tune** (#353: the listener finds our bass against the soprano — in the trials found
+  ours moved contrary 63% of the time against Bach's 57, leapt past a 3rd 39 against 29, ran in parallel 3rds, 6ths and
+  10ths 9 against 13). Study 63's `under.mjs`: a `follow` cost (0.7 with `continuo`), the bass's move in semitones
+  given the soprano's as Bach makes it (`tools/under-tables.mjs` counts `follow`, the soprano's move −7…7 × the
+  bass's −12…12), in place of continuo.mjs's five-class BACH_OUTER_PAIR where the soprano moves (that table kept where
+  it holds; raising its weight made the bass more contrary, not less). A cost on the outer voices' interval sequence
+  (10–10, 6–6) was tried and made all three worse: an interval mod 12 does not say how the bass got there.
+  `tools/under-measure.mjs` counts leaps wider than a 3rd and parallel imperfect consonances with the soprano. On the
+  150 held-out phrases: contrary 43.9% (Bach 43.7; before 46.9), leaps past a 3rd 25.3 (29.4; 32.2), parallel 3rds /
+  6ths / 10ths 13.0 (11.6; 9.7); Bach's bass 2.48 bits a note (2.42). Study 76's copies synced.
+- **The inner voices in a bar of three, and a deck of 3/4 phrases** (#353, the listener: ternary phrases told at once).
+  `@kairotic/rules` 0.35.0: `continuo.mjs`' `beatOf3` (a quarter's beat in a bar of three, from the strong
+  quarters), `BACH_DISSONANCE_BEAT3` and `BACH_INNER_MOVES_BEAT3` (counted), `beat3Cost` and `moveBeat3Cost` (the shift
+  from the strong/weak rates to Bach's by beat); `bach-4` 1.13.0: `dissonance-map` and `bach-turns` read them in 3/4,
+  nothing changes in 4/4. On 67 phrases in 3/4, with #549's bass: inner voices moving on beat 2 64% → 50% (Bach 49%);
+  beat 2's chord changes 75% (81%), its bass moves 55% (67%), its dissonance 13% (23%). Study 71: `deck-ternary.json`
+  (`continuo-ends` and `bach-bass` with eighths, 24 each, 3/4 only: the 18 held-out phrases first, then others, the
+  tables counted on those too), chosen on the page as "3/4 · with eighths". `@kairotic/cac` 0.16.26 (its pin).
+- **The bass in 3/4 by its beats** (#353: Study 71's listener found every 3/4 phrase at once — Bach holds the bass and
+  its chord into beat 2 and moves on 3; our tables read strong and weak only). Study 63's `under.mjs`: `beatsOf(strong,
+  meter)` gives each quarter its beat ("3:1" "3:2" "3:3" in a triple metre, read from the strong quarters when no
+  `meter` is given; "2:s" "2:w" otherwise), and a `beat` cost (1, in both modes) weighs the bass and its chord kept,
+  the bass kept under another chord, a step or a leap by the beat, against the same on a duple strong or weak quarter —
+  nothing in 4/4. `tools/under-tables.mjs` counts the `beat` table; `tools/under-measure.mjs` prints the bass held,
+  and held under the same chord, by beat (UNDER_METER=3/4 for one metre). On the 43 3/4 phrases of the tuning set,
+  beat 2: held 36%, under the same chord 19–21% (Bach 34 and 16; before 18–20 and 7–9); beat 3: 16–17% (Bach 14.5);
+  on the 19 held out, beat 2 overshoots (40–50% held, Bach 31). Study 76's copies synced.
+- **No eighth leapt into a dissonance Bach would not write** (#353: the listener heard "voices moving into
+  dissonances that aren't justified" — on the off-beat eighth, our anticipations, escape tones and leaps rubbed twice as
+  often as Bach's). Study 63's `diminish.mjs`: a figure whose added note is not reached and left by step, and rubs
+  against a voice sounding with it (`dissonantAgainst`: a 2nd, a 7th, the tritone, a 4th over the bass), weighs
+  `leapDissonance` (0.1) of its count, and what it loses goes to the quarter's other figures (up to ×4), not to the
+  quarter kept whole; a voice's new notes are weighed against the leaps already written in the others too (`leapsOf`).
+  Over Bach's own quarters (120 held-out phrases, three seeds): such dissonances 1.0–1.16 per 10 quarters (Bach 1.03;
+  before 2.0–2.4), anticipations / escape tones / leaps 31–40 / 21–32 / 16–28 (Bach 24 / 31 / 18; before 59–67 /
+  37–44 / 44–54); quarters diminished alto 23–25% (26.3), tenor 26–28% (30.1), bass 31–34% (32.4).
+  `tools/diminution-measure.mjs` counts them (and takes `leapDissonance`). Study 76's copies synced.
+- **Study 77 · haiku: the prosody engine reads the language** (#536, step 2). `kairotic/prosody.mjs`:
+  `prosodyOf(lang)` → `readText`, `wordSyllables`, `scan`, `timeOf`, `scansionText`, `METRES`, each rule of the file
+  read by its kind (nuclei and what parts them, the consonants between, nature, position across words, correption,
+  quantity, the laws, metres with their preferences, fills and line ends, merges). Study 74's `prosody.mjs` is now
+  this engine on `lang/grc.edn`; the code it had is kept unchanged in `tests/reference/` and the engine is tested equal
+  to it over 457 words, 119 lines and 833 scansions (aoidos's texts, Mesomedes, the Delphic paeans, chosen lines), every
+  scansion timed both ways. Study 74's counts unchanged (Odyssey 1.1: 135,750,965,863,333,805 free,
+  3,972,124,968,366,906 strict; Seikilos's rhythm). The page reads a text with the language as edited. `grc.edn` gains
+  `:syllabify :fields` (what else a syllable says: `:mcl`, `:rough`); `:next-word-onset` becomes `:next-onset`.
+- **Study 77 · haiku: a language as data** (#536, step 1). A language is one EDN file: `:unit` (syllable or mora),
+  `:text`, `:syllabify` / `:morae`, `:weight`, `:accent` (type, source, and what each kind asks of a melody), `:lines`
+  (metres, or counts such as 5-7-5, and their readings in time) and `:phonemes`; its rules are named kinds that
+  `lang/schema.edn` lists, so the file holds no code. Ancient Greek is the first entry (`lang/grc.edn`), tested equal to
+  Study 74's `prosody.mjs` (letters, classes, diphthongs, marks, punctuation, metres) and taking Study 75's
+  pronunciations through `:include`. `language.mjs` loads, merges and checks a language; the page shows the file
+  beside the schema and checks it as you type. Study 75's EDN reader now reads `\uXXXX` in strings; Study 74's
+  `prosody.mjs` exports its tables for the test. No change in what either study does.
+- **Study 75 · Bashō's *furu ike ya*** as a source: the haiku's seventeen morae written as Tokyo Japanese phonemes
+  (#536), sung by the formant voice with its kana under the notes; the melody is a placeholder in the yō scale.
+- **The help, made coherent** (from the thematic tree of Kairotic). `docs/reference.md` was written with only the
+  classes whose help the core keeps: `tests/reference.mjs` now brings every official package into the work first, so
+  controls, io, net, `render` and `shift~` are in it too. `knob` gets its help (inlets, outlets, a help patch;
+  `@kairotic/controls` 0.2.4). The `dsp` and `faust` tracks, listed with no lesson, get their first ones: *Signals:
+  making and listening* (a wave in a scope, an envelope, the microphone through `features~`, `chroma~`, `onset~` and
+  `monitor`) and *A first Faust box* (a parameter from a knob, Faust's own elements as a patch, polyphony from a
+  keyboard). `docs/mt.md` gains *Lenses and optics* (#380): `lens` and the paths of `optics/view`, `over`, `put`.
+- **Study 75 · voice: a language as data, and singing after a performance** (#536). The voice's sounds (`lang/ipa.edn`)
+  and Greek's two pronunciations (`lang/grc.edn`, the shape of a language's `:phonemes`: nuclei, letters, rough,
+  assimilate) are read from EDN — no change in what it sings; notes may bring their phonemes instead of Greek text,
+  so any language's engine can feed it: Japanese's sounds (ɯ, ɸ, ɕ, ts, dʑ, ɾ, j, w, the moraic nasal ɴ), affricates,
+  geminates (ː) and a mora with no vowel. `hear.mjs`: a melody played → Basic Pitch → the 88-key follower → each note
+  snapped to the onset heard for its pitch (runs of repeated notes in order) → the voice sings the written syllables
+  in the player's time. On ideal posteriorgrams every note of Seikilos's song within 11 ms at ±30–50% rubato; with the
+  model, tested in CI. In the page: a performance rendered here, or your own recording.
+- **Study 71: the eighths deck drawn again on #534 and #539** (the bass by 3rds as Bach's; diminution figures in scale
+  steps with his accidentals, parallels read either way up), with the Bach–Bach controls of #537. `continuo-ends` now
+  fixes the ends to the keys the bridge itself reads in Bach's bass (`underBridge(...).read`, #538), where
+  phrases.json's keys are fitted by scale: on a sample 28 of 30 phrases realized (about 30 of 38 before). Quarters with
+  eighths in the deck, ours / Bach's: alto 20 / 28%, tenor 21 / 29%, bass 26 / 31% (16% before). With Bach's soprano
+  line given, `diminish` over his own quarters gives alto 22%, tenor 23% (24% and 26% without it): the soprano's eighths
+  narrow what the inner voices may do.
+- **The eighths as often as Bach's: figures in scale steps** (#353, the ask of 30/11 14:45 — our voices diminished
+  5–8 points less than Bach's even over his own quarters). Study 63's `diminish.mjs`: a figure is kept in scale steps
+  over the quarter's note, read in the quarter's local key (`stepOf`, `midiOfStep`), so a passing note across a 3rd
+  fills a major one or a minor alike; its accidentals as Bach wrote them (the raised ⑦, ♯4 before V: 9% of the
+  figures' weight), the scale filter no longer refusing them; the tables (`tools/diminution-tables.mjs`) by voice,
+  beat, mode and the next note in steps. New `falseRelation`: no added note against its own degree otherwise altered
+  in another voice (F♯ against F). And `parallels` read its interval one way only, so a 5th with the lower line given
+  first went unseen: either way now. Over Bach's own quarters, 120 held-out phrases, three seeds: alto 23–26% of the
+  quarters diminished (Bach 26.3; before 22.3), tenor 27–31% (30.1; 25.8), bass 32–35% (32.4; 28.9); parallel 5ths
+  and octaves 0 (before 13–24), false relations 0 (Bach 0). `tools/diminution-measure.mjs` counts them. Study 76's
+  copies synced.
+- **Study 71: Bach–Bach controls never nearly the same** (the listener, #353). Bach set some harmonizations twice note
+  for note, and two sides alike gave the control away: in each deck two or three twins differed in 0–8% of the inner
+  and bass notes (Bach against the engine: 67% at the median). `blind.mjs`' `apart` and `twinOf`: of Bach's
+  harmonizations of the same tune, the one most apart from the phrase, none under 40%; the deck tool uses it. The two
+  kept decks' Bach–Bach controls chosen again (52–100% apart; `controlsRedrawn`), their trials and engine–engine
+  controls untouched, so the answers given still count. `VERSION` 2026-11-30-twins.
+- **Where the bridge's phrases end: Bach's local keys** (#353, the ask in #528's heads-up — the bridge ended in
+  Bach's first and last local keys in only 22 of 49 held-out phrases). Study 63's `under.mjs` gains `read(bass, r)`:
+  the bridge's own reading of a given bass under the soprano (forward filtering, a path drawn back — a chord, a figure
+  and a key a quarter), or null when no path holds it; and a `finish` cost, the phrase's last key against the
+  chorale's as often as in Bach (`tools/under-tables.mjs` counts it), off by default: at 1 or 2 it brought nothing.
+  `tools/under-measure.mjs` counts the phrases whose first, last and both keys are Bach's. On the 150 held-out phrases
+  our draws end in Bach's first key 62.7%, his last 65.3%, both 49.3%; reading Bach's own bass the model finds 61.8,
+  77.8 and 52.8 (every quarter 69.1%) — the ceiling: phrases.json's keys are fitted by scale, the bridge's by function,
+  and most of the gap is that. For ends fixed in Study 76 (`continuo-ends`), the model's reading of Bach's bass
+  (`read`) is the key it can meet. Study 76's copies synced.
+- **The bass under Bach's soprano moves by 3rds as his** (#353: what gave the engine away in Study 71 since #530 —
+  Bach's bass and our inner voices passed as his 5 times in 7, ours far less; our bass went by a 3rd half as often).
+  Study 63's `under.mjs`: the same chord struck again costs `sameChord` only over the same bass (I to I6, IV to IV6 —
+  where Bach's bass goes by a 3rd — no longer); and with `continuo` a leap's size is weighed among the leaps alone
+  (−log P(size | a leap), the commonest — a 3rd — 0; `leap` 3), so it says which leap and not whether, as the moves'
+  table (BACH_OUTER_PAIR) already does. On the 150 held-out phrases the bass's quarter-to-quarter moves are now Bach's:
+  held 10.6% (Bach 9.9), steps 35.3 (35.6), 3rds 22.3 (25.1), wider 31.8 (29.4) — before: held 12.1, 3rds about 13,
+  wider about 40; Bach's bass 2.42 bits a note (2.33: the likelihood prefers a looser leap weight, the ear Bach's
+  3rds). `tools/under-measure.mjs` counts the 3rds. Study 76's copy synced.
+- **Study 71: a deck with eighths on both sides** (#353, the second level). Study 76's `eighthsOf` writes the eighths
+  over a realization with Study 63's `diminish` (each voice's figures as often as Bach's in that voice, on that beat,
+  toward that next note; no parallels between any two lines), Bach's soprano line kept as he wrote it, and with
+  `bach-bass` his bass line too. `deck-continuo.mjs`' set `eighths` (`continuo`, `continuo-ends`, `bach-bass`, 40
+  each, and 12 controls of each kind) against Bach's phrases with his own eighths, every phrase kept: the 166 left out
+  of the quarters' deck for a dissonance resolved only in the eighths are in it. Written to `deck-eighths.json`; the
+  page chooses the deck (quarters · strategies, or with eighths; `?deck=`), each deck's answers counted apart.
+  `blind.mjs`' `soundOf` plays lines, `bachOf(p, {eighths})`, `clipLine` (Bach's last note, written longer, a quarter
+  as the frame's, so both sides last alike). Our inner voices diminish less than Bach's (alto 18% of their quarters
+  against 27%, tenor 21% against 29%, bass 16% against 31% where it is ours: the bass moves by a 3rd half as often).
+- **Fewer held and passing notes on weak quarters** (Study 71's listener, #353). In the trials where he found Bach, 20%
+  of our chords had an inner voice dissonant against the bass against Bach's 11%, most on weak quarters (a note held
+  into a dissonance 7.5% against 1.6%, a passing quarter 4.4% against 1.2%), two thirds over a triad asked: what Bach
+  writes in eighths. `@kairotic/rules` 0.34.0: `SOFT_BETWEEN.figures` takes `weak` (on a weak quarter, a held or
+  passing note off the chord asked pays that much); `bach-4` 1.12.0: `figures: {weak: 0.5}`. Over Bach's own bass and
+  chords (the deck's phrases), our inner voices now dissonate on weak quarters 5.7% of the time, as his (8.7% before).
+  `voice-exchange` 12 (two quarters' exchanges pass through a weak passing note, dearer now). Study 71's deck of
+  strategies drawn again, on #529's bass too: chords dissonant against the bass 10.5–11.9% by strategy (Bach 11.8%).
+  `@kairotic/cac` 0.16.25 (its pin).
+- **Study 71: five answers and controls** (the listener's idea). In place of "I am sure": Bach is the first, the second,
+  both, neither, or "I don't know" (kept, not counted). At least two trials a listening (12%) are controls: both sides
+  Bach's — two of his harmonizations of one tune, the other brought to this key (280 of the deck's 434 phrases have
+  one) — or both the engine's, two strategies on one soprano. The score: Bach found of the answers given, the engine
+  passed as Bach (taken for him, or both), the controls apart. `blind.mjs`' `judgeAnswer`, `ANSWERS`, `sessionOf`'s
+  `controls`; the deck 12 controls of each kind. Earlier answers are read as before.
+- **The bass under Bach's soprano: secondary dominants inverted where the soprano leaves room** (#353). Study 63's
+  `under.mjs`: a secondary dominant in root position costs `appliedRoot` (0.7) more, an inversion as much less (V6/5,
+  vii°7 over the raised degree, where the soprano leaves the leading tone to the bass) — penalising the root alone made
+  them fewer, not inverted. On the 150 held-out phrases: inverted 67.9% (45.7 before; Bach 66.0), 6.6 a 100 quarters
+  (Bach 8.0), Bach's bass 2.33 bits a note. `diminish.mjs`'s `derives` also takes the chorale thread's form,
+  `derives(frame, lines, t, voice)`. Study 76's copies of under.mjs, diminish.mjs and diminution-tables.mjs synced.
+- **Study 71: strategies of generation in the blind test** (#353). The deck's variants are now ways of writing the
+  phrase under Bach's soprano: `continuo` (the bass drawn as a bridge, every way to the end weighed, in the chorale's
+  key: only 22 of 49 phrases tried ended in Bach's first and last local keys), `continuo-ends` (the same, its first and
+  last quarters in Bach's keys), `left-to-right` (Bach's keys at the ends, the bass drawn quarter by quarter without
+  looking ahead, the end seen only to keep a way to it open) and `bach-bass`, the control (Bach's bass, chords and local
+  keys, our inner voices over them). 30 trials each. Study 63's `under.mjs`: `keysAt` (a quarter's local key given) and
+  `draw(r, {lookahead})`, both off by default; Study 76's `realize`: `ends: "bach"`, `lookahead`, and `realizeOnBach`.
+  `deck-continuo.mjs` takes the set (`strategies`, or `layers` for the earlier deck's). The page counts a session by
+  the deck's variants.
+- **Chords of two pitch classes as Bach's** (Study 76, from the listener's answers). Bach's two-pitch-class quarters are
+  all a root and its 3rd (the 5th left out, 40% of them at the end), almost never on a unison; ours were bare 5ths and
+  6ths without their 3rd too, half on a unison. `@kairotic/rules` 0.33.0: `complete`'s `bare` (those pay `bare` times
+  as much); `bach-4` 1.11.0: `complete` weight 10, `bare` 3. The deck drawn again: two pitch classes 4.8% of our
+  quarters (7.0% before; Bach 2.3%), unisons 11.1% (9.5%), the rest as before. Runs of unisons were rare (6 in the
+  deck, Bach's 2), and the draws vary: two draws of a phrase differ on 91% of their quarters at temperature 1, 94% at
+  0.5 — what still sounds "too correct" is the inner voices' steps (47% of their moves, Bach's 39%) and leaps (8%,
+  his 11%), which temperature does not change. `@kairotic/cac` 0.16.24 (its pin).
+- **Study 71's deck drawn again on #525's bass** (applied dominants inverted as Bach's: in the deck 47% of ours, 56% of his; 9.3 and 12.2 per 100 quarters).
+- **The bass under Bach's soprano: secondary dominants inverted as his** (#353, after #523). Study 63's `under.mjs`,
+  with `continuo`, reads which kind of chord a figure over a degree is from continuo.mjs's BACH_DEGREE_CHORD_KIND (in
+  place of under-tables.mjs's), so a V/V over ② no longer borrows ii's likelihood. On the 150 held-out phrases our
+  secondary dominants are inverted 45.7% of the time (17–38% before; Bach 66.0%), resolved 72.9%; Bach's bass 2.34
+  bits a note, note for note 24.5%, ⑤–① ends 58.0% (Bach 57.3). `tools/under-measure.mjs` counts the inverted ones.
+  Study 63's copy of continuo.mjs and Study 76's of under.mjs synced.
+- **Fewer unisons between neighbouring voices** (Study 76; from the listener's surest answers). In the deck two
+  neighbouring voices met on one note in 26% of our quarters against Bach's 9%, and 12% of our chords sounded two pitch
+  classes against his 2%: what the listener heard as emptier chords. `@kairotic/rules` 0.32.0: `bach-4` 1.10.0 adds
+  `unison` (between the voices, weight 25: each unison of neighbours pays) and doubles `voice-exchange` (8); a voice a
+  semitone off a figured tone (its accidental not taken) now pays four times. The deck drawn again: unisons 9.5% (Bach
+  9.0%), chords of two pitch classes 7.3% (2.1%), voice exchanges 3.6 per 100 chords (5.1), inner moves kept / step /
+  3rd / 4th / wider 27 / 47 / 18 / 5 / 3% (Bach 30 / 40 / 19 / 7 / 5). `@kairotic/cac` 0.16.23 (its pin).
+- **Judging Bach at two levels** (Study 76, #353). `@kairotic/rules` 0.31.0: `fourOverBass` / `fromOuter` take `licence(t,
+  who, why)`: a dissonance, a passing or held note, or parallel 5ths or octaves that the quarters refuse is let through
+  where the licence says a level below explains it (at its quarter, or the one before, where a rule looking back reports
+  it). Study 76's `licenceOf(lines, satb)` gives it from a phrase's eighths — Study 63's `derives` (resolved on the
+  eighth, passing, neighbour, anticipation, held) and the lines' own parallels (none between the eighths) — and `judge(p,
+  {levels: 2})` reads a phrase so. Bach's phrases kept by `bach-4`: **508 of 2,272 read in quarters, 1,302 read with
+  their eighths**; what is left is mostly his doubled leading tones, crossed voices and wide spacings. Also
+  `continuo.mjs`' `kindOf` and `BACH_DEGREE_CHORD_KIND` (the chord over each degree by its kind, for the bass engine's
+  applied dominants). Study 76 keeps copies of Study 63's `diminish.mjs` and `diminution-tables.mjs`.
+  `@kairotic/cac` 0.16.22 (its pin).
+- **The judge of a diminution, ties, and Bach's applied dominants read** (#353). Study 63's `diminish.mjs`:
+  `derives(lines, q, voice, note)` says how the eighths around a quarter explain its note — resolved on its eighth,
+  passing, neighbour, anticipation, held over and then left by step — or null, for a rule that reads the quarters
+  (bach-4 at two levels): of Bach's dissonant quarters in the soprano, alto and tenor, his own eighths derive 61%
+  (passing 110 of 121, escape 114/117, neighbour 64/68, anticipation 87/102; the suspensions resolved on the next
+  quarter, 257 of 586, are not the eighths' to explain). And a note the frame repeats, kept whole, is tied over as
+  often as Bach ties in that voice on that beat (diminution-tables.mjs's `ties`: the bass on a weak quarter 57%).
+  `under.mjs` reads continuo.mjs's BACH_APPLIED (−log P(kind, inversion | the degree it leads to)), weight `applied`,
+  off by default: on, it drew fewer secondary dominants and more of them in root position. Study 63's copy of
+  continuo.mjs and Study 76's of under.mjs synced.
+- **Study 71's deck without Bach's phrases that sound wrong in quarters.** A phrase whose quarters leave a dissonance
+  unresolved — `bach-4` refuses it, read in quarters, on a dissonance rule: its resolution is in the eighths the deck does
+  not play — is left out (166 of the 434 phrases kept out of the tables), so Bach is not taken for the imitation for lack
+  of them. The deck lists them (`unresolved`) and `tools/deck-continuo.mjs … keep` puts them back, for when both sides have
+  their eighths. The deck drawn again.
+- **Bach's applied dominants, counted** (#353, for the bass engine's `applied` cost). `@kairotic/rules` 0.30.0:
+  `continuo.mjs`' `appliedOf(chord, key)` reads a chord as a V, V7, vii°, vii°7 or viiø7 of a degree of the chorale's key
+  other than its tonic, with a tone out of the scale: its target, kind and inversion. `BACH_APPLIED` counts them by mode
+  (`"target|kind|inversion"`) on the calibration quarters — 1,885, 13 per 100 quarters: 46% in root position, 40% over
+  their 3rd, 11% over their 7th — and `BACH_APPLIED_WRITTEN` the figures Bach wrote over them in the BCFB phrases.
+  `@kairotic/cac` 0.16.21 (its pin).
+- **The eighths over a frame of quarters, as Bach writes them** (#353; the florid idea of #342 for the chorales).
+  Study 63's `diminish.mjs`: each voice's quarters diminished by a figure Bach uses — the onsets inside the quarter,
+  their lengths and their pitches over its note —, drawn as often as he does it in that voice, on that beat, toward
+  that next note (`diminution-tables.mjs`, counted by `tools/diminution-tables.mjs` on the chorales' `lines`, those
+  numbered a multiple of 5 left out), never one that makes parallel 5ths or octaves with another voice or leaves the
+  quarter's scale; the voices one after another (default the bass, the tenor, the alto), a voice given kept as it is
+  (Bach's soprano). `tools/diminution-measure.mjs`, over Bach's own quarters in 400 held-out phrases: quarters
+  diminished alto 23.0% (Bach 27.9), tenor 24.9 (31.0), bass 32.0 (36.2); the bass note to note steps 62.1% (68.9),
+  leaps 32.0 (29.2); parallel 5ths or octaves 65 (Bach's quarters read plainly have about twice as many; his lines
+  hide them by ties and eighths: 3). For Study 76's two levels: the quarters first, then these eighths.
+- **The bass under Bach's soprano reads the chorale thread's position and cadence tables** (#353, after #515).
+  Study 63's `under.mjs`, with `continuo`, takes its harmonic map from BACH_DEGREE_BY_POSITION (in place of
+  under-tables.mjs's `position`) and its cadence from BACH_CADENCE_STEPS: each of the last three steps into the
+  fermata weighed by its own pairs (degrees over the key of the quarter it goes to; a dissonant quarter "x"), cadence
+  0.7 and the two before 0.5 (set on chorales ≡ 1 mod 5). On the 150 held-out phrases: Bach's bass 2.34 bits a note
+  (2.38), note for note 25.9% (23.0), ⑤–① ends 60.0% (64.7; Bach 57.3). Study 76's copy synced.
+- **The harmonic map and the cadence as steps, for the bass engine** (#353, in the shapes the structural thread asked).
+  `@kairotic/rules` 0.29.0: `continuo.mjs`' `BACH_DEGREE_BY_POSITION` — counts of the chord over each degree by tenth of
+  the phrase, in the quarter's local key — and `BACH_CADENCE_STEPS` — counts of every pair of quarters at each of the
+  last three steps into the fermata (in major IV6/5 → V and V → I first). `@kairotic/cac` 0.16.20 (its pin).
+- **The inner voices' turns, and where they dissonate in the phrase; Bach's four-quarter cadences** (Study 76; the
+  listener hears Bach in the leading of the voices and in dissonance weighed against metre and the phrase's climax).
+  `@kairotic/rules` 0.28.0: `continuo.mjs`' `BACH_INNER_TURNS` / `turnCost` (an inner voice's move after its two
+  before, on that beat: 2.73 bits a move on the chorales kept out, 2.92 knowing nothing before), `BACH_DISSONANCE_MAP` /
+  `dissonanceMapCost` (Bach's inner dissonances by beat and tenth of the phrase — his strong beats consonant at the start
+  and the cadence, dissonant on a third of them in the middle — against the engine's own, `ENGINE_DISSONANCE_MAP`, a
+  step of iterative scaling), and `BACH_CADENCES_4` (the last four quarters: ii6/5 or IV6/5 – V – I first). `bach-4`
+  1.9.0 weighs `bach-turns` (1) and `dissonance-map` (2). Fixed: the tables' writer put a space into keys with a comma.
+  On 30 phrases kept out the inner moves come to kept / step / 3rd 25/44/20 (Bach 28/41/19); the dissonances move
+  little (15%, Bach 22%): what refuses them is the hard rules. Study 71's deck of whole phrases drawn again.
+  `@kairotic/cac` 0.16.19 (its pin).
+- **Study 74 · aoidos: Limenios's paean in the corpus, the Greek style fitted to the three** (#192). `corpus.mjs`
+  reads DAGM no. 21 as the edition transcribes it (38 fragments, 367 notes), each Delphic paean with the Greek system
+  it is read in (Athenaios the Hyperdorian, Limenios the Hyperlydian). Unseen, Limenios is explained by the style
+  learned from Mesomedes and Athenaios (his note the cheapest 228 → 342 of 482 times); `GREEK` is fitted again to the
+  three (1012 choices). Seikilos, held out, 22 → 26 of 48 beats (29 with the two-source style).
+- **The bass under Bach's soprano: a harmonic map, secondary dominants that resolve** (#353: what the listener
+  heard in Study 71's whole phrases — the functions most). Study 63's `under.mjs` weighs each quarter's chord over its
+  degree by where it falls in the phrase (a tenth of it, as PROFILE): −log P(degree, figure | tenth) + log P(degree,
+  figure), counted by `tools/under-tables.mjs` (`position`), so the position says only what the chord table does not;
+  and a secondary dominant — an applied dominant in the chorale's key, whatever the local key — costs `resolve` (1.5)
+  where it does not go to its chord (off with no-functions). `tools/under-measure.mjs` counts them. On the 150
+  held-out phrases: secondary dominants 7.0 a 100 quarters (Bach 8.0), resolved 75.6% (no-functions 31.6%; Bach's
+  51.1% by the same strict count); figures 5/3 52.8 (Bach 54.4), 6/3 21.1 (23.1); held 10.2% (9.9); ⑤–① ends 64.7%
+  (57.3); Bach's bass 2.38 bits a note. Study 76's copies of under.mjs and under-tables.mjs synced.
+- **The grand staff, and the MEI through a lens** (discussion #380, steps 4–5). `(lens :b3 :grand)`: a keyboard's
+  grand staff, two staves in a brace, the upper voices at home above and the lower ones below; a voice keeps its
+  identity (its layer, its stems) and crosses to the other staff only where its notes would need two or more ledger
+  lines on their own and fewer there (`{:ledgers n}`), a whole beat at a time (a tuplet, a chord), so it does not jump
+  note by note — MEI's cross-staff notes (`@staff`), which Verovio engraves. `kairotic.mt` writes a note's or a chord's
+  `:cross` as `@staff`, and leaves unnamed (and braced, two of them) the staves of voices with `:staff-label false`:
+  what a lens writes, never kept in a tree. `(mei :b3)` and Export MEI write the notation through the lens the box
+  shows, the EDN keeping the tree as it is (`:lens {:spec … :order …}`): read back, the same tree as without a lens.
+  To come: a clef change where a voice stays long in the other register, voices moving together merged into chords.
+- **Study 74 · aoidos: the ison as a bass** (#192). `aoidos({pedal})`: the voice written over a held note, every
+  strong beat a concord with it (the Greek concords in a tonos, any consonance in a church mode); `aulos()`'s
+  practice `over` (the drone the final an octave below, the voice over it) and `bass` (`isonBass`: the voice and an
+  ison written together, the ison changing only where a line begins, on a fixed note of the Greek system or the final,
+  ending on the final, below the voice). The page: two more ways to sing with the aulos.
+- **Lenses: how a tree is written on staves, as a choice** (discussion #380, steps 1–3). A tree holds only music;
+  the staves, the order of the voices on them and the clefs are a lens's (`kairotic.lens`), a pure function tree →
+  layout, and a tree box keeps only which lens it shows: `(lens :b3 :closed)`, `[:closed {:upper 1}]`, kept in the work
+  as `[:lens id …]`. `:open` (the default): each voice on its own staff, from the highest to the lowest, its clef by
+  its range — treble, bass, or the treble an octave down where it saves the ledger lines a tenor needs on both —,
+  `{:order :tree}` keeping the tree's order. `:closed`: the upper voices on a treble staff, the lower ones on a bass
+  staff (SA · TB). The `:staff` and `:clef` older trees carry (cac partimento's) are hints the open lens keeps. Under
+  them, **optics** (`kairotic.optics`): paths into a tree — `:voices`, `[:voice "alto"]`, `[:measures 3 5]`, `:notes`,
+  `[:id x]`, a predicate — to read a part (`view`) or change it in place (`over`, `put`, `over-attrs`), with the lens
+  laws as tests: `(over t [[:voice "soprano"] [:measures 3 5]] #(mt/transpose 2 %))` moves those measures and nothing else.
+- **Fuller chords and Bach's inner dissonances** (Study 76; the listener found Bach by his inner voices' dissonances
+  and turns, and his fuller, well-led chords). Measured on the deck of whole phrases: Bach sounds three pitch classes or
+  more on 97% of his quarters, ours on 74%; his chords dissonate against the bass on 21%, ours on 9%.
+  `@kairotic/rules` 0.27.0: `bach-4` 1.8.0 adds `complete` (between the voices, weight 6: a chord of two pitch classes, or
+  one, pays for each missing); `figuresWeight` no longer charges a voice off the chord that comes as Bach's dissonances
+  come — held from the quarter before or reached by step, the hard rules seeing to its resolution — but still charges
+  twice a note whose own degree, altered, is the tone asked (the figure's accidental not taken). Study 76 realizes at
+  temperature 1, as `bach-4` was measured. On 30 phrases kept out: chords complete 76% → 88% (Bach 96%), dissonant
+  8% → 14% (Bach 22%). Study 71's deck of whole phrases drawn again on them. `@kairotic/cac` 0.16.18 (its pin).
+- **Study 71's deck: whole phrases** (Study 76). `tools/deck-continuo.mjs` draws a deck whose trials put Bach's phrase
+  against one written under his soprano alone — the figured bass and its voices of Study 76 — on the phrases the tables
+  were not counted on: 120 trials, 40 of each of `continuo`, `continuo-no-keys`, `continuo-no-functions` (40 of 43,
+  46 and 45 phrases realized). The page names them ("the continuo") and shows their figures in the reveal. Measured:
+  their inner voices move as Bach's within a few points, but dissonate against the bass half as often (9.2% of the
+  chords, Bach 20.9%) and trade notes less (2.9 exchanges per 100 chords, Bach 5.0).
+- **The inner voices go as Bach's over a figured bass** (Study 76, #353). `@kairotic/rules` 0.26.0: `continuo.mjs`'
+  `BACH_INNER_ROLES` counts where Bach's alto and tenor go — each one's interval over the bass, given the chord before,
+  this chord, the bass's move between them and its interval before (848 contexts, the chorales but every fifth) — and
+  `roleCost` reads it (1.23 bits a role on the chorales kept out, against 1.64 knowing the chord alone: the 7th of a 6/5
+  down to the 3rd as the bass rises to ①, a common tone kept, the leading tone up). `bach-4` 1.7.0 weighs its inner
+  voices so (`SOFT_BETWEEN`'s `bach-roles`, 2): on 39 of Bach's phrases realized on his bass and figures, the roles'
+  mean cost per move falls from 0.96 to 0.84 nats (his own: 0.86). The studies with a copy of `rules.mjs` keep one of
+  `continuo.mjs` beside it. `@kairotic/cac` 0.16.17 (its pin).
+- **A figured ♯ played as one** (Study 76; heard by the listener). `@kairotic/rules` 0.25.1: a bass note may give its
+  chord's pitch classes (`pcs`), and `figuresWeight` then asks those: a tone of the chord left out (its 5th may be) or a
+  voice off it pays, a voice a semitone off a tone asked (the ♯ of a raised 3rd not taken) twice. Study 76 passes
+  `under.mjs`' chords as `pcsOf`. On 25 short phrases kept out, the quarters figured with an accidental whose voices
+  played the note unaltered: 10 of 38 before, 1 after. `@kairotic/cac` 0.16.16 (its pin).
+- **Study 74 sings with Study 75's voice; Seikilos in the Greek system** (#467, #192). Study 74's melodies are sung by
+  the voice (its notes, syllables and pitches as the system has them — a Greek tonos's cents too —, Koine for
+  Seikilos's stele, Attic for Homer), the comes or the aulos played with it; a plain tone still on choice. Study 75
+  sings Seikilos's song in the Iastian diatonic of `greek.mjs`, in Aristoxenus's shade or in Archytas's (g and d' 37
+  and 35 cents low), the cents shown under the notes (`tuning.mjs`).
+- **Study 74 · aoidos: the Greek counterpoint** (#192). In a Greek tonos, `canonic()` (the canon and the heterophony)
+  and the examiner (imitation-2 on a given dux, `imitationIn`) write the comes in the same system, by canon-2's rules
+  with the Greek concords (unison, 4th, 5th, octave) and `GREEK_ON`: parallel concords, direct octaves, the same
+  concord on consecutive strong beats and an entry on the unison allowed. Odyssey 1.1 in the Lydian: 2,215 strict
+  canons at the octave below. The aulos in heterophony keeps within a 4th of the voice (a 3rd in a church mode) and
+  near it by a soft cost (`apart`, 0.3 a degree): as the engine plays it, about four beats in five in unison.
+- **Study 63's page: a bass under Bach's soprano** (#353). A new section draws Study 76's engine (`under.mjs`) under
+  the soprano of a phrase the tables never saw (the chorales numbered a multiple of 5): our bass and Bach's under his
+  soprano as a score (Verovio; `under-score.mjs` writes the MEI — a measure a quarter, our figures in Bach's
+  abbreviations, Bach's from his four voices by continuo.mjs's `figureOf`, the notes spelt by each quarter's local key),
+  the local keys ours and his, how many bits a note the model gives his bass and ours, and both played (with his four
+  voices too); the tables (continuo.mjs's or under-tables.mjs's), the variant and the temperature to choose. Study 63
+  keeps a copy of continuo.mjs (`tests/rules.mjs` checks it). `figureText` spells each chord's notes by its letters
+  (G7 in G "♮7", not "♯7").
+- **Study 76 · continuo** (discussion #353): Bach's soprano given, a figured bass written under it and the voices that
+  play it, beside his. The bass and its local keys are Study 63's `under.mjs` on `continuo.mjs`' tables; the figures are
+  written as Bach abbreviates them (`abbreviate`, after BCFB); the inner voices are `bach-4`'s with the chords asked as
+  a wish (`figuresWeight` 8). On the phrases kept out of the tables: realize, compare against Bach (bass notes, pitch
+  classes, chords, inner notes), his own figures under his phrase where his continuo part survives. Kernel tests in
+  Node and the browser, a page test. Studies 71 and 76 in the studies' list.
+- **Where the bar starts** (issue #106). **⌥⌘-click a note** of a quantized score (alt-ctrl-click) — or
+  `(downbeat! :bN t)` — says that it starts a bar: its time as played is kept in `:quant` as `:downbeat`, one event of
+  the history. Tracked (`:time :track`), the beats are found again with it on a downbeat, and a kept map (`track!`) is
+  found again too; with time already in beats, the quantizer now moves the bars so that it starts one (what comes
+  before is a pickup). `(downbeat! :bN nil)` forgets it. The most common error on played material, the whole rhythm
+  shifted by a beat or two, is now one click. Measured (`bench.mjs --asap --opts "{:downbeat :first}"`): one downbeat
+  given lifts ASAP's downbeat F from 41.0 to 49.5 %; on Weimar, where the beat is mostly found at half the tempo, it
+  does not help. A freqt's buffer now keeps the quantizer's newer options too (`:downbeat`, `:ref-bpm`, `:repeat`,
+  `:describe`): `(quant :b1 {:describe true})` was dropped before.
+- **The bass under Bach's soprano: his soprano's dissonances, his tables in plain −log** (#353, after #491 and #499).
+  Study 63's `under.mjs` reads continuo.mjs's BACH_DISSONANCES: the soprano may be a suspension (held into the quarter,
+  down a step after, resolved over the same bass or its octave, figured 4 3, 9 8, 7 6), a passing or neighbour note
+  (over the chord before or a 4/2) or a note held over a moving bass (into a 4/2 or a 7) — each at −log of how often,
+  of the soprano's quarters of that motion on that beat (under-tables.mjs's `sopMotion`), Bach makes it that
+  dissonance; `chords[t].dissonance` says which. A tritone or a 7th in the bass is no longer refused, only as rare as
+  Bach's. The weights for continuo.mjs's tables set again on its plain −log (chorales ≡ 1 mod 5). On the 150 held-out
+  phrases: Bach's bass 2.37 bits a note, 6 phrases outside the model (13 before), note for note 22.3%, leaps 55.1%
+  (Bach 54.5), ⑤–① ends 60.7% (57.3).
+- **Study 73 · polyphony: following by the 88 keys** (#137, #308). kairotic.follow's dtw follower, ported as it is
+  (`follow.mjs`), fed every 50 ms with Basic Pitch's posteriorgram as 88 keys or folded into a chroma. Sixteen chords
+  of C and G in every register played with rubato: by the keys each chord is found within tens of ms (on ideal
+  posteriorgrams a median of 6–14 ms, none skipped); a chroma hears runs of one chord and skips 10 of 15. On the
+  cadence, every chord another, both follow alike. In the page, and tested in CI with the model itself.
+- **The figures as a wish** (Study 76's step 2, #353). `@kairotic/rules` 0.25.0: `fourOverBass` and `fromOuter` take
+  `figuresWeight`: each bass unit's chord is asked, not ordered — a realization that leaves out a tone of it, or sounds a
+  tone not of it, pays the weight for each (`SOFT_BETWEEN`'s `figures`). Bach's soprano, bass and chords given to
+  `bach-4` on 60 short phrases: as orders 30 can be realized (his inner notes 56%, his chords 86%), as a wish 59
+  (weight 8: his inner notes 47%, his chords 68%; with no figures 32% and 38%). `@kairotic/cac` 0.16.15 (its pin).
+- **The continuo tables as a plain −log** (#353, the structural thread's suggestion). `@kairotic/rules` 0.24.1: every table
+  of `continuo.mjs` is −log of its frequency, no longer shifted so that each row's lowest is 0 — a shift a row of its own
+  that skewed the choice between degrees in Study 63's bass under a soprano, and made its `logProb` inexact. Measured
+  there (150 held-out phrases): Bach's bass 2.36 bits a note (2.37), its pitch class 38.2% (37.8%), the motion with the
+  soprano closer to his; the leaps 58.7% (55.4%, Bach 54.5%), the engine's weights set on the old scale.
+  `@kairotic/cac` 0.16.14 (its pin).
+- **Study 75 · voice, less of a machine** (#467): its pitch and loudness waver from cycle to cycle (jitter, shimmer),
+  its vibrato comes in as a note is held (`VD` in the curves), a singer's formant near 3 kHz (`ring`), and the nasals
+  open the nose: a pole at 270 Hz and a zero at each nasal's antiformant (`FNZ` in the table: μ 1000, ν 1500, ŋ 2500 Hz),
+  cancelling elsewhere. Jitter and the singer's formant on the page; the antiformant checked by its spectrum in CI.
+- **Study 74 · aoidos written in the Greek system** (#192). `aoidos({system, final})`: a melody in a tonos of
+  `greek.mjs`, its degrees counted by place from its final (`fromFinal`), the accent's rises and falls judged by pitch,
+  a melisma by its size, the sound in cents; `style.mjs` reads the corpus there (`codesInSystem`). Mesomedes in the
+  Lydian and Athenaios in the Hyperdorian lose their refusals of the chromatic genus; `GREEK` is fitted again to both
+  (530 choices; the written note the cheapest 221 → 345 times); Seikilos, in the Iastian (final e), not in the fit,
+  22 → 29 of 48 beats. The page: a Greek tonos, its genus and tuning, its final; the canon, the heterophony and the
+  examiner wait for the Greek counterpoint. The aulos's drone and ison stay inside the system's two octaves.
+- **Study 74 · aoidos: the Greek pitch system** (#192). `greek.mjs`: `greekSystem({tonos, genera, synemmenon, shade})`
+  — the Immutable System in any of the fifteen tonoi, its genera in Aristoxenus's or Archytas's shade, notes named and
+  counted by their place; the Greek concords (unison, 4th, 5th, octave) and moves judged by size; the same answers as
+  `keySystem` (deg, codesIn, cents, midi, quality, melodicError…) so that aoidos can be written in it next. Tested
+  against the signs of Mesomedes (Lydian) and Seikilos (Iastian).
+- **Study 74 · aoidos: the Delphic paean of Athenaios in the corpus** (#192). `corpus.mjs` reads DAGM no. 20 as the
+  edition transcribes it, a note as its pitch, checked against the stone's signs: 16 fragments, 273 notes, the
+  melismas the stone writes as a doubled vowel; `runsOf` gives each fragment alone and `aoidos({open})` leaves a
+  fragment's start and end free. The hard rules refuse 28 notes (22 the chromatic genus); the Greek style, learned from
+  Mesomedes alone, makes the paean's notes more likely (the cheapest 144 → 187 of 317 times). Only the melodies and the
+  readings are kept, with their references.
+- **Chords that sing a syllable, and chords through the MEI and back** (#192, #217). A chord sings its syllable as a
+  note does: on its attributes (`[:chord {:dur 1 :syl "Ἄν" :wordpos :i} …]`), written as the `<verse>` of the
+  `<chord>` (not of one of its notes) and read back from it — or from one of its notes, in a MEI from elsewhere. A
+  melisma goes on over chords too (the next chord struck with no syllable, a tied chord's piece no new one), so the
+  extender is derived before them. Tested: a chord tied across the bar line, with and without text, tree → MEI → tree
+  and MEI → tree → MEI (there was no test of chords through the MEI before). **Fixed:** a chord read from a MEI came
+  back with no notes (each note was read as a layer, its children: none); now its notes, their `<accid>`s too.
+- **Bach's dissonant quarters, read** (Study 76, for the bass engine of #487). `@kairotic/rules` 0.24.0's `continuo.mjs`:
+  `dissonanceOf(phrase, t)` reads a quarter that is no chord as a chord and the one voice not of it, by how that voice
+  moves (`motionOf`: a suspension, up or down, a note held over a moving bass, a passing or neighbour note, an
+  appoggiatura, an escape, an anticipation); `BACH_DISSONANCES` counts each by voice, motion, interval and beat. Of
+  Bach's 17,941 quarters 1,719 are no chord: the alto's 958, the tenor's 438, the soprano's 174 (in 159 phrases — the
+  ones a bass under his soprano cannot yet follow: a 4–3 on a strong beat the commonest), the bass's 147.
+  `@kairotic/cac` 0.16.13 (its pin).
+- **The bass under Bach's soprano reads the chorale thread's tables** (#353, after #485). Study 63's `under.mjs`
+  takes `continuo` (@kairotic/rules' continuo.mjs, or its tables): BACH_DEGREE_CHORD for the chord over a degree and
+  the degree, BACH_OUTER_VERTICAL, BACH_OUTER_PAIR for the two voices' moves together (in place of the motion, the
+  held bass and the step), BACH_CADENCES for the fermata's two quarters; which chord a figure is, a leap's size and the
+  key a phrase begins in stay under-tables.mjs's. On the 150 held-out phrases (`UNDER_COSTS=continuo
+  tools/under-measure.mjs`): Bach's bass 2.37 bits a note (2.39 with under-tables.mjs alone), note for note 22.6%
+  (21.7), leaps 55.4% (62.1; Bach 54.5), ⑤–① ends 60.0% (Bach 57.3); held 12.1% (Bach 9.9).
+- **Bach's own figures, and the chorales read as a figured bass** (Study 76 · continuo, #353). `studies/_shared/chorales/figures.json`:
+  the figures of Bach's continuo parts for 562 of the corpus's phrases (93 chorales), from the Bach Chorales Figured Bass
+  dataset (Ju et al., ISMIR 2020, after the NBA; CC BY 4.0), each phrase found in its chorale by its soprano and its bass
+  (`tools/bcfb.mjs`). `@kairotic/rules` 0.23.0's `continuo.mjs`: a quarter's chord over the bass (`chordOf`) and the figure
+  Bach would write for it (`figureOf`: 85% of his figures over a struck bass, the restated 5s and 8s aside; the rest
+  mostly what he left unfigured), and the tables counted from the chorales but every fifth (kept out to measure against;
+  `tools/continuo.mjs`): the soprano over the bass (`BACH_OUTER_VERTICAL`), their moves together (`BACH_OUTER_PAIR`), the
+  chord over each degree of the bass in the key the quarter is in (`BACH_DEGREE_CHORD`, major and minor), the cadences
+  (`BACH_CADENCES`). `@kairotic/cac` 0.16.12 (its pin).
+- **A bass under Bach's soprano: the engine of Study 76 · continuo** (#353). Study 63's `under.mjs`: the bridge of the
+  outer voices with the soprano given at every quarter — each quarter's state (local key, bass note, chord over it),
+  drawn exactly (backward messages) — `bassUnder({soprano, key, strong, fermata, costs, weights, variant})` →
+  `{bass, figures, chords, keys}` a quarter, and `underBridge(…).logProb(bass)`, the probability of a given bass, every
+  chord and key under it summed. Hard: the soprano a chord tone, the bass in its range and below it, no tritone, 7th
+  or augmented 2nd leaps nor wider than the octave, no parallel or direct 5ths and octaves between the outer voices.
+  Soft, −log of how often Bach does it (`under-tables.mjs`, counted by `tools/under-tables.mjs` in each quarter's own
+  key, the chorales numbered a multiple of 5 left out — the chorale thread's tables replace them through `costs`):
+  the chord over its bass degree by mode, the soprano over the bass, their relative motion, the bass's move, held on
+  strong or weak beats, the cadence's bass and chord, the key it begins in; the functions in the local keys; the
+  local keys moving as Bach's (`KEY_MOVES`); the economy of the bass's figures. Variants `all`, `no-functions`,
+  `no-keys`, `no-economy`. `figureText` writes the figures against the key signature (♯, ♭, ♮; not yet Bach's
+  abbreviations). `tools/under-measure.mjs`, on 150 held-out phrases: Bach's bass note for note 21.7% (its pitch class
+  36.5%), Bach's bass 2.39 bits a note under the model (no-keys 2.85); figures 5/3 61.5% (Bach 54.4), 6/3 15.9 (23.1),
+  7 8.4 (5.1), 6/5 7.4 (5.1); held 7.7% (9.9), steps 30.2% (35.6), leaps 62.1% (54.5); ⑤–① ends 54.7% (57.3; no-keys
+  38.0).
+- **The motive layer, step 3: compression in the core.** `kairotic.compress` is Study 66's shortest description of a piece
+  (figures, motifs and repeats as rules, minimum description length, always written out again the same notes), and
+  `kairotic.bits` the measure of `@kairotic/rules`' `bits.mjs`, so that a description is counted in bits as a listener
+  hears it (`code-length`). Describing a tree (`:describe true`, `motif/annotate`) now writes on its root, in the
+  analysis layer, `:compression {:bits :raw :ratio :rules}`: how much of what is written its own formulas say — a
+  diagnosis, not a preference. Bach's C major prelude: its five-note broken chord used in 32 bars, 16 % of the bits;
+  folk melodies 65 to 98 %. Tests: Study 66's, ported (`tests/cljs/compress.cljs`).
+- **Lyrics in the app's MEI ↔ tree, drawn under the notes** (#192). `mt/->mei` writes a tree's syllables (the lyrics
+  layer: `:syl`, `:wordpos`, `:con`, `:verses`) as MEI's `<verse n><syl wordpos con>` on the note that begins each one
+  — the hyphen and the extender derived where `:con` is not written (`mt/with-cons`) — so Verovio engraves them under
+  the notes in a tree box's score. `kairotic.mei/<-mei` reads them back (a MEI from elsewhere, or a study's export, too;
+  the line of cents is not taken for a verse), leaving out each `:con` that is the derived one
+  (`mt/without-derived-cons`): tree → MEI → tree gives the tree, MEI → tree → MEI the MEI; the extMeta keeps nothing of
+  them. The layer is shown by default: a box hides it with its **lyrics** chip, the code window's **Lyrics** button or
+  `(show-layers :b3)` (and shows it with `(show-layers :b3 :lyrics)`); its `:shows` keeps the layers turned from their
+  default, so works saved before keep their layers.
+- **Study 75 · voice** (discussion #467): a sung line made of parts that can be read, instead of a neural voice.
+  Syllables (Seikilos's song, or an MEI from Study 74 with its text under the notes) → phonemes in a chosen
+  pronunciation (Attic or Koine) → each phoneme's targets from a table shown and edited as EDN → curves every 5 ms
+  (consonants before the beat, stops as closure, burst and aspiration, formant glides, F1 raised over a high pitch) →
+  two faust~ following them: the voice (a glottal source through four Klatt resonators) and the noise (aspiration
+  through the same formants, frication, bursts). Kernel tests in Node; the two faust~ checked by their spectra in CI.
+- **Study 74 · aoidos: the singer with an aulos** (#192). `aulos()`: in heterophony the aulos plays the melody at once
+  with its own deviations, within a 3rd of the voice (`canonic()` with the comes entering at once — a rule of its own
+  reads the voice's note at the same beat —, imitation 0.6), the two counted together; as a drone, the final an octave
+  below; as an ison, each line held on the note it ends on. The page: three ways to sing with the aulos, heard as a
+  reed. Fixed: in canon the Greek style was passed to the canon's engine as one of its own styles.
+
+- **The lyrics layer, and the cents on a line of their own** (#192). `kairotic.mt`'s schema has a layer `:lyrics`:
+  the text a voice sings, on its notes — `:syl` (the syllable a note begins, verse 1; the notes after it with none
+  sing it on), `:wordpos` (`:i`, `:m`, `:t`), `:con` (where not derived), `:verses` (the verses after the first) —
+  read by `(schema :tree)`, `without-layers` and `with-layers` like the others (`mt/lyrics-keys`). A note's cents off its name, which `mt/->mei` writes under it, are now a verse of
+  their own (`type="cents"`) on the line after its staff's lyrics, so they will not take a verse of the text.
+- **Study 71's deck with a sixth variant, `no-keys`** (#477: the bridges without tonicizations, every unit in the
+  chorale's key): 240 trials, `bach-4` filling 40 of 53 `no-keys` phrases tried (the others 40 of 42–45). The deck
+  carries when it was `drawn`, and each answer the deck it answered: the scores count the answers to this deck only,
+  those to earlier ones kept and said, not counted (a deck drawn again is other bridges).
+
+- **Study 74 · aoidos: a Greek style learned from Mesomedes** (#192). `corpus.mjs`: Mesomedes's hymns with music (DAGM
+  nos. 24, 25, 27, 28), sign by sign with their chronoi, the notes the editors supply and the lines only N carries
+  marked. `style.mjs`: the engine's choice as a softmax of −cost over the notes its hard rules allow, the weights fitted
+  so that what Mesomedes wrote is most likely (a conditional logit with a pull towards the engine's own weights).
+  `GREEK` (`aoidos({style: "greek"})`): leaps dear, a note struck again free (up to eight times), a melisma dear, no
+  turn asked after a 4th or a 5th (`turnAfterSmallLeap`). Seikilos, held out, becomes more likely. The engine takes a
+  given rhythm (`time`) and altered notes (`chromatic`). Tests: `tests/style.html`; the page: a style to choose.
+- **The chorale test's sixth variant, `no-keys`** (#353). Study 63's `outer.mjs` draws bridges without a path of keys
+  — every unit in the chorale's key, the rest as `all` — so the blind test can hear how much the tonicizations do.
+  `tools/bridges.mjs` can draw one variant by itself (its last argument) and `tools/merge.mjs` puts it in place in
+  `bridges.json`.
+- **Study 74 · aoidos exports its text under the notes** (#192). `export!` sends the dux with its syllables: each
+  syllable's text on the first note of its melisma, its `wordpos` from its word (`i`, `m`, `t`; none for a word of one
+  syllable), through the kernel's `lyricNotesOf`; the app's MEI has them as `<verse><syl>` (the text and the
+  scansion stay in the extMeta). Tested in the kernel's tests (Odyssey 1.1: ἄν-δρα μοι ἔν-νε-πε Μοῦ-σα) and the page's.
+- **The studies' export writes lyrics** (#192, #319). In `studies/_shared/export.mjs` (and its copies beside every
+  study's kernel) a note may carry the syllable it begins — `{name, units, syl, wordpos, con}` — and the syllables of
+  the verses after the first, `verses: [{syl, wordpos, con} …]` (a strophe and its antistrophe); `exportMei` writes
+  them as MEI's `<verse n><syl wordpos con>` on the note, on its first piece when it is cut at a bar line and tied.
+  The notes after it with no syllable of that verse sing it on (a melisma); `con`, when not given, is a hyphen (`d`)
+  after a word's first or middle syllable, an extender (`u`) after its last one (or a word of one) when a melisma
+  follows. Tested in `tests/export.mjs`: syllables, melismas, a word over three notes, a tie, two verses.
+- **The blind test's deck drawn on bridges that tonicize** (Study 71; `@kairotic/rules` 0.22.1, `bach-4` 1.6.1;
+  `@kairotic/cac` 0.16.11; discussion #353, #466). The bridges now carry their keys (a key a unit) and tonicize ii, V,
+  vi and IV as Bach does; `fill` reads them, so the inner voices may take a tonicization's leading tone. `bach-4` fills
+  89–98% of the bridges tried (before 55–58%). With the keys the inner voices kept fewer dissonances (15.7% of the
+  chords, Bach 21.8%): `bach-vertical` weighs 1 (was 1.5) — now 19.4%.
+
+- **The chorale test's bridges tonicize, and say their keys** (#353). Study 63's `outer.mjs` draws for each bridge a
+  path of keys (`keyPathFor`), one a unit, on Bach's own moves between keys (`KEY_MOVES`: phrases.json's keys, each
+  against the chorale's — in major ii, V, vi and IV, in minor iv, III, VII and v), from the key his phrase begins in to
+  the one it ends in, a move four times as likely as there (`KEY_RATE`: the corpus's keys, read by scales over spans,
+  miss his quick tonicizations); the outer voices go through it (`unitKeys`): each unit's notes in its key, a
+  succession read in the keys of its two units, a key entered on its dominant with its leading tone in the soprano or
+  the bass. In minor, the outer voices' ⑥–⑦ go up raised and come down natural, a natural ⑦ next to ① dearer — as
+  Bach writes them. In major, per 100 chords, a leading tone rising in the soprano 1.4 (Bach 1.1) and in the bass 2.3
+  (Bach 3.7; before 1.2, toward V alone), toward ii, V and vi. Every bridge carries its `keys`, and Study 71's fill reads
+  them: with them bach-4 fills 87% of single draws (without, 50%). `bridges.json` drawn again.
+- **Study 71 reads its variants from the bridges** (discussion #353): the deck, the listenings, the scores and the page
+  take the variants `bridges.json` has (`variantsOf`: Study 63's known ones in their order, any new one after them), so
+  a layer Study 63 turns off — `no-keys`, the bridges without tonicizations — is compared as the others with nothing
+  changed here; `deck.json` keeps its `variants`.
+- **Study 74 · aoidos: melismas, and Seikilos's rhythm** (#192). The melody is written a beat at a time (`solveVoices`
+  with one voice, its memo keyed by what the rules read: the syllable's notes, the pitch sounding and the one before,
+  how often it was struck): a syllable may take up to three notes (`melisma`, by step or a 3rd), the accent judged on
+  each syllable's notes (a circumflex on one note costs half). `prosody.mjs`'s metre `seikilos` — twelve chronoi a
+  line, the last syllable and then the longs from the end lengthened — gives the stele's rhythm syllable by syllable;
+  the stele's melody keeps every hard rule of the engine. In canon melismas open the entry two beats later (Odyssey 1.1,
+  strict: 1,934,946); a new syllable strikes a new pitch there. The page: notes a syllable, the metre, the stele's melody.
+
+- **Study 74 · aoidos: Seikilos's own melody against the rules** (#192). `seikilos.mjs`: the song as the stele has it
+  (Pöhlmann and West, DAGM no. 23), sign by sign with its chronoi. Its rhythm is the quantities `prosody.mjs` reads
+  (every long syllable 2 or 3 chronoi, every short one 1, each line twelve) once a stop and a liquid across words count
+  as common (ὁ χρόνος); its melody keeps the accent rules 4/5 (rise to the acute), 9/10 (the word's highest), 3/4 (the
+  circumflex falling), 5/6 (a fall after the accent), 4/6 (no fall after a grave). Tests: `tests/seikilos.html`.
+
+- **Only the code** (discussion #407): ‹ under the splitter's › (or Ctrl/⌘+Shift+L) hides the patch, and the Live view
+  takes the whole work; the patch is not drawn meanwhile (the sound, the history and the REPL go on) and › brings it
+  back. **⇆ work** shows beside the code the work as data as it is now. The views of the Code tab are now **Work**,
+  **Live** and **EDN** (were Calls, Live, Data). `(code-only true)`, `(live-mirror true)`.
+- **The Code tab writes the work as data** (discussion #407, plan step 5): **[:=> data]** writes the boxes and lines
+  as chains of box vectors — `(=> {:b1 [:osc- 220]} {:b2 [:gain- 0.2]} [:_ :_] {:b3 [:dac- 1 2]})`, each box by its id
+  the first time, `[:to o box i]` for other ports, the boxes alone after — and `(places {…})`; applied, the same work.
+  A box's text a vector would not write again exactly stays a string. Applying code builds each chain or voices value
+  it gives (plain: no records of what live code made); `(code-style! :data)`.
+- **Faust as data: names, feedback, voices** (discussions #407, #115): in `[:faust- …]`, `{:lfo [:os.osc 5]}` defines
+  `lfo` once and `:lfo` is it after; `[:rec a b]` is `a ~ b`; a first map `{:nvoices 8 :effect …}` makes it polyphonic,
+  with `:freq`, `:gain` and `:gate` each voice's own and `:effect` applied to their sum — played by a `player`.
+- **Patterns as data** (discussion #407): a box that keeps a source takes it as its last argument — a map for a `pbind`
+  (`[:pbind 7 {:degree [0 2 4] :dur #pat/euclid [3 8]}]`), a string for a code box —, written only if it changed; the
+  `#pat/…` generators are read in live code as tagged literals, printed as written; a `player` takes a nested pattern
+  on its right inlet and, as a `keyboard`, leaves its Hz and voice ids together to the next box of a chain.
+- **Faust as data** (discussions #407, #115): `[:faust- …]` is a `faust~` box whose `process` the same grammar writes —
+  `[:faust- [:os.osc (=> [:os.osc 5] [:* 10] [:+ 440])] [:* 0.1]]` is `process = os.osc((os.osc(5) : *(10) : +(440))) :
+  *(0.1);` —: a box is a function with its first arguments given, a chain `:` (`<:` before a vector, `:>` after it), a
+  vector `,`, `:_` and `:!` Faust's wires, a string Faust code as it is. Evaluated again, the code is written only if it
+  changed. `(faust-code …)` gives it.
+- **Arguments that are boxes** (discussion #407): in a patch as data an argument can be a box, a chain or a named box,
+  made and wired to the inlet that argument sets — `[:osc- (=> [:metro 250] [:counter 1 72 60] [:mtof])]` —, the one
+  after the left as in Pd and Max unless the class says another (`osc~`, `phasor~`, `sig~`: the left one).
+- **A patch as data is a value** (discussion #407): `=>` is a pure function that writes `[:=> …]` and changes nothing;
+  the Live view (and ⇧+Enter in the Code tab) plays each form whose value is a chain or voices, and `(play value …)`
+  plays it anywhere, starting the engine if it is not running. So chains nest — `(=> [:mtof] (=> [:ftom] [:mtof 3]))` —
+  and are kept, made by functions and joined as any data; voices are just a map, `{:frame {…} :lead (=> …)}`, and
+  `(play {})` stops them all.
+- **Live code as data** (discussion #407): a patch written as plain EDN, which Clojure's reader and any editor read,
+  played with one function, `=>`: `(=> {:osc [:osc- 220]} [:gain- 0.2] [:_ :_] [:dac- 1 2])`. A box is a vector of its
+  class and arguments, as hiccup writes a tag, a class with `~` written with `-` (`[:osc- 220]` is `osc~ 220`); `=>` in
+  series, a vector that is not a box in parallel, `:_` a wire (Faust's `:`, `,`, `<:`); a map names a box; `#_` leaves a
+  box out. **Voices**: `(=> {:frame {:out [:dac- 1 2]} :lead [:=> … :out]})`, each chain known by its key as `d1` in
+  Tidal, a voice taken out of the map stopped, `:frame` the ins and outs every voice uses (or a line's `inlet~` and
+  `outlet~`). A chain owns the boxes and wires it made: evaluated again, only what changed changes. The forms written
+  as lists (`(osc~ 220)`, #451) are gone: one grammar, data. `->` and `doto` are Clojure's own again.
+- **One clock for every box that keeps time: `transport`** (discussion #450, piece 3; `@kairotic/net` 0.2.0,
+  `@kairotic/patterns` 0.3.2). Where `pulse` counts the room's beat, `transport` says where it is — `[:sync t0 bpm]`,
+  the audio-clock time of beat 0 and the tempo — and a `player` that gets it plays on that grid: it joins on the next
+  beat (or multiple of its quant) from the beginning of its pattern, follows every change of tempo without a jump
+  (the next tick moves), and joins again after a jump; stopped by hand it waits for `start`, `[:sync]` lets it go. So
+  a pattern, a canon from `comes` (piece 2) and the players of every page in a room play on one beat. A beat on
+  `transport`'s right makes it follow a performer instead: `follow`'s written beat or `phase`'s `{:phase :n :pulse}`
+  (its cycle unwrapped), the tempo fitted to the last `smooth` (4) beats heard; `:room` goes back to the room.
 - **The bridges' dissonances as rare as Bach's, his melodic minor's raised ⑥ as seldom** (`@kairotic/rules` 0.22.0,
   `bach-4` 1.6.0; `@kairotic/cac` 0.16.10; Study 71). Heard by @bonuoq: dissonances that did not seem justified. The
   inner voices dissonated against the bass twice as often as Bach's, with seven times his semitone clashes (a ♭9, a
@@ -44,6 +908,12 @@
   finished canon begins another; the chance (temperature, seed) the box's, so every tab makes the same stream. With
   `imitation` below 1 the comes is free counterpoint over the pattern's line. `api/make-pattern` for components.
 
+- **Quantize → describe → annotate** (step 2 of the motive layer; #108). With `:describe true`, the quantizer writes on
+  what it wrote its motives: `kairotic.motif/motives` finds spans of 3 to 5 notes that come back repeated, transposed,
+  in sequence or inverted (with their rhythm, augmented or diminished), in the same voice or another (an imitation),
+  the one covering most notes first; `annotate` writes `:motif` (the label) and `:motif.rel` (how a return is related
+  to the statement) on their first notes, two new keys of the analysis layer (#382). The score draws them above the
+  notes. `api/motif-annotate` for components. Docs: `docs/mt.md`.
 - **The chorale test's outer voices move as Bach's; every bridge fillable** (#353). Study 63's `outer.mjs` costs each
   voice's move by how often Bach's soprano and bass make it (`BACH_OUTER_MOTION`: −log of the frequency of a move of
   0…13 semitones in the corpus, times the temperature, so the draw moves as often as he does), in place of the fixed

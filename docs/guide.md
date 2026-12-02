@@ -121,12 +121,18 @@ alone, a form at a time:
 If the tab held nothing else that was not applied, it is written again from the patch afterwards (the new box as
 `(box :b7 "osc~ 220" …)`), the cursor on its line.
 
-**Live**, the third view of the Code tab (beside Calls and Data), is a page of your own that the work never writes
+**Live**, the third view of the Code tab (beside Work and EDN), is a page of your own that the work never writes
 over: names (`def`) and chains stay as you wrote them. ⇧+Enter evaluates the form at the cursor, **Ctrl/⌘+Enter the
 block** it is in (the lines between two empty ones), and what was evaluated flashes. It is kept in this browser for
 each work, not in the work. **`to`** makes a box below another, fed by it, as one event, and returns its id, so a
 chain reads as the signal goes — `(-> (box "osc~ 220") (to "gain~ 0.2") (to "dac~ 1 2"))`, the whole chain one event
 when evaluated from the tab; `(to a o "text" i)` chooses the outlet and the inlet, and `(to :b3 :b9)` only connects.
+
+**Only the code.** ‹ under the splitter's › (or **Ctrl/⌘+Shift+L**, also from inside the Live view) hides the patch:
+the code takes the whole work, in the Live view, with a larger type for a projected screen. Meanwhile the patch is
+not drawn — the sound, the history and the REPL go on — and › brings it back, drawn as it is now. **⇆ work** shows
+beside your code the work as data as it is now: what exists and sounds, the patch without the patch.
+`(code-only true)`, `(live-mirror true)`.
 
 **Names.** `(box :osc "osc~ 220")` makes a box the code calls `:osc`: evaluated again it is the same box, its text
 changed if it changed (`(box :osc "osc~ 330")` changes the oscillator, as one event, and the sound goes on), so a
@@ -137,28 +143,110 @@ box's: `(name-box :b9 :osc)` gives it to another; `(name-box :b9 nil)` takes it 
 it makes: `(-> (box :osc "osc~ 220") (to :amp "gain~ 0.2") (to :out "dac~ 1 2"))` can be evaluated again and again —
 only what changed changes, and a named box you moved by hand stays where you put it. `(to a o :amp "text" i)` for
 other ports. A chain (`->`, `doto`) evaluated from the tab owns the lines it wrote: evaluated again, it takes away
-those it no longer writes — put `(to :lpf "lop~ 800")` between `:osc` and `:amp` and the old line `:osc` → `:amp` goes,
+those it no longer writes — put `(to :half "gain~ 0.5")` between `:osc` and `:amp` and the old line `:osc` → `:amp` goes,
 in the same event. A chain is known by the box it starts from; lines made otherwise stay. What each chain wrote is kept
 in this browser for each work.
 
-**Forms.** In live code a box is the form it reads as: `(osc~ 220)` is the box `osc~ 220`, `(map inc)` the box
-`map inc`. A chain with `->` is in series, each box fed by the one before; a vector is in parallel — after one wire every
-element is fed by it, after as many wires as it has elements each by its own —, `_` is a wire that goes on, and a box
-after several wires takes them on its inlets 0, 1… (the grammar of Faust's `:`, `,` and `<:`):
+**A patch as data.** In live code a patch is written as plain EDN — which Clojure's reader, clj-kondo and any editor
+read — made by any code and played as a value. A box is a vector of its class and arguments, as hiccup writes a tag:
+`[:mtof]`, `[:gain- 0.2]`, `[:map 'inc]`. A class with `~` is written with `-` (`[:osc- 220]` is the box `osc~ 220`),
+since Clojure's reader reads `~` as unquote; a class whose own name ends in `-` (`-`, `!-`) stays itself, and a string
+works too (`["osc~" 220]`).
 
 ```clojure
-(def osc (osc~ 220))                       ; a box by a name: the same box each time
-(-> :osc (gain~ 0.2) [_ _] (dac~ 1 2))     ; stereo: one wire split in two
-(-> :osc (lop~ 800) (gain~ 0.2) [_ _] (dac~ 1 2))   ; a filter put in: only that box is new
-(osc~ ~(* 2 110))                          ; ~ computes a value now: the box osc~ 220
+[:=> {:osc [:osc- 220]} [:gain- 0.2] [:_ :_] [:dac- 1 2]]
+(=> {:osc [:osc- 220]} [:gain- 0.2] [:_ :_] [:dac- 1 2])   ; the same
 ```
 
-A chain owns the boxes it made, as it owns its wires: evaluated again, each form takes the box it made before with the
-same class (its text changed if it changed), so changing a number changes that box, a box put in is the only new one,
-and a box taken out is deleted. Start a chain from a name (`:osc`, or a `def`) to change its structure as you go; named
-boxes are never deleted this way. At the top level a list whose head is a command or a Clojure function is code
-(`(+ 1 2)`, `(play)`); inside a chain every list is a box, but `to`, `def` and the calls that make the patch. `(to o
-(box~ …) i)` chooses the ports. What each chain made is kept in this browser for each work.
+The Live view plays the value of each form it evaluates when it is a patch as data — a chain or voices —, and
+`(play value)` plays it anywhere (the REPL, a function), starting the engine if it is not running. Nothing else has an
+effect: `=>` is a pure function that writes `[:=> …]`, so chains nest, and are kept, made and joined as any value —
+`(def lead (=> …))`, `(for …)`, `(assoc voices :bass (=> …))`.
+
+A chain is in series, each element fed by the one before. A vector that is not a box is in parallel — after one wire every
+element is fed by it, after as many wires as it has elements each by its own —, `:_` is a wire that goes on, and a box
+after several wires takes them on its inlets 0, 1… (the grammar of Faust's `:`, `,` and `<:`). A map names a box:
+`{:osc [:osc- 220]}` is the box called `:osc`, the same box each time it is evaluated; `:osc` alone is that box;
+`[:to o box i]` chooses the ports; a chain inside another, `(=> …)` or `[:=> …]`, goes on in it. Arguments are values, so they can be computed
+(`[:osc- (* 2 110)]`) and a sequence is spliced: `[:=> :osc (for [g [0.1 0.2]] [:gain- g])]`.
+
+**Arguments that are boxes.** An argument can be a part of the patch instead of a value — a box, a chain, or a box
+named by a map —: it is made and feeds the inlet that argument sets, so a patch reads as an expression.
+
+```clojure
+(=> [:osc- (=> [:loadbang] [:metro 250] [:counter 1 72 60] [:mtof])]
+    [:gain- 0.2] [:_ :_] [:dac- 1 2])
+```
+
+The chain of `metro`, `counter` and `mtof` plays the frequency of `osc~`. An argument sets the inlet after the left one,
+as in Pd and Max (`[:gain- [:adsr- …]]` is the factor of `gain~`), unless the class says another (`osc~`, `phasor~` and
+`sig~` set their left inlet); it is not written in the box's text, and `0` holds its place if values follow it. A
+keyword stays a value (`[:route :a :b]`).
+
+**Faust as data.** `[:faust- …]` is a `faust~` box whose code the same grammar writes: its arguments are a chain of
+Faust's own elements, and they are its `process`.
+
+```clojure
+(=> [:faust- [:os.osc (=> [:os.osc 5] [:* 10] [:+ 440])] [:* 0.1]]
+    [:_ :_] [:dac- 1 2])
+;; process = os.osc((os.osc(5) : *(10) : +(440))) : *(0.1);
+```
+
+A box is a Faust function with its first arguments given — `[:fi.lowpass 2 800]` is `fi.lowpass(2, 800)`, the rest of
+its arguments its inputs —; a chain is `:` (`<:` before a vector, `:>` after one, so `[:_ :_]` splits a signal as in
+the patch); a vector that is not a box is `,`; `:_` is `_` and `:!` is `!`; a number is a constant signal, a string is
+Faust code as it is, and an argument can be a signal itself, as the vibrato above. `[:hslider "freq" 220 50 2000 1]` is
+a control: `[:freq 440]` to the box sets it. Evaluated again, the box's code is written only if it changed (and
+compiled again). `(faust-code …)` gives the code, and the box's window shows it as a patch of Faust's elements too.
+
+Names work as in the patch: `{:lfo [:os.osc 5]}` defines `lfo = os.osc(5);` once, and `:lfo` is it again after —
+a signal used in two places. `[:rec a b]` is Faust's `a ~ b`, a feedback loop: `[:rec [:+] [:* 0.99]]`. A first map
+of options makes the box polyphonic: `{:nvoices 8}` declares the voices, and `:freq`, `:gain` and `:gate` are each
+voice's own (the sliders and button Faust's allocator sets note by note); `:effect` is applied once to their sum. With a
+`player`, which leaves the Hz and the voice ids together, a pattern plays it:
+
+```clojure
+(=> [:loadbang] [:msg :start]
+    [:player 120 [:pbind 7 'loop {:degree #pat/shuffle [0 2 4 7] :dur [0.5 0.5 1]}]]
+    [:faust- {:nvoices 8 :effect [:ef.echo 1 0.33 0.45]}
+             [:os.sawtooth :freq] [:* :gain] [:* [:en.adsr 0.01 0.2 0.6 0.4 :gate]] [:* 0.1]]
+    [:_ :_] [:dac- 1 2])
+```
+
+**Patterns as data.** A box that keeps a source takes it as its last argument: a map for a `pbind` (and for any box
+of a package not loaded yet), a string for a code box (`script`, `pattern`). The generators of `@kairotic/patterns`
+are written in live code as in a pbind — `#pat/shuffle`, `#pat/euclid`, `#pat/necklace`… —, read as values that print
+as they were written. A `player` takes a pattern nested in it on its right inlet, and leaves the Hz and the voice ids
+together, for a `synth~` or a polyphonic `faust~` (a `keyboard` too):
+
+```clojure
+(=> [:loadbang] [:msg :start]
+    [:player 120 [:pbind 7 'loop {:degree #pat/shuffle [0 2 4 7] :dur #pat/euclid [5 8] :octave [4 5]}]]
+    [:synth-] [:_ :_] [:dac- 1 2])
+```
+
+Evaluated again, the pbind's source is written only if it changed (one event). For a change while it plays, without
+writing the box, send it a message: `(send! :lead [:set :dur [0.25 0.25 0.5]])`.
+
+**Voices.** A map of chains plays voices, each known by its key, as `d1` in Tidal:
+
+```clojure
+{:frame {:mic [:adc- 1] :out [:dac- 1 2]}
+ :lead  (=> [:gendy- 110] #_[:gain- 0.5] [:gain- 0.2] [:_ :_] :out)
+ :echo  (=> :mic [:gain- 0.3] [:_ :_] :out)}
+```
+
+Evaluated again, a voice changes only what changed; a voice taken out of the map stops (its boxes and wires go);
+`:frame` holds the boxes every voice uses — the ins and outs of the set (`adc~`, `dac~`, a `knob`), or the `inlet~` and
+`outlet~` of a line used as a sub-patch — made once and never taken away by a voice. `#_` before a box leaves it out:
+evaluated again, the chain goes round it. `(play {})` stops every voice.
+
+A chain owns the boxes and wires it made: evaluated again, each box takes the box it made before with the same class
+(its text changed if it changed, the sound going on), a box put in is the only new one, and a box or a wire it no longer
+writes is taken away. A chain is known by its voice's key, or by its first box's name, or else by its classes; named
+boxes are never taken away so. What each chain made is kept in this browser for each work. `(-> :osc (to :amp
+"gain~ 0.2"))` is still Clojure's own `->` with `to`, as the Code tab writes the work.
+
 
 
 **Functions as boxes.** A box named after a pure function of `clojure.core` (or `clojure.string`, as
@@ -391,8 +479,8 @@ tooltips tell it, and the REPL reads it as data (discussion #382).
 - Claude, in the Claude tab and in an agent box, reads the history the same way: its `work_history` tool gives the last
   transactions, or a box's facts, from the value the history had when the request began.
 - `(schema)` — what the attributes of a tree and the events of the history are, as data: `(schema :tree)`, each
-  attribute with its layer (`:performance`, `:analysis`; none for what is written), which the layers, the code
-  window and the lenses (#380) read; `(schema :events)`, each event with what it changes.
+  attribute with its layer (`:performance`, `:analysis`, `:lyrics` — the text a voice sings: `:syl`, `:wordpos`,
+  `:con`, `:verses`; none for what is written), which the layers, the code window and the lenses (#380) read; `(schema :events)`, each event with what it changes.
 
 Events made before this have no transaction: they say who made them (their segment's), not when or from where.
 
@@ -551,11 +639,14 @@ shows it too. Drag the bar between the patch and the panel to give it another wi
 the bar hides or shows it. This browser remembers how you left it. From the REPL: `(side-panel false)`,
 `(side-panel true)`, `(side-panel 480)`, `(side-panel :auto)`.
 
-- **Code** — the work as **Calls** (`box`, `connect`, …), editable: Ctrl/⌘+Enter applies them (only what
+- **Code** — the **Work** as code (`box`, `connect`, …, or as data), editable: Ctrl/⌘+Enter applies them (only what
   they change, as one event), ⇧+Enter evaluates the form at the cursor alone. The lines that follow each other
   are written as chains — `(-> :b1 (to :b2) (to 1 :b3 0))`, `(doto :b1 (to :b2) (to :b3))`, names in place of ids —
   the same work, in the same order, read as the signal goes; **-> chains** off writes a `connect` for each line
-  (this browser remembers the choice). Links, the clipboard and Claude always use the flat writing. **Data** shows the same work as data (EDN): the state the history produces, every key of
+  (this browser remembers the choice). **[:=> data]** writes the boxes and lines as a patch as data —
+  `(=> {:b1 [:osc- 220]} {:b2 [:gain- 0.2]} [:_ :_] {:b3 [:dac- 1 2]})`, each box by its id the first time and `:b1`
+  after, `[:to o box i]` where the ports say, and `(places {:b1 [40 30] …})` for where they are —: applied, the same
+  work; a text no vector writes again exactly stays a string, `["osc~ 220.0"]`. Links, the clipboard and Claude always use the flat writing. **EDN** shows the same work as data (EDN): the state the history produces, every key of
   every box, read-only, to inspect it (folding and search with Ctrl/⌘+F). Edits not run yet stay in the
   calls while you look at the data.
 - **Components** — the classes this work knows. The boxes that define them (`component`) are kept

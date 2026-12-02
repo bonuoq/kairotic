@@ -1,0 +1,121 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 77 · Japanese (Tokyo), the second language of the engine (discussion #536, step 3): morae, the
+;; pitch accent of Tokyo as a lexicon, and the haiku's 5-7-5 with its two readings in time.
+;;
+;; What is decided (#536, 30/11): the text is Hepburn romaji with macrons, kana read through the table below; a
+;; word's accent comes from :accent :lexicon, each entry with its source, and the text may override it inline; time
+;; is read by default as Bekku's eight slots a line (the rests at the end), and otherwise as the morae as they are.
+;; A lexicon entry says how sure it is: :checked (read in an accent dictionary: OJAD), :predicted (a tool's estimate,
+;; waiting for a person to confirm it in NHK 日本語発音アクセント新辞典 or 新明解日本語アクセント辞典), :to-check.
+{:language/id :ja
+ :language/name "Japanese (Tokyo)"
+ :unit :mora
+
+ ;; ─── how the text is written ───
+ :text
+ {:script :romaji
+  :normalize :nfc
+  :case :lower
+  :line-break #{"\n" "/"}
+  :pause #{"," "." "、" "。" "!" "?"}
+  :strip #{"\"" "「" "」" "(" ")"}
+  ;; kireji, the cutting words: a phrase ends after them
+  :cut #{"ya" "kana" "keri"}
+  ;; kana → romaji (Hepburn); っ doubles the next consonant, ー lengthens the vowel before it
+  :kana {:table {"あ" "a" "い" "i" "う" "u" "え" "e" "お" "o" "か" "ka" "き" "ki" "く" "ku" "け" "ke" "こ" "ko"
+          "が" "ga" "ぎ" "gi" "ぐ" "gu" "げ" "ge" "ご" "go" "さ" "sa" "し" "shi" "す" "su" "せ" "se" "そ" "so"
+          "ざ" "za" "じ" "ji" "ず" "zu" "ぜ" "ze" "ぞ" "zo" "た" "ta" "ち" "chi" "つ" "tsu" "て" "te" "と" "to"
+          "だ" "da" "ぢ" "ji" "づ" "zu" "で" "de" "ど" "do" "な" "na" "に" "ni" "ぬ" "nu" "ね" "ne" "の" "no"
+          "は" "ha" "ひ" "hi" "ふ" "fu" "へ" "he" "ほ" "ho" "ば" "ba" "び" "bi" "ぶ" "bu" "べ" "be" "ぼ" "bo"
+          "ぱ" "pa" "ぴ" "pi" "ぷ" "pu" "ぺ" "pe" "ぽ" "po" "ま" "ma" "み" "mi" "む" "mu" "め" "me" "も" "mo"
+          "や" "ya" "ゆ" "yu" "よ" "yo" "ら" "ra" "り" "ri" "る" "ru" "れ" "re" "ろ" "ro" "わ" "wa" "ゐ" "i"
+          "ゑ" "e" "を" "o" "ん" "n'" "きゃ" "kya" "きゅ" "kyu" "きょ" "kyo" "ぎゃ" "gya" "ぎゅ" "gyu" "ぎょ" "gyo" "しゃ" "sha"
+          "しゅ" "shu" "しょ" "sho" "じゃ" "ja" "じゅ" "ju" "じょ" "jo" "ちゃ" "cha" "ちゅ" "chu" "ちょ" "cho" "ぢゃ" "ja" "ぢゅ" "ju"
+          "ぢょ" "jo" "にゃ" "nya" "にゅ" "nyu" "にょ" "nyo" "ひゃ" "hya" "ひゅ" "hyu" "ひょ" "hyo" "びゃ" "bya" "びゅ" "byu" "びょ" "byo"
+          "ぴゃ" "pya" "ぴゅ" "pyu" "ぴょ" "pyo" "みゃ" "mya" "みゅ" "myu" "みょ" "myo" "りゃ" "rya" "りゅ" "ryu" "りょ" "ryo" "ア" "a"
+          "イ" "i" "ウ" "u" "エ" "e" "オ" "o" "カ" "ka" "キ" "ki" "ク" "ku" "ケ" "ke" "コ" "ko" "ガ" "ga"
+          "ギ" "gi" "グ" "gu" "ゲ" "ge" "ゴ" "go" "サ" "sa" "シ" "shi" "ス" "su" "セ" "se" "ソ" "so" "ザ" "za"
+          "ジ" "ji" "ズ" "zu" "ゼ" "ze" "ゾ" "zo" "タ" "ta" "チ" "chi" "ツ" "tsu" "テ" "te" "ト" "to" "ダ" "da"
+          "ヂ" "ji" "ヅ" "zu" "デ" "de" "ド" "do" "ナ" "na" "ニ" "ni" "ヌ" "nu" "ネ" "ne" "ノ" "no" "ハ" "ha"
+          "ヒ" "hi" "フ" "fu" "ヘ" "he" "ホ" "ho" "バ" "ba" "ビ" "bi" "ブ" "bu" "ベ" "be" "ボ" "bo" "パ" "pa"
+          "ピ" "pi" "プ" "pu" "ペ" "pe" "ポ" "po" "マ" "ma" "ミ" "mi" "ム" "mu" "メ" "me" "モ" "mo" "ヤ" "ya"
+          "ユ" "yu" "ヨ" "yo" "ラ" "ra" "リ" "ri" "ル" "ru" "レ" "re" "ロ" "ro" "ワ" "wa" "ヰ" "i" "ヱ" "e"
+          "ヲ" "o" "ン" "n'" "キャ" "kya" "キュ" "kyu" "キョ" "kyo" "ギャ" "gya" "ギュ" "gyu" "ギョ" "gyo" "シャ" "sha" "シュ" "shu"
+          "ショ" "sho" "ジャ" "ja" "ジュ" "ju" "ジョ" "jo" "チャ" "cha" "チュ" "chu" "チョ" "cho" "ヂャ" "ja" "ヂュ" "ju" "ヂョ" "jo"
+          "ニャ" "nya" "ニュ" "nyu" "ニョ" "nyo" "ヒャ" "hya" "ヒュ" "hyu" "ヒョ" "hyo" "ビャ" "bya" "ビュ" "byu" "ビョ" "byo" "ピャ" "pya"
+          "ピュ" "pyu" "ピョ" "pyo" "ミャ" "mya" "ミュ" "myu" "ミョ" "myo" "リャ" "rya" "リュ" "ryu" "リョ" "ryo"}
+         :double-next #{"っ" "ッ"}
+         :lengthen #{"ー"}}}
+
+ ;; ─── how a word is cut into morae ───
+ :morae
+ {:vowels "aeiou"
+  ;; a long vowel written with a macron: its vowel and a second mora (:R)
+  :long-vowels {"ā" "a" "ī" "i" "ū" "u" "ē" "e" "ō" "o" "â" "a" "î" "i" "û" "u" "ê" "e" "ô" "o"}
+  ;; the onsets, longest first: a mora is an onset (or none) and a vowel
+  :onsets ["ky" "gy" "sh" "ch" "ts" "ny" "hy" "by" "py" "my" "ry" "j" "f"
+           "k" "g" "s" "z" "t" "d" "n" "h" "b" "p" "m" "y" "r" "w" "v"]
+  ;; the special morae: N the moraic nasal (an n not before a vowel or y; n' before one), Q the first half of a
+  ;; geminate (a doubled consonant, or t before ch), R the second half of a long vowel (a macron, or the same vowel
+  ;; written twice). (ou and ei are read as written, two vowel morae: the count is the same.)
+  :special [{:is :N :letter "n" :not-before :vowel-or-y :as "n"}
+            {:is :Q :doubled :consonant :as "Q"}
+            {:is :R :long-vowel true :as "R"}]}
+
+ ;; ─── weight: every mora one ───
+ :weight {:kind :morae :beats {:mora 1}}
+
+ ;; ─── the accent ───
+ :accent
+ {:type :pitch
+  :source :lexicon
+  ;; Tokyo: a word's kernel is the mora after which the pitch falls (0: none, heiban). Its first mora is low unless
+  ;; it is the kernel; then high up to the kernel; low after it. A particle after a word with no kernel is high,
+  ;; after one with a kernel low.
+  :pattern {:first-low-unless-kernel true :high-to-kernel true :low-after-kernel true
+            :particle-after-flat :high :particle-after-kernel :low}
+  ;; what the accent asks of a melody (aoidos reads them, with the names Greek's use): a word's pitch rising (L → H)
+  ;; asks the voice to rise to that mora, as to a Greek acute; its kernel to hold the word's highest note and the next
+  ;; mora to be lower (the same note half), as after an acute; a kernel where the pitch has just risen (oto), both
+  :kinds {:rise {:rise true}
+          :kernel {:peak true :fall-after :level-half}
+          :rise-kernel {:rise true :peak true :fall-after :level-half}}
+  ;; the phrase's intonation (aoidos): Tokyo's pattern rises often and falls little, but a Japanese phrase drifts down
+  ;; (declination, and the downstep after a kernel); :downdrift is the cost of a syllable above the highest note of
+  ;; the word before it in its line (0: none)
+  :intonation {:downdrift 1}
+  ;; the text may give a word's kernel: ꜜ (or ') after the mora where the pitch falls, ⁰ at the end for none
+  ;; (n' before a vowel stays the moraic nasal's separator, as Hepburn writes it)
+  :inline {:kernel #{"ꜜ" "'"} :flat #{"⁰"}}
+  ;; word → {:kernel n, :source "…", :status :checked | :predicted | :to-check}; {:particle true} for the particles
+  :lexicon
+  {;; checked: OJAD 単語検索 (https://www.gavo.t.u-tokyo.ac.jp/ojad/search), read 1/12/2026
+   "tobikomu" {:kernel 3 :status :checked :gloss "飛び込む to jump in"
+               :source "OJAD word search: と び‾ こ‾ꜜ む (the kernel on ko)"}
+   "mizu"     {:kernel 0 :status :checked :gloss "水 water"
+               :source "OJAD word search: み ず‾ (flat)"}
+   "oto"      {:kernel 2 :status :checked :gloss "音 sound"
+               :source "OJAD word search: お と‾ꜜ (odaka)"}
+   ;; not in OJAD's dictionary: its tutor Suzuki-kun (https://www.gavo.t.u-tokyo.ac.jp/ojad/phrasing, an estimate by
+   ;; machine learning) read 古池や。蛙飛び込む。水の音。 as ふ る‾ い‾ け‾ や‾ / か わ‾ ず‾ と‾ び‾ こ‾ꜜ む /
+   ;; み ず‾ の‾ お‾ と‾, both flat, 1/12/2026 — a prediction, to confirm (NHK or 新明解)
+   "furuike"  {:kernel 0 :status :predicted :gloss "古池 old pond"
+               :source "OJAD Suzuki-kun's estimate: ふ る‾ い‾ け‾ (flat); not in OJAD's word search"}
+   "kawazu"   {:kernel 0 :status :predicted :gloss "蛙 frog (poetic)"
+               :source "OJAD Suzuki-kun's estimate: か わ‾ ず‾ (flat); OJAD's word search has only かえる (flat)"}
+   "ya"       {:particle true :gloss "や (kireji)"}
+   "no"       {:particle true :gloss "の"}
+   "kana"     {:particle true :gloss "かな (kireji)"}
+   "ga"       {:particle true} "wa" {:particle true} "wo" {:particle true} "o" {:particle true}
+   "ni"       {:particle true} "to" {:particle true} "mo" {:particle true} "e" {:particle true}}}
+
+ ;; ─── lines: counts and readings ───
+ :lines
+ {:counts {:haiku [5 7 5] :tanka [5 7 5 7 7]}
+  ;; how a line is read in time
+  ;;   :bekku  Bekku 1977: a line in eight slots, four beats of two morae; the slots not sung rests, at the line's end
+  ;;           by default (:rests :end); a slot's beat strong when it begins a beat (every other slot)
+  ;;   :morae  the morae as they are: one beat each, no rests added
+  :readings {:bekku {:name "Bekku's eight slots a line" :slots 8 :beat 2 :rests :end}
+             :morae {:name "the morae as they are" :slots nil :beat 1}}
+  :default-reading :bekku}}

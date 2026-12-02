@@ -49,8 +49,8 @@ export default {
       "es": "Cables"
      },
      "note": {
-      "en": "Alone, an oscillator is not heard. A `gain~` sets its level and `dac~` is the sound card: one inlet per channel, left and right.\n\nEach wire is a `connect`: from an **outlet** of a box to an **inlet** of another, both numbered from 0, left to right. `(connect :b2 0 :b3 1)` takes the left outlet of the gain~ to the right inlet of the dac~.\n\nPress ▶ (or the space bar) to start the engine.",
-      "es": "Solo, un oscilador no se oye. Un `gain~` fija su nivel y `dac~` es la tarjeta de sonido: una entrada por canal, izquierda y derecha.\n\nCada cable es un `connect`: de una **salida** de una caja a una **entrada** de otra, ambas numeradas desde 0, de izquierda a derecha. `(connect :b2 0 :b3 1)` lleva la salida izquierda del gain~ a la entrada derecha del dac~.\n\nPulsa ▶ (o la barra espaciadora) para poner en marcha el motor."
+      "en": "Alone, an oscillator is not heard. A `gain~` sets its level and `dac~` is the sound card: one inlet per channel, left and right.\n\nEach wire is a `connect`: from an **outlet** of a box to an **inlet** of another, both numbered from 0, left to right. `(connect :b2 0 :b3 1)` takes the left outlet of the gain~ to the right inlet of the dac~. The Code tab writes wires that follow each other as one chain, read as the signal goes: `(-> :b1 (to :b2) (to :b3))` is the same as `(connect :b1 0 :b2 0)` and `(connect :b2 0 :b3 0)`.\n\nPress ▶ (or the space bar) to start the engine.",
+      "es": "Solo, un oscilador no se oye. Un `gain~` fija su nivel y `dac~` es la tarjeta de sonido: una entrada por canal, izquierda y derecha.\n\nCada cable es un `connect`: de una **salida** de una caja a una **entrada** de otra, ambas numeradas desde 0, de izquierda a derecha. `(connect :b2 0 :b3 1)` lleva la salida izquierda del gain~ a la entrada derecha del dac~. La pestaña Code escribe los cables que se siguen como una cadena, que se lee como va la señal: `(-> :b1 (to :b2) (to :b3))` es lo mismo que `(connect :b1 0 :b2 0)` y `(connect :b2 0 :b3 0)`.\n\nPulsa ▶ (o la barra espaciadora) para poner en marcha el motor."
      },
      "try": {
       "en": "Click a wire and press Delete: the right channel goes quiet. Draw it again from the outlet (the small mark at the bottom of the box) to the inlet.",
@@ -1276,6 +1276,183 @@ export default {
      "code": [
       "(box :b17 \"pattern 3\" 220 40)",
       "(code :b17 \"(pbind {:degree (pwhite 0 9)\\n        :dur    (pchoose [0.25 0.25 0.5])\\n        :octave [5 5 6]}\\n       :inf)\")"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "signal-and-listening",
+   "track": "dsp",
+   "order": 1,
+   "title": {
+    "en": "Signals: making and listening",
+    "es": "Señales: hacer y escuchar"
+   },
+   "steps": [
+    {
+     "title": {
+      "en": "A wave you can see",
+      "es": "Una onda que se ve"
+     },
+     "note": {
+      "en": "A signal is sound as numbers: 48 000 values per second. `osc~ 220` makes a sine wave at 220 Hz, `gain~ 0.2` sets its level and `dac~` sends it to the sound card, one inlet per channel.\n\n`scope~` draws the same signal as an oscilloscope does. Classes with a ~ work with signals; the others with messages.\n\nPut on headphones or turn the volume down a little: there will be sound.",
+      "es": "Una señal es sonido hecho números: 48 000 valores por segundo. `osc~ 220` hace una onda sinusoidal a 220 Hz, `gain~ 0.2` fija su nivel y `dac~` la envía a la tarjeta de sonido, una entrada por canal.\n\n`scope~` dibuja esa misma señal como lo hace un osciloscopio. Las clases con ~ trabajan con señales; las demás, con mensajes.\n\nPonte auriculares o baja un poco el volumen: habrá sonido."
+     },
+     "try": {
+      "en": "Press ▶: the sine wave stands still in the scope. Drag over the scope to zoom.",
+      "es": "Pulsa ▶: la onda sinusoidal se queda quieta en el osciloscopio. Arrastra sobre él para hacer zoom."
+     },
+     "code": [
+      "(box :b1 \"osc~ 220\" 40 30)",
+      "(box :b2 \"gain~ 0.2\" 40 90)",
+      "(box :b3 \"dac~\" 40 150)",
+      "(box :b4 \"scope~ 20\" 220 30)",
+      "(connect :b1 0 :b2 0)",
+      "(connect :b2 0 :b3 0)",
+      "(connect :b2 0 :b3 1)",
+      "(connect :b1 0 :b4 0)"
+     ]
+    },
+    {
+     "title": {
+      "en": "An envelope",
+      "es": "Una envolvente"
+     },
+     "note": {
+      "en": "A note is not a constant level: it attacks, decays, sustains and releases. `adsr~ 10 300 0 400` is that shape (in milliseconds, and the sustain level): a bang opens and closes its gate, and its signal, into the right inlet of a `gain~`, is the level of the oscillator.\n\nWith sustain 0 the note dies by itself, as a plucked string does.",
+      "es": "Una nota no es un nivel constante: ataca, decae, se sostiene y se apaga. `adsr~ 10 300 0 400` es esa forma (en milisegundos, y el nivel de sostenimiento): un bang abre y cierra su puerta, y su señal, en la entrada derecha de un `gain~`, es el nivel del oscilador.\n\nCon el sostenimiento a 0 la nota se apaga sola, como una cuerda pulsada."
+     },
+     "try": {
+      "en": "With the engine running, click the bang: a plucked note. Drag over the envelope to make it longer.",
+      "es": "Con el motor en marcha, haz clic en el bang: una nota pulsada. Arrastra sobre la envolvente para hacerla más larga."
+     },
+     "code": [
+      "(box :b5 \"bang\" 400 30)",
+      "(box :b6 \"adsr~ 10 300 0 400\" 400 80)",
+      "(box :b7 \"osc~ 440\" 580 80)",
+      "(box :b8 \"gain~ 0\" 580 220)",
+      "(connect :b5 0 :b6 0)",
+      "(connect :b6 0 :b8 1)",
+      "(connect :b7 0 :b8 0)",
+      "(connect :b8 0 :b3 0)",
+      "(connect :b8 0 :b3 1)"
+     ]
+    },
+    {
+     "title": {
+      "en": "Listening: descriptors",
+      "es": "Escuchar: descriptores"
+     },
+     "note": {
+      "en": "The other way round: from a signal to messages. `adc~ 1` is the microphone; `features~` measures it every few milliseconds (`rms`, its level; `centroid`, its brightness), `chroma~` says which pitch classes sound and `onset~` marks each attack.\n\n`monitor` draws all of it over the last seconds, one lane per inlet. These messages can move anything in the patch: a gain, a filter, a pattern, an agent.",
+      "es": "Al revés: de una señal a mensajes. `adc~ 1` es el micrófono; `features~` lo mide cada pocos milisegundos (`rms`, su nivel; `centroid`, su brillo), `chroma~` dice qué clases de altura suenan y `onset~` marca cada ataque.\n\n`monitor` lo dibuja todo sobre los últimos segundos, una franja por entrada. Estos mensajes pueden mover cualquier cosa del patch: una ganancia, un filtro, un pattern, un agente."
+     },
+     "try": {
+      "en": "Press ▶ and allow the microphone: speak, then sing a long note. The centroid falls, the chroma settles on one row and each syllable leaves a mark.",
+      "es": "Pulsa ▶ y permite el micrófono: habla y luego canta una nota larga. El centroide baja, el chroma se asienta en una fila y cada sílaba deja una marca."
+     },
+     "code": [
+      "(box :b9 \"adc~ 1\" 40 330)",
+      "(box :b10 \"features~ 20 rms centroid\" 40 390)",
+      "(box :b11 \"chroma~\" 260 390)",
+      "(box :b12 \"onset~\" 460 390)",
+      "(box :b13 \"monitor 6 rms centroid chroma onset\" 40 480)",
+      "(connect :b9 0 :b10 0)",
+      "(connect :b9 0 :b11 0)",
+      "(connect :b9 0 :b12 0)",
+      "(connect :b10 0 :b13 0)",
+      "(connect :b10 1 :b13 1)",
+      "(connect :b11 0 :b13 2)",
+      "(connect :b12 0 :b13 3)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "first-faust",
+   "track": "faust",
+   "order": 1,
+   "title": {
+    "en": "A first Faust box",
+    "es": "Una primera caja Faust"
+   },
+   "steps": [
+    {
+     "title": {
+      "en": "Faust inside the patch",
+      "es": "Faust dentro del patch"
+     },
+     "note": {
+      "en": "[Faust](https://faust.grame.fr) is a language for sound processing: a few lines describe a synthesizer or an effect, and Kairotic compiles them in the page itself (WebAssembly, no installs). A `faust~` box holds that code: its `process` is what it sounds.\n\nHere, a sawtooth through a low-pass filter. `hslider(\"freq\", 220, 50, 2000, 1)` is a parameter: a slider with a name, a default, a range and a step. Every parameter of the code is a parameter of the box.\n\nPut on headphones or turn the volume down a little: there will be sound.",
+      "es": "[Faust](https://faust.grame.fr) es un lenguaje para procesar sonido: unas pocas líneas describen un sintetizador o un efecto, y Kairotic las compila en la propia página (WebAssembly, sin instalar nada). Una caja `faust~` guarda ese código: su `process` es lo que suena.\n\nAquí, un diente de sierra a través de un filtro paso bajo. `hslider(\"freq\", 220, 50, 2000, 1)` es un parámetro: un deslizador con nombre, valor por defecto, rango y paso. Cada parámetro del código es un parámetro de la caja.\n\nPonte auriculares o baja un poco el volumen: habrá sonido."
+     },
+     "try": {
+      "en": "Press ▶. Double-click the faust~, change 1200 in the code and apply with Ctrl+Enter: the filter opens.",
+      "es": "Pulsa ▶. Haz doble clic en el faust~, cambia 1200 en el código y aplícalo con Ctrl+Enter: el filtro se abre."
+     },
+     "code": [
+      "(box :b1 \"faust~\" 40 30)",
+      "(box :b2 \"dac~\" 40 200)",
+      "(connect :b1 0 :b2 0)",
+      "(connect :b1 0 :b2 1)",
+      "(code :b1 \"import(\\\"stdfaust.lib\\\");\\nf = hslider(\\\"freq\\\", 220, 50, 2000, 1);\\nprocess = os.sawtooth(f) * 0.1 : fi.lowpass(2, 1200);\")"
+     ]
+    },
+    {
+     "title": {
+      "en": "A parameter from the patch",
+      "es": "Un parámetro desde el patch"
+     },
+     "note": {
+      "en": "A parameter can be moved from outside: the left inlet of a `faust~` takes `[:freq 440]`, a list with the parameter's name and its value.\n\nA `knob` with a name sends exactly that. `knob 50 2000 220 log freq` goes from 50 to 2000, starts at 220, travels in equal steps of pitch (`log`) and sends `[:freq v]`.",
+      "es": "Un parámetro se puede mover desde fuera: la entrada izquierda de un `faust~` acepta `[:freq 440]`, una lista con el nombre del parámetro y su valor.\n\nUn `knob` con nombre envía exactamente eso. `knob 50 2000 220 log freq` va de 50 a 2000, empieza en 220, recorre el rango en pasos iguales de altura (`log`) y envía `[:freq v]`."
+     },
+     "try": {
+      "en": "With the engine running, drag the knob up and down (⇧ for finer steps). When you let go, its value stays in the box's text.",
+      "es": "Con el motor en marcha, arrastra el knob arriba y abajo (⇧ para pasos más finos). Al soltarlo, su valor queda en el texto de la caja."
+     },
+     "code": [
+      "(box :b3 \"knob 50 2000 220 log freq\" 200 30)",
+      "(connect :b3 0 :b1 0)"
+     ]
+    },
+    {
+     "title": {
+      "en": "Faust's own elements",
+      "es": "Los elementos de Faust"
+     },
+     "note": {
+      "en": "The code of a `faust~` is also a patch: double-click the box and its code window opens beside a patch of Faust's own elements (`os.sawtooth`, `fi.lowpass`, `*`…), one box each, wired as the code composes them (`:` in series, `,` in parallel).\n\nBoth are the same thing: change a wire or an argument in that patch and the code is rewritten; change the code and the patch follows. **Patch**, in the window's bar, hides it.",
+      "es": "El código de un `faust~` también es un patch: haz doble clic en la caja y su ventana de código se abre junto a un patch de los elementos propios de Faust (`os.sawtooth`, `fi.lowpass`, `*`…), una caja cada uno, conectados como el código los compone (`:` en serie, `,` en paralelo).\n\nLos dos son lo mismo: cambia un cable o un argumento en ese patch y el código se reescribe; cambia el código y el patch le sigue. **Patch**, en la barra de la ventana, lo oculta."
+     },
+     "try": {
+      "en": "Double-click the faust~. In its patch, change the 1200 of fi.lowpass and look at the code.",
+      "es": "Haz doble clic en el faust~. En su patch, cambia el 1200 de fi.lowpass y mira el código."
+     },
+     "code": []
+    },
+    {
+     "title": {
+      "en": "Polyphonic: a keyboard",
+      "es": "Polifónico: un teclado"
+     },
+     "note": {
+      "en": "With `declare options \"[nvoices:8]\"` the source is one voice: its `freq`, `gain` and `gate` are set note by note by Faust's own allocator, for up to 8 notes at once. It takes Hz on the left and voice ids on the right, as `synth~` does; `[:gain v]` is the velocity of the next notes.\n\nA `keyboard` sends all three: the Hz (outlet 0), the voice ids (outlet 1) and the velocity (outlet 3).",
+      "es": "Con `declare options \"[nvoices:8]\"` el código es una voz: su `freq`, su `gain` y su `gate` los fija nota a nota el propio asignador de Faust, hasta 8 notas a la vez. Recibe los Hz a la izquierda y los ids de voz a la derecha, como `synth~`; `[:gain v]` es la intensidad de las notas siguientes.\n\nUn `keyboard` envía las tres cosas: los Hz (salida 0), los ids de voz (salida 1) y la intensidad (salida 3)."
+     },
+     "try": {
+      "en": "Press ▶ and play a chord (⇧-click several keys): every key is a voice. Touch lower on the keys to play louder.",
+      "es": "Pulsa ▶ y toca un acorde (⇧+clic en varias teclas): cada tecla es una voz. Toca más abajo en las teclas para tocar más fuerte."
+     },
+     "code": [
+      "(box :b4 \"faust~\" 420 30)",
+      "(code :b4 \"import(\\\"stdfaust.lib\\\");\\ndeclare options \\\"[nvoices:8]\\\";\\nfreq = hslider(\\\"freq\\\", 440, 40, 4000, 0.01);\\ngain = hslider(\\\"gain\\\", 0.8, 0, 1, 0.01);\\ngate = button(\\\"gate\\\");\\ncutoff = hslider(\\\"cutoff\\\", 2400, 200, 8000, 1);\\nprocess = os.sawtooth(freq) * gain * en.adsr(0.01, 0.2, 0.6, 0.6, gate) * 0.12 : fi.lowpass(2, cutoff);\")",
+      "(box :b5 \"keyboard\" 420 210)",
+      "(connect :b5 0 :b4 0)",
+      "(connect :b5 1 :b4 1)",
+      "(connect :b5 3 :b4 0)",
+      "(connect :b4 0 :b2 0)",
+      "(connect :b4 0 :b2 1)"
      ]
     }
    ]

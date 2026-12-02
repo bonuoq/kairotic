@@ -30,6 +30,9 @@ const files = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "ut
 const OWN = new Set(["MPL-2.0", "CC-BY-SA-4.0"]);
 // the licences third-party code may come with (THIRD_PARTY.md says why)
 const ACCEPTED = new Set(["MPL-2.0", "MIT", "ISC", "Zlib", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "EPL-1.0", "EPL-2.0"]);
+// data under a non-commercial licence (tables counted from the chorales corpus, CC BY-NC-SA 4.0): only in studies/,
+// never in the app or a package (tests/licences.mjs keeps it so)
+const STUDIES_ONLY = new Set(["CC-BY-NC-SA-4.0"]);
 // THIRD_PARTY.md's table: | `path` | licence | … (a path ending in / covers a folder)
 function thirdParty() {
   const p = join(root, "THIRD_PARTY.md");
@@ -49,7 +52,7 @@ for (const f of files) {
   if (OWN.has(expr)) continue;
   const e = entry(f);
   if (!e || e.spdx !== expr) unlisted.push(`${f} (${expr}${e ? `; THIRD_PARTY.md says ${e.spdx}` : ""})`);
-  for (const id of ids(expr)) if (!ACCEPTED.has(id)) refused.push(`${f}: ${id}`);
+  for (const id of ids(expr)) if (!ACCEPTED.has(id) && !(STUDIES_ONLY.has(id) && f.startsWith("studies/"))) refused.push(`${f}: ${id}`);
 }
 // every path listed is in the repository
 const gone = listed.filter((e) => !existsSync(join(root, e.path))).map((e) => e.path);

@@ -1,0 +1,53 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Study 79 · wavescape: the theory a wavescape reads — this one for common-practice tonal music (Bach to Brahms).
+;; Edit it and the same notes are drawn again. Another repertoire (church modes, Japanese scales, 31 tones a
+;; octave…) is another file like this one: the drawing knows nothing of keys but what is written here.
+{:name "tonal (common practice)"
+
+ ;; the pitch-class space: a note's class is round(midi · edo / 12) mod edo, named by :names from C
+ :edo 12
+ :names ["C" "C♯" "D" "E♭" "E" "F" "F♯" "G" "A♭" "A" "B♭" "B"]
+
+ ;; what a note weighs in a segment: the time it sounds there (:duration), or 1 in the segment where it begins (:onsets)
+ :weight :duration
+
+ ;; a segment: a beat (a quarter, in a score) or half a second (a MIDI file, a recording); a long piece gets longer
+ ;; segments, whole beats or half-seconds, so that there are at most :max (a wavescape of n segments has n(n+1)/2 cells)
+ :segments {:beats 1 :seconds 0.5 :max 64}
+
+ ;; the sets the prototypes are made of: pitch classes over their root, or {:weights […]}, a weight for each pitch
+ ;; class from the root — a key profile. These two are Temperley's, from the Kostka–Payne corpus (Music and
+ ;; Probability, 2007, table 6.1: the share of a key's segments holding each scale degree). A key's phase is then where
+ ;; music in that key sits, its tonic and dominant weighing most, a little flat of its bare scale's: named by the bare
+ ;; scales, the whole of Bach's chorales reads the key the edition gives in 58% of them; by these profiles, in 90%
+ :sets {:major-key {:weights [0.748 0.060 0.488 0.082 0.670 0.460 0.096 0.715 0.104 0.366 0.057 0.400]}
+        :minor-key {:weights [0.712 0.048 0.474 0.618 0.049 0.460 0.105 0.747 0.404 0.067 0.133 0.330]}
+        :major [0 4 7] :minor [0 3 7] :augmented [0 4 8]
+        :dominant-seventh [0 4 7 10] :diminished-seventh [0 3 6 9]}
+
+ ;; the coefficients drawn: the first large, the others beside it (click one to make it the large one)
+ :show [5 3 4]
+
+ ;; what each says. :strength — the magnitudes drawn from paper colour (low) to full colour (high): a whole diatonic
+ ;; scale is 0.53 on f5, a major or minor triad 0.75 on f3 (one note alone is 1 on all of them). :prototypes — the sets
+ ;; whose phase names a cell's phase, in every transposition: {t} the root's name, {t+n} the name n semitones above it.
+ ;; :tolerance — the names within so many degrees of the nearest are given with it (1 when not said)
+ :coefficients
+ {5 {:label "diatonic"
+     :says "which key region, around the circle of fifths (a minor key beside the major a tone below it: f3 tells which); how diatonic"
+     :strength [0.15 0.6]
+     :prototypes [{:set :major-key :name "{t}"} {:set :minor-key :name "{t}m"}]
+     ;; f5 hardly tells a minor key from the major a tone below it (F♯m from E: 3.5° apart): both named
+     :tolerance 5}
+  3 {:label "triadic"
+     :says "which triad: a major triad, its minor relative a third below and the augmented triad between are near; how triadic"
+     :strength [0.15 0.75]
+     :prototypes [{:set :major :name "{t}"} {:set :minor :name "{t}m"} {:set :augmented :name "{t}+"}]}
+  4 {:label "octatonic"
+     :says "which diminished seventh (the vii°7 of four keys): chromatic dominants, the colour of the 19th century; how octatonic"
+     :strength [0.15 0.8]
+     :prototypes [{:set :diminished-seventh :name "°7 {t} {t+3} {t+6} {t+9}"} {:set :dominant-seventh :name "{t}7"}]}}
+
+ ;; the hue of phase 0° (hue = phase + zero): f5's C major (phase −51°) red, the sharp keys towards violet,
+ ;; the flat keys towards yellow
+ :hue {:zero 60}}

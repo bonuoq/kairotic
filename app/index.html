@@ -72,6 +72,17 @@ header .status b.off { color: var(--kairos); }
 .side-off .splitter:hover::before { background: transparent; }
 .side-toggle { position: relative; z-index: 1; margin-top: 8px; width: 12px; height: 40px; padding: 0; border: 1px solid var(--rule); border-radius: 4px; background: var(--sheet); color: var(--ink-soft); font-size: 11px; line-height: 1; cursor: pointer; }
 .side-toggle:hover { color: var(--ink); border-color: var(--accent); }
+/* the patch hidden (#407): the code takes the whole work, the splitter's ‹ / › brings it back */
+#side-split { flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; }
+#patch-toggle[aria-pressed="true"] { border-color: var(--accent); color: var(--ink); }
+.work.patch-off, .work.patch-off.sized { grid-template-columns: 12px minmax(0, 1fr); }
+.work.patch-off > .pane:first-child { display: none; }
+.work.patch-off #side-toggle { display: none; }
+.work.patch-off .live-host, .work.patch-off #live { max-height: none; font-size: 15px; }
+.work.patch-off #panel-code.mirror { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 0 8px; }
+.work.patch-off #panel-code.mirror > .live-host, .work.patch-off #panel-code.mirror > #live { grid-column: 1; grid-row: 1; }
+.work.patch-off #panel-code.mirror > #live-mirror { grid-column: 2; grid-row: 1; margin: 0; overflow: auto; font-size: 12px; }
+.work.patch-off #panel-code.mirror > .code-bar { grid-column: 1 / span 2; grid-row: 2; }
 .side-hide { margin-left: auto; font: inherit; font-size: 13px; background: none; border: 0; color: var(--ink-soft); cursor: pointer; padding: 0 4px; }
 .side-hide:hover { color: var(--ink); }
 @media (max-width: 860px) {
@@ -560,6 +571,8 @@ pre.view { margin: 0; flex: 1; min-height: 300px; overflow: auto; padding: 10px 
 .code-views button.act:last-child { border-radius: 0 4px 4px 0; }
 .code-views button.act + button.act { margin-left: -1px; }
 #code-chains { font-family: var(--f-code); font-size: 11.5px; padding: 3px 8px; }
+#code-asdata { font-family: var(--f-code); font-size: 11.5px; padding: 3px 8px; margin-left: 4px; }
+#code-asdata[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 600; }
 #code-chains[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 600; }
 .code-views button.act[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 600; position: relative; }
 
@@ -928,6 +941,7 @@ button.act.small { padding: 1px 8px; font-size: 12px; }
 
     <div class="splitter" id="side-split" role="separator" aria-orientation="vertical" aria-controls="side-pane" title="Drag to resize the panel · double-click to hide or show it">
       <button class="side-toggle" id="side-toggle" type="button" aria-expanded="true" title="Hide the panel">›</button>
+      <button class="side-toggle" id="patch-toggle" type="button" aria-pressed="false" title="Hide the patch: the code takes the whole work, in the Live view (Ctrl/⌘+Shift+L)">‹</button>
     </div>
 
     <section class="pane side-pane" id="side-pane" aria-label="Projections">
@@ -945,11 +959,13 @@ button.act.small { padding: 1px 8px; font-size: 12px; }
         <textarea id="code" spellcheck="false" aria-label="Patch code"></textarea>
         <pre class="view" id="edn" aria-label="The work as data (EDN)" hidden></pre>
         <textarea id="live" spellcheck="false" aria-label="Live code" hidden></textarea>
+        <pre class="view" id="live-mirror" aria-label="The work as data, as it is now" hidden></pre>
         <div class="code-bar">
           <span class="code-views" role="group" aria-label="Show the work as">
-            <button class="act" type="button" id="view-calls" aria-pressed="true" title="The work as calls (box, connect, …): edit it and run it">Calls</button><button class="act" type="button" id="view-live" aria-pressed="false" title="Your own code, to play the work live: ⇧+Enter evaluates a form, Ctrl/⌘+Enter a block. It is kept in this browser, not in the work">Live</button><button class="act" type="button" id="view-data" aria-pressed="false" title="The work as data (EDN): the state the history produces, to read">Data</button>
+            <button class="act" type="button" id="view-calls" aria-pressed="true" title="The work as code (box, connect, … or as data): edit it and run it">Work</button><button class="act" type="button" id="view-live" aria-pressed="false" title="Your own code, to play the work live: ⇧+Enter evaluates a form, Ctrl/⌘+Enter a block. It is kept in this browser, not in the work">Live</button><button class="act" type="button" id="view-data" aria-pressed="false" title="The state the history produces, every key of every box, as EDN: to read">EDN</button>
           </span>
-          <button class="act" type="button" id="code-chains" aria-pressed="false" title="Write the lines of the work as chains where they follow each other: (-> :b1 (to :b2) (to :b3)), (doto :b1 (to :b2) (to :b3))">-> chains</button>
+          <button class="act" type="button" id="code-chains" aria-pressed="false" title="Write the lines of the work as chains where they follow each other: (-> :b1 (to :b2) (to :b3)), (doto :b1 (to :b2) (to :b3))">-> chains</button><button class="act" type="button" id="code-asdata" aria-pressed="false" title="Write the boxes and lines of the work as data: chains of box vectors, (=> {:b1 [:osc- 220]} {:b2 [:gain- 0.2]} [:_ :_] {:b3 [:dac- 1 2]}), and their places">[:=> data]</button>
+          <button class="act" type="button" id="live-mirror-btn" aria-pressed="false" hidden title="Beside your code, the work as data as it is now: what exists and sounds, while the patch is hidden">⇆ work</button>
           <span class="state" id="code-state">in sync with the patch</span>
           <span class="spacer"></span>
           <button class="act" id="code-revert" disabled>Discard changes</button>
@@ -1197,7 +1213,7 @@ window.addEventListener("DOMContentLoaded", function () {
     console.error(e);
   }
   // dependency order: shapes has no dependencies; components needs canvas; code, faust and library need components
-  var mods = ["kairotic/score.cljs", "kairotic/canvas.cljs", "kairotic/spell.cljs", "kairotic/mt.cljs", "kairotic/tempo.cljs", "kairotic/structure.cljs", "kairotic/motif.cljs", "kairotic/quantize.cljs", "kairotic/treecanvas.cljs", "kairotic/mei.cljs", "kairotic/continuum.cljs", "kairotic/follow.cljs", "kairotic/paths.cljs", "kairotic/shapes.cljs", "kairotic/span.cljs", "kairotic/components.cljs",
+  var mods = ["kairotic/score.cljs", "kairotic/canvas.cljs", "kairotic/spell.cljs", "kairotic/mt.cljs", "kairotic/tempo.cljs", "kairotic/structure.cljs", "kairotic/bits.cljs", "kairotic/compress.cljs", "kairotic/motif.cljs", "kairotic/quantize.cljs", "kairotic/treecanvas.cljs", "kairotic/optics.cljs", "kairotic/lens.cljs", "kairotic/mei.cljs", "kairotic/continuum.cljs", "kairotic/follow.cljs", "kairotic/paths.cljs", "kairotic/shapes.cljs", "kairotic/span.cljs", "kairotic/components.cljs",
               "kairotic/code.cljs", "kairotic/patterns.cljs", "kairotic/api.cljs", "kairotic/corefns.cljs", "kairotic/mtboxes.cljs", "kairotic/hiccup.cljs", "kairotic/faust.cljs", "kairotic/library.cljs", "kairotic/help.cljs", "kairotic/assistant.cljs", "kairotic/engine.cljs",
               "kairotic/sounds.cljs", "kairotic/talk.cljs", "kairotic/ringaudio.cljs", "kairotic/signal.cljs", "kairotic/input.cljs", "kairotic/record.cljs", "kairotic/ring.cljs", "kairotic/links.cljs", "kairotic/release.cljs", "kairotic/presets.cljs"];
   var page = ["page/00-work.cljs", "page/01-commands.cljs", "page/02-patch-view.cljs", "page/03-history-view.cljs", "page/04-panels.cljs", "page/05-gestures.cljs", "page/19-html.cljs", "page/06-connection.cljs", "page/07-claude.cljs", "page/08-sessions.cljs", "page/09-learn.cljs", "page/10-embed.cljs", "page/11-startup.cljs", "page/12-feedback.cljs", "page/13-perform.cljs", "page/14-editor.cljs", "page/15-presets.cljs", "page/16-release.cljs", "page/17-sounds.cljs", "page/18-lines.cljs", "page/19-files.cljs", "page/20-talk.cljs", "page/21-net.cljs", "page/22-learn.cljs", "page/23-ids.cljs", "page/24-clipboard.cljs", "page/25-tidy.cljs", "page/26-probes.cljs", "page/27-agent.cljs", "page/28-craft.cljs", "page/29-db.cljs"];

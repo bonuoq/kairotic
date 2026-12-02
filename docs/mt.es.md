@@ -223,6 +223,18 @@ como cualquier edición de un árbol.
 (to-tree! :b5)                     ; una caja tree nueva junto al freqt :b5, con sus trazos como notas
 ```
 
+**Dónde empieza el compás.** El pulso se encuentra más a menudo que el compás: todo el ritmo puede salir desplazado un
+pulso o dos, una anacrusa mal leída. **⌥⌘+clic en una nota** de la partitura (alt+ctrl+clic) dice que empieza un
+compás: su tiempo tal como se tocó se guarda como `:downbeat` en `:quant`, un evento de la historia. Con pulsos
+seguidos, se buscan de nuevo con esa nota en una parte fuerte (un mapa guardado también se busca de nuevo); en pulsos
+ya, los compases se mueven para que empiece uno en ella, y lo que va antes es una anacrusa.
+
+```clojure
+(downbeat! :b1 2.5)                       ; la nota en la parte 2.5 de la partitura empieza compás → {:downbeat 1.912}
+(downbeat! :b1 nil)                       ; olvidado
+(quant :b1 {:downbeat 0.5})               ; lo mismo a mano, con el tiempo propio de la nota
+```
+
 La misma cuantización como caja del patch: **`quantize`** toma un freqt en su entrada derecha (su segunda salida), o un árbol
 en tiempo libre por la izquierda, guarda las opciones que llegan como mensajes (`[:meter "3/4"]`, `[:divs [1 2 3 4]]`,
 `[:legato 0.25]`, `[:time :track]`…) y, con un bang, envía el árbol medido — a una caja `tree`, a un `mt`. Solo envía con un
@@ -274,8 +286,20 @@ Las otras opciones son `:chord` (lo cerca que deben estar dos ataques para ser u
 (`{:err 8 :off 0.35 :cpx 1 :lost 1.5 :coh 0.5}`). `:coh` es lo que cuesta cambiar de tipo de división (binaria,
 tresillo, quintillo…) entre pulsos vecinos: un tresillo suelto entre corcheas lo paga dos veces, una serie de
 tresillos una, así que las notas tocadas un poco antes o después no se vuelven grupos irregulares (issue #108;
-`0` decide cada pulso por su cuenta). `(as-tree :bN)` sigue leyendo los trazos de un freqt tal cual, sin
-cuantizarlos.
+`0` decide cada pulso por su cuenta). Un ritmo que vuelve se escribe igual cada vez: se prefiere para todas sus
+vueltas la división de su media (`:rep` 1 de los pesos para otra, `:repeat` la tolerancia, 0.08 del pulso;
+`:repeat false` para ninguna). `(as-tree :bN)` sigue leyendo los trazos de un freqt tal cual, sin cuantizarlos.
+
+**Sus motivos.** Con `:describe true`, lo escrito también se describe: sus motivos (`kairotic.motif`, tramos de 3 a 5
+notas que vuelven repetidos, transportados, en secuencia o invertidos, en la misma voz o en otra) se escriben en sus
+notas, en la capa de análisis: `:motif` la etiqueta en la primera nota de cada exposición y cada vuelta (`"a"`,
+`"b"`…), `:motif.rel` cómo se relaciona una vuelta con la exposición (`"in sequence, a step higher"`). La partitura
+los dibuja sobre las notas. En la raíz, `:compression` dice cuánto del árbol dicen sus propias fórmulas
+(`kairotic.compress`, la descripción más corta del Estudio 66, contada en bits tal como los oye quien escucha, como cuenta
+`bits.mjs` de `@kairotic/rules`): `{:bits :raw :ratio :rules [{:id "F1" :kind :figure :uses 32 :what "broken chord over 5
+notes: …"}]}` — el preludio en do mayor de Bach se dice en un 16 % de los bits de sus notas, una melodía popular en un 65 a
+98 %. `(quant :b1 {:describe true})` lo guarda para un freqt; `(motif/annotate tree)` describe
+cualquier árbol, y `api/motif-annotate` hace lo mismo para un componente.
 
 **Elegir otra división.** El cuantizador adivina; cuando se equivoca, **alt+clic en una nota** de la partitura:
 su parte toma la siguiente manera de dividirla (primero la del cuantizador, luego las demás, de más barata a más
@@ -353,6 +377,27 @@ un nombre son aritmética.
 - Los cuartos de tono llevan alteraciones de cuarto de tono; para afinaciones por razones, HEJI (más adelante) se
   apoyará en estos mismos nombres.
 
+## Lentes y ópticas: cómo se lee y se escribe un árbol (#380)
+
+Un árbol solo guarda música. Cómo se escribe en pentagramas es una **lente**, elegida para cada caja tree y guardada
+en la obra, nunca en el árbol: `(lens :b3 :open)` (por defecto: cada voz en su pentagrama, de la más aguda a la más
+grave, su clave según su ámbito), `(lens :b3 :closed)` (SA en un pentagrama de sol, TB en uno de fa;
+`[:closed {:upper 1}]` cuántas van arriba), `(lens :b3 :grand)` (el gran pentagrama de un teclado: una voz pasa al
+otro pentagrama solo donde lo necesita, un pulso entero cada vez). La partitura y el MEI se escriben a través de la
+lente de la caja; `(lens :b3)` dice cuál muestra, y `(ln/layout tree lens)` qué hace una lente con un árbol.
+
+Una **óptica** es un camino dentro de un árbol, para leer una parte o cambiarla en su sitio dejando el resto como
+estaba (como lens en Haskell o Specter en Clojure). Un camino es un vector de pasos: `:voices`, `[:voice k]` (un
+índice o un nombre), `:measures` y `[:measures a b]` (desde 1, ambos incluidos), `:notes`, `:rests`, `:chords`,
+`[:tag :t]`, `[:where f]` (o una función), `[:nth i]` (o un entero), `[:id x]`.
+
+- `(optics/view t camino)`: los nodos alcanzados, en orden; `(optics/view1 t camino)` el primero.
+- `(optics/over t camino f)`: el árbol con cada uno como `(f nodo)`.
+- `(optics/put t camino x)`: el árbol con cada uno como `x`.
+
+`(tree! :b3 (optics/over (tree-data :b3) [[:voice "soprano"] [:measures 3 5]] #(mt/transpose 2 %)))` sube un tono
+esos compases de la soprano, y nada más. Una melodía escrita como cadena es una sola hoja hasta `mt/expand`.
+
 ## REPL y componentes
 
 Las funciones están en `mt/`: `mt/transpose`, `mt/invert`, `mt/retrograde`, `mt/augment`, `mt/rotate`,
@@ -394,8 +439,8 @@ El buffer son datos sin más, pero **junto a él la caja guarda la receta que lo
 - `(remake! :bN)` vuelve a escribir en el buffer el árbol de la receta (un evento), sin los cambios.
 - `:calls` es el código de las cajas de antes, así que la receta sigue diciendo cómo se hizo aunque esas
   cajas se borren o cambien: pégalo en la pestaña Code para volver a construirlas.
-- El código de la obra (Calls) escribe cada receta como `(recipe :b5 {…})`, después de los datos; la
-  vista Data la muestra como `:recipe`, junto a `:data`.
+- El código de la obra (Work) escribe cada receta como `(recipe :b5 {…})`, después de los datos; la
+  vista EDN la muestra como `:recipe`, junto a `:data`.
 
 ## Historia
 

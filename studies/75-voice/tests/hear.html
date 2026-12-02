@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 75 · voice · after a performance</title>
+<pre id="out">Running…</pre>
+<script type="module">
+// Seikilos's song played (a piano rendered here, with rubato), heard by Basic Pitch (Study 73), followed by the 88 keys,
+// and sung by the voice in the player's time; and Bashō's first line sung from morae given as phonemes (#536).
+const results = [], notes = [];
+const is = (what, ok) => results.push([what, !!ok]);
+try {
+  const H = await import("../kairotic/hear.mjs");
+  const TU = await import("../kairotic/tuning.mjs");
+  const S = await import("../kairotic/sing.mjs");
+  const L = await import("../../73-polyphony/kairotic/listen.mjs");
+  const BPT = await import("../../73-polyphony/kairotic/transcribe.mjs");
+  const written = TU.seikilos({ shade: "aristoxenus", chronos: 0.3 }).notes;
+  let firstRun = null;
+  for (const [seed, rubato] of [[5, 0.3], [3, 0.5]]) {
+    const P = H.performed(written, { seed, rubato });
+    const heard = await BPT.transcribe(L.render(P.notes));
+    const times = H.playedTimes(written, heard);
+    const err = times.map((t, j) => Math.abs(t - P.onsets[j])).sort((a, b) => a - b);
+    const med = Math.round(1000 * err[err.length >> 1]), within = err.filter((e) => e <= 0.1).length;
+    notes.push(`rubato ±${rubato * 100}%: median ${med} ms, largest ${Math.round(1000 * err[err.length - 1])} ms, ${within} of ${err.length} within 100 ms`);
+    is(`Seikilos played with rubato ±${rubato * 100}%: each note found where it was played (median under 60 ms, 9 in 10 within 100 ms)`, med < 60 && within >= 0.9 * err.length);
+    firstRun = firstRun || { P, times, seconds: heard.seconds };
+  }
+  const [vc, nc] = await Promise.all(["voice.dsp", "noise.dsp"].map((f) => fetch(new URL("../kairotic/" + f, location.href)).then((r) => r.text())));
+  const V = await S.voices(vc, nc);
+  const sung = H.inPlayersTime(written, firstRun.times);
+  const R = S.sing(V, sung, { pron: "koine" });
+  const len = R.sound.length / S.SR, played = firstRun.P.onsets.at(-1) - firstRun.P.onsets[0];
+  notes.push(`sung: ${len.toFixed(1)} s (played from its first note to its last: ${played.toFixed(1)} s)`);
+  is("… and sung in the player's time: as long as the performance (from its first note to its last, plus the last and the tail)",
+     R.sound.every(Number.isFinite) && len > played && len < played + 2.5);
+  const mixed = H.withPerformance(R.sound, L.render(firstRun.P.notes), R.curves.offset);
+  is("… the voice and the performance heard together", mixed.length >= R.sound.length && mixed.every(Number.isFinite));
+  // Bashō, its first line as morae: phonemes given, as Japanese's own engine will give them
+  const m = (c, v, t) => ({ t, dur: 0.45, midi: 64, ph: { onset: c ? [c] : [], nucleus: [v] } });
+  const furu = S.sing(V, [m("ɸ", "ɯ", 0), m("ɾ", "ɯ", 0.45), m("", "i", 0.9), m("k", "e", 1.35), m("j", "a", 1.8)], {});
+  const f = furu.curves.segments.find((x) => x.p === "ɸ");
+  let fn = 0, fv = 0;
+  for (let i = Math.round(f.from * S.SR) + 200; i < Math.round(f.to * S.SR) - 200; i++) { fn += furu.noise[i] ** 2; fv += furu.voice[i] ** 2; }
+  is("Bashō's furu ike ya, sung from morae: five notes, ɸ a breath without voice", furu.curves.syllables.length === 5 && furu.sound.every(Number.isFinite) && fn > 5 * fv);
+} catch (e) { results.push(["error: " + (e.message || e), false]); }
+const bad = results.filter((r) => !r[1]);
+// (on a failure the measurements go with it, so the runner prints them)
+window.kairoticResults = { total: results.length, failed: bad.map((r) => r[0]).concat(bad.length ? notes.map((n) => "(measured) " + n) : []) };
+document.getElementById("out").textContent = `${results.length - bad.length} / ${results.length} passed\n\n` +
+  results.map(([w, ok]) => (ok ? "  ok   " : "  FAIL ") + w).join("\n") + "\n\n" + notes.map((s) => "  · " + s).join("\n");
+</script>

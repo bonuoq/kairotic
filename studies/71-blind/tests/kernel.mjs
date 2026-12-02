@@ -28,14 +28,30 @@ export async function run() {
   is("wilson: 10 of 20 between 0.299 and 0.701", Math.abs(lo - 0.2993) < 1e-3 && Math.abs(hi - 0.7007) < 1e-3);
   const sc = Bl.score([{ variant: "all", correct: true, sure: true }, { variant: "all", correct: false }, { variant: "arch", correct: true }]);
   is("score: by variant and overall, the sure ones apart", sc.all.n === 2 && sc.all.found === 1 && sc.all.sure.found === 1 && sc.arch.rate === 1 && sc.overall.n === 3 && sc["no-tension"].n === 0);
+  // the five answers: Bach first, second, both, neither, or not known — and the controls (both sides Bach's, or the engine's)
+  const pair = { trial: { variant: "all" }, bachFirst: true }, bb = { trial: { kind: "bach-bach" }, control: true }, ee = { trial: { kind: "engine-engine" }, control: true };
+  const J = (it, a) => Bl.judgeAnswer(it, a);
+  is("judgeAnswer: a pair found, fooled, both, neither, not known (no verdict); a control right as both over Bach's two, neither over the engine's",
+     J(pair, "first").outcome === "found" && J(pair, "second").outcome === "fooled" && J(pair, "both").correct === false && J(pair, "unsure").correct === null &&
+     J(bb, "both").correct && J(bb, "second").outcome === "one" && J(ee, "neither").correct && !J(ee, "both").correct);
+  const s5 = Bl.score([{ variant: "all", outcome: "found", correct: true }, { variant: "all", outcome: "both", correct: false }, { variant: "all", outcome: "unsure", correct: null },
+                       { variant: "all", outcome: "fooled", correct: false }, { kind: "bach-bach", variant: "bach-bach", outcome: "both", correct: true }, { kind: "engine-engine", variant: "a+b", outcome: "one", correct: false }]);
+  is("score: the not known apart (found 1 of 3 decided), passed as Bach 2 of 3 (fooled or both), p on found against fooled; the controls counted apart",
+     s5.all.n === 4 && s5.all.decided === 3 && Math.abs(s5.all.rate - 1 / 3) < 1e-9 && Math.abs(s5.all.passes - 2 / 3) < 1e-9 && s5.all.p === 1 &&
+     s5.controls["bach-bach"].both === 1 && s5.controls["engine-engine"].one === 1 && !s5["a+b"]);
 
   // the deck, as it is kept
   const D = await json("../../_shared/chorales/deck.json");
-  const by = Object.fromEntries(Bl.VARIANTS.map((v) => [v, D.trials.filter((t) => t.variant === v)]));
+  const by = Object.fromEntries(D.variants.map((v) => [v, D.trials.filter((t) => t.variant === v)]));
   is(`the deck: ${D.trials.length} trials, ${D.perVariant} of each variant, every phrase once`,
-     Bl.VARIANTS.every((v) => by[v].length === D.perVariant) && new Set(D.trials.map((t) => t.phrase)).size === D.trials.length);
+     D.variants.every((v) => by[v].length === D.perVariant) && new Set(D.trials.map((t) => t.phrase)).size === D.trials.length);
   const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
-  is("... each bridge as long as Bach's phrase, from his first chord to his last, whole (the four voices as his)",
+  const whole = D.kind === "continuo";
+  if (whole) is("... a deck of whole phrases (Study 76): each as long as Bach's, his soprano throughout, on the phrases the tables were not counted on (every fifth chorale)",
+     D.trials.every((t) => { const B = t.bridge.satb, A = t.bach.satb; return B.length === A.length && B.every((c, u) => c[0] === A[u][0]) && Number(t.phrase.slice(4, 7)) % 5 === 0; }));
+  if (whole && D.unresolved) is(`... Bach's phrases whose quarters leave a dissonance unresolved (its resolution in the eighths the deck does not play) left out: ${D.unresolved.length}, listed, none in the deck`,
+     D.unresolved.length > 0 && D.unresolved.every((u) => u.phrase && u.why) && !D.trials.some((t) => D.unresolved.some((u) => u.phrase === t.phrase)));
+  else if (!whole) is("... each bridge as long as Bach's phrase, from his first chord to his last, whole (the four voices as his)",
      D.trials.every((t) => { const B = t.bridge.satb, A = t.bach.satb, n = A.length; return B.length === n && same(B[0], A[0]) && same(B[n - 1], A[n - 1]); }));
   // (the inner voices' moves, as often as Bach's: a note kept, a step, a 3rd, a 4th, wider)
   const motion = (key) => { const c = [0, 0, 0, 0, 0]; let n = 0; for (const t of D.trials) { const X = t[key].satb; for (const v of [1, 2]) for (let u = 1; u < X.length; u++) { const d = Math.abs(X[u][v] - X[u - 1][v]); c[d === 0 ? 0 : d <= 2 ? 1 : d <= 4 ? 2 : d === 5 ? 3 : 4]++; n++; } } return c.map((x) => (100 * x) / n); };
@@ -54,19 +70,46 @@ export async function run() {
   const DISS = new Set([1, 2, 5, 6, 10, 11]);
   const dis = (key) => { let ch = 0, cl = 0, u = 0; for (const t of D.trials) for (const c of t[key].satb) { u++; const iv = [0, 1, 2].map((v) => pc(c[v] - c[3])); if (iv.some((x) => DISS.has(x))) ch++; cl += iv.filter((x) => x === 1 || x === 11).length; } return [(100 * ch) / u, (100 * cl) / u]; };
   const [db, cb] = dis("bach"), [dr, cr] = dis("bridge");
-  is(`... and dissonate against the bass about as often as Bach's: ${dr.toFixed(1)}% of the chords (Bach ${db.toFixed(1)}%), a semitone's clash in ${cr.toFixed(1)} per 100 (Bach ${cb.toFixed(1)})`, Math.abs(dr - db) < 5 && cr < 2 * cb + 1);
+  // (a deck of whole phrases is measured, not held to it: its dissonances are the bass's own, still fewer than his)
+  if (!whole) is(`... and dissonate against the bass about as often as Bach's: ${dr.toFixed(1)}% of the chords (Bach ${db.toFixed(1)}%), a semitone's clash in ${cr.toFixed(1)} per 100 (Bach ${cb.toFixed(1)})`, Math.abs(dr - db) < 5 && cr < 2 * cb + 1);
   notes.push(`chords with a dissonance against the bass: bridges ${dr.toFixed(1)}%, Bach ${db.toFixed(1)}%; semitone clashes per 100 chords: ${cr.toFixed(1)}, Bach ${cb.toFixed(1)}`);
   is("... between the ends (Bach's, his voices crossing where they do) the inner voices between the soprano and the bass, in order (a unison allowed)",
-     D.trials.every((t) => t.bridge.satb.slice(1, -1).every(([s, a, tn, b]) => s >= a && a >= tn && tn >= b)));
-  const filled = Bl.VARIANTS.map((v) => `${v} ${D.tried[v].filled}/${D.tried[v].tried}`).join(", ");
-  is(`... the phrases tried and filled by bach-4, counted (${filled})`, Bl.VARIANTS.every((v) => D.tried[v].filled === D.perVariant && D.tried[v].tried >= D.perVariant));
+     D.trials.every((t) => t.bridge.satb.slice(whole ? 0 : 1, whole ? undefined : -1).every(([s, a, tn, b]) => s >= a && a >= tn && tn >= b)));
+  const filled = D.variants.map((v) => `${v} ${D.tried[v].filled}/${D.tried[v].tried}`).join(", ");
+  is(`... the phrases tried and filled by bach-4, counted (${filled})`, D.variants.every((v) => D.tried[v].filled === D.perVariant && D.tried[v].tried >= D.perVariant));
   notes.push(`the deck: phrases tried and filled by variant — ${filled}`);
   // a listening
   const S = Bl.sessionOf(D, { perVariant: 4, seed: 7 });
-  is("sessionOf: 20 trials, 4 of each variant, Bach first in some and second in others",
-     S.length === 20 && Bl.VARIANTS.every((v) => S.filter((x) => x.trial.variant === v).length === 4) && S.some((x) => x.bachFirst) && S.some((x) => !x.bachFirst));
+  const P4 = S.filter((x) => !x.control);
+  is(`sessionOf: ${4 * D.variants.length} trials, 4 of each variant, Bach first in some and second in others`,
+     P4.length === 4 * D.variants.length && D.variants.every((v) => P4.filter((x) => x.trial.variant === v).length === 4) && P4.some((x) => x.bachFirst) && P4.some((x) => !x.bachFirst));
+  if (D.controls && D.controls.length) {
+    const bbs = D.controls.filter((c) => c.kind === "bach-bach"), ees = D.controls.filter((c) => c.kind === "engine-engine"), inTrials = new Set(D.trials.map((t) => t.phrase));
+    const sig = (X) => X.slice(1).map((c, i) => c[0] - X[i][0]).join();
+    is(`the controls: ${bbs.length} of Bach's two harmonizations of one tune (the soprano the same, in one key), ${ees.length} of two of the engine's strategies; none on a trial's phrase`,
+       bbs.length > 0 && ees.length > 0 && bbs.every((c) => c.a.satb.length === c.b.satb.length && c.a.satb.every((x, t) => x[0] === c.b.satb[t][0]) && c.twin && c.twin.split("-")[0] !== c.phrase.split("-")[0]) &&
+       ees.every((c) => c.a.satb.every((x, t) => x[0] === c.b.satb[t][0]) && c.labels.length === 2) && D.controls.every((c) => !inTrials.has(c.phrase)) && new Set(D.controls.map((c) => c.phrase)).size === D.controls.length);
+    is("... no Bach–Bach control nearly the same on both sides: each twin apart from it in 40% or more of the inner and bass notes (Bach set some harmonizations twice)",
+       bbs.every((c) => Bl.apart(c.a.satb, c.b.satb) >= 0.4) && (await json("../../_shared/chorales/deck-eighths.json")).controls.filter((c) => c.kind === "bach-bach").every((c) => Bl.apart(c.a.satb, c.b.satb) >= 0.4));
+    const C = S.filter((x) => x.control);
+    is(`... a listening carries ${C.length} of them, one of each kind at least`, C.length === Math.max(2, Math.round(0.12 * 4 * D.variants.length)) && new Set(C.map((x) => x.trial.kind)).size === 2);
+  }
+  // the page imports this kernel under its version, so a phone's cache cannot keep an older one (#531, #533)
+  const page = await (typeof window !== "undefined" ? (await fetch(new URL("../index.html", import.meta.url))).text() : (await import("node:fs")).readFileSync(new URL("../index.html", import.meta.url), "utf8"));
+  is(`the page imports blind.mjs?v=${Bl.VERSION}, the kernel's version`, page.includes(`./kairotic/blind.mjs?v=${Bl.VERSION}"`));
+  // the deck with eighths (Study 63's diminish over our quarters, against Bach's own eighths)
+  const E = await json("../../_shared/chorales/deck-eighths.json");
+  const lineOK = (L, n) => ["soprano", "alto", "tenor", "bass"].every((v) => { let t = 0; for (const [on, , d] of L[v]) { if (Math.abs(on - t) > 1e-6) return false; t = on + d; } return Math.abs(t - n) < 1e-6; });
+  is(`the deck with eighths: ${E.trials.length} trials (${E.variants.join(", ")}), every phrase kept (none left out for the eighths), each side's four lines whole and in time, the soprano's Bach's own`,
+     E.eighths && !E.unresolved && E.trials.every((t) => { const n = t.bach.satb.length; return t.bach.lines && t.bridge.lines && lineOK(t.bach.lines, n) && lineOK(t.bridge.lines, n) &&
+       JSON.stringify(t.bridge.lines.soprano) === JSON.stringify(t.bach.lines.soprano); }));
+  const T3 = await json("../../_shared/chorales/deck-ternary.json");
+  is(`the deck of phrases in 3/4: ${T3.trials.length} trials (${T3.variants.join(", ")}), every one in a bar of three, with its eighths, each phrase once`,
+     T3.trials.length > 0 && T3.trials.every((t) => t.bach.lines && t.bridge.lines && t.strong.filter(Boolean).length > 0 && t.strong.findIndex(Boolean) >= 0) && new Set(T3.trials.map((t) => t.phrase)).size === T3.trials.length);
+  const ebass = E.trials.filter((t) => t.variant === "bach-bass");
+  is("... bach-bass with Bach's bass line too, eighths and all", ebass.length > 0 && ebass.every((t) => JSON.stringify(t.bridge.lines.bass) === JSON.stringify(t.bach.lines.bass)));
   const S2 = Bl.sessionOf(D, { perVariant: 4, seed: 7, done: new Set(S.map((x) => x.trial.id)) });
-  is("... the next one without the trials already heard", S2.length === 20 && S2.every((x) => !S.some((y) => y.trial.id === x.trial.id)));
+  is("... the next one without the trials already heard", S2.filter((x) => !x.control).length === 4 * D.variants.length && S2.every((x) => !S.some((y) => y.trial.id === x.trial.id)));
   return { results, notes };
 }
 

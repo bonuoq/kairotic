@@ -82,7 +82,7 @@ table.exam td.yes { color: var(--ok); } table.exam td.no { color: var(--ink-soft
 <main>
 <header>
   <h1>Study 74 · aoidos</h1>
-  <span class="sub">a poem sung syllable by syllable: the prosody of classical Greek as the rules of a melody, alone or as the dux of a canon (discussion #192)</span>
+  <span class="sub">a poem sung syllable by syllable: the prosody of classical Greek — and, through Study 77's engine, of Japanese — as the rules of a melody, alone or as the dux of a canon (discussions #192, #536)</span>
 </header>
 <div class="toolbar">
   <span class="tag">text</span>
@@ -90,12 +90,27 @@ table.exam td.yes { color: var(--ok); } table.exam td.no { color: var(--ink-soft
   <label>metre <select id="metre">
     <option value="hexameter">dactylic hexameter</option><option value="elegiac">elegiac couplet</option>
     <option value="pentameter">elegiac pentameter</option><option value="iambic-trimeter">iambic trimeter</option>
-    <option value="iambic-dimeter">iambic dimeter</option><option value="free">free</option></select></label>
-  <label>final <select id="tonic"><option>C</option><option>D</option><option selected>E</option><option>F</option><option>G</option><option>A</option><option>B</option></select></label>
-  <select id="mode" aria-label="the mode"><option value="dorian" selected>dorian</option><option value="phrygian">phrygian</option><option value="lydian">lydian</option><option value="mixolydian">mixolydian</option><option value="aeolian">aeolian</option><option value="ionian">ionian</option></select>
+    <option value="iambic-dimeter">iambic dimeter</option><option value="free">free</option><option value="seikilos">Seikilos's (12 chronoi a line)</option>
+    <option value="bekku" hidden>Bekku's eight slots a line</option><option value="morae" hidden>the morae as they are</option></select></label>
+  <label>pitch <select id="sys"><option value="church" selected>a church mode · 12-TET</option><option value="greek">a Greek tonos · in cents</option><option value="japanese">a Japanese scale (Koizumi's tetrachords) · in cents</option></select></label>
+  <span id="church-opts"><label>final <select id="tonic"><option>C</option><option>D</option><option selected>E</option><option>F</option><option>G</option><option>A</option><option>B</option></select></label>
+  <select id="mode" aria-label="the mode"><option value="dorian" selected>dorian</option><option value="phrygian">phrygian</option><option value="lydian">lydian</option><option value="mixolydian">mixolydian</option><option value="aeolian">aeolian</option><option value="ionian">ionian</option></select></span>
+  <span id="greek-opts" hidden>
+    <select id="tonos" aria-label="the tonos"></select>
+    <select id="genus" aria-label="the genus"><option value="diatonic" selected>diatonic</option><option value="chromatic">chromatic</option><option value="enharmonic">enharmonic</option><option value="diatonic chromatic">diatonic and chromatic</option></select>
+    <select id="shade" aria-label="whose tuning"><option value="aristoxenus" selected>Aristoxenus's tuning</option><option value="archytas">Archytas's ratios</option></select>
+    <label>final <select id="gfinal"></select></label>
+  </span>
+  <span id="japanese-opts" hidden>
+    <select id="jscale" aria-label="the scale"><option value="in" selected>in (miyako-bushi)</option><option value="yo">yo (ritsu)</option><option value="minyo">min'yō</option><option value="ryukyu">ryūkyū</option></select>
+    <label>on <select id="jtonic"><option>C</option><option>D</option><option selected>E</option><option>F</option><option>G</option><option>A</option><option>B</option></select></label>
+    <select id="jtuning" aria-label="the tuning"><option value="fifths" selected>pure fifths</option><option value="equal">equal temperament</option></select>
+  </span>
+  <label>notes a syllable <select id="melisma"><option value="1">1</option><option value="2">up to 2</option><option value="3" selected>up to 3</option></select></label>
+  <label>style <select id="style"><option value="engine" selected>the engine's</option><option value="greek">Greek (Mesomedes, the Delphic paeans)</option></select></label>
   <label><input type="checkbox" id="strict"> strict accent</label>
   <span class="tag">sung</span>
-  <select id="form" aria-label="alone or in canon"><option value="melody" selected>alone</option><option value="canon">in canon</option></select>
+  <select id="form" aria-label="alone or in canon"><option value="melody" selected>alone</option><option value="canon">in canon</option><option value="heterophony">with aulos · heterophony</option><option value="drone">with aulos · drone</option><option value="ison">with aulos · ison</option><option value="over">with aulos · drone, the voice over it</option><option value="bass">with aulos · ison as a bass</option></select>
   <span id="canon-opts" hidden>
     <label>comes <select id="k"><option value="-7" selected>an octave below</option><option value="-4">a 5th below</option><option value="-3">a 4th below</option><option value="7">an octave above</option><option value="4">a 5th above</option></select></label>
     <label>after <select id="d"><option value="2">2 beats</option><option value="4" selected>4 beats (a foot)</option><option value="6">6 beats</option><option value="8">8 beats</option></select></label>
@@ -103,6 +118,8 @@ table.exam td.yes { color: var(--ok); } table.exam td.no { color: var(--ink-soft
   </span>
   <label>temperature <input type="number" id="temp" min="0" max="3" step="0.1" value="0.5"></label>
   <button class="act primary" id="engine">the engine sings</button><button class="act" id="uniform">any valid one</button>
+  <button class="act" id="stele" hidden title="the melody of the stele (Pöhlmann–West, DAGM 23), an octave lower">the stele's melody</button>
+  <select id="timbre" aria-label="sung by"><option value="voice" selected>sung by the voice (Study 75)</option><option value="tone">a plain tone</option></select>
   <button class="act" id="play">▶ play</button><button class="act" id="export">export MEI</button>
   <span id="status">loading…</span>
 </div>
@@ -130,30 +147,61 @@ table.exam td.yes { color: var(--ok); } table.exam td.no { color: var(--ink-soft
   the accent settle some, the metre the rest), long by position before two consonants, and a long vowel before a vowel
   shortened (epic correption) — and their <b>accent</b>. The line is <b>scanned</b> in its metre (the hexameter's
   dactyls and spondees, with synizesis where the line needs it: Πηληϊάδεω), and the scansion is the <b>time</b>: a short
-  syllable a beat, a long one two, held over the beat (Study 41's tie), the line's last syllable to the end of its foot.
+  syllable a beat, a long one two, held over the beat (Study 41's tie), the line's last syllable to the end of its foot
+  — in <b>Seikilos's metre</b> every line twelve chronoi, the last syllable and then the longs from the end lengthened,
+  which is the stele's rhythm syllable by syllable. The melody is written <b>a beat at a time</b>: a syllable may be
+  sung on up to three notes (a <b>melisma</b>, by step or a 3rd, as Seikilos sings φαί on three).
   The melody is a voice of <code>@kairotic/rules</code> (<code>solve()</code>, counted exactly): its <b>hard rules</b>
   are every line's (the mode's ambitus, the start, Fux's melodic intervals, a leap turned, the end on the final by
   step), its <b>costs</b> the accent's — Greek's accent was a pitch, and the music that survives follows it: the voice
-  <b>rises to an acute</b>, the accented syllable is the <b>word's highest</b>, a <b>circumflex falls</b> on its long
-  syllable (two notes), <b>after the accent</b> the voice falls, after a grave it does not fall until the next accent —
+  <b>rises to an acute</b>, the accented syllable holds the <b>word's highest</b> note, a <b>circumflex falls</b>
+  within its syllable (on one note, half the cost), <b>after the accent</b> the voice falls, after a grave it does not fall until the next accent —
   weighed with <code>soft.mjs</code>'s melodic costs, the same as every engine's. <b>Strict</b> makes the peak and the
-  circumflex hard rules. <b>Imitable?</b> tries the melody as the dux of <code>cac imitation</code>: a melody sung alone
+  circumflex hard rules. <b>Imitable?</b> tries the melody as the dux of <code>cac imitation</code> (▶ hears it with the comes the engine chose): a melody sung alone
   almost never has a strict canon, but often imitation near it. <b>In canon</b> the dux is written together with its
   comes (canon.mjs's rules, <code>canon-2</code>): the singer chooses among the futuribles of the comes, as #192 first
   thought it — the dux sings the text, a new syllable a new note, the comes answers a foot later. Odyssey 1.1 in strict
-  canon at the octave below has 4285 such canons; Seikilos's song, 6522. Not yet: Seikilos's own melody as a test of the
-  accent rules, the poem's text under the notes in the MEI, the harmonization as a chorale.</p></section>
+  canon at the octave below has 4285 such canons; Seikilos's song, 6522. <b>The stele's melody</b> (Pöhlmann–West, DAGM 23) keeps every hard rule of the engine: it is one of the melodies
+  aoidos may sing; the engine would choose its note at 21 of its 48 beats. <b>With an aulos</b>, the double pipe that went with the voice: in <b>heterophony</b> it plays the melody
+  at once with its own deviations, within a 3rd (the two counted together under the counterpoint's rules, as Plato's
+  <i>Laws</i> describe the lyre doing what they would forbid the young); as a <b>drone</b>, the final held an octave
+  below; as an <b>ison</b> that follows the song, each line held on the note it ends on; <b>the voice over the drone</b>, written
+  against it, every strong beat a concord with it; and <b>the ison as a bass</b>, the voice and the ison written
+  together — the ison changing only where a line begins, on a fixed note of the system (a hestos, the frame of the
+  tetrachords) or the final, and ending on the final, the voice concording with it on every strong beat. <b>Pitch</b>: a church mode in 12-TET, or
+  <b>a Greek tonos</b> (<code>greek.mjs</code>) — the Immutable System of two octaves and its conjunct tetrachord in any
+  of the fifteen tonoi, diatonic, chromatic or enharmonic, in Aristoxenus's tuning or Archytas's ratios, heard in cents;
+  its notes counted by their place (the chromatic lichanos a step below the mese, a minor third away), its moves judged
+  by their size, the final any of its notes (Seikilos's is the Iastian's lichanos meson, e). There the canon, the
+  heterophony and the examiner follow the <b>Greek counterpoint</b>: the only concords the unison, the 4th, the 5th
+  and the octave, on every strong beat; a discord only passing, by step, on a weak one; parallel concords allowed (the
+  aulos with the voice, the octaves of the magadis). The aulos in heterophony keeps within a 4th of the voice and
+  near it by choice: mostly in unison, its deviations the exception. <b>The Greek
+  style</b> is learned from Mesomedes's hymns (DAGM 24, 25, 27) and the two Delphic paeans, Athenaios's and Limenios's
+  (DAGM 20, 21), read in their tonoi (<code>corpus.mjs</code>, <code>style.mjs</code>): the weights under which what they wrote is most likely —
+  leaps dear, a note struck again free (a recitation tone, up to eight times), a melisma dear, no turn asked after a 4th
+  or a 5th. Seikilos, which it has not seen, becomes more likely: the cheapest note at 26 of its 48 beats. Not yet: the
+  harmonization as a chorale.</p></section>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/scittle@0.7.30/dist/scittle.js" type="application/javascript"></script>
 <script>
 // The page (below, ClojureScript) is evaluated here so that an error arrives with its message; the kernel (plain JS)
-// is read first, as window.kairoticAoidos ({A: aoidos.mjs, X: export.mjs}).
+// is read first, as window.kairoticAoidos ({A: aoidos.mjs, X: export.mjs, K: seikilos.mjs, G: greek.mjs, V: Study 75's
+// voice — sing.mjs and the codes of its two faust~, compiled when it first sings —, J: Japanese — Study 77's prosody
+// engine on lang/ja.edn and its scales, systems/japanese.edn}).
 window.addEventListener("DOMContentLoaded", function () {
   function show(e) { var st = document.getElementById("status"); st.textContent = "Error: " + ((e && e.message) || e); st.style.color = "var(--error)"; console.error(e); }
-  Promise.all([import("./kairotic/aoidos.mjs"), import("./kairotic/export.mjs")]).then(function (ms) {
-    window.kairoticAoidos = { A: { ...ms[0] }, X: { ...ms[1] } };
-    try { scittle.core.eval_string(document.getElementById("page-cljs").textContent); } catch (e) { show(e); }
+  var dsp = function (f) { return fetch(new URL("../75-voice/kairotic/" + f, location.href)).then(function (r) { return r.text(); }); };
+  Promise.all([import("./kairotic/aoidos.mjs"), import("./kairotic/export.mjs"), import("./kairotic/seikilos.mjs"), import("./kairotic/greek.mjs"),
+               import("../75-voice/kairotic/sing.mjs"), dsp("voice.dsp"), dsp("noise.dsp"),
+               import("../77-haiku/kairotic/language.mjs"), import("../77-haiku/kairotic/prosody.mjs"), import("../77-haiku/kairotic/scales.mjs")]).then(function (ms) {
+    // (Japanese: Study 77's engine on its language file, and its scales by Koizumi's tetrachords)
+    return Promise.all([ms[7].loadLanguage(ms[7].languageUrl("ja")), ms[9].loadScales()]).then(function (ja) {
+      window.kairoticAoidos = { A: { ...ms[0] }, X: { ...ms[1] }, K: { ...ms[2] }, G: { ...ms[3] }, V: { sing: { ...ms[4] }, voiceDsp: ms[5], noiseDsp: ms[6] },
+                                J: { prosody: ms[8].prosodyOf(ja[0]), system: function (spec) { return ms[9].tetrachordSystem(ja[1], spec); } } };
+      try { scittle.core.eval_string(document.getElementById("page-cljs").textContent); } catch (e) { show(e); }
+    });
   }).catch(show);
 });
 </script>
@@ -167,12 +215,25 @@ window.addEventListener("DOMContentLoaded", function () {
 (def K (.-kairoticAoidos js/window))
 (def AO (.-A K))
 (def X (.-X K))
+(def GR (.-G K))
 (defn $ [id] (js/document.getElementById id))
 (defn esc [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace ">" "&gt;")))
 (defn status! [s] (set! (.-textContent ($ "status")) s))
 (defn val-of [id] (.-value ($ id)))
 
-(def TEXTS (js->clj (.-TEXTS AO) :keywordize-keys true))
+(def JA (.-J K))
+;; the texts: aoidos's Greek ones, and Bashō's haiku (Japanese: Study 77's engine, sung in a Japanese scale)
+(def TEXTS (assoc (js->clj (.-TEXTS AO) :keywordize-keys true)
+                  :haiku {:name "Bashō · furu ike ya (Japanese)" :lang "ja" :metre "bekku"
+                          :text "furu ike ya\nkawazu tobikomu\nmizu no oto"}))
+;; the language the text is read in: Greek, or Japanese (a text of the haiku's, or your own after it)
+(defonce LANG (atom "grc"))
+(defn ja? [] (= @LANG "ja"))
+(defn lang! [l]
+  (reset! LANG l)
+  ;; (the metres are the language's: Greek's feet, or Japanese readings)
+  (doseq [o (array-seq (.-options ($ "metre")))]
+    (set! (.-hidden o) (not= (contains? #{"bekku" "morae"} (.-value o)) (= l "ja")))))
 (def COUNT-MS 4000)
 
 ;; what is asked, what was counted and what was sung
@@ -181,13 +242,42 @@ window.addEventListener("DOMContentLoaded", function () {
 (defn metre-of [m] (if (= m "elegiac") #js ["hexameter" "pentameter"] m))
 (defn metre-name [m] (if (sequential? m) "elegiac" m))
 
+(defn greek? [] (= (val-of "sys") "greek"))
+(defn japanese? [] (= (val-of "sys") "japanese"))
+;; (a system in cents: a Greek tonos or a Japanese scale — its pitches written as MIDI numbers with their cents)
+(defn cents? [] (or (greek?) (japanese?)))
+(defn japanese-system [] (.system JA #js {:scale (val-of "jscale") :tonic (val-of "jtonic") :tuning (val-of "jtuning")}))
+(defn greek-spec [] {:tonos (val-of "tonos") :genera (str/split (val-of "genus") #" ") :shade (val-of "shade")})
+
 (defn spec []
   (let [form (val-of "form")]
-    (clj->js (cond-> {:text (val-of "text") :metre (metre-of (val-of "metre"))
-                      :key {:tonic (val-of "tonic") :mode (val-of "mode")} :strict (.-checked ($ "strict"))}
-               (= form "canon") (assoc :k (js/Number (val-of "k")) :d (js/Number (val-of "d")) :imitation (js/Number (val-of "imitation")))))))
+    (clj->js (cond-> {:text (val-of "text") :metre (metre-of (val-of "metre")) :strict (.-checked ($ "strict"))
+                      :melisma (js/Number (val-of "melisma"))}
+               (greek?) (assoc :system (greek-spec) :final (js/Number (val-of "gfinal")))
+               (japanese?) (assoc :system (japanese-system))
+               (not (cents?)) (assoc :key {:tonic (val-of "tonic") :mode (val-of "mode")})
+               (ja?) (assoc :prosody (.-prosody JA))
+               (= (val-of "style") "greek") (assoc :style "greek")
+               (= form "canon") (assoc :k (js/Number (val-of "k")) :d (js/Number (val-of "d")) :imitation (js/Number (val-of "imitation")))
+               (#{"heterophony" "drone" "ison" "over" "bass"} form) (assoc :practice form)))))
 
-(defn canon? [] (= (val-of "form") "canon"))
+;; two voices the engine writes together (a canon, or the voice and its aulos in heterophony); a held aulos (a drone, an
+;; ison) is drawn from the melody
+(defn canon? [] (contains? #{"canon" "heterophony" "bass"} (val-of "form")))
+(defn held? [] (contains? #{"drone" "ison" "over"} (val-of "form")))
+(defn aulos? [] (contains? #{"heterophony" "drone" "ison" "over" "bass"} (val-of "form")))
+
+;; the Greek system's controls: its finals named (a degree of the system, from the proslambanomenos to the nete
+;; hyperbolaion)
+(defn finals! []
+  (let [G0 (.greekSystem GR (clj->js (greek-spec))) cur (val-of "gfinal")]
+    (set! (.-innerHTML ($ "gfinal"))
+          (str/join (for [d (range -7 8)] (let [c (.at G0 d)] (str "<option value=\"" d "\">" (esc (.pitchName G0 c)) " · " (esc (.-name (.noteOf G0 c))) "</option>")))))
+    (set! (.-value ($ "gfinal")) (if (str/blank? cur) "0" cur))))
+(defn sys! []
+  (set! (.-hidden ($ "church-opts")) (cents?))
+  (set! (.-hidden ($ "greek-opts")) (not (greek?)))
+  (set! (.-hidden ($ "japanese-opts")) (not (japanese?))))
 
 ;; ───── reading and counting ─────
 (defn scansion! [made]
@@ -206,8 +296,8 @@ window.addEventListener("DOMContentLoaded", function () {
   (let [{:keys [made count ms other]} @S
         A (.-A made)]
     (set! (.-innerHTML ($ "counts"))
-          (str "<dt>" (if (canon?) "canons" "melodies") "</dt><dd id=\"total\">" (fmt count) "</dd>"
-               "<dt>notes</dt><dd>" (.-length (.-notes A)) " (" (.. A -plan -beats) " beats)</dd>"
+          (str "<dt>" (case (val-of "form") "canon" "canons" "heterophony" "voice and aulos" "bass" "voice and ison" "over" "melodies over the drone" "melodies") "</dt><dd id=\"total\">" (fmt count) "</dd>"
+               "<dt>syllables</dt><dd>" (.-length (.-syllables A)) " (" (.. A -plan -beats) " beats)</dd>"
                (when other (str "<dt>" (if (.-strict A) "free" "strict") "</dt><dd>" (fmt other) "</dd>"))
                "<dt>counted in</dt><dd>" ms " ms</dd>"))))
 
@@ -220,13 +310,17 @@ window.addEventListener("DOMContentLoaded", function () {
      (try
        (let [sp (spec)
              ;; (alone, the melody's own solver; in canon, the two voices' — each knows the melody as .A)
-             made (if (canon?) (.canonic AO sp) (let [a (.aoidos AO sp)] (set! (.-A a) a) a))
+             made (case (val-of "form")
+                    "canon" (.canonic AO sp)
+                    ("heterophony" "drone" "ison" "over" "bass") (.aulos AO sp)
+                    (let [a (.aoidos AO sp)] (set! (.-A a) a) a))
              t0 (js/performance.now)
              c (.countWithin made COUNT-MS)
              ms (js/Math.round (- (js/performance.now) t0))
-             other (when-not (canon?)
+             ;; (the other count, strict or free, for a melody alone: the voice over the drone has its own rule)
+             other (when (contains? #{"melody" "drone" "ison"} (val-of "form"))
                      (let [o (.aoidos AO (doto sp (aset "strict" (not (.-strict sp)))))] (.countWithin o 1500)))]
-         (swap! S assoc :made made :count c :ms ms :other other :sung nil)
+         (swap! S assoc :made made :count c :ms ms :other other :sung nil :stele false)
          (scansion! made)
          (counts!)
          (set! (.-innerHTML ($ "exam")) "")
@@ -248,25 +342,34 @@ window.addEventListener("DOMContentLoaded", function () {
                  (= how :uniform) (.sample made)
                  :else (.engine made #js {:temp temp}))
                (catch :default _ nil))]
-    (swap! S assoc :sung sung)
+    (swap! S assoc :sung sung :stele false)
     (status! (if sung "sung" "nothing found in time"))
     (render!)))
 
-(defn dux-notes
-  "The melody a code a note: alone, what solve() wrote; in canon, the dux's notes struck."
-  [made sung]
-  (if (canon?) (.melody made (.-dux sung)) sung))
+;; the melody a code a beat (alone what the engine wrote, in canon the dux), and its notes [{code at beats syl first}]
+(defn beats-of [sung] (if (canon?) (.-dux sung) sung))
+;; the second voice a code a beat: the comes, the aulos — or nil
+(defn comes-line [made sung] (cond (canon?) (vec (.-comes sung)) (held?) (vec (.comesOf made (beats-of sung))) :else nil))
+(defn notes-of [A sung] (vec (.notesOf A (beats-of sung))))
+;; a reading's rests (Bekku's slots not sung): aoidos keeps them out of the melody's beats, as restAfter on the unit
+;; before them; the page puts them back in time — rl, a melody beat's place in time (each rest before it added);
+;; span, a run of beats' start and end in time (not across the rest after its last); rests, [beat where it starts, beats]
+(defn rests-of [A] (vec (for [y (array-seq (.-syllables A)) :when (.-restAfter y)] [(+ (.-at y) (.-beats y)) (.-restAfter y)])))
+(defn real-of [A] (let [R (rests-of A)] (fn [b] (+ b (reduce + 0 (for [[e l] R :when (>= b e)] l))))))
+(defn span [rl at len] [(rl at) (inc (rl (+ at len -1)))])
+(defn time-of [A] (+ (.. A -plan -beats) (reduce + 0 (map second (rests-of A)))))
 
 ;; ───── drawing: a beat a column, a degree a row ─────
 (defn render! []
   (let [{:keys [made sung]} @S
         A (.-A made)
-        N (vec (.-notes A))
-        beats (.. A -plan -beats)
+        Y (vec (.-syllables A))
+        beats (time-of A)
+        rl (real-of A)
         deg (fn [c] (.deg A c))
-        U (when sung (vec (dux-notes made sung)))
-        C (when (and sung (canon?)) (vec (.-comes sung)))
-        degs (concat (when U (map deg U)) (when C (keep #(when (some? %) (deg %)) C)) [-1 8])
+        NS (when sung (notes-of A sung))
+        C (when sung (comes-line made sung))
+        degs (concat (when NS (map #(deg (.-code %)) NS)) (when C (keep #(when (some? %) (deg %)) C)) [-1 8])
         lo (apply min degs) hi (apply max degs)
         bw (max 14 (min 34 (/ 900 (max 1 beats))))
         X0 46 top 26 rowh 13
@@ -280,39 +383,50 @@ window.addEventListener("DOMContentLoaded", function () {
                     (when (and label (> (* bw len) 24)) (str "<text class=\"nname\" x=\"" (+ (x b) 3) "\" y=\"" (y d) "\">" (esc label) "</text>"))))
         svg (str
              ;; the strong beats, the beats, the lines' ends
-             (str/join (for [n N :when (.-strong n)] (str "<rect class=\"strong\" x=\"" (x (.-at n)) "\" y=\"" (- top 10) "\" width=\"" (* bw 2) "\" height=\"" (+ (- bot top) 20) "\"/>")))
+             (str/join (for [n Y :when (.-strong n)] (str "<rect class=\"strong\" x=\"" (x (rl (.-at n))) "\" y=\"" (- top 10) "\" width=\"" (* bw 2) "\" height=\"" (+ (- bot top) 20) "\"/>")))
              (str/join (for [b (range (inc beats))] (str "<line class=\"beat\" x1=\"" (x b) "\" x2=\"" (x b) "\" y1=\"" (- top 10) "\" y2=\"" (+ bot 10) "\"/>")))
-             (str/join (for [n N :when (.-lineEnd n)] (let [e (+ (.-at n) (.-beats n))] (str "<line class=\"lineend\" x1=\"" (x e) "\" x2=\"" (x e) "\" y1=\"" (- top 14) "\" y2=\"" (+ bot 56) "\"/>"))))
+             (str/join (for [n Y :when (.-lineEnd n)] (let [e (rl (+ (.-at n) (.-beats n)))] (str "<line class=\"lineend\" x1=\"" (x e) "\" x2=\"" (x e) "\" y1=\"" (- top 14) "\" y2=\"" (+ bot 56) "\"/>"))))
              ;; the final and its octave
-             (str/join (for [d [0 7 -7] :when (<= lo d hi)] (str "<line class=\"final\" x1=\"" X0 "\" x2=\"" (x beats) "\" y1=\"" (y d) "\" y2=\"" (y d) "\"/><text class=\"lab\" x=\"4\" y=\"" (+ (y d) 3) "\">" (esc (.name A (.at (.-S A) d))) "</text>")))
-             ;; the comes, then the dux
+             (str/join (for [d [0 7 -7] :when (<= lo d hi) :let [lab (try (.name A (.at (.-S A) d)) (catch :default _ nil))] :when lab]
+                         (str "<line class=\"final\" x1=\"" X0 "\" x2=\"" (x beats) "\" y1=\"" (y d) "\" y2=\"" (y d) "\"/><text class=\"lab\" x=\"4\" y=\"" (+ (y d) 3) "\">" (esc lab) "</text>")))
+             ;; the comes, then the dux (a melisma: several notes over one syllable)
              (when C
                (str/join (for [[b c] (map-indexed vector C) :when (and (some? c) (or (zero? b) (not= c (nth C (dec b)))))]
-                           (let [len (count (take-while #(= % c) (drop b C)))] (rect "comes" b len (deg c) nil)))))
-             (when U
-               (str/join (for [[i n] (map-indexed vector N)] (rect "dux" (.-at n) (.-beats n) (deg (nth U i)) (.name A (nth U i))))))
+                           (let [len (count (take-while #(= % c) (drop b C))) [s0 s1] (span rl b len)] (rect "comes" s0 (- s1 s0) (deg c) nil)))))
+             (when NS
+               (str/join (for [n NS] (let [[s0 s1] (span rl (.-at n) (.-beats n))] (rect "dux" s0 (- s1 s0) (deg (.-code n)) (.name A (.-code n)))))))
              ;; the syllables, their accent, their quantity
-             (str/join (for [n N :when (seq (.-text n))]
-                         (let [acc (.-accent n) xb (x (.-at n))]
-                           (str "<text class=\"syl" (when (#{"acute" "circumflex"} acc) " acc") "\" x=\"" (+ xb 2) "\" y=\"" (+ bot 30) "\">" (esc (.-text n)) "</text>"
-                                "<text class=\"qty\" x=\"" (+ xb (/ (* bw (if (= (.-q n) "long") 2 1)) 2)) "\" y=\"" (+ bot 48) "\">" (if (= (.-q n) "long") "–" "⏑") "</text>"))))
-             (str "<text class=\"lab\" x=\"4\" y=\"" (+ bot 30) "\">text</text><text class=\"lab\" x=\"4\" y=\"" (+ bot 48) "\">metre</text>"))]
+             (str/join (for [n Y]
+                         (let [acc (.-accent n) xb (x (rl (.-at n)))]
+                           (str "<text class=\"syl" (when (#{"acute" "circumflex" "kernel" "rise-kernel"} acc) " acc") "\" x=\"" (+ xb 2) "\" y=\"" (+ bot 30) "\">" (esc (.-text n)) "</text>"
+                                ;; (Greek: the quantity; Japanese: each mora's pitch in Tokyo's pattern, H or L, ꜜ its kernel)
+                                "<text class=\"qty\" x=\"" (+ xb (/ (* bw (.-beats n)) 2)) "\" y=\"" (+ bot 48) "\">"
+                                (cond (= (.-q n) "long") "–" (= (.-q n) "mora") (str (or (.-pitch n) "?") (when (#{"kernel" "rise-kernel"} acc) "ꜜ")) :else "⏑") "</text>"))))
+             (str "<text class=\"lab\" x=\"4\" y=\"" (+ bot 30) "\">text</text><text class=\"lab\" x=\"4\" y=\"" (+ bot 48) "\">" (if (ja?) "pitch" "metre") "</text>"))]
     (doto ($ "sheet") (.setAttribute "width" W) (.setAttribute "height" H) (.setAttribute "viewBox" (str "0 0 " W " " H)))
     (set! (.-innerHTML ($ "sheet")) svg)
-    (set! (.-textContent ($ "sheet-sub")) (if (canon?) "the dux (red) sings the text, the comes (blue) answers · a beat a column" "a beat a column, the strong beats shaded"))
+    (set! (.-textContent ($ "sheet-sub")) (cond (aulos?) "the voice (red) sings the text, the aulos (blue) goes with it · a beat a column" (canon?) "the dux (red) sings the text, the comes (blue) answers · a beat a column" :else "a beat a column, the strong beats shaded"))
     (set! (.-disabled ($ "play")) (nil? sung))
     (set! (.-disabled ($ "export")) (nil? sung))
-    (set! (.-disabled ($ "examine")) (or (nil? sung) (canon?)))
+    (set! (.-disabled ($ "examine")) (or (nil? sung) (not= (val-of "form") "melody")))
+    (set! (.-hidden ($ "stele")) (not (and (not (canon?)) (= (val-of "metre") "seikilos")
+                                           (if (greek?) (= (val-of "tonos") "iastian") (and (= (val-of "tonic") "E") (= (val-of "mode") "dorian")))
+                                           (= (str/replace (val-of "text") #"\s+" " ") (str/replace (.-TEXT (.-K K)) #"\s+" " ")))))
     (set! (.-innerHTML ($ "report"))
-          (if-not U ""
-            (let [R (js->clj (.accentReport A (clj->js U))) sh (.shape A (clj->js U))
+          (if-not NS ""
+            (let [U (beats-of sung)
+                  R (js->clj (.accentReport A U)) sh (.shape A U)
                   part (fn [id label] (let [[k n] (get R id)] (str label " <b>" k "/" n "</b>")))
-                  why (if (canon?) (.judge made (.-dux sung) (.-comes sung)) (.judge made sung))]
-              (str (if why (str "✗ " (esc why)) "✓ every rule kept") " · "
-                   (str/join " · " [(part "acute-rise" "rises to the acute") (part "peak" "the accent the word's highest")
-                                    (part "circumflex-fall" "a circumflex falls") (part "after-accent" "falls after the accent")])
-                   " · steps " (js/Math.round (* 100 (.-steps sh))) "%<br>"
-                   (str/join " " (map (fn [n c] (str (esc (if (seq (.-text n)) (.-text n) "~")) ":" (esc (.name A c)))) N U))))))))
+                  why (if (canon?) (.judge made (.-dux sung) (.-comes sung)) (.judge made sung))
+                  by-syl (group-by #(.-syl %) NS)]
+              (str (when (:stele @S) "the stele's melody · ")
+                   (if why (str "✗ " (esc why)) "✓ every rule kept") " · "
+                   (str/join " · " (if (ja?)
+                                     [(part "acute-rise" "rises where the word's pitch rises") (part "peak" "the kernel the word's highest") (part "after-accent" "falls after the kernel")]
+                                     [(part "acute-rise" "rises to the acute") (part "peak" "the accent the word's highest")
+                                      (part "circumflex-fall" "a circumflex falls") (part "after-accent" "falls after the accent") (part "grave" "no fall after a grave")]))
+                   " · melismas <b>" (.melismas A U) "</b> · steps " (js/Math.round (* 100 (.-steps sh))) "%<br>"
+                   (str/join " " (map-indexed (fn [i y] (str (esc (.-text y)) ":" (str/join "–" (map #(esc (.name A (.-code %))) (get by-syl i))))) Y))))))))
 
 ;; ───── imitable? ─────
 (defn examine! []
@@ -323,11 +437,12 @@ window.addEventListener("DOMContentLoaded", function () {
        (fn []
          (let [E (.examine AO made sung #js {:degrees #js [1 0.6 0.3] :ks #js [-7 -4 -3 7] :ds #js [2 4] :ms 600})
                kname {-7 "an octave below" -4 "a 5th below" -3 "a 4th below" 7 "an octave above"}]
+           (swap! S assoc :exam E)
            (set! (.-innerHTML ($ "exam"))
-                 (str "<table class=\"exam\"><tr><th>imitation</th><th>the comes</th><th>after</th><th>how many</th><th>the engine's comes</th></tr>"
-                      (str/join (for [e E]
+                 (str "<table class=\"exam\"><tr><th></th><th>imitation</th><th>the comes</th><th>after</th><th>how many</th><th>the engine's comes</th></tr>"
+                      (str/join (for [[i e] (map-indexed vector E)]
                                   (let [c (.-comes e)]
-                                    (str "<tr><td>" (.-imitation e) "</td><td>" (kname (.-k e)) "</td><td>" (.-d e) " beats</td>"
+                                    (str "<tr><td>" (if (.-sound e) (str "<button class=\"act\" data-row=\"" i "\" title=\"hear the melody with this comes\">▶</button>") "") "</td><td>" (.-imitation e) "</td><td>" (kname (.-k e)) "</td><td>" (.-d e) " beats</td>"
                                          "<td class=\"" (if (and (some? c) (pos? (js/Number c))) "yes" "no") "\">" (if (nil? c) "too long to count" (.toLocaleString c "en")) "</td>"
                                          "<td>" (if (.-engine e) (esc (str/join " " (map #(or % "·") (.-engine e)))) "") "</td></tr>"))))
                       "</table>"))
@@ -335,75 +450,196 @@ window.addEventListener("DOMContentLoaded", function () {
        20))))
 
 ;; ───── sound ─────
+;; The melody sung by Study 75's voice (its two faust~, compiled the first time): its notes with their syllables and
+;; their pitches as the system has them (a Greek tonos's cents too), the pronunciation the text's age asks for (Koine
+;; for Seikilos's stele, Attic for Homer); the comes or the aulos played with it, as before. Or a plain tone.
+(def VO (.-V K))
 (defonce ctx (atom nil))
-(defn play! []
-  (let [{:keys [made sung]} @S]
-    (when sung
-      (let [ac (or @ctx (reset! ctx (js/AudioContext.))) A (.-A made) beat 0.26 t0 (+ (.-currentTime ac) 0.1)
-            tone (fn [hz s e g0]
-                   (let [o (.createOscillator ac) g (.createGain ac)]
-                     (set! (.-type o) "triangle") (set! (.. o -frequency -value) hz)
-                     (.setValueAtTime (.-gain g) 0 s) (.linearRampToValueAtTime (.-gain g) g0 (+ s 0.02)) (.setTargetAtTime (.-gain g) 0 (- e 0.04) 0.03)
-                     (.connect (.connect o g) (.-destination ac)) (.start o s) (.stop o (+ e 0.3))))
-            N (vec (.-notes A)) U (vec (dux-notes made sung))]
-        (doseq [[i n] (map-indexed vector N)]
-          (tone (.hz A (nth U i)) (+ t0 (* beat (.-at n))) (+ t0 (* beat (+ (.-at n) (.-beats n)))) 0.12))
-        (when (canon?)
-          (let [C (vec (.-comes sung))]
-            (doseq [[b c] (map-indexed vector C) :when (and (some? c) (or (zero? b) (not= c (nth C (dec b)))))]
-              (let [len (count (take-while #(= % c) (drop b C)))]
-                (tone (.hz A c) (+ t0 (* beat b)) (+ t0 (* beat (+ b len))) 0.08)))))))))
+(defonce voice (atom nil))     ; the compiled voice: a promise
+(defonce voiced (atom nil))    ; what it last sang, for the tests
+(defn compiled-voice []
+  (or @voice
+      (reset! voice (-> (.voices (.-sing VO) (.-voiceDsp VO) (.-noiseDsp VO))
+                        (.catch (fn [e] (reset! voice nil) (throw e)))))))
+(defn pron-of [text-id] (if (#{"seikilos" "stele"} text-id) "koine" "attic"))
+(defn voice-notes [A sung beat]
+  (let [rl (real-of A)]
+    (into-array (for [n (array-seq (.lyricNotesOf A (beats-of sung))) :let [[s0 s1] (span rl (.-at n) (.-beats n))]]
+                  #js {:t (* beat s0) :dur (* beat (- s1 s0)) :midi (.midi A (.-code n)) :syl (if (.-first n) (.-text n) "")}))))
 
-;; ───── export: the melody (and its comes) as MEI for the app; the text and the scansion in its extMeta ─────
+(defn play! []
+  (let [{:keys [made sung text-id]} @S]
+    (when sung
+      (let [ac (or @ctx (reset! ctx (js/AudioContext.))) A (.-A made) beat 0.26 rl (real-of A)
+            ;; (Japanese is not sung by the voice yet — Study 77's step 6 —: a plain tone)
+            by-voice (and (= "voice" (val-of "timbre")) (not (ja?)))
+            ;; (the aulos a reed: a sawtooth through a low-pass, a slow vibrato)
+            tone (fn [hz s e g0 reed]
+                   (let [o (.createOscillator ac) g (.createGain ac) f (.createBiquadFilter ac)]
+                     (set! (.-type o) (if reed "sawtooth" "triangle")) (set! (.. o -frequency -value) hz)
+                     (set! (.-type f) "lowpass") (set! (.. f -frequency -value) (if reed 1600 8000)) (set! (.. f -Q -value) (if reed 4 0.7))
+                     (when reed
+                       (let [l (.createOscillator ac) lg (.createGain ac)]
+                         (set! (.. l -frequency -value) 5.5) (set! (.. lg -gain -value) (* hz 0.004))
+                         (.connect (.connect l lg) (.-frequency o)) (.start l s) (.stop l (+ e 0.3))))
+                     (.setValueAtTime (.-gain g) 0 s) (.linearRampToValueAtTime (.-gain g) g0 (+ s 0.02)) (.setTargetAtTime (.-gain g) 0 (- e 0.04) 0.03)
+                     (.connect (.connect (.connect o f) g) (.-destination ac)) (.start o s) (.stop o (+ e 0.3))))
+            others (fn [t0]
+                     (when-let [C (comes-line made sung)]
+                       (doseq [[b c] (map-indexed vector C) :when (and (some? c) (or (zero? b) (not= c (nth C (dec b)))))]
+                         (let [len (count (take-while #(= % c) (drop b C))) [s0 s1] (span rl b len)]
+                           (tone (.hz A c) (+ t0 (* beat s0)) (+ t0 (* beat s1)) (if (aulos?) 0.05 0.08) (aulos?))))))]
+        (if-not by-voice
+          (let [t0 (+ (.-currentTime ac) 0.1)]
+            (doseq [n (notes-of A sung) :let [[s0 s1] (span rl (.-at n) (.-beats n))]]
+              (tone (.hz A (.-code n)) (+ t0 (* beat s0)) (+ t0 (* beat s1)) 0.12 false))
+            (others t0)
+            (js/Promise.resolve nil))
+          (do (status! "the voice: compiling its two faust~…")
+              (-> (compiled-voice)
+                  (.then (fn [V]
+                           (let [notes (voice-notes A sung beat)
+                                 r (.sing (.-sing VO) V notes #js {:pron (pron-of text-id) :size 1.1 :noise 0.8})
+                                 y (.-sound r) off (.. r -curves -offset)
+                                 b (.createBuffer ac 1 (.-length y) (.. VO -sing -SR)) src (.createBufferSource ac)
+                                 ;; (the voice's first consonants come before the beat: its buffer starts that much earlier)
+                                 t0 (+ (.-currentTime ac) 0.1 off)]
+                             (.copyToChannel b y 0) (set! (.-buffer src) b)
+                             (let [g (.createGain ac)] (set! (.. g -gain -value) (if (comes-line made sung) 0.7 0.9))
+                               (.connect (.connect src g) (.-destination ac)))
+                             (.start src (- t0 off))
+                             (others t0)
+                             (reset! voiced #js {:notes notes :pron (pron-of text-id) :seconds (/ (.-length y) (.. VO -sing -SR))})
+                             (status! (str "sung by the voice (" (pron-of text-id) ")"))
+                             @voiced)))
+                  (.catch (fn [e] (status! (str "the voice could not sing: " (.-message e))) nil)))))))))
+
+;; an examiner's row heard: the melody and the comes the engine chose for it, a unit a beat (the dux struck where its
+;; syllables begin, the comes a note held while its pitch stays)
+(defn hz-of [m] (* 440 (js/Math.pow 2 (/ (- m 69) 12))))
+(defn play-exam! [i]
+  (when-let [snd (some-> (:exam @S) (aget i) (.-sound))]
+    (let [ac (or @ctx (reset! ctx (js/AudioContext.))) beat 0.26 t0 (+ (.-currentTime ac) 0.1)
+          tone (fn [m s e g0]
+                 (let [o (.createOscillator ac) g (.createGain ac)]
+                   (set! (.-type o) "triangle") (set! (.. o -frequency -value) (hz-of m))
+                   (.setValueAtTime (.-gain g) 0 s) (.linearRampToValueAtTime (.-gain g) g0 (+ s 0.02)) (.setTargetAtTime (.-gain g) 0 (- e 0.04) 0.03)
+                   (.connect (.connect o g) (.-destination ac)) (.start o s) (.stop o (+ e 0.3))))
+          voice (fn [V struck? g0]
+                  (let [n (count V)]
+                    (doseq [b (range n) :let [m (nth V b)] :when (and (some? m) (struck? b))]
+                      (let [e (or (first (filter #(or (struck? %) (not= (nth V %) m)) (range (inc b) n))) n)]
+                        (tone m (+ t0 (* beat b)) (+ t0 (* beat e)) g0)))))
+          D (vec (.-dux snd)) DS (vec (.-duxStruck snd)) C (vec (.-comes snd))]
+      (voice D (fn [b] (nth DS b)) 0.12)
+      (voice C (fn [b] (or (zero? b) (not= (nth C b) (nth C (dec b))))) 0.08)
+      (status! "playing the imitation"))))
+
+;; ───── export: the melody (and its comes) as MEI for the app, the dux with its syllables under it; the text and the
+;;       scansion in its extMeta ─────
 (defn export! []
   (let [{:keys [made sung]} @S]
     (when sung
-      (let [A (.-A made) N (vec (.-notes A)) U (vec (dux-notes made sung))
+      (let [A (.-A made) Y (vec (.-syllables A))
             nm (fn [c] (.plain X (.name A c)))
-            dux (clj->js (map (fn [n c] {:name (nm c) :units (.-beats n)}) N U))
-            comes (when (canon?) (.fromUnits X (clj->js (map #(when (some? %) (nm %)) (.-comes sung)))))
+            ;; (a Greek system's pitch is its own, in cents: written as its MIDI number, the nearest name and the Hz kept)
+            pitch (fn [c] (if (cents?) {:midi (.midi A c)} {:name (nm c)}))
+            ;; the dux sings the text: each syllable on the first note of its melisma, its place in its word
+            ;; (a reading's rests: after the last note of the unit they follow, in each voice)
+            LN (vec (.lyricNotesOf A (beats-of sung)))
+            rest-after (fn [i] (let [n (nth LN i) nx (get LN (inc i))]
+                                 (when (or (nil? nx) (not= (.-syl nx) (.-syl n))) (.-restAfter (nth Y (.-syl n))))))
+            dux (clj->js (mapcat (fn [i n] (cond-> [(cond-> (assoc (pitch (.-code n)) :units (.-beats n))
+                                                       (.-text n) (assoc :syl (.-text n))
+                                                       (.-wordpos n) (assoc :wordpos (.-wordpos n)))]
+                                              (rest-after i) (conj {:name nil :units (rest-after i)})))
+                                 (range) LN))
+            ends (into {} (for [[e l] (rests-of A)] [(dec e) l]))
+            comes (when-let [C (comes-line made sung)]
+                    (.fromUnits X (clj->js (mapcat (fn [b c] (cons (when (some? c) (if (cents?) (pitch c) (nm c))) (repeat (get ends b 0) nil)))
+                                                   (range) C))))
             m (val-of "metre")
-            first-strong (or (some #(when (.-strong %) (.-at %)) N) 0)
-            title (str (:name (get TEXTS (keyword (:text-id @S))) "a poem") " · " (if (canon?) "in canon" "sung"))
-            x (.exportMei X (clj->js {:title title :source "Kairotic Study 74 · aoidos" :key {:tonic (val-of "tonic") :mode (val-of "mode")}
-                                     :unitDen 8 :unitsPerBar (if (= m "free") 6 (if (str/starts-with? m "iambic") 6 4)) :pickup first-strong
+            first-strong (or (some #(when (.-strong %) (.-at %)) Y) 0)
+            title (str (:name (get TEXTS (keyword (:text-id @S))) "a poem") " · " (case (val-of "form") "canon" "in canon" "melody" "sung" (str "with aulos (" (val-of "form") ")")))
+            x (.exportMei X (clj->js {:title title :source "Kairotic Study 74 · aoidos" :key (if (cents?) {:tonic "C"} {:tonic (val-of "tonic") :mode (val-of "mode")})
+                                     :unitDen 8 :unitsPerBar (cond (#{"bekku" "morae"} m) 8 (#{"free" "seikilos"} m) 6 (str/starts-with? m "iambic") 6 :else 4) :pickup first-strong
                                      :voices (cond-> [{:label "dux" :notes (js->clj dux :keywordize-keys true)}]
-                                               comes (conj {:label "comes" :notes (js->clj comes :keywordize-keys true)}))
+                                               comes (conj {:label (if (aulos?) "aulos" "comes") :notes (js->clj comes :keywordize-keys true)}))
                                      :root {:study "74 · aoidos" :text (val-of "text") :metre m
                                             :scansion (map #(.-scansion %) (.. A -plan -lines))
-                                            :syllables (map #(.-text %) N) :strict (.-strict A)}}))]
+                                            :syllables (map #(.-text %) Y) :strict (.-strict A) :stele (boolean (:stele @S))
+                                            :language @LANG
+                                            :system (cond (greek?) (assoc (greek-spec) :final (js/Number (val-of "gfinal")))
+                                                          (japanese?) {:scale (val-of "jscale") :tonic (val-of "jtonic") :tuning (val-of "jtuning")})}}))]
         (.then (.offer X x) status!)))))
+
+;; the stele's own melody (seikilos.mjs: Pöhlmann–West, DAGM 23), as a melody of the engine — in a church mode an
+;; octave lower, in the Iastian as the stele has it; a code a beat
+(defn stele! []
+  (let [{:keys [made]} @S A (.-A made) codes (vec (.-codes A)) KK (.-K K) shift (if (greek?) 0 -12)
+        U (vec (for [line (.-SONG KK) [_ signs] line [g c] signs _ (range c)]
+                 (first (filter #(< (js/Math.abs (- (.midi A %) (+ (aget (.-MIDI KK) g) shift))) 0.3) codes))))]
+    (when (every? some? U)
+      (swap! S assoc :sung (clj->js U) :stele true)
+      (status! "the stele's melody")
+      (render!))))
 
 ;; ───── the controls ─────
 (defn load-text! [id]
   (when-let [t (get TEXTS (keyword id))]
+    (lang! (or (:lang t) "grc"))
     (set! (.-value ($ "text")) (:text t))
+    ;; (Japanese sung in a Japanese scale, Greek leaves one)
+    (cond (ja?) (set! (.-value ($ "sys")) "japanese")
+          (japanese?) (set! (.-value ($ "sys")) "church"))
+    (sys!)
     (set! (.-value ($ "metre")) (if (sequential? (:metre t)) "elegiac" (:metre t)))
-    (set! (.-value ($ "tonic")) (get-in t [:key :tonic]))
-    (set! (.-value ($ "mode")) (get-in t [:key :mode])))
+    (when-let [k (:key t)]
+      (set! (.-value ($ "tonic")) (:tonic k))
+      (set! (.-value ($ "mode")) (:mode k)))
+    ;; (a text with a Greek system of its own: Seikilos's Iastian, his final e)
+    (when-let [g (:system t)]
+      (set! (.-value ($ "tonos")) (:tonos g))
+      (set! (.-value ($ "genus")) (str/join " " (:genera g)))
+      (set! (.-value ($ "gfinal")) "")
+      (finals!)
+      (set! (.-value ($ "gfinal")) (str (or (:final t) 0)))))
   (swap! S assoc :text-id id))
 
 (set! (.-innerHTML ($ "text-id"))
       (str (str/join (for [[k t] TEXTS] (str "<option value=\"" (name k) "\">" (esc (:name t)) "</option>")))
            "<option value=\"own\">your own text</option>"))
+(set! (.-innerHTML ($ "tonos")) (str/join (for [k (js/Object.keys (.-TONOI GR))] (str "<option value=\"" k "\">" k "</option>"))))
+(set! (.-value ($ "tonos")) "lydian")
+(finals!)
 (set! (.-value ($ "text-id")) "odyssey")
 (load-text! "odyssey")
 
 (.addEventListener ($ "text-id") "change" (fn [_] (load-text! (val-of "text-id")) (rebuild!)))
-(.addEventListener ($ "form") "change" (fn [_] (set! (.-hidden ($ "canon-opts")) (not (canon?))) (rebuild!)))
-(doseq [id ["metre" "tonic" "mode" "strict" "k" "d" "imitation"]] (.addEventListener ($ id) "change" (fn [_] (rebuild!))))
+(.addEventListener ($ "form") "change" (fn [_] (set! (.-hidden ($ "canon-opts")) (not= (val-of "form") "canon")) (rebuild!)))
+(.addEventListener ($ "sys") "change" (fn [_] (sys!) (rebuild!)))
+(doseq [id ["tonos" "genus" "shade"]] (.addEventListener ($ id) "change" (fn [_] (finals!) (rebuild!))))
+(doseq [id ["metre" "tonic" "mode" "gfinal" "strict" "melisma" "style" "k" "d" "imitation" "jscale" "jtonic" "jtuning"]] (.addEventListener ($ id) "change" (fn [_] (rebuild!))))
 (.addEventListener ($ "text") "input" (fn [_] (when-not (= (val-of "text-id") "own") (set! (.-value ($ "text-id")) "own") (swap! S assoc :text-id "own"))))
 (.addEventListener ($ "read") "click" (fn [_] (rebuild!)))
 (.addEventListener ($ "engine") "click" (fn [_] (sing! :engine)))
 (.addEventListener ($ "uniform") "click" (fn [_] (sing! :uniform)))
+(.addEventListener ($ "stele") "click" (fn [_] (stele!)))
 (.addEventListener ($ "examine") "click" (fn [_] (examine!)))
+(.addEventListener ($ "exam") "click" (fn [ev] (when-let [b (.closest (.-target ev) "button[data-row]")] (play-exam! (js/Number (.getAttribute b "data-row"))))))
 (.addEventListener ($ "play") "click" (fn [_] (play!)))
 (.addEventListener ($ "export") "click" (fn [_] (export!)))
 
 ;; for the page's tests
 (set! (.-kairoticAoidosPage js/window)
-      #js {:state (fn [] (clj->js (select-keys @S [:text-id :count]))) :rebuild rebuild! :sing sing! :examine examine!
-           :set (fn [id form] (set! (.-value ($ "text-id")) id) (load-text! id) (set! (.-value ($ "form")) form) (set! (.-hidden ($ "canon-opts")) (not (canon?))) (rebuild!))})
+      #js {:state (fn [] (clj->js (select-keys @S [:text-id :count :stele]))) :rebuild rebuild! :sing sing! :examine examine! :stele stele!
+           :play play! :voiced (fn [] @voiced)
+           :lyricNotes (fn [] (let [{:keys [made sung]} @S] (when sung (.lyricNotesOf (.-A made) (beats-of sung)))))
+           :midiOf (fn [c] (.midi (.-A (:made @S)) c))
+           :greek (fn [on] (set! (.-value ($ "sys")) (if on "greek" "church")) (sys!))
+           :system (fn [v] (set! (.-value ($ "sys")) v) (sys!))
+           :language (fn [] @LANG)
+           :set (fn [id form] (set! (.-value ($ "text-id")) id) (load-text! id) (set! (.-value ($ "form")) form) (set! (.-hidden ($ "canon-opts")) (not= form "canon")) (rebuild!))})
 
 (rebuild!)
 </script>

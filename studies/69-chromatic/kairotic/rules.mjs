@@ -15,6 +15,7 @@
 import { mod, sign, keyOf, codeOf3, codeDegree, codeAlter, localOf, localNote, FIG_CLASS, CLASS_FIG, isDominant, degreeOf, degreeIn, codeOf, parseKey, guessKey } from "./tonal.mjs";
 import { melodicParts, verticalParts, total, choose, temperature, defaultWeights } from "./soft.mjs";
 import { functionOf, grammarErrors } from "./functions.mjs";
+import { roleCost, chordOfIntervals, bassMoveOf, moveClassOf, turnCost, lineCost, BACH_SPACING, dissonanceMapCost, beatOf3, beat3Cost, moveBeat3Cost } from "./continuo.mjs";
 
 // ─── a time limit for the count ───
 // The exact count runs where it is asked — in a page, on its only thread —, and a long bass without figures in four
@@ -270,17 +271,23 @@ export const RULES = {
     } }),
 
   /** line · in minor ⑥ and ⑦ go up raised and down natural; the raised ⑥ goes on up to the raised ⑦ (not over a bass rising through them). */
-  "melodic-minor": (w) => ({ id: "melodic-minor", lookback: 1,
+  // (bach: where the chord the voice moves to has no raised ⑦ — its pitch classes given, Study 76's — the raised ⑥ may
+  // go as Bach's does there: held, up a minor 3rd to ①, up a semitone to the natural ⑦, down to ⑤; 247 cases in his
+  // chorales, the raised ⑦ next in a fifth of them only)
+  "melodic-minor": (w, { bach = false } = {}) => ({ id: "melodic-minor", lookback: 1,
     check: ({ t, c, prev, struck }) => {
       if (!struck || prev === null) return null;
       const { K, B, D, A, LOC } = w, step = D(c) - D(prev);
       const lp = w.loc(t - 1, prev), lc = w.loc(t, c), minorP = LOC[t - 1].key.mode === "minor" && lp.deg >= 5;
+      const up = minorP && lp.deg === 5 ? [-1, 0, 1].map((x) => codeOf3(D(prev) + 1, x)).find((x) => { const l = w.loc(t - 1, x); return l.deg === 6 && l.alt === 1; }) : undefined;
+      const free = bach && minorP && lp.deg === 5 && lp.alt === 1 && B[t].pcs && up !== undefined && !B[t].pcs.includes(mod(K.midi(D(up), A(up)), 12)) &&
+                   (step === 0 || (step === 2 && lc.deg === 0) || (step === 1 && lc.deg === 6 && lc.alt === 0) || (step === -1 && lc.deg === 4));
+      if (free) return null;
       if (minorP && Math.abs(step) === 1) {
         if (step > 0 && lp.alt !== 1) return `${K.name(D(prev), A(prev))} goes up raised (melodic minor)`;
         if (step < 0 && lp.alt === 1 && lc.alt !== 1 && !(B[t].r === 1 || B[t - 1].r === 1)) return `${K.name(D(prev), A(prev))} goes down natural (melodic minor)`;
       }
       if (minorP && lp.deg === 5 && lp.alt === 1 && !(step === 1 && lc.alt === 1) && !(B[t].r === 1 || B[t - 1].r === 1)) {
-        const up = [-1, 0, 1].map((x) => codeOf3(D(prev) + 1, x)).find((x) => { const l = w.loc(t - 1, x); return l.deg === 6 && l.alt === 1; });
         return `${K.name(D(prev), A(prev))} goes on up to ${up === undefined ? "the raised ⑦" : K.name(D(up), A(up))} (melodic minor, toward the tonic)`;
       }
       return null;
@@ -1055,6 +1062,132 @@ export const BETWEEN = {
 };
 // soft rules between the voices: four parts, the bass doubled in a 5/3, a 6/4, a 5/4, a 7/3
 export const SOFT_BETWEEN = {
+  /** two neighbouring voices on one note, as rare as Bach's (a unison between neighbours on 9–10% of his quarters):
+   *  each unison — the soprano and the alto, the alto and the tenor, the tenor and the bass — pays weight. bach-4 lets
+   *  them meet (he does), and a chord with a unison can still sound three pitch classes, so `complete` does not see
+   *  them; a listener heard ours emptier (26% of the quarters, Study 76). In bach-4 1.10.0 its weight is 25 (the other
+   *  costs at temperature 1 outweigh a smaller one): 14% of the quarters, and more steps in the inner voices. */
+  unison: (N, { weight = 1 } = {}) => ({ id: "unison", cost: ({ t, x }) => {
+    const u = N.B[t], m = [...x.map((c) => N.semi(c)), N.K.semi(u.d, u.r || 0)];
+    let k = 0;
+    for (let i = 0; i < 3; i++) if (m[i] === m[i + 1]) k++;
+    return k ? { unison: weight * k } : {};
+  } }),
+  /** an inner voice's turns as Bach's (continuo.mjs' turnCost): each move costs −log of how often his alto and tenor make
+   *  it after the two moves before, on that beat — a leap taken back by step, a passing line going on (Study 76). */
+  "bach-turns": (N, { weight = 1 } = {}) => ({ id: "bach-turns", cost: ({ W, t, x }) => {
+    if (t < 2) return {};
+    let c = 0;
+    const beat = beatOf3(N.B.map((u) => !!u.strong), t);
+    for (const i of [1, 2]) {
+      const s = (u) => (u === t ? N.semi(x[i]) : N.semi(W[i][u]));
+      const m = (u) => moveClassOf(s(u) - s(u - 1));
+      c += turnCost(t >= 3 ? m(t - 2) : null, m(t - 1), !!N.B[t].strong, m(t));
+      // (in a bar of three, shifted to Bach's moves on that beat: his inner voices held more on beat 2)
+      if (beat) c += moveBeat3Cost(beat, m(t));
+    }
+    return { "bach-turns": weight * c };
+  } }),
+  /** an inner voice's line as Bach's, move by move in semitones (continuo.mjs' lineCost): each move costs −log of how
+   *  often his alto and tenor make it after the two before, on that beat — the judge of lines (Study 76, #353) made a
+   *  cost, so one draw sounds as the best of several did. */
+  "bach-lines": (N, { weight = 1 } = {}) => ({ id: "bach-lines", cost: ({ W, t, x }) => {
+    if (t < 1) return {};
+    let c = 0;
+    for (const i of [1, 2]) {
+      const s = (u) => (u === t ? N.semi(x[i]) : N.semi(W[i][u]));
+      const d = (u) => (u >= 1 ? s(u) - s(u - 1) : null);
+      c += lineCost(t >= 3 ? d(t - 2) : null, t >= 2 ? d(t - 1) : null, !!N.B[t].strong, d(t));
+    }
+    return { "bach-lines": weight * c };
+  } }),
+  /** where in the phrase the inner voices dissonate (continuo.mjs' dissonanceMapCost): a quarter whose alto or tenor
+   *  dissonates against the bass, or does not, costs −log of how often Bach's do on that beat at that tenth of the
+   *  phrase — his strong beats consonant at the start and at the cadence, dissonant on a third of them in the middle. */
+  "dissonance-map": (N, { weight = 1 } = {}) => ({ id: "dissonance-map", cost: ({ t, x }) => {
+    const u = N.B[t], b = N.K.semi(u.d, u.r || 0), DIS = [1, 2, 5, 6, 10, 11];
+    const dis = [1, 2].some((i) => DIS.includes(mod(N.semi(x[i]) - b, 12)));
+    // (in a bar of three, shifted to Bach's rates on that beat, by third of the phrase)
+    const beat = beatOf3(N.B.map((v) => !!v.strong), t), b3 = beat ? beat3Cost(beat, Math.floor((3 * t) / N.B.length), dis) : 0;
+    return { "dissonance-map": weight * (dissonanceMapCost(!!u.strong, Math.floor((10 * t) / N.B.length), dis) + b3) };
+  } }),
+  /** the chord sounded whole, as Bach's are (97% of his quarters sound three pitch classes or more): four voices
+   *  sounding two pitch classes, or one, pay weight for each missing (Study 76: a listener heard ours emptier). Of his
+   *  two-pitch-class quarters all are a root and its 3rd (the 5th left out, 40% at the end); ours were bare 5ths and
+   *  6ths without their 3rd too, half on a unison: with `bare`, those pay `bare` times as much. */
+  complete: (N, { weight = 2, bare = 1 } = {}) => ({ id: "complete", cost: ({ t, x }) => {
+    const b = mod(N.K.semi(N.B[t].d, N.B[t].r || 0), 12), pcs = new Set([b, ...x.map((c) => mod(N.semi(c), 12))]);
+    if (pcs.size >= 3) return {};
+    // (Bach's two pitch classes are a root and its 3rd, the 5th left out — mostly at the end; a bare 5th, or a 6th
+    // without its 3rd, he does not write: they pay `bare` times as much)
+    const over = [...pcs].map((p) => mod(p - b, 12));
+    const third = pcs.size === 2 && (over.includes(3) || over.includes(4));
+    return { complete: weight * (3 - pcs.size) * (third ? 1 : bare) };
+  } }),
+  /** the inner voices as Bach's go over a figured bass (Study 76): each inner voice's role — its interval over the
+   *  bass — costs −log of how often his alto and tenor take it from the role before, the chord before and this one
+   *  (the chords the voices make, read as figures) and the bass's move between them (continuo.mjs' roleCost: 1.23
+   *  bits a role, against 1.64 knowing the chord alone) — the 7th of a 6/5 down to the 3rd as the bass rises to ①,
+   *  the 3rd kept as a common tone, the leading tone up. */
+  "bach-roles": (N, { weight = 1 } = {}) => ({ id: "bach-roles", cost: ({ W, t, x }) => {
+    if (t === 0) return {};
+    const now = x.map((c, i) => N.V[i].vertical(t, c).cls), was = [0, 1, 2].map((i) => N.V[i].vertical(t - 1, W[i][t - 1]).cls);
+    const c1 = chordOfIntervals(now.map((c) => c + 1)), c0 = chordOfIntervals(was.map((c) => c + 1));
+    const bm = bassMoveOf(N.B[t].d - N.B[t - 1].d);
+    const c = roleCost(c0, c1, bm, was[1], now[1]) + roleCost(c0, c1, bm, was[2], now[2]);
+    return { "bach-roles": weight * c };
+  } }),
+  /** how far apart the upper voices stand, as Bach's: −log of how often he puts the soprano and the alto, and the alto
+   *  and the tenor, that many semitones apart (BACH_SPACING), less his commonest. The review thread's screen (#353)
+   *  found ours a semitone and more wider apart than his (soprano–alto 6.7 against 5.3, alto–tenor 6.4 against 5.5) —
+   *  the alto too low for the leading tones above it. */
+  "bach-spacing": (N, { weight = 1 } = {}) => {
+    const cost = (T) => { const tot = Object.values(T).reduce((a, b) => a + b, 0), top = Math.max(...Object.values(T));
+      return (g) => { const k = String(Math.max(-1, Math.min(13, g))); return Math.log((top + 0.5) / ((T[k] || 0) + 0.5)); }; };
+    const sa = cost(BACH_SPACING.sa), at = cost(BACH_SPACING.at);
+    return { id: "bach-spacing", cost: ({ x }) => {
+      const s = N.semi(x[0]), a = N.semi(x[1]), t = N.semi(x[2]);
+      return { "bach-spacing": weight * (sa(s - a) + at(a - t)) };
+    } };
+  },
+  /** the bass's figures as a wish (fourOverBass's figuresWeight): a unit whose bass asks a chord (`want`, CHORDS4's)
+   *  pays weight for each tone of it the voices leave out and each voice sounding a tone not of it — Bach's figures
+   *  given to bach-4, whose hard rules would otherwise refuse half his phrases realized on them (Study 76). Where the
+   *  bass gives the chord's pitch classes too (a bass note's `pcs`, 0 a C: its accidentals, a ♯ that raises a 3rd), they are
+   *  what is asked: a tone of the chord left out, or a voice off them, pays — so a figured ♯ is played as one. */
+  figures: (N, { weight = 3, passing = 0, weak = passing, chromatic = 1 } = {}) => ({ id: "figures", cost: ({ W, t, x }) => {
+    const u = N.B[t];
+    if (u.pcs) {
+      const tonic = mod(N.K.midi(0, 0), 12), want = u.pcs.map((c) => mod(c - tonic, 12)), have = x.map((c) => mod(N.semi(c), 12)), bass = mod(N.K.semi(u.d, u.r || 0), 12);
+      // (the chord's 5th, its third tone, may be left out, as CHORDS4's; every other tone asked — and a voice a semitone
+      // off a tone asked, the figure's ♯ or ♭ not taken, pays twice. A tone out of the local key's scale — what the
+      // figure writes an accidental for: minor's raised ⑥ and ⑦ too, its leading tone — is never left out, the 5th
+      // neither, and pays
+      // `chromatic` times: Study 76, a fifth of the bridge's chromatic tones were not sounded, Bach's tonicizations lost)
+      const all = [bass, ...have], L = N.keys && N.keys[t] && N.keys[t].key;
+      const scale = L && L.pattern ? new Set(L.pattern.map((s) => mod(L.pc + s - tonic, 12))) : null;
+      const out = (c) => !!scale && !scale.has(c);
+      const missing = want.reduce((a, c, i) => a + (all.includes(c) ? 0 : out(c) ? chromatic : i !== 2 ? 1 : 0), 0);
+      // (a voice off the chord as Bach's are — held from the quarter before, a suspension or a note over a moving bass,
+      // or come to by step, a passing or neighbour note: the hard rules see to its resolution — pays only `passing` of
+      // it, nothing by default: Bach's inner voices dissonate on a fifth of his quarters)
+      const asBach = (i) => { if (t === 0 || i === 0) return false; const a = N.semi(W[i][t - 1]), b = N.semi(x[i]); return Math.abs(b - a) <= 2; };
+      // (but a note whose own degree, raised or lowered, is a tone asked — C for the C♯ the figure's ♯ asks — is the
+      // accidental not taken, as Bach's never are: it pays four times, above a unison's cost)
+      const semi = (i) => [1, -1].some((k) => want.includes(mod(N.K.semi(codeDegree(x[i]), codeAlter(x[i]) + k), 12)));
+      // (on a weak quarter, `weak` of it: Bach's held and passing notes there are mostly in his eighths, a fourth as many
+      // in quarters as ours were — Study 71's listener heard them)
+      const by = N.B[t].strong ? passing : weak;
+      const off = have.reduce((a, c, i) => a + (want.includes(c) ? 0 : semi(i) ? 4 : asBach(i) ? by : 1), 0);
+      const cost = missing + off;
+      return cost ? { figures: weight * cost } : {};
+    }
+    const ch = u.want && CHORDS4[u.want];
+    if (!ch) return {};
+    const v = x.map((c, i) => N.V[i].vertical(t, c).cls);
+    const off = ch.need.filter((c) => !v.includes(c)).length + v.filter((c) => !ch.ok.includes(c)).length;
+    return off ? { figures: weight * off } : {};
+  } }),
   doubling: (N, { weight = 0.6 } = {}) => ({ id: "doubling", cost: ({ t, x }) => {
     const ch = N.B[t].chord;
     if (!["5/3", "6/4", "5/4", "7/3"].includes(ch) && N.figured) return {};
@@ -1134,11 +1267,17 @@ Object.assign(STYLES, {
   // (and the dissonances as rare as his: what an inner voice sounds against the bass weighed by his own frequencies —
   // bach-vertical, 1.5 —, the species' rewards for a passing note and a suspension off, the moves weighed more — 4 —
   // so a voice does not leap to keep consonant; minor's raised ⑥ as seldom as his in the inner voices — raised-sixth, 2:
-  // 1.6.0)
-  "bach-4": { style: "bach-4", version: "1.6.0", parts: 4, extends: ["chorale-4", "1.4.0"], voice: { extends: "partimento-1", rules: [["from-bass", { unison: "any" }], ["dissonance", { overStruck: true, neighbour: true, weakHeld: true, bachSevenths: true }], ["parallels", { direct: "outer" }]],
-                                                                                          soft: [["bach-motion"], ["bach-vertical"], ["raised-sixth"]], weights: { "bach-motion": 4, "bach-vertical": 1.5, "raised-sixth": 2, passing: 0, "suspension-life": 0 } },
+  // 1.6.0; bach-vertical 1 in 1.6.1, the bridges tonicizing)
+  // (a tone the figure alters — out of the local key's scale, minor's leading tone too — never left out and paying
+  // twice: a fifth of the bridge's chromatic tones were not sounded, Bach's tonicizations lost — 1.14.0)
+  // (minor's raised ⑥ free as Bach's where the next chord has no raised ⑦: held, up to ①, up to the natural ⑦, down
+  // to ⑤ — melodic-minor's bach: 1.15.0)
+  // (the upper voices as close as Bach's, bach-spacing 8: soprano–alto 7.0 → 5.6 semitones, his 5.3; alto–tenor
+  // 6.4 → 5.6, his 5.5 — the screen of #353 found it the plainest difference in the voices: 1.16.0)
+  "bach-4": { style: "bach-4", version: "1.16.0", parts: 4, figures: { weak: 0.5, chromatic: 2 }, extends: ["chorale-4", "1.4.0"], voice: { extends: "partimento-1", rules: [["from-bass", { unison: "any" }], ["dissonance", { overStruck: true, neighbour: true, weakHeld: true, bachSevenths: true }], ["parallels", { direct: "outer" }], ["melodic-minor", { bach: true }]],
+                                                                                          soft: [["bach-motion"], ["bach-vertical"], ["raised-sixth"]], weights: { "bach-motion": 4, "bach-vertical": 1, "raised-sixth": 2, passing: 0, "suspension-life": 0 } },
     between: [["order", { within: 7, unison: true }], ["functions", false]],
-    softBetween: [["functions", { local: true, passing: true }], ["voice-exchange"]], weights: { functions: 2, "voice-exchange": 4 },
+    softBetween: [["functions", { local: true, passing: true }], ["voice-exchange"], ["bach-roles"], ["complete", { bare: 3 }], ["bach-turns"], ["dissonance-map"], ["unison"], ["bach-spacing"]], weights: { functions: 2, "voice-exchange": 12, "bach-roles": 2, complete: 10, "bach-turns": 1, "dissonance-map": 2, unison: 25, "bach-spacing": 8 },
     // (the voices' ranges as Bach's in the chorales, MIDI: the same in every key)
     ranges: { soprano: [57, 81], alto: [52, 74], tenor: [48, 69] } },
 });
@@ -1189,7 +1328,11 @@ export function partsOverBass(spec = {}) {
  * soprano given — a melody harmonized, a bridge's outer voices —, its own line's rules off: it is given)}.
  */
 export function fourOverBass(spec = {}) {
-  const K = keyOf(spec.key || { tonic: "C" }), B = spec.bass, n = B.length, figured = spec.figured ?? true;
+  // (spec.figuresWeight: the bass's figures a wish, not an order — each unit's chord asked as `want`, a realization
+  // that does not make it paying the weight for each tone it lacks or adds; SOFT_BETWEEN's figures)
+  const soft = spec.figuresWeight > 0;
+  const K = keyOf(spec.key || { tonic: "C" }), B = soft ? spec.bass.map((u) => (u.chord ? { ...u, want: u.chord, chord: null } : u)) : spec.bass, n = B.length,
+        figured = soft ? false : spec.figured ?? true;
   const st = resolveStyle(typeof spec.style === "object" ? spec.style : STYLES[spec.style || "chorale-4"]);
   const asked = (t) => (figured && B[t].chord ? CHORDS4[B[t].chord] : null);
   let locB0 = null;
@@ -1225,10 +1368,16 @@ export function fourOverBass(spec = {}) {
   const NAMES = ["soprano", "alto", "tenor"];
   const N = voicesWorld(K, B, [Sv.world, Av.world, Tv.world], NAMES, { figured, ro: spec.ro ?? true, asked, sevenths });
   const params = { seventh: { free: !!spec.freeSevenths } };
-  const between = st.between.map(([id, p]) => BETWEEN[id](N, { ...(params[id] || {}), ...(p || {}) }));
+  // (spec.licence(t, who, why) → true: a dissonance the quarters refuse that a level below explains — the eighths of a
+  // voice's line deriving it, Study 76's two levels — is let through, at its quarter or the one before, where a rule
+  // that looks back reports it)
+  const LICENSABLE = /dissonan|suspension|prepared|held into|held note|resolves|7th|passes by step|passing|neighbour|parallel/;
+  const lic = (t, who, why) => !!(spec.licence && why && LICENSABLE.test(String(why)) && (spec.licence(t, who, why) || (t > 0 && spec.licence(t - 1, who, why))));
+  const between = st.between.map(([id, p]) => BETWEEN[id](N, { ...(params[id] || {}), ...(p || {}) })).map((b) => (spec.licence ? { ...b, check: (X) => { const w = b.check(X); return w && lic(X.t, null, w) ? null : w; } } : b));
   // (a style's weights, then the spec's: the voices' soft rules and the doubling between them)
   const W = { doubling: 0.6, ...(st.weights || {}), ...(spec.weights || {}) };
-  const soft = (st.softBetween || []).map(([id, p]) => SOFT_BETWEEN[id](N, { ...(W[id] !== undefined ? { weight: W[id] } : {}), ...(p || {}) }));
+  const softs = (st.softBetween || []).map(([id, p]) => SOFT_BETWEEN[id](N, { ...(W[id] !== undefined ? { weight: W[id] } : {}), ...(p || {}) }));
+  if (soft) softs.push(SOFT_BETWEEN.figures(N, { weight: spec.figuresWeight, ...(st.figures || {}) }));
   const D = codeDegree;
   // (the order of the voices and their octave, at once: as partimento.mjs's triples)
   // (the voices in order as they are chosen — neighbours on one note where the style lets them meet)
@@ -1238,9 +1387,10 @@ export function fourOverBass(spec = {}) {
   // (and the alto or the tenor given where a unit has a note for it — a bridge's ends, Bach's chords —: there its note
   // and nothing else, its own rules off there; elsewhere free)
   const pin = (V, g, who) => (g ? { ...V, check: (U, t, c) => (t >= n ? "the work is finished" : g[t] === null || g[t] === undefined ? V.check(U, t, c) : c === g[t] ? null : `the ${who} is given`), costParts: (U, c) => (g[U.length] === null || g[U.length] === undefined ? V.costParts(U, c) : {}) } : V);
-  const Sgiven = pin(Sv, spec.given && spec.given.soprano, "soprano");
-  const SV = solveVoices({ n, voices: [{ name: "soprano", solver: Sgiven }, { name: "alto", solver: pin(Av, spec.given && spec.given.alto, "alto"), prefix: "alto/", weight: 0.6 }, { name: "tenor", solver: pin(Tv, spec.given && spec.given.tenor, "tenor"), prefix: "tenor/", weight: 0.6 }],
-                           between, soft, quick, result: (W_) => ({ soprano: W_[0], alto: W_[1], tenor: W_[2] }) });
+  const licensed = (V, who) => (spec.licence ? { ...V, check: (U, t, c) => { const w = V.check(U, t, c); return w && lic(t, who, w) ? null : w; } } : V);
+  const Sgiven = pin(licensed(Sv, "soprano"), spec.given && spec.given.soprano, "soprano");
+  const SV = solveVoices({ n, voices: [{ name: "soprano", solver: Sgiven }, { name: "alto", solver: pin(licensed(Av, "alto"), spec.given && spec.given.alto, "alto"), prefix: "alto/", weight: 0.6 }, { name: "tenor", solver: pin(licensed(Tv, "tenor"), spec.given && spec.given.tenor, "tenor"), prefix: "tenor/", weight: 0.6 }],
+                           between, soft: softs, quick, result: (W_) => ({ soprano: W_[0], alto: W_[1], tenor: W_[2] }) });
   /** The chords a realization makes, unit by unit, as figures ("6/4/3", "(5)/3"…). */
   const chords = (R) => {
     const W_ = [R.soprano, R.alto, R.tenor], V = [Sv, Av, Tv];
@@ -1279,7 +1429,7 @@ export function bassFromNotes(notes, K, voices = 4, fill = false) {
     if (fig && !chord) unknown.push(`note ${i + 1}: ${fig}`);
     const key = parseKey(nt.key);
     for (let j = 0; j < Math.max(1, nt.units || 1); j++)
-      units.push({ d: dr.d, r: dr.r, struck: j === 0, strong: nt.strong ? !!nt.strong[j] : units.length % 2 === 0, chord, key,
+      units.push({ d: dr.d, r: dr.r, struck: j === 0, strong: nt.strong ? !!nt.strong[j] : units.length % 2 === 0, chord, key, ...(nt.pcs ? { pcs: nt.pcs } : {}),
                    fig: voices === 2 && chord ? CHORDS[chord] && chord.split("/").map(Number) : undefined, note: i,
                    dominant: mod(dr.d, 7) === 4 && (!next || isDominant(dr.d, next.d)) });
   });
@@ -1343,7 +1493,7 @@ export function fromNotes(spec = {}) {
     if (spec.inner[v].length !== units.length) throw new Error(`the ${v} is ${spec.inner[v].length} units long, the bass ${units.length}`);
     given[v] = spec.inner[v].map((x, t) => { if (x === null || x === undefined) return null; const o = typeof x === "number" ? { midi: x } : x; const dr = spelt(K, o.name); return dr ? codeOf3(dr.d, dr.r) : codeOfMidi(o.midi, t); });
   }
-  const make = (bass, fig) => (voices >= 4 ? fourOverBass({ key, bass, figured: fig, ro, style: spec.style, given })
+  const make = (bass, fig) => (voices >= 4 ? fourOverBass({ key, bass, figured: fig, ro, style: spec.style, given, figuresWeight: spec.figuresWeight, licence: spec.licence })
     : voices === 3 ? partsOverBass({ key, bass, figured: fig, ro, style: spec.style })
     : overBass({ key, bass, figured: fig, ro, voice: "top", lo: 7, hi: 21, style: spec.style }));
   const P = make(units, figured);

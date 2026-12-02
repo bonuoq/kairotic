@@ -580,18 +580,98 @@
         (dispatch! [:view id (when-not (= k (first vs)) k)]))
       (or k (first vs)))))
 
-(defn shown-layers "The layers a box shows of its tree: a set of :analysis, :performance (none by default)." [b] (set (:shows b)))
+(defn- layers-toggled
+  "A set of layers turned from their default: what a box keeps as its :shows (the layers shown by default — the
+   lyrics, mt/shown-by-default — are kept when hidden, the others when shown), and back."
+  [s]
+  (into (set (remove mt/shown-by-default s)) (remove (set s) mt/shown-by-default)))
+
+(defn shown-layers
+  "The layers a box shows of its tree: a set of :analysis, :performance, :lyrics (by default only the lyrics: its
+   :shows keeps the layers it turned from their default)."
+  [b]
+  (layers-toggled (set (:shows b))))
 
 (defn show-layers
   "The layers a tree box shows of its tree, in its score and its code window: (show-layers :b3 :analysis) its
    analysis (the figures under the bass, degrees, keys, why a rule is broken), :performance what belongs to playing it
-   (real times, wires, takes); (show-layers :b3) none. Each box its own, kept in the work."
+   (real times, wires, takes), :lyrics the text its voices sing (shown until a box hides it); (show-layers :b3) none.
+   Each box its own, kept in the work."
   [id & ks]
   (let [b (need-box id) ks (vec (sort (distinct ks)))]
     (when-not (= "tree" (klass (:text b))) (fail (str id " is not a tree box: only a tree has layers to show")))
-    (when-let [bad (seq (remove #{:analysis :performance} ks))] (fail (str "A tree's layers are :analysis and :performance, not " (str/join " " (map pr-str bad)))))
-    (when-not (= (set ks) (shown-layers b)) (dispatch! [:shows id (when (seq ks) ks)]))
+    (when-let [bad (seq (remove #{:analysis :performance :lyrics} ks))] (fail (str "A tree's layers are :analysis, :performance and :lyrics, not " (str/join " " (map pr-str bad)))))
+    (when-not (= (set ks) (shown-layers b))
+      (let [kept (layers-toggled (set ks))] (dispatch! [:shows id (when (seq kept) (vec (sort kept)))])))
     (set ks)))
+
+;; ───────── lenses (discussion #380): how a tree box writes its tree on staves ─────────
+;; A tree holds only music; the staves, the order of the voices on them and the clefs are the lens's (kairotic.lens),
+;; and the box keeps only which lens it shows. Its score is engraved through it.
+
+(defn box-lens "The lens a box shows its tree through, as [name params] (the open score by default)." [b] (ln/spec (:lens b)))
+
+(defn lens
+  "The lens a tree box shows its tree through: (lens :b3 :closed) closed score (SA · TB), (lens :b3 [:closed {:upper 1}])
+   with its parameters, (lens :b3 :open) or (lens :b3 nil) the open score again (each voice on its staff, from the
+   highest to the lowest, its clef by its range), (lens :b3) the one it shows. Each box its own, kept in the work; the
+   tree is not changed. (ln/layout tree lens) says what a lens makes of a tree."
+  ([id] (box-lens (need-box id)))
+  ([id x]
+   (let [b (need-box id)]
+     (when-not (= "tree" (klass (:text b))) (fail (str id " is not a tree box: only a tree is written through a lens")))
+     (let [sp (try (ln/spec x) (catch :default e (fail (.-message e))))]
+       (when-not (= sp (box-lens b)) (dispatch! [:lens id (sane-lens x)]))
+       sp))))
+
+(defn lens-at!
+  "A hand correction of the lens a tree box shows (#380), by note :id: (lens-at! :b3 \"n12\" \"lower\") draws that note
+   (or the chord it begins) on that staff whatever the lens decides; (lens-at! :b3 \"n12\" nil) forgets it. Each lens
+   keeps its own; the tree is not changed. The staves are the lens's: \"upper\" and \"lower\" in the grand staff,
+   \"S A\" and \"T B\" in the closed score, the voices' names in the open score."
+  [id note staff]
+  (let [b (need-box id)
+        _ (when-not (= "tree" (klass (:text b))) (fail (str id " is not a tree box")))
+        [k m] (box-lens b)
+        s (when staff (if (keyword? staff) (name staff) (str staff)))
+        names (set (map :name (:staves (ln/layout (tree-data id) [k m]))))]
+    (when (and s (not (names s))) (fail (str "The staves of this lens are " (str/join ", " (map pr-str (sort names))) ": not " (pr-str s))))
+    (let [m2 (if s (assoc-in m [:at note] s) (update m :at dissoc note))
+          m2 (if (empty? (:at m2)) (dissoc m2 :at) m2)]
+      (lens id [k m2]))))
+
+(defn lens-status
+  "What the lens a tree box shows is: (lens-status :b3) → \"grand · fixed at step 42 · 3 notes not fixed · 1 note to
+   review\" (not fixed: added after it was fixed, placed live; to review: edited out of the staff it was fixed on)."
+  [id]
+  (let [b (need-box id) [k m :as sp] (box-lens b)]
+    (let [t (mt/expand (tree-data id))
+          notes (fn [n] (str n (if (= 1 n) " note" " notes")))
+          rv (count (ln/review t sp))]
+      (str (name k)
+           (when-let [f (:fixed m)]
+             (let [n (count (ln/unfixed t sp))]
+               (str (if (:step f) (str " · fixed at step " (:step f)) " · fixed as the MEI it came from")
+                    (when (pos? n) (str " · " (notes n) " not fixed")))))
+           (when (and (seq (:at m)) (not (:fixed m))) (str " · " (count (:at m)) " by hand"))
+           (when (pos? rv) (str " · " (notes rv) " to review"))))))
+
+(defn fix-lens!
+  "Fixes the lens a tree box shows (#380): what it does now — every note's staff, every clef change — frozen as an
+   edition, with the step of the history it was fixed at. The notes it fixed keep their place when the tree is edited;
+   the ones added later are placed by the live lens ((lens-status :b3) says how many). A tree whose notes have no :id is
+   written out with them first (one edit). (lens :b3 :grand) makes it live again."
+  [id]
+  (let [b (need-box id)
+        _ (when-not (= "tree" (klass (:text b))) (fail (str id " is not a tree box")))
+        t (tree-data id)
+        named? (fn [t] (every? (fn [x] (or (not (and (vector? x) (= :note (first x)))) (and (map? (second x)) (some? (:id (second x))))))
+                               (tree-seq vector? seq (mt/expand t))))
+        _ (when-not (named? t) (tree! id (mei/with-note-ids t)))
+        t (mt/expand-source (tree-data id) id)
+        sp (ln/fix t (box-lens b) (depth-of (norm (:pos @world))))]
+    (dispatch! [:lens id (sane-lens sp)])
+    (lens-status id)))
 
 ;; musical trees (Study 19): mt/… are the functions on trees (mt/transpose, mt/events, mt/pp …)
 ;; A tree box keeps its tree and its history is made of node edits (Study 20): tree! writes the
@@ -715,6 +795,31 @@
          (when-not m (fail (str id ": too few notes to find a beat in")))
          (keep! (assoc q2 :time m))
          {:tempo (js/Math.round (tm/tempo-of-map m)) :beats (count m)})))))
+
+(defn downbeat!
+  "Says that the note of a quantized score (a freqt's, a free tree box's) that starts at beat t starts a bar (issue
+   #106): kept in its :quant as :downbeat (the note's own time, as played), one event of the history. Played freely and
+   tracked, the beats are found again with that note on a downbeat; in beats already, the bars move so that it starts
+   one (what comes before it is a pickup). (downbeat! :b1 2.5); (downbeat! :b1 nil) forgets it. → {:downbeat time}."
+  [id t]
+  (let [{:keys [q gx notes keep!]} (quant-src id)]
+    (if (nil? t)
+      (let [q2 (dissoc q :downbeat)
+            q2 (if (vector? (:time q)) (assoc q2 :time (or (qz/time-map-of notes (qz/options (assoc q2 :time :track) gx)) (:time q))) q2)]
+        (keep! (not-empty q2))
+        :forgotten)
+      (let [m (qz/time-map-of notes (qz/options q gx))
+            src (if m (tm/->time m t) t)
+            n (when (seq notes) (apply min-key (fn [n] (js/Math.abs (- (:on n) src))) notes))
+            _ (when-not n (fail (str id " has no notes")))
+            db (cv/round-to (:on n) 6)
+            q2 (assoc q :downbeat db)
+            ;; a time map kept (track!): found again, with the note on a downbeat
+            q2 (if (vector? (:time q))
+                 (assoc q2 :time (or (qz/time-map-of notes (qz/options (assoc q2 :time :track) gx)) (fail (str id ": too few notes to find a beat in"))))
+                 q2)]
+        (keep! q2)
+        {:downbeat db}))))
 
 (defn enharmonic!
   "Writes the note of a quantized score (a freqt's, or a free tree box's) that starts at beat t with MIDI
@@ -1083,7 +1188,7 @@
 (defonce code-style
   ;; how the Code tab writes the lines of the work: :chains (->, doto, to; the default, #433) or :flat (a connect
   ;; each), #407. Links, the clipboard, Claude and the agents always read and write the work flat (patch->code).
-  (atom (or (try (some-> (.getItem js/localStorage "kairotic.code-style") keyword #{:flat :chains}) (catch :default _ nil)) :chains)))
+  (atom (or (try (some-> (.getItem js/localStorage "kairotic.code-style") keyword #{:flat :chains :data}) (catch :default _ nil)) :chains)))
 
 (defn lines->chains
   "The lines of patch p written as chains where they follow each other in the work's order (#407, #380, #399): a
@@ -1106,17 +1211,20 @@
             (> d i) (recur (inc d) (conj out (str "(doto " (nm a) " " (str/join " " (map step (subvec ls i (inc d)))) ")")))
             :else (recur (inc i) (conj out (str "(connect " (nm a) " " o " " (nm b) " " k ")")))))))))
 
-(declare patch->code)
-(defn shown-code "The work's code as the Code tab writes it (flat, or in chains)." [p] (patch->code p @code-style))
+(declare patch->code work->data-lines)
+(defn shown-code "The work's code as the Code tab writes it (flat, in chains, or as data)." [p] (patch->code p @code-style))
 
 (defn patch->code
   ([p] (patch->code p :flat))
   ([p style]
   (let [ids (sort-by box-num (keys (:boxes p)))]
     (str/join "\n"
-              (concat [";; boxes"]
-                      (for [id ids :let [{:keys [text x y]} (get-in p [:boxes id])]]
-                        (str "(box " id " " (pr-str text) " " x " " y ")"))
+              (concat (if (= style :data)
+                        ;; the boxes and lines as data, and their places (#407, plan step 5)
+                        (when (seq ids) (cons ";; boxes and lines, as data" (work->data-lines p)))
+                        (cons ";; boxes"
+                              (for [id ids :let [{:keys [text x y]} (get-in p [:boxes id])]]
+                                (str "(box " id " " (pr-str text) " " x " " y ")"))))
                       ;; the names live code calls boxes by (#407)
                       (let [nm (filter (fn [id] (:name (get-in p [:boxes id]))) ids)]
                         (when (seq nm)
@@ -1134,7 +1242,11 @@
                       (let [sh (filter (fn [id] (seq (get-in p [:boxes id :shows]))) ids)]
                         (when (seq sh)
                           (concat ["" ";; layers shown"]
-                                  (for [id sh] (str "(show-layers " id " " (str/join " " (map pr-str (get-in p [:boxes id :shows]))) ")")))))
+                                  (for [id sh] (str "(show-layers " id (apply str (map #(str " " (pr-str %)) (sort (shown-layers (get-in p [:boxes id]))))) ")")))))
+                      (let [ls (filter (fn [id] (get-in p [:boxes id :lens])) ids)]
+                        (when (seq ls)
+                          (concat ["" ";; lenses"]
+                                  (for [id ls] (str "(lens " id " " (pr-str (get-in p [:boxes id :lens])) ")")))))
                       ;; the `patch @name` boxes pinned to a point of their line (#117)
                       (let [pn (filter (fn [id] (:pin (get-in p [:boxes id]))) ids)]
                         (when (seq pn)
@@ -1144,9 +1256,10 @@
                         (when (seq sz)
                           (concat ["" ";; sizes"]
                                   (for [id sz :let [[w h] (get-in p [:boxes id :size])]] (str "(resize " id " " w " " h ")")))))
-                      (when (seq (:lines p)) ["" ";; lines"])
-                      (if (= style :chains)
-                        (lines->chains p)
+                      (when (and (seq (:lines p)) (not= style :data)) ["" ";; lines"])
+                      (case style
+                        :data nil
+                        :chains (lines->chains p)
                         (for [[a o b i] (:lines p)]
                           (str "(connect " a " " o " " b " " i ")")))
                       (mapcat (fn [id]
@@ -1317,7 +1430,7 @@
 
 (defn box-num-e [k] (cv/id-num k))
 
-(declare forms-code? run-forms!)
+(declare top-forms playable? play-data!)
 (defn try-code
   "Evaluates code (a string: calls) or applies events (a vector of them) on patch p, in a scratch patch,
    without touching the history: [the patch after, the events made]. The base of `with` (29-db.cljs)."
@@ -1327,9 +1440,10 @@
     (reset! tried [])
     (try
       (if (string? code-or-evs)
-        ;; live code written as forms ((osc~ 220), chains of them: #407) is run form by form; the rest as before
-        (if (forms-code? code-or-evs)
-          (run-forms! code-or-evs)
+        (if (re-find #"\(=>|\[:=>" code-or-evs)
+          ;; a patch as data (#407): each form whose value is a chain or voices is put in the patch
+          (doseq [[a b] (top-forms code-or-evs)]
+            (let [v (eval-str (subs code-or-evs a b))] (when (playable? v) (play-data! v))))
           (eval-str (str "(do " code-or-evs "\n nil)")))
         (doseq [ev code-or-evs] (when (vector? ev) (dispatch-root! ev))))
       [@scratch @tried]

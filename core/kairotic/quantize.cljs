@@ -32,7 +32,8 @@
 ;; is), :key the key the score is written in ("eb", "c#m", :none; without it no signature, and names
 ;; from the key the notes suggest), :time how the notes' time becomes beats (:track finds the beats of notes
 ;; played freely, in seconds or at any tempo: kairotic.tempo; a map [[time beat] …] is one found and kept;
-;; without it their time is already in beats), :w the weights of the cost; :voices (2) how many voices overlapping notes may take, :overlap how
+;; without it their time is already in beats), :downbeat the time of a note known to start a bar (it finds the phase of
+;; the beats tracked; with time already in beats, the bars are moved so that it starts one), :w the weights of the cost; :voices (2) how many voices overlapping notes may take, :overlap how
 ;; much a note may run into the next and stay in its voice, :nest false for no beats cut in parts, and
 ;; :meters a meter for each bar (the last going on: meter changes, issue #107), :fix {beat-start choice} the divisions chosen by hand (n, [n1 n2] or [:merge n]: see `choices`).
 ;; With :time (played time), :ref-bpm (100) weighs the error of a note in seconds rather than in beats: faster than
@@ -40,7 +41,8 @@
 ;; not turn into finer divisions at fast tempos (nil: in beats, as without :time). A rhythm that comes back (the same
 ;; onsets in spans of the same length, within :repeat of the span, 0.08) is written the same way each time: the
 ;; division of the mean of its returns is preferred for all of them, :rep (1) of the weights for another (issue #108;
-;; :repeat false for none).
+;; :repeat false for none). :describe true writes the motives of what is written on its notes (kairotic.motif/annotate:
+;; :motif and :motif.rel, the analysis layer), drawn above them in the score.
 ;; :real (true) keeps on each note where it really sounded, as :tstamp.real and :dur.real (seconds: the material's
 ;; time at its tempo — a tree's :tempo, 60 for a freqt), on its first piece only: what kairotic.mei writes as MEI's
 ;; gestural attributes, and what tc/free-form places a note by when it is made free again (discussion #217).
@@ -190,9 +192,14 @@
   "The time map notes in free time are quantized through (options :time): the one kept, the one found
    (:track, from the onsets and the meter), or nil (their time is already in beats)."
   [notes o]
-  (let [x (:time o)]
+  (let [x (:time o) db (:downbeat o)]
     (cond (vector? x) x
           (= x :track) (tracked (mapv (fn [n] (select-keys n [:on :off :attrs])) notes) (select-keys o [:meter :meters :w :divs :merge :nest :chord :prior-w :prior-bpm :downbeat :track]))
+          ;; time already in beats, and a note said to start a bar (issue #106): the beats moved so that it does
+          ;; (what comes before it is a pickup); none when it already does
+          (number? db) (let [BL (let [{[p q] :meter} (or (first (:meters o)) (:meter o))] (* p (/ 4 q)))
+                             off (mod (- BL (mod db BL)) BL)]
+                         (when (> off 1e-6) [[0 off] [1 (+ 1 off)]]))
           :else nil)))
 
 (defn timed
@@ -756,7 +763,8 @@
          vs (notes->voices ns o)
          t (if (= 1 (count vs)) (first vs) (into [:par {}] vs))
          tempo (or (:tempo opts) (when m (js/Math.round (tm/tempo-of-map m))))]
-     (respell-by-hand (mt/spell (cond-> t tempo (mt/update-attrs assoc :tempo tempo))) (:spell o)))))
+     (cond-> (respell-by-hand (mt/spell (cond-> t tempo (mt/update-attrs assoc :tempo tempo))) (:spell o))
+       (:describe o) motif/annotate))))
 
 (defn tree-notes
   "The notes of a tree without measures as notes in free time ({:on :off :attrs :voice}): a written name
@@ -814,10 +822,12 @@
                                                    (when (and (seq nm) (not (re-matches #"v\d+-\d*" nm))) nm))))
          vs (vec (mapcat voices by-voice))
          t (if (> (count vs) 1) (into [:par {}] vs) (or (first vs) (notes->voice [] o)))]
-     (respell-by-hand (mt/spell (mt/update-attrs t assoc :tempo (or (:tempo opts)
-                                                                     (when m (js/Math.round (* (tm/tempo-of-map m) (/ (mt/tempo-of tree) 60))))
-                                                                     (mt/tempo-of tree))))
-                      (:spell o)))))
+     (cond-> (respell-by-hand (mt/spell (mt/update-attrs t assoc :tempo (or (:tempo opts)
+                                                                             (when m (js/Math.round (* (tm/tempo-of-map m) (/ (mt/tempo-of tree) 60))))
+                                                                             (mt/tempo-of tree))))
+                              (:spell o))
+       ;; quantize → describe → annotate: the motives of what was written, on its notes (kairotic.motif)
+       (:describe o) motif/annotate))))
 
 (defn measure-free-voices
   "A measured tree whose voices without measures (a free voice beside the measured ones) are quantized

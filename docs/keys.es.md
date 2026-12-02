@@ -19,7 +19,16 @@ Cómo editar, seleccionar, tocar y dibujar en el patch. (Era la línea bajo la c
 - **Las cajas `tree`**: clic en una nota de la partitura para seleccionarla (↑ ↓ la mueven, una letra le da esa
   altura, Supr la vuelve silencio, Enter otra vez nota). Las fichas de su cabecera: **⇄** otra vista, **{ }** su código,
   **analysis** muestra u oculta lo que un análisis escribió en él (las cifras bajo el bajo), solo en esa caja —
-  `(show-layers :b3 :analysis)`.
+  `(show-layers :b3 :analysis)`; **lyrics**, en un árbol que canta un texto, muestra u oculta sus sílabas bajo las notas
+  (se ven hasta que la caja las oculta: `(show-layers :b3)` las oculta, `(show-layers :b3 :lyrics)` las muestra). Su partitura se escribe a través de una lente, elegida solo para esa
+  caja: la partitura abierta por defecto (cada voz en su pentagrama, de la más aguda a la más grave, con la clave por su
+  registro), `(lens :b3 :closed)` la partitura cerrada (SA en un pentagrama de sol, TB en uno de fa), `(lens :b3 :grand)` el gran
+  pentagrama de un teclado (una voz cruza al otro pentagrama donde lo necesita), `(lens :b3 :ottava)` hasta cuatro
+  pentagramas para un registro muy amplio (8va, sol, fa, 8vb); el árbol no cambia, y su MEI se escribe
+  a través de la misma lente. A mano: `(lens-at! :b3 "n12" "lower")` pone una nota en un pentagrama; `(fix-lens! :b3)`
+  fija lo que hace la lente ahora como una edición (las notas añadidas después van con las fijas de su tiempo, o en vivo;
+  una nota editada fuera de su pentagrama queda por revisar: `(lens-status :b3)` dice cuántas). Un MEI hecho fuera en dos
+  pentagramas se abre con su disposición como lente fija.
 
 ## Lienzo
 

@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 78 · listen · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../index.html" style="width:1280px;height:900px;border:0"></iframe>
+<script type="module">
+// The study's page in a frame: listen.edn shown, the first stream heard (six phrases, all closed, D yo); another
+// stream chosen; a threshold edited and the notes heard again; a broken file reported, the file reloaded.
+const results = [], errors = [];
+const is = (what, ok) => results.push([what, !!ok]);
+const frame = document.getElementById("page");
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+const w = frame.contentWindow, d = frame.contentDocument;
+w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+const wait = async (ok, ms = 20000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 50)); } return false; };
+const phrases = () => w.kairoticListen.evs.filter((e) => e.event === "phrase-end");
+try {
+  is("the page loads listen.edn and hears the first stream", await wait(() => w.kairoticReady && w.kairoticListen));
+  const ed = d.getElementById("edit");
+  is("listen.edn shown", ed.value.includes(":scales {:yo [0 2 5 7 9]"));
+  is("1 · yo-frases: six phrases, all closed, D yo", phrases().length === 6 && phrases().every((e) => e.close === "closed") && phrases()[5]["key-recent"].tonic === "D");
+  is("the events written as EDN", d.getElementById("events").textContent.includes(":event :phrase-end") && d.getElementById("events").textContent.includes(':tonic "D" :scale :yo'));
+  is("the phrases listed", d.querySelectorAll("#phrases li").length >= 6);
+  const sel = d.getElementById("stream"); sel.value = "2"; sel.dispatchEvent(new w.Event("change"));
+  is("3 · haiku chosen: its lines found", phrases().map((e) => (e.match ? e.match.line : 0)).join("") === "12320");
+  ed.value = ed.value.replace(":rest 0.8 ", ":rest 1.5 ").replace(":breath 0.25 ", ":breath 1.5 ").replace(":gap 2.0 ", ":gap 3.0 ");
+  ed.dispatchEvent(new w.Event("input"));
+  is("longer rests and breaths asked for in the file: the haiku heard as one phrase", phrases().length === 1);
+  ed.value = "{:not";
+  ed.dispatchEvent(new w.Event("input"));
+  is("a file that is not EDN reported", d.getElementById("problems").textContent.includes("EDN"));
+  d.getElementById("reset").click();
+  is("the file reloaded: five phrases again", await wait(() => d.getElementById("problems").textContent === "" && phrases().length === 5));
+} catch (e) { errors.push(String(e.message || e)); }
+for (const e of errors) results.push(["no error: " + e, false]);
+const bad = results.filter((r) => !r[1]);
+window.kairoticResults = { total: results.length, failed: bad.map((r) => r[0]) };
+document.getElementById("out").textContent = `${results.length - bad.length} / ${results.length} passed\n\n` +
+  results.map(([w, ok]) => (ok ? "  ok   " : "  FAIL ") + w).join("\n");
+</script>

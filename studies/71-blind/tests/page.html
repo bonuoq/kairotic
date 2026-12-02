@@ -18,25 +18,47 @@ try {
   await wait(() => w.kairoticStudy && w.kairoticStudy.state().deck);
   const K = w.kairoticStudy, st = K.state();
   K.clear();
-  is("the deck loaded: 200 trials, the variants and the bridges filled counted", st.deck.trials.length === 200 && d.querySelectorAll("#deck tr").length === 6);
+  is(`the deck loaded: ${st.deck.trials.length} trials, its variants (${st.deck.variants.join(", ")}) and the bridges filled counted`, st.deck.trials.length === st.deck.perVariant * st.deck.variants.length && d.querySelectorAll("#deck tr").length === st.deck.variants.length + 1);
   K.start(71, 2);
-  is("a listening of 10: the first trial, the answer not yet possible", st.session.length === 10 && /^1 of 10/.test(d.getElementById("trial-n").textContent) && d.getElementById("ans-0").disabled);
-  K.play(0); K.play(1);
-  is("both heard: the answer possible", !d.getElementById("ans-0").disabled && !d.getElementById("ans-1").disabled);
-  const bachFirst = st.session[0].bachFirst;
-  d.getElementById(bachFirst ? "ans-0" : "ans-1").click();
-  is("answered right: found, Bach and the bridge named, both drawn", /Found/.test(d.getElementById("reveal").textContent) && d.getElementById(bachFirst ? "who-0" : "who-1").textContent === "Bach" &&
-     d.querySelectorAll("#roll-0 rect").length > 0 && d.querySelectorAll("#roll-1 rect").length > 0 && !d.getElementById("next").disabled);
-  is("... the score: one answer, found", K.score().overall.n === 1 && K.score().overall.found === 1 && /^1 answer /.test(d.getElementById("score-who").textContent));
-  d.getElementById("next").click();
-  K.play(0); K.play(1);
-  d.getElementById(st.session[1].bachFirst ? "ans-1" : "ans-0").click();
-  is("the second answered wrong: not found", /Not found/.test(d.getElementById("reveal").textContent) && K.score().overall.n === 2 && K.score().overall.found === 1);
+  const nS = 2 * st.deck.variants.length, nC = (st.deck.controls || []).length ? Math.max(2, Math.round(0.12 * nS)) : 0, all = nS + nC;
+  is(`a listening of ${nS} trials and ${nC} controls (both sides Bach's, or both the engine's): the first, the answer not yet possible`,
+     st.session.length === all && st.session.filter((x) => x.control).length === nC && (nC < 2 || new Set(st.session.filter((x) => x.control).map((x) => x.trial.kind)).size === 2) &&
+     new RegExp(`^1 of ${all}`).test(d.getElementById("trial-n").textContent) && d.getElementById("ans-first").disabled);
+  // (every item answered: the pairs right but the second wrong and the third "I don't know", the controls right)
+  const reveals = [], ctl = { "bach-bach": 0, "engine-engine": 0 };
+  let pairs = 0;
+  for (let i = 0; i < st.session.length; i++) {
+    const it = st.session[i];
+    K.play(0); K.play(1);
+    if (i === 0) is("both heard: the five answers possible", ["first", "second", "both", "neither", "unsure"].every((a) => !d.getElementById(`ans-${a}`).disabled));
+    let a;
+    if (it.control) { ctl[it.trial.kind]++; a = it.trial.kind === "bach-bach" ? "both" : "neither"; }
+    else { pairs++; const right = it.bachFirst ? "first" : "second", wrong = it.bachFirst ? "second" : "first"; a = pairs === 2 ? wrong : pairs === 3 ? "unsure" : right; }
+    d.getElementById(`ans-${a}`).click();
+    reveals.push([it.control ? it.trial.kind : pairs, d.getElementById("reveal").textContent, d.querySelectorAll("#roll-0 rect").length > 0 && d.querySelectorAll("#roll-1 rect").length > 0]);
+    d.getElementById("next").click();
+  }
+  const R = (k) => reveals.find((x) => x[0] === k);
+  is("answered right: found, both drawn; wrong: not found; I don't know: not counted", /Found/.test(R(1)[1]) && R(1)[2] && /Not found/.test(R(2)[1]) && /No answer counted/.test(R(3)[1]));
+  if (nC) is("... a control answered right: both Bach's, or neither", reveals.filter((x) => typeof x[0] === "string").every((x) => /Right/.test(x[1])));
+  const sc = K.score();
+  is(`... the score: ${nS} heard, ${nS - 2} found, 1 fooled, 1 not known; the controls apart`, sc.overall.n === nS && sc.overall.found === nS - 2 && sc.overall.fooled === 1 && sc.overall.unsure === 1 &&
+     sc.controls["bach-bach"].both === ctl["bach-bach"] && sc.controls["engine-engine"].neither === ctl["engine-engine"] && new RegExp(`^${all} answers `).test(d.getElementById("score-who").textContent));
   const saved = [];
   w.claude = { use: async (n) => (n === "downloads" ? { save: async (o) => { saved.push({ filename: o.filename, text: await o.data.text() }); return { status: "saved" }; } } : null) };
   d.getElementById("export").click();
-  is("exported: the two answers", await wait(() => saved.length === 1) && JSON.parse(saved[0].text).answers.length === 2);
+  is(`exported: the ${all} answers`, await wait(() => saved.length === 1) && JSON.parse(saved[0].text).answers.length === all);
   K.clear();
+  // (the deck with eighths: loaded from the selector, a listening on it, both sides played with their eighths)
+  await K.loadDeck("deck-eighths");
+  const E = K.state();
+  if (E.deck && E.deck.eighths) {
+    K.start(72, 1); K.play(0); K.play(1);
+    const it = E.session[0], side = it.control ? it.trial.a : it.trial.bach;
+    is(`the deck with eighths: ${E.deck.trials.length} trials, a listening started, its sides with their lines (the soprano Bach's eighths)`,
+       E.session.length > 0 && !!side.lines && !d.getElementById("ans-first").disabled && /with eighths/.test(d.getElementById("status").textContent));
+  } else is("the deck with eighths loaded", false);
+  await K.loadDeck("deck");
   is("no errors on the page", errors.length === 0);
 } catch (e) { errors.push(String(e.message || e)); is("ran: " + e.message, false); }
 const bad = results.filter((r) => !r[1]);

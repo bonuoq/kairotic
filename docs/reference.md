@@ -144,7 +144,7 @@ See also: `dac~`, `snapshot~`, `scope~`
 
 `adsr~ [a d s r]`
 
-An envelope that follows a gate, for the factor of a gain~. Drag over it to change its shape.
+An envelope that follows a gate, for the factor of a gain~. On the left a gate: a signal (reader~ … gate) or numbers (above 0 it attacks to that level, 0 releases); a bang plays attack and decay and then releases. A list [a d s r] changes its shape (a, d, r in ms; s, the sustain, from 0 to 1), and so does dragging over it: attack, decay and release sideways, sustain up and down (⇧ finer); on release the new shape is written in the box.
 
 **Inlets** 
 
@@ -226,7 +226,7 @@ See also: `msg`, `loadbang`, `metro`
 
 ### cac · `@kairotic/cac`
 
-`cac partimento|judge [voices 4] [key] [temp 0.5] [seed 1] [unit 0] [staves 4] [style]`
+`cac partimento|judge|imitation [voices 4] [key] [temp 0.5] [seed 1] [unit 0] [staves 4] [style] [k -7] [d 2] [imitation 1] [species] [invert] ([:dux :upper] for cac judge with a canon's style)`
 
 **mt changes a tree and does not question it; cac adds to it, or questions it, by the rules of a style.** Its operations take a tree as what is given and look ahead — the kernel of Studies 51–62 (IJzerman's *Harmony, Counterpoint, Partimento*).
 
@@ -242,18 +242,23 @@ A rule named again takes its new parameters, `[:rule false]` removes it; `:voice
 
 **The analysis layer.** The bass comes back with what the analysis found on its notes: the chord made over each (`:fig`), its degree (`:deg`), its key where it is read in another (`:local`). A tree box's code window hides it, as it hides the performance; **Analysis** in its bar shows it, and an edit of the written notes keeps it.
 
-Composition assisted by computer on a tree, beside mt (discussion #323): cac partimento writes the voices above a bass (2–4 parts, by the rules of Studies 51–62, its figures if it has them), counting the realizations; cac judge says whether voices keep the rules, where and why not. What it finds is written as the tree's analysis layer (:fig, :deg, :local), shown in the code window with Analysis.
+Composition assisted by computer on a tree: operations that follow the rules of a style and look ahead, beside mt's mechanical ones (discussion #323; Studies 51–62). cac partimento: a bass in (a tree — its lowest voice; its notes' figures, :fig "6/5", if it has them; a note's key, :local "G major", if it is read in another), the voices above it out, as a tree for a tree box: 4 parts by default (soprano, alto, tenor over the bass; [:voices 3] or 2), realized by the engine (its soft rules: steps rather than leaps, the leading tone up…) — a bang another one, :any any valid one, each as likely — and the realizations counted exactly (outlet 1). The bass written again carries the analysis: the chord made over each note (:fig), its degree (:deg), its key where it is read in another (:local) — the tree box's code window shows them with Analysis. The key: the box's words (cac partimento G, cac partimento e: lower case minor; cac partimento d dorian: a church mode, with its musica ficta), the tree's :key, or guessed from the bass. Its unit is the shortest note of the bass (or [:unit 2]); the even units are strong. cac judge: a tree of voices in, the lowest the bass: where they break the rules, and why (outlet 1), and the tree out with the chords over its bass and :why on the notes that break one. A note without figures takes the chord a partimento player would: the Rule of the Octave's where the bass moves by step through it, a 5/3 where it leaps (a 6/3 on ⑦) and at the start and the end. The voices are written in open score, soprano, alto, tenor (in the treble clef an octave down) and bass; [:staves 2] writes them in short score, soprano and alto on a treble staff, tenor and bass on a bass staff. A style chooses the rules: [:style :partimento-2] (or :chorale-4, :partimento-1, :modal-4…) by its name, or one written in EDN that extends another — [:style {:style :free-sevenths :extends [:chorale-4 "1.0.0"] :between [[:seventh {:free true}]]}]: a rule named again takes its new parameters, [:rule false] removes it, :voice the style of each voice ({:rules [[:leaps {:line :strict}]]}), :weights the soft rules' weights; a style with its name is defined, and may be named from then on. A style says how many parts it writes. :styles lists them (outlet 1). cac judge with a canon's style ([:style :canon-2], or one that extends it): two voices judged by the canon's rules — each voice's line, and what is between them (parallels, dissonances, suspensions, the imitation) —, unit by unit: the reasons (outlet 1, each with its unit and its voice, the dux, the comes or both) and the voices written again with :why on the notes that break a rule (their analysis layer); the dux the voice that enters first (the lower if together, or [:dux :upper]), k and d read from their entries (or [:k -4], [:d 2]), a canon if the comes enters later, free counterpoint if together (or [:imitation 0.6]). cac imitation: a melody in (a tree — its highest voice, the dux, its unit its shortest note), the comes added under it (or over it), as the comes's engine finds it against the dux given (@kairotic/rules's canon.mjs, the style imitation-2): [:k -7] steps away (−7 an octave below, −4 a 5th below, 7 an octave above), [:d 2] units later, [:imitation 1] a canon (0.6 near, 0.3 by motion, 0 free counterpoint), [:species 4], [:invert 12] (the counterpoint must stand inversion at the 12th); in the key of the tree or [:key "d dorian"], with its musica ficta; the comes found by the engine, a bang another, :any any, counted (outlet 1). [:voices 3], [:key "a minor"], [:temp 1], [:seed 7], [:unit 1], [:staves 2] change it.
 
 **Arguments**
 
 - `op`: partimento (a bass in, the upper voices out) or judge (voices in, the rules kept or not)
-- `voices`: how many parts: 4 (soprano, alto, tenor, bass), 3 or 2
+- `voices` (4): how many parts: 4 (soprano, alto, tenor, bass), 3 or 2
 - `key`: the key: C, G, Eb… major, a lower-case letter minor (e, f#); else the tree's :key, else guessed from the bass
-- `temp`: the engine's chance: 0 always its cheapest, higher more free
-- `seed`: the seed of its chance
-- `unit`: the beats a chord lasts: 0, the shortest note of the bass
-- `staves`: 4: open score, a staff for each voice (the tenor in the treble clef an octave down); 2: short score, SA and TB
+- `temp` (0.5): the engine's chance: 0 always its cheapest, higher more free
+- `seed` (1): the seed of its chance
+- `unit` (0): the beats a chord lasts: 0, the shortest note of the bass
+- `staves` (4): 4: open score, a staff for each voice (the tenor in the treble clef an octave down); 2: short score, SA and TB
 - `style`: the rules: a style's name (chorale-4, partimento-2, partimento-1, modal-4…); [:style {…}] one in EDN
+- `k` (-7)
+- `d` (2)
+- `imitation` (1)
+- `species`
+- `invert`
 
 **Inlets** 
 
@@ -378,13 +383,13 @@ See also: `reader`, `reader~`, `freqt`
 
 **A generator of pulses, as `euclid`, with chance instead of evenness**: each bang draws another rhythm of k onsets among n pulses. The draws are the seed's: the same seed gives the same rhythms in the same order — for everyone in a room, and again from the history —, and `:reset` starts them again. Into a `necklace`, its measures say how even or uneven chance came out.
 
-A generator of pulses with chance: each bang draws another rhythm of k onsets among n pulses, the seed's draws (the same seed, the same rhythms in the same order).
+A generator of pulses, as euclid, with chance instead of evenness: each bang draws another rhythm of k onsets among n pulses, sent as pulses (ones and zeros) for a necklace. The draws are the seed's — the same seed, the same rhythms in the same order, for everyone in a room and again from the history; :reset starts its draws again. [:k 5], [:n 16], [:seed 7] (or a map of them) change it and start again; a number is k.
 
 **Arguments**
 
-- `k`: how many onsets
-- `n`: how many pulses
-- `seed`: the seed of its chance: the same seed, the same rhythms
+- `k` (3): how many onsets
+- `n` (8): how many pulses
+- `seed` (1): the seed of its chance: the same seed, the same rhythms
 
 **Inlets** 
 
@@ -420,7 +425,7 @@ See also: `euclid`, `necklace`, `homometric`
 
 `chroma~ [ms]`
 
-How much of each pitch class a signal has: 12 values from C to B, and the strongest class as a word.
+How much of each pitch class the signal on its left has, every ms (40 by default): a list of 12 values from C to B (0…1, the strongest 1) on the left, and the strongest class as a word (:c, :c#, … :b) on the right when it changes. Silence sends nothing. Chords, keys and drones become data for mt and the patch. Computed with Meyda.
 
 **Inlets** 
 
@@ -447,14 +452,14 @@ See also: `pitch~`, `mt`, `features~`
 
 `click~ [freq 1200] [accent 0] [decay 0.03] [downbeat]`
 
-A metronome's click: each bang a short tick; every accent bangs one accented (a fifth higher, louder). A number is a tick, accented when it is 0 (a counter's cycle); with downbeat only the 0 ticks, to mark where a cycle begins.
+A metronome's click, to hear a clock while you play along with it: each bang a short tick (a sine of freq Hz that dies in decay seconds); every accent bangs (0: none) one is accented, a fifth higher and louder — click~ 1200 4 on a metro of sixteenths ticks them and marks the beats. A number is a tick too, accented when it is 0 (a counter's cycle); with downbeat only the 0 ticks — click~ 500 downbeat after a counter 0 15, or a phase, marks where a cycle begins, to hear whether two clocks agree. [:gain v] (0…1, 0.6 by default) its level; :reset counts the accents from the next bang.
 
 **Arguments**
 
-- `freq`: the tick's pitch, in Hz
-- `accent`: every how many bangs one is accented (0: none)
-- `decay`: how long a tick lasts, in seconds
-- `downbeat`: a number ticks only when it is 0: where a cycle begins
+- `freq` (1200): the tick's pitch, in Hz
+- `accent` (0): every how many bangs one is accented (0: none)
+- `decay` (0.03): how long a tick lasts, in seconds
+- `downbeat` (a flag): a number ticks only when it is 0: where a cycle begins
 
 **Inlets** 
 
@@ -499,26 +504,26 @@ See also: `metro`, `pulse`, `phase`, `necklace`
 
 **What comes out.** Both voices sounding as Hz with their voice ids — one `synth~`, connected 0→0 and 1→1, plays both —; the **futuribles**, the notes you can play next, each with the ways it leaves to finish the work, counted exactly; where the work is; and, when it is finished, the whole work as a musical tree for a `tree` box (and `mt play` to hear it again).
 
-Counterpoint live (Studies 41–46, 50): the comes reads the dux at a speed — 1 a canon, 0.5 an augmentation, −1 a crab, written from both ends to the middle —, upside down with inverted (an inversion, or a table canon). Each note is checked against the rules of the style and against the future, and corrected to the nearest one that can be played. Forwards you play the dux and the comes answers, by turns or live on a pulse; backwards, a note at the start and then one at the end, or live, the box answering at the end of your own line. The system (Study 42) is diatonic by default, or meantone, septimal31, pentatonic, or an EDN map; the finished work comes out as a musical tree.
+Counterpoint live: you play the dux and the comes answers (Studies 41–46, 50). The comes is a reader of the dux at a speed: 1 a canon (the default), 0.5 an augmentation (twice as slow, a strict canon), −1 a crab (the dux backwards); inverted turns it upside down about the final (or [:axis 62]): an inversion, or with −1 a table canon, the score read from across the table. k steps away (−7 an octave below) and, forwards, d beats late. Each note is checked against the rules of the style — the mode's range, its melodic intervals, consonance on the strong beats, a dissonance passing on a weak one or held as a suspension, no parallel 5ths or octaves… — and against the future: a note from which the work could not be finished is not allowed either, and is corrected to the nearest one that can (a black key too), the box saying why. Forwards (speed 1 or 0.5) you play the dux and the comes answers: by turns (the default) one note in is one beat, the same note again (or :hold) held over it; with live a pulse on the right inlet (a metro) is a beat, a note lasts until the next, a note of three pulses in 2/2 turns the canon to 3/2 and one longer than a bar ends the section (with nocues neither: other boxes decide, with [:beats 3] and :end). With imitation below 1 the comes is chosen by the soft rules: near the dux's notes (0.5–0.9), following its motion (0.2–0.4) or free; with fourth your line is a cantus firmus and the comes syncopated. Backwards (speed −1) the work is written from both ends to the middle: by turns a note at the start, then one at the end; live (Study 46) your note, and at the same beat the box's answer at the end of your own line, a cue two beats before the middle, and at the middle the rest of your line to read (outlet 4) while the box plays your first half backwards. The system (Study 42) is diatonic by default, or meantone, septimal31, pentatonic, or an EDN map; the mode one of its modes; the box's words name them in any order (comes hypodorian, comes pentatonic penta-A -1). Out: the Hz of both voices sounding after their voice ids (outlet 1), for one synth~; the futuribles (outlet 2), the notes that can come next with their futures counted exactly; where the work is (outlet 3); and the finished work as a musical tree (outlet 4), for a tree box. A pattern on its left inlet (a pbind, a pattern box) gives a pattern on outlet 5, for a player: each of its notes is the dux's note asked for, kept or corrected by the rules and the futures as a note played here is, sounding with the comes's (a chord [dux comes] in :freq, what was done in :counter), rests passing as they are, a finished canon beginning another (#450). [:speed -1], [:inverted true], [:k -4], [:d 2], [:mode …], [:system …], [:bars 5], [:imitation 0.5], [:beats 3], [:species 4], [:axis 62] change it; :engine, :back, :reset; [:temp 1.5], [:seed 7] its chance. Numbers are Hz (MIDI with midi); a list is the keys held; an event (:freq, or a player's :hz).
 
 **Arguments**
 
 - `system`: the scale, its tuning and its rules: diatonic (by default), meantone, septimal31 or pentatonic
 - `mode`: one of the system's modes: dorian (by default), hypodorian, ionian, mixolydian, aeolian and their plagals; penta-C, penta-A, penta-D in the pentatonic
-- `speed`: how the comes reads the dux: 1 a canon · 0.5 twice as slow (an augmentation) · −1 backwards (a crab)
-- `k`: how far away the comes reads it, in steps of the scale: −7 an octave below, −4 a 5th below, 0 at the unison
-- `d`: forwards: how many beats after the dux the comes comes in
-- `beats`: beats in a bar: 2 (2/2) or 3 (3/2)
-- `imitation`: forwards: 1 a strict canon · 0.5–0.9 the comes near the dux's notes · 0.2–0.4 only following its motion · below, free
-- `bars`: how long the work is, in bars: 0, the relation's own — 8 forwards, 6 backwards (a crab of more bars takes longer to count)
-- `upbeat`: forwards: beats of rest before the first note (an anacrusis)
-- `temp`: chance: at 0 always the most plausible; higher, the box draws among the candidates
-- `seed`: the seed of its chance: the same seed, the same game
-- `inverted`: the comes upside down, about the final (or [:axis 62]): an inversion, or with −1 a table canon
-- `fourth`: forwards: fourth species, your line a cantus firmus (a note a bar) and the comes syncopated
-- `live`: played on a pulse (the right inlet), or without one a note a beat, instead of by turns
-- `nocues`: live, forwards: it does not turn to 3/2 or end the section by itself; other boxes decide, with [:beats 3] and :end
-- `midi`: numbers in are MIDI notes (62), not Hz
+- `speed` (1): how the comes reads the dux: 1 a canon · 0.5 twice as slow (an augmentation) · −1 backwards (a crab)
+- `k` (-7): how far away the comes reads it, in steps of the scale: −7 an octave below, −4 a 5th below, 0 at the unison
+- `d` (3): forwards: how many beats after the dux the comes comes in
+- `beats` (2): beats in a bar: 2 (2/2) or 3 (3/2)
+- `imitation` (1): forwards: 1 a strict canon · 0.5–0.9 the comes near the dux's notes · 0.2–0.4 only following its motion · below, free
+- `bars` (0): how long the work is, in bars: 0, the relation's own — 8 forwards, 6 backwards (a crab of more bars takes longer to count)
+- `upbeat` (0): forwards: beats of rest before the first note (an anacrusis)
+- `temp` (0): chance: at 0 always the most plausible; higher, the box draws among the candidates
+- `seed` (1): the seed of its chance: the same seed, the same game
+- `inverted` (a flag): the comes upside down, about the final (or [:axis 62]): an inversion, or with −1 a table canon
+- `fourth` (a flag): forwards: fourth species, your line a cantus firmus (a note a bar) and the comes syncopated
+- `live` (a flag): played on a pulse (the right inlet), or without one a note a beat, instead of by turns
+- `nocues` (a flag): live, forwards: it does not turn to 3/2 or end the section by itself; other boxes decide, with [:beats 3] and :end
+- `midi` (a flag): numbers in are MIDI notes (62), not Hz
 
 **Inlets** 
 
@@ -659,6 +664,34 @@ Defines a box class inside the work: its source is a map {:class :doc :io :recei
 
 See also: `script`, `faust~`
 
+### control
+
+`control kind [which] [channel]`
+
+One control of a controller, out of the events that midiin, gamepad, motion, oscin or serial send (on their event outlet): its value, every time it moves. cc 74 [channel] a MIDI controller (0…1); note [n] a key (its loudness on, 0 off); bend the pitch of a glided note (Hz); pad lx · pad a · pad a3 a stick or button of a gamepad (by name, or a0 b3); tilt x · tilt y a phone's tilt (0…1); shake; osc /synth/cut the first number of an OSC address (* and ? allowed); serial pot · serial 0 a board's key, or the nth number of its lines. Into scale, to bring it to the range of what it moves — which is what learn makes.
+
+**Inlets** 
+
+0. the events of midiin, gamepad, motion, oscin or serial
+
+**Outlets** 
+
+0. the value of that one control, when it moves
+
+**Try:** Press ▶ and move the modulation wheel (CC 1) of a MIDI keyboard: 200 to 2000, in tune with the ear.
+
+```clojure
+(box :b1 "midiin" 40 30)
+(box :b2 "control cc 1" 40 80)
+(box :b3 "scale 0 1 200 2000 log" 40 120)
+(box :b4 "print" 40 160)
+(connect :b1 2 :b2 0)
+(connect :b2 0 :b3 0)
+(connect :b3 0 :b4 0)
+```
+
+See also: `scale`, `midiin`, `gamepad`, `motion`, `oscin`
+
 ### counter
 
 `counter step [max] [min]`
@@ -789,11 +822,11 @@ See also: `monitor`, `pcclock`, `msg`
 
 `edn [width height]`
 
-Any value as a tree, like Portal: collections open and close, values coloured by kind; picking a line sends that part (left) and its path (right).
+Shows any value as a tree, like Portal: maps, vectors, sets and lists open and close (▸ ▾), each value coloured by its kind, a closed collection previewed on its line. Picking a line sends that part of the value (left) and its path (right): the path a fetch box takes as [:get …]. Dragging scrolls (or the bar on the right). :depth n opens it n levels down; bang sends the picked part again (the whole value if none); :clear empties it.
 
 **Inlets** 
 
-0. any value; :depth n opens it n levels down; bang sends the part picked again; :clear
+0. any value: a map, a vector, a set, a list, or a single value; :depth n · bang · :clear
 
 **Outlets** 
 
@@ -803,11 +836,10 @@ Any value as a tree, like Portal: collections open and close, values coloured by
 **Messages and gestures**
 
 - `:depth 2`: opens it two levels down
-- `bang`: the part picked again (the whole value if none)
+- `bang`: sends the part picked again (the whole value if none)
 - `:clear`: empties it
-- `▸ ▾ · a line · a drag`: opens or closes · picks it · scrolls (also the bar on the right)
 
-**Try:** The tree arrives: open the measure and pick a note: the note and its path go to print.
+**Try:** Send it a fetch's answer and open the branches: pick a line and its path comes out on the right.
 
 ```clojure
 (box :b1 "tree" 40 30)
@@ -829,13 +861,13 @@ See also: `fetch`, `print`, `tree`
 
 **A generator, almost a function**: it sends **pulses**, ones and zeros (`[1 0 0 1 0 0 1 0]`) — what every rhythm box takes, as Hz are what pitch boxes take. It has no view: a `necklace` after it shows the rhythm, lets you edit it, measures it and writes it as a musical tree with pitches (`euclid → necklace → tree`).
 
-A Euclidean rhythm (Bjorklund, after Toussaint), as pulses: k onsets as evenly as they can be over n pulses, from pulse rotation on. A generator: a necklace after it shows, edits, measures it and writes it as a tree.
+A Euclidean rhythm (Bjorklund's algorithm, after Toussaint), as pulses: k onsets spread as evenly as they can be over n pulses, from pulse rotation on — euclid 3 8 is the tresillo [1 0 0 1 0 0 1 0], euclid 5 8 the cinquillo, euclid 5 16 a rotation of the bossa nova (euclid 5 16 6 the bossa nova), euclid 7 12 the bembé. A generator with no view: a bang sends the pulses; [:k 5], [:n 16], [:rotation 2] (or a map of them) change them and send them when they are new, a number is k. Pulses are what every rhythm box takes: a necklace after it shows, edits and measures the rhythm, and writes it as a musical tree with pitches (euclid → necklace → tree).
 
 **Arguments**
 
-- `k`: how many onsets
-- `n`: how many pulses
-- `rotation`: the pulse it starts on (a rotation of the necklace)
+- `k` (3): how many onsets
+- `n` (8): how many pulses
+- `rotation` (0): the pulse it starts on (a rotation of the necklace)
 
 **Inlets** 
 
@@ -967,15 +999,13 @@ See also: `knob`, `component`, `script`
 
 `features~ [ms] [descriptor …]`
 
-Descriptors of a signal every ms, one outlet per word: rms, energy, zcr, loudness, centroid, spread, flatness, rolloff, kurtosis, skewness, slope, crest, sharpness, perceptualSpread, mfcc, chroma (Meyda).
+Descriptors of the signal on its left, every ms (20 by default), one outlet for each word written after it, in order: rms, energy, zcr, loudness, centroid and spread (in Hz), flatness, rolloff (Hz), kurtosis, skewness, slope, crest, sharpness, perceptualSpread, mfcc (13 values) and chroma (12). Without words: rms centroid flatness. Each outlet sends only what changed. Computed with Meyda.
 
 **Inlets** 
 
 0. the signal
 
-**Outlets** 
-
-0. one outlet per descriptor written, in order (rms centroid flatness without words); centroid, spread and rolloff in Hz
+**Outlets** 3: one outlet per descriptor written, in order (rms centroid flatness without words); centroid, spread and rolloff in Hz
 
 **Try:** Press ▶ and allow the microphone: whisper and then hum — the centroid (brightness) falls.
 
@@ -995,11 +1025,11 @@ See also: `pitch~`, `chroma~`, `snapshot~`
 
 `fetch [json|text|edn] [live]`
 
-Brings in what is at a URL (JSON read as EDN, text or EDN) as a task: it goes out on the left and is kept as the data of the box, in the history, the same for everyone; with live, only in this tab.
+Brings in what is at a URL: JSON (read as EDN: keys that can be keywords become keywords), text or EDN. A URL (https://…, or github:owner/repo@ref/path through jsDelivr) asks for it; what arrives goes out on the left and is kept as the data of the box, in the history, so everyone in a room has the same and going back does not fetch again (a URL it already holds is sent again, not fetched: refresh fetches it again). With live it is only held in this tab, for answers that change. On the right: :loading, :ready or [:error "…"].
 
 **Inlets** 
 
-0. a URL (msg https://… · github:owner/repo@ref/path · [:fetch url]); refresh; bang; [:get key …]; clear
+0. a URL (msg https://… · a string · [:fetch url]); refresh; bang; [:get key …]; clear
 
 **Outlets** 
 
@@ -1008,14 +1038,13 @@ Brings in what is at a URL (JSON read as EDN, text or EDN) as a task: it goes ou
 
 **Messages and gestures**
 
-- `a URL`: brings it in; a URL it already keeps is sent again, not fetched
+- `a URL`: brings it in (if it already keeps that URL, sends it again)
 - `:refresh`: fetches its URL again
 - `bang`: sends what it holds
 - `:get :items 0 :name · [:get [:items 0 :name]]`: sends one part of it
 - `:clear`: forgets it
-- `(keep! :bN {:url "…" :value …})`: what it keeps, as the code of the work writes it
 
-**Try:** Click the message: the answer arrives in the edn box, and stays in the work (go back and forward in the history: it is not fetched again). Pick a line: its value goes to print.
+**Try:** Click the message with the URL: the answer comes out on the left, into an edn box. Go back in the history: it is still there, without fetching.
 
 ```clojure
 (box :b1 "msg github:bonuoq/kairotic@main/packages/data/package.json" 40 30)
@@ -1033,14 +1062,9 @@ See also: `edn`, `sample`, `print`
 
 `follow [ahead] [band] [hmm|dtw] [descriptor …]`
 
-Follows a performer through a tree (discussion #204): each note heard is matched with a note a little ahead of where the performer was, by pitch and by when it was expected at the performer's tempo; wrong notes pass, skipped notes are skipped. Wires written on the notes ([:note {… :wire {:send :swell}}], or (wire! :bN note :swell)) send what they send: rigid when the note is reached (or caught up once, if it was passed over), elastic on their own at the expected time plus a tolerance if the note does not come, or led by the electronics at that time. At :stop, the take — where each note was played — for the tree box.
+Follows a performer through a tree (discussion #204): a tree on the right (from a tree box), Hz on the left (from pitch~: 0 when it hears none) and onsets in the middle (from onset~: a note begins there even on the same pitch). start begins at the top of the tree, stop ends; [:here id] tells it where the performer is (a click on a note of the tree's continuum does). Each note heard is matched with a note of the tree a little ahead of where the performer was (with the word hmm, a probability is kept for every note instead, so that a doubtful sound does not lose the place and a wrong step is undone when the next sounds point elsewhere; with dtw it follows frame by frame, every 50 ms, what it hears against what the score should sound like — timed as the work's last take played it —, without detecting notes), by its pitch (an octave off still counts) and by when it was expected at the tempo the performer goes; wrong notes and ornaments are let pass, skipped notes are skipped. Out: the written beat where the performer is, [:note id], what each wire sends when it goes on — wires are written on their notes ([:note {… :wire {:send :swell :kind :elastic :tol 0.5}}], or (wire! :bN note :swell {…})): a rigid one on its note (or caught up once at the next note found if it was passed over), an elastic one on its note if the performer gets there in time and else on its own, at the time the note was expected plus its tolerance (or at that time whatever the performer does, if the electronics lead) —, and at stop the take — where each note was played, in seconds, and with descriptors named after its numbers (follow rms centroid chroma: one inlet each, from features~ or chroma~) what each note sounded like (their means while it sounded, :profile) — as [:take {…}]: into the tree box's inlet it is kept only for you (a message [:take … :work] keeps it in the tree), and its continuum can show it.
 
-**Inlets** 
-
-0. Hz from pitch~ (0: silence); :start, :stop
-1. onsets (from onset~): a new note even on the same pitch
-2. the tree to follow (from a tree box)
-3. with words after its numbers (follow rms centroid chroma), one inlet each: a descriptor (features~, chroma~), whose mean while each note sounds goes into the take as what it sounded like (:profile); notes are matched by them too (by the notation's chroma, or by what (learn! :bN) learned), and a sound without a pitch is found by them alone
+**Inlets** 3: Hz from pitch~ (0: silence); :start, :stop · onsets (from onset~): a new note even on the same pitch · the tree to follow (from a tree box) · with words after its numbers (follow rms centroid chroma), one inlet each: a descriptor (features~, chroma~), whose mean while each note sounds goes into the take as what it sounded like (:profile); notes are matched by them too (by the notation's chroma, or by what (learn! :bN) learned), and a sound without a pitch is found by them alone
 
 **Outlets** 
 
@@ -1086,7 +1110,7 @@ See also: `pitch~`, `onset~`, `tree`, `transcribe`
 
 `form~ [seconds] [step] [kernel]`
 
-How alike the moments of what arrives are over the last seconds (20): a self-similarity matrix of one frame every step seconds (0.25), drawn; where a segment begins, and the period that repeats.
+How alike the moments of what arrives are, over the last seconds (20): a self-similarity matrix, drawn, of one frame every step seconds (0.25) — the mean of the lists that arrived in it (a chroma~, a features~ mfcc), or, for a stream of numbers (onset~'s third outlet, an rms), the shape of its values. On the left the novelty of each frame (0…1: how much the music changes there, by a checkerboard of kernel seconds (2) on each side, so it comes kernel seconds late); a bang on the second outlet where a segment begins (a novelty peak high for the window, two kernels after the last at least), and, on the fourth, [:segment {:t :at :length :period}] for the segment it ends; on the third, the period that repeats most in the window, in seconds (the bar, the phrase), when it changes. [:seconds x], [:step x] and [:kernel x] change them, :clear forgets. Into onset~ (a [:segment …] makes it forget the usual change of the section before: adaptive onsets), a message box with [:threshold x], or a print. Self-similarity after Foote (1999, 2000, 2001); the same functions for a whole take or a tree are api/ssm, api/novelty, api/boundaries and api/note-frames.
 
 **Inlets** 
 
@@ -1118,9 +1142,9 @@ See also: `chroma~`, `onset~`, `monitor`
 
 ### fourier · `@kairotic/theory`
 
-`fourier [notes]`
+`fourier [notes] [midi]`
 
-The six Fourier coefficients of a pitch-class distribution (chromatic, dyadic, triadic, octatonic, diatonic, whole-tone), each a point in its circle with its trail.
+The six Fourier coefficients of what sounds, from its pitch classes: f1 chromatic, f2 dyadic, f3 triadic, f4 octatonic, f5 diatonic, f6 whole-tone — how close it is to dividing the octave evenly in 1…6 parts. A list of pitches (Hz, as a keyboard or midiin sends them; MIDI or 0…11 with midi) or of 12 weights (a chroma, from chroma~), or a number as a note (the last n notes count: 4); :clear empties it. Each coefficient is drawn as a point in its circle with its trail; their magnitudes (0…1) go out on the left, their phases (degrees) on the right.
 
 **Inlets** 
 
@@ -1174,6 +1198,7 @@ Graphic buffer of frequency over time: Hz on a log scale, time from 0, tunings (
 - `(to-tree! :bN)`: a tree box beside it, with its strokes as notes: the drawing, now a tree
 - `(quant :bN {:meter "6/8" :key "eb"}) · [:quantize {…}]`: how its score is quantized and in which key, kept in its buffer (one event); (quant :bN nil): the defaults. {:meters ["3/4" "5/8[2+3]"]}: a meter for each bar, the last going on
 - `(track! :bN) · (quant :bN {:time :track})`: what was played freely (transcribe, at any tempo, with rubato) written on its beats: the tempo and the beats are found, and track! keeps them (the time map) so that the score stays as it is; if the bar starts in the wrong place, (track! :bN {:downbeat t}) with the time of a note that starts a bar; (track! :bN nil) forgets them
+- `shown as a score, ⌥⌘-click a note · (downbeat! :bN t)`: that note starts a bar: kept in the buffer as :downbeat (its time as played); the beats are found again with it on a downbeat, or the bars move to it (a pickup before); (downbeat! :bN nil) forgets it
 - `shown as a score, shift-alt-click a note · (enharmonic! :bN t midi)`: another name for that note (c#4 → db4), kept in the buffer
 - `shown as a score, click a note of a tree`: ↑ ↓ pitch (⇧ octave) · a…g the nearest note of that name · + − duration · ← → next · Delete → rest
 - `click a rest`: Enter → a note (the pitch of the one before) · ↑ ↓ a step above or below it · a…g that note
@@ -1266,11 +1291,32 @@ Gain: signal on the left, factor on the right — a number, or a signal (an enve
 
 See also: `osc~`, `adsr~`, `dac~`
 
+### gamepad
+
+`gamepad [pad] [deadzone]`
+
+A game controller while ▶ runs (press a button to wake it): each button pressed or let go is {:type :button :pad :button :name :value :gate}, a trigger that moves without crossing is the same without :gate, and a stick {:type :axis :pad :axis :name :value −1…1}, with its dead zone (deadzone, 0.12) taken out. With the standard mapping they have names: :a :b :x :y :lb :rb :lt :rt :back :start :ls :rs :up :down :left :right :home, and :lx :ly :rx :ry. pad (-1, all) keeps one. Out: every event, and [name value] for a route or a number box.
+
+**Outlets** 
+
+0. every event, as a map
+1. [name value]: (:a 1), (:lx -0.4)…
+
+**Try:** Press ▶, then any button of a controller to wake it: print shows the buttons and sticks by name.
+
+```clojure
+(box :b1 "gamepad" 40 30)
+(box :b2 "print" 40 80)
+(connect :b1 1 :b2 0)
+```
+
+See also: `motion`, `midiin`, `oscout`
+
 ### gendy~ · `@kairotic/synth`
 
 `gendy~ [freq x-step y-min y-max y-step breakpoints]`
 
-A dynamic stochastic oscillator, after Xenakis's GENDY: a wave of breakpoints whose amplitudes and durations each take a random walk between mirror barriers, cycle after cycle — a pitch that drifts, a timbre that changes.
+A dynamic stochastic oscillator, after Xenakis's GENDY (and GendyJS by Andrew Bernstein, MIT): a wave of breakpoints whose amplitudes and durations each take a random walk between mirror barriers, cycle after cycle, heard as a pitch that drifts and a timbre that changes. freq in Hz (a signal on the inlet adds to it: FM); x-step (0–100 %) how far each segment's duration may wander; y-min and y-max (−1…1) the barriers of the amplitudes, y-step how far they move each cycle; breakpoints (2–128) how many. A number sets freq; [:y-step 0.2] one of them; a list of six all of them.
 
 **Inlets** 
 
@@ -1342,7 +1388,7 @@ See also: `osc~`, `synth~`, `faust~`
 
 Given a rhythm as pulses, it searches every rhythm of as many onsets among as many pulses — any rhythm of 16 pulses, a moment for the largest — and sends the others it finds.
 
-The other rhythms with the same interval vector: given pulses, it sends the rhythms homometric with them (each from its first onset), and how many there are.
+The other rhythms with the same interval vector (Toussaint, after crystallography): homometric rhythms hold the same distances between onsets, as many times each, without being the same necklace turned or in a mirror — the two flat rhythms of four onsets in twelve; any half of the pulses of an even cycle and its complement, two drums with the same intervals. Given pulses, it searches every rhythm of as many onsets among as many pulses (when they are at most 7 000: any rhythm of 16 pulses) and sends the others it finds, each from its first onset, as a list of pulses (left: for nth, or one by one to a necklace) and how many there are (right); none, an empty list. A bang searches again.
 
 **Inlets** 
 
@@ -1425,6 +1471,59 @@ An audio inlet of the sub-patch it is in (numbered left to right, together with 
 
 See also: `patch`, `outlet~`
 
+### keyboard
+
+`keyboard [lowest-midi-note 48] [number-of-keys 25] [hold]`
+
+Virtual MIDI keyboard. Press a key to play it and let go to release it; dragging glides from key to key. ⇧-click toggles a note in a chord that stays after mouse up (⇧-drag adds every key it passes); a plain click starts over; the strip above the keys releases everything. With the word hold every note stays (a latch) until the strip is clicked. Where the key is touched sets the velocity: soft at the top, full at the bottom. Outlets: Hz (0, most recent note first), voice ids = the MIDI numbers (1), gate (2), [:gain velocity] (3). For synth~ connect 0→0 and 1→1; for faust~ connect 0 and 3 to its left inlet.
+
+**Inlets** 
+
+0. a MIDI number plays it alone; [:on n] adds a note and [:off n] removes it (both kept); [:hold [n …]] sets the held notes; :stop releases all; :bang sends again
+
+**Outlets** 
+
+0. list of the held notes in Hz, most recent first (synth~, faust~)
+1. voice ids: the held MIDI numbers, sent before the Hz (right inlet of synth~)
+2. gate: 1 while a note is held, 0 when none (adsr~)
+3. [:gain velocity], 0.25–1, before the Hz (left inlet of faust~)
+
+**Try:** keyboard → synth~ (0→0, 1→1) → dac~: press, hold, let go; ⇧-click several keys for a chord, ⇧-click one again to take it out, click the strip to release. With faust~: outlets 0 and 3 to its left inlet, and touch lower on the keys to play louder.
+
+### knob
+
+`knob [min max initial] [log] [name]`
+
+Rotary knob: drag it up or down (⇧ for fine control). Sends its value between min and max; with log the travel is logarithmic (frequencies), and with a name it sends [:name value] (e.g. a faust~ parameter). A number sets it and sends it on; a bang sends it again.
+
+**Inlets** 
+
+0. a number: sets it (clipped to min…max) and sends it on; a bang: sends it again
+
+**Outlets** 
+
+0. its value, or [:name value] when it has a name (a faust~ parameter)
+
+**Messages and gestures**
+
+- `drag up / down`: changes it (⇧ for fine control); on release the value stays in the box's text as its initial value
+- `knob 50 2000 220 log freq`: 50 to 2000, from 220, in equal ratios, sending [:freq v]
+
+**Try:** Press ▶ and drag the knob: the pitch moves in equal steps, from 50 to 2000 Hz. Give it a name (knob 50 2000 220 log freq) to move a faust~ parameter.
+
+```clojure
+(box :b1 "knob 50 2000 220 log" 40 30)
+(box :b2 "osc~" 40 120)
+(box :b3 "gain~ 0.1" 40 160)
+(box :b4 "dac~" 40 200)
+(connect :b1 0 :b2 0)
+(connect :b2 0 :b3 0)
+(connect :b3 0 :b4 0)
+(connect :b3 0 :b4 1)
+```
+
+See also: `scale`, `number`, `faust~`
+
 ### loadbang
 
 Sends a bang when the engine starts (▶).
@@ -1474,11 +1573,65 @@ Sends periodic bangs: 1 or bang starts it, 0 or :stop stops it.
 
 See also: `counter`, `ramp`, `loadbang`
 
+### midiin
+
+`midiin [channel] [range]`
+
+MIDI from every input of the page (a keyboard, a controller, another program) as Kairotic events, while ▶ runs: a note is {:type :note :id :ch :note :freq :amp :gate}, a pitch bend moves the notes of its channel ({:type :glide :id :freq}), and controllers, pressure, program changes and the clock come as {:type :cc :ch :cc :value 0…1}, {:type :pressure …}, {:type :clock}…. Pitch travels as :freq in Hz: a bend, or an MPE controller (a channel per note; its bend range, RPN 0, is read), is only a different :freq. Out: the Hz of the notes sounding (with [:gain amp] just before a note starts) and their voice ids, as a keyboard or a player sends them, for synth~ or a polyphonic faust~; and every event. channel (0, all) keeps one; range (2) is the bend range of a controller that does not say its own. :clear (or :stop) lets every held note go. Chrome, Edge and Firefox ask once to use MIDI; Safari has no MIDI.
+
+**Inlets** 
+
+0. :clear (or :stop): every held note goes
+
+**Outlets** 
+
+0. the Hz of the notes sounding, most recent first ([:gain amp] before a note starts)
+1. their voice ids (note + 128 per channel above the first)
+2. every event, as a map
+
+**Try:** Press ▶ and play a MIDI keyboard: synth~ plays it and print shows every event. Bend a note: it glides.
+
+```clojure
+(box :b1 "midiin" 40 30)
+(box :b2 "synth~" 40 90)
+(box :b3 "dac~" 40 140)
+(box :b4 "print" 160 90)
+(connect :b1 0 :b2 0)
+(connect :b1 1 :b2 1)
+(connect :b2 0 :b3 0)
+(connect :b2 0 :b3 1)
+(connect :b1 2 :b4 0)
+```
+
+See also: `midiout`, `keyboard`, `synth~`, `oscin`
+
+### midiout
+
+`midiout [mpe] [channel] [port] [range]`
+
+Notes and events to a MIDI port, while ▶ runs. On the left, what sounds as a player, a keyboard or a reader send it — the Hz of the notes (after their voice ids on the right, and [:gain amp] for the next ones) —, or an event from midiin, oscin or a room ({:type :note :freq :amp :gate}, :glide, :cc…). With mpe, each note gets a channel of its own (2…16) and its exact frequency as a key plus a pitch bend of that channel (range 48 semitones): microtones, just intervals and glides reach the synthesizer without rounding; at ▶ it announces the zone and the range (the MPE configuration message). Without it, one channel (channel, 1) and the nearest key. port (1) is which output of the page. :clear (or :stop) ends every note.
+
+**Inlets** 
+
+0. the Hz of the notes sounding (a list), [:gain amp], an event map, or :clear (or :stop)
+1. the voice ids of the Hz that follow
+
+**Try:** Press ▶ and play the keyboard: the notes go to the first MIDI output of the page. With an MPE synthesizer, a freqt read by a reader~ glides there without steps.
+
+```clojure
+(box :b1 "keyboard" 40 30)
+(box :b2 "midiout mpe" 40 120)
+(connect :b1 0 :b2 0)
+(connect :b1 1 :b2 1)
+```
+
+See also: `midiin`, `synth~`, `player`, `oscout`
+
 ### monitor · `@kairotic/analysis`
 
 `monitor [seconds] [name …]`
 
-Draws the messages that arrive over the last seconds, one lane per inlet: a number as a line, a list as a strip of cells, a bang or a word as a mark.
+Draws the messages that arrive over the last seconds (6 by default), one lane per inlet: a lane for each word written after the seconds, which names it (monitor 6 rms centroid chroma has 3 inlets), or one lane without words. A number is drawn as a line in the range it has had in the window, a list of numbers as a strip with one row per element (chroma, mfcc), anything else (a bang, a word) as a mark. Time is that of the messages: the right edge is the last one. Sends nothing.
 
 **Inlets** 
 
@@ -1511,11 +1664,11 @@ See also: `features~`, `chroma~`, `onset~`, `print`
 
 **The way is data too**: a list of steps, `[:swap from to]`, `[:remove i]`, `[:add j]` — the same operations a distance counts are the ones a morph makes (discussion #321: one grammar read both ways). The onsets are paired in order; with different numbers of onsets, as the directed swap distance pairs them: the ones of the first rhythm left over go first, those of the target appear last. The swaps take turns, one pulse each, so the rhythm changes evenly along the way.
 
-From one rhythm to another, swap by swap: the rhythm after a share 0…1 of the swaps that turn the left one into the target, and the way as data.
+From one rhythm to another, swap by swap (Toussaint's swap distance as a way, discussion #206). Pulses on the left (A, hot) and on the middle inlet (B, the target, cold), both of n pulses; a ratio 0…1 on the right (hot): the rhythm after that share of the swaps that turn A into B with the fewest moves — always a real rhythm. Onsets paired in order (with different numbers, as the directed swap distance pairs them: the ones of A left over go first, those of B appear last); the swaps take turns, a pulse each, so the rhythm changes evenly. Out: the pulses at the ratio (left) and the way as data (right): {:steps [[:swap from to] [:remove i] [:add j] …] :swaps :at :of}. A bang sends it again. The ratio can be the args' (morph 0.5).
 
 **Arguments**
 
-- `ratio`: where on the way it starts (0 the first rhythm, 1 the target)
+- `ratio` (0): where on the way it starts (0 the first rhythm, 1 the target)
 
 **Inlets** 
 
@@ -1545,6 +1698,28 @@ From one rhythm to another, swap by swap: the rhythm after a share 0…1 of the 
 ```
 
 See also: `vary`, `swap`, `necklace`
+
+### motion
+
+`motion [smooth] [shake]`
+
+A phone's (or a tablet's) motion while ▶ runs: its tilt as x (left 0 … right 1) and y (towards you 0 … away 1), both 0.5 lying flat — smoothed, and sent only when it moves —; and a shake, when it is shaken harder than shake (14 m/s²), once with a pause after it. Out: [x y], the strength of each shake, and the events ({:type :tilt :x :y :alpha :beta :gamma}, {:type :shake :value}) for oscout or a room. smooth (0.3) is how much of the last value stays at each reading. iOS asks for permission at ▶. Open the work on the phone (Share/Export, Release/Perform) to play with it.
+
+**Outlets** 
+
+0. [x y], 0…1 each, when the tilt moves
+1. the strength of a shake (m/s²)
+2. every event, as a map
+
+**Try:** Open this on a phone, press ▶, and tilt it.
+
+```clojure
+(box :b1 "motion" 40 30)
+(box :b2 "print" 40 80)
+(connect :b1 0 :b2 0)
+```
+
+See also: `gamepad`, `oscout`
 
 ### msg
 
@@ -1695,14 +1870,14 @@ See also: `ftom`, `osc~`
 
 **As music**: a musical tree for a `tree` box (a bar of n pulses with an `:rtm` whose shares are the intervals between onsets), its `:rtm` map alone, and its pulses. Its right inlet gives the notes their pitches in turn, starting again when they run out — *talea* and *color*: a keyboard's chord, a melody string, a map `{:pitches …}`, the pattern of `comes`; with `bars` the color goes on from bar to bar.
 
-A cyclic rhythm on the circle and its geometry (Toussaint): drawn as a polygon with its axes of symmetry; pressing a pulse adds or takes away an onset. Out as euclid (a tree, the :rtm map, the pulses) and its measures: interval vector, evenness, deep, flat, axes, longest gap, oddity, the rotation of E(k,n) it is.
+A cyclic rhythm on the circle and its geometry (Toussaint): k onsets among n pulses around a circle, time clockwise from the top — the same object as a pitch-class set on pcclock. A rhythm arrives as pulses (ones and zeros, as euclid's right outlet sends them), as intervals between onsets ([3 3 2]), as box notation ("x..x..x."), as an :rtm map ({:shares [3 3 2]}, euclid's middle outlet), a tree with an :rtm, or {:onsets [0 3 6] :n 8}; it is drawn as a polygon, with its axes of mirror symmetry. Pressing a pulse (or a number, its index) adds or takes away an onset. :complement swaps onsets and silences, [:rotate 1] starts it a pulse later, [:n 12] makes the circle longer or shorter, :clear empties it, [:bars 4] and [:meter "3/4"] as euclid, a bang sends it again. Out, as euclid: a musical tree (left: a bar of n pulses with an :rtm whose shares are the intervals between onsets), the :rtm map alone (1), the pulses (2); and its measures (3): {:n :k :onsets :intervals :ivec — how often each distance occurs —, :evenness — the sum of the chords between all pairs (Block and Douthett) —, :even — that sum against the Euclidean rhythm's, 1 as even as it —, :deep — each distance a different number of times —, :flat — each once —, :axes — of mirror symmetry, in pulses —, :gap — the longest interval —, :oddity — no two onsets halving the cycle —, :euclid — the rotation of E(k,n) it is, or nil —, :fourier and :phases — its Fourier coefficients f1 … f⌊n/2⌋, magnitudes 0…1 and phases in degrees: |f1| near 0 balanced, |f_k| largest when maximally even —}; with the word fourier the magnitudes are drawn too, a bar each. Its middle inlet (cold) takes the pitches the notes take in turn, as euclid's. It also plays it, step by step, as a step sequencer: each bang on the right inlet (a metro, the room's pulse, an onset~…) moves the hand to the next pulse and, on an onset, sends a bang out of outlet 4 (for a player's step, a sample…); a number moves the hand to that pulse (and plays it); :reset makes the next bang play the first pulse. Editing the rhythm while it plays changes what the hand finds.
 
 **Arguments**
 
-- `n`: how many pulses before a rhythm arrives (a rhythm brings its own)
-- `bars`: how many bars the tree repeats it, the pitches going on
-- `midi`: numbers on the right inlet are MIDI notes (62), not Hz
-- `fourier`: its Fourier magnitudes drawn too, a bar each
+- `n` (16): how many pulses before a rhythm arrives (a rhythm brings its own)
+- `bars` (1): how many bars the tree repeats it, the pitches going on
+- `midi` (a flag): numbers on the right inlet are MIDI notes (62), not Hz
+- `fourier` (a flag): its Fourier magnitudes drawn too, a bar each
 
 **Inlets** 
 
@@ -1836,7 +2011,7 @@ See also: `msg`, `knob`
 
 `onset~ [threshold] [ms]`
 
-A bang at the beginning of each sound (a note, a stroke, a syllable), and its strength.
+The beginnings of sounds in the signal on its left — a note, a stroke, a syllable —: a bang on the left for each, and how strong it was (the growth of its spectrum, 0…1) on the second outlet; on the third, that growth for every frame (the onset strength envelope, for beat tracking: issue #106). threshold (3) is how far above the usual change of the last frames an onset must rise, while the energy does not fall (a sound cut at once is not an onset); ms (80) the least time between two. Every 512 samples (about 11 ms), on frames of 2048. An onset is reported with the frame it is first seen in: measured on sines, plucked tones and noise bursts that start at a known sample, 6 ms after it as a median (0.7 to 10.7 ms: one hop), and 11 ms for a new note over a held one. [:threshold x] and [:ms y] change them while it listens, and a [:segment …] from form~ makes it forget the usual change of the section before (so a quiet section after a loud one is not deaf). Into a counter, a metro that follows, a sample's rec, or the right inlet of transcribe (its strength, as the weight of the note).
 
 **Inlets** 
 
@@ -1861,6 +2036,51 @@ A bang at the beginning of each sound (a note, a stroke, a syllable), and its st
 ```
 
 See also: `pitch~`, `sample`, `counter`, `form~`
+
+### oscin
+
+`oscin [pattern]`
+
+OSC in, through a relay's OSC bridge (npx @kairotic/relay --osc, on this machine), while ▶ runs: what SuperCollider, Max, Pd or TouchOSC send to the relay's port (57121) arrives here. The addresses oscout writes are events again (/kairotic/note id freq amp gate is {:type :note …}, /kairotic/glide, /kairotic/cc, /kairotic/tilt…); any other one is {:type :osc :address "/x" :args […] :from "host:port"}. pattern takes only the addresses that match it (OSC patterns: ? * [a-z] [!a] {note,glide}): oscin /synth/*/cutoff. Out: the event, and its values alone (the args of an OSC message; the Hz of a note) for a number box. [:relay "ws://…"] changes the bridge for the whole page.
+
+**Inlets** 
+
+0. [:relay "ws://…/osc"]
+
+**Outlets** 
+
+0. every message that matches, as an event
+1. its values: the args of an OSC message, or the Hz of a note
+
+**Try:** Run npx @kairotic/relay --osc, press ▶, and from SuperCollider: NetAddr("127.0.0.1", 57121).sendMsg("/kairotic/note", 1, 440, 0.5, 1).
+
+```clojure
+(box :b1 "oscin /kairotic/*" 40 30)
+(box :b2 "print" 40 80)
+(connect :b1 0 :b2 0)
+```
+
+See also: `oscout`, `midiin`
+
+### oscout
+
+`oscout [target]`
+
+OSC out, through a relay's OSC bridge (npx @kairotic/relay --osc, on this machine): an event (from midiin, motion, gamepad, a room…) goes as /kairotic/note id freq amp gate, /kairotic/glide id freq, /kairotic/cc ch cc value, /kairotic/tilt x y, /kairotic/pad/<name> value [gate]…; a list that starts with an address goes as it is (/synth/freq 440, a message box). target is the name the relay was given for a destination (--osc-out sc=127.0.0.1:57120: sc), its first one if none. [:relay "ws://…"] changes the bridge for the whole page (ws://localhost:8765/osc). It sends with or without ▶.
+
+**Inlets** 
+
+0. an event map, a list (address args…), or [:relay "ws://…/osc"]
+
+**Try:** Run npx @kairotic/relay --osc on this machine and click the message: SuperCollider (sclang, port 57120) receives /kairotic/hello 1 2.5.
+
+```clojure
+(box :b1 "msg /kairotic/hello 1 2.5" 40 30)
+(box :b2 "oscout" 40 80)
+(connect :b1 0 :b2 0)
+```
+
+See also: `oscin`, `midiout`
 
 ### osc~
 
@@ -1916,7 +2136,7 @@ See also: `patch`, `inlet~`
 
 `pan~ [position]`
 
-Stereo panning with equal power.
+Stereo panning with equal power: signal on the left inlet, position on the right (−1 left … 1 right). Two outlets: left and right.
 
 **Inlets** 
 
@@ -1949,7 +2169,7 @@ See also: `inlet`, `outlet`
 
 `paths [sure]`
 
-An open form (discussion #212, Study 70): a work of fragments and rules of succession, the performer choosing the path — chosen by hand, played by the box, or followed: every fragment that can come next is a hypothesis, its opening aligned with what is heard, and the one it is sure of is taken. Each fragment's :then is how the next is played; the work ends when a fragment comes a third time (:end {:repeat 3}), after n ({:after n}) or at a :final one.
+An open form (discussion #212, Study 70): a work of fragments and rules of succession — [:open {:start :any :end {:repeat 3}} [:frag {:id :A :next :any :not #{:B} :near 6 :then {:tempo 1.5 :dyn "pp"}} …notes…] …] from a tree box —, the performer choosing the path. Choose a fragment yourself ([:choose :A], or :next for one at random among those that can come: it sounds, through an mt play on its second outlet), :play to let it play the form itself, or :start and play: every fragment that can come next is a hypothesis, its opening aligned with what is heard (pitch~ on the second inlet and onset~ on the third, or MIDI notes — numbers, or midiin — on the fourth; wrong, missed and added notes allowed), and the one it is sure of is taken — the follower decides the form. A fragment's :then is how the next is played (tempo, dynamics, touch); the performance ends when a fragment comes a third time (:end {:repeat 3}), after n fragments ({:after n}) or at a :final one. At :stop the performance is read again whole, and kept: each a branch.
 
 **Inlets** 
 
@@ -2008,7 +2228,7 @@ See also: `follow`, `tree`, `mt`, `pitch~`, `midiin`
 
 `pattern [seed] [repeat] [loop]`
 
-A pattern as Clojure code: an expression that returns event maps (or one map, read as a pbind), with seeded randomness and pbind, pseq, pwhite, pchoose, pshuffle, pseries, pwalk at hand. In a shared room it runs only after (trust-scripts true).
+A pattern as code: a Clojure expression that returns a sequence of event maps (phrases inside are flattened) or one map, read as a pbind. Its randomness is seeded by the box (pattern 7: the same for everyone), and pbind, pseq, pwhite, pchoose, pshuffle, pseries and pwalk give lazy sequences, as in Overtone. It sends its pattern whenever it changes, for a player. In a shared room it runs only after (trust-scripts true); a pbind needs no trust.
 
 **Inlets** 
 
@@ -2050,7 +2270,7 @@ See also: `pbind`, `player`, `script`
 
 `pbind [seed] [repeat] [loop]`
 
-A pattern as EDN data: a map of constants, sequences and #pat/… generators, with its randomness seeded. It sends its pattern whenever it changes, for a player.
+A pattern as data: an EDN map whose values are sequences (vectors, the shorter ones starting again until the longest ends), constants and generators (#pat/choose [0.25 0.5], #pat/white [0 7], #pat/shuffle, #pat/walk, #pat/series, #pat/hold [4 [:c :g]] one value per 4 beats, #pat/chord [0 4 7]) and rhythms (#pat/euclid [3 8], #pat/pulses [1 0 0 1 0 0 1 0], #pat/necklace "x..x..x.", #pat/chance [5 16]: in :dur the lengths between onsets, the other keys going on note by note; in another key, :pulse by custom, the pulses one by one, :pulse 0 a silence). It sends its pattern whenever it changes, for a player: the seed (pbind 7) makes its randomness the same for everyone, each key with its own. pbind 7 4 repeats it four times, pbind 7 loop for ever. A map on its inlet replaces it, [:set :dur [1 0.5]] one key, [:unset :amp] removes one. :tree is a musical tree whose notes are the events (:midinote :sustain :dur :voice :amp, notes that start together at :dur 0), every other key going on over them note by note ({:tree … :dur #pat/euclid [3 8]} its pitches on a tresillo; {:tree {:of … :voices [0]}} some of its voices); a tree on its inlet (a tree box, cac partimento, comes) becomes its :tree.
 
 **Inlets** 
 
@@ -2122,9 +2342,9 @@ See also: `pattern`, `player`, `tree`
 
 ### pcclock · `@kairotic/theory`
 
-`pcclock [notes]`
+`pcclock [notes] [midi]`
 
-A pitch-class set on the clock face: its polygon, the sets before it, its axes of symmetry; its prime form and interval vector go out.
+A pitch-class set on the clock face: the twelve classes around a circle, C at the top. A list of pitches (Hz, as a keyboard or midiin sends them; MIDI or 0…11 with midi) is the set; a list of 12 values between 0 and 1 is a chroma (from chroma~), and its classes above 0.5 are the set; a number is a note, and the last n notes (4) are the set; :clear empties it. It draws the set as a polygon (the sets before it fading behind) and its axes of symmetry by inversion, and sends its prime form (left) and its interval vector (middle) when it changes. Pressing a pitch class sends it (right).
 
 **Inlets** 
 
@@ -2162,11 +2382,11 @@ See also: `fourier`, `tonnetz`, `chroma~`
 
 Into a `necklace`'s clock inlet the phase moves its hand there and plays it: the electronics stay in the performer's cycle. Times a pulse's beats, it is a `player`'s position.
 
-Where a performer is in a cycle (a timeline follower, onsets only): onsets on the left, the reference as pulses in the middle (cold), the pulse clock on the right; at each pulse, the phase — which pulse of the reference this one is. Without a clock it finds the pulse from the onsets and says the phase at each onset.
+Where a performer is in a cycle, from the onsets heard (discussion #204): a timeline follower, onsets only. The right inlet is the pulse clock (a metro or the room's pulse, a bang a pulse), the left one the onsets (onset~'s bangs, or taps), each falling on its nearest pulse; the middle one the reference, as pulses (cold: a clave, a bell pattern, euclid's or a necklace's). At each pulse the last pulses heard are compared with every rotation of the reference (Toussaint's swap distance, two more for each onset one has and the other has not): the nearest says which pulse of the reference this is — the phase, sent on the left once enough is heard (min pulses, half the cycle by default, and two onsets). The pulse that just began is not judged (its onset may come a moment late, as onset~ hears it): the last whole pulse is found and this one is the next. Ties and near ties (less than a swap and a half) go to the phase the walk expects, so a few missing or extra onsets do not throw it. Into a necklace's clock inlet the phase moves its hand there and plays it. Without a clock (nothing has come on the right) it finds the pulse from the onsets themselves — the longest pulse that the intervals between them fill as whole numbers of it, each interval rounded on its own so that a tempo that moves is followed — and says the phase at each onset, of the pulse that onset is on (the first from five onsets, and only when one rotation is nearer than every other); between onsets it keeps time (with ▶): a beat each pulse, the phase walking on, until the next onset takes over (early or late, nothing said twice) or a whole cycle passes without one. Out on the right: {:phase :distance (0: exactly the reference) :margin (how much nearer than the next guess: 0 is ambiguous) :heard :window :n :pulse (in seconds)}, or for a kept beat {:phase :n :pulse :kept true}. :reset forgets what was heard (and the clock).
 
 **Arguments**
 
-- `min`: how many pulses must be heard before it says a phase (half the cycle by default)
+- `min` (0): how many pulses must be heard before it says a phase (half the cycle by default)
 
 **Inlets** 
 
@@ -2233,7 +2453,7 @@ See also: `reader~`, `sig~`
 
 `pitch~ [lo hi] [threshold]`
 
-The pitch of a signal by YIN: Hz on the left (0 once when it stops hearing one), how clearly periodic on the right.
+The pitch of the signal on its left, by YIN, every 1024 samples (about 21 ms): its frequency in Hz on the left, when it finds one between lo and hi (60 and 1500 by default), and 0 once when it no longer does (silence, noise, a chord); how clearly it is periodic (0…1) on the right. It sends only what changed. threshold (0.15) is how strict it is: lower finds fewer pitches, surer ones. Into ftom (Hz → MIDI pitch), a synth~, or a faust~.
 
 **Inlets** 
 
@@ -2262,11 +2482,11 @@ See also: `onset~`, `ftom`, `freqt`
 
 `player [bpm] [quant] [jump] [limit] [edges] [spread]`
 
-Plays a pattern by its own clock (start/stop), one step at a time (bang) or at a position in beats (a number): the Hz and voice ids of the notes sounding, the whole event and the beat.
+Plays a pattern (from a pbind or a pattern box, on its right inlet) in one of three ways, chosen by what arrives on the left: start / stop — its own clock, every event lasting its :dur in beats at its bpm (quant: start on a multiple of that many beats); [:sync t0 bpm] from a transport puts that clock on a shared grid (the room's beat, or a performer's): it joins on the next beat (or multiple of quant) from the beginning of the pattern and follows every change of tempo without a jump, and goes back to it after a jump; stopped by hand it waits for start, [:sync] lets it go; bang — one step, the next event now; a number — a position in beats (a ramp, a counter, a number you drag), where every event is a span from its onset to its end that sounds while the position is inside it: forwards it is entered at its onset, backwards at its end (:dir :back), and the spans passed over in one step sound within it; seek p, or a step more than jump (8) times the one before it or longer than limit (8) beats, goes there at once, sounding what contains p (with edges, only what starts at p); with spread, what a step passes keeps its rhythm, one step later. Out: the Hz of the notes sounding, their voice ids (for synth~ or a polyphonic faust~), the whole event (:beat :hz :ids added) and the beat; an event with :amp (0…1) sends [:gain amp] on the Hz outlet just before its notes, the loudness of the notes that start (synth~, a polyphonic faust~). A new pattern while it plays goes on from the same beat; the same pattern again changes nothing. Pitch: :freq, :note (MIDI, "c4", :c4), or :degree with :scale :root :octave; :dur, :legato or :sustain; :rest (or nil) is a silence.
 
 **Inlets** 
 
-0. :start · :stop: its own clock · bang: one step, now · a number: a position in beats · :seek p · :reset · [:bpm 90]
+0. :start · :stop: its own clock · [:sync t0 bpm]: a shared clock (a transport) · bang: one step, now · a number: a position in beats · :seek p · :reset · [:bpm 90]
 1. a pattern (from a pbind or a pattern box): a new one goes on from the same beat
 
 **Outlets** 
@@ -2281,6 +2501,7 @@ Plays a pattern by its own clock (start/stop), one step at a time (bang) or at a
 - `:start · :stop`: its own clock: every event lasts its :dur in beats at its bpm
 - `player 120 4`: start on a multiple of 4 beats: players with the same tempo meet
 - `[:bpm 90]`: another tempo, without a jump
+- `[:sync t0 bpm] (from a transport)`: the room's beat, or a performer's: it joins on the next beat (or multiple of quant), from the beginning of the pattern, and follows every change of tempo without a jump; [:sync] lets it go
 - `bang`: the next event now (and the ones of :dur 0 right after it)
 - `a number`: a position in beats: every event is a span, from its onset to its end, that sounds while the position is inside it — entered at its onset going forwards, at its end going backwards (:dir :back); what a step passes over sounds within it
 - `:seek 8 · [:seek 8]`: there at once, nothing in between: what still sounds there goes on, what starts to contain that position starts
@@ -2409,6 +2630,35 @@ Writes to the REPL whatever it receives, after its label: print out0 writes out0
 ```
 
 See also: `msg`, `format`, `str`
+
+### pulse
+
+`pulse [division]`
+
+The room's beat, while ▶ runs: the count of each pulse (0 at the start of the tempo) on the left, on the audio clock, divided (1, beats; 2, eighths; 0.25, bars of four); on the right, the bpm when the tempo starts or changes, and 0 when it stops. The tempo is one for the whole room — the same beat on every page, from the room's clock, whatever each computer's clock says —; start [bpm], stop and bpm n (which keeps the beat where it is) change it for everyone, as the Room tab does. Outside a room it is this page's tempo.
+
+**Inlets** 
+
+0. :start [bpm] · :stop · :bpm n: the tempo of the whole room
+
+**Outlets** 
+
+0. the count of each pulse, on its beat
+1. the bpm (0 when it stops)
+
+**Try:** Press ▶ and click start 100: a count every beat, a second later. In a shared room, every page with a pulse box counts the same beat.
+
+```clojure
+(box :b1 "msg :start 100" 40 30)
+(box :b2 "msg :stop" 140 30)
+(box :b3 "pulse" 40 80)
+(box :b4 "print" 40 130)
+(connect :b1 0 :b3 0)
+(connect :b2 0 :b3 0)
+(connect :b3 0 :b4 0)
+```
+
+See also: `share`, `shared`, `metro`, `player`
 
 ### quantize
 
@@ -2616,7 +2866,7 @@ See also: `phasor~`, `adsr~`, `freqt`, `reader`, `sample`
 
 `realize~ [settings] [midi]`
 
-Plays a faust~ from descriptors written as a score — loudness, brightness, noisiness, pitch — or from what features~ and pitch~ hear in another sound: its pitch (or freq) and gain sliders follow them, and its other sliders take the settings of that faust~ that sound nearest (Study 37).
+Plays a faust~ from descriptors, as a score of them: loudness (dB, or a level 0…1 as features~ rms), brightness (Hz, the spectral centroid), noisiness (0…1, the spectral flatness) and pitch (Hz as pitch~ sends it, 0 for none; MIDI with `midi`). Its left outlet goes to the faust~: the faust~'s pitch or freq slider takes the pitch, its gain slider the loudness, and its other sliders are set to the settings of that faust~ that sound nearest to the brightness and noisiness written. It learns them first by playing steady settings of the faust~ offline and listening (300 by default), when the first values arrive or on learn; learn again after changing the faust~'s code. With features~ of the faust~'s sound on its last three inlets (rms, centroid, flatness) it listens to what it plays and asks for more where it falls short. On the right, how far the nearest setting is from what is written (above 1: the faust~ cannot sound like that).
 
 **Inlets** 
 
@@ -2699,6 +2949,56 @@ Writes any stream of numbers into a canvas (or a freqt) as strokes over time: an
 ```
 
 See also: `canvas`, `snapshot~`, `reader~`, `transcribe`
+
+### render
+
+`render [from] [to] [tex key] [tone key]`
+
+Draws a stretch of a pattern (from a pbind or a pattern box) into a freqt: it sends a musical tree, shown live by the freqt (keep! writes it with its recipe; as a score it is quantized). Without a canvas on its right inlet it renders the beats from–to as they are; with one, each stroke of the canvas is a time map (x: beats of the result, y: beats of the pattern) — steeper is faster, going down plays backwards with each note entered from its end, flat holds the note it is in, a vertical step cuts, several strokes are several layers. Each note is drawn with the event's :amp as its weight and :pan as a vertical gradient; tex k and tone k draw key k as a texture or a colour. A bang renders again (after changing the canvas).
+
+**Inlets** 
+
+0. a pattern (from a pbind or a pattern box) · bang: renders again
+1. a canvas: its strokes are time maps (x: result, y: pattern)
+
+**Outlets** 
+
+0. a musical tree, for a freqt (shown live; keep! writes it with its recipe)
+
+**Messages and gestures**
+
+- `render 0 8`: the beats 0 to 8 of the pattern, as they are
+- `a canvas on the right`: each stroke is a time map: steeper is faster, down is backwards, flat holds, a vertical step cuts, several strokes are layers
+- `render 0 16 tex art tone inst`: the values of :art drawn as textures, those of :inst as colours
+- `:amp · :pan`: the weight of a note · a vertical gradient across it
+
+**Try:** The pattern appears in the freqt, each note as thick as its :amp and shaded by its :pan. Change the pbind: the drawing follows. (keep! :b3) writes it into the freqt with its recipe.
+
+```clojure
+(box :b1 "pbind 3 loop" 40 30)
+(code :b1 "{:degree [0 2 4 7 4 2 :rest 9]\n :dur    0.5\n :amp    #pat/white [0.1 1]\n :pan    [-1 1]}")
+(box :b2 "render 0 8" 40 130)
+(box :b3 "freqt" 40 180)
+(connect :b1 0 :b2 0)
+(connect :b2 0 :b3 0)
+```
+
+**A time map** — A canvas on the right inlet: each stroke says which beat of the pattern (y) is at each beat of the drawing (x). Down plays backwards, each note from its end; flat holds; two strokes make a canon.
+
+*Try:* Click bang: forwards, backwards, held, and a slower second layer under it. Redraw the canvas and click bang again.
+
+```clojure
+(box :b4 "canvas" 300 130)
+(axis :b4 :x 0 16)
+(axis :b4 :y 0 8)
+(stroke :b4 [[0 0] [8 8] [12 4] [16 4]])
+(stroke :b4 [[2 0] [16 7]])
+(connect :b4 1 :b2 1)
+(box :b5 "msg :bang" 120 90)
+(connect :b5 0 :b2 0)
+```
+
+See also: `player`, `pbind`, `freqt`, `canvas`, `reader`
 
 ### ring
 
@@ -2838,6 +3138,37 @@ A buffer of sound. What reaches its left inlet is recorded on `:rec` until `:sto
 
 See also: `reader~`, `adc~`, `phasor~`
 
+### scale
+
+`scale [in-lo in-hi out-lo out-hi] [log] [ms]`
+
+A number from one range (in-lo…in-hi, 0…1 by default) to another (out-lo…out-hi): straight, or with log in equal ratios (for frequencies, a cutoff, a speed: equal moves are equal intervals); clipped to the range, and reversed when out-hi is under out-lo. With ms, it glides there in that time (a jumpy sensor made smooth). It takes a number, a list whose last element is the number ([:lx 0.3] from gamepad), or a map with :value. :learn: the next values it gets make the input range (move the controller from end to end), :learn :off stops. Between a controller (control, knob, motion…) and whatever it moves.
+
+**Inlets** 
+
+0. a number (or [name value], or {:value v}); :learn; :learn :off
+
+**Outlets** 
+
+0. the number in the new range
+
+**Messages and gestures**
+
+- `:learn`: the next values make the input range
+- `:learn :off`: keeps the range learnt
+
+**Try:** Turn the knob: 220 to 880 Hz in equal steps of pitch, gliding 200 ms.
+
+```clojure
+(box :b1 "knob" 40 30)
+(box :b2 "scale 0 1 220 880 log 200" 40 120)
+(box :b3 "number" 40 160)
+(connect :b1 0 :b2 0)
+(connect :b2 0 :b3 0)
+```
+
+See also: `control`, `knob`, `mtof`
+
 ### scope~
 
 `scope~ [ms] [zoom]`
@@ -2882,6 +3213,113 @@ ClojureScript code box: its source is a function (fn [m] …) that receives and 
 - `source`: (fn [m] {:out [[0 (* 2 (:value m))]]})
 
 See also: `component`
+
+### serial
+
+`serial [baud]`
+
+A board on a serial port — an Arduino's Serial.println, an ESP32… — while ▶ runs. open (a click: the browser asks which port) at baud (115200); close lets it go. Each line it sends: numbers ("512 300 1", or with commas) go out as a list on the left; key:value pairs ("pot:512 light=300") as [key value] each; anything else as text; and every line as events on the right ({:type :serial :values […]}, {:type :serial :key "pot" :value 512}, {:type :serial :text …}). A text or a list on the left goes to the board as a line — a text is always a line, even "open"; the orders are :open and :close. Web Serial: Chrome, Edge and Firefox 151+; not Safari.
+
+**Inlets** 
+
+0. :open (asks for the port), :close, or a line to send to the board
+
+**Outlets** 
+
+0. the numbers of a line (a list), or [key value] for each key:value
+1. every line, as events
+
+**Try:** Press ▶, click open and choose the board's port: what it prints arrives as numbers.
+
+```clojure
+(box :b1 "msg :open" 40 30)
+(box :b2 "serial 9600" 40 70)
+(box :b3 "print" 40 120)
+(connect :b1 0 :b2 0)
+(connect :b2 0 :b3 0)
+```
+
+See also: `motion`, `gamepad`, `oscout`
+
+### share
+
+`share [channel]`
+
+Shares what arrives with everyone in the room, on a channel (main if none): every shared box of the room listening to that channel sends it out — on every page, this one too. Any value: a number, a list, an event from midiin or motion, a map. It goes on the room's reliable channel, in order, with or without ▶. Outside a shared room it reaches the shared boxes of this page only. It is a message of the moment, not a gesture: the history does not keep it.
+
+**Inlets** 
+
+0. any value: it goes to everyone in the room
+
+**Try:** Press ▶ and click the message: print shows it, and so does every page of the room with a shared chords box.
+
+```clojure
+(box :b1 "msg 60 64 67" 40 30)
+(box :b2 "share chords" 40 80)
+(box :b3 "shared chords" 200 30)
+(box :b4 "print" 200 80)
+(connect :b1 0 :b2 0)
+(connect :b3 0 :b4 0)
+```
+
+See also: `shared`, `pulse`, `oscout`
+
+### shared
+
+`shared [channel]`
+
+What anyone in the room shares on a channel (main if none) with a share box — this page included —, while ▶ runs: the value on the left, the name of who shared it on the right. A midiin on one page and a shared box feeding synth~ on another is playing someone else's instrument; an event map from motion on a phone moves a knob on the computer.
+
+**Outlets** 
+
+0. the value shared
+1. who shared it
+
+**Try:** In a shared room, press ▶: what someone sends to a share notes box, you hear.
+
+```clojure
+(box :b1 "shared notes" 40 30)
+(box :b2 "synth~" 40 80)
+(box :b3 "dac~" 40 130)
+(connect :b1 0 :b2 0)
+(connect :b2 0 :b3 0)
+(connect :b2 0 :b3 1)
+```
+
+See also: `share`, `pulse`
+
+### shift~
+
+`shift~ [factor …]`
+
+Pitch shifting in real time: the signal on the inlet, transposed by every factor written after it at once (one interval, or a chord), one frame late (1024 samples). A factor is a ratio (1.5 or 3/2), semitones with a sign (+7, -12, +0 for the unison) or cents (386c). A list of them changes the chord; [:semitones 0 4 7] and [:cents 0 386 702] write it in those units; [:transpose st] moves every factor by st semitones, without retyping the chord (a glide); [:formants q] keeps the formants with a lifter of q ms (1 is a good start for a voice, 0 off), [:formants q t] also shifts them by t; [:rms 1] keeps the loudness; [:dry x] mixes x (0…1) of the input in. Made with stftPitchShift 2.0 by Jürgen Hock (MIT); the library warns that the formants are kept less well with several factors and with small ones.
+
+**Inlets** 
+
+0. a signal to shift; a number or a list of factors (1.5 · 1 5/4 3/2 · +7 · 386c) is the chord; [:semitones …] [:cents …]; [:transpose st]; [:formants q t]; [:rms 1]; [:dry x]
+
+**Outlets** 
+
+0. the shifted signal, every factor at once, one frame (1024 samples) late
+
+**Try:** Press ▶ and sing or play into the microphone: a major triad answers. Press the messages while it sounds: a minor triad, the whole chord a fourth down, the formants kept (a voice stops sounding small or big), an octave below and a fifth above. Use headphones.
+
+```clojure
+(box :b1 "adc~ 1" 40 30)
+(box :b2 "shift~ 1 5/4 3/2" 40 150)
+(box :b3 "dac~ 1 2" 40 210)
+(box :b4 "msg 1 6/5 3/2" 160 30)
+(box :b5 "msg :transpose -5" 160 70)
+(box :b6 "msg :formants 1" 300 30)
+(box :b7 "msg 1/2 +7" 300 70)
+(connect :b1 0 :b2 0)
+(connect :b4 0 :b2 0)
+(connect :b5 0 :b2 0)
+(connect :b6 0 :b2 0)
+(connect :b7 0 :b2 0)
+(connect :b2 0 :b3 0)
+(connect :b2 0 :b3 1)
+```
 
 ### sig~
 
@@ -2933,7 +3371,7 @@ See also: `adc~`, `scope~`, `phasor~`
 
 `space~ [x y]`
 
-A sound placed around the listener (binaural): drag the dot, or send [x y]. For headphones.
+A sound placed around the listener (binaural, HRTF): drag the dot, or send [x y] (−1…1; y = 1 is in front). Two outlets: left and right, for headphones. Dragging rewrites the box.
 
 **Inlets** 
 
@@ -2950,7 +3388,7 @@ See also: `pan~`, `reader`
 
 `spectrum~ [lo hi]`
 
-The spectrum of a signal drawn in the patch, on a log scale of frequency (dB from -90 to 0).
+The spectrum of the signal on its left, drawn in the patch about 30 times a second: frequency on a log scale from lo to hi Hz (40 and 16000 by default), level in dB from -90 to 0. Computed with Meyda.
 
 **Inlets** 
 
@@ -2974,7 +3412,7 @@ See also: `scope~`, `features~`
 
 **Three readings**: in the bar (`:swap`); around the circle, a swap crossing the end of the bar (`:circular`); and as necklaces, the reference turned to where it comes nearest (`:necklace`, and `:rotation`). For the futuribles and the agents: is a variation still the same timeline?
 
-How far apart two rhythms of n pulses are (Toussaint's swap distance): the left inlet compared with the right one (the reference, cold); a map {:swap :circular :necklace :rotation :hamming :necklace-hamming :n :k}.
+How far apart two rhythms are (Toussaint's swap distance). Both inlets take pulses of n pulses (euclid's, a necklace's outlet 2): the left one is compared with the right one, the reference (cold). A swap exchanges an onset and the silence beside it; the swap distance is how many turn one rhythm into the other — an onset moved far counts more than one moved near, as the Hamming distance (how many pulses differ) cannot tell. With different numbers of onsets, the directed swap distance (each onset of the shorter rhythm to its own of the other). Out, a map: {:swap — in the bar —, :circular — a swap may cross the end of the bar —, :necklace — the best over every rotation of the reference — and :rotation, the one that gives it, :hamming and :necklace-hamming, :n, :k [onsets of each]}. Rhythms of different lengths are not compared. A bang compares again.
 
 **Inlets** 
 
@@ -3007,7 +3445,7 @@ See also: `necklace`, `homometric`, `euclid`
 
 `synth~`
 
-Polyphonic triangle-wave synthesizer, one voice per id.
+Polyphonic triangle-wave synthesizer: frequencies on the left (a number or a list), voice ids on the right (from a reader). [:gain v] (0…1, 0.5 by default) sets the level of the notes that start after it, as a player sends an event's :amp. :stop silences it.
 
 **Inlets** 
 
@@ -3022,9 +3460,9 @@ See also: `reader`, `adsr~`
 
 ### tonnetz · `@kairotic/theory`
 
-`tonnetz [notes]`
+`tonnetz [notes] [midi]`
 
-Triads on the Tonnetz (fifths across, thirds up) and the path of the harmony: each triad found joined to the ones before.
+Triads on the Tonnetz: pitch classes on a lattice of fifths (to the right) and major and minor thirds (up), where a major or minor triad is a triangle and the neo-Riemannian moves P, L and R cross an edge. A list of pitches (Hz, as a keyboard or midiin sends them; MIDI or 0…11 with midi) or of 12 weights (a chroma, above 0.5), or a number as a note (the last n notes count: 3); :clear forgets the path. It lights what sounds, fills the triads it contains and joins the triad found to the ones before (the path of the harmony, up to 24 steps). The triad goes out on the left when it changes (:C, :am…); pressing a node sends its pitch class (right).
 
 **Inlets** 
 
@@ -3057,7 +3495,7 @@ See also: `pcclock`, `fourier`, `mt`
 
 `transcribe [bpm] [notes|glide] [ms]`
 
-Writes what pitch~ hears into a freqt, as strokes: notes where the contour settles on another pitch (slides, vibrato and ornaments do not start notes), or contours (glide).
+Writes what pitch~ hears into a freqt, as strokes. Hz on the left (from pitch~: 0 when it hears none), :rec to start from 0 (its first write clears the freqt) or :rec t (msg :rec 8) to start from beat t, keeping what is before it, or :ovr t (msg :ovr 8) to write over only what the take covers, keeping what comes after and :stop to end; a bang on the right (from onset~) begins a new note even on the same pitch, and a number there (onset~'s strength, 0…1) does too and gives the note that weight: its stroke is written heavier (as an event's :amp), and the quantizer reads it as the note's :vel, which helps find the beat and the bar (issue #106). In notes mode the contour of each voiced stretch is cut into notes where it settles on another pitch (a slide, a vibrato or an ornament that passes does not start notes; an onset on the right does), each a flat stroke at its median pitch (the freqt's tuning, or its score view, rounds it), written when the voice stops; in glide mode a stroke follows the pitch as it moves. Times are beats at bpm (60: one beat a second). Notes shorter than ms (80) are left out. It writes into the freqt at most every 2 seconds, each time one event of the history. Connect its outlet to the freqt's inlet.
 
 **Inlets** 
 
@@ -3095,6 +3533,42 @@ Writes what pitch~ hears into a freqt, as strokes: notes where the contour settl
 ```
 
 See also: `pitch~`, `onset~`, `freqt`, `quantize`
+
+### transport
+
+`transport [smooth]`
+
+One clock for every box that keeps time (discussion #450): [:sync t0 bpm] on the left — the audio-clock time of beat 0 and the tempo —, into a player's left inlet, plays it on that grid (it joins on the next beat, or the next multiple of its quant, and follows every change without a jump), so that every player of the page — and of the room — plays on the same beat. While ▶ runs it follows the room's tempo, the one pulse counts (start [bpm], stop and bpm n change it for everyone, as the Room tab does; outside a room it is this page's tempo): [:sync t0 bpm] when it starts, changes or drifts, [:sync] when it stops. A beat on the right makes it follow a performer instead: a number (follow's written beat, a counter) or phase's map {:phase :n :pulse} (from its right outlet: the cycle unwrapped, a beat a pulse); the tempo is fitted to the last smooth (4) beats heard, a jump starts it again from there, and :room on the left goes back to the room. On the right outlet, the bpm (0 when it stops).
+
+**Inlets** 
+
+0. :start [bpm] · :stop · :bpm n: the tempo of the whole room · :room: follow the room again
+1. a beat to follow: a number (follow's written beat) or phase's {:phase :n :pulse}
+
+**Outlets** 
+
+0. [:sync t0 bpm] (the audio-clock time of beat 0, the tempo), [:sync] when it stops: into a player
+1. the bpm (0 when it stops)
+
+**Try:** Press ▶ and click start 100: the player joins on the next beat. Two players on one transport, or on two pages of a room, play on the same beat; bpm 140 moves them both without a jump.
+
+```clojure
+(box :b1 "msg :start 100" 40 30)
+(box :b2 "transport" 40 80)
+(box :b3 "pbind 1 loop" 200 30)
+(code :b3 "{:note [:c4 :e4 :g4] :dur 0.5}")
+(box :b4 "player" 40 130)
+(box :b5 "synth~" 40 180)
+(box :b6 "dac~" 40 230)
+(connect :b1 0 :b2 0)
+(connect :b2 0 :b4 0)
+(connect :b3 0 :b4 1)
+(connect :b4 1 :b5 0)
+(connect :b4 0 :b5 1)
+(connect :b5 0 :b6 0)
+```
+
+See also: `pulse`, `player`, `follow`, `phase`
 
 ### tree
 
@@ -3160,14 +3634,14 @@ See also: `mt`, `quantize`, `freqt`
 
 **From a depth** (`depth`): the onsets on the strong pulses are kept, down to metrical level d — 0 the downbeat, 1 the half bar, 2 the quarters of 16… (the bar's levels are its factors, twos first: 16 is 2·2·2·2, 12 is 2·2·3) —, and the others are drawn again among the weaker pulses: the same skeleton, a new surface. It is discussion #321's *vary from depth k*, with metre as its grammar. With `downbeat`, the first pulse always keeps what it has.
 
-Again, but different: a variation of a rhythm, d swaps away or redrawn below metrical depth d, drawn with a seed; out the pulses and how they were made.
+Again, but different (discussion #207): a variation of the rhythm on the left (pulses), drawn with a seed — the same seed, the same variations in the same order; each bang the next one, a new rhythm the first again. By default exactly d swaps away (Toussaint's swap distance): each swap takes an onset one pulse further from where it was, never past a neighbour (vary 1: one onset displaced). With depth, the onsets on the strong pulses down to metrical level d are kept (0 the downbeat, 1 the half bar…, the bar's levels its factors, twos first: 16 → 2·2·2·2, 12 → 2·2·3) and the others drawn again among the weaker pulses: the same skeleton, a new surface (discussion #321's "vary from depth k"). With downbeat the first pulse keeps what it has. Out: the variation (left, pulses) and how it was made (right): {:steps [[:swap from to] or [:remove i] [:add j] …] :mode :d :seed :draw, and :swaps (how many it could make) or :changed and :kept}. [:d 2], [:seed 7] (or a map of them) change it; :reset starts the draws again.
 
 **Arguments**
 
-- `d`: how far: swaps, or with depth the deepest level kept
-- `seed`: the seed: the same seed, the same variations
-- `depth`: keep the strong pulses down to level d, draw the rest again
-- `downbeat`: the first pulse keeps what it has
+- `d` (1): how far: swaps, or with depth the deepest level kept
+- `seed` (1): the seed: the same seed, the same variations
+- `depth` (a flag): keep the strong pulses down to level d, draw the rest again
+- `downbeat` (a flag): the first pulse keeps what it has
 
 **Inlets** 
 

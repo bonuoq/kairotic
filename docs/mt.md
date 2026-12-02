@@ -268,8 +268,19 @@ much a note may run into the next one and stay in its voice, 0.15 beats) and `:w
 cost (`{:err 8 :off 0.35 :cpx 1 :lost 1.5 :coh 0.5}`). `:coh` is what changing kind of division (binary,
 triplet, quintuplet…) between neighbouring beats costs: a lone triplet among eighths pays it twice, a run of
 triplets once, so notes played a little early or late do not become tuplets (issue #108; `0` decides each
-beat on its own). `(as-tree :bN)` still reads a freqt's strokes exactly,
-without quantizing them.
+beat on its own). A rhythm that comes back is written the same way each time: the division of the mean of its
+returns is preferred for all of them (`:rep` 1 of the weights for another, `:repeat` the tolerance, 0.08 of the
+beat; `:repeat false` for none). `(as-tree :bN)` still reads a freqt's strokes exactly, without quantizing them.
+
+**Its motives.** With `:describe true`, what is written is described too: its motives (`kairotic.motif`, spans of
+3 to 5 notes that come back repeated, transposed, in sequence or inverted, in the same voice or another) are written
+on its notes, in the analysis layer: `:motif` the label on the first note of each statement and return (`"a"`,
+`"b"`…), `:motif.rel` how a return is related to the statement (`"in sequence, a step higher"`). The score draws them
+above the notes. On the root, `:compression` says how much of the tree its own formulas say (`kairotic.compress`,
+Study 66's shortest description, coded in bits as a listener hears them, as `@kairotic/rules`' `bits.mjs` counts):
+`{:bits :raw :ratio :rules [{:id "F1" :kind :figure :uses 32 :what "broken chord over 5 notes: …"}]}` — Bach's C major
+prelude is said in 16 % of its notes' bits, a folk melody in 65 to 98 %. `(quant :b1 {:describe true})` keeps it for a freqt; `(motif/annotate tree)` describes any tree, and
+`api/motif-annotate` is the same for a component.
 
 **Choosing another division.** The quantizer guesses; when it guesses wrong, **alt-click a note** of the
 score: its beat takes the next way to divide it (the quantizer's own first, then the others, cheapest
@@ -315,6 +326,18 @@ forgets it.
 (quantize! :b2)                           ; a tree box with a kept map: its measures written on those beats
 ```
 
+**Where the bar starts.** The beat is found more often than the bar: the whole rhythm can come out shifted by a beat
+or two, a pickup misread. **⌥⌘-click a note** of the score (alt-ctrl-click) to say that it starts a bar: its time as
+played is kept as `:downbeat` in `:quant`, one event of the history. Tracked, the beats are found again with that note
+on a downbeat (a kept map is found again too); in beats already, the bars move so that it starts one, and what comes
+before it is a pickup.
+
+```clojure
+(downbeat! :b1 2.5)                       ; the note at beat 2.5 of the score starts a bar → {:downbeat 1.912}
+(downbeat! :b1 nil)                       ; forgotten
+(quant :b1 {:downbeat 0.5})               ; the same by hand, with the note's own time
+```
+
 ## How pitches are written: names, keys, accidentals
 
 A pitch is written as a **letter, an alteration and an octave** (issue [#88](https://github.com/bonuoq/kairotic/issues/88)):
@@ -345,6 +368,28 @@ choosing a name are arithmetic.
   `:quant` as `:spell {[beat midi] name}`. `(quant :bN {:key "eb"})` gives a freqt's score a key.
 - Quarter tones take quarter-tone accidentals; for tunings by ratios, HEJI (later) builds on these same
   names.
+
+## Lenses and optics: how a tree is read and written (#380)
+
+A tree holds only music. How it is written on staves is a **lens**, chosen per tree box and kept in the work,
+never in the tree: `(lens :b3 :open)` (the default: each voice on its own staff, highest to lowest, its clef by its
+range), `(lens :b3 :closed)` (SA on a treble staff, TB on a bass one; `[:closed {:upper 1}]` how many go up),
+`(lens :b3 :grand)` (a keyboard's grand staff: a voice crosses to the other staff only where it needs to, a beat at
+a time). The score and the MEI are written through the box's lens; `(lens :b3)` says which one it shows, and
+`(ln/layout tree lens)` what a lens makes of a tree.
+
+An **optic** is a path into a tree, to read a part of it or to change it in place, leaving the rest as it was (as
+Haskell's lens or Clojure's Specter). A path is a vector of steps: `:voices`, `[:voice k]` (an index or a name),
+`:measures` and `[:measures a b]` (from 1, both included), `:notes`, `:rests`, `:chords`, `[:tag :t]`,
+`[:where f]` (or a function), `[:nth i]` (or an integer), `[:id x]`.
+
+- `(optics/view t path)`: the nodes reached, in order; `(optics/view1 t path)` the first.
+- `(optics/over t path f)`: the tree with each of them as `(f node)`.
+- `(optics/put t path x)`: the tree with each of them as `x`.
+
+`(tree! :b3 (optics/over (tree-data :b3) [[:voice "soprano"] [:measures 3 5]] #(mt/transpose 2 %)))` moves those
+measures of the soprano up a tone, and nothing else. A melody written as a string is one leaf until
+`mt/expand`.
 
 ## REPL and components
 
@@ -387,7 +432,7 @@ buffer is plain data, but **beside it the box keeps the recipe that made it** (t
 - `(remake! :bN)` writes the recipe's tree back into the buffer (one event), dropping the changes.
 - `:calls` is the code of the boxes upstream, so the recipe still says how it was made after those
   boxes are deleted or changed: paste it into the Code tab to build them again.
-- The work's code (Calls) writes each recipe as `(recipe :b5 {…})`, after the data; the Data view
+- The work's code (Work) writes each recipe as `(recipe :b5 {…})`, after the data; the EDN view
   shows it as `:recipe`, beside `:data`.
 
 ## History

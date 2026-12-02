@@ -12,6 +12,13 @@
  ;; ── arguments ──────────────────────────────────────────
  ;; numbers fill min, max and initial in order; "log" is a flag; any other word is the name
  :args [[:min 0] [:max 1] [:initial :min] [:log false] [:name nil]]
+ :help {:inlets ["a number: sets it (clipped to min…max) and sends it on; a bang: sends it again"]
+        :outlets ["its value, or [:name value] when it has a name (a faust~ parameter)"]
+        :messages [["drag up / down" "changes it (⇧ for fine control); on release the value stays in the box's text as its initial value"]
+                   ["knob 50 2000 220 log freq" "50 to 2000, from 220, in equal ratios, sending [:freq v]"]]
+        :example "(box :b1 \"knob 50 2000 220 log\" 40 30)\n(box :b2 \"osc~\" 40 120)\n(box :b3 \"gain~ 0.1\" 40 160)\n(box :b4 \"dac~\" 40 200)\n(connect :b1 0 :b2 0)\n(connect :b2 0 :b3 0)\n(connect :b3 0 :b4 0)\n(connect :b3 0 :b4 1)"
+        :try "Press ▶ and drag the knob: the pitch moves in equal steps, from 50 to 2000 Hz. Give it a name (knob 50 2000 220 log freq) to move a faust~ parameter."
+        :see ["scale" "number" "faust~"]}
 
  ;; ── logic ──────────────────────────────────────────────
  :receive (fn [{:keys [state args value]}]

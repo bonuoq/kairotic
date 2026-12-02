@@ -1,5 +1,5 @@
 ;; SPDX-License-Identifier: MPL-2.0
-;; Kairotic · mt (musical time)
+;; Kairotic · mt (musical trees)
 ;; Musical-temporal data as EDN trees, in the hiccup style: [:tag {attributes} & children].
 ;; It is the common language of notation, composition and CAC in Kairotic: components take trees and
 ;; return trees, and a canvas, a freqt or a score can show one. Like bach's llll it nests freely;
@@ -26,7 +26,16 @@
 ;; :tie true goes on into the next note of the same pitch (across a barline or into a tuplet: one sound,
 ;; tied in the score); :grace true is a grace note before the next one (it takes no time in its container).
 ;; A :voice with :staff "name" is written as a layer of that staff (voices that share it, layers 1, 2 …).
-;; A :voice with :clef "G", "F", "G8" (the tenor's treble clef an octave down), "C3" or "C4" sets its staff's clef.
+;; A :voice with :clef "G", "F", "G8" (the tenor's treble clef an octave down), "C3" or "C4" sets its staff's clef;
+;; "G8va" / "G15ma" a treble clef one or two octaves up, "F8vb" / "F15mb" a bass clef one or two octaves down (the
+;; ottava staves of a very wide range). An empty :measure with :silent true is a bar of space, not a rest.
+;; A note or a chord with :cross "name" is drawn on that other staff while it stays in its voice (cross-staff notation,
+;; MEI's @staff on the note); a voice with :staff-label false leaves its staff unnamed, and two such staves are joined by
+;; a brace, as a keyboard's grand staff; a :measure with :clef "G" changes its staff's clef there (written at the start
+;; of the bar, and back when a bar has none). (These are what a lens writes, kairotic.lens: not kept in a tree.)
+;; A note may carry the text it sings (the lyrics layer, #192): :syl the syllable it begins, :wordpos :i :m :t (its place
+;; in its word), :con (:d, :u, where not derived), :verses [{:syl …} …] the verses after the first; the notes after it
+;; with no :syl sing it on (a melisma), and the piece a tie goes on into never has one.
 ;; A note without :dur lasts as long as the previous one of its container (1 at first). :defs (a map
 ;; of fragments) can sit in the attributes of any container; [:use {:ref k}] takes them from there.
 
@@ -1143,10 +1152,106 @@
                                             n)))))
             t names)))
 
+;; ───────── lyrics: the text a voice sings (discussion #192) ─────────
+;; A syllable is on the note (or the chord: the chord sings it, not one of its notes) that begins it (:syl, :wordpos,
+;; :con; the verses after the first in :verses); the notes and chords after it with none sing it on (a melisma). Its :con is derived where it is not written: :d (a hyphen) after a word's
+;; first or middle syllable, :u (an extender) after its last one, or a word of one, when the next note struck sings it
+;; on (a note or a chord, not a rest, with no syllable of that verse; the piece a tie goes on into and a grace note are
+;; no new note). A canonical tree writes :con only where it is not the derived one.
+
+(defn syllables-of
+  "The syllables a note's attributes begin, a verse each: [verse-1 verse-2 …], nil where a verse has none here."
+  [a]
+  (let [v1 (when (some? (:syl a)) (select-keys a [:syl :wordpos :con]))
+        vs (into [v1] (:verses a))]
+    (loop [vs vs] (if (and (seq vs) (nil? (peek vs))) (recur (pop vs)) vs))))
+
+(defn lyrics-xml
+  "A note's or a chord's syllables as MEI's <verse n><syl wordpos con>, verse by verse."
+  [a]
+  (apply str (map-indexed (fn [k x]
+                            (when x
+                              (str "<verse n=\"" (inc k) "\"><syl"
+                                   (when-let [w (:wordpos x)] (str " wordpos=\"" (name w) "\""))
+                                   (when-let [c (:con x)] (str " con=\"" (name c) "\""))
+                                   ">" (esc-xml (:syl x)) "</syl></verse>")))
+                          (syllables-of a))))
+
+(defn- leaf-paths
+  "The paths of the leaves of a tree that take time (notes, rests, chords), in order."
+  [t]
+  (letfn [(go [n path]
+            (cond (not (node? n)) []
+                  (#{:note :rest :chord} (tag n)) [path]
+                  :else (let [off (if (map? (second n)) 2 1)]
+                          (vec (mapcat (fn [i k] (go k (conj path (+ i off)))) (range) (kids n))))))]
+    (go t [])))
+
+(defn- derived-con [syl nxt k]
+  (let [wp (some-> (:wordpos syl) name)]
+    (cond (#{"i" "m"} wp) :d
+          (and nxt (#{:note :chord} (tag nxt)) (nil? (get (syllables-of (attrs nxt)) k))) :u)))
+
+(defn- map-cons
+  "Each syllable of each voice of t through (f syllable derived-con)."
+  [t f]
+  (let [voice (fn [v]
+                (let [ps (leaf-paths v)
+                      leaves (mapv #(get-in v %) ps)
+                      ;; the leaves struck: not a grace note, not the piece a tie goes on into
+                      struck (loop [i 0 prev-tie false out []]
+                               (if (= i (count leaves))
+                                 out
+                                 (let [n (nth leaves i) a (attrs n)
+                                       sounds? (#{:note :chord} (tag n))
+                                       ;; (a chord goes on into the next when it is tied, or all its notes are)
+                                       tie? (boolean (and sounds? (or (:tie a)
+                                                                      (and (= :chord (tag n))
+                                                                           (let [ms (filter #(and (node? %) (= :note (tag %))) (kids n))]
+                                                                             (and (seq ms) (every? #(:tie (attrs %)) ms)))))))]
+                                   (cond (:grace a) (recur (inc i) prev-tie out)
+                                         (and prev-tie sounds?) (recur (inc i) tie? out)
+                                         :else (recur (inc i) tie? (conj out i))))))
+                      next-of (into {} (map vector struck (concat (rest struck) [nil])))]
+                  (reduce (fn [v i]
+                            (let [n (nth leaves i) a (attrs n) ss (syllables-of a)]
+                              (if (or (not (#{:note :chord} (tag n))) (empty? (remove nil? ss)))
+                                v
+                                (let [nxt (some->> (get next-of i) (nth leaves))
+                                      ss (vec (map-indexed (fn [k x] (when x (f x (derived-con x nxt k)))) ss))
+                                      a (cond-> (dissoc a :syl :wordpos :con :verses)
+                                          (first ss) (merge (first ss))
+                                          (seq (rest ss)) (assoc :verses (vec (rest ss))))]
+                                  (update-in v (nth ps i) with-attrs a)))))
+                          v (filter #(contains? next-of %) (range (count leaves))))))
+        go (fn go [n] (cond (not (node? n)) n
+                            (= :voice (tag n)) (voice n)
+                            :else (with-kids n (mapv go (kids n)))))]
+    (if (some #(and (node? %) (= :voice (tag %))) (tree-seq node? kids t)) (go t) (voice t))))
+
+(defn with-cons
+  "The tree with every syllable's :con where it is derived (as MEI writes it)."
+  [t]
+  (map-cons t (fn [x c] (if (or (:con x) (nil? c)) x (assoc x :con c)))))
+
+(defn without-derived-cons
+  "The tree with the :con of each syllable left out where it is the derived one (canonical)."
+  [t]
+  (map-cons t (fn [x c] (if (and (:con x) (= (name (:con x)) (some-> c name))) (dissoc x :con) x))))
+
+(defn clef-parse
+  "A clef as a voice or a measure names it — \"G\", \"F\", \"C3\", \"G8\" (an octave down), \"G8va\", \"G15ma\", \"F8vb\",
+   \"F15mb\" — as [shape line dis place] (dis \"8\" or \"15\", place \"above\" or \"below\"), or nil."
+  [own]
+  (let [[_ shape line dis suf] (re-matches #"([GFC])(?:([1-5])(?![0-9]))?(?:(8|15)(va|vb|ma|mb)?)?" (str own))]
+    (when shape
+      [shape (js/parseInt (or line ({"G" "2" "F" "4" "C" "3"} shape)) 10) dis
+       (when dis (if (#{"va" "ma"} suf) "above" "below"))])))
+
 (defn ->mei
   "Measured notation of a tree. Returns {:mei text :pieces [{:id :t :staff}]} (ids → beats, for cursors)."
   [tree pre]
-  (let [t (with-meters (explicit (expand tree)))
+  (let [t (with-cons (with-meters (explicit (expand tree))))
         ;; names for the notes written as numbers (kairotic.spell), beside their pitch: :spelled
         t (reduce (fn [t [path s]] (update-at t path (fn [n] (update-attrs n assoc :spelled (sp/->name s)))))
                   t (spellings-for t))
@@ -1164,6 +1269,14 @@
         staves (vec (distinct (map voice-staff voice-order)))
         layers-of (into {} (for [sk staves] [sk (filterv (fn [k] (= sk (voice-staff k))) voice-order)]))
         staff-of (zipmap staves (map inc (range)))
+        ;; the lines of text under each staff: as many as the most verses a note of its voices sings (the lyrics
+        ;; layer: :syl verse 1, :verses the ones after it); the cents a note is off its name go on the line after them
+        verse-count (fn [a] (max (if (some? (:syl a)) 1 0) (if (seq (:verses a)) (inc (count (:verses a))) 0)))
+        staff-lines (into {} (for [sk staves]
+                               [(staff-of sk)
+                                (reduce max 0 (for [vs sec-voices [k v] vs :when (= sk (voice-staff k))
+                                                    n (tree-seq node? kids v) :when (#{:note :chord} (tag n))]
+                                                (verse-count (attrs n))))]))
         cur-layer (atom 1)
         bar-list (vec (mapcat (fn [si vs]
                                 (let [mss (mapv (fn [[k v]] [k (measures-of v)]) vs)
@@ -1237,6 +1350,9 @@
                               (nil? i) (recur (rest xs) [] nil (str (flush-run out run) (:xml x)))
                               (or (empty? run) (= i sp)) (recur (rest xs) (conj run x) i out)
                               :else (recur (rest xs) [x] i (flush-run out run))))))))
+        ;; a note or chord drawn on another staff (:cross, a staff's name): MEI's @staff
+        cross-attr (fn [a staff] (when-let [c (:cross a)]
+                                   (when-let [n (staff-of (str c))] (when (not= n staff) (str " staff=\"" n "\"")))))
         where (fn [abs]                      ; absolute beat → [bar beat-in-bar]
                 (let [bar (or (last (filter (fn [i] (<= (get @bar-start i) (+ abs 1e-6))) (range nbars))) 0)]
                   [bar (- abs (get @bar-start bar))]))
@@ -1277,16 +1393,25 @@
                                            (seq (keep (fn [k] (get artic-names (keyword k))) xs))))]
                      (swap! pieces conj {:id id :t abs :staff staff :src src :midi m :name (sp/->name base)})
                      (str "<note xml:id=\"" id "\" pname=\"" (sp/letters (:step base)) "\" oct=\"" (:oct base) "\""
+                          (cross-attr a staff)
                           (cond show? (str " accid=\"" sym "\"")
                                 (and sym (not= sym "n")) (str " accid.ges=\"" sym "\""))
                           durattr
                           (when arts (str " artic=\"" (str/join " " arts) "\""))
-                          (if (>= (js/Math.abs dv) 5)
-                            (str "><verse n=\"1\"><syl>" (when (pos? dv) "+") dv "</syl></verse></note>")
-                            "/>"))))
+                          (let [;; its syllables (the lyrics layer), on its first piece only; then its cents, on the line after them
+                                lyr (when art? (lyrics-xml a))
+                                cts (when (>= (js/Math.abs dv) 5)
+                                      (str "<verse n=\"" (inc (get staff-lines staff 0)) "\" type=\"cents\"><syl>" (when (pos? dv) "+") dv "</syl></verse>"))
+                                inner (str lyr cts)]
+                            (if (seq inner) (str ">" inner "</note>") "/>")))))
         marks! (fn [a staff bar id]
                  (when-let [d (:dyn a)] (ctl! bar (str "<dynam staff=\"" staff "\" startid=\"#" id "\">" (esc-xml d) "</dynam>")))
                  (when-let [x (:text a)] (ctl! bar (str "<dir staff=\"" staff "\" startid=\"#" id "\"><rend fontstyle=\"italic\">" (esc-xml x) "</rend></dir>")))
+                 ;; the motive a note begins (the analysis layer's :motif, kairotic.motif), above it: its label, and how a
+                 ;; return is related to the statement
+                 (when-let [m (:motif a)]
+                   (ctl! bar (str "<dir place=\"above\" staff=\"" staff "\" startid=\"#" id "\"><rend fontweight=\"bold\">" (esc-xml m) "</rend>"
+                                  (when-let [r (:motif.rel a)] (str "<rend fontstyle=\"italic\" fontsize=\"small\">\u00a0" (esc-xml r) "</rend>")) "</dir>")))
                  ;; a note's figures (:fig "6/5", the analysis layer's or the bass's own), under it as figured bass
                  (when-let [f (:fig a)]
                    (let [fs (remove str/blank? (str/split (str f) #"/"))]
@@ -1376,12 +1501,14 @@
                                                   :chord (let [cid (nid)
                                                                ns chord-ns
                                                                ids (mapv (fn [_] (nid)) ns)]
-                                                           [(str "<chord xml:id=\"" cid "\"" durattr
+                                                           [(str "<chord xml:id=\"" cid "\"" durattr (cross-attr a staff)
                                                                  (let [x (:art a) xs (if (sequential? x) x (when x [x]))
                                                                        arts (seq (keep (fn [kk] (get artic-names (keyword kk))) xs))]
                                                                    (when (and first? arts) (str " artic=\"" (str/join " " arts) "\"")))
                                                                  ">"
                                                                  (apply str (map (fn [n id] (note-xml (attrs n) staff pabs id "" first? (meta n))) ns ids))
+                                                                 ;; the syllable the chord sings, on its first piece
+                                                                 (when first? (lyrics-xml a))
                                                                  "</chord>")
                                                             ids]))]
                                     (when (and first? (seq ids)) (marks! a staff b (first ids)))
@@ -1409,15 +1536,24 @@
         ;; a staff's clef: the one a voice on it asks for (:clef "G", "F", "G8" the tenor's treble clef an octave
         ;; down, "C3", "C4"), else treble or bass by the mean of its notes
         clefs (mapv (fn [k] (let [own (some (fn [[kk v]] (when (= (voice-staff kk) k) (:clef (attrs v)))) (apply concat sec-voices))
-                                  [_ shape line dis] (when own (re-matches #"([GFC])([1-5])?(8)?" (str own)))]
-                              (if shape
-                                [shape (js/parseInt (or line ({"G" "2" "F" "4" "C" "3"} shape)) 10) dis]
+                                  c (when own (clef-parse own))]
+                              (if c
+                                c
                                 (let [ps (for [vs sec-voices [kk v] vs :when (= (voice-staff kk) k)
                                                n (tree-seq node? kids v) :when (= :note (tag n))
                                                :let [m (midi-of (attrs n))] :when m] m)
                                       mean (if (seq ps) (/ (reduce + ps) (count ps)) 64)]
                                   (if (< mean 57) ["F" 4] ["G" 2])))))
                     staves)
+        ;; a clef changed in a bar (a measure's :clef, as a lens writes it): the staff's clef in every bar, and where it
+        ;; changes a <clef> at the start of the bar
+        clef-shape (fn [own] (when own (clef-parse own)))
+        bar-clef (fn [si i] (let [sk (nth staves si) cells (:cells (nth bar-list i))]
+                              (or (some (fn [k] (clef-shape (:clef (attrs (get cells k))))) (get layers-of sk)) (nth clefs si))))
+        clef-change (fn [si i] (let [c (bar-clef si i) before (if (zero? i) (nth clefs si) (bar-clef si (dec i)))]
+                                 (when (not= c before)
+                                   (let [[shape line dis place] c]
+                                     (str "<clef shape=\"" shape "\" line=\"" line "\"" (when dis (str " dis=\"" dis "\" dis.place=\"" place "\"")) "/>")))))
         ;; every bar's staves first, then the measures with their control events: a tie into the next
         ;; bar is written in the bar where it starts, once that one is done
         staff-xmls (vec (for [i (range nbars)
@@ -1434,7 +1570,8 @@
                                                                    ;; a second layer with nothing in this bar is not written
                                                                    :when (or (zero? li) (seq xml))]
                                                                (str "<layer n=\"" (inc li) "\">"
-                                                                    (if (seq xml) xml (str "<mRest xml:id=\"" (nid) "\"/>"))
+                                                                    (when (zero? li) (clef-change (dec staff) i))
+                                                                    (if (seq xml) xml (str (if (some-> m attrs :silent) "<mSpace xml:id=\"" "<mRest xml:id=\"") (nid) "\"/>"))
                                                                     "</layer>")))
                                                       "</staff>")))))
         ;; a bend at the very end goes nowhere: a text says it
@@ -1453,12 +1590,16 @@
                "<meiHead><fileDesc><titleStmt><title>Kairotic</title></titleStmt><pubStmt/></fileDesc></meiHead>"
                "<music><body><mdiv><score>"
                "<scoreDef meter.count=\"" (meter-count 0) "\" meter.unit=\"" q0 "\" key.sig=\"" (sp/mei-key-sig (:sig (key-at 0))) "\">"
-               "<staffGrp" (when (> (count staves) 1) " bar.thru=\"false\"") ">"
-               (apply str (for [[i [shape line dis]] (map-indexed vector clefs)
+               (let [unnamed (fn [k] (some (fn [[kk v]] (and (= (voice-staff kk) k) (false? (:staff-label (attrs v))))) (apply concat sec-voices)))
+                     grand? (and (>= (count staves) 2) (every? unnamed staves))]
+                 (str "<staffGrp" (cond grand? " symbol=\"brace\" bar.thru=\"true\"" (> (count staves) 1) " bar.thru=\"false\"") ">"))
+               (apply str (for [[i [shape line dis place]] (map-indexed vector clefs)
                                 :let [k (nth staves i)]]
                             (str "<staffDef n=\"" (inc i) "\" lines=\"5\" clef.shape=\"" shape "\" clef.line=\"" line "\""
-                                 (when dis " clef.dis=\"8\" clef.dis.place=\"below\"")
-                                 (when (or (> (count staves) 1) (not (str/starts-with? k "voice "))) (str " label=\"" (esc-xml k) "\""))
+                                 (when dis (str " clef.dis=\"" dis "\" clef.dis.place=\"" place "\""))
+                                 (when (and (or (> (count staves) 1) (not (str/starts-with? k "voice ")))
+                                            (not (some (fn [[kk v]] (and (= (voice-staff kk) k) (false? (:staff-label (attrs v))))) (apply concat sec-voices))))
+                                   (str " label=\"" (esc-xml k) "\""))
                                  "/>")))
                "</staffGrp></scoreDef><section>"
                (apply str
@@ -1685,7 +1826,14 @@
    :deg         {:layer :analysis :doc "the degree of a bass note"}
    :local       {:layer :analysis :doc "the key a note is read in"}
    :why         {:layer :analysis :doc "why a rule was broken there"}
-   :harmony     {:layer :analysis :doc "a chord's name"}})
+   :harmony     {:layer :analysis :doc "a chord's name"}
+   :motif       {:layer :analysis :doc "the motive a note begins (a, b…; kairotic.motif)"}
+   :motif.rel   {:layer :analysis :doc "how that return of the motive is related to its statement"}
+   :compression {:layer :analysis :doc "how much of the tree its own formulas say, in bits (kairotic.compress)"}
+   :syl         {:layer :lyrics :doc "the syllable a note begins (verse 1); the notes after it with none sing it on: a melisma"}
+   :wordpos     {:layer :lyrics :doc "the syllable's place in its word: :i, :m, :t (none: a word of one syllable)"}
+   :con         {:layer :lyrics :doc "what follows the syllable, where it is not the one derived: :d a hyphen, :u an extender (MEI's @con)"}
+   :verses      {:layer :lyrics :doc "the syllables of the verses after the first: [{:syl :wordpos :con} …] (a strophe's antistrophe)"}})
 
 (defn layer-of
   "The layer attribute k of a node tagged tg belongs to (:performance, :analysis…), or nil: what is written."
@@ -1741,7 +1889,11 @@
 ;; keys (as with-performative does for one layer).
 
 (def analysis-keys (layer-keys :analysis))
-(def layer-names [:performance :analysis])
+;; the text a voice sings (discussion #192): data on the notes, as the analysis is; a box shows it unless it hides it
+;; (a layer shown by default: shown-by-default)
+(def lyrics-keys (layer-keys :lyrics))
+(def shown-by-default #{:lyrics})
+(def layer-names [:performance :analysis :lyrics])
 
 (defn- layer-key? [layer tg k] (= layer (layer-of tg k)))
 

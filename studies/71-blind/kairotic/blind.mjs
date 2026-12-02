@@ -20,7 +20,13 @@
 
 import { fromOuter } from "./rules.mjs";
 
+// (the variants Study 63 draws, in this order where it draws them; any other it adds — a layer off — after them: the
+// list is the bridges', read from them, so a new layer needs nothing here)
 export const VARIANTS = ["all", "no-functions", "no-tension", "no-economy", "arch"];
+export const variantsOf = (bridges) => { const seen = [...new Set(bridges.map((b) => b.variant))]; return [...VARIANTS.filter((v) => seen.includes(v)), ...seen.filter((v) => !VARIANTS.includes(v)).sort()]; };
+/** This kernel's version: the page imports it as blind.mjs?v=VERSION, so a browser that cached an older one fetches this
+ *  one (tests/kernel.mjs checks the two agree). Change it with every change here. */
+export const VERSION = "2026-11-30-twins";
 export const VOICES = ["soprano", "alto", "tenor", "bass"];
 
 export const rng = (seed) => { let s = seed % 2147483647 || 1; return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; };
@@ -67,24 +73,28 @@ export function fill(bridge, { phrase = null, r = Math.random, temp = 1, style =
   return { satb, held };
 }
 
-/** Bach's phrase as the corpus has it: {satb, held}. */
-export const bachOf = (p) => ({ satb: p.satb.map((c) => c.slice()), held: p.held.map((h) => h.slice()) });
+/** Bach's phrase as the corpus has it: {satb, held} — and with `eighths`, his lines too ({voice: [[onset, MIDI, length]]}). */
+export const bachOf = (p, { eighths = false } = {}) => ({ satb: p.satb.map((c) => c.slice()), held: p.held.map((h) => h.slice()),
+  ...(eighths && p.lines ? { lines: Object.fromEntries(VOICES.map((v) => [v, clipLine(p.lines[v], p.satb.length)])) } : {}) });
+/** A line ([[onset, MIDI, length]]) cut at n quarters: the last chord one quarter long, as the frame's (the fermata is
+ *  the player's, the same on both sides — Bach's last note is written longer). */
+export const clipLine = (L, n) => L.filter(([on]) => on < n - 1e-6).map(([on, m, d]) => [on, m, Math.min(d, n - on)]);
 
 /**
  * The deck: perVariant trials of each variant, each on a phrase of its own (no phrase twice in the deck), its bridge
  * one of that phrase's draws of the variant that bach-4 can fill. phrases: the corpus's; bridges: bridges.json's.
  * {trials: [{id, phrase, variant, draw, key, strong, bach, bridge}], tried: {variant: {tried, filled}}, failures: {why: n}}
  */
-export function deckOf(phrases, bridges, { perVariant = 40, seed = 71, temp = 1, maxLen = 16, log = null } = {}) {
+export function deckOf(phrases, bridges, { perVariant = 40, seed = 71, temp = 1, maxLen = 16, log = null, variants = variantsOf(bridges) } = {}) {
   const r = rng(seed), P = new Map(phrases.map((p) => [p.id, p]));
   const of = new Map();
   for (const b of bridges) { const k = `${b.phrase}|${b.variant}`; if (!of.has(k)) of.set(k, []); of.get(k).push(b); }
   // (the phrases with a bridge of every variant, no longer than maxLen units, in an order drawn once)
-  const ids = [...P.keys()].filter((id) => P.get(id).satb.length <= maxLen && VARIANTS.every((v) => of.has(`${id}|${v}`)));
+  const ids = [...P.keys()].filter((id) => P.get(id).satb.length <= maxLen && variants.every((v) => of.has(`${id}|${v}`)));
   for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
-  const trials = [], tried = Object.fromEntries(VARIANTS.map((v) => [v, { tried: 0, filled: 0 }])), failures = {};
+  const trials = [], tried = Object.fromEntries(variants.map((v) => [v, { tried: 0, filled: 0 }])), failures = {};
   let next = 0;
-  for (let k = 0; k < perVariant; k++) for (const v of VARIANTS) {
+  for (let k = 0; k < perVariant; k++) for (const v of variants) {
     let done = false;
     while (!done && next < ids.length) {
       const id = ids[next++], p = P.get(id);
@@ -100,19 +110,63 @@ export function deckOf(phrases, bridges, { perVariant = 40, seed = 71, temp = 1,
       if (log) log(`${trials.length} trials · ${id} ${v} ${done ? "filled" : "not filled"}`);
     }
   }
-  return { trials, tried, failures };
+  return { variants, trials, tried, failures };
 }
 
-/** A listening: perVariant trials of each variant, shuffled; Bach first or second at random. [{trial, bachFirst}] */
-export function sessionOf(deck, { perVariant = 4, seed = Date.now(), done = new Set() } = {}) {
+/**
+ * A listening: perVariant trials of each variant, shuffled; Bach first or second at random. With the deck's controls
+ * (`controls`: [{id, kind: "bach-bach" | "engine-engine", a, b, …}]), some trials whose two sides are both Bach's (two
+ * of his harmonizations of one tune) or both the engine's: `controls` of them (by default 12% of the trials, at least
+ * two, one of each kind), so "both" and "neither" are answers too. [{trial, bachFirst} | {trial, control: true, swap}]
+ */
+export function sessionOf(deck, { perVariant = 4, seed = Date.now(), done = new Set(), controls = null } = {}) {
   const r = rng(seed), out = [];
-  for (const v of VARIANTS) {
-    const pool = deck.trials.filter((t) => t.variant === v && !done.has(t.id));
-    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-    out.push(...pool.slice(0, perVariant));
+  const shuffle = (xs) => { for (let i = xs.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [xs[i], xs[j]] = [xs[j], xs[i]]; } return xs; };
+  for (const v of deck.variants || VARIANTS) out.push(...shuffle(deck.trials.filter((t) => t.variant === v && !done.has(t.id))).slice(0, perVariant));
+  const items = out.map((trial) => ({ trial, bachFirst: r() < 0.5 }));
+  const C = deck.controls || [];
+  if (C.length) {
+    const k = controls ?? Math.max(2, Math.round(0.12 * items.length));
+    const pools = ["bach-bach", "engine-engine"].map((kind) => { const all = C.filter((c) => c.kind === kind), fresh = all.filter((c) => !done.has(c.id)); return shuffle(fresh.length ? fresh : all.slice()); });
+    for (let i = 0; i < k; i++) { const pool = pools[i % 2].length ? pools[i % 2] : pools[(i + 1) % 2]; if (!pool.length) break; items.push({ trial: pool.shift(), control: true, swap: r() < 0.5 }); }
   }
-  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
-  return out.map((trial) => ({ trial, bachFirst: r() < 0.5 }));
+  return shuffle(items);
+}
+
+/** The share of the alto's, tenor's and bass's quarters two phrases of the same soprano differ in (0 the same notes). */
+export const apart = (A, B) => { let d = 0; A.forEach((c, t) => { for (const v of [1, 2, 3]) if (c[v] !== B[t][v]) d++; }); return d / (3 * A.length); };
+/**
+ * A Bach–Bach control's other side: of Bach's harmonizations of the same tune (the soprano's moves and beats) in other
+ * chorales, brought to this one's key, the one most apart from it — and none closer than `min` (0.4 of the inner and
+ * bass notes): Bach set some harmonizations twice, note for note, and two sides alike give the control away (the
+ * listener, #353). twins: the candidates (the corpus's phrases). → {twin, shift, apart} or null.
+ */
+export function twinOf(p, twins, { min = 0.4 } = {}) {
+  let best = null;
+  for (const q of twins) {
+    if (q.chorale === p.chorale || q.satb.length !== p.satb.length) continue;
+    const k = p.satb[0][0] - q.satb[0][0], a = apart(p.satb, q.satb.map((c) => c.map((m) => m + k)));
+    if (a >= min && (!best || a > best.apart)) best = { twin: q, shift: k, apart: a };
+  }
+  return best;
+}
+
+/** The answers a listener may give: Bach is the first, the second, both, neither — or "I don't know". */
+export const ANSWERS = ["first", "second", "both", "neither", "unsure"];
+/**
+ * A session's item and an answer → {kind ("pair", "bach-bach", "engine-engine"), outcome, correct (null when unsure)}.
+ * A pair: "found" (Bach picked), "fooled" (the engine picked), "both", "neither", "unsure". A control: "both",
+ * "one" (a side picked), "neither", "unsure"; correct, "both" over two of Bach's and "neither" over two of the engine's.
+ */
+export function judgeAnswer(item, answer) {
+  if (!ANSWERS.includes(answer)) throw new Error(`no such answer: ${answer}`);
+  if (!item.control) {
+    const k = answer === "first" ? 0 : answer === "second" ? 1 : null;
+    const outcome = k === null ? answer : (k === 0) === item.bachFirst ? "found" : "fooled";
+    return { kind: "pair", outcome, correct: answer === "unsure" ? null : outcome === "found" };
+  }
+  const kind = item.trial.kind, outcome = answer === "first" || answer === "second" ? "one" : answer;
+  return { kind, outcome, correct: answer === "unsure" ? null : kind === "bach-bach" ? answer === "both" : answer === "neither" };
 }
 
 // ─── the statistics ───
@@ -132,19 +186,36 @@ export function wilson(k, n, z = 1.96) {
   const ph = k / n, d = 1 + (z * z) / n, c = (ph + (z * z) / (2 * n)) / d, h = (z * Math.sqrt((ph * (1 - ph)) / n + (z * z) / (4 * n * n))) / d;
   return [Math.max(0, c - h), Math.min(1, c + h)];
 }
-/** answers: [{id, variant, correct, sure}] → {variant: {n, found, rate, ci, p, sure: {n, found}}, overall: …} */
-export function score(answers) {
+/**
+ * answers: [{id, variant, kind?, outcome?, correct, sure?}] → {variant: {n, found, fooled, both, neither, unsure, rate
+ * (found of those decided), ci, p (found against fooled, as a coin), passes (the engine taken for Bach: fooled or both,
+ * of those decided), sure: {n, found}}, overall: …, controls: {"bach-bach": {n, both, one, neither, unsure},
+ * "engine-engine": …}}. An answer of before the five (no outcome) is found or fooled by its `correct`.
+ */
+export function score(answers, variants = VARIANTS) {
+  const out = (a) => a.outcome || (a.correct ? "found" : "fooled");
+  const count = (as, keys) => Object.fromEntries(keys.map((k) => [k, as.filter((a) => out(a) === k).length]));
   const of = (as) => {
-    const n = as.length, found = as.filter((a) => a.correct).length, s = as.filter((a) => a.sure);
-    return { n, found, rate: n ? found / n : null, ci: wilson(found, n), p: binomialP(found, n), sure: { n: s.length, found: s.filter((a) => a.correct).length } };
+    const c = count(as, ["found", "fooled", "both", "neither", "unsure"]), n = as.length, decided = n - c.unsure, s = as.filter((a) => a.sure);
+    return { n, ...c, decided, rate: decided ? c.found / decided : null, ci: wilson(c.found, decided), p: binomialP(c.found, c.found + c.fooled),
+             passes: decided ? (c.fooled + c.both) / decided : null, sure: { n: s.length, found: s.filter((a) => a.correct).length } };
   };
-  return { ...Object.fromEntries(VARIANTS.map((v) => [v, of(answers.filter((a) => a.variant === v))])), overall: of(answers) };
+  const pairs = answers.filter((a) => !a.kind || a.kind === "pair");
+  const vs = [...variants, ...[...new Set(pairs.map((a) => a.variant))].filter((v) => !variants.includes(v))];
+  const controls = Object.fromEntries(["bach-bach", "engine-engine"].map((k) => { const as = answers.filter((a) => a.kind === k); return [k, { n: as.length, ...count(as, ["both", "one", "neither", "unsure"]) }]; }));
+  return { ...Object.fromEntries(vs.map((v) => [v, of(pairs.filter((a) => a.variant === v))])), overall: of(pairs), controls };
 }
 
 /** The notes to play of {satb, held}: a quarter a unit (unit seconds), a note held tied to the one before, the last
  *  chord held fermata times longer. [{midi, on, dur, voice}] */
-export function soundOf({ satb, held }, { unit = 0.62, fermata = 2.2 } = {}) {
+export function soundOf({ satb, held, lines }, { unit = 0.62, fermata = 2.2 } = {}) {
   const n = satb.length, notes = [], len = (t) => (t === n - 1 ? unit * fermata : unit);
+  // (with lines, the eighths: each note at its onset in quarters, the fermata's quarter longer)
+  if (lines) {
+    const at = (q) => (q <= n - 1 ? q * unit : (n - 1) * unit + (q - (n - 1)) * unit * fermata);
+    for (const v of VOICES) for (const [on, m, d] of lines[v] || []) notes.push({ midi: m, on: at(on), dur: at(on + d) - at(on), voice: v });
+    return notes.sort((a, b) => a.on - b.on || b.midi - a.midi);
+  }
   const on = []; let at = 0;
   for (let t = 0; t < n; t++) { on.push(at); at += len(t); }
   for (let v = 0; v < 4; v++) for (let t = 0; t < n; t++) {

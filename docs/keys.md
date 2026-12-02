@@ -18,7 +18,16 @@ How to edit, select, play and draw in the patch. (It used to be the line under t
   **Ctrl/⌘+Enter** applies). Their sliders can be dragged.
 - **Tree boxes**: click a note of the score to select it (↑ ↓ move it, a letter gives it that pitch, Delete makes it a
   rest, Enter a note again). The chips in their header: **⇄** another view, **{ }** its code, **analysis** shows or
-  hides what an analysis wrote on it (the figures under the bass), for that box only — `(show-layers :b3 :analysis)`.
+  hides what an analysis wrote on it (the figures under the bass), for that box only — `(show-layers :b3 :analysis)`; **lyrics**, on a tree that sings a text, shows or hides its syllables
+  under the notes (shown until the box hides them: `(show-layers :b3)` hides them, `(show-layers :b3 :lyrics)` shows them). Its score is written through a lens, chosen for that box only: the open
+  score by default (each voice on its staff, from the highest to the lowest, its clef by its range), `(lens :b3 :closed)`
+  the closed score (SA on a treble staff, TB on a bass one), `(lens :b3 :grand)` a keyboard's grand staff (a voice
+  crossing to the other staff where it needs to), `(lens :b3 :ottava)` up to four staves for a very wide range (8va,
+  treble, bass, 8vb); the tree itself does not change, and its MEI is written through the
+  same lens. By hand: `(lens-at! :b3 "n12" "lower")` puts a note on a staff; `(fix-lens! :b3)` freezes what the lens
+  does now as an edition (the notes added later placed with the fixed ones of their beat, or live; a note edited out
+  of its staff marked for review: `(lens-status :b3)` says how many). A MEI made elsewhere on two staves opens with its
+  layout as a fixed lens.
 
 ## Canvas
 
