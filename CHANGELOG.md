@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Study 71: where the bass goes, or how it moves — a deck fixed before it is heard** (#353, the review thread's
+  skeleton arm, on #581's `bassAt`). Study 76: `realize` takes `bassAt`; `bachBassAt(phrase, "strong" | "weak")` gives
+  Bach's bass on the strong quarters (the skeleton, the bridge filling the weak) or on the weak ones. The screen over
+  150 held-out phrases sees no difference (AUC: the engine 0.80, skeleton 0.84, weak 0.80; the skeleton's bass steps
+  as Bach's, 39.7% of its moves against his 39.1%, the engine's 49.9%). `deck-skeleton.json`, "fixed: 120 pairs ·
+  where the bass goes, or how" on the page: `continuo`, `continuo-skeleton`, `continuo-weak`, `bach-bass`, 30 of each
+  and 8 controls of each kind; one session of 120 answered pairs (40 a variant on the page).
 - **Study 74 · aoidos: Bekku's rests in the page** (#536). aoidos keeps a reading's rests out of the melody's beats
   (`restAfter`); the page now puts them back in time — the sheet (24 slots for the haiku, each line a bar of eight),
   the tone and the voice's notes, the comes and the aulos, and the MEI export (a rest after each line's last mora) —, so

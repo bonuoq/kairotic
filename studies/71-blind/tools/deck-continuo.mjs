@@ -18,11 +18,11 @@
 // phrase kept; "layers" for the deck of the bass's layers before: continuo, continuo-no-keys, continuo-no-functions)
 // Writes studies/_shared/chorales/deck.json (adapted from phrases.json: CC BY-NC-SA 4.0).
 import { readFileSync, writeFileSync } from "node:fs";
-import { realize, realizeOnBach, eighthsOf, bestOf, isHeldOut } from "../../76-continuo/kairotic/realize.mjs";
+import { realize, realizeOnBach, eighthsOf, bestOf, isHeldOut, bachBassAt } from "../../76-continuo/kairotic/realize.mjs";
 import { rng, bachOf, twinOf } from "../kairotic/blind.mjs";
 import { fromOuter } from "../kairotic/rules.mjs";
 
-const per = +(process.argv[2] || 40), seed = +(process.argv[3] || 76), out = process.argv[4] || "studies/_shared/chorales/deck.json", set = process.argv[6] || "strategies", eighths = set === "eighths" || set === "ternary" || set === "best" || set === "both" || set === "lines" || set === "now" || set === "fixed", keep = process.argv[5] === "keep" || eighths;
+const per = +(process.argv[2] || 40), seed = +(process.argv[3] || 76), out = process.argv[4] || "studies/_shared/chorales/deck.json", set = process.argv[6] || "strategies", eighths = set === "eighths" || set === "ternary" || set === "best" || set === "both" || set === "lines" || set === "now" || set === "fixed" || set === "skeleton", keep = process.argv[5] === "keep" || eighths;
 
 // (Bach's phrase read in quarters by bach-4: the dissonance rule it breaks first, or null)
 const DISSONANCE = /dissonan|suspension|prepared|held into|resolves|7th|passes by step/;
@@ -85,6 +85,15 @@ const SETS = {
   // with the earlier ones and the screen's probability as a covariate)
   fixed: {
     continuo: (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
+    "bach-bass": (p, r) => { const x = realizeOnBach(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r, bass: "bach" }).lines } : x; },
+  },
+  // (fixed before it is heard, #353: where the bass goes or how it moves. Bach's bass on the strong quarters, the bridge
+  // filling the weak (continuo-skeleton), the other way round (continuo-weak), with the engine as it stands and Bach's
+  // whole bass as the two ends; 30 of each and 8 controls of each kind, one session of 120 answered pairs)
+  skeleton: {
+    continuo: (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
+    "continuo-skeleton": (p, r) => { const x = realize(p, { r, bassAt: bachBassAt(p, "strong") }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
+    "continuo-weak": (p, r) => { const x = realize(p, { r, bassAt: bachBassAt(p, "weak") }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
     "bach-bass": (p, r) => { const x = realizeOnBach(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r, bass: "bach" }).lines } : x; },
   },
   layers: { continuo: (p, r) => realize(p, { r }), "continuo-no-keys": (p, r) => realize(p, { variant: "no-keys", r }), "continuo-no-functions": (p, r) => realize(p, { variant: "no-functions", r }) },
