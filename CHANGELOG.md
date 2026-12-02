@@ -18,6 +18,17 @@
   quantities go, and the report names the accent's rules as Japanese has them. Canon, aulos, the examiner and the MEI
   export work as for Greek (the pitches in cents); the voice sings Greek only for now (Japanese is a tone until Study
   77's step 6). The page's test: the haiku, 11,702,605,049 melodies in the in scale on E, every rule kept.
+- **Minor's raised ⑥ as free as Bach's; how the eighths move together, measured** (#353, the structural thread's
+  counts after #567). `@kairotic/rules` 0.38.0: `melodic-minor`'s `bach` — where the chord a voice moves to has no
+  raised ⑦ (its pitch classes given), the raised ⑥ may be held, go up a minor 3rd to ①, up a semitone to the natural
+  ⑦ or down to ⑤, as Bach's do there (247 cases; the raised ⑦ next in a fifth of them only); `bach-4` 1.15.0 takes
+  it: chromatic tones not sounded 9 → 8 of 94. The leading tones still go to the tenor more than to the alto (rising a
+  semitone, a hundred quarters: alto 1.4 against Bach's 2.7, tenor 1.6 against 1.7): a cost on the tenor taking one
+  the alto does not moved nothing — where the alto could take it, it was refused (an augmented 2nd, a chromatic step,
+  a passing tone not going on) or dearer by its leap. Study 76: `togetherOf` (pairs of voices moving together into an
+  off-beat eighth, the same way in 3rds/6ths or in contrary motion) and Bach's rates (`BACH_EIGHTHS_TOGETHER`: 0.18
+  and 0.18 a quarter); ours 0.12 and 0.13 — picking among `eighthsOf`'s draws by it moved nothing, each voice being
+  diminished on its own. `@kairotic/cac` 0.16.29 (its pin).
 - **Study 71: the engine as it stands, against Bach's bass** (#353). After two sessions on `deck-lines.json` the
   three strategies there could not be told apart (Bach found 8 of 15 with `continuo`, 10 of 15 one draw of the
   eighths, 10 of 16 the best of 8; the listener gave the same answer to a repeated trial 13 times in 19). So a larger
