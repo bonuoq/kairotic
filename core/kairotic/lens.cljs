@@ -17,6 +17,11 @@
 ;;                             tuplet, a chord), so that it does not jump staff note by note: MEI's cross-staff notes;
 ;;                             a long passage in the other register ({:long 2} measures or more) changes the staff's
 ;;                             clef there instead
+;;   :ottava                   for a very wide range (Liszt, Ligeti, Crumb): up to four staves in a brace — a treble
+;;                             staff an octave up (8va), the treble, the bass, a bass staff an octave down (8vb) —,
+;;                             only those used; each voice at home on the staff most of its notes suit best (fewest
+;;                             ledger lines),
+;;                             a beat that needs {:ledgers 2} or more there drawn on the staff that suits it best
 ;;   [:closed {:upper 1}]      a lens with its parameters
 ;; (layout t lens) says what a lens makes of a tree; (through t lens) is the tree as that lens writes it, the staves
 ;; and clefs on its voices (:staff, :clef: what kairotic.mt writes in MEI), to be engraved; the tree itself is left
@@ -66,7 +71,8 @@
 ;; ───────── clefs ─────────
 
 ;; the lowest and highest lines of each clef's staff, as MIDI notes
-(def staff-lines {"G" [64 77] "F" [43 57] "G8" [52 65]})
+(def staff-lines {"G" [64 77] "F" [43 57] "G8" [52 65]
+                  "G8va" [76 89] "G15ma" [88 101] "F8vb" [31 45] "F15mb" [19 33]})
 
 (defn ledgers
   "How many ledger lines a note needs on a clef's staff (about: a line every three and a half semitones)."
@@ -247,13 +253,78 @@
                    t (range nm)))))
      t staves)))
 
+;; ───────── the ottava staves (a very wide range) ─────────
+
+(def ottava-staves "The staves of the ottava lens, from the top: [name clef]."
+  [["8va" "G8va"] ["upper" "G"] ["lower" "F"] ["8vb" "F8vb"]])
+
+(def ^:private ottava-pref {"upper" 0 "lower" 1 "8va" 2 "8vb" 3})
+
+(defn- best-staff
+  "The ottava staff a set of notes needs fewest ledger lines on (the treble and bass before the ottava ones)."
+  [ms]
+  (first (sort-by (fn [[nm c]] [(reduce + (map #(ledgers c %) ms)) (ottava-pref nm)]) ottava-staves)))
+
+(defn- home-staff
+  "The ottava staff most of a voice's notes suit best (the treble and bass first, on a tie)."
+  [ms]
+  (let [fr (frequencies (map (fn [m] (first (best-staff [m]))) ms))]
+    (first (filter (fn [[nm]] (= nm (first (sort-by (fn [nm] [(- (get fr nm 0)) (ottava-pref nm)]) (keys fr))))) ottava-staves))))
+
+(defn- ottava-layout [vs m]
+  (mapv (fn [v] (let [[nm c] (if (seq (:midis v)) (home-staff (:midis v)) ["upper" "G"])]
+                  {:voice (:name v) :i (:i v) :staff nm :clef c :label false}))
+        (by-register vs)))
+
+(defn ottava-crossings
+  "Where a voice at home on an ottava staff goes elsewhere: [[path staff] …], a beat (or a tuplet, a chord) at a time,
+   where its notes need `ledgers` or more ledger lines on average at home and fewer on the staff that suits them best."
+  [v home ledgers-max]
+  (let [home-clef (some (fn [[nm c]] (when (= nm home) c)) ottava-staves)]
+    (vec (mapcat (fn [[_ es]]
+                   (let [ms (map :midi es)
+                         at-home (/ (reduce + (map #(ledgers home-clef %) ms)) (count ms))
+                         [nm c] (best-staff ms)]
+                     (if (and (not= nm home) (>= at-home ledgers-max)
+                              (< (/ (reduce + (map #(ledgers c %) ms)) (count ms)) at-home))
+                       (map (fn [e] [(:path e) nm]) es)
+                       [])))
+                 (sort-by (comp :onset first second) (group-by :group (events v)))))))
+
+(defn- with-ottava-staves
+  "The written tree with a silent voice for each ottava staff its notes are drawn on but no voice lives on (so that the
+   staff is there), in the staves' order from the top."
+  [w]
+  (let [ps (o/paths w :voices)
+        parent (when (seq ps) (vec (butlast (first ps))))]
+    (if (or (empty? ps) (= ps [[]]) (not (every? (fn [p] (= parent (vec (butlast p)))) ps)))
+      w
+      (let [vs (o/view w :voices)
+            homes (set (map (fn [v] (or (:staff (mt/attrs v)) (:name (mt/attrs v)))) vs))
+            used (set (keep (fn [n] (:cross (mt/attrs n))) (o/view w [[:where (fn [n] (and (#{:note :chord} (mt/tag n)) (:cross (mt/attrs n))))]])))
+            missing (remove homes used)
+            ref (first vs)
+            silent (fn [nm] (into [:voice {:name nm :clef (some (fn [[x c]] (when (= x nm) c)) ottava-staves) :staff-label false :silent true}]
+                                  (map (fn [mm] [:measure (assoc (select-keys (mt/attrs mm) [:meter]) :silent true)]) (o/view ref :measures))))
+            order (fn [v] (get {"8va" 0 "upper" 1 "lower" 2 "8vb" 3} (or (:staff (mt/attrs v)) (:name (mt/attrs v))) 1))]
+        (if (empty? missing)
+          w
+          (o/update-in-node w parent
+                            (fn [n] (let [ks (mt/kids n)
+                                          voice? (fn [k] (= :voice (mt/tag k)))
+                                          all-vs (sort-by order (concat (filter voice? ks) (map silent missing)))
+                                          others (remove voice? ks)]
+                                      (mt/with-kids n (vec (concat all-vs others)))))))))))
+
 (def lenses
   {:open   {:doc "open score: each voice on its own staff, from the highest to the lowest, its clef by its range"
             :layout open-layout}
    :closed {:doc "closed score: the upper voices on a treble staff, the lower ones on a bass staff"
             :layout closed-layout :merge true}
    :grand  {:doc "a keyboard's grand staff: two staves in a brace, a voice crossing to the other where it needs to"
-            :layout grand-layout :cross true :merge true}})
+            :layout grand-layout :cross true :merge true}
+   :ottava {:doc "up to four staves for a very wide range (8va, treble, bass, 8vb), each voice where it needs fewest ledger lines"
+            :layout ottava-layout :cross :ottava :merge true}})
 
 (defn spec
   "A lens as [name params]: nil is the open score; a name, or [name {params}]. Throws on a lens that is not known."
@@ -281,13 +352,38 @@
                         [] vs)]
      {:lens sp :voices vs :staves staves})))
 
+;; ───────── hand corrections, and what to review ─────────
+
+(defn- event-midi [n]
+  (if (= :chord (mt/tag n))
+    (let [ms (keep (fn [k] (when (= :note (mt/tag k)) (mt/midi-of (mt/attrs k)))) (mt/kids n))] (when (seq ms) (/ (reduce + ms) (count ms))))
+    (mt/midi-of (mt/attrs n))))
+
+(defn- kept-at
+  "A lens's corrections ({:at {id staff}}) on the staves it has."
+  [m vs]
+  (let [staves (set (map :staff vs))]
+    (into {} (for [[id s] (:at m) :when (contains? staves (str s))] [id (str s)]))))
+
+(declare event-id)
+
+(defn- out-of-range?
+  "Whether a note (or chord) put on a staff by :at needs three or more ledger lines there and fewer on another of the
+   lens's staves: edited out of its staff's range since it was put there."
+  [vs at n]
+  (when-let [s (get at (event-id n))]
+    (let [clefs (into {} (map (juxt :staff :clef) vs)) mid (event-midi n) c (get clefs s)]
+      (when (and mid (get staff-lines c))
+        (let [h (ledgers c mid)]
+          (and (>= h 3) (some (fn [c2] (and (get staff-lines c2) (< (ledgers c2 mid) h))) (vals clefs))))))))
+
 (defn event-id
   "The :id a note or a chord goes by for a lens: its own, or (a chord) its first note's."
   [n]
   (or (:id (mt/attrs n))
       (when (= :chord (mt/tag n)) (some (fn [k] (when (= :note (mt/tag k)) (:id (mt/attrs k)))) (mt/kids n)))))
 
-(declare through*)
+(declare through* through**)
 
 (defn through
   "The tree as a lens writes it: its voices in the order of the layout, each with the :staff and :clef the lens gives
@@ -298,7 +394,7 @@
      t
      (through* t lens))))
 
-(defn- through* [t lens]
+(defn- through** [t lens]
    (let [[k m] (spec lens)
          cross? (get-in lenses [k :cross])
          merge? (and (get-in lenses [k :merge]) (not (false? (:merge m))))
@@ -315,7 +411,7 @@
                                   :when home]
                               ;; a fixed lens's clef changes, as it was fixed ({staff {measure clef}}: one clef a staff)
                               [(str staff) [(or (first (vals cs)) ({"G" "F" "F" "G"} home)) (set (keys cs))]]))
-                   cross?
+                   (true? cross?)
                    (into {} (for [[staff on] (group-by :staff vs)
                                   :let [home (:clef (first on))
                                         js (clef-changes (mapv (fn [v] (o/get-in-node t (nth ps (:i v)))) on) home lmax (or (:long m) 2))]]
@@ -327,22 +423,43 @@
                                t (filter #(< % (count mps)) (sort js)))))
                    t (filter #(seq (second (get changes (:staff %)))) vs))
          ;; the notes a voice draws on the other staff, :cross with that staff's name (not where its staff changed clef)
-         t (if cross?
+         t (cond
+             (true? cross?)
              (reduce (fn [t {:keys [i staff clef]}]
                        (let [p (nth ps i) other (if (= staff "upper") "lower" "upper")]
                          (reduce (fn [t q] (o/update-in-node t (into p q) (fn [n] (mt/update-attrs n assoc :cross other))))
                                  t (crossings (o/get-in-node t p) clef lmax (or (second (get changes staff)) #{})))))
                      t vs)
-             t)
-         ;; the hand corrections (and a fixed lens's places): a note, or the chord it begins, on the staff :at says
-         staves (set (map :staff vs))
-         at (into {} (for [[id s] (:at m) :when (contains? staves (str s))] [id (str s)]))
-         t (if (seq at)
+             (= :ottava cross?)
              (reduce (fn [t {:keys [i staff]}]
                        (let [p (nth ps i)]
-                         (o/over t (into p [[:where (fn [n] (and (#{:note :chord} (mt/tag n)) (contains? at (event-id n))))]])
-                                 (fn [n] (let [s (get at (event-id n))]
-                                           (mt/update-attrs n (fn [a] (if (= s staff) (dissoc a :cross) (assoc a :cross s)))))))))
+                         (reduce (fn [t [q s]] (o/update-in-node t (into p q) (fn [n] (mt/update-attrs n assoc :cross s))))
+                                 t (ottava-crossings (o/get-in-node t p) staff lmax))))
+                     t vs)
+             :else t)
+         ;; the hand corrections (and a fixed lens's places): a note, or the chord it begins, on the staff :at says — unless
+         ;; it was edited out of that staff's range (to review: placed as the live lens would); in a fixed lens, a note
+         ;; it did not fix (added later) goes where the fixed ones of its beat went, if any
+         at (kept-at m vs)
+         t (if (seq at)
+             (reduce (fn [t {:keys [i staff]}]
+                       (let [p (nth ps i)
+                             evs (mapv (fn [e] (let [n (o/get-in-node t (into p (:path e)))] (assoc e :id (event-id n) :node n))) (events (o/get-in-node t p)))
+                             ;; to review: out of the range of the staff it was put on, where the live lens would not put it
+                             review? (fn [e] (and (some? (:id e)) (contains? at (:id e)) (out-of-range? vs at (:node e))
+                                                  (not= (get at (:id e)) (or (:cross (mt/attrs (:node e))) staff))))
+                             placed-at (fn [e] (when (and (some? (:id e)) (contains? at (:id e)) (not (review? e))) (get at (:id e))))
+                             fixed? (:fixed m)
+                             by-group (group-by :group evs)
+                             where (fn [e] (or (placed-at e)
+                                               (when (and fixed? (not (review? e)))
+                                                 (let [ss (keep placed-at (get by-group (:group e)))]
+                                                   (when (seq ss) (key (apply max-key val (frequencies ss))))))))]
+                         (reduce (fn [t e] (if-let [s (where e)]
+                                             (o/update-in-node t (into p (:path e))
+                                                               (fn [n] (mt/update-attrs n (fn [a] (if (= s staff) (dissoc a :cross) (assoc a :cross s))))))
+                                             t))
+                                 t evs)))
                      t vs)
              t)
          ;; voices moving together, on a staff that holds more than two, as chords
@@ -371,7 +488,17 @@
                                                  (mt/with-kids n moved))))))
                  t2 parents)))))
 
+(defn- through* [t lens]
+  (let [w (through** t lens)]
+    ;; the ottava staves only notes are drawn on: a silent voice each, so that they are there
+    (if (= :ottava (first (spec lens))) (with-ottava-staves w) w)))
+
 ;; ───────── fixing a lens: its result as an edition ─────────
+
+(defn- sounding-paths
+  "The paths of a written tree's voices, without the silent ones a lens added (an ottava staff's)."
+  [w]
+  (vec (remove (fn [p] (:silent (mt/attrs (o/get-in-node w p)))) (o/paths w :voices))))
 
 (defn- placed
   "Every note and chord a lens writes, with its :id and the staff it is drawn on: [{:id :staff}] (no :id, nil)."
@@ -388,7 +515,7 @@
   (let [[k m] (spec lens)
         m0 (dissoc m :fixed :clefs)
         w (through t [k m0])
-        ps (o/paths w :voices)
+        ps (sounding-paths w)
         lay (:voices (layout t [k m0]))
         ;; the written tree's voices are in the layout's order: the i-th of `ps` is the i-th of the layout
         lay (mapv (fn [r v] (assoc v :i r)) (range) lay)
@@ -407,4 +534,21 @@
     (vec (for [n (o/view t [[:where (fn [n] (#{:note :chord} (mt/tag n)))]])
                :let [id (event-id n)]
                :when (and (some? id) (not (contains? at id)))]
+           id))))
+
+(defn review
+  "The notes (and chords) a lens's corrections put on a staff that has since become wrong for them — edited out of its
+   range (three or more ledger lines there, fewer on another staff): by :id. The lens places them as if they were new."
+  [t lens]
+  (let [[k m] (spec lens)
+        t (mt/expand t)
+        lay (:voices (layout t [k m]))
+        at (kept-at m lay)
+        ;; where the live lens puts each note (with the fixed clefs, without the places)
+        m0 (dissoc m :at :fixed)
+        w (through t [k m0])
+        live (into {} (map (juxt :id :staff) (placed w (mapv (fn [r v] (assoc v :i r)) (range) (:voices (layout t [k m0]))) (sounding-paths w))))]
+    (vec (for [n (o/view t [[:where (fn [n] (#{:note :chord} (mt/tag n)))]])
+               :let [id (event-id n)]
+               :when (and (out-of-range? lay at n) (not= (get at id) (get live id)))]
            id))))
