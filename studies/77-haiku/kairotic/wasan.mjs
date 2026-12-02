@@ -89,14 +89,19 @@ export const asPiece = (v) => ({ id: v.id, name: `Nembutsu Wasan ${v.n}, ${v.nam
   lines: v.lines.map((l, i) => ({ n: i + 1, text: l.text, rest: l.rest })) });
 
 /**
- * The wasan style: the weights under which these verses are most likely (Study 74's style.mjs, as the Greek style
- * from Mesomedes and the Delphic paeans), read in ritsu (yo) by pure fifths, verses 1–4 on A and 5–6 on E an octave
- * down, every beat (an eighth) a choice. Leaps dear (4.9) and a melisma dear (3.7), as in the Greek style; a note
- * struck again free, and no pull back to where the line has been (step-back, hover, memory 0): the reciting tone. The
- * accent's weights are not learned: the corpus carries no accents. tests/wasan.mjs fits them again.
+ * The wasan style: its own hard rules (Study 74's RULES) and the weights under which these verses are most likely
+ * (style.mjs, as the Greek style from Mesomedes and the Delphic paeans), read in ritsu (yo) by pure fifths, verses 1–4
+ * on A and 5–6 on E an octave down, every beat (an eighth) a choice.
+ * The rules, as the verses sing: a syllable up to five notes (the leader's melismas), a melisma moving by up to a 4th
+ * (the fall that ends every verse within its last mora), the melody ending on the final or the 4th below it (A or E),
+ * reached by any interval.
+ * The weights: leaps dear (4.8) and a melisma dear (3.2), as in the Greek style; a note struck again free, and no
+ * pull back to where the line has been (step-back, hover, memory 0): the reciting tone. The accent's weights are not
+ * learned: the corpus carries no accents. tests/wasan.mjs fits them again.
  */
-export const WASAN = { system: { scale: "ritsu" }, weights: {
-  climax: 1.29, "contrary-after-leap": 1.41, hover: 0, "leap-after-leap": 0.21, "leap-size": 4.94, "line-end": 1.18, melisma: 3.67,
-  memory: 0.01, novelty: 1.62, open: 1.01, repeat: 0, return: 0.46, sequence: 0.55, "step-back": 0 } };
+export const WASAN = { system: { scale: "ritsu" }, maxRepeat: 16, turnAfterSmallLeap: false,
+  rules: { melisma: { notes: 5, within: 520 }, final: { degrees: [-3, 0], approach: "any" } },
+  weights: { climax: 1.19, "contrary-after-leap": 1.2, hover: 0, "leap-after-leap": 0.13, "leap-size": 4.83, "line-end": 1.17, melisma: 3.2,
+    memory: 0, novelty: 1.4, open: 1.01, repeat: 0, return: 0.37, sequence: 0.26, "step-back": 0 } };
 
 export default { NEMBUTSU_WASAN, asPiece, WASAN };

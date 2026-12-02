@@ -8,6 +8,8 @@ import { asEngine, choicesOf, fit, score } from "../../74-aoidos/kairotic/style.
 import { aoidos, prosodyWeights } from "../../74-aoidos/kairotic/aoidos.mjs";
 import { SOFT, defaultWeights } from "../../74-aoidos/kairotic/soft.mjs";
 import { tetrachordSystem, loadScales } from "../kairotic/scales.mjs";
+import { loadLanguage, languageUrl } from "../kairotic/language.mjs";
+import { prosodyOf } from "../kairotic/prosody.mjs";
 
 const PCN = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
 
@@ -45,23 +47,35 @@ export async function run() {
   const by = {}, refused = [];
   for (const { v, p } of pieces) {
     const E = asEngine({ piece: p, system: tetrachordSystem(D, { scale: "ritsu", tonic: v.section === "D" ? "A" : "E" }), final: 0,
-      shift: v.section === "D" ? 0 : -12, ambitus: [-4, 7], maxRepeat: 16, turnAfterSmallLeap: false, weights: ones });
+      shift: v.section === "D" ? 0 : -12, ambitus: [-4, 7], maxRepeat: 16, turnAfterSmallLeap: false, weights: ones, rules: WASAN.rules });
     const c = choicesOf(E);
     by[v.n] = c.choices;
     refused.push(...c.refused.map((x) => ({ ...x, n: v.n, name: x.code === null ? "?" : E.A.name(x.code) })));
   }
   const choices = Object.values(by).flat(), why = (re) => refused.filter((x) => re.test(x.why)).length;
-  t("read in ritsu: 673 choices; 22 beats refused — 10 out of the mode (the six Cs and Gs), 8 leaps in a melisma (the final fall of a fourth, and verse 5's A–E–A), 4 in the leader's melismas of five notes",
-    choices.length === 673 && refused.length === 22 && why(/out of the mode/) === 10 && why(/melisma moves/) === 8 && why(/notes a syllable/) === 4);
+  t("read in ritsu with the wasan's rules: 685 choices; 10 beats refused, all out of the mode (the six Cs and Gs) — the final fall of a fourth and the leader's melismas of five notes now the style's own",
+    choices.length === 685 && refused.length === 10 && why(/out of the mode/) === 10);
+  // (with the engine's rules the same verses lose 12 more beats: a melisma by a 4th, five notes a syllable)
+  const strictR = [];
+  for (const { v, p } of pieces) strictR.push(...choicesOf(asEngine({ piece: p, system: tetrachordSystem(D, { scale: "ritsu", tonic: v.section === "D" ? "A" : "E" }), final: 0,
+    shift: v.section === "D" ? 0 : -12, ambitus: [-4, 7], maxRepeat: 16, turnAfterSmallLeap: false, weights: ones })).refused);
+  t("... with the engine's rules: 22 refused — 8 leaps in a melisma, 4 in the leader's melismas of five notes", strictR.length === 22 &&
+    strictR.filter((x) => /melisma moves/.test(x.why)).length === 8 && strictR.filter((x) => /notes a syllable/.test(x.why)).length === 4);
   notes.push("refused: " + refused.map((x) => `${x.n}@${x.t} ${x.name}: ${x.why}`).join("; "));
   const F = fit(choices);
-  t("the fit: the note written the cheapest 446 → 586 of 673 times, a choice's log-likelihood −1.09 → −0.58", F.before.first === 446 && F.after.first === 586 &&
-    Math.abs(F.before.perChoice + 1.092) < 0.005 && Math.abs(F.after.perChoice + 0.577) < 0.005);
-  t("WASAN keeps those weights (within 0.02): leaps dear (4.9), a melisma dear (3.7), a note struck again free, no pull back (step-back, hover 0)",
+  t("the fit: the note written the cheapest 446 → 586 of 685 times, a choice's log-likelihood −1.23 → −0.68", F.before.first === 446 && F.after.first === 586 &&
+    Math.abs(F.before.perChoice + 1.230) < 0.005 && Math.abs(F.after.perChoice + 0.676) < 0.005);
+  t("WASAN keeps those weights (within 0.02): leaps dear (4.8), a melisma dear (3.2), a note struck again free, no pull back (step-back, hover 0)",
     Object.entries(WASAN.weights).every(([id, w]) => Math.abs(F.w[id] - w) < 0.02) && WASAN.weights.repeat === 0 && WASAN.weights["step-back"] === 0);
   const tr = [1, 2, 3, 4].flatMap((n) => by[n]), te = [5, 6].flatMap((n) => by[n]), F4 = fit(tr);
-  t("learned from verses 1–4 alone, it fits 5–6 a fifth higher: their note the cheapest 157 → 205 of 226 times", te.length === 226 &&
+  t("learned from verses 1–4 alone, it fits 5–6 a fifth higher: their note the cheapest 157 → 205 of 230 times", te.length === 230 &&
     score(te, w0).first === 157 && score(te, F4.w).first === 205);
+  // the haiku sung in the wasan style, in ritsu on A
+  const J = prosodyOf(await loadLanguage(languageUrl("ja")));
+  const A = aoidos({ prosody: J, text: "furu ike ya / kawazu tobikomu / mizu no oto", system: tetrachordSystem(D, { scale: "ritsu", tonic: "A" }), ambitus: [-4, 7], style: WASAN });
+  const U = A.engine({ temp: 0 });
+  t("the haiku in the wasan style: its rules kept, ending on A or the E below", A.judge(U) === null && [0, -3].includes(A.deg(U[U.length - 1])));
+  notes.push("the haiku in the wasan style: " + A.syllables.map((y) => y.text + " " + U.slice(y.at, y.at + y.beats).filter((c, i, a) => i === 0 || c !== a[i - 1]).map(A.name).join("–")).join(", "));
   notes.push("lengths in eighths: " + pieces.map(({ v, p }) => `${v.n}: ${p.length}`).join(", "));
   return { results, notes };
 }

@@ -2,12 +2,13 @@
 
 ## Unreleased
 
-- **Study 77 · haiku: the wasan style** (#536). `WASAN` (`kairotic/wasan.mjs`): the weights under which the six verses
-  of the Nembutsu Wasan are most likely, fitted as the Greek style was (Study 74's `style.mjs`), every eighth a choice
-  in ritsu by pure fifths. Leaps dear (4.9) and a melisma dear (3.7), a note struck again free, no pull back to where the
-  line has been: the reciting tone. The written note the cheapest 446 → 586 of 673 times; learned from verses 1–4 alone
-  it fits 5–6, a fifth higher (157 → 205 of 226). 22 beats are refused by the hard rules: the six Cs and Gs outside the
-  mode, the final fall of a fourth within the last mora, the leader's melismas of five notes.
+- **Study 77 · haiku: the wasan style** (#536). `WASAN` (`kairotic/wasan.mjs`): the Nembutsu Wasan's own hard rules
+  (Study 74's style rules: up to five notes a syllable, a melisma by up to a 4th, the melody ending on A or the E below,
+  reached by any interval) and the weights under which its six verses are most likely, fitted as the Greek style was,
+  every eighth a choice in ritsu by pure fifths. Leaps dear (4.8) and a melisma dear (3.2), a note struck again free,
+  no pull back to where the line has been: the reciting tone. The written note the cheapest 446 → 586 of 685 times;
+  learned from verses 1–4 alone it fits 5–6, a fifth higher (157 → 205 of 230). Only the six Cs and Gs outside the
+  mode are refused (10 beats; 22 with the engine's rules).
 - **Study 77 · haiku: a corpus of Japanese chant** (#536). The six verses of the Nembutsu Wasan (Shinran's Jōdo
   Wasan in the Sō-fu style of Jōdo Shinshū), read note by note from the staff transcription in the *Shin Buddhist
   Service Book* (Orange County Buddhist Church, 2013, pp. 76–81) into `kairotic/wasan.mjs`
