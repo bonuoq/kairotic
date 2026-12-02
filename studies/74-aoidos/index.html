@@ -350,13 +350,21 @@ window.addEventListener("DOMContentLoaded", function () {
 ;; the second voice a code a beat: the comes, the aulos — or nil
 (defn comes-line [made sung] (cond (canon?) (vec (.-comes sung)) (held?) (vec (.comesOf made (beats-of sung))) :else nil))
 (defn notes-of [A sung] (vec (.notesOf A (beats-of sung))))
+;; a reading's rests (Bekku's slots not sung): aoidos keeps them out of the melody's beats, as restAfter on the unit
+;; before them; the page puts them back in time — rl, a melody beat's place in time (each rest before it added);
+;; span, a run of beats' start and end in time (not across the rest after its last); rests, [beat where it starts, beats]
+(defn rests-of [A] (vec (for [y (array-seq (.-syllables A)) :when (.-restAfter y)] [(+ (.-at y) (.-beats y)) (.-restAfter y)])))
+(defn real-of [A] (let [R (rests-of A)] (fn [b] (+ b (reduce + 0 (for [[e l] R :when (>= b e)] l))))))
+(defn span [rl at len] [(rl at) (inc (rl (+ at len -1)))])
+(defn time-of [A] (+ (.. A -plan -beats) (reduce + 0 (map second (rests-of A)))))
 
 ;; ───── drawing: a beat a column, a degree a row ─────
 (defn render! []
   (let [{:keys [made sung]} @S
         A (.-A made)
         Y (vec (.-syllables A))
-        beats (.. A -plan -beats)
+        beats (time-of A)
+        rl (real-of A)
         deg (fn [c] (.deg A c))
         NS (when sung (notes-of A sung))
         C (when sung (comes-line made sung))
@@ -374,21 +382,21 @@ window.addEventListener("DOMContentLoaded", function () {
                     (when (and label (> (* bw len) 24)) (str "<text class=\"nname\" x=\"" (+ (x b) 3) "\" y=\"" (y d) "\">" (esc label) "</text>"))))
         svg (str
              ;; the strong beats, the beats, the lines' ends
-             (str/join (for [n Y :when (.-strong n)] (str "<rect class=\"strong\" x=\"" (x (.-at n)) "\" y=\"" (- top 10) "\" width=\"" (* bw 2) "\" height=\"" (+ (- bot top) 20) "\"/>")))
+             (str/join (for [n Y :when (.-strong n)] (str "<rect class=\"strong\" x=\"" (x (rl (.-at n))) "\" y=\"" (- top 10) "\" width=\"" (* bw 2) "\" height=\"" (+ (- bot top) 20) "\"/>")))
              (str/join (for [b (range (inc beats))] (str "<line class=\"beat\" x1=\"" (x b) "\" x2=\"" (x b) "\" y1=\"" (- top 10) "\" y2=\"" (+ bot 10) "\"/>")))
-             (str/join (for [n Y :when (.-lineEnd n)] (let [e (+ (.-at n) (.-beats n))] (str "<line class=\"lineend\" x1=\"" (x e) "\" x2=\"" (x e) "\" y1=\"" (- top 14) "\" y2=\"" (+ bot 56) "\"/>"))))
+             (str/join (for [n Y :when (.-lineEnd n)] (let [e (rl (+ (.-at n) (.-beats n)))] (str "<line class=\"lineend\" x1=\"" (x e) "\" x2=\"" (x e) "\" y1=\"" (- top 14) "\" y2=\"" (+ bot 56) "\"/>"))))
              ;; the final and its octave
              (str/join (for [d [0 7 -7] :when (<= lo d hi) :let [lab (try (.name A (.at (.-S A) d)) (catch :default _ nil))] :when lab]
                          (str "<line class=\"final\" x1=\"" X0 "\" x2=\"" (x beats) "\" y1=\"" (y d) "\" y2=\"" (y d) "\"/><text class=\"lab\" x=\"4\" y=\"" (+ (y d) 3) "\">" (esc lab) "</text>")))
              ;; the comes, then the dux (a melisma: several notes over one syllable)
              (when C
                (str/join (for [[b c] (map-indexed vector C) :when (and (some? c) (or (zero? b) (not= c (nth C (dec b)))))]
-                           (let [len (count (take-while #(= % c) (drop b C)))] (rect "comes" b len (deg c) nil)))))
+                           (let [len (count (take-while #(= % c) (drop b C))) [s0 s1] (span rl b len)] (rect "comes" s0 (- s1 s0) (deg c) nil)))))
              (when NS
-               (str/join (for [n NS] (rect "dux" (.-at n) (.-beats n) (deg (.-code n)) (.name A (.-code n))))))
+               (str/join (for [n NS] (let [[s0 s1] (span rl (.-at n) (.-beats n))] (rect "dux" s0 (- s1 s0) (deg (.-code n)) (.name A (.-code n)))))))
              ;; the syllables, their accent, their quantity
              (str/join (for [n Y]
-                         (let [acc (.-accent n) xb (x (.-at n))]
+                         (let [acc (.-accent n) xb (x (rl (.-at n)))]
                            (str "<text class=\"syl" (when (#{"acute" "circumflex" "kernel" "rise-kernel"} acc) " acc") "\" x=\"" (+ xb 2) "\" y=\"" (+ bot 30) "\">" (esc (.-text n)) "</text>"
                                 ;; (Greek: the quantity; Japanese: each mora's pitch in Tokyo's pattern, H or L, ꜜ its kernel)
                                 "<text class=\"qty\" x=\"" (+ xb (/ (* bw (.-beats n)) 2)) "\" y=\"" (+ bot 48) "\">"
@@ -454,13 +462,14 @@ window.addEventListener("DOMContentLoaded", function () {
                         (.catch (fn [e] (reset! voice nil) (throw e)))))))
 (defn pron-of [text-id] (if (#{"seikilos" "stele"} text-id) "koine" "attic"))
 (defn voice-notes [A sung beat]
-  (into-array (for [n (array-seq (.lyricNotesOf A (beats-of sung)))]
-                #js {:t (* beat (.-at n)) :dur (* beat (.-beats n)) :midi (.midi A (.-code n)) :syl (if (.-first n) (.-text n) "")})))
+  (let [rl (real-of A)]
+    (into-array (for [n (array-seq (.lyricNotesOf A (beats-of sung))) :let [[s0 s1] (span rl (.-at n) (.-beats n))]]
+                  #js {:t (* beat s0) :dur (* beat (- s1 s0)) :midi (.midi A (.-code n)) :syl (if (.-first n) (.-text n) "")}))))
 
 (defn play! []
   (let [{:keys [made sung text-id]} @S]
     (when sung
-      (let [ac (or @ctx (reset! ctx (js/AudioContext.))) A (.-A made) beat 0.26
+      (let [ac (or @ctx (reset! ctx (js/AudioContext.))) A (.-A made) beat 0.26 rl (real-of A)
             ;; (Japanese is not sung by the voice yet — Study 77's step 6 —: a plain tone)
             by-voice (and (= "voice" (val-of "timbre")) (not (ja?)))
             ;; (the aulos a reed: a sawtooth through a low-pass, a slow vibrato)
@@ -477,12 +486,12 @@ window.addEventListener("DOMContentLoaded", function () {
             others (fn [t0]
                      (when-let [C (comes-line made sung)]
                        (doseq [[b c] (map-indexed vector C) :when (and (some? c) (or (zero? b) (not= c (nth C (dec b)))))]
-                         (let [len (count (take-while #(= % c) (drop b C)))]
-                           (tone (.hz A c) (+ t0 (* beat b)) (+ t0 (* beat (+ b len))) (if (aulos?) 0.05 0.08) (aulos?))))))]
+                         (let [len (count (take-while #(= % c) (drop b C))) [s0 s1] (span rl b len)]
+                           (tone (.hz A c) (+ t0 (* beat s0)) (+ t0 (* beat s1)) (if (aulos?) 0.05 0.08) (aulos?))))))]
         (if-not by-voice
           (let [t0 (+ (.-currentTime ac) 0.1)]
-            (doseq [n (notes-of A sung)]
-              (tone (.hz A (.-code n)) (+ t0 (* beat (.-at n))) (+ t0 (* beat (+ (.-at n) (.-beats n)))) 0.12 false))
+            (doseq [n (notes-of A sung) :let [[s0 s1] (span rl (.-at n) (.-beats n))]]
+              (tone (.hz A (.-code n)) (+ t0 (* beat s0)) (+ t0 (* beat s1)) 0.12 false))
             (others t0)
             (js/Promise.resolve nil))
           (do (status! "the voice: compiling its two faust~…")
@@ -535,11 +544,19 @@ window.addEventListener("DOMContentLoaded", function () {
             ;; (a Greek system's pitch is its own, in cents: written as its MIDI number, the nearest name and the Hz kept)
             pitch (fn [c] (if (cents?) {:midi (.midi A c)} {:name (nm c)}))
             ;; the dux sings the text: each syllable on the first note of its melisma, its place in its word
-            dux (clj->js (map (fn [n] (cond-> (assoc (pitch (.-code n)) :units (.-beats n))
-                                        (.-text n) (assoc :syl (.-text n))
-                                        (.-wordpos n) (assoc :wordpos (.-wordpos n))))
-                              (.lyricNotesOf A (beats-of sung))))
-            comes (when-let [C (comes-line made sung)] (.fromUnits X (clj->js (map #(when (some? %) (if (cents?) (pitch %) (nm %))) C))))
+            ;; (a reading's rests: after the last note of the unit they follow, in each voice)
+            LN (vec (.lyricNotesOf A (beats-of sung)))
+            rest-after (fn [i] (let [n (nth LN i) nx (get LN (inc i))]
+                                 (when (or (nil? nx) (not= (.-syl nx) (.-syl n))) (.-restAfter (nth Y (.-syl n))))))
+            dux (clj->js (mapcat (fn [i n] (cond-> [(cond-> (assoc (pitch (.-code n)) :units (.-beats n))
+                                                       (.-text n) (assoc :syl (.-text n))
+                                                       (.-wordpos n) (assoc :wordpos (.-wordpos n)))]
+                                              (rest-after i) (conj {:name nil :units (rest-after i)})))
+                                 (range) LN))
+            ends (into {} (for [[e l] (rests-of A)] [(dec e) l]))
+            comes (when-let [C (comes-line made sung)]
+                    (.fromUnits X (clj->js (mapcat (fn [b c] (cons (when (some? c) (if (cents?) (pitch c) (nm c))) (repeat (get ends b 0) nil)))
+                                                   (range) C))))
             m (val-of "metre")
             first-strong (or (some #(when (.-strong %) (.-at %)) Y) 0)
             title (str (:name (get TEXTS (keyword (:text-id @S))) "a poem") " · " (case (val-of "form") "canon" "in canon" "melody" "sung" (str "with aulos (" (val-of "form") ")")))

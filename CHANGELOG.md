@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Study 74 · aoidos: Bekku's rests in the page** (#536). aoidos keeps a reading's rests out of the melody's beats
+  (`restAfter`); the page now puts them back in time — the sheet (24 slots for the haiku, each line a bar of eight),
+  the tone and the voice's notes, the comes and the aulos, and the MEI export (a rest after each line's last mora) —, so
+  the haiku keeps Bekku's metre: two morae a beat, four beats a line.
 - **The ottava lens: a very wide range on up to four staves** (discussion #380). `(lens :b3 :ottava)`: a treble staff
   an octave up (8va), the treble, the bass, a bass staff an octave down (8vb), in a brace, only those used (Liszt,
   Ligeti, Crumb). Each voice lives on the staff most of its notes suit best; a beat that needs `{:ledgers 2}` or more
