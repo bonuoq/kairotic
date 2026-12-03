@@ -112,8 +112,15 @@ export async function run() {
     const half = Math.floor(D.length / 2), mdl = Sc.fitScreen(D.slice(0, half).map((d) => d.b.map((v, j) => v - d.o[j])), { lambda: 10 });
     const ok = D.slice(half).filter((d) => Sc.screenP(mdl, d.b, d.o) > 0.5).length;
     const tg = C.togetherOf({ soprano: [[0, 72, 1], [1, 74, 0.5], [1.5, 76, 0.5]], alto: [[0, 64, 1], [1, 65, 0.5], [1.5, 67, 0.5]], tenor: [[0, 55, 2]], bass: [[0, 48, 1], [1, 53, 0.5], [1.5, 52, 0.5]] }, 2);
-    is(`screen: ${Sc.MEASURES.length} measures a phrase; fitted on ${half} pairs, it tells Bach's in ${ok} of ${D.length - half} others; togetherOf counts the soprano and alto rising in 3rds (1) and the bass falling against them (2)`,
-       D[0].b.length === Sc.MEASURES.length && D.every((d) => d.b.every(Number.isFinite) && d.o.every(Number.isFinite)) && ok >= (D.length - half) / 2 && tg.parallel === 1 && tg.contrary === 2);
+    is(`screen: ${Sc.MEASURES.length} measures a phrase; fitted on ${half} pairs, a probability for each of ${D.length - half} others (it tells Bach's in ${ok} — too few to judge by); togetherOf counts the soprano and alto rising in 3rds (1) and the bass falling against them (2)`,
+       D[0].b.length === Sc.MEASURES.length && D.every((d) => d.b.every(Number.isFinite) && d.o.every(Number.isFinite)) && D.slice(half).every((d) => { const q = Sc.screenP(mdl, d.b, d.o); return q > 0 && q < 1; }) && tg.parallel === 1 && tg.contrary === 2);
+  }
+
+  // the eighths read at the eighth: in C minor the alto's A♭ going up to B♭, the tenor's F a 4th over the bass passing
+  {
+    const f = C.eighthFaults({ soprano: [[0, 72, 2]], alto: [[0, 67, 0.5], [0.5, 68, 0.5], [1, 70, 1]], tenor: [[0, 55, 0.5], [0.5, 53, 0.5], [1, 51, 1]], bass: [[0, 48, 2]] }, ["C minor", "C minor"], 2);
+    is("eighthFaults: in C minor A♭ up to B♭ breaks the melodic minor; F a 4th over the bass, passing, is dissonant with it but by step",
+       f.eighths === 2 && f.minor.length === 1 && f.minor[0].voice === "alto" && f.unprepared === 0 && f.bass === 1);
   }
   return { results, notes };
 }

@@ -18,6 +18,79 @@
   code in the repository's history. `componentes/` and `components/` (`kairotic-componentes`,
   `kairotic-components`) are gone too, and both packages are unpublished from npm.
 
+- **The 7ths the bridge asks, by how they can be prepared** (#353; step 3, the harmonic progression: it leaves the
+  cadence's cost and the bass's own costs as they were). Study 63's `under.mjs`: a 7th struck anew is weighed by its
+  pitch class in the quarter before — in the chord or the soprano (`sevHeld`), a step from one of them on a weak or a
+  strong quarter (`sevStepW`, `sevStepS`, a passing 7th), neither (`sevFree`) —, each a weight of its own, 0 by
+  default (nothing drawn changes). Counted on Bach's chords (1833 phrases not held out): held 69 %, passing on a weak
+  quarter 23 %, on a strong 8 %, neither 0.3 %, 1.3 7ths a phrase; the bridge today 59 / 17 / 23 / 0 %, 1.9 a phrase.
+  A first moment match on the tuning chorales (120 phrases, one draw each, still noisy) brings both passing classes to
+  Bach's at about 0.4 and 1.2 nats, the held at about 0.4. Study 76's copy synced.
+- **The cadence recount, in bits** (#353; step 1, measuring only: nothing in the engine changes). Study 63's
+  `tools/cadence-measure.mjs`, by `cadenceLabel` / `cadenceContext` / `cadenceCost` and divided by ln 2: `bridge` draws
+  one bass a held-out phrase and labels ours from the bridge's asked root; `deck <file> [out]` labels both sides of a
+  Study 71 deck from the four notes that sound (functions.mjs' `chordOf`) and writes, per trial, each label, its bits
+  and the class of ours (his own, another at least 5 % there, another under 5 %). The two counts disagreed by the
+  phrases and by what is read, not by the unit: Bach's endings cost 0.92 bits on the first 150 held-out phrases, 1.39
+  on deck-judged's 120 and 1.70 on its `bach-quarters` 30; ours, asked, 1.55 on deck-judged's phrases (his own 74 of
+  120, under 5 % 7), sounded in the deck 2.44 (`continuo`) and 2.91 (`continuo-before`). Over Bach's own bass and
+  chords our voices sound another final label 2–6 times in 40.
+- **@kairotic/rules 0.41.0: bach-4 1.18.0, the last chord's 5th at Bach's rate** (#353). `figures`' `lastFifth`: the
+  last chord's 5th left out pays it; with the 6th for it refused (1.17.0) the 5th was left out of 14% of the last
+  chords, Bach's 5%; at 4, 6.5% on 150 held-out phrases, no more failures or leaps. `@kairotic/cac` 0.16.32 loads it.
+- **Study 76 · continuo: the screen reads chords; why the voices drop a tone** (#353). Seven measures from the four
+  quarters alone (6/4s, first inversions, 7th chords, no 3rd, last inverted, ends on the tonic, falls a 5th into the
+  end): the screen tells Bach's 82.3% of 141 held-out pairs (72.3% without them), "no 3rd" weighing most.
+  `tools/dropped.mjs` (realize's `probe`): of each 3rd and 7th asked and not sounded, whether a live voicing could have.
+- **Study 71 · blind: "I know this chorale"** (#353): a box on each trial, saved with the answer; the score reads Bach
+  found where the tune was known and where not.
+- **Bach's cadence table in the bridge** (#353: the listener hears the cadence — Bach found 15 of 33 where ours ends
+  on his cadence, 18 of 19 where on one he uses there under one time in twenty; and the soprano's last two degrees
+  carry his choice). Study 63's `under.mjs`: `cadenceLabel` (the final root over the chorale's tonic, "+" when the
+  bass falls a 5th into it — the chorale-rules thread's labels), `cadenceContext` (the soprano's last two degrees and
+  the mode) and `cadenceCost` (−ln P(label | context) from a table of counts, backing off to the last degree, then the
+  mode), shared for both threads to count by; `tools/under-tables.mjs` counts `cadences` over the chorales not held
+  out; a `cadenceTable` weight at the last quarter, off by default, `UNDER_CADENCE` (0.6) the weight that draws his
+  spread. Held out (150 phrases, one draw each): our cadences under his table 1.21 bits a phrase off, 0.96 at 0.6, 0.79
+  at 1 (his own 0.92 — at 1 the likeliest is taken too often); under one in twenty 6, 5 and 3 of 150 (his 3); Bach's
+  bass 2.471, 2.467, 2.474 bits a note; the bass's steps and 3rds unmoved. Study 76's copies synced.
+- **@kairotic/rules 0.40.0: bach-4 1.17.0, the 5th never traded for a 6th** (#353). `final-figure`: the last chord
+  the figure's tones only (its 5th may be left out, never traded); `figures`' `sixth`: a 6th over the bass where the
+  figures ask none, on a struck unit, costs 3 (1 come to by step; over a held bass, Bach's 5–6, as before). Study 71's
+  listener heard it ("the chords it chooses for the end, or a step where an inversion makes no sense"): where the bridge
+  asks a 5/3 the voices sounded another chord. On 150 held-out phrases the last chords with a 6th for the 5th 22 of 139
+  → 0, the strong quarters 15 of 157 → 5, the weak 10 of 273 → 7; failures 10 → 11; the screen 72.3% either way (none
+  of its measures reads a chord). `@kairotic/cac` 0.16.31 loads it.
+- **Study 77 · haiku: the voice sings Japanese** (#536, #467, step 6). How a mora sounds, as data: `ja.edn`'s
+  `:phonemes` (Tokyo) — a mora's onset and vowel in Study 75's symbols, what changes before i and u (shi ɕi, chi tɕi,
+  tsu tsɯ, fu ɸɯ, hi çi), dz and dʑ softened within a word, the moraic nasal taking the place of what follows (m n ŋ ɴ),
+  a geminate's first half holding the next consonant (a stop's closure silent, `_`, new in `ipa.edn`), a long vowel
+  held — read by `kairotic/phonemes.mjs`. Study 74's page now sings the haiku with Study 75's voice, each mora bringing
+  its phonemes (`ɸɯ ɾɯ i ke ja · ka wa zɯ to bi ko mɯ · mi zɯ no o to`).
+- **Before 0.3.0-alpha: a tutorial of live coding, the conventions, the ottava lens in the docs.** *Live coding: a patch
+  as data* (track `patch-code`): the Live page, a chain evaluated again (names, `#_`), arguments that are boxes, voices
+  and `:frame`. `docs/conventions.md` (en, es): the rules every box, package and study follows — Hz, counting from 0,
+  distance then speed, names from clojure.core, orders as keywords, trees, one event per change, the code, the
+  licences —, linked from the docs' index. `docs/mt.md`: the `ottava` lens and fixed lenses with hand corrections.
+
+- **The eighths in minor go up by the melodic minor** (#353: the listener heard our eighths; in minor ours had ♭⑥ and
+  ♭⑦ twice as often as Bach's, and `diminish`'s scale allowed ⑥ and ⑦ both ways whatever the line did). Study 63's
+  `diminish.mjs`: an added note on minor's ⑥ or ⑦ is raised or natural as Bach's are by where the line goes next
+  (`MELODIC_MINOR`, his eighths over the chorales not held out: going up a step ⑥ raised 93%, ⑦ 86%; down 8% and 10%;
+  a ⑦ leapt from 62%), drawn at his rates. Held out, over Bach's quarters: going up, ⑥ raised 100% (Bach 94; before 50),
+  ⑦ 89% (82; before 44); Study 76's `eighthFaults` finds the melodic minor broken in 1.8% of the eighths (Bach 1.2;
+  before 4.0), with no draw picked among. Also `bassRub` (off, 1): a weight on an inner voice's added note dissonant
+  with the bass — at 0.4 those come to 22.6% (Bach 22.0; now 28.5) but the eighths fall from 0.86 to 0.81 a quarter
+  (Bach 0.93), so it stays off. Study 76's copy synced.
+- **Study 76 · continuo: the eighths read at the eighth** (#353, bach-4's second level). `eighthFaults`: each added
+  note off the beat in its local key, the melodic minor (⑥ and ⑦ up raised, no augmented 2nd), a dissonance reached
+  and left by step, and how many are dissonant with the bass. `eighthsOf` now picks among 16 draws, each break of the
+  melodic minor 1 bit a note and each eighth dissonant with the bass over Bach's share (21.8%) 0.5. On 150 held-out
+  phrases: breaks 3.2% → 1.1% of the eighths (Bach 1.0%), dissonant with the bass 33% → 24% (Bach 25%), bits a note
+  3.47 → 3.49. The listener had found Bach in minor by ours: more ♭⑥ and ♭⑦, half the eighths dissonant with the bass.
+- **Study 71 · blind: deck-judged** (#353), fixed before it is heard: the eighths as heard so far against the judged
+  ones, over our quarters and over Bach's own four voices in quarters (`bach-quarters`), 30 of each and 8 controls of
+  each kind.
 - **Study 77 · haiku: the wasan style** (#536). `WASAN` (`kairotic/wasan.mjs`): the Nembutsu Wasan's own hard rules
   (Study 74's style rules: up to five notes a syllable, a melisma by up to a 4th, the melody ending on A or the E below,
   reached by any interval) and the weights under which its six verses are most likely, fitted as the Greek style was,

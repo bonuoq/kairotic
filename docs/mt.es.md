@@ -383,7 +383,9 @@ Un árbol solo guarda música. Cómo se escribe en pentagramas es una **lente**,
 en la obra, nunca en el árbol: `(lens :b3 :open)` (por defecto: cada voz en su pentagrama, de la más aguda a la más
 grave, su clave según su ámbito), `(lens :b3 :closed)` (SA en un pentagrama de sol, TB en uno de fa;
 `[:closed {:upper 1}]` cuántas van arriba), `(lens :b3 :grand)` (el gran pentagrama de un teclado: una voz pasa al
-otro pentagrama solo donde lo necesita, un pulso entero cada vez). La partitura y el MEI se escriben a través de la
+otro pentagrama solo donde lo necesita, un pulso entero cada vez), `(lens :b3 :ottava)` (hasta cuatro pentagramas para un ámbito muy amplio, con 8va y 8vb).
+Una lente se puede **fijar** como edición, con correcciones a mano por `:id` de nota, y la disposición de un MEI entra
+como lente fija (ver [Teclas y gestos](keys.md)). La partitura y el MEI se escriben a través de la
 lente de la caja; `(lens :b3)` dice cuál muestra, y `(ln/layout tree lens)` qué hace una lente con un árbol.
 
 Una **óptica** es un camino dentro de un árbol, para leer una parte o cambiarla en su sitio dejando el resto como

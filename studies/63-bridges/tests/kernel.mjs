@@ -7,6 +7,7 @@ import * as R from "../kairotic/reduction.mjs";
 import * as U from "../kairotic/under.mjs";
 import * as US from "../kairotic/under-score.mjs";
 import * as DM from "../kairotic/diminish.mjs";
+import * as UT from "../kairotic/under-tables.mjs";
 import { INCIPITS, check, rangeOf } from "../kairotic/incipit.mjs";
 
 const rng = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -203,6 +204,10 @@ export async function run() {
     is("endCue: under D minor, a soprano outlining F major ends on F major more often with the cue than without (40 draws)", b > a); }
   is("bassMovesOf: every move from a quarter to the next, held 0, step 1–2, 3rd 3–4, wider 5+, pooled over basses",
      (() => { const m = U.bassMovesOf([48, 48, 50, 53, 45], [55, 54]); return m.n === 5 && m.held === 1 && m.step === 2 && m.third === 1 && m.wider === 1 && m.pct.step === 40; })());
+  is("cadences: labelled by the final root over the chorale's tonic and a bass falling a 5th into it; Bach's table makes V–I home cheap after a soprano 2–1 and a close on ♭II dear",
+     (() => { const cK = { tonic: "C", mode: "major" }, T = UT.UNDER_TABLES.cadences, ctx = U.cadenceContext([64, 62, 60], cK);
+              return U.cadenceLabel(0, 43, 48, cK) === "0+" && U.cadenceLabel(7, 48, 43, cK) === "7" && ctx === "major|2,0" &&
+                     U.cadenceCost(T, ctx, "0+") < 0.3 && U.cadenceCost(T, ctx, "1") > 3; })());
   // (bassAt: a bass given on some quarters, the bridge filling the rest)
   { const sk = [67, 69, 71, 72, 71, 69, 67], skS = sk.map((_, t) => t % 2 === 0), at = { 0: 43, 2: 43, 4: 50, 6: 43 };
     const UB = U.underBridge({ soprano: sk, key: { tonic: "G", mode: "major" }, strong: skS, bassAt: at }), ys = [0, 1, 2, 3, 4].map((i) => UB.draw(wr(i + 701)));
@@ -307,6 +312,12 @@ export async function run() {
               const sat = [[72, 67, 64, 48], [74, 64, 62, 55], [76, 67, 60, 48]];
               const d = DM.diminish({ satb: sat, strong: [true, false, true], key: { tonic: "C", mode: "major" }, lines: { soprano: L.soprano }, score: L });
               return Number.isFinite(d.nll) && d.hit >= 3 && d.lines.alto.length === 4; })());
+  is("melodic minor: in A minor an added G going up a step to A raised (G♯) at Bach's rate, going down to F natural; in major left alone",
+     (() => { const aK = { tonic: "A", mode: "minor" }, lo = () => 0.01, hi = () => 0.99;
+              const up = DM.melodic([[0, 64, 0.5], [0.5, 67, 0.5]], aK, 69, DM.MELODIC_MINOR, lo)[1][1], upHi = DM.melodic([[0, 64, 0.5], [0.5, 67, 0.5]], aK, 69, DM.MELODIC_MINOR, hi)[1][1];
+              const down = DM.melodic([[0, 69, 0.5], [0.5, 68, 0.5]], aK, 65, DM.MELODIC_MINOR, hi)[1][1];
+              const maj = DM.melodic([[0, 64, 0.5], [0.5, 67, 0.5]], { tonic: "C", mode: "major" }, 69, DM.MELODIC_MINOR, lo)[1][1];
+              return up === 68 && upHi === 67 && down === 67 && maj === 67; })());
   is("parallels either way up (a 5th below as a 5th), and a false relation at one time (F♯ against F) found",
      DM.parallels([[0, 50, 1], [1, 48, 1]], [[0, 69, 1], [1, 67, 1]], 1, 2) === 1 && DM.parallels([[0, 69, 1], [1, 67, 1]], [[0, 50, 1], [1, 48, 1]], 1, 2) === 1 &&
      DM.falseRelation([0.5, 66, 0.5], [[0, 65, 1]], cK) && !DM.falseRelation([0.5, 66, 0.5], [[0, 67, 1]], cK));

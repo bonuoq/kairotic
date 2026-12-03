@@ -779,6 +779,15 @@ export function solveVoices(spec) {
 // A rule between voices: (world N, params) → {id, check (X)}. N: {K, B, D, A, semi, V (each voice's world), names,
 // asked (t) (the chord asked at t), sevenths (t), figured, ro, ltOf (t, c), loc (t, c), keys}.
 export const BETWEEN = {
+  /** chord · the last chord the figure's tones only (the bass's `pcs`): its 5th may be left out, never traded for
+   *  another tone — a 6th for it sounds another chord in a 6/3 (Study 71's listener: "the chords it chooses for the end";
+   *  ours 27 of 130 last chords, Bach's 0 — #353, bach-4 1.17.0). Without `pcs`, nothing asked. */
+  "final-figure": (N) => ({ id: "final-figure", check: ({ t, x }) => {
+    const u = N.B[t];
+    if (t !== N.B.length - 1 || !u.pcs) return null;
+    const tonic = mod(N.K.midi(0, 0), 12), want = u.pcs.map((c) => mod(c - tonic, 12));
+    return x.some((c) => !want.includes(mod(N.semi(c), 12))) ? "the last chord: the figure's tones only (its 5th may be left out, never traded)" : null;
+  } }),
   /** chord · a church mode's chords (Fux; the 17th century's rule for the tones): a consonant chord over every bass
    *  note, a 5/3 or a 6/3 (its 5th or 6th may be left out, never both: no 6/5, no 6/4); a 5/3 only where its 5th is
    *  perfect; the bass falling by step to the last note under a 6/3 (the cadence's 6th going to the octave); the last
@@ -1155,7 +1164,11 @@ export const SOFT_BETWEEN = {
    *  given to bach-4, whose hard rules would otherwise refuse half his phrases realized on them (Study 76). Where the
    *  bass gives the chord's pitch classes too (a bass note's `pcs`, 0 a C: its accidentals, a ♯ that raises a 3rd), they are
    *  what is asked: a tone of the chord left out, or a voice off them, pays — so a figured ♯ is played as one. */
-  figures: (N, { weight = 3, passing = 0, weak = passing, chromatic = 1 } = {}) => ({ id: "figures", cost: ({ W, t, x }) => {
+  // (sixth: a voice sounding a 6th over the bass where the figures ask none — the 5th traded for the 6th, another chord
+  // sounded than the one asked: on a struck unit it pays `sixth`, or 1 come to by step, never Bach's free passing note;
+  // over a held bass, his 5–6, as any note off the figure. Study 71's listener: "a step where an inversion makes no sense",
+  // the voices sounding it at 14% of our strong 5/3s, 19% of the last ones — #353, bach-4 1.17.0)
+  figures: (N, { weight = 3, passing = 0, weak = passing, chromatic = 1, sixth = null, lastFifth = 0 } = {}) => ({ id: "figures", cost: ({ W, t, x }) => {
     const u = N.B[t];
     if (u.pcs) {
       const tonic = mod(N.K.midi(0, 0), 12), want = u.pcs.map((c) => mod(c - tonic, 12)), have = x.map((c) => mod(N.semi(c), 12)), bass = mod(N.K.semi(u.d, u.r || 0), 12);
@@ -1167,7 +1180,10 @@ export const SOFT_BETWEEN = {
       const all = [bass, ...have], L = N.keys && N.keys[t] && N.keys[t].key;
       const scale = L && L.pattern ? new Set(L.pattern.map((s) => mod(L.pc + s - tonic, 12))) : null;
       const out = (c) => !!scale && !scale.has(c);
-      const missing = want.reduce((a, c, i) => a + (all.includes(c) ? 0 : out(c) ? chromatic : i !== 2 ? 1 : 0), 0);
+      // (the last chord's 5th left out pays `lastFifth`: Bach leaves it out of 5% of his last chords — with the 6th for it
+      // refused, bach-4 1.17.0 left it out of 14%, the strain landing where it was cheapest; #353)
+      const fifthOut = t === N.B.length - 1 ? lastFifth : 0;
+      const missing = want.reduce((a, c, i) => a + (all.includes(c) ? 0 : out(c) ? chromatic : i !== 2 ? 1 : fifthOut), 0);
       // (a voice off the chord as Bach's are — held from the quarter before, a suspension or a note over a moving bass,
       // or come to by step, a passing or neighbour note: the hard rules see to its resolution — pays only `passing` of
       // it, nothing by default: Bach's inner voices dissonate on a fifth of his quarters)
@@ -1178,7 +1194,8 @@ export const SOFT_BETWEEN = {
       // (on a weak quarter, `weak` of it: Bach's held and passing notes there are mostly in his eighths, a fourth as many
       // in quarters as ours were — Study 71's listener heard them)
       const by = N.B[t].strong ? passing : weak;
-      const off = have.reduce((a, c, i) => a + (want.includes(c) ? 0 : semi(i) ? 4 : asBach(i) ? by : 1), 0);
+      const trade = (c) => sixth !== null && N.B[t].struck && [8, 9].includes(mod(c - bass, 12)) && !want.some((w) => [8, 9].includes(mod(w - bass, 12)));
+      const off = have.reduce((a, c, i) => a + (want.includes(c) ? 0 : semi(i) ? 4 : trade(c) ? (asBach(i) ? 1 : sixth) : asBach(i) ? by : 1), 0);
       const cost = missing + off;
       return cost ? { figures: weight * cost } : {};
     }
@@ -1274,9 +1291,9 @@ Object.assign(STYLES, {
   // to ⑤ — melodic-minor's bach: 1.15.0)
   // (the upper voices as close as Bach's, bach-spacing 8: soprano–alto 7.0 → 5.6 semitones, his 5.3; alto–tenor
   // 6.4 → 5.6, his 5.5 — the screen of #353 found it the plainest difference in the voices: 1.16.0)
-  "bach-4": { style: "bach-4", version: "1.16.0", parts: 4, figures: { weak: 0.5, chromatic: 2 }, extends: ["chorale-4", "1.4.0"], voice: { extends: "partimento-1", rules: [["from-bass", { unison: "any" }], ["dissonance", { overStruck: true, neighbour: true, weakHeld: true, bachSevenths: true }], ["parallels", { direct: "outer" }], ["melodic-minor", { bach: true }]],
+  "bach-4": { style: "bach-4", version: "1.18.0", parts: 4, figures: { weak: 0.5, chromatic: 2, sixth: 3, lastFifth: 4 }, extends: ["chorale-4", "1.4.0"], voice: { extends: "partimento-1", rules: [["from-bass", { unison: "any" }], ["dissonance", { overStruck: true, neighbour: true, weakHeld: true, bachSevenths: true }], ["parallels", { direct: "outer" }], ["melodic-minor", { bach: true }]],
                                                                                           soft: [["bach-motion"], ["bach-vertical"], ["raised-sixth"]], weights: { "bach-motion": 4, "bach-vertical": 1, "raised-sixth": 2, passing: 0, "suspension-life": 0 } },
-    between: [["order", { within: 7, unison: true }], ["functions", false]],
+    between: [["order", { within: 7, unison: true }], ["functions", false], ["final-figure"]],
     softBetween: [["functions", { local: true, passing: true }], ["voice-exchange"], ["bach-roles"], ["complete", { bare: 3 }], ["bach-turns"], ["dissonance-map"], ["unison"], ["bach-spacing"]], weights: { functions: 2, "voice-exchange": 12, "bach-roles": 2, complete: 10, "bach-turns": 1, "dissonance-map": 2, unison: 25, "bach-spacing": 8 },
     // (the voices' ranges as Bach's in the chorales, MIDI: the same in every key)
     ranges: { soprano: [57, 81], alto: [52, 74], tenor: [48, 69] } },
