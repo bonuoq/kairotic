@@ -178,8 +178,9 @@ export const EIGHTHS_DRAWS = 16, EIGHTHS_RATE_WEIGHT = 0.15;
 /** What eighthsOf's pick weighs, in bits a note: each break of the melodic minor (eighthFaults' minor), and each eighth
  *  dissonant with the bass over Bach's share of them. */
 export const EIGHTHS_MINOR_WEIGHT = 1, EIGHTHS_BASS_WEIGHT = 0.5;
-/** Bach's added notes off the beat dissonant with the bass (a 2nd, 4th, tritone or 7th over it; or the bass's own, under
- *  a voice), a share of them (eighthFaults over every phrase of phrases.json: 21.8%). */
+/** Bach's added notes off the beat in the upper voices dissonant with the bass (a 2nd, 4th, tritone or 7th over it), a
+ *  share of all his added notes, the bass's own counted but never dissonant with itself (eighthFaults over every phrase
+ *  of phrases.json: 21.8%; the review, #353). */
 export const BACH_EIGHTHS_BASS_DISSONANT = 0.218;
 /** Bach's pairs of voices moving together into an off-beat eighth, a quarter: the same way in 3rds or 6ths, or in
  *  contrary motion (the chorales but every fifth, phrases.json's lines, the four voices). */
@@ -205,7 +206,8 @@ export function togetherOf(lines, n) {
  * minor (⑥ and ⑦ go up raised; no augmented 2nd, ♭⑥ to the raised ⑦); a note dissonant with another voice (a 2nd, a
  * 7th, a tritone; a 4th over the bass) is reached and left by step; and how many are dissonant with the bass at all.
  * lines: {voice: [[onset, MIDI, length]]}, n quarters. → {eighths, minor: [{voice, onset, why}], unprepared, bass}
- * (unprepared: dissonant and not in and out by step; bass: dissonant with the bass).
+ * (unprepared: dissonant and not in and out by step; bass: an upper voice's dissonant with the bass — the bass's own
+ * eighths count in eighths, never here).
  */
 export function eighthFaults(lines, keys, n, { voices = ["alto", "tenor", "bass"] } = {}) {
   const out = { eighths: 0, minor: [], unprepared: 0, bass: 0 }, V = ["soprano", "alto", "tenor", "bass"];
