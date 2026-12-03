@@ -230,7 +230,7 @@ export const UNDER_HALFWAY = { chord: 0.676, kind: 1.1, vertical: 0.201, dissona
 export function underBridge({ soprano, key, strong = [], fermata = null, costs = null, continuo = null, weights = {}, variant = "all", temp = 1, min = 3, range = UNDER_RANGE, keysAt = null, bassAt = null, meter = null, learn = false }) {
   const V = typeof variant === "string" ? UNDER_VARIANTS.find((v) => v.name === variant) || UNDER_VARIANTS[0] : variant;
   const W = { chord: 0.7, vertical: 0.5, motion: 0.5, move: 1.2, held: 1, end: 1, endChord: 1, keys: 1, start: 1, functions: 3, sameChord: 0.7, leading: 2, economy: 1,
-              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, beat: 1, follow: 0, endCue: 2, cadenceTable: 0, mstep: 0, third: 0, wide: 0, par36: 0, ...weights };
+              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, beat: 1, follow: 0, endCue: 2, cadenceTable: 0, mstep: 0, third: 0, wide: 0, par36: 0, sevHeld: 0, sevStepW: 0, sevStepS: 0, sevFree: 0, ...weights };
   if (V.functions === 0) { W.functions = 0; W.resolve = 0; }
   if (V.economy === 0) W.economy = 0;
   const tables = costs || UNDER_TABLES;
@@ -302,6 +302,7 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
   // (every cost is a weight times what it weighs: `ac` adds one, and — learning — also notes what it weighed, so the
   // weights can be learnt from Bach's bass: d(−ln P)/dW = what each weighs under his bass less what it weighs in all)
   let REC = null;
+  const SEV = learn || !!(W.sevHeld || W.sevStepW || W.sevStepS || W.sevFree);
   const ac = (k, f) => { if (REC) REC[k] = (REC[k] || 0) + f; return W[k] * f; };
   const fer = Array.from({ length: n }, (_, t) => (fermata ? !!fermata[t] : t === n - 1));
   // the local keys: the chorale's and those Bach goes to from it (KEY_MOVES), or the chorale's alone
@@ -322,7 +323,8 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
       const pcs = KIND_INTERVALS[inv.kind].map((x) => mod(root + x, 12));
       const pitches = [48 + bass, ...pcs.map((pc) => 48 + bass + mod(pc - bass, 12) + 12)];
       const mode = isMinor(K) ? "minor" : "major";
-      v = { ki, inv, bass, root, pcs: new Set(pcs), kind: inv.kind, figure: inv.figure, pitches, mode,
+      v = { ki, inv, bass, root, pcs: new Set(pcs), seventh: pcs.length === 4 ? pcs[3] : null,
+            mask: pcs.reduce((m, q) => m | (1 << q), 0), near: pcs.reduce((m, q) => m | [1, 2, 10, 11].reduce((n, i) => n | (1 << mod(q + i, 12)), 0), 0), kind: inv.kind, figure: inv.figure, pitches, mode,
             cost: CC ? CC[mode].chord(inv.bassRel, inv.figure) : C[mode].chord(`${inv.bassRel}|${inv.figure}|${inv.kind}`),
             kindCost: CC ? KC[mode](inv.bassRel, inv.figure, inv.kind) : 0,
             endCost: CC ? 0 : C[mode].endChord(`${inv.bassRel}|${inv.figure}|${inv.kind}`),
@@ -455,6 +457,15 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
     if (W.follow && Cm.follow && s !== s0) { const f = Cm.follow[Math.max(-7, Math.min(7, s - s0))]; if (f) c += ac("follow", f(Math.max(-12, Math.min(12, d)))); }
     // (the cadence as Bach chooses it for this soprano's ending: −ln P(cadence | its last two degrees, mode))
     if (t === n - 1 && W.cadenceTable && CADTAB) c += ac("cadenceTable", cadenceCost(CADTAB, CADCTX, cadenceLabel(z.ch.root, a.b, z.b, home)));
+    // (step 3: a 7th struck anew, by how it can be prepared from the quarter before — its pitch class there, in the chord
+    // or the soprano ("held"); a step from one of them, on a weak or a strong quarter (a passing 7th); neither —, each
+    // a weight of its own, 0 unless set: Bach's 7ths are held 69 %, passing on a weak quarter 23 %, on a strong 8 %)
+    if (SEV && z.ch.seventh !== null && !(d === 0 && a.ch.root === z.ch.root && a.ch.kind === z.ch.kind)) {
+      const sv = z.ch.seventh, sp = mod(s0, 12), i = mod(sv - sp, 12);
+      if ((a.ch.mask >> sv) & 1 || i === 0) c += ac("sevHeld", 1);
+      else if ((a.ch.near >> sv) & 1 || i === 1 || i === 2 || i === 10 || i === 11) c += ac(strong[t] ? "sevStepS" : "sevStepW", 1);
+      else c += ac("sevFree", 1);
+    }
     if (a.ki !== z.ki) { const km = keyMove[a.ki][z.ki]; if (km === Infinity) return Infinity; c += ac("keys", km); }
     else c += ac("keys", keyMove[a.ki][a.ki]);
     if (W.functions) c += ac("functions", fnErrors(a, z));
