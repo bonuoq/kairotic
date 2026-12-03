@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **@kairotic/rules 0.42.0: bach-4 1.19.0, the voices see one quarter on, and a 3rd or 7th left out costs** (#353).
+  `figures`' `third` and `seventh`; `solveVoices`' `ahead` (a tuple costed with the cheapest live one after it). On 150
+  held-out phrases, the same bridge draws: 3rds asked and not sounded 48 → 31 of 1112 (Bach's quarters lack one 0.1% of
+  the time), 7ths 92 → 68 of 227 (most of the rest no voicing can sound: the bridge's), failures 6 either way, inner
+  leaps 10.3% → 9.5%, 6% slower. `@kairotic/cac` 0.16.33 loads it.
+- **Study 76 · one count of the cadences** (#353): `tools/cadences.mjs`, the bridge's own `cadenceLabel` /
+  `cadenceContext` / `cadenceCost`, in bits. The heard decks' phrases: ours 2.37 bits a phrase under Bach's table, his
+  1.17; Bach found 30 of 54 on his cadence, 23 of 37 on another he writes there, 18 of 19 on one he writes there under
+  one time in twenty.
 - **@kairotic/rules 0.41.0: bach-4 1.18.0, the last chord's 5th at Bach's rate** (#353). `figures`' `lastFifth`: the
   last chord's 5th left out pays it; with the 6th for it refused (1.17.0) the 5th was left out of 14% of the last
   chords, Bach's 5%; at 4, 6.5% on 150 held-out phrases, no more failures or leaps. `@kairotic/cac` 0.16.32 loads it.
