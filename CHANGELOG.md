@@ -11,6 +11,16 @@
   `tools/dropped.mjs` (realize's `probe`): of each 3rd and 7th asked and not sounded, whether a live voicing could have.
 - **Study 71 · blind: "I know this chorale"** (#353): a box on each trial, saved with the answer; the score reads Bach
   found where the tune was known and where not.
+- **Bach's cadence table in the bridge** (#353: the listener hears the cadence — Bach found 15 of 33 where ours ends
+  on his cadence, 18 of 19 where on one he uses there under one time in twenty; and the soprano's last two degrees
+  carry his choice). Study 63's `under.mjs`: `cadenceLabel` (the final root over the chorale's tonic, "+" when the
+  bass falls a 5th into it — the chorale-rules thread's labels), `cadenceContext` (the soprano's last two degrees and
+  the mode) and `cadenceCost` (−ln P(label | context) from a table of counts, backing off to the last degree, then the
+  mode), shared for both threads to count by; `tools/under-tables.mjs` counts `cadences` over the chorales not held
+  out; a `cadenceTable` weight at the last quarter, off by default, `UNDER_CADENCE` (0.6) the weight that draws his
+  spread. Held out (150 phrases, one draw each): our cadences under his table 1.21 bits a phrase off, 0.96 at 0.6, 0.79
+  at 1 (his own 0.92 — at 1 the likeliest is taken too often); under one in twenty 6, 5 and 3 of 150 (his 3); Bach's
+  bass 2.471, 2.467, 2.474 bits a note; the bass's steps and 3rds unmoved. Study 76's copies synced.
 - **@kairotic/rules 0.40.0: bach-4 1.17.0, the 5th never traded for a 6th** (#353). `final-figure`: the last chord
   the figure's tones only (its 5th may be left out, never traded); `figures`' `sixth`: a 6th over the bass where the
   figures ask none, on a struck unit, costs 3 (1 come to by step; over a held bass, Bach's 5–6, as before). Study 71's

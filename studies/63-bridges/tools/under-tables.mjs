@@ -7,13 +7,13 @@
 // replace it through bassUnder's `costs`.
 import { readFileSync, writeFileSync } from "node:fs";
 import { chordOf, functionOf } from "../kairotic/functions.mjs";
-import { figureOf, keyOfName, isHeldOut, beatsOf, relativeCue, endClass } from "../kairotic/under.mjs";
+import { figureOf, keyOfName, isHeldOut, beatsOf, relativeCue, endClass, cadenceLabel, cadenceContext } from "../kairotic/under.mjs";
 
 const src = process.argv[2] || "studies/_shared/chorales/phrases.json", out = process.argv[3] || "studies/63-bridges/kairotic/under-tables.mjs";
 const P = JSON.parse(readFileSync(src, "utf8")).phrases;
 const TON = { C: 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3, E: 4, F: 5, "F#": 6, Gb: 6, G: 7, "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11 };
 const mod = (a, m) => ((a % m) + m) % m, tp = (k) => TON[String(k.tonic).replace("♯", "#").replace("♭", "b")] ?? 0;
-const T = { major: newTables(), minor: newTables() };
+const T = { major: newTables(), minor: newTables() }, cad = {};
 function newTables() { return { vertical: {}, motion: {}, move: {}, chord: {}, end: {}, endChord: {}, held: { strong: {}, weak: {} }, start: {}, finish: {}, beat: {}, follow: {}, endCue: {}, position: Array.from({ length: 10 }, () => ({})) }; }
 // (the secondary dominants: a chord whose function in the chorale's key is an applied dominant, by its figure; and
 // every chord's figure, to weigh them against)
@@ -43,6 +43,9 @@ for (const p of P) {
   // (where the phrase ends — the chorale's tonic, its relative's, elsewhere — by the soprano's cue, and over all)
   { const lc = chordOf(p.satb[n - 1]); if (lc) { const cl = endClass(lc.root, home), cu = relativeCue(p.satb.map((c) => c[0]), p.strong, home);
     inc(T[homeMode].endCue[cu] ??= {}, cl); inc(T[homeMode].endCue.all ??= {}, cl); } }
+  // (the cadence by the soprano's last two degrees and the mode, and backing off: its last degree, the mode alone)
+  { const lc = chordOf(p.satb[n - 1]); if (lc) { const lab = cadenceLabel(lc.root, p.satb[n - 2][3], p.satb[n - 1][3], home), ctx = cadenceContext(p.satb.map((c) => c[0]), home), [md, ds] = ctx.split("|");
+    for (const k of [ctx, `${md}|*,${ds.split(",")[1]}`, md]) inc(cad[k] ??= {}, lab); } }
   inc(T[homeMode].finish, mod(tp(keys[n - 1]) - tp(home), 12) + (keys[n - 1].mode === "minor" ? "m" : "M"));
   for (let t = 0; t < n; t++) {
     const k = keys[t], m = k.mode === "minor" ? "minor" : "major", tb = T[m], c = p.satb[t], s = c[0], b = c[3];
@@ -83,7 +86,7 @@ for (const p of P) {
     }
   }
 }
-const data = { source: "Bach's chorales, phrases.json (Sapp's edition), chorales whose number is not a multiple of 5", phrases, quarters: used + skipped, chords: used, sopMotion, applied, ...T };
+const data = { source: "Bach's chorales, phrases.json (Sapp's edition), chorales whose number is not a multiple of 5", phrases, quarters: used + skipped, chords: used, sopMotion, applied, cadences: cad, ...T };
 writeFileSync(out, `// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 // Written by tools/under-tables.mjs from studies/_shared/chorales/phrases.json (Sapp's edition of Bach's chorales,
 // CC BY-NC-SA 4.0): counts, quarter by quarter, each in its own key, the chorales whose number is a multiple of 5 left

@@ -7,6 +7,7 @@ import * as R from "../kairotic/reduction.mjs";
 import * as U from "../kairotic/under.mjs";
 import * as US from "../kairotic/under-score.mjs";
 import * as DM from "../kairotic/diminish.mjs";
+import * as UT from "../kairotic/under-tables.mjs";
 import { INCIPITS, check, rangeOf } from "../kairotic/incipit.mjs";
 
 const rng = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -203,6 +204,10 @@ export async function run() {
     is("endCue: under D minor, a soprano outlining F major ends on F major more often with the cue than without (40 draws)", b > a); }
   is("bassMovesOf: every move from a quarter to the next, held 0, step 1–2, 3rd 3–4, wider 5+, pooled over basses",
      (() => { const m = U.bassMovesOf([48, 48, 50, 53, 45], [55, 54]); return m.n === 5 && m.held === 1 && m.step === 2 && m.third === 1 && m.wider === 1 && m.pct.step === 40; })());
+  is("cadences: labelled by the final root over the chorale's tonic and a bass falling a 5th into it; Bach's table makes V–I home cheap after a soprano 2–1 and a close on ♭II dear",
+     (() => { const cK = { tonic: "C", mode: "major" }, T = UT.UNDER_TABLES.cadences, ctx = U.cadenceContext([64, 62, 60], cK);
+              return U.cadenceLabel(0, 43, 48, cK) === "0+" && U.cadenceLabel(7, 48, 43, cK) === "7" && ctx === "major|2,0" &&
+                     U.cadenceCost(T, ctx, "0+") < 0.3 && U.cadenceCost(T, ctx, "1") > 3; })());
   // (bassAt: a bass given on some quarters, the bridge filling the rest)
   { const sk = [67, 69, 71, 72, 71, 69, 67], skS = sk.map((_, t) => t % 2 === 0), at = { 0: 43, 2: 43, 4: 50, 6: 43 };
     const UB = U.underBridge({ soprano: sk, key: { tonic: "G", mode: "major" }, strong: skS, bassAt: at }), ys = [0, 1, 2, 3, 4].map((i) => UB.draw(wr(i + 701)));
