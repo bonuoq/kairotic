@@ -11,6 +11,15 @@
   `cadenceContext` / `cadenceCost`, in bits. The heard decks' phrases: ours 2.37 bits a phrase under Bach's table, his
   1.17; Bach found 30 of 54 on his cadence, 23 of 37 on another he writes there, 18 of 19 on one he writes there under
   one time in twenty.
+- **The cadence recount, in bits** (#353; step 1, measuring only: nothing in the engine changes). Study 63's
+  `tools/cadence-measure.mjs`, by `cadenceLabel` / `cadenceContext` / `cadenceCost` and divided by ln 2: `bridge` draws
+  one bass a held-out phrase and labels ours from the bridge's asked root; `deck <file> [out]` labels both sides of a
+  Study 71 deck from the four notes that sound (functions.mjs' `chordOf`) and writes, per trial, each label, its bits
+  and the class of ours (his own, another at least 5 % there, another under 5 %). The two counts disagreed by the
+  phrases and by what is read, not by the unit: Bach's endings cost 0.92 bits on the first 150 held-out phrases, 1.39
+  on deck-judged's 120 and 1.70 on its `bach-quarters` 30; ours, asked, 1.55 on deck-judged's phrases (his own 74 of
+  120, under 5 % 7), sounded in the deck 2.44 (`continuo`) and 2.91 (`continuo-before`). Over Bach's own bass and
+  chords our voices sound another final label 2–6 times in 40.
 - **@kairotic/rules 0.41.0: bach-4 1.18.0, the last chord's 5th at Bach's rate** (#353). `figures`' `lastFifth`: the
   last chord's 5th left out pays it; with the 6th for it refused (1.17.0) the 5th was left out of 14% of the last
   chords, Bach's 5%; at 4, 6.5% on 150 held-out phrases, no more failures or leaps. `@kairotic/cac` 0.16.32 loads it.
