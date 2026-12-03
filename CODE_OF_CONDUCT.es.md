@@ -64,7 +64,7 @@ que se comparten a través de ellos.
 
 Instancias de comportamiento abusivo, acosador o inaceptable de otro modo podrán ser reportadas a
 los administradores de la comunidad responsables del cumplimiento a través de
-**[CONTACT-TO-BE-ADDED]**.
+**poudevcljs@gmail.com**.
 Todas las quejas serán evaluadas e investigadas de una manera puntual y justa.
 
 Todos los administradores de la comunidad están obligados a respetar la privacidad y la seguridad

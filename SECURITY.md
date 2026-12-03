@@ -9,7 +9,7 @@ privately, either way:
 
 - through GitHub: **[Report a vulnerability](https://github.com/bonuoq/kairotic/security/advisories/new)**
   (the repository's *Security* tab), or
-- by email to **[CONTACT-TO-BE-ADDED]**.
+- by email to **poudevcljs@gmail.com**.
 
 Say what you found, how to reproduce it, and what it could let someone do. You will get an answer within a
 week; once it is fixed, the advisory is published and you are credited if you wish.
@@ -39,7 +39,7 @@ Avisa en privado, de una de estas maneras:
 
 - por GitHub: **[Report a vulnerability](https://github.com/bonuoq/kairotic/security/advisories/new)**
   (la pestaña *Security* del repositorio), o
-- por correo a **[CONTACT-TO-BE-ADDED]**.
+- por correo a **poudevcljs@gmail.com**.
 
 Cuenta qué has encontrado, cómo reproducirlo y qué permitiría hacer. Tendrás respuesta en una semana como
 mucho; una vez arreglado, se publica el aviso y se te reconoce si quieres.
