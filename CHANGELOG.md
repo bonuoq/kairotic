@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Study 77 · haiku: the voice sings Japanese** (#536, #467, step 6). How a mora sounds, as data: `ja.edn`'s
+  `:phonemes` (Tokyo) — a mora's onset and vowel in Study 75's symbols, what changes before i and u (shi ɕi, chi tɕi,
+  tsu tsɯ, fu ɸɯ, hi çi), dz and dʑ softened within a word, the moraic nasal taking the place of what follows (m n ŋ ɴ),
+  a geminate's first half holding the next consonant (a stop's closure silent, `_`, new in `ipa.edn`), a long vowel
+  held — read by `kairotic/phonemes.mjs`. Study 74's page now sings the haiku with Study 75's voice, each mora bringing
+  its phonemes (`ɸɯ ɾɯ i ke ja · ka wa zɯ to bi ko mɯ · mi zɯ no o to`).
 - **Before 0.3.0-alpha: a tutorial of live coding, the conventions, the ottava lens in the docs.** *Live coding: a patch
   as data* (track `patch-code`): the Live page, a chain evaluated again (names, `#_`), arguments that are boxes, voices
   and `:frame`. `docs/conventions.md` (en, es): the rules every box, package and study follows — Hz, counting from 0,

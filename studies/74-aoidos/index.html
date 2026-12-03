@@ -188,17 +188,19 @@ table.exam td.yes { color: var(--ok); } table.exam td.no { color: var(--ink-soft
 // The page (below, ClojureScript) is evaluated here so that an error arrives with its message; the kernel (plain JS)
 // is read first, as window.kairoticAoidos ({A: aoidos.mjs, X: export.mjs, K: seikilos.mjs, G: greek.mjs, V: Study 75's
 // voice — sing.mjs and the codes of its two faust~, compiled when it first sings —, J: Japanese — Study 77's prosody
-// engine on lang/ja.edn and its scales, systems/japanese.edn}).
+// engine on lang/ja.edn, its scales, systems/japanese.edn, and its morae's phonemes for the voice}).
 window.addEventListener("DOMContentLoaded", function () {
   function show(e) { var st = document.getElementById("status"); st.textContent = "Error: " + ((e && e.message) || e); st.style.color = "var(--error)"; console.error(e); }
   var dsp = function (f) { return fetch(new URL("../75-voice/kairotic/" + f, location.href)).then(function (r) { return r.text(); }); };
   Promise.all([import("./kairotic/aoidos.mjs"), import("./kairotic/export.mjs"), import("./kairotic/seikilos.mjs"), import("./kairotic/greek.mjs"),
                import("../75-voice/kairotic/sing.mjs"), dsp("voice.dsp"), dsp("noise.dsp"),
-               import("../77-haiku/kairotic/language.mjs"), import("../77-haiku/kairotic/prosody.mjs"), import("../77-haiku/kairotic/scales.mjs")]).then(function (ms) {
+               import("../77-haiku/kairotic/language.mjs"), import("../77-haiku/kairotic/prosody.mjs"), import("../77-haiku/kairotic/scales.mjs"),
+               import("../77-haiku/kairotic/phonemes.mjs")]).then(function (ms) {
     // (Japanese: Study 77's engine on its language file, and its scales by Koizumi's tetrachords)
     return Promise.all([ms[7].loadLanguage(ms[7].languageUrl("ja")), ms[9].loadScales()]).then(function (ja) {
       window.kairoticAoidos = { A: { ...ms[0] }, X: { ...ms[1] }, K: { ...ms[2] }, G: { ...ms[3] }, V: { sing: { ...ms[4] }, voiceDsp: ms[5], noiseDsp: ms[6] },
-                                J: { prosody: ms[8].prosodyOf(ja[0]), system: function (spec) { return ms[9].tetrachordSystem(ja[1], spec); } } };
+                                J: { prosody: ms[8].prosodyOf(ja[0]), system: function (spec) { return ms[9].tetrachordSystem(ja[1], spec); },
+                                     phonemes: function (text) { return ms[10].textPhonemes(window.kairoticAoidos.J.prosody, text); } } };
       try { scittle.core.eval_string(document.getElementById("page-cljs").textContent); } catch (e) { show(e); }
     });
   }).catch(show);
@@ -460,18 +462,21 @@ window.addEventListener("DOMContentLoaded", function () {
   (or @voice
       (reset! voice (-> (.voices (.-sing VO) (.-voiceDsp VO) (.-noiseDsp VO))
                         (.catch (fn [e] (reset! voice nil) (throw e)))))))
-(defn pron-of [text-id] (if (#{"seikilos" "stele"} text-id) "koine" "attic"))
+(defn pron-of [text-id] (if (ja?) "tokyo" (if (#{"seikilos" "stele"} text-id) "koine" "attic")))
+;; (Japanese: each mora brings its phonemes, read by Study 77 — {onset, nucleus, coda} —; Greek is read by the voice)
 (defn voice-notes [A sung beat]
-  (let [rl (real-of A)]
+  (let [rl (real-of A)
+        ph (when (ja?) (let [p (.phonemes JA (val-of "text"))] (when (= (.-length p) (.-length (.-syllables A))) p)))]
     (into-array (for [n (array-seq (.lyricNotesOf A (beats-of sung))) :let [[s0 s1] (span rl (.-at n) (.-beats n))]]
-                  #js {:t (* beat s0) :dur (* beat (- s1 s0)) :midi (.midi A (.-code n)) :syl (if (.-first n) (.-text n) "")}))))
+                  (let [o #js {:t (* beat s0) :dur (* beat (- s1 s0)) :midi (.midi A (.-code n)) :syl (if (.-first n) (.-text n) "")}]
+                    (when (and ph (.-first n)) (set! (.-ph o) (aget ph (.-syl n))))
+                    o)))))
 
 (defn play! []
   (let [{:keys [made sung text-id]} @S]
     (when sung
       (let [ac (or @ctx (reset! ctx (js/AudioContext.))) A (.-A made) beat 0.26 rl (real-of A)
-            ;; (Japanese is not sung by the voice yet — Study 77's step 6 —: a plain tone)
-            by-voice (and (= "voice" (val-of "timbre")) (not (ja?)))
+            by-voice (= "voice" (val-of "timbre"))
             ;; (the aulos a reed: a sawtooth through a low-pass, a slow vibrato)
             tone (fn [hz s e g0 reed]
                    (let [o (.createOscillator ac) g (.createGain ac) f (.createBiquadFilter ac)]
