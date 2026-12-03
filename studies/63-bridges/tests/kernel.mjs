@@ -184,7 +184,7 @@ export async function run() {
   // (follow: the bass's move given the soprano's, Bach's table — with flat continuo tables, more parallel 3rds, 6ths
   // and 10ths with the soprano than without it)
   { const sc = [60, 62, 64, 65, 67, 65, 64, 62, 60], scs = sc.map((_, t) => t % 2 === 0);
-    const par36 = (w) => { let k = 0; const UB = U.underBridge({ soprano: sc, key: { tonic: "C", mode: "major" }, strong: scs, continuo: flatC, weights: { follow: w } });
+    const par36 = (w) => { let k = 0; const UB = U.underBridge({ soprano: sc, key: { tonic: "C", mode: "major" }, strong: scs, continuo: flatC, weights: { follow: w, sevHeld: 0, sevStepW: 0, sevStepS: 0 } });
       for (let i = 0; i < 40; i++) { const y = UB.draw(wr(i + 401));
       if (!y) continue; for (let t = 1; t < sc.length; t++) { const i0 = (((sc[t - 1] - y.bass[t - 1]) % 12) + 12) % 12, i1 = (((sc[t] - y.bass[t]) % 12) + 12) % 12, ds = Math.sign(sc[t] - sc[t - 1]);
         if (ds && ds === Math.sign(y.bass[t] - y.bass[t - 1]) && [3, 4, 8, 9].includes(i0) && [3, 4, 8, 9].includes(i1)) k++; } } return k; };
