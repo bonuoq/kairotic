@@ -261,6 +261,7 @@ and `dissonance-map` (its dissonances by beat and place in the phrase, as Bach's
 `@kairotic/rules` 0.38.0: `bach-4` 1.15.0: `melodic-minor`'s `bach` (where the chord a voice moves to has no raised ⑦ — its pitch classes given — minor's raised ⑥ may be held, go up a minor 3rd to ①, up a semitone to the natural ⑦, or down to ⑤, as Bach's do there).
 `@kairotic/rules` 0.39.0: `bach-spacing` (how far apart the soprano and alto, and the alto and tenor, stand, as often as Bach's: `continuo.mjs`' `BACH_SPACING`); `bach-4` 1.16.0 takes it at 8.
 `@kairotic/rules` 0.40.0: `final-figure` (the last chord the figure's tones only: its 5th may be left out, never traded for a 6th); `figures`' `sixth` (a 6th over the bass where the figures ask none, on a struck unit: `sixth`, or 1 come to by step — over a held bass, Bach's 5–6, as any note off the figure); `bach-4` 1.17.0 takes both, `sixth` 3.
+`@kairotic/rules` 0.41.0: `figures`' `lastFifth` (the last chord's 5th left out pays it; Bach leaves it out of 5% of his last chords, bach-4 1.17.0 of 14%); `bach-4` 1.18.0 takes 4 (6.5% on 150 held-out phrases, no more failures or leaps).
 `@kairotic/rules` 0.31.0: `fromOuter`'s `licence` (a level below lets through what the quarters refuse: dissonances, passing and
 held notes, parallels); `continuo.mjs`' `kindOf`, `BACH_DEGREE_CHORD_KIND`.
 `@kairotic/rules` 0.30.0: `continuo.mjs`' `appliedOf`, `BACH_APPLIED` and `BACH_APPLIED_WRITTEN` (the applied dominants by target, kind and inversion, and Bach's figures for them).

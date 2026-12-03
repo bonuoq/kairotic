@@ -550,7 +550,7 @@ notes.push(`${counted} counts compared in ${Date.now() - t0} ms`);
     const ok = (t, x) => R.BETWEEN["final-figure"](N).check({ t, x }) === null;
     is("final-figure (bach-4 1.17.0): over C asked C E G, the last chord C E G or C E C passes, C E A not; a chord before the last is not its business; and figures' sixth 3",
        ok(1, [67, 64, 60]) && ok(1, [72, 64, 60]) && !ok(1, [69, 64, 60]) && ok(0, [69, 64, 60]) &&
-       JSON.stringify(R.resolveStyle("bach-4").between).includes("final-figure") && R.STYLES["bach-4"].figures.sixth === 3);
+       JSON.stringify(R.resolveStyle("bach-4").between).includes("final-figure") && R.STYLES["bach-4"].figures.sixth === 3 && R.STYLES["bach-4"].figures.lastFifth === 4);
   }
   is("figures' weak (bach-4): a held or passing note off the chord asked pays half on a weak quarter (Bach's are mostly in his eighths)",
      R.STYLES["bach-4"].figures && R.STYLES["bach-4"].figures.weak === 0.5 && /weak = passing/.test(String(R.SOFT_BETWEEN.figures)));

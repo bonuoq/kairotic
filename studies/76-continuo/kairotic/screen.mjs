@@ -23,7 +23,26 @@ export const MEASURES = [
   "bass leaps", "bass steps", "outer contrary", "outer parallel 3rds/6ths",
   "together 3rds/6ths", "together contrary", "off-beat clashes not by step",
   "inner held", "inner leaps", "alto–tenor spacing", "soprano–alto spacing",
+  // (the chords, #353: what the listener named once the eighths were cleared — read from the four quarters alone)
+  "6/4s", "first inversions", "7th chords", "no 3rd", "last inverted", "ends on the tonic", "falls a 5th into the end",
 ];
+
+// (a quarter's chord from its four notes: the root whose triad or 7th holds them all, preferring the fuller; null
+// where none does — a passing sonority)
+const SHAPES = [[0, 4, 7, 10], [0, 3, 7, 10], [0, 4, 7, 11], [0, 3, 6, 10], [0, 3, 6, 9], [0, 4, 7], [0, 3, 7], [0, 3, 6], [0, 4, 8]];
+export function chordOf(c) {
+  const pcs = [...new Set(c.map((m) => mod(m, 12)))], bass = mod(c[3], 12);
+  let best = null;
+  for (let r = 0; r < 12; r++) for (const sh of SHAPES) {
+    const rel = pcs.map((p) => mod(p - r, 12));
+    if (!rel.every((x) => sh.includes(x)) || !rel.includes(0)) continue;
+    const score = rel.length * 2 - (sh.length - rel.length) + (rel.includes(sh[1]) ? 1 : 0);
+    if (!best || score > best.score) best = { root: r, shape: sh, score };
+  }
+  if (!best) return null;
+  const rel = new Set(pcs.map((p) => mod(p - best.root, 12)));
+  return { root: best.root, bassIs: mod(bass - best.root, 12), seventh: best.shape.length === 4 && rel.has(best.shape[3]), third: rel.has(3) || rel.has(4), size: rel.size };
+}
 
 /**
  * The measures of a four-part phrase: {satb: [[S, A, T, B] MIDI a quarter], lines: {voice: [[onset, MIDI, quarters]]},
@@ -62,6 +81,11 @@ export function measuresOf({ satb, lines, key }) {
   for (let t = 0; t < n; t++) { at2 += satb[t][1] - satb[t][2]; sa += satb[t][0] - satb[t][1];
     if (t) for (const vi of [1, 2]) { const d = Math.abs(satb[t][vi] - satb[t - 1][vi]); im++; if (!d) held++; if (d > 4) ilp++; } }
   out.push(im ? held / im : 0, im ? ilp / im : 0, at2 / n, sa / n);
+  const ch = satb.map(chordOf), last = ch[n - 1];
+  const share = (f) => ch.slice(0, -1).filter((x) => x && f(x)).length / Math.max(1, n - 1);
+  out.push(share((x) => !x.seventh && x.third && [6, 7, 8].includes(x.bassIs)), share((x) => [3, 4].includes(x.bassIs)), share((x) => x.seventh),
+           satb.filter((c) => { const x = chordOf(c); return x && !x.third; }).length / n,
+           last && last.bassIs === 0 ? 0 : 1, last && last.root === tonicPc(key.tonic) ? 1 : 0, n > 1 && mod(satb[n - 2][3] - satb[n - 1][3], 12) === 7 ? 1 : 0);
   return out;
 }
 

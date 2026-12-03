@@ -60,7 +60,7 @@ export function abbreviate(full, figure) {
  * strategies)}. → {bass, figures (as Bach writes them), full (every number), chords, keys, satb: [[S, A, T, B]…]
  * (MIDI), held, dissonances: [{t, motion, interval}]} or {fail: why, bass?}.
  */
-export function realize(phrase, { variant = "all", r = Math.random, temp = 1, weight = 8, style = undefined, ends = null, lookahead = true, weights = {}, bassAt = null } = {}) {
+export function realize(phrase, { variant = "all", r = Math.random, temp = 1, weight = 8, style = undefined, ends = null, lookahead = true, weights = {}, bassAt = null, probe = null } = {}) {
   const S = phrase.satb.map((c) => c[0]), n = S.length;
   // (ends "bach": the keys the bridge itself reads in Bach's bass at the first and last quarters — read(), #538: the
   // keys it can meet, phrases.json's being fitted by scale, not by function — or, where it cannot read his bass,
@@ -88,7 +88,7 @@ export function realize(phrase, { variant = "all", r = Math.random, temp = 1, we
     if (sameAs(t)) { const o = bass[bass.length - 1]; o.units++; o.strong.push(!!phrase.strong[t]); }
     else bass.push({ midi: m, units: 1, strong: [!!phrase.strong[t]], key: out.keys[t], ...(fig ? { fig } : {}), ...(pcs ? { pcs } : {}) });
   });
-  return voicesOver(phrase, bass, d.bass, out, { r, temp, weight, style });
+  return voicesOver(phrase, bass, d.bass, out, { r, temp, weight, style, probe });
 }
 
 /**
@@ -116,7 +116,9 @@ export function realizeOnBach(phrase, { r = Math.random, temp = 1, weight = 8, s
 }
 
 // (the inner voices over a bass of notes {midi, units, strong, key, fig?, pcs?}: bach-4, the chords a wish)
-function voicesOver(phrase, bass, B, out, { r, temp, weight, style }) {
+// (probe: (ob, W) → anything, kept as out.probe — a look at the voices' engine after its draw, e.g. which tones asked it
+// could have sounded; tools/dropped.mjs)
+function voicesOver(phrase, bass, B, out, { r, temp, weight, style, probe = null }) {
   const S = phrase.satb.map((c) => c[0]), n = S.length, sop = [];
   S.forEach((m, t) => sop.push({ midi: m, ...(phrase.names ? { name: phrase.names[t][0] } : {}), units: 1, strong: [!!phrase.strong[t]] }));
   let ob;
@@ -128,6 +130,7 @@ function voicesOver(phrase, bass, B, out, { r, temp, weight, style }) {
   const W = ob.engine({ temp, r });
   if (!W) return { ...out, fail: "no inner voices" };
   out.satb = Array.from({ length: n }, (_, t) => [S[t], ob.midi(W.alto[t]), ob.midi(W.tenor[t]), B[t]]);
+  if (probe) out.probe = probe(ob, W);
   const bassHeld = [];
   bass.forEach((b) => { for (let k = 0; k < b.units; k++) bassHeld.push(k > 0); });
   out.held = Array.from({ length: n }, (_, t) => [!!(phrase.held && phrase.held[t][0]), false, false, bassHeld[t]]);
