@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **The 7ths' preparation weights on by default** (#353; step 3). `UNDER_SEVENTHS` (`sevHeld` 0.7, `sevStepW` 0.95,
+  `sevStepS` 1.63), moment-matched on the tuning chorales with the model's exact expectations, in the continuo mode's
+  defaults. Held out (150 phrases, one draw each): 7ths asked 1.55 a phrase → 0.91 (Bach 1.05), held / passing weak /
+  passing strong 59 / 22 / 20 % → 68 / 20 / 12 % (Bach 69 / 23 / 8 %); 7 and 6/5 figures 6.4 / 8.9 → 3.6 / 6.0 % (Bach
+  5.1 / 5.1). Steps 1–2 as they were: cadences 1.21 → 1.23 bits under Bach's table (his own 108 → 107 of 150), Bach's
+  bass 2.47 bits a note either way, the bass's steps / 3rds / wider 40.5 / 21.3 / 25.5 → 39.7 / 21.8 / 24.6 %. The
+  voices (Study 76's `tools/dropped.mjs`): 7ths asked 233 → 142, not sounded 103 → 63 (44 % either way), 3rds not
+  sounded 54 → 38, failures 11 → 6. Study 76's copy synced.
 - **@kairotic/rules 0.42.0: bach-4 1.19.0, the voices see one quarter on, and a 3rd or 7th left out costs** (#353).
   `figures`' `third` and `seventh`; `solveVoices`' `ahead` (a tuple costed with the cheapest live one after it). On 150
   held-out phrases, the same bridge draws: 3rds asked and not sounded 48 → 31 of 1112 (Bach's quarters lack one 0.1% of

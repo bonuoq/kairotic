@@ -227,6 +227,11 @@ export function bassMovesOf(...basses) {
  *  nearer his than either. Not the default until the listener has heard it: pass `weights: UNDER_HALFWAY`. */
 export const UNDER_HALFWAY = { chord: 0.676, kind: 1.1, vertical: 0.201, dissonance: 0.675, position: 0.783, appliedRoot: 0.618, endCue: 1.497, start: 0.883, pair: 0.462, leap: 2.405, follow: 0.577, beat: 1.05, keys: 0.953, functions: 3.084, resolve: 1.156, sameChord: 1.195, leading: 1.691, cadence: 0.55, cadenceSteps: 0.488 };
 
+/** The 7ths' weights by how they can be prepared (`sevHeld`, `sevStepW`, `sevStepS`), moment-matched on the tuning
+ *  chorales (≡ 1 mod 5, 110 phrases, the model's exact expectations): the bridge asks them at Bach's rates — 0.79,
+ *  0.20, 0.10 a phrase. On by default in the continuo mode. */
+export const UNDER_SEVENTHS = { sevHeld: 0.7, sevStepW: 0.95, sevStepS: 1.63 };
+
 export function underBridge({ soprano, key, strong = [], fermata = null, costs = null, continuo = null, weights = {}, variant = "all", temp = 1, min = 3, range = UNDER_RANGE, keysAt = null, bassAt = null, meter = null, learn = false }) {
   const V = typeof variant === "string" ? UNDER_VARIANTS.find((v) => v.name === variant) || UNDER_VARIANTS[0] : variant;
   const W = { chord: 0.7, vertical: 0.5, motion: 0.5, move: 1.2, held: 1, end: 1, endChord: 1, keys: 1, start: 1, functions: 3, sameChord: 0.7, leading: 2, economy: 1,
@@ -298,7 +303,7 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
     };
   };
   const CC = continuo ? continuoCosters(continuo) : null, KC = CC ? { major: kindOfTable("major"), minor: kindOfTable("minor") } : null;
-  if (CC) Object.assign(W, { chord: 0.6, kind: 1, vertical: 0.4, pair: 0.6, leap: 3, cadence: 0.7, cadenceSteps: 0.5, sameChord: 1, dissonance: 1, follow: 0.7, ...weights });
+  if (CC) Object.assign(W, { chord: 0.6, kind: 1, vertical: 0.4, pair: 0.6, leap: 3, cadence: 0.7, cadenceSteps: 0.5, sameChord: 1, dissonance: 1, follow: 0.7, ...UNDER_SEVENTHS, ...weights });
   // (every cost is a weight times what it weighs: `ac` adds one, and — learning — also notes what it weighed, so the
   // weights can be learnt from Bach's bass: d(−ln P)/dW = what each weighs under his bass less what it weighs in all)
   let REC = null;
