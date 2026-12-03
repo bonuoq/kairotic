@@ -8,6 +8,21 @@
   a geminate's first half holding the next consonant (a stop's closure silent, `_`, new in `ipa.edn`), a long vowel
   held — read by `kairotic/phonemes.mjs`. Study 74's page now sings the haiku with Study 75's voice, each mora bringing
   its phonemes (`ɸɯ ɾɯ i ke ja · ka wa zɯ to bi ko mɯ · mi zɯ no o to`).
+- **Before 0.3.0-alpha: a tutorial of live coding, the conventions, the ottava lens in the docs.** *Live coding: a patch
+  as data* (track `patch-code`): the Live page, a chain evaluated again (names, `#_`), arguments that are boxes, voices
+  and `:frame`. `docs/conventions.md` (en, es): the rules every box, package and study follows — Hz, counting from 0,
+  distance then speed, names from clojure.core, orders as keywords, trees, one event per change, the code, the
+  licences —, linked from the docs' index. `docs/mt.md`: the `ottava` lens and fixed lenses with hand corrections.
+
+- **The eighths in minor go up by the melodic minor** (#353: the listener heard our eighths; in minor ours had ♭⑥ and
+  ♭⑦ twice as often as Bach's, and `diminish`'s scale allowed ⑥ and ⑦ both ways whatever the line did). Study 63's
+  `diminish.mjs`: an added note on minor's ⑥ or ⑦ is raised or natural as Bach's are by where the line goes next
+  (`MELODIC_MINOR`, his eighths over the chorales not held out: going up a step ⑥ raised 93%, ⑦ 86%; down 8% and 10%;
+  a ⑦ leapt from 62%), drawn at his rates. Held out, over Bach's quarters: going up, ⑥ raised 100% (Bach 94; before 50),
+  ⑦ 89% (82; before 44); Study 76's `eighthFaults` finds the melodic minor broken in 1.8% of the eighths (Bach 1.2;
+  before 4.0), with no draw picked among. Also `bassRub` (off, 1): a weight on an inner voice's added note dissonant
+  with the bass — at 0.4 those come to 22.6% (Bach 22.0; now 28.5) but the eighths fall from 0.86 to 0.81 a quarter
+  (Bach 0.93), so it stays off. Study 76's copy synced.
 - **Study 76 · continuo: the eighths read at the eighth** (#353, bach-4's second level). `eighthFaults`: each added
   note off the beat in its local key, the melodic minor (⑥ and ⑦ up raised, no augmented 2nd), a dissonance reached
   and left by step, and how many are dissonant with the bass. `eighthsOf` now picks among 16 draws, each break of the

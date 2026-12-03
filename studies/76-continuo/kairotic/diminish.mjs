@@ -78,6 +78,29 @@ export function notesOf(figure, q, frame, key = { tonic: "C" }) {
 /** Whether a figure's offset carries an accidental of its own. */
 const altered = (figure, i) => { const o = figure.split("|")[1]?.split(",")[i]; return !!o && /[#b]$/.test(o); };
 
+/** In minor, how often Bach's added notes on ⑥ and ⑦ are raised, by where the line goes next (up a step, down a step,
+ *  elsewhere): his eighths over the chorales not held out (an off-beat note, its local key). Up, the melodic minor
+ *  raises both; down, both are natural; a ⑦ leapt from is mostly the leading tone. */
+/** How much a figure weighs for each note it adds in an inner voice dissonant with the bass (1: as any). */
+export const BASS_RUB = 1;
+export const MELODIC_MINOR = { 6: { up: 0.93, down: 0.08, other: 0.22 }, 7: { up: 0.86, down: 0.1, other: 0.62 } };
+
+// (each added note on minor's ⑥ or ⑦ raised or natural as Bach's are, by the way the line goes on — the next note
+// of the figure, or the next quarter's — drawn at his rates; the frame's own note left as it is)
+export function melodic(notes, K, nextFrame, rates, r) {
+  if (!rates || K.mode !== "minor") return notes;
+  return notes.map((x, i) => {
+    if (i === 0) return x;
+    const s = stepOf(x[1], K), deg = mod(s.step, 7) + 1;
+    if (deg !== 6 && deg !== 7) return x;
+    const nxt = i + 1 < notes.length ? notes[i + 1][1] : nextFrame;
+    if (nxt === null) return x;
+    const ds = stepOf(nxt, K).step - s.step, dir = ds === 1 ? "up" : ds === -1 ? "down" : "other";
+    const alt = r() < rates[deg][dir] ? 1 : 0;
+    return alt === s.alt ? x : [x[0], midiOfStep(s.step, alt, K), x[2]];
+  });
+}
+
 /** Whether a note [onset, MIDI, length] sounds, while it lasts, against another line's note of the same degree in
  *  `key` but another pitch class (a false relation at one time: F♯ against F). */
 export function falseRelation([on, m, d], line, key) {
@@ -128,7 +151,7 @@ export function parallels(a, b, t0, t1) {
  * bass} as [[onset, MIDI, length]], figures: {voice: [figure a quarter, "tie" a quarter tied over]}}. A quarter kept
  * whole whose note the quarter before ends on is tied over as often as Bach ties in that voice on that beat.
  */
-export function diminish({ satb, strong = [], keys = null, key = null, voices = ["bass", "tenor", "alto"], lines = {}, temp = 1, min = 2, r = Math.random, tables = DIMINUTION_TABLES, leapDissonance = LEAP_DISSONANCE, together = TOGETHER, reshare = RESHARE, score = null }) {
+export function diminish({ satb, strong = [], keys = null, key = null, voices = ["bass", "tenor", "alto"], lines = {}, temp = 1, min = 2, r = Math.random, tables = DIMINUTION_TABLES, leapDissonance = LEAP_DISSONANCE, together = TOGETHER, reshare = RESHARE, melodicMinor = MELODIC_MINOR, bassRub = BASS_RUB, score = null }) {
   const n = satb.length, T = Math.max(1e-3, temp);
   const keyAt = (q) => (keys && keys[q] ? (typeof keys[q] === "string" ? keyOfName(keys[q]) : keys[q]) : key || { tonic: "C" });
   const out = Object.fromEntries(VOICES.map((v, vi) => [v, lines[v] ? lines[v].map((x) => x.slice(0, 3)) : quartersOf(satb.map((c) => c[vi]))]));
@@ -154,7 +177,7 @@ export function diminish({ satb, strong = [], keys = null, key = null, voices = 
       for (const [f, c] of Object.entries(F || { "-": 1 })) {
         if (c < min && f !== "-") continue;
         // (a note the figure adds: in the key's scale, or altered as Bach altered it there — the raised ⑦, a ♯4 to V)
-        const notes = notesOf(f, q, frame, K), pcs = scaleOf(K);
+        const notes = melodic(notesOf(f, q, frame, K), K, q < n - 1 ? satb[q + 1][vi] : null, melodicMinor, r), pcs = scaleOf(K);
         if (notes.some(([, m], i) => i > 0 && ((!pcs.has(mod(m, 12)) && !altered(f, i)) || m < DIM_RANGES[v][0] || m > DIM_RANGES[v][1]))) continue;
         // (nor one sounding against its own degree otherwise altered in another voice: no F♯ against an F)
         if (notes.some((x, i) => i > 0 && others.some((w) => falseRelation(x, out[w], K)))) continue;
@@ -175,7 +198,12 @@ export function diminish({ satb, strong = [], keys = null, key = null, voices = 
             const db = Math.sign(L[j][1] - L[j - 1][1]);
             if (da === db && [3, 4, 8, 9].includes(mod(Math.abs(x[1] - L[j][1]), 12))) tg += together.parallel || 0; else if (da === -db) tg += together.contrary || 0; }
         });
-        cands.push({ f, notes, w: Math.pow(c, 1 / T) * (rubs ? leapDissonance : 1) * Math.exp(tg), w0: Math.pow(c, 1 / T) });
+        // (an inner voice's added note against the bass sounding with it — a 2nd, 7th, tritone or 4th: Bach's are so a fifth
+        // of the time, by step mostly; each such note weighs bassRub)
+        let br = 0;
+        if (bassRub !== 1 && v !== "bass" && out.bass) notes.forEach((x, i) => { if (i === 0) return; const b = soundingAt(out.bass, x[0]); if (b === null) return;
+          const iv = mod(x[1] - b, 12); if ([1, 2, 5, 6, 10, 11].includes(iv)) br++; });
+        cands.push({ f, notes, w: Math.pow(c, 1 / T) * (rubs ? leapDissonance : 1) * Math.exp(tg) * Math.pow(bassRub, br), w0: Math.pow(c, 1 / T) });
       }
       // (what the rubbing figures lose goes to the other figures, not to the quarter kept whole: Bach diminishes as
       // often, only elsewhere — up to the figures' own weight)

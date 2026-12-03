@@ -14,6 +14,8 @@
 
 - **[Referencia de clases](reference.md)** — cada clase de caja, entrada por entrada, con su patch de
   ayuda (generada a partir de la ayuda de la app; en inglés, como la interfaz).
+- **[Convenciones](conventions.es.md)** — las reglas que sigue cada caja, paquete y estudio: Hz, keywords, contar
+  desde 0, nombres de clojure.core, árboles, un evento por cambio.
 - **[Glosario](glossary.md)** — términos castellano ⇄ inglés, y los nombres antiguos de los primeros ensayos.
 
 ## Temas
