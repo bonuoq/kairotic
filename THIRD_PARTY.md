@@ -18,10 +18,6 @@ the [README](README.md#dependencies).
 | `studies/28-shift/kairotic/shift.mjs` | MPL-2.0 AND MIT | the same module, for Study 28 | stftPitchShift, as above |
 | `studies/29-live/kairotic/shift.mjs` | MPL-2.0 AND MIT | the same module, for Study 29 | stftPitchShift, as above |
 | `studies/73-polyphony/kairotic/basicpitch.mjs` | Apache-2.0 | Basic Pitch's windows and note reading, ported | [Basic Pitch](https://github.com/spotify/basic-pitch) (Spotify), `basic_pitch` and `basic-pitch-ts` |
-| `studies/63-bridges/kairotic/under-tables.mjs` | CC-BY-NC-SA-4.0 | the bass's tables, counted from the chorales | [Bach's chorales](https://github.com/craigsapp/bach-370-chorales), Craig Sapp's edition (`studies/_shared/chorales/`); written by `studies/63-bridges/tools/under-tables.mjs` |
-| `studies/63-bridges/kairotic/diminution-tables.mjs` | CC-BY-NC-SA-4.0 | the diminutions' tables, counted from the chorales | [Bach's chorales](https://github.com/craigsapp/bach-370-chorales), Craig Sapp's edition (`studies/_shared/chorales/`); written by `studies/63-bridges/tools/diminution-tables.mjs` |
-| `studies/76-continuo/kairotic/under-tables.mjs` | CC-BY-NC-SA-4.0 | the bass's tables, for Study 76, counted from the chorales | [Bach's chorales](https://github.com/craigsapp/bach-370-chorales), Craig Sapp's edition (`studies/_shared/chorales/`); written by `its copy from Study 63` |
-| `studies/76-continuo/kairotic/diminution-tables.mjs` | CC-BY-NC-SA-4.0 | the diminutions' tables, for Study 76, counted from the chorales | [Bach's chorales](https://github.com/craigsapp/bach-370-chorales), Craig Sapp's edition (`studies/_shared/chorales/`); written by `its copy from Study 63` |
 
 Not listed, because no code of theirs is in the repository: `gendy~` takes only the names of its parameters from
 [GendyJS](https://github.com/abbernie/gendy) (MIT); its worklet is Kairotic's own, written from Xenakis's GENDY.
@@ -29,6 +25,25 @@ Not listed, because no code of theirs is in the repository: `gendy~` takes only 
 A package that publishes any of these declares their licences in its `package.json` (`"license": "MPL-2.0 AND MIT"`)
 and ships this file. Model weights fetched at run time (Basic Pitch's, Apache-2.0, in Study 73) are not in the
 repository and are not redistributed by Kairotic.
+
+## Tables counted from Bach's chorales
+
+Bach's chorales corpus (`studies/_shared/chorales/`, cut from [Craig Sapp's edition](https://github.com/craigsapp/bach-370-chorales))
+is CC BY-NC-SA 4.0 and stays in the studies: nothing that Kairotic publishes loads it
+([`tests/licences.mjs`](tests/licences.mjs)). These files hold **counts** taken from it — how often a chord, a
+move of the bass, a figure or a cadence occurs — and none of the edition's encoding. Kairotic distributes them
+under the MPL-2.0, like the rest of its code, and names their source here and in each file.
+
+| Path | Licence (SPDX) | What | Counted by |
+|---|---|---|---|
+| `packages/rules/assets/continuo.mjs` | MPL-2.0 | the `BACH_…` tables of `bach-4` and of the figured bass | `studies/_shared/chorales/tools/continuo.mjs` |
+| `studies/63-bridges/kairotic/under-tables.mjs` | MPL-2.0 | the bass's tables | `studies/63-bridges/tools/under-tables.mjs` |
+| `studies/63-bridges/kairotic/diminution-tables.mjs` | MPL-2.0 | the diminutions' tables | `studies/63-bridges/tools/diminution-tables.mjs` |
+| `studies/76-continuo/kairotic/under-tables.mjs` | MPL-2.0 | the bass's tables, for Study 76 | its copy from Study 63 |
+| `studies/76-continuo/kairotic/diminution-tables.mjs` | MPL-2.0 | the diminutions' tables, for Study 76 | its copy from Study 63 |
+
+A file in the app, a package or the relay may name the corpus only in a comment that says where its counts come
+from, and only if it is in this table; `tests/licences.mjs` fails otherwise.
 
 ## Notices
 

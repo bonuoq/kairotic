@@ -7,7 +7,8 @@
   0.3.0, *How Kairotic is built*, issue, pull request and Discussions templates; the README lists every official
   package and every dependency with its version and licence. Every source file carries its SPDX header, and
   `tests/spdx.mjs` fails on one that does not; `tests/licences.mjs` keeps the chorales corpus (CC BY-NC-SA) out
-  of the app, the packages and the relay. Code by others keeps its own permissive licence (**THIRD_PARTY.md**, with
+  of the app, the packages and the relay; the tables of counts taken from it (`@kairotic/rules`' `continuo.mjs`, the
+  bass's and the diminutions' tables of Studies 63 and 76) are MPL-2.0 and listed with their source in THIRD_PARTY.md. Code by others keeps its own permissive licence (**THIRD_PARTY.md**, with
   the notices; `LICENSES/`): Basic Pitch's port in Study 73 (Apache-2.0), stftPitchShift compiled into `shift~`
   (the module's header now `MPL-2.0 AND MIT`), the editor bundle; a header other than MPL-2.0 must be listed there,
   and a package that publishes such code declares its licence (`@kairotic/spectral` 0.1.3 `MPL-2.0 AND MIT`,

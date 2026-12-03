@@ -30,7 +30,7 @@ const files = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "ut
 const OWN = new Set(["MPL-2.0", "CC-BY-SA-4.0"]);
 // the licences third-party code may come with (THIRD_PARTY.md says why)
 const ACCEPTED = new Set(["MPL-2.0", "MIT", "ISC", "Zlib", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "EPL-1.0", "EPL-2.0"]);
-// data under a non-commercial licence (tables counted from the chorales corpus, CC BY-NC-SA 4.0): only in studies/,
+// data under a non-commercial licence (CC BY-NC-SA 4.0, as the chorales corpus; not the counts taken from it): only in studies/,
 // never in the app or a package (tests/licences.mjs keeps it so)
 const STUDIES_ONLY = new Set(["CC-BY-NC-SA-4.0"]);
 // THIRD_PARTY.md's table: | `path` | licence | … (a path ending in / covers a folder)

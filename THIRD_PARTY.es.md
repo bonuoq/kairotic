@@ -26,6 +26,26 @@ Un paquete que publique alguno de estos declara sus licencias en su `package.jso
 lleva este archivo. Los pesos de modelos que se descargan al ejecutar (los de Basic Pitch, Apache-2.0, en el Study 73)
 no están en el repositorio y Kairotic no los redistribuye.
 
+## Tablas contadas sobre los corales de Bach
+
+El corpus de corales de Bach (`studies/_shared/chorales/`, cortado de [la edición de Craig Sapp](https://github.com/craigsapp/bach-370-chorales))
+es CC BY-NC-SA 4.0 y se queda en los ensayos: nada de lo que Kairotic publica lo carga
+([`tests/licences.mjs`](tests/licences.mjs)). Estos archivos contienen **recuentos** tomados de él — con qué
+frecuencia aparece un acorde, un movimiento del bajo, una figura o una cadencia — y nada de la codificación de la
+edición. Kairotic los distribuye bajo la MPL-2.0, como el resto de su código, y nombra su origen aquí y en cada
+archivo.
+
+| Ruta | Licencia (SPDX) | Qué | Contado por |
+|---|---|---|---|
+| `packages/rules/assets/continuo.mjs` | MPL-2.0 | las tablas `BACH_…` de `bach-4` y del bajo cifrado | `studies/_shared/chorales/tools/continuo.mjs` |
+| `studies/63-bridges/kairotic/under-tables.mjs` | MPL-2.0 | las tablas del bajo | `studies/63-bridges/tools/under-tables.mjs` |
+| `studies/63-bridges/kairotic/diminution-tables.mjs` | MPL-2.0 | las tablas de las disminuciones | `studies/63-bridges/tools/diminution-tables.mjs` |
+| `studies/76-continuo/kairotic/under-tables.mjs` | MPL-2.0 | las tablas del bajo, para el Estudio 76 | su copia del Estudio 63 |
+| `studies/76-continuo/kairotic/diminution-tables.mjs` | MPL-2.0 | las tablas de las disminuciones, para el Estudio 76 | su copia del Estudio 63 |
+
+Un archivo de la app, de un paquete o del relay solo puede nombrar el corpus en un comentario que diga de dónde
+salen sus recuentos, y solo si está en esta tabla; `tests/licences.mjs` falla en otro caso.
+
 ## Avisos
 
 Los avisos van tal como los dan sus autores, en inglés: ver [THIRD_PARTY.md](THIRD_PARTY.md#notices).

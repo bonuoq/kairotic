@@ -119,7 +119,8 @@ paquetes oficiales llegan solos a una obra cuando una caja usa una de sus clases
   [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es).
 - **Los datos con otras licencias** quedan aparte, con su propio `LICENSE.md`: el corpus de corales de Bach
   (`studies/_shared/chorales/`, CC BY-NC-SA 4.0, no comercial) lo usan los ensayos y nunca la app, los
-  paquetes ni el relay ([tests/licences.mjs](tests/licences.mjs) lo comprueba).
+  paquetes ni el relay ([tests/licences.mjs](tests/licences.mjs) lo comprueba). Las tablas de recuentos tomados de él
+  están en [THIRD_PARTY.es.md](THIRD_PARTY.es.md#tablas-contadas-sobre-los-corales-de-bach).
 - **El código de otros** que Kairotic porta, empaqueta o compila mantiene su propia licencia permisiva, dicha en la
   cabecera de sus archivos y recogida con sus avisos en [THIRD_PARTY.md](THIRD_PARTY.es.md).
 - **Las obras son de quien las crea.** Kairotic no impone ninguna licencia a las obras, patches,

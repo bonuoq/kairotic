@@ -37,7 +37,7 @@ for (const p of P) {
     }
   });
 }
-writeFileSync(out, `// SPDX-License-Identifier: CC-BY-NC-SA-4.0
+writeFileSync(out, `// SPDX-License-Identifier: MPL-2.0
 // Written by tools/diminution-tables.mjs from studies/_shared/chorales/phrases.json (Sapp's edition of Bach's
 // chorales, CC BY-NC-SA 4.0): "voice|beat|mode|to the next quarter (scale steps)" → {figure: count}, a figure
 // "lengths|steps over the quarter's note (# raised, b lowered)", "-" kept whole; the chorales numbered a multiple of 5 left out. Do not edit by hand.

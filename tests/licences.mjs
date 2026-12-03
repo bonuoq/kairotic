@@ -2,7 +2,9 @@
 // Data under a licence other than the code's stays apart from what Kairotic distributes. Bach's chorales corpus
 // (studies/_shared/chorales, CC BY-NC-SA 4.0: non-commercial) lives with the studies and carries its own LICENSE.md;
 // nothing in the app, the core, the official packages, the relay, the site's build or what they generate may load it,
-// so @kairotic/app, the @kairotic/* packages and the relay stay free of it.
+// so @kairotic/app, the @kairotic/* packages and the relay stay free of it. Counts taken from it (how often a chord, a
+// move, a figure occurs) are not the corpus: a published file that holds some says so in a comment and is listed in
+// THIRD_PARTY.md ("Tables counted from Bach's chorales"); naming the corpus anywhere else, or in code, fails.
 // Third-party code (THIRD_PARTY.md) may travel in them, under its own permissive licence: a package that publishes
 // any declares every licence of it in its package.json ("MPL-2.0 AND MIT"), and the publish workflow puts
 // THIRD_PARTY.md, with the notices, into every package.
@@ -15,6 +17,15 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const APART = [{ dir: "studies/_shared/chorales", spdx: "CC BY-NC-SA 4.0", pattern: /_shared\/chorales|chorales\/phrases/ }];
 const DISTRIBUTED = /^(app|core|packages|relay|site|examples|docs\/tutorials)\//;
+// a line that is only a comment (JavaScript, ClojureScript, HTML)
+const COMMENT = /^\s*(\/\/|\*|\/\*|;|<!--)/;
+// the files THIRD_PARTY.md lists as holding counts taken from the corpus: its section "Tables counted from Bach's chorales"
+const COUNTS = new Set((() => {
+  const p = join(root, "THIRD_PARTY.md");
+  if (!existsSync(p)) return [];
+  const sec = (readFileSync(p, "utf8").split(/^## /m).find((s) => s.startsWith("Tables counted from Bach's chorales")) || "");
+  return [...sec.matchAll(/^\|\s*`([^`]+)`\s*\|/gm)].map((m) => m[1]);
+})());
 
 const files = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean);
 let failed = 0;
@@ -24,7 +35,12 @@ for (const { dir, spdx, pattern } of APART) {
     console.log(`✗ ${dir}: no LICENSE.md naming ${spdx}`); failed++;
   }
   for (const f of files.filter((f) => DISTRIBUTED.test(f) && !/\.(png|jpg|wasm|woff2?)$/.test(f))) {
-    if (pattern.test(readFileSync(join(root, f), "utf8"))) { console.log(`✗ ${f} refers to ${dir} (${spdx})`); failed++; }
+    const hits = readFileSync(join(root, f), "utf8").split("\n").filter((l) => pattern.test(l));
+    if (!hits.length) continue;
+    // in code (an import, a fetch, a path read): what is published would load the corpus
+    if (hits.some((l) => !COMMENT.test(l))) { console.log(`✗ ${f} refers to ${dir} (${spdx}) in its code`); failed++; }
+    // in a comment: only a file listed in THIRD_PARTY.md as holding counts taken from it may say where they come from
+    else if (!COUNTS.has(f)) { console.log(`✗ ${f} names ${dir} (${spdx}) and is not listed in THIRD_PARTY.md, "Tables counted from Bach's chorales"`); failed++; }
   }
 }
 
