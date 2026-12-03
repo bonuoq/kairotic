@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **@kairotic/rules 0.40.0: bach-4 1.17.0, the 5th never traded for a 6th** (#353). `final-figure`: the last chord
+  the figure's tones only (its 5th may be left out, never traded); `figures`' `sixth`: a 6th over the bass where the
+  figures ask none, on a struck unit, costs 3 (1 come to by step; over a held bass, Bach's 5–6, as before). Study 71's
+  listener heard it ("the chords it chooses for the end, or a step where an inversion makes no sense"): where the bridge
+  asks a 5/3 the voices sounded another chord. On 150 held-out phrases the last chords with a 6th for the 5th 22 of 139
+  → 0, the strong quarters 15 of 157 → 5, the weak 10 of 273 → 7; failures 10 → 11; the screen 72.3% either way (none
+  of its measures reads a chord). `@kairotic/cac` 0.16.31 loads it.
 - **Study 77 · haiku: the voice sings Japanese** (#536, #467, step 6). How a mora sounds, as data: `ja.edn`'s
   `:phonemes` (Tokyo) — a mora's onset and vowel in Study 75's symbols, what changes before i and u (shi ɕi, chi tɕi,
   tsu tsɯ, fu ɸɯ, hi çi), dz and dʑ softened within a word, the moraic nasal taking the place of what follows (m n ŋ ɴ),
