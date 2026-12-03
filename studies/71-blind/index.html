@@ -88,6 +88,7 @@ table.score tr.overall td { font-weight: 600; }
 .ci .dot { fill: var(--accent); } .ci text { font: 11px var(--f-code); fill: var(--ink-soft); dominant-baseline: central; } .ci .axis { stroke: var(--rule); }
 .about { margin: 0; font-size: 13px; line-height: 1.55; }
 .ok { color: var(--ok); } .bad { color: var(--error); }
+.answer .know { font-size: 13px; color: var(--ink-soft); display: inline-flex; gap: 5px; align-items: center; }
 .answer .tag { font: 600 11px var(--f-head); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
 .small { font-size: 12px; color: var(--ink-soft); }
 input[type="text"] { font: 13px var(--f-ui); color: var(--ink); background: var(--box); border: 1px solid var(--rule); border-radius: 6px; padding: 4px 6px; width: 9em; }
@@ -122,6 +123,7 @@ input[type="text"] { font: 13px var(--f-ui); color: var(--ink); background: var(
       <button class="act" id="ans-first" disabled>the first</button><button class="act" id="ans-second" disabled>the second</button>
       <button class="act" id="ans-both" disabled>both</button><button class="act" id="ans-neither" disabled>neither</button>
       <button class="act" id="ans-unsure" disabled>I don't know</button>
+      <label class="know" title="Tick before answering if you know this tune: answers are read apart for known and unknown melodies"><input type="checkbox" id="known"> I know this chorale</label>
       <span class="sep"></span>
       <button class="act primary" id="next" disabled>next →</button>
     </div>
@@ -227,7 +229,7 @@ function showTrial() {
   st.answered = false; st.heard = [false, false];
   ["side-0", "side-1"].forEach((s) => $(s).classList.remove("bach", "wrong", "playing"));
   ["who-0", "who-1"].forEach((s) => ($(s).textContent = "")); ["roll-0", "roll-1"].forEach((s) => ($(s).innerHTML = ""));
-  $("reveal").textContent = "";
+  $("reveal").textContent = ""; $("known").checked = false;
   if (!tr) {
     $("trial-n").textContent = st.session.length ? `done: ${st.session.length} trials — start another listening, or export` : "start a listening";
     $("bar").style.width = st.session.length ? "100%" : "0";
@@ -241,7 +243,7 @@ function answer(ans) {
   const tr = st.session[st.i]; if (!tr || st.answered) return;
   const t = tr.trial, j = Bl.judgeAnswer(tr, ans);
   st.mine.push({ who: $("who").value.trim() || "anonymous", deck: st.deck.drawn || null, id: t.id, kind: j.kind, variant: t.variant, phrase: t.phrase,
-                 ...(tr.control ? { swap: !!tr.swap } : { bachFirst: tr.bachFirst }), answer: ans, outcome: j.outcome, correct: j.correct, at: new Date().toISOString() });
+                 ...(tr.control ? { swap: !!tr.swap } : { bachFirst: tr.bachFirst }), answer: ans, outcome: j.outcome, correct: j.correct, known: $("known").checked, at: new Date().toISOString() });
   save(); st.answered = true;
   for (const k of [0, 1]) {
     const lab = labelOf(tr, k);
@@ -293,7 +295,11 @@ function showScore() {
   g += `<text x="${X(0)}" y="${142}" text-anchor="middle">0%</text><text x="${X(0.5)}" y="${142}" text-anchor="middle">chance</text><text x="${X(1)}" y="${142}" text-anchor="middle">100%</text>`;
   $("ci").innerHTML = g;
   const older = ever.length - all.length;
-  $("score-note").textContent = (older ? `${older} answer${older === 1 ? "" : "s"} to earlier decks kept, not counted. ` : "") + (st.pooled.length ? `${st.mine.length} answers yours (kept in this browser), ${st.pooled.length} imported.` : `${st.mine.length} answer${st.mine.length === 1 ? "" : "s"}, kept in this browser. Import other listeners' exports to pool them.`);
+  // (known and unknown tunes apart, where the box was ticked: Bach found among the pairs answered, each way)
+  const cur = [...st.mine, ...st.pooled].filter(thisDeck).filter((a) => a.kind === "pair" && a.outcome !== "unsure" && "known" in a);
+  const kn = (k) => { const x = cur.filter((a) => !!a.known === k); return `${x.filter((a) => a.outcome === "found").length} of ${x.length}`; };
+  const knownLine = cur.some((a) => a.known) ? `Bach found: ${kn(true)} where the chorale was known, ${kn(false)} where not. ` : "";
+  $("score-note").textContent = knownLine + (older ? `${older} answer${older === 1 ? "" : "s"} to earlier decks kept, not counted. ` : "") + (st.pooled.length ? `${st.mine.length} answers yours (kept in this browser), ${st.pooled.length} imported.` : `${st.mine.length} answer${st.mine.length === 1 ? "" : "s"}, kept in this browser. Import other listeners' exports to pool them.`);
 }
 function showDeck() {
   const D = st.deck;

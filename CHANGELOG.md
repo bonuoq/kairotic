@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **@kairotic/rules 0.41.0: bach-4 1.18.0, the last chord's 5th at Bach's rate** (#353). `figures`' `lastFifth`: the
+  last chord's 5th left out pays it; with the 6th for it refused (1.17.0) the 5th was left out of 14% of the last
+  chords, Bach's 5%; at 4, 6.5% on 150 held-out phrases, no more failures or leaps. `@kairotic/cac` 0.16.32 loads it.
+- **Study 76 · continuo: the screen reads chords; why the voices drop a tone** (#353). Seven measures from the four
+  quarters alone (6/4s, first inversions, 7th chords, no 3rd, last inverted, ends on the tonic, falls a 5th into the
+  end): the screen tells Bach's 82.3% of 141 held-out pairs (72.3% without them), "no 3rd" weighing most.
+  `tools/dropped.mjs` (realize's `probe`): of each 3rd and 7th asked and not sounded, whether a live voicing could have.
+- **Study 71 · blind: "I know this chorale"** (#353): a box on each trial, saved with the answer; the score reads Bach
+  found where the tune was known and where not.
 - **Bach's cadence table in the bridge** (#353: the listener hears the cadence — Bach found 15 of 33 where ours ends
   on his cadence, 18 of 19 where on one he uses there under one time in twenty; and the soprano's last two degrees
   carry his choice). Study 63's `under.mjs`: `cadenceLabel` (the final root over the chorale's tonic, "+" when the
