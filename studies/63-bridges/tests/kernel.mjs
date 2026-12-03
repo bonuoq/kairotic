@@ -307,6 +307,12 @@ export async function run() {
               const sat = [[72, 67, 64, 48], [74, 64, 62, 55], [76, 67, 60, 48]];
               const d = DM.diminish({ satb: sat, strong: [true, false, true], key: { tonic: "C", mode: "major" }, lines: { soprano: L.soprano }, score: L });
               return Number.isFinite(d.nll) && d.hit >= 3 && d.lines.alto.length === 4; })());
+  is("melodic minor: in A minor an added G going up a step to A raised (G♯) at Bach's rate, going down to F natural; in major left alone",
+     (() => { const aK = { tonic: "A", mode: "minor" }, lo = () => 0.01, hi = () => 0.99;
+              const up = DM.melodic([[0, 64, 0.5], [0.5, 67, 0.5]], aK, 69, DM.MELODIC_MINOR, lo)[1][1], upHi = DM.melodic([[0, 64, 0.5], [0.5, 67, 0.5]], aK, 69, DM.MELODIC_MINOR, hi)[1][1];
+              const down = DM.melodic([[0, 69, 0.5], [0.5, 68, 0.5]], aK, 65, DM.MELODIC_MINOR, hi)[1][1];
+              const maj = DM.melodic([[0, 64, 0.5], [0.5, 67, 0.5]], { tonic: "C", mode: "major" }, 69, DM.MELODIC_MINOR, lo)[1][1];
+              return up === 68 && upHi === 67 && down === 67 && maj === 67; })());
   is("parallels either way up (a 5th below as a 5th), and a false relation at one time (F♯ against F) found",
      DM.parallels([[0, 50, 1], [1, 48, 1]], [[0, 69, 1], [1, 67, 1]], 1, 2) === 1 && DM.parallels([[0, 69, 1], [1, 67, 1]], [[0, 50, 1], [1, 48, 1]], 1, 2) === 1 &&
      DM.falseRelation([0.5, 66, 0.5], [[0, 65, 1]], cK) && !DM.falseRelation([0.5, 66, 0.5], [[0, 67, 1]], cK));
