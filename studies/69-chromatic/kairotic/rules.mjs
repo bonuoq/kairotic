@@ -749,10 +749,16 @@ export function solveVoices(spec) {
     }
     return result(W);
   }
-  function engine({ temp = 1, follow = true, r = Math.random } = {}) {
+  // (ahead: each tuple's cost and `ahead` times the cheapest live tuple after it — the voices seeing one quarter on, so
+  // they do not commit to a voicing from which the next chord's 3rd or 7th cannot sound: #353, the review thread)
+  function engine({ temp = 1, follow = true, r = Math.random, ahead = spec.ahead || 0 } = {}) {
     const W = empty();
     while (W[0].length < n) {
       const cs = fan(W).filter((c) => c.futures > 0n).map((c, i) => ({ ...c, note: i }));
+      if (ahead && W[0].length + 1 < n) for (const c of cs) {
+        const next = fan(W.map((U, i) => [...U, c.x[i]])).filter((y) => y.futures > 0n);
+        if (next.length) c.cost += ahead * Math.min(...next.map((y) => y.cost));
+      }
       const pick = choose(cs, temperature(temp, follow, count(W)), r);
       if (!pick) return null;
       W.forEach((U, i) => U.push(pick.x[i]));
@@ -1168,7 +1174,7 @@ export const SOFT_BETWEEN = {
   // sounded than the one asked: on a struck unit it pays `sixth`, or 1 come to by step, never Bach's free passing note;
   // over a held bass, his 5–6, as any note off the figure. Study 71's listener: "a step where an inversion makes no sense",
   // the voices sounding it at 14% of our strong 5/3s, 19% of the last ones — #353, bach-4 1.17.0)
-  figures: (N, { weight = 3, passing = 0, weak = passing, chromatic = 1, sixth = null, lastFifth = 0 } = {}) => ({ id: "figures", cost: ({ W, t, x }) => {
+  figures: (N, { weight = 3, passing = 0, weak = passing, chromatic = 1, sixth = null, lastFifth = 0, third = 1, seventh = 1 } = {}) => ({ id: "figures", cost: ({ W, t, x }) => {
     const u = N.B[t];
     if (u.pcs) {
       const tonic = mod(N.K.midi(0, 0), 12), want = u.pcs.map((c) => mod(c - tonic, 12)), have = x.map((c) => mod(N.semi(c), 12)), bass = mod(N.K.semi(u.d, u.r || 0), 12);
@@ -1183,7 +1189,9 @@ export const SOFT_BETWEEN = {
       // (the last chord's 5th left out pays `lastFifth`: Bach leaves it out of 5% of his last chords — with the 6th for it
       // refused, bach-4 1.17.0 left it out of 14%, the strain landing where it was cheapest; #353)
       const fifthOut = t === N.B.length - 1 ? lastFifth : 0;
-      const missing = want.reduce((a, c, i) => a + (all.includes(c) ? 0 : out(c) ? chromatic : i !== 2 ? 1 : fifthOut), 0);
+      // (the chord's 3rd left out pays `third`, its 7th `seventh` — Bach's quarters lack a 3rd 0.1% of the time, ours
+      // 5.1%; a fourth of the 7ths ours dropped could have sounded, tools/dropped.mjs — #353)
+      const missing = want.reduce((a, c, i) => a + (all.includes(c) ? 0 : out(c) ? chromatic : i === 2 ? fifthOut : i === 1 ? third : i === 3 ? seventh : 1), 0);
       // (a voice off the chord as Bach's are — held from the quarter before, a suspension or a note over a moving bass,
       // or come to by step, a passing or neighbour note: the hard rules see to its resolution — pays only `passing` of
       // it, nothing by default: Bach's inner voices dissonate on a fifth of his quarters)
@@ -1291,7 +1299,7 @@ Object.assign(STYLES, {
   // to ⑤ — melodic-minor's bach: 1.15.0)
   // (the upper voices as close as Bach's, bach-spacing 8: soprano–alto 7.0 → 5.6 semitones, his 5.3; alto–tenor
   // 6.4 → 5.6, his 5.5 — the screen of #353 found it the plainest difference in the voices: 1.16.0)
-  "bach-4": { style: "bach-4", version: "1.18.0", parts: 4, figures: { weak: 0.5, chromatic: 2, sixth: 3, lastFifth: 4 }, extends: ["chorale-4", "1.4.0"], voice: { extends: "partimento-1", rules: [["from-bass", { unison: "any" }], ["dissonance", { overStruck: true, neighbour: true, weakHeld: true, bachSevenths: true }], ["parallels", { direct: "outer" }], ["melodic-minor", { bach: true }]],
+  "bach-4": { style: "bach-4", version: "1.19.0", parts: 4, ahead: 1, figures: { weak: 0.5, chromatic: 2, sixth: 3, lastFifth: 4, third: 6, seventh: 3 }, extends: ["chorale-4", "1.4.0"], voice: { extends: "partimento-1", rules: [["from-bass", { unison: "any" }], ["dissonance", { overStruck: true, neighbour: true, weakHeld: true, bachSevenths: true }], ["parallels", { direct: "outer" }], ["melodic-minor", { bach: true }]],
                                                                                           soft: [["bach-motion"], ["bach-vertical"], ["raised-sixth"]], weights: { "bach-motion": 4, "bach-vertical": 1, "raised-sixth": 2, passing: 0, "suspension-life": 0 } },
     between: [["order", { within: 7, unison: true }], ["functions", false], ["final-figure"]],
     softBetween: [["functions", { local: true, passing: true }], ["voice-exchange"], ["bach-roles"], ["complete", { bare: 3 }], ["bach-turns"], ["dissonance-map"], ["unison"], ["bach-spacing"]], weights: { functions: 2, "voice-exchange": 12, "bach-roles": 2, complete: 10, "bach-turns": 1, "dissonance-map": 2, unison: 25, "bach-spacing": 8 },
@@ -1407,7 +1415,7 @@ export function fourOverBass(spec = {}) {
   const licensed = (V, who) => (spec.licence ? { ...V, check: (U, t, c) => { const w = V.check(U, t, c); return w && lic(t, who, w) ? null : w; } } : V);
   const Sgiven = pin(licensed(Sv, "soprano"), spec.given && spec.given.soprano, "soprano");
   const SV = solveVoices({ n, voices: [{ name: "soprano", solver: Sgiven }, { name: "alto", solver: pin(licensed(Av, "alto"), spec.given && spec.given.alto, "alto"), prefix: "alto/", weight: 0.6 }, { name: "tenor", solver: pin(licensed(Tv, "tenor"), spec.given && spec.given.tenor, "tenor"), prefix: "tenor/", weight: 0.6 }],
-                           between, soft: softs, quick, result: (W_) => ({ soprano: W_[0], alto: W_[1], tenor: W_[2] }) });
+                           between, soft: softs, quick, ahead: st.ahead || 0, result: (W_) => ({ soprano: W_[0], alto: W_[1], tenor: W_[2] }) });
   /** The chords a realization makes, unit by unit, as figures ("6/4/3", "(5)/3"…). */
   const chords = (R) => {
     const W_ = [R.soprano, R.alto, R.tenor], V = [Sv, Av, Tv];
