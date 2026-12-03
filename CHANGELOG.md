@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Before 0.3.0-alpha: a tutorial of live coding, the conventions, the ottava lens in the docs.** *Live coding: a patch
+  as data* (track `patch-code`): the Live page, a chain evaluated again (names, `#_`), arguments that are boxes, voices
+  and `:frame`. `docs/conventions.md` (en, es): the rules every box, package and study follows — Hz, counting from 0,
+  distance then speed, names from clojure.core, orders as keywords, trees, one event per change, the code, the
+  licences —, linked from the docs' index. `docs/mt.md`: the `ottava` lens and fixed lenses with hand corrections.
+
 - **The eighths in minor go up by the melodic minor** (#353: the listener heard our eighths; in minor ours had ♭⑥ and
   ♭⑦ twice as often as Bach's, and `diminish`'s scale allowed ⑥ and ⑦ both ways whatever the line did). Study 63's
   `diminish.mjs`: an added note on minor's ⑥ or ⑦ is raised or natural as Bach's are by where the line goes next

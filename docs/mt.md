@@ -375,7 +375,9 @@ A tree holds only music. How it is written on staves is a **lens**, chosen per t
 never in the tree: `(lens :b3 :open)` (the default: each voice on its own staff, highest to lowest, its clef by its
 range), `(lens :b3 :closed)` (SA on a treble staff, TB on a bass one; `[:closed {:upper 1}]` how many go up),
 `(lens :b3 :grand)` (a keyboard's grand staff: a voice crosses to the other staff only where it needs to, a beat at
-a time). The score and the MEI are written through the box's lens; `(lens :b3)` says which one it shows, and
+a time), `(lens :b3 :ottava)` (up to four staves for a very wide range, with 8va and 8vb). A lens can be
+**fixed** as an edition, with hand corrections by note `:id`, and a MEI's own layout comes in as a fixed lens (see
+[Keys and gestures](keys.md)). The score and the MEI are written through the box's lens; `(lens :b3)` says which one it shows, and
 `(ln/layout tree lens)` what a lens makes of a tree.
 
 An **optic** is a path into a tree, to read a part of it or to change it in place, leaving the rest as it was (as

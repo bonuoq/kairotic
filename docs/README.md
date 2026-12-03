@@ -14,6 +14,8 @@
 
 - **[Class reference](reference.md)** — every box class, inlet by inlet, with its help patch
   (generated from the help of the app).
+- **[Conventions](conventions.md)** — the rules every box, package and study follows: Hz, keywords, counting
+  from 0, names from clojure.core, trees, one event per change.
 - **[Glossary](glossary.md)** — Spanish ⇄ English terms, and the old names of the first studies.
 
 ## Topics
