@@ -11,6 +11,14 @@
   `cadenceContext` / `cadenceCost`, in bits. The heard decks' phrases: ours 2.37 bits a phrase under Bach's table, his
   1.17; Bach found 30 of 54 on his cadence, 23 of 37 on another he writes there, 18 of 19 on one he writes there under
   one time in twenty.
+- **The 7ths the bridge asks, by how they can be prepared** (#353; step 3, the harmonic progression: it leaves the
+  cadence's cost and the bass's own costs as they were). Study 63's `under.mjs`: a 7th struck anew is weighed by its
+  pitch class in the quarter before — in the chord or the soprano (`sevHeld`), a step from one of them on a weak or a
+  strong quarter (`sevStepW`, `sevStepS`, a passing 7th), neither (`sevFree`) —, each a weight of its own, 0 by
+  default (nothing drawn changes). Counted on Bach's chords (1833 phrases not held out): held 69 %, passing on a weak
+  quarter 23 %, on a strong 8 %, neither 0.3 %, 1.3 7ths a phrase; the bridge today 59 / 17 / 23 / 0 %, 1.9 a phrase.
+  A first moment match on the tuning chorales (120 phrases, one draw each, still noisy) brings both passing classes to
+  Bach's at about 0.4 and 1.2 nats, the held at about 0.4. Study 76's copy synced.
 - **The cadence recount, in bits** (#353; step 1, measuring only: nothing in the engine changes). Study 63's
   `tools/cadence-measure.mjs`, by `cadenceLabel` / `cadenceContext` / `cadenceCost` and divided by ln 2: `bridge` draws
   one bass a held-out phrase and labels ours from the bridge's asked root; `deck <file> [out]` labels both sides of a
