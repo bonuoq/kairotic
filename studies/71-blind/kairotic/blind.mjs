@@ -126,9 +126,14 @@ export function sessionOf(deck, { perVariant = 4, seed = Date.now(), done = new 
   const items = out.map((trial) => ({ trial, bachFirst: r() < 0.5 }));
   const C = deck.controls || [];
   if (C.length) {
-    const k = controls ?? Math.max(2, Math.round(0.12 * items.length));
     const pools = ["bach-bach", "engine-engine"].map((kind) => { const all = C.filter((c) => c.kind === kind), fresh = all.filter((c) => !done.has(c.id)); return shuffle(fresh.length ? fresh : all.slice()); });
-    for (let i = 0; i < k; i++) { const pool = pools[i % 2].length ? pools[i % 2] : pools[(i + 1) % 2]; if (!pool.length) break; items.push({ trial: pool.shift(), control: true, swap: r() < 0.5 }); }
+    if (deck.controlsPer && controls == null) {
+      // (the deck says how many of each kind: the cadence deck's Bach–Bach pairs are an arm of their own, #353)
+      ["bach-bach", "engine-engine"].forEach((kind, i) => { for (let j = 0; j < (deck.controlsPer[kind] || 0) && pools[i].length; j++) items.push({ trial: pools[i].shift(), control: true, swap: r() < 0.5 }); });
+    } else {
+      const k = controls ?? Math.max(2, Math.round(0.12 * items.length));
+      for (let i = 0; i < k; i++) { const pool = pools[i % 2].length ? pools[i % 2] : pools[(i + 1) % 2]; if (!pool.length) break; items.push({ trial: pool.shift(), control: true, swap: r() < 0.5 }); }
+    }
   }
   return shuffle(items);
 }

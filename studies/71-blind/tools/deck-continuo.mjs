@@ -18,11 +18,12 @@
 // phrase kept; "layers" for the deck of the bass's layers before: continuo, continuo-no-keys, continuo-no-functions)
 // Writes studies/_shared/chorales/deck.json (adapted from phrases.json: CC BY-NC-SA 4.0).
 import { readFileSync, writeFileSync } from "node:fs";
-import { realize, realizeOnBach, eighthsOf, bestOf, isHeldOut, bachBassAt } from "../../76-continuo/kairotic/realize.mjs";
+import { realize, realizeOnBach, eighthsOf, bestOf, isHeldOut, bachBassAt, bachCadenceAt } from "../../76-continuo/kairotic/realize.mjs";
+import { UNDER_CADENCE } from "../../76-continuo/kairotic/under.mjs";
 import { rng, bachOf, twinOf } from "../kairotic/blind.mjs";
 import { fromOuter } from "../kairotic/rules.mjs";
 
-const per = +(process.argv[2] || 40), seed = +(process.argv[3] || 76), out = process.argv[4] || "studies/_shared/chorales/deck.json", set = process.argv[6] || "strategies", eighths = set === "eighths" || set === "ternary" || set === "best" || set === "both" || set === "lines" || set === "now" || set === "fixed" || set === "skeleton" || set === "judged", keep = process.argv[5] === "keep" || eighths;
+const per = +(process.argv[2] || 40), seed = +(process.argv[3] || 76), out = process.argv[4] || "studies/_shared/chorales/deck.json", set = process.argv[6] || "strategies", eighths = set === "eighths" || set === "ternary" || set === "best" || set === "both" || set === "lines" || set === "now" || set === "fixed" || set === "skeleton" || set === "judged" || set === "cadence", keep = process.argv[5] === "keep" || eighths;
 
 // (Bach's phrase read in quarters by bach-4: the dissonance rule it breaks first, or null)
 const DISSONANCE = /dissonan|suspension|prepared|held into|resolves|7th|passes by step/;
@@ -99,6 +100,15 @@ const SETS = {
   // (fixed before it is heard, #353: the eighths read at the eighth — bach-4's second level, eighthFaults: the melodic
   // minor kept, as few eighths dissonant with the bass as Bach's — against them as heard so far, over our quarters and
   // over Bach's own four voices in quarters: a 2 × 2, 30 of each and 8 controls of each kind, one session of 120 pairs)
+  // (fixed before it is heard, #353: the cadence, step 1 — the bridge as it stands, with Bach's cadence table
+  // (UNDER_CADENCE, #593), and with Bach's own cadence given on the last two quarters (his bass and keys there, the
+  // rest ours); 20 of each, and 20 Bach–Bach pairs as an arm of their own — two of his settings of one tune, each from
+  // its chorale, neither the right one: how often "both" is the baseline for recognition. The box on every trial.)
+  cadence: {
+    continuo: (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
+    "continuo-table": (p, r) => { const x = realize(p, { r, weights: { cadenceTable: UNDER_CADENCE } }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
+    "cadence-given": (p, r) => { const x = realize(p, { r, ...bachCadenceAt(p) }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
+  },
   judged: {
     "continuo-before": (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r, draws: 8, minorWeight: 0, bassWeight: 0 }).lines } : x; },
     continuo: (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
@@ -169,6 +179,8 @@ const deck = {
   source: "Kairotic Study 71 · blind, on Study 76 · continuo: Bach's phrases (phrases.json, the chorales the tables were not counted on) and, under his soprano, a figured bass (Study 63's under.mjs) and its voices (@kairotic/rules' bach-4)",
   license: P.license, seed, perVariant: per, kind: "continuo", set, eighths, drawn: new Date().toISOString().slice(0, 16) + "Z",
   variants: Object.keys(VARIANTS), trials, controls, tried, failures, unresolved: keep ? null : left,
+  // (how many of each kind of control a session takes, where a deck says: the cadence deck's Bach–Bach pairs an arm)
+  ...(set === "cadence" ? { controlsPer: { "bach-bach": 20, "engine-engine": 4 } } : {}),
 };
 writeFileSync(out, JSON.stringify(deck));
 console.log(keep ? "unresolved phrases kept" : `${left.length} of ${candidates.length} phrases left out (a dissonance resolved only in the eighths)`);
