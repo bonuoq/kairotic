@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **The bass's height, as often as Bach's** (#353; step 2, a strong bass line). Study 63's `under.mjs`: the bass's
+  pitch in seven bands (`HEIGHT_BANDS`, MIDI ≤ 40 … ≥ 61), a weight each (`height0` … `height6`), moment-matched on the
+  tuning chorales with the model's exact expectations and on by default in the continuo mode (`UNDER_HEIGHT`). The hard
+  range (`UNDER_RANGE`) is unchanged, so a high bass stays possible and rare. Held out, through Study 76's `realize`
+  (150 phrases): the bass above middle C 5.4 → 1.0 % of quarters (Bach 0.8), at E2 or below 9.3 → 1.9 % (Bach 1.3), the
+  tenor under a minor 3rd above it 6.7 → 4.9 % (Bach 6.4), failures 13 → 6. Step 1 as it was: cadences 1.19 → 1.23 bits
+  under Bach's table, his own 110 → 109 of 150 (seed 7933; 1.21 → 1.32 at 7932, within a draw). Bach's bass 2.47 → 2.41
+  bits a note. The bass's 3rds 21.3 → 18.8 % (Bach 25.1). Study 76's copy synced.
 - **Study 71 · blind: deck-cadence** (#353), fixed before it is heard: the cadence, step 1. `continuo` (the bridge as
   it stands), `continuo-table` (Bach's cadence table, UNDER_CADENCE), `cadence-given` (his bass and keys on the last
   two quarters, `bachCadenceAt`), 20 each, and 20 Bach–Bach pairs as an arm (`controlsPer`), 4 engine–engine; 84
