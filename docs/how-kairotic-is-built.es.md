@@ -72,4 +72,4 @@ reglas: pruebas para lo que cambias, una discusión para lo que cambia la direcc
 cada commit ([DCO](../CONTRIBUTING.es.md#certificado-de-origen-del-desarrollador-dco)) — porque quien envía un
 cambio responde de él, lo haya tecleado quien lo haya tecleado.
 
-— Llorenç Prats
+— Llorenç Prats (en los commits, Bonuoq Pounod)

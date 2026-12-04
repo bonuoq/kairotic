@@ -71,4 +71,4 @@ hold: tests for what you change, a discussion for what changes direction, and yo
 commit ([DCO](../CONTRIBUTING.md#developer-certificate-of-origin-dco)) — because whoever submits a change is
 responsible for it, whoever typed it.
 
-— Llorenç Prats
+— Llorenç Prats (in the commits, Bonuoq Pounod)
