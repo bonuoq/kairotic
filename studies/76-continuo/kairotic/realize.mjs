@@ -60,7 +60,7 @@ export function abbreviate(full, figure) {
  * strategies)}. → {bass, figures (as Bach writes them), full (every number), chords, keys, satb: [[S, A, T, B]…]
  * (MIDI), held, dissonances: [{t, motion, interval}]} or {fail: why, bass?}.
  */
-export function realize(phrase, { variant = "all", r = Math.random, temp = 1, weight = 8, style = undefined, ends = null, lookahead = true, weights = {}, bassAt = null, probe = null } = {}) {
+export function realize(phrase, { variant = "all", r = Math.random, temp = 1, weight = 8, style = undefined, ends = null, lookahead = true, weights = {}, bassAt = null, probe = null, keysGiven = null } = {}) {
   const S = phrase.satb.map((c) => c[0]), n = S.length;
   // (ends "bach": the keys the bridge itself reads in Bach's bass at the first and last quarters — read(), #538: the
   // keys it can meet, phrases.json's being fitted by scale, not by function — or, where it cannot read his bass,
@@ -73,6 +73,8 @@ export function realize(phrase, { variant = "all", r = Math.random, temp = 1, we
     keysAt = { 0: keyText(K[0]), [n - 1]: keyText(K[n - 1]) };
   }
   // (weights: the bridge's, e.g. Study 63's UNDER_HALFWAY — learnt from Bach's bass, halfway to the ones set by ear, #573)
+  // (keysGiven: more quarters' keys fixed, {quarter: "G major"} — bachCadenceAt's, with its bassAt)
+  if (keysGiven) keysAt = { ...(keysAt || {}), ...keysGiven };
   const U = underBridge({ soprano: S, key: phrase.key, strong: phrase.strong, variant, continuo: CONTINUO, keysAt, weights, bassAt });
   if (!U.possible) return { fail: "no bass under this soprano" };
   const d = U.draw(r, { lookahead });
@@ -96,6 +98,14 @@ export function realize(phrase, { variant = "all", r = Math.random, temp = 1, we
  * sound, where they make a chord) and his local keys, and our inner voices on it (bach-4): Study 71's control, the
  * inner voices heard alone. → as realize's.
  */
+/** Bach's cadence given (#353, the review thread's arm): his bass and his keys on the last k quarters, as `realize`'s
+ *  bassAt and keysGiven — a whole span, so his moves into the cadence are kept, which the skeleton's did not. */
+export function bachCadenceAt(phrase, k = 2) {
+  const n = phrase.satb.length, bassAt = {}, keysGiven = {};
+  for (let t = Math.max(0, n - k); t < n; t++) { bassAt[t] = phrase.satb[t][3]; if (phrase.keys) keysGiven[t] = keyText(phrase.keys[t]); }
+  return { bassAt, keysGiven };
+}
+
 /** Bach's bass on some of a phrase's quarters, as `realize`'s bassAt ({quarter: MIDI}): "strong" — the skeleton, the
  *  bridge filling the weak quarters (Study 71's continuo-skeleton) —, or "weak", the other way round (continuo-weak).
  *  Asks whether what gives the engine's bass away is where it goes or how it moves on the way (#353). */

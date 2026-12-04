@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Study 71 · blind: deck-cadence** (#353), fixed before it is heard: the cadence, step 1. `continuo` (the bridge as
+  it stands), `continuo-table` (Bach's cadence table, UNDER_CADENCE), `cadence-given` (his bass and keys on the last
+  two quarters, `bachCadenceAt`), 20 each, and 20 Bach–Bach pairs as an arm (`controlsPer`), 4 engine–engine; 84
+  trials, the box on each. The screen first, 150 held-out phrases: 75.2%, 82.0%, 78.4% told.
 - **@kairotic/rules 0.42.0: bach-4 1.19.0, the voices see one quarter on, and a 3rd or 7th left out costs** (#353).
   `figures`' `third` and `seventh`; `solveVoices`' `ahead` (a tuple costed with the cheapest live one after it). On 150
   held-out phrases, the same bridge draws: 3rds asked and not sounded 48 → 31 of 1112 (Bach's quarters lack one 0.1% of
