@@ -217,7 +217,7 @@ export function aoidos(spec = {}) {
   const intonation = ((E.LANGUAGE || E.lang || {}).accent || {}).intonation || {};
   // (a hard rule a style makes soft: a cost, "rule-<id>", RULE_WEIGHT unless the style or the rule says)
   const ruleWeights = Object.fromEntries(Object.entries(RS).filter(([, r]) => r.soft !== undefined && r.soft !== false && !r.off).map(([id, r]) => ["rule-" + id, r.soft === true ? RULE_WEIGHT : r.soft]));
-  const W = { ...defaultWeights(), ...prosodyWeights(), downdrift: intonation.downdrift ?? 0, ...ruleWeights, ...(style.weights || {}), ...(spec.weights || {}) };
+  const W = { ...defaultWeights(), ...prosodyWeights(), downdrift: intonation.downdrift ?? 0, formula: 1, ...ruleWeights, ...(style.weights || {}), ...(spec.weights || {}) };
   const Y = P.syllables, n = P.beats, sylAt = P.sylAt;
   const startOf = (s) => Y[s].at, isStart = (t) => t === Y[sylAt[t]].at, isEnd = (t) => t === Y[sylAt[t]].at + Y[sylAt[t]].beats - 1;
   // (each syllable's word: where it begins, and its accented syllable — the peak)
@@ -352,6 +352,17 @@ export function aoidos(spec = {}) {
     if (DD && prevWordFrom[s] >= 0 && top > wordTop(U, prevWordFrom[s], y.at)) parts.downdrift = DD;
     return parts;
   };
+  // the formula (a style's: style.mjs's learnFormula): where a line's last syllables go — their degree's cost by the
+  // line's role (the last line "final", the others "cadence") and how many syllables still follow in it; before
+  // that, the reciting tone's
+  const formula = spec.formula || style.formula || null;
+  const lastLine = Y.length ? Y[Y.length - 1].line : null;
+  const fromEnd = Y.map((y, i) => { let k = 0; for (let j = i + 1; j < Y.length && Y[j].line === y.line; j++) k++; return k; });
+  const formulaCost = (s, d) => {
+    const y = Y[s], k = fromEnd[s], tab = formula[y.line === lastLine ? "final" : "cadence"];
+    const row = tab && k < tab.length ? tab[k] : formula.recite;
+    return row ? (row[d] ?? formula.unseen ?? 0) : 0;
+  };
   const diff = (a, b) => { const out = {}; for (const id of new Set([...Object.keys(a), ...Object.keys(b)])) { const v = (a[id] || 0) - (b[id] || 0); if (v) out[id] = v; } return out; };
   const soft = [
     { id: "melodic", cost: ({ U, t, d, struck }) => {
@@ -360,6 +371,7 @@ export function aoidos(spec = {}) {
       const line = []; for (let j = 0; j < t; j++) if (j === 0 || U[j] !== U[j - 1] || isStart(j)) line.push(deg(U[j]));
       return melodicParts(line, d, W);
     } },
+    { id: "formula", cost: ({ t, d }) => { if (!formula || !W.formula) return {}; const v = formulaCost(sylAt[t], d); return v ? { formula: v * W.formula } : {}; } },
     { id: "softened", cost: (x) => { const out = {}; for (const r of softened) if (r.check(x)) out["rule-" + r.id] = W["rule-" + r.id]; return out; } },
     { id: "accent", cost: ({ U, t, c, struck }) => {
       const s = sylAt[t], end = isEnd(t);

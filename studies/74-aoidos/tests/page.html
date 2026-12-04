@@ -4,7 +4,7 @@
 <pre id="out">Running…</pre>
 <iframe id="page" src="../index.html" style="width:1320px;height:1000px;border:0"></iframe>
 <script type="module">
-// The study's page itself, in a frame: Odyssey 1.1 read, scanned, counted and sung; strict; in canon; Seikilos; Bashō's haiku in Japanese, sung by the voice;
+// The study's page itself, in a frame: Odyssey 1.1 read, scanned, counted and sung; strict; in canon; Seikilos; Bashō's haiku in Japanese, sung by the voice and in the wasan style;
 // imitable?; the export, with the text under the dux.
 const results = [], errors = [];
 const is = (what, ok) => results.push([what, !!ok]);
@@ -126,6 +126,14 @@ try {
   is("... sung by the voice: its 17 morae with their phonemes — ɸɯ ɾɯ i ke ja · ka wa zɯ to bi ko mɯ · mi zɯ no o to",
      jv && jv.pron === "tokyo" && sung.join(" ") === "ɸɯ ɾɯ i ke ja ka wa zɯ to bi ko mɯ mi zɯ no o to" && jv.seconds > 3 && /sung by the voice/.test(status()));
   d.getElementById("timbre").value = "tone";
+  // the wasan style (Study 77, the Nembutsu Wasan): ritsu (yo) on A, its rules, its formula — reciting on D, each line ending on A
+  d.getElementById("style").value = "wasan"; d.getElementById("style").dispatchEvent(new Event("change"));
+  await wait(() => total() === "2,632,874,521,104" && status() === "sung");
+  const firsts = [...P.lyricNotes()].filter((n) => n.first).map((n) => P.midiOf(n.code));
+  is("... in the wasan style: ritsu (yo) on A, 2,632,874,521,104 melodies, reciting on D, each line ending on A, every rule kept",
+     total() === "2,632,874,521,104" && d.getElementById("jscale").value === "yo" && d.getElementById("jtonic").value === "A" && /✓ every rule kept/.test(report()) &&
+     firsts.filter((m) => Math.round(m) === 62).length >= 6 && [4, 11, 16].every((i) => Math.round(firsts[i]) === 57));
+  d.getElementById("style").value = "engine";
   P.set("odyssey", "melody");
   await wait(() => /^\d/.test(total()) && status() === "sung" && P.language() === "grc");
   is("... and back to Greek: Odyssey 1.1 in a church mode", d.getElementById("sys").value === "church" && d.querySelector("#scansion .sc").textContent.startsWith("– ⏑ ⏑"));
