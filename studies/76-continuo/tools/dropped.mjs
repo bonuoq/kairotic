@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 // Kairotic — Study 76: why the voices leave out a tone the bridge asks (#353, the review thread). For each 3rd, and
 // each 7th, of a chord asked that the voices do not sound: could a live voicing at that quarter have sounded it (the
 // engine chose otherwise: cheaper, or drawn), only one with no way on, or none — and then, had the quarter before been

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 // Kairotic — Study 76: an automatic judge before the ear (#353, the review thread). Each four-part phrase, Bach's or
 // the engine's, is read as a handful of measures the two threads already take (how likely each line is, its eighths,
 // its chromatic notes, how the bass moves against the soprano, how voices move together); a pair — one Bach's, one

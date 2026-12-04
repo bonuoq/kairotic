@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 // Fits diminish's weights to Bach's eighths by likelihood: each voice walks his own line (diminish's `score`), and at
 // each quarter the share the engine gives the figure he wrote there; the bits a quarter over the tuning chorales
 // (≡ 1 mod 5) minimized one weight at a time (golden section, four rounds), then read on the validation ones (≡ 2 mod

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 // Kairotic — Study 76: one count of the cadences (#353, the review thread: two counts, 1.21 and 2.43 bits, had been given
 // for the same thing). Bach's and ours, labelled and costed as the bridge itself does — under.mjs's cadenceLabel,
 // cadenceContext, cadenceCost over UNDER_TABLES' cadences (held-out chorales are not in them), the final chord by

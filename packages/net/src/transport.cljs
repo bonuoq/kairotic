@@ -1,3 +1,4 @@
+;; SPDX-License-Identifier: MPL-2.0
 ;; transport · one clock for every box that keeps time: the room's beat, or a performer's (discussion #450, piece 3)
 ;; Part of @kairotic/net. Written against the Kairotic API (api/…).
 ;; Where pulse counts the beat (for boxes that move one pulse at a time: a necklace, comes, phase), transport
