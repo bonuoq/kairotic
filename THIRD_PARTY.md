@@ -28,11 +28,17 @@ repository and are not redistributed by Kairotic.
 
 ## Tables counted from Bach's chorales
 
-Bach's chorales corpus (`studies/_shared/chorales/`, cut from [Craig Sapp's edition](https://github.com/craigsapp/bach-370-chorales))
-is CC BY-NC-SA 4.0 and stays in the studies: nothing that Kairotic publishes loads it
-([`tests/licences.mjs`](tests/licences.mjs)). These files hold **counts** taken from it — how often a chord, a
-move of the bass, a figure or a cadence occurs — and none of the edition's encoding. Kairotic distributes them
-under the MPL-2.0, like the rest of its code, and names their source here and in each file.
+Bach's chorales corpus (`studies/_shared/chorales/`) is cut from **Craig Stuart Sapp's digital edition of the 370
+J.S. Bach chorales** (© 2009 Craig Stuart Sapp, <https://github.com/craigsapp/bach-370-chorales>), licensed under
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The corpus stays in the studies under that
+licence: nothing that Kairotic publishes loads it ([`tests/licences.mjs`](tests/licences.mjs)).
+
+The files below hold **counts** taken from it — how often a chord, a move of the bass, a figure or a cadence
+occurs. **They include none of the edition's content.** Kairotic distributes them under the MPL-2.0, like the rest
+of its code, and names their source here and in each file. The figures' abbreviations in the first are counted from
+the **Bach Chorales Figured Bass dataset** (Ju, Margot, McKay, Dahn and Fujinaga,
+<https://github.com/juyaolongpaul/Bach_chorale_FB>), licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 | Path | Licence (SPDX) | What | Counted by |
 |---|---|---|---|

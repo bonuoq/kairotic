@@ -140,10 +140,10 @@ y luego `git push --force-with-lease`.
 **Commits escritos con un asistente de IA.** Puedes usar uno (el propio Kairotic se construye con Claude
 Code, ver [Cómo se construye Kairotic](docs/how-kairotic-is-built.es.md)), y sigues siendo responsable de lo
 que envías. Haz los commits con **tu propia** identidad de Git: tú eres el autor y tú firmas. Al asistente
-se le reconoce con una línea final, nunca como autor:
+se le reconoce con una línea final `Assisted-by`, nunca como autor ni como coautor:
 
 ```
-Co-Authored-By: Claude <noreply@anthropic.com>
+Assisted-by: Claude <noreply@anthropic.com>
 Signed-off-by: Tu Nombre <tu@ejemplo.com>
 ```
 

@@ -37,18 +37,20 @@ Studies come first, small pages that try one idea, and only what proves itself m
 You can see this in the history:
 
 - **Up to 0.3.0-alpha,** many commits have Claude as their author. I have not rewritten them: that is how
-  the work was done. With the commit that opens 0.3.0-alpha, which I sign off, I answer for everything
-  before it.
+  the work was done. With the commit that opens 0.3.0-alpha I take on the authorship of all the history
+  before it and certify, in the terms of the DCO 1.1, that I have the right to publish it under the MPL-2.0.
 - **From 0.3.0-alpha on,** I am the author of every commit and I sign it off, as the
   [DCO](../CONTRIBUTING.md#developer-certificate-of-origin-dco) asks of everyone. The commits Claude
-  helped write carry a `Co-Authored-By: Claude …` line and a `Claude-Session:` link to the session they
+  helped write carry an `Assisted-by: Claude …` line and a `Claude-Session:` link to the session they
   came from.
+
+My part in that code is the design, the direction, the review and the changes I make; I claim no more than that.
 
 Nothing is hidden: the history of the code is the history of those conversations.
 
 ## What keeps it sound
 
-- **Tests.** Every change comes with its tests, and the rule is that nothing is merged until they pass:
+- **Tests.** Every change comes with its tests, and my practice is to merge nothing until they pass:
   the app's tests run in a headless browser on pull requests, the studies have their own, and the
   counterpoint and rules engines are checked against known results. When something slips through and
   breaks, fixing it comes first, and a test is added that would have caught it.

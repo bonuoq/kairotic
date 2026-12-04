@@ -136,10 +136,10 @@ then `git push --force-with-lease`.
 **Commits written with an AI assistant.** You may use one (Kairotic itself is built with Claude Code,
 see [How Kairotic is built](docs/how-kairotic-is-built.md)), and you stay responsible for what you submit.
 Commit under **your own** Git identity: you are the author and you sign off. The assistant is credited
-with a trailer, never as the author:
+with an `Assisted-by` trailer, never as the author nor as a co-author:
 
 ```
-Co-Authored-By: Claude <noreply@anthropic.com>
+Assisted-by: Claude <noreply@anthropic.com>
 Signed-off-by: Your Name <you@example.com>
 ```
 

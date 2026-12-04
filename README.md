@@ -116,7 +116,8 @@ packages come into a work by themselves when a box uses one of their classes (`k
 - **Documentation** (these READMEs and the project documents):
   [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 - **Data under other licences** stays apart, with its own `LICENSE.md`: Bach's chorales corpus
-  (`studies/_shared/chorales/`, CC BY-NC-SA 4.0, non-commercial) is used by the studies and never by the app,
+  (`studies/_shared/chorales/`, CC BY-NC-SA 4.0, non-commercial) is **not covered by the MPL-2.0** ([NOTICE.md](NOTICE.md));
+  it is used by the studies and never by the app,
   the packages or the relay ([tests/licences.mjs](tests/licences.mjs) checks it). The tables of counts taken from it
   are listed in [THIRD_PARTY.md](THIRD_PARTY.md#tables-counted-from-bachs-chorales).
 - **Code by others** that Kairotic ports, bundles or compiles keeps its own permissive licence, said in its files'

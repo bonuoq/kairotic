@@ -28,12 +28,17 @@ no están en el repositorio y Kairotic no los redistribuye.
 
 ## Tablas contadas sobre los corales de Bach
 
-El corpus de corales de Bach (`studies/_shared/chorales/`, cortado de [la edición de Craig Sapp](https://github.com/craigsapp/bach-370-chorales))
-es CC BY-NC-SA 4.0 y se queda en los ensayos: nada de lo que Kairotic publica lo carga
-([`tests/licences.mjs`](tests/licences.mjs)). Estos archivos contienen **recuentos** tomados de él — con qué
-frecuencia aparece un acorde, un movimiento del bajo, una figura o una cadencia — y nada de la codificación de la
-edición. Kairotic los distribuye bajo la MPL-2.0, como el resto de su código, y nombra su origen aquí y en cada
-archivo.
+El corpus de corales de Bach (`studies/_shared/chorales/`) está cortado de **la edición digital de los 370 corales
+de J.S. Bach de Craig Stuart Sapp** (© 2009 Craig Stuart Sapp, <https://github.com/craigsapp/bach-370-chorales>),
+con licencia [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es). El corpus se queda en los
+ensayos bajo esa licencia: nada de lo que Kairotic publica lo carga ([`tests/licences.mjs`](tests/licences.mjs)).
+
+Los archivos de abajo contienen **recuentos** tomados de él — con qué frecuencia aparece un acorde, un movimiento del
+bajo, una figura o una cadencia. **No incluyen contenido de la edición.** Kairotic los distribuye bajo la MPL-2.0,
+como el resto de su código, y nombra su origen aquí y en cada archivo. Las abreviaturas del cifrado, en el primero,
+están contadas sobre el **Bach Chorales Figured Bass dataset** (Ju, Margot, McKay, Dahn y Fujinaga,
+<https://github.com/juyaolongpaul/Bach_chorale_FB>), con licencia
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es).
 
 | Ruta | Licencia (SPDX) | Qué | Contado por |
 |---|---|---|---|

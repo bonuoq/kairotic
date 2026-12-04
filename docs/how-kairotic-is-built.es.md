@@ -37,17 +37,20 @@ Primero van los ensayos, páginas pequeñas que prueban una idea, y solo lo que 
 Lo puedes ver en el historial:
 
 - **Hasta la 0.3.0-alpha,** muchos commits tienen a Claude como autor. No los he reescrito: así se trabajó.
-  Con el commit que abre la 0.3.0-alpha, que firmo, respondo de todo lo anterior.
+  Con el commit que abre la 0.3.0-alpha asumo la autoría de todo el historial anterior y certifico, en los
+  términos del DCO 1.1, que tengo derecho a publicarlo bajo MPL-2.0.
 - **Desde la 0.3.0-alpha,** el autor de cada commit soy yo y lo firmo, como el
   [DCO](../CONTRIBUTING.es.md#certificado-de-origen-del-desarrollador-dco) pide a todo el mundo. Los commits
-  en los que ha ayudado Claude llevan una línea `Co-Authored-By: Claude …` y un enlace `Claude-Session:` a
+  en los que ha ayudado Claude llevan una línea `Assisted-by: Claude …` y un enlace `Claude-Session:` a
   la sesión de la que salieron.
+
+Mi parte en ese código es el diseño, la dirección, la revisión y los cambios que hago; no afirmo más que eso.
 
 No hay nada escondido: la historia del código es la historia de esas conversaciones.
 
 ## Qué lo mantiene sólido
 
-- **Pruebas.** Cada cambio llega con sus pruebas, y la regla es que nada se mezcla hasta que pasan: las
+- **Pruebas.** Cada cambio llega con sus pruebas, y mi práctica es no mezclar nada hasta que pasan: las
   pruebas de la app se ejecutan en un navegador sin pantalla en las pull requests, los ensayos tienen las
   suyas, y los motores de contrapunto y de reglas se comprueban contra resultados conocidos. Cuando algo se
   nos escapa y se rompe, arreglarlo va primero, y se añade la prueba que lo habría detectado.
