@@ -128,10 +128,14 @@ try {
   d.getElementById("timbre").value = "tone";
   // the wasan style (Study 77, the Nembutsu Wasan): ritsu (yo) on A, its rules, its formula — reciting on D, each line ending on A
   d.getElementById("style").value = "wasan"; d.getElementById("style").dispatchEvent(new Event("change"));
-  await wait(() => total() === "2,632,874,521,104" && status() === "sung");
-  const firsts = [...P.lyricNotes()].filter((n) => n.first).map((n) => P.midiOf(n.code));
-  const wasanOk = total() === "2,632,874,521,104" && d.getElementById("jscale").value === "yo" && d.getElementById("jtonic").value === "A" && /✓ every rule kept/.test(report()) &&
-     firsts.filter((m) => Math.round(m) === 62).length >= 6 && [4, 11, 16].every((i) => Math.round(firsts[i]) === 57);
+  // (the check waits for it: the melody is sung a moment after the count shows)
+  let firsts = [];
+  const wasanNow = () => {
+    firsts = [...P.lyricNotes()].filter((n) => n.first).map((n) => P.midiOf(n.code));
+    return total() === "2,632,874,521,104" && status() === "sung" && d.getElementById("jscale").value === "yo" && d.getElementById("jtonic").value === "A" &&
+      /✓ every rule kept/.test(report()) && firsts.filter((m) => Math.round(m) === 62).length >= 6 && [4, 11, 16].every((i) => Math.round(firsts[i]) === 57);
+  };
+  const wasanOk = await wait(wasanNow);
   is("... in the wasan style: ritsu (yo) on A, 2,632,874,521,104 melodies, reciting on D, each line ending on A, every rule kept" +
      (wasanOk ? "" : ` [${total()} · ${status()} · ${d.getElementById("jscale").value} on ${d.getElementById("jtonic").value} · ${firsts.map(Math.round).join(" ")} · ${report().slice(0, 80)}]`), wasanOk);
   d.getElementById("style").value = "engine";
