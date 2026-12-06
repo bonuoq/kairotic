@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Study 77 · haiku: Japanese sung, or spoken** (#536). Two pronunciations in `ja.edn`: `tokyo`, sung — the voice's
+  default —, every vowel voiced, since each mora carries its note and a whispered vowel holds no pitch (desu sung
+  de-su), g within a word nasal (bidakuon); and `tokyo-spoken`, extending it, i and u devoiced between voiceless
+  consonants and u before a pause (de sɯ̥), for a recited gin or a song half spoken. `phonemes.mjs`'s `pronunciation`
+  reads one with what it extends; Study 74's page chooses between them.
 - **Study 77 · haiku: the decisions of 6 Dec** (#536). A line of a Japanese scale ends on a nuclear tone, now a hard
   rule (aoidos's `nuclear-end`; the haiku's melodies: in 4,388,385,324, min'yō 15,625,192,758, ritsu 11,916,718,030,
   ryūkyū 5,820,899,770). A Japanese scale may carry the wasan's ornaments (`ornaments`: a tone below a nuclear tone

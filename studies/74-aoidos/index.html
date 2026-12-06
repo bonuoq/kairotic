@@ -104,6 +104,7 @@ table.exam td.yes { color: var(--ok); } table.exam td.no { color: var(--ink-soft
     <select id="jscale" aria-label="the scale"><option value="in" selected>in (miyako-bushi)</option><option value="yo">yo (ritsu)</option><option value="minyo">min'yō</option><option value="ryukyu">ryūkyū</option></select>
     <label>on <select id="jtonic"><option>C</option><option>D</option><option selected>E</option><option>F</option><option>G</option><option>A</option><option>B</option></select></label>
     <select id="jtuning" aria-label="the tuning"><option value="fifths" selected>pure fifths</option><option value="equal">equal temperament</option></select>
+    <select id="jpron" aria-label="how the voice says it" title="sung: every vowel voiced, each mora on its note · spoken: i and u devoiced between voiceless consonants, as in speech"><option value="tokyo" selected>sung (every vowel voiced)</option><option value="tokyo-spoken">spoken (i, u devoiced)</option></select>
   </span>
   <label>notes a syllable <select id="melisma"><option value="1">1</option><option value="2">up to 2</option><option value="3" selected>up to 3</option></select></label>
   <label>style <select id="style"><option value="engine" selected>the engine's</option><option value="greek">Greek (Mesomedes, the Delphic paeans)</option><option value="wasan" hidden>wasan (the Nembutsu Wasan, Jōdo Shinshū)</option></select></label>
@@ -200,7 +201,7 @@ window.addEventListener("DOMContentLoaded", function () {
     return Promise.all([ms[7].loadLanguage(ms[7].languageUrl("ja")), ms[9].loadScales()]).then(function (ja) {
       window.kairoticAoidos = { A: { ...ms[0] }, X: { ...ms[1] }, K: { ...ms[2] }, G: { ...ms[3] }, V: { sing: { ...ms[4] }, voiceDsp: ms[5], noiseDsp: ms[6] },
                                 J: { prosody: ms[8].prosodyOf(ja[0]), system: function (spec) { return ms[9].tetrachordSystem(ja[1], spec); },
-                                     phonemes: function (text) { return ms[10].textPhonemes(window.kairoticAoidos.J.prosody, text); },
+                                     phonemes: function (text, name) { return ms[10].textPhonemes(window.kairoticAoidos.J.prosody, text, name || "tokyo"); },
                                      wasan: ms[11].WASAN } };
       try { scittle.core.eval_string(document.getElementById("page-cljs").textContent); } catch (e) { show(e); }
     });
@@ -475,7 +476,7 @@ window.addEventListener("DOMContentLoaded", function () {
 ;; (Japanese: each mora brings its phonemes, read by Study 77 — {onset, nucleus, coda} —; Greek is read by the voice)
 (defn voice-notes [A sung beat]
   (let [rl (real-of A)
-        ph (when (ja?) (let [p (.phonemes JA (val-of "text"))] (when (= (.-length p) (.-length (.-syllables A))) p)))]
+        ph (when (ja?) (let [p (.phonemes JA (val-of "text") (val-of "jpron"))] (when (= (.-length p) (.-length (.-syllables A))) p)))]
     (into-array (for [n (array-seq (.lyricNotesOf A (beats-of sung))) :let [[s0 s1] (span rl (.-at n) (.-beats n))]]
                   (let [o #js {:t (* beat s0) :dur (* beat (- s1 s0)) :midi (.midi A (.-code n)) :syl (if (.-first n) (.-text n) "")}]
                     (when (and ph (.-first n)) (set! (.-ph o) (aget ph (.-syl n))))
