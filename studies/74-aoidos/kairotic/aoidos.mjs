@@ -71,9 +71,11 @@ export const prosodyWeights = () => Object.fromEntries(PROSODY.map((r) => [r.id,
  *   leap-recovery: the step back after a large leap (and the turn after a small one: turnAfterSmallLeap)
  *   repeat: a note struck more than maxRepeat times in a row
  *   final   {degrees, approach}: where the melody may end ([0, 7]); "step" (the engine's) or "any"
+ *   nuclear-end: in a Japanese scale (its lineEndNuclear), a line ends on a nuclear tone
+ *   ornament: in a Japanese scale with ornaments, an ornament rises by a tone back to its nuclear tone
  */
 export const RULE_WEIGHT = 8;
-export const RULES = ["start", "melodic", "melisma", "leap-recovery", "repeat", "final", "pedal", "circumflex", "peak"];
+export const RULES = ["start", "nuclear-end", "ornament", "melodic", "melisma", "leap-recovery", "repeat", "final", "pedal", "circumflex", "peak"];
 
 export const GREEK = {
   name: "greek", from: "Mesomedes, DAGM nos. 24, 25, 27.7–12 (the reliable lines); Athenaios, DAGM no. 20; Limenios, DAGM no. 21", maxRepeat: 8, turnAfterSmallLeap: false,
@@ -208,6 +210,12 @@ export function aoidos(spec = {}) {
   const RS = {};
   for (const src of [style.rules || {}, spec.rules || {}]) for (const id in src) RS[id] = { ...(RS[id] || {}), ...src[id] };
   const param = (id, k, dflt) => (RS[id] && RS[id][k] !== undefined ? RS[id][k] : dflt);
+  // (holdLast: the last syllable held through the rests after it — the reading's last slots sung, not silent)
+  if ((spec.holdLast ?? style.holdLast) && P.syllables.length && P.syllables[P.syllables.length - 1].restAfter) {
+    const y = P.syllables[P.syllables.length - 1], r = y.restAfter;
+    y.beats += r; y.restAfter = 0; P.beats += r;
+    for (let j = 0; j < r; j++) P.sylAt.push(P.syllables.length - 1);
+  }
   const starts = spec.starts || param("start", "degrees", [0, 2, 3, 4, 7]);
   const finals = param("final", "degrees", [0, 7]).filter((f) => f >= lo && f <= hi), approach = param("final", "approach", "step");
   const maxRepeat = spec.maxRepeat ?? style.maxRepeat ?? 3, strict = !!spec.strict, maxNotes = Math.max(1, spec.melisma ?? param("melisma", "notes", 3));
@@ -217,7 +225,7 @@ export function aoidos(spec = {}) {
   const intonation = ((E.LANGUAGE || E.lang || {}).accent || {}).intonation || {};
   // (a hard rule a style makes soft: a cost, "rule-<id>", RULE_WEIGHT unless the style or the rule says)
   const ruleWeights = Object.fromEntries(Object.entries(RS).filter(([, r]) => r.soft !== undefined && r.soft !== false && !r.off).map(([id, r]) => ["rule-" + id, r.soft === true ? RULE_WEIGHT : r.soft]));
-  const W = { ...defaultWeights(), ...prosodyWeights(), downdrift: intonation.downdrift ?? 0, formula: 1, ...ruleWeights, ...(style.weights || {}), ...(spec.weights || {}) };
+  const W = { ...defaultWeights(), ...prosodyWeights(), downdrift: intonation.downdrift ?? 0, formula: 1, ornament: 2, ...ruleWeights, ...(style.weights || {}), ...(spec.weights || {}) };
   const Y = P.syllables, n = P.beats, sylAt = P.sylAt;
   const startOf = (s) => Y[s].at, isStart = (t) => t === Y[sylAt[t]].at, isEnd = (t) => t === Y[sylAt[t]].at + Y[sylAt[t]].beats - 1;
   // (each syllable's word: where it begins, and its accented syllable — the peak)
@@ -245,6 +253,13 @@ export function aoidos(spec = {}) {
   // ─── the hard rules ───
   const rules = [
     { id: "start", check: ({ t, d }) => (t === 0 && !starts.includes(d) ? "the melody starts on the final, its 3rd, 4th, 5th or octave" : null) },
+    // (a Japanese scale's: a line ends on a nuclear tone; an ornament, a tone below a nuclear tone, rises back to it)
+    { id: "nuclear-end", check: ({ t, c }) => (G && G.lineEndNuclear && Y[sylAt[t]].lineEnd && isEnd(t) && G.roleOf(c) !== "nuclear" ? "a line ends on a nuclear tone" : null) },
+    { id: "ornament", check: ({ U, t, c }) => {
+      if (!G || !G.roleOf) return null;
+      if (t >= 1 && G.roleOf(U[t - 1]) === "ornament" && c !== U[t - 1] && G.deg(c) !== G.deg(U[t - 1]) + 1) return "an ornament rises by a tone to its nuclear tone";
+      return t === n - 1 && G.roleOf(c) === "ornament" ? "an ornament rises by a tone to its nuclear tone" : null;
+    } },
     { id: "melodic", check: ({ U, t, c, struck }) => (struck && t >= 1 ? S.melodicError(U[t - 1], c) : null) },
     { id: "melisma", check: ({ U, t, c, struck }) => {
       if (!struck || isStart(t)) return null;
@@ -354,7 +369,7 @@ export function aoidos(spec = {}) {
   };
   // the formula (a style's: style.mjs's learnFormula): where a line's last syllables go — their degree's cost by the
   // line's role (the last line "final", the others "cadence") and how many syllables still follow in it; before
-  // that, the reciting tone's
+  // that, the reciting tone's; and the melody's very last beat, where it comes to rest (last)
   const formula = spec.formula || style.formula || null;
   const lastLine = Y.length ? Y[Y.length - 1].line : null;
   const fromEnd = Y.map((y, i) => { let k = 0; for (let j = i + 1; j < Y.length && Y[j].line === y.line; j++) k++; return k; });
@@ -371,7 +386,12 @@ export function aoidos(spec = {}) {
       const line = []; for (let j = 0; j < t; j++) if (j === 0 || U[j] !== U[j - 1] || isStart(j)) line.push(deg(U[j]));
       return melodicParts(line, d, W);
     } },
-    { id: "formula", cost: ({ t, d }) => { if (!formula || !W.formula) return {}; const v = formulaCost(sylAt[t], d); return v ? { formula: v * W.formula } : {}; } },
+    { id: "ornament", cost: ({ c }) => (G && G.roleOf && G.roleOf(c) === "ornament" && W.ornament ? { ornament: W.ornament } : {}) },
+    { id: "formula", cost: ({ t, d }) => {
+      if (!formula || !W.formula) return {};
+      const v = formulaCost(sylAt[t], d) + (t === n - 1 && formula.last ? (formula.last[d] ?? formula.unseen ?? 0) : 0);
+      return v ? { formula: v * W.formula } : {};
+    } },
     { id: "softened", cost: (x) => { const out = {}; for (const r of softened) if (r.check(x)) out["rule-" + r.id] = W["rule-" + r.id]; return out; } },
     { id: "accent", cost: ({ U, t, c, struck }) => {
       const s = sylAt[t], end = isEnd(t);
