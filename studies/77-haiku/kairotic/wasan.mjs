@@ -88,20 +88,47 @@ export const asPiece = (v) => ({ id: v.id, name: `Nembutsu Wasan ${v.n}, ${v.nam
   ref: "Shin Buddhist Service Book (OCBC Buddhist Education Center, 2013), pp. 76–81",
   lines: v.lines.map((l, i) => ({ n: i + 1, text: l.text, rest: l.rest })) });
 
+/** A verse as four lines (its phrases two by two: the line of 7 and 5 morae Shinran wrote), for the formula. */
+export const asVerse = (v) => {
+  const p = asPiece(v), L = p.lines;
+  return { ...p, lines: [0, 1, 2, 3].map((i) => ({ n: i + 1, text: L[2 * i].text + " " + L[2 * i + 1].text })) };
+};
+/** Each line's part in the formula: the leader's first line none (it recites, and is not counted), the second and
+ *  third "cadence" (their last five morae D D D B A, or the half cadence D D B E B), the fourth "final" (A, falling
+ *  to E). A haiku's: its last line the final, the others cadences, as aoidos gives them. */
+export const verseRole = (i) => (i === 0 ? null : i === 3 ? "final" : "cadence");
+
 /**
- * The wasan style: its own hard rules (Study 74's RULES) and the weights under which these verses are most likely
- * (style.mjs, as the Greek style from Mesomedes and the Delphic paeans), read in ritsu (yo) by pure fifths, verses 1–4
- * on A and 5–6 on E an octave down, every beat (an eighth) a choice.
+ * The wasan style: its own hard rules (Study 74's RULES), its formula (style.mjs's learnFormula: where a line's last
+ * five syllables go, and the reciting tone before them), and the weights under which these verses are most likely
+ * (style.mjs's fit, as the Greek style from Mesomedes and the Delphic paeans), read as four lines a verse in ritsu (yo)
+ * by pure fifths, verses 1–4 on A and 5–6 on E an octave down, every beat (an eighth) a choice.
  * The rules, as the verses sing: a syllable up to five notes (the leader's melismas), a melisma moving by up to a 4th
  * (the fall that ends every verse within its last mora), the melody ending on the final or the 4th below it (A or E),
  * reached by any interval.
- * The weights: leaps dear (4.8) and a melisma dear (3.2), as in the Greek style; a note struck again free, and no
- * pull back to where the line has been (step-back, hover, memory 0): the reciting tone. The accent's weights are not
- * learned: the corpus carries no accents. tests/wasan.mjs fits them again.
+ * The formula, in degrees from the final A (0 A, 1 B, 3 D, 4 E, −3 the E below): recite on D (then E, then A); a
+ * cadence's last syllables D D D B A; the final line on A, its last syllable falling to E.
+ * The weights: a melisma dear (3.2), leaps (3.1); a note struck again free; the formula 0.75. The accent's weights
+ * are not learned: the corpus carries no accents. tests/wasan.mjs learns them all again.
  */
 export const WASAN = { system: { scale: "ritsu" }, maxRepeat: 16, turnAfterSmallLeap: false,
   rules: { melisma: { notes: 5, within: 520 }, final: { degrees: [-3, 0], approach: "any" } },
-  weights: { climax: 1.19, "contrary-after-leap": 1.2, hover: 0, "leap-after-leap": 0.13, "leap-size": 4.83, "line-end": 1.17, melisma: 3.2,
-    memory: 0, novelty: 1.4, open: 1.01, repeat: 0, return: 0.37, sequence: 0.26, "step-back": 0 } };
+  formula: {
+    cadence: [
+      { "-3": 3.61, "0": 0, "1": 1.05, "3": 3.61, "4": 3.61, "7": 3.61 },
+      { "-3": 3.61, "0": 3.61, "1": 0, "3": 3.61, "4": 0.39, "7": 3.61 },
+      { "-3": 3.81, "0": 3.81, "1": 1.24, "3": 0, "4": 0.97, "7": 3.81 },
+      { "-3": 3.89, "0": 3.89, "1": 3.89, "3": 0, "4": 3.89, "7": 3.89 },
+      { "-3": 3.61, "0": 3.61, "1": 1.05, "3": 0, "4": 3.61, "7": 3.61 }],
+    final: [
+      { "-3": 0, "0": 0, "1": 2.56, "3": 2.56, "4": 2.56, "7": 2.56 },
+      { "-3": 3.22, "0": 0, "1": 3.22, "3": 3.22, "4": 3.22, "7": 3.22 },
+      { "-3": 3.22, "0": 0, "1": 3.22, "3": 3.22, "4": 3.22, "7": 3.22 },
+      { "-3": 3.22, "0": 0, "1": 3.22, "3": 3.22, "4": 3.22, "7": 3.22 },
+      { "-3": 3.22, "0": 0, "1": 3.22, "3": 3.22, "4": 3.22, "7": 3.22 }],
+    recite: { "-3": 6.03, "0": 1.27, "1": 2.53, "3": 0, "4": 0.63, "7": 4.42 },
+    unseen: 6.03 },
+  weights: { climax: 1.13, "contrary-after-leap": 1.12, formula: 0.75, hover: 0.06, "leap-after-leap": 0, "leap-size": 3.09, "line-end": 0.97,
+    melisma: 3.2, memory: 0.46, novelty: 0.08, open: 1.03, repeat: 0, return: 0.38, sequence: 0.55, "step-back": 0.24 } };
 
-export default { NEMBUTSU_WASAN, asPiece, WASAN };
+export default { NEMBUTSU_WASAN, asPiece, asVerse, verseRole, WASAN };

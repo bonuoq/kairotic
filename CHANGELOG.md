@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Study 77 · haiku: the wasan's formula** (#536). A style may now carry a formula (Study 74's `learnFormula`, a cost
+  `formula`): where a line's last five syllables go, by the line's part — the last line the final, the others
+  cadences — and the reciting tone before them, learned from its corpus as the cost of each degree. The Nembutsu Wasan's,
+  read as four lines a verse: recite on D; a cadence D D D B A; the final line on A, falling to E. With it the verses'
+  log-likelihood −0.68 → −0.50 a choice, and learned from verses 1–4 it foretells 5–6 better (−0.65 → −0.53).
+  `WASAN` refitted with it; Study 74's page offers the wasan style for Japanese (ritsu on A): the haiku recites on D and
+  each line ends on A.
 - **The bass's height, as often as Bach's** (#353; step 2, a strong bass line). Study 63's `under.mjs`: the bass's
   pitch in seven bands (`HEIGHT_BANDS`, MIDI ≤ 40 … ≥ 61), a weight each (`height0` … `height6`), moment-matched on the
   tuning chorales with the model's exact expectations and on by default in the continuo mode (`UNDER_HEIGHT`). The hard

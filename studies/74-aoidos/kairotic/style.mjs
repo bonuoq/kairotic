@@ -25,8 +25,8 @@ export function codesOfMidi(key, midis, shift = 0) {
  * are} (a fragment's start and end not the melody's) → {A (aoidos on the piece's own time), U (its melody, a
  * code a beat), skip (beats not to learn from: supplied notes, unreliable lines)}.
  */
-export function asEngine({ piece, key, system, final = 0, shift = 0, chromatic = [], ambitus, maxRepeat = 8, turnAfterSmallLeap = true, weights, rules }) {
-  const A = aoidos({ time: piece.syllables, key, system, final, chromatic, ambitus, maxRepeat, turnAfterSmallLeap, weights, rules, open: !!piece.fragments });
+export function asEngine({ piece, key, system, final = 0, shift = 0, chromatic = [], ambitus, maxRepeat = 8, turnAfterSmallLeap = true, weights, rules, formula }) {
+  const A = aoidos({ time: piece.syllables, key, system, final, chromatic, ambitus, maxRepeat, turnAfterSmallLeap, weights, rules, formula, open: !!piece.fragments });
   const U = system ? codesInSystem(A, piece.beats.map((m) => m + shift)) : codesOfMidi(key, piece.beats, shift);
   const skip = [];
   piece.syllables.forEach((y) => { let t = y.at; for (const x of y.notes) { for (let j = 0; j < x.chronoi; j++) skip[t + j] = !y.reliable || x.supplied; t += x.chronoi; } });
@@ -103,4 +103,40 @@ export function fit(choices, { w0 = { ...defaultWeights(), ...prosodyWeights() }
   return { w, before, after: score(choices, w), ids };
 }
 
-export default { asEngine, choicesOf, score, fit, codesOfMidi, codesInSystem };
+/**
+ * A style's formula from its corpus: where its lines' last syllables go. engines: asEngine's {A, U} for each piece;
+ * role(line, piece): "cadence", "final" or null (the line not counted for the formula, only for the recitation);
+ * K: how many syllables from a line's end are the cadence's. Each beat's degree (from the final) counted by the role
+ * and its syllable's place from the line's end (0 the last), or else as the reciting tone; the cost of a degree,
+ * −log of its share (add-α), the likeliest 0; a degree never heard, unseen.
+ */
+export function learnFormula(engines, role, { K = 5, alpha = 0.5 } = {}) {
+  const counts = { cadence: Array.from({ length: K }, () => ({})), final: Array.from({ length: K }, () => ({})), recite: {} }, all = new Set();
+  engines.forEach(({ A, U }, pi) => {
+    const Y = A.syllables;
+    Y.forEach((y, s) => {
+      let k = 0; for (let j = s + 1; j < Y.length && Y[j].line === y.line; j++) k++;
+      const r = role(y.line, pi);
+      for (let t = y.at; t < y.at + y.beats; t++) {
+        if (U[t] === undefined) continue;
+        const d = A.deg(U[t]); all.add(d);
+        const row = k < K ? (r ? counts[r][k] : null) : counts.recite;
+        if (row) row[d] = (row[d] || 0) + 1;
+      }
+    });
+  });
+  const V = all.size;
+  const costs = (row) => {
+    const N = Object.values(row).reduce((a, b) => a + b, 0), c = {};
+    for (const d of all) c[d] = -Math.log(((row[d] || 0) + alpha) / (N + alpha * V));
+    const lo = Math.min(...Object.values(c));
+    for (const d in c) c[d] = +(c[d] - lo).toFixed(2);
+    return c;
+  };
+  const unseenOf = (rows) => Math.max(...rows.flatMap((r) => Object.values(r)));
+  const out = { cadence: counts.cadence.map(costs), final: counts.final.map(costs), recite: costs(counts.recite) };
+  out.unseen = +unseenOf([...out.cadence, ...out.final, out.recite]).toFixed(2);
+  return out;
+}
+
+export default { asEngine, choicesOf, score, fit, codesOfMidi, codesInSystem, learnFormula };

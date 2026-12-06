@@ -106,7 +106,7 @@ table.exam td.yes { color: var(--ok); } table.exam td.no { color: var(--ink-soft
     <select id="jtuning" aria-label="the tuning"><option value="fifths" selected>pure fifths</option><option value="equal">equal temperament</option></select>
   </span>
   <label>notes a syllable <select id="melisma"><option value="1">1</option><option value="2">up to 2</option><option value="3" selected>up to 3</option></select></label>
-  <label>style <select id="style"><option value="engine" selected>the engine's</option><option value="greek">Greek (Mesomedes, the Delphic paeans)</option></select></label>
+  <label>style <select id="style"><option value="engine" selected>the engine's</option><option value="greek">Greek (Mesomedes, the Delphic paeans)</option><option value="wasan" hidden>wasan (the Nembutsu Wasan, Jōdo Shinshū)</option></select></label>
   <label><input type="checkbox" id="strict"> strict accent</label>
   <span class="tag">sung</span>
   <select id="form" aria-label="alone or in canon"><option value="melody" selected>alone</option><option value="canon">in canon</option><option value="heterophony">with aulos · heterophony</option><option value="drone">with aulos · drone</option><option value="ison">with aulos · ison</option><option value="over">with aulos · drone, the voice over it</option><option value="bass">with aulos · ison as a bass</option></select>
@@ -195,12 +195,13 @@ window.addEventListener("DOMContentLoaded", function () {
   Promise.all([import("./kairotic/aoidos.mjs"), import("./kairotic/export.mjs"), import("./kairotic/seikilos.mjs"), import("./kairotic/greek.mjs"),
                import("../75-voice/kairotic/sing.mjs"), dsp("voice.dsp"), dsp("noise.dsp"),
                import("../77-haiku/kairotic/language.mjs"), import("../77-haiku/kairotic/prosody.mjs"), import("../77-haiku/kairotic/scales.mjs"),
-               import("../77-haiku/kairotic/phonemes.mjs")]).then(function (ms) {
+               import("../77-haiku/kairotic/phonemes.mjs"), import("../77-haiku/kairotic/wasan.mjs")]).then(function (ms) {
     // (Japanese: Study 77's engine on its language file, and its scales by Koizumi's tetrachords)
     return Promise.all([ms[7].loadLanguage(ms[7].languageUrl("ja")), ms[9].loadScales()]).then(function (ja) {
       window.kairoticAoidos = { A: { ...ms[0] }, X: { ...ms[1] }, K: { ...ms[2] }, G: { ...ms[3] }, V: { sing: { ...ms[4] }, voiceDsp: ms[5], noiseDsp: ms[6] },
                                 J: { prosody: ms[8].prosodyOf(ja[0]), system: function (spec) { return ms[9].tetrachordSystem(ja[1], spec); },
-                                     phonemes: function (text) { return ms[10].textPhonemes(window.kairoticAoidos.J.prosody, text); } } };
+                                     phonemes: function (text) { return ms[10].textPhonemes(window.kairoticAoidos.J.prosody, text); },
+                                     wasan: ms[11].WASAN } };
       try { scittle.core.eval_string(document.getElementById("page-cljs").textContent); } catch (e) { show(e); }
     });
   }).catch(show);
@@ -234,7 +235,10 @@ window.addEventListener("DOMContentLoaded", function () {
   (reset! LANG l)
   ;; (the metres are the language's: Greek's feet, or Japanese readings)
   (doseq [o (array-seq (.-options ($ "metre")))]
-    (set! (.-hidden o) (not= (contains? #{"bekku" "morae"} (.-value o)) (= l "ja")))))
+    (set! (.-hidden o) (not= (contains? #{"bekku" "morae"} (.-value o)) (= l "ja"))))
+  ;; (the wasan style is Japanese's: shown with it; away from it, the engine's style)
+  (set! (.-hidden (.querySelector ($ "style") "option[value=wasan]")) (not= l "ja"))
+  (when (and (not= l "ja") (= (val-of "style") "wasan")) (set! (.-value ($ "style")) "engine")))
 (def COUNT-MS 4000)
 
 ;; what is asked, what was counted and what was sung
@@ -259,6 +263,8 @@ window.addEventListener("DOMContentLoaded", function () {
                (not (cents?)) (assoc :key {:tonic (val-of "tonic") :mode (val-of "mode")})
                (ja?) (assoc :prosody (.-prosody JA))
                (= (val-of "style") "greek") (assoc :style "greek")
+               ;; (the wasan style: its rules, its formula and its weights — Study 77's, learned from the Nembutsu Wasan)
+               (and (ja?) (= (val-of "style") "wasan")) (assoc :style (.-wasan JA) :ambitus [-4 7])
                (= form "canon") (assoc :k (js/Number (val-of "k")) :d (js/Number (val-of "d")) :imitation (js/Number (val-of "imitation")))
                (#{"heterophony" "drone" "ison" "over" "bass"} form) (assoc :practice form)))))
 
@@ -623,6 +629,8 @@ window.addEventListener("DOMContentLoaded", function () {
 (.addEventListener ($ "form") "change" (fn [_] (set! (.-hidden ($ "canon-opts")) (not= (val-of "form") "canon")) (rebuild!)))
 (.addEventListener ($ "sys") "change" (fn [_] (sys!) (rebuild!)))
 (doseq [id ["tonos" "genus" "shade"]] (.addEventListener ($ id) "change" (fn [_] (finals!) (rebuild!))))
+;; (the wasan style sings in ritsu (yo) on A, as its formula counts its degrees)
+(.addEventListener ($ "style") "change" (fn [_] (when (= (val-of "style") "wasan") (set! (.-value ($ "jscale")) "yo") (set! (.-value ($ "jtonic")) "A"))))
 (doseq [id ["metre" "tonic" "mode" "gfinal" "strict" "melisma" "style" "k" "d" "imitation" "jscale" "jtonic" "jtuning"]] (.addEventListener ($ id) "change" (fn [_] (rebuild!))))
 (.addEventListener ($ "text") "input" (fn [_] (when-not (= (val-of "text-id") "own") (set! (.-value ($ "text-id")) "own") (swap! S assoc :text-id "own"))))
 (.addEventListener ($ "read") "click" (fn [_] (rebuild!)))

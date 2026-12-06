@@ -4,7 +4,7 @@
 <pre id="out">Running…</pre>
 <iframe id="page" src="../index.html" style="width:1320px;height:1000px;border:0"></iframe>
 <script type="module">
-// The study's page itself, in a frame: Odyssey 1.1 read, scanned, counted and sung; strict; in canon; Seikilos; Bashō's haiku in Japanese, sung by the voice;
+// The study's page itself, in a frame: Odyssey 1.1 read, scanned, counted and sung; strict; in canon; Seikilos; Bashō's haiku in Japanese, sung by the voice and in the wasan style;
 // imitable?; the export, with the text under the dux.
 const results = [], errors = [];
 const is = (what, ok) => results.push([what, !!ok]);
@@ -126,6 +126,22 @@ try {
   is("... sung by the voice: its 17 morae with their phonemes — ɸɯ ɾɯ i ke ja · ka wa zɯ to bi ko mɯ · mi zɯ no o to",
      jv && jv.pron === "tokyo" && sung.join(" ") === "ɸɯ ɾɯ i ke ja ka wa zɯ to bi ko mɯ mi zɯ no o to" && jv.seconds > 3 && /sung by the voice/.test(status()));
   d.getElementById("timbre").value = "tone";
+  // the wasan style (Study 77, the Nembutsu Wasan): ritsu (yo) on A, its rules, its formula — reciting on D, each line ending on A
+  // (at temperature 0: the engine's best, D D D E A · A D D D D D A · A A A A A; the page's 0.5 draws)
+  const temp0 = d.getElementById("temp").value;
+  d.getElementById("temp").value = "0";
+  d.getElementById("style").value = "wasan"; d.getElementById("style").dispatchEvent(new Event("change"));
+  // (the check waits for it: the melody is sung a moment after the count shows)
+  let firsts = [];
+  const wasanNow = () => {
+    firsts = [...P.lyricNotes()].filter((n) => n.first).map((n) => P.midiOf(n.code));
+    return total() === "2,632,874,521,104" && status() === "sung" && d.getElementById("jscale").value === "yo" && d.getElementById("jtonic").value === "A" &&
+      /✓ every rule kept/.test(report()) && firsts.map(Math.round).join(" ") === "62 62 62 64 57 57 62 62 62 62 62 57 57 57 57 57 57";
+  };
+  const wasanOk = await wait(wasanNow);
+  is("... in the wasan style: ritsu (yo) on A, 2,632,874,521,104 melodies; its best recites on D, each line ending on A — D D D E A · A D D D D D A · A A A A A; every rule kept" +
+     (wasanOk ? "" : ` [${total()} · ${status()} · ${d.getElementById("jscale").value} on ${d.getElementById("jtonic").value} · ${firsts.map(Math.round).join(" ")} · ${report().slice(0, 80)}]`), wasanOk);
+  d.getElementById("style").value = "engine"; d.getElementById("temp").value = temp0;
   P.set("odyssey", "melody");
   await wait(() => /^\d/.test(total()) && status() === "sung" && P.language() === "grc");
   is("... and back to Greek: Odyssey 1.1 in a church mode", d.getElementById("sys").value === "church" && d.querySelector("#scansion .sc").textContent.startsWith("– ⏑ ⏑"));
