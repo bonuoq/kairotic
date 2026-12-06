@@ -98,6 +98,15 @@ export function realize(phrase, { variant = "all", r = Math.random, temp = 1, we
  * sound, where they make a chord) and his local keys, and our inner voices on it (bach-4): Study 71's control, the
  * inner voices heard alone. → as realize's.
  */
+/** Bach's keys as the bridge itself reads them (#353: `read` on his bass, the review thread's second oracle arm), as
+ *  `realize`'s keysGiven over the whole phrase — or null where his bass is outside the model. */
+export function bachReadKeys(phrase, r = Math.random, { weights = {}, variant = "all" } = {}) {
+  const S = phrase.satb.map((c) => c[0]);
+  const U = underBridge({ soprano: S, key: phrase.key, strong: phrase.strong, variant, continuo: CONTINUO, weights });
+  const rd = U.possible ? U.read(phrase.satb.map((c) => c[3]), r) : null;
+  return rd && rd.keys ? Object.fromEntries(rd.keys.map((k, t) => [t, keyText(k)])) : null;
+}
+
 /** Bach's cadence given (#353, the review thread's arm): his bass and his keys on the last k quarters, as `realize`'s
  *  bassAt and keysGiven — a whole span, so his moves into the cadence are kept, which the skeleton's did not. */
 export function bachCadenceAt(phrase, k = 2) {

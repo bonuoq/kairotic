@@ -10,6 +10,10 @@
   all of it: its six Cs and Gs now sung, ending on the E below; the haiku in the wasan style ends with its last mora
   held, falling A–E. Sung pronunciation in `ja.edn`: g within a word the nasal ŋ (bidakuon), i and u devoiced between
   voiceless consonants and u before a pause (i̥ ɯ̥, new in Study 75's `ipa.edn`).
+- **Study 76: `bachReadKeys`, and the screen's noise** (#353). `realize.mjs`'s `bachReadKeys(phrase, r)`: Bach's
+  keys, quarter by quarter, as the bridge reads them in his own bass (`underBridge`'s `read`), in the form
+  `realize`'s `keysGiven` takes — the oracle "his key plan given". `screen.mjs` notes its noise: about 5 points between
+  two seeds on 150 held-out phrases, so its figures are given as ranges over two seeds.
 - **Study 77 · haiku: the wasan's formula** (#536). A style may now carry a formula (Study 74's `learnFormula`, a cost
   `formula`): where a line's last five syllables go, by the line's part — the last line the final, the others
   cadences — and the reciting tone before them, learned from its corpus as the cost of each degree. The Nembutsu Wasan's,

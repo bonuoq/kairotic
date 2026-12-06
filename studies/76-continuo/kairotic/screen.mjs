@@ -4,6 +4,10 @@
 // the engine's, over the same soprano — is judged by a logistic model on the difference of their measures, as the
 // listener judges a pair. Trained and checked on held-out phrases by chorale; it screens variants so the listener is
 // left for confirmations.
+//
+// Its noise: the same arm screened at two seeds (the bridge's and the eighths' draws) differs by up to about 5 points
+// on 150 held-out phrases (#353: 75.2 / 80.0 before #601, the same code). So give every screen figure as a range over
+// two seeds, and read a difference under 5 points as none.
 import { lineBits } from "./line.mjs";
 import { togetherOf } from "./realize.mjs";
 
