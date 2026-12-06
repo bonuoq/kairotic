@@ -47,7 +47,7 @@ export async function run() {
     counts[sc] = A.count();
     const U = A.engine({ temp: 0 });
     const ends = A.syllables.map((y, s) => (y.lineEnd ? s : -1)).filter((s) => s >= 0).map((s) => U[A.syllables[s].at + A.syllables[s].beats - 1]);
-    // (the melody ends on the final, a hard rule; a line's end on a nuclear tone is a cost — line-end —, mostly kept)
+    // (the melody ends on the final, and every line on a nuclear tone: hard rules — nuclear-end, 6 Dec)
     t(`the haiku in ${sc}: melodies keep the hard rules, the engine's ends on the final`, counts[sc] > 0n && A.judge(U) === null && A.deg(U[U.length - 1]) % 7 === 0);
     lineEnds.push(`${sc} ${ends.filter((c) => A.S.noteOf(c).role === "nuclear").length}/3`);
     if (sc === "in") {
@@ -59,8 +59,8 @@ export async function run() {
     }
   }
   notes.push("the engine's lines ending on a nuclear tone: " + lineEnds.join(", "));
-  t("how many melodies, by scale: in 11,702,605,049 · min'yō 43,417,725,583 · ritsu (yo) 33,070,691,837 · ryūkyū 15,550,569,631",
-    counts.in === 11702605049n && counts.minyo === 43417725583n && counts.ritsu === 33070691837n && counts.ryukyu === 15550569631n);
+  t("how many melodies, every line ending on a nuclear tone: in 4,388,385,324 · min'yō 15,625,192,758 · ritsu (yo) 11,916,718,030 · ryūkyū 5,820,899,770",
+    counts.in === 4388385324n && counts.minyo === 15625192758n && counts.ritsu === 11916718030n && counts.ryukyu === 5820899770n && lineEnds.every((x) => x.endsWith(" 3/3")));
   return { results, notes };
 }
 

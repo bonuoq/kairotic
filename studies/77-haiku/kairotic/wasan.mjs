@@ -102,33 +102,38 @@ export const verseRole = (i) => (i === 0 ? null : i === 3 ? "final" : "cadence")
  * The wasan style: its own hard rules (Study 74's RULES), its formula (style.mjs's learnFormula: where a line's last
  * five syllables go, and the reciting tone before them), and the weights under which these verses are most likely
  * (style.mjs's fit, as the Greek style from Mesomedes and the Delphic paeans), read as four lines a verse in ritsu (yo)
- * by pure fifths, verses 1–4 on A and 5–6 on E an octave down, every beat (an eighth) a choice.
+ * by pure fifths with its ornaments, verses 1–4 on A and 5–6 on E an octave down, every beat (an eighth) a choice.
+ * The system: ritsu with the wasan's ornaments — C and G, a whole tone below the nuclear tones D and A, each rising
+ * back to it (aoidos's rule ornament) —; every line ending on a nuclear tone (nuclear-end: three of the corpus's
+ * lines, half cadences on B, are refused by it).
  * The rules, as the verses sing: a syllable up to five notes (the leader's melismas), a melisma moving by up to a 4th
- * (the fall that ends every verse within its last mora), the melody ending on the final or the 4th below it (A or E),
- * reached by any interval.
- * The formula, in degrees from the final A (0 A, 1 B, 3 D, 4 E, −3 the E below): recite on D (then E, then A); a
- * cadence's last syllables D D D B A; the final line on A, its last syllable falling to E.
- * The weights: a melisma dear (3.2), leaps (3.1); a note struck again free; the formula 0.75. The accent's weights
- * are not learned: the corpus carries no accents. tests/wasan.mjs learns them all again.
+ * (the fall that ends every verse within its last mora), the melody ending on the 4th below the final (E), as every
+ * verse does, reached by any interval; and holdLast: a poem's last syllable held through the rests after it, so that the final
+ * fall has room.
+ * The formula, in degrees from the final A (0 A, 1 B, 2 C, 3 D, 4 E, 6 G, −3 the E below): recite on D (then E, then
+ * A); a cadence's last syllables D D D B A; the final line on A, its last syllable falling to E — the melody comes
+ * to rest on the E below (last).
+ * The weights: a melisma dear (3.6), leaps (3.2); a note struck again free; an ornament 0.51; the formula 0.76. The
+ * accent's weights are not learned: the corpus carries no accents. tests/wasan.mjs learns them all again.
  */
-export const WASAN = { system: { scale: "ritsu" }, maxRepeat: 16, turnAfterSmallLeap: false,
-  rules: { melisma: { notes: 5, within: 520 }, final: { degrees: [-3, 0], approach: "any" } },
+export const WASAN = { system: { scale: "ritsu", ornaments: true }, maxRepeat: 16, turnAfterSmallLeap: false, holdLast: true,
+  rules: { melisma: { notes: 5, within: 520 }, final: { degrees: [-3], approach: "any" } },
   formula: {
     cadence: [
-      { "-3": 3.61, "0": 0, "1": 1.05, "3": 3.61, "4": 3.61, "7": 3.61 },
-      { "-3": 3.61, "0": 3.61, "1": 0, "3": 3.61, "4": 0.39, "7": 3.61 },
-      { "-3": 3.81, "0": 3.81, "1": 1.24, "3": 0, "4": 0.97, "7": 3.81 },
-      { "-3": 3.89, "0": 3.89, "1": 3.89, "3": 0, "4": 3.89, "7": 3.89 },
-      { "-3": 3.61, "0": 3.61, "1": 1.05, "3": 0, "4": 3.61, "7": 3.61 }],
+      { "-3": 3.61, "0": 0, "1": 1.05, "2": 3.61, "3": 3.61, "4": 3.61, "6": 3.61, "7": 3.61 },
+      { "-3": 3.61, "0": 3.61, "1": 0, "2": 3.61, "3": 3.61, "4": 0.39, "6": 3.61, "7": 3.61 },
+      { "-3": 3.81, "0": 3.81, "1": 1.24, "2": 3.81, "3": 0, "4": 0.97, "6": 3.81, "7": 3.81 },
+      { "-3": 3.89, "0": 3.89, "1": 3.89, "2": 3.89, "3": 0, "4": 3.89, "6": 3.89, "7": 3.89 },
+      { "-3": 3.61, "0": 3.61, "1": 1.05, "2": 3.61, "3": 0, "4": 3.61, "6": 3.61, "7": 3.61 }],
     final: [
-      { "-3": 0, "0": 0, "1": 2.56, "3": 2.56, "4": 2.56, "7": 2.56 },
-      { "-3": 3.22, "0": 0, "1": 3.22, "3": 3.22, "4": 3.22, "7": 3.22 },
-      { "-3": 3.22, "0": 0, "1": 3.22, "3": 3.22, "4": 3.22, "7": 3.22 },
-      { "-3": 3.22, "0": 0, "1": 3.22, "3": 3.22, "4": 3.22, "7": 3.22 },
-      { "-3": 3.22, "0": 0, "1": 3.22, "3": 3.22, "4": 3.22, "7": 3.22 }],
-    recite: { "-3": 6.03, "0": 1.27, "1": 2.53, "3": 0, "4": 0.63, "7": 4.42 },
+      { "-3": 0, "0": 0, "1": 2.56, "2": 2.56, "3": 2.56, "4": 2.56, "6": 2.56, "7": 2.56 },
+      { "-3": 3.22, "0": 0, "1": 3.22, "2": 3.22, "3": 3.22, "4": 3.22, "6": 3.22, "7": 3.22 },
+      { "-3": 3.22, "0": 0, "1": 3.22, "2": 3.22, "3": 3.22, "4": 3.22, "6": 3.22, "7": 3.22 },
+      { "-3": 3.22, "0": 0, "1": 3.22, "2": 3.22, "3": 3.22, "4": 3.22, "6": 3.22, "7": 3.22 },
+      { "-3": 3.22, "0": 0, "1": 3.22, "2": 3.22, "3": 3.22, "4": 3.22, "6": 3.22, "7": 3.22 }],
+    recite: { "-3": 6.03, "0": 1.27, "1": 2.53, "2": 4.42, "3": 0, "4": 0.63, "6": 4.42, "7": 4.42 },
+    last: { "-3": 0, "0": 2.56, "1": 2.56, "2": 2.56, "3": 2.56, "4": 2.56, "6": 2.56, "7": 2.56 },
     unseen: 6.03 },
-  weights: { climax: 1.13, "contrary-after-leap": 1.12, formula: 0.75, hover: 0.06, "leap-after-leap": 0, "leap-size": 3.09, "line-end": 0.97,
-    melisma: 3.2, memory: 0.46, novelty: 0.08, open: 1.03, repeat: 0, return: 0.38, sequence: 0.55, "step-back": 0.24 } };
+  weights: { climax: 1.28, "contrary-after-leap": 1, formula: 0.76, hover: 0.02, "leap-after-leap": 0, "leap-size": 3.17, melisma: 3.57, memory: 0.09, novelty: 0.24, open: 0.58, ornament: 0.51, repeat: 0, return: 0.07, sequence: 0.72, "step-back": 0.34 } };
 
 export default { NEMBUTSU_WASAN, asPiece, asVerse, verseRole, WASAN };

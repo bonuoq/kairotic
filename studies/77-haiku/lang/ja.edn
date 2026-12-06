@@ -67,7 +67,9 @@
  ;; (shi ɕi, chi tɕi, tsu tsɯ, fu ɸɯ, hi çi, ji dʑi); dz and dʑ are fricatives within a word (z ʑ); the moraic
  ;; nasal N takes the place of what follows (m before p b m, n before t d n r and the like, ŋ before k g, ɴ before a
  ;; vowel or a pause); Q, the first half of a geminate, holds the next consonant — a fricative sounding, a stop or an
- ;; affricate its closure, "_", silence —; R holds the vowel before it.
+ ;; affricate its closure, "_", silence —; R holds the vowel before it. As sung (6 Dec): g within a word is the nasal
+ ;; ŋ (bidakuon); i and u between voiceless consonants, and u after one before a pause (desu), are devoiced,
+ ;; whispered (i̥ ɯ̥).
  :phonemes
  {:tokyo {:vowels {"a" "a" "i" "i" "u" "ɯ" "e" "e" "o" "o"}
           :onsets {"k" ["k"] "g" ["g"] "s" ["s"] "z" ["dz"] "t" ["t"] "d" ["d"] "n" ["n"] "h" ["h"] "b" ["b"]
@@ -76,9 +78,10 @@
                    "py" ["p" "j"] "my" ["m" "j"] "ry" ["ɾ" "j"]}
           :before-vowel {"s" {"i" ["ɕ"]} "z" {"i" ["dʑ"]} "t" {"i" ["tɕ"] "u" ["ts"]} "d" {"i" ["dʑ"] "u" ["dz"]}
                          "h" {"i" ["ç"] "u" ["ɸ"]}}
-          :within-word {"dz" "z" "dʑ" "ʑ"}
+          :within-word {"dz" "z" "dʑ" "ʑ" "g" "ŋ"}
           :N {:as "ɴ" :before {"m" #{"p" "b" "m"} "n" #{"t" "d" "n" "ts" "dz" "tɕ" "dʑ" "ɾ" "z" "ʑ"} "ŋ" #{"k" "g"}}}
-          :Q {:closure "_"}}}
+          :Q {:closure "_"}
+          :devoice {:vowels {"i" "i̥" "ɯ" "ɯ̥"} :voiceless #{"k" "s" "t" "h" "p" "ɕ" "tɕ" "ts" "ɸ" "ç" "_"} :before-pause #{"ɯ"}}}}
 
  ;; ─── weight: every mora one ───
  :weight {:kind :morae :beats {:mora 1}}

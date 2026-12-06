@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Study 77 · haiku: the decisions of 6 Dec** (#536). A line of a Japanese scale ends on a nuclear tone, now a hard
+  rule (aoidos's `nuclear-end`; the haiku's melodies: in 4,388,385,324, min'yō 15,625,192,758, ritsu 11,916,718,030,
+  ryūkyū 5,820,899,770). A Japanese scale may carry the wasan's ornaments (`ornaments`: a tone below a nuclear tone
+  where the scale has no note, rising back to it — rule `ornament`, cost `ornament`). `holdLast`: a poem's last
+  syllable held through the rests after it. The formula learns where the melody comes to rest (`last`). `WASAN` with
+  all of it: its six Cs and Gs now sung, ending on the E below; the haiku in the wasan style ends with its last mora
+  held, falling A–E. Sung pronunciation in `ja.edn`: g within a word the nasal ŋ (bidakuon), i and u devoiced between
+  voiceless consonants and u before a pause (i̥ ɯ̥, new in Study 75's `ipa.edn`).
 - **Study 76: `bachReadKeys`, and the screen's noise** (#353). `realize.mjs`'s `bachReadKeys(phrase, r)`: Bach's
   keys, quarter by quarter, as the bridge reads them in his own bass (`underBridge`'s `read`), in the form
   `realize`'s `keysGiven` takes — the oracle "his key plan given". `screen.mjs` notes its noise: about 5 points between

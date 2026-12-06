@@ -251,7 +251,9 @@ window.addEventListener("DOMContentLoaded", function () {
 (defn japanese? [] (= (val-of "sys") "japanese"))
 ;; (a system in cents: a Greek tonos or a Japanese scale — its pitches written as MIDI numbers with their cents)
 (defn cents? [] (or (greek?) (japanese?)))
-(defn japanese-system [] (.system JA #js {:scale (val-of "jscale") :tonic (val-of "jtonic") :tuning (val-of "jtuning")}))
+;; (the wasan style's scale has its ornaments: C and G, a tone below the nuclear tones, rising back to them)
+(defn japanese-system [] (.system JA #js {:scale (val-of "jscale") :tonic (val-of "jtonic") :tuning (val-of "jtuning")
+                                          :ornaments (and (ja?) (= (val-of "style") "wasan"))}))
 (defn greek-spec [] {:tonos (val-of "tonos") :genera (str/split (val-of "genus") #" ") :shade (val-of "shade")})
 
 (defn spec []
@@ -264,7 +266,8 @@ window.addEventListener("DOMContentLoaded", function () {
                (ja?) (assoc :prosody (.-prosody JA))
                (= (val-of "style") "greek") (assoc :style "greek")
                ;; (the wasan style: its rules, its formula and its weights — Study 77's, learned from the Nembutsu Wasan)
-               (and (ja?) (= (val-of "style") "wasan")) (assoc :style (.-wasan JA) :ambitus [-4 7])
+               ;; (its own melismas — up to five notes, the final fall — and its last mora held: the page's limit set aside)
+               (and (ja?) (= (val-of "style") "wasan")) (-> (assoc :style (.-wasan JA) :ambitus [-4 7]) (dissoc :melisma))
                (= form "canon") (assoc :k (js/Number (val-of "k")) :d (js/Number (val-of "d")) :imitation (js/Number (val-of "imitation")))
                (#{"heterophony" "drone" "ison" "over" "bass"} form) (assoc :practice form)))))
 
