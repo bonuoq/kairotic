@@ -10,6 +10,13 @@
   all of it: its six Cs and Gs now sung, ending on the E below; the haiku in the wasan style ends with its last mora
   held, falling A–E. Sung pronunciation in `ja.edn`: g within a word the nasal ŋ (bidakuon), i and u devoiced between
   voiceless consonants and u before a pause (i̥ ɯ̥, new in Study 75's `ipa.edn`).
+- **The bass's moves matched with its heights** (#353; step 2). Study 63's `under.mjs`: `UNDER_MOVES` (`mstep`,
+  `third`, `wide`), moment-matched jointly with the height bands on the tuning chorales (exact expectations), on by
+  default in the continuo mode; `UNDER_HEIGHT` re-matched with them. With the heights alone the bridge's 3rds had
+  fallen to 19.4 % of moves; now 24.3 % (Bach 25.3), steps 39.3 (40.1), wider 23.6 (23.8), heights as before. Study
+  76's screen (150 held out, seeds 300 / 1300): before #601 75.2 / 80.0 %, with #601 82.4 / 82.9, now 77.6 / 78.4; the
+  bass's bits 3.80 → 3.69 / 3.65 a note (Bach 2.82). Cadences 1.23 → 1.16 bits under Bach's table, his own 109 → 111
+  of 150 (seed 7933). Study 76's copy synced.
 - **Study 76: `bachReadKeys`, and the screen's noise** (#353). `realize.mjs`'s `bachReadKeys(phrase, r)`: Bach's
   keys, quarter by quarter, as the bridge reads them in his own bass (`underBridge`'s `read`), in the form
   `realize`'s `keysGiven` takes — the oracle "his key plan given". `screen.mjs` notes its noise: about 5 points between

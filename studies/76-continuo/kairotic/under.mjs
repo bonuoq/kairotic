@@ -173,10 +173,14 @@ export const UNDER_RANGE = [36, 64];
 /** The bass's height, in seven bands (MIDI: ≤ 40, 41–44, 45–48, 49–52, 53–56, 57–60, ≥ 61), each a weight of its own
  *  (`height0` … `height6`, 0 by default): the hard range stays, so a high bass stays possible, as rare as Bach makes it. */
 export const HEIGHT_BANDS = [40, 44, 48, 52, 56, 60];
-/** The bands' weights, moment-matched on the tuning chorales (≡ 1 mod 5, the model's exact expectations, damped): the
- *  bass in each band as often as Bach's, 1.9 / 8.5 / 25.3 / 32.5 / 21.2 / 10.0 / 0.6 % of quarters. On by default in the
+/** The bands' weights, moment-matched on the tuning chorales (≡ 1 mod 5, the model's exact expectations, damped; jointly with
+ *  `UNDER_MOVES`): the bass in each band as often as Bach's, 1.9 / 8.5 / 25.3 / 32.5 / 21.2 / 10.0 / 0.6 % of quarters. On by default in the
  *  continuo mode. */
-export const UNDER_HEIGHT = { height0: 0.59, height1: 0.08, height2: -0.05, height3: -0.12, height4: -0.1, height5: 0.1, height6: 0.97 };
+export const UNDER_HEIGHT = { height0: 0.642, height1: 0.029, height2: -0.043, height3: -0.108, height4: -0.11, height5: 0.086, height6: 1.062 };
+/** The bass's moves by size (`mstep` 1–2 semitones, `third` 3–4, `wide` more; held is the rest), matched jointly with
+ *  the heights on the tuning chorales (exact expectations, damped): Bach's 40.1 / 25.3 / 23.8 % of moves. With the
+ *  heights alone the bridge's 3rds had fallen to 19.4 %. On by default in the continuo mode. */
+export const UNDER_MOVES = { mstep: -0.023, third: -0.351, wide: 0.068 };
 export const heightBand = (b) => { let i = 0; while (i < HEIGHT_BANDS.length && b > HEIGHT_BANDS[i]) i++; return i; };
 export const UNDER_VARIANTS = [{ name: "all" }, { name: "no-functions", functions: 0 }, { name: "no-keys", keys: false }, { name: "no-economy", economy: 0 }];
 
@@ -306,7 +310,7 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
     };
   };
   const CC = continuo ? continuoCosters(continuo) : null, KC = CC ? { major: kindOfTable("major"), minor: kindOfTable("minor") } : null;
-  if (CC) Object.assign(W, { chord: 0.6, kind: 1, vertical: 0.4, pair: 0.6, leap: 3, cadence: 0.7, cadenceSteps: 0.5, sameChord: 1, dissonance: 1, follow: 0.7, ...UNDER_HEIGHT, ...weights });
+  if (CC) Object.assign(W, { chord: 0.6, kind: 1, vertical: 0.4, pair: 0.6, leap: 3, cadence: 0.7, cadenceSteps: 0.5, sameChord: 1, dissonance: 1, follow: 0.7, ...UNDER_HEIGHT, ...UNDER_MOVES, ...weights });
   // (every cost is a weight times what it weighs: `ac` adds one, and — learning — also notes what it weighed, so the
   // weights can be learnt from Bach's bass: d(−ln P)/dW = what each weighs under his bass less what it weighs in all)
   let REC = null;
