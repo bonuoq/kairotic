@@ -105,10 +105,10 @@ try {
   // Japanese (Study 77's engine): Bashō's haiku, read in Bekku's slots, sung in the in scale on E by pure fifths
   P.greek(false);
   P.set("haiku", "melody");
-  await wait(() => total() === "11,702,605,049" && status() === "sung");
+  await wait(() => total() === "4,388,385,324" && status() === "sung");
   const qty = [...d.querySelectorAll("#sheet text.qty")].map((t) => t.textContent).join(" ");
-  is("Japanese: the haiku in Bekku's slots, in the in scale on E by pure fifths — 11,702,605,049 melodies, its 17 morae with their pitch (H, L, ꜜ the kernel), every rule kept",
-     total() === "11,702,605,049" && P.language() === "ja" && d.getElementById("sys").value === "japanese" && d.querySelectorAll("#scansion .ln").length === 3 &&
+  is("Japanese: the haiku in Bekku's slots, in the in scale on E by pure fifths — 4,388,385,324 melodies, its 17 morae with their pitch (H, L, ꜜ the kernel), every rule kept",
+     total() === "4,388,385,324" && P.language() === "ja" && d.getElementById("sys").value === "japanese" && d.querySelectorAll("#scansion .ln").length === 3 &&
      d.querySelectorAll("#sheet text.syl").length === 17 && qty.startsWith("L H H H H") && qty.includes("Hꜜ") && /✓ every rule kept/.test(report()) && /the kernel the word's highest/.test(report()));
   // Bekku's rests in time: the sheet three bars of eight slots (17 morae and 7 rests), the line ends after the rests;
   // the export with the rests (a quarter and an eighth after ya and after to, an eighth after mu)
@@ -135,11 +135,12 @@ try {
   let firsts = [];
   const wasanNow = () => {
     firsts = [...P.lyricNotes()].filter((n) => n.first).map((n) => P.midiOf(n.code));
-    return total() === "2,632,874,521,104" && status() === "sung" && d.getElementById("jscale").value === "yo" && d.getElementById("jtonic").value === "A" &&
-      /✓ every rule kept/.test(report()) && firsts.map(Math.round).join(" ") === "62 62 62 64 57 57 62 62 62 62 62 57 57 57 57 57 57";
+    return total() === "93,861,101,634,304" && status() === "sung" && d.getElementById("jscale").value === "yo" && d.getElementById("jtonic").value === "A" &&
+      /✓ every rule kept/.test(report()) && firsts.map(Math.round).join(" ") === "62 62 62 64 57 57 62 62 62 62 62 57 57 57 57 57 57" &&
+      [...P.lyricNotes()].map((n) => Math.round(P.midiOf(n.code))).at(-1) === 52;
   };
   const wasanOk = await wait(wasanNow);
-  is("... in the wasan style: ritsu (yo) on A, 2,632,874,521,104 melodies; its best recites on D, each line ending on A — D D D E A · A D D D D D A · A A A A A; every rule kept" +
+  is("... in the wasan style: ritsu (yo) on A, 93,861,101,634,304 melodies; its best recites on D, each line ending on A — D D D E A · A D D D D D A · A A A A A, its last mora held and falling to E; every rule kept" +
      (wasanOk ? "" : ` [${total()} · ${status()} · ${d.getElementById("jscale").value} on ${d.getElementById("jtonic").value} · ${firsts.map(Math.round).join(" ")} · ${report().slice(0, 80)}]`), wasanOk);
   d.getElementById("style").value = "engine"; d.getElementById("temp").value = temp0;
   P.set("odyssey", "melody");

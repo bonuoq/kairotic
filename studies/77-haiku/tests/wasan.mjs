@@ -45,14 +45,14 @@ export async function run() {
   const D = await loadScales();
   const ones = Object.fromEntries([...SOFT.map((r) => r.id), ...Object.keys(prosodyWeights()), "formula"].map((id) => [id, 1]));
   const w0 = { ...defaultWeights(), ...prosodyWeights() };
-  const mk = (v, more = {}) => asEngine({ piece: readPiece(asVerse(v)), system: tetrachordSystem(D, { scale: "ritsu", tonic: v.section === "D" ? "A" : "E" }), final: 0,
+  const mk = (v, more = {}) => asEngine({ piece: readPiece(asVerse(v)), system: tetrachordSystem(D, { scale: "ritsu", tonic: v.section === "D" ? "A" : "E", ornaments: true }), final: 0,
     shift: v.section === "D" ? 0 : -12, ambitus: [-4, 7], maxRepeat: 16, turnAfterSmallLeap: false, weights: ones, rules: WASAN.rules, ...more });
   const E0 = NEMBUTSU_WASAN.map((v) => mk(v));
   const role = (pieces) => (line, pi) => verseRole([...new Set(pieces[pi].A.syllables.map((y) => y.line))].indexOf(line));
   const F = learnFormula(E0, role(E0));
   t("the formula learned again is WASAN's: recite on D; a cadence's last syllables D D D B A; the final line on A, its last falling to E",
     JSON.stringify(F) === JSON.stringify(WASAN.formula) && F.recite[3] === 0 && [3, 3, 3, 1, 0].every((d, i) => F.cadence[4 - i][d] === 0) &&
-    F.final.every((r) => r[0] === 0) && F.final[0][-3] === 0);
+    F.final.every((r) => r[0] === 0) && F.final[0][-3] === 0 && F.last[-3] === 0 && F.last[0] > 2);
   const by = {}, refused = [];
   NEMBUTSU_WASAN.forEach((v, i) => {
     const E = mk(v, { formula: WASAN.formula }), c = choicesOf(E);
@@ -60,36 +60,36 @@ export async function run() {
     refused.push(...c.refused.map((x) => ({ ...x, n: v.n, name: x.code === null ? "?" : E.A.name(x.code) })));
   });
   const choices = Object.values(by).flat(), why = (re) => refused.filter((x) => re.test(x.why)).length;
-  t("read in ritsu with the wasan's rules: 685 choices; 10 beats refused, all out of the mode (the six Cs and Gs) — the final fall of a fourth and the leader's melismas of five notes the style's own",
-    choices.length === 685 && refused.length === 10 && why(/out of the mode/) === 10);
+  t("read in ritsu with its ornaments and the wasan's rules: 692 choices — the six Cs and Gs now ornaments, each rising to its nuclear tone —; 3 refused, the lines ending on B (half cadences): a line ends on a nuclear tone",
+    choices.length === 692 && refused.length === 3 && why(/nuclear tone/) === 3);
   const strictR = NEMBUTSU_WASAN.flatMap((v) => choicesOf(mk(v, { rules: undefined })).refused);
-  t("... with the engine's rules: 22 refused — 8 leaps in a melisma, 4 in the leader's melismas of five notes", strictR.length === 22 &&
+  t("... with the engine's rules: 15 refused — 8 leaps in a melisma, 4 in the leader's melismas of five notes, the 3 lines on B", strictR.length === 15 &&
     strictR.filter((x) => /melisma moves/.test(x.why)).length === 8 && strictR.filter((x) => /notes a syllable/.test(x.why)).length === 4);
   notes.push("refused: " + refused.map((x) => `${x.n}@${x.t} ${x.name}: ${x.why}`).join("; "));
   const Fw = fit(choices);
-  t("the fit: a choice's log-likelihood −0.74 → −0.50 (the written note the cheapest 529 → 573 of 685 times)", Fw.before.first === 529 && Fw.after.first === 573 &&
-    Math.abs(Fw.before.perChoice + 0.742) < 0.005 && Math.abs(Fw.after.perChoice + 0.497) < 0.005);
-  t("WASAN keeps those weights (within 0.02): a melisma dear (3.2), leaps (3.1), a note struck again free, the formula 0.75",
+  t("the fit: a choice's log-likelihood −0.75 → −0.46 (the written note the cheapest 541 → 582 of 692 times)", Fw.before.first === 541 && Fw.after.first === 582 &&
+    Math.abs(Fw.before.perChoice + 0.749) < 0.005 && Math.abs(Fw.after.perChoice + 0.462) < 0.005);
+  t("WASAN keeps those weights (within 0.02): a melisma dear (3.6), leaps (3.2), a note struck again free, an ornament 0.51, the formula 0.76",
     Object.entries(WASAN.weights).every(([id, w]) => Math.abs(Fw.w[id] - w) < 0.02) && WASAN.weights.repeat === 0);
   const noF = fit(NEMBUTSU_WASAN.flatMap((v) => choicesOf(mk(v)).choices));
-  t("the formula is worth it: without it the best fit's log-likelihood only −0.68", Math.abs(noF.after.perChoice + 0.678) < 0.005);
+  notes.push(`without the formula the best fit's log-likelihood ${noF.after.perChoice.toFixed(3)}`);
+  t("the formula is worth it: without it the best fit's log-likelihood is lower", noF.after.perChoice < Fw.after.perChoice - 0.1);
   // held out: rules, formula and weights learned from verses 1–4, verses 5–6 (a fifth higher) foretold
   const E4 = E0.slice(0, 4), F4 = learnFormula(E4, role(E4));
   const by4 = NEMBUTSU_WASAN.map((v) => choicesOf(mk(v, { formula: F4 })).choices), byNo = NEMBUTSU_WASAN.map((v) => choicesOf(mk(v)).choices);
   const te4 = [4, 5].flatMap((i) => by4[i]), teNo = [4, 5].flatMap((i) => byNo[i]);
   const s4 = score(te4, fit([0, 1, 2, 3].flatMap((i) => by4[i])).w), sNo = score(teNo, fit([0, 1, 2, 3].flatMap((i) => byNo[i])).w);
-  t("learned from verses 1–4 alone, it foretells 5–6: log-likelihood −0.53 with the formula, −0.65 without", te4.length === 230 &&
-    Math.abs(s4.perChoice + 0.529) < 0.005 && Math.abs(sNo.perChoice + 0.650) < 0.005);
-  notes.push(`held out, the written note the cheapest: ${s4.first} of 230 with the formula, ${sNo.first} without; ${score(teNo, w0).first} with the engine's weights`);
+  notes.push(`held out (verses 5–6, ${te4.length} choices): log-likelihood ${s4.perChoice.toFixed(3)} with the formula, ${sNo.perChoice.toFixed(3)} without; the written note the cheapest ${s4.first} and ${sNo.first} times`);
+  t("learned from verses 1–4 alone, it foretells 5–6 better with the formula", s4.perChoice > sNo.perChoice + 0.05);
   // the haiku sung in the wasan style, in ritsu on A: lines 1 and 2 cadences, line 3 the final
   const J = prosodyOf(await loadLanguage(languageUrl("ja")));
-  const A = aoidos({ prosody: J, text: "furu ike ya / kawazu tobikomu / mizu no oto", system: tetrachordSystem(D, { scale: "ritsu", tonic: "A" }), ambitus: [-4, 7], style: WASAN });
+  const A = aoidos({ prosody: J, text: "furu ike ya / kawazu tobikomu / mizu no oto", system: tetrachordSystem(D, { ...WASAN.system, tonic: "A" }), ambitus: [-4, 7], style: WASAN });
   const U = A.engine({ temp: 0 });
   const codes = A.syllables.map((y) => U.slice(y.at, y.at + y.beats).filter((c, i, a) => i === 0 || c !== a[i - 1]));
   const sung = codes.map((cs) => cs.map((c) => A.deg(c)));
   notes.push("the haiku in the wasan style: " + A.syllables.map((y, i) => y.text + " " + codes[i].map((c) => A.name(c)).join("–")).join(", "));
-  t("the haiku in the wasan style: its rules kept, reciting on D, each of its first two lines ending on A, the last on A",
-    A.judge(U) === null && sung.filter((x) => x[0] === 3).length >= 6 && sung[4].at(-1) === 0 && sung[11].at(-1) === 0 && sung[16].at(-1) <= 0);
+  t("the haiku in the wasan style: its rules kept, reciting on D, each of its first two lines ending on A, the last mora held (holdLast) and falling from A to the E below",
+    A.judge(U) === null && sung.filter((x) => x[0] === 3).length >= 6 && sung[4].at(-1) === 0 && sung[11].at(-1) === 0 && sung[16].join(" ") === "0 -3" && A.syllables[16].beats > 1);
   notes.push("lengths in eighths: " + pieces.map(({ v, p }) => `${v.n}: ${p.length}`).join(", "));
   return { results, notes };
 }

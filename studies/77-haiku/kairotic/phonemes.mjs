@@ -4,7 +4,8 @@
 // voice takes them from a language whose own engine reads them. The rules are the language file's :phonemes: a
 // mora's onset and vowel, what changes before i and u, what softens within a word, and the special morae — N the
 // moraic nasal, taking the place of what follows; Q holding the next consonant (a fricative sounding, a stop's
-// closure silent); R holding the vowel before it.
+// closure silent); R holding the vowel before it; and as sung, g within a word nasal (ŋ) and a high vowel between
+// voiceless consonants devoiced (:devoice).
 
 const STOPS = new Set(["p", "b", "t", "d", "k", "g", "ts", "dz", "tɕ", "dʑ"]);
 
@@ -27,6 +28,16 @@ export function moraPhonemes(units, pron) {
       const as = next && Object.entries(P.N.before).find(([, set]) => [].concat(set).includes(next));
       m.nucleus = [as ? as[0] : P.N.as];
     } else if (m.kind === "Q") m.nucleus = [!next || STOPS.has(next) ? P.Q.closure : next];
+  });
+  // as sung: a high vowel between voiceless consonants, or after one before a pause, devoiced (:devoice)
+  const DV = P.devoice;
+  if (DV) out.forEach((m, k) => {
+    const v = m.nucleus[0], dv = DV.vowels[v], voiceless = (p) => DV.voiceless.includes ? DV.voiceless.includes(p) : DV.voiceless.has(p);
+    if (!dv || m.kind === "R" || m.nucleus.length !== 1 || !m.onset.length || !m.onset.every(voiceless)) return;
+    const nx = out[k + 1], atPause = !nx || units[k].pause || units[k].cut;
+    const nextOn = nx && !atPause ? (nx.onset[0] || (nx.kind === "Q" ? nx.nucleus[0] : null)) : null;
+    const bp = DV["before-pause"], beforePause = atPause && bp && (bp === true || (bp.includes ? bp.includes(v) : bp.has(v)));
+    if ((nextOn && voiceless(nextOn)) || beforePause) m.nucleus = [dv];
   });
   return out.map(({ kind, ...m }) => m);
 }

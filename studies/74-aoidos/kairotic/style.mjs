@@ -107,11 +107,12 @@ export function fit(choices, { w0 = { ...defaultWeights(), ...prosodyWeights() }
  * A style's formula from its corpus: where its lines' last syllables go. engines: asEngine's {A, U} for each piece;
  * role(line, piece): "cadence", "final" or null (the line not counted for the formula, only for the recitation);
  * K: how many syllables from a line's end are the cadence's. Each beat's degree (from the final) counted by the role
- * and its syllable's place from the line's end (0 the last), or else as the reciting tone; the cost of a degree,
+ * and its syllable's place from the line's end (0 the last), or else as the reciting tone, and the piece's very last
+ * beat apart (last: where the melody comes to rest); the cost of a degree,
  * −log of its share (add-α), the likeliest 0; a degree never heard, unseen.
  */
 export function learnFormula(engines, role, { K = 5, alpha = 0.5 } = {}) {
-  const counts = { cadence: Array.from({ length: K }, () => ({})), final: Array.from({ length: K }, () => ({})), recite: {} }, all = new Set();
+  const counts = { cadence: Array.from({ length: K }, () => ({})), final: Array.from({ length: K }, () => ({})), recite: {}, last: {} }, all = new Set();
   engines.forEach(({ A, U }, pi) => {
     const Y = A.syllables;
     Y.forEach((y, s) => {
@@ -122,6 +123,7 @@ export function learnFormula(engines, role, { K = 5, alpha = 0.5 } = {}) {
         const d = A.deg(U[t]); all.add(d);
         const row = k < K ? (r ? counts[r][k] : null) : counts.recite;
         if (row) row[d] = (row[d] || 0) + 1;
+        if (t === U.length - 1) counts.last[d] = (counts.last[d] || 0) + 1;
       }
     });
   });
@@ -134,7 +136,7 @@ export function learnFormula(engines, role, { K = 5, alpha = 0.5 } = {}) {
     return c;
   };
   const unseenOf = (rows) => Math.max(...rows.flatMap((r) => Object.values(r)));
-  const out = { cadence: counts.cadence.map(costs), final: counts.final.map(costs), recite: costs(counts.recite) };
+  const out = { cadence: counts.cadence.map(costs), final: counts.final.map(costs), recite: costs(counts.recite), last: costs(counts.last) };
   out.unseen = +unseenOf([...out.cadence, ...out.final, out.recite]).toFixed(2);
   return out;
 }
