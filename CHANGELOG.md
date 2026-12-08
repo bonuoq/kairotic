@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **The soprano's 7th and the strong passing 7th, at Bach's rates** (#353; step 3). Study 63's `under.mjs`: a new 7th
+  where the soprano itself is the 7th is weighed by whether the soprano then falls a step (`sevSopRes`, `sevSopFree`);
+  with `sevStepS`, moment-matched on the tuning chorales to Bach's 0.10 / 0.05 / 0.10 a phrase and on by default in
+  the continuo mode (`UNDER_SEVENTHS`). New `tools/sevenths-sounded.mjs`: the 7ths asked and sounded by class, against
+  his. Held out (150 phrases, through Study 76's `realize`): the soprano's unresolved 7ths 30 → 3 (Bach 9), resolved
+  23 → 14 (20), the strong passing 7ths sounded 9 → 6 (6); all 7ths sounded 0.96 → 0.75 a phrase (Bach 1.05), the
+  held ones the voices drop half of (33 of 65). The screen 79.6 / 77.8 % (seeds 300 / 1300; before, 77.6 / 78.4).
+  Cadences 1.16 → 1.28 / 1.22 bits, his own 111 → 103 / 113 of 150 (seeds 7933 / 7932). Study 76's copy synced.
 - **Study 77 · haiku: the decisions of 6 Dec** (#536). A line of a Japanese scale ends on a nuclear tone, now a hard
   rule (aoidos's `nuclear-end`; the haiku's melodies: in 4,388,385,324, min'yō 15,625,192,758, ritsu 11,916,718,030,
   ryūkyū 5,820,899,770). A Japanese scale may carry the wasan's ornaments (`ornaments`: a tone below a nuclear tone
