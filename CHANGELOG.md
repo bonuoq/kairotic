@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Study 71 · blind: deck-heard** (#353), fixed before it is heard: the three changes matched to Bach since the
+  cadence deck (#601 the bass's height, #604 its moves, #606 the soprano's 7th) against the engine as it was for
+  deck-cadence — the same code with their weights at 0, which realizes note for note as it did (checked on 12 phrases).
+  `continuo-before` and `continuo`, 30 each (seed 606), 10 Bach–Bach and 4 engine–engine pairs a session (`controlsPer`);
+  the page offers it and a session of 30 a variant. New Study 76 `tools/dropped-sevenths.mjs` (step 4, measuring only):
+  of the held and weak passing 7ths the bridge asks and the voices drop, whether a live voicing could have kept them,
+  and which of bach-4's costs chose the other.
+
 - **The soprano's 7th and the strong passing 7th, at Bach's rates** (#353; step 3). Study 63's `under.mjs`: a new 7th
   where the soprano itself is the 7th is weighed by whether the soprano then falls a step (`sevSopRes`, `sevSopFree`);
   with `sevStepS`, moment-matched on the tuning chorales to Bach's 0.10 / 0.05 / 0.10 a phrase and on by default in
