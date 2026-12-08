@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Study 76 · `tools/failures.mjs`** (#353; measuring only): which rule ends a phrase the voices cannot realize — at
+  the first unit no state reaches, over every state that reached the one before, the voice left with no note or the
+  rule between the voices that refuses every tuple (the voices' `deadEnd()` counts every code of every voice from one
+  state, so its reason is mostly "not a note of the key" or "a leap wider than the octave", not the binding one) —, and
+  how many phrases realize within k draws. `realize`'s probe also sees a bass with no inner voices.
+
 - **Study 71 · blind: deck-heard** (#353), fixed before it is heard: the three changes matched to Bach since the
   cadence deck (#601 the bass's height, #604 its moves, #606 the soprano's 7th) against the engine as it was for
   deck-cadence — the same code with their weights at 0, which realizes note for note as it did (checked on 12 phrases).
