@@ -136,7 +136,7 @@ export function realizeOnBach(phrase, { r = Math.random, temp = 1, weight = 8, s
 
 // (the inner voices over a bass of notes {midi, units, strong, key, fig?, pcs?}: bach-4, the chords a wish)
 // (probe: (ob, W) → anything, kept as out.probe — a look at the voices' engine after its draw, e.g. which tones asked it
-// could have sounded; tools/dropped.mjs)
+// could have sounded; tools/dropped.mjs) — and, with W null, on a bass with no inner voices (tools/failures.mjs)
 function voicesOver(phrase, bass, B, out, { r, temp, weight, style, probe = null }) {
   const S = phrase.satb.map((c) => c[0]), n = S.length, sop = [];
   S.forEach((m, t) => sop.push({ midi: m, ...(phrase.names ? { name: phrase.names[t][0] } : {}), units: 1, strong: [!!phrase.strong[t]] }));
@@ -144,7 +144,7 @@ function voicesOver(phrase, bass, B, out, { r, temp, weight, style, probe = null
   try { ob = fromOuter({ bass, soprano: sop, key: keyText(phrase.key), figuresWeight: weight, ...(style ? { style } : {}) }); } catch (e) { return { ...out, fail: e.message || String(e) }; }
   if (ob.count() === 0n) {
     const dd = ob.deadEnd ? ob.deadEnd() : null, top = dd && dd.reasons ? dd.reasons.filter(([w]) => w !== "the soprano is given")[0] : null;
-    return { ...out, fail: dd ? `no inner voices: quarter ${dd.unit + 1}${top ? `, ${top[0]}` : ""}` : "no inner voices" };
+    return { ...out, fail: dd ? `no inner voices: quarter ${dd.unit + 1}${top ? `, ${top[0]}` : ""}` : "no inner voices", ...(probe ? { probe: probe(ob, null) } : {}) };
   }
   const W = ob.engine({ temp, r });
   if (!W) return { ...out, fail: "no inner voices" };
