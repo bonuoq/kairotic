@@ -19,11 +19,11 @@
 // Writes studies/_shared/chorales/deck.json (adapted from phrases.json: CC BY-NC-SA 4.0).
 import { readFileSync, writeFileSync } from "node:fs";
 import { realize, realizeOnBach, eighthsOf, bestOf, isHeldOut, bachBassAt, bachCadenceAt } from "../../76-continuo/kairotic/realize.mjs";
-import { UNDER_CADENCE } from "../../76-continuo/kairotic/under.mjs";
+import { UNDER_CADENCE, UNDER_HEIGHT, UNDER_MOVES, UNDER_SEVENTHS } from "../../76-continuo/kairotic/under.mjs";
 import { rng, bachOf, twinOf } from "../kairotic/blind.mjs";
 import { fromOuter } from "../kairotic/rules.mjs";
 
-const per = +(process.argv[2] || 40), seed = +(process.argv[3] || 76), out = process.argv[4] || "studies/_shared/chorales/deck.json", set = process.argv[6] || "strategies", eighths = set === "eighths" || set === "ternary" || set === "best" || set === "both" || set === "lines" || set === "now" || set === "fixed" || set === "skeleton" || set === "judged" || set === "cadence", keep = process.argv[5] === "keep" || eighths;
+const per = +(process.argv[2] || 40), seed = +(process.argv[3] || 76), out = process.argv[4] || "studies/_shared/chorales/deck.json", set = process.argv[6] || "strategies", eighths = set === "eighths" || set === "ternary" || set === "best" || set === "both" || set === "lines" || set === "now" || set === "fixed" || set === "skeleton" || set === "judged" || set === "cadence" || set === "heard", keep = process.argv[5] === "keep" || eighths;
 
 // (Bach's phrase read in quarters by bach-4: the dissonance rule it breaks first, or null)
 const DISSONANCE = /dissonan|suspension|prepared|held into|resolves|7th|passes by step/;
@@ -35,6 +35,7 @@ export function unresolved(p) {
   const j = ob.judge({ soprano: p.satb.map((c, t) => ob.code(p.names[t][0], t)), alto: p.satb.map((c, t) => ob.code(p.names[t][1], t)), tenor: p.satb.map((c, t) => ob.code(p.names[t][2], t)) });
   return j !== null && DISSONANCE.test(String(j)) ? String(j) : null;
 }
+const BEFORE_601 = Object.fromEntries(Object.keys({ ...UNDER_HEIGHT, ...UNDER_MOVES, ...UNDER_SEVENTHS }).map((k) => [k, 0]));
 const P = JSON.parse(readFileSync("studies/_shared/chorales/phrases.json", "utf8"));
 const SETS = {
   strategies: { continuo: (p, r) => realize(p, { r }), "continuo-ends": (p, r) => realize(p, { r, ends: "bach" }),
@@ -109,6 +110,14 @@ const SETS = {
     "continuo-table": (p, r) => { const x = realize(p, { r, weights: { cadenceTable: UNDER_CADENCE } }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
     "cadence-given": (p, r) => { const x = realize(p, { r, ...bachCadenceAt(p) }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
   },
+  // (fixed before it is heard, #353: the three changes matched to Bach since the cadence deck — #601 the bass's height,
+  // #604 its moves, #606 the soprano's 7th and the strong passing 7th — against the engine as it was for deck-cadence:
+  // the same code with their weights at 0, which realizes note for note as it did on 4 December. 30 of each, the box on
+  // every trial; 10 Bach–Bach and 4 engine–engine pairs a session.)
+  heard: {
+    "continuo-before": (p, r) => { const x = realize(p, { r, weights: BEFORE_601 }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
+    continuo: (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
+  },
   judged: {
     "continuo-before": (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r, draws: 8, minorWeight: 0, bassWeight: 0 }).lines } : x; },
     continuo: (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
@@ -180,7 +189,7 @@ const deck = {
   license: P.license, seed, perVariant: per, kind: "continuo", set, eighths, drawn: new Date().toISOString().slice(0, 16) + "Z",
   variants: Object.keys(VARIANTS), trials, controls, tried, failures, unresolved: keep ? null : left,
   // (how many of each kind of control a session takes, where a deck says: the cadence deck's Bach–Bach pairs an arm)
-  ...(set === "cadence" ? { controlsPer: { "bach-bach": 20, "engine-engine": 4 } } : {}),
+  ...(set === "cadence" ? { controlsPer: { "bach-bach": 20, "engine-engine": 4 } } : set === "heard" ? { controlsPer: { "bach-bach": 10, "engine-engine": 4 } } : {}),
 };
 writeFileSync(out, JSON.stringify(deck));
 console.log(keep ? "unresolved phrases kept" : `${left.length} of ${candidates.length} phrases left out (a dissonance resolved only in the eighths)`);
