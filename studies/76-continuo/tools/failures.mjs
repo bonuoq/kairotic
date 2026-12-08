@@ -6,14 +6,18 @@
 // reasons the rules between the voices give the tuples of notes each voice allows. A state's reason is its commonest;
 // the phrase's, the commonest over its states.
 // node studies/76-continuo/tools/failures.mjs [phrases] [draws] [out.json]
-//   env SEEDS (per-phrase rng(seed + i), one per draw; default 300,1300,2300,3300,4300), SHARED (also one rng(SHARED)
+//   env IDS (only these phrases), SEEDS (per-phrase rng(seed + i), one per draw; default 300,1300,2300,3300,4300), SHARED (also one rng(SHARED)
 //   through the whole set, as dropped-sevenths.mjs's), WEIGHTS (the bridge's, JSON; default main's)
 import fs from "fs";
 import { realize, rng, isHeldOut } from "../kairotic/realize.mjs";
 const N = +(process.argv[2] || 150), K = +(process.argv[3] || 5), out = process.argv[4];
 const W = JSON.parse(process.env.WEIGHTS || "{}");
 const SEEDS = (process.env.SEEDS || "300,1300,2300,3300,4300").split(",").map(Number).slice(0, K);
-const P = JSON.parse(fs.readFileSync(new URL("../../_shared/chorales/phrases.json", import.meta.url), "utf8")).phrases.filter((p) => isHeldOut(p) && p.lines).slice(0, N);
+// (env IDS: only these phrases, each still drawn with its index among the held out — the screen's rng(seed + i))
+const ALL = JSON.parse(fs.readFileSync(new URL("../../_shared/chorales/phrases.json", import.meta.url), "utf8")).phrases.filter((p) => isHeldOut(p) && p.lines);
+ALL.forEach((p, i) => { p.i = i; });
+const IDS = process.env.IDS ? process.env.IDS.split(",") : null;
+const P = IDS ? ALL.filter((p) => IDS.includes(p.id)) : ALL.slice(0, N);
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const tonicPc = (k) => { const m = /^([A-G])([♭#b]*)/.exec(k); return (PC[m[1]] + [...m[2]].reduce((s, a) => s + (a === "#" ? 1 : -1), 0) + 12) % 12; };
 const MUTE = /^(not a note of|out of range|the soprano is given)/;
@@ -63,7 +67,7 @@ const res = { phrases: P.length, weights: W, draws: {}, within: null };
 const ok = P.map(() => 0);
 for (const seed of SEEDS) {
   const f = [];
-  P.forEach((p, i) => { const x = realize(p, { r: rng(seed + i), weights: W, probe }); if (x.satb) ok[i]++; else f.push(describe(p, x)); });
+  P.forEach((p, i) => { const x = realize(p, { r: rng(seed + p.i), weights: W, probe }); if (x.satb) ok[i]++; else f.push(describe(p, x)); });
   res.draws[`rng(${seed}+i)`] = f; console.error(`rng(${seed}+i): ${f.length} fail`);
   res.within = Object.fromEntries([1, 2, 3, 4, 5].filter((k) => k <= Object.keys(res.draws).length).map((k) => [k, null]));
   res.realizedIn = { any: ok.filter((v) => v > 0).length, all: ok.filter((v) => v === Object.keys(res.draws).length).length, none: ok.filter((v) => v === 0).length };
