@@ -180,6 +180,11 @@ export const UNDER_HEIGHT = { height0: 0.642, height1: 0.029, height2: -0.043, h
 /** The bass's moves by size (`mstep` 1–2 semitones, `third` 3–4, `wide` more; held is the rest), matched jointly with
  *  the heights on the tuning chorales (exact expectations, damped): Bach's 40.1 / 25.3 / 23.8 % of moves. With the
  *  heights alone the bridge's 3rds had fallen to 19.4 %. On by default in the continuo mode. */
+/** The 7ths the bridge asks too often (step 3): the soprano as the 7th, resolving by step down (`sevSopRes`) or not
+ *  (`sevSopFree`), and the passing 7th on a strong quarter (`sevStepS`), moment-matched on the tuning chorales (exact
+ *  expectations) to Bach's 0.10, 0.05 and 0.10 a phrase; the held and weak passing 7ths left free. On by default in
+ *  the continuo mode. */
+export const UNDER_SEVENTHS = { sevSopRes: 1.042, sevSopFree: 1.592, sevStepS: 1.187 };
 export const UNDER_MOVES = { mstep: -0.023, third: -0.351, wide: 0.068 };
 export const heightBand = (b) => { let i = 0; while (i < HEIGHT_BANDS.length && b > HEIGHT_BANDS[i]) i++; return i; };
 export const UNDER_VARIANTS = [{ name: "all" }, { name: "no-functions", functions: 0 }, { name: "no-keys", keys: false }, { name: "no-economy", economy: 0 }];
@@ -242,7 +247,7 @@ export const UNDER_HALFWAY = { chord: 0.676, kind: 1.1, vertical: 0.201, dissona
 export function underBridge({ soprano, key, strong = [], fermata = null, costs = null, continuo = null, weights = {}, variant = "all", temp = 1, min = 3, range = UNDER_RANGE, keysAt = null, bassAt = null, meter = null, learn = false }) {
   const V = typeof variant === "string" ? UNDER_VARIANTS.find((v) => v.name === variant) || UNDER_VARIANTS[0] : variant;
   const W = { chord: 0.7, vertical: 0.5, motion: 0.5, move: 1.2, held: 1, end: 1, endChord: 1, keys: 1, start: 1, functions: 3, sameChord: 0.7, leading: 2, economy: 1,
-              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, beat: 1, follow: 0, endCue: 2, cadenceTable: 0, mstep: 0, third: 0, wide: 0, par36: 0, sevHeld: 0, sevStepW: 0, sevStepS: 0, sevFree: 0, height0: 0, height1: 0, height2: 0, height3: 0, height4: 0, height5: 0, height6: 0, ...weights };
+              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, beat: 1, follow: 0, endCue: 2, cadenceTable: 0, mstep: 0, third: 0, wide: 0, par36: 0, sevHeld: 0, sevStepW: 0, sevStepS: 0, sevFree: 0, sevSopRes: 0, sevSopFree: 0, height0: 0, height1: 0, height2: 0, height3: 0, height4: 0, height5: 0, height6: 0, ...weights };
   if (V.functions === 0) { W.functions = 0; W.resolve = 0; }
   if (V.economy === 0) W.economy = 0;
   const tables = costs || UNDER_TABLES;
@@ -310,11 +315,11 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
     };
   };
   const CC = continuo ? continuoCosters(continuo) : null, KC = CC ? { major: kindOfTable("major"), minor: kindOfTable("minor") } : null;
-  if (CC) Object.assign(W, { chord: 0.6, kind: 1, vertical: 0.4, pair: 0.6, leap: 3, cadence: 0.7, cadenceSteps: 0.5, sameChord: 1, dissonance: 1, follow: 0.7, ...UNDER_HEIGHT, ...UNDER_MOVES, ...weights });
+  if (CC) Object.assign(W, { chord: 0.6, kind: 1, vertical: 0.4, pair: 0.6, leap: 3, cadence: 0.7, cadenceSteps: 0.5, sameChord: 1, dissonance: 1, follow: 0.7, ...UNDER_HEIGHT, ...UNDER_MOVES, ...UNDER_SEVENTHS, ...weights });
   // (every cost is a weight times what it weighs: `ac` adds one, and — learning — also notes what it weighed, so the
   // weights can be learnt from Bach's bass: d(−ln P)/dW = what each weighs under his bass less what it weighs in all)
   let REC = null;
-  const SEV = learn || !!(W.sevHeld || W.sevStepW || W.sevStepS || W.sevFree);
+  const SEV = learn || !!(W.sevHeld || W.sevStepW || W.sevStepS || W.sevFree || W.sevSopRes || W.sevSopFree);
   const HEIGHT = learn || [0, 1, 2, 3, 4, 5, 6].some((i) => W["height" + i]);
   const ac = (k, f) => { if (REC) REC[k] = (REC[k] || 0) + f; return W[k] * f; };
   const fer = Array.from({ length: n }, (_, t) => (fermata ? !!fermata[t] : t === n - 1));
@@ -476,8 +481,10 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
     // or the soprano ("held"); a step from one of them, on a weak or a strong quarter (a passing 7th); neither —, each
     // a weight of its own, 0 unless set: Bach's 7ths are held 69 %, passing on a weak quarter 23 %, on a strong 8 %)
     if (SEV && z.ch.seventh !== null && !(d === 0 && a.ch.root === z.ch.root && a.ch.kind === z.ch.kind)) {
-      const sv = z.ch.seventh, sp = mod(s0, 12), i = mod(sv - sp, 12);
-      if ((a.ch.mask >> sv) & 1 || i === 0) c += ac("sevHeld", 1);
+      const sv = z.ch.seventh, sp = mod(s0, 12), i = mod(sv - sp, 12), down = t + 1 < n ? s - soprano[t + 1] : 0;
+      // (the soprano itself is the 7th: it always sounds, and it resolves by step down or it does not — Bach's 69 %)
+      if (mod(s, 12) === sv) c += ac(down === 1 || down === 2 ? "sevSopRes" : "sevSopFree", 1);
+      else if ((a.ch.mask >> sv) & 1 || i === 0) c += ac("sevHeld", 1);
       else if ((a.ch.near >> sv) & 1 || i === 1 || i === 2 || i === 10 || i === 11) c += ac(strong[t] ? "sevStepS" : "sevStepW", 1);
       else c += ac("sevFree", 1);
     }
