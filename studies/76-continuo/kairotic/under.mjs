@@ -392,13 +392,15 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
     return c && z ? -Math.log(Math.min(c, z) / z) : Infinity;
   };
   const generic = (hi, lo, K) => { const g = (p) => { const x = mod(p - tonicPc(K), 12), sc = isMinor(K) ? MINOR : MAJOR; let i = 6; while (i > 0 && sc[i] > x) i--; return 7 * Math.floor((p - tonicPc(K)) / 12) + i; }; return mod(g(hi) - g(lo), 7) + 1; };
+  const SOP_KEY = soprano.map((m, t) => !!(OUT && OUT.inKey) && KEYS.some((k) => !(keysAt && keysAt[t] && keyName(k.key) !== keysAt[t]) && OUT.inKey(k.key, m)));
   const states = Array.from({ length: n }, (_, t) => {
     const s = soprano[t], out = [];
     const sm = smotion[t], canDis = DIS && sm && !fer[t] && ["suspension", "passing", "neighbour", "held"].includes(sm);
     KEYS.forEach((_, ki) => {
       if (keysAt && keysAt[t] && keyName(KEYS[ki].key) !== keysAt[t]) return;
-      // (step 3: a key that does not hold the soprano's own note is refused, by the voices' own test — `outer.inKey`)
-      if (OUT && OUT.inKey && !OUT.inKey(KEYS[ki].key, s)) return;
+      // (step 3: a key that does not hold the soprano's own note is refused, by the voices' own test — `outer.inKey` —
+      // where some key the unit may take holds it; with none (the no-keys variant, one key only), the unit is left as it was)
+      if (OUT && OUT.inKey && SOP_KEY[t] && !OUT.inKey(KEYS[ki].key, s)) return;
       const mode = isMinor(KEYS[ki].key) ? "minor" : "major";
       for (const inv of INV[mode]) {
         const ch = chordIn(ki, inv), tone = ch.pcs.has(mod(s, 12));

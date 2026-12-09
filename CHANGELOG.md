@@ -34,7 +34,7 @@
 - **The bridge refuses what the voices refuse, through the catalogue's predicates** (#353; steps 2–3). Study 63's
   `underBridge` takes `outer` (`outerFromRules()` by default in the continuo mode, `null` to turn it off): the
   predicates `@kairotic/rules` 0.43.0 exports (`inKeyNote`, `leadingToneDoubled`, `outerOctaves`), the notes spelt by
-  tonal.mjs' `degreeOf` — no test of the bridge's own. Refused exactly: a key that does not hold the soprano's note,
+  tonal.mjs' `degreeOf` — no test of the bridge's own. Refused exactly: a key that does not hold the soprano's note (where some key the unit may take holds it),
   the leading tone in the bass under a soprano that has it, and octaves with the soprano on two strong units in a row,
   the soprano held between. The last spans units the lattice did not see: on the units between, each state is kept
   once for every bass at the strong unit before that sounds the soprano's pitch class there, and once for none. Study
