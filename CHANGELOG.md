@@ -31,6 +31,20 @@
   `rng(300 + i)`) `realize` returns the same notes and the same 8 failures. bach-4 is not bumped; the studies' copies
   are synced.
 
+- **The bridge refuses what the voices refuse, through the catalogue's predicates** (#353; steps 2–3). Study 63's
+  `underBridge` takes `outer` (`outerFromRules()` by default in the continuo mode, `null` to turn it off): the
+  predicates `@kairotic/rules` 0.43.0 exports (`inKeyNote`, `leadingToneDoubled`, `outerOctaves`), the notes spelt by
+  tonal.mjs' `degreeOf` — no test of the bridge's own. Refused exactly: a key that does not hold the soprano's note (where some key the unit may take holds it),
+  the leading tone in the bass under a soprano that has it, and octaves with the soprano on two strong units in a row,
+  the soprano held between. The last spans units the lattice did not see: on the units between, each state is kept
+  once for every bass at the strong unit before that sounds the soprano's pitch class there, and once for none. Study
+  63 now carries copies of rules.mjs and tonal.mjs, as Study 76 does. Held out, 150 phrases, two draws each (Study
+  76's `failures.mjs`): failures 14 → 3 of 300 draws (the key 1, the leading tone doubled 4, the outer octaves 4 → 0;
+  no new binding rule), every phrase realized within two draws (148 → 150), the run 16.1 → 18.6 minutes. The matches
+  hold, by exact expectations on the tuning chorales: heights within 0.002, steps 38.7 / 3rds 24.9 / wider 23.5 %
+  (Bach 40.1 / 25.3 / 23.8), the 7th classes 0.098 / 0.050 / 0.101 a phrase (0.10 / 0.05 / 0.10). The screen 79.6 /
+  77.8 → 81.9 / 81.8 % (seeds 300 / 1300), within its noise; cadences 1.32 / 1.29 bits, his own 103 / 109 of 150
+  (seeds 7933 / 7931). A kernel test. Study 76's copy synced.
 - **Study 76 · `tools/failures.mjs`** (#353; measuring only): which rule ends a phrase the voices cannot realize — at
   the first unit no state reaches, over every state that reached the one before, the voice left with no note or the
   rule between the voices that refuses every tuple (the voices' `deadEnd()` counts every code of every voice from one
