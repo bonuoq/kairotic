@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+- **Study 71 · blind: marks on the score** (#353). A click on a note of the roll marks its quarter and voice (its
+  note circled; clicked again, unmarked), once the trial is revealed — or while listening, with "see the score while
+  listening", which each answer records (`seen`) so those answers can be read apart; a playhead follows the side that
+  sounds. Marks made on the score are kept as `via: "score"`, beside the ones made by ear (the X key) with their time.
+
+- **Study 71 · blind: marks, reasons, and a versus deck** (#353). While a side plays, the listener marks the moment
+  something sounds wrong (the X key, or the button), as often as wanted, on either side; S A T B names the last mark's
+  voice, and a field asks "Why doesn't it sound like Bach?". Each mark is kept with the answer, with the quarter it was
+  made in (`quarterAt`), and drawn on the rolls when the trial is revealed; they can be added after the answer until
+  the next trial. `deck-versus` (seed 609): 30 pairs, each one phrase under Bach's soprano by both arms of `deck-heard`
+  (`continuo-before` and `continuo`), with their eighths, no Bach and none of `deck-heard`'s phrases; the question is
+  which sounds more like Bach, or no difference (`versusSessionOf`, `judgeVersus`, `versusScore`). New Study 76
+  `tools/lines-excess.mjs`: bits a note under the judge of lines for alto, tenor and bass, ours against Bach's on the
+  held-out phrases, and the pairs of consecutive moves (class and direction) ours makes more often than his.
+
+- **Study 77 · haiku: Japanese sung, or spoken** (#536). Two pronunciations in `ja.edn`: `tokyo`, sung — the voice's
+  default —, every vowel voiced, since each mora carries its note and a whispered vowel holds no pitch (desu sung
+  de-su), g within a word nasal (bidakuon); and `tokyo-spoken`, extending it, i and u devoiced between voiceless
+  consonants and u before a pause (de sɯ̥), for a recited gin or a song half spoken. `phonemes.mjs`'s `pronunciation`
+  reads one with what it extends; Study 74's page chooses between them.
+- **@kairotic/rules 0.43.0: the predicates** (#353). Pure tests over notes and a key, no world and no state, exported
+  and listed by name in `PREDICATES` with the rules that call them: `isLeadingTone`, `leadingToneDoubled` (the sequence
+  over ⑦ excepted, as an argument), `inKeyNote` (the soprano-in-key test among them) and `outerOctaves`. The voices'
+  `scale`, `doubling`, `leading-tone-doubled`, `leading-tone` and `outer-octaves` now call them, so the bridge can refuse
+  the same paths with the same definitions instead of a copy. Verdicts unchanged: `tests/rules.mjs` checks each
+  predicate against the rule's test as it was on every case of its domain, and on 150 held-out phrases (Study 76,
+  `rng(300 + i)`) `realize` returns the same notes and the same 8 failures. bach-4 is not bumped; the studies' copies
+  are synced.
+
 - **The bridge takes the voices' outer-voice refusals** (#353; steps 2–3; nothing changes until they are given).
   Study 63's `underBridge` takes `outer: { outerOctaves, leadingToneOf, inKey }`, the predicates the voices use, to be
   exported by `@kairotic/rules`, and refuses exactly what they refuse: a key that does not hold the soprano's note,

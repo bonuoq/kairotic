@@ -136,6 +136,42 @@ export function solve(spec) {
 }
 
 // ─────────────────────────────── a voice over a given bass: what its rules read ───────────────────────────────
+// ─────────────────────────────── the predicates ───────────────────────────────
+// Pure tests over notes and a key, no world and no state (#353): one definition of a rule's test, called by the
+// voices' rules below and by any other engine that must refuse the same (the bridge's outer voices, Study 63's
+// under.mjs). A note is spelt in the unit's own key: {deg (0–6 from its tonic), alt (−1, 0, +1 from its scale)}; a key
+// is tonal.mjs's ({mode, ficta (deg) → the alteration a church mode's degree may take}); a pitch, where motion and
+// octaves are read, {step (diatonic, from any fixed origin), semi (semitones, from the same)}.
+/** predicate · the leading tone: ⑦, raised in minor (as the scale has it in major). */
+export const isLeadingTone = (l, mode) => l.deg === 6 && (mode === "major" ? l.alt === 0 : l.alt === 1);
+/** predicate · the leading tone doubled among the notes of a chord, the bass's among them (ls: local notes) — not in a
+ *  sequence over ⑦, where ⑦ is a degree as the others and its bass may be doubled (IJzerman ex. 7.12a). */
+export const leadingToneDoubled = (ls, mode, { sequence = false, bassDeg = null } = {}) =>
+  !(sequence && bassDeg === 6) && ls.filter((l) => isLeadingTone(l, mode)).length >= 2;
+/** predicate · a note of the unit's key: its scale; in minor ⑥ and ⑦ raised (not where the unit asks the natural
+ *  scale); a church mode's musica ficta; a chromatic tone the unit's chord takes (chroma [[deg alt only?] …]: only, it
+ *  must take it, the degree's own note out). */
+export const inKeyNote = (l, key, { chroma = null, natural = false } = {}) => {
+  if (chroma && chroma.some(([d, a, only]) => only && l.deg === d && l.alt !== a)) return false;
+  return l.alt === 0 || (l.alt === 1 && key.mode === "minor" && l.deg >= 5 && !natural) || (l.alt !== 0 && l.alt === key.ficta(l.deg)) || !!(chroma && chroma.some(([d, a]) => l.deg === d && l.alt === a));
+};
+/** predicate · octaves between the outer voices on two strong units in a row: an octave (or unison) at both, the
+ *  soprano held between them (held) and both moving, the same way (s0 b0 at the first strong unit, s1 b1 at the
+ *  second: pitches). */
+export const outerOctaves = (s0, s1, b0, b1, { held = true } = {}) => {
+  const octave = (s, b) => mod(s.step - b.step, 7) === 0 && mod(s.semi - b.semi, 12) === 0;
+  if (!held || !octave(s0, b0) || !octave(s1, b1)) return false;
+  const du = s1.step - s0.step, db = b1.step - b0.step;
+  return du !== 0 && db !== 0 && Math.sign(du) === Math.sign(db);
+};
+/** The predicates by name, as a style (or a page) refers to them, with the rules that call them. */
+export const PREDICATES = {
+  isLeadingTone: { fn: isLeadingTone, rules: ["doubling", "leading-tone-doubled", "leading-tone"] },
+  leadingToneDoubled: { fn: leadingToneDoubled, rules: ["doubling", "leading-tone-doubled"] },
+  inKeyNote: { fn: inKeyNote, rules: ["scale"] },
+  outerOctaves: { fn: outerOctaves, rules: ["outer-octaves"] },
+};
+
 /** The world of one upper voice over a given bass B in the key K: the verticals, the keys of the units, the moves. */
 export function overBassWorld(K, B, o = {}) {
   const n = B.length, phase = o.phase ?? 0;
@@ -147,11 +183,7 @@ export function overBassWorld(K, B, o = {}) {
   const locB = (t) => localNote(K, LOC[t], B[t].d, B[t].r || 0).deg;
   // (a unit's chroma: [degree alteration] its chord may take — [degree alteration true]: must take, the degree's own
   // note out; natural: in minor the natural scale, ⑥ and ⑦ not raised — a sequence's, chapter 7)
-  const inKey = (t, c) => {
-    const l = loc(t, c), ch = B[t].chroma;
-    if (ch && ch.some(([d, a, only]) => only && l.deg === d && l.alt !== a)) return false;
-    return l.alt === 0 || (l.alt === 1 && LOC[t].key.mode === "minor" && l.deg >= 5 && !B[t].natural) || (l.alt !== 0 && l.alt === LOC[t].key.ficta(l.deg)) || !!(ch && ch.some(([d, a]) => l.deg === d && l.alt === a));
-  };
+  const inKey = (t, c) => inKeyNote(loc(t, c), LOC[t].key, { chroma: B[t].chroma, natural: B[t].natural });
   const strong = (t) => (B[t] && B[t].strong !== undefined ? B[t].strong : (t + phase) % 2 === 0);
   function vertical(t, c) {
     const steps = D(c) - B[t].d, cls = mod(steps, 7), s = mod(semiU(c) - semiB(t), 12);
@@ -912,11 +944,10 @@ export const BETWEEN = {
     let s = t - 1;
     while (s >= 0 && !strong(s)) s--;
     if (s < 0) return null;
-    const a = V0.vertical(s, W[0][s]), b = V0.vertical(t, x[0]);
-    if (!(a.q === "perfect" && a.cls === 0 && b.q === "perfect" && b.cls === 0)) return null;
-    for (let k = s + 1; k < t; k++) if (W[0][k] !== W[0][s]) return null;
-    const du = N.D(x[0]) - N.D(W[0][s]), db = B[t].d - B[s].d;
-    return du !== 0 && db !== 0 && Math.sign(du) === Math.sign(db) ? `octaves between the ${N.names[0]} and the bass on strong units in a row` : null;
+    let held = true;
+    for (let k = s + 1; k < t; k++) if (W[0][k] !== W[0][s]) held = false;
+    const P = (d, a) => ({ step: d, semi: N.K.semi(d, a) });
+    return outerOctaves(P(N.D(W[0][s]), N.A(W[0][s])), P(N.D(x[0]), N.A(x[0])), P(B[s].d, B[s].r || 0), P(B[t].d, B[t].r || 0), { held }) ? `octaves between the ${N.names[0]} and the bass on strong units in a row` : null;
   } }),
   /** progression · tonal functions (functions.mjs, discussions #399, #321): the chord on each strong unit read in the
    *  key — T, S, D, or an applied dominant — and the succession the grammar allows into it, from the unit before or
@@ -1012,13 +1043,13 @@ export const BETWEEN = {
     const { B, D } = N, v = x.map((c, i) => N.V[i].vertical(t, c));
     // (in a sequence ⑦ is a degree as the others, its chord not the dominant's: its bass doubled where the 7th chord
     // is incomplete, ex. 7.12a)
-    const ltCount = () => (B[t].sequence && N.V[0].locB(t) === 6 ? 0 : [codeOf3(B[t].d, B[t].r || 0), ...x].filter((c) => N.ltOf(t, c)).length);
+    const ltDoubled = () => leadingToneDoubled([codeOf3(B[t].d, B[t].r || 0), ...x].map((c) => N.loc(t, c)), N.keys[t].key.mode, { sequence: !!B[t].sequence, bassDeg: N.V[0].locB(t) });
     if (form === "three") {
       const have = new Set(v.map((u) => u.cls));
       const chord = N.figured && B[t].chord ? B[t].chord : have.has(5) && have.has(2) ? "6/3" : have.has(5) && have.has(3) ? "6/4" : have.has(1) && have.has(3) ? "4/2" : "5/3";
       const third = THIRD[chord];
       if (third !== null && (third === 0 ? 1 : 0) + v.filter((u) => u.cls === third).length >= 2) return "the 3rd of the chord doubled";
-      return ltCount() >= 2 ? "the leading tone doubled" : null;
+      return ltDoubled() ? "the leading tone doubled" : null;
     }
     const ch = N.asked(t), seventh = ch && ch.seventh !== undefined ? ch.seventh : null, have = new Set(v.map((u) => u.cls));
     for (let i = 0; i < x.length; i++) for (let j = i + 1; j < x.length; j++) {
@@ -1030,7 +1061,7 @@ export const BETWEEN = {
   } }),
   /** chord · the leading tone doubled (four parts: after the 7ths). */
   "leading-tone-doubled": (N) => ({ id: "leading-tone-doubled", check: ({ t, x }) =>
-    (N.B[t].sequence && N.V[0].locB(t) === 6 ? null : [codeOf3(N.B[t].d, N.B[t].r || 0), ...x].filter((c) => N.ltOf(t, c)).length >= 2 ? "the leading tone doubled" : null) }),
+    (leadingToneDoubled([codeOf3(N.B[t].d, N.B[t].r || 0), ...x].map((c) => N.loc(t, c)), N.keys[t].key.mode, { sequence: !!N.B[t].sequence, bassDeg: N.V[0].locB(t) }) ? "the leading tone doubled" : null) }),
   /** chord, line · a 7th chord's 7th: prepared where the chord is not the dominant's; the dominant's held or by step. */
   seventh: (N, { free = false } = {}) => ({ id: "seventh", check: ({ W, t, x }) => {
     const sv = N.sevenths(t);
@@ -1310,7 +1341,7 @@ Object.assign(STYLES, {
 /** The world the rules between the voices read. */
 function voicesWorld(K, B, V, names, o) {
   const D = codeDegree, A = codeAlter, semi = (c) => K.semi(D(c), A(c));
-  const ltOf = (t, c) => { const kt = V[0].LOC[t].key, l = V[0].loc(t, c); return l.deg === 6 && (kt.mode === "major" ? l.alt === 0 : l.alt === 1); };
+  const ltOf = (t, c) => isLeadingTone(V[0].loc(t, c), V[0].LOC[t].key.mode);
   return { K, B, D, A, semi, V, names, ltOf, loc: V[0].loc, keys: V[0].LOC, figured: o.figured, ro: o.ro, asked: o.asked || (() => null), sevenths: o.sevenths || (() => null) };
 }
 

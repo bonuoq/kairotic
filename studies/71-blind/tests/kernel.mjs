@@ -110,6 +110,22 @@ export async function run() {
   is("... bach-bass with Bach's bass line too, eighths and all", ebass.length > 0 && ebass.every((t) => JSON.stringify(t.bridge.lines.bass) === JSON.stringify(t.bach.lines.bass)));
   const S2 = Bl.sessionOf(D, { perVariant: 4, seed: 7, done: new Set(S.map((x) => x.trial.id)) });
   is("... the next one without the trials already heard", S2.filter((x) => !x.control).length === 4 * D.variants.length && S2.every((x) => !S.some((y) => y.trial.id === x.trial.id)));
+  // the marks: the quarter sounding when the listener marked, the fermata's quarter the last (#353)
+  is("quarterAt: 1.3 s at 0.62 s a quarter is the third quarter; past the end, the last; a reaction lag taken off",
+     Bl.quarterAt(1.3, 8, { unit: 0.62 }) === 2 && Bl.quarterAt(99, 8, { unit: 0.62 }) === 7 && Bl.quarterAt(1.3, 8, { unit: 0.62, lag: 0.3 }) === 1 && Bl.quarterAt(0, 8) === 0);
+  // the versus deck: two of the engine's arms on one phrase, no Bach (#353)
+  const VS = await json("../../_shared/chorales/deck-versus.json");
+  const [va, vb] = VS.versus;
+  is(`the versus deck: ${VS.trials.length} pairs (${va} against ${vb}), each one phrase under Bach's soprano by both arms, with their eighths, each phrase once and none of deck-heard's`,
+     VS.trials.length >= 30 && VS.trials.every((t) => t.kind === "versus" && t.labels.join() === `${va},${vb}` && t.a.satb.every((c, q) => c[0] === t.b.satb[q][0]) && t.a.lines && t.b.lines) &&
+     new Set(VS.trials.map((t) => t.phrase)).size === VS.trials.length && !(await json("../../_shared/chorales/deck-heard.json")).trials.some((t) => VS.trials.some((u) => u.phrase === t.phrase)));
+  const VSs = Bl.versusSessionOf(VS, { seed: 9 });
+  const pick = (it, arm) => ((it.trial.labels[0] === arm) !== !!it.swap ? "first" : "second");
+  is("versusSessionOf: every pair once, either arm first; judgeVersus names the arm picked, whichever side it was heard on",
+     VSs.length === VS.trials.length && VSs.some((x) => x.swap) && VSs.some((x) => !x.swap) && VSs.every((it) => Bl.judgeVersus(it, pick(it, va)).preferred === va && Bl.judgeVersus(it, pick(it, vb)).preferred === vb) &&
+     Bl.judgeVersus(VSs[0], "same").preferred === "same");
+  const R = Bl.versusScore([...Array(9)].map(() => ({ kind: "versus", preferred: vb })).concat([{ kind: "versus", preferred: va }, { kind: "versus", preferred: "same" }]), [va, vb]);
+  is("versusScore: 9 to 1 for one arm, one 'no difference' — its share, interval and p against a coin", R.n === 11 && R[vb] === 9 && R[va] === 1 && R.same === 1 && R.decided === 10 && Math.abs(R.share - 0.1) < 1e-9 && R.p < 0.05);
   return { results, notes };
 }
 
