@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **@kairotic/rules 0.43.0: the predicates** (#353). Pure tests over notes and a key, no world and no state, exported
+  and listed by name in `PREDICATES` with the rules that call them: `isLeadingTone`, `leadingToneDoubled` (the sequence
+  over ⑦ excepted, as an argument), `inKeyNote` (the soprano-in-key test among them) and `outerOctaves`. The voices'
+  `scale`, `doubling`, `leading-tone-doubled`, `leading-tone` and `outer-octaves` now call them, so the bridge can refuse
+  the same paths with the same definitions instead of a copy. Verdicts unchanged: `tests/rules.mjs` checks each
+  predicate against the rule's test as it was on every case of its domain, and on 150 held-out phrases (Study 76,
+  `rng(300 + i)`) `realize` returns the same notes and the same 8 failures. bach-4 is not bumped; the studies' copies
+  are synced.
+
 - **Study 76 · `tools/failures.mjs`** (#353; measuring only): which rule ends a phrase the voices cannot realize — at
   the first unit no state reaches, over every state that reached the one before, the voice left with no note or the
   rule between the voices that refuses every tuple (the voices' `deadEnd()` counts every code of every voice from one
