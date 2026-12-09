@@ -202,7 +202,7 @@ export async function run() {
         for (let t = 2; t < sh.length; t += 2) if (octs({ sopS: sh[t - 2], sopT: sh[t], bassS: y.bass[t - 2], bassT: y.bass[t] })) k++;
         for (let t = 0; t < sh.length; t++) if (m12(y.bass[t] - sh[t]) === 0) same++; }
       return { k, same, n }; };
-    const off = count(null), oo = count({ outerOctaves: octs }), lt = count({ leadingToneOf: () => true });
+    const off = count(null), oo = count({ outerOctaves: octs }), lt = count({ leadingToneDoubled: () => true });
     notes.push(`outer, 60 draws over a held soprano: octaves on strong units in a row ${off.k} → ${oo.k}; bass on the soprano's pitch class ${off.same} → ${lt.same}`);
     is("outer: the voices' refusals, given to the bridge, hold exactly — octaves on strong units in a row (across a held unit) and a refused leading tone never drawn",
        off.k > 0 && oo.n > 0 && oo.k === 0 && lt.n > 0 && lt.same === 0); }
