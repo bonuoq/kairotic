@@ -7,6 +7,37 @@
   de-su), g within a word nasal (bidakuon); and `tokyo-spoken`, extending it, i and u devoiced between voiceless
   consonants and u before a pause (de sɯ̥), for a recited gin or a song half spoken. `phonemes.mjs`'s `pronunciation`
   reads one with what it extends; Study 74's page chooses between them.
+- **@kairotic/rules 0.43.0: the predicates** (#353). Pure tests over notes and a key, no world and no state, exported
+  and listed by name in `PREDICATES` with the rules that call them: `isLeadingTone`, `leadingToneDoubled` (the sequence
+  over ⑦ excepted, as an argument), `inKeyNote` (the soprano-in-key test among them) and `outerOctaves`. The voices'
+  `scale`, `doubling`, `leading-tone-doubled`, `leading-tone` and `outer-octaves` now call them, so the bridge can refuse
+  the same paths with the same definitions instead of a copy. Verdicts unchanged: `tests/rules.mjs` checks each
+  predicate against the rule's test as it was on every case of its domain, and on 150 held-out phrases (Study 76,
+  `rng(300 + i)`) `realize` returns the same notes and the same 8 failures. bach-4 is not bumped; the studies' copies
+  are synced.
+
+- **Study 76 · `tools/failures.mjs`** (#353; measuring only): which rule ends a phrase the voices cannot realize — at
+  the first unit no state reaches, over every state that reached the one before, the voice left with no note or the
+  rule between the voices that refuses every tuple (the voices' `deadEnd()` counts every code of every voice from one
+  state, so its reason is mostly "not a note of the key" or "a leap wider than the octave", not the binding one) —, and
+  how many phrases realize within k draws. `realize`'s probe also sees a bass with no inner voices.
+
+- **Study 71 · blind: deck-heard** (#353), fixed before it is heard: the three changes matched to Bach since the
+  cadence deck (#601 the bass's height, #604 its moves, #606 the soprano's 7th) against the engine as it was for
+  deck-cadence — the same code with their weights at 0, which realizes note for note as it did (checked on 12 phrases).
+  `continuo-before` and `continuo`, 30 each (seed 606), 10 Bach–Bach and 4 engine–engine pairs a session (`controlsPer`);
+  the page offers it and a session of 30 a variant. New Study 76 `tools/dropped-sevenths.mjs` (step 4, measuring only):
+  of the held and weak passing 7ths the bridge asks and the voices drop, whether a live voicing could have kept them,
+  and which of bach-4's costs chose the other.
+
+- **The soprano's 7th and the strong passing 7th, at Bach's rates** (#353; step 3). Study 63's `under.mjs`: a new 7th
+  where the soprano itself is the 7th is weighed by whether the soprano then falls a step (`sevSopRes`, `sevSopFree`);
+  with `sevStepS`, moment-matched on the tuning chorales to Bach's 0.10 / 0.05 / 0.10 a phrase and on by default in
+  the continuo mode (`UNDER_SEVENTHS`). New `tools/sevenths-sounded.mjs`: the 7ths asked and sounded by class, against
+  his. Held out (150 phrases, through Study 76's `realize`): the soprano's unresolved 7ths 30 → 3 (Bach 9), resolved
+  23 → 14 (20), the strong passing 7ths sounded 9 → 6 (6); all 7ths sounded 0.96 → 0.75 a phrase (Bach 1.05), the
+  held ones the voices drop half of (33 of 65). The screen 79.6 / 77.8 % (seeds 300 / 1300; before, 77.6 / 78.4).
+  Cadences 1.16 → 1.28 / 1.22 bits, his own 111 → 103 / 113 of 150 (seeds 7933 / 7932). Study 76's copy synced.
 - **Study 77 · haiku: the decisions of 6 Dec** (#536). A line of a Japanese scale ends on a nuclear tone, now a hard
   rule (aoidos's `nuclear-end`; the haiku's melodies: in 4,388,385,324, min'yō 15,625,192,758, ritsu 11,916,718,030,
   ryūkyū 5,820,899,770). A Japanese scale may carry the wasan's ornaments (`ornaments`: a tone below a nuclear tone
@@ -15,6 +46,13 @@
   all of it: its six Cs and Gs now sung, ending on the E below; the haiku in the wasan style ends with its last mora
   held, falling A–E. Sung pronunciation in `ja.edn`: g within a word the nasal ŋ (bidakuon), i and u devoiced between
   voiceless consonants and u before a pause (i̥ ɯ̥, new in Study 75's `ipa.edn`).
+- **The bass's moves matched with its heights** (#353; step 2). Study 63's `under.mjs`: `UNDER_MOVES` (`mstep`,
+  `third`, `wide`), moment-matched jointly with the height bands on the tuning chorales (exact expectations), on by
+  default in the continuo mode; `UNDER_HEIGHT` re-matched with them. With the heights alone the bridge's 3rds had
+  fallen to 19.4 % of moves; now 24.3 % (Bach 25.3), steps 39.3 (40.1), wider 23.6 (23.8), heights as before. Study
+  76's screen (150 held out, seeds 300 / 1300): before #601 75.2 / 80.0 %, with #601 82.4 / 82.9, now 77.6 / 78.4; the
+  bass's bits 3.80 → 3.69 / 3.65 a note (Bach 2.82). Cadences 1.23 → 1.16 bits under Bach's table, his own 109 → 111
+  of 150 (seed 7933). Study 76's copy synced.
 - **Study 76: `bachReadKeys`, and the screen's noise** (#353). `realize.mjs`'s `bachReadKeys(phrase, r)`: Bach's
   keys, quarter by quarter, as the bridge reads them in his own bass (`underBridge`'s `read`), in the form
   `realize`'s `keysGiven` takes — the oracle "his key plan given". `screen.mjs` notes its noise: about 5 points between
