@@ -264,7 +264,7 @@ export const UNDER_HALFWAY = { chord: 0.676, kind: 1.1, vertical: 0.201, dissona
 export function underBridge({ soprano, key, strong = [], fermata = null, costs = null, continuo = null, weights = {}, variant = "all", temp = 1, min = 3, range = UNDER_RANGE, keysAt = null, bassAt = null, meter = null, learn = false, outer = undefined }) {
   const V = typeof variant === "string" ? UNDER_VARIANTS.find((v) => v.name === variant) || UNDER_VARIANTS[0] : variant;
   const W = { chord: 0.7, vertical: 0.5, motion: 0.5, move: 1.2, held: 1, end: 1, endChord: 1, keys: 1, start: 1, functions: 3, sameChord: 0.7, leading: 2, economy: 1,
-              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, beat: 1, follow: 0, endCue: 2, cadenceTable: 0, mstep: 0, third: 0, wide: 0, par36: 0, sevHeld: 0, sevStepW: 0, sevStepS: 0, sevFree: 0, sevSopRes: 0, sevSopFree: 0, height0: 0, height1: 0, height2: 0, height3: 0, height4: 0, height5: 0, height6: 0, ...weights };
+              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, beat: 1, follow: 0, endCue: 2, cadenceTable: 0, mstep: 0, third: 0, wide: 0, par36: 0, sevHeld: 0, sevStepW: 0, sevStepS: 0, sevFree: 0, sevSopRes: 0, sevSopFree: 0, height0: 0, height1: 0, height2: 0, height3: 0, height4: 0, height5: 0, height6: 0, mstepUp: 0, thirdUp: 0, wideUp: 0, ...weights };
   if (V.functions === 0) { W.functions = 0; W.resolve = 0; }
   if (V.economy === 0) W.economy = 0;
   const tables = costs || UNDER_TABLES;
@@ -520,6 +520,8 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
     // it (held the baseline); the bass moving with
     // the soprano in parallel 3rds, 6ths or 10ths. As features of their own, learnt weights bring their rates to Bach's)
     if (ad > 4) c += ac("wide", 1); else if (ad >= 3) c += ac("third", 1); else if (ad >= 1) c += ac("mstep", 1);
+    // (step 2: which way it goes — Bach's bass falls as often as it rises, 4ths and 5ths falling half again as often)
+    if (d > 0) { if (ad > 4) c += ac("wideUp", 1); else if (ad >= 3) c += ac("thirdUp", 1); else c += ac("mstepUp", 1); }
     if (ds && db && ds === db) { const i0 = mod(s0 - a.b, 12), i1 = mod(s - z.b, 12), imp = (i) => i === 3 || i === 4 || i === 8 || i === 9;
       if (imp(i0) && imp(i1) && Math.abs(i0 - i1) <= 1) c += ac("par36", 1); }
     if (W.follow && Cm.follow && s !== s0) { const f = Cm.follow[Math.max(-7, Math.min(7, s - s0))]; if (f) c += ac("follow", f(Math.max(-12, Math.min(12, d)))); }
