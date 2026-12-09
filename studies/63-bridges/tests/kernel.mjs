@@ -191,6 +191,21 @@ export async function run() {
     const a = par36(0), b = par36(0.7);
     notes.push(`a bass under a scale, 40 draws: parallel 3rds/6ths/10ths with the soprano — follow 0: ${a}, 0.7: ${b}`);
     is("follow: the bass's move given the soprano's (Bach's) — under a scale more parallel 3rds, 6ths and 10ths than without it", b > a); }
+  // (outer: the refusals the voices' own predicates give the bridge — here stand-ins: octaves with the soprano on two
+  // strong units in a row, the soprano held between, refused exactly through the unit between, which the state keeps
+  // a tag for; and a leading tone refused everywhere: no bass on the soprano's pitch class)
+  { const sh = [60, 60, 62, 62, 64, 64, 62, 62, 60], shs = sh.map((_, t) => t % 2 === 0), m12 = (x) => ((x % 12) + 12) % 12;
+    const octs = ({ sopS, sopT, bassS, bassT }) => m12(sopS - bassS) === 0 && m12(sopT - bassT) === 0 && Math.sign(sopT - sopS) === Math.sign(bassT - bassS);
+    const count = (outer) => { const UB = U.underBridge({ soprano: sh, key: { tonic: "C", mode: "major" }, strong: shs, continuo: flatC, outer });
+      let k = 0, same = 0, n = 0;
+      for (let i = 0; i < 60; i++) { const y = UB.draw(wr(i + 501)); if (!y) continue; n++;
+        for (let t = 2; t < sh.length; t += 2) if (octs({ sopS: sh[t - 2], sopT: sh[t], bassS: y.bass[t - 2], bassT: y.bass[t] })) k++;
+        for (let t = 0; t < sh.length; t++) if (m12(y.bass[t] - sh[t]) === 0) same++; }
+      return { k, same, n }; };
+    const off = count(null), oo = count({ outerOctaves: octs }), lt = count({ leadingToneOf: () => true });
+    notes.push(`outer, 60 draws over a held soprano: octaves on strong units in a row ${off.k} → ${oo.k}; bass on the soprano's pitch class ${off.same} → ${lt.same}`);
+    is("outer: the voices' refusals, given to the bridge, hold exactly — octaves on strong units in a row (across a held unit) and a refused leading tone never drawn",
+       off.k > 0 && oo.n > 0 && oo.k === 0 && lt.n > 0 && lt.same === 0); }
   // (relativeCue: the soprano's downbeats and last note in the chorale's tonic triad or its relative's; endCue: where
   // the phrase ends, as Bach chooses it given that cue)
   is("relativeCue: a soprano outlining D minor's triad on its downbeats and ending on its ① leans home (+), F major's leans to the relative (−)",

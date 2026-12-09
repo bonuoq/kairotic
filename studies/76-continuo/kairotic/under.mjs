@@ -244,7 +244,7 @@ export function bassMovesOf(...basses) {
  *  nearer his than either. Not the default until the listener has heard it: pass `weights: UNDER_HALFWAY`. */
 export const UNDER_HALFWAY = { chord: 0.676, kind: 1.1, vertical: 0.201, dissonance: 0.675, position: 0.783, appliedRoot: 0.618, endCue: 1.497, start: 0.883, pair: 0.462, leap: 2.405, follow: 0.577, beat: 1.05, keys: 0.953, functions: 3.084, resolve: 1.156, sameChord: 1.195, leading: 1.691, cadence: 0.55, cadenceSteps: 0.488 };
 
-export function underBridge({ soprano, key, strong = [], fermata = null, costs = null, continuo = null, weights = {}, variant = "all", temp = 1, min = 3, range = UNDER_RANGE, keysAt = null, bassAt = null, meter = null, learn = false }) {
+export function underBridge({ soprano, key, strong = [], fermata = null, costs = null, continuo = null, weights = {}, variant = "all", temp = 1, min = 3, range = UNDER_RANGE, keysAt = null, bassAt = null, meter = null, learn = false, outer = null }) {
   const V = typeof variant === "string" ? UNDER_VARIANTS.find((v) => v.name === variant) || UNDER_VARIANTS[0] : variant;
   const W = { chord: 0.7, vertical: 0.5, motion: 0.5, move: 1.2, held: 1, end: 1, endChord: 1, keys: 1, start: 1, functions: 3, sameChord: 0.7, leading: 2, economy: 1,
               position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, beat: 1, follow: 0, endCue: 2, cadenceTable: 0, mstep: 0, third: 0, wide: 0, par36: 0, sevHeld: 0, sevStepW: 0, sevStepS: 0, sevFree: 0, sevSopRes: 0, sevSopFree: 0, height0: 0, height1: 0, height2: 0, height3: 0, height4: 0, height5: 0, height6: 0, ...weights };
@@ -379,6 +379,8 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
     const sm = smotion[t], canDis = DIS && sm && !fer[t] && ["suspension", "passing", "neighbour", "held"].includes(sm);
     KEYS.forEach((_, ki) => {
       if (keysAt && keysAt[t] && keyName(KEYS[ki].key) !== keysAt[t]) return;
+      // (step 3: a key that does not hold the soprano's own note is refused, by the voices' own test — `outer.inKey`)
+      if (outer && outer.inKey && !outer.inKey(KEYS[ki].key, s)) return;
       const mode = isMinor(KEYS[ki].key) ? "minor" : "major";
       for (const inv of INV[mode]) {
         const ch = chordIn(ki, inv), tone = ch.pcs.has(mod(s, 12));
@@ -386,6 +388,8 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
         for (let b = range[0]; b <= range[1]; b++) {
           if (mod(b, 12) !== ch.bass || s - b < 3 || s - b > 36) continue;
           if (bassAt && bassAt[t] != null && b !== bassAt[t]) continue;
+          // (step 2: the leading tone not in the bass under a soprano that has it — `outer.leadingToneOf`, the voices' own)
+          if (outer && outer.leadingToneOf && mod(b, 12) === mod(s, 12) && outer.leadingToneOf(KEYS[ki].key, mod(b, 12))) continue;
           let dis = null;
           if (!tone) {
             const interval = generic(s, b, KEYS[ki].key), c = disCost(sm, interval, strong[t] ? "strong" : "weak");
@@ -419,6 +423,25 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
     });
     return out;
   });
+  // (step 2: no octave between soprano and bass on two strong units in a row, the soprano held between them — the
+  // voices' `outerOctaves`, refused exactly. Where a weak unit lies between, the bridge's state does not see the bass at
+  // the strong unit before: on the units strictly between, each state is kept once for every bass at s that sounds the
+  // soprano's pitch class there (the rule's only case), and once for none; the step checks the tag carried.)
+  const SPAN = new Array(n).fill(null), OCT_AT = new Array(n).fill(null);
+  if (outer && outer.outerOctaves) {
+    const isStrong = (u) => !!strong[u];
+    for (let t = 1; t < n; t++) {
+      if (!isStrong(t)) continue;
+      let s = t - 1; while (s >= 0 && !isStrong(s)) s--;
+      if (s < 0) continue;
+      let held = true; for (let k = s + 1; k < t; k++) if (soprano[k] !== soprano[s]) held = false;
+      if (!held) continue;
+      OCT_AT[t] = s;
+      if (t - s < 2) continue;
+      const tags = [null]; for (let b = range[0]; b <= range[1]; b++) if (mod(b, 12) === mod(soprano[s], 12)) tags.push(b);
+      for (let u = s + 1; u < t; u++) { SPAN[u] = s; states[u] = states[u].flatMap((z) => tags.map((oct) => ({ ...z, oct }))); }
+    }
+  }
   const fnOf = (ch, ki) => { if (ki === ch.ki) return ch.fn; let f = ch.fnIn.get(ki); if (f === undefined) { f = functionOf(ch.pitches, KEYS[ki].key); ch.fnIn.set(ki, f); } return f; };
   const gram = new Map();
   const fnErrors = (a, z) => {
@@ -435,6 +458,11 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
   /** The cost of going from state a at t − 1 to z at t (Infinity: a rule broken). */
   const step = (t, a, z) => {
     const s0 = soprano[t - 1], s = soprano[t], d = z.b - a.b, ad = Math.abs(d);
+    if (SPAN[t] !== null) { const want = t - 1 === SPAN[t] ? (mod(a.b, 12) === mod(soprano[t - 1], 12) ? a.b : null) : a.oct; if (z.oct !== want) return Infinity; }
+    if (OCT_AT[t] !== null) {
+      const sS = OCT_AT[t], bassS = t - 1 === sS ? a.b : a.oct;
+      if (bassS != null && outer.outerOctaves({ sopS: soprano[sS], sopT: s, bassS, bassT: z.b, heldBetween: true })) return Infinity;
+    }
     // (a dissonance's shape: a suspension resolves over the same bass (or its octave); a passing or neighbour soprano over the chord
     // before or a 4/2; a note held over a bass that moves, into a 4/2 or a 7)
     if (a.dis && a.dis.motion === "suspension" && mod(z.b - a.b, 12) !== 0) return Infinity;

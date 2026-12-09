@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- **The bridge takes the voices' outer-voice refusals** (#353; steps 2–3; nothing changes until they are given).
+  Study 63's `underBridge` takes `outer: { outerOctaves, leadingToneOf, inKey }`, the predicates the voices use, to be
+  exported by `@kairotic/rules`, and refuses exactly what they refuse: a key that does not hold the soprano's note,
+  the leading tone in the bass under a soprano that has it, and octaves with the soprano on two strong units in a row
+  with the soprano held between. The last spans units the lattice did not see, so on the units between, each state is
+  kept once for every bass at the strong unit before that sounds the soprano's pitch class there, and once for none.
+  Measured with stand-in predicates (not committed), 150 held out, two draws each (Study 76's `failures.mjs`):
+  failures 14 → 3 of 300 draws (the key 1, the leading tone doubled 4, the outer octaves 4 → 0; no new binding rule),
+  every phrase realized within two draws (148 → 150), the time 16.1 → 17.7 minutes for the run. The matches hold, by
+  exact expectations on the tuning chorales: the heights to within 0.002, steps 38.7 / 3rds 24.9 / wider 23.5 %
+  (Bach 40.1 / 25.3 / 23.8), the three 7th classes 0.098 / 0.050 / 0.101 a phrase (Bach 0.10 / 0.05 / 0.10). A kernel
+  test. Study 76's copy synced.
 - **Study 76 · `tools/failures.mjs`** (#353; measuring only): which rule ends a phrase the voices cannot realize — at
   the first unit no state reaches, over every state that reached the one before, the voice left with no note or the
   rule between the voices that refuses every tuple (the voices' `deadEnd()` counts every code of every voice from one
