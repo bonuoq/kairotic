@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **Study 71 · blind: marks, reasons, and a versus deck** (#353). While a side plays, the listener marks the moment
+  something sounds wrong (the X key, or the button), as often as wanted, on either side; S A T B names the last mark's
+  voice, and a field asks "Why doesn't it sound like Bach?". Each mark is kept with the answer, with the quarter it was
+  made in (`quarterAt`), and drawn on the rolls when the trial is revealed; they can be added after the answer until
+  the next trial. `deck-versus` (seed 609): 30 pairs, each one phrase under Bach's soprano by both arms of `deck-heard`
+  (`continuo-before` and `continuo`), with their eighths, no Bach and none of `deck-heard`'s phrases; the question is
+  which sounds more like Bach, or no difference (`versusSessionOf`, `judgeVersus`, `versusScore`). New Study 76
+  `tools/lines-excess.mjs`: bits a note under the judge of lines for alto, tenor and bass, ours against Bach's on the
+  held-out phrases, and the pairs of consecutive moves (class and direction) ours makes more often than his.
+
 - **@kairotic/rules 0.43.0: the predicates** (#353). Pure tests over notes and a key, no world and no state, exported
   and listed by name in `PREDICATES` with the rules that call them: `isLeadingTone`, `leadingToneDoubled` (the sequence
   over ⑦ excepted, as an argument), `inKeyNote` (the soprano-in-key test among them) and `outerOctaves`. The voices'
