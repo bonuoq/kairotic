@@ -15,6 +15,9 @@
 //   score(answers)    for each variant: how often Bach was found, its 95% interval (Wilson) and an exact binomial p
 //                     against chance (0.5); lower is better for the bridges
 //   soundOf(item)     the notes to play: a quarter a unit, a note held tied, the last chord a fermata
+//   quarterAt(…)      the quarter sounding at a moment of a side's playing: a listener's mark, placed in the score
+//   versus decks      two of the engine's arms on one phrase, no Bach: which sounds more like him (judgeVersus,
+//                     versusScore) — the direct measure of whether a change is an improvement (#353)
 //
 // Pure data and functions.
 
@@ -26,7 +29,7 @@ export const VARIANTS = ["all", "no-functions", "no-tension", "no-economy", "arc
 export const variantsOf = (bridges) => { const seen = [...new Set(bridges.map((b) => b.variant))]; return [...VARIANTS.filter((v) => seen.includes(v)), ...seen.filter((v) => !VARIANTS.includes(v)).sort()]; };
 /** This kernel's version: the page imports it as blind.mjs?v=VERSION, so a browser that cached an older one fetches this
  *  one (tests/kernel.mjs checks the two agree). Change it with every change here. */
-export const VERSION = "2026-11-30-twins";
+export const VERSION = "2026-12-09-marks";
 export const VOICES = ["soprano", "alto", "tenor", "bass"];
 
 export const rng = (seed) => { let s = seed % 2147483647 || 1; return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; };
@@ -231,3 +234,38 @@ export function soundOf({ satb, held, lines }, { unit = 0.62, fermata = 2.2 } = 
 }
 /** How long a phrase lasts, in seconds. */
 export const lengthOf = (item, o = {}) => Math.max(...soundOf(item, o).map((x) => x.on + x.dur));
+
+// ─── marks: the moment something sounds wrong (#353) ───
+/** The quarter sounding s seconds into a side's playing (soundOf's time: a quarter a unit, the last a fermata), the
+ *  listener's reaction taken off (lag seconds; 0 by default, the mark kept as heard). → 0 … n − 1 */
+export function quarterAt(s, n, { unit = 0.62, lag = 0 } = {}) {
+  const q = Math.floor(Math.max(0, s - lag) / unit);
+  return Math.max(0, Math.min(n - 1, q));
+}
+
+// ─── versus: two of the engine's arms on one phrase (#353) ───
+/** The answers to a versus trial: the first or the second sounds more like Bach, no difference, or I don't know. */
+export const VERSUS_ANSWERS = ["first", "second", "same", "unsure"];
+/**
+ * A versus deck's listening: every trial (or `n` of them, those not done first), shuffled, its two arms in either order.
+ * [{trial, versus: true, swap}] — swap: the trial's b heard first.
+ */
+export function versusSessionOf(deck, { n = null, seed = Date.now(), done = new Set() } = {}) {
+  const r = rng(seed), shuffle = (xs) => { for (let i = xs.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [xs[i], xs[j]] = [xs[j], xs[i]]; } return xs; };
+  const fresh = shuffle(deck.trials.filter((t) => !done.has(t.id))), old = shuffle(deck.trials.filter((t) => done.has(t.id)));
+  return [...fresh, ...old].slice(0, n ?? deck.trials.length).map((trial) => ({ trial, versus: true, swap: r() < 0.5 }));
+}
+/** A versus item and an answer → {kind: "versus", preferred (the arm named, its label; "same"; "unsure")}. */
+export function judgeVersus(item, answer) {
+  if (!VERSUS_ANSWERS.includes(answer)) throw new Error(`no such answer: ${answer}`);
+  const k = answer === "first" ? 0 : answer === "second" ? 1 : null;
+  const side = k === null ? null : (k === 0) !== !!item.swap ? 0 : 1;
+  return { kind: "versus", preferred: side === null ? answer : item.trial.labels[side] };
+}
+/** versus answers [{preferred}] and the deck's two arms → {n, [arm]: count, same, unsure, decided, p (the two arms as a
+ *  coin), share (of the decided, the first arm's), ci}. */
+export function versusScore(answers, arms) {
+  const as = answers.filter((a) => a.kind === "versus"), c = (w) => as.filter((a) => a.preferred === w).length;
+  const a = c(arms[0]), b = c(arms[1]), decided = a + b;
+  return { n: as.length, [arms[0]]: a, [arms[1]]: b, same: c("same"), unsure: c("unsure"), decided, p: binomialP(a, decided), share: decided ? a / decided : null, ci: wilson(a, decided) };
+}
