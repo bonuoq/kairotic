@@ -74,6 +74,22 @@ try {
        d.querySelectorAll("#roll-1 line.mark").length === 2);
     K.play(1); K.mark(); d.getElementById("why").value = "and the alto"; d.getElementById("why").dispatchEvent(new Event("input"));
     is("... a mark and the reason changed after the answer: the answer's record follows", VS.mine.at(-1).marks.length === 4 && VS.mine.at(-1).why === "and the alto");
+    // (on the score: a note clicked is a mark of that quarter and voice, clicked again unmarked; the score while
+    // listening, before the answer, when asked for, the answer saying so)
+    K.markAt(0, 2, "alto");
+    is("... a note marked on the score: the quarter and the voice, its note circled, kept with the answer", VS.mine.at(-1).marks.length === 5 && VS.mine.at(-1).marks.at(-1).via === "score" && d.querySelectorAll("#roll-0 circle.markdot").length === 2);
+    K.markAt(0, 2, "alto");
+    is("... clicked again: unmarked", VS.mine.at(-1).marks.length === 4);
+    d.getElementById("next").click();
+    is("... the next pair: no score drawn before the answer", d.querySelectorAll("#roll-0 rect").length === 0);
+    d.getElementById("see").checked = true; d.getElementById("see").dispatchEvent(new Event("change"));
+    K.play(0); K.play(1);
+    const r0 = d.getElementById("roll-0").getBoundingClientRect();
+    d.getElementById("roll-0").dispatchEvent(new MouseEvent("click", { clientX: r0.left + r0.width * 0.5, clientY: r0.top + r0.height * 0.5, bubbles: true }));
+    is("... with the score seen: drawn while listening, a click on it a mark", d.querySelectorAll("#roll-0 rect").length > 0 && VS.marks.length === 1 && VS.marks[0].via === "score");
+    d.getElementById("ans-same").click();
+    is("... and the answer records that the score was seen", VS.mine.at(-1).seen === true && VS.mine.at(-1).marks.length === 1);
+    d.getElementById("see").checked = false; d.getElementById("see").dispatchEvent(new Event("change"));
     d.getElementById("next").click();
     is("... the next pair: no marks, no reason yet", VS.marks.length === 0 && d.getElementById("why").value === "" && d.getElementById("mark-n").textContent === "");
     K.clear();

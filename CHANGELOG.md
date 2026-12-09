@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Study 71 · blind: marks on the score** (#353). A click on a note of the roll marks its quarter and voice (its
+  note circled; clicked again, unmarked), once the trial is revealed — or while listening, with "see the score while
+  listening", which each answer records (`seen`) so those answers can be read apart; a playhead follows the side that
+  sounds. Marks made on the score are kept as `via: "score"`, beside the ones made by ear (the X key) with their time.
+
 - **Study 71 · blind: marks, reasons, and a versus deck** (#353). While a side plays, the listener marks the moment
   something sounds wrong (the X key, or the button), as often as wanted, on either side; S A T B names the last mark's
   voice, and a field asks "Why doesn't it sound like Bach?". Each mark is kept with the answer, with the quarter it was
