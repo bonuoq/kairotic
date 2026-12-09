@@ -57,6 +57,27 @@ try {
     is(`the deck with eighths: ${E.deck.trials.length} trials, a listening started, its sides with their lines (the soprano Bach's eighths)`,
        E.session.length > 0 && !!side.lines && !d.getElementById("ans-first").disabled && /with eighths/.test(d.getElementById("status").textContent));
   } else is("the deck with eighths loaded", false);
+  // (the marks and the reasons: made while a side plays, kept with the answer and after it; the versus deck)
+  await K.loadDeck("deck-versus");
+  const VS = K.state();
+  if (VS.deck && VS.deck.versus) {
+    K.clear(); K.start(73, 1);
+    is(`the versus deck: ${VS.session.length} pairs, the answers "first", "second", "no difference" and "I don't know", no "both" nor "neither"`,
+       VS.session.length === 2 && VS.session.every((x) => x.versus) && d.getElementById("ans-both").hidden && !d.getElementById("ans-same").hidden && /More like Bach/.test(d.getElementById("ans-tag").textContent));
+    K.play(0); K.mark(); K.markVoice("tenor"); K.play(1); K.mark(); K.mark();
+    d.getElementById("why").value = "the tenor leaps back"; d.getElementById("why").dispatchEvent(new Event("input"));
+    const it = VS.session[0], arm = it.trial.labels[it.swap ? 1 : 0];
+    d.getElementById("ans-first").click();
+    const a = VS.mine.at(-1);
+    is(`... three marks (one on the first, its voice the tenor; two on the second), the reason, and the arm preferred (${arm}) kept with the answer`,
+       a.kind === "versus" && a.preferred === arm && a.marks.length === 3 && a.marks[0].side === 0 && a.marks[0].voice === "tenor" && a.marks[0].quarter === 0 && a.marks.filter((m) => m.side === 1).length === 2 && a.why === "the tenor leaps back" &&
+       d.querySelectorAll("#roll-1 line.mark").length === 2);
+    K.play(1); K.mark(); d.getElementById("why").value = "and the alto"; d.getElementById("why").dispatchEvent(new Event("input"));
+    is("... a mark and the reason changed after the answer: the answer's record follows", VS.mine.at(-1).marks.length === 4 && VS.mine.at(-1).why === "and the alto");
+    d.getElementById("next").click();
+    is("... the next pair: no marks, no reason yet", VS.marks.length === 0 && d.getElementById("why").value === "" && d.getElementById("mark-n").textContent === "");
+    K.clear();
+  } else is("the versus deck loaded", false);
   await K.loadDeck("deck");
   is("no errors on the page", errors.length === 0);
 } catch (e) { errors.push(String(e.message || e)); is("ran: " + e.message, false); }
