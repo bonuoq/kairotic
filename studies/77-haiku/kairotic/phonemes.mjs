@@ -4,8 +4,8 @@
 // voice takes them from a language whose own engine reads them. The rules are the language file's :phonemes: a
 // mora's onset and vowel, what changes before i and u, what softens within a word, and the special morae — N the
 // moraic nasal, taking the place of what follows; Q holding the next consonant (a fricative sounding, a stop's
-// closure silent); R holding the vowel before it; and as sung, g within a word nasal (ŋ) and a high vowel between
-// voiceless consonants devoiced (:devoice).
+// closure silent); R holding the vowel before it; g within a word nasal (ŋ); and, as spoken ("tokyo-spoken"), a high
+// vowel between voiceless consonants devoiced (:devoice) — sung ("tokyo"), every vowel voiced.
 
 const STOPS = new Set(["p", "b", "t", "d", "k", "g", "ts", "dz", "tɕ", "dʑ"]);
 
@@ -44,8 +44,17 @@ export function moraPhonemes(units, pron) {
 
 /** A text read by Study 77's engine (prosodyOf's readText) → its morae's phonemes, flattened, in order. */
 export function textPhonemes(J, text, name = "tokyo") {
-  const P = J.lang.phonemes[name];
-  return moraPhonemes(J.readText(text).flatMap((line) => line.units), P);
+  return moraPhonemes(J.readText(text).flatMap((line) => line.units), pronunciation(J, name));
 }
 
-export default { moraPhonemes, textPhonemes };
+/** A pronunciation of the language's :phonemes by name, with what it extends: "tokyo" (sung, every vowel voiced) or
+ *  "tokyo-spoken" (its high vowels devoiced). */
+export function pronunciation(J, name = "tokyo") {
+  const all = J.lang.phonemes, P = all[name];
+  if (!P) throw new Error(`no pronunciation ${name}: ${Object.keys(all).join(", ")}`);
+  const base = P.extends ? pronunciation(J, String(P.extends).replace(/^:/, "")) : {};
+  const { extends: _, ...own } = P;
+  return { ...base, ...own };
+}
+
+export default { moraPhonemes, textPhonemes, pronunciation };

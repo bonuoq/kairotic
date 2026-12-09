@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Study 77 · haiku: Japanese sung, or spoken** (#536). Two pronunciations in `ja.edn`: `tokyo`, sung — the voice's
+  default —, every vowel voiced, since each mora carries its note and a whispered vowel holds no pitch (desu sung
+  de-su), g within a word nasal (bidakuon); and `tokyo-spoken`, extending it, i and u devoiced between voiceless
+  consonants and u before a pause (de sɯ̥), for a recited gin or a song half spoken. `phonemes.mjs`'s `pronunciation`
+  reads one with what it extends; Study 74's page chooses between them.
 - **@kairotic/rules 0.43.0: the predicates** (#353). Pure tests over notes and a key, no world and no state, exported
   and listed by name in `PREDICATES` with the rules that call them: `isLeadingTone`, `leadingToneDoubled` (the sequence
   over ⑦ excepted, as an argument), `inKeyNote` (the soprano-in-key test among them) and `outerOctaves`. The voices'
