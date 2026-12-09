@@ -99,6 +99,9 @@ table.score tr.overall td { font-weight: 600; }
 .why label { font-size: 13px; color: var(--ink-soft); white-space: nowrap; }
 .why input[type="text"] { width: 100%; flex: 1 1 auto; }
 .roll .mark { stroke: var(--error); stroke-width: 2; opacity: 0.75; }
+.roll .markdot { fill: none; stroke: var(--error); stroke-width: 1.5; }
+.roll .head { stroke: var(--accent); stroke-width: 1.5; }
+.roll.markable { cursor: crosshair; }
 input[type="text"] { font: 13px var(--f-ui); color: var(--ink); background: var(--box); border: 1px solid var(--rule); border-radius: 6px; padding: 4px 6px; width: 9em; }
 </style>
 <main>
@@ -113,6 +116,7 @@ input[type="text"] { font: 13px var(--f-ui); color: var(--ink); background: var(
   <button class="act primary" id="start">new listening</button>
   <span class="sep"></span>
   <label>deck <select id="deck-file"><option value="deck">quarters · strategies</option><option value="deck-eighths">with eighths</option><option value="deck-ternary">3/4 · with eighths</option><option value="deck-best">best of 8 · with eighths</option><option value="deck-both">ends by the soprano + best of 8</option><option value="deck-lines">eighths by the judge of lines</option><option value="deck-now">the engine now · against Bach's bass</option><option value="deck-fixed">fixed: 80 pairs · the engine against Bach's bass</option><option value="deck-skeleton">fixed: 120 pairs · where the bass goes, or how</option><option value="deck-judged">fixed: 120 pairs · the eighths read at the eighth</option><option value="deck-cadence">fixed: 84 pairs · the cadence (20 a variant)</option><option value="deck-heard">fixed: 74 pairs · before #601 and now (30 a variant)</option><option value="deck-versus">versus: 30 pairs · before #601 against now, no Bach</option></select></label>
+  <label title="The four voices drawn while you listen, before you answer: click a note to mark it (again to unmark). Answers say whether the score was seen."><input type="checkbox" id="see"> see the score while listening</label>
   <label>tempo <select id="tempo"><option value="0.8">slow</option><option value="0.62" selected>moderate</option><option value="0.48">flowing</option></select></label>
   <button class="act" id="export">export answers</button>
   <label class="act" style="cursor:pointer">import answers <input type="file" id="import" accept=".json,application/json" multiple hidden></label>
@@ -178,7 +182,8 @@ input[type="text"] { font: 13px var(--f-ui); color: var(--ink); background: var(
       strategies on one soprano — the right answer, neither). The score counts how often Bach was found of the answers
       given, and how often the engine <b>passed as Bach</b> (taken for him, or "both").
       <b>Marks</b>: while a side plays, press <b>X</b> (or the button) the moment something sounds wrong, on either
-      side, as often as you like; S A T B says which voice the last mark was in, and a few words say why it does not
+      side, as often as you like — or click the note on the score, once it is drawn (after the answer, or while
+      listening with <i>see the score while listening</i>, which the answer records); S A T B says which voice the last mark was in, and a few words say why it does not
       sound like Bach. They are kept with the answer, the quarter of each mark with it, and drawn on the rolls when the
       two are revealed. <b>A versus deck</b> has no Bach: one phrase under his soprano by two arms of the engine, and the
       question is which sounds more like him — the direct measure of whether a change is an improvement.
@@ -208,12 +213,55 @@ function roll(svg, item, marks = []) {
   const notes = Bl.soundOf(item, { unit: 1, fermata: 2 }), end = Math.max(...notes.map((x) => x.on + x.dur));
   const lo = Math.min(...notes.map((x) => x.midi)) - 1, hi = Math.max(...notes.map((x) => x.midi)) + 1;
   const W = 300, H = 120, x = (t) => 4 + (t / end) * (W - 8), y = (m) => 4 + ((hi - m) / (hi - lo)) * (H - 12);
+  svg._map = { notes, end, n: item.satb.length, W, H, x, y };
   let out = "";
   for (let t = 0; t <= item.satb.length; t++) out += `<line x1="${x(Math.min(t, end))}" y1="0" x2="${x(Math.min(t, end))}" y2="${H}"/>`;
   for (const n of notes) out += `<rect class="${n.voice}" x="${x(n.on) + 0.5}" y="${y(n.midi) - 2.5}" width="${Math.max(2, x(n.on + n.dur) - x(n.on) - 1.5)}" height="5"/>`;
   // (the listener's marks: the quarter each was made in)
-  for (const m of marks) out += `<line class="mark" x1="${x(m.quarter + 0.5)}" y1="0" x2="${x(m.quarter + 0.5)}" y2="${H}"><title>marked${m.voice ? " · " + m.voice : ""}</title></line>`;
+  for (const m of marks) {
+    out += `<line class="mark" x1="${x(m.quarter + 0.5)}" y1="0" x2="${x(m.quarter + 0.5)}" y2="${H}"><title>marked${m.voice ? " · " + m.voice : ""}</title></line>`;
+    // (a mark on a voice: its note circled)
+    const nt = m.voice && notes.find((q) => q.voice === m.voice && q.on <= m.quarter + 0.5 && q.on + q.dur > m.quarter + 0.5);
+    if (nt) out += `<circle class="markdot" cx="${x(m.quarter + 0.5)}" cy="${y(nt.midi)}" r="5"/>`;
+  }
+  out += `<line class="head" id="${svg.id}-head" x1="-10" y1="0" x2="-10" y2="${H}"/>`;
   svg.innerHTML = out;
+}
+// ── the score while listening (or once answered): drawn, clickable, a playhead over the side that sounds
+const seeing = () => st.answered || $("see").checked;
+function showRolls() {
+  const tr = st.session[st.i];
+  for (const k of [0, 1]) {
+    const svg = $(`roll-${k}`);
+    if (tr && seeing()) { roll(svg, itemOf(tr, k), st.marks.filter((x) => x.side === k)); svg.classList.add("markable"); }
+    else { svg.innerHTML = ""; svg.classList.remove("markable"); svg._map = null; }
+  }
+}
+// (a click on the score: the quarter, and the voice whose note sounds there nearest the click — marked, or unmarked)
+function markAt(k, quarter, voice) {
+  const tr = st.session[st.i]; if (!tr) return;
+  const i = st.marks.findIndex((m) => m.side === k && m.quarter === quarter && m.voice === voice);
+  if (i >= 0) st.marks.splice(i, 1);
+  else st.marks.push({ side: k, of: labelOf(tr, k), quarter, at: null, via: "score", voice });
+  showMarks(); keep();
+}
+function clickRoll(k, e) {
+  const svg = $(`roll-${k}`), M = svg._map; if (!M || !seeing()) return;
+  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+  const t = ((p.x - 4) / (M.W - 8)) * M.end, quarter = Math.max(0, Math.min(M.n - 1, Math.floor(t)));
+  const here = M.notes.filter((q) => q.on <= Math.min(t, M.end - 1e-6) && q.on + q.dur > Math.min(t, M.end - 1e-6));
+  const near = here.sort((a, b) => Math.abs(M.y(a.midi) - p.y) - Math.abs(M.y(b.midi) - p.y))[0];
+  markAt(k, quarter, near && Math.abs(M.y(near.midi) - p.y) < 12 ? near.voice : null);
+}
+// (the playhead: where the side sounding is, in the roll's quarters — the fermata drawn 2 long, played 2.2)
+function head() {
+  const p = st.playing;
+  for (const k of [0, 1]) { const h = document.getElementById(`roll-${k}-head`), M = $(`roll-${k}`)._map; if (!h || !M) continue;
+    let X = -10;
+    if (p && p.k === k && ac) { let t = Math.max(0, ac.currentTime - p.t0) / p.unit; if (t > M.n - 1) t = M.n - 1 + (t - (M.n - 1)) * (2 / 2.2); X = M.x(Math.min(t, M.end)); }
+    h.setAttribute("x1", X); h.setAttribute("x2", X); }
+  if (p) requestAnimationFrame(head);
 }
 
 // ── sound: a soft organ, the outer voices a little louder
@@ -235,7 +283,7 @@ function play(k) {
   }
   $(`side-${k}`).classList.add("playing");
   st.playing = { k, t0, unit, n: item.satb.length };
-  st.heard[k] = true; enable();
+  st.heard[k] = true; enable(); requestAnimationFrame(head);
   timer = setTimeout(() => { $(`side-${k}`).classList.remove("playing"); st.playing = null; enable(); }, (Bl.lengthOf(item, { unit }) + 0.2) * 1000);
 }
 // (k: 0 the first heard, 1 the second; Bach is first where bachFirst)
@@ -257,7 +305,7 @@ function showMarks() {
   const m = st.marks.at(-1), by = [0, 1].map((k) => st.marks.filter((x) => x.side === k).length);
   $("mark-n").textContent = st.marks.length ? `${st.marks.length} mark${st.marks.length === 1 ? "" : "s"} (first ${by[0]}, second ${by[1]})` : "";
   for (const v of ["soprano", "alto", "tenor", "bass"]) { $(`mv-${v}`).disabled = !m; $(`mv-${v}`).classList.toggle("on", !!m && m.voice === v); }
-  if (st.answered) for (const k of [0, 1]) roll($(`roll-${k}`), itemOf(st.session[st.i], k), st.marks.filter((x) => x.side === k));
+  if (seeing()) showRolls();
 }
 // (the answer already given: its record follows the marks and the reasons)
 function keep() {
@@ -278,7 +326,7 @@ function showTrial() {
   st.answered = false; st.heard = [false, false];
   ["side-0", "side-1"].forEach((s) => $(s).classList.remove("bach", "wrong", "playing"));
   ["who-0", "who-1"].forEach((s) => ($(s).textContent = "")); ["roll-0", "roll-1"].forEach((s) => ($(s).innerHTML = ""));
-  $("reveal").textContent = ""; $("known").checked = false; st.marks = []; $("why").value = ""; showMarks();
+  $("reveal").textContent = ""; $("known").checked = false; st.marks = []; $("why").value = ""; showMarks(); showRolls();
   if (!tr) {
     $("trial-n").textContent = st.session.length ? `done: ${st.session.length} trials — start another listening, or export` : "start a listening";
     $("bar").style.width = st.session.length ? "100%" : "0";
@@ -291,9 +339,10 @@ function showTrial() {
 function answerVersus(ans) {
   const tr = st.session[st.i], t = tr.trial, j = Bl.judgeVersus(tr, ans);
   st.mine.push({ who: $("who").value.trim() || "anonymous", deck: st.deck.drawn || null, id: t.id, kind: "versus", variant: t.variant, phrase: t.phrase, swap: !!tr.swap,
-                 answer: ans, preferred: j.preferred, known: $("known").checked, marks: st.marks.map((x) => ({ ...x })), why: $("why").value.trim(), at: new Date().toISOString() });
+                 answer: ans, preferred: j.preferred, known: $("known").checked, seen: $("see").checked, marks: st.marks.map((x) => ({ ...x })), why: $("why").value.trim(), at: new Date().toISOString() });
   save(); st.answered = true;
-  for (const k of [0, 1]) { $(`who-${k}`).textContent = labelOf(tr, k); roll($(`roll-${k}`), itemOf(tr, k), st.marks.filter((x) => x.side === k)); }
+  for (const k of [0, 1]) $(`who-${k}`).textContent = labelOf(tr, k);
+  showRolls();
   const where = `${t.title ? `<i>${t.title}</i>` : t.phrase}${t.bwv ? ` (${/^BWV/.test(t.bwv) ? t.bwv : "BWV " + t.bwv})` : ""}, ${t.key.tonic} ${t.key.mode}, phrase ${t.phrase.split("-").pop()}`;
   $("reveal").innerHTML = `${j.preferred === "same" ? "No difference heard." : j.preferred === "unsure" ? '<span class="small">No answer counted.</span>' : `More like Bach: <code>${j.preferred}</code>.`} ${where} · the first <code>${labelOf(tr, 0)}</code>, the second <code>${labelOf(tr, 1)}</code>`;
   enable(); showScore();
@@ -303,14 +352,15 @@ function answer(ans) {
   if (tr.versus) return answerVersus(ans);
   const t = tr.trial, j = Bl.judgeAnswer(tr, ans);
   st.mine.push({ who: $("who").value.trim() || "anonymous", deck: st.deck.drawn || null, id: t.id, kind: j.kind, variant: t.variant, phrase: t.phrase,
-                 ...(tr.control ? { swap: !!tr.swap } : { bachFirst: tr.bachFirst }), answer: ans, outcome: j.outcome, correct: j.correct, known: $("known").checked,
+                 ...(tr.control ? { swap: !!tr.swap } : { bachFirst: tr.bachFirst }), answer: ans, outcome: j.outcome, correct: j.correct, known: $("known").checked, seen: $("see").checked,
                  marks: st.marks.map((x) => ({ ...x })), why: $("why").value.trim(), at: new Date().toISOString() });
   save(); st.answered = true;
   for (const k of [0, 1]) {
     const lab = labelOf(tr, k);
-    $(`who-${k}`).textContent = lab; roll($(`roll-${k}`), itemOf(tr, k), st.marks.filter((x) => x.side === k));
+    $(`who-${k}`).textContent = lab;
     if (/^Bach/.test(lab)) $(`side-${k}`).classList.add("bach");
   }
+  showRolls();
   const picked = ans === "first" ? 0 : ans === "second" ? 1 : null;
   if (picked !== null && !/^Bach/.test(labelOf(tr, picked))) $(`side-${picked}`).classList.add("wrong");
   const where = `${t.title ? `<i>${t.title}</i>` : t.phrase}${t.bwv ? ` (${/^BWV/.test(t.bwv) ? t.bwv : "BWV " + t.bwv})` : ""}, ${t.key.tonic} ${t.key.mode}, phrase ${t.phrase.split("-").pop()}`;
@@ -411,6 +461,9 @@ $("start").onclick = () => start();
 $("play-0").onclick = () => play(0); $("play-1").onclick = () => play(1); $("stop").onclick = stop;
 for (const a of [...Bl.ANSWERS, "same"]) $(`ans-${a}`).onclick = () => answer(a);
 $("mark").onclick = mark;
+$("roll-0").addEventListener("click", (e) => clickRoll(0, e)); $("roll-1").addEventListener("click", (e) => clickRoll(1, e));
+try { $("see").checked = localStorage.getItem(STORE + ".see") === "1"; } catch {}
+$("see").onchange = () => { try { localStorage.setItem(STORE + ".see", $("see").checked ? "1" : "0"); } catch {} showRolls(); };
 for (const v of ["soprano", "alto", "tenor", "bass"]) $(`mv-${v}`).onclick = () => markVoice(v);
 $("why").oninput = keep;
 // (the X key marks, unless typing in a field)
@@ -437,5 +490,5 @@ $("deck-file").onchange = () => { try { localStorage.setItem(STORE + ".deck", $(
 await loadDeck(deckName);
 
 // for the tests (tests/page.html)
-window.kairoticStudy = { state: () => st, loadDeck, start, play, answer, next, mark, markVoice, score: () => Bl.score([...st.mine, ...st.pooled].filter(thisDeck), V()), clear: () => { st.mine = []; save(); showScore(); } };
+window.kairoticStudy = { state: () => st, loadDeck, start, play, answer, next, mark, markVoice, markAt, score: () => Bl.score([...st.mine, ...st.pooled].filter(thisDeck), V()), clear: () => { st.mine = []; save(); showScore(); } };
 </script>
