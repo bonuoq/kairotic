@@ -1,0 +1,24 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Study 81 · Exercises: the instruments an exercise can be for. What the exercise needs to know of each:
+;;   :name        how it is called
+;;   :sounds      the interval from what is written to what sounds ("P1" as written, "-M2" a major 2nd lower, "-P8"
+;;                an octave lower); the exercise is written for the player, the follower hears what sounds
+;;   :clefs       the clefs it reads, the usual one first ("G", "F", "C3", "G8" a treble an octave down…)
+;;   :range       the written range, lowest and highest (comfortable, not the extremes a soloist reaches)
+;;   :poly        true when it plays chords (a keyboard, a guitar); a melodic instrument plays one line
+;;   :input       how a page hears it, the most reliable first (:midi a keyboard or a MIDI instrument; :mic a
+;;                microphone: one pitch at a time for a melodic instrument)
+{:piano      {:name "Piano"            :sounds "P1"  :clefs ["G" "F"] :range ["A0" "C8"]  :poly true  :input [:midi :mic]}
+ :organ      {:name "Organ"            :sounds "P1"  :clefs ["G" "F"] :range ["C2" "C7"]  :poly true  :input [:midi :mic]}
+ :guitar     {:name "Guitar"           :sounds "-P8" :clefs ["G8"]    :range ["E3" "B5"]  :poly true  :input [:mic :midi]}
+ :flute      {:name "Flute"            :sounds "P1"  :clefs ["G"]     :range ["C4" "C7"]  :poly false :input [:mic :midi]}
+ :oboe       {:name "Oboe"             :sounds "P1"  :clefs ["G"]     :range ["Bb3" "G6"] :poly false :input [:mic :midi]}
+ :clarinet   {:name "Clarinet in B♭"   :sounds "-M2" :clefs ["G"]     :range ["E3" "G6"]  :poly false :input [:mic :midi]}
+ :clarinet-a {:name "Clarinet in A"    :sounds "-m3" :clefs ["G"]     :range ["E3" "G6"]  :poly false :input [:mic :midi]}
+ :alto-sax   {:name "Alto sax in E♭"   :sounds "-M6" :clefs ["G"]     :range ["Bb3" "F6"] :poly false :input [:mic :midi]}
+ :horn       {:name "Horn in F"        :sounds "-P5" :clefs ["G" "F"] :range ["F3" "C6"]  :poly false :input [:mic :midi]}
+ :trumpet    {:name "Trumpet in B♭"    :sounds "-M2" :clefs ["G"]     :range ["F#3" "C6"] :poly false :input [:mic :midi]}
+ :violin     {:name "Violin"           :sounds "P1"  :clefs ["G"]     :range ["G3" "A6"]  :poly false :input [:mic :midi]}
+ :viola      {:name "Viola"            :sounds "P1"  :clefs ["C3" "G"] :range ["C3" "E6"] :poly false :input [:mic :midi]}
+ :cello      {:name "Cello"            :sounds "P1"  :clefs ["F" "C4" "G"] :range ["C2" "A5"] :poly false :input [:mic :midi]}
+ :voice      {:name "Voice"            :sounds "P1"  :clefs ["G" "G8" "F"] :range ["G2" "C6"] :poly false :input [:mic]}}

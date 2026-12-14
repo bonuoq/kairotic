@@ -26,6 +26,8 @@ is("the study's own attributes in the extMeta, as EDN", /<extMeta type="kairotic
 is("a file name from the title", m.name === "a-test.mei" && X.fileName("Bach: tetrachords, D → G → C") === "bach-tetrachords-d-g-c.mei");
 const q = X.exportMei({ title: "q", voices: [{ notes: [{ name: "D4", units: 1 }, { name: "E4", units: 3 }, { name: "F4", units: 2 }] }], unitDen: 4, unitsPerBar: 3, pickup: 1 });
 is("quarter-note units, 3/4, an upbeat: the pickup measure, a dotted half", /meter.count="3" meter.unit="4"/.test(q.mei) && /<measure n="0" metcon="false">/.test(q.mei) && /pname="e" oct="4" dur="2" dots="1"/.test(q.mei));
+const cl = X.exportMei({ title: "c", voices: ["C1", "C3", "C4", "F4", "G8"].map((clef) => ({ clef, notes: [{ name: "C4", units: 2 }] })) });
+is("clefs by shape and line: C1 C3 C4, F4, a treble an octave down (G8)", /clef.shape="C" clef.line="1"/.test(cl.mei) && /clef.shape="C" clef.line="3"/.test(cl.mei) && /clef.shape="C" clef.line="4"/.test(cl.mei) && /clef.shape="F" clef.line="4"/.test(cl.mei) && /clef.shape="G" clef.line="2" clef.dis="8" clef.dis.place="below"/.test(cl.mei));
 is("EDN: keywords, strings, vectors, nil, bigints", X.edn({ a: 1, b: "x\"y", c: [1, null, true], d: { kw: "par" }, e: 3n }) === '{:a 1, :b "x\\"y", :c [1 nil true], :d :par, :e 3}');
 
 // microtones, as the app writes them: a name (or the nearest), a quarter tone, the exact Hz in the extMeta

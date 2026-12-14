@@ -1,0 +1,26 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Study 81 · Exercises — a melodic instrument that transposes: the player reads what is written for the instrument,
+;; the follower hears what sounds.
+{:id "sight/clarinet-soprano"
+ :title "A chorale melody at sight, clarinet in B♭"
+ :premises "Sight-reading for clarinet in B♭, an early year: the soprano of one of Bach's chorales, written for the clarinet (a major 2nd above where it sounds), keys of up to one sharp or flat as written, two phrases in 4/4 or 3/4, no note shorter than a quaver, within the comfortable written range. Twenty seconds to look at it (which key, which meter), then play it at crotchet = 72 without stopping; the microphone hears it. A few wrong notes matter less than stopping."
+ :course {:subject "Lectura a primera vista" :level "EP 1–2"}
+ :instrument :clarinet
+ :material {:source :chorales :phrases 2 :meters ["4/4" "3/4"] :accidentals-max 1 :written true :quarters [10 40] :shortest 0.5}
+ :show {:voices [:soprano]}
+ :answer {:play [:soprano]}
+ :structural [:soprano]   ; one line: every note struck on a beat is the frame, the eighths between are the surface
+ :phases [{:phase :read :seconds 20 :ask [:key :meter]}
+          {:phase :play :tempo 72 :count-in 3}]
+ :rubric {:pulse 0.5 :structural 0.35 :surface 0.15}
+ :tests
+ {:seeds 30
+  :material [[:voices 1] [:accidentals-max 1] [:phrases 2] [:in-range] [:quarters 10 40] [:shortest 0.5]]
+  :performances {:clean {}
+                 :mic {:jitter 0.05 :octave-slips 0.05}
+                 :stops {:stops 2 :beats 2}
+                 :slips {:wrong {:voices [:soprano] :p 0.15}}}
+  :expect [[:clean :total :>= 0.97]
+           [:mic :total :>= 0.85]
+           [:slips :> :stops]
+           [:stops :pulse :< :clean]]}}
