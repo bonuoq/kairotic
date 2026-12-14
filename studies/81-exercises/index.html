@@ -316,19 +316,31 @@ window.addEventListener("DOMContentLoaded", function () {
             (cond (= v right) (.add (.-classList l) "right")
                   (= v (get-in @S [:answers k])) (.add (.-classList l) "wrong"))))))))
 
-(defn finish! []
-  (when (= :play (:phase @S))
-    (clear-timers!) (swap! S assoc :phase :done)
-    (set! (.-disabled ($ "start")) false) (set! (.-disabled ($ "stop")) true)
-    (set! (.-textContent ($ "phase")) "Done")
-    (let [ps (clj->js (map (fn [{:keys [t midi]}] {:t t :midi midi}) (:played @S)))]
-      (report! (.judge R (:evs @S) ps (judge-opts)) (str "Your reading: " (.-length ps) " notes heard")))))
+;; the phases run in the order :phases gives them; each ends with an event, and the event decides what comes next
+;; (today: the next phase; the plan of #614 will let a :when choose)
+(defonce EVENTS (atom []))
+(declare enter!)
+(defn buttons! [running] (set! (.-disabled ($ "start")) running) (set! (.-disabled ($ "stop")) (not running)))
+(defn done! [] (clear-timers!) (swap! S assoc :phase :done) (buttons! false) (set! (.-textContent ($ "phase")) "Done"))
+(defn event! [e]
+  (swap! EVENTS conj e)
+  (when (= "phase/end" (:event e))
+    (let [i (inc (:index e)) n (.-length (.-phases (ex)))]
+      (if (< i n) (enter! i) (done!)))))
 
-(defn play! []
-  (let [spb (/ 60 (tempo)) count-in (or (aget (play-phase) "count-in") 4)
+(defn judge! []
+  (let [ps (clj->js (map (fn [{:keys [t midi]}] {:t t :midi midi}) (:played @S)))]
+    (report! (.judge R (:evs @S) ps (judge-opts)) (str "Your reading: " (.-length ps) " notes heard"))))
+(defn end-play! []
+  (when (= :play (:phase @S))
+    (clear-timers!) (swap! S assoc :phase :played)
+    (judge!)
+    (event! {:event "phase/end" :phase "play" :index (:index @S)})))
+
+(defn play! [ph]
+  (let [spb (/ 60 (.-tempo ph)) count-in (or (aget ph "count-in") 4)
         c (ac) t0 (+ (.-currentTime c) 0.2) bars-after 2 qpb (.-quartersPerBar (:mat @S))
         total (+ (.-quarters (:mat @S)) (* bars-after qpb))]
-    (mark-quiz!)
     (.remove (.-classList ($ "stage")) "score-hidden")
     (swap! S assoc :phase :count :played [])
     (dotimes [i count-in] (click! (+ t0 (* i spb)) (zero? i)))
@@ -336,25 +348,38 @@ window.addEventListener("DOMContentLoaded", function () {
     (later! (* 1000 (+ 0.2 (* count-in spb)))
             (fn []
               (swap! S assoc :phase :play :t0 (now))
-              (set! (.-textContent ($ "phase")) (str "Play — ♩ = " (tempo) ", without stopping"))
+              (set! (.-textContent ($ "phase")) (str "Play — ♩ = " (.-tempo ph) ", without stopping"))
               (when (.-checked ($ "click"))
                 (let [c (ac) s (.-currentTime c)]
                   (dotimes [i (js/Math.ceil total)] (click! (+ s (* i spb)) (zero? (mod (- i (.-pickup (:mat @S))) qpb))))))))
-    (later! (* 1000 (+ 0.2 (* (+ count-in (* 1.5 total)) spb))) finish!)))
+    (later! (* 1000 (+ 0.2 (* (+ count-in (* 1.5 total)) spb))) end-play!)))
+
+(defn read! [ph i]
+  (let [secs (.-seconds ph)]
+    (swap! S assoc :phase :read)
+    (quiz!)
+    (doseq [k (range (inc secs))]
+      (later! (* 1000 k) (fn [] (set! (.-textContent ($ "phase")) (str "Read it: " (- secs k) " s")))))
+    (later! (* 1000 secs) (fn [] (when (= :read (:phase @S)) (mark-quiz!) (event! {:event "phase/end" :phase "read" :index i}))))))
+
+(defn enter! [i]
+  (let [ph (aget (.-phases (ex)) i)]
+    (swap! S assoc :index i)
+    (event! {:event "phase/start" :phase (.-phase ph) :index i})
+    (case (.-phase ph) "read" (read! ph i) "play" (play! ph))))
 
 (defn start! []
   (clear-timers!)
-  (let [r (read-phase) input (.-value ($ "input"))]
-    (case input "midi" (when-not @MIDI (midi-on!)) "mic" (when-not @MIC (mic-on!)) nil)
-    (set! (.-disabled ($ "start")) true) (set! (.-disabled ($ "stop")) false)
-    (quiz!)
-    (if r
-      (let [secs (.-seconds r)]
-        (swap! S assoc :phase :read)
-        (doseq [i (range (inc secs))]
-          (later! (* 1000 i) (fn [] (set! (.-textContent ($ "phase")) (str "Read it: " (- secs i) " s — then it is played")))))
-        (later! (* 1000 secs) (fn [] (when (= :read (:phase @S)) (play!)))))
-      (play!))))
+  (reset! EVENTS [])
+  (case (.-value ($ "input")) "midi" (when-not @MIDI (midi-on!)) "mic" (when-not @MIC (mic-on!)) nil)
+  (buttons! true)
+  (set! (.-innerHTML ($ "quiz")) "")
+  (enter! 0))
+(defn stop! []
+  (case (:phase @S)
+    :play (end-play!)
+    :read (do (clear-timers!) (mark-quiz!) (event! {:event "phase/end" :phase "read" :index (:index @S)}))
+    (do (clear-timers!) (swap! S assoc :phase :idle) (buttons! false) (set! (.-textContent ($ "phase")) ""))))
 
 ;; ── wiring ──
 (set! (.-innerHTML ($ "exercise")) (str/join (map-indexed (fn [i f] (str "<option value='" i "'>" (esc (.-name f)) "</option>")) (array-seq (.-files K)))))
@@ -366,14 +391,15 @@ window.addEventListener("DOMContentLoaded", function () {
 (set! (.-onclick ($ "runTests")) run-tests!)
 (set! (.-onclick ($ "simulate")) simulate!)
 (set! (.-onclick ($ "start")) start!)
-(set! (.-onclick ($ "stop")) (fn [] (if (= :play (:phase @S)) (finish!) (do (clear-timers!) (swap! S assoc :phase :idle) (set! (.-disabled ($ "start")) false) (set! (.-disabled ($ "stop")) true) (set! (.-textContent ($ "phase")) "")))))
+(set! (.-onclick ($ "stop")) stop!)
 (set! (.-onchange ($ "input")) (fn [] (when (not= "mic" (.-value ($ "input"))) (mic-off!))))
 (load-file!)
 (-> (.-verovio K) (.then (fn [v] (swap! S assoc :vrv v) (render!))) (.catch (fn [e] (status! (str "Score: " (.-message e))))))
 ;; (for the tests: the page's state, a performance fed as if heard, and the end of the play phase)
 (set! (.-kairoticExercisesPage js/window)
       #js {:state (fn [] (clj->js (select-keys @S [:phase :played :answers])))
+           :events (fn [] (clj->js @EVENTS))
            :ex (fn [] (ex)) :mat (fn [] (:mat @S)) :evs (fn [] (:evs @S))
-           :feed (fn [notes] (swap! S assoc :phase :play :t0 0 :played (vec (map (fn [n] {:t (.-t n) :midi (.-midi n)}) (array-seq notes)))) (finish!))})
+           :feed (fn [notes] (swap! S assoc :phase :play :t0 0 :played (vec (map (fn [n] {:t (.-t n) :midi (.-midi n)}) (array-seq notes)))) (judge!) (swap! S assoc :phase :done))})
 (set! (.-kairoticReady js/window) true)
 </script>

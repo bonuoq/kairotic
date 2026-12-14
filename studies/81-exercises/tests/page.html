@@ -27,6 +27,18 @@ try {
   const notes = evs.map((e) => ({ t: 0.5 + e.beat * spb, midi: e.midi }));
   w.kairoticExercisesPage.feed(notes);
   is("a reading fed as if heard: judged whole", w.kairoticLast.total === 1 && d.getElementById("report").textContent.includes("Your reading"));
+  // the phases, from the file, each ended by an event (#614): read 1 s, then play; stopped while playing
+  const ed0 = d.getElementById("edit");
+  ed0.value = ed0.value.replace(":seconds 30", ":seconds 1").replace(":count-in 4", ":count-in 1").replace(":tempo 60", ":tempo 200");
+  ed0.dispatchEvent(new w.Event("input")); d.getElementById("input").value = "keys";
+  d.getElementById("start").click();
+  const evts = () => w.kairoticExercisesPage.events().map((e) => e.event + " " + e.phase).join(", ");
+  is("the read phase from the file: started, its quiz asked", await wait(() => evts().startsWith("phase/start read")) && d.querySelectorAll("#quiz .q").length === 3);
+  is("…ended by an event, and the play phase entered", await wait(() => evts().includes("phase/end read, phase/start play"), 5000) && await wait(() => w.kairoticExercisesPage.state().phase === "play", 5000));
+  d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "g" }));
+  d.getElementById("stop").click();
+  is(`stopped while playing: the play phase ends by an event, judged (${evts()})`, evts().endsWith("phase/end play") && d.getElementById("report").textContent.includes("1 notes heard") && w.kairoticExercisesPage.state().phase === "done");
+  d.getElementById("reset").click();
   d.getElementById("exercise").value = "1"; d.getElementById("exercise").dispatchEvent(new w.Event("change"));
   is("another exercise: the clarinet reads one staff, in the treble clef", await wait(() => w.kairoticExercisesPage.ex().id === "sight/clarinet-soprano") && await wait(() => d.querySelectorAll("#score svg g.staff").length >= 1 && d.getElementById("about").textContent.includes("Clarinet")));
   const ed = d.getElementById("edit");
