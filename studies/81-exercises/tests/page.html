@@ -29,15 +29,36 @@ try {
   is("a reading fed as if heard: judged whole", w.kairoticLast.total === 1 && d.getElementById("report").textContent.includes("Your reading"));
   // the phases, from the file, each ended by an event (#614): read 1 s, then play; stopped while playing
   const ed0 = d.getElementById("edit");
-  ed0.value = ed0.value.replace(":seconds 30", ":seconds 1").replace(":count-in 4", ":count-in 1").replace(":tempo 60", ":tempo 200");
+  const original = ed0.value;
+  ed0.value = original.replace(":seconds 30", ":seconds 1").replace(":count-in 4", ":count-in 1").replace(":tempo 60", ":tempo 200");
   ed0.dispatchEvent(new w.Event("input")); d.getElementById("input").value = "keys";
   d.getElementById("start").click();
-  const evts = () => w.kairoticExercisesPage.events().map((e) => e.event + " " + e.phase).join(", ");
-  is("the read phase from the file: started, its quiz asked", await wait(() => evts().startsWith("phase/start read")) && d.querySelectorAll("#quiz .q").length === 3);
-  is("…ended by an event, and the play phase entered", await wait(() => evts().includes("phase/end read, phase/start play"), 5000) && await wait(() => w.kairoticExercisesPage.state().phase === "play", 5000));
+  const evts = () => w.kairoticExercisesPage.events();
+  is("the read phase from the file: started (an event of keywords), its quiz asked", await wait(() => evts().startsWith("[{:event :phase/start, :phase :read, :index 0}")) && d.querySelectorAll("#quiz .q").length === 3);
+  is("…ended by an event, and the play phase entered", await wait(() => evts().includes("{:event :phase/end, :phase :read, :index 0} {:event :phase/start, :phase :play, :index 1}"), 5000) && await wait(() => w.kairoticExercisesPage.state().phase === "play", 5000));
   d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "g" }));
   d.getElementById("stop").click();
-  is(`stopped while playing: the play phase ends by an event, judged (${evts()})`, evts().endsWith("phase/end play") && d.getElementById("report").textContent.includes("1 notes heard") && w.kairoticExercisesPage.state().phase === "done");
+  is(`stopped while playing: the play phase ends by an event, judged`, evts().endsWith("{:event :phase/end, :phase :play, :index 1}]") && d.getElementById("report").textContent.includes("1 notes heard") && w.kairoticExercisesPage.state().phase === "done");
+
+  // two play phases in a row at different tempos: each brings its own tempo and count-in (#614)
+  ed0.value = original.replace(/:phases \[[\s\S]*?\]\n :rubric/, ":phases [{:phase :read :seconds 1 :ask [:meter]}\n          {:phase :play :tempo 200 :count-in 1}\n          {:phase :play :tempo 150 :count-in 2}]\n :rubric");
+  ed0.dispatchEvent(new w.Event("input"));
+  is("an exercise with two play phases: no problems, both tempos shown", d.getElementById("problems").textContent === "" && d.getElementById("about").textContent.includes("♩ = 200, then 150"));
+  d.getElementById("start").click();
+  is("the read phase asks its own questions (only the meter)", await wait(() => d.querySelectorAll("#quiz .q").length === 1 && d.querySelector("#quiz .q").dataset.q === "meter"));
+  is("the first play phase, at its tempo", await wait(() => w.kairoticExercisesPage.state().phase === "play" && d.getElementById("phase").textContent.includes("♩ = 200"), 6000));
+  d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "g" }));
+  d.getElementById("stop").click();
+  is("…ended, and the second entered, at its own tempo", await wait(() => w.kairoticExercisesPage.state().phase === "play" && d.getElementById("phase").textContent.includes("♩ = 150"), 6000) &&
+     evts().includes("{:event :phase/end, :phase :play, :index 1} {:event :phase/start, :phase :play, :index 2}"));
+  d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "d" })); d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "a" }));
+  d.getElementById("stop").click();
+  const rs = w.kairoticExercisesPage.results();
+  is(`each judged at its own tempo (${rs.map((r) => `phase ${r.index}: ♩ = ${r.tempo}, ${r.notes} notes`).join("; ")})`, rs.length === 2 && rs[0].tempo === 200 && rs[1].tempo === 150 && rs[0].notes === 1 && rs[1].notes === 2 &&
+     d.getElementById("report").textContent.includes("phase 3 (♩ = 150)") && w.kairoticExercisesPage.state().phase === "done");
+  w.kairoticExercisesPage.feed([]);
+  d.getElementById("runTests").click();
+  is("its tests, run at both tempos, still pass", [...d.querySelectorAll("#tests li")].every((l) => l.className === "ok") && d.querySelectorAll("#tests li").length > 10);
   d.getElementById("reset").click();
   d.getElementById("exercise").value = "1"; d.getElementById("exercise").dispatchEvent(new w.Event("change"));
   is("another exercise: the clarinet reads one staff, in the treble clef", await wait(() => w.kairoticExercisesPage.ex().id === "sight/clarinet-soprano") && await wait(() => d.querySelectorAll("#score svg g.staff").length >= 1 && d.getElementById("about").textContent.includes("Clarinet")));

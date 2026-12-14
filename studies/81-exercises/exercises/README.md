@@ -33,7 +33,7 @@ tests, the way tests are written for the app and the studies, and the CI runs th
 | `:show` | `{:voices [...] :clefs [...]}` — the voices shown, one staff each, in these clefs (`"G"`, `"F"`, `"C1"`…`"C4"`, `"F3"`, `"G8"`); by default the instrument's |
 | `:answer` | `{:play [...]}` — the voices expected to sound (a melodic instrument plays one) |
 | `:structural` | the voices that make the frame: their notes on the beats; everything else is the surface |
-| `:phases` | `[{:phase :read :seconds 30 :ask [:key :meter :cadence]} {:phase :play :tempo 60 :count-in 4}]` |
+| `:phases` | `[{:phase :read :seconds 30 :ask [:key :meter :cadence]} {:phase :play :tempo 60 :count-in 4}]` — in this order; each brings its own data (a second `:play` at another tempo is its own phase) |
 | `:rubric` | `{:pulse :structural :surface}` weights, and `:stop-cost` (0.05 a stop by default) |
 | `:tests` | `{:seeds n :material [...] :performances {...} :expect [...]}` |
 
@@ -56,3 +56,16 @@ skipped is a jump. The tempo the player keeps is followed, so a steady slower te
 - **structural** = the frame's notes found (an octave off counts half)
 - **surface** = the rest found, less half a note for each note played that is in none of the voices sounding
 - **total** = the rubric's weighted mean; and a report bar by bar
+
+## Toward the plan (#614)
+
+The exercise is the linear case of the **plan** of discussion [#614](https://github.com/bonuoq/kairotic/discussions/614):
+- **Phases are states.** The page enters them in the order of `:phases`, each with its own data, and each one ends
+  with an **event**, a map of keywords — `{:event :phase/start :phase :read :index 0}`,
+  `{:event :phase/end :phase :play :index 1}` — that decides what comes next (today, the next phase). A plan's
+  `:when` will test these events with the same syntax as `strategies.edn`'s (Study 80).
+- **`:show` and `:answer` are the plan's two views.** `:show {:clefs …}` is what the player reads (an open score, a
+  staff a voice, in these clefs) and `:answer {:play …}` what is expected to sound (as a pianist plays it: the grand
+  staff). Later they will be written with the lenses of discussion [#380](https://github.com/bonuoq/kairotic/discussions/380)
+  (open score with clefs ↔ grand staff); until then they stay as they are, and no syntax of lenses of its own is
+  invented here.

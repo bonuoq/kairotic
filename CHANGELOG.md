@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Study 81 · Exercises: phases as states, events as keywords** (#613, #614). The page's events are maps of keywords
+  (`{:event :phase/end :phase :play :index 1}`), as `strategies.edn`'s `:when` tests them; each phase brings its own
+  data (its tempo, count-in, questions), read from the phase by its index, so an exercise can play twice at two
+  tempos; the exercise's tests judge each performance at each play phase's tempo. `exercises/README.md`: the
+  exercise as the linear case of #614's plan, `:show` and `:answer` as its two views (to be written with #380's
+  lenses later).
+
 - **Study 81 · Exercises: an exercise as data** (#613). An exercise is one EDN file: its premises in words, the
   instrument (`instruments.edn`), its material (consecutive phrases of a chorale from the corpus, drawn with a seed:
   meter, accidentals — as written for a transposing instrument —, length, shortest note), how it is shown (any clefs),

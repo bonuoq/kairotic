@@ -154,12 +154,14 @@ window.addEventListener("DOMContentLoaded", function () {
 (defn kw [x] (if (string? x) (str ":" x) (str x)))
 
 ;; what the page holds: the exercise (as the kernel reads it: a JS object), its material and expected notes, the phase
-(defonce S (atom {:ex nil :mat nil :evs nil :phase :idle :played [] :answers {} :vrv nil}))
+;; (each phase brings its own data — its tempo, count-in, questions —: the page reads it from the phase it is in, by its
+;; index, never from the first phase of its kind)
+(defonce S (atom {:ex nil :mat nil :evs nil :phase :idle :index nil :played [] :answers {} :results [] :vrv nil}))
 (defn ex [] (:ex @S))
-(defn play-phase [] (first (filter #(= "play" (.-phase %)) (array-seq (.-phases (ex))))))
-(defn read-phase [] (first (filter #(= "read" (.-phase %)) (array-seq (.-phases (ex))))))
-(defn tempo [] (.-tempo (play-phase)))
-(defn judge-opts [] (let [m (:mat @S)] #js {:tempo (tempo) :rubric (.-rubric (ex)) :quartersPerBar (.-quartersPerBar m) :pickup (.-pickup m)}))
+(defn phases [] (vec (array-seq (.-phases (ex)))))
+(defn phase-at [i] (get (phases) i))
+(defn plays [] (filter #(= "play" (.-phase %)) (phases)))
+(defn judge-opts [ph] (let [m (:mat @S)] #js {:tempo (.-tempo ph) :rubric (.-rubric (ex)) :quartersPerBar (.-quartersPerBar m) :pickup (.-pickup m)}))
 
 ;; ── the score ──
 (defn render! []
@@ -175,7 +177,7 @@ window.addEventListener("DOMContentLoaded", function () {
     (set! (.-textContent ($ "premises")) (.-premises (ex)))
     (set! (.-innerHTML ($ "about"))
           (str (esc (.-name i)) " · " (esc (.-title m)) " (" (esc (.-bwv m)) "), phrases " (str/join ", " (array-seq (.-phrases m)))
-               " · " (esc (.-meter m)) " · " (.-quarters m) " crotchets at ♩ = " (tempo)
+               " · " (esc (.-meter m)) " · " (.-quarters m) " crotchets, played at ♩ = " (str/join ", then " (map #(.-tempo %) (plays)))
                " · the frame: " (str/join ", " (map kw (or (array-seq (.-structural (ex))) ["soprano" "bass"])))))))
 
 (defn draw! []
@@ -215,7 +217,7 @@ window.addEventListener("DOMContentLoaded", function () {
 ;; ── the report ──
 (declare simulate!)
 (defn bar-html [w] (str "<span class='meter' style='width:" (js/Math.round (* 80 w)) "px'></span> " (.toFixed w 2)))
-(defn report! [j label]
+(defn report! [j label ph]
   (let [rows (map (fn [b] (str "<tr><td>" (.-bar b) "</td><td>" (.toFixed (.-found b) 1) " / " (.-of b) "</td><td>" (if (pos? (.-stops b)) (.-stops b) "")
                                "</td><td>" (if (pos? (.-wrong b)) (.-wrong b) "") "</td></tr>"))
                   (array-seq (.-bars j)))]
@@ -227,16 +229,17 @@ window.addEventListener("DOMContentLoaded", function () {
                "<tr><th>surface</th><td>" (bar-html (.-surface j)) "</td></tr></table>"
                "<p>" (.-stops j) " stop" (when (not= 1 (.-stops j)) "s") " (" (.toFixed (.-stopBeats j) 1) " beats lost) · "
                (.-wrong j) " note" (when (not= 1 (.-wrong j)) "s") " in no voice · " (.-missed j) " moments not played · tempo kept "
-               (js/Math.round (* 100 (.-tempo j))) "% of ♩ = " (tempo) "</p>"
+               (js/Math.round (* 100 (.-tempo j))) "% of ♩ = " (.-tempo ph) "</p>"
                "<table><tr><th>bar</th><th>found</th><th>stops</th><th>wrong</th></tr>" (str/join rows) "</table>"
                "<p class='key'>Try the judge: <select id='recipe'></select> <button id='simulate'>judge it</button></p>"))
     (recipes!)
     (set! (.-onclick ($ "simulate")) simulate!)
     (set! (.-kairoticLast js/window) j)))
 (defn simulate! []
-  (let [id (.-value ($ "recipe")) rec (aget (.. (ex) -tests -performances) id) m (:mat @S)
-        p (.perform R (:evs @S) (or rec #js {}) #js {:tempo (tempo) :seed (js/parseInt (.-value ($ "seed")) 10) :quartersPerBar (.-quartersPerBar m) :pickup (.-pickup m)})]
-    (report! (.judge R (:evs @S) p (judge-opts)) (str "A made performance, :" id " (" (.-length p) " notes)"))))
+  ;; (made and judged at the first play phase's tempo, as the exercise's tests do for each of its play phases)
+  (let [id (.-value ($ "recipe")) rec (aget (.. (ex) -tests -performances) id) m (:mat @S) ph (first (plays))
+        p (.perform R (:evs @S) (or rec #js {}) #js {:tempo (.-tempo ph) :seed (js/parseInt (.-value ($ "seed")) 10) :quartersPerBar (.-quartersPerBar m) :pickup (.-pickup m)})]
+    (report! (.judge R (:evs @S) p (judge-opts ph)) (str "A made performance, :" id " (" (.-length p) " notes)") ph)))
 
 ;; ── hearing the player ──
 (defonce AC (atom nil))
@@ -297,8 +300,8 @@ window.addEventListener("DOMContentLoaded", function () {
 (defn later! [ms f] (swap! TIMERS conj (js/setTimeout f ms)))
 (defn clear-timers! [] (doseq [t @TIMERS] (js/clearTimeout t)) (reset! TIMERS []))
 
-(defn quiz! []
-  (let [asks (some-> (read-phase) .-ask array-seq) ch (.choices E (ex) (:mat @S) (js/parseInt (.-value ($ "seed")) 10))
+(defn quiz! [ph]
+  (let [asks (some-> ph .-ask array-seq) ch (.choices E (ex) (:mat @S) (js/parseInt (.-value ($ "seed")) 10))
         label {"key" "Which key?" "meter" "Which meter?" "cadence" "How does it end?"}]
     (set! (.-innerHTML ($ "quiz"))
           (str/join (for [q asks]
@@ -317,25 +320,29 @@ window.addEventListener("DOMContentLoaded", function () {
                   (= v (get-in @S [:answers k])) (.add (.-classList l) "wrong"))))))))
 
 ;; the phases run in the order :phases gives them; each ends with an event, and the event decides what comes next
-;; (today: the next phase; the plan of #614 will let a :when choose)
+;; (today: the next phase; the plan of #614 will let a :when choose). Events are maps of keywords —
+;; {:event :phase/end :phase :play :index 2} —, as strategies.edn's :when tests them (Study 80)
 (defonce EVENTS (atom []))
 (declare enter!)
 (defn buttons! [running] (set! (.-disabled ($ "start")) running) (set! (.-disabled ($ "stop")) (not running)))
 (defn done! [] (clear-timers!) (swap! S assoc :phase :done) (buttons! false) (set! (.-textContent ($ "phase")) "Done"))
 (defn event! [e]
   (swap! EVENTS conj e)
-  (when (= "phase/end" (:event e))
+  (when (= :phase/end (:event e))
     (let [i (inc (:index e)) n (.-length (.-phases (ex)))]
       (if (< i n) (enter! i) (done!)))))
 
-(defn judge! []
-  (let [ps (clj->js (map (fn [{:keys [t midi]}] {:t t :midi midi}) (:played @S)))]
-    (report! (.judge R (:evs @S) ps (judge-opts)) (str "Your reading: " (.-length ps) " notes heard"))))
+(defn judge! [ph i]
+  (let [ps (clj->js (map (fn [{:keys [t midi]}] {:t t :midi midi}) (:played @S)))
+        j (.judge R (:evs @S) ps (judge-opts ph)) n (count (plays))]
+    (swap! S update :results conj {:index i :tempo (.-tempo ph) :notes (.-length ps) :total (.-total j)})
+    (report! j (str "Your reading" (when (> n 1) (str ", phase " (inc i) " (♩ = " (.-tempo ph) ")")) ": " (.-length ps) " notes heard") ph)))
 (defn end-play! []
   (when (= :play (:phase @S))
-    (clear-timers!) (swap! S assoc :phase :played)
-    (judge!)
-    (event! {:event "phase/end" :phase "play" :index (:index @S)})))
+    (let [i (:index @S)]
+      (clear-timers!) (swap! S assoc :phase :played)
+      (judge! (phase-at i) i)
+      (event! {:event :phase/end :phase :play :index i}))))
 
 (defn play! [ph]
   (let [spb (/ 60 (.-tempo ph)) count-in (or (aget ph "count-in") 4)
@@ -357,20 +364,21 @@ window.addEventListener("DOMContentLoaded", function () {
 (defn read! [ph i]
   (let [secs (.-seconds ph)]
     (swap! S assoc :phase :read)
-    (quiz!)
+    (quiz! ph)
     (doseq [k (range (inc secs))]
       (later! (* 1000 k) (fn [] (set! (.-textContent ($ "phase")) (str "Read it: " (- secs k) " s")))))
-    (later! (* 1000 secs) (fn [] (when (= :read (:phase @S)) (mark-quiz!) (event! {:event "phase/end" :phase "read" :index i}))))))
+    (later! (* 1000 secs) (fn [] (when (= :read (:phase @S)) (mark-quiz!) (event! {:event :phase/end :phase :read :index i}))))))
 
 (defn enter! [i]
-  (let [ph (aget (.-phases (ex)) i)]
+  (let [ph (phase-at i)]
     (swap! S assoc :index i)
-    (event! {:event "phase/start" :phase (.-phase ph) :index i})
+    (event! {:event :phase/start :phase (keyword (.-phase ph)) :index i})
     (case (.-phase ph) "read" (read! ph i) "play" (play! ph))))
 
 (defn start! []
   (clear-timers!)
   (reset! EVENTS [])
+  (swap! S assoc :results [])
   (case (.-value ($ "input")) "midi" (when-not @MIDI (midi-on!)) "mic" (when-not @MIC (mic-on!)) nil)
   (buttons! true)
   (set! (.-innerHTML ($ "quiz")) "")
@@ -378,7 +386,7 @@ window.addEventListener("DOMContentLoaded", function () {
 (defn stop! []
   (case (:phase @S)
     :play (end-play!)
-    :read (do (clear-timers!) (mark-quiz!) (event! {:event "phase/end" :phase "read" :index (:index @S)}))
+    :read (do (clear-timers!) (mark-quiz!) (event! {:event :phase/end :phase :read :index (:index @S)}))
     (do (clear-timers!) (swap! S assoc :phase :idle) (buttons! false) (set! (.-textContent ($ "phase")) ""))))
 
 ;; ── wiring ──
@@ -398,8 +406,10 @@ window.addEventListener("DOMContentLoaded", function () {
 ;; (for the tests: the page's state, a performance fed as if heard, and the end of the play phase)
 (set! (.-kairoticExercisesPage js/window)
       #js {:state (fn [] (clj->js (select-keys @S [:phase :played :answers])))
-           :events (fn [] (clj->js @EVENTS))
+           ;; (the events as EDN: keywords stay keywords, :phase/end and not "end")
+           :events (fn [] (pr-str @EVENTS))
+           :results (fn [] (clj->js (:results @S)))
            :ex (fn [] (ex)) :mat (fn [] (:mat @S)) :evs (fn [] (:evs @S))
-           :feed (fn [notes] (swap! S assoc :phase :play :t0 0 :played (vec (map (fn [n] {:t (.-t n) :midi (.-midi n)}) (array-seq notes)))) (judge!) (swap! S assoc :phase :done))})
+           :feed (fn [notes] (swap! S assoc :phase :play :t0 0 :played (vec (map (fn [n] {:t (.-t n) :midi (.-midi n)}) (array-seq notes)))) (judge! (first (plays)) (.indexOf (.-phases (ex)) (first (plays)))) (swap! S assoc :phase :done))})
 (set! (.-kairoticReady js/window) true)
 </script>

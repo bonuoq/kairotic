@@ -197,11 +197,12 @@ export function perform(evs, recipe, { tempo, seed = 1, quartersPerBar = 4, pick
 }
 
 /** Runs an exercise's own tests: each material test on the material drawn with each seed, and each performance
- *  judged on each seed, the expectations on the means over the seeds.
+ *  judged on each seed at the tempo of each play phase, the expectations on the means over them.
  *  E: exercise.mjs; → {results [[what, ok]], means {performance: {total pulse structural surface}}, seeds} */
 export function runTests(ex, corpus, instruments, E, { seeds } = {}) {
   const t = ex.tests || {}, n = seeds || t.seeds || 20, results = [], is = (w, ok) => results.push([w, !!ok]);
-  const play = ex.phases.find((p) => p.phase === "play");
+  // (each play phase brings its own tempo: a performance is made and judged at each, and counted once each)
+  const plays = ex.phases.filter((p) => p.phase === "play");
   const perfs = t.performances || {}, sums = {};
   const failures = new Map();
   const fail = (what, seed) => { if (!failures.has(what)) failures.set(what, []); failures.get(what).push(seed); };
@@ -209,11 +210,14 @@ export function runTests(ex, corpus, instruments, E, { seeds } = {}) {
     let mat;
     try { mat = E.material(ex, seed, corpus, instruments); } catch (e) { fail(`the material: ${e.message}`, seed); continue; }
     for (const c of t.material || []) if (!checkMaterial(c, ex, mat, instruments, E)) fail(`material ${show(c)}`, seed);
-    const evs = E.expected(ex, mat), o = { tempo: play.tempo, quartersPerBar: mat.quartersPerBar, pickup: mat.pickup };
-    for (const [id, rec] of Object.entries(perfs)) {
-      const j = judge(evs, perform(evs, rec || {}, { ...o, seed: seed * 101 + id.length }), { ...o, rubric: ex.rubric });
-      sums[id] = sums[id] || { total: 0, pulse: 0, structural: 0, surface: 0 };
-      for (const k of Object.keys(sums[id])) sums[id][k] += j[k] / n;
+    const evs = E.expected(ex, mat);
+    for (const play of plays) {
+      const o = { tempo: play.tempo, quartersPerBar: mat.quartersPerBar, pickup: mat.pickup };
+      for (const [id, rec] of Object.entries(perfs)) {
+        const j = judge(evs, perform(evs, rec || {}, { ...o, seed: seed * 101 + id.length }), { ...o, rubric: ex.rubric });
+        sums[id] = sums[id] || { total: 0, pulse: 0, structural: 0, surface: 0 };
+        for (const k of Object.keys(sums[id])) sums[id][k] += j[k] / (n * plays.length);
+      }
     }
   }
   for (const c of t.material || []) { const f = failures.get(`material ${show(c)}`); is(`material ${show(c)}, ${n} seeds` + (f ? ` (fails with ${f.slice(0, 5).join(", ")})` : ""), !f); }
