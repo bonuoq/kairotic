@@ -23,3 +23,15 @@ el archivo y sus pruebas, igual que se escriben los tests de la app y de los est
    más que las premisas), nunca el juez para que pase un ejercicio.
 
 Las claves, las pruebas, las recetas y cómo se juzga una lectura: [README.md](README.md).
+
+## Hacia el plan (#614)
+
+El ejercicio es el caso lineal del **plan** de la discusión [#614](https://github.com/bonuoq/kairotic/discussions/614):
+- **Las fases son estados.** La página entra en ellas en el orden de `:phases`, cada una con sus propios datos (una
+  segunda `:play` a otro tempo es una fase propia), y cada una termina con un **evento**, un mapa de keywords
+  (`{:event :phase/end :phase :play :index 1}`) que decide lo siguiente (hoy, la fase siguiente). El `:when` del plan
+  probará estos eventos con la misma sintaxis que `strategies.edn` (Estudio 80).
+- **`:show` y `:answer` son las dos vistas del plan.** `:show {:clefs …}` es lo que se lee (open score, un pentagrama
+  por voz, en esas claves) y `:answer {:play …}` lo que se espera que suene (el gran pentagrama del pianista). Más
+  adelante se escribirán con las lentes de la discusión [#380](https://github.com/bonuoq/kairotic/discussions/380);
+  hasta entonces quedan como están, sin inventar aquí una sintaxis de lentes propia.
