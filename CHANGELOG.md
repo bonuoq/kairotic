@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **@kairotic/rules 0.44.0: bach-4 1.20.0, `seconds` reads the wished chord** (#353; step 4). When figures are a wish
+  (`figuresWeight`, the continuo), no figure is asked, so `seconds` refused the wished 6/5's 7th (its 5th over the
+  bass) against its 6th as a bare second: 14 of 32 dropped held 7ths, all on a 6/5. A 2nd or 7th between two upper voices
+  now passes when both are tones of the wished chord of four tones; any other second is refused as before. On 150
+  held-out phrases (Study 76, `rng(300 + i)`): the held 7ths in an inner voice sounded 39 → 69 of 85–91 asked (his 58),
+  all 7ths 0.73 → 0.97 a phrase (his 1.05); none dropped by `seconds` (`dropped-sevenths.mjs`: 46 → 22 dropped);
+  failures unchanged (1 and 2 of 150 at two draws); bach-4 keeps 504 of Bach's phrases, as before.
+
 - **Study 71 · blind: marks on the score** (#353). A click on a note of the roll marks its quarter and voice (its
   note circled; clicked again, unmarked), once the trial is revealed — or while listening, with "see the score while
   listening", which each answer records (`seen`) so those answers can be read apart; a playhead follows the side that
