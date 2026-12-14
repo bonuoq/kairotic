@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **Study 81 · Exercises: an exercise as data** (#613). An exercise is one EDN file: its premises in words, the
+  instrument (`instruments.edn`), its material (consecutive phrases of a chorale from the corpus, drawn with a seed:
+  meter, accidentals — as written for a transposing instrument —, length, shortest note), how it is shown (any clefs),
+  what is expected to sound, the frame and the surface, its phases (read and answer; play at a tempo), its rubric, and
+  its own tests: material tests over every seed and performances made by recipes, with how they must rank
+  (`exercises/README.md`: how to write one from premises). `rubric.mjs`: the judge that does not wait (stops, jumps,
+  the player's tempo followed; pulse, frame, surface, bar by bar); `mic.mjs`: one line heard through a microphone
+  (YIN). Two exercises: a chorale in the old clefs reduced at the keyboard, and a chorale melody for clarinet in B♭.
+  The studies' export (`studies/_shared/export.mjs` and its copies) writes clefs by shape and line (`"C1"`, `"C3"`,
+  `"C4"`, `"F3"`, `"G8"`…), `"G"` and `"F"` as before.
+
 - **Study 71 · blind: marks on the score** (#353). A click on a note of the roll marks its quarter and voice (its
   note circled; clicked again, unmarked), once the trial is revealed — or while listening, with "see the score while
   listening", which each answer records (`seen`) so those answers can be read apart; a playhead follows the side that

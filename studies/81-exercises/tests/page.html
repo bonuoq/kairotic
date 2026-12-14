@@ -1,0 +1,45 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 81 · exercises · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../index.html" style="width:1280px;height:900px;border:0"></iframe>
+<script type="module">
+// The study's page in a frame: an exercise loaded and drawn in its clefs, its tests run, a made performance judged, a
+// reading fed as if heard (and the quiz marked), another exercise, the file edited into a problem and reloaded.
+const results = [], errors = [];
+const is = (what, ok) => results.push([what, !!ok]);
+const frame = document.getElementById("page");
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+const w = frame.contentWindow, d = frame.contentDocument;
+w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+const wait = async (ok, ms = 30000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 50)); } return false; };
+try {
+  is("the page loads the exercises and draws the first", await wait(() => w.kairoticReady && w.kairoticExercisesPage.mat()));
+  is("its premises shown, and its file", d.getElementById("premises").textContent.includes("old editions") && d.getElementById("edit").value.includes(':id "sight/chorale-old-clefs"'));
+  is("the score in the old clefs (Verovio)", await wait(() => d.querySelector("#score svg")) && (d.querySelectorAll("#score svg g.clef").length >= 4));
+  d.getElementById("runTests").click();
+  const lis = [...d.querySelectorAll("#tests li")];
+  is(`its tests run here, as in the CI: ${lis.filter((l) => l.className === "ok").length} / ${lis.length}`, lis.length >= 10 && lis.every((l) => l.className === "ok"));
+  const sel = d.getElementById("recipe"); sel.value = "stops"; d.getElementById("simulate").click();
+  is("a made performance judged: stops counted, the bars listed", w.kairoticLast && w.kairoticLast.stops === 3 && d.querySelectorAll("#report table tr").length > 4);
+  const evs = w.kairoticExercisesPage.evs(), spb = 1;
+  const notes = evs.map((e) => ({ t: 0.5 + e.beat * spb, midi: e.midi }));
+  w.kairoticExercisesPage.feed(notes);
+  is("a reading fed as if heard: judged whole", w.kairoticLast.total === 1 && d.getElementById("report").textContent.includes("Your reading"));
+  d.getElementById("exercise").value = "1"; d.getElementById("exercise").dispatchEvent(new w.Event("change"));
+  is("another exercise: the clarinet reads one staff, in the treble clef", await wait(() => w.kairoticExercisesPage.ex().id === "sight/clarinet-soprano") && await wait(() => d.querySelectorAll("#score svg g.staff").length >= 1 && d.getElementById("about").textContent.includes("Clarinet")));
+  const ed = d.getElementById("edit");
+  ed.value = ed.value.replace(":instrument :clarinet", ":instrument :kazoo"); ed.dispatchEvent(new w.Event("input"));
+  is("an instrument that is not there reported", d.getElementById("problems").textContent.includes("no instrument :kazoo"));
+  d.getElementById("reset").click();
+  is("the file reloaded: no problems", d.getElementById("problems").textContent === "" && w.kairoticExercisesPage.ex().instrument === "clarinet");
+  d.getElementById("another").click();
+  is("another seed, another draw", await wait(() => d.getElementById("seed").value === "2"));
+} catch (e) { errors.push(String(e.message || e)); }
+for (const e of errors) results.push(["no error: " + e, false]);
+const bad = results.filter((r) => !r[1]);
+window.kairoticResults = { total: results.length, failed: bad.map((r) => r[0]) };
+document.getElementById("out").textContent = `${results.length - bad.length} / ${results.length} passed\n\n` +
+  results.map(([w, ok]) => (ok ? "  ok   " : "  FAIL ") + w).join("\n");
+</script>
