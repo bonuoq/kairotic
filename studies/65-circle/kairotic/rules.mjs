@@ -875,10 +875,14 @@ export const BETWEEN = {
       if (v[0].q === "dissonant" && v[1].q === "dissonant" && v[0].cls === v[1].cls) return "the dissonance doubled";
       return null;
     }
-    const ch = N.asked(t), seventh = ch && ch.seventh !== undefined ? ch.seventh : null, four_ = ch && ch.need.length === 3;
+    // (the chord asked by a figure; with figures a wish (figuresWeight), the chord wished — then a 2nd or 7th passes only
+    // between two of its own tones: the wished 6/5's 5th against its 6th, not any second it would excuse, #353)
+    const asked = N.asked(t), wished = !asked && N.B[t].want ? CHORDS4[N.B[t].want] || null : null, ch = asked || wished;
+    const seventh = ch && ch.seventh !== undefined ? ch.seventh : null, four_ = ch && ch.need.length === 3;
     for (let i = 0; i < x.length; i++) for (let j = i + 1; j < x.length; j++) {
       const cls = mod(N.D(x[i]) - N.D(x[j]), 7);
-      if ((cls === 1 || cls === 6) && v[i].q !== "dissonant" && v[j].q !== "dissonant" && !four_ && seventh === null) return `a 2nd or a 7th between the ${N.names[i]} and the ${N.names[j]}`;
+      if (!((cls === 1 || cls === 6) && v[i].q !== "dissonant" && v[j].q !== "dissonant")) continue;
+      if (wished ? !(four_ || seventh !== null) || !(wished.ok.includes(v[i].cls) && wished.ok.includes(v[j].cls)) : !four_ && seventh === null) return `a 2nd or a 7th between the ${N.names[i]} and the ${N.names[j]}`;
     }
     return null;
   } }),
