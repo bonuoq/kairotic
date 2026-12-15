@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: MPL-2.0
+// Study 82 · cante: the card's tests, on the three cantes made in cantes.mjs. In the browser (tests/kernel.html) and
+// in Node:
+//   node -e 'import("./studies/82-cante/tests/kernel.mjs").then(async m => process.exit(m.report(await m.run())))'
+import { readEdn, readText } from "../../75-voice/kairotic/edn.mjs";
+import * as K from "../kairotic/card.mjs";
+import { SOLEA, ALEGRIAS, SHORT, CANTES } from "./cantes.mjs";
+
+const J = (x) => JSON.stringify(x);
+const near = (x, y, tol) => x !== null && Math.abs(x - y) <= tol;
+
+export async function run() {
+  const results = [], notes = [];
+  const is = (what, ok) => results.push([what, !!ok]);
+  const cfg = readEdn(await readText(new URL("../cante.edn", import.meta.url)));
+  is("cante.edn read: lines cut at 1.5 s, the final in its longest octave, the degrees from 1 to 7, the full close 4 b3 b2 1",
+     cfg.line.rest === 1.5 && cfg.final.octave === "longest" && cfg.degrees.length === 12 && cfg.degrees[1] === "b2" && J(cfg.cadence.full) === "[5,3,1,0]");
+
+  // ── the pieces ──
+  is("Hz to MIDI: 440 is 69, 329.63 is 64", K.hzToMidi(440) === 69 && near(K.hzToMidi(329.63), 64, 0.001));
+  is("turns: a line that goes up and down three times by 60 cents turns 5 times; by 20 cents, never",
+     K.turns([0, 60, 0, 60, 0, 60, 0], 30) === 5 && K.turns([0, 20, 0, 20, 0], 30) === 0);
+  is("turns: nulls (no voice) are passed over", K.turns([0, null, 60, null, 0], 30) === 1);
+  const sh = K.shares([{ on: 0, dur: 1, midi: 64 }, { on: 1, dur: 3, midi: 65 }], 64);
+  is("shares: how long each height above the final sounds", sh[0] === 0.25 && sh[1] === 0.75);
+  is("a close b2 → 1, and the full 4 b3 b2 1 (repeated notes are one pitch)",
+     J(K.closeOf([69, 67, 67, 65, 64].map((midi) => ({ midi })), 64, cfg)) === '{"b21":true,"full":true}' &&
+     J(K.closeOf([71, 65, 64].map((midi) => ({ midi })), 64, cfg)) === '{"b21":true,"full":false}' &&
+     J(K.closeOf([66, 64].map((midi) => ({ midi })), 64, cfg)) === '{"b21":false,"full":false}');
+
+  // ── the three cantes ──
+  const [a, b, c] = CANTES.map((x) => K.card(x, cfg));
+  for (const k of [a, b, c]) notes.push(K.edn(k));
+
+  is(`A: four lines, the stray fragment joined to the third (${a.lines})`, a.lines === 4);
+  is(`A: the final is E4 (${a.final.name} ${a.final.midi})`, a.final.midi === 64 && a.final.name === "E");
+  is(`A: lines end on A, B, G, E: 5 7 3 0 above the final (${a.endings.join(" ")})`, J(a.endings) === "[5,7,3,0]");
+  is(`A: the mode of E, with both thirds (${a.mode.name}, ${a.mode.thirds.join(" ")})`,
+     a.mode.name === "mi" && a.mode.both && J(a.mode.thirds) === '["b3","3"]');
+  is("A: the last line closes b2 → 1, by the full 4 b3 b2 1; it is the only one", a.closes.last.b21 && a.closes.last.full && a.closes["b2-1"] === 1);
+  is(`A: range from the final to an octave less a whole tone: 0 to 8 (${a.range.low}–${a.range.high})`, a.range.low === 0 && a.range.high === 8);
+  is(`A: parlando-rubato (${a.rhythm.kind}; ${a.rhythm["pulse-share"]} of the gaps fit, beats vary ${a.rhythm["beat-cv"]})`, a.rhythm.kind === "parlando");
+  is(`A: sung 20 cents sharp (${a.voice.tuning})`, near(a.voice.tuning, 20, 3));
+  is(`A: the major third 30 cents low, the b2 25 high, the final in tune (${a.voice.intonation["3"].cents}, ${a.voice.intonation.b2.cents}, ${a.voice.intonation["1"].cents})`,
+     near(a.voice.intonation["3"].cents, -30, 4) && near(a.voice.intonation.b2.cents, 25, 4) && near(a.voice.intonation["1"].cents, 0, 4));
+  is(`A: no note more than 50 cents from what is written, once the tuning is taken out (${a.voice["off-50"]})`, a.voice["off-50"] === 0);
+  is(`A: the vibrato (5.5 a second) turns about 11 times a second (${a.voice["turns-per-s"]}), spread over the note (${a.voice.spread} cents)`,
+     a.voice["turns-per-s"] >= 9 && a.voice["turns-per-s"] <= 12 && a.voice.spread > 30);
+  is(`A: the melismas after each line are voice no note covers (${a.voice.uncovered})`, a.voice.uncovered > 0.03);
+
+  is(`B: final A4, lines ending 7 4 2 0 (${b.final.name} ${b.endings.join(" ")})`, b.final.name === "A" && J(b.endings) === "[7,4,2,0]");
+  is(`B: major, only the major third (${b.mode.name}, ${b.mode.thirds.join(" ")})`, b.mode.name === "major" && !b.mode.both && J(b.mode.thirds) === '["3"]');
+  is("B: the last line closes 2 → 1, not b2 → 1", !b.closes.last.b21 && b.closes["b2-1"] === 0);
+  is(`B: tempo giusto, a pulse of 0.4 s (${b.rhythm.kind}, ${b.rhythm.pulse}, ${b.rhythm["pulse-share"]} fit, beats vary ${b.rhythm["beat-cv"]})`,
+     b.rhythm.kind === "giusto" && near(b.rhythm.pulse, 0.4, 0.01) && b.rhythm["pulse-share"] === 1);
+  is(`B: in tune, still, nothing left out but a frame at the edges (${b.voice.tuning}, ${b.voice["turns-per-s"]} turns/s, ${b.voice.spread} cents, ${b.voice.uncovered})`,
+     near(b.voice.tuning, 0, 2) && b.voice["turns-per-s"] === 0 && b.voice.spread < 5 && b.voice.uncovered < 0.02);
+
+  is(`C: final D, the mode of E over it with only the minor third (${c.final.name}, ${c.mode.name}, ${c.mode.thirds.join(" ")})`,
+     c.final.name === "D" && c.mode.name === "mi" && J(c.mode.thirds) === '["b3"]' && !c.mode.both);
+  is("C: the last line closes b2 → 1 but not by the full 4 b3 b2 1", c.closes.last.b21 && !c.closes.last.full);
+  is(`C: too few gaps to tell its rhythm (${c.rhythm.gaps})`, c.rhythm.kind === null);
+
+  // ── the file ──
+  const desc = K.fileOrder([a, b, c], cfg).map((k) => k.id[5]).join("");
+  const asc = K.fileOrder([a, b, c], { ...cfg, file: { ...cfg.file, order: "ascending" } }).map((k) => k.id[5]).join("");
+  is(`filed by the height of the line endings, higher first: B (7…) A (5…) C (3…) (${desc}); lower first: C A B (${asc})`, desc === "BAC" && asc === "CAB");
+  const all = K.together([a, b, c], cfg);
+  notes.push(K.edn(all));
+  is("together: two in the mode of E and one major; one with both thirds; one giusto, one parlando, one untold",
+     all.modes.mi === 2 && all.modes.major === 1 && all["both-thirds"] === 1 && all.rhythm.giusto === 1 && all.rhythm.parlando === 1 && all.rhythm.null === 1);
+  is("together: the major third sung low over all the cantes that sing it", all.intonation["3"].cents < -5);
+
+  // ── the file is EDN, and the thresholds come from cante.edn ──
+  const back = readEdn(K.edn(a));
+  is("a card as EDN, read back", back.lines === 4 && back.mode.name === "mi" && back.voice.intonation["3"].cents === a.voice.intonation["3"].cents);
+  const wide = K.card(SOLEA, { ...cfg, line: { ...cfg.line, rest: 5 } });
+  is(`lines cut only at silences of 5 s: A is one line (${wide.lines})`, wide.lines === 1);
+  const strict = K.card(ALEGRIAS, { ...cfg, rhythm: { ...cfg.rhythm, "giusto-cv": 0.001 } });
+  is("a giusto that asks for beats varying less than 0.1 %: B is parlando", strict.rhythm.kind === "parlando");
+  const low = { id: "made/low-end", truth: [[0, 3, 64], [3.2, 1, 67], [4.4, 1, 65], [5.6, 0.8, 52]] };
+  is("the final in the octave where its pitch class sounds longest: E4, though the cante ends on E3",
+     K.card(low, cfg).final.midi === 64 && K.card(low, cfg).range.low === -12);
+  is("with :octave :last, the last note's own: E3", K.card(low, { ...cfg, final: { octave: "last" } }).final.midi === 52);
+  is("without its f0, a cante still has its card, with no voice", !K.card({ ...SHORT, f0: null }, cfg).voice);
+  return { results, notes };
+}
+
+export function report({ results, notes }) {
+  const bad = results.filter((r) => !r[1]);
+  console.log(results.map(([w, ok]) => (ok ? "  ok   " : "  FAIL ") + w).join("\n"));
+  console.log(`\n${results.length - bad.length} / ${results.length} passed`);
+  return bad.length ? 1 : 0;
+}

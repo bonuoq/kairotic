@@ -8,6 +8,12 @@
   that has sense of its own stands without the others. `line-shapes.mjs` measures a line as a line, ours against his on
   the held-out phrases: runs in one direction and turns, where the highest and lowest notes fall and whether each is
   reached once, the range, leaps followed by a step back, and sequences of the line's own.
+- **Study 82 · Cante: a Bartók for cante** (#617). Each cante of cante2midi, read from the quantization benchmark's
+  cache (never stored here), gets a card as Bartók filed his tunes: its lines, its final, the heights its lines end on
+  above the final (named in the mode of E), the mode (one third, the other, or both), its close (b2 → 1, the full
+  4 b3 b2 1), its range, parlando-rubato or tempo giusto, and from the f0 the singer's tuning, each height's
+  intonation, the turns of the voice inside a note and the voice no note covers. The cards are filed in Bartók's order
+  and summed up; every threshold in `cante.edn`; `cards.mjs` for Node. Tested on three cantes made with known answers.
 
 - **@kairotic/rules 0.44.0: bach-4 1.20.0, `seconds` reads the wished chord** (#353; step 4). When figures are a wish
   (`figuresWeight`, the continuo), no figure is asked, so `seconds` refused the wished 6/5's 7th (its 5th over the

@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 82 · cante · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../index.html?made" style="width:1280px;height:900px;border:0"></iframe>
+<script type="module">
+// The study's page in a frame, with the three cantes made here: filed B A C; a cante chosen and its card shown;
+// cante.edn edited and the cantes filed again; a broken file reported, the file reloaded.
+const results = [], errors = [];
+const is = (what, ok) => results.push([what, !!ok]);
+const frame = document.getElementById("page");
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+const w = frame.contentWindow, d = frame.contentDocument;
+w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+const wait = async (ok, ms = 20000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 50)); } return false; };
+const rows = () => [...d.querySelectorAll("#cards tbody tr")];
+try {
+  is("the page loads cante.edn and files the three cantes made here", await wait(() => w.kairoticReady && w.kairoticCante && rows().length === 3));
+  const ed = d.getElementById("edit");
+  is("cante.edn shown", ed.value.includes(":line {:rest 1.5"));
+  is("filed in Bartók's order, higher line endings first: B A C", w.kairoticCante.cards.map((c) => c.id[5]).join("") === "BAC");
+  is("the first row's line endings named by degree: 5 3 2 1", rows()[0].cells[4].textContent === "5 3 2 1");
+  rows()[1].dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  is("A chosen: the mode of E with both thirds, its close the full 4 b3 b2 1",
+     w.kairoticCante.selected.id.includes("A-parlando") && rows()[1].cells[5].textContent === "mi · 3 + b3" && rows()[1].cells[6].textContent === "4 b3 b2 1");
+  is("its card and the cards together, as EDN", d.getElementById("card").textContent.includes(":name :mi") && d.getElementById("card").textContent.includes(";; together"));
+  ed.value = ed.value.replace(":order :descending", ":order :ascending");
+  ed.dispatchEvent(new w.Event("input"));
+  is("lower endings first asked for in the file: C A B", w.kairoticCante.cards.map((c) => c.id[5]).join("") === "CAB");
+  ed.value = "{:not";
+  ed.dispatchEvent(new w.Event("input"));
+  is("a file that is not EDN reported", d.getElementById("problems").textContent.includes("EDN"));
+  d.getElementById("reset").click();
+  is("the file reloaded: B A C again", await wait(() => d.getElementById("problems").textContent === "" && w.kairoticCante.cards.map((c) => c.id[5]).join("") === "BAC"));
+} catch (e) { errors.push(String(e.message || e)); }
+for (const e of errors) results.push(["no error: " + e, false]);
+const bad = results.filter((r) => !r[1]);
+window.kairoticResults = { total: results.length, failed: bad.map((r) => r[0]) };
+document.getElementById("out").textContent = `${results.length - bad.length} / ${results.length} passed\n\n` +
+  results.map(([w, ok]) => (ok ? "  ok   " : "  FAIL ") + w).join("\n");
+</script>
