@@ -3,7 +3,10 @@
 // and what they say together:
 //
 //   node tests/quantize-corpus/fetch-cante2midi.mjs <the zips of cante2midi>     (once; see its README)
-//   node studies/82-cante/cards.mjs [path to cante2midi.edn] [path to a cante.edn]
+//   node studies/82-cante/cards.mjs [path to cante2midi.edn] [path to a cante.edn] [path to cante2midi_meta.xml]
+//
+// The experts' styles come last: if cante2midi_meta.xml is in the cache (or given), the filed cards are compared
+// with them, family by family, and Bartók's order is tested against random orders.
 //
 // Prints the table and writes tests/quantize-corpus/.cache/cante-cards.edn (git-ignored). The cantes are read, not
 // redistributed; the cards are counts over them.
@@ -38,7 +41,18 @@ for (const c of cards) {
 const all = K.together(cards, cfg);
 console.log("\n" + K.edn(all));
 mkdirSync(cache, { recursive: true });
+const metaPath = process.argv[4] || join(cache, "cante2midi_meta.xml");
+let styles = null;
+if (existsSync(metaPath)) {
+  const styled = K.withStyles(cards, K.readMeta(readFileSync(metaPath, "utf8")), cfg);
+  console.log("\nThe experts' styles, after the blind filing (" + metaPath + "):");
+  styled.forEach((c, i) => console.log(pad(i + 1, 4) + pad(c.id.replace(/^cante2midi\//, ""), 46) + pad(c.family, 16) + (c.style || "")));
+  const fam = K.byFamily(styled, cfg), nb = K.neighbours(styled);
+  for (const [f, x] of Object.entries(fam)) console.log("\n" + f + " " + K.edn(x));
+  console.log(`\nNeighbours in Bartók's order sharing a family: ${nb.same} of ${nb.pairs} (random orders: ${nb.expected} on average; p = ${nb.p})`);
+  styles = { families: fam, neighbours: nb, cards: styled.map((c) => ({ id: c.id, style: c.style, family: c.family })) };
+}
 const out = join(cache, "cante-cards.edn");
 writeFileSync(out, ";; Study 82 · cante: the cards of " + src + ", filed (counts over cante2midi; not for redistribution of the data)\n" +
-  "{:together " + K.edn(all) + "\n :cards [" + cards.map((c) => K.edn(c)).join("\n         ") + "]}\n");
+  "{:together " + K.edn(all) + "\n :styles " + K.edn(styles) + "\n :cards [" + cards.map((c) => K.edn(c)).join("\n         ") + "]}\n");
 console.log(`\n${cards.length} cards → ${out}`);

@@ -14,6 +14,12 @@
   voices (`whole`), merged into the deck as drawn (seed 626, the same bass lines, its date kept, so the answers already
   given still count); the page's "hear all four voices" box plays and draws both sides harmonized, and each answer
   records whether it was heard whole. `deck-continuo.mjs` keeps `whole` on the versus-bass set; a kernel test.
+- **Study 82 · Cante: the experts' styles** (#617). Only after the blind filing, `cante2midi_meta.xml` (read from the
+  cache, never stored here) sets each card beside its style, gathered in families of palos (`:families` in
+  `cante.edn`): the families' modes, closes, line endings and thirds, and whether Bartók's order keeps the families
+  together (neighbours sharing a family, against 10 000 random orders). On the 20 cantes it does not: 2 of 19, as
+  random orders (2.31; p = 0.71). The page shows the styles only when asked.
+
 - **Study 71: `deck-versus-bass.json`, a versus deck of the bass alone; `tools/versus-beats.mjs`. Study 76:
   `tools/chromatic.mjs`** (#353; step 2 for the deck, step 5 for the counts). The deck (`deck-continuo.mjs`, set
   `versus-bass`, seed 626): 30 phrases, each by main with #623's tilt at 0 and by main, the bass's line only, none heard

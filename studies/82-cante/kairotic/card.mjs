@@ -290,6 +290,72 @@ export function together(cards, cfg) {
   };
 }
 
+// ── the experts' styles: compared with the cards only after they are filed blind ──
+
+/** The tracks of cante2midi_meta.xml: [{id, artist, title, style}] (id the track number). */
+export function readMeta(xml) {
+  const tag = (t, x) => { const m = new RegExp(`<${t}>([\\s\\S]*?)</${t}>`).exec(x); return m ? m[1].trim() : null; };
+  return [...xml.matchAll(/<track id="(\d+)">([\s\S]*?)<\/track>/g)]
+    .map(([, id, body]) => ({ id: +id, artist: tag("artist", body), title: tag("title", body), style: tag("style", body) }));
+}
+
+const fold = (x) => String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** The family of a style, by the first pattern of :families found in it (accents and case aside); null if none. */
+export function familyOf(style, cfg) {
+  if (!style) return null;
+  const f = fold(style);
+  for (const [pattern, family] of cfg.families) if (f.includes(fold(pattern))) return family;
+  return null;
+}
+
+/** Each card with its expert style and family, matched by the number its id starts with (01_… is track 1). */
+export function withStyles(cards, meta, cfg) {
+  const by = new Map(meta.map((t) => [t.id, t]));
+  return cards.map((c) => {
+    const m = /(?:^|\/)(\d+)_/.exec(c.id), t = m && by.get(+m[1]);
+    return { ...c, style: t ? t.style : null, family: t ? familyOf(t.style, cfg) : null };
+  });
+}
+
+/** The cards of each family together: how many, their modes, closes and rhythms, their line endings, and their
+ *  thirds (split at :split cents into minor and major: the median of each and the gap between them). */
+export function byFamily(cards, cfg) {
+  const fams = [...new Set(cards.map((c) => c.family))];
+  const count = (cs, f) => cs.reduce((m, c) => { const k = String(f(c)); m[k] = (m[k] || 0) + 1; return m; }, {});
+  return Object.fromEntries(fams.map((fam) => {
+    const cs = cards.filter((c) => c.family === fam);
+    const xs = cs.flatMap((c) => (c.voice ? c.voice.thirds : [])).filter((x) => x >= cfg.thirds.lo && x < cfg.thirds.hi);
+    const b3 = xs.filter((x) => x < cfg.thirds.split), m3 = xs.filter((x) => x >= cfg.thirds.split);
+    return [String(fam), {
+      cantes: cs.length, modes: count(cs, (c) => c.mode.name), "both-thirds": cs.filter((c) => c.mode.both).length,
+      closes: count(cs, (c) => (c.closes.last.full ? "full" : c.closes.last.b21 ? "b2-1" : "other")),
+      rhythm: count(cs, (c) => c.rhythm.kind),
+      endings: cs.map((c) => c.endings.slice(0, cfg.file.endings)),
+      thirds: { b3: b3.length ? { cents: r(median(b3), 0), n: b3.length } : null,
+                "3": m3.length ? { cents: r(median(m3), 0), n: m3.length } : null,
+                gap: b3.length && m3.length ? r(median(m3) - median(b3), 0) : null },
+    }];
+  }));
+}
+
+/** Does Bartók's order keep the families together? The pairs of neighbours in the filed order that share a family,
+ *  against the same count over `shuffles` random orders (seeded): the share of random orders with as many or more
+ *  is the p. Cards with no family are left out. */
+export function neighbours(filed, shuffles = 10000, seed = 1) {
+  const fams = filed.map((c) => c.family).filter((f) => f !== null);
+  const same = (xs) => xs.reduce((a, f, i) => a + (i && f === xs[i - 1] ? 1 : 0), 0);
+  const seen = same(fams);
+  let s = seed >>> 0; const rand = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+  let atLeast = 0, sum = 0;
+  const xs = [...fams];
+  for (let k = 0; k < shuffles; k++) {
+    for (let i = xs.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [xs[i], xs[j]] = [xs[j], xs[i]]; }
+    const n = same(xs); sum += n; if (n >= seen) atLeast++;
+  }
+  return { pairs: Math.max(0, fams.length - 1), same: seen, expected: r(sum / shuffles), p: r((atLeast + 1) / (shuffles + 1), 4) };
+}
+
 /** EDN out: map keys as keywords, words (lower case) as keywords, other strings as strings. */
 export function edn(v, indent = "") {
   if (v === null || v === undefined) return "nil";
