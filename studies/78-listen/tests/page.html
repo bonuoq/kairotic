@@ -14,13 +14,13 @@ await new Promise((r) => frame.addEventListener("load", r, { once: true }));
 const w = frame.contentWindow, d = frame.contentDocument;
 w.addEventListener("error", (e) => errors.push(String(e.message || e)));
 const wait = async (ok, ms = 20000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 50)); } return false; };
-const phrases = () => w.kairoticListen.evs.filter((e) => e.event === "phrase-end");
+const phrases = () => w.kairoticListen.evs.filter((e) => e.event === "ear/phrase-end");
 try {
   is("the page loads listen.edn and hears the first stream", await wait(() => w.kairoticReady && w.kairoticListen));
   const ed = d.getElementById("edit");
   is("listen.edn shown", ed.value.includes(":scales {:yo [0 2 5 7 9]"));
   is("1 · yo-frases: six phrases, all closed, D yo", phrases().length === 6 && phrases().every((e) => e.close === "closed") && phrases()[5]["key-recent"].tonic === "D");
-  is("the events written as EDN", d.getElementById("events").textContent.includes(":event :phrase-end") && d.getElementById("events").textContent.includes(':tonic "D" :scale :yo'));
+  is("the events written as EDN", d.getElementById("events").textContent.includes(":event :ear/phrase-end") && d.getElementById("events").textContent.includes(':tonic "D" :scale :yo'));
   is("the phrases listed", d.querySelectorAll("#phrases li").length >= 6);
   const sel = d.getElementById("stream"); sel.value = "2"; sel.dispatchEvent(new w.Event("change"));
   is("3 · haiku chosen: its lines found", phrases().map((e) => (e.match ? e.match.line : 0)).join("") === "12320");

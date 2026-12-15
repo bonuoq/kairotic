@@ -1,0 +1,23 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 83 · plan — Study 81's transposing exercise as a plan (#614), and one step beyond it: a phase that
+;; branches on how it went. Read; play it as written; play it a major 2nd up — and if that went badly (the rubric's
+;; total under 0.6), once more, more slowly. The phases' own data (what they show, the tempo, the transposition) stay
+;; in their states; plan.mjs's fromExercise makes the linear part from the exercise, and a test checks it is this one.
+{:plan/id :transpose/second-up
+ :initial :read
+ :sources {:exercise :transpose/second-up}
+ :judges {:rubric {:exercise :transpose/second-up}}
+ :views {:score {:voices [:soprano :bass] :clefs ["G" "F"]}
+         :substitute {:from :score}}
+ :states
+ {:read     {:phase :read :show :score :seconds 30 :ask [:key :meter]
+             :on [{:when {:event :time/after :seconds 30} :to :play}]}
+  :play     {:phase :play :show :score :tempo 60 :count-in 4 :run [:rubric]
+             :on [{:when {:event :rubric/judged} :to :play-2}]}
+  :play-2   {:phase :play :show :substitute :tempo 54 :count-in 4 :transpose "M2" :run [:rubric]
+             :on [{:id :again :when {:event :rubric/judged :total [:< 0.6]} :to :again
+                   :why "the transposition went badly: once more, slower, before going on"}
+                  {:when {:event :rubric/judged} :to :done}]}
+  :again    {:phase :play :show :substitute :tempo 46 :count-in 4 :transpose "M2" :run [:rubric]
+             :on [{:when {:event :rubric/judged} :to :done}]}
+  :done     {:final true}}}

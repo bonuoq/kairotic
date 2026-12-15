@@ -38,7 +38,7 @@ try {
   is("…ended by an event, and the play phase entered", await wait(() => evts().includes("{:event :phase/end, :phase :read, :index 0} {:event :phase/start, :phase :play, :index 1}"), 5000) && await wait(() => w.kairoticExercisesPage.state().phase === "play", 5000));
   d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "g" }));
   d.getElementById("stop").click();
-  is(`stopped while playing: the play phase ends by an event, judged`, evts().endsWith("{:event :phase/end, :phase :play, :index 1}]") && d.getElementById("report").textContent.includes("1 notes heard") && w.kairoticExercisesPage.state().phase === "done");
+  is(`stopped while playing: the rubric's judgement is an event (:rubric/judged), then the play phase ends by one`, /\{:event :rubric\/judged, :index 1, :total [\d.]+, :pulse [\d.]+, :structural [\d.]+, :surface [\d.]+\} \{:event :phase\/end, :phase :play, :index 1\}\]$/.test(evts()) && d.getElementById("report").textContent.includes("1 notes heard") && w.kairoticExercisesPage.state().phase === "done");
 
   // two play phases in a row at different tempos: each brings its own tempo and count-in (#614)
   ed0.value = original.replace(/:phases \[[\s\S]*?\]\n :rubric/, ":phases [{:phase :read :seconds 1 :ask [:meter]}\n          {:phase :play :tempo 200 :count-in 1}\n          {:phase :play :tempo 150 :count-in 2}]\n :rubric");
