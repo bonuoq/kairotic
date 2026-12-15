@@ -1,0 +1,415 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Kairotic Study 81 · Exercises</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Study 81 · exercises: an exercise as data (exercises/*.edn) — read it, play it, be judged; and its own tests, run
+   here as in the CI. */
+:root { --paper: #eef1f4; --sheet: #f8f9fb; --ink: #1b2430; --ink-soft: #5a6676; --rule: #c3ccd6; --box: #fff;
+        --accent: #2f55d4; --error: #b42318; --ok: #1a7f37; --warn: #b54708;
+        --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+        --f-code: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #12161c; --sheet: #171c23; --ink: #e3e8ee; --ink-soft: #95a1b0; --rule: #333c48; --box: #1e252e;
+          --accent: #7d9bff; --error: #ff8a80; --ok: #6fdd8b; --warn: #fdb022; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--f-ui); }
+header, main { max-width: 1280px; margin: 0 auto; padding: 16px 20px; }
+header h1 { margin: 0; font-size: 20px; }
+header p { margin: 6px 0 0; color: var(--ink-soft); max-width: 86ch; }
+section { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; min-width: 0; margin-bottom: 16px; }
+h2 { margin: 0 0 8px; font-size: 15px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+select, button, input { font: inherit; }
+input[type=number] { width: 5em; }
+#status { color: var(--ink-soft); font-size: 13px; }
+#premises { margin: 0; max-width: 90ch; }
+#about { color: var(--ink-soft); font-size: 13px; margin: 4px 0 0; }
+#score { background: #fff; border: 1px solid var(--rule); border-radius: 4px; min-height: 120px; overflow-x: auto; }
+#score svg { display: block; }
+.score-hidden #score svg { visibility: hidden; }
+#phase { font-size: 22px; font-weight: 600; min-height: 1.5em; }
+#quiz { display: grid; gap: 6px; margin: 8px 0; }
+#quiz .q { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#quiz .q b { min-width: 8em; }
+#quiz label { border: 1px solid var(--rule); border-radius: 4px; padding: 1px 8px; background: var(--box); cursor: pointer; }
+#quiz label.right { border-color: var(--ok); color: var(--ok); }
+#quiz label.wrong { border-color: var(--error); color: var(--error); text-decoration: line-through; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 900px) { .row { grid-template-columns: 1fr; } }
+table { border-collapse: collapse; font-size: 13px; }
+td, th { padding: 2px 8px; text-align: right; border-bottom: 1px solid var(--rule); }
+th { color: var(--ink-soft); font-weight: 500; }
+.big { font-size: 28px; font-weight: 700; }
+.meter { display: inline-block; height: 8px; background: var(--accent); border-radius: 2px; vertical-align: middle; }
+textarea { width: 100%; height: 52vh; margin: 0; background: var(--box); color: var(--ink); border: 1px solid var(--rule);
+           border-radius: 4px; padding: 8px; font: 12px/1.45 var(--f-code); white-space: pre; }
+#problems { margin-top: 6px; font: 13px var(--f-code); color: var(--error); min-height: 1.2em; white-space: pre-wrap; }
+#tests { font: 12px/1.5 var(--f-code); margin: 0; padding-left: 1.2em; }
+#tests .ok { color: var(--ok); } #tests .fail { color: var(--error); }
+#heard { font: 12px var(--f-code); color: var(--ink-soft); min-height: 1.4em; overflow-wrap: anywhere; }
+.key { font-size: 12px; color: var(--ink-soft); }
+</style>
+<header>
+  <h1>Kairotic Study 81 · Exercises — an exercise as data</h1>
+  <p>An exercise is one EDN file: its premises in words, the instrument, where its material comes from (consecutive
+  phrases of one of Bach's chorales, drawn with a seed), how it is shown, what is expected to sound, what is the
+  frame and what the surface, its phases and its rubric — and <b>its own tests</b>, which say what the premises
+  promise. Read it, play it (a MIDI keyboard, the microphone for a melodic instrument, or the computer's keys), be
+  judged: the cursor does not wait. Edit the file and run its tests here, as the CI runs them. Discussion
+  <a href="https://github.com/bonuoq/kairotic/discussions/613">#613</a>; how to write one:
+  <a href="exercises/README.md">exercises/README.md</a>.</p>
+</header>
+<main>
+  <section>
+    <div class="bar">
+      <label>Exercise <select id="exercise"></select></label>
+      <label>seed <input id="seed" type="number" min="1" value="1"></label>
+      <button id="another">another</button>
+      <label>Input <select id="input">
+        <option value="midi">MIDI keyboard</option>
+        <option value="mic">microphone (one line)</option>
+        <option value="keys">computer keys (A W S E D F T G Y H U J K; Z X octave)</option>
+      </select></label>
+      <span id="status">Loading…</span>
+    </div>
+    <p id="premises"></p>
+    <p id="about"></p>
+  </section>
+  <section id="stage">
+    <div class="bar">
+      <button id="start">▶ start</button>
+      <button id="stop" disabled>■ stop</button>
+      <label><input type="checkbox" id="click" checked> metronome while playing</label>
+      <span id="phase"></span>
+    </div>
+    <div id="quiz"></div>
+    <div id="score"></div>
+    <div id="heard"></div>
+  </section>
+  <section>
+    <h2>How it went</h2>
+    <div id="report"><p class="key">Play it, or try the judge with a made performance:
+      <select id="recipe"></select> <button id="simulate">judge it</button></p></div>
+  </section>
+  <div class="row">
+    <section>
+      <h2>The exercise <button id="reset">reload the file</button></h2>
+      <textarea id="edit" spellcheck="false"></textarea>
+      <div id="problems"></div>
+    </section>
+    <section>
+      <h2>Its tests <button id="runTests">run them</button></h2>
+      <ol id="tests"></ol>
+      <p class="key" id="means"></p>
+    </section>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/scittle@0.7.30/dist/scittle.js" type="application/javascript"></script>
+<script>
+// The page (below, ClojureScript) is evaluated here so that an error arrives with its message; the kernel (plain JS)
+// is read first, as window.kairoticExercises: E exercise.mjs, R rubric.mjs, M mic.mjs, the EDN reader, the
+// instruments, the chorale corpus, the exercises' files (their names from tests/kernel.mjs) and Verovio.
+window.addEventListener("DOMContentLoaded", function () {
+  function show(e) { var st = document.getElementById("status"); st.textContent = "Error: " + ((e && e.message) || e); st.style.color = "var(--error)"; console.error(e); }
+  var text = function (u) { return fetch(new URL(u, location.href)).then(function (r) { if (!r.ok) throw new Error(u + ": " + r.status); return r.text(); }); };
+  var vrv = new Promise(function (resolve, reject) {
+    var s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/verovio@5.7.0/dist/verovio-toolkit-wasm.js";
+    s.onload = function () { try { var m = verovio.module; if (m.calledRun) resolve(new verovio.toolkit()); else m.onRuntimeInitialized = function () { resolve(new verovio.toolkit()); }; } catch (e) { reject(e); } };
+    s.onerror = function () { reject(new Error("Verovio did not load")); };
+    document.head.appendChild(s);
+  });
+  Promise.all([import("./kairotic/exercise.mjs"), import("./kairotic/rubric.mjs"), import("./kairotic/mic.mjs"), import("../75-voice/kairotic/edn.mjs"),
+               import("./tests/kernel.mjs"), text("./instruments.edn"), text("../_shared/chorales/phrases.json")]).then(function (ms) {
+    var names = ms[4].EXERCISES;
+    return Promise.all(names.map(function (n) { return text("./exercises/" + n + ".edn"); })).then(function (files) {
+      window.kairoticExercises = { E: { ...ms[0] }, R: { ...ms[1] }, M: { ...ms[2] }, readEdn: ms[3].readEdn,
+                                   instruments: ms[3].readEdn(ms[5]), corpus: JSON.parse(ms[6]),
+                                   files: names.map(function (n, i) { return { name: n, text: files[i] }; }), verovio: vrv };
+      try { scittle.core.eval_string(document.getElementById("page-cljs").textContent); } catch (e) { show(e); }
+    });
+  }).catch(show);
+});
+</script>
+
+<script type="application/x-kairotic" id="page-cljs">
+(ns exercises-page (:require [clojure.string :as str]))
+
+;; Kairotic · Study 81 · Exercises: the page. The kernel reads, draws, judges and tests (exercise.mjs, rubric.mjs,
+;; mic.mjs); the page keeps the exercise being edited, runs its phases (read, then play) and hears the player.
+
+(def K (.-kairoticExercises js/window))
+(def E (.-E K))
+(def R (.-R K))
+(def M (.-M K))
+(def INS (.-instruments K))
+(def CORPUS (.-corpus K))
+(defn $ [id] (js/document.getElementById id))
+(defn esc [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace ">" "&gt;")))
+(defn status! [s] (set! (.-textContent ($ "status")) s))
+(defn kw [x] (if (string? x) (str ":" x) (str x)))
+
+;; what the page holds: the exercise (as the kernel reads it: a JS object), its material and expected notes, the phase
+;; (each phase brings its own data — its tempo, count-in, questions —: the page reads it from the phase it is in, by its
+;; index, never from the first phase of its kind)
+(defonce S (atom {:ex nil :mat nil :evs nil :phase :idle :index nil :played [] :answers {} :results [] :vrv nil}))
+(defn ex [] (:ex @S))
+(defn phases [] (vec (array-seq (.-phases (ex)))))
+(defn phase-at [i] (get (phases) i))
+(defn plays [] (filter #(= "play" (.-phase %)) (phases)))
+(defn judge-opts [ph] (let [m (:mat @S)] #js {:tempo (.-tempo ph) :rubric (.-rubric (ex)) :quartersPerBar (.-quartersPerBar m) :pickup (.-pickup m)}))
+
+;; ── the score ──
+(defn render! []
+  (when-let [v (:vrv @S)]
+    (when-let [m (:mat @S)]
+      (.setOptions v #js {:pageWidth (max 900 (* 2.2 (- (.-clientWidth ($ "score")) 16))) :adjustPageHeight true :scale 42
+                          :breaks "auto" :header "none" :footer "none"})
+      (.loadData v (.meiOf E (ex) m INS))
+      (set! (.-innerHTML ($ "score")) (.renderToSVG v 1)))))
+
+(defn about! []
+  (let [m (:mat @S) i (aget INS (.-instrument (ex))) a (.answers E (ex) m)]
+    (set! (.-textContent ($ "premises")) (.-premises (ex)))
+    (set! (.-innerHTML ($ "about"))
+          (str (esc (.-name i)) " · " (esc (.-title m)) " (" (esc (.-bwv m)) "), phrases " (str/join ", " (array-seq (.-phrases m)))
+               " · " (esc (.-meter m)) " · " (.-quarters m) " crotchets, played at ♩ = " (str/join ", then " (map #(.-tempo %) (plays)))
+               " · the frame: " (str/join ", " (map kw (or (array-seq (.-structural (ex))) ["soprano" "bass"])))))))
+
+(defn draw! []
+  (let [seed (max 1 (js/parseInt (.-value ($ "seed")) 10))]
+    (try
+      (let [m (.material E (ex) seed CORPUS INS)]
+        (swap! S assoc :mat m :evs (.expected E (ex) m) :phase :idle :played [] :answers {})
+        (about!) (render!) (set! (.-innerHTML ($ "quiz")) "") (set! (.-textContent ($ "phase")) "")
+        (status! (str (.-length (.candidates E (ex) CORPUS INS)) " runs of phrases in the corpus fit; seed " seed)))
+      (catch :default e (status! (str "Error: " (.-message e)))))))
+
+;; ── the exercise being edited ──
+(defn recipes! []
+  (let [ps (some-> (ex) .-tests .-performances js/Object.keys array-seq)]
+    (set! (.-innerHTML ($ "recipe")) (str/join (map #(str "<option>" (esc %) "</option>") ps)))))
+(defn edited! []
+  (try
+    (let [x ((.-readEdn K) (.-value ($ "edit"))) ps (array-seq (.problems E x INS))]
+      (set! (.-textContent ($ "problems")) (str/join "\n" (map #(str "✗ " %) ps)))
+      (when (empty? ps) (swap! S assoc :ex x) (recipes!) (draw!)))
+    (catch :default e (set! (.-textContent ($ "problems")) (str "✗ " (.-message e))))))
+(defn load-file! []
+  (let [f (aget (.-files K) (js/parseInt (.-value ($ "exercise")) 10))]
+    (set! (.-value ($ "edit")) (.-text f)) (set! (.-innerHTML ($ "tests")) "") (set! (.-textContent ($ "means")) "")
+    (edited!)))
+
+(defn run-tests! []
+  (let [r (.runTests R (ex) CORPUS INS E)
+        rs (array-seq (.-results r))]
+    (set! (.-innerHTML ($ "tests"))
+          (str/join (map (fn [[w ok]] (str "<li class='" (if ok "ok" "fail") "'>" (if ok "ok " "FAIL ") (esc w) "</li>")) rs)))
+    (set! (.-textContent ($ "means"))
+          (str "Means over " (.-seeds r) " seeds: "
+               (str/join " · " (map (fn [k] (str k " " (.-total (aget (.-means r) k)))) (array-seq (js/Object.keys (.-means r)))))))
+    (status! (str (count (filter second rs)) " / " (count rs) " of its tests pass"))))
+
+;; ── the report ──
+(declare simulate!)
+(defn bar-html [w] (str "<span class='meter' style='width:" (js/Math.round (* 80 w)) "px'></span> " (.toFixed w 2)))
+(defn report! [j label ph]
+  (let [rows (map (fn [b] (str "<tr><td>" (.-bar b) "</td><td>" (.toFixed (.-found b) 1) " / " (.-of b) "</td><td>" (if (pos? (.-stops b)) (.-stops b) "")
+                               "</td><td>" (if (pos? (.-wrong b)) (.-wrong b) "") "</td></tr>"))
+                  (array-seq (.-bars j)))]
+    (set! (.-innerHTML ($ "report"))
+          (str "<p class='key'>" (esc label) "</p>"
+               "<p><span class='big'>" (js/Math.round (* 100 (.-total j))) "</span> / 100</p>"
+               "<table><tr><th>pulse</th><td>" (bar-html (.-pulse j)) "</td></tr>"
+               "<tr><th>frame</th><td>" (bar-html (.-structural j)) "</td></tr>"
+               "<tr><th>surface</th><td>" (bar-html (.-surface j)) "</td></tr></table>"
+               "<p>" (.-stops j) " stop" (when (not= 1 (.-stops j)) "s") " (" (.toFixed (.-stopBeats j) 1) " beats lost) · "
+               (.-wrong j) " note" (when (not= 1 (.-wrong j)) "s") " in no voice · " (.-missed j) " moments not played · tempo kept "
+               (js/Math.round (* 100 (.-tempo j))) "% of ♩ = " (.-tempo ph) "</p>"
+               "<table><tr><th>bar</th><th>found</th><th>stops</th><th>wrong</th></tr>" (str/join rows) "</table>"
+               "<p class='key'>Try the judge: <select id='recipe'></select> <button id='simulate'>judge it</button></p>"))
+    (recipes!)
+    (set! (.-onclick ($ "simulate")) simulate!)
+    (set! (.-kairoticLast js/window) j)))
+(defn simulate! []
+  ;; (made and judged at the first play phase's tempo, as the exercise's tests do for each of its play phases)
+  (let [id (.-value ($ "recipe")) rec (aget (.. (ex) -tests -performances) id) m (:mat @S) ph (first (plays))
+        p (.perform R (:evs @S) (or rec #js {}) #js {:tempo (.-tempo ph) :seed (js/parseInt (.-value ($ "seed")) 10) :quartersPerBar (.-quartersPerBar m) :pickup (.-pickup m)})]
+    (report! (.judge R (:evs @S) p (judge-opts ph)) (str "A made performance, :" id " (" (.-length p) " notes)") ph)))
+
+;; ── hearing the player ──
+(defonce AC (atom nil))
+(defn ac [] (or @AC (reset! AC (js/AudioContext.))))
+(defn now [] (/ (js/performance.now) 1000))
+(defn heard! [midi]
+  (when (= :play (:phase @S))
+    (swap! S update :played conj {:t (- (now) (:t0 @S)) :midi midi})
+    (set! (.-textContent ($ "heard")) (str "heard: " (str/join " " (map :midi (take-last 24 (:played @S))))))))
+(defn click! [at accent]
+  (let [c (ac) o (.createOscillator c) g (.createGain c)]
+    (set! (.. o -frequency -value) (if accent 1760 1320))
+    (.setValueAtTime (.-gain g) 0.25 at) (.exponentialRampToValueAtTime (.-gain g) 0.001 (+ at 0.05))
+    (.connect (.connect o g) (.-destination c)) (.start o at) (.stop o (+ at 0.06))))
+
+(defonce MIDI (atom nil))
+(defn midi-on! []
+  (if-not (.-requestMIDIAccess js/navigator)
+    (status! "This browser has no Web MIDI: use the computer keys")
+    (-> (.requestMIDIAccess js/navigator)
+        (.then (fn [acc]
+                 (reset! MIDI acc)
+                 (doseq [i (array-seq (js/Array.from (.values (.-inputs acc))))]
+                   (set! (.-onmidimessage i) (fn [e] (let [[s k v] (array-seq (js/Array.from (.-data e)))]
+                                                       (when (and (= 0x90 (bit-and s 0xf0)) (pos? v)) (heard! k))))))
+                 (status! (str (.-size (.-inputs acc)) " MIDI input(s)"))))
+        (.catch (fn [e] (status! (str "MIDI: " (.-message e))))))))
+
+(def KEYS {"a" 0 "w" 1 "s" 2 "e" 3 "d" 4 "f" 5 "t" 6 "g" 7 "y" 8 "h" 9 "u" 10 "j" 11 "k" 12})
+(defonce OCT (atom 60))
+(.addEventListener js/document "keydown"
+  (fn [e] (when (and (= "keys" (.-value ($ "input"))) (not= "TEXTAREA" (.. e -target -tagName)) (not (.-repeat e)))
+            (let [k (str/lower-case (.-key e))]
+              (cond (= k "z") (swap! OCT - 12) (= k "x") (swap! OCT + 12)
+                    (contains? KEYS k) (heard! (+ @OCT (KEYS k))))))))
+
+(defonce MIC (atom nil))
+(defn mic-on! []
+  (-> (.getUserMedia (.-mediaDevices js/navigator) #js {:audio #js {:echoCancellation false :noiseSuppression false :autoGainControl false}})
+      (.then (fn [stream]
+               (let [c (ac) an (.createAnalyser c) buf (js/Float32Array. 2048) sr (.-sampleRate c) seg (.segmenter M #js {})]
+                 (set! (.-fftSize an) 2048)
+                 (.connect (.createMediaStreamSource c stream) an)
+                 (reset! MIC {:stream stream
+                              :timer (js/setInterval
+                                       (fn []
+                                         (.getFloatTimeDomainData an buf)
+                                         (let [lv (.rms M buf) p (when (>= lv 0.01) (.yin M buf sr #js {:fmin 70}))
+                                               n (.push seg #js {:t (now) :hz (when (and p (> (.-clarity p) 0.8)) (.-hz p)) :level lv})]
+                                           (when n (heard! (.-midi n)))))
+                                       23)})
+                 (status! "Listening: one line at a time"))))
+      (.catch (fn [e] (status! (str "Microphone: " (.-message e)))))))
+(defn mic-off! [] (when-let [m @MIC] (js/clearInterval (:timer m)) (doseq [t (.getTracks (:stream m))] (.stop t)) (reset! MIC nil)))
+
+;; ── the phases ──
+(defonce TIMERS (atom []))
+(defn later! [ms f] (swap! TIMERS conj (js/setTimeout f ms)))
+(defn clear-timers! [] (doseq [t @TIMERS] (js/clearTimeout t)) (reset! TIMERS []))
+
+(defn quiz! [ph]
+  (let [asks (some-> ph .-ask array-seq) ch (.choices E (ex) (:mat @S) (js/parseInt (.-value ($ "seed")) 10))
+        label {"key" "Which key?" "meter" "Which meter?" "cadence" "How does it end?"}]
+    (set! (.-innerHTML ($ "quiz"))
+          (str/join (for [q asks]
+                      (str "<div class='q' data-q='" q "'><b>" (label q) "</b>"
+                           (str/join (for [c (array-seq (aget ch q))] (str "<label><input type='radio' name='q-" q "' value='" (esc c) "'> " (esc c) "</label>")))
+                           "</div>"))))
+    (doseq [inp (array-seq (.querySelectorAll ($ "quiz") "input"))]
+      (set! (.-onchange inp) (fn [] (swap! S assoc-in [:answers (subs (.-name inp) 2)] (.-value inp)))))))
+(defn mark-quiz! []
+  (let [a (.answers E (ex) (:mat @S))]
+    (doseq [q (array-seq (.querySelectorAll ($ "quiz") ".q"))]
+      (let [k (.. q -dataset -q) right (aget a k)]
+        (doseq [l (array-seq (.querySelectorAll q "label"))]
+          (let [v (.-value (.querySelector l "input"))]
+            (cond (= v right) (.add (.-classList l) "right")
+                  (= v (get-in @S [:answers k])) (.add (.-classList l) "wrong"))))))))
+
+;; the phases run in the order :phases gives them; each ends with an event, and the event decides what comes next
+;; (today: the next phase; the plan of #614 will let a :when choose). Events are maps of keywords —
+;; {:event :phase/end :phase :play :index 2} —, as strategies.edn's :when tests them (Study 80)
+(defonce EVENTS (atom []))
+(declare enter!)
+(defn buttons! [running] (set! (.-disabled ($ "start")) running) (set! (.-disabled ($ "stop")) (not running)))
+(defn done! [] (clear-timers!) (swap! S assoc :phase :done) (buttons! false) (set! (.-textContent ($ "phase")) "Done"))
+(defn event! [e]
+  (swap! EVENTS conj e)
+  (when (= :phase/end (:event e))
+    (let [i (inc (:index e)) n (.-length (.-phases (ex)))]
+      (if (< i n) (enter! i) (done!)))))
+
+(defn judge! [ph i]
+  (let [ps (clj->js (map (fn [{:keys [t midi]}] {:t t :midi midi}) (:played @S)))
+        j (.judge R (:evs @S) ps (judge-opts ph)) n (count (plays))]
+    (swap! S update :results conj {:index i :tempo (.-tempo ph) :notes (.-length ps) :total (.-total j)})
+    (report! j (str "Your reading" (when (> n 1) (str ", phase " (inc i) " (♩ = " (.-tempo ph) ")")) ": " (.-length ps) " notes heard") ph)))
+(defn end-play! []
+  (when (= :play (:phase @S))
+    (let [i (:index @S)]
+      (clear-timers!) (swap! S assoc :phase :played)
+      (judge! (phase-at i) i)
+      (event! {:event :phase/end :phase :play :index i}))))
+
+(defn play! [ph]
+  (let [spb (/ 60 (.-tempo ph)) count-in (or (aget ph "count-in") 4)
+        c (ac) t0 (+ (.-currentTime c) 0.2) bars-after 2 qpb (.-quartersPerBar (:mat @S))
+        total (+ (.-quarters (:mat @S)) (* bars-after qpb))]
+    (.remove (.-classList ($ "stage")) "score-hidden")
+    (swap! S assoc :phase :count :played [])
+    (dotimes [i count-in] (click! (+ t0 (* i spb)) (zero? i)))
+    (set! (.-textContent ($ "phase")) "Count-in…")
+    (later! (* 1000 (+ 0.2 (* count-in spb)))
+            (fn []
+              (swap! S assoc :phase :play :t0 (now))
+              (set! (.-textContent ($ "phase")) (str "Play — ♩ = " (.-tempo ph) ", without stopping"))
+              (when (.-checked ($ "click"))
+                (let [c (ac) s (.-currentTime c)]
+                  (dotimes [i (js/Math.ceil total)] (click! (+ s (* i spb)) (zero? (mod (- i (.-pickup (:mat @S))) qpb))))))))
+    (later! (* 1000 (+ 0.2 (* (+ count-in (* 1.5 total)) spb))) end-play!)))
+
+(defn read! [ph i]
+  (let [secs (.-seconds ph)]
+    (swap! S assoc :phase :read)
+    (quiz! ph)
+    (doseq [k (range (inc secs))]
+      (later! (* 1000 k) (fn [] (set! (.-textContent ($ "phase")) (str "Read it: " (- secs k) " s")))))
+    (later! (* 1000 secs) (fn [] (when (= :read (:phase @S)) (mark-quiz!) (event! {:event :phase/end :phase :read :index i}))))))
+
+(defn enter! [i]
+  (let [ph (phase-at i)]
+    (swap! S assoc :index i)
+    (event! {:event :phase/start :phase (keyword (.-phase ph)) :index i})
+    (case (.-phase ph) "read" (read! ph i) "play" (play! ph))))
+
+(defn start! []
+  (clear-timers!)
+  (reset! EVENTS [])
+  (swap! S assoc :results [])
+  (case (.-value ($ "input")) "midi" (when-not @MIDI (midi-on!)) "mic" (when-not @MIC (mic-on!)) nil)
+  (buttons! true)
+  (set! (.-innerHTML ($ "quiz")) "")
+  (enter! 0))
+(defn stop! []
+  (case (:phase @S)
+    :play (end-play!)
+    :read (do (clear-timers!) (mark-quiz!) (event! {:event :phase/end :phase :read :index (:index @S)}))
+    (do (clear-timers!) (swap! S assoc :phase :idle) (buttons! false) (set! (.-textContent ($ "phase")) ""))))
+
+;; ── wiring ──
+(set! (.-innerHTML ($ "exercise")) (str/join (map-indexed (fn [i f] (str "<option value='" i "'>" (esc (.-name f)) "</option>")) (array-seq (.-files K)))))
+(set! (.-onchange ($ "exercise")) load-file!)
+(set! (.-onclick ($ "reset")) load-file!)
+(set! (.-oninput ($ "edit")) edited!)
+(set! (.-onchange ($ "seed")) draw!)
+(set! (.-onclick ($ "another")) (fn [] (set! (.-value ($ "seed")) (inc (js/parseInt (.-value ($ "seed")) 10))) (draw!)))
+(set! (.-onclick ($ "runTests")) run-tests!)
+(set! (.-onclick ($ "simulate")) simulate!)
+(set! (.-onclick ($ "start")) start!)
+(set! (.-onclick ($ "stop")) stop!)
+(set! (.-onchange ($ "input")) (fn [] (when (not= "mic" (.-value ($ "input"))) (mic-off!))))
+(load-file!)
+(-> (.-verovio K) (.then (fn [v] (swap! S assoc :vrv v) (render!))) (.catch (fn [e] (status! (str "Score: " (.-message e))))))
+;; (for the tests: the page's state, a performance fed as if heard, and the end of the play phase)
+(set! (.-kairoticExercisesPage js/window)
+      #js {:state (fn [] (clj->js (select-keys @S [:phase :played :answers])))
+           ;; (the events as EDN: keywords stay keywords, :phase/end and not "end")
+           :events (fn [] (pr-str @EVENTS))
+           :results (fn [] (clj->js (:results @S)))
+           :ex (fn [] (ex)) :mat (fn [] (:mat @S)) :evs (fn [] (:evs @S))
+           :feed (fn [notes] (swap! S assoc :phase :play :t0 0 :played (vec (map (fn [n] {:t (.-t n) :midi (.-midi n)}) (array-seq notes)))) (judge! (first (plays)) (.indexOf (.-phases (ex)) (first (plays)))) (swap! S assoc :phase :done))})
+(set! (.-kairoticReady js/window) true)
+</script>

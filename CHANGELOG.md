@@ -9,6 +9,23 @@
   held-out phrases (Study 76, `rng(300 + i)`): the held 7ths in an inner voice sounded 39 → 69 of 85–91 asked (his 58),
   all 7ths 0.73 → 0.97 a phrase (his 1.05); none dropped by `seconds` (`dropped-sevenths.mjs`: 46 → 22 dropped);
   failures unchanged (1 and 2 of 150 at two draws); bach-4 keeps 504 of Bach's phrases, as before.
+- **Study 81 · Exercises: phases as states, events as keywords** (#613, #614). The page's events are maps of keywords
+  (`{:event :phase/end :phase :play :index 1}`), as `strategies.edn`'s `:when` tests them; each phase brings its own
+  data (its tempo, count-in, questions), read from the phase by its index, so an exercise can play twice at two
+  tempos; the exercise's tests judge each performance at each play phase's tempo. `exercises/README.md`: the
+  exercise as the linear case of #614's plan, `:show` and `:answer` as its two views (to be written with #380's
+  lenses later).
+
+- **Study 81 · Exercises: an exercise as data** (#613). An exercise is one EDN file: its premises in words, the
+  instrument (`instruments.edn`), its material (consecutive phrases of a chorale from the corpus, drawn with a seed:
+  meter, accidentals — as written for a transposing instrument —, length, shortest note), how it is shown (any clefs),
+  what is expected to sound, the frame and the surface, its phases (read and answer; play at a tempo), its rubric, and
+  its own tests: material tests over every seed and performances made by recipes, with how they must rank
+  (`exercises/README.md`: how to write one from premises). `rubric.mjs`: the judge that does not wait (stops, jumps,
+  the player's tempo followed; pulse, frame, surface, bar by bar); `mic.mjs`: one line heard through a microphone
+  (YIN). Two exercises: a chorale in the old clefs reduced at the keyboard, and a chorale melody for clarinet in B♭.
+  The studies' export (`studies/_shared/export.mjs` and its copies) writes clefs by shape and line (`"C1"`, `"C3"`,
+  `"C4"`, `"F3"`, `"G8"`…), `"G"` and `"F"` as before.
 
 - **Study 71 · blind: marks on the score** (#353). A click on a note of the roll marks its quarter and voice (its
   note circled; clicked again, unmarked), once the trial is revealed — or while listening, with "see the score while
