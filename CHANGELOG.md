@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Study 71 · blind: the solo deck; Study 76: `tools/line-shapes.mjs`** (#353, the maintainer's criterion: each voice
+  a line with musical sense of its own). `deck-solo` (seed 619): 30 trials, 10 a voice, the bass, the alto or the tenor
+  alone, ours (main) against Bach's on one phrase, with their eighths, and 9 Bach–Bach controls one voice each — a line
+  that has sense of its own stands without the others. `line-shapes.mjs` measures a line as a line, ours against his on
+  the held-out phrases: runs in one direction and turns, where the highest and lowest notes fall and whether each is
+  reached once, the range, leaps followed by a step back, and sequences of the line's own.
 - **Study 82 · Cante: the thirds** (#617). Every note written b3 or 3, where it is sung (cents above the final, the
   singer's tuning taken out), over all the cantes: counted in bins and fitted by one normal curve and by two (BIC),
   drawn on the page. On the 20 cantes of cante2midi, two curves fit better than one (322 and 405 ¢, weights 0.65 :

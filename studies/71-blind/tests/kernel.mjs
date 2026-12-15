@@ -126,6 +126,12 @@ export async function run() {
      Bl.judgeVersus(VSs[0], "same").preferred === "same");
   const R = Bl.versusScore([...Array(9)].map(() => ({ kind: "versus", preferred: vb })).concat([{ kind: "versus", preferred: va }, { kind: "versus", preferred: "same" }]), [va, vb]);
   is("versusScore: 9 to 1 for one arm, one 'no difference' — its share, interval and p against a coin", R.n === 11 && R[vb] === 9 && R[va] === 1 && R.same === 1 && R.decided === 10 && Math.abs(R.share - 0.1) < 1e-9 && R.p < 0.05);
+  // the solo deck: one voice alone, ours against his on one phrase (#353, the maintainer's criterion)
+  const SO = await json("../../_shared/chorales/deck-solo.json");
+  is(`the solo deck: ${SO.trials.length} trials (${SO.variants.join(", ")}), each side one voice's line only, the voice its variant's; Bach–Bach controls one voice each`,
+     SO.trials.length >= 30 && SO.trials.every((t) => t.solo === t.variant.slice(5) && Object.keys(t.bach.lines).join() === t.solo && Object.keys(t.bridge.lines).join() === t.solo) &&
+     SO.controls.every((c) => Object.keys(c.a.lines).join() === c.solo && Object.keys(c.b.lines).join() === c.solo) &&
+     Bl.soundOf(SO.trials[0].bridge).every((n) => n.voice === SO.trials[0].solo));
   return { results, notes };
 }
 
