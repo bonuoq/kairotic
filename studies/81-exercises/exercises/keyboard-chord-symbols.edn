@@ -1,0 +1,34 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Study 81 · Exercises — accompanying a melody from chord symbols (Piano funcional): the melody as written, the
+;; chords in any voicing.
+{:id "keyboard/chord-symbols"
+ :title "A chorale melody with its chord symbols, accompanied"
+ :premises "Piano funcional (keyboard harmony): the melody of one of Bach's chorales with chord symbols above it (cifrado americano), the chords Bach's four voices make, sampled every two crotchets: triads and the dominant seventh only, at most two chords a bar. Keys of up to two sharps or flats, in 4/4, two phrases, no note shorter than a quaver. Twenty seconds to look at it (which key, how does it end?), then play the melody with the right hand and the chords with the left, in any voicing, at crotchet = 66, without stopping. The melody and the bass of each chord are the frame; the other notes of the chords, the surface."
+ :level :ep-piano-funcional
+ :instrument :piano
+ :material {:source :chorales :phrases 2 :meter "4/4" :accidentals-max 2 :quarters [12 40] :shortest 0.5
+            :chords {:every 2 :families [:triad :dom7]}}
+ :show {:voices [:soprano] :chords true}
+ :answer {:play [:soprano] :chords true}
+ :structural [:soprano :chords]
+ :phases [{:phase :read :seconds 20 :ask [:key :cadence]}
+          {:phase :play :tempo 66 :count-in 4}]
+ :rubric {:pulse 0.4 :structural 0.4 :surface 0.2}
+ :tests
+ {:seeds 30
+  :material [[:voices 1] [:meter "4/4"] [:accidentals-max 2] [:phrases 2] [:quarters 12 40] [:shortest 0.5]
+             [:families [:triad :dom7]] [:chords-max 2]]
+  ;; any voicing counts the same; leaving the chords out costs their bass (the frame) and the rest (the surface)
+  :performances {:clean {}
+                 :voiced-higher {:octaves {:voices [:chords] :by 12}}
+                 :voiced-lower {:octaves {:voices [:chords] :by -12}}
+                 :melody-only {:drop {:voices [:chords]}}
+                 :wrong-chords {:wrong {:voices [:chords] :p 0.35}}
+                 :stops {:stops 3 :beats 2}}
+  :expect [[:clean :total :>= 0.97]
+           [:voiced-higher :total :>= 0.97]
+           [:voiced-lower :total :>= 0.97]
+           [:melody-only :structural :< :clean]
+           [:melody-only :surface :< 0.2]
+           [:wrong-chords :> :melody-only]
+           [:wrong-chords :> :stops]]}}

@@ -161,13 +161,14 @@ export const fileName = (title, ext = ".mei") => (String(title).normalize("NFD")
  *   null, units, syl?, wordpos?, con?, verses?}]}],
  *   top first
  *   unitDen (2: a unit is a half note), unitsPerBar (2), meter [count, unit] (default from them), pickup (units)
- *   marks [{unit, text, staff (1)}], figures [{unit, figs ["6", "3"]}] (under the lowest staff), doubleBars [units
+ *   marks [{unit, text, staff (1)}], figures [{unit, figs ["6", "3"]}] (under the lowest staff), chords [{unit,
+ *   text ("G7/B"), staff (1)}] (chord symbols, above), doubleBars [units
  *   where a section begins: the bar line before it double]
  *   root {…} — the study's own attributes, written in the extMeta for the app
  * → {mei, name}
  */
 export function exportMei(spec) {
-  const { title = "Kairotic", source = "Kairotic", key = { tonic: "C", mode: "major" }, voices, unitDen = 2, unitsPerBar = 2, pickup = 0, marks = [], figures = [], doubleBars = [], root = {} } = spec;
+  const { title = "Kairotic", source = "Kairotic", key = { tonic: "C", mode: "major" }, voices, unitDen = 2, unitsPerBar = 2, pickup = 0, marks = [], figures = [], chords = [], doubleBars = [], root = {} } = spec;
   const meter = spec.meter || [unitsPerBar, unitDen];
   const fifths = fifthsOf(key), sig = sigMap(fifths), sigA = fifths === 0 ? "0" : Math.abs(fifths) + (fifths > 0 ? "s" : "f");
   const total = Math.max(...voices.map((v) => v.notes.reduce((a, n) => a + n.units, 0)));
@@ -228,6 +229,7 @@ export function exportMei(spec) {
   const measures = bars.map(([a, b, pk], bi) => {
     const ctl = [
       ...marks.filter((x) => barOf(x.unit) === bi).map((x) => `<dir place="above" staff="${x.staff || 1}" tstamp="${tstamp(x.unit, bi)}"><rend fontstyle="italic">${xml(x.text)}</rend></dir>`),
+      ...chords.filter((x) => barOf(x.unit) === bi && x.text).map((x) => `<harm place="above" staff="${x.staff || 1}" tstamp="${tstamp(x.unit, bi)}">${xml(x.text)}</harm>`),
       ...figures.filter((x) => barOf(x.unit) === bi && x.figs && x.figs.length).map((x) => `<harm place="below" staff="${lowest}" tstamp="${tstamp(x.unit, bi)}"><fb>${x.figs.map((f) => `<f>${xml(f)}</f>`).join("")}</fb></harm>`),
     ].join("");
     const dbl = bi < bars.length - 1 && doubleBars.some((u) => u > a && u <= b);

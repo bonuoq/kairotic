@@ -3,8 +3,8 @@
 ;; its own tests, written from the premises (see README.md).
 {:id "sight/chorale-old-clefs"
  :title "A chorale in the old clefs, reduced at the keyboard"
- :premises "Repentización, 5th year (EP): a four-part chorale of Bach's as the old editions print it, the soprano in the soprano clef (C on the 1st line), the alto in the alto clef (C on the 3rd), the tenor in the tenor clef (C on the 4th), the bass in the bass clef. Keys of up to two sharps or flats, in 4/4, two phrases, no note shorter than a quaver. Thirty seconds to look at it, then: which key, which meter, how does it end? Then play it reduced to two staves at crotchet = 60 without stopping: the pulse and the outer voices first, the inner voices after."
- :course {:subject "Repentización y Acompañamiento" :level "EP 5"}
+ :premises "Repentización, 6th year (EP): a four-part chorale of Bach's as the old editions print it, the soprano in the soprano clef (C on the 1st line), the alto in the alto clef (C on the 3rd), the tenor in the tenor clef (C on the 4th), the bass in the bass clef. Keys of up to two sharps or flats, in 4/4, two phrases, no note shorter than a quaver. Thirty seconds to look at it, then: which key, which meter, how does it end? Then play it reduced to two staves at crotchet = 60 without stopping: the pulse and the outer voices first, the inner voices after."
+ :level :ep6-repentizacion
  :instrument :piano
  :material {:source :chorales :phrases 2 :meter "4/4" :accidentals-max 2 :quarters [12 40] :shortest 0.5}
  :show {:clefs ["C1" "C3" "C4" "F"]}           ; one staff a voice, as the old editions print it

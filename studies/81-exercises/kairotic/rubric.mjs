@@ -52,7 +52,8 @@ function match(chord, group) {
   group.notes.forEach((e, k) => {
     if (found[k]) return;
     const i = free.find((i) => !used.has(i) && (((chord.notes[i].midi - e.midi) % 12) + 12) % 12 === 0);
-    if (i !== undefined) { used.add(i); found[k] = 0.5; }
+    // (a chord's note, voiced as the player likes, counts whole in any octave)
+    if (i !== undefined) { used.add(i); found[k] = e.pc ? 1 : 0.5; }
   });
   return { credit: found.reduce((a, b) => a + b, 0), used, found };
 }
@@ -164,6 +165,8 @@ export function judge(evs, played, opts) {
  *   :wrong {:voices [:alto :tenor] :p 0.3}   those voices' notes a semitone or a tone off, each with p
  *   :skip-bars 1       a bar in the middle left out, the player going on from the next one at once
  *   :octave-slips 0.05 each note an octave off with p (what a pitch tracker does)
+ *   :octaves {:voices [:chords] :by 12}      those voices played that many semitones away (another voicing)
+ *   :drop {:voices [:chords]}                 those voices not played at all
  *  → [{t, midi, dur}] */
 export function perform(evs, recipe, { tempo, seed = 1, quartersPerBar = 4, pickup = 0 }) {
   const r = rng(seed), spb = 60 / tempo / (recipe.tempo || 1), rnd = (a) => (r() * 2 - 1) * a;
@@ -186,12 +189,15 @@ export function perform(evs, recipe, { tempo, seed = 1, quartersPerBar = 4, pick
     const beat = cut && g.beat >= cut.from ? g.beat - cut.len : g.beat;
     const t0 = beat * spb + lost + (recipe.jitter ? rnd(recipe.jitter) : 0);
     for (const e of g.notes) {
+      if (recipe.drop && recipe.drop.voices.includes(e.voice)) continue;
       let midi = e.midi;
+      if (recipe.octaves && recipe.octaves.voices.includes(e.voice)) midi += recipe.octaves.by;
       if (wrong && wrong.voices.includes(e.voice) && r() < wrong.p) midi += (r() < 0.5 ? -1 : 1) * (r() < 0.5 ? 1 : 2);
       if (recipe["octave-slips"] && r() < recipe["octave-slips"]) midi += r() < 0.5 ? -12 : 12;
       out.push({ t: Math.max(0, t0 + (recipe.jitter ? rnd(0.01) : 0)), midi, dur: e.dur * spb });
     }
   });
+  if (!out.length) return out;
   const t0 = Math.min(...out.map((n) => n.t));
   return out.map((n) => ({ ...n, t: Math.round((n.t - t0 + 0.5) * 1000) / 1000 })).sort((a, b) => a.t - b.t);
 }
@@ -210,8 +216,8 @@ export function runTests(ex, corpus, instruments, E, { seeds } = {}) {
     let mat;
     try { mat = E.material(ex, seed, corpus, instruments); } catch (e) { fail(`the material: ${e.message}`, seed); continue; }
     for (const c of t.material || []) if (!checkMaterial(c, ex, mat, instruments, E)) fail(`material ${show(c)}`, seed);
-    const evs = E.expected(ex, mat);
     for (const play of plays) {
+      const evs = E.expected(ex, mat, play);
       const o = { tempo: play.tempo, quartersPerBar: mat.quartersPerBar, pickup: mat.pickup };
       for (const [id, rec] of Object.entries(perfs)) {
         const j = judge(evs, perform(evs, rec || {}, { ...o, seed: seed * 101 + id.length }), { ...o, rubric: ex.rubric });
@@ -244,6 +250,16 @@ export function checkMaterial([name, ...args], ex, mat, instruments, E) {
     case "phrases": return mat.phrases.length === args[0];
     case "ledger-max": return voices.every((v, k) => mat.voices[v].every((n) => E.ledgers(n.written, clefs[k]) <= args[0]));
     case "quarters": return mat.quarters >= args[0] && mat.quarters <= args[1];
+    case "transposed-accidentals-max": // every key a play phase transposes into
+      return ex.phases.filter((p) => p.transpose).every((p) => Math.abs(E.fifths(E.transposeKey(mat.written, E.interval(String(p.transpose).replace(/^\+/, ""))))) <= args[0]);
+    case "substitutes": // every staff of every transposing phase has a clef to read it in
+      return ex.phases.filter((p) => p.transpose).every((p) => E.transposeHint(ex, mat, p, instruments).staves.every((s) => s.by));
+    case "families": return (mat.harmony || []).every((h) => h.chord && args[0].includes(h.chord.kind));
+    case "chords-max": { // at most so many chord symbols in any bar
+      const per = {};
+      for (const h of mat.harmony || []) { const b = h.beat < mat.pickup - 1e-9 ? 0 : 1 + Math.floor((h.beat - mat.pickup + 1e-9) / mat.quartersPerBar); per[b] = (per[b] || 0) + 1; }
+      return Object.values(per).every((k) => k <= args[0]);
+    }
     case "shortest": return voices.every((v) => mat.voices[v].every((n) => n.dur >= args[0] - 1e-9 || n === mat.voices[v][mat.voices[v].length - 1]));
     case "in-range": { const [lo, hi] = ins.range.map(E.midiOf); return voices.every((v) => mat.voices[v].every((n) => { const m = E.midiOf(n.written); return m >= lo && m <= hi; })); }
     default: return false;
