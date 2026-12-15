@@ -1,0 +1,214 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Kairotic Study 83 · plan</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Study 83 · plan: the time of execution (#614) — states, and the transitions that leave them, as EDN; Study 80's
+   duet and Study 81's transposing exercise run as plans. */
+:root { --paper: #eef1f4; --sheet: #f8f9fb; --ink: #1b2430; --ink-soft: #5a6676; --rule: #c3ccd6; --box: #fff;
+        --accent: #2f55d4; --error: #b42318; --ok: #1a7f37;
+        --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+        --f-code: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #12161c; --sheet: #171c23; --ink: #e3e8ee; --ink-soft: #95a1b0; --rule: #333c48; --box: #1e252e;
+          --accent: #7d9bff; --error: #ff8a80; --ok: #6fdd8b; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--f-ui); }
+header, main { max-width: 1280px; margin: 0 auto; padding: 16px 20px; }
+header h1 { margin: 0; font-size: 20px; }
+header p { margin: 6px 0 0; color: var(--ink-soft); max-width: 90ch; }
+section { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; min-width: 0; margin-bottom: 16px; }
+h2 { margin: 0 0 8px; font-size: 15px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+select, button, input { font: inherit; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 900px) { .row { grid-template-columns: 1fr; } }
+textarea { width: 100%; height: 56vh; background: var(--box); color: var(--ink); border: 1px solid var(--rule); border-radius: 4px;
+           padding: 8px; font: 12px/1.45 var(--f-code); white-space: pre; }
+#problems { font: 13px var(--f-code); color: var(--error); min-height: 1.2em; white-space: pre-wrap; }
+.state { border: 1px solid var(--rule); border-radius: 6px; background: var(--box); padding: 6px 10px; margin: 0 0 8px; }
+.state.on { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+.state b { font-family: var(--f-code); }
+.state .data { color: var(--ink-soft); font: 12px var(--f-code); }
+.tr { font: 12px/1.6 var(--f-code); margin-left: 1em; }
+.tr .to { color: var(--accent); }
+table { border-collapse: collapse; font: 12px var(--f-code); width: 100%; }
+td, th { padding: 2px 6px; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+th { color: var(--ink-soft); font-weight: 500; }
+#path { font: 14px var(--f-code); }
+.key { color: var(--ink-soft); font-size: 13px; }
+</style>
+<header>
+  <h1>Kairotic Study 83 · plan — the time of execution</h1>
+  <p>A patch is data flow; a line is the time of editing; a <b>plan</b> is the time of execution: which state the work
+  is in and which event takes it to another (discussion <a href="https://github.com/bonuoq/kairotic/discussions/614">#614</a>).
+  A plan is EDN: states, and in each the transitions that leave it — <code>{:when … :to … :do …}</code> in a vector.
+  Study 80's duet is one state never left, each strategy a transition that does something (<code>:do</code>);
+  Study 81's exercise is a phase a state, each left when its event comes (<code>:to</code>). Events are namespaced
+  (<code>:ear/phrase-end</code>, <code>:rubric/judged</code>, <code>:time/after</code>); the events of one moment are
+  one step; which transition of those that hold is taken is the state's <code>:choose</code> (Study 80's chooser), or the
+  first. Edit a plan and run it again.</p>
+</header>
+<main>
+  <section>
+    <div class="bar">
+      <label>Plan <select id="plan"></select></label>
+      <span id="runner"></span>
+      <button id="run">▶ run it</button>
+      <span id="status" class="key">Loading…</span>
+    </div>
+    <div id="path"></div>
+  </section>
+  <div class="row">
+    <section>
+      <h2>Its states</h2>
+      <div id="states"></div>
+    </section>
+    <section>
+      <h2>What happened, step by step</h2>
+      <table id="log"><tr><th>t</th><th>events of the moment</th><th>state</th><th>taken</th><th>of</th><th>does</th></tr></table>
+    </section>
+  </div>
+  <section>
+    <h2>The plan <button id="reset">reload the file</button></h2>
+    <textarea id="edit" spellcheck="false"></textarea>
+    <div id="problems"></div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/scittle@0.7.30/dist/scittle.js" type="application/javascript"></script>
+<script>
+// The kernel (plain JS) first, as window.kairoticPlan: P plan.mjs, the runners of tests/kernel.mjs (the duet on
+// Study 78's ear, the exercise with Study 81's rubric), the files they need; then the page (ClojureScript, below).
+window.addEventListener("DOMContentLoaded", function () {
+  function show(e) { var st = document.getElementById("status"); st.textContent = "Error: " + ((e && e.message) || e); st.style.color = "var(--error)"; console.error(e); }
+  var text = function (u) { return fetch(new URL(u, location.href)).then(function (r) { if (!r.ok) throw new Error(u + ": " + r.status); return r.text(); }); };
+  Promise.all([import("./kairotic/plan.mjs"), import("./tests/kernel.mjs"), import("../75-voice/kairotic/edn.mjs"), import("../78-listen/tests/streams.mjs"),
+               import("../81-exercises/kairotic/exercise.mjs"), import("../80-answer/kairotic/answer.mjs"),
+               text("../78-listen/listen.edn"), text("../81-exercises/instruments.edn"), text("../81-exercises/levels.edn"),
+               text("../_shared/chorales/phrases.json"), text("../81-exercises/exercises/transpose-second.edn")]).then(function (ms) {
+    var edn = ms[2].readEdn, names = ms[1].PLANS;
+    return Promise.all(names.map(function (n) { return text("./plans/" + n + ".edn"); })).then(function (files) {
+      var X = ms[4], levels = edn(ms[8]);
+      window.kairoticPlan = { P: { ...ms[0] }, K: { duet: ms[1].duet, exercise: ms[1].exercise }, readEdn: edn, streams: ms[3].STREAMS,
+                              X: { ...X }, A: { ...ms[5] }, listen: edn(ms[6]), instruments: edn(ms[7]), corpus: JSON.parse(ms[9]),
+                              ex: X.withLevel(edn(ms[10]), levels), files: names.map(function (n, i) { return { name: n, text: files[i] }; }) };
+      try { scittle.core.eval_string(document.getElementById("page-cljs").textContent); } catch (e) { show(e); }
+    });
+  }).catch(show);
+});
+</script>
+
+<script type="application/x-kairotic" id="page-cljs">
+(ns plan-page (:require [clojure.string :as str]))
+
+;; Kairotic · Study 83 · plan: the page. The plan being edited, drawn as its states and transitions, and run: the duet
+;; on one of Study 78's streams, or the exercise with a made performance in each play state.
+
+(def K (.-kairoticPlan js/window))
+(def P (.-P K))
+(defn $ [id] (js/document.getElementById id))
+(defn esc [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace ">" "&gt;")))
+(defn kw [x] (if (string? x) (str ":" x) (str x)))
+(defn status! [s] (set! (.-textContent ($ "status")) s))
+
+(defonce S (atom {:plan nil :visited #{} :current nil}))
+(defn plan [] (:plan @S))
+
+;; a value as EDN, enough to read a :when or a :do
+(defn edn [v]
+  (cond (nil? v) "nil" (string? v) (if (re-matches #"[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)?|[<>]=?" v) (str ":" v) (pr-str v))
+        (number? v) (str v) (boolean? v) (str v)
+        (array? v) (str "[" (str/join " " (map edn (array-seq v))) "]")
+        (object? v) (str "{" (str/join " " (map (fn [k] (str ":" k " " (edn (aget v k)))) (array-seq (js/Object.keys v)))) "}")
+        :else (str v)))
+
+;; ── the states ──
+(defn draw-states! []
+  (let [sts (.-states (plan)) names (array-seq (js/Object.keys sts))]
+    (set! (.-innerHTML ($ "states"))
+          (str/join
+            (for [n names :let [st (aget sts n) trs (some-> st .-on array-seq)
+                                data (remove #{"on" "choose"} (array-seq (js/Object.keys st)))]]
+              (str "<div class='state" (when (= n (:current @S)) " on") "' data-state='" (esc n) "'><b>" (esc (kw n)) "</b>"
+                   (when (= n (.-initial (plan))) " (initial)") (when (.-final st) " (final)")
+                   (when (seq data) (str " <span class='data'>" (esc (str/join " " (map #(str ":" % " " (edn (aget st %))) data))) "</span>"))
+                   (when-let [c (.-choose st)] (str "<div class='data'>:choose " (esc (edn c)) "</div>"))
+                   (str/join (for [t trs]
+                               (str "<div class='tr'>" (when (.-id t) (str (esc (kw (.-id t))) " ")) "when " (esc (edn (.-when t)))
+                                    (when (.-to t) (str " <span class='to'>→ " (esc (kw (.-to t))) "</span>"))
+                                    (when (.-do t) (str " do " (esc (edn (.-do t)))))
+                                    (when (.-weight t) (str " ·w" (.-weight t))) (when (.-priority t) (str " ·p" (.-priority t))) "</div>")))
+                   "</div>"))))))
+
+;; ── the runner: what the plan runs on ──
+(defn duet? [] (boolean (some-> (plan) .-judges .-ear)))
+(defn runner! []
+  (set! (.-innerHTML ($ "runner"))
+        (if (duet?)
+          (str "on <select id='stream'>" (str/join (map-indexed (fn [i s] (str "<option value='" i "'>" (esc (.-name s)) "</option>")) (array-seq (.-streams K)))) "</select>")
+          (str "seed <input id='seed' type='number' min='1' value='4' style='width:4em'> · the transposition played "
+               "<select id='recipe'><option value='clean'>well</option><option value='as-written'>as written (not transposed)</option>"
+               "<option value='stops'>with stops</option></select>"))))
+
+(defn log! [rows]
+  (set! (.-innerHTML ($ "log"))
+        (str "<tr><th>t</th><th>events of the moment</th><th>state</th><th>taken</th><th>of</th><th>does</th></tr>"
+             (str/join (for [r rows]
+                         (str "<tr><td>" (:t r) "</td><td>" (esc (:events r)) "</td><td>" (esc (:state r)) "</td><td>" (esc (:taken r))
+                              "</td><td>" (esc (:of r)) "</td><td>" (esc (:does r)) "</td></tr>"))))))
+
+(defn run-duet! []
+  (let [st (aget (.-streams K) (js/parseInt (.-value ($ "stream")) 10))
+        steps (array-seq ((.. K -K -duet) (plan) (.-notes st) (.-listen K)))]
+    (log! (for [r steps]
+            {:t (some-> r .-actions (aget 0) .-t) :events (str (kw (.. r -event -event)))
+             :state (kw (.-from r)) :taken (kw (.-taken r)) :of (str/join " " (map kw (array-seq (.-candidates r))))
+             :does (some-> r .-actions (aget 0) .-engine kw)}))
+    (swap! S assoc :current "duet")
+    (set! (.-textContent ($ "path")) (str (count steps) " answers to " (.-name st) ": " (str/join " · " (map #(.-taken %) steps))))
+    (draw-states!)
+    (set! (.-kairoticRun js/window) #js {:steps (count steps) :taken (clj->js (map #(.-taken %) steps))})))
+
+(defn run-exercise! []
+  (let [ex (.-ex K) seed (js/parseInt (.-value ($ "seed")) 10) mat (.material (.-X K) ex seed (.-corpus K) (.-instruments K))
+        recipe (.-value ($ "recipe"))
+        rec (case recipe "as-written" #js {:as-written true} "stops" #js {:stops 3 :beats 2} #js {})
+        res ((.. K -K -exercise) (plan) ex mat (js-obj "play-2" rec) (.-instruments K))
+        path (array-seq (.-path res)) totals (array-seq (.-judged res))]
+    (log! (map-indexed (fn [i [a b]]
+                         {:t "" :events (if (= "read" (aget (aget (.-states (plan)) a) "phase")) ":time/after"
+                                          (str ":rubric/judged :total " (nth totals (dec (count (filter #(not= "read" (aget (aget (.-states (plan)) %) "phase")) (take (inc i) path)))) "")))
+                          :state (kw a) :taken "" :of "" :does (str "→ " (kw b))})
+                       (partition 2 1 path)))
+    (swap! S assoc :current (last path))
+    (set! (.-textContent ($ "path")) (str (str/join " → " path) "   (totals " (str/join ", " totals) ")"))
+    (draw-states!)
+    (set! (.-kairoticRun js/window) #js {:path (clj->js path) :totals (clj->js totals)})))
+
+(defn run! [] (try (if (duet?) (run-duet!) (run-exercise!)) (catch :default e (status! (str "Error: " (.-message e))))))
+
+;; ── the plan being edited ──
+(defn edited! []
+  (try
+    (let [p ((.-readEdn K) (.-value ($ "edit"))) ps (array-seq (.problems P p))]
+      (set! (.-textContent ($ "problems")) (str/join "\n" (map #(str "✗ " %) ps)))
+      (when (empty? ps)
+        (swap! S assoc :plan p :current nil) (runner!) (draw-states!) (set! (.-textContent ($ "path")) "")
+        (status! (str (count (array-seq (js/Object.keys (.-states p)))) " states"))))
+    (catch :default e (set! (.-textContent ($ "problems")) (str "✗ " (.-message e))))))
+(defn load-file! []
+  (set! (.-value ($ "edit")) (.-text (aget (.-files K) (js/parseInt (.-value ($ "plan")) 10))))
+  (log! []) (edited!))
+
+(set! (.-innerHTML ($ "plan")) (str/join (map-indexed (fn [i f] (str "<option value='" i "'>" (esc (.-name f)) "</option>")) (array-seq (.-files K)))))
+(set! (.-onchange ($ "plan")) load-file!)
+(set! (.-onclick ($ "reset")) load-file!)
+(set! (.-oninput ($ "edit")) edited!)
+(set! (.-onclick ($ "run")) run!)
+(load-file!)
+(set! (.-kairoticPlanPage js/window) #js {:plan (fn [] (plan))})
+(set! (.-kairoticReady js/window) true)
+</script>

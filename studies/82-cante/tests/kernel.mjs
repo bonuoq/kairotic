@@ -75,6 +75,26 @@ export async function run() {
   is(`one neutral third (350): one curve fits better (BIC ${t1.one.bic} against ${t1.two.bic})`, t1.fits === 1 && near(t1.one.mu[0], 350, 8));
   is("the thirds counted in bins of 10 cents from 200 to 500", Object.keys(t2.bins).length === 30 && Object.values(t2.bins).reduce((x, y) => x + y, 0) === t2.n);
 
+  // ── the experts' styles, after the blind filing ──
+  const xml = `<document><track id="1"><meta><artist>A</artist><title>T</title><style>Bulerías de Jerez</style></meta></track>
+    <track id="2"><meta><style>Siguiriyas de Cádiz</style></meta></track><track id="12"><meta><style>Soleá</style></meta></track></document>`;
+  const meta = K.readMeta(xml);
+  is("cante2midi_meta.xml read: three tracks with their styles", meta.length === 3 && meta[0].style === "Bulerías de Jerez" && meta[2].id === 12);
+  is("a style's family, accents and case aside: Bulerías → buleria, Siguiriyas de Cádiz → seguiriya, Soleá → solea, a waltz → none",
+     K.familyOf("Bulerías de Jerez", cfg) === "buleria" && K.familyOf("Siguiriyas de Cádiz", cfg) === "seguiriya" &&
+     K.familyOf("Soleá", cfg) === "solea" && K.familyOf("Vals", cfg) === null && K.familyOf("Cantes del piyayo (Tango de Málaga)", cfg) === "tientos-tangos");
+  const styled = K.withStyles([{ ...a, id: "cante2midi/01_X" }, { ...b, id: "cante2midi/02_Y" }, { ...c, id: "cante2midi/12_Z" }, { ...c, id: "cante2midi/07_W" }], meta, cfg);
+  is("each card matched to its track by the number its id starts with; one with no track has no family",
+     J(styled.map((x) => x.family)) === '["buleria","seguiriya","solea",null]');
+  const fam = K.byFamily(styled, cfg);
+  is("the cards of each family together: their modes, and their thirds split at 360 cents",
+     fam.buleria.cantes === 1 && fam.buleria.modes.mi === 1 && fam.buleria.thirds.b3.n === 4 && fam.buleria.thirds["3"].n === 3 && near(fam.buleria.thirds.gap, 70, 4));
+  const F = (fs) => fs.map((family) => ({ family }));
+  const grouped = K.neighbours(F(["x", "x", "x", "y", "y", "y", "z", "z", "z"]), 2000), mixed = K.neighbours(F(["x", "y", "z", "x", "y", "z", "x", "y", "z"]), 2000);
+  is(`families kept together by the order: 6 of 8 neighbours share one, few random orders do as well (p ${grouped.p}); interleaved: 0, p 1`,
+     grouped.same === 6 && grouped.p < 0.01 && mixed.same === 0 && mixed.p === 1);
+  is("cards with no family are left out of the neighbours", K.neighbours(F(["x", null, "x"]), 100).same === 1);
+
   // ── the file ──
   const desc = K.fileOrder([a, b, c], cfg).map((k) => k.id[5]).join("");
   const asc = K.fileOrder([a, b, c], { ...cfg, file: { ...cfg.file, order: "ascending" } }).map((k) => k.id[5]).join("");

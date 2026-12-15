@@ -13,7 +13,7 @@ export async function run() {
   const results = [], notes = [];
   const is = (what, ok) => results.push([what, !!ok]);
   const cfg = readEdn(await readText(new URL("../listen.edn", import.meta.url)));
-  const ends = (evs) => evs.filter((e) => e.event === "phrase-end");
+  const ends = (evs) => evs.filter((e) => e.event === "ear/phrase-end");
 
   is("listen.edn read: thresholds, the yo and in scales, the haiku's three lines",
      cfg.phrase.rest === 0.8 && J(cfg.scales.yo) === "[0,2,5,7,9]" && J(cfg.scales.in) === "[0,1,5,7,8]" && cfg.melodies.haiku.length === 3);
@@ -36,8 +36,8 @@ export async function run() {
   is("a line found inside a phrase, an octave up: sure 1, from its third note, 12 above", f.sure === 1 && f.at === 2 && f.transpose === 12);
   is("a line with one interval missing (a repeated note heard as one): 3 of 4", E.find([64, 65, 69, 69, 71], [64, 65, 69, 71]).sure === 0.75);
   is("EDN out: keywords for keys and words, strings for note names, nil",
-     E.edn({ event: "phrase-end", key: { tonic: "D", scale: "yo" }, match: null, contour: ["up", "down"] }) ===
-     '{:event :phrase-end :key {:tonic "D" :scale :yo} :match nil :contour [:up :down]}');
+     E.edn({ event: "ear/phrase-end", key: { tonic: "D", scale: "yo" }, match: null, contour: ["up", "down"] }) ===
+     '{:event :ear/phrase-end :key {:tonic "D" :scale :yo} :match nil :contour [:up :down]}');
   const back = readEdn(E.edn({ a: 1.5, b: "in", c: [1, 2], d: { e: "C#" } }));
   is("what the ear writes, EDN reads back", back.a === 1.5 && back.b === "in" && J(back.c) === "[1,2]" && back.d.e === "C#");
 
@@ -57,7 +57,7 @@ export async function run() {
     is("4 · densidad: the fast run is one phrase, its pulse 0.12 s and even", ph[3] && ph[3].pulse.ioi === 0.12 && ph[3].pulse.regular > 0.9);
   }
   {
-    const evs = E.hear(S.YO_IN.notes, cfg), ch = evs.filter((e) => e.event === "key-change"), ph = ends(evs);
+    const evs = E.hear(S.YO_IN.notes, cfg), ch = evs.filter((e) => e.event === "ear/key-change"), ph = ends(evs);
     is("5 · yo-a-in: D yo told first, sure", ch[0] && ch[0].from === null && ch[0].to.tonic === "D" && ch[0].to.scale === "yo");
     const at = ch[1] ? ph.findIndex((e) => e.t === ch[1].t) : -1;
     is(`5 · yo-a-in: then D yo → D in, within two phrases of the change (at phrase ${at + 1}; it began at ${S.YO_IN.change + 1})`,

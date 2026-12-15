@@ -97,7 +97,7 @@ export function answerer(listenCfg, file) {
   const L = E.listener(listenCfg), C = chooser(file), delay = (file.chooser || {}).delay ?? 0.4;
   const heard = [], ctx = { line: {} };
   function respond(evs) {
-    const ph = evs.find((e) => e.event === "phrase-end");
+    const ph = evs.find((e) => e.event === "ear/phrase-end");
     if (!ph) return [];
     const pick = C.choose(evs);
     if (!pick) return [];

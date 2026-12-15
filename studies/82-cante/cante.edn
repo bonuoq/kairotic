@@ -45,7 +45,19 @@
  ;; the thirds: every note written b3 or 3, where it is sung (cents above the final, the singer's tuning taken out);
  ;; counted in bins between :lo and :hi, and fitted by one normal curve (one third, perhaps neutral) and by two
  ;; (two thirds): the lower BIC tells which fits better
- :thirds {:lo 200 :hi 500 :bin 10}
+ :thirds {:lo 200 :hi 500 :bin 10
+          :split 360}      ; to compare families: below this a sung third counts as minor, from it as major
+
+ ;; the experts' styles (cante2midi_meta.xml), read only after the cantes are filed blind, gathered in families:
+ ;; the first pattern found in a style (accents and case aside) gives its family. The families are ours, after the
+ ;; usual groupings of the palos (see Faustino Núñez, Flamencópolis); the styles are the authors' of cante2midi
+ :families [["siguiriya" :seguiriya] ["seguiriya" :seguiriya]
+            ["solea" :solea]
+            ["buler" :buleria]
+            ["alegr" :alegrias] ["cantina" :alegrias]
+            ["malague" :malaguena]
+            ["fandango" :fandango]
+            ["tiento" :tientos-tangos] ["tango" :tientos-tangos] ["piyayo" :tientos-tangos]]
 
  ;; the order of the file (Bartók: heights of the line endings first, then the number of lines, then the range)
  :file {:endings 4          ; how many line endings, from the first, decide the order

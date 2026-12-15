@@ -16,7 +16,7 @@ w.addEventListener("error", (e) => errors.push(String(e.message || e)));
 const wait = async (ok, ms = 30000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 50)); } return false; };
 try {
   is("the page loads the exercises and draws the first", await wait(() => w.kairoticReady && w.kairoticExercisesPage.mat()));
-  is("its premises shown, and its file", d.getElementById("premises").textContent.includes("old editions") && d.getElementById("edit").value.includes(':id "sight/chorale-old-clefs"'));
+  is("its premises shown, and its file", d.getElementById("premises").textContent.includes("old editions") && d.getElementById("edit").value.includes(":id :sight/chorale-old-clefs"));
   is("the score in the old clefs (Verovio)", await wait(() => d.querySelector("#score svg")) && (d.querySelectorAll("#score svg g.clef").length >= 4));
   d.getElementById("runTests").click();
   const lis = [...d.querySelectorAll("#tests li")];
@@ -38,7 +38,7 @@ try {
   is("…ended by an event, and the play phase entered", await wait(() => evts().includes("{:event :phase/end, :phase :read, :index 0} {:event :phase/start, :phase :play, :index 1}"), 5000) && await wait(() => w.kairoticExercisesPage.state().phase === "play", 5000));
   d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "g" }));
   d.getElementById("stop").click();
-  is(`stopped while playing: the play phase ends by an event, judged`, evts().endsWith("{:event :phase/end, :phase :play, :index 1}]") && d.getElementById("report").textContent.includes("1 notes heard") && w.kairoticExercisesPage.state().phase === "done");
+  is(`stopped while playing: the rubric's judgement is an event (:rubric/judged), then the play phase ends by one`, /\{:event :rubric\/judged, :index 1, :total [\d.]+, :pulse [\d.]+, :structural [\d.]+, :surface [\d.]+\} \{:event :phase\/end, :phase :play, :index 1\}\]$/.test(evts()) && d.getElementById("report").textContent.includes("1 notes heard") && w.kairoticExercisesPage.state().phase === "done");
 
   // two play phases in a row at different tempos: each brings its own tempo and count-in (#614)
   ed0.value = original.replace(/:phases \[[\s\S]*?\]\n :rubric/, ":phases [{:phase :read :seconds 1 :ask [:meter]}\n          {:phase :play :tempo 200 :count-in 1}\n          {:phase :play :tempo 150 :count-in 2}]\n :rubric");
@@ -73,10 +73,23 @@ try {
      await wait(() => d.querySelectorAll("#score svg g.harm").length >= 2) && (w.kairoticExercisesPage.mei().match(/<harm place="above"/g) || []).length >= 2);
   // a transposition by changing the clef (point 5)
   is("a phase that transposes, said in the exercise's line: up a major 2nd", await pick(3, "transpose/second-up") && d.getElementById("about").textContent.includes("54 up a major 2nd"));
-  const sub = d.getElementById("subst"); sub.checked = true; sub.dispatchEvent(new w.Event("change"));
-  is("shown in the substitute clefs: the alto clef over the mezzo-soprano clef", /clef.shape="C" clef.line="3"[\s\S]*clef.shape="C" clef.line="2"/.test(w.kairoticExercisesPage.mei()) && await wait(() => d.querySelector("#score svg")));
-  sub.checked = false; sub.dispatchEvent(new w.Event("change"));
-  is("…and as printed again", /clef.shape="G" clef.line="2"[\s\S]*clef.shape="F" clef.line="4"/.test(w.kairoticExercisesPage.mei()));
+  // views (#614): the score, and the substitute view the transposing phase declares
+  const vsel = d.getElementById("view"), mei = () => w.kairoticExercisesPage.mei();
+  is("the exercise's views offered: score and substitute", [...vsel.options].map((o) => o.value).join() === "score,substitute" && vsel.value === "score");
+  vsel.value = "substitute"; vsel.dispatchEvent(new w.Event("change"));
+  is("the substitute view looked at: the alto clef over the mezzo-soprano clef (the transposition of the phase that shows it)", /clef.shape="C" clef.line="3"[\s\S]*clef.shape="C" clef.line="2"/.test(mei()));
+  vsel.value = "score"; vsel.dispatchEvent(new w.Event("change"));
+  is("…and the score as printed again", /clef.shape="G" clef.line="2"[\s\S]*clef.shape="F" clef.line="4"/.test(mei()));
+  const ed2 = d.getElementById("edit");
+  ed2.value = ed2.value.replace(":seconds 30", ":seconds 1").replace(":tempo 60 :count-in 4", ":tempo 200 :count-in 1").replace(":tempo 54 :count-in 4", ":tempo 200 :count-in 1");
+  ed2.dispatchEvent(new w.Event("input"));
+  d.getElementById("start").click();
+  is("while it plays as written, the phase shows :score", await wait(() => w.kairoticExercisesPage.state().phase === "play" && evts().includes(":phase :play, :index 1}"), 6000) && /clef.shape="G" clef.line="2"/.test(mei()) && vsel.value === "score");
+  d.getElementById("stop").click();
+  is("while it transposes, the phase shows :substitute (declared by the phase, not chosen on the page)", await wait(() => w.kairoticExercisesPage.state().phase === "play" && evts().includes(":phase :play, :index 2}"), 6000) &&
+     /clef.shape="C" clef.line="3"[\s\S]*clef.shape="C" clef.line="2"/.test(mei()) && vsel.value === "substitute");
+  d.getElementById("stop").click();
+  d.getElementById("reset").click();
   // levels (point 4)
   await pick(0, "sight/chorale-old-clefs");
   const ed1 = d.getElementById("edit");

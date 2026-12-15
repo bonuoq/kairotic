@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+- **Study 76: `tools/cadence-approach.mjs`** (#353). The approach to the final cadence, ours against Bach's: in the
+  three quarters before the final chord, the alto's, tenor's and bass's chromatic notes and chromatic steps, augmented
+  2nds, tritone leaps and leaps of a 5th or more, a lower voice held over the V outside its triad, eighths (alone and
+  together) and unisons; unisons over the whole phrase; and the formula, the last three quarters' bass as degrees of the
+  final key and their chords, the commonest of each side by side.
+- **Study 83 · plan: the time of execution** (#614). A plan is EDN: states, and the transitions that leave them in a
+  vector (`{:when … :to … :do …}`); events namespaced; the state's `:choose` (Study 80's chooser) or the first that
+  holds; the events of one moment one step. `plan.mjs` (`problems`, `machine`, `fromStrategies`, `fromExercise`); two
+  plans, Study 80's duet (the same answers on Study 78's streams) and Study 81's transposing exercise with a branch.
+  Study 78's ear says `:ear/phrase-end` and `:ear/key-change` (Study 80's `strategies.edn` and pages follow); Study
+  81's rubric emits `:rubric/judged` at the end of a play phase.
+
+- **Study 81 · Exercises: named views, the id a keyword** (#613, #614). `:views {:score {…} :substitute {:from :score}}`
+  replaces `:show`, and each phase names the view it shows (`:show :score`); the substitute clefs of a transposition are
+  a view the transposing phase declares (the page's checkbox gone; a view selector to look at them between phases).
+  The views keep `:show`'s keys, to be written later with #380's lenses. `:id` is a keyword (`:sight/chorale-old-clefs`).
+
+- **Study 71: the weights deck** (#353). `tools/deck-weights.mjs` (seed 627) draws pairs of the engine as it stands
+  against the same engine with one feature's weight off: the 7ths (#606, `UNDER_SEVENTHS`), the bass's moves (#604,
+  `UNDER_MOVES`) and the eighths' faults (`eighthsOf`'s `minorWeight` and `bassWeight`). Both sides use the same
+  randomness, so what differs comes from that weight and what it drags along. Each pair carries what changed: the key
+  path, the figures, the voices and quarters, and the counts of chromatic notes, leaps, suspensions, 7ths and 6/4s.
+  The page outlines the notes that differ, can play only the passage where the sides differ or a single voice (the one
+  that changes most, or any), and records what was heard with each answer. On reveal it names the weight and what it
+  changed. `blind.mjs`: `differs`, `excerptOf`, `voiceOf`, `mostChanged`, with kernel tests.
 - **Study 63 · the bridge: the bass's shape over the whole phrase (`UNDER_SHAPE`, step 2; #353)**. Sixteen draws from
   the lattice, one kept by a cost on the whole line (sampling-importance-resampling; `shapeOf`): the last note the
   phrase's highest, the highest note in the last third, highest in the first third and lowest in the last, a step
@@ -15,6 +40,12 @@
   voices (`whole`), merged into the deck as drawn (seed 626, the same bass lines, its date kept, so the answers already
   given still count); the page's "hear all four voices" box plays and draws both sides harmonized, and each answer
   records whether it was heard whole. `deck-continuo.mjs` keeps `whole` on the versus-bass set; a kernel test.
+- **Study 82 · Cante: the experts' styles** (#617). Only after the blind filing, `cante2midi_meta.xml` (read from the
+  cache, never stored here) sets each card beside its style, gathered in families of palos (`:families` in
+  `cante.edn`): the families' modes, closes, line endings and thirds, and whether Bartók's order keeps the families
+  together (neighbours sharing a family, against 10 000 random orders). On the 20 cantes it does not: 2 of 19, as
+  random orders (2.31; p = 0.71). The page shows the styles only when asked.
+
 - **Study 71: `deck-versus-bass.json`, a versus deck of the bass alone; `tools/versus-beats.mjs`. Study 76:
   `tools/chromatic.mjs`** (#353; step 2 for the deck, step 5 for the counts). The deck (`deck-continuo.mjs`, set
   `versus-bass`, seed 626): 30 phrases, each by main with #623's tilt at 0 and by main, the bass's line only, none heard

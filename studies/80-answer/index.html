@@ -88,7 +88,7 @@ $("stream").value = "2";
 function answer() {
   if (!file) return;
   answers = A.duet(notes, listen, file);
-  phrases = E.hear(notes, listen).filter((e) => e.event === "phrase-end");
+  phrases = E.hear(notes, listen).filter((e) => e.event === "ear/phrase-end");
   $("log").innerHTML = "";
   answers.forEach((a, i) => {
     const p = phrases[i], li = document.createElement("li");

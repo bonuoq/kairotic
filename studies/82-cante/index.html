@@ -39,6 +39,8 @@ textarea, pre.file { width: 100%; height: 48vh; margin: 0; overflow: auto; backg
                      border: 1px solid var(--rule); border-radius: 4px; padding: 8px; font: 12px/1.45 var(--f-code); white-space: pre; }
 #problems { margin-top: 6px; font: 13px var(--f-code); color: var(--error); min-height: 1.2em; }
 .key { font-size: 12px; color: var(--ink-soft); }
+.style { display: none; }
+body.styled .style { display: table-cell; }
 </style>
 
 <header>
@@ -50,7 +52,8 @@ textarea, pre.file { width: 100%; height: 48vh; margin: 0; overflow: auto; backg
   close b2 → 1 (the Andalusian cadence), its range, whether its rhythm is <i>parlando-rubato</i> or <i>tempo giusto</i>,
   and — from the f0 the transcription leaves out — how the singer tunes each height and how much the voice turns inside
   a written note. Then the cards are filed in Bartók's order: by the heights of the line endings, then the number of
-  lines, then the range. Every threshold is in <code>cante.edn</code>. The cantes are read from the quantization
+  lines, then the range. Only then, if asked, the experts' styles (<code>cante2midi_meta.xml</code>) are set beside
+  the cards, to see whether Bartók's order keeps the families of palos together. Every threshold is in <code>cante.edn</code>. The cantes are read from the quantization
   benchmark's cache (<code>tests/quantize-corpus/fetch-cante2midi.mjs</code>), never stored here. Discussion
   <a href="https://github.com/bonuoq/kairotic/discussions/617">#617</a>.</p>
 </header>
@@ -63,10 +66,12 @@ textarea, pre.file { width: 100%; height: 48vh; margin: 0; overflow: auto; backg
         <option value="made">three made here</option>
       </select></label>
       <button id="openFile">open a cante2midi.edn…</button><input type="file" id="file" accept=".edn" hidden>
+      <button id="openMeta">open cante2midi_meta.xml…</button><input type="file" id="metaFile" accept=".xml" hidden>
+      <label><input type="checkbox" id="showStyles"> show the experts' styles</label>
       <span id="status"></span>
     </div>
     <div class="scroll"><table id="cards">
-      <thead><tr><th>#</th><th>cante</th><th>final</th><th>lines</th><th>line endings</th><th>mode</th><th>close</th>
+      <thead><tr><th>#</th><th>cante</th><th class="style">style (family)</th><th>final</th><th>lines</th><th>line endings</th><th>mode</th><th>close</th>
         <th>range</th><th>rhythm</th><th>tuning ¢</th><th>3 / b3 ¢</th><th>turns/s</th><th>left out</th></tr></thead>
       <tbody></tbody>
     </table></div>
@@ -100,7 +105,8 @@ import { CANTES } from "./tests/cantes.mjs";
 const $ = (id) => document.getElementById(id);
 const cfgUrl = new URL("./cante.edn", import.meta.url);
 const cacheUrl = new URL("../../tests/quantize-corpus/.cache/cante2midi.edn", import.meta.url);
-let cfg = null, cantes = [], cards = [], all = null, sel = 0;
+let cfg = null, cantes = [], cards = [], all = null, sel = 0, meta = null, styles = null;
+const metaUrl = new URL("../../tests/quantize-corpus/.cache/cante2midi_meta.xml", import.meta.url);
 
 function status(text, bad) { $("status").textContent = text; $("status").className = bad ? "bad" : ""; }
 const deg = (h) => cfg.degrees[((h % 12) + 12) % 12] + (h >= 12 ? "′" : h < 0 ? "," : "");
@@ -111,18 +117,24 @@ function file() {
   try {
     cards = K.fileOrder(cantes.map((c) => K.card(c, cfg)), cfg);
     all = K.together(cards, cfg);
+    styles = null;
+    if (meta && $("showStyles").checked) {
+      cards = K.withStyles(cards, meta, cfg);
+      styles = { neighbours: K.neighbours(cards), families: K.byFamily(cards, cfg) };
+    }
+    document.body.classList.toggle("styled", !!styles);
     $("problems").textContent = "";
   } catch (e) { $("problems").textContent = "cante.edn: " + (e.message || e); return; }
   const tb = $("cards").tBodies[0];
   tb.innerHTML = "";
   cards.forEach((c, i) => {
     const v = c.voice, tr = tb.insertRow();
-    const cells = [i + 1, c.id.replace(/^cante2midi\//, ""), c.final.name, c.lines,
+    const cells = [i + 1, c.id.replace(/^cante2midi\//, ""), c.style ? `${c.style} (${c.family ?? "–"})` : "–", c.final.name, c.lines,
       c.endings.slice(0, cfg.file.endings).map(deg).join(" "), c.mode.name + (c.mode.both ? " · 3 + b3" : ""),
       c.closes.last.full ? "4 b3 b2 1" : c.closes.last.b21 ? "b2 → 1" : "–", `${c.range.low}…${c.range.high}`,
       c.rhythm.kind || "–", v ? v.tuning : "–", v ? `${v.intonation["3"]?.cents ?? "–"} / ${v.intonation.b3?.cents ?? "–"}` : "–",
       v ? v["turns-per-s"] : "–", v ? v.uncovered : "–"];
-    cells.forEach((x, j) => { const td = tr.insertCell(); td.textContent = x; if (j >= 9) td.className = "num"; });
+    cells.forEach((x, j) => { const td = tr.insertCell(); td.textContent = x; td.className = j === 2 ? "style" : j >= 10 ? "num" : ""; });
     tr.addEventListener("click", () => { sel = i; show(); });
   });
   sel = Math.min(sel, cards.length - 1);
@@ -132,7 +144,9 @@ function file() {
 function show() {
   [...$("cards").tBodies[0].rows].forEach((tr, i) => tr.classList.toggle("sel", i === sel));
   const c = cards[sel];
-  $("card").textContent = c ? K.edn(c).replace(/ :(?=[a-z-]+ [\[{])/g, "\n :") + "\n\n;; together\n" + K.edn(all) : "";
+  $("card").textContent = c ? K.edn(c).replace(/ :(?=[a-z-]+ [\[{])/g, "\n :") + "\n\n;; together\n" + K.edn(all) +
+    (styles ? "\n\n;; the experts' styles, after the blind filing: neighbours in Bartók's order sharing a family\n" + K.edn(styles.neighbours) +
+              "\n;; family by family\n" + Object.entries(styles.families).map(([f, x]) => f + " " + K.edn(x)).join("\n") : "") : "";
   draw(c ? cantes.find((x) => x.id === c.id) : null, c);
   drawThirds(all && all.thirds);
   window.kairoticCante = { cfg, cantes, cards, together: all, selected: c };
@@ -221,6 +235,12 @@ $("edit").addEventListener("input", () => {
 });
 $("reset").addEventListener("click", async () => { await loadCfg(); file(); });
 $("source").addEventListener("change", () => load($("source").value));
+$("showStyles").addEventListener("change", () => file());
+$("openMeta").addEventListener("click", () => $("metaFile").click());
+$("metaFile").addEventListener("change", async () => {
+  const f = $("metaFile").files[0]; if (!f) return;
+  meta = K.readMeta(await f.text()); status(`${meta.length} styles from ${f.name}`); file();
+});
 $("openFile").addEventListener("click", () => $("file").click());
 $("file").addEventListener("change", async () => {
   const f = $("file").files[0]; if (!f) return;
@@ -229,6 +249,7 @@ $("file").addEventListener("change", async () => {
 });
 
 await loadCfg();
+try { meta = K.readMeta(await readText(metaUrl)); } catch (e) { meta = null; }
 const made = new URLSearchParams(location.search).has("made");
 if (made) $("source").value = "made";
 await load(made ? "made" : "cache");
