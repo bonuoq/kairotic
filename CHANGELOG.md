@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Study 76: `tools/cadence-approach.mjs`** (#353). The approach to the final cadence, ours against Bach's: in the
+  three quarters before the final chord, the alto's, tenor's and bass's chromatic notes and chromatic steps, augmented
+  2nds, tritone leaps and leaps of a 5th or more, a lower voice held over the V outside its triad, eighths (alone and
+  together) and unisons; unisons over the whole phrase; and the formula, the last three quarters' bass as degrees of the
+  final key and their chords, the commonest of each side by side.
 - **Study 83 · plan: the time of execution** (#614). A plan is EDN: states, and the transitions that leave them in a
   vector (`{:when … :to … :do …}`); events namespaced; the state's `:choose` (Study 80's chooser) or the first that
   holds; the events of one moment one step. `plan.mjs` (`problems`, `machine`, `fromStrategies`, `fromExercise`); two
