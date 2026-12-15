@@ -132,6 +132,11 @@ export async function run() {
      SO.trials.length >= 30 && SO.trials.every((t) => t.solo === t.variant.slice(5) && Object.keys(t.bach.lines).join() === t.solo && Object.keys(t.bridge.lines).join() === t.solo) &&
      SO.controls.every((c) => Object.keys(c.a.lines).join() === c.solo && Object.keys(c.b.lines).join() === c.solo) &&
      Bl.soundOf(SO.trials[0].bridge).every((n) => n.voice === SO.trials[0].solo));
+  // the generator's first value (#353): over seeds 0–999, uniform (each tenth 70–130 of 1000) and unrelated from one seed
+  // to the next (it rises about half the time) — a per-phrase seed, rng(seed + i), no longer opens every phrase alike
+  { const first = Array.from({ length: 1000 }, (_, s) => Bl.rng(s)()), tenths = Array(10).fill(0); first.forEach((v) => tenths[Math.floor(v * 10)]++);
+    const rises = first.slice(1).filter((v, s) => v > first[s]).length;
+    is(`rng: the first value over seeds 0–999 uniform (tenths ${tenths.join(" ")}), rising from one seed to the next ${rises} times of 999`, tenths.every((c) => c >= 70 && c <= 130) && rises > 420 && rises < 580); }
   return { results, notes };
 }
 
