@@ -8,8 +8,9 @@
   followed by a step the same way. Matched by the draws on the tuning chorales to Bach's rates, jointly with
   `UNDER_MOVES` (re-matched: the onward weight alone made the bass step more than his), not past them. Held-out
   phrases, the bridge's draws, #623 → now (his): the last note the highest 22 → 11 % (8), in V–I closes 26 → 11 % (2);
-  the highest note in the last third 26 → 16 % (11); a step after a step the same way 21.6 → 35.4 % (33.5). Still over:
-  the V before the close the phrase's highest 31 % against his 8. The Study 76 copy synced.
+  the highest note in the last third now 16 % (11); a step after a step the same way 21.6 → 35.4 % (33.5). Still over:
+  the V before the close the phrase's highest 31 % against his 8. Screen 81.6 / 80.6 → 77.1 / 80.0 % (seeds
+  300 / 1300, the mended seed). The Study 76 copy synced.
 - **Study 71: the bass's versus deck can be heard whole** (#353). Each side of `deck-versus-bass.json` keeps its four
   voices (`whole`), merged into the deck as drawn (seed 626, the same bass lines, its date kept, so the answers already
   given still count); the page's "hear all four voices" box plays and draws both sides harmonized, and each answer
