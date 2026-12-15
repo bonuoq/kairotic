@@ -2,7 +2,7 @@
 // Study 71 · blind: a deck of whole phrases (Study 76 · continuo), drawn once and kept, so every listener hears the
 // same trials: Bach's soprano given, a figured bass written under it (Study 63's under.mjs on @kairotic/rules'
 // continuo.mjs) and the voices that play it (bach-4, the figures as a wish), against Bach's own phrase.
-//   node studies/71-blind/tools/deck-continuo.mjs [per variant] [seed] [out] [unresolved: "keep" to keep them] [set: strategies | layers | … | versus | solo] [controls of each kind: 12]
+//   node studies/71-blind/tools/deck-continuo.mjs [per variant] [seed] [out] [unresolved: "keep" to keep them] [set: strategies | layers | … | versus | versus-bass | solo] [controls of each kind: 12]
 // A phrase of Bach's whose quarters leave a dissonance unresolved — its resolution in the eighths the deck does not
 // play (bach-4 refuses it, read in quarters, on a dissonance rule) — is left out, so his phrase does not sound wrong for
 // lack of them; the deck lists them (`unresolved`), and with "keep" they are in it again (when both sides have eighths).
@@ -23,7 +23,7 @@ import { UNDER_CADENCE, UNDER_HEIGHT, UNDER_MOVES, UNDER_SEVENTHS } from "../../
 import { rng, bachOf, twinOf } from "../kairotic/blind.mjs";
 import { fromOuter } from "../kairotic/rules.mjs";
 
-const per = +(process.argv[2] || 40), seed = +(process.argv[3] || 76), out = process.argv[4] || "studies/_shared/chorales/deck.json", set = process.argv[6] || "strategies", eighths = set === "eighths" || set === "ternary" || set === "best" || set === "both" || set === "lines" || set === "now" || set === "fixed" || set === "skeleton" || set === "judged" || set === "cadence" || set === "heard" || set === "versus" || set === "solo", keep = process.argv[5] === "keep" || eighths;
+const per = +(process.argv[2] || 40), seed = +(process.argv[3] || 76), out = process.argv[4] || "studies/_shared/chorales/deck.json", set = process.argv[6] || "strategies", eighths = set === "eighths" || set === "ternary" || set === "best" || set === "both" || set === "lines" || set === "now" || set === "fixed" || set === "skeleton" || set === "judged" || set === "cadence" || set === "heard" || set === "versus" || set === "versus-bass" || set === "solo", keep = process.argv[5] === "keep" || eighths;
 
 // (Bach's phrase read in quarters by bach-4: the dissonance rule it breaks first, or null)
 const DISSONANCE = /dissonan|suspension|prepared|held into|resolves|7th|passes by step/;
@@ -124,6 +124,13 @@ const SETS = {
     "continuo-before": (p, r) => { const x = realize(p, { r, weights: BEFORE_601 }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
     continuo: (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
   },
+  // (#353, step 2: #623's tilt of the bass's height through the phrase, heard on the bass alone — the engine with the
+  // tilt at 0 against main, both on the mended seed (#624); the other voices left out after the draw, so the pair is
+  // judged on the line)
+  "versus-bass": {
+    "continuo-untilted": (p, r) => { const x = realize(p, { r, weights: { tilt: 0 } }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
+    continuo: (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
+  },
   // (#353, the maintainer's criterion: each voice a line with sense of its own — each voice heard alone, ours against
   // his on one phrase: the bass, the alto, the tenor; main's engine, the others' lines left out after the draw)
   solo: Object.fromEntries(["bass", "alto", "tenor"].map((v) => [`solo-${v}`, (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; }])),
@@ -146,10 +153,11 @@ const ids = keep ? candidates : candidates.filter((p) => { const w = unresolved(
   const parts = ternary ? [ids.filter(isHeldOut), ids.filter((p) => !isHeldOut(p))] : [ids];
   ids.splice(0, ids.length, ...parts.flatMap(shuffle)); }
 // (a versus deck: per phrases on which both arms realize, each pair the two arms on one phrase, no Bach)
-if (set === "versus") {
-  const heardIds = new Set(JSON.parse(readFileSync("studies/_shared/chorales/deck-heard.json", "utf8")).trials.map((t) => t.phrase));
+if (set === "versus" || set === "versus-bass") {
+  // (the phrases deck-heard played left out; for the bass's versus deck also deck-versus's and deck-solo's)
+  const heardIds = new Set((set === "versus" ? ["deck-heard"] : ["deck-heard", "deck-versus", "deck-solo"]).flatMap((d) => JSON.parse(readFileSync(`studies/_shared/chorales/${d}.json`, "utf8")).trials.map((t) => t.phrase)));
   const [va, vb] = Object.keys(VARIANTS), pairs = [], tried = { [va]: { tried: 0, filled: 0 }, [vb]: { tried: 0, filled: 0 } }, failures = {};
-  const side = (x) => ({ satb: x.satb, held: x.held, figures: x.figures, keys: x.keys, lines: x.lines });
+  const side = (x) => ({ satb: x.satb, held: x.held, figures: x.figures, keys: x.keys, lines: set === "versus-bass" ? { bass: x.lines.bass } : x.lines });
   for (const p of ids) {
     if (pairs.length >= per) break;
     if (heardIds.has(p.id)) continue;
@@ -161,7 +169,7 @@ if (set === "versus") {
   }
   process.stderr.write("\n");
   writeFileSync(out, JSON.stringify({ source: "Kairotic Study 71 · blind, on Study 76 · continuo: two arms of the engine under Bach's soprano (phrases.json, the chorales the tables were not counted on), no Bach",
-    license: P.license, seed, perVariant: per, kind: "continuo", set, eighths, versus: [va, vb], drawn: new Date().toISOString().slice(0, 16) + "Z", variants: [`${va}+${vb}`], trials: pairs, controls: [], tried, failures }));
+    license: P.license, seed, perVariant: per, kind: "continuo", set, eighths, versus: [va, vb], ...(set === "versus-bass" ? { solo: "bass" } : {}), drawn: new Date().toISOString().slice(0, 16) + "Z", variants: [`${va}+${vb}`], trials: pairs, controls: [], tried, failures }));
   console.log(`${pairs.length} pairs in ${((Date.now() - t0) / 1000).toFixed(0)} s → ${out}`);
   for (const v of [va, vb]) console.log(`  ${v}: ${tried[v].filled} of ${tried[v].tried} phrases realized`);
   process.exit(0);
