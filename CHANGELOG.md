@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Study 82 · Cante: the thirds** (#617). Every note written b3 or 3, where it is sung (cents above the final, the
+  singer's tuning taken out), over all the cantes: counted in bins and fitted by one normal curve and by two (BIC),
+  drawn on the page. On the 20 cantes of cante2midi, two curves fit better than one (322 and 405 ¢, weights 0.65 :
+  0.35; BIC 9295 against 9335): two thirds, the minor one sung high, not one neutral third.
+
 - **Study 82 · Cante: a Bartók for cante** (#617). Each cante of cante2midi, read from the quantization benchmark's
   cache (never stored here), gets a card as Bartók filed his tunes: its lines, its final, the heights its lines end on
   above the final (named in the mode of E), the mode (one third, the other, or both), its close (b2 → 1, the full
