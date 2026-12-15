@@ -83,7 +83,7 @@ textarea { width: 100%; height: 52vh; margin: 0; background: var(--box); color: 
       <button id="start">▶ start</button>
       <button id="stop" disabled>■ stop</button>
       <label><input type="checkbox" id="click" checked> metronome while playing</label>
-      <label title="where a play phase transposes: the same note heads under the clefs and key signature to read them in"><input type="checkbox" id="subst"> show the substitute clefs</label>
+      <label title="the views the exercise names (:views); while a phase runs, the one it shows (:show)">view <select id="view"></select></label>
       <span id="phase"></span>
     </div>
     <div id="quiz"></div>
@@ -163,17 +163,21 @@ window.addEventListener("DOMContentLoaded", function () {
 (defn phases [] (vec (array-seq (.-phases (ex)))))
 (defn phase-at [i] (get (phases) i))
 (defn plays [] (filter #(= "play" (.-phase %)) (phases)))
-(defn transposing [] (first (filter #(.-transpose %) (plays))))
 (defn judge-opts [ph] (let [m (:mat @S)] #js {:tempo (.-tempo ph) :rubric (.-rubric (ex)) :quartersPerBar (.-quartersPerBar m) :pickup (.-pickup m)}))
 
 ;; ── the score ──
 (defonce MEI (atom nil))
-;; (as printed; or, for a phase that transposes, read in its substitute clefs when that is asked for: the phase being
-;; played, else the first that transposes)
+;; (the view the phase being run shows, by its :show; between phases, the view chosen to look at — a view read in
+;; substitute clefs with the first phase that shows it, whose transposition it reads)
+(defn shown-by [name] (first (filter #(= name (.phaseView E (ex) %)) (phases))))
 (defn render! []
   (when-let [m (:mat @S)]
-    (let [cur (some-> (:index @S) phase-at) by (when (.-checked ($ "subst")) (if (and cur (.-transpose cur) (#{:count :play} (:phase @S))) cur (transposing)))
-          mei (.meiOf E (ex) m INS (if by #js {:substitute by} #js {}))]
+    (let [cur (some-> (:index @S) phase-at)
+          running (and cur (#{:read :count :play} (:phase @S)))
+          name (if running (.phaseView E (ex) cur) (or (not-empty (.-value ($ "view"))) (.mainViewName E (ex))))
+          ph (if running cur (shown-by name))
+          mei (.meiOf E (ex) m INS #js {:view name :phase ph})]
+      (when running (set! (.-value ($ "view")) name))
       (reset! MEI mei)
       (when-let [v (:vrv @S)]
         (.setOptions v #js {:pageWidth (max 900 (* 2.2 (- (.-clientWidth ($ "score")) 16))) :adjustPageHeight true :scale 42
@@ -205,6 +209,10 @@ window.addEventListener("DOMContentLoaded", function () {
       (catch :default e (status! (str "Error: " (.-message e)))))))
 
 ;; ── the exercise being edited ──
+(defn views! []
+  (let [ns (array-seq (js/Object.keys (or (.-views (ex)) #js {:score #js {}})))]
+    (set! (.-innerHTML ($ "view")) (str/join (map #(str "<option>" (esc %) "</option>") ns)))
+    (set! (.-value ($ "view")) (.mainViewName E (ex)))))
 (defn recipes! []
   (let [ps (some-> (ex) .-tests .-performances js/Object.keys array-seq)]
     (set! (.-innerHTML ($ "recipe")) (str/join (map #(str "<option>" (esc %) "</option>") ps)))))
@@ -214,7 +222,7 @@ window.addEventListener("DOMContentLoaded", function () {
           ;; (beyond its level: said, not refused — the exercise still runs)
           lv (when (empty? ps) (array-seq (.beyondLevel E x LEVELS INS)))]
       (set! (.-textContent ($ "problems")) (str/join "\n" (concat (map #(str "✗ " %) ps) (map #(str "level: " %) lv))))
-      (when (empty? ps) (swap! S assoc :ex (.withLevel E x LEVELS)) (recipes!) (draw!)))
+      (when (empty? ps) (swap! S assoc :ex (.withLevel E x LEVELS)) (views!) (recipes!) (draw!)))
     (catch :default e (set! (.-textContent ($ "problems")) (str "✗ " (.-message e))))))
 (defn load-file! []
   (let [f (aget (.-files K) (js/parseInt (.-value ($ "exercise")) 10))]
@@ -391,7 +399,8 @@ window.addEventListener("DOMContentLoaded", function () {
   (let [ph (phase-at i)]
     (swap! S assoc :index i)
     (event! {:event :phase/start :phase (keyword (.-phase ph)) :index i})
-    (case (.-phase ph) "read" (read! ph i) "play" (play! ph))))
+    (case (.-phase ph) "read" (read! ph i) "play" (play! ph))
+    (render!)))
 
 (defn start! []
   (clear-timers!)
@@ -418,7 +427,7 @@ window.addEventListener("DOMContentLoaded", function () {
 (set! (.-onclick ($ "simulate")) simulate!)
 (set! (.-onclick ($ "start")) start!)
 (set! (.-onclick ($ "stop")) stop!)
-(set! (.-onchange ($ "subst")) render!)
+(set! (.-onchange ($ "view")) render!)
 (set! (.-onchange ($ "input")) (fn [] (when (not= "mic" (.-value ($ "input"))) (mic-off!))))
 (load-file!)
 (-> (.-verovio K) (.then (fn [v] (swap! S assoc :vrv v) (render!))) (.catch (fn [e] (status! (str "Score: " (.-message e))))))

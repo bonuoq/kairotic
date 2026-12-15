@@ -242,7 +242,7 @@ const show = (e) => "[" + e.map((x) => (typeof x === "string" ? ":" + x : x)).jo
 /** One material test on the material drawn. */
 export function checkMaterial([name, ...args], ex, mat, instruments, E) {
   const ins = instruments[ex.instrument], voices = E.shownVoices(ex);
-  const clefs = (ex.show && ex.show.clefs) || voices.map(() => ins.clefs[0]);
+  const clefs = E.view(ex).clefs || voices.map(() => ins.clefs[0]);
   switch (name) {
     case "voices": return voices.length === args[0] && voices.every((v) => mat.voices[v] && mat.voices[v].length);
     case "meter": return mat.meter === args[0];

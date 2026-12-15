@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Study 81 · Exercises: named views, the id a keyword** (#613, #614). `:views {:score {…} :substitute {:from :score}}`
+  replaces `:show`, and each phase names the view it shows (`:show :score`); the substitute clefs of a transposition are
+  a view the transposing phase declares (the page's checkbox gone; a view selector to look at them between phases).
+  The views keep `:show`'s keys, to be written later with #380's lenses. `:id` is a keyword (`:sight/chorale-old-clefs`).
+
 - **Study 71: the weights deck** (#353). `tools/deck-weights.mjs` (seed 627) draws pairs of the engine as it stands
   against the same engine with one feature's weight off: the 7ths (#606, `UNDER_SEVENTHS`), the bass's moves (#604,
   `UNDER_MOVES`) and the eighths' faults (`eighthsOf`'s `minorWeight` and `bassWeight`). Both sides use the same

@@ -46,7 +46,11 @@ El ejercicio es el caso lineal del **plan** de la discusión [#614](https://gith
   segunda `:play` a otro tempo es una fase propia), y cada una termina con un **evento**, un mapa de keywords
   (`{:event :phase/end :phase :play :index 1}`) que decide lo siguiente (hoy, la fase siguiente). El `:when` del plan
   probará estos eventos con la misma sintaxis que `strategies.edn` (Estudio 80).
-- **`:show` y `:answer` son las dos vistas del plan.** `:show {:clefs …}` es lo que se lee (open score, un pentagrama
-  por voz, en esas claves) y `:answer {:play …}` lo que se espera que suene (el gran pentagrama del pianista). Más
-  adelante se escribirán con las lentes de la discusión [#380](https://github.com/bonuoq/kairotic/discussions/380);
-  hasta entonces quedan como están, sin inventar aquí una sintaxis de lentes propia.
+- **Las vistas tienen nombre y cada fase dice cuál muestra** (`:views {:score {…} :substitute {:from :score}}`,
+  `:show :score`): son las vistas del plan. Las claves sustitutivas de un transporte son una vista que declara la fase
+  que transporta, no una casilla de la página. Dentro de cada vista quedan las claves que usaba `:show` (`:voices`,
+  `:clefs`, `:chords`) y `:from`; más adelante se escribirán con las lentes de la discusión
+  [#380](https://github.com/bonuoq/kairotic/discussions/380) (open score con claves ↔ gran pentagrama, lectura en
+  otras claves), sin inventar aquí una sintaxis de lentes propia. `:answer {:play …}` (lo que se espera que suene)
+  es el otro lado de la misma lente, aún aparte.
+- **`:id` es un keyword** (`:sight/chorale-old-clefs`).
