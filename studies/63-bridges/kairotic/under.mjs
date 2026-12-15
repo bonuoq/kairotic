@@ -339,7 +339,8 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
   let REC = null;
   const SEV = learn || !!(W.sevHeld || W.sevStepW || W.sevStepS || W.sevFree || W.sevSopRes || W.sevSopFree);
   const HEIGHT = learn || [0, 1, 2, 3, 4, 5, 6].some((i) => W["height" + i]);
-  const ac = (k, f) => { if (REC) REC[k] = (REC[k] || 0) + f; return W[k] * f; };
+  const SK = learn || Object.keys(W).some((k) => k.startsWith("sk ") && W[k]);
+  const ac = (k, f) => { if (REC) REC[k] = (REC[k] || 0) + f; return (W[k] || 0) * f; };
   const fer = Array.from({ length: n }, (_, t) => (fermata ? !!fermata[t] : t === n - 1));
   // the local keys: the chorale's and those Bach goes to from it (KEY_MOVES), or the chorale's alone
   const M = KEY_MOVES[hm], rels = V.keys === false ? [hm === "minor" ? "0m" : "0M"] : Object.keys(M);
@@ -421,6 +422,9 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
           if (dis) u += ac("dissonance", dis.cost);
           // (step 2: the bass's height by band, as often as Bach puts it there)
           if (HEIGHT) u += ac("height" + heightBand(b), 1);
+          // (step 3: the 7th chords by kind, in the chorale's mode — Bach's 7ths are dominant and diminished far more than
+          // major- or minor-7th chords; `sk <mode> <kind>`)
+          if (SK && ch.seventh !== null) u += ac("sk " + key.mode + " " + ch.kind, 1);
           if (W.position && POS[mode][tenth(t)]) u += ac("position", POS[mode][tenth(t)](`${inv.bassRel}|${inv.figure}`));
           if (W.applied && ch.fnHome && ch.fnHome.fn === "A") u += ac("applied", BA ? BA(ch.fnHome, inv.kind, inv.figure) : APPLIED(inv.figure));
           // (a secondary dominant inverted where the soprano leaves its leading tone to the bass, as Bach inverts two in
