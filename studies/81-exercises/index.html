@@ -112,7 +112,7 @@ textarea { width: 100%; height: 52vh; margin: 0; background: var(--box); color: 
 <script src="https://cdn.jsdelivr.net/npm/scittle@0.7.30/dist/scittle.js" type="application/javascript"></script>
 <script>
 // The page (below, ClojureScript) is evaluated here so that an error arrives with its message; the kernel (plain JS)
-// is read first, as window.kairoticExercises: E exercise.mjs, R rubric.mjs, M mic.mjs, the EDN reader, the
+// is read first, as window.kairoticExercises: E exercise.mjs, R rubric.mjs, M mic.mjs, P Study 83's plan.mjs, the EDN reader, the
 // instruments, the chorale corpus, the exercises' files (their names from tests/kernel.mjs) and Verovio.
 window.addEventListener("DOMContentLoaded", function () {
   function show(e) { var st = document.getElementById("status"); st.textContent = "Error: " + ((e && e.message) || e); st.style.color = "var(--error)"; console.error(e); }
@@ -125,10 +125,11 @@ window.addEventListener("DOMContentLoaded", function () {
     document.head.appendChild(s);
   });
   Promise.all([import("./kairotic/exercise.mjs"), import("./kairotic/rubric.mjs"), import("./kairotic/mic.mjs"), import("../75-voice/kairotic/edn.mjs"),
-               import("./tests/kernel.mjs"), text("./instruments.edn"), text("../_shared/chorales/phrases.json"), text("./levels.edn")]).then(function (ms) {
+               import("./tests/kernel.mjs"), text("./instruments.edn"), text("../_shared/chorales/phrases.json"), text("./levels.edn"),
+               import("../83-plan/kairotic/plan.mjs")]).then(function (ms) {
     var names = ms[4].EXERCISES;
     return Promise.all(names.map(function (n) { return text("./exercises/" + n + ".edn"); })).then(function (files) {
-      window.kairoticExercises = { E: { ...ms[0] }, R: { ...ms[1] }, M: { ...ms[2] }, readEdn: ms[3].readEdn,
+      window.kairoticExercises = { E: { ...ms[0] }, R: { ...ms[1] }, M: { ...ms[2] }, P: { ...ms[8] }, readEdn: ms[3].readEdn,
                                    instruments: ms[3].readEdn(ms[5]), corpus: JSON.parse(ms[6]), levels: ms[3].readEdn(ms[7]),
                                    files: names.map(function (n, i) { return { name: n, text: files[i] }; }), verovio: vrv };
       try { scittle.core.eval_string(document.getElementById("page-cljs").textContent); } catch (e) { show(e); }
@@ -141,12 +142,14 @@ window.addEventListener("DOMContentLoaded", function () {
 (ns exercises-page (:require [clojure.string :as str]))
 
 ;; Kairotic · Study 81 · Exercises: the page. The kernel reads, draws, judges and tests (exercise.mjs, rubric.mjs,
-;; mic.mjs); the page keeps the exercise being edited, runs its phases (read, then play) and hears the player.
+;; mic.mjs); the page keeps the exercise being edited, runs its phases (read, then play) and hears the player. Which
+;; phase comes next is not the page's to say: the exercise runs as a plan (Study 83's plan.mjs, #614).
 
 (def K (.-kairoticExercises js/window))
 (def E (.-E K))
 (def R (.-R K))
 (def M (.-M K))
+(def P (.-P K))
 (def INS (.-instruments K))
 (def CORPUS (.-corpus K))
 (def LEVELS (.-levels K))
@@ -163,6 +166,9 @@ window.addEventListener("DOMContentLoaded", function () {
 (defn phases [] (vec (array-seq (.-phases (ex)))))
 (defn phase-at [i] (get (phases) i))
 (defn plays [] (filter #(= "play" (.-phase %)) (phases)))
+;; (a phase that a transition goes :to by name is a branch: reached only when its :when holds — Study 83)
+(defn branch-ids [] (set (keep #(.-to %) (mapcat #(some-> (.-on %) array-seq) (phases)))))
+(defn branch-why [id] (some #(when (= id (.-to %)) (some-> (.-why %) (str/split #":") first)) (mapcat #(some-> (.-on %) array-seq) (phases))))
 (defn judge-opts [ph] (let [m (:mat @S)] #js {:tempo (.-tempo ph) :rubric (.-rubric (ex)) :quartersPerBar (.-quartersPerBar m) :pickup (.-pickup m)}))
 
 ;; ── the score ──
@@ -196,7 +202,10 @@ window.addEventListener("DOMContentLoaded", function () {
     (set! (.-textContent ($ "premises")) (.-premises (ex)))
     (set! (.-innerHTML ($ "about"))
           (str (esc (.-name i)) " · " (esc (.-title m)) " (" (esc (.-bwv m)) "), phrases " (str/join ", " (array-seq (.-phrases m)))
-               " · " (esc (.-meter m)) " · " (.-quarters m) " crotchets, played at ♩ = " (str/join ", then " (map #(str (.-tempo %) (when (.-transpose %) (str " " (.-words (.transposeHint E (ex) m % INS))))) (plays)))
+               " · " (esc (.-meter m)) " · " (.-quarters m) " crotchets, played at ♩ = " (let [tp #(str (.-tempo %) (when (.-transpose %) (str " " (.-words (.transposeHint E (ex) m % INS)))))
+                     {on true off false} (group-by #(contains? (branch-ids) (.-id %)) (plays))]
+                 (str (str/join ", then " (map tp off))
+                      (str/join (map #(str " — and ♩ = " (tp %) (when-let [w (branch-why (.-id %))] (str " if " w))) on))))
                " · the frame: " (str/join ", " (map kw (or (array-seq (.-structural (ex))) ["soprano" "bass"])))))))
 
 (defn draw! []
@@ -344,18 +353,28 @@ window.addEventListener("DOMContentLoaded", function () {
             (cond (= v right) (.add (.-classList l) "right")
                   (= v (get-in @S [:answers k])) (.add (.-classList l) "wrong"))))))))
 
-;; the phases run in the order :phases gives them; each ends with an event, and the event decides what comes next
-;; (today: the next phase; the plan of #614 will let a :when choose). Events are maps of keywords —
-;; {:event :phase/end :phase :play :index 2} —, as strategies.edn's :when tests them (Study 80)
+;; the exercise runs as a plan (Study 83's plan.mjs, #614): a state a phase. Each phase ends with an event, and the plan
+;; says what comes next — by default the next phase, or where a phase's :on goes when its :when holds (a reading judged
+;; under 0.6, say). Events are maps of keywords — {:event :phase/end :phase :play :index 2} —, as strategies.edn's :when
+;; tests them (Study 80); the plan is given the events of the moment that ended the phase: the rubric's judgement of a
+;; play phase, the time over of a read phase.
 (defonce EVENTS (atom []))
+(defonce PLAN (atom nil))
+(defn ->js-event [e] (clj->js (into {} (map (fn [[k v]] [k (if (keyword? v) (subs (str v) 1) v)]) e))))
 (declare enter!)
 (defn buttons! [running] (set! (.-disabled ($ "start")) running) (set! (.-disabled ($ "stop")) (not running)))
 (defn done! [] (clear-timers!) (swap! S assoc :phase :done) (buttons! false) (set! (.-textContent ($ "phase")) "Done") (render!))
+(defn moment-of [e]
+  (let [ph (phase-at (:index e))]
+    (if (= :read (:phase e))
+      [{:event :time/after :seconds (.-seconds ph)}]
+      (vec (take-last 1 (filter #(and (= :rubric/judged (:event %)) (= (:index e) (:index %))) @EVENTS))))))
 (defn event! [e]
   (swap! EVENTS conj e)
-  (when (= :phase/end (:event e))
-    (let [i (inc (:index e)) n (.-length (.-phases (ex)))]
-      (if (< i n) (enter! i) (done!)))))
+  (when (and (= :phase/end (:event e)) @PLAN)
+    (let [r (.step @PLAN (clj->js (map ->js-event (moment-of e))) (now))
+          to (.-to r) i (.indexOf (.phaseNames P (ex)) to)]
+      (if (and to (>= i 0)) (enter! i) (done!)))))
 
 (defn judge! [ph i]
   (let [ps (clj->js (map (fn [{:keys [t midi]}] {:t t :midi midi}) (:played @S)))
@@ -408,10 +427,11 @@ window.addEventListener("DOMContentLoaded", function () {
   (clear-timers!)
   (reset! EVENTS [])
   (swap! S assoc :results [])
+  (reset! PLAN (.machine P (.fromExercise P (ex)) #js {:t (now)}))
   (case (.-value ($ "input")) "midi" (when-not @MIDI (midi-on!)) "mic" (when-not @MIC (mic-on!)) nil)
   (buttons! true)
   (set! (.-innerHTML ($ "quiz")) "")
-  (enter! 0))
+  (enter! (.indexOf (.phaseNames P (ex)) (.-state @PLAN))))
 (defn stop! []
   (case (:phase @S)
     :play (end-play!)
@@ -439,6 +459,8 @@ window.addEventListener("DOMContentLoaded", function () {
            ;; (the events as EDN: keywords stay keywords, :phase/end and not "end")
            :events (fn [] (pr-str @EVENTS))
            :results (fn [] (clj->js (:results @S)))
+           ;; (the states the plan went through, from its log)
+           :path (fn [] (clj->js (if-let [m @PLAN] (keep #(when (= "plan/enter" (.-event %)) (.-state %)) (array-seq (.-log m))) [])))
            :ex (fn [] (ex)) :mat (fn [] (:mat @S)) :evs (fn [] (:evs @S)) :mei (fn [] @MEI)
            :feed (fn [notes] (swap! S assoc :phase :play :t0 0 :played (vec (map (fn [n] {:t (.-t n) :midi (.-midi n)}) (array-seq notes)))) (judge! (first (plays)) (.indexOf (.-phases (ex)) (first (plays)))) (swap! S assoc :phase :done))})
 (set! (.-kairoticReady js/window) true)

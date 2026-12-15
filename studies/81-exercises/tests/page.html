@@ -72,7 +72,8 @@ try {
   is("a melody with its chord symbols: one staff, the symbols above it (<harm>)", await pick(2, "keyboard/chord-symbols") &&
      await wait(() => d.querySelectorAll("#score svg g.harm").length >= 2) && (w.kairoticExercisesPage.mei().match(/<harm place="above"/g) || []).length >= 2);
   // a transposition by changing the clef (point 5)
-  is("a phase that transposes, said in the exercise's line: up a major 2nd", await pick(3, "transpose/second-up") && d.getElementById("about").textContent.includes("54 up a major 2nd"));
+  is("a phase that transposes, said in the exercise's line: up a major 2nd; and the branch, with when it is taken", await pick(3, "transpose/second-up") && d.getElementById("about").textContent.includes("54 up a major 2nd") &&
+     d.getElementById("about").textContent.includes("— and ♩ = 46 up a major 2nd if the transposition went badly"));
   // views (#614): the score, and the substitute view the transposing phase declares
   const vsel = d.getElementById("view"), mei = () => w.kairoticExercisesPage.mei();
   is("the exercise's views offered: score and substitute", [...vsel.options].map((o) => o.value).join() === "score,substitute" && vsel.value === "score");
@@ -89,6 +90,19 @@ try {
   is("while it transposes, the phase shows :substitute (declared by the phase, not chosen on the page)", await wait(() => w.kairoticExercisesPage.state().phase === "play" && evts().includes(":phase :play, :index 2}"), 6000) &&
      /clef.shape="C" clef.line="3"[\s\S]*clef.shape="C" clef.line="2"/.test(mei()) && vsel.value === "substitute");
   d.getElementById("stop").click();
+  // a branch (Study 83, #614): the transposition judged badly (nothing played), and the phase's :on goes :to :again
+  const path = () => w.kairoticExercisesPage.path().join(" → ");
+  is("judged badly, the branch taken: once more at ♩ = 46, in the substitute clefs", await wait(() => w.kairoticExercisesPage.state().phase === "play" && d.getElementById("phase").textContent.includes("♩ = 46"), 12000) && vsel.value === "substitute");
+  d.getElementById("stop").click();
+  is(`…then done; the plan went read → play → play-2 → again → done (${path()})`, await wait(() => w.kairoticExercisesPage.state().phase === "done", 6000) && path() === "read → play → play-2 → again → done");
+  // the same, with a :when that cannot hold: the branch not taken, the phases in their order
+  ed2.value = ed2.value.replace(":total [:< 0.6]", ":total [:< -1]"); ed2.dispatchEvent(new w.Event("input"));
+  d.getElementById("start").click();
+  await wait(() => w.kairoticExercisesPage.state().phase === "play" && evts().includes(":phase :play, :index 1}"), 6000);
+  d.getElementById("stop").click();
+  await wait(() => w.kairoticExercisesPage.state().phase === "play" && evts().includes(":phase :play, :index 2}"), 6000);
+  d.getElementById("stop").click();
+  is(`…a :when that does not hold: no branch, done after the transposition (${path()})`, await wait(() => w.kairoticExercisesPage.state().phase === "done", 6000) && path() === "read → play → play-2 → done" && !evts().includes(":index 3}"));
   d.getElementById("reset").click();
   // levels (point 4)
   await pick(0, "sight/chorale-old-clefs");

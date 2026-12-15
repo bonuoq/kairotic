@@ -2,7 +2,8 @@
 ;; Kairotic · Study 83 · plan — Study 81's transposing exercise as a plan (#614), and one step beyond it: a phase that
 ;; branches on how it went. Read; play it as written; play it a major 2nd up — and if that went badly (the rubric's
 ;; total under 0.6), once more, more slowly. The phases' own data (what they show, the tempo, the transposition) stay
-;; in their states; plan.mjs's fromExercise makes the linear part from the exercise, and a test checks it is this one.
+;; in their states. Study 81's exercise now carries the branch itself (a phase's :id and :on), and a test checks that
+;; plan.mjs's fromExercise of it is this plan exactly.
 {:plan/id :transpose/second-up
  :initial :read
  :sources {:exercise :transpose/second-up}

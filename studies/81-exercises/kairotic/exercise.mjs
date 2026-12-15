@@ -9,6 +9,7 @@
 
 import * as X from "./export.mjs";
 import { harmony, FAMILIES, read as readChord, write as writeChord, pcOf } from "./chords.mjs";
+import { fromExercise, problems as planProblems } from "../../83-plan/kairotic/plan.mjs";
 
 // ── names, intervals, transposition ──
 const LETTERS = "CDEFGAB", WHITE = [0, 2, 4, 5, 7, 9, 11];
@@ -148,12 +149,19 @@ export function problems(ex, instruments) {
     if (!["read", "play"].includes(p.phase)) bad(`a phase :${p.phase} (:read :play)`);
     if (p.phase === "play" && !(p.tempo > 0)) bad(":play needs a :tempo (crotchets a minute)");
     if (p.transpose !== undefined) { try { interval(String(p.transpose).replace(/^\+/, "")); } catch (e) { bad(`:transpose: ${e.message}`); } }
-    for (const k of Object.keys(p)) if (!["phase", "show", "seconds", "ask", "tempo", "count-in", "transpose"].includes(k)) bad(`a phase: an unknown :${k} (:phase :show :seconds :ask :tempo :count-in :transpose)`);
+    for (const k of Object.keys(p)) if (!["id", "phase", "show", "seconds", "ask", "tempo", "count-in", "transpose", "on"].includes(k)) bad(`a phase: an unknown :${k} (:id :phase :show :seconds :ask :tempo :count-in :transpose :on)`);
+    if (p.id !== undefined && (typeof p.id !== "string" || p.id === "done")) bad(`a phase's :id is a keyword, not :done`);
+    if (p.on !== undefined && !Array.isArray(p.on)) bad(`a phase's :on is a vector of transitions (as a plan's, Study 83)`);
     if (p.show !== undefined && !vs[p.show]) bad(`a phase shows :${p.show}, not one of :views (${Object.keys(vs).map((x) => ":" + x).join(" ")})`);
     // (a view read in substitute clefs is read only where a phase transposes)
     if (p.show !== undefined && vs[p.show] && vs[p.show].from && !p.transpose) bad(`a phase shows :${p.show} (read in the substitute clefs of a transposition) but does not :transpose`);
     for (const a of p.ask || []) if (!ASKS.includes(a)) bad(`:ask :${a} (${ASKS.map((x) => ":" + x).join(" ")})`);
   }
+  // (the phases' :id and :on: the exercise is checked as the plan it runs as — Study 83, #614)
+  const ids = phases.map((p) => p.id).filter((x) => x !== undefined);
+  if (new Set(ids).size !== ids.length) bad("two phases with the same :id");
+  if (phases.length && phases.every((p) => ["read", "play"].includes(p.phase)) && phases.some((p) => p.on !== undefined || p.id !== undefined))
+    for (const pr of planProblems(fromExercise(ex))) bad(`as a plan: ${pr}`);
   const r = ex.rubric || {};
   for (const k of Object.keys(r)) if (!["pulse", "structural", "surface", "stop-cost"].includes(k)) bad(`:rubric :${k} (:pulse :structural :surface :stop-cost)`);
   if (ex.rubric && !((r.pulse || 0) + (r.structural || 0) + (r.surface || 0) > 0)) bad(":rubric: the weights add up to nothing");

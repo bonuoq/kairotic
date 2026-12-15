@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Study 81 runs as a plan; an exercise may branch** (#613, #614). The page no longer decides which phase comes next:
+  it makes the exercise a plan (Study 83's `fromExercise`) and gives it the events of the moment that ended each phase
+  (a play phase's `:rubric/judged`, a read phase's `:time/after`). A phase may name itself (`:id`) and branch (`:on`,
+  transitions as a plan's); a phase reached by name is out of the order. `transpose-second.edn` now carries the branch
+  Study 83 wrote by hand (judged under 0.6 a major 2nd up: once more at ♩ = 46), and `fromExercise` of it is Study 83's
+  plan exactly. Study 83's `:choose` is Study 80's chooser itself (`choose.mjs`), no longer a copy.
+
 - **Study 76: `tools/cadence-approach.mjs`** (#353). The approach to the final cadence, ours against Bach's: in the
   three quarters before the final chord, the alto's, tenor's and bass's chromatic notes and chromatic steps, augmented
   2nds, tritone leaps and leaps of a 5th or more, a lower voice held over the V outside its triad, eighths (alone and
