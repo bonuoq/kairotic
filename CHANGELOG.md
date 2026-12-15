@@ -14,6 +14,12 @@
   not), both arms and Bach's, and which side the listener preferred. `chromatic.mjs`: the off-beat notes out of their
   quarter's scale, by class (into the next chord, in the next key, neither), raised or lowered, in a cross relation, or
   making a diminished 3rd in the line.
+- **Study 63 · measures: the 7ths read as his, the bass's close and its end** (#353, measuring only). `sevenths-sounded.mjs`
+  adds a third column, ours read by `chordOf` as Bach's are (a new 7th chord each): 0.85 a phrase on `main` against his
+  1.05, where "sounded" (the asked 7th among the voices' notes) says 1.03 — the two readers of #353 were these two.
+  `bass-close.mjs`: the last note by kind of close, the phrase's highest or lowest, reached by a rise (V–I: the I the top
+  26 % against his 2 %). `bass-ends.mjs`: where the bridge ends off phrases.json's cadence key (15 % of draws): another
+  key's I or V in 14 % (relative keys mostly, some a major 3rd away), another degree in 1.3 %.
 - **Study 76: `tools/diminutions.mjs` and `tools/accented.mjs`** (#353). `diminutions.mjs`: what each off-beat note of
   alto, tenor and bass does, ours against Bach's (chord tone or not, by the bridge's chord and by the sounding one; how
   reached and left; passing, neighbour, anticipation, a non-chord tone by leap; rubs; two voices together), with the
