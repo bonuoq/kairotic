@@ -35,7 +35,7 @@ export async function run() {
 
   // ── reading and checking an exercise ──
   for (const [f, ex] of Object.entries(exs)) is(`${f}.edn: no problems`, E.problems(ex, instruments).length === 0);
-  const broken = { ...cl, instrument: "kazoo", mood: "happy", show: { voices: ["soprano"], clefs: ["C9"] },
+  const broken = { ...cl, instrument: "kazoo", mood: "happy", views: { score: { voices: ["soprano"], clefs: ["C9"] } },
                    tests: { performances: { a: { speed: 2 } }, expect: [["a", ">", "b"], ["a", "loudness", ">", 1]] } };
   const ps = E.problems(broken, instruments);
   is("problems said: an unknown key, no such instrument, a bad clef, a recipe's unknown key, a performance not made, an expectation not understood",
@@ -58,6 +58,18 @@ export async function run() {
      C.write(C.fromFigures("E", "#", AM)) === "E" && C.write(C.fromFigures("G#", "6/5", AM)) === "E7/G#");
   is("…and back: G7/B is 6/5 over B; E7/G# in A minor 6/5 (its third, G#, in the bass); E in A minor a lone #", C.figures(C.read("G7/B"), CM) === "6/5" && C.figures(C.read("E7/G#"), AM) === "6/5" && C.figures(C.read("E"), AM) === "#");
   is("chord symbols transposed by their intervals: G7/B up a major 2nd is A7/C#", E.transposeSymbol("G7/B", "M2") === "A7/C#" && E.transposeSymbol("Bbmaj7", "-m3") === "Gmaj7");
+
+  // ── views (#614) ──
+  for (const f of EXERCISES) is(`${f}.edn: its :id a keyword`, /^\{:id :[a-z-]+\/[a-z0-9-]+\s*$/m.test(await readText(here(`../exercises/${f}.edn`))));
+  const vts = exs["transpose-second"];
+  is("named views: the default is :score; a phase shows the one it names", E.mainViewName(vts) === "score" && E.phaseView(vts, vts.phases[2]) === "substitute" && E.phaseView(vts, { phase: "play" }) === "score");
+  is("a view :from another takes its voices and clefs", JSON.stringify(E.view(vts, "substitute").clefs) === '["G","F"]' && E.shownVoices(vts, "substitute").join() === "soprano,bass");
+  const vp = (x) => E.problems({ ...vts, ...x }, instruments);
+  is("problems said: a phase showing a view that is not there; a view :from one that is not; a substitute view shown where nothing transposes; an unknown key in a view",
+     vp({ phases: [...vts.phases.slice(0, 2), { ...vts.phases[2], show: "lens" }] }).some((p) => p.includes("shows :lens, not one of :views")) &&
+     vp({ views: { ...vts.views, substitute: { from: "nowhere" } } }).some((p) => p.includes(":from :nowhere")) &&
+     vp({ phases: [vts.phases[0], { ...vts.phases[1], show: "substitute" }, vts.phases[2]] }).some((p) => p.includes("does not :transpose")) &&
+     vp({ views: { ...vts.views, score: { ...vts.views.score, lens: "open-score" } } }).some((p) => p.includes("view :score: an unknown :lens")));
 
   // ── the material ──
   const m1 = E.material(old, 7, corpus, instruments), m1b = E.material(old, 7, corpus, instruments), m2 = E.material(old, 8, corpus, instruments);
@@ -98,7 +110,7 @@ export async function run() {
     for (const n of tm.voices[v]) { const t = E.transpose(E.transpose(n.written, "M2"), { steps: -7 * h.by.octave, semis: -12 * h.by.octave }); if (E.staffPos(t, h.by.clef) !== E.staffPos(n.written, h.clef)) same = false; }
   }
   is("…every note sits where it sat: the transposed notes read in the substitute clefs, moved by the octaves", same);
-  const hint = E.transposeHint(ts, tm, up, instruments), tmei = E.meiOf(ts, tm, instruments, { substitute: up });
+  const hint = E.transposeHint(ts, tm, up, instruments), tmei = E.meiOf(ts, tm, instruments, { view: "substitute", phase: up });
   is(`the hint: ${hint.words}, ${hint.staves.map((s) => `${s.voice} in the ${s.name} clef`).join(", ")}, in ${hint.key}`, hint.staves.every((s) => s.by) && /clef.shape="C" clef.line="3"[\s\S]*clef.shape="C" clef.line="2"/.test(tmei) &&
      new RegExp(`key.sig="${hint.fifths === 0 ? 0 : Math.abs(hint.fifths) + (hint.fifths > 0 ? "s" : "f")}"`).test(tmei));
   const e1 = E.expected(ts, tm, ts.phases[1]), e2 = E.expected(ts, tm, up);

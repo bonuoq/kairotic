@@ -26,14 +26,14 @@ tests, the way tests are written for the app and the studies, and the CI runs th
 
 | Key | What it says |
 |---|---|
-| `:id` `:title` `:premises` | a name (`"sight/…"`), a title, the premises in words |
+| `:id` `:title` `:premises` | a keyword (`:sight/…`), a title, the premises in words |
 | `:level` | one of `levels.edn` (a course of a subject: what it reads, transposes, plays); it gives the material what the exercise does not say, and the exercise may not ask for more (the page and the tests say where it does) |
 | `:instrument` | one of `instruments.edn` (its clefs, written range, transposition, whether it plays chords) |
 | `:material` | `{:source :chorales :phrases n :meter "4/4" | :meters [...] :accidentals-max n :transposed-accidentals-max n :quarters [fewest most] :shortest 0.5 :written true :chords {:every 2 :families [:triad :dom7]}}` — consecutive phrases of one of Bach's chorales (the corpus is CC BY-NC-SA and stays in `studies/`); `:written true`: the accidentals counted as the player reads them (a clarinet in B♭ reads two sharps more); `:transposed-accidentals-max`: the keys the play phases transpose into; `:chords`: the chords the four voices make, sampled every so many crotchets, as symbols, only runs whose chords are all of these families |
-| `:show` | `{:voices [...] :clefs [...] :chords true}` — the voices shown, one staff each, in these clefs (`"G"`, `"F"`, `"C1"`…`"C4"`, `"F3"`, `"G8"`; by default the instrument's), and the chord symbols above the top staff |
+| `:views` | `{:score {:voices [...] :clefs [...] :chords true} :substitute {:from :score}}` — named views: the voices shown, one staff each, in these clefs (`"G"`, `"F"`, `"C1"`…`"C4"`, `"F3"`, `"G8"`; by default the instrument's), and the chord symbols above the top staff; a view `:from` another is that one read in the substitute clefs of the transposition of the phase that shows it. The default view is `:score` (or the first) |
 | `:answer` | `{:play [...] :chords true}` — the voices expected to sound (a melodic instrument plays one), and the chords of the symbols in any voicing |
 | `:structural` | the voices that make the frame: their notes on the beats; `:chords`: the bass of each chord; everything else is the surface |
-| `:phases` | `[{:phase :read :seconds 30 :ask [:key :meter :cadence]} {:phase :play :tempo 60 :count-in 4} {:phase :play :tempo 54 :transpose "M2"}]` — in this order; each brings its own data (a second `:play` at another tempo, or transposing, is its own phase) |
+| `:phases` | `[{:phase :read :seconds 30 :ask [:key :meter :cadence]} {:phase :play :tempo 60 :count-in 4} {:phase :play :show :substitute :tempo 54 :transpose "M2"}]` — in this order; each brings its own data, and `:show` names the view it shows (a second `:play` at another tempo, or transposing, is its own phase) |
 | `:rubric` | `{:pulse :structural :surface}` weights, and `:stop-cost` (0.05 a stop by default) |
 | `:tests` | `{:seeds n :material [...] :performances {...} :expect [...]}` |
 
@@ -90,8 +90,10 @@ The exercise is the linear case of the **plan** of discussion [#614](https://git
   with an **event**, a map of keywords — `{:event :phase/start :phase :read :index 0}`,
   `{:event :phase/end :phase :play :index 1}` — that decides what comes next (today, the next phase). A plan's
   `:when` will test these events with the same syntax as `strategies.edn`'s (Study 80).
-- **`:show` and `:answer` are the plan's two views.** `:show {:clefs …}` is what the player reads (an open score, a
-  staff a voice, in these clefs) and `:answer {:play …}` what is expected to sound (as a pianist plays it: the grand
-  staff). Later they will be written with the lenses of discussion [#380](https://github.com/bonuoq/kairotic/discussions/380)
-  (open score with clefs ↔ grand staff); until then they stay as they are, and no syntax of lenses of its own is
-  invented here.
+- **Views have names, and each phase says which it shows** (`:views {:score {…} :substitute {:from :score}}`,
+  `:show :score`): the views of the plan. The substitute clefs of a transposition are a view the transposing phase
+  declares, not a choice of the page. Inside each view are the keys `:show` had (`:voices`, `:clefs`, `:chords`) and
+  `:from`; later they will be written with the lenses of discussion [#380](https://github.com/bonuoq/kairotic/discussions/380)
+  (open score with clefs ↔ grand staff, a reading in other clefs); until then they stay as they are, and no syntax of
+  lenses of its own is invented here. `:answer {:play …}` (what is expected to sound) is the other side of the
+  same lens, still apart.
