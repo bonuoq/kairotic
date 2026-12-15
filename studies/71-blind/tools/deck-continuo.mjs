@@ -126,7 +126,7 @@ const SETS = {
   },
   // (#353, step 2: #623's tilt of the bass's height through the phrase, heard on the bass alone — the engine with the
   // tilt at 0 against main, both on the mended seed (#624); the other voices left out after the draw, so the pair is
-  // judged on the line)
+  // judged on the line; each side keeps its four voices too, as \`whole\`, for the listener who asks to hear them)
   "versus-bass": {
     "continuo-untilted": (p, r) => { const x = realize(p, { r, weights: { tilt: 0 } }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
     continuo: (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
@@ -157,7 +157,7 @@ if (set === "versus" || set === "versus-bass") {
   // (the phrases deck-heard played left out; for the bass's versus deck also deck-versus's and deck-solo's)
   const heardIds = new Set((set === "versus" ? ["deck-heard"] : ["deck-heard", "deck-versus", "deck-solo"]).flatMap((d) => JSON.parse(readFileSync(`studies/_shared/chorales/${d}.json`, "utf8")).trials.map((t) => t.phrase)));
   const [va, vb] = Object.keys(VARIANTS), pairs = [], tried = { [va]: { tried: 0, filled: 0 }, [vb]: { tried: 0, filled: 0 } }, failures = {};
-  const side = (x) => ({ satb: x.satb, held: x.held, figures: x.figures, keys: x.keys, lines: set === "versus-bass" ? { bass: x.lines.bass } : x.lines });
+  const side = (x) => ({ satb: x.satb, held: x.held, figures: x.figures, keys: x.keys, lines: set === "versus-bass" ? { bass: x.lines.bass } : x.lines, ...(set === "versus-bass" ? { whole: x.lines } : {}) });
   for (const p of ids) {
     if (pairs.length >= per) break;
     if (heardIds.has(p.id)) continue;
