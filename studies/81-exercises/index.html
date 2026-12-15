@@ -361,6 +361,8 @@ window.addEventListener("DOMContentLoaded", function () {
   (let [ps (clj->js (map (fn [{:keys [t midi]}] {:t t :midi midi}) (:played @S)))
         j (.judge R (.expected E (ex) (:mat @S) ph) ps (judge-opts ph)) n (count (plays))]
     (swap! S update :results conj {:index i :tempo (.-tempo ph) :notes (.-length ps) :total (.-total j)})
+    ;; (the rubric is a judge: what it found is an event too, which a plan's :when can test — Study 83, #614)
+    (event! {:event :rubric/judged :index i :total (.-total j) :pulse (.-pulse j) :structural (.-structural j) :surface (.-surface j)})
     (report! j (str "Your reading" (when (> n 1) (str ", phase " (inc i) " (♩ = " (.-tempo ph) (when (.-transpose ph) (str ", " (.-words (.transposeHint E (ex) (:mat @S) ph INS)))) ")")) ": " (.-length ps) " notes heard") ph)))
 (defn end-play! []
   (when (= :play (:phase @S))

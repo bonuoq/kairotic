@@ -160,7 +160,7 @@ export function summary(notes, cfg, { recent, before }) {
   const closed = C.on.includes(rel) && (!C.step || byStep) && held;
   const c = contour(line);
   return {
-    event: "phrase-end", t: r2(end), start: r2(start), length: r2(end - start),
+    event: "ear/phrase-end", t: r2(end), start: r2(start), length: r2(end - start),
     "rest-before": before == null ? null : r2(start - before),
     notes: notes.length, density: r2(os.length / Math.max(end - start, 0.25)),
     register: { low: Math.min(...midis), median: median(midis), high: Math.max(...midis) },
@@ -201,7 +201,7 @@ export function listener(cfg) {
     prevPhraseEnd = ev.t;
     const out = [ev];
     if (recent.confidence >= K.sure && (!said || said.tonic !== recent.tonic || said.scale !== recent.scale)) {
-      out.push({ event: "key-change", t: ev.t, from: said ? { tonic: said.tonic, scale: said.scale } : null,
+      out.push({ event: "ear/key-change", t: ev.t, from: said ? { tonic: said.tonic, scale: said.scale } : null,
                  to: { tonic: recent.tonic, scale: recent.scale }, confidence: recent.confidence });
       said = recent;
     }
@@ -241,7 +241,7 @@ export function edn(v) {
   if (v === null || v === undefined) return "nil";
   if (typeof v === "number") return Number.isFinite(v) ? String(v) : "nil";
   if (typeof v === "boolean") return String(v);
-  if (typeof v === "string") return /^[a-z][a-z0-9-]*$/.test(v) ? ":" + v : JSON.stringify(v);
+  if (typeof v === "string") return /^[a-z][a-z0-9-]*(\/[a-z][a-z0-9-]*)?$/.test(v) ? ":" + v : JSON.stringify(v); // (namespaced too: :ear/phrase-end)
   if (Array.isArray(v)) return "[" + v.map(edn).join(" ") + "]";
   return "{" + Object.entries(v).map(([k, x]) => ":" + k + " " + edn(x)).join(" ") + "}";
 }

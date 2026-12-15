@@ -91,10 +91,10 @@ function hear() {
   if (!cfg) return;
   evs = E.hear(notes, cfg);
   $("events").textContent = evs.map(E.edn).join("\n\n");
-  const ph = evs.filter((e) => e.event === "phrase-end");
+  const ph = evs.filter((e) => e.event === "ear/phrase-end");
   $("phrases").innerHTML = "";
   for (const e of evs) {
-    if (e.event === "phrase-end") {
+    if (e.event === "ear/phrase-end") {
       const li = document.createElement("li");
       li.innerHTML = `${e.start}–${e.t} s · ${e.notes} notes, ${e.density}/s · ${e.shape} · ` +
         `<span class="${e.close}">${e.close}</span> on ${E.NAMES[e.last.midi % 12]}${e.last.degree ? ` (${e.last.degree})` : ""} · ` +

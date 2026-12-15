@@ -1,0 +1,52 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 83 · plan — Study 80's duet as a plan (#614): one state, never left; each strategy a transition
+;; without :to, its :when on the events of Study 78's ear, its :do an engine; the state's :choose, Study 80's chooser.
+;; (plan.mjs's fromStrategies makes this from strategies.edn; a test keeps the two the same.)
+{:plan/id :answer/duet
+ :initial :duet
+ :judges {:ear {:file "../78-listen/listen.edn"}}
+ :states
+ {:duet {:choose {:seed 7 :repeat false :delay 0.4 :otherwise :silence}
+         :on [{:id :bring-home
+               :when {:event :ear/phrase-end :close :open :density [:< 4]}
+               :do {:engine :close :args {:to :tonic}}
+               :weight 3
+               :why "an open phrase, not fast: close it, as if the other player finished the sentence"}
+
+              {:id :next-line
+               :when {:event :ear/phrase-end :match :any}
+               :do {:engine :line :args {:melody :haiku :next true
+                                         :sing ["furu ike ya" "kawazu tobikomu" "mizu no oto"]}}
+               :priority 1
+               :repeat true
+               :why "a line of the haiku was played: answer with the next one, sung (line after line, so it may repeat)"}
+
+              {:id :mirror
+               :when {:event :ear/phrase-end :close :closed :match nil :density [:< 3]}
+               :do {:engine :mirror :args {:around :last :slower 1}}
+               :weight 2
+               :why "a closed phrase of its own: answer with its reflection, in the same scale"}
+
+              {:id :echo-low
+               :when {:event :ear/phrase-end :density [:between 3 5] :match nil}
+               :do {:engine :echo :args {:notes 4 :octave -1 :slower 2}}
+               :weight 2
+               :why "a busy phrase: take its last notes, an octave down and slower, as a shadow"}
+
+              {:id :stay-out
+               :when {:event :ear/phrase-end :density [:>= 5]}
+               :do {:engine :silence}
+               :weight 4
+               :why "very dense: leave the space to the player"}
+
+              {:id :ground
+               :when {:event :ear/key-change}
+               :do {:engine :ison :args {:octave -1 :length 1.5}}
+               :weight 5
+               :why "the scale has changed: hold its tonic and fifth, so it is heard"}
+
+              {:id :hold
+               :when {:event :ear/phrase-end :close :closed :shape [:in :falling :level :valley]}
+               :do {:engine :ison :args {:octave -1 :length 1}}
+               :weight 1
+               :why "a phrase that settles: hold the ground under it"}]}}}
