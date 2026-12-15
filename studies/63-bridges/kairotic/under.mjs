@@ -202,7 +202,7 @@ export function outerFromRules() {
   };
 }
 
-export const UNDER_MOVES = { mstep: -0.102, third: -0.377, wide: 0.061 };
+export const UNDER_MOVES = { mstep: 0.12, third: -0.58, wide: -0.15 };
 /** The bass's height by where it is in the phrase (step 2; #353, "a line as a line"): `tilt` weighs the height in
  *  octaves above C3, counted +1 in the phrase's first two thirds and −2 in its last, so that the phrase's mean is left
  *  to the bands. Matched jointly with the bands and the moves on the tuning chorales (exact expectations, damped) to
@@ -210,6 +210,14 @@ export const UNDER_MOVES = { mstep: -0.102, third: -0.377, wide: 0.061 };
  *  phrases: −0.1 / 0.0 / +0.1 semitones from the mean by thirds against his +1.0 / +0.8 / −2.3; into an authentic
  *  close up a 4th 46 % against his 33 %). On by default in the continuo mode. */
 export const UNDER_TILT = { tilt: -0.268 };
+/** The bass's shape over the whole phrase (step 2; #353, the bass-alone deck: the bass that falls through the phrase
+ *  preferred 14 times of 15, the one whose highest note is in the last third refused 13 of 16): sixteen draws, one kept
+ *  by a cost on its line — its last note the phrase's highest, its highest note in the last third, its highest in the
+ *  first third and its lowest in the last, a step followed by a step the same way (`shapeOf`). Matched on the tuning
+ *  chorales to Bach's rates (10 / 14 / 27.5 % of phrases; 38 % of steps after a step), not past them, by the draws,
+ *  jointly with `UNDER_MOVES` (re-matched with it: the onward weight alone made the bass step more often than his). On
+ *  by default in the continuo mode. */
+export const UNDER_SHAPE = { shapeK: 16, shapeTop: 1.22, shapeLate: 1.31, shapeFall: 0.96, shapeOnward: -1.3 };
 export const heightBand = (b) => { let i = 0; while (i < HEIGHT_BANDS.length && b > HEIGHT_BANDS[i]) i++; return i; };
 export const UNDER_VARIANTS = [{ name: "all" }, { name: "no-functions", functions: 0 }, { name: "no-keys", keys: false }, { name: "no-economy", economy: 0 }];
 
@@ -268,10 +276,22 @@ export function bassMovesOf(...basses) {
  *  nearer his than either. Not the default until the listener has heard it: pass `weights: UNDER_HALFWAY`. */
 export const UNDER_HALFWAY = { chord: 0.676, kind: 1.1, vertical: 0.201, dissonance: 0.675, position: 0.783, appliedRoot: 0.618, endCue: 1.497, start: 0.883, pair: 0.462, leap: 2.405, follow: 0.577, beat: 1.05, keys: 0.953, functions: 3.084, resolve: 1.156, sameChord: 1.195, leading: 1.691, cadence: 0.55, cadenceSteps: 0.488 };
 
+/** The bass's shape over the phrase, as the listener heard it (#353, `deck-versus-bass`): its last note the phrase's
+ *  highest (`top`); its highest note in the last third (`late`); its highest note in the first third and its lowest in the last, on the line with repeats merged, as
+ *  Study 76's line-shapes reads it (`fall`); a step followed by a step the same way (`onward`) or back (`back`), counted. */
+export function shapeOf(bass) {
+  const ms = []; for (const m of bass) if (ms.at(-1) !== m) ms.push(m);
+  const hi = Math.max(...ms), lo = Math.min(...ms), th = (i) => (ms.length < 3 ? 1 : Math.min(2, Math.floor((3 * i) / ms.length)));
+  let onward = 0, back = 0;
+  for (let t = 2; t < bass.length; t++) { const a = bass[t - 1] - bass[t - 2], b = bass[t] - bass[t - 1]; if (Math.abs(a) >= 1 && Math.abs(a) <= 2 && Math.abs(b) >= 1 && Math.abs(b) <= 2 && Math.sign(a) === Math.sign(b)) onward++; if (Math.abs(a) >= 1 && Math.abs(a) <= 2 && Math.abs(b) >= 1 && Math.abs(b) <= 2 && Math.sign(a) === -Math.sign(b)) back++; }
+  return { top: bass[bass.length - 1] === Math.max(...bass) ? 1 : 0, late: th(ms.indexOf(hi)) === 2 ? 1 : 0, fall: th(ms.indexOf(hi)) === 0 && th(ms.indexOf(lo)) === 2 ? 1 : 0, onward, back };
+}
+export const shapeCost = (bass, W) => { const s = shapeOf(bass); return (W.shapeTop || 0) * s.top + (W.shapeLate || 0) * s.late + (W.shapeFall || 0) * s.fall + (W.shapeOnward || 0) * s.onward + (W.shapeBack || 0) * s.back; };
+
 export function underBridge({ soprano, key, strong = [], fermata = null, costs = null, continuo = null, weights = {}, variant = "all", temp = 1, min = 3, range = UNDER_RANGE, keysAt = null, bassAt = null, meter = null, learn = false, outer = undefined }) {
   const V = typeof variant === "string" ? UNDER_VARIANTS.find((v) => v.name === variant) || UNDER_VARIANTS[0] : variant;
   const W = { chord: 0.7, vertical: 0.5, motion: 0.5, move: 1.2, held: 1, end: 1, endChord: 1, keys: 1, start: 1, functions: 3, sameChord: 0.7, leading: 2, economy: 1,
-              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, beat: 1, follow: 0, endCue: 2, cadenceTable: 0, mstep: 0, third: 0, wide: 0, par36: 0, sevHeld: 0, sevStepW: 0, sevStepS: 0, sevFree: 0, sevSopRes: 0, sevSopFree: 0, tilt: 0, height0: 0, height1: 0, height2: 0, height3: 0, height4: 0, height5: 0, height6: 0, ...weights };
+              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, beat: 1, follow: 0, endCue: 2, cadenceTable: 0, mstep: 0, third: 0, wide: 0, par36: 0, sevHeld: 0, sevStepW: 0, sevStepS: 0, sevFree: 0, sevSopRes: 0, sevSopFree: 0, tilt: 0, shapeTop: 0, shapeLate: 0, shapeFall: 0, shapeOnward: 0, shapeBack: 0, shapeK: 1, height0: 0, height1: 0, height2: 0, height3: 0, height4: 0, height5: 0, height6: 0, ...weights };
   if (V.functions === 0) { W.functions = 0; W.resolve = 0; }
   if (V.economy === 0) W.economy = 0;
   const tables = costs || UNDER_TABLES;
@@ -339,14 +359,14 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
     };
   };
   const CC = continuo ? continuoCosters(continuo) : null, KC = CC ? { major: kindOfTable("major"), minor: kindOfTable("minor") } : null;
-  if (CC) Object.assign(W, { chord: 0.6, kind: 1, vertical: 0.4, pair: 0.6, leap: 3, cadence: 0.7, cadenceSteps: 0.5, sameChord: 1, dissonance: 1, follow: 0.7, ...UNDER_HEIGHT, ...UNDER_MOVES, ...UNDER_SEVENTHS, ...UNDER_TILT, ...weights });
+  if (CC) Object.assign(W, { chord: 0.6, kind: 1, vertical: 0.4, pair: 0.6, leap: 3, cadence: 0.7, cadenceSteps: 0.5, sameChord: 1, dissonance: 1, follow: 0.7, ...UNDER_HEIGHT, ...UNDER_MOVES, ...UNDER_SEVENTHS, ...UNDER_TILT, ...UNDER_SHAPE, ...weights });
   const OUT = outer === undefined ? (CC ? (OUTER_RULES ||= outerFromRules()) : null) : outer;
   // (every cost is a weight times what it weighs: `ac` adds one, and — learning — also notes what it weighed, so the
   // weights can be learnt from Bach's bass: d(−ln P)/dW = what each weighs under his bass less what it weighs in all)
   let REC = null;
   const SEV = learn || !!(W.sevHeld || W.sevStepW || W.sevStepS || W.sevFree || W.sevSopRes || W.sevSopFree);
   const HEIGHT = learn || [0, 1, 2, 3, 4, 5, 6].some((i) => W["height" + i]);
-  const TILT = learn || W.tilt;
+  const TILT = learn || W.tilt, SHAPE = !!(W.shapeTop || W.shapeLate || W.shapeFall || W.shapeOnward || W.shapeBack);
   const ac = (k, f) => { if (REC) REC[k] = (REC[k] || 0) + f; return W[k] * f; };
   const fer = Array.from({ length: n }, (_, t) => (fermata ? !!fermata[t] : t === n - 1));
   // the local keys: the chorale's and those Bach goes to from it (KEY_MOVES), or the chorale's alone
@@ -605,7 +625,21 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
   return {
     n, logZ, possible: logZ !== LOG0,
     /** A bass line drawn: each quarter in proportion to every way from it to the end (the economy, forward only). */
-    draw(r = Math.random, { lookahead = true } = {}) {
+    /** A draw. With the phrase-level weights of the bass's shape (`shapeTop`, `shapeLate`, `shapeFall`, `shapeOnward`; step 2, #353)
+     *  and `shapeK` > 1: shapeK draws from the lattice, one kept by those weights (sampling-importance-resampling — the
+     *  lattice tilted by a cost on the whole line, which no state can carry without growing it). */
+    draw(r = Math.random, opts = {}) {
+      // (not for the left-to-right walk, `lookahead: false`, Study 71's strategy: a choice by the whole line is a view ahead)
+      const K = SHAPE && opts.lookahead !== false ? Math.max(1, Math.round(W.shapeK || 1)) : 1;
+      if (K === 1) return this.drawOne(r, opts);
+      const cands = []; for (let k = 0; k < K; k++) { const d = this.drawOne(r, opts); if (d) cands.push(d); }
+      if (!cands.length) return null;
+      const lw = cands.map((d) => -shapeCost(d.bass, W) / T), m = Math.max(...lw), ws = lw.map((x) => Math.exp(x - m));
+      let x = r() * ws.reduce((a, b) => a + b, 0);
+      for (let j = 0; j < cands.length; j++) { x -= ws[j]; if (x < 0) return cands[j]; }
+      return cands[cands.length - 1];
+    },
+    drawOne(r = Math.random, { lookahead = true } = {}) {
       if (logZ === LOG0) return null;
       const lex = W.economy ? lexicon({ kinds: 60 }) : null;
       const ahead = (lw, b) => (b === LOG0 ? LOG0 : lookahead ? lw + b : lw);
