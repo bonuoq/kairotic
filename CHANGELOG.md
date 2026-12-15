@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Study 76: `tools/diminutions.mjs` and `tools/accented.mjs`** (#353). `diminutions.mjs`: what each off-beat note of
+  alto, tenor and bass does, ours against Bach's (chord tone or not, by the bridge's chord and by the sounding one; how
+  reached and left; passing, neighbour, anticipation, a non-chord tone by leap; rubs; two voices together), with the
+  listener's marks by class. `accented.mjs`: the accented dissonances — a note on the beat, an eighth long, dissonant,
+  left by step on the eighth to a consonance — by figure (held suspension, accented passing, accented neighbour,
+  appoggiatura) and where (voice, strong or weak quarter, interval over the bass); and the final cadence's V7, its 7th
+  on the beat or passing on the eighth.
+
 - **Studies 71 and 76: `rng` mixes its seed** (#353). The Park–Miller generator started from a small seed gave a
   small first value (seed × 16807 / 2³¹), and neighbouring seeds nearly the same first draws, so a per-phrase seed,
   `rng(seed + i)`, opened every phrase alike (the bridge's first quarter on its lowest state). The seed is now mixed
