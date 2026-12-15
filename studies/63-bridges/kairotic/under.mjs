@@ -629,7 +629,8 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
      *  and `shapeK` > 1: shapeK draws from the lattice, one kept by those weights (sampling-importance-resampling — the
      *  lattice tilted by a cost on the whole line, which no state can carry without growing it). */
     draw(r = Math.random, opts = {}) {
-      const K = SHAPE ? Math.max(1, Math.round(W.shapeK || 1)) : 1;
+      // (not for the left-to-right walk, `lookahead: false`, Study 71's strategy: a choice by the whole line is a view ahead)
+      const K = SHAPE && opts.lookahead !== false ? Math.max(1, Math.round(W.shapeK || 1)) : 1;
       if (K === 1) return this.drawOne(r, opts);
       const cands = []; for (let k = 0; k < K; k++) { const d = this.drawOne(r, opts); if (d) cands.push(d); }
       if (!cands.length) return null;
