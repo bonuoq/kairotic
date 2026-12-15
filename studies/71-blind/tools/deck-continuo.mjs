@@ -2,7 +2,7 @@
 // Study 71 · blind: a deck of whole phrases (Study 76 · continuo), drawn once and kept, so every listener hears the
 // same trials: Bach's soprano given, a figured bass written under it (Study 63's under.mjs on @kairotic/rules'
 // continuo.mjs) and the voices that play it (bach-4, the figures as a wish), against Bach's own phrase.
-//   node studies/71-blind/tools/deck-continuo.mjs [per variant] [seed] [out] [unresolved: "keep" to keep them] [set: strategies | layers | … | versus] [controls of each kind: 12]
+//   node studies/71-blind/tools/deck-continuo.mjs [per variant] [seed] [out] [unresolved: "keep" to keep them] [set: strategies | layers | … | versus | solo] [controls of each kind: 12]
 // A phrase of Bach's whose quarters leave a dissonance unresolved — its resolution in the eighths the deck does not
 // play (bach-4 refuses it, read in quarters, on a dissonance rule) — is left out, so his phrase does not sound wrong for
 // lack of them; the deck lists them (`unresolved`), and with "keep" they are in it again (when both sides have eighths).
@@ -23,7 +23,7 @@ import { UNDER_CADENCE, UNDER_HEIGHT, UNDER_MOVES, UNDER_SEVENTHS } from "../../
 import { rng, bachOf, twinOf } from "../kairotic/blind.mjs";
 import { fromOuter } from "../kairotic/rules.mjs";
 
-const per = +(process.argv[2] || 40), seed = +(process.argv[3] || 76), out = process.argv[4] || "studies/_shared/chorales/deck.json", set = process.argv[6] || "strategies", eighths = set === "eighths" || set === "ternary" || set === "best" || set === "both" || set === "lines" || set === "now" || set === "fixed" || set === "skeleton" || set === "judged" || set === "cadence" || set === "heard" || set === "versus", keep = process.argv[5] === "keep" || eighths;
+const per = +(process.argv[2] || 40), seed = +(process.argv[3] || 76), out = process.argv[4] || "studies/_shared/chorales/deck.json", set = process.argv[6] || "strategies", eighths = set === "eighths" || set === "ternary" || set === "best" || set === "both" || set === "lines" || set === "now" || set === "fixed" || set === "skeleton" || set === "judged" || set === "cadence" || set === "heard" || set === "versus" || set === "solo", keep = process.argv[5] === "keep" || eighths;
 
 // (Bach's phrase read in quarters by bach-4: the dissonance rule it breaks first, or null)
 const DISSONANCE = /dissonan|suspension|prepared|held into|resolves|7th|passes by step/;
@@ -124,6 +124,9 @@ const SETS = {
     "continuo-before": (p, r) => { const x = realize(p, { r, weights: BEFORE_601 }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
     continuo: (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
   },
+  // (#353, the maintainer's criterion: each voice a line with sense of its own — each voice heard alone, ours against
+  // his on one phrase: the bass, the alto, the tenor; main's engine, the others' lines left out after the draw)
+  solo: Object.fromEntries(["bass", "alto", "tenor"].map((v) => [`solo-${v}`, (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; }])),
   judged: {
     "continuo-before": (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r, draws: 8, minorWeight: 0, bassWeight: 0 }).lines } : x; },
     continuo: (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
@@ -198,7 +201,7 @@ for (const p of rest) {
   controls.push({ id: `${p.id}/bach-bach/${twin.id}`, kind: "bach-bach", variant: "bach-bach", phrase: p.id, twin: twin.id, title: p.title, bwv: p.bwv, twinTitle: twin.title, twinBwv: twin.bwv,
                   key: p.key, strong: p.strong, a: bachOf(p, { eighths }), b: shift(twin, tw.shift), apart: tw.apart, labels: ["Bach", `Bach (${twin.bwv ? (/^BWV/.test(twin.bwv) ? twin.bwv : "BWV " + twin.bwv) : twin.id})`] });
 }
-const ENGINE = Object.keys(VARIANTS).filter((v) => !v.startsWith("bach-bass"));
+const ENGINE = set === "solo" ? [] : Object.keys(VARIANTS).filter((v) => !v.startsWith("bach-bass"));
 for (const p of rest) {
   if (controls.filter((c) => c.kind === "engine-engine").length >= nc || ENGINE.length < 1) break;
   if (used.has(p.id)) continue;
@@ -211,12 +214,18 @@ for (const p of rest) {
   process.stderr.write(`\r${controls.length} controls`.padEnd(40));
 }
 process.stderr.write("\n");
+// (the solo deck: each trial and each Bach–Bach control keeps one voice's line only — its variant's, the controls' in turn)
+if (set === "solo") {
+  const only = (it, v) => ({ ...it, lines: { [v]: it.lines[v] } });
+  for (const t of trials) { const v = t.variant.slice(5); t.solo = v; t.bach = only(t.bach, v); t.bridge = only(t.bridge, v); }
+  controls.forEach((c, i) => { const v = ["bass", "alto", "tenor"][i % 3]; c.solo = v; c.a = only(c.a, v); c.b = only(c.b, v); });
+}
 const deck = {
   source: "Kairotic Study 71 · blind, on Study 76 · continuo: Bach's phrases (phrases.json, the chorales the tables were not counted on) and, under his soprano, a figured bass (Study 63's under.mjs) and its voices (@kairotic/rules' bach-4)",
   license: P.license, seed, perVariant: per, kind: "continuo", set, eighths, drawn: new Date().toISOString().slice(0, 16) + "Z",
   variants: Object.keys(VARIANTS), trials, controls, tried, failures, unresolved: keep ? null : left,
   // (how many of each kind of control a session takes, where a deck says: the cadence deck's Bach–Bach pairs an arm)
-  ...(set === "cadence" ? { controlsPer: { "bach-bach": 20, "engine-engine": 4 } } : set === "heard" ? { controlsPer: { "bach-bach": 10, "engine-engine": 4 } } : {}),
+  ...(set === "cadence" ? { controlsPer: { "bach-bach": 20, "engine-engine": 4 } } : set === "heard" ? { controlsPer: { "bach-bach": 10, "engine-engine": 4 } } : set === "solo" ? { controlsPer: { "bach-bach": 6, "engine-engine": 0 } } : {}),
 };
 writeFileSync(out, JSON.stringify(deck));
 console.log(keep ? "unresolved phrases kept" : `${left.length} of ${candidates.length} phrases left out (a dissonance resolved only in the eighths)`);
