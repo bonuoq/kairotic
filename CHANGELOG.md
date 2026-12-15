@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Study 63 · the bridge: the bass's height by where it is in the phrase (`UNDER_TILT`, step 2; #353, "a line as a
+  line")**. `tilt` weighs the bass's height (octaves above C3) +1 in the phrase's first two thirds and −2 in its last,
+  so the phrase's mean stays the bands'; matched jointly with the seven height bands and the moves on the tuning
+  chorales (exact expectations) to Bach's, the bands and moves re-matched with it. On the held-out phrases (the
+  bridge's draws) the bass now comes down to the cadence: by thirds from its phrase's mean +0.7 / +0.2 / −1.2
+  semitones (his +1.0 / +0.8 / −2.3; without it −0.1 / 0.0 / +0.1); into an authentic close down a 5th 67 % (his 67 %;
+  without it 54 %); its last note the phrase's lowest 48 % (his 51 %; 37 %) and highest 22 % (his 8 %; 33 %). The
+  screen 79.2 / 84.9 → 78.9 / 81.9 % (seeds 300 / 1300). `tools/bass-contour.mjs` counts it. The Study 76 copy synced.
 - **Study 81 · Exercises: chord symbols, transposing by changing the clef, levels** (#613, points 2, 4 and 5).
   `chords.mjs` reads and writes chord symbols (spelled by their intervals; `Cmaj7`/`CΔ7`, `Cm7b5`/`Cø`, `C°7`,
   `C7(b9)`, `C/E`…), both ways to a bass and its figures (`figures`, `fromFigures`), identifies chords from notes and
