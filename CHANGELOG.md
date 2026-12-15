@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Study 71: `deck-versus-bass.json`, a versus deck of the bass alone; `tools/versus-beats.mjs`. Study 76:
+  `tools/chromatic.mjs`** (#353; step 2 for the deck, step 5 for the counts). The deck (`deck-continuo.mjs`, set
+  `versus-bass`, seed 626): 30 phrases, each by main with #623's tilt at 0 and by main, the bass's line only, none heard
+  in deck-heard, deck-versus or deck-solo; on the page's deck menu, with a kernel test. `versus-beats.mjs`: the on-beat
+  2nds and 7ths of a versus deck by class (suspension, prepared, passing 7th, reached by step, free; in a 7th chord or
+  not), both arms and Bach's, and which side the listener preferred. `chromatic.mjs`: the off-beat notes out of their
+  quarter's scale, by class (into the next chord, in the next key, neither), raised or lowered, in a cross relation, or
+  making a diminished 3rd in the line.
 - **Study 63 · measures: the 7ths read as his, the bass's close and its end** (#353, measuring only). `sevenths-sounded.mjs`
   adds a third column, ours read by `chordOf` as Bach's are (a new 7th chord each): 0.85 a phrase on `main` against his
   1.05, where "sounded" (the asked 7th among the voices' notes) says 1.03 — the two readers of #353 were these two.
