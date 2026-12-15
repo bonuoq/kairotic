@@ -83,6 +83,7 @@ textarea { width: 100%; height: 52vh; margin: 0; background: var(--box); color: 
       <button id="start">▶ start</button>
       <button id="stop" disabled>■ stop</button>
       <label><input type="checkbox" id="click" checked> metronome while playing</label>
+      <label title="where a play phase transposes: the same note heads under the clefs and key signature to read them in"><input type="checkbox" id="subst"> show the substitute clefs</label>
       <span id="phase"></span>
     </div>
     <div id="quiz"></div>
@@ -124,11 +125,11 @@ window.addEventListener("DOMContentLoaded", function () {
     document.head.appendChild(s);
   });
   Promise.all([import("./kairotic/exercise.mjs"), import("./kairotic/rubric.mjs"), import("./kairotic/mic.mjs"), import("../75-voice/kairotic/edn.mjs"),
-               import("./tests/kernel.mjs"), text("./instruments.edn"), text("../_shared/chorales/phrases.json")]).then(function (ms) {
+               import("./tests/kernel.mjs"), text("./instruments.edn"), text("../_shared/chorales/phrases.json"), text("./levels.edn")]).then(function (ms) {
     var names = ms[4].EXERCISES;
     return Promise.all(names.map(function (n) { return text("./exercises/" + n + ".edn"); })).then(function (files) {
       window.kairoticExercises = { E: { ...ms[0] }, R: { ...ms[1] }, M: { ...ms[2] }, readEdn: ms[3].readEdn,
-                                   instruments: ms[3].readEdn(ms[5]), corpus: JSON.parse(ms[6]),
+                                   instruments: ms[3].readEdn(ms[5]), corpus: JSON.parse(ms[6]), levels: ms[3].readEdn(ms[7]),
                                    files: names.map(function (n, i) { return { name: n, text: files[i] }; }), verovio: vrv };
       try { scittle.core.eval_string(document.getElementById("page-cljs").textContent); } catch (e) { show(e); }
     });
@@ -148,6 +149,7 @@ window.addEventListener("DOMContentLoaded", function () {
 (def M (.-M K))
 (def INS (.-instruments K))
 (def CORPUS (.-corpus K))
+(def LEVELS (.-levels K))
 (defn $ [id] (js/document.getElementById id))
 (defn esc [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace ">" "&gt;")))
 (defn status! [s] (set! (.-textContent ($ "status")) s))
@@ -161,30 +163,43 @@ window.addEventListener("DOMContentLoaded", function () {
 (defn phases [] (vec (array-seq (.-phases (ex)))))
 (defn phase-at [i] (get (phases) i))
 (defn plays [] (filter #(= "play" (.-phase %)) (phases)))
+(defn transposing [] (first (filter #(.-transpose %) (plays))))
 (defn judge-opts [ph] (let [m (:mat @S)] #js {:tempo (.-tempo ph) :rubric (.-rubric (ex)) :quartersPerBar (.-quartersPerBar m) :pickup (.-pickup m)}))
 
 ;; ── the score ──
+(defonce MEI (atom nil))
+;; (as printed; or, for a phase that transposes, read in its substitute clefs when that is asked for: the phase being
+;; played, else the first that transposes)
 (defn render! []
-  (when-let [v (:vrv @S)]
-    (when-let [m (:mat @S)]
-      (.setOptions v #js {:pageWidth (max 900 (* 2.2 (- (.-clientWidth ($ "score")) 16))) :adjustPageHeight true :scale 42
-                          :breaks "auto" :header "none" :footer "none"})
-      (.loadData v (.meiOf E (ex) m INS))
-      (set! (.-innerHTML ($ "score")) (.renderToSVG v 1)))))
+  (when-let [m (:mat @S)]
+    (let [cur (some-> (:index @S) phase-at) by (when (.-checked ($ "subst")) (if (and cur (.-transpose cur) (#{:count :play} (:phase @S))) cur (transposing)))
+          mei (.meiOf E (ex) m INS (if by #js {:substitute by} #js {}))]
+      (reset! MEI mei)
+      (when-let [v (:vrv @S)]
+        (.setOptions v #js {:pageWidth (max 900 (* 2.2 (- (.-clientWidth ($ "score")) 16))) :adjustPageHeight true :scale 42
+                            :breaks "auto" :header "none" :footer "none"})
+        (.loadData v mei)
+        (set! (.-innerHTML ($ "score")) (.renderToSVG v 1))))))
+(defn hint-text [ph]
+  (let [h (.transposeHint E (ex) (:mat @S) ph INS)]
+    (str (.-words h) ", in " (.-key h) ": "
+         (str/join ", " (map (fn [st] (str (.-voice st) " in the " (.-name st) " clef"
+                                           (case (some-> st .-by .-octave) 1 " (an octave up)" -1 " (an octave down)" 2 " (two octaves up)" -2 " (two octaves down)" "")))
+                             (array-seq (.-staves h)))))))
 
 (defn about! []
   (let [m (:mat @S) i (aget INS (.-instrument (ex))) a (.answers E (ex) m)]
     (set! (.-textContent ($ "premises")) (.-premises (ex)))
     (set! (.-innerHTML ($ "about"))
           (str (esc (.-name i)) " · " (esc (.-title m)) " (" (esc (.-bwv m)) "), phrases " (str/join ", " (array-seq (.-phrases m)))
-               " · " (esc (.-meter m)) " · " (.-quarters m) " crotchets, played at ♩ = " (str/join ", then " (map #(.-tempo %) (plays)))
+               " · " (esc (.-meter m)) " · " (.-quarters m) " crotchets, played at ♩ = " (str/join ", then " (map #(str (.-tempo %) (when (.-transpose %) (str " " (.-words (.transposeHint E (ex) m % INS))))) (plays)))
                " · the frame: " (str/join ", " (map kw (or (array-seq (.-structural (ex))) ["soprano" "bass"])))))))
 
 (defn draw! []
   (let [seed (max 1 (js/parseInt (.-value ($ "seed")) 10))]
     (try
       (let [m (.material E (ex) seed CORPUS INS)]
-        (swap! S assoc :mat m :evs (.expected E (ex) m) :phase :idle :played [] :answers {})
+        (swap! S assoc :mat m :evs (.expected E (ex) m (first (plays))) :phase :idle :index nil :played [] :answers {})
         (about!) (render!) (set! (.-innerHTML ($ "quiz")) "") (set! (.-textContent ($ "phase")) "")
         (status! (str (.-length (.candidates E (ex) CORPUS INS)) " runs of phrases in the corpus fit; seed " seed)))
       (catch :default e (status! (str "Error: " (.-message e)))))))
@@ -195,9 +210,11 @@ window.addEventListener("DOMContentLoaded", function () {
     (set! (.-innerHTML ($ "recipe")) (str/join (map #(str "<option>" (esc %) "</option>") ps)))))
 (defn edited! []
   (try
-    (let [x ((.-readEdn K) (.-value ($ "edit"))) ps (array-seq (.problems E x INS))]
-      (set! (.-textContent ($ "problems")) (str/join "\n" (map #(str "✗ " %) ps)))
-      (when (empty? ps) (swap! S assoc :ex x) (recipes!) (draw!)))
+    (let [x ((.-readEdn K) (.-value ($ "edit"))) ps (array-seq (.problems E x INS))
+          ;; (beyond its level: said, not refused — the exercise still runs)
+          lv (when (empty? ps) (array-seq (.beyondLevel E x LEVELS INS)))]
+      (set! (.-textContent ($ "problems")) (str/join "\n" (concat (map #(str "✗ " %) ps) (map #(str "level: " %) lv))))
+      (when (empty? ps) (swap! S assoc :ex (.withLevel E x LEVELS)) (recipes!) (draw!)))
     (catch :default e (set! (.-textContent ($ "problems")) (str "✗ " (.-message e))))))
 (defn load-file! []
   (let [f (aget (.-files K) (js/parseInt (.-value ($ "exercise")) 10))]
@@ -325,7 +342,7 @@ window.addEventListener("DOMContentLoaded", function () {
 (defonce EVENTS (atom []))
 (declare enter!)
 (defn buttons! [running] (set! (.-disabled ($ "start")) running) (set! (.-disabled ($ "stop")) (not running)))
-(defn done! [] (clear-timers!) (swap! S assoc :phase :done) (buttons! false) (set! (.-textContent ($ "phase")) "Done"))
+(defn done! [] (clear-timers!) (swap! S assoc :phase :done) (buttons! false) (set! (.-textContent ($ "phase")) "Done") (render!))
 (defn event! [e]
   (swap! EVENTS conj e)
   (when (= :phase/end (:event e))
@@ -334,9 +351,9 @@ window.addEventListener("DOMContentLoaded", function () {
 
 (defn judge! [ph i]
   (let [ps (clj->js (map (fn [{:keys [t midi]}] {:t t :midi midi}) (:played @S)))
-        j (.judge R (:evs @S) ps (judge-opts ph)) n (count (plays))]
+        j (.judge R (.expected E (ex) (:mat @S) ph) ps (judge-opts ph)) n (count (plays))]
     (swap! S update :results conj {:index i :tempo (.-tempo ph) :notes (.-length ps) :total (.-total j)})
-    (report! j (str "Your reading" (when (> n 1) (str ", phase " (inc i) " (♩ = " (.-tempo ph) ")")) ": " (.-length ps) " notes heard") ph)))
+    (report! j (str "Your reading" (when (> n 1) (str ", phase " (inc i) " (♩ = " (.-tempo ph) (when (.-transpose ph) (str ", " (.-words (.transposeHint E (ex) (:mat @S) ph INS)))) ")")) ": " (.-length ps) " notes heard") ph)))
 (defn end-play! []
   (when (= :play (:phase @S))
     (let [i (:index @S)]
@@ -351,11 +368,12 @@ window.addEventListener("DOMContentLoaded", function () {
     (.remove (.-classList ($ "stage")) "score-hidden")
     (swap! S assoc :phase :count :played [])
     (dotimes [i count-in] (click! (+ t0 (* i spb)) (zero? i)))
-    (set! (.-textContent ($ "phase")) "Count-in…")
+    (set! (.-textContent ($ "phase")) (str "Count-in…" (when (.-transpose ph) (str " " (hint-text ph)))))
     (later! (* 1000 (+ 0.2 (* count-in spb)))
             (fn []
               (swap! S assoc :phase :play :t0 (now))
-              (set! (.-textContent ($ "phase")) (str "Play — ♩ = " (.-tempo ph) ", without stopping"))
+              (set! (.-textContent ($ "phase")) (str "Play — ♩ = " (.-tempo ph) ", without stopping" (when (.-transpose ph) (str " — " (hint-text ph)))))
+              (render!)
               (when (.-checked ($ "click"))
                 (let [c (ac) s (.-currentTime c)]
                   (dotimes [i (js/Math.ceil total)] (click! (+ s (* i spb)) (zero? (mod (- i (.-pickup (:mat @S))) qpb))))))))
@@ -400,6 +418,7 @@ window.addEventListener("DOMContentLoaded", function () {
 (set! (.-onclick ($ "simulate")) simulate!)
 (set! (.-onclick ($ "start")) start!)
 (set! (.-onclick ($ "stop")) stop!)
+(set! (.-onchange ($ "subst")) render!)
 (set! (.-onchange ($ "input")) (fn [] (when (not= "mic" (.-value ($ "input"))) (mic-off!))))
 (load-file!)
 (-> (.-verovio K) (.then (fn [v] (swap! S assoc :vrv v) (render!))) (.catch (fn [e] (status! (str "Score: " (.-message e))))))
@@ -409,7 +428,7 @@ window.addEventListener("DOMContentLoaded", function () {
            ;; (the events as EDN: keywords stay keywords, :phase/end and not "end")
            :events (fn [] (pr-str @EVENTS))
            :results (fn [] (clj->js (:results @S)))
-           :ex (fn [] (ex)) :mat (fn [] (:mat @S)) :evs (fn [] (:evs @S))
+           :ex (fn [] (ex)) :mat (fn [] (:mat @S)) :evs (fn [] (:evs @S)) :mei (fn [] @MEI)
            :feed (fn [notes] (swap! S assoc :phase :play :t0 0 :played (vec (map (fn [n] {:t (.-t n) :midi (.-midi n)}) (array-seq notes)))) (judge! (first (plays)) (.indexOf (.-phases (ex)) (first (plays)))) (swap! S assoc :phase :done))})
 (set! (.-kairoticReady js/window) true)
 </script>

@@ -8,6 +8,7 @@
 // Pure: no page, no clock. The chorale corpus (studies/_shared/chorales/phrases.json, CC BY-NC-SA) is passed in.
 
 import * as X from "./export.mjs";
+import { harmony, FAMILIES, read as readChord, write as writeChord, pcOf } from "./chords.mjs";
 
 // ── names, intervals, transposition ──
 const LETTERS = "CDEFGAB", WHITE = [0, 2, 4, 5, 7, 9, 11];
@@ -23,11 +24,14 @@ export const midiOf = (nm) => { const p = parseName(nm); return 12 * (p.oct + 1)
 /** The diatonic step of a name (C4 = 28): what a staff counts. */
 export const stepOf = (nm) => { const p = parseName(nm); return p.oct * 7 + p.i; };
 
-const QUALITIES = { P1: [0, 0], m2: [1, 1], M2: [1, 2], A2: [1, 3], m3: [2, 3], M3: [2, 4], d4: [3, 4], P4: [3, 5], A4: [3, 6],
-                    d5: [4, 6], P5: [4, 7], A5: [4, 8], m6: [5, 8], M6: [5, 9], m7: [6, 10], M7: [6, 11], P8: [7, 12] };
+const QUALITIES = { P1: [0, 0], A1: [0, 1], d2: [1, 0], m2: [1, 1], M2: [1, 2], A2: [1, 3], d3: [2, 2], m3: [2, 3], M3: [2, 4], A3: [2, 5],
+                    d4: [3, 4], P4: [3, 5], A4: [3, 6], d5: [4, 6], P5: [4, 7], A5: [4, 8], d6: [5, 7], m6: [5, 8], M6: [5, 9], A6: [5, 10],
+                    d7: [6, 9], m7: [6, 10], M7: [6, 11], A7: [6, 12], d8: [7, 11], P8: [7, 12],
+                    m9: [8, 13], M9: [8, 14], A9: [8, 15], P11: [10, 17], A11: [10, 18], m13: [12, 20], M13: [12, 21] };
+export { QUALITIES };
 /** An interval as written ("M2", "-M2", "P5", "-P8") → {steps, semis}, signed. */
 export function interval(s) {
-  const m = /^([+-]?)([PMmAd]\d)$/.exec(String(s).trim());
+  const m = /^([+-]?)([PMmAd]\d{1,2})$/.exec(String(s).trim());
   if (!m || !QUALITIES[m[2]]) throw new Error(`an interval "${s}" (P1 m2 M2 m3 M3 P4 A4 d5 P5 m6 M6 m7 M7 P8, with - for down)`);
   const k = m[1] === "-" ? -1 : 1, [steps, semis] = QUALITIES[m[2]];
   return { steps: k * steps, semis: k * semis };
@@ -58,12 +62,44 @@ export function ledgers(nm, clef) {
   return p >= 10 ? Math.floor((p - 8) / 2) : p <= -2 ? Math.floor(-p / 2) : 0;
 }
 
+/** Transposing by changing the clef: the clef in which the notes, where they sit, read as the notes an interval
+ *  away — and how many octaves the reading is off (0: as it is; 1: play it an octave higher than it reads).
+ *  → {clef, octave} or null (no clef of these does it). */
+export const SUBSTITUTES = ["G2", "G1", "C1", "C2", "C3", "C4", "C5", "F3", "F4", "F5"];
+export function substitute(clef, iv) {
+  const I = typeof iv === "string" ? interval(iv) : iv;
+  const anchor = (c) => { const { shape, line, dis } = X.clefParts(c); return stepOf(CLEF_REF[shape]) - (dis ? 7 : 0) - 2 * (line - 1); };
+  const want = anchor(clef) + I.steps; // where the new clef's bottom line must be, up to octaves
+  for (const c of SUBSTITUTES) {
+    const d = want - anchor(c);
+    if (d % 7 === 0 && X.clefParts(c).shape + X.clefParts(c).line !== X.clefParts(clef).shape + X.clefParts(clef).line) return { clef: c, octave: d / 7 };
+  }
+  return null;
+}
+const CLEF_NAMES = { G2: "treble", G1: "French violin", C1: "soprano", C2: "mezzo-soprano", C3: "alto", C4: "tenor", C5: "baritone (C)", F3: "baritone", F4: "bass", F5: "sub-bass" };
+const IV_NAMES = { m2: "a minor 2nd", M2: "a major 2nd", m3: "a minor 3rd", M3: "a major 3rd", P4: "a 4th", A4: "an augmented 4th", d5: "a diminished 5th", P5: "a 5th", m6: "a minor 6th", M6: "a major 6th", m7: "a minor 7th", M7: "a major 7th", P8: "an octave" };
+/** How to read a transposition, staff by staff: [{voice, clef, by: {clef, octave}, name}] and the key to think in. */
+export function transposeHint(ex, mat, phase, instruments) {
+  const t = String(phase.transpose).replace(/^\+/, ""), I = interval(t), down = t.startsWith("-");
+  const ins = instruments[ex.instrument], voices = shownVoices(ex), clefs = clefsOf(ex, ins);
+  const staves = voices.map((v, k) => {
+    const c = clefs[k] === "G" ? "G2" : clefs[k] === "F" ? "F4" : clefs[k], by = substitute(c, I);
+    return { voice: v, clef: c, by, name: by && CLEF_NAMES[by.clef] };
+  });
+  const key = transposeKey(mat.written, I);
+  return { interval: t, words: `${down ? "down" : "up"} ${IV_NAMES[t.replace(/^-/, "")] || t}`, staves, key: `${X.plain(key.tonic)} ${key.mode || "major"}`, fifths: X.fifthsOf(key) };
+}
+function clefsOf(ex, ins) {
+  const voices = shownVoices(ex);
+  return (ex.show && ex.show.clefs) || voices.map((v) => (ins.clefs.length > 1 && ["tenor", "bass"].includes(v) ? ins.clefs[1] : ins.clefs[0]));
+}
+
 // ── the instruments and the exercise ──
 export const VOICES = ["soprano", "alto", "tenor", "bass"];
-const TOP_KEYS = ["id", "title", "premises", "course", "instrument", "material", "show", "answer", "structural", "phases", "rubric", "tests"];
+const TOP_KEYS = ["id", "title", "premises", "level", "instrument", "material", "show", "answer", "structural", "phases", "rubric", "tests"];
 const ASKS = ["key", "meter", "cadence"];
-const CHECKS = { voices: 1, meter: 1, "accidentals-max": 1, phrases: 1, "ledger-max": 1, quarters: 2, shortest: 1, "in-range": 0 };
-const RECIPE_KEYS = ["tempo", "jitter", "stops", "beats", "wrong", "skip-bars", "octave-slips"];
+const CHECKS = { voices: 1, meter: 1, "accidentals-max": 1, phrases: 1, "ledger-max": 1, quarters: 2, shortest: 1, "in-range": 0, families: 1, "chords-max": 1, "transposed-accidentals-max": 1, substitutes: 0 };
+const RECIPE_KEYS = ["tempo", "jitter", "stops", "beats", "wrong", "skip-bars", "octave-slips", "octaves", "drop"];
 const OPS = { ">": (a, b) => a > b, ">=": (a, b) => a >= b, "<": (a, b) => a < b, "<=": (a, b) => a <= b };
 export const COMPONENTS = ["total", "pulse", "structural", "surface"];
 
@@ -79,7 +115,12 @@ export function problems(ex, instruments) {
   if (ex.material && m.source !== "chorales") bad(`:material :source :${m.source}: the only source so far is :chorales`);
   if (m.phrases !== undefined && !(Number.isInteger(m.phrases) && m.phrases >= 1 && m.phrases <= 6)) bad(":material :phrases is 1 to 6");
   if (m.quarters !== undefined && !(Array.isArray(m.quarters) && m.quarters.length === 2 && m.quarters[0] <= m.quarters[1])) bad(":material :quarters is [fewest most]");
-  for (const k of Object.keys(m)) if (!["source", "phrases", "meter", "meters", "accidentals-max", "quarters", "shortest", "written"].includes(k)) bad(`:material: an unknown :${k} (:source :phrases :meter :meters :accidentals-max :quarters :shortest :written)`);
+  for (const k of Object.keys(m)) if (!["source", "phrases", "meter", "meters", "accidentals-max", "quarters", "shortest", "written", "chords", "transposed-accidentals-max"].includes(k)) bad(`:material: an unknown :${k} (:source :phrases :meter :meters :accidentals-max :transposed-accidentals-max :quarters :shortest :written :chords)`);
+  if (m.chords) {
+    for (const k of Object.keys(m.chords)) if (!["every", "families"].includes(k)) bad(`:material :chords: an unknown :${k} (:every :families)`);
+    for (const f of m.chords.families || []) if (!FAMILIES.includes(f)) bad(`:material :chords :families: :${f} (${FAMILIES.map((x) => ":" + x).join(" ")})`);
+  }
+  if (((ex.show && ex.show.chords) || (ex.answer && ex.answer.chords) || (ex.structural || []).includes("chords")) && !m.chords) bad("chords shown, expected or in the frame, but no :material :chords to make them");
   const voices = shownVoices(ex);
   for (const v of voices) if (!VOICES.includes(v)) bad(`a voice :${v} (${VOICES.map((x) => ":" + x).join(" ")})`);
   const clefs = ex.show && ex.show.clefs;
@@ -88,13 +129,15 @@ export function problems(ex, instruments) {
     else for (const c of clefs) { try { X.clefParts(c); } catch (e) { bad(`:show :clefs: ${e.message}`); } }
   }
   for (const v of (ex.answer && ex.answer.play) || []) if (!VOICES.includes(v)) bad(`:answer :play: a voice :${v}`);
-  if (ins && !ins.poly && ((ex.answer && ex.answer.play) || voices).length > 1) bad(`a ${ins.name} plays one line: :answer :play one voice`);
-  for (const v of ex.structural || []) if (!VOICES.includes(v)) bad(`:structural: a voice :${v}`);
+  if (ins && !ins.poly && (((ex.answer && ex.answer.play) || voices).length > 1 || (ex.answer && ex.answer.chords))) bad(`a ${ins.name} plays one line: :answer :play one voice, no chords`);
+  for (const v of ex.structural || []) if (!VOICES.includes(v) && v !== "chords") bad(`:structural: a voice :${v} (or :chords)`);
   const phases = Array.isArray(ex.phases) ? ex.phases : [];
   if (ex.phases !== undefined && !phases.some((p) => p.phase === "play")) bad(":phases needs a :play phase");
   for (const p of phases) {
     if (!["read", "play"].includes(p.phase)) bad(`a phase :${p.phase} (:read :play)`);
     if (p.phase === "play" && !(p.tempo > 0)) bad(":play needs a :tempo (crotchets a minute)");
+    if (p.transpose !== undefined) { try { interval(String(p.transpose).replace(/^\+/, "")); } catch (e) { bad(`:transpose: ${e.message}`); } }
+    for (const k of Object.keys(p)) if (!["phase", "seconds", "ask", "tempo", "count-in", "transpose"].includes(k)) bad(`a phase: an unknown :${k} (:phase :seconds :ask :tempo :count-in :transpose)`);
     for (const a of p.ask || []) if (!ASKS.includes(a)) bad(`:ask :${a} (${ASKS.map((x) => ":" + x).join(" ")})`);
   }
   const r = ex.rubric || {};
@@ -126,6 +169,37 @@ export function parseExpect(e) {
   return { error: `${show(e)}: [:a :> :b], [:a :pulse :< :b] or [:a :total :>= 0.97]` };
 }
 export const holds = (op, a, b) => OPS[op](a, b);
+
+// ── levels ──
+const clefId = (c) => { const { shape, line, dis } = X.clefParts(c); return dis ? "G8" : shape + line; };
+/** An exercise with what its level gives the material it does not say (the keys read, the shortest note). */
+export function withLevel(ex, levels) {
+  const L = levels && levels[ex.level];
+  if (!L || !ex.material) return ex;
+  const m = { ...ex.material };
+  for (const k of ["accidentals-max", "transposed-accidentals-max", "shortest"]) if (m[k] === undefined && L[k] !== undefined) m[k] = L[k];
+  return { ...ex, material: m };
+}
+/** What an exercise asks beyond its level, as sentences (none: it is within it). */
+export function beyondLevel(ex, levels, instruments) {
+  const out = [], L = levels && levels[ex.level];
+  if (ex.level === undefined) return ["no :level"];
+  if (!L) return [`no level :${ex.level} (${Object.keys(levels || {}).map((k) => ":" + k).join(" ")})`];
+  const name = `${L.subject}, ${L.course}`, m = ex.material || {};
+  const voices = ((ex.answer && ex.answer.play) || shownVoices(ex)).length;
+  if (L["voices-max"] !== undefined && voices > L["voices-max"]) out.push(`${voices} voices read at once: ${name} reads ${L["voices-max"]} at most`);
+  for (const k of ["accidentals-max", "transposed-accidentals-max"]) if (m[k] !== undefined && L[k] !== undefined && m[k] > L[k]) out.push(`:${k} ${m[k]}: ${name} goes to ${L[k]}`);
+  if (m.shortest !== undefined && L.shortest !== undefined && m.shortest < L.shortest) out.push(`notes as short as ${m.shortest} crotchets: ${name} goes down to ${L.shortest}`);
+  const ins = instruments && instruments[ex.instrument];
+  const clefs = ins ? clefsOf(ex, ins) : (ex.show && ex.show.clefs) || [];
+  for (const c of clefs) if (L.clefs && !L.clefs.map(clefId).includes(clefId(c))) out.push(`the clef ${c}: ${name} reads ${L.clefs.join(" ")}`);
+  for (const p of ex.phases || []) {
+    if (p.transpose !== undefined && !(L.transpose || []).includes(String(p.transpose).replace(/^\+/, ""))) out.push(`a transposition by ${p.transpose}: ${name} transposes by ${(L.transpose || []).join(" ") || "nothing yet"}`);
+    if (p.phase === "play" && L.tempo && (p.tempo < L.tempo[0] || p.tempo > L.tempo[1])) out.push(`♩ = ${p.tempo}: ${name} plays between ${L.tempo[0]} and ${L.tempo[1]}`);
+  }
+  for (const f of (m.chords && (m.chords.families || FAMILIES)) || []) if (!(L.chords || []).includes(f)) out.push(`chords of the family :${f}: ${name} reads ${(L.chords || []).map((x) => ":" + x).join(" ") || "none"}`);
+  return out;
+}
 
 /** The voices an exercise shows. */
 export const shownVoices = (ex) => (ex.show && ex.show.voices) || (ex.answer && ex.answer.play) || VOICES;
@@ -165,6 +239,8 @@ function drawable(ex, corpus, instruments) {
     const ks = keysFor(p0.key, ins);
     const fifths = X.fifthsOf(m.written ? ks.written : ks.sounding);
     if (m["accidentals-max"] !== undefined && Math.abs(fifths) > m["accidentals-max"]) continue;
+    // (and the keys the play phases transpose into)
+    if (m["transposed-accidentals-max"] !== undefined && (ex.phases || []).some((p) => p.transpose && Math.abs(X.fifthsOf(transposeKey(ks.written, interval(String(p.transpose).replace(/^\+/, ""))))) > m["transposed-accidentals-max"])) continue;
     for (let s = 0; s + n <= ps.length; s++) {
       const run = ps.slice(s, s + n);
       // (every voice there from the start of each phrase, and a strong beat in it)
@@ -175,7 +251,12 @@ function drawable(ex, corpus, instruments) {
         if (run.some((p) => voices.some((v) => p.lines[v].some(([, mi]) => mi - sounds.semis < lo || mi - sounds.semis > hi)))) continue;
       }
       if (m.shortest && run.some((p) => voices.some((v) => p.lines[v].some(([, , d]) => d < m.shortest - 1e-9)))) continue;
-      if (m.quarters && (() => { const q = layOut(ex, run, instruments).quarters; return q < m.quarters[0] || q > m.quarters[1]; })()) continue;
+      if (m.quarters || m.chords) {
+        const lo = layOut(ex, run, instruments);
+        if (m.quarters && (lo.quarters < m.quarters[0] || lo.quarters > m.quarters[1])) continue;
+        // (with chords: every chord the four voices make, sampled as asked, one the exercise allows)
+        if (m.chords && lo.harmony.some((h) => !h.chord || !(m.chords.families || FAMILIES).includes(h.chord.kind))) continue;
+      }
       out.push(run);
     }
   }
@@ -196,7 +277,8 @@ export function material(ex, seed, corpus, instruments) {
 export function layOut(ex, run, instruments) {
   const ins = instruments[ex.instrument], p0 = run[0], qpb = QPB[p0.meter];
   const sounds = interval(ins.sounds || "P1"), toWritten = invert(sounds);
-  const voices = shownVoices(ex), out = Object.fromEntries(voices.map((v) => [v, []]));
+  // (all four voices, whatever is shown: the chords are the four voices' harmony)
+  const voices = VOICES.filter((v) => run.every((p) => p.lines[v] && p.lines[v].length)), out = Object.fromEntries(voices.map((v) => [v, []]));
   const firstStrong = (p) => p.strong.indexOf(true);
   const pickup = firstStrong(p0) % qpb;
   let start = 0; const starts = [];
@@ -214,39 +296,72 @@ export function layOut(ex, run, instruments) {
   });
   const quarters = Math.max(...voices.map((v) => { const l = out[v][out[v].length - 1]; return l.onset + l.dur; }));
   const ks = keysFor(p0.key, ins), last = run[run.length - 1];
-  return { phrases: run.map((p) => p.id), chorale: p0.chorale, title: p0.title, bwv: p0.bwv, meter: p0.meter, quartersPerBar: qpb,
-           pickup, key: ks.sounding, written: ks.written, voices: out, quarters, phraseStarts: starts, cadence: last.cadence, lastKey: last.keys[last.keys.length - 1] };
+  const mat = { phrases: run.map((p) => p.id), chorale: p0.chorale, title: p0.title, bwv: p0.bwv, meter: p0.meter, quartersPerBar: qpb,
+               pickup, key: ks.sounding, written: ks.written, voices: out, quarters, phraseStarts: starts, cadence: last.cadence, lastKey: last.keys[last.keys.length - 1] };
+  // the chord symbols, sounding (the player of a transposing instrument reads them transposed: chordsWritten)
+  if (ex.material && ex.material.chords) mat.harmony = harmony(mat, ex.material.chords.every || 1);
+  return mat;
 }
 
 // ── what it shows, what it expects, what it asks ──
 /** The MEI of the material as the player reads it: one staff a voice shown, in the exercise's clefs (or the
  *  instrument's), written for the instrument. */
-export function meiOf(ex, mat, instruments) {
+export function meiOf(ex, mat, instruments, { substitute: by } = {}) {
   const ins = instruments[ex.instrument], voices = shownVoices(ex);
-  const clefs = (ex.show && ex.show.clefs) || voices.map((v) => (ins.clefs.length > 1 && ["tenor", "bass"].includes(v) ? ins.clefs[1] : ins.clefs[0]));
+  let clefs = clefsOf(ex, ins), key = mat.written, moved = (nm) => nm;
+  // (read in the substitute clefs: the notes transposed and moved by the octaves the reading is off, so that they sit
+  // where they sat, under the new clefs and the new key signature)
+  const hint = by ? transposeHint(ex, mat, by, instruments) : null;
+  if (hint) {
+    clefs = hint.staves.map((s) => (s.by ? s.by.clef : s.clef));
+    key = transposeKey(mat.written, interval(hint.interval));
+  }
   const U = 4; // a unit is a semiquaver
   const vs = voices.map((v, k) => {
     const notes = []; let at = 0;
+    if (hint) { const s = hint.staves[k], I = interval(hint.interval), o = s.by ? s.by.octave : 0; moved = (nm) => transpose(transpose(nm, I), { steps: -7 * o, semis: -12 * o }); }
     for (const n of mat.voices[v]) {
       if (n.onset > at) notes.push({ name: null, units: Math.round((n.onset - at) * U) });
-      notes.push({ name: n.written, units: Math.round(n.dur * U) });
+      notes.push({ name: moved(n.written), units: Math.round(n.dur * U) });
       at = n.onset + n.dur;
     }
     return { label: v[0].toUpperCase() + v.slice(1), clef: clefs[k], notes };
   });
   const [count, unit] = mat.meter.split("/").map(Number);
-  return X.exportMei({ title: ex.title || ex.id, source: "Kairotic Study 81 · Exercises", key: mat.written, voices: vs,
+  // the chord symbols above the top staff, written for the instrument as its notes are
+  const toWritten = invert(interval(ins.sounds || "P1"));
+  const chords = ex.show && ex.show.chords && mat.harmony ? mat.harmony.filter((h) => h.symbol).map((h) => ({ unit: h.beat * U, text: transposeSymbol(h.symbol, toWritten) })) : [];
+  return X.exportMei({ title: ex.title || ex.id, source: "Kairotic Study 81 · Exercises", key, voices: vs, chords,
                        unitDen: 16, unitsPerBar: mat.quartersPerBar * U, meter: [count, unit],
                        pickup: mat.pickup * U, root: { exercise: ex.id, chorale: mat.chorale, phrases: mat.phrases } }).mei;
 }
 
-/** The notes expected to sound, in quarters from the start: {beat, dur, midi, voice, structural}. Structural: a note
- *  of a structural voice struck on a quarter; the rest (the inner voices, the quavers between) is the surface. */
-export function expected(ex, mat) {
+/** A chord symbol moved by an interval, spelled by it ("G7/B" up a major 2nd is "A7/C#"). */
+export function transposeSymbol(sym, iv) {
+  const ch = readChord(sym), I = typeof iv === "string" ? interval(iv) : iv;
+  if (!I.steps && !I.semis) return sym;
+  const mv = (n) => transpose(n, I);
+  return writeChord({ ...ch, root: mv(ch.root), bass: mv(ch.bass), notes: ch.notes.map(mv) });
+}
+
+/** The notes expected to sound, in quarters from the start: {beat, dur, midi, voice, structural, pc?}. Structural: a
+ *  note of a structural voice struck on a quarter; the rest (the inner voices, the quavers between) is the surface.
+ *  With :answer {:chords true}, each chord's notes too, in any octave and any voicing (pc: the pitch class is what
+ *  counts; voice "chords"), its bass structural when :structural has :chords. */
+export function expected(ex, mat, phase) {
   const play = (ex.answer && ex.answer.play) || shownVoices(ex), frame = ex.structural || ["soprano", "bass"];
   const evs = [];
   for (const v of play) for (const n of mat.voices[v]) evs.push({ beat: n.onset, dur: n.dur, midi: n.midi, voice: v,
                                                                   structural: frame.includes(v) && Math.abs(n.onset - Math.round(n.onset)) < 1e-9 });
+  if (ex.answer && ex.answer.chords && mat.harmony)
+    for (const h of mat.harmony) {
+      if (!h.chord) continue;
+      // (made for the left hand, in the octave below middle C: any other octave counts the same)
+      for (const nm of h.chord.notes) evs.push({ beat: h.beat, dur: h.dur, midi: 48 + pcOf(nm), voice: "chords", pc: true,
+                                                 structural: frame.includes("chords") && nm === h.chord.bass });
+    }
+  // a play phase that transposes: everything expected moved by its interval
+  if (phase && phase.transpose) { const d = interval(String(phase.transpose).replace(/^\+/, "")).semis; for (const e of evs) e.midi += d; }
   return evs.sort((a, b) => a.beat - b.beat || b.midi - a.midi);
 }
 

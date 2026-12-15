@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- **Study 81 · Exercises: chord symbols, transposing by changing the clef, levels** (#613, points 2, 4 and 5).
+  `chords.mjs` reads and writes chord symbols (spelled by their intervals; `Cmaj7`/`CΔ7`, `Cm7b5`/`Cø`, `C°7`,
+  `C7(b9)`, `C/E`…), both ways to a bass and its figures (`figures`, `fromFigures`), identifies chords from notes and
+  derives a chorale's chords from its four voices; the studies' export writes them as `<harm>` above the staff
+  (`chords` in `exportMei`, the copies synced). An exercise can show a melody with its symbols and expect the chords
+  in any voicing (`:answer {:chords true}`; the judge counts a chord's note in any octave). A play phase can
+  transpose (`:transpose "M2"`): `substitute` finds the clef each staff reads in and the octaves the reading is off,
+  `transposeHint` says it with the key to think in, the page can show the score in those clefs. `levels.edn`: what
+  each course reads (5th and 6th year of Repentización, Piano funcional, sight-reading for melodic instruments);
+  `withLevel` fills the material, `beyondLevel` says what an exercise asks beyond it. Two new exercises: a chorale
+  melody with its chord symbols (Piano funcional) and the outer voices played as written and a major 2nd up. The
+  chorale in the old clefs moves to the 6th year (four voices and the tenor clef, as the table has it).
 - **Study 71 · blind: the solo deck; Study 76: `tools/line-shapes.mjs`** (#353, the maintainer's criterion: each voice
   a line with musical sense of its own). `deck-solo` (seed 619): 30 trials, 10 a voice, the bass, the alto or the tenor
   alone, ours (main) against Bach's on one phrase, with their eighths, and 9 Bach–Bach controls one voice each — a line

@@ -4,7 +4,7 @@
 {:id "sight/clarinet-soprano"
  :title "A chorale melody at sight, clarinet in B♭"
  :premises "Sight-reading for clarinet in B♭, an early year: the soprano of one of Bach's chorales, written for the clarinet (a major 2nd above where it sounds), keys of up to one sharp or flat as written, two phrases in 4/4 or 3/4, no note shorter than a quaver, within the comfortable written range. Twenty seconds to look at it (which key, which meter), then play it at crotchet = 72 without stopping; the microphone hears it. A few wrong notes matter less than stopping."
- :course {:subject "Lectura a primera vista" :level "EP 1–2"}
+ :level :ep12-lectura
  :instrument :clarinet
  :material {:source :chorales :phrases 2 :meters ["4/4" "3/4"] :accidentals-max 1 :written true :quarters [10 40] :shortest 0.5}
  :show {:voices [:soprano]}

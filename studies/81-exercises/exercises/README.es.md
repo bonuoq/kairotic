@@ -24,6 +24,21 @@ el archivo y sus pruebas, igual que se escriben los tests de la app y de los est
 
 Las claves, las pruebas, las recetas y cómo se juzga una lectura: [README.md](README.md).
 
+## Cifrado americano, transporte y niveles
+
+- **Cifrado americano** (`kairotic/chords.mjs`): se lee y se escribe (`Cmaj7`, `Cm7b5`, `C°7`, `C7(b9)`, `C/E`…),
+  deletreado por sus intervalos, y va y vuelve al formato de los motores: `figures` (acorde → cifras sobre el bajo,
+  abreviadas como en el continuo) y `fromFigures` (nota del bajo cifrada en una tonalidad → acorde). Las cifras del
+  coral salen de sus cuatro voces (`harmony`) y van al MEI como `<harm>`.
+- **Transporte por cambio de clave:** una fase de tocar puede transportar (`:transpose "M2"`). Para cada pentagrama,
+  `substitute` da la clave en que las notas, donde están, se leen transportadas, y cuántas octavas se desvía la
+  lectura (2.ª mayor alta: el pentagrama de sol en clave de do en 3.ª, una octava arriba; el de fa en do en 2.ª, una
+  octava abajo); la página puede mostrar la partitura en esas claves y con esa armadura.
+- **Niveles** (`levels.edn`): qué lee cada curso (voces, armaduras, tonalidades de transporte, la nota más breve,
+  claves, intervalos de transporte, familias de acordes, tempos), según los temarios de los conservatorios (EP; cada
+  comunidad y centro los adapta). Un ejercicio nombra su nivel; el nivel completa su material y el ejercicio no
+  puede pedir más (las pruebas lo comprueban).
+
 ## Hacia el plan (#614)
 
 El ejercicio es el caso lineal del **plan** de la discusión [#614](https://github.com/bonuoq/kairotic/discussions/614):
