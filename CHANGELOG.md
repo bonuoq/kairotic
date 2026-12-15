@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Study 71: the bass's versus deck can be heard whole** (#353). Each side of `deck-versus-bass.json` keeps its four
+  voices (`whole`), merged into the deck as drawn (seed 626, the same bass lines, its date kept, so the answers already
+  given still count); the page's "hear all four voices" box plays and draws both sides harmonized, and each answer
+  records whether it was heard whole. `deck-continuo.mjs` keeps `whole` on the versus-bass set; a kernel test.
 - **Study 71: `deck-versus-bass.json`, a versus deck of the bass alone; `tools/versus-beats.mjs`. Study 76:
   `tools/chromatic.mjs`** (#353; step 2 for the deck, step 5 for the counts). The deck (`deck-continuo.mjs`, set
   `versus-bass`, seed 626): 30 phrases, each by main with #623's tilt at 0 and by main, the bass's line only, none heard

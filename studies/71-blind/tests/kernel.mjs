@@ -138,6 +138,9 @@ export async function run() {
   is(`the bass's versus deck: ${VB.trials.length} pairs (${VB.versus.join(" against ")}), each side the bass's line only, each phrase once and none heard in deck-heard, deck-versus or deck-solo`,
      VB.solo === "bass" && VB.trials.length >= 30 && VB.trials.every((t) => t.kind === "versus" && Object.keys(t.a.lines).join() === "bass" && Object.keys(t.b.lines).join() === "bass" && !seenB.has(t.phrase)) &&
      new Set(VB.trials.map((t) => t.phrase)).size === VB.trials.length && Bl.soundOf(VB.trials[0].a).every((n) => n.voice === "bass"));
+  is("... each side keeps its four voices as whole, its bass the line heard alone",
+     VB.trials.every((t) => [t.a, t.b].every((x) => x.whole && Object.keys(x.whole).length === 4 && JSON.stringify(x.whole.bass) === JSON.stringify(x.lines.bass))) &&
+     new Set(Bl.soundOf({ ...VB.trials[0].a, lines: VB.trials[0].a.whole }).map((n) => n.voice)).size === 4);
   // the generator's first value (#353): over seeds 0–999, uniform (each tenth 70–130 of 1000) and unrelated from one seed
   // to the next (it rises about half the time) — a per-phrase seed, rng(seed + i), no longer opens every phrase alike
   { const first = Array.from({ length: 1000 }, (_, s) => Bl.rng(s)()), tenths = Array(10).fill(0); first.forEach((v) => tenths[Math.floor(v * 10)]++);
