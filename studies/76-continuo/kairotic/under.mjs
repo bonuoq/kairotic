@@ -271,7 +271,7 @@ export const UNDER_HALFWAY = { chord: 0.676, kind: 1.1, vertical: 0.201, dissona
 export function underBridge({ soprano, key, strong = [], fermata = null, costs = null, continuo = null, weights = {}, variant = "all", temp = 1, min = 3, range = UNDER_RANGE, keysAt = null, bassAt = null, meter = null, learn = false, outer = undefined }) {
   const V = typeof variant === "string" ? UNDER_VARIANTS.find((v) => v.name === variant) || UNDER_VARIANTS[0] : variant;
   const W = { chord: 0.7, vertical: 0.5, motion: 0.5, move: 1.2, held: 1, end: 1, endChord: 1, keys: 1, start: 1, functions: 3, sameChord: 0.7, leading: 2, economy: 1,
-              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, beat: 1, follow: 0, endCue: 2, cadenceTable: 0, mstep: 0, third: 0, wide: 0, par36: 0, sevHeld: 0, sevStepW: 0, sevStepS: 0, sevFree: 0, sevSopRes: 0, sevSopFree: 0, tilt: 0, height0: 0, height1: 0, height2: 0, height3: 0, height4: 0, height5: 0, height6: 0, ...weights };
+              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, beat: 1, follow: 0, endCue: 2, cadenceTable: 0, mstep: 0, third: 0, wide: 0, par36: 0, sevHeld: 0, sevStepW: 0, sevStepS: 0, sevFree: 0, sevSopRes: 0, sevSopFree: 0, tilt: 0, closeV: 0, closeI: 0, height0: 0, height1: 0, height2: 0, height3: 0, height4: 0, height5: 0, height6: 0, ...weights };
   if (V.functions === 0) { W.functions = 0; W.resolve = 0; }
   if (V.economy === 0) W.economy = 0;
   const tables = costs || UNDER_TABLES;
@@ -346,7 +346,7 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
   let REC = null;
   const SEV = learn || !!(W.sevHeld || W.sevStepW || W.sevStepS || W.sevFree || W.sevSopRes || W.sevSopFree);
   const HEIGHT = learn || [0, 1, 2, 3, 4, 5, 6].some((i) => W["height" + i]);
-  const TILT = learn || W.tilt;
+  const TILT = learn || W.tilt, CLOSE = learn || W.closeV || W.closeI;
   const ac = (k, f) => { if (REC) REC[k] = (REC[k] || 0) + f; return W[k] * f; };
   const fer = Array.from({ length: n }, (_, t) => (fermata ? !!fermata[t] : t === n - 1));
   // the local keys: the chorale's and those Bach goes to from it (KEY_MOVES), or the chorale's alone
@@ -433,6 +433,10 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
           // and −2 in the last, so the phrase's mean is left to the bands — as Bach's comes down to the cadence: 2.3
           // semitones under its phrase's mean in the last third, ours level without it)
           if (TILT) u += ac("tilt", (Math.floor((3 * t) / n) >= 2 ? -2 : 1) * ((b - 48) / 12));
+          // (the close's own register: the last quarter's bass on its key's tonic, the one before on its key's 5th, each
+          // weighed by its height — Bach's V sits low enough that a I a 4th above it is not the phrase's top)
+          if (CLOSE && t === n - 1 && mod(b, 12) === tonicPc(KEYS[ki].key)) u += ac("closeI", (b - 48) / 12);
+          if (CLOSE && t === n - 2 && mod(b, 12) === mod(tonicPc(KEYS[ki].key) + 7, 12)) u += ac("closeV", (b - 48) / 12);
           if (W.position && POS[mode][tenth(t)]) u += ac("position", POS[mode][tenth(t)](`${inv.bassRel}|${inv.figure}`));
           if (W.applied && ch.fnHome && ch.fnHome.fn === "A") u += ac("applied", BA ? BA(ch.fnHome, inv.kind, inv.figure) : APPLIED(inv.figure));
           // (a secondary dominant inverted where the soprano leaves its leading tone to the bass, as Bach inverts two in
