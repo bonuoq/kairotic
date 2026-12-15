@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Study 71 · blind: the solo deck; Study 76: `tools/line-shapes.mjs`** (#353, the maintainer's criterion: each voice
+  a line with musical sense of its own). `deck-solo` (seed 619): 30 trials, 10 a voice, the bass, the alto or the tenor
+  alone, ours (main) against Bach's on one phrase, with their eighths, and 9 Bach–Bach controls one voice each — a line
+  that has sense of its own stands without the others. `line-shapes.mjs` measures a line as a line, ours against his on
+  the held-out phrases: runs in one direction and turns, where the highest and lowest notes fall and whether each is
+  reached once, the range, leaps followed by a step back, and sequences of the line's own.
+
 - **@kairotic/rules 0.44.0: bach-4 1.20.0, `seconds` reads the wished chord** (#353; step 4). When figures are a wish
   (`figuresWeight`, the continuo), no figure is asked, so `seconds` refused the wished 6/5's 7th (its 5th over the
   bass) against its 6th as a bare second: 14 of 32 dropped held 7ths, all on a 6/5. A 2nd or 7th between two upper voices
