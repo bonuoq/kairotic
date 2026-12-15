@@ -7,6 +7,13 @@
   2nds, tritone leaps and leaps of a 5th or more, a lower voice held over the V outside its triad, eighths (alone and
   together) and unisons; unisons over the whole phrase; and the formula, the last three quarters' bass as degrees of the
   final key and their chords, the commonest of each side by side.
+- **Study 83 · plan: the time of execution** (#614). A plan is EDN: states, and the transitions that leave them in a
+  vector (`{:when … :to … :do …}`); events namespaced; the state's `:choose` (Study 80's chooser) or the first that
+  holds; the events of one moment one step. `plan.mjs` (`problems`, `machine`, `fromStrategies`, `fromExercise`); two
+  plans, Study 80's duet (the same answers on Study 78's streams) and Study 81's transposing exercise with a branch.
+  Study 78's ear says `:ear/phrase-end` and `:ear/key-change` (Study 80's `strategies.edn` and pages follow); Study
+  81's rubric emits `:rubric/judged` at the end of a play phase.
+
 - **Study 81 · Exercises: named views, the id a keyword** (#613, #614). `:views {:score {…} :substitute {:from :score}}`
   replaces `:show`, and each phase names the view it shows (`:show :score`); the substitute clefs of a transposition are
   a view the transposing phase declares (the page's checkbox gone; a view selector to look at them between phases).

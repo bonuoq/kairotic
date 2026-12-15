@@ -89,7 +89,9 @@ The exercise is the linear case of the **plan** of discussion [#614](https://git
 - **Phases are states.** The page enters them in the order of `:phases`, each with its own data, and each one ends
   with an **event**, a map of keywords — `{:event :phase/start :phase :read :index 0}`,
   `{:event :phase/end :phase :play :index 1}` — that decides what comes next (today, the next phase). A plan's
-  `:when` will test these events with the same syntax as `strategies.edn`'s (Study 80).
+  `:when` will test these events with the same syntax as `strategies.edn`'s (Study 80). The rubric is a judge, and its
+  judgement an event too: `{:event :rubric/judged :index 1 :total … :pulse … :structural … :surface …}`. Study 83 runs
+  an exercise as a plan (`plan.mjs`'s `fromExercise`), and a phase can branch on that event.
 - **Views have names, and each phase says which it shows** (`:views {:score {…} :substitute {:from :score}}`,
   `:show :score`): the views of the plan. The substitute clefs of a transposition are a view the transposing phase
   declares, not a choice of the page. Inside each view are the keys `:show` had (`:voices`, `:clefs`, `:chords`) and

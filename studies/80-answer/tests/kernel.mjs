@@ -20,7 +20,7 @@ export async function run() {
   is("…each engine one of the engines here", file.strategies.every((s) => A.ENGINES[s.do.engine]));
 
   // ── the tests of :when ──
-  const ev = { event: "phrase-end", close: "open", density: 2.5, match: null, shape: "arch", "key-recent": { scale: "in", confidence: 0.9 } };
+  const ev = { event: "ear/phrase-end", close: "open", density: 2.5, match: null, shape: "arch", "key-recent": { scale: "in", confidence: 0.9 } };
   is("a value equal; nil absent; :any present", C.test("open", ev.close) && C.test(null, ev.match) && !C.test("any", ev.match) && C.test("any", ev.shape));
   is("[:< x] [:>= x] [:between a b] [:in …]", C.test(["<", 3], 2.5) && !C.test([">=", 3], 2.5) && C.test(["between", 2, 3], 2.5) && C.test(["in", "falling", "arch"], "arch") && !C.test(["in", "falling"], "arch"));
   is("a map goes into the event's map", C.holds({ "key-recent": { scale: "in", confidence: [">=", 0.5] } }, ev) && !C.holds({ "key-recent": { scale: "yo" } }, ev));
@@ -71,7 +71,7 @@ export async function run() {
 
   // ── the duet: every stream answered ──
   for (const st of S.STREAMS) {
-    const ans = A.duet(st.notes, listen, file), ph = E.hear(st.notes, listen).filter((e) => e.event === "phrase-end");
+    const ans = A.duet(st.notes, listen, file), ph = E.hear(st.notes, listen).filter((e) => e.event === "ear/phrase-end");
     is(`${st.name}: one answer for each phrase (${ans.length} of ${ph.length})`, ans.length === ph.length);
     is(`${st.name}: each answer after its phrase, and in the scale heard`, ans.every((a, i) => a.t > ph[i].t && a.notes.every((n) => n.t >= a.t) &&
       (a.engine === "echo" || inScale(a.notes, A.scaleOf(ph[i]["key-recent"], listen.scales)))));

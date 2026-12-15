@@ -1,0 +1,48 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 83 · plan · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../index.html" style="width:1280px;height:900px;border:0"></iframe>
+<script type="module">
+// The study's page in a frame: the duet plan drawn and run on a stream of Study 78 (the same answers as Study 80's),
+// the exercise plan run played well and as written (the branch taken), a plan edited into a problem and reloaded.
+import { readEdn, readText } from "../../75-voice/kairotic/edn.mjs";
+import * as A from "../../80-answer/kairotic/answer.mjs";
+import * as S from "../../78-listen/tests/streams.mjs";
+const results = [], errors = [];
+const is = (what, ok) => results.push([what, !!ok]);
+const frame = document.getElementById("page");
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+const w = frame.contentWindow, d = frame.contentDocument;
+w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+const wait = async (ok, ms = 30000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 50)); } return false; };
+try {
+  is("the page loads the plans and draws the first: the duet, one state, seven transitions", await wait(() => w.kairoticReady) &&
+     d.querySelectorAll("#states .state").length === 1 && d.querySelectorAll("#states .tr").length === 7 && d.getElementById("problems").textContent === "");
+  const listen = readEdn(await readText(new URL("../../78-listen/listen.edn", import.meta.url)));
+  const strategies = readEdn(await readText(new URL("../../80-answer/strategies.edn", import.meta.url)));
+  d.getElementById("stream").value = "4"; d.getElementById("run").click();
+  const theirs = A.duet(S.STREAMS[4].notes, listen, strategies).map((a) => a.strategy);
+  is(`run on ${S.STREAMS[4].name}: the same answers as Study 80's (${theirs.join(" ")})`, w.kairoticRun && JSON.stringify([...w.kairoticRun.taken]) === JSON.stringify(theirs) &&
+     d.querySelectorAll("#log tr").length === theirs.length + 1);
+  d.getElementById("plan").value = "1"; d.getElementById("plan").dispatchEvent(new w.Event("change"));
+  is("the exercise plan: five states, the initial one marked, :again a branch", await wait(() => d.querySelectorAll("#states .state").length === 5) && d.querySelector("#states .state").textContent.includes("(initial)") &&
+     [...d.querySelectorAll("#states .tr")].some((t) => t.textContent.includes(":again") && t.textContent.includes("→ :again")));
+  d.getElementById("run").click();
+  is(`played well: ${w.kairoticRun && [...w.kairoticRun.path].join(" → ")}`, w.kairoticRun && [...w.kairoticRun.path].join() === "read,play,play-2,done" && d.querySelector("#states .state.on").dataset.state === "done");
+  d.getElementById("recipe").value = "as-written"; d.getElementById("run").click();
+  is(`the transposition played as written: the branch taken (${[...w.kairoticRun.path].join(" → ")})`, [...w.kairoticRun.path].join() === "read,play,play-2,again,done" && w.kairoticRun.totals[1] < 0.6);
+  const ed = d.getElementById("edit");
+  ed.value = ed.value.replace("{:when {:event :rubric/judged} :to :done}]}\n  :done", "{:when {:event :judged} :to :nowhere}]}\n  :done"); ed.dispatchEvent(new w.Event("input"));
+  const pr = d.getElementById("problems").textContent;
+  is("an event without a namespace and a :to that is not a state, said", pr.includes("the event :judged has no namespace") && pr.includes(":to :nowhere"));
+  d.getElementById("reset").click();
+  is("the file reloaded: no problems", d.getElementById("problems").textContent === "");
+} catch (e) { errors.push(String(e.message || e)); }
+for (const e of errors) results.push(["no error: " + e, false]);
+const bad = results.filter((r) => !r[1]);
+window.kairoticResults = { total: results.length, failed: bad.map((r) => r[0]) };
+document.getElementById("out").textContent = `${results.length - bad.length} / ${results.length} passed\n\n` +
+  results.map(([w, ok]) => (ok ? "  ok   " : "  FAIL ") + w).join("\n");
+</script>

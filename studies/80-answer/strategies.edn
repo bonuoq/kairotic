@@ -10,13 +10,13 @@
 ;;   upside down in its scale) · :close (an open phrase brought home) · :line (the next line of a melody, sung)
 {:strategies
  [{:id :bring-home
-   :when {:event :phrase-end :close :open :density [:< 4]}
+   :when {:event :ear/phrase-end :close :open :density [:< 4]}
    :do {:engine :close :args {:to :tonic}}
    :weight 3
    :why "an open phrase, not fast: close it, as if the other player finished the sentence"}
 
   {:id :next-line
-   :when {:event :phrase-end :match :any}
+   :when {:event :ear/phrase-end :match :any}
    :do {:engine :line :args {:melody :haiku :next true
                              :sing ["furu ike ya" "kawazu tobikomu" "mizu no oto"]}}
    :priority 1
@@ -24,31 +24,31 @@
    :why "a line of the haiku was played: answer with the next one, sung (line after line, so it may repeat)"}
 
   {:id :mirror
-   :when {:event :phrase-end :close :closed :match nil :density [:< 3]}
+   :when {:event :ear/phrase-end :close :closed :match nil :density [:< 3]}
    :do {:engine :mirror :args {:around :last :slower 1}}
    :weight 2
    :why "a closed phrase of its own: answer with its reflection, in the same scale"}
 
   {:id :echo-low
-   :when {:event :phrase-end :density [:between 3 5] :match nil}
+   :when {:event :ear/phrase-end :density [:between 3 5] :match nil}
    :do {:engine :echo :args {:notes 4 :octave -1 :slower 2}}
    :weight 2
    :why "a busy phrase: take its last notes, an octave down and slower, as a shadow"}
 
   {:id :stay-out
-   :when {:event :phrase-end :density [:>= 5]}
+   :when {:event :ear/phrase-end :density [:>= 5]}
    :do {:engine :silence}
    :weight 4
    :why "very dense: leave the space to the player"}
 
   {:id :ground
-   :when {:event :key-change}
+   :when {:event :ear/key-change}
    :do {:engine :ison :args {:octave -1 :length 1.5}}
    :weight 5
    :why "the scale has changed: hold its tonic and fifth, so it is heard"}
 
   {:id :hold
-   :when {:event :phrase-end :close :closed :shape [:in :falling :level :valley]}
+   :when {:event :ear/phrase-end :close :closed :shape [:in :falling :level :valley]}
    :do {:engine :ison :args {:octave -1 :length 1}}
    :weight 1
    :why "a phrase that settles: hold the ground under it"}]
