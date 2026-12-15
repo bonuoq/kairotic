@@ -154,6 +154,11 @@ export async function run() {
   is(`the weights deck: ${WD.trials.length} pairs (${names.map((f) => `${f} ${WD.trials.filter((t) => t.feature === f).length}`).join(", ")}), main against one weight off, each with what changed, every pair differing somewhere, no phrase heard in the decks before`,
      WD.set === "weights" && names.every((f) => WD.trials.filter((t) => t.feature === f).length >= 8) && WD.trials.every((t) => t.labels.join() === "main,off" && t.changes && t.changes.quarters.length > 0 && Bl.differs(t.a, t.b).quarters.length > 0) &&
      WD.trials.filter((t) => t.feature === "eighths").every((t) => t.changes.eighthsOnly) && !WD.trials.some((t) => VB.trials.some((u) => u.phrase === t.phrase)));
+  // the shape's deck: main before #634 against main, in the weights deck's design (#353)
+  const SD = await json("../../_shared/chorales/deck-shape.json");
+  is(`the shape's deck: ${SD.trials.length} pairs, main against before #634, each changing the bass, none heard in the earlier decks`,
+     SD.set === "weights" && SD.trials.length >= 24 && SD.trials.every((t) => t.feature === "shape" && t.labels.join() === "main,off" && t.changes.voices.bass) &&
+     !SD.trials.some((t) => WD.trials.some((u) => u.phrase === t.phrase) || VB.trials.some((u) => u.phrase === t.phrase)));
   // the generator's first value (#353): over seeds 0–999, uniform (each tenth 70–130 of 1000) and unrelated from one seed
   // to the next (it rises about half the time) — a per-phrase seed, rng(seed + i), no longer opens every phrase alike
   { const first = Array.from({ length: 1000 }, (_, s) => Bl.rng(s)()), tenths = Array(10).fill(0); first.forEach((v) => tenths[Math.floor(v * 10)]++);
