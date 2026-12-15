@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 84 · futuribles · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../index.html" style="width:1280px;height:900px;border:0"></iframe>
+<script type="module">
+// The study's page in a frame: the corpus counted, the futuribles of a patch, one taken, the held-out measure drawn.
+const results = [], errors = [];
+const is = (what, ok) => results.push([what, !!ok]);
+const frame = document.getElementById("page");
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+const w = frame.contentWindow, d = frame.contentDocument;
+w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+const wait = async (ok, ms = 60000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 50)); } return false; };
+try {
+  is("the page reads the corpus and counts it", await wait(() => w.kairoticReady) && /\d+ steps, .*tutorials: \d+/.test(d.getElementById("counts").textContent));
+  const code = d.getElementById("code");
+  code.value = '(box :b1 "osc~ 220" 40 90)\n(box :b2 "gain~ 0.3" 40 140)'; code.dispatchEvent(new w.Event("input"));
+  is("the futuribles of osc~ and gain~: six, with their percentages, the wire between them among them",
+     d.querySelectorAll("#futs .fut").length === 6 && [...d.querySelectorAll("#futs code")].some((c) => c.textContent === "(connect :b1 0 :b2 0)"));
+  const i = [...d.querySelectorAll("#futs code")].findIndex((c) => c.textContent === "(connect :b1 0 :b2 0)");
+  d.querySelectorAll("#futs button")[i].click();
+  is("taken, the wire joins the patch and is no longer offered", code.value.endsWith("(connect :b1 0 :b2 0)") &&
+     ![...d.querySelectorAll("#futs code")].some((c) => c.textContent === "(connect :b1 0 :b2 0)"));
+  is("the held-out measure is drawn, the trigram above the commonest gestures",
+     await wait(() => w.kairoticEval) && w.kairoticEval.top5 > w.kairoticEval.base5 && d.querySelectorAll("#eval tr").length === 3);
+} catch (e) { errors.push(String(e.message || e)); }
+for (const e of errors) results.push(["no error: " + e, false]);
+const bad = results.filter((r) => !r[1]);
+window.kairoticResults = { total: results.length, failed: bad.map((r) => r[0]) };
+document.getElementById("out").textContent = `${results.length - bad.length} / ${results.length} passed\n\n` +
+  results.map(([w, ok]) => (ok ? "  ok   " : "  FAIL ") + w).join("\n");
+</script>

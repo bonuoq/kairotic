@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Study 84 · futuribles**: the first step towards a model of Kairotic's own that offers a patch's next gestures.
+  A corpus of steps (an intention, then its gestures) read from the tutorials and the help patches, each with its origin
+  and a vocabulary version, downloadable as JSON lines; a trigram that ranks what the patch can do now. Each source held
+  out: the gesture that came was the first futurible 41% of the time, among five 53% (11%, 23% without context).
 - **Study 76: `tools/cadence-approach.mjs`** (#353). The approach to the final cadence, ours against Bach's: in the
   three quarters before the final chord, the alto's, tenor's and bass's chromatic notes and chromatic steps, augmented
   2nds, tritone leaps and leaps of a 5th or more, a lower voice held over the V outside its triad, eighths (alone and
