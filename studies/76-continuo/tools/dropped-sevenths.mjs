@@ -21,6 +21,8 @@ const P = JSON.parse(fs.readFileSync(new URL("../../_shared/chorales/phrases.jso
 // (the probe: at each quarter, the pitch classes asked, and every candidate after the voices as drawn — its MIDI, whether
 // it has a way on, its cost by part — with the chosen one marked)
 const probe = (ob, Wv) => {
+  // (no voices drawn — the phrase failed —: nothing to look at; realize gives null as W then)
+  if (!Wv) return null;
   const raw = ob.names.map((nm) => Wv[nm]), n = raw[0].length;
   return Array.from({ length: n }, (_, t) => {
     const pre = raw.map((U) => U.slice(0, t)), chosen = raw.map((U) => U[t]);
@@ -41,7 +43,7 @@ const out = { heldInner: { asked: 0, dropped: 0, prepInner: 0, keepLive: 0, keep
 const gaps = { heldInner: [], stepW: [] }, cases = [];
 const r = rng(5); let ph = 0;
 for (const p of P) {
-  const x = realize(p, { r, probe, weights: W }); if (!x.satb) continue; ph++;
+  const x = realize(p, { r, probe, weights: W }); if (!x.satb || !x.probe) continue; ph++;
   x.probe.forEach((u, t) => {
     if (!t || !u.pcs || u.pcs.length < 4) return; const v = x.probe[t - 1]; if (!v.pcs) return;
     if (v.pcs.join() === u.pcs.join() && x.satb[t - 1][3] === x.satb[t][3]) return;

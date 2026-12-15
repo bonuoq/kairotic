@@ -4,18 +4,20 @@
 // and what it drags along. Each pair carries what changed (`changes`: the key path, the figures, the voices and quarters
 // that differ, chromatic notes, leaps, suspensions), so the listener's choices and reasons can be read against the
 // weight's own aim, against what it drags along, or against neither (something not yet counted).
-//   node studies/71-blind/tools/deck-weights.mjs [pairs a feature: 8] [seed: 627] [out: studies/_shared/chorales/deck-weights.json]
+//   node studies/71-blind/tools/deck-weights.mjs [pairs a feature: 8] [seed: 627] [out: studies/_shared/chorales/deck-weights.json] [features: sevenths,moves,eighths]
 // The features (fixed before it is heard):
 //   sevenths — #606's weights in the bridge (UNDER_SEVENTHS: the soprano's 7th resolved or free, the strong passing 7th);
 //   moves    — #604's bands of the bass's moves (UNDER_MOVES);
 //   eighths  — the eighths' faults in eighthsOf (minorWeight, bassWeight: the minor's 6th and 7th against their way, the
-//              bass's dissonant eighths beyond Bach's rate) — the quarters the same on both sides, only the eighths differ.
+//              bass's dissonant eighths beyond Bach's rate) — the quarters the same on both sides, only the eighths differ;
+//   shape    — #634's shaped draw (UNDER_SHAPE: sixteen draws of the bass, one kept by the whole line's shape) and the
+//              moves as they were matched before it: main before #634 against main (the review thread's deck for it).
 import { readFileSync, writeFileSync } from "node:fs";
 import { realize, eighthsOf, isHeldOut } from "../../76-continuo/kairotic/realize.mjs";
-import { UNDER_MOVES, UNDER_SEVENTHS } from "../../76-continuo/kairotic/under.mjs";
+import { UNDER_MOVES, UNDER_SEVENTHS, UNDER_SHAPE } from "../../76-continuo/kairotic/under.mjs";
 import { rng } from "../kairotic/blind.mjs";
 
-const per = +(process.argv[2] || 8), seed = +(process.argv[3] || 627), out = process.argv[4] || "studies/_shared/chorales/deck-weights.json";
+const per = +(process.argv[2] || 8), seed = +(process.argv[3] || 627), out = process.argv[4] || "studies/_shared/chorales/deck-weights.json", only = process.argv[5] ? process.argv[5].split(",") : ["sevenths", "moves", "eighths"];
 const zero = (w) => Object.fromEntries(Object.keys(w).map((k) => [k, 0]));
 // (each arm gets its own generators from the same seeds, so both sides draw the same numbers)
 const both = (realizeOpts, eighthOpts = {}) => (p, s) => {
@@ -25,6 +27,8 @@ const both = (realizeOpts, eighthOpts = {}) => (p, s) => {
 export const FEATURES = {
   sevenths: { aim: "the soprano's 7th and the strong passing 7th (#606)", off: both({ weights: zero(UNDER_SEVENTHS) }) },
   moves: { aim: "the bass's moves by band, as Bach's (#604)", off: both({ weights: zero(UNDER_MOVES) }) },
+  // (before #634: one draw, the shape's weights at 0, UNDER_MOVES as matched before it)
+  shape: { aim: "the bass's shape over the whole phrase, one draw of sixteen kept (#634), with the moves re-matched", off: both({ weights: { ...zero(UNDER_SHAPE), shapeK: 1, mstep: -0.102, third: -0.377, wide: 0.061 } }) },
   eighths: { aim: "the eighths' faults: minor 6th/7th against their way, the bass's dissonant eighths (eighthsOf)", off: both({}, { minorWeight: 0, bassWeight: 0 }) },
 };
 const MAIN = both({});
@@ -67,10 +71,10 @@ export function changesOf(a, b) {
 // ─── the draw ───
 if (import.meta.url.endsWith(process.argv[1])) {
   const P = JSON.parse(readFileSync("studies/_shared/chorales/phrases.json", "utf8"));
-  const heard = new Set(["deck-heard", "deck-versus", "deck-solo", "deck-versus-bass"].flatMap((d) => JSON.parse(readFileSync(`studies/_shared/chorales/${d}.json`, "utf8")).trials.map((t) => t.phrase)));
+  const heard = new Set(["deck-heard", "deck-versus", "deck-solo", "deck-versus-bass", ...(out.endsWith("deck-weights.json") ? [] : ["deck-weights"])].flatMap((d) => JSON.parse(readFileSync(`studies/_shared/chorales/${d}.json`, "utf8")).trials.map((t) => t.phrase)));
   const r = rng(seed), ids = P.phrases.filter((p) => isHeldOut(p) && p.satb.length <= 16 && !heard.has(p.id));
   for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
-  const names = Object.keys(FEATURES), got = Object.fromEntries(names.map((f) => [f, 0])), tried = { main: { tried: 0, filled: 0 }, off: { tried: 0, filled: 0 } }, trials = [], same = {};
+  const names = Object.keys(FEATURES).filter((f) => only.includes(f)), got = Object.fromEntries(names.map((f) => [f, 0])), tried = { main: { tried: 0, filled: 0 }, off: { tried: 0, filled: 0 } }, trials = [], same = {};
   const side = (x) => ({ satb: x.satb, held: x.held, figures: x.figures, keys: x.keys, lines: x.lines });
   let i = 0, t0 = Date.now();
   for (const p of ids) {
