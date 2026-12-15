@@ -264,7 +264,7 @@ export const UNDER_HALFWAY = { chord: 0.676, kind: 1.1, vertical: 0.201, dissona
 export function underBridge({ soprano, key, strong = [], fermata = null, costs = null, continuo = null, weights = {}, variant = "all", temp = 1, min = 3, range = UNDER_RANGE, keysAt = null, bassAt = null, meter = null, learn = false, outer = undefined }) {
   const V = typeof variant === "string" ? UNDER_VARIANTS.find((v) => v.name === variant) || UNDER_VARIANTS[0] : variant;
   const W = { chord: 0.7, vertical: 0.5, motion: 0.5, move: 1.2, held: 1, end: 1, endChord: 1, keys: 1, start: 1, functions: 3, sameChord: 0.7, leading: 2, economy: 1,
-              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, beat: 1, follow: 0, endCue: 2, cadenceTable: 0, mstep: 0, third: 0, wide: 0, par36: 0, sevHeld: 0, sevStepW: 0, sevStepS: 0, sevFree: 0, sevSopRes: 0, sevSopFree: 0, height0: 0, height1: 0, height2: 0, height3: 0, height4: 0, height5: 0, height6: 0, ...weights };
+              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, beat: 1, follow: 0, endCue: 2, cadenceTable: 0, mstep: 0, third: 0, wide: 0, par36: 0, sevHeld: 0, sevStepW: 0, sevStepS: 0, sevFree: 0, sevSopRes: 0, sevSopFree: 0, height0: 0, height1: 0, height2: 0, height3: 0, height4: 0, height5: 0, height6: 0, onwardStep: 0, onwardThird: 0, backStep: 0, ...weights };
   if (V.functions === 0) { W.functions = 0; W.resolve = 0; }
   if (V.economy === 0) W.economy = 0;
   const tables = costs || UNDER_TABLES;
@@ -339,7 +339,7 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
   let REC = null;
   const SEV = learn || !!(W.sevHeld || W.sevStepW || W.sevStepS || W.sevFree || W.sevSopRes || W.sevSopFree);
   const HEIGHT = learn || [0, 1, 2, 3, 4, 5, 6].some((i) => W["height" + i]);
-  const ac = (k, f) => { if (REC) REC[k] = (REC[k] || 0) + f; return W[k] * f; };
+  const ac = (k, f) => { if (REC) REC[k] = (REC[k] || 0) + f; return (W[k] || 0) * f; };
   const fer = Array.from({ length: n }, (_, t) => (fermata ? !!fermata[t] : t === n - 1));
   // the local keys: the chorale's and those Bach goes to from it (KEY_MOVES), or the chorale's alone
   const M = KEY_MOVES[hm], rels = V.keys === false ? [hm === "minor" ? "0m" : "0M"] : Object.keys(M);
@@ -462,6 +462,11 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
       for (let u = s + 1; u < t; u++) { SPAN[u] = s; states[u] = states[u].flatMap((z) => tags.map((oct) => ({ ...z, oct }))); }
     }
   }
+  // (step 2: which way the bass was going — a line, not a chain of pairs. Each state past the first is kept once for
+  // the way the move into it went: up or down by a step or a 3rd, or neither (held, or a wider leap); the step then
+  // weighs going on the same way (`onwardStep`, `onwardThird`) or turning straight back (`backStep`), as often as Bach.)
+  const DIRS = learn || !!(W.onwardStep || W.onwardThird || W.backStep);
+  if (DIRS) for (let t = 1; t < n; t++) states[t] = states[t].flatMap((z) => [-1, 0, 1].map((dir) => ({ ...z, dir })));
   const fnOf = (ch, ki) => { if (ki === ch.ki) return ch.fn; let f = ch.fnIn.get(ki); if (f === undefined) { f = functionOf(ch.pitches, KEYS[ki].key); ch.fnIn.set(ki, f); } return f; };
   const gram = new Map();
   const fnErrors = (a, z) => {
@@ -476,8 +481,10 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
   };
   const perfect = (i) => i === 0 || i === 7;
   /** The cost of going from state a at t − 1 to z at t (Infinity: a rule broken). */
+  const dirOf = (d) => (d > 0 && d <= 4 ? 1 : d < 0 && d >= -4 ? -1 : 0);
   const step = (t, a, z) => {
     const s0 = soprano[t - 1], s = soprano[t], d = z.b - a.b, ad = Math.abs(d);
+    if (DIRS && z.dir !== dirOf(d)) return Infinity;
     if (SPAN[t] !== null) { const want = t - 1 === SPAN[t] ? (mod(a.b, 12) === mod(soprano[t - 1], 12) ? a.b : null) : a.oct; if (z.oct !== want) return Infinity; }
     if (OCT_AT[t] !== null) {
       const sS = OCT_AT[t], bassS = t - 1 === sS ? a.b : a.oct;
@@ -520,6 +527,7 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
     // it (held the baseline); the bass moving with
     // the soprano in parallel 3rds, 6ths or 10ths. As features of their own, learnt weights bring their rates to Bach's)
     if (ad > 4) c += ac("wide", 1); else if (ad >= 3) c += ac("third", 1); else if (ad >= 1) c += ac("mstep", 1);
+    if (DIRS && a.dir && z.dir) { if (a.dir === z.dir) c += ac(ad <= 2 ? "onwardStep" : "onwardThird", 1); else if (ad <= 2) c += ac("backStep", 1); }
     if (ds && db && ds === db) { const i0 = mod(s0 - a.b, 12), i1 = mod(s - z.b, 12), imp = (i) => i === 3 || i === 4 || i === 8 || i === 9;
       if (imp(i0) && imp(i1) && Math.abs(i0 - i1) <= 1) c += ac("par36", 1); }
     if (W.follow && Cm.follow && s !== s0) { const f = Cm.follow[Math.max(-7, Math.min(7, s - s0))]; if (f) c += ac("follow", f(Math.max(-12, Math.min(12, d)))); }
