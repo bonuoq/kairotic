@@ -61,6 +61,20 @@ export async function run() {
   is("C: the last line closes b2 → 1 but not by the full 4 b3 b2 1", c.closes.last.b21 && !c.closes.last.full);
   is(`C: too few gaps to tell its rhythm (${c.rhythm.gaps})`, c.rhythm.kind === null);
 
+  // ── the thirds ──
+  const b3s = a.voice.thirds.filter((x) => x < 350), m3s = a.voice.thirds.filter((x) => x >= 350);
+  is(`A: its thirds where they are sung: b3 at 300, the major third 30 cents low at 370 (${K.median(b3s)}, ${K.median(m3s)})`,
+     near(K.median(b3s), 300, 4) && near(K.median(m3s), 370, 4) && b3s.length === 4 && m3s.length === 3);
+  const normal = (rand, m, s) => m + s * Math.sqrt(-2 * Math.log(rand() || 1e-9)) * Math.cos(2 * Math.PI * rand());
+  let seed = 11; const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+  const twoThirds = [...Array.from({ length: 200 }, () => normal(rand, 320, 30)), ...Array.from({ length: 100 }, () => normal(rand, 400, 30))];
+  const oneThird = Array.from({ length: 300 }, () => normal(rand, 350, 40));
+  const t2 = K.thirdsOf([{ voice: { thirds: twoThirds } }], cfg), t1 = K.thirdsOf([{ voice: { thirds: oneThird } }], cfg);
+  is(`two thirds sung (320 and 400, 2:1): two curves fit better, near 320 and 400, weights 2:1 (${J(t2.two.mu)}, ${J(t2.two.w)})`,
+     t2.fits === 2 && near(t2.two.mu[0], 320, 10) && near(t2.two.mu[1], 400, 10) && near(t2.two.w[0], 0.67, 0.08));
+  is(`one neutral third (350): one curve fits better (BIC ${t1.one.bic} against ${t1.two.bic})`, t1.fits === 1 && near(t1.one.mu[0], 350, 8));
+  is("the thirds counted in bins of 10 cents from 200 to 500", Object.keys(t2.bins).length === 30 && Object.values(t2.bins).reduce((x, y) => x + y, 0) === t2.n);
+
   // ── the file ──
   const desc = K.fileOrder([a, b, c], cfg).map((k) => k.id[5]).join("");
   const asc = K.fileOrder([a, b, c], { ...cfg, file: { ...cfg.file, order: "ascending" } }).map((k) => k.id[5]).join("");

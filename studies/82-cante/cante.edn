@@ -42,6 +42,11 @@
       :turn 30              ; a turn: the f0 changes direction after moving at least this many cents
       :min-frames 4}        ; fewer voiced frames than this under a note: the note is not measured
 
+ ;; the thirds: every note written b3 or 3, where it is sung (cents above the final, the singer's tuning taken out);
+ ;; counted in bins between :lo and :hi, and fitted by one normal curve (one third, perhaps neutral) and by two
+ ;; (two thirds): the lower BIC tells which fits better
+ :thirds {:lo 200 :hi 500 :bin 10}
+
  ;; the order of the file (Bartók: heights of the line endings first, then the number of lines, then the range)
  :file {:endings 4          ; how many line endings, from the first, decide the order
         :order :descending}} ; higher endings first (:ascending for the other way)
