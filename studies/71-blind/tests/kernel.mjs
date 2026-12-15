@@ -132,6 +132,12 @@ export async function run() {
      SO.trials.length >= 30 && SO.trials.every((t) => t.solo === t.variant.slice(5) && Object.keys(t.bach.lines).join() === t.solo && Object.keys(t.bridge.lines).join() === t.solo) &&
      SO.controls.every((c) => Object.keys(c.a.lines).join() === c.solo && Object.keys(c.b.lines).join() === c.solo) &&
      Bl.soundOf(SO.trials[0].bridge).every((n) => n.voice === SO.trials[0].solo));
+  // the bass's versus deck: #623's tilt at 0 against main, the bass alone (#353, step 2)
+  const VB = await json("../../_shared/chorales/deck-versus-bass.json");
+  const seenB = new Set((await Promise.all(["deck-heard", "deck-versus", "deck-solo"].map((d) => json(`../../_shared/chorales/${d}.json`)))).flatMap((d) => d.trials.map((t) => t.phrase)));
+  is(`the bass's versus deck: ${VB.trials.length} pairs (${VB.versus.join(" against ")}), each side the bass's line only, each phrase once and none heard in deck-heard, deck-versus or deck-solo`,
+     VB.solo === "bass" && VB.trials.length >= 30 && VB.trials.every((t) => t.kind === "versus" && Object.keys(t.a.lines).join() === "bass" && Object.keys(t.b.lines).join() === "bass" && !seenB.has(t.phrase)) &&
+     new Set(VB.trials.map((t) => t.phrase)).size === VB.trials.length && Bl.soundOf(VB.trials[0].a).every((n) => n.voice === "bass"));
   // the generator's first value (#353): over seeds 0–999, uniform (each tenth 70–130 of 1000) and unrelated from one seed
   // to the next (it rises about half the time) — a per-phrase seed, rng(seed + i), no longer opens every phrase alike
   { const first = Array.from({ length: 1000 }, (_, s) => Bl.rng(s)()), tenths = Array(10).fill(0); first.forEach((v) => tenths[Math.floor(v * 10)]++);
