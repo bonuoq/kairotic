@@ -273,3 +273,28 @@ export function versusScore(answers, arms) {
   const a = c(arms[0]), b = c(arms[1]), decided = a + b;
   return { n: as.length, [arms[0]]: a, [arms[1]]: b, same: c("same"), unsure: c("unsure"), decided, p: binomialP(a, decided), share: decided ? a / decided : null, ci: wilson(a, decided) };
 }
+
+// ─── the weights deck: where two sides differ, and a passage of a side (#353) ───
+/** The notes each side has that the other has not (a voice's note at the same onset, pitch and length): two sets of
+ *  "voice:onset:midi", and the quarters where any voice differs. Sides with lines. */
+export function differs(a, b) {
+  // (a note: its voice, onset and pitch; one held where the other side strikes again counts as differing too)
+  const mapOf = (x) => new Map(VOICES.flatMap((v) => (x.lines[v] || []).map(([on, m, d]) => [`${v}:${+on.toFixed(6)}:${m}`, +d.toFixed(6)])));
+  const A = mapOf(a), B = mapOf(b), onlyA = new Set([...A].filter(([k, d]) => B.get(k) !== d).map(([k]) => k)), onlyB = new Set([...B].filter(([k, d]) => A.get(k) !== d).map(([k]) => k));
+  const quarters = [...new Set([...onlyA, ...onlyB].map((k) => Math.floor(+k.split(":")[1] + 1e-6)))].sort((x, y) => x - y);
+  return { a: onlyA, b: onlyB, quarters };
+}
+/** A passage of a side: quarters q0 … q1 − 1, its notes clipped to them and moved to start at 0 (the last quarter of the
+ *  passage plays as a fermata, as a phrase's last does); `q0` kept, so a mark in it is read back in the phrase's quarters. */
+export function excerptOf(item, q0, q1) {
+  const n = item.satb.length; q0 = Math.max(0, q0); q1 = Math.min(n, q1);
+  const clip = (L) => L.filter(([on, , d]) => on < q1 - 1e-6 && on + d > q0 + 1e-6).map(([on, m, d]) => { const s = Math.max(on, q0), e = Math.min(on + d, q1); return [s - q0, m, e - s]; });
+  return { ...item, satb: item.satb.slice(q0, q1), held: item.held ? item.held.slice(q0, q1) : item.held, keys: item.keys ? item.keys.slice(q0, q1) : item.keys,
+           lines: Object.fromEntries(Object.entries(item.lines).map(([v, L]) => [v, clip(L)])), q0 };
+}
+/** One voice of a side (the others left out); "changed": the voice whose notes differ most from the other side. */
+export function voiceOf(item, v) { return { ...item, lines: { [v]: item.lines[v] || [] } }; }
+export function mostChanged(a, b) {
+  const d = differs(a, b), n = {}; for (const k of [...d.a, ...d.b]) { const v = k.split(":")[0]; n[v] = (n[v] || 0) + 1; }
+  return Object.entries(n).sort((x, y) => y[1] - x[1])[0]?.[0] || null;
+}
