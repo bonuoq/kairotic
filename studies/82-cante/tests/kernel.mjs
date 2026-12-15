@@ -13,8 +13,8 @@ export async function run() {
   const results = [], notes = [];
   const is = (what, ok) => results.push([what, !!ok]);
   const cfg = readEdn(await readText(new URL("../cante.edn", import.meta.url)));
-  is("cante.edn read: lines cut at 0.6 s, the degrees from 1 to 7, the full close 4 b3 b2 1",
-     cfg.line.rest === 0.6 && cfg.degrees.length === 12 && cfg.degrees[1] === "b2" && J(cfg.cadence.full) === "[5,3,1,0]");
+  is("cante.edn read: lines cut at 1.5 s, the final in its longest octave, the degrees from 1 to 7, the full close 4 b3 b2 1",
+     cfg.line.rest === 1.5 && cfg.final.octave === "longest" && cfg.degrees.length === 12 && cfg.degrees[1] === "b2" && J(cfg.cadence.full) === "[5,3,1,0]");
 
   // ── the pieces ──
   is("Hz to MIDI: 440 is 69, 329.63 is 64", K.hzToMidi(440) === 69 && near(K.hzToMidi(329.63), 64, 0.001));
@@ -78,6 +78,10 @@ export async function run() {
   is(`lines cut only at silences of 5 s: A is one line (${wide.lines})`, wide.lines === 1);
   const strict = K.card(ALEGRIAS, { ...cfg, rhythm: { ...cfg.rhythm, "giusto-cv": 0.001 } });
   is("a giusto that asks for beats varying less than 0.1 %: B is parlando", strict.rhythm.kind === "parlando");
+  const low = { id: "made/low-end", truth: [[0, 3, 64], [3.2, 1, 67], [4.4, 1, 65], [5.6, 0.8, 52]] };
+  is("the final in the octave where its pitch class sounds longest: E4, though the cante ends on E3",
+     K.card(low, cfg).final.midi === 64 && K.card(low, cfg).range.low === -12);
+  is("with :octave :last, the last note's own: E3", K.card(low, { ...cfg, final: { octave: "last" } }).final.midi === 52);
   is("without its f0, a cante still has its card, with no voice", !K.card({ ...SHORT, f0: null }, cfg).voice);
   return { results, notes };
 }

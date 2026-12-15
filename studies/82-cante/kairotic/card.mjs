@@ -56,10 +56,14 @@ export function lines(notes, cfg) {
   return joined;
 }
 
-/** The final: the last note of the cante (its last line's last note). */
-export function finalOf(ls) {
-  const last = ls[ls.length - 1];
-  return last[last.length - 1].midi;
+/** The final: the pitch class of the cante's last note, as in Bartók's system; in the octave where that pitch
+ *  class sounds longest (:octave :longest), or the last note's own (:octave :last). */
+export function finalOf(ls, cfg) {
+  const last = ls[ls.length - 1], m = last[last.length - 1].midi;
+  if ((cfg.final && cfg.final.octave) !== "longest") return m;
+  const by = new Map();
+  for (const n of ls.flat()) if ((((n.midi - m) % 12) + 12) % 12 === 0) by.set(n.midi, (by.get(n.midi) || 0) + n.dur);
+  return [...by].sort((a, b) => b[1] - a[1] || (a[0] === m ? -1 : b[0] === m ? 1 : 0))[0][0];
 }
 
 /** How long each height above the final sounds, as a share of all the notes' time (12 values, from the final up). */
@@ -171,7 +175,7 @@ export function underNotes(notes, fr, cfg) {
 
 /** The card of one cante. */
 export function card(cante, cfg) {
-  const notes = notesOf(cante.truth), ls = lines(notes, cfg), final = finalOf(ls);
+  const notes = notesOf(cante.truth), ls = lines(notes, cfg), final = finalOf(ls, cfg);
   const sh = shares(notes, final), mode = modeOf(sh, cfg), closes = ls.map((l) => closeOf(l, final, cfg));
   const heights = notes.map((n) => n.midi - final);
   const c = {

@@ -12,7 +12,7 @@ function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 10139
  *  between lines. The voice: tuned `tuning` cents from A440, each height sung `tune[height mod 12]` cents off, with a
  *  vibrato, a slide of 30 ms into each note from the one before, and `tail` seconds of voice after each line that
  *  no note covers (a melisma the transcriber left out). `jitter` moves each onset (seconds, seeded). */
-export function make({ id, final, lines, gap = 0.05, rest = 1.2, start = 0.5, tuning = 0, tune = {}, vibrato = 0,
+export function make({ id, final, lines, gap = 0.05, rest = 2.0, start = 0.5, tuning = 0, tune = {}, vibrato = 0,
                        rate = 5.5, tail = 0, jitter = 0, seed = 1, extra = [] }) {
   const rand = rng(seed), truth = [];
   let t = start;
@@ -58,7 +58,7 @@ export const SOLEA = make({
 // B: tempo giusto (a beat of 0.4 s, notes of one or two beats, onsets moved at most 10 ms), major over A4, no
 // vibrato, no voice outside the notes; lines ending on E, C#, B and A, the last one closing 2 → 1.
 export const ALEGRIAS = make({
-  id: "made/B-giusto-major", final: 69, jitter: 0.01, seed: 7, rest: 0.8,
+  id: "made/B-giusto-major", final: 69, jitter: 0.01, seed: 7,
   lines: [
     [[0, 0.4], [4, 0.4], [7, 0.8], [4, 0.4], [2, 0.4], [4, 0.4], [5, 0.4], [7, 0.8]],
     [[9, 0.4], [7, 0.4], [5, 0.4], [4, 0.8], [2, 0.4], [4, 0.8]],
@@ -70,7 +70,7 @@ export const ALEGRIAS = make({
 // C: short, two lines in the mode of D (over D4) with only the minor third; the last closes b2 → 1 but not by the
 // full 4 b3 b2 1 (here A G Eb D: it comes down from the fifth, past no third); too few gaps for its rhythm to be told.
 export const SHORT = make({
-  id: "made/C-short", final: 62, rest: 1.0,
+  id: "made/C-short", final: 62,
   lines: [
     [[3, 0.8], [5, 0.6], [3, 1.4]],
     [[7, 0.6], [5, 0.5], [1, 0.8], [0, 2.0]],

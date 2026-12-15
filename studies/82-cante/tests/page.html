@@ -18,7 +18,7 @@ const rows = () => [...d.querySelectorAll("#cards tbody tr")];
 try {
   is("the page loads cante.edn and files the three cantes made here", await wait(() => w.kairoticReady && w.kairoticCante && rows().length === 3));
   const ed = d.getElementById("edit");
-  is("cante.edn shown", ed.value.includes(":line {:rest 0.6"));
+  is("cante.edn shown", ed.value.includes(":line {:rest 1.5"));
   is("filed in Bartók's order, higher line endings first: B A C", w.kairoticCante.cards.map((c) => c.id[5]).join("") === "BAC");
   is("the first row's line endings named by degree: 5 3 2 1", rows()[0].cells[4].textContent === "5 3 2 1");
   rows()[1].dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
