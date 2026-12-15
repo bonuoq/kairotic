@@ -875,10 +875,14 @@ export const BETWEEN = {
       if (v[0].q === "dissonant" && v[1].q === "dissonant" && v[0].cls === v[1].cls) return "the dissonance doubled";
       return null;
     }
-    const ch = N.asked(t), seventh = ch && ch.seventh !== undefined ? ch.seventh : null, four_ = ch && ch.need.length === 3;
+    // (the chord asked by a figure; with figures a wish (figuresWeight), the chord wished — then a 2nd or 7th passes only
+    // between two of its own tones: the wished 6/5's 5th against its 6th, not any second it would excuse, #353)
+    const asked = N.asked(t), wished = !asked && N.B[t].want ? CHORDS4[N.B[t].want] || null : null, ch = asked || wished;
+    const seventh = ch && ch.seventh !== undefined ? ch.seventh : null, four_ = ch && ch.need.length === 3;
     for (let i = 0; i < x.length; i++) for (let j = i + 1; j < x.length; j++) {
       const cls = mod(N.D(x[i]) - N.D(x[j]), 7);
-      if ((cls === 1 || cls === 6) && v[i].q !== "dissonant" && v[j].q !== "dissonant" && !four_ && seventh === null) return `a 2nd or a 7th between the ${N.names[i]} and the ${N.names[j]}`;
+      if (!((cls === 1 || cls === 6) && v[i].q !== "dissonant" && v[j].q !== "dissonant")) continue;
+      if (wished ? !(four_ || seventh !== null) || !(wished.ok.includes(v[i].cls) && wished.ok.includes(v[j].cls)) : !four_ && seventh === null) return `a 2nd or a 7th between the ${N.names[i]} and the ${N.names[j]}`;
     }
     return null;
   } }),
@@ -1330,7 +1334,7 @@ Object.assign(STYLES, {
   // to ⑤ — melodic-minor's bach: 1.15.0)
   // (the upper voices as close as Bach's, bach-spacing 8: soprano–alto 7.0 → 5.6 semitones, his 5.3; alto–tenor
   // 6.4 → 5.6, his 5.5 — the screen of #353 found it the plainest difference in the voices: 1.16.0)
-  "bach-4": { style: "bach-4", version: "1.19.0", parts: 4, ahead: 1, figures: { weak: 0.5, chromatic: 2, sixth: 3, lastFifth: 4, third: 6, seventh: 3 }, extends: ["chorale-4", "1.4.0"], voice: { extends: "partimento-1", rules: [["from-bass", { unison: "any" }], ["dissonance", { overStruck: true, neighbour: true, weakHeld: true, bachSevenths: true }], ["parallels", { direct: "outer" }], ["melodic-minor", { bach: true }]],
+  "bach-4": { style: "bach-4", version: "1.20.0", parts: 4, ahead: 1, figures: { weak: 0.5, chromatic: 2, sixth: 3, lastFifth: 4, third: 6, seventh: 3 }, extends: ["chorale-4", "1.4.0"], voice: { extends: "partimento-1", rules: [["from-bass", { unison: "any" }], ["dissonance", { overStruck: true, neighbour: true, weakHeld: true, bachSevenths: true }], ["parallels", { direct: "outer" }], ["melodic-minor", { bach: true }]],
                                                                                           soft: [["bach-motion"], ["bach-vertical"], ["raised-sixth"]], weights: { "bach-motion": 4, "bach-vertical": 1, "raised-sixth": 2, passing: 0, "suspension-life": 0 } },
     between: [["order", { within: 7, unison: true }], ["functions", false], ["final-figure"]],
     softBetween: [["functions", { local: true, passing: true }], ["voice-exchange"], ["bach-roles"], ["complete", { bare: 3 }], ["bach-turns"], ["dissonance-map"], ["unison"], ["bach-spacing"]], weights: { functions: 2, "voice-exchange": 12, "bach-roles": 2, complete: 10, "bach-turns": 1, "dissonance-map": 2, unison: 25, "bach-spacing": 8 },
