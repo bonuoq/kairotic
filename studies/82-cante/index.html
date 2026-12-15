@@ -74,6 +74,11 @@ textarea, pre.file { width: 100%; height: 48vh; margin: 0; overflow: auto; backg
     <div class="key">The voice (f0) in orange, the written notes in black, in semitones above the final (its degrees named on
       the left); a line's end marked by a rule, its height written over it.</div>
   </section>
+  <section>
+    <h2>The thirds: where the notes written b3 or 3 are sung, over all the cantes</h2>
+    <canvas id="thirds" width="1240" height="200" style="height:200px"></canvas>
+    <div class="key" id="thirdsKey"></div>
+  </section>
   <div class="row">
     <section>
       <h2>How a cante is filed (<code>cante.edn</code>) <button id="reset">reload the file</button></h2>
@@ -129,6 +134,7 @@ function show() {
   const c = cards[sel];
   $("card").textContent = c ? K.edn(c).replace(/ :(?=[a-z-]+ [\[{])/g, "\n :") + "\n\n;; together\n" + K.edn(all) : "";
   draw(c ? cantes.find((x) => x.id === c.id) : null, c);
+  drawThirds(all && all.thirds);
   window.kairoticCante = { cfg, cantes, cards, together: all, selected: c };
 }
 
@@ -162,6 +168,34 @@ function draw(cante, c) {
     g.beginPath(); g.moveTo(xe, 12); g.lineTo(xe, H - 10); g.stroke();
     g.fillText(deg(c.endings[i]), xe + 3, 22);
   });
+}
+
+/** The thirds of all the cantes as bars, in cents above the final, with the one or two curves fitted to them. */
+function drawThirds(t) {
+  const cv = $("thirds"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
+  const css = getComputedStyle(document.documentElement), col = (v) => css.getPropertyValue(v).trim();
+  g.clearRect(0, 0, W, H);
+  if (!t || !t.n) { $("thirdsKey").textContent = "No thirds sung in these cantes."; return; }
+  const { lo, hi, bin } = cfg.thirds, L = 10, x = (c) => L + ((c - lo) / (hi - lo)) * (W - 2 * L);
+  const max = Math.max(...Object.values(t.bins), 1), y = (v) => H - 22 - (v / max) * (H - 40);
+  g.font = "11px " + col("--f-code"); g.fillStyle = col("--ink-soft"); g.textBaseline = "top";
+  for (let c = lo; c <= hi; c += 50) g.fillText(c === 300 ? "300 b3" : c === 400 ? "400 3" : c === 350 ? "350 neutral" : String(c), x(c) + 2, H - 16);
+  g.strokeStyle = col("--rule");
+  for (const c of [300, 350, 400]) { g.beginPath(); g.moveTo(x(c), 6); g.lineTo(x(c), H - 20); g.stroke(); }
+  g.fillStyle = col("--voice");
+  for (const [k, v] of Object.entries(t.bins)) g.fillRect(x(+k) + 1, y(v), x(+k + bin) - x(+k) - 2, H - 22 - y(v));
+  if (t.one) {
+    const fit = t.fits === 2 ? t.two : t.one;
+    g.strokeStyle = col("--accent"); g.lineWidth = 2; g.beginPath();
+    for (let c = lo; c <= hi; c += 2) {
+      const d = fit.mu.reduce((a, m, j) => a + fit.w[j] * Math.exp(-((c - m) ** 2) / (2 * fit.sd[j] ** 2)) / (fit.sd[j] * Math.sqrt(2 * Math.PI)), 0);
+      const yy = y(d * t.n * bin); c === lo ? g.moveTo(x(c), yy) : g.lineTo(x(c), yy);
+    }
+    g.stroke(); g.lineWidth = 1;
+  }
+  $("thirdsKey").textContent = `${t.n} notes (${t.outside ?? 0} outside ${lo}–${hi} cents). ` + (t.one
+    ? `One curve: ${t.one.mu[0]} ¢ (BIC ${t.one.bic}); two: ${t.two.mu.join(" and ")} ¢, weights ${t.two.w.join(" : ")} (BIC ${t.two.bic}). ${t.fits === 2 ? "Two thirds fit better (drawn)." : "One third fits better (drawn)."}`
+    : "Too few to fit.");
 }
 
 async function loadCfg() {

@@ -204,6 +204,9 @@ export function card(cante, cfg) {
       spread: r(median(measured.map(([, m]) => m.iqr)), 0),          // cents, the median note's
       "turns-per-s": r(measured.reduce((a, [, m]) => a + m.turns, 0) / (secs || 1)),
       uncovered: r(u.uncovered),                                     // voiced time under no written note
+      // every note written b3 or 3: where it is sung, in cents above the final, the tuning taken out
+      thirds: measured.filter(([n]) => [3, 4].includes(mod12(n.midi - final)))
+                      .map(([n, m]) => Math.round(mod12(n.midi - final) * 100 + m.dev - tuning)),
     };
   }
   return c;
@@ -225,6 +228,40 @@ export function fileOrder(cards, cfg) {
     }
     return a.lines - b.lines || a.range.span - b.range.span || String(a.id).localeCompare(String(b.id));
   });
+}
+
+/** k normal curves fitted to a list of values (EM, from fixed starts spread over the values' quartiles); BIC to
+ *  compare k: the lower, the better the k. */
+export function clusters(xs, k, iters = 200) {
+  const n = xs.length, qs = Array.from({ length: k }, (_, j) => quantile(xs, (j + 1) / (k + 1)));
+  let mu = qs, sd = new Array(k).fill(Math.max(1, (quantile(xs, 0.75) - quantile(xs, 0.25)) / 2)), w = new Array(k).fill(1 / k);
+  const pdf = (x, m, s) => Math.exp(-((x - m) ** 2) / (2 * s * s)) / (s * Math.sqrt(2 * Math.PI));
+  let ll = 0;
+  for (let it = 0; it < iters; it++) {
+    const R = xs.map((x) => { const p = mu.map((m, j) => w[j] * pdf(x, m, sd[j])); const t = p.reduce((a, b) => a + b, 0) || 1e-300; return p.map((q) => q / t); });
+    for (let j = 0; j < k; j++) {
+      const nj = R.reduce((a, rr) => a + rr[j], 0) || 1e-9;
+      w[j] = nj / n; mu[j] = xs.reduce((a, x, i) => a + R[i][j] * x, 0) / nj;
+      sd[j] = Math.max(1, Math.sqrt(xs.reduce((a, x, i) => a + R[i][j] * (x - mu[j]) ** 2, 0) / nj));
+    }
+  }
+  ll = xs.reduce((a, x) => a + Math.log(mu.reduce((s, m, j) => s + w[j] * pdf(x, m, sd[j]), 0) || 1e-300), 0);
+  const order = mu.map((_, j) => j).sort((a, b) => mu[a] - mu[b]);
+  return { mu: order.map((j) => r(mu[j], 0)), sd: order.map((j) => r(sd[j], 0)), w: order.map((j) => r(w[j])),
+           bic: r((3 * k - 1) * Math.log(n) - 2 * ll, 0) };
+}
+
+/** The thirds of all the cantes: where the notes written b3 or 3 are sung (within :lo–:hi cents above the final),
+ *  counted in bins, and whether one curve (one third, perhaps neutral) or two (two thirds) fits them better. */
+export function thirdsOf(cards, cfg) {
+  const { lo, hi, bin } = cfg.thirds;
+  const xs = cards.flatMap((c) => (c.voice ? c.voice.thirds : [])).filter((x) => x >= lo && x < hi);
+  const bins = Object.fromEntries(Array.from({ length: Math.ceil((hi - lo) / bin) }, (_, i) => [String(lo + i * bin), 0]));
+  for (const x of xs) bins[String(lo + Math.floor((x - lo) / bin) * bin)]++;
+  if (xs.length < 10) return { n: xs.length, bins };
+  const one = clusters(xs, 1), two = clusters(xs, 2);
+  return { n: xs.length, outside: cards.reduce((a, c) => a + (c.voice ? c.voice.thirds.length : 0), 0) - xs.length,
+           bins, one, two, fits: two.bic < one.bic ? 2 : 1 };
 }
 
 /** What the cards say together. */
@@ -249,6 +286,7 @@ export function together(cards, cfg) {
     "off-50": voiced.length ? r(median(voiced.map((c) => c.voice["off-50"]))) : null,
     "turns-per-s": voiced.length ? r(median(voiced.map((c) => c.voice["turns-per-s"]))) : null,
     uncovered: voiced.length ? r(median(voiced.map((c) => c.voice.uncovered))) : null,
+    thirds: cfg.thirds ? thirdsOf(cards, cfg) : null,
   };
 }
 

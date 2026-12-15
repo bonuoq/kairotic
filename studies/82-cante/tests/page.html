@@ -21,6 +21,7 @@ try {
   is("cante.edn shown", ed.value.includes(":line {:rest 1.5"));
   is("filed in Bartók's order, higher line endings first: B A C", w.kairoticCante.cards.map((c) => c.id[5]).join("") === "BAC");
   is("the first row's line endings named by degree: 5 3 2 1", rows()[0].cells[4].textContent === "5 3 2 1");
+  is("the thirds of the three cantes drawn and fitted", d.getElementById("thirdsKey").textContent.includes("notes") && w.kairoticCante.together.thirds.n > 0);
   rows()[1].dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
   is("A chosen: the mode of E with both thirds, its close the full 4 b3 b2 1",
      w.kairoticCante.selected.id.includes("A-parlando") && rows()[1].cells[5].textContent === "mi · 3 + b3" && rows()[1].cells[6].textContent === "4 b3 b2 1");
