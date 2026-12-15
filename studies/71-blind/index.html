@@ -69,7 +69,7 @@ input[type="number"] { width: 4.6em; font-family: var(--f-code); font-size: 12.5
 .side.bach { border-color: var(--ok); } .side.wrong { border-color: var(--error); }
 .side .who { font: 600 13px var(--f-ui); }
 .side svg { width: 100%; height: auto; background: var(--sheet); border-radius: 4px; }
-.roll rect { rx: 1.5; } .roll .soprano { fill: var(--accent); } .roll .alto { fill: var(--kairos); } .roll .tenor { fill: var(--ok); } .roll .bass { fill: var(--ink-soft); }
+.roll rect { rx: 1.5; } .roll rect.diffnote { stroke: var(--ink); stroke-width: 1.2; } .roll .soprano { fill: var(--accent); } .roll .alto { fill: var(--kairos); } .roll .tenor { fill: var(--ok); } .roll .bass { fill: var(--ink-soft); }
 .roll line { stroke: var(--grid); stroke-width: 1; }
 .answer { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 10px; }
 .answer button.act { padding: 8px 14px; font-size: 14px; }
@@ -115,9 +115,11 @@ input[type="text"] { font: 13px var(--f-ui); color: var(--ink); background: var(
   <label>trials <select id="per"><option value="2">10 (2 a variant)</option><option value="4" selected>20 (4 a variant)</option><option value="8">40 (8 a variant)</option><option value="20">100 (20 a variant)</option><option value="30">150 (30 a variant)</option><option value="40">200 (40 a variant)</option></select></label>
   <button class="act primary" id="start">new listening</button>
   <span class="sep"></span>
-  <label>deck <select id="deck-file"><option value="deck">quarters · strategies</option><option value="deck-eighths">with eighths</option><option value="deck-ternary">3/4 · with eighths</option><option value="deck-best">best of 8 · with eighths</option><option value="deck-both">ends by the soprano + best of 8</option><option value="deck-lines">eighths by the judge of lines</option><option value="deck-now">the engine now · against Bach's bass</option><option value="deck-fixed">fixed: 80 pairs · the engine against Bach's bass</option><option value="deck-skeleton">fixed: 120 pairs · where the bass goes, or how</option><option value="deck-judged">fixed: 120 pairs · the eighths read at the eighth</option><option value="deck-cadence">fixed: 84 pairs · the cadence (20 a variant)</option><option value="deck-heard">fixed: 74 pairs · before #601 and now (30 a variant)</option><option value="deck-versus">versus: 30 pairs · before #601 against now, no Bach</option><option value="deck-solo">solo: one voice alone, ours against Bach (bass, alto, tenor)</option><option value="deck-versus-bass">versus · the bass alone: 30 pairs · before #623 against now, no Bach</option></select></label>
+  <label>deck <select id="deck-file"><option value="deck">quarters · strategies</option><option value="deck-eighths">with eighths</option><option value="deck-ternary">3/4 · with eighths</option><option value="deck-best">best of 8 · with eighths</option><option value="deck-both">ends by the soprano + best of 8</option><option value="deck-lines">eighths by the judge of lines</option><option value="deck-now">the engine now · against Bach's bass</option><option value="deck-fixed">fixed: 80 pairs · the engine against Bach's bass</option><option value="deck-skeleton">fixed: 120 pairs · where the bass goes, or how</option><option value="deck-judged">fixed: 120 pairs · the eighths read at the eighth</option><option value="deck-cadence">fixed: 84 pairs · the cadence (20 a variant)</option><option value="deck-heard">fixed: 74 pairs · before #601 and now (30 a variant)</option><option value="deck-versus">versus: 30 pairs · before #601 against now, no Bach</option><option value="deck-solo">solo: one voice alone, ours against Bach (bass, alto, tenor)</option><option value="deck-versus-bass">versus · the bass alone: 30 pairs · before #623 against now, no Bach</option><option value="deck-weights">weights: the engine against itself with one weight off (sevenths, the bass's moves, the eighths)</option></select></label>
   <label title="The four voices drawn while you listen, before you answer: click a note to mark it (again to unmark). Answers say whether the score was seen."><input type="checkbox" id="see"> see the score while listening</label>
   <label id="whole-box" hidden title="A deck of one voice alone: hear the whole harmonization (the four voices) instead of the line alone, before or after answering. Answers say whether it was heard whole."><input type="checkbox" id="whole"> hear all four voices</label>
+  <span id="weights-box" hidden><label title="Play and draw only the quarters where the two sides differ (a quarter either side). Answers say what was heard."><input type="checkbox" id="diffonly"> only where they differ</label>
+  <label title="All four voices, or one: the voice that changes most, or any one. Answers say what was heard.">voice <select id="voiceonly"><option value="">all four</option><option value="changed">the one that changes most</option><option value="soprano">soprano</option><option value="alto">alto</option><option value="tenor">tenor</option><option value="bass">bass</option></select></label></span>
   <label>tempo <select id="tempo"><option value="0.8">slow</option><option value="0.62" selected>moderate</option><option value="0.48">flowing</option></select></label>
   <button class="act" id="export">export answers</button>
   <label class="act" style="cursor:pointer">import answers <input type="file" id="import" accept=".json,application/json" multiple hidden></label>
@@ -187,7 +189,7 @@ input[type="text"] { font: 13px var(--f-ui); color: var(--ink); background: var(
       listening with <i>see the score while listening</i>, which the answer records); S A T B says which voice the last mark was in, and a few words say why it does not
       sound like Bach. They are kept with the answer, the quarter of each mark with it, and drawn on the rolls when the
       two are revealed. <b>A versus deck</b> has no Bach: one phrase under his soprano by two arms of the engine, and the
-      question is which sounds more like him — the direct measure of whether a change is an improvement. <b>The solo deck</b> plays one voice only — the bass, the alto or the tenor — ours against his on the same phrase: a line with sense of its own stands without the others. <b>The bass's versus deck</b> plays the bass alone, two arms of the engine on one phrase: the bass's height left level through the phrase (before #623) against its height tilted as Bach's is. Tick <i>hear all four voices</i> to hear both sides harmonized whole.
+      question is which sounds more like him — the direct measure of whether a change is an improvement. <b>The solo deck</b> plays one voice only — the bass, the alto or the tenor — ours against his on the same phrase: a line with sense of its own stands without the others. <b>The bass's versus deck</b> plays the bass alone, two arms of the engine on one phrase: the bass's height left level through the phrase (before #623) against its height tilted as Bach's is. Tick <i>hear all four voices</i> to hear both sides harmonized whole. <b>The weights deck</b> sets the engine as it stands against itself with one feature's weight off (the 7ths, the bass's moves, the eighths' faults), the same randomness on both sides: the notes that differ are outlined in the score, and you can hear only the passage where they differ, or one voice. Say why in the box: the reasons are what tells whether a weight's aim is what you hear.
       The phrases are from Craig Sapp's edition of the chorales (CC BY-NC-SA 4.0).</p></section>
   </div>
 </div>
@@ -210,14 +212,16 @@ const thisDeck = (a) => !st.deck || !st.deck.drawn || a.deck === st.deck.drawn;
 const pct = (x) => (x === null || x === undefined ? "—" : `${Math.round(x * 100)}%`);
 
 // ── the drawings: a piano roll of the four voices
-function roll(svg, item, marks = []) {
-  const notes = Bl.soundOf(item, { unit: 1, fermata: 2 }), end = Math.max(...notes.map((x) => x.on + x.dur));
+function roll(svg, item, marks = [], diff = null) {
+  const notes = Bl.soundOf(item, { unit: 1, fermata: 2 }), end = Math.max(...notes.map((x) => x.on + x.dur)), q0 = item.q0 || 0;
+  marks = marks.map((m) => ({ ...m, quarter: m.quarter - q0 })).filter((m) => m.quarter >= 0 && m.quarter < item.satb.length);
   const lo = Math.min(...notes.map((x) => x.midi)) - 1, hi = Math.max(...notes.map((x) => x.midi)) + 1;
   const W = 300, H = 120, x = (t) => 4 + (t / end) * (W - 8), y = (m) => 4 + ((hi - m) / (hi - lo)) * (H - 12);
-  svg._map = { notes, end, n: item.satb.length, W, H, x, y };
-  let out = "";
-  for (let t = 0; t <= item.satb.length; t++) out += `<line x1="${x(Math.min(t, end))}" y1="0" x2="${x(Math.min(t, end))}" y2="${H}"/>`;
-  for (const n of notes) out += `<rect class="${n.voice}" x="${x(n.on) + 0.5}" y="${y(n.midi) - 2.5}" width="${Math.max(2, x(n.on + n.dur) - x(n.on) - 1.5)}" height="5"/>`;
+  svg._map = { notes, end, n: item.satb.length, W, H, x, y, q0 };
+  // (the notes this side has and the other has not: outlined; soundOf's time back to quarters, the last a fermata)
+  const nq = item.satb.length, quarterOf = (t) => (t <= nq - 1 + 1e-9 ? t : nq - 1 + (t - (nq - 1)) / 2);
+  const isDiff = (n) => !!diff && diff.has(`${n.voice}:${+(quarterOf(n.on) + q0).toFixed(6)}:${n.midi}`);
+  for (const n of notes) out += `<rect class="${n.voice}${isDiff(n) ? " diffnote" : ""}" x="${x(n.on) + 0.5}" y="${y(n.midi) - 2.5}" width="${Math.max(2, x(n.on + n.dur) - x(n.on) - 1.5)}" height="5"/>`;
   // (the listener's marks: the quarter each was made in)
   for (const m of marks) {
     out += `<line class="mark" x1="${x(m.quarter + 0.5)}" y1="0" x2="${x(m.quarter + 0.5)}" y2="${H}"><title>marked${m.voice ? " · " + m.voice : ""}</title></line>`;
@@ -234,7 +238,8 @@ function showRolls() {
   const tr = st.session[st.i];
   for (const k of [0, 1]) {
     const svg = $(`roll-${k}`);
-    if (tr && seeing()) { roll(svg, itemOf(tr, k), st.marks.filter((x) => x.side === k)); svg.classList.add("markable"); }
+    const diff = tr && weightsOn() ? Bl.differs(sideOf(tr, 0), sideOf(tr, 1))[k === 0 ? "a" : "b"] : null;
+    if (tr && seeing()) { roll(svg, itemOf(tr, k), st.marks.filter((x) => x.side === k), diff); svg.classList.add("markable"); }
     else { svg.innerHTML = ""; svg.classList.remove("markable"); svg._map = null; }
   }
 }
@@ -253,7 +258,7 @@ function clickRoll(k, e) {
   const t = ((p.x - 4) / (M.W - 8)) * M.end, quarter = Math.max(0, Math.min(M.n - 1, Math.floor(t)));
   const here = M.notes.filter((q) => q.on <= Math.min(t, M.end - 1e-6) && q.on + q.dur > Math.min(t, M.end - 1e-6));
   const near = here.sort((a, b) => Math.abs(M.y(a.midi) - p.y) - Math.abs(M.y(b.midi) - p.y))[0];
-  markAt(k, quarter, near && Math.abs(M.y(near.midi) - p.y) < 12 ? near.voice : null);
+  markAt(k, quarter + (M.q0 || 0), near && Math.abs(M.y(near.midi) - p.y) < 12 ? near.voice : null);
 }
 // (the playhead: where the side sounding is, in the roll's quarters — the fermata drawn 2 long, played 2.2)
 function head() {
@@ -283,7 +288,7 @@ function play(k) {
     }
   }
   $(`side-${k}`).classList.add("playing");
-  st.playing = { k, t0, unit, n: item.satb.length };
+  st.playing = { k, t0, unit, n: item.satb.length, q0: item.q0 || 0 };
   st.heard[k] = true; enable(); requestAnimationFrame(head);
   timer = setTimeout(() => { $(`side-${k}`).classList.remove("playing"); st.playing = null; enable(); }, (Bl.lengthOf(item, { unit }) + 0.2) * 1000);
 }
@@ -292,7 +297,16 @@ function play(k) {
 const sideOf = (tr, k) => (tr.control || tr.versus ? ((k === 0) !== !!tr.swap ? tr.trial.a : tr.trial.b) : (k === 0) === tr.bachFirst ? tr.trial.bach : tr.trial.bridge);
 // (a deck of one voice alone whose sides keep their four voices, \`whole\`: heard whole when the listener asks, #353)
 const wholeOn = () => !!(st.deck && st.deck.solo && $("whole").checked);
-const itemOf = (tr, k) => { const it = sideOf(tr, k); return wholeOn() && it.whole ? { ...it, lines: it.whole } : it; };
+const itemOf = (tr, k) => { const it = sideOf(tr, k); return weightsOn() ? heardOf(tr, it) : wholeOn() && it.whole ? { ...it, lines: it.whole } : it; };
+// (the weights deck: the passage where the sides differ, a quarter either side, and one voice, as the listener asks)
+const weightsOn = () => !!(st.deck && st.deck.set === "weights");
+function heardOf(tr, it) {
+  let x = it; const v = $("voiceonly").value, A = sideOf(tr, 0), B = sideOf(tr, 1);
+  if (v) x = Bl.voiceOf(x, v === "changed" ? Bl.mostChanged(A, B) || "bass" : v);
+  if ($("diffonly").checked) { const q = Bl.differs(A, B).quarters; if (q.length) x = Bl.excerptOf(x, q[0] - 1, q[q.length - 1] + 2); }
+  return x;
+}
+const heardHow = () => (weightsOn() ? { diffOnly: $("diffonly").checked, voice: $("voiceonly").value || "all" } : {});
 const labelOf = (tr, k) => (tr.control || tr.versus ? tr.trial.labels[(k === 0) !== !!tr.swap ? 0 : 1].replace("BWV BWV", "BWV") : (k === 0) === tr.bachFirst ? "Bach" : `${other()} · ${tr.trial.variant}`);
 const answersNow = () => (versus() ? Bl.VERSUS_ANSWERS : Bl.ANSWERS);
 
@@ -301,7 +315,7 @@ const answersNow = () => (versus() ? Bl.VERSUS_ANSWERS : Bl.ANSWERS);
 function mark() {
   const p = st.playing, tr = st.session[st.i]; if (!p || !tr || !ac) return;
   const s = Math.max(0, ac.currentTime - p.t0);
-  st.marks.push({ side: p.k, of: labelOf(tr, p.k), quarter: Bl.quarterAt(s, p.n, { unit: p.unit }), at: +s.toFixed(2), unit: p.unit, voice: null });
+  st.marks.push({ side: p.k, of: labelOf(tr, p.k), quarter: Bl.quarterAt(s, p.n, { unit: p.unit }) + (p.q0 || 0), at: +s.toFixed(2), unit: p.unit, voice: null });
   showMarks(); keep();
 }
 function markVoice(v) { const m = st.marks.at(-1); if (!m) return; m.voice = m.voice === v ? null : v; showMarks(); keep(); }
@@ -343,12 +357,15 @@ function showTrial() {
 function answerVersus(ans) {
   const tr = st.session[st.i], t = tr.trial, j = Bl.judgeVersus(tr, ans);
   st.mine.push({ who: $("who").value.trim() || "anonymous", deck: st.deck.drawn || null, id: t.id, kind: "versus", variant: t.variant, phrase: t.phrase, swap: !!tr.swap,
-                 answer: ans, preferred: j.preferred, known: $("known").checked, seen: $("see").checked, ...(st.deck.solo ? { whole: $("whole").checked } : {}), marks: st.marks.map((x) => ({ ...x })), why: $("why").value.trim(), at: new Date().toISOString() });
+                 answer: ans, preferred: j.preferred, known: $("known").checked, seen: $("see").checked, ...(st.deck.solo ? { whole: $("whole").checked } : {}), ...(weightsOn() ? { feature: t.feature, heard: heardHow() } : {}), marks: st.marks.map((x) => ({ ...x })), why: $("why").value.trim(), at: new Date().toISOString() });
   save(); st.answered = true;
   for (const k of [0, 1]) $(`who-${k}`).textContent = labelOf(tr, k);
   showRolls();
   const where = `${t.title ? `<i>${t.title}</i>` : t.phrase}${t.bwv ? ` (${/^BWV/.test(t.bwv) ? t.bwv : "BWV " + t.bwv})` : ""}, ${t.key.tonic} ${t.key.mode}, phrase ${t.phrase.split("-").pop()}`;
   $("reveal").innerHTML = `${j.preferred === "same" ? "No difference heard." : j.preferred === "unsure" ? '<span class="small">No answer counted.</span>' : `More like Bach: <code>${j.preferred}</code>.`} ${where} · the first <code>${labelOf(tr, 0)}</code>, the second <code>${labelOf(tr, 1)}</code>`;
+  // (the weights deck: which weight was off on the "off" side, and what it changed)
+  if (weightsOn() && t.changes) { const c = t.changes, ca = c.counts.a, cb = c.counts.b, d = (k) => (ca[k] !== cb[k] ? ` · ${k} ${ca[k]} (main) / ${cb[k]} (off)` : "");
+    $("reveal").innerHTML += `<br><span class="small">off: <b>${t.feature}</b> — ${t.aim}. Changed: ${c.eighthsOnly ? "the eighths only" : "the quarters"} in ${Object.entries(c.voices).map(([v, q]) => `${v} (${q.length})`).join(", ")}${c.keys ? ` · the keys ${c.keys.a} / ${c.keys.b}` : ""}${c.figures ? ` · ${c.figures} figures` : ""}${["chromatic", "leaps", "suspensions", "sevenths", "sixFour"].map(d).join("")}</span>`; }
   enable(); showScore();
 }
 function answer(ans) {
@@ -432,6 +449,7 @@ function showDeck() {
   for (const a of ["both", "neither"]) $(`ans-${a}`).hidden = versus();
   $("ans-same").hidden = !versus();
   $("whole-box").hidden = !(D.solo && D.trials.some((t) => t.a && t.a.whole));
+  $("weights-box").hidden = D.set !== "weights";
   if (versus()) {
     $("deck-n").textContent = `${D.trials.length} pairs (${D.versus.join(" against ")}), the same for every listener (seed ${D.seed})`;
     for (const o of $("per").options) o.textContent = `${Math.min(D.trials.length, +o.value * 2)} pairs`;
@@ -469,6 +487,7 @@ $("mark").onclick = mark;
 $("roll-0").addEventListener("click", (e) => clickRoll(0, e)); $("roll-1").addEventListener("click", (e) => clickRoll(1, e));
 try { $("see").checked = localStorage.getItem(STORE + ".see") === "1"; } catch {}
 $("whole").onchange = () => { stop(); showRolls(); };
+$("diffonly").onchange = $("voiceonly").onchange = () => { stop(); showRolls(); };
 $("see").onchange = () => { try { localStorage.setItem(STORE + ".see", $("see").checked ? "1" : "0"); } catch {} showRolls(); };
 for (const v of ["soprano", "alto", "tenor", "bass"]) $(`mv-${v}`).onclick = () => markVoice(v);
 $("why").oninput = keep;

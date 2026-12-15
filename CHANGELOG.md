@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Study 71: the weights deck** (#353). `tools/deck-weights.mjs` (seed 627) draws pairs of the engine as it stands
+  against the same engine with one feature's weight off: the 7ths (#606, `UNDER_SEVENTHS`), the bass's moves (#604,
+  `UNDER_MOVES`) and the eighths' faults (`eighthsOf`'s `minorWeight` and `bassWeight`). Both sides use the same
+  randomness, so what differs comes from that weight and what it drags along. Each pair carries what changed: the key
+  path, the figures, the voices and quarters, and the counts of chromatic notes, leaps, suspensions, 7ths and 6/4s.
+  The page outlines the notes that differ, can play only the passage where the sides differ or a single voice (the one
+  that changes most, or any), and records what was heard with each answer. On reveal it names the weight and what it
+  changed. `blind.mjs`: `differs`, `excerptOf`, `voiceOf`, `mostChanged`, with kernel tests.
 - **Study 71: the bass's versus deck can be heard whole** (#353). Each side of `deck-versus-bass.json` keeps its four
   voices (`whole`), merged into the deck as drawn (seed 626, the same bass lines, its date kept, so the answers already
   given still count); the page's "hear all four voices" box plays and draws both sides harmonized, and each answer

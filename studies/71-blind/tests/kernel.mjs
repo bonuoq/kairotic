@@ -141,6 +141,19 @@ export async function run() {
   is("... each side keeps its four voices as whole, its bass the line heard alone",
      VB.trials.every((t) => [t.a, t.b].every((x) => x.whole && Object.keys(x.whole).length === 4 && JSON.stringify(x.whole.bass) === JSON.stringify(x.lines.bass))) &&
      new Set(Bl.soundOf({ ...VB.trials[0].a, lines: VB.trials[0].a.whole }).map((n) => n.voice)).size === 4);
+  // the weights deck: where two sides differ, a passage of a side, one voice (#353)
+  { const A = { satb: [[72, 67, 64, 48], [74, 67, 62, 47], [72, 64, 60, 48]], held: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], lines: { soprano: [[0, 72, 1], [1, 74, 1], [2, 72, 1]], alto: [[0, 67, 1], [1, 67, 1], [2, 64, 1]], tenor: [[0, 64, 1], [1, 62, 0.5], [1.5, 60, 0.5], [2, 60, 1]], bass: [[0, 48, 1], [1, 47, 1], [2, 48, 1]] } };
+    const B = { ...A, lines: { ...A.lines, tenor: [[0, 64, 1], [1, 62, 1], [2, 60, 1]] } };
+    const d = Bl.differs(A, B), x = Bl.excerptOf(A, 1, 3);
+    is("differs: the tenor's eighth on the side that has it, its held quarter on the other, the quarter where they differ",
+       d.a.size === 2 && d.a.has("tenor:1:62") && d.a.has("tenor:1.5:60") && d.b.size === 1 && d.b.has("tenor:1:62") && d.quarters.join() === "1");
+    is("excerptOf: quarters 1–2 moved to start at 0, q0 kept; voiceOf one voice; mostChanged the tenor",
+       x.satb.length === 2 && x.q0 === 1 && x.lines.tenor.map((n) => n.join(":")).join() === "0:62:0.5,0.5:60:0.5,1:60:1" && Object.keys(Bl.voiceOf(A, "bass").lines).join() === "bass" && Bl.mostChanged(A, B) === "tenor"); }
+  const WD = await json("../../_shared/chorales/deck-weights.json");
+  const names = Object.keys(WD.features);
+  is(`the weights deck: ${WD.trials.length} pairs (${names.map((f) => `${f} ${WD.trials.filter((t) => t.feature === f).length}`).join(", ")}), main against one weight off, each with what changed, every pair differing somewhere, no phrase heard in the decks before`,
+     WD.set === "weights" && names.every((f) => WD.trials.filter((t) => t.feature === f).length >= 8) && WD.trials.every((t) => t.labels.join() === "main,off" && t.changes && t.changes.quarters.length > 0 && Bl.differs(t.a, t.b).quarters.length > 0) &&
+     WD.trials.filter((t) => t.feature === "eighths").every((t) => t.changes.eighthsOnly) && !WD.trials.some((t) => VB.trials.some((u) => u.phrase === t.phrase)));
   // the generator's first value (#353): over seeds 0–999, uniform (each tenth 70–130 of 1000) and unrelated from one seed
   // to the next (it rises about half the time) — a per-phrase seed, rng(seed + i), no longer opens every phrase alike
   { const first = Array.from({ length: 1000 }, (_, s) => Bl.rng(s)()), tenths = Array(10).fill(0); first.forEach((v) => tenths[Math.floor(v * 10)]++);
