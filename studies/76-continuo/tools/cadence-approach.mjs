@@ -11,6 +11,8 @@
 //   held over V    — a lower voice's note held or struck again into the V's beat that is not a tone of the V's triad;
 //   eighths        — notes off the beat (how busy the approach is), and two or more voices moving in eighths together.
 // Unisons: two voices on one pitch at a beat, in the approach and in the whole phrase (a 100 quarters).
+// And the formula: the last three quarters' bass as degrees of the final key, and their chords (the bass's degree and the
+// intervals above it), the commonest of each, ours beside his.
 import { readFileSync } from "node:fs";
 import { realize, eighthsOf, isHeldOut, rng } from "../kairotic/realize.mjs";
 const E = 1e-6, mod = (a, m) => ((a % m) + m) % m, PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -45,15 +47,25 @@ export function approachOf(x) {
 }
 if (import.meta.url.endsWith(process.argv[1])) {
   const P = JSON.parse(readFileSync("studies/_shared/chorales/phrases.json", "utf8")).phrases.filter((p) => isHeldOut(p) && p.lines).slice(0, +process.argv[2] || 150);
-  const S = { ours: {}, his: {} }, N = { ours: 0, his: 0 };
+  const S = { ours: {}, his: {} }, N = { ours: 0, his: 0 }, F = { ours: {}, his: {} }, G = { ours: {}, his: {} };
+  const DEG = { 0: "1", 1: "♭2", 2: "2", 3: "♭3", 4: "3", 5: "4", 6: "♯4", 7: "5", 8: "♭6", 9: "6", 10: "♭7", 11: "7" };
+  const chordOf = (c, t) => `${DEG[mod(c[3] - t, 12)]}[${[...new Set(c.slice(0, 3).map((m) => mod(m - c[3], 12)))].sort((x, y) => x - y).join(".")}]`;
   P.forEach((p, i) => {
     const x = realize(p, { r: rng(300 + i) }); if (!x.satb) return; const e = eighthsOf(p, x, { r: rng(900 + i) }); if (!e) return;
     for (const [who, it] of [["ours", { ...x, lines: e.lines }], ["his", { satb: p.satb, keys: p.keys, lines: p.lines }]]) {
       const c = approachOf(it); N[who]++; for (const k in c) S[who][k] = (S[who][k] || 0) + c[k];
+      const n = it.satb.length, t = tonic(it.keys[n - 1]), q = [n - 3, n - 2, n - 1];
+      const fb = q.map((k) => DEG[mod(it.satb[k][3] - t, 12)]).join("-"), fc = q.map((k) => chordOf(it.satb[k], t)).join(" → ");
+      F[who][fb] = (F[who][fb] || 0) + 1; G[who][fc] = (G[who][fc] || 0) + 1;
     }
     process.stderr.write(`\r${i + 1}/${P.length}`);
   });
   process.stderr.write("\n");
   console.log(`${N.ours} phrases · a 100 phrases (the unisons over the whole phrase: a 100 quarters) · ours / his`);
   for (const k of [...new Set([...Object.keys(S.ours), ...Object.keys(S.his)])]) console.log(`  ${k.padEnd(40)} ${(100 * (S.ours[k] || 0) / N.ours / (k.startsWith("unisons, whole") ? 100 : 1)).toFixed(1).padStart(6)} / ${(100 * (S.his[k] || 0) / N.his / (k.startsWith("unisons, whole") ? 100 : 1)).toFixed(1).padStart(6)}`);
+  const top = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 12);
+  for (const [name, X] of [["the last three quarters' bass, degrees of the final key", F], ["their chords: the bass's degree [intervals above it]", G]]) {
+    console.log(`\n${name} (phrases) · ours | his`); const a = top(X.ours), b = top(X.his);
+    for (let i = 0; i < 12; i++) console.log(`  ${(a[i] ? a[i][1] + " " + a[i][0] : "").padEnd(48)} ${b[i] ? b[i][1] + " " + b[i][0] : ""}`);
+  }
 }

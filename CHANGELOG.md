@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Study 76: `tools/cadence-approach.mjs`** (#353). The approach to the final cadence, ours against Bach's: in the
+  three quarters before the final chord, the alto's, tenor's and bass's chromatic notes and chromatic steps, augmented
+  2nds, tritone leaps and leaps of a 5th or more, a lower voice held over the V outside its triad, eighths (alone and
+  together) and unisons; unisons over the whole phrase; and the formula, the last three quarters' bass as degrees of the
+  final key and their chords, the commonest of each side by side.
 - **Study 81 · Exercises: named views, the id a keyword** (#613, #614). `:views {:score {…} :substitute {:from :score}}`
   replaces `:show`, and each phase names the view it shows (`:show :score`); the substitute clefs of a transposition are
   a view the transposing phase declares (the page's checkbox gone; a view selector to look at them between phases).
