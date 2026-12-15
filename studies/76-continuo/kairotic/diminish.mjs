@@ -83,6 +83,9 @@ const altered = (figure, i) => { const o = figure.split("|")[1]?.split(",")[i]; 
  *  raises both; down, both are natural; a ⑦ leapt from is mostly the leading tone. */
 /** How much a figure weighs for each note it adds in an inner voice dissonant with the bass (1: as any). */
 export const BASS_RUB = 1;
+/** The bass's own added note against the soprano sounding with it — a 2nd, 7th or tritone: each such note weighs
+ *  SOPRANO_RUB in the bass's draw (1: off). The bass is written first, against the soprano alone. */
+export const SOPRANO_RUB = 1;
 export const MELODIC_MINOR = { 6: { up: 0.93, down: 0.08, other: 0.22 }, 7: { up: 0.86, down: 0.1, other: 0.62 } };
 
 // (each added note on minor's ⑥ or ⑦ raised or natural as Bach's are, by the way the line goes on — the next note
@@ -151,7 +154,7 @@ export function parallels(a, b, t0, t1) {
  * bass} as [[onset, MIDI, length]], figures: {voice: [figure a quarter, "tie" a quarter tied over]}}. A quarter kept
  * whole whose note the quarter before ends on is tied over as often as Bach ties in that voice on that beat.
  */
-export function diminish({ satb, strong = [], keys = null, key = null, voices = ["bass", "tenor", "alto"], lines = {}, temp = 1, min = 2, r = Math.random, tables = DIMINUTION_TABLES, leapDissonance = LEAP_DISSONANCE, together = TOGETHER, reshare = RESHARE, melodicMinor = MELODIC_MINOR, bassRub = BASS_RUB, score = null }) {
+export function diminish({ satb, strong = [], keys = null, key = null, voices = ["bass", "tenor", "alto"], lines = {}, temp = 1, min = 2, r = Math.random, tables = DIMINUTION_TABLES, leapDissonance = LEAP_DISSONANCE, together = TOGETHER, reshare = RESHARE, melodicMinor = MELODIC_MINOR, bassRub = BASS_RUB, sopranoRub = SOPRANO_RUB, score = null }) {
   const n = satb.length, T = Math.max(1e-3, temp);
   const keyAt = (q) => (keys && keys[q] ? (typeof keys[q] === "string" ? keyOfName(keys[q]) : keys[q]) : key || { tonic: "C" });
   const out = Object.fromEntries(VOICES.map((v, vi) => [v, lines[v] ? lines[v].map((x) => x.slice(0, 3)) : quartersOf(satb.map((c) => c[vi]))]));
@@ -203,7 +206,10 @@ export function diminish({ satb, strong = [], keys = null, key = null, voices = 
         let br = 0;
         if (bassRub !== 1 && v !== "bass" && out.bass) notes.forEach((x, i) => { if (i === 0) return; const b = soundingAt(out.bass, x[0]); if (b === null) return;
           const iv = mod(x[1] - b, 12); if ([1, 2, 5, 6, 10, 11].includes(iv)) br++; });
-        cands.push({ f, notes, w: Math.pow(c, 1 / T) * (rubs ? leapDissonance : 1) * Math.exp(tg) * Math.pow(bassRub, br), w0: Math.pow(c, 1 / T) });
+        let sr = 0;
+        if (sopranoRub !== 1 && v === "bass") notes.forEach((x, i) => { if (i === 0) return; const s = out.soprano ? soundingAt(out.soprano, x[0]) : satb[q][0]; if (s === null) return;
+          if ([1, 2, 6, 10, 11].includes(mod(x[1] - s, 12))) sr++; });
+        cands.push({ f, notes, w: Math.pow(c, 1 / T) * (rubs ? leapDissonance : 1) * Math.exp(tg) * Math.pow(bassRub, br) * Math.pow(sopranoRub, sr), w0: Math.pow(c, 1 / T) });
       }
       // (what the rubbing figures lose goes to the other figures, not to the quarter kept whole: Bach diminishes as
       // often, only elsewhere — up to the figures' own weight)
