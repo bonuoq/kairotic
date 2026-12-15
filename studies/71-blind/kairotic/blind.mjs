@@ -32,7 +32,11 @@ export const variantsOf = (bridges) => { const seen = [...new Set(bridges.map((b
 export const VERSION = "2026-12-09-marks";
 export const VOICES = ["soprano", "alto", "tenor", "bass"];
 
-export const rng = (seed) => { let s = seed % 2147483647 || 1; return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; };
+// (the seed mixed first — #353: a Park–Miller generator started from a small seed gives a small first value, near 0, and
+// consecutive seeds give nearly the same first draws, so rng(seed + i) a phrase opened every phrase alike; mixed, the
+// first value over seeds 0–999 is uniform and neighbouring seeds are unrelated)
+export const mixSeed = (seed) => { let h = (Math.floor(seed) ^ 0x9e3779b9) >>> 0; h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0; h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0; h = (h ^ (h >>> 16)) >>> 0; return (h % 2147483646) + 1; };
+export const rng = (seed) => { let s = mixSeed(seed); return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; };
 
 /** A voice given unit by unit (MIDI) as notes for fromOuter: a note repeated onto a weak unit is held, onto a strong
  *  one struck again. */

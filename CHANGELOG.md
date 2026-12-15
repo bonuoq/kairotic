@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Studies 71 and 76: `rng` mixes its seed** (#353). The Park–Miller generator started from a small seed gave a
+  small first value (seed × 16807 / 2³¹), and neighbouring seeds nearly the same first draws, so a per-phrase seed,
+  `rng(seed + i)`, opened every phrase alike (the bridge's first quarter on its lowest state). The seed is now mixed
+  first (`mixSeed`, a 32-bit avalanche); the tests check the first value over seeds 0–999 is uniform and unrelated from
+  one seed to the next. Figures drawn with a per-phrase seed (the screen, `line-shapes.mjs`, `lines-excess.mjs`,
+  `failures.mjs`, `diminutions.mjs`) change and are re-run; the decks (one generator through the draw) and the bridge's
+  exact expectations do not.
+
 - **Study 63 · the bridge: the bass's height by where it is in the phrase (`UNDER_TILT`, step 2; #353, "a line as a
   line")**. `tilt` weighs the bass's height (octaves above C3) +1 in the phrase's first two thirds and −2 in its last,
   so the phrase's mean stays the bands'; matched jointly with the seven height bands and the moves on the tuning
