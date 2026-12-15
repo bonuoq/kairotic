@@ -221,6 +221,8 @@ function roll(svg, item, marks = [], diff = null) {
   // (the notes this side has and the other has not: outlined; soundOf's time back to quarters, the last a fermata)
   const nq = item.satb.length, quarterOf = (t) => (t <= nq - 1 + 1e-9 ? t : nq - 1 + (t - (nq - 1)) / 2);
   const isDiff = (n) => !!diff && diff.has(`${n.voice}:${+(quarterOf(n.on) + q0).toFixed(6)}:${n.midi}`);
+  let out = "";
+  for (let t = 0; t <= item.satb.length; t++) out += `<line x1="${x(Math.min(t, end))}" y1="0" x2="${x(Math.min(t, end))}" y2="${H}"/>`;
   for (const n of notes) out += `<rect class="${n.voice}${isDiff(n) ? " diffnote" : ""}" x="${x(n.on) + 0.5}" y="${y(n.midi) - 2.5}" width="${Math.max(2, x(n.on + n.dur) - x(n.on) - 1.5)}" height="5"/>`;
   // (the listener's marks: the quarter each was made in)
   for (const m of marks) {

@@ -146,7 +146,7 @@ export async function run() {
     const B = { ...A, lines: { ...A.lines, tenor: [[0, 64, 1], [1, 62, 1], [2, 60, 1]] } };
     const d = Bl.differs(A, B), x = Bl.excerptOf(A, 1, 3);
     is("differs: the tenor's eighth on the side that has it, its held quarter on the other, the quarter where they differ",
-       d.a.size === 2 && d.a.has("tenor:1:62") && d.a.has("tenor:1.5:60") && d.b.size === 1 && d.b.has("tenor:1:62") && d.quarters.join() === "1");
+       d.a.size === 2 && d.a.has("tenor:1:62") && d.a.has("tenor:1.5:60") && d.b.size === 1 && d.b.has("tenor:1:62") && d.quarters.join() === "1" && Bl.differs(A, A).quarters.length === 0);
     is("excerptOf: quarters 1–2 moved to start at 0, q0 kept; voiceOf one voice; mostChanged the tenor",
        x.satb.length === 2 && x.q0 === 1 && x.lines.tenor.map((n) => n.join(":")).join() === "0:62:0.5,0.5:60:0.5,1:60:1" && Object.keys(Bl.voiceOf(A, "bass").lines).join() === "bass" && Bl.mostChanged(A, B) === "tenor"); }
   const WD = await json("../../_shared/chorales/deck-weights.json");

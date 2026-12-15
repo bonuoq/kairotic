@@ -275,11 +275,12 @@ export function versusScore(answers, arms) {
 }
 
 // ─── the weights deck: where two sides differ, and a passage of a side (#353) ───
-/** The notes each side has that the other has not (a voice's note at the same onset and pitch): two sets of
+/** The notes each side has that the other has not (a voice's note at the same onset, pitch and length): two sets of
  *  "voice:onset:midi", and the quarters where any voice differs. Sides with lines. */
 export function differs(a, b) {
-  const keysOf = (x) => new Set(VOICES.flatMap((v) => (x.lines[v] || []).map(([on, m]) => `${v}:${+on.toFixed(6)}:${m}`)));
-  const A = keysOf(a), B = keysOf(b), onlyA = new Set([...A].filter((k) => !B.has(k))), onlyB = new Set([...B].filter((k) => !A.has(k)));
+  // (a note: its voice, onset and pitch; one held where the other side strikes again counts as differing too)
+  const mapOf = (x) => new Map(VOICES.flatMap((v) => (x.lines[v] || []).map(([on, m, d]) => [`${v}:${+on.toFixed(6)}:${m}`, +d.toFixed(6)])));
+  const A = mapOf(a), B = mapOf(b), onlyA = new Set([...A].filter(([k, d]) => B.get(k) !== d).map(([k]) => k)), onlyB = new Set([...B].filter(([k, d]) => A.get(k) !== d).map(([k]) => k));
   const quarters = [...new Set([...onlyA, ...onlyB].map((k) => Math.floor(+k.split(":")[1] + 1e-6)))].sort((x, y) => x - y);
   return { a: onlyA, b: onlyB, quarters };
 }
