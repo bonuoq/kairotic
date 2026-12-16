@@ -83,6 +83,15 @@ const altered = (figure, i) => { const o = figure.split("|")[1]?.split(",")[i]; 
  *  raises both; down, both are natural; a ⑦ leapt from is mostly the leading tone. */
 /** How much a figure weighs for each note it adds in an inner voice dissonant with the bass (1: as any). */
 export const BASS_RUB = 1;
+/** Suspensions (step 4; #353, the on-beat 2nds and 7ths classed: his are mostly suspensions, 22.8 dissonant pairs a 100
+ *  quarters against our 6): a voice that comes down by step onto its quarter's note may hold the note before over the
+ *  beat for an eighth — dissonant there, a 2nd, 7th or 9th with a voice or a 4th over the bass — and resolve onto its
+ *  note on the eighth after. Each entry: the chance of it where the voice can (`voice|beat`: the quarter kept whole,
+ *  the note before a step above, the resolution not sounding in an upper voice on the beat, no parallels), and of the
+ *  held note tied rather than struck again; matched so that his rate of such delayed dissonances, by voice and beat,
+ *  is ours (`tools/suspensions.mjs`). */
+export const SUSPEND = { "alto|strong": 0.36, "alto|weak": 0.2, "tenor|strong": 0.2, "tenor|weak": 0.45, "bass|strong": 0.11, "bass|weak": 0.2 };
+export const SUSPEND_TIED = { "alto|strong": 0.05, "alto|weak": 0.5, "tenor|strong": 0.05, "tenor|weak": 0.58, "bass|strong": 0.05, "bass|weak": 0.95 };
 export const MELODIC_MINOR = { 6: { up: 0.93, down: 0.08, other: 0.22 }, 7: { up: 0.86, down: 0.1, other: 0.62 } };
 
 // (each added note on minor's ⑥ or ⑦ raised or natural as Bach's are, by the way the line goes on — the next note
@@ -151,7 +160,7 @@ export function parallels(a, b, t0, t1) {
  * bass} as [[onset, MIDI, length]], figures: {voice: [figure a quarter, "tie" a quarter tied over]}}. A quarter kept
  * whole whose note the quarter before ends on is tied over as often as Bach ties in that voice on that beat.
  */
-export function diminish({ satb, strong = [], keys = null, key = null, voices = ["bass", "tenor", "alto"], lines = {}, temp = 1, min = 2, r = Math.random, tables = DIMINUTION_TABLES, leapDissonance = LEAP_DISSONANCE, together = TOGETHER, reshare = RESHARE, melodicMinor = MELODIC_MINOR, bassRub = BASS_RUB, score = null }) {
+export function diminish({ satb, strong = [], keys = null, key = null, voices = ["bass", "tenor", "alto"], lines = {}, temp = 1, min = 2, r = Math.random, tables = DIMINUTION_TABLES, leapDissonance = LEAP_DISSONANCE, together = TOGETHER, reshare = RESHARE, melodicMinor = MELODIC_MINOR, bassRub = BASS_RUB, suspend = SUSPEND, suspendTied = SUSPEND_TIED, score = null }) {
   const n = satb.length, T = Math.max(1e-3, temp);
   const keyAt = (q) => (keys && keys[q] ? (typeof keys[q] === "string" ? keyOfName(keys[q]) : keys[q]) : key || { tonic: "C" });
   const out = Object.fromEntries(VOICES.map((v, vi) => [v, lines[v] ? lines[v].map((x) => x.slice(0, 3)) : quartersOf(satb.map((c) => c[vi]))]));
@@ -159,6 +168,7 @@ export function diminish({ satb, strong = [], keys = null, key = null, voices = 
   // (scoring: `score` is Bach's lines; each voice walks his own, and at each quarter the share the engine gives the figure
   // he wrote there — its −ln summed, how many quarters his figure was among those allowed, how many not)
   const S = score ? { nll: 0, hit: 0, miss: 0 } : null;
+  const SU = { can: {}, did: {} };
   const bachFigure = (L, q, frame, K) => {
     const starts = L.filter(([on]) => on >= q - EPS && on < q + 1 - EPS);
     if (!starts.length || Math.abs(starts[0][0] - q) > EPS) return null;
@@ -224,12 +234,29 @@ export function diminish({ satb, strong = [], keys = null, key = null, voices = 
       if (pick.f === "-" && q > 0 && prev && prev[1] === frame && Math.abs(prev[0] + prev[2] - q) < EPS && tieP && r() < tieP.tied / (tieP.tied + tieP.struck)) {
         prev[2] += 1; figs[v].push("tie"); continue;
       }
+      // (a suspension: the note before — sounding the eighth before at least — held over the beat for an eighth, onto this
+      // quarter's note on the eighth after)
+      if (suspend && pick.f === "-" && q > 0 && q < n - 1 && prev && Math.abs(prev[0] + prev[2] - q) < EPS && prev[0] <= q - 0.5 + EPS && prev[1] - frame >= 1 && prev[1] - frame <= 2) {
+        const vb = `${v}|${strong[q] ? "strong" : "weak"}`, s = prev[1];
+        const at = others.map((w) => [w, soundingAt(out[w], q)]).filter(([, m]) => m !== null);
+        const dis = at.some(([w, m]) => { const iv = mod(Math.abs(s - m), 12); return [1, 2, 10, 11].includes(iv) || (iv === 5 && (w === "bass" ? s > m : v === "bass" && m > s)); });
+        const doubled = at.some(([w, m]) => w !== "bass" && mod(m, 12) === mod(frame, 12));
+        const notes = [[q, s, 0.5], [q + 0.5, frame, 0.5]], trial = [...line, ...notes, [q + 1, satb[q + 1][vi], 1]];
+        if (dis && !doubled && !others.some((w) => parallels(trial, out[w], q, q + 1) !== null)) {
+          SU.can[vb] = (SU.can[vb] || 0) + 1;
+          if (r() < (suspend[vb] || 0)) {
+            SU.did[vb] = (SU.did[vb] || 0) + 1;
+            if (r() < (suspendTied[vb] ?? 0.5)) { prev[2] += 0.5; line.push([q + 0.5, frame, 0.5]); } else line.push(...notes);
+            figs[v].push("sus"); continue;
+          }
+        }
+      }
       line.push(...pick.notes);
       figs[v].push(pick.f);
     }
     out[v] = S ? score[v].map((x) => x.slice(0, 3)) : line;
   }
-  return S ? { ...S, lines: out, figures: figs } : { lines: out, figures: figs };
+  return S ? { ...S, lines: out, figures: figs } : { lines: out, figures: figs, suspensions: SU };
 }
 
 /**
