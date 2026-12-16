@@ -234,8 +234,9 @@ export function diminish({ satb, strong = [], keys = null, key = null, voices = 
       if (pick.f === "-" && q > 0 && prev && prev[1] === frame && Math.abs(prev[0] + prev[2] - q) < EPS && tieP && r() < tieP.tied / (tieP.tied + tieP.struck)) {
         prev[2] += 1; figs[v].push("tie"); continue;
       }
-      // (a suspension: the note before held over the beat for an eighth, onto this quarter's note on the eighth after)
-      if (suspend && pick.f === "-" && q > 0 && q < n - 1 && prev && Math.abs(prev[0] + prev[2] - q) < EPS && prev[1] - frame >= 1 && prev[1] - frame <= 2) {
+      // (a suspension: the note before — sounding the eighth before at least — held over the beat for an eighth, onto this
+      // quarter's note on the eighth after)
+      if (suspend && pick.f === "-" && q > 0 && q < n - 1 && prev && Math.abs(prev[0] + prev[2] - q) < EPS && prev[0] <= q - 0.5 + EPS && prev[1] - frame >= 1 && prev[1] - frame <= 2) {
         const vb = `${v}|${strong[q] ? "strong" : "weak"}`, s = prev[1];
         const at = others.map((w) => [w, soundingAt(out[w], q)]).filter(([, m]) => m !== null);
         const dis = at.some(([w, m]) => { const iv = mod(Math.abs(s - m), 12); return [1, 2, 10, 11].includes(iv) || (iv === 5 && (w === "bass" ? s > m : v === "bass" && m > s)); });
