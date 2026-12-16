@@ -504,7 +504,10 @@
                             (map vector (apply concat sn) (apply concat tn)))))
         by-id (into {} (for [x (all doc "note")] [(at x "xml:id") x]))
         rests (vec (mapcat (fn [vi v] (map (fn [[mi b a]] [vi mi b a]) (rest-extras v))) (range) voices))
-        ext (cond-> {:kairotic 1 :voices (if order (mapv own order) (mapv mt/attrs voices)) :notes notes}
+        ext (cond-> {:kairotic 1 :voices (cond (not lensed) (mapv mt/attrs voices)
+                                           (not= (count own) (count voices)) (mapv (comp #(dissoc % :clef :staff :staff-label) mt/attrs) voices)
+                                           order (mapv own order)
+                                           :else own) :notes notes}
               order (assoc :lens {:spec (lens/spec lens-spec) :order order})
               added? (assoc :lens {:spec (lens/spec lens-spec)})
               ;; a lens that merged voices into chords: the notes no longer line up with the tree's, which is kept whole
