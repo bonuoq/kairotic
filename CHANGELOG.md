@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **Study 84 · futuribles**: the first step towards a model of Kairotic's own that offers a patch's next gestures.
+  A corpus of steps (an intention, then its gestures) read from the tutorials and the help patches, each with its origin
+  and a vocabulary version, downloadable as JSON lines; a trigram that ranks what the patch can do now. Each source held
+  out: the gesture that came was the first futurible 41% of the time, among five 53% (11%, 23% without context).
+- **Study 81 runs as a plan; an exercise may branch** (#613, #614). The page no longer decides which phase comes next:
+  it makes the exercise a plan (Study 83's `fromExercise`) and gives it the events of the moment that ended each phase
+  (a play phase's `:rubric/judged`, a read phase's `:time/after`). A phase may name itself (`:id`) and branch (`:on`,
+  transitions as a plan's); a phase reached by name is out of the order. `transpose-second.edn` now carries the branch
+  Study 83 wrote by hand (judged under 0.6 a major 2nd up: once more at ♩ = 46), and `fromExercise` of it is Study 83's
+  plan exactly. Study 83's `:choose` is Study 80's chooser itself (`choose.mjs`), no longer a copy.
+
 - **Study 63 · the bridge: `UNDER_SHAPE` off by default; the cadence's three quarters given the soprano's
   (`cad3`, off by default)** (#353). The deck for #634 preferred the engine before it 15 of 21 (more leaps of a 5th or
   more, the key path dragged): the shaped draw is off, its code kept, `UNDER_MOVES` back to #623's. `CADENCE3`
