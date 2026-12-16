@@ -122,6 +122,11 @@ export async function run() {
     is("eighthFaults: in C minor A♭ up to B♭ breaks the melodic minor; F a 4th over the bass, passing, is dissonant with it but by step",
        f.eighths === 2 && f.minor.length === 1 && f.minor[0].voice === "alto" && f.unprepared === 0 && f.bass === 1);
   }
+  // the generator's first value (#353): over seeds 0–999, uniform (each tenth 70–130 of 1000) and unrelated from one seed
+  // to the next (it rises about half the time) — a per-phrase seed, rng(seed + i), no longer opens every phrase alike
+  { const first = Array.from({ length: 1000 }, (_, s) => C.rng(s)()), tenths = Array(10).fill(0); first.forEach((v) => tenths[Math.floor(v * 10)]++);
+    const rises = first.slice(1).filter((v, s) => v > first[s]).length;
+    is(`rng: the first value over seeds 0–999 uniform (tenths ${tenths.join(" ")}), rising from one seed to the next ${rises} times of 999`, tenths.every((c) => c >= 70 && c <= 130) && rises > 420 && rises < 580); }
   return { results, notes };
 }
 

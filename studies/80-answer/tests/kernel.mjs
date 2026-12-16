@@ -20,7 +20,7 @@ export async function run() {
   is("…each engine one of the engines here", file.strategies.every((s) => A.ENGINES[s.do.engine]));
 
   // ── the tests of :when ──
-  const ev = { event: "phrase-end", close: "open", density: 2.5, match: null, shape: "arch", "key-recent": { scale: "in", confidence: 0.9 } };
+  const ev = { event: "ear/phrase-end", close: "open", density: 2.5, match: null, shape: "arch", "key-recent": { scale: "in", confidence: 0.9 } };
   is("a value equal; nil absent; :any present", C.test("open", ev.close) && C.test(null, ev.match) && !C.test("any", ev.match) && C.test("any", ev.shape));
   is("[:< x] [:>= x] [:between a b] [:in …]", C.test(["<", 3], 2.5) && !C.test([">=", 3], 2.5) && C.test(["between", 2, 3], 2.5) && C.test(["in", "falling", "arch"], "arch") && !C.test(["in", "falling"], "arch"));
   is("a map goes into the event's map", C.holds({ "key-recent": { scale: "in", confidence: [">=", 0.5] } }, ev) && !C.holds({ "key-recent": { scale: "yo" } }, ev));
@@ -71,7 +71,7 @@ export async function run() {
 
   // ── the duet: every stream answered ──
   for (const st of S.STREAMS) {
-    const ans = A.duet(st.notes, listen, file), ph = E.hear(st.notes, listen).filter((e) => e.event === "phrase-end");
+    const ans = A.duet(st.notes, listen, file), ph = E.hear(st.notes, listen).filter((e) => e.event === "ear/phrase-end");
     is(`${st.name}: one answer for each phrase (${ans.length} of ${ph.length})`, ans.length === ph.length);
     is(`${st.name}: each answer after its phrase, and in the scale heard`, ans.every((a, i) => a.t > ph[i].t && a.notes.every((n) => n.t >= a.t) &&
       (a.engine === "echo" || inScale(a.notes, A.scaleOf(ph[i]["key-recent"], listen.scales)))));
@@ -101,6 +101,21 @@ export async function run() {
     const many = S.STREAMS.map((st) => A.duet(st.notes, listen, f2).map((a) => a.strategy).join()).join("|");
     const base = S.STREAMS.map((st) => A.duet(st.notes, listen, file).map((a) => a.strategy).join()).join("|");
     is("another seed, other choices (somewhere)", many !== base);
+  }
+
+  // ── the strategies run as a plan (Study 83, #614): the answers are the ones the chooser alone gave ──
+  {
+    const byChooser = (notes, f) => {
+      const L = E.listener(listen), ch = C.chooser(f), out = [];
+      const moment = (evs) => { if (evs.some((e) => e.event === "ear/phrase-end")) { const p = ch.choose(evs); if (p) out.push(`${p.strategy.id}:${p.candidates.join("/")}`); } };
+      for (const n of [...notes].sort((a, b) => a.t - b.t || a.midi - b.midi)) moment(L.note(n));
+      moment(L.at(Infinity));
+      return out.join();
+    };
+    const byPlan = (notes, f) => A.duet(notes, listen, f).map((a) => `${a.strategy}:${a.candidates.join("/")}`).join();
+    for (const f of [file, { ...file, chooser: { ...file.chooser, seed: 99 } }])
+      is(`answered through Study 83's plan, the same strategies and candidates as the chooser alone (seed ${f.chooser.seed}, six streams)`,
+         S.STREAMS.every((st) => byPlan(st.notes, f) === byChooser(st.notes, f)));
   }
   return { results, notes };
 }

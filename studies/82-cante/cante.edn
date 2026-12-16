@@ -1,0 +1,64 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 82 · cante — how a cante is filed, as Bartók filed his tunes (discussion #617).
+;; Every threshold is here, not in the code: edit it and the same cantes are filed again.
+;; Times in seconds, pitches in semitones (cents where it says so), heights in semitones above the final.
+;; The thresholds are first guesses, to be checked against the 20 cantes of cante2midi, not facts about flamenco.
+{:cante/id :bartok
+
+ ;; the lines (tercios): the manual notes cut where the voice is silent this long
+ :line {:rest 1.5           ; a silence this long between two notes ends a line (0.6 also cut at breaths:
+                            ; 6–21 lines a cante in cante2midi; 1.5 gives 4–12)
+        :min-notes 3}       ; a shorter line joins the next one (a stray sound, a breath in a melisma)
+
+ ;; the final: the pitch class of the last note, the common tone every cante is brought to, as in Bartók's system;
+ ;; put in the octave where that pitch class sounds longest (:longest), or left where the last note is (:last).
+ ;; Line endings below the final are real (Bartók marks them too): heights are counted from that octave
+ :final {:octave :longest}
+
+ ;; the names of the heights above the final, read in the mode of E (E = 1): F is b2, G b3, G# 3
+ :degrees ["1" "b2" "2" "b3" "3" "4" "#4" "5" "b6" "6" "b7" "7"]
+
+ ;; the mode, read from how long each height above the final sounds
+ :mode {:min-share 0.03     ; a height sounding less than this share of the cante is not counted as heard
+        :both-thirds 0.25}  ; both thirds are heard when the rarer one sounds at least this share of the other
+
+ ;; the cadence: a line closes on the final from a half step above (b2 → 1), the close of the Andalusian cadence;
+ ;; "full" when the line comes down 4 b3 b2 1 (A G F E over E) as its last different pitches
+ :cadence {:full [5 3 1 0]}
+
+ ;; the rhythm: the gaps between onsets inside the lines. Bartók's two kinds, parlando-rubato and tempo giusto.
+ ;; A pulse is looked for: the longest one that 1 to 4 of fits the most gaps. Then each gap that fits gives a beat
+ ;; (the gap over its number of pulses), and how much those beats vary (their coefficient of variation) is the rubato
+ :rhythm {:pulse-share 0.6   ; giusto: at least this share of the gaps fits the pulse…
+          :giusto-cv 0.15    ; …and the beats they give vary less than this
+          :pulse-tol 0.12    ; a gap fits when it is within this share of the pulse from a multiple of it
+          :pulse-min 0.15    ; the pulses tried, from this…
+          :pulse-max 1.2     ; …to this
+          :min-gaps 8}       ; fewer gaps than this: the rhythm is not told
+
+ ;; the f0 under each manual note: what the transcription keeps out
+ :f0 {:edge 0.04            ; seconds left out at each end of a note (the slide into it and out of it)
+      :smooth 5             ; frames in the median that smooths the f0 before turns are counted
+      :turn 30              ; a turn: the f0 changes direction after moving at least this many cents
+      :min-frames 4}        ; fewer voiced frames than this under a note: the note is not measured
+
+ ;; the thirds: every note written b3 or 3, where it is sung (cents above the final, the singer's tuning taken out);
+ ;; counted in bins between :lo and :hi, and fitted by one normal curve (one third, perhaps neutral) and by two
+ ;; (two thirds): the lower BIC tells which fits better
+ :thirds {:lo 200 :hi 500 :bin 10
+          :split 360}      ; to compare families: below this a sung third counts as minor, from it as major
+
+ ;; the experts' styles (cante2midi_meta.xml), read only after the cantes are filed blind, gathered in families:
+ ;; the first pattern found in a style (accents and case aside) gives its family. The families are ours, after the
+ ;; usual groupings of the palos (see Faustino Núñez, Flamencópolis); the styles are the authors' of cante2midi
+ :families [["siguiriya" :seguiriya] ["seguiriya" :seguiriya]
+            ["solea" :solea]
+            ["buler" :buleria]
+            ["alegr" :alegrias] ["cantina" :alegrias]
+            ["malague" :malaguena]
+            ["fandango" :fandango]
+            ["tiento" :tientos-tangos] ["tango" :tientos-tangos] ["piyayo" :tientos-tangos]]
+
+ ;; the order of the file (Bartók: heights of the line endings first, then the number of lines, then the range)
+ :file {:endings 4          ; how many line endings, from the first, decide the order
+        :order :descending}} ; higher endings first (:ascending for the other way)

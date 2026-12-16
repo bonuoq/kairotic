@@ -1,0 +1,36 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Study 81 · Exercises — an exercise is data: what to read, how it is shown, what is expected, how it is judged, and
+;; its own tests, written from the premises (see README.md).
+{:id :sight/chorale-old-clefs
+ :title "A chorale in the old clefs, reduced at the keyboard"
+ :premises "Repentización, 6th year (EP): a four-part chorale of Bach's as the old editions print it, the soprano in the soprano clef (C on the 1st line), the alto in the alto clef (C on the 3rd), the tenor in the tenor clef (C on the 4th), the bass in the bass clef. Keys of up to two sharps or flats, in 4/4, two phrases, no note shorter than a quaver. Thirty seconds to look at it, then: which key, which meter, how does it end? Then play it reduced to two staves at crotchet = 60 without stopping: the pulse and the outer voices first, the inner voices after."
+ :level :ep6-repentizacion
+ :instrument :piano
+ :material {:source :chorales :phrases 2 :meter "4/4" :accidentals-max 2 :quarters [12 40] :shortest 0.5}
+ :views {:score {:clefs ["C1" "C3" "C4" "F"]}}   ; one staff a voice, as the old editions print it
+ :answer {:play [:soprano :alto :tenor :bass]} ; what is expected to sound: the four voices, at their pitch
+ :structural [:soprano :bass]                  ; what counts as the frame; the rest is the surface
+ :phases [{:phase :read :show :score :seconds 30 :ask [:key :meter :cadence]}
+          {:phase :play :show :score :tempo 60 :count-in 4}]
+ :rubric {:pulse 0.4 :structural 0.4 :surface 0.2}
+ :tests
+ {:seeds 30
+  ;; every chorale drawn, with any seed, is what the premises ask for
+  :material [[:voices 4] [:meter "4/4"] [:accidentals-max 2] [:phrases 2] [:ledger-max 2] [:quarters 12 40] [:shortest 0.5]]
+  ;; performances made from the right one, and how they must rank: the premises put continuity before accuracy and
+  ;; the outer voices before the inner ones
+  :performances {:clean {}
+                 :slower {:tempo 0.85}
+                 :jitter {:jitter 0.04}
+                 :stops {:stops 3 :beats 2}
+                 :inner-slips {:wrong {:voices [:alto :tenor] :p 0.3}}
+                 :wrong-bass {:wrong {:voices [:bass] :p 0.4}}
+                 :skips-a-bar {:skip-bars 1}}
+  :expect [[:clean :total :>= 0.97]
+           [:slower :total :>= 0.9]
+           [:jitter :total :>= 0.9]
+           [:inner-slips :> :stops]
+           [:inner-slips :> :wrong-bass]
+           [:stops :pulse :< :clean]
+           [:wrong-bass :structural :< :inner-slips]
+           [:skips-a-bar :structural :< :clean]]}}

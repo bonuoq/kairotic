@@ -191,6 +191,21 @@ export async function run() {
     const a = par36(0), b = par36(0.7);
     notes.push(`a bass under a scale, 40 draws: parallel 3rds/6ths/10ths with the soprano — follow 0: ${a}, 0.7: ${b}`);
     is("follow: the bass's move given the soprano's (Bach's) — under a scale more parallel 3rds, 6ths and 10ths than without it", b > a); }
+  // (outer: the refusals the voices' own predicates give the bridge — here stand-ins: octaves with the soprano on two
+  // strong units in a row, the soprano held between, refused exactly through the unit between, which the state keeps
+  // a tag for; and a leading tone refused everywhere: no bass on the soprano's pitch class)
+  { const sh = [60, 60, 62, 62, 64, 64, 62, 62, 60], shs = sh.map((_, t) => t % 2 === 0), m12 = (x) => ((x % 12) + 12) % 12;
+    const octs = ({ sopS, sopT, bassS, bassT }) => m12(sopS - bassS) === 0 && m12(sopT - bassT) === 0 && Math.sign(sopT - sopS) === Math.sign(bassT - bassS);
+    const count = (outer) => { const UB = U.underBridge({ soprano: sh, key: { tonic: "C", mode: "major" }, strong: shs, continuo: flatC, outer });
+      let k = 0, same = 0, n = 0;
+      for (let i = 0; i < 60; i++) { const y = UB.draw(wr(i + 501)); if (!y) continue; n++;
+        for (let t = 2; t < sh.length; t += 2) if (octs({ sopS: sh[t - 2], sopT: sh[t], bassS: y.bass[t - 2], bassT: y.bass[t] })) k++;
+        for (let t = 0; t < sh.length; t++) if (m12(y.bass[t] - sh[t]) === 0) same++; }
+      return { k, same, n }; };
+    const off = count(null), oo = count({ outerOctaves: octs }), lt = count({ leadingToneDoubled: () => true });
+    notes.push(`outer, 60 draws over a held soprano: octaves on strong units in a row ${off.k} → ${oo.k}; bass on the soprano's pitch class ${off.same} → ${lt.same}`);
+    is("outer: the voices' refusals, given to the bridge, hold exactly — octaves on strong units in a row (across a held unit) and a refused leading tone never drawn",
+       off.k > 0 && oo.n > 0 && oo.k === 0 && lt.n > 0 && lt.same === 0); }
   // (relativeCue: the soprano's downbeats and last note in the chorale's tonic triad or its relative's; endCue: where
   // the phrase ends, as Bach chooses it given that cue)
   is("relativeCue: a soprano outlining D minor's triad on its downbeats and ending on its ① leans home (+), F major's leans to the relative (−)",
@@ -281,8 +296,13 @@ export async function run() {
   const fst = frame.map((_, t) => t % 2 === 0);
   const dims = Array.from({ length: 20 }, (_, i) => DM.diminish({ satb: frame, strong: fst, key: { tonic: "C", mode: "major" }, r: wr(i + 31) }));
   const sumLen = (line) => line.reduce((a, [, , d]) => a + d, 0);
-  is("diminish: each voice a line filling the phrase, its quarters' notes where the frame has them (a note tied over too)",
-     dims.every((d) => DM.VOICES.every((v, vi) => Math.abs(sumLen(d.lines[v]) - frame.length) < 1e-9 && frame.every((c, q) => DM.soundingAt(d.lines[v], q) === c[vi]) && Math.abs(d.lines[v].at(-1)[0] + d.lines[v].at(-1)[2] - frame.length) < 1e-9)));
+  is("diminish: each voice a line filling the phrase, its quarters' notes where the frame has them (a note tied over too; a suspension's on the eighth after)",
+     dims.every((d) => DM.VOICES.every((v, vi) => Math.abs(sumLen(d.lines[v]) - frame.length) < 1e-9 && frame.every((c, q) => DM.soundingAt(d.lines[v], q) === c[vi] || (d.figures[v]?.[q] === "sus" && DM.soundingAt(d.lines[v], q + 0.5) === c[vi])) && Math.abs(d.lines[v].at(-1)[0] + d.lines[v].at(-1)[2] - frame.length) < 1e-9)));
+  { const all = { "alto|strong": 1, "alto|weak": 1, "tenor|strong": 1, "tenor|weak": 1, "bass|strong": 1, "bass|weak": 1 };
+    const ds = Array.from({ length: 20 }, (_, i) => DM.diminish({ satb: frame, strong: fst, key: { tonic: "C", mode: "major" }, r: wr(i + 31), suspend: all }));
+    let k = 0, ok = true; for (const d of ds) for (const v of ["alto", "tenor", "bass"]) (d.figures[v] || []).forEach((f, q) => { if (f !== "sus") return; k++;
+      const s = DM.soundingAt(d.lines[v], q), b = DM.soundingAt(d.lines[v], q - 0.5), x = DM.soundingAt(d.lines[v], q + 0.5); if (!(s === b && s - x >= 1 && s - x <= 2)) ok = false; });
+    is(`diminish: suspensions (all chances 1, 20 draws): ${k}, each the note before held over the beat and left down by step onto the quarter's note`, k > 0 && ok); }
   const inC = (m) => [0, 2, 4, 5, 7, 9, 11].includes(((m % 12) + 12) % 12);
   is("… the soprano kept as given, the bass, the tenor and the alto diminished now and then, every note in C major or altered as Bach alters that figure (a # or b in it)",
      dims.every((d) => d.lines.soprano.length === frame.length) && dims.some((d) => d.figures.bass.some((f) => f !== "-")) &&

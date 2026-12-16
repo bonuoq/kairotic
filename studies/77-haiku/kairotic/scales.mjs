@@ -4,7 +4,8 @@
 // tetrachords disjunct —, tuned by pure fifths or equally, answering what Study 74's greekSystem answers (and
 // keySystem before it), so that aoidos sings in it, the examiner imitates in it and a canon is written in it.
 //
-// Degrees are counted as letters (7 an octave): the tonic 0, its 4th 3, its 5th 4, the octave 7 — the nuclear tones
+// spec.ornaments adds, where the scale has no note on its letter, the tone a whole tone below a nuclear tone (role
+// "ornament"). Degrees are counted as letters (7 an octave): the tonic 0, its 4th 3, its 5th 4, the octave 7 — the nuclear tones
 // where a church mode has its final, 4th and 5th, so a line ending on them is a line ending as aoidos asks —, an inner
 // tone at the step its tetrachord gives (1 or 2 above the lower nuclear tone), and the degrees a pentatonic scale
 // leaves out not in it. A code is 16·degree (one note a degree). Concords as the Greek system's: unison, 4th, 5th,
@@ -47,6 +48,17 @@ export function tetrachordSystem(data, spec = {}) {
     { deg: 4, rel: tuning === "equal" ? 700 : fifth, role: "nuclear", tetrachord: highT.name },
     { deg: 4 + highT.inner.step, rel: (tuning === "equal" ? 700 : fifth) + interval(highT.inner.fifths, highT.inner.semitones), role: "inner", tetrachord: highT.name },
   ];
+  // (spec.ornaments: a whole tone below each nuclear tone, where the scale has no note on that letter — the wasan's C
+  // and G in ritsu on A —, an ornament: aoidos lets it only rise by that tone back to its nuclear tone)
+  if (spec.ornaments) {
+    const tone = tuning === "equal" ? 200 : mod(2 * fifth, 1200);
+    for (const n of [0, 3, 4]) {
+      const d = n - 1, dd = mod(d, 7);
+      if (octave.some((x) => x.deg === dd)) continue;
+      const rel = octave.find((x) => x.deg === n).rel - tone;
+      octave.push({ deg: dd, rel: d < 0 ? rel + 1200 : rel, role: "ornament", tetrachord: n === 4 ? highT.name : lowT.name });
+    }
+  }
   const notes = new Map();
   for (let o = -3; o <= 3; o++) for (const x of octave) {
     const deg = x.deg + 7 * o;
@@ -99,7 +111,9 @@ export function tetrachordSystem(data, spec = {}) {
   const nearest = (m, tol = 30) => sorted.filter((x) => Math.abs(tonicMidi + x.rel / 100 - m) * 100 <= tol).map((x) => x.code);
   const name = `${scale.name} on ${pitchName(0).replace(/\d.*/, "")} · ${tuning === "equal" ? "equal temperament" : "pure fifths"}`;
   return {
-    def: { name, scale: scaleId, tonic: spec.tonic, tuning }, name, scale: scaleId, tuning,
+    def: { name, scale: scaleId, tonic: spec.tonic, tuning, ornaments: !!spec.ornaments }, name, scale: scaleId, tuning,
+    // (a line of a Japanese scale ends on a nuclear tone: aoidos's rule nuclear-end; an ornament's role, "ornament")
+    lineEndNuclear: true, roleOf: (c) => (notes.has(c) ? notes.get(c).role : null),
     // (greek: answered as the Greek system is — pitches in cents, concords by size —, by aoidos, its canon and examiner)
     greek: true, tetrachordal: true, N: 7, period: 1200, key: null, ficta: false, tonicMidi, nuclear: data.nuclear || [0, 3, 4, 7],
     notes: sorted.map((x) => x.code),

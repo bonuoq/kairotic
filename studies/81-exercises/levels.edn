@@ -1,0 +1,38 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Study 81 · Exercises: the levels (#613, point 4) — what a course asks for, as the syllabi of the Spanish
+;; conservatories put it (Enseñanzas Profesionales; each region and school adapts them). An exercise names its level
+;; (:level); the level gives its material what the exercise does not say, and the exercise may not ask for more:
+;;   :subject :course       how the syllabus names them
+;;   :voices-max            voices read at once (the chords of a lead sheet are not counted: they are read as symbols)
+;;   :accidentals-max       the key signatures read (and :transposed-accidentals-max, the keys transposed into)
+;;   :shortest              the shortest note (in crotchets: 0.5 a quaver)
+;;   :clefs                 the clefs a staff may be shown in ("G" "F", "C1"… "C4", "F3", "G8")
+;;   :transpose             the intervals a play phase may transpose by
+;;   :chords                the chord families a chord symbol may be (chords.mjs: :triad :dom7 :seventh :sixth :sus
+;;                          :power :extended)
+;;   :tempo                 the tempos a play phase may ask, crotchets a minute
+{:ep5-repentizacion
+ {:subject "Repentización y Acompañamiento" :course "EP 5"
+  ;; homophonic pieces or two voices; transposition by a 2nd; the soprano and alto clefs; triads and the dominant 7th
+  :voices-max 2 :accidentals-max 3 :transposed-accidentals-max 4 :shortest 0.5
+  :clefs ["G" "F" "C1" "C3"] :transpose ["M2" "m2" "-M2" "-m2"] :chords [:triad :dom7] :tempo [44 88]}
+
+ :ep6-repentizacion
+ {:subject "Repentización y Acompañamiento" :course "EP 6"
+  ;; denser textures and chamber reductions; transposition by a 3rd as well; the tenor and baritone clefs too;
+  ;; figured bass, the other sevenths, modulation to the neighbouring keys
+  :voices-max 4 :accidentals-max 4 :transposed-accidentals-max 5 :shortest 0.25
+  :clefs ["G" "F" "C1" "C3" "C4" "F3"] :transpose ["M2" "m2" "-M2" "-m2" "M3" "m3" "-M3" "-m3"]
+  :chords [:triad :dom7 :seventh] :tempo [40 96]}
+
+ :ep-piano-funcional
+ {:subject "Piano funcional (Armonía y Acompañamiento)" :course "EP"
+  ;; cadences and progressions; a melody accompanied from chord symbols; sight-reading on two staves
+  :voices-max 2 :accidentals-max 3 :transposed-accidentals-max 3 :shortest 0.5
+  :clefs ["G" "F"] :transpose ["M2" "m2" "-M2" "-m2"] :chords [:triad :dom7 :sixth :sus] :tempo [50 96]}
+
+ :ep12-lectura
+ {:subject "Lectura a primera vista (instrumentos melódicos)" :course "EP 1–2"
+  ;; one line, as written for the instrument; simple keys and values
+  :voices-max 1 :accidentals-max 2 :transposed-accidentals-max 2 :shortest 0.5
+  :clefs ["G" "F" "C3" "C4" "G8"] :transpose [] :chords [] :tempo [50 108]}}

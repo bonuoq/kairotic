@@ -26,7 +26,11 @@ export const VARIANTS = UNDER_VARIANTS.map((v) => v.name);
 const mod = (a, m) => ((a % m) + m) % m;
 
 /** A seeded random (Park–Miller), for draws that can be told again. */
-export const rng = (seed = 76) => { let s = seed % 2147483647 || 1; return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; };
+// (the seed mixed first — #353: a Park–Miller generator started from a small seed gives a small first value, near 0, and
+// consecutive seeds give nearly the same first draws, so rng(seed + i) a phrase opened every phrase alike; mixed, the
+// first value over seeds 0–999 is uniform and neighbouring seeds are unrelated)
+export const mixSeed = (seed) => { let h = (Math.floor(seed) ^ 0x9e3779b9) >>> 0; h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0; h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0; h = (h ^ (h >>> 16)) >>> 0; return (h % 2147483646) + 1; };
+export const rng = (seed = 76) => { let s = mixSeed(seed); return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; };
 
 // (the bass's chords as fourOverBass names them)
 const ENGINE = { "5/3": "5/3", "6/3": "6/3", "6/4": "6/4", "7": "7", "6/5": "6/5", "4/3": "6/4/3", "4/2": "4/2" };
@@ -60,7 +64,7 @@ export function abbreviate(full, figure) {
  * strategies)}. → {bass, figures (as Bach writes them), full (every number), chords, keys, satb: [[S, A, T, B]…]
  * (MIDI), held, dissonances: [{t, motion, interval}]} or {fail: why, bass?}.
  */
-export function realize(phrase, { variant = "all", r = Math.random, temp = 1, weight = 8, style = undefined, ends = null, lookahead = true, weights = {}, bassAt = null, probe = null } = {}) {
+export function realize(phrase, { variant = "all", r = Math.random, temp = 1, weight = 8, style = undefined, ends = null, lookahead = true, weights = {}, bassAt = null, probe = null, keysGiven = null } = {}) {
   const S = phrase.satb.map((c) => c[0]), n = S.length;
   // (ends "bach": the keys the bridge itself reads in Bach's bass at the first and last quarters — read(), #538: the
   // keys it can meet, phrases.json's being fitted by scale, not by function — or, where it cannot read his bass,
@@ -73,6 +77,8 @@ export function realize(phrase, { variant = "all", r = Math.random, temp = 1, we
     keysAt = { 0: keyText(K[0]), [n - 1]: keyText(K[n - 1]) };
   }
   // (weights: the bridge's, e.g. Study 63's UNDER_HALFWAY — learnt from Bach's bass, halfway to the ones set by ear, #573)
+  // (keysGiven: more quarters' keys fixed, {quarter: "G major"} — bachCadenceAt's, with its bassAt)
+  if (keysGiven) keysAt = { ...(keysAt || {}), ...keysGiven };
   const U = underBridge({ soprano: S, key: phrase.key, strong: phrase.strong, variant, continuo: CONTINUO, keysAt, weights, bassAt });
   if (!U.possible) return { fail: "no bass under this soprano" };
   const d = U.draw(r, { lookahead });
@@ -96,6 +102,23 @@ export function realize(phrase, { variant = "all", r = Math.random, temp = 1, we
  * sound, where they make a chord) and his local keys, and our inner voices on it (bach-4): Study 71's control, the
  * inner voices heard alone. → as realize's.
  */
+/** Bach's keys as the bridge itself reads them (#353: `read` on his bass, the review thread's second oracle arm), as
+ *  `realize`'s keysGiven over the whole phrase — or null where his bass is outside the model. */
+export function bachReadKeys(phrase, r = Math.random, { weights = {}, variant = "all" } = {}) {
+  const S = phrase.satb.map((c) => c[0]);
+  const U = underBridge({ soprano: S, key: phrase.key, strong: phrase.strong, variant, continuo: CONTINUO, weights });
+  const rd = U.possible ? U.read(phrase.satb.map((c) => c[3]), r) : null;
+  return rd && rd.keys ? Object.fromEntries(rd.keys.map((k, t) => [t, keyText(k)])) : null;
+}
+
+/** Bach's cadence given (#353, the review thread's arm): his bass and his keys on the last k quarters, as `realize`'s
+ *  bassAt and keysGiven — a whole span, so his moves into the cadence are kept, which the skeleton's did not. */
+export function bachCadenceAt(phrase, k = 2) {
+  const n = phrase.satb.length, bassAt = {}, keysGiven = {};
+  for (let t = Math.max(0, n - k); t < n; t++) { bassAt[t] = phrase.satb[t][3]; if (phrase.keys) keysGiven[t] = keyText(phrase.keys[t]); }
+  return { bassAt, keysGiven };
+}
+
 /** Bach's bass on some of a phrase's quarters, as `realize`'s bassAt ({quarter: MIDI}): "strong" — the skeleton, the
  *  bridge filling the weak quarters (Study 71's continuo-skeleton) —, or "weak", the other way round (continuo-weak).
  *  Asks whether what gives the engine's bass away is where it goes or how it moves on the way (#353). */
@@ -117,7 +140,7 @@ export function realizeOnBach(phrase, { r = Math.random, temp = 1, weight = 8, s
 
 // (the inner voices over a bass of notes {midi, units, strong, key, fig?, pcs?}: bach-4, the chords a wish)
 // (probe: (ob, W) → anything, kept as out.probe — a look at the voices' engine after its draw, e.g. which tones asked it
-// could have sounded; tools/dropped.mjs)
+// could have sounded; tools/dropped.mjs) — and, with W null, on a bass with no inner voices (tools/failures.mjs)
 function voicesOver(phrase, bass, B, out, { r, temp, weight, style, probe = null }) {
   const S = phrase.satb.map((c) => c[0]), n = S.length, sop = [];
   S.forEach((m, t) => sop.push({ midi: m, ...(phrase.names ? { name: phrase.names[t][0] } : {}), units: 1, strong: [!!phrase.strong[t]] }));
@@ -125,7 +148,7 @@ function voicesOver(phrase, bass, B, out, { r, temp, weight, style, probe = null
   try { ob = fromOuter({ bass, soprano: sop, key: keyText(phrase.key), figuresWeight: weight, ...(style ? { style } : {}) }); } catch (e) { return { ...out, fail: e.message || String(e) }; }
   if (ob.count() === 0n) {
     const dd = ob.deadEnd ? ob.deadEnd() : null, top = dd && dd.reasons ? dd.reasons.filter(([w]) => w !== "the soprano is given")[0] : null;
-    return { ...out, fail: dd ? `no inner voices: quarter ${dd.unit + 1}${top ? `, ${top[0]}` : ""}` : "no inner voices" };
+    return { ...out, fail: dd ? `no inner voices: quarter ${dd.unit + 1}${top ? `, ${top[0]}` : ""}` : "no inner voices", ...(probe ? { probe: probe(ob, null) } : {}) };
   }
   const W = ob.engine({ temp, r });
   if (!W) return { ...out, fail: "no inner voices" };

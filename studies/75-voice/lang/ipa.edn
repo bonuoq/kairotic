@@ -10,6 +10,8 @@
 ;;   :FNZ       a nasal's antiformant, Hz;  :ms a consonant's own length (a vowel takes what the note leaves it)
 ;;   a stop:    :closure ms, :burst 0–1, :vot ms (the aspiration after the burst);  an affricate: its stop's
 ;;              :closure and :burst, then :fric ms of frication
+;;   "i̥" "ɯ̥" a vowel devoiced, whispered: its formants, breath and no voice (Japanese i and u between voiceless
+;;   consonants)
 ;;   "_" no sound: a closure held, the first half of a geminate stop (Japanese っ before k, t, p)
 ;;   (a phoneme written with ː is held longer: a geminate's closure, a long vowel — the language says where)
 {"i" {:kind :vowel :F [300 2300 3000 3700] :B [80 100 150 200] :AV 1 :AH 0.04 :AF 0}
@@ -50,5 +52,7 @@
  "ɾ" {:kind :liquid :F [400 1500 2500 3400] :B [120 150 200 250] :AV 0.55 :AH 0 :AF 0 :ms 25}
  "j" {:kind :liquid :F [300 2200 3000 3600] :B [100 150 200 250] :AV 0.85 :AH 0 :AF 0 :ms 50}
  "w" {:kind :liquid :F [320 750 2400 3400] :B [100 150 200 250] :AV 0.85 :AH 0 :AF 0 :ms 50}
+ "i̥" {:kind :h :F [300 2300 3000 3700] :B [120 150 200 250] :AV 0 :AH 0.5 :AF 0 :ms 80}
+ "ɯ̥" {:kind :h :F [350 1350 2400 3500] :B [120 150 200 250] :AV 0 :AH 0.5 :AF 0 :ms 80}
  "_" {:kind :h :F [nil nil nil nil] :B [300 300 300 300] :AV 0 :AH 0 :AF 0 :ms 40}
  "ɴ" {:kind :nasal :F [300 1200 2400 3300] :B [100 300 300 300] :AV 0.45 :AH 0 :AF 0 :FNZ 2800 :ms 70}}

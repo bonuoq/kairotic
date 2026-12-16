@@ -141,22 +141,34 @@ export function versesXml(notes, i) {
     return `<verse n="${k + 1}"><syl${wp ? ` wordpos="${wp}"` : ""}${con ? ` con="${con}"` : ""}>${xml(v.syl)}</syl></verse>`;
   }).join("");
 }
+/** A clef as written in a spec ("G", "F", "C3", "F3", "G8"…) → {shape, line, dis} (dis: an octave below). */
+export function clefParts(c) {
+  const m = /^([GFC])(\d)?$/.exec(String(c || "G").toUpperCase());
+  if (!m) throw new Error(`a clef "${c}" (G, F, C1–C5, F3, F4, F5, G1, G2, G8)`);
+  const shape = m[1], d = m[2] ? Number(m[2]) : null;
+  if (d !== null && !{ G: [1, 2, 8], F: [3, 4, 5], C: [1, 2, 3, 4, 5] }[shape].includes(d)) throw new Error(`a clef "${c}" (G, F, C1–C5, F3, F4, F5, G1, G2, G8)`);
+  if (shape === "G" && d === 8) return { shape, line: 2, dis: true };
+  return { shape, line: d || { G: 2, F: 4, C: 3 }[shape], dis: false };
+}
 /** A file name from a title: "A period in C" → "a-period-in-c.mei". */
 export const fileName = (title, ext = ".mei") => (String(title).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "kairotic") + ext;
 
 /**
  * The MEI of what a study made. spec:
  *   title, source (the study), key {tonic, mode}
- *   voices [{label, clef ("G" | "F", or by its notes), notes [{name | null, units, syl?, wordpos?, con?, verses?}]}],
+ *   voices [{label, clef ("G" | "F", or by its notes; or a shape and a line: "C1" soprano, "C3" alto, "C4" tenor,
+ *   "F3" baritone, "G1" French violin; "G8" a treble clef an octave down, as tenors and guitars read), notes [{name |
+ *   null, units, syl?, wordpos?, con?, verses?}]}],
  *   top first
  *   unitDen (2: a unit is a half note), unitsPerBar (2), meter [count, unit] (default from them), pickup (units)
- *   marks [{unit, text, staff (1)}], figures [{unit, figs ["6", "3"]}] (under the lowest staff), doubleBars [units
+ *   marks [{unit, text, staff (1)}], figures [{unit, figs ["6", "3"]}] (under the lowest staff), chords [{unit,
+ *   text ("G7/B"), staff (1)}] (chord symbols, above), doubleBars [units
  *   where a section begins: the bar line before it double]
  *   root {…} — the study's own attributes, written in the extMeta for the app
  * → {mei, name}
  */
 export function exportMei(spec) {
-  const { title = "Kairotic", source = "Kairotic", key = { tonic: "C", mode: "major" }, voices, unitDen = 2, unitsPerBar = 2, pickup = 0, marks = [], figures = [], doubleBars = [], root = {} } = spec;
+  const { title = "Kairotic", source = "Kairotic", key = { tonic: "C", mode: "major" }, voices, unitDen = 2, unitsPerBar = 2, pickup = 0, marks = [], figures = [], chords = [], doubleBars = [], root = {} } = spec;
   const meter = spec.meter || [unitsPerBar, unitDen];
   const fifths = fifthsOf(key), sig = sigMap(fifths), sigA = fifths === 0 ? "0" : Math.abs(fifths) + (fifths > 0 ? "s" : "f");
   const total = Math.max(...voices.map((v) => v.notes.reduce((a, n) => a + n.units, 0)));
@@ -217,6 +229,7 @@ export function exportMei(spec) {
   const measures = bars.map(([a, b, pk], bi) => {
     const ctl = [
       ...marks.filter((x) => barOf(x.unit) === bi).map((x) => `<dir place="above" staff="${x.staff || 1}" tstamp="${tstamp(x.unit, bi)}"><rend fontstyle="italic">${xml(x.text)}</rend></dir>`),
+      ...chords.filter((x) => barOf(x.unit) === bi && x.text).map((x) => `<harm place="above" staff="${x.staff || 1}" tstamp="${tstamp(x.unit, bi)}">${xml(x.text)}</harm>`),
       ...figures.filter((x) => barOf(x.unit) === bi && x.figs && x.figs.length).map((x) => `<harm place="below" staff="${lowest}" tstamp="${tstamp(x.unit, bi)}"><fb>${x.figs.map((f) => `<f>${xml(f)}</f>`).join("")}</fb></harm>`),
     ].join("");
     const dbl = bi < bars.length - 1 && doubleBars.some((u) => u > a && u <= b);
@@ -228,7 +241,7 @@ export function exportMei(spec) {
     const ms = v.notes.map((n) => (typeof n.midi === "number" ? n.midi : n.name ? midiOfName(n.name) : null)).filter((x) => x !== null);
     return ms.length && ms.reduce((a, b) => a + b, 0) / ms.length < 57 ? "F" : "G";
   };
-  const staffDefs = voices.map((v, vi) => { const c = clefOf(v); return `<staffDef n="${vi + 1}"${v.label ? ` label="${xml(v.label)}"` : ""} lines="5" clef.shape="${c}" clef.line="${c === "F" ? 4 : 2}"/>`; }).join("");
+  const staffDefs = voices.map((v, vi) => { const { shape, line, dis } = clefParts(clefOf(v)); return `<staffDef n="${vi + 1}"${v.label ? ` label="${xml(v.label)}"` : ""} lines="5" clef.shape="${shape}" clef.line="${line}"${dis ? ` clef.dis="8" clef.dis.place="below"` : ""}/>`; }).join("");
   const ext = edn({ kairotic: 1, "root-tag": { kw: "par" }, root: { name: title, source, key: `${key.tonic} ${key.mode || "major"}`, made: new Date().toISOString().slice(0, 10), ...root },
                     ...(Object.keys(noteExt).length ? { notes: { strkeys: noteExt } } : {}) });
   const mei = `<?xml version="1.0" encoding="UTF-8"?><mei xmlns="http://www.music-encoding.org/ns/mei" meiversion="5.0">` +

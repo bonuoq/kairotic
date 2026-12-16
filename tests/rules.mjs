@@ -565,6 +565,40 @@ notes.push(`${counted} counts compared in ${Date.now() - t0} ms`);
      ob.judge(bachW) === null && /unison with the bass/.test(strict.judge(bachW) || ""));
 }
 
+// the predicates (#353): pure tests the voices' rules call, and the bridge may — each the rule's own test as it was
+// written inside the rule before (kept here as it was), on every case of its domain
+{
+  const { isLeadingTone, leadingToneDoubled, inKeyNote, outerOctaves, PREDICATES } = R;
+  const L = []; for (let deg = 0; deg < 7; deg++) for (const alt of [-1, 0, 1]) L.push({ deg, alt });
+  const keys = [{ mode: "major", ficta: () => 0 }, { mode: "minor", ficta: () => 0 }, { mode: "dorian", ficta: (d) => (d === 6 ? 1 : d === 5 ? -1 : 0) }];
+  const chromas = [null, [[3, 1]], [[6, 0, true]], [[2, -1], [6, 1, true]]];
+  const inKeyWas = (l, key, ch, natural) => {
+    if (ch && ch.some(([d, a, only]) => only && l.deg === d && l.alt !== a)) return false;
+    return l.alt === 0 || (l.alt === 1 && key.mode === "minor" && l.deg >= 5 && !natural) || (l.alt !== 0 && l.alt === key.ficta(l.deg)) || !!(ch && ch.some(([d, a]) => l.deg === d && l.alt === a));
+  };
+  let inKeyOk = true, ltOk = true, dblOk = true, octOk = true, cases = 0;
+  for (const key of keys) for (const ch of chromas) for (const natural of [false, true]) for (const l of L) { cases++; if (inKeyNote(l, key, { chroma: ch, natural }) !== inKeyWas(l, key, ch, natural)) inKeyOk = false; }
+  for (const mode of ["major", "minor"]) for (const l of L) if (isLeadingTone(l, mode) !== (l.deg === 6 && (mode === "major" ? l.alt === 0 : l.alt === 1))) ltOk = false;
+  for (const mode of ["major", "minor"]) for (const a of L) for (const b of L) for (const c of L) for (const sequence of [false, true]) {
+    const ls = [a, b, c], was = sequence && a.deg === 6 ? false : ls.filter((l) => l.deg === 6 && (mode === "major" ? l.alt === 0 : l.alt === 1)).length >= 2;
+    if (leadingToneDoubled(ls, mode, { sequence, bassDeg: a.deg }) !== was) dblOk = false;
+  }
+  // (outerOctaves against the rule's test as it was: the verticals perfect octaves, the soprano held, the steps' signs)
+  const semiOf = (step, alt) => [0, 2, 4, 5, 7, 9, 11][((step % 7) + 7) % 7] + 12 * Math.floor(step / 7) + alt;
+  const P = (step, alt) => ({ step, semi: semiOf(step, alt) });
+  for (const s0 of [14, 16]) for (const s1 of [13, 14, 15, 17]) for (const b0 of [0, 2, 7]) for (const b1 of [-1, 0, 1, 3, 10]) for (const a of [-1, 0, 1]) for (const held of [false, true]) {
+    const x0 = P(s0, 0), x1 = P(s1, a), y0 = P(b0, 0), y1 = P(b1, 0);
+    const oct = (s, b) => ((s.step - b.step) % 7 + 7) % 7 === 0 && ((s.semi - b.semi) % 12 + 12) % 12 === 0;
+    const was = held && oct(x0, y0) && oct(x1, y1) && s1 - s0 !== 0 && b1 - b0 !== 0 && Math.sign(s1 - s0) === Math.sign(b1 - b0);
+    if (outerOctaves(x0, x1, y0, y1, { held }) !== was) octOk = false;
+  }
+  is(`the predicates: inKeyNote as the scale rule's test was (${cases} cases), isLeadingTone and leadingToneDoubled as the doubling rules' (the sequence over ⑦ excepted), outerOctaves as outer-octaves'`, inKeyOk && ltOk && dblOk && octOk, JSON.stringify({ inKeyOk, ltOk, dblOk, octOk }));
+  is("the predicates listed by name, each with the rules that call it", Object.keys(PREDICATES).join() === "isLeadingTone,leadingToneDoubled,inKeyNote,outerOctaves" && Object.values(PREDICATES).every((p) => typeof p.fn === "function" && p.rules.length));
+  // (a case each: F♯ in G, the leading tone, doubled between the soprano and the bass; C♯ in A minor no note of it)
+  is("... F♯ doubled in G major is the leading tone doubled; C♯ is not a note of A minor (Study 76's chor015-4)",
+     leadingToneDoubled([{ deg: 6, alt: 0 }, { deg: 6, alt: 0 }, { deg: 1, alt: 0 }], "major") && !inKeyNote({ deg: 2, alt: 1 }, { mode: "minor", ficta: () => 0 }));
+}
+
 const failed = results.filter((r) => !r[1]);
 console.log(`${results.length - failed.length} / ${results.length} passed`);
 for (const [w, ok, d] of results) if (!ok) console.log("  FAIL " + w + (d ? " — " + d : ""));

@@ -2,7 +2,7 @@
 // Study 71 · blind: a deck of whole phrases (Study 76 · continuo), drawn once and kept, so every listener hears the
 // same trials: Bach's soprano given, a figured bass written under it (Study 63's under.mjs on @kairotic/rules'
 // continuo.mjs) and the voices that play it (bach-4, the figures as a wish), against Bach's own phrase.
-//   node studies/71-blind/tools/deck-continuo.mjs [per variant] [seed] [out] [unresolved: "keep" to keep them] [set: strategies | layers] [controls of each kind: 12]
+//   node studies/71-blind/tools/deck-continuo.mjs [per variant] [seed] [out] [unresolved: "keep" to keep them] [set: strategies | layers | … | versus | versus-bass | solo] [controls of each kind: 12]
 // A phrase of Bach's whose quarters leave a dissonance unresolved — its resolution in the eighths the deck does not
 // play (bach-4 refuses it, read in quarters, on a dissonance rule) — is left out, so his phrase does not sound wrong for
 // lack of them; the deck lists them (`unresolved`), and with "keep" they are in it again (when both sides have eighths).
@@ -18,11 +18,12 @@
 // phrase kept; "layers" for the deck of the bass's layers before: continuo, continuo-no-keys, continuo-no-functions)
 // Writes studies/_shared/chorales/deck.json (adapted from phrases.json: CC BY-NC-SA 4.0).
 import { readFileSync, writeFileSync } from "node:fs";
-import { realize, realizeOnBach, eighthsOf, bestOf, isHeldOut, bachBassAt } from "../../76-continuo/kairotic/realize.mjs";
+import { realize, realizeOnBach, eighthsOf, bestOf, isHeldOut, bachBassAt, bachCadenceAt } from "../../76-continuo/kairotic/realize.mjs";
+import { UNDER_CADENCE, UNDER_HEIGHT, UNDER_MOVES, UNDER_SEVENTHS } from "../../76-continuo/kairotic/under.mjs";
 import { rng, bachOf, twinOf } from "../kairotic/blind.mjs";
 import { fromOuter } from "../kairotic/rules.mjs";
 
-const per = +(process.argv[2] || 40), seed = +(process.argv[3] || 76), out = process.argv[4] || "studies/_shared/chorales/deck.json", set = process.argv[6] || "strategies", eighths = set === "eighths" || set === "ternary" || set === "best" || set === "both" || set === "lines" || set === "now" || set === "fixed" || set === "skeleton" || set === "judged", keep = process.argv[5] === "keep" || eighths;
+const per = +(process.argv[2] || 40), seed = +(process.argv[3] || 76), out = process.argv[4] || "studies/_shared/chorales/deck.json", set = process.argv[6] || "strategies", eighths = set === "eighths" || set === "ternary" || set === "best" || set === "both" || set === "lines" || set === "now" || set === "fixed" || set === "skeleton" || set === "judged" || set === "cadence" || set === "heard" || set === "versus" || set === "versus-bass" || set === "solo", keep = process.argv[5] === "keep" || eighths;
 
 // (Bach's phrase read in quarters by bach-4: the dissonance rule it breaks first, or null)
 const DISSONANCE = /dissonan|suspension|prepared|held into|resolves|7th|passes by step/;
@@ -34,6 +35,7 @@ export function unresolved(p) {
   const j = ob.judge({ soprano: p.satb.map((c, t) => ob.code(p.names[t][0], t)), alto: p.satb.map((c, t) => ob.code(p.names[t][1], t)), tenor: p.satb.map((c, t) => ob.code(p.names[t][2], t)) });
   return j !== null && DISSONANCE.test(String(j)) ? String(j) : null;
 }
+const BEFORE_601 = Object.fromEntries(Object.keys({ ...UNDER_HEIGHT, ...UNDER_MOVES, ...UNDER_SEVENTHS }).map((k) => [k, 0]));
 const P = JSON.parse(readFileSync("studies/_shared/chorales/phrases.json", "utf8"));
 const SETS = {
   strategies: { continuo: (p, r) => realize(p, { r }), "continuo-ends": (p, r) => realize(p, { r, ends: "bach" }),
@@ -99,6 +101,39 @@ const SETS = {
   // (fixed before it is heard, #353: the eighths read at the eighth — bach-4's second level, eighthFaults: the melodic
   // minor kept, as few eighths dissonant with the bass as Bach's — against them as heard so far, over our quarters and
   // over Bach's own four voices in quarters: a 2 × 2, 30 of each and 8 controls of each kind, one session of 120 pairs)
+  // (fixed before it is heard, #353: the cadence, step 1 — the bridge as it stands, with Bach's cadence table
+  // (UNDER_CADENCE, #593), and with Bach's own cadence given on the last two quarters (his bass and keys there, the
+  // rest ours); 20 of each, and 20 Bach–Bach pairs as an arm of their own — two of his settings of one tune, each from
+  // its chorale, neither the right one: how often "both" is the baseline for recognition. The box on every trial.)
+  cadence: {
+    continuo: (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
+    "continuo-table": (p, r) => { const x = realize(p, { r, weights: { cadenceTable: UNDER_CADENCE } }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
+    "cadence-given": (p, r) => { const x = realize(p, { r, ...bachCadenceAt(p) }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
+  },
+  // (fixed before it is heard, #353: the three changes matched to Bach since the cadence deck — #601 the bass's height,
+  // #604 its moves, #606 the soprano's 7th and the strong passing 7th — against the engine as it was for deck-cadence:
+  // the same code with their weights at 0, which realizes note for note as it did on 4 December. 30 of each, the box on
+  // every trial; 10 Bach–Bach and 4 engine–engine pairs a session.)
+  heard: {
+    "continuo-before": (p, r) => { const x = realize(p, { r, weights: BEFORE_601 }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
+    continuo: (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
+  },
+  // (#353's review thread: the engine against itself, no Bach — the two arms of deck-heard on one phrase each, which
+  // sounds more like him; the phrases deck-heard played left out, so neither is known from there)
+  versus: {
+    "continuo-before": (p, r) => { const x = realize(p, { r, weights: BEFORE_601 }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
+    continuo: (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
+  },
+  // (#353, step 2: #623's tilt of the bass's height through the phrase, heard on the bass alone — the engine with the
+  // tilt at 0 against main, both on the mended seed (#624); the other voices left out after the draw, so the pair is
+  // judged on the line; each side keeps its four voices too, as \`whole\`, for the listener who asks to hear them)
+  "versus-bass": {
+    "continuo-untilted": (p, r) => { const x = realize(p, { r, weights: { tilt: 0 } }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
+    continuo: (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
+  },
+  // (#353, the maintainer's criterion: each voice a line with sense of its own — each voice heard alone, ours against
+  // his on one phrase: the bass, the alto, the tenor; main's engine, the others' lines left out after the draw)
+  solo: Object.fromEntries(["bass", "alto", "tenor"].map((v) => [`solo-${v}`, (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; }])),
   judged: {
     "continuo-before": (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r, draws: 8, minorWeight: 0, bassWeight: 0 }).lines } : x; },
     continuo: (p, r) => { const x = realize(p, { r }); return x.satb ? { ...x, lines: eighthsOf(p, x, { r }).lines } : x; },
@@ -117,6 +152,28 @@ const ids = keep ? candidates : candidates.filter((p) => { const w = unresolved(
   // (the ternary deck: the held-out phrases first, shuffled, then the others)
   const parts = ternary ? [ids.filter(isHeldOut), ids.filter((p) => !isHeldOut(p))] : [ids];
   ids.splice(0, ids.length, ...parts.flatMap(shuffle)); }
+// (a versus deck: per phrases on which both arms realize, each pair the two arms on one phrase, no Bach)
+if (set === "versus" || set === "versus-bass") {
+  // (the phrases deck-heard played left out; for the bass's versus deck also deck-versus's and deck-solo's)
+  const heardIds = new Set((set === "versus" ? ["deck-heard"] : ["deck-heard", "deck-versus", "deck-solo"]).flatMap((d) => JSON.parse(readFileSync(`studies/_shared/chorales/${d}.json`, "utf8")).trials.map((t) => t.phrase)));
+  const [va, vb] = Object.keys(VARIANTS), pairs = [], tried = { [va]: { tried: 0, filled: 0 }, [vb]: { tried: 0, filled: 0 } }, failures = {};
+  const side = (x) => ({ satb: x.satb, held: x.held, figures: x.figures, keys: x.keys, lines: set === "versus-bass" ? { bass: x.lines.bass } : x.lines, ...(set === "versus-bass" ? { whole: x.lines } : {}) });
+  for (const p of ids) {
+    if (pairs.length >= per) break;
+    if (heardIds.has(p.id)) continue;
+    const xs = [va, vb].map((v) => { tried[v].tried++; const x = VARIANTS[v](p, r); if (x.satb) tried[v].filled++; else { const w = String(x.fail).replace(/quarter \d+/, "quarter #").replace(/\d+/g, "#"); failures[w] = (failures[w] || 0) + 1; } return x; });
+    if (!xs.every((x) => x.satb)) continue;
+    pairs.push({ id: `${p.id}/versus/${va}+${vb}`, kind: "versus", variant: `${va}+${vb}`, phrase: p.id, title: p.title, bwv: p.bwv, key: p.key, strong: p.strong,
+                 a: side(xs[0]), b: side(xs[1]), labels: [va, vb] });
+    process.stderr.write(`\r${pairs.length} pairs · ${p.id}`.padEnd(50));
+  }
+  process.stderr.write("\n");
+  writeFileSync(out, JSON.stringify({ source: "Kairotic Study 71 · blind, on Study 76 · continuo: two arms of the engine under Bach's soprano (phrases.json, the chorales the tables were not counted on), no Bach",
+    license: P.license, seed, perVariant: per, kind: "continuo", set, eighths, versus: [va, vb], ...(set === "versus-bass" ? { solo: "bass" } : {}), drawn: new Date().toISOString().slice(0, 16) + "Z", variants: [`${va}+${vb}`], trials: pairs, controls: [], tried, failures }));
+  console.log(`${pairs.length} pairs in ${((Date.now() - t0) / 1000).toFixed(0)} s → ${out}`);
+  for (const v of [va, vb]) console.log(`  ${v}: ${tried[v].filled} of ${tried[v].tried} phrases realized`);
+  process.exit(0);
+}
 const trials = [], tried = Object.fromEntries(Object.keys(VARIANTS).map((v) => [v, { tried: 0, filled: 0 }])), failures = {};
 let next = 0;
 for (let k = 0; k < per; k++) for (const [v, make] of Object.entries(VARIANTS)) {
@@ -152,7 +209,7 @@ for (const p of rest) {
   controls.push({ id: `${p.id}/bach-bach/${twin.id}`, kind: "bach-bach", variant: "bach-bach", phrase: p.id, twin: twin.id, title: p.title, bwv: p.bwv, twinTitle: twin.title, twinBwv: twin.bwv,
                   key: p.key, strong: p.strong, a: bachOf(p, { eighths }), b: shift(twin, tw.shift), apart: tw.apart, labels: ["Bach", `Bach (${twin.bwv ? (/^BWV/.test(twin.bwv) ? twin.bwv : "BWV " + twin.bwv) : twin.id})`] });
 }
-const ENGINE = Object.keys(VARIANTS).filter((v) => !v.startsWith("bach-bass"));
+const ENGINE = set === "solo" ? [] : Object.keys(VARIANTS).filter((v) => !v.startsWith("bach-bass"));
 for (const p of rest) {
   if (controls.filter((c) => c.kind === "engine-engine").length >= nc || ENGINE.length < 1) break;
   if (used.has(p.id)) continue;
@@ -165,10 +222,18 @@ for (const p of rest) {
   process.stderr.write(`\r${controls.length} controls`.padEnd(40));
 }
 process.stderr.write("\n");
+// (the solo deck: each trial and each Bach–Bach control keeps one voice's line only — its variant's, the controls' in turn)
+if (set === "solo") {
+  const only = (it, v) => ({ ...it, lines: { [v]: it.lines[v] } });
+  for (const t of trials) { const v = t.variant.slice(5); t.solo = v; t.bach = only(t.bach, v); t.bridge = only(t.bridge, v); }
+  controls.forEach((c, i) => { const v = ["bass", "alto", "tenor"][i % 3]; c.solo = v; c.a = only(c.a, v); c.b = only(c.b, v); });
+}
 const deck = {
   source: "Kairotic Study 71 · blind, on Study 76 · continuo: Bach's phrases (phrases.json, the chorales the tables were not counted on) and, under his soprano, a figured bass (Study 63's under.mjs) and its voices (@kairotic/rules' bach-4)",
   license: P.license, seed, perVariant: per, kind: "continuo", set, eighths, drawn: new Date().toISOString().slice(0, 16) + "Z",
   variants: Object.keys(VARIANTS), trials, controls, tried, failures, unresolved: keep ? null : left,
+  // (how many of each kind of control a session takes, where a deck says: the cadence deck's Bach–Bach pairs an arm)
+  ...(set === "cadence" ? { controlsPer: { "bach-bach": 20, "engine-engine": 4 } } : set === "heard" ? { controlsPer: { "bach-bach": 10, "engine-engine": 4 } } : set === "solo" ? { controlsPer: { "bach-bach": 6, "engine-engine": 0 } } : {}),
 };
 writeFileSync(out, JSON.stringify(deck));
 console.log(keep ? "unresolved phrases kept" : `${left.length} of ${candidates.length} phrases left out (a dissonance resolved only in the eighths)`);

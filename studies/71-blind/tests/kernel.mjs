@@ -110,6 +110,60 @@ export async function run() {
   is("... bach-bass with Bach's bass line too, eighths and all", ebass.length > 0 && ebass.every((t) => JSON.stringify(t.bridge.lines.bass) === JSON.stringify(t.bach.lines.bass)));
   const S2 = Bl.sessionOf(D, { perVariant: 4, seed: 7, done: new Set(S.map((x) => x.trial.id)) });
   is("... the next one without the trials already heard", S2.filter((x) => !x.control).length === 4 * D.variants.length && S2.every((x) => !S.some((y) => y.trial.id === x.trial.id)));
+  // the marks: the quarter sounding when the listener marked, the fermata's quarter the last (#353)
+  is("quarterAt: 1.3 s at 0.62 s a quarter is the third quarter; past the end, the last; a reaction lag taken off",
+     Bl.quarterAt(1.3, 8, { unit: 0.62 }) === 2 && Bl.quarterAt(99, 8, { unit: 0.62 }) === 7 && Bl.quarterAt(1.3, 8, { unit: 0.62, lag: 0.3 }) === 1 && Bl.quarterAt(0, 8) === 0);
+  // the versus deck: two of the engine's arms on one phrase, no Bach (#353)
+  const VS = await json("../../_shared/chorales/deck-versus.json");
+  const [va, vb] = VS.versus;
+  is(`the versus deck: ${VS.trials.length} pairs (${va} against ${vb}), each one phrase under Bach's soprano by both arms, with their eighths, each phrase once and none of deck-heard's`,
+     VS.trials.length >= 30 && VS.trials.every((t) => t.kind === "versus" && t.labels.join() === `${va},${vb}` && t.a.satb.every((c, q) => c[0] === t.b.satb[q][0]) && t.a.lines && t.b.lines) &&
+     new Set(VS.trials.map((t) => t.phrase)).size === VS.trials.length && !(await json("../../_shared/chorales/deck-heard.json")).trials.some((t) => VS.trials.some((u) => u.phrase === t.phrase)));
+  const VSs = Bl.versusSessionOf(VS, { seed: 9 });
+  const pick = (it, arm) => ((it.trial.labels[0] === arm) !== !!it.swap ? "first" : "second");
+  is("versusSessionOf: every pair once, either arm first; judgeVersus names the arm picked, whichever side it was heard on",
+     VSs.length === VS.trials.length && VSs.some((x) => x.swap) && VSs.some((x) => !x.swap) && VSs.every((it) => Bl.judgeVersus(it, pick(it, va)).preferred === va && Bl.judgeVersus(it, pick(it, vb)).preferred === vb) &&
+     Bl.judgeVersus(VSs[0], "same").preferred === "same");
+  const R = Bl.versusScore([...Array(9)].map(() => ({ kind: "versus", preferred: vb })).concat([{ kind: "versus", preferred: va }, { kind: "versus", preferred: "same" }]), [va, vb]);
+  is("versusScore: 9 to 1 for one arm, one 'no difference' — its share, interval and p against a coin", R.n === 11 && R[vb] === 9 && R[va] === 1 && R.same === 1 && R.decided === 10 && Math.abs(R.share - 0.1) < 1e-9 && R.p < 0.05);
+  // the solo deck: one voice alone, ours against his on one phrase (#353, the maintainer's criterion)
+  const SO = await json("../../_shared/chorales/deck-solo.json");
+  is(`the solo deck: ${SO.trials.length} trials (${SO.variants.join(", ")}), each side one voice's line only, the voice its variant's; Bach–Bach controls one voice each`,
+     SO.trials.length >= 30 && SO.trials.every((t) => t.solo === t.variant.slice(5) && Object.keys(t.bach.lines).join() === t.solo && Object.keys(t.bridge.lines).join() === t.solo) &&
+     SO.controls.every((c) => Object.keys(c.a.lines).join() === c.solo && Object.keys(c.b.lines).join() === c.solo) &&
+     Bl.soundOf(SO.trials[0].bridge).every((n) => n.voice === SO.trials[0].solo));
+  // the bass's versus deck: #623's tilt at 0 against main, the bass alone (#353, step 2)
+  const VB = await json("../../_shared/chorales/deck-versus-bass.json");
+  const seenB = new Set((await Promise.all(["deck-heard", "deck-versus", "deck-solo"].map((d) => json(`../../_shared/chorales/${d}.json`)))).flatMap((d) => d.trials.map((t) => t.phrase)));
+  is(`the bass's versus deck: ${VB.trials.length} pairs (${VB.versus.join(" against ")}), each side the bass's line only, each phrase once and none heard in deck-heard, deck-versus or deck-solo`,
+     VB.solo === "bass" && VB.trials.length >= 30 && VB.trials.every((t) => t.kind === "versus" && Object.keys(t.a.lines).join() === "bass" && Object.keys(t.b.lines).join() === "bass" && !seenB.has(t.phrase)) &&
+     new Set(VB.trials.map((t) => t.phrase)).size === VB.trials.length && Bl.soundOf(VB.trials[0].a).every((n) => n.voice === "bass"));
+  is("... each side keeps its four voices as whole, its bass the line heard alone",
+     VB.trials.every((t) => [t.a, t.b].every((x) => x.whole && Object.keys(x.whole).length === 4 && JSON.stringify(x.whole.bass) === JSON.stringify(x.lines.bass))) &&
+     new Set(Bl.soundOf({ ...VB.trials[0].a, lines: VB.trials[0].a.whole }).map((n) => n.voice)).size === 4);
+  // the weights deck: where two sides differ, a passage of a side, one voice (#353)
+  { const A = { satb: [[72, 67, 64, 48], [74, 67, 62, 47], [72, 64, 60, 48]], held: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], lines: { soprano: [[0, 72, 1], [1, 74, 1], [2, 72, 1]], alto: [[0, 67, 1], [1, 67, 1], [2, 64, 1]], tenor: [[0, 64, 1], [1, 62, 0.5], [1.5, 60, 0.5], [2, 60, 1]], bass: [[0, 48, 1], [1, 47, 1], [2, 48, 1]] } };
+    const B = { ...A, lines: { ...A.lines, tenor: [[0, 64, 1], [1, 62, 1], [2, 60, 1]] } };
+    const d = Bl.differs(A, B), x = Bl.excerptOf(A, 1, 3);
+    is("differs: the tenor's eighth on the side that has it, its held quarter on the other, the quarter where they differ",
+       d.a.size === 2 && d.a.has("tenor:1:62") && d.a.has("tenor:1.5:60") && d.b.size === 1 && d.b.has("tenor:1:62") && d.quarters.join() === "1" && Bl.differs(A, A).quarters.length === 0);
+    is("excerptOf: quarters 1–2 moved to start at 0, q0 kept; voiceOf one voice; mostChanged the tenor",
+       x.satb.length === 2 && x.q0 === 1 && x.lines.tenor.map((n) => n.join(":")).join() === "0:62:0.5,0.5:60:0.5,1:60:1" && Object.keys(Bl.voiceOf(A, "bass").lines).join() === "bass" && Bl.mostChanged(A, B) === "tenor"); }
+  const WD = await json("../../_shared/chorales/deck-weights.json");
+  const names = Object.keys(WD.features);
+  is(`the weights deck: ${WD.trials.length} pairs (${names.map((f) => `${f} ${WD.trials.filter((t) => t.feature === f).length}`).join(", ")}), main against one weight off, each with what changed, every pair differing somewhere, no phrase heard in the decks before`,
+     WD.set === "weights" && names.every((f) => WD.trials.filter((t) => t.feature === f).length >= 8) && WD.trials.every((t) => t.labels.join() === "main,off" && t.changes && t.changes.quarters.length > 0 && Bl.differs(t.a, t.b).quarters.length > 0) &&
+     WD.trials.filter((t) => t.feature === "eighths").every((t) => t.changes.eighthsOnly) && !WD.trials.some((t) => VB.trials.some((u) => u.phrase === t.phrase)));
+  // the shape's deck: main before #634 against main, in the weights deck's design (#353)
+  const SD = await json("../../_shared/chorales/deck-shape.json");
+  is(`the shape's deck: ${SD.trials.length} pairs, main against before #634, each changing the bass, none heard in the earlier decks`,
+     SD.set === "weights" && SD.trials.length >= 24 && SD.trials.every((t) => t.feature === "shape" && t.labels.join() === "main,off" && t.changes.voices.bass) &&
+     !SD.trials.some((t) => WD.trials.some((u) => u.phrase === t.phrase) || VB.trials.some((u) => u.phrase === t.phrase)));
+  // the generator's first value (#353): over seeds 0–999, uniform (each tenth 70–130 of 1000) and unrelated from one seed
+  // to the next (it rises about half the time) — a per-phrase seed, rng(seed + i), no longer opens every phrase alike
+  { const first = Array.from({ length: 1000 }, (_, s) => Bl.rng(s)()), tenths = Array(10).fill(0); first.forEach((v) => tenths[Math.floor(v * 10)]++);
+    const rises = first.slice(1).filter((v, s) => v > first[s]).length;
+    is(`rng: the first value over seeds 0–999 uniform (tenths ${tenths.join(" ")}), rising from one seed to the next ${rises} times of 999`, tenths.every((c) => c >= 70 && c <= 130) && rises > 420 && rises < 580); }
   return { results, notes };
 }
 

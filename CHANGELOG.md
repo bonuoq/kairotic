@@ -2,6 +2,282 @@
 
 ## Unreleased
 
+- **Study 80 answers through the plan** (#614). `answerer` runs `strategies.edn` as Study 83's plan
+  (`machine(fromStrategies(file))`): one state, never left, each strategy a transition that does something, the chooser
+  its `:choose`. Studies 80 and 81 now run on the same engine. A kernel test checks, on Study 78's six streams and two
+  seeds, that the strategies and candidates are the ones the chooser alone gave.
+
+- **Study 84 · futuribles**: the first step towards a model of Kairotic's own that offers a patch's next gestures.
+  A corpus of steps (an intention, then its gestures) read from the tutorials and the help patches, each with its origin
+  and a vocabulary version, downloadable as JSON lines; a trigram that ranks what the patch can do now. Each source held
+  out: the gesture that came was the first futurible 41% of the time, among five 53% (11%, 23% without context).
+- **Study 81 runs as a plan; an exercise may branch** (#613, #614). The page no longer decides which phase comes next:
+  it makes the exercise a plan (Study 83's `fromExercise`) and gives it the events of the moment that ended each phase
+  (a play phase's `:rubric/judged`, a read phase's `:time/after`). A phase may name itself (`:id`) and branch (`:on`,
+  transitions as a plan's); a phase reached by name is out of the order. `transpose-second.edn` now carries the branch
+  Study 83 wrote by hand (judged under 0.6 a major 2nd up: once more at ♩ = 46), and `fromExercise` of it is Study 83's
+  plan exactly. Study 83's `:choose` is Study 80's chooser itself (`choose.mjs`), no longer a copy.
+
+- **Study 76: `tools/metric-gravity.mjs`** (#353). The harmony against the metre, ours against Bach's, at the quarters,
+  by strong and weak beats (phrases.json's `strong`): how often the chord changes and the bass moves, root-position
+  tonics and dominants, 6/4s, 7ths or 2nds over the bass; under a repeated soprano note and over a repeated bass note,
+  how often the chord changes; the bass's octave leaps, where they land and whether the chord is kept; and the bass's
+  falling runs by step, with the share of their notes over a 6 chord.
+- **Study 63 · `diminish`: suspensions (`SUSPEND`, step 4; #353)**. A voice that comes down by step onto its quarter's
+  note may hold the note before over the beat for an eighth (tied or struck again, as Bach by voice and beat),
+  dissonant there (a 2nd, 7th or 9th with a voice, a 4th over the bass), and resolve onto its note on the eighth after:
+  only where the quarter is kept whole, the resolution does not sound in an upper voice on the beat, and no parallels
+  follow. The chances by voice and beat matched so that his rate of such delayed dissonances is ours
+  (`tools/suspensions.mjs`): held-out phrases about 0.5 → 3.2 a 100 voice-quarters (his 3.4); alto 7.9 / 4.8, tenor 1.4 / 3.3,
+  bass 1.4 / 0.4 on strong / weak beats (his 6.2 / 7.0, 1.7 / 3.7, 0.5 / 0.9). The held note sounds the eighth before
+  at least. Nothing the bridge chose changes. Screen
+  77.1 / 80.0 → 75.5 / 78.1 % (seeds 300 / 1300). The Study 76 copy synced.
+- **Study 71: `deck-shape.json`, main before #634 against main; Study 76: `dropped-sevenths.mjs` runs on main**
+  (#353). `deck-weights.mjs` takes the features to draw (a fifth argument) and a `shape` feature: one draw, the
+  shape's weights at 0 and `UNDER_MOVES` as matched before #634, which gives pre-#634 main exactly on the same
+  randomness (6 of 6 phrases checked against a worktree). `deck-shape.json` (seed 634): 24 pairs, the bass changed in
+  each, on the page's deck menu (heard whole or the bass alone by the voice choice), with a kernel test.
+  `dropped-sevenths.mjs` no longer fails where a phrase's voices fail (its probe got no voices).
+- **Study 76: `tools/cadence-approach.mjs`** (#353). The approach to the final cadence, ours against Bach's: in the
+  three quarters before the final chord, the alto's, tenor's and bass's chromatic notes and chromatic steps, augmented
+  2nds, tritone leaps and leaps of a 5th or more, a lower voice held over the V outside its triad, eighths (alone and
+  together) and unisons; unisons over the whole phrase; and the formula, the last three quarters' bass as degrees of the
+  final key and their chords, the commonest of each side by side.
+- **Study 83 · plan: the time of execution** (#614). A plan is EDN: states, and the transitions that leave them in a
+  vector (`{:when … :to … :do …}`); events namespaced; the state's `:choose` (Study 80's chooser) or the first that
+  holds; the events of one moment one step. `plan.mjs` (`problems`, `machine`, `fromStrategies`, `fromExercise`); two
+  plans, Study 80's duet (the same answers on Study 78's streams) and Study 81's transposing exercise with a branch.
+  Study 78's ear says `:ear/phrase-end` and `:ear/key-change` (Study 80's `strategies.edn` and pages follow); Study
+  81's rubric emits `:rubric/judged` at the end of a play phase.
+
+- **Study 81 · Exercises: named views, the id a keyword** (#613, #614). `:views {:score {…} :substitute {:from :score}}`
+  replaces `:show`, and each phase names the view it shows (`:show :score`); the substitute clefs of a transposition are
+  a view the transposing phase declares (the page's checkbox gone; a view selector to look at them between phases).
+  The views keep `:show`'s keys, to be written later with #380's lenses. `:id` is a keyword (`:sight/chorale-old-clefs`).
+
+- **Study 71: the weights deck** (#353). `tools/deck-weights.mjs` (seed 627) draws pairs of the engine as it stands
+  against the same engine with one feature's weight off: the 7ths (#606, `UNDER_SEVENTHS`), the bass's moves (#604,
+  `UNDER_MOVES`) and the eighths' faults (`eighthsOf`'s `minorWeight` and `bassWeight`). Both sides use the same
+  randomness, so what differs comes from that weight and what it drags along. Each pair carries what changed: the key
+  path, the figures, the voices and quarters, and the counts of chromatic notes, leaps, suspensions, 7ths and 6/4s.
+  The page outlines the notes that differ, can play only the passage where the sides differ or a single voice (the one
+  that changes most, or any), and records what was heard with each answer. On reveal it names the weight and what it
+  changed. `blind.mjs`: `differs`, `excerptOf`, `voiceOf`, `mostChanged`, with kernel tests.
+- **Study 63 · the bridge: the bass's shape over the whole phrase (`UNDER_SHAPE`, step 2; #353)**. Sixteen draws from
+  the lattice, one kept by a cost on the whole line (sampling-importance-resampling; `shapeOf`): the last note the
+  phrase's highest, the highest note in the last third, highest in the first third and lowest in the last, a step
+  followed by a step the same way. Matched by the draws on the tuning chorales to Bach's rates, jointly with
+  `UNDER_MOVES` (re-matched: the onward weight alone made the bass step more than his), not past them. Held-out
+  phrases, the bridge's draws, #623 → now (his): the last note the highest 22 → 11 % (8), in V–I closes 26 → 11 % (2);
+  the highest note in the last third now 16 % (11); a step after a step the same way 21.6 → 35.4 % (33.5). Still over:
+  the V before the close the phrase's highest 31 % against his 8. Screen 81.6 / 80.6 → 77.1 / 80.0 % (seeds
+  300 / 1300, the mended seed). The Study 76 copy synced.
+- **Study 71: the bass's versus deck can be heard whole** (#353). Each side of `deck-versus-bass.json` keeps its four
+  voices (`whole`), merged into the deck as drawn (seed 626, the same bass lines, its date kept, so the answers already
+  given still count); the page's "hear all four voices" box plays and draws both sides harmonized, and each answer
+  records whether it was heard whole. `deck-continuo.mjs` keeps `whole` on the versus-bass set; a kernel test.
+- **Study 82 · Cante: the experts' styles** (#617). Only after the blind filing, `cante2midi_meta.xml` (read from the
+  cache, never stored here) sets each card beside its style, gathered in families of palos (`:families` in
+  `cante.edn`): the families' modes, closes, line endings and thirds, and whether Bartók's order keeps the families
+  together (neighbours sharing a family, against 10 000 random orders). On the 20 cantes it does not: 2 of 19, as
+  random orders (2.31; p = 0.71). The page shows the styles only when asked.
+
+- **Study 71: `deck-versus-bass.json`, a versus deck of the bass alone; `tools/versus-beats.mjs`. Study 76:
+  `tools/chromatic.mjs`** (#353; step 2 for the deck, step 5 for the counts). The deck (`deck-continuo.mjs`, set
+  `versus-bass`, seed 626): 30 phrases, each by main with #623's tilt at 0 and by main, the bass's line only, none heard
+  in deck-heard, deck-versus or deck-solo; on the page's deck menu, with a kernel test. `versus-beats.mjs`: the on-beat
+  2nds and 7ths of a versus deck by class (suspension, prepared, passing 7th, reached by step, free; in a 7th chord or
+  not), both arms and Bach's, and which side the listener preferred. `chromatic.mjs`: the off-beat notes out of their
+  quarter's scale, by class (into the next chord, in the next key, neither), raised or lowered, in a cross relation, or
+  making a diminished 3rd in the line.
+- **Study 63 · measures: the 7ths read as his, the bass's close and its end** (#353, measuring only). `sevenths-sounded.mjs`
+  adds a third column, ours read by `chordOf` as Bach's are (a new 7th chord each): 0.85 a phrase on `main` against his
+  1.05, where "sounded" (the asked 7th among the voices' notes) says 1.03 — the two readers of #353 were these two.
+  `bass-close.mjs`: the last note by kind of close, the phrase's highest or lowest, reached by a rise (V–I: the I the top
+  26 % against his 2 %). `bass-ends.mjs`: where the bridge ends off phrases.json's cadence key (15 % of draws): another
+  key's I or V in 14 % (relative keys mostly, some a major 3rd away), another degree in 1.3 %.
+- **Study 76: `tools/diminutions.mjs` and `tools/accented.mjs`** (#353). `diminutions.mjs`: what each off-beat note of
+  alto, tenor and bass does, ours against Bach's (chord tone or not, by the bridge's chord and by the sounding one; how
+  reached and left; passing, neighbour, anticipation, a non-chord tone by leap; rubs; two voices together), with the
+  listener's marks by class. `accented.mjs`: the accented dissonances — a note on the beat, an eighth long, dissonant,
+  left by step on the eighth to a consonance — by figure (held suspension, accented passing, accented neighbour,
+  appoggiatura) and where (voice, strong or weak quarter, interval over the bass); and the final cadence's V7, its 7th
+  on the beat or passing on the eighth.
+
+- **Studies 71 and 76: `rng` mixes its seed** (#353). The Park–Miller generator started from a small seed gave a
+  small first value (seed × 16807 / 2³¹), and neighbouring seeds nearly the same first draws, so a per-phrase seed,
+  `rng(seed + i)`, opened every phrase alike (the bridge's first quarter on its lowest state). The seed is now mixed
+  first (`mixSeed`, a 32-bit avalanche); the tests check the first value over seeds 0–999 is uniform and unrelated from
+  one seed to the next. Figures drawn with a per-phrase seed (the screen, `line-shapes.mjs`, `lines-excess.mjs`,
+  `failures.mjs`, `diminutions.mjs`) change and are re-run; the decks (one generator through the draw) and the bridge's
+  exact expectations do not.
+
+- **Study 63 · the bridge: the bass's height by where it is in the phrase (`UNDER_TILT`, step 2; #353, "a line as a
+  line")**. `tilt` weighs the bass's height (octaves above C3) +1 in the phrase's first two thirds and −2 in its last,
+  so the phrase's mean stays the bands'; matched jointly with the seven height bands and the moves on the tuning
+  chorales (exact expectations) to Bach's, the bands and moves re-matched with it. On the held-out phrases (the
+  bridge's draws) the bass now comes down to the cadence: by thirds from its phrase's mean +0.7 / +0.2 / −1.2
+  semitones (his +1.0 / +0.8 / −2.3; without it −0.1 / 0.0 / +0.1); into an authentic close down a 5th 67 % (his 67 %;
+  without it 54 %); its last note the phrase's lowest 48 % (his 51 %; 37 %) and highest 22 % (his 8 %; 33 %). The
+  screen 79.2 / 84.9 → 78.9 / 81.9 % (seeds 300 / 1300). `tools/bass-contour.mjs` counts it. The Study 76 copy synced.
+- **Study 81 · Exercises: chord symbols, transposing by changing the clef, levels** (#613, points 2, 4 and 5).
+  `chords.mjs` reads and writes chord symbols (spelled by their intervals; `Cmaj7`/`CΔ7`, `Cm7b5`/`Cø`, `C°7`,
+  `C7(b9)`, `C/E`…), both ways to a bass and its figures (`figures`, `fromFigures`), identifies chords from notes and
+  derives a chorale's chords from its four voices; the studies' export writes them as `<harm>` above the staff
+  (`chords` in `exportMei`, the copies synced). An exercise can show a melody with its symbols and expect the chords
+  in any voicing (`:answer {:chords true}`; the judge counts a chord's note in any octave). A play phase can
+  transpose (`:transpose "M2"`): `substitute` finds the clef each staff reads in and the octaves the reading is off,
+  `transposeHint` says it with the key to think in, the page can show the score in those clefs. `levels.edn`: what
+  each course reads (5th and 6th year of Repentización, Piano funcional, sight-reading for melodic instruments);
+  `withLevel` fills the material, `beyondLevel` says what an exercise asks beyond it. Two new exercises: a chorale
+  melody with its chord symbols (Piano funcional) and the outer voices played as written and a major 2nd up. The
+  chorale in the old clefs moves to the 6th year (four voices and the tenor clef, as the table has it).
+- **Study 71 · blind: the solo deck; Study 76: `tools/line-shapes.mjs`** (#353, the maintainer's criterion: each voice
+  a line with musical sense of its own). `deck-solo` (seed 619): 30 trials, 10 a voice, the bass, the alto or the tenor
+  alone, ours (main) against Bach's on one phrase, with their eighths, and 9 Bach–Bach controls one voice each — a line
+  that has sense of its own stands without the others. `line-shapes.mjs` measures a line as a line, ours against his on
+  the held-out phrases: runs in one direction and turns, where the highest and lowest notes fall and whether each is
+  reached once, the range, leaps followed by a step back, and sequences of the line's own.
+- **Study 82 · Cante: the thirds** (#617). Every note written b3 or 3, where it is sung (cents above the final, the
+  singer's tuning taken out), over all the cantes: counted in bins and fitted by one normal curve and by two (BIC),
+  drawn on the page. On the 20 cantes of cante2midi, two curves fit better than one (322 and 405 ¢, weights 0.65 :
+  0.35; BIC 9295 against 9335): two thirds, the minor one sung high, not one neutral third.
+
+- **Study 82 · Cante: a Bartók for cante** (#617). Each cante of cante2midi, read from the quantization benchmark's
+  cache (never stored here), gets a card as Bartók filed his tunes: its lines, its final, the heights its lines end on
+  above the final (named in the mode of E), the mode (one third, the other, or both), its close (b2 → 1, the full
+  4 b3 b2 1), its range, parlando-rubato or tempo giusto, and from the f0 the singer's tuning, each height's
+  intonation, the turns of the voice inside a note and the voice no note covers. The cards are filed in Bartók's order
+  and summed up; every threshold in `cante.edn`; `cards.mjs` for Node. Tested on three cantes made with known answers.
+
+- **@kairotic/rules 0.44.0: bach-4 1.20.0, `seconds` reads the wished chord** (#353; step 4). When figures are a wish
+  (`figuresWeight`, the continuo), no figure is asked, so `seconds` refused the wished 6/5's 7th (its 5th over the
+  bass) against its 6th as a bare second: 14 of 32 dropped held 7ths, all on a 6/5. A 2nd or 7th between two upper voices
+  now passes when both are tones of the wished chord of four tones; any other second is refused as before. On 150
+  held-out phrases (Study 76, `rng(300 + i)`): the held 7ths in an inner voice sounded 39 → 69 of 85–91 asked (his 58),
+  all 7ths 0.73 → 0.97 a phrase (his 1.05); none dropped by `seconds` (`dropped-sevenths.mjs`: 46 → 22 dropped);
+  failures unchanged (1 and 2 of 150 at two draws); bach-4 keeps 504 of Bach's phrases, as before.
+- **Study 81 · Exercises: phases as states, events as keywords** (#613, #614). The page's events are maps of keywords
+  (`{:event :phase/end :phase :play :index 1}`), as `strategies.edn`'s `:when` tests them; each phase brings its own
+  data (its tempo, count-in, questions), read from the phase by its index, so an exercise can play twice at two
+  tempos; the exercise's tests judge each performance at each play phase's tempo. `exercises/README.md`: the
+  exercise as the linear case of #614's plan, `:show` and `:answer` as its two views (to be written with #380's
+  lenses later).
+
+- **Study 81 · Exercises: an exercise as data** (#613). An exercise is one EDN file: its premises in words, the
+  instrument (`instruments.edn`), its material (consecutive phrases of a chorale from the corpus, drawn with a seed:
+  meter, accidentals — as written for a transposing instrument —, length, shortest note), how it is shown (any clefs),
+  what is expected to sound, the frame and the surface, its phases (read and answer; play at a tempo), its rubric, and
+  its own tests: material tests over every seed and performances made by recipes, with how they must rank
+  (`exercises/README.md`: how to write one from premises). `rubric.mjs`: the judge that does not wait (stops, jumps,
+  the player's tempo followed; pulse, frame, surface, bar by bar); `mic.mjs`: one line heard through a microphone
+  (YIN). Two exercises: a chorale in the old clefs reduced at the keyboard, and a chorale melody for clarinet in B♭.
+  The studies' export (`studies/_shared/export.mjs` and its copies) writes clefs by shape and line (`"C1"`, `"C3"`,
+  `"C4"`, `"F3"`, `"G8"`…), `"G"` and `"F"` as before.
+
+- **Study 71 · blind: marks on the score** (#353). A click on a note of the roll marks its quarter and voice (its
+  note circled; clicked again, unmarked), once the trial is revealed — or while listening, with "see the score while
+  listening", which each answer records (`seen`) so those answers can be read apart; a playhead follows the side that
+  sounds. Marks made on the score are kept as `via: "score"`, beside the ones made by ear (the X key) with their time.
+
+- **Study 71 · blind: marks, reasons, and a versus deck** (#353). While a side plays, the listener marks the moment
+  something sounds wrong (the X key, or the button), as often as wanted, on either side; S A T B names the last mark's
+  voice, and a field asks "Why doesn't it sound like Bach?". Each mark is kept with the answer, with the quarter it was
+  made in (`quarterAt`), and drawn on the rolls when the trial is revealed; they can be added after the answer until
+  the next trial. `deck-versus` (seed 609): 30 pairs, each one phrase under Bach's soprano by both arms of `deck-heard`
+  (`continuo-before` and `continuo`), with their eighths, no Bach and none of `deck-heard`'s phrases; the question is
+  which sounds more like Bach, or no difference (`versusSessionOf`, `judgeVersus`, `versusScore`). New Study 76
+  `tools/lines-excess.mjs`: bits a note under the judge of lines for alto, tenor and bass, ours against Bach's on the
+  held-out phrases, and the pairs of consecutive moves (class and direction) ours makes more often than his.
+
+- **Study 77 · haiku: Japanese sung, or spoken** (#536). Two pronunciations in `ja.edn`: `tokyo`, sung — the voice's
+  default —, every vowel voiced, since each mora carries its note and a whispered vowel holds no pitch (desu sung
+  de-su), g within a word nasal (bidakuon); and `tokyo-spoken`, extending it, i and u devoiced between voiceless
+  consonants and u before a pause (de sɯ̥), for a recited gin or a song half spoken. `phonemes.mjs`'s `pronunciation`
+  reads one with what it extends; Study 74's page chooses between them.
+- **@kairotic/rules 0.43.0: the predicates** (#353). Pure tests over notes and a key, no world and no state, exported
+  and listed by name in `PREDICATES` with the rules that call them: `isLeadingTone`, `leadingToneDoubled` (the sequence
+  over ⑦ excepted, as an argument), `inKeyNote` (the soprano-in-key test among them) and `outerOctaves`. The voices'
+  `scale`, `doubling`, `leading-tone-doubled`, `leading-tone` and `outer-octaves` now call them, so the bridge can refuse
+  the same paths with the same definitions instead of a copy. Verdicts unchanged: `tests/rules.mjs` checks each
+  predicate against the rule's test as it was on every case of its domain, and on 150 held-out phrases (Study 76,
+  `rng(300 + i)`) `realize` returns the same notes and the same 8 failures. bach-4 is not bumped; the studies' copies
+  are synced.
+
+- **The bridge refuses what the voices refuse, through the catalogue's predicates** (#353; steps 2–3). Study 63's
+  `underBridge` takes `outer` (`outerFromRules()` by default in the continuo mode, `null` to turn it off): the
+  predicates `@kairotic/rules` 0.43.0 exports (`inKeyNote`, `leadingToneDoubled`, `outerOctaves`), the notes spelt by
+  tonal.mjs' `degreeOf` — no test of the bridge's own. Refused exactly: a key that does not hold the soprano's note (where some key the unit may take holds it),
+  the leading tone in the bass under a soprano that has it, and octaves with the soprano on two strong units in a row,
+  the soprano held between. The last spans units the lattice did not see: on the units between, each state is kept
+  once for every bass at the strong unit before that sounds the soprano's pitch class there, and once for none. Study
+  63 now carries copies of rules.mjs and tonal.mjs, as Study 76 does. Held out, 150 phrases, two draws each (Study
+  76's `failures.mjs`): failures 14 → 3 of 300 draws (the key 1, the leading tone doubled 4, the outer octaves 4 → 0;
+  no new binding rule), every phrase realized within two draws (148 → 150), the run 16.1 → 18.6 minutes. The matches
+  hold, by exact expectations on the tuning chorales: heights within 0.002, steps 38.7 / 3rds 24.9 / wider 23.5 %
+  (Bach 40.1 / 25.3 / 23.8), the 7th classes 0.098 / 0.050 / 0.101 a phrase (0.10 / 0.05 / 0.10). The screen 79.6 /
+  77.8 → 81.9 / 81.8 % (seeds 300 / 1300), within its noise; cadences 1.32 / 1.29 bits, his own 103 / 109 of 150
+  (seeds 7933 / 7931). A kernel test. Study 76's copy synced.
+- **Study 76 · `tools/failures.mjs`** (#353; measuring only): which rule ends a phrase the voices cannot realize — at
+  the first unit no state reaches, over every state that reached the one before, the voice left with no note or the
+  rule between the voices that refuses every tuple (the voices' `deadEnd()` counts every code of every voice from one
+  state, so its reason is mostly "not a note of the key" or "a leap wider than the octave", not the binding one) —, and
+  how many phrases realize within k draws. `realize`'s probe also sees a bass with no inner voices.
+
+- **Study 71 · blind: deck-heard** (#353), fixed before it is heard: the three changes matched to Bach since the
+  cadence deck (#601 the bass's height, #604 its moves, #606 the soprano's 7th) against the engine as it was for
+  deck-cadence — the same code with their weights at 0, which realizes note for note as it did (checked on 12 phrases).
+  `continuo-before` and `continuo`, 30 each (seed 606), 10 Bach–Bach and 4 engine–engine pairs a session (`controlsPer`);
+  the page offers it and a session of 30 a variant. New Study 76 `tools/dropped-sevenths.mjs` (step 4, measuring only):
+  of the held and weak passing 7ths the bridge asks and the voices drop, whether a live voicing could have kept them,
+  and which of bach-4's costs chose the other.
+
+- **The soprano's 7th and the strong passing 7th, at Bach's rates** (#353; step 3). Study 63's `under.mjs`: a new 7th
+  where the soprano itself is the 7th is weighed by whether the soprano then falls a step (`sevSopRes`, `sevSopFree`);
+  with `sevStepS`, moment-matched on the tuning chorales to Bach's 0.10 / 0.05 / 0.10 a phrase and on by default in
+  the continuo mode (`UNDER_SEVENTHS`). New `tools/sevenths-sounded.mjs`: the 7ths asked and sounded by class, against
+  his. Held out (150 phrases, through Study 76's `realize`): the soprano's unresolved 7ths 30 → 3 (Bach 9), resolved
+  23 → 14 (20), the strong passing 7ths sounded 9 → 6 (6); all 7ths sounded 0.96 → 0.75 a phrase (Bach 1.05), the
+  held ones the voices drop half of (33 of 65). The screen 79.6 / 77.8 % (seeds 300 / 1300; before, 77.6 / 78.4).
+  Cadences 1.16 → 1.28 / 1.22 bits, his own 111 → 103 / 113 of 150 (seeds 7933 / 7932). Study 76's copy synced.
+- **Study 77 · haiku: the decisions of 6 Dec** (#536). A line of a Japanese scale ends on a nuclear tone, now a hard
+  rule (aoidos's `nuclear-end`; the haiku's melodies: in 4,388,385,324, min'yō 15,625,192,758, ritsu 11,916,718,030,
+  ryūkyū 5,820,899,770). A Japanese scale may carry the wasan's ornaments (`ornaments`: a tone below a nuclear tone
+  where the scale has no note, rising back to it — rule `ornament`, cost `ornament`). `holdLast`: a poem's last
+  syllable held through the rests after it. The formula learns where the melody comes to rest (`last`). `WASAN` with
+  all of it: its six Cs and Gs now sung, ending on the E below; the haiku in the wasan style ends with its last mora
+  held, falling A–E. Sung pronunciation in `ja.edn`: g within a word the nasal ŋ (bidakuon), i and u devoiced between
+  voiceless consonants and u before a pause (i̥ ɯ̥, new in Study 75's `ipa.edn`).
+- **The bass's moves matched with its heights** (#353; step 2). Study 63's `under.mjs`: `UNDER_MOVES` (`mstep`,
+  `third`, `wide`), moment-matched jointly with the height bands on the tuning chorales (exact expectations), on by
+  default in the continuo mode; `UNDER_HEIGHT` re-matched with them. With the heights alone the bridge's 3rds had
+  fallen to 19.4 % of moves; now 24.3 % (Bach 25.3), steps 39.3 (40.1), wider 23.6 (23.8), heights as before. Study
+  76's screen (150 held out, seeds 300 / 1300): before #601 75.2 / 80.0 %, with #601 82.4 / 82.9, now 77.6 / 78.4; the
+  bass's bits 3.80 → 3.69 / 3.65 a note (Bach 2.82). Cadences 1.23 → 1.16 bits under Bach's table, his own 109 → 111
+  of 150 (seed 7933). Study 76's copy synced.
+- **Study 76: `bachReadKeys`, and the screen's noise** (#353). `realize.mjs`'s `bachReadKeys(phrase, r)`: Bach's
+  keys, quarter by quarter, as the bridge reads them in his own bass (`underBridge`'s `read`), in the form
+  `realize`'s `keysGiven` takes — the oracle "his key plan given". `screen.mjs` notes its noise: about 5 points between
+  two seeds on 150 held-out phrases, so its figures are given as ranges over two seeds.
+- **Study 77 · haiku: the wasan's formula** (#536). A style may now carry a formula (Study 74's `learnFormula`, a cost
+  `formula`): where a line's last five syllables go, by the line's part — the last line the final, the others
+  cadences — and the reciting tone before them, learned from its corpus as the cost of each degree. The Nembutsu Wasan's,
+  read as four lines a verse: recite on D; a cadence D D D B A; the final line on A, falling to E. With it the verses'
+  log-likelihood −0.68 → −0.50 a choice, and learned from verses 1–4 it foretells 5–6 better (−0.65 → −0.53).
+  `WASAN` refitted with it; Study 74's page offers the wasan style for Japanese (ritsu on A): the haiku recites on D and
+  each line ends on A.
+- **The bass's height, as often as Bach's** (#353; step 2, a strong bass line). Study 63's `under.mjs`: the bass's
+  pitch in seven bands (`HEIGHT_BANDS`, MIDI ≤ 40 … ≥ 61), a weight each (`height0` … `height6`), moment-matched on the
+  tuning chorales with the model's exact expectations and on by default in the continuo mode (`UNDER_HEIGHT`). The hard
+  range (`UNDER_RANGE`) is unchanged, so a high bass stays possible and rare. Held out, through Study 76's `realize`
+  (150 phrases): the bass above middle C 5.4 → 1.0 % of quarters (Bach 0.8), at E2 or below 9.3 → 1.9 % (Bach 1.3), the
+  tenor under a minor 3rd above it 6.7 → 4.9 % (Bach 6.4), failures 13 → 6. Step 1 as it was: cadences 1.19 → 1.23 bits
+  under Bach's table, his own 110 → 109 of 150 (seed 7933; 1.21 → 1.32 at 7932, within a draw). Bach's bass 2.47 → 2.41
+  bits a note. The bass's 3rds 21.3 → 18.8 % (Bach 25.1). Study 76's copy synced.
+- **Study 71 · blind: deck-cadence** (#353), fixed before it is heard: the cadence, step 1. `continuo` (the bridge as
+  it stands), `continuo-table` (Bach's cadence table, UNDER_CADENCE), `cadence-given` (his bass and keys on the last
+  two quarters, `bachCadenceAt`), 20 each, and 20 Bach–Bach pairs as an arm (`controlsPer`), 4 engine–engine; 84
+  trials, the box on each. The screen first, 150 held-out phrases: 75.2%, 82.0%, 78.4% told.
 - **@kairotic/rules 0.42.0: bach-4 1.19.0, the voices see one quarter on, and a 3rd or 7th left out costs** (#353).
   `figures`' `third` and `seventh`; `solveVoices`' `ahead` (a tuple costed with the cheapest live one after it). On 150
   held-out phrases, the same bridge draws: 3rds asked and not sounded 48 → 31 of 1112 (Bach's quarters lack one 0.1% of

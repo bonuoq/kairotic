@@ -1,0 +1,257 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Kairotic Study 82 · Cante</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Study 82 · cante: each cante filed as Bartók filed his tunes — its lines, its final, the heights its lines end
+   on, its mode, its close, its rhythm, and what the voice does that the transcription leaves out. */
+:root { --paper: #eef1f4; --sheet: #f8f9fb; --ink: #1b2430; --ink-soft: #5a6676; --rule: #c3ccd6; --box: #fff;
+        --accent: #2f55d4; --voice: #b26a00; --note: #1b2430; --error: #b42318; --sel: #e3e9ff;
+        --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+        --f-code: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #12161c; --sheet: #171c23; --ink: #e3e8ee; --ink-soft: #95a1b0; --rule: #333c48; --box: #1e252e;
+          --accent: #7d9bff; --voice: #f0b35a; --note: #e3e8ee; --error: #ff8a80; --sel: #26304a; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--f-ui); }
+header, main { max-width: 1280px; margin: 0 auto; padding: 16px 20px; }
+header h1 { margin: 0; font-size: 20px; }
+header p { margin: 6px 0 0; color: var(--ink-soft); max-width: 86ch; }
+section { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; min-width: 0; margin-bottom: 16px; }
+h2 { margin: 0 0 8px; font-size: 15px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+select, button { font: inherit; }
+#status { color: var(--ink-soft); font-size: 13px; }
+#status.bad { color: var(--error); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 3px 8px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+th { color: var(--ink-soft); font-weight: 500; }
+tbody tr { cursor: pointer; }
+tbody tr.sel { background: var(--sel); }
+td.num { font-variant-numeric: tabular-nums; }
+canvas { width: 100%; height: 320px; display: block; background: var(--box); border: 1px solid var(--rule); border-radius: 4px; margin-top: 10px; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 900px) { .row { grid-template-columns: 1fr; } }
+textarea, pre.file { width: 100%; height: 48vh; margin: 0; overflow: auto; background: var(--box); color: var(--ink);
+                     border: 1px solid var(--rule); border-radius: 4px; padding: 8px; font: 12px/1.45 var(--f-code); white-space: pre; }
+#problems { margin-top: 6px; font: 13px var(--f-code); color: var(--error); min-height: 1.2em; }
+.key { font-size: 12px; color: var(--ink-soft); }
+.style { display: none; }
+body.styled .style { display: table-cell; }
+</style>
+
+<header>
+  <h1>Kairotic Study 82 · Cante — filing the cante as Bartók filed his tunes</h1>
+  <p>Bartók collected, transcribed and classified before he composed. Here each cante of
+  <a href="https://zenodo.org/records/1322526">cante2midi</a> (Kroher, Díaz-Báñez, Mora &amp; Gómez; 20 cantes of
+  corpusCOFLA) gets its card: its lines (tercios), its <b>final</b>, the heights its lines end on above that final
+  (named in the mode of E: F is b2, G b3, G♯ 3), how long each height sounds and the mode they make, whether its lines
+  close b2 → 1 (the Andalusian cadence), its range, whether its rhythm is <i>parlando-rubato</i> or <i>tempo giusto</i>,
+  and — from the f0 the transcription leaves out — how the singer tunes each height and how much the voice turns inside
+  a written note. Then the cards are filed in Bartók's order: by the heights of the line endings, then the number of
+  lines, then the range. Only then, if asked, the experts' styles (<code>cante2midi_meta.xml</code>) are set beside
+  the cards, to see whether Bartók's order keeps the families of palos together. Every threshold is in <code>cante.edn</code>. The cantes are read from the quantization
+  benchmark's cache (<code>tests/quantize-corpus/fetch-cante2midi.mjs</code>), never stored here. Discussion
+  <a href="https://github.com/bonuoq/kairotic/discussions/617">#617</a>.</p>
+</header>
+
+<main>
+  <section>
+    <div class="bar">
+      <label>Cantes <select id="source">
+        <option value="cache">the benchmark's cache (cante2midi)</option>
+        <option value="made">three made here</option>
+      </select></label>
+      <button id="openFile">open a cante2midi.edn…</button><input type="file" id="file" accept=".edn" hidden>
+      <button id="openMeta">open cante2midi_meta.xml…</button><input type="file" id="metaFile" accept=".xml" hidden>
+      <label><input type="checkbox" id="showStyles"> show the experts' styles</label>
+      <span id="status"></span>
+    </div>
+    <div class="scroll"><table id="cards">
+      <thead><tr><th>#</th><th>cante</th><th class="style">style (family)</th><th>final</th><th>lines</th><th>line endings</th><th>mode</th><th>close</th>
+        <th>range</th><th>rhythm</th><th>tuning ¢</th><th>3 / b3 ¢</th><th>turns/s</th><th>left out</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <canvas id="roll" width="1240" height="320"></canvas>
+    <div class="key">The voice (f0) in orange, the written notes in black, in semitones above the final (its degrees named on
+      the left); a line's end marked by a rule, its height written over it.</div>
+  </section>
+  <section>
+    <h2>The thirds: where the notes written b3 or 3 are sung, over all the cantes</h2>
+    <canvas id="thirds" width="1240" height="200" style="height:200px"></canvas>
+    <div class="key" id="thirdsKey"></div>
+  </section>
+  <div class="row">
+    <section>
+      <h2>How a cante is filed (<code>cante.edn</code>) <button id="reset">reload the file</button></h2>
+      <textarea id="edit" spellcheck="false"></textarea>
+      <div id="problems"></div>
+    </section>
+    <section>
+      <h2>Its card, and what the cards say together (EDN)</h2>
+      <pre class="file" id="card"></pre>
+    </section>
+  </div>
+</main>
+
+<script type="module">
+import { readEdn, readText } from "../75-voice/kairotic/edn.mjs";
+import * as K from "./kairotic/card.mjs";
+import { CANTES } from "./tests/cantes.mjs";
+
+const $ = (id) => document.getElementById(id);
+const cfgUrl = new URL("./cante.edn", import.meta.url);
+const cacheUrl = new URL("../../tests/quantize-corpus/.cache/cante2midi.edn", import.meta.url);
+let cfg = null, cantes = [], cards = [], all = null, sel = 0, meta = null, styles = null;
+const metaUrl = new URL("../../tests/quantize-corpus/.cache/cante2midi_meta.xml", import.meta.url);
+
+function status(text, bad) { $("status").textContent = text; $("status").className = bad ? "bad" : ""; }
+const deg = (h) => cfg.degrees[((h % 12) + 12) % 12] + (h >= 12 ? "′" : h < 0 ? "," : "");
+
+/** File the cantes again with the current cante.edn, and show them. */
+function file() {
+  if (!cfg) return;
+  try {
+    cards = K.fileOrder(cantes.map((c) => K.card(c, cfg)), cfg);
+    all = K.together(cards, cfg);
+    styles = null;
+    if (meta && $("showStyles").checked) {
+      cards = K.withStyles(cards, meta, cfg);
+      styles = { neighbours: K.neighbours(cards), families: K.byFamily(cards, cfg) };
+    }
+    document.body.classList.toggle("styled", !!styles);
+    $("problems").textContent = "";
+  } catch (e) { $("problems").textContent = "cante.edn: " + (e.message || e); return; }
+  const tb = $("cards").tBodies[0];
+  tb.innerHTML = "";
+  cards.forEach((c, i) => {
+    const v = c.voice, tr = tb.insertRow();
+    const cells = [i + 1, c.id.replace(/^cante2midi\//, ""), c.style ? `${c.style} (${c.family ?? "–"})` : "–", c.final.name, c.lines,
+      c.endings.slice(0, cfg.file.endings).map(deg).join(" "), c.mode.name + (c.mode.both ? " · 3 + b3" : ""),
+      c.closes.last.full ? "4 b3 b2 1" : c.closes.last.b21 ? "b2 → 1" : "–", `${c.range.low}…${c.range.high}`,
+      c.rhythm.kind || "–", v ? v.tuning : "–", v ? `${v.intonation["3"]?.cents ?? "–"} / ${v.intonation.b3?.cents ?? "–"}` : "–",
+      v ? v["turns-per-s"] : "–", v ? v.uncovered : "–"];
+    cells.forEach((x, j) => { const td = tr.insertCell(); td.textContent = x; td.className = j === 2 ? "style" : j >= 10 ? "num" : ""; });
+    tr.addEventListener("click", () => { sel = i; show(); });
+  });
+  sel = Math.min(sel, cards.length - 1);
+  show();
+}
+
+function show() {
+  [...$("cards").tBodies[0].rows].forEach((tr, i) => tr.classList.toggle("sel", i === sel));
+  const c = cards[sel];
+  $("card").textContent = c ? K.edn(c).replace(/ :(?=[a-z-]+ [\[{])/g, "\n :") + "\n\n;; together\n" + K.edn(all) +
+    (styles ? "\n\n;; the experts' styles, after the blind filing: neighbours in Bartók's order sharing a family\n" + K.edn(styles.neighbours) +
+              "\n;; family by family\n" + Object.entries(styles.families).map(([f, x]) => f + " " + K.edn(x)).join("\n") : "") : "";
+  draw(c ? cantes.find((x) => x.id === c.id) : null, c);
+  drawThirds(all && all.thirds);
+  window.kairoticCante = { cfg, cantes, cards, together: all, selected: c };
+}
+
+function draw(cante, c) {
+  const cv = $("roll"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
+  const css = getComputedStyle(document.documentElement), col = (v) => css.getPropertyValue(v).trim();
+  g.clearRect(0, 0, W, H);
+  if (!cante) return;
+  const notes = K.notesOf(cante.truth), final = c.final.midi, L = 44;
+  const t0 = notes[0].on - 0.5, t1 = notes[notes.length - 1].on + notes[notes.length - 1].dur + 0.5;
+  const lo = Math.min(-2, c.range.low - 2), hi = Math.max(12, c.range.high + 2);
+  const x = (t) => L + ((t - t0) / (t1 - t0)) * (W - L - 8), y = (h) => H - 10 - ((h - lo) / (hi - lo)) * (H - 24);
+  g.font = "11px " + col("--f-code"); g.textBaseline = "middle";
+  for (let h = Math.ceil(lo); h <= hi; h++) {
+    const name = deg(h), main = h % 12 === 0;
+    g.strokeStyle = col("--rule"); g.globalAlpha = main ? 1 : 0.45; g.lineWidth = main ? 1.2 : 0.6;
+    g.beginPath(); g.moveTo(L, y(h)); g.lineTo(W - 8, y(h)); g.stroke(); g.globalAlpha = 1;
+    g.fillStyle = col("--ink-soft"); g.fillText(name, 4, y(h));
+  }
+  if (cante.f0) {
+    const [f, dt, hz] = cante.f0;
+    g.fillStyle = col("--voice");
+    hz.forEach((v, i) => { const t = f + i * dt; if (v > 0 && t >= t0 && t <= t1) g.fillRect(x(t), y(K.hzToMidi(v) - final) - 1, 1.5, 2); });
+  }
+  g.fillStyle = col("--note");
+  for (const n of notes) g.fillRect(x(n.on), y(n.midi - final) - 2, Math.max(1.5, x(n.on + n.dur) - x(n.on)), 4);
+  const ls = K.lines(notes, cfg);
+  g.strokeStyle = col("--accent"); g.fillStyle = col("--accent"); g.textBaseline = "bottom";
+  ls.forEach((l, i) => {
+    const e = l[l.length - 1], xe = x(e.on + e.dur);
+    g.beginPath(); g.moveTo(xe, 12); g.lineTo(xe, H - 10); g.stroke();
+    g.fillText(deg(c.endings[i]), xe + 3, 22);
+  });
+}
+
+/** The thirds of all the cantes as bars, in cents above the final, with the one or two curves fitted to them. */
+function drawThirds(t) {
+  const cv = $("thirds"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
+  const css = getComputedStyle(document.documentElement), col = (v) => css.getPropertyValue(v).trim();
+  g.clearRect(0, 0, W, H);
+  if (!t || !t.n) { $("thirdsKey").textContent = "No thirds sung in these cantes."; return; }
+  const { lo, hi, bin } = cfg.thirds, L = 10, x = (c) => L + ((c - lo) / (hi - lo)) * (W - 2 * L);
+  const max = Math.max(...Object.values(t.bins), 1), y = (v) => H - 22 - (v / max) * (H - 40);
+  g.font = "11px " + col("--f-code"); g.fillStyle = col("--ink-soft"); g.textBaseline = "top";
+  for (let c = lo; c <= hi; c += 50) g.fillText(c === 300 ? "300 b3" : c === 400 ? "400 3" : c === 350 ? "350 neutral" : String(c), x(c) + 2, H - 16);
+  g.strokeStyle = col("--rule");
+  for (const c of [300, 350, 400]) { g.beginPath(); g.moveTo(x(c), 6); g.lineTo(x(c), H - 20); g.stroke(); }
+  g.fillStyle = col("--voice");
+  for (const [k, v] of Object.entries(t.bins)) g.fillRect(x(+k) + 1, y(v), x(+k + bin) - x(+k) - 2, H - 22 - y(v));
+  if (t.one) {
+    const fit = t.fits === 2 ? t.two : t.one;
+    g.strokeStyle = col("--accent"); g.lineWidth = 2; g.beginPath();
+    for (let c = lo; c <= hi; c += 2) {
+      const d = fit.mu.reduce((a, m, j) => a + fit.w[j] * Math.exp(-((c - m) ** 2) / (2 * fit.sd[j] ** 2)) / (fit.sd[j] * Math.sqrt(2 * Math.PI)), 0);
+      const yy = y(d * t.n * bin); c === lo ? g.moveTo(x(c), yy) : g.lineTo(x(c), yy);
+    }
+    g.stroke(); g.lineWidth = 1;
+  }
+  $("thirdsKey").textContent = `${t.n} notes (${t.outside ?? 0} outside ${lo}–${hi} cents). ` + (t.one
+    ? `One curve: ${t.one.mu[0]} ¢ (BIC ${t.one.bic}); two: ${t.two.mu.join(" and ")} ¢, weights ${t.two.w.join(" : ")} (BIC ${t.two.bic}). ${t.fits === 2 ? "Two thirds fit better (drawn)." : "One third fits better (drawn)."}`
+    : "Too few to fit.");
+}
+
+async function loadCfg() {
+  const text = await readText(cfgUrl);
+  $("edit").value = text; cfg = readEdn(text);
+}
+
+async function load(src) {
+  if (src === "made") { cantes = CANTES; status(`${cantes.length} cantes made here (tests/cantes.mjs)`); }
+  else {
+    try { cantes = readEdn(await readText(cacheUrl)); status(`${cantes.length} cantes from the cache`); }
+    catch (e) {
+      cantes = CANTES; $("source").value = "made";
+      status("No cache here (tests/quantize-corpus/.cache/cante2midi.edn): run fetch-cante2midi.mjs with the zips, or open the file. Showing the three made here.", true);
+    }
+  }
+  sel = 0; file();
+}
+
+$("edit").addEventListener("input", () => {
+  try { cfg = readEdn($("edit").value); file(); }
+  catch (e) { $("problems").textContent = "not EDN: " + (e.message || e); }
+});
+$("reset").addEventListener("click", async () => { await loadCfg(); file(); });
+$("source").addEventListener("change", () => load($("source").value));
+$("showStyles").addEventListener("change", () => file());
+$("openMeta").addEventListener("click", () => $("metaFile").click());
+$("metaFile").addEventListener("change", async () => {
+  const f = $("metaFile").files[0]; if (!f) return;
+  meta = K.readMeta(await f.text()); status(`${meta.length} styles from ${f.name}`); file();
+});
+$("openFile").addEventListener("click", () => $("file").click());
+$("file").addEventListener("change", async () => {
+  const f = $("file").files[0]; if (!f) return;
+  try { cantes = readEdn(await f.text()); $("source").value = "cache"; status(`${cantes.length} cantes from ${f.name}`); sel = 0; file(); }
+  catch (e) { status(`${f.name}: ${e.message || e}`, true); }
+});
+
+await loadCfg();
+try { meta = K.readMeta(await readText(metaUrl)); } catch (e) { meta = null; }
+const made = new URLSearchParams(location.search).has("made");
+if (made) $("source").value = "made";
+await load(made ? "made" : "cache");
+window.kairoticReady = true;
+</script>
