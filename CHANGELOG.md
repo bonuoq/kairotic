@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Study 83: flows; Study 81: the reading a flow, `:replay`** (#614, dsim's model). A state's `:flows` are what is
+  alive while it is in it: finite (`:seconds`, from 0 to 1, `:from` → `:to`), infinite (until `end(name)`), sampled
+  (`:every`, `:flow/sample`); a finite one over is `:flow/end`. A read phase's time is now such a flow: Study 81's page
+  reads its countdown from the plan and the plan says when it is over (Stop ends it early), with no timers of its own.
+  A transition may say `:max` (how many times it may be taken), and an exercise's play phase `:replay {:while … :max n}`:
+  the same phase again while the judgement says so. The drawing lists a state's flows. A new draw on Study 81's page
+  stops what was running and frees Start.
+
 - **Study 83: ranks, paths and regions, a run forked — dsim's model in the plan** (#614). From the first reference of
   Kairotic, [dsim.cljc](https://github.com/helins/dsim.cljc), its model and not its code (a plan stays EDN): an
   event's `:rank` orders what comes at one moment (rank by rank, each meeting the states the one before left); a state

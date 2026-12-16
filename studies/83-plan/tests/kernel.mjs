@@ -107,7 +107,7 @@ export async function run() {
   // ── Study 81's exercise as a plan ──
   const lin = P.fromExercise(ex);
   is("the exercise made into a plan (fromExercise): a state a phase, in order, with its data, then :done", J(Object.keys(lin.states)) === J(["read", "play", "play-2", "again", "done"]) &&
-     lin.states["play-2"].transpose === "M2" && lin.states["play-2"].show === "substitute" && lin.states.read.on[0].when.seconds === 30 && P.problems(lin).length === 0);
+     lin.states["play-2"].transpose === "M2" && lin.states["play-2"].show === "substitute" && lin.states.read.flows.read.seconds === 30 && lin.states.read.on[0].when.event === "flow/end" && P.problems(lin).length === 0);
   is("…and it is the hand-written plan, branch and all: the exercise names its branch (:id :again) and goes to it (:on)", J(P.canon(tp.states)) === J(P.canon(lin.states)) && J(P.canon(tp.views)) === J(P.canon(ex.views)) && tp.initial === lin.initial);
   const plain = { ...ex, phases: ex.phases.filter((p) => p.id !== "again").map(({ on, ...p }) => p) };
   const pl = P.fromExercise(plain);
@@ -179,6 +179,42 @@ export async function run() {
     is("…the same inputs, the same run (the seed's draws too)", JSON.stringify(m.fork().log) === JSON.stringify(m.log));
   }
 
+  // ── flows: what is alive in a state (dsim's flows, #614) ──
+  {
+    let m = P.machine(tp, { t: 0 }), f = m.flows(12)[0];
+    is(`the reading a finite flow: entered with the state, 30 → 0 s (at 12 s: p ${f.p.toFixed(2)}, ${f.value} s left)`, f.name === "read" && f.state === "read" && Math.abs(f.p - 0.4) < 1e-9 && f.value === 18);
+    let r = m.at(29.9);
+    is("…not over before its time", m.state === "read" && !r.steps.length);
+    r = m.at(30);
+    is(`…over at 30 s: :flow/end, and the way on (${r.steps.map((s) => s.taken === null ? s.from.join("/") + "→" + s.to.join("/") : s.taken)})`, m.state === "play" && m.flows(30).length === 0);
+    m = P.machine(tp, { t: 0 }); r = m.end("read", 7);
+    is("…stopped early, end(\"read\"): the reading is over at 7 s", m.state === "play" && r.event.flow === "read" && r.event.ended === true);
+    is("…and a fork replays the end too", m.fork().state === "play");
+    const ramp = { initial: "a", states: { a: { flows: { tempo: { seconds: 4, from: 60, to: 80, every: 1 }, drone: {} },
+                                                on: [{ id: "tick", when: { event: "flow/sample", flow: "tempo" }, do: { engine: "tempo" } },
+                                                     { when: { event: "flow/end", flow: "drone" }, to: "b" }] }, b: { final: true } } };
+    is("a flow checks; a bad one is said", P.problems(ramp).length === 0 && P.problems({ initial: "a", states: { a: { flows: { x: { seconds: 0, step: 1 } } } } }).length === 2);
+    m = P.machine(ramp, { t: 0 });
+    const ticks = [1, 2, 2.5, 3, 4, 5].map((t) => m.at(t).actions.length).join("");
+    is(`a ramp (:from 60 :to 80, :every 1 s): a :flow/sample each second, then over (${ticks})`, ticks === "110110" && m.flows(4).find((x) => x.name === "tempo").value === 80);
+    is("an infinite flow (no :seconds): its seconds, until it is ended", m.flows(9).find((x) => x.name === "drone").p === null && m.flows(9).find((x) => x.name === "drone").value === 9 && m.state === "a");
+    m.end("drone", 9);
+    is("…ended: the state left, its flows gone", m.state === "b" && m.flows(10).length === 0);
+  }
+
+  // ── :replay: the same phase again, a few times at most (dsim's wq-replay with a predicate, #614) ──
+  {
+    const rx = { ...ex, phases: [ex.phases[0], { ...ex.phases[1], replay: { while: { total: ["<", 0.6] }, max: 2 } }, ...ex.phases.slice(2)] };
+    is("an exercise with :replay checks; on a read phase it is said", X.problems(rx, instruments).length === 0 &&
+       X.problems({ ...ex, phases: [{ ...ex.phases[0], replay: { max: 1 } }, ...ex.phases.slice(1)] }, instruments).some((p) => p.includes(":replay")));
+    const pl = P.fromExercise(rx), tr = pl.states.play.on[0];
+    is("…made a transition to its own phase with :max, before the way on", tr.id === "replay" && tr.to === "play" && tr.max === 2 && tr.when.total[1] === 0.6 && pl.states.play.on[1].to === "play-2");
+    const path = (totals) => { const m = P.machine(pl, { t: 0 }); m.at(30); for (const t of totals) m.step([{ event: "rubric/judged", total: t }], 40); return m.log.filter((e) => e.event === "plan/enter").map((e) => e.state).join(" "); };
+    is(`badly three times: played twice more, then on (${path([0.3, 0.3, 0.3])})`, path([0.3, 0.3, 0.3]) === "read play play play play-2");
+    is(`well at the second: on at once (${path([0.3, 0.9])})`, path([0.3, 0.9]) === "read play play play-2");
+    is("a :max that is not a whole number over 0 is said", P.problems({ initial: "a", states: { a: { on: [{ when: { event: "x/y" }, to: "a", max: 0 }] } } }).some((p) => p.includes(":max")));
+  }
+
   // ── a nested plan drawn: its leaves in a row, frames around what holds them ──
   {
     const lesson = { initial: "lesson", states: {
@@ -200,7 +236,7 @@ export async function run() {
     is(`drawn in the order the plan reaches its states (${ids})`, ids === "read,play,play-2,again,done" && L.nodes[0].initial && L.nodes[4].final && L.nodes.every((n, i) => i === 0 || n.x > L.nodes[i - 1].x));
     const ar = L.edges.map((e) => `${e.from}>${e.to}:${e.kind}`).join(" ");
     is(`the way on is "next", the branch "next" to :again, and :again over to :done (${ar})`, ar === "read>play:next play>play-2:next play-2>again:next play-2>done:over again>done:next");
-    is("the arrows say their :when in words", L.edges[0].label === "after 30 s" && L.edges.find((e) => e.id === "again").label === "rubric/judged · total < 0.6");
+    is("the arrows say their :when in words", L.edges[0].label === ":read over" && L.edges.find((e) => e.id === "again").label === "rubric/judged · total < 0.6");
     const D = P.layout(P.fromStrategies(strategies));
     is(`the duet: one state, its seven strategies loops with what they do (${D.loops.duet.map((l) => l.does).join(" ")})`, D.nodes.length === 1 && D.edges.length === 0 && D.loops.duet.length === 7 && D.loops.duet.every((l) => l.does) && D.height > D.loops.duet.length * 16);
     const back = P.layout({ initial: "a", states: { a: { on: [{ when: { event: "x/y" }, to: "b" }] }, b: { on: [{ when: { event: "x/z" }, to: "a" }] } } });

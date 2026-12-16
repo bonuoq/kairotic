@@ -227,6 +227,8 @@ window.addEventListener("DOMContentLoaded", function () {
                                                            (str "<text class='loop" (when (pos? u) " used") "' x='" (+ x 8) "' y='" (+ y h 16 (* 16 i)) "'><title>" (esc (.-label l)) "</title>↻ "
                                                                 (esc (kw (.-id l))) (when (.-does l) (str " → " (esc (.-does l)))) (when (pos? u) (str " ×" u)) "</text>")))
                                            (array-seq (or (aget (.-loops L) id) #js []))))
+                        (str/join (map-indexed (fn [i fw] (str "<text class='loop flow' x='" (+ x 8) "' y='" (+ y h 16 (* 16 (+ (.-loops n) i))) "'>∿ " (esc fw) "</text>"))
+                                               (array-seq (.-flows n))))
                         "</g>")))
                "</svg>"))))
 

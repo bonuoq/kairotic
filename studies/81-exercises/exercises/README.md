@@ -106,6 +106,12 @@ The exercise **runs as a plan** (discussion [#614](https://github.com/bonuoq/kai
   ```
 
   The exercise's `:on` is checked as the plan it runs as (a `:to` that is no phase, an event without a namespace…).
+- **A play phase may be played again:** `:replay {:while {:total [:< 0.6]} :max 2}` — while the rubric's judgement is
+  what `:while` says, the same phase once more, `:max` times at most (dsim's `wq-replay` with a predicate). It becomes
+  a transition back to the phase itself, with `:max`, tested before the way on. For a different phase (slower, say),
+  write the branch with `:id` and `:on`.
+- **A read phase's time is a flow of the plan** (`:flows {:read {:seconds 30 :from 30 :to 0}}`, made by
+  `fromExercise`): the page reads the countdown from it and is told when it is over; Stop ends it early.
 - **Views have names, and each phase says which it shows** (`:views {:score {…} :substitute {:from :score}}`,
   `:show :score`): the views of the plan. The substitute clefs of a transposition are a view the transposing phase
   declares, not a choice of the page. Inside each view are the keys `:show` had (`:voices`, `:clefs`, `:chords`) and

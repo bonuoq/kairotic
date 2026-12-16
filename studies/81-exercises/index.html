@@ -208,7 +208,10 @@ window.addEventListener("DOMContentLoaded", function () {
                       (str/join (map #(str " — and ♩ = " (tp %) (when-let [w (branch-why (.-id %))] (str " if " w))) on))))
                " · the frame: " (str/join ", " (map kw (or (array-seq (.-structural (ex))) ["soprano" "bass"])))))))
 
+(declare clear-timers! stop-tick! buttons!)
 (defn draw! []
+  ;; (a new draw stops whatever was running: its timers and the plan's tick; Start is free again)
+  (clear-timers!) (stop-tick!) (buttons! false)
   (let [seed (max 1 (js/parseInt (.-value ($ "seed")) 10))]
     (try
       (let [m (.material E (ex) seed CORPUS INS)]
@@ -356,25 +359,44 @@ window.addEventListener("DOMContentLoaded", function () {
 ;; the exercise runs as a plan (Study 83's plan.mjs, #614): a state a phase. Each phase ends with an event, and the plan
 ;; says what comes next — by default the next phase, or where a phase's :on goes when its :when holds (a reading judged
 ;; under 0.6, say). Events are maps of keywords — {:event :phase/end :phase :play :index 2} —, as strategies.edn's :when
-;; tests them (Study 80); the plan is given the events of the moment that ended the phase: the rubric's judgement of a
-;; play phase, the time over of a read phase.
+;; tests them (Study 80). A play phase ends when the rubric has judged it: the plan is given that judgement. A read
+;; phase's time is a flow of the plan (dsim's finite flow): the page asks the plan, a tick at a time, how much of it is
+;; left (the countdown) and whether it is over; stopping the reading ends the flow early.
 (defonce EVENTS (atom []))
 (defonce PLAN (atom nil))
 (defn ->js-event [e] (clj->js (into {} (map (fn [[k v]] [k (if (keyword? v) (subs (str v) 1) v)]) e))))
 (declare enter!)
 (defn buttons! [running] (set! (.-disabled ($ "start")) running) (set! (.-disabled ($ "stop")) (not running)))
-(defn done! [] (clear-timers!) (swap! S assoc :phase :done) (buttons! false) (set! (.-textContent ($ "phase")) "Done") (render!))
+(defonce TICK (atom nil))
+(defn stop-tick! [] (some-> @TICK js/clearInterval) (reset! TICK nil))
+(defn done! [] (clear-timers!) (stop-tick!) (swap! S assoc :phase :done) (buttons! false) (set! (.-textContent ($ "phase")) "Done") (render!))
 (defn moment-of [e]
   (let [ph (phase-at (:index e))]
     (if (= :read (:phase e))
       [{:event :time/after :seconds (.-seconds ph)}]
       (vec (take-last 1 (filter #(and (= :rubric/judged (:event %)) (= (:index e) (:index %))) @EVENTS))))))
+(defn moved! [r]
+  (let [to (.-to r) i (.indexOf (.phaseNames P (ex)) to)]
+    (if (and to (>= i 0)) (enter! i) (done!))))
 (defn event! [e]
   (swap! EVENTS conj e)
-  (when (and (= :phase/end (:event e)) @PLAN)
-    (let [r (.step @PLAN (clj->js (map ->js-event (moment-of e))) (now))
-          to (.-to r) i (.indexOf (.phaseNames P (ex)) to)]
-      (if (and to (>= i 0)) (enter! i) (done!)))))
+  (when (and (= :phase/end (:event e)) (= :play (:phase e)) @PLAN)
+    (moved! (.step @PLAN (clj->js (map ->js-event (moment-of e))) (now)))))
+;; the reading's end, by its flow (the tick) or by stopping it (end the flow)
+(defn read-over! [r]
+  (when (.-to r)
+    (mark-quiz!)
+    (swap! EVENTS conj {:event :phase/end :phase :read :index (:index @S)})
+    (moved! r)))
+(defn tick! []
+  (if (or (nil? @PLAN) (#{:done :idle} (:phase @S)))
+    (stop-tick!)
+    (let [r (.at @PLAN (now))]
+      (when (= :read (:phase @S))
+        (when-let [f (some #(when (= "read" (.-name %)) %) (array-seq (.flows @PLAN (now))))]
+          (set! (.-textContent ($ "phase")) (str "Read it: " (js/Math.ceil (- (.-value f) 1e-6)) " s")))
+        (read-over! r)))))
+(defn start-tick! [] (stop-tick!) (reset! TICK (js/setInterval tick! 100)))
 
 (defn judge! [ph i]
   (let [ps (clj->js (map (fn [{:keys [t midi]}] {:t t :midi midi}) (:played @S)))
@@ -409,12 +431,10 @@ window.addEventListener("DOMContentLoaded", function () {
     (later! (* 1000 (+ 0.2 (* (+ count-in (* 1.5 total)) spb))) end-play!)))
 
 (defn read! [ph i]
-  (let [secs (.-seconds ph)]
-    (swap! S assoc :phase :read)
-    (quiz! ph)
-    (doseq [k (range (inc secs))]
-      (later! (* 1000 k) (fn [] (set! (.-textContent ($ "phase")) (str "Read it: " (- secs k) " s")))))
-    (later! (* 1000 secs) (fn [] (when (= :read (:phase @S)) (mark-quiz!) (event! {:event :phase/end :phase :read :index i}))))))
+  ;; (no timers of its own: the countdown and the end are the plan's flow, read at each tick)
+  (swap! S assoc :phase :read)
+  (quiz! ph)
+  (set! (.-textContent ($ "phase")) (str "Read it: " (.-seconds ph) " s")))
 
 (defn enter! [i]
   (let [ph (phase-at i)]
@@ -431,12 +451,13 @@ window.addEventListener("DOMContentLoaded", function () {
   (case (.-value ($ "input")) "midi" (when-not @MIDI (midi-on!)) "mic" (when-not @MIC (mic-on!)) nil)
   (buttons! true)
   (set! (.-innerHTML ($ "quiz")) "")
-  (enter! (.indexOf (.phaseNames P (ex)) (.-state @PLAN))))
+  (enter! (.indexOf (.phaseNames P (ex)) (.-state @PLAN)))
+  (start-tick!))
 (defn stop! []
   (case (:phase @S)
     :play (end-play!)
-    :read (do (clear-timers!) (mark-quiz!) (event! {:event :phase/end :phase :read :index (:index @S)}))
-    (do (clear-timers!) (swap! S assoc :phase :idle) (buttons! false) (set! (.-textContent ($ "phase")) ""))))
+    :read (do (clear-timers!) (read-over! (.end @PLAN "read" (now))))
+    (do (clear-timers!) (stop-tick!) (swap! S assoc :phase :idle) (buttons! false) (set! (.-textContent ($ "phase")) ""))))
 
 ;; ── wiring ──
 (set! (.-innerHTML ($ "exercise")) (str/join (map-indexed (fn [i f] (str "<option value='" i "'>" (esc (.-name f)) "</option>")) (array-seq (.-files K)))))
