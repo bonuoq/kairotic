@@ -26,6 +26,10 @@ try {
   const theirs = A.duet(S.STREAMS[4].notes, listen, strategies).map((a) => a.strategy);
   is(`run on ${S.STREAMS[4].name}: the same answers as Study 80's (${theirs.join(" ")})`, w.kairoticRun && JSON.stringify([...w.kairoticRun.taken]) === JSON.stringify(theirs) &&
      d.querySelectorAll("#log tr").length === theirs.length + 1);
+  const used = [...d.querySelectorAll("#diagram .loop.used")].map((t) => t.textContent);
+  is(`drawn: the duet one state, its seven strategies loops under it, the ones it answered with in colour (${used.join("; ")})`,
+     d.querySelectorAll("#diagram .node").length === 1 && d.querySelectorAll("#diagram .loop").length === 7 && d.querySelectorAll("#diagram .edge:not([d^='M2'])").length >= 0 &&
+     used.length === new Set(theirs.filter((x) => x !== "otherwise")).size && used.every((t) => /×\d+$/.test(t)));
   d.getElementById("plan").value = "1"; d.getElementById("plan").dispatchEvent(new w.Event("change"));
   is("the exercise plan: five states, the initial one marked, :again a branch", await wait(() => d.querySelectorAll("#states .state").length === 5) && d.querySelector("#states .state").textContent.includes("(initial)") &&
      [...d.querySelectorAll("#states .tr")].some((t) => t.textContent.includes(":again") && t.textContent.includes("→ :again")));
@@ -33,6 +37,10 @@ try {
   is(`played well: ${w.kairoticRun && [...w.kairoticRun.path].join(" → ")}`, w.kairoticRun && [...w.kairoticRun.path].join() === "read,play,play-2,done" && d.querySelector("#states .state.on").dataset.state === "done");
   d.getElementById("recipe").value = "as-written"; d.getElementById("run").click();
   is(`the transposition played as written: the branch taken (${[...w.kairoticRun.path].join(" → ")})`, [...w.kairoticRun.path].join() === "read,play,play-2,again,done" && w.kairoticRun.totals[1] < 0.6);
+  const lbls = [...d.querySelectorAll("#diagram .lbl.taken")].map((t) => t.querySelector("title").textContent);
+  is(`drawn: five states, five arrows, the branch's taken in colour with its :when in words (${lbls.join(" | ")})`,
+     d.querySelectorAll("#diagram .node").length === 5 && d.querySelectorAll("#diagram .lbl").length === 5 && d.querySelectorAll("#diagram .edge.taken").length >= 4 &&
+     lbls.includes(":again rubric/judged · total < 0.6") && d.querySelector("#diagram .node.on").dataset.state === "done");
   const ed = d.getElementById("edit");
   ed.value = ed.value.replace("{:when {:event :rubric/judged} :to :done}]}\n  :done", "{:when {:event :judged} :to :nowhere}]}\n  :done"); ed.dispatchEvent(new w.Event("input"));
   const pr = d.getElementById("problems").textContent;
