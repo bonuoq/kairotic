@@ -16,8 +16,8 @@
 //     a map into a map). With :to it leaves the state (an exercise's phases); without it, it stays and does what :do
 //     says (the duet's strategies).
 //  3. Which of the transitions that hold is taken is the state's :choose. Without it, the first in the vector
-//     (statecharts). With it, Study 80's chooser: the highest :priority, a seeded draw by :weight, never the same
-//     twice in a row unless :repeat, else :otherwise.
+//     (statecharts). With it, Study 80's chooser itself (choose.mjs, not a copy): the highest :priority, a seeded
+//     draw by :weight, never the same twice in a row unless :repeat, else :otherwise.
 //  4. Events that come at one moment are one step: the transitions are tested on all of them together, and one is
 //     taken (a phrase's end and the key change it told give one answer, not two).
 //
@@ -25,13 +25,7 @@
 // answers with the transition taken, the state it is in and the actions to do, and the host does them (an engine
 // plays, a judge listens).
 
-import { holds } from "../../80-answer/kairotic/choose.mjs";
-
-/** A seeded random (mulberry32), as Study 80's: the same seed, the same draws. */
-function rng(seed) {
-  let a = seed >>> 0;
-  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
+import { holds, chooser } from "../../80-answer/kairotic/choose.mjs";
 
 const PLAN_KEYS = ["plan/id", "title", "about", "initial", "sources", "judges", "views", "states", "tests"];
 const STATE_KEYS = ["on", "choose", "show", "run", "final", "phase", "seconds", "ask", "tempo", "count-in", "transpose", "why"];
@@ -72,30 +66,24 @@ export function problems(plan) {
 export function machine(plan, { t = 0 } = {}) {
   const S = plan.states;
   let state = plan.initial, entered = t;
-  const lastOf = {}, rngs = {}, timed = new Set(), log = [{ event: "plan/enter", state, t }];
-  const random = (name) => rngs[name] || (rngs[name] = rng((S[name].choose && S[name].choose.seed) ?? 1));
+  const choosers = {}, timed = new Set(), log = [{ event: "plan/enter", state, t }];
+  // a state's :choose is Study 80's chooser itself, over the state's transitions (one for each state, kept while the
+  // plan runs: its seeded draws and the last choice it remembers are the state's)
+  const chooserOf = (name) => choosers[name] || (choosers[name] = chooser({ chooser: S[name].choose, strategies: S[name].on || [] }));
 
   function pick(name, events) {
-    const st = S[name], C = st.choose;
+    const st = S[name];
+    if (st.choose) {
+      const r = chooserOf(name).choose(events);
+      return { pick: r && { tr: r.strategy, e: r.event }, candidates: r ? r.candidates : [] };
+    }
+    // without :choose, the first transition in the vector that holds of one of the events (statecharts)
     const holding = [];
     for (const tr of st.on || []) {
       const e = events.find((ev) => holds(tr.when, ev));
       if (e) holding.push({ tr, e });
     }
-    if (!C) return { pick: holding[0] || null, candidates: holding.map((c) => c.tr.id) };
-    // Study 80's chooser, kept to the letter: no repeat, the top priority, a draw by weight, else :otherwise
-    let cs = holding.filter((c) => !(c.tr.id === lastOf[name] && !(c.tr.repeat ?? C.repeat)));
-    const top = Math.max(...cs.map((c) => c.tr.priority ?? 0));
-    cs = cs.filter((c) => (c.tr.priority ?? 0) === top);
-    let p = null;
-    if (cs.length) {
-      const total = cs.reduce((a, c) => a + (c.tr.weight ?? 1), 0);
-      let r = random(name)() * total;
-      p = cs.find((c) => (r -= c.tr.weight ?? 1) < 0) || cs[cs.length - 1];
-    }
-    if (!p && C.otherwise) p = { tr: { id: "otherwise", do: { engine: C.otherwise }, why: "no transition holds" }, e: events[0] };
-    lastOf[name] = p ? p.tr.id : null;
-    return { pick: p, candidates: cs.map((c) => c.tr.id) };
+    return { pick: holding[0] || null, candidates: holding.map((c) => c.tr.id) };
   }
 
   function step(events, now = entered) {
@@ -137,22 +125,38 @@ export function fromStrategies(file, { id = "answer/duet", listen = "../78-liste
            states: { duet: { choose: { ...(file.chooser || {}) }, on: (file.strategies || []).map(keep) } } };
 }
 
-/** Study 81's exercise as a plan: a state a phase, in order; a read phase left when its seconds are over, a play phase
- *  when the rubric has judged it; then :done. The phase's own data (what it shows, its tempo, what it transposes)
- *  stays in its state. */
+/** Study 81's exercise as a plan: a state a phase; a read phase left when its seconds are over, a play phase when the
+ *  rubric has judged it; then :done. The phase's own data (what it shows, its tempo, what it transposes) stays in its
+ *  state. A phase may name itself (:id) and say where it goes (:on, transitions as in a plan): its :on is tested
+ *  first, and then the way on that every phase has. That way on is the next phase in the order — the phases that a
+ *  transition goes :to by name are out of that order (a branch: reached only when its :when holds), and after the last
+ *  phase in the order comes :done. Without :id or :on, an exercise is the linear plan it always was. */
 export function fromExercise(ex) {
   const names = [], count = {};
-  for (const p of ex.phases) { count[p.phase] = (count[p.phase] || 0) + 1; names.push(count[p.phase] === 1 ? p.phase : `${p.phase}-${count[p.phase]}`); }
+  for (const p of ex.phases) {
+    if (p.id) { names.push(p.id); continue; }
+    count[p.phase] = (count[p.phase] || 0) + 1;
+    names.push(count[p.phase] === 1 ? p.phase : `${p.phase}-${count[p.phase]}`);
+  }
+  const targets = new Set(ex.phases.flatMap((p) => (p.on || []).map((tr) => tr.to)).filter((x) => x !== undefined));
+  const onward = (i) => { for (let k = i + 1; k < names.length; k++) if (!targets.has(names[k])) return names[k]; return "done"; };
   const states = {};
   ex.phases.forEach((p, i) => {
-    const next = names[i + 1] || "done", { phase, ...data } = p;
+    const { phase, id, on, ...data } = p;
     const when = phase === "read" ? { event: "time/after", seconds: p.seconds } : { event: "rubric/judged" };
-    states[names[i]] = { phase, ...data, run: phase === "play" ? ["rubric"] : undefined, on: [{ when, to: next }] };
+    states[names[i]] = { phase, ...data, run: phase === "play" ? ["rubric"] : undefined, on: [...(on || []), { when, to: onward(i) }] };
     if (states[names[i]].run === undefined) delete states[names[i]].run;
   });
   states.done = { final: true };
-  return { "plan/id": ex.id, initial: names[0], sources: { exercise: ex.id }, judges: { rubric: { exercise: ex.id } },
-           views: ex.views, states };
+  return { "plan/id": ex.id, initial: names.find((n) => !targets.has(n)) || names[0], sources: { exercise: ex.id },
+           judges: { rubric: { exercise: ex.id } }, views: ex.views, states };
+}
+
+/** The state names fromExercise gives an exercise's phases, in their order (the page enters a state by the phase it
+ *  was made from). */
+export function phaseNames(ex) {
+  const count = {};
+  return ex.phases.map((p) => { if (p.id) return p.id; count[p.phase] = (count[p.phase] || 0) + 1; return count[p.phase] === 1 ? p.phase : `${p.phase}-${count[p.phase]}`; });
 }
 
 /** A value with its keys sorted, to compare two plans whatever order their maps were written in. */

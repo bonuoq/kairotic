@@ -33,7 +33,7 @@ tests, the way tests are written for the app and the studies, and the CI runs th
 | `:views` | `{:score {:voices [...] :clefs [...] :chords true} :substitute {:from :score}}` — named views: the voices shown, one staff each, in these clefs (`"G"`, `"F"`, `"C1"`…`"C4"`, `"F3"`, `"G8"`; by default the instrument's), and the chord symbols above the top staff; a view `:from` another is that one read in the substitute clefs of the transposition of the phase that shows it. The default view is `:score` (or the first) |
 | `:answer` | `{:play [...] :chords true}` — the voices expected to sound (a melodic instrument plays one), and the chords of the symbols in any voicing |
 | `:structural` | the voices that make the frame: their notes on the beats; `:chords`: the bass of each chord; everything else is the surface |
-| `:phases` | `[{:phase :read :seconds 30 :ask [:key :meter :cadence]} {:phase :play :tempo 60 :count-in 4} {:phase :play :show :substitute :tempo 54 :transpose "M2"}]` — in this order; each brings its own data, and `:show` names the view it shows (a second `:play` at another tempo, or transposing, is its own phase) |
+| `:phases` | `[{:phase :read :seconds 30 :ask [:key :meter :cadence]} {:phase :play :tempo 60 :count-in 4} {:phase :play :show :substitute :tempo 54 :transpose "M2"}]` — in this order; each brings its own data, and `:show` names the view it shows (a second `:play` at another tempo, or transposing, is its own phase); `:id` and `:on` make a branch (see *As a plan*) |
 | `:rubric` | `{:pulse :structural :surface}` weights, and `:stop-cost` (0.05 a stop by default) |
 | `:tests` | `{:seeds n :material [...] :performances {...} :expect [...]}` |
 
@@ -83,15 +83,29 @@ skipped is a jump. The tempo the player keeps is followed, so a steady slower te
 - **surface** = the rest found, less half a note for each note played that is in none of the voices sounding
 - **total** = the rubric's weighted mean; and a report bar by bar
 
-## Toward the plan (#614)
+## As a plan (#614)
 
-The exercise is the linear case of the **plan** of discussion [#614](https://github.com/bonuoq/kairotic/discussions/614):
-- **Phases are states.** The page enters them in the order of `:phases`, each with its own data, and each one ends
-  with an **event**, a map of keywords — `{:event :phase/start :phase :read :index 0}`,
-  `{:event :phase/end :phase :play :index 1}` — that decides what comes next (today, the next phase). A plan's
-  `:when` will test these events with the same syntax as `strategies.edn`'s (Study 80). The rubric is a judge, and its
-  judgement an event too: `{:event :rubric/judged :index 1 :total … :pulse … :structural … :surface …}`. Study 83 runs
-  an exercise as a plan (`plan.mjs`'s `fromExercise`), and a phase can branch on that event.
+The exercise **runs as a plan** (discussion [#614](https://github.com/bonuoq/kairotic/discussions/614), Study 83's
+`plan.mjs`): the page makes it one (`fromExercise`) and asks the plan, not its own code, what comes after each phase.
+- **Phases are states.** Each brings its own data, and each one ends with an **event**, a map of keywords —
+  `{:event :phase/start :phase :read :index 0}`, `{:event :phase/end :phase :play :index 1}`. The rubric is a judge,
+  and its judgement an event too: `{:event :rubric/judged :index 1 :total … :pulse … :structural … :surface …}`. The
+  plan is given the events of the moment that ended a phase: a play phase's judgement, a read phase's time over
+  (`{:event :time/after :seconds 30}`).
+- **A phase may branch.** It may name itself (`:id :again`) and say where it goes (`:on`, transitions as a plan's:
+  `{:id … :when … :to … :why …}`, the `:when` with the syntax of Study 80's `strategies.edn`). Its `:on` is tested
+  first; then comes the way on every phase has, the next phase in the order. A phase a transition goes `:to` by name
+  is out of that order: it is reached only when that `:when` holds, and after it comes the next phase in the order (or
+  the end). `:to :done` ends the exercise early. Without `:id` or `:on`, an exercise is the linear plan it always was.
+
+  ```clojure
+  {:phase :play :show :substitute :tempo 54 :transpose "M2"
+   :on [{:id :again :when {:event :rubric/judged :total [:< 0.6]} :to :again
+         :why "the transposition went badly: once more, slower, before going on"}]}
+  {:id :again :phase :play :show :substitute :tempo 46 :transpose "M2"}
+  ```
+
+  The exercise's `:on` is checked as the plan it runs as (a `:to` that is no phase, an event without a namespace…).
 - **Views have names, and each phase says which it shows** (`:views {:score {…} :substitute {:from :score}}`,
   `:show :score`): the views of the plan. The substitute clefs of a transposition are a view the transposing phase
   declares, not a choice of the page. Inside each view are the keys `:show` had (`:voices`, `:clefs`, `:chords`) and

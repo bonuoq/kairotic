@@ -102,11 +102,16 @@ export async function run() {
 
   // ── Study 81's exercise as a plan ──
   const lin = P.fromExercise(ex);
-  is("the exercise made into a plan (fromExercise): a state a phase, in order, with its data, then :done", J(Object.keys(lin.states)) === J(["read", "play", "play-2", "done"]) &&
+  is("the exercise made into a plan (fromExercise): a state a phase, in order, with its data, then :done", J(Object.keys(lin.states)) === J(["read", "play", "play-2", "again", "done"]) &&
      lin.states["play-2"].transpose === "M2" && lin.states["play-2"].show === "substitute" && lin.states.read.on[0].when.seconds === 30 && P.problems(lin).length === 0);
-  const linear = JSON.parse(J(tp));
-  linear.states["play-2"].on = linear.states["play-2"].on.filter((t) => t.id !== "again"); delete linear.states.again;
-  is("…and the hand-written plan is that one, with one branch more", J(P.canon(linear.states)) === J(P.canon(lin.states)) && J(P.canon(tp.views)) === J(P.canon(ex.views)));
+  is("…and it is the hand-written plan, branch and all: the exercise names its branch (:id :again) and goes to it (:on)", J(P.canon(tp.states)) === J(P.canon(lin.states)) && J(P.canon(tp.views)) === J(P.canon(ex.views)) && tp.initial === lin.initial);
+  const plain = { ...ex, phases: ex.phases.filter((p) => p.id !== "again").map(({ on, ...p }) => p) };
+  const pl = P.fromExercise(plain);
+  is("…without :id and :on, the linear plan it always was (a phase, the next, :done)", J(Object.keys(pl.states)) === J(["read", "play", "play-2", "done"]) && pl.states["play-2"].on.length === 1 && pl.states["play-2"].on[0].to === "done");
+  const twice = { ...ex, phases: [ex.phases[0], { ...ex.phases[1], id: "first", on: [{ when: { event: "rubric/judged", total: [">=", 0.9] }, to: "done" }] }, ...ex.phases.slice(2)] };
+  const tw = P.fromExercise(twice);
+  is("…a branch may leave early (:to :done), and the way on is still there after it", J(tw.states.first.on.map((t) => t.to)) === J(["done", "play"]) && tw.states.again.on[0].to === "done");
+  is("the exercise checks its :on as the plan it runs as: a :to that is no phase is said", X.problems({ ...ex, phases: [ex.phases[0], { ...ex.phases[1], on: [{ when: { event: "rubric/judged" }, to: "nowhere" }] }] }, instruments).some((p) => p.includes("as a plan") && p.includes(":to :nowhere")));
   const mat = X.material(ex, 4, corpus, instruments);
   const ok = exercise(tp, ex, mat, {}, instruments);
   is(`played well: read → play → play-2 → done (${ok.path.join(" → ")}; totals ${ok.judged.join(", ")})`, J(ok.path) === J(["read", "play", "play-2", "done"]));

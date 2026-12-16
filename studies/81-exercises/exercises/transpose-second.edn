@@ -1,9 +1,11 @@
 ;; SPDX-License-Identifier: MPL-2.0
 ;; Study 81 · Exercises — transposing at sight by changing the clef: the same reading played twice, as written and a
-;; major 2nd up, each play phase with its own data.
+;; major 2nd up, each play phase with its own data; and a branch (#614, Study 83): if the transposition went badly, it
+;; is played once more, more slowly. That phase names itself (:id :again) and is reached only by the :on that goes to
+;; it; the other phases go on in their order, as they always did.
 {:id :transpose/second-up
  :title "The outer voices of a chorale, as written and a major 2nd up"
- :premises "Repentización, 5th year (EP), transposition: the soprano and the bass of one of Bach's chorales on a grand staff (treble and bass clefs), keys of up to two sharps or flats and no more than three once transposed, in 4/4, two phrases, no note shorter than a quaver. Thirty seconds to look at it (which key, which meter); play it as written at crotchet = 60, then again a major 2nd higher, reading it in the substitute clefs (the treble staff in the alto clef, the bass staff in the mezzo-soprano clef) at crotchet = 54. Without stopping; the outer voices on the beats are the frame."
+ :premises "Repentización, 5th year (EP), transposition: the soprano and the bass of one of Bach's chorales on a grand staff (treble and bass clefs), keys of up to two sharps or flats and no more than three once transposed, in 4/4, two phrases, no note shorter than a quaver. Thirty seconds to look at it (which key, which meter); play it as written at crotchet = 60, then again a major 2nd higher, reading it in the substitute clefs (the treble staff in the alto clef, the bass staff in the mezzo-soprano clef) at crotchet = 54; if that went badly (under 0.6 of the rubric), once more at crotchet = 46. Without stopping; the outer voices on the beats are the frame."
  :level :ep5-repentizacion
  :instrument :piano
  :material {:source :chorales :phrases 2 :meter "4/4" :accidentals-max 2 :transposed-accidentals-max 3 :quarters [12 40]
@@ -14,7 +16,10 @@
  :structural [:soprano :bass]
  :phases [{:phase :read :show :score :seconds 30 :ask [:key :meter]}
           {:phase :play :show :score :tempo 60 :count-in 4}
-          {:phase :play :show :substitute :tempo 54 :count-in 4 :transpose "M2"}]
+          {:phase :play :show :substitute :tempo 54 :count-in 4 :transpose "M2"
+           :on [{:id :again :when {:event :rubric/judged :total [:< 0.6]} :to :again
+                 :why "the transposition went badly: once more, slower, before going on"}]}
+          {:id :again :phase :play :show :substitute :tempo 46 :count-in 4 :transpose "M2"}]
  :rubric {:pulse 0.4 :structural 0.4 :surface 0.2}
  :tests
  {:seeds 30
