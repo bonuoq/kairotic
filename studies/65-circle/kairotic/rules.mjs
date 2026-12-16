@@ -1209,7 +1209,7 @@ export const SOFT_BETWEEN = {
   // sounded than the one asked: on a struck unit it pays `sixth`, or 1 come to by step, never Bach's free passing note;
   // over a held bass, his 5–6, as any note off the figure. Study 71's listener: "a step where an inversion makes no sense",
   // the voices sounding it at 14% of our strong 5/3s, 19% of the last ones — #353, bach-4 1.17.0)
-  figures: (N, { weight = 3, passing = 0, weak = passing, chromatic = 1, sixth = null, lastFifth = 0, third = 1, seventh = 1 } = {}) => ({ id: "figures", cost: ({ W, t, x }) => {
+  figures: (N, { weight = 3, passing = 0, weak = passing, weakPass = weak, chromatic = 1, sixth = null, lastFifth = 0, third = 1, seventh = 1 } = {}) => ({ id: "figures", cost: ({ W, t, x }) => {
     const u = N.B[t];
     if (u.pcs) {
       const tonic = mod(N.K.midi(0, 0), 12), want = u.pcs.map((c) => mod(c - tonic, 12)), have = x.map((c) => mod(N.semi(c), 12)), bass = mod(N.K.semi(u.d, u.r || 0), 12);
@@ -1236,9 +1236,12 @@ export const SOFT_BETWEEN = {
       const semi = (i) => [1, -1].some((k) => want.includes(mod(N.K.semi(codeDegree(x[i]), codeAlter(x[i]) + k), 12)));
       // (on a weak quarter, `weak` of it: Bach's held and passing notes there are mostly in his eighths, a fourth as many
       // in quarters as ours were — Study 71's listener heard them)
-      const by = N.B[t].strong ? passing : weak;
+      // (and of those on a weak quarter, the one come to by step — a passing or neighbour quarter — pays `weakPass`, the one
+      // held `weak`: Bach's weak quarters pass through a 7th or 2nd over the bass 5.7 times a 100, ours 0.9, while held
+      // there ours were at his rate — tools/weak-dissonance.mjs, #353)
+      const by = (i) => (N.B[t].strong ? passing : N.semi(x[i]) === N.semi(W[i][t - 1]) ? weak : weakPass);
       const trade = (c) => sixth !== null && N.B[t].struck && [8, 9].includes(mod(c - bass, 12)) && !want.some((w) => [8, 9].includes(mod(w - bass, 12)));
-      const off = have.reduce((a, c, i) => a + (want.includes(c) ? 0 : semi(i) ? 4 : trade(c) ? (asBach(i) ? 1 : sixth) : asBach(i) ? by : 1), 0);
+      const off = have.reduce((a, c, i) => a + (want.includes(c) ? 0 : semi(i) ? 4 : trade(c) ? (asBach(i) ? 1 : sixth) : asBach(i) ? by(i) : 1), 0);
       const cost = missing + off;
       return cost ? { figures: weight * cost } : {};
     }
