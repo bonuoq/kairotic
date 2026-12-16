@@ -296,8 +296,13 @@ export async function run() {
   const fst = frame.map((_, t) => t % 2 === 0);
   const dims = Array.from({ length: 20 }, (_, i) => DM.diminish({ satb: frame, strong: fst, key: { tonic: "C", mode: "major" }, r: wr(i + 31) }));
   const sumLen = (line) => line.reduce((a, [, , d]) => a + d, 0);
-  is("diminish: each voice a line filling the phrase, its quarters' notes where the frame has them (a note tied over too)",
-     dims.every((d) => DM.VOICES.every((v, vi) => Math.abs(sumLen(d.lines[v]) - frame.length) < 1e-9 && frame.every((c, q) => DM.soundingAt(d.lines[v], q) === c[vi]) && Math.abs(d.lines[v].at(-1)[0] + d.lines[v].at(-1)[2] - frame.length) < 1e-9)));
+  is("diminish: each voice a line filling the phrase, its quarters' notes where the frame has them (a note tied over too; a suspension's on the eighth after)",
+     dims.every((d) => DM.VOICES.every((v, vi) => Math.abs(sumLen(d.lines[v]) - frame.length) < 1e-9 && frame.every((c, q) => DM.soundingAt(d.lines[v], q) === c[vi] || (d.figures[v]?.[q] === "sus" && DM.soundingAt(d.lines[v], q + 0.5) === c[vi])) && Math.abs(d.lines[v].at(-1)[0] + d.lines[v].at(-1)[2] - frame.length) < 1e-9)));
+  { const all = { "alto|strong": 1, "alto|weak": 1, "tenor|strong": 1, "tenor|weak": 1, "bass|strong": 1, "bass|weak": 1 };
+    const ds = Array.from({ length: 20 }, (_, i) => DM.diminish({ satb: frame, strong: fst, key: { tonic: "C", mode: "major" }, r: wr(i + 31), suspend: all }));
+    let k = 0, ok = true; for (const d of ds) for (const v of ["alto", "tenor", "bass"]) (d.figures[v] || []).forEach((f, q) => { if (f !== "sus") return; k++;
+      const s = DM.soundingAt(d.lines[v], q), b = DM.soundingAt(d.lines[v], q - 0.5), x = DM.soundingAt(d.lines[v], q + 0.5); if (!(s === b && s - x >= 1 && s - x <= 2)) ok = false; });
+    is(`diminish: suspensions (all chances 1, 20 draws): ${k}, each the note before held over the beat and left down by step onto the quarter's note`, k > 0 && ok); }
   const inC = (m) => [0, 2, 4, 5, 7, 9, 11].includes(((m % 12) + 12) % 12);
   is("… the soprano kept as given, the bass, the tenor and the alto diminished now and then, every note in C major or altered as Bach alters that figure (a # or b in it)",
      dims.every((d) => d.lines.soprano.length === frame.length) && dims.some((d) => d.figures.bass.some((f) => f !== "-")) &&

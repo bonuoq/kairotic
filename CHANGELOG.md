@@ -9,6 +9,21 @@
   Study 83 wrote by hand (judged under 0.6 a major 2nd up: once more at ♩ = 46), and `fromExercise` of it is Study 83's
   plan exactly. Study 83's `:choose` is Study 80's chooser itself (`choose.mjs`), no longer a copy.
 
+- **Study 63 · `diminish`: suspensions (`SUSPEND`, step 4; #353)**. A voice that comes down by step onto its quarter's
+  note may hold the note before over the beat for an eighth (tied or struck again, as Bach by voice and beat),
+  dissonant there (a 2nd, 7th or 9th with a voice, a 4th over the bass), and resolve onto its note on the eighth after:
+  only where the quarter is kept whole, the resolution does not sound in an upper voice on the beat, and no parallels
+  follow. The chances by voice and beat matched so that his rate of such delayed dissonances is ours
+  (`tools/suspensions.mjs`): held-out phrases about 0.5 → 3.2 a 100 voice-quarters (his 3.4); alto 7.9 / 4.8, tenor 1.4 / 3.3,
+  bass 1.4 / 0.4 on strong / weak beats (his 6.2 / 7.0, 1.7 / 3.7, 0.5 / 0.9). The held note sounds the eighth before
+  at least. Nothing the bridge chose changes. Screen
+  77.1 / 80.0 → 75.5 / 78.1 % (seeds 300 / 1300). The Study 76 copy synced.
+- **Study 71: `deck-shape.json`, main before #634 against main; Study 76: `dropped-sevenths.mjs` runs on main**
+  (#353). `deck-weights.mjs` takes the features to draw (a fifth argument) and a `shape` feature: one draw, the
+  shape's weights at 0 and `UNDER_MOVES` as matched before #634, which gives pre-#634 main exactly on the same
+  randomness (6 of 6 phrases checked against a worktree). `deck-shape.json` (seed 634): 24 pairs, the bass changed in
+  each, on the page's deck menu (heard whole or the bass alone by the voice choice), with a kernel test.
+  `dropped-sevenths.mjs` no longer fails where a phrase's voices fail (its probe got no voices).
 - **Study 76: `tools/cadence-approach.mjs`** (#353). The approach to the final cadence, ours against Bach's: in the
   three quarters before the final chord, the alto's, tenor's and bass's chromatic notes and chromatic steps, augmented
   2nds, tritone leaps and leaps of a 5th or more, a lower voice held over the V outside its triad, eighths (alone and
