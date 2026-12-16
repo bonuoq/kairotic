@@ -26,6 +26,11 @@ try {
   is("A chosen: the mode of E with both thirds, its close the full 4 b3 b2 1",
      w.kairoticCante.selected.id.includes("A-parlando") && rows()[1].cells[6].textContent === "mi · 3 + b3" && rows()[1].cells[7].textContent === "4 b3 b2 1");
   is("its card and the cards together, as EDN", d.getElementById("card").textContent.includes(":name :mi") && d.getElementById("card").textContent.includes(";; together"));
+  is("A's drone offers its final read every way, E", [...d.getElementById("drone").options].some((o) => o.value === "E") && d.getElementById("drone").value === "E");
+  d.getElementById("play").click();
+  is("listening to A from 25 s before its end, its voice over a drone on E", (() => { const l = w.kairoticListening;
+    return l && l.voice && !l.notes && l.drone % 12 === 4 && l.drone < 64 && l.end - l.from > 24.9 && l.end - l.from < 25.1; })());
+  d.getElementById("stop").click();
   ed.value = ed.value.replace(":order :descending", ":order :ascending");
   ed.dispatchEvent(new w.Event("input"));
   is("lower endings first asked for in the file: C A B", w.kairoticCante.cards.map((c) => c.id[5]).join("") === "CAB");

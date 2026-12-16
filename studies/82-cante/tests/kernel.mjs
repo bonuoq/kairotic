@@ -5,6 +5,7 @@
 import { readEdn, readText } from "../../75-voice/kairotic/edn.mjs";
 import * as K from "../kairotic/card.mjs";
 import { SOLEA, ALEGRIAS, SHORT, CANTES } from "./cantes.mjs";
+import * as Li from "../kairotic/listen.mjs";
 
 const J = (x) => JSON.stringify(x);
 const near = (x, y, tol) => x !== null && Math.abs(x - y) <= tol;
@@ -127,6 +128,18 @@ export async function run() {
     const f = oc({ ...cfg, final: { ...cfg.final, fix: { "10": "A" } } }); return f.name === "A" && f.from === "fix" && f.midi === 69; })());
   is(`A's final read by its last note, its last long note and its line endings: E (${J(a.final.candidates)})`,
      a.final.candidates.last === "E" && a.final.candidates.long === "E" && a.final.candidates.ending === "E");
+  // ── listening ──
+  const steps = Li.voiceSteps([0, 0.01, [0, 0, 220, 220, 220, 0, 330, 330]], 0, 1);
+  is("the voice as steps: silence, 220 Hz held, silence, 330 Hz (one step each time it changes)",
+     J(steps.map(([, f]) => f)) === "[null,220,null,330]" && near(steps[1][0], 0.02, 1e-9));
+  is("the voice from a later time: steps counted from there", near(Li.voiceSteps([0, 0.01, [0, 0, 220, 220, 220, 0, 330, 330]], 0.03, 1)[0][0], 0, 1e-9));
+  const ev = Li.noteEvents([[0, 1, 69], [1.5, 1, 72], [3, 1, 64]], 1.8, 3.5);
+  is("the written notes from 1.8 s to 3.5 s: the one under way starts at 0, the last is cut at the end",
+     ev.length === 2 && ev[0][0] === 0 && near(ev[0][1], 0.7, 1e-9) && near(ev[1][0], 1.2, 1e-9) && near(ev[1][1], 0.5, 1e-9) && ev[0][2] === Li.hz(72));
+  const dr = Li.drone("E", [[0, 1, 64], [1, 1, 67]]);
+  is("the drone on E: the E under the lowest note (E4 → E3) and its fifth", dr.midi === 52 && near(dr.fifth, Li.hz(59), 1e-9));
+  is("the drone on A under a cante whose lowest note is C4: A3", Li.drone("A", [[0, 1, 60]]).midi === 57);
+  is("listening starts 25 s before the end, or at the first note", Li.endStart([[2, 1, 60], [40, 5, 62]]) === 20 && Li.endStart([[2, 1, 60], [10, 5, 62]]) === 2);
   is("without its f0, a cante still has its card, with no voice", !K.card({ ...SHORT, f0: null }, cfg).voice);
   return { results, notes };
 }
