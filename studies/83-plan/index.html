@@ -38,6 +38,21 @@ table { border-collapse: collapse; font: 12px var(--f-code); width: 100%; }
 td, th { padding: 2px 6px; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
 th { color: var(--ink-soft); font-weight: 500; }
 #path { font: 14px var(--f-code); }
+#diagram { overflow-x: auto; }
+#diagram svg { display: block; }
+#diagram .edge { fill: none; stroke: var(--ink-soft); stroke-width: 1.5; }
+#diagram .edge.taken { stroke: var(--accent); stroke-width: 2.5; }
+#diagram .node rect { fill: var(--box); stroke: var(--rule); stroke-width: 1.5; }
+#diagram .node.on rect { stroke: var(--accent); stroke-width: 2.5; }
+#diagram .node .ring { fill: none; }
+#diagram text { fill: var(--ink); }
+#diagram .name { font: 600 13px var(--f-code); }
+#diagram .sub, #diagram .loop { font: 11px var(--f-code); fill: var(--ink-soft); }
+#diagram .loop.used { fill: var(--accent); }
+#diagram .lbl { font: 10px var(--f-code); fill: var(--ink-soft); }
+#diagram .lbl.taken { fill: var(--accent); }
+#diagram .head { fill: var(--ink-soft); }
+#diagram .head.on { fill: var(--accent); }
 .key { color: var(--ink-soft); font-size: 13px; }
 </style>
 <header>
@@ -49,7 +64,7 @@ th { color: var(--ink-soft); font-weight: 500; }
   Study 81's exercise is a phase a state, each left when its event comes (<code>:to</code>). Events are namespaced
   (<code>:ear/phrase-end</code>, <code>:rubric/judged</code>, <code>:time/after</code>); the events of one moment are
   one step; which transition of those that hold is taken is the state's <code>:choose</code> (Study 80's chooser), or the
-  first. Edit a plan and run it again.</p>
+  first. Edit a plan and run it again: it is drawn as you write it.</p>
 </header>
 <main>
   <section>
@@ -60,6 +75,12 @@ th { color: var(--ink-soft); font-weight: 500; }
       <span id="status" class="key">Loading…</span>
     </div>
     <div id="path"></div>
+  </section>
+  <section>
+    <h2>The plan drawn <span class="key">— a lens of the EDN below: the states in the order the plan reaches them, an
+    arrow for each transition that leaves a state (with its <code>:when</code> in words), the ones that stay under their
+    state; what the last run went through in colour</span></h2>
+    <div id="diagram"></div>
   </section>
   <div class="row">
     <section>
@@ -126,7 +147,9 @@ window.addEventListener("DOMContentLoaded", function () {
         :else (str v)))
 
 ;; ── the states ──
+(declare draw-diagram!)
 (defn draw-states! []
+  (draw-diagram!)
   (let [sts (.-states (plan)) names (array-seq (js/Object.keys sts))]
     (set! (.-innerHTML ($ "states"))
           (str/join
@@ -142,6 +165,54 @@ window.addEventListener("DOMContentLoaded", function () {
                                     (when (.-do t) (str " do " (esc (edn (.-do t)))))
                                     (when (.-weight t) (str " ·w" (.-weight t))) (when (.-priority t) (str " ·p" (.-priority t))) "</div>")))
                    "</div>"))))))
+
+;; ── the plan drawn (P.layout: positions; here, SVG) ──
+(defn short [s n] (if (> (count s) n) (str (subs s 0 (dec n)) "…") s))
+(defn state-words [st]
+  (str/join " · " (keep identity [(.-phase st) (when (.-seconds st) (str (.-seconds st) " s")) (when (.-tempo st) (str "♩ = " (.-tempo st)))
+                                  (.-transpose st) (when (.-show st) (str "shows " (.-show st)))])))
+(defn edge-svg [L by e taken?]
+  ;; the label: the transition's :id (if any) and its :when in words, a test a line, stacked away from the arrow
+  (let [a (get by (.-from e)) b (get by (.-to e)) w (.-w L) h (.-h L) y (.-y a) span (.-span e) rise (.-rise L)
+        on (when taken? " taken") full (str (when (.-id e) (str ":" (.-id e) " ")) (.-label e))
+        lines (vec (concat (when (.-id e) [(str ":" (.-id e))]) (str/split (.-label e) #" · ")))
+        text (fn [x y up?] (str "<text class='lbl" on "' text-anchor='middle'><title>" (esc full) "</title>"
+                                (str/join (map-indexed (fn [i l] (str "<tspan x='" x "' y='" (if up? (- y (* 11 (- (count lines) 1 i))) (+ y (* 11 i))) "'>" (esc (short l 18)) "</tspan>")) lines))
+                                "</text>"))
+        head (str " marker-end='url(#" (if taken? "head-on" "head") ")'")]
+    (case (.-kind e)
+      "next" (let [x1 (+ (.-x a) w) x2 (- (.-x b) 3) yy (+ y (/ h 2))]
+               (str "<path class='edge" on "' d='M" x1 "," yy " L" x2 "," yy "'" head "/>" (text (/ (+ x1 x2) 2) (- yy 6) true)))
+      "over" (let [x1 (+ (.-x a) (/ w 2) 12) x2 (- (+ (.-x b) (/ w 2)) 12) apex (- y (* rise span))]
+               (str "<path class='edge" on "' d='M" x1 "," y " Q" (/ (+ x1 x2) 2) "," (- (* 2 apex) y) " " x2 "," (- y 3) "'" head "/>" (text (/ (+ x1 x2) 2) (- apex 4) true)))
+      (let [x1 (- (+ (.-x a) (/ w 2)) 12) x2 (+ (.-x b) (/ w 2) 12) yb (+ y h) apex (+ yb (* rise span))]
+        (str "<path class='edge" on "' d='M" x1 "," yb " Q" (/ (+ x1 x2) 2) "," (- (* 2 apex) yb) " " x2 "," (+ yb 3) "'" head "/>" (text (/ (+ x1 x2) 2) (+ apex 12) false))))))
+(defn draw-diagram! []
+  (let [p (plan) L (.layout P p) nodes (array-seq (.-nodes L)) by (into {} (map (fn [n] [(.-id n) n]) nodes))
+        w (.-w L) h (.-h L) cur (:current @S) taken (:taken @S #{}) used (:used @S {})
+        marker (fn [id cls] (str "<marker id='" id "' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path class='" cls "' d='M0,0 L10,5 L0,10 z'/></marker>"))]
+    (set! (.-innerHTML ($ "diagram"))
+          (str "<svg xmlns='http://www.w3.org/2000/svg' width='" (.-width L) "' height='" (.-height L) "' viewBox='0 0 " (.-width L) " " (.-height L) "'>"
+               "<defs>" (marker "head" "head") (marker "head-on" "head on") "</defs>"
+               (str/join (for [e (array-seq (.-edges L))] (edge-svg L by e (contains? taken (str (.-from e) ">" (.-to e))))))
+               (str/join
+                 (for [n nodes :let [id (.-id n) st (aget (.-states p) id) x (.-x n) y (.-y n)]]
+                   (str "<g class='node" (when (= id cur) " on") "' data-state='" (esc id) "'>"
+                        (when (.-initial n) (str "<path class='edge" (when (seq taken) " taken") "' d='M" (- x 14) "," (+ y (/ h 2)) " L" (- x 3) "," (+ y (/ h 2)) "' marker-end='url(#head)'/>"))
+                        "<rect x='" x "' y='" y "' width='" w "' height='" h "' rx='8'/>"
+                        (when (.-final n) (str "<rect class='ring' x='" (+ x 3) "' y='" (+ y 3) "' width='" (- w 6) "' height='" (- h 6) "' rx='6'/>"))
+                        "<text class='name' x='" (+ x 10) "' y='" (+ y 19) "'>" (esc (kw id)) "</text>"
+                        (let [words (cond (.-final n) "final"
+                                          (seq (state-words st)) (state-words st)
+                                          (.-choose st) (str "chooses" (when-let [sd (.. st -choose -seed)] (str ", seed " sd)))
+                                          :else "")]
+                          (str "<text class='sub' x='" (+ x 10) "' y='" (+ y 36) "'><title>" (esc words) "</title>" (esc (short words 19)) "</text>"))
+                        (str/join (map-indexed (fn [i l] (let [u (get used (.-id l) 0)]
+                                                           (str "<text class='loop" (when (pos? u) " used") "' x='" (+ x 8) "' y='" (+ y h 16 (* 16 i)) "'><title>" (esc (.-label l)) "</title>↻ "
+                                                                (esc (kw (.-id l))) (when (.-does l) (str " → " (esc (.-does l)))) (when (pos? u) (str " ×" u)) "</text>")))
+                                           (array-seq (or (aget (.-loops L) id) #js []))))
+                        "</g>")))
+               "</svg>"))))
 
 ;; ── the runner: what the plan runs on ──
 (defn duet? [] (boolean (some-> (plan) .-judges .-ear)))
@@ -167,7 +238,7 @@ window.addEventListener("DOMContentLoaded", function () {
             {:t (some-> r .-actions (aget 0) .-t) :events (str (kw (.. r -event -event)))
              :state (kw (.-from r)) :taken (kw (.-taken r)) :of (str/join " " (map kw (array-seq (.-candidates r))))
              :does (some-> r .-actions (aget 0) .-engine kw)}))
-    (swap! S assoc :current "duet")
+    (swap! S assoc :current "duet" :taken #{} :used (frequencies (map #(.-taken %) steps)))
     (set! (.-textContent ($ "path")) (str (count steps) " answers to " (.-name st) ": " (str/join " · " (map #(.-taken %) steps))))
     (draw-states!)
     (set! (.-kairoticRun js/window) #js {:steps (count steps) :taken (clj->js (map #(.-taken %) steps))})))
@@ -183,7 +254,7 @@ window.addEventListener("DOMContentLoaded", function () {
                                           (str ":rubric/judged :total " (nth totals (dec (count (filter #(not= "read" (aget (aget (.-states (plan)) %) "phase")) (take (inc i) path)))) "")))
                           :state (kw a) :taken "" :of "" :does (str "→ " (kw b))})
                        (partition 2 1 path)))
-    (swap! S assoc :current (last path))
+    (swap! S assoc :current (last path) :taken (set (map (fn [[a b]] (str a ">" b)) (partition 2 1 path))) :used {})
     (set! (.-textContent ($ "path")) (str (str/join " → " path) "   (totals " (str/join ", " totals) ")"))
     (draw-states!)
     (set! (.-kairoticRun js/window) #js {:path (clj->js path) :totals (clj->js totals)})))
@@ -196,7 +267,7 @@ window.addEventListener("DOMContentLoaded", function () {
     (let [p ((.-readEdn K) (.-value ($ "edit"))) ps (array-seq (.problems P p))]
       (set! (.-textContent ($ "problems")) (str/join "\n" (map #(str "✗ " %) ps)))
       (when (empty? ps)
-        (swap! S assoc :plan p :current nil) (runner!) (draw-states!) (set! (.-textContent ($ "path")) "")
+        (swap! S assoc :plan p :current nil :taken #{} :used {}) (runner!) (draw-states!) (set! (.-textContent ($ "path")) "")
         (status! (str (count (array-seq (js/Object.keys (.-states p)))) " states"))))
     (catch :default e (set! (.-textContent ($ "problems")) (str "✗ " (.-message e))))))
 (defn load-file! []

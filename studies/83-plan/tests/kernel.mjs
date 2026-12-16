@@ -118,6 +118,21 @@ export async function run() {
   const bad = exercise(tp, ex, mat, { "play-2": { "as-written": true } }, instruments);
   is(`the transposition played as written: judged low, and once more, slower (${bad.path.join(" → ")}; totals ${bad.judged.join(", ")})`, J(bad.path) === J(["read", "play", "play-2", "again", "done"]) && bad.judged[1] < 0.6 && tp.states.again.tempo < tp.states["play-2"].tempo);
   notes.push(`duet on ${S.STREAMS.length} streams of Study 78 · transposing exercise: ${ok.path.join("→")} / ${bad.path.join("→")}`);
+  // ── the plan drawn: a lens of it ──
+  {
+    const L = P.layout(tp), ids = L.nodes.map((n) => n.id).join();
+    is(`drawn in the order the plan reaches its states (${ids})`, ids === "read,play,play-2,again,done" && L.nodes[0].initial && L.nodes[4].final && L.nodes.every((n, i) => i === 0 || n.x > L.nodes[i - 1].x));
+    const ar = L.edges.map((e) => `${e.from}>${e.to}:${e.kind}`).join(" ");
+    is(`the way on is "next", the branch "next" to :again, and :again over to :done (${ar})`, ar === "read>play:next play>play-2:next play-2>again:next play-2>done:over again>done:next");
+    is("the arrows say their :when in words", L.edges[0].label === "after 30 s" && L.edges.find((e) => e.id === "again").label === "rubric/judged · total < 0.6");
+    const D = P.layout(P.fromStrategies(strategies));
+    is(`the duet: one state, its seven strategies loops with what they do (${D.loops.duet.map((l) => l.does).join(" ")})`, D.nodes.length === 1 && D.edges.length === 0 && D.loops.duet.length === 7 && D.loops.duet.every((l) => l.does) && D.height > D.loops.duet.length * 16);
+    const back = P.layout({ initial: "a", states: { a: { on: [{ when: { event: "x/y" }, to: "b" }] }, b: { on: [{ when: { event: "x/z" }, to: "a" }] } } });
+    is("a transition back is drawn below", back.edges[1].kind === "back" && back.height > back.nodes[0].y + back.h);
+    is("whenWords: between, in, none, any, nested", P.whenWords({ event: "ear/phrase-end", density: ["between", 1, 3], close: ["in", "open", "held"], match: null, shape: "any", "key-recent": { scale: "in" } }) ===
+       "ear/phrase-end · density 1–3 · close ∈ open held · match none · shape any · key-recent {scale = in}");
+  }
+
   return { results, notes };
 }
 
