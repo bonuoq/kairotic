@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **`@kairotic/rules`: `figures.weakPass`; Study 71: `deck-passing.json`** (#353, steps 4–5). `figures` takes
+  `weakPass`, what a voice off the chord pays on a weak quarter when it comes there by step (a passing or neighbour
+  quarter), apart from `weak`, which a held one pays. Left out, it is `weak`, so bach-4 is unchanged (rules copies
+  synced into studies 63, 65, 69, 71, 74, 76). At −1, the weak beats' passing 7ths and 2nds over the bass go from 2.2
+  to 5.3 a 100 (his 5.7), suspensions unchanged (4.8), on 150 held-out phrases (`weak-dissonance.mjs`). On 148 of them
+  (`versus-beats.mjs`), the passing 7ths go from 5.9 to 8.4 a 100 quarters (his 7.6), while "reached by step, left up
+  by step" grows from 0.8 to 1.1 (his 0.3). `deck-weights.mjs` has a `passing` feature (the other side with weakPass
+  −1, a style registered for the draw); `deck-passing.json` (seed 645) has 8 pairs, a page option and a kernel test.
 - **Study 71: `deck-sc.json`, the suspensions and the cadence table against main; Study 76: `weak-dissonance.mjs`**
   (#353). `eighthsOf` takes `suspend`: diminish's suspensions (#639), its own when not given. `deck-weights.mjs` adds
   two features. `suspensions` sets SUSPEND to 0 on the other side, so only the eighths differ and the same randomness
