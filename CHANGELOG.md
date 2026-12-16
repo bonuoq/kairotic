@@ -10,6 +10,17 @@
   side". `dropped-sevenths.mjs` says where a held 7th that no inner voice could keep was prepared. `weak-dissonance.mjs`
   classes the 7ths and 2nds over the bass on the beats by metric place: passing, neighbour, suspension, prepared, other;
   over a held, stepping or leaping bass.
+- **Study 84 · futuribles**: the first step towards a model of Kairotic's own that offers a patch's next gestures.
+  A corpus of steps (an intention, then its gestures) read from the tutorials and the help patches, each with its origin
+  and a vocabulary version, downloadable as JSON lines; a trigram that ranks what the patch can do now. Each source held
+  out: the gesture that came was the first futurible 41% of the time, among five 53% (11%, 23% without context).
+- **Study 81 runs as a plan; an exercise may branch** (#613, #614). The page no longer decides which phase comes next:
+  it makes the exercise a plan (Study 83's `fromExercise`) and gives it the events of the moment that ended each phase
+  (a play phase's `:rubric/judged`, a read phase's `:time/after`). A phase may name itself (`:id`) and branch (`:on`,
+  transitions as a plan's); a phase reached by name is out of the order. `transpose-second.edn` now carries the branch
+  Study 83 wrote by hand (judged under 0.6 a major 2nd up: once more at ♩ = 46), and `fromExercise` of it is Study 83's
+  plan exactly. Study 83's `:choose` is Study 80's chooser itself (`choose.mjs`), no longer a copy.
+
 - **Study 76: `tools/metric-gravity.mjs`** (#353). The harmony against the metre, ours against Bach's, at the quarters,
   by strong and weak beats (phrases.json's `strong`): how often the chord changes and the bass moves, root-position
   tonics and dominants, 6/4s, 7ths or 2nds over the bass; under a repeated soprano note and over a repeated bass note,
