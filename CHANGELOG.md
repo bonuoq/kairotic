@@ -10,6 +10,11 @@
   side". `dropped-sevenths.mjs` says where a held 7th that no inner voice could keep was prepared. `weak-dissonance.mjs`
   classes the 7ths and 2nds over the bass on the beats by metric place: passing, neighbour, suspension, prepared, other;
   over a held, stepping or leaping bass.
+- **Study 80 answers through the plan** (#614). `answerer` runs `strategies.edn` as Study 83's plan
+  (`machine(fromStrategies(file))`): one state, never left, each strategy a transition that does something, the chooser
+  its `:choose`. Studies 80 and 81 now run on the same engine. A kernel test checks, on Study 78's six streams and two
+  seeds, that the strategies and candidates are the ones the chooser alone gave.
+
 - **Study 84 · futuribles**: the first step towards a model of Kairotic's own that offers a patch's next gestures.
   A corpus of steps (an intention, then its gestures) read from the tutorials and the help patches, each with its origin
   and a vocabulary version, downloadable as JSON lines; a trigram that ranks what the patch can do now. Each source held
