@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **Study 83: ranks, paths and regions, a run forked — dsim's model in the plan** (#614). From the first reference of
+  Kairotic, [dsim.cljc](https://github.com/helins/dsim.cljc), its model and not its code (a plan stays EDN): an
+  event's `:rank` orders what comes at one moment (rank by rank, each meeting the states the one before left); a state
+  may hold states (`:initial` `:states`, statecharts' compound states) or regions side by side (`:regions`), its
+  transitions looked for from the inside out and a `:to` a name (the nearest) or a path; a state whose leaf is `:final`
+  (or all of whose regions are) is done, `:plan/done`; the machine keeps a run's inputs and `fork(k)` runs it again up
+  to any of them, to branch from there. A plan may carry its own `:tests` (moments and the states it should end in),
+  run on the page. Two new plans: a lesson (states inside a state, "stop" from anywhere in it) and an ensemble (two
+  groups as regions, cued, the ranks ordering a cue for one and one for all). The drawing frames what holds states,
+  its leaves in the order the plan is written. Studies 80 and 81 run unchanged on it.
+
 - **Study 71: `deck-sc.json`, the suspensions and the cadence table against main; Study 76: `weak-dissonance.mjs`**
   (#353). `eighthsOf` takes `suspend`: diminish's suspensions (#639), its own when not given. `deck-weights.mjs` adds
   two features. `suspensions` sets SUSPEND to 0 on the other side, so only the eighths differ and the same randomness

@@ -12,7 +12,7 @@ import * as R from "../../81-exercises/kairotic/rubric.mjs";
 
 const here = (p) => new URL(p, import.meta.url);
 const J = (x) => JSON.stringify(x);
-export const PLANS = ["duet", "transpose-second"];
+export const PLANS = ["duet", "transpose-second", "sight-lesson", "ensemble"];
 
 /** Runs the duet plan on some notes, as Study 80's answerer does: the ear's events, a moment at a time. → the steps
  *  in which a transition was taken. */
@@ -58,6 +58,10 @@ export async function run() {
 
   // ── a plan read and checked ──
   for (const f of PLANS) is(`${f}.edn: no problems`, P.problems(plans[f]).length === 0);
+  for (const f of PLANS) for (const t of plans[f].tests || []) {
+    const r = P.runTest(plans[f], t);
+    is(`${f}.edn, its test :${r.id}: ends in ${r.paths.join(" + ")}${t.actions !== undefined ? `, ${r.actions} action(s)` : ""}`, r.ok);
+  }
   const tp = plans["transpose-second"];
   const broken = { ...tp, initial: "nowhere", mood: 1, states: { ...tp.states,
     read: { ...tp.states.read, on: [{ when: { event: "after", seconds: 1 }, to: "play" }, { when: { event: "time/after" } }, { when: { event: "x/y" }, to: "elsewhere", colour: "red" }] } } };
@@ -118,6 +122,78 @@ export async function run() {
   const bad = exercise(tp, ex, mat, { "play-2": { "as-written": true } }, instruments);
   is(`the transposition played as written: judged low, and once more, slower (${bad.path.join(" → ")}; totals ${bad.judged.join(", ")})`, J(bad.path) === J(["read", "play", "play-2", "again", "done"]) && bad.judged[1] < 0.6 && tp.states.again.tempo < tp.states["play-2"].tempo);
   notes.push(`duet on ${S.STREAMS.length} streams of Study 78 · transposing exercise: ${ok.path.join("→")} / ${bad.path.join("→")}`);
+  // ── ranks, paths, regions, a run forked (dsim's model, #614) ──
+  {
+    const two = { initial: "a", states: { a: { on: [{ when: { event: "x/one" }, to: "b" }] }, b: { on: [{ when: { event: "x/two" }, to: "c" }] }, c: { final: true } } };
+    let m = P.machine(two); m.step([{ event: "x/two", rank: 1 }, { event: "x/one", rank: 0 }], 1);
+    is(`ranks: a moment taken rank by rank — x/one (rank 0) leaves a, then x/two (rank 1) meets b (${m.paths})`, m.state === "c");
+    m = P.machine(two); m.step([{ event: "x/two" }, { event: "x/one" }], 1);
+    is(`…without ranks, one rank: tested together, one transition (${m.paths})`, m.state === "b");
+    is("byRank: numbers and vectors, level by level, none is 0", JSON.stringify(P.byRank([{ e: 1, rank: [1, 2] }, { e: 2 }, { e: 3, rank: [1] }, { e: 4, rank: -1 }]).map((g) => g.map((x) => x.e))) === "[[4],[2],[3],[1]]");
+
+    const lesson = { initial: "lesson", states: {
+      lesson: { initial: "read", states: {
+                  read: { on: [{ when: { event: "time/after", seconds: 2 }, to: "play" }] },
+                  play: { on: [{ when: { event: "rubric/judged", total: ["<", 0.6] }, to: "read" }, { when: { event: "rubric/judged" }, to: "end" }, { id: "inner", when: { event: "user/quit" }, to: "play" }] },
+                  end: { final: true } },
+                on: [{ when: { event: "plan/done" }, to: "next" }, { id: "outer", when: { event: "user/quit" }, to: "bye" }] },
+      next: { final: true }, bye: { final: true } } };
+    is("a compound state checks", P.problems(lesson).length === 0);
+    m = P.machine(lesson);
+    is(`paths: a compound state is entered at its :initial (${m.paths})`, m.paths.join() === "lesson/read" && m.state === "read");
+    let r = m.at(2);
+    is(`…its states' clocks: after 2 s, lesson/play (${m.paths})`, m.paths.join() === "lesson/play" && r.to === "play" && r.toPath === "lesson/play");
+    r = m.step([{ event: "rubric/judged", total: 0.9 }], 5);
+    is(`…its leaf :final: :plan/done, and the transition of the state that holds it takes it on (${m.paths}; ${r.steps.map((s) => s.from.join("/") + "→" + s.to.join("/")).join(", ")})`, m.paths.join() === "next" && m.done && r.steps.length === 2);
+    m = P.machine(lesson); m.at(2); r = m.step([{ event: "user/quit" }], 3);
+    is(`…the inner transition first (statecharts): :inner, not :outer (${r.taken})`, r.taken === "inner" && m.paths.join() === "lesson/play");
+    m = P.machine(lesson); r = m.step([{ event: "user/quit" }], 1);
+    is(`…and the outer one from any state inside: lesson/read → bye (${m.paths})`, r.taken === "outer" && m.paths.join() === "bye" && m.done);
+
+    const ensemble = { initial: "ensemble", states: {
+      ensemble: { regions: {
+                    strings: { initial: "wait", states: { wait: { on: [{ when: { event: "cue/strings" }, to: "play" }] }, play: { on: [{ when: { event: "cue/stop" }, to: "end" }] }, end: { final: true } } },
+                    winds: { initial: "wait", states: { wait: { on: [{ when: { event: "cue/winds" }, to: "play" }] }, play: { on: [{ when: { event: "cue/stop" }, to: "end" }] }, end: { final: true } } } },
+                  on: [{ when: { event: "plan/done" }, to: "after" }] },
+      after: { final: true } } };
+    is("a parallel state checks; a region without its :initial does not", P.problems(ensemble).length === 0 &&
+       P.problems({ ...ensemble, states: { ...ensemble.states, ensemble: { regions: { x: { initial: "no", states: { a: {} } } } } } }).some((p) => p.includes("region :x")));
+    m = P.machine(ensemble);
+    is(`regions: a parallel state is entered in each region (${m.paths})`, m.paths.join() === "ensemble/strings/wait,ensemble/winds/wait");
+    m.step([{ event: "cue/strings" }], 1);
+    is(`…each region on its own: the strings play, the winds wait (${m.paths})`, m.paths.join() === "ensemble/winds/wait,ensemble/strings/play");
+    m.step([{ event: "cue/winds" }], 2);
+    r = m.step([{ event: "cue/stop" }], 3);
+    is(`…one event, a transition in each region; both :final, the parallel state done (${m.paths})`, m.paths.join() === "after" && r.steps.length === 3);
+
+    const pathTo = { initial: "a", states: { a: { on: [{ when: { event: "x/y" }, to: ["b", "deep"] }] }, b: { initial: "top", states: { top: {}, deep: {} } } } };
+    m = P.machine(pathTo); m.step([{ event: "x/y" }], 1);
+    is(`a :to written as a path goes past the :initial (${m.paths})`, m.paths.join() === "b/deep");
+    is("a :to that resolves to nothing is said, in a nested state too", P.problems({ initial: "a", states: { a: { initial: "x", states: { x: { on: [{ when: { event: "x/y" }, to: "nowhere" }] } } } } }).some((p) => p.includes("state :a/x") && p.includes(":to :nowhere")));
+
+    m = P.machine(tp); m.at(30); m.step([{ event: "rubric/judged", total: 0.8 }], 60);
+    m.step([{ event: "rubric/judged", total: 0.4 }], 90);
+    const k = m.inputs.length - 1, branch = m.fork(k);
+    branch.step([{ event: "rubric/judged", total: 0.9 }], 90);
+    is(`fork: the run again up to the step that decided, then another verdict — ${m.state} there, ${branch.state} here`, m.state === "again" && branch.state === "done" && branch.inputs.length === k + 1);
+    is("…the same inputs, the same run (the seed's draws too)", JSON.stringify(m.fork().log) === JSON.stringify(m.log));
+  }
+
+  // ── a nested plan drawn: its leaves in a row, frames around what holds them ──
+  {
+    const lesson = { initial: "lesson", states: {
+      lesson: { initial: "read", states: { read: { on: [{ when: { event: "time/after", seconds: 2 }, to: "play" }] }, play: { on: [{ when: { event: "rubric/judged" }, to: "end" }] }, end: { final: true } },
+                on: [{ when: { event: "plan/done" }, to: "next" }, { when: { event: "user/quit" }, to: "bye" }] },
+      next: { final: true }, bye: { final: true } } };
+    const L = P.layout(lesson);
+    is(`nested: the leaves in a row by their paths (${L.nodes.map((n) => n.id)})`, L.nodes.map((n) => n.id).join() === "lesson/read,lesson/play,lesson/end,next,bye" && L.nodes[0].name === "read");
+    const f = L.frames[0];
+    is("…the compound state a frame around its three states, its name above", L.frames.length === 1 && f.id === "lesson" && f.x < L.nodes[0].x && f.x + f.w > L.nodes[2].x + L.w && f.y < L.nodes[0].y);
+    is(`…its own transitions arrows from the frame (${L.edges.map((e) => `${e.from}>${e.to}:${e.kind}`).join(" ")})`, L.edges.some((e) => e.from === "lesson" && e.to === "next" && e.kind === "next") && L.edges.some((e) => e.from === "lesson" && e.to === "bye" && e.kind === "over"));
+    const E = P.layout({ initial: "ens", states: { ens: { regions: { a: { initial: "x", states: { x: {} } }, b: { initial: "y", states: { y: {} } } } } } });
+    is("regions: a frame for the parallel state and one for each region, inside it", E.frames.map((g) => `${g.id}:${g.kind}`).join() === "ens:parallel,ens/a:region,ens/b:region" && E.frames[0].x < E.frames[1].x && E.frames[0].y < E.frames[1].y);
+  }
+
   // ── the plan drawn: a lens of it ──
   {
     const L = P.layout(tp), ids = L.nodes.map((n) => n.id).join();
