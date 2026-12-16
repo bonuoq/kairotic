@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Study 63 · `diminish`: suspensions (`SUSPEND`, step 4; #353)**. A voice that comes down by step onto its quarter's
+  note may hold the note before over the beat for an eighth (tied or struck again, as Bach by voice and beat),
+  dissonant there (a 2nd, 7th or 9th with a voice, a 4th over the bass), and resolve onto its note on the eighth after:
+  only where the quarter is kept whole, the resolution does not sound in an upper voice on the beat, and no parallels
+  follow. The chances by voice and beat matched so that his rate of such delayed dissonances is ours
+  (`tools/suspensions.mjs`): held-out phrases 0.5 → 3.6 a 100 voice-quarters (his 3.4); alto 7.4 / 5.5, tenor 2.9 / 4.0,
+  bass 1.0 / 0.7 on strong / weak beats (his 6.2 / 7.0, 1.7 / 3.7, 0.5 / 0.9). Nothing the bridge chose changes. Screen
+  77.1 / 80.0 → 75.5 / 78.1 % (seeds 300 / 1300). The Study 76 copy synced.
 - **Study 71: `deck-shape.json`, main before #634 against main; Study 76: `dropped-sevenths.mjs` runs on main**
   (#353). `deck-weights.mjs` takes the features to draw (a fifth argument) and a `shape` feature: one draw, the
   shape's weights at 0 and `UNDER_MOVES` as matched before #634, which gives pre-#634 main exactly on the same
