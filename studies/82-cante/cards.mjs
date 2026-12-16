@@ -39,6 +39,9 @@ for (const c of cards) {
               pad(v?.["turns-per-s"], 8) + (v ? v.uncovered : ""));
 }
 const all = K.together(cards, cfg);
+const doubt = cards.filter((c) => !c.final.agree);
+console.log(`\nThe final read four ways (from :${cfg.final.from}); they disagree in ${doubt.length} of ${cards.length}, to be decided by ear (:fix):`);
+for (const c of doubt) console.log("  " + pad(c.id.replace(/^cante2midi\//, ""), 46) + Object.entries(c.final.candidates).map(([k, v]) => `${k} ${v}`).join(", "));
 console.log("\n" + K.edn(all));
 mkdirSync(cache, { recursive: true });
 const metaPath = process.argv[4] || join(cache, "cante2midi_meta.xml");

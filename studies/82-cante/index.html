@@ -71,12 +71,22 @@ body.styled .style { display: table-cell; }
       <span id="status"></span>
     </div>
     <div class="scroll"><table id="cards">
-      <thead><tr><th>#</th><th>cante</th><th class="style">style (family)</th><th>final</th><th>lines</th><th>line endings</th><th>mode</th><th>close</th>
+      <thead><tr><th>#</th><th>cante</th><th class="style">style (family)</th><th title="? where the four readings of the final disagree">final</th><th>lines</th><th>line endings</th><th>mode</th><th>close</th>
         <th>range</th><th>rhythm</th><th>tuning ¢</th><th>3 / b3 ¢</th><th>turns/s</th><th>left out</th></tr></thead>
       <tbody></tbody>
     </table></div>
-    <canvas id="roll" width="1240" height="320"></canvas>
-    <div class="key">The voice (f0) in orange, the written notes in black, in semitones above the final (its degrees named on
+    <div class="bar" style="margin-top:10px">
+      <button id="play">▶ listen</button><button id="stop">■ stop</button>
+      <span>from <b id="from">0</b> s (click the roll to choose)</span>
+      <label>drone on the final <select id="drone"></select></label>
+      <label><input type="checkbox" id="hearVoice" checked> the voice (f0)</label>
+      <label><input type="checkbox" id="hearNotes"> the written notes</label>
+    </div>
+    <div id="rollBox" style="position:relative"><canvas id="roll" width="1240" height="320"></canvas>
+      <div id="head" style="position:absolute;top:10px;bottom:0;width:2px;background:var(--accent);display:none"></div></div>
+    <div class="key">Listening plays no recording: the voice's f0 by a plain tone, the written notes plucked, over a
+      drone on one of the final's readings, to tell by ear which one the cante comes home to (then set it with
+      <code>:fix</code> in <code>cante.edn</code>). The voice (f0) in orange, the written notes in black, in semitones above the final (its degrees named on
       the left); a line's end marked by a rule, its height written over it.</div>
   </section>
   <section>
@@ -101,6 +111,7 @@ body.styled .style { display: table-cell; }
 import { readEdn, readText } from "../75-voice/kairotic/edn.mjs";
 import * as K from "./kairotic/card.mjs";
 import { CANTES } from "./tests/cantes.mjs";
+import * as L from "./kairotic/listen.mjs";
 
 const $ = (id) => document.getElementById(id);
 const cfgUrl = new URL("./cante.edn", import.meta.url);
@@ -129,12 +140,13 @@ function file() {
   tb.innerHTML = "";
   cards.forEach((c, i) => {
     const v = c.voice, tr = tb.insertRow();
-    const cells = [i + 1, c.id.replace(/^cante2midi\//, ""), c.style ? `${c.style} (${c.family ?? "–"})` : "–", c.final.name, c.lines,
+    const cells = [i + 1, c.id.replace(/^cante2midi\//, ""), c.style ? `${c.style} (${c.family ?? "–"})` : "–", c.final.name + (c.final.agree ? "" : " ?"), c.lines,
       c.endings.slice(0, cfg.file.endings).map(deg).join(" "), c.mode.name + (c.mode.both ? " · 3 + b3" : ""),
       c.closes.last.full ? "4 b3 b2 1" : c.closes.last.b21 ? "b2 → 1" : "–", `${c.range.low}…${c.range.high}`,
       c.rhythm.kind || "–", v ? v.tuning : "–", v ? `${v.intonation["3"]?.cents ?? "–"} / ${v.intonation.b3?.cents ?? "–"}` : "–",
       v ? v["turns-per-s"] : "–", v ? v.uncovered : "–"];
     cells.forEach((x, j) => { const td = tr.insertCell(); td.textContent = x; td.className = j === 2 ? "style" : j >= 10 ? "num" : ""; });
+    if (!c.final.agree) tr.cells[3].title = "the readings of the final disagree: " + Object.entries(c.final.candidates).map(([k, v]) => k + " " + v).join(", ");
     tr.addEventListener("click", () => { sel = i; show(); });
   });
   sel = Math.min(sel, cards.length - 1);
@@ -148,6 +160,16 @@ function show() {
     (styles ? "\n\n;; the experts' styles, after the blind filing: neighbours in Bartók's order sharing a family\n" + K.edn(styles.neighbours) +
               "\n;; family by family\n" + Object.entries(styles.families).map(([f, x]) => f + " " + K.edn(x)).join("\n") : "") : "";
   draw(c ? cantes.find((x) => x.id === c.id) : null, c);
+  if (c && c.id !== heard) { stop(); heard = c.id; from = L.endStart(cantes.find((x) => x.id === c.id).truth); }
+  $("from").textContent = from.toFixed(1);
+  if (c) {
+    const was = $("drone").value, opts = [["none", "none"]];
+    const seen = new Set();
+    for (const [k, v] of Object.entries(c.final.candidates)) if (!seen.has(v)) { seen.add(v); opts.push([v, `${v} (${Object.entries(c.final.candidates).filter(([, w]) => w === v).map(([j]) => j).join(", ")})`]); }
+    if (!seen.has(c.final.name)) opts.push([c.final.name, `${c.final.name} (${c.final.from})`]);
+    $("drone").innerHTML = opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
+    $("drone").value = opts.some(([v]) => v === was) ? was : c.final.name;
+  }
   drawThirds(all && all.thirds);
   window.kairoticCante = { cfg, cantes, cards, together: all, selected: c };
 }
@@ -161,6 +183,7 @@ function draw(cante, c) {
   const t0 = notes[0].on - 0.5, t1 = notes[notes.length - 1].on + notes[notes.length - 1].dur + 0.5;
   const lo = Math.min(-2, c.range.low - 2), hi = Math.max(12, c.range.high + 2);
   const x = (t) => L + ((t - t0) / (t1 - t0)) * (W - L - 8), y = (h) => H - 10 - ((h - lo) / (hi - lo)) * (H - 24);
+  rollMap = { t0, t1, L, W };
   g.font = "11px " + col("--f-code"); g.textBaseline = "middle";
   for (let h = Math.ceil(lo); h <= hi; h++) {
     const name = deg(h), main = h % 12 === 0;
@@ -212,6 +235,67 @@ function drawThirds(t) {
     : "Too few to fit.");
 }
 
+// ── listening ──
+let ctx = null, playing = null, heard = null, from = 0, rollMap = null;
+
+/** Time on the roll at a pixel of the canvas as shown. */
+function timeAt(ev) {
+  const r = $("roll").getBoundingClientRect(), px = ((ev.clientX - r.left) / r.width) * rollMap.W;
+  return Math.max(rollMap.t0, Math.min(rollMap.t1, rollMap.t0 + ((px - rollMap.L) / (rollMap.W - rollMap.L - 8)) * (rollMap.t1 - rollMap.t0)));
+}
+function headAt(t) {
+  const h = $("head"); if (!rollMap) return;
+  h.style.display = "block";
+  h.style.left = (((rollMap.L + ((t - rollMap.t0) / (rollMap.t1 - rollMap.t0)) * (rollMap.W - rollMap.L - 8)) / rollMap.W) * 100) + "%";
+}
+
+function stop() {
+  if (playing) { for (const n of playing.nodes) try { n.stop(); } catch (e) {} cancelAnimationFrame(playing.raf); playing = null; }
+  $("head").style.display = "none";
+}
+
+function play() {
+  stop();
+  const c = cards[sel], cante = c && cantes.find((x) => x.id === c.id);
+  if (!cante) return;
+  ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+  ctx.resume();
+  const end = Math.max(...cante.truth.map(([on, dur]) => on + dur)), dur = end - from, at = ctx.currentTime + 0.1, nodes = [];
+  const out = ctx.createGain(); out.gain.value = 0.8; out.connect(ctx.destination);
+  if ($("hearVoice").checked && cante.f0) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = "triangle"; g.gain.value = 0; o.connect(g).connect(out);
+    for (const [t, f] of L.voiceSteps(cante.f0, from, end)) {
+      if (f) o.frequency.setValueAtTime(f, at + t);
+      g.gain.setTargetAtTime(f ? 0.22 : 0, at + t, 0.01);
+    }
+    o.start(at); o.stop(at + dur + 0.2); nodes.push(o);
+  }
+  if ($("hearNotes").checked) {
+    for (const [t, d, f] of L.noteEvents(cante.truth, from, end)) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.value = f; o.connect(g).connect(out);
+      g.gain.setValueAtTime(0, at + t); g.gain.linearRampToValueAtTime(0.18, at + t + 0.01);
+      g.gain.setTargetAtTime(0, at + t + Math.max(0.05, d * 0.8), 0.05);
+      o.start(at + t); o.stop(at + t + d + 0.3); nodes.push(o);
+    }
+  }
+  const dr = $("drone").value !== "none" && L.drone($("drone").value, cante.truth);
+  if (dr) {
+    for (const f of [dr.root, dr.fifth]) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.value = f; g.gain.value = 0; o.connect(g).connect(out);
+      g.gain.linearRampToValueAtTime(f === dr.root ? 0.12 : 0.06, at + 0.5);
+      o.start(at); o.stop(at + dur + 0.5); nodes.push(o);
+    }
+  }
+  const t0 = at;
+  const tick = () => { const t = from + (ctx.currentTime - t0); if (t > end) { stop(); return; } if (t >= from) headAt(t); playing.raf = requestAnimationFrame(tick); };
+  playing = { nodes, raf: 0 };
+  playing.raf = requestAnimationFrame(tick);
+  window.kairoticListening = { from, end, voice: $("hearVoice").checked, notes: $("hearNotes").checked, drone: dr ? dr.midi : null };
+}
+
 async function loadCfg() {
   const text = await readText(cfgUrl);
   $("edit").value = text; cfg = readEdn(text);
@@ -235,6 +319,10 @@ $("edit").addEventListener("input", () => {
 });
 $("reset").addEventListener("click", async () => { await loadCfg(); file(); });
 $("source").addEventListener("change", () => load($("source").value));
+$("play").addEventListener("click", play);
+$("stop").addEventListener("click", stop);
+$("roll").addEventListener("click", (ev) => { if (!rollMap) return; from = timeAt(ev); $("from").textContent = from.toFixed(1); headAt(from); if (playing) play(); });
+$("drone").addEventListener("change", () => { if (playing) play(); });
 $("showStyles").addEventListener("change", () => file());
 $("openMeta").addEventListener("click", () => $("metaFile").click());
 $("metaFile").addEventListener("change", async () => {
