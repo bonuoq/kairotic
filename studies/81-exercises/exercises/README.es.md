@@ -39,13 +39,22 @@ Las claves, las pruebas, las recetas y cómo se juzga una lectura: [README.md](R
   comunidad y centro los adapta). Un ejercicio nombra su nivel; el nivel completa su material y el ejercicio no
   puede pedir más (las pruebas lo comprueban).
 
-## Hacia el plan (#614)
+## Como plan (#614)
 
-El ejercicio es el caso lineal del **plan** de la discusión [#614](https://github.com/bonuoq/kairotic/discussions/614):
-- **Las fases son estados.** La página entra en ellas en el orden de `:phases`, cada una con sus propios datos (una
-  segunda `:play` a otro tempo es una fase propia), y cada una termina con un **evento**, un mapa de keywords
-  (`{:event :phase/end :phase :play :index 1}`) que decide lo siguiente (hoy, la fase siguiente). El `:when` del plan
-  probará estos eventos con la misma sintaxis que `strategies.edn` (Estudio 80).
+El ejercicio **se ejecuta como un plan** (discusión [#614](https://github.com/bonuoq/kairotic/discussions/614),
+`plan.mjs` del Estudio 83): la página lo convierte en uno (`fromExercise`) y es el plan, no su código, quien dice qué
+viene después de cada fase.
+- **Las fases son estados.** Cada una con sus propios datos (una segunda `:play` a otro tempo es una fase propia), y
+  cada una termina con un **evento**, un mapa de keywords (`{:event :phase/end :phase :play :index 1}`). La rúbrica es
+  un juez y su juicio también es un evento (`{:event :rubric/judged :total …}`). Al plan le llegan los eventos del
+  momento en que acabó la fase: el juicio de una fase de tocar, el tiempo cumplido de una de leer
+  (`{:event :time/after :seconds 30}`).
+- **Una fase puede ramificarse.** Puede tener nombre (`:id :again`) y decir adónde va (`:on`, transiciones como las de
+  un plan: `{:id … :when … :to … :why …}`, el `:when` con la sintaxis de `strategies.edn` del Estudio 80). Primero se
+  prueba su `:on`; después, el camino que tiene toda fase: la siguiente en el orden. Una fase a la que una transición
+  va por nombre (`:to`) queda fuera de ese orden: solo se llega a ella cuando se cumple ese `:when`, y tras ella viene
+  la siguiente del orden (o el final). `:to :done` acaba antes. Sin `:id` ni `:on`, el ejercicio es el plan lineal de
+  siempre. Ejemplo en `transpose-second.edn`: si el transporte sale por debajo de 0,6, otra vez a ♩ = 46.
 - **Las vistas tienen nombre y cada fase dice cuál muestra** (`:views {:score {…} :substitute {:from :score}}`,
   `:show :score`): son las vistas del plan. Las claves sustitutivas de un transporte son una vista que declara la fase
   que transporta, no una casilla de la página. Dentro de cada vista quedan las claves que usaba `:show` (`:voices`,
