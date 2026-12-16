@@ -1,0 +1,123 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Kairotic Study 84 · futuribles</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+
+/* Study 84 · futuribles of a patch: a corpus of steps (the tutorials, the help patches) and a trigram that offers
+   the next gestures with their likelihood. */
+:root { --paper: #eef1f4; --sheet: #f8f9fb; --ink: #1b2430; --ink-soft: #5a6676; --rule: #c3ccd6; --box: #fff;
+        --accent: #2f55d4; --error: #b42318; --ok: #1a7f37;
+        --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+        --f-code: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #12161c; --sheet: #171c23; --ink: #e3e8ee; --ink-soft: #95a1b0; --rule: #333c48; --box: #1e252e;
+          --accent: #7d9bff; --error: #ff8a80; --ok: #6fdd8b; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--f-ui); }
+header, main { max-width: 1280px; margin: 0 auto; padding: 16px 20px; }
+header h1 { margin: 0; font-size: 20px; }
+header p { margin: 6px 0 0; color: var(--ink-soft); max-width: 90ch; }
+section { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; min-width: 0; margin-bottom: 16px; }
+h2 { margin: 0 0 8px; font-size: 15px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+select, button, input { font: inherit; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 900px) { .row { grid-template-columns: 1fr; } }
+textarea { width: 100%; height: 56vh; background: var(--box); color: var(--ink); border: 1px solid var(--rule); border-radius: 4px;
+           padding: 8px; font: 12px/1.45 var(--f-code); white-space: pre; }
+table { border-collapse: collapse; font: 12px var(--f-code); width: 100%; }
+td, th { padding: 2px 6px; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+th { color: var(--ink-soft); font-weight: 500; }
+textarea { height: 38vh; }
+.fut { display: grid; grid-template-columns: 4.5em 1fr auto; gap: 8px; align-items: center; padding: 6px 8px; margin-bottom: 6px;
+       background: var(--box); border: 1px solid var(--rule); border-radius: 6px; }
+.fut .p { font: 600 14px var(--f-code); color: var(--accent); }
+.fut .bar-p { height: 4px; background: var(--accent); border-radius: 2px; margin-top: 3px; }
+.fut code { font: 12px var(--f-code); }
+.fut .tok { color: var(--ink-soft); font: 12px var(--f-code); }
+.key { color: var(--ink-soft); font-size: 13px; }
+</style>
+<header>
+  <h1>Kairotic Study 84 · futuribles — the next gestures of a patch</h1>
+  <p>The first step towards a model of Kairotic's own that offers the <b>futuribles of a patch</b>: the gestures it may
+  take next, each with how likely it is. Before any network, <b>the data</b>: every step of the tutorials and of the
+  help patches, an intention and the gestures that follow it, read into a corpus with its origin marked. On it the
+  plainest model that can be read whole — how often each gesture follows the one or two before (a trigram) — ranks
+  only what the patch can do now: a box of a class it knows, a wire it has seen between boxes the patch has.
+  Each source held out, it measures how often the gesture that came was offered.</p>
+</header>
+<main>
+  <section>
+    <h2>The corpus</h2>
+    <div id="counts" class="key">Reading the tutorials and the help…</div>
+    <p class="key"><button id="download">Download the corpus (JSON lines)</button> — a step a line: <code>{v, origin, source, step, intent, before, ops}</code>.</p>
+  </section>
+  <div class="row">
+    <section>
+      <h2>A patch, as gestures</h2>
+      <div class="bar"><label>Start from <select id="start"></select></label> <button id="clear">Empty</button></div>
+      <textarea id="code" spellcheck="false"></textarea>
+    </section>
+    <section>
+      <h2>Its futuribles</h2>
+      <div class="bar"><label><input type="checkbox" id="diverse" checked> one wire into each box</label></div>
+      <div id="futs"></div>
+      <p class="key">Take one and it joins the patch; the futuribles of the new patch follow. Probabilities over what
+      this patch can do, by the counts of the corpus.</p>
+    </section>
+  </div>
+  <section>
+    <h2>Each source held out</h2>
+    <div id="eval" class="key">Measuring…</div>
+  </section>
+</main>
+<script type="module">
+import * as C from "./kairotic/corpus.mjs";
+import * as F from "./kairotic/futures.mjs";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+// in the repository the sources are at ../../docs/tutorials/ and ../../core/kairotic/; on Pages at ../../kairotic/
+const cat = (await import("../../docs/tutorials/catalog.mjs").catch(() => import("../../kairotic/tutorials.mjs"))).default;
+const help = await (async () => { for (const u of ["../../core/kairotic/help.cljs", "../../kairotic/help.cljs"]) { const r = await fetch(u); if (r.ok) return r.text(); } throw new Error("no help.cljs"); })();
+const steps = [...C.fromTutorials(cat), ...C.fromHelp(help)];
+const n = C.counts(steps), o = n.byOrigin;
+$("counts").innerHTML = `<b>${n.steps}</b> steps, <b>${n.gestures}</b> gestures, <b>${n.vocabulary}</b> distinct tokens (vocabulary v${C.V}) — ` +
+  `tutorials: ${o.tutorial.sources} (${o.tutorial.steps} steps, ${o.tutorial.gestures} gestures) · help patches: ${o.help.sources} classes (${o.help.steps} steps, ${o.help.gestures} gestures)`;
+$("download").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([steps.map((s) => JSON.stringify(s)).join("\n") + "\n"], { type: "application/x-ndjson" }));
+  a.download = "kairotic-corpus-v" + C.V + ".jsonl"; a.click();
+};
+const M = F.train(C.sequences(steps), { steps });
+// starting points: an empty patch, and each tutorial step's patch before it
+const starts = [{ label: "an empty patch", code: [] }, ...steps.filter((s) => s.origin === "tutorial" && s.before.length)
+  .map((s) => ({ label: `${s.source} · before step ${s.step}`, code: s.before }))];
+$("start").innerHTML = starts.map((s, i) => `<option value="${i}">${esc(s.label)}</option>`).join("");
+const lines = () => $("code").value.split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith(";"));
+function draw() {
+  let fs;
+  try { const { patch, history } = F.fromCode(lines()); fs = F.futuribles(M, patch, history, { k: 6, diverse: $("diverse").checked }); }
+  catch (e) { $("futs").innerHTML = `<p class="key">Cannot read the patch: ${esc(e.message)}</p>`; return; }
+  window.kairoticFutures = fs;
+  $("futs").innerHTML = fs.map((f, i) => `<div class="fut"><div><div class="p">${(100 * f.p).toFixed(0)}%</div><div class="bar-p" style="width:${Math.max(2, 100 * f.p)}%"></div></div>` +
+    `<div><code>${esc(f.code)}</code><div class="tok">${esc(f.token)}</div></div><button data-i="${i}">Take</button></div>`).join("");
+}
+$("futs").onclick = (e) => { const i = e.target.dataset.i; if (i === undefined) return; $("code").value = [...lines(), window.kairoticFutures[i].code].join("\n"); draw(); };
+$("start").onchange = () => { $("code").value = starts[$("start").value].code.join("\n"); draw(); };
+$("clear").onclick = () => { $("start").value = "0"; $("start").onchange(); };
+$("code").oninput = draw; $("diverse").onchange = draw;
+$("start").onchange();
+window.kairoticReady = true;
+setTimeout(() => {
+  const r = F.evaluate(C.events(steps), steps), pc = (x) => (100 * x / r.n).toFixed(0) + "%";
+  window.kairoticEval = r;
+  $("eval").innerHTML = `<table><tr><th></th><th>first futurible</th><th>among five</th></tr>` +
+    `<tr><td>the trigram</td><td>${pc(r.top1)}</td><td>${pc(r.top5)}</td></tr>` +
+    `<tr><td>the commonest gestures, no context</td><td>${pc(r.base1)}</td><td>${pc(r.base5)}</td></tr></table>` +
+    `<p>Over ${r.n} boxes and wires, each source (a tutorial, a class's help patch) predicted by the model learned from all the others. ` +
+    `${pc(r.known)} of them could be offered at all: the rest are classes or wires no other source has — what more data would bring.</p>`;
+}, 0);
+</script>
