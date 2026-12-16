@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Study 83: the plan drawn** (#614). A lens of the plan, the first step toward its IDE: the states in a row in the
+  order the plan reaches them, an arrow for each transition that leaves a state (to the next, over some — above — or
+  back — below), its `:id` and its `:when` in words a test a line; the transitions that stay listed under their state
+  with what they do; the initial state's arrow in, the final one ringed; what the last run went through in colour (the
+  path's arrows, the strategies answered with and how often). `plan.mjs`: `layout` (positions only) and `whenWords`,
+  with kernel tests; the page draws them as SVG.
+
 - **Study 80 answers through the plan** (#614). `answerer` runs `strategies.edn` as Study 83's plan
   (`machine(fromStrategies(file))`): one state, never left, each strategy a transition that does something, the chooser
   its `:choose`. Studies 80 and 81 now run on the same engine. A kernel test checks, on Study 78's six streams and two

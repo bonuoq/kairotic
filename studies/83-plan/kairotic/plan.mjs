@@ -159,6 +159,50 @@ export function phaseNames(ex) {
   return ex.phases.map((p) => { if (p.id) return p.id; count[p.phase] = (count[p.phase] || 0) + 1; return count[p.phase] === 1 ? p.phase : `${p.phase}-${count[p.phase]}`; });
 }
 
+// ── the plan drawn (a lens of it: #614's first step toward the IDE) ──
+
+/** A :when in words: the event first, then each other test ("rubric/judged · total < 0.6", "after 30 s"). */
+export function whenWords(when) {
+  if (!when) return "always";
+  if (when.event === "time/after") return `after ${when.seconds} s`;
+  const t = (v) => Array.isArray(v) ? (v[0] === "between" ? `${v[1]}–${v[2]}` : v[0] === "in" ? `∈ ${v.slice(1).join(" ")}` : `${v[0]} ${v[1]}`)
+    : v === null ? "none" : v === "any" ? "any" : v && typeof v === "object" ? `{${Object.entries(v).map(([k, x]) => `${k} ${t(x)}`).join(" ")}}` : `= ${v}`;
+  const rest = Object.entries(when).filter(([k]) => k !== "event").map(([k, v]) => `${k} ${t(v)}`);
+  return [when.event || "any event", ...rest].join(" · ");
+}
+
+/** Where a plan's states and transitions go when drawn: the states in a row, in the order the plan first reaches them
+ *  from :initial (then any it never reaches); a transition with :to an arrow — to the next state in the row
+ *  ("next"), over some of them ("over", drawn above) or back ("back", drawn below); a transition without :to (or to
+ *  its own state) a loop listed under the state, with what it does. An arrow over or back rises (or falls) `rise` a
+ *  state it spans. Positions only: the page draws them (SVG). */
+export function layout(plan, { w = 140, h = 46, gap = 110, top = 0, rise = 30 } = {}) {
+  const S = plan.states || {}, order = [], seen = new Set(), q = [plan.initial];
+  while (q.length) {
+    const n = q.shift();
+    if (n === undefined || seen.has(n) || !S[n]) continue;
+    seen.add(n); order.push(n);
+    for (const tr of S[n].on || []) if (tr.to !== undefined) q.push(tr.to);
+  }
+  for (const n of Object.keys(S)) if (!seen.has(n)) order.push(n);
+  const at = Object.fromEntries(order.map((n, i) => [n, i])), edges = [], loops = {};
+  for (const from of order)
+    for (const tr of S[from].on || []) {
+      const label = whenWords(tr.when), id = tr.id ?? null;
+      if (tr.to === undefined || tr.to === from) { (loops[from] ||= []).push({ id, label, does: (tr.do && tr.do.engine) || null }); continue; }
+      const a = at[from], b = at[tr.to];
+      edges.push({ from, to: tr.to, id, label, kind: b === a + 1 ? "next" : b > a ? "over" : "back", span: Math.abs(b - a) });
+    }
+  const over = Math.max(0, ...edges.filter((e) => e.kind === "over").map((e) => e.span));
+  const back = Math.max(0, ...edges.filter((e) => e.kind === "back").map((e) => e.span));
+  const most = Math.max(0, ...Object.values(loops).map((l) => l.length));
+  const y = top + 34 + over * rise;
+  const nodes = order.map((id, i) => ({ id, x: 16 + i * (w + gap), y, w, h, initial: id === plan.initial, final: !!S[id].final,
+                                         loops: (loops[id] || []).length }));
+  return { nodes, edges, loops, w, h, rise, width: 32 + order.length * (w + gap) - gap,
+           height: y + h + Math.max(back * rise + 30, most * 16 + 14) + 8 };
+}
+
 /** A value with its keys sorted, to compare two plans whatever order their maps were written in. */
 export function canon(v) {
   if (Array.isArray(v)) return v.map(canon);
