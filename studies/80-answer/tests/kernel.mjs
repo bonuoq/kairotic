@@ -102,6 +102,21 @@ export async function run() {
     const base = S.STREAMS.map((st) => A.duet(st.notes, listen, file).map((a) => a.strategy).join()).join("|");
     is("another seed, other choices (somewhere)", many !== base);
   }
+
+  // ── the strategies run as a plan (Study 83, #614): the answers are the ones the chooser alone gave ──
+  {
+    const byChooser = (notes, f) => {
+      const L = E.listener(listen), ch = C.chooser(f), out = [];
+      const moment = (evs) => { if (evs.some((e) => e.event === "ear/phrase-end")) { const p = ch.choose(evs); if (p) out.push(`${p.strategy.id}:${p.candidates.join("/")}`); } };
+      for (const n of [...notes].sort((a, b) => a.t - b.t || a.midi - b.midi)) moment(L.note(n));
+      moment(L.at(Infinity));
+      return out.join();
+    };
+    const byPlan = (notes, f) => A.duet(notes, listen, f).map((a) => `${a.strategy}:${a.candidates.join("/")}`).join();
+    for (const f of [file, { ...file, chooser: { ...file.chooser, seed: 99 } }])
+      is(`answered through Study 83's plan, the same strategies and candidates as the chooser alone (seed ${f.chooser.seed}, six streams)`,
+         S.STREAMS.every((st) => byPlan(st.notes, f) === byChooser(st.notes, f)));
+  }
   return { results, notes };
 }
 

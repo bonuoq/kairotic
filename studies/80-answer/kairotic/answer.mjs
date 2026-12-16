@@ -5,7 +5,7 @@
 // places for Kairotic's own engines to come in by the same door: aoidos's imitation, continuo's realize, the voice.
 
 import * as E from "../../78-listen/kairotic/ear.mjs";
-import { chooser } from "./choose.mjs";
+import { machine, fromStrategies } from "../../83-plan/kairotic/plan.mjs";
 
 const r3 = (x) => Math.round(x * 1000) / 1000;
 const mod = (a, n) => ((a % n) + n) % n;
@@ -94,13 +94,16 @@ export const ENGINES = {
 /** A listener that answers: note(n) and at(t) as for Study 78's listener, each → the answers decided then
  *  [{t (when it begins), heard (the phrase's end), strategy, engine, why, candidates, notes, sing?}]. */
 export function answerer(listenCfg, file) {
-  const L = E.listener(listenCfg), C = chooser(file), delay = (file.chooser || {}).delay ?? 0.4;
+  // the strategies run as a plan (Study 83, #614): one state, never left, each strategy a transition that does
+  // something; the plan's :choose is this study's chooser (choose.mjs), so the answers are the ones it always gave
+  const L = E.listener(listenCfg), M = machine(fromStrategies(file)), delay = (file.chooser || {}).delay ?? 0.4;
   const heard = [], ctx = { line: {} };
   function respond(evs) {
     const ph = evs.find((e) => e.event === "ear/phrase-end");
     if (!ph) return [];
-    const pick = C.choose(evs);
-    if (!pick) return [];
+    const r = M.step(evs, ph.t), act = r.actions[0];
+    if (!act) return [];
+    const pick = { strategy: { id: r.taken, do: act }, candidates: r.candidates, why: act.why || "" };
     const engine = pick.strategy.do.engine, f = ENGINES[engine];
     if (!f) throw new Error(`no engine :${engine}`);
     // the phrase's notes: the event's count from its first onset

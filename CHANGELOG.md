@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Study 80 answers through the plan** (#614). `answerer` runs `strategies.edn` as Study 83's plan
+  (`machine(fromStrategies(file))`): one state, never left, each strategy a transition that does something, the chooser
+  its `:choose`. Studies 80 and 81 now run on the same engine. A kernel test checks, on Study 78's six streams and two
+  seeds, that the strategies and candidates are the ones the chooser alone gave.
+
 - **Study 81 runs as a plan; an exercise may branch** (#613, #614). The page no longer decides which phase comes next:
   it makes the exercise a plan (Study 83's `fromExercise`) and gives it the events of the moment that ended each phase
   (a play phase's `:rubric/judged`, a read phase's `:time/after`). A phase may name itself (`:id`) and branch (`:on`,
