@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 // Study 63 · the bass's contour over the phrase (#353, "a line as a line"): ours against Bach's on the held-out phrases,
 // read on the quarters — how it reaches an authentic close (up a 4th or down a 5th), whether the last and the first note
 // are the phrase's lowest or highest, the height by thirds of the phrase from its mean, the slope, the opening tonic.

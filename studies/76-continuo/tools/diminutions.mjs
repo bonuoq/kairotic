@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 // Study 76 · the diminutions' table (#353): what each off-beat note of alto, tenor and bass does, ours against Bach's,
 // on the held-out phrases (the screen's draw: rng(300 + i), its eighths rng(900 + i)). For every note that starts off
 // the beat: is it a tone of the quarter's chord (ours: the chord the bridge decided, and the chord the four voices

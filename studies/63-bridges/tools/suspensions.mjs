@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 // Study 63 · suspensions (#353, step 4): a voice's note on the beat that it held or struck again from the eighth before,
 // a 2nd, 7th or 9th with a voice or a 4th over the bass there, left down by step on the next eighth — by voice and
 // beat, a 100 quarters, ours (Study 76's realize and eighthsOf, the mended seed) against his on the same phrases.

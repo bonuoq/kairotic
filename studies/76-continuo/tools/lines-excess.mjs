@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 // Study 76 · the lines' table (#353): where "a few strange melodic turns, in every voice" sit. The engine as it stands
 // on the held-out phrases (the screen's draw: rng(300 + i), its eighths rng(900 + i)) against Bach's own lines on the
 // same phrases: for alto, tenor and bass, the bits a note under the judge of lines (line.mjs), and the pairs of

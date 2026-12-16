@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 // Study 63 · where the bridge's bass ends, when not on the I or V of phrases.json's cadence key (#353): another key's I or V
 // (which key, against his), or another degree. The bridge's draws, one generator, held-out phrases.
 //   node studies/63-bridges/tools/bass-ends.mjs

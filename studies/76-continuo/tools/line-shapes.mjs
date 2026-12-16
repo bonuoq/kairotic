@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 // Study 76 · a line as a line (#353, the maintainer's criterion: each voice a line with musical sense of its own). For
 // alto, tenor and bass, ours against Bach's on the held-out phrases (the screen's draw: rng(300 + i), its eighths
 // rng(900 + i)), read on the heard line (eighths included; repeated notes merged):
