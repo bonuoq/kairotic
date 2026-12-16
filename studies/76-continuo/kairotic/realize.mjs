@@ -167,13 +167,14 @@ function voicesOver(phrase, bass, B, out, { r, temp, weight, style, probe = null
  * any two lines, the soprano's eighths included. real: realize's ({satb, keys}). → {lines: {voice: [[onset, MIDI,
  * length]]}, figures} — or null where the phrase has no lines.
  */
-export function eighthsOf(phrase, real, { r = Math.random, temp = 1, bass = null, draws = EIGHTHS_DRAWS, rate = EIGHTHS_RATE_WEIGHT, typical = null, minorWeight = EIGHTHS_MINOR_WEIGHT, bassWeight = EIGHTHS_BASS_WEIGHT } = {}) {
+export function eighthsOf(phrase, real, { r = Math.random, temp = 1, bass = null, draws = EIGHTHS_DRAWS, rate = EIGHTHS_RATE_WEIGHT, typical = null, minorWeight = EIGHTHS_MINOR_WEIGHT, bassWeight = EIGHTHS_BASS_WEIGHT, suspend = undefined } = {}) {
   if (!phrase.lines || !real || !real.satb) return null;
   // (cut at the phrase's last quarter: Bach writes its note longer, the frame has it a quarter)
   const n = phrase.satb.length, L = (v) => phrase.lines[v].filter(([on]) => on < n - 1e-6).map(([on, m, d]) => [on, m, Math.min(d, n - on)]);
   const given = { soprano: L("soprano"), ...(bass === "bach" ? { bass: L("bass") } : {}) };
   const voices = ["bass", "tenor", "alto"].filter((v) => !given[v]);
-  const draw = () => diminish({ satb: real.satb, strong: phrase.strong, keys: real.keys, lines: given, voices, r, temp });
+  // (suspend: diminish's suspensions by voice and beat (#639), its own when not given; null for none — the weights deck's)
+  const draw = () => diminish({ satb: real.satb, strong: phrase.strong, keys: real.keys, lines: given, voices, r, temp, ...(suspend !== undefined ? { suspend } : {}) });
   if (draws <= 1) return draw();
   // (several draws over the same quarters, the one whose lines are likeliest Bach's — the judge of lines, bits a note —
   // with as many eighths as his: a draw is a few milliseconds where the quarters are a second or two, and picking among

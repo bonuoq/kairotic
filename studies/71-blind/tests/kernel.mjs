@@ -159,6 +159,11 @@ export async function run() {
   is(`the shape's deck: ${SD.trials.length} pairs, main against before #634, each changing the bass, none heard in the earlier decks`,
      SD.set === "weights" && SD.trials.length >= 24 && SD.trials.every((t) => t.feature === "shape" && t.labels.join() === "main,off" && t.changes.voices.bass) &&
      !SD.trials.some((t) => WD.trials.some((u) => u.phrase === t.phrase) || VB.trials.some((u) => u.phrase === t.phrase)));
+  // the suspensions' and the cadence table's deck (#353): #639 at 0 on the other side (the eighths only), cad3 at 0.7
+  const SC = await json("../../_shared/chorales/deck-sc.json");
+  is(`the suspensions' and cad3's deck: ${SC.trials.length} pairs, 8 each; the suspensions' pairs differ in the eighths only; none heard before`,
+     SC.set === "weights" && ["suspensions", "cad3"].every((f) => SC.trials.filter((t) => t.feature === f).length === 8) && SC.trials.filter((t) => t.feature === "suspensions").every((t) => t.changes.eighthsOnly) &&
+     !SC.trials.some((t) => [WD, SD, VB].some((D) => D.trials.some((u) => u.phrase === t.phrase))));
   // the generator's first value (#353): over seeds 0–999, uniform (each tenth 70–130 of 1000) and unrelated from one seed
   // to the next (it rises about half the time) — a per-phrase seed, rng(seed + i), no longer opens every phrase alike
   { const first = Array.from({ length: 1000 }, (_, s) => Bl.rng(s)()), tenths = Array(10).fill(0); first.forEach((v) => tenths[Math.floor(v * 10)]++);

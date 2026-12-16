@@ -64,7 +64,10 @@ for (const p of P) {
     const tag = k === "heldInner" ? "keep" : "";
     if (live.length) O[tag ? "keepLive" : "live"]++; else if (want.length) O[tag ? "keepDead" : "dead"]++; else O[tag ? "keepNone" : "none"]++;
     if (!want.length && k === "heldInner") { const i = [1, 2].find((j) => mod(x.satb[t - 1][j]) === sv);
-      if (i !== undefined) { const w = String(u.why(i)); inc(O.noneWhy ||= {}, w.replace(/\d+/g, "#")); cases.push({ phrase: p.id, t, k, none: w, figure: x.figures ? x.figures[t] : null }); } }
+      if (i !== undefined) { const w = String(u.why(i)); inc(O.noneWhy ||= {}, w.replace(/\d+/g, "#")); cases.push({ phrase: p.id, t, k, none: w, figure: x.figures ? x.figures[t] : null }); }
+      // (no inner voice had the preparing tone: the 7th was prepared in the soprano or the bass, or not sounded before at all)
+      else { const where = ["soprano", "alto", "tenor", "bass"].filter((_, j) => mod(x.satb[t - 1][j]) === sv); const w = where.length ? `prepared in the ${where.join(" and ")}, not an inner voice` : "its tone not sounded the quarter before";
+        inc(O.noneWhy ||= {}, w); cases.push({ phrase: p.id, t, k, none: w, figure: x.figures ? x.figures[t] : null }); } }
     if (!live.length || !ch) return;
     const best = live.reduce((a, b) => (b.cost < a.cost ? b : a));
     const gap = best.cost - ch.cost; gaps[k].push(gap);
