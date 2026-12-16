@@ -203,7 +203,7 @@ export function outerFromRules() {
   };
 }
 
-export const UNDER_MOVES = { mstep: 0.12, third: -0.58, wide: -0.15 };
+export const UNDER_MOVES = { mstep: -0.102, third: -0.377, wide: 0.061 };
 /** The bass's height by where it is in the phrase (step 2; #353, "a line as a line"): `tilt` weighs the height in
  *  octaves above C3, counted +1 in the phrase's first two thirds and −2 in its last, so that the phrase's mean is left
  *  to the bands. Matched jointly with the bands and the moves on the tuning chorales (exact expectations, damped) to
@@ -216,8 +216,10 @@ export const UNDER_TILT = { tilt: -0.268 };
  *  by a cost on its line — its last note the phrase's highest, its highest note in the last third, its highest in the
  *  first third and its lowest in the last, a step followed by a step the same way (`shapeOf`). Matched on the tuning
  *  chorales to Bach's rates (10 / 14 / 27.5 % of phrases; 38 % of steps after a step), not past them, by the draws,
- *  jointly with `UNDER_MOVES` (re-matched with it: the onward weight alone made the bass step more often than his). On
- *  by default in the continuo mode. */
+ *  matched with its own moves (mstep 0.12, third −0.58, wide −0.15 with it: the onward weight alone made the bass step
+ *  more than his). Off by default since the deck for #634 (#353: the engine before it preferred 15 of 21 — more leaps
+ *  of a 5th or more, the key path dragged); `UNDER_MOVES` back to #623's. Pass `weights: { ...UNDER_SHAPE, mstep: 0.12,
+ *  third: -0.58, wide: -0.15 }` to hear it. */
 export const UNDER_SHAPE = { shapeK: 16, shapeTop: 1.22, shapeLate: 1.31, shapeFall: 0.96, shapeOnward: -1.3 };
 export const heightBand = (b) => { let i = 0; while (i < HEIGHT_BANDS.length && b > HEIGHT_BANDS[i]) i++; return i; };
 export const UNDER_VARIANTS = [{ name: "all" }, { name: "no-functions", functions: 0 }, { name: "no-keys", keys: false }, { name: "no-economy", economy: 0 }];
@@ -257,7 +259,8 @@ export function cadenceCost(table, ctx, label) {
 export const UNDER_CADENCE = 0.6;
 /** The weight of the cadence's three quarters given the soprano's (`cad3`, CADENCE3; step 1, #353: the V of two
  *  quarters): his closes 0.92 bits a phrase under his table, ours 1.26 without it, 0.92 at this weight (cadence-measure,
- *  150 held-out phrases). On by default in the continuo mode. */
+ *  150 held-out phrases); the V of two quarters it barely moves. Off by default until a deck has heard it: pass
+ *  `weights: { cad3: UNDER_CAD3 }`. */
 export const UNDER_CAD3 = 0.7;
 
 /** The one count of a bass's moves (#353: the engine's steps had been given as 40.5, 44.7, 45.1 and 49.9% the same
@@ -390,7 +393,7 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
     };
   };
   const CC = continuo ? continuoCosters(continuo) : null, KC = CC ? { major: kindOfTable("major"), minor: kindOfTable("minor") } : null;
-  if (CC) Object.assign(W, { chord: 0.6, kind: 1, vertical: 0.4, pair: 0.6, leap: 3, cadence: 0.7, cadenceSteps: 0.5, sameChord: 1, dissonance: 1, follow: 0.7, ...UNDER_HEIGHT, ...UNDER_MOVES, ...UNDER_SEVENTHS, ...UNDER_TILT, ...UNDER_SHAPE, cad3: UNDER_CAD3, ...weights });
+  if (CC) Object.assign(W, { chord: 0.6, kind: 1, vertical: 0.4, pair: 0.6, leap: 3, cadence: 0.7, cadenceSteps: 0.5, sameChord: 1, dissonance: 1, follow: 0.7, ...UNDER_HEIGHT, ...UNDER_MOVES, ...UNDER_SEVENTHS, ...UNDER_TILT, ...weights });
   // (the cadence's three quarters, once the weights are settled)
   const C3 = learn || W.cad3 ? cadence3Coster(CADENCE3, soprano, home) : null;
   const OUT = outer === undefined ? (CC ? (OUTER_RULES ||= outerFromRules()) : null) : outer;

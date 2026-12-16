@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Study 63 · the bridge: `UNDER_SHAPE` off by default; the cadence's three quarters given the soprano's
+  (`cad3`, off by default)** (#353). The deck for #634 preferred the engine before it 15 of 21 (more leaps of a 5th or
+  more, the key path dragged): the shaped draw is off, its code kept, `UNDER_MOVES` back to #623's. `CADENCE3`
+  (`tools/cadence3-table.mjs`): his last three bass notes by the soprano's last three and the mode, two costs on the
+  lattice's pairs; at `UNDER_CAD3` (0.7) our cadences cost 0.96 bits under his table (his 0.92, without it 1.26) and
+  reach his in 121 of 150 held-out phrases (104), the chord's place by tenths left to it in the last three quarters.
+  Off until a deck has heard it. The Study 76 copy synced.
 - **Study 76: `tools/metric-gravity.mjs`** (#353). The harmony against the metre, ours against Bach's, at the quarters,
   by strong and weak beats (phrases.json's `strong`): how often the chord changes and the bass moves, root-position
   tonics and dominants, 6/4s, 7ths or 2nds over the bass; under a repeated soprano note and over a repeated bass note,
