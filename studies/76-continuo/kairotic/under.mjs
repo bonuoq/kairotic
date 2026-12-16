@@ -325,7 +325,7 @@ export function cadence3Coster(table, soprano, key) {
 export function underBridge({ soprano, key, strong = [], fermata = null, costs = null, continuo = null, weights = {}, variant = "all", temp = 1, min = 3, range = UNDER_RANGE, keysAt = null, bassAt = null, meter = null, learn = false, outer = undefined }) {
   const V = typeof variant === "string" ? UNDER_VARIANTS.find((v) => v.name === variant) || UNDER_VARIANTS[0] : variant;
   const W = { chord: 0.7, vertical: 0.5, motion: 0.5, move: 1.2, held: 1, end: 1, endChord: 1, keys: 1, start: 1, functions: 3, sameChord: 0.7, leading: 2, economy: 1,
-              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, beat: 1, follow: 0, endCue: 2, cadenceTable: 0, cad3: 0, rootTDS: 0, rootTDW: 0, repS: 0, repW: 0, chgS: 0, chgW: 0, chgSopRepW: 0, octS: 0, octW: 0, mstep: 0, third: 0, wide: 0, par36: 0, sevHeld: 0, sevStepW: 0, sevStepS: 0, sevFree: 0, sevSopRes: 0, sevSopFree: 0, tilt: 0, shapeTop: 0, shapeLate: 0, shapeFall: 0, shapeOnward: 0, shapeBack: 0, shapeK: 1, height0: 0, height1: 0, height2: 0, height3: 0, height4: 0, height5: 0, height6: 0, ...weights };
+              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, beat: 1, follow: 0, endCue: 2, cadenceTable: 0, cad3: 0, rootTDS: 0, rootTDW: 0, repS: 0, repW: 0, chgS: 0, chgW: 0, chgSopRepW: 0, octS: 0, octW: 0, repOpen: 0, mstep: 0, third: 0, wide: 0, par36: 0, sevHeld: 0, sevStepW: 0, sevStepS: 0, sevFree: 0, sevSopRes: 0, sevSopFree: 0, tilt: 0, shapeTop: 0, shapeLate: 0, shapeFall: 0, shapeOnward: 0, shapeBack: 0, shapeK: 1, height0: 0, height1: 0, height2: 0, height3: 0, height4: 0, height5: 0, height6: 0, ...weights };
   if (V.functions === 0) { W.functions = 0; W.resolve = 0; }
   if (V.economy === 0) W.economy = 0;
   const tables = costs || UNDER_TABLES;
@@ -402,7 +402,7 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
   let REC = null;
   const SEV = learn || !!(W.sevHeld || W.sevStepW || W.sevStepS || W.sevFree || W.sevSopRes || W.sevSopFree);
   const HEIGHT = learn || [0, 1, 2, 3, 4, 5, 6].some((i) => W["height" + i]);
-  const METRE = learn || W.rootTDS || W.rootTDW || W.repS || W.repW || W.chgS || W.chgW || W.chgSopRepW || W.octS || W.octW;
+  const METRE = learn || W.rootTDS || W.rootTDW || W.repS || W.repW || W.chgS || W.chgW || W.chgSopRepW || W.octS || W.octW || W.repOpen;
   const TILT = learn || W.tilt, SHAPE = !!(W.shapeTop || W.shapeLate || W.shapeFall || W.shapeOnward || W.shapeBack);
   const ac = (k, f) => { if (REC) REC[k] = (REC[k] || 0) + f; return W[k] * f; };
   const fer = Array.from({ length: n }, (_, t) => (fermata ? !!fermata[t] : t === n - 1));
@@ -595,6 +595,8 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
     // a repeated soprano note on a weak beat —, the bass's octave leap landing; #353, his harmonic rhythm against ours)
     if (METRE) { const bt = strong[t] ? "S" : "W", chg = !(a.ch.root === z.ch.root && a.ch.kind === z.ch.kind && a.ki === z.ki);
       if (d === 0) c += ac("rep" + bt, 1);
+      // (the bass held from the phrase's first quarter onto its second: his 1 in 100 strong beats, ours 4.5 — #353)
+      if (d === 0 && t === 1) c += ac("repOpen", 1);
       if (chg) { c += ac("chg" + bt, 1); if (s === s0 && bt === "W") c += ac("chgSopRepW", 1); }
       if (ad === 12) c += ac("oct" + bt, 1); }
     if (ds && db && ds === db) { const i0 = mod(s0 - a.b, 12), i1 = mod(s - z.b, 12), imp = (i) => i === 3 || i === 4 || i === 8 || i === 9;
