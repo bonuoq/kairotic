@@ -25,6 +25,7 @@ import { functionOf, grammarErrors } from "./functions.mjs";
 import { KEY_MOVES, KEY_RATE, keyName, keyOfName } from "./outer.mjs";
 import { lexicon, economyOf } from "./bits.mjs";
 import { UNDER_TABLES } from "./under-tables.mjs";
+import { CADENCE3 } from "./cadence3-tables.mjs";
 import { isLeadingTone, leadingToneDoubled, inKeyNote, outerOctaves } from "./rules.mjs";
 import { keyOf, degreeOf } from "./tonal.mjs";
 
@@ -288,16 +289,43 @@ export function shapeOf(bass) {
 }
 export const shapeCost = (bass, W) => { const s = shapeOf(bass); return (W.shapeTop || 0) * s.top + (W.shapeLate || 0) * s.late + (W.shapeFall || 0) * s.fall + (W.shapeOnward || 0) * s.onward + (W.shapeBack || 0) * s.back; };
 
+/** The cadence's three quarters given the soprano's (step 1; #353, the V of two quarters): from CADENCE3, the bass's
+ *  last three notes over the chorale's tonic by the soprano's last three and the mode, as two costs on the lattice's
+ *  pairs — the pair into the penultimate quarter −ln P(b₋₃, b₋₂ | soprano), the last −ln P(b₋₁ | b₋₂, soprano) — each
+ *  share mixed (Witten–Bell) with the same share given the soprano's last two notes, then given the mode alone. */
+export function cadence3Coster(table, soprano, key) {
+  const tp = tonicPc(key), n = soprano.length, m = isMinor(key) ? "minor" : "major";
+  if (!table || n < 4) return null;
+  const s = [n - 3, n - 2, n - 1].map((t) => mod(soprano[t] - tp, 12));
+  const levels = [[], [], []];
+  for (const [ctx, row] of Object.entries(table)) { const [mm, ds] = ctx.split("|"); if (mm !== m) continue; const d = ds.split(",").map(Number);
+    const lv = d.join() === s.join() ? 0 : d[1] === s[1] && d[2] === s[2] ? 1 : 2;
+    for (let l = lv; l < 3; l++) for (const [lab, c] of Object.entries(row)) levels[l].push([lab.split(",").map(Number), c]); }
+  const prob = (sel) => { let p = 1 / 144;
+    for (let l = 2; l >= 0; l--) { const rows = levels[l]; if (!rows.length) continue; const tot = rows.reduce((a, [, c]) => a + c, 0), hit = rows.reduce((a, [b, c]) => a + (sel(b) ? c : 0), 0);
+      const types = new Set(rows.map(([b]) => sel.key(b))).size, lam = tot / (tot + types); p = lam * (hit / tot) + (1 - lam) * p; }
+    return p; };
+  const key2 = (x, y) => Object.assign((b) => b[0] === x && b[1] === y, { key: (b) => b[0] + "," + b[1] });
+  const key21 = (y, z) => Object.assign((b) => b[1] === y && b[2] === z, { key: (b) => b[1] + "," + b[2] });
+  const key1 = (y) => Object.assign((b) => b[1] === y, { key: (b) => String(b[1]) });
+  const memo = new Map(), get = (k, f) => (memo.has(k) ? memo.get(k) : (memo.set(k, f()), memo.get(k)));
+  return {
+    into: (b3, b2) => get(`a${b3},${b2}`, () => -Math.log(prob(key2(b3, b2)))),
+    last: (b2, b1) => get(`b${b2},${b1}`, () => -Math.log(prob(key21(b2, b1)) / prob(key1(b2)))),
+  };
+}
+
 export function underBridge({ soprano, key, strong = [], fermata = null, costs = null, continuo = null, weights = {}, variant = "all", temp = 1, min = 3, range = UNDER_RANGE, keysAt = null, bassAt = null, meter = null, learn = false, outer = undefined }) {
   const V = typeof variant === "string" ? UNDER_VARIANTS.find((v) => v.name === variant) || UNDER_VARIANTS[0] : variant;
   const W = { chord: 0.7, vertical: 0.5, motion: 0.5, move: 1.2, held: 1, end: 1, endChord: 1, keys: 1, start: 1, functions: 3, sameChord: 0.7, leading: 2, economy: 1,
-              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, beat: 1, follow: 0, endCue: 2, cadenceTable: 0, mstep: 0, third: 0, wide: 0, par36: 0, sevHeld: 0, sevStepW: 0, sevStepS: 0, sevFree: 0, sevSopRes: 0, sevSopFree: 0, tilt: 0, shapeTop: 0, shapeLate: 0, shapeFall: 0, shapeOnward: 0, shapeBack: 0, shapeK: 1, height0: 0, height1: 0, height2: 0, height3: 0, height4: 0, height5: 0, height6: 0, ...weights };
+              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, beat: 1, follow: 0, endCue: 2, cadenceTable: 0, cad3: 0, mstep: 0, third: 0, wide: 0, par36: 0, sevHeld: 0, sevStepW: 0, sevStepS: 0, sevFree: 0, sevSopRes: 0, sevSopFree: 0, tilt: 0, shapeTop: 0, shapeLate: 0, shapeFall: 0, shapeOnward: 0, shapeBack: 0, shapeK: 1, height0: 0, height1: 0, height2: 0, height3: 0, height4: 0, height5: 0, height6: 0, ...weights };
   if (V.functions === 0) { W.functions = 0; W.resolve = 0; }
   if (V.economy === 0) W.economy = 0;
   const tables = costs || UNDER_TABLES;
   if (!tables) throw new Error("bassUnder: no tables (run tools/under-tables.mjs, or give costs)");
   const n = soprano.length, T = Math.max(1e-3, temp), home = key, hm = isMinor(home) ? "minor" : "major", BEATS = beatsOf(strong, meter), CUE = relativeCue(soprano, strong, key);
   const CADTAB = (costs || UNDER_TABLES).cadences || null, CADCTX = cadenceContext(soprano, key);
+  const C3 = learn || W.cad3 ? cadence3Coster(CADENCE3, soprano, home) : null;
   const C = { major: costersOf(tables.major), minor: costersOf(tables.minor) }, INV = { major: inventoryOf(tables.major, min), minor: inventoryOf(tables.minor, min) };
   // (the harmonic map: what the chord over its degree costs at this tenth of the phrase beyond what it costs anywhere —
   // −log P(degree|figure | tenth) + log P(degree|figure), so the chord is not counted twice; and an applied dominant's
@@ -557,6 +585,9 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
     if (W.follow && Cm.follow && s !== s0) { const f = Cm.follow[Math.max(-7, Math.min(7, s - s0))]; if (f) c += ac("follow", f(Math.max(-12, Math.min(12, d)))); }
     // (the cadence as Bach chooses it for this soprano's ending: −ln P(cadence | its last two degrees, mode))
     if (t === n - 1 && W.cadenceTable && CADTAB) c += ac("cadenceTable", cadenceCost(CADTAB, CADCTX, cadenceLabel(z.ch.root, a.b, z.b, home)));
+    // (the cadence's three quarters given the soprano's: the pair into the penultimate quarter, then the last)
+    if (C3 && t === n - 2) c += ac("cad3", C3.into(mod(a.b - tonicPc(home), 12), mod(z.b - tonicPc(home), 12)));
+    if (C3 && t === n - 1) c += ac("cad3", C3.last(mod(a.b - tonicPc(home), 12), mod(z.b - tonicPc(home), 12)));
     // (step 3: a 7th struck anew, by how it can be prepared from the quarter before — its pitch class there, in the chord
     // or the soprano ("held"); a step from one of them, on a weak or a strong quarter (a passing 7th); neither —, each
     // a weight of its own, 0 unless set: Bach's 7ths are held 69 %, passing on a weak quarter 23 %, on a strong 8 %)
