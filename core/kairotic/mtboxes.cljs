@@ -82,13 +82,13 @@
                   ;; the tree; the page does it
                   (and (vector? v) (= :take (first v)) (map? (second v)))
                   {:effects [[:take [(second v) (if (= :work (get v 2)) :work :me)]]]}
+                  ;; the lens it writes its tree through (discussion #380): [:lens :closed], [:lens :open] — from a cac box's
+                  ;; [:staves 2], or any message (before trees: [:lens …] would read as one)
+                  (and (vector? v) (= :lens (first v)) (<= (count v) 2)) {:effects [[:lens-set (second v)]]}
                   ;; its own tree come back (through mt boxes): a loop that would rewrite it for ever
                   (and (mt/node? v) (= (:from (meta v)) (:id m)))
                   {:effects [[:print (str "loop: " (name (:id m)) " received its own tree back; it does not change")]]}
                   (mt/node? v) {:effects [[:tree-set v]]}
-                  ;; the lens it writes its tree through (discussion #380): [:lens :closed], [:lens :open] — from a cac box's
-                  ;; [:staves 2], or any message
-                  (and (vector? v) (= :lens (first v)) (<= (count v) 2)) {:effects [[:lens-set (second v)]]}
                   (some? t)
                   (try {:out [[0 (mt/expand-source t (:id m))]] :show :bang}
                        (catch :default e {:effects [[:print (str "tree: " (.-message e))]]}))
