@@ -84,13 +84,17 @@
 
 (defn clef-by-range
   "The clef a voice's notes ask for: treble or bass, as kairotic.mt chooses them (by their mean); the treble an
-   octave down (G8) only where it saves the ledger lines both of them need (a tenor's range)."
-  [ms]
-  (if (empty? ms)
-    "G"
-    (let [mean (/ (reduce + ms) (count ms))
-          gf (if (< mean 57) "F" "G")]
-      (if (and (<= (mean-ledgers "G8" ms) 0.25) (>= (mean-ledgers gf ms) 0.75)) "G8" gf))))
+   octave down (G8) where it saves the ledger lines both of them need (a tenor's range) — for a voice named tenor,
+   wherever its notes sit on it, as a choir's score writes it."
+  ([ms] (clef-by-range ms nil))
+  ([ms nm]
+   (if (empty? ms)
+     "G"
+     (let [mean (/ (reduce + ms) (count ms))
+           gf (if (< mean 57) "F" "G")]
+       (cond (and (= "tenor" (some-> nm str str/lower-case)) (<= (mean-ledgers "G8" ms) 0.5)) "G8"
+             (and (<= (mean-ledgers "G8" ms) 0.25) (>= (mean-ledgers gf ms) 0.75)) "G8"
+             :else gf)))))
 
 ;; ───────── the lenses ─────────
 
@@ -111,7 +115,7 @@
   (let [vs (if (= order :tree) vs (by-register vs))]
     (mapv (fn [v] {:voice (:name v) :i (:i v)
                    :staff (or (:staff v) (:name v))
-                   :clef (or (:clef v) (clef-by-range (:midis v)))
+                   :clef (or (:clef v) (clef-by-range (:midis v) (:name v)))
                    :hint (boolean (or (:staff v) (:clef v)))})
           vs)))
 

@@ -71,22 +71,19 @@
                                        (and chords (aget chords t)) (assoc :fig (aget chords t))
                                        local (assoc :local (str (.-tonic local) " " (.-mode local))))]))
                           (range) (:notes bass))))
-      ;; how each voice is written: in open score (a staff each, the tenor in the treble clef an octave down) or, with
-      ;; [:staves 2], in short score (soprano and alto on a treble staff, tenor and bass on a bass staff)
-      written (fn [vn staves n]
-                (if (and (= 2 staves) (> n 2))
-                  (if (#{"soprano" "alto"} vn) {:staff "S A" :clef "G"} {:staff "T B" :clef "F"})
-                  ({"tenor" {:clef "G8"} "bass" {:clef "F"}} vn {})))
+      ;; how the voices are written on staves is not in the tree (discussion #380): the tree box's lens decides it — the
+      ;; open score by default (a staff each, the tenor in the treble clef an octave down); [:staves 2] asks the box for
+      ;; the closed score ([:lens :closed] after the tree), [:staves 4] for the open one
+      lens-msg (fn [st] (case (or (get-in st [:over :staves]) (:staves st)) 2 [[0 [:lens :closed]]] 4 [[0 [:lens :open]]] []))
       ;; the realization as a tree: the upper voices, then the bass
       realization (fn [ob st bass R]
                     (let [n (.-voices ob) ks (kernel-keys n) u (:u bass)
-                          staves (or (get-in st [:over :staves]) (:staves st) 4)
                           chords (when (.-chords (.-P ob)) (.chords ob R))
                           k (.-key ob)]
                       (into [:piece {:key (str (.-tonic k) " " (.-mode k))}]
-                            (concat (map (fn [vn kk] (into [:voice (merge {:name vn} (written vn staves n))] (line ob (vec (aget R kk)) u (constantly {}))))
+                            (concat (map (fn [vn kk] (into [:voice {:name vn}] (line ob (vec (aget R kk)) u (constantly {}))))
                                          (names n) ks)
-                                    [(into [:voice (merge {:name "bass"} (written "bass" staves n))] (bass-line ob bass chords))]))))
+                                    [(into [:voice {:name "bass"}] (bass-line ob bass chords))]))))
       ;; cac imitation: the dux (the tree's highest voice) written again, the comes under it from the canon's codes, one
       ;; a unit (silent before it enters)
       ;; (a note again where the dux strikes one, d units before: the comes articulates as the dux it imitates)
@@ -112,18 +109,18 @@
                              strikes (set (map #(+ % (.-d ob)) onsets))]
                          [:piece {:key (str (.-tonic k) " " (.-mode k))}
                           (into [:voice {:name "dux"}] (map (fn [nt] (if (:midi nt) [:note {:pitch (or (:name nt) (api/midi-name (:midi nt))) :dur (:dur nt)}] [:rest {:dur (:dur nt)}])) ns))
-                          (into [:voice {:name "comes" :clef (if (neg? (.-k ob)) "F" "G")}] (comes-line ob (vec (.-comes R)) u strikes))]))
+                          (into [:voice {:name "comes"}] (comes-line ob (vec (.-comes R)) u strikes))]))
       band-name (fn [x] (cond (>= x 0.999) "a canon" (>= x 0.5) "near imitation" (>= x 0.2) "imitation by motion" :else "free counterpoint"))
       shown (fn [ob st] {:main (str "cac " (name (:op st :partimento)) " · " (.-voices ob) " parts" (when-let [s (style-name ob)] (str " · " s)))
                          :sub (str (if (:count st) (str (:count st) " realizations") "too many to count here")
                                    " · " (.. ob -key -tonic) " " (.. ob -key -mode))})]
   {:class "cac"
    :license "MPL-2.0"
-   :doc "Composition assisted by computer on a tree: operations that follow the rules of a style and look ahead, beside mt's mechanical ones (discussion #323; Studies 51–62). cac partimento: a bass in (a tree — its lowest voice; its notes' figures, :fig \"6/5\", if it has them; a note's key, :local \"G major\", if it is read in another), the voices above it out, as a tree for a tree box: 4 parts by default (soprano, alto, tenor over the bass; [:voices 3] or 2), realized by the engine (its soft rules: steps rather than leaps, the leading tone up…) — a bang another one, :any any valid one, each as likely — and the realizations counted exactly (outlet 1). The bass written again carries the analysis: the chord made over each note (:fig), its degree (:deg), its key where it is read in another (:local) — the tree box's code window shows them with Analysis. The key: the box's words (cac partimento G, cac partimento e: lower case minor; cac partimento d dorian: a church mode, with its musica ficta), the tree's :key, or guessed from the bass. Its unit is the shortest note of the bass (or [:unit 2]); the even units are strong. cac judge: a tree of voices in, the lowest the bass: where they break the rules, and why (outlet 1), and the tree out with the chords over its bass and :why on the notes that break one. A note without figures takes the chord a partimento player would: the Rule of the Octave's where the bass moves by step through it, a 5/3 where it leaps (a 6/3 on ⑦) and at the start and the end. The voices are written in open score, soprano, alto, tenor (in the treble clef an octave down) and bass; [:staves 2] writes them in short score, soprano and alto on a treble staff, tenor and bass on a bass staff. A style chooses the rules: [:style :partimento-2] (or :chorale-4, :partimento-1, :modal-4…) by its name, or one written in EDN that extends another — [:style {:style :free-sevenths :extends [:chorale-4 \"1.0.0\"] :between [[:seventh {:free true}]]}]: a rule named again takes its new parameters, [:rule false] removes it, :voice the style of each voice ({:rules [[:leaps {:line :strict}]]}), :weights the soft rules' weights; a style with its name is defined, and may be named from then on. A style says how many parts it writes. :styles lists them (outlet 1). cac judge with a canon's style ([:style :canon-2], or one that extends it): two voices judged by the canon's rules — each voice's line, and what is between them (parallels, dissonances, suspensions, the imitation) —, unit by unit: the reasons (outlet 1, each with its unit and its voice, the dux, the comes or both) and the voices written again with :why on the notes that break a rule (their analysis layer); the dux the voice that enters first (the lower if together, or [:dux :upper]), k and d read from their entries (or [:k -4], [:d 2]), a canon if the comes enters later, free counterpoint if together (or [:imitation 0.6]). cac imitation: a melody in (a tree — its highest voice, the dux, its unit its shortest note), the comes added under it (or over it), as the comes's engine finds it against the dux given (@kairotic/rules's canon.mjs, the style imitation-2): [:k -7] steps away (−7 an octave below, −4 a 5th below, 7 an octave above), [:d 2] units later, [:imitation 1] a canon (0.6 near, 0.3 by motion, 0 free counterpoint), [:species 4], [:invert 12] (the counterpoint must stand inversion at the 12th); in the key of the tree or [:key \"d dorian\"], with its musica ficta; the comes found by the engine, a bang another, :any any, counted (outlet 1). [:voices 3], [:key \"a minor\"], [:temp 1], [:seed 7], [:unit 1], [:staves 2] change it."
-   :usage "cac partimento|judge|imitation [voices 4] [key] [temp 0.5] [seed 1] [unit 0] [staves 4] [style] [k -7] [d 2] [imitation 1] [species] [invert] ([:dux :upper] for cac judge with a canon's style)"
+   :doc "Composition assisted by computer on a tree: operations that follow the rules of a style and look ahead, beside mt's mechanical ones (discussion #323; Studies 51–62). cac partimento: a bass in (a tree — its lowest voice; its notes' figures, :fig \"6/5\", if it has them; a note's key, :local \"G major\", if it is read in another), the voices above it out, as a tree for a tree box: 4 parts by default (soprano, alto, tenor over the bass; [:voices 3] or 2), realized by the engine (its soft rules: steps rather than leaps, the leading tone up…) — a bang another one, :any any valid one, each as likely — and the realizations counted exactly (outlet 1). The bass written again carries the analysis: the chord made over each note (:fig), its degree (:deg), its key where it is read in another (:local) — the tree box's code window shows them with Analysis. The key: the box's words (cac partimento G, cac partimento e: lower case minor; cac partimento d dorian: a church mode, with its musica ficta), the tree's :key, or guessed from the bass. Its unit is the shortest note of the bass (or [:unit 2]); the even units are strong. cac judge: a tree of voices in, the lowest the bass: where they break the rules, and why (outlet 1), and the tree out with the chords over its bass and :why on the notes that break one. A note without figures takes the chord a partimento player would: the Rule of the Octave's where the bass moves by step through it, a 5/3 where it leaps (a 6/3 on ⑦) and at the start and the end. The voices come in the tree's order, soprano, alto, tenor and bass, and how they are written on staves is the tree box's lens (discussion #380): the open score by default, the tenor in the treble clef an octave down; [:staves 2] asks the box for the closed score (soprano and alto on a treble staff, tenor and bass on a bass staff: [:lens :closed] after the tree), [:staves 4] for the open one. A style chooses the rules: [:style :partimento-2] (or :chorale-4, :partimento-1, :modal-4…) by its name, or one written in EDN that extends another — [:style {:style :free-sevenths :extends [:chorale-4 \"1.0.0\"] :between [[:seventh {:free true}]]}]: a rule named again takes its new parameters, [:rule false] removes it, :voice the style of each voice ({:rules [[:leaps {:line :strict}]]}), :weights the soft rules' weights; a style with its name is defined, and may be named from then on. A style says how many parts it writes. :styles lists them (outlet 1). cac judge with a canon's style ([:style :canon-2], or one that extends it): two voices judged by the canon's rules — each voice's line, and what is between them (parallels, dissonances, suspensions, the imitation) —, unit by unit: the reasons (outlet 1, each with its unit and its voice, the dux, the comes or both) and the voices written again with :why on the notes that break a rule (their analysis layer); the dux the voice that enters first (the lower if together, or [:dux :upper]), k and d read from their entries (or [:k -4], [:d 2]), a canon if the comes enters later, free counterpoint if together (or [:imitation 0.6]). cac imitation: a melody in (a tree — its highest voice, the dux, its unit its shortest note), the comes added under it (or over it), as the comes's engine finds it against the dux given (@kairotic/rules's canon.mjs, the style imitation-2): [:k -7] steps away (−7 an octave below, −4 a 5th below, 7 an octave above), [:d 2] units later, [:imitation 1] a canon (0.6 near, 0.3 by motion, 0 free counterpoint), [:species 4], [:invert 12] (the counterpoint must stand inversion at the 12th); in the key of the tree or [:key \"d dorian\"], with its musica ficta; the comes found by the engine, a bang another, :any any, counted (outlet 1). [:voices 3], [:key \"a minor\"], [:temp 1], [:seed 7], [:unit 1], [:staves 2] change it."
+   :usage "cac partimento|judge|imitation [voices 4] [key] [temp 0.5] [seed 1] [unit 0] [staves] [style] [k -7] [d 2] [imitation 1] [species] [invert] ([:dux :upper] for cac judge with a canon's style)"
    :io [1 2]
    :size [190 46]
-   :args [[:op nil] [:voices 4] [:key nil] [:temp 0.5] [:seed 1] [:unit 0] [:staves 4] [:style nil] [:k -7] [:d 2] [:imitation 1] [:species nil] [:invert nil]]
+   :args [[:op nil] [:voices 4] [:key nil] [:temp 0.5] [:seed 1] [:unit 0] [:staves nil] [:style nil] [:k -7] [:d 2] [:imitation 1] [:species nil] [:invert nil]]
 
    ;; ── a task: the kernel over the bass, counted (outside the pure logic) ──
    :tasks {:imitate (fn [{:keys [notes key k d imitation species invert style]} _box]
@@ -245,7 +242,7 @@
                                    {:state (update st :seed #(mod (* (or % 1) 48271) 2147483647))
                                     :show {:main (str "cac imitation · " (band-name (arg :imitation 1)))
                                            :sub (str (or (:count st) "too many to count:") " comes · k " (.-k ob) " · d " (.-d ob) " · " (.. ob -K -tonic) " " (.. ob -K -mode))}
-                                    :out [[1 info] [0 (imitation-tree ob st R)]]}))
+                                    :out (into [[1 info] [0 (imitation-tree ob st R)]] (lens-msg st))}))
                                (= op :judge)
                                (let [u (:u (:bass st)) units (.-units ob) ks (kernel-keys (:n st))
                                      ;; each upper voice, at the start of each unit: the note sounding then
@@ -282,10 +279,11 @@
                                    :else
                                    {:state (update st :seed #(mod (* (or % 1) 48271) 2147483647))
                                     :show (shown ob st)
-                                    :out [[1 (cond-> {:count (or (:count st) "too many to count here") :key (str (.. ob -key -tonic) " " (.. ob -key -mode))
-                                                      :style (style-name ob)}
-                                               (seq (.-unknown ob)) (assoc :unknown (js->clj (.-unknown ob))))]
-                                          [0 (realization ob st (:bass st) R)]]})))))]
+                                    :out (into [[1 (cond-> {:count (or (:count st) "too many to count here") :key (str (.. ob -key -tonic) " " (.. ob -key -mode))
+                                                            :style (style-name ob)}
+                                                     (seq (.-unknown ob)) (assoc :unknown (js->clj (.-unknown ob))))]
+                                                [0 (realization ob st (:bass st) R)]]
+                                               (lens-msg st))})))))]
                 (cond
                   ;; the kernel counted: kept, and the first realization (or the judgement) sent
                   ;; the styles listed (outlet 1)

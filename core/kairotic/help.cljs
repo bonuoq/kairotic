@@ -1043,7 +1043,7 @@ Into a `necklace`'s clock inlet the phase moves its hand there and plays it: the
    {:package "@kairotic/cac" :usage "cac partimento|judge [voices 4] [key] [temp 0.5] [seed 1] [unit 0] [staves 4] [style]"
     :about "**mt changes a tree and does not question it; cac adds to it, or questions it, by the rules of a style.** Its operations take a tree as what is given and look ahead — the kernel of Studies 51–62 (IJzerman's *Harmony, Counterpoint, Partimento*).
 
-**cac partimento** — a bass in, the voices above it out. Send it a tree: its lowest voice is the bass (its notes may carry figures, `:fig \"6/5\"`, and a key of their own, `:local \"G major\"`). A note without figures takes the chord a partimento player would: the Rule of the Octave's where the bass moves by step through it, a 5/3 where it leaps (a 6/3 on ⑦), and at the start and the end. Out comes a tree for a `tree` box: soprano, alto and tenor over the bass (`[:voices 3]` or `2` for fewer), in open score with the tenor in the treble clef an octave down — or, with `[:staves 2]`, in short score (soprano and alto on a treble staff, tenor and bass on a bass staff) — written by the engine — its soft rules prefer steps, the leading tone up, the bass doubled — among the realizations it counts exactly. A bang writes another one, `:any` any valid one, each as likely.
+**cac partimento** — a bass in, the voices above it out. Send it a tree: its lowest voice is the bass (its notes may carry figures, `:fig \"6/5\"`, and a key of their own, `:local \"G major\"`). A note without figures takes the chord a partimento player would: the Rule of the Octave's where the bass moves by step through it, a 5/3 where it leaps (a 6/3 on ⑦), and at the start and the end. Out comes a tree for a `tree` box: soprano, alto and tenor over the bass (`[:voices 3]` or `2` for fewer), written on staves by the tree box's lens (the open score by default, the tenor in the treble clef an octave down; `[:staves 2]` asks the box for the closed score, soprano and alto on a treble staff, tenor and bass on a bass staff) — written by the engine — its soft rules prefer steps, the leading tone up, the bass doubled — among the realizations it counts exactly. A bang writes another one, `:any` any valid one, each as likely.
 
 **Styles.** The rules are a style's: `[:style :chorale-4]` (four parts, the default), `:partimento-2` (three), `:partimento-1` (two), `:modal-4`… — or one written in EDN that extends another and changes what it names:
 
@@ -1060,7 +1060,7 @@ A rule named again takes its new parameters, `[:rule false]` removes it; `:voice
            [:temp "the engine's chance: 0 always its cheapest, higher more free"]
            [:seed "the seed of its chance"]
            [:unit "the beats a chord lasts: 0, the shortest note of the bass"]
-           [:staves "4: open score, a staff for each voice (the tenor in the treble clef an octave down); 2: short score, SA and TB"]
+           [:staves "none: the tree box's lens decides; 4: asks it for the open score (a staff for each voice, the tenor in the treble clef an octave down); 2: for the closed score, SA and TB ([:lens …] after the tree)"]
            [:style "the rules: a style's name (chorale-4, partimento-2, partimento-1, modal-4…); [:style {…}] one in EDN"]]
     :doc "Composition assisted by computer on a tree, beside mt (discussion #323): cac partimento writes the voices above a bass (2–4 parts, by the rules of Studies 51–62, its figures if it has them), counting the realizations; cac judge says whether voices keep the rules, where and why not. What it finds is written as the tree's analysis layer (:fig, :deg, :local), shown in the code window with Analysis."
     :inlets ["a tree (the given: a bass, or voices to judge) · a bang: another realization · :any: any valid one · [:voices 3], [:key \"a minor\"], [:temp 1], [:seed 7], [:unit 2], [:staves 2], [:style …]: done again · :styles: the styles there are"]
@@ -1068,7 +1068,7 @@ A rule named again takes its new parameters, `[:rule false]` removes it; `:voice
     :messages [["bang" "another realization by the engine"] [":any" "any valid one, each as likely"]
                ["[:voices 3]" "three parts (or 2, 4)"] ["[:key \"e\"]" "another key (lower case: minor)"]
                ["[:temp 1]" "more chance in the engine"] ["[:seed 7]" "its chance: the same seed, the same realization"]
-               ["[:staves 2]" "short score: soprano and alto on one staff, tenor and bass on another"]
+               ["[:staves 2]" "the tree box in closed score: soprano and alto on one staff, tenor and bass on another (its lens; the tree holds only the music)"]
                ["[:style :partimento-2]" "another style: its rules, its parts"] ["[:style {:extends :chorale-4 …}]" "a style in EDN, extending another"]
                [":styles" "the styles there are, with their versions (outlet 1)"]]
     :example (lines "(box :b1 \"tree\" 40 30)" "(resize :b1 420 150)"
