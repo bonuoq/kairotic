@@ -484,6 +484,8 @@
         ;; a lens that added voices (an ottava staff's silent one) does not line up with the tree: it is kept whole
         added? (and order (not (every? some? order)))
         order (when-not added? order)
+        ;; the open score, in the tree's own order: nothing to say about the lens (the MEI as without one)
+        order (when-not (and order (= order (vec (range (count order)))) (= (lens/spec lens-spec) [:open {}])) order)
         lens-keys [:cross]
         {:keys [mei]} (mt/->mei tree "k-")
         doc (.parseFromString (js/DOMParser.) mei "application/xml")
