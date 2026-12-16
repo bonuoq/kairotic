@@ -14,6 +14,11 @@
   Study 83 wrote by hand (judged under 0.6 a major 2nd up: once more at ♩ = 46), and `fromExercise` of it is Study 83's
   plan exactly. Study 83's `:choose` is Study 80's chooser itself (`choose.mjs`), no longer a copy.
 
+- **Study 76: `tools/metric-gravity.mjs`** (#353). The harmony against the metre, ours against Bach's, at the quarters,
+  by strong and weak beats (phrases.json's `strong`): how often the chord changes and the bass moves, root-position
+  tonics and dominants, 6/4s, 7ths or 2nds over the bass; under a repeated soprano note and over a repeated bass note,
+  how often the chord changes; the bass's octave leaps, where they land and whether the chord is kept; and the bass's
+  falling runs by step, with the share of their notes over a 6 chord.
 - **Study 63 · `diminish`: suspensions (`SUSPEND`, step 4; #353)**. A voice that comes down by step onto its quarter's
   note may hold the note before over the beat for an eighth (tied or struck again, as Bach by voice and beat),
   dissonant there (a 2nd, 7th or 9th with a voice, a 4th over the bass), and resolve onto its note on the eighth after:
