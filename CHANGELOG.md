@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Study 71: `deck-sc.json`, the suspensions and the cadence table against main; Study 76: `weak-dissonance.mjs`**
+  (#353). `eighthsOf` takes `suspend`: diminish's suspensions (#639), its own when not given. `deck-weights.mjs` adds
+  two features. `suspensions` sets SUSPEND to 0 on the other side, so only the eighths differ and the same randomness
+  is drawn. `cad3` takes the other side from a worktree of the structural thread's `cadence-three` branch (`CAD3_TREE`)
+  with `cad3` 0.7. `deck-sc.json` (seed 639) has 8 pairs of each and a kernel test; the page's reveal names "the other
+  side". `dropped-sevenths.mjs` says where a held 7th that no inner voice could keep was prepared. `weak-dissonance.mjs`
+  classes the 7ths and 2nds over the bass on the beats by metric place: passing, neighbour, suspension, prepared, other;
+  over a held, stepping or leaping bass.
 - **Study 76: `tools/metric-gravity.mjs`** (#353). The harmony against the metre, ours against Bach's, at the quarters,
   by strong and weak beats (phrases.json's `strong`): how often the chord changes and the bass moves, root-position
   tonics and dominants, 6/4s, 7ths or 2nds over the bass; under a repeated soprano note and over a repeated bass note,
