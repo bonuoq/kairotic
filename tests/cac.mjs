@@ -65,7 +65,9 @@ export async function cac(page, check) {
   check("... and by tstamp: the 6/5 on the note at beat 3", ts === '[["c3" nil] ["f3" "6/5"]]', ts);
   await cljs(page, `(send! ${cb} [:staves 2])`);
   const two = await until(page, `(vec (map second (re-seq #"<staffDef[^>]*label=\\"([^\\"]*)\\"" (mei ${out}))))`, (x) => x === '["S A" "T B"]', 30000);
-  check("[:staves 2]: short score, soprano and alto on one staff, tenor and bass on another", two === '["S A" "T B"]', two);
+  const how = await cljs(page, `[(lens ${out}) (boolean (some (fn [v] (or (:staff (second v)) (:clef (second v)))) (filter (fn [x] (and (vector? x) (= :voice (first x)))) (tree-seq vector? seq (tree-data ${out})))))]`);
+  check("[:staves 2]: short score, soprano and alto on one staff, tenor and bass on another — the tree box's lens, the tree only music",
+        two === '["S A" "T B"]' && how === "[[:closed {}] false]", two + " " + how);
   await cljs(page, `(send! ${cb} [:staves 4])`);
   await until(page, `(count (re-seq #"<staffDef" (mei ${out})))`, (x) => x === "4", 30000);
   // a lens (#380): the same tree in closed score in this box's score, the tree itself unchanged; the work keeps it

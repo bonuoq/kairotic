@@ -10,6 +10,12 @@
   (`versus-beats.mjs`), the passing 7ths go from 5.9 to 8.4 a 100 quarters (his 7.6), while "reached by step, left up
   by step" grows from 0.8 to 1.1 (his 0.3). `deck-weights.mjs` has a `passing` feature (the other side with weakPass
   −1, a style registered for the draw); `deck-passing.json` (seed 645) has 8 pairs, a page option and a kernel test.
+- **cac writes only music; how it is written on staves is the tree box's lens** (discussion #380, the migration;
+  `@kairotic/cac` 0.17.0). `cac partimento` and `cac imitation` no longer put `:staff` or `:clef` on their voices:
+  the tree box's lens writes them — the open score by default, which now gives a voice named tenor the treble clef an
+  octave down wherever its notes sit on it, as a choir's score does. `[:staves 2]` sends `[:lens :closed]` after the
+  tree (and `[:staves 4]` `[:lens :open]`); without it, the box keeps the lens it has. A tree box takes `[:lens …]` on
+  its inlet, as `(lens :bN …)`. Older trees that carry `:staff` or `:clef` are still read as hints.
 - **Study 71: `deck-sc.json`, the suspensions and the cadence table against main; Study 76: `weak-dissonance.mjs`**
   (#353). `eighthsOf` takes `suspend`: diminish's suspensions (#639), its own when not given. `deck-weights.mjs` adds
   two features. `suspensions` sets SUSPEND to 0 on the other side, so only the eighths differ and the same randomness
