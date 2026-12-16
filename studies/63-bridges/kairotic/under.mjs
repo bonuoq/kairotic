@@ -325,7 +325,7 @@ export function cadence3Coster(table, soprano, key) {
 export function underBridge({ soprano, key, strong = [], fermata = null, costs = null, continuo = null, weights = {}, variant = "all", temp = 1, min = 3, range = UNDER_RANGE, keysAt = null, bassAt = null, meter = null, learn = false, outer = undefined }) {
   const V = typeof variant === "string" ? UNDER_VARIANTS.find((v) => v.name === variant) || UNDER_VARIANTS[0] : variant;
   const W = { chord: 0.7, vertical: 0.5, motion: 0.5, move: 1.2, held: 1, end: 1, endChord: 1, keys: 1, start: 1, functions: 3, sameChord: 0.7, leading: 2, economy: 1,
-              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, beat: 1, follow: 0, endCue: 2, cadenceTable: 0, cad3: 0, mstep: 0, third: 0, wide: 0, par36: 0, sevHeld: 0, sevStepW: 0, sevStepS: 0, sevFree: 0, sevSopRes: 0, sevSopFree: 0, tilt: 0, shapeTop: 0, shapeLate: 0, shapeFall: 0, shapeOnward: 0, shapeBack: 0, shapeK: 1, height0: 0, height1: 0, height2: 0, height3: 0, height4: 0, height5: 0, height6: 0, ...weights };
+              position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, beat: 1, follow: 0, endCue: 2, cadenceTable: 0, cad3: 0, rootTDS: 0, rootTDW: 0, repS: 0, repW: 0, chgS: 0, chgW: 0, chgSopRepW: 0, octS: 0, octW: 0, mstep: 0, third: 0, wide: 0, par36: 0, sevHeld: 0, sevStepW: 0, sevStepS: 0, sevFree: 0, sevSopRes: 0, sevSopFree: 0, tilt: 0, shapeTop: 0, shapeLate: 0, shapeFall: 0, shapeOnward: 0, shapeBack: 0, shapeK: 1, height0: 0, height1: 0, height2: 0, height3: 0, height4: 0, height5: 0, height6: 0, ...weights };
   if (V.functions === 0) { W.functions = 0; W.resolve = 0; }
   if (V.economy === 0) W.economy = 0;
   const tables = costs || UNDER_TABLES;
@@ -402,6 +402,7 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
   let REC = null;
   const SEV = learn || !!(W.sevHeld || W.sevStepW || W.sevStepS || W.sevFree || W.sevSopRes || W.sevSopFree);
   const HEIGHT = learn || [0, 1, 2, 3, 4, 5, 6].some((i) => W["height" + i]);
+  const METRE = learn || W.rootTDS || W.rootTDW || W.repS || W.repW || W.chgS || W.chgW || W.chgSopRepW || W.octS || W.octW;
   const TILT = learn || W.tilt, SHAPE = !!(W.shapeTop || W.shapeLate || W.shapeFall || W.shapeOnward || W.shapeBack);
   const ac = (k, f) => { if (REC) REC[k] = (REC[k] || 0) + f; return W[k] * f; };
   const fer = Array.from({ length: n }, (_, t) => (fermata ? !!fermata[t] : t === n - 1));
@@ -485,6 +486,8 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
           if (dis) u += ac("dissonance", dis.cost);
           // (step 2: the bass's height by band, as often as Bach puts it there)
           if (HEIGHT) u += ac("height" + heightBand(b), 1);
+          // (steps 2–3, the metre: root-position I and V by the beat they fall on — #353, his 31 / 28 % strong / weak)
+          if (METRE && (ch.figure === "5/3" || ch.figure === "7") && [0, 7].includes(mod(ch.root - tonicPc(KEYS[ki].key), 12))) u += ac(strong[t] ? "rootTDS" : "rootTDW", 1);
           // (step 2: the bass's height by where it is in the phrase — in octaves above C3, counted +1 in the first two thirds
           // and −2 in the last, so the phrase's mean is left to the bands — as Bach's comes down to the cadence: 2.3
           // semitones under its phrase's mean in the last third, ours level without it)
@@ -588,6 +591,12 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
     // it (held the baseline); the bass moving with
     // the soprano in parallel 3rds, 6ths or 10ths. As features of their own, learnt weights bring their rates to Bach's)
     if (ad > 4) c += ac("wide", 1); else if (ad >= 3) c += ac("third", 1); else if (ad >= 1) c += ac("mstep", 1);
+    // (the metre, by the beat a quarter falls on: the bass repeating its note, the chord changing — and changing under
+    // a repeated soprano note on a weak beat —, the bass's octave leap landing; #353, his harmonic rhythm against ours)
+    if (METRE) { const bt = strong[t] ? "S" : "W", chg = !(a.ch.root === z.ch.root && a.ch.kind === z.ch.kind && a.ki === z.ki);
+      if (d === 0) c += ac("rep" + bt, 1);
+      if (chg) { c += ac("chg" + bt, 1); if (s === s0 && bt === "W") c += ac("chgSopRepW", 1); }
+      if (ad === 12) c += ac("oct" + bt, 1); }
     if (ds && db && ds === db) { const i0 = mod(s0 - a.b, 12), i1 = mod(s - z.b, 12), imp = (i) => i === 3 || i === 4 || i === 8 || i === 9;
       if (imp(i0) && imp(i1) && Math.abs(i0 - i1) <= 1) c += ac("par36", 1); }
     if (W.follow && Cm.follow && s !== s0) { const f = Cm.follow[Math.max(-7, Math.min(7, s - s0))]; if (f) c += ac("follow", f(Math.max(-12, Math.min(12, d)))); }
