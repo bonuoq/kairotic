@@ -60,6 +60,11 @@
   randomness (6 of 6 phrases checked against a worktree). `deck-shape.json` (seed 634): 24 pairs, the bass changed in
   each, on the page's deck menu (heard whole or the bass alone by the voice choice), with a kernel test.
   `dropped-sevenths.mjs` no longer fails where a phrase's voices fail (its probe got no voices).
+- **Study 82 · Cante: the final read four ways** (#617). Each card keeps four readings of its final: the last note
+  (Bartók's rule, still the default), the last note at least `:min-dur` long, the pitch class most lines end on, and
+  the one sounding longest; `:from` picks one and `:fix` sets a cante's final by ear. On the 20 cantes the four agree
+  in 12; the page and `cards.mjs` mark the other 8 for listening.
+
 - **Study 76: `tools/cadence-approach.mjs`** (#353). The approach to the final cadence, ours against Bach's: in the
   three quarters before the final chord, the alto's, tenor's and bass's chromatic notes and chromatic steps, augmented
   2nds, tritone leaps and leaps of a 5th or more, a lower voice held over the V outside its triad, eighths (alone and

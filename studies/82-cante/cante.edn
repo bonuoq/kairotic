@@ -10,10 +10,19 @@
                             ; 6–21 lines a cante in cante2midi; 1.5 gives 4–12)
         :min-notes 3}       ; a shorter line joins the next one (a stray sound, a breath in a melisma)
 
- ;; the final: the pitch class of the last note, the common tone every cante is brought to, as in Bartók's system;
- ;; put in the octave where that pitch class sounds longest (:longest), or left where the last note is (:last).
+ ;; the final: the common tone every cante is brought to, as in Bartók's system. Read four ways, all kept on the card:
+ ;;   :last    the last note (Bartók's rule)
+ ;;   :long    the last note at least :min-dur long (with guitar, a voice often stops on a short b2 or 7 and leaves
+ ;;            the close to the guitar)
+ ;;   :ending  the pitch class most lines end on
+ ;;   :held    the pitch class sounding longest
+ ;; :from picks the one used; :fix sets a cante's final by ear, by the number its id starts with ({"10" "F"}).
+ ;; Put in the octave where that pitch class sounds longest (:longest), or nearest the last note (:last).
  ;; Line endings below the final are real (Bartók marks them too): heights are counted from that octave
- :final {:octave :longest}
+ :final {:from :last
+         :min-dur 0.8
+         :octave :longest
+         :fix {}}
 
  ;; the names of the heights above the final, read in the mode of E (E = 1): F is b2, G b3, G# 3
  :degrees ["1" "b2" "2" "b3" "3" "4" "#4" "5" "b6" "6" "b7" "7"]
