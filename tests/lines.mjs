@@ -109,6 +109,12 @@ export async function lines(page, check) {
   check("... without its audio boxes: only the line that plays sounds", (await cljs(page, `(contains? (:boxes (eng/flat (engine-patch))) (fid ${osc}))`)) === "false");
   await cljs(page, "(send! :b1 :bang)");
   check("messages on the tab on screen still travel (without ▶ of their own)", (await until(page, "(second (last-shown :b2))", "3")) === "3", await cljs(page, "(last-shown :b2)"));
+  // a message sent at once after changing tabs: what it shows is not taken by the trees sent a moment later
+  await cljs(page, '(go-line "main")');
+  await page.waitForTimeout(150);
+  await cljs(page, '(do (go-line "étude") (send! :b1 :bang))');
+  await page.waitForTimeout(200);
+  check("... also one sent at once after changing tabs", (await cljs(page, "(second (last-shown :b2))")) === "3", await cljs(page, "(last-shown :b2)"));
   check("... and the engine still plays the other line", (await cljs(page, "(playing-line)")) === '"main"');
   await cljs(page, "(play)");
   const now = await cljs(page, "[(line-name (playing-line)) (playing-elsewhere?) (fid :b2)]");

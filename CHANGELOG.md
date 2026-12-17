@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **A message sent right after changing tabs keeps what it shows.** While another line plays, the boxes of the tab on
+  screen come into the engine under their line's prefix; they were emptied when the trees were sent, 30 ms after the
+  change, so a message sent in between lost what it showed. They are emptied at the change itself (`forget-entering!`).
+  It was also why `tests/lines.mjs` failed on the faster runners; a check sends the message in the same turn as the
+  change.
+
 ## 0.3.0-alpha — 2026-12-17
 
 The second alpha. Since 0.2.0-alpha the work has gone four ways: the repository was opened to the community, the patch

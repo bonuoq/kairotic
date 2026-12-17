@@ -240,6 +240,18 @@
     (let [more (into acc (keep (fn [[a _ b _]] (when (acc b) a)) lines))]
       (if (= (count more) (count acc)) acc (recur more)))))
 
+(defn forget-entering!
+  "The boxes that are in the engine's patch new, or with another text, since the trees were last sent, start
+   empty now, and are marked as forgotten: emit-trees! runs a moment later (schedule-emit!, 30 ms), and would
+   otherwise take with it what they showed and held in between — a message sent right after changing tabs
+   while another line plays, whose boxes come into the engine under their line's prefix (#117)."
+  []
+  (let [old (second @sent-shape)]
+    (doseq [[f b] (:boxes (eng/flat (engine-patch)))
+            :when (and (not= (:text b) (get old f)) (not (contains? @forgotten-now f)))]
+      (eng/forget! f)
+      (swap! forgotten-now conj f))))
+
 (defn emit-trees!
   "Every tree box sends its tree when it changed. When the patch changed (a new line, a box new or with a
    new text), a tree goes again only toward what needs it: along its lines that lead to one of those
