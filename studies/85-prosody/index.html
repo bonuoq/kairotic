@@ -1,0 +1,388 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Kairotic Study 85 · prosody</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Study 85 · prosody: a sung text's accent and the metre's weight in one view, the clashes marked in every view. */
+:root { --paper: #eef1f4; --sheet: #f8f9fb; --ink: #1b2430; --ink-soft: #5a6676; --rule: #c3ccd6; --box: #fff;
+        --accent: #2f55d4; --error: #b42318; --ok: #1a7f37; --sel: #f5b301;
+        --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+        --f-code: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #12161c; --sheet: #171c23; --ink: #e3e8ee; --ink-soft: #95a1b0; --rule: #333c48; --box: #1e252e;
+          --accent: #7d9bff; --error: #ff8a80; --ok: #6fdd8b; --sel: #ffd34d; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--f-ui); }
+header, main { max-width: 1280px; margin: 0 auto; padding: 16px 20px; }
+header h1 { margin: 0; font-size: 20px; }
+header p { margin: 6px 0 0; color: var(--ink-soft); max-width: 90ch; }
+section { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; min-width: 0; margin-bottom: 16px; }
+h2 { margin: 0 0 8px; font-size: 15px; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; }
+select, button, input { font: inherit; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 900px) { .row { grid-template-columns: 1fr; } }
+.key { color: var(--ink-soft); font-size: 13px; }
+#score svg { max-width: 100%; height: auto; }
+#score .clash, #score .clash * { fill: var(--error); color: var(--error); }
+#score .sel, #score .sel * { fill: var(--sel); color: var(--sel); }
+#score g.note, #score g.chord { cursor: pointer; }
+#grid { overflow-x: auto; }
+#grid svg text { font: 12px var(--f-ui); fill: var(--ink); }
+#grid svg .soft { fill: var(--ink-soft); font-size: 10px; }
+#grid .col { cursor: pointer; }
+#code { font: 12px/1.6 var(--f-code); white-space: pre-wrap; background: var(--box); border: 1px solid var(--rule); border-radius: 4px; padding: 8px; max-height: 40vh; overflow: auto; }
+#code span.n { cursor: pointer; border-radius: 3px; }
+#code span.n.syl { text-decoration: underline dotted var(--ink-soft); }
+#code span.n.clash { color: var(--error); }
+#code span.n.sel { background: var(--sel); color: #000; }
+#claims { font-size: 13px; }
+#claims li { cursor: pointer; margin-bottom: 4px; }
+#claims li.sel { background: color-mix(in srgb, var(--sel) 35%, transparent); }
+#claims code { font: 12px var(--f-code); color: var(--ink-soft); }
+.weights label { display: inline-flex; gap: 6px; align-items: center; margin-right: 14px; font: 13px var(--f-code); }
+.weights input[type=range] { width: 90px; }
+#status { font-size: 13px; color: var(--ink-soft); }
+</style>
+<header>
+  <h1>Kairotic Study 85 · prosody — the text's accent and the metre's weight, in one view</h1>
+  <p>A sung text and its metre, side by side: under each syllable, <b>how prominent the text makes it</b> (its class of
+  accent, weighed as its language says) and <b>how strong its place in the bar is</b> (Lerdahl's dots: its metric
+  level). Where they disagree — a syllable more prominent than the one beside it, on a weaker place — the clash is
+  marked <b>in every view at once</b>: the score, the grid, the tree's code and the list of claims, each with the rule
+  that found it and why. Select a syllable anywhere and it is marked everywhere. The weights move, and the clashes
+  are judged again while they move. Bach's chorales (the words he set), Bashō's haiku and Odyssey 1.1.</p>
+</header>
+<main>
+  <section>
+    <div class="bar">
+      <label>Text <select id="source">
+        <option value="chorale">a chorale phrase (Bach)</option>
+        <option value="haiku">Bashō's haiku (Japanese, Bekku's slots)</option>
+        <option value="odyssey">Odyssey 1.1 (Greek, hexameter)</option>
+      </select></label>
+      <label id="phrase-box">phrase <input id="phrase" list="phrases" value="chor001-1" size="12"><datalist id="phrases"></datalist></label>
+      <label>verse <select id="verse"><option value="0">1</option></select></label>
+      <span id="status">Loading…</span>
+    </div>
+    <div id="title" class="key"></div>
+  </section>
+  <section>
+    <h2>The score</h2>
+    <div id="score" class="key">Engraving…</div>
+  </section>
+  <section>
+    <h2>Accent and metre</h2>
+    <div id="grid"></div>
+    <p class="key">Top: how prominent the text makes each syllable (the language's weight for its class). Bottom: the metre's
+      dots, one more for each level its place stands above the weakest (a downbeat has the most). Red: a clash.</p>
+  </section>
+  <div class="row">
+    <section>
+      <h2>The claims, with their rule</h2>
+      <div id="rules" class="bar"></div>
+      <ol id="claims"></ol>
+    </section>
+    <section>
+      <h2>How much each class weighs (<code>prosody.edn</code>)</h2>
+      <div id="weights" class="weights"></div>
+      <p class="key">The language's, not the tree's: the tree keeps the class (<code>:accent :S</code>). These are proposals,
+        to be decided (#536). A class with no weight is not judged.</p>
+    </section>
+  </div>
+  <section>
+    <h2>The tree</h2>
+    <div id="code"></div>
+    <p class="key">As <code>mt/sung-syllables</code> reads it (with its meters, explicit and expanded): the paths the claims and
+      the selection use. A syllable's note is underlined.</p>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/scittle@0.7.30/dist/scittle.js" type="application/javascript"></script>
+<script>
+// The modules of the app the study stands on (kairotic.mt and what it needs), the chorales' data and the tools that
+// make a tree of them (studies/_shared/chorales), Study 77's prosody engine, then the page. The app's modules are at
+// ../../core/kairotic/ in the repository and at ../../kairotic/ on Pages.
+window.kairoticVerovio = window.kairoticVerovio || new Promise(function (resolve, reject) {
+  var s = document.createElement("script");
+  s.src = "https://cdn.jsdelivr.net/npm/verovio@5.7.0/dist/verovio-toolkit-wasm.js";
+  s.onload = function () {
+    try {
+      var m = verovio.module;
+      if (m.calledRun) { resolve(new verovio.toolkit()); }
+      else { m.onRuntimeInitialized = function () { resolve(new verovio.toolkit()); }; }
+    } catch (e) { reject(e); }
+  };
+  s.onerror = function () { reject(new Error("Could not download Verovio")); };
+  document.head.appendChild(s);
+});
+window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, files) {
+  for (var i = 0; i < files.length; i++) {
+    var f = files[i], text = null;
+    for (var j = 0; j < bases.length && text === null; j++) {
+      var r = await fetch(bases[j] + f, { cache: "no-cache" }).catch(function () { return null; });
+      if (r && r.ok) text = await r.text();
+    }
+    if (text === null) throw new Error("could not read " + f);
+    try { scittle.core.eval_string(text); } catch (e) { throw new Error(f + ": " + (e.message || e)); }
+  }
+};
+window.addEventListener("DOMContentLoaded", async function () {
+  function show(e) { var st = document.getElementById("status"); st.textContent = "Error: " + ((e && e.message) || e); st.style.color = "var(--error)"; console.error(e); }
+  try {
+    const [sung, lang, pros, rhythm, aoidos] = await Promise.all([
+      import("../_shared/chorales/tools/sung.mjs"), import("../77-haiku/kairotic/language.mjs"),
+      import("../77-haiku/kairotic/prosody.mjs"), import("../77-haiku/kairotic/rhythm.mjs"), import("../74-aoidos/kairotic/aoidos.mjs")]);
+    const json = async (u) => (await fetch(u)).json();
+    const [P, L, J, G, weights] = await Promise.all([
+      json("../_shared/chorales/phrases.json"), json("../_shared/chorales/lyrics.json"),
+      lang.loadLanguage(lang.languageUrl("ja")).then(pros.prosodyOf), lang.loadLanguage(lang.languageUrl("grc")).then(pros.prosodyOf),
+      fetch("prosody.edn").then((r) => r.text())]);
+    const byId = new Map(P.phrases.map((p) => [p.id, p]));
+    window.kairoticProsody = {
+      weights,
+      ids: Object.keys(L.phrases),
+      titleOf: (id) => { const p = byId.get(id); return p ? `${p.title} (${p.bwv}), phrase ${id.split("-")[1]} · ${p.meter}` : ""; },
+      chorale: (id) => (byId.get(id) && L.phrases[id] ? sung.sungTree(byId.get(id), L.phrases[id]).edn : null),
+      haiku: () => rhythm.rhythmOf(J, "furu ike ya / kawazu tobikomu / mizu no oto", { metre: "bekku" }).edn,
+      odyssey: () => rhythm.rhythmOf(G, aoidos.TEXTS.odyssey.text, { metre: "hexameter" }).edn,
+    };
+    await window.kairoticLoadCljs(["../../core/kairotic/", "../../kairotic/"], ["score.cljs", "canvas.cljs", "spell.cljs", "mt.cljs"]);
+    scittle.core.eval_string(document.getElementById("page-cljs").textContent);
+  } catch (e) { show(e); }
+});
+</script>
+
+<script type="application/x-kairotic" id="page-cljs">
+(ns prosody-page (:require [clojure.string :as str] [clojure.edn :as edn] [kairotic.mt :as mt]))
+
+;; Kairotic · Study 85 · prosody: the page. One state, every view drawn from it: the tree, the verse, the weights, the
+;; rules switched on, the selection (a path in the tree, as mt/sung-syllables gives it). Selecting in any view sets
+;; the path; every view marks it.
+
+(def K (.-kairoticProsody js/window))
+(defn $ [id] (.getElementById js/document id))
+(def langs (edn/read-string (.-weights K)))
+
+(defonce state (atom {:source "chorale" :phrase "chor001-1" :verse 0 :sel nil
+                      :weights (into {} (map (fn [[l v]] [l (:prominence v)])) langs)
+                      :rules (set (keys mt/prosody-rules))}))
+
+(defn tree-of [{:keys [source phrase]}]
+  (some-> (case source
+            "chorale" (.chorale K phrase)
+            "haiku" (.haiku K)
+            "odyssey" (.odyssey K))
+          edn/read-string))
+
+(defn lang-of [tree] (keyword (or (:lang (mt/attrs tree)) "de")))
+
+;; ── what the views share: the syllables, the claims, where each sounds ──
+
+(defn measure-starts
+  "{bar-index start-in-beats} of the measures of the first voice, as sung-syllables counts them."
+  [t]
+  (let [x (mt/with-meters (mt/explicit (mt/expand t)))
+        ms (filter (fn [n] (and (mt/node? n) (= :measure (mt/tag n)))) (tree-seq mt/node? mt/kids x))]
+    (into {} (map-indexed vector (reductions + 0 (map mt/duration ms))))))
+
+(defn analysis [st]
+  (let [t (tree-of st)]
+    (when t
+      (let [l (lang-of t)
+            prom (get-in st [:weights l])
+            ss (mt/sung-syllables t)
+            starts (measure-starts t)
+            ss (mapv (fn [s] (assoc s :t (+ (get starts (:bar s) 0) (:pos s)))) ss)
+            cs (mt/prosody-claims t prom (filter (:rules st) (keys mt/prosody-rules)))
+            verses (inc (reduce max 0 (map :verse ss)))]
+        {:tree t :lang l :prom prom :syls ss :claims cs :verses verses
+         :clash-at (set (map :at (filter #(= (:verse %) (:verse st)) cs)))}))))
+
+(defonce cache (atom nil))
+(defn A [] (let [st @state k (select-keys st [:source :phrase :verse :weights :rules])]
+             (if (= k (:k @cache)) (:a @cache) (let [a (analysis st)] (reset! cache {:k k :a a}) a))))
+
+(defn select! [path] (swap! state assoc :sel path))
+
+;; ── the score: Verovio's engraving of the tree; a syllable's note found by its time ──
+
+(defonce engraved (atom nil))
+
+(defn mark-score! [a st]
+  (when-let [{:keys [pieces]} @engraved]
+    (let [root ($ "score")
+          by-t (group-by :t pieces)
+          ids-at (fn [t] (map :id (get by-t t)))]
+      (doseq [el (array-seq (.querySelectorAll root ".clash, .sel"))] (.remove (.-classList el) "clash" "sel"))
+      (doseq [s (:syls a) :when (= (:verse s) (:verse st))
+              id (ids-at (:t s))
+              :let [el (.querySelector root (str "#" id))]
+              :when el]
+        (when ((:clash-at a) (:path s)) (.add (.-classList el) "clash"))
+        (when (= (:sel st) (:path s)) (.add (.-classList el) "sel"))))))
+
+(defn engrave! [a]
+  (-> (.-kairoticVerovio js/window)
+      (.then (fn [tk]
+               (let [{:keys [mei pieces]} (mt/->mei (:tree a) "k-")]
+                 (.setOptions tk (clj->js {:scale 40 :pageWidth 2400 :adjustPageHeight true :breaks "auto" :header "none" :footer "none"}))
+                 (.loadData tk mei)
+                 (set! (.-innerHTML ($ "score")) (.renderToSVG tk 1))
+                 (reset! engraved {:pieces pieces})
+                 ;; a note clicked: the syllable sung on it, if any (by time)
+                 (doseq [s (:syls a) :when (zero? (:verse s))
+                         p pieces :when (== (:t p) (:t s))
+                         :let [el (.querySelector ($ "score") (str "#" (:id p)))] :when el]
+                   (.addEventListener el "click" (fn [e] (.stopPropagation e) (select! (:path s)))))
+                 (mark-score! a @state))))
+      (.catch (fn [e] (set! (.-textContent ($ "score")) (str "The score could not be engraved: " (.-message e)))))))
+
+;; ── the grid: the text's prominence above, the metre's dots below, a column a syllable ──
+
+(defn grid-svg [a st]
+  (let [ss (filterv #(= (:verse %) (:verse st)) (:syls a))
+        prom (:prom a)
+        top (max 1 (reduce max 0 (keep (fn [s] (get prom (:accent s))) ss)))
+        deepest (reduce max 0 (map :level ss))
+        w 46 h 200 x0 10
+        dots (fn [s] (- (inc (min deepest 4)) (min (:level s) 4)))]
+    (str "<svg xmlns='http://www.w3.org/2000/svg' width='" (+ (* 2 x0) (* w (count ss))) "' height='" h "'>"
+         (apply str
+                (map-indexed
+                 (fn [i s]
+                   (let [x (+ x0 (* i w)) cx (+ x (/ w 2))
+                         p (get prom (:accent s))
+                         clash ((:clash-at a) (:path s))
+                         sel (= (:sel st) (:path s))
+                         colour (if clash "var(--error)" "var(--accent)")
+                         bh (if p (* 60 (/ p top)) 0)]
+                     (str "<g class='col' data-path='" (pr-str (:path s)) "'>"
+                          (when sel (str "<rect x='" (+ x 2) "' y='2' width='" (- w 4) "' height='" (- h 4) "' rx='4' fill='none' stroke='var(--sel)' stroke-width='3'/>"))
+                          "<rect x='" x "' y='0' width='" w "' height='" h "' fill='transparent'/>"
+                          ;; the text's prominence: a bar, its class under it
+                          (if p
+                            (str "<rect x='" (- cx 8) "' y='" (- 72 bh) "' width='16' height='" (max 2 bh) "' fill='" colour "'/>")
+                            (str "<text x='" cx "' y='70' text-anchor='middle' class='soft'>·</text>"))
+                          "<text x='" cx "' y='88' text-anchor='middle' class='soft'>" (some-> (:accent s) name) "</text>"
+                          "<text x='" cx "' y='108' text-anchor='middle'" (when clash " style='fill:var(--error);font-weight:600'") ">" (:syl s) "</text>"
+                          ;; the metre: Lerdahl's dots, the strongest place the most
+                          (apply str (for [k (range (dots s))]
+                                       (str "<circle cx='" cx "' cy='" (+ 124 (* k 12)) "' r='3.5' fill='var(--ink)'/>")))
+                          (when (:lend s) (str "<text x='" (+ x w -4) "' y='108' text-anchor='end' class='soft'>‖</text>"))
+                          "</g>")))
+                 ss))
+         "</svg>")))
+
+;; ── the tree's code: each note a span with its path ──
+
+(defn code-html [a st]
+  (let [x (mt/with-meters (mt/explicit (mt/expand (:tree a))))
+        syl-paths (set (map :path (filter #(= (:verse %) (:verse st)) (:syls a))))
+        esc (fn [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;")))
+        leaf (fn [n path]
+               (str "<span class='n" (when (syl-paths path) " syl") (when ((:clash-at a) path) " clash")
+                    (when (= (:sel st) path) " sel") "' data-path='" (pr-str path) "'>" (esc (pr-str n)) "</span>"))
+        go (fn go [n path depth]
+             (cond (not (mt/node? n)) (esc (pr-str n))
+                   (#{:note :chord :rest} (mt/tag n)) (leaf n path)
+                   :else (str "[" (pr-str (mt/tag n)) (when (seq (mt/attrs n)) (str " " (esc (pr-str (mt/attrs n)))))
+                              (apply str (map-indexed (fn [i k] (str (if (= :measure (mt/tag n)) " " (str "\n" (apply str (repeat (inc depth) "  "))))
+                                                                     (go k (conj path i) (inc depth))))
+                                                      (mt/kids n)))
+                              "]")))]
+    (go x [] 0)))
+
+;; ── the claims and the rules ──
+
+(defn claims-html [a st]
+  (let [cs (filter #(= (:verse %) (:verse st)) (:claims a))]
+    (if (empty? cs)
+      "<li class='key'>No clash: the text and the metre agree, by the rules switched on.</li>"
+      (apply str (for [c cs]
+                   (str "<li data-path='" (pr-str (:at c)) "'" (when (= (:sel st) (:at c)) " class='sel'") ">"
+                        (:why c) " <code>" (pr-str (:rule c)) " at " (pr-str (:at c)) "</code></li>"))))))
+
+(defn rules-html [st]
+  (apply str (for [[id r] mt/prosody-rules]
+               (str "<label title='" (:doc r) "'><input type='checkbox' data-rule='" (name id) "'"
+                    (when ((:rules st) id) " checked") "> <code>" (pr-str id) "</code></label> <span class='key'>" (:doc r) "</span>"))))
+
+(defn weights-html [a st]
+  (let [l (:lang a) prom (get-in st [:weights l])]
+    (str "<div class='key'>" (get-in langs [l :name] (name l)) "</div>"
+         (apply str (for [[c v] (sort-by (comp - val) prom)]
+                      (str "<label>" (name c) " <input type='range' min='0' max='4' step='0.5' value='" v "' data-class='" (name c) "'>"
+                           " <span>" v "</span></label>"))))))
+
+;; ── drawing: everything from the state ──
+
+(defn draw! []
+  (let [st @state a (A)]
+    (if-not a
+      (set! (.-textContent ($ "status")) (str "No words for " (:phrase st) "."))
+      (do
+        (set! (.-textContent ($ "status"))
+              (let [n (count (filter #(= (:verse %) (:verse st)) (:claims a)))]
+                (str (count (filter #(= (:verse %) (:verse st)) (:syls a))) " syllables, " n (if (= n 1) " clash" " clashes"))))
+        (set! (.. ($ "phrase-box") -style -display) (if (= "chorale" (:source st)) "" "none"))
+        (set! (.-textContent ($ "title")) (case (:source st) "chorale" (.titleOf K (:phrase st)) "haiku" "furu ike ya / kawazu tobikomu / mizu no oto — Bashō" "Odyssey 1.1"))
+        (let [vs ($ "verse")]
+          (when (not= (.-length (.-options vs)) (:verses a))
+            (set! (.-innerHTML vs) (apply str (for [k (range (:verses a))] (str "<option value='" k "'>" (inc k) "</option>"))))))
+        (set! (.-value ($ "verse")) (str (:verse st)))
+        (set! (.-innerHTML ($ "grid")) (grid-svg a st))
+        (set! (.-innerHTML ($ "code")) (code-html a st))
+        (set! (.-innerHTML ($ "claims")) (claims-html a st))
+        (set! (.-innerHTML ($ "rules")) (rules-html st))
+        (let [wd ($ "weights") focused (.-activeElement js/document)]
+          ;; (the sliders kept while one is dragged: only their numbers change)
+          (if (and focused (.contains wd focused))
+            (doseq [el (array-seq (.querySelectorAll wd "input"))]
+              (set! (.-textContent (.-nextElementSibling el)) (.-value el)))
+            (set! (.-innerHTML wd) (weights-html a st))))
+        (mark-score! a st)))))
+
+(defn reload! []
+  (reset! engraved nil)
+  (set! (.-innerHTML ($ "score")) "Engraving…")
+  (swap! state assoc :sel nil :verse 0)
+  (draw!)
+  (when-let [a (A)] (engrave! a)))
+
+(add-watch state :draw (fn [_ _ o n]
+                         (when (not= (select-keys o [:source :phrase]) (select-keys n [:source :phrase])) (reload!))
+                         (when (not= o n) (draw!))))
+
+;; ── the controls ──
+
+(defn path-of [el] (some-> el (.closest "[data-path]") (.getAttribute "data-path") edn/read-string))
+
+(doseq [id ["grid" "code" "claims"]]
+  (.addEventListener ($ id) "click" (fn [e] (when-let [p (path-of (.-target e))] (select! (if (= p (:sel @state)) nil p))))))
+(.addEventListener ($ "source") "change" (fn [e] (swap! state assoc :source (.. e -target -value))))
+(.addEventListener ($ "phrase") "change" (fn [e] (swap! state assoc :phrase (str/trim (.. e -target -value)))))
+(.addEventListener ($ "verse") "change" (fn [e] (swap! state assoc :verse (js/parseInt (.. e -target -value) 10) :sel nil)))
+(.addEventListener ($ "rules") "change"
+                   (fn [e] (let [id (keyword (.getAttribute (.-target e) "data-rule"))]
+                             (swap! state update :rules (if (.. e -target -checked) conj disj) id))))
+(.addEventListener ($ "weights") "input"
+                   (fn [e] (let [c (keyword (.getAttribute (.-target e) "data-class"))
+                                 v (js/parseFloat (.. e -target -value))]
+                             (swap! state assoc-in [:weights (:lang (A)) c] v))))
+(set! (.-innerHTML ($ "phrases")) (apply str (for [id (.-ids K)] (str "<option value='" id "'>" (.titleOf K id) "</option>"))))
+
+;; for the tests: the state and the analysis, read from outside
+(set! (.-kairoticPage js/window)
+      #js {:state (fn [] (clj->js (update @state :sel pr-str)))
+           :claims (fn [] (clj->js (map #(update % :at pr-str) (:claims (A)))))
+           :select (fn [p] (select! (edn/read-string p)))
+           :weight (fn [c v] (swap! state assoc-in [:weights (:lang (A)) (keyword c)] v))
+           :rule (fn [id on] (swap! state update :rules (if on conj disj) (keyword id)))
+           :source (fn [s] (swap! state assoc :source s))
+           :engraved (fn [] (some? @engraved))})
+(reload!)
+(set! (.-kairoticReady js/window) true)
+</script>

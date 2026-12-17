@@ -1,0 +1,74 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 85 · prosody · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../index.html" style="width:1280px;height:900px;border:0"></iframe>
+<script type="module">
+// The study's page in a frame: a chorale phrase with its words, the clash found and marked in every view (grid, code,
+// claims, score), a syllable selected in one view and marked in the others, a weight moved and the clashes judged
+// again, a rule switched off, the second verse; then the haiku and Odyssey 1.1, each with its language's weights.
+const results = [], errors = [];
+const is = (what, ok) => results.push([what, !!ok]);
+const frame = document.getElementById("page");
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+const w = frame.contentWindow, d = frame.contentDocument;
+w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+const wait = async (ok, ms = 60000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 50)); } return false; };
+const status = () => d.getElementById("status").textContent;
+try {
+  is("the page loads the chorales, the languages and mt", await wait(() => w.kairoticReady));
+  const P = w.kairoticPage;
+  // the first phrase of Aus meines Herzens Grunde: "Her" (Ue) on a downbeat, "zens" (S) after it on a weaker beat… or
+  // as the phrase is: Aus mei nes Her zens Grun de — every stressed syllable on a downbeat, no clash
+  is("Aus meines Herzens Grunde, phrase 1: 7 syllables, no clash", /^7 syllables, 0 clashes/.test(status()) &&
+     d.getElementById("title").textContent.includes("Aus meines Herzens Grunde"));
+  is("… the grid: a column a syllable, its class under its bar, the metre's dots", d.querySelectorAll("#grid g.col").length === 7 &&
+     d.getElementById("grid").textContent.includes("Grun") && d.querySelectorAll("#grid circle").length > 7);
+  is("… the second text (the Stollen's) offered as verse 2", d.getElementById("verse").options.length === 2);
+  is("… engraved by Verovio", await wait(() => P.engraved() && d.querySelector("#score svg")));
+  // a phrase with clashes
+  const id = "chor001-2";
+  const ph = d.getElementById("phrase"); ph.value = id; ph.dispatchEvent(new w.Event("change"));
+  await wait(() => !/^7 syllables/.test(status()));
+  const cs = [...P.claims()].filter((c) => c.verse === 0);
+  is(`${id}: its clashes listed with their rule and why`, cs.length > 0 && d.querySelectorAll("#claims li").length === cs.length &&
+     d.getElementById("claims").textContent.includes("is more prominent than") && d.getElementById("claims").textContent.includes(":stress-on-weaker"));
+  is("… the same clashes marked in the grid and in the tree's code", d.querySelectorAll("#code span.clash").length === new Set(cs.map((c) => c.at)).size &&
+     d.querySelectorAll("#grid text[style*='error']").length === new Set(cs.map((c) => c.at)).size);
+  is("… and in the score", await wait(() => P.engraved() && d.querySelectorAll("#score .clash").length >= 1));
+  // linked views: select in the claims, marked in the code, the grid and the score
+  d.querySelector("#claims li").click();
+  const sel = d.querySelector("#claims li").getAttribute("data-path");
+  is("a claim clicked: its syllable selected, marked in the code, the grid and the score",
+     P.state().sel === sel && d.querySelector(`#code span.sel`)?.getAttribute("data-path") === sel &&
+     d.querySelector("#grid rect[stroke*='sel']") && d.querySelectorAll("#score .sel").length >= 1);
+  const other = d.querySelector("#code span.syl:not(.sel)");
+  other.click();
+  is("a note clicked in the code: the selection follows it, the claim no longer marked",
+     P.state().sel === other.getAttribute("data-path") && d.querySelector("#claims li.sel") === null);
+  // immediate connection: a weight moved, the clashes judged again
+  const v0 = () => [...P.claims()].filter((c) => c.verse === 0);
+  const before = v0().length;
+  P.weight("C", 0);
+  is("a lexical monosyllable weighed as a grammatical one: the clash of sag' against ich gone at once, the count with it",
+     before === 1 && v0().length === 0 && /^6 syllables, 0 clashes/.test(status()) && d.querySelectorAll("#code span.clash").length === 0);
+  P.weight("C", 2);
+  is("… weighed again: the clash back", v0().length === 1);
+  P.rule("stress-on-weaker", false);
+  is("a rule switched off: no claim, and the list says why", [...P.claims()].length === 0 && d.getElementById("claims").textContent.includes("rules switched on"));
+  P.rule("stress-on-weaker", true);
+  // the other languages
+  P.source("haiku");
+  is("the haiku: 17 morae, Japanese's weights (kernel, H, L)", await wait(() => /^17 syllables/.test(status())) &&
+     d.getElementById("weights").textContent.includes("Japanese") && d.querySelectorAll("#weights input").length === 3);
+  P.source("odyssey");
+  is("Odyssey 1.1: Greek's weights (acute, circumflex, grave)", await wait(() => d.getElementById("weights").textContent.includes("Greek")) &&
+     /syllables/.test(status()));
+} catch (e) { errors.push(String(e.message || e)); }
+for (const e of errors) results.push(["no error: " + e, false]);
+const bad = results.filter((r) => !r[1]);
+window.kairoticResults = { total: results.length, failed: bad.map((r) => r[0]) };
+document.getElementById("out").textContent = `${results.length - bad.length} / ${results.length} passed\n\n` +
+  results.map(([w, ok]) => (ok ? "  ok   " : "  FAIL ") + w).join("\n");
+</script>
