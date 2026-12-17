@@ -62,14 +62,22 @@
     (let [full [:voice {:name "s"} [:note {:pitch "e4" :dur 1 :syl "Ἄν" :wordpos :i :verses [{:syl "τί" :wordpos :i}]}]
                 [:note {:pitch "f4" :dur 1 :fig "6"}] [:note {:pitch "g4" :dur 2 :syl "δρα" :wordpos :t :con :u}]]
           w (mt/without-layers full #{:lyrics})]
-      (t/is "the lyrics layer: :syl :wordpos :con :verses, its own (not the analysis, not the performance)"
-            (and (= mt/lyrics-keys #{:syl :wordpos :con :verses}) (= :lyrics (mt/layer-of :note :syl)) (not (some mt/analysis-keys mt/lyrics-keys))
+      (t/is "the lyrics layer: :syl :wordpos :con :verses, and what prosody knows of a syllable (:accent :qty :lend :lang, #536), its own (not the analysis, not the performance)"
+            (and (= mt/lyrics-keys #{:syl :wordpos :con :verses :accent :qty :lend :lang}) (= :lyrics (mt/layer-of :note :syl)) (not (some mt/analysis-keys mt/lyrics-keys))
                  (not (some mt/performative-keys mt/lyrics-keys))))
       (t/eq "… hidden: the notes without their text, the analysis stays" w [:voice {:name "s"} [:note {:pitch "e4" :dur 1}] [:note {:pitch "f4" :dur 1 :fig "6"}] [:note {:pitch "g4" :dur 2}]])
       (t/is "… which the tree held" (and (mt/has-layer? full :lyrics) (not (mt/has-layer? w :lyrics))))
       (t/eq "… a pitch edited without it: the note keeps its syllable" (get-in (mt/with-layers full (assoc-in w [2 1 :pitch] "d4") #{:lyrics}) [2 1])
             {:pitch "d4" :dur 1 :syl "Ἄν" :wordpos :i :verses [{:syl "τί" :wordpos :i}]})
       (t/eq "… written back unchanged, the whole tree" (mt/with-layers full w #{:lyrics}) full))
+    ;; what prosody knows of a syllable goes with it (#536): hidden and kept with the rest of the text
+    (let [full [:voice {:name "s" :lang "de"} [:note {:pitch "g4" :dur 1 :syl "Lo" :wordpos :i :accent :S :qty :long :verses [{:syl "Wie" :accent :F}]}]
+                [:note {:pitch "a4" :dur 1 :syl "be" :wordpos :t :accent :Ue :lend true}]]
+          w (mt/without-layers full #{:lyrics})]
+      (t/eq "… hidden: no accent, quantity, line end or language left" w [:voice {:name "s"} [:note {:pitch "g4" :dur 1}] [:note {:pitch "a4" :dur 1}]])
+      (t/eq "… a syllable's verses, each with its own accent" (mt/syllables-of (second (nth full 2)))
+            [{:syl "Lo" :wordpos :i :accent :S :qty :long} {:syl "Wie" :accent :F}])
+      (t/eq "… written back unchanged" (mt/with-layers full w #{:lyrics}) full))
     (let [m [:voice {:name "m"} [:measure {:meter [4 4]} "c4/1 d4/.5 e4 g4/1 e4 f4/.5 e4 d4/2"]]]
       (t/eq "a canon lasts until its comes ends (a sequence lasts until a child placed :at ends)" (mt/duration (mt/canon 2 7 m)) 9)
       (t/eq "… and mt play loops it there, after its last silence" (:len (mtb/play-schedule (mt/canon 2 7 m) 1)) 9))
