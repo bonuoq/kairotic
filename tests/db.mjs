@@ -214,4 +214,24 @@ export async function db(page, check) {
   await cljs(page, "(reset! clock-source clock-was)");
   check("with a shared clock, a transaction and its segment take their time from it", skew === "[true true]", skew);
   await cljs(page, "(delete :b9501)");
+
+  // the reset (#382): the works of version 2 at paths of their own, those from before kept apart, read only
+  check("a room of version 2 has its own collection", (await cljs(page, '(v2-path "rooms/r1/history/s1")')) === '"rooms-v2/r1/history/s1"');
+  check("... and the rooms' list too", (await cljs(page, '(v2-path "rooms")')) === '"rooms-v2"');
+  check("a solo work stays private, under its person",
+    (await cljs(page, '(v2-path "data/users/u1/w1/history")')) === '"data/users/u1/v2/works/w1/history"');
+  check("... and the list of solo works", (await cljs(page, '(v2-path "data/users/u1")')) === '"data/users/u1/v2/works"');
+  check("the shared library is the same in both", (await cljs(page, '(v2-path "library/x")')) === '"library/x"');
+  check("a path of the archive is its whole path there", (await cljs(page, '(base-of :archive "rooms/r1")')) === '"rooms/r1"');
+  check("each segment carries the shape of its data", (await cljs(page, "(.-schema (node->js {:events []}))")) === "2");
+
+  // sharing the history (#172): off until you say yes, kept in the work as data
+  await cljs(page, "(def share-was @share-pref) (reset! share-pref false)");
+  check("a new work does not share its history unless you said yes",
+    (await cljs(page, '(js->clj (.-share (new-meta "w" {})))')) === "{}");
+  check("... and says the shape of its data", (await cljs(page, '(.-schema (new-meta "w" {}))')) === "2");
+  await cljs(page, "(reset! share-pref true)");
+  const sh = await cljs(page, '(let [s (js->clj (.-share (new-meta "w" {})))] [(count s) (get (first (vals s)) "license")])');
+  check("once you said yes, it does, under CC0, with who and when", sh === '[1 "CC0-1.0"]', sh);
+  await cljs(page, "(reset! share-pref share-was)");
 }

@@ -20,6 +20,18 @@ A solo work can be copied into a room and a room into a solo work (with its hist
 menu ☰ at the top left, beside the logo, brings this window back (the menu also has Share/Export, the work as a file, Feedback and
 the keys and gestures).
 
+**Archive.** The database was renewed after 0.3.0 (discussion #382). The works made before it stay where they
+were, read only, under **Archive** in the same window: **Open** lets you travel a work's history and download it
+as a .kairotic, and **Bring into the new base** makes a copy of it, with its whole history, that you can change.
+
+**Sharing the history of your works.** Kairotic can learn to propose gestures from the histories of real works
+(Study 84, #172). Whether yours take part is up to you, and it is off until you say yes: the checkbox in the
+Sessions window decides it for the works you create from then on, and each work's row has its own. Only the
+gestures would be shared (which boxes, how they are connected, which values): never the sound recorded, names or
+positions; in a room, only the gestures of whoever said yes. They are given under
+[CC0](https://creativecommons.org/publicdomain/zero/1.0/). Your answer is kept in the work, with when you gave it;
+for now nothing leaves your browser. The window speaks English or Spanish: **ES · EN**, at its top, changes it.
+
 On Pages, rooms sync through a **relay**. **Relay**, in the same window, shows the ones in use and
 whether they answer; a community can run its own (`npx @kairotic/relay`) and choose it there, and the
 links you share carry it. See [Kairotic Pages](pages.md).

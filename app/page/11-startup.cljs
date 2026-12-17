@@ -26,7 +26,9 @@
 (defn start-backend! []
  (-> (js/Promise.all #js [(cuse "db") (cuse "user") (cuse "room")])
     (.then (fn [arr]
-             (let [db (aget arr 0) user (aget arr 1) room (aget arr 2)]
+             ;; the page works in the database of version 2; the one before the reset is kept to be read (#382)
+             (let [raw (aget arr 0) user (aget arr 1) room (aget arr 2)
+                   db (when raw (versioned-db raw))]
                (reset! userref user)
                (reset! roomref room)
                (when room
@@ -55,6 +57,20 @@
                                   (.onSnapshot (.collection db (str "data/users/" id))
                                                (fn [snap] (reset! solo-works (into {} (for [d (array-seq (.-docs snap)) :when (.-exists d)] (let [s (meta-of d)] [(:id s) s])))))
                                                (fn [_] nil)))
+                                ;; the archive: the works from before the reset, where they were
+                                (reset! archive-db raw)
+                                (let [arch (fn [akind coll]
+                                             (.onSnapshot (.collection raw coll)
+                                                          (fn [snap]
+                                                            (swap! archived
+                                                                   (fn [a]
+                                                                     (into (into {} (remove (fn [[_ m]] (= akind (:akind m)))) a)
+                                                                           (for [d (array-seq (.-docs snap)) :when (and (.-exists d) (not= "v2" (.-id d)))
+                                                                                 :let [m (meta-of d) path (str coll "/" (:id m))]]
+                                                                             [path (assoc m :id path :akind akind)])))))
+                                                          (fn [_] nil)))]
+                                  (arch :room "rooms")
+                                  (when id (arch :solo (str "data/users/" id))))
                                 (render-manager!)))))))))
     (.catch (fn [_] (swap! hist assoc :mode :none) (render-manager!)))))
 
