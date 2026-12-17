@@ -1,0 +1,20 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 85 · prosody: how prominent each class of :accent is, language by language (discussion #536).
+;;
+;; The tree keeps a syllable's class (:accent :S, :acute, :kernel…); how much each class weighs against the others is
+;; the language's, and it lives here, where it can be changed. mt/prosody-claims reads these numbers: a syllable more
+;; prominent than the one beside it, on a weaker place in the bar, is a clash. A class with no number is not judged.
+;;
+;; Every number below is a proposal, waiting for the maintainer to decide it (#536). The page moves them live.
+{:de  {:name "German (the chorales)"
+       ;; S a word's stressed syllable, S2 a heavy suffix's secondary stress, U unstressed, Ue an unstressed final
+       ;; schwa, C a lexical monosyllable, F a grammatical one (the prosody thread's classes, lyrics.json)
+       :prominence {:S 3 :C 2 :S2 1 :F 0 :U 0 :Ue 0}}
+ :grc {:name "Ancient Greek"
+       ;; a pitch accent: the acute and the circumflex raise the voice, the grave (a final acute in running speech)
+       ;; hardly does; an unaccented syllable has no :accent and is not judged
+       :prominence {:acute 2 :circumflex 2 :grave 1}}
+ :ja  {:name "Japanese (Tokyo)"
+       ;; a pitch accent too: the kernel's mora (the high one before the fall) above the other high morae, above the
+       ;; low ones
+       :prominence {:kernel 2 :H 1 :L 0}}}

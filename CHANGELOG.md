@@ -10,6 +10,13 @@
   One shared piece, `studies/_shared/live.mjs`, finds a value of an EDN file by its path and writes it anew without
   touching the rest.
 
+- **Study 85 · prosody: the text's accent and the metre's weight in one view (#536, #650).** A sung text and its
+  metre side by side — the score (Verovio), a grid with each syllable's prominence above and the metre's dots below,
+  the claims with their rule, the tree's code — all drawn from one state: a clash (`mt/prosody-claims`) is marked in
+  every view at once, a syllable selected in one is marked in the others, and each class's weight moves with a slider
+  while the clashes are judged again. Bach's chorales with the words he set (`tools/sung.mjs`), Bashō's haiku and
+  Odyssey 1.1; the weights of each language in `prosody.edn`, proposals to be decided.
+
 - **The text's accent against the metre (#536).** `mt/sung-syllables` says where each sung syllable falls (its bar, beats
   into it, its metric level and Barlow's rank there), voice by voice and verse by verse, with its path in the tree.
   `mt/prosody-claims` judges the text against the metre with named rules (`mt/prosody-rules`; the first,
