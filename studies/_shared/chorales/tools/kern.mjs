@@ -7,7 +7,8 @@
 //    (key.church: the edition's church mode, dorian, mixolydian…),
 //    keys: ["G major" a quarter: the key it is in, read from the four voices (localKeys)],
 //    names: [[S, A, T, B] a quarter: as the edition spells them, "F#4", "Bb3"],
-//    held: [[s, a, t, b] a quarter: the note began before it], strong: [bool a quarter], A, B: the first and last chord,
+//    held: [[s, a, t, b] a quarter: the note began before it], strong: [bool a quarter], beat: [where each
+//    quarter falls in its bar, in quarters from the downbeat: 3 an upbeat in 4/4], A, B: the first and last chord,
 //    lines: {soprano, alto, tenor, bass: [[onset in quarters, MIDI, quarters, name]]}} — the engine's format (Study 63's
 //   bridgesFor, fromOuter): a unit a quarter, the note sounding on it (the passing eighths are in the lines).
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -125,9 +126,14 @@ export function phrasesOf(score, id = "") {
     return !pair;
   });
   const barStart = (x) => { let b = null; for (const s of downbeats) if (s <= x) b = s; return b; };
-  const strongAt = (x) => {
+  // (where a quarter falls in its bar, in quarters from the downbeat: an upbeat before the first barline counted back)
+  const offAt = (x) => {
     const [n, d] = meterAt(x), len = (n * 4) / d;
-    const b = barStart(x), off = b === null ? ((len - ((downbeats[0] ?? len) - x)) % len + len) % len : x - b;
+    const b = barStart(x);
+    return b === null ? ((len - ((downbeats[0] ?? len) - x)) % len + len) % len : x - b;
+  };
+  const strongAt = (x) => {
+    const [n, d] = meterAt(x), off = offAt(x);
     return n % 3 === 0 && d === 4 ? Math.abs(off) < 1e-9 : Math.abs(off / 2 - Math.round(off / 2)) < 1e-9;
   };
   // the fermatas: where a soprano note bears one, the phrase ends on its onset; the next begins as it ends
@@ -156,7 +162,7 @@ export function phrasesOf(score, id = "") {
       id: `${id}-${i + 1}`, chorale: Number(meta["PC#"]) || null, bwv: meta.SCT || null, title: meta["OTL@@DE"] || meta.OTL || null,
       meter: meterAt(lo).join("/"), key, cadence: triadOn(satb[satb.length - 1]),
       keys: localKeys(satb, key).map((k) => `${k.tonic} ${k.mode}`),
-      satb, names, held, strong: units.map(strongAt), A: satb[0], B: satb[satb.length - 1],
+      satb, names, held, strong: units.map(strongAt), beat: units.map(offAt), A: satb[0], B: satb[satb.length - 1],
       lines: Object.fromEntries(voices.map((V, k) => [VOICES[k], V.filter((e) => e.s + e.d > lo + 1e-9 && e.s < hi - 1e-9 && e.p !== null).map((e) => [e.s - lo, e.p, e.d, e.name])])),
     });
   });

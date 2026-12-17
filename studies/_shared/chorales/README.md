@@ -3,13 +3,16 @@
 The corpus the chorale studies read (#301, #399): **2,272 phrases from the 370 chorales**, cut at the fermatas.
 
 - `phrases.json` — `{source, license, phrases}`; a phrase is
-  `{id, chorale, bwv, title, meter, key: {tonic, mode, church?}, cadence, keys, satb, names, held, strong, A, B, lines}`:
+  `{id, chorale, bwv, title, meter, key: {tonic, mode, church?}, cadence, keys, satb, names, held, strong, beat, A, B, lines}`:
   - `satb` — the four voices a quarter at a time, MIDI, soprano first: the note sounding on each quarter (the eighths
     between, passing and neighbour notes, are in `lines`);
   - `names` — the same notes as the edition spells them (`"F#4"`, `"Bb3"`): the engine reads them as they are spelt
     (a note's `name`, `fromNotes`'s `code("F#4")`), a 6th as a 6th where a MIDI number could be read as a 7th;
   - `held` — for each quarter and voice, whether its note began before it (a half note, a tie);
   - `strong` — the quarters on a strong beat (1 and 3 in 4/4, the downbeat in 3/4);
+  - `beat` — where each quarter falls in its bar, in quarters from the downbeat (`3` an upbeat in 4/4): what puts a
+    phrase in its bars (`tools/sung.mjs`). It says the same strong quarters as `strong`, but in one phrase whose metre
+    changes (chor252-8);
   - `A`, `B` — the first and the last chord (the ends of a bridge, Study 63);
   - `key` — the chorale's key as the edition gives it (a church mode in `church`); `cadence` — the triad the phrase
     ends on, `null` when it is not a complete major or minor 5/3;
@@ -76,6 +79,11 @@ TISMIR 9(1), 2026; digitised by Gertim Alberda).
   92 % of the quarters with a new syllable, on half of those with a melisma (the bass moves less, the held voices make
   more suspensions and common tones; the chord changes as often). The words' meaning, a keyword at a time (pain, joy,
   heaven, rest…), shows no measurable pattern over the corpus.
+
+- `tools/sung.mjs` — a phrase's soprano with its words as a Kairotic tree (the lyrics layer, #536): `sungTree(phrase,
+  lyrics)` puts the soprano in its bars (an upbeat after a rest), each syllable on the note struck where it falls with its
+  class of stress (`:accent :S`…), the phrase's last syllable ending a line (`:lend`), the other texts printed over the
+  same music as its `:verses`. 15,305 syllables placed; 6 find no note struck where they fall.
 
 **License:** `lyrics.json` is CC BY-NC-SA 4.0, after the Chorale Corpus' edition and `phrases.json`. See [LICENSE.md](LICENSE.md).
 

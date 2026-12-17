@@ -54,7 +54,7 @@ export async function run() {
       const ex = examine(A, U, { degrees: [1, 0.6, 0.3], ks: [-7], ds: [4], ms: 1500 });
       t("the examiner in the in scale: imitation by motion found", ex.find((x) => x.imitation === 0.3).comes > 0n);
       const tree = melodyTree(J, HAIKU, {}, A, U);
-      t("the melody as a tree: its notes spelled with their cents (f3 −10¢)", tree.tree[1][2][1].pitches[1][1].pitch === "f3" && tree.tree[1][2][1].pitches[1][1].cents === -10);
+      t("the melody as a tree: its notes spelled with their cents (f3 −10¢)", tree.tree[2][2][1].pitches[1][1].pitch === "f3" && tree.tree[2][2][1].pitches[1][1].cents === -10);
       notes.push(`in, the engine's: ${U.map(A.name).join(" ")}; examiner ${ex.map((x) => `${x.imitation}: ${x.comes}`).join(", ")}`);
     }
   }
