@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **An index of the studies (`studies/index.html`).** Kairotic Pages now serves a page at `studies/` that links
+  every study from 24 to 85, each with one line on what it tests, in English and Spanish (Spanish where the browser
+  asks for it); docs/studies.md says where it is.
+
 - **A prosodic clash has a degree (#536).** `mt/prosody-claims` gives each clash its `:degree`, the prominence
   between the two syllables × the metric levels between their places (½ when only Barlow's rank sets them apart) ×
   the weight of its kind, with the parts in `:degree-of`; a new options argument weighs kinds of clash
