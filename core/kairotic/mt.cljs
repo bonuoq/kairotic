@@ -1818,6 +1818,99 @@
         (go t)
         (first (kids (thin-measure amount [:measure {:meter [(max 1 (js/Math.ceil (duration t))) 4]} t])))))))
 
+;; ───────── the text's accent against the metre (discussion #536) ─────────
+;; Where a sung syllable falls in its bar, and whether its accent agrees with that place. A place's weight is its
+;; metric level, then Barlow's indispensability (as thin weighs it): [level rank], the smaller the stronger. How
+;; prominent each class of :accent is is the language's (a map such as {:S 3 :C 2 :S2 1 :F 0 :U 0 :Ue 0}), given
+;; by whoever asks: the tree keeps the class, not the number. Each disagreement is a claim with the rule that found
+;; it, so that a view can show why, and a rule can be switched off (discussion #650: nothing without its why).
+
+(defn- measure-weights
+  "{path [level rank]} for the notes and chords of a measure (paths from the measure), as thin weighs them."
+  [m]
+  (let [ls (leaf-onsets m)
+        {[_ q] :meter :as mtr} (meter-of (attrs m))
+        unit (/ 4 q)
+        pulse (first (filter (fn [pb] (every? (fn [[_ t]] (let [x (/ t pb)] (< (js/Math.abs (- x (js/Math.round x))) 1e-6))) ls))
+                             (map (fn [e] (/ unit (js/Math.pow 2 e))) (range 7))))
+        ranks (when pulse (indispensability mtr pulse))]
+    (into {} (map (fn [[path t]] [path {:pos t :level (meter-level mtr t)
+                                        :rank (- (if ranks (nth ranks (js/Math.round (/ t pulse)) -1) -1))}])
+                  ls))))
+
+(defn sung-syllables
+  "The syllables a tree sings, voice by voice and verse by verse, each where it falls: [{:voice i :verse k :path
+   (kid indices, as node-at reads them, in the tree with-meters, explicit and expanded, as thin writes it) :src (where it was written, when known) :bar
+   (which measure of its voice) :pos (beats into the bar) :level :rank (its place's weight) and the syllable's own
+   keys (:syl :wordpos :accent :qty :lend :lang)} …], in time order within each voice and verse."
+  [tree]
+  (let [t (with-meters (explicit (expand tree)))
+        voice-paths (let [acc (transient [])]
+                      (letfn [(go [n path] (when (node? n)
+                                             (if (= :voice (tag n))
+                                               (conj! acc path)
+                                               (doseq [[i k] (map-indexed vector (kids n))] (go k (conj path i))))))]
+                        (go t []))
+                      (let [vs (persistent! acc)] (if (seq vs) vs [[]])))]
+    (vec (for [[vi vp] (map-indexed vector voice-paths)
+               :let [v (node-at t vp)
+                     ms (let [acc (transient [])]
+                          (letfn [(go [n path] (when (node? n)
+                                                 (if (= :measure (tag n))
+                                                   (conj! acc [path n])
+                                                   (doseq [[i k] (map-indexed vector (kids n))] (go k (conj path i))))))]
+                            (go v []))
+                          (persistent! acc))
+                     found (vec (for [[bi [mp m]] (map-indexed vector ms)
+                                      :let [ws (measure-weights m)]
+                                      [lp w] (sort-by (comp :pos val) ws)
+                                      :let [n (node-at m lp) ss (syllables-of (attrs n))]
+                                      :when (seq (remove nil? ss))]
+                                  {:path (vec (concat vp mp lp)) :src (:src (meta n)) :bar bi :w w :ss ss}))
+                     verses (reduce max 0 (map (comp count :ss) found))]
+               k (range verses)
+               x found
+               :let [sy (get (:ss x) k)]
+               :when sy]
+           (merge sy {:voice vi :verse k :path (:path x) :bar (:bar x)} (select-keys (:w x) [:pos :level :rank])
+                  (when (:src x) {:src (:src x)}))))))
+
+(defn- weaker? "Is place a weaker than place b?" [a b]
+  (pos? (compare [(:level a) (:rank a)] [(:level b) (:rank b)])))
+
+(def prosody-rules
+  "The rules that judge a text's accent against the metre: each finds, among the syllables of one voice and verse
+   (sung-syllables), the ones that disagree, and says why. A view lists them; a caller may leave any out."
+  {:stress-on-weaker
+   {:doc "a syllable more prominent than the one beside it (in the same line) falls on a weaker place in the bar"
+    :find (fn [ss prom]
+            (for [[a b] (concat (partition 2 1 ss) (map reverse (partition 2 1 ss)))
+                  :when (and (some? (prom (:accent a))) (some? (prom (:accent b)))
+                             (> (prom (:accent a)) (prom (:accent b)))
+                             (weaker? a b))]
+              {:at (:path a) :against (:path b)
+               :why (str (pr-str (:syl a)) " (" (name (:accent a)) ") is more prominent than " (pr-str (:syl b))
+                         " (" (name (:accent b)) ") but falls on a weaker place in the bar")}))}})
+
+(defn prosody-claims
+  "Where a tree's text and its metre disagree: [{:claim :prosody/clash :rule id :by :prosody :at path :against path
+   :voice :verse :why} …], one for each syllable a rule finds (paths as sung-syllables gives them). prominence:
+   how much each class of :accent weighs ({:S 3 :C 2 :S2 1 :F 0 :U 0 :Ue 0}: the language's, not the tree's); a
+   class it does not weigh is not judged. rules: the ids of prosody-rules to apply (all of them by default)."
+  ([tree prominence] (prosody-claims tree prominence (keys prosody-rules)))
+  ([tree prominence rules]
+   (let [prom (fn [c] (when c (get prominence c)))
+         groups (vals (group-by (juxt :voice :verse) (sung-syllables tree)))]
+     (vec (for [id rules
+                :let [r (get prosody-rules id)]
+                :when r
+                ss groups
+                ;; (a rule looks within a line: the syllables after a line's end begin another)
+                line (reduce (fn [acc x] (let [acc (conj (pop acc) (conj (peek acc) x))] (if (:lend x) (conj acc []) acc))) [[]] ss)
+                :when (seq line)
+                c ((:find r) line prom)]
+            (merge {:claim :prosody/clash :rule id :by :prosody :voice (:voice (first line)) :verse (:verse (first line))} c))))))
+
 ;; ───────── the written tree and the performed one (discussion #308) ─────────
 ;; A tree holds what is written (notes, rests, measures, keys, tempo…) and what belongs to performing it: where its
 ;; notes really sounded (:tstamp.real :dur.real :vel), its wires to the electronics (:wire), what is to be heard there (:listen), its takes (:takes), its
