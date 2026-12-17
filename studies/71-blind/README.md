@@ -19,7 +19,8 @@ Discussion: #353.
 
 | deck | what is against what | heard |
 |---|---|---|
-| `deck-versus`, `deck-versus-bass` | before #601 / #623 against after, no Bach | see #353 |
+| `deck-versus` | the engine of 4 December against main, no Bach | main 16 to 8 |
+| `deck-versus-bass` | the bass alone, before #623's tilt against after | no preference; the falling bass chosen 14 of 15 |
 | `deck-weights` | main against sevenths, the bass's moves, the eighths off | main 13, off 4, no difference 7 |
 | `deck-shape` | before #634 against after | before preferred 15 of 21 (`UNDER_SHAPE` off) |
 | `deck-sc` | the suspensions on, `cad3` on, against main | 0 / 4 / 4 and 3 / 3 / 2: both left off |
