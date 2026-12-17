@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Instructions for AI assistants (`AGENTS.md`, `CLAUDE.md`).** Whoever contributes with Claude Code or another
+  assistant now finds at the root what the project asks of it: how Kairotic is built, the repository's rules, the
+  sign-off (the person is the author; the assistant is `Assisted-by`), the design principles of #650 and the rules of
+  measure of #353, and that matters of taste or direction are the person's to decide. In Spanish in `AGENTS.es.md`;
+  CONTRIBUTING links them.
+
 - **Study 84 reads the patch's data, not its code (#172).** Its corpus of steps is lowered to the events the
   history keeps (box, text, connect, disconnect, delete, data, …), and the trigram's tokens come from the event and
   the patch before it, so a history read from the app gives the same tokens as the code that made it. Each
