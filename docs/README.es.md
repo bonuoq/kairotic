@@ -22,6 +22,8 @@
 
 - [Árboles musicales](mt.es.md) — la música como datos: voces, compases, grupos irregulares, acordes,
   marcas; transformarlos y tocarlos; la obra como árbol.
+- [Lo que encontró el ciclo de los corales](chorale-cycle.es.md) — armonizar la melodía de un coral frente a Bach: lo
+  que se midió, lo que se oyó como mejora o como pérdida, lo que el motor no puede decir, y el método (discusión #353).
 - [Datos que fluyen](flow.es.md) — mensajes sin ▶, cajas de datos que se envían solas, vistas que
   devuelven sus ediciones, bucles.
 - [Pedírselo a Claude](ask.es.md) — patches y componentes a partir de una descripción; enlaces `?ask=`;
