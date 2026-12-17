@@ -12,7 +12,8 @@
          :substitute {:from :score}}
  :states
  {:read     {:phase :read :show :score :seconds 30 :ask [:key :meter]
-             :on [{:when {:event :time/after :seconds 30} :to :play}]}
+             :flows {:read {:seconds 30 :from 30 :to 0}}            ; the reading's time: a finite flow, 30 → 0 s
+             :on [{:when {:event :flow/end :flow :read} :to :play}]}
   :play     {:phase :play :show :score :tempo 60 :count-in 4 :run [:rubric]
              :on [{:when {:event :rubric/judged} :to :play-2}]}
   :play-2   {:phase :play :show :substitute :tempo 54 :count-in 4 :transpose "M2" :run [:rubric]

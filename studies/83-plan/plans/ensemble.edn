@@ -1,0 +1,30 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 83 · plan — regions side by side (#614, dsim's paths; conducted improvisation, #213): an ensemble
+;; in two groups, each its own region with its own state. A cue reaches every region at once, and each answers it
+;; on its own (only a group that is playing stops). The ranks order a moment: a cue that starts a group (rank 0)
+;; before one for everybody (rank 1) — "strings, and everybody softer" takes the strings in, then softens all who
+;; play. When both regions are :final, the ensemble is done (:plan/done) and the piece ends.
+{:plan/id :plan/ensemble
+ :title "Two groups, cued: each starts and stops on its own"
+ :initial :ensemble
+ :states
+ {:ensemble {:regions {:strings {:initial :wait
+                                 :states {:wait {:on [{:when {:event :cue/start :group :strings} :to :play}]}
+                                          :play {:on [{:id :soft :when {:event :cue/dynamic} :do {:engine :dynamic} :why "a dynamic for whoever plays"}
+                                                      {:when {:event :cue/stop :group [:in :strings :all]} :to :end}]}
+                                          :end {:final true}}}
+                       :winds {:initial :wait
+                               :states {:wait {:on [{:when {:event :cue/start :group :winds} :to :play}]}
+                                        :play {:on [{:id :soft :when {:event :cue/dynamic} :do {:engine :dynamic} :why "a dynamic for whoever plays"}
+                                                    {:when {:event :cue/stop :group [:in :winds :all]} :to :end}]}
+                                        :end {:final true}}}}
+             :on [{:when {:event :plan/done} :to :applause}]}
+  :applause {:final true}}
+ :tests [{:id :strings-then-winds
+          :moments [[1 {:event :cue/start :group :strings}] [4 {:event :cue/start :group :winds}] [9 {:event :cue/stop :group :all}]]
+          :expect [:applause]}
+         {:id :one-stops :moments [[1 {:event :cue/start :group :strings}] [4 {:event :cue/start :group :winds}] [6 {:event :cue/stop :group :winds}]]
+          :expect [:ensemble :strings :play :ensemble :winds :end]}
+         {:id :ranked
+          :moments [[1 [{:event :cue/dynamic :rank 1} {:event :cue/start :group :strings :rank 0}]]]
+          :expect [:ensemble :winds :wait :ensemble :strings :play] :actions 1}]}

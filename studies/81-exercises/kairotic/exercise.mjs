@@ -149,7 +149,11 @@ export function problems(ex, instruments) {
     if (!["read", "play"].includes(p.phase)) bad(`a phase :${p.phase} (:read :play)`);
     if (p.phase === "play" && !(p.tempo > 0)) bad(":play needs a :tempo (crotchets a minute)");
     if (p.transpose !== undefined) { try { interval(String(p.transpose).replace(/^\+/, "")); } catch (e) { bad(`:transpose: ${e.message}`); } }
-    for (const k of Object.keys(p)) if (!["id", "phase", "show", "seconds", "ask", "tempo", "count-in", "transpose", "on"].includes(k)) bad(`a phase: an unknown :${k} (:id :phase :show :seconds :ask :tempo :count-in :transpose :on)`);
+    for (const k of Object.keys(p)) if (!["id", "phase", "show", "seconds", "ask", "tempo", "count-in", "transpose", "on", "replay"].includes(k)) bad(`a phase: an unknown :${k} (:id :phase :show :seconds :ask :tempo :count-in :transpose :on :replay)`);
+    if (p.replay !== undefined) {
+      if (p.phase !== "play") bad("a phase's :replay: only a play phase is played again");
+      else for (const k of Object.keys(p.replay || {})) if (!["while", "max", "why"].includes(k)) bad(`a phase's :replay: an unknown :${k} (:while :max :why)`);
+    }
     if (p.id !== undefined && (typeof p.id !== "string" || p.id === "done")) bad(`a phase's :id is a keyword, not :done`);
     if (p.on !== undefined && !Array.isArray(p.on)) bad(`a phase's :on is a vector of transitions (as a plan's, Study 83)`);
     if (p.show !== undefined && !vs[p.show]) bad(`a phase shows :${p.show}, not one of :views (${Object.keys(vs).map((x) => ":" + x).join(" ")})`);
@@ -160,7 +164,7 @@ export function problems(ex, instruments) {
   // (the phases' :id and :on: the exercise is checked as the plan it runs as — Study 83, #614)
   const ids = phases.map((p) => p.id).filter((x) => x !== undefined);
   if (new Set(ids).size !== ids.length) bad("two phases with the same :id");
-  if (phases.length && phases.every((p) => ["read", "play"].includes(p.phase)) && phases.some((p) => p.on !== undefined || p.id !== undefined))
+  if (phases.length && phases.every((p) => ["read", "play"].includes(p.phase)) && phases.some((p) => p.on !== undefined || p.id !== undefined || p.replay !== undefined))
     for (const pr of planProblems(fromExercise(ex))) bad(`as a plan: ${pr}`);
   const r = ex.rubric || {};
   for (const k of Object.keys(r)) if (!["pulse", "structural", "surface", "stop-cost"].includes(k)) bad(`:rubric :${k} (:pulse :structural :surface :stop-cost)`);

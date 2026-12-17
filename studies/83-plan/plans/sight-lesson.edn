@@ -1,0 +1,24 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 83 · plan — states inside a state (#614, dsim's paths): a lesson holds a reading and its playing;
+;; leaving it is the lesson's own business. Its :final leaf makes it done (:plan/done), and the lesson then goes on;
+;; "stop" works from any state inside it, because the transition is the lesson's, not each phase's. A path written as
+;; a vector goes past a state's :initial: the warm-up goes straight to playing.
+{:plan/id :plan/sight-lesson
+ :title "A lesson: read, play, again if it went badly; stop at any time"
+ :initial :warm-up
+ :states
+ {:warm-up {:on [{:when {:event :user/ready} :to [:lesson :play] :why "already read: straight to playing"}
+                 {:when {:event :time/after :seconds 10} :to :lesson}]}
+  :lesson {:initial :read
+           :states {:read {:on [{:when {:event :time/after :seconds 30} :to :play}]}
+                    :play {:on [{:id :again :when {:event :rubric/judged :total [:< 0.6]} :to :read :why "read it once more"}
+                                {:when {:event :rubric/judged} :to :end}]}
+                    :end {:final true}}
+           :on [{:when {:event :plan/done} :to :next}
+                {:id :stop :when {:event :user/stop} :to :stopped :why "stop, wherever the lesson is"}]}
+  :next {:final true}
+  :stopped {:final true}}
+ :tests [{:id :well :moments [[10] [40] [70 {:event :rubric/judged :total 0.8}]] :expect [:next]}
+         {:id :again :moments [[10] [40] [70 {:event :rubric/judged :total 0.3}] [100] [130 {:event :rubric/judged :total 0.9}]] :expect [:next]}
+         {:id :ready :moments [[2 {:event :user/ready}] [20 {:event :rubric/judged :total 0.7}]] :expect [:next]}
+         {:id :stop :moments [[10] [40] [55 {:event :user/stop}]] :expect [:stopped]}]}
