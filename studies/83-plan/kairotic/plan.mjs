@@ -37,8 +37,9 @@ import { holds, chooser } from "../../80-answer/kairotic/choose.mjs";
 
 const PLAN_KEYS = ["plan/id", "title", "about", "initial", "sources", "judges", "views", "states", "tests"];
 const STATE_KEYS = ["on", "choose", "show", "run", "final", "phase", "seconds", "ask", "tempo", "count-in", "transpose", "why",
-                    "initial", "states", "regions"];
-const TR_KEYS = ["id", "when", "to", "do", "priority", "weight", "repeat", "why"];
+                    "initial", "states", "regions", "flows"];
+const FLOW_KEYS = ["seconds", "from", "to", "every", "why"];
+const TR_KEYS = ["id", "when", "to", "do", "priority", "weight", "repeat", "why", "max"];
 const CHOOSE_KEYS = ["seed", "repeat", "otherwise", "delay"];
 
 // ── paths: where a state is (dsim's paths, #614) ──
@@ -139,10 +140,26 @@ export function problems(plan) {
       if (tr.to !== undefined && !resolve(plan, path, tr.to)) bad(`${at}: :to :${[].concat(tr.to).join("/")} is not one of the :states`);
       if (tr.to === undefined && !tr.do) bad(`${at}: neither :to nor :do: it would do nothing`);
       if (tr.id) { if (ids.has(tr.id)) bad(`${at}: the same :id twice in a state`); ids.add(tr.id); }
+      if (tr.max !== undefined && !(Number.isInteger(tr.max) && tr.max > 0)) bad(`${at}: :max is how many times it may be taken, a whole number over 0`);
     });
     if (st.final && (st.on || []).some((t) => t.to)) bad(`state :${name}: a :final state is not left`);
+    for (const [f, d] of Object.entries(st.flows || {})) {
+      for (const k of Object.keys(d || {})) if (!FLOW_KEYS.includes(k)) bad(`state :${name}, flow :${f}: an unknown key :${k} (${FLOW_KEYS.map((x) => ":" + x).join(" ")})`);
+      if (d.seconds !== undefined && !(d.seconds > 0)) bad(`state :${name}, flow :${f}: :seconds is a time over 0 (none: it flows until it is ended)`);
+      if (d.every !== undefined && !(d.every > 0)) bad(`state :${name}, flow :${f}: :every is a time over 0`);
+      for (const k of ["from", "to"]) if (d[k] !== undefined && typeof d[k] !== "number") bad(`state :${name}, flow :${f}: :${k} is a number`);
+    }
   }
   return out;
+}
+
+/** A flow's place at `now`: p from 0 to 1 over its :seconds (null if it has none: infinite), and its value, :from
+ *  → :to along p (none given: p itself; infinite: the seconds it has run). */
+function value(f, now) {
+  const el = Math.max(0, now - f.start), d = f.def;
+  if (d.seconds === undefined) return { p: null, value: d.from !== undefined ? d.from : el };
+  const p = Math.min(1, el / d.seconds), a = d.from ?? 0, b = d.to ?? 1;
+  return { p, value: d.from === undefined && d.to === undefined ? p : a + (b - a) * p };
 }
 
 // ── ranks: the order of what comes at one moment (dsim's ranks, #614) ──
@@ -174,7 +191,14 @@ export function machine(plan, { t = 0 } = {}) {
   const t0 = t;
   let leaves = entry(plan, [plan.initial]);
   const entered = new Map(), choosers = {}, timed = new Map(), inputs = [], log = [];
-  const enterAll = (paths, now) => { for (const p of paths) for (const a of ancestors(plan, p)) if (!entered.has(key(a))) { entered.set(key(a), now); timed.set(key(a), new Set()); } };
+  // flows (dsim's flows, #614): what is alive in a state while it is in it — a state's :flows start when it is entered
+  // and stop when it is left; a finite one (:seconds) ends by itself, an infinite one when end(name) says so
+  const running = new Map(); // "path#name" → {path, name, def, start, ended, sampled}
+  const takenCount = new Map(); // "path#transition" → how many times taken (for :max)
+  const enterAll = (paths, now) => { for (const p of paths) for (const a of ancestors(plan, p)) if (!entered.has(key(a))) {
+    entered.set(key(a), now); timed.set(key(a), new Set());
+    for (const [n, d] of Object.entries(stateAt(plan, a).flows || {})) running.set(key(a) + "#" + n, { path: key(a), name: n, def: d || {}, start: now, ended: false, sampled: 0 });
+  } };
   enterAll(leaves, t);
   for (const l of leaves) log.push({ event: "plan/enter", state: key(l), t });
   const chooserOf = (path) => { const k = key(path), st = stateAt(plan, path); return choosers[k] || (choosers[k] = chooser({ chooser: st.choose, strategies: st.on || [] })); };
@@ -185,9 +209,14 @@ export function machine(plan, { t = 0 } = {}) {
       const r = chooserOf(path).choose(events);
       return { pick: r && { tr: r.strategy, e: r.event }, candidates: r ? r.candidates : [] };
     }
-    // without :choose, the first transition in the vector that holds of one of the events (statecharts)
+    // without :choose, the first transition in the vector that holds of one of the events (statecharts); one with
+    // :max, only while it has been taken fewer times than that in this run (dsim's replay with a limit)
     const holding = [];
-    for (const tr of st.on || []) { const e = events.find((ev) => holds(tr.when, ev)); if (e) holding.push({ tr, e }); }
+    (st.on || []).forEach((tr, i) => {
+      if (tr.max !== undefined && (takenCount.get(key(path) + "#" + (tr.id ?? i)) || 0) >= tr.max) return;
+      const e = events.find((ev) => holds(tr.when, ev)); if (e) holding.push({ tr, e, i });
+    });
+    if (holding[0]) { const c = key(path) + "#" + (holding[0].tr.id ?? holding[0].i); takenCount.set(c, (takenCount.get(c) || 0) + 1); }
     return { pick: holding[0] || null, candidates: holding.map((c) => c.tr.id) };
   }
 
@@ -211,6 +240,7 @@ export function machine(plan, { t = 0 } = {}) {
           let c = 0; while (c < src.length - 1 && c < target.length - 1 && src[c] === target[c]) c++;
           const top = src.slice(0, c + 1);
           for (const k of [...entered.keys()]) if (prefixOf(top, k.split("/"))) { entered.delete(k); timed.delete(k); }
+          for (const [k, f] of [...running]) if (prefixOf(top, f.path.split("/"))) running.delete(k);
           const kept = leaves.filter((l) => !prefixOf(top, l));
           const into = entryDown(plan, target.slice(0, c), target);
           leaves = [...kept, ...into];
@@ -268,16 +298,39 @@ export function machine(plan, { t = 0 } = {}) {
       for (const s of new Set((st.on || []).filter((tr) => tr.when && tr.when.event === "time/after").map((tr) => tr.when.seconds)))
         if (now - since >= s - 1e-9 && !timed.get(k).has(s)) { timed.get(k).add(s); evs.push({ event: "time/after", seconds: s }); }
     }
+    // a sampled flow (:every) tells its value once for each interval that has passed (the latest), a finite one that
+    // is over ends: :flow/sample, then :flow/end (a rank after)
+    for (const f of running.values()) {
+      if (f.ended) continue;
+      const v = value(f, now);
+      if (f.def.every) { const k = Math.floor((now - f.start) / f.def.every + 1e-9); if (k > f.sampled) { f.sampled = k; evs.push({ event: "flow/sample", flow: f.name, state: f.path, p: v.p, value: v.value, rank: 0 }); } }
+      if (f.def.seconds !== undefined && v.p >= 1) { f.ended = true; evs.push({ event: "flow/end", flow: f.name, state: f.path, rank: 1 }); }
+    }
     return run(evs, now);
+  }
+
+  /** Ends a flow before its time, or an infinite one (dsim's end-flow): the nearest running flow of that name. */
+  function end(name, now) {
+    inputs.push({ kind: "end", name, t: now });
+    const f = [...running.values()].reverse().find((x) => x.name === name && !x.ended);
+    if (!f) return run([], now);
+    f.ended = true;
+    return run([{ event: "flow/end", flow: name, state: f.path, ended: true }], now);
+  }
+
+  /** Where each running flow is at `now`: {state, name, p (0 → 1; null for an infinite one), value (:from → :to),
+   *  elapsed, ended}. The host samples them to draw what is alive (a countdown, a ramp). */
+  function flows(now) {
+    return [...running.values()].map((f) => ({ state: f.path, name: f.name, ...value(f, now), elapsed: now - f.start, ended: f.ended }));
   }
 
   function fork(k = inputs.length) {
     const m = machine(plan, { t: t0 });
-    for (const inp of inputs.slice(0, k)) inp.kind === "at" ? m.at(inp.t) : m.step(inp.events, inp.t);
+    for (const inp of inputs.slice(0, k)) inp.kind === "at" ? m.at(inp.t) : inp.kind === "end" ? m.end(inp.name, inp.t) : m.step(inp.events, inp.t);
     return m;
   }
 
-  return { step, at, fork, inputs, log, plan,
+  return { step, at, end, flows, fork, inputs, log, plan,
            get state() { return leaves[0][leaves[0].length - 1]; }, get leaves() { return leaves.map((l) => [...l]); },
            get paths() { return leaves.map(key); }, get entered() { return entered.get(key(leaves[0])); },
            get done() { return leaves.every((l) => (stateAt(plan, l) || {}).final) && leaves.every((l) => l.length === 1); } };
@@ -336,9 +389,16 @@ export function fromExercise(ex) {
   const onward = (i) => { for (let k = i + 1; k < names.length; k++) if (!targets.has(names[k])) return names[k]; return "done"; };
   const states = {};
   ex.phases.forEach((p, i) => {
-    const { phase, id, on, ...data } = p;
-    const when = phase === "read" ? { event: "time/after", seconds: p.seconds } : { event: "rubric/judged" };
-    states[names[i]] = { phase, ...data, run: phase === "play" ? ["rubric"] : undefined, on: [...(on || []), { when, to: onward(i) }] };
+    const { phase, id, on, replay, ...data } = p;
+    // a read phase's time is a flow (dsim's finite flow, #614): its seconds counting down, and its end the way on;
+    // stopping the reading ends the flow early (end("read"))
+    const when = phase === "read" ? { event: "flow/end", flow: "read" } : { event: "rubric/judged" };
+    // :replay {:while … :max n} — the same phase again while the rubric's judgement is what :while says, n times at
+    // most (dsim's wq-replay with a predicate): a transition to itself, with :max, before the way on
+    const again = replay ? [{ id: "replay", when: { event: "rubric/judged", ...(replay.while || {}) }, to: names[i], max: replay.max ?? 1,
+                              why: replay.why || "the same phase once more" }] : [];
+    states[names[i]] = { phase, ...data, run: phase === "play" ? ["rubric"] : undefined, on: [...(on || []), ...again, { when, to: onward(i) }] };
+    if (phase === "read") states[names[i]].flows = { read: { seconds: p.seconds, from: p.seconds, to: 0 } };
     if (states[names[i]].run === undefined) delete states[names[i]].run;
   });
   states.done = { final: true };
@@ -359,6 +419,7 @@ export function phaseNames(ex) {
 export function whenWords(when) {
   if (!when) return "always";
   if (when.event === "time/after") return `after ${when.seconds} s`;
+  if (when.event === "flow/end" && Object.keys(when).length === 2 && when.flow) return `:${when.flow} over`;
   const t = (v) => Array.isArray(v) ? (v[0] === "between" ? `${v[1]}–${v[2]}` : v[0] === "in" ? `∈ ${v.slice(1).join(" ")}` : `${v[0]} ${v[1]}`)
     : v === null ? "none" : v === "any" ? "any" : v && typeof v === "object" ? `{${Object.entries(v).map(([k, x]) => `${k} ${t(x)}`).join(" ")}}` : `= ${v}`;
   const rest = Object.entries(when).filter(([k]) => k !== "event").map(([k, v]) => `${k} ${t(v)}`);
@@ -415,11 +476,14 @@ export function layout(plan, { w = 140, h = 46, gap = 110, top = 0, rise = 30, p
       edges.push({ from, to: key(t), id, label: lbl, kind: b === a + 1 ? "next" : b > a ? "over" : "back", span: Math.max(1, Math.abs(b - a)) });
     }
   const initial = key(entry(plan, [plan.initial])[0]);
+  // a leaf's flows, in words, listed under it after its loops ("∿ :read 30 → 0 in 30 s")
+  const flowWords = (n, d) => `:${n} ` + (d.seconds === undefined ? "until ended" : `${d.from ?? 0} → ${d.to ?? 1} in ${d.seconds} s`) + (d.every ? `, every ${d.every} s` : "");
   const nodes = order.map((l, i) => ({ id: key(l), name: l[l.length - 1], x: x(i), y, w, h, initial: key(l) === initial && l.length === 1,
-                                       final: !!stateAt(plan, l).final, loops: (loops[key(l)] || []).length }));
+                                       final: !!stateAt(plan, l).final, loops: (loops[key(l)] || []).length,
+                                       flows: Object.entries(stateAt(plan, l).flows || {}).map(([n, d]) => flowWords(n, d || {})) }));
   const over = Math.max(0, ...edges.filter((e) => e.kind === "over").map((e) => e.span));
   const back = Math.max(0, ...edges.filter((e) => e.kind === "back").map((e) => e.span));
-  const lots = Math.max(0, ...Object.values(loops).map((l) => l.length));
+  const lots = Math.max(0, ...nodes.map((n) => n.loops + n.flows.length));
   const lift = over * rise;
   for (const n of nodes) n.y += lift; for (const f of frames) f.y += lift;
   return { nodes, frames, edges, loops, w, h, rise, width: x(order.length) - gap + most * pad + 16,
