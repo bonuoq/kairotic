@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 // Study 76 · the accented dissonances (#353): a note of alto, tenor or bass on the beat, an eighth long, dissonant with
 // a voice sounding with it (a 2nd, 7th or tritone, or a 4th over the bass), left by step on the eighth to a consonance —
 // the dissonance on the beat and the quarter's own note after it. Ours against Bach's on the held-out phrases, over

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 // Study 76 · the screen (#353): realize every held-out phrase once (the engine as it stands, with its eighths), take the
 // measures of Bach's and of ours, and fit the pair model by chorale (5-fold): how often it tells Bach's from ours, and
 // which measures it leans on. node studies/76-continuo/tools/screen.mjs [phrases] [λ] [out.json]

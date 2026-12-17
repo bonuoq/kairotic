@@ -3,7 +3,7 @@
 ;; The page's ClojureScript, in the order it is evaluated (app/index.html lists the files).
 ;;
 ;; A .kairotic is a zip (kairotic/kfile.mjs) holding a whole work, in EDN:
-;;   manifest.edn   {:format 1 :kairotic "0.2.0-alpha" :made <ms> :kind :history | :release :anonymous bool}
+;;   manifest.edn   {:format 1 :kairotic "0.3.0-alpha" :made <ms> :kind :history | :release :anonymous bool}
 ;;   work.edn       {:name … :simultaneity-ms … :origin …}
 ;;   lines.edn      {"main" {:name "main"} "<id>" {:name "sketch" :created … :archived false :aliases […]}}
 ;;   history.edn    every segment of every line, as the history keeps them

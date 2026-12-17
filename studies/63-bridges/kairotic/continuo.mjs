@@ -38,6 +38,9 @@
 // edition of the 370 chorales), every chorale but every fifth (number % 5 === 0, kept out to measure against); the
 // abbreviations, from the Bach Chorales Figured Bass dataset (Ju et al., ISMIR 2020: his own figures in 139 cantata
 // chorales, after the Neue Bach-Ausgabe), matched to the same phrases (figures.json).
+// Source of the counts: Craig Stuart Sapp's digital edition of the 370 chorales, © 2009, CC BY-NC-SA 4.0,
+// https://github.com/craigsapp/bach-370-chorales. These tables are counts taken from it and include none of the
+// edition's content (THIRD_PARTY.md, "Tables counted from Bach's chorales").
 //
 // Pure data and functions.
 

@@ -87,7 +87,9 @@ for (const p of P) {
   }
 }
 const data = { source: "Bach's chorales, phrases.json (Sapp's edition), chorales whose number is not a multiple of 5", phrases, quarters: used + skipped, chords: used, sopMotion, applied, cadences: cad, ...T };
-writeFileSync(out, `// SPDX-License-Identifier: CC-BY-NC-SA-4.0
+writeFileSync(out, `// SPDX-License-Identifier: MPL-2.0
+// Source of the counts: Craig Stuart Sapp's digital edition of the 370 chorales, © 2009, CC BY-NC-SA 4.0,
+// https://github.com/craigsapp/bach-370-chorales. Counts taken from it; none of the edition's content is included.
 // Written by tools/under-tables.mjs from studies/_shared/chorales/phrases.json (Sapp's edition of Bach's chorales,
 // CC BY-NC-SA 4.0): counts, quarter by quarter, each in its own key, the chorales whose number is a multiple of 5 left
 // out. Do not edit by hand.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 // Learns underBridge's weights (with continuo.mjs's tables) from Bach's basses: each step lowers the bits a note of
 // his bass under the model along the exact gradient — what each cost weighs under his bass less what it weighs over
 // every bass the model allows (the bridge's `stats`, forward and backward over its lattice; a linear-chain CRF over the

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 // Study 63 · the cadence's three quarters (#353, step 1: the V of two quarters): from Bach's chorales not held out
 // (the chorale's number not a multiple of 5), the bass's last three notes over the chorale's tonic (semitones), counted
 // by the soprano's last three over it and the mode. Writes kairotic/cadence3-tables.mjs.

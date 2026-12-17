@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 // Study 63 · his bass held from a weak beat into a strong one, by what stands over it (#353): a dissonance on the beat,
 // a changed chord over the same bass, the phrase's second quarter (held from its first), the same chord held.
 //   node studies/63-bridges/tools/bass-across-bar.mjs

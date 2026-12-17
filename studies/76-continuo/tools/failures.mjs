@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 // Study 76 · the failures (#353): which rule ends a phrase the voices cannot realize, and how often a phrase realizes
 // within k draws. The voices' deadEnd() names the reason refusing the most candidates at the dead unit, counted over
 // every code of every voice (most of them out of the key or the range anyway) and from one state only: not the rule

@@ -1,6 +1,6 @@
 # Class reference
 
-*Made from the help of Kairotic 0.2.0-alpha (the Help tab shows the same, and the help of classes a work defines). Generated: do not edit by hand — `(reference-md)` in the REPL writes it.*
+*Made from the help of Kairotic 0.3.0-alpha (the Help tab shows the same, and the help of classes a work defines). Generated: do not edit by hand — `(reference-md)` in the REPL writes it.*
 
 ### !-
 

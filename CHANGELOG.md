@@ -2,6 +2,47 @@
 
 ## Unreleased
 
+## 0.3.0-alpha — 2026-12-17
+
+The second alpha. Since 0.2.0-alpha the work has gone four ways: the repository was opened to the community, the patch
+and its code became one thing that can be written live, composition got engines with rules of their own, and the app
+learnt to listen and to follow a player. In short:
+
+- **Open to the community.** MPL-2.0 for the code and CC BY-SA 4.0 for the documentation, an SPDX header in every
+  source file, third-party code and data listed in `THIRD_PARTY.md`, contributions signed off under the DCO, and
+  *How Kairotic is built*: a note on how this code is written with an assistant and who answers for it. Issue, pull
+  request and Discussions templates, a code of conduct, a security policy and a roadmap.
+- **The work as data, and live coding.** The Code tab writes the work as data; chains (`=>`) can be evaluated again;
+  patterns, arguments and live code are data; the history is a database that can be queried with Datalog. Boxes named
+  as the functions of `clojure.core`, functions as values through the wires, copy and paste of boxes, a menu, a safe
+  mode.
+- **Composition assisted by computer.** `@kairotic/cac` (`cac partimento`, `cac judge`, `cac imitation`, `comes` and
+  its canons) on one engine of rules, `@kairotic/rules`: rules as named primitives, styles in EDN that extend one
+  another, predicates shared by every engine. Studies 51–69 follow IJzerman's *Harmony, Counterpoint, Partimento*
+  chapter by chapter: the Rule of the Octave, the Galant schemata, florid counterpoint, reduction, chromaticism.
+- **Bach's chorales as a test.** A bass and three voices under a given chorale tune, heard blind against Bach's own
+  (Studies 63, 71 and 76; discussion #353). What that cycle measured, what helped and what it could not say is in
+  [docs/chorale-cycle.md](docs/chorale-cycle.md). Its engine lives in the studies, not yet in the app.
+- **Notation.** One box for canvas, score and code; MEI in and out through Verovio; lenses of one tree (grand staff,
+  ottavas, a MEI's own layout), with the staves the tree box's and not the engine's; free time written in measures
+  (`quantize`); lyrics as a layer of the tree.
+- **Rhythm.** `@kairotic/rhythm` and `@kairotic/patterns` meet: `euclid`, `necklace`, `chance`, `morph` and `vary`,
+  `phase`, and a `pbind` that takes them.
+- **Listening.** `follow` and `paths` (an open form, followed), `click~`, `realize~`, `phase` between onsets, one
+  clock for a room.
+- **Claude in Kairotic.** The `agent` box and its panel, agents that can be read from outside, one Claude for every
+  box with the craft as tools.
+- **Words and voices, in the studies.** aoidos (a verse sung by rules, in the Greek system and in Japanese), a sung
+  voice, the haiku and the wasan, cante flamenco read as a collector would, exercises and plans as data.
+- **Help.** Every box class with its help patch and a generated class reference; tutorials of live coding, DSP and
+  Faust; the conventions written down.
+
+Breaking, as an alpha may: orders are keywords with their colon everywhere, `comes` replaces the canon boxes, `state`,
+`transition`, `instruction` and `region` left the core, and the studies' first code was removed (it remains in the
+history).
+
+### In detail
+
 - **Study 71: the quarters-only deck** (#353). The cycle's closing deck. `deck-continuo.mjs` gets a `quarters` set: the
   engine as it stands against Bach reduced to his quarters, no eighths on either side, on the mended phase, none of its
   phrases heard in the decks since #601. `deck-quarters.json` (seed 653, 24 pairs) is on the page as "quarters only",
@@ -367,6 +408,23 @@
   `cadenceContext` / `cadenceCost`, in bits. The heard decks' phrases: ours 2.37 bits a phrase under Bach's table, his
   1.17; Bach found 30 of 54 on his cadence, 23 of 37 on another he writes there, 18 of 19 on one he writes there under
   one time in twenty.
+- **Opening the repository to the community.** CONTRIBUTING (setting up, the tests, the conventions, the DCO
+  with a check on every pull request), a Code of Conduct (Contributor Covenant 2.1), SECURITY, a ROADMAP after
+  0.3.0, *How Kairotic is built*, issue, pull request and Discussions templates; the README lists every official
+  package and every dependency with its version and licence. Every source file carries its SPDX header, and
+  `tests/spdx.mjs` fails on one that does not; `tests/licences.mjs` keeps the chorales corpus (CC BY-NC-SA) out
+  of the app, the packages and the relay; the tables of counts taken from it (`@kairotic/rules`' `continuo.mjs`, the
+  bass's and the diminutions' tables of Studies 63 and 76) are MPL-2.0 and listed with their source in THIRD_PARTY.md. Code by others keeps its own permissive licence (**THIRD_PARTY.md**, with
+  the notices; `LICENSES/`): Basic Pitch's port in Study 73 (Apache-2.0), stftPitchShift compiled into `shift~`
+  (the module's header now `MPL-2.0 AND MIT`), the editor bundle; a header other than MPL-2.0 must be listed there,
+  and a package that publishes such code declares its licence (`@kairotic/spectral` 0.1.3 `MPL-2.0 AND MIT`,
+  `@kairotic/app` with the editor's) — both checked; every package is published with `LICENSE` and THIRD_PARTY.md. The DCO check asks for a person as every commit's author, an AI
+  assistant credited with `Assisted-by`.
+- **Studies 1–23 and the deprecated packages removed.** The prototype's studies (1–8 in Spanish, 9–23 on
+  `kairotic-components`) would not run today: they stay as a record in [the studies](docs/studies.md), and their
+  code in the repository's history. `componentes/` and `components/` (`kairotic-componentes`,
+  `kairotic-components`) are gone too, and both packages are unpublished from npm.
+
 - **The 7ths the bridge asks, by how they can be prepared** (#353; step 3, the harmonic progression: it leaves the
   cadence's cost and the bass's own costs as they were). Study 63's `under.mjs`: a 7th struck anew is weighed by its
   pitch class in the quarter before — in the chord or the soprano (`sevHeld`), a step from one of them on a weak or a

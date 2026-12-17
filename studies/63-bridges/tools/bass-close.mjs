@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 // Study 63 · the bass's last note by the kind of close (#353): how often it is the phrase's highest or lowest, reached by a
 // rise, and the heights of the last two notes; ours (the bridge's draws, one generator) against his, held-out phrases.
 //   node studies/63-bridges/tools/bass-close.mjs   env WEIGHTS (the bridge's, JSON)
