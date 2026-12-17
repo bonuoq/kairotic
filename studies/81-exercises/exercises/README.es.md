@@ -55,6 +55,12 @@ viene después de cada fase.
   va por nombre (`:to`) queda fuera de ese orden: solo se llega a ella cuando se cumple ese `:when`, y tras ella viene
   la siguiente del orden (o el final). `:to :done` acaba antes. Sin `:id` ni `:on`, el ejercicio es el plan lineal de
   siempre. Ejemplo en `transpose-second.edn`: si el transporte sale por debajo de 0,6, otra vez a ♩ = 46.
+- **Una fase de tocar puede repetirse:** `:replay {:while {:total [:< 0.6]} :max 2}` — mientras el juicio de la rúbrica
+  sea lo que dice `:while`, la misma fase otra vez, `:max` veces como mucho (el `wq-replay` de dsim con un predicado).
+  Se convierte en una transición a la propia fase, con `:max`, probada antes del camino de siempre. Para otra fase
+  distinta (más lenta, por ejemplo), la rama con `:id` y `:on`.
+- **El tiempo de una fase de leer es un flujo del plan** (`:flows {:read {:seconds 30 :from 30 :to 0}}`, que pone
+  `fromExercise`): la página lee de él la cuenta atrás y el plan le dice cuándo ha terminado; Stop lo termina antes.
 - **Las vistas tienen nombre y cada fase dice cuál muestra** (`:views {:score {…} :substitute {:from :score}}`,
   `:show :score`): son las vistas del plan. Las claves sustitutivas de un transporte son una vista que declara la fase
   que transporta, no una casilla de la página. Dentro de cada vista quedan las claves que usaba `:show` (`:voices`,

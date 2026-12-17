@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- **Study 83: flows; Study 81: the reading a flow, `:replay`** (#614, dsim's model). A state's `:flows` are what is
+  alive while it is in it: finite (`:seconds`, from 0 to 1, `:from` → `:to`), infinite (until `end(name)`), sampled
+  (`:every`, `:flow/sample`); a finite one over is `:flow/end`. A read phase's time is now such a flow: Study 81's page
+  reads its countdown from the plan and the plan says when it is over (Stop ends it early), with no timers of its own.
+  A transition may say `:max` (how many times it may be taken), and an exercise's play phase `:replay {:while … :max n}`:
+  the same phase again while the judgement says so. The drawing lists a state's flows. A new draw on Study 81's page
+  stops what was running and frees Start.
+
+- **Study 83: ranks, paths and regions, a run forked — dsim's model in the plan** (#614). From the first reference of
+  Kairotic, [dsim.cljc](https://github.com/helins/dsim.cljc), its model and not its code (a plan stays EDN): an
+  event's `:rank` orders what comes at one moment (rank by rank, each meeting the states the one before left); a state
+  may hold states (`:initial` `:states`, statecharts' compound states) or regions side by side (`:regions`), its
+  transitions looked for from the inside out and a `:to` a name (the nearest) or a path; a state whose leaf is `:final`
+  (or all of whose regions are) is done, `:plan/done`; the machine keeps a run's inputs and `fork(k)` runs it again up
+  to any of them, to branch from there. A plan may carry its own `:tests` (moments and the states it should end in),
+  run on the page. Two new plans: a lesson (states inside a state, "stop" from anywhere in it) and an ensemble (two
+  groups as regions, cued, the ranks ordering a cue for one and one for all). The drawing frames what holds states,
+  its leaves in the order the plan is written. Studies 80 and 81 run unchanged on it.
+
 - **Study 63 · closing the cycle (#353)**: `SUSPEND` off by default (`deck-sc`: main, with them, chosen 0 of 4; the
   matched chances kept as `SUSPEND_MATCHED`). A README names the engine of this cycle (what is on, what is off and why),
   the branches left unmerged with what each showed, the tools with what each reads, and the 4–3 written up from his
