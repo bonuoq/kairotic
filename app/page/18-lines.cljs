@@ -414,6 +414,9 @@
       (swap! ui assoc :sel nil :drag nil :wire nil :merge-pick false)
       (let [saved (get-in @line-state [:pos lid])]
         (swap! world assoc :pos (if (and saved (node (first saved))) saved (newest-tip))))
+      ;; while the engine plays, the boxes now on screen come into its patch: they start empty here, not when
+      ;; the trees are sent (30 ms later), so what they show from now on stays
+      (when on? (forget-entering!))
       (publish-presence!)
       (transport-info!)
       (render-all!)
