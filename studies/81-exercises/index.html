@@ -26,6 +26,12 @@ select, button, input { font: inherit; }
 input[type=number] { width: 5em; }
 #status { color: var(--ink-soft); font-size: 13px; }
 #premises { margin: 0; max-width: 90ch; }
+/* the premises' values, live (#650): dragged sideways, they change the file, the material and the tests */
+.live { color: var(--accent); border-bottom: 1px dotted var(--accent); border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.live.drag { cursor: ew-resize; border-bottom-style: solid; user-select: none; touch-action: none; }
+.live.level { color: var(--ink-soft); border-bottom-color: var(--ink-soft); }
+.live.active { background: var(--accent); color: var(--box); }
+#premises-note { color: var(--ink-soft); font-size: 12px; margin: 2px 0 0; }
 #about { color: var(--ink-soft); font-size: 13px; margin: 4px 0 0; }
 #score { background: #fff; border: 1px solid var(--rule); border-radius: 4px; min-height: 120px; overflow-x: auto; }
 #score svg { display: block; }
@@ -76,6 +82,8 @@ textarea { width: 100%; height: 52vh; margin: 0; background: var(--box); color: 
       <span id="status">Loading…</span>
     </div>
     <p id="premises"></p>
+    <p id="premises-note">The coloured values are the exercise's own: drag one sideways (with ⇧, finer) and the file, the
+    material and the tests follow; click one to see it in the file.</p>
     <p id="about"></p>
   </section>
   <section id="stage">
@@ -112,7 +120,8 @@ textarea { width: 100%; height: 52vh; margin: 0; background: var(--box); color: 
 <script src="https://cdn.jsdelivr.net/npm/scittle@0.7.30/dist/scittle.js" type="application/javascript"></script>
 <script>
 // The page (below, ClojureScript) is evaluated here so that an error arrives with its message; the kernel (plain JS)
-// is read first, as window.kairoticExercises: E exercise.mjs, R rubric.mjs, M mic.mjs, P Study 83's plan.mjs, the EDN reader, the
+// is read first, as window.kairoticExercises: E exercise.mjs, R rubric.mjs, M mic.mjs, P Study 83's plan.mjs, L live values
+// (studies/_shared/live.mjs), the EDN reader, the
 // instruments, the chorale corpus, the exercises' files (their names from tests/kernel.mjs) and Verovio.
 window.addEventListener("DOMContentLoaded", function () {
   function show(e) { var st = document.getElementById("status"); st.textContent = "Error: " + ((e && e.message) || e); st.style.color = "var(--error)"; console.error(e); }
@@ -126,10 +135,10 @@ window.addEventListener("DOMContentLoaded", function () {
   });
   Promise.all([import("./kairotic/exercise.mjs"), import("./kairotic/rubric.mjs"), import("./kairotic/mic.mjs"), import("../75-voice/kairotic/edn.mjs"),
                import("./tests/kernel.mjs"), text("./instruments.edn"), text("../_shared/chorales/phrases.json"), text("./levels.edn"),
-               import("../83-plan/kairotic/plan.mjs")]).then(function (ms) {
+               import("../83-plan/kairotic/plan.mjs"), import("../_shared/live.mjs")]).then(function (ms) {
     var names = ms[4].EXERCISES;
     return Promise.all(names.map(function (n) { return text("./exercises/" + n + ".edn"); })).then(function (files) {
-      window.kairoticExercises = { E: { ...ms[0] }, R: { ...ms[1] }, M: { ...ms[2] }, P: { ...ms[8] }, readEdn: ms[3].readEdn,
+      window.kairoticExercises = { E: { ...ms[0] }, R: { ...ms[1] }, M: { ...ms[2] }, P: { ...ms[8] }, L: { ...ms[9] }, readEdn: ms[3].readEdn,
                                    instruments: ms[3].readEdn(ms[5]), corpus: JSON.parse(ms[6]), levels: ms[3].readEdn(ms[7]),
                                    files: names.map(function (n, i) { return { name: n, text: files[i] }; }), verovio: vrv };
       try { scittle.core.eval_string(document.getElementById("page-cljs").textContent); } catch (e) { show(e); }
@@ -150,6 +159,7 @@ window.addEventListener("DOMContentLoaded", function () {
 (def R (.-R K))
 (def M (.-M K))
 (def P (.-P K))
+(def L (.-L K))
 (def INS (.-instruments K))
 (def CORPUS (.-corpus K))
 (def LEVELS (.-levels K))
@@ -197,9 +207,30 @@ window.addEventListener("DOMContentLoaded", function () {
                                            (case (some-> st .-by .-octave) 1 " (an octave up)" -1 " (an octave down)" 2 " (two octaves up)" -2 " (two octaves down)" "")))
                              (array-seq (.-staves h)))))))
 
+;; ── the premises, live (#650): each value they name is the exercise's own, drawn where it is said. Dragged sideways it
+;; is written anew in the file (in place: live.mjs's setAt, the rest of the file as it was), and the exercise is read
+;; again — the material drawn, the problems said —; let go, its tests run. A value the file does not write (its level
+;; gives it) is shown, not dragged. ──
+(defonce DRAG (atom nil))
+(defn path-str [path] (str "[" (str/join " " (map #(if (number? %) % (str ":" %)) (array-seq path))) "]"))
+(defn premises! []
+  (let [x (ex) src (.-value ($ "edit")) ps (vec (array-seq (.pieces L (.-premises x))))]
+    (set! (.-innerHTML ($ "premises"))
+          (str/join
+            (map-indexed
+              (fn [i p]
+                (if (string? p) (esc p)
+                  (let [path (.-path p) v (.getIn L x path) sp (.spanAt L src path)
+                        drag (and sp (number? v))]
+                    (str "<span class='live" (when drag " drag") (when-not sp " level") (when (= i (:i @DRAG)) " active")
+                         "' data-i='" i "' title='" (esc (path-str path)) (if sp "" (str " — from the level " (kw (.-level x)))) "'>"
+                         (esc (.show L v (.-format p) (.-FORMATS E))) "</span>"))))
+              ps)))
+    (swap! S assoc :pieces ps)))
+
 (defn about! []
   (let [m (:mat @S) i (aget INS (.-instrument (ex))) a (.answers E (ex) m)]
-    (set! (.-textContent ($ "premises")) (.-premises (ex)))
+    (premises!)
     (set! (.-innerHTML ($ "about"))
           (str (esc (.-name i)) " · " (esc (.-title m)) " (" (esc (.-bwv m)) "), phrases " (str/join ", " (array-seq (.-phrases m)))
                " · " (esc (.-meter m)) " · " (.-quarters m) " crotchets, played at ♩ = " (let [tp #(str (.-tempo %) (when (.-transpose %) (str " " (.-words (.transposeHint E (ex) m % INS)))))
@@ -232,8 +263,13 @@ window.addEventListener("DOMContentLoaded", function () {
   (try
     (let [x ((.-readEdn K) (.-value ($ "edit"))) ps (array-seq (.problems E x INS))
           ;; (beyond its level: said, not refused — the exercise still runs)
-          lv (when (empty? ps) (array-seq (.beyondLevel E x LEVELS INS)))]
-      (set! (.-textContent ($ "problems")) (str/join "\n" (concat (map #(str "✗ " %) ps) (map #(str "level: " %) lv))))
+          lv (when (empty? ps) (array-seq (.beyondLevel E x LEVELS INS)))
+          ;; (the premises, as a view of the exercise with its level: a hole it does not have is a problem; a number
+          ;; written in the prose, a loose one — said, not refused)
+          pp (when (empty? ps) (.premisesProblems E (.withLevel E x LEVELS)))
+          ps (concat ps (some-> pp .-problems array-seq))]
+      (set! (.-textContent ($ "problems")) (str/join "\n" (concat (map #(str "✗ " %) ps) (map #(str "level: " %) lv)
+                                                                   (map #(str "premises: " % " is written in the prose, not read from the exercise") (some-> pp .-loose array-seq)))))
       (when (empty? ps) (swap! S assoc :ex (.withLevel E x LEVELS)) (views!) (recipes!) (draw!)))
     (catch :default e (set! (.-textContent ($ "problems")) (str "✗ " (.-message e))))))
 (defn load-file! []
@@ -461,6 +497,46 @@ window.addEventListener("DOMContentLoaded", function () {
 
 ;; ── wiring ──
 (set! (.-innerHTML ($ "exercise")) (str/join (map-indexed (fn [i f] (str "<option value='" i "'>" (esc (.-name f)) "</option>")) (array-seq (.-files K)))))
+;; dragging a value of the premises: from the file as it was when the drag began, a step every 8 px (a note value
+;; doubles or halves; ⇧ finer); a click without moving selects the value in the file (the same value, in both views)
+(defn drag-to! [n fine]
+  (let [{:keys [src0 path text0 format]} @DRAG
+        steps (some-> (aget (.-STEPS E) format) array-seq vec)
+        tok (if steps
+              (let [k (.indexOf (clj->js steps) (js/Number text0))]
+                (str (get steps (max 0 (min (dec (count steps)) (+ (if (neg? k) 0 k) n))))))
+              (.nudge L text0 n #js {:fine fine}))]
+    (when (not= tok (:tok @DRAG))
+      (swap! DRAG assoc :tok tok)
+      (set! (.-value ($ "edit")) (.setAt L src0 path tok))
+      (edited!))))
+(.addEventListener ($ "premises") "pointerdown"
+  (fn [e]
+    (when-let [el (.closest (.-target e) ".live")]
+      (let [i (js/parseInt (.. el -dataset -i) 10) p (get (:pieces @S) i) src (.-value ($ "edit")) sp (.spanAt L src (.-path p))]
+        (when sp
+          (.preventDefault e)
+          (reset! DRAG {:i i :x0 (.-clientX e) :src0 src :path (.-path p) :format (.-format p) :text0 (.-text sp)
+                        :drag (.contains (.-classList el) "drag") :moved false :span sp})
+          (premises!))))))
+(.addEventListener js/window "pointermove"
+  (fn [e]
+    (when-let [d @DRAG]
+      (when (:drag d)
+        (let [n (js/Math.round (/ (- (.-clientX e) (:x0 d)) 8))]
+          (when (or (:moved d) (not (zero? n)))
+            (swap! DRAG assoc :moved true)
+            (drag-to! n (.-shiftKey e))))))))
+(.addEventListener js/window "pointerup"
+  (fn [_]
+    (when-let [d @DRAG]
+      (reset! DRAG nil)
+      (if (:moved d)
+        (do (premises!) (run-tests!))
+        (let [t ($ "edit") sp (:span d)]
+          (premises!)
+          (.focus t) (.setSelectionRange t (.-start sp) (.-end sp)))))))
+
 (set! (.-onchange ($ "exercise")) load-file!)
 (set! (.-onclick ($ "reset")) load-file!)
 (set! (.-oninput ($ "edit")) edited!)
@@ -482,6 +558,11 @@ window.addEventListener("DOMContentLoaded", function () {
            :results (fn [] (clj->js (:results @S)))
            ;; (the states the plan went through, from its log)
            :path (fn [] (clj->js (if-let [m @PLAN] (keep #(when (= "plan/enter" (.-event %)) (.-state %)) (array-seq (.-log m))) [])))
+           ;; (a value of the premises dragged n steps, as the pointer would; and the premises as they read)
+           :nudge (fn [i n] (let [p (get (:pieces @S) i) src (.-value ($ "edit")) sp (.spanAt L src (.-path p))]
+                              (reset! DRAG {:i i :src0 src :path (.-path p) :format (.-format p) :text0 (.-text sp)})
+                              (drag-to! n false) (reset! DRAG nil) (premises!)))
+           :premises (fn [] (.-textContent ($ "premises")))
            :ex (fn [] (ex)) :mat (fn [] (:mat @S)) :evs (fn [] (:evs @S)) :mei (fn [] @MEI)
            :feed (fn [notes] (swap! S assoc :phase :play :t0 0 :played (vec (map (fn [n] {:t (.-t n) :midi (.-midi n)}) (array-seq notes)))) (judge! (first (plays)) (.indexOf (.-phases (ex)) (first (plays)))) (swap! S assoc :phase :done))})
 (set! (.-kairoticReady js/window) true)

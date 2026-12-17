@@ -7,6 +7,7 @@ import * as E from "../kairotic/exercise.mjs";
 import * as R from "../kairotic/rubric.mjs";
 import * as M from "../kairotic/mic.mjs";
 import * as C from "../kairotic/chords.mjs";
+import * as L from "../../_shared/live.mjs";
 
 const here = (p) => new URL(p, import.meta.url);
 /** The exercises of the study (a new file goes here too). */
@@ -35,6 +36,27 @@ export async function run() {
 
   // ── reading and checking an exercise ──
   for (const [f, ex] of Object.entries(exs)) is(`${f}.edn: no problems`, E.problems(ex, instruments).length === 0);
+
+  // ── the premises as a view of the exercise (live values, #650) ──
+  for (const [f, ex] of Object.entries(exs)) {
+    const pp = E.premisesProblems(ex);
+    is(`${f}.edn: its premises name only what it has, and write no number of their own${pp.loose.length ? " (loose: " + pp.loose.join(" ") + ")" : ""}`, !pp.problems.length && !pp.loose.length);
+  }
+  const tsx = exs["transpose-second"], tsText = E.premisesText(tsx);
+  is("the premises filled from the exercise: its tempos, its threshold, its note value and interval in words",
+     ["crotchet = 60", "crotchet = 54", "crotchet = 46", "under 0.6", "a major 2nd higher", "shorter than a quaver", "up to two sharps", "30 seconds"].every((x) => tsText.includes(x)) && !tsText.includes("{["));
+  is("a hole the exercise does not have, and a format not known, are problems; a number in the prose is loose (an ordinal is not)",
+     E.premisesProblems({ ...tsx, premises: "at {[:phases 9 :tempo]}, a {[:material :shortest] :colour}, 3 times, the 5th year" }).problems.length === 2 &&
+     E.premisesProblems({ ...tsx, premises: "3 times, the 5th year, 2nd and 1st" }).loose.join() === "3");
+  is("formats: note values, numbers as words, intervals", E.FORMATS.note(0.25) === "semiquaver" && E.FORMATS.words(3) === "three" && E.FORMATS.interval("-m3") === "a minor 3rd down");
+  const src = await readText(here("../exercises/transpose-second.edn"));
+  const thr = ["phases", 2, "on", 0, "when", "total", 1];
+  is("a value found where the file writes it: the second play phase's tempo, the branch's threshold", L.spanAt(src, ["phases", 2, "tempo"]).text === "54" && L.spanAt(src, thr).text === "0.6");
+  const moved = L.setAt(src, thr, L.nudge("0.6", -1, { fine: true }));
+  is("written anew in place: everything else (comments, layout) as it was, and the exercise reads the new value",
+     moved.length === src.length + 1 && moved.replace("0.55", "0.6") === src && readEdn(moved).phases[2].on[0].when.total[1] === 0.55);
+  is("which number is under a place in the text, and its path", JSON.stringify(L.numberAt(src, src.indexOf(":tempo 46") + 8).path) === JSON.stringify(["phases", 3, "tempo"]) && L.numberAt(src, src.indexOf(":premises")) === null);
+  is("nudged by its last digit (finer with a decimal), never below 0", L.nudge("60", 2) === "62" && L.nudge("0.6", 1) === "0.7" && L.nudge("0.6", 1, { fine: true }) === "0.65" && L.nudge("2", -5) === "0");
   const broken = { ...cl, instrument: "kazoo", mood: "happy", views: { score: { voices: ["soprano"], clefs: ["C9"] } },
                    tests: { performances: { a: { speed: 2 } }, expect: [["a", ">", "b"], ["a", "loudness", ">", 1]] } };
   const ps = E.problems(broken, instruments);

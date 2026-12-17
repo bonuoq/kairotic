@@ -10,6 +10,7 @@
 import * as X from "./export.mjs";
 import { harmony, FAMILIES, read as readChord, write as writeChord, pcOf } from "./chords.mjs";
 import { fromExercise, problems as planProblems } from "../../83-plan/kairotic/plan.mjs";
+import * as L from "../../_shared/live.mjs";
 
 // ── names, intervals, transposition ──
 const LETTERS = "CDEFGAB", WHITE = [0, 2, 4, 5, 7, 9, 11];
@@ -186,6 +187,33 @@ export function problems(ex, instruments) {
   }
   return out;
 }
+// ── the premises as a view of the exercise (#650: a live document) ──
+// The premises name the exercise's values by their path instead of copying them: "at crotchet = {[:phases 1 :tempo]}",
+// "no note shorter than a {[:material :shortest] :note}". The page draws them with those values live (drag one, and the
+// file, the material and the tests follow); here they are filled, and checked: a hole the exercise does not have is
+// a problem, a number written outside the holes is a loose one (the exercise does not govern it).
+const NOTE_NAMES = { 0.125: "demisemiquaver", 0.25: "semiquaver", 0.5: "quaver", 0.75: "dotted quaver", 1: "crotchet", 1.5: "dotted crotchet", 2: "minim", 3: "dotted minim", 4: "semibreve" };
+const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+/** How a hole may show its value: {[…] :note} (0.5 → "quaver"), {[…] :words} (2 → "two"), {[…] :interval} ("M2" →
+ *  "a major 2nd", "-m3" → "a minor 3rd down"). */
+export const FORMATS = {
+  note: (v) => NOTE_NAMES[v] || `${v}-crotchet note`,
+  words: (v) => (Number.isInteger(v) && v >= 0 && v < WORDS.length ? WORDS[v] : String(v)),
+  interval: (v) => { const t = String(v).replace(/^\+/, ""), n = IV_NAMES[t.replace(/^-/, "")] || t; return t.startsWith("-") ? `${n} down` : n; },
+};
+/** The steps a format's value is dragged through (a note value doubles or halves; others: by its last digit). */
+export const STEPS = { note: [0.125, 0.25, 0.5, 1, 2, 4] };
+/** The premises with their holes filled from the exercise (with its level, as the page shows it). */
+export const premisesText = (ex) => L.fill(ex.premises, ex, FORMATS);
+/** What is wrong with the premises as a view: {problems: [holes the exercise does not have, formats not known],
+ *  loose: [numbers written outside the holes]}. */
+export function premisesProblems(ex) {
+  const problems = [];
+  for (const h of L.unbound(ex.premises, ex)) problems.push(`the premises name ${h.src}, which the exercise does not have`);
+  for (const p of L.pieces(ex.premises)) if (typeof p !== "string" && p.format && !FORMATS[p.format]) problems.push(`the premises: no format :${p.format} (${Object.keys(FORMATS).map((x) => ":" + x).join(" ")})`);
+  return { problems, loose: L.loose(ex.premises).map((n) => n.text) };
+}
+
 const show = (e) => "[" + e.map((x) => (typeof x === "string" ? ":" + x : x)).join(" ") + "]";
 /** An expectation: [:a :> :b] (totals), [:a :pulse :< :b], [:a :total :>= 0.97] → {a, comp, op, b | x}. */
 export function parseExpect(e) {

@@ -138,6 +138,32 @@ try {
      (evts().match(/:phase\/start, :phase :play, :index 1\}/g) || []).length === 2);
   d.getElementById("stop").click();
   d.getElementById("reset").click();
+  // the premises, live (#650): their values are the exercise's own; one dragged rewrites the file in place, and the
+  // material, the line about it and the tests follow
+  await pick(3, "transpose/second-up");
+  const X = w.kairoticExercisesPage, prem = () => X.premises();
+  const lives = () => [...d.querySelectorAll("#premises .live")];
+  const holeOf = (path) => lives().findIndex((el) => el.title.startsWith(path));
+  is("the premises drawn from the exercise: its values live, none of them written twice", lives().length >= 10 && prem().includes("crotchet = 54") && prem().includes("under 0.6") && !prem().includes("{[") &&
+     d.querySelectorAll("#premises .live.drag").length >= 7);
+  const before = d.getElementById("edit").value;
+  X.nudge(Number(lives()[holeOf("[:phases 2 :tempo]")].dataset.i), -2);
+  const after = d.getElementById("edit").value;
+  is("a tempo dragged two steps down: the file says :tempo 52 where it said 54, and nothing else changed", after.includes(":tempo 52 :count-in 4 :transpose") && after.replace(":tempo 52", ":tempo 54") === before);
+  is("…the premises and the exercise's line say ♩ = 52", prem().includes("crotchet = 52") && d.getElementById("about").textContent.includes("52 up a major 2nd") && X.ex().phases[2].tempo === 52);
+  X.nudge(Number(lives()[holeOf("[:material :shortest]")].dataset.i), 1);
+  is("a note value dragged one step: a quaver becomes a crotchet, in the file and in the words", d.getElementById("edit").value.includes(":shortest 1") && prem().includes("shorter than a crotchet") && X.ex().material.shortest === 1);
+  const sp = lives()[holeOf("[:phases 2 :on 0 :when :total 1]")];
+  sp.dispatchEvent(new w.PointerEvent("pointerdown", { bubbles: true, clientX: 10 })); w.dispatchEvent(new w.PointerEvent("pointerup", { clientX: 10 }));
+  const ta = d.getElementById("edit");
+  is("a value clicked: the same value selected in the file", ta.value.slice(ta.selectionStart, ta.selectionEnd) === "0.6");
+  lives()[holeOf("[:phases 2 :on 0 :when :total 1]")].dispatchEvent(new w.PointerEvent("pointerdown", { bubbles: true, clientX: 10 }));
+  w.dispatchEvent(new w.PointerEvent("pointermove", { clientX: 26 })); w.dispatchEvent(new w.PointerEvent("pointerup", { clientX: 26 }));
+  is("…dragged 16 px to the right: 0.8, and its tests run on letting go", X.ex().phases[2].on[0].when.total[1] === 0.8 && prem().includes("under 0.8") && d.querySelectorAll("#tests li").length > 10);
+  ta.value = ta.value.replace(" (under {[:phases 2 :on 0 :when :total 1]} of the rubric)", " (under 0.6 of the rubric, {[:phases 7 :tempo]})"); ta.dispatchEvent(new w.Event("input"));
+  const pt = d.getElementById("problems").textContent;
+  is("a number written in the prose said to be loose, a hole the exercise does not have a problem", /premises: 0\.6 is written in the prose/.test(pt) && /✗ the premises name \{\[:phases 7 :tempo\]\}/.test(pt));
+  d.getElementById("reset").click();
 } catch (e) { errors.push(String(e.message || e)); }
 for (const e of errors) results.push(["no error: " + e, false]);
 const bad = results.filter((r) => !r[1]);

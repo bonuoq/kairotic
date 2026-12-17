@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Live premises and live numbers (Studies 81 and 83, #650).** An exercise's `:premises` name its values by their
+  path (`{[:phases 1 :tempo]}`, `{[:material :shortest] :note}`) instead of copying them: the page draws them in
+  colour, and dragging one rewrites the file in place, draws the material again and runs the tests on letting go; a
+  number left loose in the prose is said, and the four exercises have none. In Study 83 any number of a plan can be
+  ⌥-dragged where it is written: the plan is drawn again, the last run runs again and so do the plan's own `:tests`.
+  One shared piece, `studies/_shared/live.mjs`, finds a value of an EDN file by its path and writes it anew without
+  touching the rest.
+
 - **A message sent right after changing tabs keeps what it shows.** While another line plays, the boxes of the tab on
   screen come into the engine under their line's prefix; they were emptied when the trees were sent, 30 ms after the
   change, so a message sent in between lost what it showed. They are emptied at the change itself (`forget-entering!`).
