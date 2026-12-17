@@ -2,7 +2,7 @@
 // Study 71 · blind: a deck of whole phrases (Study 76 · continuo), drawn once and kept, so every listener hears the
 // same trials: Bach's soprano given, a figured bass written under it (Study 63's under.mjs on @kairotic/rules'
 // continuo.mjs) and the voices that play it (bach-4, the figures as a wish), against Bach's own phrase.
-//   node studies/71-blind/tools/deck-continuo.mjs [per variant] [seed] [out] [unresolved: "keep" to keep them] [set: strategies | layers | … | versus | versus-bass | solo] [controls of each kind: 12]
+//   node studies/71-blind/tools/deck-continuo.mjs [per variant] [seed] [out] [unresolved: "keep" to keep them] [set: strategies | layers | … | versus | versus-bass | solo | quarters] [controls of each kind: 12]
 // A phrase of Bach's whose quarters leave a dissonance unresolved — its resolution in the eighths the deck does not
 // play (bach-4 refuses it, read in quarters, on a dissonance rule) — is left out, so his phrase does not sound wrong for
 // lack of them; the deck lists them (`unresolved`), and with "keep" they are in it again (when both sides have eighths).
@@ -140,6 +140,10 @@ const SETS = {
     "bach-quarters-before": (p, r) => { const x = { ...realizeOnBach(p, { r }), satb: p.satb, held: p.held }; return { ...x, lines: eighthsOf(p, x, { r, draws: 8, minorWeight: 0, bassWeight: 0 }).lines }; },
     "bach-quarters": (p, r) => { const x = { ...realizeOnBach(p, { r }), satb: p.satb, held: p.held }; return { ...x, lines: eighthsOf(p, x, { r }).lines }; },
   },
+  // (#353, the cycle's closing deck: the engine as it stands against Bach in quarters only — his reduced to his quarters
+  // as phrases.json has them, ours before diminish —, "which is Bach's, or both", on the mended phase. How much of what
+  // gives ours away is the eighths: the baseline the next engine will be heard against too)
+  quarters: { continuo: (p, r) => realize(p, { r }) },
   layers: { continuo: (p, r) => realize(p, { r }), "continuo-no-keys": (p, r) => realize(p, { variant: "no-keys", r }), "continuo-no-functions": (p, r) => realize(p, { variant: "no-functions", r }) },
 };
 const VARIANTS = SETS[set];
@@ -147,7 +151,8 @@ const r = rng(seed), t0 = Date.now();
 const ternary = set === "ternary", inThree = (p) => /^3\//.test(String(p.meter));
 const candidates = ternary ? [...P.phrases.filter((p) => inThree(p) && isHeldOut(p) && p.satb.length <= 16), ...P.phrases.filter((p) => inThree(p) && !isHeldOut(p) && p.satb.length <= 16)]
                            : P.phrases.filter((p) => isHeldOut(p) && p.satb.length <= 16), left = [];
-const ids = keep ? candidates : candidates.filter((p) => { const w = unresolved(p); if (w) left.push({ phrase: p.id, why: w }); return !w; });
+const heardBefore = set === "quarters" ? new Set(["deck-heard", "deck-versus", "deck-solo", "deck-versus-bass", "deck-weights", "deck-shape", "deck-sc", "deck-passing"].flatMap((d) => JSON.parse(readFileSync(`studies/_shared/chorales/${d}.json`, "utf8")).trials.map((t) => t.phrase))) : new Set();
+const ids = (keep ? candidates : candidates.filter((p) => { const w = unresolved(p); if (w) left.push({ phrase: p.id, why: w }); return !w; })).filter((p) => !heardBefore.has(p.id));
 { const shuffle = (xs) => { for (let i = xs.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [xs[i], xs[j]] = [xs[j], xs[i]]; } return xs; };
   // (the ternary deck: the held-out phrases first, shuffled, then the others)
   const parts = ternary ? [ids.filter(isHeldOut), ids.filter((p) => !isHeldOut(p))] : [ids];

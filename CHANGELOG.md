@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Study 71: the quarters-only deck** (#353). The cycle's closing deck. `deck-continuo.mjs` gets a `quarters` set: the
+  engine as it stands against Bach reduced to his quarters, no eighths on either side, on the mended phase, none of its
+  phrases heard in the decks since #601. `deck-quarters.json` (seed 653, 24 pairs) is on the page as "quarters only",
+  with a kernel test. "Which is Bach's, or both": how much of what gave ours away is the eighths, and the baseline the
+  next engine will be heard against.
+
 - **The chorales' metre: the phase mended** (#353). `kern.mjs` read every barline as a downbeat. After the Stollen's
   repeat sign, the edition writes a part bar: the upbeat to the next phrase. Counted from its barline, that upbeat was
   read as a strong quarter, so the anacrusic phrase was read as thetic. The part bar after a repeat sign (or after a
