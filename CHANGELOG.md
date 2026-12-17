@@ -10,6 +10,14 @@
   One shared piece, `studies/_shared/live.mjs`, finds a value of an EDN file by its path and writes it anew without
   touching the rest.
 
+- **The text's accent against the metre (#536).** `mt/sung-syllables` says where each sung syllable falls (its bar, beats
+  into it, its metric level and Barlow's rank there), voice by voice and verse by verse, with its path in the tree.
+  `mt/prosody-claims` judges the text against the metre with named rules (`mt/prosody-rules`; the first,
+  `:stress-on-weaker`: a syllable more prominent than the one beside it, in the same line, on a weaker place in the bar)
+  and the language's weights for its classes of accent, given by the caller. Each disagreement is a claim with its rule,
+  the two syllables' paths and why, in words. Over Bach's chorales (2,196 phrases with words, the first text):
+  90 % of the stressed syllables fall on a strong beat, as counted before; the rule finds 1,241 clashes.
+
 - **What prosody knows of a syllable, in the lyrics layer (#536).** A syllable on a note or a chord may carry its
   accent, in its language's own classes (`:accent :S`, `:acute`, `:H`…), its quantity (`:qty :long`, or its morae),
   where a line of the text ends (`:lend true`) and its language (`:lang "grc"`, where it is not the voice's); each
