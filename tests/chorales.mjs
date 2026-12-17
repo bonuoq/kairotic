@@ -23,6 +23,11 @@ const shape = P.filter((p) => !(p.satb.length >= 2 && p.held.length === p.satb.l
 is(`every phrase in the engine's format (satb, held, strong, A and B its ends, a key, the lines)`, shape.length === 0, shape.slice(0, 5).map((p) => p.id).join(" "));
 notes.push(`the voices cross in ${P.filter((p) => p.satb.some((c) => c[1] > c[0] || c[2] > c[1] || c[3] > c[2])).length} phrases (Bach's, on a quarter at least)`);
 const changes = P.reduce((a, p) => a + p.keys.filter((k, t) => t && k !== p.keys[t - 1]).length, 0);
+// the metre's phase (#353): no two strong quarters in a row, but at two changes of metre named; the phrases ending on a weak
+// quarter counted (the edition's fermatas on beat 2 or 4, in 51 chorales: left for the ear to check)
+{ const pairs = P.filter((p) => p.strong.some((s, i) => s && p.strong[i - 1])).map((p) => p.id), weak = P.filter((p) => !p.strong.at(-1));
+  is(`the metre's phase: no phrase with two strong quarters in a row but ${pairs.join(", ")} (a change of metre); ${weak.length} phrases end on a weak quarter (${(100 * weak.length / P.length).toFixed(1)} %)`,
+     pairs.join() === "chor011-11,chor197-11" && weak.length === 115); }
 is(`the keys a phrase goes through, a quarter at a time (${(changes / P.length).toFixed(2)} changes of key a phrase; ${P.filter((p) => p.keys.at(-1) !== `${p.key.tonic} ${p.key.mode}`).length} phrases end in another key than the chorale's)`,
    P.every((p) => p.keys.length === p.satb.length && p.keys.every((k) => /^[A-G][♯♭]? (major|minor)$/.test(k))));
 const p1 = P.find((p) => p.id === "chor001-1");
