@@ -78,6 +78,25 @@
       (t/eq "… a syllable's verses, each with its own accent" (mt/syllables-of (second (nth full 2)))
             [{:syl "Lo" :wordpos :i :accent :S :qty :long} {:syl "Wie" :accent :F}])
       (t/eq "… written back unchanged" (mt/with-layers full w #{:lyrics}) full))
+    ;; the text's accent against the metre (#536): where each syllable falls, and the rule that finds a disagreement
+    (let [t [:voice {:lang "de"} [:measure {:meter [3 4]} [:rest {:dur 2}] [:note {:pitch "g4" :dur 1 :syl "Aus" :accent :F}]]
+             [:measure [:note {:pitch "g4" :dur 2 :syl "mei" :wordpos :i :accent :S :verses [{:syl "die" :wordpos :i :accent :S}]}] [:note {:pitch "d5" :dur 1 :syl "nes" :wordpos :t :accent :Ue}]]
+             [:measure [:note {:pitch "g4" :dur 1 :syl "Her" :wordpos :i :accent :Ue}] [:note {:pitch "g4" :dur 2 :syl "zens" :wordpos :t :accent :S :lend true}]]]
+          ss (mt/sung-syllables t)
+          prom {:S 3 :C 2 :S2 1 :F 0 :U 0 :Ue 0}
+          cs (mt/prosody-claims t prom)]
+      (t/eq "sung-syllables: each syllable where it falls (bar, beats into it, metric level), verse by verse"
+            (map (juxt :verse :syl :bar :pos :level :path) ss)
+            [[0 "Aus" 0 2 1 [0 1]] [0 "mei" 1 0 0 [1 0]] [0 "nes" 1 2 1 [1 1]] [0 "Her" 2 0 0 [2 0]] [0 "zens" 2 1 1 [2 1]] [1 "die" 1 0 0 [1 0]]])
+      (t/is "… Barlow's rank within a level: the third quarter of 3/4 stronger than the second"
+            (let [[_ _ nes _ zens] ss] (< (:rank nes) (:rank zens))))
+      (t/eq "prosody-claims: one clash, a stressed syllable on a weaker place than the unstressed one before it, with its rule and why"
+            (map (juxt :claim :rule :at :against) cs) [[:prosody/clash :stress-on-weaker [2 1] [2 0]]])
+      (t/is "… said in words" (re-find #"\"zens\" \(S\) is more prominent than \"Her\" \(Ue\)" (:why (first cs))))
+      (t/eq "… a rule left out: no claim" (mt/prosody-claims t prom []) [])
+      (t/eq "… a class the language does not weigh is not judged" (mt/prosody-claims t (dissoc prom :S)) [])
+      (t/eq "… nor across a line's end: zens ends its line, so the da on the next downbeat is not set against it"
+            (count (mt/prosody-claims (conj t [:measure [:note {:pitch "a4" :dur 3 :syl "da" :accent :F}]]) prom)) 1))
     (let [m [:voice {:name "m"} [:measure {:meter [4 4]} "c4/1 d4/.5 e4 g4/1 e4 f4/.5 e4 d4/2"]]]
       (t/eq "a canon lasts until its comes ends (a sequence lasts until a child placed :at ends)" (mt/duration (mt/canon 2 7 m)) 9)
       (t/eq "… and mt play loops it there, after its last silence" (:len (mtb/play-schedule (mt/canon 2 7 m) 1)) 9))
