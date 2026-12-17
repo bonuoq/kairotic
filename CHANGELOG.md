@@ -10,6 +10,13 @@
   One shared piece, `studies/_shared/live.mjs`, finds a value of an EDN file by its path and writes it anew without
   touching the rest.
 
+- **What prosody knows of a syllable, in the lyrics layer (#536).** A syllable on a note or a chord may carry its
+  accent, in its language's own classes (`:accent :S`, `:acute`, `:H`…), its quantity (`:qty :long`, or its morae),
+  where a line of the text ends (`:lend true`) and its language (`:lang "grc"`, where it is not the voice's); each
+  verse its own. In MEI they go in the `<syl>` itself: `type="accent:S qty:long lend:true"` and `xml:lang`, there and
+  back. Nothing changes for a tree without them. The first step of the lyrics layer that aoidos, the chorales'
+  prosody, the haiku and the voice read.
+
 - **A message sent right after changing tabs keeps what it shows.** While another line plays, the boxes of the tab on
   screen come into the engine under their line's prefix; they were emptied when the trees were sent, 30 ms after the
   change, so a message sent in between lost what it showed. They are emptied at the change itself (`forget-entering!`).

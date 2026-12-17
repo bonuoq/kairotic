@@ -92,6 +92,30 @@
             [:voice {:name "voice 1" :key 0}
              [:measure {:meter [4 4]} [:note {:pitch "c5" :dur 1 :syl "Μοῦ" :wordpos :i}] [:note {:pitch "d5" :dur 1 :syl "σα" :wordpos :t}] [:note {:pitch "e5" :dur 2}]]]))
 
+    ;; what prosody knows of a syllable (#536): its accent, quantity, line end and language, in <syl>'s @type and @xml:lang
+    (let [tr [:voice {:name "s" :key 0 :lang "de"}
+              [:measure {:meter [3 4]} [:note {:pitch "g4" :dur 1 :syl "Lo" :wordpos :i :accent :S :qty :long :verses [{:syl "Wie" :accent :F}]}]
+               [:note {:pitch "a4" :dur 1 :syl "be" :wordpos :t :accent :Ue}] [:note {:pitch "b4" :dur 1 :syl "Gott" :accent :C :lend true}]]
+              [:measure {:meter [3 4]} [:chord {:dur 2 :syl "ka" :accent :H :qty 2 :lang "ja"} [:note {:pitch "e4"}] [:note {:pitch "c5"}]]
+               [:note {:pitch "d5" :dur 1 :syl "ώ" :accent :circumflex :lang "grc"}]]]
+          m (mei/->mei tr)]
+      (t/is "prosody in <syl>: type=\"accent:… qty:… lend:…\" in that order"
+            (and (re-find #"<syl wordpos=\"i\" con=\"d\" type=\"accent:S qty:long\">Lo</syl>" m)
+                 (re-find #"<verse n=\"2\"><syl con=\"u\" type=\"accent:F\">Wie</syl>" m)
+                 (re-find #"<syl type=\"accent:C lend:true\">Gott</syl>" m)))
+      (t/is "… a count of morae, and a language of its own (xml:lang), on a chord's syllable too"
+            (and (re-find #"<syl type=\"accent:H qty:2\" xml:lang=\"ja\">ka</syl>" m) (re-find #"xml:lang=\"grc\">ώ</syl>" m)))
+      (t/is "… nothing of them in the extMeta but the voice's own :lang" (not (re-find #":accent|:qty|:lend" m)))
+      (t/is "… read back, the same tree, and the same MEI" (and (= tr (mei/<-mei m)) (= m (mei/->mei (mei/<-mei m))))))
+    (let [doc (str "<?xml version=\"1.0\" encoding=\"UTF-8\"?><mei xmlns=\"http://www.music-encoding.org/ns/mei\" meiversion=\"5.0\"><meiHead/>"
+                   "<music><body><mdiv><score><scoreDef key.sig=\"0\" meter.count=\"2\" meter.unit=\"4\"><staffGrp><staffDef n=\"1\" lines=\"5\" clef.shape=\"G\" clef.line=\"2\"/></staffGrp></scoreDef>"
+                   "<section><measure n=\"1\"><staff n=\"1\"><layer n=\"1\">"
+                   "<note xml:id=\"a\" pname=\"c\" oct=\"5\" dur=\"4\"><verse n=\"1\"><syl type=\"refrain accent:S\">la</syl></verse></note>"
+                   "<note xml:id=\"b\" pname=\"d\" oct=\"5\" dur=\"4\"/></layer></staff></measure></section></score></mdiv></body></music></mei>")]
+      (t/eq "a MEI from elsewhere: a token of @type that is not prosody is left alone"
+            (mei/<-mei doc)
+            [:voice {:name "voice 1" :key 0} [:measure {:meter [2 4]} [:note {:pitch "c5" :dur 1 :syl "la" :accent :S}] [:note {:pitch "d5" :dur 1}]]]))
+
     ;; chords through the MEI and back: without text, and singing a syllable (the chord's, #192)
     (let [ch [:voice {:name "c" :key 0}
               [:measure {:meter [3 4]} [:note {:pitch "c4" :dur 1}] [:chord {:dur 1} [:note {:pitch "e4"}] [:note {:pitch "g4"}]]

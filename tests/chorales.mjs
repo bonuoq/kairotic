@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import * as R from "../packages/rules/assets/rules.mjs";
 import * as Co from "../packages/rules/assets/continuo.mjs";
 import { count } from "../studies/_shared/chorales/tools/continuo.mjs";
+import { sungTree } from "../studies/_shared/chorales/tools/sung.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const C = JSON.parse(readFileSync(join(here, "../studies/_shared/chorales/phrases.json"), "utf8"));
@@ -30,11 +31,17 @@ const changes = P.reduce((a, p) => a + p.keys.filter((k, t) => t && k !== p.keys
      pairs.join() === "chor011-11,chor197-11" && weak.length === 115); }
 is(`the keys a phrase goes through, a quarter at a time (${(changes / P.length).toFixed(2)} changes of key a phrase; ${P.filter((p) => p.keys.at(-1) !== `${p.key.tonic} ${p.key.mode}`).length} phrases end in another key than the chorale's)`,
    P.every((p) => p.keys.length === p.satb.length && p.keys.every((k) => /^[A-G][♯♭]? (major|minor)$/.test(k))));
+// each quarter's place in its bar (beat, #536): it says the same strong quarters, but where the metre changes
+{ const L = (p) => { const [n, d] = p.meter.split("/").map(Number); return [n, d, (n * 4) / d]; };
+  const off = P.filter((p) => p.beat.length !== p.satb.length || p.beat.some((b, i) => {
+    const [n, d] = L(p); return (n % 3 === 0 && d === 4 ? b === 0 : b % 2 === 0) !== p.strong[i]; })).map((p) => p.id);
+  is(`each quarter's place in its bar (beat): the strong quarters again, but in ${off.length} phrases (a change of metre or a bar of another length)`,
+     off.length <= 12 && P.every((p) => p.beat.every((b) => b >= 0)), off.join(" ")); }
 const p1 = P.find((p) => p.id === "chor001-1");
 is("Aus meines Herzens Grunde (BWV 269), the first phrase: Bach's soprano and bass, a quarter at a time, in G, ending on D",
    p1 && p1.bwv === "BWV 269" && String(p1.satb.map((c) => c[0])) === "67,67,67,74,71,71,67,67,67,71,69" &&
    String(p1.satb.map((c) => c[3])) === "43,55,52,54,55,50,52,48,47,43,50" && String(p1.names.map((c) => c[3])) === "G2,G3,E3,F#3,G3,D3,E3,C3,B2,G2,D3" && p1.key.tonic === "G" && p1.cadence?.tonic === "D" && p1.keys.every((k) => k === "G major") &&
-   String(p1.strong.map(Number)) === "0,1,0,0,1,0,0,1,0,0,1");
+   String(p1.strong.map(Number)) === "0,1,0,0,1,0,0,1,0,0,1" && String(p1.beat) === "2,0,1,2,0,1,2,0,1,2,0");
 
 // Bach's own inner voices, judged by bach-4 (fromOuter, the soprano and the bass given, the bass's notes in the keys the
 // phrase goes through): how many of his phrases its rules keep, and what the others break first
@@ -149,6 +156,14 @@ is("... what they say: the 5th and the 3rd the soprano's commonest over the bass
       const four = p.held[t].every((h) => !h);
       if (q.state === "new") { nw++; n4 += four; } else if (q.state === "melisma") { nm++; m4 += four; } }); }
   is(`the words' stress in the hymn's metre: ${Math.round(100 * sS / nS)}% of the stressed syllables on a strong beat`, sS / nS > 0.85);
+  // the soprano and its words as a tree (sung.mjs, the lyrics layer of #536)
+  const t1 = sungTree(byId.get("chor001-1"), E["chor001-1"]);
+  is("the first phrase sung as a tree: its upbeat after a rest, in bars of 3/4; each syllable on its note with its stress, the Stollen's second text as verse 2, the line's end",
+     t1.edn.startsWith('[:voice {:name "soprano" :lang "de"} [:measure {:meter [3 4]} [:rest {:dur 2}] [:note {:pitch "g4" :dur 1 :syl "Aus" :accent :F :verses [{:syl "in" :accent :F}]}]] [:measure {} [:note {:pitch "g4" :dur 2 :syl "mei" :wordpos :i :accent :S') &&
+     t1.edn.endsWith('[:measure {} [:note {:pitch "a4" :dur 2 :syl "de" :wordpos :t :accent :Ue :lend true :verses [{:syl "de," :wordpos :t :accent :Ue :lend true}]}]]]') && t1.syllables === 7 && t1.missed === 0);
+  let placed = 0, missed = 0;
+  for (const i of ids) { const r = sungTree(byId.get(i), E[i]); placed += r.syllables; missed += r.missed; }
+  is(`every phrase with words as a tree: ${placed} notes take a syllable, ${missed} syllables find no note struck where they fall`, missed <= 10 && placed > 15000);
   is(`the melisma: all four voices strike on ${Math.round(100 * n4 / nw)}% of the quarters with a new syllable, on ${Math.round(100 * m4 / nm)}% of the ${nm} with a melisma of the soprano`,
      n4 / nw > 0.85 && m4 / nm < 0.65); }
 

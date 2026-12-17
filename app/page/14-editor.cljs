@@ -253,7 +253,7 @@
                       "<button class=\"act cw-pv\" data-cw=\"analysis\" aria-pressed=\"" (contains? (shown-layers b) :analysis)
                       "\" title=\"Show also what an analysis wrote on it: figures, degrees, keys, why a rule is broken\">Analysis</button>"
                       "<button class=\"act cw-pv\" data-cw=\"lyrics\" aria-pressed=\"" (contains? (shown-layers b) :lyrics)
-                      "\" title=\"Show the text it sings: the syllables on its notes (:syl, :wordpos, :con, :verses)\">Lyrics</button>"))
+                      "\" title=\"Show the text it sings: the syllables on its notes (:syl, :wordpos, :con, :verses) and what prosody knows of them (:accent, :qty, :lend, :lang)\">Lyrics</button>"))
                (when (= lang "faust")
                  (str "<button class=\"act cw-pv\" data-cw=\"patch\" aria-pressed=\"" (not (false? (:faust-patch? @ui)))
                       "\" title=\"Show or hide its patch: the code as Faust's own elements\">Patch</button>"

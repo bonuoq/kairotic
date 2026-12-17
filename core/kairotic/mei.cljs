@@ -99,9 +99,24 @@
 (defn- all [root nm] (array-seq (.getElementsByTagNameNS root "*" nm)))
 (defn- strip-hash [s] (when s (str/replace s #"^#" "")))
 
+(defn- syl-prosody
+  "What prosody knows of a syllable, from its <syl>'s @type as kairotic.mt writes it (\"accent:S qty:long lend:true\"):
+   {:accent :S :qty :long :lend true}; a token of another kind (a MEI from elsewhere) is left alone. A quantity that
+   is a number is a count of morae."
+  [ty]
+  (into {} (keep (fn [tok]
+                   (let [[_ k v] (re-matches #"(accent|qty|lend):(.+)" tok)]
+                     (case k
+                       "accent" [:accent (keyword v)]
+                       "qty" [:qty (if (re-matches #"\d+" v) (js/parseInt v 10) (keyword v))]
+                       "lend" [:lend (if (= v "true") true (keyword v))]
+                       nil))))
+        (when ty (str/split (str/trim ty) #"\s+"))))
+
 (defn- verses-of
   "The syllables of a <note> (its <verse>s, not the line of cents kairotic.mt writes, type=\"cents\"): [verse-1 …],
-   each {:syl :wordpos :con} (keywords), nil where a verse has none; nil when it has none."
+   each {:syl :wordpos :con :accent :qty :lend :lang} (keywords; what it has of them), nil where a verse has none;
+   nil when it has none."
   [el]
   (let [vs (keep (fn [[i v]]
                    (when (and (= "verse" (lname v)) (not= "cents" (at v "type")))
@@ -110,7 +125,10 @@
                        (when (seq ss)
                          [n (cond-> {:syl (apply str (map #(.-textContent %) ss))}
                               (at (first ss) "wordpos") (assoc :wordpos (keyword (at (first ss) "wordpos")))
-                              (at (last ss) "con") (assoc :con (keyword (at (last ss) "con"))))]))))
+                              (at (last ss) "con") (assoc :con (keyword (at (last ss) "con")))
+                              ;; what prosody knows of it (#536), in its @type, and its language
+                              true (merge (syl-prosody (at (first ss) "type")))
+                              (at (first ss) "xml:lang") (assoc :lang (at (first ss) "xml:lang")))]))))
                  (map-indexed vector (el-kids el)))
         top (reduce max 0 (map first vs))]
     (when (pos? top)
