@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Study 84 reads the patch's data, not its code (#172).** Its corpus of steps is lowered to the events the
+  history keeps (box, text, connect, disconnect, delete, data, …), and the trigram's tokens come from the event and
+  the patch before it, so a history read from the app gives the same tokens as the code that made it. Each
+  futurible carries its event; held out, boxes and wires are offered as well as before (53.8 % among five, v1
+  53.5 %), and 42 of the 79 other changes of the work, which v1 could not offer.
+
 - **An index of the studies (`studies/index.html`).** Kairotic Pages now serves a page at `studies/` that links
   every study from 24 to 85, each with one line on what it tests, in English and Spanish (Spanish where the browser
   asks for it); docs/studies.md says where it is.
