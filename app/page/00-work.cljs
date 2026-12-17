@@ -17,7 +17,7 @@
 ;; Box classes are components registered in kairotic.components: their ports, their view,
 ;; their data with its own history, their behaviour with messages and their audio all come from there.
 
-(declare open-work-file! view-instances inline-lines on-lines render-lines! line-name switch-line! check-ref-text! ref-badge ref-warning resolve-ref refs-in followed-fronts open-ref es? docs open-work! show-help! refresh-help! tsel-piece-id refill-data! forget-box! update-trust-bar! render-askbar! present-what! url-with copy-text!)   ; the Help tab (Study 18), defined further down
+(declare open-work-file! view-instances inline-lines on-lines render-lines! line-name switch-line! check-ref-text! ref-badge ref-warning resolve-ref refs-in followed-fronts open-ref es? docs open-work! show-help! refresh-help! tsel-piece-id refill-data! forget-box! update-trust-bar! render-askbar! present-what! url-with copy-text! set-lang!)   ; the Help tab (Study 18), defined further down
 (def klass comp/klass)
 ;; boxes whose state was forgotten here and now (a box made, its text rewritten, one deleted or pasted): the tree
 ;; emitter, which runs a moment later, forgets what a new box or a new text held for changes that came from
@@ -769,9 +769,11 @@
         p (-> prev (.then (fn [_] (f))) (.catch db-failed!))]
     (swap! queues assoc k p)))
 
+(def db-schema "The shape of the works and of their history segments (the reset, discussion #382)." 2)
+
 (defn node->js [n]
   (clj->js (cond-> {:parent (:parent n) :at (:at n) :author (:author n) :session (:session n) :t (:t n)
-                    :merge (:merge n) :events (mapv enc (:events n))}
+                    :merge (:merge n) :events (mapv enc (:events n)) :schema db-schema}
              (:meta n) (assoc :meta (mapv enc (:meta n)))
              (seq (:excised n)) (assoc :excised (mapv enc (:excised n)))
              (:line n) (assoc :line (:line n)))))
@@ -864,7 +866,42 @@
   (case kind
     :room (str "rooms/" id)
     :solo (when (uid) (str "data/users/" (uid) "/" id))
+    ;; a work of the archive (the base before the reset): its id is its whole path there
+    :archive (str id)
     nil))
+
+;; ───────────────────────── the database, version 2 (the reset, discussion #382) ─────────────────────────
+;; The works written before the reset (the base of 0.1–0.3) stay where they were, read only: the session
+;; manager lists them under Archive, where each can be opened (to look at it or download it as a .kairotic)
+;; or brought into this base. The page writes and reads its works at paths of their own, the same in GUN
+;; and inside claude.ai:
+;;   rooms/<id>             → rooms-v2/<id>
+;;   data/users/<uid>/<id>  → data/users/<uid>/v2/works/<id>     (what is yours stays private under data/users/<uid>/)
+;; Everything else (library/) is the same in both. Each work and each segment of its history now carries
+;; :schema, so that the next change of shape can be read or migrated without another reset.
+
+(defonce archive-db (atom nil))   ; the database as it was before the reset: only read
+
+(defn v2-path
+  "Where path p of the page lives in the database of version 2."
+  [p]
+  (let [p (str p)]
+    (if-let [[_ more] (re-matches #"rooms(/.*)?" p)]
+      (str "rooms-v2" more)
+      (if-let [[_ u more] (re-matches #"data/users/([^/]+)(/.*)?" p)]
+        (str "data/users/" u "/v2/works" more)
+        p))))
+
+(defn versioned-db
+  "The database db seen at the paths of version 2 (v2-path): the same collection and doc."
+  [db]
+  #js {:collection (fn [p] (.collection db (v2-path p)))
+       :doc (fn [p] (.doc db (v2-path p)))})
+
+(defn work-db
+  "The database the open work is read from: the archive for a work of the archive, else this base."
+  []
+  (if (= :archive (:kind @work)) @archive-db @dbref))
 
 (defn work-base [] (base-of (:kind @work) (:id @work)))
 (defn hist-path [] (when-let [b (work-base)] (str b "/history")))

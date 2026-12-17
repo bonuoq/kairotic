@@ -120,7 +120,7 @@
 
 (defn jam-listen! []
   (when-let [f @jam-unsub] (f))
-  (reset! jam-unsub (when-let [c (jam-coll)] (.onSnapshot (.collection @dbref c) on-jam db-failed!))))
+  (reset! jam-unsub (when-let [c (jam-coll)] (.onSnapshot (.collection (work-db) c) on-jam db-failed!))))
 
 (defn jam-at
   "The jam someone is playing from this point of the history, if any."

@@ -19,6 +19,19 @@ Una obra solo puede copiarse a una sala y una sala a una obra solo (con su histo
 menú ☰ de arriba a la izquierda, junto al logo, vuelve a abrir esta ventana (el menú tiene también Share/Export, la obra como archivo,
 Feedback y las teclas y gestos).
 
+**Archivo.** La base de datos se renovó después de la 0.3.0 (discusión #382). Las obras hechas antes siguen
+donde estaban, de solo lectura, en **Archivo**, en la misma ventana: **Abrir** deja recorrer la historia de una
+obra y descargarla como .kairotic, y **Traer a la base nueva** hace una copia, con toda su historia, que puedes
+cambiar.
+
+**Ceder la historia de tus obras.** Kairotic puede aprender a proponer gestos de las historias de obras reales
+(Estudio 84, #172). Si las tuyas participan lo decides tú, y está desactivado hasta que digas que sí: la casilla
+de la ventana Sessions lo decide para las obras que crees desde entonces, y cada obra tiene la suya en su fila.
+Solo se cederían los gestos (qué cajas, cómo se conectan, qué valores): nunca el sonido grabado, los nombres ni
+las posiciones; en una sala, solo los gestos de quien dijo que sí. Se ceden bajo
+[CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.es). Tu respuesta queda en la obra, con cuándo la
+diste; por ahora nada sale de tu navegador. La ventana habla castellano o inglés: **ES · EN**, arriba, lo cambia.
+
 En Pages, las salas se sincronizan a través de un **relay**. **Relay**, en la misma ventana, muestra los
 que se usan y si responden; una comunidad puede tener el suyo (`npx @kairotic/relay`) y elegirlo ahí, y
 los enlaces que compartes lo llevan. Ver [Kairotic Pages](pages.es.md).
