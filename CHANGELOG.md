@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **The chorales' metre: the phase mended** (#353). `kern.mjs` read every barline as a downbeat. After the Stollen's
+  repeat sign, the edition writes a part bar: the upbeat to the next phrase. Counted from its barline, that upbeat was
+  read as a strong quarter, so the anacrusic phrase was read as thetic. The part bar after a repeat sign (or after a
+  change of metre) now counts on from the bar before it. `phrases.json`'s `strong` is re-read from the edition: 133
+  phrases change, and the phrases with two strong quarters in a row go from 135 to 2 (chor011-11 and chor197-11, at a
+  change of metre). 115 phrases end on a weak quarter, in 51 chorales, as the edition writes their fermatas; they are
+  left for the ear to check. `tests/chorales.mjs` checks both. The continuo tables are recounted from the mended corpus
+  (`continuo.mjs`, copies synced into studies 63, 65, 69, 71, 74, 76).
 - **`@kairotic/rules`: `figures.weakPass`; Study 71: `deck-passing.json`** (#353, steps 4–5). `figures` takes
   `weakPass`, what a voice off the chord pays on a weak quarter when it comes there by step (a passing or neighbour
   quarter), apart from `weak`, which a held one pays. Left out, it is `weak`, so bach-4 is unchanged (rules copies
