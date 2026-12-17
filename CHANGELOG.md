@@ -3377,6 +3377,10 @@ projections of their views; components get a richer **shapes** vocabulary, parts
 generic **`draw`** box; music theory becomes geometry in **`@kairotic/theory`**; listening grows
 (`monitor`, recording from a point, overwriting a take); and each community can run **its own relay**.
 
+### Study 71: the quarters-only deck (#353)
+
+The cycle's closing deck: `deck-continuo.mjs` gets a `quarters` set — the engine as it stands against Bach reduced to his quarters, no eighths on either side, on the mended phase (#652), and none of its phrases heard in the decks since #601. `deck-quarters.json` (seed 653, 24 pairs) on the page as "quarters only", with a kernel test. "Which is Bach's, or both": how much of what has given ours away is the eighths, and the baseline the next engine will be heard against.
+
 ### Highlights
 
 - **Annotations and layers**: **Annotate** draws lines, arrows and texts on a layer, each point anchored

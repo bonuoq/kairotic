@@ -169,6 +169,13 @@ export async function run() {
   is(`the passing quarter's deck: ${PD.trials.length} pairs, the weight on the other side, each differing, none heard before`,
      PD.set === "weights" && PD.trials.length === 8 && PD.trials.every((t) => t.feature === "passing" && t.changes.quarters.length > 0) &&
      !PD.trials.some((t) => [WD, SD, VB, SC].some((D) => D.trials.some((u) => u.phrase === t.phrase))));
+  // the quarters-only deck (#353, the cycle's close): the engine against Bach with no eighths on either side, on the
+  // mended phase, none of its phrases heard in the decks since #601
+  const QD = await json("../../_shared/chorales/deck-quarters.json");
+  const heardQ = new Set();
+  for (const d of ["deck-heard", "deck-versus", "deck-solo", "deck-versus-bass", "deck-weights", "deck-shape", "deck-sc", "deck-passing"]) (await json(`../../_shared/chorales/${d}.json`)).trials.forEach((t) => heardQ.add(t.phrase));
+  is(`the quarters-only deck: ${QD.trials.length} pairs, no eighths on either side, none heard before`,
+     QD.trials.length === 24 && !QD.eighths && QD.trials.every((t) => !t.bach.lines && !t.bridge.lines && t.bach.satb.length === t.bridge.satb.length) && !QD.trials.some((t) => heardQ.has(t.phrase)));
   // the generator's first value (#353): over seeds 0–999, uniform (each tenth 70–130 of 1000) and unrelated from one seed
   // to the next (it rises about half the time) — a per-phrase seed, rng(seed + i), no longer opens every phrase alike
   { const first = Array.from({ length: 1000 }, (_, s) => Bl.rng(s)()), tenths = Array(10).fill(0); first.forEach((v) => tenths[Math.floor(v * 10)]++);
