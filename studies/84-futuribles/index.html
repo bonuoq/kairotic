@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 
-/* Study 84 · futuribles of a patch: a corpus of steps (the tutorials, the help patches) and a trigram that offers
-   the next gestures with their likelihood. */
+/* Study 84 · futuribles of a patch: a corpus of steps (the tutorials, the help patches) read as events of the
+   history, and a trigram that offers the next gestures with their likelihood. */
 :root { --paper: #eef1f4; --sheet: #f8f9fb; --ink: #1b2430; --ink-soft: #5a6676; --rule: #c3ccd6; --box: #fff;
         --accent: #2f55d4; --error: #b42318; --ok: #1a7f37;
         --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
@@ -38,22 +38,26 @@ textarea { height: 38vh; }
 .fut .bar-p { height: 4px; background: var(--accent); border-radius: 2px; margin-top: 3px; }
 .fut code { font: 12px var(--f-code); }
 .fut .tok { color: var(--ink-soft); font: 12px var(--f-code); }
+.fut.family { border-style: dashed; }
 .key { color: var(--ink-soft); font-size: 13px; }
 </style>
 <header>
   <h1>Kairotic Study 84 · futuribles — the next gestures of a patch</h1>
   <p>The first step towards a model of Kairotic's own that offers the <b>futuribles of a patch</b>: the gestures it may
   take next, each with how likely it is. Before any network, <b>the data</b>: every step of the tutorials and of the
-  help patches, an intention and the gestures that follow it, read into a corpus with its origin marked. On it the
+  help patches, an intention and the gestures that follow it, read into a corpus with its origin marked. A gesture is
+  read as what it does to the patch — <b>an event of the history</b>, as the app keeps it — not as the code that
+  wrote it, so the same change is the same word whether it came from the patch, the code or an agent. On it the
   plainest model that can be read whole — how often each gesture follows the one or two before (a trigram) — ranks
-  only what the patch can do now: a box of a class it knows, a wire it has seen between boxes the patch has.
+  only what the patch can do now: a box of a class it knows, a wire it has seen between boxes the patch has, and — a
+  rung up — a kind of change it has seen on a box the patch has (its text, its data), with no value yet.
   Each source held out, it measures how often the gesture that came was offered.</p>
 </header>
 <main>
   <section>
     <h2>The corpus</h2>
     <div id="counts" class="key">Reading the tutorials and the help…</div>
-    <p class="key"><button id="download">Download the corpus (JSON lines)</button> — a step a line: <code>{v, origin, source, step, intent, before, ops}</code>.</p>
+    <p class="key"><button id="download">Download the corpus (JSON lines)</button> — a step a line: <code>{v, origin, source, step, intent, before, code, events}</code>.</p>
   </section>
   <div class="row">
     <section>
@@ -65,8 +69,9 @@ textarea { height: 38vh; }
       <h2>Its futuribles</h2>
       <div class="bar"><label><input type="checkbox" id="diverse" checked> one wire into each box</label></div>
       <div id="futs"></div>
-      <p class="key">Take one and it joins the patch; the futuribles of the new patch follow. Probabilities over what
-      this patch can do, by the counts of the corpus.</p>
+      <p class="key">Each is an event of the history (its tx-data) and the code that writes it. Take one and it joins
+      the patch; the futuribles of the new patch follow. A dashed one is a family of changes (a new text, new data)
+      that needs its value. Probabilities over what this patch can do, by the counts of the corpus.</p>
     </section>
   </div>
   <section>
@@ -84,7 +89,7 @@ const cat = (await import("../../docs/tutorials/catalog.mjs").catch(() => import
 const help = await (async () => { for (const u of ["../../core/kairotic/help.cljs", "../../kairotic/help.cljs"]) { const r = await fetch(u); if (r.ok) return r.text(); } throw new Error("no help.cljs"); })();
 const steps = [...C.fromTutorials(cat), ...C.fromHelp(help)];
 const n = C.counts(steps), o = n.byOrigin;
-$("counts").innerHTML = `<b>${n.steps}</b> steps, <b>${n.gestures}</b> gestures, <b>${n.vocabulary}</b> distinct tokens (vocabulary v${C.V}) — ` +
+$("counts").innerHTML = `<b>${n.steps}</b> steps, <b>${n.gestures}</b> gestures, <b>${n.events}</b> events (${n.kinds.work} of the work, ${n.kinds.layout || 0} of layout, ${n.kinds.mark || 0} keyframes), <b>${n.vocabulary}</b> distinct tokens (vocabulary v${C.V}) — ` +
   `tutorials: ${o.tutorial.sources} (${o.tutorial.steps} steps, ${o.tutorial.gestures} gestures) · help patches: ${o.help.sources} classes (${o.help.steps} steps, ${o.help.gestures} gestures)`;
 $("download").onclick = () => {
   const a = document.createElement("a");
@@ -102,8 +107,11 @@ function draw() {
   try { const { patch, history } = F.fromCode(lines()); fs = F.futuribles(M, patch, history, { k: 6, diverse: $("diverse").checked }); }
   catch (e) { $("futs").innerHTML = `<p class="key">Cannot read the patch: ${esc(e.message)}</p>`; return; }
   window.kairoticFutures = fs;
-  $("futs").innerHTML = fs.map((f, i) => `<div class="fut"><div><div class="p">${(100 * f.p).toFixed(0)}%</div><div class="bar-p" style="width:${Math.max(2, 100 * f.p)}%"></div></div>` +
-    `<div><code>${esc(f.code)}</code><div class="tok">${esc(f.token)}</div></div><button data-i="${i}">Take</button></div>`).join("");
+  const id = (e, i) => i === 1 || (i === 3 && /connect$/.test(e[0]));
+  const edn = (e) => "[" + e.map((x, i) => (i === 0 || id(e, i) ? ":" + x : JSON.stringify(x))).join(" ") + "]";
+  $("futs").innerHTML = fs.map((f, i) => `<div class="fut${f.family ? " family" : ""}"><div><div class="p">${(100 * f.p).toFixed(0)}%</div><div class="bar-p" style="width:${Math.max(2, 100 * f.p)}%"></div></div>` +
+    `<div><code>${esc(f.code || edn(f.event) + " …")}</code><div class="tok">${esc(f.token)}${f.code ? " · " + esc(edn(f.event)) : ""}</div></div>` +
+    (f.code ? `<button data-i="${i}">Take</button>` : `<span class="key">needs a value</span>`) + `</div>`).join("");
 }
 $("futs").onclick = (e) => { const i = e.target.dataset.i; if (i === undefined) return; $("code").value = [...lines(), window.kairoticFutures[i].code].join("\n"); draw(); };
 $("start").onchange = () => { $("code").value = starts[$("start").value].code.join("\n"); draw(); };
@@ -112,12 +120,16 @@ $("code").oninput = draw; $("diverse").onchange = draw;
 $("start").onchange();
 window.kairoticReady = true;
 setTimeout(() => {
-  const r = F.evaluate(C.events(steps), steps), pc = (x) => (100 * x / r.n).toFixed(0) + "%";
-  window.kairoticEval = r;
+  const r = F.evaluate(C.events(steps), steps), r1 = F.evaluate(C.events1(steps), steps), ra = F.evaluate(C.events(steps), steps, F.anyWork);
+  const pc = (x, q = r) => (100 * x / q.n).toFixed(0) + "%";
+  window.kairoticEval = { v2: r, v1: r1, all: ra, top5: r.top5, base5: r.base5 };
   $("eval").innerHTML = `<table><tr><th></th><th>first futurible</th><th>among five</th></tr>` +
-    `<tr><td>the trigram</td><td>${pc(r.top1)}</td><td>${pc(r.top5)}</td></tr>` +
+    `<tr><td>the trigram on events (v2)</td><td>${pc(r.top1)} (${r.top1})</td><td>${pc(r.top5)} (${r.top5})</td></tr>` +
+    `<tr><td>the trigram on code lines (v1)</td><td>${pc(r1.top1, r1)} (${r1.top1})</td><td>${pc(r1.top5, r1)} (${r1.top5})</td></tr>` +
     `<tr><td>the commonest gestures, no context</td><td>${pc(r.base1)}</td><td>${pc(r.base5)}</td></tr></table>` +
-    `<p>Over ${r.n} boxes and wires, each source (a tutorial, a class's help patch) predicted by the model learned from all the others. ` +
-    `${pc(r.known)} of them could be offered at all: the rest are classes or wires no other source has — what more data would bring.</p>`;
+    `<p>Over the same ${r.n} boxes and wires, each source (a tutorial, a class's help patch) predicted by the model learned from all the others. ` +
+    `${pc(r.known)} of them could be offered at all: the rest are classes or wires no other source has — what more data would bring. ` +
+    `Over every event of the work (${ra.n}: the boxes and wires, and the ${ra.n - r.n} changes of a box's text or data, deletions…), ` +
+    `the events give ${pc(ra.top1, ra)} first and ${pc(ra.top5, ra)} among five; v1 could not offer those changes at all.</p>`;
 }, 0);
 </script>

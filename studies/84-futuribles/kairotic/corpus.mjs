@@ -5,19 +5,23 @@
 // intention, its code the gestures) and the help patches of the core classes (core/kairotic/help.cljs: the class and
 // its :try or step title the intention, the :example its gestures, each step adding to the one before).
 //
-// A step:  {v, origin, source, step, intent: {en, es}, before: [gesture …], ops: [op …]}
+// A step:  {v, origin, source, step, intent: {en, es}, before: [code …], code: [code …], events: [event …]}
 //   origin   "tutorial" | "help" — where it comes from, so that a source can be weighed or left out later (a
 //            history of a person, a mutation, a label written by a model will be others)
-//   before   the patch's gestures up to this step (code strings); ops the step's own, read
-// An op:    {g: "box", id, cls, args, x, y} · {g: "connect", from, out, to, in} · {g: <head>} for any other gesture
-// and its token, the word the model learns: "box osc~", "connect mtof 0 → osc~ 0" (the classes of the boxes it joins,
-// as the patch has them then), or the gesture's head ("text!", "mark" …). V is the vocabulary's version: a token's
-// shape changes, V goes up and old corpora are read again.
+//   before   the code up to this step; code the step's own lines; events what they do to the patch, as the history
+//            keeps it (events.mjs): the data the model learns from (v2)
+// Vocabulary v2 (events.mjs: token): a token is read from the event and the patch before it — "box osc~",
+// "connect mtof 0 → osc~ 0", "text gain~", "in canvas axis", "delete osc~" — so the same change gives the same token
+// however it was written. Layout (moves, sizes, views) and keyframes are left out of what is predicted.
+// Vocabulary v1 (op, token, sequences1, events1 below) read the code lines themselves: only box and connect had a
+// token of their own, any other call its name ("text!", "view" …). It is kept to measure the one against the other.
+// V is the vocabulary's version: a token's shape changes, V goes up and old corpora are read again.
 import { readAll, read, isList, isSym, isKw, key } from "./forms.mjs";
+import * as E from "./events.mjs";
 
-export const V = 1;
+export const V = 2;
 
-/** A gesture's code → an op. */
+/** v1 · A gesture's code → an op. */
 export function op(code) {
   const f = read(code);
   if (!isList(f) || !isSym(f.list[0])) return { g: "?", code };
@@ -42,7 +46,7 @@ export function apply(patch, ops) {
 }
 export const EMPTY = { boxes: {}, wires: [] };
 
-/** The token of an op on the patch as it is before it. */
+/** v1 · The token of an op on the patch as it is before it. */
 export function token(o, patch) {
   if (o.g === "box") return "box " + o.cls;
   if (o.g === "connect") {
@@ -52,7 +56,7 @@ export function token(o, patch) {
   return o.g;
 }
 
-/** A step's ops as tokens, the patch growing as they come. → {tokens, patch} */
+/** v1 · A step's ops as tokens, the patch growing as they come. → {tokens, patch} */
 export function tokens(ops, patch = EMPTY) {
   const out = [];
   for (const o of ops) { out.push(token(o, patch)); patch = apply(patch, [o]); }
@@ -63,11 +67,12 @@ export function tokens(ops, patch = EMPTY) {
 export function fromTutorials(catalog) {
   const steps = [];
   for (const t of catalog.tutorials) {
-    let before = [];
+    let before = [], patch = E.EMPTY;
     t.steps.forEach((s, i) => {
       if (!s.code.length) return;
-      steps.push({ v: V, origin: "tutorial", source: t.id, step: i, intent: { en: s.title.en + " — " + firstSentence(s.note.en), es: s.title.es + " — " + firstSentence(s.note.es) }, before, ops: s.code.map(op) });
-      before = before.concat(s.code);
+      const low = E.lowerAll(s.code, patch);
+      steps.push({ v: V, origin: "tutorial", source: t.id, step: i, intent: { en: s.title.en + " — " + firstSentence(s.note.en), es: s.title.es + " — " + firstSentence(s.note.es) }, before, code: s.code, events: low.events });
+      before = before.concat(s.code); patch = low.patch;
     });
   }
   return steps;
@@ -88,53 +93,79 @@ export function fromHelp(cljs) {
     if (h.has(":example")) parts.push({ title: cls, try: h.get(":try") || "", code: lines(h.get(":example")) });
     for (const st of h.get(":steps") || [])
       if (st instanceof Map) parts.push({ title: st.get(":title") || cls, try: st.get(":try") || "", code: lines(st.get(":example")) });
-    let before = [];
+    let before = [], patch = E.EMPTY;
     parts.forEach((p, i) => {
       if (!p.code.length) return;
       const intent = `${cls}: ${p.title === cls ? "" : p.title + ". "}${firstSentence(p.try)}`.trim();
-      steps.push({ v: V, origin: "help", source: cls, step: i, intent: { en: intent, es: intent }, before, ops: p.code.map(op) });
-      before = before.concat(p.code);
+      const low = E.lowerAll(p.code, patch);
+      steps.push({ v: V, origin: "help", source: cls, step: i, intent: { en: intent, es: intent }, before, code: p.code, events: low.events });
+      before = before.concat(p.code); patch = low.patch;
     });
   }
   return steps;
 }
 
-/** The sequences the model learns from: one per source (a tutorial, a class's help patch), its tokens in order, a
- *  step's start marked "·" (a new intention). */
+/** The sequences the model learns from: one per source (a tutorial, a class's help patch), the tokens of its work
+ *  events in order, a step's start marked "·" (a new intention). Layout and keyframes are left out. */
 export function sequences(steps) {
+  return events(steps).map((q) => ({ key: q.key, origin: q.origin, tokens: q.events.map((e) => e.token) }));
+}
+
+/** The same, an event at a time with the patch as it was before it: per source [{token, event, patch} …], a step's
+ *  start {token: "·"}. What a held-out source is tested on. */
+export function events(steps) {
+  const by = new Map();
+  for (const s of steps) {
+    const k = s.origin + "/" + s.source;
+    if (!by.has(k)) by.set(k, { key: k, origin: s.origin, patch: E.EMPTY, events: [] });
+    const q = by.get(k);
+    q.events.push({ token: "·" });
+    const t = E.tokens(s.events, q.patch);
+    for (const it of t.items) if (it.kind === "work") q.events.push(it);
+    q.patch = t.patch;
+  }
+  return [...by.values()];
+}
+
+/** v1 · The sequences the model learns from: one per source (a tutorial, a class's help patch), its tokens in order, a
+ *  step's start marked "·" (a new intention). */
+export function sequences1(steps) {
   const by = new Map();
   for (const s of steps) {
     const k = s.origin + "/" + s.source;
     if (!by.has(k)) by.set(k, { key: k, origin: s.origin, patch: EMPTY, tokens: [] });
     const q = by.get(k);
-    const t = tokens(s.ops, q.patch);
+    const t = tokens(s.code.map(op), q.patch);
     q.tokens.push("·", ...t.tokens);
     q.patch = t.patch;
   }
   return [...by.values()];
 }
 
-/** The same, a gesture at a time with the patch as it was before it: per source [{token, op, patch} …], a step's
+/** v1 · The same, a gesture at a time with the patch as it was before it: per source [{token, op, patch} …], a step's
  *  start {token: "·"}. What a held-out source is tested on. */
-export function events(steps) {
+export function events1(steps) {
   const by = new Map();
   for (const s of steps) {
     const k = s.origin + "/" + s.source;
     if (!by.has(k)) by.set(k, { key: k, origin: s.origin, patch: EMPTY, events: [] });
     const q = by.get(k);
     q.events.push({ token: "·" });
-    for (const o of s.ops) { q.events.push({ token: token(o, q.patch), op: o, patch: q.patch }); q.patch = apply(q.patch, [o]); }
+    for (const o of s.code.map(op)) { q.events.push({ token: token(o, q.patch), op: o, patch: q.patch }); q.patch = apply(q.patch, [o]); }
   }
   return [...by.values()];
 }
 
-/** How big the corpus is: steps, gestures, by origin; the distinct tokens. */
+/** How big the corpus is: steps, gestures (code lines), events (and how many of each kind), by origin; the distinct
+ *  tokens of the work. */
 export function counts(steps) {
   const seqs = sequences(steps), vocab = new Set(seqs.flatMap((q) => q.tokens));
   const o = {};
-  for (const s of steps) { o[s.origin] = o[s.origin] || { sources: new Set(), steps: 0, gestures: 0 }; o[s.origin].sources.add(s.source); o[s.origin].steps++; o[s.origin].gestures += s.ops.length; }
+  for (const s of steps) { o[s.origin] = o[s.origin] || { sources: new Set(), steps: 0, gestures: 0 }; o[s.origin].sources.add(s.source); o[s.origin].steps++; o[s.origin].gestures += s.code.length; }
   for (const k in o) o[k].sources = o[k].sources.size;
-  return { steps: steps.length, gestures: steps.reduce((a, s) => a + s.ops.length, 0), byOrigin: o, vocabulary: vocab.size - 1 };
+  const kinds = {};
+  for (const s of steps) for (const e of s.events) kinds[E.kind(e)] = (kinds[E.kind(e)] || 0) + 1;
+  return { steps: steps.length, gestures: steps.reduce((a, s) => a + s.code.length, 0), events: steps.reduce((a, s) => a + s.events.length, 0), kinds, byOrigin: o, vocabulary: vocab.size - 1 };
 }
 
 export { key };

@@ -5,7 +5,8 @@
 <pre id="out">Running…</pre>
 <iframe id="page" src="../index.html" style="width:1280px;height:900px;border:0"></iframe>
 <script type="module">
-// The study's page in a frame: the corpus counted, the futuribles of a patch, one taken, the held-out measure drawn.
+// The study's page in a frame: the corpus counted, the futuribles of a patch (each with its event), one taken, the
+// held-out measure drawn, events against code lines.
 const results = [], errors = [];
 const is = (what, ok) => results.push([what, !!ok]);
 const frame = document.getElementById("page");
@@ -23,8 +24,10 @@ try {
   d.querySelectorAll("#futs button")[i].click();
   is("taken, the wire joins the patch and is no longer offered", code.value.endsWith("(connect :b1 0 :b2 0)") &&
      ![...d.querySelectorAll("#futs code")].some((c) => c.textContent === "(connect :b1 0 :b2 0)"));
-  is("the held-out measure is drawn, the trigram above the commonest gestures",
-     await wait(() => w.kairoticEval) && w.kairoticEval.top5 > w.kairoticEval.base5 && d.querySelectorAll("#eval tr").length === 3);
+  is("the held-out measure is drawn, the trigram above the commonest gestures, events (v2) beside code lines (v1)",
+     await wait(() => w.kairoticEval) && w.kairoticEval.top5 > w.kairoticEval.base5 && d.querySelectorAll("#eval tr").length === 4 &&
+     w.kairoticEval.v1.n === w.kairoticEval.v2.n);
+  is("a futurible shows its event", [...d.querySelectorAll("#futs .tok")].some((t) => t.textContent.includes("[:connect :b1 0 :b2 0]") || t.textContent.includes("[:box ")));
 } catch (e) { errors.push(String(e.message || e)); }
 for (const e of errors) results.push(["no error: " + e, false]);
 const bad = results.filter((r) => !r[1]);
