@@ -7,6 +7,7 @@
   change, so a message sent in between lost what it showed. They are emptied at the change itself (`forget-entering!`).
   It was also why `tests/lines.mjs` failed on the faster runners; a check sends the message in the same turn as the
   change.
+
 - **`@kairotic/app` 0.3.0.** The package the claude.ai shell loads (`site/shell.html`) takes the app's number: the
   app of 0.3.0-alpha, published with the tag `app-v0.3.0`.
 
