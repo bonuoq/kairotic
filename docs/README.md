@@ -23,6 +23,8 @@
 - [Musical trees](mt.md) — music as data: voices, measures, tuplets, chords, marks; transforming and
   playing them; the work as a tree.
 - [Rules](rules.md) — the constraint engines' rules, inventoried toward one engine with styles in EDN (discussion #353).
+- [What the chorale cycle found](chorale-cycle.md) — harmonizing a chorale tune against Bach: what was measured, what
+  was heard to help or to lose, what the engine cannot say, and the method (discussion #353).
 - [Data that flows](flow.md) — messages without ▶, data boxes that send themselves, views that send
   their edits back, loops.
 - [Asking Claude](ask.md) — patches and components from a description; `?ask=` links; your log of
