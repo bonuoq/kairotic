@@ -21,6 +21,12 @@
   groups as regions, cued, the ranks ordering a cue for one and one for all). The drawing frames what holds states,
   its leaves in the order the plan is written. Studies 80 and 81 run unchanged on it.
 
+- **Study 63 · closing the cycle (#353)**: `SUSPEND` off by default (`deck-sc`: main, with them, chosen 0 of 4; the
+  matched chances kept as `SUSPEND_MATCHED`). A README names the engine of this cycle (what is on, what is off and why),
+  the branches left unmerged with what each showed, the tools with what each reads, and the 4–3 written up from his
+  chorales (`tools/suspensions-where.mjs`: 1995 suspensions, the 4–3 over the V 88 % at the close, the bass moving
+  onto the beat 97 %) as the next engine's first requirement. `tools/bass-across-bar.mjs` from `metre`. The Study 76
+  copy synced.
 - **`@kairotic/rules`: `figures.weakPass`; Study 71: `deck-passing.json`** (#353, steps 4–5). `figures` takes
   `weakPass`, what a voice off the chord pays on a weak quarter when it comes there by step (a passing or neighbour
   quarter), apart from `weak`, which a held one pays. Left out, it is `weak`, so bach-4 is unchanged (rules copies
