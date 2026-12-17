@@ -6,8 +6,9 @@ realizes the inner voices over them (its copies of both files are kept in step).
 
 ## The engine of this cycle
 
-The structural thread's part of "the engine of this cycle" (#353, its closing) is `main` at the commit that merges this
-README, with these defaults in the continuo mode:
+The engine of this cycle (#353, its closing) is `main` after #653 (commit `1c272691`), as `docs/chorale-cycle.md`
+names it: #651 set the bridge's defaults below, #652 mended the phrases' phase and #653 added the quarters-only deck.
+The bridge's part of it, with these defaults in the continuo mode:
 
 | on | value | step | matched to his, how |
 |---|---|---|---|
