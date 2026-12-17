@@ -8,6 +8,9 @@
   It was also why `tests/lines.mjs` failed on the faster runners; a check sends the message in the same turn as the
   change.
 
+- **`@kairotic/app` 0.3.0.** The package the claude.ai shell loads (`site/shell.html`) takes the app's number: the
+  app of 0.3.0-alpha, published with the tag `app-v0.3.0`.
+
 ## 0.3.0-alpha — 2026-12-17
 
 The second alpha. Since 0.2.0-alpha the work has gone four ways: the repository was opened to the community, the patch
