@@ -113,6 +113,31 @@ try {
   d.getElementById("reset").click();
   d.getElementById("another").click();
   is("another seed, another draw", await wait(() => d.getElementById("seed").value === "2"));
+  // the reading's time is the plan's flow (#614): the countdown read from it, and stopping ends it
+  await pick(3, "transpose/second-up");
+  ed2.value = ed2.value.replace(":seconds 30", ":seconds 5"); ed2.dispatchEvent(new w.Event("input"));
+  d.getElementById("start").click();
+  is("the countdown is the plan's flow: 5 s, then 4 s left", await wait(() => d.getElementById("phase").textContent === "Read it: 5 s", 3000) &&
+     await wait(() => d.getElementById("phase").textContent === "Read it: 4 s", 3000));
+  d.getElementById("stop").click();
+  is("…stopped, the flow ended early: the reading over, the first play phase entered", await wait(() => evts().includes(":phase/end, :phase :read, :index 0} {:event :phase/start, :phase :play, :index 1}"), 2000) &&
+     ["count", "play"].includes(w.kairoticExercisesPage.state().phase));
+  d.getElementById("reset").click();
+  // :replay: the first play phase again while it goes badly, once at most
+  await pick(3, "transpose/second-up");
+  ed2.value = ed2.value.replace(":seconds 30", ":seconds 1").replace("{:phase :play :show :score :tempo 60 :count-in 4}", "{:phase :play :show :score :tempo 200 :count-in 1 :replay {:while {:total [:< 0.6]} :max 1}}");
+  ed2.dispatchEvent(new w.Event("input"));
+  is("an exercise with :replay: it runs (only the level's notes about the tempo)", !/✗/.test(d.getElementById("problems").textContent));
+  d.getElementById("start").click();
+  await wait(() => w.kairoticExercisesPage.state().phase === "play" && evts().includes(":phase :play, :index 1}"), 6000);
+  d.getElementById("stop").click();
+  is("…played badly: the same phase again (:index 1 a second time)", await wait(() => (evts().match(/:phase\/start, :phase :play, :index 1\}/g) || []).length === 2, 4000));
+  await wait(() => w.kairoticExercisesPage.state().phase === "play", 6000);
+  d.getElementById("stop").click();
+  is("…badly again, but :max 1: on to the transposition", await wait(() => evts().includes(":phase :play, :index 2}"), 6000) &&
+     (evts().match(/:phase\/start, :phase :play, :index 1\}/g) || []).length === 2);
+  d.getElementById("stop").click();
+  d.getElementById("reset").click();
 } catch (e) { errors.push(String(e.message || e)); }
 for (const e of errors) results.push(["no error: " + e, false]);
 const bad = results.filter((r) => !r[1]);

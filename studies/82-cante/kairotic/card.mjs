@@ -56,14 +56,40 @@ export function lines(notes, cfg) {
   return joined;
 }
 
-/** The final: the pitch class of the cante's last note, as in Bartók's system; in the octave where that pitch
- *  class sounds longest (:octave :longest), or the last note's own (:octave :last). */
-export function finalOf(ls, cfg) {
-  const last = ls[ls.length - 1], m = last[last.length - 1].midi;
-  if ((cfg.final && cfg.final.octave) !== "longest") return m;
-  const by = new Map();
-  for (const n of ls.flat()) if ((((n.midi - m) % 12) + 12) % 12 === 0) by.set(n.midi, (by.get(n.midi) || 0) + n.dur);
-  return [...by].sort((a, b) => b[1] - a[1] || (a[0] === m ? -1 : b[0] === m ? 1 : 0))[0][0];
+const NAMES = { C: 0, "B#": 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3, E: 4, Fb: 4, F: 5, "E#": 5, "F#": 6, Gb: 6, G: 7,
+                "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11, Cb: 11 };
+
+/** The pitch classes a final could be, each by its own reading: the last note's (Bartók's rule), the last note at
+ *  least :min-dur long (a voice in a cante with guitar often stops on a short b2 or 7 and leaves the close to the
+ *  guitar), the one most lines end on (ties: the later), and the one sounding longest. */
+export function finalCandidates(ls, cfg) {
+  const all = ls.flat(), min = (cfg.final && cfg.final["min-dur"]) || 0.8;
+  let long = all[all.length - 1];
+  for (let i = all.length - 1; i >= 0; i--) if (all[i].dur >= min) { long = all[i]; break; }
+  const ends = new Array(12).fill(0), held = new Array(12).fill(0);
+  ls.forEach((l) => ends[mod12(l[l.length - 1].midi)]++);
+  for (const n of all) held[mod12(n.midi)] += n.dur;
+  let ending = mod12(ls[ls.length - 1].at(-1).midi);
+  for (let i = ls.length - 1; i >= 0; i--) { const pc = mod12(ls[i].at(-1).midi); if (ends[pc] > ends[ending]) ending = pc; }
+  return { last: PCS[mod12(all[all.length - 1].midi)], long: PCS[mod12(long.midi)], ending: PCS[ending],
+           held: PCS[held.indexOf(Math.max(...held))] };
+}
+
+/** The final: the pitch class that :from names among the candidates (:last, Bartók's rule, by default), or the one
+ *  :fix gives for this cante by ear (by the number its id starts with); in the octave where that pitch class sounds
+ *  longest (:octave :longest), or in the last note's octave (:octave :last). */
+export function finalOf(ls, cfg, id = "") {
+  const f = cfg.final || {}, cand = finalCandidates(ls, cfg), all = ls.flat(), lastMidi = all[all.length - 1].midi;
+  const num = (/(?:^|\/)(\d+)_/.exec(id) || [])[1], fix = f.fix && num !== undefined ? f.fix[String(+num)] : null;
+  const from = fix ? "fix" : f.from || "last", pc = NAMES[fix || cand[from]];
+  if (pc === undefined) throw new Error(`final: no pitch class for ${fix ? "the fix " + fix : "reading " + from}`);
+  let midi = lastMidi + ((((pc - lastMidi) % 12) + 18) % 12) - 6;            // the nearest to the last note
+  if (f.octave === "longest") {
+    const by = new Map();
+    for (const n of all) if (mod12(n.midi - pc) === 0) by.set(n.midi, (by.get(n.midi) || 0) + n.dur);
+    if (by.size) midi = [...by].sort((a, b) => b[1] - a[1] || Math.abs(a[0] - lastMidi) - Math.abs(b[0] - lastMidi))[0][0];
+  }
+  return { midi, from, candidates: cand, agree: new Set(Object.values(cand)).size === 1 };
 }
 
 /** How long each height above the final sounds, as a share of all the notes' time (12 values, from the final up). */
@@ -175,13 +201,13 @@ export function underNotes(notes, fr, cfg) {
 
 /** The card of one cante. */
 export function card(cante, cfg) {
-  const notes = notesOf(cante.truth), ls = lines(notes, cfg), final = finalOf(ls, cfg);
+  const notes = notesOf(cante.truth), ls = lines(notes, cfg), fin = finalOf(ls, cfg, cante.id), final = fin.midi;
   const sh = shares(notes, final), mode = modeOf(sh, cfg), closes = ls.map((l) => closeOf(l, final, cfg));
   const heights = notes.map((n) => n.midi - final);
   const c = {
     id: cante.id, notes: notes.length, seconds: r(notes[notes.length - 1].on + notes[notes.length - 1].dur - notes[0].on, 1),
     lines: ls.length,
-    final: { midi: final, name: PCS[mod12(final)] },
+    final: { midi: final, name: PCS[mod12(final)], from: fin.from, candidates: fin.candidates, agree: fin.agree },
     endings: ls.map((l) => l[l.length - 1].midi - final),
     shares: Object.fromEntries(cfg.degrees.map((d, i) => [d, r(sh[i], 3)])),
     mode: { name: mode.name, heard: mode.heard.map((i) => cfg.degrees[i]), thirds: mode.thirds, both: mode.both },
@@ -282,6 +308,7 @@ export function together(cards, cfg) {
     rhythm: count((c) => c.rhythm.kind),
     finals: count((c) => c.final.name),
     "last-endings": count((c) => c.endings.slice(0, cfg.file.endings).join(" ")),
+    "finals-agree": cards.filter((c) => c.final.agree).length,
     intonation,
     "off-50": voiced.length ? r(median(voiced.map((c) => c.voice["off-50"]))) : null,
     "turns-per-s": voiced.length ? r(median(voiced.map((c) => c.voice["turns-per-s"]))) : null,

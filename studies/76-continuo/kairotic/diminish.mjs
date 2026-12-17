@@ -90,7 +90,11 @@ export const BASS_RUB = 1;
  *  the note before a step above, the resolution not sounding in an upper voice on the beat, no parallels), and of the
  *  held note tied rather than struck again; matched so that his rate of such delayed dissonances, by voice and beat,
  *  is ours (`tools/suspensions.mjs`). */
-export const SUSPEND = { "alto|strong": 0.36, "alto|weak": 0.2, "tenor|strong": 0.2, "tenor|weak": 0.45, "bass|strong": 0.11, "bass|weak": 0.2 };
+export const SUSPEND_MATCHED = { "alto|strong": 0.36, "alto|weak": 0.2, "tenor|strong": 0.2, "tenor|weak": 0.45, "bass|strong": 0.11, "bass|weak": 0.2 };
+/** Off by default since `deck-sc` (#353: main, with them, chosen 0 times of 4 against 4): pass `suspend:
+ *  SUSPEND_MATCHED` to hear them. A figure matched to his rate without its context — where he writes it, over what —
+ *  is not yet a rule of his. */
+export const SUSPEND = { "alto|strong": 0, "alto|weak": 0, "tenor|strong": 0, "tenor|weak": 0, "bass|strong": 0, "bass|weak": 0 };
 export const SUSPEND_TIED = { "alto|strong": 0.05, "alto|weak": 0.5, "tenor|strong": 0.05, "tenor|weak": 0.58, "bass|strong": 0.05, "bass|weak": 0.95 };
 export const MELODIC_MINOR = { 6: { up: 0.93, down: 0.08, other: 0.22 }, 7: { up: 0.86, down: 0.1, other: 0.62 } };
 

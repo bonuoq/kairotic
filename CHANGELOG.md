@@ -2,6 +2,74 @@
 
 ## Unreleased
 
+- **Study 71: the quarters-only deck** (#353). The cycle's closing deck. `deck-continuo.mjs` gets a `quarters` set: the
+  engine as it stands against Bach reduced to his quarters, no eighths on either side, on the mended phase, none of its
+  phrases heard in the decks since #601. `deck-quarters.json` (seed 653, 24 pairs) is on the page as "quarters only",
+  with a kernel test. "Which is Bach's, or both": how much of what gave ours away is the eighths, and the baseline the
+  next engine will be heard against.
+
+- **The chorales' metre: the phase mended** (#353). `kern.mjs` read every barline as a downbeat. After the Stollen's
+  repeat sign, the edition writes a part bar: the upbeat to the next phrase. Counted from its barline, that upbeat was
+  read as a strong quarter, so the anacrusic phrase was read as thetic. The part bar after a repeat sign (or after a
+  change of metre) now counts on from the bar before it. `phrases.json`'s `strong` is re-read from the edition: 133
+  phrases change, and the phrases with two strong quarters in a row go from 135 to 2 (chor011-11 and chor197-11, at a
+  change of metre). 115 phrases end on a weak quarter, in 51 chorales, as the edition writes their fermatas; they are
+  left for the ear to check. `tests/chorales.mjs` checks both. The continuo tables are recounted from the mended corpus
+  (`continuo.mjs`, copies synced into studies 63, 65, 69, 71, 74, 76).
+- **Study 83: flows; Study 81: the reading a flow, `:replay`** (#614, dsim's model). A state's `:flows` are what is
+  alive while it is in it: finite (`:seconds`, from 0 to 1, `:from` → `:to`), infinite (until `end(name)`), sampled
+  (`:every`, `:flow/sample`); a finite one over is `:flow/end`. A read phase's time is now such a flow: Study 81's page
+  reads its countdown from the plan and the plan says when it is over (Stop ends it early), with no timers of its own.
+  A transition may say `:max` (how many times it may be taken), and an exercise's play phase `:replay {:while … :max n}`:
+  the same phase again while the judgement says so. The drawing lists a state's flows. A new draw on Study 81's page
+  stops what was running and frees Start.
+
+- **Study 83: ranks, paths and regions, a run forked — dsim's model in the plan** (#614). From the first reference of
+  Kairotic, [dsim.cljc](https://github.com/helins/dsim.cljc), its model and not its code (a plan stays EDN): an
+  event's `:rank` orders what comes at one moment (rank by rank, each meeting the states the one before left); a state
+  may hold states (`:initial` `:states`, statecharts' compound states) or regions side by side (`:regions`), its
+  transitions looked for from the inside out and a `:to` a name (the nearest) or a path; a state whose leaf is `:final`
+  (or all of whose regions are) is done, `:plan/done`; the machine keeps a run's inputs and `fork(k)` runs it again up
+  to any of them, to branch from there. A plan may carry its own `:tests` (moments and the states it should end in),
+  run on the page. Two new plans: a lesson (states inside a state, "stop" from anywhere in it) and an ensemble (two
+  groups as regions, cued, the ranks ordering a cue for one and one for all). The drawing frames what holds states,
+  its leaves in the order the plan is written. Studies 80 and 81 run unchanged on it.
+
+- **Study 63 · closing the cycle (#353)**: `SUSPEND` off by default (`deck-sc`: main, with them, chosen 0 of 4; the
+  matched chances kept as `SUSPEND_MATCHED`). A README names the engine of this cycle (what is on, what is off and why),
+  the branches left unmerged with what each showed, the tools with what each reads, and the 4–3 written up from his
+  chorales (`tools/suspensions-where.mjs`: 1995 suspensions, the 4–3 over the V 88 % at the close, the bass moving
+  onto the beat 97 %) as the next engine's first requirement. `tools/bass-across-bar.mjs` from `metre`. The Study 76
+  copy synced.
+- **`@kairotic/rules`: `figures.weakPass`; Study 71: `deck-passing.json`** (#353, steps 4–5). `figures` takes
+  `weakPass`, what a voice off the chord pays on a weak quarter when it comes there by step (a passing or neighbour
+  quarter), apart from `weak`, which a held one pays. Left out, it is `weak`, so bach-4 is unchanged (rules copies
+  synced into studies 63, 65, 69, 71, 74, 76). At −1, the weak beats' passing 7ths and 2nds over the bass go from 2.2
+  to 5.3 a 100 (his 5.7), suspensions unchanged (4.8), on 150 held-out phrases (`weak-dissonance.mjs`). On 148 of them
+  (`versus-beats.mjs`), the passing 7ths go from 5.9 to 8.4 a 100 quarters (his 7.6), while "reached by step, left up
+  by step" grows from 0.8 to 1.1 (his 0.3). `deck-weights.mjs` has a `passing` feature (the other side with weakPass
+  −1, a style registered for the draw); `deck-passing.json` (seed 645) has 8 pairs, a page option and a kernel test.
+- **cac writes only music; how it is written on staves is the tree box's lens** (discussion #380, the migration;
+  `@kairotic/cac` 0.17.0). `cac partimento` and `cac imitation` no longer put `:staff` or `:clef` on their voices:
+  the tree box's lens writes them — the open score by default, which now gives a voice named tenor the treble clef an
+  octave down wherever its notes sit on it, as a choir's score does. `[:staves 2]` sends `[:lens :closed]` after the
+  tree (and `[:staves 4]` `[:lens :open]`); without it, the box keeps the lens it has. A tree box takes `[:lens …]` on
+  its inlet, as `(lens :bN …)`. Older trees that carry `:staff` or `:clef` are still read as hints.
+- **Study 71: `deck-sc.json`, the suspensions and the cadence table against main; Study 76: `weak-dissonance.mjs`**
+  (#353). `eighthsOf` takes `suspend`: diminish's suspensions (#639), its own when not given. `deck-weights.mjs` adds
+  two features. `suspensions` sets SUSPEND to 0 on the other side, so only the eighths differ and the same randomness
+  is drawn. `cad3` takes the other side from a worktree of the structural thread's `cadence-three` branch (`CAD3_TREE`)
+  with `cad3` 0.7. `deck-sc.json` (seed 639) has 8 pairs of each and a kernel test; the page's reveal names "the other
+  side". `dropped-sevenths.mjs` says where a held 7th that no inner voice could keep was prepared. `weak-dissonance.mjs`
+  classes the 7ths and 2nds over the bass on the beats by metric place: passing, neighbour, suspension, prepared, other;
+  over a held, stepping or leaping bass.
+- **Study 83: the plan drawn** (#614). A lens of the plan, the first step toward its IDE: the states in a row in the
+  order the plan reaches them, an arrow for each transition that leaves a state (to the next, over some — above — or
+  back — below), its `:id` and its `:when` in words a test a line; the transitions that stay listed under their state
+  with what they do; the initial state's arrow in, the final one ringed; what the last run went through in colour (the
+  path's arrows, the strategies answered with and how often). `plan.mjs`: `layout` (positions only) and `whenWords`,
+  with kernel tests; the page draws them as SVG.
+
 - **Study 80 answers through the plan** (#614). `answerer` runs `strategies.edn` as Study 83's plan
   (`machine(fromStrategies(file))`): one state, never left, each strategy a transition that does something, the chooser
   its `:choose`. Studies 80 and 81 now run on the same engine. A kernel test checks, on Study 78's six streams and two
@@ -18,6 +86,13 @@
   Study 83 wrote by hand (judged under 0.6 a major 2nd up: once more at ♩ = 46), and `fromExercise` of it is Study 83's
   plan exactly. Study 83's `:choose` is Study 80's chooser itself (`choose.mjs`), no longer a copy.
 
+- **Study 63 · the bridge: `UNDER_SHAPE` off by default; the cadence's three quarters given the soprano's
+  (`cad3`, off by default)** (#353). The deck for #634 preferred the engine before it 15 of 21 (more leaps of a 5th or
+  more, the key path dragged): the shaped draw is off, its code kept, `UNDER_MOVES` back to #623's. `CADENCE3`
+  (`tools/cadence3-table.mjs`): his last three bass notes by the soprano's last three and the mode, two costs on the
+  lattice's pairs; at `UNDER_CAD3` (0.7) our cadences cost 0.96 bits under his table (his 0.92, without it 1.26) and
+  reach his in 121 of 150 held-out phrases (104), the chord's place by tenths left to it in the last three quarters.
+  Off until a deck has heard it. The Study 76 copy synced.
 - **Study 76: `tools/metric-gravity.mjs`** (#353). The harmony against the metre, ours against Bach's, at the quarters,
   by strong and weak beats (phrases.json's `strong`): how often the chord changes and the bass moves, root-position
   tonics and dominants, 6/4s, 7ths or 2nds over the bass; under a repeated soprano note and over a repeated bass note,
@@ -38,6 +113,11 @@
   randomness (6 of 6 phrases checked against a worktree). `deck-shape.json` (seed 634): 24 pairs, the bass changed in
   each, on the page's deck menu (heard whole or the bass alone by the voice choice), with a kernel test.
   `dropped-sevenths.mjs` no longer fails where a phrase's voices fail (its probe got no voices).
+- **Study 82 · Cante: the final read four ways** (#617). Each card keeps four readings of its final: the last note
+  (Bartók's rule, still the default), the last note at least `:min-dur` long, the pitch class most lines end on, and
+  the one sounding longest; `:from` picks one and `:fix` sets a cante's final by ear. On the 20 cantes the four agree
+  in 12; the page and `cards.mjs` mark the other 8 for listening.
+
 - **Study 76: `tools/cadence-approach.mjs`** (#353). The approach to the final cadence, ours against Bach's: in the
   three quarters before the final chord, the alto's, tenor's and bass's chromatic notes and chromatic steps, augmented
   2nds, tritone leaps and leaps of a 5th or more, a lower voice held over the V outside its triad, eighths (alone and

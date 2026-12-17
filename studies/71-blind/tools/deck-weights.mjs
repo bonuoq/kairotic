@@ -11,11 +11,28 @@
 //   eighths  — the eighths' faults in eighthsOf (minorWeight, bassWeight: the minor's 6th and 7th against their way, the
 //              bass's dissonant eighths beyond Bach's rate) — the quarters the same on both sides, only the eighths differ;
 //   shape    — #634's shaped draw (UNDER_SHAPE: sixteen draws of the bass, one kept by the whole line's shape) and the
-//              moves as they were matched before it: main before #634 against main (the review thread's deck for it).
+//              moves as they were matched before it: main before #634 against main (the review thread's deck for it);
+//   suspensions — #639's suspensions in diminish (SUSPEND) at 0 on the other side: the quarters the same, the eighths
+//              drawn with the same randomness (a zero still draws its number), only the suspensions differ;
+//   passing  — the passing quarter on a weak beat: the other side's voices with bach-4's figures.weakPass at −1 (a voice
+//              passing by step through a note off the chord on a weak quarter is paid for, not charged), not on main;
+//   cad3     — the other side is the structural thread's branch cadence-three with cad3 at 0.7 (the cadence's three
+//              quarters given the soprano's, step 1): its realize imported from a worktree of that branch, named by
+//              the environment's CAD3_TREE (e.g. git worktree add ../cad3 origin/cadence-three). Not on main: drawn
+//              only where CAD3_TREE is set.
+// "off" names the other side whichever way the feature goes (main has the weight on and the other side not, but for
+// cad3, where the other side has it on).
 import { readFileSync, writeFileSync } from "node:fs";
 import { realize, eighthsOf, isHeldOut } from "../../76-continuo/kairotic/realize.mjs";
 import { UNDER_MOVES, UNDER_SEVENTHS, UNDER_SHAPE } from "../../76-continuo/kairotic/under.mjs";
 import { rng } from "../kairotic/blind.mjs";
+import { SUSPEND } from "../../63-bridges/kairotic/diminish.mjs";
+import { STYLES } from "../../76-continuo/kairotic/rules.mjs";
+// (the passing quarter on a weak beat: bach-4 with figures.weakPass at −1, matched by the weak beats' passing 7ths and
+// 2nds over the bass to his 5.7 a 100, tools/weak-dissonance.mjs; registered for the draw, not in the style yet)
+STYLES["bach-4-weak-passing"] = { ...STYLES["bach-4"], figures: { ...STYLES["bach-4"].figures, weakPass: -1 } };
+// (cad3's side, from a worktree of cadence-three; loaded only when asked)
+const CAD3 = process.env.CAD3_TREE ? await import(`${process.env.CAD3_TREE.replace(/\/$/, "")}/studies/76-continuo/kairotic/realize.mjs`) : null;
 
 const per = +(process.argv[2] || 8), seed = +(process.argv[3] || 627), out = process.argv[4] || "studies/_shared/chorales/deck-weights.json", only = process.argv[5] ? process.argv[5].split(",") : ["sevenths", "moves", "eighths"];
 const zero = (w) => Object.fromEntries(Object.keys(w).map((k) => [k, 0]));
@@ -29,6 +46,9 @@ export const FEATURES = {
   moves: { aim: "the bass's moves by band, as Bach's (#604)", off: both({ weights: zero(UNDER_MOVES) }) },
   // (before #634: one draw, the shape's weights at 0, UNDER_MOVES as matched before it)
   shape: { aim: "the bass's shape over the whole phrase, one draw of sixteen kept (#634), with the moves re-matched", off: both({ weights: { ...zero(UNDER_SHAPE), shapeK: 1, mstep: -0.102, third: -0.377, wide: 0.061 } }) },
+  passing: { aim: "the passing quarter on a weak beat (bach-4 figures.weakPass −1): on the other side, not in main", off: both({ style: "bach-4-weak-passing" }) },
+  suspensions: { aim: "the suspensions in the eighths (#639, SUSPEND): on in main, at 0 on the other side", off: both({}, { suspend: zero(SUSPEND) }) },
+  ...(CAD3 ? { cad3: { aim: "the cadence's three quarters given the soprano's (cad3 at 0.7, branch cadence-three, step 1): on the other side, not in main", off: (p, s) => { const x = CAD3.realize(p, { r: rng(s), weights: { cad3: 0.7 } }); return x.satb ? { ...x, lines: CAD3.eighthsOf(p, x, { r: rng(s + 1) }).lines } : x; } } } : {}),
   eighths: { aim: "the eighths' faults: minor 6th/7th against their way, the bass's dissonant eighths (eighthsOf)", off: both({}, { minorWeight: 0, bassWeight: 0 }) },
 };
 const MAIN = both({});
@@ -71,7 +91,7 @@ export function changesOf(a, b) {
 // ─── the draw ───
 if (import.meta.url.endsWith(process.argv[1])) {
   const P = JSON.parse(readFileSync("studies/_shared/chorales/phrases.json", "utf8"));
-  const heard = new Set(["deck-heard", "deck-versus", "deck-solo", "deck-versus-bass", ...(out.endsWith("deck-weights.json") ? [] : ["deck-weights"])].flatMap((d) => JSON.parse(readFileSync(`studies/_shared/chorales/${d}.json`, "utf8")).trials.map((t) => t.phrase)));
+  const heard = new Set(["deck-heard", "deck-versus", "deck-solo", "deck-versus-bass", ...(out.endsWith("deck-weights.json") ? [] : ["deck-weights"]), ...(out.endsWith("deck-shape.json") ? [] : ["deck-shape"]), ...(out.endsWith("deck-sc.json") ? [] : ["deck-sc"])].flatMap((d) => JSON.parse(readFileSync(`studies/_shared/chorales/${d}.json`, "utf8")).trials.map((t) => t.phrase)));
   const r = rng(seed), ids = P.phrases.filter((p) => isHeldOut(p) && p.satb.length <= 16 && !heard.has(p.id));
   for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
   const names = Object.keys(FEATURES).filter((f) => only.includes(f)), got = Object.fromEntries(names.map((f) => [f, 0])), tried = { main: { tried: 0, filled: 0 }, off: { tried: 0, filled: 0 } }, trials = [], same = {};

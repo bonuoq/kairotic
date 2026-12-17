@@ -284,7 +284,7 @@
      (when (nil? t) (fail (str id " holds no tree")))
      (when-not (#{:all :written} which) (fail "(mei :bN) or (mei :bN :written)"))
      (let [m (if (mt/measured? t) (qz/measure-free-voices t) (qz/quantize-tree t))]
-       (mei/->mei (if (= which :written) (mt/descriptive m) m) (:lens (get-in (current) [:boxes id])))))))
+       (mei/->mei (if (= which :written) (mt/descriptive m) m) (or (:lens (get-in (current) [:boxes id])) :open))))))
 
 (defn export-mei!
   "Downloads the MEI of a tree box: (export-mei! :b3), or only what is written: (export-mei! :b3 :written)."

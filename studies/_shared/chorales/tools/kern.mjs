@@ -112,10 +112,22 @@ export function phrasesOf(score, id = "") {
   const { voices, meters, bars, key, meta } = score;
   const at = (V, x) => V.find((e) => e.s <= x && x < e.s + e.d);
   const meterAt = (x) => { let m = meters[0]?.[1] || [4, 4]; for (const [s, mm] of meters) if (s <= x) m = mm; return m; };
-  const barStart = (x) => { let b = null; for (const s of bars) if (s <= x) b = s; return b; };
+  // (the downbeats: every barline but one that opens a part bar. The part bar after a repeat sign (or a change of metre)
+  // is the upbeat to the next bar, and with the part bar before it makes one bar of the metre: counted from its barline,
+  // the next phrase's upbeat was read as a strong quarter, in 135 phrases, #353)
+  const B = [...new Set(bars)].sort((u, v) => u - v), lenAt = (x) => { const [n, d] = meterAt(x); return (n * 4) / d; };
+  const downbeats = B.filter((b, i) => {
+    if (i === 0 || i === B.length - 1) return true;
+    // (a part bar before it and a part bar after it that together make one bar of the metre — the fermata's bar before a
+    // repeat sign and the upbeat after it — or, at a change of metre, a part bar after it: the new metre's upbeat)
+    const before = b - B[i - 1], after = B[i + 1] - b, lb = lenAt(b - 1e-6), la = lenAt(b + 1e-6);
+    const pair = (before < lb - 1e-9 && Math.abs(before + after - lb) < 1e-9) || (lb !== la && after < la - 1e-9);
+    return !pair;
+  });
+  const barStart = (x) => { let b = null; for (const s of downbeats) if (s <= x) b = s; return b; };
   const strongAt = (x) => {
     const [n, d] = meterAt(x), len = (n * 4) / d;
-    const b = barStart(x), off = b === null ? ((len - ((bars[0] ?? len) - x)) % len + len) % len : x - b;
+    const b = barStart(x), off = b === null ? ((len - ((downbeats[0] ?? len) - x)) % len + len) % len : x - b;
     return n % 3 === 0 && d === 4 ? Math.abs(off) < 1e-9 : Math.abs(off / 2 - Math.round(off / 2)) < 1e-9;
   };
   // the fermatas: where a soprano note bears one, the phrase ends on its onset; the next begins as it ends
