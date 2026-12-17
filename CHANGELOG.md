@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Study 71: the quarters-only deck** (#353). The cycle's closing deck. `deck-continuo.mjs` gets a `quarters` set: the
+  engine as it stands against Bach reduced to his quarters, no eighths on either side, on the mended phase, none of its
+  phrases heard in the decks since #601. `deck-quarters.json` (seed 653, 24 pairs) is on the page as "quarters only",
+  with a kernel test. "Which is Bach's, or both": how much of what gave ours away is the eighths, and the baseline the
+  next engine will be heard against.
+
 - **The chorales' metre: the phase mended** (#353). `kern.mjs` read every barline as a downbeat. After the Stollen's
   repeat sign, the edition writes a part bar: the upbeat to the next phrase. Counted from its barline, that upbeat was
   read as a strong quarter, so the anacrusic phrase was read as thetic. The part bar after a repeat sign (or after a
@@ -3376,10 +3382,6 @@ draw, overlay, layers, geometry), a patch has **layers** with annotations anchor
 projections of their views; components get a richer **shapes** vocabulary, parts you can press and a
 generic **`draw`** box; music theory becomes geometry in **`@kairotic/theory`**; listening grows
 (`monitor`, recording from a point, overwriting a take); and each community can run **its own relay**.
-
-### Study 71: the quarters-only deck (#353)
-
-The cycle's closing deck: `deck-continuo.mjs` gets a `quarters` set — the engine as it stands against Bach reduced to his quarters, no eighths on either side, on the mended phase (#652), and none of its phrases heard in the decks since #601. `deck-quarters.json` (seed 653, 24 pairs) on the page as "quarters only", with a kernel test. "Which is Bach's, or both": how much of what has given ours away is the eighths, and the baseline the next engine will be heard against.
 
 ### Highlights
 
