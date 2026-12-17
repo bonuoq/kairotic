@@ -6,6 +6,12 @@
   every study from 24 to 85, each with one line on what it tests, in English and Spanish (Spanish where the browser
   asks for it); docs/studies.md says where it is.
 
+- **A prosodic clash has a degree (#536).** `mt/prosody-claims` gives each clash its `:degree`, the prominence
+  between the two syllables × the metric levels between their places (½ when only Barlow's rank sets them apart) ×
+  the weight of its kind, with the parts in `:degree-of`; a new options argument weighs kinds of clash
+  (`{:pairs {[:C :F] 0.5}}`, 0 for none). Study 85 draws each clash as deep as its degree, offers every kind found
+  as a weight to move (`prosody.edn` gains `:pairs`) and hides the clashes under a degree chosen with a slider.
+
 - **Live premises and live numbers (Studies 81 and 83, #650).** An exercise's `:premises` name its values by their
   path (`{[:phases 1 :tempo]}`, `{[:material :shortest] :note}`) instead of copying them: the page draws them in
   colour, and dragging one rewrites the file in place, draws the material again and runs the tests on letting go; a

@@ -1878,28 +1878,44 @@
 (defn- weaker? "Is place a weaker than place b?" [a b]
   (pos? (compare [(:level a) (:rank a)] [(:level b) (:rank b)])))
 
+(defn- metric-distance
+  "How much weaker place a is than place b: the metric levels between them (a tuplet's place counted as one level
+   below the bar's deepest, 4), or ½ when they share a level and only Barlow's rank sets them apart."
+  [a b]
+  (let [lv (fn [x] (min 4 (:level x))) d (- (lv a) (lv b))]
+    (if (pos? d) d 0.5)))
+
 (def prosody-rules
   "The rules that judge a text's accent against the metre: each finds, among the syllables of one voice and verse
-   (sung-syllables), the ones that disagree, and says why. A view lists them; a caller may leave any out."
+   (sung-syllables), the ones that disagree, says why, and how much (:degree, with what it is made of in :degree-of).
+   :find gets the syllables and {:prom (class → prominence) :pair (class, class → weight)}. A view lists them; a
+   caller may leave any out."
   {:stress-on-weaker
    {:doc "a syllable more prominent than the one beside it (in the same line) falls on a weaker place in the bar"
-    :find (fn [ss prom]
+    :degree "the prominence between the two syllables × the metric levels between their places × the pair's weight"
+    :find (fn [ss {:keys [prom pair]}]
             (for [[a b] (concat (partition 2 1 ss) (map reverse (partition 2 1 ss)))
-                  :when (and (some? (prom (:accent a))) (some? (prom (:accent b)))
-                             (> (prom (:accent a)) (prom (:accent b)))
-                             (weaker? a b))]
+                  :let [pa (prom (:accent a)) pb (prom (:accent b))]
+                  :when (and (some? pa) (some? pb) (> pa pb) (weaker? a b))
+                  :let [m (metric-distance a b) w (pair (:accent a) (:accent b)) d (* (- pa pb) m w)]
+                  :when (pos? d)]
               {:at (:path a) :against (:path b)
+               :degree d :degree-of {:prominence (- pa pb) :metre m :pair w}
                :why (str (pr-str (:syl a)) " (" (name (:accent a)) ") is more prominent than " (pr-str (:syl b))
                          " (" (name (:accent b)) ") but falls on a weaker place in the bar")}))}})
 
 (defn prosody-claims
   "Where a tree's text and its metre disagree: [{:claim :prosody/clash :rule id :by :prosody :at path :against path
-   :voice :verse :why} …], one for each syllable a rule finds (paths as sung-syllables gives them). prominence:
-   how much each class of :accent weighs ({:S 3 :C 2 :S2 1 :F 0 :U 0 :Ue 0}: the language's, not the tree's); a
-   class it does not weigh is not judged. rules: the ids of prosody-rules to apply (all of them by default)."
-  ([tree prominence] (prosody-claims tree prominence (keys prosody-rules)))
-  ([tree prominence rules]
-   (let [prom (fn [c] (when c (get prominence c)))
+   :voice :verse :degree :degree-of :why} …], one for each syllable a rule finds (paths as sung-syllables gives them).
+   prominence: how much each class of :accent weighs ({:S 3 :C 2 :S2 1 :F 0 :U 0 :Ue 0}: the language's, not the
+   tree's); a class it does not weigh is not judged. rules: the ids of prosody-rules to apply (all of them by
+   default). opts: {:pairs {[:C :F] 0.5}}, a weight for a kind of clash (the more prominent class first), 1 for
+   any pair it does not name; a pair weighed 0 is no clash."
+  ([tree prominence] (prosody-claims tree prominence (keys prosody-rules) {}))
+  ([tree prominence rules] (prosody-claims tree prominence rules {}))
+  ([tree prominence rules {:keys [pairs]}]
+   (let [ctx {:prom (fn [c] (when c (get prominence c)))
+              :pair (fn [a b] (get pairs [a b] 1))}
          groups (vals (group-by (juxt :voice :verse) (sung-syllables tree)))]
      (vec (for [id rules
                 :let [r (get prosody-rules id)]
@@ -1908,7 +1924,7 @@
                 ;; (a rule looks within a line: the syllables after a line's end begin another)
                 line (reduce (fn [acc x] (let [acc (conj (pop acc) (conj (peek acc) x))] (if (:lend x) (conj acc []) acc))) [[]] ss)
                 :when (seq line)
-                c ((:find r) line prom)]
+                c ((:find r) line ctx)]
             (merge {:claim :prosody/clash :rule id :by :prosody :voice (:voice (first line)) :verse (:verse (first line))} c))))))
 
 ;; ───────── the written tree and the performed one (discussion #308) ─────────

@@ -7,7 +7,7 @@
 <script type="module">
 // The study's page in a frame: a chorale phrase with its words, the clash found and marked in every view (grid, code,
 // claims, score), a syllable selected in one view and marked in the others, a weight moved and the clashes judged
-// again, a rule switched off, the second verse; then the haiku and Odyssey 1.1, each with its language's weights.
+// again, a clash's degree and its kind weighed, a rule switched off, the second verse; then the haiku and Odyssey 1.1, each with its language's weights.
 const results = [], errors = [];
 const is = (what, ok) => results.push([what, !!ok]);
 const frame = document.getElementById("page");
@@ -55,13 +55,26 @@ try {
      before === 1 && v0().length === 0 && /^6 syllables, 0 clashes/.test(status()) && d.querySelectorAll("#code span.clash").length === 0);
   P.weight("C", 2);
   is("… weighed again: the clash back", v0().length === 1);
+  // a clash's degree: how much, and what it is made of
+  const c0 = v0()[0], deg = c0.degree;
+  is("the clash has a degree, its parts shown beside its why", deg > 0 && c0["degree-of"].prominence === 2 &&
+     d.getElementById("claims").textContent.includes("degree " + deg) && d.getElementById("claims").textContent.includes("prominence 2 × metre"));
+  is("… its kind offered as a weight to move (C/F)", d.querySelector("#weights input[data-pair='C F']") !== null);
+  P.pair("C", "F", 0.5);
+  is("C/F weighed at half: the degree halved", v0().length === 1 && v0()[0].degree === deg / 2);
+  P.pair("C", "F", 0);
+  is("C/F weighed 0: no clash", v0().length === 0 && /0 clashes/.test(status()));
+  P.pair("C", "F", 1);
+  P.minDegree(deg + 0.5);
+  is("only the clashes from a degree above it: hidden, though still counted", v0().length === 0 && d.getElementById("rules").textContent.includes("1 clash in all"));
+  P.minDegree(0);
   P.rule("stress-on-weaker", false);
   is("a rule switched off: no claim, and the list says why", [...P.claims()].length === 0 && d.getElementById("claims").textContent.includes("rules switched on"));
   P.rule("stress-on-weaker", true);
   // the other languages
   P.source("haiku");
   is("the haiku: 17 morae, Japanese's weights (kernel, H, L)", await wait(() => /^17 syllables/.test(status())) &&
-     d.getElementById("weights").textContent.includes("Japanese") && d.querySelectorAll("#weights input").length === 3);
+     d.getElementById("weights").textContent.includes("Japanese") && d.querySelectorAll("#weights input[data-class]").length === 3);
   P.source("odyssey");
   is("Odyssey 1.1: Greek's weights (acute, circumflex, grave)", await wait(() => d.getElementById("weights").textContent.includes("Greek")) &&
      /syllables/.test(status()));

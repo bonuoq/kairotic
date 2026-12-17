@@ -94,6 +94,13 @@
             (map (juxt :claim :rule :at :against) cs) [[:prosody/clash :stress-on-weaker [2 1] [2 0]]])
       (t/is "… said in words" (re-find #"\"zens\" \(S\) is more prominent than \"Her\" \(Ue\)" (:why (first cs))))
       (t/eq "… a rule left out: no claim" (mt/prosody-claims t prom []) [])
+      (t/eq "… and how much: the prominence between them (3 − 0) × the metric levels between their places (1) × the pair's weight (1)"
+            ((juxt :degree :degree-of) (first cs)) [3 {:prominence 3 :metre 1 :pair 1}])
+      (t/eq "… a kind of clash weighed less: S over Ue at half" (:degree (first (mt/prosody-claims t prom (keys mt/prosody-rules) {:pairs {[:S :Ue] 0.5}}))) 1.5)
+      (t/eq "… a kind of clash weighed 0 is no clash" (mt/prosody-claims t prom (keys mt/prosody-rules) {:pairs {[:S :Ue] 0}}) [])
+      (t/eq "… two places on one level, set apart only by Barlow's rank, are half a level apart"
+            (map :degree (mt/prosody-claims [:voice [:measure {:meter [3 4]} [:rest {:dur 1}] [:note {:pitch "g4" :dur 1 :syl "b" :accent :S}] [:note {:pitch "g4" :dur 1 :syl "c" :accent :F}]]] prom))
+            [1.5])
       (t/eq "… a class the language does not weigh is not judged" (mt/prosody-claims t (dissoc prom :S)) [])
       (t/eq "… nor across a line's end: zens ends its line, so the da on the next downbeat is not set against it"
             (count (mt/prosody-claims (conj t [:measure [:note {:pitch "a4" :dur 3 :syl "da" :accent :F}]]) prom)) 1))

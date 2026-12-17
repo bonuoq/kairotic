@@ -77,7 +77,7 @@ select, button, input { font: inherit; }
     <h2>Accent and metre</h2>
     <div id="grid"></div>
     <p class="key">Top: how prominent the text makes each syllable (the language's weight for its class). Bottom: the metre's
-      dots, one more for each level its place stands above the weakest (a downbeat has the most). Red: a clash.</p>
+      dots, one more for each level its place stands above the weakest (a downbeat has the most). Red: a clash, the deeper the higher its degree.</p>
   </section>
   <div class="row">
     <section>
@@ -168,6 +168,8 @@ window.addEventListener("DOMContentLoaded", async function () {
 
 (defonce state (atom {:source "chorale" :phrase "chor001-1" :verse 0 :sel nil
                       :weights (into {} (map (fn [[l v]] [l (:prominence v)])) langs)
+                      :pairs (into {} (map (fn [[l v]] [l (:pairs v {})])) langs)
+                      :min-degree 0
                       :rules (set (keys mt/prosody-rules))}))
 
 (defn tree-of [{:keys [source phrase]}]
@@ -196,13 +198,19 @@ window.addEventListener("DOMContentLoaded", async function () {
             ss (mt/sung-syllables t)
             starts (measure-starts t)
             ss (mapv (fn [s] (assoc s :t (+ (get starts (:bar s) 0) (:pos s)))) ss)
-            cs (mt/prosody-claims t prom (filter (:rules st) (keys mt/prosody-rules)))
-            verses (inc (reduce max 0 (map :verse ss)))]
-        {:tree t :lang l :prom prom :syls ss :claims cs :verses verses
-         :clash-at (set (map :at (filter #(= (:verse %) (:verse st)) cs)))}))))
+            all (mt/prosody-claims t prom (filter (:rules st) (keys mt/prosody-rules)) {:pairs (get-in st [:pairs l])})
+            ;; the clashes shown: those of at least the degree asked for
+            cs (filterv #(>= (:degree %) (:min-degree st)) all)
+            verses (inc (reduce max 0 (map :verse ss)))
+            here (filter #(= (:verse %) (:verse st)) cs)
+            cls (into {} (map (juxt :path :accent)) (filter #(= (:verse %) (:verse st)) ss))]
+        {:tree t :lang l :prom prom :syls ss :claims cs :all all :verses verses
+         :kinds (sort (distinct (map (fn [c] [(cls (:at c)) (cls (:against c))]) (filter #(= (:verse %) (:verse st)) all))))
+         :top (reduce max 1 (map :degree all))
+         :clash-at (reduce (fn [m c] (update m (:at c) (fnil max 0) (:degree c))) {} here)}))))
 
 (defonce cache (atom nil))
-(defn A [] (let [st @state k (select-keys st [:source :phrase :verse :weights :rules])]
+(defn A [] (let [st @state k (select-keys st [:source :phrase :verse :weights :pairs :min-degree :rules])]
              (if (= k (:k @cache)) (:a @cache) (let [a (analysis st)] (reset! cache {:k k :a a}) a))))
 
 (defn select! [path] (swap! state assoc :sel path))
@@ -211,17 +219,22 @@ window.addEventListener("DOMContentLoaded", async function () {
 
 (defonce engraved (atom nil))
 
+(defn shade "How strongly a clash of degree d is drawn: the strongest of the text the most." [a d]
+  (+ 0.3 (* 0.7 (/ d (:top a)))))
+
 (defn mark-score! [a st]
   (when-let [{:keys [pieces]} @engraved]
     (let [root ($ "score")
           by-t (group-by :t pieces)
           ids-at (fn [t] (map :id (get by-t t)))]
-      (doseq [el (array-seq (.querySelectorAll root ".clash, .sel"))] (.remove (.-classList el) "clash" "sel"))
+      (doseq [el (array-seq (.querySelectorAll root ".clash, .sel"))] (.remove (.-classList el) "clash" "sel") (set! (.. el -style -opacity) ""))
       (doseq [s (:syls a) :when (= (:verse s) (:verse st))
               id (ids-at (:t s))
               :let [el (.querySelector root (str "#" id))]
               :when el]
-        (when ((:clash-at a) (:path s)) (.add (.-classList el) "clash"))
+        (when-let [d ((:clash-at a) (:path s))]
+          (.add (.-classList el) "clash")
+          (set! (.. el -style -opacity) (str (shade a d))))
         (when (= (:sel st) (:path s)) (.add (.-classList el) "sel"))))))
 
 (defn engrave! [a]
@@ -264,10 +277,11 @@ window.addEventListener("DOMContentLoaded", async function () {
                           "<rect x='" x "' y='0' width='" w "' height='" h "' fill='transparent'/>"
                           ;; the text's prominence: a bar, its class under it
                           (if p
-                            (str "<rect x='" (- cx 8) "' y='" (- 72 bh) "' width='16' height='" (max 2 bh) "' fill='" colour "'/>")
+                            (str "<rect x='" (- cx 8) "' y='" (- 72 bh) "' width='16' height='" (max 2 bh) "' fill='" colour "'"
+                                 (when clash (str " fill-opacity='" (shade a clash) "'")) "/>")
                             (str "<text x='" cx "' y='70' text-anchor='middle' class='soft'>·</text>"))
                           "<text x='" cx "' y='88' text-anchor='middle' class='soft'>" (some-> (:accent s) name) "</text>"
-                          "<text x='" cx "' y='108' text-anchor='middle'" (when clash " style='fill:var(--error);font-weight:600'") ">" (:syl s) "</text>"
+                          "<text x='" cx "' y='108' text-anchor='middle'" (when clash (str " style='fill:var(--error);font-weight:600;fill-opacity:" (shade a clash) "'")) ">" (:syl s) "</text>"
                           ;; the metre: Lerdahl's dots, the strongest place the most
                           (apply str (for [k (range (dots s))]
                                        (str "<circle cx='" cx "' cy='" (+ 124 (* k 12)) "' r='3.5' fill='var(--ink)'/>")))
@@ -302,20 +316,34 @@ window.addEventListener("DOMContentLoaded", async function () {
     (if (empty? cs)
       "<li class='key'>No clash: the text and the metre agree, by the rules switched on.</li>"
       (apply str (for [c cs]
-                   (str "<li data-path='" (pr-str (:at c)) "'" (when (= (:sel st) (:at c)) " class='sel'") ">"
-                        (:why c) " <code>" (pr-str (:rule c)) " at " (pr-str (:at c)) "</code></li>"))))))
+                   (let [{:keys [prominence metre pair]} (:degree-of c)]
+                     (str "<li data-path='" (pr-str (:at c)) "'" (when (= (:sel st) (:at c)) " class='sel'")
+                          " style='border-left:6px solid color-mix(in srgb, var(--error) " (js/Math.round (* 100 (shade a (:degree c)))) "%, transparent)'>"
+                          (:why c) " — degree <b>" (:degree c) "</b> <span class='key'>(prominence " prominence " × metre " metre
+                          (when (not= 1 pair) (str " × pair " pair)) ")</span> <code>" (pr-str (:rule c)) " at " (pr-str (:at c)) "</code></li>")))))))
 
-(defn rules-html [st]
-  (apply str (for [[id r] mt/prosody-rules]
-               (str "<label title='" (:doc r) "'><input type='checkbox' data-rule='" (name id) "'"
-                    (when ((:rules st) id) " checked") "> <code>" (pr-str id) "</code></label> <span class='key'>" (:doc r) "</span>"))))
+(defn rules-html [a st]
+  (str (apply str (for [[id r] mt/prosody-rules]
+                    (str "<label title='" (:doc r) "'><input type='checkbox' data-rule='" (name id) "'"
+                         (when ((:rules st) id) " checked") "> <code>" (pr-str id) "</code></label> <span class='key'>" (:doc r)
+                         "; its degree: " (:degree r) "</span>")))
+       "<div class='weights'><label>from degree <input type='range' id='min-degree' min='0' max='" (:top a) "' step='0.5' value='" (:min-degree st) "'>"
+       " <span>" (:min-degree st) "</span></label> <span class='key'>"
+       (let [n (count (filter #(= (:verse %) (:verse st)) (:all a)))] (str n (if (= n 1) " clash" " clashes")))
+       " in all; those of a lower degree hidden</span></div>"))
 
 (defn weights-html [a st]
-  (let [l (:lang a) prom (get-in st [:weights l])]
+  (let [l (:lang a) prom (get-in st [:weights l]) pairs (get-in st [:pairs l])
+        kinds (sort (distinct (concat (:kinds a) (keys pairs))))]
     (str "<div class='key'>" (get-in langs [l :name] (name l)) "</div>"
          (apply str (for [[c v] (sort-by (comp - val) prom)]
                       (str "<label>" (name c) " <input type='range' min='0' max='4' step='0.5' value='" v "' data-class='" (name c) "'>"
-                           " <span>" v "</span></label>"))))))
+                           " <span>" v "</span></label>")))
+         (when (seq kinds)
+           (str "<div class='key'>How much each kind of clash weighs (1 unless moved; 0: no clash)</div>"
+                (apply str (for [[x y :as k] kinds :let [v (get pairs k 1)]]
+                             (str "<label>" (name x) "/" (name y) " <input type='range' min='0' max='2' step='0.25' value='" v
+                                  "' data-pair='" (name x) " " (name y) "'> <span>" v "</span></label>"))))))))
 
 ;; ── drawing: everything from the state ──
 
@@ -336,7 +364,10 @@ window.addEventListener("DOMContentLoaded", async function () {
         (set! (.-innerHTML ($ "grid")) (grid-svg a st))
         (set! (.-innerHTML ($ "code")) (code-html a st))
         (set! (.-innerHTML ($ "claims")) (claims-html a st))
-        (set! (.-innerHTML ($ "rules")) (rules-html st))
+        (let [rd ($ "rules") focused (.-activeElement js/document)]
+          (if (and focused (.contains rd focused) (= "min-degree" (.-id focused)))
+            (set! (.-textContent (.-nextElementSibling focused)) (.-value focused))
+            (set! (.-innerHTML rd) (rules-html a st))))
         (let [wd ($ "weights") focused (.-activeElement js/document)]
           ;; (the sliders kept while one is dragged: only their numbers change)
           (if (and focused (.contains wd focused))
@@ -366,12 +397,17 @@ window.addEventListener("DOMContentLoaded", async function () {
 (.addEventListener ($ "phrase") "change" (fn [e] (swap! state assoc :phrase (str/trim (.. e -target -value)))))
 (.addEventListener ($ "verse") "change" (fn [e] (swap! state assoc :verse (js/parseInt (.. e -target -value) 10) :sel nil)))
 (.addEventListener ($ "rules") "change"
-                   (fn [e] (let [id (keyword (.getAttribute (.-target e) "data-rule"))]
-                             (swap! state update :rules (if (.. e -target -checked) conj disj) id))))
+                   (fn [e] (when-let [r (.getAttribute (.-target e) "data-rule")]
+                             (swap! state update :rules (if (.. e -target -checked) conj disj) (keyword r)))))
+(.addEventListener ($ "rules") "input"
+                   (fn [e] (when (= "min-degree" (.. e -target -id))
+                             (swap! state assoc :min-degree (js/parseFloat (.. e -target -value))))))
 (.addEventListener ($ "weights") "input"
-                   (fn [e] (let [c (keyword (.getAttribute (.-target e) "data-class"))
-                                 v (js/parseFloat (.. e -target -value))]
-                             (swap! state assoc-in [:weights (:lang (A)) c] v))))
+                   (fn [e] (let [el (.-target e) v (js/parseFloat (.-value el))]
+                             (if-let [c (.getAttribute el "data-class")]
+                               (swap! state assoc-in [:weights (:lang (A)) (keyword c)] v)
+                               (when-let [p (.getAttribute el "data-pair")]
+                                 (swap! state assoc-in [:pairs (:lang (A)) (mapv keyword (str/split p #" "))] v))))))
 (set! (.-innerHTML ($ "phrases")) (apply str (for [id (.-ids K)] (str "<option value='" id "'>" (.titleOf K id) "</option>"))))
 
 ;; for the tests: the state and the analysis, read from outside
@@ -380,6 +416,8 @@ window.addEventListener("DOMContentLoaded", async function () {
            :claims (fn [] (clj->js (map #(update % :at pr-str) (:claims (A)))))
            :select (fn [p] (select! (edn/read-string p)))
            :weight (fn [c v] (swap! state assoc-in [:weights (:lang (A)) (keyword c)] v))
+           :pair (fn [x y v] (swap! state assoc-in [:pairs (:lang (A)) [(keyword x) (keyword y)]] v))
+           :minDegree (fn [v] (swap! state assoc :min-degree v))
            :rule (fn [id on] (swap! state update :rules (if on conj disj) (keyword id)))
            :source (fn [s] (swap! state assoc :source s))
            :engraved (fn [] (some? @engraved))})
