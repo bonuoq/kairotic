@@ -9,6 +9,7 @@
 - **[Concepts](concepts.md)** — what a work is and how it behaves: patch and code, the history and its
   branches, messages and signals, data that flows, musical trees, components, rooms, safety.
 - **[Tutorials](tutorials/README.md)** — interactive lessons inside the app (Help tab).
+- **[Map](map.md)** — the core and the eight branches: what each holds, how far each topic has got, where they meet.
 
 ## Reference
 

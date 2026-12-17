@@ -9,6 +9,7 @@
 - **[Conceptos](concepts.es.md)** — qué es una obra y cómo se comporta: patch y código, la historia y
   sus ramas, mensajes y señales, datos que fluyen, árboles musicales, componentes, salas, seguridad.
 - **[Tutoriales](tutorials/README.es.md)** — lecciones interactivas dentro de la app (pestaña Help).
+- **[Mapa](map.es.md)** — el núcleo y las ocho ramas: qué lleva cada una, hasta dónde ha llegado cada tema, dónde se encuentran.
 
 ## Referencia
 
