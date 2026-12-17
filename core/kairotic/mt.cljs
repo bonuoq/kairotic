@@ -35,7 +35,10 @@
 ;; of the bar, and back when a bar has none). (These are what a lens writes, kairotic.lens: not kept in a tree.)
 ;; A note may carry the text it sings (the lyrics layer, #192): :syl the syllable it begins, :wordpos :i :m :t (its place
 ;; in its word), :con (:d, :u, where not derived), :verses [{:syl …} …] the verses after the first; the notes after it
-;; with no :syl sing it on (a melisma), and the piece a tie goes on into never has one.
+;; with no :syl sing it on (a melisma), and the piece a tie goes on into never has one. What prosody knows of the
+;; syllable goes with it: :accent its class in its language's own words (:S, :U… in German; :acute, :grave,
+;; :circumflex in Greek; :H, :L… in Japanese), :qty its quantity (:long, :short, or its morae), :lend true where a
+;; line of the text ends, :lang the language, where it is not the voice's (#536).
 ;; A note without :dur lasts as long as the previous one of its container (1 at first). :defs (a map
 ;; of fragments) can sit in the attributes of any container; [:use {:ref k}] takes them from there.
 
@@ -1159,21 +1162,36 @@
 ;; on (a note or a chord, not a rest, with no syllable of that verse; the piece a tie goes on into and a grace note are
 ;; no new note). A canonical tree writes :con only where it is not the derived one.
 
+;; What a syllable is: its text and place in its word (MEI's <syl>), and what prosody knows of it (#536). A
+;; language's own file says what its classes of :accent weigh; the tree keeps the class.
+(def syllable-keys [:syl :wordpos :con :accent :qty :lend :lang])
+
 (defn syllables-of
   "The syllables a note's attributes begin, a verse each: [verse-1 verse-2 …], nil where a verse has none here."
   [a]
-  (let [v1 (when (some? (:syl a)) (select-keys a [:syl :wordpos :con]))
+  (let [v1 (when (some? (:syl a)) (select-keys a syllable-keys))
         vs (into [v1] (:verses a))]
     (loop [vs vs] (if (and (seq vs) (nil? (peek vs))) (recur (pop vs)) vs))))
 
+(defn- token-value [v] (if (keyword? v) (name v) (str v)))
+
+(defn syl-type
+  "What prosody knows of a syllable as the tokens of its <syl>'s @type (MEI has no attribute of its own for it):
+   \"accent:S qty:long lend:true\", in that order; nil when it knows nothing."
+  [x]
+  (let [ts (keep (fn [k] (let [v (get x k)] (when (some? v) (str (name k) ":" (token-value v))))) [:accent :qty :lend])]
+    (when (seq ts) (str/join " " ts))))
+
 (defn lyrics-xml
-  "A note's or a chord's syllables as MEI's <verse n><syl wordpos con>, verse by verse."
+  "A note's or a chord's syllables as MEI's <verse n><syl wordpos con type xml:lang>, verse by verse."
   [a]
   (apply str (map-indexed (fn [k x]
                             (when x
                               (str "<verse n=\"" (inc k) "\"><syl"
                                    (when-let [w (:wordpos x)] (str " wordpos=\"" (name w) "\""))
                                    (when-let [c (:con x)] (str " con=\"" (name c) "\""))
+                                   (when-let [ty (syl-type x)] (str " type=\"" (esc-xml ty) "\""))
+                                   (when-let [l (:lang x)] (str " xml:lang=\"" (esc-xml (token-value l)) "\""))
                                    ">" (esc-xml (:syl x)) "</syl></verse>")))
                           (syllables-of a))))
 
@@ -1219,7 +1237,7 @@
                                 v
                                 (let [nxt (some->> (get next-of i) (nth leaves))
                                       ss (vec (map-indexed (fn [k x] (when x (f x (derived-con x nxt k)))) ss))
-                                      a (cond-> (dissoc a :syl :wordpos :con :verses)
+                                      a (cond-> (apply dissoc a :verses syllable-keys)
                                           (first ss) (merge (first ss))
                                           (seq (rest ss)) (assoc :verses (vec (rest ss))))]
                                   (update-in v (nth ps i) with-attrs a)))))
@@ -1833,7 +1851,11 @@
    :syl         {:layer :lyrics :doc "the syllable a note begins (verse 1); the notes after it with none sing it on: a melisma"}
    :wordpos     {:layer :lyrics :doc "the syllable's place in its word: :i, :m, :t (none: a word of one syllable)"}
    :con         {:layer :lyrics :doc "what follows the syllable, where it is not the one derived: :d a hyphen, :u an extender (MEI's @con)"}
-   :verses      {:layer :lyrics :doc "the syllables of the verses after the first: [{:syl :wordpos :con} …] (a strophe's antistrophe)"}})
+   :accent      {:layer :lyrics :doc "the syllable's accent, as its language names its classes (:S, :U… :acute… :H, :L…); what each weighs is the language's (#536)"}
+   :qty         {:layer :lyrics :doc "the syllable's quantity: :long, :short, or how many morae it has"}
+   :lend        {:layer :lyrics :doc "true where a line of the text ends on this syllable"}
+   :lang        {:layer :lyrics :doc "the language the syllable is in, where it is not the voice's (a voice's or the root's own :lang is written)"}
+   :verses      {:layer :lyrics :doc "the syllables of the verses after the first: [{:syl :wordpos :con :accent …} …] (a strophe's antistrophe)"}})
 
 (defn layer-of
   "The layer attribute k of a node tagged tg belongs to (:performance, :analysis…), or nil: what is written."
