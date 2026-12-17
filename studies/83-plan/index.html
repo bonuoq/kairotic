@@ -57,6 +57,8 @@ th { color: var(--ink-soft); font-weight: 500; }
 #diagram .frame.region { stroke-dasharray: 1 3; }
 #diagram .frame-name { font: 11px var(--f-code); fill: var(--ink-soft); }
 .key { color: var(--ink-soft); font-size: 13px; }
+#live { font: 12px var(--f-code); color: var(--ink-soft); min-height: 1.4em; margin-top: 4px; }
+#live .fail { color: var(--error); } #live .ok { color: var(--ok); }
 </style>
 <header>
   <h1>Kairotic Study 83 · plan — the time of execution</h1>
@@ -99,6 +101,9 @@ th { color: var(--ink-soft); font-weight: 500; }
     <h2>The plan <button id="reset">reload the file</button></h2>
     <textarea id="edit" spellcheck="false"></textarea>
     <div id="problems"></div>
+    <div id="live"><span id="caret"></span> <span id="tests-line"></span></div>
+    <p class="key">Any number of the plan is live: hold ⌥ (Alt) and drag it sideways (with ⇧, finer). The file changes in
+    place, the plan is read and drawn again, the last run is run again and its own tests too, while you drag (#650).</p>
   </section>
 </main>
 
@@ -112,11 +117,11 @@ window.addEventListener("DOMContentLoaded", function () {
   Promise.all([import("./kairotic/plan.mjs"), import("./tests/kernel.mjs"), import("../75-voice/kairotic/edn.mjs"), import("../78-listen/tests/streams.mjs"),
                import("../81-exercises/kairotic/exercise.mjs"), import("../80-answer/kairotic/answer.mjs"),
                text("../78-listen/listen.edn"), text("../81-exercises/instruments.edn"), text("../81-exercises/levels.edn"),
-               text("../_shared/chorales/phrases.json"), text("../81-exercises/exercises/transpose-second.edn")]).then(function (ms) {
+               text("../_shared/chorales/phrases.json"), text("../81-exercises/exercises/transpose-second.edn"), import("../_shared/live.mjs")]).then(function (ms) {
     var edn = ms[2].readEdn, names = ms[1].PLANS;
     return Promise.all(names.map(function (n) { return text("./plans/" + n + ".edn"); })).then(function (files) {
       var X = ms[4], levels = edn(ms[8]);
-      window.kairoticPlan = { P: { ...ms[0] }, K: { duet: ms[1].duet, exercise: ms[1].exercise }, readEdn: edn, streams: ms[3].STREAMS,
+      window.kairoticPlan = { P: { ...ms[0] }, L: { ...ms[11] }, K: { duet: ms[1].duet, exercise: ms[1].exercise }, readEdn: edn, streams: ms[3].STREAMS,
                               X: { ...X }, A: { ...ms[5] }, listen: edn(ms[6]), instruments: edn(ms[7]), corpus: JSON.parse(ms[9]),
                               ex: X.withLevel(edn(ms[10]), levels), files: names.map(function (n, i) { return { name: n, text: files[i] }; }) };
       try { scittle.core.eval_string(document.getElementById("page-cljs").textContent); } catch (e) { show(e); }
@@ -133,6 +138,7 @@ window.addEventListener("DOMContentLoaded", function () {
 
 (def K (.-kairoticPlan js/window))
 (def P (.-P K))
+(def L (.-L K))
 (defn $ [id] (js/document.getElementById id))
 (defn esc [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace ">" "&gt;")))
 (defn kw [x] (if (string? x) (str ":" x) (str x)))
@@ -233,9 +239,15 @@ window.addEventListener("DOMContentLoaded", function () {
                "</svg>"))))
 
 ;; ── the runner: what the plan runs on ──
+(declare runner-html!)
 (defn duet? [] (boolean (some-> (plan) .-judges .-ear)))
 (defn exercise? [] (boolean (some-> (plan) .-sources .-exercise)))
 (defn runner! []
+  ;; (drawn again as the plan is read again — while a number is dragged too —, keeping what was chosen in it)
+  (let [kept (into {} (keep (fn [id] (when-let [el ($ id)] [id (.-value el)])) ["stream" "seed" "recipe" "test"]))]
+    (runner-html!)
+    (doseq [[id v] kept] (when-let [el ($ id)] (when (or (nil? (.-options el)) (some #(= v (.-value %)) (array-seq (.-options el)))) (set! (.-value el) v))))))
+(defn runner-html! []
   (set! (.-innerHTML ($ "runner"))
         (cond
           (duet?)
@@ -295,7 +307,52 @@ window.addEventListener("DOMContentLoaded", function () {
     (draw-states!)
     (set! (.-kairoticRun js/window) #js {:ok (.-ok r) :paths (.-paths r) :rows (count rows)})))
 
-(defn run! [] (try (cond (duet?) (run-duet!) (exercise?) (run-exercise!) :else (run-test!)) (catch :default e (status! (str "Error: " (.-message e))))))
+(defn run! [] (swap! S assoc :ran true) (try (cond (duet?) (run-duet!) (exercise?) (run-exercise!) :else (run-test!)) (catch :default e (status! (str "Error: " (.-message e))))))
+
+;; ── live numbers (#650, idea 1b) ──
+;; Every number of the plan can be dragged where it is written (⌥ + drag): live.mjs finds it and writes the new value in
+;; place, the rest of the file as it was; the plan is read and drawn again, the last run is run again (its path redrawn)
+;; and the plan's own :tests run, at each step of the drag. The caret's value is said with its path.
+(defonce DRAG (atom nil))
+(defn path-str [path] (str "[" (str/join " " (map #(if (number? %) % (str ":" %)) (array-seq path))) "]"))
+(defn caret! []
+  (let [t ($ "edit") src (.-value t) at (.pathAt L src (.-selectionStart t))]
+    (set! (.-textContent ($ "caret"))
+          (if (and at (pos? (.-length (.-path at))))
+            (str "at the caret: " (path-str (.-path at)) (when (.numberAt L src (.-selectionStart t)) (str " = " (.-text at) " (⌥-drag it)")))
+            ""))))
+(defn tests! []
+  (let [ts (some-> (plan) .-tests array-seq)
+        rs (map #(.runTest P (plan) %) ts) bad (remove #(.-ok %) rs)]
+    (set! (.-innerHTML ($ "tests-line"))
+          (if (seq rs)
+            (str "· its tests: <span class='" (if (seq bad) "fail" "ok") "'>" (- (count rs) (count bad)) " / " (count rs) "</span>"
+                 (when (seq bad) (str " (not: " (esc (str/join " " (map #(str ":" (.-id %)) bad))) ")")))
+            ""))))
+(declare edited!)
+(defn drag-to! [n fine]
+  (let [{:keys [src0 path text0]} @DRAG tok (.nudge L text0 n #js {:fine fine})]
+    (when (not= tok (:tok @DRAG))
+      (swap! DRAG assoc :tok tok)
+      (set! (.-value ($ "edit")) (.setAt L src0 path tok))
+      (let [ran (:ran @S)] (edited!) (when ran (run!))))))
+(.addEventListener ($ "edit") "pointerdown"
+  (fn [e]
+    (when (.-altKey e)
+      (let [x0 (.-clientX e)]
+        ;; (where the caret lands is known once the browser has placed it)
+        (js/requestAnimationFrame
+          (fn [] (let [t ($ "edit") src (.-value t) at (.numberAt L src (.-selectionStart t))]
+                   (when at (reset! DRAG {:x0 x0 :src0 src :path (.-path at) :text0 (.-text at)})))))))))
+(.addEventListener js/window "pointermove"
+  (fn [e] (when-let [d @DRAG] (drag-to! (js/Math.round (/ (- (.-clientX e) (:x0 d)) 8)) (.-shiftKey e)))))
+(.addEventListener js/window "pointerup"
+  (fn [_] (when-let [d @DRAG]
+            (reset! DRAG nil)
+            (let [t ($ "edit") sp (.spanAt L (.-value t) (:path d))]
+              (when sp (.setSelectionRange t (.-start sp) (.-end sp)) (caret!))))))
+(.addEventListener ($ "edit") "keyup" caret!)
+(.addEventListener ($ "edit") "click" caret!)
 
 ;; ── the plan being edited ──
 (defn edited! []
@@ -304,11 +361,11 @@ window.addEventListener("DOMContentLoaded", function () {
       (set! (.-textContent ($ "problems")) (str/join "\n" (map #(str "✗ " %) ps)))
       (when (empty? ps)
         (swap! S assoc :plan p :current nil :taken #{} :used {}) (runner!) (draw-states!) (set! (.-textContent ($ "path")) "")
-        (status! (str (count (array-seq (js/Object.keys (.-states p)))) " states"))))
+        (status! (str (count (array-seq (js/Object.keys (.-states p)))) " states")) (tests!)))
     (catch :default e (set! (.-textContent ($ "problems")) (str "✗ " (.-message e))))))
 (defn load-file! []
   (set! (.-value ($ "edit")) (.-text (aget (.-files K) (js/parseInt (.-value ($ "plan")) 10))))
-  (log! []) (edited!))
+  (swap! S assoc :ran false) (log! []) (edited!))
 
 (set! (.-innerHTML ($ "plan")) (str/join (map-indexed (fn [i f] (str "<option value='" i "'>" (esc (.-name f)) "</option>")) (array-seq (.-files K)))))
 (set! (.-onchange ($ "plan")) load-file!)
@@ -316,6 +373,10 @@ window.addEventListener("DOMContentLoaded", function () {
 (set! (.-oninput ($ "edit")) edited!)
 (set! (.-onclick ($ "run")) run!)
 (load-file!)
-(set! (.-kairoticPlanPage js/window) #js {:plan (fn [] (plan))})
+(set! (.-kairoticPlanPage js/window)
+      #js {:plan (fn [] (plan))
+           ;; (a number of the plan dragged n steps, as ⌥-drag would)
+           :nudge (fn [path n] (let [src (.-value ($ "edit")) sp (.spanAt L src path)]
+                                 (reset! DRAG {:src0 src :path path :text0 (.-text sp)}) (drag-to! n false) (reset! DRAG nil)))})
 (set! (.-kairoticReady js/window) true)
 </script>

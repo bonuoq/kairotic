@@ -24,6 +24,21 @@ el archivo y sus pruebas, igual que se escriben los tests de la app y de los est
 
 Las claves, las pruebas, las recetas y cómo se juzga una lectura: [README.md](README.md).
 
+## Premisas vivas (#650)
+
+Las premisas son una vista del ejercicio, no una copia. Donde dicen un valor del archivo, lo nombran por su ruta entre
+llaves, y el ejercicio lo rellena: «a negra = {[:phases 1 :tempo]}», «ninguna nota más breve que una
+{[:material :shortest] :note}».
+
+- **Formatos:** `{[…] :note}` (0.5 → corchea, en inglés *quaver*), `{[…] :words}` (2 → *two*), `{[…] :interval}`
+  ("M2" → *a major 2nd*); sin formato, el valor tal cual. También se puede nombrar un valor que pone el nivel.
+- **En la página** los valores van en color: arrastra uno de lado (con ⇧, más fino) y se reescribe en el archivo, en
+  su sitio (el resto del archivo queda igual: `studies/_shared/live.mjs`), se vuelve a sacar el material y, al
+  soltar, se pasan las pruebas; con un clic, se selecciona el mismo valor en el archivo.
+- **Comprobado:** un hueco que el ejercicio no tiene es un problema; un número escrito en la prosa fuera de un hueco
+  es un número *suelto*, que el ejercicio no gobierna (los ordinales, como *5th year*, son nombres y no cuentan). La
+  página lo dice, y las pruebas del estudio no admiten ninguno.
+
 ## Cifrado americano, transporte y niveles
 
 - **Cifrado americano** (`kairotic/chords.mjs`): se lee y se escribe (`Cmaj7`, `Cm7b5`, `C°7`, `C7(b9)`, `C/E`…),

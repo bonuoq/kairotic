@@ -3,7 +3,7 @@
 ;; chords in any voicing.
 {:id :keyboard/chord-symbols
  :title "A chorale melody with its chord symbols, accompanied"
- :premises "Piano funcional (keyboard harmony): the melody of one of Bach's chorales with chord symbols above it (cifrado americano), the chords Bach's four voices make, sampled every two crotchets: triads and the dominant seventh only, at most two chords a bar. Keys of up to two sharps or flats, in 4/4, two phrases, no note shorter than a quaver. Twenty seconds to look at it (which key, how does it end?), then play the melody with the right hand and the chords with the left, in any voicing, at crotchet = 66, without stopping. The melody and the bass of each chord are the frame; the other notes of the chords, the surface."
+ :premises "Piano funcional (keyboard harmony): the melody of one of Bach's chorales with chord symbols above it (cifrado americano), the chords Bach's four voices make, sampled every {[:material :chords :every] :words} crotchets: triads and the dominant seventh only, at most two chords a bar. Keys of up to {[:material :accidentals-max] :words} sharps or flats, in {[:material :meter]}, {[:material :phrases] :words} phrases, no note shorter than a {[:material :shortest] :note}. {[:phases 0 :seconds]} seconds to look at it (which key, how does it end?), then play the melody with the right hand and the chords with the left, in any voicing, at crotchet = {[:phases 1 :tempo]}, without stopping. The melody and the bass of each chord are the frame; the other notes of the chords, the surface."
  :level :ep-piano-funcional
  :instrument :piano
  :material {:source :chorales :phrases 2 :meter "4/4" :accidentals-max 2 :quarters [12 40] :shortest 0.5

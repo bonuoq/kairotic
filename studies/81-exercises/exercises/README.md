@@ -22,6 +22,26 @@ tests, the way tests are written for the app and the studies, and the CI runs th
    When a test fails, the exercise does not keep what its premises say: change the exercise (or, if the test asked
    for more than the premises, the test) — never the judge to make one exercise pass.
 
+## Live premises (#650)
+
+The premises are a view of the exercise, not a copy of it. Where they say a value of the file, they name it by its
+path in braces, and the exercise fills it in:
+
+```clojure
+:premises "… at crotchet = {[:phases 1 :tempo]}, no note shorter than a {[:material :shortest] :note}; if that
+           went badly (under {[:phases 2 :on 0 :when :total 1]} of the rubric), once more …"
+```
+
+- **Formats:** `{[…] :note}` (0.5 → quaver, 1 → crotchet), `{[…] :words}` (2 → two), `{[…] :interval}` ("M2" → a
+  major 2nd); without one, the value as it is (a vector: "4/4 or 3/4"). A value the level gives (`withLevel`) can be
+  named too.
+- **On the page** the values are coloured: drag one sideways (with ⇧, finer) and it is written anew in the file, in
+  place (the rest of the file as it was: `studies/_shared/live.mjs`), the material is drawn again and, on letting go,
+  the tests run; click one and the same value is selected in the file.
+- **Checked:** a hole the exercise does not have is a problem; a number written in the prose outside a hole is a
+  *loose* one, which the exercise does not govern (ordinals, such as *5th year*, are names and do not count). The
+  page says it; the study's tests ask every exercise for none.
+
 ## The keys
 
 | Key | What it says |
