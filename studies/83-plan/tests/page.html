@@ -41,6 +41,17 @@ try {
   is(`drawn: five states, five arrows, the branch's taken in colour with its :when in words (${lbls.join(" | ")})`,
      d.querySelectorAll("#diagram .node").length === 5 && d.querySelectorAll("#diagram .lbl").length === 5 && d.querySelectorAll("#diagram .edge.taken").length >= 4 &&
      lbls.includes(":again rubric/judged · total < 0.6") && d.querySelector("#diagram .node.on").dataset.state === "done");
+  // live numbers (#650, 1b): the branch's threshold dragged down below what the transposition scored, the run again
+  const thr = ["states", "play-2", "on", 0, "when", "total", 1], src0 = d.getElementById("edit").value;
+  w.kairoticPlanPage.nudge(thr, -6);
+  is(`the threshold dragged from 0.6 to 0.0: written in place, and the last run run again without the branch (${[...w.kairoticRun.path].join(" → ")})`,
+     d.getElementById("edit").value === src0.replace("[:< 0.6]", "[:< 0.0]") && [...w.kairoticRun.path].join() === "read,play,play-2,done" &&
+     d.querySelector("#diagram .node.on").dataset.state === "done" && !d.getElementById("path").textContent.includes("again"));
+  w.kairoticPlanPage.nudge(thr, 9);
+  is(`…and up to 0.9: the branch again (${[...w.kairoticRun.path].join(" → ")})`, [...w.kairoticRun.path].join() === "read,play,play-2,again,done");
+  const ta = d.getElementById("edit"); ta.focus(); ta.setSelectionRange(ta.value.indexOf(":tempo 54") + 8, ta.value.indexOf(":tempo 54") + 8); ta.dispatchEvent(new w.Event("click"));
+  is("the caret's value said with its path", d.getElementById("caret").textContent === "at the caret: [:states :play-2 :tempo] = 54 (⌥-drag it)");
+  d.getElementById("reset").click();
   const ed = d.getElementById("edit");
   ed.value = ed.value.replace("{:when {:event :rubric/judged} :to :done}]}\n  :done", "{:when {:event :judged} :to :nowhere}]}\n  :done"); ed.dispatchEvent(new w.Event("input"));
   const pr = d.getElementById("problems").textContent;
@@ -66,6 +77,13 @@ try {
      d.querySelectorAll("#diagram .node.on").length === 2);
   test().value = "2"; d.getElementById("run").click();
   is("its test :ranked: the start (rank 0) before the dynamic (rank 1)", w.kairoticRun.ok);
+  is("the plan's own tests run as it is read: 3 / 3", d.getElementById("tests-line").textContent === "· its tests: 3 / 3");
+  // the start's rank dragged from 0 to 2, after the dynamic's: :ranked no longer holds, and it is said at once
+  w.kairoticPlanPage.nudge(["tests", 2, "moments", 0, 1, 1, "rank"], 2);
+  is(`a rank dragged: the test that depends on it fails, said as it is dragged (${d.getElementById("tests-line").textContent})`,
+     d.getElementById("edit").value.includes(":group :strings :rank 2}") && d.getElementById("tests-line").textContent === "· its tests: 2 / 3 (not: :ranked)");
+  d.getElementById("reset").click();
+
 } catch (e) { errors.push(String(e.message || e)); }
 for (const e of errors) results.push(["no error: " + e, false]);
 const bad = results.filter((r) => !r[1]);
