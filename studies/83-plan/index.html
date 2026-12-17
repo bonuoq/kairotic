@@ -53,6 +53,9 @@ th { color: var(--ink-soft); font-weight: 500; }
 #diagram .lbl.taken { fill: var(--accent); }
 #diagram .head { fill: var(--ink-soft); }
 #diagram .head.on { fill: var(--accent); }
+#diagram .frame { fill: none; stroke: var(--rule); stroke-dasharray: 4 3; }
+#diagram .frame.region { stroke-dasharray: 1 3; }
+#diagram .frame-name { font: 11px var(--f-code); fill: var(--ink-soft); }
 .key { color: var(--ink-soft); font-size: 13px; }
 </style>
 <header>
@@ -167,13 +170,22 @@ window.addEventListener("DOMContentLoaded", function () {
                    "</div>"))))))
 
 ;; ── the plan drawn (P.layout: positions; here, SVG) ──
+(defn state-at [p id]
+  ;; a state by its path ("lesson/read"; "ensemble/strings/play": a region's name between a parallel state and its own)
+  (loop [chart p [n & more] (str/split id #"/")]
+    (let [st (aget (.-states chart) n)]
+      (cond (empty? more) st
+            (.-states st) (recur st more)
+            (.-regions st) (recur (aget (.-regions st) (first more)) (rest more))
+            :else st))))
 (defn short [s n] (if (> (count s) n) (str (subs s 0 (dec n)) "…") s))
 (defn state-words [st]
   (str/join " · " (keep identity [(.-phase st) (when (.-seconds st) (str (.-seconds st) " s")) (when (.-tempo st) (str "♩ = " (.-tempo st)))
                                   (.-transpose st) (when (.-show st) (str "shows " (.-show st)))])))
 (defn edge-svg [L by e taken?]
   ;; the label: the transition's :id (if any) and its :when in words, a test a line, stacked away from the arrow
-  (let [a (get by (.-from e)) b (get by (.-to e)) w (.-w L) h (.-h L) y (.-y a) span (.-span e) rise (.-rise L)
+  (let [a (get by (.-from e)) b (get by (.-to e)) w (.-w a) h (.-h a) y (.-y a) span (.-span e) rise (.-rise L)
+        mid (+ (.-y (aget (.-nodes L) 0)) (/ (.-h L) 2))
         on (when taken? " taken") full (str (when (.-id e) (str ":" (.-id e) " ")) (.-label e))
         lines (vec (concat (when (.-id e) [(str ":" (.-id e))]) (str/split (.-label e) #" · ")))
         text (fn [x y up?] (str "<text class='lbl" on "' text-anchor='middle'><title>" (esc full) "</title>"
@@ -181,27 +193,31 @@ window.addEventListener("DOMContentLoaded", function () {
                                 "</text>"))
         head (str " marker-end='url(#" (if taken? "head-on" "head") ")'")]
     (case (.-kind e)
-      "next" (let [x1 (+ (.-x a) w) x2 (- (.-x b) 3) yy (+ y (/ h 2))]
+      "next" (let [x1 (+ (.-x a) w) x2 (- (.-x b) 3) yy mid]
                (str "<path class='edge" on "' d='M" x1 "," yy " L" x2 "," yy "'" head "/>" (text (/ (+ x1 x2) 2) (- yy 6) true)))
-      "over" (let [x1 (+ (.-x a) (/ w 2) 12) x2 (- (+ (.-x b) (/ w 2)) 12) apex (- y (* rise span))]
-               (str "<path class='edge" on "' d='M" x1 "," y " Q" (/ (+ x1 x2) 2) "," (- (* 2 apex) y) " " x2 "," (- y 3) "'" head "/>" (text (/ (+ x1 x2) 2) (- apex 4) true)))
-      (let [x1 (- (+ (.-x a) (/ w 2)) 12) x2 (+ (.-x b) (/ w 2) 12) yb (+ y h) apex (+ yb (* rise span))]
-        (str "<path class='edge" on "' d='M" x1 "," yb " Q" (/ (+ x1 x2) 2) "," (- (* 2 apex) yb) " " x2 "," (+ yb 3) "'" head "/>" (text (/ (+ x1 x2) 2) (+ apex 12) false))))))
+      "over" (let [x1 (+ (.-x a) (/ w 2) 12) x2 (- (+ (.-x b) (/ (.-w b) 2)) 12) apex (- (min y (.-y b)) (* rise span))]
+               (str "<path class='edge" on "' d='M" x1 "," y " Q" (/ (+ x1 x2) 2) "," (- (* 2 apex) (/ (+ y (.-y b)) 2)) " " x2 "," (- (.-y b) 3) "'" head "/>" (text (/ (+ x1 x2) 2) (- apex 4) true)))
+      (let [x1 (- (+ (.-x a) (/ w 2)) 12) x2 (+ (.-x b) (/ (.-w b) 2) 12) yb (+ y h) ybb (+ (.-y b) (.-h b)) apex (+ (max yb ybb) (* rise span))]
+        (str "<path class='edge" on "' d='M" x1 "," yb " Q" (/ (+ x1 x2) 2) "," (- (* 2 apex) (/ (+ yb ybb) 2)) " " x2 "," (+ ybb 3) "'" head "/>" (text (/ (+ x1 x2) 2) (+ apex 12) false))))))
 (defn draw-diagram! []
-  (let [p (plan) L (.layout P p) nodes (array-seq (.-nodes L)) by (into {} (map (fn [n] [(.-id n) n]) nodes))
-        w (.-w L) h (.-h L) cur (:current @S) taken (:taken @S #{}) used (:used @S {})
+  (let [p (plan) L (.layout P p) nodes (array-seq (.-nodes L)) frames (array-seq (.-frames L))
+        by (into {} (map (fn [n] [(.-id n) n]) (concat nodes frames)))
+        w (.-w L) h (.-h L) c (:current @S) cur (if (string? c) #{c} (set c)) taken (:taken @S #{}) used (:used @S {})
         marker (fn [id cls] (str "<marker id='" id "' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path class='" cls "' d='M0,0 L10,5 L0,10 z'/></marker>"))]
     (set! (.-innerHTML ($ "diagram"))
           (str "<svg xmlns='http://www.w3.org/2000/svg' width='" (.-width L) "' height='" (.-height L) "' viewBox='0 0 " (.-width L) " " (.-height L) "'>"
                "<defs>" (marker "head" "head") (marker "head-on" "head on") "</defs>"
+               (str/join (for [f frames]
+                           (str "<g class='frame-g'><rect class='frame " (.-kind f) "' x='" (.-x f) "' y='" (.-y f) "' width='" (.-w f) "' height='" (.-h f) "' rx='10'/>"
+                                "<text class='frame-name' x='" (+ (.-x f) 8) "' y='" (+ (.-y f) 12) "'>" (esc (kw (.-name f))) (when (= "parallel" (.-kind f)) " ∥") "</text></g>")))
                (str/join (for [e (array-seq (.-edges L))] (edge-svg L by e (contains? taken (str (.-from e) ">" (.-to e))))))
                (str/join
-                 (for [n nodes :let [id (.-id n) st (aget (.-states p) id) x (.-x n) y (.-y n)]]
-                   (str "<g class='node" (when (= id cur) " on") "' data-state='" (esc id) "'>"
+                 (for [n nodes :let [id (.-id n) st (state-at p id) x (.-x n) y (.-y n)]]
+                   (str "<g class='node" (when (contains? cur id) " on") "' data-state='" (esc id) "'>"
                         (when (.-initial n) (str "<path class='edge" (when (seq taken) " taken") "' d='M" (- x 14) "," (+ y (/ h 2)) " L" (- x 3) "," (+ y (/ h 2)) "' marker-end='url(#head)'/>"))
                         "<rect x='" x "' y='" y "' width='" w "' height='" h "' rx='8'/>"
                         (when (.-final n) (str "<rect class='ring' x='" (+ x 3) "' y='" (+ y 3) "' width='" (- w 6) "' height='" (- h 6) "' rx='6'/>"))
-                        "<text class='name' x='" (+ x 10) "' y='" (+ y 19) "'>" (esc (kw id)) "</text>"
+                        "<text class='name' x='" (+ x 10) "' y='" (+ y 19) "'>" (esc (kw (.-name n))) "</text>"
                         (let [words (cond (.-final n) "final"
                                           (seq (state-words st)) (state-words st)
                                           (.-choose st) (str "chooses" (when-let [sd (.. st -choose -seed)] (str ", seed " sd)))
@@ -216,13 +232,20 @@ window.addEventListener("DOMContentLoaded", function () {
 
 ;; ── the runner: what the plan runs on ──
 (defn duet? [] (boolean (some-> (plan) .-judges .-ear)))
+(defn exercise? [] (boolean (some-> (plan) .-sources .-exercise)))
 (defn runner! []
   (set! (.-innerHTML ($ "runner"))
-        (if (duet?)
+        (cond
+          (duet?)
           (str "on <select id='stream'>" (str/join (map-indexed (fn [i s] (str "<option value='" i "'>" (esc (.-name s)) "</option>")) (array-seq (.-streams K)))) "</select>")
+          (exercise?)
           (str "seed <input id='seed' type='number' min='1' value='4' style='width:4em'> · the transposition played "
                "<select id='recipe'><option value='clean'>well</option><option value='as-written'>as written (not transposed)</option>"
-               "<option value='stops'>with stops</option></select>"))))
+               "<option value='stops'>with stops</option></select>")
+          :else
+          (str "its own test <select id='test'>"
+               (str/join (map-indexed (fn [i t] (str "<option value='" i "'>" (esc (kw (.-id t))) "</option>")) (array-seq (or (.-tests (plan)) #js []))))
+               "</select> (the plan's <code>:tests</code>: moments, and the states it should end in)"))))
 
 (defn log! [rows]
   (set! (.-innerHTML ($ "log"))
@@ -259,7 +282,18 @@ window.addEventListener("DOMContentLoaded", function () {
     (draw-states!)
     (set! (.-kairoticRun js/window) #js {:path (clj->js path) :totals (clj->js totals)})))
 
-(defn run! [] (try (if (duet?) (run-duet!) (run-exercise!)) (catch :default e (status! (str "Error: " (.-message e))))))
+(defn run-test! []
+  (let [t (aget (.-tests (plan)) (js/parseInt (.-value ($ "test")) 10)) r (.runTest P (plan) t) rows (array-seq (.-rows r))]
+    (log! (for [w rows] {:t (.-t w) :events (.-events w) :state (str/join " + " (array-seq (.-paths w)))
+                         :taken (str/join "; " (array-seq (.-taken w))) :of "" :does ""}))
+    (swap! S assoc :current (vec (array-seq (.-paths r))) :used {}
+           :taken (set (for [w rows tk (array-seq (.-taken w)) :let [[a b] (str/split tk #" → ")] :when b] (str (first (str/split a #" ")) ">" b))))
+    (set! (.-textContent ($ "path")) (str (if (.-ok r) "✓ " "✗ ") ":" (.-id r) " — ends in " (str/join " + " (array-seq (.-paths r)))
+                                          (when-not (.-ok r) (str " (expected " (str/join " + " (array-seq (.-expect r))) ")"))))
+    (draw-states!)
+    (set! (.-kairoticRun js/window) #js {:ok (.-ok r) :paths (.-paths r) :rows (count rows)})))
+
+(defn run! [] (try (cond (duet?) (run-duet!) (exercise?) (run-exercise!) :else (run-test!)) (catch :default e (status! (str "Error: " (.-message e))))))
 
 ;; ── the plan being edited ──
 (defn edited! []

@@ -47,6 +47,25 @@ try {
   is("an event without a namespace and a :to that is not a state, said", pr.includes("the event :judged has no namespace") && pr.includes(":to :nowhere"));
   d.getElementById("reset").click();
   is("the file reloaded: no problems", d.getElementById("problems").textContent === "");
+  // a nested plan, run by its own tests; drawn with a frame around the lesson's states
+  const plan = d.getElementById("plan"), test = () => d.getElementById("test");
+  plan.value = "2"; plan.dispatchEvent(new w.Event("change"));
+  is("the lesson: drawn as its leaves, a frame around the lesson's three (read, play, end)", await wait(() => d.querySelectorAll("#diagram .node").length === 6) &&
+     d.querySelectorAll("#diagram .frame").length === 1 && d.querySelector("#diagram .frame-name").textContent === ":lesson" && !!test());
+  test().value = "1"; d.getElementById("run").click();
+  is(`its test :again: read, played badly, read again, played well, next (${d.getElementById("path").textContent})`, w.kairoticRun.ok && [...w.kairoticRun.paths].join() === "next" &&
+     d.querySelector("#diagram .node.on").dataset.state === "next" && d.querySelectorAll("#log tr").length === 6);
+  test().value = "3"; d.getElementById("run").click();
+  is("its test :stop: the lesson's transition, from inside it", w.kairoticRun.ok && [...w.kairoticRun.paths].join() === "stopped");
+  // regions: two groups side by side
+  plan.value = "3"; plan.dispatchEvent(new w.Event("change"));
+  is("the ensemble: a frame for it (∥) and one for each group", await wait(() => d.querySelectorAll("#diagram .frame").length === 3) &&
+     d.querySelectorAll("#diagram .frame.region").length === 2 && d.querySelector("#diagram .frame-name").textContent.includes("∥"));
+  test().value = "1"; d.getElementById("run").click();
+  is(`its test :one-stops: two states at once, both drawn as current (${d.getElementById("path").textContent})`, w.kairoticRun.ok &&
+     d.querySelectorAll("#diagram .node.on").length === 2);
+  test().value = "2"; d.getElementById("run").click();
+  is("its test :ranked: the start (rank 0) before the dynamic (rank 1)", w.kairoticRun.ok);
 } catch (e) { errors.push(String(e.message || e)); }
 for (const e of errors) results.push(["no error: " + e, false]);
 const bad = results.filter((r) => !r[1]);
