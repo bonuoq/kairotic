@@ -6,7 +6,7 @@
                    [kairotic.components :as comp] [kairotic.api :as api] [kairotic.code :as cbox] [kairotic.faust] [kairotic.library :as lib] [kairotic.help :as hlp] [kairotic.mt :as mt] [kairotic.quantize :as qz] [kairotic.tempo :as tm] [kairotic.spell :as sp] [kairotic.treecanvas :as tc] [kairotic.mei :as mei] [kairotic.optics :as optics] [kairotic.lens :as ln] [kairotic.continuum :as ct] [kairotic.follow :as fl] [kairotic.mtboxes :as mtb] [kairotic.hiccup :as hic] [kairotic.assistant :as ai] [kairotic.engine :as eng] [kairotic.presets :as pst] [kairotic.release :as rel] [kairotic.sounds :as snd] [kairotic.talk :as tk]
                    [kairotic.shapes :as shp] [kairotic.signal] [kairotic.links :as links] [clojure.edn]))
 
-(def version "0.2.0-alpha")
+(def version "0.3.0-alpha")
 
 ;; kairotic.code is aliased `cbox` (not `code`) because `code` is a REPL command defined below.
 

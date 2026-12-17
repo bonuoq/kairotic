@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 // Study 63 · where Bach writes a suspension (#353, the 4–3 written up before it is built): over all his phrases, an
 // upper voice's note on a quarter's beat that it held or struck again from the eighth before, dissonant there with the
 // bass (a 4th, 9th/2nd, 7th) and left down by step within the quarter or on the next one — by beat, by the bass's degree
