@@ -5,11 +5,16 @@
 ;; the language's, and it lives here, where it can be changed. mt/prosody-claims reads these numbers: a syllable more
 ;; prominent than the one beside it, on a weaker place in the bar, is a clash. A class with no number is not judged.
 ;;
+;; A clash has a degree: the prominence between the two syllables × the metric levels between their places × its
+;; kind's weight. :pairs weighs a kind of clash ([:C :F]: a lexical monosyllable over a grammatical one), 1 unless
+;; named here, 0 for no clash at all.
+;;
 ;; Every number below is a proposal, waiting for the maintainer to decide it (#536). The page moves them live.
 {:de  {:name "German (the chorales)"
        ;; S a word's stressed syllable, S2 a heavy suffix's secondary stress, U unstressed, Ue an unstressed final
        ;; schwa, C a lexical monosyllable, F a grammatical one (the prosody thread's classes, lyrics.json)
-       :prominence {:S 3 :C 2 :S2 1 :F 0 :U 0 :Ue 0}}
+       :prominence {:S 3 :C 2 :S2 1 :F 0 :U 0 :Ue 0}
+       :pairs {}}
  :grc {:name "Ancient Greek"
        ;; a pitch accent: the acute and the circumflex raise the voice, the grave (a final acute in running speech)
        ;; hardly does; an unaccented syllable has no :accent and is not judged
