@@ -13,7 +13,7 @@
 // hexameter; "8/8[2+2+2+2]": a haiku line in Bekku's four beats; "12/8[6+6]": Seikilos's, where its syllables fall
 // within the two); otherwise one group. The :rtm's :pitches are its notes, one a sung unit: its pitch from the
 // melody given (cycled; one reciting note by default — the melody is aoidos's, step 5) and its syllable in the lyrics
-// layer (:syl, :wordpos).
+// layer (:syl, :wordpos, and its :accent, :qty and :lend; the voice's :lang).
 
 const sum = (xs) => xs.reduce((a, x) => a + x, 0);
 
@@ -71,24 +71,49 @@ export function toEdn(x) {
   return String(x);
 }
 
-/** A unit's syllable as the lyrics layer has it (:syl, :wordpos); a long vowel's second mora (R) sings on: none. */
-function lyricOf(u) {
+/**
+ * A unit's accent as the lyrics layer has it (#536): its class in the language's own words. Greek: the mark on it
+ * (:acute, :grave, :circumflex), none where it has none. Japanese: the mora's pitch in Tokyo (:L, :H), the accent
+ * kernel's mora (the high one before the fall) :kernel; none where the lexicon gives the word none.
+ */
+function accentOf(u) {
+  if (u.q === "mora") return u.accent === "kernel" || u.accent === "rise-kernel" ? ":kernel" : u.pitch ? ":" + u.pitch : null;
+  return u.accent ? ":" + u.accent : null;
+}
+
+/**
+ * A unit's syllable as the lyrics layer has it (:syl, :wordpos, and what prosody knows of it: :accent, :qty — a
+ * Greek syllable's :long or :short; a mora is one —, :lend where the line ends); a long vowel's second mora (R) sings
+ * on: none.
+ */
+function lyricOf(u, lend) {
   const a = {};
   if (u.kind !== "R" && u.text && u.text !== "ː") {
     a.syl = u.text;
     if (!(u.first && u.last)) a.wordpos = u.first ? ":i" : u.last ? ":t" : ":m";
+    const ac = accentOf(u);
+    if (ac) a.accent = ac;
+    if (u.q === "long" || u.q === "short") a.qty = ":" + u.q;
+    if (lend) a.lend = true;
   }
   return a;
 }
+
+/** The index of the last unit of a line that has a syllable of its own (where :lend goes). */
+const lastSyllable = (sung) => {
+  for (let i = sung.length - 1; i >= 0; i--) if (lyricOf(sung[i]).syl) return i;
+  return -1;
+};
 
 /**
  * The notes an :rtm takes in turn (its :pitches may be notes), one a sung unit — or, with a melody's notes for each
  * unit (notes: [[{pitch, cents?, beats}…]…], as aoidos sings them), each of them, the unit's syllable on its first.
  */
 function notesOf(sung, melody, start, notes) {
+  const end = lastSyllable(sung);
   return sung.flatMap((u, i) => {
     const ns = notes ? notes[start + i] : [{ pitch: melody[(start + i) % melody.length] }];
-    return ns.map((n, j) => [":note", { pitch: n.pitch, ...(n.cents ? { cents: n.cents } : {}), ...(j === 0 ? lyricOf(u) : {}) }]);
+    return ns.map((n, j) => [":note", { pitch: n.pitch, ...(n.cents ? { cents: n.cents } : {}), ...(j === 0 ? lyricOf(u, i === end) : {}) }]);
   });
 }
 
@@ -112,7 +137,9 @@ export function rhythmOf(E, text, { metre, lastLonger = true, pitches = "b4", no
   });
   const melody = String(pitches).trim().split(/\s+/);
   let k = 0;
-  const tree = [":voice", ...lines.filter((l) => !l.error).map((l) => {
+  // (the voice says its language, as the lyrics layer has it: "ja", "grc")
+  const id = String(((E.lang || E.LANGUAGE) || {})["language/id"] || "").replace(/^:/, "");
+  const tree = [":voice", ...(id ? [{ lang: id }] : []), ...lines.filter((l) => !l.error).map((l) => {
     const ns = notesOf(l.sung, melody, k, notes);
     if (notes) l.shares = divide(l.shares, notes, { i: k });
     k += l.sung.length;

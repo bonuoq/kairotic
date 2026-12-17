@@ -82,8 +82,8 @@ export async function run() {
 
   // the melody as a rhythm tree, with its rests
   const T = melodyTree(J, HAIKU, {}, A, U);
-  const first = T.tree[1][2][1];
-  t("the melody as a tree: Bekku's measures, its pitches spelled, the syllables under them", T.lines.length === 3 && T.tree[1][1].meter === "8/8[2+2+2+2]" &&
+  const first = T.tree[2][2][1];
+  t("the melody as a tree: Bekku's measures, its pitches spelled, the syllables under them", T.lines.length === 3 && T.tree[2][1].meter === "8/8[2+2+2+2]" &&
     first.pitches.map((n) => n[1].pitch).join(" ") === U.slice(0, 5).map((c) => A.name(c).replace("♯", "#").toLowerCase()).join(" ") && first.pitches[0][1].syl === "fu" &&
     JSON.stringify(first.shares) === "[[2,[1,1]],[2,[1,1]],[2,[1,-1]],-2]");
 
@@ -94,9 +94,9 @@ export async function run() {
   for (let i = 0; i < 50 && !OU; i++) { const V = O.engine({ temp: 3, r: ro }); if (O.melismas(V) > 0) OU = V; }
   const OT = OU && melodyTree(GRC, TEXTS.odyssey.text, { metre: "hexameter" }, O, OU);
   const leaves = (sh) => sh.reduce((a, x) => a + (Array.isArray(x) ? leaves(x[1]) : x > 0 ? 1 : 0), 0);
-  t("Odyssey 1.1 with melismas: a syllable on two notes divided [2 [1 1]], one note each in the tree", OT && JSON.stringify(OT.tree[1][2][1].shares).includes("[2,[1,1]]") &&
-    leaves(OT.tree[1][2][1].shares) === O.notesOf(OU).length && OT.tree[1][2][1].pitches.length === O.notesOf(OU).length);
-  if (OT) notes.push("Odyssey 1.1 with melismas: " + JSON.stringify(OT.tree[1][2][1].shares));
+  t("Odyssey 1.1 with melismas: a syllable on two notes divided [2 [1 1]], one note each in the tree", OT && JSON.stringify(OT.tree[2][2][1].shares).includes("[2,[1,1]]") &&
+    leaves(OT.tree[2][2][1].shares) === O.notesOf(OU).length && OT.tree[2][2][1].pitches.length === O.notesOf(OU).length);
+  if (OT) notes.push("Odyssey 1.1 with melismas: " + JSON.stringify(OT.tree[2][2][1].shares));
   return { results, notes };
 }
 

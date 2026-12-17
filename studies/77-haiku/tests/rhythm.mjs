@@ -27,8 +27,17 @@ export async function run() {
     [[2, [1, 1]], [2, [1, 1]], [2, [1, -1]], -2],
     [[2, [1, 1]], [2, [1, 1]], [2, [1, 1]], [2, [1, -1]]],
     [[2, [1, 1]], [2, [1, 1]], [2, [1, -1]], -2]]));
-  t("as the tree writes it: the notes the :rtm takes in turn, each with its syllable", h.edn.startsWith('[:voice [:measure {:meter "8/8[2+2+2+2]"} [:rtm {:shares [[2 [1 1]] [2 [1 1]] [2 [1 -1]] -2] :pitches [[:note {:pitch "b4" :syl "fu" :wordpos :i}] [:note {:pitch "b4" :syl "ru" :wordpos :m}] [:note {:pitch "b4" :syl "i" :wordpos :m}] [:note {:pitch "b4" :syl "ke" :wordpos :t}] [:note {:pitch "b4" :syl "ya"}]]}]]'));
-  const long = rhythmOf(J, "tōkyō", { metre: "morae" }).tree[1][2][1].pitches;
+  t("as the tree writes it: the notes the :rtm takes in turn, each with its syllable", h.edn.startsWith('[:voice {:lang "ja"} [:measure {:meter "8/8[2+2+2+2]"} [:rtm {:shares [[2 [1 1]] [2 [1 1]] [2 [1 -1]] -2] :pitches [[:note {:pitch "b4" :syl "fu" :wordpos :i :accent :L}] [:note {:pitch "b4" :syl "ru" :wordpos :m :accent :H}] [:note {:pitch "b4" :syl "i" :wordpos :m :accent :H}] [:note {:pitch "b4" :syl "ke" :wordpos :t :accent :H}] [:note {:pitch "b4" :syl "ya" :accent :H :lend true}]]}]]'));
+  // what prosody knows of each syllable (#536): its accent, its quantity, the line's end; the voice's language
+  const syls = (r) => r.tree.slice(2).flatMap((m) => m[2][1].pitches.map((n) => n[1]).filter((a) => a.syl));
+  const hs = syls(h);
+  t("the haiku's accents, Tokyo's pitch a mora (L/H, the kernel's mora :kernel): to-bi-ko-mu L H kernel L; o-to L kernel",
+    hs.slice(8, 12).map((a) => a.accent).join(" ") === ":L :H :kernel :L" && hs.slice(15).map((a) => a.accent).join(" ") === ":L :kernel");
+  t("... each line's last mora ends it (:lend), and only those", hs.filter((a) => a.lend).map((a) => a.syl).join() === "ya,mu,to" && hs.every((a) => !a.qty));
+  const os = syls(rhythmOf(G, TEXTS.odyssey.text, { metre: "hexameter" }));
+  t("Odyssey 1.1: ἄν acute and long, δρα short and unaccented; the voice in Greek (grc)",
+    os[0].accent === ":acute" && os[0].qty === ":long" && !os[1].accent && os[1].qty === ":short" && rhythmOf(G, "μῆνιν", {}).tree[1].lang === "grc");
+  const long = rhythmOf(J, "tōkyō", { metre: "morae" }).tree[2][2][1].pitches;
   t("a long vowel's second mora sings on (no syllable of its own)", long.length === 4 && long[1][1].syl === undefined && long[0][1].syl === "tō");
   const m = rhythmOf(J, HAIKU, { metre: "morae" });
   t("as its morae: 5/8, 7/8, 5/8, one share each", m.lines.map((l) => l.meter).join() === "5/8,7/8,5/8" && m.lines.every((l) => l.shares.every((s) => s === 1)));
@@ -56,10 +65,10 @@ export async function run() {
     }
   }
   t(`every line's shares fill its meter and sing each unit once (${lines} lines)`, bad === 0);
-  t("a line that does not fit its metre is said so, and left out of the tree", rhythmOf(J, "kawazu tobikomu mizu", { metre: "bekku" }).lines[0].error && rhythmOf(J, "kawazu tobikomu mizu", { metre: "bekku" }).tree.length === 1);
+  t("a line that does not fit its metre is said so, and left out of the tree", rhythmOf(J, "kawazu tobikomu mizu", { metre: "bekku" }).lines[0].error && rhythmOf(J, "kawazu tobikomu mizu", { metre: "bekku" }).tree.length === 2);
   const pm = rhythmOf(J, "furu ike ya / mizu no oto", { pitches: "e4 g4 a4" });
-  t("a melody given: its pitches in turn, on from line to line", pm.tree[1][2][1].pitches.map((n) => n[1].pitch).join(" ") === "e4 g4 a4 e4 g4" &&
-    pm.tree[2][2][1].pitches[0][1].pitch === "a4");
+  t("a melody given: its pitches in turn, on from line to line", pm.tree[2][2][1].pitches.map((n) => n[1].pitch).join(" ") === "e4 g4 a4 e4 g4" &&
+    pm.tree[3][2][1].pitches[0][1].pitch === "a4");
   notes.push("haiku: " + h.edn);
   notes.push("Seikilos: " + s.lines.map((l) => JSON.stringify(l.shares)).join(" / "));
   return { results, notes };
