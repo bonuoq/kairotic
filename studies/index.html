@@ -1,0 +1,184 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Kairotic · Studies</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* The index of the studies: a link to each, with a line on what it tests, in English and Spanish.
+   The full account of each study is docs/studies.md (docs/studies.es.md). */
+:root { --paper: #eef1f4; --sheet: #f8f9fb; --ink: #1b2430; --ink-soft: #5a6676; --rule: #c3ccd6;
+        --accent: #2f55d4; --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+        --f-code: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #12161c; --sheet: #171c23; --ink: #e3e8ee; --ink-soft: #95a1b0; --rule: #333c48;
+          --accent: #7d9bff; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--f-ui); }
+header, main { max-width: 1100px; margin: 0 auto; padding: 16px 20px; }
+header h1 { margin: 0; font-size: 22px; }
+header p { margin: 6px 0 0; color: var(--ink-soft); max-width: 90ch; }
+a { color: var(--accent); }
+code { font: 0.92em var(--f-code); }
+.lang { float: right; display: flex; gap: 4px; }
+.lang label { border: 1px solid var(--rule); border-radius: 4px; padding: 1px 8px; cursor: pointer; font-size: 13px; }
+.lang input { position: absolute; opacity: 0; }
+.lang input:checked + label { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.lang input:focus-visible + label { outline: 2px solid var(--accent); }
+ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+li { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 10px 12px; }
+li a { font-weight: 600; text-decoration: none; }
+li a:hover { text-decoration: underline; }
+.n { display: inline-block; min-width: 2.2em; color: var(--ink-soft); font: 600 13px var(--f-code); }
+li p { margin: 4px 0 0; font-size: 14px; }
+/* one language at a time: the chosen one is shown, the other hidden */
+body:has(#es:checked) [lang="en"], body:has(#en:checked) [lang="es"] { display: none; }
+</style>
+<header>
+  <div class="lang" role="radiogroup" aria-label="Language · Idioma">
+    <input type="radio" name="lang" id="en" checked><label for="en">EN</label>
+    <input type="radio" name="lang" id="es"><label for="es">ES</label>
+  </div>
+  <h1>Kairotic · <span lang="en">Studies</span><span lang="es">Ensayos</span></h1>
+  <p lang="en">Kairotic was built as a series of studies, each a question answered by a working page, kept as it was
+  published. Here are studies 24 to 85; 1 to 23, the prototype, live only in the repository's history. What each one
+  tested, in full: <a href="https://github.com/bonuoq/kairotic/blob/main/docs/studies.md">docs/studies.md</a>.
+  The app itself is <a href="../">here</a>.</p>
+  <p lang="es">Kairotic se construyó como una serie de ensayos, cada uno una pregunta respondida con una página que
+  funciona, conservada tal como se publicó. Aquí están los ensayos 24 a 85; del 1 al 23, el prototipo, solo quedan
+  en la historia del repositorio. Qué probó cada uno, en detalle:
+  <a href="https://github.com/bonuoq/kairotic/blob/main/docs/studies.es.md">docs/studies.es.md</a>.
+  La aplicación está <a href="../">aquí</a>.</p>
+</header>
+<main>
+<ol>
+  <li><a href="24-draw/"><span class="n">24</span> Draw</a>
+    <p lang="en">A <code>freqt</code> drawn in SVG over a WebGL spectrum made from the same strokes.</p><p lang="es">Un <code>freqt</code> dibujado en SVG sobre un espectro WebGL hecho con los mismos trazos.</p></li>
+  <li><a href="25-overlay/"><span class="n">25</span> Overlay</a>
+    <p lang="en">Graphic marks on a Verovio score that follow its reflow, and a monitor of incoming descriptors.</p><p lang="es">Marcas gráficas sobre una partitura de Verovio que siguen su recomposición, y un monitor de descriptores entrantes.</p></li>
+  <li><a href="26-layers/"><span class="n">26</span> Layers</a>
+    <p lang="en">Components drawn only in SVG, and layers over or under the patch anchored to its boxes.</p><p lang="es">Componentes dibujados solo en SVG, y capas sobre o bajo el patch ancladas a sus cajas.</p></li>
+  <li><a href="27-geometry/"><span class="n">27</span> Geometry</a>
+    <p lang="en">A score seen as theory: pitch-class clock, Fourier coefficients and a path on the Tonnetz.</p><p lang="es">Una partitura vista como teoría: reloj de clases de altura, coeficientes de Fourier y un camino en el Tonnetz.</p></li>
+  <li><a href="28-shift/"><span class="n">28</span> Shift</a>
+    <p lang="en">Offline pitch shifting (stftPitchShift in WebAssembly), its factors read as intervals, chords and progressions.</p><p lang="es">Transposición en diferido (stftPitchShift en WebAssembly), con los factores leídos como intervalos, acordes y progresiones.</p></li>
+  <li><a href="29-live/"><span class="n">29</span> Live</a>
+    <p lang="en"><code>shift~</code> in real time inside an AudioWorklet: chords, looped progressions, live transposition and formants.</p><p lang="es"><code>shift~</code> en tiempo real dentro de un AudioWorklet: acordes, progresiones en bucle, transposición en vivo y formantes.</p></li>
+  <li><a href="30-inverse/"><span class="n">30</span> Inverse</a>
+    <p lang="en">Inverse synthesis, first step: a bank of random synth patches turned into descriptors, and the nearest one as a way back.</p><p lang="es">Síntesis inversa, primer paso: un banco de patches aleatorios de un sintetizador convertidos en descriptores, y el más cercano como camino de vuelta.</p></li>
+  <li><a href="31-units/"><span class="n">31</span> Units</a>
+    <p lang="en">A <code>faust~</code> box opened as a patch of Faust's own elements beside its code, both ways.</p><p lang="es">Una caja <code>faust~</code> abierta como patch de los elementos de Faust junto a su código, en los dos sentidos.</p></li>
+  <li><a href="32-learn/"><span class="n">32</span> Learn</a>
+    <p lang="en">Inverse synthesis learnt: a small network guesses a patch from a sound, and CMA-ES refines it by listening.</p><p lang="es">Síntesis inversa aprendida: una red pequeña adivina el patch a partir de un sonido, y CMA-ES lo afina escuchando.</p></li>
+  <li><a href="33-lines/"><span class="n">33</span> Lines</a>
+    <p lang="en">A work as a project of several history lines, each usable as a sub-patch that follows it or is pinned to a point.</p><p lang="es">Una obra como proyecto de varias líneas de historia, cada una usable como subpatch que la sigue o queda fijada en un punto.</p></li>
+  <li><a href="34-io/"><span class="n">34</span> IO</a>
+    <p lang="en">One event format for everything in and out: MIDI and MPE, phone motion, gamepads, OSC, serial ports and shared rooms.</p><p lang="es">Un solo formato de eventos para todo lo que entra y sale: MIDI y MPE, movimiento del móvil, mandos, OSC, puerto serie y salas compartidas.</p></li>
+  <li><a href="35-recipe/"><span class="n">35</span> Recipe</a>
+    <p lang="en">From a sound to the <code>faust~</code> slider values that sound closest to it: a recipe.</p><p lang="es">De un sonido a los valores de los deslizadores de un <code>faust~</code> que más se le parecen: una receta.</p></li>
+  <li><a href="36-talk/"><span class="n">36</span> Talk</a>
+    <p lang="en">Talking in a room: text, push-to-talk, voice notes and video, ephemeral until someone keeps them.</p><p lang="es">Hablar en una sala: texto, pulsar para hablar, notas de voz y vídeo, efímeros hasta que alguien los guarda.</p></li>
+  <li><a href="37-notation/"><span class="n">37</span> Notation</a>
+    <p lang="en">Descriptors as a score (pitch, loudness, brightness, noisiness), played by a <code>faust~</code> that listens to itself and corrects.</p><p lang="es">Descriptores como partitura (altura, sonoridad, brillo, ruido), tocada por un <code>faust~</code> que se escucha y se corrige.</p></li>
+  <li><a href="38-futuribles/"><span class="n">38</span> Futuribles</a>
+    <p lang="en">The possible futures of a canon beside its history, counted exactly under rules written as data.</p><p lang="es">Los futuros posibles de un canon junto a su historia, contados con exactitud bajo reglas escritas como datos.</p></li>
+  <li><a href="39-meter/"><span class="n">39</span> Meter</a>
+    <p lang="en">Dissonance and meter in the canon: second species, passing and neighbour notes, a counting kernel in JavaScript.</p><p lang="es">Disonancia y métrica en el canon: segunda especie, notas de paso y bordaduras, un núcleo de conteo en JavaScript.</p></li>
+  <li><a href="40-imitation/"><span class="n">40</span> Imitation</a>
+    <p lang="en">From canon to free counterpoint, with imitation as a degree between 1 and 0.</p><p lang="es">Del canon al contrapunto libre, con la imitación como un grado entre 1 y 0.</p></li>
+  <li><a href="41-suspensions/"><span class="n">41</span> Suspensions</a>
+    <p lang="en">Ties and fourth species: suspensions prepared, held and resolved.</p><p lang="es">Ligaduras y cuarta especie: retardos preparados, mantenidos y resueltos.</p></li>
+  <li><a href="42-systems/"><span class="n">42</span> Systems</a>
+    <p lang="en">Counterpoint on a system written in EDN (tuning, scale, qualities, modes), microtonal ones included.</p><p lang="es">Contrapunto sobre un sistema escrito en EDN (afinación, escala, cualidades, modos), también microtonales.</p></li>
+  <li><a href="43-mirrors/"><span class="n">43</span> Mirrors</a>
+    <p lang="en">Canons by transformation: inversion, augmentation, crab and table canon, written from both ends to the middle.</p><p lang="es">Cánones por transformación: inversión, aumentación, cangrejo y canon de mesa, escritos desde los dos extremos hacia el centro.</p></li>
+  <li><a href="44-ring/"><span class="n">44</span> Ring</a>
+    <p lang="en">A circular buffer of messages in time, read three ways, for a delay that changes while it plays.</p><p lang="es">Un búfer circular de mensajes en el tiempo, leído de tres maneras, para un retardo que cambia mientras suena.</p></li>
+  <li><a href="45-ring-audio/"><span class="n">45</span> Ring~</a>
+    <p lang="en">The ring for sound: how the read head moves when the delay changes; freeze, feedback and looping.</p><p lang="es">El anillo para el sonido: cómo se mueve el cabezal de lectura cuando cambia el retardo; congelar, realimentación y bucle.</p></li>
+  <li><a href="46-crab-live/"><span class="n">46</span> Crab live</a>
+    <p lang="en">A crab canon played live: the engine answers with the end of your own line.</p><p lang="es">Un canon cangrejo tocado en vivo: el motor responde con el final de tu propia línea.</p></li>
+  <li><a href="47-heads/"><span class="n">47</span> Heads</a>
+    <p lang="en">Canons and rings as one model: a span of time and heads that write and read it.</p><p lang="es">Cánones y anillos como un solo modelo: un tramo de tiempo y cabezales que lo escriben y lo leen.</p></li>
+  <li><a href="48-heads-audio/"><span class="n">48</span> Heads~</a>
+    <p lang="en">The heads with sound: canons, reverse delays, palindromes, rounds and erasers on a span of samples.</p><p lang="es">Los cabezales con sonido: cánones, retardos al revés, palíndromos, rondas y borradores sobre un tramo de muestras.</p></li>
+  <li><a href="49-insert/"><span class="n">49</span> Insert</a>
+    <p lang="en">A Faust DSP inside the feedback of a ring of sound, sample by sample: strings, combs, tape echoes.</p><p lang="es">Un DSP de Faust dentro de la realimentación de un anillo de sonido, muestra a muestra: cuerdas, filtros peine, ecos de cinta.</p></li>
+  <li><a href="50-lines/"><span class="n">50</span> Lines</a>
+    <p lang="en">Counterpoint between two lines in any relation in time: hemiola, diminution, crab in augmentation.</p><p lang="es">Contrapunto entre dos líneas con cualquier relación en el tiempo: hemiolia, disminución, cangrejo en aumentación.</p></li>
+  <li><a href="51-schemata/"><span class="n">51</span> Schemata</a>
+    <p lang="en">A given bass realised in two parts, as a partimento: the schemata of IJzerman's chapter 1.</p><p lang="es">Un bajo dado realizado a dos voces, como un partimento: los esquemas del capítulo 1 de IJzerman.</p></li>
+  <li><a href="52-continuum/"><span class="n">52</span> Continuum</a>
+    <p lang="en">One line of events drawn at a resolution per axis, from proportional strokes in Hz to written notes, changing over time.</p><p lang="es">Una línea de eventos dibujada con una resolución por eje, de trazos proporcionales en Hz a notas escritas, cambiando con el tiempo.</p></li>
+  <li><a href="53-harmonize/"><span class="n">53</span> Harmonize</a>
+    <p lang="en">An <code>agent</code> box: Claude builds a harmonizer inside it, as a sub-patch that can be opened and read.</p><p lang="es">Una caja <code>agent</code>: Claude construye dentro un armonizador, como un subpatch que se puede abrir y leer.</p></li>
+  <li><a href="54-parts/"><span class="n">54</span> Parts</a>
+    <p lang="en">A given bass realised in three parts: the schemata of IJzerman's chapter 2 (Fauxbourdon, Monte, Romanesca…).</p><p lang="es">Un bajo dado realizado a tres voces: los esquemas del capítulo 2 de IJzerman (fauxbourdon, Monte, Romanesca…).</p></li>
+  <li><a href="55-mei/"><span class="n">55</span> MEI</a>
+    <p lang="en">The continuum made deterministic and coherent between the musical tree and MEI.</p><p lang="es">El continuo hecho determinista y coherente entre el árbol musical y MEI.</p></li>
+  <li><a href="56-figuring/"><span class="n">56</span> Figuring</a>
+    <p lang="en">The partimento turned round: an unfigured bass, a melody improvised over it, and the figures found as it goes.</p><p lang="es">El partimento al revés: un bajo sin cifrar, una melodía improvisada encima y el cifrado que va saliendo.</p></li>
+  <li><a href="57-octave/"><span class="n">57</span> Octave</a>
+    <p lang="en">The Rule of the Octave in three parts, and modulation by its pentachords and tetrachords (IJzerman, chapter 4).</p><p lang="es">La regla de la octava a tres voces, y la modulación por sus pentacordos y tetracordos (IJzerman, capítulo 4).</p></li>
+  <li><a href="58-incipit/"><span class="n">58</span> Incipit</a>
+    <p lang="en">A given phrase continued phrase by phrase by Claude, each proposal checked by the partimento rules.</p><p lang="es">Una frase dada continuada frase a frase por Claude, cada propuesta comprobada con las reglas del partimento.</p></li>
+  <li><a href="59-galant/"><span class="n">59</span> Galant</a>
+    <p lang="en">The galant schemata in three parts: leaping Romanesca, Quiescenza and others (IJzerman, chapter 5).</p><p lang="es">Los esquemas galantes a tres voces: Romanesca por saltos, Quiescenza y otros (IJzerman, capítulo 5).</p></li>
+  <li><a href="60-development/"><span class="n">60</span> Development</a>
+    <p lang="en">A piece derived from its material: the incipit's motive found, and each phrase related to it by named transformations.</p><p lang="es">Una pieza derivada de su material: se encuentra el motivo del incipit y cada frase se relaciona con él por transformaciones con nombre.</p></li>
+  <li><a href="61-reduction/"><span class="n">61</span> Reduction</a>
+    <p lang="en">An analysis as the perpendicular of the history: one grammar (proto-voices) to reduce a phrase and to compose it.</p><p lang="es">Un análisis como la perpendicular de la historia: una gramática (protovoces) para reducir una frase y para componerla.</p></li>
+  <li><a href="62-four/"><span class="n">62</span> Four</a>
+    <p lang="en">Harmony in four parts over a given bass: outer voices in counterpoint, inner ones filling the chords (IJzerman, chapter 6).</p><p lang="es">Armonía a cuatro voces sobre un bajo dado: voces extremas en contrapunto, interiores que completan los acordes (IJzerman, capítulo 6).</p></li>
+  <li><a href="63-bridges/"><span class="n">63</span> Bridges</a>
+    <p lang="en">The most natural legal way from A to B: a Schrödinger bridge over the rules of every engine.</p><p lang="es">El camino legal más natural de A a B: un puente de Schrödinger sobre las reglas de todos los motores.</p></li>
+  <li><a href="64-florid/"><span class="n">64</span> Florid</a>
+    <p lang="en">Florid counterpoint over a cantus firmus, every note justified by a derivation in three levels.</p><p lang="es">Contrapunto florido sobre un cantus firmus, cada nota justificada por una derivación en tres niveles.</p></li>
+  <li><a href="65-circle/"><span class="n">65</span> Circle</a>
+    <p lang="en">Beyond the Rule of the Octave, in four parts: the diminished seventh family and the circle of fifths (IJzerman, chapter 7).</p><p lang="es">Más allá de la regla de la octava, a cuatro voces: la familia de la séptima disminuida y el círculo de quintas (IJzerman, capítulo 7).</p></li>
+  <li><a href="66-compression/"><span class="n">66</span> Compression</a>
+    <p lang="en">The shortest description of a piece: figures, motifs and repeats, measured in bits.</p><p lang="es">La descripción más corta de una pieza: figuras, motivos y repeticiones, medidas en bits.</p></li>
+  <li><a href="67-prelude/"><span class="n">67</span> Prelude</a>
+    <p lang="en">The second level of a prelude's description: its progression of voices, reduced to a harmonic frame.</p><p lang="es">El segundo nivel de la descripción de un preludio: su progresión de voces, reducida a un armazón armónico.</p></li>
+  <li><a href="68-mixture/"><span class="n">68</span> Mixture</a>
+    <p lang="en">A piece described bar by bar the cheaper of two ways, by its surface or by its harmony.</p><p lang="es">Una pieza descrita compás a compás de la manera más barata de dos, por su superficie o por su armonía.</p></li>
+  <li><a href="69-chromatic/"><span class="n">69</span> Chromatic</a>
+    <p lang="en">Chromaticism in four parts: tonicized degrees, secondary dominants and the Lamento (IJzerman, chapter 8).</p><p lang="es">El cromatismo a cuatro voces: grados tonicalizados, dominantes secundarias y el Lamento (IJzerman, capítulo 8).</p></li>
+  <li><a href="70-open/"><span class="n">70</span> Open form</a>
+    <p lang="en">A work of fragments and rules of succession: the performer chooses the path, and the possible forms are counted.</p><p lang="es">Una obra de fragmentos y reglas de sucesión: el intérprete elige el camino y se cuentan las formas posibles.</p></li>
+  <li><a href="71-blind/"><span class="n">71</span> Blind</a>
+    <p lang="en">A blind listening test: a Bach chorale phrase or a bridge between its first and last chords, which is Bach?</p><p lang="es">Una prueba de escucha a ciegas: una frase de coral de Bach o un puente entre su primer y su último acorde, ¿cuál es Bach?</p></li>
+  <li><a href="72-reveal/"><span class="n">72</span> Reveal</a>
+    <p lang="en">A live-coding set that is only code while it is played, and at the end reveals its patch and its history.</p><p lang="es">Una sesión de live coding que solo es código mientras se toca, y al final revela su patch y su historia.</p></li>
+  <li><a href="73-polyphony/"><span class="n">73</span> Polyphony</a>
+    <p lang="en">A first neural model in the browser: Basic Pitch (ONNX) transcribes a polyphonic recording into notes.</p><p lang="es">Un primer modelo neuronal en el navegador: Basic Pitch (ONNX) transcribe en notas una grabación polifónica.</p></li>
+  <li><a href="74-aoidos/"><span class="n">74</span> Aoidos</a>
+    <p lang="en">A poem sung syllable by syllable: the prosody of classical Greek as the rules of a melody.</p><p lang="es">Un poema cantado sílaba a sílaba: la prosodia del griego clásico como reglas de una melodía.</p></li>
+  <li><a href="75-voice/"><span class="n">75</span> Voice</a>
+    <p lang="en">A sung line made of readable parts: formant synthesis from phonemes, instead of a neural voice.</p><p lang="es">Una línea cantada hecha de partes legibles: síntesis por formantes a partir de fonemas, en vez de una voz neuronal.</p></li>
+  <li><a href="76-continuo/"><span class="n">76</span> Continuo</a>
+    <p lang="en">Under a soprano from a Bach chorale, a figured bass and then the voices that play it, beside Bach's.</p><p lang="es">Bajo una soprano de un coral de Bach, un bajo cifrado y luego las voces que lo realizan, junto a las de Bach.</p></li>
+  <li><a href="77-haiku/"><span class="n">77</span> Haiku</a>
+    <p lang="en">A language as data (syllables or morae, weights, accent, lines), so that a haiku can reach a sung melody.</p><p lang="es">Una lengua como datos (sílabas o moras, pesos, acento, versos), para que un haiku llegue a una melodía cantada.</p></li>
+  <li><a href="78-listen/"><span class="n">78</span> Listen</a>
+    <p lang="en">An ear that sums up each phrase as it ends: length, density, register, contour, key, open or closed.</p><p lang="es">Un oído que resume cada frase al acabar: duración, densidad, registro, contorno, tonalidad, abierta o cerrada.</p></li>
+  <li><a href="79-wavescape/"><span class="n">79</span> Wavescape</a>
+    <p lang="en">The tonal shape of every stretch of a piece, from one beat to the whole, drawn as a triangle of Fourier coefficients.</p><p lang="es">La forma tonal de cada tramo de una pieza, de un pulso a la obra entera, dibujada como un triángulo de coeficientes de Fourier.</p></li>
+  <li><a href="80-answer/"><span class="n">80</span> Answer</a>
+    <p lang="en">Strategies as data: when and how to answer a phrase (hold, echo, mirror, bring it home, stay out), and why.</p><p lang="es">Estrategias como datos: cuándo y cómo responder a una frase (sostener, imitar, reflejar, cerrarla, callar), y por qué.</p></li>
+  <li><a href="81-exercises/"><span class="n">81</span> Exercises</a>
+    <p lang="en">An exercise as data, for conservatory courses: premises, instrument, material from Bach's chorales, what is expected.</p><p lang="es">Un ejercicio como datos, para cursos de conservatorio: premisas, instrumento, material de los corales de Bach, lo que se espera.</p></li>
+  <li><a href="82-cante/"><span class="n">82</span> Cante</a>
+    <p lang="en">A Bartók for cante: each flamenco cante filed on a card with its lines, final, heights and mode.</p><p lang="es">Un Bartók para el cante: cada cante flamenco fichado con sus tercios, su final, sus alturas y su modo.</p></li>
+  <li><a href="83-plan/"><span class="n">83</span> Plan</a>
+    <p lang="en">A plan of execution as EDN: states and the transitions that leave them, run on events.</p><p lang="es">Un plan de ejecución en EDN: estados y las transiciones que salen de ellos, que avanzan con los eventos.</p></li>
+  <li><a href="84-futuribles/"><span class="n">84</span> Futuribles</a>
+    <p lang="en">The data for a model that offers the futuribles of a patch: a corpus of steps from the tutorials and help patches.</p><p lang="es">Los datos para un modelo que ofrezca los futuribles de un patch: un corpus de pasos sacado de los tutoriales y los patches de ayuda.</p></li>
+  <li><a href="85-prosody/"><span class="n">85</span> Prosody</a>
+    <p lang="en">The text's accent and the metre's weight in one view, their clashes marked in every view at once.</p><p lang="es">El acento del texto y el peso del metro en una sola vista, con sus choques marcados en todas las vistas a la vez.</p></li>
+</ol>
+</main>
+<script>
+// Spanish by default where the browser asks for it
+if (/^es\b/.test(navigator.language)) document.getElementById("es").checked = true;
+</script>

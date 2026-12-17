@@ -15,7 +15,8 @@ funcionarían; su código se retiró con la 0.3.0-alpha. Sigue en la historia de
 
 **Abrir un ensayo.** Kairotic Pages sirve cada ensayo en su carpeta:
 `https://bonuoq.github.io/kairotic/studies/<carpeta>/`, por ejemplo
-[`studies/29-live/`](https://bonuoq.github.io/kairotic/studies/29-live/). Ahí un ensayo puede usar lo que
+[`studies/29-live/`](https://bonuoq.github.io/kairotic/studies/29-live/), y los lista todos, cada uno con una línea
+sobre lo que prueba, en [`studies/`](https://bonuoq.github.io/kairotic/studies/). Ahí un ensayo puede usar lo que
 una página publicada en claude.ai no puede, como el micrófono. En tu ordenador, sirve la carpeta y ábrela en
 `localhost` (una página abierta como fichero no puede cargar sus módulos):
 

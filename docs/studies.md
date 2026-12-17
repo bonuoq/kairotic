@@ -15,7 +15,8 @@ would not run today; their code was removed for 0.3.0-alpha. It remains in the r
 
 **Opening a study.** Kairotic Pages serves every study at its folder:
 `https://bonuoq.github.io/kairotic/studies/<folder>/`, for example
-[`studies/29-live/`](https://bonuoq.github.io/kairotic/studies/29-live/). There a study can use what a
+[`studies/29-live/`](https://bonuoq.github.io/kairotic/studies/29-live/), and lists them all, each with a line on
+what it tests, at [`studies/`](https://bonuoq.github.io/kairotic/studies/). There a study can use what a
 page published on claude.ai cannot, such as the microphone. On your own computer, serve the folder and
 open it on `localhost` (a page opened as a file cannot load its modules):
 

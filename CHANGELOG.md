@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **An index of the studies (`studies/index.html`).** Kairotic Pages now serves a page at `studies/` that links
+  every study from 24 to 85, each with one line on what it tests, in English and Spanish (Spanish where the browser
+  asks for it); docs/studies.md says where it is.
+
 - **Live premises and live numbers (Studies 81 and 83, #650).** An exercise's `:premises` name its values by their
   path (`{[:phases 1 :tempo]}`, `{[:material :shortest] :note}`) instead of copying them: the page draws them in
   colour, and dragging one rewrites the file in place, draws the material again and runs the tests on letting go; a
