@@ -16,7 +16,7 @@ for them through one small layer, so the same page also runs elsewhere with anot
 | Claude | your claude.ai account (you allow it the first time) | **your own Anthropic API key**, pasted in the Claude tab |
 
 The page chooses: if `window.claude` is there (claude.ai) it uses it; otherwise it uses
-`window.kairoticBackend`, which the Pages edition installs (`core/backends/gun-backend.js`).
+`window.kairoticBackend`, which the Pages edition installs (`core/backends/gun.cljs`).
 
 ## Claude with your own key (BYOK)
 

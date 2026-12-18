@@ -76,14 +76,15 @@ const inject = [
   '<script src="vendor/gun/lib/radisk.js"></script>',
   '<script src="vendor/gun/lib/store.js"></script>',
   '<script src="vendor/gun/lib/rindexed.js"></script>',
-  '<script src="kairotic/backends/gun-backend.js"></script>',
   '<script src="config.js"></script>',
-  '<script src="boot.js"></script>',
+  // the backend (db, rooms, user, Claude with the visitor's key), in ClojureScript: evaluated before the page's own
+  // files, it chooses the relays and installs window.kairoticBackend
+  '<script>window.kairoticPreload = ["kairotic/backends/gun.cljs"];</script>',
   "",
 ].join("\n");
 writeFileSync(join(pagesOut, "index.html"), html.replace(scittle, inject + scittle));
 cpSync(join(root, "site", "vendor"), join(pagesOut, "vendor"), { recursive: true });
-for (const f of ["config.js", "boot.js", "embed-test.html"]) cpSync(join(root, "site", f), join(pagesOut, f));
+for (const f of ["config.js", "embed-test.html"]) cpSync(join(root, "site", f), join(pagesOut, f));
 // the tests run against the same files (tests/run.html)
 cpSync(join(root, "tests", "run.html"), join(pagesOut, "tests.html"));
 cpSync(join(root, "tests", "cljs"), join(pagesOut, "tests"), { recursive: true });

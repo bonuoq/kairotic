@@ -17,7 +17,7 @@ en otro sitio con otro backend:
 | Claude | tu cuenta de claude.ai (lo permites la primera vez) | **tu propia clave de la API de Anthropic**, pegada en la pestaña Claude |
 
 La página elige: si existe `window.claude` (claude.ai) lo usa; si no, usa `window.kairoticBackend`,
-que instala la edición Pages (`core/backends/gun-backend.js`).
+que instala la edición Pages (`core/backends/gun.cljs`).
 
 ## Claude con tu propia clave (BYOK)
 

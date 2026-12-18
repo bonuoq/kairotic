@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **The Pages backend is ClojureScript (`core/backends/gun.cljs`).** What gives the page its database, rooms, user
+  and Claude outside claude.ai (GUN, a key pair kept in the browser, the visitor's own Anthropic key) was
+  `gun-backend.js` and `site/boot.js`; it is now one ClojureScript file, the same objects with the same shape
+  (`window.kairoticBackend`), so the page and the tests read it as before. The Pages edition evaluates it first
+  (`window.kairoticPreload`), before the page's other files are read. Nothing in it is a hot loop: it waits on GUN,
+  SEA and the network. `window.KairoticGun` is gone; nothing else used it.
+
 - **Everything that holds a patch is a line with a name (#650, #117).** `patch` written in the field where boxes
   are written becomes `patch @p1` (`@p2`… when taken), an embedded patch with a line of its own, whose name can be
   changed like any line's (`rename-line`). Duplicating a `class @name` box makes `@name-2` (`-3`…): a new line with
