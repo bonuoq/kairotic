@@ -8,6 +8,19 @@
   own copy or the repository. `@kairotic/cac` 0.18.0 no longer ships `dist/soft.mjs`: whoever loaded it from there
   loads `npm:@kairotic/rules@0.44.0/dist/soft.mjs` instead (the same file). The studies keep their own copies.
 
+- **The `timeline` box: the lines of a work as tracks, in the app (#172, Study 86).** Each `patch @name` box
+  beside it is a track; its keys (`(key! :b5 :b1 4 ["s1" 7])`, its data) say from which point of its history each
+  line plays at each step. `:play`, `:stop`, `:reset`, a step on either inlet, `[:loop a b]`, `[:rate r]` and a
+  transport's `[:sync t0 bpm]`. Playing moves the lines outside the history (their boxes show ▸); `:keep` writes
+  where they stand as their pins, one event (`(pin-refs {…})`); `:release` and ■ give them back. The `sequence`
+  box of Study 86 is this box's first sketch.
+
+- **A double-click on a box opens it again in the field where boxes are written, with the menu of classes.** It
+  was meant to, but the first click redraws the box and the browser's double-click never reached it. Now the second
+  press opens the field with the box's text selected and the menu already showing what its class takes; typing
+  replaces it, with the same suggestions as for a new box, and Enter changes that box. Action boxes (bang, msg),
+  number boxes and knobs keep what a double-click does on them (the grip of an action box opens its text).
+
 - **Study 86: the lines of a work as the tracks of a sequencer (#117, #172).** Each `patch @name` box of a host
   patch is a track whose height is its line's history (snapshots as levels, branches where they leave); a sequence,
   EDN kept by a `sequence` box, keyframes where each track's pin stands over time. Playing writes nothing; a pin

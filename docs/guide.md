@@ -584,6 +584,22 @@ in its tab.
 - A link (Share/Export) or a release carries **one line**: every `patch @name` in it becomes an embedded patch
   holding its line as it plays there — at each keyframe of a release, as the snapshot kept it.
 
+**Lines as tracks: the timeline box.** A patch whose `patch @name` boxes are tracks can sequence them: a
+`timeline` box beside them keeps, for each track, **keys** — from that step on, the line plays from that point of
+its history (Study 86, discussion #172).
+
+- `(key! :b5 :b1 4 ["s1" 7])` sets a key of timeline `:b5`: from step 4, track `:b1` plays its line from point
+  `["s1" 7]` (`nil`: its newest point); `(unkey! :b5 :b1 4)` removes it. Each is one event, and the keys are the
+  box's data, so they travel with the patch.
+- `:play`, `:stop` (it holds where it is) and `:reset` on its left inlet; a number goes to that step, and so does a
+  number on its right inlet (a knob or a ramp scrubs it). `timeline 90` counts steps at 90 bpm, `timeline 120 loop`
+  turns at its end; `[:loop 4 8]`, `[:rate 2]`, and a transport's `[:sync t0 bpm]` puts it on the room's beat.
+- Out: on the left, where the tracks stand when that changes (`{:b1 ["s1" 7] …}`); on the right, the step, and a
+  bang at the end or at each turn of a loop.
+- Playing writes nothing: the lines are moved outside the history, as Perform holds the lines it follows, and
+  their boxes show ▸ and the moment. `:keep` writes where they stand as their pins (`(pin-refs {…})`), one event;
+  `:release` and ■ give them back to their pins or their newest point.
+
 ### Compose and Perform
 
 Composing is the usual mode: every change to the work is a point of the history. **Perform** opens a
