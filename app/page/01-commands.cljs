@@ -107,14 +107,21 @@
   (dispatch! [:name id nm])
   (rid id))
 
+(def typed-repl "True while a line written by hand in the REPL runs." (atom false))
+(declare auto-ref-text)
+(defn- typed-text
+  "A bare `patch` written by hand in the REPL gets a line of its own, @p1…, as in the field (#650); the work's code
+   (boxes with their id) and live code keep their embedded patches."
+  [text] (if @typed-repl (auto-ref-text text) text))
+
 (defn box
   "Makes a box: (box \"osc~ 440\"), (box \"osc~ 440\" 40 120), or with its id, (box :b3 \"osc~ 440\" 40 120). Returns
    its id. With a name instead of an id, (box :osc \"osc~ 440\"), it is the box live code calls :osc (#407): made the
    first time, the same box after, its text changed if it changed."
-  ([text] (let [[x y] (auto-pos)] (box (next-id) text x y)))
+  ([text] (let [[x y] (auto-pos)] (box (next-id) (typed-text text) x y)))
   ([nm text] (when-not (live-name? nm) (fail "A name is a keyword that is not a box id: :osc, :lead (not :b3)"))
    (named-box nm text nil nil))
-  ([text x y] (box (next-id) text x y))
+  ([text x y] (box (next-id) (typed-text text) x y))
   ([id text x y]
    (when-not (keyword? id) (fail "A box id is a keyword, e.g. :b3"))
    (if (live-name? id)
@@ -142,11 +149,13 @@
   [id x y] (need-box id) (dispatch! [:move id (js/Math.round x) (js/Math.round y)]) [x y])
 (defn text!
   "Rewrites the text of a box (its class and arguments): (text! :b3 \"osc~ 220\")."
-  [id text] (need-box id) (check-ref-text! text)
+  [id text] (need-box id)
+  (let [text (if (= (str/trim (str text)) (str/trim (str (:text (need-box id))))) text (typed-text text))]
+  (check-ref-text! text)
   ;; a box written with @name uses that line, made if missing, with what the box held (18-lines.cljs)
   (if (and (not= (str text) (:text (need-box id))) (make-ref-line! id (str text)))
     (dispatch! [:batch [[:text id (str text)] [:data id nil]]])
-    (dispatch! [:text id (str text)])) (when-not @scratch (eng/forget! (fid id)) (swap! forgotten-now conj (fid id))) (ensure-class! text) id)
+    (dispatch! [:text id (str text)])) (when-not @scratch (eng/forget! (fid id)) (swap! forgotten-now conj (fid id))) (ensure-class! text) id))
 
 (defn delete
   "Deletes boxes, with their lines: (delete :b3) · (delete :b3 :b4 :b7)."

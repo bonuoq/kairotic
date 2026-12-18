@@ -486,7 +486,10 @@
   (risky! (if (> (count code) 160) (str (subs code 0 150) " …") code))
   (try
     ;; its events say where they came from (#382), unless whoever asked for it already did
-    (let [v (with-tx (or @tx-now {:via (if (= source :patch) :gesture :repl)}) (fn [] (eval-str code)))]
+    (let [v (with-tx (or @tx-now {:via (if (= source :patch) :gesture :repl)})
+                     (fn [] (if (= source :repl)
+                              (do (reset! typed-repl true) (try (eval-str code) (finally (reset! typed-repl false))))
+                              (eval-str code))))]
       (when (= source :repl) (repl-print! "out" (esc (pr-str v)))))
     (catch :default e
       (repl-print! "err" (esc (or (.-message e) (str e)))))))
