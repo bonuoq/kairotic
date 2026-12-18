@@ -207,7 +207,7 @@ for (const f of ["kernel.mjs", "mirror.mjs"])
 
 // soft.mjs: the one way every engine weighs (the comes box, the studies' engines, the agents)
 {
-  const soft = await import("../packages/cac/assets/soft.mjs");
+  const soft = await import("../packages/rules/assets/soft.mjs");
   const { WEIGHTS } = await import("../packages/cac/assets/counterpoint.mjs");
   is("the comes box's weights are soft.mjs's", JSON.stringify(WEIGHTS) === JSON.stringify(soft.defaultWeights()));
   is("every soft rule documented, with its scope and weight", soft.SOFT.every((r) => r.id && r.scope && typeof r.weight === "number" && r.doc));
@@ -232,9 +232,11 @@ for (const f of ["kernel.mjs", "mirror.mjs"])
 // partimento.mjs: the hard rules over a bass (Studies 51 and 54), shared; the studies publish copies of it
 {
   const P = await import("../packages/cac/assets/partimento.mjs");
+  // the package loads @kairotic/rules' soft.mjs; a study's copy imports the soft.mjs beside it: else the same, as it is
+  const asStudy = (src) => src.replace(/\/\/ soft\.mjs is @kairotic\/rules's[\s\S]*?\nconst \{ ([^}]*) \} = soft;/, 'import { $1 } from "./soft.mjs";');
   for (const st of ["51-schemata", "54-parts", "56-figuring", "57-octave", "58-incipit", "59-galant", "60-development", "61-reduction", "62-four", "63-bridges", "64-florid"]) {
-    const same = readFileSync(join(root, `studies/${st}/kairotic/partimento.mjs`), "utf8") === readFileSync(join(root, "packages/cac/assets/partimento.mjs"), "utf8");
-    is(`Study ${st.slice(0, 2)}'s partimento.mjs is the package's, as it is`, same);
+    const same = readFileSync(join(root, `studies/${st}/kairotic/partimento.mjs`), "utf8") === asStudy(readFileSync(join(root, "packages/cac/assets/partimento.mjs"), "utf8"));
+    is(`Study ${st.slice(0, 2)}'s partimento.mjs is the package's, as it is (but for where it loads soft.mjs)`, same);
   }
   is("Study 58's figuring.mjs is Study 56's, as it is", readFileSync(join(root, "studies/58-incipit/kairotic/figuring.mjs"), "utf8") === readFileSync(join(root, "studies/56-figuring/kairotic/figuring.mjs"), "utf8"));
   is("Study 60's figuring.mjs and incipit.mjs are Studies 56's and 58's, as they are", ["56-figuring/kairotic/figuring.mjs", "58-incipit/kairotic/incipit.mjs"].every((f) => readFileSync(join(root, "studies/60-development/kairotic/" + f.split("/").pop()), "utf8") === readFileSync(join(root, "studies/" + f), "utf8")));
