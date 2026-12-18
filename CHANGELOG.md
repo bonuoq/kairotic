@@ -10,6 +10,13 @@
   number that can be dragged, on the boxes and in the inspector. In presentation ⌥+drag still moves a box, and
   inside a canvas or a score ⌥ keeps its meaning (freehand, out of the measures).
 
+- **The `timeline` box: the lines of a work as tracks, in the app (#172, Study 86).** Each `patch @name` box
+  beside it is a track; its keys (`(key! :b5 :b1 4 ["s1" 7])`, its data) say from which point of its history each
+  line plays at each step. `:play`, `:stop`, `:reset`, a step on either inlet, `[:loop a b]`, `[:rate r]` and a
+  transport's `[:sync t0 bpm]`. Playing moves the lines outside the history (their boxes show ▸); `:keep` writes
+  where they stand as their pins, one event (`(pin-refs {…})`); `:release` and ■ give them back. The `sequence`
+  box of Study 86 is this box's first sketch.
+
 - **A double-click on a box opens it again in the field where boxes are written, with the menu of classes.** It
   was meant to, but the first click redraws the box and the browser's double-click never reached it. Now the second
   press opens the field with the box's text selected and the menu already showing what its class takes; typing
