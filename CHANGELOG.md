@@ -9,6 +9,12 @@
   (`window.kairoticPreload`), before the page's other files are read. Nothing in it is a hot loop: it waits on GUN,
   SEA and the network. `window.KairoticGun` is gone; nothing else used it.
 
+- **Study 88 · studio: one tree, many cameras (#117, #380, #650).** The first study of the composition studio a
+  `tree @name` opens. The tree is the data, shown as its code; a score (through a lens) or a roll is a camera that
+  frames voices and bars of it and holds no music. A selection is a path in the tree, marked in every view at once; a
+  step on it (`mt transpose k`) is drawn as a ghost while k is dragged and kept as one event, with its why, when let
+  go. Engravings are timed (about 30 ms for two voices, four bars).
+
 - **Everything that holds a patch is a line with a name (#650, #117).** `patch` written in the field where boxes
   are written becomes `patch @p1` (`@p2`… when taken), an embedded patch with a line of its own, whose name can be
   changed like any line's (`rename-line`). Duplicating a `class @name` box makes `@name-2` (`-3`…): a new line with
