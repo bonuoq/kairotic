@@ -261,11 +261,17 @@
   []
   (reset! emit-timer nil)
   (let [p (eng/flat (engine-patch))
-        shape [(:lines p) (into {} (map (fn [[id b]] [id (:text b)])) (:boxes p))]
-        [old-lines old-texts] @sent-shape
+        ;; a class that :recompute(s) (fn) changes with its code too, and when that code is ready
+        recomputes (into {} (for [[id b] (:boxes p)
+                                  :let [d (comp/lookup (box-class (:text b)))] :when (:recompute d)
+                                  :let [src (str (get-in b [:data :source]))]]
+                              [id [src (:status (cbox/compiled (:language d) src))]]))
+        shape [(:lines p) (into {} (map (fn [[id b]] [id (:text b)])) (:boxes p)) recomputes]
+        [old-lines old-texts old-recomputes] @sent-shape
         changed (when (not= shape @sent-shape)
-                  (into (set (for [[f text] (second shape) :when (not= text (get old-texts f))] f))
-                        (let [olds (set old-lines)] (for [l (:lines p) :when (not (olds l))] (nth l 2)))))
+                  (-> (set (for [[f text] (second shape) :when (not= text (get old-texts f))] f))
+                      (into (let [olds (set old-lines)] (for [l (:lines p) :when (not (olds l))] (nth l 2))))
+                      (into (for [[f v] recomputes :when (not= v (get old-recomputes f))] f))))
         upstream (when (seq changed) (reaching (:lines p) changed))]
     (when changed
       ;; a box that is new, or whose text changed, starts empty: nothing of what an earlier box with
@@ -320,10 +326,15 @@
                 (when (seq targets)
                   (eng/emit-to! engine-patch f 0 v targets))))
             (catch :default e (js/console.error e)))))))
-  (when (sync-live-trees!) (render-scene (current)))
+  (if (sync-live-trees!)
+    (render-scene (current))
+    ;; what the trees went through shows its new value (a fn box), with ▶ off too
+    (render-overlay!))
   (drain-prints!))
 
 (defn schedule-emit! [] (when-not @emit-timer (reset! emit-timer (js/setTimeout emit-trees! 30))))
+;; a source that finished compiling: a box that recomputes with it (fn) is sent its tree again
+(swap! cbox/listeners assoc :recompute (fn [] (schedule-emit!)))
 
 (defn refill-data! "Every tree box (and data box) sends its value again (after ■)." [] (reset! sent-trees {}) (reset! sent-data {}) (schedule-emit!))
 

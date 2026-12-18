@@ -126,9 +126,11 @@
   [b]
   (let [ch code-row
         y-st (+ hdr ch 13)
-        y-par (+ hdr ch 20)
+        ;; a box that shows its value (fn) has a row for it, under its status: the overlay writes it there
+        y-val (when (:shows-value (box-def b)) (+ y-st 15))
+        y-par (+ (or y-val y-st) 7)
         ps (code-params b)]
-    {:ch ch :y-st y-st :y-par y-par :params ps :h (+ y-par (* (count ps) param-h) 4)}))
+    {:ch ch :y-st y-st :y-val y-val :y-par y-par :params ps :h (+ y-par (* (count ps) param-h) 4)}))
 
 (defn code-gist
   "What the code row of a box shows: its first line that says something (not a comment), and how long it is."
@@ -468,6 +470,11 @@
 
 (declare code-win-box)
 
+(defn value-gist
+  "A value in one short line: a tree by its summary, anything else as it is written."
+  [v]
+  (if (mt/tree? v) (str (mt/summary v)) (let [s (pr-str v)] (if (> (count s) 40) (str (subs s 0 40) "…") s))))
+
 (defn code-view
   "SVG of a code box: the source text, the status of its compilation and its parameters."
   [id b w]
@@ -653,6 +660,10 @@
                   ("msg" "bang") (when (recent? (last-shown id))
                                    (str "<rect class=\"flash\" x=\"" (+ x grip) "\" y=\"" y "\" width=\"" (- w grip) "\" height=\"" h "\" rx=\"3\"></rect>"))
                   ("faust~") (params-overlay id b x y w)
+                  "fn" (when-let [[_ v] (last-shown id)]
+                         ;; what it gave last, under its code, as natto shows the value of a pane
+                         (str "<text class=\"value\" x=\"" (+ x 8) "\" y=\"" (+ y (:y-val (code-geom b))) "\">→ "
+                              (esc (value-gist v)) "</text>"))
                   ("reader" "canvas" "freqt") nil
                   (when (own-view? b) (ctl-overlay id b x y)))
                 (when (panel-layout b) (panel-overlay id b x y)))])

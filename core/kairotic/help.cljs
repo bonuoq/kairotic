@@ -465,7 +465,15 @@
    {:inlets ["what its function receives, by inlet (as many as the first number)"]
     :outlets ["what its function returns in :out (as many as the second number)"]
     :messages [["source" "(fn [m] {:out [[0 (* 2 (:value m))]]})"]]
-    :see ["component"]}
+    :see ["fn" "component"]}
+
+   "fn"
+   {:inlets ["the value the function is applied to (a bang applies it again)" "the next arguments, kept until the next value on the left (as many inlets as its number)"]
+    :outlets ["what the function gives"]
+    :messages [["source" "a function: #(mt/transpose 2 %) · (fn [t cell] [:seq t cell]) · :pitch"]]
+    :example (lines "(box :b1 \"tree\" 40 30)" "(code :b1 \"\\\"c4 d4 e4/2\\\"\")" "(box :b2 \"fn\" 40 150)" "(code :b2 \"#(mt/transpose 2 %)\")" "(box :b3 \"mt pitches\" 40 230)" "(box :b4 \"print\" 40 270)" "(connect :b1 0 :b2 0)" "(connect :b2 0 :b3 0)" "(connect :b3 0 :b4 0)")
+    :try "Change the 2 in its code and apply it (Ctrl+Enter): what comes out of it is redone at once."
+    :see ["script" "mt"]}
 
    "component"
    {:doc "Defines a box class inside the work. It has no inlets nor outlets, so it is not drawn in the patch: the Components tab lists the work's definitions and opens them."

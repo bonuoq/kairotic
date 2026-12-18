@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **`fn`: one Clojure expression as a step (#650, #12).** A code box whose source is a function
+  (`#(mt/transpose 2 %)`, `(fn [t cell] …)`, `:pitch`): what comes in on the left goes out as `(f value)`, with
+  what came last on the other inlets (`fn 2`) as the next arguments, and a bang sends it again. The value it gives
+  is shown under its code, as natto.dev shows a pane's. Changing its code redoes it at once: the tree above it is
+  sent to it again, with ▶ off too. Unlike the `clojure.core` boxes, it evaluates code, so in a shared room it
+  waits for `(trust-scripts true)`, as a `script` does.
+
 - **Study 88 · studio: one tree, many cameras (#117, #380, #650).** The first study of the composition studio a
   `tree @name` opens. The tree is the data, shown as its code; a score (through a lens) or a roll is a camera that
   frames voices and bars of it and holds no music. A selection is a path in the tree, marked in every view at once; a
