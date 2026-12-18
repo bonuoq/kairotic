@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- **Everything that holds a patch is a line with a name (#650, #117).** `patch` written in the field where boxes
+  are written becomes `patch @p1` (`@p2`… when taken), an embedded patch with a line of its own, whose name can be
+  changed like any line's (`rename-line`). Duplicating a `class @name` box makes `@name-2` (`-3`…): a new line with
+  a copy of the history of the one it used, so the two can part from there. `(box "patch" …)` from the REPL, a
+  lesson, Perform and the scratch patch still make a plain embedded patch.
+
+- **One way down and up the levels (#650, #117). Behaviour change, decided by Llorenç:** a double-click on any box
+  now opens its text to change its class, a `patch`, `patch @name`, `tree @name` or `agent` box too; it no longer
+  opens what the box holds. What a box holds is entered instead by the **@name of the box, drawn as a link** (a
+  click on it opens its line in its tab), or by **⌘/Ctrl+↓** with the box selected (an embedded patch, an agent's
+  content, any `class @name`). **Esc** (once nothing is selected) **or ⌘/Ctrl+↑** goes back up: out of an embedded
+  patch, or back to the line the @name was entered from, with that box selected. The crumbs above the patch show
+  the way down through lines too, each a button back. New commands: `(enter-line :bN)`, `(back-line)`.
+
 - **⌥+drag on a number of the Live view (#650).** The numbers of the Live code are marked while ⌥ is held, and
   dragging one changes it in the code by its last decimal (⇧: one more decimal). While it moves, its form is
   evaluated as a preview: the boxes whose text it rewrites already sound with it, nothing is written to the

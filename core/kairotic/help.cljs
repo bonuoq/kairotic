@@ -477,7 +477,8 @@
 
    "patch"
    {:inlets ["one per inlet / inlet~ box inside, left to right"] :outlets ["one per outlet / outlet~ box inside"]
-    :messages [["double-click" "opens it (patch @name: opens its line, in its tab)"]
+    :messages [["⌘/Ctrl+↓ (selected) · (enter-line :bN)" "goes inside it; a patch @name: a click on its @name too, which opens its line in its tab · Esc or ⌘/Ctrl+↑ comes back"]
+               ["double-click" "its text, to change its class (as on any box)"]
                ["patch @name" "uses the line called name (spaces as -): its newest point, so it changes as the line advances; inside it, adc~ and dac~ are quiet (they play when the line plays alone): sound goes in and out through inlet~ / outlet~"]
                ["(pin-ref :bN)" "pins a patch @name to the point of its line it reads now · (follow-ref :bN) follows the line again"]
                ["(abstract :bN \"name\")" "turns it into a class (an abstraction)"]]
@@ -489,7 +490,7 @@
     :outlets ["one per outlet / outlet~ box of its content" "last: what it is doing — :building, :built, [:error \"…\"]"]
     :messages [["its panel" "the controls of its content that are presented ((present :bN x y), or in presentation mode) show on the agent box itself, as on a patch box, played from outside; Claude presents the controls it builds"]
                ["?" "on an agent box: what this one does and what each of its ports takes and sends, as Claude described it when it built it, before this page"]
-               ["double-click" "opens its content, in its line's tab"]
+               ["⌘/Ctrl+↓ (selected) · (enter-line :bN)" "opens its content, in its line's tab; Esc or ⌘/Ctrl+↑ comes back"]
                ["(ask-agent :bN) · (ask-agent :bN \"…\")" "builds it again from its text · with a new request"]
                ["(agent-info :bN)" "what it was built from, its line, who asked, and whether its content was changed after"]
                ["agent 3 \"…\"" "offers: three contents for each request (up to five), three branches of its line from the same point; it plays the first, the Agents section of the Claude panel shows them to choose (discussion #351)"]
