@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **A double-click on a box opens it again in the field where boxes are written, with the menu of classes.** It
+  was meant to, but the first click redraws the box and the browser's double-click never reached it. Now the second
+  press opens the field with the box's text selected and the menu already showing what its class takes; typing
+  replaces it, with the same suggestions as for a new box, and Enter changes that box. Action boxes (bang, msg),
+  number boxes and knobs keep what a double-click does on them (the grip of an action box opens its text).
+
 - **Study 86: the lines of a work as the tracks of a sequencer (#117, #172).** Each `patch @name` box of a host
   patch is a track whose height is its line's history (snapshots as levels, branches where they leave); a sequence,
   EDN kept by a `sequence` box, keyframes where each track's pin stands over time. Playing writes nothing; a pin
