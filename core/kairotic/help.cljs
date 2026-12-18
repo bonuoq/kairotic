@@ -173,6 +173,22 @@
     :try "Press ◆ Snapshot, turn the lower knob and press ◆ again: two keyframes. Start the engine: 1 and 2 recall them, the knob on the right morphs between them, and the bang makes a new preset in between."
     :see ["knob" "patch"]}
 
+   "timeline"
+   {:inlets [":play · :stop (it holds where it is) · :reset · a step to go to · [:loop a b] · [:rate r] · [:sync t0 bpm] from a transport · :keep · :release · [:key box t point] · [:unkey box t]"
+             "a step to go to at once (a knob or a ramp scrubs it)"]
+    :outlets ["where the tracks stand, when that changes: {:b1 [\"s1\" 7] :b2 :front}"
+              "the step, as it goes; a bang at the end, and at each turn of a loop"]
+    :messages [["(key! :b5 :b1 4 [\"s1\" 7])" "from step 4, track :b1 (a patch @name box beside the timeline) plays its line from that point of its history (nil: its newest point); one event"]
+               ["(unkey! :b5 :b1 4)" "removes that key"]
+               [":keep" "writes where the lines stand as the pins of their boxes, one event: (pin-refs {:b1 [\"s1\" 7] …})"]
+               [":release · ■" "the lines go back to their pins, or to their newest point"]
+               ["timeline 90 loop" "steps at 90 bpm, turning at the end (16 steps unless its data says :length)"]]
+    :example (lines "(box :b1 \"msg :play\" 40 30)" "(box :b2 \"msg :stop\" 120 30)" "(box :b3 \"msg :reset\" 200 30)"
+                    "(box :b4 \"timeline 120 loop\" 40 100)" "(box :b5 \"number\" 200 170)" "(box :b6 \"print tracks\" 40 170)"
+                    "(connect :b1 0 :b4 0)" "(connect :b2 0 :b4 0)" "(connect :b3 0 :b4 0)" "(connect :b4 1 :b5 0)" "(connect :b4 0 :b6 0)")
+    :try "Start the engine and press :play: the step goes round its 16 steps. To sequence lines, make two lines (+ above the patch), put patch @name boxes for them beside the timeline, and give it keys with (key! …): each track then plays its line from the point its key says, and ▸ on its box shows where."
+    :see ["patch" "presets" "transport"]}
+
    "canvas"
    {:inlets ["a position (or a click): it comes out on the left · an edit ([:stroke [[x y] …]], [:erase :t1], [:clear], [:axis :y 0 1]… or [:batch [edits]]): it changes the buffer, as one event · a question ([:read x], [:strokes], [:get :t1], [:count], [:end], [:range], [:data]): the answer comes out on the left · a musical tree: shown over it"]
     :outlets ["the position, or the answer to a question" "the buffer, for a reader or reader~ (on their right inlet)"]

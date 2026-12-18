@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **The `timeline` box: the lines of a work as tracks, in the app (#172, Study 86).** Each `patch @name` box
+  beside it is a track; its keys (`(key! :b5 :b1 4 ["s1" 7])`, its data) say from which point of its history each
+  line plays at each step. `:play`, `:stop`, `:reset`, a step on either inlet, `[:loop a b]`, `[:rate r]` and a
+  transport's `[:sync t0 bpm]`. Playing moves the lines outside the history (their boxes show ▸); `:keep` writes
+  where they stand as their pins, one event (`(pin-refs {…})`); `:release` and ■ give them back. The `sequence`
+  box of Study 86 is this box's first sketch.
 - **Study 86: the lines of a work as the tracks of a sequencer (#117, #172).** Each `patch @name` box of a host
   patch is a track whose height is its line's history (snapshots as levels, branches where they leave); a sequence,
   EDN kept by a `sequence` box, keyframes where each track's pin stands over time. Playing writes nothing; a pin
