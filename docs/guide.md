@@ -563,7 +563,9 @@ its own branches, merges and snapshots.
 **A line inside another.** `patch @name` uses the line called *name* as a sub-patch (spaces in its name are
 written `-`: `patch @bass-line`); its `inlet` / `outlet` boxes are the box's ports. Its `@name` is a link: a click on it
 opens the line in its tab (or ⌘/Ctrl+↓ with the box selected); Esc or ⌘/Ctrl+↑ comes back, and the crumbs above
-the patch show the way. A double-click on the box changes its class, as on any box.
+the patch show the way. A double-click on the box changes its class, as on any box. Everything that holds a patch
+is a named line: `patch` written in the field becomes `patch @p1`, a line of its own that you can rename, and
+duplicating a `patch @name` box makes `@name-2`, a copy of its line with its history.
 
 - It **follows** the line (↻): it is the line at its newest point, so it changes as the line advances, for every
   box that uses it. `(pin-ref :b3)` **pins** it to the point it reads now (⌖ and that moment);

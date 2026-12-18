@@ -50,6 +50,8 @@
       (set! (.-className out) (str "edit-out" (when (and last-el (= "err" (.-className last-el))) " err")))
       (set! (.-textContent out) (if last-el (.-textContent last-el) "")))))
 
+(declare auto-ref-text)
+
 (defn open-editor!
   "The field to write a box (a new one at x y, or the text of box id). What starts with ( is a line of the REPL
    instead (issue #163): Enter evaluates it, shows what it gave under the field and leaves it open for the next
@@ -79,7 +81,8 @@
         run! (fn [code] (reset! hidx nil) (repl-line-run! code out))
         finish (fn [commit?]
                  (when-not @done
-                   (let [v (str/trim (.-value inp))]
+                   ;; a bare `patch` written gets a line of its own, @p1… (#650); the same text left as it was, nothing
+                   (let [raw (str/trim (.-value inp)) v (if (= raw (str/trim (str text))) raw (auto-ref-text raw))]
                      (cond
                        (and @repl? commit? (seq v)) (do (run! v) (set! (.-value inp) "") (.focus inp))
                        @repl? (close!)
