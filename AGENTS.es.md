@@ -7,7 +7,7 @@ a alguien a contribuir a Kairotic. Las personas también pueden leerlas: dicen q
 un asistente. Los asistentes leen la versión inglesa, [AGENTS.md](AGENTS.md); esta es su traducción.
 
 Recogen lo que ya piden [CONTRIBUTING](CONTRIBUTING.es.md), las [Convenciones](docs/conventions.es.md) y
-[Cómo se construye Kairotic](docs/how-kairotic-is-built.es.md), y añaden cómo diseñamos y cómo medimos. No sustituyen
+[Cómo se construye Kairotic](docs/how-kairotic-is-built.es.md), y añaden cómo diseñamos. No sustituyen
 esos documentos: donde parezcan contradecirse, mandan ellos, y la contradicción es un error que merece un issue.
 
 ## Decide la persona
@@ -129,21 +129,6 @@ tu cuenta.
   [#353](https://github.com/bonuoq/kairotic/discussions/353) es un solo motor, reglas como primitivas con nombre y
   estilos como datos EDN; lo que quede fuera de ese catálogo debe acercarse a él.
 - **Los motores son `.mjs`.** Los datos que leen (sistemas, estilos, reglas activas) pueden vivir en EDN.
-- **Armonizar un coral bajo una soprano dada** (cuatro voces, estilo de Bach) sigue un orden estricto: 1) cadencias e
-  hitos estructurales; 2) una línea de bajo fuerte; 3) la progresión armónica; 4) las voces interiores; 5) revisar la
-  conducción de voces y las duplicaciones. Un paso posterior nunca altera lo decidido en uno anterior. Un cambio en
-  estos motores dice a qué paso pertenece.
-
-## Cómo medimos
-
-Para todo motor que imite un corpus (los corales, un estilo, un intérprete):
-
-- **Calibra con unos datos y mide con otros.** Di siempre sobre cuántas frases (u obras) y con cuántos sorteos.
-- **Primero las cuentas, luego el screen automático, y solo al final el oído** del músico.
-- **Una prueba de escucha se fija antes de oírla**: variantes, número de ensayos y regla de parada. No se analiza a
-  trozos.
-- **Si algo no mejora, se descarta, y se dice.** Un resultado nulo también se informa.
-- **Una hipótesis no es un hecho.** Llámala hipótesis a contar, y cuéntala antes de construir sobre ella.
 
 ## Al terminar
 

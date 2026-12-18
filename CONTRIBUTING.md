@@ -156,7 +156,7 @@ sign-off, whose sign-off is not its author's, or whose author is an AI assistant
 reads what commits say about themselves: the certification is yours.
 
 **Instructions for the assistant.** [AGENTS.md](AGENTS.md) gathers what we ask of an AI assistant working on
-Kairotic: how the repository is built, its rules, how we design and how we measure, and that matters of taste or
+Kairotic: how the repository is built, its rules, how we design, and that matters of taste or
 direction are yours to decide. Claude Code reads it through [CLAUDE.md](CLAUDE.md); other assistants read
 `AGENTS.md` directly.
 

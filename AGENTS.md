@@ -6,7 +6,7 @@ Instructions for an AI coding assistant (Claude Code, or any other that reads `A
 contribute to Kairotic. People can read them too: they say what we expect from a change made with an assistant.
 
 They gather what [CONTRIBUTING](CONTRIBUTING.md), [Conventions](docs/conventions.md) and
-[How Kairotic is built](docs/how-kairotic-is-built.md) already ask, and add how we design and how we measure.
+[How Kairotic is built](docs/how-kairotic-is-built.md) already ask, and add how we design.
 They do not replace those documents: where they seem to disagree, those documents win, and the disagreement is a
 bug worth an issue.
 
@@ -124,22 +124,6 @@ on your own.
   [#353](https://github.com/bonuoq/kairotic/discussions/353) is one engine, rules as named primitives and styles as
   EDN data; what lies outside that catalogue should move towards it.
 - **Engines are `.mjs`.** The data they read (systems, styles, active rules) may live in EDN.
-- **Harmonising a chorale under a given soprano** (four voices, Bach's style) keeps a strict order: 1) cadences and
-  structural landmarks; 2) a strong bass line; 3) the harmonic progression; 4) the inner voices; 5) a review of voice
-  leading and doublings. A later step never alters what an earlier one decided. A change to these engines says which
-  step it belongs to.
-
-## How we measure
-
-For any engine that imitates a corpus (the chorales, a style, a performer):
-
-- **Calibrate on some data and measure on other data.** Always say over how many phrases (or pieces) and with how
-  many draws.
-- **Counts first, then the automatic screen, and only at the end the ear** of the musician.
-- **A listening test is fixed before it is heard**: variants, number of trials and stopping rule. It is not
-  analysed piece by piece.
-- **If something does not improve, it is dropped, and that is said.** A null result is reported too.
-- **A hypothesis is not a fact.** Call it a hypothesis to count, and count it before building on it.
 
 ## When you finish
 
