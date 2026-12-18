@@ -194,8 +194,8 @@ Code box data: `{:fuente}` → `{:source}`; events `:fuente :cargar` → `:sourc
 
 | es | en |
 |---|---|
-| salas/<id> | rooms/<id> |
-| data/users/<uid>/<id> | data/users/<uid>/<id> |
+| salas/<id> | rooms-v2/<id> (before the reset of #382: rooms/<id>, now the Archive) |
+| data/users/<uid>/v2/works/<id> | data/users/<uid>/v2/works/<id> (before: data/users/<uid>/<id>) |
 | …/historia/<tramo> | …/history/<segment> |
 | biblioteca/<clase> | library/<class> |
 

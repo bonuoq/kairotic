@@ -577,7 +577,8 @@
   (reset! lang l)
   (try (.setItem js/localStorage "kairotic.lang" (name l)) (catch :default _ nil))
   (render-lesson!)
-  (render-help!))
+  (render-help!)
+  (render-manager!))
 
 (.addEventListener ($ "help-view") "click"
   (fn [e]

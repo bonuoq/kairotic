@@ -7,6 +7,16 @@
   sign-off (the person is the author; the assistant is `Assisted-by`), the design principles of #650, and that
   matters of taste or direction are the person's to decide. In Spanish in `AGENTS.es.md`; CONTRIBUTING links them.
 
+- **The database is renewed, and the history of your works is shared only if you say so (#382, #172).** The
+  page now writes its works at paths of their own (`rooms-v2/<id>`, `data/users/<uid>/v2/works/<id>`), the same
+  in GUN and inside claude.ai, and every work and history segment carries `:schema 2`, so that the next change of
+  shape can be migrated instead of reset. The works made before stay where they were, read only, in a new
+  **Archive** in the Sessions window: each can be opened (to travel its history or download it as a .kairotic) or
+  brought into the new base with its whole history; a notice says so once. Nothing is deleted. The Sessions window
+  gains a checkbox, off by default, to share the history of the works you create (only the gestures, under CC0),
+  and each work's row its own; the answer is kept in the work (`:share`, who, when, licence) and nothing is sent
+  anywhere yet. The welcome has an **ES · EN** switch that changes it, the help and the tutorials at once.
+
 - **Study 84 reads the patch's data, not its code (#172).** Its corpus of steps is lowered to the events the
   history keeps (box, text, connect, disconnect, delete, data, …), and the trigram's tokens come from the event and
   the patch before it, so a history read from the app gives the same tokens as the code that made it. Each

@@ -8,6 +8,8 @@
 
 (defonce rooms (atom {}))
 (defonce solo-works (atom {}))
+;; the works of the base before the reset (#382), read only: {path meta}, path as base-of :archive takes it
+(defonce archived (atom {}))
 (defonce lobby-peers (atom []))
 (defonce snapshot-subs (atom []))   ; not `subs`: the page shares one namespace with components, and clojure.core/subs must stay a function there
 (defonce mgr (atom {:open true :confirm nil :busy nil :invite nil :relays false}))
@@ -19,7 +21,44 @@
     {:id (.-id d)
      :name (let [n (get m "name")] (if (and (string? n) (seq n)) n "Untitled"))
      :created (let [t (get m "created")] (if (number? t) t 0))
-     :origin (let [o (get m "origin")] (when (string? o) o))}))
+     :origin (let [o (get m "origin")] (when (string? o) o))
+     ;; who shares the history of this work, and under what licence: {uid {"license" "t"}}
+     :share (let [x (get m "share")] (if (map? x) x {}))}))
+
+;; ───── sharing the history of your works (discussion #172, Study 84) ─────
+;; Whoever uses Kairotic decides whether the history of their works may be used to teach Kairotic to
+;; propose gestures. It is off until you say yes: in the welcome (for the works you create from then on)
+;; and on each work in the session manager. What you say is kept in the work, as data: who, when and
+;; under which licence. In a room it counts only for the gestures of whoever said yes. Only the gestures
+;; would ever leave (boxes, connections and values): not the sound recorded, not names, not positions;
+;; and nothing leaves this browser until there is somewhere to send it.
+
+(def share-license "CC0-1.0")
+(def share-pref-key "kairotic.share-history")
+(defonce share-pref (atom (= "yes" (try (.getItem js/localStorage share-pref-key) (catch :default _ nil)))))
+
+(defn set-share-pref!
+  "Whether the works you create from now on share their history (CC0). Off by default."
+  [yes?]
+  (reset! share-pref (boolean yes?))
+  (try (.setItem js/localStorage share-pref-key (if yes? "yes" "no")) (catch :default _ nil))
+  @share-pref)
+
+(defn share-entry [] {"license" share-license "t" (js/Date.now)})
+
+(defn shares? "Whether you share the history of the work with this meta." [m] (contains? (:share m) (str (uid))))
+
+(defn set-work-share!
+  "Says yes or no, for you, to sharing the history of the work kind id: kept in the work as data."
+  [kind id yes?]
+  (let [db @dbref ref (.doc db (base-of kind id))]
+    (-> (.get ref)
+        (.then (fn [snap]
+                 (let [m (if (.-exists snap) (js->clj (.data snap)) {})
+                       sh (let [x (get m "share")] (if (map? x) x {}))
+                       sh (if yes? (assoc sh (str (uid)) (share-entry)) (dissoc sh (str (uid))))]
+                   (.update ref (clj->js {:share sh})))))
+        (.catch db-failed!))))
 
 (defn lobby-presence! []
   (when-let [r @roomref]
@@ -98,13 +137,14 @@
   (reset-work-state! (case kind
                        :room (if (:writable @hist) :shared :readonly)
                        :solo :solo
+                       :archive :readonly
                        :local))
   (swap! mgr assoc :open false :confirm nil :invite nil)
   (set-hash! (if (= kind :room) (str "room-" id) ""))
   (lobby-presence!)
   (if (= kind :local)
     (start-local!)
-    (let [db @dbref]
+    (let [db (work-db)]
       (swap! snapshot-subs conj (.onSnapshot (.collection db (hist-path)) on-history db-failed!))
       (swap! snapshot-subs conj (.onSnapshot (.doc db (work-base)) on-meta (fn [_] nil)))
       ;; the names of its lines (#117)
@@ -116,7 +156,7 @@
                        (do (reset! named-room r) (setup-room! r))
                        (.catch (.leave r) (fn [_] nil)))))
             (.catch (fn [_] nil))))))
-  (repl-print! "out" (esc (str "; " (case kind :room "Shared room" :solo "Solo work" "Local work") ": «" nm "»"))))
+  (repl-print! "out" (esc (str "; " (case kind :room "Shared room" :solo "Solo work" :archive "From the archive, read only" "Local work") ": «" nm "»"))))
 
 (defn close-work! []
   (reset! lesson nil)
@@ -134,12 +174,19 @@
   (busy! nil)
   (db-failed! e))
 
+(defn new-meta
+  "What a new work keeps about itself: its name, when, who, the shape of its data, and whether you share its history."
+  [nm m]
+  (clj->js (merge {:name nm :created (js/Date.now) :author (uid) :simultaneity_ms 1500 :schema db-schema
+                   :share (if @share-pref {(str (uid)) (share-entry)} {})}
+                  m)))
+
 (defn create-work! [kind nm example?]
   (let [db @dbref
         ref (.doc (.collection db (coll-for kind)))
         id (.-id ref)]
     (busy! "Creating…")
-    (-> (.set ref (clj->js {:name nm :created (js/Date.now) :author (uid) :simultaneity_ms 1500}))
+    (-> (.set ref (new-meta nm {}))
         (.then (fn [_]
                  (busy! nil)
                  (open-work! kind id nm)
@@ -149,23 +196,24 @@
 (defn plain [o] (js/JSON.parse (js/JSON.stringify o)))
 
 (defn copy-work!
-  "Copies a work with all its history into a new work (from room to solo or the other way round)."
+  "Copies a work with all its history into a new work (from room to solo or the other way round, or from the
+   archive into this base)."
   [from-kind from-id to-kind nm]
   (let [db @dbref
+        sdb (if (= from-kind :archive) @archive-db db)
         src (str (base-of from-kind from-id) "/history")
         ref (.doc (.collection db (coll-for to-kind)))
         id (.-id ref)
         dst (str (coll-for to-kind) "/" id "/history")]
     (busy! "Copying the history…")
-    (-> (.set ref (clj->js {:name nm :created (js/Date.now) :author (uid) :simultaneity_ms 1500
-                            :origin (str (name from-kind) ":" from-id)}))
-        (.then (fn [_] (.get (.collection db src))))
+    (-> (.set ref (new-meta nm {:origin (str (name from-kind) ":" from-id)}))
+        (.then (fn [_] (.get (.collection sdb src))))
         (.then (fn [snap]
                  (reduce (fn [p d] (.then p (fn [_] (.set (.doc db (str dst "/" (.-id d))) (plain (.data d))))))
                          (js/Promise.resolve nil)
                          (array-seq (.-docs snap)))))
         ;; and the names of its lines (their segments came with the history)
-        (.then (fn [_] (.get (.collection db (str (base-of from-kind from-id) "/lines")))))
+        (.then (fn [_] (.get (.collection sdb (str (base-of from-kind from-id) "/lines")))))
         (.then (fn [snap]
                  (reduce (fn [p d] (.then p (fn [_] (.set (.doc db (str (coll-for to-kind) "/" id "/lines/" (.-id d))) (plain (.data d))))))
                          (js/Promise.resolve nil)
@@ -206,7 +254,7 @@
   [id]
   (with-relay (str (.-origin js/location) (.-pathname js/location) "#room-" id)))
 
-(defn item-html [kind {:keys [id created origin] nm :name}]
+(defn item-html [kind {:keys [id created origin] nm :name :as o}]
   (let [k (name kind)
         current? (and (= kind (:kind @work)) (= id (:id @work)))
         confirm? (= (:confirm @mgr) [k id])
@@ -218,7 +266,12 @@
          (when origin (str " · copy"))
          (when (and n (pos? n)) (str " · <b>" n (if (= 1 n) " person inside" " people inside") "</b>"))
          (when current? " · open now")
-         "</span></div>"
+         "</span>"
+         (when (and can-write (uid) (#{:room :solo} kind))
+           (str "<label class=\"opt share\" title=\"" (if (es?) "Ceder la historia de esta obra (tus gestos) para que Kairotic aprenda a proponer gestos, bajo CC0. Puedes retirarlo cuando quieras." "Share the history of this work (your gestures) so that Kairotic learns to propose gestures, under CC0. You can take it back at any time.") "\">"
+                "<input type=\"checkbox\" data-act=\"share\" data-kind=\"" k "\" data-id=\"" (esc id) "\"" (when (contains? (:share o) (str (uid))) " checked") "> "
+                (if (es?) "compartir mi historia (CC0)" "share my history (CC0)") "</label>"))
+         "</div>"
          "<div class=\"item-acts\">"
          "<button class=\"act primary\" data-act=\"open\" data-kind=\"" k "\" data-id=\"" (esc id) "\">" (if current? "Back" "Open") "</button>"
          (when (and (= kind :room) (pages?))
@@ -232,12 +285,42 @@
                 (if confirm? "Sure? Delete" "Delete") "</button>"))
          "</div></li>")))
 
+(defn lang-pick
+  "ES · EN: the language of the welcome, the help and the tutorials, changed at once."
+  []
+  (str "<span class=\"lang-pick\" role=\"group\" aria-label=\"Language · Idioma\">"
+       (apply str (for [[l t] [[:es "ES"] [:en "EN"]] :let [on? (= (= l :es) (boolean (es?)))]]
+                    (str "<button class=\"act" (when on? " on") "\" data-act=\"lang\" data-lang=\"" (name l) "\""
+                         (when on? " aria-pressed=\"true\"") ">" t "</button>")))
+       "</span>"))
+
+(defn share-choice
+  "The welcome's checkbox: whether the works you create share their history. Off until you say yes."
+  []
+  (if (es?)
+    (str "<div class=\"share-choice\"><label class=\"opt\"><input type=\"checkbox\" data-act=\"share-pref\"" (when @share-pref " checked") "> "
+         "Ceder la historia de mis obras para que Kairotic aprenda a proponer gestos (CC0)</label>"
+         "<details><summary>¿Qué se cede?</summary>"
+         "<p>Solo los gestos de las obras que crees desde ahora: qué cajas pones, cómo las conectas y qué valores les das. "
+         "Nunca el sonido grabado, los nombres ni las posiciones. En una sala, solo cuentan tus gestos. "
+         "Se ceden bajo <a href=\"https://creativecommons.org/publicdomain/zero/1.0/deed.es\" target=\"_blank\" rel=\"noopener\">CC0</a>: cualquiera podrá usarlos, sin condiciones. "
+         "Puedes cambiarlo aquí cuando quieras, o quitarlo de una obra concreta en su fila. Por ahora nada sale de tu navegador: tu respuesta queda guardada en cada obra.</p>"
+         "</details></div>")
+    (str "<div class=\"share-choice\"><label class=\"opt\"><input type=\"checkbox\" data-act=\"share-pref\"" (when @share-pref " checked") "> "
+         "Share the history of my works so that Kairotic learns to propose gestures (CC0)</label>"
+         "<details><summary>What is shared?</summary>"
+         "<p>Only the gestures of the works you create from now on: which boxes you place, how you connect them and which values you give them. "
+         "Never the sound recorded, names or positions. In a room, only your gestures count. "
+         "They are given under <a href=\"https://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" rel=\"noopener\">CC0</a>: anyone may use them, with no conditions. "
+         "You can change this here at any time, or take it back from one work on its row. For now nothing leaves your browser: your answer is kept in each work.</p>"
+         "</details></div>")))
+
 (defn welcome
   "What the session manager says before any work is open: what Kairotic is, how to start, and that it is an alpha."
   []
   (if (es?)
     (str "<div class=\"mgr-welcome\">"
-         "<p class=\"wt\">Te damos la bienvenida a <b>Kairotic</b> <span class=\"alpha\">0.3.0-alpha</span></p>"
+         "<p class=\"wt\">Te damos la bienvenida a <b>Kairotic</b> <span class=\"alpha\">0.3.0-alpha</span>" (lang-pick) "</p>"
          "<p>Un espacio para componer, improvisar e interpretar música donde <b>el patch y su código son la misma obra</b>: cajas unidas por líneas, como en Max o Pure Data, cada gesto guardado en una historia que puedes recorrer, ramificar y compartir.</p>"
          "<ul>"
          "<li><b>Empieza</b> abajo: una obra <b>solo</b> (se guarda para ti), una <b>sala compartida</b> (con otras personas en la misma historia) o <b>en local</b>, sin guardar.</li>"
@@ -248,7 +331,7 @@
          "<p class=\"wb\"><button class=\"act primary\" data-act=\"guide\">Leer la guía</button> <button class=\"act\" data-act=\"local\">Empezar en local</button> <button class=\"act\" data-act=\"feedback\">Feedback</button></p>"
          "</div>")
     (str "<div class=\"mgr-welcome\">"
-         "<p class=\"wt\">Welcome to <b>Kairotic</b> <span class=\"alpha\">0.3.0-alpha</span></p>"
+         "<p class=\"wt\">Welcome to <b>Kairotic</b> <span class=\"alpha\">0.3.0-alpha</span>" (lang-pick) "</p>"
          "<p>A space to compose, improvise and perform music where <b>the patch and its code are the same work</b>: boxes joined by lines, as in Max or Pure Data, every gesture kept in a history you can travel, branch and share.</p>"
          "<ul>"
          "<li><b>Start</b> below: a <b>solo</b> work (saved for you), a <b>shared room</b> (with others, in the same history) or <b>locally</b>, without saving.</li>"
@@ -258,6 +341,49 @@
          "<p class=\"alpha-note\">This is an <b>alpha</b>: it may fail, and it will change. What you tell us decides what comes next; <b>Feedback</b>, in the menu ☰, turns it into a GitHub issue. Thank you for trying it!</p>"
          "<p class=\"wb\"><button class=\"act primary\" data-act=\"guide\">Read the guide</button> <button class=\"act\" data-act=\"local\">Start locally</button> <button class=\"act\" data-act=\"feedback\">Feedback</button></p>"
          "</div>")))
+
+(def archive-seen-key "kairotic.archive-seen")
+(defonce archive-seen (atom (some? (try (.getItem js/localStorage archive-seen-key) (catch :default _ nil)))))
+
+(defn archive-notice
+  "Once, while there are works from before the reset: where they went."
+  []
+  (when (and (seq @archived) (not @archive-seen))
+    (let [n (count @archived)]
+      (str "<div class=\"invite archive-notice\" role=\"status\">"
+           (if (es?)
+             (str "<b>La base de datos se ha renovado.</b> " (if (= 1 n) "Tu obra anterior está" (str "Tus " n " obras anteriores están"))
+                  " en <b>Archivo</b>, abajo, de solo lectura: puedes abrirlas para verlas o descargarlas, o traerlas a la base nueva.")
+             (str "<b>The database has been renewed.</b> " (if (= 1 n) "Your earlier work is" (str "Your " n " earlier works are"))
+                  " in the <b>Archive</b>, below, read only: you can open them to look at them or download them, or bring them into the new base."))
+           " <button class=\"act\" data-act=\"archive-seen\">" (if (es?) "Entendido" "Got it") "</button></div>"))))
+
+(defn archive-item-html [{:keys [id created akind] nm :name}]
+  (let [current? (and (= :archive (:kind @work)) (= id (:id @work)))]
+    (str "<li class=\"item" (when current? " current") "\">"
+         "<div class=\"item-main\"><span class=\"item-name\">" (esc nm) "</span>"
+         "<span class=\"item-meta\">" (if (= akind :room) (if (es?) "sala" "room") "solo") " · " (fmt-date created)
+         (when current? (if (es?) " · abierta ahora" " · open now")) "</span></div>"
+         "<div class=\"item-acts\">"
+         "<button class=\"act\" data-act=\"open\" data-kind=\"archive\" data-id=\"" (esc id) "\" title=\""
+         (if (es?) "La abre de solo lectura: puedes recorrer su historia y descargarla (.kairotic)" "Opens it read only: you can travel its history and download it (.kairotic)") "\">"
+         (if current? (if (es?) "Volver" "Back") (if (es?) "Abrir" "Open")) "</button>"
+         (when (and (:writable @hist) (uid))
+           (str "<button class=\"act primary\" data-act=\"copy\" data-kind=\"archive\" data-to=\"" (name akind) "\" data-id=\"" (esc id) "\" title=\""
+                (if (es?) "Crea en la base nueva una copia con toda su historia" "Creates a copy in the new base, with its whole history") "\">"
+                (if (es?) "Traer a la base nueva" "Bring into the new base") "</button>"))
+         "</div></li>")))
+
+(defn archive-section
+  "The works from before the reset (#382), read only."
+  []
+  (when (seq @archived)
+    (let [items (sort-by :created > (vals @archived))]
+      (str "<details class=\"mgr-archive\" id=\"archive\"" (when (= :archive (:kind @work)) " open") "><summary><h3>"
+           (if (es?) "Archivo" "Archive") " <span class=\"mgr-hint\">(" (count items) ")</span></h3></summary>"
+           "<p class=\"mgr-hint\">" (if (es?) "Las obras de antes de la renovación de la base de datos. Se leen, no se cambian: ábrelas para verlas o descargarlas, o tráelas a la base nueva."
+                                          "The works from before the database was renewed. They are read, not changed: open them to look at them or download them, or bring them into the new base.")
+           "</p><ul class=\"items\">" (apply str (map archive-item-html items)) "</ul></details>"))))
 
 (defn render-manager! []
   (let [{:keys [open busy invite]} @mgr
@@ -287,6 +413,8 @@
       (set! (.-innerHTML ($ "mgr-body"))
             (str
              (when (nil? (:kind @work)) (welcome))
+             (when (and db? can-write (uid)) (share-choice))
+             (when db? (archive-notice))
              (when busy (str "<p class=\"mgr-busy\">" (esc busy) "</p>"))
              (cond
                connecting? "<p class=\"mgr-note\">Connecting…</p>"
@@ -321,6 +449,7 @@
                 (when can-write
                   "<form class=\"new\" data-kind=\"room\"><input id=\"new-room\" placeholder=\"Name of the room\" maxlength=\"60\" required><label class=\"opt\"><input type=\"checkbox\" id=\"new-room-ex\"> with the example work</label><button class=\"act primary\">Create</button></form>")
                 "</section></div>"
+                (archive-section)
                 "<p class=\"mgr-foot\"><button class=\"act\" data-act=\"local\">Try locally, without saving</button> <button class=\"act\" data-act=\"learn\" title=\"Tutorials and the help of every component\">Learn: tutorials and help</button>"
                 ;; a work as a file (#149): open one as a new solo work, or keep the one open
                 " <button class=\"act\" data-act=\"open-file\" title=\"A work saved as a .kairotic file: it opens as a new solo work, with its whole history\">Open a file…</button>"
@@ -330,6 +459,7 @@
 (add-watch mgr ::render (fn [_ _ _ _] (render-manager!)))
 (add-watch rooms ::render (fn [_ _ _ _] (render-manager!)))
 (add-watch solo-works ::render (fn [_ _ _ _] (render-manager!)))
+(add-watch archived ::render (fn [_ _ _ _] (when (:open @mgr) (render-manager!))))
 (add-watch lobby-peers ::render (fn [_ _ _ _] (when (:open @mgr) (render-manager!))))
 (add-watch work ::render (fn [_ _ _ _] (render-manager!)))
 
@@ -339,13 +469,19 @@
       (let [act (.. b -dataset -act)
             kind (keyword (.. b -dataset -kind))
             id (.. b -dataset -id)
-            item (get (if (= kind :room) @rooms @solo-works) id)]
+            item (get (case kind :room @rooms :archive @archived @solo-works) id)]
         (case act
           "open" (if (and (= kind (:kind @work)) (= id (:id @work)))
                    (hide-manager!)
                    (open-work! kind id (:name item)))
           "copy" (let [to (keyword (.. b -dataset -to))]
-                   (copy-work! kind id to (str (:name item) (if (= to :room) " (shared)" " (my copy)"))))
+                   (copy-work! kind id to (if (= kind :archive) (:name item) (str (:name item) (if (= to :room) " (shared)" " (my copy)")))))
+          "share" (set-work-share! kind id (.-checked b))
+          "share-pref" (do (set-share-pref! (.-checked b)) (render-manager!))
+          "lang" (set-lang! (keyword (.. b -dataset -lang)))
+          "archive-seen" (do (reset! archive-seen true)
+                             (try (.setItem js/localStorage archive-seen-key "1") (catch :default _ nil))
+                             (render-manager!))
           "delete" (if (= (:confirm @mgr) [(name kind) id])
                      (delete-work! kind id)
                      (do (swap! mgr assoc :confirm [(name kind) id])
