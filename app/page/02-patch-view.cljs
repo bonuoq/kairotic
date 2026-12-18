@@ -29,6 +29,16 @@
 
 (def agent-shown 34)   ; how much of a long agent request a box shows
 
+(declare number-spans)
+
+(defn marked-numbers
+  "The text of a box, escaped, with each number written after its class in a tspan.num: what ⌥ drags (#650)."
+  [t]
+  (loop [out "" at 0 [{:keys [start end]} & more] (number-spans t)]
+    (if start
+      (recur (str out (esc (subs t at start)) "<tspan class=\"num\">" (esc (subs t start end)) "</tspan>") end more)
+      (str out (esc (subs t at))))))
+
 (defn shown-text
   "The text a box shows: its own, but of an agent only the start of a long request (the whole of it on hover,
    in its help and in the Agents section of the Claude panel), so the box does not grow as wide as the request."
@@ -802,7 +812,7 @@
 (.addEventListener ($ "crumbs") "click"
   (fn [e] (when-let [n (.. e -target -dataset -up)] (gesture! (str "(up " n ")")))))
 
-(declare render-inspector!)
+(declare render-inspector! render-inspector-now!)
 
 (declare place-preludes!)
 
@@ -950,7 +960,7 @@
                                                                         "the line " (line-name (:line r)) (if (:pinned r) ", pinned to a point of its history" ", at its newest point")
                                                                         " · double-click opens it"))))
                                               "</title>")
-                           :else (str "<text x=\"10\" y=\"16\">" (esc (shown-text t))
+                           :else (str "<text x=\"10\" y=\"16\">" (if (= t (shown-text t)) (marked-numbers t) (esc (shown-text t)))
                                       (when (not= t (shown-text t)) (str "<title>" (esc t) "</title>")) "</text>"))
                      (apply str (for [i (range ins)]
                                   (str "<rect class=\"port in" (when (= hover-in [id i]) " target") "\" data-box=\"" idn "\" data-in=\"" i "\" x=\"" (port-x w ins i) "\" y=\"-1\" width=\"" pw "\" height=\"4\">"
@@ -1039,8 +1049,27 @@
 (defn insp-field [a v cur]
   (case (arg-kind v)
     :flag (str "<label><input type=\"checkbox\" data-arg=\"" (name a) "\"" (when cur " checked") "> " (name a) "</label>")
-    :num (str "<label>" (name a) " <input data-arg=\"" (name a) "\" value=\"" (if (number? cur) (cv/fmt cur) "") "\" size=\"6\" inputmode=\"decimal\"></label>")
+    :num (str "<label class=\"insp-num\" data-arg=\"" (name a) "\" title=\"Drag to change it (⇧: finer)\"><span class=\"insp-drag\">" (name a) "</span> <input data-arg=\"" (name a) "\" value=\"" (if (number? cur) (cv/fmt cur) "") "\" size=\"6\" inputmode=\"decimal\"></label>")
     (str "<label>" (name a) " <input data-arg=\"" (name a) "\" value=\"" (esc (if (keyword? cur) (name cur) (str (or cur "")))) "\" size=\"8\"></label>")))
+
+(defn number-spans
+  "The numbers written in the text of a box after its class, each {:start :end :s}: where it is, and how."
+  [text]
+  (let [re (js/RegExp. "\\S+" "g") t (str text)]
+    (loop [acc [] first? true]
+      (if-let [m (.exec re t)]
+        (let [w (aget m 0) i (.-index m)]
+          (recur (if (and (not first?) (re-matches #"-?(\d+\.?\d*|\.\d+)" w))
+                   (conj acc {:start i :end (+ i (count w)) :s w})
+                   acc)
+                 false))
+        acc))))
+
+(defn usage-words
+  "The names of the arguments in the usage of a class (\"metro ms\" → [\"ms\"]), without brackets."
+  [d] (vec (map (fn [w] (str/replace w #"[\[\]()<>?.…]" "")) (rest (str/split (str/trim (str (:usage d))) #"\s+")))))
+
+(declare start-arg-drag!)
 
 (defonce insp-busy (atom false))
 
@@ -1050,6 +1079,12 @@
       (let [d (box-def b) role (.. input -dataset -role) arg (.. input -dataset -arg)]
         (reset! insp-busy true)
         (try (cond
+          (.. input -dataset -tok)
+          (let [{:keys [start end]} (get (number-spans (:text b)) (js/parseInt (.. input -dataset -tok) 10))
+                raw (str/trim (.-value input))]
+            (when (and start (re-matches #"-?(\d+\.?\d*|\.\d+)" raw))
+              (let [t (str (subs (:text b) 0 start) raw (subs (:text b) end))]
+                (when (not= t (:text b)) (gesture! (str "(text! " id " " (pr-str t) ")"))))))
           (= role "text")
           (let [v (str/trim (.-value input))]
             (when (and (seq v) (not= v (:text b))) (gesture! (str "(text! " id " " (pr-str v) ")"))))
@@ -1065,6 +1100,10 @@
           (finally (reset! insp-busy false)))))))
 
 (defn render-inspector! []
+  ;; while one of its numbers is dragged, the inspector stays as it is (the dragged field shows the value)
+  (when-not (:argdrag @ui) (render-inspector-now!)))
+
+(defn render-inspector-now! []
   (let [old ($ "inspector") [kind id] (:sel @ui)
         moving? (let [d (:drag @ui)] (and d (:moved d)))   ; hidden while a box is being moved
         b (when (and (= kind :box) (= id (:insp @ui)) (not @pres-mode) (not moving?)) (get-in (current) [:boxes id]))
@@ -1091,6 +1130,16 @@
                                    (let [nm (str/trim (.-value (.querySelector el "[data-role=line-name]")))]
                                      (when (seq nm) (gesture! (str "(extract-line " id " " (pr-str nm) ")"))))
                                    (gesture! (str "(" a " " id ")")))))))
+                         ;; a number is dragged by its name (or with ⌥, by its field): the box sounds with it (#650)
+                         (.addEventListener el "pointerdown"
+                           (fn [e]
+                             (when-let [lab (.closest (.-target e) "label.insp-num")]
+                               (when (or (.closest (.-target e) ".insp-drag") (.-altKey e))
+                                 (.preventDefault e)
+                                 (start-arg-drag! e (first @insp-key)
+                                                  (if-let [a (.. lab -dataset -arg)] [:arg (keyword a)]
+                                                    [:tok (js/parseInt (.. lab -dataset -tok) 10)])
+                                                  (.querySelector lab "input"))))))
                          (.addEventListener el "keydown"
                            (fn [e] (case (.-key e)
                                      "Enter" (.blur (.-target e))
@@ -1105,7 +1154,19 @@
           (set! (.. el -style -top) (str py "px")))
         (set! (.-innerHTML el)
               (str "<div class=\"insp-head\"><b>" (esc (klass (:text b))) "</b> <span>" (esc (or (:usage d) "")) "</span></div>"
-                   (when spec (str "<div class=\"insp-args\">" (apply str (for [[a v] spec] (insp-field a v (get vals a)))) "</div>"))
+                   (if spec
+                     (str "<div class=\"insp-args\">" (apply str (for [[a v] spec] (insp-field a v (get vals a)))) "</div>")
+                     ;; a class without declared arguments: each number written in its text, named by its usage
+                     (let [ns (number-spans (:text b)) ws (usage-words d)]
+                       (when (seq ns)
+                         (str "<div class=\"insp-args\">"
+                              (apply str (map-indexed
+                                          (fn [i {:keys [s]}]
+                                            (str "<label class=\"insp-num\" data-tok=\"" i "\" title=\"Drag to change it (⇧: finer)\"><span class=\"insp-drag\">"
+                                                 (esc (let [w (get ws i)] (if (seq w) w (str "#" (inc i))))) "</span> <input data-tok=\"" i
+                                                 "\" value=\"" (esc s) "\" size=\"6\" inputmode=\"decimal\"></label>"))
+                                          ns))
+                              "</div>"))))
                    "<input class=\"insp-text\" data-role=\"text\" spellcheck=\"false\" value=\"" (esc (:text b)) "\">"
                    (cond
                      (line-ref? b)
