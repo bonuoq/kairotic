@@ -156,11 +156,28 @@ export async function lines(page, check) {
   check("... and the box warns that nothing comes out", (await cljs(page, "(boolean (re-find #\"no outlet~\" (str (ref-warning (get-in (current) [:boxes :b2])))))")) === "true");
   await cljs(page, '(go-line "ref gain")'); await cljs(page, "(delete :b9)"); await cljs(page, '(go-line "ref piece")');
 
-  // double-click opens the line in its tab
+  // the levels (#650): a double-click changes its class, its @name is a link into the line, Esc comes back
+  await cljs(page, "(swap! ui assoc :last-box-click nil :sel nil)");
+  await page.dblclick('#scene .box[data-box="b2"] rect.body', { position: { x: 14, y: 12 } });   // on its class, not its @name
+  await page.waitForSelector("#box-edit", { timeout: 2000 }).catch(() => {});
+  check("double-clicking a patch @name opens its text to change its class, not its line",
+    (await page.evaluate(() => document.getElementById("box-edit")?.value)) === (await cljs(page, "(:text (get-in (current) [:boxes :b2]))")).slice(1, -1)
+      && (await cljs(page, "(go-line)")) === '"ref piece"');
+  await page.keyboard.press("Escape");
+  check("its @name is drawn as a link", await page.evaluate(() => /^@/.test(document.querySelector('#scene .box[data-box="b2"] tspan.ref')?.textContent || "")));
   await cljs(page, "(swap! ui assoc :last-box-click nil)");
-  await page.dblclick('#scene .box[data-box="b2"]');
-  check("double-clicking a patch @name opens its line", (await until(page, "(go-line)", '"ref gain"')) === '"ref gain"');
-  await cljs(page, '(go-line "ref piece")');
+  await page.click('#scene .box[data-box="b2"] tspan.ref', { force: true });
+  check("a click on its @name enters its line", (await until(page, "(go-line)", '"ref gain"')) === '"ref gain"');
+  check("... and the crumbs show the way back", /ref piece/.test(await page.evaluate(() => document.getElementById("crumbs").textContent)),
+    await page.evaluate(() => document.getElementById("crumbs").textContent));
+  await page.keyboard.press("Escape");
+  check("Esc goes back up, the box selected", (await until(page, "(go-line)", '"ref piece"')) === '"ref piece"'
+    && (await cljs(page, "(:sel @ui)")) === "[:box :b2]", await cljs(page, "(:sel @ui)"));
+  await page.keyboard.press("Control+ArrowDown");
+  check("⌘/Ctrl+↓ enters the box selected", (await until(page, "(go-line)", '"ref gain"')) === '"ref gain"');
+  await page.keyboard.press("Control+ArrowUp");
+  check("⌘/Ctrl+↑ comes back", (await until(page, "(go-line)", '"ref piece"')) === '"ref piece"');
+  await cljs(page, '(go-line "ref piece") (swap! ui assoc :sel nil)');
 
   // decision 4: in Perform, the lines followed stay where they were
   await cljs(page, "(perform)");
@@ -259,8 +276,8 @@ export async function lines(page, check) {
   check("a second tree @name of the same name uses that line", (await cljs(page, "(count (known-lines))")) === nLines &&
     (await cljs(page, "(io (get-in (current) [:boxes :b4]))")) === "[1 2]");
   await cljs(page, "(swap! ui assoc :last-box-click nil)");
-  await page.dblclick('#scene .box[data-box="b2"]');
-  check("double-clicking a tree @name opens its line", (await until(page, "(go-line)", '"motif"')) === '"motif"');
+  await page.click('#scene .box[data-box="b2"] tspan.ref', { force: true });
+  check("a click on the @name of a tree @name enters its line", (await until(page, "(go-line)", '"motif"')) === '"motif"');
   await cljs(page, '(go-line "at rule")');
   await cljs(page, '(archive-line "at rule")'); await cljs(page, '(archive-line "motif")'); await cljs(page, '(archive-line "fresh")');
 

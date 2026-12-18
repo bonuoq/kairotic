@@ -562,18 +562,29 @@
 (.addEventListener js/window "pointermove" (fn [e] (alt-held! (.-altKey e)) (when (:argdrag @ui) (move-arg-drag! e))))
 (.addEventListener js/window "pointerup" (fn [_] (when (:argdrag @ui) (end-arg-drag!))))
 
+(defn char-under
+  "The index of the character of the box's text under the pointer (its text written whole), or nil."
+  [e b]
+  (when-let [t (some (fn [t] (when (= (.-textContent t) (str (:text b))) t))
+                     (some-> (.-target e) (.closest ".box") (.querySelectorAll "text") array-seq))]
+    (let [m (.getScreenCTM t)
+          pt (when m (.matrixTransform (js/DOMPoint. (.-clientX e) (.-clientY e)) (.inverse m)))
+          i (when pt (.getCharNumAtPosition t pt))]
+      (when (and i (not (neg? i))) i))))
+
 (defn number-under
   "The index of the number written in the box's text under the pointer (⌥+drag on a box), or nil."
   [e b]
-  (when-let [t (some (fn [t] (when (= (.-textContent t) (str (:text b))) t))
-                     (some-> (.-target e) (.closest ".box") (.querySelectorAll ":scope > text") array-seq))]
-    (do
-      (let [m (.getScreenCTM t)
-            pt (when m (.matrixTransform (js/DOMPoint. (.-clientX e) (.-clientY e)) (.inverse m)))
-            i (when pt (.getCharNumAtPosition t pt))]
-        (when (and i (not (neg? i)))
-          (some (fn [[k {:keys [start end]}]] (when (<= start i (dec end)) k))
-                (map-indexed vector (number-spans (:text b)))))))))
+  (when-let [i (char-under e b)]
+    (some (fn [[k {:keys [start end]}]] (when (<= start i (dec end)) k))
+          (map-indexed vector (number-spans (:text b))))))
+
+(defn ref-under?
+  "Is the pointer on the @name of a `class @name` box (its link)?"
+  [e b]
+  (when-let [i (char-under e b)]
+    (let [t (str (:text b)) a (.indexOf t "@")]
+      (and (>= a 0) (<= a i) (let [z (.indexOf t " " a)] (< i (if (neg? z) (count t) z)))))))
 
 (defn send-flat-quiet! [f v]
   (let [was-on (eng/running?)]
@@ -1138,22 +1149,19 @@
             ;; the first click redraws the box, so a double click on a patch box is detected here
             (let [now (js/Date.now) [lid lt] (:last-box-click @ui) again? (and (= lid id) (< (- now lt) 450))]
               (cond
-                ;; a patch @name: its line, in its tab (#117)
-                (and again? (line-ref? b) (not (.-altKey e)))
+                ;; the @name of a box is a link: a click enters its line (#117, #650); Esc comes back
+                (and (not again?) (not (locked?)) (not (.-shiftKey e)) (not (.-altKey e)) (line-ref? b) (ref-under? e b))
                 (do (.preventDefault e)
                     (swap! ui assoc :last-box-click nil :drag nil)
-                    (js/setTimeout (fn [] (gesture! (str "(open-ref " id ")"))) 0))
-                (and again? (embedded? b) (not (.-altKey e)))
-                (do (.preventDefault e)
-                    (swap! ui assoc :last-box-click nil :drag nil)
-                    (js/setTimeout (fn [] (gesture! (str "(enter " id ")"))) 0))
+                    (js/setTimeout (fn [] (gesture! (str "(enter-line " id ")"))) 0))
                 ;; a double-click on the right of the header of a box with data opens it as text
                 (and again? (data-header? id b x y))
                 (do (.preventDefault e)
                     (swap! ui assoc :last-box-click nil :drag nil)
                     (js/setTimeout (fn [] (open-code-editor! id)) 0))
-                ;; any other box: its text in the field where a box is written, with the menu of classes, to
-                ;; change it or write another class in its place (the browser's dblclick does not reach it)
+                ;; any other box, a patch or a `class @name` too: its text in the field where a box is written, with
+                ;; the menu of classes, to change it or write another class in its place (the browser's dblclick does
+                ;; not reach it); what a box holds is entered by its @name, or ⌘/Ctrl+↓
                 (and again? (not (locked?)) (not (.-shiftKey e)))
                 (do (.preventDefault e)
                     (swap! ui assoc :last-box-click nil :drag nil :box-opened now)
@@ -1365,7 +1373,7 @@
         (closest e ".box")
         (let [el (closest e ".box") id (keyword (.. el -dataset -box)) b (get-in (current) [:boxes id])]
           (when b
-            (if (or (and (or (embedded? b) (line-ref? b)) (not (.-altKey e))) (data-header? id (view-box b) x y))
+            (if (data-header? id (view-box b) x y)
               nil
               (open-editor! {:id id :x (:x b) :y (:y b) :text (:text b)}))))
         :else (open-editor! {:x x :y y})))))
@@ -1431,6 +1439,14 @@
               (gesture! (str "(disconnect " (str/join " " v) ")"))))
           (and (= k "Escape") (or (:sel @ui) (:insp @ui)))
           (swap! ui assoc :sel nil :insp nil)
+          ;; down and up the levels: ⌘/Ctrl+↓ enters the box selected, ⌘/Ctrl+↑ or Esc goes back up (#650)
+          (and mod? (= k "ArrowDown") (= :box (first (:sel @ui))))
+          (let [id (second (:sel @ui)) b (get-in (current) [:boxes id])]
+            (when (or (line-ref? b) (embedded? b))
+              (.preventDefault e)
+              (gesture! (str "(enter-line " id ")"))))
+          (and (or (and mod? (= k "ArrowUp")) (= k "Escape")) (or (seq @view-path) (seq (live-trail))))
+          (do (.preventDefault e) (gesture! "(back-line)"))
           ;; ⌘/Ctrl+A: every box on screen
           ;; (in presentation it selects nothing, and the browser does not select the page either)
           (and mod? (= (str/lower-case k) "a") (.-hidden ($ "manager")))

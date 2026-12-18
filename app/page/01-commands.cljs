@@ -1351,7 +1351,7 @@
 ;; events [:in :b5 [:box …]] in the history of the work, and its code is (inside :b5 …).
 
 (comp/define! "patch"
-  {:doc "An embedded sub-patch: double-click to open it. Its inlet / outlet boxes (numbered left to right) are its ports. patch @name uses the line called name instead (its newest point, or the point it is pinned to), and makes it, empty, if the work has none; an embedded patch rewritten as patch @name takes its patch into that new line: double-click opens its tab."
+  {:doc "An embedded sub-patch: ⌘/Ctrl+↓ goes inside it (Esc comes back). Its inlet / outlet boxes (numbered left to right) are its ports. patch @name uses the line called name instead (its newest point, or the point it is pinned to), and makes it, empty, if the work has none; an embedded patch rewritten as patch @name takes its patch into that new line: double-click opens its tab."
    :usage "patch [label] · patch @line"
    ;; its ports: the inlet / outlet boxes of what it holds, or of the line it uses (patch @name, #117)
    :io (fn [b] (comp/patch-io (or (eng/inner-patch b) empty-patch)))

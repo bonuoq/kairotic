@@ -267,6 +267,46 @@
       (swap! world assoc :pos (:pos r) :auto false :prev-pos nil))
     (line-name (:line r))))
 
+;; ───── going down and up the levels (#650, the gestures Llorenç chose) ─────
+;; A click on the @name of a box, or ⌘/Ctrl+↓ on it, enters its line; Esc or ⌘/Ctrl+↑ goes back to where it was
+;; entered from (the box selected), and the crumbs show the way. An embedded patch is entered as before (enter).
+
+;; (trail and live-trail are in 02-patch-view.cljs, where the crumbs draw them)
+
+(defn enter-line
+  "(enter-line :b3): enters what box :b3 holds: the line of a `class @name` box (in its tab), or an embedded patch.
+   Esc or (back-line) comes back."
+  [id]
+  (let [b (or (get-in (current) [:boxes id]) (fail (str "There is no box " id)))]
+    (cond
+      (line-ref? b) (let [from (active-line) path @view-path t (live-trail)]
+                      (open-ref id)
+                      (reset! trail (conj t {:lid from :line (line-name from) :path path :box id :to (active-line)}))
+                      (render-crumbs!)
+                      (line-name (active-line)))
+      (embedded? b) (enter id)
+      :else (fail (str id " holds nothing to enter")))))
+
+(defn back-line
+  "(back-line): goes up one level: out of an embedded patch, or back to the line a box's @name was entered from
+   (that box selected). (back-line n): n levels."
+  ([] (back-line 1))
+  ([n]
+   (loop [n n]
+     (when (pos? n)
+       (cond
+         (seq @view-path) (up 1)
+         (seq (live-trail)) (let [{:keys [lid path box]} (peek @trail)]
+                              (swap! trail pop)
+                              (need-switch lid)
+                              (reset! view-path path)
+                              (swap! ui assoc :sel [:box box] :nsel nil :follow nil)
+                              (render-all!))
+         :else nil)
+       (recur (dec n))))
+   (render-crumbs!)
+   (line-name (active-line))))
+
 ;; ───── a line's tab while the line that plays uses it (decision 6, what you play there) ─────
 ;; When the line that plays uses the line on screen (following it, and the tab is at its newest point), the
 ;; tab shows that line where it plays: its first instance. What you play there goes to every instance.
