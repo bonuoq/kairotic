@@ -8,6 +8,12 @@
   replaces it, with the same suggestions as for a new box, and Enter changes that box. Action boxes (bang, msg),
   number boxes and knobs keep what a double-click does on them (the grip of an action box opens its text).
 
+- **Study 86: the lines of a work as the tracks of a sequencer (#117, #172).** Each `patch @name` box of a host
+  patch is a track whose height is its line's history (snapshots as levels, branches where they leave); a sequence,
+  EDN kept by a `sequence` box, keyframes where each track's pin stands over time. Playing writes nothing; a pin
+  dragged is one `[:pin …]` of the host, a key changed one `[:data …]`. The host patch draws each line where its
+  track stands.
+
 - **Study 82 · Cante: the eight doubtful finals, fixed by ear** (#617). The 8 cantes of cante2midi whose four
   readings of the final disagree now have it set by Llorenç's ear in `cante.edn` (`:fix`): 01 Gabriel Moreno C,
   02 Bernardo el de los Lobitos F#, 06 el Sordera D, 10 Camarón F, 13 el Turronero B, 14 Fernando Terremoto C#,
