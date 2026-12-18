@@ -1120,7 +1120,7 @@
          (let [k (chain-key-of els) [ends rec] (run-owned! k els records)]
            (swap! recs assoc k rec)
            (reset! out (ffirst ends))))))
-    (when-not plain? (keep-records! @recs))
+    (when-not (or plain? @previewing) (keep-records! @recs))
     @out))
 
 (defn =>
@@ -1419,12 +1419,51 @@
           (flash-lines! @live-ed from to)
           (eval-calls! code)))))
 
+;; ⌥+drag on a number of the Live view (#650): its form is heard while the number moves (a preview, preview-live!),
+;; and evaluated for real, one event, when it is let go
+(defn preview-live!
+  "Evaluates code as a preview: what it would change in the patch is not written (see as-one-event!); nothing is
+   printed in the REPL. A form that is not a patch (a send!, a def) is evaluated as it is."
+  [code]
+  ;; from the patch as it is written: a number brought back to its value leaves no preview
+  (let [was (keys (:texts @text-preview))]
+    (reset! text-preview nil)
+    (when (seq was)
+      (doseq [id was] (eng/forget! (fid id)))
+      (render-scene (current))))
+  (reset! previewing true)
+  (try
+    (if (patch-form? code)
+      (let [cur (current) [p _] (build-forms cur code)]
+        (some-> (code-events cur (keep-what-stays cur p)) preview-events!))
+      (doseq [[a b] (top-forms code)]
+        (let [v (eval-str (subs code a b))]
+          (when (playable? v) (play-data! v)))))
+    (catch :default _ nil)
+    (finally (reset! previewing false))))
+
+(defn live-number!
+  "A number of the Live view dragged at pos: \"move\" previews its form, \"end\" evaluates it."
+  [phase pos]
+  (let [text (live-text) [from to] (or (form-at text pos) [nil nil])
+        code (when from (str/trim (subs text from to)))]
+    (when (and (seq code) (balanced? code))
+      (if (= phase "move")
+        (preview-live! code)
+        (do (reset! text-preview nil)
+            (save-live!)
+            (swap! ui (fn [u] (-> u (update :hist conj code) (assoc :hidx nil))))
+            (flash-lines! @live-ed from to)
+            (eval-calls! code)
+            (render-scene (current)))))))
+
 (defn upgrade-live-view! [cm]
   (when-not @live-ed
     (let [ta ($ "live") host (host-for! ta "live-host")
           ed ((.-createEditor cm)
               #js {:parent host :doc (.-value ta) :language "clojurescript" :words (clj->js (command-words))
                    :onApply (fn [_] (eval-live! :block))
+                   :onNumber (fn [phase pos] (live-number! phase pos))
                    :keys #js [#js {:key "Shift-Enter" :run (fn [] (eval-live! :form) true)}
                               ;; the patch hidden or shown again, without leaving the code
                               #js {:key "Mod-Shift-l" :run (fn [] (code-only (not @code-only?)) true)}]

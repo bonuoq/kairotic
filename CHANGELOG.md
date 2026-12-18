@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **⌥+drag on a number of the Live view (#650).** The numbers of the Live code are marked while ⌥ is held, and
+  dragging one changes it in the code by its last decimal (⇧: one more decimal). While it moves, its form is
+  evaluated as a preview: the boxes whose text it rewrites already sound with it, nothing is written to the
+  history nor printed in the REPL; letting go evaluates the form as ⇧+Enter does, one event. A form that would
+  make or take away boxes is only applied when it is let go. ⌥+drag elsewhere in the editor still selects a
+  rectangle. The code editor's bundle gains `onNumber` for this (numbers found by the syntax tree, never in a
+  string or a comment).
+
 - **⌘/Ctrl+drag from an outlet, let go on the paper: the field of a new box, already wired.** The field where
   boxes are written opens there, with its menu of classes; the box written is connected from that outlet to its
   first inlet (an idea of natto.dev). Esc leaves no box. A plain drag let go on the paper still makes nothing. The

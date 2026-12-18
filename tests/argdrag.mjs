@@ -2,6 +2,7 @@
 // Dragging the numbers of a box (#650, Bret Victor's scrubbable numbers): in its inspector (⌘/Ctrl+click), by
 // the name of the number, and with ⌥ on the number written in the box. While it is dragged the box has the new
 // value (a preview the history does not keep); releasing writes it, one event. ⌥ held marks what can be dragged.
+// ⌥+drag on a number of the Live view: its form is heard while it moves, evaluated as one event when let go.
 // In the app already loaded by tests/browser.mjs with a local work open. check(label, ok, detail).
 import { cljs } from "./gestures.mjs";
 
@@ -66,4 +67,43 @@ export async function argdrag(page, check) {
   check("releasing ⌥ takes the marks away", await page.evaluate(() => !document.body.classList.contains("alt-held")));
 
   await cljs(page, "(delete :b950 :b951)");
+
+  // ⌥+drag on a number of the Live view: its form heard while it moves, one event when it is let go
+  await cljs(page, '(select-tab! "code") (show-code-view! :live)');
+  await page.waitForFunction(() => document.querySelector(".live-host .cm-content"), null, { timeout: 10000 }).catch(() => {});
+  const keep = await cljs(page, "(live-text)");
+  const code = '(=> {:dragosc [:osc- 220]} [:gain- 0.2])\n';
+  await cljs(page, `(set-live-text! ${JSON.stringify(code)}) (.dispatch (.-view @live-ed) #js {:selection #js {:anchor 3}}) (eval-live! :form)`);
+  const osc = await cljs(page, '(some (fn [[id b]] (when (= "osc~ 220" (:text b)) id)) (:boxes (current)))');
+  check("the Live view marks its numbers", (await page.evaluate(() =>
+    [...document.querySelectorAll(".live-host .cm-num")].map((e) => e.textContent).join(" "))) === "220 0.2");
+  const lat = await page.evaluate(() => {
+    const e = [...document.querySelectorAll(".live-host .cm-num")].find((e) => e.textContent === "220");
+    if (!e) return null;
+    e.scrollIntoView({ block: "center" });
+    const r = e.getBoundingClientRect();
+    return [r.x + r.width / 2, r.y + r.height / 2];
+  });
+  const e2 = await events(page);
+  if (lat) {
+    await page.keyboard.down("Alt");
+    await page.mouse.move(lat[0], lat[1]); await page.mouse.down();
+    for (let i = 1; i <= 5; i++) await page.mouse.move(lat[0] + i * 8, lat[1]);
+  }
+  check("⌥+drag on a number of the Live view rewrites it", (await cljs(page, "(live-text)")) === JSON.stringify(code.replace("220", "230")),
+    await cljs(page, "(live-text)"));
+  check("... and its box sounds with it at once, as a preview", (await text(page, osc)) === '"osc~ 230"' && (await events(page)) === e2,
+    `${await text(page, osc)} · ${(await events(page)) - e2}`);
+  await page.mouse.up(); await page.keyboard.up("Alt");
+  check("... let go, the form is evaluated: one event, no preview left",
+    (await until(page, () => events(page), e2 + 1)) && (await text(page, osc)) === '"osc~ 230"' && (await cljs(page, "@text-preview")) === "nil",
+    `${(await events(page)) - e2} · ${await cljs(page, "@text-preview")}`);
+  await cljs(page, `(delete ${osc} (some (fn [[id b]] (when (= "gain~ 0.2" (:text b)) id)) (:boxes (current)))) (set-live-text! ${keep})`);
+  await cljs(page, '(show-code-view! :calls)');
 }
+
+const until = async (page, f, want, ms = 3000) => {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) { if ((await f()) === want) return true; await page.waitForTimeout(50); }
+  return false;
+};
