@@ -107,3 +107,60 @@
                     (let [x ((:value r) m)] (if (map? x) x {}))
                     (catch :default e {:effects [[:print (str "script: " (or (.-message e) e))]]}))
                   {})))})
+
+;; ───────── fn: one Clojure expression as a step ─────────
+;; The source is a function, written as in Clojure: #(mt/transpose 2 %), (fn [t cell] …), (partial …), or
+;; anything that can be called (a keyword reads a key). A value on the left goes out as (f value), with the
+;; values last received on the other inlets as the next arguments; :bang sends it again. Its source is
+;; evaluated in the namespace of the page's commands, where mt, optics, str… are at hand; what it gives is
+;; shown under the box. When its source changes (or finishes compiling), the tree above it is sent to it
+;; again: the box recomputes as its code changes (the page does it, through :recompute). Like a script, it
+;; waits in a shared room until this tab allows it: (trust-scripts true).
+
+(register-language! "fn"
+  (fn [source]
+    (js/Promise.
+     (fn [res rej]
+       (if-not (allowed? source)
+         (rej (js/Error. "not run: this work is shared; (trust-scripts true) to evaluate its code"))
+         (try
+           (let [f (js/scittle.core.eval_string (str "(in-ns 'user)\n(do " source "\n)"))]
+             (if (ifn? f)
+               (res {:value f :info {:summary "fn"}})
+               (rej (js/Error. "fn holds a function: #(…), (fn [x] …) or a keyword"))))
+           (catch :default e (rej e))))))))
+
+(defn fn-inlets [args] (max 1 (whole (first args) 1)))
+
+(defn fn-receive [{:keys [inlet value state args data]}]
+  (let [n (fn-inlets args)
+        ins (or (:in state) {})]
+    (if (pos? inlet)
+      {:state (assoc state :in (assoc ins inlet value))}
+      (let [ins (if (= :bang value) ins (assoc ins 0 value))
+            state (assoc state :in ins)
+            r (compiled "fn" (:source data))]
+        (cond
+          (not (contains? ins 0)) {:state state}
+          (not= :ok (:status r)) {:state state}
+          :else
+          (try
+            (let [x0 (get ins 0)
+                  y (apply (:value r) (map #(get ins %) (range n)))
+                  ;; a tree that comes out remembers the tree box it comes from (a loop back to it is seen)
+                  y (if (and (coll? y) (:from (meta x0)) (not (:from (meta y))))
+                      (vary-meta y assoc :from (:from (meta x0)))
+                      y)]
+              {:state state :out [[0 y]] :show y})
+            (catch :default e
+              {:state state :effects [[:print (str "fn: " (or (.-message e) e))]]})))))))
+
+(comp/define! "fn"
+  {:doc "One Clojure expression as a step: its code is a function (#(mt/transpose 2 %), (fn [t] …), :pitch…) applied to what comes in on the left, with what came last on the other inlets as the next arguments; the value it gives goes out and is shown under the box. A bang sends it again. Changing the code redoes it at once: the tree above it is sent again."
+   :usage "fn [inlets]"
+   :display :code :language "fn" :model model
+   :io (fn [c] [(fn-inlets (:args c)) 1])
+   :recompute true
+   :shows-value true
+   :template "(fn [x]\n  x)"
+   :receive fn-receive})
