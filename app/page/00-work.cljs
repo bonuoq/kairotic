@@ -465,7 +465,26 @@
   (swap! perf (fn [st] (-> st (update :own conj {:t (work-now) :s session-id :ev ev}) (assoc :redo []) (update :patch step ev))))
   (jam-push!))
 
-(defn work-patch [] (or (:patch @perf) (patch-at (:pos @world))))
+;; ───── a value being dragged (#650): the box sounds with it before it is written ─────
+;; While a number of a box is dragged (in its inspector, or with ⌥ on the box), its text is only a preview:
+;; the patch drawn and played has it, the history does not. Releasing writes it as one event (text!).
+(defonce text-preview (atom nil))   ; {:path [ids of the sub-patch] :id box :text "osc~ 230"}
+(defonce preview-cache (atom [nil nil nil]))
+
+(defn with-preview
+  "Patch p with the text of the box being dragged, if any (the same object while neither changes)."
+  [p]
+  (if-let [{:keys [path id text]} @text-preview]
+    (let [[a b v] @preview-cache]
+      (if (and (identical? a p) (identical? b @text-preview))
+        v
+        (let [ks (into (vec (mapcat (fn [i] [:boxes i :data]) path)) [:boxes id])
+              v (if (get-in p ks) (assoc-in p (conj ks :text) text) p)]
+          (reset! preview-cache [p @text-preview v])
+          v)))
+    p))
+
+(defn work-patch [] (with-preview (or (:patch @perf) (patch-at (:pos @world)))))
 
 ;; ───── the line that plays (discussion #117, decision 6) ─────
 ;; The engine plays the line where ▶ was pressed; the tab on screen is only what you see and edit, so

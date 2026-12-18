@@ -8,6 +8,14 @@
   own copy or the repository. `@kairotic/cac` 0.18.0 no longer ships `dist/soft.mjs`: whoever loaded it from there
   loads `npm:@kairotic/rules@0.44.0/dist/soft.mjs` instead (the same file). The studies keep their own copies.
 
+- **The numbers of a box can be dragged, and it sounds while they move (#650).** In the inspector (⌘/Ctrl+click)
+  each number has its name (from the usage of its class, or its declared argument): dragging the name right or
+  left raises or lowers it by its last decimal (⇧: one more decimal), and ⌥ drags its field too. On the patch,
+  ⌥+drag on a number written in a box does the same without opening anything. While it moves, the box already has
+  the new value (a preview the history does not keep); releasing writes it, one event. Holding ⌥ marks every
+  number that can be dragged, on the boxes and in the inspector. In presentation ⌥+drag still moves a box, and
+  inside a canvas or a score ⌥ keeps its meaning (freehand, out of the measures).
+
 - **The `timeline` box: the lines of a work as tracks, in the app (#172, Study 86).** Each `patch @name` box
   beside it is a track; its keys (`(key! :b5 :b1 4 ["s1" 7])`, its data) say from which point of its history each
   line plays at each step. `:play`, `:stop`, `:reset`, a step on either inlet, `[:loop a b]`, `[:rate r]` and a
