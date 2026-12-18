@@ -1,0 +1,110 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 88 · studio · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../index.html" style="width:1320px;height:1000px;border:0"></iframe>
+<script type="module">
+// The study's page in a frame: the tree shown as its code and through two cameras (a score and a roll); a note
+// selected in one view and marked in every other; a selection written as an optics path; the step's number moved,
+// its result drawn as a ghost and kept out of the history, then kept as one event with its why, and undone; the number
+// dragged with the pointer; a third camera framing one voice and two bars through the closed lens; the tree edited as
+// text; and how long an engraving takes.
+const results = [], errors = [];
+const is = (what, ok, why) => { results.push([what + (ok || !why ? "" : ` (${why})`), !!ok]); };
+const frame = document.getElementById("page");
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+const w = frame.contentWindow, d = frame.contentDocument;
+w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+const wait = async (ok, ms = 60000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 50)); } return false; };
+const cams = () => [...d.querySelectorAll("#cams .cam")];
+const scoreOf = (i) => cams()[i].querySelector(".view");
+try {
+  is("the page loads mt, its optics and its lenses", await wait(() => w.kairoticReady));
+  const P = w.kairoticPage;
+  is("the tree is shown as its code: 25 notes, 2 voices", d.getElementById("summary").textContent.startsWith("25 notes · 2 voices") &&
+     d.querySelectorAll("#code span[data-path]").length > 25);
+  is("two cameras: a score, engraved by Verovio, and a roll", await wait(() => P.engraved() >= 1 && scoreOf(0).querySelector("svg")) &&
+     cams()[1].querySelectorAll("rect.n").length === 25);
+  const tree0 = P.tree();
+
+  // linked views: a note selected in the code is marked in the score and in the roll
+  d.querySelector('#code span[data-path="[0 0 1]"]').click();
+  is("a note clicked in the code: its path is the selection", P.sel() === "[0 0 1]" && d.getElementById("sel").value === "[0 0 1]");
+  is("… marked in the code, the score and the roll", d.querySelectorAll("#code span.sel").length === 1 &&
+     scoreOf(0).querySelectorAll(".note.sel").length === 1 && cams()[1].querySelectorAll("rect.sel").length === 1);
+  // and the other way: a note clicked in the roll
+  cams()[1].querySelector('rect.n[data-path="[1 3 2]"]').dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  is("a note clicked in the roll: the selection follows it, marked in the code", P.sel() === "[1 3 2]" &&
+     d.querySelector("#code span.sel").getAttribute("data-path") === "[1 3 2]");
+  // and in the score
+  const n0 = scoreOf(0).querySelector("g.note");
+  n0.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  is("a note clicked in the score: the selection is that note of the data", P.sel() === "[0 0 0]" && d.querySelector("#code span.sel").getAttribute("data-path") === "[0 0 0]");
+
+  // a selection written as an optics path
+  P.select("[[:voice \"bass\"] [:measures 2 3]]");
+  is("an optics path written: two bars of the bass, their four notes marked in every view",
+     d.getElementById("sel-count").textContent === "2 nodes selected" && cams()[1].querySelectorAll("rect.sel").length === 4 &&
+     scoreOf(0).querySelectorAll(".note.sel").length === 4);
+  P.select("[[:voice 9]]");
+  is("a path that does not read is shown as such, and the selection kept", d.getElementById("sel").classList.contains("bad") && P.sel().includes("bass"));
+  d.getElementById("sel").value = P.sel(); d.getElementById("sel").classList.remove("bad");
+
+  // the step, previewed: a ghost, nothing written
+  const n = P.engraved();
+  P.preview(5);
+  is("the step's number moved: every camera shows the result as a ghost", cams().every((c) => c.classList.contains("preview")) &&
+     cams()[1].querySelectorAll("rect.g").length === 4 && d.querySelectorAll("#code span.moved").length === 6, [cams().map((c) => c.className).join(), cams()[1].querySelectorAll("rect.g").length, d.querySelectorAll("#code span.moved").length].join(" "));
+  is("… the score engraves the ghost, its moved notes marked", await wait(() => P.engraved() > n && scoreOf(0).querySelectorAll(".moved").length === 4));
+  is("… and nothing is written: the tree and its history as they were", P.tree() === tree0 && P.hist().length === 0);
+  P.discard();
+  is("Esc: the ghost gone, the tree untouched", !cams()[0].classList.contains("preview") && P.tree() === tree0 && P.state().k === 0);
+
+  // the step, kept
+  P.preview(5); P.keep();
+  const h = P.hist();
+  is("let go: the tree keeps it, one event with its why and its edits", h.length === 1 && h[0].why.startsWith("mt transpose 5 on [[:voice \"bass\"]") &&
+     h[0].edits >= 1 && P.tree() !== tree0 && P.tree().includes('"a3"') && !cams()[0].classList.contains("preview"));
+  is("… listed in the history", d.querySelectorAll("#hist li").length === 1 && d.getElementById("hist").textContent.includes("mt transpose 5"));
+  P.undo();
+  is("undo: the tree as it was", P.tree() === tree0 && P.hist().length === 0);
+
+  // the number dragged with the pointer: a ghost while it moves, one event when let go
+  const k = d.getElementById("k"), r = k.getBoundingClientRect();
+  const ev = (type, x) => k.dispatchEvent(new w.PointerEvent(type, { bubbles: true, clientX: x, clientY: r.top + 2, pointerId: 1 }));
+  ev("pointerdown", r.left); ev("pointermove", r.left + 17);
+  is("dragged 17 px to the right: two semitones, shown as a ghost", P.state().k === 2 && cams()[0].classList.contains("preview") && P.hist().length === 0);
+  ev("pointermove", r.left + 24);
+  is("… 24 px: three", P.state().k === 3);
+  ev("pointerup", r.left + 24);
+  is("… let go: kept, one event", P.hist().length === 1 && P.hist()[0].why.startsWith("mt transpose 3") && P.state().k === 0);
+  P.undo();
+
+  // a third camera: one voice, two bars, the closed lens
+  const id = P.addCam("score");
+  const sel = (k) => cams()[2].querySelector(`[data-k="${k}"]`);
+  const set = (k, v) => { sel(k).value = v; sel(k).dispatchEvent(new w.Event("change", { bubbles: true })); };
+  set("voice", "1"); set("from", "2"); set("to", "3"); set("lens", "closed");
+  is("a camera framing the bass, bars 2–3, through the closed lens", (() => { const c = P.cams().find((c) => c.id === id); return c.voice === 1 && c.from === 2 && c.to === 3 && c.lens === "closed"; })());
+  is("… engraved, the selection marked there too", await wait(() => scoreOf(2).querySelector("svg") && scoreOf(2).querySelectorAll(".note.sel").length === 4));
+  is("… and nothing else of the tree", scoreOf(2).querySelectorAll("g.note").length === 4);
+  cams()[2].querySelector('[data-k="remove"]').click();
+  is("a camera taken away", cams().length === 2);
+
+  // the tree edited as text: what changed is one event
+  is("the tree edited as text: one event", P.applyText(P.pp().replace('"c5", :dur 1}]]', '"b4", :dur 1}]]')) && P.hist().length === 1 &&
+     P.hist()[0].why === "the text, edited" && P.tree().includes('"b4"'));
+  is("… text that does not read is refused", !P.applyText("[:voice") && P.hist().length === 1);
+
+  // how live a score can be
+  const ts = [...P.times()];
+  is(`engravings timed: ${ts.length}, median ${Math.round(ts.sort((a, b) => a - b)[ts.length >> 1])} ms`, ts.length >= 4 && ts.every((t) => t > 0) &&
+     /engravings · median \d+ ms/.test(d.getElementById("status").textContent));
+} catch (e) { errors.push(String(e.message || e)); }
+for (const e of errors) results.push(["no error: " + e, false]);
+const bad = results.filter((r) => !r[1]);
+window.kairoticResults = { total: results.length, failed: bad.map((r) => r[0]) };
+document.getElementById("out").textContent = `${results.length - bad.length} / ${results.length} passed\n\n` +
+  results.map(([w, ok]) => (ok ? "  ok   " : "  FAIL ") + w).join("\n");
+</script>
