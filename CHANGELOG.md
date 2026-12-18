@@ -7,7 +7,10 @@
   changed like any line's (`rename-line`). Duplicating a `class @name` box makes `@name-2` (`-3`…): a new line with
   a copy of the history of the one it used, so the two can part from there. The work's code (a box written with its
   id, `(box :b3 "patch" …)`, as the Code tab, links and releases write it), live code, a lesson, Perform and the
-  scratch patch still make a plain embedded patch.
+  scratch patch still make a plain embedded patch. **A work from before brought into the new base** (Archive →
+  *Bring into the new base*) has each of its embedded patches turned into a line `@pN` once, with the history it
+  had inside its box, the patches inside those too; the Archive itself is left as it was. `(name-embedded!)` does
+  the same for the work open.
 
 - **One way down and up the levels (#650, #117). Behaviour change, decided by Llorenç:** a double-click on any box
   now opens its text to change its class, a `patch`, `patch @name`, `tree @name` or `agent` box too; it no longer

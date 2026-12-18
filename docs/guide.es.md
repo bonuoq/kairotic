@@ -591,7 +591,8 @@ es un link: un clic en él abre la línea en su pestaña (o ⌘/Ctrl+↓ con la 
 vuelve, y las migas sobre el patch muestran el camino. Un doble clic en la caja cambia su clase, como en
 cualquier caja. Todo lo que contiene un patch es una línea con nombre: `patch` escrito en el campo (o `(box "patch")` en el REPL) se convierte en
 `patch @p1`, una línea propia que puedes renombrar, y duplicar una caja `patch @nombre` crea `@nombre-2`, una copia
-de su línea con su historia.
+de su línea con su historia. Una obra que traes del Archivo a la base nueva recibe así, una sola vez, nombre para
+sus patches incrustados (`(name-embedded!)` lo hace con la obra abierta).
 
 - **Sigue** la línea (↻): es la línea en su punto más nuevo, así que cambia cuando la línea avanza, para todas
   las cajas que la usan. `(pin-ref :b3)` la **fija** en el punto que lee ahora (⌖ y ese momento);

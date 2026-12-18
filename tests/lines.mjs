@@ -310,6 +310,22 @@ export async function lines(page, check) {
   await cljs(page, '(repl-eval! "(box :b90 \\"patch\\" 500 420)" :repl)');
   check("... but a box written with its id, as the work's code does, stays an embedded patch", (await cljs(page, "(:text (get-in (current) [:boxes :b90]))")) === '"patch"');
   await cljs(page, '(delete :b90)');
+
+  // a work from before, brought into the new base: its embedded patches become named lines, the inner ones too
+  await cljs(page, '(box :b91 "patch" 600 300) (inside :b91 (box :b1 "msg outer" 10 10) (box :b2 "patch" 10 60) (inside :b2 (box :b1 "msg inner" 10 10)))');
+  const linesBefore = await cljs(page, "(count (known-lines))");
+  check("(name-embedded!) names every embedded patch, the ones inside them too", (await cljs(page, "(name-embedded!)")) === "2");
+  const outer = await cljs(page, '(:text (get-in (current) [:boxes :b91]))');
+  check("... the box now uses a line @pN", /^"patch @p\d+"$/.test(outer), outer);
+  const oref = outer.replace(/^"patch @|"$/g, "");
+  const olid = await cljs(page, `(line-by-ref "${oref}")`);
+  check("... with what it held, and its inner patch named too",
+    /^\["msg outer" "patch @p\d+"\]$/.test(await cljs(page, `(mapv :text (vals (:boxes (line-patch-at ${olid} (nodes-front (line-nodes ${olid}))))))`)));
+  const iref = (await cljs(page, `(some (fn [b] (second (re-find #"^patch @(p\\d+)$" (:text b)))) (vals (:boxes (line-patch-at ${olid} (nodes-front (line-nodes ${olid}))))))`)).replace(/"/g, "");
+  check("... whose line has what it held", (await cljs(page, `(let [lid (line-by-ref "${iref}")] (mapv :text (vals (:boxes (line-patch-at lid (nodes-front (line-nodes lid)))))))`)) === '["msg inner"]');
+  check("... two lines more, and the line on screen is the one it was", (await cljs(page, "(count (known-lines))")) === String(+linesBefore + 2) && (await cljs(page, "(go-line)")) === '"at rule"');
+  await cljs(page, '(delete :b91)');
+  await cljs(page, `(archive-line "${oref}")`); await cljs(page, `(archive-line "${iref}")`);
   await cljs(page, `(archive-line "${pref}")`); await cljs(page, `(archive-line "${pref}-2")`); await cljs(page, `(archive-line "${tref}")`);
 
   await cljs(page, '(archive-line "at rule")'); await cljs(page, '(archive-line "motif")'); await cljs(page, '(archive-line "fresh")');
