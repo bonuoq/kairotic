@@ -130,10 +130,20 @@
         (reset! fronts-cache [nodes here v])
         v))))
 
+(defonce timeline-pins (atom {}))   ; line → {:pos :by :run}: where a timeline box playing now holds it (#172)
+
+(defn timeline-pos
+  "Where a timeline holds line lid now, while the engine still plays the run it moved it in; or nil."
+  [lid]
+  (when-let [{:keys [pos run]} (get @timeline-pins lid)]
+    (when (and (eng/running?) (= run (:timer @eng/rt))) pos)))
+
 (defn ref-pos
-  "The point of its line that box b reads."
+  "The point of its line that box b reads: where a timeline playing holds it, its pin, where Perform holds it,
+   where the last snapshot left it, or its newest point."
   [b lid]
-  (or (:pin b)
+  (or (timeline-pos lid)
+      (:pin b)
       (get-in @perf [:pins lid])
       (get (snapshot-fronts) lid)
       (nodes-front (line-nodes lid))))
@@ -145,7 +155,8 @@
     (cond (nil? r) {:error "not a patch @name box"}
           (nil? lid) {:error (str "There is no line called " r " in this work.")}
           :else (let [pos (ref-pos b lid)]
-                  {:line lid :pos pos :pinned (some? (:pin b)) :patch (if pos (line-patch-at lid pos) empty-patch)}))))
+                  {:line lid :pos pos :pinned (some? (:pin b)) :timeline (some? (timeline-pos lid))
+                   :patch (if pos (line-patch-at lid pos) empty-patch)}))))
 
 (defn refs-in
   "The `patch @name` boxes of a patch, through its embedded patches: [[path id box] …]."
@@ -199,11 +210,12 @@
 
 (defn ref-badge
   "What a `patch @name` box shows beside its name: ↻ following its line, ⌖ and the moment it is pinned to,
-   ⚠ when something is wrong."
+   ▸ and the moment a timeline holds it at while it plays, ⚠ when something is wrong."
   [b]
   (let [r (resolve-ref b)]
     (cond (:error r) "⚠"
           (or (ref-warning b)) "⚠"
+          (:timeline r) (str "▸" (nodes-depth (line-nodes (:line r)) (:pos r)))
           (:pinned r) (str "⌖" (nodes-depth (line-nodes (:line r)) (:pos r)))
           :else "↻")))
 

@@ -53,6 +53,7 @@ import { io } from "./io.mjs";
 import { net } from "./net.mjs";
 import { learn } from "./learn.mjs";
 import { lines } from "./lines.mjs";
+import { timeline } from "./timeline.mjs";
 import { workfile } from "./workfile.mjs";
 
 const url = process.argv[2] || "http://localhost:8000/tests.html";
@@ -132,6 +133,8 @@ const appSuites = [
   ["craft", craft, "the craft tests ran"],
   // opens a solo work and a room of its own, then a local one again
   ["lines", lines, "the lines tests ran"],
+  // makes lines of its own in the local work, and archives them
+  ["timeline", timeline, "the timeline tests ran"],
   // opens the solo work a file makes, deletes it, then a local one again
   ["workfile", workfile, "the work file tests ran"],
   // opens other works, then a local one again

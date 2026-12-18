@@ -610,6 +610,23 @@ clic abre la línea en su pestaña.
 - Un enlace (Share/Export) o un release lleva **una sola línea**: cada `patch @nombre` pasa a ser un patch
   embebido con su línea tal como suena ahí — en cada fotograma clave de un release, como lo guardó el snapshot.
 
+**Líneas como pistas: la caja timeline.** Un patch cuyas cajas `patch @nombre` son pistas puede secuenciarlas: una
+caja `timeline` a su lado guarda, para cada pista, **claves**: desde ese paso, la línea suena desde ese punto de su
+historia (Estudio 86, discusión #172).
+
+- `(key! :b5 :b1 4 ["s1" 7])` pone una clave del timeline `:b5`: desde el paso 4, la pista `:b1` toca su línea desde
+  el punto `["s1" 7]` (`nil`: su punto más nuevo); `(unkey! :b5 :b1 4)` la quita. Cada una es un evento, y las
+  claves son el dato de la caja, así que viajan con el patch.
+- `:play`, `:stop` (se queda donde está) y `:reset` en su entrada izquierda; un número va a ese paso, y también un
+  número en la entrada derecha (un knob o un ramp lo recorren). `timeline 90` cuenta pasos a 90 bpm,
+  `timeline 120 loop` vuelve al principio al llegar al final; `[:loop 4 8]`, `[:rate 2]`, y el `[:sync t0 bpm]` de
+  un transport lo pone en el pulso de la sala.
+- Salidas: a la izquierda, dónde están las pistas cuando eso cambia (`{:b1 ["s1" 7] …}`); a la derecha, el paso, y
+  un bang al final o en cada vuelta de un loop.
+- Tocar no escribe nada: las líneas se mueven fuera de la historia, como Perform sujeta las líneas que sigue, y sus
+  cajas muestran ▸ y el momento. `:keep` escribe dónde están como sus pines (`(pin-refs {…})`), un evento;
+  `:release` y ■ las devuelven a su pin o a su punto más nuevo.
+
 ### Componer y tocar (Compose y Perform)
 
 Componer es el modo habitual: cada cambio en la obra es un punto de la historia. **Perform** abre un
