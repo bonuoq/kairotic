@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **One `soft.mjs`, `@kairotic/rules`' (#353).** How every engine weighs its decisions lived twice, byte for byte, in
+  `@kairotic/cac` and `@kairotic/rules`. Now there is one copy, in rules: cac's kernels (`counterpoint.mjs`,
+  `partimento.mjs`) load it from beside them, from npm at the pinned version (`@kairotic/rules@0.44.0`), the page's
+  own copy or the repository. `@kairotic/cac` 0.18.0 no longer ships `dist/soft.mjs`: whoever loaded it from there
+  loads `npm:@kairotic/rules@0.44.0/dist/soft.mjs` instead (the same file). The studies keep their own copies.
+
 - **The numbers of a box can be dragged, and it sounds while they move (#650).** In the inspector (⌘/Ctrl+click)
   each number has its name (from the usage of its class, or its declared argument): dragging the name right or
   left raises or lowers it by its last decimal (⇧: one more decimal), and ⌥ drags its field too. On the patch,
