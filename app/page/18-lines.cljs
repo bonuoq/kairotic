@@ -180,11 +180,14 @@
                (into seen (map (fn [r] [(:line r) (:pos r)]) found)) (inc guard))))))
 
 (defn check-ref-text!
-  "Fails when box text t is a `patch @name` that cannot be: no such line, or one that would contain itself."
+  "Fails when box text t is a `patch @name` (or `tree @name`…) that cannot be: one that would contain itself, or a
+   line that does not exist where none can be made."
   [t]
   (when-let [r (eng/line-ref {:text t})]
     (let [lid (line-by-ref r) here (active-line)]
-      (cond (nil? lid) (fail (str "There is no line called " r " in this work (spaces in a name are written -)."))
+      (cond (and (nil? lid) (or @perf @lesson @scratch))
+            (fail (str "There is no line called " r " in this work (spaces in a name are written -), and lines are not made in Perform, a lesson or the scratch patch."))
+            (nil? lid) nil   ; made when the box takes its text (make-ref-line!)
             (= lid here) (fail "A line cannot contain itself.")
             (contains? (lines-reached (line-patch-at lid (nodes-front (line-nodes lid)))) here)
             (fail (str (line-name lid) " already uses " (line-name here) ": that would be a cycle."))
@@ -200,7 +203,7 @@
 (defn quiet
   "A line as a sub-patch plays: without its adc~ and dac~ (decision 7)."
   [p]
-  (let [io (set (keep (fn [[id b]] (when (#{"adc~" "dac~"} (klass (:text b))) id)) (:boxes p)))]
+  (let [io (set (keep (fn [[id b]] (when (#{"adc~" "dac~"} (box-class (:text b))) id)) (:boxes p)))]
     (if (empty? io)
       p
       (-> p (update :boxes (fn [bx] (into (sorted-map) (remove (fn [[id _]] (io id)) bx))))
@@ -395,6 +398,38 @@
       (when (seq evs) (write-line-node! lid evs))
       (dispatch! [:batch [[:text id (str "patch @" (ref-slug nm))] [:data id nil]]])
       nm)))
+
+;; ───── one rule for every box written with @name: patch @, tree @… (#117) ─────
+;; A box written `class @name` uses the line called name, and makes it when there is none: the line begins with the
+;; template of the class (kairotic.components/at-ref, its :line), and a box that was of that class takes what it held
+;; into it, with its history (an embedded patch its patch, a tree its tree), as extract-line does. Its double click
+;; opens the line, in its tab; outside, it shows only the boxes presented inside it.
+
+(defn ref-line-events
+  "The events a new line for box b (nil for a new box) written as text t begins with: the template of t's class, and
+   what b held before, with its history, when b was of that class (and did not use a line already)."
+  [path id b t]
+  (let [k (klass t) {:keys [template holds]} (:line (comp/lookup k))
+        own? (and b (= k (klass (:text b))) (not (line-ref? b)))
+        held (when own?
+               (let [evs (box-history path id)]
+                 (if (and (empty? evs) (map? (:data b))) [[:load (:data b)]] evs)))]
+    (vec (concat (when template [[:load template]])
+                 (if holds (map (fn [e] [:in holds e]) held) held)))))
+
+(defn make-ref-line!
+  "Before box id (nil: a box about to be made) takes text t: when t is `class @name` and the work has no line called
+   name, the line is made (ref-line-events). True when the box's content went into it (the box then lets it go)."
+  [id t]
+  (when-let [r (comp/at-ref t)]
+    (when-not (line-by-ref r)
+      (let [b (when id (get-in (current) [:boxes id]))
+            nm (check-line-name r nil)
+            evs (ref-line-events (cmd-path) id b t)
+            lid (new-line-id)]
+        (save-line! lid {:name nm :created (js/Date.now) :archived false})
+        (when (seq evs) (write-line-node! lid evs))
+        (boolean (and b (some? (:data b)) (= (klass t) (klass (:text b))) (not (line-ref? b))))))))
 
 ;; a line that changes changes what its users play: the engine's flat patch is made again
 (add-watch hist ::refs (fn [_ _ o n] (when-not (and (identical? (:nodes o) (:nodes n)) (identical? (:other o) (:other n)))

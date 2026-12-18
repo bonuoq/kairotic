@@ -17,14 +17,17 @@
 ;; Box classes are components registered in kairotic.components: their ports, their view,
 ;; their data with its own history, their behaviour with messages and their audio all come from there.
 
-(declare open-work-file! view-instances inline-lines on-lines render-lines! line-name switch-line! check-ref-text! ref-badge ref-warning resolve-ref refs-in followed-fronts open-ref es? docs open-work! show-help! refresh-help! tsel-piece-id refill-data! forget-box! update-trust-bar! render-askbar! present-what! url-with copy-text! set-lang!)   ; the Help tab (Study 18), defined further down
+(declare make-ref-line! open-work-file! view-instances inline-lines on-lines render-lines! line-name switch-line! check-ref-text! ref-badge ref-warning resolve-ref refs-in followed-fronts open-ref es? docs open-work! show-help! refresh-help! tsel-piece-id refill-data! forget-box! update-trust-bar! render-askbar! present-what! url-with copy-text! set-lang!)   ; the Help tab (Study 18), defined further down
 (def klass comp/klass)
+;; the class a box behaves as: a `tree @name` (any class written with @name, kairotic.components/at-ref) is a
+;; `patch @name` in everything but its text (discussion #117)
+(def box-class comp/box-class)
 ;; boxes whose state was forgotten here and now (a box made, its text rewritten, one deleted or pasted): the tree
 ;; emitter, which runs a moment later, forgets what a new box or a new text held for changes that came from
 ;; elsewhere (the history, a jam), and must not forget these again — a message sent to the box in between (the
 ;; REPL right after (box …), a line that delivers at once) would be lost
 (defonce forgotten-now (atom #{}))
-(defn box-def [b] (comp/lookup (klass (:text b))))
+(defn box-def [b] (comp/lookup (box-class (:text b))))
 ;; how a box is shown: the view it chose among those of its class (a tree as a score or a roll, a freqt
 ;; as a canvas or a score: discussion #30), or the :display of its class
 (defn display-of "How a box is drawn (a tree's roll is drawn as a canvas)." [b] (comp/drawn-as b))
@@ -539,7 +542,7 @@
 (defn silent
   "Patch p without its audio boxes (nor the lines to and from them)."
   [p]
-  (let [audio (set (keep (fn [[id b]] (when (:audio (comp/lookup (klass (:text b)))) id)) (:boxes p)))]
+  (let [audio (set (keep (fn [[id b]] (when (:audio (comp/lookup (box-class (:text b)))) id)) (:boxes p)))]
     (if (empty? audio)
       p
       (-> p (update :boxes (fn [bx] (into (sorted-map) (remove (fn [[id _]] (audio id)) bx))))
@@ -587,11 +590,11 @@
 (defn line-ref? "A `patch @name` box: a line used as a sub-patch (#117)." [b] (boolean (and b (eng/line-ref b))))
 
 ;; an embedded patch keeps its inside in the box; a `patch @name` reads a line, and is not entered
-(defn embedded? [b] (and b (= "patch" (klass (:text b))) (not (line-ref? b))))
+(defn embedded? [b] (and b (= "patch" (box-class (:text b))) (not (line-ref? b))))
 
 ;; a component box defines a class: it has no inlets nor outlets, so it is not drawn in the patch but kept
 ;; in the Components tab (issue #8). It is still a box of the work: its history, its code and links.
-(defn definition? [b] (and b (= "component" (klass (:text b)))))
+(defn definition? [b] (and b (= "component" (box-class (:text b)))))
 
 (defn without-definitions [boxes] (into (or (empty boxes) (sorted-map)) (remove (fn [[_ b]] (definition? b)) boxes)))
 

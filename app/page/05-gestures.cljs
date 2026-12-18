@@ -1044,7 +1044,7 @@
           (when b
             (.preventDefault e)
             (swap! ui (fn [u] (assoc u :nsel nil :sel (when-not (= (:sel u) [:box id]) (:sel u)))))
-            (let [num-box? (= "number" (klass (:text b)))
+            (let [num-box? (= "number" (box-class (:text b)))
                   ctl? (fn? (:gesture (box-def b)))
                   cval (when (and ctl? (not num-box?)) (ctl-number (fid id) b))
                   ;; a double-click on a number box, or on a control whose gesture gives numbers:
@@ -1338,7 +1338,7 @@
           (gesture! (str "(connect " (:from wire) " " (:out wire) " " to " " in ")"))
           ;; a tree into a freqt shown as a score: the edits made on the score come back to the tree (a dashed line)
           (let [p (current) from (:from wire)]
-            (when (and (= "tree" (klass (get-in p [:boxes from :text]))) (= "freqt" (klass (get-in p [:boxes to :text])))
+            (when (and (= "tree" (box-class (get-in p [:boxes from :text]))) (= "freqt" (klass (get-in p [:boxes to :text])))
                        (= :score (display-of (get-in p [:boxes to])))
                        (zero? in)
                        (not (some (fn [[a o b]] (and (= a to) (= o 2) (= b from))) (:lines p))))

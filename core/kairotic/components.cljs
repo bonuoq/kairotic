@@ -168,6 +168,24 @@
       (subs t 0 (form-end t))
       (first (str/split t #"\s+")))))
 
+;; ───────── a box that uses a line: patch @name, tree @name… (discussion #117) ─────────
+;; A class whose definition has :line can be written with @name after it: the box then uses the line called name
+;; (a sub-patch whose content and history are that line's), and the page treats it as a `patch @name` in everything
+;; but its text. :line says how such a line begins: {:template patch :holds id} — the patch a new line starts with,
+;; and the box inside it that takes what the box held before (nil: the box's content is the line's patch itself).
+
+(defn at-ref
+  "The name of the line a box written `class @name` uses, when its class can use one (:line), or nil."
+  [text]
+  (let [[k r] (str/split (strip-meta text) #"\s+")]
+    (when (and r (str/starts-with? r "@") (> (count r) 1) (:line (lookup k))) (subs r 1))))
+
+(defn box-class
+  "The class a box behaves as: \"patch\" for a box that uses a line (tree @name is a patch @name in all but its
+   text), its class otherwise."
+  [text]
+  (if (at-ref text) "patch" (klass text)))
+
 (defn token [s]
   (if (re-matches #"-?(\d+\.?\d*|\.\d+)(e-?\d+)?" s) (js/parseFloat s) (keyword s)))
 
@@ -180,17 +198,17 @@
 (defn io
   "Inlets and outlets of a box (a map with :text and, if it has it, :data)."
   [b]
-  (let [d (lookup (klass (:text b))) x (:io d)]
+  (let [d (lookup (box-class (:text b))) x (:io d)]
     (cond (fn? x) (x (box-info b)) (vector? x) x :else [1 1])))
 
 (defn dynamic?
   "Ports that must not be pruned: computed ones (a compilation) and those of classes defined by the
    work itself or that do not exist yet, because they depend on when their definition is evaluated."
   [b]
-  (let [d (lookup (klass (:text b)))]
+  (let [d (lookup (box-class (:text b)))]
     (boolean (or (nil? d) (:dynamic-io d) (= :work (:origin d))))))
 
-(defn model-of [b] (:model (lookup (klass (:text b)))))
+(defn model-of [b] (:model (lookup (box-class (:text b)))))
 
 ;; classes that became a view of another one: a box written with the old name is read as the new
 ;; class, in that view (discussion #30: a score box is a freqt shown as a score)
@@ -211,43 +229,43 @@
       b)))
 
 (defn views-of "The displays a box can switch between (none, or one, if its class has no :views)." [b]
-  (:views (lookup (klass (:text b)))))
+  (:views (lookup (box-class (:text b)))))
 
 (defn view-name
   "A view as its class names it now: an older name ((:view-aliases of the class) becomes the current one."
-  [b v] (get (:view-aliases (lookup (klass (:text b)))) v v))
+  [b v] (get (:view-aliases (lookup (box-class (:text b)))) v v))
 
 (defn shown-as
   "The view a box is shown in: the view it chose, if its class offers it (by its current name or an older
    one), or the :display of its class."
   [b]
-  (let [d (lookup (klass (:text b))) v (view-name b (:view b))]
+  (let [d (lookup (box-class (:text b))) v (view-name b (:view b))]
     (if (and (keyword? v) (some #{v} (:views d))) v (or (:display d) :text))))
 
 (defn drawn-as
   "How a box is drawn: the display of the view it is shown in (a tree's :roll is drawn as a :canvas)."
   [b]
-  (let [v (shown-as b)] (get (:view-as (lookup (klass (:text b)))) v v)))
+  (let [v (shown-as b)] (get (:view-as (lookup (box-class (:text b)))) v v)))
 
 (defn source-of
   "The data of a box as text, to edit (a code box's source, or what its model's :source writes), or nil."
   [b]
   (let [m (model-of b)]
     (cond (fn? (:source m)) ((:source m) (or (:data b) (:empty m)))
-          (let [d (lookup (klass (:text b)))] (or (= :code (:display d)) (string? (:language d))))
+          (let [d (lookup (box-class (:text b)))] (or (= :code (:display d)) (string? (:language d))))
           (str (get-in b [:data :source]))
           :else nil)))
 
 (defn own-view?
   "Does the box have its own view (a :draw or a :view)?"
   [b]
-  (let [d (lookup (klass (:text b)))]
+  (let [d (lookup (box-class (:text b)))]
     (boolean (or (fn? (:draw d)) (some? (:view d))))))
 
 (defn size-of
   "Size of a box's own view, bounded to something reasonable."
   [b]
-  (let [s (:size (lookup (klass (:text b))))
+  (let [s (:size (lookup (box-class (:text b))))
         s (if (fn? s) (try (s (box-info b)) (catch :default _ nil)) s)]
     (if (and (sequential? s) (= 2 (count s)) (every? number? s))
       [(max 24 (min 480 (first s))) (max 16 (min 480 (second s)))]
@@ -276,7 +294,7 @@
 (defn subpatch?
   "Is the box a sub-patch (embedded, an abstraction, or an agent: its content, issue #269)?"
   [b]
-  (let [k (klass (:text b))]
+  (let [k (box-class (:text b))]
     (or (= k "patch") (= k "agent") (map? (:patch (lookup k))))))
 
 ;; ───────── utilities for writing components ─────────

@@ -65,13 +65,22 @@
                       (concat [(str "(tree! " id)] (map (fn [l] (str "  " l)) (str/split-lines (mt/pp t))) [")"])))})
 
 (comp/define! "tree"
-  {:doc "A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} \"c4/1 e4 g4/2\"]]), seen as a score, as a roll of frequency over time, or as a continuum between them (⇄ in its header; (continuum! :bN :dissolve), discussion #217), its text in the code window ({ } in its header) — one tree, two views (discussion #92): drawing on its roll writes notes into the tree (free time without measures, quantized bars with them). It sends its tree, expanded, whenever it changes (and again on a bang); `tree manual` only on a bang. Its second outlet is its notes as a buffer, for a reader~. On its inlet it takes edits [:edit [[:attrs path {…}] …]] (from a score's edits outlet) and whole trees, which change it, and takes [:take {…}] (from a follow box: where a performance played each note), kept only for you, or [:take {…} :work] in the tree. [:lens :closed] (or :open, :grand, :ottava, [:closed {…}]) chooses the lens its score is written through (discussion #380), as (lens :bN …) does."
+  {:doc "A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} \"c4/1 e4 g4/2\"]]), seen as a score, as a roll of frequency over time, or as a continuum between them (⇄ in its header; (continuum! :bN :dissolve), discussion #217), its text in the code window ({ } in its header) — one tree, two views (discussion #92): drawing on its roll writes notes into the tree (free time without measures, quantized bars with them). It sends its tree, expanded, whenever it changes (and again on a bang); `tree manual` only on a bang. `tree @name` puts the tree in a line of its own, where it is composed with the boxes around it (made if the work has none, with the tree between an inlet and two outlets; a tree box rewritten so takes its tree and its history there): a double-click opens it, and outside the box shows only what is presented inside. Its second outlet is its notes as a buffer, for a reader~. On its inlet it takes edits [:edit [[:attrs path {…}] …]] (from a score's edits outlet) and whole trees, which change it, and takes [:take {…}] (from a follow box: where a performance played each note), kept only for you, or [:take {…} :work] in the tree. [:lens :closed] (or :open, :grand, :ottava, [:closed {…}]) chooses the lens its score is written through (discussion #380), as (lens :bN …) does."
    :usage "tree"
    ;; two views (score, roll); its text opens in the code window from { }. Works that showed it as code
    ;; or as a canvas open it as a score or a roll
    :display :score :views [:score :roll :continuum] :view-as {:roll :canvas} :view-aliases {:canvas :roll :code :score}
    :language "edn" :model model
    :io [1 2]
+   ;; tree @name: the tree in a line of its own (#117), where it is composed with the boxes around it; outside, the
+   ;; box shows only what is presented inside. A new line begins with the tree between an inlet and its two outlets,
+   ;; and a tree box written so takes its tree, with its history, into it.
+   :line {:template {:boxes {:b1 {:text "inlet" :x 40 :y 20}
+                             :b2 {:text "tree" :x 40 :y 70}
+                             :b3 {:text "outlet" :x 40 :y 340}
+                             :b4 {:text "outlet" :x 260 :y 340}}
+                     :lines [[:b1 0 :b2 0] [:b2 0 :b3 0] [:b2 1 :b4 0]]}
+          :holds :b2}
    :template "[:voice {:name \"motif\"}\n [:measure {:meter [4 4]} \"c4/1 d4/.5 e4 g4/1 e4\"]\n [:measure \"f4/.5 e4 d4 c4 d4/2\"]]"
    :receive (fn [m]
               (let [t (tree-of (:data m)) v (:value m)]

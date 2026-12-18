@@ -29,7 +29,7 @@
 
 ;; ───────────────────────── the box ─────────────────────────
 
-(defn agent? [b] (and b (= "agent" (klass (:text b)))))
+(defn agent? [b] (and b (= "agent" (box-class (:text b)))))
 
 (def agent-max-offers 5)
 
@@ -276,7 +276,7 @@
                        (let [made (vec (for [{:keys [src doc]} got
                                              :let [p (build (link-code src))]]
                                          {:p p :doc doc
-                                          :srcs (for [bx (vals (:boxes p)) :when (#{"script" "component"} (klass (:text bx)))] (str (get-in bx [:data :source])))}))
+                                          :srcs (for [bx (vals (:boxes p)) :when (#{"script" "component"} (box-class (:text bx)))] (str (get-in bx [:data :source])))}))
                              _ (swap! cbox/trusted into (mapcat :srcs made))
                              new? (nil? (agent-line b))
                              lid (or (agent-line b)

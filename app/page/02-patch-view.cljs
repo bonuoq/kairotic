@@ -226,7 +226,7 @@
 
 ;; score: Verovio draws the buffer quantized into measures (kairotic.quantize); the SVG node is kept and put back on every repaint
 (defn score-entry! [id b]
-  (let [tree-box? (= "tree" (klass (:text b)))
+  (let [tree-box? (= "tree" (box-class (:text b)))
         d0 (if tree-box? cv/empty (canvas-data b))
         ;; a tree shown live, or the tree a buffer was kept from while it is unchanged (its recipe)
         lt (if tree-box? (own-tree id b) (or (live-tree id) (kept-tree b)))
@@ -607,7 +607,7 @@
    line change: the drawing itself stays."
   []
   (let [scene ($ "scene")]
-    (doseq [[id b] (:boxes (current)) :when (= "follow" (klass (:text b)))]
+    (doseq [[id b] (:boxes (current)) :when (= "follow" (box-class (:text b)))]
       (when-let [[_ sh] (last-shown id)]
         (when-let [from (some-> (:from sh) local-id)]
           (when-let [root (.querySelector scene (str "g.ct-root[data-box=\"" (esc (name from)) "\"]"))]
@@ -637,7 +637,7 @@
   (let [p (scene-of (current))
         on (eng/running?)
         ;; what each box draws over itself, in its own slot (issue #166)
-        own (for [[id b] (:boxes p) :let [kc (klass (:text b)) [x y] (box-pos id b) [w h] (box-dims id b)]]
+        own (for [[id b] (:boxes p) :let [kc (box-class (:text b)) [x y] (box-pos id b) [w h] (box-dims id b)]]
               [id (str
                 (case kc
                   "number" (let [v (or (second (last-shown id)) (get-in @eng/rt [:states (fid id)])
@@ -650,7 +650,7 @@
                   (when (own-view? b) (ctl-overlay id b x y)))
                 (when (panel-layout b) (panel-overlay id b x y)))])
         ;; reading cursors are drawn over everything: they belong to the canvas they read, not to the reader
-        parts (for [[id b] (:boxes p) :let [kc (klass (:text b))]]
+        parts (for [[id b] (:boxes p) :let [kc (box-class (:text b))]]
                 (case kc
                   "reader" (when on
                              (when-let [[_ {:keys [t from axis pt]}] (last-shown id)]
@@ -673,7 +673,7 @@
                ;; in presentation the readers are usually hidden, but their cursors still show on the canvases
                (when (and @pres-mode on)
                  (apply str (for [[id b] (:boxes (current))
-                                  :when (and (= "reader" (klass (:text b))) (not (get-in p [:boxes id])))]
+                                  :when (and (= "reader" (box-class (:text b))) (not (get-in p [:boxes id])))]
                               (when-let [[_ {:keys [t from axis pt]}] (last-shown id)]
                                 (when-let [from (and from (number? t) (local-id from))]
                                   (cursor-at p from t "cur" true (or axis :x) pt))))))))))
@@ -696,7 +696,7 @@
   "[[kind label title on?] …] for the header of a box: from right to left."
   [id b]
   (let [nv (next-view b)
-        t (when (= "tree" (klass (:text b))) (mtb/tree-of (:data b)))
+        t (when (= "tree" (box-class (:text b))) (mtb/tree-of (:data b)))
         an (contains? (shown-layers b) :analysis)
         ly (contains? (shown-layers b) :lyrics)]
     (cond-> []
@@ -726,7 +726,7 @@
           ["" x1] chips))
 
 (defn box-header [id b w]
-  (let [tree-box? (= "tree" (klass (:text b)))
+  (let [tree-box? (= "tree" (box-class (:text b)))
         [chips x1] (chips-svg id (header-chips id b) (- w 4))]
     (str "<rect class=\"head\" x=\"0.5\" y=\"0.5\" width=\"" (- w 1) "\" height=\"" (- hdr 1) "\"></rect>"
          "<text class=\"lbl\" x=\"8\" y=\"14\">" (esc (:text b)) "</text>"

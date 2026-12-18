@@ -25,7 +25,7 @@
 (defn script-boxes
   "The script, component and pattern boxes of the work that would run code nobody has allowed yet."
   []
-  (count (filter (fn [b] (and (#{"script" "component" "pattern"} (klass (:text b)))
+  (count (filter (fn [b] (and (#{"script" "component" "pattern"} (box-class (:text b)))
                               (not (cbox/allowed? (str (get-in b [:data :source]))))))
                  (vals (:boxes (eng/flat (root-patch)))))))
 
@@ -33,7 +33,7 @@
   "The component boxes of a link that are exactly an official package (as this page
    brings it) run without asking."
   []
-  (let [srcs (keep (fn [b] (when (= "component" (klass (:text b))) (str (get-in b [:data :source]))))
+  (let [srcs (keep (fn [b] (when (= "component" (box-class (:text b))) (str (get-in b [:data :source]))))
                    (vals (:boxes (eng/flat (root-patch)))))
         pkgs (distinct (for [s srcs [_ p] (re-seq #":package \"([^\"]+)\"" s) :when (get lib/packages p)] p))
         wanted (set srcs)]
