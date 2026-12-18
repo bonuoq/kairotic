@@ -285,7 +285,7 @@
           (try (eng/inject! engine-patch f 0 :bang)
                (catch :default e (js/console.error e))))))
     (doseq [[f b] (:boxes p)
-            :when (and (= "tree" (klass (:text b))) (not (some #{:manual} (eng/args-of (:text b)))))]
+            :when (and (= "tree" (box-class (:text b))) (not (some #{:manual} (eng/args-of (:text b)))))]
       (let [t (mtb/tree-of (:data b))]
         (when (some? t)
           (try
@@ -304,7 +304,7 @@
     ;; value when the text or data of the box changed (a pbind sends its pattern), and again only toward
     ;; what changed after it. A value that is not ready yet (a source still compiling) goes once it is.
     (doseq [[f b] (:boxes p)
-            :let [d (comp/lookup (klass (:text b)))]
+            :let [d (comp/lookup (box-class (:text b)))]
             :when (fn? (:sends d))]
       (let [k [(:text b) (:data b)]
             v (try ((:sends d) {:id f :text (:text b) :args (comp/args-for d (:text b)) :data (:data b)})
@@ -392,7 +392,7 @@
   "Takes the trees that canvases and freqts have received from the engine. True if any changed."
   []
   (let [changed (atom false)]
-    (doseq [[id b] (:boxes (current)) :when (#{"canvas" "freqt"} (klass (:text b)))]
+    (doseq [[id b] (:boxes (current)) :when (#{"canvas" "freqt"} (box-class (:text b)))]
       (let [f (fid id) t (:tree (second (shown-flat f)))]
         (when (and t (not= t (get @live-trees f)) (not= t (get @dismissed-trees f)))
           (swap! dismissed-trees dissoc f)

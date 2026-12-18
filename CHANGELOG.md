@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **One rule for every box written with @name: `patch @name`, and now `tree @name` (#117).** A box whose class can
+  use a line (its definition has `:line`) written `class @name` uses the line called name, and makes it when the
+  work has none — **changed:** `patch @name` with no such line used to fail; now it makes the line, empty. A
+  `tree @name` begins its line with the tree between an inlet and its two outlets; a box that already held
+  something (an embedded `patch`, a `tree`) and is rewritten with `@name` takes it into the new line, with its
+  history, as `extract-line` does. Such a box is a `patch @name` in everything but its text: its ports are the
+  line's, a double-click opens the line in its tab, and outside it shows only the boxes presented inside it. This
+  is where a tree gets a composition studio of its own; `faust~ @name` will follow the same rule.
+
 - **The numbers of a box can be dragged, and it sounds while they move (#650).** In the inspector (⌘/Ctrl+click)
   each number has its name (from the usage of its class, or its declared argument): dragging the name right or
   left raises or lowers it by its last decimal (⇧: one more decimal), and ⌥ drags its field too. On the patch,

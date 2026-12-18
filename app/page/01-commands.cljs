@@ -70,6 +70,7 @@
    (when-not (keyword? id) (fail "A box id is a keyword, e.g. :b3"))
    (check-ref-text! text)
    (forget-box! id)
+   (make-ref-line! nil (str text))
    (dispatch! [:box id (str text) (js/Math.round x) (js/Math.round y)])
    (ensure-class! text)
    id)
@@ -87,11 +88,12 @@
                   (conj [:move id (js/Math.round x) (js/Math.round y)]))]
         (when (seq evs)
           (when (and (not= t (:text b)) (not @scratch)) (eng/forget! (fid id)) (swap! forgotten-now conj (fid id)))
-          (dispatch-all! evs)
+          (dispatch-all! (if (and (not= t (:text b)) (make-ref-line! id t)) (conj evs [:data id nil]) evs))
           (ensure-class! t))
         id)
       (let [id (next-id) [x y] (if (and (number? x) (number? y)) [x y] (auto-pos))]
         (forget-box! id)
+        (make-ref-line! nil t)
         (dispatch-all! [[:box id t (js/Math.round x) (js/Math.round y)] [:name id nm]])
         (ensure-class! t)
         id))))
@@ -140,7 +142,11 @@
   [id x y] (need-box id) (dispatch! [:move id (js/Math.round x) (js/Math.round y)]) [x y])
 (defn text!
   "Rewrites the text of a box (its class and arguments): (text! :b3 \"osc~ 220\")."
-  [id text] (need-box id) (check-ref-text! text) (dispatch! [:text id (str text)]) (when-not @scratch (eng/forget! (fid id)) (swap! forgotten-now conj (fid id))) (ensure-class! text) id)
+  [id text] (need-box id) (check-ref-text! text)
+  ;; a box written with @name uses that line, made if missing, with what the box held (18-lines.cljs)
+  (if (and (not= (str text) (:text (need-box id))) (make-ref-line! id (str text)))
+    (dispatch! [:batch [[:text id (str text)] [:data id nil]]])
+    (dispatch! [:text id (str text)])) (when-not @scratch (eng/forget! (fid id)) (swap! forgotten-now conj (fid id))) (ensure-class! text) id)
 
 (defn delete
   "Deletes boxes, with their lines: (delete :b3) · (delete :b3 :b4 :b7)."
@@ -281,9 +287,9 @@
 ;; canvases: each canvas box (or its score view) keeps a graphic buffer of frequency × time;
 ;; its events arrive wrapped in [:in box event]
 
-(defn music? [b] (contains? music-classes (klass (:text b))))
+(defn music? [b] (contains? music-classes (box-class (:text b))))
 
-(defn tree-box? [b] (= "tree" (klass (:text b))))
+(defn tree-box? [b] (= "tree" (box-class (:text b))))
 
 (defn need-canvas [id]
   (let [b (need-box id)]
@@ -544,7 +550,7 @@
   [id source]
   (let [b (need-box id)]
     (cond
-      (= "tree" (klass (:text b)))
+      (= "tree" (box-class (:text b)))
       (do (when-not (string? source) (fail "The source is a string"))
           ;; the text as written (without the layers the code window hides: what belongs to performing it, what an
           ;; analysis wrote) is put back into the whole tree; a layer the text holds some of is the text's
@@ -599,7 +605,7 @@
    Each box its own, kept in the work."
   [id & ks]
   (let [b (need-box id) ks (vec (sort (distinct ks)))]
-    (when-not (= "tree" (klass (:text b))) (fail (str id " is not a tree box: only a tree has layers to show")))
+    (when-not (= "tree" (box-class (:text b))) (fail (str id " is not a tree box: only a tree has layers to show")))
     (when-let [bad (seq (remove #{:analysis :performance :lyrics} ks))] (fail (str "A tree's layers are :analysis, :performance and :lyrics, not " (str/join " " (map pr-str bad)))))
     (when-not (= (set ks) (shown-layers b))
       (let [kept (layers-toggled (set ks))] (dispatch! [:shows id (when (seq kept) (vec (sort kept)))])))
@@ -619,7 +625,7 @@
   ([id] (box-lens (need-box id)))
   ([id x]
    (let [b (need-box id)]
-     (when-not (= "tree" (klass (:text b))) (fail (str id " is not a tree box: only a tree is written through a lens")))
+     (when-not (= "tree" (box-class (:text b))) (fail (str id " is not a tree box: only a tree is written through a lens")))
      (let [sp (try (ln/spec x) (catch :default e (fail (.-message e))))]
        (when-not (= sp (box-lens b)) (dispatch! [:lens id (sane-lens x)]))
        sp))))
@@ -631,7 +637,7 @@
    \"S A\" and \"T B\" in the closed score, the voices' names in the open score."
   [id note staff]
   (let [b (need-box id)
-        _ (when-not (= "tree" (klass (:text b))) (fail (str id " is not a tree box")))
+        _ (when-not (= "tree" (box-class (:text b))) (fail (str id " is not a tree box")))
         [k m] (box-lens b)
         s (when staff (if (keyword? staff) (name staff) (str staff)))
         names (set (map :name (:staves (ln/layout (tree-data id) [k m]))))]
@@ -663,7 +669,7 @@
    written out with them first (one edit). (lens :b3 :grand) makes it live again."
   [id]
   (let [b (need-box id)
-        _ (when-not (= "tree" (klass (:text b))) (fail (str id " is not a tree box")))
+        _ (when-not (= "tree" (box-class (:text b))) (fail (str id " is not a tree box")))
         t (tree-data id)
         named? (fn [t] (every? (fn [x] (or (not (and (vector? x) (= :note (first x)))) (and (map? (second x)) (some? (:id (second x))))))
                                (tree-seq vector? seq (mt/expand t))))
@@ -679,7 +685,7 @@
 
 (defn need-tree-box [id]
   (let [b (need-box id)]
-    (when-not (= "tree" (klass (:text b))) (fail (str id " is not a tree box")))
+    (when-not (= "tree" (box-class (:text b))) (fail (str id " is not a tree box")))
     b))
 
 (defn tree-data "The tree a tree box holds (as written)." [id] (mtb/tree-of (:data (need-tree-box id))))
@@ -718,7 +724,7 @@
   [id]
   (let [b (need-box id)]
     (cond
-      (= "tree" (klass (:text b))) (mt/expand (mtb/tree-of (:data b)))
+      (= "tree" (box-class (:text b))) (mt/expand (mtb/tree-of (:data b)))
       (live-tree id) (live-tree id)
       ;; a buffer kept from a tree, unchanged since: the tree itself, not an approximation of its strokes
       (and (:recipe b) (not (:stale (:recipe b)))) (:tree (:recipe b))
@@ -735,7 +741,7 @@
          opts (if (map? opts) opts (fail "The options are a map: {:meter \"3/4\" :divs [1 2 3 4]}"))]
      (try
        (cond
-         (or (= "tree" (klass (:text b))) (live-tree id) (and (:recipe b) (not (:stale (:recipe b)))))
+         (or (= "tree" (box-class (:text b))) (live-tree id) (and (:recipe b) (not (:stale (:recipe b)))))
          (let [t (as-tree id)] (if (mt/measured? t) t (qz/quantize-tree t opts)))
          (and (music? b) (not (cv/generic? (canvas-data b)))) (qz/quantize (canvas-data b) (merge (:quant (canvas-data b)) opts))
          :else (fail (str id " is not a tree or a freqt")))
@@ -1345,11 +1351,13 @@
 ;; events [:in :b5 [:box …]] in the history of the work, and its code is (inside :b5 …).
 
 (comp/define! "patch"
-  {:doc "An embedded sub-patch: double-click to open it. Its inlet / outlet boxes (numbered left to right) are its ports. patch @name uses the line called name instead (its newest point, or the point it is pinned to): double-click opens its tab."
+  {:doc "An embedded sub-patch: double-click to open it. Its inlet / outlet boxes (numbered left to right) are its ports. patch @name uses the line called name instead (its newest point, or the point it is pinned to), and makes it, empty, if the work has none; an embedded patch rewritten as patch @name takes its patch into that new line: double-click opens its tab."
    :usage "patch [label] · patch @line"
    ;; its ports: the inlet / outlet boxes of what it holds, or of the line it uses (patch @name, #117)
    :io (fn [b] (comp/patch-io (or (eng/inner-patch b) empty-patch)))
    :dynamic-io true
+   ;; patch @name: a new line begins empty, and an embedded patch written so takes its patch into it (#117)
+   :line {}
    :model {:empty empty-patch :step step :load sane-patch
            :code (fn [id d] (concat [(str "(inside " id)]
                                     (map (fn [l] (if (str/blank? l) l (str "  " l))) (str/split-lines (patch->code d)))

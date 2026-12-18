@@ -1037,7 +1037,7 @@
           (when b
             (.preventDefault e)
             (swap! ui (fn [u] (assoc u :nsel nil :sel (when-not (= (:sel u) [:box id]) (:sel u)))))
-            (let [num-box? (= "number" (klass (:text b)))
+            (let [num-box? (= "number" (box-class (:text b)))
                   ctl? (fn? (:gesture (box-def b)))
                   cval (when (and ctl? (not num-box?)) (ctl-number (fid id) b))
                   ;; a double-click on a number box, or on a control whose gesture gives numbers:

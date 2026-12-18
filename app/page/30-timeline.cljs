@@ -21,7 +21,7 @@
 
 (defn need-timeline [id]
   (let [b (need-box id)]
-    (when-not (= "timeline" (klass (:text b))) (fail (str id " is not a timeline box")))
+    (when-not (= "timeline" (box-class (:text b))) (fail (str id " is not a timeline box")))
     b))
 
 (defn track-line

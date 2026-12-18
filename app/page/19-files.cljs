@@ -507,7 +507,7 @@
   "The follow boxes of the patch on screen that follow tree box id (and are following now)."
   [id]
   (vec (for [[fid b] (:boxes (current))
-             :when (= "follow" (klass (:text b)))
+             :when (= "follow" (box-class (:text b)))
              :let [[_ sh] (last-shown fid)]
              :when (and (:on sh) (= id (some-> (:from sh) local-id)))]
          fid)))

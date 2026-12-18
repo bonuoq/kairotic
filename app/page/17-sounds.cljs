@@ -11,7 +11,7 @@
 
 (defn need-sample [id]
   (let [b (need-box id)]
-    (when-not (= "sample" (klass (:text b))) (fail (str id " is not a sample box")))
+    (when-not (= "sample" (box-class (:text b))) (fail (str id " is not a sample box")))
     b))
 
 (defn sample!
@@ -121,8 +121,8 @@
   []
   (let [walk (fn walk [p]
                (mapcat (fn [[_ b]]
-                         (cond (= "patch" (klass (:text b))) (walk (:data b))
-                               (= "sample" (klass (:text b)))
+                         (cond (= "patch" (box-class (:text b))) (walk (:data b))
+                               (= "sample" (box-class (:text b)))
                                (when-let [c (:credit (merge (:data b) (snd/about (:data b))))] [c])))
                        (:boxes p)))
         cs (distinct (walk (work-patch)))]
