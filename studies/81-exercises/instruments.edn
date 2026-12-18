@@ -8,8 +8,18 @@
 ;;   :poly        true when it plays chords (a keyboard, a guitar); a melodic instrument plays one line
 ;;   :input       how a page hears it, the most reliable first (:midi a keyboard or a MIDI instrument; :mic a
 ;;                microphone: one pitch at a time for a melodic instrument)
-{:piano      {:name "Piano"            :sounds "P1"  :clefs ["G" "F"] :range ["A0" "C8"]  :poly true  :input [:midi :mic]}
- :organ      {:name "Organ"            :sounds "P1"  :clefs ["G" "F"] :range ["C2" "C7"]  :poly true  :input [:midi :mic]}
+;;   :gestures    what on the instrument is not playing but telling the exercise (#650: practise without touching the
+;;                screen): {:when … :event :user/stop | :user/again :why …}, :when tested on a key struck {:note n
+;;                :velocity v} or a pedal or controller {:cc n :value v}. An exercise's own :gestures replace these;
+;;                the computer's Esc (stop) and ⌫ (again) are always there (exercise.mjs, KEY_GESTURES)
+{:piano      {:name "Piano"            :sounds "P1"  :clefs ["G" "F"] :range ["A0" "C8"]  :poly true  :input [:midi :mic]
+              ;; the soft pedal: the phase again; the lowest three keys (A0 B♭0 B0, in no chorale): stop
+              :gestures [{:when {:cc 67 :value [:>= 64]} :event :user/again :why "the soft pedal"}
+                         {:when {:note [:< 24]} :event :user/stop :why "a key below C1"}]}
+ :organ      {:name "Organ"            :sounds "P1"  :clefs ["G" "F"] :range ["C2" "C7"]  :poly true  :input [:midi :mic]
+              ;; the swell pedal pushed fully open: the phase again; a key below C2 (on the pedalboard): stop
+              :gestures [{:when {:cc 11 :value [:>= 120]} :event :user/again :why "the swell pedal fully open"}
+                         {:when {:note [:< 36]} :event :user/stop :why "a key below C2"}]}
  :guitar     {:name "Guitar"           :sounds "-P8" :clefs ["G8"]    :range ["E3" "B5"]  :poly true  :input [:mic :midi]}
  :flute      {:name "Flute"            :sounds "P1"  :clefs ["G"]     :range ["C4" "C7"]  :poly false :input [:mic :midi]}
  :oboe       {:name "Oboe"             :sounds "P1"  :clefs ["G"]     :range ["Bb3" "G6"] :poly false :input [:mic :midi]}

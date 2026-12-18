@@ -24,6 +24,18 @@ el archivo y sus pruebas, igual que se escriben los tests de la app y de los est
 
 Las claves, las pruebas, las recetas y cómo se juzga una lectura: [README.md](README.md).
 
+## Gestos: practicar sin tocar la pantalla (#650)
+
+Un gesto en el instrumento no es una nota tocada, sino un evento del plan con el que corre el ejercicio:
+`:user/stop` termina la fase ahora, como el botón Stop (una fase de tocar se juzga tal como fue); `:user/again`
+vuelve a empezar la fase, sin juzgarla (toda fase tiene esa transición: `fromExercise`), y entre ejecuciones empieza
+una nueva. Qué gestos lo dicen es un dato: `{:when {:cc 67 :value [:>= 64]} :event :user/again :why "the soft pedal"}`,
+con `:when` probado sobre una tecla (`{:note n :velocity v}`) o un pedal o controlador (`{:cc n :value v}`). Cada
+instrumento trae los suyos (`instruments.edn`: en el piano, el pedal izquierdo es *otra vez* y las tres teclas más
+graves (La, Si♭ y Si bajo el primer Do) son *parar*; en el órgano, el pedal de expresión abierto del todo y una tecla por debajo de C2, en la numeración inglesa); los
+`:gestures` de un ejercicio los sustituyen; Esc (*parar*) y ⌫ (*otra vez*) del ordenador están siempre. Una nota que
+es un gesto no cuenta como tocada. La página muestra los gestos del ejercicio.
+
 ## Premisas vivas (#650)
 
 Las premisas son una vista del ejercicio, no una copia. Donde dicen un valor del archivo, lo nombran por su ruta entre

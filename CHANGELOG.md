@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Gestures: an exercise practised without the screen (Studies 81 and 83, #650).** A gesture on the instrument is
+  an event of the plan: `:user/stop` ends the phase as the Stop button does, `:user/again` takes it from its start,
+  unjudged (every phase made by `fromExercise` has that transition), and starts a run between runs. Which gestures
+  say so is data, in `instruments.edn` (the piano's soft pedal is *again*, its three keys below C1 *stop*; the
+  organ's swell pedal and a key below C2) or an exercise's `:gestures`; the computer's Esc and ⌫ always. A note taken
+  as a gesture is not heard as played, and the page lists the gestures. A phase left early now stops its metronome.
+
 - **Study 86: the lines of a work as the tracks of a sequencer (#117, #172).** Each `patch @name` box of a host
   patch is a track whose height is its line's history (snapshots as levels, branches where they leave); a sequence,
   EDN kept by a `sequence` box, keyframes where each track's pin stands over time. Playing writes nothing; a pin

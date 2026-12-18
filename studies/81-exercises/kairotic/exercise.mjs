@@ -11,6 +11,7 @@ import * as X from "./export.mjs";
 import { harmony, FAMILIES, read as readChord, write as writeChord, pcOf } from "./chords.mjs";
 import { fromExercise, problems as planProblems } from "../../83-plan/kairotic/plan.mjs";
 import * as L from "../../_shared/live.mjs";
+import { holds as whenHolds } from "../../80-answer/kairotic/choose.mjs";
 
 // ── names, intervals, transposition ──
 const LETTERS = "CDEFGAB", WHITE = [0, 2, 4, 5, 7, 9, 11];
@@ -100,7 +101,7 @@ function clefsOf(ex, ins, name) {
 
 // ── the instruments and the exercise ──
 export const VOICES = ["soprano", "alto", "tenor", "bass"];
-const TOP_KEYS = ["id", "title", "premises", "level", "instrument", "material", "views", "answer", "structural", "phases", "rubric", "tests"];
+const TOP_KEYS = ["id", "title", "premises", "level", "instrument", "material", "views", "answer", "structural", "phases", "rubric", "tests", "gestures"];
 const VIEW_KEYS = ["voices", "clefs", "chords", "from"];
 const ASKS = ["key", "meter", "cadence"];
 const CHECKS = { voices: 1, meter: 1, "accidentals-max": 1, phrases: 1, "ledger-max": 1, quarters: 2, shortest: 1, "in-range": 0, families: 1, "chords-max": 1, "transposed-accidentals-max": 1, substitutes: 0 };
@@ -167,6 +168,7 @@ export function problems(ex, instruments) {
   if (new Set(ids).size !== ids.length) bad("two phases with the same :id");
   if (phases.length && phases.every((p) => ["read", "play"].includes(p.phase)) && phases.some((p) => p.on !== undefined || p.id !== undefined || p.replay !== undefined))
     for (const pr of planProblems(fromExercise(ex))) bad(`as a plan: ${pr}`);
+  if (ex.gestures !== undefined) out.push(...gestureProblems(ex.gestures, ":gestures"));
   const r = ex.rubric || {};
   for (const k of Object.keys(r)) if (!["pulse", "structural", "surface", "stop-cost"].includes(k)) bad(`:rubric :${k} (:pulse :structural :surface :stop-cost)`);
   if (ex.rubric && !((r.pulse || 0) + (r.structural || 0) + (r.surface || 0) > 0)) bad(":rubric: the weights add up to nothing");
@@ -187,6 +189,39 @@ export function problems(ex, instruments) {
   }
   return out;
 }
+// ── gestures: the instrument answers too (#650, idea 9) ──
+// A gesture on the instrument (a pedal, a note far outside the score) or a key of the computer is an event of the plan
+// the exercise runs as, so that it can be practised without touching the screen. A gesture is data:
+//   {:when {:cc 67 :value [:>= 64]} :event :user/again :why "the soft pedal"}
+// its :when tested on what came in — {:note n :velocity v} (a key struck), {:cc n :value v} (a pedal, a controller),
+// {:key "Escape"} (the computer's keyboard) — with Study 80's syntax (choose.mjs's holds). The events:
+//   :user/stop   the phase ends now, as the Stop button ends it (a play phase is judged as it went)
+//   :user/again  the phase from its start, unjudged (every phase has that transition: plan.mjs's fromExercise)
+// An exercise's :gestures replace its instrument's (instruments.edn); the computer's keys are always there. A note
+// taken as a gesture is not heard as played.
+export const USER_EVENTS = { "user/stop": "stop: the phase ends now, as the Stop button ends it", "user/again": "again: the phase from its start" };
+export const KEY_GESTURES = [{ when: { key: "Escape" }, event: "user/stop", why: "Esc" }, { when: { key: "Backspace" }, event: "user/again", why: "⌫" }];
+/** The gestures an exercise listens for: its own (:gestures), else its instrument's, and the computer's keys. */
+export function gestures(ex, instruments) {
+  const ins = instruments && instruments[ex.instrument];
+  return [...(ex.gestures || (ins && ins.gestures) || []), ...KEY_GESTURES];
+}
+/** What came in ({note velocity}, {cc value}, {key}) as a gesture → {event, why} or null (it is not one). */
+export function gestureOf(list, msg) {
+  const g = (list || []).find((x) => Object.keys(x.when || {}).length && Object.keys(x.when).every((k) => k in msg) && whenHolds(x.when, msg));
+  return g ? { event: g.event, why: g.why || "" } : null;
+}
+function gestureProblems(list, where) {
+  const out = [];
+  if (!Array.isArray(list)) return [`${where}: a vector of gestures`];
+  for (const g of list) {
+    if (!g || !g.when || typeof g.when !== "object" || !Object.keys(g.when).length) out.push(`${where}: a gesture needs a :when ({:note …}, {:cc … :value …} or {:key …})`);
+    else for (const k of Object.keys(g.when)) if (!["note", "velocity", "cc", "value", "key"].includes(k)) out.push(`${where}: a gesture's :when tests :${k} (:note :velocity :cc :value :key)`);
+    if (!g || !USER_EVENTS[g.event]) out.push(`${where}: a gesture's :event is ${Object.keys(USER_EVENTS).map((x) => ":" + x).join(" or ")}`);
+  }
+  return out;
+}
+
 // ── the premises as a view of the exercise (#650: a live document) ──
 // The premises name the exercise's values by their path instead of copying them: "at crotchet = {[:phases 1 :tempo]}",
 // "no note shorter than a {[:material :shortest] :note}". The page draws them with those values live (drag one, and the
