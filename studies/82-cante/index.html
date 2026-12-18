@@ -71,7 +71,7 @@ body.styled .style { display: table-cell; }
       <span id="status"></span>
     </div>
     <div class="scroll"><table id="cards">
-      <thead><tr><th>#</th><th>cante</th><th class="style">style (family)</th><th title="? where the four readings of the final disagree">final</th><th>lines</th><th>line endings</th><th>mode</th><th>close</th>
+      <thead><tr><th>#</th><th>cante</th><th class="style">style (family)</th><th title="? where the four readings of the final disagree and no ear has fixed it; ♪ where it was fixed by ear (:fix)">final</th><th>lines</th><th>line endings</th><th>mode</th><th>close</th>
         <th>range</th><th>rhythm</th><th>tuning ¢</th><th>3 / b3 ¢</th><th>turns/s</th><th>left out</th></tr></thead>
       <tbody></tbody>
     </table></div>
@@ -140,13 +140,13 @@ function file() {
   tb.innerHTML = "";
   cards.forEach((c, i) => {
     const v = c.voice, tr = tb.insertRow();
-    const cells = [i + 1, c.id.replace(/^cante2midi\//, ""), c.style ? `${c.style} (${c.family ?? "–"})` : "–", c.final.name + (c.final.agree ? "" : " ?"), c.lines,
+    const cells = [i + 1, c.id.replace(/^cante2midi\//, ""), c.style ? `${c.style} (${c.family ?? "–"})` : "–", c.final.name + (c.final.from === "fix" ? " ♪" : c.final.agree ? "" : " ?"), c.lines,
       c.endings.slice(0, cfg.file.endings).map(deg).join(" "), c.mode.name + (c.mode.both ? " · 3 + b3" : ""),
       c.closes.last.full ? "4 b3 b2 1" : c.closes.last.b21 ? "b2 → 1" : "–", `${c.range.low}…${c.range.high}`,
       c.rhythm.kind || "–", v ? v.tuning : "–", v ? `${v.intonation["3"]?.cents ?? "–"} / ${v.intonation.b3?.cents ?? "–"}` : "–",
       v ? v["turns-per-s"] : "–", v ? v.uncovered : "–"];
     cells.forEach((x, j) => { const td = tr.insertCell(); td.textContent = x; td.className = j === 2 ? "style" : j >= 10 ? "num" : ""; });
-    if (!c.final.agree) tr.cells[3].title = "the readings of the final disagree: " + Object.entries(c.final.candidates).map(([k, v]) => k + " " + v).join(", ");
+    if (!c.final.agree) tr.cells[3].title = (c.final.from === "fix" ? "fixed by ear; " : "") + "the readings of the final disagree: " + Object.entries(c.final.candidates).map(([k, v]) => k + " " + v).join(", ");
     tr.addEventListener("click", () => { sel = i; show(); });
   });
   sel = Math.min(sel, cards.length - 1);

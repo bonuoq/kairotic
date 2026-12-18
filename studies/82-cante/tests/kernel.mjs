@@ -120,12 +120,16 @@ export async function run() {
   // a voice that ends on a short b2 (F over E) after a long final, as it does when the guitar closes
   const open = { id: "cante2midi/10_open", truth: [[0, 1, 67], [1.1, 0.5, 65], [1.7, 2, 64], [5.5, 0.5, 67], [6.1, 0.4, 66], [6.6, 2, 64],
                                                 [10.5, 0.5, 67], [11.1, 0.4, 66], [11.6, 2.2, 64], [13.9, 0.2, 65]] };
-  const oc = (cf) => K.card(open, cf).final;
-  is(`the final read four ways: last note F, last long note E, most line endings E, longest E (${J(oc(cfg).candidates)})`,
-     J(oc(cfg).candidates) === '{"last":"F","long":"E","ending":"E","held":"E"}' && !oc(cfg).agree && oc(cfg).name === "F" && oc(cfg).from === "last");
-  is("the final from the last long note: E", oc({ ...cfg, final: { ...cfg.final, from: "long" } }).name === "E");
+  // read with no ear: cante.edn's own :fix (cante 10 among them) is left out, so the readings are what is tested
+  const noEar = { ...cfg, final: { ...cfg.final, fix: {} } }, oc = (cf) => K.card(open, cf).final;
+  is(`the final read four ways: last note F, last long note E, most line endings E, longest E (${J(oc(noEar).candidates)})`,
+     J(oc(noEar).candidates) === '{"last":"F","long":"E","ending":"E","held":"E"}' && !oc(noEar).agree && oc(noEar).name === "F" && oc(noEar).from === "last");
+  is("the final from the last long note: E", oc({ ...cfg, final: { ...noEar.final, from: "long" } }).name === "E");
   is("the final fixed by ear for cante 10: A, in the octave nearest the last note", (() => {
     const f = oc({ ...cfg, final: { ...cfg.final, fix: { "10": "A" } } }); return f.name === "A" && f.from === "fix" && f.midi === 69; })());
+  is("cante.edn fixes by ear the 8 cantes whose readings disagree; a cante numbered 01 finds its fix under \"1\" (C)", (() => {
+    const f = K.card({ ...open, id: "cante2midi/01_open" }, cfg).final;
+    return Object.keys(cfg.final.fix).length === 8 && f.from === "fix" && f.name === "C"; })());
   is(`A's final read by its last note, its last long note and its line endings: E (${J(a.final.candidates)})`,
      a.final.candidates.last === "E" && a.final.candidates.long === "E" && a.final.candidates.ending === "E");
   // ── listening ──
