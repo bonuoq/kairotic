@@ -103,6 +103,21 @@
   [data]
   (and (js/Reflect.has data "json") (js/Reflect.has data "del")))
 
+(defn- after-a-moment
+  "Calls f after ms of time in which the page could listen: counted in steps of 100 ms, a step that came much later
+   (the page busy, as while it evaluates its own files) not counted, so what GUN read meanwhile arrives first. A
+   function that cancels it."
+  [ms f]
+  (let [left (atom ms) timer (atom nil)
+        step (fn step [t0]
+               (reset! timer (js/setTimeout
+                              (fn [] (let [late (- (js/Date.now) t0)]
+                                       (when (< late 250) (swap! left - 100))
+                                       (if (pos? @left) (step (js/Date.now)) (f))))
+                              100)))]
+    (step (js/Date.now))
+    (fn [] (js/clearTimeout @timer))))
+
 (defn- off! [chain] (try (.off chain) (catch :default _ nil)))   ; already off
 
 (declare make-sample-fn)   ; Claude with your own key, below
@@ -176,7 +191,7 @@
                                                             (off! chain)
                                                             (resolve (doc-snap id path data))))]
                                     (.on chain (fn [data] (reset! last-data data) (when (and data (whole? data)) (finish data))))
-                                    (js/setTimeout #(finish @last-data) 1200))))))
+                                    (after-a-moment 1200 #(finish @last-data)))))))
                  (aset "onSnapshot" (fn [cb err]
                                       (let [chain (node-at path) alive (atom true)]
                                         (.on chain (fn [data]
@@ -198,9 +213,9 @@
                     :get (fn []
                            (js/Promise.
                             (fn [resolve]
-                              (let [seen (atom {}) timer (atom nil)
+                              (let [seen (atom {}) cancel (atom nil)
                                     settle #(.then (snaps path @seen) (fn [docs] (resolve #js {:docs (.filter docs (fn [d] (.-exists d)))})))
-                                    poke (fn [] (js/clearTimeout @timer) (reset! timer (js/setTimeout settle 700)))
+                                    poke (fn [] (when @cancel (@cancel)) (reset! cancel (after-a-moment 700 settle)))
                                     chain (.map (node-at path))]
                                 (.on chain (fn [data k] (swap! seen assoc k data) (poke)))
                                 (poke)

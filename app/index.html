@@ -1246,9 +1246,12 @@ window.addEventListener("DOMContentLoaded", function () {
     });
   }, Promise.resolve())
     .then(function () {
+      // and, while the rest is read, a moment of quiet for what a preload started before the page's long evaluation
+      // (the backend's first writes to IndexedDB go out after 250 ms: GUN's RAD)
+      var quiet = new Promise(function (ok) { setTimeout(ok, pre.length ? 300 : 0); });
       return Promise.all(mods.map(function (m) {
         return fetch(m, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error("could not read " + m + " (" + r.status + ")"); return r.text(); });
-      }));
+      })).then(function (srcs) { return quiet.then(function () { return srcs; }); });
     })
     .then(function (srcs) {
       srcs.forEach(function (src, i) {
