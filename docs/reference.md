@@ -3458,6 +3458,48 @@ Polyphonic triangle-wave synthesizer: frequencies on the left (a number or a lis
 
 See also: `reader`, `adsr~`
 
+### timeline
+
+`timeline [bpm] [loop]`
+
+A host patch as a sequencer of lines: each `patch @name` box beside it is a track, and the timeline keeps, for each one, keys [time point] — from that step on, the line plays from that point of its history. Playing writes nothing; :keep writes where the lines stand as their pins.
+
+**Inlets** 
+
+0. :play · :stop (it holds where it is) · :reset · a step to go to · [:loop a b] · [:rate r] · [:sync t0 bpm] from a transport · :keep · :release · [:key box t point] · [:unkey box t]
+1. a step to go to at once (a knob or a ramp scrubs it)
+
+**Outlets** 
+
+0. where the tracks stand, when that changes: {:b1 ["s1" 7] :b2 :front}
+1. the step, as it goes; a bang at the end, and at each turn of a loop
+
+**Messages and gestures**
+
+- `(key! :b5 :b1 4 ["s1" 7])`: from step 4, track :b1 (a patch @name box beside the timeline) plays its line from that point of its history (nil: its newest point); one event
+- `(unkey! :b5 :b1 4)`: removes that key
+- `:keep`: writes where the lines stand as the pins of their boxes, one event: (pin-refs {:b1 ["s1" 7] …})
+- `:release · ■`: the lines go back to their pins, or to their newest point
+- `timeline 90 loop`: steps at 90 bpm, turning at the end (16 steps unless its data says :length)
+
+**Try:** Start the engine and press :play: the step goes round its 16 steps. To sequence lines, make two lines (+ above the patch), put patch @name boxes for them beside the timeline, and give it keys with (key! …): each track then plays its line from the point its key says, and ▸ on its box shows where.
+
+```clojure
+(box :b1 "msg :play" 40 30)
+(box :b2 "msg :stop" 120 30)
+(box :b3 "msg :reset" 200 30)
+(box :b4 "timeline 120 loop" 40 100)
+(box :b5 "number" 200 170)
+(box :b6 "print tracks" 40 170)
+(connect :b1 0 :b4 0)
+(connect :b2 0 :b4 0)
+(connect :b3 0 :b4 0)
+(connect :b4 1 :b5 0)
+(connect :b4 0 :b6 0)
+```
+
+See also: `patch`, `presets`, `transport`
+
 ### tonnetz · `@kairotic/theory`
 
 `tonnetz [notes] [midi]`
