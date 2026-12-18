@@ -267,6 +267,46 @@
       (swap! world assoc :pos (:pos r) :auto false :prev-pos nil))
     (line-name (:line r))))
 
+;; ───── going down and up the levels (#650, the gestures Llorenç chose) ─────
+;; A click on the @name of a box, or ⌘/Ctrl+↓ on it, enters its line; Esc or ⌘/Ctrl+↑ goes back to where it was
+;; entered from (the box selected), and the crumbs show the way. An embedded patch is entered as before (enter).
+
+;; (trail and live-trail are in 02-patch-view.cljs, where the crumbs draw them)
+
+(defn enter-line
+  "(enter-line :b3): enters what box :b3 holds: the line of a `class @name` box (in its tab), or an embedded patch.
+   Esc or (back-line) comes back."
+  [id]
+  (let [b (or (get-in (current) [:boxes id]) (fail (str "There is no box " id)))]
+    (cond
+      (line-ref? b) (let [from (active-line) path @view-path t (live-trail)]
+                      (open-ref id)
+                      (reset! trail (conj t {:lid from :line (line-name from) :path path :box id :to (active-line)}))
+                      (render-crumbs!)
+                      (line-name (active-line)))
+      (embedded? b) (enter id)
+      :else (fail (str id " holds nothing to enter")))))
+
+(defn back-line
+  "(back-line): goes up one level: out of an embedded patch, or back to the line a box's @name was entered from
+   (that box selected). (back-line n): n levels."
+  ([] (back-line 1))
+  ([n]
+   (loop [n n]
+     (when (pos? n)
+       (cond
+         (seq @view-path) (up 1)
+         (seq (live-trail)) (let [{:keys [lid path box]} (peek @trail)]
+                              (swap! trail pop)
+                              (need-switch lid)
+                              (reset! view-path path)
+                              (swap! ui assoc :sel [:box box] :nsel nil :follow nil)
+                              (render-all!))
+         :else nil)
+       (recur (dec n))))
+   (render-crumbs!)
+   (line-name (active-line))))
+
 ;; ───── a line's tab while the line that plays uses it (decision 6, what you play there) ─────
 ;; When the line that plays uses the line on screen (following it, and the tab is at its newest point), the
 ;; tab shows that line where it plays: its first instance. What you play there goes to every instance.
@@ -510,6 +550,52 @@
     (need-switch lid)
     (swap! ui assoc :follow nil)
     nm))
+
+;; Everything that holds a patch is a line with a name (#650): a `patch` box written in the field gets one of its
+;; own (@p1, @p2…), and a `class @name` box duplicated gets a copy of its line, with its history (@name-2…).
+
+(defn lines-change? "Can lines be made now (outside Perform, a lesson or the scratch patch)?" []
+  (and (:kind @work) (not (or @perf @lesson @scratch))))
+
+(defn free-ref
+  "The first name base+n (n from 1, or from 2 with a dash: \"p\" → p1, \"bass-\" → bass-2) no line has."
+  [base]
+  (let [dash? (str/ends-with? base "-")]
+    (some (fn [n] (let [r (str base n)] (when-not (line-by-ref r) r))) (iterate inc (if dash? 2 1)))))
+
+(defn auto-ref-text
+  "The text a box written as t takes: a bare `patch` becomes `patch @pN`, an embedded patch with a line of its own."
+  [t]
+  (if (and (= "patch" (str/trim (str t))) (lines-change?)) (str "patch @" (free-ref "p")) t))
+
+(defn line-events
+  "The events of line lid from its beginning to point pos, in order."
+  [lid pos]
+  (let [nodes (line-nodes lid)]
+    (loop [[nid idx] pos acc () guard 0]
+      (let [n (get nodes nid)]
+        (if (or (nil? n) (> guard 512))
+          (vec (apply concat acc))
+          (let [acc (cons (take idx (:events n)) acc)]
+            (if (and (:parent n) (get nodes (:parent n)))
+              (recur [(:parent n) (:at n)] acc (inc guard))
+              (vec (apply concat acc)))))))))
+
+(defn copy-ref-text!
+  "For a duplicate of `class @name` box b: a new line, a copy of the one b uses (its history up to the point b
+   reads), and the text that uses it (@name-2…). Without a line, or when lines cannot change, b's own text."
+  [b]
+  (let [t (:text b) r (comp/at-ref t) lid (when r (line-by-ref r))]
+    (if (and lid (lines-change?))
+      (let [base (str (str/replace r #"-\d+$" "") "-")
+            nr (free-ref base)
+            nm (check-line-name nr nil)
+            evs (if-let [pos (ref-pos b lid)] (line-events lid pos) [])
+            nlid (new-line-id)]
+        (save-line! nlid {:name nm :created (js/Date.now) :archived false})
+        (when (seq evs) (write-line-node! nlid evs))
+        (str/replace t (str "@" r) (str "@" nr)))
+      t)))
 
 (defn rename-line
   "(rename-line \"intro\"): another name for the line on screen. (rename-line \"old\" \"new\") for any line."

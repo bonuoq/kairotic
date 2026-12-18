@@ -104,6 +104,7 @@ header .status b.off { color: var(--kairos); }
 #canvas .box.ref rect.body { stroke-dasharray: 6 3; }
 #canvas .box.ref.pinned rect.body { stroke: var(--kairos); }
 #canvas .box.ref.warn rect.body { stroke: var(--error); }
+#canvas .box text tspan.ref { fill: var(--accent); text-decoration: underline; }   /* @name: a link into its line */
 #canvas .box .ref-badge { fill: var(--accent); font-family: var(--f-code); font-size: 11px; }
 #canvas .box.ref.pinned .ref-badge { fill: var(--kairos); }
 #canvas .box.ref.warn .ref-badge { fill: var(--error); }
@@ -453,6 +454,7 @@ body.annotating.annot-move #canvas { cursor: move; }
 #inspector input:focus { outline: none; border-color: var(--accent); }
 #inspector .insp-drag { cursor: ew-resize; border-bottom: 1px dashed var(--accent); user-select: none; touch-action: none; }
 /* ⌥ held: what can be dragged is marked (#650) */
+body.alt-held .cm-num { text-decoration: underline dashed; background: color-mix(in srgb, var(--accent) 14%, transparent); cursor: ew-resize; }
 body.alt-held #scene .box text tspan.num { fill: var(--accent); text-decoration: underline dashed; cursor: ew-resize; }
 body.alt-held #scene .box rect.body { cursor: default; }
 body.alt-held #inspector .insp-drag, body.alt-held #inspector .insp-num input { background: color-mix(in srgb, var(--accent) 14%, transparent); cursor: ew-resize; }

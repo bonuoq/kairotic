@@ -471,18 +471,19 @@
 ;; ───── a value being dragged (#650): the box sounds with it before it is written ─────
 ;; While a number of a box is dragged (in its inspector, or with ⌥ on the box), its text is only a preview:
 ;; the patch drawn and played has it, the history does not. Releasing writes it as one event (text!).
-(defonce text-preview (atom nil))   ; {:path [ids of the sub-patch] :id box :text "osc~ 230"}
+(defonce text-preview (atom nil))   ; {:path [ids of the sub-patch] :texts {box "osc~ 230" …}}
 (defonce preview-cache (atom [nil nil nil]))
 
 (defn with-preview
   "Patch p with the text of the box being dragged, if any (the same object while neither changes)."
   [p]
-  (if-let [{:keys [path id text]} @text-preview]
+  (if-let [{:keys [path texts]} @text-preview]
     (let [[a b v] @preview-cache]
       (if (and (identical? a p) (identical? b @text-preview))
         v
-        (let [ks (into (vec (mapcat (fn [i] [:boxes i :data]) path)) [:boxes id])
-              v (if (get-in p ks) (assoc-in p (conj ks :text) text) p)]
+        (let [at (vec (mapcat (fn [i] [:boxes i :data]) path))
+              v (reduce (fn [q [id text]] (let [ks (into at [:boxes id])] (if (get-in q ks) (assoc-in q (conj ks :text) text) q)))
+                        p texts)]
           (reset! preview-cache [p @text-preview v])
           v)))
     p))

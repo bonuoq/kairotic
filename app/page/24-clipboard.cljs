@@ -77,7 +77,10 @@
   [& ids]
   (when (empty? ids) (fail "Which boxes? (duplicate :b3 :b4)"))
   (doseq [id ids] (need-box id))
-  (paste-patch! (clip-of (current) ids) [20 20]))
+  ;; a `class @name` box duplicated uses a copy of its line, with its history (@name-2), not the same one (#650)
+  (paste-patch! (update (clip-of (current) ids) :boxes
+                        (fn [bs] (into (sorted-map) (map (fn [[k b]] [k (if (comp/at-ref (:text b)) (assoc b :text (copy-ref-text! b)) b)]) bs))))
+                [20 20]))
 
 ;; ───── the keys: the clipboard's own events, and ⌘/Ctrl+D ─────
 

@@ -39,6 +39,13 @@
       (recur (str out (esc (subs t at start)) "<tspan class=\"num\">" (esc (subs t start end)) "</tspan>") end more)
       (str out (esc (subs t at))))))
 
+(defn marked-ref
+  "The text of a `class @name` box, escaped, with its @name in a tspan.ref: a link, a click on it enters the line."
+  [t]
+  (if-let [m (re-find #"^(.*?)(@\S+)(.*)$" t)]
+    (let [[_ a r z] m] (str (esc a) "<tspan class=\"ref\">" (esc r) "</tspan>" (esc z)))
+    (esc t)))
+
 (defn shown-text
   "The text a box shows: its own, but of an agent only the start of a long request (the whole of it on hover,
    in its help and in the Agents section of the Claude panel), so the box does not grow as wide as the request."
@@ -413,7 +420,7 @@
   [id b w]
   (let [{:keys [kids]} (panel-layout b) idn (esc (name id))]
     (str "<rect class=\"head\" x=\"0.5\" y=\"0.5\" width=\"" (- w 1) "\" height=\"" (- hdr 1) "\"></rect>"
-         "<text class=\"lbl\" x=\"8\" y=\"14\">" (esc (shown-text (:text b))) (when (not= (shown-text (:text b)) (:text b)) (str "<title>" (esc (:text b)) "</title>")) "</text>"
+         "<text class=\"lbl\" x=\"8\" y=\"14\">" (if (and (line-ref? b) (= (shown-text (:text b)) (:text b))) (marked-ref (:text b)) (esc (shown-text (:text b)))) (when (not= (shown-text (:text b)) (:text b)) (str "<title>" (esc (:text b)) "</title>")) "</text>"
          (apply str
                 (for [k kids :let [[kx ky] (kid-origin 0 0 k)]]
                   (if (own-view? (:b k))
@@ -743,16 +750,33 @@
                                    (when (:recipe b) (str " · changed since kept (remake! " id ")")))))) "</text>"
          chips)))
 
-(declare gesture!)
+(declare gesture! line-name)
+
+;; the lines entered through the @name of a box (18-lines.cljs, enter-line): the way back, shown in the crumbs
+(defonce trail (atom []))   ; [{:lid line :line name :path view-path :box id :to the line entered} …]
+
+(defn live-trail
+  "The way down to the line on screen, as far as it is still true (a tab chosen by hand forgets it)."
+  []
+  (let [t @trail]
+    (if (and (seq t) (not= (:to (peek t)) (active-line))) (do (reset! trail []) []) t)))
 
 (defn render-crumbs!
   "Where the patch on screen is: work › :b5 patch voice › …"
   []
-  (let [path @view-path root (root-patch)]
+  (let [path @view-path root (root-patch) trail (live-trail)]
     (set! (.-innerHTML ($ "crumbs"))
-          (if (empty? path)
+          (if (and (empty? path) (empty? trail))
             ""
-            (str "<button data-up=\"" (count path) "\">work</button>"
+            (str (apply str (map-indexed
+                             (fn [i {:keys [line box]}]
+                               (str (when (pos? i) " › ") "<button data-back=\"" (- (count trail) i) "\" title=\"Back to the line "
+                                    (esc line) " (Esc, ⌘/Ctrl+↑)\">" (esc line) "</button>"
+                                    " › " (esc (str box))))
+                             trail))
+                 (when (seq trail) (str " › <span class=\"here\">" (esc (line-name (active-line))) "</span>" (when (seq path) " › ")))
+                 (when (seq path)
+                   (str "<button data-up=\"" (count path) "\">" (if (seq trail) (esc (line-name (active-line))) "work") "</button>"
                  (apply str (map-indexed
                              (fn [i id]
                                (let [b (get-in (patch-in root (take i path)) [:boxes id])
@@ -760,7 +784,7 @@
                                  (str " › " (if (= i (dec (count path)))
                                               (str "<span class=\"here\">" label "</span>")
                                               (str "<button data-up=\"" (- (count path) i 1) "\">" label "</button>")))))
-                             path)))))))
+                             path)))))))))
 
 ;; ───── Present with boxes selected (issue #42): those not in the presentation yet can join it, where they are ─────
 
@@ -810,7 +834,9 @@
             (gesture! (str "(presentation " (not @pres-mode) ")")))))))
 
 (.addEventListener ($ "crumbs") "click"
-  (fn [e] (when-let [n (.. e -target -dataset -up)] (gesture! (str "(up " n ")")))))
+  (fn [e] (if-let [n (.. e -target -dataset -back)]
+            (gesture! (str "(back-line " n ")"))
+            (when-let [n (.. e -target -dataset -up)] (gesture! (str "(up " n ")"))))))
 
 (declare render-inspector! render-inspector-now!)
 
@@ -952,7 +978,7 @@
                            (panel-layout b) (panel-svg id b w)
                            action-box? (str "<rect class=\"grip\" x=\"0\" y=\"0\" width=\"" grip "\" height=\"" h "\" rx=\"2\"></rect>" content)
                            ;; a patch @name: its line, followed (↻) or pinned (⌖ moment), ⚠ when something is wrong (#117)
-                           (line-ref? b) (str "<text x=\"10\" y=\"16\">" (esc (shown-text t)) "</text>"
+                           (line-ref? b) (str "<text x=\"10\" y=\"16\">" (if (= t (shown-text t)) (marked-ref t) (esc (shown-text t))) "</text>"
                                               "<text class=\"ref-badge\" x=\"" (- w 8) "\" y=\"16\" text-anchor=\"end\">" (esc (ref-badge b)) "</text>"
                                               "<title>" (esc (or (ref-warning b)
                                                                  (let [r (resolve-ref b)]

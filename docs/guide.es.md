@@ -586,8 +586,12 @@ su propio patch, sus propias ramas, fusiones y snapshots.
 - Las líneas no cambian mientras tocas en Perform, en una lección o en el patch de pruebas.
 
 **Una línea dentro de otra.** `patch @nombre` usa la línea llamada *nombre* como subpatch (los espacios de su
-nombre se escriben `-`: `patch @linea-de-bajo`); sus cajas `inlet` / `outlet` son los puertos de la caja. Doble
-clic abre la línea en su pestaña.
+nombre se escriben `-`: `patch @linea-de-bajo`); sus cajas `inlet` / `outlet` son los puertos de la caja. Su `@nombre`
+es un link: un clic en él abre la línea en su pestaña (o ⌘/Ctrl+↓ con la caja seleccionada); Esc o ⌘/Ctrl+↑
+vuelve, y las migas sobre el patch muestran el camino. Un doble clic en la caja cambia su clase, como en
+cualquier caja. Todo lo que contiene un patch es una línea con nombre: `patch` escrito en el campo se convierte en
+`patch @p1`, una línea propia que puedes renombrar, y duplicar una caja `patch @nombre` crea `@nombre-2`, una copia
+de su línea con su historia.
 
 - **Sigue** la línea (↻): es la línea en su punto más nuevo, así que cambia cuando la línea avanza, para todas
   las cajas que la usan. `(pin-ref :b3)` la **fija** en el punto que lee ahora (⌖ y ese momento);
@@ -805,6 +809,11 @@ pregunta: *Present the selection* las pone en ella donde están en el patch (un 
 | I | mostrar el id de todas las cajas (una caja lo muestra siempre al pasar por encima o seleccionada) |
 | clic en una caja mientras una línea de código espera una | escribir ahí su id (`:b7`, `@b7` en un mensaje de Room) |
 | doble clic en un number, knob o deslizador | escribe su valor (Intro lo aplica, Esc cierra) |
+| doble clic en cualquier otra caja | su texto, con el menú de clases, para cambiar su clase |
+| clic en el `@nombre` de una caja · ⌘/Ctrl+↓ | entra en su línea (o en un patch incrustado, con ⌘/Ctrl+↓) |
+| Esc · ⌘/Ctrl+↑ | sube un nivel (Esc primero deselecciona) |
+| ⌥ pulsado · ⌥+arrastrar un número | marca lo que se puede arrastrar · cambia el número, y se oye mientras se mueve |
+| ⌘/Ctrl+arrastrar desde un outlet al papel | el campo de una caja nueva, conectada desde él |
 | Supr / Retroceso | borra las cajas o la línea seleccionadas |
 | ⌘/Ctrl+C · X · V · D | copiar · cortar · pegar (donde está el puntero) · duplicar las cajas seleccionadas |
 | ⌘/Ctrl+clic | edita una caja debajo de ella (sus argumentos y su texto) |

@@ -177,7 +177,7 @@ See also: `gain~`, `reader~`, `synth~`
 
 Claude builds what you ask inside it (issue #269): write the request as its text, agent "harmonize this melody in four parts", and its content is made with the classes the work knows — the official packages carry the rules of counterpoint, rhythm and harmony — and checked before it arrives. The content is a patch you can open, read, edit and play without Claude: once built it makes no call, in releases, rooms and on phones. It lives in a line of its own (agent b3), so each build is one more point of that line and going back to ask for something else branches. Whoever asks pays, on their own Claude: who writes the text, or whose patch sends the message to its last inlet.
 
-A box Claude builds inside, from the request in its text: agent "…". Its content is a patch you can open (double-click), read, edit and play without Claude; a new request is a new text, or a message to its last inlet. agent 3 "…" offers three contents for each request, three branches of its line: it plays the first, and (choose-offer :b3 2) or the Agents section of the Claude panel chooses another.
+A box Claude builds inside, from the request in its text: agent "…". Its content is a patch you can open (⌘/Ctrl+↓), read, edit and play without Claude; a new request is a new text, or a message to its last inlet. agent 3 "…" offers three contents for each request, three branches of its line: it plays the first, and (choose-offer :b3 2) or the Agents section of the Claude panel chooses another.
 
 **Inlets** 1: one per inlet / inlet~ box of its content, left to right · last: a request, a string or [:ask "…"] — the text changes to it and Claude builds again (one build at a time; a request equal to the one that built it is not sent again)
 
@@ -187,7 +187,7 @@ A box Claude builds inside, from the request in its text: agent "…". Its conte
 
 - `its panel`: the controls of its content that are presented ((present :bN x y), or in presentation mode) show on the agent box itself, as on a patch box, played from outside; Claude presents the controls it builds
 - `?`: on an agent box: what this one does and what each of its ports takes and sends, as Claude described it when it built it, before this page
-- `double-click`: opens its content, in its line's tab
+- `⌘/Ctrl+↓ (selected) · (enter-line :bN)`: opens its content, in its line's tab; Esc or ⌘/Ctrl+↑ comes back
 - `(ask-agent :bN) · (ask-agent :bN "…")`: builds it again from its text · with a new request
 - `(agent-info :bN)`: what it was built from, its line, who asked, and whether its content was changed after
 - `agent 3 "…"`: offers: three contents for each request (up to five), three branches of its line from the same point; it plays the first, the Agents section of the Claude panel shows them to choose (discussion #351)
@@ -2154,11 +2154,12 @@ See also: `space~`, `dac~`
 
 `patch [label] · patch @line`
 
-An embedded sub-patch: double-click to open it. Its inlet / outlet boxes (numbered left to right) are its ports. patch @name uses the line called name instead (its newest point, or the point it is pinned to), and makes it, empty, if the work has none; an embedded patch rewritten as patch @name takes its patch into that new line: double-click opens its tab.
+An embedded sub-patch: ⌘/Ctrl+↓ goes inside it (Esc comes back). Its inlet / outlet boxes (numbered left to right) are its ports. patch @name uses the line called name instead (its newest point, or the point it is pinned to), and makes it, empty, if the work has none; an embedded patch rewritten as patch @name takes its patch into that new line: double-click opens its tab.
 
 **Messages and gestures**
 
-- `double-click`: opens it (patch @name: opens its line, in its tab)
+- `⌘/Ctrl+↓ (selected) · (enter-line :bN)`: goes inside it; a patch @name: a click on its @name too, which opens its line in its tab · Esc or ⌘/Ctrl+↑ comes back
+- `double-click`: its text, to change its class (as on any box)
 - `patch @name`: uses the line called name (spaces as -): its newest point, so it changes as the line advances; inside it, adc~ and dac~ are quiet (they play when the line plays alone): sound goes in and out through inlet~ / outlet~
 - `(pin-ref :bN)`: pins a patch @name to the point of its line it reads now · (follow-ref :bN) follows the line again
 - `(abstract :bN "name")`: turns it into a class (an abstraction)
