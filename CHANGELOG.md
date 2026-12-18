@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **A double-click on a box opens it again in the field where boxes are written, with the menu of classes.** It
+  was meant to, but the first click redraws the box and the browser's double-click never reached it. Now the second
+  press opens the field with the box's text selected and the menu already showing what its class takes; typing
+  replaces it, with the same suggestions as for a new box, and Enter changes that box. Action boxes (bang, msg),
+  number boxes and knobs keep what a double-click does on them (the grip of an action box opens its text).
+
 - **Study 82 · Cante: the eight doubtful finals, fixed by ear** (#617). The 8 cantes of cante2midi whose four
   readings of the final disagree now have it set by Llorenç's ear in `cante.edn` (`:fix`): 01 Gabriel Moreno C,
   02 Bernardo el de los Lobitos F#, 06 el Sordera D, 10 Camarón F, 13 el Turronero B, 14 Fernando Terremoto C#,
