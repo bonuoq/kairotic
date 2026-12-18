@@ -9,6 +9,14 @@
   sent to it again, with ▶ off too. Unlike the `clojure.core` boxes, it evaluates code, so in a shared room it
   waits for `(trust-scripts true)`, as a `script` does.
 
+- **Study 87 · synth: the inside of a `faust~ @name` box, first step (#115, #650).** Its patch of Faust's elements,
+  its code and its sound in three linked views: a box selected marks its definition in the code and draws what
+  leaves it (rendered offline from the patch cut there), and the cursor in a definition selects its box. A number
+  dragged with ⌥, in a box or in the code, sounds as it moves through a hidden slider compiled once, and is written
+  on letting go (one edit, one compile); ⌥ held marks what can be dragged; ⌥+click on a wire puts a probe with its
+  wave on it. Moving a box changes only the layout comment and compiles nothing. Studies only: the app's
+  `faust~ @name` comes later.
+
 - **Study 88 · studio: one tree, many cameras (#117, #380, #650).** The first study of the composition studio a
   `tree @name` opens. The tree is the data, shown as its code; a score (through a lens) or a roll is a camera that
   frames voices and bars of it and holds no music. A selection is a path in the tree, marked in every view at once; a
