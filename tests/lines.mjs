@@ -137,7 +137,6 @@ export async function lines(page, check) {
   check("... and messages go through it", (await send(":b1", ":b3")) === "10");
   check("a line cannot contain itself", await fails(page, '(do (go-line "ref gain") (box "patch @ref-gain" 200 30))'));
   check("... nor a line that uses it (a cycle)", await fails(page, '(box "patch @ref-piece" 200 30)'));
-  check("... nor a line that does not exist", await fails(page, '(box "patch @nowhere" 200 30)'));
   check("a plain word after patch is still an embedded patch", (await cljs(page, '(let [b {:text "patch label"}] [(line-ref? b) (embedded? b)])')) === "[false true]");
   await cljs(page, '(text! :b2 "* 10")');
   await cljs(page, '(go-line "ref piece")'); await settle();
@@ -230,6 +229,40 @@ export async function lines(page, check) {
   await cljs(page, "(swap! ui assoc :sel nil :insp nil)");
 
   await cljs(page, '(archive-line "ref piece")'); await cljs(page, '(archive-line "ref level")'); await cljs(page, '(archive-line "ref extracted")');
+
+  // one rule for every box written with @name (patch @, tree @…): the line is used, and made when there is none
+  await cljs(page, '(new-line "at rule")');
+  await cljs(page, '(box :b1 "patch @fresh" 40 30)');
+  check("patch @name makes its line when there is none, empty", (await cljs(page, '[(boolean (line-by-name "fresh")) (io (get-in (current) [:boxes :b1]))]')) === "[true [0 0]]");
+  await cljs(page, '(box :b2 "tree" 40 100)');
+  await cljs(page, '(tree! :b2 [:voice "c4/1 e4"])');
+  await cljs(page, '(tree! :b2 [:voice "c4/1 e4 g4"])');
+  const tree0 = await cljs(page, "(tree-data :b2)");
+  await cljs(page, '(box :b3 "mt duration" 40 200)');
+  await cljs(page, "(connect :b2 0 :b3 0)");
+  await cljs(page, '(text! :b2 "tree @motif")');
+  check("tree @name makes a line of its own, the tree between an inlet and its two outlets",
+    (await cljs(page, '(let [lid (line-by-name "motif")] (sort (map :text (vals (:boxes (line-patch-at lid (nodes-front (line-nodes lid))))))))')) === '("inlet" "outlet" "outlet" "tree")');
+  check("... with the tree the box had", (await cljs(page, '(let [lid (line-by-name "motif")] (mtb/tree-of (get-in (line-patch-at lid (nodes-front (line-nodes lid))) [:boxes :b2 :data])))')) === tree0);
+  check("... and its history", (await cljs(page, '(count (mapcat :events (vals (line-nodes (line-by-name "motif")))))')) === "3",
+    await cljs(page, '(mapcat :events (vals (line-nodes (line-by-name "motif"))))'));
+  check("... the box keeps its ports and its wires, and no data of its own",
+    (await cljs(page, "(let [b (get-in (current) [:boxes :b2])] [(io b) (line-ref? b) (contains? b :data) (some #{[:b2 0 :b3 0]} (:lines (current)))])")) === "[[1 2] true false [:b2 0 :b3 0]]");
+  check("... it is no longer a tree box, but a line used as a sub-patch", (await cljs(page, '[(tree-box? (get-in (current) [:boxes :b2])) (tree-box? {:text "tree"})]')) === "[false true]");
+  await settle();
+  for (const c of ['(box :b5 "bang" 40 60)', '(box :b6 "number" 40 260)', "(connect :b5 0 :b2 0)", "(connect :b3 0 :b6 0)"]) await cljs(page, c);
+  await settle();
+  check("... and the tree comes out of it", (await send(":b5", ":b6")) === "3", await cljs(page, "(last-shown :b6)"));
+  check("outside, it shows only what is presented inside (nothing yet)", (await cljs(page, "(panel-layout (get-in (current) [:boxes :b2]))")) === "nil");
+  const nLines = await cljs(page, "(count (known-lines))");
+  await cljs(page, '(box :b4 "tree @motif" 240 100)');
+  check("a second tree @name of the same name uses that line", (await cljs(page, "(count (known-lines))")) === nLines &&
+    (await cljs(page, "(io (get-in (current) [:boxes :b4]))")) === "[1 2]");
+  await cljs(page, "(swap! ui assoc :last-box-click nil)");
+  await page.dblclick('#scene .box[data-box="b2"]');
+  check("double-clicking a tree @name opens its line", (await until(page, "(go-line)", '"motif"')) === '"motif"');
+  await cljs(page, '(go-line "at rule")');
+  await cljs(page, '(archive-line "at rule")'); await cljs(page, '(archive-line "motif")'); await cljs(page, '(archive-line "fresh")');
 
   // segments that arrive: each one to its line
   check("segments that arrive go to their lines", (await cljs(page, `(do (go-line "main")

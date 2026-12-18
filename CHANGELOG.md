@@ -10,6 +10,15 @@
   rectangle. The code editor's bundle gains `onNumber` for this (numbers found by the syntax tree, never in a
   string or a comment).
 
+- **One rule for every box written with @name: `patch @name`, and now `tree @name` (#117).** A box whose class can
+  use a line (its definition has `:line`) written `class @name` uses the line called name, and makes it when the
+  work has none — **changed:** `patch @name` with no such line used to fail; now it makes the line, empty. A
+  `tree @name` begins its line with the tree between an inlet and its two outlets; a box that already held
+  something (an embedded `patch`, a `tree`) and is rewritten with `@name` takes it into the new line, with its
+  history, as `extract-line` does. Such a box is a `patch @name` in everything but its text: its ports are the
+  line's, a double-click opens the line in its tab, and outside it shows only the boxes presented inside it. This
+  is where a tree gets a composition studio of its own; `faust~ @name` will follow the same rule.
+
 - **⌘/Ctrl+drag from an outlet, let go on the paper: the field of a new box, already wired.** The field where
   boxes are written opens there, with its menu of classes; the box written is connected from that outlet to its
   first inlet (an idea of natto.dev). Esc leaves no box. A plain drag let go on the paper still makes nothing. The

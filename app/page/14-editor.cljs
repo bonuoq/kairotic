@@ -211,7 +211,7 @@
   "The text of a box in the code window: a tree box's tree as written, with the layers its buttons show (Performed,
    Analysis); any other box's source."
   [b]
-  (if (= "tree" (klass (:text b)))
+  (if (= "tree" (box-class (:text b)))
     (let [t (mtb/tree-of (:data b)) hide (when t (set (filter #(mt/has-layer? t %) (hidden-layers b))))]
       (if (or (nil? t) (empty? hide)) (str (comp/source-of b)) (mt/pp (mt/without-layers t hide))))
     (str (comp/source-of b))))
@@ -247,7 +247,7 @@
                       (:text b)))
                "</span>"
                "<span class=\"cw-lang\">" (esc lang) "</span>"
-               (when (= "tree" (klass (:text b)))
+               (when (= "tree" (box-class (:text b)))
                  (str "<button class=\"act cw-pv\" data-cw=\"performance\" aria-pressed=\"" (contains? (shown-layers b) :performance)
                       "\" title=\"Show also what belongs to performing it: real times, wires, takes, the continuum\">Performed</button>"
                       "<button class=\"act cw-pv\" data-cw=\"analysis\" aria-pressed=\"" (contains? (shown-layers b) :analysis)
@@ -387,7 +387,7 @@
   []
   (when-let [{:keys [path]} @code-win]
     (->> (:boxes (patch-in (root-patch) path))
-         (filter (fn [[_ b]] (and (= "sample" (klass (:text b))) (snd/sample? (:data b)))))
+         (filter (fn [[_ b]] (and (= "sample" (box-class (:text b))) (snd/sample? (:data b)))))
          (map (fn [[id b]] [id (snd/seconds (:data b))]))
          (sort-by (fn [[id _]] (js/parseInt (subs (name id) 1) 10))))))
 
