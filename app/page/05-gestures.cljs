@@ -57,8 +57,9 @@
    written, a menu (#box-suggest) offers the classes that match: ↑ ↓ choose, Tab or Enter take one, a click too.
    Its ? (or F1, Ctrl/⌘ + ?, in the field) opens the help of the class chosen or written, the field still open.
    A double-click on a box opens it with the box's text, selected, and the menu already shown: typing replaces
-   the class, with the same suggestions as for a new box."
-  [{:keys [id x y text]}]
+   the class, with the same suggestions as for a new box. `from` [box outlet] (⌘/Ctrl+drag from an outlet, let go
+   on the paper): the new box is wired from that outlet to its first inlet."
+  [{:keys [id x y text from]}]
   (when-let [old ($ "box-edit")] (.remove old))
   (when-let [old ($ "box-edit-out")] (.remove old))
   (when-let [old ($ "box-suggest")] (.remove old))
@@ -97,6 +98,10 @@
                                     (when (= "agent" (klass v)) (js/setTimeout (fn [] (gesture! (str "(ask-agent " id ")"))) 0)))
                              :else (let [nid (next-id)]
                                      (gesture! (str "(box " (pr-str v) " " (js/Math.round x) " " (js/Math.round y) ")"))
+                                     ;; opened from an outlet (⌘/Ctrl+drag): the new box gets its wire, to its first inlet
+                                     (when-let [[a o] from]
+                                       (when (get-in (current) [:boxes nid])
+                                         (try (gesture! (str "(connect " a " " o " " nid " 0)")) (catch :default _ nil))))
                                      (when (= "agent" (klass v)) (js/setTimeout (fn [] (gesture! (str "(ask-agent " nid ")"))) 0))))))))))
         recall! (fn [dir]
                   (let [h (:hist @ui) n (count h)]
@@ -171,6 +176,7 @@
     (set! (.-id out) "box-edit-out")
     (set! (.-className out) "edit-out")
     (set-repl! (and (nil? id) (str/starts-with? (str text) "(")))
+    (when-let [[a o] from] (set! (.-placeholder inp) (str "a box wired from " (name a) " · out " o " · Esc: none")))
     (let [[px py] (wrap-px x (- y 4))]
       (set! (.. inp -style -left) (str px "px"))
       (set! (.. inp -style -top) (str py "px"))
@@ -974,7 +980,8 @@
         out
         (do (.preventDefault e)
             (.add (.-classList svg) "wiring")
-            (swap! ui assoc :wire {:from (first out) :out (second out) :x x :y y}))
+            ;; with ⌘/Ctrl: let go on the paper and a field writes the box it goes to (an idea of natto.dev)
+            (swap! ui assoc :wire {:from (first out) :out (second out) :x x :y y :ask mod?}))
 
         ;; the corner of a canvas, freqt or score: drag to resize it (issue #40)
         (closest e ".resize-corner")
@@ -1323,6 +1330,10 @@
       (let [[to in] (when e (drop-target e wire))]
         (.remove (.-classList svg) "wiring")
         (swap! ui assoc :wire nil :hover-in nil)
+        ;; ⌘/Ctrl+drag from an outlet let go where there is no inlet: the field of a new box, wired from it
+        (when (and (not to) (:ask wire) e (not (closest e ".box")))
+          (let [[x y] (pt e)]
+            (js/setTimeout (fn [] (open-editor! {:x x :y y :from [(:from wire) (:out wire)]})) 0)))
         (when to
           (gesture! (str "(connect " (:from wire) " " (:out wire) " " to " " in ")"))
           ;; a tree into a freqt shown as a score: the edits made on the score come back to the tree (a dashed line)

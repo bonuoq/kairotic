@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **⌘/Ctrl+drag from an outlet, let go on the paper: the field of a new box, already wired.** The field where
+  boxes are written opens there, with its menu of classes; the box written is connected from that outlet to its
+  first inlet (an idea of natto.dev). Esc leaves no box. A plain drag let go on the paper still makes nothing. The
+  field is ready to also offer the futuribles of Study 84 once they can be read from the patch (#172).
+
 - **The numbers of a box can be dragged, and it sounds while they move (#650).** In the inspector (⌘/Ctrl+click)
   each number has its name (from the usage of its class, or its declared argument): dragging the name right or
   left raises or lowers it by its last decimal (⇧: one more decimal), and ⌥ drags its field too. On the patch,
