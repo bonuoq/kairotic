@@ -365,7 +365,7 @@
                :tree-edit (gesture! (str "(tree-edit! " id " " (str/join " " (map pr-str x)) ")"))
                :tree-set (gesture! (str "(tree! " id " " (pr-str x) ")"))
                ;; the lens it shows (#380), when it is another one
-               :lens-set (when (and (= "tree" (klass (get-in (current) [:boxes id :text])))
+               :lens-set (when (and (= "tree" (box-class (get-in (current) [:boxes id :text])))
                                     (not= (try (ln/spec x) (catch :default _ ::bad)) (box-lens (get-in (current) [:boxes id]))))
                            (if (= ::bad (try (ln/spec x) (catch :default _ ::bad)))
                              (repl-print! "err" (esc (str "; " id ": " (pr-str x) " is not a lens")))

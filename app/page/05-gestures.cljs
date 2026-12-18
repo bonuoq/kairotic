@@ -1338,7 +1338,7 @@
           (gesture! (str "(connect " (:from wire) " " (:out wire) " " to " " in ")"))
           ;; a tree into a freqt shown as a score: the edits made on the score come back to the tree (a dashed line)
           (let [p (current) from (:from wire)]
-            (when (and (= "tree" (klass (get-in p [:boxes from :text]))) (= "freqt" (klass (get-in p [:boxes to :text])))
+            (when (and (= "tree" (box-class (get-in p [:boxes from :text]))) (= "freqt" (klass (get-in p [:boxes to :text])))
                        (= :score (display-of (get-in p [:boxes to])))
                        (zero? in)
                        (not (some (fn [[a o b]] (and (= a to) (= o 2) (= b from))) (:lines p))))
