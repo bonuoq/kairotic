@@ -1,0 +1,340 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Kairotic Study 86 · tracks</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Study 86 · tracks: the lines of a work as the tracks of a sequencer, their pins animated by a sequence. */
+:root { --paper: #eef1f4; --sheet: #f8f9fb; --ink: #1b2430; --ink-soft: #5a6676; --rule: #c3ccd6; --box: #fff;
+        --accent: #2f55d4; --kairos: #b4532a; --error: #b42318; --sel: #e0a400;
+        --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+        --f-code: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #12161c; --sheet: #171c23; --ink: #e3e8ee; --ink-soft: #95a1b0; --rule: #333c48; --box: #1e252e;
+          --accent: #7d9bff; --kairos: #ff9b6a; --error: #ff8a80; --sel: #ffd04d; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--f-ui); }
+header, main { max-width: 1320px; margin: 0 auto; padding: 16px 20px; }
+header h1 { margin: 0; font-size: 20px; }
+header p { margin: 6px 0 0; color: var(--ink-soft); max-width: 95ch; }
+section { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; min-width: 0; margin-bottom: 16px; }
+h2 { margin: 0 0 8px; font-size: 15px; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; font-size: 13px; }
+button, input, select { font: inherit; }
+.row { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; }
+@media (max-width: 1000px) { .row { grid-template-columns: 1fr; } }
+svg { display: block; width: 100%; height: auto; user-select: none; font-family: var(--f-code); }
+svg text { fill: var(--ink); font-size: 11px; }
+svg .soft { fill: var(--ink-soft); }
+svg .rail { stroke: var(--rule); stroke-width: 6; stroke-linecap: round; }
+svg .knob { fill: var(--kairos); cursor: ns-resize; }
+svg .curve { stroke: var(--accent); stroke-width: 2.5; fill: none; }
+svg .key { fill: var(--accent); stroke: var(--sheet); stroke-width: 1.5; cursor: pointer; }
+svg .key.off { fill: var(--sheet); stroke: var(--accent); stroke-width: 2; }
+svg .snap { stroke: var(--ink-soft); stroke-dasharray: 2 4; stroke-width: 1; }
+svg .head { stroke: var(--kairos); stroke-width: 2; }
+svg .ruler { fill: var(--box); stroke: var(--rule); cursor: ew-resize; }
+svg .track-bg { fill: var(--box); stroke: var(--rule); }
+svg .track-bg.sel, svg .pbox.sel rect.frame { stroke: var(--sel); stroke-width: 3; }
+svg .pbox rect.frame { fill: var(--box); stroke: var(--ink-soft); }
+svg .pbox { cursor: pointer; }
+svg .mini rect { fill: var(--sheet); stroke: var(--rule); }
+svg .mini text { font-size: 9px; }
+svg .wire { stroke: var(--ink-soft); stroke-width: 1.5; }
+textarea { width: 100%; height: 150px; background: var(--box); color: var(--ink); border: 1px solid var(--rule); border-radius: 4px;
+           padding: 8px; font: 12px/1.45 var(--f-code); }
+#log { font: 12px/1.6 var(--f-code); max-height: 150px; overflow: auto; margin: 0; padding-left: 20px; }
+.key-note { color: var(--ink-soft); font-size: 13px; }
+#status.bad { color: var(--error); }
+</style>
+<header>
+  <h1>Kairotic Study 86 · tracks — the lines of a work as a sequencer</h1>
+  <p>A work is a project of <b>lines</b> (#117), each an independent history. A host patch uses them through
+  <code>patch @name</code> boxes, and each box reads its line at a point of it — its <b>pin</b> — or follows its
+  newest point. Here every such box is a <b>track</b>: its line's history is the track's height (its snapshots ◆ as
+  levels, its branches where they leave), and a <b>sequence</b>, EDN kept by a <code>sequence</code> box of the host,
+  says where each track stands at each moment, as an animation program keyframes a property. Playing the sequence
+  writes nothing; a pin set by hand is one <code>[:pin …]</code> event of the host, a key changed one
+  <code>[:data …]</code> event.</p>
+</header>
+<main>
+  <div class="row">
+    <section>
+      <h2>The tracks</h2>
+      <div class="bar">
+        <button id="play">▶ Play</button>
+        <label>time <b id="time">0</b> / <span id="length">16</span></label>
+        <label><input type="checkbox" id="follow" checked> follow the sequence</label>
+        <span id="status" class="key-note"></span>
+      </div>
+      <svg id="tracks" viewBox="0 0 860 420"></svg>
+      <p class="key-note">Drag the ruler to move through the sequence. Drag a track's handle (right) to move its pin: the
+      patch shows the line there while you drag; let go and the host keeps one <code>[:pin …]</code>. Double-click
+      inside a track to set a key there (the nearest point of its line, at that time); Alt-click a key to take it away.
+      A hollow key stands on a branch, drawn where the branch leaves. With <i>follow the sequence</i> off, the tracks
+      show their pins.</p>
+    </section>
+    <section>
+      <h2>The host patch</h2>
+      <svg id="patch" viewBox="0 0 520 420"></svg>
+      <p class="key-note">Each <code>patch @name</code> box draws its line at the point the track stands at. Click a box or
+      a track: it is marked in both.</p>
+    </section>
+  </div>
+  <div class="row">
+    <section>
+      <h2>The sequence, as data</h2>
+      <textarea id="edn" spellcheck="false"></textarea>
+      <div class="bar"><button id="keep">Keep</button> <span class="key-note" id="edn-note">Edit it: the tracks follow at once;
+      <b>Keep</b> writes it to the host as one event.</span></div>
+    </section>
+    <section>
+      <h2>What the host kept</h2>
+      <ol id="log"></ol>
+      <p class="key-note">The events this page wrote into the host's history: pins set, sequences kept. Playing and
+      dragging wrote nothing.</p>
+    </section>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/scittle@0.7.30/dist/scittle.js" type="application/javascript"></script>
+<script>
+window.addEventListener("DOMContentLoaded", async function () {
+  const st = document.getElementById("status");
+  try {
+    const get = async (u) => { const r = await fetch(u, { cache: "no-cache" }); if (!r.ok) throw new Error("could not read " + u); return r.text(); };
+    const [kernel, example] = await Promise.all([get("kairotic/tracks.cljs"), get("example.edn")]);
+    window.kairoticExample = example;
+    scittle.core.eval_string(kernel);
+    scittle.core.eval_string(document.getElementById("page-cljs").textContent);
+  } catch (e) { st.textContent = "Error: " + (e.message || e); st.className = "bad"; console.error(e); }
+});
+</script>
+
+<script type="application/x-kairotic" id="page-cljs">
+(ns tracks-page (:require [clojure.string :as str] [clojure.edn :as edn] [kairotic.tracks :as t]))
+
+;; Kairotic · Study 86 · tracks: the page. One state; every view drawn from it.
+;;   :work   the work (its lines and their histories); the host's own events are appended to its main line
+;;   :time   the sequence's time on screen    :drag  a pin being dragged {:box :point}
+;;   :draft  the sequence as edited in the text, not yet kept    :sel  the box selected (a track, a patch box)
+
+(defn $ [id] (.getElementById js/document id))
+(defn esc [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace ">" "&gt;") (str/replace "\"" "&quot;")))
+
+(defonce state (atom {:work (edn/read-string (.-kairoticExample js/window)) :time 0 :follow true :drag nil :draft nil :sel nil :log []}))
+
+(defn host-ns [] (t/nodes (:work @state) "main"))
+(defn host [] (let [ns (host-ns)] (t/patch-at ns (t/front ns))))
+
+(defn host-event!
+  "Appends an event to the host's newest segment: what the app's history does for one gesture."
+  [ev]
+  (let [[nid k] (t/front (host-ns))]
+    (swap! state (fn [s] (-> s
+                             (update-in [:work :history] (fn [hs] (mapv (fn [h] (if (= (:id h) nid) (update h :events conj ev) h)) hs)))
+                             (update :log conj ev))))))
+
+(defn current-seq [] (or (:draft @state) (t/sequence-of (host))))
+(defn host-with-draft [] (let [h (host) id (t/sequence-box h)] (if (and id (:draft @state)) (assoc-in h [:boxes id :data] (:draft @state)) h)))
+
+(defn points
+  "Where each track stands now: the sequence's keys at the time (or the pins, not following), a dragged pin first."
+  []
+  (let [{:keys [work time follow drag]} @state h (host-with-draft)
+        base (if follow
+               (t/pins-at work h time)
+               (into {} (for [{:keys [box line]} (t/tracks work h)] [box (t/resolve-point (t/nodes work line) (get-in h [:boxes box :pin]))])))]
+    (cond-> base drag (assoc (:box drag) (:point drag)))))
+
+;; ───── geometry ─────
+(def W 860) (def gx 150) (def gw 640) (def rail-x 822) (def top 40) (def row-h 112) (def gap 14)
+(defn x-of [t len] (+ gx (* gw (/ t len))))
+(defn t-of [x len] (max 0 (min len (js/Math.round (* len (/ (- x gx) gw))))))
+(defn row-y [i] (+ top (* i (+ row-h gap))))
+(def pad-top 26) (def pad-bot 10)
+(defn y-of [i h n] (+ (row-y i) row-h (- pad-bot) (- (* (- row-h pad-top pad-bot) (/ h (max 1 (dec n)))))))
+(defn h-of [i y n] (max 0 (min (dec n) (js/Math.round (* (dec n) (/ (- (+ (row-y i) row-h (- pad-bot)) y) (- row-h pad-top pad-bot)))))))
+
+;; ───── the tracks ─────
+(defn draw-tracks! []
+  (let [{:keys [work time sel]} @state h (host-with-draft) sq (current-seq) len (:length sq 16)
+        trs (t/tracks work h) pts (points)
+        H (+ top (* (count trs) (+ row-h gap)))
+        rows
+        (for [[i {:keys [box line ref]}] (map-indexed vector trs)
+              :let [ns (t/nodes work line) sp (t/spine ns) n (count sp)
+                    ks (get-in sq [:tracks box])
+                    cur (get pts box) {ch :h off :off} (t/height ns sp cur)]]
+          (str "<g class=\"track\" data-box=\"" (name box) "\" data-i=\"" i "\">"
+               "<rect class=\"track-bg" (when (= sel box) " sel") "\" x=\"" gx "\" y=\"" (row-y i) "\" width=\"" gw "\" height=\"" row-h "\" rx=\"4\"/>"
+               "<text x=\"" (+ gx 6) "\" y=\"" (+ (row-y i) 14) "\"><tspan font-weight=\"600\">" (esc (name box)) " · patch @" (esc ref) "</tspan>"
+               "<tspan class=\"soft\"> — " n " points, " (count ks) " keys</tspan></text>"
+               ;; the snapshots as levels
+               (apply str (for [{sh :h label :label} (t/snapshots ns sp) :let [y (y-of i sh n)]]
+                            (str "<line class=\"snap\" x1=\"" gx "\" x2=\"" (+ gx gw) "\" y1=\"" y "\" y2=\"" y "\"/>"
+                                 "<text class=\"soft\" x=\"" (- gx 4) "\" y=\"" (+ y 4) "\" text-anchor=\"end\">◆ " (esc label) "</text>")))
+               ;; the branches where they leave
+               (apply str (for [{bh :h seg :seg evs :events} (t/branches ns sp) :let [y (y-of i bh n)]]
+                            (str "<text class=\"soft\" x=\"" (+ gx 4) "\" y=\"" (- y 3) "\">⑂ " (esc seg) " (" evs ")</text>")))
+               ;; the curve and its keys
+               (apply str (for [[t0 t1 sh] (t/curve work line ks len)]
+                            (str "<line class=\"curve\" x1=\"" (x-of t0 len) "\" x2=\"" (x-of t1 len) "\" y1=\"" (y-of i sh n) "\" y2=\"" (y-of i sh n) "\"/>")))
+               (apply str (for [[a b] (partition 2 1 (t/curve work line ks len))]
+                            (str "<line class=\"curve\" x1=\"" (x-of (first b) len) "\" x2=\"" (x-of (first b) len) "\" y1=\"" (y-of i (nth a 2) n) "\" y2=\"" (y-of i (nth b 2) n) "\" stroke-dasharray=\"3 3\"/>")))
+               (apply str (for [[kt _ sh koff] (t/curve work line ks len)]
+                            (str "<circle class=\"key" (when koff " off") "\" data-box=\"" (name box) "\" data-t=\"" kt "\" cx=\"" (x-of kt len) "\" cy=\"" (y-of i sh n) "\" r=\"5.5\"/>")))
+               ;; the pin: its rail and its handle
+               "<line class=\"rail\" x1=\"" rail-x "\" x2=\"" rail-x "\" y1=\"" (+ (row-y i) pad-top) "\" y2=\"" (+ (row-y i) row-h (- pad-bot)) "\"/>"
+               "<circle class=\"knob\" data-box=\"" (name box) "\" cx=\"" rail-x "\" cy=\"" (y-of i ch n) "\" r=\"8\"" (when off " fill-opacity=\"0.5\"") "/>"
+               "<text class=\"soft\" x=\"" (- rail-x 14) "\" y=\"" (+ (row-y i) row-h 10) "\" text-anchor=\"end\">" (esc (pr-str cur)) "</text>"
+               "</g>"))
+        ruler (str "<rect class=\"ruler\" id=\"ruler\" x=\"" gx "\" y=\"6\" width=\"" gw "\" height=\"24\" rx=\"3\"/>"
+                   (apply str (for [k (range (inc len)) :let [x (x-of k len)]]
+                                (str "<line x1=\"" x "\" x2=\"" x "\" y1=\"" (if (zero? (mod k 4)) 14 22) "\" y2=\"30\" stroke=\"currentColor\" opacity=\"0.4\"/>"
+                                     (when (zero? (mod k 4)) (str "<text class=\"soft\" x=\"" (+ x 3) "\" y=\"22\">" k "</text>")))))
+                   "<line class=\"head\" x1=\"" (x-of time len) "\" x2=\"" (x-of time len) "\" y1=\"6\" y2=\"" (- H gap) "\"/>")]
+    (set! (.-innerHTML ($ "tracks")) (str ruler (apply str rows)))
+    (.setAttribute ($ "tracks") "viewBox" (str "0 0 " W " " (+ H 6)))
+    (set! (.-textContent ($ "time")) (str time))
+    (set! (.-textContent ($ "length")) (str len))))
+
+;; ───── the host patch, each line box drawing its line where it stands ─────
+(defn mini [p x y w h]
+  (let [bs (:boxes p)
+        xs (map :x (vals bs)) ys (map :y (vals bs))
+        x0 (if (seq xs) (apply min xs) 0) y0 (if (seq ys) (apply min ys) 0)
+        x1 (if (seq xs) (+ 60 (apply max xs)) 1) y1 (if (seq ys) (+ 20 (apply max ys)) 1)
+        sc (min (/ (- w 8) (max 1 (- x1 x0))) (/ (- h 8) (max 1 (- y1 y0))) 0.6)
+        at (fn [b] [(+ x 4 (* sc (- (:x b) x0))) (+ y 4 (* sc (- (:y b) y0)))])]
+    (str "<g class=\"mini\">"
+         (apply str (for [[a o b _] (:lines p) :let [ba (get bs a) bb (get bs b)] :when (and ba bb)
+                          :let [[ax ay] (at ba) [bx by] (at bb)]]
+                      (str "<line class=\"wire\" x1=\"" (+ ax 4) "\" y1=\"" (+ ay (* sc 18)) "\" x2=\"" (+ bx 4) "\" y2=\"" by "\"/>")))
+         (apply str (for [[id b] bs :let [[bx by] (at b)]]
+                      (str "<rect x=\"" bx "\" y=\"" by "\" width=\"" (* sc 90) "\" height=\"" (* sc 18) "\" rx=\"2\"/>"
+                           "<text x=\"" (+ bx 2) "\" y=\"" (+ by (* sc 13)) "\">" (esc (:text b)) "</text>")))
+         "</g>")))
+
+(defn box-size [b line?] (if line? [200 110] [90 22]))
+
+(defn draw-patch! []
+  (let [{:keys [work sel]} @state h (host-with-draft) pts (points)
+        lines (into {} (map (juxt :box :line)) (t/tracks work h))
+        bs (:boxes h)
+        port (fn [id k out?] (let [b (get bs id) [w hh] (box-size b (contains? lines id))] [(+ (:x b) 10 (* 40 k)) (if out? (+ (:y b) hh) (:y b))]))]
+    (set! (.-innerHTML ($ "patch"))
+          (str (apply str (for [[a o b i] (:lines h) :when (and (get bs a) (get bs b))
+                                :let [[ax ay] (port a o true) [bx by] (port b i false)]]
+                            (str "<line class=\"wire\" x1=\"" ax "\" y1=\"" ay "\" x2=\"" bx "\" y2=\"" by "\"/>")))
+               (apply str (for [[id b] (sort-by key bs) :let [line (get lines id) [w hh] (box-size b line)]]
+                            (str "<g class=\"pbox" (when (= sel id) " sel") "\" data-box=\"" (name id) "\">"
+                                 "<rect class=\"frame\" x=\"" (:x b) "\" y=\"" (:y b) "\" width=\"" w "\" height=\"" hh "\" rx=\"4\"/>"
+                                 "<text x=\"" (+ (:x b) 6) "\" y=\"" (+ (:y b) 15) "\">" (esc (:text b)) "</text>"
+                                 (when line
+                                   (let [ns (t/nodes work line) pt (get pts id)]
+                                     (str "<text class=\"soft\" x=\"" (+ (:x b) w -6) "\" y=\"" (+ (:y b) 15) "\" text-anchor=\"end\">" (esc (pr-str pt)) "</text>"
+                                          (mini (t/patch-at ns pt) (+ (:x b) 4) (+ (:y b) 20) (- w 8) (- hh 24)))))
+                                 "</g>")))))))
+
+(defn draw-log! []
+  (set! (.-innerHTML ($ "log")) (apply str (for [ev (:log @state)] (str "<li>" (esc (pr-str ev)) "</li>")))))
+
+(defn render! [] (draw-tracks!) (draw-patch!) (draw-log!))
+
+(defn seq-text
+  "A sequence as EDN, a track a line."
+  [sq]
+  (str "{:length " (:length sq) "\n :tracks {"
+       (str/join "\n          " (for [[b ks] (sort-by key (:tracks sq))] (str (pr-str b) " " (pr-str ks))))
+       "}}"))
+
+(defn show-seq! [] (set! (.-value ($ "edn")) (seq-text (t/sequence-of (host)))) (set! (.-textContent ($ "edn-note")) "Edit it: the tracks follow at once; Keep writes it to the host as one event."))
+
+;; ───── gestures ─────
+(defn svg-point [svg e]
+  (let [r (.getBoundingClientRect svg) vb (.-baseVal (.-viewBox svg))]
+    [(* (- (.-clientX e) (.-left r)) (/ (.-width vb) (.-width r))) (* (- (.-clientY e) (.-top r)) (/ (.-height vb) (.-height r)))]))
+
+(defn track-of [box] (let [work (:work @state) trs (t/tracks work (host-with-draft))]
+                       (first (keep-indexed (fn [i tr] (when (= (:box tr) box) (assoc tr :i i))) trs))))
+
+(defn point-at-height [line i y]
+  (let [ns (t/nodes (:work @state) line) sp (t/spine ns)] (nth sp (h-of i y (count sp)))))
+
+(defn set-time! [x] (swap! state assoc :time (t-of x (:length (current-seq) 16))) (render!))
+
+(defn keep-seq! [sq]
+  (host-event! [:data (t/sequence-box (host)) sq])
+  (swap! state assoc :draft nil) (show-seq!) (render!))
+
+(let [svg ($ "tracks")]
+  (.addEventListener svg "pointerdown"
+    (fn [e]
+      (let [tg (.-target e) cl (.getAttribute tg "class") [x y] (svg-point svg e)]
+        (cond
+          (= "ruler" (.-id tg)) (do (.setPointerCapture svg (.-pointerId e)) (swap! state assoc :scrub true) (set-time! x))
+          (and cl (str/includes? cl "knob"))
+          (let [box (keyword (.getAttribute tg "data-box")) tr (track-of box)]
+            (.setPointerCapture svg (.-pointerId e))
+            (swap! state assoc :drag {:box box :line (:line tr) :i (:i tr) :point (point-at-height (:line tr) (:i tr) y)} :sel box)
+            (render!))
+          (and cl (str/includes? cl "key") (.-altKey e))
+          (let [box (keyword (.getAttribute tg "data-box")) kt (js/parseFloat (.getAttribute tg "data-t"))]
+            (keep-seq! (t/remove-key (current-seq) box kt)))
+          :else (when-let [g (.closest tg "g.track")] (swap! state assoc :sel (keyword (.getAttribute g "data-box"))) (render!))))))
+  (.addEventListener svg "pointermove"
+    (fn [e]
+      (let [[x y] (svg-point svg e)]
+        (cond (:scrub @state) (set-time! x)
+              (:drag @state) (let [{:keys [line i]} (:drag @state)] (swap! state assoc-in [:drag :point] (point-at-height line i y)) (render!))))))
+  (.addEventListener svg "pointerup"
+    (fn [_]
+      (when-let [{:keys [box point]} (:drag @state)]
+        (swap! state assoc :drag nil :follow false)
+        (set! (.-checked ($ "follow")) false)
+        (host-event! [:pin box point])
+        (render!))
+      (swap! state assoc :scrub false)))
+  (.addEventListener svg "dblclick"
+    (fn [e]
+      (when-let [g (.closest (.-target e) "g.track")]
+        (let [[x y] (svg-point svg e) box (keyword (.getAttribute g "data-box")) tr (track-of box) sq (current-seq)]
+          (keep-seq! (t/set-key sq box (t-of x (:length sq 16)) (point-at-height (:line tr) (:i tr) y))))))))
+
+(.addEventListener ($ "patch") "click"
+  (fn [e] (when-let [g (.closest (.-target e) "g.pbox")] (swap! state assoc :sel (keyword (.getAttribute g "data-box"))) (render!))))
+
+(.addEventListener ($ "follow") "change" (fn [e] (swap! state assoc :follow (.. e -target -checked)) (render!)))
+
+(.addEventListener ($ "edn") "input"
+  (fn [_]
+    (let [v (try (edn/read-string (.-value ($ "edn"))) (catch :default _ ::bad))]
+      (if (and (map? v) (map? (:tracks v)))
+        (do (swap! state assoc :draft v) (set! (.-textContent ($ "edn-note")) "Not kept yet: the tracks show it; Keep writes it.") (render!))
+        (set! (.-textContent ($ "edn-note")) "Not a sequence: {:length n :tracks {box [[time point] …]}}")))))
+
+(.addEventListener ($ "keep") "click" (fn [_] (when-let [d (:draft @state)] (keep-seq! d))))
+
+(defonce player (atom nil))
+(.addEventListener ($ "play") "click"
+  (fn [_]
+    (if @player
+      (do (js/clearInterval @player) (reset! player nil) (set! (.-textContent ($ "play")) "▶ Play"))
+      (do (swap! state assoc :follow true) (set! (.-checked ($ "follow")) true)
+          (reset! player (js/setInterval (fn [] (swap! state update :time (fn [t] (mod (inc t) (:length (current-seq) 16)))) (render!)) 400))
+          (set! (.-textContent ($ "play")) "■ Stop")))))
+
+(show-seq!)
+(render!)
+(set! (.-textContent ($ "status")) (str (count (t/tracks (:work @state) (host))) " tracks"))
+
+;; for the page tests
+(set! (.-kairoticPage js/window)
+      #js {:state (fn [] (let [{:keys [time follow sel]} @state] #js {:time time :follow follow :sel (when sel (name sel))}))
+           :points (fn [] (pr-str (points)))
+           :log (fn [] (pr-str (:log @state)))
+           :sequence (fn [] (pr-str (current-seq)))})
+(set! (.-kairoticReady js/window) true)
+</script>
