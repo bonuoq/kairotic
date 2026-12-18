@@ -233,7 +233,10 @@ esa señal después —una señal usada en dos sitios—. `[:rec a b]` es el `a 
 ```
 
 **Patrones como datos.** Una caja que guarda una fuente la toma como su último argumento: un mapa para un `pbind` (y
-para cualquier caja de un paquete que aún no se ha cargado), un string para una caja de código (`script`, `pattern`).
+para cualquier caja de un paquete que aún no se ha cargado), un string para una caja de código (`pattern`). Un `script` lleva su función escrita como código,
+`[:script (fn [m] {:out [[0 (* 2 (:value m))]]})]`, y así la escribe también la pestaña Code (`(code :b3 (fn [m] …))`):
+sus números se pueden arrastrar con ⌥ aquí y en su ventana de código, y suenan mientras se mueven. Un string sigue
+valiendo.
 Los generadores de `@kairotic/patterns` se escriben en el código en vivo como en un pbind —`#pat/shuffle`, `#pat/euclid`,
 `#pat/necklace`…—, leídos como valores que se escriben tal como estaban. Un `player` toma un patrón anidado en él por su
 entrada derecha, y deja los Hz y los ids de voz juntos, para un `synth~` o un `faust~` polifónico (un `keyboard` también):
@@ -813,7 +816,7 @@ pregunta: *Present the selection* las pone en ella donde están en el patch (un 
 | doble clic en cualquier otra caja | su texto, con el menú de clases, para cambiar su clase |
 | clic en el `@nombre` de una caja · ⌘/Ctrl+↓ | entra en su línea (o en un patch incrustado, con ⌘/Ctrl+↓) |
 | Esc · ⌘/Ctrl+↑ | sube un nivel (Esc primero deselecciona) |
-| ⌥ pulsado · ⌥+arrastrar un número | marca lo que se puede arrastrar · cambia el número, y se oye mientras se mueve |
+| ⌥ pulsado · ⌥+arrastrar un número | marca lo que se puede arrastrar · cambia el número, y se oye mientras se mueve (un fantasma, que se fija al soltar), en una caja, su inspector, la vista Live y la ventana de código |
 | ⌘/Ctrl+arrastrar desde un outlet al papel | el campo de una caja nueva, conectada desde él |
 | Supr / Retroceso | borra las cajas o la línea seleccionadas |
 | ⌘/Ctrl+C · X · V · D | copiar · cortar · pegar (donde está el puntero) · duplicar las cajas seleccionadas |

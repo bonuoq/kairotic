@@ -504,7 +504,7 @@
 ;; ───── dragging a number of a box (#650, Bret Victor's scrubbable numbers) ─────
 ;; In its inspector (by the name of the number, or ⌥ on its field) or with ⌥ on the number written in the box:
 ;; dragging to the right raises it, to the left lowers it, by its last decimal (⇧: one more decimal). While it
-;; is dragged the box sounds with the new value (a preview, text-preview); releasing writes it, one event.
+;; is dragged the box sounds with the new value (a ghost, preview!); releasing keeps it, one event.
 
 (defn decimals [s] (let [i (.indexOf s ".")] (if (neg? i) 0 (- (count s) i 1))))
 
@@ -544,17 +544,14 @@
       (when field (set! (.-value field) s))
       (when (not= t text)
         (swap! ui assoc-in [:argdrag :text] t)
-        (reset! text-preview {:path path :texts {id t}})
-        (eng/forget! (fid id))
-        (render-scene (current))))))
+        (preview! {:path path :texts {id t} :why (str "a number of " id ", dragged")})))))
 
 (defn end-arg-drag! []
   (when-let [{:keys [id text0 text]} (:argdrag @ui)]
-    (reset! text-preview nil)
     (swap! ui assoc :argdrag nil)
     (if (not= text text0)
-      (gesture! (str "(text! " id " " (pr-str text) ")"))
-      (render-scene (current)))
+      (gesture! (str "(keep! " id ")"))
+      (discard! id))
     (render-inspector!)))
 
 ;; ⌥ held (and not in presentation): the numbers that can be dragged are marked, on the boxes and in the inspector

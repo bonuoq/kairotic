@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- **One ghost for every preview (#650).** What a box would be, seen and heard before it is written, is one thing
+  in the app: `(preview! {:texts {:b3 "osc~ 230"} :sources {:b4 "(fn …)"} :data {:b2 tree} :why "…"})` shows it
+  without touching the history, `(keep! :b3)` writes it as one event, as the box's own gestures would (`(keep!)`:
+  every ghost), and `(discard! :b3)` forgets it; `(preview)` says what it is and why. `keep!` is the one that
+  already kept what a canvas, freqt or score shows: a box with a ghost keeps its ghost. Dragging a number (in a
+  box, its inspector, the Live view) is a ghost kept when it is let go; a new text forgets what the box held while
+  it sounded, a new source keeps its state.
+- **A script's function is written as code, not as a string (#650). Behaviour change, decided by Llorenç:** the
+  Code tab writes `(code :b3 (fn [m] …))` and Live code takes `[:script (fn [m] …)]`, comments and line breaks kept
+  (the box still keeps its source as text; a string is still read). So its numbers are ⌥+dragged like any other,
+  in the Live view and in the code window `{ }` of the box, which now has ⌥+drag too: the box sounds with the code
+  while it moves, and it is applied when let go. Faust code stays a string. Works keep their scripts as they were:
+  they are written as code the next time they are shown.
+
 - **Study 87 · synth: the inside of a `faust~ @name` box, first step (#115, #650).** Its patch of Faust's elements,
   its code and its sound in three linked views: a box selected marks its definition in the code and draws what
   leaves it (rendered offline from the patch cut there), and the cursor in a definition selects its box. A number
