@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Study 82 · Cante: the eight doubtful finals, fixed by ear** (#617). The 8 cantes of cante2midi whose four
+  readings of the final disagree now have it set by Llorenç's ear in `cante.edn` (`:fix`): 01 Gabriel Moreno C,
+  02 Bernardo el de los Lobitos F#, 06 el Sordera D, 10 Camarón F, 13 el Turronero B, 14 Fernando Terremoto C#,
+  16 Manuel Soto B, 20 Camarón C#. The page marks a final fixed by ear with ♪ (no longer ?), and `cards.mjs` says
+  how many are fixed and how many are left to decide.
+
 - **Instructions for AI assistants (`AGENTS.md`, `CLAUDE.md`).** Whoever contributes with Claude Code or another
   assistant now finds at the root what the project asks of it: how Kairotic is built, the repository's rules, the
   sign-off (the person is the author; the assistant is `Assisted-by`), the design principles of #650, and that

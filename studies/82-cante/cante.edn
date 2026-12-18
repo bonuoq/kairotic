@@ -22,7 +22,15 @@
  :final {:from :last
          :min-dur 0.8
          :octave :longest
-         :fix {}}
+         ;; by Llorenç's ear (18 Dec 2026), the 8 cantes whose four readings disagree:
+         :fix {"1" "C"      ; Gabriel Moreno
+               "2" "F#"     ; Bernardo el de los Lobitos
+               "6" "D"      ; el Sordera
+               "10" "F"     ; Camarón
+               "13" "B"     ; el Turronero
+               "14" "C#"    ; Fernando Terremoto
+               "16" "B"     ; Manuel Soto
+               "20" "C#"}}  ; Camarón
 
  ;; the names of the heights above the final, read in the mode of E (E = 1): F is b2, G b3, G# 3
  :degrees ["1" "b2" "2" "b3" "3" "4" "#4" "5" "b6" "6" "b7" "7"]
