@@ -20,6 +20,7 @@ import { helplayout } from "./helplayout.mjs";
 import { recipe } from "./recipe.mjs";
 import { numinput } from "./numinput.mjs";
 import { suggest } from "./suggest.mjs";
+import { argdrag } from "./argdrag.mjs";
 import { presets } from "./presets.mjs";
 import { present, presetsTutorial, oneTwoTreeTutorial, patternsTutorial } from "./present.mjs";
 import { audioin } from "./audioin.mjs";
@@ -118,6 +119,7 @@ const appSuites = [
   ["recipe", recipe, "the recipe tests ran"],
   ["numinput", numinput, "the number input tests ran"],
   ["suggest", suggest, "the box suggestion tests ran"],
+  ["argdrag", argdrag, "the number drag tests ran"],
   ["presets", presets, "the presets tests ran"],
   ["present", present, "the present tests ran"],
   ["layout", layout, "the layout tests ran"],

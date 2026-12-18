@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: MPL-2.0
+// Dragging the numbers of a box (#650, Bret Victor's scrubbable numbers): in its inspector (⌘/Ctrl+click), by
+// the name of the number, and with ⌥ on the number written in the box. While it is dragged the box has the new
+// value (a preview the history does not keep); releasing writes it, one event. ⌥ held marks what can be dragged.
+// In the app already loaded by tests/browser.mjs with a local work open. check(label, ok, detail).
+import { cljs } from "./gestures.mjs";
+
+const text = (page, id) => cljs(page, `(:text (get-in (current) [:boxes ${id}]))`);
+const events = (page) => cljs(page, "(count (:events (node (first (:pos @world)))))").then(Number);
+const centre = (page, sel) => page.evaluate((sel) => {
+  const el = document.querySelector(sel);
+  if (!el) return null;
+  el.scrollIntoView({ block: "center", inline: "center" });
+  const r = el.getBoundingClientRect();
+  return [r.x + r.width / 2, r.y + r.height / 2];
+}, sel);
+
+export async function argdrag(page, check) {
+  if ((await cljs(page, "(:mode @hist)")) !== ":local") { check("a local work is open for the drag tests", false); return; }
+
+  check("the numbers written after the class, with where they are",
+    (await cljs(page, '(mapv :s (number-spans "line 0 -2.5 x .5"))')) === '["0" "-2.5" ".5"]');
+  check("a step of the last decimal every 4 pixels, one more decimal with ⇧",
+    (await cljs(page, '[(dragged-number "220" 40 false) (dragged-number "0.5" -8 false) (dragged-number "220" 4 true)]'))
+      === '["230" "0.3" "220.1"]');
+
+  await cljs(page, '(box :b950 "osc~ 220" 9000 600) (box :b951 "metro 500" 9000 700)');
+  await page.waitForFunction(() => document.querySelector('#scene .box[data-box="b951"] rect.body'), null, { timeout: 5000 }).catch(() => {});
+
+  // the inspector
+  const at = await centre(page, '#scene .box[data-box="b950"] rect.body');
+  await page.keyboard.down("Control"); await page.mouse.click(at[0], at[1]); await page.keyboard.up("Control");
+  await page.waitForSelector("#inspector", { timeout: 2000 }).catch(() => {});
+  check("⌘/Ctrl+click: the inspector names each number by the usage of its class",
+    await page.evaluate(() => document.querySelector('#inspector label.insp-num[data-tok="0"] .insp-drag')?.textContent === "hz"));
+  check("... and keeps the whole text", await page.evaluate(() => document.querySelector("#inspector .insp-text")?.value === "osc~ 220"));
+  const h = await centre(page, "#inspector .insp-drag");
+  const e0 = await events(page);
+  await page.mouse.move(h[0], h[1]); await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(h[0] + i * 4, h[1]);
+  check("dragging the name of a number changes the box while it moves", (await text(page, ":b950")) === '"osc~ 230"', await text(page, ":b950"));
+  check("... as a preview, not yet in the history", (await events(page)) === e0);
+  check("... its field shows the value", await page.evaluate(() => document.querySelector('#inspector input[data-tok="0"]')?.value === "230"));
+  await page.mouse.up();
+  check("releasing writes it, one event", (await events(page)) === e0 + 1 && (await text(page, ":b950")) === '"osc~ 230"');
+  check("... and the preview is gone", (await cljs(page, "@text-preview")) === "nil");
+  await page.fill('#inspector input[data-tok="0"]', "440");
+  await page.press('#inspector input[data-tok="0"]', "Enter");
+  check("a number typed in its field rewrites the box", (await text(page, ":b950")) === '"osc~ 440"', await text(page, ":b950"));
+  await page.keyboard.press("Escape");
+
+  // ⌥ on the box
+  await page.keyboard.down("Alt");
+  check("⌥ held marks the numbers that can be dragged", await page.evaluate(() =>
+    document.body.classList.contains("alt-held") && document.querySelector('#scene .box[data-box="b951"] tspan.num')?.textContent === "500"));
+  const n = await centre(page, '#scene .box[data-box="b951"] tspan.num');
+  const x0 = await cljs(page, "(get-in (current) [:boxes :b951 :x])");
+  const e1 = await events(page);
+  await page.mouse.move(n[0], n[1]); await page.mouse.down();
+  for (let i = 1; i <= 5; i++) await page.mouse.move(n[0] - i * 8, n[1]);
+  await page.mouse.up();
+  await page.keyboard.up("Alt");
+  check("⌥+drag on a number of the box changes it, one event", (await text(page, ":b951")) === '"metro 490"' && (await events(page)) === e1 + 1,
+    await text(page, ":b951"));
+  check("... without moving the box", (await cljs(page, "(get-in (current) [:boxes :b951 :x])")) === x0);
+  check("releasing ⌥ takes the marks away", await page.evaluate(() => !document.body.classList.contains("alt-held")));
+
+  await cljs(page, "(delete :b950 :b951)");
+}

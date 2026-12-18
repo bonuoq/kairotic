@@ -492,6 +492,83 @@
     (when-not was-on (transport-info!) (js/requestAnimationFrame (fn [_] (live!))))
     (render-overlay!)))
 
+;; ───── dragging a number of a box (#650, Bret Victor's scrubbable numbers) ─────
+;; In its inspector (by the name of the number, or ⌥ on its field) or with ⌥ on the number written in the box:
+;; dragging to the right raises it, to the left lowers it, by its last decimal (⇧: one more decimal). While it
+;; is dragged the box sounds with the new value (a preview, text-preview); releasing writes it, one event.
+
+(defn decimals [s] (let [i (.indexOf s ".")] (if (neg? i) 0 (- (count s) i 1))))
+
+(defn dragged-number
+  "The number written as s, moved dx pixels: a step of its last decimal every 4 pixels (fine: one more decimal)."
+  [s dx fine?]
+  (let [d (+ (decimals s) (if fine? 1 0))
+        v (+ (js/parseFloat s) (* (js/Math.round (/ dx 4)) (js/Math.pow 10 (- d))))]
+    (.toFixed v d)))
+
+(defn arg-drag-text
+  "The text of the box with the dragged number written as s."
+  [{:keys [text0 what d]} s]
+  (case (first what)
+    :tok (let [{:keys [start end]} (get (number-spans text0) (second what))]
+           (if start (str (subs text0 0 start) s (subs text0 end)) text0))
+    :arg (comp/args-text d (klass text0) (assoc (comp/args-for d text0) (second what) (js/parseFloat s)))))
+
+(defn start-arg-drag!
+  "Starts dragging a number of box id: what is [:tok i] (the i-th number of its text) or [:arg a] (a declared
+   argument); field, if any, shows the value while it moves."
+  [e id what field]
+  (when-let [b (get-in (current) [:boxes id])]
+    (let [d (box-def b)
+          s0 (case (first what)
+               :tok (:s (get (number-spans (:text b)) (second what)))
+               :arg (let [v (get (comp/args-for d (:text b)) (second what))] (when (number? v) (cv/fmt v))))]
+      (when s0
+        (when field (.blur field))
+        (swap! ui assoc :argdrag {:id id :path (cmd-path) :text0 (:text b) :what what :d d :s0 s0
+                                  :x0 (.-clientX e) :field field :text (:text b)})))))
+
+(defn move-arg-drag! [e]
+  (when-let [{:keys [id path s0 x0 field text] :as st} (:argdrag @ui)]
+    (let [s (dragged-number s0 (- (.-clientX e) x0) (.-shiftKey e))
+          t (arg-drag-text st s)]
+      (when field (set! (.-value field) s))
+      (when (not= t text)
+        (swap! ui assoc-in [:argdrag :text] t)
+        (reset! text-preview {:path path :id id :text t})
+        (eng/forget! (fid id))
+        (render-scene (current))))))
+
+(defn end-arg-drag! []
+  (when-let [{:keys [id text0 text]} (:argdrag @ui)]
+    (reset! text-preview nil)
+    (swap! ui assoc :argdrag nil)
+    (if (not= text text0)
+      (gesture! (str "(text! " id " " (pr-str text) ")"))
+      (render-scene (current)))
+    (render-inspector!)))
+
+;; ⌥ held (and not in presentation): the numbers that can be dragged are marked, on the boxes and in the inspector
+(defn alt-held! [on] (.toggle (.-classList js/document.body) "alt-held" (boolean (and on (not @pres-mode)))))
+(.addEventListener js/window "keydown" (fn [e] (when (= (.-key e) "Alt") (alt-held! true))))
+(.addEventListener js/window "keyup" (fn [e] (when (= (.-key e) "Alt") (alt-held! false))))
+(.addEventListener js/window "blur" (fn [_] (alt-held! false)))
+(.addEventListener js/window "pointermove" (fn [e] (alt-held! (.-altKey e)) (when (:argdrag @ui) (move-arg-drag! e))))
+(.addEventListener js/window "pointerup" (fn [_] (when (:argdrag @ui) (end-arg-drag!))))
+
+(defn number-under
+  "The index of the number written in the box's text under the pointer (⌥+drag on a box), or nil."
+  [e b]
+  (when-let [t (some (fn [t] (when (= (.-textContent t) (str (:text b))) t))
+                     (some-> (.-target e) (.closest ".box") (.querySelectorAll ":scope > text") array-seq))]
+    (do
+      (let [m (.getScreenCTM t)
+            pt (when m (.matrixTransform (js/DOMPoint. (.-clientX e) (.-clientY e)) (.inverse m)))
+            i (when pt (.getCharNumAtPosition t pt))]
+        (when (and i (not (neg? i)))
+          (some (fn [[k {:keys [start end]}]] (when (<= start i (dec end)) k))
+                (map-indexed vector (number-spans (:text b)))))))))
+
 (defn send-flat-quiet! [f v]
   (let [was-on (eng/running?)]
     (inject-local! f 0 v)
@@ -1039,6 +1116,14 @@
                                         :t0 t0 :f0 f0 :click-t (cv/x->t g lx) :raw [[lx ly]] :pts nil :moved false}))
               :score (score-click! e id b x y)
               nil)))
+
+        ;; ⌥+drag on a number written in a box: the number changes, the box sounds with it (#650)
+        (and (.-altKey e) (not (locked?)) (closest e ".box")
+             (some? (number-under e (get-in (current) [:boxes (keyword (.. (closest e ".box") -dataset -box))]))))
+        (let [id (keyword (.. (closest e ".box") -dataset -box))]
+          (.preventDefault e)
+          (swap! ui assoc :drag nil)
+          (start-arg-drag! e id [:tok (number-under e (get-in (current) [:boxes id]))] nil))
 
         (closest e ".box")
         (let [el (closest e ".box") id (keyword (.. el -dataset -box)) b (some-> (get-in (current) [:boxes id]) view-box)]

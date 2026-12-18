@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **The numbers of a box can be dragged, and it sounds while they move (#650).** In the inspector (⌘/Ctrl+click)
+  each number has its name (from the usage of its class, or its declared argument): dragging the name right or
+  left raises or lowers it by its last decimal (⇧: one more decimal), and ⌥ drags its field too. On the patch,
+  ⌥+drag on a number written in a box does the same without opening anything. While it moves, the box already has
+  the new value (a preview the history does not keep); releasing writes it, one event. Holding ⌥ marks every
+  number that can be dragged, on the boxes and in the inspector. In presentation ⌥+drag still moves a box, and
+  inside a canvas or a score ⌥ keeps its meaning (freehand, out of the measures).
+
 - **A double-click on a box opens it again in the field where boxes are written, with the menu of classes.** It
   was meant to, but the first click redraws the box and the browser's double-click never reached it. Now the second
   press opens the field with the box's text selected and the menu already showing what its class takes; typing
