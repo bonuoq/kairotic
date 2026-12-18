@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Instructions for AI assistants (`AGENTS.md`, `CLAUDE.md`).** Whoever contributes with Claude Code or another
+  assistant now finds at the root what the project asks of it: how Kairotic is built, the repository's rules, the
+  sign-off (the person is the author; the assistant is `Assisted-by`), the design principles of #650, and that
+  matters of taste or direction are the person's to decide. In Spanish in `AGENTS.es.md`; CONTRIBUTING links them.
+
 - **The database is renewed, and the history of your works is shared only if you say so (#382, #172).** The
   page now writes its works at paths of their own (`rooms-v2/<id>`, `data/users/<uid>/v2/works/<id>`), the same
   in GUN and inside claude.ai, and every work and history segment carries `:schema 2`, so that the next change of

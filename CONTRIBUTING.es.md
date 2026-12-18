@@ -159,6 +159,11 @@ La [comprobación del DCO](.github/workflows/dco.yml) se ejecuta en cada pull re
 sin firma, con una firma que no es la de su autor, o cuyo autor es un asistente de IA. Como cualquier
 comprobación de DCO, lee lo que los commits dicen de sí mismos: la certificación es tuya.
 
+**Instrucciones para el asistente.** [AGENTS.md](AGENTS.md) recoge lo que pedimos a un asistente de IA que trabaja
+en Kairotic: cómo está hecho el repositorio, sus reglas, cómo diseñamos, y que las cuestiones de gusto
+o de rumbo las decides tú. Claude Code lo lee desde [CLAUDE.md](CLAUDE.md); los demás asistentes leen `AGENTS.md`
+directamente. Tienes la traducción en [AGENTS.es.md](AGENTS.es.md).
+
 ## Licencia
 
 Al contribuir aceptas que tu contribución se licencie como el resto del proyecto: el código con la
