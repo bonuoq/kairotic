@@ -1,0 +1,109 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 87 · synth · kernel tests</title>
+<pre id="out">Running…</pre>
+<script type="module">
+// The editor's kernel (../kairotic/editor.mjs) on the examples' code as the patch writes it: every box found by its
+// definition and back; the numbers that can be dragged (not a control's); a drag's code with the hidden slider, and
+// what is kept on letting go; a probe's patch; the sound key that ignores the layout; and, compiled by faustwasm and
+// rendered offline, a probe that hears what leaves one box and a drag's slider that moves the sound.
+import * as E from "../kairotic/editor.mjs";
+import { toGraph } from "../kairotic/parse.mjs";
+import { toFaust } from "../kairotic/graph.mjs";
+import { renderer } from "../kairotic/render.mjs";
+import { EXAMPLES } from "../kairotic/examples.mjs";
+
+const results = [], notes = [];
+const is = (what, ok) => results.push([what, !!ok]);
+const out = document.getElementById("out");
+try {
+  // every box of the examples' patches has its definition in the code the patch writes, and the cursor finds it back
+  let boxes = 0, found = 0, back = 0;
+  for (const ex of EXAMPLES.filter((e) => e.key !== "reverb")) {
+    const g = toGraph(ex.code), c = toFaust(g);
+    for (const b of g.boxes.filter((x) => x.type !== "in" && x.type !== "out" && x.type !== "'")) {
+      boxes++;
+      const d = E.definitionOf(c, b.name);
+      if (d && c.slice(d.at, d.end).startsWith(b.name)) found++;
+      if (d && E.nameAt(c, d.at + b.name.length + 2) === b.name) back++;
+    }
+  }
+  is(`each box's definition found in the code (${found} / ${boxes})`, found === boxes && boxes > 40);
+  is(`the cursor in a definition finds its box (${back} / ${boxes})`, back === boxes);
+  const fm = toFaust(toGraph(EXAMPLES.find((e) => e.key === "fm").code));
+  is("process is a definition too, the widest: the cursor between definitions is in process", E.nameAt(fm, fm.indexOf("with")) === "process");
+  is("import and the layout comment are no definitions", !E.definitions(fm).some((d) => d.name === "import") && E.nameAt(fm, fm.indexOf("//@")) === null);
+
+  // numbers: a control's are not draggable
+  const ns = E.numbers(fm);
+  is("the numbers that can be dragged: only 0.2 in the FM (the sliders' own numbers move on the slider)", ns.length === 1 && ns[0].v === 0.2);
+  is("numberAt finds it under the cursor", E.numberAt(fm, ns[0].at + 1).v === 0.2 && E.numberAt(fm, 0) === null);
+
+  // drag scales
+  const s440 = E.dragScale(440), s2 = E.dragScale(2), s0 = E.dragScale(0), sn = E.dragScale(-0.5);
+  is("440 dragged 120 px right is 880, 120 px left 220; its slider reaches 6.875 … 28160", Math.abs(s440.at(120) - 880) < 1e-9 && Math.abs(s440.at(-120) - 220) < 1e-9 && s440.lo === 440 / 64 && s440.hi === 440 * 64);
+  is("a small whole number moves by 1 every 8 px", s2.at(16) === 4 && s2.at(-8) === 1 && s2.int);
+  is("0 moves by hundredths; −0.5 grows towards 0 to the right", s0.at(25) === 0.25 && sn.at(120) === -0.25 && sn.at(-120) === -1);
+
+  // a drag's code and what is kept
+  const tok = ns[0], live = E.withDrag(fm, tok);
+  is("a drag's code has the number as the hidden slider", live.includes('hslider("__drag", 0.2, ') && !live.includes("* 0.2)"));
+  is("letting go writes the number, and nothing else changes", E.setNumber(fm, tok, 0.35) === fm.replace("* 0.2)", "* 0.35)"));
+  is("numbers kept to 4 significant digits; whole ones as they are", E.fmtNum(0.123456) === "0.1235" && E.fmtNum(880) === "880");
+  const g = toGraph(EXAMPLES.find((e) => e.key === "filtered").code), lp = g.boxes.find((b) => b.type === "fi.lowpass");
+  const mul = g.boxes.find((b) => b.type === "*" && typeof b.args[0] === "number");
+  const ad = E.argDrag(g, mul.id, 0);
+  is("a box's number dragged: its code with the slider, the patch itself unchanged", ad.code.includes('hslider("__drag", 0.3') && mul.args[0] === 0.3);
+  is("…and kept: the box with the new number", ad.keep(0.6).boxes.find((b) => b.id === mul.id).args[0] === 0.6);
+  is("a box's argument that is not a number cannot be dragged", E.argDrag(g, g.boxes.find((b) => b.type === "hslider").id, 0) === null);
+
+  // a probe's patch
+  const pg = E.probeGraph(g, [lp.id, 0]);
+  is("a probe: one output, from the outlet probed; the patch itself unchanged",
+     pg.boxes.filter((b) => b.type === "out").length === 1 && pg.wires.some((w) => w.from[0] === lp.id && w.to[0] === "probe") &&
+     g.boxes.filter((b) => b.type === "out").length === 1 && !g.wires.some((w) => w.to[0] === "probe"));
+
+  // the sound key
+  const moved = toGraph(fm); moved.boxes[0].x += 40;
+  is("moving a box changes the code (its layout comment) but not what it sounds like", toFaust(moved) !== fm && E.soundKey(toFaust(moved)) === E.soundKey(fm));
+
+  // the signal drawn
+  const sine = Float32Array.from({ length: 4096 }, (_, i) => Math.sin(2 * Math.PI * 1000 * i / 44100));
+  const db = E.spectrum(sine), peak = db.indexOf(Math.max(...db));
+  is(`a 1 kHz sine's spectrum peaks at bin ${peak} (${(peak * 44100 / 2048).toFixed(0)} Hz)`, Math.abs(peak * 44100 / 2048 - 1000) < 30);
+  const env = E.envelope(sine, 8);
+  is("its envelope: 8 columns from −1 to 1", env.length === 8 && env.every(([lo, hi]) => lo < -0.99 && hi > 0.99));
+
+  // compiled: a probe hears what leaves one box; a drag's slider moves the sound
+  const F = await import("https://cdn.jsdelivr.net/npm/@grame/faustwasm@0.18.5/dist/esm-bundle/index.js");
+  const mod = await F.instantiateFaustModule(), compiler = new F.FaustCompiler(new F.LibFaust(mod));
+  const compile = async (c) => {
+    const gen = new F.FaustMonoDspGenerator(), t0 = performance.now();
+    if (!(await gen.compile(compiler, "t" + Math.random().toString(36).slice(2, 7), c, "-ftz 2"))) throw new Error("did not compile");
+    const json = JSON.parse(gen.factory.json);
+    return { json, ms: performance.now() - t0, render: renderer(gen.factory.module || gen.factory.code, json) };
+  };
+  const rms = (y) => Math.sqrt(y.reduce((s, v) => s + v * v, 0) / y.length);
+  const syn = toGraph(EXAMPLES.find((e) => e.key === "synth").code), synCode = toFaust(syn);
+  const whole = await compile(synCode);
+  notes.push(`compiling Study 30's synth (35 boxes): ${Math.round(whole.ms)} ms`);
+  const src = syn.boxes.find((b) => b.name === "src"), cut = await compile(toFaust(E.probeGraph(syn, [src.id, 0])));
+  notes.push(`compiling it cut at src: ${Math.round(cut.ms)} ms`);
+  const yWhole = whole.render({}, { dur: 0.5, gate: 0.3 }), ySrc = cut.render({}, { dur: 0.5, gate: 0.3 });
+  is(`the probe at src hears the oscillators before the filter and the envelope: louder (${rms(ySrc).toFixed(3)} against ${rms(yWhole).toFixed(3)})`, rms(ySrc) > 2 * rms(yWhole));
+  const fil = toGraph(EXAMPLES.find((e) => e.key === "filtered").code), m = fil.boxes.find((b) => b.type === "*" && typeof b.args[0] === "number");
+  const dragged = await compile(E.argDrag(fil, m.id, 0).code);
+  const ctl = (() => { const w = (xs) => xs.flatMap((i) => (i.items ? w(i.items) : [i])); return w(dragged.json.ui); })().find((i) => i.label === "__drag");
+  is("the drag's code compiles with its hidden slider", !!ctl);
+  const a = rms(dragged.render({ __drag: 0.3 }, { dur: 0.3 })), b = rms(dragged.render({ __drag: 0.6 }, { dur: 0.3 }));
+  is(`moving the hidden slider from 0.3 to 0.6 doubles the level (${a.toFixed(3)} → ${b.toFixed(3)}) without compiling again`, Math.abs(b / a - 2) < 0.05);
+  notes.push(`compiling the filtered noise with a hidden slider: ${Math.round(dragged.ms)} ms`);
+} catch (e) {
+  is("error: " + (e.message || e), false);
+}
+const bad = results.filter((x) => !x[1]);
+window.kairoticResults = { total: results.length, failed: bad.map((x) => x[0]), notes };
+out.textContent = `${results.length - bad.length} / ${results.length} passed\n\n` + results.map(([w, ok]) => (ok ? "  ok   " : "  FAIL ") + w).join("\n") +
+  "\n\n" + notes.map((s) => "  · " + s).join("\n");
+</script>

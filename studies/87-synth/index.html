@@ -1,0 +1,729 @@
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Kairotic Study 87 · Synth</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500&display=swap">
+<style>
+/* Layout: Kairotic header; a toolbar (examples, play); what the inside of a `faust~ @name` box would show: its patch
+   of Faust's own elements, its code and its sound, side by side and linked; then its parameters, and how it works. */
+:root {
+  --paper: #eef1f4; --sheet: #f8f9fb; --grid: #d9dfe6; --ink: #1b2430; --ink-soft: #5a6676;
+  --rule: #c3ccd6; --box: #ffffff; --accent: #2f55d4; --accent-soft: rgba(47, 85, 212, 0.12);
+  --kairos: #b4472e; --kairos-soft: rgba(180, 71, 46, 0.1); --error: #b42318; --ok: #2e7d4f;
+  --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --f-head: "IBM Plex Sans Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --f-code: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #12161c; --sheet: #171c23; --grid: #2a323d; --ink: #e3e8ee; --ink-soft: #95a1b0;
+    --rule: #333c48; --box: #1e252e; --accent: #7d9bff; --accent-soft: rgba(125, 155, 255, 0.16);
+    --kairos: #e58a6f; --kairos-soft: rgba(229, 138, 111, 0.14); --error: #ff8a80; --ok: #7fd1a0; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #12161c; --sheet: #171c23; --grid: #2a323d; --ink: #e3e8ee; --ink-soft: #95a1b0;
+  --rule: #333c48; --box: #1e252e; --accent: #7d9bff; --accent-soft: rgba(125, 155, 255, 0.16);
+  --kairos: #e58a6f; --kairos-soft: rgba(229, 138, 111, 0.14); --error: #ff8a80; --ok: #7fd1a0; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink); font-family: var(--f-ui); font-size: 14px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 14px 28px;
+}
+main { max-width: 1480px; margin: 0 auto; display: grid; gap: 14px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+header h1 { margin: 0; font-family: var(--f-head); font-weight: 600; font-size: 20px; letter-spacing: 0.01em; }
+header .sub { color: var(--ink-soft); font-size: 13px; }
+header .status { margin-left: auto; font-family: var(--f-code); font-size: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+header .status.bad { color: var(--error); }
+button.act { border: 1px solid var(--rule); background: var(--box); color: var(--ink); font: 500 13px var(--f-ui); padding: 6px 11px; border-radius: 6px; cursor: pointer; }
+button.act:hover { border-color: var(--accent); }
+button.act.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+:root[data-theme="dark"] button.act.primary { color: #0e1420; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) button.act.primary { color: #0e1420; } }
+button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+select { font: 13px var(--f-ui); color: var(--ink); background: var(--box); border: 1px solid var(--rule); border-radius: 6px; padding: 5px 6px; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.toolbar .note { flex: 1 1 280px; color: var(--ink-soft); font-size: 13px; }
+.panel { background: var(--box); border: 1px solid var(--rule); border-radius: 6px; padding: 10px 12px 12px; display: grid; gap: 8px; min-width: 0; align-content: start; }
+.panel h2 { margin: 0; font: 600 13px var(--f-head); letter-spacing: 0.04em; text-transform: uppercase; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.panel h2 span { font: 400 12px var(--f-ui); color: var(--ink-soft); letter-spacing: 0; text-transform: none; }
+/* the three views of one faust~ */
+.views { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.8fr); gap: 14px; }
+@media (max-width: 1100px) { .views { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .views .sound { grid-column: 1 / -1; } }
+@media (max-width: 720px) { .views { grid-template-columns: minmax(0, 1fr); } }
+.canvas { position: relative; height: 500px; overflow: auto; background: var(--sheet); border: 1px solid var(--grid); border-radius: 4px; touch-action: none; outline: none; }
+.canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.canvas.stale svg { opacity: 0.35; }
+.canvas svg { display: block; }
+.b rect.body { fill: var(--box); stroke: var(--rule); stroke-width: 1; }
+.b.io rect.body { stroke: var(--accent); stroke-width: 1.5; }
+.b.ui rect.body { fill: var(--kairos-soft); stroke: var(--kairos); }
+.b.mem rect.body { fill: var(--accent-soft); stroke: var(--accent); }
+.b.code rect.body { stroke-dasharray: 4 3; stroke: var(--ink-soft); }
+.b.sel rect.body { stroke: var(--accent); stroke-width: 2; fill: color-mix(in srgb, var(--accent) 12%, var(--box)); }
+.b text { font: 12px var(--f-code); fill: var(--ink); pointer-events: none; dominant-baseline: central; }
+.b .port { fill: var(--ink-soft); stroke: none; }
+.b .port.out { fill: var(--ink); }
+.b { cursor: grab; }
+/* ⌥ held: what can be dragged, marked */
+.alt .b.drag rect.body { stroke: var(--kairos); stroke-width: 1.5; }
+.alt .b.drag { cursor: ew-resize; }
+.b rect.numhit { fill: transparent; }
+.alt .b rect.numhit { fill: var(--kairos-soft); stroke: var(--kairos); stroke-width: 0.8; }
+.wire { fill: none; stroke: var(--ink-soft); stroke-width: 1.4; }
+.wire.loop { stroke: var(--accent); stroke-dasharray: 5 3; }
+.wire.sel { stroke: var(--accent); stroke-width: 2.4; }
+.wire.probed { stroke: var(--kairos); stroke-dasharray: 2 3; stroke-width: 2; }
+.wire-hit { fill: none; stroke: transparent; stroke-width: 10; cursor: pointer; }
+.temp { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.probe rect { fill: var(--box); stroke: var(--kairos); stroke-width: 1; }
+.probe path { fill: none; stroke: var(--kairos); stroke-width: 1; }
+.probe text { font: 10px var(--f-code); fill: var(--ink-soft); }
+.editor { position: absolute; font: 12px var(--f-code); padding: 3px 5px; border: 1.5px solid var(--accent); border-radius: 3px; background: var(--box); color: var(--ink); min-width: 140px; z-index: 2; }
+.drag-tip { position: absolute; z-index: 3; font: 12px var(--f-code); background: var(--kairos); color: #fff; padding: 1px 6px; border-radius: 3px; pointer-events: none; white-space: nowrap; }
+.info { font: 12px/1.5 var(--f-code); color: var(--ink-soft); min-height: 3em; overflow-wrap: anywhere; }
+.info b { color: var(--ink); font-weight: 500; }
+.hint { font-size: 12px; color: var(--ink-soft); line-height: 1.5; }
+.hint kbd { font: 11px var(--f-code); border: 1px solid var(--rule); border-radius: 3px; padding: 0 4px; background: var(--sheet); }
+/* the code: a textarea over a copy of its text that carries the marks (the selected definition; with ⌥, the numbers) */
+.codebox { position: relative; height: 500px; border: 1px solid var(--grid); border-radius: 4px; background: var(--sheet); overflow: hidden; }
+.codebox pre, .codebox textarea { position: absolute; inset: 0; margin: 0; padding: 8px 10px; font: 12.5px/1.55 var(--f-code); tab-size: 2; white-space: pre; overflow: auto; border: 0; }
+.codebox pre { color: transparent; pointer-events: none; }
+.codebox pre mark { background: var(--accent-soft); color: transparent; border-radius: 2px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
+.codebox pre .num { color: transparent; border-radius: 2px; }
+.codebox textarea { width: 100%; height: 100%; resize: none; background: transparent; color: var(--ink); outline: none; }
+.codebox.alt textarea { pointer-events: none; }
+.codebox.alt pre { pointer-events: auto; }
+.codebox.alt pre .num { background: var(--kairos-soft); box-shadow: 0 0 0 1px var(--kairos); cursor: ew-resize; }
+.sync { font: 12px var(--f-code); color: var(--ink-soft); min-height: 1.5em; overflow-wrap: anywhere; }
+.sync .ok { color: var(--ok); } .sync .bad { color: var(--error); } .sync .warn { color: var(--kairos); }
+/* the sound */
+.sound canvas, .sound svg { display: block; width: 100%; background: var(--sheet); border: 1px solid var(--grid); border-radius: 4px; }
+.sound .lbl { font: 600 11px var(--f-head); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-soft); }
+.sound .lbl span { font: 400 12px var(--f-code); letter-spacing: 0; text-transform: none; color: var(--ink); }
+.sound svg path.w { fill: none; stroke: var(--accent); stroke-width: 1; }
+.sound svg path.s { fill: none; stroke: var(--kairos); stroke-width: 1.2; }
+.sound svg text { font: 10px var(--f-code); fill: var(--ink-soft); }
+/* parameters */
+.params { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 18px; }
+.param { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) 5em; gap: 8px; align-items: center; font-size: 13px; color: var(--ink-soft); }
+.param output { font: 12px var(--f-code); color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+.param input[type="range"] { accent-color: var(--accent); width: 100%; }
+.param button.act { padding: 4px 10px; }
+.param button.act.down { background: var(--accent); color: #fff; border-color: var(--accent); }
+.note { font-size: 12.5px; color: var(--ink-soft); line-height: 1.55; max-width: 110ch; margin: 0; }
+.note code { font-family: var(--f-code); color: var(--ink); }
+.note b { color: var(--ink); font-weight: 500; }
+</style>
+<main>
+<header>
+  <h1>Study 87 · synth</h1>
+  <span class="sub">The inside of a <code>faust~ @name</code> box: its patch of Faust's elements, its code and its sound, one piece of data in three linked views</span>
+  <span class="status" id="status">Loading the Faust compiler…</span>
+</header>
+
+<div class="toolbar">
+  <select id="example" aria-label="Example"></select>
+  <button class="act primary" id="play">▶ Play</button>
+  <span class="note" id="ex-note"></span>
+</div>
+
+<div class="views">
+  <section class="panel" aria-labelledby="h-patch">
+    <h2 id="h-patch">Patch <span>Faust's elements</span></h2>
+    <div class="canvas" id="canvas" tabindex="0" aria-label="The patch: boxes and wires"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    <div class="info" id="info"></div>
+    <div class="hint"><kbd>⌥</kbd> held marks what can be dragged · <kbd>⌥</kbd>+drag a number of a box: it sounds as it moves · <kbd>⌥</kbd>+click a wire: a probe on it · click a box: its code and its sound · <kbd>double-click</kbd>: write a box · drag from an outlet to an inlet · <kbd>Delete</kbd></div>
+  </section>
+  <section class="panel" aria-labelledby="h-code">
+    <h2 id="h-code">Code <span>what the faust~ keeps</span></h2>
+    <div class="codebox" id="codebox"><pre id="marks" aria-hidden="true"></pre><textarea id="code" spellcheck="false" aria-label="Faust code"></textarea></div>
+    <div class="sync" id="sync"></div>
+    <div class="hint">The cursor in a definition selects its box · <kbd>⌥</kbd>+drag a number: it sounds as it moves</div>
+  </section>
+  <section class="panel sound" aria-labelledby="h-sound">
+    <h2 id="h-sound">Sound <span id="sound-of">what it plays</span></h2>
+    <div class="lbl">Out, live <span id="live-note">press ▶</span></div>
+    <canvas id="scope" width="420" height="90" aria-label="The output as it plays: its wave"></canvas>
+    <canvas id="spec" width="420" height="90" aria-label="The output as it plays: its spectrum"></canvas>
+    <div class="lbl">What leaves <span id="sel-name">the selected box</span></div>
+    <svg id="selwave" viewBox="0 0 420 90" height="90" aria-label="What leaves the selected box: its wave over half a second"></svg>
+    <svg id="selspec" viewBox="0 0 420 90" height="90" aria-label="What leaves the selected box: its spectrum"></svg>
+    <div class="hint" id="sel-hint">Rendered offline from the patch cut at that box, the gate held for 0.3 s: what you hear does not stop.</div>
+  </section>
+</div>
+
+<section class="panel" aria-labelledby="h-params">
+  <h2 id="h-params">Parameters <span id="io">from the compiled code</span></h2>
+  <div class="params" id="params"></div>
+</section>
+
+<section class="panel" aria-labelledby="h-how">
+  <h2 id="h-how">How it works <span>discussions #115, #650</span></h2>
+  <p class="note">This page is what entering a <code>faust~ @name</code> box would open: the code is the only piece of data, and the patch, the code and the sound are views of it (<b>linked views</b>). Selecting a box marks its definition in the code and plays, offline, what leaves it; moving the cursor in the code selects the box it defines.</p>
+  <p class="note"><b>Immediate connection.</b> A number dragged with <kbd>⌥</kbd>, in a box or in the code, sounds as it moves without compiling again: on the first move the code is compiled once with that number as a hidden slider, and the drag only moves the slider; on letting go the code is written with the new number (one edit, one compile). A number Faust needs as a constant (a filter's order, a delay's maximum) cannot be a slider: then the code is compiled again as it moves, a few times a second. Moving a box only changes the layout comment at the end of the code, which the sound does not depend on: it is not compiled again.</p>
+  <p class="note"><b>Nothing without its why.</b> A probe (<kbd>⌥</kbd>+click a wire) shows what goes along it: the patch is cut at that wire, compiled and rendered offline, and its wave drawn on the wire. Inputs of an effect are silent there.</p>
+  <p class="note">Each example opens as the patch writes it, one definition per box. In code written by hand, a box is marked in the code only if it has a definition of its own (a slider, a name given with <code>=</code>); the others are found once the patch writes the code again.</p>
+  <p class="note">The boxes and the round trip patch ↔ code are <code>@kairotic/faust-units</code>'s (Study 31); the editor's own kernel, pure and tested, is <code>kairotic/editor.mjs</code>.</p>
+</section>
+</main>
+
+<script type="module">
+import { UNITS, readBox, boxText, unitOf } from "./kairotic/units.mjs";
+import { toFaust, inlets, outlets, newBox, name } from "./kairotic/graph.mjs";
+import { toGraphAsync } from "./kairotic/parse.mjs";
+import { renderer } from "./kairotic/render.mjs";
+import { EXAMPLES } from "./kairotic/examples.mjs";
+import * as E from "./kairotic/editor.mjs";
+
+const $ = (id) => document.getElementById(id);
+const FAUSTWASM = "https://cdn.jsdelivr.net/npm/@grame/faustwasm@0.18.5/dist/esm-bundle/index.js";
+const SR = 44100;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let lastCompileMs = null;
+const status = (s, bad) => { $("status").textContent = s; $("status").classList.toggle("bad", !!bad); };
+
+// ── the compiler (as the app loads it) ──
+let fxP = null;
+function faust() {
+  return fxP || (fxP = import(FAUSTWASM).then((F) => F.instantiateFaustModule().then((mod) => ({ F, compiler: new F.FaustCompiler(new F.LibFaust(mod)) }))));
+}
+const hash = (s) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h).toString(36); };
+async function compileDsp(code) {
+  const fx = await faust(), gen = new fx.F.FaustMonoDspGenerator(), nm = "s" + hash(code);
+  const t0 = performance.now();
+  let g = null, msg = "";
+  try { g = await gen.compile(fx.compiler, nm, code, "-ftz 2"); } catch (e) { msg = e && e.message; }
+  if (!g) throw new Error((fx.compiler.getErrorMessage && fx.compiler.getErrorMessage()) || msg || "Faust could not compile this code");
+  const ms = performance.now() - t0;
+  return { gen, name: nm, json: JSON.parse(gen.factory.json), ms };
+}
+const arity = new Map();
+async function arityOf(text) {
+  if (arity.has(text)) return arity.get(text);
+  try { const r = await compileDsp('import("stdfaust.lib");\nprocess = ' + text + ";\n"); arity.set(text, { ins: r.json.inputs, outs: r.json.outputs }); }
+  catch (_) { arity.set(text, null); }
+  return arity.get(text);
+}
+
+// ── state: the code is the source of truth; the patch, the code's marks and the sound are views of it ──
+let graph = { boxes: [], wires: [] }, sel = null, compiled = null, soundOf = null;
+const probes = new Map();   // "id:outlet" → {y} | {pending} | {error}: probes on wires (this page's, not the code's)
+const code = () => $("code").value;
+
+// ── patch → code ──
+function fromPatch() {
+  try {
+    setCode(toFaust(graph));
+    $("canvas").classList.remove("stale");
+    sync("ok", "patch → code");
+  } catch (e) { sync("bad", e.message); }
+  render(); marks(); showSelection();
+}
+// ── code → patch ──
+let codeTimer = 0, codeSeq = 0;
+$("code").addEventListener("input", () => { clearTimeout(codeTimer); codeTimer = setTimeout(() => fromCode(code()), 450); marks(); });
+async function fromCode(c) {
+  const my = ++codeSeq;
+  setCode(c, true);
+  try {
+    const g = await toGraphAsync(c, arityOf, arity);
+    if (my !== codeSeq) return;
+    const keep = sel && sel.box !== undefined && graph.boxes.find((b) => b.id === sel.box);
+    graph = g;
+    sel = keep && graph.boxes.find((b) => b.name === keep.name) ? { box: graph.boxes.find((b) => b.name === keep.name).id } : null;
+    $("canvas").classList.remove("stale");
+    sync("ok", "code → patch");
+  } catch (e) {
+    if (my !== codeSeq) return;
+    $("canvas").classList.add("stale");
+    sync("warn", "outside what the boxes can show: " + e.message + " — the code still compiles and plays");
+  }
+  probes.clear();
+  render(); marks(); showSelection();
+}
+// the code changes: written in the textarea (if it came from elsewhere) and compiled if what it sounds like changed
+function setCode(c, typed) {
+  if (!typed && code() !== c) $("code").value = c;
+  if (E.soundKey(c) !== soundOf) { soundOf = E.soundKey(c); recompile(c); probes.clear(); }
+}
+function sync(kind, text) { $("sync").innerHTML = `<span class="${kind}">${kind === "ok" ? "✓ in sync" : kind === "bad" ? "✗" : "⚠"}</span> ${esc(text)}`; }
+
+// ── compiling and playing ──
+let compTimer = 0, compSeq = 0, ac = null, node = null, analyser = null, values = new Map(), compiles = 0;
+function recompile(c) {
+  clearTimeout(compTimer);
+  compTimer = setTimeout(async () => {
+    const my = ++compSeq;
+    status("compiling…");
+    try {
+      const r = await compileDsp(c);
+      if (my !== compSeq) return;
+      compiled = r; compiles++; lastCompileMs = r.ms;
+      status(`${r.json.inputs} in · ${r.json.outputs} out · compiled in ${Math.round(r.ms)} ms`);
+      params();
+      if (node) start(compiled);
+    } catch (e) { if (my === compSeq) status(e.message.split("\n")[0], true); }
+  }, 200);
+}
+// a parameter's value is kept by its path without the DSP's name, which changes with every compile
+const key = (it) => it.address.replace(/^\/[^/]+/, "");
+const items = (json) => { const out = []; const walk = (xs) => xs.forEach((it) => (it.items ? walk(it.items) : out.push(it))); walk(json.ui || []); return out; };
+const valueObject = () => Object.fromEntries(items((compiled && compiled.json) || {}).filter((it) => values.has(key(it))).map((it) => [it.label, values.get(key(it))]));
+async function start(what) {
+  if (!what) return;
+  ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+  if (ac.state === "suspended") await ac.resume();
+  if (!analyser) { analyser = ac.createAnalyser(); analyser.fftSize = 2048; analyser.connect(ac.destination); }
+  const old = node;
+  const n = await what.gen.createNode(ac, what.name);
+  if (!n) { status("could not start the sound", true); return; }
+  for (const it of items(what.json)) { const k = key(it); if (values.has(k)) try { n.setParamValue(it.address, values.get(k)); } catch (_) {} }
+  if (what.json.inputs) feed(n);
+  n.connect(analyser);
+  node = n; node.dsp = what;
+  if (old) try { old.disconnect(); old.destroy && old.destroy(); } catch (_) {}
+  $("play").textContent = "■ Stop"; $("live-note").textContent = "";
+  return n;
+}
+let feedSrc = null;
+function feed(n) {
+  // a process with inputs hears quiet noise
+  const b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * 0.2;
+  if (feedSrc) try { feedSrc.stop(); } catch (_) {}
+  feedSrc = ac.createBufferSource(); feedSrc.buffer = b; feedSrc.loop = true; feedSrc.connect(n); feedSrc.start();
+}
+function stop() {
+  if (node) try { node.disconnect(); node.destroy && node.destroy(); } catch (_) {}
+  if (feedSrc) try { feedSrc.stop(); } catch (_) {}
+  node = null; feedSrc = null;
+  $("play").textContent = "▶ Play"; $("live-note").textContent = "press ▶";
+}
+$("play").onclick = () => (node ? stop() : start(compiled));
+
+function params() {
+  const box = $("params"), its = items(compiled.json).filter((it) => it.label !== E.DRAG);
+  $("io").textContent = `${compiled.json.inputs} in · ${compiled.json.outputs} out · ${its.length} parameters`;
+  box.innerHTML = "";
+  for (const it of its) {
+    const row = document.createElement("div");
+    row.className = "param";
+    const k = key(it);
+    // (the node playing may be a drag's, compiled from other code: its control of the same path)
+    const set = (v) => { values.set(k, v); const own = node && items(node.dsp.json).find((x) => key(x) === k); if (own) try { node.setParamValue(own.address, v); } catch (_) {} schedSelection(); };
+    if (it.type === "button" || it.type === "checkbox") {
+      row.innerHTML = `<span>${esc(it.label)}</span><span><button class="act" type="button">${esc(it.label)}</button></span><output></output>`;
+      const b = row.querySelector("button"), o = row.querySelector("output");
+      if (it.type === "button") {
+        b.onpointerdown = (e) => { b.setPointerCapture(e.pointerId); b.classList.add("down"); set(1); o.textContent = "1"; };
+        b.onpointerup = b.onpointercancel = () => { b.classList.remove("down"); set(0); o.textContent = "0"; };
+      } else b.onclick = () => { const v = values.get(k) ? 0 : 1; set(v); b.classList.toggle("down", !!v); o.textContent = v; };
+      o.textContent = values.get(k) || 0;
+    } else if (it.type === "hslider" || it.type === "vslider" || it.type === "nentry") {
+      const v = values.has(k) ? values.get(k) : it.init;
+      row.innerHTML = `<label>${esc(it.label)}</label><input type="range" min="${it.min}" max="${it.max}" step="${it.step || 0.001}" value="${v}" aria-label="${esc(it.label)}"><output>${+(+v).toPrecision(5)}</output>`;
+      const r = row.querySelector("input"), o = row.querySelector("output");
+      r.oninput = () => { set(+r.value); o.textContent = +(+r.value).toPrecision(5); };
+    } else continue;
+    box.appendChild(row);
+  }
+  if (!its.length) box.innerHTML = '<span class="hint">No parameters: add an hslider or a button box.</span>';
+}
+
+// ── what leaves a box: the patch cut there, compiled and rendered offline (a probe) ──
+const offline = new Map();   // sound key of the cut code → Promise<{render}>
+function renderPort(port) {
+  const c = toFaust(E.probeGraph(graph, port)), k = E.soundKey(c);
+  if (!offline.has(k)) offline.set(k, compileDsp(c).then((r) => ({ render: renderer(r.gen.factory.module || r.gen.factory.code, r.json), json: r.json })));
+  return offline.get(k).then(({ render }) => render(valueObject(), { dur: 0.5, gate: 0.3 }));
+}
+const portOf = (b) => {
+  if (!b) return null;
+  if (b.type === "out") { const w = graph.wires.find((x) => x.to[0] === b.id); return w ? w.from : null; }
+  return outlets(b) ? [b.id, 0] : null;
+};
+
+// ── the sound views ──
+function wavePath(y, W, H, n = W) {
+  const env = E.envelope(y, n), peak = Math.max(1e-6, ...env.map(([a, b]) => Math.max(-a, b)));
+  return env.map(([lo, hi], i) => `M${(i * W / n).toFixed(1)},${(H / 2 - hi / peak * H * 0.45).toFixed(1)}V${(H / 2 - lo / peak * H * 0.45).toFixed(1)}`).join("") || "";
+}
+function specPath(db, W, H, sr = SR) {
+  // a log axis of frequency from 30 Hz to 16 kHz; 0 dB at the top, −90 at the bottom
+  const lo = Math.log(30), hi = Math.log(16000), pts = [];
+  for (let x = 0; x <= W; x += 2) {
+    const f = Math.exp(lo + (hi - lo) * x / W), bin = Math.min(db.length - 1, Math.round(f / (sr / 2) * db.length));
+    pts.push(`${x},${(Math.min(H, Math.max(0, -db[bin] / 90 * H))).toFixed(1)}`);
+  }
+  return "M" + pts.join("L");
+}
+const AXIS = (H) => [100, 1000, 10000].map((f) => { const x = (Math.log(f) - Math.log(30)) / (Math.log(16000) - Math.log(30)) * 420; return `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="var(--grid)"/><text x="${x + 2}" y="${H - 3}">${f >= 1000 ? f / 1000 + "k" : f}</text>`; }).join("");
+
+let selTimer = 0, selSeq = 0;
+function schedSelection() { clearTimeout(selTimer); selTimer = setTimeout(showSelection, 120); }
+async function showSelection() {
+  const b = sel && sel.box !== undefined && graph.boxes.find((x) => x.id === sel.box);
+  const port = sel && sel.wire !== undefined ? graph.wires[sel.wire] && graph.wires[sel.wire].from : portOf(b);
+  const nm = sel && sel.wire !== undefined ? (graph.boxes.find((x) => x.id === port[0]) || {}).name + " (the wire)" : b ? b.name : null;
+  $("sel-name").textContent = nm || "the selected box";
+  const my = ++selSeq;
+  if (!port) { $("selwave").innerHTML = ""; $("selspec").innerHTML = AXIS(90); return; }
+  try {
+    const y = await renderPort(port);
+    if (my !== selSeq) return;
+    $("selwave").innerHTML = `<path class="w" d="${wavePath(y, 420, 90, 210)}"/>`;
+    $("selspec").innerHTML = AXIS(90) + `<path class="s" d="${specPath(E.spectrum(y), 420, 90)}"/>`;
+    window.kairoticLastProbe = { name: nm, rms: Math.sqrt(y.reduce((s, v) => s + v * v, 0) / y.length) };
+  } catch (e) {
+    if (my !== selSeq) return;
+    $("selwave").innerHTML = `<text x="6" y="16">${esc(e.message.split("\n")[0])}</text>`; $("selspec").innerHTML = "";
+  }
+}
+// the live output
+const scope = $("scope").getContext("2d"), spec = $("spec").getContext("2d");
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function frame() {
+  requestAnimationFrame(frame);
+  if (!analyser || !node) return;
+  const W = 420, H = 90, t = new Float32Array(analyser.fftSize), f = new Float32Array(analyser.frequencyBinCount);
+  analyser.getFloatTimeDomainData(t); analyser.getFloatFrequencyData(f);
+  scope.clearRect(0, 0, W, H); spec.clearRect(0, 0, W, H);
+  scope.strokeStyle = css("--accent"); scope.beginPath();
+  let z = 0; while (z < t.length / 2 && !(t[z] <= 0 && t[z + 1] > 0)) z++;   // from an upward zero crossing
+  for (let x = 0; x < W; x++) { const v = t[z + x * 2] || 0, y = H / 2 - v * H * 0.45; x ? scope.lineTo(x, y) : scope.moveTo(x, y); }
+  scope.stroke();
+  spec.strokeStyle = css("--kairos"); spec.beginPath();
+  const lo = Math.log(30), hi = Math.log(16000);
+  for (let x = 0; x <= W; x += 2) { const fr = Math.exp(lo + (hi - lo) * x / W), bin = Math.min(f.length - 1, Math.round(fr / (ac.sampleRate / 2) * f.length)), y = Math.min(H, Math.max(0, -f[bin] / 100 * H)); x ? spec.lineTo(x, y) : spec.moveTo(x, y); }
+  spec.stroke();
+}
+requestAnimationFrame(frame);
+
+// ── the code's marks: the selected box's definition; with ⌥, the numbers that can be dragged ──
+let alt = false;
+function marks() {
+  const c = code(), b = sel && sel.box !== undefined && graph.boxes.find((x) => x.id === sel.box);
+  const d = b && E.definitionOf(c, b.name);
+  const cuts = [];
+  if (d) cuts.push([d.at, "<mark>"], [d.end, "</mark>"]);
+  if (alt) for (const n of E.numbers(c)) cuts.push([n.at, `<span class="num" data-at="${n.at}">`], [n.end, "</span>"]);
+  cuts.sort((p, q) => p[0] - q[0] || (p[1].startsWith("</") ? -1 : 1));
+  let html = "", at = 0;
+  for (const [i, tag] of cuts) { html += esc(c.slice(at, i)) + tag; at = i; }
+  html += esc(c.slice(at)) + "\n";
+  $("marks").innerHTML = html;
+  $("marks").scrollTop = $("code").scrollTop; $("marks").scrollLeft = $("code").scrollLeft;
+  window.kairoticMarked = d ? c.slice(d.at, d.end) : null;
+}
+$("code").addEventListener("scroll", () => { $("marks").scrollTop = $("code").scrollTop; $("marks").scrollLeft = $("code").scrollLeft; });
+// the cursor in a definition selects its box
+function fromCursor() {
+  const nm = E.nameAt(code(), $("code").selectionStart), b = nm && graph.boxes.find((x) => x.name === nm);
+  if (b && !(sel && sel.box === b.id)) { sel = { box: b.id }; render(); marks(); showInfo(); showSelection(); }
+}
+$("code").addEventListener("click", fromCursor);
+$("code").addEventListener("keyup", (e) => { if (e.key.startsWith("Arrow") || e.key === "Home" || e.key === "End") fromCursor(); });
+// ⌥ held marks what can be dragged, in both views
+function setAlt(on) {
+  if (alt === on) return;
+  alt = on;
+  $("codebox").classList.toggle("alt", on); $("canvas").classList.toggle("alt", on);
+  marks(); render();
+}
+addEventListener("keydown", (e) => { if (e.key === "Alt") setAlt(true); });
+addEventListener("keyup", (e) => { if (e.key === "Alt") setAlt(false); });
+addEventListener("blur", () => setAlt(false));
+
+// ── dragging a number: compiled once as a hidden slider, moved while dragging, written on letting go ──
+let dragging = null;
+async function beginDrag(d) {
+  // d: {x0, v, scale, live: code with the slider, show(v), keep(v) → final code, at: [x, y] in the host}
+  dragging = d;
+  d.tip = document.createElement("div"); d.tip.className = "drag-tip"; d.host.appendChild(d.tip);
+  d.tip.style.left = d.at[0] + "px"; d.tip.style.top = (d.at[1] - 24) + "px";
+  d.value = d.v; d.tip.textContent = E.fmtNum(d.v);
+  try {
+    d.dsp = await compileDsp(d.live);
+    if (dragging !== d) return;
+    if (node) { d.node = await start(d.dsp); d.addr = items(d.dsp.json).find((it) => it.label === E.DRAG).address; d.node.setParamValue(d.addr, d.value); }
+    d.tip.textContent = E.fmtNum(d.value) + " ·live";
+  } catch (_) {
+    // a number Faust needs as a constant: compiled again as it moves
+    d.fallback = true;
+  }
+}
+function moveDrag(e) {
+  const d = dragging;
+  d.value = d.scale.at(e.clientX - d.x0);
+  d.tip.textContent = E.fmtNum(d.value) + (d.node ? " ·live" : d.fallback ? " ·compiling" : "");
+  d.show(d.value);
+  if (d.node && d.addr) d.node.setParamValue(d.addr, d.value);
+  else if (d.fallback && node) { clearTimeout(d.t); d.t = setTimeout(() => setCode(d.keep(d.value)), 150); }
+  window.kairoticDrag = { value: d.value, live: !!d.node, fallback: !!d.fallback };
+}
+function endDrag() {
+  const d = dragging;
+  dragging = null;
+  d.tip.remove();
+  d.end(d.value);
+}
+addEventListener("pointermove", (e) => { if (dragging) moveDrag(e); });
+addEventListener("pointerup", () => { if (dragging) endDrag(); });
+
+// in the code: a number marked while ⌥ is held
+$("marks").addEventListener("pointerdown", (e) => {
+  const el = e.target.closest && e.target.closest(".num");
+  if (!el || !alt) return;
+  e.preventDefault();
+  const c0 = code(), tok = E.numbers(c0).find((n) => n.at === +el.dataset.at);
+  if (!tok) return;
+  const r = el.getBoundingClientRect(), hr = $("codebox").getBoundingClientRect(), scale = E.dragScale(tok.v);
+  beginDrag({ x0: e.clientX, v: tok.v, scale, live: E.withDrag(c0, tok, scale), host: $("codebox"), at: [r.left - hr.left, r.top - hr.top],
+    show: (v) => { $("code").value = E.setNumber(c0, tok, v); },
+    keep: (v) => E.setNumber(c0, tok, v),
+    end: (v) => { $("code").value = c0; fromCode(E.setNumber(c0, tok, v)); } });
+});
+
+// ── the patch view ──
+const H = 22, PORT = 8, CW = 7.3;
+const width = (b) => Math.max(44, boxText(b).length * CW + 16, Math.max(inlets(b), outlets(b)) * 16);
+const portX = (b, i, n) => (n <= 1 ? b.x : b.x + (width(b) - PORT) * (i / (n - 1)));
+const kindOf = (b) => { const u = unitOf(b); return b.type === "'" ? "mem" : u.kind === "io" ? "io" : u.kind === "ui" ? "ui" : u.kind === "code" ? "code" : ""; };
+// the numbers of a box that can be dragged: [{i: its argument, from, to: in characters of its text}]
+function numSpans(b) {
+  if (b.type === "num") return [{ i: 0, from: 0, to: boxText(b).length }];
+  const u = unitOf(b);
+  if (!u || u.kind === "ui" || u.kind === "code" || u.kind === "io") return [];
+  const parts = boxText(b).split(" "), out = [];
+  let at = 0;
+  parts.forEach((p, t) => { if (t > 0 && typeof b.args[t - 1] === "number") out.push({ i: t - 1, from: at, to: at + p.length }); at += p.length + 1; });
+  return out;
+}
+const svg = $("svg"), NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+const wireKey = (w) => w.from.join(":");
+
+function render() {
+  const W = Math.max($("canvas").clientWidth - 2, ...graph.boxes.map((b) => b.x + width(b) + 80));
+  const Hh = Math.max(496, ...graph.boxes.map((b) => b.y + H + 60));
+  svg.setAttribute("width", W); svg.setAttribute("height", Hh);
+  svg.innerHTML = "";
+  const byId = new Map(graph.boxes.map((b) => [b.id, b]));
+  const wiresG = el("g", {}, svg), probesG = el("g", {}, svg);
+  graph.wires.forEach((w, wi) => {
+    const a = byId.get(w.from[0]), b = byId.get(w.to[0]);
+    if (!a || !b) return;
+    const x1 = portX(a, w.from[1], outlets(a)) + PORT / 2, y1 = a.y + H, x2 = portX(b, w.to[1], inlets(b)) + PORT / 2, y2 = b.y;
+    const back = y2 < y1 + 10;
+    const d = back ? `M${x1},${y1} C${x1},${y1 + 50} ${x2},${y2 - 50} ${x2},${y2}` : `M${x1},${y1} C${x1},${(y1 + y2) / 2} ${x2},${(y1 + y2) / 2} ${x2},${y2}`;
+    const probed = probes.has(wireKey(w));
+    el("path", { d, class: "wire" + (back ? " loop" : "") + (sel && sel.wire === wi ? " sel" : "") + (probed ? " probed" : "") }, wiresG);
+    const hit = el("path", { d, class: "wire-hit", "data-wire": wi }, wiresG);
+    hit.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      if (e.altKey) { toggleProbe(w); return; }
+      sel = { wire: wi }; showInfo(); render(); marks(); showSelection();
+    });
+    if (probed) drawProbe(probesG, w, (x1 + x2) / 2, (y1 + y2) / 2);
+  });
+  for (const b of graph.boxes) {
+    const spans = numSpans(b);
+    const g = el("g", { class: "b " + kindOf(b) + (sel && sel.box === b.id ? " sel" : "") + (spans.length ? " drag" : ""), "data-id": b.id }, svg);
+    el("rect", { class: "body", x: b.x, y: b.y, width: width(b), height: H, rx: 3 }, g);
+    for (const s of spans) el("rect", { class: "numhit", x: b.x + 8 + s.from * CW - 1, y: b.y + 3, width: (s.to - s.from) * CW + 2, height: H - 6, rx: 2 }, g);
+    el("text", { x: b.x + 8, y: b.y + H / 2 + 1 }, g).textContent = boxText(b);
+    const ni = inlets(b), no = outlets(b);
+    for (let i = 0; i < ni; i++) el("rect", { class: "port in", x: portX(b, i, ni), y: b.y, width: PORT, height: 3, "data-in": i }, g);
+    for (let i = 0; i < no; i++) el("rect", { class: "port out", x: portX(b, i, no), y: b.y + H - 3, width: PORT, height: 3, "data-out": i }, g);
+  }
+}
+// a probe on a wire: a small wave at its middle (what leaves the outlet it starts from)
+function toggleProbe(w) {
+  const k = wireKey(w);
+  if (probes.has(k)) { probes.delete(k); render(); return; }
+  probes.set(k, { pending: true });
+  render();
+  renderPort(w.from).then((y) => { probes.set(k, { y }); render(); }, (e) => { probes.set(k, { error: e.message }); render(); });
+}
+function drawProbe(g, w, x, y) {
+  const p = probes.get(wireKey(w)), W = 84, Hp = 30;
+  const pg = el("g", { class: "probe", transform: `translate(${x + 8},${y - Hp / 2})`, "data-probe": wireKey(w) }, g);
+  el("rect", { x: 0, y: 0, width: W, height: Hp, rx: 3 }, pg);
+  if (p.y) {
+    el("path", { d: wavePath(p.y, W, Hp, 84) }, pg);
+    const rms = Math.sqrt(p.y.reduce((s, v) => s + v * v, 0) / p.y.length);
+    el("text", { x: W + 4, y: Hp / 2 + 3 }, pg).textContent = `rms ${rms.toFixed(3)}`;
+  } else el("text", { x: 4, y: Hp / 2 + 3 }, pg).textContent = p.error ? "✗" : "…";
+}
+
+// gestures: move a box, draw a wire, select, edit, drag a number with ⌥
+let drag = null;
+const pt = (e) => { const r = svg.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+const boxAt = (p) => [...graph.boxes].reverse().find((b) => p.x >= b.x - 2 && p.x <= b.x + width(b) + 2 && p.y >= b.y - 4 && p.y <= b.y + H + 4);
+let lastDown = { t: 0, x: 0, y: 0 };
+svg.addEventListener("pointerdown", (e) => {
+  if (editing) return;
+  const p = pt(e), b = boxAt(p);
+  if (e.altKey && b) {
+    // ⌥+drag on one of its numbers (or anywhere on a box with one: its first)
+    const spans = numSpans(b), cx = (p.x - b.x - 8) / CW;
+    const s = spans.find((q) => cx >= q.from - 0.5 && cx <= q.to + 0.5) || spans[0];
+    if (s) {
+      e.preventDefault();
+      const ad = E.argDrag(graph, b.id, s.i);
+      sel = { box: b.id }; render(); marks(); showInfo();
+      const cr = $("canvas").getBoundingClientRect(), sr = svg.getBoundingClientRect();
+      beginDrag({ x0: e.clientX, v: ad.v, scale: ad.scale, live: ad.code, host: $("canvas"), at: [b.x + (sr.left - cr.left) + $("canvas").scrollLeft, b.y + (sr.top - cr.top) + $("canvas").scrollTop],
+        show: (v) => { b.args[s.i] = +E.fmtNum(v); render(); },
+        keep: (v) => toFaust(ad.keep(v)),
+        end: (v) => { b.args[s.i] = +E.fmtNum(v); fromPatch(); } });
+      return;
+    }
+  }
+  // a double-click, told by hand: the view is redrawn on every press, so the browser never sees two clicks on one element
+  const now = performance.now(), dbl = now - lastDown.t < 400 && Math.abs(p.x - lastDown.x) < 6 && Math.abs(p.y - lastDown.y) < 6;
+  lastDown = dbl ? { t: 0, x: 0, y: 0 } : { t: now, x: p.x, y: p.y };
+  if (dbl) { e.preventDefault(); edit(b, b ? b.x : p.x, b ? b.y : p.y); return; }
+  $("canvas").focus({ preventScroll: true });
+  if (!b) { sel = null; showInfo(); render(); marks(); showSelection(); return; }
+  const no = outlets(b);
+  if (no && p.y >= b.y + H - 7) {
+    let k = 0, best = 1e9;
+    for (let i = 0; i < no; i++) { const d = Math.abs(portX(b, i, no) + PORT / 2 - p.x); if (d < best) { best = d; k = i; } }
+    drag = { wire: [b.id, k], x0: portX(b, k, no) + PORT / 2, y0: b.y + H };
+  } else drag = { box: b, dx: p.x - b.x, dy: p.y - b.y, moved: false };
+  sel = { box: b.id };
+  svg.setPointerCapture(e.pointerId);
+  showInfo(); render(); marks(); showSelection();
+});
+svg.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  const p = pt(e);
+  if (drag.box) {
+    drag.box.x = Math.max(0, Math.round(p.x - drag.dx)); drag.box.y = Math.max(0, Math.round(p.y - drag.dy)); drag.moved = true;
+    render();
+  } else {
+    render();
+    el("path", { class: "temp", d: `M${drag.x0},${drag.y0} L${p.x},${p.y}` }, svg);
+  }
+});
+svg.addEventListener("pointerup", (e) => {
+  if (!drag) return;
+  const p = pt(e), d = drag;
+  drag = null;
+  if (d.box) { if (d.moved) fromPatch(); return; }
+  const b = boxAt(p);
+  if (b && b.id !== d.wire[0]) {
+    const ni = inlets(b);
+    if (ni) {
+      let k = 0, best = 1e9;
+      for (let i = 0; i < ni; i++) { const dd = Math.abs(portX(b, i, ni) + PORT / 2 - p.x); if (dd < best) { best = dd; k = i; } }
+      if (!graph.wires.some((w) => w.from[0] === d.wire[0] && w.from[1] === d.wire[1] && w.to[0] === b.id && w.to[1] === k)) {
+        graph.wires.push({ from: d.wire, to: [b.id, k] });
+        sel = { box: b.id };
+        fromPatch();
+        return;
+      }
+    }
+  }
+  render();
+});
+$("canvas").addEventListener("keydown", (e) => {
+  if (editing || !sel || !(e.key === "Delete" || e.key === "Backspace")) return;
+  e.preventDefault();
+  if (sel.wire !== undefined) graph.wires.splice(sel.wire, 1);
+  else if (sel.box !== undefined) {
+    graph.boxes = graph.boxes.filter((b) => b.id !== sel.box);
+    graph.wires = graph.wires.filter((w) => w.from[0] !== sel.box && w.to[0] !== sel.box);
+  }
+  sel = null; showInfo(); fromPatch();
+});
+let editing = null;
+function edit(b, x, y) {
+  if (editing) editing.remove();
+  const inp = document.createElement("input");
+  inp.className = "editor";
+  inp.value = b ? boxText(b) : "";
+  inp.placeholder = "os.osc 440 · + 0.5 · hslider freq 440 20 2000 1 · '";
+  inp.setAttribute("list", "unit-names");
+  inp.style.left = x + "px"; inp.style.top = (y - 2) + "px";
+  $("canvas").appendChild(inp);
+  editing = inp;
+  inp.focus(); inp.select();
+  let done = false;
+  const finish = async (ok) => {
+    if (done) return; done = true;
+    const text = inp.value.trim();
+    inp.remove(); editing = null;
+    $("canvas").focus({ preventScroll: true });
+    if (!ok || !text) return;
+    const r = readBox(text);
+    let io;
+    if (r.type === "faust") {
+      io = await arityOf(r.args[0]);
+      if (!io) { sync("bad", "the compiler does not understand: " + r.args[0]); return; }
+    }
+    if (b) {
+      b.type = r.type; b.args = r.args;
+      if (io) b.io = io; else delete b.io;
+      delete b.name; name(graph, b);
+      graph.wires = graph.wires.filter((w) => !(w.to[0] === b.id && w.to[1] >= inlets(b)) && !(w.from[0] === b.id && w.from[1] >= outlets(b)));
+    } else {
+      const nb = newBox(graph, r.type, r.args, Math.round(x), Math.round(y), io ? { io } : {});
+      if (r.type === "in" || r.type === "out") {
+        if (!r.args.length) nb.args = [graph.boxes.filter((q) => q.type === r.type).length];
+        delete nb.name; name(graph, nb);
+      }
+      sel = { box: nb.id };
+    }
+    fromPatch(); showInfo();
+  };
+  inp.addEventListener("keydown", (e) => { if (e.key === "Enter") finish(true); if (e.key === "Escape") finish(false); e.stopPropagation(); });
+  inp.addEventListener("blur", () => finish(true));
+}
+const dl = document.createElement("datalist"); dl.id = "unit-names";
+dl.innerHTML = Object.keys(UNITS).map((n) => `<option value="${esc(n)}">`).join("");
+document.body.appendChild(dl);
+
+function showInfo() {
+  const b = sel && sel.box !== undefined && graph.boxes.find((x) => x.id === sel.box);
+  if (!b) { $("info").innerHTML = sel && sel.wire !== undefined ? "a wire · <b>Delete</b> removes it · <b>⌥+click</b> probes it" : `${graph.boxes.length} boxes · ${graph.wires.length} wires`; return; }
+  const u = unitOf(b), d = E.definitionOf(code(), b.name);
+  $("info").innerHTML = `<b>${esc(boxText(b))}</b> — ${esc(u.doc || "")}<br>${d ? esc(code().slice(d.at, d.end).trim()) : b.type === "in" ? esc(b.name + " · an input of process") : b.type === "out" ? "an output of process" : ""}`;
+}
+
+// ── examples ──
+$("example").innerHTML = EXAMPLES.map((e) => `<option value="${e.key}">${esc(e.title)}</option>`).join("");
+$("example").onchange = () => open($("example").value);
+async function open(k) {
+  const ex = EXAMPLES.find((e) => e.key === k);
+  $("ex-note").textContent = ex.note; $("example").value = k;
+  values = new Map(); sel = null; probes.clear();
+  $("code").value = ex.code;
+  await fromCode(ex.code);
+  // opened as the patch writes it: one definition per box, so each box has its place in the code
+  if (!$("canvas").classList.contains("stale")) fromPatch();
+}
+
+// what the tests drive
+window.kairoticPage = {
+  open, code, graph: () => graph, compiles: () => compiles, compileMs: () => lastCompileMs, compiled: () => compiled,
+  select(name) { const b = graph.boxes.find((x) => x.name === name); sel = b ? { box: b.id } : null; render(); marks(); showInfo(); return showSelection(); },
+  cursor(pos) { $("code").selectionStart = $("code").selectionEnd = pos; fromCursor(); return sel && graph.boxes.find((x) => x.id === sel.box).name; },
+  selected: () => sel && sel.box !== undefined && (graph.boxes.find((x) => x.id === sel.box) || {}).name,
+  probe: (w) => toggleProbe(w), probes: () => probes, setAlt, start: () => start(compiled), stop,
+  moveBox(name, dx, dy) { const b = graph.boxes.find((x) => x.name === name); b.x += dx; b.y += dy; fromPatch(); }
+};
+faust().then(() => status("compiler ready"), (e) => status("the Faust compiler did not load: " + e.message, true));
+await open(EXAMPLES[0].key);
+showInfo();
+window.kairoticReady = true;
+window.addEventListener("resize", render);
+</script>

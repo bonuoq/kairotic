@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Study 87 · synth: the inside of a `faust~ @name` box, first step (#115, #650).** Its patch of Faust's elements,
+  its code and its sound in three linked views: a box selected marks its definition in the code and draws what
+  leaves it (rendered offline from the patch cut there), and the cursor in a definition selects its box. A number
+  dragged with ⌥, in a box or in the code, sounds as it moves through a hidden slider compiled once, and is written
+  on letting go (one edit, one compile); ⌥ held marks what can be dragged; ⌥+click on a wire puts a probe with its
+  wave on it. Moving a box changes only the layout comment and compiles nothing. Studies only: the app's
+  `faust~ @name` comes later.
+
 - **One rule for every box written with @name: `patch @name`, and now `tree @name` (#117).** A box whose class can
   use a line (its definition has `:line`) written `class @name` uses the line called name, and makes it when the
   work has none — **changed:** `patch @name` with no such line used to fail; now it makes the line, empty. A
