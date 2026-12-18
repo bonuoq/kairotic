@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **⌘/Ctrl+drag from an outlet, let go on the paper: the field of a new box, already wired.** The field where
+  boxes are written opens there, with its menu of classes; the box written is connected from that outlet to its
+  first inlet (an idea of natto.dev). Esc leaves no box. A plain drag let go on the paper still makes nothing. The
+  field is ready to also offer the futuribles of Study 84 once they can be read from the patch (#172).
+
 - **One `soft.mjs`, `@kairotic/rules`' (#353).** How every engine weighs its decisions lived twice, byte for byte, in
   `@kairotic/cac` and `@kairotic/rules`. Now there is one copy, in rules: cac's kernels (`counterpoint.mjs`,
   `partimento.mjs`) load it from beside them, from npm at the pinned version (`@kairotic/rules@0.44.0`), the page's

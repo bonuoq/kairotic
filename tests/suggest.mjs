@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // The menu of classes while a box is written: what matches the first word typed, with where each class comes
 // from (core, a package, clojure.core) and the first sentence of its doc; ↑ ↓ choose, Tab or Enter take one.
-// A double-click on a box opens the same field with its text.
+// A double-click on a box opens the same field with its text; ⌘/Ctrl+drag from an outlet, one for a box wired from it.
 // In the app already loaded by tests/browser.mjs with a local work open. check(label, ok, detail).
 import { cljs } from "./gestures.mjs";
 
@@ -127,4 +127,36 @@ export async function suggest(page, check) {
         && (await cljs(page, "(count (:boxes (current)))")) === n1, await cljs(page, "(:text (get-in (current) [:boxes :b900]))"));
   check("... the field closed", await page.evaluate(() => !document.getElementById("box-edit")));
   await cljs(page, "(delete :b900)");
+
+  // ⌘/Ctrl+drag from an outlet, let go on the paper: the field writes a box already wired from it
+  await cljs(page, '(box :b901 "metro 500" 8000 800)');
+  await page.waitForFunction(() => document.querySelector('#scene .port.out[data-box="b901"]'), null, { timeout: 5000 }).catch(() => {});
+  const o = await page.evaluate(() => {
+    const el = document.querySelector('#scene .port.out[data-box="b901"]');
+    if (!el) return null;
+    el.scrollIntoView({ block: "center", inline: "center" });
+    const r = el.getBoundingClientRect();
+    return [r.x + r.width / 2, r.y + r.height / 2];
+  });
+  if (o) {
+    await page.keyboard.down("Control");
+    await page.mouse.move(o[0], o[1]); await page.mouse.down();
+    for (let i = 1; i <= 8; i++) await page.mouse.move(o[0] + i * 5, o[1] + i * 15);
+    await page.mouse.up();
+    await page.keyboard.up("Control");
+  }
+  await page.waitForSelector("#box-edit", { timeout: 2000 }).catch(() => {});
+  check("⌘/Ctrl+drag from an outlet to the paper opens the field of a new box",
+    await page.evaluate(() => document.activeElement?.id === "box-edit" && /wired from b901/.test(document.getElementById("box-edit").placeholder)));
+  await page.keyboard.type("print");
+  await page.keyboard.press("Enter");
+  const wired = await cljs(page, '(let [p (current) nb (some (fn [[k b]] (when (and (= "print" (:text b)) (not= k :b901)) k)) (:boxes p))] (boolean (some #(= [:b901 0 nb 0] %) (:lines p))))');
+  check("... and the box written there is wired from it", wired === "true", wired);
+  const nb = await cljs(page, '(some (fn [[k b]] (when (= "print" (:text b)) k)) (:boxes (current)))');
+  if (o) {
+    await page.mouse.move(o[0], o[1]); await page.mouse.down();
+    await page.mouse.move(o[0] + 200, o[1] + 40, { steps: 5 }); await page.mouse.up();
+  }
+  check("a plain drag from an outlet to the paper opens nothing", await page.evaluate(() => !document.getElementById("box-edit")));
+  await cljs(page, `(delete :b901 ${nb})`);
 }
