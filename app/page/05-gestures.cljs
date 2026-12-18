@@ -55,7 +55,9 @@
    instead (issue #163): Enter evaluates it, shows what it gave under the field and leaves it open for the next
    one (↑ ↓ go through the REPL's history); Esc, or Enter on an empty line, closes it. While the class is being
    written, a menu (#box-suggest) offers the classes that match: ↑ ↓ choose, Tab or Enter take one, a click too.
-   Its ? (or F1, Ctrl/⌘ + ?, in the field) opens the help of the class chosen or written, the field still open."
+   Its ? (or F1, Ctrl/⌘ + ?, in the field) opens the help of the class chosen or written, the field still open.
+   A double-click on a box opens it with the box's text, selected, and the menu already shown: typing replaces
+   the class, with the same suggestions as for a new box."
   [{:keys [id x y text]}]
   (when-let [old ($ "box-edit")] (.remove old))
   (when-let [old ($ "box-edit-out")] (.remove old))
@@ -180,6 +182,8 @@
     (.appendChild ($ "canvas-wrap") out)
     (.appendChild ($ "canvas-wrap") menu)
     (.focus inp)
+    ;; the text of a box: what its class takes, or the classes like it, at once
+    (when (and id (seq text)) (suggest!))
     (if @repl?
       (let [n (count (.-value inp))] (.setSelectionRange inp n n))
       (.select inp))
@@ -655,7 +659,7 @@
 (defn inspect-box!
   "⌘/Ctrl+click on a box: selects it, opens its inspector, and it can be moved."
   [id b x y]
-  (swap! ui assoc :sel [:box id] :insp id :nsel nil :tsel nil
+  (swap! ui assoc :sel [:box id] :insp id :nsel nil :tsel nil :last-box-click nil
          :drag {:id id :dx (- x (:x b)) :dy (- y (:y b)) :x (:x b) :y (:y b) :moved false}))
 
 (defn shift-pick
@@ -1056,6 +1060,13 @@
                 (do (.preventDefault e)
                     (swap! ui assoc :last-box-click nil :drag nil)
                     (js/setTimeout (fn [] (open-code-editor! id)) 0))
+                ;; any other box: its text in the field where a box is written, with the menu of classes, to
+                ;; change it or write another class in its place (the browser's dblclick does not reach it)
+                (and again? (not (locked?)) (not (.-shiftKey e)))
+                (do (.preventDefault e)
+                    (swap! ui assoc :last-box-click nil :drag nil :box-opened now)
+                    (let [{:keys [x y text]} (get-in (current) [:boxes id])]
+                      (js/setTimeout (fn [] (open-editor! {:id id :x x :y y :text text})) 0)))
                 :else (pick-box! id b x y {:last-box-click [id now]})))))
 
         (closest e ".wire-hit")
@@ -1247,6 +1258,8 @@
       (cond
         ;; in presentation no box is written or created
         (locked?) nil
+        ;; the second press of the double-click has already opened the field (on a box, above)
+        (< (- (js/Date.now) (or (:box-opened @ui) 0)) 1000) nil
         (closest e ".resize-corner") nil
         (closest e ".code-area") nil
         (or (closest e ".param") (closest e ".pval-hit") (closest e ".pres-area")
