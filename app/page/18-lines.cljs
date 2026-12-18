@@ -597,6 +597,28 @@
         (str/replace t (str "@" r) (str "@" nr)))
       t)))
 
+(defn name-embedded!
+  "(name-embedded!): every embedded patch of the work, in every line, becomes a line of its own (@p1, @p2…) with
+   the history it had inside its box, as extract-line does; the patches inside those, in turn. Done once, when a
+   work from before (the Archive) is brought into the new base, so that one rule holds (#650). Returns how many."
+  []
+  (when-not (lines-change?) (fail "Not now: lines change outside Perform, a lesson or the scratch patch."))
+  (let [start (active-line)
+        n (loop [todo (vec (known-lines)) seen #{} n 0 guard 0]
+            (let [lid (first todo)]
+              (if (or (nil? lid) (> guard 256))
+                n
+                (if (seen lid)
+                  (recur (subvec todo 1) seen n (inc guard))
+                  (do (need-switch lid)
+                      (reset! view-path [])
+                      (let [ids (sort-by box-num (for [[id b] (:boxes (current)) :when (embedded? b)] id))
+                            made (vec (for [id ids] (line-by-name (extract-line id (free-ref "p")))))]
+                        (recur (into (subvec todo 1) made) (conj seen lid) (+ n (count ids)) (inc guard))))))))]
+    (need-switch start)
+    (reset! view-path [])
+    n))
+
 (defn rename-line
   "(rename-line \"intro\"): another name for the line on screen. (rename-line \"old\" \"new\") for any line."
   ([nm] (rename-line (line-name (active-line)) nm))

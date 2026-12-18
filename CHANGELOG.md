@@ -9,10 +9,14 @@
   go. Engravings are timed (about 30 ms for two voices, four bars).
 
 - **Everything that holds a patch is a line with a name (#650, #117).** `patch` written in the field where boxes
-  are written becomes `patch @p1` (`@p2`… when taken), an embedded patch with a line of its own, whose name can be
+  are written, or `(box "patch")` / `(text! :bN "patch")` written by hand in the REPL, becomes `patch @p1` (`@p2`… when taken), an embedded patch with a line of its own, whose name can be
   changed like any line's (`rename-line`). Duplicating a `class @name` box makes `@name-2` (`-3`…): a new line with
-  a copy of the history of the one it used, so the two can part from there. `(box "patch" …)` from the REPL, a
-  lesson, Perform and the scratch patch still make a plain embedded patch.
+  a copy of the history of the one it used, so the two can part from there. The work's code (a box written with its
+  id, `(box :b3 "patch" …)`, as the Code tab, links and releases write it), live code, a lesson, Perform and the
+  scratch patch still make a plain embedded patch. **A work from before brought into the new base** (Archive →
+  *Bring into the new base*) has each of its embedded patches turned into a line `@pN` once, with the history it
+  had inside its box, the patches inside those too; the Archive itself is left as it was. `(name-embedded!)` does
+  the same for the work open.
 
 - **One way down and up the levels (#650, #117). Behaviour change, decided by Llorenç:** a double-click on any box
   now opens its text to change its class, a `patch`, `patch @name`, `tree @name` or `agent` box too; it no longer
