@@ -14,8 +14,8 @@ engines that write music with you — they propose, correct and write notes — 
 
 Its kernels travel with it as modules for the page (`dist/`, or the page's own copy under `kairotic/packages/cac/`):
 `counterpoint.mjs` (two voices note by note, Studies 40–42), `mirror.mjs` (canons by transformation, Study 43),
-`soft.mjs` (how every engine weighs its decisions) and `partimento.mjs` (a given bass realized in two or three
-parts, Studies 51 and 54).
+and `partimento.mjs` (a given bass realized in two or three parts, Studies 51 and 54). They weigh their decisions
+with `@kairotic/rules`' `soft.mjs`, loaded from beside this package.
 
 `comes` takes notes as a `keyboard` or `midiin` sends them (Hz; the list of notes held, the first new one
 played), `[:midi 62]`, or MIDI numbers with the word `midi`; `:engine` lets it choose the next pair,
@@ -37,8 +37,9 @@ it makes with another voice (`verticalParts`), each rule by its id and weight (`
 engine chooses among the candidates with a future by a softmax of −cost / temperature (`choose`, `pick`), colder
 where few futures are left (`temperature`). The comes box weighs with it (adding its own two rules, the mode and the
 imitation), and so do the engines of the studies and the agents Claude builds: the same weights mean the same music
-everywhere. A component or an agent reaches it as the page's own copy, `kairotic/packages/theory/soft.mjs`, or from
-npm (`npm:@kairotic/cac@0.1.0/dist/soft.mjs`).
+everywhere. There is one copy, `@kairotic/rules`' (#353): this package's kernels load it from beside them, and a
+component or an agent reaches it as the page's own copy, `kairotic/packages/rules/soft.mjs`, or from npm
+(`npm:@kairotic/rules@0.44.0/dist/soft.mjs`).
 
 **A given bass in two or three parts: `partimento.mjs`.** The hard rules of tonal counterpoint over a bass, after Job
 IJzerman's *Harmony, Counterpoint, Partimento*: `schemata(spec)` writes one voice over a bass (chapter 1: suspensions

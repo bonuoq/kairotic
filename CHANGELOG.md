@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **One `soft.mjs`, `@kairotic/rules`' (#353).** How every engine weighs its decisions lived twice, byte for byte, in
+  `@kairotic/cac` and `@kairotic/rules`. Now there is one copy, in rules: cac's kernels (`counterpoint.mjs`,
+  `partimento.mjs`) load it from beside them, from npm at the pinned version (`@kairotic/rules@0.44.0`), the page's
+  own copy or the repository. `@kairotic/cac` 0.18.0 no longer ships `dist/soft.mjs`: whoever loaded it from there
+  loads `npm:@kairotic/rules@0.44.0/dist/soft.mjs` instead (the same file). The studies keep their own copies.
+
 - **Study 86: the lines of a work as the tracks of a sequencer (#117, #172).** Each `patch @name` box of a host
   patch is a track whose height is its line's history (snapshots as levels, branches where they leave); a sequence,
   EDN kept by a `sequence` box, keyframes where each track's pin stands over time. Playing writes nothing; a pin
