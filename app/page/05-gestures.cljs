@@ -541,7 +541,7 @@
       (when field (set! (.-value field) s))
       (when (not= t text)
         (swap! ui assoc-in [:argdrag :text] t)
-        (reset! text-preview {:path path :id id :text t})
+        (reset! text-preview {:path path :texts {id t}})
         (eng/forget! (fid id))
         (render-scene (current))))))
 

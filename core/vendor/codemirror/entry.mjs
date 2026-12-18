@@ -11,6 +11,11 @@
 //     readOnly  true: a view to read, select, fold and search, not to edit (setValue still replaces it)
 //     onLine(n, text)    the person moved the cursor to another line (a click, the arrows)
 //     onUnfold(text)     the person unfolded a line (the text of that line)
+//     onNumber(phase, pos)  numbers can be dragged (#650): each number of the code is marked (class cm-num, which
+//                        the page shows while ⌥ is held), and ⌥+drag on one changes it by its last decimal every 4
+//                        pixels (⇧: one more decimal), as edits of the person; phase is "move" after each change
+//                        and "end" when it is let go, pos where the number is. ⌥+drag elsewhere still selects a
+//                        rectangle.
 //   editor: getValue() · setValue(text) (not an edit: no onChange, no undo step) · focus() · destroy()
 //           cursorLine() · lineCount() · completing() · newline() · cursorToEnd()
 //           foldLong(min, keep, skip) folds what is long in lines longer than min characters (keeping the first
@@ -22,13 +27,13 @@
 // completion come for every language. Formatting, linting or a language server can be added here later as
 // more CodeMirror extensions, without touching the page.
 
-import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection,
+import { EditorView, ViewPlugin, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection,
          dropCursor, rectangularSelection, crosshairCursor, highlightSpecialChars, placeholder as placeholderText } from "@codemirror/view";
 import { EditorState, Prec, Compartment, Transaction, StateField, StateEffect, RangeSetBuilder } from "@codemirror/state";
 import { Decoration } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap, indentWithTab, insertNewlineAndIndent } from "@codemirror/commands";
 import { bracketMatching, indentOnInput, syntaxHighlighting, HighlightStyle, StreamLanguage, foldGutter,
-         foldKeymap, indentUnit, codeFolding, foldEffect, unfoldEffect, foldedRanges } from "@codemirror/language";
+         foldKeymap, indentUnit, codeFolding, foldEffect, unfoldEffect, foldedRanges, syntaxTree } from "@codemirror/language";
 import { autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap, completionStatus, currentCompletions } from "@codemirror/autocomplete";
 import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
 import { tags as t } from "@lezer/highlight";
@@ -188,9 +193,67 @@ function longPart(line, keep) {
   return null;
 }
 
+// ───────── numbers that can be dragged (#650) ─────────
+
+const numberMark = Decoration.mark({ class: "cm-num" });
+const isNumberNode = (name) => name === "Number" || name === "number";
+const numberMarks = ViewPlugin.fromClass(class {
+  constructor(view) { this.decorations = this.build(view); }
+  update(u) { if (u.docChanged || u.viewportChanged || syntaxTree(u.startState) !== syntaxTree(u.state)) this.decorations = this.build(u.view); }
+  build(view) {
+    const b = new RangeSetBuilder();
+    for (const { from, to } of view.visibleRanges)
+      syntaxTree(view.state).iterate({ from, to, enter: (n) => { if (isNumberNode(n.name)) b.add(n.from, n.to, numberMark); } });
+    return b.finish();
+  }
+}, { decorations: (v) => v.decorations });
+
+/** The number written at pos (a node of the syntax tree, so never in a string or a comment) → {from, to} or null. */
+function numberNodeAt(state, pos) {
+  for (const side of [1, -1]) {
+    const n = syntaxTree(state).resolveInner(pos, side);
+    if (n && isNumberNode(n.name)) return { from: n.from, to: n.to };
+  }
+  return null;
+}
+
+function draggedNumber(text, dx, fine) {
+  const i = text.indexOf("."), d = (i < 0 ? 0 : text.length - i - 1) + (fine ? 1 : 0);
+  return (Number(text) + Math.round(dx / 4) * Math.pow(10, -d)).toFixed(d);
+}
+
+function numberDragging(onNumber) {
+  return EditorView.domEventHandlers({
+    mousedown(e, view) {
+      if (!e.altKey || e.button !== 0) return false;
+      const pos = view.posAtCoords({ x: e.clientX, y: e.clientY });
+      const n = pos == null ? null : numberNodeAt(view.state, pos);
+      if (!n) return false;     // ⌥ elsewhere: the rectangular selection
+      e.preventDefault();
+      const text0 = view.state.sliceDoc(n.from, n.to), x0 = e.clientX, from = n.from;
+      let to = n.to, now = text0;
+      const move = (m) => {
+        const s = draggedNumber(text0, m.clientX - x0, m.shiftKey);
+        if (s === now) return;
+        view.dispatch({ changes: { from, to, insert: s }, userEvent: "input.drag" });
+        to = from + s.length; now = s;
+        onNumber("move", from);
+      };
+      const up = () => {
+        window.removeEventListener("mousemove", move);
+        window.removeEventListener("mouseup", up);
+        onNumber("end", from);
+      };
+      window.addEventListener("mousemove", move);
+      window.addEventListener("mouseup", up);
+      return true;
+    },
+  });
+}
+
 // ───────── the editor ─────────
 
-export function createEditor({ parent, doc = "", language = "", words = [], onApply, onCancel, onChange, onLine, onUnfold,
+export function createEditor({ parent, doc = "", language = "", words = [], onApply, onCancel, onChange, onLine, onUnfold, onNumber,
                                gutter = true, keys = [], placeholder = "", readOnly = false } = {}) {
   const lang = new Compartment(), completion = new Compartment();
   let quiet = false;
@@ -206,6 +269,7 @@ export function createEditor({ parent, doc = "", language = "", words = [], onAp
       doc,
       extensions: [
         own,
+        onNumber && !readOnly ? [numberMarks, numberDragging(onNumber)] : [],
         readOnly ? [EditorState.readOnly.of(true)] : [],
         gutter ? [folding, lineNumbers(), highlightActiveLineGutter(), foldGutter(), highlightActiveLine()] : [],
         marks,

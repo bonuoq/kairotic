@@ -1493,6 +1493,23 @@
 
 (defn load-example [] (run-code! example))
 
+;; While a number of the Live view is dragged (#650), its form is evaluated as a preview: the changes it would make
+;; are not written; those that only rewrite the text of boxes are shown and heard through text-preview, and the
+;; form is evaluated for real, as one event, when the number is let go (14-editor.cljs).
+(defonce previewing (atom false))
+(declare render-scene)
+
+(defn preview-events!
+  "The events a form would write, as a preview: only rewritten texts are shown (a box made or taken away waits for
+   the release). Returns whether any was shown."
+  [evs]
+  (let [texts (into {} (keep (fn [[op id t]] (when (= op :text) [id t])) evs))]
+    (when (and (seq texts) (every? (fn [[op]] (#{:text :move} op)) evs))
+      (reset! text-preview {:path (cmd-path) :texts texts})
+      (doseq [id (keys texts)] (eng/forget! (fid id)))
+      (render-scene (current))
+      true)))
+
 (defn as-one-event!
   "Calls f, which makes the patch (box, connect…), on a copy of the patch on screen, and writes what it changed
    as one event of the history (discussion #407): what f makes is one gesture, one Ctrl+Z. Returns what f
@@ -1505,8 +1522,10 @@
                      (let [v (f)] [@scratch v])
                      (finally (reset! scratch prev-s) (reset! tried prev-t)))
           evs (or (code-events cur p) (fail "These changes cannot be written as one event."))]
-      (doseq [[op id] evs :when (#{:box :delete} op)] (forget-box! id))
-      (dispatch-all! evs)
+      (if @previewing
+        (preview-events! evs)
+        (do (doseq [[op id] evs :when (#{:box :delete} op)] (forget-box! id))
+            (dispatch-all! evs)))
       v)))
 
 (def to-gap "How far below its source `to` puts a new box." 60)
