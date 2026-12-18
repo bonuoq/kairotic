@@ -1,0 +1,81 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 86 · tracks · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../index.html" style="width:1320px;height:1100px;border:0"></iframe>
+<script type="module">
+// The study's page in a frame: the example work's three tracks drawn with their keys, snapshots and branch; the
+// ruler dragged (the patch follows, nothing written); a pin dragged (the patch follows while dragging, one [:pin …]
+// kept on letting go); a key set by double-click and taken away by Alt-click (one [:data …] each); the sequence
+// edited as text (shown at once, kept as one event); a box of the patch selected and marked in its track.
+const results = [], errors = [];
+const is = (what, ok) => results.push([what, !!ok]);
+const frame = document.getElementById("page");
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+const w = frame.contentWindow, d = frame.contentDocument;
+w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+const wait = async (ok, ms = 60000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 50)); } return false; };
+// a point of the tracks' drawing (viewBox units) → the client point
+const client = (svg, x, y) => { const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal; return [r.left + x * r.width / vb.width, r.top + y * r.height / vb.height]; };
+const fire = (el, type, svg, x, y, extra = {}) => { const [cx, cy] = client(svg, x, y);
+  el.dispatchEvent(new w.PointerEvent(type, { bubbles: true, clientX: cx, clientY: cy, pointerId: 1, ...extra })); };
+const knobY = (box) => +d.querySelector(`circle.knob[data-box="${box}"]`).getAttribute("cy");
+try {
+  is("the page reads the work and draws its tracks", await wait(() => w.kairoticReady) && d.getElementById("status").textContent === "3 tracks");
+  const P = w.kairoticPage, svg = d.getElementById("tracks");
+  is("three tracks, the source first; nine keys; the source's four snapshots and its branch",
+     d.querySelectorAll("#tracks g.track").length === 3 && d.querySelector("#tracks g.track").getAttribute("data-box") === "b1" &&
+     d.querySelectorAll("#tracks circle.key").length === 9 && d.querySelectorAll("#tracks g.track")[0].textContent.includes("◆ open fifth") &&
+     d.querySelectorAll("#tracks g.track")[0].textContent.includes("⑂ s2 (4)"));
+  is("the key on the branch is hollow", d.querySelectorAll("#tracks circle.key.off").length === 1);
+  is("the host patch: five boxes, each line box drawing its line where it stands",
+     d.querySelectorAll("#patch g.pbox").length === 5 && d.querySelectorAll("#patch g.mini").length === 3 &&
+     d.querySelector('#patch g.pbox[data-box="b1"]').textContent.includes('["s1" 4]'));
+  // the ruler dragged to 9: the source on its branch, the fifth; nothing written
+  const ruler = d.getElementById("ruler");
+  fire(ruler, "pointerdown", svg, 150 + 640 * 9 / 16, 18); fire(svg, "pointerup", svg, 150 + 640 * 9 / 16, 18);
+  is("the ruler dragged to 9: time 9, the source at the fifth (its branch), the patch drawing it",
+     P.state().time === 9 && P.points().includes(':b1 ["s2" 4]') &&
+     d.querySelector('#patch g.pbox[data-box="b1"]').textContent.includes("osc~ 165"));
+  is("… and nothing written to the host", P.log() === "[]");
+  // a pin dragged to the top of the source's track: its newest point
+  const knob = d.querySelector('circle.knob[data-box="b1"]'), kx = +knob.getAttribute("cx"), ky = knobY("b1");
+  const g0 = d.querySelectorAll("#tracks g.track")[0].querySelector("rect.track-bg"), top = +g0.getAttribute("y") + 26;
+  fire(knob, "pointerdown", svg, kx, ky); fire(svg, "pointermove", svg, kx, top);
+  is("a pin dragged: the patch follows while dragging (the newest point), nothing written yet",
+     P.points().includes(':b1 ["s3" 4]') && d.querySelector('#patch g.pbox[data-box="b1"]').textContent.includes("osc~ 82.5") && P.log() === "[]");
+  fire(svg, "pointerup", svg, kx, top);
+  is("… let go: one [:pin …] kept by the host, the tracks showing their pins", P.log() === '[[:pin :b1 ["s3" 4]]]' && P.state().follow === false);
+  d.getElementById("follow").click();
+  // a key set by double-click in the filter's track, at time 4, at the top (resonant)
+  const g2 = [...d.querySelectorAll("#tracks g.track")].find((g) => g.getAttribute("data-box") === "b2");
+  const r2 = g2.querySelector("rect.track-bg"), y2 = +r2.getAttribute("y") + 26, x4 = 150 + 640 * 4 / 16;
+  const [cx, cy] = client(svg, x4, y2);
+  r2.dispatchEvent(new w.MouseEvent("dblclick", { bubbles: true, clientX: cx, clientY: cy }));
+  is("a key set by double-click: the filter resonant at 4, kept as one [:data …] of the sequence box",
+     P.sequence().includes(':b2 [[0 ["f1" 6]] [4 ["f1" 11]] [6 ["f1" 8]] [12 ["f1" 11]]]') && P.log().includes("[:data :b5") &&
+     d.querySelectorAll("#tracks circle.key").length === 10);
+  const k = d.querySelector('circle.key[data-box="b2"][data-t="4"]');
+  fire(k, "pointerdown", svg, x4, y2, { altKey: true });
+  is("… and taken away by Alt-click (another [:data …])", !P.sequence().includes('[4 ["f1" 11]]') &&
+     (P.log().match(/:data :b5/g) || []).length === 2 && d.querySelectorAll("#tracks circle.key").length === 9);
+  // the sequence edited as text: shown at once, kept as one event
+  const ta = d.getElementById("edn"), before = P.log();
+  ta.value = ta.value.replace(':b3 [[0 ["p1" 4]] [8 ["p1" 6]]]', ':b3 [[0 ["p1" 6]]]'); ta.dispatchEvent(new w.Event("input"));
+  is("the sequence edited as text: the pulse fast from the start at once, nothing written",
+     P.points().includes(':b3 ["p1" 6]') && P.log() === before && d.querySelectorAll("#tracks circle.key").length === 8);
+  d.getElementById("keep").click();
+  is("… Keep: one [:data …]", (P.log().match(/:data :b5/g) || []).length === 3 && P.sequence().includes(':b3 [[0 ["p1" 6]]]'));
+  // linked views: a box of the patch selected, marked in its track
+  d.querySelector('#patch g.pbox[data-box="b3"] rect').dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  is("a box clicked in the patch: selected there and in its track",
+     P.state().sel === "b3" && d.querySelector('#patch g.pbox.sel')?.getAttribute("data-box") === "b3" &&
+     d.querySelector("#tracks rect.track-bg.sel")?.closest("g.track").getAttribute("data-box") === "b3");
+} catch (e) { errors.push(String(e.message || e)); }
+for (const e of errors) results.push(["no error: " + e, false]);
+const bad = results.filter((r) => !r[1]);
+window.kairoticResults = { total: results.length, failed: bad.map((r) => r[0]) };
+document.getElementById("out").textContent = `${results.length - bad.length} / ${results.length} passed\n\n` +
+  results.map(([w, ok]) => (ok ? "  ok   " : "  FAIL ") + w).join("\n");
+</script>
