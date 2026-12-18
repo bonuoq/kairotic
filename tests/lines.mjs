@@ -300,7 +300,17 @@ export async function lines(page, check) {
   check("a duplicate of a `patch @name` box uses @name-2", (await cljs(page, `(boolean (some #(= "patch @${pref}-2" (:text %)) (vals (:boxes (current)))))`)) === "true");
   check("... a copy of the line, with what it had", (await cljs(page, `(let [lid (line-by-ref "${pref}-2")] (mapv :text (vals (:boxes (line-patch-at lid (nodes-front (line-nodes lid)))))))`)) === '["msg inside"]');
   check("... its own line, not the same one", (await cljs(page, `(not= (line-by-ref "${pref}") (line-by-ref "${pref}-2"))`)) === "true");
-  await cljs(page, `(archive-line "${pref}")`); await cljs(page, `(archive-line "${pref}-2")`);
+  // the same rule for a `patch` written by hand in the REPL; the work's code (a box with its id) keeps it embedded
+  const before = await cljs(page, "(set (keys (:boxes (current))))");
+  await cljs(page, '(repl-eval! "(box \\"patch\\" 500 360)" :repl)');
+  const typed = await cljs(page, `(some (fn [[k b]] (when-not (contains? ${before} k) (:text b))) (:boxes (current)))`);
+  check("`(box \"patch\")` written in the REPL gets a line of its own too", /^"patch @p\d+"$/.test(typed), typed);
+  const tref = typed.replace(/^"patch @|"$/g, "");
+  check("... and the line is made", (await cljs(page, `(boolean (line-by-ref "${tref}"))`)) === "true");
+  await cljs(page, '(repl-eval! "(box :b90 \\"patch\\" 500 420)" :repl)');
+  check("... but a box written with its id, as the work's code does, stays an embedded patch", (await cljs(page, "(:text (get-in (current) [:boxes :b90]))")) === '"patch"');
+  await cljs(page, '(delete :b90)');
+  await cljs(page, `(archive-line "${pref}")`); await cljs(page, `(archive-line "${pref}-2")`); await cljs(page, `(archive-line "${tref}")`);
 
   await cljs(page, '(archive-line "at rule")'); await cljs(page, '(archive-line "motif")'); await cljs(page, '(archive-line "fresh")');
 
