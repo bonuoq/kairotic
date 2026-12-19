@@ -1058,6 +1058,38 @@ Brings in what is at a URL: JSON (read as EDN: keys that can be keywords become 
 
 See also: `edn`, `sample`, `print`
 
+### fn
+
+`fn [inlets]`
+
+One Clojure expression as a step: its code is a function (#(mt/transpose 2 %), (fn [t] …), :pitch…) applied to what comes in on the left, with what came last on the other inlets as the next arguments; the value it gives goes out and is shown under the box. A bang sends it again. Changing the code redoes it at once: the tree above it is sent again.
+
+**Inlets** 1: the value the function is applied to (a bang applies it again) · the next arguments, kept until the next value on the left (as many inlets as its number)
+
+**Outlets** 
+
+0. what the function gives
+
+**Messages and gestures**
+
+- `source`: a function: #(mt/transpose 2 %) · (fn [t cell] [:seq t cell]) · :pitch
+
+**Try:** Change the 2 in its code and apply it (Ctrl+Enter): what comes out of it is redone at once.
+
+```clojure
+(box :b1 "tree" 40 30)
+(code :b1 "\"c4 d4 e4/2\"")
+(box :b2 "fn" 40 150)
+(code :b2 "#(mt/transpose 2 %)")
+(box :b3 "mt pitches" 40 230)
+(box :b4 "print" 40 270)
+(connect :b1 0 :b2 0)
+(connect :b2 0 :b3 0)
+(connect :b3 0 :b4 0)
+```
+
+See also: `script`, `mt`
+
 ### follow · `@kairotic/analysis`
 
 `follow [ahead] [band] [hmm|dtw] [descriptor …]`
@@ -3213,7 +3245,7 @@ ClojureScript code box: its source is a function (fn [m] …) that receives and 
 
 - `source`: (fn [m] {:out [[0 (* 2 (:value m))]]})
 
-See also: `component`
+See also: `fn`, `component`
 
 ### serial
 

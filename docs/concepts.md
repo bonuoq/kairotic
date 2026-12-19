@@ -75,11 +75,13 @@ nothing** that is going on — a player does not start over. See [Data that flow
 
 - `faust~` — Faust compiled in the browser, played as an AudioWorklet; its parameters take messages
   `[:name value]`, what a named knob sends.
+- `fn` — one Clojure expression as a step: its code is a function (`#(mt/transpose 2 %)`) applied to what
+  comes in, and the value it gives is shown under it.
 - `script` — a ClojureScript function with the same contract as any component.
 - `component` — the definition of a class.
 
 Code written by someone else runs only when you allow it: in a **shared room**, and in a **link**,
-scripts and components wait for *Run them* / `(trust-scripts true)`. Official definitions, exactly as
+scripts, `fn` boxes and components wait for *Run them* / `(trust-scripts true)`. Official definitions, exactly as
 the page brings them, run without asking.
 
 ## Where works live

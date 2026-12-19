@@ -77,11 +77,13 @@ lo que está en marcha —un reproductor no vuelve a empezar. Ver [Datos que flu
 
 - `faust~` —Faust compilado en el navegador, tocado como AudioWorklet; sus parámetros reciben mensajes
   `[:nombre valor]`, lo que envía un knob con nombre.
+- `fn` —una expresión de Clojure como paso: su código es una función (`#(mt/transpose 2 %)`) que se aplica a lo
+  que entra, y el valor que da se ve debajo de la caja.
 - `script` —una función ClojureScript con el mismo contrato que cualquier componente.
 - `component` —la definición de una clase.
 
 El código escrito por otra persona solo se ejecuta cuando lo permites: en una **sala compartida** y en un
-**enlace**, los scripts y componentes esperan a *Run them* / `(trust-scripts true)`. Las definiciones
+**enlace**, los scripts, las cajas `fn` y los componentes esperan a *Run them* / `(trust-scripts true)`. Las definiciones
 oficiales, exactamente como las trae la página, se ejecutan sin preguntar.
 
 ## Dónde viven las obras

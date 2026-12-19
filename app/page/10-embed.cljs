@@ -25,7 +25,7 @@
 (defn script-boxes
   "The script, component and pattern boxes of the work that would run code nobody has allowed yet."
   []
-  (count (filter (fn [b] (and (#{"script" "component" "pattern"} (box-class (:text b)))
+  (count (filter (fn [b] (and (#{"script" "component" "pattern" "fn"} (box-class (:text b)))
                               (not (cbox/allowed? (str (get-in b [:data :source]))))))
                  (vals (:boxes (eng/flat (root-patch)))))))
 

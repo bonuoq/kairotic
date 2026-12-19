@@ -15,6 +15,12 @@
   in the Live view and in the code window `{ }` of the box, which now has ⌥+drag too: the box sounds with the code
   while it moves, and it is applied when let go. Faust code stays a string. Works keep their scripts as they were:
   they are written as code the next time they are shown.
+- **`fn`: one Clojure expression as a step (#650, #12).** A code box whose source is a function
+  (`#(mt/transpose 2 %)`, `(fn [t cell] …)`, `:pitch`): what comes in on the left goes out as `(f value)`, with
+  what came last on the other inlets (`fn 2`) as the next arguments, and a bang sends it again. The value it gives
+  is shown under its code, as natto.dev shows a pane's. Changing its code redoes it at once: the tree above it is
+  sent to it again, with ▶ off too. Unlike the `clojure.core` boxes, it evaluates code, so in a shared room it
+  waits for `(trust-scripts true)`, as a `script` does.
 
 - **Study 87 · synth: the inside of a `faust~ @name` box, first step (#115, #650).** Its patch of Faust's elements,
   its code and its sound in three linked views: a box selected marks its definition in the code and draws what
