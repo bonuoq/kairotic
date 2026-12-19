@@ -634,7 +634,7 @@
   ([id] (box-lens (need-box id)))
   ([id x]
    (let [b (need-box id)]
-     (when-not (= "tree" (box-class (:text b))) (fail (str id " is not a tree box: only a tree is written through a lens")))
+     (when-not (#{"tree" "score"} (box-class (:text b))) (fail (str id " is not a tree or a score box: only a tree is written through a lens")))
      (let [sp (try (ln/spec x) (catch :default e (fail (.-message e))))]
        (when-not (= sp (box-lens b)) (dispatch! [:lens id (sane-lens x)]))
        sp))))

@@ -211,8 +211,9 @@
 (defn model-of [b] (:model (lookup (box-class (:text b)))))
 
 ;; classes that became a view of another one: a box written with the old name is read as the new
-;; class, in that view (discussion #30: a score box is a freqt shown as a score)
-(def renamed {"score" ["freqt" :score]})
+;; class, in that view. (A score box was a freqt shown as a score, discussion #30; since #650 score is a class of
+;; its own, the camera that shows a tree, and nothing is renamed.)
+(def renamed {})
 
 (defn upgrade-box
   "A box of a renamed class, as its new class in the matching view (its arguments kept); others unchanged."

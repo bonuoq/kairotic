@@ -376,7 +376,7 @@
                :tree-edit (gesture! (str "(tree-edit! " id " " (str/join " " (map pr-str x)) ")"))
                :tree-set (gesture! (str "(tree! " id " " (pr-str x) ")"))
                ;; the lens it shows (#380), when it is another one
-               :lens-set (when (and (= "tree" (box-class (get-in (current) [:boxes id :text])))
+               :lens-set (when (and (#{"tree" "score"} (box-class (get-in (current) [:boxes id :text])))
                                     (not= (try (ln/spec x) (catch :default _ ::bad)) (box-lens (get-in (current) [:boxes id]))))
                            (if (= ::bad (try (ln/spec x) (catch :default _ ::bad)))
                              (repl-print! "err" (esc (str "; " id ": " (pr-str x) " is not a lens")))
@@ -403,7 +403,7 @@
   "Takes the trees that canvases and freqts have received from the engine. True if any changed."
   []
   (let [changed (atom false)]
-    (doseq [[id b] (:boxes (current)) :when (#{"canvas" "freqt"} (box-class (:text b)))]
+    (doseq [[id b] (:boxes (current)) :when (#{"canvas" "freqt" "score"} (box-class (:text b)))]
       (let [f (fid id) t (:tree (second (shown-flat f)))]
         (when (and t (not= t (get @live-trees f)) (not= t (get @dismissed-trees f)))
           (swap! dismissed-trees dissoc f)

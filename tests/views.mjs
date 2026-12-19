@@ -282,11 +282,18 @@ export async function views(page, check) {
     }
     await cljs(page, "(close-code-win!)");
   }
-  // ── a score box (older works) is a freqt shown as a score ──
+  // ── a score box is a camera on a tree (#650): it holds no music, shows the tree it gets, and its edits go back ──
   const sb = (await cljs(page, '(box "score" 1700 1300)')).trim();
-  check("(box \"score\" …) makes a freqt", (await cljs(page, `(:text (get-in (current) [:boxes ${sb}]))`)) === '"freqt"');
-  check("... shown as a score", (await cljs(page, `(display-of (get-in (current) [:boxes ${sb}]))`)) === ":score");
-  await cljs(page, `(text! ${sb} "score")`);
-  check("retyping a box as score does the same", (await cljs(page, `[(:text (get-in (current) [:boxes ${sb}])) (:view (get-in (current) [:boxes ${sb}]))]`)) === '["freqt" :score]');
+  check("(box \"score\" …) makes a score, shown as a score",
+        (await cljs(page, `[(:text (get-in (current) [:boxes ${sb}])) (display-of (get-in (current) [:boxes ${sb}]))]`)) === '["score" :score]');
+  check("... that holds no music", (await cljs(page, `(get-in (current) [:boxes ${sb} :data])`)) === "nil");
+  await cljs(page, `(code ${tb} "[:voice [:measure {:meter [4 4]} \\"c4 e4 g4/2\\"]]") (connect ${tb} 0 ${sb} 0)`);
+  const shown = await until(page, `(some-> (live-tree ${sb}) mt/summary)`, (s) => (s || "").includes("3 notes"));
+  check("... shows the tree that comes on its inlet", (shown || "").includes("3 notes"), shown);
+  const drawn = await until(page, `(count (:pieces (get @score-cache ${sb})))`, (n) => n === "3");
+  check("... engraved", drawn === "3", drawn);
+  check("it has no outlet: its notes are changed in the tree, not in it",
+        (await cljs(page, `[(io (get-in (current) [:boxes ${sb}])) (edits-outlet (get-in (current) [:boxes ${sb}]))]`)) === "[[1 0] nil]");
+  check("a score has its own lens", (await cljs(page, `(lens ${sb} :closed)`)).includes(":closed"));
   await cljs(page, `(delete ${tb} ${f} ${sb})`);
 }

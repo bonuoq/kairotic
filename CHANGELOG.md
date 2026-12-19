@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **`score` is a box of its own: a camera on a tree (#650, #380).** It holds no music and changes none: it shows the
+  tree that last came on its inlet, engraved through its own lens (`(lens :bN :closed)`, `[:lens …]`); the notes are
+  changed in the tree. There can be as many scores of one tree as wanted. **Changed:** `score` is no longer another
+  name for a freqt shown as a score; a `score` box of an older work, which held a buffer, is now this camera and shows
+  nothing until a tree reaches it.
+
 - **The Pages backend is ClojureScript (`core/backends/gun.cljs`).** What gives the page its database, rooms, user
   and Claude outside claude.ai (GUN, a key pair kept in the browser, the visitor's own Anthropic key) was
   `gun-backend.js` and `site/boot.js`; it is now one ClojureScript file, the same objects with the same shape
