@@ -22,6 +22,22 @@ tests, the way tests are written for the app and the studies, and the CI runs th
    When a test fails, the exercise does not keep what its premises say: change the exercise (or, if the test asked
    for more than the premises, the test) — never the judge to make one exercise pass.
 
+## Gestures: practise without the screen (#650)
+
+A gesture on the instrument is not a note played but an event of the plan the exercise runs as:
+
+| Event | What it does |
+|---|---|
+| `:user/stop` | the phase ends now, as the Stop button ends it (a play phase is judged as it went) |
+| `:user/again` | the phase from its start, unjudged (every phase has that transition: `fromExercise`); between runs, a run starts |
+
+Which gestures say so is data: `{:when {:cc 67 :value [:>= 64]} :event :user/again :why "the soft pedal"}`, with
+`:when` tested on a key struck (`{:note n :velocity v}`) or a pedal or controller (`{:cc n :value v}`), in Study 80's
+syntax. An instrument brings its own (`instruments.edn`: on the piano the soft pedal is *again* and the three keys
+below C1 are *stop*; on the organ, the swell pedal fully open and a key below C2); an exercise's `:gestures`
+replace them; the computer's Esc (*stop*) and ⌫ (*again*) are always there. A note taken as a gesture is not heard
+as played. The page lists the gestures of the exercise.
+
 ## Live premises (#650)
 
 The premises are a view of the exercise, not a copy of it. Where they say a value of the file, they name it by its

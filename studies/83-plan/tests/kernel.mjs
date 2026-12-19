@@ -111,10 +111,10 @@ export async function run() {
   is("…and it is the hand-written plan, branch and all: the exercise names its branch (:id :again) and goes to it (:on)", J(P.canon(tp.states)) === J(P.canon(lin.states)) && J(P.canon(tp.views)) === J(P.canon(ex.views)) && tp.initial === lin.initial);
   const plain = { ...ex, phases: ex.phases.filter((p) => p.id !== "again").map(({ on, ...p }) => p) };
   const pl = P.fromExercise(plain);
-  is("…without :id and :on, the linear plan it always was (a phase, the next, :done)", J(Object.keys(pl.states)) === J(["read", "play", "play-2", "done"]) && pl.states["play-2"].on.length === 1 && pl.states["play-2"].on[0].to === "done");
+  is("…without :id and :on, the linear plan it always was (a phase, the next, :done)", J(Object.keys(pl.states)) === J(["read", "play", "play-2", "done"]) && pl.states["play-2"].on.length === 2 && pl.states["play-2"].on[0].to === "done" && pl.states["play-2"].on[1].when.event === "user/again" && pl.states["play-2"].on[1].to === "play-2");
   const twice = { ...ex, phases: [ex.phases[0], { ...ex.phases[1], id: "first", on: [{ when: { event: "rubric/judged", total: [">=", 0.9] }, to: "done" }] }, ...ex.phases.slice(2)] };
   const tw = P.fromExercise(twice);
-  is("…a branch may leave early (:to :done), and the way on is still there after it", J(tw.states.first.on.map((t) => t.to)) === J(["done", "play"]) && tw.states.again.on[0].to === "done");
+  is("…a branch may leave early (:to :done), and the way on is still there after it", J(tw.states.first.on.map((t) => t.to)) === J(["done", "play", "first"]) && tw.states.again.on[0].to === "done");
   is("the exercise checks its :on as the plan it runs as: a :to that is no phase is said", X.problems({ ...ex, phases: [ex.phases[0], { ...ex.phases[1], on: [{ when: { event: "rubric/judged" }, to: "nowhere" }] }] }, instruments).some((p) => p.includes("as a plan") && p.includes(":to :nowhere")));
   const mat = X.material(ex, 4, corpus, instruments);
   const ok = exercise(tp, ex, mat, {}, instruments);
@@ -122,6 +122,14 @@ export async function run() {
   const bad = exercise(tp, ex, mat, { "play-2": { "as-written": true } }, instruments);
   is(`the transposition played as written: judged low, and once more, slower (${bad.path.join(" → ")}; totals ${bad.judged.join(", ")})`, J(bad.path) === J(["read", "play", "play-2", "again", "done"]) && bad.judged[1] < 0.6 && tp.states.again.tempo < tp.states["play-2"].tempo);
   notes.push(`duet on ${S.STREAMS.length} streams of Study 78 · transposing exercise: ${ok.path.join("→")} / ${bad.path.join("→")}`);
+  // ── a gesture on the instrument (Study 81): :user/again takes a phase from its start, unjudged ──
+  {
+    const m = P.machine(lin, { t: 0 }); m.at(30); m.step([{ event: "rubric/judged", total: 0.9 }], 40);
+    const r = m.step([{ event: "user/again" }], 45);
+    is(`:user/again in the transposition: the same phase again (${r.to}), and the plan goes on from there as before`, r.to === "play-2" && m.state === "play-2" && m.step([{ event: "rubric/judged", total: 0.9 }], 60).to === "done");
+    const m2 = P.machine(lin, { t: 0 }); m2.at(10);
+    is("…while reading: the reading from its start, its flow again (30 s from then)", m2.step([{ event: "user/again" }], 10).to === "read" && m2.at(39).to === null && m2.at(40).to === "play");
+  }
   // ── ranks, paths, regions, a run forked (dsim's model, #614) ──
   {
     const two = { initial: "a", states: { a: { on: [{ when: { event: "x/one" }, to: "b" }] }, b: { on: [{ when: { event: "x/two" }, to: "c" }] }, c: { final: true } } };

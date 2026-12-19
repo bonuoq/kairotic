@@ -397,7 +397,9 @@ export function fromExercise(ex) {
     // most (dsim's wq-replay with a predicate): a transition to itself, with :max, before the way on
     const again = replay ? [{ id: "replay", when: { event: "rubric/judged", ...(replay.while || {}) }, to: names[i], max: replay.max ?? 1,
                               why: replay.why || "the same phase once more" }] : [];
-    states[names[i]] = { phase, ...data, run: phase === "play" ? ["rubric"] : undefined, on: [...(on || []), ...again, { when, to: onward(i) }] };
+    // a gesture on the instrument (:user/again, Study 81's gestures) takes the phase from its start, unjudged
+    const restart = [{ id: "user-again", when: { event: "user/again" }, to: names[i], why: "again, from the instrument" }];
+    states[names[i]] = { phase, ...data, run: phase === "play" ? ["rubric"] : undefined, on: [...(on || []), ...again, { when, to: onward(i) }, ...restart] };
     if (phase === "read") states[names[i]].flows = { read: { seconds: p.seconds, from: p.seconds, to: 0 } };
     if (states[names[i]].run === undefined) delete states[names[i]].run;
   });

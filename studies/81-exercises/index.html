@@ -94,6 +94,7 @@ textarea { width: 100%; height: 52vh; margin: 0; background: var(--box); color: 
       <label title="the views the exercise names (:views); while a phase runs, the one it shows (:show)">view <select id="view"></select></label>
       <span id="phase"></span>
     </div>
+    <p id="gestures" class="key"></p>
     <div id="quiz"></div>
     <div id="score"></div>
     <div id="heard"></div>
@@ -228,7 +229,12 @@ window.addEventListener("DOMContentLoaded", function () {
               ps)))
     (swap! S assoc :pieces ps)))
 
+(defn gestures-line! []
+  (set! (.-textContent ($ "gestures"))
+        (str "Without the screen: "
+             (str/join " · " (map (fn [g] (str (.-why g) " — " (first (str/split (aget (.-USER_EVENTS E) (.-event g)) #":")))) (array-seq (.gestures E (ex) INS)))))))
 (defn about! []
+  (gestures-line!)
   (let [m (:mat @S) i (aget INS (.-instrument (ex))) a (.answers E (ex) m)]
     (premises!)
     (set! (.-innerHTML ($ "about"))
@@ -322,12 +328,16 @@ window.addEventListener("DOMContentLoaded", function () {
   (when (= :play (:phase @S))
     (swap! S update :played conj {:t (- (now) (:t0 @S)) :midi midi})
     (set! (.-textContent ($ "heard")) (str "heard: " (str/join " " (map :midi (take-last 24 (:played @S))))))))
+;; (the clicks scheduled ahead are kept, so that a phase left early — stopped, or taken again — stops its metronome)
+(defonce CLICKS (atom []))
 (defn click! [at accent]
   (let [c (ac) o (.createOscillator c) g (.createGain c)]
     (set! (.. o -frequency -value) (if accent 1760 1320))
     (.setValueAtTime (.-gain g) 0.25 at) (.exponentialRampToValueAtTime (.-gain g) 0.001 (+ at 0.05))
-    (.connect (.connect o g) (.-destination c)) (.start o at) (.stop o (+ at 0.06))))
+    (.connect (.connect o g) (.-destination c)) (.start o at) (.stop o (+ at 0.06))
+    (swap! CLICKS conj o)))
 
+(declare gesture!)
 (defonce MIDI (atom nil))
 (defn midi-on! []
   (if-not (.-requestMIDIAccess js/navigator)
@@ -337,7 +347,8 @@ window.addEventListener("DOMContentLoaded", function () {
                  (reset! MIDI acc)
                  (doseq [i (array-seq (js/Array.from (.values (.-inputs acc))))]
                    (set! (.-onmidimessage i) (fn [e] (let [[s k v] (array-seq (js/Array.from (.-data e)))]
-                                                       (when (and (= 0x90 (bit-and s 0xf0)) (pos? v)) (heard! k))))))
+                                                       (cond (and (= 0x90 (bit-and s 0xf0)) (pos? v)) (when-not (gesture! {:note k :velocity v}) (heard! k))
+                                                             (= 0xB0 (bit-and s 0xf0)) (gesture! {:cc k :value v}))))))
                  (status! (str (.-size (.-inputs acc)) " MIDI input(s)"))))
         (.catch (fn [e] (status! (str "MIDI: " (.-message e))))))))
 
@@ -348,6 +359,11 @@ window.addEventListener("DOMContentLoaded", function () {
             (let [k (str/lower-case (.-key e))]
               (cond (= k "z") (swap! OCT - 12) (= k "x") (swap! OCT + 12)
                     (contains? KEYS k) (heard! (+ @OCT (KEYS k))))))))
+
+;; the computer's Esc and ⌫ are gestures whatever the input (not while writing in the file or a field)
+(.addEventListener js/document "keydown"
+  (fn [e] (when (and (#{"Escape" "Backspace"} (.-key e)) (not (#{"TEXTAREA" "INPUT" "SELECT"} (.. e -target -tagName))) (not (.-repeat e)))
+            (when (gesture! {:key (.-key e)}) (.preventDefault e)))))
 
 (defonce MIC (atom nil))
 (defn mic-on! []
@@ -371,7 +387,9 @@ window.addEventListener("DOMContentLoaded", function () {
 ;; ── the phases ──
 (defonce TIMERS (atom []))
 (defn later! [ms f] (swap! TIMERS conj (js/setTimeout f ms)))
-(defn clear-timers! [] (doseq [t @TIMERS] (js/clearTimeout t)) (reset! TIMERS []))
+(defn clear-timers! []
+  (doseq [t @TIMERS] (js/clearTimeout t)) (reset! TIMERS [])
+  (doseq [o @CLICKS] (try (.stop o 0) (catch :default _ nil))) (reset! CLICKS []))
 
 (defn quiz! [ph]
   (let [asks (some-> ph .-ask array-seq) ch (.choices E (ex) (:mat @S) (js/parseInt (.-value ($ "seed")) 10))
@@ -495,6 +513,26 @@ window.addEventListener("DOMContentLoaded", function () {
     :read (do (clear-timers!) (read-over! (.end @PLAN "read" (now))))
     (do (clear-timers!) (stop-tick!) (swap! S assoc :phase :idle) (buttons! false) (set! (.-textContent ($ "phase")) ""))))
 
+;; ── gestures: the instrument answers too (#650, idea 9) ──
+;; A pedal, a key far below the score or the computer's Esc and ⌫ are not played notes but events of the plan
+;; (exercise.mjs's gestures, from the instrument or the exercise): :user/stop ends the phase as the Stop button does;
+;; :user/again is given to the plan, whose every phase has a transition back to its own start (fromExercise), and the
+;; page enters where the plan says — unjudged, the timers of what was running cleared. Between runs, again starts one.
+(defn again! []
+  (if (and @PLAN (#{:read :count :play} (:phase @S)))
+    (do (clear-timers!) (swap! S assoc :played [])
+        (moved! (.step @PLAN #js [#js {:event "user/again"}] (now))))
+    (start!)))
+(defn gesture! [msg]
+  (when-let [g (when (ex) (.gestureOf E (.gestures E (ex) INS) (clj->js msg)))]
+    (let [ev (keyword (.-event g))]
+      (swap! EVENTS conj {:event ev :why (.-why g)})
+      (case ev
+        :user/stop (when (#{:read :count :play} (:phase @S)) (stop!))
+        :user/again (again!)
+        nil)
+      true)))
+
 ;; ── wiring ──
 (set! (.-innerHTML ($ "exercise")) (str/join (map-indexed (fn [i f] (str "<option value='" i "'>" (esc (.-name f)) "</option>")) (array-seq (.-files K)))))
 ;; dragging a value of the premises: from the file as it was when the drag began, a step every 8 px (a note value
@@ -563,6 +601,8 @@ window.addEventListener("DOMContentLoaded", function () {
                               (reset! DRAG {:i i :src0 src :path (.-path p) :format (.-format p) :text0 (.-text sp)})
                               (drag-to! n false) (reset! DRAG nil) (premises!)))
            :premises (fn [] (.-textContent ($ "premises")))
+           ;; (what came in from the instrument, as if it had: {:note n :velocity v}, {:cc n :value v}, {:key k})
+           :gesture (fn [m] (boolean (gesture! (js->clj m :keywordize-keys true))))
            :ex (fn [] (ex)) :mat (fn [] (:mat @S)) :evs (fn [] (:evs @S)) :mei (fn [] @MEI)
            :feed (fn [notes] (swap! S assoc :phase :play :t0 0 :played (vec (map (fn [n] {:t (.-t n) :midi (.-midi n)}) (array-seq notes)))) (judge! (first (plays)) (.indexOf (.-phases (ex)) (first (plays)))) (swap! S assoc :phase :done))})
 (set! (.-kairoticReady js/window) true)

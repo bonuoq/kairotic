@@ -53,7 +53,7 @@ try {
   is("the caret's value said with its path", d.getElementById("caret").textContent === "at the caret: [:states :play-2 :tempo] = 54 (⌥-drag it)");
   d.getElementById("reset").click();
   const ed = d.getElementById("edit");
-  ed.value = ed.value.replace("{:when {:event :rubric/judged} :to :done}]}\n  :done", "{:when {:event :judged} :to :nowhere}]}\n  :done"); ed.dispatchEvent(new w.Event("input"));
+  ed.value = ed.value.replace("{:when {:event :rubric/judged} :to :done}\n                  {:id :user-again :when {:event :user/again} :to :again", "{:when {:event :judged} :to :nowhere}\n                  {:id :user-again :when {:event :user/again} :to :again"); ed.dispatchEvent(new w.Event("input"));
   const pr = d.getElementById("problems").textContent;
   is("an event without a namespace and a :to that is not a state, said", pr.includes("the event :judged has no namespace") && pr.includes(":to :nowhere"));
   d.getElementById("reset").click();
