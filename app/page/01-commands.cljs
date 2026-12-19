@@ -1559,6 +1559,8 @@
 
 ;; ───── the ghost (#650): preview!, keep!, discard!, preview ─────
 
+(declare schedule-emit!)
+
 (defn preview "The ghost now: {:path … :boxes {box {:text … :source … :data … :why …}}}, or nil." [] @ghost)
 
 (defn- ghost-forget! [path ids]
@@ -1584,6 +1586,8 @@
     (reset! ghost {:path path :boxes boxes})
     (ghost-forget! path (filter (fn [id] (contains? texts id)) ids))
     (render-scene (current))
+    ;; what the ghost changes is sent again (a tree to a fn whose code changed)
+    (schedule-emit!)
     (preview)))
 
 (defn- ghost-take!
@@ -1600,6 +1604,7 @@
   (let [[path taken] (ghost-take! ids)]
     (ghost-forget! path (keep (fn [[id g]] (when (contains? g :text) id)) taken))
     (render-scene (current))
+    (schedule-emit!)
     (vec (keys taken))))
 
 (defn keep-ghost!
