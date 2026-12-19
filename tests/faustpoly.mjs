@@ -92,6 +92,16 @@ export async function faustpoly(page, check) {
   check("a source without nvoices is mono, as before", st3 === ":ok" && (await cljs(page, `(:poly ${inf})`)) === "nil" &&
     (await cljs(page, `(io (get-in (current) [:boxes ${f}]))`)) === "[1 1]", st3 + " " + await cljs(page, inf));
 
+  // after a compile error the next compile uses a fresh compiler (libfaust may leave its memory undefined)
+  const before = Number(await cljs(page, "@kairotic.faust/compilers"));
+  await cljs(page, `(code ${f} ${JSON.stringify('process = @(-5);')})`);
+  const st4 = await until(page, `(:status (cbox/compiled "faust" (source ${f})))`, (x) => x === ":ok" || x === ":error", 60000);
+  check("a source that cannot compile shows its error", st4 === ":error", st4);
+  await cljs(page, `(code ${f} ${JSON.stringify(mono.replace("* 0.1", "* 0.2"))})`);
+  const st5 = await until(page, `(:status (cbox/compiled "faust" (source ${f})))`, (x) => x === ":ok" || x === ":error", 60000);
+  const after = Number(await cljs(page, "@kairotic.faust/compilers"));
+  check("... and the next source compiles with a fresh compiler", st5 === ":ok" && after === before + 1, st5 + " " + before + "→" + after);
+
   await cljs(page, "(stop)");
   await cljs(page, `(delete ${f} ${lvl} ${pitch})`);
 }

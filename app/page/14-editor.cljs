@@ -467,7 +467,8 @@
                     (when (mine?)
                       (if (= "AbortError" (.-name e))
                         (rcp-status! "stopped")
-                        (rcp-status! (str "✗ " (or (.-message e) e)) true)))))
+                        (do (kairotic.faust/forget-compiler!)
+                            (rcp-status! (str "✗ " (or (.-message e) e)) true))))))
           (.finally (fn []
                       (when (mine?)
                         (swap! code-win dissoc :rcp)

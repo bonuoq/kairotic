@@ -9,7 +9,8 @@
 // in the code selects the box it defines; moving a box rewrites the layout and compiles nothing; a probe on a wire
 // draws its wave there; with ⌥ held the numbers are marked in both views; a box's number ⌥-dragged sounds as it
 // moves through the hidden slider (no compile while dragging) and is written on letting go, one compile; a number
-// Faust needs as a constant, dragged in the code, falls back to compiling as it moves.
+// Faust needs as a constant, dragged in the code, falls back to compiling as it moves; after a compile error the
+// next compile loads a fresh compiler.
 const results = [], errors = [];
 const is = (what, ok) => results.push([what, !!ok]);
 const frame = document.getElementById("page");
@@ -75,6 +76,12 @@ try {
   fire(w, "pointerup", x1 + 8, y1);
   is("…let go: fi.lowpass(3, … in the code and in the patch", await wait(() => P.code().includes("fi.lowpass(3,") && P.graph().boxes.some((b) => b.type === "fi.lowpass" && b.args[0] === 3), 20000));
   P.setAlt(false); P.stop();
+
+  // after a compile error the next compile loads a fresh compiler (libfaust may leave its memory undefined)
+  const k = P.compilers();
+  const bad = await P.compileText("process = @(-5);").then(() => null, (e) => e.message);
+  const good = await P.compileText('import("stdfaust.lib");\nprocess = os.osc(330) * 0.1;\n').then((r) => r.json.outputs, (e) => e.message);
+  is(`a compile error (${bad && bad.split("\n")[0]}), then the next source compiles with a fresh compiler`, bad && good === 1 && P.compilers() === k + 1);
   window.kairoticNotes = [`compile of the example: ${Math.round(P.compileMs())} ms`];
 } catch (e) {
   is("error: " + (e.message || e), false);
