@@ -37,6 +37,23 @@ export async function run() {
   // ── reading and checking an exercise ──
   for (const [f, ex] of Object.entries(exs)) is(`${f}.edn: no problems`, E.problems(ex, instruments).length === 0);
 
+  // ── gestures: the instrument answers too (#650, idea 9) ──
+  {
+    const gs = E.gestures(old, instruments), g = (m) => (E.gestureOf(gs, m) || {}).event || null;
+    is("a piano's gestures: the soft pedal down is again, a key below C1 is stop; a key of the chorale, the pedal up, the sustain pedal are none",
+       g({ cc: 67, value: 127 }) === "user/again" && g({ note: 21, velocity: 80 }) === "user/stop" && g({ note: 60, velocity: 80 }) === null &&
+       g({ cc: 67, value: 0 }) === null && g({ cc: 64, value: 127 }) === null);
+    is("the computer's keys always: Esc stop, ⌫ again (a clarinet too, which has no gestures of its own)",
+       E.gestureOf(E.gestures(cl, instruments), { key: "Escape" }).event === "user/stop" && E.gestureOf(E.gestures(cl, instruments), { key: "Backspace" }).event === "user/again" &&
+       E.gestures(cl, instruments).length === 2);
+    const own = { ...old, gestures: [{ when: { note: [">", 100] }, event: "user/again", why: "a key above E7" }] };
+    is("an exercise's own :gestures replace its instrument's", E.gestureOf(E.gestures(own, instruments), { note: 105, velocity: 9 }).event === "user/again" &&
+       E.gestureOf(E.gestures(own, instruments), { cc: 67, value: 127 }) === null && E.problems(own, instruments).length === 0);
+    const bad = E.problems({ ...old, gestures: [{ when: { pitch: 3 }, event: "user/jump" }, { event: "user/stop" }] }, instruments);
+    is("a gesture testing what does not come in, an event that is not one, a gesture without :when: said",
+       bad.some((p) => p.includes("tests :pitch")) && bad.some((p) => p.includes(":event is")) && bad.some((p) => p.includes("needs a :when")));
+  }
+
   // ── the premises as a view of the exercise (live values, #650) ──
   for (const [f, ex] of Object.entries(exs)) {
     const pp = E.premisesProblems(ex);

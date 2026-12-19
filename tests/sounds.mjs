@@ -179,6 +179,25 @@ export async function sounds(page, check) {
   const cleared = await until(page, secs(short), (g) => g === "0");
   check("clear empties it", cleared === "0", cleared);
 
+  // a new text for an osc~, a gain~, a sig~ or a phasor~ (a number dragged): the same node goes there, no click (#650)
+  const uo = (await cljs(page, '(box "osc~ 300" 3600 900)')).trim();
+  const ug = (await cljs(page, '(box "gain~ 0.2" 3600 960)')).trim();
+  const us = (await cljs(page, '(box "sig~ 0.1" 3800 900)')).trim();
+  const up = (await cljs(page, '(box "phasor~ 2" 3900 900)')).trim();
+  const ud = (await cljs(page, '(box "dac~ 1 2" 3600 1020)')).trim();
+  // in the graph that sounds: a param is only computed where it is heard
+  await cljs(page, `(connect ${uo} 0 ${ug} 0) (connect ${ug} 0 ${ud} 0)`);
+  await until(page, `(every? some? [(eng/node ${uo}) (eng/node ${ug}) (eng/node ${us}) (eng/node ${up})])`, (g) => g === "true", 5000);
+  await cljs(page, `(set! (.-kairoticTestNodes js/window) [(:osc (eng/node ${uo})) (:g (eng/node ${ug})) (:c (eng/node ${us})) (:out (eng/node ${up}))])`);
+  await cljs(page, `(text! ${uo} "osc~ 310") (text! ${ug} "gain~ 0.3") (text! ${us} "sig~ 0.4") (text! ${up} "phasor~ 3")`);
+  await page.waitForTimeout(400);
+  check("a new text keeps the node of an osc~, a gain~, a sig~ and a phasor~ (no click)",
+    (await cljs(page, `(mapv identical? (.-kairoticTestNodes js/window) [(:osc (eng/node ${uo})) (:g (eng/node ${ug})) (:c (eng/node ${us})) (:out (eng/node ${up}))])`)) === "[true true true true]");
+  const vals = await cljs(page, `[(.. (:osc (eng/node ${uo})) -frequency -value) (.. (:g (eng/node ${ug})) -gain -value) @(:hz (eng/node ${up}))]`);
+  const [fq, gn, hz] = JSON.parse(vals.replace(/ /g, ","));
+  check("... and moves it to the new value", Math.abs(fq - 310) < 0.5 && Math.abs(gn - 0.3) < 0.01 && hz === 3, vals);
+  await cljs(page, `(delete ${uo} ${ug} ${us} ${up} ${ud})`);
+
   await cljs(page, "(stop)");
   await cljs(page, `(delete ${osc} ${s} ${short} ${ph} ${rd} ${lv} ${u1} ${u2} ${u3} ${u4} ${g1} ${g2})`);
   page.off("console", onLog); page.off("pageerror", onErr);

@@ -164,6 +164,34 @@ try {
   const pt = d.getElementById("problems").textContent;
   is("a number written in the prose said to be loose, a hole the exercise does not have a problem", /premises: 0\.6 is written in the prose/.test(pt) && /✗ the premises name \{\[:phases 7 :tempo\]\}/.test(pt));
   d.getElementById("reset").click();
+  // gestures (#650, idea 9): the instrument and the computer's keys tell the plan, without the screen
+  await pick(3, "transpose/second-up");
+  const eg = d.getElementById("edit");
+  eg.value = eg.value.replace(":seconds 30", ":seconds 5").replace(":tempo 60 :count-in 4", ":tempo 200 :count-in 1").replace(":tempo 54 :count-in 4", ":tempo 200 :count-in 1");
+  eg.dispatchEvent(new w.Event("input"));
+  is("the gestures said on the page: the piano's soft pedal and lowest keys, the computer's Esc and ⌫", /soft pedal — again · a key below C1 — stop · Esc — stop · ⌫ — again/.test(d.getElementById("gestures").textContent));
+  d.getElementById("start").click();
+  await wait(() => d.getElementById("phase").textContent === "Read it: 4 s", 4000);
+  d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Backspace" }));
+  is("⌫ while reading: the reading from its start (its countdown at 5 s again)", await wait(() => d.getElementById("phase").textContent === "Read it: 5 s", 2000) &&
+     (evts().match(/:phase\/start, :phase :read, :index 0\}/g) || []).length === 2 && evts().includes("{:event :user/again, :why \"⌫\"}"));
+  d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape" }));
+  is("Esc: the reading over, as Stop ends it, and on to the first play phase", await wait(() => evts().includes(":phase/end, :phase :read, :index 0}") && w.kairoticExercisesPage.state().phase === "play", 4000));
+  is("the soft pedal while playing: the phase again from its count-in, unjudged", X.gesture({ cc: 67, value: 127 }) &&
+     await wait(() => (evts().match(/:phase\/start, :phase :play, :index 1\}/g) || []).length === 2, 2000) && !evts().includes(":rubric/judged, :index 1"));
+  await wait(() => w.kairoticExercisesPage.state().phase === "play", 4000);
+  d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "g" }));
+  is("a key below C1: stop — judged (the G heard, not the A0), and on to the transposition", X.gesture({ note: 21, velocity: 90 }) &&
+     await wait(() => evts().includes(":phase :play, :index 2}"), 4000) && /:rubric\/judged, :index 1/.test(evts()) && d.getElementById("report").textContent.includes("1 notes heard"));
+  is("a key of the chorale is no gesture, nor the sustain pedal", !X.gesture({ note: 60, velocity: 90 }) && !X.gesture({ cc: 64, value: 127 }));
+  d.getElementById("stop").click();
+  await wait(() => w.kairoticExercisesPage.state().phase === "play" && evts().includes(":phase :play, :index 3}"), 6000);
+  d.getElementById("stop").click();
+  await wait(() => w.kairoticExercisesPage.state().phase === "done", 6000);
+  d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Backspace" }));
+  is("⌫ when it is over: it starts again", await wait(() => w.kairoticExercisesPage.state().phase === "read", 2000));
+  d.getElementById("stop").click();
+  d.getElementById("reset").click();
 } catch (e) { errors.push(String(e.message || e)); }
 for (const e of errors) results.push(["no error: " + e, false]);
 const bad = results.filter((r) => !r[1]);
