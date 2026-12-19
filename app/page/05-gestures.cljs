@@ -425,6 +425,8 @@
               ;; a score box: the edits leave it by its third outlet; connected back to the tree box, they
               ;; change it, and the tree, changed, comes back to the score
               (let [eo (edits-outlet (get-in (current) [:boxes score]))]
+                (when-not eo
+                  (fail (str score " only shows " from ": its notes are changed in " from " itself")))
                 (when-not (some (fn [[a o]] (and (= a score) (= o eo))) (:lines (current)))
                   (fail (str "To edit " from " from this score, connect its edits outlet to " from)))
                 (swap! ui assoc :tsel (assoc ts :src {:src (if (#{"Delete" "Backspace"} k) dur-path target)} :id nil))

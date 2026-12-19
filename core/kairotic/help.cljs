@@ -513,16 +513,14 @@
 
    "score"
    {:inlets ["a tree: shows it · a bang: draws it again · [:lens :closed] its lens"]
-    :outlets ["the edits made on its notes, [:edit …]: connect it back to the tree box"]
-    :messages [["in a score: click a note" "↑ ↓ pitch (⇧ octave) · a…g the nearest note of that name · # another name · + − duration · ← → next · Delete → rest: the edits leave by its outlet"]
-               ["(lens :bN :closed) · [:lens :grand]" "the lens it is engraved through (discussion #380): each score its own"]]
+    :messages [["(lens :bN :closed) · [:lens :grand]" "the lens it is engraved through (discussion #380): each score its own"]]
     :example (lines "(box :b1 \"tree\" 40 30)" "(code :b1 \"[:par [:voice {:name \\\"melody\\\"} [:measure {:meter [4 4]} \\\"e4/1 g4 c5/2\\\"] [:measure \\\"b4/2 a4/1 g4\\\"]] [:voice {:name \\\"bass\\\"} [:measure {:meter [4 4]} \\\"c3/2 e3\\\"] [:measure \\\"g2/4\\\"]]]\")"
-                    "(box :b2 \"score\" 40 240)" "(box :b3 \"score\" 400 240)" "(connect :b1 0 :b2 0)" "(connect :b1 0 :b3 0)" "(connect :b2 0 :b1 0)" "(lens :b3 :closed)")
-    :try "Click a note of the first score and press ↑: the tree changes, and both scores show it. The second shows the same tree through another lens: both voices on one staff."
+                    "(box :b2 \"score\" 40 240)" "(box :b3 \"score\" 40 500)" "(connect :b1 0 :b2 0)" "(connect :b1 0 :b3 0)" "(lens :b3 :closed)")
+    :try "Change a note in the tree's code ({ } in its header, Ctrl+Enter applies): both scores show it at once, the second through another lens."
     :see ["tree" "freqt" "quantize"]}
 
    "tree"
-   {:inlets ["a bang: sends the tree again · [:edit …] (from the outlet of a score, or the edits outlet of a freqt shown as a score): changes it · a tree: replaces it"]
+   {:inlets ["a bang: sends the tree again · [:edit …] (from the edits outlet of a freqt shown as a score): changes it · a tree: replaces it"]
     :outlets ["the tree, expanded (melody strings become notes, [:use …] the fragments it names), whenever it changes"
               "its notes as a buffer (strokes of frequency over time), for the right inlet of a reader~"]
     :messages [["{ } in the header (or a double-click on its right) · (source :bN)" "its text, in the code window (Ctrl+Enter applies): only the nodes that changed go into the history"]

@@ -2,12 +2,11 @@
 
 ## Unreleased
 
-- **`score` is a box of its own: a camera on a tree (#650, #380).** It holds no music: it shows the tree that last came
-  on its inlet, engraved through its own lens (`(lens :bN :closed)`, `[:lens …]`), and the edits made on its notes
-  leave by its outlet, to connect back to the tree box (wiring a tree into a score draws that line by itself). There
-  can be as many scores of one tree as wanted. **Changed:** `score` is no longer another name for a freqt shown as a
-  score; a `score` box of an older work, which held a buffer, is now this camera and shows nothing until a tree
-  reaches it.
+- **`score` is a box of its own: a camera on a tree (#650, #380).** It holds no music and changes none: it shows the
+  tree that last came on its inlet, engraved through its own lens (`(lens :bN :closed)`, `[:lens …]`); the notes are
+  changed in the tree. There can be as many scores of one tree as wanted. **Changed:** `score` is no longer another
+  name for a freqt shown as a score; a `score` box of an older work, which held a buffer, is now this camera and shows
+  nothing until a tree reaches it.
 
 - **A ghost that is discarded sends again what it changed (#650).** `preview!` and `discard!` send the trees again
   toward what they change, as an edit does: a `fn` box whose code is being dragged is redone with each value, and

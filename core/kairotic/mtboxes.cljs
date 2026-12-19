@@ -65,7 +65,7 @@
                       (concat [(str "(tree! " id)] (map (fn [l] (str "  " l)) (str/split-lines (mt/pp t))) [")"])))})
 
 (comp/define! "tree"
-  {:doc "A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} \"c4/1 e4 g4/2\"]]), seen as a score, as a roll of frequency over time, or as a continuum between them (⇄ in its header; (continuum! :bN :dissolve), discussion #217), its text in the code window ({ } in its header) — one tree, two views (discussion #92): drawing on its roll writes notes into the tree (free time without measures, quantized bars with them). It sends its tree, expanded, whenever it changes (and again on a bang); `tree manual` only on a bang. `tree @name` puts the tree in a line of its own, where it is composed with the boxes around it (made if the work has none, with the tree between an inlet and two outlets; a tree box rewritten so takes its tree and its history there): a double-click opens it, and outside the box shows only what is presented inside. Its second outlet is its notes as a buffer, for a reader~. On its inlet it takes edits [:edit [[:attrs path {…}] …]] (from a score's edits outlet) and whole trees, which change it, and takes [:take {…}] (from a follow box: where a performance played each note), kept only for you, or [:take {…} :work] in the tree. [:lens :closed] (or :open, :grand, :ottava, [:closed {…}]) chooses the lens its score is written through (discussion #380), as (lens :bN …) does."
+  {:doc "A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} \"c4/1 e4 g4/2\"]]), seen as a score, as a roll of frequency over time, or as a continuum between them (⇄ in its header; (continuum! :bN :dissolve), discussion #217), its text in the code window ({ } in its header) — one tree, two views (discussion #92): drawing on its roll writes notes into the tree (free time without measures, quantized bars with them). It sends its tree, expanded, whenever it changes (and again on a bang); `tree manual` only on a bang. `tree @name` puts the tree in a line of its own, where it is composed with the boxes around it (made if the work has none, with the tree between an inlet and two outlets; a tree box rewritten so takes its tree and its history there): a double-click opens it, and outside the box shows only what is presented inside. Its second outlet is its notes as a buffer, for a reader~. On its inlet it takes edits [:edit [[:attrs path {…}] …]] (from a freqt's edits outlet) and whole trees, which change it, and takes [:take {…}] (from a follow box: where a performance played each note), kept only for you, or [:take {…} :work] in the tree. [:lens :closed] (or :open, :grand, :ottava, [:closed {…}]) chooses the lens its score is written through (discussion #380), as (lens :bN …) does."
    :usage "tree"
    ;; two views (score, roll); its text opens in the code window from { }. Works that showed it as code
    ;; or as a canvas open it as a score or a roll
@@ -104,15 +104,14 @@
                   :else {:effects [[:print "tree: empty, or text that does not read as EDN"]]})))})
 
 ;; ───────── score: a camera on a tree (#650) ─────────
-;; It holds no music: it shows the tree that last came on its inlet, engraved through its lens, and the edits made on
-;; its notes leave by its outlet ([:edit …]), to connect back to the tree box. The tree is the data; the score is one
-;; view of it, and there can be as many as wanted.
+;; It holds no music and edits none: it shows the tree that last came on its inlet, engraved through its lens. The
+;; tree is the data, and its notes are changed there; the score is one view of it, and there can be as many as wanted.
 
 (comp/define! "score"
-  {:doc "A camera on a tree: the score of the tree that last came on its inlet, engraved through its lens. It holds no music, so there can be as many scores of one tree as wanted, each through its own lens. The edits made on its notes (click a note, then letters, arrows, + - and Delete) leave by its outlet as [:edit …]: connect it back to the tree box and the tree changes, and comes back to the score. [:lens :closed] (or :open, :grand, :ottava, [:closed {…}]) chooses its lens (discussion #380), as (lens :bN …) does; a bang draws it again."
+  {:doc "A camera on a tree: the score of the tree that last came on its inlet, engraved through its lens. It holds no music and changes none (the notes are changed in the tree), so there can be as many scores of one tree as wanted, each through its own lens. [:lens :closed] (or :open, :grand, :ottava, [:closed {…}]) chooses its lens (discussion #380), as (lens :bN …) does; a bang draws it again."
    :usage "score"
    :display :score
-   :io [1 1]
+   :io [1 0]
    :receive (fn [{:keys [value state]}]
               (cond
                 (and (vector? value) (= :lens (first value)) (<= (count value) 2)) {:effects [[:lens-set (second value)]]}

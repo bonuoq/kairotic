@@ -287,17 +287,13 @@ export async function views(page, check) {
   check("(box \"score\" …) makes a score, shown as a score",
         (await cljs(page, `[(:text (get-in (current) [:boxes ${sb}])) (display-of (get-in (current) [:boxes ${sb}]))]`)) === '["score" :score]');
   check("... that holds no music", (await cljs(page, `(get-in (current) [:boxes ${sb} :data])`)) === "nil");
-  await cljs(page, `(code ${tb} "[:voice [:measure {:meter [4 4]} \\"c4 e4 g4/2\\"]]") (connect ${tb} 0 ${sb} 0) (connect ${sb} 0 ${tb} 0)`);
+  await cljs(page, `(code ${tb} "[:voice [:measure {:meter [4 4]} \\"c4 e4 g4/2\\"]]") (connect ${tb} 0 ${sb} 0)`);
   const shown = await until(page, `(some-> (live-tree ${sb}) mt/summary)`, (s) => (s || "").includes("3 notes"));
   check("... shows the tree that comes on its inlet", (shown || "").includes("3 notes"), shown);
   const drawn = await until(page, `(count (:pieces (get @score-cache ${sb})))`, (n) => n === "3");
   check("... engraved", drawn === "3", drawn);
-  check("its outlet carries its edits (a dashed line)", (await cljs(page, `(edits-outlet (get-in (current) [:boxes ${sb}]))`)) === "0");
-  await cljs(page, `(let [src (:src (second (sort-by :t (:pieces (get @score-cache ${sb})))))
-                                 [pre target] (writable-target (tree-data ${tb}) src)]
-                             (eng/emit! engine-patch (fid ${sb}) 0 [:edit (into pre [[:attrs target {:pitch "d4" :dur 1}]])]))`);
-  const edited = await until(page, `(pr-str (mt/pitches (mtb/tree-of (get-in (current) [:boxes ${tb} :data]))))`, (s) => (s || "").includes("d4"));
-  check("... which change the tree it shows, connected back", (edited || "").includes("d4"), edited);
+  check("it has no outlet: its notes are changed in the tree, not in it",
+        (await cljs(page, `[(io (get-in (current) [:boxes ${sb}])) (edits-outlet (get-in (current) [:boxes ${sb}]))]`)) === "[[1 0] nil]");
   check("a score has its own lens", (await cljs(page, `(lens ${sb} :closed)`)).includes(":closed"));
   await cljs(page, `(delete ${tb} ${f} ${sb})`);
 }
