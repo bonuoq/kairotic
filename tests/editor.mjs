@@ -78,6 +78,7 @@ export async function editor(page, check) {
   await cljs(page, `(delete ${s})`);
 
   // the same editor in the REPL line: Enter evaluates when the brackets are closed, ↑ brings it back
+  await cljs(page, "(dock :repl)");
   const repl = await page.waitForSelector(".repl-host .cm-editor", { timeout: 15000 }).then(() => true).catch(() => false);
   check("the REPL line is the code editor", repl);
   if (repl) {

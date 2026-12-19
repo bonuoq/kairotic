@@ -146,6 +146,22 @@
 
 (declare docs-index)
 
+;; the REPL's cheat sheet (the template repl-cheats of index.html), a topic of the Help: a click on a command writes it
+;; in λ (code.run)
+(defn repl-cheats []
+  (when-let [t ($ "repl-cheats")]
+    (let [d (js/document.createElement "div")]
+      (.appendChild d (.cloneNode (.-content t) true))
+      (doseq [c (array-seq (.querySelectorAll d "code"))]
+        (let [txt (.-textContent c)]
+          (when (str/starts-with? txt "(")
+            (.add (.-classList c) "run")
+            (.setAttribute c "data-code" txt)
+            (.setAttribute c "title" (if (es?) "Escribirlo en λ" "Write it in λ")))))
+      (str "<details class=\"repl-topic\"><summary><b>REPL</b> · "
+           (if (es?) "las órdenes, de un vistazo (un clic la escribe en λ)" "its commands at a glance (a click writes one in λ)")
+           "</summary>" (.-innerHTML d) "</details>"))))
+
 (defn help-index []
   (let [ts @tutorials]
     (str "<input class=\"help-find\" id=\"help-find\" list=\"help-classes\" placeholder=\""
@@ -153,6 +169,7 @@
          "<datalist id=\"help-classes\">" (apply str (for [c (hlp/known)] (str "<option value=\"" (esc c) "\">"))) "</datalist>"
          "<p><small>" (if (es?) "Selecciona una caja y pulsa <b>?</b> para ver aquí su ayuda." "Select a box and press <b>?</b> to see its help here.") "</small></p>"
          (docs-index)
+         (repl-cheats)
          "<h4>" (if (es?) "Tutoriales" "Tutorials") "</h4>"
          (cond
            (= :loading ts) "<p>…</p>"

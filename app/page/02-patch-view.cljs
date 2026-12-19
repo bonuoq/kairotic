@@ -1309,7 +1309,11 @@
 (defn set-code-text! [v] (if-let [e @code-ed] (when (not= v (.getValue e)) (.setValue e v) (code-tab-refresh!)) (set! (.-value ($ "code")) v)))
 (defn repl-text [] (if-let [e @repl-ed] (.getValue e) (.-value ($ "repl-in"))))
 (defn set-repl-text! [v] (if-let [e @repl-ed] (do (.setValue e v) (.cursorToEnd e)) (set! (.-value ($ "repl-in")) v)))
-(defn focus-repl! [] (if-let [e @repl-ed] (.focus e) (.focus ($ "repl-in"))))
+(defn focus-repl! []
+  ;; the REPL lives in the dock under the work (04-panels): it opens on its tab first
+  (when (some-> ($ "repl-pane") .-hidden) (some-> ($ "dock-repl") .click))
+  (when (some-> ($ "dock") .-classList (.contains "folded")) (some-> ($ "dock-fold") .click))
+  (if-let [e @repl-ed] (.focus e) (.focus ($ "repl-in"))))
 
 (defonce data-ed (atom nil))   ; the read-only editor of the Data view of the Code tab
 
