@@ -800,19 +800,31 @@
                                                 (set! (.. o -frequency -value) @base)
                                                 (set! (.. g -gain -value) 0.15)
                                                 (.connect o g) (.start o)
-                                                {:osc o :base base :inlets [[(.-frequency o) 0]] :outlets [[g 0]]}))
+                                                {:osc o :base base :signal (atom false) :inlets [[(.-frequency o) 0]] :outlets [[g 0]]}))
                          :effects {:freq (fn [node x at] (reset! (:base node) x) (.linearRampToValueAtTime (.-frequency (:osc node)) x at))}
+                         ;; a new text (osc~ 230, a number dragged): the same oscillator glides there, no click (#650)
+                         :update (fn [node b at]
+                                   (let [x (or (num-of (first (:args b))) 440)]
+                                     (reset! (:base node) x)
+                                     (when-not @(:signal node) (.setTargetAtTime (.-frequency (:osc node)) x at 0.01))))
                          ;; with a signal on the left the frequency is only that signal
-                         :wired (fn [node ins] (set! (.. (:osc node) -frequency -value) (if (contains? ins 0) 0 @(:base node))))
+                         :wired (fn [node ins] (reset! (:signal node) (contains? ins 0))
+                                  (set! (.. (:osc node) -frequency -value) (if (contains? ins 0) 0 @(:base node))))
                          :dispose (fn [node] (try (.stop (:osc node)) (catch :default _ nil)))}})
 (define! "gain~" {:doc "Gain: signal on the left, factor on the right — a number, or a signal (an envelope, a reader~) that then is the factor."
                   :usage "gain~ [factor]" :io [2 1]
                   :receive (fn [{:keys [inlet value]}] (if (and (= 1 inlet) (num-of value)) {:effects [[:gain (num-of value)]]} {}))
                   :audio {:create (fn [ac c _] (let [g (.createGain ac) base (atom (or (num-of (first (:args c))) 0.5))]
                                                  (set! (.. g -gain -value) @base)
-                                                 {:g g :base base :inlets [[g 0] [(.-gain g) 0]] :outlets [[g 0]]}))
+                                                 {:g g :base base :signal (atom false) :inlets [[g 0] [(.-gain g) 0]] :outlets [[g 0]]}))
                           :effects {:gain (fn [node x at] (reset! (:base node) x) (.setTargetAtTime (.-gain (:g node)) x at 0.01))}
-                          :wired (fn [node ins] (set! (.. (:g node) -gain -value) (if (contains? ins 1) 0 @(:base node))))}})
+                          ;; a new text (gain~ 0.3, a number dragged): the same gain goes there smoothly, no click (#650)
+                          :update (fn [node b at]
+                                    (let [x (or (num-of (first (:args b))) 0.5)]
+                                      (reset! (:base node) x)
+                                      (when-not @(:signal node) (.setTargetAtTime (.-gain (:g node)) x at 0.01))))
+                          :wired (fn [node ins] (reset! (:signal node) (contains? ins 1))
+                                   (set! (.. (:g node) -gain -value) (if (contains? ins 1) 0 @(:base node))))}})
 (defn dac-channels
   "The output channels of a dac~ (1-based): its numbers, or 1 2."
   [b] (let [cs (filterv (fn [x] (and (number? x) (>= x 1))) (:args b))] (if (seq cs) cs [1 2])))

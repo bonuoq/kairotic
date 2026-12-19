@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **No click when the text of an `osc~`, `gain~`, `sig~` or `phasor~` changes (#650).** A new text (a number
+  ⌥+dragged, written in the box, from Live or the REPL) used to make a new node: the oscillator began again from
+  phase 0 and the gain jumped, a click at every step of a drag. Now the same node goes to the new value, gliding
+  in about 10 ms (`:audio :update`, as `pan~`, `space~` or `adsr~` already did).
+
 - **One ghost for every preview (#650).** What a box would be, seen and heard before it is written, is one thing
   in the app: `(preview! {:texts {:b3 "osc~ 230"} :sources {:b4 "(fn …)"} :data {:b2 tree} :why "…"})` shows it
   without touching the history, `(keep! :b3)` writes it as one event, as the box's own gestures would (`(keep!)`:
