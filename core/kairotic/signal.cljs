@@ -307,6 +307,11 @@ registerProcessor('kairotic-phasor', KairoticPhasor);
            :effects {:freq (fn [node x at]
                              (reset! (:hz node) x)
                              (when-let [w @(:worklet node)] (.setValueAtTime (.get (.-parameters w) "freq") x at)))}
+           ;; a new text (phasor~ 0.5, a number dragged): the same ramp goes on at the new rate, no jump (#650)
+           :update (fn [node b at]
+                     (let [x (or (comp/num-of (first (:args b))) 1)]
+                       (reset! (:hz node) x)
+                       (when-let [w @(:worklet node)] (.setValueAtTime (.get (.-parameters w) "freq") x at))))
            :dispose (fn [node]
                       (reset! (:alive node) false)
                       (when-let [w @(:worklet node)] (try (.disconnect w) (catch :default _ nil))))}})
@@ -322,6 +327,8 @@ registerProcessor('kairotic-phasor', KairoticPhasor);
                        (.start c)
                        {:c c :outlets [[c 0]]}))
            :effects {:value (fn [node x at] (.setValueAtTime (.-offset (:c node)) x at))}
+           ;; a new text (sig~ 0.3, a number dragged): the same signal goes there smoothly, no click (#650)
+           :update (fn [node b at] (.setTargetAtTime (.-offset (:c node)) (or (comp/num-of (first (:args b))) 0) at 0.01))
            :dispose (fn [node] (try (.stop (:c node)) (catch :default _ nil)))}})
 
 ;; adsr~ moved to the package @kairotic/synth (Study 14)
