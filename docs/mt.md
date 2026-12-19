@@ -176,6 +176,7 @@ write.
 | `mt canon d 2 k P5 speed 0.5 inversion` | the canon with the words of a reader on a ring: d beats later, k away (semitones or an interval), the comes at a speed (0.5 twice as slow, −1 backwards: a crab), upside down |
 | `mt play [loop] [speed s]` | plays the last tree on a bang: Hz (0) and voice ids (1) for `synth~`, parameters `[name value]` (2), dynamics and texts (3); at a speed (`msg :speed -1`: the tree backwards) |
 | `freqt` · `canvas` | a tree on their inlet is **shown live** over their buffer; `(keep! :bN)` writes it into the buffer as one event of the history |
+| `tree` | a tree on its inlet is **a ghost** of it (a dashed frame), sent on and heard; ✓ keep in its header, or `(keep! :bN)`, writes it as one event of the history, with what made it as its why; ✕ or `(discard! :bN)` forgets it |
 
 A score shows a tree written in `:measure`s as measured notation (tuplets, chords, rests, dynamics,
 articulations, texts, changes of meter). Without measures, and for the strokes of a `freqt`, it shows them
@@ -221,8 +222,9 @@ branches like any edit of a tree.
 
 The same quantization as a box of the patch: **`quantize`** takes a freqt on its right inlet (its second outlet), or a tree in
 free time on the left, keeps the options that come as messages (`[:meter "3/4"]`, `[:divs [1 2 3 4]]`, `[:legato 0.25]`,
-`[:time :track]`…) and, on a bang, sends the measured tree — into a `tree` box, an `mt`. Only a bang sends: a tree written
-into a tree box is an event of the history, so the options can be tried first, and two `quantize` boxes can write one take two ways.
+`[:time :track]`…) and, on a bang, sends the measured tree — into a `tree` box, an `mt`. Only a bang sends, so the options
+can be tried first, and two `quantize` boxes can write one take two ways. A tree box shows what it receives as a ghost of
+itself, and writes it, as one event of the history, when it is kept (✓ keep in its header, or `(keep! :bN)`).
 
 A `freqt` stays the buffer of raw frequency over time (what `transcribe` writes from a voice, a
 drawing in continuous Hz): `(to-tree! :bN)` turns its drawing into a tree when it is to become a score.

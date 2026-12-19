@@ -1030,6 +1030,8 @@
             (swap! ui assoc :drag nil)
             (case (.. el -dataset -chip)
               "view" (gesture! (str "(view " id " " (next-view b) ")"))
+              "keep" (gesture! (str "(keep! " id ")"))
+              "discard" (gesture! (str "(discard! " id ")"))
               "code" (js/setTimeout (fn [] (open-code-editor! id)) 0)
               ("analysis" "lyrics")
               (let [l (keyword (.. el -dataset -chip)) now (shown-layers b) ks (if (now l) (disj now l) (conj now l))]

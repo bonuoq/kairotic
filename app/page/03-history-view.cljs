@@ -252,6 +252,28 @@
       (eng/forget! f)
       (swap! forgotten-now conj f))))
 
+(defn ghost-mark
+  "A tree sent by a tree box that shows a ghost of its data is marked so: what it makes, back on its inlet, is an
+   echo of that ghost and does not make another (#650)."
+  [f t]
+  (let [{:keys [path boxes]} @ghost]
+    (if (and (= path (cmd-path)) (some (fn [[id g]] (and (contains? g :data) (= f (fid id)))) boxes))
+      (vary-meta t assoc :ghost true)
+      t)))
+
+(defn ghost-tree!
+  "A tree t on the inlet of tree box id (#650): shown as a ghost of it, until it is kept or discarded. The tree the
+   box holds already forgets its ghost; the one it shows already changes nothing."
+  [id x]
+  (let [t (without-meta x)
+        written (get-in (patch-in (or (:patch @perf) (patch-at (:pos @world))) (cmd-path)) [:boxes id])
+        same? (fn [d] (= t (try (without-meta (mt/expand (mtb/tree-of d))) (catch :default _ nil))))]
+    (cond
+      (same? (:data written)) (when (get-in @ghost [:boxes id]) (discard! id))
+      (same? (get-in @ghost [:boxes id :data])) nil
+      :else (preview! {:data {id (assoc (:data written) :tree t :source (mt/pp t))}
+                       :why (or (:why (meta x)) (str "a tree that came on the inlet of " (name id)))}))))
+
 (defn emit-trees!
   "Every tree box sends its tree when it changed. When the patch changed (a new line, a box new or with a
    new text), a tree goes again only toward what needs it: along its lines that lead to one of those
@@ -299,12 +321,12 @@
               ;; the tree changed: it goes everywhere
               (or (not= t (get @sent-trees f)) (contains? changed f))
               (do (swap! sent-trees assoc f t)
-                  (eng/emit! engine-patch f 0 (mt/expand-source t f)))
+                  (eng/emit! engine-patch f 0 (ghost-mark f (mt/expand-source t f))))
               ;; the patch after it changed: only along the lines that lead there
               upstream
               (let [targets (set (for [[a o bb ii] (:lines p) :when (and (= a f) (= o 0) (upstream bb))] [bb ii]))]
                 (when (seq targets)
-                  (eng/emit-to! engine-patch f 0 (mt/expand-source t f) targets))))
+                  (eng/emit-to! engine-patch f 0 (ghost-mark f (mt/expand-source t f)) targets))))
             (catch :default e (js/console.error e))))))
     ;; the same for the data boxes of other classes: a class with :sends (fn [box] value) sends that
     ;; value when the text or data of the box changed (a pbind sends its pattern), and again only toward
@@ -344,6 +366,7 @@
   ;; nothing to forget while trying in a scratch patch (build, `with`): the boxes of the work stay as they are
   (when-not @scratch
   (let [f (fid id)]
+    (drop-ghost! (cmd-path) id)
     (eng/forget! f)
     (swap! forgotten-now conj f)
     (swap! live-trees dissoc f)
@@ -367,6 +390,8 @@
          (not (get-in (current) [:boxes id]))
          (repl-print! "err" (esc (str "; " (name f) " is inside a sub-patch: edits by message reach only the boxes of the patch on screen")))
          (contains? (:stopped @msg-edits) id) nil
+         ;; a tree on a tree box's inlet: a ghost, which writes nothing (#650)
+         (= k :tree-ghost) (ghost-tree! id x)
          (>= (count times) 20)
          (do (swap! msg-edits update :stopped (fnil conj #{}) id)
              (repl-print! "err" (esc (str "; loop stopped: " id " was rewritten by messages 20 times in 10 seconds. Look for a line that brings its own tree back to it; (resume! " id ") lets messages change it again."))))

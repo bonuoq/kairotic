@@ -124,7 +124,8 @@ export async function codetab(page, check) {
   await cljs(page, `(delete ${c1} ${c2} ${c3})`);
 
   // ── a short syntax (#407, step 2): to, chains, the Live view ──
-  const nEv = "(count (:events (node (first (:pos @world)))))";
+  // the events from the start of the work to here (a node holds at most max-events: the next one starts another)
+  const nEv = "(reduce + (map second (segments (:pos @world))))";
   const t0 = await cljs(page, nEv);
   const t1 = (await cljs(page, '(box "mtof" 9800 800)')).trim();
   const t2 = (await cljs(page, `(to ${t1} "ftom")`)).trim();
