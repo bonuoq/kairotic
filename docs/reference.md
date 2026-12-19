@@ -3227,6 +3227,34 @@ An oscilloscope in the patch: the last ms (20 by default) of the signal on its l
 
 See also: `adc~`, `snapshot~`
 
+### score
+
+`score`
+
+A camera on a tree: the score of the tree that last came on its inlet, engraved through its lens. It holds no music and changes none (the notes are changed in the tree), so there can be as many scores of one tree as wanted, each through its own lens. [:lens :closed] (or :open, :grand, :ottava, [:closed {…}]) chooses its lens (discussion #380), as (lens :bN …) does; a bang draws it again.
+
+**Inlets** 
+
+0. a tree: shows it · a bang: draws it again · [:lens :closed] its lens
+
+**Messages and gestures**
+
+- `(lens :bN :closed) · [:lens :grand]`: the lens it is engraved through (discussion #380): each score its own
+
+**Try:** Change a note in the tree's code ({ } in its header, Ctrl+Enter applies): both scores show it at once, the second through another lens.
+
+```clojure
+(box :b1 "tree" 40 30)
+(code :b1 "[:par [:voice {:name \"melody\"} [:measure {:meter [4 4]} \"e4/1 g4 c5/2\"] [:measure \"b4/2 a4/1 g4\"]] [:voice {:name \"bass\"} [:measure {:meter [4 4]} \"c3/2 e3\"] [:measure \"g2/4\"]]]")
+(box :b2 "score" 40 240)
+(box :b3 "score" 40 500)
+(connect :b1 0 :b2 0)
+(connect :b1 0 :b3 0)
+(lens :b3 :closed)
+```
+
+See also: `tree`, `freqt`, `quantize`
+
 ### script
 
 `script [inlets] [outlets]`
@@ -3649,7 +3677,7 @@ See also: `pulse`, `player`, `follow`, `phase`
 
 `tree`
 
-A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} "c4/1 e4 g4/2"]]), seen as a score, as a roll of frequency over time, or as a continuum between them (⇄ in its header; (continuum! :bN :dissolve), discussion #217), its text in the code window ({ } in its header) — one tree, two views (discussion #92): drawing on its roll writes notes into the tree (free time without measures, quantized bars with them). It sends its tree, expanded, whenever it changes (and again on a bang); `tree manual` only on a bang. `tree @name` puts the tree in a line of its own, where it is composed with the boxes around it (made if the work has none, with the tree between an inlet and two outlets; a tree box rewritten so takes its tree and its history there): a double-click opens it, and outside the box shows only what is presented inside. Its second outlet is its notes as a buffer, for a reader~. On its inlet it takes edits [:edit [[:attrs path {…}] …]] (from a score's edits outlet) and whole trees, which change it, and takes [:take {…}] (from a follow box: where a performance played each note), kept only for you, or [:take {…} :work] in the tree. [:lens :closed] (or :open, :grand, :ottava, [:closed {…}]) chooses the lens its score is written through (discussion #380), as (lens :bN …) does.
+A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} "c4/1 e4 g4/2"]]), seen as a score, as a roll of frequency over time, or as a continuum between them (⇄ in its header; (continuum! :bN :dissolve), discussion #217), its text in the code window ({ } in its header) — one tree, two views (discussion #92): drawing on its roll writes notes into the tree (free time without measures, quantized bars with them). It sends its tree, expanded, whenever it changes (and again on a bang); `tree manual` only on a bang. `tree @name` puts the tree in a line of its own, where it is composed with the boxes around it (made if the work has none, with the tree between an inlet and two outlets; a tree box rewritten so takes its tree and its history there): a double-click opens it, and outside the box shows only what is presented inside. Its second outlet is its notes as a buffer, for a reader~. On its inlet it takes edits [:edit [[:attrs path {…}] …]] (from a freqt's edits outlet) and whole trees, which change it, and takes [:take {…}] (from a follow box: where a performance played each note), kept only for you, or [:take {…} :work] in the tree. [:lens :closed] (or :open, :grand, :ottava, [:closed {…}]) chooses the lens its score is written through (discussion #380), as (lens :bN …) does.
 
 **Inlets** 
 
