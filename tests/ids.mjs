@@ -126,8 +126,12 @@ export async function ids(page, check) {
   check("while the line waits for a box, the patch says so", (await page.evaluate(() => document.getElementById("canvas").classList.contains("picking"))) === true);
   let p = await middle(page, ia);
   await page.mouse.click(p[0], p[1]);
-  p = await middle(page, ib);
   await page.keyboard.type("0 ");
+  // after typing, and once the patch is still: the field keeps itself in view, which can scroll a short patch
+  p = await middle(page, ib);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  p = await page.evaluate((id) => { const r = document.querySelector(`#scene > g.box[data-box="${id}"] rect.body`).getBoundingClientRect();
+                                    return [r.x + r.width / 2, r.y + r.height / 2]; }, ib);
   await page.mouse.click(p[0], p[1]);
   await page.keyboard.type("0");
   const written = await line();
