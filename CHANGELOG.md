@@ -9,6 +9,10 @@
   (`window.kairoticPreload`), before the page's other files are read. Nothing in it is a hot loop: it waits on GUN,
   SEA and the network. `window.KairoticGun` is gone; nothing else used it.
 
+- **A ghost that is discarded sends again what it changed (#650).** `preview!` and `discard!` send the trees again
+  toward what they change, as an edit does: a `fn` box whose code is being dragged is redone with each value, and
+  comes back to what its own code gives when the ghost is discarded.
+
 - **One ghost for every preview (#650).** What a box would be, seen and heard before it is written, is one thing
   in the app: `(preview! {:texts {:b3 "osc~ 230"} :sources {:b4 "(fn …)"} :data {:b2 tree} :why "…"})` shows it
   without touching the history, `(keep! :b3)` writes it as one event, as the box's own gestures would (`(keep!)`:
