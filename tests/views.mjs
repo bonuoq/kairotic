@@ -282,11 +282,22 @@ export async function views(page, check) {
     }
     await cljs(page, "(close-code-win!)");
   }
-  // ── a score box (older works) is a freqt shown as a score ──
+  // ── a score box is a camera on a tree (#650): it holds no music, shows the tree it gets, and its edits go back ──
   const sb = (await cljs(page, '(box "score" 1700 1300)')).trim();
-  check("(box \"score\" …) makes a freqt", (await cljs(page, `(:text (get-in (current) [:boxes ${sb}]))`)) === '"freqt"');
-  check("... shown as a score", (await cljs(page, `(display-of (get-in (current) [:boxes ${sb}]))`)) === ":score");
-  await cljs(page, `(text! ${sb} "score")`);
-  check("retyping a box as score does the same", (await cljs(page, `[(:text (get-in (current) [:boxes ${sb}])) (:view (get-in (current) [:boxes ${sb}]))]`)) === '["freqt" :score]');
+  check("(box \"score\" …) makes a score, shown as a score",
+        (await cljs(page, `[(:text (get-in (current) [:boxes ${sb}])) (display-of (get-in (current) [:boxes ${sb}]))]`)) === '["score" :score]');
+  check("... that holds no music", (await cljs(page, `(get-in (current) [:boxes ${sb} :data])`)) === "nil");
+  await cljs(page, `(code ${tb} "[:voice [:measure {:meter [4 4]} \\"c4 e4 g4/2\\"]]") (connect ${tb} 0 ${sb} 0) (connect ${sb} 0 ${tb} 0)`);
+  const shown = await until(page, `(some-> (live-tree ${sb}) mt/summary)`, (s) => (s || "").includes("3 notes"));
+  check("... shows the tree that comes on its inlet", (shown || "").includes("3 notes"), shown);
+  const drawn = await until(page, `(count (:pieces (get @score-cache ${sb})))`, (n) => n === "3");
+  check("... engraved", drawn === "3", drawn);
+  check("its outlet carries its edits (a dashed line)", (await cljs(page, `(edits-outlet (get-in (current) [:boxes ${sb}]))`)) === "0");
+  await cljs(page, `(let [src (:src (second (sort-by :t (:pieces (get @score-cache ${sb})))))
+                                 [pre target] (writable-target (tree-data ${tb}) src)]
+                             (eng/emit! engine-patch (fid ${sb}) 0 [:edit (into pre [[:attrs target {:pitch "d4" :dur 1}]])]))`);
+  const edited = await until(page, `(pr-str (mt/pitches (mtb/tree-of (get-in (current) [:boxes ${tb} :data]))))`, (s) => (s || "").includes("d4"));
+  check("... which change the tree it shows, connected back", (edited || "").includes("d4"), edited);
+  check("a score has its own lens", (await cljs(page, `(lens ${sb} :closed)`)).includes(":closed"));
   await cljs(page, `(delete ${tb} ${f} ${sb})`);
 }

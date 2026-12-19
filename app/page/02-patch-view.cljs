@@ -224,6 +224,10 @@
   ([d] (cv/geom (or d cv/empty) hdr))
   ([d id b] (cv/geom (or d cv/empty) hdr (box-size id b))))
 
+(defn edits-outlet
+  "The outlet the edits made on a box's score leave by: a score's only one, a freqt's third; nil for the others."
+  [b] (case (box-class (:text b)) "score" 0 "freqt" 2 nil))
+
 ;; a tree box shown as a score (discussion #30): its own tree, expanded, remembering where each note is
 ;; written, so its notes edit it directly
 (defn own-tree [id b]
@@ -246,7 +250,7 @@
         lt (if (seq hide) (mt/without-layers lt hide) lt)
         sw (first (box-size id b))
         ;; the staves, the order of its voices and their clefs: the lens the box shows (discussion #380)
-        lz (when tree-box? (:lens b))
+        lz (when (or tree-box? (= "score" (box-class (:text b)))) (:lens b))
         d [d0 lt sw an lz] c (get @score-cache id)]
     (cond
       (and c (= (:key c) d)) c
@@ -673,7 +677,7 @@
                   "reader" (when on
                              (when-let [[_ {:keys [t from axis pt]}] (last-shown id)]
                                (when-let [from (and from (number? t) (local-id from))] (cursor-at p from t "cur" true (or axis :x) pt))))
-                  ("canvas" "freqt") (when on
+                  ("canvas" "freqt" "score") (when on
                                        (when-let [[at {:keys [t]}] (last-shown id)]
                                          (when (and (number? t) (< (- (eng/now) at) 2)) (cursor-at p id t "cur2" false))))
                   nil))]
@@ -752,6 +756,8 @@
          (esc (cond
                 (= :code (display-of b)) (str (:language (box-def b)) " · ✎")
                 tree-box? (if-let [t (mtb/tree-of (:data b))] (mt/summary t) "empty")
+                ;; a score holds no music: the tree it shows, or nothing yet
+                (= "score" (box-class (:text b))) (if-let [t (live-tree id)] (str "tree · " (mt/summary t)) "no tree yet: send it one")
                 (= :html (display-of b)) (let [n (hic/outlets (hic/view-of (:data b)))] (str n (if (= 1 n) " outlet" " outlets")))
                 :else (cond
                         (live-tree id) (str "tree · " (mt/summary (live-tree id)) " · (keep! " id ")")
@@ -931,7 +937,7 @@
                  (if (and (get-in p [:boxes a]) (get-in p [:boxes b]))
                    (let [[x1 y1] (out-xy p a o) [x2 y2] (in-xy p b i)
                          s (str (if (= sel [:line l]) " sel" "")
-                                (when (and (= o 2) (= "freqt" (klass (get-in p [:boxes a :text])))) " edits")
+                                (when (= o (edits-outlet (get-in p [:boxes a]))) " edits")
                                 (when (and (not @pres-mode) ((:probed? @probe-hooks) l)) " probed"))
                          buf (and (= i 1) (let [k (klass (get-in p [:boxes a :text]))] (or (music-classes k) (= "sample" k) (= "tree" k))))]
                      (let [d (wire-d x1 y1 x2 y2)]

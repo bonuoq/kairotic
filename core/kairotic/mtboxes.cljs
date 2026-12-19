@@ -103,6 +103,23 @@
                        (catch :default e {:effects [[:print (str "tree: " (.-message e))]]}))
                   :else {:effects [[:print "tree: empty, or text that does not read as EDN"]]})))})
 
+;; ───────── score: a camera on a tree (#650) ─────────
+;; It holds no music: it shows the tree that last came on its inlet, engraved through its lens, and the edits made on
+;; its notes leave by its outlet ([:edit …]), to connect back to the tree box. The tree is the data; the score is one
+;; view of it, and there can be as many as wanted.
+
+(comp/define! "score"
+  {:doc "A camera on a tree: the score of the tree that last came on its inlet, engraved through its lens. It holds no music, so there can be as many scores of one tree as wanted, each through its own lens. The edits made on its notes (click a note, then letters, arrows, + - and Delete) leave by its outlet as [:edit …]: connect it back to the tree box and the tree changes, and comes back to the score. [:lens :closed] (or :open, :grand, :ottava, [:closed {…}]) chooses its lens (discussion #380), as (lens :bN …) does; a bang draws it again."
+   :usage "score"
+   :display :score
+   :io [1 1]
+   :receive (fn [{:keys [value state]}]
+              (cond
+                (and (vector? value) (= :lens (first value)) (<= (count value) 2)) {:effects [[:lens-set (second value)]]}
+                (mt/node? value) {:state {:tree value} :show {:tree value}}
+                (and (= :bang value) (:tree state)) {:state state :show {:tree (:tree state)}}
+                :else {:state state}))})
+
 ;; ───────── quantize: free time written in measures, by hand ─────────
 ;; The material is the freqt on its right inlet (what transcribe or a drawing wrote), or a tree that came on the
 ;; left (free time, or measured: it is first made free again); the options are kept as they come; only a bang
