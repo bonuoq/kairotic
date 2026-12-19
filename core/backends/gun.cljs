@@ -52,7 +52,7 @@
 ;; those souls leave "gun/" (the key goes if nothing else is left), which frees the space.
 
 (defn- free-local-storage!
-  "Brought over in an earlier visit (at least a minute ago, so IndexedDB has written it): frees the space."
+  "Brought over in an earlier visit (at least a minute ago, and IndexedDB said it had it): frees the space."
   [graph souls app]
   (let [rest-souls (remove #(ours? app %) (js-keys graph))]
     (try
@@ -71,16 +71,35 @@
       (let [souls (filter #(ours? app %) (js-keys graph))
             done (let [d (js/Number (stored done-key))] (if (js/isNaN d) 0 d))]
         (cond
-          (pos? done) (when (>= (- (js/Date.now) done) 60000) (free-local-storage! graph souls app))
+          ;; before freeing the space, what is there is given to GUN once more (it merges by state, so nothing newer
+          ;; is undone): in memory at once, in IndexedDB a moment later, whatever happened to the earlier write
+          (pos? done) (when (>= (- (js/Date.now) done) 60000)
+                        (when (seq souls)
+                          (let [put #js {}]
+                            (doseq [s souls] (aset put s (aget graph s)))
+                            (try (.on (aget gun "_") "in" (js-obj "#" (rid 9) "put" put)) (catch :default _ nil))))
+                        (free-local-storage! graph souls app))
           (empty? souls) (store! done-key (str (js/Date.now)))
-          :else (let [put #js {}]
+          ;; done only once IndexedDB has it: RAD answers the put ('@' its id) after writing it. A page closed
+          ;; before (busy right after this, as while it evaluates its own files) brings it over again next time
+          :else (let [put #js {} id (rid 9)
+                      warn #(js/console.warn "Kairotic: the data in localStorage could not be moved to IndexedDB" %)]
                   (doseq [s souls] (aset put s (aget graph s)))
                   (try
-                    (.on (aget gun "_") "in" (js-obj "#" (rid 9) "put" put))
-                    (store! done-key (str (js/Date.now)))
-                    (js/console.info (str "Kairotic: " (count souls) " nodes moved from localStorage to IndexedDB"))
-                    (catch :default e
-                      (js/console.warn "Kairotic: the data in localStorage could not be moved to IndexedDB" e)))))))))
+                    ;; a listener of GUN's 'in' passes each message on (its .to), and is taken off once answered
+                    (let [ev (atom nil)]
+                      (reset! ev (.on (aget gun "_") "in"
+                                      (fn [msg]
+                                        (let [listener @ev]
+                                          (when (= id (aget msg "@"))
+                                            (.off listener)
+                                            (if (aget msg "err")
+                                              (warn (aget msg "err"))
+                                              (do (store! done-key (str (js/Date.now)))
+                                                  (js/console.info (str "Kairotic: " (count souls) " nodes moved from localStorage to IndexedDB")))))
+                                          (.next (.-to listener) msg))))))
+                    (.on (aget gun "_") "in" (js-obj "#" id "put" put))
+                    (catch :default e (warn e)))))))))
 
 ;; ───────── writing and reading a node ─────────
 
