@@ -959,18 +959,24 @@
       (seq up) (assoc :calls (patch->code sub))
       (some (fn [[a _ b _]] (when (= b id) a)) (:lines p)) (assoc :from (some (fn [[a _ b _]] (when (= b id) a)) (:lines p))))))
 
+(declare keep-ghost!)
 (defn keep!
   "Keeps what a box is showing, as its data, in one event of the history.
+   (keep! :b3) of a box with a ghost (a number being dragged, an engine's proposal: preview!) writes the ghost, as
+   its own gestures would; (keep!) every ghost (#650).
    (keep! :b5): the tree a canvas, freqt or score is showing, written into its buffer with the recipe that
    made it beside it (the tree and the boxes upstream).
    (keep! :b5 d): the whole data of a box that keeps what it found (a box with :tasks and a :model, such as
    fetch: (keep! :b5 {:url \"https://…\" :json {…}})); (keep! :b5 nil) empties it."
+  ([] (keep-ghost!))
   ([id]
+   (if (get-in @ghost [:boxes id])
+     (keep-ghost! id)
    (let [b (need-canvas id) t (or (live-tree id) (fail (str id " is not showing a tree: send it one first")))]
      (dispatch! [:kept id (tree->buffer (canvas-data b) t) (recipe-for id t)])
      (swap! dismissed-trees assoc (fid id) t)
      (swap! live-trees dissoc (fid id))
-     (mt/summary t)))
+     (mt/summary t))))
   ([id d]
    (let [b (need-box id) m (comp/model-of b)]
      (when-not m (fail (str id " keeps no data")))
@@ -1226,6 +1232,15 @@
             (> d i) (recur (inc d) (conj out (str "(doto " (nm a) " " (str/join " " (map step (subvec ls i (inc d)))) ")")))
             :else (recur (inc i) (conj out (str "(connect " (nm a) " " o " " (nm b) " " k ")")))))))))
 
+(defn clj-classes "The classes whose source is ClojureScript (script…)." []
+  (vec (for [[k d] @comp/registry :when (= "clojurescript" (:language d))] k)))
+(defn quote-sources
+  "Code with each (fn …) written as the source of a box, [:script (fn [m] …)] or (code :b3 (fn [m] …)), turned into
+   the string of its exact text, which is what the box keeps (#650; the walk is window.kairoticForms, index.html)."
+  [code]
+  (if-let [f (.-kairoticForms js/window)] (.quoteSources f (str code) (clj->js (clj-classes))) code))
+(defn fn-form? "Whether a source is one (fn …), written as a form and not as a string." [src]
+  (boolean (when-let [f (.-kairoticForms js/window)] (.fnForm f (str src)))))
 (declare patch->code work->data-lines)
 (defn shown-code "The work's code as the Code tab writes it (flat, in chains, or as data)." [p] (patch->code p @code-style))
 
@@ -1279,7 +1294,13 @@
                           (str "(connect " a " " o " " b " " i ")")))
                       (mapcat (fn [id]
                                 (let [b (get-in p [:boxes id])
-                                      ls ((:code (comp/model-of b)) id (:data b))]
+                                      ls ((:code (comp/model-of b)) id (:data b))
+                                      ;; a ClojureScript source that is one (fn …) is written as code, not as a string (#650)
+                                      src (get-in b [:data :source])
+                                      ls (if (and (= "clojurescript" (:language (comp/lookup (box-class (:text b))))) (fn-form? src)
+                                                  (= ls [(str "(code " id " " (pr-str src) ")")]))
+                                           [(str "(code " id " " src ")")]
+                                           ls)]
                                   (when (seq ls) (concat ["" (str ";; data of " id)] ls))))
                               (filter (fn [id] (let [b (get-in p [:boxes id])] (and (:data b) (:code (comp/model-of b))))) ids))
                       ;; layers, their projections and marks
@@ -1436,7 +1457,7 @@
 
 ;; ───────────────────────── evaluation ─────────────────────────
 
-(defn eval-str [code] (js/scittle.core.eval_string code))
+(defn eval-str [code] (js/scittle.core.eval_string (quote-sources code)))
 
 (def example "\n(box :b1 \"canvas\" 40 60)\n(box :b2 \"loadbang\" 40 15)\n(box :b3 \"ramp 0 1 10 loop\" 140 15)\n(box :b4 \"reader path\" 40 290)\n(box :b5 \"freqt\" 500 60)\n(box :b6 \"phasor~ 0.25\" 500 15)\n(box :b7 \"reader~ norm 2 gate\" 500 290)\n(box :b8 \"osc~\" 500 340)\n(box :b9 \"osc~\" 600 340)\n(box :b10 \"gain~ 0.4\" 500 500)\n(box :b13 \"gain~\" 500 450)\n(box :b14 \"gain~\" 600 450)\n(box :b15 \"adsr~ 30 200 0.6 400\" 700 340)\n(box :b16 \"adsr~ 5 120 0.4 900\" 870 340)\n(box :b11 \"space~ 0 1\" 240 330)\n(box :b12 \"dac~ 1 2\" 240 470)\n(connect :b2 0 :b3 0)\n(connect :b3 0 :b4 0)\n(connect :b1 1 :b4 1)\n(connect :b6 0 :b7 0)\n(connect :b5 1 :b7 1)\n(connect :b7 0 :b8 0)\n(connect :b7 1 :b9 0)\n(connect :b8 0 :b13 0)\n(connect :b9 0 :b14 0)\n(connect :b7 2 :b15 0)\n(connect :b7 3 :b16 0)\n(connect :b15 0 :b13 1)\n(connect :b16 0 :b14 1)\n(connect :b13 0 :b10 0)\n(connect :b14 0 :b10 0)\n(connect :b10 0 :b11 0)\n(connect :b4 0 :b11 0)\n(connect :b11 0 :b12 0)\n(connect :b11 1 :b12 1)\n(axis :b1 :x -1 1)\n(axis :b1 :y -1 1)\n(stroke :b1 [[0 0.9] [0.7 0.6] [0.9 -0.1] [0.5 -0.7] [-0.2 -0.85] [-0.8 -0.4] [-0.9 0.3] [-0.45 0.8] [0 0.9]])\n(stroke :b5 [[0 220] [1 220] [2 330] [2.5 293.66] [3 440] [4 220]])\n(stroke :b5 [[0 330] [1.5 392]])\n(stroke :b5 [[2 261.63] [3 293.66] [4 330]])\n(present :b1 0 0)\n(present :b5 430 0)\n(present :b11 0 210)")
 
@@ -1503,20 +1524,19 @@
 (defn load-example [] (run-code! example))
 
 ;; While a number of the Live view is dragged (#650), its form is evaluated as a preview: the changes it would make
-;; are not written; those that only rewrite the text of boxes are shown and heard through text-preview, and the
-;; form is evaluated for real, as one event, when the number is let go (14-editor.cljs).
+;; are not written; those that only rewrite the text or the data (a source) of boxes are shown and heard as a ghost,
+;; and the form is evaluated for real, as one event, when the number is let go (14-editor.cljs).
 (defonce previewing (atom false))
-(declare render-scene)
+(declare render-scene preview!)
 
 (defn preview-events!
-  "The events a form would write, as a preview: only rewritten texts are shown (a box made or taken away waits for
-   the release). Returns whether any was shown."
+  "The events a form would write, as a preview: only rewritten texts and data are shown (a box made or taken away
+   waits for the release). Returns whether any was shown."
   [evs]
-  (let [texts (into {} (keep (fn [[op id t]] (when (= op :text) [id t])) evs))]
-    (when (and (seq texts) (every? (fn [[op]] (#{:text :move} op)) evs))
-      (reset! text-preview {:path (cmd-path) :texts texts})
-      (doseq [id (keys texts)] (eng/forget! (fid id)))
-      (render-scene (current))
+  (let [texts (into {} (keep (fn [[op id t]] (when (= op :text) [id t])) evs))
+        data (into {} (keep (fn [[op id d]] (when (= op :data) [id d])) evs))]
+    (when (and (or (seq texts) (seq data)) (every? (fn [[op]] (#{:text :move :data} op)) evs))
+      (preview! {:texts texts :data data :why "a number of the Live view, dragged"})
       true)))
 
 (defn as-one-event!
@@ -1536,6 +1556,69 @@
         (do (doseq [[op id] evs :when (#{:box :delete} op)] (forget-box! id))
             (dispatch-all! evs)))
       v)))
+
+;; ───── the ghost (#650): preview!, keep!, discard!, preview ─────
+
+(defn preview "The ghost now: {:path … :boxes {box {:text … :source … :data … :why …}}}, or nil." [] @ghost)
+
+(defn- ghost-forget! [path ids]
+  (when (= path (cmd-path)) (doseq [id ids] (eng/forget! (fid id)))))
+
+(defn preview!
+  "Shows and plays what boxes would be, without writing it (a ghost): (preview! {:texts {:b3 \"osc~ 230\"}}),
+   {:sources {:b4 \"(fn [m] …)\"}} for the source of a code box, {:data {:b2 tree}} for the data of a box; :why says
+   what made it, :path the sub-patch (the one on screen by default). It is added to the ghosts of other boxes, and
+   takes the place of a box's own. (keep! :b3) writes it, (discard! :b3) forgets it. A new text forgets what the box
+   held while it sounded; a new source or data keeps its state."
+  [{:keys [path texts sources data why]}]
+  (let [path (vec (or path (cmd-path)))
+        g @ghost
+        old (if (= path (:path g)) (:boxes g) {})
+        ids (distinct (concat (keys texts) (keys sources) (keys data)))
+        boxes (reduce (fn [m id]
+                        (assoc m id (cond-> {:why why}
+                                      (contains? texts id) (assoc :text (str (get texts id)))
+                                      (contains? sources id) (assoc :source (str (get sources id)))
+                                      (contains? data id) (assoc :data (get data id)))))
+                      old ids)]
+    (reset! ghost {:path path :boxes boxes})
+    (ghost-forget! path (filter (fn [id] (contains? texts id)) ids))
+    (render-scene (current))
+    (preview)))
+
+(defn- ghost-take!
+  "Takes the ghosts of ids (all with none) away; returns them, {box ghost}."
+  [ids]
+  (let [{:keys [path boxes]} @ghost ids (if (seq ids) (set ids) (set (keys boxes)))
+        taken (select-keys boxes ids) left (apply dissoc boxes ids)]
+    (reset! ghost (when (seq left) {:path path :boxes left}))
+    [path taken]))
+
+(defn discard!
+  "(discard! :b3): forgets the ghost of box :b3, writing nothing; (discard!) every ghost."
+  [& ids]
+  (let [[path taken] (ghost-take! ids)]
+    (ghost-forget! path (keep (fn [[id g]] (when (contains? g :text) id)) taken))
+    (render-scene (current))
+    (vec (keys taken))))
+
+(defn keep-ghost!
+  "Writes the ghosts of ids (every ghost with none) as one event of the history, as their own gestures would
+   (text!, code, tree!), and takes them away. (keep! :b3) calls it for a box with a ghost."
+  [& ids]
+  (let [[path taken] (ghost-take! ids)]
+    (when (and (seq taken) (not= path (cmd-path)))
+      (fail "Keep a ghost from the sub-patch it was made in."))
+    (when (seq taken)
+      (as-one-event!
+       (fn []
+         (doseq [[id g] taken :when (get-in (current) [:boxes id])]
+           (when (contains? g :text) (text! id (:text g)))
+           (when (contains? g :source) (code id (:source g)))
+           (when (contains? g :data)
+             (if (tree-box? (get-in (current) [:boxes id])) (tree! id (:data g)) (dispatch! [:data id (:data g)])))))))
+    (render-scene (current))
+    (vec (keys taken))))
 
 (def to-gap "How far below its source `to` puts a new box." 60)
 

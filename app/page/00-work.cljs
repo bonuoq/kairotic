@@ -468,23 +468,33 @@
   (swap! perf (fn [st] (-> st (update :own conj {:t (work-now) :s session-id :ev ev}) (assoc :redo []) (update :patch step ev))))
   (jam-push!))
 
-;; ───── a value being dragged (#650): the box sounds with it before it is written ─────
-;; While a number of a box is dragged (in its inspector, or with ⌥ on the box), its text is only a preview:
-;; the patch drawn and played has it, the history does not. Releasing writes it as one event (text!).
-(defonce text-preview (atom nil))   ; {:path [ids of the sub-patch] :texts {box "osc~ 230" …}}
+;; ───── the ghost (#650): what a box would be, seen and heard before it is written ─────
+;; While a number is dragged (in a box, its inspector, the Live view or the code window), or while an engine shows
+;; what it would give, the change is only a ghost: the patch drawn and played has it, the history does not. It is
+;; written as one event when it is kept (letting go of the drag, (keep! :bN), the message :keep), or forgotten
+;; ((discard! :bN)). Commands in 01-commands.cljs: preview!, keep!, discard!, preview.
+(defonce ghost (atom nil))   ; {:path [ids of the sub-patch] :boxes {box {:text "osc~ 230" :source "(fn …)" :data … :why "…"}}}
 (defonce preview-cache (atom [nil nil nil]))
 
 (defn with-preview
-  "Patch p with the text of the box being dragged, if any (the same object while neither changes)."
+  "Patch p with the ghost, if any (the same object while neither changes): the text, the source or the data each
+   box would have."
   [p]
-  (if-let [{:keys [path texts]} @text-preview]
+  (if-let [{:keys [path boxes]} @ghost]
     (let [[a b v] @preview-cache]
-      (if (and (identical? a p) (identical? b @text-preview))
+      (if (and (identical? a p) (identical? b @ghost))
         v
         (let [at (vec (mapcat (fn [i] [:boxes i :data]) path))
-              v (reduce (fn [q [id text]] (let [ks (into at [:boxes id])] (if (get-in q ks) (assoc-in q (conj ks :text) text) q)))
-                        p texts)]
-          (reset! preview-cache [p @text-preview v])
+              v (reduce (fn [q [id g]]
+                          (let [ks (into at [:boxes id])]
+                            (if (get-in q ks)
+                              (update-in q ks (fn [b] (cond-> b
+                                                        (contains? g :text) (assoc :text (:text g))
+                                                        (contains? g :data) (assoc :data (:data g))
+                                                        (contains? g :source) (assoc-in [:data :source] (:source g)))))
+                              q)))
+                        p boxes)]
+          (reset! preview-cache [p @ghost v])
           v)))
     p))
 

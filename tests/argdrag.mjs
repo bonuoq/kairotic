@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 // Dragging the numbers of a box (#650, Bret Victor's scrubbable numbers): in its inspector (⌘/Ctrl+click), by
 // the name of the number, and with ⌥ on the number written in the box. While it is dragged the box has the new
-// value (a preview the history does not keep); releasing writes it, one event. ⌥ held marks what can be dragged.
-// ⌥+drag on a number of the Live view: its form is heard while it moves, evaluated as one event when let go.
+// value (a ghost the history does not keep: preview!, keep!, discard!); releasing keeps it, one event. ⌥ held marks
+// what can be dragged. ⌥+drag on a number of the Live view and of the code window of a script (its function written
+// as code): heard while it moves, one event when let go.
 // In the app already loaded by tests/browser.mjs with a local work open. check(label, ok, detail).
 import { cljs } from "./gestures.mjs";
 
@@ -44,7 +45,7 @@ export async function argdrag(page, check) {
   check("... its field shows the value", await page.evaluate(() => document.querySelector('#inspector input[data-tok="0"]')?.value === "230"));
   await page.mouse.up();
   check("releasing writes it, one event", (await events(page)) === e0 + 1 && (await text(page, ":b950")) === '"osc~ 230"');
-  check("... and the preview is gone", (await cljs(page, "@text-preview")) === "nil");
+  check("... and the preview is gone", (await cljs(page, "@ghost")) === "nil");
   await page.fill('#inspector input[data-tok="0"]', "440");
   await page.press('#inspector input[data-tok="0"]', "Enter");
   check("a number typed in its field rewrites the box", (await text(page, ":b950")) === '"osc~ 440"', await text(page, ":b950"));
@@ -96,9 +97,66 @@ export async function argdrag(page, check) {
     `${await text(page, osc)} · ${(await events(page)) - e2}`);
   await page.mouse.up(); await page.keyboard.up("Alt");
   check("... let go, the form is evaluated: one event, no preview left",
-    (await until(page, () => events(page), e2 + 1)) && (await text(page, osc)) === '"osc~ 230"' && (await cljs(page, "@text-preview")) === "nil",
-    `${(await events(page)) - e2} · ${await cljs(page, "@text-preview")}`);
+    (await until(page, () => events(page), e2 + 1)) && (await text(page, osc)) === '"osc~ 230"' && (await cljs(page, "@ghost")) === "nil",
+    `${(await events(page)) - e2} · ${await cljs(page, "@ghost")}`);
   await cljs(page, `(delete ${osc} (some (fn [[id b]] (when (= "gain~ 0.2" (:text b)) id)) (:boxes (current)))) (set-live-text! ${keep})`);
+
+  // ── the ghost: preview!, keep!, discard! ──
+  await cljs(page, '(box :b960 "osc~ 220" 9000 600) (box :b961 "metro 500" 9000 700)');
+  const e3 = await events(page);
+  await cljs(page, '(preview! {:texts {:b960 "osc~ 300"} :why "a test"})');
+  check("(preview! …) shows a box as it would be, writing nothing", (await text(page, ":b960")) === '"osc~ 300"' && (await events(page)) === e3);
+  check("... and says why", (await cljs(page, "(get-in (preview) [:boxes :b960 :why])")) === '"a test"');
+  await cljs(page, "(discard! :b960)");
+  check("(discard! :b960) forgets it", (await text(page, ":b960")) === '"osc~ 220"' && (await cljs(page, "@ghost")) === "nil" && (await events(page)) === e3);
+  await cljs(page, '(preview! {:texts {:b960 "osc~ 310" :b961 "metro 250"}})');
+  await cljs(page, "(keep!)");
+  check("(keep!) writes every ghost as one event", (await events(page)) === e3 + 1 && (await text(page, ":b960")) === '"osc~ 310"' &&
+    (await text(page, ":b961")) === '"metro 250"' && (await cljs(page, "@ghost")) === "nil", `${(await events(page)) - e3}`);
+
+  // ── a script's function written as code ──
+  const sc = (await cljs(page, '(box "script" 9000 800)')).trim();
+  const fn = "(fn [m]\n  ;; doubles\n  {:out [[0 (* 2 (:value m))]]})";
+  await cljs(page, `(repl-eval! ${JSON.stringify(`(code ${sc} ${fn})`)} :repl)`);
+  check("(code :bN (fn …)) keeps the exact text of the function as the source, comments and lines too",
+    (await cljs(page, `(get-in (current) [:boxes ${sc} :data :source])`)) === JSON.stringify(fn));
+  check("... and the Code tab writes it as code, not as a string",
+    (await cljs(page, `(str/includes? (patch->code (current)) ${JSON.stringify(`(code ${sc} (fn [m]`)})`)) === "true");
+  check("... a string is still read", (await cljs(page, `(do (repl-eval! "(code ${sc} \\"(fn [m] {:out [[0 1]]})\\")" :repl) (get-in (current) [:boxes ${sc} :data :source]))`)) === '"(fn [m] {:out [[0 1]]})"');
+  check("the walk leaves the rest as it was", (await cljs(page, '(quote-sources "(str \\"(fn\\" (code :b1 (str 1)))")')) === '"(str \\"(fn\\" (code :b1 (str 1)))"');
+  await cljs(page, '(eval-calls! "(=> {:livescript [:script (fn [m] {:out [[0 (+ 1 (:value m))]]})]})")');
+  const ls = await cljs(page, '(some (fn [[id b]] (when (= :livescript (:name b)) id)) (:boxes (current)))');
+  check("[:script (fn [m] …)] in live code makes a script with that function", (await cljs(page, `(get-in (current) [:boxes ${ls} :data :source])`)) === '"(fn [m] {:out [[0 (+ 1 (:value m))]]})"');
+
+  // ── ⌥+drag in the code window of a script ──
+  await cljs(page, `(code ${sc} "(fn [m] {:out [[0 (* 2 (:value m))]]})") (open-code-editor! ${sc})`);
+  const cmOk = await page.waitForSelector("#code-win .cm-editor", { timeout: 15000 }).then(() => true).catch(() => false);
+  if (cmOk) {
+    await page.keyboard.down("Alt");
+    await page.waitForTimeout(100);
+    const cat = await page.evaluate(() => {
+      const e = [...document.querySelectorAll("#code-win .cm-num")].find((e) => e.textContent === "2");
+      if (!e) return null;
+      const r = e.getBoundingClientRect();
+      return [r.x + r.width / 2, r.y + r.height / 2];
+    });
+    check("the code window marks the numbers of a script", !!cat);
+    const e4 = await events(page);
+    if (cat) {
+      await page.mouse.move(cat[0], cat[1]); await page.mouse.down();
+      for (let i = 1; i <= 3; i++) await page.mouse.move(cat[0] + i * 8, cat[1]);
+    }
+    check("⌥+drag in the code window: the box has the new code at once, as a ghost",
+      (await cljs(page, `(get-in (current) [:boxes ${sc} :data :source])`)) === '"(fn [m] {:out [[0 (* 8 (:value m))]]})"' && (await events(page)) === e4,
+      `${await cljs(page, `(get-in (current) [:boxes ${sc} :data :source])`)} · ${(await events(page)) - e4}`);
+    await page.mouse.up(); await page.keyboard.up("Alt");
+    check("... let go, it is applied: one event, no ghost left",
+      (await until(page, () => events(page), e4 + 1)) && (await cljs(page, "@ghost")) === "nil" &&
+      (await cljs(page, `(get-in (current) [:boxes ${sc} :data :source])`)) === '"(fn [m] {:out [[0 (* 8 (:value m))]]})"',
+      `${(await events(page)) - e4}`);
+    await cljs(page, "(close-code-win!)");
+  } else check("the code window opens with its editor", false);
+  await cljs(page, `(delete ${sc} ${ls} :b960 :b961)`);
   await cljs(page, '(show-code-view! :calls)');
 }
 
