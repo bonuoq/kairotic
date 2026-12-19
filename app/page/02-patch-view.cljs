@@ -715,14 +715,23 @@
     (when (> (count vs) 1)
       (nth vs (mod (inc (or (first (keep-indexed (fn [i v] (when (= v cur) i)) vs)) 0)) (count vs))))))
 
+(defn ghost-of
+  "The ghost of box id on screen (#650), if it has one: {:why … :data …}."
+  [id] (let [{:keys [path boxes]} @ghost] (when (= path (cmd-path)) (get boxes id))))
+
 (defn header-chips
   "[[kind label title on?] …] for the header of a box: from right to left."
   [id b]
-  (let [nv (next-view b)
+  (let [g (ghost-of id)
+        nv (next-view b)
         t (when (= "tree" (box-class (:text b))) (mtb/tree-of (:data b)))
         an (contains? (shown-layers b) :analysis)
         ly (contains? (shown-layers b) :lyrics)]
-    (cond-> []
+    (cond-> (if g
+              ;; a ghost (#650): what it would be, with what made it; ✓ writes it, ✕ forgets it
+              [[:discard "✕" (str "Discard the ghost, writing nothing: (discard! " id ")")]
+               [:keep "✓ keep" (str "Ghost: " (:why g) ". Keep it, as one event of the history: (keep! " id ")") true]]
+              [])
       (and (comp/source-of b) (not= :code (display-of b)))
       (conj [:code "{ }" (str "Its data as text, in the code window: (source " id ")")])
       nv (conj [:view (str "⇄ " (name nv)) (str "Show it as " (name nv) ": (view " id " " nv ")")])
@@ -956,7 +965,7 @@
                     action-box? (or ctl? (contains? action-classes kc))
                     cls (str "box" (when (comp/subpatch? b) " sub") (when (line-ref? b) (str " ref" (when (:pin b) " pinned") (when (ref-warning b) " warn"))) (when (or music-box? code-box?) " mus") (when code-box? " code")
                              (when action-box? (str " act " (if ctl? "ctl" kc)))
-                             (when (contains? chosen id) " sel") (when (= id (first hover-in)) " drop")
+                             (when (contains? chosen id) " sel") (when (ghost-of id) " ghost") (when (= id (first hover-in)) " drop")
                              (when (and (:present b) (not @pres-mode)) " presented") (when (panel-layout b) " panel"))
                     idn (esc (name id))
                     d (if (music? b) (shown-data id b) (canvas-data b))

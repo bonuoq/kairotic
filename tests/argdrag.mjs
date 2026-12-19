@@ -8,7 +8,8 @@
 import { cljs } from "./gestures.mjs";
 
 const text = (page, id) => cljs(page, `(:text (get-in (current) [:boxes ${id}]))`);
-const events = (page) => cljs(page, "(count (:events (node (first (:pos @world)))))").then(Number);
+// the events from the start of the work to here (a node holds at most max-events: the next one starts another)
+const events = (page) => cljs(page, "(reduce + (map second (segments (:pos @world))))").then(Number);
 const centre = (page, sel) => page.evaluate((sel) => {
   const el = document.querySelector(sel);
   if (!el) return null;

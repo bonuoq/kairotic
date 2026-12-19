@@ -706,6 +706,8 @@
   (need-tree-box id)
   (when-let [ps (seq (mt/errors t))] (fail (first ps)))
   (doseq [w (mt/warnings t)] (repl-print! "out" (esc (str "; ⚠ " w))))
+  ;; written, the tree no longer has the ghost it showed (#650)
+  (drop-ghost! (cmd-path) (rid id))
   (let [old (tree-data id)
         ops (if (some? old) (mt/diff old t) [[:set [] t]])]
     (if (seq ops)
@@ -719,6 +721,7 @@
    indices from the root (attributes are not counted)."
   [id & ops]
   (need-tree-box id)
+  (drop-ghost! (cmd-path) (rid id))
   (let [t (tree-data id)
         t2 (try (reduce mt/apply-op t ops) (catch :default e (fail (.-message e))))]
     (when-let [ps (seq (mt/errors t2))] (fail (first ps)))
@@ -1621,7 +1624,9 @@
            (when (contains? g :text) (text! id (:text g)))
            (when (contains? g :source) (code id (:source g)))
            (when (contains? g :data)
-             (if (tree-box? (get-in (current) [:boxes id])) (tree! id (:data g)) (dispatch! [:data id (:data g)])))))))
+             (if (tree-box? (get-in (current) [:boxes id]))
+               (tree! id (let [d (:data g)] (if (and (map? d) (contains? d :tree)) (:tree d) d)))
+               (dispatch! [:data id (:data g)])))))))
     (render-scene (current))
     (vec (keys taken))))
 

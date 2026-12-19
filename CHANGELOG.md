@@ -8,6 +8,12 @@
   clojuredocs.org). The code editor's bundle gains `onName` for this. Going to the source of a function is left for
   later.
 
+- **A tree that reaches a tree box is a ghost of it (#650).** A tree on a tree box's inlet (from a `fn`, an `mt` box, an
+  engine, another tree) is shown with a dashed frame, sent on and heard as a ghost, and written only when it is kept:
+  ✓ keep in the box's header, or `(keep! :bN)`, as one event whose why is what made it (a `fn`'s expression); ✕ or
+  `(discard! :bN)` forgets it. A tree box can so take its own tree back, changed. **Changed:** before, a tree on the
+  inlet replaced the box's tree at once, and its own tree back was refused.
+
 - **`faust~`: a fresh compiler after each compile error (#650).** libfaust is WebAssembly built without catching
   exceptions, so an error (code that does not parse, a negative delay, a filter of negative order) can stop it half
   way and leave its memory undefined, which showed later as errors such as "memory access out of bounds". The next

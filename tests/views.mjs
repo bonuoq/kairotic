@@ -192,7 +192,11 @@ export async function views(page, check) {
   await cljs(page, `(send! ${qz} :bang)`);
   const q1 = await until(page, `(let [t (tree-data ${qt})] [(mt/measured? t) (some (fn [m] (:meter (mt/attrs m))) (filter (fn [x] (and (mt/node? x) (= :measure (mt/tag x)))) (tree-seq mt/node? mt/kids (mt/expand t)))) (count (mt/notes t))])`,
                          (x) => x === "[true [3 4] 6]");
-  check("... a bang writes the freqt's free time in measures of 3/4, into the tree box", q1 === "[true [3 4] 6]", q1);
+  check("... a bang brings the freqt's free time in measures of 3/4 to the tree box, as a ghost of it (#650)", q1 === "[true [3 4] 6]", q1);
+  check("... not yet written", Number(await cljs(page, events)) === hist0 && (await cljs(page, `(some? (get-in (preview) [:boxes ${qt} :data]))`)) === "true");
+  await cljs(page, `(keep! ${qt})`);
+  const kept = await cljs(page, `[(count (mt/notes (mtb/tree-of (get-in (patch-at (:pos @world)) [:boxes ${qt} :data])))) (get-in (preview) [:boxes ${qt}])]`);
+  check("... kept, it is written, one event", kept === "[6 nil]" && Number(await cljs(page, events)) === hist0 + 1, kept);
   const rep = await cljs(page, `(let [d (comp/lookup "quantize") st (get-in @eng/rt [:states ${qz}])
                                       r ((:receive d) {:inlet 0 :value :bang :state st :args [] :buffer (box-data ${qf}) :buffer-id ${qf}})]
                                   [(:meter (some (fn [[o v]] (when (= o 1) v)) (:out r))) (:notes (some (fn [[o v]] (when (= o 1) v)) (:out r)))])`);
