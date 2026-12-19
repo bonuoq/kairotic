@@ -190,9 +190,9 @@ let lastCompileMs = null;
 const status = (s, bad) => { $("status").textContent = s; $("status").classList.toggle("bad", !!bad); };
 
 // ── the compiler (as the app loads it) ──
-let fxP = null;
+let fxP = null, compilers = 0;   // compilers: how many were loaded (a fresh one after each error)
 function faust() {
-  return fxP || (fxP = import(FAUSTWASM).then((F) => F.instantiateFaustModule().then((mod) => ({ F, compiler: new F.FaustCompiler(new F.LibFaust(mod)) }))));
+  return fxP || (compilers++, fxP = import(FAUSTWASM).then((F) => F.instantiateFaustModule().then((mod) => ({ F, compiler: new F.FaustCompiler(new F.LibFaust(mod)) }))));
 }
 const hash = (s) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h).toString(36); };
 async function compileDsp(code) {
@@ -200,7 +200,13 @@ async function compileDsp(code) {
   const t0 = performance.now();
   let g = null, msg = "";
   try { g = await gen.compile(fx.compiler, nm, code, "-ftz 2"); } catch (e) { msg = e && e.message; }
-  if (!g) throw new Error((fx.compiler.getErrorMessage && fx.compiler.getErrorMessage()) || msg || "Faust could not compile this code");
+  if (!g) {
+    const err = (fx.compiler.getErrorMessage && fx.compiler.getErrorMessage()) || msg || "Faust could not compile this code";
+    // libfaust is built without catching exceptions: an error can stop it half way and leave its memory undefined
+    // (later "memory access out of bounds"). The next compile loads a fresh compiler.
+    fxP = null;
+    throw new Error(err);
+  }
   const ms = performance.now() - t0;
   return { gen, name: nm, json: JSON.parse(gen.factory.json), ms };
 }
@@ -714,7 +720,7 @@ async function open(k) {
 
 // what the tests drive
 window.kairoticPage = {
-  open, code, graph: () => graph, compiles: () => compiles, compileMs: () => lastCompileMs, compiled: () => compiled,
+  open, code, graph: () => graph, compiles: () => compiles, compilers: () => compilers, compileText: (c) => compileDsp(c), compileMs: () => lastCompileMs, compiled: () => compiled,
   select(name) { const b = graph.boxes.find((x) => x.name === name); sel = b ? { box: b.id } : null; render(); marks(); showInfo(); return showSelection(); },
   cursor(pos) { $("code").selectionStart = $("code").selectionEnd = pos; fromCursor(); return sel && graph.boxes.find((x) => x.id === sel.box).name; },
   selected: () => sel && sel.box !== undefined && (graph.boxes.find((x) => x.id === sel.box) || {}).name,

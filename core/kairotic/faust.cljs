@@ -26,11 +26,20 @@
             [kairotic.code :as code]))
 
 (defonce loading (atom nil))
+(defonce compilers (atom 0))   ; how many compilers this page has loaded (a new one after each error)
 
 (defn load
   "Promise of the compiler: {F: the faustwasm module, compiler: FaustCompiler}."
   []
-  (or @loading (reset! loading ((.-kairoticLoadFaust js/window)))))
+  (or @loading (do (swap! compilers inc) (reset! loading ((.-kairoticLoadFaust js/window))))))
+
+(defn forget-compiler!
+  "After a compile error: libfaust is WebAssembly built without catching exceptions, so an error (a negative
+   delay, a filter of negative order, code that does not parse) can stop it half way and leave its memory in an
+   undefined state, which shows later as errors such as \"memory access out of bounds\". The next compile loads a
+   new compiler; what was compiled stays as it is."
+  []
+  (reset! loading nil))
 
 (defn hash-text [s]
   (let [h (reduce (fn [h c] (bit-or 0 (+ (* h 31) (.charCodeAt c 0)))) 7 (str s))]
@@ -96,7 +105,8 @@
                  (let [dsp-name (str "k" (hash-text source))]
                    (if-let [n (poly-voices source)]
                      (compile-poly fx source dsp-name n)
-                     (compile-mono fx source dsp-name))))))))
+                     (compile-mono fx source dsp-name)))))
+        (.catch (fn [e] (forget-compiler!) (throw e))))))
 
 (defn info [c] (:info (code/compiled "faust" (get-in c [:data :source]))))
 

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **`faust~`: a fresh compiler after each compile error (#650).** libfaust is WebAssembly built without catching
+  exceptions, so an error (code that does not parse, a negative delay, a filter of negative order) can stop it half
+  way and leave its memory undefined, which showed later as errors such as "memory access out of bounds". The next
+  compile now loads a new compiler; what was already compiled keeps sounding. The same in the recipe of the code
+  window and in Study 87.
+
 - **`score` is a box of its own: a camera on a tree (#650, #380).** It holds no music and changes none: it shows the
   tree that last came on its inlet, engraved through its own lens (`(lens :bN :closed)`, `[:lens …]`); the notes are
   changed in the tree. There can be as many scores of one tree as wanted. **Changed:** `score` is no longer another
