@@ -32,6 +32,13 @@ export async function fnbox(page, check) {
   await cljs(page, `(code ${f} "#(mt/transpose 7 %)")`);
   const re = await until(page, `(pr-str (mt/pitch-name (first (mt/pitches (or (second (last-shown ${f})) [:seq])))))`, (s) => s.includes("g4"));
   check("a new code redoes it with the same tree", re.includes("g4"), re);
+  // a ghost of its code (a number dragged in the code window) redoes it; discarded, it is as before
+  await cljs(page, `(preview! {:sources {${f} "#(mt/transpose 5 %)"} :why "a number of the code window, dragged"})`);
+  const gh = await until(page, `(pr-str (mt/pitch-name (first (mt/pitches (or (second (last-shown ${f})) [:seq])))))`, (s) => s.includes("f4"));
+  check("a ghost of its code redoes it at once", gh.includes("f4"), gh);
+  await cljs(page, "(discard!)");
+  const back = await until(page, `(pr-str (mt/pitch-name (first (mt/pitches (or (second (last-shown ${f})) [:seq])))))`, (s) => s.includes("g4"));
+  check("... and discarded, it gives what its own code gives", back.includes("g4"), back);
   check("only its code is in the history: what it gives is not",
         (await cljs(page, `(some? (get-in (current) [:boxes ${f} :data :out]))`)) === "false");
 

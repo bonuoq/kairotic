@@ -6,6 +6,9 @@
   ⌥+dragged, written in the box, from Live or the REPL) used to make a new node: the oscillator began again from
   phase 0 and the gain jumped, a click at every step of a drag. Now the same node goes to the new value, gliding
   in about 10 ms (`:audio :update`, as `pan~`, `space~` or `adsr~` already did).
+- **A ghost that is discarded sends again what it changed (#650).** `preview!` and `discard!` send the trees again
+  toward what they change, as an edit does: a `fn` box whose code is being dragged is redone with each value, and
+  comes back to what its own code gives when the ghost is discarded.
 
 - **One ghost for every preview (#650).** What a box would be, seen and heard before it is written, is one thing
   in the app: `(preview! {:texts {:b3 "osc~ 230"} :sources {:b4 "(fn …)"} :data {:b2 tree} :why "…"})` shows it
