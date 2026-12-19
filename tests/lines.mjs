@@ -137,7 +137,6 @@ export async function lines(page, check) {
   check("... and messages go through it", (await send(":b1", ":b3")) === "10");
   check("a line cannot contain itself", await fails(page, '(do (go-line "ref gain") (box "patch @ref-gain" 200 30))'));
   check("... nor a line that uses it (a cycle)", await fails(page, '(box "patch @ref-piece" 200 30)'));
-  check("... nor a line that does not exist", await fails(page, '(box "patch @nowhere" 200 30)'));
   check("a plain word after patch is still an embedded patch", (await cljs(page, '(let [b {:text "patch label"}] [(line-ref? b) (embedded? b)])')) === "[false true]");
   await cljs(page, '(text! :b2 "* 10")');
   await cljs(page, '(go-line "ref piece")'); await settle();
@@ -157,11 +156,28 @@ export async function lines(page, check) {
   check("... and the box warns that nothing comes out", (await cljs(page, "(boolean (re-find #\"no outlet~\" (str (ref-warning (get-in (current) [:boxes :b2])))))")) === "true");
   await cljs(page, '(go-line "ref gain")'); await cljs(page, "(delete :b9)"); await cljs(page, '(go-line "ref piece")');
 
-  // double-click opens the line in its tab
+  // the levels (#650): a double-click changes its class, its @name is a link into the line, Esc comes back
+  await cljs(page, "(swap! ui assoc :last-box-click nil :sel nil)");
+  await page.dblclick('#scene .box[data-box="b2"] rect.body', { position: { x: 14, y: 12 } });   // on its class, not its @name
+  await page.waitForSelector("#box-edit", { timeout: 2000 }).catch(() => {});
+  check("double-clicking a patch @name opens its text to change its class, not its line",
+    (await page.evaluate(() => document.getElementById("box-edit")?.value)) === (await cljs(page, "(:text (get-in (current) [:boxes :b2]))")).slice(1, -1)
+      && (await cljs(page, "(go-line)")) === '"ref piece"');
+  await page.keyboard.press("Escape");
+  check("its @name is drawn as a link", await page.evaluate(() => /^@/.test(document.querySelector('#scene .box[data-box="b2"] tspan.ref')?.textContent || "")));
   await cljs(page, "(swap! ui assoc :last-box-click nil)");
-  await page.dblclick('#scene .box[data-box="b2"]');
-  check("double-clicking a patch @name opens its line", (await until(page, "(go-line)", '"ref gain"')) === '"ref gain"');
-  await cljs(page, '(go-line "ref piece")');
+  await page.click('#scene .box[data-box="b2"] tspan.ref', { force: true });
+  check("a click on its @name enters its line", (await until(page, "(go-line)", '"ref gain"')) === '"ref gain"');
+  check("... and the crumbs show the way back", /ref piece/.test(await page.evaluate(() => document.getElementById("crumbs").textContent)),
+    await page.evaluate(() => document.getElementById("crumbs").textContent));
+  await page.keyboard.press("Escape");
+  check("Esc goes back up, the box selected", (await until(page, "(go-line)", '"ref piece"')) === '"ref piece"'
+    && (await cljs(page, "(:sel @ui)")) === "[:box :b2]", await cljs(page, "(:sel @ui)"));
+  await page.keyboard.press("Control+ArrowDown");
+  check("⌘/Ctrl+↓ enters the box selected", (await until(page, "(go-line)", '"ref gain"')) === '"ref gain"');
+  await page.keyboard.press("Control+ArrowUp");
+  check("⌘/Ctrl+↑ comes back", (await until(page, "(go-line)", '"ref piece"')) === '"ref piece"');
+  await cljs(page, '(go-line "ref piece") (swap! ui assoc :sel nil)');
 
   // decision 4: in Perform, the lines followed stay where they were
   await cljs(page, "(perform)");
@@ -230,6 +246,89 @@ export async function lines(page, check) {
   await cljs(page, "(swap! ui assoc :sel nil :insp nil)");
 
   await cljs(page, '(archive-line "ref piece")'); await cljs(page, '(archive-line "ref level")'); await cljs(page, '(archive-line "ref extracted")');
+
+  // one rule for every box written with @name (patch @, tree @…): the line is used, and made when there is none
+  await cljs(page, '(new-line "at rule")');
+  await cljs(page, '(box :b1 "patch @fresh" 40 30)');
+  check("patch @name makes its line when there is none, empty", (await cljs(page, '[(boolean (line-by-name "fresh")) (io (get-in (current) [:boxes :b1]))]')) === "[true [0 0]]");
+  await cljs(page, '(box :b2 "tree" 40 100)');
+  await cljs(page, '(tree! :b2 [:voice "c4/1 e4"])');
+  await cljs(page, '(tree! :b2 [:voice "c4/1 e4 g4"])');
+  const tree0 = await cljs(page, "(tree-data :b2)");
+  await cljs(page, '(box :b3 "mt duration" 40 200)');
+  await cljs(page, "(connect :b2 0 :b3 0)");
+  await cljs(page, '(text! :b2 "tree @motif")');
+  check("tree @name makes a line of its own, the tree between an inlet and its two outlets",
+    (await cljs(page, '(let [lid (line-by-name "motif")] (sort (map :text (vals (:boxes (line-patch-at lid (nodes-front (line-nodes lid))))))))')) === '("inlet" "outlet" "outlet" "tree")');
+  check("... with the tree the box had", (await cljs(page, '(let [lid (line-by-name "motif")] (mtb/tree-of (get-in (line-patch-at lid (nodes-front (line-nodes lid))) [:boxes :b2 :data])))')) === tree0);
+  check("... and its history", (await cljs(page, '(count (mapcat :events (vals (line-nodes (line-by-name "motif")))))')) === "3",
+    await cljs(page, '(mapcat :events (vals (line-nodes (line-by-name "motif"))))'));
+  check("... the box keeps its ports and its wires, and no data of its own",
+    (await cljs(page, "(let [b (get-in (current) [:boxes :b2])] [(io b) (line-ref? b) (contains? b :data) (some #{[:b2 0 :b3 0]} (:lines (current)))])")) === "[[1 2] true false [:b2 0 :b3 0]]");
+  check("... it is no longer a tree box, but a line used as a sub-patch", (await cljs(page, '[(tree-box? (get-in (current) [:boxes :b2])) (tree-box? {:text "tree"})]')) === "[false true]");
+  await settle();
+  for (const c of ['(box :b5 "bang" 40 60)', '(box :b6 "number" 40 260)', "(connect :b5 0 :b2 0)", "(connect :b3 0 :b6 0)"]) await cljs(page, c);
+  await settle();
+  check("... and the tree comes out of it", (await send(":b5", ":b6")) === "3", await cljs(page, "(last-shown :b6)"));
+  check("outside, it shows only what is presented inside (nothing yet)", (await cljs(page, "(panel-layout (get-in (current) [:boxes :b2]))")) === "nil");
+  const nLines = await cljs(page, "(count (known-lines))");
+  await cljs(page, '(box :b4 "tree @motif" 240 100)');
+  check("a second tree @name of the same name uses that line", (await cljs(page, "(count (known-lines))")) === nLines &&
+    (await cljs(page, "(io (get-in (current) [:boxes :b4]))")) === "[1 2]");
+  await cljs(page, "(swap! ui assoc :last-box-click nil)");
+  await page.click('#scene .box[data-box="b2"] tspan.ref', { force: true });
+  check("a click on the @name of a tree @name enters its line", (await until(page, "(go-line)", '"motif"')) === '"motif"');
+  await cljs(page, '(go-line "at rule")');
+
+  // everything that holds a patch is a named line: `patch` written in the field gets one (@p1…), a duplicate a copy
+  await cljs(page, "(open-editor! {:x 400 :y 300})");
+  await page.waitForSelector("#box-edit");
+  await page.fill("#box-edit", "patch");
+  await page.press("#box-edit", "Enter");
+  if (await page.$("#box-edit")) await page.press("#box-edit", "Enter");
+  const auto = await cljs(page, '(some (fn [b] (re-find #"^patch @p\\d+$" (:text b))) (vals (:boxes (current))))');
+  check("`patch` written in the field gets a line of its own, @p1…", /^"patch @p\d+"$/.test(auto), auto);
+  const pref = auto.replace(/^"patch @|"$/g, "");
+  check("... and the line is made", (await cljs(page, `(boolean (line-by-ref "${pref}"))`)) === "true");
+  const pbox = await cljs(page, `(some (fn [[k b]] (when (= "patch @${pref}" (:text b)) k)) (:boxes (current)))`);
+  await cljs(page, `(enter-line ${pbox})`);
+  await until(page, "(go-line)", `"${pref}"`);
+  await cljs(page, '(box "msg inside" 40 40)');
+  await cljs(page, "(back-line)");
+  await until(page, "(go-line)", '"at rule"');
+  await cljs(page, `(duplicate ${pbox})`);
+  check("a duplicate of a `patch @name` box uses @name-2", (await cljs(page, `(boolean (some #(= "patch @${pref}-2" (:text %)) (vals (:boxes (current)))))`)) === "true");
+  check("... a copy of the line, with what it had", (await cljs(page, `(let [lid (line-by-ref "${pref}-2")] (mapv :text (vals (:boxes (line-patch-at lid (nodes-front (line-nodes lid)))))))`)) === '["msg inside"]');
+  check("... its own line, not the same one", (await cljs(page, `(not= (line-by-ref "${pref}") (line-by-ref "${pref}-2"))`)) === "true");
+  // the same rule for a `patch` written by hand in the REPL; the work's code (a box with its id) keeps it embedded
+  const before = await cljs(page, "(set (keys (:boxes (current))))");
+  await cljs(page, '(repl-eval! "(box \\"patch\\" 500 360)" :repl)');
+  const typed = await cljs(page, `(some (fn [[k b]] (when-not (contains? ${before} k) (:text b))) (:boxes (current)))`);
+  check("`(box \"patch\")` written in the REPL gets a line of its own too", /^"patch @p\d+"$/.test(typed), typed);
+  const tref = typed.replace(/^"patch @|"$/g, "");
+  check("... and the line is made", (await cljs(page, `(boolean (line-by-ref "${tref}"))`)) === "true");
+  await cljs(page, '(repl-eval! "(box :b90 \\"patch\\" 500 420)" :repl)');
+  check("... but a box written with its id, as the work's code does, stays an embedded patch", (await cljs(page, "(:text (get-in (current) [:boxes :b90]))")) === '"patch"');
+  await cljs(page, '(delete :b90)');
+
+  // a work from before, brought into the new base: its embedded patches become named lines, the inner ones too
+  await cljs(page, '(box :b91 "patch" 600 300) (inside :b91 (box :b1 "msg outer" 10 10) (box :b2 "patch" 10 60) (inside :b2 (box :b1 "msg inner" 10 10)))');
+  const linesBefore = await cljs(page, "(count (known-lines))");
+  check("(name-embedded!) names every embedded patch, the ones inside them too", (await cljs(page, "(name-embedded!)")) === "2");
+  const outer = await cljs(page, '(:text (get-in (current) [:boxes :b91]))');
+  check("... the box now uses a line @pN", /^"patch @p\d+"$/.test(outer), outer);
+  const oref = outer.replace(/^"patch @|"$/g, "");
+  const olid = await cljs(page, `(line-by-ref "${oref}")`);
+  check("... with what it held, and its inner patch named too",
+    /^\["msg outer" "patch @p\d+"\]$/.test(await cljs(page, `(mapv :text (vals (:boxes (line-patch-at ${olid} (nodes-front (line-nodes ${olid}))))))`)));
+  const iref = (await cljs(page, `(some (fn [b] (second (re-find #"^patch @(p\\d+)$" (:text b)))) (vals (:boxes (line-patch-at ${olid} (nodes-front (line-nodes ${olid}))))))`)).replace(/"/g, "");
+  check("... whose line has what it held", (await cljs(page, `(let [lid (line-by-ref "${iref}")] (mapv :text (vals (:boxes (line-patch-at lid (nodes-front (line-nodes lid)))))))`)) === '["msg inner"]');
+  check("... two lines more, and the line on screen is the one it was", (await cljs(page, "(count (known-lines))")) === String(+linesBefore + 2) && (await cljs(page, "(go-line)")) === '"at rule"');
+  await cljs(page, '(delete :b91)');
+  await cljs(page, `(archive-line "${oref}")`); await cljs(page, `(archive-line "${iref}")`);
+  await cljs(page, `(archive-line "${pref}")`); await cljs(page, `(archive-line "${pref}-2")`); await cljs(page, `(archive-line "${tref}")`);
+
+  await cljs(page, '(archive-line "at rule")'); await cljs(page, '(archive-line "motif")'); await cljs(page, '(archive-line "fresh")');
 
   // segments that arrive: each one to its line
   check("segments that arrive go to their lines", (await cljs(page, `(do (go-line "main")

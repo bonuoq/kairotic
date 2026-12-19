@@ -184,8 +184,8 @@ such as a source still compiling). `pbind` and `pattern` (in
 
 ## 6. A component made of a patch
 
-Not every class needs code. A **sub-patch** is a `patch` box: double-click it to open it (or
-`(enter :b5)`, and `(up)` to come back). Inside, `inlet` / `outlet` (messages) and `inlet~` /
+Not every class needs code. A **sub-patch** is a `patch` box: select it and press ⌘/Ctrl+↓ to go
+inside (or `(enter :b5)`), and Esc or ⌘/Ctrl+↑ (`(up)`) to come back. Inside, `inlet` / `outlet` (messages) and `inlet~` /
 `outlet~` (audio) boxes are its ports, numbered from left to right. In code it reads:
 
 ```clojure

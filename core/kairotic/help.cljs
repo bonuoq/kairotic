@@ -173,6 +173,22 @@
     :try "Press ◆ Snapshot, turn the lower knob and press ◆ again: two keyframes. Start the engine: 1 and 2 recall them, the knob on the right morphs between them, and the bang makes a new preset in between."
     :see ["knob" "patch"]}
 
+   "timeline"
+   {:inlets [":play · :stop (it holds where it is) · :reset · a step to go to · [:loop a b] · [:rate r] · [:sync t0 bpm] from a transport · :keep · :release · [:key box t point] · [:unkey box t]"
+             "a step to go to at once (a knob or a ramp scrubs it)"]
+    :outlets ["where the tracks stand, when that changes: {:b1 [\"s1\" 7] :b2 :front}"
+              "the step, as it goes; a bang at the end, and at each turn of a loop"]
+    :messages [["(key! :b5 :b1 4 [\"s1\" 7])" "from step 4, track :b1 (a patch @name box beside the timeline) plays its line from that point of its history (nil: its newest point); one event"]
+               ["(unkey! :b5 :b1 4)" "removes that key"]
+               [":keep" "writes where the lines stand as the pins of their boxes, one event: (pin-refs {:b1 [\"s1\" 7] …})"]
+               [":release · ■" "the lines go back to their pins, or to their newest point"]
+               ["timeline 90 loop" "steps at 90 bpm, turning at the end (16 steps unless its data says :length)"]]
+    :example (lines "(box :b1 \"msg :play\" 40 30)" "(box :b2 \"msg :stop\" 120 30)" "(box :b3 \"msg :reset\" 200 30)"
+                    "(box :b4 \"timeline 120 loop\" 40 100)" "(box :b5 \"number\" 200 170)" "(box :b6 \"print tracks\" 40 170)"
+                    "(connect :b1 0 :b4 0)" "(connect :b2 0 :b4 0)" "(connect :b3 0 :b4 0)" "(connect :b4 1 :b5 0)" "(connect :b4 0 :b6 0)")
+    :try "Start the engine and press :play: the step goes round its 16 steps. To sequence lines, make two lines (+ above the patch), put patch @name boxes for them beside the timeline, and give it keys with (key! …): each track then plays its line from the point its key says, and ▸ on its box shows where."
+    :see ["patch" "presets" "transport"]}
+
    "canvas"
    {:inlets ["a position (or a click): it comes out on the left · an edit ([:stroke [[x y] …]], [:erase :t1], [:clear], [:axis :y 0 1]… or [:batch [edits]]): it changes the buffer, as one event · a question ([:read x], [:strokes], [:get :t1], [:count], [:end], [:range], [:data]): the answer comes out on the left · a musical tree: shown over it"]
     :outlets ["the position, or the answer to a question" "the buffer, for a reader or reader~ (on their right inlet)"]
@@ -449,7 +465,15 @@
    {:inlets ["what its function receives, by inlet (as many as the first number)"]
     :outlets ["what its function returns in :out (as many as the second number)"]
     :messages [["source" "(fn [m] {:out [[0 (* 2 (:value m))]]})"]]
-    :see ["component"]}
+    :see ["fn" "component"]}
+
+   "fn"
+   {:inlets ["the value the function is applied to (a bang applies it again)" "the next arguments, kept until the next value on the left (as many inlets as its number)"]
+    :outlets ["what the function gives"]
+    :messages [["source" "a function: #(mt/transpose 2 %) · (fn [t cell] [:seq t cell]) · :pitch"]]
+    :example (lines "(box :b1 \"tree\" 40 30)" "(code :b1 \"\\\"c4 d4 e4/2\\\"\")" "(box :b2 \"fn\" 40 150)" "(code :b2 \"#(mt/transpose 2 %)\")" "(box :b3 \"mt pitches\" 40 230)" "(box :b4 \"print\" 40 270)" "(connect :b1 0 :b2 0)" "(connect :b2 0 :b3 0)" "(connect :b3 0 :b4 0)")
+    :try "Change the 2 in its code and apply it (Ctrl+Enter): what comes out of it is redone at once."
+    :see ["script" "mt"]}
 
    "component"
    {:doc "Defines a box class inside the work. It has no inlets nor outlets, so it is not drawn in the patch: the Components tab lists the work's definitions and opens them."
@@ -461,7 +485,8 @@
 
    "patch"
    {:inlets ["one per inlet / inlet~ box inside, left to right"] :outlets ["one per outlet / outlet~ box inside"]
-    :messages [["double-click" "opens it (patch @name: opens its line, in its tab)"]
+    :messages [["⌘/Ctrl+↓ (selected) · (enter-line :bN)" "goes inside it; a patch @name: a click on its @name too, which opens its line in its tab · Esc or ⌘/Ctrl+↑ comes back"]
+               ["double-click" "its text, to change its class (as on any box)"]
                ["patch @name" "uses the line called name (spaces as -): its newest point, so it changes as the line advances; inside it, adc~ and dac~ are quiet (they play when the line plays alone): sound goes in and out through inlet~ / outlet~"]
                ["(pin-ref :bN)" "pins a patch @name to the point of its line it reads now · (follow-ref :bN) follows the line again"]
                ["(abstract :bN \"name\")" "turns it into a class (an abstraction)"]]
@@ -473,7 +498,7 @@
     :outlets ["one per outlet / outlet~ box of its content" "last: what it is doing — :building, :built, [:error \"…\"]"]
     :messages [["its panel" "the controls of its content that are presented ((present :bN x y), or in presentation mode) show on the agent box itself, as on a patch box, played from outside; Claude presents the controls it builds"]
                ["?" "on an agent box: what this one does and what each of its ports takes and sends, as Claude described it when it built it, before this page"]
-               ["double-click" "opens its content, in its line's tab"]
+               ["⌘/Ctrl+↓ (selected) · (enter-line :bN)" "opens its content, in its line's tab; Esc or ⌘/Ctrl+↑ comes back"]
                ["(ask-agent :bN) · (ask-agent :bN \"…\")" "builds it again from its text · with a new request"]
                ["(agent-info :bN)" "what it was built from, its line, who asked, and whether its content was changed after"]
                ["agent 3 \"…\"" "offers: three contents for each request (up to five), three branches of its line from the same point; it plays the first, the Agents section of the Claude panel shows them to choose (discussion #351)"]

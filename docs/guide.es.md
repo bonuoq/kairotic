@@ -233,7 +233,10 @@ esa señal después —una señal usada en dos sitios—. `[:rec a b]` es el `a 
 ```
 
 **Patrones como datos.** Una caja que guarda una fuente la toma como su último argumento: un mapa para un `pbind` (y
-para cualquier caja de un paquete que aún no se ha cargado), un string para una caja de código (`script`, `pattern`).
+para cualquier caja de un paquete que aún no se ha cargado), un string para una caja de código (`pattern`). Un `script` lleva su función escrita como código,
+`[:script (fn [m] {:out [[0 (* 2 (:value m))]]})]`, y así la escribe también la pestaña Code (`(code :b3 (fn [m] …))`):
+sus números se pueden arrastrar con ⌥ aquí y en su ventana de código, y suenan mientras se mueven. Un string sigue
+valiendo.
 Los generadores de `@kairotic/patterns` se escriben en el código en vivo como en un pbind —`#pat/shuffle`, `#pat/euclid`,
 `#pat/necklace`…—, leídos como valores que se escriben tal como estaban. Un `player` toma un patrón anidado en él por su
 entrada derecha, y deja los Hz y los ids de voz juntos, para un `synth~` o un `faust~` polifónico (un `keyboard` también):
@@ -586,8 +589,13 @@ su propio patch, sus propias ramas, fusiones y snapshots.
 - Las líneas no cambian mientras tocas en Perform, en una lección o en el patch de pruebas.
 
 **Una línea dentro de otra.** `patch @nombre` usa la línea llamada *nombre* como subpatch (los espacios de su
-nombre se escriben `-`: `patch @linea-de-bajo`); sus cajas `inlet` / `outlet` son los puertos de la caja. Doble
-clic abre la línea en su pestaña.
+nombre se escriben `-`: `patch @linea-de-bajo`); sus cajas `inlet` / `outlet` son los puertos de la caja. Su `@nombre`
+es un link: un clic en él abre la línea en su pestaña (o ⌘/Ctrl+↓ con la caja seleccionada); Esc o ⌘/Ctrl+↑
+vuelve, y las migas sobre el patch muestran el camino. Un doble clic en la caja cambia su clase, como en
+cualquier caja. Todo lo que contiene un patch es una línea con nombre: `patch` escrito en el campo (o `(box "patch")` en el REPL) se convierte en
+`patch @p1`, una línea propia que puedes renombrar, y duplicar una caja `patch @nombre` crea `@nombre-2`, una copia
+de su línea con su historia. Una obra que traes del Archivo a la base nueva recibe así, una sola vez, nombre para
+sus patches incrustados (`(name-embedded!)` lo hace con la obra abierta).
 
 - **Sigue** la línea (↻): es la línea en su punto más nuevo, así que cambia cuando la línea avanza, para todas
   las cajas que la usan. `(pin-ref :b3)` la **fija** en el punto que lee ahora (⌖ y ese momento);
@@ -609,6 +617,23 @@ clic abre la línea en su pestaña.
   su línea dentro de la caja, separada de ella.
 - Un enlace (Share/Export) o un release lleva **una sola línea**: cada `patch @nombre` pasa a ser un patch
   embebido con su línea tal como suena ahí — en cada fotograma clave de un release, como lo guardó el snapshot.
+
+**Líneas como pistas: la caja timeline.** Un patch cuyas cajas `patch @nombre` son pistas puede secuenciarlas: una
+caja `timeline` a su lado guarda, para cada pista, **claves**: desde ese paso, la línea suena desde ese punto de su
+historia (Estudio 86, discusión #172).
+
+- `(key! :b5 :b1 4 ["s1" 7])` pone una clave del timeline `:b5`: desde el paso 4, la pista `:b1` toca su línea desde
+  el punto `["s1" 7]` (`nil`: su punto más nuevo); `(unkey! :b5 :b1 4)` la quita. Cada una es un evento, y las
+  claves son el dato de la caja, así que viajan con el patch.
+- `:play`, `:stop` (se queda donde está) y `:reset` en su entrada izquierda; un número va a ese paso, y también un
+  número en la entrada derecha (un knob o un ramp lo recorren). `timeline 90` cuenta pasos a 90 bpm,
+  `timeline 120 loop` vuelve al principio al llegar al final; `[:loop 4 8]`, `[:rate 2]`, y el `[:sync t0 bpm]` de
+  un transport lo pone en el pulso de la sala.
+- Salidas: a la izquierda, dónde están las pistas cuando eso cambia (`{:b1 ["s1" 7] …}`); a la derecha, el paso, y
+  un bang al final o en cada vuelta de un loop.
+- Tocar no escribe nada: las líneas se mueven fuera de la historia, como Perform sujeta las líneas que sigue, y sus
+  cajas muestran ▸ y el momento. `:keep` escribe dónde están como sus pines (`(pin-refs {…})`), un evento;
+  `:release` y ■ las devuelven a su pin o a su punto más nuevo.
 
 ### Componer y tocar (Compose y Perform)
 
@@ -788,6 +813,11 @@ pregunta: *Present the selection* las pone en ella donde están en el patch (un 
 | I | mostrar el id de todas las cajas (una caja lo muestra siempre al pasar por encima o seleccionada) |
 | clic en una caja mientras una línea de código espera una | escribir ahí su id (`:b7`, `@b7` en un mensaje de Room) |
 | doble clic en un number, knob o deslizador | escribe su valor (Intro lo aplica, Esc cierra) |
+| doble clic en cualquier otra caja | su texto, con el menú de clases, para cambiar su clase |
+| clic en el `@nombre` de una caja · ⌘/Ctrl+↓ | entra en su línea (o en un patch incrustado, con ⌘/Ctrl+↓) |
+| Esc · ⌘/Ctrl+↑ | sube un nivel (Esc primero deselecciona) |
+| ⌥ pulsado · ⌥+arrastrar un número | marca lo que se puede arrastrar · cambia el número, y se oye mientras se mueve (un fantasma, que se fija al soltar), en una caja, su inspector, la vista Live y la ventana de código |
+| ⌘/Ctrl+arrastrar desde un outlet al papel | el campo de una caja nueva, conectada desde él |
 | Supr / Retroceso | borra las cajas o la línea seleccionadas |
 | ⌘/Ctrl+C · X · V · D | copiar · cortar · pegar (donde está el puntero) · duplicar las cajas seleccionadas |
 | ⌘/Ctrl+clic | edita una caja debajo de ella (sus argumentos y su texto) |

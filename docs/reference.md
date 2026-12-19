@@ -177,7 +177,7 @@ See also: `gain~`, `reader~`, `synth~`
 
 Claude builds what you ask inside it (issue #269): write the request as its text, agent "harmonize this melody in four parts", and its content is made with the classes the work knows — the official packages carry the rules of counterpoint, rhythm and harmony — and checked before it arrives. The content is a patch you can open, read, edit and play without Claude: once built it makes no call, in releases, rooms and on phones. It lives in a line of its own (agent b3), so each build is one more point of that line and going back to ask for something else branches. Whoever asks pays, on their own Claude: who writes the text, or whose patch sends the message to its last inlet.
 
-A box Claude builds inside, from the request in its text: agent "…". Its content is a patch you can open (double-click), read, edit and play without Claude; a new request is a new text, or a message to its last inlet. agent 3 "…" offers three contents for each request, three branches of its line: it plays the first, and (choose-offer :b3 2) or the Agents section of the Claude panel chooses another.
+A box Claude builds inside, from the request in its text: agent "…". Its content is a patch you can open (⌘/Ctrl+↓), read, edit and play without Claude; a new request is a new text, or a message to its last inlet. agent 3 "…" offers three contents for each request, three branches of its line: it plays the first, and (choose-offer :b3 2) or the Agents section of the Claude panel chooses another.
 
 **Inlets** 1: one per inlet / inlet~ box of its content, left to right · last: a request, a string or [:ask "…"] — the text changes to it and Claude builds again (one build at a time; a request equal to the one that built it is not sent again)
 
@@ -187,7 +187,7 @@ A box Claude builds inside, from the request in its text: agent "…". Its conte
 
 - `its panel`: the controls of its content that are presented ((present :bN x y), or in presentation mode) show on the agent box itself, as on a patch box, played from outside; Claude presents the controls it builds
 - `?`: on an agent box: what this one does and what each of its ports takes and sends, as Claude described it when it built it, before this page
-- `double-click`: opens its content, in its line's tab
+- `⌘/Ctrl+↓ (selected) · (enter-line :bN)`: opens its content, in its line's tab; Esc or ⌘/Ctrl+↑ comes back
 - `(ask-agent :bN) · (ask-agent :bN "…")`: builds it again from its text · with a new request
 - `(agent-info :bN)`: what it was built from, its line, who asked, and whether its content was changed after
 - `agent 3 "…"`: offers: three contents for each request (up to five), three branches of its line from the same point; it plays the first, the Agents section of the Claude panel shows them to choose (discussion #351)
@@ -1057,6 +1057,38 @@ Brings in what is at a URL: JSON (read as EDN: keys that can be keywords become 
 ```
 
 See also: `edn`, `sample`, `print`
+
+### fn
+
+`fn [inlets]`
+
+One Clojure expression as a step: its code is a function (#(mt/transpose 2 %), (fn [t] …), :pitch…) applied to what comes in on the left, with what came last on the other inlets as the next arguments; the value it gives goes out and is shown under the box. A bang sends it again. Changing the code redoes it at once: the tree above it is sent again.
+
+**Inlets** 1: the value the function is applied to (a bang applies it again) · the next arguments, kept until the next value on the left (as many inlets as its number)
+
+**Outlets** 
+
+0. what the function gives
+
+**Messages and gestures**
+
+- `source`: a function: #(mt/transpose 2 %) · (fn [t cell] [:seq t cell]) · :pitch
+
+**Try:** Change the 2 in its code and apply it (Ctrl+Enter): what comes out of it is redone at once.
+
+```clojure
+(box :b1 "tree" 40 30)
+(code :b1 "\"c4 d4 e4/2\"")
+(box :b2 "fn" 40 150)
+(code :b2 "#(mt/transpose 2 %)")
+(box :b3 "mt pitches" 40 230)
+(box :b4 "print" 40 270)
+(connect :b1 0 :b2 0)
+(connect :b2 0 :b3 0)
+(connect :b3 0 :b4 0)
+```
+
+See also: `script`, `mt`
 
 ### follow · `@kairotic/analysis`
 
@@ -2154,11 +2186,12 @@ See also: `space~`, `dac~`
 
 `patch [label] · patch @line`
 
-An embedded sub-patch: double-click to open it. Its inlet / outlet boxes (numbered left to right) are its ports. patch @name uses the line called name instead (its newest point, or the point it is pinned to): double-click opens its tab.
+An embedded sub-patch: ⌘/Ctrl+↓ goes inside it (Esc comes back). Its inlet / outlet boxes (numbered left to right) are its ports. patch @name uses the line called name instead (its newest point, or the point it is pinned to), and makes it, empty, if the work has none; an embedded patch rewritten as patch @name takes its patch into that new line: double-click opens its tab.
 
 **Messages and gestures**
 
-- `double-click`: opens it (patch @name: opens its line, in its tab)
+- `⌘/Ctrl+↓ (selected) · (enter-line :bN)`: goes inside it; a patch @name: a click on its @name too, which opens its line in its tab · Esc or ⌘/Ctrl+↑ comes back
+- `double-click`: its text, to change its class (as on any box)
 - `patch @name`: uses the line called name (spaces as -): its newest point, so it changes as the line advances; inside it, adc~ and dac~ are quiet (they play when the line plays alone): sound goes in and out through inlet~ / outlet~
 - `(pin-ref :bN)`: pins a patch @name to the point of its line it reads now · (follow-ref :bN) follows the line again
 - `(abstract :bN "name")`: turns it into a class (an abstraction)
@@ -3212,7 +3245,7 @@ ClojureScript code box: its source is a function (fn [m] …) that receives and 
 
 - `source`: (fn [m] {:out [[0 (* 2 (:value m))]]})
 
-See also: `component`
+See also: `fn`, `component`
 
 ### serial
 
@@ -3458,6 +3491,48 @@ Polyphonic triangle-wave synthesizer: frequencies on the left (a number or a lis
 
 See also: `reader`, `adsr~`
 
+### timeline
+
+`timeline [bpm] [loop]`
+
+A host patch as a sequencer of lines: each `patch @name` box beside it is a track, and the timeline keeps, for each one, keys [time point] — from that step on, the line plays from that point of its history. Playing writes nothing; :keep writes where the lines stand as their pins.
+
+**Inlets** 
+
+0. :play · :stop (it holds where it is) · :reset · a step to go to · [:loop a b] · [:rate r] · [:sync t0 bpm] from a transport · :keep · :release · [:key box t point] · [:unkey box t]
+1. a step to go to at once (a knob or a ramp scrubs it)
+
+**Outlets** 
+
+0. where the tracks stand, when that changes: {:b1 ["s1" 7] :b2 :front}
+1. the step, as it goes; a bang at the end, and at each turn of a loop
+
+**Messages and gestures**
+
+- `(key! :b5 :b1 4 ["s1" 7])`: from step 4, track :b1 (a patch @name box beside the timeline) plays its line from that point of its history (nil: its newest point); one event
+- `(unkey! :b5 :b1 4)`: removes that key
+- `:keep`: writes where the lines stand as the pins of their boxes, one event: (pin-refs {:b1 ["s1" 7] …})
+- `:release · ■`: the lines go back to their pins, or to their newest point
+- `timeline 90 loop`: steps at 90 bpm, turning at the end (16 steps unless its data says :length)
+
+**Try:** Start the engine and press :play: the step goes round its 16 steps. To sequence lines, make two lines (+ above the patch), put patch @name boxes for them beside the timeline, and give it keys with (key! …): each track then plays its line from the point its key says, and ▸ on its box shows where.
+
+```clojure
+(box :b1 "msg :play" 40 30)
+(box :b2 "msg :stop" 120 30)
+(box :b3 "msg :reset" 200 30)
+(box :b4 "timeline 120 loop" 40 100)
+(box :b5 "number" 200 170)
+(box :b6 "print tracks" 40 170)
+(connect :b1 0 :b4 0)
+(connect :b2 0 :b4 0)
+(connect :b3 0 :b4 0)
+(connect :b4 1 :b5 0)
+(connect :b4 0 :b6 0)
+```
+
+See also: `patch`, `presets`, `transport`
+
 ### tonnetz · `@kairotic/theory`
 
 `tonnetz [notes] [midi]`
@@ -3574,7 +3649,7 @@ See also: `pulse`, `player`, `follow`, `phase`
 
 `tree`
 
-A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} "c4/1 e4 g4/2"]]), seen as a score, as a roll of frequency over time, or as a continuum between them (⇄ in its header; (continuum! :bN :dissolve), discussion #217), its text in the code window ({ } in its header) — one tree, two views (discussion #92): drawing on its roll writes notes into the tree (free time without measures, quantized bars with them). It sends its tree, expanded, whenever it changes (and again on a bang); `tree manual` only on a bang. Its second outlet is its notes as a buffer, for a reader~. On its inlet it takes edits [:edit [[:attrs path {…}] …]] (from a score's edits outlet) and whole trees, which change it, and takes [:take {…}] (from a follow box: where a performance played each note), kept only for you, or [:take {…} :work] in the tree. [:lens :closed] (or :open, :grand, :ottava, [:closed {…}]) chooses the lens its score is written through (discussion #380), as (lens :bN …) does.
+A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} "c4/1 e4 g4/2"]]), seen as a score, as a roll of frequency over time, or as a continuum between them (⇄ in its header; (continuum! :bN :dissolve), discussion #217), its text in the code window ({ } in its header) — one tree, two views (discussion #92): drawing on its roll writes notes into the tree (free time without measures, quantized bars with them). It sends its tree, expanded, whenever it changes (and again on a bang); `tree manual` only on a bang. `tree @name` puts the tree in a line of its own, where it is composed with the boxes around it (made if the work has none, with the tree between an inlet and two outlets; a tree box rewritten so takes its tree and its history there): a double-click opens it, and outside the box shows only what is presented inside. Its second outlet is its notes as a buffer, for a reader~. On its inlet it takes edits [:edit [[:attrs path {…}] …]] (from a score's edits outlet) and whole trees, which change it, and takes [:take {…}] (from a follow box: where a performance played each note), kept only for you, or [:take {…} :work] in the tree. [:lens :closed] (or :open, :grand, :ottava, [:closed {…}]) chooses the lens its score is written through (discussion #380), as (lens :bN …) does.
 
 **Inlets** 
 

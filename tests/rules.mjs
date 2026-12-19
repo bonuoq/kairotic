@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // @kairotic/rules: the core and its first rules reproduce partimento.mjs's schemata (one voice over a bass) to the
 // number — counts, reasons and the engine's choices (discussion #353, step 2). node tests/rules.mjs
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync as exists } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as R from "../packages/rules/assets/rules.mjs";
@@ -17,7 +17,11 @@ const rng = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483
   const T = await import("../packages/rules/assets/tonal.mjs");
   const same = ["keyOf", "codeOf", "localOf", "localNote", "isDominant", "codeOf3", "codeDegree", "codeAlter"].every((f) => String(T[f]) === String(P[f]));
   is("tonal.mjs: partimento.mjs's keys, codes and local keys, as they are", same);
-  is("soft.mjs: @kairotic/cac's, as it is", readFileSync(join(root, "packages/rules/assets/soft.mjs"), "utf8") === readFileSync(join(root, "packages/cac/assets/soft.mjs"), "utf8"));
+  // soft.mjs: one copy, this package's; @kairotic/cac's kernels load it, pinned at this package's version
+  const pinned = JSON.parse(readFileSync(join(root, "packages/rules/package.json"), "utf8")).version;
+  const loaders = ["counterpoint.mjs", "partimento.mjs"].map((f) => readFileSync(join(root, "packages/cac/assets", f), "utf8"));
+  is("soft.mjs: one copy, @kairotic/rules' (none in @kairotic/cac)", !exists(join(root, "packages/cac/assets/soft.mjs")));
+  is(`@kairotic/cac's kernels load @kairotic/rules@${pinned}'s soft.mjs`, loaders.every((s) => s.includes(`"../../rules@${pinned}/dist/soft.mjs"`)));
   // the studies written on @kairotic/rules keep a copy of it beside their kernel (Study 65 on): the package's, as it is
   const { readdirSync, existsSync } = await import("node:fs");
   const copies = readdirSync(join(root, "studies")).filter((d) => existsSync(join(root, "studies", d, "kairotic", "rules.mjs")));

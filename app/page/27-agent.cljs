@@ -4,7 +4,7 @@
 ;;
 ;; `agent "harmonize it in four parts in the style of Mozart"`: the request is the box's text, and Claude builds
 ;; what answers it inside the box, as a patch you can open, read, edit and play without Claude. Its content is a
-;; line (#117): double-click opens it in its tab, each build is one more point of that line (going back and asking
+;; line (#117): ⌘/Ctrl+↓ opens it in its tab, each build is one more point of that line (going back and asking
 ;; for something else branches), and it can be used elsewhere as a `patch @name`.
 ;;
 ;; Its ports are those of its content (its inlet / outlet boxes), and one more of each, last: a message to the
@@ -29,7 +29,7 @@
 
 ;; ───────────────────────── the box ─────────────────────────
 
-(defn agent? [b] (and b (= "agent" (klass (:text b)))))
+(defn agent? [b] (and b (= "agent" (box-class (:text b)))))
 
 (def agent-max-offers 5)
 
@@ -54,7 +54,7 @@
   ([request offers] (str "agent " (when (> offers 1) (str offers " ")) (pr-str (str request)))))
 
 (comp/define! "agent"
-  {:doc "A box Claude builds inside, from the request in its text: agent \"…\". Its content is a patch you can open (double-click), read, edit and play without Claude; a new request is a new text, or a message to its last inlet. agent 3 \"…\" offers three contents for each request, three branches of its line: it plays the first, and (choose-offer :b3 2) or the Agents section of the Claude panel chooses another."
+  {:doc "A box Claude builds inside, from the request in its text: agent \"…\". Its content is a patch you can open (⌘/Ctrl+↓), read, edit and play without Claude; a new request is a new text, or a message to its last inlet. agent 3 \"…\" offers three contents for each request, three branches of its line: it plays the first, and (choose-offer :b3 2) or the Agents section of the Claude panel chooses another."
    :usage "agent [offers] \"request\""
    ;; the content's ports, and the agent's own request inlet and state outlet, last
    :io (fn [b] (comp/patch-io (or (eng/inner-patch b) empty-patch)))
@@ -276,7 +276,7 @@
                        (let [made (vec (for [{:keys [src doc]} got
                                              :let [p (build (link-code src))]]
                                          {:p p :doc doc
-                                          :srcs (for [bx (vals (:boxes p)) :when (#{"script" "component"} (klass (:text bx)))] (str (get-in bx [:data :source])))}))
+                                          :srcs (for [bx (vals (:boxes p)) :when (#{"script" "component"} (box-class (:text bx)))] (str (get-in bx [:data :source])))}))
                              _ (swap! cbox/trusted into (mapcat :srcs made))
                              new? (nil? (agent-line b))
                              lid (or (agent-line b)

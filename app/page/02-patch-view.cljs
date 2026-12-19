@@ -29,6 +29,23 @@
 
 (def agent-shown 34)   ; how much of a long agent request a box shows
 
+(declare number-spans)
+
+(defn marked-numbers
+  "The text of a box, escaped, with each number written after its class in a tspan.num: what ⌥ drags (#650)."
+  [t]
+  (loop [out "" at 0 [{:keys [start end]} & more] (number-spans t)]
+    (if start
+      (recur (str out (esc (subs t at start)) "<tspan class=\"num\">" (esc (subs t start end)) "</tspan>") end more)
+      (str out (esc (subs t at))))))
+
+(defn marked-ref
+  "The text of a `class @name` box, escaped, with its @name in a tspan.ref: a link, a click on it enters the line."
+  [t]
+  (if-let [m (re-find #"^(.*?)(@\S+)(.*)$" t)]
+    (let [[_ a r z] m] (str (esc a) "<tspan class=\"ref\">" (esc r) "</tspan>" (esc z)))
+    (esc t)))
+
 (defn shown-text
   "The text a box shows: its own, but of an agent only the start of a long request (the whole of it on hover,
    in its help and in the Agents section of the Claude panel), so the box does not grow as wide as the request."
@@ -109,9 +126,11 @@
   [b]
   (let [ch code-row
         y-st (+ hdr ch 13)
-        y-par (+ hdr ch 20)
+        ;; a box that shows its value (fn) has a row for it, under its status: the overlay writes it there
+        y-val (when (:shows-value (box-def b)) (+ y-st 15))
+        y-par (+ (or y-val y-st) 7)
         ps (code-params b)]
-    {:ch ch :y-st y-st :y-par y-par :params ps :h (+ y-par (* (count ps) param-h) 4)}))
+    {:ch ch :y-st y-st :y-val y-val :y-par y-par :params ps :h (+ y-par (* (count ps) param-h) 4)}))
 
 (defn code-gist
   "What the code row of a box shows: its first line that says something (not a comment), and how long it is."
@@ -216,7 +235,7 @@
 
 ;; score: Verovio draws the buffer quantized into measures (kairotic.quantize); the SVG node is kept and put back on every repaint
 (defn score-entry! [id b]
-  (let [tree-box? (= "tree" (klass (:text b)))
+  (let [tree-box? (= "tree" (box-class (:text b)))
         d0 (if tree-box? cv/empty (canvas-data b))
         ;; a tree shown live, or the tree a buffer was kept from while it is unchanged (its recipe)
         lt (if tree-box? (own-tree id b) (or (live-tree id) (kept-tree b)))
@@ -403,7 +422,7 @@
   [id b w]
   (let [{:keys [kids]} (panel-layout b) idn (esc (name id))]
     (str "<rect class=\"head\" x=\"0.5\" y=\"0.5\" width=\"" (- w 1) "\" height=\"" (- hdr 1) "\"></rect>"
-         "<text class=\"lbl\" x=\"8\" y=\"14\">" (esc (shown-text (:text b))) (when (not= (shown-text (:text b)) (:text b)) (str "<title>" (esc (:text b)) "</title>")) "</text>"
+         "<text class=\"lbl\" x=\"8\" y=\"14\">" (if (and (line-ref? b) (= (shown-text (:text b)) (:text b))) (marked-ref (:text b)) (esc (shown-text (:text b)))) (when (not= (shown-text (:text b)) (:text b)) (str "<title>" (esc (:text b)) "</title>")) "</text>"
          (apply str
                 (for [k kids :let [[kx ky] (kid-origin 0 0 k)]]
                   (if (own-view? (:b k))
@@ -450,6 +469,11 @@
    @pres-mode))
 
 (declare code-win-box)
+
+(defn value-gist
+  "A value in one short line: a tree by its summary, anything else as it is written."
+  [v]
+  (if (mt/tree? v) (str (mt/summary v)) (let [s (pr-str v)] (if (> (count s) 40) (str (subs s 0 40) "…") s))))
 
 (defn code-view
   "SVG of a code box: the source text, the status of its compilation and its parameters."
@@ -597,7 +621,7 @@
    line change: the drawing itself stays."
   []
   (let [scene ($ "scene")]
-    (doseq [[id b] (:boxes (current)) :when (= "follow" (klass (:text b)))]
+    (doseq [[id b] (:boxes (current)) :when (= "follow" (box-class (:text b)))]
       (when-let [[_ sh] (last-shown id)]
         (when-let [from (some-> (:from sh) local-id)]
           (when-let [root (.querySelector scene (str "g.ct-root[data-box=\"" (esc (name from)) "\"]"))]
@@ -627,7 +651,7 @@
   (let [p (scene-of (current))
         on (eng/running?)
         ;; what each box draws over itself, in its own slot (issue #166)
-        own (for [[id b] (:boxes p) :let [kc (klass (:text b)) [x y] (box-pos id b) [w h] (box-dims id b)]]
+        own (for [[id b] (:boxes p) :let [kc (box-class (:text b)) [x y] (box-pos id b) [w h] (box-dims id b)]]
               [id (str
                 (case kc
                   "number" (let [v (or (second (last-shown id)) (get-in @eng/rt [:states (fid id)])
@@ -636,11 +660,15 @@
                   ("msg" "bang") (when (recent? (last-shown id))
                                    (str "<rect class=\"flash\" x=\"" (+ x grip) "\" y=\"" y "\" width=\"" (- w grip) "\" height=\"" h "\" rx=\"3\"></rect>"))
                   ("faust~") (params-overlay id b x y w)
+                  "fn" (when-let [[_ v] (last-shown id)]
+                         ;; what it gave last, under its code, as natto shows the value of a pane
+                         (str "<text class=\"value\" x=\"" (+ x 8) "\" y=\"" (+ y (:y-val (code-geom b))) "\">→ "
+                              (esc (value-gist v)) "</text>"))
                   ("reader" "canvas" "freqt") nil
                   (when (own-view? b) (ctl-overlay id b x y)))
                 (when (panel-layout b) (panel-overlay id b x y)))])
         ;; reading cursors are drawn over everything: they belong to the canvas they read, not to the reader
-        parts (for [[id b] (:boxes p) :let [kc (klass (:text b))]]
+        parts (for [[id b] (:boxes p) :let [kc (box-class (:text b))]]
                 (case kc
                   "reader" (when on
                              (when-let [[_ {:keys [t from axis pt]}] (last-shown id)]
@@ -663,7 +691,7 @@
                ;; in presentation the readers are usually hidden, but their cursors still show on the canvases
                (when (and @pres-mode on)
                  (apply str (for [[id b] (:boxes (current))
-                                  :when (and (= "reader" (klass (:text b))) (not (get-in p [:boxes id])))]
+                                  :when (and (= "reader" (box-class (:text b))) (not (get-in p [:boxes id])))]
                               (when-let [[_ {:keys [t from axis pt]}] (last-shown id)]
                                 (when-let [from (and from (number? t) (local-id from))]
                                   (cursor-at p from t "cur" true (or axis :x) pt))))))))))
@@ -686,7 +714,7 @@
   "[[kind label title on?] …] for the header of a box: from right to left."
   [id b]
   (let [nv (next-view b)
-        t (when (= "tree" (klass (:text b))) (mtb/tree-of (:data b)))
+        t (when (= "tree" (box-class (:text b))) (mtb/tree-of (:data b)))
         an (contains? (shown-layers b) :analysis)
         ly (contains? (shown-layers b) :lyrics)]
     (cond-> []
@@ -716,7 +744,7 @@
           ["" x1] chips))
 
 (defn box-header [id b w]
-  (let [tree-box? (= "tree" (klass (:text b)))
+  (let [tree-box? (= "tree" (box-class (:text b)))
         [chips x1] (chips-svg id (header-chips id b) (- w 4))]
     (str "<rect class=\"head\" x=\"0.5\" y=\"0.5\" width=\"" (- w 1) "\" height=\"" (- hdr 1) "\"></rect>"
          "<text class=\"lbl\" x=\"8\" y=\"14\">" (esc (:text b)) "</text>"
@@ -733,16 +761,33 @@
                                    (when (:recipe b) (str " · changed since kept (remake! " id ")")))))) "</text>"
          chips)))
 
-(declare gesture!)
+(declare gesture! line-name)
+
+;; the lines entered through the @name of a box (18-lines.cljs, enter-line): the way back, shown in the crumbs
+(defonce trail (atom []))   ; [{:lid line :line name :path view-path :box id :to the line entered} …]
+
+(defn live-trail
+  "The way down to the line on screen, as far as it is still true (a tab chosen by hand forgets it)."
+  []
+  (let [t @trail]
+    (if (and (seq t) (not= (:to (peek t)) (active-line))) (do (reset! trail []) []) t)))
 
 (defn render-crumbs!
   "Where the patch on screen is: work › :b5 patch voice › …"
   []
-  (let [path @view-path root (root-patch)]
+  (let [path @view-path root (root-patch) trail (live-trail)]
     (set! (.-innerHTML ($ "crumbs"))
-          (if (empty? path)
+          (if (and (empty? path) (empty? trail))
             ""
-            (str "<button data-up=\"" (count path) "\">work</button>"
+            (str (apply str (map-indexed
+                             (fn [i {:keys [line box]}]
+                               (str (when (pos? i) " › ") "<button data-back=\"" (- (count trail) i) "\" title=\"Back to the line "
+                                    (esc line) " (Esc, ⌘/Ctrl+↑)\">" (esc line) "</button>"
+                                    " › " (esc (str box))))
+                             trail))
+                 (when (seq trail) (str " › <span class=\"here\">" (esc (line-name (active-line))) "</span>" (when (seq path) " › ")))
+                 (when (seq path)
+                   (str "<button data-up=\"" (count path) "\">" (if (seq trail) (esc (line-name (active-line))) "work") "</button>"
                  (apply str (map-indexed
                              (fn [i id]
                                (let [b (get-in (patch-in root (take i path)) [:boxes id])
@@ -750,7 +795,7 @@
                                  (str " › " (if (= i (dec (count path)))
                                               (str "<span class=\"here\">" label "</span>")
                                               (str "<button data-up=\"" (- (count path) i 1) "\">" label "</button>")))))
-                             path)))))))
+                             path)))))))))
 
 ;; ───── Present with boxes selected (issue #42): those not in the presentation yet can join it, where they are ─────
 
@@ -800,9 +845,11 @@
             (gesture! (str "(presentation " (not @pres-mode) ")")))))))
 
 (.addEventListener ($ "crumbs") "click"
-  (fn [e] (when-let [n (.. e -target -dataset -up)] (gesture! (str "(up " n ")")))))
+  (fn [e] (if-let [n (.. e -target -dataset -back)]
+            (gesture! (str "(back-line " n ")"))
+            (when-let [n (.. e -target -dataset -up)] (gesture! (str "(up " n ")"))))))
 
-(declare render-inspector!)
+(declare render-inspector! render-inspector-now!)
 
 (declare place-preludes!)
 
@@ -942,7 +989,7 @@
                            (panel-layout b) (panel-svg id b w)
                            action-box? (str "<rect class=\"grip\" x=\"0\" y=\"0\" width=\"" grip "\" height=\"" h "\" rx=\"2\"></rect>" content)
                            ;; a patch @name: its line, followed (↻) or pinned (⌖ moment), ⚠ when something is wrong (#117)
-                           (line-ref? b) (str "<text x=\"10\" y=\"16\">" (esc (shown-text t)) "</text>"
+                           (line-ref? b) (str "<text x=\"10\" y=\"16\">" (if (= t (shown-text t)) (marked-ref t) (esc (shown-text t))) "</text>"
                                               "<text class=\"ref-badge\" x=\"" (- w 8) "\" y=\"16\" text-anchor=\"end\">" (esc (ref-badge b)) "</text>"
                                               "<title>" (esc (or (ref-warning b)
                                                                  (let [r (resolve-ref b)]
@@ -950,7 +997,7 @@
                                                                         "the line " (line-name (:line r)) (if (:pinned r) ", pinned to a point of its history" ", at its newest point")
                                                                         " · double-click opens it"))))
                                               "</title>")
-                           :else (str "<text x=\"10\" y=\"16\">" (esc (shown-text t))
+                           :else (str "<text x=\"10\" y=\"16\">" (if (= t (shown-text t)) (marked-numbers t) (esc (shown-text t)))
                                       (when (not= t (shown-text t)) (str "<title>" (esc t) "</title>")) "</text>"))
                      (apply str (for [i (range ins)]
                                   (str "<rect class=\"port in" (when (= hover-in [id i]) " target") "\" data-box=\"" idn "\" data-in=\"" i "\" x=\"" (port-x w ins i) "\" y=\"-1\" width=\"" pw "\" height=\"4\">"
@@ -1039,8 +1086,27 @@
 (defn insp-field [a v cur]
   (case (arg-kind v)
     :flag (str "<label><input type=\"checkbox\" data-arg=\"" (name a) "\"" (when cur " checked") "> " (name a) "</label>")
-    :num (str "<label>" (name a) " <input data-arg=\"" (name a) "\" value=\"" (if (number? cur) (cv/fmt cur) "") "\" size=\"6\" inputmode=\"decimal\"></label>")
+    :num (str "<label class=\"insp-num\" data-arg=\"" (name a) "\" title=\"Drag to change it (⇧: finer)\"><span class=\"insp-drag\">" (name a) "</span> <input data-arg=\"" (name a) "\" value=\"" (if (number? cur) (cv/fmt cur) "") "\" size=\"6\" inputmode=\"decimal\"></label>")
     (str "<label>" (name a) " <input data-arg=\"" (name a) "\" value=\"" (esc (if (keyword? cur) (name cur) (str (or cur "")))) "\" size=\"8\"></label>")))
+
+(defn number-spans
+  "The numbers written in the text of a box after its class, each {:start :end :s}: where it is, and how."
+  [text]
+  (let [re (js/RegExp. "\\S+" "g") t (str text)]
+    (loop [acc [] first? true]
+      (if-let [m (.exec re t)]
+        (let [w (aget m 0) i (.-index m)]
+          (recur (if (and (not first?) (re-matches #"-?(\d+\.?\d*|\.\d+)" w))
+                   (conj acc {:start i :end (+ i (count w)) :s w})
+                   acc)
+                 false))
+        acc))))
+
+(defn usage-words
+  "The names of the arguments in the usage of a class (\"metro ms\" → [\"ms\"]), without brackets."
+  [d] (vec (map (fn [w] (str/replace w #"[\[\]()<>?.…]" "")) (rest (str/split (str/trim (str (:usage d))) #"\s+")))))
+
+(declare start-arg-drag!)
 
 (defonce insp-busy (atom false))
 
@@ -1050,6 +1116,12 @@
       (let [d (box-def b) role (.. input -dataset -role) arg (.. input -dataset -arg)]
         (reset! insp-busy true)
         (try (cond
+          (.. input -dataset -tok)
+          (let [{:keys [start end]} (get (number-spans (:text b)) (js/parseInt (.. input -dataset -tok) 10))
+                raw (str/trim (.-value input))]
+            (when (and start (re-matches #"-?(\d+\.?\d*|\.\d+)" raw))
+              (let [t (str (subs (:text b) 0 start) raw (subs (:text b) end))]
+                (when (not= t (:text b)) (gesture! (str "(text! " id " " (pr-str t) ")"))))))
           (= role "text")
           (let [v (str/trim (.-value input))]
             (when (and (seq v) (not= v (:text b))) (gesture! (str "(text! " id " " (pr-str v) ")"))))
@@ -1065,6 +1137,10 @@
           (finally (reset! insp-busy false)))))))
 
 (defn render-inspector! []
+  ;; while one of its numbers is dragged, the inspector stays as it is (the dragged field shows the value)
+  (when-not (:argdrag @ui) (render-inspector-now!)))
+
+(defn render-inspector-now! []
   (let [old ($ "inspector") [kind id] (:sel @ui)
         moving? (let [d (:drag @ui)] (and d (:moved d)))   ; hidden while a box is being moved
         b (when (and (= kind :box) (= id (:insp @ui)) (not @pres-mode) (not moving?)) (get-in (current) [:boxes id]))
@@ -1091,6 +1167,16 @@
                                    (let [nm (str/trim (.-value (.querySelector el "[data-role=line-name]")))]
                                      (when (seq nm) (gesture! (str "(extract-line " id " " (pr-str nm) ")"))))
                                    (gesture! (str "(" a " " id ")")))))))
+                         ;; a number is dragged by its name (or with ⌥, by its field): the box sounds with it (#650)
+                         (.addEventListener el "pointerdown"
+                           (fn [e]
+                             (when-let [lab (.closest (.-target e) "label.insp-num")]
+                               (when (or (.closest (.-target e) ".insp-drag") (.-altKey e))
+                                 (.preventDefault e)
+                                 (start-arg-drag! e (first @insp-key)
+                                                  (if-let [a (.. lab -dataset -arg)] [:arg (keyword a)]
+                                                    [:tok (js/parseInt (.. lab -dataset -tok) 10)])
+                                                  (.querySelector lab "input"))))))
                          (.addEventListener el "keydown"
                            (fn [e] (case (.-key e)
                                      "Enter" (.blur (.-target e))
@@ -1105,7 +1191,19 @@
           (set! (.. el -style -top) (str py "px")))
         (set! (.-innerHTML el)
               (str "<div class=\"insp-head\"><b>" (esc (klass (:text b))) "</b> <span>" (esc (or (:usage d) "")) "</span></div>"
-                   (when spec (str "<div class=\"insp-args\">" (apply str (for [[a v] spec] (insp-field a v (get vals a)))) "</div>"))
+                   (if spec
+                     (str "<div class=\"insp-args\">" (apply str (for [[a v] spec] (insp-field a v (get vals a)))) "</div>")
+                     ;; a class without declared arguments: each number written in its text, named by its usage
+                     (let [ns (number-spans (:text b)) ws (usage-words d)]
+                       (when (seq ns)
+                         (str "<div class=\"insp-args\">"
+                              (apply str (map-indexed
+                                          (fn [i {:keys [s]}]
+                                            (str "<label class=\"insp-num\" data-tok=\"" i "\" title=\"Drag to change it (⇧: finer)\"><span class=\"insp-drag\">"
+                                                 (esc (let [w (get ws i)] (if (seq w) w (str "#" (inc i))))) "</span> <input data-tok=\"" i
+                                                 "\" value=\"" (esc s) "\" size=\"6\" inputmode=\"decimal\"></label>"))
+                                          ns))
+                              "</div>"))))
                    "<input class=\"insp-text\" data-role=\"text\" spellcheck=\"false\" value=\"" (esc (:text b)) "\">"
                    (cond
                      (line-ref? b)

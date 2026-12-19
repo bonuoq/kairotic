@@ -211,7 +211,7 @@
   "The text of a box in the code window: a tree box's tree as written, with the layers its buttons show (Performed,
    Analysis); any other box's source."
   [b]
-  (if (= "tree" (klass (:text b)))
+  (if (= "tree" (box-class (:text b)))
     (let [t (mtb/tree-of (:data b)) hide (when t (set (filter #(mt/has-layer? t %) (hidden-layers b))))]
       (if (or (nil? t) (empty? hide)) (str (comp/source-of b)) (mt/pp (mt/without-layers t hide))))
     (str (comp/source-of b))))
@@ -247,7 +247,7 @@
                       (:text b)))
                "</span>"
                "<span class=\"cw-lang\">" (esc lang) "</span>"
-               (when (= "tree" (klass (:text b)))
+               (when (= "tree" (box-class (:text b)))
                  (str "<button class=\"act cw-pv\" data-cw=\"performance\" aria-pressed=\"" (contains? (shown-layers b) :performance)
                       "\" title=\"Show also what belongs to performing it: real times, wires, takes, the continuum\">Performed</button>"
                       "<button class=\"act cw-pv\" data-cw=\"analysis\" aria-pressed=\"" (contains? (shown-layers b) :analysis)
@@ -387,7 +387,7 @@
   []
   (when-let [{:keys [path]} @code-win]
     (->> (:boxes (patch-in (root-patch) path))
-         (filter (fn [[_ b]] (and (= "sample" (klass (:text b))) (snd/sample? (:data b)))))
+         (filter (fn [[_ b]] (and (= "sample" (box-class (:text b))) (snd/sample? (:data b)))))
          (map (fn [[id b]] [id (snd/seconds (:data b))]))
          (sort-by (fn [[id _]] (js/parseInt (subs (name id) 1) 10))))))
 
@@ -483,6 +483,18 @@
       (.connect src (.-destination ac))
       (.then (.resume ac) (fn [_] (.start src))))))
 
+(defn code-win-number!
+  "A number of the code window dragged: \"move\" shows the box with the code as it is now (a ghost of its source),
+   \"end\" applies it, one event."
+  [phase]
+  (when-let [{:keys [id path]} @code-win]
+    (let [v (cw-text)]
+      (if (= phase "move")
+        (when (and (= path (cmd-path)) (not (str/blank? v)))
+          (preview! {:sources {id v} :why "a number of the code window, dragged"}))
+        (do (when (get-in @ghost [:boxes id]) (discard! id))
+            (apply-code!))))))
+
 (defn open-code-editor!
   "Opens the code of a box in the editor window (or brings it back if it is the one open)."
   [id] (open-code-editor-at! (cmd-path) id))
@@ -531,6 +543,9 @@
                        (let [ed (create #js {:parent body :doc text :language lang
                                              :words (clj->js (if data? buffer-words (words-for lang)))
                                              :onApply (fn [_] (apply-code!))
+                                             ;; ⌥+drag on a number: the box sounds with it, a ghost, and it is applied when let go (#650)
+                                             :onNumber (when (and (not data?) (not faust?) (not= "tree" (box-class (:text b))))
+                                                         (fn [phase _] (code-win-number! phase)))
                                              :onCancel (fn [] (ask-close!))
                                              :onChange (fn [v] (swap! code-win assoc :dirty (not= v (:original @code-win)) :error nil) (cw-status!)
                                                          (when-let [fv (:fv @code-win)] (.setCode fv v)))})]
@@ -1120,7 +1135,7 @@
          (let [k (chain-key-of els) [ends rec] (run-owned! k els records)]
            (swap! recs assoc k rec)
            (reset! out (ffirst ends))))))
-    (when-not plain? (keep-records! @recs))
+    (when-not (or plain? @previewing) (keep-records! @recs))
     @out))
 
 (defn =>
@@ -1419,12 +1434,47 @@
           (flash-lines! @live-ed from to)
           (eval-calls! code)))))
 
+;; ⌥+drag on a number of the Live view (#650): its form is heard while the number moves (a preview, preview-live!),
+;; and evaluated for real, one event, when it is let go
+(defn preview-live!
+  "Evaluates code as a preview: what it would change in the patch is not written (see as-one-event!); nothing is
+   printed in the REPL. A form that is not a patch (a send!, a def) is evaluated as it is."
+  [code]
+  ;; from the patch as it is written: a number brought back to its value leaves no preview
+  (when @ghost (discard!))
+  (reset! previewing true)
+  (try
+    (if (patch-form? code)
+      (let [cur (current) [p _] (build-forms cur code)]
+        (some-> (code-events cur (keep-what-stays cur p)) preview-events!))
+      (doseq [[a b] (top-forms code)]
+        (let [v (eval-str (subs code a b))]
+          (when (playable? v) (play-data! v)))))
+    (catch :default _ nil)
+    (finally (reset! previewing false))))
+
+(defn live-number!
+  "A number of the Live view dragged at pos: \"move\" previews its form, \"end\" evaluates it."
+  [phase pos]
+  (let [text (live-text) [from to] (or (form-at text pos) [nil nil])
+        code (when from (str/trim (subs text from to)))]
+    (when (and (seq code) (balanced? code))
+      (if (= phase "move")
+        (preview-live! code)
+        (do (when @ghost (discard!))
+            (save-live!)
+            (swap! ui (fn [u] (-> u (update :hist conj code) (assoc :hidx nil))))
+            (flash-lines! @live-ed from to)
+            (eval-calls! code)
+            (render-scene (current)))))))
+
 (defn upgrade-live-view! [cm]
   (when-not @live-ed
     (let [ta ($ "live") host (host-for! ta "live-host")
           ed ((.-createEditor cm)
               #js {:parent host :doc (.-value ta) :language "clojurescript" :words (clj->js (command-words))
                    :onApply (fn [_] (eval-live! :block))
+                   :onNumber (fn [phase pos] (live-number! phase pos))
                    :keys #js [#js {:key "Shift-Enter" :run (fn [] (eval-live! :form) true)}
                               ;; the patch hidden or shown again, without leaving the code
                               #js {:key "Mod-Shift-l" :run (fn [] (code-only (not @code-only?)) true)}]

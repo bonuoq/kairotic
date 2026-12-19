@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: MPL-2.0
+// Discussion #172 (Study 86 in the app): a timeline box sequences the lines its patch uses. Its keys are its
+// data (written by (key! …), carried by the code of the patch); playing moves the lines outside the history
+// and ■ gives them back; :keep writes where they stand as the pins of their boxes, one event.
+// In the app already loaded by tests/browser.mjs with a local work open. check(label, ok, detail).
+import { cljs } from "./gestures.mjs";
+
+const until = async (page, src, expected, ms = 8000) => {
+  const t0 = Date.now(); let got;
+  while (Date.now() - t0 < ms) { got = await cljs(page, src); if (got === expected) return got; await page.waitForTimeout(60); }
+  return got;
+};
+
+export async function timeline(page, check) {
+  if ((await cljs(page, "(:mode @hist)")) !== ":local") { check("a local work is open for the timeline tests", false); return; }
+  const settle = () => page.waitForTimeout(150);
+  // a line that multiplies by 2, then by 10; another that sounds 220 Hz, then 330
+  await cljs(page, '(new-line "tl gain")');
+  for (const c of ['(box :b1 "inlet" 40 30)', '(box :b2 "* 2" 40 90)', '(box :b3 "outlet" 40 150)', "(connect :b1 0 :b2 0)", "(connect :b2 0 :b3 0)"]) await cljs(page, c);
+  const gain = await cljs(page, "(active-line)");
+  const A = await cljs(page, "(norm (:pos @world))");
+  await cljs(page, '(text! :b2 "* 10")');
+  const B = await cljs(page, "(norm (:pos @world))");
+  await cljs(page, '(new-line "tl osc")');
+  for (const c of ['(box :b1 "osc~ 220" 40 30)', '(box :b2 "outlet~" 40 90)', "(connect :b1 0 :b2 0)"]) await cljs(page, c);
+  const SA = await cljs(page, "(norm (:pos @world))");
+  await cljs(page, '(text! :b1 "osc~ 330")');
+  const SB = await cljs(page, "(norm (:pos @world))");
+
+  // the host: two tracks and a timeline
+  await cljs(page, '(new-line "tl host")');
+  for (const c of ['(box :b1 "msg 5" 40 30)', '(box :b2 "patch @tl-gain" 40 90)', '(box :b3 "number" 40 150)', "(connect :b1 0 :b2 0)", "(connect :b2 0 :b3 0)",
+    '(box :b4 "timeline 240" 240 30)', '(box :b5 "patch @tl-osc" 240 150)', '(box :b6 "gain~ 0" 240 200)', '(box :b7 "dac~" 240 250)',
+    "(connect :b5 0 :b6 0)", "(connect :b6 0 :b7 0)"]) await cljs(page, c);
+  check("a timeline box has two inlets and two outlets", (await cljs(page, "(io (get-in (current) [:boxes :b4]))")) === "[2 2]");
+
+  // keys: its data, one event each
+  const before = Number(await cljs(page, "(depth-of (norm (:pos @world)))"));
+  await cljs(page, `(key! :b4 :b2 0 ${A})`); await cljs(page, `(key! :b4 :b2 2 ${B})`);
+  await cljs(page, `(key! :b4 :b5 0 ${SA})`); await cljs(page, `(key! :b4 :b5 1 ${SB})`);
+  check("(key! …) writes a key, one event each", Number(await cljs(page, "(depth-of (norm (:pos @world)))")) === before + 4);
+  check("... kept in the box's data, by track",
+    (await cljs(page, "(mapv first (get-in (current) [:boxes :b4 :data :tracks :b2]))")) === "[0 2]", await cljs(page, "(:data (get-in (current) [:boxes :b4]))"));
+  check("a point the line does not have is refused", (await cljs(page, '(key! :b4 :b2 4 ["nowhere" 1])')).startsWith("ERR "));
+  check("... and a track that is not a patch @name", (await cljs(page, `(key! :b4 :b3 4 ${A})`)).startsWith("ERR "));
+  check("the code of the patch carries the keys",
+    (await cljs(page, "(= (get-in (build (patch->code (current))) [:boxes :b4 :data]) (get-in (current) [:boxes :b4 :data]))")) === "true");
+  await cljs(page, "(unkey! :b4 :b5 1)");
+  check("(unkey! …) removes one", (await cljs(page, "(count (get-in (current) [:boxes :b4 :data :tracks :b5]))")) === "1");
+  await cljs(page, `(key! :b4 :b5 1 ${SB})`);
+
+  // a position: the lines go there, outside the history
+  const depth = await cljs(page, "(depth-of (norm (:pos @world)))");
+  await cljs(page, "(play)");
+  await cljs(page, "(send! :b4 0.5)"); await settle();
+  check("a position takes each line to its key", (await cljs(page, `(:pos (get @timeline-pins ${gain}))`)) === A);
+  check("... and the box shows it ▸ with the moment", (await cljs(page, "(ref-badge (get-in (current) [:boxes :b2]))")) === '"▸5"');
+  await cljs(page, "(send! :b1 :bang)"); await settle();
+  check("... so what goes through the line is the line of then (× 2), its box forgetting the × 10",
+    (await until(page, "(second (last-shown :b3))", "10")) === "10", await cljs(page, "(second (last-shown :b3))"));
+  const node = await cljs(page, "(some? (eng/node :b5.b1))");
+  await cljs(page, "(send! :b4 2.5)"); await settle();
+  await cljs(page, "(send! :b1 :bang)"); await settle();
+  check("another position, another point (× 10)", (await until(page, "(second (last-shown :b3))", "50")) === "50");
+  check("... a sounding line too (osc~ 330)", (await cljs(page, "(get-in (eng/flat (engine-patch)) [:boxes :b5.b1 :text])")) === '"osc~ 330"');
+  check("... its sound made again", node === "true" && (await cljs(page, "(some? (eng/node :b5.b1))")) === "true");
+  check("nothing of it is in the history", (await cljs(page, "(depth-of (norm (:pos @world)))")) === depth);
+
+  // playing: the lines move with time
+  await cljs(page, "(send! :b4 :reset)"); await settle();
+  check(":reset goes back to the start", (await cljs(page, `(:pos (get @timeline-pins ${gain}))`)) === A);
+  await cljs(page, "(send! :b4 :play)");
+  check(":play moves them as it goes (240 bpm: step 2 in half a second)", (await until(page, `(:pos (get @timeline-pins ${gain}))`, B, 5000)) === B);
+  await cljs(page, "(send! :b4 :stop)");
+  check(":stop holds where they are", (await cljs(page, `(:pos (get @timeline-pins ${gain}))`)) === B);
+
+  // :keep writes them as pins, one event
+  await cljs(page, "(send! :b4 0)"); await settle();
+  const d0 = Number(await cljs(page, "(depth-of (norm (:pos @world)))"));
+  await cljs(page, "(send! :b4 :keep)");
+  check(":keep writes where the lines stand as the pins of their boxes",
+    (await until(page, "[(:pin (get-in (current) [:boxes :b2])) (:pin (get-in (current) [:boxes :b5]))]", `[${A} ${SA}]`)) === `[${A} ${SA}]`);
+  check("... as one event", Number(await cljs(page, "(depth-of (norm (:pos @world)))")) === d0 + 1);
+
+  // :release and ■ give the lines back
+  await cljs(page, "(send! :b4 2.5)"); await settle();
+  await cljs(page, "(send! :b4 :release)"); await settle();
+  check(":release gives the lines back to their pins", (await cljs(page, "(:pos (resolve-ref (get-in (current) [:boxes :b2])))")) === A);
+  await cljs(page, "(send! :b4 2.5)"); await settle();
+  await cljs(page, "(stop)");
+  check("■ gives them back too", (await cljs(page, `[(timeline-pos ${gain}) (ref-badge (get-in (current) [:boxes :b2]))]`)) === '[nil "⌖5"]');
+
+  await cljs(page, '(go-line "main")');
+  for (const l of ["tl host", "tl osc", "tl gain"]) await cljs(page, `(archive-line "${l}")`);
+}

@@ -261,11 +261,17 @@
   []
   (reset! emit-timer nil)
   (let [p (eng/flat (engine-patch))
-        shape [(:lines p) (into {} (map (fn [[id b]] [id (:text b)])) (:boxes p))]
-        [old-lines old-texts] @sent-shape
+        ;; a class that :recompute(s) (fn) changes with its code too, and when that code is ready
+        recomputes (into {} (for [[id b] (:boxes p)
+                                  :let [d (comp/lookup (box-class (:text b)))] :when (:recompute d)
+                                  :let [src (str (get-in b [:data :source]))]]
+                              [id [src (:status (cbox/compiled (:language d) src))]]))
+        shape [(:lines p) (into {} (map (fn [[id b]] [id (:text b)])) (:boxes p)) recomputes]
+        [old-lines old-texts old-recomputes] @sent-shape
         changed (when (not= shape @sent-shape)
-                  (into (set (for [[f text] (second shape) :when (not= text (get old-texts f))] f))
-                        (let [olds (set old-lines)] (for [l (:lines p) :when (not (olds l))] (nth l 2)))))
+                  (-> (set (for [[f text] (second shape) :when (not= text (get old-texts f))] f))
+                      (into (let [olds (set old-lines)] (for [l (:lines p) :when (not (olds l))] (nth l 2))))
+                      (into (for [[f v] recomputes :when (not= v (get old-recomputes f))] f))))
         upstream (when (seq changed) (reaching (:lines p) changed))]
     (when changed
       ;; a box that is new, or whose text changed, starts empty: nothing of what an earlier box with
@@ -285,7 +291,7 @@
           (try (eng/inject! engine-patch f 0 :bang)
                (catch :default e (js/console.error e))))))
     (doseq [[f b] (:boxes p)
-            :when (and (= "tree" (klass (:text b))) (not (some #{:manual} (eng/args-of (:text b)))))]
+            :when (and (= "tree" (box-class (:text b))) (not (some #{:manual} (eng/args-of (:text b)))))]
       (let [t (mtb/tree-of (:data b))]
         (when (some? t)
           (try
@@ -304,7 +310,7 @@
     ;; value when the text or data of the box changed (a pbind sends its pattern), and again only toward
     ;; what changed after it. A value that is not ready yet (a source still compiling) goes once it is.
     (doseq [[f b] (:boxes p)
-            :let [d (comp/lookup (klass (:text b)))]
+            :let [d (comp/lookup (box-class (:text b)))]
             :when (fn? (:sends d))]
       (let [k [(:text b) (:data b)]
             v (try ((:sends d) {:id f :text (:text b) :args (comp/args-for d (:text b)) :data (:data b)})
@@ -320,10 +326,15 @@
                 (when (seq targets)
                   (eng/emit-to! engine-patch f 0 v targets))))
             (catch :default e (js/console.error e)))))))
-  (when (sync-live-trees!) (render-scene (current)))
+  (if (sync-live-trees!)
+    (render-scene (current))
+    ;; what the trees went through shows its new value (a fn box), with ▶ off too
+    (render-overlay!))
   (drain-prints!))
 
 (defn schedule-emit! [] (when-not @emit-timer (reset! emit-timer (js/setTimeout emit-trees! 30))))
+;; a source that finished compiling: a box that recomputes with it (fn) is sent its tree again
+(swap! cbox/listeners assoc :recompute (fn [] (schedule-emit!)))
 
 (defn refill-data! "Every tree box (and data box) sends its value again (after ■)." [] (reset! sent-trees {}) (reset! sent-data {}) (schedule-emit!))
 
@@ -365,7 +376,7 @@
                :tree-edit (gesture! (str "(tree-edit! " id " " (str/join " " (map pr-str x)) ")"))
                :tree-set (gesture! (str "(tree! " id " " (pr-str x) ")"))
                ;; the lens it shows (#380), when it is another one
-               :lens-set (when (and (= "tree" (klass (get-in (current) [:boxes id :text])))
+               :lens-set (when (and (= "tree" (box-class (get-in (current) [:boxes id :text])))
                                     (not= (try (ln/spec x) (catch :default _ ::bad)) (box-lens (get-in (current) [:boxes id]))))
                            (if (= ::bad (try (ln/spec x) (catch :default _ ::bad)))
                              (repl-print! "err" (esc (str "; " id ": " (pr-str x) " is not a lens")))
@@ -392,7 +403,7 @@
   "Takes the trees that canvases and freqts have received from the engine. True if any changed."
   []
   (let [changed (atom false)]
-    (doseq [[id b] (:boxes (current)) :when (#{"canvas" "freqt"} (klass (:text b)))]
+    (doseq [[id b] (:boxes (current)) :when (#{"canvas" "freqt"} (box-class (:text b)))]
       (let [f (fid id) t (:tree (second (shown-flat f)))]
         (when (and t (not= t (get @live-trees f)) (not= t (get @dismissed-trees f)))
           (swap! dismissed-trees dissoc f)
@@ -486,7 +497,10 @@
   (risky! (if (> (count code) 160) (str (subs code 0 150) " …") code))
   (try
     ;; its events say where they came from (#382), unless whoever asked for it already did
-    (let [v (with-tx (or @tx-now {:via (if (= source :patch) :gesture :repl)}) (fn [] (eval-str code)))]
+    (let [v (with-tx (or @tx-now {:via (if (= source :patch) :gesture :repl)})
+                     (fn [] (if (= source :repl)
+                              (do (reset! typed-repl true) (try (eval-str code) (finally (reset! typed-repl false))))
+                              (eval-str code))))]
       (when (= source :repl) (repl-print! "out" (esc (pr-str v)))))
     (catch :default e
       (repl-print! "err" (esc (or (.-message e) (str e)))))))

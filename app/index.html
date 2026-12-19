@@ -104,6 +104,7 @@ header .status b.off { color: var(--kairos); }
 #canvas .box.ref rect.body { stroke-dasharray: 6 3; }
 #canvas .box.ref.pinned rect.body { stroke: var(--kairos); }
 #canvas .box.ref.warn rect.body { stroke: var(--error); }
+#canvas .box text tspan.ref { fill: var(--accent); text-decoration: underline; }   /* @name: a link into its line */
 #canvas .box .ref-badge { fill: var(--accent); font-family: var(--f-code); font-size: 11px; }
 #canvas .box.ref.pinned .ref-badge { fill: var(--kairos); }
 #canvas .box.ref.warn .ref-badge { fill: var(--error); }
@@ -451,6 +452,12 @@ body.annotating.annot-move #canvas { cursor: move; }
 #inspector label { font-family: var(--f-code); font-size: 11.5px; color: var(--ink-soft); white-space: nowrap; }
 #inspector input { font-family: var(--f-code); font-size: 12px; background: var(--sheet); color: var(--ink); border: 1px solid var(--rule); border-radius: 3px; padding: 2px 4px; }
 #inspector input:focus { outline: none; border-color: var(--accent); }
+#inspector .insp-drag { cursor: ew-resize; border-bottom: 1px dashed var(--accent); user-select: none; touch-action: none; }
+/* ⌥ held: what can be dragged is marked (#650) */
+body.alt-held .cm-num { text-decoration: underline dashed; background: color-mix(in srgb, var(--accent) 14%, transparent); cursor: ew-resize; }
+body.alt-held #scene .box text tspan.num { fill: var(--accent); text-decoration: underline dashed; cursor: ew-resize; }
+body.alt-held #scene .box rect.body { cursor: default; }
+body.alt-held #inspector .insp-drag, body.alt-held #inspector .insp-num input { background: color-mix(in srgb, var(--accent) 14%, transparent); cursor: ew-resize; }
 #inspector .insp-text { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; }
 .ask { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; overflow: auto; flex: 1; }
 .ask-note { margin: 0; font-size: 12px; color: var(--ink-soft); line-height: 1.45; }
@@ -1181,6 +1188,72 @@ window.addEventListener("error", function (e) {
 })();
 </script>
 <script>
+// Code written as a form (#650): a script's source can be written as code, [:script (fn [m] …)] or
+// (code :b3 (fn [m] …)), and not only as a string, so that its numbers can be dragged like any other.
+// Before code is evaluated, each such (fn …) is turned into the string of its exact text (comments and
+// line breaks kept), which is what the box keeps. A walk over the characters: here, not in interpreted cljs.
+window.kairoticForms = (function () {
+  var DELIM = /[\s,()\[\]{}";]/;
+  function scan(text) {
+    var i = 0, n = text.length, root = { t: "root", kids: [] }, stack = [root];
+    function add(node) { stack[stack.length - 1].kids.push(node); }
+    while (i < n) {
+      var c = text[i];
+      if (/[\s,]/.test(c)) { i++; continue; }
+      if (c === ";") { while (i < n && text[i] !== "\n") i++; continue; }
+      var s = i;
+      while (i < n && /['`~@^]/.test(text[i])) i++;          // quote, syntax-quote, unquote, deref, meta
+      if (i >= n) break;
+      c = text[i];
+      if (c === "#" && text[i + 1] === "_") { i += 2; continue; }   // #_ leaves the next form out: skipped as a mark
+      if (c === "#" && (text[i + 1] === "(" || text[i + 1] === "{")) { i++; c = text[i]; }
+      if (c === "(" || c === "[" || c === "{") { var node = { t: c, s: s, kids: [] }; add(node); stack.push(node); i++; continue; }
+      if (c === ")" || c === "]" || c === "}") {
+        if (stack.length < 2) return null;
+        var open = stack.pop();
+        if ({ ")": "(", "]": "[", "}": "{" }[c] !== open.t) return null;
+        open.e = ++i; continue;
+      }
+      if (c === '"' || (c === "#" && text[i + 1] === '"')) {
+        if (c === "#") i++;
+        i++;
+        while (i < n && text[i] !== '"') i += text[i] === "\\" ? 2 : 1;
+        if (i >= n) return null;
+        add({ t: "str", s: s, e: ++i }); continue;
+      }
+      if (c === "\\") { i += 2; while (i < n && !DELIM.test(text[i])) i++; add({ t: "atom", s: s, e: i, v: text.slice(s, i) }); continue; }
+      while (i < n && !DELIM.test(text[i])) i++;
+      add({ t: "atom", s: s, e: i, v: text.slice(s, i) });
+    }
+    return stack.length === 1 ? root : null;
+  }
+  function isFn(text, node) { return node && node.t === "(" && node.kids.length > 0 && node.kids[0].t === "atom" && text.slice(node.kids[0].s, node.kids[0].e) === "fn"; }
+  function lit(src) { return '"' + src.replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"'; }
+  // text with every (fn …) source of a box written as a form turned into its string; classes: the names of the
+  // boxes whose source is ClojureScript (script…). Text that does not read is left as it is.
+  function quoteSources(text, classes) {
+    var root = scan(String(text));
+    if (!root) return text;
+    var cls = {}; (classes || []).forEach(function (k) { cls[":" + k] = true; cls['"' + k + '"'] = true; });
+    var cuts = [];
+    (function walk(node) {
+      var ks = node.kids || [], head = ks[0], target = null;
+      if (node.t === "(" && head && head.t === "atom" && head.v === "code" && ks.length >= 3 && isFn(text, ks[2])) target = ks[2];
+      if (node.t === "[" && head && ks.length >= 2 && cls[text.slice(head.s, head.e)] && isFn(text, ks[ks.length - 1])) target = ks[ks.length - 1];
+      ks.forEach(function (k) { if (k === target) cuts.push(k); else walk(k); });
+    })(root);
+    for (var j = cuts.length - 1; j >= 0; j--) { var k = cuts[j]; text = text.slice(0, k.s) + lit(text.slice(k.s, k.e)) + text.slice(k.e); }
+    return text;
+  }
+  // whether a source is exactly one (fn …), which can then be written as a form
+  function fnForm(src) {
+    var root = scan(String(src));
+    return !!root && root.kids.length === 1 && isFn(String(src), root.kids[0]) && String(src).trim().slice(-1) === ")";
+  }
+  return { quoteSources: quoteSources, fnForm: fnForm };
+})();
+</script>
+<script>
 // Verovio (notation) is downloaded after the page is painted; the toolkit is kept in a promise.
 window.kairoticVerovio = new Promise(function (resolve, reject) {
   var s = document.createElement("script");
@@ -1226,8 +1299,8 @@ window.addEventListener("DOMContentLoaded", function () {
   // dependency order: shapes has no dependencies; components needs canvas; code, faust and library need components
   var mods = ["kairotic/score.cljs", "kairotic/canvas.cljs", "kairotic/spell.cljs", "kairotic/mt.cljs", "kairotic/tempo.cljs", "kairotic/structure.cljs", "kairotic/bits.cljs", "kairotic/compress.cljs", "kairotic/motif.cljs", "kairotic/quantize.cljs", "kairotic/treecanvas.cljs", "kairotic/optics.cljs", "kairotic/lens.cljs", "kairotic/mei.cljs", "kairotic/continuum.cljs", "kairotic/follow.cljs", "kairotic/paths.cljs", "kairotic/shapes.cljs", "kairotic/span.cljs", "kairotic/components.cljs",
               "kairotic/code.cljs", "kairotic/patterns.cljs", "kairotic/api.cljs", "kairotic/corefns.cljs", "kairotic/mtboxes.cljs", "kairotic/hiccup.cljs", "kairotic/faust.cljs", "kairotic/library.cljs", "kairotic/help.cljs", "kairotic/assistant.cljs", "kairotic/engine.cljs",
-              "kairotic/sounds.cljs", "kairotic/talk.cljs", "kairotic/ringaudio.cljs", "kairotic/signal.cljs", "kairotic/input.cljs", "kairotic/record.cljs", "kairotic/ring.cljs", "kairotic/links.cljs", "kairotic/release.cljs", "kairotic/presets.cljs"];
-  var page = ["page/00-work.cljs", "page/01-commands.cljs", "page/02-patch-view.cljs", "page/03-history-view.cljs", "page/04-panels.cljs", "page/05-gestures.cljs", "page/19-html.cljs", "page/06-connection.cljs", "page/07-claude.cljs", "page/08-sessions.cljs", "page/09-learn.cljs", "page/10-embed.cljs", "page/11-startup.cljs", "page/12-feedback.cljs", "page/13-perform.cljs", "page/14-editor.cljs", "page/15-presets.cljs", "page/16-release.cljs", "page/17-sounds.cljs", "page/18-lines.cljs", "page/19-files.cljs", "page/20-talk.cljs", "page/21-net.cljs", "page/22-learn.cljs", "page/23-ids.cljs", "page/24-clipboard.cljs", "page/25-tidy.cljs", "page/26-probes.cljs", "page/27-agent.cljs", "page/28-craft.cljs", "page/29-db.cljs"];
+              "kairotic/sounds.cljs", "kairotic/talk.cljs", "kairotic/ringaudio.cljs", "kairotic/signal.cljs", "kairotic/input.cljs", "kairotic/record.cljs", "kairotic/ring.cljs", "kairotic/links.cljs", "kairotic/release.cljs", "kairotic/presets.cljs", "kairotic/timeline.cljs"];
+  var page = ["page/00-work.cljs", "page/01-commands.cljs", "page/02-patch-view.cljs", "page/03-history-view.cljs", "page/04-panels.cljs", "page/05-gestures.cljs", "page/19-html.cljs", "page/06-connection.cljs", "page/07-claude.cljs", "page/08-sessions.cljs", "page/09-learn.cljs", "page/10-embed.cljs", "page/11-startup.cljs", "page/12-feedback.cljs", "page/13-perform.cljs", "page/14-editor.cljs", "page/15-presets.cljs", "page/16-release.cljs", "page/17-sounds.cljs", "page/18-lines.cljs", "page/19-files.cljs", "page/20-talk.cljs", "page/21-net.cljs", "page/22-learn.cljs", "page/23-ids.cljs", "page/24-clipboard.cljs", "page/25-tidy.cljs", "page/26-probes.cljs", "page/27-agent.cljs", "page/28-craft.cljs", "page/29-db.cljs", "page/30-timeline.cljs"];
   Promise.all(mods.map(function (m) {
     return fetch(m, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error("could not read " + m + " (" + r.status + ")"); return r.text(); });
   }))

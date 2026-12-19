@@ -56,13 +56,13 @@
                (fn [[_ n]] (or (get words (dec (js/parseInt n 10))) "0"))))
 
 (defn line-ref
-  "The line a `patch @name` box uses (discussion #117): name, or nil for any other box. An `agent` box
-   (issue #269) uses the line its content was built in, kept in its data once it has been built."
+  "The line a `patch @name` box uses (discussion #117) — or a `tree @name`, any class that can use a line
+   (kairotic.components/at-ref) —: name, or nil for any other box. An `agent` box (issue #269) uses the line its
+   content was built in, kept in its data once it has been built."
   [b]
-  (let [[k r] (str/split (str/trim (str (:text b))) #"\s+")]
-    (cond (and (= k "patch") r (str/starts-with? r "@") (> (count r) 1)) (subs r 1)
-          (= k "agent") (let [l (get-in b [:data :line])] (when (and (string? l) (seq l)) l))
-          :else nil)))
+  (or (comp/at-ref (:text b))
+      (when (= "agent" (comp/klass (:text b)))
+        (let [l (get-in b [:data :line])] (when (and (string? l) (seq l)) l)))))
 
 ;; ───────── the agent box (issue #269) ─────────
 ;; Its content is a line Claude builds; around it the engine adds one more inlet and one more outlet, last
@@ -90,7 +90,7 @@
   "The patch inside a box: the data of an embedded `patch`, the line a `patch @name` uses, or the :patch
    of an abstraction with its $-arguments filled in. nil for any other box."
   [b]
-  (let [k (comp/klass (:text b)) d (comp/lookup k)]
+  (let [k (comp/box-class (:text b)) d (comp/lookup k)]
     (cond
       (= k "agent") (agent-ports (when (line-ref b) (when-let [f @line-resolver] (f b))))
       (and (= k "patch") (line-ref b)) (or (when-let [f @line-resolver] (f b)) {:boxes {} :lines []})
@@ -249,9 +249,11 @@
     (= k :keep) (when-not *remote* (when-let [f (:effect-hook @rt)] (f id [k x] at)))
     ;; a take kept for whoever played it (discussion #289): only where it was played, not in a jam's other pages
     (= k :take) (when-not *remote* (when-let [f (:effect-hook @rt)] (f id [k x] at)))
+    ;; a timeline box asked to write (its keys, or where its lines stand as their pins): a gesture, not from a jam
+    (= k :timeline-keep) (when-not *remote* (when-let [f (:effect-hook @rt)] (f id [k x] at)))
     ;; effects for the page (a tree box asked to change its data: that is a gesture of the work; a presets
-    ;; box asked to recall, morph or generate: issue #35)
-    (#{:tree-edit :tree-set :lens-set :canvas-edit :presets :sample} k) (when-let [f (:effect-hook @rt)] (f id [k x] at))
+    ;; box asked to recall, morph or generate: issue #35; a timeline moved its lines: #172)
+    (#{:tree-edit :tree-set :lens-set :canvas-edit :presets :sample :timeline} k) (when-let [f (:effect-hook @rt)] (f id [k x] at))
     ;; an agent box asked to build (issue #269): whoever sent the request pays for it, so not from a jam
     (= k :agent-ask) (when-not *remote* (when-let [f (:effect-hook @rt)] (f id [k x] at)))
     ;; on its audio node (the common case, many per second: looked up first)

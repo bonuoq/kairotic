@@ -130,10 +130,20 @@
         (reset! fronts-cache [nodes here v])
         v))))
 
+(defonce timeline-pins (atom {}))   ; line → {:pos :by :run}: where a timeline box playing now holds it (#172)
+
+(defn timeline-pos
+  "Where a timeline holds line lid now, while the engine still plays the run it moved it in; or nil."
+  [lid]
+  (when-let [{:keys [pos run]} (get @timeline-pins lid)]
+    (when (and (eng/running?) (= run (:timer @eng/rt))) pos)))
+
 (defn ref-pos
-  "The point of its line that box b reads."
+  "The point of its line that box b reads: where a timeline playing holds it, its pin, where Perform holds it,
+   where the last snapshot left it, or its newest point."
   [b lid]
-  (or (:pin b)
+  (or (timeline-pos lid)
+      (:pin b)
       (get-in @perf [:pins lid])
       (get (snapshot-fronts) lid)
       (nodes-front (line-nodes lid))))
@@ -145,7 +155,8 @@
     (cond (nil? r) {:error "not a patch @name box"}
           (nil? lid) {:error (str "There is no line called " r " in this work.")}
           :else (let [pos (ref-pos b lid)]
-                  {:line lid :pos pos :pinned (some? (:pin b)) :patch (if pos (line-patch-at lid pos) empty-patch)}))))
+                  {:line lid :pos pos :pinned (some? (:pin b)) :timeline (some? (timeline-pos lid))
+                   :patch (if pos (line-patch-at lid pos) empty-patch)}))))
 
 (defn refs-in
   "The `patch @name` boxes of a patch, through its embedded patches: [[path id box] …]."
@@ -169,11 +180,14 @@
                (into seen (map (fn [r] [(:line r) (:pos r)]) found)) (inc guard))))))
 
 (defn check-ref-text!
-  "Fails when box text t is a `patch @name` that cannot be: no such line, or one that would contain itself."
+  "Fails when box text t is a `patch @name` (or `tree @name`…) that cannot be: one that would contain itself, or a
+   line that does not exist where none can be made."
   [t]
   (when-let [r (eng/line-ref {:text t})]
     (let [lid (line-by-ref r) here (active-line)]
-      (cond (nil? lid) (fail (str "There is no line called " r " in this work (spaces in a name are written -)."))
+      (cond (and (nil? lid) (or @perf @lesson @scratch))
+            (fail (str "There is no line called " r " in this work (spaces in a name are written -), and lines are not made in Perform, a lesson or the scratch patch."))
+            (nil? lid) nil   ; made when the box takes its text (make-ref-line!)
             (= lid here) (fail "A line cannot contain itself.")
             (contains? (lines-reached (line-patch-at lid (nodes-front (line-nodes lid)))) here)
             (fail (str (line-name lid) " already uses " (line-name here) ": that would be a cycle."))
@@ -189,7 +203,7 @@
 (defn quiet
   "A line as a sub-patch plays: without its adc~ and dac~ (decision 7)."
   [p]
-  (let [io (set (keep (fn [[id b]] (when (#{"adc~" "dac~"} (klass (:text b))) id)) (:boxes p)))]
+  (let [io (set (keep (fn [[id b]] (when (#{"adc~" "dac~"} (box-class (:text b))) id)) (:boxes p)))]
     (if (empty? io)
       p
       (-> p (update :boxes (fn [bx] (into (sorted-map) (remove (fn [[id _]] (io id)) bx))))
@@ -199,11 +213,12 @@
 
 (defn ref-badge
   "What a `patch @name` box shows beside its name: ↻ following its line, ⌖ and the moment it is pinned to,
-   ⚠ when something is wrong."
+   ▸ and the moment a timeline holds it at while it plays, ⚠ when something is wrong."
   [b]
   (let [r (resolve-ref b)]
     (cond (:error r) "⚠"
           (or (ref-warning b)) "⚠"
+          (:timeline r) (str "▸" (nodes-depth (line-nodes (:line r)) (:pos r)))
           (:pinned r) (str "⌖" (nodes-depth (line-nodes (:line r)) (:pos r)))
           :else "↻")))
 
@@ -251,6 +266,46 @@
     (when (:pinned r)
       (swap! world assoc :pos (:pos r) :auto false :prev-pos nil))
     (line-name (:line r))))
+
+;; ───── going down and up the levels (#650, the gestures Llorenç chose) ─────
+;; A click on the @name of a box, or ⌘/Ctrl+↓ on it, enters its line; Esc or ⌘/Ctrl+↑ goes back to where it was
+;; entered from (the box selected), and the crumbs show the way. An embedded patch is entered as before (enter).
+
+;; (trail and live-trail are in 02-patch-view.cljs, where the crumbs draw them)
+
+(defn enter-line
+  "(enter-line :b3): enters what box :b3 holds: the line of a `class @name` box (in its tab), or an embedded patch.
+   Esc or (back-line) comes back."
+  [id]
+  (let [b (or (get-in (current) [:boxes id]) (fail (str "There is no box " id)))]
+    (cond
+      (line-ref? b) (let [from (active-line) path @view-path t (live-trail)]
+                      (open-ref id)
+                      (reset! trail (conj t {:lid from :line (line-name from) :path path :box id :to (active-line)}))
+                      (render-crumbs!)
+                      (line-name (active-line)))
+      (embedded? b) (enter id)
+      :else (fail (str id " holds nothing to enter")))))
+
+(defn back-line
+  "(back-line): goes up one level: out of an embedded patch, or back to the line a box's @name was entered from
+   (that box selected). (back-line n): n levels."
+  ([] (back-line 1))
+  ([n]
+   (loop [n n]
+     (when (pos? n)
+       (cond
+         (seq @view-path) (up 1)
+         (seq (live-trail)) (let [{:keys [lid path box]} (peek @trail)]
+                              (swap! trail pop)
+                              (need-switch lid)
+                              (reset! view-path path)
+                              (swap! ui assoc :sel [:box box] :nsel nil :follow nil)
+                              (render-all!))
+         :else nil)
+       (recur (dec n))))
+   (render-crumbs!)
+   (line-name (active-line))))
 
 ;; ───── a line's tab while the line that plays uses it (decision 6, what you play there) ─────
 ;; When the line that plays uses the line on screen (following it, and the tab is at its newest point), the
@@ -384,6 +439,38 @@
       (dispatch! [:batch [[:text id (str "patch @" (ref-slug nm))] [:data id nil]]])
       nm)))
 
+;; ───── one rule for every box written with @name: patch @, tree @… (#117) ─────
+;; A box written `class @name` uses the line called name, and makes it when there is none: the line begins with the
+;; template of the class (kairotic.components/at-ref, its :line), and a box that was of that class takes what it held
+;; into it, with its history (an embedded patch its patch, a tree its tree), as extract-line does. Its double click
+;; opens the line, in its tab; outside, it shows only the boxes presented inside it.
+
+(defn ref-line-events
+  "The events a new line for box b (nil for a new box) written as text t begins with: the template of t's class, and
+   what b held before, with its history, when b was of that class (and did not use a line already)."
+  [path id b t]
+  (let [k (klass t) {:keys [template holds]} (:line (comp/lookup k))
+        own? (and b (= k (klass (:text b))) (not (line-ref? b)))
+        held (when own?
+               (let [evs (box-history path id)]
+                 (if (and (empty? evs) (map? (:data b))) [[:load (:data b)]] evs)))]
+    (vec (concat (when template [[:load template]])
+                 (if holds (map (fn [e] [:in holds e]) held) held)))))
+
+(defn make-ref-line!
+  "Before box id (nil: a box about to be made) takes text t: when t is `class @name` and the work has no line called
+   name, the line is made (ref-line-events). True when the box's content went into it (the box then lets it go)."
+  [id t]
+  (when-let [r (comp/at-ref t)]
+    (when-not (line-by-ref r)
+      (let [b (when id (get-in (current) [:boxes id]))
+            nm (check-line-name r nil)
+            evs (ref-line-events (cmd-path) id b t)
+            lid (new-line-id)]
+        (save-line! lid {:name nm :created (js/Date.now) :archived false})
+        (when (seq evs) (write-line-node! lid evs))
+        (boolean (and b (some? (:data b)) (= (klass t) (klass (:text b))) (not (line-ref? b))))))))
+
 ;; a line that changes changes what its users play: the engine's flat patch is made again
 (add-watch hist ::refs (fn [_ _ o n] (when-not (and (identical? (:nodes o) (:nodes n)) (identical? (:other o) (:other n)))
                                       (reset! eng/flat-cache [nil nil]))))
@@ -463,6 +550,74 @@
     (need-switch lid)
     (swap! ui assoc :follow nil)
     nm))
+
+;; Everything that holds a patch is a line with a name (#650): a `patch` box written in the field gets one of its
+;; own (@p1, @p2…), and a `class @name` box duplicated gets a copy of its line, with its history (@name-2…).
+
+(defn lines-change? "Can lines be made now (outside Perform, a lesson or the scratch patch)?" []
+  (and (:kind @work) (not (or @perf @lesson @scratch))))
+
+(defn free-ref
+  "The first name base+n (n from 1, or from 2 with a dash: \"p\" → p1, \"bass-\" → bass-2) no line has."
+  [base]
+  (let [dash? (str/ends-with? base "-")]
+    (some (fn [n] (let [r (str base n)] (when-not (line-by-ref r) r))) (iterate inc (if dash? 2 1)))))
+
+(defn auto-ref-text
+  "The text a box written as t takes: a bare `patch` becomes `patch @pN`, an embedded patch with a line of its own."
+  [t]
+  (if (and (= "patch" (str/trim (str t))) (lines-change?)) (str "patch @" (free-ref "p")) t))
+
+(defn line-events
+  "The events of line lid from its beginning to point pos, in order."
+  [lid pos]
+  (let [nodes (line-nodes lid)]
+    (loop [[nid idx] pos acc () guard 0]
+      (let [n (get nodes nid)]
+        (if (or (nil? n) (> guard 512))
+          (vec (apply concat acc))
+          (let [acc (cons (take idx (:events n)) acc)]
+            (if (and (:parent n) (get nodes (:parent n)))
+              (recur [(:parent n) (:at n)] acc (inc guard))
+              (vec (apply concat acc)))))))))
+
+(defn copy-ref-text!
+  "For a duplicate of `class @name` box b: a new line, a copy of the one b uses (its history up to the point b
+   reads), and the text that uses it (@name-2…). Without a line, or when lines cannot change, b's own text."
+  [b]
+  (let [t (:text b) r (comp/at-ref t) lid (when r (line-by-ref r))]
+    (if (and lid (lines-change?))
+      (let [base (str (str/replace r #"-\d+$" "") "-")
+            nr (free-ref base)
+            nm (check-line-name nr nil)
+            evs (if-let [pos (ref-pos b lid)] (line-events lid pos) [])
+            nlid (new-line-id)]
+        (save-line! nlid {:name nm :created (js/Date.now) :archived false})
+        (when (seq evs) (write-line-node! nlid evs))
+        (str/replace t (str "@" r) (str "@" nr)))
+      t)))
+
+(defn name-embedded!
+  "(name-embedded!): every embedded patch of the work, in every line, becomes a line of its own (@p1, @p2…) with
+   the history it had inside its box, as extract-line does; the patches inside those, in turn. Done once, when a
+   work from before (the Archive) is brought into the new base, so that one rule holds (#650). Returns how many."
+  []
+  (when-not (lines-change?) (fail "Not now: lines change outside Perform, a lesson or the scratch patch."))
+  (let [start (active-line)
+        n (loop [todo (vec (known-lines)) seen #{} n 0 guard 0]
+            (let [lid (first todo)]
+              (if (or (nil? lid) (> guard 256))
+                n
+                (if (seen lid)
+                  (recur (subvec todo 1) seen n (inc guard))
+                  (do (need-switch lid)
+                      (reset! view-path [])
+                      (let [ids (sort-by box-num (for [[id b] (:boxes (current)) :when (embedded? b)] id))
+                            made (vec (for [id ids] (line-by-name (extract-line id (free-ref "p")))))]
+                        (recur (into (subvec todo 1) made) (conj seen lid) (+ n (count ids)) (inc guard))))))))]
+    (need-switch start)
+    (reset! view-path [])
+    n))
 
 (defn rename-line
   "(rename-line \"intro\"): another name for the line on screen. (rename-line \"old\" \"new\") for any line."

@@ -167,7 +167,7 @@
    They are part of the patch: its code, links and embeds carry them. (presets! :b18 nil) forgets them."
   [id v]
   (let [b (need-box id)]
-    (when-not (= "presets" (klass (:text b))) (fail (str id " is not a presets box")))
+    (when-not (= "presets" (box-class (:text b))) (fail (str id " is not a presets box")))
     (dispatch! [:in id (if (seq v) [:store v] [:clear])])
     (count (rel/sane-presets v))))
 
@@ -176,7 +176,7 @@
    travel with the patch: (store-presets! :b18)."
   [id]
   (let [b (need-box id)]
-    (when-not (= "presets" (klass (:text b))) (fail (str id " is not a presets box")))
+    (when-not (= "presets" (box-class (:text b))) (fail (str id " is not a presets box")))
     (need-history!)
     (let [kfs (presets-list (assoc b :data nil)) _ (need-keyframes kfs 1)
           v (rel/stored-presets (mapv (fn [k] (assoc k :config (keyframe-config k))) kfs))]

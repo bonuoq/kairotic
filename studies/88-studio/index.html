@@ -1,0 +1,496 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Kairotic Study 88 · studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Study 88 · studio: one tree, many cameras. The tree is the data; a score or a roll is a view that looks at it. */
+:root { --paper: #eef1f4; --sheet: #f8f9fb; --ink: #1b2430; --ink-soft: #5a6676; --rule: #c3ccd6; --box: #fff;
+        --accent: #2f55d4; --ghost: #8a63d2; --error: #b42318; --sel: #f5b301;
+        --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+        --f-code: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #12161c; --sheet: #171c23; --ink: #e3e8ee; --ink-soft: #95a1b0; --rule: #333c48; --box: #1e252e;
+          --accent: #7d9bff; --ghost: #b89cff; --error: #ff8a80; --sel: #ffd34d; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--f-ui); }
+header, main { max-width: 1320px; margin: 0 auto; padding: 16px 20px; }
+header h1 { margin: 0; font-size: 20px; }
+header p { margin: 6px 0 0; color: var(--ink-soft); max-width: 95ch; }
+section { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; min-width: 0; margin-bottom: 16px; }
+h2 { margin: 0 0 8px; font-size: 15px; }
+h3 { margin: 0; font-size: 14px; }
+.layout { display: grid; grid-template-columns: minmax(320px, 2fr) 3fr; gap: 16px; align-items: start; }
+@media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; }
+select, button, input, textarea { font: inherit; }
+.key { color: var(--ink-soft); font-size: 13px; }
+#code { font: 12px/1.6 var(--f-code); white-space: pre; background: var(--box); border: 1px solid var(--rule); border-radius: 4px;
+        padding: 8px; max-height: 52vh; overflow: auto; }
+#code span[data-path] { cursor: pointer; border-radius: 3px; }
+#code span.sel { background: var(--sel); color: #000; }
+#code span.moved { outline: 2px solid var(--ghost); }
+#source { width: 100%; height: 30vh; font: 12px/1.5 var(--f-code); }
+#sel { font: 13px var(--f-code); width: 100%; }
+#sel.bad { color: var(--error); }
+.cam { border: 1px solid var(--rule); border-radius: 6px; padding: 8px; margin-bottom: 12px; background: var(--box); }
+.cam .bar { margin-bottom: 4px; font-size: 13px; }
+.cam .view { overflow-x: auto; min-height: 60px; }
+.cam .view svg { max-width: 100%; height: auto; }
+.cam.preview .view { outline: 2px dashed var(--ghost); outline-offset: 2px; }
+.cam .view g.note, .cam .view g.chord { cursor: pointer; }
+.cam .view .sel, .cam .view .sel * { fill: var(--sel); color: var(--sel); }
+.cam .view .moved, .cam .view .moved * { fill: var(--ghost); color: var(--ghost); }
+.roll rect.n { fill: var(--accent); cursor: pointer; }
+.roll rect.n.sel { fill: var(--sel); }
+.roll rect.g { fill: none; stroke: var(--ghost); stroke-width: 2; stroke-dasharray: 3 2; }
+.roll line { stroke: var(--rule); }
+.roll text { font: 10px var(--f-ui); fill: var(--ink-soft); }
+.step { font: 14px var(--f-code); }
+.drag { display: inline-block; min-width: 2.5ch; text-align: center; cursor: ew-resize; color: var(--accent); border-bottom: 1px dashed var(--accent);
+        user-select: none; touch-action: none; }
+.drag:focus { outline: 2px solid var(--accent); }
+#hist { font-size: 13px; margin: 0; padding-left: 20px; max-height: 24vh; overflow: auto; }
+#hist code { font: 12px var(--f-code); color: var(--ink-soft); }
+#status { font-size: 13px; color: var(--ink-soft); }
+</style>
+<header>
+  <h1>Kairotic Study 88 · studio — one tree, many cameras</h1>
+  <p>The first study of the composition studio a <code>tree @name</code> opens (discussions #117, #380, #650). The
+  <b>tree is the data</b>: it is shown as its code, and it alone has a history. A <b>score</b> or a <b>roll</b> is a
+  <b>camera</b> that looks at it: which voices and bars it frames (an optics path), through which lens (#380). A camera
+  holds no music. <b>Select</b> a note or a bar in any view and every view marks it: the selection is a path in the tree.
+  A <b>step</b> (<code>mt transpose</code>) works on the selection: drag its number and every camera draws the result
+  as a ghost while it moves; let go and the tree keeps it, one event of its history, with its why. Each engraving is
+  timed: how fast Verovio draws again decides how live a score can be.</p>
+</header>
+<main>
+  <div class="layout">
+    <div>
+      <section>
+        <h2>The tree (the data)</h2>
+        <div class="bar">
+          <button id="edit">Edit as text</button>
+          <span id="summary" class="key"></span>
+        </div>
+        <div id="code"></div>
+        <div id="editor" hidden>
+          <textarea id="source" spellcheck="false"></textarea>
+          <div class="bar"><button id="apply">Apply (Ctrl+Enter)</button><button id="cancel">Cancel</button><span id="source-err" class="key"></span></div>
+        </div>
+        <p class="key">Click a note, or the head of a bar or a voice, to select it. Its path is the selection.</p>
+      </section>
+      <section>
+        <h2>The selection</h2>
+        <input id="sel" spellcheck="false" placeholder="an optics path: [[:voice 0] [:measures 2 3] :notes]">
+        <p class="key">An optics path (<code>kairotic.optics</code>): <code>[[:voice "bass"] [:measures 1 2]]</code>,
+          <code>[[:voice 0] :notes]</code>, or the child indices a click gives. Enter applies it; empty selects nothing; a path that reaches nothing is refused.
+          <span id="sel-count"></span></p>
+      </section>
+      <section>
+        <h2>A step on the selection</h2>
+        <p class="step">mt transpose <span id="k" class="drag" tabindex="0" title="Drag, or ↑ ↓ and Enter">0</span></p>
+        <p class="key">Drag the number left or right (or focus it, ↑ ↓, Enter): every camera shows the result as a ghost
+          while it moves, outside the history. Let go (or Enter) and the tree keeps it; Esc discards it.</p>
+      </section>
+      <section>
+        <h2>The history (with its why)</h2>
+        <div class="bar"><button id="undo">Undo</button></div>
+        <ol id="hist"></ol>
+      </section>
+    </div>
+    <div>
+      <section>
+        <div class="bar">
+          <h2 style="margin:0">Cameras</h2>
+          <button id="add-score">+ score</button>
+          <button id="add-roll">+ roll</button>
+          <span id="status">Loading…</span>
+        </div>
+        <div id="cams"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/scittle@0.7.30/dist/scittle.js" type="application/javascript"></script>
+<script>
+// The modules of the app the study stands on (kairotic.mt, its optics and its lenses), then the page. They are at
+// ../../core/kairotic/ in the repository and at ../../kairotic/ on Pages.
+window.kairoticVerovio = window.kairoticVerovio || new Promise(function (resolve, reject) {
+  var s = document.createElement("script");
+  s.src = "https://cdn.jsdelivr.net/npm/verovio@5.7.0/dist/verovio-toolkit-wasm.js";
+  s.onload = function () {
+    try {
+      var m = verovio.module;
+      if (m.calledRun) { resolve(new verovio.toolkit()); }
+      else { m.onRuntimeInitialized = function () { resolve(new verovio.toolkit()); }; }
+    } catch (e) { reject(e); }
+  };
+  s.onerror = function () { reject(new Error("Could not download Verovio")); };
+  document.head.appendChild(s);
+});
+window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, files) {
+  for (var i = 0; i < files.length; i++) {
+    var f = files[i], text = null;
+    for (var j = 0; j < bases.length && text === null; j++) {
+      var r = await fetch(bases[j] + f, { cache: "no-cache" }).catch(function () { return null; });
+      if (r && r.ok) text = await r.text();
+    }
+    if (text === null) throw new Error("could not read " + f);
+    try { scittle.core.eval_string(text); } catch (e) { throw new Error(f + ": " + (e.message || e)); }
+  }
+};
+window.addEventListener("DOMContentLoaded", async function () {
+  try {
+    await window.kairoticLoadCljs(["../../core/kairotic/", "../../kairotic/"],
+      ["score.cljs", "canvas.cljs", "spell.cljs", "mt.cljs", "optics.cljs", "lens.cljs"]);
+    scittle.core.eval_string(document.getElementById("page-cljs").textContent);
+  } catch (e) {
+    var st = document.getElementById("status"); st.textContent = "Error: " + ((e && e.message) || e); st.style.color = "var(--error)"; console.error(e);
+  }
+});
+</script>
+
+<script type="application/x-kairotic" id="page-cljs">
+(ns studio-page (:require [clojure.string :as str] [clojure.edn :as edn] [kairotic.mt :as mt] [kairotic.optics :as o] [kairotic.lens :as ln]))
+
+;; Kairotic · Study 88 · studio: the page. One state; every view is drawn from it.
+;;   :tree     the data (EDN, every measure with its meter, every note a node: its index path is its name)
+;;   :hist     the tree's history: each event its edits (mt/diff) and its why, with the tree it left
+;;   :sel      the selection, an optics path (nil: nothing)
+;;   :preview  a tree that is not the data: what a step would make, drawn as a ghost; never in the history
+;;   :cams     the cameras: what each frames (voices, bars) and how (a score through a lens, or a roll)
+
+(defn $ [id] (.getElementById js/document id))
+(defn esc [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace ">" "&gt;") (str/replace "'" "&#39;")))
+
+(def written
+  "[:piece {:tempo 72}
+ [:voice {:name \"melody\"}
+  [:measure {:meter [4 4]} \"c5/1 d5 e5 c5\"]
+  [:measure \"e5/1 f5 g5/2\"]
+  [:measure \"g5/.5 a5 g5 f5 e5/1 c5\"]
+  [:measure \"c5/1 g4 c5/2\"]]
+ [:voice {:name \"bass\"}
+  [:measure {:meter [4 4]} \"c3/2 g2\"]
+  [:measure \"c3/2 e3\"]
+  [:measure \"e3/2 a2\"]
+  [:measure \"f2/1 g2 c3/2\"]]]")
+
+(defn as-data "A tree as the study keeps it: melody strings written out as notes, every measure with its meter." [t]
+  (mt/with-meters (mt/expand t)))
+
+(def tree0 (as-data (mt/read-tree written)))
+
+(defonce state (atom {:tree tree0 :hist [] :sel nil :preview nil :k 0
+                      :cams [{:id 1 :kind :score :lens :open :voice nil :from 1 :to 4}
+                             {:id 2 :kind :roll :voice nil :from 1 :to 4}]}))
+(defonce next-cam (atom 3))
+(defonce times (atom []))      ; ms of each engraving
+(defonce engraved (atom 0))    ; how many engravings are done
+
+;; ── the selection: an optics path, and the index paths it reaches ──
+
+(defn sel-paths "The index paths the selection reaches in t (empty when there is none, or it does not read)." [t sel]
+  (if (nil? sel) [] (try (o/paths t sel) (catch :default _ []))))
+
+(defn prefix? [p q] (and (<= (count p) (count q)) (= p (subvec (vec q) 0 (count p)))))
+
+(defn selected?
+  "Is the node at index path q inside the selection (the selected node itself, or a node inside it)?" [ps q]
+  (boolean (some (fn [p] (prefix? p q)) ps)))
+
+(defn select! [sel] (swap! state assoc :sel sel :preview nil))
+
+;; ── the history: every change of the data is an event, with its why ──
+
+(defn write! "The tree becomes t: one event of its history (its edits, mt/diff), with its why." [t why]
+  (let [old (:tree @state) ops (mt/diff old t)]
+    (when (seq ops)
+      (swap! state (fn [s] (-> s (assoc :tree t :preview nil :k 0)
+                               (update :hist conj {:why why :ops ops :before old})))))))
+
+(defn undo! []
+  (when-let [e (peek (:hist @state))]
+    (swap! state (fn [s] (-> s (assoc :tree (:before e) :preview nil :k 0) (update :hist pop))))))
+
+;; ── a step on the selection: mt transpose k, previewed while k moves ──
+
+(defn step-result [t sel k] (if (or (nil? sel) (zero? k)) t (o/over t sel (fn [n] (mt/transpose k n)))))
+
+(defn preview! "k as the step's amount, its result drawn as a ghost (nothing written)." [k]
+  (let [{:keys [tree sel]} @state]
+    (swap! state assoc :k k :preview (when (and sel (not (zero? k))) (step-result tree sel k)))))
+
+(defn keep-step! []
+  (let [{:keys [tree sel k]} @state]
+    (if (and sel (not (zero? k)))
+      (write! (step-result tree sel k) (str "mt transpose " k " on " (pr-str sel)))
+      (swap! state assoc :k 0 :preview nil))))
+
+(defn discard-step! [] (swap! state assoc :k 0 :preview nil))
+
+;; ── what a camera frames: its voices and bars, as a tree whose nodes remember where they are in the data ──
+
+(defn voices-of [t] (vec (filter (fn [n] (and (mt/node? n) (= :voice (mt/tag n)))) (mt/kids t))))
+
+(defn framed
+  "The part of tree t camera c frames: the voices it looks at, bars from to (from 1), each node keeping in its metadata
+   where it is in t ({:src path}, mt/expand-source), so that what a view draws points back at the data."
+  [t c]
+  (let [xt (mt/expand-source t :studio)
+        vs (voices-of xt)
+        keep? (fn [i v] (or (nil? (:voice c)) (= (:voice c) i) (= (:voice c) (:name (mt/attrs v)))))]
+    (with-meta
+      (into [:piece (mt/attrs xt)]
+            (keep-indexed (fn [i v]
+                            (when (keep? i v)
+                              (with-meta (into [:voice (mt/attrs v)] (o/view v [[:measures (:from c) (:to c)]])) (meta v))))
+                          vs))
+      (meta xt))))
+
+(defn src-of [x] (let [s (:src x)] (if (map? s) (:src s) s)))
+
+;; ── the code: the data, each node a span with its index path ──
+
+(defn code-html [t ps moved]
+  (letfn [(cls [path] (str (when (selected? ps path) " sel") (when (selected? moved path) " moved")))
+          (go [n path depth]
+            (let [pad (apply str (repeat depth "  "))]
+              (if (and (mt/node? n) (seq (mt/kids n)))
+                (let [a (mt/attrs n)]
+                  (str pad "<span class='" (cls path) "' data-path='" (esc (pr-str path)) "'>[" (mt/tag n) (when (seq a) (str " " (esc (pr-str a)))) "</span>\n"
+                       (str/join "\n" (map-indexed (fn [i k] (go k (conj path i) (inc depth))) (mt/kids n)))
+                       "]"))
+                (str pad "<span class='" (cls path) "' data-path='" (esc (pr-str path)) "'>" (esc (pr-str n)) "</span>"))))]
+    (go t [] 0)))
+
+;; ── the cameras ──
+
+(defn cam-bar [c n-voices names]
+  (str "<div class='bar'><h3>" (if (= :score (:kind c)) "score" "roll") "</h3>"
+       "<label>voices <select data-cam='" (:id c) "' data-k='voice'><option value=''>all</option>"
+       (apply str (map-indexed (fn [i nm] (str "<option value='" i "'" (when (= i (:voice c)) " selected") ">" (esc nm) "</option>")) names))
+       "</select></label>"
+       "<label>bars <input type='number' min='1' max='99' value='" (:from c) "' data-cam='" (:id c) "' data-k='from' style='width:4em'>"
+       "–<input type='number' min='1' max='99' value='" (:to c) "' data-cam='" (:id c) "' data-k='to' style='width:4em'></label>"
+       (when (= :score (:kind c))
+         (str "<label>lens <select data-cam='" (:id c) "' data-k='lens'>"
+              (apply str (for [l [:open :closed :grand]] (str "<option value='" (name l) "'" (when (= l (:lens c)) " selected") ">" (name l) "</option>")))
+              "</select></label>"))
+       "<button data-cam='" (:id c) "' data-k='remove'>×</button>"
+       "<span class='key'>" (esc (pr-str (cond-> [] (:voice c) (conj [:voice (:voice c)]) true (conj [:measures (:from c) (:to c)])))) "</span>"
+       "</div>"))
+
+;; ── the roll: what a camera frames as time × pitch ──
+
+(defn with-src-events
+  "The note events of what camera c frames of t, each with :src, the index path of its note in the data."
+  [t c]
+  (let [ft (framed t c)]
+    (mapv (fn [e] (assoc e :src (src-of (meta (mt/node-at ft (:path e))))))
+          (filter (fn [e] (= :note (:kind e))) (mt/events ft)))))
+
+(defn roll-svg
+  "A roll of note events es: each note a bar of time × pitch, the selected ones marked; gs, the ghost's notes, dashed
+   where they are not the data's."
+  [es gs ps]
+  (let [all (concat es gs)]
+    (if (empty? all)
+      "<p class='key'>Nothing framed.</p>"
+      (let [lo (dec (reduce min (map :pitch all))) hi (inc (reduce max (map :pitch all)))
+            end (reduce max (map (fn [e] (+ (:t e) (:dur e))) all))
+            W 720 ph 7 H (* ph (- hi lo -1)) bx (/ (- W 30) (max 1 end))
+            x (fn [tt] (+ 28 (* bx tt))) y (fn [p] (* ph (- hi p)))
+            same? (fn [e g] (and (== (:t e) (:t g)) (== (:pitch e) (:pitch g)) (= (:src e) (:src g))))
+            rect (fn [e kls]
+                   (str "<rect class='" kls "' x='" (x (:t e)) "' y='" (y (:pitch e)) "' width='" (max 2 (- (* bx (:dur e)) 1)) "' height='" (dec ph) "'"
+                        (when (:src e) (str " data-path='" (esc (pr-str (:src e))) "'")) "/>"))]
+        (str "<svg class='roll' xmlns='http://www.w3.org/2000/svg' width='" W "' height='" (+ H 14) "'>"
+             (apply str (for [b (range 0 (inc end) 4)] (str "<line x1='" (x b) "' x2='" (x b) "' y1='0' y2='" H "'/>")))
+             (apply str (for [p (range lo (inc hi)) :when (zero? (mod p 12))]
+                          (str "<text x='0' y='" (+ (y p) ph) "'>" (mt/pitch-name p) "</text>")))
+             (apply str (for [e es] (rect e (str "n" (when (selected? ps (:src e)) " sel")))))
+             (apply str (for [g gs :when (not-any? (fn [e] (same? e g)) es)] (rect g "g")))
+             "</svg>")))))
+
+(declare render!)
+
+(defn mark-score! [el pieces ps moved]
+  (doseq [x (array-seq (.querySelectorAll el ".sel, .moved"))] (.remove (.-classList x) "sel" "moved"))
+  (doseq [p pieces :let [s (src-of p)] :when s
+          :let [n (.querySelector el (str "#" (:id p)))] :when n]
+    (when (selected? ps s) (.add (.-classList n) "sel"))
+    (when (selected? moved s) (.add (.-classList n) "moved"))))
+
+(defonce score-cache (atom {}))  ; camera id → [the tree it engraved, its pieces]
+
+(defn engrave!
+  "Camera c engraves tree t (the data, or the ghost) through its lens, unless it already shows it; then marks it.
+   Each engraving is timed."
+  [c el t ps moved]
+  (let [ft (framed t c) key [ft (:lens c)] [k0 pieces] (get @score-cache (:id c))]
+    (if (= k0 key)
+      (mark-score! el pieces ps moved)
+      (-> (.-kairoticVerovio js/window)
+          (.then (fn [tk]
+                   (let [t0 (js/performance.now)
+                         lt (try (ln/through ft (ln/spec (:lens c))) (catch :default _ ft))
+                         {:keys [mei pieces]} (mt/->mei lt (str "c" (:id c) "-"))]
+                     (.setOptions tk (clj->js {:scale 36 :pageWidth 2200 :adjustPageHeight true :breaks "auto" :header "none" :footer "none"}))
+                     (.loadData tk mei)
+                     (set! (.-innerHTML el) (.renderToSVG tk 1))
+                     (swap! times conj (- (js/performance.now) t0))
+                     (swap! engraved inc)
+                     (swap! score-cache assoc (:id c) [key pieces])
+                     (doseq [p pieces :let [s (src-of p)] :when s
+                             :let [n (.querySelector el (str "#" (:id p)))] :when n]
+                       (.addEventListener n "click" (fn [e] (.stopPropagation e) (select! s) (render!))))
+                     (let [{:keys [sel tree preview]} @state]
+                       (mark-score! el pieces (sel-paths tree sel) (if preview (sel-paths tree sel) []))))))
+          (.catch (fn [e] (set! (.-textContent el) (str "The score could not be engraved: " (.-message e)))))))))
+
+(defn median [xs] (when (seq xs) (let [v (vec (sort xs))] (nth v (quot (count v) 2)))))
+
+(defn status! []
+  (let [ts @times]
+    (set! (.-textContent ($ "status"))
+          (if (seq ts)
+            (str (count ts) " engravings · median " (js/Math.round (median ts)) " ms · last " (js/Math.round (peek ts)) " ms")
+            "Engraving…"))))
+
+(defonce cam-els (atom {}))  ; camera id → its element (kept while the camera lives, so a score is not drawn again for nothing)
+
+(defn render-cams! [{:keys [tree preview sel cams]}]
+  (let [root ($ "cams") ps (sel-paths tree sel) moved (if preview ps [])
+        names (mapv (fn [v] (or (:name (mt/attrs v)) "voice")) (voices-of tree))
+        live (set (map :id cams))]
+    ;; cameras taken away
+    (doseq [[id el] @cam-els :when (not (live id))] (.remove el) (swap! cam-els dissoc id) (swap! score-cache dissoc id))
+    (doseq [c cams]
+      (let [el (or (get @cam-els (:id c))
+                   (let [d (.createElement js/document "div")]
+                     (set! (.-className d) "cam")
+                     (set! (.-innerHTML d) "<div class='head'></div><div class='view'></div>")
+                     (.appendChild root d) (swap! cam-els assoc (:id c) d) d))
+            head (.querySelector el ".head") view (.querySelector el ".view")
+            bar (cam-bar c (count names) names)]
+        (set! (.. el -dataset -cam) (:id c))
+        (.toggle (.-classList el) "preview" (some? preview))
+        (when (not= bar (.. head -dataset -html)) (set! (.-innerHTML head) bar) (set! (.. head -dataset -html) bar))
+        (case (:kind c)
+          :score (engrave! c view (or preview tree) ps moved)
+          :roll (set! (.-innerHTML view) (roll-svg (with-src-events tree c) (when preview (with-src-events preview c)) ps)))))))
+
+(defn render! []
+  (let [{:keys [tree sel preview hist k] :as st} @state
+        ps (sel-paths tree sel)]
+    (set! (.-innerHTML ($ "code")) (code-html tree ps (if preview ps [])))
+    (set! (.-textContent ($ "summary")) (mt/summary tree))
+    (when-not (= js/document.activeElement ($ "sel")) (set! (.-value ($ "sel")) (if sel (pr-str sel) "")))
+    (set! (.-textContent ($ "sel-count")) (if sel (str (count ps) (if (= 1 (count ps)) " node" " nodes") " selected") ""))
+    (set! (.-textContent ($ "k")) (str k))
+    (set! (.-innerHTML ($ "hist"))
+          (if (seq hist)
+            (apply str (for [e hist] (str "<li>" (esc (:why e)) " <code>" (count (:ops e)) (if (= 1 (count (:ops e))) " edit" " edits") "</code></li>")))
+            "<li class='key'>Nothing yet: the tree as it was loaded.</li>"))
+    (render-cams! st)
+    (status!)))
+
+(add-watch state ::render (fn [_ _ o n] (when-not (identical? o n) (render!))))
+(add-watch times ::status (fn [_ _ _ _] (status!)))
+
+;; ── gestures ──
+
+;; a click on a node of the code or a note of a roll: its index path is the selection (again: nothing)
+(defn click-path! [e]
+  (when-let [el (.closest (.-target e) "[data-path]")]
+    (let [p (edn/read-string (.getAttribute el "data-path"))]
+      (select! (if (= p (:sel @state)) nil p)))))
+(.addEventListener ($ "code") "click" click-path!)
+(.addEventListener ($ "cams") "click"
+  (fn [e]
+    (let [t (.-target e)]
+      (if (= "remove" (.. t -dataset -k))
+        (let [id (js/parseInt (.. t -dataset -cam) 10)] (swap! state update :cams (fn [cs] (vec (remove #(= id (:id %)) cs)))))
+        (click-path! e)))))
+(.addEventListener ($ "cams") "change"
+  (fn [e]
+    (let [t (.-target e) id (js/parseInt (.. t -dataset -cam) 10) k (keyword (.. t -dataset -k)) v (.-value t)
+          v (case k :voice (when (seq v) (js/parseInt v 10)) (:from :to) (max 1 (js/parseInt v 10)) :lens (keyword v) v)]
+      (swap! state update :cams (fn [cs] (mapv (fn [c] (if (= id (:id c)) (assoc c k v) c)) cs))))))
+
+(defn add-cam! [kind]
+  (let [id (swap! next-cam inc)]
+    (swap! state update :cams conj (cond-> {:id id :kind kind :voice nil :from 1 :to 4} (= kind :score) (assoc :lens :open)))
+    id))
+(.addEventListener ($ "add-score") "click" (fn [_] (add-cam! :score)))
+(.addEventListener ($ "add-roll") "click" (fn [_] (add-cam! :roll)))
+
+;; the selection written as an optics path
+(defn set-sel-text! [text]
+  (let [text (str/trim text)]
+    (if (str/blank? text)
+      (do (.remove (.-classList ($ "sel")) "bad") (select! nil))
+      (let [p (try (edn/read-string text) (catch :default _ ::bad))]
+        (if (and (not= p ::bad) (seq (try (o/paths (:tree @state) p) (catch :default _ nil))))
+          (do (.remove (.-classList ($ "sel")) "bad") (select! p))
+          (.add (.-classList ($ "sel")) "bad"))))))
+(.addEventListener ($ "sel") "keydown" (fn [e] (when (= "Enter" (.-key e)) (set-sel-text! (.. e -target -value)))))
+
+;; the step's number: dragged (a semitone each 8 px), or ↑ ↓; let go or Enter keeps it, Esc discards it
+(defonce drag (atom nil))
+(let [k ($ "k")]
+  (.addEventListener k "pointerdown" (fn [e] (.preventDefault e) (.setPointerCapture k (.-pointerId e)) (reset! drag {:x (.-clientX e) :k0 (:k @state)})))
+  (.addEventListener k "pointermove" (fn [e] (when-let [{:keys [x k0]} @drag]
+                                               (let [v (+ k0 (js/Math.round (/ (- (.-clientX e) x) 8)))]
+                                                 (when (not= v (:k @state)) (preview! v))))))
+  (.addEventListener k "pointerup" (fn [_] (when @drag (reset! drag nil) (keep-step!))))
+  (.addEventListener k "keydown" (fn [e] (case (.-key e)
+                                           "ArrowUp" (do (.preventDefault e) (preview! (inc (:k @state))))
+                                           "ArrowDown" (do (.preventDefault e) (preview! (dec (:k @state))))
+                                           "Enter" (do (.preventDefault e) (keep-step!))
+                                           "Escape" (discard-step!)
+                                           nil))))
+
+(.addEventListener ($ "undo") "click" (fn [_] (undo!)))
+
+;; the tree edited as text: what changed becomes the edits of one event
+(defn open-editor! []
+  (set! (.-value ($ "source")) (mt/pp (:tree @state)))
+  (set! (.-hidden ($ "editor")) false) (set! (.-hidden ($ "code")) true))
+(defn close-editor! [] (set! (.-hidden ($ "editor")) true) (set! (.-hidden ($ "code")) false) (set! (.-textContent ($ "source-err")) ""))
+(defn apply-text! [text]
+  (let [t (try (mt/read-tree text) (catch :default e (set! (.-textContent ($ "source-err")) (.-message e)) nil))
+        errs (when t (mt/errors t))]
+    (cond (nil? t) false
+          (seq errs) (do (set! (.-textContent ($ "source-err")) (first errs)) false)
+          :else (do (write! (as-data t) "the text, edited") (close-editor!) true))))
+(.addEventListener ($ "edit") "click" (fn [_] (open-editor!)))
+(.addEventListener ($ "cancel") "click" (fn [_] (close-editor!)))
+(.addEventListener ($ "apply") "click" (fn [_] (apply-text! (.-value ($ "source")))))
+(.addEventListener ($ "source") "keydown" (fn [e] (when (and (= "Enter" (.-key e)) (or (.-ctrlKey e) (.-metaKey e))) (.preventDefault e) (apply-text! (.-value ($ "source"))))))
+
+;; ── for the tests ──
+(set! (.-kairoticPage js/window)
+      #js {:state (fn [] (clj->js (select-keys @state [:sel :k])))
+           :tree (fn [] (pr-str (:tree @state)))
+           :sel (fn [] (pr-str (:sel @state)))
+           :select (fn [s] (set-sel-text! s))
+           :preview (fn [k] (preview! k))
+           :keep (fn [] (keep-step!))
+           :discard (fn [] (discard-step!))
+           :undo (fn [] (undo!))
+           :hist (fn [] (clj->js (mapv (fn [e] {:why (:why e) :edits (count (:ops e))}) (:hist @state))))
+           :addCam (fn [k] (add-cam! (keyword k)))
+           :cams (fn [] (clj->js (:cams @state)))
+           :applyText (fn [t] (apply-text! t))
+           :pp (fn [] (mt/pp (:tree @state)))
+           :engraved (fn [] @engraved)
+           :times (fn [] (clj->js @times))})
+
+(render!)
+(set! (.-kairoticReady js/window) true)
+</script>

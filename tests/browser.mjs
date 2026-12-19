@@ -7,6 +7,7 @@ import { db } from "./db.mjs";
 import { editor } from "./editor.mjs";
 import { jam } from "./jam.mjs";
 import { corefns } from "./corefns.mjs";
+import { fnbox } from "./fnbox.mjs";
 import { feedback } from "./feedback.mjs";
 import { canvasmsg } from "./canvasmsg.mjs";
 import { views } from "./views.mjs";
@@ -20,6 +21,7 @@ import { helplayout } from "./helplayout.mjs";
 import { recipe } from "./recipe.mjs";
 import { numinput } from "./numinput.mjs";
 import { suggest } from "./suggest.mjs";
+import { argdrag } from "./argdrag.mjs";
 import { presets } from "./presets.mjs";
 import { present, presetsTutorial, oneTwoTreeTutorial, patternsTutorial } from "./present.mjs";
 import { audioin } from "./audioin.mjs";
@@ -53,6 +55,7 @@ import { io } from "./io.mjs";
 import { net } from "./net.mjs";
 import { learn } from "./learn.mjs";
 import { lines } from "./lines.mjs";
+import { timeline } from "./timeline.mjs";
 import { workfile } from "./workfile.mjs";
 
 const url = process.argv[2] || "http://localhost:8000/tests.html";
@@ -106,6 +109,7 @@ const appSuites = [
   ["editor", editor, "the editor tests ran"],
   ["jam", jam, "the jam tests ran"],
   ["corefns", corefns, "the function box tests ran"],
+  ["fnbox", fnbox, "the fn box tests ran"],
   ["feedback", feedback, "the feedback tests ran"],
   ["canvasmsg", canvasmsg, "the canvas message tests ran"],
   ["views", views, "the view tests ran"],
@@ -118,6 +122,7 @@ const appSuites = [
   ["recipe", recipe, "the recipe tests ran"],
   ["numinput", numinput, "the number input tests ran"],
   ["suggest", suggest, "the box suggestion tests ran"],
+  ["argdrag", argdrag, "the number drag tests ran"],
   ["presets", presets, "the presets tests ran"],
   ["present", present, "the present tests ran"],
   ["layout", layout, "the layout tests ran"],
@@ -132,6 +137,8 @@ const appSuites = [
   ["craft", craft, "the craft tests ran"],
   // opens a solo work and a room of its own, then a local one again
   ["lines", lines, "the lines tests ran"],
+  // makes lines of its own in the local work, and archives them
+  ["timeline", timeline, "the timeline tests ran"],
   // opens the solo work a file makes, deletes it, then a local one again
   ["workfile", workfile, "the work file tests ran"],
   // opens other works, then a local one again

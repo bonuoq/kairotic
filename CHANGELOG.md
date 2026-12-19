@@ -9,6 +9,107 @@
   organ's swell pedal and a key below C2) or an exercise's `:gestures`; the computer's Esc and ⌫ always. A note taken
   as a gesture is not heard as played, and the page lists the gestures. A phase left early now stops its metronome.
 
+- **One ghost for every preview (#650).** What a box would be, seen and heard before it is written, is one thing
+  in the app: `(preview! {:texts {:b3 "osc~ 230"} :sources {:b4 "(fn …)"} :data {:b2 tree} :why "…"})` shows it
+  without touching the history, `(keep! :b3)` writes it as one event, as the box's own gestures would (`(keep!)`:
+  every ghost), and `(discard! :b3)` forgets it; `(preview)` says what it is and why. `keep!` is the one that
+  already kept what a canvas, freqt or score shows: a box with a ghost keeps its ghost. Dragging a number (in a
+  box, its inspector, the Live view) is a ghost kept when it is let go; a new text forgets what the box held while
+  it sounded, a new source keeps its state.
+- **A script's function is written as code, not as a string (#650). Behaviour change, decided by Llorenç:** the
+  Code tab writes `(code :b3 (fn [m] …))` and Live code takes `[:script (fn [m] …)]`, comments and line breaks kept
+  (the box still keeps its source as text; a string is still read). So its numbers are ⌥+dragged like any other,
+  in the Live view and in the code window `{ }` of the box, which now has ⌥+drag too: the box sounds with the code
+  while it moves, and it is applied when let go. Faust code stays a string. Works keep their scripts as they were:
+  they are written as code the next time they are shown.
+- **`fn`: one Clojure expression as a step (#650, #12).** A code box whose source is a function
+  (`#(mt/transpose 2 %)`, `(fn [t cell] …)`, `:pitch`): what comes in on the left goes out as `(f value)`, with
+  what came last on the other inlets (`fn 2`) as the next arguments, and a bang sends it again. The value it gives
+  is shown under its code, as natto.dev shows a pane's. Changing its code redoes it at once: the tree above it is
+  sent to it again, with ▶ off too. Unlike the `clojure.core` boxes, it evaluates code, so in a shared room it
+  waits for `(trust-scripts true)`, as a `script` does.
+
+- **Study 87 · synth: the inside of a `faust~ @name` box, first step (#115, #650).** Its patch of Faust's elements,
+  its code and its sound in three linked views: a box selected marks its definition in the code and draws what
+  leaves it (rendered offline from the patch cut there), and the cursor in a definition selects its box. A number
+  dragged with ⌥, in a box or in the code, sounds as it moves through a hidden slider compiled once, and is written
+  on letting go (one edit, one compile); ⌥ held marks what can be dragged; ⌥+click on a wire puts a probe with its
+  wave on it. Moving a box changes only the layout comment and compiles nothing. Studies only: the app's
+  `faust~ @name` comes later.
+
+- **Study 88 · studio: one tree, many cameras (#117, #380, #650).** The first study of the composition studio a
+  `tree @name` opens. The tree is the data, shown as its code; a score (through a lens) or a roll is a camera that
+  frames voices and bars of it and holds no music. A selection is a path in the tree, marked in every view at once; a
+  step on it (`mt transpose k`) is drawn as a ghost while k is dragged and kept as one event, with its why, when let
+  go. Engravings are timed (about 30 ms for two voices, four bars).
+
+- **Everything that holds a patch is a line with a name (#650, #117).** `patch` written in the field where boxes
+  are written, or `(box "patch")` / `(text! :bN "patch")` written by hand in the REPL, becomes `patch @p1` (`@p2`… when taken), an embedded patch with a line of its own, whose name can be
+  changed like any line's (`rename-line`). Duplicating a `class @name` box makes `@name-2` (`-3`…): a new line with
+  a copy of the history of the one it used, so the two can part from there. The work's code (a box written with its
+  id, `(box :b3 "patch" …)`, as the Code tab, links and releases write it), live code, a lesson, Perform and the
+  scratch patch still make a plain embedded patch. **A work from before brought into the new base** (Archive →
+  *Bring into the new base*) has each of its embedded patches turned into a line `@pN` once, with the history it
+  had inside its box, the patches inside those too; the Archive itself is left as it was. `(name-embedded!)` does
+  the same for the work open.
+
+- **One way down and up the levels (#650, #117). Behaviour change, decided by Llorenç:** a double-click on any box
+  now opens its text to change its class, a `patch`, `patch @name`, `tree @name` or `agent` box too; it no longer
+  opens what the box holds. What a box holds is entered instead by the **@name of the box, drawn as a link** (a
+  click on it opens its line in its tab), or by **⌘/Ctrl+↓** with the box selected (an embedded patch, an agent's
+  content, any `class @name`). **Esc** (once nothing is selected) **or ⌘/Ctrl+↑** goes back up: out of an embedded
+  patch, or back to the line the @name was entered from, with that box selected. The crumbs above the patch show
+  the way down through lines too, each a button back. New commands: `(enter-line :bN)`, `(back-line)`.
+
+- **⌥+drag on a number of the Live view (#650).** The numbers of the Live code are marked while ⌥ is held, and
+  dragging one changes it in the code by its last decimal (⇧: one more decimal). While it moves, its form is
+  evaluated as a preview: the boxes whose text it rewrites already sound with it, nothing is written to the
+  history nor printed in the REPL; letting go evaluates the form as ⇧+Enter does, one event. A form that would
+  make or take away boxes is only applied when it is let go. ⌥+drag elsewhere in the editor still selects a
+  rectangle. The code editor's bundle gains `onNumber` for this (numbers found by the syntax tree, never in a
+  string or a comment).
+
+- **One rule for every box written with @name: `patch @name`, and now `tree @name` (#117).** A box whose class can
+  use a line (its definition has `:line`) written `class @name` uses the line called name, and makes it when the
+  work has none — **changed:** `patch @name` with no such line used to fail; now it makes the line, empty. A
+  `tree @name` begins its line with the tree between an inlet and its two outlets; a box that already held
+  something (an embedded `patch`, a `tree`) and is rewritten with `@name` takes it into the new line, with its
+  history, as `extract-line` does. Such a box is a `patch @name` in everything but its text: its ports are the
+  line's, a double-click opens the line in its tab, and outside it shows only the boxes presented inside it. This
+  is where a tree gets a composition studio of its own; `faust~ @name` will follow the same rule.
+
+- **⌘/Ctrl+drag from an outlet, let go on the paper: the field of a new box, already wired.** The field where
+  boxes are written opens there, with its menu of classes; the box written is connected from that outlet to its
+  first inlet (an idea of natto.dev). Esc leaves no box. A plain drag let go on the paper still makes nothing. The
+  field is ready to also offer the futuribles of Study 84 once they can be read from the patch (#172).
+
+- **One `soft.mjs`, `@kairotic/rules`' (#353).** How every engine weighs its decisions lived twice, byte for byte, in
+  `@kairotic/cac` and `@kairotic/rules`. Now there is one copy, in rules: cac's kernels (`counterpoint.mjs`,
+  `partimento.mjs`) load it from beside them, from npm at the pinned version (`@kairotic/rules@0.44.0`), the page's
+  own copy or the repository. `@kairotic/cac` 0.18.0 no longer ships `dist/soft.mjs`: whoever loaded it from there
+  loads `npm:@kairotic/rules@0.44.0/dist/soft.mjs` instead (the same file). The studies keep their own copies.
+
+- **The numbers of a box can be dragged, and it sounds while they move (#650).** In the inspector (⌘/Ctrl+click)
+  each number has its name (from the usage of its class, or its declared argument): dragging the name right or
+  left raises or lowers it by its last decimal (⇧: one more decimal), and ⌥ drags its field too. On the patch,
+  ⌥+drag on a number written in a box does the same without opening anything. While it moves, the box already has
+  the new value (a preview the history does not keep); releasing writes it, one event. Holding ⌥ marks every
+  number that can be dragged, on the boxes and in the inspector. In presentation ⌥+drag still moves a box, and
+  inside a canvas or a score ⌥ keeps its meaning (freehand, out of the measures).
+
+- **The `timeline` box: the lines of a work as tracks, in the app (#172, Study 86).** Each `patch @name` box
+  beside it is a track; its keys (`(key! :b5 :b1 4 ["s1" 7])`, its data) say from which point of its history each
+  line plays at each step. `:play`, `:stop`, `:reset`, a step on either inlet, `[:loop a b]`, `[:rate r]` and a
+  transport's `[:sync t0 bpm]`. Playing moves the lines outside the history (their boxes show ▸); `:keep` writes
+  where they stand as their pins, one event (`(pin-refs {…})`); `:release` and ■ give them back. The `sequence`
+  box of Study 86 is this box's first sketch.
+
+- **A double-click on a box opens it again in the field where boxes are written, with the menu of classes.** It
+  was meant to, but the first click redraws the box and the browser's double-click never reached it. Now the second
+  press opens the field with the box's text selected and the menu already showing what its class takes; typing
+  replaces it, with the same suggestions as for a new box, and Enter changes that box. Action boxes (bang, msg),
+  number boxes and knobs keep what a double-click does on them (the grip of an action box opens its text).
+
 - **Study 86: the lines of a work as the tracks of a sequencer (#117, #172).** Each `patch @name` box of a host
   patch is a track whose height is its line's history (snapshots as levels, branches where they leave); a sequence,
   EDN kept by a `sequence` box, keyframes where each track's pin stands over time. Playing writes nothing; a pin

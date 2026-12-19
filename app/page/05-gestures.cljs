@@ -50,13 +50,18 @@
       (set! (.-className out) (str "edit-out" (when (and last-el (= "err" (.-className last-el))) " err")))
       (set! (.-textContent out) (if last-el (.-textContent last-el) "")))))
 
+(declare auto-ref-text)
+
 (defn open-editor!
   "The field to write a box (a new one at x y, or the text of box id). What starts with ( is a line of the REPL
    instead (issue #163): Enter evaluates it, shows what it gave under the field and leaves it open for the next
    one (↑ ↓ go through the REPL's history); Esc, or Enter on an empty line, closes it. While the class is being
    written, a menu (#box-suggest) offers the classes that match: ↑ ↓ choose, Tab or Enter take one, a click too.
-   Its ? (or F1, Ctrl/⌘ + ?, in the field) opens the help of the class chosen or written, the field still open."
-  [{:keys [id x y text]}]
+   Its ? (or F1, Ctrl/⌘ + ?, in the field) opens the help of the class chosen or written, the field still open.
+   A double-click on a box opens it with the box's text, selected, and the menu already shown: typing replaces
+   the class, with the same suggestions as for a new box. `from` [box outlet] (⌘/Ctrl+drag from an outlet, let go
+   on the paper): the new box is wired from that outlet to its first inlet."
+  [{:keys [id x y text from]}]
   (when-let [old ($ "box-edit")] (.remove old))
   (when-let [old ($ "box-edit-out")] (.remove old))
   (when-let [old ($ "box-suggest")] (.remove old))
@@ -76,7 +81,8 @@
         run! (fn [code] (reset! hidx nil) (repl-line-run! code out))
         finish (fn [commit?]
                  (when-not @done
-                   (let [v (str/trim (.-value inp))]
+                   ;; a bare `patch` written gets a line of its own, @p1… (#650); the same text left as it was, nothing
+                   (let [raw (str/trim (.-value inp)) v (if (= raw (str/trim (str text))) raw (auto-ref-text raw))]
                      (cond
                        (and @repl? commit? (seq v)) (do (run! v) (set! (.-value inp) "") (.focus inp))
                        @repl? (close!)
@@ -95,6 +101,10 @@
                                     (when (= "agent" (klass v)) (js/setTimeout (fn [] (gesture! (str "(ask-agent " id ")"))) 0)))
                              :else (let [nid (next-id)]
                                      (gesture! (str "(box " (pr-str v) " " (js/Math.round x) " " (js/Math.round y) ")"))
+                                     ;; opened from an outlet (⌘/Ctrl+drag): the new box gets its wire, to its first inlet
+                                     (when-let [[a o] from]
+                                       (when (get-in (current) [:boxes nid])
+                                         (try (gesture! (str "(connect " a " " o " " nid " 0)")) (catch :default _ nil))))
                                      (when (= "agent" (klass v)) (js/setTimeout (fn [] (gesture! (str "(ask-agent " nid ")"))) 0))))))))))
         recall! (fn [dir]
                   (let [h (:hist @ui) n (count h)]
@@ -169,6 +179,7 @@
     (set! (.-id out) "box-edit-out")
     (set! (.-className out) "edit-out")
     (set-repl! (and (nil? id) (str/starts-with? (str text) "(")))
+    (when-let [[a o] from] (set! (.-placeholder inp) (str "a box wired from " (name a) " · out " o " · Esc: none")))
     (let [[px py] (wrap-px x (- y 4))]
       (set! (.. inp -style -left) (str px "px"))
       (set! (.. inp -style -top) (str py "px"))
@@ -180,6 +191,8 @@
     (.appendChild ($ "canvas-wrap") out)
     (.appendChild ($ "canvas-wrap") menu)
     (.focus inp)
+    ;; the text of a box: what its class takes, or the classes like it, at once
+    (when (and id (seq text)) (suggest!))
     (if @repl?
       (let [n (count (.-value inp))] (.setSelectionRange inp n n))
       (.select inp))
@@ -488,6 +501,91 @@
     (when-not was-on (transport-info!) (js/requestAnimationFrame (fn [_] (live!))))
     (render-overlay!)))
 
+;; ───── dragging a number of a box (#650, Bret Victor's scrubbable numbers) ─────
+;; In its inspector (by the name of the number, or ⌥ on its field) or with ⌥ on the number written in the box:
+;; dragging to the right raises it, to the left lowers it, by its last decimal (⇧: one more decimal). While it
+;; is dragged the box sounds with the new value (a ghost, preview!); releasing keeps it, one event.
+
+(defn decimals [s] (let [i (.indexOf s ".")] (if (neg? i) 0 (- (count s) i 1))))
+
+(defn dragged-number
+  "The number written as s, moved dx pixels: a step of its last decimal every 4 pixels (fine: one more decimal)."
+  [s dx fine?]
+  (let [d (+ (decimals s) (if fine? 1 0))
+        v (+ (js/parseFloat s) (* (js/Math.round (/ dx 4)) (js/Math.pow 10 (- d))))]
+    (.toFixed v d)))
+
+(defn arg-drag-text
+  "The text of the box with the dragged number written as s."
+  [{:keys [text0 what d]} s]
+  (case (first what)
+    :tok (let [{:keys [start end]} (get (number-spans text0) (second what))]
+           (if start (str (subs text0 0 start) s (subs text0 end)) text0))
+    :arg (comp/args-text d (klass text0) (assoc (comp/args-for d text0) (second what) (js/parseFloat s)))))
+
+(defn start-arg-drag!
+  "Starts dragging a number of box id: what is [:tok i] (the i-th number of its text) or [:arg a] (a declared
+   argument); field, if any, shows the value while it moves."
+  [e id what field]
+  (when-let [b (get-in (current) [:boxes id])]
+    (let [d (box-def b)
+          s0 (case (first what)
+               :tok (:s (get (number-spans (:text b)) (second what)))
+               :arg (let [v (get (comp/args-for d (:text b)) (second what))] (when (number? v) (cv/fmt v))))]
+      (when s0
+        (when field (.blur field))
+        (swap! ui assoc :argdrag {:id id :path (cmd-path) :text0 (:text b) :what what :d d :s0 s0
+                                  :x0 (.-clientX e) :field field :text (:text b)})))))
+
+(defn move-arg-drag! [e]
+  (when-let [{:keys [id path s0 x0 field text] :as st} (:argdrag @ui)]
+    (let [s (dragged-number s0 (- (.-clientX e) x0) (.-shiftKey e))
+          t (arg-drag-text st s)]
+      (when field (set! (.-value field) s))
+      (when (not= t text)
+        (swap! ui assoc-in [:argdrag :text] t)
+        (preview! {:path path :texts {id t} :why (str "a number of " id ", dragged")})))))
+
+(defn end-arg-drag! []
+  (when-let [{:keys [id text0 text]} (:argdrag @ui)]
+    (swap! ui assoc :argdrag nil)
+    (if (not= text text0)
+      (gesture! (str "(keep! " id ")"))
+      (discard! id))
+    (render-inspector!)))
+
+;; ⌥ held (and not in presentation): the numbers that can be dragged are marked, on the boxes and in the inspector
+(defn alt-held! [on] (.toggle (.-classList js/document.body) "alt-held" (boolean (and on (not @pres-mode)))))
+(.addEventListener js/window "keydown" (fn [e] (when (= (.-key e) "Alt") (alt-held! true))))
+(.addEventListener js/window "keyup" (fn [e] (when (= (.-key e) "Alt") (alt-held! false))))
+(.addEventListener js/window "blur" (fn [_] (alt-held! false)))
+(.addEventListener js/window "pointermove" (fn [e] (alt-held! (.-altKey e)) (when (:argdrag @ui) (move-arg-drag! e))))
+(.addEventListener js/window "pointerup" (fn [_] (when (:argdrag @ui) (end-arg-drag!))))
+
+(defn char-under
+  "The index of the character of the box's text under the pointer (its text written whole), or nil."
+  [e b]
+  (when-let [t (some (fn [t] (when (= (.-textContent t) (str (:text b))) t))
+                     (some-> (.-target e) (.closest ".box") (.querySelectorAll "text") array-seq))]
+    (let [m (.getScreenCTM t)
+          pt (when m (.matrixTransform (js/DOMPoint. (.-clientX e) (.-clientY e)) (.inverse m)))
+          i (when pt (.getCharNumAtPosition t pt))]
+      (when (and i (not (neg? i))) i))))
+
+(defn number-under
+  "The index of the number written in the box's text under the pointer (⌥+drag on a box), or nil."
+  [e b]
+  (when-let [i (char-under e b)]
+    (some (fn [[k {:keys [start end]}]] (when (<= start i (dec end)) k))
+          (map-indexed vector (number-spans (:text b))))))
+
+(defn ref-under?
+  "Is the pointer on the @name of a `class @name` box (its link)?"
+  [e b]
+  (when-let [i (char-under e b)]
+    (let [t (str (:text b)) a (.indexOf t "@")]
+      (and (>= a 0) (<= a i) (let [z (.indexOf t " " a)] (< i (if (neg? z) (count t) z)))))))
+
 (defn send-flat-quiet! [f v]
   (let [was-on (eng/running?)]
     (inject-local! f 0 v)
@@ -655,7 +753,7 @@
 (defn inspect-box!
   "⌘/Ctrl+click on a box: selects it, opens its inspector, and it can be moved."
   [id b x y]
-  (swap! ui assoc :sel [:box id] :insp id :nsel nil :tsel nil
+  (swap! ui assoc :sel [:box id] :insp id :nsel nil :tsel nil :last-box-click nil
          :drag {:id id :dx (- x (:x b)) :dy (- y (:y b)) :x (:x b) :y (:y b) :moved false}))
 
 (defn shift-pick
@@ -893,7 +991,8 @@
         out
         (do (.preventDefault e)
             (.add (.-classList svg) "wiring")
-            (swap! ui assoc :wire {:from (first out) :out (second out) :x x :y y}))
+            ;; with ⌘/Ctrl: let go on the paper and a field writes the box it goes to (an idea of natto.dev)
+            (swap! ui assoc :wire {:from (first out) :out (second out) :x x :y y :ask mod?}))
 
         ;; the corner of a canvas, freqt or score: drag to resize it (issue #40)
         (closest e ".resize-corner")
@@ -956,7 +1055,7 @@
           (when b
             (.preventDefault e)
             (swap! ui (fn [u] (assoc u :nsel nil :sel (when-not (= (:sel u) [:box id]) (:sel u)))))
-            (let [num-box? (= "number" (klass (:text b)))
+            (let [num-box? (= "number" (box-class (:text b)))
                   ctl? (fn? (:gesture (box-def b)))
                   cval (when (and ctl? (not num-box?)) (ctl-number (fid id) b))
                   ;; a double-click on a number box, or on a control whose gesture gives numbers:
@@ -1036,26 +1135,38 @@
               :score (score-click! e id b x y)
               nil)))
 
+        ;; ⌥+drag on a number written in a box: the number changes, the box sounds with it (#650)
+        (and (.-altKey e) (not (locked?)) (closest e ".box")
+             (some? (number-under e (get-in (current) [:boxes (keyword (.. (closest e ".box") -dataset -box))]))))
+        (let [id (keyword (.. (closest e ".box") -dataset -box))]
+          (.preventDefault e)
+          (swap! ui assoc :drag nil)
+          (start-arg-drag! e id [:tok (number-under e (get-in (current) [:boxes id]))] nil))
+
         (closest e ".box")
         (let [el (closest e ".box") id (keyword (.. el -dataset -box)) b (some-> (get-in (current) [:boxes id]) view-box)]
           (when b
             ;; the first click redraws the box, so a double click on a patch box is detected here
             (let [now (js/Date.now) [lid lt] (:last-box-click @ui) again? (and (= lid id) (< (- now lt) 450))]
               (cond
-                ;; a patch @name: its line, in its tab (#117)
-                (and again? (line-ref? b) (not (.-altKey e)))
+                ;; the @name of a box is a link: a click enters its line (#117, #650); Esc comes back
+                (and (not again?) (not (locked?)) (not (.-shiftKey e)) (not (.-altKey e)) (line-ref? b) (ref-under? e b))
                 (do (.preventDefault e)
                     (swap! ui assoc :last-box-click nil :drag nil)
-                    (js/setTimeout (fn [] (gesture! (str "(open-ref " id ")"))) 0))
-                (and again? (embedded? b) (not (.-altKey e)))
-                (do (.preventDefault e)
-                    (swap! ui assoc :last-box-click nil :drag nil)
-                    (js/setTimeout (fn [] (gesture! (str "(enter " id ")"))) 0))
+                    (js/setTimeout (fn [] (gesture! (str "(enter-line " id ")"))) 0))
                 ;; a double-click on the right of the header of a box with data opens it as text
                 (and again? (data-header? id b x y))
                 (do (.preventDefault e)
                     (swap! ui assoc :last-box-click nil :drag nil)
                     (js/setTimeout (fn [] (open-code-editor! id)) 0))
+                ;; any other box, a patch or a `class @name` too: its text in the field where a box is written, with
+                ;; the menu of classes, to change it or write another class in its place (the browser's dblclick does
+                ;; not reach it); what a box holds is entered by its @name, or ⌘/Ctrl+↓
+                (and again? (not (locked?)) (not (.-shiftKey e)))
+                (do (.preventDefault e)
+                    (swap! ui assoc :last-box-click nil :drag nil :box-opened now)
+                    (let [{:keys [x y text]} (get-in (current) [:boxes id])]
+                      (js/setTimeout (fn [] (open-editor! {:id id :x x :y y :text text})) 0)))
                 :else (pick-box! id b x y {:last-box-click [id now]})))))
 
         (closest e ".wire-hit")
@@ -1227,11 +1338,15 @@
       (let [[to in] (when e (drop-target e wire))]
         (.remove (.-classList svg) "wiring")
         (swap! ui assoc :wire nil :hover-in nil)
+        ;; ⌘/Ctrl+drag from an outlet let go where there is no inlet: the field of a new box, wired from it
+        (when (and (not to) (:ask wire) e (not (closest e ".box")))
+          (let [[x y] (pt e)]
+            (js/setTimeout (fn [] (open-editor! {:x x :y y :from [(:from wire) (:out wire)]})) 0)))
         (when to
           (gesture! (str "(connect " (:from wire) " " (:out wire) " " to " " in ")"))
           ;; a tree into a freqt shown as a score: the edits made on the score come back to the tree (a dashed line)
           (let [p (current) from (:from wire)]
-            (when (and (= "tree" (klass (get-in p [:boxes from :text]))) (= "freqt" (klass (get-in p [:boxes to :text])))
+            (when (and (= "tree" (box-class (get-in p [:boxes from :text]))) (= "freqt" (klass (get-in p [:boxes to :text])))
                        (= :score (display-of (get-in p [:boxes to])))
                        (zero? in)
                        (not (some (fn [[a o b]] (and (= a to) (= o 2) (= b from))) (:lines p))))
@@ -1247,6 +1362,8 @@
       (cond
         ;; in presentation no box is written or created
         (locked?) nil
+        ;; the second press of the double-click has already opened the field (on a box, above)
+        (< (- (js/Date.now) (or (:box-opened @ui) 0)) 1000) nil
         (closest e ".resize-corner") nil
         (closest e ".code-area") nil
         (or (closest e ".param") (closest e ".pval-hit") (closest e ".pres-area")
@@ -1256,7 +1373,7 @@
         (closest e ".box")
         (let [el (closest e ".box") id (keyword (.. el -dataset -box)) b (get-in (current) [:boxes id])]
           (when b
-            (if (or (and (or (embedded? b) (line-ref? b)) (not (.-altKey e))) (data-header? id (view-box b) x y))
+            (if (data-header? id (view-box b) x y)
               nil
               (open-editor! {:id id :x (:x b) :y (:y b) :text (:text b)}))))
         :else (open-editor! {:x x :y y})))))
@@ -1322,6 +1439,14 @@
               (gesture! (str "(disconnect " (str/join " " v) ")"))))
           (and (= k "Escape") (or (:sel @ui) (:insp @ui)))
           (swap! ui assoc :sel nil :insp nil)
+          ;; down and up the levels: ⌘/Ctrl+↓ enters the box selected, ⌘/Ctrl+↑ or Esc goes back up (#650)
+          (and mod? (= k "ArrowDown") (= :box (first (:sel @ui))))
+          (let [id (second (:sel @ui)) b (get-in (current) [:boxes id])]
+            (when (or (line-ref? b) (embedded? b))
+              (.preventDefault e)
+              (gesture! (str "(enter-line " id ")"))))
+          (and (or (and mod? (= k "ArrowUp")) (= k "Escape")) (or (seq @view-path) (seq (live-trail))))
+          (do (.preventDefault e) (gesture! "(back-line)"))
           ;; ⌘/Ctrl+A: every box on screen
           ;; (in presentation it selects nothing, and the browser does not select the page either)
           (and mod? (= (str/lower-case k) "a") (.-hidden ($ "manager")))

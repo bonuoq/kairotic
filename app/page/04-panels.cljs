@@ -76,7 +76,7 @@
   "Whether the work (at its top level or the sub-patch on screen) already carries package `pkg`."
   [pkg]
   (let [needle (str ":package " (pr-str pkg))]
-    (some (fn [p] (some (fn [[_ b]] (and (= "component" (klass (:text b)))
+    (some (fn [p] (some (fn [[_ b]] (and (= "component" (box-class (:text b)))
                                           (str/includes? (str (get-in b [:data :source])) needle)))
                         (:boxes p)))
           [(current) (root-patch)])))
@@ -120,7 +120,7 @@
   "Saves the definition of a component box to the shared library of this space (a new version)."
   [id]
   (let [b (need-box id)]
-    (when-not (= "component" (klass (:text b))) (fail (str id " is not a component box")))
+    (when-not (= "component" (box-class (:text b))) (fail (str id " is not a component box")))
     (let [source (str (get-in b [:data :source])) r (cbox/compiled "component" source)]
       (when-not (= :ok (:status r)) (fail "The definition does not compile yet: fix it before publishing it"))
       (when-not (and @dbref (:writable @hist)) (fail "No shared library available (you need to be signed in and able to write)"))
