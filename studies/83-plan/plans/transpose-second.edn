@@ -3,7 +3,8 @@
 ;; branches on how it went. Read; play it as written; play it a major 2nd up — and if that went badly (the rubric's
 ;; total under 0.6), once more, more slowly. The phases' own data (what they show, the tempo, the transposition) stay
 ;; in their states. Study 81's exercise now carries the branch itself (a phase's :id and :on), and a test checks that
-;; plan.mjs's fromExercise of it is this plan exactly.
+;; plan.mjs's fromExercise of it is this plan exactly. Every phase can also be taken again from its start by a gesture
+;; on the instrument (:user/again, Study 81's gestures).
 {:plan/id :transpose/second-up
  :initial :read
  :sources {:exercise :transpose/second-up}
@@ -13,13 +14,17 @@
  :states
  {:read     {:phase :read :show :score :seconds 30 :ask [:key :meter]
              :flows {:read {:seconds 30 :from 30 :to 0}}            ; the reading's time: a finite flow, 30 → 0 s
-             :on [{:when {:event :flow/end :flow :read} :to :play}]}
+             :on [{:when {:event :flow/end :flow :read} :to :play}
+                  {:id :user-again :when {:event :user/again} :to :read :why "again, from the instrument"}]}
   :play     {:phase :play :show :score :tempo 60 :count-in 4 :run [:rubric]
-             :on [{:when {:event :rubric/judged} :to :play-2}]}
+             :on [{:when {:event :rubric/judged} :to :play-2}
+                  {:id :user-again :when {:event :user/again} :to :play :why "again, from the instrument"}]}
   :play-2   {:phase :play :show :substitute :tempo 54 :count-in 4 :transpose "M2" :run [:rubric]
              :on [{:id :again :when {:event :rubric/judged :total [:< 0.6]} :to :again
                    :why "the transposition went badly: once more, slower, before going on"}
-                  {:when {:event :rubric/judged} :to :done}]}
+                  {:when {:event :rubric/judged} :to :done}
+                  {:id :user-again :when {:event :user/again} :to :play-2 :why "again, from the instrument"}]}
   :again    {:phase :play :show :substitute :tempo 46 :count-in 4 :transpose "M2" :run [:rubric]
-             :on [{:when {:event :rubric/judged} :to :done}]}
+             :on [{:when {:event :rubric/judged} :to :done}
+                  {:id :user-again :when {:event :user/again} :to :again :why "again, from the instrument"}]}
   :done     {:final true}}}
