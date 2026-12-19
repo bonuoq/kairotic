@@ -1,0 +1,87 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 87 · synth · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../index.html" style="width:1480px;height:1200px;border:0"></iframe>
+<script type="module">
+// The study's page in a frame: a box selected marks its definition in the code and draws what leaves it; the cursor
+// in the code selects the box it defines; moving a box rewrites the layout and compiles nothing; a probe on a wire
+// draws its wave there; with ⌥ held the numbers are marked in both views; a box's number ⌥-dragged sounds as it
+// moves through the hidden slider (no compile while dragging) and is written on letting go, one compile; a number
+// Faust needs as a constant, dragged in the code, falls back to compiling as it moves.
+const results = [], errors = [];
+const is = (what, ok) => results.push([what, !!ok]);
+const frame = document.getElementById("page");
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+const w = frame.contentWindow, d = frame.contentDocument;
+w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+const wait = async (ok, ms = 60000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 50)); } return false; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const fire = (el, type, cx, cy, extra = {}) => el.dispatchEvent(new w.PointerEvent(type, { bubbles: true, clientX: cx, clientY: cy, pointerId: 1, ...extra }));
+const mid = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+try {
+  is("the page opens the first example and compiles it", await wait(() => w.kairoticReady && w.kairoticPage.compiled()));
+  const P = w.kairoticPage, svg = d.getElementById("svg");
+  const names = P.graph().boxes.map((b) => b.name).join(",");
+  is(`the filtered noise as boxes (${names})`, d.querySelectorAll("#svg g.b").length === P.graph().boxes.length && names.includes("lowpass"));
+  const c1 = P.compiles();
+
+  // linked views: box → code and sound
+  await P.select("lowpass");
+  is("selecting lowpass marks its definition in the code", (w.kairoticMarked || "").startsWith("lowpass = (noise : fi.lowpass(2, cutoff));") && d.querySelectorAll("#marks mark").length === 1);
+  is("…and draws what leaves it (its wave and its spectrum)", d.querySelector("#selwave path.w") && d.querySelector("#selspec path.s") && d.getElementById("sel-name").textContent === "lowpass");
+  // code → box
+  const at = P.code().indexOf("  noise = ") + 4;
+  is("the cursor in noise's definition selects the noise box", P.cursor(at) === "noise" && d.querySelector("#svg g.b.sel").dataset.id === String(P.graph().boxes.find((b) => b.name === "noise").id));
+  // moving a box: the layout changes, nothing is compiled
+  const before = P.code();
+  P.moveBox("noise", 30, 0);
+  await sleep(500);
+  is("moving a box rewrites the layout comment and compiles nothing", P.code() !== before && P.compiles() === c1);
+
+  // a probe on a wire
+  const lp = P.graph().boxes.find((b) => b.name === "lowpass"), wire = P.graph().wires.find((x) => x.from[0] === lp.id);
+  P.probe(wire);
+  is("⌥+click a wire: a probe with the wave of what goes along it", await wait(() => P.probes().get(wire.from.join(":")).y && d.querySelector("#svg g.probe path")));
+
+  // ⌥ held
+  P.setAlt(true);
+  is("⌥ held marks the numbers that can be dragged in the code (2 and 0.3, not the slider's) and in the boxes",
+     d.querySelectorAll("#marks .num").length === 2 && d.querySelectorAll("#svg rect.numhit").length >= 2 && d.getElementById("codebox").classList.contains("alt"));
+
+  // a box's number dragged while it plays: live through the hidden slider
+  await P.start();
+  await wait(() => d.getElementById("play").textContent.includes("Stop"));
+  const mul = P.graph().boxes.find((b) => b.type === "*" && typeof b.args[0] === "number");
+  const hit = d.querySelector(`#svg g.b[data-id="${mul.id}"] rect.numhit`);
+  const [x0, y0] = mid(hit), c2 = P.compiles();
+  fire(svg, "pointerdown", x0, y0, { altKey: true });
+  is("…dragged: the hidden slider is compiled and plays", await wait(() => d.querySelector(".drag-tip") && d.querySelector(".drag-tip").textContent.includes("live"), 20000));
+  for (let k = 1; k <= 12; k++) { fire(w, "pointermove", x0 + k * 10, y0); await sleep(20); }
+  is(`…moved 120 px: 0.3 → ${w.kairoticDrag && w.kairoticDrag.value} live, the box showing it, nothing compiled meanwhile`,
+     w.kairoticDrag.live && Math.abs(w.kairoticDrag.value - 0.6) < 1e-9 && d.querySelector(`#svg g.b[data-id="${mul.id}"] text`).textContent === "* 0.6" && P.compiles() === c2);
+  fire(w, "pointerup", x0 + 120, y0);
+  is("…let go: the code says * 0.6, compiled once", await wait(() => P.code().includes("* 0.6)") && P.compiles() === c2 + 1, 20000));
+
+  // a constant (the filter's order) dragged in the code: compiled as it moves
+  P.setAlt(true);
+  const two = [...d.querySelectorAll("#marks .num")].find((s) => P.code().slice(+s.dataset.at).startsWith("2,"));
+  const [x1, y1] = mid(two);
+  fire(two, "pointerdown", x1, y1, { altKey: true });
+  await sleep(1500);
+  fire(w, "pointermove", x1 + 8, y1);
+  is("a filter's order dragged in the code: not a slider, so it compiles as it moves", await wait(() => w.kairoticDrag.fallback && w.kairoticDrag.value === 3, 20000));
+  fire(w, "pointerup", x1 + 8, y1);
+  is("…let go: fi.lowpass(3, … in the code and in the patch", await wait(() => P.code().includes("fi.lowpass(3,") && P.graph().boxes.some((b) => b.type === "fi.lowpass" && b.args[0] === 3), 20000));
+  P.setAlt(false); P.stop();
+  window.kairoticNotes = [`compile of the example: ${Math.round(P.compileMs())} ms`];
+} catch (e) {
+  is("error: " + (e.message || e), false);
+}
+for (const e of errors) is("no error on the page: " + e, false);
+const bad = results.filter((x) => !x[1]);
+window.kairoticResults = { total: results.length, failed: bad.map((x) => x[0]) };
+document.getElementById("out").textContent = `${results.length - bad.length} / ${results.length} passed\n\n` +
+  results.map(([what, ok]) => (ok ? "  ok   " : "  FAIL ") + what).join("\n");
+</script>

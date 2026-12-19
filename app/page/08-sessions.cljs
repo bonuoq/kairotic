@@ -195,6 +195,15 @@
 
 (defn plain [o] (js/JSON.parse (js/JSON.stringify o)))
 
+(declare name-embedded!)
+(defn- when-opened!
+  "Runs f once work id is open with its history read (and its lines named), or gives up after 30 s."
+  [id f]
+  (let [t0 (js/Date.now)]
+    ((fn tick []
+       (cond (and (= id (:id @work)) (:loaded @hist)) (js/setTimeout f 800)
+             (< (- (js/Date.now) t0) 30000) (js/setTimeout tick 200))))))
+
 (defn copy-work!
   "Copies a work with all its history into a new work (from room to solo or the other way round, or from the
    archive into this base)."
@@ -218,7 +227,10 @@
                  (reduce (fn [p d] (.then p (fn [_] (.set (.doc db (str (coll-for to-kind) "/" id "/lines/" (.-id d))) (plain (.data d))))))
                          (js/Promise.resolve nil)
                          (filter (fn [d] (.-exists d)) (array-seq (.-docs snap))))))
-        (.then (fn [_] (busy! nil) (open-work! to-kind id nm)))
+        (.then (fn [_] (busy! nil) (open-work! to-kind id nm)
+                 ;; a work from before: its embedded patches become named lines, once, in the new base (#650)
+                 (when (= from-kind :archive)
+                   (when-opened! id (fn [] (try (name-embedded!) (catch :default e (js/console.warn "name-embedded!" e))))))))
         (.catch mgr-fail!))))
 
 (defn delete-work!

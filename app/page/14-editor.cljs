@@ -483,6 +483,18 @@
       (.connect src (.-destination ac))
       (.then (.resume ac) (fn [_] (.start src))))))
 
+(defn code-win-number!
+  "A number of the code window dragged: \"move\" shows the box with the code as it is now (a ghost of its source),
+   \"end\" applies it, one event."
+  [phase]
+  (when-let [{:keys [id path]} @code-win]
+    (let [v (cw-text)]
+      (if (= phase "move")
+        (when (and (= path (cmd-path)) (not (str/blank? v)))
+          (preview! {:sources {id v} :why "a number of the code window, dragged"}))
+        (do (when (get-in @ghost [:boxes id]) (discard! id))
+            (apply-code!))))))
+
 (defn open-code-editor!
   "Opens the code of a box in the editor window (or brings it back if it is the one open)."
   [id] (open-code-editor-at! (cmd-path) id))
@@ -531,6 +543,9 @@
                        (let [ed (create #js {:parent body :doc text :language lang
                                              :words (clj->js (if data? buffer-words (words-for lang)))
                                              :onApply (fn [_] (apply-code!))
+                                             ;; ⌥+drag on a number: the box sounds with it, a ghost, and it is applied when let go (#650)
+                                             :onNumber (when (and (not data?) (not faust?) (not= "tree" (box-class (:text b))))
+                                                         (fn [phase _] (code-win-number! phase)))
                                              :onCancel (fn [] (ask-close!))
                                              :onChange (fn [v] (swap! code-win assoc :dirty (not= v (:original @code-win)) :error nil) (cw-status!)
                                                          (when-let [fv (:fv @code-win)] (.setCode fv v)))})]
@@ -1426,11 +1441,7 @@
    printed in the REPL. A form that is not a patch (a send!, a def) is evaluated as it is."
   [code]
   ;; from the patch as it is written: a number brought back to its value leaves no preview
-  (let [was (keys (:texts @text-preview))]
-    (reset! text-preview nil)
-    (when (seq was)
-      (doseq [id was] (eng/forget! (fid id)))
-      (render-scene (current))))
+  (when @ghost (discard!))
   (reset! previewing true)
   (try
     (if (patch-form? code)
@@ -1450,7 +1461,7 @@
     (when (and (seq code) (balanced? code))
       (if (= phase "move")
         (preview-live! code)
-        (do (reset! text-preview nil)
+        (do (when @ghost (discard!))
             (save-live!)
             (swap! ui (fn [u] (-> u (update :hist conj code) (assoc :hidx nil))))
             (flash-lines! @live-ed from to)

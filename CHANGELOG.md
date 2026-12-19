@@ -9,6 +9,34 @@
   (`window.kairoticPreload`), before the page's other files are read. Nothing in it is a hot loop: it waits on GUN,
   SEA and the network. `window.KairoticGun` is gone; nothing else used it.
 
+- **One ghost for every preview (#650).** What a box would be, seen and heard before it is written, is one thing
+  in the app: `(preview! {:texts {:b3 "osc~ 230"} :sources {:b4 "(fn …)"} :data {:b2 tree} :why "…"})` shows it
+  without touching the history, `(keep! :b3)` writes it as one event, as the box's own gestures would (`(keep!)`:
+  every ghost), and `(discard! :b3)` forgets it; `(preview)` says what it is and why. `keep!` is the one that
+  already kept what a canvas, freqt or score shows: a box with a ghost keeps its ghost. Dragging a number (in a
+  box, its inspector, the Live view) is a ghost kept when it is let go; a new text forgets what the box held while
+  it sounded, a new source keeps its state.
+- **A script's function is written as code, not as a string (#650). Behaviour change, decided by Llorenç:** the
+  Code tab writes `(code :b3 (fn [m] …))` and Live code takes `[:script (fn [m] …)]`, comments and line breaks kept
+  (the box still keeps its source as text; a string is still read). So its numbers are ⌥+dragged like any other,
+  in the Live view and in the code window `{ }` of the box, which now has ⌥+drag too: the box sounds with the code
+  while it moves, and it is applied when let go. Faust code stays a string. Works keep their scripts as they were:
+  they are written as code the next time they are shown.
+- **`fn`: one Clojure expression as a step (#650, #12).** A code box whose source is a function
+  (`#(mt/transpose 2 %)`, `(fn [t cell] …)`, `:pitch`): what comes in on the left goes out as `(f value)`, with
+  what came last on the other inlets (`fn 2`) as the next arguments, and a bang sends it again. The value it gives
+  is shown under its code, as natto.dev shows a pane's. Changing its code redoes it at once: the tree above it is
+  sent to it again, with ▶ off too. Unlike the `clojure.core` boxes, it evaluates code, so in a shared room it
+  waits for `(trust-scripts true)`, as a `script` does.
+
+- **Study 87 · synth: the inside of a `faust~ @name` box, first step (#115, #650).** Its patch of Faust's elements,
+  its code and its sound in three linked views: a box selected marks its definition in the code and draws what
+  leaves it (rendered offline from the patch cut there), and the cursor in a definition selects its box. A number
+  dragged with ⌥, in a box or in the code, sounds as it moves through a hidden slider compiled once, and is written
+  on letting go (one edit, one compile); ⌥ held marks what can be dragged; ⌥+click on a wire puts a probe with its
+  wave on it. Moving a box changes only the layout comment and compiles nothing. Studies only: the app's
+  `faust~ @name` comes later.
+
 - **Study 88 · studio: one tree, many cameras (#117, #380, #650).** The first study of the composition studio a
   `tree @name` opens. The tree is the data, shown as its code; a score (through a lens) or a roll is a camera that
   frames voices and bars of it and holds no music. A selection is a path in the tree, marked in every view at once; a
@@ -16,10 +44,14 @@
   go. Engravings are timed (about 30 ms for two voices, four bars).
 
 - **Everything that holds a patch is a line with a name (#650, #117).** `patch` written in the field where boxes
-  are written becomes `patch @p1` (`@p2`… when taken), an embedded patch with a line of its own, whose name can be
+  are written, or `(box "patch")` / `(text! :bN "patch")` written by hand in the REPL, becomes `patch @p1` (`@p2`… when taken), an embedded patch with a line of its own, whose name can be
   changed like any line's (`rename-line`). Duplicating a `class @name` box makes `@name-2` (`-3`…): a new line with
-  a copy of the history of the one it used, so the two can part from there. `(box "patch" …)` from the REPL, a
-  lesson, Perform and the scratch patch still make a plain embedded patch.
+  a copy of the history of the one it used, so the two can part from there. The work's code (a box written with its
+  id, `(box :b3 "patch" …)`, as the Code tab, links and releases write it), live code, a lesson, Perform and the
+  scratch patch still make a plain embedded patch. **A work from before brought into the new base** (Archive →
+  *Bring into the new base*) has each of its embedded patches turned into a line `@pN` once, with the history it
+  had inside its box, the patches inside those too; the Archive itself is left as it was. `(name-embedded!)` does
+  the same for the work open.
 
 - **One way down and up the levels (#650, #117). Behaviour change, decided by Llorenç:** a double-click on any box
   now opens its text to change its class, a `patch`, `patch @name`, `tree @name` or `agent` box too; it no longer

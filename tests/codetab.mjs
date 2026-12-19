@@ -42,7 +42,7 @@ export async function codetab(page, check) {
   for (let i = 0; i < 40 && !label; i++) { label = await ownFold(s); if (!label) { await page.waitForTimeout(80); await showOwn(); } }
   check("a long source is folded in the Code tab", !!label, String(label));
   check("... saying how many characters it hides", /⋯ [\d ]+ characters/.test(label || ""), String(label));
-  check("... and its beginning is still there", (await cljs(page, `(str/includes? (.-textContent (.-contentDOM (.-view @code-ed))) "(code ${s} \\"(fn [m]")`)) === "true");
+  check("... and its beginning is still there", (await cljs(page, `(str/includes? (.-textContent (.-contentDOM (.-view @code-ed))) "(code ${s} (fn [m]")`)) === "true");
 
   // ── the selected box, marked ──
   await cljs(page, `(swap! ui assoc :sel [:box ${a}])`);

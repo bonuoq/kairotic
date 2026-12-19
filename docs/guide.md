@@ -226,7 +226,9 @@ voice's own (the sliders and button Faust's allocator sets note by note); `:effe
 ```
 
 **Patterns as data.** A box that keeps a source takes it as its last argument: a map for a `pbind` (and for any box
-of a package not loaded yet), a string for a code box (`script`, `pattern`). The generators of `@kairotic/patterns`
+of a package not loaded yet), a string for a code box (`pattern`). A `script` takes its function written as code,
+`[:script (fn [m] {:out [[0 (* 2 (:value m))]]})]`, as the Code tab writes it too (`(code :b3 (fn [m] …))`): its
+numbers can then be ⌥+dragged here and in its code window, heard while they move. A string still works. The generators of `@kairotic/patterns`
 are written in live code as in a pbind — `#pat/shuffle`, `#pat/euclid`, `#pat/necklace`… —, read as values that print
 as they were written. A `player` takes a pattern nested in it on its right inlet, and leaves the Hz and the voice ids
 together, for a `synth~` or a polyphonic `faust~` (a `keyboard` too):
@@ -564,8 +566,10 @@ its own branches, merges and snapshots.
 written `-`: `patch @bass-line`); its `inlet` / `outlet` boxes are the box's ports. Its `@name` is a link: a click on it
 opens the line in its tab (or ⌘/Ctrl+↓ with the box selected); Esc or ⌘/Ctrl+↑ comes back, and the crumbs above
 the patch show the way. A double-click on the box changes its class, as on any box. Everything that holds a patch
-is a named line: `patch` written in the field becomes `patch @p1`, a line of its own that you can rename, and
-duplicating a `patch @name` box makes `@name-2`, a copy of its line with its history.
+is a named line: `patch` written in the field (or `(box "patch")` in the REPL) becomes `patch @p1`, a line of its own that you can rename, and
+duplicating a `patch @name` box makes `@name-2`, a copy of its line with its history. A work brought from the
+Archive into the new base has its embedded patches named this way once (`(name-embedded!)` does it for the work
+open).
 
 - It **follows** the line (↻): it is the line at its newest point, so it changes as the line advances, for every
   box that uses it. `(pin-ref :b3)` **pins** it to the point it reads now (⌖ and that moment);
@@ -780,7 +784,7 @@ history), *Present without them* leaves them out. From the REPL: `(present-in-pl
 | double-click any other box | its text, with the menu of classes, to change its class |
 | click the `@name` of a box · ⌘/Ctrl+↓ | enter its line (or an embedded patch, with ⌘/Ctrl+↓) |
 | Esc · ⌘/Ctrl+↑ | go back up a level (Esc first deselects) |
-| ⌥ held · ⌥+drag a number | marks what can be dragged · changes the number, heard while it moves |
+| ⌥ held · ⌥+drag a number | marks what can be dragged · changes the number, heard while it moves (a ghost, kept when let go), in a box, its inspector, the Live view and the code window |
 | ⌘/Ctrl+drag from an outlet to the paper | the field of a new box, wired from it |
 | Delete / Backspace | delete the selected boxes or line |
 | ⌘/Ctrl+C · X · V · D | copy · cut · paste (where the pointer is) · duplicate the selected boxes |
