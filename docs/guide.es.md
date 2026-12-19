@@ -817,6 +817,7 @@ pregunta: *Present the selection* las pone en ella donde están en el patch (un 
 | clic en el `@nombre` de una caja · ⌘/Ctrl+↓ | entra en su línea (o en un patch incrustado, con ⌘/Ctrl+↓) |
 | Esc · ⌘/Ctrl+↑ | sube un nivel (Esc primero deselecciona) |
 | ⌥ pulsado · ⌥+arrastrar un número | marca lo que se puede arrastrar · cambia el número, y se oye mientras se mueve (un fantasma, que se fija al soltar), en una caja, su inspector, la vista Live y la ventana de código |
+| pasar el ratón por un nombre del código · ⌘/Ctrl+clic | su docstring, o el uso y la doc de la caja que nombra · su ayuda (una función de clojure.core: clojuredocs.org); en la vista Live, la pestaña Code y la ventana de código |
 | ⌘/Ctrl+arrastrar desde un outlet al papel | el campo de una caja nueva, conectada desde él |
 | Supr / Retroceso | borra las cajas o la línea seleccionadas |
 | ⌘/Ctrl+C · X · V · D | copiar · cortar · pegar (donde está el puntero) · duplicar las cajas seleccionadas |

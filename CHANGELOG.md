@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Names in the code are links (#650).** In the Live view, the Code tab and the code window `{ }`, hovering a name
+  shows its docstring (a command such as `box`, `to`, `keep!`) or the usage and doc of the box it names (`:osc-`,
+  `"osc~"`, `map`); ⌘/Ctrl+click on it opens its help (a function of clojure.core without a box: its page on
+  clojuredocs.org). The code editor's bundle gains `onName` for this. Going to the source of a function is left for
+  later.
+
 - **`faust~`: a fresh compiler after each compile error (#650).** libfaust is WebAssembly built without catching
   exceptions, so an error (code that does not parse, a negative delay, a filter of negative order) can stop it half
   way and leave its memory undefined, which showed later as errors such as "memory access out of bounds". The next

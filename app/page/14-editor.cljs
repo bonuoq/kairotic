@@ -484,6 +484,52 @@
       (.connect src (.-destination ac))
       (.then (.resume ac) (fn [_] (.start src))))))
 
+;; ───── names as links (#650): hover a name for its docstring, ⌘/Ctrl+click it for its help ─────
+
+(declare class-name)
+(defn- name-meta
+  "The meta of the var a symbol written in the code names (its :doc, :arglists, :ns), or nil."
+  [s]
+  (when (re-matches #"[A-Za-z*+!_?<>=%&][\w*+!\-_?<>=/.%&']*|[-/]" s)
+    (try (let [m (js/scittle.core.eval_string (str "(some-> (resolve '" s ") meta)"))]
+           (when (map? m) m))
+         (catch :default _ nil))))
+
+(defn- name-class
+  "The class of boxes a name written in the code stands for: a keyword ([:osc- 220] is osc~), a string, a symbol."
+  [s]
+  (let [c (cond (str/starts-with? s ":") (try (class-name (keyword (subs s 1))) (catch :default _ nil))
+                (and (str/starts-with? s "\"") (str/ends-with? s "\"") (> (count s) 1)) (subs s 1 (dec (count s)))
+                :else s)]
+    (when (and (seq c) (or (comp/lookup c) (hlp/of c))) c)))
+
+(defn name-doc
+  "What hovering a name of the code shows: the usage and doc of the class of boxes it names, or the docstring of the
+   function (a command of the REPL, a function of clojure.core); nil when it has none."
+  [s]
+  (let [s (str s) sym? (not (or (str/starts-with? s ":") (str/starts-with? s "\"")))
+        m (when sym? (name-meta s))
+        c (name-class s)]
+    (cond
+      (:doc m) (str (:name m) (when-let [as (seq (:arglists m))] (str "  " (str/join " " (map pr-str as))))
+                    "\n\n" (str/replace (:doc m) #"\n[ \t]+" "\n"))
+      c (let [d (comp/lookup c) h (hlp/of c) doc (or (:doc d) (:doc h)) u (or (:usage d) (:usage h))]
+          (when (or doc u) (str c (when u (str "\n" u)) (when doc (str "\n\n" doc)) "\n\n⌘/Ctrl+click: its help")))
+      :else nil)))
+
+(defn name-open!
+  "⌘/Ctrl+click on a name of the code: the help of the class it names, or the page of a clojure.core function on
+   clojuredocs.org. Returns whether it opened something."
+  [s]
+  (let [s (str s) c (name-class s)]
+    (cond
+      c (do (show-help! c) true)
+      (= "clojure.core" (some-> (name-meta s) :ns str))
+      (do (js/window.open (str "https://clojuredocs.org/clojure.core/" (js/encodeURIComponent s)) "_blank" "noopener") true)
+      :else false)))
+
+(def name-links #js {:hover (fn [s] (name-doc s)) :open (fn [s] (name-open! s))})
+
 (defn code-win-number!
   "A number of the code window dragged: \"move\" shows the box with the code as it is now (a ghost of its source),
    \"end\" applies it, one event."
@@ -544,6 +590,7 @@
                        (let [ed (create #js {:parent body :doc text :language lang
                                              :words (clj->js (if data? buffer-words (words-for lang)))
                                              :onApply (fn [_] (apply-code!))
+                                             :onName (when-not (or data? faust?) name-links)
                                              ;; ⌥+drag on a number: the box sounds with it, a ghost, and it is applied when let go (#650)
                                              :onNumber (when (and (not data?) (not faust?) (not= "tree" (box-class (:text b))))
                                                          (fn [phase _] (code-win-number! phase)))
@@ -1337,6 +1384,7 @@
           ed ((.-createEditor cm)
               #js {:parent host :doc (.-value ta) :language "clojurescript" :words (clj->js (command-words))
                    :onApply (fn [_] (run-panel-code!))
+                   :onName name-links
                    :keys #js [#js {:key "Shift-Enter" :run (fn [] (eval-code-form!) true)}]
                    :onChange (fn [_] (when-not (:dirty @ui) (swap! ui assoc :dirty true) (render-code (current))))
                    :onLine (fn [_ text] (code-line-chosen! text))
@@ -1476,6 +1524,7 @@
               #js {:parent host :doc (.-value ta) :language "clojurescript" :words (clj->js (command-words))
                    :onApply (fn [_] (eval-live! :block))
                    :onNumber (fn [phase pos] (live-number! phase pos))
+                   :onName name-links
                    :keys #js [#js {:key "Shift-Enter" :run (fn [] (eval-live! :form) true)}
                               ;; the patch hidden or shown again, without leaving the code
                               #js {:key "Mod-Shift-l" :run (fn [] (code-only (not @code-only?)) true)}]

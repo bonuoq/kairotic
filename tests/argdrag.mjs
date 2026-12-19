@@ -156,6 +156,30 @@ export async function argdrag(page, check) {
       `${(await events(page)) - e4}`);
     await cljs(page, "(close-code-win!)");
   } else check("the code window opens with its editor", false);
+  // ── names as links: hover a name for its docstring, ⌘/Ctrl+click it for its help ──
+  check("a command shows its docstring", (await cljs(page, '(str/starts-with? (name-doc "box") "box  [text]")')) === "true");
+  check("... a box written as a keyword, its class's usage and doc", (await cljs(page, '(str/starts-with? (name-doc ":osc-") "osc~\\nosc~ [hz]")')) === "true");
+  check("... and a name that is nothing, nothing", (await cljs(page, '[(name-doc ":b3") (name-doc "nothing-here")]')) === "[nil nil]");
+  await cljs(page, `(set-live-text! ${JSON.stringify("(=> [:osc- 220] [:gain- 0.2])\n")})`);
+  const word = (w) => page.evaluate((w) => {
+    const host = document.querySelector(".live-host .cm-content");
+    const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const i = n.textContent.indexOf(w);
+      if (i >= 0) { const r = document.createRange(); r.setStart(n, i + 1); r.setEnd(n, i + 2); const b = r.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }
+    }
+    return null;
+  }, w);
+  const ow = await word(":osc-");
+  if (ow) {
+    await page.mouse.move(ow[0], ow[1]);
+    const tip = await page.waitForSelector(".live-host .cm-doc-tip, .cm-doc-tip", { timeout: 3000 }).then((e) => e.textContent()).catch(() => null);
+    check("hovering a name of the Live view shows its doc", /Sine oscillator/.test(tip || ""), String(tip));
+    await page.keyboard.down("Control"); await page.mouse.click(ow[0], ow[1]); await page.keyboard.up("Control");
+    check("⌘/Ctrl+click on it opens its help", (await until(page, () => cljs(page, "@help-cls"), '"osc~"')), await cljs(page, "@help-cls"));
+  } else check("the Live view shows its code", false);
+  await cljs(page, `(set-live-text! ${keep})`);
+
   await cljs(page, `(delete ${sc} ${ls} :b960 :b961)`);
   await cljs(page, '(show-code-view! :calls)');
 }
