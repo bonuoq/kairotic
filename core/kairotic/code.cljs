@@ -132,7 +132,7 @@
 
 (defn fn-inlets [args] (max 1 (whole (first args) 1)))
 
-(defn fn-receive [{:keys [inlet value state args data]}]
+(defn fn-receive [{:keys [id inlet value state args data]}]
   (let [n (fn-inlets args)
         ins (or (:in state) {})]
     (if (pos? inlet)
@@ -149,8 +149,10 @@
                   y (apply (:value r) (map #(get ins %) (range n)))
                   ;; a tree that comes out remembers the tree box it comes from (a loop back to it is seen)
                   y (if (and (coll? y) (:from (meta x0)) (not (:from (meta y))))
-                      (vary-meta y assoc :from (:from (meta x0)))
-                      y)]
+                      (vary-meta y merge (select-keys (meta x0) [:from :ghost]))
+                      y)
+                  ;; its why, for a tree box that receives it as a ghost: the expression that made it
+                  y (if (coll? y) (vary-meta y assoc :why (str "fn " (name id) ": " (str/trim (str (:source data))))) y)]
               {:state state :out [[0 y]] :show y})
             (catch :default e
               {:state state :effects [[:print (str "fn: " (or (.-message e) e))]]})))))))

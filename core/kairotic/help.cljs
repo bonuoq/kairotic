@@ -520,7 +520,7 @@
     :see ["tree" "freqt" "quantize"]}
 
    "tree"
-   {:inlets ["a bang: sends the tree again · [:edit …] (from the edits outlet of a freqt shown as a score): changes it · a tree: replaces it"]
+   {:inlets ["a bang: sends the tree again · [:edit …] (from the edits outlet of a freqt shown as a score): changes it · a tree: a ghost of it, sent on and heard, written when kept (✓ keep in its header, (keep! :bN))"]
     :outlets ["the tree, expanded (melody strings become notes, [:use …] the fragments it names), whenever it changes"
               "its notes as a buffer (strokes of frequency over time), for the right inlet of a reader~"]
     :messages [["{ } in the header (or a double-click on its right) · (source :bN)" "its text, in the code window (Ctrl+Enter applies): only the nodes that changed go into the history"]
@@ -624,7 +624,7 @@
    "quantize"
    {:about "**Free time written in measures, when you ask.** What `transcribe` or a drawing left in a `freqt` — notes placed anywhere in time — becomes a measured tree: measures, tuplets, ties, grace notes, voices, ready for a `tree` box, `mt` and the rest.
 
-**Only a bang sends.** The options can be tried first, one message at a time, and nothing goes out until you bang it: a tree written into a tree box is an event of the work's history.
+**Only a bang sends.** The options can be tried first, one message at a time, and nothing goes out until you bang it. A tree box shows it as a ghost, and writes it into the work's history when it is kept (✓ keep in its header).
 
 **Two ways in.** A `freqt` on the right inlet (its second outlet: the buffer), or a tree on the left — in free time, or measured (it is made free first, to be written again another way). Two `quantize` boxes can write the same take two ways."
     :inlets ["a bang: quantize and send · a tree (free or measured): the material, until the next one · [:meter \"6/8\"] and the other options, or a map of them · [:meter nil] forgets one · :reset forgets all · :clear forgets the tree"

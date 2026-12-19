@@ -476,6 +476,14 @@
 (defonce ghost (atom nil))   ; {:path [ids of the sub-patch] :boxes {box {:text "osc~ 230" :source "(fn …)" :data … :why "…"}}}
 (defonce preview-cache (atom [nil nil nil]))
 
+(defn drop-ghost!
+  "Forgets the ghost of box id of the sub-patch path, quietly: the box was written, made or taken away, so what it
+   would have been no longer stands."
+  [path id]
+  (swap! ghost (fn [g] (if (and (= path (:path g)) (get-in g [:boxes id]))
+                         (let [left (dissoc (:boxes g) id)] (when (seq left) (assoc g :boxes left)))
+                         g))))
+
 (defn with-preview
   "Patch p with the ghost, if any (the same object while neither changes): the text, the source or the data each
    box would have."

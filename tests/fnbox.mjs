@@ -59,5 +59,20 @@ export async function fnbox(page, check) {
   await cljs(page, `(code ${f2} "42")`);
   const st = await until(page, `(pr-str (cbox/compiled "fn" "42"))`, (s) => s.includes(":error"));
   check("a source that is not a function is an error of its compilation", st.includes("fn holds a function"), st);
+  // back to a tree by a visible wire (#650): a ghost on the tree, with the expression as its why, until it is kept
+  await cljs(page, `(code ${f} "#(mt/transpose 12 %)") (connect ${f} 0 ${t} 0)`);
+  const g = await until(page, `(pr-str (get-in (preview) [:boxes ${t} :why]))`, (s) => s.includes("transpose 12"));
+  check("a tree that reaches a tree box is a ghost of it, its why the fn's expression", g.includes("fn") && g.includes("transpose 12"), g);
+  const written = `(mt/pitches (mtb/tree-of (get-in (patch-at (:pos @world)) [:boxes ${t} :data])))`;
+  check("... the tree itself is unchanged", (await cljs(page, `(first ${written})`)).includes("c4"));
+  const chips = await cljs(page, `(mapv first (header-chips ${t} (get-in (current) [:boxes ${t}])))`);
+  check("... and its header offers to keep it or discard it", chips.startsWith("[:discard :keep"), chips);
+  await page.waitForTimeout(600);
+  const echo = await cljs(page, `(first (mt/pitches (get-in (preview) [:boxes ${t} :data :tree])))`);
+  check("... and its echo through the fn does not make another ghost", echo.includes("c5"), echo);
+  await cljs(page, `(keep! ${t})`);
+  const kept = await cljs(page, `(first ${written})`);
+  check("kept, it is written: the tree an octave up", kept.includes("c5"), kept);
+  await cljs(page, `(disconnect ${f} 0 ${t} 0) (discard!)`);
   await cljs(page, `(delete ${t} ${f} ${p} ${f2})`);
 }

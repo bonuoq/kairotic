@@ -179,6 +179,7 @@ Un compás que no cuadra es un aviso (⚠ en la REPL y en la caja), no un error,
 | `mt canon d 2 k P5 speed 0.5 inversion` | el canon con las palabras de un reader sobre un ring: d pulsos después, a k (semitonos o un intervalo), el comes a una velocidad (0,5 el doble de lento, −1 al revés: un cangrejo), invertido |
 | `mt play [loop] [speed s]` | toca el último árbol al recibir un bang: Hz (0) e ids de voz (1) para `synth~`, parámetros `[nombre valor]` (2), dinámicas y textos (3); a una velocidad (`msg :speed -1`: el árbol al revés) |
 | `freqt` · `canvas` | un árbol en su entrada **se muestra en vivo** sobre su buffer; `(keep! :bN)` lo escribe en el buffer como un evento de la historia |
+| `tree` | un árbol en su entrada es **un fantasma** de ella (un marco discontinuo), que se envía y se oye; ✓ keep en su cabecera, o `(keep! :bN)`, lo escribe como un evento de la historia, con lo que lo hizo como su porqué; ✕ o `(discard! :bN)` lo olvida |
 
 Un freqt mostrado como partitura muestra un árbol escrito en `:measure` como notación medida (grupos irregulares, acordes,
 silencios, dinámicas, articulaciones, textos, cambios de compás). Sin compases, y para los trazos de un `freqt`,
@@ -238,8 +239,9 @@ ya, los compases se mueven para que empiece uno en ella, y lo que va antes es un
 La misma cuantización como caja del patch: **`quantize`** toma un freqt en su entrada derecha (su segunda salida), o un árbol
 en tiempo libre por la izquierda, guarda las opciones que llegan como mensajes (`[:meter "3/4"]`, `[:divs [1 2 3 4]]`,
 `[:legato 0.25]`, `[:time :track]`…) y, con un bang, envía el árbol medido — a una caja `tree`, a un `mt`. Solo envía con un
-bang: un árbol escrito en una caja tree es un evento de la historia, así que las opciones se pueden probar antes, y dos cajas
-`quantize` pueden escribir una toma de dos maneras.
+bang, así que las opciones se pueden probar antes, y dos cajas `quantize` pueden escribir una toma de dos maneras. Una caja
+tree muestra lo que recibe como un fantasma de sí misma, y lo escribe, como un evento de la historia, cuando se fija (✓ keep
+en su cabecera, o `(keep! :bN)`).
 
 Un `freqt` sigue siendo el buffer de frecuencia en el tiempo en bruto (lo que `transcribe` escribe desde una voz, un
 dibujo en Hz continuos): `(to-tree! :bN)` convierte su dibujo en un árbol cuando va a ser una partitura.

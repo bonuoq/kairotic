@@ -65,7 +65,7 @@
                       (concat [(str "(tree! " id)] (map (fn [l] (str "  " l)) (str/split-lines (mt/pp t))) [")"])))})
 
 (comp/define! "tree"
-  {:doc "A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} \"c4/1 e4 g4/2\"]]), seen as a score, as a roll of frequency over time, or as a continuum between them (⇄ in its header; (continuum! :bN :dissolve), discussion #217), its text in the code window ({ } in its header) — one tree, two views (discussion #92): drawing on its roll writes notes into the tree (free time without measures, quantized bars with them). It sends its tree, expanded, whenever it changes (and again on a bang); `tree manual` only on a bang. `tree @name` puts the tree in a line of its own, where it is composed with the boxes around it (made if the work has none, with the tree between an inlet and two outlets; a tree box rewritten so takes its tree and its history there): a double-click opens it, and outside the box shows only what is presented inside. Its second outlet is its notes as a buffer, for a reader~. On its inlet it takes edits [:edit [[:attrs path {…}] …]] (from a freqt's edits outlet) and whole trees, which change it, and takes [:take {…}] (from a follow box: where a performance played each note), kept only for you, or [:take {…} :work] in the tree. [:lens :closed] (or :open, :grand, :ottava, [:closed {…}]) chooses the lens its score is written through (discussion #380), as (lens :bN …) does."
+  {:doc "A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} \"c4/1 e4 g4/2\"]]), seen as a score, as a roll of frequency over time, or as a continuum between them (⇄ in its header; (continuum! :bN :dissolve), discussion #217), its text in the code window ({ } in its header) — one tree, two views (discussion #92): drawing on its roll writes notes into the tree (free time without measures, quantized bars with them). It sends its tree, expanded, whenever it changes (and again on a bang); `tree manual` only on a bang. `tree @name` puts the tree in a line of its own, where it is composed with the boxes around it (made if the work has none, with the tree between an inlet and two outlets; a tree box rewritten so takes its tree and its history there): a double-click opens it, and outside the box shows only what is presented inside. Its second outlet is its notes as a buffer, for a reader~. On its inlet it takes edits [:edit [[:attrs path {…}] …]] (from a freqt's edits outlet), which change it, and whole trees, shown as a ghost of it (its frame dashed) and written only when kept (✓ keep in its header, (keep! :bN); ✕ or (discard! :bN) forgets it), with what made them as their why; it takes [:take {…}] (from a follow box: where a performance played each note), kept only for you, or [:take {…} :work] in the tree. [:lens :closed] (or :open, :grand, :ottava, [:closed {…}]) chooses the lens its score is written through (discussion #380), as (lens :bN …) does."
    :usage "tree"
    ;; two views (score, roll); its text opens in the code window from { }. Works that showed it as code
    ;; or as a canvas open it as a score or a roll
@@ -94,10 +94,12 @@
                   ;; the lens it writes its tree through (discussion #380): [:lens :closed], [:lens :open] — from a cac box's
                   ;; [:staves 2], or any message (before trees: [:lens …] would read as one)
                   (and (vector? v) (= :lens (first v)) (<= (count v) 2)) {:effects [[:lens-set (second v)]]}
-                  ;; its own tree come back (through mt boxes): a loop that would rewrite it for ever
-                  (and (mt/node? v) (= (:from (meta v)) (:id m)))
-                  {:effects [[:print (str "loop: " (name (:id m)) " received its own tree back; it does not change")]]}
-                  (mt/node? v) {:effects [[:tree-set v]]}
+                  ;; its own ghost come back (through fn or mt boxes): an echo, not a new proposal
+                  (and (mt/node? v) (:ghost (meta v)) (= (:from (meta v)) (:id m))) {}
+                  ;; a tree on its inlet (#650): shown as a ghost of it, written only when it is kept (✓ in its header,
+                  ;; (keep! :bN)), with the why it brings (the expression of the fn that made it). Its own tree come
+                  ;; back, changed, is the same: (swap! tree f), kept or not
+                  (mt/node? v) {:effects [[:tree-ghost v]]}
                   (some? t)
                   (try {:out [[0 (mt/expand-source t (:id m))]] :show :bang}
                        (catch :default e {:effects [[:print (str "tree: " (.-message e))]]}))
@@ -305,6 +307,6 @@
                   (try {:state state
                         ;; the result remembers which tree box the tree comes from (a loop back to it is seen)
                         :out [[0 (let [x (transform op (rest args) (:r state) value)]
-                                   (if (and (mt/node? x) (:from (meta value))) (vary-meta x assoc :from (:from (meta value))) x))]]}
+                                   (if (and (mt/node? x) (:from (meta value))) (vary-meta x merge (select-keys (meta value) [:from :ghost])) x))]]}
                        (catch :default e {:state state :effects [[:print (str "mt " op ": " (.-message e))]]}))
                   :else {:state state})))})

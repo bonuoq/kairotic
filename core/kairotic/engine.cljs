@@ -253,7 +253,7 @@
     (= k :timeline-keep) (when-not *remote* (when-let [f (:effect-hook @rt)] (f id [k x] at)))
     ;; effects for the page (a tree box asked to change its data: that is a gesture of the work; a presets
     ;; box asked to recall, morph or generate: issue #35; a timeline moved its lines: #172)
-    (#{:tree-edit :tree-set :lens-set :canvas-edit :presets :sample :timeline} k) (when-let [f (:effect-hook @rt)] (f id [k x] at))
+    (#{:tree-edit :tree-set :tree-ghost :lens-set :canvas-edit :presets :sample :timeline} k) (when-let [f (:effect-hook @rt)] (f id [k x] at))
     ;; an agent box asked to build (issue #269): whoever sent the request pays for it, so not from a jam
     (= k :agent-ask) (when-not *remote* (when-let [f (:effect-hook @rt)] (f id [k x] at)))
     ;; on its audio node (the common case, many per second: looked up first)
