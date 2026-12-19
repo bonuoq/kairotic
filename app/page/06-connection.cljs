@@ -79,7 +79,7 @@
 
 ;; Where the page gets its database, rooms, user and Claude: inside claude.ai from the viewer
 ;; (window.claude); anywhere else from a backend with the same shape (window.kairoticBackend: GUN for
-;; data and rooms, Claude with your own API key — see kairotic/backends/gun-backend.js). Study 17.
+;; data and rooms, Claude with your own API key — see kairotic/backends/gun.cljs). Study 17.
 (defn backend [] (.-kairoticBackend js/window))
 (defn pages? "True outside claude.ai, when the page runs on its own backend (Kairotic Pages)."
   [] (boolean (and (not (.-claude js/window)) (backend))))

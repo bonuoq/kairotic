@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **The Pages backend is ClojureScript (`core/backends/gun.cljs`).** What gives the page its database, rooms, user
+  and Claude outside claude.ai (GUN, a key pair kept in the browser, the visitor's own Anthropic key) was
+  `gun-backend.js` and `site/boot.js`; it is now one ClojureScript file, the same objects with the same shape
+  (`window.kairoticBackend`), so the page and the tests read it as before. The Pages edition evaluates it first
+  (`window.kairoticPreload`), before the page's other files are read. Nothing in it is a hot loop: it waits on GUN,
+  SEA and the network. `window.KairoticGun` is gone; nothing else used it.
+
 - **Gestures: an exercise practised without the screen (Studies 81 and 83, #650).** A gesture on the instrument is
   an event of the plan: `:user/stop` ends the phase as the Stop button does, `:user/again` takes it from its start,
   unjudged (every phase made by `fromExercise` has that transition), and starts a run between runs. Which gestures
