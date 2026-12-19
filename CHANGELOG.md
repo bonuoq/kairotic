@@ -9,6 +9,11 @@
   organ's swell pedal and a key below C2) or an exercise's `:gestures`; the computer's Esc and ⌫ always. A note taken
   as a gesture is not heard as played, and the page lists the gestures. A phase left early now stops its metronome.
 
+
+- **No click when the text of an `osc~`, `gain~`, `sig~` or `phasor~` changes (#650).** A new text (a number
+  ⌥+dragged, written in the box, from Live or the REPL) used to make a new node: the oscillator began again from
+  phase 0 and the gain jumped, a click at every step of a drag. Now the same node goes to the new value, gliding
+  in about 10 ms (`:audio :update`, as `pan~`, `space~` or `adsr~` already did).
 - **A ghost that is discarded sends again what it changed (#650).** `preview!` and `discard!` send the trees again
   toward what they change, as an edit does: a `fn` box whose code is being dragged is redone with each value, and
   comes back to what its own code gives when the ghost is discarded.
