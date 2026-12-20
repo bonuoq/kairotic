@@ -42,8 +42,9 @@ try {
 
   // a probe on a wire
   const lp = P.graph().boxes.find((b) => b.name === "lowpass"), wire = P.graph().wires.find((x) => x.from[0] === lp.id);
-  P.probe(wire);
-  is("⌥+click a wire: a probe with the wave of what goes along it", await wait(() => P.probes().get(wire.from.join(":")).y && d.querySelector("#svg g.probe path")));
+  const hitEl = d.querySelector(`#svg path.wire-hit[data-wire="${P.graph().wires.indexOf(wire)}"]`), [hx, hy] = (() => { const p = hitEl.getPointAtLength(hitEl.getTotalLength() / 2), r = svg.getBoundingClientRect(); return [r.left + p.x, r.top + p.y]; })();
+  fire(hitEl, "pointerdown", hx, hy, { metaKey: true });
+  is("⌘+click a wire: a probe with the wave of what goes along it", await wait(() => P.probes().get(wire.from.join(":")).y && d.querySelector("#svg g.probe path")));
 
   // a control drawn in its box, moved with no key: it only sounds
   const cutBox = P.graph().boxes.find((b) => b.type === "hslider"), boxEl = () => d.querySelector(`#svg g.b[data-id="${cutBox.id}"]`);
