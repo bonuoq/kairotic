@@ -144,12 +144,31 @@
 
 (def html-size "The size an html box is drawn at until it is given one (issue #146)." [260 150])
 
+(defonce staff-counts (atom {}))   ; box → [its data, its lens, how many staves its continuum draws]
+
+(defn continuum-staves
+  "How many staves the continuum of tree box b draws (one a voice, by its lens: #380)."
+  [id b]
+  (let [[d l n] (get @staff-counts id)]
+    (if (and (identical? d (:data b)) (= l (:lens b)))
+      n
+      (let [n (count (ct/staves (or (mtb/tree-of (:data b)) [:voice]) (:lens b)))]
+        (swap! staff-counts assoc id [(:data b) (:lens b) n])
+        n))))
+
 (defn box-size
   "The size a canvas, freqt, score or html box is drawn at: the one being dragged at its corner, its own
-   (:size, issue #40), or the default. For a score only the width counts: its height follows the notation."
+   (:size, issue #40), or the default. For a score only the width counts: its height follows the notation; a
+   continuum's default height grows with its staves."
   [id b]
   (let [r (:resize @ui)]
-    (if (and r (= (:id r) id)) [(:w r) (:h r)] (or (:size b) (if (= :html (display-of b)) html-size [cv/W cv/H])))))
+    (if (and r (= (:id r) id))
+      [(:w r) (:h r)]
+      (or (:size b)
+          (case (display-of b)
+            :html html-size
+            :continuum [cv/W (max cv/H (+ hdr 10 (* 90 (continuum-staves id b))))]
+            [cv/W cv/H])))))
 
 (defn box-dims [id b]
   (let [t (shown-text (:text b))]
@@ -878,30 +897,49 @@
   "The tree a continuum box draws: its own, with the takes kept only for me beside the work's."
   [id b]
   (when-let [t (mtb/tree-of (:data b))]
-    (let [mine (get @my-takes id)]
+    ;; expanded remembering where each note is written, so its notes edit the tree (as its score did)
+    (let [t (try (mt/expand-source t id) (catch :default _ t))
+          mine (get @my-takes id)]
       (if (seq mine) (mt/update-attrs t update :takes (fn [ts] (into (vec ts) mine))) t))))
+
+(defonce ct-pieces (atom {}))   ; box → the notes its continuum draws, as a score's pieces (to select and edit them)
+
+(declare tsel-piece-id)
 
 (defn continuum-svg [id b w h]
   (let [idn (esc (name id)) t (continuum-tree id b)
+        ps (when t (try (ct/pieces t (:lens b)) (catch :default _ [])))
+        _ (swap! ct-pieces assoc id ps)
+        ts (:tsel @ui)
+        selected (when (= id (:score ts)) (tsel-piece-id ts ps))
         a (when t (mt/attrs (first (filter #(= :voice (mt/tag %)) (tree-seq mt/node? mt/kids t)))))
         k (or (some-> (or (:key a) (when t (:key (mt/attrs t)))) sp/parse-key :sig) 0)
-        m (or (some (fn [x] (when (= :measure (mt/tag x)) (:meter (mt/attrs x)))) (when t (tree-seq mt/node? mt/kids t))) [4 4])
-        {:keys [step base]} (ct/layout w (- h hdr))]
+        m (or (some (fn [x] (when (= :measure (mt/tag x)) (:meter (mt/attrs x)))) (when t (tree-seq mt/node? mt/kids t))) [4 4])]
     (str "<rect class=\"paper mus-body\" data-box=\"" idn "\" x=\"2\" y=\"" hdr "\" width=\"" (- w 4) "\" height=\"" (- h hdr 2) "\"></rect>"
          "<g class=\"ct-root\" data-box=\"" idn "\" transform=\"translate(0," hdr ")\">"
          (if t
            (try (ct/svg t w (- h hdr)
-                        ;; once rehearsed ((learn! :bN)), how sure a follower can be at each note
-                        (when-let [ps (:profiles (mt/attrs t))]
-                          {:confidence (fl/confidence (ct/events t) ps (:takes (mt/attrs t)))})) (catch :default e (str "<text class=\"wait\" x=\"12\" y=\"26\">" (esc (str "Could not draw: " (.-message e))) "</text>")))
+                        (cond-> {:lens (:lens b) :selected selected :prelude {:key k :meter (str/join "/" m)}}
+                          ;; once rehearsed ((learn! :bN)), how sure a follower can be at each note
+                          (:profiles (mt/attrs t))
+                          (assoc :confidence (fl/confidence (ct/events t) (:profiles (mt/attrs t)) (:takes (mt/attrs t)))))) (catch :default e (str "<text class=\"wait\" x=\"12\" y=\"26\">" (esc (str "Could not draw: " (.-message e))) "</text>")))
            "<text class=\"wait\" x=\"12\" y=\"26\">an empty tree</text>")
-         "<g class=\"prelude-slot\" data-box=\"" idn "\" data-key=\"" k "\" data-meter=\"" (str/join "/" m) "\" data-step=\"" step "\" data-base=\"" base "\"></g>"
          "</g>")))
 
 (defonce preludes (atom {}))   ; "key|meter" → SVG text
 
-(defn prelude-svg [k meter]
-  (let [tk @vrv ck (str k "|" meter)]
+(def clef-mei
+  "A clef as kairotic.lens names it, as MEI's staffDef attributes."
+  {"G" "clef.shape='G' clef.line='2'" "F" "clef.shape='F' clef.line='4'"
+   "G8" "clef.shape='G' clef.line='2' clef.dis='8' clef.dis.place='below'"
+   "G8va" "clef.shape='G' clef.line='2' clef.dis='8' clef.dis.place='above'"
+   "G15ma" "clef.shape='G' clef.line='2' clef.dis='15' clef.dis.place='above'"
+   "F8vb" "clef.shape='F' clef.line='4' clef.dis='8' clef.dis.place='below'"
+   "F15mb" "clef.shape='F' clef.line='4' clef.dis='15' clef.dis.place='below'"
+   "C3" "clef.shape='C' clef.line='3'" "C4" "clef.shape='C' clef.line='4'"})
+
+(defn prelude-svg [k meter clef]
+  (let [tk @vrv clef (if (contains? clef-mei clef) clef "G") ck (str k "|" meter "|" clef)]
     (when tk
       (or (get @preludes ck)
           (try
@@ -909,7 +947,7 @@
               (.setOptions tk (clj->js {:scale 60 :pageWidth 3000 :adjustPageWidth true :adjustPageHeight true :header "none" :footer "none"
                                         :pageMarginTop 0 :pageMarginBottom 0 :pageMarginLeft 0 :pageMarginRight 0 :breaks "none"}))
               (.loadData tk (str "<mei xmlns='http://www.music-encoding.org/ns/mei' meiversion='5.0'><music><body><mdiv><score>"
-                                 "<scoreDef><staffGrp><staffDef n='1' lines='5' clef.shape='G' clef.line='2' keysig='" (sp/mei-key-sig k)
+                                 "<scoreDef><staffGrp><staffDef n='1' lines='5' " (clef-mei clef) " keysig='" (sp/mei-key-sig k)
                                  "' meter.count='" p "' meter.unit='" q "'/></staffGrp></scoreDef>"
                                  "<section><measure n='1' right='invis'><staff n='1'><layer n='1'><space dur='1'/></layer></staff></measure></section>"
                                  "</score></mdiv></body></music></mei>"))
@@ -921,7 +959,7 @@
   "Each continuum's clef, key signature and meter (Verovio's), scaled so that its five lines fall on the drawing's."
   []
   (doseq [slot (array-seq (.querySelectorAll ($ "scene") ".prelude-slot"))]
-    (let [d (.-dataset slot) s (prelude-svg (js/parseInt (.-key d) 10) (.-meter d))
+    (let [d (.-dataset slot) s (prelude-svg (js/parseInt (.-key d) 10) (.-meter d) (.-clef d))
           step (js/parseFloat (.-step d)) base (js/parseFloat (.-base d))]
       (when s
         (let [g (js/document.createElementNS "http://www.w3.org/2000/svg" "g")]

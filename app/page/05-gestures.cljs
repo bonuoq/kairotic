@@ -356,7 +356,10 @@
   "A key on the selected note (or rest) of a score."
   [k shift?]
   (let [{:keys [score from] :as ts} (:tsel @ui)
-        pieces (get-in @score-cache [score :pieces])
+        ;; the notes of the score it was selected in, or of the continuum
+        pieces (if (= :continuum (display-of (get-in (current) [:boxes score])))
+                 (get @ct-pieces score)
+                 (get-in @score-cache [score :pieces]))
         cur (tsel-piece-id ts pieces)
         order (vec (filter :src pieces))
         i (first (keep-indexed (fn [i pc] (when (= (:id pc) cur) i)) order))]
@@ -1124,6 +1127,15 @@
         (let [[id b] (el-box (closest e ".score-slot"))]
           (when b (score-click! e id b x y)))
 
+        ;; a note of a tree's continuum: selected, to edit with the keys of a score (#650)
+        (and (closest e ".ct-head[data-id]") (closest e ".ct-root"))
+        (let [[id b] (el-box (closest e ".ct-root")) nid (.. (closest e ".ct-head[data-id]") -dataset -id)
+              pc (first (filter (fn [pc] (= nid (:id pc))) (get @ct-pieces id)))]
+          (when (and b pc (:src pc) (= "tree" (box-class (:text b))))
+            (.preventDefault e)
+            (swap! ui assoc :drag nil)
+            (select-tree-note! id pc id)))
+
         (closest e ".mus-body")
         (let [[id b] (el-box (closest e ".mus-body"))]
           (when b
@@ -1137,6 +1149,7 @@
                                 :ldrag {:kind :draw :mode mode :box id :g g :d d :x0 x :y0 y :bx (:x b) :by (:y b)
                                         :t0 t0 :f0 f0 :click-t (cv/x->t g lx) :raw [[lx ly]] :pts nil :moved false}))
               :score (score-click! e id b x y)
+              :continuum (when (:tsel @ui) (swap! ui assoc :tsel nil) (render-scene (current)))
               nil)))
 
         ;; ⌥+drag on a number written in a box: the number changes, the box sounds with it (#650)

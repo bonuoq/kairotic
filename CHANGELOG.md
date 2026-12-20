@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **A tree's continuum draws every voice, and edits it (#650, #217).** The continuum of a tree box draws each voice on
+  the staves of its lens (one staff a voice, each with its clef, by default; `(lens :bN :closed)` two), one above the
+  other, and the box grows with them; before, it drew only the first voice. Clicking a note selects it, and the keys of
+  a score change it (↑ ↓, a…g, #, + −, ← →, Delete), each one an edit of the tree.
+
 - **The README says where Kairotic is going (#650).** A new section, in English and Spanish: the time of the
   creative process as a branching tree with its futures in ghost, Kairotic as a place to learn, and AI without black
   boxes.
