@@ -138,7 +138,9 @@ export async function futures(page, check) {
   await cljs(page, `(delete ${kb} ${h0} ${tl})`);
 
   // asked for with the keys: ⌥+Enter on the box selected, ⌥+→ the next outlet, ⇧⌥+Enter the single handle
-  const ch = (await cljs(page, '(box "chroma~" 3200 1500)')).trim();
+  // a class with more than one outlet that the corpus wired from outlet 1 (classes change: chroma~ lost its second)
+  const many = await cljs(page, "(first (sort (keep (fn [[[c o] _]] (when (and (= o 1) (> (second (comp/io {:text c})) 1)) c)) (:outlets ft/table))))");
+  const ch = (await cljs(page, `(box ${many} 3200 1500)`)).trim();
   await cljs(page, `(swap! ui assoc :sel [:box ${ch}])`);
   await page.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
   const from = (o) => cljs(page, `(let [bs (filter (comp :new val) (:boxes (preview)))] [(count bs) (every? (fn [[_ g]] (or (:tail-of g) (= [${ch} ${o}] (vec (take 2 (:wire g)))))) bs)])`);
@@ -157,7 +159,7 @@ export async function futures(page, check) {
   check("⇧⌥+Enter: the single handle, each futurible from the outlet the corpus used for it, saying which",
     (await cljs(page, "@futures-at")) === `[${ch} :all]` &&
     (await cljs(page, `(every? (fn [[_ g]] (or (:tail-of g) (str/starts-with? (:why g) (str "out " (second (:wire g)) " · ")))) (filter (comp :new val) (:boxes (preview))))`)) === "true" &&
-    (await cljs(page, `(count (set (keep (fn [[_ g]] (when-not (:tail-of g) (second (:wire g)))) (:boxes (preview)))))`)) !== "1",
+    (await cljs(page, `(= (set (map (juxt :outlet :inlet) (handle-futures ${ch}))) (set (keep (fn [[_ g]] (when-not (:tail-of g) (vec (rest (:wire g))))) (:boxes (preview)))))`)) === "true",
     await cljs(page, `(pr-str (map (comp :wire val) (:boxes (preview))))`));
   await page.keyboard.press("Escape"); await page.waitForTimeout(100);
   check("... Esc forgets them", (await cljs(page, "(preview)")) === "nil");
