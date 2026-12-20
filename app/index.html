@@ -222,7 +222,10 @@ body.embed .line-tabs, body.present .line-tabs { display: none !important; }
 #canvas .rnota.sel { fill: var(--kairos); stroke: var(--ink); stroke-width: 1.25; }
 #canvas .paper { fill: #fbfaf6; stroke: var(--rule); }
 /* a tree as a continuum (discussion #217): strokes, heads, staff and semitone grid, each as present as its resolution */
-#canvas .ct-staff, #canvas .ct-ledger, #canvas .ct-bar { stroke: #1b2430; stroke-width: 1; }
+#canvas .ct-staff, #canvas .ct-ledger { stroke: #1b2430; stroke-width: 1; }
+/* bar lines across every staff, dashed and faint, the measure's number above */
+#canvas .ct-bar { stroke: #1b2430; stroke-width: 1; stroke-dasharray: 4 4; stroke-opacity: 0.4; }
+#canvas .ct-barno { font: 9px var(--f-code, monospace); fill: #5a6676; }
 #canvas .ct-semi { stroke: #2f55d4; stroke-width: 0.6; }
 #canvas .ct-stroke { fill: none; stroke: #2f55d4; stroke-linecap: round; }
 #canvas .ct-head { fill: #1b2430; stroke: #1b2430; stroke-width: 1.2; }
