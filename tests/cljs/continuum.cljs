@@ -69,4 +69,10 @@
         (t/eq "its notes as pieces, by time then from the top staff down, each with where it is written"
               (mapv (juxt :staff :t) (take 4 ps)) [[0 0] [1 0] [2 0] [0 1]])
         (t/eq "... where a note is written" (:src (first ps)) {:src [0 0 0] :sub [0]}))
-      (t/is "the selected note is marked" (re-find #"ct-head ct-sel\" data-id=\"n1\"" (ct/svg ch 600 400 {:selected "n1"}))))))
+      (t/is "the selected note is marked" (re-find #"ct-head ct-sel\" data-id=\"n1\"" (ct/svg ch 600 400 {:selected "n1"})))
+      (let [s (ct/svg [:par [:voice [:measure {:meter [4 4]} "g4/1 a4 b4 c5"] [:measure "d5/4"]]
+                             [:voice [:measure "c4/4"] [:measure "e4/4"]]] 600 300)]
+        (t/eq "bar lines drawn once, across every staff, from under the numbers at the top to the bottom"
+              (mapv rest (re-seq #"class=\"ct-bar\" x1=\"[0-9.]+\" x2=\"[0-9.]+\" y1=\"([0-9.]+)\" y2=\"([0-9.]+)\"" s)) [["12" "300"]])
+        (t/eq "... each measure numbered above its line" (mapv second (re-seq #"class=\"ct-barno\"[^>]*>([0-9]+)<" s)) ["1" "2"]))
+      (t/is "an accidental ends to the left of its head" (re-find #"class=\"ct-acc\" text-anchor=\"end\"" (ct/svg tree 600 200))))))
