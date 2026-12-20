@@ -425,7 +425,7 @@
   ([id txt t0]
    (need-canvas id)
    (need-hz id)
-   (doall (for [[t a d] (sc/parse-melody txt t0)] (note id t a d)))))
+   (doall (for [[t a d] (sc/parse-melody txt t0)] (note id t (cv/midi->hz a) d)))))
 
 (defn move-stroke
   "Shifts a stroke by dx along X and dy along Y (in cents on a canvas hz or a log axis). In a measured tree,
