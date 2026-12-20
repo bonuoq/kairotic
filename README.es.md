@@ -12,6 +12,27 @@ componentes que cualquiera puede escribir y compartir.
 
 *kairos* + *chaotic*: el momento oportuno y la divergencia de líneas temporales.
 
+## Hacia dónde va
+
+Kairotic parte de una tradición conocida, la de OpenMusic y el live coding funcional: una caja es una función, un
+patch es un dato que se puede transformar y una obra es código vivo. Lo que propone es otra idea del tiempo: el del
+proceso creativo. La historia de una obra no es una lista de cambios que se deshacen, sino un árbol que se bifurca y
+en el que se compone. Cada decisión deja abiertos los caminos que no se tomaron, y la herramienta enseña en fantasma
+los futuros posibles para que el músico los escuche, los compare y elija mientras toca. Hacia ahí vamos: un entorno
+donde componer, improvisar e interpretar sean formas de recorrer y hacer crecer ese árbol, y donde las alternativas
+forman parte de la obra tanto como el resultado.
+
+La misma idea lo convierte en un lugar para aprender. Un ejercicio es un dato que se lee y se toca: sus premisas, lo
+que se espera que suene y cómo se juzga una lectura, con números que se arrastran y rehacen el ejemplo al momento. La
+teoría se aprende viendo lo posible: cuántos contrapuntos quedan desde una nota, qué regla cierra un camino, por qué
+un bajo pide un cifrado. Y la práctica puede hacerse con el instrumento, que también responde y edita.
+
+La IA entra sin cajas negras. Los motores de Kairotic son algoritmos legibles: cada juicio, regla o decisión queda
+como dato consultable, con la regla que lo produjo, y se puede desactivar o reescribir. En el test a ciegas de los
+corales de Bach, la meta es que el sistema explique por qué nos engañó o por qué no lo consiguió. Claude propone
+continuaciones que las reglas comprueban, siempre con la clave o la cuenta del propio músico. La herramienta amplía
+lo que el músico ve y oye; la decisión es suya.
+
 ## Principios
 
 - **Datos primero.** La obra es EDN; cada gesto es un evento que se escribe como código.
