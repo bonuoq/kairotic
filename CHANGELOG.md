@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **A ramp, a metro or a counter goes on when its text changes (#650).** Changing a number of a sounding box (⌥+drag,
+  the field, the REPL, a ghost) no longer starts it again from nothing: a `ramp` on its way keeps where it is and goes
+  on with its new length and ends, a `metro` keeps ticking at its new interval, a `counter` keeps its count with its
+  new step. Components can say how with `:retext`; a box without it, or a box given a new class, forgets what it held
+  as before. **Changed:** before, these boxes stopped and waited for a new bang. **A `loadbang` has a bang of its
+  own:** the circle inside the box sends its bang again when pressed.
 - **Kairotic on a phone (#650).** Up to 860 px wide, the patch takes the screen and one bottom sheet gathers the
   tabs of the panel and of the dock (Code · Help · History · REPL, and Components, Room, Claude under ⋯), dragged to
   three heights: folded, half, almost full. The patch's header puts Present, Perform, Learn and Annotate under ⋯; the

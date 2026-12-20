@@ -87,7 +87,7 @@
                   (and (number? x) (number? y) (not= [(js/Math.round x) (js/Math.round y)] [(:x b) (:y b)]))
                   (conj [:move id (js/Math.round x) (js/Math.round y)]))]
         (when (seq evs)
-          (when (and (not= t (:text b)) (not @scratch)) (eng/forget! (fid id)) (swap! forgotten-now conj (fid id)))
+          (when (and (not= t (:text b)) (not @scratch)) (eng/retext! (fid id) (:text b) t) (swap! forgotten-now conj (fid id)))
           (dispatch-all! (if (and (not= t (:text b)) (make-ref-line! id t)) (conj evs [:data id nil]) evs))
           (ensure-class! t))
         id)
@@ -150,12 +150,13 @@
 (defn text!
   "Rewrites the text of a box (its class and arguments): (text! :b3 \"osc~ 220\")."
   [id text] (need-box id)
-  (let [text (if (= (str/trim (str text)) (str/trim (str (:text (need-box id))))) text (typed-text text))]
+  (let [was (:text (need-box id))
+        text (if (= (str/trim (str text)) (str/trim (str (:text (need-box id))))) text (typed-text text))]
   (check-ref-text! text)
   ;; a box written with @name uses that line, made if missing, with what the box held (18-lines.cljs)
   (if (and (not= (str text) (:text (need-box id))) (make-ref-line! id (str text)))
     (dispatch! [:batch [[:text id (str text)] [:data id nil]]])
-    (dispatch! [:text id (str text)])) (when-not @scratch (eng/forget! (fid id)) (swap! forgotten-now conj (fid id))) (ensure-class! text) id))
+    (dispatch! [:text id (str text)])) (when-not @scratch (eng/retext! (fid id) was (str text)) (swap! forgotten-now conj (fid id))) (ensure-class! text) id))
 
 (defn delete
   "Deletes boxes, with their lines: (delete :b3) · (delete :b3 :b4 :b7)."
@@ -1566,8 +1567,17 @@
 
 (defn preview "The ghost now: {:path … :boxes {box {:text … :source … :data … :why …}}}, or nil." [] @ghost)
 
-(defn- ghost-forget! [path ids]
-  (when (= path (cmd-path)) (doseq [id ids] (eng/forget! (fid id)))))
+(defn- ghost-forget!
+  "A ghost changes the text a box sounds with: [[id old new] …]; what it holds is kept or forgotten as by text!."
+  [path changes]
+  (when (= path (cmd-path)) (doseq [[id old new] changes] (eng/retext! (fid id) old new))))
+
+(defn- sounding-text
+  "The text box id sounds with now on path: its ghost's, or its own."
+  [path id]
+  (let [g @ghost]
+    (or (when (= path (:path g)) (get-in g [:boxes id :text]))
+        (get-in (root-patch) (into (vec (mapcat (fn [i] [:boxes i :data]) path)) [:boxes id :text])))))
 
 (defn preview!
   "Shows and plays what boxes would be, without writing it (a ghost): (preview! {:texts {:b3 \"osc~ 230\"}}),
@@ -1580,6 +1590,7 @@
         g @ghost
         old (if (= path (:path g)) (:boxes g) {})
         ids (distinct (concat (keys texts) (keys sources) (keys data)))
+        was (into {} (for [id (keys texts)] [id (sounding-text path id)]))
         boxes (reduce (fn [m id]
                         (assoc m id (cond-> {:why why}
                                       (contains? texts id) (assoc :text (str (get texts id)))
@@ -1587,7 +1598,7 @@
                                       (contains? data id) (assoc :data (get data id)))))
                       old ids)]
     (reset! ghost {:path path :boxes boxes})
-    (ghost-forget! path (filter (fn [id] (contains? texts id)) ids))
+    (ghost-forget! path (for [id (keys texts)] [id (get was id) (str (get texts id))]))
     (render-scene (current))
     ;; what the ghost changes is sent again (a tree to a fn whose code changed)
     (schedule-emit!)
@@ -1605,7 +1616,7 @@
   "(discard! :b3): forgets the ghost of box :b3, writing nothing; (discard!) every ghost."
   [& ids]
   (let [[path taken] (ghost-take! ids)]
-    (ghost-forget! path (keep (fn [[id g]] (when (contains? g :text) id)) taken))
+    (ghost-forget! path (keep (fn [[id g]] (when (contains? g :text) [id (:text g) (sounding-text path id)])) taken))
     (render-scene (current))
     (schedule-emit!)
     (vec (keys taken))))

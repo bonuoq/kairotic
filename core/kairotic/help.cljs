@@ -28,9 +28,9 @@
 
 (def core
   {"loadbang"
-   {:outlets ["a bang when the engine starts (▶)"]
+   {:outlets ["a bang when the engine starts (▶), and again each time its own bang (the circle in the box) is pressed"]
     :example (lines "(box :b1 \"loadbang\" 40 30)" "(box :b2 \"print\" 40 90)" "(connect :b1 0 :b2 0)")
-    :try "Press ▶: the bang arrives at print, which writes it in the REPL."
+    :try "Press ▶: the bang arrives at print, which writes it in the REPL. Press the circle in the loadbang to send it again."
     :see ["bang" "metro"]}
 
    "bang"

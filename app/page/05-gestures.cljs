@@ -1101,6 +1101,14 @@
                   (send-quiet! id [(param-k label) v])
                   (swap! ui assoc :paramdrag {:id id :label label :p p :v v}))))))
 
+        ;; the bang inside a loadbang: pressed, it sends its bang again (what ▶ does for it), as a bang box does
+        (closest e ".lbang")
+        (let [[id b] (el-box (closest e ".lbang"))]
+          (when b
+            (.preventDefault e)
+            (swap! ui assoc :drag nil)
+            (gesture! (str "(send! " id " :bang)"))))
+
         ;; the value written beside a slider: a click is a click on the box, a double-click types the value
         (closest e ".pval-hit")
         (let [el (closest e ".pval-hit") [id b] (el-box el) label (.. el -dataset -param) p (param-of b label)]
