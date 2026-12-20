@@ -10,6 +10,11 @@
   (its tail stays a ghost; a tail kept brings its box). Ghosts can now be new boxes. Measured
   leaving each source out: the right box first 45 %, among five 69 % (38 % without the outlet). The ⌥+drag gesture
   that asks for them comes next.
+- **A tree's continuum draws every voice, and edits it (#650, #217).** The continuum of a tree box draws each voice on
+  the staves of its lens (one staff a voice, each with its clef, by default; `(lens :bN :closed)` two), one above the
+  other, and the box grows with them; before, it drew only the first voice. Clicking a note selects it, and the keys of
+  a score change it (↑ ↓, a…g, #, + −, ← →, Delete), each one an edit of the tree.
+
 - **The README says where Kairotic is going (#650).** A new section, in English and Spanish: the time of the
   creative process as a branching tree with its futures in ghost, Kairotic as a place to learn, and AI without black
   boxes.
@@ -97,7 +102,7 @@
   leaves it (rendered offline from the patch cut there), and the cursor in a definition selects its box. Its
   sliders and buttons are drawn in their boxes and moved there with no key: they only set their parameter on the
   sound that plays, compiling and writing nothing; other numbers are written, not dragged (dragging any number and
-  compiling as it moved could stop the compiler). ⌥+click on a wire puts a probe with its wave on it. Moving a box changes only the layout comment and compiles nothing. Studies only: the app's
+  compiling as it moved could stop the compiler). ⌘+click on a wire puts a probe with its wave on it. Moving a box changes only the layout comment and compiles nothing. Studies only: the app's
   `faust~ @name` comes later.
 
 - **Study 88 · studio: one tree, many cameras (#117, #380, #650).** The first study of the composition studio a

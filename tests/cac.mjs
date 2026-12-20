@@ -165,7 +165,8 @@ export async function cac(page, check) {
   await cljs(page, `(show-layers ${lb} :lyrics)`);
   const lyBack = await until(page, syls, (x) => x === "3", 10000);
   check("the lyrics layer: a tree's syllables under its notes (Verovio's <syl>), written as <verse><syl> with the hyphen derived; shown by default, with a chip",
-        lyOn === "3" && lyMei === "[true 3]" && lyChip === "true", `${lyOn} ${lyMei} ${lyChip}`);
+        lyOn === "3" && lyMei === "[true 3]" && lyChip === "true",
+        `${lyOn} ${lyMei} ${lyChip}` + (lyOn === "3" ? "" : " · " + await cljs(page, `(pr-str [${lb} (display-of (get-in (current) [:boxes ${lb}])) (some-> (get @score-cache ${lb}) (dissoc :node :pieces :anchors :key)) @vrv-status (some-> (tree-data ${lb}) mt/summary) (some? (get-in (preview) [:boxes ${lb}]))])`)));
   check("... hidden by the box (show-layers, its own) in its score and its code window, shown again",
         lyOff === "0" && lyCode === "false" && lyBack === "3", `${lyOff} ${lyCode} ${lyBack}`);
   await cljs(page, `(delete ${lb})`);
