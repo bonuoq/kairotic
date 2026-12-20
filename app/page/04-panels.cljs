@@ -464,6 +464,234 @@
   (.addEventListener split "dblclick"
     (fn [e] (when-not (.closest (.-target e) "button") (side-panel (not (:open @side)))))))
 
+;; ───── the dock under the work: History and REPL (the app as one screen, with no scroll of the page) ─────
+;; A bar with two tabs and a line of summary; open, the tab's pane under it. A click on a tab opens it (on the open
+;; one, folds the dock), ▾ folds it, its bar is dragged to a height, Ctrl/⌘+J folds or unfolds it. How it is stays in
+;; this browser. Present and Perform fold it while they last.
+
+(def dock-min 120)   ; the dock open is never lower than this
+
+(defonce dock-state
+  (atom (merge {:open true :tab :history :h nil :sheet :half}
+               (try (some-> (.getItem js/localStorage "kairotic.dock") (clojure.edn/read-string)
+                            (select-keys [:open :tab :h :sheet]))
+                    (catch :default _ nil)))))
+
+(defn save-dock! []
+  (try (.setItem js/localStorage "kairotic.dock" (pr-str @dock-state)) (catch :default _ nil)))
+
+(defn dock-height-ok [h]
+  (max dock-min (min h (* 0.7 (.-innerHeight js/window)))))
+
+;; a phone, or a tablet held upright: the panel on the right goes into the dock, whose tabs gather both
+(def phone-mq (.matchMedia js/window "(max-width: 860px)"))
+(defn phone? [] (.-matches phone-mq))
+
+(defn side-tab [] (some-> (.querySelector js/document ".tab[aria-selected=\"true\"]") .-dataset .-tab))
+
+(defn dock-tab
+  "The tab the dock shows: :history, :repl, or (on a phone) :side, the panel's tab."
+  []
+  (let [t (:tab @dock-state)] (if (and (= t :side) (not (phone?))) :history t)))
+
+(defn place-side-pane! []
+  (let [sp ($ "side-pane") d ($ "dock") wk (.querySelector js/document ".work") split ($ "side-split")]
+    (when (and sp d wk split)
+      (if (phone?)
+        (when-not (= (.-parentNode sp) d) (.insertBefore d sp ($ "hist-pane")))
+        (when-not (= (.-parentNode sp) wk) (.insertBefore wk sp (.-nextSibling split)) (set! (.-hidden sp) false))))))
+
+(defn render-dock! []
+  (let [{:keys [open h sheet]} @dock-state tab (dock-tab) el ($ "dock") phone (phone?) st (side-tab)]
+    (when el
+      (place-side-pane!)
+      (.toggle (.-classList el) "folded" (not open))
+      (.toggle (.-classList el) "full" (and phone (= sheet :full)))
+      (if h (.setProperty (.-style el) "--dock-h" (str (dock-height-ok h) "px")) (.removeProperty (.-style el) "--dock-h"))
+      (.removeProperty (.-style el) "height")
+      (doseq [[k id pane] [[:history "dock-history" "hist-pane"] [:repl "dock-repl" "repl-pane"]]]
+        (.setAttribute ($ id) "aria-selected" (str (= k tab)))
+        (set! (.-hidden ($ pane)) (not= k tab)))
+      (when phone (set! (.-hidden ($ "side-pane")) (not= tab :side)))
+      (.setAttribute ($ "dock-code") "aria-selected" (str (and (= tab :side) (= st "code"))))
+      (.setAttribute ($ "dock-help") "aria-selected" (str (and (= tab :side) (= st "help"))))
+      (.setAttribute ($ "dock-more") "aria-selected" (str (and (= tab :side) (contains? #{"comp" "talk" "claude"} st))))
+      (when (and open (= tab :repl)) (.remove (.-classList ($ "dock-repl")) "news"))
+      (let [f ($ "dock-fold")]
+        (set! (.-textContent f) (if open "▾" "▴"))
+        (.setAttribute f "aria-expanded" (str open))
+        (set! (.-title f) (if open "Fold the panel (Ctrl/⌘+J)" "Unfold the panel (Ctrl/⌘+J)"))))))
+
+(declare dock-summary!)
+
+(defn set-dock! [m]
+  (when (not= (merge @dock-state m) @dock-state)
+    (swap! dock-state merge m)
+    (save-dock!)
+    (render-dock!)
+    (dock-summary!)
+    ;; the patch can use the room it gets (or gives back)
+    (js/requestAnimationFrame (fn [_] (render-scene (current))))))
+
+(defn dock
+  "The panel under the work, with the History and the REPL: (dock :history) or (dock :repl) opens it on that tab,
+   (dock false) folds it, (dock true) unfolds it, (dock 320) opens it 320 px high, (dock :auto) back to its height.
+   Without arguments, how it is."
+  ([] @dock-state)
+  ([x]
+   (cond (#{:history :repl} x) (set-dock! {:open true :tab x})
+         (boolean? x) (set-dock! {:open x})
+         (number? x) (set-dock! {:open true :h (dock-height-ok x)})
+         (= x :auto) (set-dock! {:open true :h nil})
+         :else (fail "Use (dock :history), (dock :repl), (dock true), (dock false), (dock 320) or (dock :auto)."))
+   @dock-state))
+
+;; the line of summary, read while the dock is folded: where the history is; the REPL's last answer
+(defn dock-summary! []
+  (when-let [el ($ "dock-sum")]
+    (let [{:keys [open tab]} @dock-state
+          text (fn [node] (some-> node .-textContent str/trim))
+          h (some-> ($ "hist-foot") (.querySelector "span") text)
+          r (some-> ($ "repl-out") .-lastElementChild text)
+          ;; what the open tab already shows is not repeated: folded, both; open on the REPL, where the history is
+          s (cond (not open) (str/join "  ·  " (remove str/blank? [h (when r (str "λ " r))]))
+                  (= tab :repl) (or h "")
+                  :else "")]
+      (when (not= s (.-textContent el)) (set! (.-textContent el) s)))))
+
+(let [obs (js/MutationObserver.
+           (fn [_]
+             (when-not (and (:open @dock-state) (= :repl (:tab @dock-state)))
+               (.add (.-classList ($ "dock-repl")) "news"))
+             (dock-summary!)))]
+  (.observe obs ($ "repl-out") #js {:childList true}))
+(.observe (js/MutationObserver. (fn [_] (dock-summary!))) ($ "hist-foot") #js {:childList true :subtree true :characterData true})
+
+(doseq [t (array-seq (.querySelectorAll js/document ".dtab[data-dock]"))]
+  (.addEventListener t "click"
+    (fn [e]
+      (.stopPropagation e)
+      (let [k (keyword (.getAttribute t "data-dock")) {:keys [open]} @dock-state]
+        (if (and open (= k (dock-tab))) (dock false) (dock k))))))
+
+;; on a phone, the panel's tabs are tabs of the dock: Code, Help, and under ⋯ Components, Room, Claude
+(defn dock-side! [tab]
+  (some-> ($ (str "tab-" tab)) .click)
+  (set-dock! {:open true :tab :side}))
+(doseq [t (array-seq (.querySelectorAll js/document ".dtab[data-side]"))]
+  (.addEventListener t "click"
+    (fn [e]
+      (.stopPropagation e)
+      (let [k (.getAttribute t "data-side")]
+        (if (and (:open @dock-state) (= :side (dock-tab)) (= k (side-tab))) (dock false) (dock-side! k))))))
+(let [btn ($ "dock-more") pop ($ "dock-more-pop")
+      show! (fn [on]
+              (when on
+                (set! (.-hidden ($ "dock-claude")) (.-hidden ($ "tab-claude")))
+                (let [r (.getBoundingClientRect btn)]
+                  (set! (.. pop -style -top) (str (max 8 (- (.-top r) 150)) "px"))))
+              (set! (.-hidden pop) (not on)) (.setAttribute btn "aria-expanded" (str on)))]
+  (.addEventListener btn "click" (fn [e] (.stopPropagation e) (show! (.-hidden pop))))
+  (.addEventListener btn "pointerdown" (fn [e] (.stopPropagation e)))
+  (doseq [b (array-seq (.querySelectorAll pop "[data-side]"))]
+    (.addEventListener b "click" (fn [e] (.stopPropagation e) (show! false) (dock-side! (.getAttribute b "data-side")))))
+  (.addEventListener js/document "pointerdown"
+    (fn [e] (when-not (or (.-hidden pop) (.contains pop (.-target e))) (show! false)))))
+;; a tab of the panel asked for (? or F1, (docs …), a tutorial) opens the sheet on a phone
+(doseq [t (array-seq (.querySelectorAll js/document ".tab"))]
+  (.addEventListener t "click"
+    ;; after the panel's own handler (below) has chosen the tab
+    (fn [_] (js/setTimeout (fn [] (when (phone?) (set-dock! {:open true :tab :side})) (render-dock!)) 0))))
+;; on a phone, what the patch's header uses less goes under its ⋯
+(.addEventListener ($ "transport-more") "click"
+  (fn [e] (let [tr (.closest (.-currentTarget e) ".transport") on (not (.contains (.-classList tr) "open"))]
+            (.toggle (.-classList tr) "open" on)
+            (.setAttribute ($ "transport-more") "aria-expanded" (str on)))))
+;; the keyboard of a phone: the app takes the height that is left, so λ and the code stay above it
+(defn fit-viewport! []
+  (let [vv (.-visualViewport js/window) root (.-documentElement js/document)]
+    (if (and vv (phone?))
+      (do (.setProperty (.-style root) "--vvh" (str (.-height vv) "px"))
+          (when (pos? (.-offsetTop vv)) (.scrollTo js/window 0 0)))
+      (.removeProperty (.-style root) "--vvh"))))
+(when-let [vv (.-visualViewport js/window)]
+  (.addEventListener vv "resize" (fn [_] (fit-viewport!)))
+  (.addEventListener vv "scroll" (fn [_] (fit-viewport!))))
+(.addEventListener phone-mq "change" (fn [_] (fit-viewport!) (render-dock!) (render-side!)
+                                       (js/requestAnimationFrame (fn [_] (render-scene (current))))))
+(fit-viewport!)
+(.addEventListener ($ "dock-fold") "click" (fn [e] (.stopPropagation e) (dock (not (:open @dock-state)))))
+(.addEventListener js/document "keydown"
+  (fn [e] (when (and (or (.-ctrlKey e) (.-metaKey e)) (not (.-shiftKey e)) (not (.-altKey e))
+                     (= "j" (str/lower-case (str (.-key e)))))
+            (.preventDefault e) (dock (not (:open @dock-state))))))
+;; Esc in λ gives the keys back to the patch (unless the editor used it, to close its suggestions)
+(.addEventListener ($ "repl-pane") "keydown"
+  (fn [e] (when (and (= "Escape" (.-key e)) (not (.-defaultPrevented e)))
+            (.stopPropagation e)
+            (some-> js/document .-activeElement .blur))))
+
+;; the ⋯ of the History: what is used less (follow the front, simultaneity, merge, release, forget)
+(let [btn ($ "hist-more-btn") pop ($ "hist-more")
+      show! (fn [on] (set! (.-hidden pop) (not on)) (.setAttribute btn "aria-expanded" (str on)))]
+  (.addEventListener btn "click" (fn [e] (.stopPropagation e) (show! (.-hidden pop))))
+  (.addEventListener js/document "pointerdown"
+    (fn [e] (when-not (or (.-hidden pop) (.contains pop (.-target e)) (.contains btn (.-target e))) (show! false))))
+  (.addEventListener js/document "keydown" (fn [e] (when (and (= "Escape" (.-key e)) (not (.-hidden pop))) (show! false)))))
+
+;; dragging the dock's bar: its top follows the pointer (from folded, it opens); on a phone, let go, it settles at
+;; one of three heights: folded, half, almost the whole screen
+(let [bar ($ "dock-bar") el ($ "dock") drag (atom nil)]
+  (.addEventListener bar "pointerdown"
+    (fn [e]
+      (when-not (.closest (.-target e) "button")
+        (.preventDefault e)
+        (.setPointerCapture bar (.-pointerId e))
+        (reset! drag {:y (.-clientY e) :moved false :h (.-height (.getBoundingClientRect el))}))))
+  (.addEventListener bar "pointermove"
+    (fn [e]
+      (when-let [{:keys [y moved]} @drag]
+        (when (or moved (> (js/Math.abs (- (.-clientY e) y)) 4))
+          (let [bottom (.-bottom (.getBoundingClientRect el)) nh (- bottom (.-clientY e))]
+            (swap! drag assoc :moved true :last nh)
+            (.add (.-classList el) "dragging")
+            (if (phone?)
+              (do (.remove (.-classList el) "folded")
+                  (set! (.. el -style -height) (str (max 40 nh) "px")))
+              (do (swap! dock-state assoc :open true :h (dock-height-ok nh))
+                  (render-dock!))))))))
+  (doseq [ev ["pointerup" "pointercancel"]]
+    (.addEventListener bar ev
+      (fn [_]
+        (when-let [{:keys [moved last]} @drag]
+          (reset! drag nil)
+          (.remove (.-classList el) "dragging")
+          (when moved
+            (if (phone?)
+              (let [f (/ last (or (some-> js/window .-visualViewport .-height) (.-innerHeight js/window)))]
+                (set-dock! (cond (< f 0.2) {:open false}
+                                 (< f 0.62) {:open true :sheet :half}
+                                 :else {:open true :sheet :full}))
+                (render-dock!))
+              (save-dock!))
+            (dock-summary!) (render-scene (current)))))))
+  (.addEventListener bar "dblclick"
+    (fn [e] (when-not (.closest (.-target e) "button") (dock (not (:open @dock-state)))))))
+
+;; Present and Perform fold the dock while they last (it can be opened); leaving them puts it back
+(let [body (.-body js/document) was (atom nil)
+      check! (fn []
+               (let [on (or @pres-mode (.contains (.-classList body) "performing"))]
+                 (cond (and on (nil? @was)) (do (reset! was (:open @dock-state))
+                                                (swap! dock-state assoc :open false) (render-dock!) (dock-summary!))
+                       (and (not on) (some? @was)) (do (swap! dock-state assoc :open @was) (reset! was nil)
+                                                       (render-dock!) (dock-summary!)))))]
+  (.observe (js/MutationObserver. (fn [_] (check!))) body #js {:attributes true :attributeFilter #js ["class"]})
+  (add-watch pres-mode ::dock (fn [_ _ _ _] (check!))))
+
+(render-dock!)
+(dock-summary!)
+
 (.addEventListener js/window "resize" (fn [_] (render-side!)))
 (render-side!)
 

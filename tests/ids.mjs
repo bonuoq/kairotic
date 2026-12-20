@@ -120,14 +120,20 @@ export async function ids(page, check) {
         && (await cljs(page, "(count (:boxes (current)))")) === before);
 
   // ── a click on a box writes its id where the line waits for one ──
+  // (the dock folded: the patch has the room of the window, and the line and both boxes stay in view)
+  await cljs(page, "(dock false)");
   await cljs(page, "(.setValue (:ed @line-ed) \"()\") (.dispatch (.-view (:ed @line-ed)) #js {:selection #js {:anchor 1}}) (.focus (:ed @line-ed))");
   await page.keyboard.type("connect ");
   await page.evaluate(() => document.dispatchEvent(new Event("selectionchange")));
   check("while the line waits for a box, the patch says so", (await page.evaluate(() => document.getElementById("canvas").classList.contains("picking"))) === true);
   let p = await middle(page, ia);
   await page.mouse.click(p[0], p[1]);
-  p = await middle(page, ib);
   await page.keyboard.type("0 ");
+  // after typing, and once the patch is still: the field keeps itself in view, which can scroll a short patch
+  p = await middle(page, ib);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  p = await page.evaluate((id) => { const r = document.querySelector(`#scene > g.box[data-box="${id}"] rect.body`).getBoundingClientRect();
+                                    return [r.x + r.width / 2, r.y + r.height / 2]; }, ib);
   await page.mouse.click(p[0], p[1]);
   await page.keyboard.type("0");
   const written = await line();
@@ -167,4 +173,5 @@ export async function ids(page, check) {
   await cljs(page, '(set-repl-text! "")');
 
   await cljs(page, `(delete ${a} ${b})`);
+  await cljs(page, "(dock true)");
 }
