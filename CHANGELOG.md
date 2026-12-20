@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Writing new notes in a tree's continuum (#650).** A click on the paper of a continuum, between its notes, puts a
+  cursor there, on that staff and drawn where the note will begin; a…g writes a note of that name (the nearest one to
+  where the click was) with the length of the note before it, and the notes after it come later (a measured voice is
+  barred again, a note across a bar line tied over it); on a rest the note fills it. + and − double or halve the note
+  just written, ↑ ↓ move it a semitone (⇧ an octave), Esc takes the cursor away; each key is one event. Voices with
+  tuplets, parallel voices or fragments are not written this way yet.
 - **Every `class @name` box is as wide as its name (#117, #650).** `lab~ @`, `tree @` and the rest now widen with their
   name as `patch @` did, and the badge (↻, ⌖, ▸, ⚠) sits in its own place after a thin rule, apart from the name.
 - **`grove @name`: a composition sub-patch with a line of its own (#117, #650).** The sibling of `lab~ @` for musical

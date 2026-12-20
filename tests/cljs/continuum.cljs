@@ -75,4 +75,24 @@
         (t/eq "bar lines drawn once, across every staff, from under the numbers at the top to the bottom"
               (mapv rest (re-seq #"class=\"ct-bar\" x1=\"[0-9.]+\" x2=\"[0-9.]+\" y1=\"([0-9.]+)\" y2=\"([0-9.]+)\"" s)) [["12" "300"]])
         (t/eq "... each measure numbered above its line" (mapv second (re-seq #"class=\"ct-barno\"[^>]*>([0-9]+)<" s)) ["1" "2"]))
+      ;; writing new notes (#650)
+      (let [m [:voice [:measure {:meter [4 4]} "c4/1 d4 e4 f4"] [:measure "g4/4"]]
+            w (ct/write-note m 0 1.1 67 "w1")
+            t2 (mt/apply-op m [:set (:path w) (:voice w)])
+            ms (filter #(= :measure (mt/tag %)) (mt/kids t2))]
+        (t/eq "a note written at a beat goes where the nearest note begins, as long as the one before, the others later"
+              (mt/pitches t2) ["c4" "g4" "d4" "e4" "f4" "g4"])
+        (t/eq "... the voice barred again: the last note, crossing the bar line, tied over it"
+              [(count ms) (mapv #(mt/duration %) ms) (:tie (mt/attrs (last (mt/kids (second ms)))))] [3 [4 4 1] true])
+        (t/eq "... the first measure keeps its meter, the new one starts bare" [(:meter (mt/attrs (first ms))) (mt/attrs (last ms))] [[4 4] {}])
+        (t/is "... with the id it was given" (some #(= "w1" (:id (mt/attrs %))) (tree-seq mt/node? mt/kids t2)))
+        (let [c (ct/change-note t2 0 "w1" #(assoc % :dur 2))]
+          (t/eq "a note made longer: the ones after it come later, barred again" (mapv mt/duration (filter #(= :measure (mt/tag %)) (mt/kids (:voice c)))) [4 4 2])))
+      (let [t3 (:voice (ct/write-note [:voice "c4/1 r/2 e4/1"] 0 1.5 64 "w2"))]
+        (t/eq "a beat inside a rest: the note fills it" (mapv (juxt :pitch :dur) (map mt/attrs (filter mt/node? (mt/kids t3)))) [["c4" 1] ["e4" 2] ["e4" 1]]))
+      (t/is "a voice with tuplets is not written into" (nil? (ct/write-note [:voice [:tuplet {:num 3 :numbase 2} "c4/.5 d4 e4"]] 0 0 60 "w3")))
+      (let [ch [:par [:voice [:measure {:meter [4 4]} "g4/1 a4 b4 c5"]] [:voice [:measure "c3/4"]]]
+            p (ct/point ch 600 400 (+ 92 (* 0.5 (- 586 92))) 300)]
+        (t/eq "a click on the second staff, half way: that staff, its voice, beat 2" [(:staff p) (:voice p) (js/Math.round (* 10 (:beat p)))] [1 1 20])
+        (t/is "... the pitch at that height on its (bass) clef" (< 30 (:midi p) 60)))
       (t/is "an accidental ends to the left of its head" (re-find #"class=\"ct-acc\" text-anchor=\"end\"" (ct/svg tree 600 200))))))

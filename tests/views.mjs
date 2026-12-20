@@ -311,5 +311,24 @@ export async function views(page, check) {
   const d5 = await until(page, `(pr-str (mt/pitches (tree-data ${cb})))`, (g) => g.includes("d5"));
   check("... → the next one in time, a letter the nearest note of that name", d5.includes("d5") && !d5.includes("b4"), d5);
   await page.keyboard.press("Escape");
+  // writing new notes (#650): a click on the paper puts a cursor there, a letter writes a note, the others come later
+  const cbox = await cljs(page, `(let [b (get-in (current) [:boxes ${cb}]) [x y] (box-pos ${cb} b) [w h] (box-dims ${cb} b)] [x y w h])`);
+  const [bx, by, bw, bh] = JSON.parse(cbox.replace(/ /g, ","));
+  const sc = await page.evaluate(() => { const s = document.getElementById("scene"); const m = s.getScreenCTM(); return [m.a, m.e, m.f]; });
+  // the first staff, a little after the start of its second beat, beside its note (x0 92, x1 w - 14; the first lane is the top half)
+  const wx = bx + 92 + (bw - 14 - 92) * 0.25 + 20, wy = by + 20 + (bh - 20) * 0.25;
+  await page.mouse.click(sc[1] + wx * sc[0], sc[2] + wy * sc[0]);
+  const cur = await until(page, "(pr-str (select-keys (:ccur @ui) [:box :staff]))", (g) => g.includes(cb));
+  check("a click on the paper of a continuum puts a cursor there, on that staff", cur.includes(cb) && cur.includes(":staff 0"), cur);
+  check("... drawn as a line", (await cljs(page, `(boolean (.querySelector ($ "scene") (str "g.ct-root[data-box='" (name ${cb}) "'] .ct-cursor")))`)) === "true");
+  await page.keyboard.press("f");
+  const wr = await until(page, `(mt/pitches (get-in (tree-data ${cb}) [1]))`, (g) => g.split(" ").length > 4);
+  check("... a letter writes a note there, the ones after it later", /^\["g4" "f\d" "a#4" "d5" "c5"\]$/.test(wr), wr);
+  const ms = await cljs(page, `(let [v (get-in (tree-data ${cb}) [1])] (mapv mt/duration (filter #(= :measure (mt/tag %)) (mt/kids v))))`);
+  check("... and its voice barred again", ms === "[4 1]", ms);
+  await page.keyboard.press("-");
+  check("... − makes it shorter, as one event", (await cljs(page, `(let [v (get-in (tree-data ${cb}) [1])] (mapv mt/duration (filter #(= :measure (mt/tag %)) (mt/kids v))))`)) === "[4 0.5]");
+  await page.keyboard.press("Escape");
+  check("Esc takes the cursor away", (await cljs(page, "(:ccur @ui)")) === "nil");
   await cljs(page, `(delete ${cb})`);
 }

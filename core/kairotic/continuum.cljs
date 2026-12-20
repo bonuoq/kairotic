@@ -360,7 +360,8 @@
 (defn svg
   "A tree drawn as a continuum in a box of w × h, as SVG text (its parts have classes ct-…): every voice, on the staves
    of a lens (one staff a voice by default, each with its clef), one above the other. opts: {:res … :take id} (by
-   default the tree's own :continuum, else written), :lens, :confidence {id 0…1}, :selected (a note's id, marked), :prelude {:key k :meter \"3/4\"} for
+   default the tree's own :continuum, else written), :lens, :confidence {id 0…1}, :selected (a note's id, marked),
+   :cursor {:staff i :beat b} (where a new note will be written), :prelude {:key k :meter \"3/4\"} for
    a slot, on each staff, where the page puts its clef, key signature and meter."
   [tree w h & [opts]]
   (let [c (:continuum (mt/attrs tree))
@@ -383,7 +384,13 @@
                     slot (when-let [{pk :key pm :meter} (:prelude opts)]
                            (str "<g class=\"prelude-slot\" data-clef=\"" (esc (:clef l)) "\" data-key=\"" pk "\" data-meter=\"" (esc pm)
                                 "\" data-step=\"" step "\" data-base=\"" base "\"></g>"))
-                    body (str (lane-svg p w lh opts) slot)]
+                    cur (when-let [{cs :staff cb :beat} (:cursor opts)]
+                          (when (= cs i)
+                            (let [{:keys [x0 x1]} (layout w lh)
+                                  spb (/ 60 (or (:tempo a) (:tempo (mt/attrs tree)) 60))
+                                  cx (+ x0 (* (- x1 x0) (/ (* cb spb) t1)))]
+                              (str "<line class=\"ct-cursor\" x1=\"" (f1 cx) "\" x2=\"" (f1 cx) "\" y1=\"" (f1 (- base (* 12 step))) "\" y2=\"" (f1 (+ base (* 4 step))) "\"/>"))))
+                    body (str (lane-svg p w lh opts) slot cur)]
                 (if (= n 1)
                   body
                   (str "<g class=\"ct-lane\" data-staff=\"" (esc (:name l)) "\" transform=\"translate(0," (f1 (* i lh)) ")\">" body "</g>"))))
@@ -399,3 +406,132 @@
        (apply concat)
        (sort-by (juxt :t :staff))
        vec))
+
+;; ───────── writing new notes (#650) ─────────
+;; A click on the paper of a continuum puts a cursor there: a staff, a beat and the pitch nearest the click. A letter
+;; writes a note at the cursor; the notes after it in its voice come later, and a voice in measures is barred again
+;; (a note that crosses a bar line is tied over it). On a rest, the letter fills it.
+
+(defn point
+  "Where a click at x y (in the drawing of w × h) falls: {:staff i :voice v :beat b :midi m} — the staff under it (and
+   its first voice), the written beat (from 0), the pitch (MIDI, unrounded) at that height on that staff's clef."
+  [tree w h x y & [opts]]
+  (let [sts (staves tree (:lens opts))
+        evs (mapcat (fn [st] (mapcat #(voice-events tree nil %) (:voices st))) sts)
+        t1 (reduce max 0.001 (mapcat (fn [e] [(+ (:t e) (:dur e)) (+ (:ws e) (:wd e))]) evs))
+        n (count sts) lh (/ h n)
+        i (max 0 (min (dec n) (js/Math.floor (/ y lh))))
+        st (nth sts i)
+        {:keys [x0 x1 step base]} (layout w lh)
+        a (mt/attrs (first (all-voices tree)))
+        spb (/ 60 (or (:tempo a) (:tempo (mt/attrs tree)) 60))
+        sec (* t1 (/ (- x x0) (- x1 x0)))
+        s (/ (- base (- y (* i lh))) step)
+        [bm _] (get clef-bottom (:clef st) (get clef-bottom "G"))]
+    {:staff i :voice (first (:voices st)) :beat (max 0 (/ sec spb)) :midi (+ bm (* s (/ 12 7)))}))
+
+(defn voice-paths
+  "Where each voice of a written tree is (the paths of its :voice nodes, in order; the root, for a tree with none)."
+  [tree]
+  (let [out (atom [])]
+    (letfn [(go [n p] (when (mt/node? n)
+                        (if (= :voice (mt/tag n))
+                          (swap! out conj p)
+                          (doseq [[k c] (map-indexed vector (mt/kids n))] (go c (conj p k))))))]
+      (go tree []))
+    (or (seq @out) [[]])))
+
+(def ^:private leaf-tags #{:note :rest :chord})
+
+(defn- leaves
+  "The notes, rests and chords of a voice in the order they are written, through its measures and sequences (each
+   with its duration written in), or nil when it holds something written otherwise (a tuplet, parallel voices, a
+   fragment, an :rtm)."
+  [v]
+  (let [ok (atom true) out (atom [])]
+    (letfn [(go [n] (cond (string? n) (doseq [m (mt/melody n)] (go m))
+                          (not (mt/node? n)) nil
+                          (leaf-tags (mt/tag n)) (swap! out conj n)
+                          (#{:seq :measure :voice} (mt/tag n)) (doseq [k (mt/kids (mt/explicit n))] (go k))
+                          :else (reset! ok false)))]
+      (go (mt/explicit (mt/expand v))))
+    (when @ok (mapv mt/explicit @out))))
+
+(defn- dur-of [n] (or (:dur (mt/attrs n)) 1))
+
+(defn- split-at-beat
+  "A note, rest or chord of duration d cut at beat k (0 < k < d): [the part before, the part after]; a note's or a chord's
+   first part is tied to the second."
+  [n k]
+  (let [d (dur-of n) a (mt/attrs n) tie (fn [x] (if (= :rest (mt/tag x)) x (mt/update-attrs x assoc :tie true)))]
+    (case (mt/tag n)
+      :chord [(mt/make :chord (assoc a :dur k) (mapv tie (mt/kids n))) (mt/make :chord (assoc a :dur (- d k)) (vec (mt/kids n)))]
+      [(tie (mt/make (mt/tag n) (assoc a :dur k) [])) (mt/make (mt/tag n) (cond-> (assoc a :dur (- d k)) (:id a) (dissoc :id)) [])])))
+
+(defn rebar
+  "Notes, rests and chords packed into measures: meters [[p q] …] (the last one goes on) and the attributes each
+   measure keeps (those past the end start bare). A note that crosses a bar line is cut there and tied over it."
+  [meters mattrs items]
+  (let [beats (fn [k] (let [[p q] (or (get meters k) (last meters) [4 4])] (* p (/ 4 q))))
+        bar (fn [k ns] (mt/make :measure (get mattrs k {}) ns))
+        eps 1e-6]
+    (loop [items (seq items) k 0 cur [] used 0 out []]
+      (cond
+        (empty? items) (if (seq cur) (conj out (bar k cur)) out)
+        (>= used (- (beats k) eps)) (recur items (inc k) [] 0 (conj out (bar k cur)))
+        :else (let [n (first items) d (dur-of n) room (- (beats k) used)]
+                (if (> d (+ room eps))
+                  (let [[a b] (split-at-beat n room)]
+                    (recur (cons b (rest items)) k (conj cur a) (beats k) out))
+                  (recur (rest items) k (conj cur n) (+ used d) out)))))))
+
+(defn rewrite-voice
+  "Voice vi of a written tree with its notes, rests and chords changed by f (a vector of them → another), barred again
+   if it is in measures: {:path where the voice is :voice the new one}, or nil when it is written otherwise (tuplets,
+   parallel voices, fragments)."
+  [tree vi f]
+  (let [vp (nth (voice-paths tree) vi (first (voice-paths tree)))
+        v (mt/node-at tree vp)
+        ls (leaves v)]
+    (when ls
+      (let [ls' (f ls)
+            raw (filter #(= :measure (mt/tag %)) (mt/kids (mt/expand v)))
+            ms (filter #(= :measure (mt/tag %)) (mt/kids (mt/with-meters (mt/expand v))))]
+        {:path vp
+         :voice (mt/make (mt/tag v) (mt/attrs v)
+                         (if (seq ms) (rebar (mapv #(:meter (mt/attrs %)) ms) (mapv mt/attrs raw) ls') ls'))}))))
+
+(defn- write-place
+  "Where a note written at beat b goes among notes, rests and chords ls: [index, true when it fills a rest there]."
+  [ls b]
+  (let [starts (vec (reductions + 0 (map dur-of ls)))
+        hit (first (keep-indexed (fn [i n] (when (and (= :rest (mt/tag n)) (<= (nth starts i) b) (< b (nth starts (inc i)))) i)) ls))]
+    [(or hit (first (apply min-key (fn [[_ s]] (js/Math.abs (- s b))) (map-indexed vector starts)))) (some? hit)]))
+
+(defn write-beat
+  "The beat where a note written at beat b of voice vi begins (see write-note): where the cursor is drawn. nil when
+   the voice is written otherwise."
+  [tree vi b]
+  (when-let [ls (leaves (mt/node-at tree (nth (voice-paths tree) vi (first (voice-paths tree)))))]
+    (reduce + 0 (map dur-of (take (first (write-place ls b)) ls)))))
+
+(defn write-note
+  "Voice vi with a note written at beat b (the written beat, from 0), as rewrite-voice gives it. A beat inside a rest
+   fills it (the note takes the rest's length); otherwise the note goes where the nearest note or rest begins (or at the
+   end), as long as the note before it (1 beat at the start), and the ones after come later. midi is its pitch; the
+   note gets id."
+  [tree vi b midi id]
+  (rewrite-voice tree vi
+                 (fn [ls]
+                   (let [[at fill?] (write-place ls b)
+                         prev (last (filter #(= :note (mt/tag %)) (take at ls)))
+                         note (fn [d] (mt/make :note {:pitch (mt/pitch-name (js/Math.round midi)) :dur d :id id} []))]
+                     (if fill?
+                       (assoc ls at (note (dur-of (nth ls at))))
+                       (vec (concat (take at ls) [(note (if prev (dur-of prev) 1))] (drop at ls))))))))
+
+(defn change-note
+  "Voice vi with the note called id changed by f (its attributes → others: a new :dur, a new pitch), as rewrite-voice
+   gives it; the notes after it move with it."
+  [tree vi id f]
+  (rewrite-voice tree vi (fn [ls] (mapv (fn [n] (if (= id (:id (mt/attrs n))) (mt/with-attrs n (f (mt/attrs n))) n)) ls))))
