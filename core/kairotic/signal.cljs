@@ -15,7 +15,7 @@
 ;;                                  voice has something, 0 where not (into an adsr~ of @kairotic/synth)
 ;;   sig~ [value]                 a constant signal; a number changes it
 ;;
-;; With norm, the position 0…1 covers the X axis of a canvas, or a freqt from 0 to its last point (y: the Y axis,
+;; With norm, the position 0…1 covers the X axis of a canvas, or a canvas hz from 0 to its last point (y: the Y axis,
 ;; or the lowest … highest frequency). Where nothing passes a voice keeps its last value (so an
 ;; oscillator it drives does not fall to 0 Hz); the gate says whether it sounds. Voices are given like
 ;; a synth gives them: a stroke keeps its voice while it lasts, and a new one takes the first free voice.
@@ -231,7 +231,7 @@ registerProcessor('kairotic-phasor', KairoticPhasor);
 ;; ───────── classes ─────────
 
 (comp/define! "reader~"
-  {:doc "Reads a buffer at audio rate, as reader does once per message: a position signal on the left, the buffer on the right. The position is in the buffer's own units — the X axis of a canvas (Y with `reader~ y`), the time of a freqt, the seconds of a sample or a ring~ — or, with `norm`, from 0 to 1 (a phasor~ straight in); along a stroke (`reader~ path`) it is always 0…1. On a canvas or freqt: one signal outlet per voice, or x and y with path; where nothing passes a voice keeps its last value; with `gate`, one more outlet per voice, 1 where it has something. A sample: it plays it. A ring~: it reads there, or, with nothing on its left, follows the ring's head d behind, then a speed (reader~ d 1 speed 0.5; msg :d, :speed, :jump, :gain)."
+  {:doc "Reads a buffer at audio rate, as reader does once per message: a position signal on the left, the buffer on the right. The position is in the buffer's own units — the X axis of a canvas (Y with `reader~ y`), the time of a canvas hz, the seconds of a sample or a ring~ — or, with `norm`, from 0 to 1 (a phasor~ straight in); along a stroke (`reader~ path`) it is always 0…1. On a canvas: one signal outlet per voice, or x and y with path; where nothing passes a voice keeps its last value; with `gate`, one more outlet per voice, 1 where it has something. A sample: it plays it. A ring~: it reads there, or, with nothing on its left, follows the ring's head d behind, then a speed (reader~ d 1 speed 0.5; msg :d, :speed, :jump, :gain)."
    :usage "reader~ [x|y|path [stroke]] [voices] [gate] [norm] [d s] [speed x] [jump s]"
    :io (fn [b] [2 (+ (voices-of (:args b)) (gates-of (:args b)))]) :dynamic-io true
    :reads-buffer true

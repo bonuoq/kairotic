@@ -3,7 +3,7 @@
 ;;   tree   a tree in EDN (kairotic.mt), seen as its continuum, its text in the code window: a bang sends it
 ;;   mt     operations on trees: mt transpose 7 · mt invert c4 · mt retrograde · mt augment 2 ·
 ;;          mt rotate 1 · mt canon 2 7 · mt thin 0.5 · mt seq · mt par · mt events · mt pitches · mt duration · mt play
-;; A canvas, freqt or score that receives a tree shows it (kairotic.components/canvas-box).
+;; A canvas or score that receives a tree shows it (kairotic.components/canvas-box).
 
 (ns kairotic.mtboxes
   (:require [clojure.string :as str]
@@ -16,7 +16,7 @@
 ;; ───────── tree: EDN data in the patch ─────────
 ;; Reading EDN evaluates nothing, so a tree box is safe in a shared room (no trust needed).
 
-;; a canvas, freqt or score that shows a tree gives it as its buffer (a reader~ plays it): Study 23
+;; a canvas or score that shows a tree gives it as its buffer (a reader~ plays it): Study 23
 (reset! comp/tree-buffer mt/->strokes)
 
 (cbox/register-language! "edn"
@@ -122,11 +122,11 @@
                 :else {:state state}))})
 
 ;; ───────── roll: another camera on a tree (#650) ─────────
-;; The notes of the tree that last came on its inlet, as strokes of frequency over time (a piano roll), as a freqt
+;; The notes of the tree that last came on its inlet, as strokes of frequency over time (a piano roll), as a canvas hz
 ;; draws them. It holds no music and edits none: the notes are changed in the tree (its continuum, its code).
 
 (comp/define! "roll"
-  {:doc "A camera on a tree: the notes of the tree that last came on its inlet as a piano roll, strokes of frequency over time (Hz on a log scale), as a freqt draws them. It holds no music and changes none (the notes are changed in the tree), so there can be as many rolls of one tree as wanted, beside its scores. A bang draws it again."
+  {:doc "A camera on a tree: the notes of the tree that last came on its inlet as a piano roll, strokes of frequency over time (Hz on a log scale), as a canvas hz draws them. It holds no music and changes none (the notes are changed in the tree), so there can be as many rolls of one tree as wanted, beside its scores. A bang draws it again."
    :usage "roll"
    :display :canvas
    :io [1 0]
@@ -137,7 +137,7 @@
                 :else {:state state}))})
 
 ;; ───────── quantize: free time written in measures, by hand ─────────
-;; The material is the freqt on its right inlet (what transcribe or a drawing wrote), or a tree that came on the
+;; The material is the canvas hz on its right inlet (what transcribe or a drawing wrote), or a tree that came on the
 ;; left (free time, or measured: it is first made free again); the options are kept as they come; only a bang
 ;; quantizes and sends — a tree into a tree box is an event of the work's history, so nothing goes out while the
 ;; options are being tried.
@@ -158,7 +158,7 @@
      :voices (max 1 (count vs))}))
 
 (comp/define! "quantize"
-  {:doc "Free time written in measures, when you ask: what transcribe or a drawing left in a freqt (connect the freqt's second outlet to its right inlet), or a tree in free time that comes on the left (a measured one is made free first), becomes a measured tree — measures, tuplets, ties, grace notes, voices —, for a tree box. Only a bang quantizes and sends it, so its options can be tried first: [:meter \"6/8\"], [:meter \"7/8[2+2+3]\"], [:meters [\"3/4\" \"5/8\"]], [:divs [1 2 3 4]] (the divisions a beat may take), [:merge []] (no beats joined into a tuplet), [:legato 0.25] (the largest gap that is not a rest, in beats), [:chord 0.04] (starts that close are one chord), [:voices 1], [:grace false], [:key \"eb\"], [:tempo 72], [:time :track] (find the beats of what was played freely, as track), or a map of them; [:meter nil] forgets one, :reset all of them. With the word track it finds the beats from the start. It is the quantization a freqt shown as a score uses (that is a preview); here it is a step of the patch, with its options in view, and two quantize boxes can write the same take two ways."
+  {:doc "Free time written in measures, when you ask: what transcribe or a drawing left in a canvas hz (connect the canvas hz's second outlet to its right inlet), or a tree in free time that comes on the left (a measured one is made free first), becomes a measured tree — measures, tuplets, ties, grace notes, voices —, for a tree box. Only a bang quantizes and sends it, so its options can be tried first: [:meter \"6/8\"], [:meter \"7/8[2+2+3]\"], [:meters [\"3/4\" \"5/8\"]], [:divs [1 2 3 4]] (the divisions a beat may take), [:merge []] (no beats joined into a tuplet), [:legato 0.25] (the largest gap that is not a rest, in beats), [:chord 0.04] (starts that close are one chord), [:voices 1], [:grace false], [:key \"eb\"], [:tempo 72], [:time :track] (find the beats of what was played freely, as track), or a map of them; [:meter nil] forgets one, :reset all of them. With the word track it finds the beats from the start. It is the quantization a canvas hz shown as a score uses (that is a preview); here it is a step of the patch, with its options in view, and two quantize boxes can write the same take two ways."
    :usage "quantize [track]"
    :io [2 2]
    :reads-buffer true
@@ -166,7 +166,7 @@
               (let [st (or state {:opts (if (some #{:track} args) {:time :track} {})})
                     show (fn [st extra] (merge {:opts (:opts st) :from (cond (:tree st) "a tree" buffer-id (name buffer-id) :else nil)} extra))]
                 (cond
-                  ;; the right inlet: the freqt is read when the bang comes (nothing to keep)
+                  ;; the right inlet: the canvas hz is read when the bang comes (nothing to keep)
                   (= inlet 1) {}
                   ;; an option, or several; nil forgets it
                   (and (vector? value) (= 2 (count value)) (quantize-keys (first value)))
@@ -187,7 +187,7 @@
                                     :else nil)]
                         (if q
                           (let [r (quantize-report q)] {:state st :show (show st r) :out [[1 r] [0 q]]})
-                          {:show (show st {:error "nothing to quantize: a freqt on the right, or a tree on the left"})}))
+                          {:show (show st {:error "nothing to quantize: a canvas hz on the right, or a tree on the left"})}))
                       (catch :default e {:show (show st {:error (.-message e)})
                                          :effects [[:print (str "quantize: " (.-message e))]]})))
                   :else {})))

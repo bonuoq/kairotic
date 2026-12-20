@@ -9,7 +9,7 @@
 ;;   an interval  "M3" "-P5" "A4" "d5" "m9" … , or [steps semitones]
 ;;   a key        "eb" "c#m" "d dorian" "f lydian" :none, or a key signature as a number (3: three sharps)
 ;;
-;; Spelling the notes that have no name (numbers, Hz, a freqt's strokes): `spell-steps` chooses, for each
+;; Spelling the notes that have no name (numbers, Hz, a canvas hz's strokes): `spell-steps` chooses, for each
 ;; note, the name nearest the key on the line of fifths, with melodic and vertical sense (a Viterbi over
 ;; the onsets: chromatic notes rise as sharps and fall as flats, no augmented seconds where a minor
 ;; third does, chords stacked in thirds), the key given or estimated per bar (Temperley's profiles).

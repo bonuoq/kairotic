@@ -38,7 +38,7 @@ código.
 - **La obra es EDN**: el patch, la historia, un árbol, un pattern, un estilo. Lo que guarda una caja son datos de la
   obra, no un estado escondido en la página.
 - **La notación devuelve árboles.** Una caja que escribe música envía un árbol, para una caja `tree`; los patches de
-  ayuda lo conectan así. `freqt` es para lo que aún no tiene forma musical (frecuencia × tiempo).
+  ayuda lo conectan así. `canvas hz` es para lo que aún no tiene forma musical (frecuencia × tiempo).
 - **Un evento por cambio.** Todo lo que cambia la obra la cambia como un punto de la historia: un gesto, una cadena
   evaluada otra vez, las ediciones de una caja.
 

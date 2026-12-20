@@ -25,6 +25,6 @@ note, and the last `notes` of them are the set (4, or 3 for `tonnetz`); `:clear`
 ```
 
 Sing or play: the Tonnetz follows the triads and draws their path, the coefficients their trails.
-From a score, connect what `mt play` or a `player` plays (Hz) or what a `reader` reads from a freqt.
+From a score, connect what `mt play` or a `player` plays (Hz) or what a `reader` reads from a canvas hz.
 
 Writing one of its classes in a work brings the package into it. Licence: [MPL-2.0](../../LICENSE).

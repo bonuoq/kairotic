@@ -542,7 +542,7 @@
 ;; and several strokes are several layers of the same pattern (a canon, a canon by augmentation).
 ;; Every event is a span, [onset, onset + sustain): it sounds while the map's y is inside it, so a note of
 ;; the result lasts from where the map enters its span to where it leaves it. The result is a tree, so a
-;; freqt shows it live, keep! writes it with its recipe, and a score quantizes it.
+;; canvas hz shows it live, keep! writes it with its recipe, and a score quantizes it.
 
 (def render-max 4096)
 
@@ -631,7 +631,7 @@
   "A stretch of pattern p as a musical tree [:par [:note {:at x :dur d :hz h} …]]. opts: :from :to (beats,
    the identity map when there are no :maps), :maps (time maps: [[[x y] …] …]), :tex and :tone (the keys
    drawn as texture and colour). Each note keeps the event's other keys under :ev, :back true when it was
-   entered from its end, and a :look for the freqt."
+   entered from its end, and a :look for the canvas hz."
   [p {:keys [from to maps] :as opts}]
   (let [maps (if (seq maps) maps [[[(or from 0) (or from 0)] [(or to 16) (or to 16)]]])
         ys (map second (apply concat maps))

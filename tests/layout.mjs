@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 // Issue #40: the panel on the right can be hidden, shown again (by its handle, or when a tab is asked for) and
-// dragged to another width; canvas, freqt and score boxes can be resized by their corner, as one event.
+// dragged to another width; canvas, canvas hz and score boxes can be resized by their corner, as one event.
 // In the app already loaded by tests/browser.mjs with a local work open. check(label, ok, detail).
 import { cljs } from "./gestures.mjs";
 
@@ -55,11 +55,11 @@ export async function layout(page, check) {
   await cljs(page, "(side-panel :auto)");
   check("(side-panel :auto) gives it back its proportion", (await cljs(page, "(side-panel)")) === "{:open true, :w nil}");
 
-  // ── resizing a canvas, a freqt, a score ──
+  // ── resizing a canvas, a score ──
   const events = "(depth-of (norm (:pos @world)))";
-  const fq = (await cljs(page, '(box "freqt" 2800 900)')).trim();
+  const fq = (await cljs(page, '(box "canvas hz" 2800 900)')).trim();
   const dims = `(box-dims ${fq} (get-in (current) [:boxes ${fq}]))`;
-  check("a freqt starts at its default size", (await cljs(page, dims)) === "[420 200]");
+  check("a canvas hz starts at its default size", (await cljs(page, dims)) === "[420 200]");
   let n0 = Number(await cljs(page, events));
   await cljs(page, `(resize ${fq} 640 300)`);
   check("(resize …) gives it a size of its own", (await cljs(page, dims)) === "[640 300]");
