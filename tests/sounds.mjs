@@ -216,6 +216,15 @@ export async function sounds(page, check) {
   await page.waitForTimeout(500);
   const c1 = Number(await stOf(ct));
   check("... and a counter keeps its count, now in steps of 2", c0 > 0 && c1 > c0 && (c1 - c0) % 2 === 0, `${c0} → ${c1}`);
+  // the same while its number is dragged with ⌥ (a ghost, preview!), and still a moment later, when the trees are sent
+  await cljs(page, `(text! ${rp} "ramp 0 1 4 loop") (send! ${rp} :bang)`);
+  await cljs(page, `(preview! {:texts {${rp} "ramp 0 1 6 loop"}})`);
+  await page.waitForTimeout(400);
+  const gs = await stOf(rp);
+  check("... and while a number of it is dragged (a ghost), a moment later too", /:on true/.test(gs) && /:s 6/.test(gs), gs);
+  await cljs(page, `(keep! ${rp})`);
+  await page.waitForTimeout(200);
+  check("... and when it is let go", /:on true/.test(await stOf(rp)), await stOf(rp));
   await cljs(page, `(text! ${rp} "phasor~ 1")`);
   check("a new class forgets what the box held", (await stOf(rp)) === "nil", await stOf(rp));
   await cljs(page, `(delete ${rp} ${mt} ${ct})`);
