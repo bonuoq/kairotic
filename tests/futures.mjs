@@ -145,9 +145,12 @@ export async function futures(page, check) {
   await page.keyboard.press("Alt+Enter"); await page.waitForTimeout(150);
   check("⌥+Enter on the box selected shows the futuribles of its first outlet", /^\[[1-9]\d* true\]$/.test(await from(0)) &&
     (await cljs(page, "@futures-at")) === `[${ch} 0]`, await from(0));
-  await page.keyboard.press("Alt+ArrowRight"); await page.waitForTimeout(150);
+  await page.keyboard.press("Alt+ArrowRight");
+  const t1 = Date.now(); while (Date.now() - t1 < 3000 && (await cljs(page, "@futures-at")) !== `[${ch} 1]`) await page.waitForTimeout(60);
   check("... ⌥+→ those of the next outlet, in their place", /^\[[1-9]\d* true\]$/.test(await from(1)) &&
-    (await cljs(page, "@futures-at")) === `[${ch} 1]`, await from(1));
+    (await cljs(page, "@futures-at")) === `[${ch} 1]`,
+    (await from(1)) + " at " + (await cljs(page, "@futures-at")) + " focus " + (await page.evaluate(() => document.activeElement && (document.activeElement.id || document.activeElement.tagName))) +
+    " " + (await cljs(page, `(pr-str (map (fn [[id g]] [id (:wire g) (:tail-of g)]) (filter (comp :new val) (:boxes (preview)))))`)));
   await page.keyboard.press("Alt+ArrowLeft"); await page.waitForTimeout(150);
   check("... ⌥+← back", (await cljs(page, "@futures-at")) === `[${ch} 0]`);
   await page.keyboard.press("Shift+Alt+Enter"); await page.waitForTimeout(150);
