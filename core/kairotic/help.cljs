@@ -180,6 +180,7 @@
               "the step, as it goes; a bang at the end, and at each turn of a loop"]
     :messages [["(key! :b5 :b1 4 [\"s1\" 7])" "from step 4, track :b1 (a patch @name box beside the timeline) plays its line from that point of its history (nil: its newest point); one event"]
                ["(unkey! :b5 :b1 4)" "removes that key"]
+               ["(add-track! :b5 :b1) · (remove-track! :b5 :b1)" "makes line box :b1 a track (its newest point from step 0), or takes it away with its keys; one event. A dashed thread goes from the timeline to each line it governs: drag from its ◷ handle to a line box to add one, select a thread and press Delete to take it away"]
                [":keep" "writes where the lines stand as the pins of their boxes, one event: (pin-refs {:b1 [\"s1\" 7] …})"]
                [":release · ■" "the lines go back to their pins, or to their newest point"]
                ["timeline 90 loop" "steps at 90 bpm, turning at the end (16 steps unless its data says :length)"]]

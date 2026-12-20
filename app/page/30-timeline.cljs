@@ -121,3 +121,58 @@
 (let [prev (:effect-hook @eng/rt)]
   (swap! eng/rt assoc :effect-hook
          (fn [f [k _ :as e] at] (if (#{:timeline :timeline-keep} k) (timeline-effect! f e at) (prev f e at)))))
+
+;; ───── the time threads (#172): which lines a timeline governs, seen and drawn on the patch ─────
+;; Each timeline draws a dashed thread to every line box it governs (02-patch-view.cljs, time-threads-svg). Drag
+;; from its ◷ handle to a line box to make it a track (a key at 0, its newest point: it plays as it is until keys
+;; say otherwise); select a thread and press Delete to take the track away. Threads take no inlet.
+
+(defn add-track!
+  "(add-track! :b5 :b1): line box :b1 becomes a track of timeline :b5, playing its newest point from step 0 until other
+   keys say otherwise. One event; nothing if it is a track already."
+  [id box]
+  (need-timeline id)
+  (when-not (track-line (current) box) (fail (str box " is not a line box (patch @name) beside " id)))
+  (if (contains? (:tracks (tl/sane (:data (need-box id)))) box)
+    [box]
+    (do (dispatch! [:in id [:key box 0 nil]]) [box])))
+
+(defn remove-track!
+  "(remove-track! :b5 :b1): line box :b1 is no longer a track of timeline :b5: its keys go, it plays from its own pin.
+   One event."
+  [id box]
+  (need-timeline id)
+  (dispatch! [:in id [:untrack box]])
+  [box])
+
+(defn- data-id [el k] (keyword (aget (.-dataset el) k)))
+
+;; pressing the ◷ handle starts a thread; pressing a thread selects it (before the patch's own gestures)
+(.addEventListener svg "pointerdown"
+  (fn [e]
+    (cond
+      (and (closest e ".time-handle") (not (locked?)))
+      (let [[x y] (pt e)]
+        (.stopPropagation e) (.preventDefault e)
+        (reset! time-drag {:from (data-id (closest e ".time-handle") "timeline") :x x :y y})
+        (render-scene (current)))
+      (closest e ".timethread-hit")
+      (let [el (closest e ".timethread-hit")]
+        (.stopPropagation e) (.preventDefault e)
+        (swap! ui assoc :sel [:thread (data-id el "timeline") (data-id el "track")] :nsel nil :tsel nil :insp nil)
+        (render-scene (current)))))
+  true)
+
+(.addEventListener js/window "pointermove"
+  (fn [e] (when @time-drag
+            (let [[x y] (pt e)] (swap! time-drag assoc :x x :y y) (render-scene (current))))))
+
+(.addEventListener js/window "pointerup"
+  (fn [e]
+    (when-let [{:keys [from]} @time-drag]
+      (reset! time-drag nil)
+      (let [el (some-> (js/document.elementFromPoint (.-clientX e) (.-clientY e)) (.closest ".box"))
+            [box _] (when el (el-box el))]
+        (if (and box (not= box from) (track-line (current) box))
+          (gesture! (str "(add-track! " from " " box ")"))
+          (render-scene (current)))))))

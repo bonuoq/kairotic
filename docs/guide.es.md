@@ -666,6 +666,11 @@ historia (Estudio 86, discusión #172).
 - Tocar no escribe nada: las líneas se mueven fuera de la historia, como Perform sujeta las líneas que sigue, y sus
   cajas muestran ▸ y el momento. `:keep` escribe dónde están como sus pines (`(pin-refs {…})`), un evento;
   `:release` y ■ las devuelven a su pin o a su punto más nuevo.
+- **Hilos de tiempo**: un hilo discontinuo va del timeline a cada una de sus pistas, para ver qué líneas gobierna.
+  No ocupan inlets (lo que reciben los inlets de una caja de línea entra en la línea). Arrastra desde el asa ◷ del
+  timeline hasta una caja de línea para hacerla pista (suena su punto más nuevo hasta que las claves digan otra
+  cosa; `(add-track! :b5 :b1)`); haz clic en un hilo y pulsa Supr para quitar la pista (`(remove-track! :b5 :b1)`). Una línea
+  que sujetan dos timelines muestra ⚠ en sus hilos.
 
 ### Componer y tocar (Compose y Perform)
 

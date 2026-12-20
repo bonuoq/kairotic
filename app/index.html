@@ -466,6 +466,13 @@ body.annotating.annot-move #canvas { cursor: move; }
 #canvas .probe.hot text { fill: var(--paper); }
 #canvas .probe { pointer-events: none; }
 #canvas .wire-hit { fill: none; stroke: transparent; stroke-width: 12; cursor: pointer; }
+#canvas .timethread { fill: none; stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 2 4; opacity: 0.7; pointer-events: none; }
+#canvas .timethread.sel { stroke-width: 2.5; opacity: 1; }
+#canvas .timethread.warn { stroke: #c0392b; }
+#canvas .timethread-hit { fill: none; stroke: transparent; stroke-width: 10; cursor: pointer; }
+#canvas .timethread-warn { font-size: 12px; fill: #c0392b; }
+#canvas .time-handle { fill: var(--paper, #fff); stroke: var(--accent); stroke-width: 1.5; cursor: crosshair; }
+#canvas .time-handle:hover { fill: var(--accent); }
 #canvas .wire.temp { stroke: var(--accent); stroke-dasharray: 4 4; pointer-events: none; }
 #inspector { position: absolute; z-index: 6; width: max-content; max-width: 340px; padding: 6px 8px; background: var(--box); color: var(--ink); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 4px; box-shadow: 0 2px 10px rgba(0,0,0,0.14); font: 12px var(--f-ui); }
 #inspector .insp-head span { color: var(--ink-soft); font-family: var(--f-code); font-size: 11px; }

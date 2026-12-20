@@ -636,6 +636,11 @@ its history (Study 86, discussion #172).
 - Playing writes nothing: the lines are moved outside the history, as Perform holds the lines it follows, and
   their boxes show ▸ and the moment. `:keep` writes where they stand as their pins (`(pin-refs {…})`), one event;
   `:release` and ■ give them back to their pins or their newest point.
+- **Time threads** show which lines a timeline governs: a dashed thread from the timeline to each of its tracks.
+  They take no inlet (what a line box's inlets receive goes into the line). Drag from the timeline's ◷ handle to
+  a line box to make it a track (it plays its newest point until keys say otherwise; `(add-track! :b5 :b1)`); click a
+  thread and press Delete to take the track away (`(remove-track! :b5 :b1)`). A line held by two timelines shows ⚠ on
+  its threads.
 
 ### Compose and Perform
 

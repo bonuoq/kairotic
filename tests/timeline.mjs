@@ -90,6 +90,35 @@ export async function timeline(page, check) {
   await cljs(page, "(stop)");
   check("■ gives them back too", (await cljs(page, `[(timeline-pos ${gain}) (ref-badge (get-in (current) [:boxes :b2]))]`)) === '[nil "⌖5"]');
 
+  // the time threads: which lines a timeline governs, drawn; a drag from its ◷ handle to a line box makes a track
+  const threads = () => page.evaluate(() => [...document.querySelectorAll("#canvas .timethread-hit")].map((t) => t.dataset.timeline + ">" + t.dataset.track).sort().join(" "));
+  check("a timeline draws a thread to each line it governs", (await threads()) === "b4>b2 b4>b5", await threads());
+  await cljs(page, '(box :b8 "patch @tl-gain" 440 150)'); await settle();
+  const xy = (sel) => page.evaluate((sel) => { const el = document.querySelector(sel); el.scrollIntoView({ block: "center", inline: "center" });
+    const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
+  const d1 = Number(await cljs(page, "(depth-of (norm (:pos @world)))"));
+  const h = await xy('#canvas .time-handle[data-timeline="b4"]');
+  const tgt = await page.evaluate(() => { const r = document.querySelector('#canvas .box[data-box="b8"] rect.body').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+  await page.mouse.move(h[0], h[1]); await page.mouse.down(); await page.mouse.move(tgt[0], tgt[1], { steps: 6 }); await page.mouse.up(); await settle();
+  check("dragging from the ◷ handle of a timeline to a line box makes it a track, one event, its newest point from 0",
+    (await cljs(page, "(get-in (current) [:boxes :b4 :data :tracks :b8])")) === "[[0 nil]]" &&
+    Number(await cljs(page, "(depth-of (norm (:pos @world)))")) === d1 + 1 && (await threads()) === "b4>b2 b4>b5 b4>b8",
+    (await cljs(page, "(get-in (current) [:boxes :b4 :data :tracks])")) + " " + (await threads()));
+  check("... not a box that is not a line", (await cljs(page, "(add-track! :b4 :b3)")).startsWith("ERR "));
+  await cljs(page, '(box :b9 "timeline" 440 30)'); await cljs(page, "(add-track! :b9 :b8)"); await settle();
+  check("a line governed by two timelines is marked ⚠ on its threads",
+    await page.evaluate(() => document.querySelectorAll("#canvas .timethread.warn").length === 2 && !!document.querySelector("#canvas .timethread-warn")));
+  const mid = await page.evaluate(() => { const p = document.querySelector('#canvas .timethread-hit[data-timeline="b9"]');
+    const L = p.getTotalLength(), q = p.getPointAtLength(L / 2), m = p.getScreenCTM(); return [q.x * m.a + m.e, q.y * m.d + m.f]; });
+  await page.mouse.click(mid[0], mid[1]); await settle();
+  check("a click on a thread selects it", (await cljs(page, "(:sel @ui)")) === "[:thread :b9 :b8]", await cljs(page, "(:sel @ui)"));
+  await page.keyboard.press("Delete"); await settle();
+  check("... and Delete takes the track away", (await cljs(page, "(get-in (current) [:boxes :b9 :data :tracks :b8])")) === "nil" &&
+    !(await page.evaluate(() => document.querySelector("#canvas .timethread.warn"))));
+  await cljs(page, "(remove-track! :b4 :b8)");
+  check("(remove-track! …) does it too", (await threads()) === "b4>b2 b4>b5", await threads());
+  await cljs(page, "(delete :b8 :b9)");
+
   await cljs(page, '(go-line "main")');
   for (const l of ["tl host", "tl osc", "tl gain"]) await cljs(page, `(archive-line "${l}")`);
 }

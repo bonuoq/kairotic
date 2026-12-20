@@ -74,6 +74,7 @@
   (case op
     :key (let [[box t point] xs] (if (and (keyword? box) (number? t) (>= t 0) (point? point)) (set-key d box t point) d))
     :unkey (let [[box t] xs] (if (keyword? box) (remove-key d box t) d))
+    :untrack (let [[box] xs] (if (keyword? box) (sane (update (sane d) :tracks dissoc box)) d))
     :length (let [[n] xs] (if (and (number? n) (pos? n)) (assoc (sane d) :length n) d))
     :store (sane (first xs))
     :clear (sane nil)
