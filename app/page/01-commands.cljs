@@ -1576,7 +1576,12 @@
 (defn- ghost-forget!
   "A ghost changes the text a box sounds with: [[id old new] …]; what it holds is kept or forgotten as by text!."
   [path changes]
-  (when (= path (cmd-path)) (doseq [[id old new] changes] (eng/retext! (fid id) old new))))
+  (when (= path (cmd-path))
+    (doseq [[id old new] changes]
+      (eng/retext! (fid id) old new)
+      ;; already kept or forgotten here: the next sending of the trees must not forget it again (a ramp dragged with
+      ;; ⌥ would stop a moment after each step)
+      (swap! forgotten-now conj (fid id)))))
 
 (defn- sounding-text
   "The text box id sounds with now on path: its ghost's, or its own."
