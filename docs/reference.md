@@ -305,7 +305,9 @@ See also: `tree`, `mt`, `comes`
 
 ### canvas
 
-Graphic buffer for any numeric data: strokes in a plane with axes of any range, linear or log ((axis :b1 :y -1 1)). A number on the inlet (or a click) comes out on the left; edits on the inlet ([:stroke pts], [:erase :t1], [:clear], [:batch [...]]) change it, and questions ([:read x], [:strokes], [:get :t1], [:data]) are answered on the left. The right outlet is the buffer for a reader, which can read it along X or Y.
+`canvas [hz]`
+
+Graphic buffer for any numeric data: strokes in a plane with axes of any range, linear or log ((axis :b1 :y -1 1)). Written `canvas hz`, its axes are time (beats from 0) and frequency (Hz on a log scale): it takes notes ([:note t "c4" dur], a number is Hz), tunings (Scala) and bar grids, and a quantize box reads it into a tree (#650; it was the freqt box). A number on the inlet (or a click) comes out on the left; edits on the inlet ([:stroke pts], [:erase :t1], [:clear], [:batch [...]]) change it, and questions ([:read x], [:strokes], [:get :t1], [:end], [:data]) are answered on the left. The right outlet is the buffer for a reader, which can read it along X or Y. A musical tree on the inlet is shown over it, measured.
 
 **Inlets** 
 
@@ -375,7 +377,90 @@ Graphic buffer for any numeric data: strokes in a plane with axes of any range, 
 (text! :b4 "reader path")
 ```
 
-See also: `reader`, `reader~`, `freqt`
+See also: `reader`, `reader~`, `canvas hz`
+
+### canvas hz
+
+`canvas hz`
+
+A canvas whose axes are time (beats from 0) and frequency (Hz on a log scale): a drawing of notes, with tunings (Scala) and bar grids, that a quantize box writes in measures into a tree. It was the freqt box (#650).
+
+**Inlets** 
+
+0. a time (or a click): it comes out on the left · an edit ([:note t "c4" dur], [:stroke [[t hz] …]], [:erase :t1], [:clear], [:tuning "19-tet"], [:grid-x 0.25 [4]]… or [:batch [edits]]): it changes the buffer, as one event · a question ([:read t], [:strokes], [:get :t1], [:count], [:end], [:data]): the answer comes out on the left · a musical tree: shown over it
+
+**Outlets** 
+
+0. the time, or the answer to a question
+1. the buffer, for a reader or reader~ (or for a quantize, to write it in measures)
+
+**Messages and gestures**
+
+- `(note :bN t "c4" dur)`: a note
+- `(tuning :bN "31-tet" 261.63)`: a tuning
+- `(grid-x :bN 0.25 "3+3+2")`: a bar grid
+- `the corner · (resize :bN 640 300)`: drag its bottom-right corner to resize it; a double-click there brings back its size
+- `[:note 0 "c4" 1] · [:note 1 329.63 0.5]`: a note by message (pitch as a name or in Hz)
+- `[:move :t1 dt cents] · [:stretch :t1 k] · [:erase :t1] · [:clear]`: edit notes by message
+- `[:tuning "19-tet" 261.63] · [:grid-x 0.25 [4]]`: tuning and grid by message
+- `[:batch [[:clear] [:note 0 "c4" 1] …]]`: several edits, one event of the history
+- `[:read 2] · [:strokes] · [:get :t1] · [:count] · [:end] · [:data]`: questions: the answer comes out on the left
+- `(quantize :bN {:meter "6/8"})`: its strokes read in measures, in the meter of its bar grid (tuplets, ties): a tree, to keep or edit (options: :meter :divs :merge :nest :voices :grace :legato); a quantize box does it in the patch
+- `(division! :bN t)`: the beat at t of that reading divided the next way (another division, in halves, with the next beat), kept in the buffer
+- `(to-tree! :bN)`: a tree box beside it, with its strokes as notes: the drawing, now a tree
+- `(quant :bN {:meter "6/8" :key "eb"}) · [:quantize {…}]`: how it is quantized and in which key, kept in its buffer (one event); (quant :bN nil): the defaults. {:meters ["3/4" "5/8[2+3]"]}: a meter for each bar, the last going on
+- `(track! :bN) · (quant :bN {:time :track})`: what was played freely (transcribe, at any tempo, with rubato) written on its beats: the tempo and the beats are found, and track! keeps them (the time map) so that the reading stays as it is; if the bar starts in the wrong place, (track! :bN {:downbeat t}) with the time of a note that starts a bar; (track! :bN nil) forgets them
+- `(downbeat! :bN t)`: the note at t starts a bar: kept in the buffer as :downbeat (its time as played); the beats are found again with it on a downbeat, or the bars move to it (a pickup before); (downbeat! :bN nil) forgets it
+- `(enharmonic! :bN t midi)`: another name for the note at t (c#4 → db4), kept in the buffer
+- `(keep! :bN)`: writes the tree it shows into its buffer, with its recipe beside it (the tree and the boxes that made it)
+- `(recipe :bN) · (remake! :bN)`: the recipe of a kept buffer · the tree written back, without the changes made since
+- `{ } in the header (or a double-click on its right) · (source :bN)`: the buffer as EDN text, in the code window: edit it and apply (Ctrl+Enter); what changed is one event
+
+**Try:** Press ▶: the reader~ plays the four beats again and again. Draw a stroke of your own, straight or curved: it sounds at the frequency it passes through.
+
+```clojure
+(box :b1 "canvas hz" 40 60)
+(box :b2 "phasor~ 0.25" 40 15)
+(box :b3 "reader~ norm 1 gate" 40 290)
+(box :b4 "osc~" 40 340)
+(box :b5 "gain~" 40 390)
+(box :b6 "dac~" 40 440)
+(connect :b2 0 :b3 0)
+(connect :b1 1 :b3 1)
+(connect :b3 0 :b4 0)
+(connect :b3 1 :b5 1)
+(connect :b4 0 :b5 0)
+(connect :b5 0 :b6 0)
+(connect :b5 0 :b6 1)
+(melody :b1 "c4/1 e4/.5 d4/.5 g4/2" 0)
+```
+
+**A tuning and a grid** — A canvas hz can have a tuning (the lines of its Y axis: any equal division, just intonation, a Scala .scl) and a grid of time with its bars. Drawing snaps to both.
+
+*Try:* Draw a few notes: they fall on the 19 degrees of the octave and on the half beats. Try (tuning :b1 "just-5") or (tuning :b1 nil) to draw freely again.
+
+```clojure
+(tuning :b1 "19-tet")
+(grid-x :b1 0.5 [4])
+```
+
+**As a score** — A canvas hz is only a drawing: to read it as a score, a quantize box writes its strokes in measures (its second outlet on the quantize's right inlet, and a bang), into a tree box, as a ghost of it; a score box wired from the tree engraves it. Its tuning, grid and :quant say how it is read.
+
+*Try:* Click the bang: the drawing comes to the tree as a ghost, and the score engraves it. ✓ keep in the tree's header writes it, as one event; then its notes are edited in its continuum.
+
+```clojure
+(tuning :b1 nil)
+(box :b7 "bang" 500 15)
+(box :b8 "quantize" 500 60)
+(box :b9 "tree" 500 110)
+(box :b10 "score" 500 240)
+(connect :b1 1 :b8 1)
+(connect :b7 0 :b8 0)
+(connect :b8 0 :b9 0)
+(connect :b9 0 :b10 0)
+```
+
+See also: `canvas`, `reader`, `tree`, `quantize`, `transcribe`
 
 ### chance · `@kairotic/rhythm`
 
@@ -1199,87 +1284,6 @@ The six Fourier coefficients of what sounds, from its pitch classes: f1 chromati
 
 See also: `pcclock`, `tonnetz`, `chroma~`
 
-### freqt
-
-Graphic buffer of frequency over time: Hz on a log scale, time from 0, tunings (Scala) and bar grids, drawn as a canvas (to read it as a score: a quantize box into a tree, #650). A number on the inlet (or a click) comes out on the left; edits on the inlet ([:note t "c4" dur], [:stroke pts], [:erase :t1], [:clear], [:batch [...]]) change it, and questions ([:read t], [:strokes], [:end], [:data]) are answered on the left. The second outlet is the buffer for a reader. A musical tree on the inlet is shown over it, measured.
-
-**Inlets** 
-
-0. a time (or a click): it comes out on the left · an edit ([:note t "c4" dur], [:stroke [[t hz] …]], [:erase :t1], [:clear], [:tuning "19-tet"], [:grid-x 0.25 [4]]… or [:batch [edits]]): it changes the buffer, as one event · a question ([:read t], [:strokes], [:get :t1], [:count], [:end], [:data]): the answer comes out on the left · a musical tree: shown over it
-
-**Outlets** 
-
-0. the time, or the answer to a question
-1. the buffer, for a reader or reader~ (or for a quantize, to write it in measures)
-
-**Messages and gestures**
-
-- `(note :bN t "c4" dur)`: a note
-- `(tuning :bN "31-tet" 261.63)`: a tuning
-- `(grid-x :bN 0.25 "3+3+2")`: a bar grid
-- `the corner · (resize :bN 640 300)`: drag its bottom-right corner to resize it; a double-click there brings back its size
-- `[:note 0 "c4" 1] · [:note 1 64 0.5]`: a note by message (pitch as a name or MIDI)
-- `[:move :t1 dt cents] · [:stretch :t1 k] · [:erase :t1] · [:clear]`: edit notes by message
-- `[:tuning "19-tet" 261.63] · [:grid-x 0.25 [4]]`: tuning and grid by message
-- `[:batch [[:clear] [:note 0 "c4" 1] …]]`: several edits, one event of the history
-- `[:read 2] · [:strokes] · [:get :t1] · [:count] · [:end] · [:data]`: questions: the answer comes out on the left
-- `(quantize :bN {:meter "6/8"})`: its strokes read in measures, in the meter of its bar grid (tuplets, ties): a tree, to keep or edit (options: :meter :divs :merge :nest :voices :grace :legato); a quantize box does it in the patch
-- `(division! :bN t)`: the beat at t of that reading divided the next way (another division, in halves, with the next beat), kept in the buffer
-- `(to-tree! :bN)`: a tree box beside it, with its strokes as notes: the drawing, now a tree
-- `(quant :bN {:meter "6/8" :key "eb"}) · [:quantize {…}]`: how it is quantized and in which key, kept in its buffer (one event); (quant :bN nil): the defaults. {:meters ["3/4" "5/8[2+3]"]}: a meter for each bar, the last going on
-- `(track! :bN) · (quant :bN {:time :track})`: what was played freely (transcribe, at any tempo, with rubato) written on its beats: the tempo and the beats are found, and track! keeps them (the time map) so that the reading stays as it is; if the bar starts in the wrong place, (track! :bN {:downbeat t}) with the time of a note that starts a bar; (track! :bN nil) forgets them
-- `(downbeat! :bN t)`: the note at t starts a bar: kept in the buffer as :downbeat (its time as played); the beats are found again with it on a downbeat, or the bars move to it (a pickup before); (downbeat! :bN nil) forgets it
-- `(enharmonic! :bN t midi)`: another name for the note at t (c#4 → db4), kept in the buffer
-- `(keep! :bN)`: writes the tree it shows into its buffer, with its recipe beside it (the tree and the boxes that made it)
-- `(recipe :bN) · (remake! :bN)`: the recipe of a kept buffer · the tree written back, without the changes made since
-- `{ } in the header (or a double-click on its right) · (source :bN)`: the buffer as EDN text, in the code window: edit it and apply (Ctrl+Enter); what changed is one event
-
-**Try:** Press ▶: the reader~ plays the four beats again and again. Draw a stroke of your own, straight or curved: it sounds at the frequency it passes through.
-
-```clojure
-(box :b1 "freqt" 40 60)
-(box :b2 "phasor~ 0.25" 40 15)
-(box :b3 "reader~ norm 1 gate" 40 290)
-(box :b4 "osc~" 40 340)
-(box :b5 "gain~" 40 390)
-(box :b6 "dac~" 40 440)
-(connect :b2 0 :b3 0)
-(connect :b1 1 :b3 1)
-(connect :b3 0 :b4 0)
-(connect :b3 1 :b5 1)
-(connect :b4 0 :b5 0)
-(connect :b5 0 :b6 0)
-(connect :b5 0 :b6 1)
-(melody :b1 "c4/1 e4/.5 d4/.5 g4/2" 0)
-```
-
-**A tuning and a grid** — A freqt can have a tuning (the lines of its Y axis: any equal division, just intonation, a Scala .scl) and a grid of time with its bars. Drawing snaps to both.
-
-*Try:* Draw a few notes: they fall on the 19 degrees of the octave and on the half beats. Try (tuning :b1 "just-5") or (tuning :b1 nil) to draw freely again.
-
-```clojure
-(tuning :b1 "19-tet")
-(grid-x :b1 0.5 [4])
-```
-
-**As a score** — A freqt is only a drawing: to read it as a score, a quantize box writes its strokes in measures (its second outlet on the quantize's right inlet, and a bang), into a tree box, as a ghost of it; a score box wired from the tree engraves it. Its tuning, grid and :quant say how it is read.
-
-*Try:* Click the bang: the drawing comes to the tree as a ghost, and the score engraves it. ✓ keep in the tree's header writes it, as one event; then its notes are edited in its continuum.
-
-```clojure
-(tuning :b1 nil)
-(box :b7 "bang" 500 15)
-(box :b8 "quantize" 500 60)
-(box :b9 "tree" 500 110)
-(box :b10 "score" 500 240)
-(connect :b1 1 :b8 1)
-(connect :b7 0 :b8 0)
-(connect :b8 0 :b9 0)
-(connect :b9 0 :b10 0)
-```
-
-See also: `canvas`, `reader`, `tree`, `quantize`, `transcribe`
-
 ### ftom
 
 Hz → MIDI pitch (lists too).
@@ -1646,7 +1650,7 @@ Notes and events to a MIDI port, while ▶ runs. On the left, what sounds as a p
 0. the Hz of the notes sounding (a list), [:gain amp], an event map, or :clear (or :stop)
 1. the voice ids of the Hz that follow
 
-**Try:** Press ▶ and play the keyboard: the notes go to the first MIDI output of the page. With an MPE synthesizer, a freqt read by a reader~ glides there without steps.
+**Try:** Press ▶ and play the keyboard: the notes go to the first MIDI output of the page. With an MPE synthesizer, a canvas hz read by a reader~ glides there without steps.
 
 ```clojure
 (box :b1 "keyboard" 40 30)
@@ -1864,7 +1868,7 @@ Operations on musical trees: a tree on the left comes out transformed. transpose
 (connect :b10 0 :b11 1)
 ```
 
-See also: `tree`, `freqt`, `synth~`
+See also: `tree`, `canvas hz`, `synth~`
 
 ### mtof
 
@@ -2507,7 +2511,7 @@ The pitch of the signal on its left, by YIN, every 1024 samples (about 21 ms): i
 (connect :b3 0 :b4 0)
 ```
 
-See also: `onset~`, `ftom`, `freqt`
+See also: `onset~`, `ftom`, `canvas hz`
 
 ### player · `@kairotic/patterns`
 
@@ -2695,18 +2699,18 @@ See also: `share`, `shared`, `metro`, `player`
 
 `quantize [track]`
 
-**Free time written in measures, when you ask.** What `transcribe` or a drawing left in a `freqt` — notes placed anywhere in time — becomes a measured tree: measures, tuplets, ties, grace notes, voices, ready for a `tree` box, `mt` and the rest.
+**Free time written in measures, when you ask.** What `transcribe` or a drawing left in a `canvas hz` — notes placed anywhere in time — becomes a measured tree: measures, tuplets, ties, grace notes, voices, ready for a `tree` box, `mt` and the rest.
 
 **Only a bang sends.** The options can be tried first, one message at a time, and nothing goes out until you bang it. A tree box shows it as a ghost, and writes it into the work's history when it is kept (✓ keep in its header).
 
-**Two ways in.** A `freqt` on the right inlet (its second outlet: the buffer), or a tree on the left — in free time, or measured (it is made free first, to be written again another way). Two `quantize` boxes can write the same take two ways.
+**Two ways in.** A `canvas hz` on the right inlet (its second outlet: the buffer), or a tree on the left — in free time, or measured (it is made free first, to be written again another way). Two `quantize` boxes can write the same take two ways.
 
-Free time written in measures, when you ask: what transcribe or a drawing left in a freqt (connect the freqt's second outlet to its right inlet), or a tree in free time that comes on the left (a measured one is made free first), becomes a measured tree — measures, tuplets, ties, grace notes, voices —, for a tree box. Only a bang quantizes and sends it, so its options can be tried first: [:meter "6/8"], [:meter "7/8[2+2+3]"], [:meters ["3/4" "5/8"]], [:divs [1 2 3 4]] (the divisions a beat may take), [:merge []] (no beats joined into a tuplet), [:legato 0.25] (the largest gap that is not a rest, in beats), [:chord 0.04] (starts that close are one chord), [:voices 1], [:grace false], [:key "eb"], [:tempo 72], [:time :track] (find the beats of what was played freely, as track), or a map of them; [:meter nil] forgets one, :reset all of them. With the word track it finds the beats from the start. It is the quantization a freqt shown as a score uses (that is a preview); here it is a step of the patch, with its options in view, and two quantize boxes can write the same take two ways.
+Free time written in measures, when you ask: what transcribe or a drawing left in a canvas hz (connect the canvas hz's second outlet to its right inlet), or a tree in free time that comes on the left (a measured one is made free first), becomes a measured tree — measures, tuplets, ties, grace notes, voices —, for a tree box. Only a bang quantizes and sends it, so its options can be tried first: [:meter "6/8"], [:meter "7/8[2+2+3]"], [:meters ["3/4" "5/8"]], [:divs [1 2 3 4]] (the divisions a beat may take), [:merge []] (no beats joined into a tuplet), [:legato 0.25] (the largest gap that is not a rest, in beats), [:chord 0.04] (starts that close are one chord), [:voices 1], [:grace false], [:key "eb"], [:tempo 72], [:time :track] (find the beats of what was played freely, as track), or a map of them; [:meter nil] forgets one, :reset all of them. With the word track it finds the beats from the start. It is the quantization a canvas hz shown as a score uses (that is a preview); here it is a step of the patch, with its options in view, and two quantize boxes can write the same take two ways.
 
 **Inlets** 
 
 0. a bang: quantize and send · a tree (free or measured): the material, until the next one · [:meter "6/8"] and the other options, or a map of them · [:meter nil] forgets one · :reset forgets all · :clear forgets the tree
-1. a freqt (from its second outlet): the material, read at the bang
+1. a canvas hz (from its second outlet): the material, read at the bang
 
 **Outlets** 
 
@@ -2716,7 +2720,7 @@ Free time written in measures, when you ask: what transcribe or a drawing left i
 **Messages and gestures**
 
 - `:bang`: quantize the material and send the tree
-- `[:meter "3/4"]`: the meter ("6/8", "7/8[2+2+3]" for its groups); without one, the freqt's bar grid, or 4/4
+- `[:meter "3/4"]`: the meter ("6/8", "7/8[2+2+3]" for its groups); without one, the canvas hz's bar grid, or 4/4
 - `[:meters ["3/4" "5/8"]]`: a meter for each bar, the last one going on
 - `[:divs [1 2 3 4]]`: the divisions a beat may take (1 to 8 by default: 3, 5, 7 are tuplets)
 - `[:merge []]`: no two beats joined into one tuplet ([3 5 6] by default)
@@ -2730,10 +2734,10 @@ Free time written in measures, when you ask: what transcribe or a drawing left i
 - `{:meter "6/8" :divs [1 2 3]}`: several options at once
 - `:reset`: the options forgotten (the defaults again)
 
-**Try:** The freqt holds a phrase played freely — the durations are not quite 1, ½ or ⅓. Click :bang: quantize writes it in measures of 4/4 and the tree box shows the score. Click :meter "3/4" and :bang again: the same notes, in 3/4. Change a stroke in the freqt (drag it) and bang: the score follows only when you ask.
+**Try:** The canvas hz holds a phrase played freely — the durations are not quite 1, ½ or ⅓. Click :bang: quantize writes it in measures of 4/4 and the tree box shows the score. Click :meter "3/4" and :bang again: the same notes, in 3/4. Change a stroke in the canvas hz (drag it) and bang: the score follows only when you ask.
 
 ```clojure
-(box :b1 "freqt" 40 60)
+(box :b1 "canvas hz" 40 60)
 (resize :b1 420 200)
 (melody :b1 "c4/1.06 e4/.47 d4/.55 g4/.94 e4/1.03 f4/.32 e4/.36 d4/.3 c4/2.1" 0)
 (box :b2 "msg :bang" 520 30)
@@ -2751,9 +2755,9 @@ Free time written in measures, when you ask: what transcribe or a drawing left i
 (connect :b3 1 :b5 0)
 ```
 
-**From your voice** — transcribe writes what pitch~ hears into the freqt, as strokes in free time; quantize writes them in measures. With :time :track (or quantize track) it first finds the beats of what you sang freely.
+**From your voice** — transcribe writes what pitch~ hears into the canvas hz, as strokes in free time; quantize writes them in measures. With :time :track (or quantize track) it first finds the beats of what you sang freely.
 
-*Try:* Press ▶, click :rec, sing a phrase, click :stop: the freqt holds it. Click :time :track, then :bang: your phrase, in measures.
+*Try:* Press ▶, click :rec, sing a phrase, click :stop: the canvas hz holds it. Click :time :track, then :bang: your phrase, in measures.
 
 ```clojure
 (box :b8 "adc~ 1" 40 330)
@@ -2773,7 +2777,7 @@ Free time written in measures, when you ask: what transcribe or a drawing left i
 (connect :b14 0 :b3 0)
 ```
 
-See also: `transcribe`, `freqt`, `tree`, `mt`
+See also: `transcribe`, `canvas hz`, `tree`, `mt`
 
 ### ramp
 
@@ -2811,12 +2815,12 @@ See also: `metro`, `reader`, `phasor~`
 
 `reader [x|y|path [stroke]] [norm] [d s] [speed x] [jump s]`
 
-Reads the buffer connected to its right inlet (canvas, freqt, ring) at the position that comes in on the left, in the buffer's own units — the X axis of a canvas (Y with `reader y`), the time of a freqt, the seconds of a ring — or, with `norm`, from 0 to 1, as reader~ does at audio rate. On a canvas or freqt: ids on the right and the values on the left (every crossing); with `reader path [stroke]` a position from 0 to 1 travels along a stroke in the order it was drawn and gives [x y]. On a ring: what it crosses, each value as it was written, either way (a move larger than its jump is a seek); or, without positions, it follows the ring's head d behind, then a speed (reader d 1 speed 0.5; msg :d, :speed, :jump, :stop).
+Reads the buffer connected to its right inlet (canvas, ring) at the position that comes in on the left, in the buffer's own units — the X axis of a canvas (Y with `reader y`), the time of a canvas hz, the seconds of a ring — or, with `norm`, from 0 to 1, as reader~ does at audio rate. On a canvas: ids on the right and the values on the left (every crossing); with `reader path [stroke]` a position from 0 to 1 travels along a stroke in the order it was drawn and gives [x y]. On a ring: what it crosses, each value as it was written, either way (a move larger than its jump is a seek); or, without positions, it follows the ring's head d behind, then a speed (reader d 1 speed 0.5; msg :d, :speed, :jump, :stop).
 
 **Inlets** 
 
 0. a position in the units of the buffer (along X, or Y with reader y; 0…1 with reader norm, or with reader path) · on a ring: in seconds (0…1 with norm), or :d, :speed, :stop
-1. the buffer of a canvas, freqt or ring (a ring's right outlet)
+1. the buffer of a canvas or ring (a ring's right outlet)
 
 **Outlets** 
 
@@ -2856,12 +2860,12 @@ See also: `ring`, `writer`, `canvas`, `reader~`
 
 `reader~ [x|y|path [stroke]] [voices] [gate] [norm] [d s] [speed x] [jump s]`
 
-Reads a buffer at audio rate, as reader does once per message: a position signal on the left, the buffer on the right. The position is in the buffer's own units — the X axis of a canvas (Y with `reader~ y`), the time of a freqt, the seconds of a sample or a ring~ — or, with `norm`, from 0 to 1 (a phasor~ straight in); along a stroke (`reader~ path`) it is always 0…1. On a canvas or freqt: one signal outlet per voice, or x and y with path; where nothing passes a voice keeps its last value; with `gate`, one more outlet per voice, 1 where it has something. A sample: it plays it. A ring~: it reads there, or, with nothing on its left, follows the ring's head d behind, then a speed (reader~ d 1 speed 0.5; msg :d, :speed, :jump, :gain).
+Reads a buffer at audio rate, as reader does once per message: a position signal on the left, the buffer on the right. The position is in the buffer's own units — the X axis of a canvas (Y with `reader~ y`), the time of a canvas hz, the seconds of a sample or a ring~ — or, with `norm`, from 0 to 1 (a phasor~ straight in); along a stroke (`reader~ path`) it is always 0…1. On a canvas: one signal outlet per voice, or x and y with path; where nothing passes a voice keeps its last value; with `gate`, one more outlet per voice, 1 where it has something. A sample: it plays it. A ring~: it reads there, or, with nothing on its left, follows the ring's head d behind, then a speed (reader~ d 1 speed 0.5; msg :d, :speed, :jump, :gain).
 
 **Inlets** 
 
-0. the position signal, in the buffer's units (the X axis of a canvas, the time of a freqt, the seconds of a sample) or 0…1 with reader~ norm (a phasor~ straight in); along a stroke (path) always 0…1 · on a ring~: a position in seconds (0…1 with norm), or nothing (then it follows the ring's head); :d, :speed, :jump, :gain
-1. the buffer of a canvas or freqt, the sound of a sample (then it plays it, 0 its start and 1 its end), or a ring~ (its right outlet)
+0. the position signal, in the buffer's units (the X axis of a canvas, the time of a canvas hz, the seconds of a sample) or 0…1 with reader~ norm (a phasor~ straight in); along a stroke (path) always 0…1 · on a ring~: a position in seconds (0…1 with norm), or nothing (then it follows the ring's head); :d, :speed, :jump, :gain
+1. the buffer of a canvas, the sound of a sample (then it plays it, 0 its start and 1 its end), or a ring~ (its right outlet)
 
 **Outlets** 1: one signal per voice (the values it crosses) · from a ring~, the sound it reads · with gate: one more per voice, 1 where it sounds and 0 where not
 
@@ -2874,7 +2878,7 @@ Reads a buffer at audio rate, as reader does once per message: a position signal
 **Try:** Press ▶: the drawing plays every four seconds, and is silent where nothing is drawn (the gate).
 
 ```clojure
-(box :b1 "freqt" 40 60)
+(box :b1 "canvas hz" 40 60)
 (box :b2 "phasor~ 0.25" 40 15)
 (box :b3 "reader~ norm 1 gate" 40 290)
 (box :b4 "osc~" 40 340)
@@ -2891,7 +2895,7 @@ Reads a buffer at audio rate, as reader does once per message: a position signal
 (stroke :b1 [[2.5 440] [4 220]])
 ```
 
-See also: `phasor~`, `adsr~`, `freqt`, `reader`, `sample`
+See also: `phasor~`, `adsr~`, `canvas hz`, `reader`, `sample`
 
 ### realize~ · `@kairotic/analysis`
 
@@ -2947,7 +2951,7 @@ See also: `features~`, `pitch~`, `faust~`, `monitor`
 
 `record [lo hi] [log] [tolerance]`
 
-Writes any stream of numbers into a canvas (or a freqt) as strokes over time: an envelope (snapshot~ 50 rms), a descriptor (features~), a knob, a position. :rec starts a take from 0 (its first write clears the buffer); :rec t (msg :rec 4) records from t seconds on, keeping what is before t and replacing what is after (punch-in); :ovr t (msg :ovr 4) overwrites only what the take covers, from t to where it stops, keeping what comes after (punch-in/out); :stop ends it; a bang on the right ends a stroke, and the next number begins another. A value holds until the next one (snapshot~ sends only what changed), simplified within tolerance (1% of the range without it). Time in seconds from rec. With lo hi the Y axis of a canvas is set to them (log with log); without them it follows the values. It writes at most every 2 seconds, each write one event of the history; then reader~ reads it back as an automation.
+Writes any stream of numbers into a canvas as strokes over time: an envelope (snapshot~ 50 rms), a descriptor (features~), a knob, a position. :rec starts a take from 0 (its first write clears the buffer); :rec t (msg :rec 4) records from t seconds on, keeping what is before t and replacing what is after (punch-in); :ovr t (msg :ovr 4) overwrites only what the take covers, from t to where it stops, keeping what comes after (punch-in/out); :stop ends it; a bang on the right ends a stroke, and the next number begins another. A value holds until the next one (snapshot~ sends only what changed), simplified within tolerance (1% of the range without it). Time in seconds from rec. With lo hi the Y axis of a canvas is set to them (log with log); without them it follows the values. It writes at most every 2 seconds, each write one event of the history; then reader~ reads it back as an automation.
 
 **Inlets** 
 
@@ -2956,7 +2960,7 @@ Writes any stream of numbers into a canvas (or a freqt) as strokes over time: an
 
 **Outlets** 
 
-0. edits for a canvas or freqt (its inlet): [:batch …], at most every 2 seconds
+0. edits for a canvas (its inlet): [:batch …], at most every 2 seconds
 
 **Messages and gestures**
 
@@ -2985,7 +2989,7 @@ See also: `canvas`, `snapshot~`, `reader~`, `transcribe`
 
 `render [from] [to] [tex key] [tone key]`
 
-Draws a stretch of a pattern (from a pbind or a pattern box) into a freqt: it sends a musical tree, shown live by the freqt (keep! writes it with its recipe; as a score it is quantized). Without a canvas on its right inlet it renders the beats from–to as they are; with one, each stroke of the canvas is a time map (x: beats of the result, y: beats of the pattern) — steeper is faster, going down plays backwards with each note entered from its end, flat holds the note it is in, a vertical step cuts, several strokes are several layers. Each note is drawn with the event's :amp as its weight and :pan as a vertical gradient; tex k and tone k draw key k as a texture or a colour. A bang renders again (after changing the canvas).
+Draws a stretch of a pattern (from a pbind or a pattern box) into a canvas hz: it sends a musical tree, shown live by the canvas hz (keep! writes it with its recipe; as a score it is quantized). Without a canvas on its right inlet it renders the beats from–to as they are; with one, each stroke of the canvas is a time map (x: beats of the result, y: beats of the pattern) — steeper is faster, going down plays backwards with each note entered from its end, flat holds the note it is in, a vertical step cuts, several strokes are several layers. Each note is drawn with the event's :amp as its weight and :pan as a vertical gradient; tex k and tone k draw key k as a texture or a colour. A bang renders again (after changing the canvas).
 
 **Inlets** 
 
@@ -2994,7 +2998,7 @@ Draws a stretch of a pattern (from a pbind or a pattern box) into a freqt: it se
 
 **Outlets** 
 
-0. a musical tree, for a freqt (shown live; keep! writes it with its recipe)
+0. a musical tree, for a canvas hz (shown live; keep! writes it with its recipe)
 
 **Messages and gestures**
 
@@ -3003,13 +3007,13 @@ Draws a stretch of a pattern (from a pbind or a pattern box) into a freqt: it se
 - `render 0 16 tex art tone inst`: the values of :art drawn as textures, those of :inst as colours
 - `:amp · :pan`: the weight of a note · a vertical gradient across it
 
-**Try:** The pattern appears in the freqt, each note as thick as its :amp and shaded by its :pan. Change the pbind: the drawing follows. (keep! :b3) writes it into the freqt with its recipe.
+**Try:** The pattern appears in the canvas hz, each note as thick as its :amp and shaded by its :pan. Change the pbind: the drawing follows. (keep! :b3) writes it into the canvas hz with its recipe.
 
 ```clojure
 (box :b1 "pbind 3 loop" 40 30)
 (code :b1 "{:degree [0 2 4 7 4 2 :rest 9]\n :dur    0.5\n :amp    #pat/white [0.1 1]\n :pan    [-1 1]}")
 (box :b2 "render 0 8" 40 130)
-(box :b3 "freqt" 40 180)
+(box :b3 "canvas hz" 40 180)
 (connect :b1 0 :b2 0)
 (connect :b2 0 :b3 0)
 ```
@@ -3029,7 +3033,7 @@ Draws a stretch of a pattern (from a pbind or a pattern box) into a freqt: it se
 (connect :b5 0 :b2 0)
 ```
 
-See also: `player`, `pbind`, `freqt`, `canvas`, `reader`
+See also: `player`, `pbind`, `canvas hz`, `canvas`, `reader`
 
 ### ring
 
@@ -3117,7 +3121,7 @@ See also: `reader~`, `writer~`, `ring`, `sample`
 
 `roll`
 
-A camera on a tree: the notes of the tree that last came on its inlet as a piano roll, strokes of frequency over time (Hz on a log scale), as a freqt draws them. It holds no music and changes none (the notes are changed in the tree), so there can be as many rolls of one tree as wanted, beside its scores. A bang draws it again.
+A camera on a tree: the notes of the tree that last came on its inlet as a piano roll, strokes of frequency over time (Hz on a log scale), as a canvas hz draws them. It holds no music and changes none (the notes are changed in the tree), so there can be as many rolls of one tree as wanted, beside its scores. A bang draws it again.
 
 **Inlets** 
 
@@ -3132,7 +3136,7 @@ A camera on a tree: the notes of the tree that last came on its inlet as a piano
 (connect :b1 0 :b2 0)
 ```
 
-See also: `tree`, `score`, `freqt`
+See also: `tree`, `score`, `canvas hz`
 
 ### sample
 
@@ -3272,7 +3276,7 @@ A camera on a tree: the score of the tree that last came on its inlet, engraved 
 (lens :b3 :closed)
 ```
 
-See also: `tree`, `freqt`, `quantize`
+See also: `tree`, `canvas hz`, `quantize`
 
 ### script
 
@@ -3617,7 +3621,7 @@ See also: `pcclock`, `fourier`, `mt`
 
 `transcribe [bpm] [notes|glide] [ms]`
 
-Writes what pitch~ hears into a freqt, as strokes. Hz on the left (from pitch~: 0 when it hears none), :rec to start from 0 (its first write clears the freqt) or :rec t (msg :rec 8) to start from beat t, keeping what is before it, or :ovr t (msg :ovr 8) to write over only what the take covers, keeping what comes after and :stop to end; a bang on the right (from onset~) begins a new note even on the same pitch, and a number there (onset~'s strength, 0…1) does too and gives the note that weight: its stroke is written heavier (as an event's :amp), and the quantizer reads it as the note's :vel, which helps find the beat and the bar (issue #106). In notes mode the contour of each voiced stretch is cut into notes where it settles on another pitch (a slide, a vibrato or an ornament that passes does not start notes; an onset on the right does), each a flat stroke at its median pitch (the freqt's tuning, or its score view, rounds it), written when the voice stops; in glide mode a stroke follows the pitch as it moves. Times are beats at bpm (60: one beat a second). Notes shorter than ms (80) are left out. It writes into the freqt at most every 2 seconds, each time one event of the history. Connect its outlet to the freqt's inlet.
+Writes what pitch~ hears into a canvas hz, as strokes. Hz on the left (from pitch~: 0 when it hears none), :rec to start from 0 (its first write clears the canvas hz) or :rec t (msg :rec 8) to start from beat t, keeping what is before it, or :ovr t (msg :ovr 8) to write over only what the take covers, keeping what comes after and :stop to end; a bang on the right (from onset~) begins a new note even on the same pitch, and a number there (onset~'s strength, 0…1) does too and gives the note that weight: its stroke is written heavier (as an event's :amp), and the quantizer reads it as the note's :vel, which helps find the beat and the bar (issue #106). In notes mode the contour of each voiced stretch is cut into notes where it settles on another pitch (a slide, a vibrato or an ornament that passes does not start notes; an onset on the right does), each a flat stroke at its median pitch (the canvas hz's tuning rounds it), written when the voice stops; in glide mode a stroke follows the pitch as it moves. Times are beats at bpm (60: one beat a second). Notes shorter than ms (80) are left out. It writes into the canvas hz at most every 2 seconds, each time one event of the history. Connect its outlet to the canvas hz's inlet.
 
 **Inlets** 
 
@@ -3626,16 +3630,16 @@ Writes what pitch~ hears into a freqt, as strokes. Hz on the left (from pitch~: 
 
 **Outlets** 
 
-0. edits for a freqt: [:batch [[:stroke …] …]], at most every 2 seconds (one event of the history each)
+0. edits for a canvas hz: [:batch [[:stroke …] …]], at most every 2 seconds (one event of the history each)
 
 **Messages and gestures**
 
-- `:rec`: starts a take from 0 (its first write clears the freqt)
+- `:rec`: starts a take from 0 (its first write clears the canvas hz)
 - `:rec t (msg :rec 8)`: from beat t: what is before t stays, what is after is replaced
 - `:ovr t (msg :ovr 8)`: from beat t, over only what the take covers: what comes after it stays
 - `:stop`: writes what is left and stops
 
-**Try:** Press ▶, click :rec, sing a phrase, click :stop: the freqt holds it. To write it in measures, as a tree, connect the freqt's second outlet to a quantize box and bang it. Write transcribe 60 glide to keep the slides.
+**Try:** Press ▶, click :rec, sing a phrase, click :stop: the canvas hz holds it. To write it in measures, as a tree, connect the canvas hz's second outlet to a quantize box and bang it. Write transcribe 60 glide to keep the slides.
 
 ```clojure
 (box :b1 "adc~ 1" 40 30)
@@ -3644,7 +3648,7 @@ Writes what pitch~ hears into a freqt, as strokes. Hz on the left (from pitch~: 
 (box :b4 "msg :rec" 330 90)
 (box :b5 "msg :stop" 400 90)
 (box :b6 "transcribe 60" 40 160)
-(box :b7 "freqt" 40 220)
+(box :b7 "canvas hz" 40 220)
 (connect :b1 0 :b2 0)
 (connect :b1 0 :b3 0)
 (connect :b2 0 :b6 0)
@@ -3654,7 +3658,7 @@ Writes what pitch~ hears into a freqt, as strokes. Hz on the left (from pitch~: 
 (connect :b6 0 :b7 0)
 ```
 
-See also: `pitch~`, `onset~`, `freqt`, `quantize`
+See also: `pitch~`, `onset~`, `canvas hz`, `quantize`
 
 ### transport
 
@@ -3743,7 +3747,7 @@ A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} "c
 (connect :b3 0 :b4 0)
 ```
 
-See also: `mt`, `score`, `roll`, `quantize`, `freqt`
+See also: `mt`, `score`, `roll`, `quantize`, `canvas hz`
 
 ### vary · `@kairotic/rhythm`
 

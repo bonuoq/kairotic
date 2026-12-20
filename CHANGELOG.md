@@ -7,6 +7,11 @@
   tree between an inlet and its two outlets; a `tree` box rewritten as `grove @name` goes inside with its tree and its
   history; a bare `grove` typed in a box becomes `grove @groveN`. **Changed:** `tree @name` is gone (no work used it
   yet): `tree` is a component without a line of its own, inside a `grove @` or outside.
+- **Study 87: variants and the keyboard (#650).** ⌥+click a slider of the synth and the variants show its sound at seven
+  values across the slider's range (⇧⌥+click a second one: a 4 × 4 grid of both), each rendered offline from the code
+  already compiled; hearing a cell moves the control (only sounding), Enter keeps it as the control's initial value in
+  the code, Esc closes. The keys a…k and a MIDI keyboard play it (a pitch control and its gate), and a MIDI knob moved
+  with a control selected is joined to it.
 - **Changed: freqt is now `canvas hz`, one canvas box (#650).** A canvas written `canvas hz` has time (beats from 0)
   and frequency (Hz, log) as its axes: it takes notes, tunings and bar grids, and a `quantize` box reads it into a
   tree, as a freqt did; `freqt` is no longer a class (no work used it yet). Two behaviours are unified: a
