@@ -1003,6 +1003,44 @@
 (defn new-ghosts? "Are there futuribles on screen, not kept yet?" []
   (boolean (some-> @ghost :boxes vals (->> (some :new)))))
 
+(defn futurible-heads
+  "The futuribles on screen that the keys go through from left to right: those whose box is not a ghost too (a tail
+   becomes one once its futurible is kept)."
+  []
+  (let [bs (:boxes @ghost)]
+    (->> bs (filter (fn [[_ g]] (and (:new g) (not (:new (get bs (:tail-of g))))))) (sort-by (comp :x val)) (mapv key))))
+
+(defn focus-ghost! [id] (reset! ghost-focus id) (render-scene (current)))
+
+(defn futurible-key!
+  "A key while futuribles are on screen (#172), as in the suggestions of the field of a new box: ← → go from one to
+   the next (↓ ↑ too when none is chosen), ↓ goes down to the tail of the one chosen and ↑ back up, Enter keeps the
+   one chosen, Tab the one chosen or the first. Returns true if the key was taken."
+  [k]
+  (let [hs (futurible-heads) f (focused-ghost) g (when f (ghost-of f))
+        head (if (and g (:new (ghost-of (:tail-of g)))) (:tail-of g) f)
+        i (when head (.indexOf hs head))
+        tail-of (fn [h] (some (fn [[id g]] (when (= h (:tail-of g)) id)) (:boxes @ghost)))
+        step (fn [d] (if (and i (>= i 0)) (nth hs (mod (+ i d) (count hs))) (if (pos? d) (first hs) (peek hs))))]
+    (when (seq hs)
+      (case k
+        "ArrowRight" (do (focus-ghost! (step 1)) true)
+        "ArrowLeft" (do (focus-ghost! (step -1)) true)
+        "ArrowDown" (do (focus-ghost! (cond (nil? f) (first hs) (= f head) (or (tail-of head) f) :else f)) true)
+        "ArrowUp" (do (focus-ghost! (cond (nil? f) (peek hs) :else head)) true)
+        "Enter" (when f (reset! ghost-focus nil) (gesture! (str "(keep! " f ")")) true)
+        "Tab" (let [id (or f (first hs))] (reset! ghost-focus nil) (gesture! (str "(keep! " id ")")) true)
+        nil))))
+
+;; a press on a futurible chooses it too (it is kept by letting go of a wire on it, or by its ✓, Enter or Tab)
+(.addEventListener svg "pointerdown"
+  (fn [e] (when-let [el (closest e ".box.ghost")]
+            (let [id (keyword (.. el -dataset -box))]
+              (when (and (:new (ghost-of id)) (not= id @ghost-focus) (not (closest e ".hchip")))
+                (reset! ghost-focus id)
+                (js/setTimeout (fn [] (render-scene (current))) 0)))))
+  true)
+
 (defonce corner-click (atom nil))   ; the last press on the corner of a box: {:id :t} (a double-click resets it)
 
 (.addEventListener svg "pointerdown"
@@ -1500,7 +1538,13 @@
               :box (gesture! (str "(delete " v ")"))
               :boxes (gesture! (str "(delete " (str/join " " (sort-by box-num v)) ")"))
               (gesture! (str "(disconnect " (str/join " " v) ")"))))
-          ;; Esc takes away the futuribles on screen (#172), and a ⌥+drag that asked for them
+          ;; the futuribles on screen (#172), chosen with the keys as the suggestions of the field of a new box
+          (and (new-ghosts?) (not mod?) (#{"ArrowRight" "ArrowLeft" "ArrowDown" "ArrowUp" "Enter" "Tab"} k)
+               (futurible-key! k))
+          (.preventDefault e)
+          ;; Esc lets go of the one chosen; then it takes away the futuribles, and a ⌥+drag that asked for them
+          (and (= k "Escape") (new-ghosts?) (focused-ghost))
+          (do (.preventDefault e) (focus-ghost! nil))
           (and (= k "Escape") (new-ghosts?))
           (do (.preventDefault e)
               (when (:futures (:wire @ui))

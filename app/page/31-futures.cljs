@@ -62,5 +62,6 @@
                             :wire [hid (:outlet t) (:inlet t)] :group [id o] :tail-of hid
                             :why (str (:class t) " · then, after " (:class f) ": " (:n t) " of " (:of t) " times")}])
                         tails))]
+     (reset! ghost-focus nil)
      (when (seq new) (preview! {:new new :why "a futurible"}))
      ids)))

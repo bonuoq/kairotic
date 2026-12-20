@@ -739,6 +739,13 @@
   "The ghost of box id on screen (#650), if it has one: {:why … :data …}."
   [id] (let [{:keys [path boxes]} @ghost] (when (= path (cmd-path)) (get boxes id))))
 
+;; the futurible chosen with the keys (#172), as in the suggestions of the field of a new box: ← → ↑ ↓ move it,
+;; Enter or Tab keeps it, Esc lets it go (05-gestures.cljs)
+(defonce ghost-focus (atom nil))
+
+(defn focused-ghost "The futurible on screen the keys have chosen, if any." []
+  (let [f @ghost-focus] (when (and f (:new (ghost-of f))) f)))
+
 (defn header-chips
   "[[kind label title on?] …] for the header of a box: from right to left."
   [id b]
@@ -824,13 +831,16 @@
   [id b w h header?]
   (let [g (ghost-of id) why (str (:why g))
         n (js/Math.floor (/ (ghost-slot-w w header?) why-ch))
+        lines (why-lines why n)
+        ;; the one chosen with the keys shows all of its why
+        lines (if (= id (focused-ghost)) (why-lines why (* n 3)) lines)
         [chips left] (when-not header?
                        (chips-svg id [[:discard "✕" (str "Discard the futuribles, writing nothing: (discard!) or Esc")]
                                       [:keep "✓" (str (:why g) ". Keep it, with its wire, as one event of the history: (keep! " id ")") true]] 0))]
     (str (when (seq why)
            (str "<text class=\"ghost-why\" y=\"" (+ h 12) "\"><title>" (esc why) "</title>"
                 (apply str (map-indexed (fn [i l] (str "<tspan x=\"0\" dy=\"" (if (zero? i) 0 12) "\">" (esc l) "</tspan>"))
-                                        (why-lines why n)))
+                                        lines))
                 "</text>"))
          (when (seq chips)
            (str "<g class=\"ghost-chips\" transform=\"translate(" (- (+ w 4) left) "," (/ (- h hdr) 2) ")\">" chips "</g>")))))
@@ -1042,7 +1052,7 @@
                     action-box? (or ctl? (contains? action-classes kc))
                     cls (str "box" (when (comp/subpatch? b) " sub") (when (line-ref? b) (str " ref" (when (:pin b) " pinned") (when (ref-warning b) " warn"))) (when (or music-box? code-box?) " mus") (when code-box? " code")
                              (when action-box? (str " act " (if ctl? "ctl" kc)))
-                             (when (contains? chosen id) " sel") (when-let [g (ghost-of id)] (str " ghost" (when (:tail-of g) " faint"))) (when (= id (first hover-in)) " drop")
+                             (when (contains? chosen id) " sel") (when-let [g (ghost-of id)] (str " ghost" (when (:tail-of g) " faint") (when (= id (focused-ghost)) " focus"))) (when (= id (first hover-in)) " drop")
                              (when (and (:present b) (not @pres-mode)) " presented") (when (panel-layout b) " panel"))
                     idn (esc (name id))
                     d (if (music? b) (shown-data id b) (canvas-data b))

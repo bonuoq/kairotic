@@ -363,6 +363,11 @@ en el papel y se quedan, con ✓ ✕ al lado de cada uno, hasta que fijes uno o 
 ⌘/Ctrl+arrastrar desde un outlet sigue siendo el campo donde escribes tú la caja: ⌥ enseña alternativas, ⌘ es tu
 orden.
 
+**Con el teclado**, como en las sugerencias del campo de una caja nueva: mientras hay futuribles en pantalla,
+**← →** pasan de uno a otro, **↓** baja a la cola del elegido y **↑** vuelve; el elegido sale remarcado y enseña su
+porqué entero. **Enter** lo fija; **Tab** lo fija, o el primero si no hay ninguno elegido; **Esc** suelta el elegido,
+y un segundo Esc los olvida todos. Un clic en un futurible también lo elige.
+
 ## 3. Sonido y tiempo
 
 - **▶** (o la barra espaciadora) pone en marcha el sonido y el tiempo: audio, `metro`, `ramp`,

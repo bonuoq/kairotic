@@ -101,4 +101,39 @@ export async function futures(page, check) {
   await page.keyboard.press("Escape"); await page.waitForTimeout(100);
   check("... Esc forgets them, writing nothing", (await cljs(page, "(preview)")) === "nil");
   await cljs(page, `(delete ${src})`);
+
+  // the keys, as in the suggestions of the field of a new box: ← → choose, ↓ ↑ to the tail and back, Enter keeps
+  const kb = (await cljs(page, '(box "osc~ 440" 3200 1100)')).trim();
+  await cljs(page, `(offer-futures! ${kb} 0)`);
+  await page.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
+  const focused = () => page.evaluate(() => [...document.querySelectorAll("#canvas .box.ghost.focus")].map((b) => b.dataset.box));
+  await page.keyboard.press("ArrowRight"); await page.waitForTimeout(80);
+  const h0 = await cljs(page, "(first (futurible-heads))");
+  check("with futuribles on screen, → chooses the first, outlined", JSON.stringify(await focused()) === JSON.stringify([h0.slice(1)]) &&
+    (await cljs(page, "(focused-ghost)")) === h0, JSON.stringify(await focused()) + " " + h0);
+  await page.keyboard.press("ArrowRight"); await page.waitForTimeout(80);
+  const h1 = await cljs(page, "(second (futurible-heads))");
+  check("... → again the next", (await cljs(page, "(focused-ghost)")) === h1);
+  await page.keyboard.press("ArrowLeft"); await page.keyboard.press("ArrowLeft"); await page.waitForTimeout(80);
+  check("... ← goes back, and round to the last", (await cljs(page, "(focused-ghost)")) === (await cljs(page, "(peek (futurible-heads))")));
+  await page.keyboard.press("ArrowRight"); await page.keyboard.press("ArrowDown"); await page.waitForTimeout(80);
+  const t = await cljs(page, "(focused-ghost)");
+  check("... ↓ goes down to its tail", (await cljs(page, `(get-in (preview) [:boxes ${t} :tail-of])`)) === h0, t);
+  await page.keyboard.press("ArrowUp"); await page.waitForTimeout(80);
+  check("... ↑ back up to it", (await cljs(page, "(focused-ghost)")) === h0);
+  await page.keyboard.press("Escape"); await page.waitForTimeout(80);
+  check("Esc lets go of the one chosen, the futuribles stay", (await cljs(page, "[(focused-ghost) (some? (preview))]")) === "[nil true]");
+  const d1 = Number(await cljs(page, "(depth-of (norm (:pos @world)))"));
+  await page.keyboard.press("ArrowRight"); await page.keyboard.press("Enter"); await page.waitForTimeout(150);
+  check("Enter keeps the one chosen, with its wire, as one event",
+    (await cljs(page, `[(some? (get-in (current) [:boxes ${h0}])) (boolean (some (fn [[a _ b _]] (and (= a ${kb}) (= b ${h0}))) (:lines (current))))]`)) === "[true true]" &&
+    Number(await cljs(page, "(depth-of (norm (:pos @world)))")) === d1 + 1);
+  const tl = await cljs(page, "(first (futurible-heads))");
+  check("... its tail is left, now the one the keys go to", tl !== "nil" && (await cljs(page, `(get-in (preview) [:boxes ${tl} :tail-of])`)) === h0, tl);
+  await page.keyboard.press("Tab"); await page.waitForTimeout(150);
+  check("Tab keeps the first when none is chosen", (await cljs(page, `[(some? (get-in (current) [:boxes ${tl}])) (preview)]`)) === "[true nil]");
+  await cljs(page, `(offer-futures! ${kb} 0)`);
+  await page.keyboard.press("ArrowRight"); await page.keyboard.press("Escape"); await page.keyboard.press("Escape"); await page.waitForTimeout(120);
+  check("... a second Esc forgets them all", (await cljs(page, "(preview)")) === "nil");
+  await cljs(page, `(delete ${kb} ${h0} ${tl})`);
 }
