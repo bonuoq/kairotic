@@ -357,6 +357,12 @@ one to the next, **↓** goes down to the tail of the one chosen and **↑** bac
 all of its why. **Enter** keeps it; **Tab** keeps it, or the first if none is chosen; **Esc** lets go of the one
 chosen, and a second Esc forgets them all. A click on a futurible chooses it too.
 
+**Asking for them with the keys.** With a box selected, **⌥+Enter** shows the futuribles of its first outlet, and
+**⌥+→ / ⌥+←** those of the next or the previous outlet. **⇧⌥+Enter** is the single handle: the futuribles of the box
+from whichever of its outlets, each wired from the outlet the corpus used for it and saying which (`out 1 · …`).
+In the REPL, `(offer-handle! :b3)`. Measured in Study 84, the handle finds the right outlet and box among five 65 %
+of the time, against 70 % when the outlet is given.
+
 ## 3. Sound and time
 
 - **▶** (or the space bar) starts the sound and time: audio, `metro`, `ramp`, `loadbang`, `mt play`.

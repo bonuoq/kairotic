@@ -88,3 +88,21 @@
   ([t from o k]
    (vec (for [f (take k (ranked t from o))]
           (assoc f :text (text-of t (:class f)) :why (why from o f) :tail (tail t (:class f)))))))
+
+(defn handle-futures
+  "The k likeliest futuribles of a box of class from with outs outlets, from whichever outlet (the single handle, ⇧⌥):
+   each outlet's futuribles weighed by how often the corpus wired from it (once more each, so that none is left out),
+   one per box and inlet, from its likeliest outlet: [{:outlet :class :inlet :text :p :why {…} :tail {…}} …].
+   Measured as Study 84 measures (leave one source out, 303 wires): the right outlet and box among five 65 % of the
+   time, against 70 % when the outlet is known; 93 % both ways on boxes with more than one outlet in use."
+  ([from outs] (handle-futures ft/table from outs 5))
+  ([t from outs k]
+   (let [ws (into {} (for [o (range outs)] [o (inc (reduce + 0 (vals (get-in t [:outlets [from o]]))))]))
+         w (reduce + 0 (vals ws))
+         all (for [o (range outs) f (ranked t from o)] (assoc f :outlet o :p (* (:p f) (/ (get ws o) w))))
+         best (vals (reduce (fn [m f] (let [ck [(:class f) (:inlet f)]]
+                                        (if (and (contains? m ck) (>= (:p (get m ck)) (:p f))) m (assoc m ck f))))
+                            {} all))]
+     (vec (for [f (take k (sort-by (juxt (comp - :p) :outlet :class) best))]
+            (assoc f :text (text-of t (:class f)) :why (why from (:outlet f) f) :tail (tail t (:class f))))))))
+

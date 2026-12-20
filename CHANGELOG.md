@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Futuribles asked for with the keys, and the single handle (#172, #650).** With a box selected, ⌥+Enter shows the
+  futuribles of its first outlet and ⌥+→ ⌥+← those of the next or the previous one, in place of those shown;
+  ⇧⌥+Enter (`(offer-handle! :b3)`) shows those of the box from whichever outlet, each wired from the outlet the corpus
+  used for it (`kairotic.futures/handle-futures`; among five 65 %, 70 % with the outlet given, leaving each source
+  out over 303 wires).
 - **A tree box shows only its continuum; a roll box is a camera, like a score (#650).** A tree is seen as its
   continuum and edited there (click a note, then the keys of a score) or in its text ({ }); a single-staff continuum
   is now 100 px tall, 80 px a staff. A new `roll` box shows the tree on its inlet as a piano roll, as `score` engraves
