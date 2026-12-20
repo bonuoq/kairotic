@@ -42,8 +42,9 @@
   --kairos: #e58a6f; --error: #ff8a80; --ok: #7fd1a0; color-scheme: dark;
 }
 html, body { height: 100%; }
-body { background: var(--paper); color: var(--ink); font-family: var(--f-ui); font-size: 14px; }
-.app { box-sizing: border-box; min-height: 100%; display: grid; grid-template-rows: auto auto auto auto; gap: 12px; padding-inline: 16px; padding-block: 14px 16px; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--f-ui); font-size: 14px; }
+/* the app is one screen (no scroll of the page): the header, the work (patch and panel), the dock (History, REPL) */
+.app { box-sizing: border-box; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; padding-inline: 16px; padding-block: 10px 10px; }
 header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
 header h1 { margin: 0; font-family: var(--f-head); font-weight: 600; font-size: 20px; letter-spacing: 0.01em; line-height: 1; }
 /* the logotype (brand/kairotic-logo.svg, drawn in the theme's ink and kairos) */
@@ -58,8 +59,8 @@ header .status b.off { color: var(--kairos); }
 .work { display: grid; grid-template-columns: minmax(0, 1.55fr) 12px minmax(0, 1fr); gap: 0; min-height: 0; }
 /* the patch and the panel on the right have a height of their own, from the window (issue #166): what grows in
    one (a long step of a lesson, a long list in a tab) scrolls inside it, and does not make the other taller */
-:root { --work-h: clamp(460px, calc(100vh - 120px), 660px); }
-.work > .pane { height: var(--work-h); }
+.work { grid-row: 2; }
+.work > .pane { height: 100%; }
 .side-pane > .panel { overflow: auto; }
 /* the panel on the right (issue #40): dragged to a width of its own, or hidden; the splitter between them */
 .work.sized { grid-template-columns: minmax(0, 1fr) 12px var(--side-w, 420px); }
@@ -86,6 +87,11 @@ header .status b.off { color: var(--kairos); }
 .side-hide { margin-left: auto; font: inherit; font-size: 13px; background: none; border: 0; color: var(--ink-soft); cursor: pointer; padding: 0 4px; }
 .side-hide:hover { color: var(--ink); }
 @media (max-width: 860px) {
+  /* on a narrow screen the page still scrolls, for now: the patch and the panel one under the other (the bottom
+     sheet for phones is the next step) */
+  .app { height: auto; min-height: 100%; overflow: visible; }
+  .work > .pane { height: clamp(460px, calc(100vh - 120px), 660px); }
+  .dock { max-height: none; }
   .work, .work.sized, .work.side-off { grid-template-columns: minmax(0, 1fr); }
   .splitter { cursor: default; height: 12px; align-items: center; }
   .splitter::before { display: none; }
@@ -148,8 +154,8 @@ a.act { text-decoration: none; display: inline-block; }
 .embed-pop .ep-what, .embed-pop .ep-note { margin: 0; color: var(--ink-soft); }
 body.embed .app { height: 100vh; height: 100dvh; min-height: 0; padding: 0; gap: 0; grid-template-rows: minmax(0, 1fr); }
 body.embed header, body.embed .manager, body.embed .pane[aria-label="Projections"], body.embed .pane[aria-label="History"],
-body.embed .pane.repl, body.embed #side-split, body.embed .pane-head .hint, body.embed #perform-toggle, body.embed #annot-toggle, body.embed #annot-bar, body.embed #perform-info, body.embed #snap-btn, body.embed #embed-btn, body.embed #keys-btn, body.embed #embed-pop, body.embed #lesson-back { display: none !important; }
-body.embed .work { display: flex; min-height: 0; height: 100%; }
+body.embed .pane.repl, body.embed .dock, body.embed #side-split, body.embed .pane-head .hint, body.embed #perform-toggle, body.embed #annot-toggle, body.embed #annot-bar, body.embed #perform-info, body.embed #snap-btn, body.embed #embed-btn, body.embed #keys-btn, body.embed #embed-pop, body.embed #lesson-back { display: none !important; }
+body.embed .work { display: flex; min-height: 0; height: 100%; grid-row: 1; }
 body.embed .work > .pane { height: auto; }
 body.embed .pane { flex: 1; border: 0; border-radius: 0; }
 body.embed .pane-head { padding: 5px 8px; }
@@ -594,7 +600,27 @@ pre.view { margin: 0; flex: 1; min-height: 300px; overflow: auto; padding: 10px 
 .chip .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
 .chip.me { cursor: default; }
 .chip.following { border-color: var(--accent); background: var(--accent-soft); }
-.hist-wrap { overflow: auto; max-height: 230px; min-height: 96px; }
+.hist-wrap { overflow: auto; flex: 1 1 0; min-height: 0; }
+/* one screen: the code editors of the panel take the height they have */
+@media (min-width: 861px) { .work .code-host, .work .live-host { max-height: none; } }
+/* the dock: a bar with its tabs and a line of summary; open, the tab's pane under it, as high as --dock-h */
+.dock { grid-row: 3; box-sizing: border-box; display: flex; flex-direction: column; min-height: 0; height: var(--dock-h, 240px); max-height: 70vh; background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; }
+.dock.folded { height: auto; }
+.dock.folded > .pane { display: none; }
+.dock > .pane { flex: 1 1 0; min-height: 0; border: 0; border-radius: 0 0 6px 6px; }
+.dock-bar { display: flex; align-items: center; gap: 4px; padding: 0 6px 0 4px; min-height: 30px; border-bottom: 1px solid var(--rule); cursor: ns-resize; touch-action: none; user-select: none; }
+.dock.folded .dock-bar { border-bottom: 0; }
+.dtab { font: inherit; font-family: var(--f-head); font-weight: 600; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--ink-soft); padding: 6px 10px 4px; cursor: pointer; }
+.dtab:hover { color: var(--ink); }
+.dock:not(.folded) .dtab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.dtab.news::after { content: " •"; color: var(--accent); }
+.dock-sum { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: var(--f-code); font-size: 11.5px; color: var(--ink-soft); padding-left: 6px; }
+.dock-fold { font: inherit; font-size: 13px; background: none; border: 0; color: var(--ink-soft); cursor: pointer; padding: 2px 6px; }
+.dock-fold:hover { color: var(--ink); }
+.dock.dragging .dock-bar { background: var(--accent-soft); }
+.hist-more { position: absolute; z-index: 8; right: 8px; bottom: calc(100% + 4px); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 12px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; box-shadow: 0 2px 10px rgba(0,0,0,0.14); }
+.hist-more[hidden] { display: none; }
+#hist-pane > .pane-head { position: relative; }
 #tree { display: block; }
 #tree .lane { stroke-width: 2.5; stroke-linecap: round; fill: none; }
 #tree .fork { stroke-width: 1.25; fill: none; stroke-dasharray: 2 3; }
@@ -702,7 +728,7 @@ form.new input:not([type]) { flex: 1; min-width: 140px; font: inherit; padding: 
 button.act.small { padding: 1px 8px; font-size: 12px; }
 
 .repl { min-height: 0; }
-#repl-out { max-height: 150px; min-height: 80px; overflow: auto; padding: 8px 12px; font-family: var(--f-code); font-size: 12.5px; line-height: 1.55; }
+#repl-out { flex: 1 1 0; min-height: 0; overflow: auto; padding: 8px 12px; font-family: var(--f-code); font-size: 12.5px; line-height: 1.55; }
 #repl-out .in { color: var(--ink); }
 #repl-out .in .p { color: var(--accent); margin-right: 6px; }
 #repl-out .in.from-patch { color: var(--ink-soft); }
@@ -726,6 +752,7 @@ button.act.small { padding: 1px 8px; font-size: 12px; }
 .repl-host .cm-line { padding: 0; }
 .repl-host .cm-placeholder { color: var(--ink-soft); }
 .help { padding: 6px 12px 10px; font-size: 12px; color: var(--ink-soft); display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.repl-topic { margin: 10px 0; } .repl-topic > summary { cursor: pointer; } .repl-topic .help { padding: 6px 0 0; }
 .help code { font-family: var(--f-code); color: var(--ink); }
 /* the Room tab: talking with the people in a shared room (#135) */
 .tab.attn::after { content: " •"; color: var(--kairos); }
@@ -1071,22 +1098,32 @@ button.act.small { padding: 1px 8px; font-size: 12px; }
     </section>
   </div>
 
-  <section class="pane" aria-label="History">
+  <!-- the dock under the work (the app as one screen, no scroll): History and REPL as tabs, folded or open -->
+  <div class="dock" id="dock">
+  <div class="dock-bar" id="dock-bar" role="tablist" aria-label="History and REPL" title="Drag to resize · Ctrl/⌘+J folds or unfolds it">
+    <button class="dtab" role="tab" id="dock-history" data-dock="history" aria-selected="true" aria-controls="hist-pane">History</button>
+    <button class="dtab" role="tab" id="dock-repl" data-dock="repl" aria-selected="false" aria-controls="repl-pane">REPL</button>
+    <span class="dock-sum" id="dock-sum"></span>
+    <button class="dock-fold" id="dock-fold" type="button" aria-expanded="true" title="Fold the panel (Ctrl/⌘+J)">▾</button>
+  </div>
+  <section class="pane" id="hist-pane" aria-label="History">
     <div class="pane-head">
-      <span class="label">History</span>
       <div class="hist-nav">
         <button class="act" id="nav-back" title="Back one event (Ctrl+Z)">◀</button>
         <button class="act" id="nav-fwd" title="Forward one event">▶</button>
         <button class="act" id="nav-tip" title="Go to the tip of this branch">⇥</button>
       </div>
       <button class="act" id="snap-btn" title="Snapshot: a keyframe in the history with the work as it is now (also in Perform)">◆ Snapshot</button>
+      <div class="peers" id="peers"></div>
+      <span class="hint" id="hist-hint">Click a point to travel to that moment · ⇧+click to choose it to forget</span>
+      <button class="act" id="hist-more-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="hist-more" title="Follow the front, simultaneity, merge, release, forget">⋯</button>
+      <div class="hist-more" id="hist-more" hidden>
       <label class="opt" title="Move forward automatically with anyone's gestures"><input type="checkbox" id="auto" checked> Follow the front</label>
       <label class="opt" title="Two gestures closer than this interval are considered parallel and branch">Simultaneity <input type="number" id="simul" min="0" max="10000" step="100" value="1500"> ms</label>
       <button class="act" id="merge-btn" title="Bring here the events of another compatible branch">Merge…</button>
       <button class="act" id="release-btn" title="Release: a new work with a compact history (only the keyframes, and the work as it is), ready to share">Release…</button>
       <button class="act" id="forget-btn" title="Forget the points chosen with ⇧+click (solo and local works)" hidden>Forget…</button>
-      <div class="peers" id="peers"></div>
-      <span class="hint" id="hist-hint">Click a point to travel to that moment · ⇧+click to choose it to forget</span>
+      </div>
     </div>
     <div class="hist-wrap" id="hist-wrap">
       <svg id="tree" xmlns="http://www.w3.org/2000/svg" width="320" height="80"></svg>
@@ -1098,14 +1135,17 @@ button.act.small { padding: 1px 8px; font-size: 12px; }
     <div class="hist-foot" id="hist-foot"></div>
   </section>
 
-  <section class="pane repl" aria-label="REPL">
-    <div class="pane-head"><span class="label">REPL</span><span class="hint">ClojureScript (Scittle) · ↑ ↓ history</span></div>
+  <section class="pane repl" id="repl-pane" aria-label="REPL" hidden>
     <div id="repl-out" aria-live="polite"></div>
     <div class="repl-line">
       <label for="repl-in">λ</label>
       <input id="repl-in" autocomplete="off" spellcheck="false" placeholder='(add-package! "@kairotic/controls")  ·  (publish :b5)  ·  (help "knob")'>
     </div>
-    <div class="help">
+  </section>
+  </div>
+  <!-- the REPL's cheat sheet, shown in the Help tab (the REPL topic): each command is clicked into λ -->
+  <template id="repl-cheats">
+  <div class="help">
       <span><code>(stroke :b1 [[t hz] …])</code> · <code>(note :b1 t "c4" dur)</code> · <code>(degree :b1 t n dur)</code> · <code>(melody :b1 "c4/1 e4/.5")</code></span>
       <span><code>(move-stroke :b1 :t1 dt cents)</code> · <code>(stretch :b1 :t1 2)</code> · <code>(erase-stroke :b1 :t1)</code> · <code>(clear :b1)</code></span>
       <span><code>(grid-x :b1 0.25 "3+3+2")</code> · <code>(tuning :b1 "31-tet" 261.63)</code> · <code>(tunings)</code> · <code>(read-at :b1 2)</code></span>
@@ -1141,7 +1181,7 @@ button.act.small { padding: 1px 8px; font-size: 12px; }
       <span><code>(db)</code> · <code>(datoms)</code> · <code>(history-of :b1)</code></span>
       <span><code>(q '[:find …])</code> · <code>(pull '[*] e)</code></span>
     </div>
-  </section>
+  </template>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/scittle@0.7.30/dist/scittle.js" type="application/javascript"></script>

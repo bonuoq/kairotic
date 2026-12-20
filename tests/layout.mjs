@@ -126,4 +126,51 @@ export async function layout(page, check) {
   const [, sh2] = await box("#side-pane");
   check("a long tab on the right scrolls inside it, the panel keeps its height", sh2 === sh0, `${sh0} → ${sh2}`);
   await cljs(page, '(select-tab! "code")');
+
+  // ── the app as one screen: no scroll of the page, History and REPL in the dock under the work ──
+  await cljs(page, "(dock :history)");
+  await cljs(page, "(dock :auto)");
+  await settled(page);
+  const fits = () => page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1);
+  check("the page does not scroll: the app is one screen", await fits(),
+        String(await page.evaluate(() => [document.documentElement.scrollHeight, innerHeight])));
+  check("... the dock opens on the History", !(await hiddenEl(page, "#hist-pane")) && (await hiddenEl(page, "#repl-pane")));
+  const patchH0 = (await box("#canvas-wrap"))[1];
+  await page.click("#dock-repl");
+  await settled(page);
+  check("its REPL tab shows the REPL instead", !(await hiddenEl(page, "#repl-pane")) && (await hiddenEl(page, "#hist-pane")));
+  await page.click("#dock-repl");
+  await settled(page);
+  check("a click on the open tab folds the dock", await page.evaluate(() => document.getElementById("dock").classList.contains("folded")));
+  check("... the patch takes the room", (await box("#canvas-wrap"))[1] > patchH0 + 100, `${patchH0} → ${(await box("#canvas-wrap"))[1]}`);
+  check("... and it is remembered in this browser", (await page.evaluate(() => localStorage.getItem("kairotic.dock"))).includes(":open false"));
+  await cljs(page, '(eval-str "(+ 40 2)")').catch(() => {});
+  await cljs(page, '(repl-print! "out" "42")');
+  check("folded, its bar sums up the history and the REPL's last answer",
+        /Moment|events/.test(await page.textContent("#dock-sum")) && (await page.textContent("#dock-sum")).includes("λ 42"),
+        await page.textContent("#dock-sum"));
+  check("... and marks the REPL tab when something new is written there", await page.evaluate(() => document.getElementById("dock-repl").classList.contains("news")));
+  await page.keyboard.press("Escape");
+  await page.mouse.click(5, 5);
+  await page.keyboard.press("Control+j");
+  await settled(page);
+  check("Ctrl/⌘+J unfolds it", !(await page.evaluate(() => document.getElementById("dock").classList.contains("folded"))));
+  await cljs(page, "(dock 300)");
+  await settled(page);
+  check("(dock 300) opens it 300 px high", Math.abs((await box("#dock"))[1] - 300) < 2, String((await box("#dock"))[1]));
+  check("... and the page still does not scroll", await fits());
+  await cljs(page, '(to-repl! "(+ 1 2)")');
+  await settled(page);
+  check("writing in λ from elsewhere (a command of the Help) opens the REPL", !(await hiddenEl(page, "#repl-pane")));
+  await cljs(page, "(dock :history)");
+  await page.click("#hist-more-btn");
+  check("⋯ shows what the History uses less", !(await hiddenEl(page, "#hist-more")) && !(await hiddenEl(page, "#merge-btn")));
+  await page.mouse.click(5, 5);
+  check("... and a click elsewhere hides it", await hiddenEl(page, "#hist-more"));
+  await cljs(page, "(show-help! nil)");
+  check("the REPL's cheat sheet is a topic of the Help, its commands written in λ with a click",
+        await page.evaluate(() => document.querySelectorAll("#help-view .repl-topic code.run").length > 20));
+  await cljs(page, '(select-tab! "code")');
+  await cljs(page, "(dock :auto)");
+  await cljs(page, "(dock :history)");
 }

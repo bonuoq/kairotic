@@ -68,6 +68,7 @@ export async function release(page, check) {
   const tBefore = await cljs(page, at(n - 3)), tAfter = await cljs(page, at(n));
   const size0 = Number(await cljs(page, "(history-size)"));
   const now0 = await cljs(page, "(sane-patch (work-patch))");
+  await cljs(page, "(dock :history)");
   for (const i of [n - 2, n - 1]) {
     await page.evaluate((sel) => { const el = document.querySelector(sel); el.scrollIntoView({ block: "nearest", inline: "center" }); }, `#tree [data-goto="${nid}|${i}"]`);
     await page.click(`#tree [data-goto="${nid}|${i}"]`, { modifiers: ["Shift"] });
@@ -76,6 +77,8 @@ export async function release(page, check) {
   check("... marked in the history", (await page.evaluate(() => document.querySelectorAll("#tree .picked").length)) === 2);
   check("... and Forget… offers it", await visible(page, "forget-btn"));
   check("... without travelling there", (await cljs(page, "(norm (:pos @world))")) === here);
+  await cljs(page, "(dock :history)");
+  if (await page.evaluate(() => document.getElementById("hist-more").hidden)) await page.click("#hist-more-btn");
   await page.click("#forget-btn");
   check("Forget… warns that the work at those moments will be lost", await visible(page, "release-pop") &&
     /will be lost/.test(await page.evaluate(() => document.getElementById("release-pop").textContent)));
@@ -102,6 +105,8 @@ export async function release(page, check) {
   const kfs0 = await cljs(page, "(mapv :label (keyframes))");
   const before = await cljs(page, `(sane-patch (update (work-patch) :boxes (fn [bs] (into (sorted-map) (map (fn [[id b]] [id (dissoc b :data)])) bs))))`);
   const big = Number(await cljs(page, "(history-size)"));
+  await cljs(page, "(dock :history)");
+  if (await page.evaluate(() => document.getElementById("hist-more").hidden)) await page.click("#hist-more-btn");
   await page.click("#release-btn");
   check("Release… says what it makes", await visible(page, "release-pop") && /compact history/.test(await page.evaluate(() => document.getElementById("release-pop").textContent)));
   await page.click('#release-pop [data-rel="release"]');

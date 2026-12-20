@@ -475,11 +475,12 @@ keyword, `msg :inc`, sigue siéndolo: una clave, y una función por sí misma).
 
 ## 4. La historia
 
-Cada gesto es un evento de la historia, abajo en la página.
+Cada gesto es un evento de la historia, en la pestaña **History** del panel bajo la obra (más abajo).
 
 - **Ctrl+Z** va atrás, **Ctrl+Mayús+Z** (o Ctrl+Y) adelante; o haz clic en cualquier punto de la historia.
 - Hacer algo después de volver atrás crea una **rama**: no se pierde nada.
-- **Merge…** trae aquí los eventos de otra rama, cuando no chocan.
+- **Merge…** trae aquí los eventos de otra rama, cuando no chocan. Está en el **⋯** de la historia, con
+  *Follow the front*, *Simultaneity*, **Release…** y **Forget…**.
 - En una sala, los gestos de los demás llegan a la misma historia; *Follow the front* te mantiene en el
   punto más nuevo.
 - **◆ Snapshot** —`(snapshot)`, o `(snapshot "intro")` con un nombre— escribe un fotograma clave: un
@@ -703,6 +704,16 @@ también lo muestra. Arrastra la barra entre el patch y el panel para darle otro
 la barra lo oculta o lo muestra. Este navegador recuerda cómo lo dejaste. Desde la REPL:
 `(side-panel false)`, `(side-panel true)`, `(side-panel 480)`, `(side-panel :auto)`.
 
+**El panel bajo la obra.** Kairotic es una sola pantalla: la página no hace scroll. Bajo el patch y el panel, un
+panel tiene dos pestañas, **History** y **REPL**. Un clic en una pestaña la abre (en la abierta, pliega el
+panel); **▾** lo pliega, **Ctrl/⌘+J** lo pliega o lo despliega, y arrastrar su barra le da otra altura. Plegado,
+su barra resume dónde estás en la historia y la última respuesta de la REPL, y un punto en REPL avisa de que se
+ha escrito algo nuevo. Escribir en λ desde otro sitio (una orden de la ayuda, el campo de una caja nueva) abre la
+REPL; Esc en λ devuelve las teclas al patch. Present y Perform lo pliegan mientras duran. Este navegador recuerda
+cómo lo dejaste. Desde la REPL: `(dock :history)`, `(dock :repl)`, `(dock false)`, `(dock true)`, `(dock 320)`,
+`(dock :auto)`. La chuleta de la REPL está en la ayuda, bajo **REPL**: un clic en una orden la escribe en λ. (En
+una pantalla estrecha la página aún hace scroll, por ahora.)
+
 - **Code** — la obra (**Work**) como código (`box`, `connect`, …, o como datos), editable: Ctrl/⌘+Enter las aplica (solo
   lo que cambian, como un evento), ⇧+Intro evalúa sola la forma del cursor. Las líneas que se siguen se
   escriben como cadenas —`(-> :b1 (to :b2) (to 1 :b3 0))`, `(doto :b1 (to :b2) (to :b3))`, con los nombres en lugar de
@@ -826,6 +837,7 @@ pregunta: *Present the selection* las pone en ella donde están en el patch (un 
 | Esc | deselecciona, o cierra el editor de la caja |
 | arrastrar la esquina de un canvas, freqt o partitura | la redimensiona (doble clic: su tamaño por defecto) |
 | arrastrar la barra junto al panel · » · ‹ | redimensiona el panel de la derecha · lo oculta · lo muestra |
+| ⌘/Ctrl+J · arrastrar la barra del panel inferior | pliega o despliega el panel inferior (History, REPL) · le da otra altura |
 | espacio | ▶ / ■ |
 | ? o F1 | ayuda de la caja seleccionada |
 | F1 o Ctrl/⌘ + ? (escribiendo una caja) | ayuda de la clase elegida en el menú, o escrita |

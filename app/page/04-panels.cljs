@@ -464,6 +464,150 @@
   (.addEventListener split "dblclick"
     (fn [e] (when-not (.closest (.-target e) "button") (side-panel (not (:open @side)))))))
 
+;; ───── the dock under the work: History and REPL (the app as one screen, with no scroll of the page) ─────
+;; A bar with two tabs and a line of summary; open, the tab's pane under it. A click on a tab opens it (on the open
+;; one, folds the dock), ▾ folds it, its bar is dragged to a height, Ctrl/⌘+J folds or unfolds it. How it is stays in
+;; this browser. Present and Perform fold it while they last.
+
+(def dock-min 120)   ; the dock open is never lower than this
+
+(defonce dock-state
+  (atom (merge {:open true :tab :history :h nil}
+               (try (some-> (.getItem js/localStorage "kairotic.dock") (clojure.edn/read-string)
+                            (select-keys [:open :tab :h]))
+                    (catch :default _ nil)))))
+
+(defn save-dock! []
+  (try (.setItem js/localStorage "kairotic.dock" (pr-str @dock-state)) (catch :default _ nil)))
+
+(defn dock-height-ok [h]
+  (max dock-min (min h (* 0.7 (.-innerHeight js/window)))))
+
+(defn render-dock! []
+  (let [{:keys [open tab h]} @dock-state el ($ "dock")]
+    (when el
+      (.toggle (.-classList el) "folded" (not open))
+      (if h (.setProperty (.-style el) "--dock-h" (str (dock-height-ok h) "px")) (.removeProperty (.-style el) "--dock-h"))
+      (doseq [[k id pane] [[:history "dock-history" "hist-pane"] [:repl "dock-repl" "repl-pane"]]]
+        (.setAttribute ($ id) "aria-selected" (str (= k tab)))
+        (set! (.-hidden ($ pane)) (not= k tab)))
+      (when (and open (= tab :repl)) (.remove (.-classList ($ "dock-repl")) "news"))
+      (let [f ($ "dock-fold")]
+        (set! (.-textContent f) (if open "▾" "▴"))
+        (.setAttribute f "aria-expanded" (str open))
+        (set! (.-title f) (if open "Fold the panel (Ctrl/⌘+J)" "Unfold the panel (Ctrl/⌘+J)"))))))
+
+(declare dock-summary!)
+
+(defn set-dock! [m]
+  (when (not= (merge @dock-state m) @dock-state)
+    (swap! dock-state merge m)
+    (save-dock!)
+    (render-dock!)
+    (dock-summary!)
+    ;; the patch can use the room it gets (or gives back)
+    (js/requestAnimationFrame (fn [_] (render-scene (current))))))
+
+(defn dock
+  "The panel under the work, with the History and the REPL: (dock :history) or (dock :repl) opens it on that tab,
+   (dock false) folds it, (dock true) unfolds it, (dock 320) opens it 320 px high, (dock :auto) back to its height.
+   Without arguments, how it is."
+  ([] @dock-state)
+  ([x]
+   (cond (#{:history :repl} x) (set-dock! {:open true :tab x})
+         (boolean? x) (set-dock! {:open x})
+         (number? x) (set-dock! {:open true :h (dock-height-ok x)})
+         (= x :auto) (set-dock! {:open true :h nil})
+         :else (fail "Use (dock :history), (dock :repl), (dock true), (dock false), (dock 320) or (dock :auto)."))
+   @dock-state))
+
+;; the line of summary, read while the dock is folded: where the history is; the REPL's last answer
+(defn dock-summary! []
+  (when-let [el ($ "dock-sum")]
+    (let [{:keys [open tab]} @dock-state
+          text (fn [node] (some-> node .-textContent str/trim))
+          h (some-> ($ "hist-foot") (.querySelector "span") text)
+          r (some-> ($ "repl-out") .-lastElementChild text)
+          ;; what the open tab already shows is not repeated: folded, both; open on the REPL, where the history is
+          s (cond (not open) (str/join "  ·  " (remove str/blank? [h (when r (str "λ " r))]))
+                  (= tab :repl) (or h "")
+                  :else "")]
+      (when (not= s (.-textContent el)) (set! (.-textContent el) s)))))
+
+(let [obs (js/MutationObserver.
+           (fn [_]
+             (when-not (and (:open @dock-state) (= :repl (:tab @dock-state)))
+               (.add (.-classList ($ "dock-repl")) "news"))
+             (dock-summary!)))]
+  (.observe obs ($ "repl-out") #js {:childList true}))
+(.observe (js/MutationObserver. (fn [_] (dock-summary!))) ($ "hist-foot") #js {:childList true :subtree true :characterData true})
+
+(doseq [t (array-seq (.querySelectorAll js/document ".dtab"))]
+  (.addEventListener t "click"
+    (fn [e]
+      (.stopPropagation e)
+      (let [k (keyword (.getAttribute t "data-dock")) {:keys [open tab]} @dock-state]
+        (if (and open (= k tab)) (dock false) (dock k))))))
+(.addEventListener ($ "dock-fold") "click" (fn [e] (.stopPropagation e) (dock (not (:open @dock-state)))))
+(.addEventListener js/document "keydown"
+  (fn [e] (when (and (or (.-ctrlKey e) (.-metaKey e)) (not (.-shiftKey e)) (not (.-altKey e))
+                     (= "j" (str/lower-case (str (.-key e)))))
+            (.preventDefault e) (dock (not (:open @dock-state))))))
+;; Esc in λ gives the keys back to the patch (unless the editor used it, to close its suggestions)
+(.addEventListener ($ "repl-pane") "keydown"
+  (fn [e] (when (and (= "Escape" (.-key e)) (not (.-defaultPrevented e)))
+            (.stopPropagation e)
+            (some-> js/document .-activeElement .blur))))
+
+;; the ⋯ of the History: what is used less (follow the front, simultaneity, merge, release, forget)
+(let [btn ($ "hist-more-btn") pop ($ "hist-more")
+      show! (fn [on] (set! (.-hidden pop) (not on)) (.setAttribute btn "aria-expanded" (str on)))]
+  (.addEventListener btn "click" (fn [e] (.stopPropagation e) (show! (.-hidden pop))))
+  (.addEventListener js/document "pointerdown"
+    (fn [e] (when-not (or (.-hidden pop) (.contains pop (.-target e)) (.contains btn (.-target e))) (show! false))))
+  (.addEventListener js/document "keydown" (fn [e] (when (and (= "Escape" (.-key e)) (not (.-hidden pop))) (show! false)))))
+
+;; dragging the dock's bar: its top follows the pointer (from folded, it opens)
+(let [bar ($ "dock-bar") el ($ "dock") drag (atom nil)]
+  (.addEventListener bar "pointerdown"
+    (fn [e]
+      (when-not (or (.closest (.-target e) "button") (.-matches (.matchMedia js/window "(max-width: 860px)")))
+        (.preventDefault e)
+        (.setPointerCapture bar (.-pointerId e))
+        (reset! drag {:y (.-clientY e) :moved false}))))
+  (.addEventListener bar "pointermove"
+    (fn [e]
+      (when-let [{:keys [y moved]} @drag]
+        (when (or moved (> (js/Math.abs (- (.-clientY e) y)) 4))
+          (let [bottom (.-bottom (.getBoundingClientRect el))]
+            (swap! drag assoc :moved true)
+            (.add (.-classList el) "dragging")
+            (swap! dock-state assoc :open true :h (dock-height-ok (- bottom (.-clientY e))))
+            (render-dock!))))))
+  (doseq [ev ["pointerup" "pointercancel"]]
+    (.addEventListener bar ev
+      (fn [_]
+        (when-let [{:keys [moved]} @drag]
+          (reset! drag nil)
+          (.remove (.-classList el) "dragging")
+          (when moved (save-dock!) (dock-summary!) (render-scene (current)))))))
+  (.addEventListener bar "dblclick"
+    (fn [e] (when-not (.closest (.-target e) "button") (dock (not (:open @dock-state)))))))
+
+;; Present and Perform fold the dock while they last (it can be opened); leaving them puts it back
+(let [body (.-body js/document) was (atom nil)
+      check! (fn []
+               (let [on (or @pres-mode (.contains (.-classList body) "performing"))]
+                 (cond (and on (nil? @was)) (do (reset! was (:open @dock-state))
+                                                (swap! dock-state assoc :open false) (render-dock!) (dock-summary!))
+                       (and (not on) (some? @was)) (do (swap! dock-state assoc :open @was) (reset! was nil)
+                                                       (render-dock!) (dock-summary!)))))]
+  (.observe (js/MutationObserver. (fn [_] (check!))) body #js {:attributes true :attributeFilter #js ["class"]})
+  (add-watch pres-mode ::dock (fn [_ _ _ _] (check!))))
+
+(render-dock!)
+(dock-summary!)
+
 (.addEventListener js/window "resize" (fn [_] (render-side!)))
 (render-side!)
 
