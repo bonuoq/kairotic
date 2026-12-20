@@ -236,17 +236,69 @@
   [w h]
   {:x0 92 :x1 (- w 14) :step (max 3.2 (min 6 (/ h 34))) :base (* h 0.66)})
 
+;; ───────── the window: zoom and pan in time (#650) ─────────
+;; A view [a b] is the part of the piece's time drawn between x0 and x1, as fractions of it (0…1): [0 1] the whole
+;; piece. It belongs to whoever looks, not to the work: it is not written in the tree nor in the history.
+
+(def whole [0 1])
+(def ^:private min-width 1e-4)
+
+(defn- view-of [view] (let [[a b] (or view whole)] (if (and (number? a) (number? b) (< a b)) [a b] whole)))
+
+(defn time-x
+  "x of the time t (in seconds) in a drawing of w × h, of a piece that ends at t1, through the window view."
+  [w h t1 view]
+  (let [{:keys [x0 x1]} (layout w h) [a b] (view-of view)]
+    (fn [t] (+ x0 (* (- x1 x0) (/ (- (/ t t1) a) (- b a)))))))
+
+(defn x-frac
+  "Where x falls in the piece (0…1), in a drawing of w × h through the window view (the inverse of time-x, over t1)."
+  [w h view x]
+  (let [{:keys [x0 x1]} (layout w h) [a b] (view-of view)]
+    (+ a (* (- b a) (/ (- x x0) (- x1 x0))))))
+
+(defn- fit [a wd] (let [wd (max min-width (min 1 wd)) a (max 0 (min (- 1 wd) a))] [a (+ a wd)]))
+
+(defn zoom-view
+  "The window view zoomed by f (2: twice as close; ½: twice as far) around u, where the pointer is (0 at x0, 1 at x1):
+   the time under it stays under it. Never farther than the whole piece."
+  [view f u]
+  (let [[a b] (view-of view) wd (- b a) c (+ a (* u wd)) wd' (max min-width (min 1 (/ wd f)))]
+    (fit (- c (* u wd')) wd')))
+
+(defn pan-view
+  "The window view moved by du of its own width (a drag of the paper: du = -dx / (x1 - x0)), inside the piece."
+  [view du]
+  (let [[a b] (view-of view) wd (- b a)] (fit (+ a (* du wd)) wd)))
+
+(defn zoomed? [view] (not= (view-of view) whole))
+
+(defn- windowed
+  "body seen only between the clef's room and the right edge (w × h) when the view is zoomed: what lies outside the
+   window is cut there, not drawn over the clef."
+  [view w h body]
+  (if-not (zoomed? view)
+    body
+    (let [{:keys [x0]} (layout w h) l (- x0 4) ww (- w l)]
+      (str "<svg class=\"ct-window\" x=\"" (f1 l) "\" y=\"" (f1 (- h)) "\" width=\"" (f1 ww) "\" height=\"" (f1 (* 3 h))
+           "\" viewBox=\"" (f1 l) " " (f1 (- h)) " " (f1 ww) " " (f1 (* 3 h)) "\" overflow=\"hidden\">" body "</svg>"))))
+
 (defn- lane-svg
-  "One staff of a continuum (the sounds of its voices, projected: p) in w × h."
+  "One staff of a continuum (the sounds of its voices, projected: p) in w × h, through the window (:view opts)."
   [p w h opts]
   (let [{:keys [x0 x1 step base]} (layout w h)
         [_ t1] (:span p)
-        sx (fn [t] (+ x0 (* (- x1 x0) (/ t t1))))
+        sx (time-x w h t1 (:view opts))
         sy (fn [s] (- base (* step s)))
         slices 60 dt (/ t1 slices)
         staff (fn [t] ((:staff-alpha p) t)) grid (fn [t] ((:grid-alpha p) t))
         lane 12]
     (str
+     ;; the staff before time 0 (the clef and key signature sit there), outside the window
+     (let [a (staff 0)]
+       (when (> a 0.01)
+         (apply str (for [k [0 2 4 6 8]] (str "<line class=\"ct-staff\" x1=\"6\" x2=\"" (f1 x0) "\" y1=\"" (f1 (sy k)) "\" y2=\"" (f1 (sy k)) "\" opacity=\"" (op a) "\"/>")))))
+     (windowed (:view opts) w h (str
      ;; what is to be heard where there is no pitch (:listen): a hollow diamond over the staff, its descriptors as a title
      (apply str
             (for [n (:notes p) :when (and (:rest n) (some? (:listen n)))]
@@ -280,10 +332,7 @@
                      (str "<path d=\"M" (f1 x) " " (f1 (- lane 4)) " l4 4 l-4 4 l-4 -4 z\"/>")
                      (str "<circle cx=\"" (f1 x) "\" cy=\"" (f1 lane) "\" r=\"2.5\"/>"))
                    "<text x=\"" (f1 (+ x 5)) "\" y=\"" (f1 (- lane 3)) "\">" (esc label) "</text></g>")))
-     ;; the staff before time 0 (the clef and key signature sit there) and slice by slice after it
-     (let [a (staff 0)]
-       (when (> a 0.01)
-         (apply str (for [k [0 2 4 6 8]] (str "<line class=\"ct-staff\" x1=\"6\" x2=\"" (f1 x0) "\" y1=\"" (f1 (sy k)) "\" y2=\"" (f1 (sy k)) "\" opacity=\"" (op a) "\"/>")))))
+     ;; the staff, slice by slice
      (apply str
             (for [s (range slices)]
               (let [t (* (+ s 0.5) dt) a (staff t) g (grid t) xa (sx (* s dt)) xb (sx (* (inc s) dt))]
@@ -325,26 +374,25 @@
                       (str "<text class=\"ct-acc\" text-anchor=\"end\" x=\"" (f1 (- x (* 1.8 step))) "\" y=\"" (f1 (+ y step)) "\" opacity=\"" (op (:acc-alpha n)) "\">" (:acc n) "</text>"))))
                  (when (and (< (get-in n [:r :pitch]) 0.25) (not (zero? (:cents n))))
                    (str "<text class=\"ct-cents\" x=\"" (f1 (+ x 3)) "\" y=\"" (f1 (- y (* 1.6 step))) "\" opacity=\"" (op (- 1 (* 4 (get-in n [:r :pitch])))) "\">"
-                        (when (pos? (:cents n)) "+") (:cents n) "¢</text>")))))))))
+                        (when (pos? (:cents n)) "+") (:cents n) "¢</text>")))))))))))
 
 (defn- bars-svg
   "The bar lines of a continuum: dashed, across the whole drawing (every staff), each measure's number above it; as
    present as the written time is (p: the first staff, projected). bars: where the measures start, t1: the end."
-  [p bars w h t1]
-  (let [{:keys [x0 x1]} (layout w h)
-        sx (fn [t] (+ x0 (* (- x1 x0) (/ t t1))))
+  [p bars w h t1 view]
+  (let [sx (time-x w h t1 view)
         staff (fn [t] ((:staff-alpha p) t))]
-    (apply str
+    (windowed view w h (apply str
            ;; the first measure's number, where the time begins
            (when-let [a (:alpha (first (:bars p)))]
-             (when (> a 0.02) (str "<text class=\"ct-barno\" x=\"" (f1 (+ x0 2)) "\" y=\"9\" opacity=\"" (op a) "\">1</text>")))
+             (when (> a 0.02) (str "<text class=\"ct-barno\" x=\"" (f1 (+ (sx 0) 2)) "\" y=\"9\" opacity=\"" (op a) "\">1</text>")))
            (map-indexed
             (fn [i {:keys [x alpha]}]
               (let [al (* alpha (max (staff x) 0.35))]
                 (when (> al 0.02)
                   (str "<line class=\"ct-bar\" x1=\"" (f1 (sx x)) "\" x2=\"" (f1 (sx x)) "\" y1=\"12\" y2=\"" (f1 h) "\" opacity=\"" (op al) "\"/>"
                        "<text class=\"ct-barno\" x=\"" (f1 (+ (sx x) 2)) "\" y=\"9\" opacity=\"" (op al) "\">" (+ i 2) "</text>"))))
-            (:bars p)))))
+            (:bars p))))))
 
 (defn staves
   "The staves a continuum draws a tree on: the lens's (kairotic.lens, discussion #380; the open score by default),
@@ -361,7 +409,8 @@
   "A tree drawn as a continuum in a box of w × h, as SVG text (its parts have classes ct-…): every voice, on the staves
    of a lens (one staff a voice by default, each with its clef), one above the other. opts: {:res … :take id} (by
    default the tree's own :continuum, else written), :lens, :confidence {id 0…1}, :selected (a note's id, marked),
-   :cursor {:staff i :beat b} (where a new note will be written), :prelude {:key k :meter \"3/4\"} for
+   :cursor {:staff i :beat b} (where a new note will be written), :view [a b] (the window in time: zoom and pan),
+   :prelude {:key k :meter \"3/4\"} for
    a slot, on each staff, where the page puts its clef, key signature and meter."
   [tree w h & [opts]]
   (let [c (:continuum (mt/attrs tree))
@@ -376,7 +425,7 @@
         n (count lanes) lh (/ h n)
         ps (mapv (fn [l] (project (:evs l) res {:key key :bars bars :clef (:clef l) :t1 t1})) lanes)]
     (str
-     (bars-svg (first ps) bars w h t1)
+     (bars-svg (first ps) bars w h t1 (:view opts))
      (apply str
            (map-indexed
             (fn [i [l p]]
@@ -386,10 +435,9 @@
                                 "\" data-step=\"" step "\" data-base=\"" base "\"></g>"))
                     cur (when-let [{cs :staff cb :beat} (:cursor opts)]
                           (when (= cs i)
-                            (let [{:keys [x0 x1]} (layout w lh)
-                                  spb (/ 60 (or (:tempo a) (:tempo (mt/attrs tree)) 60))
-                                  cx (+ x0 (* (- x1 x0) (/ (* cb spb) t1)))]
-                              (str "<line class=\"ct-cursor\" x1=\"" (f1 cx) "\" x2=\"" (f1 cx) "\" y1=\"" (f1 (- base (* 12 step))) "\" y2=\"" (f1 (+ base (* 4 step))) "\"/>"))))
+                            (let [spb (/ 60 (or (:tempo a) (:tempo (mt/attrs tree)) 60))
+                                  cx ((time-x w lh t1 (:view opts)) (* cb spb))]
+                              (windowed (:view opts) w lh (str "<line class=\"ct-cursor\" x1=\"" (f1 cx) "\" x2=\"" (f1 cx) "\" y1=\"" (f1 (- base (* 12 step))) "\" y2=\"" (f1 (+ base (* 4 step))) "\"/>")))))
                     body (str (lane-svg p w lh opts) slot cur)]
                 (if (= n 1)
                   body
@@ -414,7 +462,8 @@
 
 (defn point
   "Where a click at x y (in the drawing of w × h) falls: {:staff i :voice v :beat b :midi m} — the staff under it (and
-   its first voice), the written beat (from 0), the pitch (MIDI, unrounded) at that height on that staff's clef."
+   its first voice), the written beat (from 0), the pitch (MIDI, unrounded) at that height on that staff's clef.
+   opts: :lens, :view (the window it is drawn through)."
   [tree w h x y & [opts]]
   (let [sts (staves tree (:lens opts))
         evs (mapcat (fn [st] (mapcat #(voice-events tree nil %) (:voices st))) sts)
@@ -425,7 +474,7 @@
         {:keys [x0 x1 step base]} (layout w lh)
         a (mt/attrs (first (all-voices tree)))
         spb (/ 60 (or (:tempo a) (:tempo (mt/attrs tree)) 60))
-        sec (* t1 (/ (- x x0) (- x1 x0)))
+        sec (* t1 (x-frac w lh (:view opts) x))
         s (/ (- base (- y (* i lh))) step)
         [bm _] (get clef-bottom (:clef st) (get clef-bottom "G"))]
     {:staff i :voice (first (:voices st)) :beat (max 0 (/ sec spb)) :midi (+ bm (* s (/ 12 7)))}))

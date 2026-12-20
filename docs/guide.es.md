@@ -884,3 +884,5 @@ pregunta: *Present the selection* las pone en ella donde están en el patch (un 
 | Ctrl/⌘+Intro (vista Live) | evalúa el bloque del cursor (las líneas entre vacías) |
 | ↑ ↓ + − ← → Supr | edita la nota seleccionada de una partitura, o el trazo de un canvas |
 | Intro · a…g | el silencio seleccionado de una partitura se vuelve nota (a…g también cambia la altura de una nota) |
+| clic en el papel · a…g + − | en el continuo de un árbol: un cursor ahí, a…g escribe una nota nueva, + − su duración, Esc lo quita |
+| Ctrl/⌘+rueda o pellizco · arrastrar · Ctrl/⌘+0 | el continuo de un árbol: acerca su tiempo · lo mueve · entero de nuevo (solo para ti) |

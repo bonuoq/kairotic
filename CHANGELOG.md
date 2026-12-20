@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Zoom and pan in a tree's continuum (#650).** ⌘/Ctrl+wheel, or a pinch, over a continuum zooms its time around
+  the pointer, as close as a ten-thousandth of the piece; dragging its paper moves it in time once it is zoomed (a
+  click that does not move still puts the writing cursor); ⌘0 / Ctrl+0 shows the last one zoomed whole again. The
+  window is yours alone: it is not written in the tree or in the history. Notes, cursor and bar lines outside it are
+  cut at its edges, clear of the clef.
 - **Writing new notes in a tree's continuum (#650).** A click on the paper of a continuum, between its notes, puts a
   cursor there, on that staff and drawn where the note will begin; a…g writes a note of that name (the nearest one to
   where the click was) with the length of the note before it, and the notes after it come later (a measured voice is

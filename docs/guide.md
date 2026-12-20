@@ -850,3 +850,5 @@ history), *Present without them* leaves them out. From the REPL: `(present-in-pl
 | Ctrl/⌘+Enter (Live view) | evaluate the block at the cursor (the lines between empty ones) |
 | ↑ ↓ + − ← → Delete | edit the selected note of a score, or the stroke of a canvas |
 | Enter · a…g | the selected rest of a score becomes a note (a…g also re-pitches a note) |
+| click on the paper · a…g + − | in a tree's continuum: a cursor there, a…g writes a new note, + − its length, Esc away |
+| Ctrl/⌘+wheel or pinch · drag · Ctrl/⌘+0 | a tree's continuum: zoom its time · move it · whole again (yours alone) |
