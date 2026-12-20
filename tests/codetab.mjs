@@ -84,7 +84,7 @@ export async function codetab(page, check) {
   // ── live coding in the Code tab (discussion #407) ──
   const lastEv = "(last (:events (node (first (:pos @world)))))";
   const c1 = (await cljs(page, '(box "mtof" 9800 600)')).trim();
-  const c2 = (await cljs(page, '(box "freqt" 9900 600)')).trim();
+  const c2 = (await cljs(page, '(box "canvas hz" 9900 600)')).trim();
   await cljs(page, `(stroke ${c2} [[0 220] [1 440]])`);
   const strokes = `(count (:strokes (get-in (current) [:boxes ${c2} :data])))`;
   // applying the tab: only what it changes, as one event
@@ -104,7 +104,7 @@ export async function codetab(page, check) {
         (await cljs(page, '[(patch-form? "(box \\"osc~\\") (connect :b1 0 :b2 0)") (patch-form? "(play)") (patch-form? "(def o (box \\"osc~\\"))")]')) === "[true false false]");
 
   // a form alone: a box written again as it was keeps what it keeps
-  const r2 = await cljs(page, `(eval-calls! "(box ${c2} \\"freqt\\" 9950 600)")`);
+  const r2 = await cljs(page, `(eval-calls! "(box ${c2} \\"canvas hz\\" 9950 600)")`);
   check("a box written again in another place is one change", r2 === "1", r2);
   check("... a move", (await cljs(page, lastEv)) === `[:move ${c2} 9950 600]`, await cljs(page, lastEv));
   check("... and its strokes stay", (await cljs(page, strokes)) === "1", await cljs(page, strokes));

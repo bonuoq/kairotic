@@ -4,7 +4,7 @@
 
 Music in Kairotic can be written as **data**: a tree in EDN, in the *hiccup* style
 `[:tag {attributes} & children]`. It is the common language of notation, composition and CAC: boxes
-and components take trees and return trees, and a `tree` box shows one as its continuum, a `score` box engraves one (a `freqt` or a `canvas` can show one too, over their strokes).
+and components take trees and return trees, and a `tree` box shows one as its continuum, a `score` box engraves one (a `canvas hz` or a `canvas` can show one too, over their strokes).
 The idea comes from the *llll* of [bach](https://www.bachproject.net) for Max: lists that nest freely.
 The difference is that here attributes have names, so any extra data (bach's *slots*) is one more key.
 
@@ -54,7 +54,7 @@ Any node can carry `:at`: an offset from the start of its parent that does not m
 | `:use` | `:ref` (a key of `:defs`) and optionally `:pitches` (the fragment over other pitches: its distinct pitches, in the order they first come, become these — a figure said again over another chord), `:voices` (the same, said as each voice's step in semitones from the same voice of the fragment's use before — the first time, from the fragment as written: `[0 -1 0 1 0]`), `:transpose`, `:invert`, `:retrograde`, `:augment` |
 
 The curves (`:gliss`, `:env`) go from 0 to 1 over the duration of the note, the same way a stroke
-of a freqt is drawn.
+of a canvas hz is drawn.
 
 **Strings** are a shorthand for notes in any container: `"c4/1 e4/.5 r/1 c4+e4+g4/2 f4"` (pitch/duration;
 `r` is a rest, `+` makes a chord, a token without a duration keeps the previous one).
@@ -176,11 +176,11 @@ write.
 | `mt canon d 2 k P5 speed 0.5 inversion` | the canon with the words of a reader on a ring: d beats later, k away (semitones or an interval), the comes at a speed (0.5 twice as slow, −1 backwards: a crab), upside down |
 | `mt play [loop] [speed s]` | plays the last tree on a bang: Hz (0) and voice ids (1) for `synth~`, parameters `[name value]` (2), dynamics and texts (3); at a speed (`msg :speed -1`: the tree backwards) |
 | `score` · `roll` | **cameras** on a tree: the tree that last came on their inlet, engraved as a score or drawn as a piano roll; they hold no music, have no outlet and change nothing (a score has its own lens and layers) |
-| `freqt` · `canvas` | a tree on their inlet is **shown live** over their buffer; `(keep! :bN)` writes it into the buffer as one event of the history |
+| `canvas hz` · `canvas` | a tree on their inlet is **shown live** over their buffer; `(keep! :bN)` writes it into the buffer as one event of the history |
 | `tree` | a tree on its inlet is **a ghost** of it (a dashed frame), sent on and heard; ✓ keep in its header, or `(keep! :bN)`, writes it as one event of the history, with what made it as its why; ✕ or `(discard! :bN)` forgets it |
 
 A score (a `score` box) shows a tree written in `:measure`s as measured notation (tuplets, chords, rests, dynamics,
-articulations, texts, changes of meter). Without measures, and for the strokes of a `freqt`, it shows them
+articulations, texts, changes of meter). Without measures, and for the strokes of a `canvas hz`, it shows them
 **quantized** into measures (below).
 
 Outside tuplets each value is written where the beats can be seen: a quarter off the beat over beat 2 of
@@ -196,10 +196,10 @@ its data is the tree, shown as its **continuum** (each voice on the staves of it
 (discussion [#650](https://github.com/bonuoq/kairotic/discussions/650)). Its text is not a view: **{ }** in its
 header (or a double-click on its right half) opens it in the code window, where Ctrl+Enter applies it as edits of
 the nodes that changed. A **score** or a **roll** box wired from it is a camera: it engraves the tree, or draws it
-as a piano roll (its notes as strokes of frequency over time, as a freqt draws them), and changes nothing. Works
+as a piano roll (its notes as strokes of frequency over time, as a canvas hz draws them), and changes nothing. Works
 that showed a tree box as a score or a roll open it as its continuum.
 
-From code, strokes edit a tree as they edit a freqt: `(stroke …)`, `(move-stroke …)`, `(erase-stroke …)`, one event
+From code, strokes edit a tree as they edit a canvas hz: `(stroke …)`, `(move-stroke …)`, `(erase-stroke …)`, one event
 of the history each, merged between branches like any edit of a tree.
 
 - **Free time** (a tree without measures): a stroke adds a note placed with `:at`. A free tree is kept as
@@ -220,21 +220,21 @@ of the history each, merged between branches like any edit of a tree.
 (stroke :b2 [[0 261.63] [1 261.63]])   ; a note c4 from 0 to 1, by code
 (quantize! :b2)                    ; its free time written in measures (one event; undo goes back)
 (unquantize! :b2)                  ; its notes in free time again
-(to-tree! :b5)                     ; a new tree box beside the freqt :b5, with its strokes as notes
+(to-tree! :b5)                     ; a new tree box beside the canvas hz :b5, with its strokes as notes
 ```
 
-The same quantization as a box of the patch: **`quantize`** takes a freqt on its right inlet (its second outlet), or a tree in
+The same quantization as a box of the patch: **`quantize`** takes a canvas hz on its right inlet (its second outlet), or a tree in
 free time on the left, keeps the options that come as messages (`[:meter "3/4"]`, `[:divs [1 2 3 4]]`, `[:legato 0.25]`,
 `[:time :track]`…) and, on a bang, sends the measured tree — into a `tree` box, an `mt`. Only a bang sends, so the options
 can be tried first, and two `quantize` boxes can write one take two ways. A tree box shows what it receives as a ghost of
 itself, and writes it, as one event of the history, when it is kept (✓ keep in its header, or `(keep! :bN)`).
 
-A `freqt` stays the buffer of raw frequency over time (what `transcribe` writes from a voice, a
+A `canvas hz` stays the buffer of raw frequency over time (what `transcribe` writes from a voice, a
 drawing in continuous Hz): `(to-tree! :bN)` turns its drawing into a tree when it is to become a score.
 
 ## Quantization: free time as measured notation
 
-A `freqt`'s strokes read as a score are quantized (`(quantize :bN)`, or a `quantize` box into a tree box, with a `score` wired from it): they become a tree of measures, tuplets, ties and grace
+A `canvas hz`'s strokes read as a score are quantized (`(quantize :bN)`, or a `quantize` box into a tree box, with a `score` wired from it): they become a tree of measures, tuplets, ties and grace
 notes (issue [#86](https://github.com/bonuoq/kairotic/issues/86); after bach.quantize, FOMUS and Nauert).
 
 - **The meter** comes from the buffer's bar grid: `(grid-x :bN 0.25 [4])` is 4/4, `[3]` 3/4,
@@ -275,7 +275,7 @@ triplet, quintuplet…) between neighbouring beats costs: a lone triplet among e
 triplets once, so notes played a little early or late do not become tuplets (issue #108; `0` decides each
 beat on its own). A rhythm that comes back is written the same way each time: the division of the mean of its
 returns is preferred for all of them (`:rep` 1 of the weights for another, `:repeat` the tolerance, 0.08 of the
-beat; `:repeat false` for none). `(as-tree :bN)` still reads a freqt's strokes exactly, without quantizing them.
+beat; `:repeat false` for none). `(as-tree :bN)` still reads a canvas hz's strokes exactly, without quantizing them.
 
 **Its motives.** With `:describe true`, what is written is described too: its motives (`kairotic.motif`, spans of
 3 to 5 notes that come back repeated, transposed, in sequence or inverted, in the same voice or another) are written
@@ -284,7 +284,7 @@ on its notes, in the analysis layer: `:motif` the label on the first note of eac
 above the notes. On the root, `:compression` says how much of the tree its own formulas say (`kairotic.compress`,
 Study 66's shortest description, coded in bits as a listener hears them, as `@kairotic/rules`' `bits.mjs` counts):
 `{:bits :raw :ratio :rules [{:id "F1" :kind :figure :uses 32 :what "broken chord over 5 notes: …"}]}` — Bach's C major
-prelude is said in 16 % of its notes' bits, a folk melody in 65 to 98 %. `(quant :b1 {:describe true})` keeps it for a freqt; `(motif/annotate tree)` describes any tree, and
+prelude is said in 16 % of its notes' bits, a folk melody in 65 to 98 %. `(quant :b1 {:describe true})` keeps it for a canvas hz; `(motif/annotate tree)` describes any tree, and
 `api/motif-annotate` is the same for a component.
 
 **Choosing another division.** The quantizer guesses; when it guesses wrong, `(division! :bN t)`
@@ -293,7 +293,7 @@ first: another division, the beat in halves, the beat with the next one). Each c
 buffer, with the options, as one event of the history:
 
 ```clojure
-(quant :b1 {:meter "6/8" :divs [1 2 3 4 6]})     ; how this freqt is quantized (kept in its buffer)
+(quant :b1 {:meter "6/8" :divs [1 2 3 4 6]})     ; how this canvas hz is quantized (kept in its buffer)
 (quant :b1)                                      ; → {:meter "6/8" …}
 (divisions :b1 2.5)                              ; the ways the beat at 2.5 can be divided, the current first
 (division! :b1 2.5)                              ; the next one → kept in :fix
@@ -303,7 +303,7 @@ buffer, with the options, as one event of the history:
 ```
 
 The buffer's text shows them as `:quant {:meter "6/8" :fix {2 [:merge 3]}}`, and a message
-`[:quantize {…}]` on the freqt's inlet sets them too (in a tree box without measures, its root's `:quant`).
+`[:quantize {…}]` on the canvas hz's inlet sets them too (in a tree box without measures, its root's `:quant`).
 
 **Meters that change** (issue [#107](https://github.com/bonuoq/kairotic/issues/107)). `:meters` gives each bar its
 meter, the last one going on: `(quant :b1 {:meters ["3/4" "3/4" "5/8[2+3]" "4/4"]})`. The score says each meter
@@ -362,15 +362,15 @@ choosing a name are arithmetic.
   `"d dorian"`, `"f lydian"`, a number of sharps (`3`) or flats (`-2`), or `:none`. The score writes its
   signature and its changes; an accidental lasts to the end of its bar (and comes back as a courtesy in the
   next one); `:key :none`, or `:accidentals :every` on the tree, writes every accidental (atonal music).
-- **Notes without a name** (numbers, Hz, a freqt's strokes) are named by `mt/spell`, which ->mei and the
+- **Notes without a name** (numbers, Hz, a canvas hz's strokes) are named by `mt/spell`, which ->mei and the
   quantizer use: near the key (the one written, or estimated bar by bar with Temperley's profiles; without
   four pitch classes to go on, or when they fit no key clearly, as a chromatic line does, C), moving well in each voice (a chromatic line rises in sharps and falls in
   flats, no augmented second where a minor third does) and stacked well in each chord (Ab C Eb, not
   G# C D#), over the whole line at once (a Viterbi on the line of fifths). `(mt/spell tree)` writes those
   names into the tree. Without `:key` the score has no signature, only those names.
 - **Another name by hand**: on a selected note of a tree's continuum, `#` cycles its spelling (c#4 → db4 →
-  b##3); for a freqt, `(enharmonic! :bN beat midi [name])`, kept in its
-  `:quant` as `:spell {[beat midi] name}`. `(quant :bN {:key "eb"})` gives a freqt's reading a key.
+  b##3); for a canvas hz, `(enharmonic! :bN beat midi [name])`, kept in its
+  `:quant` as `:spell {[beat midi] name}`. `(quant :bN {:key "eb"})` gives a canvas hz's reading a key.
 - Quarter tones take quarter-tone accidentals; for tunings by ratios, HEJI (later) builds on these same
   names.
 
@@ -407,12 +407,12 @@ The functions are in `mt/`: `mt/transpose`, `mt/invert`, `mt/retrograde`, `mt/au
 `mt/meter-level`, `mt/indispensability`, `mt/indispensability-at`, `mt/pulses`, `mt/thin`. At the REPL:
 
 - `(tree! :b2 [:voice …])` writes a tree into a tree box;
-- `(as-tree :bN)` reads a tree box, or the tree a score is showing, or a freqt's strokes, as a tree;
-- `(quantize :bN [opts])` gives a freqt's strokes (or a tree without measures) quantized into measures;
-- `(quant :bN opts)`, `(divisions :bN t)`, `(division! :bN t [choice])`: how a freqt is quantized, kept in its buffer;
-- `(quantize! :bN [opts])`, `(unquantize! :bN)`, `(to-tree! :bN)`: a tree box's free time in measures and back, a freqt's strokes as a tree;
+- `(as-tree :bN)` reads a tree box, or the tree a score is showing, or a canvas hz's strokes, as a tree;
+- `(quantize :bN [opts])` gives a canvas hz's strokes (or a tree without measures) quantized into measures;
+- `(quant :bN opts)`, `(divisions :bN t)`, `(division! :bN t [choice])`: how a canvas hz is quantized, kept in its buffer;
+- `(quantize! :bN [opts])`, `(unquantize! :bN)`, `(to-tree! :bN)`: a tree box's free time in measures and back, a canvas hz's strokes as a tree;
 - `(mei :bN)`, `(export-mei! :bN)`, `(import-mei!)`, `(import-mei! :bN)`: a tree box as MEI (with where its notes really sounded, `@tstamp.real`/`@dur.real`, and what MEI has no place for in `<extMeta type="kairotic">`), and a .mei or MusicXML file as a tree box (a file dropped on the patch too); read back, a MEI written here is the same tree;
-- `(enharmonic! :bN beat midi [name])`: another name for a note of a freqt's quantized reading; `mt/spell`, `mt/transpose "M3"`, and `kairotic.spell` (`sp/parse`, `sp/interval`, `sp/parse-key`, `sp/estimate-key`…);
+- `(enharmonic! :bN beat midi [name])`: another name for a note of a canvas hz's quantized reading; `mt/spell`, `mt/transpose "M3"`, and `kairotic.spell` (`sp/parse`, `sp/interval`, `sp/parse-key`, `sp/estimate-key`…);
 - `(keep! :bN)` and `(unlive! :bN)`;
 - `(recipe :bN)` and `(remake! :bN)` (below).
 
@@ -420,7 +420,7 @@ A component can send trees from its `:receive` and use `mt/…`. See the example
 
 ## Recipes: where a kept buffer came from
 
-`(keep! :bN)` writes the tree a freqt or canvas is showing into its buffer, as strokes. The
+`(keep! :bN)` writes the tree a canvas hz or canvas is showing into its buffer, as strokes. The
 buffer is plain data, but **beside it the box keeps the recipe that made it** (the idea comes from
 [Rastrum](https://github.com/smoge/Rastrum), [discussion #17](https://github.com/bonuoq/kairotic/discussions/17)):
 

@@ -1,6 +1,6 @@
 ;; SPDX-License-Identifier: MPL-2.0
 ;; Kairotic · quantize
-;; Free time written as measured notation (issue #86): the strokes of a freqt, or the notes of a tree
+;; Free time written as measured notation (issue #86): the strokes of a canvas hz, or the notes of a tree
 ;; without measures, become a tree of measures, tuplets, ties and grace notes, which kairotic.mt writes
 ;; as MEI (and Verovio draws). The tree is plain EDN: it can be read, kept and edited like any other.
 ;;
@@ -44,7 +44,7 @@
 ;; :repeat false for none). :describe true writes the motives of what is written on its notes (kairotic.motif/annotate:
 ;; :motif and :motif.rel, the analysis layer), drawn above them in the score.
 ;; :real (true) keeps on each note where it really sounded, as :tstamp.real and :dur.real (seconds: the material's
-;; time at its tempo — a tree's :tempo, 60 for a freqt), on its first piece only: what kairotic.mei writes as MEI's
+;; time at its tempo — a tree's :tempo, 60 for a canvas hz), on its first piece only: what kairotic.mei writes as MEI's
 ;; gestural attributes, and what tc/free-form places a note by when it is made free again (discussion #217).
 
 (ns kairotic.quantize
@@ -733,9 +733,9 @@
 ;; ───────── what is quantized ─────────
 
 (defn strokes->notes
-  "The strokes of a freqt as notes in free time: each one a note at the pitch of its first point (with
+  "The strokes of a canvas hz as notes in free time: each one a note at the pitch of its first point (with
    decimals when it is between semitones), its bends a :gliss, as mt/<-strokes reads them; with real? (the
-   default) where it really sounded, :tstamp.real and :dur.real (the freqt's time, at 60)."
+   default) where it really sounded, :tstamp.real and :dur.real (the canvas hz's time, at 60)."
   ([d] (strokes->notes d true))
   ([d real?]
   (vec (for [[_ s] (cv/sorted-strokes d)
@@ -754,7 +754,7 @@
                    real? (assoc :tstamp.real (cv/round-to t0 6) :dur.real (cv/round-to dur 6)))}))))
 
 (defn quantize
-  "A freqt's buffer as a measured tree (a :voice of :measure nodes), with options (see the top of this
+  "A canvas hz's buffer as a measured tree (a :voice of :measure nodes), with options (see the top of this
    file); its meter comes from the buffer's bar grid unless :meter is given."
   ([d] (quantize d {}))
   ([d opts]
@@ -786,7 +786,7 @@
 
 (defn tree-options
   "The options a tree without measures is quantized with: its root's :quant (how its score is quantized,
-   as a freqt keeps them in its buffer) under the ones given, and its root's :grid for the meter."
+   as a canvas hz keeps them in its buffer) under the ones given, and its root's :grid for the meter."
   [tree opts]
   (let [a (mt/attrs (mt/expand tree))]
     (options (merge (:quant a) opts) (:grid a))))
@@ -847,7 +847,7 @@
       x)))
 
 (defn ->score
-  "MEI for a score: a measured tree as it is, a tree without measures quantized, a freqt's buffer
+  "MEI for a score: a measured tree as it is, a tree without measures quantized, a canvas hz's buffer
    quantized. Returns {:mei :pieces} (see mt/->mei)."
   ([x pre] (->score x pre {}))
   ([x pre opts]

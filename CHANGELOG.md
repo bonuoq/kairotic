@@ -7,6 +7,13 @@
   already compiled; hearing a cell moves the control (only sounding), Enter keeps it as the control's initial value in
   the code, Esc closes. The keys a…k and a MIDI keyboard play it (a pitch control and its gate), and a MIDI knob moved
   with a control selected is joined to it.
+- **Changed: freqt is now `canvas hz`, one canvas box (#650).** A canvas written `canvas hz` has time (beats from 0)
+  and frequency (Hz, log) as its axes: it takes notes, tunings and bar grids, and a `quantize` box reads it into a
+  tree, as a freqt did; `freqt` is no longer a class (no work used it yet). Two behaviours are unified: a
+  number in `[:note t pitch dur]` or `(note :bN t pitch dur)` is now Hz on every canvas (it was MIDI on a freqt; a
+  name such as "c4" is unchanged), and axes (`:ax`) in what a `canvas hz` loads are left out instead of turning it,
+  silently, into a canvas with free axes. The help of `freqt` is the help of `canvas hz`; `@kairotic/analysis`
+  0.9.1, `@kairotic/io` 0.2.6 and `@kairotic/patterns` 0.3.3 only rename it in their help.
 - **`lab~ @name`: a signal-processing sub-patch with a line of its own (#117, #650).** A piece of sound worked on
   and refined apart from the work, as a tree is a piece of musical data. Its line is a patch (`faust~`, `osc~`,
   `gendy~`, `ring~`, analysers, controls, other `lab~ @`) whose `inlet~`, `inlet` and `outlet~` boxes are its ports;
@@ -90,7 +97,8 @@
 
 - **The README says where Kairotic is going (#650).** A new section, in English and Spanish: the time of the
   creative process as a branching tree with its futures in ghost, Kairotic as a place to learn, and AI without black
-  boxes.
+  boxes. It now names the lines too, each with a history of its own, and the timeline that plays them from a
+  point of it.
 
 - **Kairotic on a phone (#650).** Up to 860 px wide, the patch takes the screen and one bottom sheet gathers the
   tabs of the panel and of the dock (Code · Help · History · REPL, and Components, Room, Claude under ⋯), dragged to

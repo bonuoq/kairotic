@@ -17,7 +17,10 @@ Kairotic comes from a known tradition, that of OpenMusic and functional live cod
 data that can be transformed, and a work is living code. What it brings is another idea of time: the time of the
 creative process. The history of a work is not a list of changes to undo but a tree that branches, and one composes
 in it. Every decision leaves open the paths not taken, and the tool shows the possible futures as ghosts, for the
-musician to hear, compare and choose from while playing. That is where we are heading: a space where composing,
+musician to hear, compare and choose from while playing. A work can hold several lines, each a named patch with a history
+of its own. A line is used inside another like an abstraction, following its newest point or pinned to an earlier
+one, and a timeline plays each line from a chosen point of its history: the history of a work becomes material to
+compose with in time. That is where we are heading: a space where composing,
 improvising and performing are ways of walking and growing that tree, and where the alternatives belong to the work
 as much as the result.
 

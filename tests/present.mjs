@@ -140,7 +140,7 @@ export async function presetsTutorial(page, check) {
   check("the lesson closes", (await until(page, "(nil? @lesson)", "true")) === "true");
 }
 
-// the patterns tutorial: a pbind played, rendered into a freqt and through a canvas time map
+// the patterns tutorial: a pbind played, rendered into a canvas hz and through a canvas time map
 export async function patternsTutorial(page, check) {
   const loaded = await until(page, '(do (when-not (sequential? @tutorials) (load-tutorials!)) (boolean (some #(= "patterns" (:id %)) (when (sequential? @tutorials) @tutorials))))', "true", 20000);
   check("the patterns tutorial is in the catalog", loaded === "true", loaded);
@@ -151,10 +151,10 @@ export async function patternsTutorial(page, check) {
   if (steps !== "10") return;
   await cljs(page, "(lesson-go! 9)");
   const kinds = await until(page, '(boolean (some #{"pattern 3"} (map :text (vals (:boxes (current))))))', "true", 10000) && await cljs(page, '(set (map :text (vals (:boxes (current)))))');
-  check("... with every box of it built", ["pbind 1 loop", "player 110", "render 0 8", "freqt", "canvas", "score", "pattern 3"].every((t) => kinds.includes(`"${t}"`)), kinds);
+  check("... with every box of it built", ["pbind 1 loop", "player 110", "render 0 8", "canvas hz", "canvas", "score", "pattern 3"].every((t) => kinds.includes(`"${t}"`)), kinds);
   await cljs(page, "(lesson-go! 6)");
   const drawn = await until(page, "(pos? (count (rest (rest (live-tree :b14)))))", "true", 10000);
-  check("... the render draws the pbind into the freqt", drawn === "true",
+  check("... the render draws the pbind into the canvas hz", drawn === "true",
     await cljs(page, "[(get-in (current) [:boxes :b1]) (live-tree :b14)]"));
   await cljs(page, "(lesson-go! 7)");
   await cljs(page, "(send! :b13 :bang)");
@@ -163,7 +163,7 @@ export async function patternsTutorial(page, check) {
 }
 
 // the tutorial on notation and time: its thirteen steps run, the free tree is written in measures, the
-// chromatic freqt is spelled up in sharps and down in flats, and the transposed tree carries its key
+// chromatic canvas hz is spelled up in sharps and down in flats, and the transposed tree carries its key
 export async function oneTwoTreeTutorial(page, check) {
   const loaded = await until(page, '(do (when-not (sequential? @tutorials) (load-tutorials!)) (boolean (some #(= "one-two-tree" (:id %)) (when (sequential? @tutorials) @tutorials))))', "true", 20000);
   check("the one-two-tree tutorial is in the catalog", loaded === "true", loaded);
@@ -181,7 +181,7 @@ export async function oneTwoTreeTutorial(page, check) {
     (await cljs(page, "(let [t (as-tree :b4)] [(boolean (kairotic.mt/measured? t)) (count (re-seq #\":tuplet\" (pr-str t)))])")) === "[true 1]",
     await cljs(page, "(as-tree :b4)"));
   const names = await cljs(page, "(kairotic.mt/pitches (quantize :b5))");
-  check("... the chromatic freqt up in sharps and down in flats", names === '["c4" "c#4" "d4" "d#4" "e4" "f4" "e4" "eb4" "d4" "db4" "c4"]', names);
+  check("... the chromatic canvas hz up in sharps and down in flats", names === '["c4" "c#4" "d4" "d#4" "e4" "f4" "e4" "eb4" "d4" "db4" "c4"]', names);
   const key = await until(page, "(:key (kairotic.mt/attrs (as-tree :b8)))", '"g"', 10000);
   check("... and the tree in Eb, transposed a major third, in G", key === '"g"', key);
   await cljs(page, "(close-lesson!)");

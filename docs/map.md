@@ -94,7 +94,7 @@ Rooms where several people play one work, and everything that comes in from outs
 Notation components return musical trees ([musical trees](mt.md)).
 
 - ✅ The tree — `score` · `treecanvas`
-- 🟡 freqt — frequency × time, for what has no musical form yet
+- 🟡 canvas hz — frequency × time, for what has no musical form yet
 - 🟡 MEI ↔ tree — `mei` · Verovio
 - 🟡 Quantizing — `quantize` [#86](https://github.com/bonuoq/kairotic/issues/86)
 - 🟡 Spelling — `spell` [#88](https://github.com/bonuoq/kairotic/issues/88)
@@ -110,7 +110,7 @@ Notation components return musical trees ([musical trees](mt.md)).
 - ✅ `pbind` — patterns as EDN
 - ✅ `pattern` — lazy sequences
 - ✅ `player` — a clock, by step or by position
-- 🟡 `render` — pattern → freqt
+- 🟡 `render` — pattern → canvas hz
 - 🟡 `necklace` — rhythm on the circle
 - 🟡 Generators — `euclid` · `chance`
 - 🟡 `morph` and `vary` — from one rhythm to another
@@ -152,7 +152,7 @@ Always with each person's own key or account ([how Kairotic is built](how-kairot
 - Collaboration ↔ Audio: tempo and voice in the room
 - Audio ↔ Listening: `adc~` → descriptors
 - Listening ↔ Notation: transcribing → tree
-- Rhythm ↔ Notation: `render` → freqt
+- Rhythm ↔ Notation: `render` → canvas hz
 - Composition ↔ Rhythm: `:rtm` and pitches
 - Composition ↔ Notation: the engines write trees and MEI; the staves are a lens of the tree box
 - Claude ↔ Composition: agents on top of the engines
