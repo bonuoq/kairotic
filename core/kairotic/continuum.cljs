@@ -292,8 +292,6 @@
                      (when (> g 0.01)
                        (apply str (for [m (range -8 22)]
                                     (str "<line class=\"ct-semi\" x1=\"" (f1 xa) "\" x2=\"" (f1 xb) "\" y1=\"" (f1 (sy (* m (/ 7 12)))) "\" y2=\"" (f1 (sy (* m (/ 7 12)))) "\" opacity=\"" (op (* 0.5 g (if (zero? (mod m 12)) 1.6 1))) "\"/>"))))))))
-     (apply str (for [{:keys [x alpha]} (:bars p) :let [al (* alpha (max (staff x) 0.35))] :when (> al 0.02)]
-                  (str "<line class=\"ct-bar\" x1=\"" (f1 (sx x)) "\" x2=\"" (f1 (sx x)) "\" y1=\"" (f1 (sy 8)) "\" y2=\"" (f1 (sy 0)) "\" opacity=\"" (op al) "\"/>")))
      (apply str
             (for [n (remove :rest (:notes p))]
               (let [x (sx (:x n)) xe (sx (:x1 n)) y (sy (:y n)) y1 (sy (:y1 n))
@@ -323,10 +321,30 @@
                     (when (and (pos? (:dots n)) (> (:stem n) 0.01))
                       (str "<circle class=\"ct-head\" cx=\"" (f1 (+ x (* 1.9 step))) "\" cy=\"" (f1 (- y (* 0.4 step))) "\" r=\"" (f1 (* 0.3 step)) "\" opacity=\"" (op (:stem n)) "\"/>"))
                     (when (> (:acc-alpha n) 0.01)
-                      (str "<text class=\"ct-acc\" x=\"" (f1 (- x (* 3.2 step))) "\" y=\"" (f1 (+ y step)) "\" opacity=\"" (op (:acc-alpha n)) "\">" (:acc n) "</text>"))))
+                      ;; (its right edge clear of the head, a double sharp or flat as well as a single one)
+                      (str "<text class=\"ct-acc\" text-anchor=\"end\" x=\"" (f1 (- x (* 1.8 step))) "\" y=\"" (f1 (+ y step)) "\" opacity=\"" (op (:acc-alpha n)) "\">" (:acc n) "</text>"))))
                  (when (and (< (get-in n [:r :pitch]) 0.25) (not (zero? (:cents n))))
                    (str "<text class=\"ct-cents\" x=\"" (f1 (+ x 3)) "\" y=\"" (f1 (- y (* 1.6 step))) "\" opacity=\"" (op (- 1 (* 4 (get-in n [:r :pitch])))) "\">"
                         (when (pos? (:cents n)) "+") (:cents n) "¢</text>")))))))))
+
+(defn- bars-svg
+  "The bar lines of a continuum: dashed, across the whole drawing (every staff), each measure's number above it; as
+   present as the written time is (p: the first staff, projected). bars: where the measures start, t1: the end."
+  [p bars w h t1]
+  (let [{:keys [x0 x1]} (layout w h)
+        sx (fn [t] (+ x0 (* (- x1 x0) (/ t t1))))
+        staff (fn [t] ((:staff-alpha p) t))]
+    (apply str
+           ;; the first measure's number, where the time begins
+           (when-let [a (:alpha (first (:bars p)))]
+             (when (> a 0.02) (str "<text class=\"ct-barno\" x=\"" (f1 (+ x0 2)) "\" y=\"9\" opacity=\"" (op a) "\">1</text>")))
+           (map-indexed
+            (fn [i {:keys [x alpha]}]
+              (let [al (* alpha (max (staff x) 0.35))]
+                (when (> al 0.02)
+                  (str "<line class=\"ct-bar\" x1=\"" (f1 (sx x)) "\" x2=\"" (f1 (sx x)) "\" y1=\"12\" y2=\"" (f1 h) "\" opacity=\"" (op al) "\"/>"
+                       "<text class=\"ct-barno\" x=\"" (f1 (+ (sx x) 2)) "\" y=\"9\" opacity=\"" (op al) "\">" (+ i 2) "</text>"))))
+            (:bars p)))))
 
 (defn staves
   "The staves a continuum draws a tree on: the lens's (kairotic.lens, discussion #380; the open score by default),
@@ -354,12 +372,14 @@
         lanes (mapv (fn [st] (assoc st :evs (vec (sort-by :ws (mapcat #(voice-events tree take %) (:voices st))))))
                     (staves tree (:lens opts)))
         t1 (reduce max 0.001 (mapcat (fn [e] [(+ (:t e) (:dur e)) (+ (:ws e) (:wd e))]) (mapcat :evs lanes)))
-        n (count lanes) lh (/ h n)]
-    (apply str
+        n (count lanes) lh (/ h n)
+        ps (mapv (fn [l] (project (:evs l) res {:key key :bars bars :clef (:clef l) :t1 t1})) lanes)]
+    (str
+     (bars-svg (first ps) bars w h t1)
+     (apply str
            (map-indexed
-            (fn [i l]
-              (let [p (project (:evs l) res {:key key :bars bars :clef (:clef l) :t1 t1})
-                    {:keys [step base]} (layout w lh)
+            (fn [i [l p]]
+              (let [{:keys [step base]} (layout w lh)
                     slot (when-let [{pk :key pm :meter} (:prelude opts)]
                            (str "<g class=\"prelude-slot\" data-clef=\"" (esc (:clef l)) "\" data-key=\"" pk "\" data-meter=\"" (esc pm)
                                 "\" data-step=\"" step "\" data-base=\"" base "\"></g>"))
@@ -367,7 +387,7 @@
                 (if (= n 1)
                   body
                   (str "<g class=\"ct-lane\" data-staff=\"" (esc (:name l)) "\" transform=\"translate(0," (f1 (* i lh)) ")\">" body "</g>"))))
-            lanes))))
+            (map vector lanes ps))))))
 
 (defn pieces
   "The notes a continuum draws, as a score's pieces are (to select and edit them): [{:id :src :staff :t} …], in the

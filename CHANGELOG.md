@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Changed: the continuum's bar lines and accidentals (#650).** A bar line is now one dashed, faint line across the
+  whole drawing, every staff, with its measure's number at the top; an accidental ends further left of its head, so
+  a double sharp or flat no longer touches it.
 - **A ramp dragged with ⌥ goes on (#650).** While a number of a ramp, metro or counter was dragged, the next sending
   of the trees forgot it a moment after each step, so a ramp stopped again. A ghost now keeps it as `text!` does.
 - **`faust~ @name`: a synth in a line of its own (#117, #650).** As `patch @name` and `tree @name`, it uses the line
