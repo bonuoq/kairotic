@@ -94,10 +94,14 @@ export async function layout(page, check) {
   check("a double-click on the corner brings back the default size", (await until(page, dims, "[420 200]")) === "[420 200]", await cljs(page, dims));
 
   // a score: its width reflows the notation, its height follows it
-  await cljs(page, `(view ${fq} :score) (resize ${fq} 700 120)`);
-  check("a score takes the width it is given", (await cljs(page, `(first ${dims})`)) === "700");
-  check("... and keeps the height of its notation", (await cljs(page, `(= (second ${dims}) (max 90 (+ hdr 8 (or (get-in @score-cache [${fq} :h]) 70))))`)) === "true");
-  await cljs(page, `(delete ${fq} ${tb})`);
+  const st = (await cljs(page, `(box "tree" 2800 1400)`)).trim();
+  const sq = (await cljs(page, `(box "score" 2800 1560)`)).trim();
+  await cljs(page, `(code ${st} "[:voice [:measure {:meter [4 4]} \\"c4/1 d4 e4 f4\\"]]") (connect ${st} 0 ${sq} 0) (resize ${sq} 700 120)`);
+  await until(page, `(some? (get-in @score-cache [${sq} :h]))`, "true");
+  const sdims = `(box-dims ${sq} (get-in (current) [:boxes ${sq}]))`;
+  check("a score takes the width it is given", (await cljs(page, `(first ${sdims})`)) === "700");
+  check("... and keeps the height of its notation", (await cljs(page, `(= (second ${sdims}) (max 90 (+ hdr 8 (or (get-in @score-cache [${sq} :h]) 70))))`)) === "true");
+  await cljs(page, `(delete ${fq} ${tb} ${st} ${sq})`);
 
   // ── the patch and the panel on the right do not grow with each other (issue #166) ──
   // a step of a lesson with a long explanation: the strip scrolls, the panes keep their height

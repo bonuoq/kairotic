@@ -352,12 +352,16 @@
   "What a canvas or freqt draws: its buffer, or the tree it received (with the buffer's grids)."
   [id b]
   (let [d (canvas-data b)]
-    (if-let [t (live-tree id)]
-      (try (if (cv/generic? d)
-             (let [x (mt/->canvas t)] (assoc d :strokes (:strokes x) :ax (:ax x)))
-             (assoc d :strokes (:strokes (mt/->strokes t))))
-           (catch :default _ d))
-      d)))
+    (cond
+      ;; a roll holds no music: the strokes of the tree it shows (#650)
+      (= "roll" (box-class (:text b))) (if-let [t (live-tree id)] (tree-view t) d)
+      (live-tree id)
+      (let [t (live-tree id)]
+        (try (if (cv/generic? d)
+               (let [x (mt/->canvas t)] (assoc d :strokes (:strokes x) :ax (:ax x)))
+               (assoc d :strokes (:strokes (mt/->strokes t))))
+             (catch :default _ d)))
+      :else d)))
 
 (defn box-data
   "The buffer of a canvas: {:strokes {:t1 {:pts [[x y] ...]}} :ax axes :gx grid :gy grid or tuning}."
@@ -577,14 +581,14 @@
   (or (comp/source-of (need-box id)) (fail (str id " has no code (faust~, script, tree…) nor a buffer (canvas, freqt, score)"))))
 
 (defn view
-  "How a box is shown, among the views of its class: (view :b2 :roll) shows a tree as a piano roll and
-   (view :b2 :score) as a score again; a freqt can be a :canvas or a :score; :next is the next one. Its
-   data does not change, and its text opens from { } in its header (or (source :b2))."
+  "How a box is shown, among the views of its class: a freqt can be a :canvas or a :score; :next is the next
+   one. Its data does not change, and its text opens from { } in its header (or (source :b2)). A tree is shown
+   only as its continuum (#650): (view :b2 :continuum), or an older name of a view it had, leaves it so."
   [id k]
   (let [b (need-box id) vs (vec (comp/views-of b))]
-    (when (< (count vs) 2) (fail (str id " has one view only")))
+    (when (and (< (count vs) 2) (not (some #{(comp/view-name b k)} vs))) (fail (str id " has one view only")))
     (when (and (= k :code) (tree-box? b))
-      (fail (str "A tree is seen as a score or a roll; its code opens from { } in its header, in the code window")))
+      (fail (str "A tree is seen as its continuum; its code opens from { } in its header, in the code window")))
     (let [cur (view-of b)
           k (comp/view-name b k)
           k (if (= k :next)
@@ -609,13 +613,13 @@
   (layers-toggled (set (:shows b))))
 
 (defn show-layers
-  "The layers a tree box shows of its tree, in its score and its code window: (show-layers :b3 :analysis) its
+  "The layers a tree box shows of its tree in its code window, or a score of the tree it shows (#650): (show-layers :b3 :analysis) its
    analysis (the figures under the bass, degrees, keys, why a rule is broken), :performance what belongs to playing it
    (real times, wires, takes), :lyrics the text its voices sing (shown until a box hides it); (show-layers :b3) none.
    Each box its own, kept in the work."
   [id & ks]
   (let [b (need-box id) ks (vec (sort (distinct ks)))]
-    (when-not (= "tree" (box-class (:text b))) (fail (str id " is not a tree box: only a tree has layers to show")))
+    (when-not (#{"tree" "score"} (box-class (:text b))) (fail (str id " is neither a tree nor a score: only they have layers to show")))
     (when-let [bad (seq (remove #{:analysis :performance :lyrics} ks))] (fail (str "A tree's layers are :analysis, :performance and :lyrics, not " (str/join " " (map pr-str bad)))))
     (when-not (= (set ks) (shown-layers b))
       (let [kept (layers-toggled (set ks))] (dispatch! [:shows id (when (seq kept) (vec (sort kept)))])))
@@ -915,7 +919,7 @@
 
 (defn to-tree!
   "A new tree box beside a freqt with its strokes as notes in free time (and its grid, tuning and
-   quantization as the tree's), shown as a roll: the freqt's drawing, now as a tree."
+   quantization as the tree's): the freqt's drawing, now as a tree, shown as its continuum."
   [id]
   (let [b (need-box id) d (freqt-data id)
         ns (qz/strokes->notes d)
@@ -924,7 +928,6 @@
         [x y] [(:x b) (:y b)]
         nid (box "tree" (+ (or x 0) 40) (+ (or y 0) 40))]
     (tree! nid t)
-    (view nid :roll)
     nid))
 
 (declare patch->code)
@@ -1269,7 +1272,10 @@
                           (concat ["" ";; presentation"]
                                   (for [id pr :let [[x y] (get-in p [:boxes id :present])]]
                                     (str "(present " id " " x " " y ")")))))
-                      (let [vw (filter (fn [id] (:view (get-in p [:boxes id]))) ids)]
+                      ;; (a view its class no longer has, from an older work, is not written: #650)
+                      (let [vw (filter (fn [id] (let [b (get-in p [:boxes id]) vs (comp/views-of b) v (comp/view-name b (:view b))]
+                                                  (and (:view b) (some #{v} vs) (not= v (first vs)))))
+                                       ids)]
                         (when (seq vw)
                           (concat ["" ";; views"]
                                   (for [id vw] (str "(view " id " " (pr-str (get-in p [:boxes id :view])) ")")))))

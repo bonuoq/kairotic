@@ -11,7 +11,7 @@ const until = async (page, src, ok, ms = 20000) => {
 };
 
 const cases = [
-  ["freqt", 4, [["(display-of (get-in (current) [:boxes :b9]))", ":score"],
+  ["freqt", 3, [["(:text (get-in (current) [:boxes :b10]))", '"score"'],
                 ["(:gy (box-data :b1))", "nil"],
                 ["(count (:strokes (box-data :b1)))", "4"]]],
   ["canvas", 3, [["(:text (get-in (current) [:boxes :b4]))", '"reader path"'],

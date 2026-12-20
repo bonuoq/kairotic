@@ -167,7 +167,7 @@
       (or (:size b)
           (case (display-of b)
             :html html-size
-            :continuum [cv/W (max cv/H (+ hdr 10 (* 90 (continuum-staves id b))))]
+            :continuum [cv/W (+ hdr (* 80 (max 1 (continuum-staves id b))))]
             [cv/W cv/H])))))
 
 (defn box-dims [id b]
@@ -243,11 +243,6 @@
   "Where a canvas draws its data (d), in the box b (its size: issue #40) or in one of the default size."
   ([d] (cv/geom (or d cv/empty) hdr))
   ([d id b] (cv/geom (or d cv/empty) hdr (box-size id b))))
-
-(defn edits-outlet
-  "The outlet the edits made on a box's score leave by: a freqt's third; nil for the others (a score box only shows
-   its tree: its notes are changed in the tree, #650)."
-  [b] (case (box-class (:text b)) "freqt" 2 nil))
 
 ;; a tree box shown as a score (discussion #30): its own tree, expanded, remembering where each note is
 ;; written, so its notes edit it directly
@@ -698,7 +693,7 @@
                   "reader" (when on
                              (when-let [[_ {:keys [t from axis pt]}] (last-shown id)]
                                (when-let [from (and from (number? t) (local-id from))] (cursor-at p from t "cur" true (or axis :x) pt))))
-                  ("canvas" "freqt" "score") (when on
+                  ("canvas" "freqt" "score" "roll") (when on
                                        (when-let [[at {:keys [t]}] (last-shown id)]
                                          (when (and (number? t) (< (- (eng/now) at) 2)) (cursor-at p id t "cur2" false))))
                   nil))]
@@ -751,7 +746,7 @@
   [id b]
   (let [g (ghost-of id)
         nv (next-view b)
-        t (when (= "tree" (box-class (:text b))) (mtb/tree-of (:data b)))
+        t (case (box-class (:text b)) "tree" (mtb/tree-of (:data b)) "score" (live-tree id) nil)
         an (contains? (shown-layers b) :analysis)
         ly (contains? (shown-layers b) :lyrics)]
     (cond-> (if g
@@ -794,7 +789,7 @@
                 (= :code (display-of b)) (str (:language (box-def b)) " · ✎")
                 tree-box? (if-let [t (mtb/tree-of (:data b))] (mt/summary t) "empty")
                 ;; a score holds no music: the tree it shows, or nothing yet
-                (= "score" (box-class (:text b))) (if-let [t (live-tree id)] (str "tree · " (mt/summary t)) "no tree yet: send it one")
+                (#{"score" "roll"} (box-class (:text b))) (if-let [t (live-tree id)] (str "tree · " (mt/summary t)) "no tree yet: send it one")
                 (= :html (display-of b)) (let [n (hic/outlets (hic/view-of (:data b)))] (str n (if (= 1 n) " outlet" " outlets")))
                 :else (cond
                         (live-tree id) (str "tree · " (mt/summary (live-tree id)) " · (keep! " id ")")
@@ -953,7 +948,24 @@
 
 (declare tsel-piece-id)
 
-(defn continuum-svg [id b w h]
+(defonce ct-drawn (atom {}))   ; box → [what it was drawn from, its SVG, its pieces]: drawn again only when that changes
+
+(declare continuum-svg*)
+
+(defn continuum-svg
+  "A tree's continuum as SVG, kept while its tree, takes, lens, size and selected note stay the same: every tree box
+   is a continuum now (#650), and the scene is drawn again at every gesture."
+  [id b w h]
+  (let [ts (:tsel @ui)
+        k [(:data b) (get @my-takes id) (:lens b) w h (when (= id (:score ts)) ts)]
+        c (get @ct-drawn id)]
+    (if (and c (= (first c) k))
+      (do (swap! ct-pieces assoc id (nth c 2)) (second c))
+      (let [out (continuum-svg* id b w h)]
+        (swap! ct-drawn (fn [m] (assoc (if (> (count m) 200) {} m) id [k out (get @ct-pieces id)])))
+        out))))
+
+(defn- continuum-svg* [id b w h]
   (let [idn (esc (name id)) t (continuum-tree id b)
         ps (when t (try (ct/pieces t (:lens b)) (catch :default _ [])))
         _ (swap! ct-pieces assoc id ps)
@@ -1034,7 +1046,6 @@
                          s (str (if (= sel [:line l]) " sel" "")
                                 ;; the wire of a futurible not kept yet (#172): dashed, fainter to its tail
                                 (when (get-in p [:boxes b :ghost-new]) (str " ghost" (when (:tail-of (ghost-of b)) " faint")))
-                                (when (= o (edits-outlet (get-in p [:boxes a]))) " edits")
                                 (when (and (not @pres-mode) ((:probed? @probe-hooks) l)) " probed"))
                          buf (and (= i 1) (let [k (klass (get-in p [:boxes a :text]))] (or (music-classes k) (= "sample" k) (= "tree" k))))]
                      (let [d (wire-d x1 y1 x2 y2)]
@@ -1055,7 +1066,7 @@
                              (when (contains? chosen id) " sel") (when-let [g (ghost-of id)] (str " ghost" (when (:tail-of g) " faint") (when (= id (focused-ghost)) " focus"))) (when (= id (first hover-in)) " drop")
                              (when (and (:present b) (not @pres-mode)) " presented") (when (panel-layout b) " panel"))
                     idn (esc (name id))
-                    d (if (music? b) (shown-data id b) (canvas-data b))
+                    d (if (or (music? b) (= "roll" kc)) (shown-data id b) (canvas-data b))
                     content (case (if music-box? (display-of b) kc)
                               :canvas (let [dr (when (and ldrag (= (:box ldrag) id)) ldrag)
                                              g (if dr (:g dr) (canvas-geom d id b))]
