@@ -20,6 +20,7 @@
             [kairotic.canvas :as cv]
             [kairotic.spell :as sp]
             [kairotic.mei :as mei]
+            [kairotic.lens :as ln]
             [kairotic.mt :as mt]))
 
 (def N 41)
@@ -74,21 +75,31 @@
               bases)
         (v (or (first (filter #(<= % beats) bases)) 0.125) 0 false))))
 
-(defn- first-voice
-  "The first voice of a tree, written out (melody strings as notes, fragments expanded, every measure its meter)."
+(defn- all-voices
+  "The voices of a tree, written out (melody strings as notes, fragments expanded, every measure its meter), in the
+   order they are written; a tree with no :voice is one voice."
   [tree]
   (let [x (mt/with-meters (mt/explicit (mt/expand tree)))]
-    (if (= :voice (mt/tag x)) x (or (first (filter #(= :voice (mt/tag %)) (tree-seq mt/node? mt/kids x))) x))))
+    (if (= :voice (mt/tag x)) [x] (or (seq (filter #(= :voice (mt/tag %)) (tree-seq mt/node? mt/kids x))) [x]))))
+
+(defn- first-voice [tree] (first (all-voices tree)))
+
+(declare voice-events)
 
 (defn events
   "The sounds of a tree's first voice, in order: {:id :beat :wbeats (written, a tied note's whole length) :wire :ws :wd
    (written, in seconds at its tempo) :t :dur (where it really sounded, or as written) :midi (exact) :midi2 (the end
-   of its glissando) :name (written) :amp}. With a take, :amp is how loud the take heard the note when it kept that. With a take, where that take played each note (notes it did not play are
-   left out)."
+   of its glissando) :name (written) :amp :src (where the note is written, when the tree remembers it: mt/expand-source)}.
+   With a take, :amp is how loud the take heard the note when it kept that. With a take, where that take played each
+   note (notes it did not play are left out)."
   ([tree] (events tree nil))
-  ([tree take]
-   (let [tree (mei/with-note-ids tree)
-         v (first-voice tree)
+  ([tree take] (voice-events tree take 0)))
+
+(defn voice-events
+  "The sounds of voice i of a tree (its i-th :voice, as written), as events gives them for the first."
+  [tree take i]
+  (let [tree (mei/with-note-ids tree)
+         v (or (nth (all-voices tree) i nil) (first-voice tree))
          a0 (mt/attrs v)
          tempo (or (:tempo a0) (:tempo (mt/attrs tree)) 60) spb (/ 60 tempo)
          sig (or (:sig (sp/parse-key (or (:key a0) (:key (mt/attrs tree))))) 0)
@@ -131,6 +142,7 @@
                            (when m
                              (reset! open (cond-> {:id (:id a) :beat @beat :wbeats d :midi m :name (name-of a m)
                                                    :amp (or (:vel a) 0.6) :t (:tstamp.real a) :dur (:dur.real a)}
+                                            (:src (meta n)) (assoc :src (select-keys (meta n) [:src :sub]))
                                             (some? (:wire a)) (assoc :wire (:wire a))
                                             (some? (:listen a)) (assoc :listen (:listen a))
                                             (seq (:gliss a)) (assoc :midi2 (+ m (/ (second (last (:gliss a))) 100))))))))
@@ -151,7 +163,7 @@
                      (number? heard) (assoc :amp (/ heard lmax))
                      (and take (nil? pt) (not (:rest e))) (assoc :skip true)))))
           (remove :skip)
-          vec))))
+          vec)))
 
 (defn bar-starts
   "Where the measures of a tree's first voice start, in written seconds."
@@ -163,22 +175,26 @@
 
 ;; ───────── where things are drawn ─────────
 
-(def ^:private e4-step (+ (* 4 7) 2))
-
 (defn- step-of [nm] (when-let [s (sp/parse nm)] (+ (* 7 (:oct s)) (:step s))))
 
-(defn- heights [m nm]
-  {:free (* (- m 64) (/ 7 12)) :grid (* (- (js/Math.round m) 64) (/ 7 12))
-   :staff (- (or (step-of nm) (+ e4-step (* (- (js/Math.round m) 64) (/ 7 12)))) e4-step)})
+(def clef-bottom
+  "The lowest line of each clef's staff: [its MIDI note, its diatonic step] (E4 for the treble clef)."
+  {"G" [64 30] "F" [43 18] "G8" [52 23] "G8va" [76 37] "G15ma" [88 44] "F8vb" [31 11] "F15mb" [19 4] "C3" [53 24] "C4" [50 22]})
+
+(defn- heights [m nm clef]
+  (let [[bm bs] (get clef-bottom clef (get clef-bottom "G"))]
+    {:free (* (- m bm) (/ 7 12)) :grid (* (- (js/Math.round m) bm) (/ 7 12))
+     :staff (- (or (step-of nm) (+ bs (* (- (js/Math.round m) bm) (/ 7 12)))) bs)}))
 
 (defn height-at [h r] (let [r (clamp r)] (if (<= r 0.5) (lerp (:free h) (:grid h) (* 2 r)) (lerp (:grid h) (:staff h) (* 2 (- r 0.5))))))
 
 (defn project
   "Where each part of each sound is drawn (x in seconds, y in diatonic steps above E4) and how much of it (0…1), at
    the resolution res: {:notes [...] :bars [{:x :alpha}] :span [t0 t1]} — see the top of this file."
-  [evs res {:keys [key bars]}]
+  [evs res {:keys [key bars clef t1]}]
   (let [sig (or key 0)
-        t1 (reduce max 0.001 (mapcat (fn [e] [(+ (:t e) (:dur e)) (+ (:ws e) (:wd e))]) evs))
+        ;; the end of the piece: its own, or the one of every staff drawn beside it (t1)
+        t1 (or t1 (reduce max 0.001 (mapcat (fn [e] [(+ (:t e) (:dur e)) (+ (:ws e) (:wd e))]) evs)))
         u (fn [t] (/ t t1))
         r (fn [ax t] (at (get res ax 1) (u t)))]
     {:span [0 t1]
@@ -193,8 +209,8 @@
                         {:id (:id e) :rest true :listen (:listen e) :wires (note-wires (:wire e)) :r {:time rt :pitch 1 :glyph 1}
                          :x (lerp (:t e) (:ws e) rt) :x1 (lerp (+ (:t e) (:dur e)) (+ (:ws e) (:wd e)) rt) :y 9 :y1 9})
                     (let [rt (r :time (:t e)) rp (r :pitch (:t e)) rg (r :glyph (:t e))
-                          h0 (heights (:midi e) (:name e))
-                          h1 (if (:midi2 e) (heights (:midi2 e) nil) h0)
+                          h0 (heights (:midi e) (:name e) clef)
+                          h1 (if (:midi2 e) (heights (:midi2 e) nil clef) h0)
                           v (note-value (:wbeats e))
                           w (sp/parse (:name e))
                           staffness (clamp (* 2 (- rp 0.5)))
@@ -220,18 +236,10 @@
   [w h]
   {:x0 92 :x1 (- w 14) :step (max 3.2 (min 6 (/ h 34))) :base (* h 0.66)})
 
-(defn svg
-  "A tree drawn as a continuum in a box of w × h, as SVG text (its parts have classes ct-…). opts: {:res … :take id}
-   (by default the tree's own :continuum, else written)."
-  [tree w h & [opts]]
-  (let [c (:continuum (mt/attrs tree))
-        res (or (:res opts) (:res c) (preset-res :written))
-        take (if (contains? opts :take) (:take opts) (:take c))
-        evs (events tree take)
-        a (mt/attrs (first-voice tree))
-        key (or (:sig (sp/parse-key (or (:key a) (:key (mt/attrs tree))))) 0)
-        p (project evs res {:key key :bars (bar-starts tree)})
-        {:keys [x0 x1 step base]} (layout w h)
+(defn- lane-svg
+  "One staff of a continuum (the sounds of its voices, projected: p) in w × h."
+  [p w h opts]
+  (let [{:keys [x0 x1 step base]} (layout w h)
         [_ t1] (:span p)
         sx (fn [t] (+ x0 (* (- x1 x0) (/ t t1))))
         sy (fn [s] (- base (* step s)))
@@ -303,7 +311,7 @@
                       (str "<path class=\"ct-line\" d=\"M" (f1 (+ x 5)) " " (f1 y) " L" (f1 xe) " " (f1 y1) "\" opacity=\"" (op (:dur-line n)) "\"/>"))
                     (when (and (:gliss n) (> (:stem n) 0.01))
                       (str "<path class=\"ct-line\" d=\"M" (f1 (+ x 6)) " " (f1 y) " L" (f1 (- xe 3)) " " (f1 y1) "\" opacity=\"" (op (:stem n)) "\"/>"))
-                    (str "<ellipse class=\"ct-head\" data-id=\"" (esc (or (:id n) "")) "\" cx=\"" (f1 x) "\" cy=\"" (f1 y) "\" rx=\"" (f1 (* 1.1 step)) "\" ry=\"" (f1 (* 0.78 step))
+                    (str "<ellipse class=\"ct-head" (when (and (:id n) (= (:id n) (:selected opts))) " ct-sel") "\" data-id=\"" (esc (or (:id n) "")) "\" cx=\"" (f1 x) "\" cy=\"" (f1 y) "\" rx=\"" (f1 (* 1.1 step)) "\" ry=\"" (f1 (* 0.78 step))
                          "\" transform=\"rotate(-20 " (f1 x) " " (f1 y) ")\" fill-opacity=\"" (op (if (:filled n) 1 (- 1 (get-in n [:r :time])))) "\" opacity=\"" (op head) "\"><title>"
                          (esc (str (:name n) (when-not (zero? (:cents n)) (str " " (when (pos? (:cents n)) "+") (:cents n) "¢")) (when (:id n) (str " · " (:id n))))) "</title></ellipse>")
                     (when (> (:stem n) 0.01)
@@ -319,3 +327,55 @@
                  (when (and (< (get-in n [:r :pitch]) 0.25) (not (zero? (:cents n))))
                    (str "<text class=\"ct-cents\" x=\"" (f1 (+ x 3)) "\" y=\"" (f1 (- y (* 1.6 step))) "\" opacity=\"" (op (- 1 (* 4 (get-in n [:r :pitch])))) "\">"
                         (when (pos? (:cents n)) "+") (:cents n) "¢</text>")))))))))
+
+(defn staves
+  "The staves a continuum draws a tree on: the lens's (kairotic.lens, discussion #380; the open score by default),
+   [{:name :clef :voices [i …]} …], from the top down, each voice on its own staff."
+  [tree lens]
+  (or (try (let [{:keys [voices staves]} (ln/layout tree lens)]
+             (seq (keep (fn [st] (let [is (vec (keep (fn [v] (when (= (:staff v) (:name st)) (:i v))) voices))]
+                                   (when (seq is) {:name (:name st) :clef (str (or (:clef st) "G")) :voices is})))
+                        staves)))
+           (catch :default _ nil))
+      [{:name "" :clef "G" :voices [0]}]))
+
+(defn svg
+  "A tree drawn as a continuum in a box of w × h, as SVG text (its parts have classes ct-…): every voice, on the staves
+   of a lens (one staff a voice by default, each with its clef), one above the other. opts: {:res … :take id} (by
+   default the tree's own :continuum, else written), :lens, :confidence {id 0…1}, :selected (a note's id, marked), :prelude {:key k :meter \"3/4\"} for
+   a slot, on each staff, where the page puts its clef, key signature and meter."
+  [tree w h & [opts]]
+  (let [c (:continuum (mt/attrs tree))
+        res (or (:res opts) (:res c) (preset-res :written))
+        take (if (contains? opts :take) (:take opts) (:take c))
+        a (mt/attrs (first-voice tree))
+        key (or (:sig (sp/parse-key (or (:key a) (:key (mt/attrs tree))))) 0)
+        bars (bar-starts tree)
+        lanes (mapv (fn [st] (assoc st :evs (vec (sort-by :ws (mapcat #(voice-events tree take %) (:voices st))))))
+                    (staves tree (:lens opts)))
+        t1 (reduce max 0.001 (mapcat (fn [e] [(+ (:t e) (:dur e)) (+ (:ws e) (:wd e))]) (mapcat :evs lanes)))
+        n (count lanes) lh (/ h n)]
+    (apply str
+           (map-indexed
+            (fn [i l]
+              (let [p (project (:evs l) res {:key key :bars bars :clef (:clef l) :t1 t1})
+                    {:keys [step base]} (layout w lh)
+                    slot (when-let [{pk :key pm :meter} (:prelude opts)]
+                           (str "<g class=\"prelude-slot\" data-clef=\"" (esc (:clef l)) "\" data-key=\"" pk "\" data-meter=\"" (esc pm)
+                                "\" data-step=\"" step "\" data-base=\"" base "\"></g>"))
+                    body (str (lane-svg p w lh opts) slot)]
+                (if (= n 1)
+                  body
+                  (str "<g class=\"ct-lane\" data-staff=\"" (esc (:name l)) "\" transform=\"translate(0," (f1 (* i lh)) ")\">" body "</g>"))))
+            lanes))))
+
+(defn pieces
+  "The notes a continuum draws, as a score's pieces are (to select and edit them): [{:id :src :staff :t} …], in the
+   order they sound (by beat, then from the top staff down); :src where each is written, when the tree remembers it."
+  [tree lens]
+  (->> (staves tree lens)
+       (map-indexed (fn [si st] (for [i (:voices st) e (voice-events tree nil i) :when (and (:midi e) (not (:rest e)))]
+                                  {:id (:id e) :src (:src e) :staff si :t (:beat e)})))
+       (apply concat)
+       (sort-by (juxt :t :staff))
+       vec))

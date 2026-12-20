@@ -52,4 +52,21 @@
       (t/is "dissolving: heads at the start, strokes at the end" (and (re-find #"ct-head" s) (re-find #"ct-stroke" s))))
     (let [c {:res (ct/preset-res :crystallize)}
           t3 (mt/update-attrs tree assoc :continuum c)]
-      (t/is "the continuum is kept in the tree's MEI and read back" (= c (:continuum (mt/attrs (mei/<-mei (mei/->mei t3)))))))))
+      (t/is "the continuum is kept in the tree's MEI and read back" (= c (:continuum (mt/attrs (mei/<-mei (mei/->mei t3)))))))
+    ;; every voice, on the staves of a lens (#650, #380)
+    (let [ch [:par [:voice {:name "s"} [:measure {:meter [4 4]} "g4/1 a4 b4 c5"]]
+                   [:voice {:name "a"} [:measure "e4/1 f4 g4 g4"]]
+                   [:voice {:name "b"} [:measure "c3/2 g2"]]]]
+      (t/eq "the staves of a tree of three voices: one a voice, each with its clef (the open lens)"
+            (mapv (juxt :clef :voices) (ct/staves ch nil)) [["G" [0]] ["G" [1]] ["F" [2]]])
+      (t/eq "... through the closed lens, two" (mapv (juxt :clef :voices) (ct/staves ch :closed)) [["G" [0 1]] ["F" [2]]])
+      (t/eq "the sounds of a voice that is not the first" (mapv :name (ct/voice-events ch nil 2)) ["c3" "g2"])
+      (let [s (ct/svg ch 600 400)]
+        (t/eq "drawn on three staves, every note" [(count (re-seq #"class=\"ct-lane\"" s)) (count (re-seq #"class=\"ct-head\" data-id" s))] [3 10]))
+      (t/is "... a bass on its bass staff: inside its five lines, not under the treble's ledger lines"
+            (let [p (ct/project (ct/voice-events ch nil 2) (ct/preset-res :written) {:clef "F"})] (every? #(<= 0 (:y %) 8) (:notes p))))
+      (let [ps (ct/pieces (mt/expand-source ch :b1) nil)]
+        (t/eq "its notes as pieces, by time then from the top staff down, each with where it is written"
+              (mapv (juxt :staff :t) (take 4 ps)) [[0 0] [1 0] [2 0] [0 1]])
+        (t/eq "... where a note is written" (:src (first ps)) {:src [0 0 0] :sub [0]}))
+      (t/is "the selected note is marked" (re-find #"ct-head ct-sel\" data-id=\"n1\"" (ct/svg ch 600 400 {:selected "n1"}))))))
