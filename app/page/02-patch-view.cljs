@@ -100,6 +100,8 @@
 (def box-h 24)
 (def pw 10)
 (defn box-w [text] (max 56 (+ 20 (* 7.6 (count text)))))
+
+(def ref-badge-w "The room a `class @name` box keeps after its name for its badge (↻, ⌖12, ▸120, ⚠), apart from it." 40)
 (defn port-x [w n i] (if (<= n 1) 0 (* i (/ (- w pw) (dec n)))))
 
 ;; ───── buffer boxes (canvas, score) and action boxes (number, msg, bang) ─────
@@ -178,13 +180,14 @@
       (own-view? b) (let [[w h] (comp/size-of b)] [(+ grip w) h])
       (#{:canvas :html :continuum} (display-of b)) (box-size id b)
       (= :score (display-of b)) [(first (box-size id b)) (max 90 (+ hdr 8 (or (get-in @score-cache [id :h]) 70)))]
+      ;; any box written `class @name` (patch @, lab~ @, tree @…): its name, then its badge, with room between them
+      (comp/at-ref (:text b)) [(+ (box-w t) ref-badge-w) box-h]
       :else
     (case (klass t)
       "bang" [34 26]
       "loadbang" [(+ (box-w t) 18) box-h]
       "number" [76 box-h]
       "msg" [(max 44 (+ grip 14 (* 7.6 (count (str/trim (subs (str/trim t) 3)))))) box-h]
-      "patch" (if (line-ref? b) [(+ (box-w t) 30) box-h] [(box-w t) box-h])
       [(box-w t) box-h]))))
 
 (defn box-pos [id b]
@@ -1104,7 +1107,9 @@
                            action-box? (str "<rect class=\"grip\" x=\"0\" y=\"0\" width=\"" grip "\" height=\"" h "\" rx=\"2\"></rect>" content)
                            ;; a patch @name: its line, followed (↻) or pinned (⌖ moment), ⚠ when something is wrong (#117)
                            (line-ref? b) (str "<text x=\"10\" y=\"16\">" (if (= t (shown-text t)) (marked-ref t) (esc (shown-text t))) "</text>"
-                                              "<text class=\"ref-badge\" x=\"" (- w 8) "\" y=\"16\" text-anchor=\"end\">" (esc (ref-badge b)) "</text>"
+                                              ;; the badge in its own place after the name, a rule between them
+                                              "<line class=\"ref-sep\" x1=\"" (- w ref-badge-w) "\" y1=\"5\" x2=\"" (- w ref-badge-w) "\" y2=\"" (- box-h 5) "\"></line>"
+                                              "<text class=\"ref-badge\" x=\"" (- w (/ ref-badge-w 2)) "\" y=\"16\" text-anchor=\"middle\">" (esc (ref-badge b)) "</text>"
                                               "<title>" (esc (or (ref-warning b)
                                                                  (let [r (resolve-ref b)]
                                                                    (str (when (not= t (shown-text t)) (str t "\n"))

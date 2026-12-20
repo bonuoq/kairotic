@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Every `class @name` box is as wide as its name (#117, #650).** `lab~ @`, `tree @` and the rest now widen with their
+  name as `patch @` did, and the badge (↻, ⌖, ▸, ⚠) sits in its own place after a thin rule, apart from the name.
 - **`grove @name`: a composition sub-patch with a line of its own (#117, #650).** The sibling of `lab~ @` for musical
   data: inside go trees, `mt` boxes, `fn`, `quantize`, judges and cameras (`score`, `roll`). A new one begins with a
   tree between an inlet and its two outlets; a `tree` box rewritten as `grove @name` goes inside with its tree and its
