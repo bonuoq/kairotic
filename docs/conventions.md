@@ -37,7 +37,7 @@ Where a test checks one, it is named. When a rule and the code disagree, the cod
 - **The work is EDN**: the patch, the history, a tree, a pattern, a style. What a box keeps is data in the work,
   not state hidden in the page.
 - **Notation returns trees.** A box that writes music sends a tree, for a `tree` box; help patches wire it so.
-  `freqt` is for what has no musical form yet (frequency × time).
+  `canvas hz` is for what has no musical form yet (frequency × time).
 - **One event per change.** Whatever changes the work changes it as one point of the history: a gesture, a
   chain evaluated again, a box's edits.
 

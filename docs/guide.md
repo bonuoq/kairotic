@@ -429,7 +429,7 @@ of the time, against 70 % when the outlet is given.
   seconds — or, as `reader~ norm`, from 0 to 1: a `phasor~` straight in, with `!/ 1` turning its length (its
   left outlet) into the speed of the phasor~; any other speed plays it faster, slower or backwards. Every
   reader and reader~ reads this way: in the units of its buffer (the X axis of a canvas, the time of a
-  freqt, seconds), or 0…1 with `norm`. The sound stays in this browser; the work keeps its picture, so a work
+  canvas hz, seconds), or 0…1 with `norm`. The sound stays in this browser; the work keeps its picture, so a work
   opened elsewhere shows it and says it is not there. `(load-sound! :bN)` brings in a file,
   `(save-sound :bN)` saves it as WAV. A sound **from a URL** — `(load-sound! :bN "https://…/voice.ogg")`,
   a string sent to the sample, or `(sample! :bN {:url "…"})` in the code — is fetched by every browser that
@@ -449,9 +449,9 @@ of the time, against 70 % when the outlet is given.
   each: numbers as lines, lists (chroma, mfcc) as strips, bangs and words as marks.
   `form~` compares every moment with the others (a self-similarity matrix of a chroma or an mfcc, drawn): a
   bang where a section begins, the period that repeats, and a `[:segment …]` that makes `onset~` start afresh.
-  `transcribe` writes what `pitch~` hears into a `freqt` — `:rec`, play, `:stop` — as notes at their pitch
+  `transcribe` writes what `pitch~` hears into a `canvas hz` — `:rec`, play, `:stop` — as notes at their pitch
   or, with `transcribe 60 glide`, as contours that follow the voice (an `onset~` on its right splits
-  repeated notes); the freqt shown as a score previews it in notation, and a `quantize` box (the freqt's
+  repeated notes); a `quantize` box (the canvas hz's
   second outlet on its right inlet, a bang) writes it in measures as a tree, for a `tree` box — with the
   meter, the divisions and the other options you give it, and `:time :track` for a phrase sung freely.
 - **Recording a gesture**: `record [lo hi]` writes any stream of numbers into a `canvas` as strokes over
@@ -461,7 +461,7 @@ of the time, against 70 % when the outlet is given.
 - **Recording from a point**: `:rec t` (`msg :rec 4`) on a `sample`, `record` or `transcribe` keeps what
   was there before t (seconds; beats for transcribe) and records from t on, replacing what came after —
   a punch-in. `:ovr t` (`msg :ovr 4`; `:ovr` alone, from 0) overwrites only what the take covers, from t
-  to where it stops, and keeps what came after it — a punch-in/out. A canvas or freqt takes `[:cut t]`
+  to where it stops, and keeps what came after it — a punch-in/out. A canvas takes `[:cut t]`
   for that (everything from t on) and `[:cut t1 t2]` (what is between them; a stroke across is split).
 - **A span of time with heads**: a `ring [seconds]` keeps the messages of the last seconds, each at its
   time; its write head goes round as a tape head. A `reader` on its right outlet is a head of its own:
@@ -755,12 +755,12 @@ tutorial), and the **tutorials**. Select a box and press **?** (or F1) to see
 ## 6. Music as data
 
 A `tree` box holds music in EDN — voices, measures, notes, chords, dynamics:
-`[:voice [:measure {:meter [4 4]} "c4/1 e4 g4/2"]]`. Shown as a score (⇄ in its header), or connected to a `freqt` shown as a score, it is drawn as notation;
+`[:voice [:measure {:meter [4 4]} "c4/1 e4 g4/2"]]`. A `score` box connected to it draws it as notation;
 through `mt` boxes it is transformed (`mt transpose 7`, `mt retrograde`, `mt canon 2 7`); with
-`mt play` → `synth~` it sounds. Click a note in a score to edit it (↑ ↓ + − ← → a…g Delete), or a rest to make it a note again (Enter). See
+`mt play` → `synth~` it sounds. Click a note in the tree's continuum to edit it (↑ ↓ + − ← → a…g Delete). See
 [Musical trees](mt.md).
 
-A `canvas`, a `freqt` and a score are resized by their bottom-right corner, as one event of the history
+A `canvas`, a `canvas hz` and a score are resized by their bottom-right corner, as one event of the history
 (`(resize :b3 640 300)`); a double-click on the corner brings back their size. A score takes the width
 you give it and reflows its notation; its height follows the notation.
 
@@ -804,7 +804,7 @@ presentation, drawn from what it shows (not scaled), while the box keeps its pla
 presentation mode — as a performer's panel. **Edit** goes back.
 In presentation the paper is for playing: a double-click creates no box and nothing is selected with
 the mouse. A plain drag plays a box (or does nothing): to move a presented box, drag it with ⌘/Ctrl
-held, so a freqt, a canvas or a knob is not moved by its header or its grip by mistake.
+held, so a canvas hz, a canvas or a knob is not moved by its header or its grip by mistake.
 
 If boxes are selected when you press **Present** and some of them are not in the presentation yet, it
 asks first: *Present the selection* puts them in it where they are in the patch (one event of the
@@ -845,7 +845,7 @@ history), *Present without them* leaves them out. From the REPL: `(present-in-pl
 | ⌘/Ctrl+click | edit a box below it (its arguments and text) |
 | ⇧+click · a frame · ⌘/Ctrl+A | select several boxes · all |
 | Esc | deselect, or close the box editor |
-| drag the corner of a canvas, freqt or score | resize it (double-click: its default size) |
+| drag the corner of a canvas or score | resize it (double-click: its default size) |
 | drag the bar beside the panel · » · ‹ | resize the panel on the right · hide it · show it |
 | ⌘/Ctrl+J · drag the dock's bar | fold or unfold the dock (History, REPL) · give it another height |
 | space | ▶ / ■ |

@@ -127,11 +127,11 @@ export async function analysis(page, check) {
   const fl = await until(page, `(second (last-shown ${env}))`, (x) => x !== "nil" && !isNaN(Number(x)), 3000);
   check("... the flux of every frame, a number from 0 to 1", Number(fl) >= 0 && Number(fl) <= 1, fl);
 
-  // transcribe: a sound that starts three times, then moves to another pitch, written into a freqt
+  // transcribe: a sound that starts three times, then moves to another pitch, written into a canvas hz
   // (the pitch~ above hears the osc~ itself: this one hears it through the gain~ that starts and stops it)
   const p2 = (await cljs(page, '(box "pitch~" 5200 100)')).trim();
   const tr = (await cljs(page, '(box "transcribe 60" 5200 160)')).trim();
-  const fq = (await cljs(page, '(box "freqt" 5200 220)')).trim();
+  const fq = (await cljs(page, '(box "canvas hz" 5200 220)')).trim();
   // the strength of each onset (onset~'s second outlet) on transcribe's right inlet: the weight of its note
   await cljs(page, `(connect ${g} 0 ${p2} 0) (connect ${p2} 0 ${tr} 0) (connect ${tr} 0 ${fq} 0) (connect ${onset} 1 ${tr} 1)`);
   // a note before the take, so that what hears it (the pitch~, the analysers' worklets) is running when the take
@@ -159,7 +159,7 @@ export async function analysis(page, check) {
   const n4 = await until(page, `(count ${strokes})`, (x) => x === "4", 8000);
   const pts = await cljs(page, strokes);
   const evs = await cljs(page, `(pr-str (take-last 6 (filter (fn [e] (= ${fq} (second e))) (:events (node (first (:pos @world)))))))`);
-  check("transcribe writes each note as a stroke of the freqt", n4 === "4", pts.slice(0, 300) + " · events: " + evs.slice(0, 900));
+  check("transcribe writes each note as a stroke of the canvas hz", n4 === "4", pts.slice(0, 300) + " · events: " + evs.slice(0, 900));
   // within 10 cents (the attack of a note moves its median a little)
   const hzs = await cljs(page, `(mapv (fn [p hz] (< (js/Math.abs (* 1200 (/ (js/Math.log (/ (second (first p)) hz)) js/Math.LN2))) 10))
                                        ${strokes} [220 220 220 330])`);

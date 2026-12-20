@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-// Discussion #30: a box can switch between the views of its data (a tree as a score or a roll, a freqt
+// Discussion #30: a box can switch between the views of its data (a tree as a score or a roll, a canvas hz
 // as a canvas or a score), and the data of any buffer opens as text in the code window.
 // In the app already loaded by tests/browser.mjs with a local work open. check(label, ok, detail).
 import { cljs } from "./gestures.mjs";
@@ -165,14 +165,14 @@ export async function views(page, check) {
   check("in measures, a change of pitch is written in the note", (await cljs(page, `(mt/pitches (tree-data ${ct}))`)) === '["c4" "e4"]');
   await cljs(page, `(unquantize! ${ct})`);
   check("(unquantize! :bN) writes it in free time again", (await cljs(page, `(mt/measured? (tree-data ${ct}))`)) === "false");
-  const fq = (await cljs(page, '(box "freqt" 1700 1800)')).trim();
-  await cljs(page, `(send! ${fq} [:batch [[:note 0 60 1] [:note 1 62 1]]])`);
+  const fq = (await cljs(page, '(box "canvas hz" 1700 1800)')).trim();
+  await cljs(page, `(send! ${fq} [:batch [[:note 0 "c4" 1] [:note 1 "d4" 1]]])`);
   const nt = (await cljs(page, `(to-tree! ${fq})`)).trim();
-  check("(to-tree! :bN) makes a tree box of a freqt's strokes", (await cljs(page, `(mt/pitches (tree-data ${nt}))`)) === '["c4" "d4"]');
+  check("(to-tree! :bN) makes a tree box of a canvas hz's strokes", (await cljs(page, `(mt/pitches (tree-data ${nt}))`)) === '["c4" "d4"]');
   check("... shown as its continuum", (await cljs(page, `(view-of (get-in (current) [:boxes ${nt}]))`)) === ":continuum");
 
   // ── quantize: free time written in measures, when a bang comes ──
-  const qf = (await cljs(page, '(box "freqt" 1700 2100)')).trim();
+  const qf = (await cljs(page, '(box "canvas hz" 1700 2100)')).trim();
   await cljs(page, `(melody ${qf} "c4/1.06 e4/.47 d4/.55 g4/.94 e4/1.03 c4/1.95" 0)`);
   const qz = (await cljs(page, '(box "quantize" 2300 2100)')).trim();
   const qt = (await cljs(page, '(box "tree" 2300 2200)')).trim();
@@ -184,7 +184,7 @@ export async function views(page, check) {
   await cljs(page, `(send! ${qz} :bang)`);
   const q1 = await until(page, `(let [t (tree-data ${qt})] [(mt/measured? t) (some (fn [m] (:meter (mt/attrs m))) (filter (fn [x] (and (mt/node? x) (= :measure (mt/tag x)))) (tree-seq mt/node? mt/kids (mt/expand t)))) (count (mt/notes t))])`,
                          (x) => x === "[true [3 4] 6]");
-  check("... a bang brings the freqt's free time in measures of 3/4 to the tree box, as a ghost of it (#650)", q1 === "[true [3 4] 6]", q1);
+  check("... a bang brings the canvas hz's free time in measures of 3/4 to the tree box, as a ghost of it (#650)", q1 === "[true [3 4] 6]", q1);
   check("... not yet written", Number(await cljs(page, events)) === hist0 && (await cljs(page, `(some? (get-in (preview) [:boxes ${qt} :data]))`)) === "true");
   await cljs(page, `(keep! ${qt})`);
   const kept = await cljs(page, `[(count (mt/notes (mtb/tree-of (get-in (patch-at (:pos @world)) [:boxes ${qt} :data])))) (get-in (preview) [:boxes ${qt}])]`);
@@ -199,11 +199,11 @@ export async function views(page, check) {
                                        [(mt/measured? (some (fn [[o v]] (when (= o 0) v)) (:out r))) (count (mt/notes (some (fn [[o v]] (when (= o 0) v)) (:out r))))])`);
   check("... a tree in free time on the left is the material too", fromTree === "[true 2]", fromTree);
 
-  // ── a freqt: its buffer as text ──
-  const f = (await cljs(page, '(box "freqt" 1700 1000)')).trim();
+  // ── a canvas hz: its buffer as text ──
+  const f = (await cljs(page, '(box "canvas hz" 1700 1000)')).trim();
   const fid = f.slice(1);
   const src0 = await cljs(page, `(source ${f})`);
-  check("(source :bN) gives a freqt's buffer as EDN", /:strokes \{\}/.test(src0), src0);
+  check("(source :bN) gives a canvas hz's buffer as EDN", /:strokes \{\}/.test(src0), src0);
   const e0 = Number(await cljs(page, events));
   const r1 = await cljs(page, `(code ${f} "{:gx {:step 0.25 :cycles [4]} :gy nil :strokes {:t1 [[0 440] [1 440]] :t2 [[1 330] [2 330]]}}")`);
   check("writing the text draws the strokes", (await cljs(page, `(count (:strokes (box-data ${f})))`)) === "2", r1);
@@ -214,8 +214,8 @@ export async function views(page, check) {
   check("a text that cannot be read is refused, saying why", /ERR/.test(bad) && /t1/.test(bad), bad);
   check("... and the buffer is untouched", (await cljs(page, `(count (:strokes (box-data ${f})))`)) === "2");
 
-  // a freqt is only a canvas of strokes (#650): no score view, two outlets
-  check("a freqt is only a canvas: (view :bN :score) is refused", /ERR/.test(await cljs(page, `(view ${f} :score)`)) && (await cljs(page, `(display-of (get-in (current) [:boxes ${f}]))`)) === ":canvas");
+  // a canvas hz is only a canvas of strokes (#650): no score view, two outlets
+  check("a canvas hz is only a canvas: (view :bN :score) is refused", /ERR/.test(await cljs(page, `(view ${f} :score)`)) && (await cljs(page, `(display-of (get-in (current) [:boxes ${f}]))`)) === ":canvas");
   check("... and it has no edits outlet", (await cljs(page, `(io (get-in (current) [:boxes ${f}]))`)) === "[1 2]");
   // ── its quantization (issue #86): options kept in the buffer, another division for a beat ──
   check("(quantize :bN) gives its strokes as a measured tree", (await cljs(page, `(mt/measured? (quantize ${f}))`)) === "true");
@@ -230,7 +230,7 @@ export async function views(page, check) {
   check("(quant :bN nil) goes back to the defaults", (await cljs(page, `(:quant (box-data ${f}))`)) === "nil");
   // ── played time (issue #106): a melody played at 90 bpm, its beats found and kept ──
   await cljs(page, `(send! ${f} [:clear])`);
-  await cljs(page, `(let [s (fn [b] (+ 0.3 (* b (/ 60 90))))] (send! ${f} [:batch (vec (for [[b d m] [[0 1 60] [1 1 62] [2 1 64] [3 1.5 65] [4.5 0.5 64] [5 1 62] [6 3 60]]] [:note (s b) m (* 0.9 (- (s (+ b d)) (s b)))]))]))`);
+  await cljs(page, `(let [s (fn [b] (+ 0.3 (* b (/ 60 90))))] (send! ${f} [:batch (vec (for [[b d m] [[0 1 60] [1 1 62] [2 1 64] [3 1.5 65] [4.5 0.5 64] [5 1 62] [6 3 60]]] [:note (s b) (cv/midi->hz m) (* 0.9 (- (s (+ b d)) (s b)))]))]))`);
   const tr = await cljs(page, `(track! ${f} {:meter "3/4"})`);
   check("(track! :bN) finds the tempo of what was played", /:tempo (8[7-9]|9[0-3])/.test(tr), tr);
   check("... and keeps the time map in its :quant", (await cljs(page, `(vector? (:time (:quant (box-data ${f}))))`)) === "true");
@@ -250,15 +250,15 @@ export async function views(page, check) {
   check("(downbeat! :bN nil) forgets it", (await cljs(page, `(do (downbeat! ${f} nil) (:downbeat (:quant (box-data ${f}))))`)) === "nil");
   await cljs(page, `(quant ${f} nil)`);
   // ── another name for a note (issue #88) ──
-  await cljs(page, `(send! ${f} [:clear]) (send! ${f} [:batch [[:note 0 61 1] [:note 1 62 1]]])`);
+  await cljs(page, `(send! ${f} [:clear]) (send! ${f} [:batch [[:note 0 "c#4" 1] [:note 1 "d4" 1]]])`);
   const nm = await cljs(page, `(enharmonic! ${f} 0 61)`);
   check("(enharmonic! :bN t midi) writes a note of the score another way", nm === '"db4"', nm);
   check("... and the score's tree has that name", (await cljs(page, `(first (mt/pitches (quantize ${f})))`)) === '"db4"');
   await cljs(page, `(quant ${f} nil)`);
 
-  // { } on a freqt opens its buffer; an edit that cannot be read stays in the window, not applied
+  // { } on a canvas hz opens its buffer; an edit that cannot be read stays in the window, not applied
   const fb = await chipCentre(page, fid, "code");
-  check("a freqt has a { } chip", !!fb);
+  check("a canvas hz has a { } chip", !!fb);
   if (fb) {
     await page.mouse.click(...fb);
     const cm = await page.waitForSelector("#code-win .cm-editor", { timeout: 15000 }).then(() => true).catch(() => false);

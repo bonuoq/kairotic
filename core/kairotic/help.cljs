@@ -219,14 +219,16 @@
                              "(stroke :b1 [[0 0.8] [0.7 0.4] [0.5 -0.6] [-0.6 -0.5] [-0.7 0.5] [0 0.8]])"
                              "(text! :b4 \"reader path\")")
              :try "Press ▶: print writes [x y] as the reader goes around the shape. Connect its outlet to a space~ (see its help) to move a sound along it."}]
-    :see ["reader" "reader~" "freqt"]}
+    :see ["reader" "reader~" "canvas hz"]}
 
-   "freqt"
-   {:inlets ["a time (or a click): it comes out on the left · an edit ([:note t \"c4\" dur], [:stroke [[t hz] …]], [:erase :t1], [:clear], [:tuning \"19-tet\"], [:grid-x 0.25 [4]]… or [:batch [edits]]): it changes the buffer, as one event · a question ([:read t], [:strokes], [:get :t1], [:count], [:end], [:data]): the answer comes out on the left · a musical tree: shown over it"]
+   "canvas hz"
+   {:usage "canvas hz"
+    :doc "A canvas whose axes are time (beats from 0) and frequency (Hz on a log scale): a drawing of notes, with tunings (Scala) and bar grids, that a quantize box writes in measures into a tree. It was the freqt box (#650)."
+    :inlets ["a time (or a click): it comes out on the left · an edit ([:note t \"c4\" dur], [:stroke [[t hz] …]], [:erase :t1], [:clear], [:tuning \"19-tet\"], [:grid-x 0.25 [4]]… or [:batch [edits]]): it changes the buffer, as one event · a question ([:read t], [:strokes], [:get :t1], [:count], [:end], [:data]): the answer comes out on the left · a musical tree: shown over it"]
     :outlets ["the time, or the answer to a question" "the buffer, for a reader or reader~ (or for a quantize, to write it in measures)"]
     :messages [["(note :bN t \"c4\" dur)" "a note"] ["(tuning :bN \"31-tet\" 261.63)" "a tuning"] ["(grid-x :bN 0.25 \"3+3+2\")" "a bar grid"]
                ["the corner · (resize :bN 640 300)" "drag its bottom-right corner to resize it; a double-click there brings back its size"]
-               ["[:note 0 \"c4\" 1] · [:note 1 64 0.5]" "a note by message (pitch as a name or MIDI)"]
+               ["[:note 0 \"c4\" 1] · [:note 1 329.63 0.5]" "a note by message (pitch as a name or in Hz)"]
                ["[:move :t1 dt cents] · [:stretch :t1 k] · [:erase :t1] · [:clear]" "edit notes by message"]
                ["[:tuning \"19-tet\" 261.63] · [:grid-x 0.25 [4]]" "tuning and grid by message"]
                ["[:batch [[:clear] [:note 0 \"c4\" 1] …]]" "several edits, one event of the history"]
@@ -241,18 +243,18 @@
                ["(keep! :bN)" "writes the tree it shows into its buffer, with its recipe beside it (the tree and the boxes that made it)"]
                ["(recipe :bN) · (remake! :bN)" "the recipe of a kept buffer · the tree written back, without the changes made since"]
                ["{ } in the header (or a double-click on its right) · (source :bN)" "the buffer as EDN text, in the code window: edit it and apply (Ctrl+Enter); what changed is one event"]]
-    :example (lines "(box :b1 \"freqt\" 40 60)" "(box :b2 \"phasor~ 0.25\" 40 15)" "(box :b3 \"reader~ norm 1 gate\" 40 290)"
+    :example (lines "(box :b1 \"canvas hz\" 40 60)" "(box :b2 \"phasor~ 0.25\" 40 15)" "(box :b3 \"reader~ norm 1 gate\" 40 290)"
                     "(box :b4 \"osc~\" 40 340)" "(box :b5 \"gain~\" 40 390)" "(box :b6 \"dac~\" 40 440)"
                     "(connect :b2 0 :b3 0)" "(connect :b1 1 :b3 1)" "(connect :b3 0 :b4 0)" "(connect :b3 1 :b5 1)"
                     "(connect :b4 0 :b5 0)" "(connect :b5 0 :b6 0)" "(connect :b5 0 :b6 1)"
                     "(melody :b1 \"c4/1 e4/.5 d4/.5 g4/2\" 0)")
     :try "Press ▶: the reader~ plays the four beats again and again. Draw a stroke of your own, straight or curved: it sounds at the frequency it passes through."
     :steps [{:title "A tuning and a grid"
-             :note "A freqt can have a tuning (the lines of its Y axis: any equal division, just intonation, a Scala .scl) and a grid of time with its bars. Drawing snaps to both."
+             :note "A canvas hz can have a tuning (the lines of its Y axis: any equal division, just intonation, a Scala .scl) and a grid of time with its bars. Drawing snaps to both."
              :example (lines "(tuning :b1 \"19-tet\")" "(grid-x :b1 0.5 [4])")
              :try "Draw a few notes: they fall on the 19 degrees of the octave and on the half beats. Try (tuning :b1 \"just-5\") or (tuning :b1 nil) to draw freely again."}
             {:title "As a score"
-             :note "A freqt is only a drawing: to read it as a score, a quantize box writes its strokes in measures (its second outlet on the quantize's right inlet, and a bang), into a tree box, as a ghost of it; a score box wired from the tree engraves it. Its tuning, grid and :quant say how it is read."
+             :note "A canvas hz is only a drawing: to read it as a score, a quantize box writes its strokes in measures (its second outlet on the quantize's right inlet, and a bang), into a tree box, as a ghost of it; a score box wired from the tree engraves it. Its tuning, grid and :quant say how it is read."
              :example (lines "(tuning :b1 nil)" "(box :b7 \"bang\" 500 15)" "(box :b8 \"quantize\" 500 60)" "(box :b9 \"tree\" 500 110)" "(box :b10 \"score\" 500 240)"
                              "(connect :b1 1 :b8 1)" "(connect :b7 0 :b8 0)" "(connect :b8 0 :b9 0)" "(connect :b9 0 :b10 0)")
              :try "Click the bang: the drawing comes to the tree as a ghost, and the score engraves it. ✓ keep in the tree's header writes it, as one event; then its notes are edited in its continuum."}]
@@ -260,7 +262,7 @@
 
    "reader"
    {:inlets ["a position in the units of the buffer (along X, or Y with reader y; 0…1 with reader norm, or with reader path) · on a ring: in seconds (0…1 with norm), or :d, :speed, :stop"
-             "the buffer of a canvas, freqt or ring (a ring's right outlet)"]
+             "the buffer of a canvas or ring (a ring's right outlet)"]
     :outlets ["the values where the position crosses something (a list) · from a ring, each value as it was written" "their ids (sent first), for voices"]
     :messages [["reader d 1 · msg :d 1" "on a ring: it follows the ring's head 1 s behind, on its own — a canon, a delay; it starts when the ring's time does"]
                ["reader d 1 speed 0.5 · msg :speed 0.5" "first the distance, then the speed: at 0.5 it falls behind (an augmentation), at −1 it goes back over what was written"]
@@ -321,7 +323,7 @@
 
    "record"
    {:inlets ["numbers (a knob, snapshot~, features~…); :rec starts a take from 0, :stop ends it" "a bang: the stroke being drawn ends, the next number begins another"]
-    :outlets ["edits for a canvas or freqt (its inlet): [:batch …], at most every 2 seconds"]
+    :outlets ["edits for a canvas (its inlet): [:batch …], at most every 2 seconds"]
     :messages [[":rec" "starts from 0; its first write clears the buffer"] [":rec t (msg :rec 4)" "from t seconds: what is before t stays, what is after is replaced"] [":ovr t (msg :ovr 4)" "from t seconds, over only what the take covers: what comes after it stays"] [":stop" "writes what is left and stops"]]
     :example (lines "(box :b1 \"knob 0 1 0.5\" 40 30)" "(box :b2 \"msg :rec\" 140 30)" "(box :b3 \"msg :stop\" 200 30)"
                     "(box :b4 \"record 0 1\" 40 120)" "(box :b5 \"canvas\" 40 170)"
@@ -366,19 +368,19 @@
    {:inlets ["a number: the new constant value"] :outlets ["a constant signal"] :see ["phasor~" "osc~"]}
 
    "reader~"
-   {:inlets ["the position signal, in the buffer's units (the X axis of a canvas, the time of a freqt, the seconds of a sample) or 0…1 with reader~ norm (a phasor~ straight in); along a stroke (path) always 0…1 · on a ring~: a position in seconds (0…1 with norm), or nothing (then it follows the ring's head); :d, :speed, :jump, :gain"
-             "the buffer of a canvas or freqt, the sound of a sample (then it plays it, 0 its start and 1 its end), or a ring~ (its right outlet)"]
+   {:inlets ["the position signal, in the buffer's units (the X axis of a canvas, the time of a canvas hz, the seconds of a sample) or 0…1 with reader~ norm (a phasor~ straight in); along a stroke (path) always 0…1 · on a ring~: a position in seconds (0…1 with norm), or nothing (then it follows the ring's head); :d, :speed, :jump, :gain"
+             "the buffer of a canvas, the sound of a sample (then it plays it, 0 its start and 1 its end), or a ring~ (its right outlet)"]
     :outlets ["one signal per voice (the values it crosses) · from a ring~, the sound it reads" "with gate: one more per voice, 1 where it sounds and 0 where not"]
     :messages [["reader~ d 1 · msg :d 1" "on a ring~, without a position: 1 s behind the ring's head — a canon, a delay; a new d glides (the pitch bends) or, larger than its jump (0.25 s), seeks with a crossfade"]
                ["reader~ d 1 speed 0.5 · msg :speed -1" "first the distance, then the speed: at 0.5 an octave down and falling behind, at −1 backwards"]
                ["a position signal on a ring~" "it reads there (seconds; norm: 0…1, a phasor~), at any speed, either way"]]
-    :example (lines "(box :b1 \"freqt\" 40 60)" "(box :b2 \"phasor~ 0.25\" 40 15)" "(box :b3 \"reader~ norm 1 gate\" 40 290)"
+    :example (lines "(box :b1 \"canvas hz\" 40 60)" "(box :b2 \"phasor~ 0.25\" 40 15)" "(box :b3 \"reader~ norm 1 gate\" 40 290)"
                     "(box :b4 \"osc~\" 40 340)" "(box :b5 \"gain~\" 40 390)" "(box :b6 \"dac~\" 40 440)"
                     "(connect :b2 0 :b3 0)" "(connect :b1 1 :b3 1)" "(connect :b3 0 :b4 0)" "(connect :b3 1 :b5 1)"
                     "(connect :b4 0 :b5 0)" "(connect :b5 0 :b6 0)" "(connect :b5 0 :b6 1)"
                     "(stroke :b1 [[0 220] [1 330] [1.5 293.66]])" "(stroke :b1 [[2.5 440] [4 220]])")
     :try "Press ▶: the drawing plays every four seconds, and is silent where nothing is drawn (the gate)."
-    :see ["phasor~" "adsr~" "freqt" "reader" "sample"]}
+    :see ["phasor~" "adsr~" "canvas hz" "reader" "sample"]}
 
    "ring~"
    {:inlets ["the sound, written where the ring's time is (its write head goes round as a tape head) · :clear silences it"]
@@ -508,7 +510,7 @@
     :example (lines "(box :b1 \"tree\" 40 30)" "(code :b1 \"[:voice [:measure {:meter [4 4]} \\\"e4/1 g4 c5/2\\\"] [:measure \\\"b4/2 a4/1 g4\\\"]]\")"
                     "(box :b2 \"roll\" 40 300)" "(connect :b1 0 :b2 0)")
     :try "Click a note of the tree's continuum and press ↑: the roll shows it at once, a step higher."
-    :see ["tree" "score" "freqt"]}
+    :see ["tree" "score" "canvas hz"]}
 
    "score"
    {:inlets ["a tree: shows it · a bang: draws it again · [:lens :closed] its lens"]
@@ -516,7 +518,7 @@
     :example (lines "(box :b1 \"tree\" 40 30)" "(code :b1 \"[:par [:voice {:name \\\"melody\\\"} [:measure {:meter [4 4]} \\\"e4/1 g4 c5/2\\\"] [:measure \\\"b4/2 a4/1 g4\\\"]] [:voice {:name \\\"bass\\\"} [:measure {:meter [4 4]} \\\"c3/2 e3\\\"] [:measure \\\"g2/4\\\"]]]\")"
                     "(box :b2 \"score\" 40 280)" "(box :b3 \"score\" 40 540)" "(connect :b1 0 :b2 0)" "(connect :b1 0 :b3 0)" "(lens :b3 :closed)")
     :try "Change a note in the tree's code ({ } in its header, Ctrl+Enter applies): both scores show it at once, the second through another lens."
-    :see ["tree" "freqt" "quantize"]}
+    :see ["tree" "canvas hz" "quantize"]}
 
    "tree"
    {:inlets ["a bang: sends the tree again · [:edit …]: changes it · a tree: a ghost of it, sent on and heard, written when kept (✓ keep in its header, (keep! :bN))"]
@@ -547,7 +549,7 @@
                     "(box :b3 \"mt transpose 7\" 40 190)" "(box :b4 \"tree\" 40 230)"
                     "(connect :b1 0 :b2 0)" "(connect :b2 0 :b3 0)" "(connect :b3 0 :b4 0)")
     :try "The tree box shows its continuum: click a note and press ↑ (or a…g, + −, Delete), or press { } in its header, change a note in its text and apply it (Ctrl+Enter). It sends its tree whenever it changes: through mt transpose 7 it reaches the second tree box, a fifth higher, as a ghost of it (a dashed frame): ✓ keep in its header writes it, as one event of the history."
-    :see ["mt" "score" "roll" "quantize" "freqt"]}
+    :see ["mt" "score" "roll" "quantize" "canvas hz"]}
 
    "mt"
    {:inlets ["a tree: it comes out transformed (for play: a tree to play, then bang, :stop)"
@@ -575,7 +577,7 @@
                              "(connect :b3 0 :b8 0)" "(connect :b6 0 :b8 0)" "(connect :b7 0 :b8 0)" "(connect :b8 0 :b9 0)" "(connect :b8 1 :b9 1)"
                              "(connect :b9 0 :b10 0)" "(connect :b10 0 :b11 0)" "(connect :b10 0 :b11 1)")
              :try "Press ▶, click the first bang (the tree goes to mt play) and then msg :bang: the canon sounds in a loop; :stop ends it."}]
-    :see ["tree" "freqt" "synth~"]}
+    :see ["tree" "canvas hz" "synth~"]}
 
    ;; ───── official packages (until they carry their own :help) ─────
    "features~"
@@ -597,7 +599,7 @@
     :example (lines "(box :b1 \"adc~ 1\" 40 30)" "(box :b2 \"pitch~ 80 1000\" 40 90)" "(box :b3 \"ftom\" 40 150)"
                     "(box :b4 \"number\" 40 200)" "(connect :b1 0 :b2 0)" "(connect :b2 0 :b3 0)" "(connect :b3 0 :b4 0)")
     :try "Press ▶ and sing: the box shows the note and its cents, the number the MIDI pitch."
-    :see ["onset~" "ftom" "freqt"]}
+    :see ["onset~" "ftom" "canvas hz"]}
 
    "onset~"
    {:package "@kairotic/analysis" :usage "onset~ [threshold] [ms]"
@@ -620,16 +622,16 @@
     :see ["pitch~" "mt" "features~"]}
 
    "quantize"
-   {:about "**Free time written in measures, when you ask.** What `transcribe` or a drawing left in a `freqt` — notes placed anywhere in time — becomes a measured tree: measures, tuplets, ties, grace notes, voices, ready for a `tree` box, `mt` and the rest.
+   {:about "**Free time written in measures, when you ask.** What `transcribe` or a drawing left in a `canvas hz` — notes placed anywhere in time — becomes a measured tree: measures, tuplets, ties, grace notes, voices, ready for a `tree` box, `mt` and the rest.
 
 **Only a bang sends.** The options can be tried first, one message at a time, and nothing goes out until you bang it. A tree box shows it as a ghost, and writes it into the work's history when it is kept (✓ keep in its header).
 
-**Two ways in.** A `freqt` on the right inlet (its second outlet: the buffer), or a tree on the left — in free time, or measured (it is made free first, to be written again another way). Two `quantize` boxes can write the same take two ways."
+**Two ways in.** A `canvas hz` on the right inlet (its second outlet: the buffer), or a tree on the left — in free time, or measured (it is made free first, to be written again another way). Two `quantize` boxes can write the same take two ways."
     :inlets ["a bang: quantize and send · a tree (free or measured): the material, until the next one · [:meter \"6/8\"] and the other options, or a map of them · [:meter nil] forgets one · :reset forgets all · :clear forgets the tree"
-             "a freqt (from its second outlet): the material, read at the bang"]
+             "a canvas hz (from its second outlet): the material, read at the bang"]
     :outlets ["the measured tree, for a tree box" "what it found: {:bars :meter :tempo :notes :voices}"]
     :messages [[":bang" "quantize the material and send the tree"]
-               ["[:meter \"3/4\"]" "the meter (\"6/8\", \"7/8[2+2+3]\" for its groups); without one, the freqt's bar grid, or 4/4"]
+               ["[:meter \"3/4\"]" "the meter (\"6/8\", \"7/8[2+2+3]\" for its groups); without one, the canvas hz's bar grid, or 4/4"]
                ["[:meters [\"3/4\" \"5/8\"]]" "a meter for each bar, the last one going on"]
                ["[:divs [1 2 3 4]]" "the divisions a beat may take (1 to 8 by default: 3, 5, 7 are tuplets)"]
                ["[:merge []]" "no two beats joined into one tuplet ([3 5 6] by default)"]
@@ -642,36 +644,36 @@
                ["[:time :track]" "what was played freely (with rubato, at any tempo): its beats are found first (also: quantize track)"]
                ["{:meter \"6/8\" :divs [1 2 3]}" "several options at once"]
                [":reset" "the options forgotten (the defaults again)"]]
-    :example (lines "(box :b1 \"freqt\" 40 60)" "(resize :b1 420 200)"
+    :example (lines "(box :b1 \"canvas hz\" 40 60)" "(resize :b1 420 200)"
                     "(melody :b1 \"c4/1.06 e4/.47 d4/.55 g4/.94 e4/1.03 f4/.32 e4/.36 d4/.3 c4/2.1\" 0)"
                     "(box :b2 \"msg :bang\" 520 30)" "(box :b6 \"msg :meter \\\"3/4\\\"\" 600 30)" "(box :b7 \"msg :meter nil\" 740 30)"
                     "(box :b3 \"quantize\" 520 90)" "(box :b4 \"tree\" 520 160)" "(resize :b4 460 160)" "(box :b5 \"print\" 760 90)"
                     "(connect :b1 1 :b3 1)" "(connect :b2 0 :b3 0)" "(connect :b6 0 :b3 0)" "(connect :b7 0 :b3 0)"
                     "(connect :b3 0 :b4 0)" "(connect :b3 1 :b5 0)")
-    :try "The freqt holds a phrase played freely — the durations are not quite 1, ½ or ⅓. Click :bang: quantize writes it in measures of 4/4 and the tree box shows the score. Click :meter \"3/4\" and :bang again: the same notes, in 3/4. Change a stroke in the freqt (drag it) and bang: the score follows only when you ask."
+    :try "The canvas hz holds a phrase played freely — the durations are not quite 1, ½ or ⅓. Click :bang: quantize writes it in measures of 4/4 and the tree box shows the score. Click :meter \"3/4\" and :bang again: the same notes, in 3/4. Change a stroke in the canvas hz (drag it) and bang: the score follows only when you ask."
     :steps [{:title "From your voice"
-             :note "transcribe writes what pitch~ hears into the freqt, as strokes in free time; quantize writes them in measures. With :time :track (or quantize track) it first finds the beats of what you sang freely."
+             :note "transcribe writes what pitch~ hears into the canvas hz, as strokes in free time; quantize writes them in measures. With :time :track (or quantize track) it first finds the beats of what you sang freely."
              :example (lines "(box :b8 \"adc~ 1\" 40 330)" "(box :b9 \"pitch~ 80 1000\" 40 390)" "(box :b10 \"onset~\" 200 390)"
                              "(box :b11 \"msg :rec\" 300 330)" "(box :b12 \"msg :stop\" 380 330)" "(box :b13 \"transcribe 60\" 40 450)"
                              "(box :b14 \"msg :time :track\" 880 30)"
                              "(connect :b8 0 :b9 0)" "(connect :b8 0 :b10 0)" "(connect :b9 0 :b13 0)" "(connect :b10 0 :b13 1)"
                              "(connect :b11 0 :b13 0)" "(connect :b12 0 :b13 0)" "(connect :b13 0 :b1 0)" "(connect :b14 0 :b3 0)")
-             :try "Press ▶, click :rec, sing a phrase, click :stop: the freqt holds it. Click :time :track, then :bang: your phrase, in measures."}]
-    :see ["transcribe" "freqt" "tree" "mt"]}
+             :try "Press ▶, click :rec, sing a phrase, click :stop: the canvas hz holds it. Click :time :track, then :bang: your phrase, in measures."}]
+    :see ["transcribe" "canvas hz" "tree" "mt"]}
 
    "transcribe"
    {:package "@kairotic/analysis" :usage "transcribe [bpm] [notes|glide] [ms]"
-    :doc "Writes what pitch~ hears into a freqt, as strokes: notes where the contour settles on another pitch (slides, vibrato and ornaments do not start notes), or contours (glide)."
+    :doc "Writes what pitch~ hears into a canvas hz, as strokes: notes where the contour settles on another pitch (slides, vibrato and ornaments do not start notes), or contours (glide)."
     :inlets ["Hz from pitch~ (0: silence); :rec starts from 0, :stop ends" "a bang (from onset~): a new note, even on the same pitch"]
-    :outlets ["edits for a freqt: [:batch [[:stroke …] …]], at most every 2 seconds (one event of the history each)"]
-    :messages [[":rec" "starts a take from 0 (its first write clears the freqt)"] [":rec t (msg :rec 8)" "from beat t: what is before t stays, what is after is replaced"] [":ovr t (msg :ovr 8)" "from beat t, over only what the take covers: what comes after it stays"] [":stop" "writes what is left and stops"]]
+    :outlets ["edits for a canvas hz: [:batch [[:stroke …] …]], at most every 2 seconds (one event of the history each)"]
+    :messages [[":rec" "starts a take from 0 (its first write clears the canvas hz)"] [":rec t (msg :rec 8)" "from beat t: what is before t stays, what is after is replaced"] [":ovr t (msg :ovr 8)" "from beat t, over only what the take covers: what comes after it stays"] [":stop" "writes what is left and stops"]]
     :example (lines "(box :b1 \"adc~ 1\" 40 30)" "(box :b2 \"pitch~ 80 1000\" 40 90)" "(box :b3 \"onset~\" 200 90)"
                     "(box :b4 \"msg :rec\" 330 90)" "(box :b5 \"msg :stop\" 400 90)" "(box :b6 \"transcribe 60\" 40 160)"
-                    "(box :b7 \"freqt\" 40 220)"
+                    "(box :b7 \"canvas hz\" 40 220)"
                     "(connect :b1 0 :b2 0)" "(connect :b1 0 :b3 0)" "(connect :b2 0 :b6 0)" "(connect :b3 0 :b6 1)"
                     "(connect :b4 0 :b6 0)" "(connect :b5 0 :b6 0)" "(connect :b6 0 :b7 0)")
-    :try "Press ▶, click :rec, sing a phrase, click :stop: the freqt holds it. To write it in measures, as a tree, connect the freqt's second outlet to a quantize box and bang it. Write transcribe 60 glide to keep the slides."
-    :see ["pitch~" "onset~" "freqt" "quantize"]}
+    :try "Press ▶, click :rec, sing a phrase, click :stop: the canvas hz holds it. To write it in measures, as a tree, connect the canvas hz's second outlet to a quantize box and bang it. Write transcribe 60 glide to keep the slides."
+    :see ["pitch~" "onset~" "canvas hz" "quantize"]}
 
    "follow"
    {:package "@kairotic/analysis" :usage "follow [ahead] [band] [hmm|dtw] [descriptor …]"

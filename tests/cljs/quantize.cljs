@@ -8,7 +8,7 @@
             [kairotic.test :as t]))
 
 (defn- buffer
-  "A freqt buffer of flat strokes [start end midi] …, with a bar grid gx."
+  "A canvas hz buffer of flat strokes [start end midi] …, with a bar grid gx."
   [gx & ns]
   {:gx gx :gy nil
    :strokes (into {} (map-indexed (fn [i [t0 t1 m]] [(keyword (str "t" (inc i))) {:pts [[t0 (cv/midi->hz m)] [t1 (cv/midi->hz m)]]}]) ns))})
@@ -39,7 +39,7 @@
     (let [exact (buffer nil [0 1 60] [1 1.5 62] [1.5 2 64] [2 4 65])
           sloppy (buffer nil [0.03 0.95 60] [1.02 1.52 62] [1.47 2.1 64] [2.05 3.9 65])
           q (qz/quantize exact)]
-      (t/is "a freqt quantized is a measured tree" (mt/measured? q))
+      (t/is "a canvas hz quantized is a measured tree" (mt/measured? q))
       (t/eq "... that sounds as drawn" (rhythm q) [[0 1 "c4"] [1 0.5 "d4"] [1.5 0.5 "e4"] [2 2 "f4"]])
       (t/eq "the same rhythm drawn loosely is the same written tree (where it really sounded is kept apart: :real false)"
             (qz/quantize sloppy {:real false}) (qz/quantize exact {:real false}))
@@ -136,7 +136,7 @@
         (t/eq "... and the next one after it" (:choice (qz/next-choice ns opts nil 0.4)) (nth (:all ch) 2)))
       (t/eq "a choice that does not read is dropped" (qz/sane-fix {0 4 1 "x" -2 3 2 [:merge 3] 3 [2 3]}) {0 4 2 [:merge 3] 3 [2 3]}))
     (let [d (cv/step (buffer nil [0 1 60]) [:quantize {:meter "3/4" :nonsense 1}])]
-      (t/eq "a freqt keeps its quantization options ([:quantize opts])" (:quant d) {:meter "3/4"})
+      (t/eq "a canvas hz keeps its quantization options ([:quantize opts])" (:quant d) {:meter "3/4"})
       (t/eq "... nil goes back to the defaults" (:quant (cv/step d [:quantize nil])) nil)
       (t/eq "... they are part of its text" (:quant (cv/read-source cv/empty (cv/->source d))) {:meter "3/4"})
       (t/eq "... and of the difference between two buffers" (cv/diff (buffer nil [0 1 60]) d) [[:quantize {:meter "3/4"}]])

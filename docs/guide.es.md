@@ -445,7 +445,7 @@ frente al 70 % cuando se da el outlet.
   segundos —o, como `reader~ norm`, de 0 a 1: un `phasor~` directo, con `!/ 1` convirtiendo su duración (su
   outlet izquierdo) en la velocidad del phasor~—; cualquier otra velocidad lo toca más rápido, más lento o
   al revés. Todo reader y reader~ lee así: en las unidades de su buffer (el eje X de un canvas, el tiempo de
-  un freqt, segundos), o de 0 a 1 con `norm`. El sonido se queda en este navegador; la obra
+  un canvas hz, segundos), o de 0 a 1 con `norm`. El sonido se queda en este navegador; la obra
   guarda su dibujo, así que una obra abierta en otro sitio lo muestra y dice que no está.
   `(load-sound! :bN)` trae un archivo, `(save-sound :bN)` lo guarda como WAV. Un sonido **desde una
   URL** — `(load-sound! :bN "https://…/voz.ogg")`, una cadena enviada al sample o
@@ -467,10 +467,10 @@ frente al 70 % cuando se da el outlet.
   como marcas.
   `form~` compara cada momento con los demás (una matriz de autosimilitud de un chroma o un mfcc, dibujada):
   un bang donde empieza una sección, el periodo que se repite y un `[:segment …]` que hace que `onset~` empiece de nuevo.
-  `transcribe` escribe lo que oye `pitch~` en un `freqt` — `:rec`, tocar, `:stop` — como notas a su
+  `transcribe` escribe lo que oye `pitch~` en un `canvas hz` — `:rec`, tocar, `:stop` — como notas a su
   altura o, con `transcribe 60 glide`, como contornos que siguen la voz (un `onset~` a su derecha separa
-  las notas repetidas); el freqt visto como partitura la muestra en notación, y una caja `quantize` (la
-  segunda salida del freqt en su entrada derecha, un bang) la escribe en compases como árbol, para una caja
+  las notas repetidas); una caja `quantize` (la
+  segunda salida del canvas hz en su entrada derecha, un bang) la escribe en compases como árbol, para una caja
   `tree` — con el compás, las divisiones y las demás opciones que le des, y `:time :track` para una frase
   cantada libremente.
 - **Grabar un gesto**: `record [lo hi]` escribe cualquier flujo de números en un `canvas` como trazos en
@@ -480,7 +480,7 @@ frente al 70 % cuando se da el outlet.
 - **Grabar desde un punto**: `:rec t` (`msg :rec 4`) en un `sample`, `record` o `transcribe` conserva lo
   que había antes de t (segundos; pulsos en transcribe) y graba desde t, sustituyendo lo que venía
   después: un punch-in. `:ovr t` (`msg :ovr 4`; `:ovr` solo, desde 0) sobrescribe solo lo que cubre la
-  toma, de t a donde se para, y conserva lo que venía después: un punch-in/out. Un canvas o freqt acepta
+  toma, de t a donde se para, y conserva lo que venía después: un punch-in/out. Un canvas o canvas hz acepta
   `[:cut t]` para eso (todo desde t) y `[:cut t1 t2]` (lo que hay entre ambos; un trazo que lo cruza se
   parte en dos).
 - **Un tramo de tiempo con cabezales**: un `ring [segundos]` guarda los mensajes de los últimos segundos,
@@ -786,12 +786,12 @@ recorren como un tutorial), y los **tutoriales**. Selecciona una caja y pulsa **
 ## 6. La música como datos
 
 Una caja `tree` guarda música en EDN —voces, compases, notas, acordes, dinámicas:
-`[:voice [:measure {:meter [4 4]} "c4/1 e4 g4/2"]]`. Mostrada como partitura (⇄ en su cabecera), o conectada a un `freqt` mostrado como partitura, se dibuja como partitura;
+`[:voice [:measure {:meter [4 4]} "c4/1 e4 g4/2"]]`. Una caja `score` conectada a ella la dibuja como partitura;
 a través de cajas `mt` se transforma (`mt transpose 7`, `mt retrograde`, `mt canon 2 7`); con
-`mt play` → `synth~` suena. Haz clic en una nota de una partitura para editarla (↑ ↓ + − ← → a…g Supr), o en un silencio para volverlo nota (Intro). Ver
+`mt play` → `synth~` suena. Haz clic en una nota del continuo del árbol para editarla (↑ ↓ + − ← → a…g Supr). Ver
 [Árboles musicales](mt.es.md).
 
-Un `canvas`, un `freqt` y una partitura se redimensionan desde su esquina inferior derecha, como un evento
+Un `canvas`, un `canvas hz` y una partitura se redimensionan desde su esquina inferior derecha, como un evento
 de la historia (`(resize :b3 640 300)`); un doble clic en la esquina les devuelve su tamaño. Una partitura
 toma el ancho que le das y redistribuye su notación; su altura sigue a la notación.
 
@@ -838,7 +838,7 @@ sitio. `(unproject :b9)`.
 arrastrándolas con ⌘/Ctrl en modo presentación— como un panel para quien toca. **Edit** vuelve.
 En presentación el papel es para tocar: un doble clic no crea cajas y no se selecciona nada con el
 ratón. Un arrastre normal toca la caja (o no hace nada): para mover una caja presentada, arrástrala
-con ⌘/Ctrl pulsada, así un freqt, un canvas o un knob no se mueven por error desde su cabecera o su asa.
+con ⌘/Ctrl pulsada, así un canvas hz, un canvas o un knob no se mueven por error desde su cabecera o su asa.
 
 Si hay cajas seleccionadas al pulsar **Present** y alguna aún no está en la presentación, primero
 pregunta: *Present the selection* las pone en ella donde están en el patch (un evento de la historia),
@@ -879,7 +879,7 @@ pregunta: *Present the selection* las pone en ella donde están en el patch (un 
 | ⌘/Ctrl+clic | edita una caja debajo de ella (sus argumentos y su texto) |
 | ⇧+clic · un marco · ⌘/Ctrl+A | selecciona varias cajas · todas |
 | Esc | deselecciona, o cierra el editor de la caja |
-| arrastrar la esquina de un canvas, freqt o partitura | la redimensiona (doble clic: su tamaño por defecto) |
+| arrastrar la esquina de un canvas, canvas hz o partitura | la redimensiona (doble clic: su tamaño por defecto) |
 | arrastrar la barra junto al panel · » · ‹ | redimensiona el panel de la derecha · lo oculta · lo muestra |
 | ⌘/Ctrl+J · arrastrar la barra del panel inferior | pliega o despliega el panel inferior (History, REPL) · le da otra altura |
 | espacio | ▶ / ■ |

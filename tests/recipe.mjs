@@ -15,12 +15,12 @@ export async function recipe(page, check) {
   const events = "(depth-of (norm (:pos @world)))";
   const tb = (await cljs(page, '(box "tree" 2100 760)')).trim();
   const tr = (await cljs(page, '(box "mt transpose 7" 2100 830)')).trim();
-  const sc = (await cljs(page, '(box "freqt" 2100 900)')).trim();
+  const sc = (await cljs(page, '(box "canvas hz" 2100 900)')).trim();
   await cljs(page, `(code ${tb} "[:voice [:measure {:meter [3 4]} [:tuplet {:ratio [3 2]} \\"c4/.5 d4 e4\\"] \\"f4/2\\"]]")`);
   await cljs(page, `(connect ${tb} 0 ${tr} 0) (connect ${tr} 0 ${sc} 0)`);
   await cljs(page, `(send! ${tb} :bang)`);
   const live = await until(page, `(do (sync-live-trees!) (boolean (live-tree ${sc})))`, (g) => g === "true");
-  check("the freqt receives the transposed tree", live === "true", live);
+  check("the canvas hz receives the transposed tree", live === "true", live);
   if (live !== "true") { await cljs(page, `(delete ${tb} ${tr} ${sc})`); return; }
 
   const before = Number(await cljs(page, events));

@@ -6,7 +6,7 @@
 
 (def p {:boxes (sorted-map :b1 {:text "knob 0 1 0.25" :x 10 :y 10}
                            :b2 {:text "metro 250" :x 100 :y 10 :present [0 0]}
-                           :b3 {:text "freqt" :x 10 :y 100 :data {:strokes {:t1 {:pts [[0 220] [1 440]]}}}})
+                           :b3 {:text "canvas hz" :x 10 :y 100 :data {:strokes {:t1 {:pts [[0 220] [1 440]]}}}})
         :lines [[:b1 0 :b2 0] [:b2 0 :b3 0]]})
 
 (t/run! "release"
@@ -16,7 +16,7 @@
           (rel/patch-diff {:boxes {} :lines []} p)
           [[:box :b1 "knob 0 1 0.25" 10 10]
            [:box :b2 "metro 250" 100 10] [:present :b2 0 0]
-           [:box :b3 "freqt" 10 100] [:data :b3 {:strokes {:t1 {:pts [[0 220] [1 440]]}}}]
+           [:box :b3 "canvas hz" 10 100] [:data :b3 {:strokes {:t1 {:pts [[0 220] [1 440]]}}}]
            [:connect :b1 0 :b2 0] [:connect :b2 0 :b3 0]])
     (let [q (-> p (assoc-in [:boxes :b1 :text] "knob 0 1 0.75")
                 (assoc-in [:boxes :b2 :x] 140)

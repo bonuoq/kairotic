@@ -157,7 +157,7 @@
         n))))
 
 (defn box-size
-  "The size a canvas, freqt, score or html box is drawn at: the one being dragged at its corner, its own
+  "The size a canvas, score or html box is drawn at: the one being dragged at its corner, its own
    (:size, issue #40), or the default. For a score only the width counts: its height follows the notation; a
    continuum's default height grows with its staves."
   [id b]
@@ -684,7 +684,7 @@
                          ;; what it gave last, under its code, as natto shows the value of a pane
                          (str "<text class=\"value\" x=\"" (+ x 8) "\" y=\"" (+ y (:y-val (code-geom b))) "\">→ "
                               (esc (value-gist v)) "</text>"))
-                  ("reader" "canvas" "freqt") nil
+                  ("reader" "canvas") nil
                   (when (own-view? b) (ctl-overlay id b x y)))
                 (when (panel-layout b) (panel-overlay id b x y)))])
         ;; reading cursors are drawn over everything: they belong to the canvas they read, not to the reader
@@ -693,7 +693,7 @@
                   "reader" (when on
                              (when-let [[_ {:keys [t from axis pt]}] (last-shown id)]
                                (when-let [from (and from (number? t) (local-id from))] (cursor-at p from t "cur" true (or axis :x) pt))))
-                  ("canvas" "freqt" "score" "roll") (when on
+                  ("canvas" "score" "roll") (when on
                                        (when-let [[at {:keys [t]}] (last-shown id)]
                                          (when (and (number? t) (< (- (eng/now) at) 2)) (cursor-at p id t "cur2" false))))
                   nil))]

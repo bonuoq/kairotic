@@ -22,17 +22,13 @@ o con un texto nuevo. Mover un knob, cuyo valor queda en su texto, no envía nad
 bang lo vuelve a enviar; `tree manual` solo envía con un bang (para el directo, cuando preparas un
 cambio y lo lanzas tú).
 
-## Vistas que devuelven sus ediciones
+## Dónde se edita un árbol
 
-Un `freqt` mostrado como partitura que muestra un árbol tiene una tercera salida, **ediciones**: cuando cambias una nota en él
-(clic, y luego ↑ ↓ + − ← → Supr), envía `[:edit [[:attrs [0 1 2] {…}] …]]`. Conectado de vuelta a la caja
-tree —una **línea discontinua**, que se dibuja sola cuando conectas con el ratón un tree a un freqt mostrado como partitura— las
-ediciones cambian el árbol (como `tree-edit!`, un evento de la historia), y el árbol, cambiado, vuelve a la
-partitura. Nada se acopla por detrás del patch: el bucle es una línea que se ve, en el patch y en el
-código. Una caja tree también puede mostrarse como partitura (⇄ en su cabecera, `(view :bN :score)`): entonces
-sus notas la editan directamente, sin cable. El bucle con cable es para una partitura que muestra el árbol
-después de cajas `mt`.
-O como un **continuo** (`(view :bN :continuum)`, `(continuum! :bN :dissolve)`): entre un piano roll y una
+Un árbol se edita en su propia caja, en su **continuo** (clic en una nota, y luego ↑ ↓ + − ← → Supr), cada cambio un
+evento de la historia. Las cajas `score` y `roll` conectadas a él son cámaras: lo muestran y no cambian nada, así que
+puede haber tantas como se quiera. Un árbol que vuelve de cajas `mt` o de un `fn` a una caja tree se muestra en ella
+en fantasma hasta que ✓ lo guarda: el bucle es una línea que se ve, en el patch y en el código.
+El **continuo** (`(continuum! :bN :dissolve)`) está entre un piano roll y una
 partitura, cada eje con su propia resolución, cambiando a lo largo de la pieza — el tiempo, de donde sonó cada nota a
 donde está escrita; la altura, de su frecuencia exacta a la tecla más cercana y a su línea o espacio del pentagrama; el
 signo, de un trazo tan grueso como fuerte suena a una cabeza con una línea y a su figura escrita. Las resoluciones se

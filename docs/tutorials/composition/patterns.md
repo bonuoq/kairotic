@@ -125,31 +125,31 @@ Para el metro (`0`) y haz clic en el bang sobre el ramp: ocho beats en cuatro se
 
 ## Drawing it | Dibujarlo
 @en
-`render 0 8` works out at once what a player would play from beat 0 to beat 8, and sends it to a `freqt` as a musical tree: you **see** the pattern. Each note is as thick as its `:amp`; a `:pan` would shade it from one edge to the other.
+`render 0 8` works out at once what a player would play from beat 0 to beat 8, and sends it to a `canvas hz` as a musical tree: you **see** the pattern. Each note is as thick as its `:amp`; a `:pan` would shade it from one edge to the other.
 
-The drawing follows the pbind while you edit it. To keep it, write `(keep! :b14)` in the REPL: it is written into the freqt as one event of the history, with its **recipe** beside it (the pbind, the seed, the render), so `(remake! :b14)` can make it again after you edit it by hand.
+The drawing follows the pbind while you edit it. To keep it, write `(keep! :b14)` in the REPL: it is written into the canvas hz as one event of the history, with its **recipe** beside it (the pbind, the seed, the render), so `(remake! :b14)` can make it again after you edit it by hand.
 @es
-`render 0 8` calcula de una vez lo que un player tocaría del beat 0 al 8, y lo envía a un `freqt` como árbol musical: **ves** el pattern. Cada nota es tan gruesa como su `:amp`; un `:pan` la sombrearía de un borde al otro.
+`render 0 8` calcula de una vez lo que un player tocaría del beat 0 al 8, y lo envía a un `canvas hz` como árbol musical: **ves** el pattern. Cada nota es tan gruesa como su `:amp`; un `:pan` la sombrearía de un borde al otro.
 
-El dibujo sigue al pbind mientras lo editas. Para guardarlo, escribe `(keep! :b14)` en la REPL: se escribe en el freqt como un evento de la historia, con su **receta** al lado (el pbind, la semilla, el render), así que `(remake! :b14)` puede rehacerlo después de que lo edites a mano.
+El dibujo sigue al pbind mientras lo editas. Para guardarlo, escribe `(keep! :b14)` en la REPL: se escribe en el canvas hz como un evento de la historia, con su **receta** al lado (el pbind, la semilla, el render), así que `(remake! :b14)` puede rehacerlo después de que lo edites a mano.
 @try.en
 Change the seed of the pbind: the drawing changes with it. Then `(keep! :b14)`.
 @try.es
 Cambia la semilla del pbind: el dibujo cambia con ella. Luego `(keep! :b14)`.
 ```kairotic
 (box :b13 "render 0 8" 560 40)
-(box :b14 "freqt" 560 100)
+(box :b14 "canvas hz" 560 100)
 (connect :b1 0 :b13 0)
 (connect :b13 0 :b14 0)
 ```
 
 ## Time maps | Mapas temporales
 @en
-A `canvas` on the right inlet of `render` is a **time map**: each stroke says which beat of the pattern (up, y) is at each beat of the drawing (across, x). The diagonal is the pattern as it is. Here, the first stroke goes up for 8 beats (the pattern), comes down for 4 (**backwards**, each note from its end) and stays flat (the note it is in, **held**). The second stroke starts later and climbs more slowly: a **canon by augmentation**, in the same freqt.
+A `canvas` on the right inlet of `render` is a **time map**: each stroke says which beat of the pattern (up, y) is at each beat of the drawing (across, x). The diagonal is the pattern as it is. Here, the first stroke goes up for 8 beats (the pattern), comes down for 4 (**backwards**, each note from its end) and stays flat (the note it is in, **held**). The second stroke starts later and climbs more slowly: a **canon by augmentation**, in the same canvas hz.
 
 A steeper line is faster, a curve is an accelerando, a vertical step is a cut.
 @es
-Un `canvas` en la entrada derecha de `render` es un **mapa temporal**: cada trazo dice qué beat del pattern (arriba, y) está en cada beat del dibujo (a lo ancho, x). La diagonal es el pattern tal cual. Aquí el primer trazo sube 8 beats (el pattern), baja 4 (**al revés**, cada nota desde su final) y se queda plano (la nota en la que está, **sostenida**). El segundo empieza más tarde y sube más despacio: un **canon por aumentación**, en el mismo freqt.
+Un `canvas` en la entrada derecha de `render` es un **mapa temporal**: cada trazo dice qué beat del pattern (arriba, y) está en cada beat del dibujo (a lo ancho, x). La diagonal es el pattern tal cual. Aquí el primer trazo sube 8 beats (el pattern), baja 4 (**al revés**, cada nota desde su final) y se queda plano (la nota en la que está, **sostenida**). El segundo empieza más tarde y sube más despacio: un **canon por aumentación**, en el mismo canvas hz.
 
 Una línea más inclinada es más rápida, una curva es un accelerando, un escalón vertical es un corte.
 @try.en
@@ -169,9 +169,9 @@ Haz clic en el bang junto al render para dibujarlo otra vez. Redibuja el canvas 
 
 ## As a score | Como partitura
 @en
-A freqt is only a drawing. To **read the pattern as a score**, wire `render` into a `score` box too: a camera on the tree it sends. The notes are quantized into real measures, with voices where the layers overlap, so a pattern and its time map become notation that someone can play.
+A canvas hz is only a drawing. To **read the pattern as a score**, wire `render` into a `score` box too: a camera on the tree it sends. The notes are quantized into real measures, with voices where the layers overlap, so a pattern and its time map become notation that someone can play.
 @es
-Un freqt es solo un dibujo. Para **leer el pattern como partitura**, conecta `render` también a una caja `score`: una cámara sobre el árbol que envía. Las notas se cuantizan en compases reales, con voces donde las capas se superponen, así que un pattern y su mapa temporal se vuelven notación que alguien puede tocar.
+Un canvas hz es solo un dibujo. Para **leer el pattern como partitura**, conecta `render` también a una caja `score`: una cámara sobre el árbol que envía. Las notas se cuantizan en compases reales, con voces donde las capas se superponen, así que un pattern y su mapa temporal se vuelven notación que alguien puede tocar.
 @try.en
 Change the time map: the drawing and the score follow it.
 @try.es

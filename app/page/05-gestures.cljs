@@ -457,7 +457,7 @@
         tid (when m (keyword (nth m 2)))
         c (get @score-cache id)
         piece (when (and gn (:from c)) (first (filter (fn [pc] (= (:id pc) (.-id gn))) (:pieces c))))
-        ;; a note or rest of a freqt's own strokes, quantized: alt-click divides its beat another way
+        ;; a note or rest of a canvas hz's own strokes, quantized: alt-click divides its beat another way
         qpiece (when (and gn (.-altKey e) (not (:from c)) (not (live-tree id)) (not (kept-tree b)))
                  (first (filter (fn [pc] (= (:id pc) (.-id gn))) (:pieces c))))]
     (cond
@@ -743,7 +743,7 @@
 (defn locked? "In presentation: the paper is for playing." [] (boolean @pres-mode))
 
 ;; ⌘/Ctrl held at the last press: in presentation, only ⌘+drag moves a box (a plain drag plays it, or
-;; does nothing), so that a freqt, a canvas or a knob is not moved by its header or its grip by mistake
+;; does nothing), so that a canvas hz, a canvas or a knob is not moved by its header or its grip by mistake
 (defonce mod-press (atom false))
 
 (defn pick-box!
@@ -776,7 +776,7 @@
 
 (defn shift-pick
   "The box a ⇧+click adds to (or takes out of) the selection; nil where ⇧ already means something else
-   (on the drawing area of a canvas or a freqt it draws a straight stroke; on the body of a box with a
+   (on the drawing area of a canvas it draws a straight stroke; on the body of a box with a
    :gesture it is part of the gesture, fine control or a chord: there the grip selects)."
   [e]
   (when (and (.-shiftKey e) (not (closest e ".port")) (not (locked?)))
@@ -995,7 +995,7 @@
 
 (defn mod-content?
   "Is the press on something ⌘/Ctrl acts on inside a box (so ⌘+click there is not the inspector)?
-   A stroke, the paper of a canvas or freqt, a note or rest of a score."
+   A stroke, the paper of a canvas, a note or rest of a score."
   [e]
   (let [t (.-target e)]
     (boolean (or (.closest t ".stroke-hit")
@@ -1096,7 +1096,7 @@
               (swap! ui assoc :wire {:from (first out) :out (second out) :x x :y y :ask mod? :futures fut?})
               (when fut? (offer-futures-of! (first out) (second out)))))
 
-        ;; the corner of a canvas, freqt or score: drag to resize it (issue #40)
+        ;; the corner of a canvas or score: drag to resize it (issue #40)
         (closest e ".resize-corner")
         (let [[id b] (el-box (closest e ".resize-corner"))]
           (when b

@@ -87,7 +87,7 @@
    :help {:inlets ["the Hz of the notes sounding (a list), [:gain amp], an event map, or :clear (or :stop)" "the voice ids of the Hz that follow"]
           :outlets []
           :example "(box :b1 \"keyboard\" 40 30)\n(box :b2 \"midiout mpe\" 40 120)\n(connect :b1 0 :b2 0)\n(connect :b1 1 :b2 1)"
-          :try "Press ▶ and play the keyboard: the notes go to the first MIDI output of the page. With an MPE synthesizer, a freqt read by a reader~ glides there without steps."
+          :try "Press ▶ and play the keyboard: the notes go to the first MIDI output of the page. With an MPE synthesizer, a canvas hz read by a reader~ glides there without steps."
           :see ["midiin" "synth~" "player" "oscout"]}
 
    ;; ── logic ──
