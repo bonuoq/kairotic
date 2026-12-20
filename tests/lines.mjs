@@ -280,7 +280,8 @@ export async function lines(page, check) {
   check("a click on the @name of a tree @name enters its line", (await until(page, "(go-line)", '"motif"')) === '"motif"');
   await cljs(page, '(go-line "at rule")');
 
-  // faust~ @name: the same rule; its ports are those of the faust~ it holds, so they follow its code
+  // lab~ @name: a signal-processing sub-patch with a line of its own; a faust~ rewritten so goes inside it, between
+  // ports made from its code, which are the inlet and outlet boxes of the line, as tree @'s
   const mono = 'import("stdfaust.lib");\nprocess = _ * hslider("g", 0.5, 0, 1, 0.01);';
   const stereo = 'import("stdfaust.lib");\nprocess = _ * hslider("g", 0.5, 0, 1, 0.01) <: _, _;';
   await cljs(page, '(box :b7 "faust~" 40 400)');
@@ -288,22 +289,28 @@ export async function lines(page, check) {
   await until(page, `(:status (cbox/compiled "faust" ${JSON.stringify(mono)}))`, ":ok", 60000);
   await cljs(page, '(box :b8 "gain~ 0.5" 40 500)');
   await cljs(page, "(connect :b7 0 :b8 0)");
-  await cljs(page, '(text! :b7 "faust~ @synth")');
-  check("faust~ @name makes a line of its own, with one faust~ holding the box's code",
-    (await cljs(page, '(let [lid (line-by-name "synth") p (line-patch-at lid (nodes-front (line-nodes lid)))] [(map :text (vals (:boxes p))) (= (get-in p [:boxes :b1 :data :source]) ' + JSON.stringify(mono) + ')])')) === '[("faust~") true]');
-  check("... its ports are that faust~'s (no inlet or outlet boxes), and its wire stays",
-    (await cljs(page, "(let [b (get-in (current) [:boxes :b7])] [(io b) (line-ref? b) (boolean (some #{[:b7 0 :b8 0]} (:lines (current))))])")) === "[[1 1] true true]");
-  check("... in the engine, its ports are the faust~'s own",
-    (await cljs(page, "(let [p (eng/flatten-patch (current))] (boolean (some (fn [[a o b i]] (and (= (name a) \"b7.b1\") (= o 0) (= b :b8) (= i 0))) (:lines p))))")) === "true");
+  await cljs(page, '(text! :b7 "lab~ @synth")');
+  const synthPatch = '(let [lid (line-by-name "synth")] (line-patch-at lid (nodes-front (line-nodes lid))))';
+  check("a faust~ rewritten as lab~ @name goes into a line of its own, with its code, between an inlet~ for its input, an inlet for messages and an outlet~ for its output",
+    (await cljs(page, `(let [p ${synthPatch}] [(sort (map :text (vals (:boxes p)))) (= (get-in p [:boxes :b1 :data :source]) ${JSON.stringify(mono)})])`)) === '[("faust~" "inlet" "inlet~" "outlet~") true]');
+  check("... wired to it: audio and messages to its inlet, its output to the outlet~",
+    (await cljs(page, `(set (:lines ${synthPatch}))`)) === "#{[:b2 0 :b1 0] [:b3 0 :b1 0] [:b1 0 :b4 0]}");
+  check("... the box's ports are those boxes (audio first, then messages), and its wire stays",
+    (await cljs(page, "(let [b (get-in (current) [:boxes :b7])] [(io b) (line-ref? b) (contains? b :data) (boolean (some #{[:b7 0 :b8 0]} (:lines (current))))])")) === "[[2 1] true false true]");
   await cljs(page, "(enter-line :b7)");
-  check("entering it opens its faust~'s editor, the patch of elements beside the code",
-    (await until(page, "[(go-line) (:id @code-win)]", '["synth" :b1]')) === '["synth" :b1]');
-  await cljs(page, "(close-code-win!)");
+  check("entering it shows its line", (await until(page, "[(go-line) (some? @code-win)]", '["synth" false]')) === '["synth" false]');
   await cljs(page, `(code :b1 ${JSON.stringify(stereo)})`);
-  await until(page, `(:status (cbox/compiled "faust" ${JSON.stringify(stereo)}))`, ":ok", 60000);
+  await cljs(page, '(box :b9 "outlet~" 130 300)');
+  await cljs(page, "(connect :b1 1 :b9 0)");
   await cljs(page, "(back-line)");
   await until(page, "(go-line)", '"at rule"');
-  check("... and code with two outputs gives the box two outlets", (await until(page, "(io (get-in (current) [:boxes :b7]))", "[1 2]")) === "[1 2]");
+  check("... afterwards its ports are boxes like any others: an outlet~ added inside is a second outlet", (await until(page, "(io (get-in (current) [:boxes :b7]))", "[2 2]")) === "[2 2]");
+  await cljs(page, '(box :b10 "lab~ @fresh-lab" 300 400)');
+  check("a new lab~ @name begins with an inlet~ wired to an outlet~, and an inlet for messages",
+    (await cljs(page, '(let [lid (line-by-name "fresh-lab") p (line-patch-at lid (nodes-front (line-nodes lid)))] [(sort (map :text (vals (:boxes p)))) (:lines p) (io (get-in (current) [:boxes :b10]))])')) === '[("inlet" "inlet~" "outlet~") [[:b2 0 :b4 0]] [2 1]]');
+  check("faust~ is a component without a line of its own: faust~ @x is not a line, lab~ @x is",
+    (await cljs(page, '[(comp/at-ref "faust~ @x") (comp/at-ref "lab~ @x")]')) === '[nil "x"]');
+  check("a bare lab~ written in the field gets a line of its own, @lab1…", /^"lab~ @lab\d+"$/.test(await cljs(page, '(auto-ref-text "lab~")')));
 
   // everything that holds a patch is a named line: `patch` written in the field gets one (@p1…), a duplicate a copy
   await cljs(page, "(open-editor! {:x 400 :y 300})");

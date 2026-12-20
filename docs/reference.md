@@ -909,9 +909,9 @@ See also: `necklace`, `tree`, `mt`
 
 ### faust~
 
-`faust~ · faust~ @name`
+`faust~`
 
-Faust code box: compiled in the page and played as an AudioWorklet. Its audio ports are those of process; the left inlet also accepts parameters ([:freq 440], a list of Hz with gate). With declare options "[nvoices:8]" it is polyphonic: Hz on the left and voice ids on the right, as synth~ (a keyboard, a reader, mt play), and an effect = …; for all of them. faust~ @name puts it in a line of its own (made if the work has none, with one faust~; a faust~ box rewritten so takes its code and its history there): a click on its @name enters it and opens that faust~'s editor, its patch of elements beside its code. Its ports are that faust~'s, so they follow its code; outside, the box shows only what is presented inside.
+Faust code box: compiled in the page and played as an AudioWorklet. Its audio ports are those of process; the left inlet also accepts parameters ([:freq 440], a list of Hz with gate). With declare options "[nvoices:8]" it is polyphonic: Hz on the left and voice ids on the right, as synth~ (a keyboard, a reader, mt play), and an effect = …; for all of them. A faust~ box rewritten as lab~ @name goes into that line, with its code and its history.
 
 **Inlets** 
 
@@ -1543,6 +1543,16 @@ Rotary knob: drag it up or down (⇧ for fine control). Sends its value between 
 ```
 
 See also: `scale`, `number`, `faust~`
+
+### lab~
+
+`lab~ @name`
+
+A signal-processing sub-patch with a line of its own, written lab~ @name (#117, #650): a piece of sound worked on and refined apart from the work, as a tree is a piece of musical data. Inside go faust~, osc~, gendy~, ring~, analysers, controls and other lab~ @; its inlet~, inlet and outlet~ boxes are its ports, and outside it shows only what is presented inside. A click on its @name enters it. A new one begins with an inlet~, an inlet for messages and an outlet~; a faust~ box rewritten as lab~ @name goes inside it, with its code and history, between ports made from its code.
+
+**Inlets** 1
+
+**Outlets** 1
 
 ### loadbang
 
