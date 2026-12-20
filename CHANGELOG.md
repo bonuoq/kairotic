@@ -7,6 +7,13 @@
   click that does not move still puts the writing cursor); ⌘0 / Ctrl+0 shows the last one zoomed whole again. The
   window is yours alone: it is not written in the tree or in the history. Notes, cursor and bar lines outside it are
   cut at its edges, clear of the clef.
+- **Time threads: which lines a timeline governs (#172, #650).** A dashed thread goes from each `timeline` box to
+  every line box it holds as a track; it takes no inlet. Drag from the timeline's ◷ handle to a line box to make it
+  a track (`(add-track! :b5 :b1)`, its newest point from step 0), click a thread and press Delete to take it away
+  (`(remove-track! :b5 :b1)`, a new `:untrack` event of its data); a line held by two timelines shows ⚠.
+  **Changed:** a timeline keeps its tracks by the name of their line (`{:tracks {"@bass" […]}}`), not by box id, so
+  every box that uses that line follows it, and any box with @ (`patch @`, `lab~ @`…) can be a track; its left
+  outlet says `{"@bass" point …}`. A timeline kept by box ids is renamed by their lines with its next change.
 - **Writing new notes in a tree's continuum (#650).** A click on the paper of a continuum, between its notes, puts a
   cursor there, on that staff and drawn where the note will begin; a…g writes a note of that name (the nearest one to
   where the click was) with the length of the note before it, and the notes after it come later (a measured voice is

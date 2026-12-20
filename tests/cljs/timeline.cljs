@@ -27,6 +27,12 @@
     (t/eq "the events of its data: :key, :unkey, :length"
           [(count (get-in (tl/step d [:key :b2 6 ["f1" 3]]) [:tracks :b2])) (count (get-in (tl/step d [:unkey :b2 2]) [:tracks :b2] [])) (:length (tl/step d [:length 32]))]
           [2 0 32])
+    (t/eq "a track named by its line, beside one of an older timeline named by its box"
+          (vec (keys (:tracks (tl/sane {:tracks {"@bass" [[0 nil]] :b1 [[0 nil]] "bass" [[0 nil]]}})))) [:b1 "@bass"])
+    (t/eq "an older timeline renamed by its lines: tracks of one line put together, a box with none dropped"
+          (tl/by-line {:tracks {:b1 [[0 nil]] :b2 [[4 ["s1" 2]]] :b3 [[1 nil]]}} {:b1 "@bass" :b2 "@bass"})
+          {:length 16 :tracks {"@bass" [[0 nil] [4 ["s1" 2]]]}})
+    (t/eq "a track taken away, all its keys with it" (contains? (:tracks (tl/step d [:untrack :b1])) :b1) false)
     (t/eq "every time a key changes something" (tl/key-times d) [0 2 4 8])
 
     ;; playing: at 120 bpm a step is half a second

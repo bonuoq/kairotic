@@ -621,21 +621,28 @@ open).
 - A link (Share/Export) or a release carries **one line**: every `patch @name` in it becomes an embedded patch
   holding its line as it plays there — at each keyframe of a release, as the snapshot kept it.
 
-**Lines as tracks: the timeline box.** A patch whose `patch @name` boxes are tracks can sequence them: a
-`timeline` box beside them keeps, for each track, **keys** — from that step on, the line plays from that point of
-its history (Study 86, discussion #172).
+**Lines as tracks: the timeline box.** A patch can sequence the lines its boxes with @ use (`patch @name`,
+`lab~ @name`…): a `timeline` box beside them keeps, for each of those lines, a track of **keys** — from that step
+on, the line plays from that point of its history (Study 86, discussion #172). A track is kept by the line's name
+(`"@bass"`), so every box that uses that line follows it; a timeline kept with tracks by box id is renamed by
+their lines with its next change.
 
-- `(key! :b5 :b1 4 ["s1" 7])` sets a key of timeline `:b5`: from step 4, track `:b1` plays its line from point
+- `(key! :b5 :b1 4 ["s1" 7])` sets a key of timeline `:b5`: from step 4, the line box `:b1` uses (or `"@bass"`) plays from point
   `["s1" 7]` (`nil`: its newest point); `(unkey! :b5 :b1 4)` removes it. Each is one event, and the keys are the
   box's data, so they travel with the patch.
 - `:play`, `:stop` (it holds where it is) and `:reset` on its left inlet; a number goes to that step, and so does a
   number on its right inlet (a knob or a ramp scrubs it). `timeline 90` counts steps at 90 bpm, `timeline 120 loop`
   turns at its end; `[:loop 4 8]`, `[:rate 2]`, and a transport's `[:sync t0 bpm]` puts it on the room's beat.
-- Out: on the left, where the tracks stand when that changes (`{:b1 ["s1" 7] …}`); on the right, the step, and a
+- Out: on the left, where the tracks stand when that changes (`{"@bass" ["s1" 7] …}`); on the right, the step, and a
   bang at the end or at each turn of a loop.
 - Playing writes nothing: the lines are moved outside the history, as Perform holds the lines it follows, and
   their boxes show ▸ and the moment. `:keep` writes where they stand as their pins (`(pin-refs {…})`), one event;
   `:release` and ■ give them back to their pins or their newest point.
+- **Time threads** show which lines a timeline governs: a dashed thread from the timeline to each of its tracks.
+  They take no inlet (what a line box's inlets receive goes into the line). Drag from the timeline's ◷ handle to
+  a line box to make it a track (it plays its newest point until keys say otherwise; `(add-track! :b5 :b1)`); click a
+  thread and press Delete to take the track away (`(remove-track! :b5 :b1)`). A line held by two timelines shows ⚠ on
+  its threads.
 
 ### Compose and Perform
 

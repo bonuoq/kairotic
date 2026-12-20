@@ -3556,7 +3556,7 @@ See also: `reader`, `adsr~`
 
 `timeline [bpm] [loop]`
 
-A host patch as a sequencer of lines: each `patch @name` box beside it is a track, and the timeline keeps, for each one, keys [time point] — from that step on, the line plays from that point of its history. Playing writes nothing; :keep writes where the lines stand as their pins.
+A host patch as a sequencer of lines: each line its line boxes use (patch @name…) can be a track, named by its line ("@name"), and the timeline keeps, for each one, keys [time point] — from that step on, the line plays from that point of its history. Playing writes nothing; :keep writes where the lines stand as their pins.
 
 **Inlets** 
 
@@ -3565,13 +3565,14 @@ A host patch as a sequencer of lines: each `patch @name` box beside it is a trac
 
 **Outlets** 
 
-0. where the tracks stand, when that changes: {:b1 ["s1" 7] :b2 :front}
+0. where the tracks stand, when that changes: {"@bass" ["s1" 7] "@osc" :front}
 1. the step, as it goes; a bang at the end, and at each turn of a loop
 
 **Messages and gestures**
 
-- `(key! :b5 :b1 4 ["s1" 7])`: from step 4, track :b1 (a patch @name box beside the timeline) plays its line from that point of its history (nil: its newest point); one event
+- `(key! :b5 :b1 4 ["s1" 7])`: from step 4, the line box :b1 uses (any box with @: patch @name, lab~ @name…; or "@name" itself) plays from that point of its history (nil: its newest point); one event. The track is kept by the line's name, so every box that uses that line follows
 - `(unkey! :b5 :b1 4)`: removes that key
+- `(add-track! :b5 :b1) · (remove-track! :b5 :b1)`: makes the line of box :b1 (any box with @) a track (its newest point from step 0), or takes it away with its keys; one event. A dashed thread goes from the timeline to each line it governs: drag from its ◷ handle to a line box to add one, select a thread and press Delete to take it away
 - `:keep`: writes where the lines stand as the pins of their boxes, one event: (pin-refs {:b1 ["s1" 7] …})
 - `:release · ■`: the lines go back to their pins, or to their newest point
 - `timeline 90 loop`: steps at 90 bpm, turning at the end (16 steps unless its data says :length)
@@ -3710,7 +3711,7 @@ See also: `pulse`, `player`, `follow`, `phase`
 
 `tree`
 
-A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} "c4/1 e4 g4/2"]]), seen as its continuum (each voice on the staves of its lens; click a note, then the keys of a score, to edit it; (continuum! :bN :dissolve), discussion #217), its text in the code window ({ } in its header) — one box (discussion #92, #650); a `score` or a `roll` box wired from it shows it engraved or as a piano roll. It sends its tree, expanded, whenever it changes (and again on a bang); `tree manual` only on a bang. To compose it with the boxes around it, apart from the work, rewrite it as `grove @name`: the tree goes into that sub-patch with its history. Its second outlet is its notes as a buffer, for a reader~. On its inlet it takes edits [:edit [[:attrs path {…}] …]], which change it, and whole trees, shown as a ghost of it (its frame dashed) and written only when kept (✓ keep in its header, (keep! :bN); ✕ or (discard! :bN) forgets it), with what made them as their why; it takes [:take {…}] (from a follow box: where a performance played each note), kept only for you, or [:take {…} :work] in the tree. [:lens :closed] (or :open, :grand, :ottava, [:closed {…}]) chooses the lens its continuum and its MEI are written through (discussion #380), as (lens :bN …) does.
+A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} "c4/1 e4 g4/2"]]), seen as its continuum (each voice on the staves of its lens; click a note, then the keys of a score, to edit it; click the paper for a cursor, where a…g writes a new note, + − change its length; (continuum! :bN :dissolve), discussion #217), its text in the code window ({ } in its header) — one box (discussion #92, #650); a `score` or a `roll` box wired from it shows it engraved or as a piano roll. It sends its tree, expanded, whenever it changes (and again on a bang); `tree manual` only on a bang. To compose it with the boxes around it, apart from the work, rewrite it as `grove @name`: the tree goes into that sub-patch with its history. Its second outlet is its notes as a buffer, for a reader~. On its inlet it takes edits [:edit [[:attrs path {…}] …]], which change it, and whole trees, shown as a ghost of it (its frame dashed) and written only when kept (✓ keep in its header, (keep! :bN); ✕ or (discard! :bN) forgets it), with what made them as their why; it takes [:take {…}] (from a follow box: where a performance played each note), kept only for you, or [:take {…} :work] in the tree. [:lens :closed] (or :open, :grand, :ottava, [:closed {…}]) chooses the lens its continuum and its MEI are written through (discussion #380), as (lens :bN …) does.
 
 **Inlets** 
 
