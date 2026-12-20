@@ -63,7 +63,7 @@ links you share carry it. See [Kairotic Pages](pages.md).
 - **Boxes over one another**: a box's real size is only known once it is drawn (a `faust~` grows with its
   sliders, a score with its notation). `(overlaps)` lists the boxes that cover each other, and `(tidy)` moves
   boxes down until none does, in their columns, as one event.
-- **Probes on wires**: ⌥/Alt+click a wire (or `(probe :b1 0 :b2 0)`) and it shows, at its middle, the last
+- **Probes on wires**: ⌘/Ctrl+click a wire (or `(probe :b1 0 :b2 0)`) and it shows, at its middle, the last
   value that went along it, flashing when one passes, and how many a second when they come often. Again takes it
   away; `(unprobe-all!)` takes them all. Probes are only for this tab: they are not part of the work, its history
   or its code. Wires out of a sub-patch box, and signal wires, show nothing yet.
@@ -764,10 +764,10 @@ presentation, drawn from what it shows (not scaled), while the box keeps its pla
 
 ## 8. Presentation
 
-**Present** shows only the boxes you put in the presentation — `(present :b4 x y)`, or ⌥+drag them in
+**Present** shows only the boxes you put in the presentation — `(present :b4 x y)`, or ⌘/Ctrl+drag them in
 presentation mode — as a performer's panel. **Edit** goes back.
 In presentation the paper is for playing: a double-click creates no box and nothing is selected with
-the mouse. A plain drag plays a box (or does nothing): to move a presented box, drag it with ⌥/Alt
+the mouse. A plain drag plays a box (or does nothing): to move a presented box, drag it with ⌘/Ctrl
 held, so a freqt, a canvas or a knob is not moved by its header or its grip by mistake.
 
 If boxes are selected when you press **Present** and some of them are not in the presentation yet, it

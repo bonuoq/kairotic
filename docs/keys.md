@@ -31,7 +31,19 @@ How to edit, select, play and draw in the patch. (It used to be the line under t
 
 ## Canvas
 
-- **Drag** draws a stroke; **⇧** a straight one, **⌥** freehand; a **click** sets a position.
+- **Drag** draws a stroke; **⇧** a straight one, **⌘/Ctrl** freehand; a **click** sets a position.
+- **⌘/Ctrl+drag a stroke** moves it out of the measures (in a measured tree, to its free voice).
+
+## Modifiers
+
+One rule for the modifier keys: **⌥/Alt shows alternatives** (numbers to drag, other divisions of a beat, other
+names of a note), **⌘/Ctrl is an order of yours** (open the inspector, a probe on a wire, a note that starts a bar,
+move a presented box), and **⇧ widens** what either does.
+
+- **⌘/Ctrl+click a wire** puts a probe on it (again takes it away).
+- **⌘/Ctrl+click a note** of a score: that note starts a bar. **⌥+click** divides its beat another way,
+  **⇧⌥+click** gives it another name.
+- In presentation, **⌘/Ctrl+drag** moves a presented box.
 
 ## The menu ☰
 

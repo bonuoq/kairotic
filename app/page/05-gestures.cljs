@@ -441,22 +441,24 @@
         tid (when m (keyword (nth m 2)))
         c (get @score-cache id)
         piece (when (and gn (:from c)) (first (filter (fn [pc] (= (:id pc) (.-id gn))) (:pieces c))))
-        ;; a note or rest of a freqt's own strokes, quantized: alt-click divides its beat another way
-        qpiece (when (and gn (.-altKey e) (not (:from c)) (not (live-tree id)) (not (kept-tree b)))
+        ;; a note or rest of a freqt's own strokes, quantized: ⌥+click divides its beat another way (alternatives),
+        ;; ⌘/Ctrl+click makes it start a bar (an order)
+        mod? (or (.-metaKey e) (.-ctrlKey e))
+        qpiece (when (and gn (or (.-altKey e) mod?) (not (:from c)) (not (live-tree id)) (not (kept-tree b)))
                  (first (filter (fn [pc] (= (:id pc) (.-id gn))) (:pieces c))))]
     (cond
       (and piece (:src piece))
       (select-tree-note! id piece (:from c))
-      ;; ⌥⌘-click (alt-ctrl-click): this note starts a bar (issue #106)
-      (and qpiece (or (.-metaKey e) (.-ctrlKey e)))
+      ;; ⌘/Ctrl+click: this note starts a bar (issue #106)
+      (and qpiece mod?)
       (do (downbeat! id (:t qpiece))
           (repl-print! "out" (esc (str "; " id " · the note at " (cv/fmt (:t qpiece)) " starts a bar ((downbeat! " id " nil) forgets it)"))))
       (and qpiece (.-shiftKey e) (:midi qpiece))
       (let [nm (enharmonic! id (:t qpiece) (:midi qpiece))]
-        (repl-print! "out" (esc (str "; " id " · the note at " (cv/fmt (:t qpiece)) " written " nm " (shift-alt-click again: another name)"))))
+        (repl-print! "out" (esc (str "; " id " · the note at " (cv/fmt (:t qpiece)) " written " nm " (⇧⌥+click again: another name)"))))
       qpiece
       (let [ch (division! id (:t qpiece))]
-        (repl-print! "out" (esc (str "; " id " · the beat at " (cv/fmt (:t qpiece)) " divided " (pr-str ch) " (alt-click again: another way; (division! " id " " (cv/fmt (:t qpiece)) " nil): the quantizer's)"))))
+        (repl-print! "out" (esc (str "; " id " · the beat at " (cv/fmt (:t qpiece)) " divided " (pr-str ch) " (⌥+click again: another way; (division! " id " " (cv/fmt (:t qpiece)) " nil): the quantizer's)"))))
       (and tid (get-in b [:data :strokes tid]))
       (swap! ui assoc :sel nil :nsel [id tid])
       :else
@@ -726,14 +728,14 @@
 
 (defn locked? "In presentation: the paper is for playing." [] (boolean @pres-mode))
 
-;; ⌥/Alt held at the last press: in presentation, only ⌥+drag moves a box (a plain drag plays it, or
+;; ⌘/Ctrl held at the last press: in presentation, only ⌘+drag moves a box (a plain drag plays it, or
 ;; does nothing), so that a freqt, a canvas or a knob is not moved by its header or its grip by mistake
-(defonce alt-press (atom false))
+(defonce mod-press (atom false))
 
 (defn pick-box!
   "A plain click on a box: if it is one of several selected, they all start moving; otherwise it alone is
    selected (its inspector closed) and starts moving. `extra` is merged into the ui state. In presentation
-   nothing is selected: in the editor ⌥+drag moves the box to a new place (a plain drag leaves it where it
+   nothing is selected: in the editor ⌘/Ctrl+drag moves the box to a new place (a plain drag leaves it where it
    is), in an embed it stays."
   ([id b x y] (pick-box! id b x y nil))
   ([id b x y extra]
@@ -741,7 +743,7 @@
      (cond
        (locked?)
        (swap! ui merge {:sel nil :insp nil :nsel nil
-                        :drag (when (and (not embed-mode) @alt-press)
+                        :drag (when (and (not embed-mode) @mod-press)
                                 {:id id :dx (- x (:x b)) :dy (- y (:y b)) :x (:x b) :y (:y b) :moved false})}
               extra)
        (and (> (count ids) 1) (contains? ids id))
@@ -977,11 +979,22 @@
 (.addEventListener svg "contextmenu"
   (fn [e] (when (and (.-ctrlKey e) (closest e ".box")) (.preventDefault e))))
 
+(defn mod-content?
+  "Is the press on something ⌘/Ctrl acts on inside a box (so ⌘+click there is not the inspector)?
+   A stroke, the paper of a canvas or freqt, a note or rest of a score."
+  [e]
+  (let [t (.-target e)]
+    (boolean (or (.closest t ".stroke-hit")
+                 (and (or (.closest t ".score-slot") (.closest t ".mus-body"))
+                      (or (.closest t "g.note") (.closest t "g.rest")))
+                 (when-let [mb (.closest t ".mus-body")]
+                   (let [[_ b] (el-box mb)] (and b (= :canvas (display-of b)))))))))
+
 (defonce corner-click (atom nil))   ; the last press on the corner of a box: {:id :t} (a double-click resets it)
 
 (.addEventListener svg "pointerdown"
   (fn [e]
-    (reset! alt-press (boolean (.-altKey e)))
+    (reset! mod-press (boolean (or (.-metaKey e) (.-ctrlKey e))))
     (let [[x y] (pt e) mod? (or (.-metaKey e) (.-ctrlKey e))
           ;; an outlet within reach of the pointer (not only right on it) starts a wire
           out (when-not (or (locked?) (:annot @ui)) (port-near (current) :out x y))]
@@ -1010,8 +1023,9 @@
                 (swap! ui assoc :sel nil :nsel nil :drag nil
                        :resize {:id id :x0 x :y0 y :w0 w :h0 h :w w :h h :moved false})))))
 
-        ;; ⌘/Ctrl+click anywhere on a box: select it and open its inspector
-        (and mod? (closest e ".box") (not (closest e ".port")) (not (locked?)))
+        ;; ⌘/Ctrl+click anywhere on a box: select it and open its inspector; not on what ⌘ itself acts on: a
+        ;; stroke (moved off the measure), the paper of a canvas (a free stroke), a note of a score (it starts a bar)
+        (and mod? (closest e ".box") (not (closest e ".port")) (not (locked?)) (not (mod-content? e)))
         (let [[id b] (el-box (closest e ".box"))]
           (when b
             (.preventDefault e)
@@ -1125,7 +1139,7 @@
           (when tr
             (.preventDefault e)
             (swap! ui assoc :sel nil :nsel [id tid]
-                   :ldrag {:kind :move :box id :tid tid :g (canvas-geom d id b) :d d :x0 x :y0 y :alt (.-altKey e)
+                   :ldrag {:kind :move :box id :tid tid :g (canvas-geom d id b) :d d :x0 x :y0 y :free (or (.-metaKey e) (.-ctrlKey e))
                            :pts0 (:pts tr) :pts (:pts tr) :dt 0 :dc 0 :moved false})))
 
         (closest e ".score-slot")
@@ -1139,7 +1153,7 @@
               :canvas (let [d (canvas-data b) g (canvas-geom d id b)
                              lx (- x (:x b)) ly (- y (:y b))
                              t0 (snap-t d (cv/x->t g lx)) f0 (snap-f d (cv/y->f g ly))
-                             mode (cond (.-altKey e) :free (.-shiftKey e) :line :else :note)]
+                             mode (cond (or (.-metaKey e) (.-ctrlKey e)) :free (.-shiftKey e) :line :else :note)]
                          (.preventDefault e)
                          (swap! ui assoc :sel nil :nsel nil
                                 :ldrag {:kind :draw :mode mode :box id :g g :d d :x0 x :y0 y :bx (:x b) :by (:y b)
@@ -1294,7 +1308,7 @@
                 (if generic? pts (sort-by first pts)))
           ps (cv/sane-pts-for d pts)]
       (when (and ps (or generic? (>= (- (first (peek ps)) (ffirst ps)) (* 0.99 min-dur))))
-        ;; drawn freehand (⌥): in a measured tree, the note goes to its free voice
+        ;; drawn freehand (⌘/Ctrl): in a measured tree, the note goes to its free voice
         (gesture! (if (= mode :free)
                     (str "(stroke " box " " (cv/next-id d) " " (pts-code ps) " true)")
                     (str "(stroke " box " " (pts-code ps) ")")))))))
@@ -1339,8 +1353,8 @@
           (if (= :move (:kind ldrag))
             (when (and (:moved ldrag) (or (not (zero? (:dt ldrag))) (not (zero? (:dc ldrag)))))
               (gesture! (str "(move-stroke " (:box ldrag) " " (:tid ldrag) " " (cv/fmt (:dt ldrag)) " " (cv/fmt (:dc ldrag))
-                             ;; ⌥: a note of a measured tree leaves its measures
-                             (when (:alt ldrag) " :free") ")")))
+                             ;; ⌘/Ctrl: a note of a measured tree leaves its measures
+                             (when (:free ldrag) " :free") ")")))
             (finish-drawing! ldrag)))
       (and drag (:moved drag))
       (do (swap! ui assoc :drag nil)

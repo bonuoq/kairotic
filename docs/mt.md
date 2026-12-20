@@ -206,7 +206,7 @@ branches like any edit of a tree.
 - **Measures**: a change of pitch alone is written in the note (in its melody string, if it is in one); a
   change of time re-quantizes the bars it touches, in their meter; an erased note leaves a rest as long.
   A note drawn in a measured tree goes into its bar (one voice: a note drawn on a held one joins it as a
-  chord). With **⌥** (dragging a note, or drawing freehand) a note leaves the measures for a free voice
+  chord). With **⌘/Ctrl** (dragging a note, or drawing freehand) a note leaves the measures for a free voice
   of the tree (`{:name "free"}`), which the score quantizes on its own staff.
 - **Its grid and tuning** are attributes of the tree's root: `(grid-x :bN 0.25 [4])` writes `:grid`,
   `(tuning :bN "19-tet")` writes `:tuning`. A tree is drawn in semitones (12-tet) unless it says otherwise
@@ -329,7 +329,7 @@ forgets it.
 ```
 
 **Where the bar starts.** The beat is found more often than the bar: the whole rhythm can come out shifted by a beat
-or two, a pickup misread. **⌥⌘-click a note** of the score (alt-ctrl-click) to say that it starts a bar: its time as
+or two, a pickup misread. **⌘/Ctrl+click a note** of the score to say that it starts a bar: its time as
 played is kept as `:downbeat` in `:quant`, one event of the history. Tracked, the beats are found again with that note
 on a downbeat (a kept map is found again too); in beats already, the bars move so that it starts one, and what comes
 before it is a pickup.

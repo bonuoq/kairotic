@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **⌘/Ctrl is an order, ⌥/Alt shows alternatives (#650).** Five gestures move from ⌥ to ⌘/Ctrl so that the
+  modifier keys follow one rule (⌥ alternatives, ⌘ an order of yours, ⇧ widens either): a probe on a wire is now
+  **⌘/Ctrl+click** on it; a presented box is moved, in presentation, with **⌘/Ctrl+drag**; on a canvas or a freqt
+  a stroke is drawn freehand with **⌘/Ctrl**, and a stroke dragged with **⌘/Ctrl** leaves the measures; on a score a
+  note starts a bar with **⌘/Ctrl+click** (it was ⌥⌘). Elsewhere on a box, ⌘/Ctrl+click still opens the inspector;
+  ⌥+click on a note (another division) and ⇧⌥+click (another name) stay. **Changed:** ⌥ no longer does these five.
+  The keys page gains a section on the modifiers.
 - **A ramp, a metro or a counter goes on when its text changes (#650).** Changing a number of a sounding box (⌥+drag,
   the field, the REPL, a ghost) no longer starts it again from nothing: a `ramp` on its way keeps where it is and goes
   on with its new length and ends, a `metro` keeps ticking at its new interval, a `counter` keeps its count with its

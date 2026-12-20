@@ -32,7 +32,19 @@ Cómo editar, seleccionar, tocar y dibujar en el patch. (Era la línea bajo la c
 
 ## Lienzo
 
-- **Arrastrar** dibuja un trazo; **⇧** recto, **⌥** a mano alzada; un **clic** fija una posición.
+- **Arrastrar** dibuja un trazo; **⇧** recto, **⌘/Ctrl** a mano alzada; un **clic** fija una posición.
+- **⌘/Ctrl+arrastrar un trazo** lo saca de los compases (en un árbol con compases, a su voz libre).
+
+## Teclas modificadoras
+
+Una regla para las teclas modificadoras: **⌥/Alt enseña alternativas** (números que arrastrar, otras divisiones de
+un pulso, otros nombres de una nota), **⌘/Ctrl es una orden tuya** (abrir el inspector, una sonda en una conexión,
+una nota que empieza compás, mover una caja presentada), y **⇧ amplía** lo que hace cualquiera de las dos.
+
+- **⌘/Ctrl+clic en una conexión** le pone una sonda (otra vez la quita).
+- **⌘/Ctrl+clic en una nota** de una partitura: esa nota empieza compás. **⌥+clic** divide su pulso de otra manera,
+  **⇧⌥+clic** le da otro nombre.
+- En presentación, **⌘/Ctrl+arrastrar** mueve una caja presentada.
 
 ## El menú ☰
 

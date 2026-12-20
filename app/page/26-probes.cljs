@@ -1,6 +1,6 @@
 ;; SPDX-License-Identifier: MPL-2.0
 ;; Kairotic · page · probes on wires (discussion #183)
-;; To see what travels along a wire, without wiring a print in: ⌥/Alt+click a wire puts a probe on it (again,
+;; To see what travels along a wire, without wiring a print in: ⌘/Ctrl+click a wire puts a probe on it (again,
 ;; takes it away), or (probe :b1 0 :b2 0). A probed wire is drawn dashed, and a label at its middle shows the last
 ;; value that went along it, flashing when one passes, with how many a second when they come often (12/s).
 ;; Probes are this tab's, as the selection is: they are not part of the work, its history or its code, and two
@@ -95,10 +95,10 @@
                  (reset! probe-frame true)
                  (js/requestAnimationFrame (fn [_] (reset! probe-frame false) (render-overlay!)))))))
 
-;; ⌥/Alt+click on a wire: a probe on it, or away
+;; ⌘/Ctrl+click on a wire: a probe on it, or away (an order of the user's, as ⌘ is everywhere)
 (.addEventListener svg "pointerdown"
   (fn [e]
-    (when (and (.-altKey e) (not (locked?)) (not (:annot @ui)))
+    (when (and (or (.-metaKey e) (.-ctrlKey e)) (not (locked?)) (not (:annot @ui)))
       (when-let [el (closest e ".wire-hit")]
         (let [idx (js/parseInt (.. el -dataset -line) 10)
               l (nth (:lines (scene-of (current))) idx nil)]

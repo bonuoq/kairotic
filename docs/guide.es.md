@@ -65,7 +65,7 @@ los enlaces que compartes lo llevan. Ver [Kairotic Pages](pages.es.md).
 - **Cajas unas encima de otras**: el tamaño real de una caja solo se sabe al dibujarla (un `faust~` crece con
   sus deslizadores, una partitura con su notación). `(overlaps)` lista las cajas que se tapan, y `(tidy)` baja
   cajas hasta que ninguna tape a otra, cada una en su columna, en un solo evento.
-- **Sondas en las conexiones**: ⌥/Alt+clic en una conexión (o `(probe :b1 0 :b2 0)`) y muestra, en su mitad, el
+- **Sondas en las conexiones**: ⌘/Ctrl+clic en una conexión (o `(probe :b1 0 :b2 0)`) y muestra, en su mitad, el
   último valor que pasó por ella, con un destello cuando pasa uno, y cuántos por segundo cuando llegan seguidos.
   Otra vez la quita; `(unprobe-all!)` las quita todas. Las sondas son solo de esta pestaña: no forman parte de la
   obra, ni de su historia ni de su código. Las conexiones que salen de una caja de sub-patch, y las de señal, aún
@@ -797,10 +797,10 @@ sitio. `(unproject :b9)`.
 ## 8. Presentación
 
 **Present** muestra solo las cajas que has puesto en la presentación —`(present :b4 x y)`, o
-arrastrándolas con ⌥ en modo presentación— como un panel para quien toca. **Edit** vuelve.
+arrastrándolas con ⌘/Ctrl en modo presentación— como un panel para quien toca. **Edit** vuelve.
 En presentación el papel es para tocar: un doble clic no crea cajas y no se selecciona nada con el
 ratón. Un arrastre normal toca la caja (o no hace nada): para mover una caja presentada, arrástrala
-con ⌥/Alt pulsada, así un freqt, un canvas o un knob no se mueven por error desde su cabecera o su asa.
+con ⌘/Ctrl pulsada, así un freqt, un canvas o un knob no se mueven por error desde su cabecera o su asa.
 
 Si hay cajas seleccionadas al pulsar **Present** y alguna aún no está en la presentación, primero
 pregunta: *Present the selection* las pone en ella donde están en el patch (un evento de la historia),
