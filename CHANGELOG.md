@@ -2,13 +2,17 @@
 
 ## Unreleased
 
+- **Kairotic on a phone (#650).** Up to 860 px wide, the patch takes the screen and one bottom sheet gathers the
+  tabs of the panel and of the dock (Code · Help · History · REPL, and Components, Room, Claude under ⋯), dragged to
+  three heights: folded, half, almost full. The patch's header puts Present, Perform, Learn and Annotate under ⋯; the
+  inspector opens as a bottom sheet and the code window full screen; the app keeps λ above the keyboard. The editor
+  now has a viewport for phones (it was drawn at desktop width and zoomed out); `?present` and `?embed` keep theirs.
 - **The app is one screen; History and REPL are tabs of a dock under the work (#650).** The page no longer scrolls:
   the patch and the panel on the right take the height of the window, and under them a dock has two tabs, History
   and REPL, folded or open (Ctrl/⌘+J, its ▾, or a click on the open tab; its bar dragged to a height). Folded, its
   bar sums up where the history is and the REPL's last answer. `(dock …)` from the REPL. What the History uses less
   (Follow the front, Simultaneity, Merge, Release, Forget) is under its ⋯, and the REPL's cheat sheet moved to the
-  Help (REPL, its commands written in λ with a click). Present and Perform fold the dock while they last. Narrow
-  screens keep scrolling until the bottom sheet for phones.
+  Help (REPL, its commands written in λ with a click). Present and Perform fold the dock while they last.
 - **Names in the code are links (#650).** In the Live view, the Code tab and the code window `{ }`, hovering a name
   shows its docstring (a command such as `box`, `to`, `keep!`) or the usage and doc of the box it names (`:osc-`,
   `"osc~"`, `map`); ⌘/Ctrl+click on it opens its help (a function of clojure.core without a box: its page on

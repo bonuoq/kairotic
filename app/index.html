@@ -1,5 +1,13 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 <title>Kairotic</title>
+<script>
+// a phone sees the editor at its own width (the bottom sheet below 860 px); a shared release or presentation
+// (?present, ?embed) keeps the width it was drawn for, zoomed to fit, as before
+if (!/[?&](present|embed)(=|&|$)/.test(location.search)) {
+  const m = document.createElement("meta"); m.name = "viewport"; m.content = "width=device-width, initial-scale=1, viewport-fit=cover";
+  document.head.appendChild(m);
+}
+</script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' role='img' aria-label='Kairotic'%3E%3Ctitle%3EKairotic%3C/title%3E%3Cstyle%3Eg{fill:none;stroke:%231b2430;stroke-linecap:round}.f,.t{fill:%231b2430}.t{stroke:none}.d{fill:%23b4472e}@media (prefers-color-scheme:dark){g{stroke:%23e3e8ee}.f,.t{fill:%23e3e8ee}.d{fill:%23e58a6f}}%3C/style%3E%3Cg%3E%3Cpath d='M24 10 C6 30 6 70 24 90' stroke-width='12'/%3E
 %3Cpath d='M76 10 C94 30 94 70 76 90' stroke-width='12'/%3E
 %3Cpath d='M40 22 V78' stroke-width='12'/%3E
@@ -87,11 +95,6 @@ header .status b.off { color: var(--kairos); }
 .side-hide { margin-left: auto; font: inherit; font-size: 13px; background: none; border: 0; color: var(--ink-soft); cursor: pointer; padding: 0 4px; }
 .side-hide:hover { color: var(--ink); }
 @media (max-width: 860px) {
-  /* on a narrow screen the page still scrolls, for now: the patch and the panel one under the other (the bottom
-     sheet for phones is the next step) */
-  .app { height: auto; min-height: 100%; overflow: visible; }
-  .work > .pane { height: clamp(460px, calc(100vh - 120px), 660px); }
-  .dock { max-height: none; }
   .work, .work.sized, .work.side-off { grid-template-columns: minmax(0, 1fr); }
   .splitter { cursor: default; height: 12px; align-items: center; }
   .splitter::before { display: none; }
@@ -605,7 +608,7 @@ pre.view { margin: 0; flex: 1; min-height: 300px; overflow: auto; padding: 10px 
 @media (min-width: 861px) { .work .code-host, .work .live-host { max-height: none; } }
 /* the dock: a bar with its tabs and a line of summary; open, the tab's pane under it, as high as --dock-h */
 .dock { grid-row: 3; box-sizing: border-box; display: flex; flex-direction: column; min-height: 0; height: var(--dock-h, 240px); max-height: 70vh; background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; }
-.dock.folded { height: auto; }
+.dock.folded { height: auto !important; }
 .dock.folded > .pane { display: none; }
 .dock > .pane { flex: 1 1 0; min-height: 0; border: 0; border-radius: 0 0 6px 6px; }
 .dock-bar { display: flex; align-items: center; gap: 4px; padding: 0 6px 0 4px; min-height: 30px; border-bottom: 1px solid var(--rule); cursor: ns-resize; touch-action: none; user-select: none; }
@@ -620,6 +623,38 @@ pre.view { margin: 0; flex: 1; min-height: 300px; overflow: auto; padding: 10px 
 .dock.dragging .dock-bar { background: var(--accent-soft); }
 .hist-more { position: absolute; z-index: 8; right: 8px; bottom: calc(100% + 4px); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 12px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; box-shadow: 0 2px 10px rgba(0,0,0,0.14); }
 .hist-more[hidden] { display: none; }
+.mob-only { display: none; }
+.dock-more-pop { position: absolute; z-index: 8; bottom: calc(100% + 4px); display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; box-shadow: 0 2px 10px rgba(0,0,0,0.14); }
+.dock-more-pop[hidden] { display: none; }
+.dock-bar { position: relative; }
+/* a phone, or a tablet held upright (≤ 860 px): the patch takes the screen, and one bottom sheet gathers the tabs of
+   the panel and of the dock (Code · Help · History · REPL · ⋯), at three heights: folded, half, almost full */
+@media (max-width: 860px) {
+  .app { height: var(--vvh, 100dvh); padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
+  header h1 .logo { height: 20px; }
+  header .status { display: none; }
+  .work, .work.sized, .work.side-off, .work.patch-off { grid-template-columns: minmax(0, 1fr); }
+  .work > .splitter { display: none; }
+  .work > .pane:first-child { display: flex !important; }
+  .mob-only { display: inline-block; }
+  .transport:not(.open) .tmore { display: none; }
+  .dock { height: calc(var(--vvh, 100dvh) * 0.45); max-height: calc(var(--vvh, 100dvh) - 120px); border-radius: 12px 12px 6px 6px; }
+  .dock.full { height: calc(var(--vvh, 100dvh) - 120px); }
+  .dock-bar { flex-wrap: nowrap; overflow-x: auto; padding-top: 10px; scrollbar-width: none; }
+  .dock-grip { position: absolute; left: 50%; top: 4px; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--rule); }
+  .dock-sum { display: none; }
+  .dtab { padding: 8px 10px 6px; font-size: 12.5px; white-space: nowrap; }
+  .dock > .side-pane > .pane-head { display: none; }
+  .dock > .side-pane { height: auto; }
+  .dock > .side-pane > .panel { overflow: auto; }
+  .dock .code-host, .dock .live-host { min-height: 0; max-height: none; }
+  .transport.open { flex-wrap: wrap; }
+  #hist-hint { display: none; }
+  .dock-more-pop { position: fixed; right: 8px; bottom: auto; }
+  /* the inspector, a sheet from the bottom; the code window, the whole screen */
+  #inspector { position: fixed !important; left: 0 !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto !important; max-width: none !important; border-radius: 12px 12px 0 0 !important; border-left: 1px solid var(--rule) !important; padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px)) !important; z-index: 30 !important; }
+  .code-win { inset: 0 !important; left: 0 !important; top: 0 !important; width: auto !important; height: auto !important; max-width: none !important; max-height: none !important; border-radius: 0 !important; resize: none !important; }
+}
 #hist-pane > .pane-head { position: relative; }
 #tree { display: block; }
 #tree .lane { stroke-width: 2.5; stroke-linecap: round; fill: none; }
@@ -915,12 +950,13 @@ button.act.small { padding: 1px 8px; font-size: 12px; }
           <button class="act" id="play" title="Start the engine and fire the loadbang boxes (space)">▶</button>
           <button class="act" id="stop" title="Stop the engine: silence and initial state">■</button>
           <span id="transport-info">engine stopped</span>
-          <button class="act" id="pres-toggle" title="Presentation: only the presented boxes, where the performer sees them (with boxes selected, it offers to present them where they are)">Present</button>
-          <button class="act" id="perform-toggle" title="Perform: rehearse, try and improvise outside the history">Perform</button>
-          <button class="act" id="learn-toggle" title="Learn: select a box, press Learn and move a controller (MIDI, a gamepad, the phone's tilt, OSC): it is wired to the box">Learn</button>
-          <button class="act" id="annot-toggle" title="Annotate: draw lines, arrows and texts on a layer of the patch, anchored to the boxes nearest them">Annotate</button>
+          <button class="act tmore" id="pres-toggle" title="Presentation: only the presented boxes, where the performer sees them (with boxes selected, it offers to present them where they are)">Present</button>
+          <button class="act tmore" id="perform-toggle" title="Perform: rehearse, try and improvise outside the history">Perform</button>
+          <button class="act tmore" id="learn-toggle" title="Learn: select a box, press Learn and move a controller (MIDI, a gamepad, the phone's tilt, OSC): it is wired to the box">Learn</button>
+          <button class="act tmore" id="annot-toggle" title="Annotate: draw lines, arrows and texts on a layer of the patch, anchored to the boxes nearest them">Annotate</button>
           <span id="perform-info" class="perform-info" hidden></span>
-          <button class="act" id="keys-btn" title="Keys and gestures: how to edit, select, play and draw in the patch">?</button>
+          <button class="act mob-only" id="transport-more" type="button" aria-expanded="false" title="Present, Perform, Learn, Annotate, keys">⋯</button>
+          <button class="act tmore" id="keys-btn" title="Keys and gestures: how to edit, select, play and draw in the patch">?</button>
           <button class="act embed-only" id="fs-btn" title="Fullscreen">⛶</button>
           <a class="act embed-only" id="open-full" target="_blank" rel="noopener" title="Open it in Kairotic, with the whole editor">Kairotic ↗</a>
         </span>
@@ -1101,8 +1137,17 @@ button.act.small { padding: 1px 8px; font-size: 12px; }
   <!-- the dock under the work (the app as one screen, no scroll): History and REPL as tabs, folded or open -->
   <div class="dock" id="dock">
   <div class="dock-bar" id="dock-bar" role="tablist" aria-label="History and REPL" title="Drag to resize · Ctrl/⌘+J folds or unfolds it">
+    <span class="dock-grip mob-only" aria-hidden="true"></span>
+    <button class="dtab mob-only" role="tab" id="dock-code" data-side="code" aria-selected="false">Code</button>
+    <button class="dtab mob-only" role="tab" id="dock-help" data-side="help" aria-selected="false">Help</button>
     <button class="dtab" role="tab" id="dock-history" data-dock="history" aria-selected="true" aria-controls="hist-pane">History</button>
     <button class="dtab" role="tab" id="dock-repl" data-dock="repl" aria-selected="false" aria-controls="repl-pane">REPL</button>
+    <button class="dtab mob-only" id="dock-more" type="button" aria-haspopup="true" aria-expanded="false" title="Components, Room, Claude">⋯</button>
+    <div class="dock-more-pop" id="dock-more-pop" hidden>
+      <button class="act" data-side="comp">Components</button>
+      <button class="act" data-side="talk">Room</button>
+      <button class="act" data-side="claude" id="dock-claude">Claude</button>
+    </div>
     <span class="dock-sum" id="dock-sum"></span>
     <button class="dock-fold" id="dock-fold" type="button" aria-expanded="true" title="Fold the panel (Ctrl/⌘+J)">▾</button>
   </div>

@@ -711,8 +711,14 @@ su barra resume dónde estás en la historia y la última respuesta de la REPL, 
 ha escrito algo nuevo. Escribir en λ desde otro sitio (una orden de la ayuda, el campo de una caja nueva) abre la
 REPL; Esc en λ devuelve las teclas al patch. Present y Perform lo pliegan mientras duran. Este navegador recuerda
 cómo lo dejaste. Desde la REPL: `(dock :history)`, `(dock :repl)`, `(dock false)`, `(dock true)`, `(dock 320)`,
-`(dock :auto)`. La chuleta de la REPL está en la ayuda, bajo **REPL**: un clic en una orden la escribe en λ. (En
-una pantalla estrecha la página aún hace scroll, por ahora.)
+`(dock :auto)`. La chuleta de la REPL está en la ayuda, bajo **REPL**: un clic en una orden la escribe en λ. 
+
+**En un móvil** (o cualquier pantalla de hasta 860 px de ancho) el patch ocupa la pantalla, y una sola hoja inferior
+reúne las pestañas del panel y del panel inferior: **Code · Help · History · REPL**, y bajo **⋯** Components, Room y
+Claude. Arrastra su barra a una de tres alturas: plegada, media o casi toda la pantalla. La cabecera del patch
+conserva ▶ y ■, y pone Present, Perform, Learn y Annotate bajo su propio **⋯**. El inspector se abre como una hoja
+desde abajo, la ventana de código ocupa toda la pantalla, y la app mantiene λ y el código por encima del teclado. Un
+release o una presentación compartidos (`?present`) se ven como antes.
 
 - **Code** — la obra (**Work**) como código (`box`, `connect`, …, o como datos), editable: Ctrl/⌘+Enter las aplica (solo
   lo que cambian, como un evento), ⇧+Intro evalúa sola la forma del cursor. Las líneas que se siguen se
