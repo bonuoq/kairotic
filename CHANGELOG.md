@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **`lab~ @name`: a signal-processing sub-patch with a line of its own (#117, #650).** A piece of sound worked on
+  and refined apart from the work, as a tree is a piece of musical data. Its line is a patch (`faust~`, `osc~`,
+  `gendy~`, `ring~`, analysers, controls, other `lab~ @`) whose `inlet~`, `inlet` and `outlet~` boxes are its ports;
+  outside it shows only what is presented inside, and a click on its @name enters it. A new one begins with an
+  `inlet~` wired to an `outlet~` and an `inlet` for messages; a bare `lab~` written in a box gets `@lab1`… A `faust~`
+  box rewritten as `lab~ @name` goes inside, with its code and history, between ports made from its code (an
+  `inlet~` for each audio input, an `inlet` for messages, an `outlet~` for each output). A line's `:template` can be
+  a function of the box rewritten, and `:takes` names the classes it takes in. **Changed:** `faust~ @name`, on main
+  for a few hours, is gone: `faust~` is a component without a line of its own, inside a `lab~` or outside.
 - **Changed: the continuum's bar lines and accidentals (#650).** A bar line is now one dashed, faint line across the
   whole drawing, every staff, with its measure's number at the top; an accidental ends further left of its head, so
   a double sharp or flat no longer touches it.

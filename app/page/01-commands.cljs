@@ -1394,7 +1394,7 @@
   {:doc "An embedded sub-patch: ⌘/Ctrl+↓ goes inside it (Esc comes back). Its inlet / outlet boxes (numbered left to right) are its ports. patch @name uses the line called name instead (its newest point, or the point it is pinned to), and makes it, empty, if the work has none; an embedded patch rewritten as patch @name takes its patch into that new line: double-click opens its tab."
    :usage "patch [label] · patch @line"
    ;; its ports: the inlet / outlet boxes of what it holds, or of the line it uses (patch @name, #117)
-   :io (fn [b] (comp/box-io b (or (eng/inner-patch b) empty-patch)))
+   :io (fn [b] (comp/patch-io (or (eng/inner-patch b) empty-patch)))
    :dynamic-io true
    ;; patch @name: a new line begins empty, and an embedded patch written so takes its patch into it (#117)
    :line {}
@@ -1402,6 +1402,32 @@
            :code (fn [id d] (concat [(str "(inside " id)]
                                     (map (fn [l] (if (str/blank? l) l (str "  " l))) (str/split-lines (patch->code d)))
                                     [")"]))}})
+
+(defn lab-template
+  "How the line of a `lab~ @name` box begins (#117, #650): the inlet and outlet boxes that are its ports. A faust~ box
+   rewritten as lab~ @name goes inside it (the line holds it as :b1, with its code and history), and the ports are
+   made from its code: an inlet~ for each audio input, then an inlet for messages (parameters, Hz; and the voice ids
+   of a polyphonic one) and an outlet~ for each output, wired to it. Any other box, or a new one, begins with an
+   inlet~, an inlet and an outlet~, the inlet~ wired to the outlet~ (the sound goes through). Afterwards they are
+   boxes like any others."
+  [b]
+  (let [fst? (and b (= "faust~" (comp/klass (:text b))))
+        i (when fst? (kairotic.faust/info b))
+        ins (if fst? (or (:ins i) 0) 1) outs (if fst? (max 1 (or (:outs i) 1)) 1) msgs (if (:poly i) 2 1)
+        id (fn [n] (keyword (str "b" n)))
+        x (fn [k] (+ 40 (* 90 k)))
+        audio-in (for [k (range ins)] [(id (+ 2 k)) {:text "inlet~" :x (x k) :y 20} (when fst? [(id (+ 2 k)) 0 :b1 k])])
+        msg-in (for [k (range msgs)] [(id (+ 2 ins k)) {:text "inlet" :x (x (+ ins k)) :y 20} (when fst? [(id (+ 2 ins k)) 0 :b1 k])])
+        out (for [k (range outs)] [(id (+ 2 ins msgs k)) {:text "outlet~" :x (x k) :y 300} (when fst? [:b1 k (id (+ 2 ins msgs k)) 0])])
+        all (concat audio-in msg-in out)]
+    {:boxes (cond-> (into {} (map (fn [[k bx]] [k bx]) all)) fst? (assoc :b1 {:text "faust~" :x 40 :y 90}))
+     :lines (if fst? (vec (keep peek all)) [[:b2 0 :b4 0]])}))
+
+(comp/define! "lab~"
+  {:doc "A signal-processing sub-patch with a line of its own, written lab~ @name (#117, #650): a piece of sound worked on and refined apart from the work, as a tree is a piece of musical data. Inside go faust~, osc~, gendy~, ring~, analysers, controls and other lab~ @; its inlet~, inlet and outlet~ boxes are its ports, and outside it shows only what is presented inside. A click on its @name enters it. A new one begins with an inlet~, an inlet for messages and an outlet~; a faust~ box rewritten as lab~ @name goes inside it, with its code and history, between ports made from its code."
+   :usage "lab~ @name"
+   :line {:template lab-template :takes #{"faust~"} :holds :b1}})
+
 
 (defn need-patch-box [id]
   (let [b (need-box id)]
