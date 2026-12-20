@@ -11,6 +11,20 @@
   notes. A tree box made and filled by one command no longer stays on "Loading the notation". In the tests, the
   storage test waits for IndexedDB to say it has the data instead of a fixed 1.5 s, and the theory tests keep what
   print boxes printed instead of reading it before the page takes it.
+- **A tree box shows only its continuum; a roll box is a camera, like a score (#650).** A tree is seen as its
+  continuum and edited there (click a note, then the keys of a score) or in its text ({ }); a single-staff continuum
+  is now 100 px tall, 80 px a staff. A new `roll` box shows the tree on its inlet as a piano roll, as `score` engraves
+  it: it holds no music, has no outlet and changes nothing. A `score` box shows or hides the tree's layers (analysis,
+  lyrics) with `show-layers`, as a tree box does for its code window. **Changed:** a tree box can no longer be shown as
+  a score or a roll (no ⇄ in its header; `(view :bN :score)` or `:roll` leaves it a continuum), and works that showed
+  it so open it as its continuum; drawing or dragging notes on a tree's roll is gone until the continuum can be drawn
+  on (from code, `stroke`, `move-stroke` and `erase-stroke` still edit a tree), and so is alt-click on its score
+  (`division!` and `enharmonic!` remain). Wire a `score` or a `roll` from the tree to see it so.
+  A `freqt` is now only a canvas of strokes: no score view and no edits outlet (two outlets, not three; a work that
+  showed one as a score opens it as its drawing). To read its strokes as a score, a `quantize` box writes them into a
+  tree box, and a `score` wired from the tree engraves it; `quantize`, `quant`, `division!`, `track!`, `downbeat!` and
+  `enharmonic!` work on its buffer as before, but the clicks on its score (alt, shift-alt, ⌥⌘) are gone with it.
+
 - **Futuribles chosen with the keys (#172, #650).** While futuribles are on screen, ← → go from one to the next and
   ↓ ↑ to its tail and back, as in the suggestions of the field of a new box; the one chosen is outlined, with all of
   its why. Enter keeps it, Tab keeps it or the first, Esc lets go of it and then forgets them all; a click chooses one.

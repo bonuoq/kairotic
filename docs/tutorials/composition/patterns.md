@@ -169,15 +169,16 @@ Haz clic en el bang junto al render para dibujarlo otra vez. Redibuja el canvas 
 
 ## As a score | Como partitura
 @en
-A freqt can also be **read as a score**: ⇄ in its header, or `(view :b14 :score)`. The notes are quantized into real measures, with voices where the layers overlap, so a pattern and its time map become notation that someone can play.
+A freqt is only a drawing. To **read the pattern as a score**, wire `render` into a `score` box too: a camera on the tree it sends. The notes are quantized into real measures, with voices where the layers overlap, so a pattern and its time map become notation that someone can play.
 @es
-Un freqt también se puede **leer como partitura**: ⇄ en su cabecera, o `(view :b14 :score)`. Las notas se cuantizan en compases reales, con voces donde las capas se superponen, así que un pattern y su mapa temporal se vuelven notación que alguien puede tocar.
+Un freqt es solo un dibujo. Para **leer el pattern como partitura**, conecta `render` también a una caja `score`: una cámara sobre el árbol que envía. Las notas se cuantizan en compases reales, con voces donde las capas se superponen, así que un pattern y su mapa temporal se vuelven notación que alguien puede tocar.
 @try.en
-Switch back to the drawing (⇄) and change the time map: the score follows.
+Change the time map: the drawing and the score follow it.
 @try.es
-Vuelve al dibujo (⇄) y cambia el mapa temporal: la partitura le sigue.
+Cambia el mapa temporal: el dibujo y la partitura le siguen.
 ```kairotic
-(view :b14 :score)
+(box :b30 "score" 560 330)
+(connect :b13 0 :b30 0)
 ```
 
 ## Patterns as code | Patterns como código

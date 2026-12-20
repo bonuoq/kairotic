@@ -26,54 +26,48 @@ export async function views(page, check) {
   if ((await cljs(page, "(:mode @hist)")) !== ":local") { check("a local work is open for the view tests", false); return; }
   const events = "(depth-of (norm (:pos @world)))";
 
-  // ── a tree box shown as a score, in the same box ──
+  // ── a tree box shows its continuum, its only view, and is edited there (#650) ──
   const tb = (await cljs(page, '(box "tree" 1700 760)')).trim();
   const tid = tb.slice(1);
   await cljs(page, `(code ${tb} "[:voice [:measure {:meter [4 4]} \\"c4/1 d4 e4 f4\\"]]")`);
-  check("a tree box is a score by default", (await cljs(page, `(display-of (get-in (current) [:boxes ${tb}]))`)) === ":score");
+  check("a tree box is a continuum", (await cljs(page, `(display-of (get-in (current) [:boxes ${tb}]))`)) === ":continuum");
+  check("... its only view", (await cljs(page, `(comp/views-of (get-in (current) [:boxes ${tb}]))`)) === "[:continuum]");
   const before = Number(await cljs(page, events));
-  check("(view :bN :roll) shows the tree as a roll", (await cljs(page, `(view ${tb} :roll)`)) === ":roll");
-  check("... drawn as a canvas", (await cljs(page, `(display-of (get-in (current) [:boxes ${tb}]))`)) === ":canvas");
-  check("... as one event of the history", Number(await cljs(page, events)) === before + 1, await cljs(page, events));
-  check("... and its tree is the same", (await cljs(page, `(count (mt/pitches (tree-data ${tb})))`)) === "4");
-  check("the work's code keeps the view", (await cljs(page, `(str/includes? (patch->code (current)) "(view ${tb} :roll)")`)) === "true");
+  check("an older view of a tree (:roll, :score) leaves it a continuum", (await cljs(page, `(view ${tb} :roll)`)) === ":continuum");
+  check("... with no event of the history", Number(await cljs(page, events)) === before, await cljs(page, events));
+  check("... and the work's code says no view", (await cljs(page, `(str/includes? (patch->code (current)) "(view ${tb}")`)) === "false");
   check("an unknown view is refused", /ERR/.test(await cljs(page, `(view ${tb} :piano-roll)`)));
   check("a tree has no code view: its code opens from { }", /\{ \}/.test(await cljs(page, `(view ${tb} :code)`)));
-  check("... a box of an older work shown as code is shown as a score", (await cljs(page, `(view-of {:text "tree" :view :code})`)) === ":score");
-  check("... and one shown as a canvas, as a roll", (await cljs(page, `(view-of {:text "tree" :view :canvas})`)) === ":roll");
-  check("(view :bN :score) shows the score again", (await cljs(page, `(view ${tb} :score)`)) === ":score");
-  check("... which the work's code does not need to say", (await cljs(page, `(str/includes? (patch->code (current)) "(view ${tb}")`)) === "false");
+  check("... a box of an older work shown as a score, a roll or code is shown as a continuum",
+    (await cljs(page, `(mapv (fn [v] (view-of {:text "tree" :view v})) [:score :roll :canvas :code])`)) === "[:continuum :continuum :continuum :continuum]");
 
   // its notes edit its own tree, without a wire back
-  const pieces = await until(page, `(count (filter :src (get-in @score-cache [${tb} :pieces])))`, (g) => Number(g) > 0, 30000);
+  const pieces = await until(page, `(count (filter :src (get @ct-pieces ${tb})))`, (g) => Number(g) > 0, 30000);
   if (Number(pieces) > 0) {
-    check("the score of a tree box knows it comes from the box", (await cljs(page, `(get-in @score-cache [${tb} :from])`)) === tb);
-    await cljs(page, `(select-tree-note! ${tb} (first (filter :src (get-in @score-cache [${tb} :pieces]))) ${tb})`);
+    await cljs(page, `(select-tree-note! ${tb} (first (filter :src (get @ct-pieces ${tb}))) ${tb})`);
     await cljs(page, '(tree-key! "ArrowUp" false)');
     const p = await until(page, `(first (mt/pitches (tree-data ${tb})))`, (g) => g !== '"c4"');
-    check("↑ on a note of a tree shown as a score edits the tree itself", p === '"c#4"' || p === '"db4"', p);
+    check("↑ on a note of a tree's continuum edits the tree itself", p === '"c#4"' || p === '"db4"', p);
     check("... with no edits wire", (await cljs(page, `(count (filter (fn [[a]] (= a ${tb})) (:lines (current))))`)) === "0");
     // a rest becomes a note again: Delete on the second note, then Enter (the pitch of the note before it)
-    const second = `(second (filter :src (get-in @score-cache [${tb} :pieces])))`;
-    await until(page, `(count (filter :src (get-in @score-cache [${tb} :pieces])))`, (g) => Number(g) >= 4, 15000);
-    await cljs(page, `(select-tree-note! ${tb} ${second} ${tb})`);
+    await until(page, `(count (filter :src (get @ct-pieces ${tb})))`, (g) => Number(g) >= 4, 15000);
+    await cljs(page, `(select-tree-note! ${tb} (second (filter :src (get @ct-pieces ${tb}))) ${tb})`);
     await cljs(page, '(tree-key! "Delete" false)');
     const n3 = await until(page, `(count (mt/pitches (tree-data ${tb})))`, (g) => g === "3");
-    check("Delete turns a note of the score into a rest", n3 === "3", n3);
-    await until(page, `(some (fn [pc] (= (:src pc) (:src (:tsel @ui)))) (get-in @score-cache [${tb} :pieces]))`, (g) => g === "true", 15000);
-    const sel = await cljs(page, `(:tag (mt/node-at (tree-data ${tb}) (:src (:src (:tsel @ui)))))`);
+    check("Delete turns a note of the continuum into a rest", n3 === "3", n3);
+    const sel = await cljs(page, `(pr-str (:tsel @ui))`);
     await cljs(page, '(tree-key! "Enter" false)');
     const back = await until(page, `(vec (mt/pitches (tree-data ${tb})))`, (g) => /^\[(\S+ ){3}\S+\]$/.test(g));
-    check("Enter on the selected rest makes it a note again, at the pitch of the note before it",
+    check("Enter on the rest just made makes it a note again, at the pitch of the note before it",
       /^\["(c#4|db4)" "(c#4|db4)"/.test(back), back + " " + sel);
     await cljs(page, '(tree-key! "d" false)');
     const d = await until(page, `(second (mt/pitches (tree-data ${tb})))`, (g) => g === '"d4"');
     check("a letter gives the selected note the nearest pitch of that name", d === '"d4"', d);
-  } else check("the score of the tree box is drawn (Verovio)", false, pieces);
+  } else check("the continuum of the tree box is drawn", false, pieces);
 
-  // the header chips: ⇄ roll shows its roll, { } opens its code in the code window
+  // the header: { } opens its code in the code window; no ⇄, it has one view
   const brace = await chipCentre(page, tid, "code");
-  check("a tree shown as a score has a { } chip", !!brace);
+  check("a tree has a { } chip", !!brace);
   if (brace) {
     await page.mouse.click(...brace);
     const open = await page.waitForSelector("#code-win", { timeout: 5000 }).then(() => true).catch(() => false);
@@ -81,31 +75,30 @@ export async function views(page, check) {
     if (open) check("... the code of the tree", (await cljs(page, "(str/includes? (cw-text) \":voice\")")) === "true", await cljs(page, "(cw-text)"));
     await cljs(page, "(close-code-win!)");
   }
-  const swap = await chipCentre(page, tid, "view");
-  check("a tree shown as a score has a ⇄ chip", !!swap);
-  if (swap) {
-    // three views: score ⇄ roll ⇄ continuum
-    await page.mouse.click(...swap);
-    const v1 = await until(page, `(view-of (get-in (current) [:boxes ${tb}]))`, (g) => g === ":roll");
-    check("⇄ shows the tree as a roll", v1 === ":roll", v1);
-    const roll = await chipCentre(page, tid, "code");
-    check("... which has a { } chip too", !!roll);
-    const swap2 = await chipCentre(page, tid, "view");
-    if (swap2) await page.mouse.click(...swap2);
-    const v2 = await until(page, `(view-of (get-in (current) [:boxes ${tb}]))`, (g) => g === ":continuum");
-    check("... ⇄ again as a continuum (discussion #217)", v2 === ":continuum", v2);
-    const swap3 = await chipCentre(page, tid, "view");
-    if (swap3) await page.mouse.click(...swap3);
-    const v = await until(page, `(view-of (get-in (current) [:boxes ${tb}]))`, (g) => g === ":score");
-    check("... and ⇄ again shows it as a score", v === ":score", v);
-  }
+  check("... and no ⇄ chip: a tree has one view", !(await chipCentre(page, tid, "view")));
 
-  // ── one box for freqt, tree and score (discussion #92): a tree drawn as a roll ──
+  // ── a roll: a camera on a tree, as a piano roll (#650) ──
+  const rb = (await cljs(page, '(box "roll" 1700 1100)')).trim();
+  check("a roll has one inlet and no outlet", (await cljs(page, `(io (get-in (current) [:boxes ${rb}]))`)) === "[1 0]");
+  await cljs(page, `(connect ${tb} 0 ${rb} 0)`);
+  const rs = await until(page, `(count (:strokes (shown-data ${rb} (get-in (current) [:boxes ${rb}]))))`, (g) => g === "4", 15000);
+  check("... shows the notes of the tree that comes on its inlet", rs === "4", rs);
+  const rdrawn = await until(page, `(count (array-seq (.querySelectorAll js/document (str ".stroke-hit[data-box='" (name ${rb}) "']"))))`, (g) => Number(g) >= 4, 15000);
+  check("... drawn as strokes", Number(rdrawn) >= 4, rdrawn);
+  check("... and holds no music of its own", (await cljs(page, `(get-in (current) [:boxes ${rb} :data])`)) === "nil");
+  {
+    const h0 = Number(await cljs(page, events));
+    const hit = await page.$(`.stroke-hit[data-box="${rb.slice(1)}"]`);
+    if (hit) { const r = await hit.boundingBox(); if (r) { await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await page.mouse.down(); await page.mouse.move(r.x + r.width / 2 + 40, r.y + r.height / 2 - 30, { steps: 4 }); await page.mouse.up(); } }
+    check("dragging a note of a roll changes nothing", Number(await cljs(page, events)) === h0 && (await cljs(page, `(first (mt/pitches (tree-data ${tb})))`)).length > 0, await cljs(page, events));
+  }
+  await cljs(page, `(delete ${rb})`);
+
+  // ── a tree written from strokes (discussion #92): its notes in free time ──
   const ct = (await cljs(page, '(box "tree" 1700 1500)')).trim();
   await cljs(page, `(tree! ${ct} [:voice [:par]])`);
-  check("a tree box can be shown as a roll (:canvas, its older name, still works)", (await cljs(page, `(view ${ct} :canvas)`)) === ":roll");
   await cljs(page, `(stroke ${ct} [[0 261.63] [1 261.63]]) (stroke ${ct} [[1 329.63] [3 329.63]])`);
-  check("drawing on it writes notes into the tree", (await cljs(page, `(mt/pitches (tree-data ${ct}))`)) === '["c4" "e4"]');
+  check("(stroke :bN …) writes notes into a tree", (await cljs(page, `(mt/pitches (tree-data ${ct}))`)) === '["c4" "e4"]');
   check("... placed in free time", (await cljs(page, `(mapv (juxt :t :dur) (mt/notes (tree-data ${ct})))`)) === "[[0 1] [1 2]]");
   await cljs(page, `(move-stroke ${ct} :n2 1 100)`);
   check("dragging a note moves it in the tree", (await cljs(page, `(mapv (juxt :t :dur) (mt/notes (tree-data ${ct})))`)) === "[[0 1] [2 2]]");
@@ -168,7 +161,6 @@ export async function views(page, check) {
   check("... and applying it keeps the wire", (await cljs(page, `(count (wires ${ct}))`)) === "1");
   await cljs(page, `(unwire! ${ct} 1)`);
   check("(unwire! :bN note) takes it away", (await cljs(page, `(wires ${ct})`)) === "[]");
-  await cljs(page, `(view ${ct} :score)`);
   await cljs(page, `(move-stroke ${ct} :n2 0 -100)`);
   check("in measures, a change of pitch is written in the note", (await cljs(page, `(mt/pitches (tree-data ${ct}))`)) === '["c4" "e4"]');
   await cljs(page, `(unquantize! ${ct})`);
@@ -177,7 +169,7 @@ export async function views(page, check) {
   await cljs(page, `(send! ${fq} [:batch [[:note 0 60 1] [:note 1 62 1]]])`);
   const nt = (await cljs(page, `(to-tree! ${fq})`)).trim();
   check("(to-tree! :bN) makes a tree box of a freqt's strokes", (await cljs(page, `(mt/pitches (tree-data ${nt}))`)) === '["c4" "d4"]');
-  check("... shown as a roll", (await cljs(page, `(view-of (get-in (current) [:boxes ${nt}]))`)) === ":roll");
+  check("... shown as its continuum", (await cljs(page, `(view-of (get-in (current) [:boxes ${nt}]))`)) === ":continuum");
 
   // ── quantize: free time written in measures, when a bang comes ──
   const qf = (await cljs(page, '(box "freqt" 1700 2100)')).trim();
@@ -222,11 +214,11 @@ export async function views(page, check) {
   check("a text that cannot be read is refused, saying why", /ERR/.test(bad) && /t1/.test(bad), bad);
   check("... and the buffer is untouched", (await cljs(page, `(count (:strokes (box-data ${f})))`)) === "2");
 
-  // the freqt drawn as a score, and back
-  await cljs(page, `(view ${f} :score)`);
-  check("a freqt can be shown as a score", (await cljs(page, `(display-of (get-in (current) [:boxes ${f}]))`)) === ":score");
+  // a freqt is only a canvas of strokes (#650): no score view, two outlets
+  check("a freqt is only a canvas: (view :bN :score) is refused", /ERR/.test(await cljs(page, `(view ${f} :score)`)) && (await cljs(page, `(display-of (get-in (current) [:boxes ${f}]))`)) === ":canvas");
+  check("... and it has no edits outlet", (await cljs(page, `(io (get-in (current) [:boxes ${f}]))`)) === "[1 2]");
   // ── its quantization (issue #86): options kept in the buffer, another division for a beat ──
-  check("(quantize :bN) gives the measured tree its score shows", (await cljs(page, `(mt/measured? (quantize ${f}))`)) === "true");
+  check("(quantize :bN) gives its strokes as a measured tree", (await cljs(page, `(mt/measured? (quantize ${f}))`)) === "true");
   await cljs(page, `(quant ${f} {:meter "3/4"})`);
   check("(quant :bN opts) keeps the options in the buffer", (await cljs(page, `(:quant (box-data ${f}))`)) === '{:meter "3/4"}');
   check("... the score follows them", (await cljs(page, `(:meter (mt/attrs (first (filter (fn [x] (and (vector? x) (= :measure (first x)))) (tree-seq vector? seq (quantize ${f}))))))`)) === "[3 4]");
@@ -263,8 +255,6 @@ export async function views(page, check) {
   check("(enharmonic! :bN t midi) writes a note of the score another way", nm === '"db4"', nm);
   check("... and the score's tree has that name", (await cljs(page, `(first (mt/pitches (quantize ${f})))`)) === '"db4"');
   await cljs(page, `(quant ${f} nil)`);
-  await cljs(page, `(view ${f} :next)`);
-  check("(view :bN :next) goes to the next view", (await cljs(page, `(display-of (get-in (current) [:boxes ${f}]))`)) === ":canvas");
 
   // { } on a freqt opens its buffer; an edit that cannot be read stays in the window, not applied
   const fb = await chipCentre(page, fid, "code");
@@ -297,7 +287,7 @@ export async function views(page, check) {
   const drawn = await until(page, `(count (:pieces (get @score-cache ${sb})))`, (n) => n === "3");
   check("... engraved", drawn === "3", drawn);
   check("it has no outlet: its notes are changed in the tree, not in it",
-        (await cljs(page, `[(io (get-in (current) [:boxes ${sb}])) (edits-outlet (get-in (current) [:boxes ${sb}]))]`)) === "[[1 0] nil]");
+        (await cljs(page, `(io (get-in (current) [:boxes ${sb}]))`)) === "[1 0]");
   check("a score has its own lens", (await cljs(page, `(lens ${sb} :closed)`)).includes(":closed"));
   await cljs(page, `(delete ${tb} ${f} ${sb})`);
 
@@ -306,7 +296,7 @@ export async function views(page, check) {
   await cljs(page, `(code ${cb} "[:par [:voice {:name \\"s\\"} [:measure {:meter [4 4]} \\"g4/1 a4 b4 c5\\"]] [:voice {:name \\"b\\"} [:measure \\"c3/2 g2\\"]]]") (view ${cb} :continuum)`);
   const lanes = await until(page, `(count (array-seq (.querySelectorAll ($ "scene") (str "g.ct-root[data-box='" (name ${cb}) "'] g.ct-lane"))))`, (g) => g === "2");
   check("a continuum draws each voice on its own staff", lanes === "2", lanes);
-  check("... and its box is as tall as its staves", Number(await cljs(page, `(second (box-dims ${cb} (get-in (current) [:boxes ${cb}])))`)) >= 200);
+  check("... and its box is as tall as its staves", Number(await cljs(page, `(second (box-dims ${cb} (get-in (current) [:boxes ${cb}])))`)) >= 160, await cljs(page, `(box-dims ${cb} (get-in (current) [:boxes ${cb}]))`));
   const head = await page.$(`#scene .ct-root[data-box="${cb.slice(1)}"] .ct-head[data-id="n1"]`);
   await cljs(page, "(swap! ui assoc :tsel nil)");
   if (head) await head.click({ force: true }).catch(() => {});

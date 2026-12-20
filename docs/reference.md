@@ -1201,7 +1201,7 @@ See also: `pcclock`, `tonnetz`, `chroma~`
 
 ### freqt
 
-Graphic buffer of frequency over time: Hz on a log scale, time from 0, tunings (Scala) and bar grids, drawn as a canvas or as a score ((view :b1 :score), ⇄ in its header). A number on the inlet (or a click) comes out on the left; edits on the inlet ([:note t "c4" dur], [:stroke pts], [:erase :t1], [:clear], [:batch [...]]) change it, and questions ([:read t], [:strokes], [:end], [:data]) are answered on the left. The second outlet is the buffer for a reader. A musical tree on the inlet is shown over it, measured; shown as a score, the edits you make on that tree's notes leave by the third outlet ([:edit …]): connect it back to the tree box.
+Graphic buffer of frequency over time: Hz on a log scale, time from 0, tunings (Scala) and bar grids, drawn as a canvas (to read it as a score: a quantize box into a tree, #650). A number on the inlet (or a click) comes out on the left; edits on the inlet ([:note t "c4" dur], [:stroke pts], [:erase :t1], [:clear], [:batch [...]]) change it, and questions ([:read t], [:strokes], [:end], [:data]) are answered on the left. The second outlet is the buffer for a reader. A musical tree on the inlet is shown over it, measured.
 
 **Inlets** 
 
@@ -1210,30 +1210,26 @@ Graphic buffer of frequency over time: Hz on a log scale, time from 0, tunings (
 **Outlets** 
 
 0. the time, or the answer to a question
-1. the buffer, for a reader or reader~
-2. shown as a score: the edits made on the notes of the tree it shows ([:edit …]), for the tree box
+1. the buffer, for a reader or reader~ (or for a quantize, to write it in measures)
 
 **Messages and gestures**
 
 - `(note :bN t "c4" dur)`: a note
 - `(tuning :bN "31-tet" 261.63)`: a tuning
 - `(grid-x :bN 0.25 "3+3+2")`: a bar grid
-- `the corner · (resize :bN 640 300)`: drag its bottom-right corner to resize it (as a score, its width reflows the notation); a double-click there brings back its size
+- `the corner · (resize :bN 640 300)`: drag its bottom-right corner to resize it; a double-click there brings back its size
 - `[:note 0 "c4" 1] · [:note 1 64 0.5]`: a note by message (pitch as a name or MIDI)
 - `[:move :t1 dt cents] · [:stretch :t1 k] · [:erase :t1] · [:clear]`: edit notes by message
 - `[:tuning "19-tet" 261.63] · [:grid-x 0.25 [4]]`: tuning and grid by message
 - `[:batch [[:clear] [:note 0 "c4" 1] …]]`: several edits, one event of the history
 - `[:read 2] · [:strokes] · [:get :t1] · [:count] · [:end] · [:data]`: questions: the answer comes out on the left
-- `⇄ score in the header · (view :bN :score)`: the same buffer, quantized and drawn as a score: measures in the meter of its bar grid, tuplets, ties (⇄ canvas brings it back)
-- `(quantize :bN {:meter "6/8"})`: the tree that score shows, to keep or edit (options: :meter :divs :merge :nest :voices :grace :legato)
-- `shown as a score, alt-click a note · (division! :bN t)`: its beat divided the next way (another division, in halves, with the next beat), kept in the buffer
+- `(quantize :bN {:meter "6/8"})`: its strokes read in measures, in the meter of its bar grid (tuplets, ties): a tree, to keep or edit (options: :meter :divs :merge :nest :voices :grace :legato); a quantize box does it in the patch
+- `(division! :bN t)`: the beat at t of that reading divided the next way (another division, in halves, with the next beat), kept in the buffer
 - `(to-tree! :bN)`: a tree box beside it, with its strokes as notes: the drawing, now a tree
-- `(quant :bN {:meter "6/8" :key "eb"}) · [:quantize {…}]`: how its score is quantized and in which key, kept in its buffer (one event); (quant :bN nil): the defaults. {:meters ["3/4" "5/8[2+3]"]}: a meter for each bar, the last going on
-- `(track! :bN) · (quant :bN {:time :track})`: what was played freely (transcribe, at any tempo, with rubato) written on its beats: the tempo and the beats are found, and track! keeps them (the time map) so that the score stays as it is; if the bar starts in the wrong place, (track! :bN {:downbeat t}) with the time of a note that starts a bar; (track! :bN nil) forgets them
-- `shown as a score, ⌥⌘-click a note · (downbeat! :bN t)`: that note starts a bar: kept in the buffer as :downbeat (its time as played); the beats are found again with it on a downbeat, or the bars move to it (a pickup before); (downbeat! :bN nil) forgets it
-- `shown as a score, shift-alt-click a note · (enharmonic! :bN t midi)`: another name for that note (c#4 → db4), kept in the buffer
-- `shown as a score, click a note of a tree`: ↑ ↓ pitch (⇧ octave) · a…g the nearest note of that name · + − duration · ← → next · Delete → rest
-- `click a rest`: Enter → a note (the pitch of the one before) · ↑ ↓ a step above or below it · a…g that note
+- `(quant :bN {:meter "6/8" :key "eb"}) · [:quantize {…}]`: how it is quantized and in which key, kept in its buffer (one event); (quant :bN nil): the defaults. {:meters ["3/4" "5/8[2+3]"]}: a meter for each bar, the last going on
+- `(track! :bN) · (quant :bN {:time :track})`: what was played freely (transcribe, at any tempo, with rubato) written on its beats: the tempo and the beats are found, and track! keeps them (the time map) so that the reading stays as it is; if the bar starts in the wrong place, (track! :bN {:downbeat t}) with the time of a note that starts a bar; (track! :bN nil) forgets them
+- `(downbeat! :bN t)`: the note at t starts a bar: kept in the buffer as :downbeat (its time as played); the beats are found again with it on a downbeat, or the bars move to it (a pickup before); (downbeat! :bN nil) forgets it
+- `(enharmonic! :bN t midi)`: another name for the note at t (c#4 → db4), kept in the buffer
 - `(keep! :bN)`: writes the tree it shows into its buffer, with its recipe beside it (the tree and the boxes that made it)
 - `(recipe :bN) · (remake! :bN)`: the recipe of a kept buffer · the tree written back, without the changes made since
 - `{ } in the header (or a double-click on its right) · (source :bN)`: the buffer as EDN text, in the code window: edit it and apply (Ctrl+Enter); what changed is one event
@@ -1266,28 +1262,20 @@ Graphic buffer of frequency over time: Hz on a log scale, time from 0, tunings (
 (grid-x :b1 0.5 [4])
 ```
 
-**As a score** — The same buffer can be shown as a score, quantized into measures (in the meter of its bar grid, with tuplets and ties): ⇄ score in its header, or (view :b1 :score). Nothing changes in the data; ⇄ canvas brings the drawing back, and (quantize :b1) gives the tree the score shows.
+**As a score** — A freqt is only a drawing: to read it as a score, a quantize box writes its strokes in measures (its second outlet on the quantize's right inlet, and a bang), into a tree box, as a ghost of it; a score box wired from the tree engraves it. Its tuning, grid and :quant say how it is read.
 
-*Try:* Press ▶: the score sounds the same as the drawing did. To edit notes one by one in a score, show a tree: see the help of tree.
+*Try:* Click the bang: the drawing comes to the tree as a ghost, and the score engraves it. ✓ keep in the tree's header writes it, as one event; then its notes are edited in its continuum.
 
 ```clojure
 (tuning :b1 nil)
-(view :b1 :score)
-```
-
-**The viewer of a tree** — A freqt shown as a score is the viewer of a tree that comes transformed (tree → mt transpose 7 → freqt). Its third outlet sends the edits made on the notes back to the tree box. (A box written "score", from older works, is a freqt shown as a score.)
-
-*Try:* Click a note of the new score and press ↑ or ↓, + or −, Delete (a rest) and then Enter (a note again): the change goes back to the tree by the dashed line.
-
-```clojure
 (box :b7 "bang" 500 15)
-(box :b8 "tree" 500 60)
-(code :b8 "\"c5/1 b4/.5 a4 g4/2\"")
-(box :b9 "freqt" 500 160)
-(view :b9 :score)
+(box :b8 "quantize" 500 60)
+(box :b9 "tree" 500 110)
+(box :b10 "score" 500 240)
+(connect :b1 1 :b8 1)
 (connect :b7 0 :b8 0)
 (connect :b8 0 :b9 0)
-(connect :b9 2 :b8 0)
+(connect :b9 0 :b10 0)
 ```
 
 See also: `canvas`, `reader`, `tree`, `quantize`, `transcribe`
@@ -3115,6 +3103,27 @@ A span of sound: it keeps the last seconds (8 by default) of what reaches its le
 
 See also: `reader~`, `writer~`, `ring`, `sample`
 
+### roll
+
+`roll`
+
+A camera on a tree: the notes of the tree that last came on its inlet as a piano roll, strokes of frequency over time (Hz on a log scale), as a freqt draws them. It holds no music and changes none (the notes are changed in the tree), so there can be as many rolls of one tree as wanted, beside its scores. A bang draws it again.
+
+**Inlets** 
+
+0. a tree: shows it · a bang: draws it again
+
+**Try:** Click a note of the tree's continuum and press ↑: the roll shows it at once, a step higher.
+
+```clojure
+(box :b1 "tree" 40 30)
+(code :b1 "[:voice [:measure {:meter [4 4]} \"e4/1 g4 c5/2\"] [:measure \"b4/2 a4/1 g4\"]]")
+(box :b2 "roll" 40 300)
+(connect :b1 0 :b2 0)
+```
+
+See also: `tree`, `score`, `freqt`
+
 ### sample
 
 `sample [seconds]`
@@ -3246,8 +3255,8 @@ A camera on a tree: the score of the tree that last came on its inlet, engraved 
 ```clojure
 (box :b1 "tree" 40 30)
 (code :b1 "[:par [:voice {:name \"melody\"} [:measure {:meter [4 4]} \"e4/1 g4 c5/2\"] [:measure \"b4/2 a4/1 g4\"]] [:voice {:name \"bass\"} [:measure {:meter [4 4]} \"c3/2 e3\"] [:measure \"g2/4\"]]]")
-(box :b2 "score" 40 240)
-(box :b3 "score" 40 500)
+(box :b2 "score" 40 280)
+(box :b3 "score" 40 540)
 (connect :b1 0 :b2 0)
 (connect :b1 0 :b3 0)
 (lens :b3 :closed)
@@ -3616,7 +3625,7 @@ Writes what pitch~ hears into a freqt, as strokes. Hz on the left (from pitch~: 
 - `:ovr t (msg :ovr 8)`: from beat t, over only what the take covers: what comes after it stays
 - `:stop`: writes what is left and stops
 
-**Try:** Press ▶, click :rec, sing a phrase, click :stop: the freqt holds it (⇄ previews it as a score). To write it in measures, as a tree, connect the freqt's second outlet to a quantize box and bang it. Write transcribe 60 glide to keep the slides.
+**Try:** Press ▶, click :rec, sing a phrase, click :stop: the freqt holds it. To write it in measures, as a tree, connect the freqt's second outlet to a quantize box and bang it. Write transcribe 60 glide to keep the slides.
 
 ```clojure
 (box :b1 "adc~ 1" 40 30)
@@ -3677,11 +3686,11 @@ See also: `pulse`, `player`, `follow`, `phase`
 
 `tree`
 
-A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} "c4/1 e4 g4/2"]]), seen as a score, as a roll of frequency over time, or as a continuum between them (⇄ in its header; (continuum! :bN :dissolve), discussion #217), its text in the code window ({ } in its header) — one tree, two views (discussion #92): drawing on its roll writes notes into the tree (free time without measures, quantized bars with them). It sends its tree, expanded, whenever it changes (and again on a bang); `tree manual` only on a bang. `tree @name` puts the tree in a line of its own, where it is composed with the boxes around it (made if the work has none, with the tree between an inlet and two outlets; a tree box rewritten so takes its tree and its history there): a double-click opens it, and outside the box shows only what is presented inside. Its second outlet is its notes as a buffer, for a reader~. On its inlet it takes edits [:edit [[:attrs path {…}] …]] (from a freqt's edits outlet), which change it, and whole trees, shown as a ghost of it (its frame dashed) and written only when kept (✓ keep in its header, (keep! :bN); ✕ or (discard! :bN) forgets it), with what made them as their why; it takes [:take {…}] (from a follow box: where a performance played each note), kept only for you, or [:take {…} :work] in the tree. [:lens :closed] (or :open, :grand, :ottava, [:closed {…}]) chooses the lens its score is written through (discussion #380), as (lens :bN …) does.
+A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} "c4/1 e4 g4/2"]]), seen as its continuum (each voice on the staves of its lens; click a note, then the keys of a score, to edit it; (continuum! :bN :dissolve), discussion #217), its text in the code window ({ } in its header) — one box (discussion #92, #650); a `score` or a `roll` box wired from it shows it engraved or as a piano roll. It sends its tree, expanded, whenever it changes (and again on a bang); `tree manual` only on a bang. `tree @name` puts the tree in a line of its own, where it is composed with the boxes around it (made if the work has none, with the tree between an inlet and two outlets; a tree box rewritten so takes its tree and its history there): a double-click opens it, and outside the box shows only what is presented inside. Its second outlet is its notes as a buffer, for a reader~. On its inlet it takes edits [:edit [[:attrs path {…}] …]], which change it, and whole trees, shown as a ghost of it (its frame dashed) and written only when kept (✓ keep in its header, (keep! :bN); ✕ or (discard! :bN) forgets it), with what made them as their why; it takes [:take {…}] (from a follow box: where a performance played each note), kept only for you, or [:take {…} :work] in the tree. [:lens :closed] (or :open, :grand, :ottava, [:closed {…}]) chooses the lens its continuum and its MEI are written through (discussion #380), as (lens :bN …) does.
 
 **Inlets** 
 
-0. a bang: sends the tree again · [:edit …] (from the edits outlet of a freqt shown as a score): changes it · a tree: a ghost of it, sent on and heard, written when kept (✓ keep in its header, (keep! :bN))
+0. a bang: sends the tree again · [:edit …]: changes it · a tree: a ghost of it, sent on and heard, written when kept (✓ keep in its header, (keep! :bN))
 
 **Outlets** 
 
@@ -3694,18 +3703,16 @@ A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} "c
 - `(tree! :bN [:voice …])`: writes a tree into it, as edits of the nodes that change
 - `(tree-edit! :bN [:attrs [0 1 2] {…}])`: edits nodes by their path: [:set p x] [:attrs p {…}] [:insert p x] [:remove p]
 - `(node-at :bN [0 1])`: the node at a path
-- `score: how it is shown at first · (view :bN :score)`: the tree drawn as a score, in this box (⇄ roll shows its roll)
+- `how it is shown: its continuum`: its notes on the staves of its lens, between a roll and a score (continuum!); a score box and a roll box connected to its outlet are cameras on it, each with its own view
 - `in a continuum: click a note`: the same keys as in a score: ↑ ↓ a…g # + − ← → Delete. Every voice is drawn on the staves of its lens ((lens :bN :closed)), one above the other (#650)
-- `in a score: click a note`: ↑ ↓ pitch (⇧ octave) · a…g the nearest note of that name · # another name (c#4 → db4) · + − duration · ← → next · Delete → rest
+- `on a selected note`: ↑ ↓ pitch (⇧ octave) · a…g the nearest note of that name · # another name (c#4 → db4) · + − duration · ← → next · Delete → rest
 - `{:key "eb"} on the tree, a voice or a measure`: the score's key: its signature, accidentals that last the bar; :none writes every accidental
-- `in a score: click a rest`: Enter → a note (the pitch of the one before) · ↑ ↓ a step above or below it · a…g that note
 - `(as-tree :bN)`: reads it back as data
-- `⇄ roll · (view :bN :roll)`: a piano roll: its notes as strokes of frequency over time: drawing, dragging, stretching or erasing there edits the tree (free time; with measures, the bars it touches are quantized again; ⌥ to a free voice)
 - `(quantize! :bN) · (unquantize! :bN)`: its free time written in measures, and back (one event each); quantized, a note keeps where it really sounded (:tstamp.real, :dur.real, seconds), and made free again it goes back there
 - `(export-mei! :bN) · (mei :bN) · (mei :bN :written)`: its MEI (downloaded, or as text): the notation, where its notes really sounded (@tstamp.real, @dur.real, @vel) and the rest in an <extMeta type="kairotic">; read back it is the same tree
 - `{ } · All · (code :bN text)`: a tree box's code window shows its tree as written: real times, velocities, wires, takes and its continuum are left out (All shows them); what is applied keeps what each node had of them
 - `(import-mei!) · (import-mei! :bN) · drop a file on the patch`: a .mei or MusicXML file as a tree box (a new one, or into bN)
-- `⇄ continuum · (continuum! :bN :dissolve)`: between a roll and a score: each axis — time (as it sounded → as written), pitch (Hz → keys → staff), glyph (stroke → head → value) — at its own resolution, changing over the piece (:written :proportional :tempered :graphic :mixed :dissolve :crystallize, or {:res …}); kept in the tree
+- `(continuum! :bN :dissolve)`: between a roll and a score: each axis — time (as it sounded → as written), pitch (Hz → keys → staff), glyph (stroke → head → value) — at its own resolution, changing over the piece (:written :proportional :tempered :graphic :mixed :dissolve :crystallize, or {:res …}); kept in the tree
 - `(wire! :bN 2 :swell) · (wire! :bN 2 :swell {:kind :elastic :tol 0.5}) · (unwire! :bN 2) · (wires :bN)`: a wire from a note to the electronics, written on the note (:wire) — or on a rest, [:rest {:dur 4 :wire {:send :drone}}], an event of the electronics alone, silent, led at its time — and drawn on the continuum: what a follow box sends when the performer gets there — rigid (on the note, or caught up once at the next), elastic (on its own at the expected time plus a tolerance if the note does not come), or led by the electronics ({:leader :electronics})
 - `[:rest {:dur 1 :listen {:flatness [0.6 1]}}] · [:note {… :listen {:chroma [4 11 5]}}]`: what is to be heard at an event (a value or a [lo hi] range per descriptor; :chroma as pitch classes): a rest with :listen is something the performer does without a pitch (a slap, a breath, a noise) that a follow box with descriptors hears, its wires going on as a note's; on a note, a multiphonic; drawn on the continuum as a hollow diamond; refined by (learn! :bN)
 - `(confidence :bN)`: how sure a follower can be at each note, weakest first: where to rehearse more; once learned, a mark under each note of its continuum, red to green
@@ -3713,7 +3720,7 @@ A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} "c
 - `(keep-take! :bN take) · (continuum! :bN {:take "t1"})`: a performance of the tree (where each note was played), only for you by default (:work keeps it in the tree); the continuum can show it
 - `(track! :bN)`: its free time played (in seconds, at any tempo): the beats are found and kept in its :quant, so that its score and quantize! write it on them
 
-**Try:** The tree box is its own score: click a note and press ↑ (or a…g, + −, Delete), or press { } in its header, change a note in its text and apply it (Ctrl+Enter). It sends its tree whenever it changes: through mt transpose 7 it reaches the second tree box, a fifth higher, which follows. Press ⇄ roll on the tree box to draw notes into it. (A tree that comes into a tree box is written into it, as one event of the history.)
+**Try:** The tree box shows its continuum: click a note and press ↑ (or a…g, + −, Delete), or press { } in its header, change a note in its text and apply it (Ctrl+Enter). It sends its tree whenever it changes: through mt transpose 7 it reaches the second tree box, a fifth higher, as a ghost of it (a dashed frame): ✓ keep in its header writes it, as one event of the history.
 
 ```clojure
 (box :b1 "bang" 40 20)
@@ -3726,7 +3733,7 @@ A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} "c
 (connect :b3 0 :b4 0)
 ```
 
-See also: `mt`, `quantize`, `freqt`
+See also: `mt`, `score`, `roll`, `quantize`, `freqt`
 
 ### vary · `@kairotic/rhythm`
 

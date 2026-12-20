@@ -352,6 +352,24 @@
   (let [r (js/Math.round m)]
     (first (sort-by (fn [x] (js/Math.abs (- x m))) (filter (fn [x] (= pc (mod x 12))) (range (- r 6) (+ r 7)))))))
 
+(defn- path-before?
+  "Whether path a comes before path b in a tree (in the order its nodes are written)."
+  [a b]
+  (let [n (min (count a) (count b))]
+    (loop [k 0]
+      (cond (= k n) (< (count a) (count b))
+            (< (nth a k) (nth b k)) true
+            (> (nth a k) (nth b k)) false
+            :else (recur (inc k))))))
+
+(defn- rest-neighbours
+  "For a rest the view does not draw (a continuum's rests), the pieces of its voice written just before and after it."
+  [order rp]
+  (let [voice (fn [p] (subvec p 0 (max 0 (- (count p) 2))))
+        mine (filter (fn [pc] (let [p (:src (:src pc))] (and (vector? p) (= (voice p) (voice rp))))) order)]
+    [(last (filter (fn [pc] (path-before? (:src (:src pc)) rp)) mine))
+     (first (filter (fn [pc] (path-before? rp (:src (:src pc)))) mine))]))
+
 (defn tree-key!
   "A key on the selected note (or rest) of a score."
   [k shift?]
@@ -388,9 +406,13 @@
             ;; the pitch a rest becomes: from the note before it in the score (or after it), else B4
             staff (:staff (nth order (or i 0) nil))
             same (fn [pcs] (filter (fn [pc] (= staff (:staff pc))) pcs))
-            near (or (last (keep (fn [pc] (piece-midi t (:src pc))) (same (take (or i 0) order))))
-                     (first (keep (fn [pc] (piece-midi t (:src pc))) (same (drop (inc (or i 0)) order))))
-                     71)
+            rp (:src (:src ts))
+            near (if (and (nil? i) (vector? rp))
+                   ;; a rest not drawn (in a continuum): the notes of its voice written around it
+                   (or (some (fn [pc] (when pc (piece-midi t (:src pc)))) (rest-neighbours order rp)) 71)
+                   (or (last (keep (fn [pc] (piece-midi t (:src pc))) (same (take (or i 0) order))))
+                       (first (keep (fn [pc] (piece-midi t (:src pc))) (same (drop (inc (or i 0)) order))))
+                       71))
             to-note (fn [m] [[:set dur-path (mt/make :note (assoc (dissoc (mt/attrs n) :dur) :pitch (mt/pitch-name (js/Math.round m)) :dur eff) [])]])
             letter (get letter-pcs (str/lower-case k))
             edits (case (if (and (= :rest (mt/tag n)) (#{"ArrowUp" "ArrowDown" "Enter"} k)) :rest->note (if letter :letter k))
@@ -421,19 +443,10 @@
                     nil)]
         (when (seq edits)
           (let [ops (into pre edits)]
-            (if (= score from)
-              ;; a tree box shown as a score (discussion #30): its notes edit its own tree, directly
-              (do (swap! ui assoc :tsel (assoc ts :src {:src (if (#{"Delete" "Backspace"} k) dur-path target)} :id nil))
-                  (gesture! (str "(tree-edit! " from " " (str/join " " (map pr-str ops)) ")")))
-              ;; a score box: the edits leave it by its third outlet; connected back to the tree box, they
-              ;; change it, and the tree, changed, comes back to the score
-              (let [eo (edits-outlet (get-in (current) [:boxes score]))]
-                (when-not eo
-                  (fail (str score " only shows " from ": its notes are changed in " from " itself")))
-                (when-not (some (fn [[a o]] (and (= a score) (= o eo))) (:lines (current)))
-                  (fail (str "To edit " from " from this score, connect its edits outlet to " from)))
-                (swap! ui assoc :tsel (assoc ts :src {:src (if (#{"Delete" "Backspace"} k) dur-path target)} :id nil))
-                (eng/emit! engine-patch (fid score) eo [:edit ops])))
+            ;; a tree's continuum: its notes edit its own tree, directly; a camera (score, roll) only shows it (#650)
+            (when-not (= score from) (fail (str score " only shows " from ": its notes are changed in " from " itself")))
+            (swap! ui assoc :tsel (assoc ts :src {:src (if (#{"Delete" "Backspace"} k) dur-path target)} :id nil))
+            (gesture! (str "(tree-edit! " from " " (str/join " " (map pr-str ops)) ")"))
             (render-scene (current))))))))
 
 (defn score-click!
@@ -1190,7 +1203,8 @@
         (closest e ".stroke-hit")
         (let [el (closest e ".stroke-hit") [id b] (el-box el) tid (keyword (.. el -dataset -stroke))
               d (canvas-data b) tr (get-in d [:strokes tid])]
-          (when tr
+          ;; (a roll only shows its tree: nothing in it is moved, #650)
+          (when (and tr (not= "roll" (box-class (:text b))))
             (.preventDefault e)
             (swap! ui assoc :sel nil :nsel [id tid]
                    :ldrag {:kind :move :box id :tid tid :g (canvas-geom d id b) :d d :x0 x :y0 y :free (or (.-metaKey e) (.-ctrlKey e))
@@ -1212,7 +1226,8 @@
         (closest e ".mus-body")
         (let [[id b] (el-box (closest e ".mus-body"))]
           (when b
-            (case (display-of b)
+            (case (if (= "roll" (box-class (:text b))) :camera (display-of b))
+              :camera nil
               :canvas (let [d (canvas-data b) g (canvas-geom d id b)
                              lx (- x (:x b)) ly (- y (:y b))
                              t0 (snap-t d (cv/x->t g lx)) f0 (snap-f d (cv/y->f g ly))
@@ -1443,16 +1458,7 @@
           ;; on the paper: they stay, with their ✓ ✕, until one is kept, or Esc
           :else nil)
         (when (and to (not onto-ghost?))
-          (gesture! (str "(connect " (:from wire) " " (:out wire) " " to " " in ")"))
-          ;; a tree into a score (or a freqt shown as one): the edits made on the score come back to the tree (a
-          ;; dashed line)
-          (let [p (current) from (:from wire) eo (edits-outlet (get-in p [:boxes to]))]
-            (when (and eo (= "tree" (box-class (get-in p [:boxes from :text])))
-                       (= :score (display-of (get-in p [:boxes to])))
-                       (zero? in)
-                       (not (some (fn [[a o b]] (and (= a to) (= o eo) (= b from))) (:lines p))))
-              (gesture! (str "(connect " to " " eo " " from " 0)"))
-              (repl-print! "out" (esc (str "; and back: the edits made on " to " go to " from " (the dashed line)"))))))))))
+          (gesture! (str "(connect " (:from wire) " " (:out wire) " " to " " in ")")))))))
 
 (.addEventListener svg "pointerup" end-gesture!)
 (.addEventListener svg "pointerleave" (fn [_] (when (:hover-out @ui) (hover-out! -1e6 -1e6)) (when (:hover-hit @ui) (swap! ui assoc :hover-hit nil) (render-overlay!)) (when (or (:adraw @ui) (:drag @ui) (:wire @ui) (:ldrag @ui) (:numdrag @ui) (:paramdrag @ui) (:ctldrag @ui) (:marquee @ui) (:resize @ui)) (end-gesture! nil))))
