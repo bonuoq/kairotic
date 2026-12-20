@@ -6,7 +6,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500&display=swap">
 <style>
-/* Layout: Kairotic header; a toolbar (examples, play); what the inside of a `faust~ @name` box would show: its patch
+/* Layout: Kairotic header; a toolbar (examples, play); what a `faust~` box inside a `lab~ @name` shows: its patch
    of Faust's own elements, its code and its sound, side by side and linked; then its parameters, and how it works. */
 :root {
   --paper: #eef1f4; --sheet: #f8f9fb; --grid: #d9dfe6; --ink: #1b2430; --ink-soft: #5a6676;
@@ -117,17 +117,33 @@ select { font: 13px var(--f-ui); color: var(--ink); background: var(--box); bord
 .note { font-size: 12.5px; color: var(--ink-soft); line-height: 1.55; max-width: 110ch; margin: 0; }
 .note code { font-family: var(--f-code); color: var(--ink); }
 .note b { color: var(--ink); font-weight: 500; }
+/* variants: the sound at several values of one control (a row) or of two (a grid), rendered offline */
+.vgrid { display: grid; gap: 6px; grid-template-columns: auto repeat(var(--cols, 7), minmax(0, 1fr)); align-items: stretch; outline: none; }
+.vgrid .ax { font: 11px var(--f-code); color: var(--ink-soft); align-self: center; text-align: right; padding-right: 4px; white-space: nowrap; }
+.vgrid .ax.top { text-align: center; padding: 0; }
+.cell { border: 1px solid var(--rule); border-radius: 4px; background: var(--sheet); padding: 3px 4px; cursor: pointer; display: grid; gap: 2px; min-width: 0; }
+.cell svg { width: 100%; height: 54px; display: block; }
+.cell svg path.w { fill: none; stroke: var(--accent); stroke-width: 1; }
+.cell svg path.s { fill: none; stroke: var(--kairos); stroke-width: 1; }
+.cell .v { font: 11px var(--f-code); color: var(--ink); text-align: center; font-variant-numeric: tabular-nums; }
+.cell.now { border-color: var(--kairos); box-shadow: 0 0 0 1px var(--kairos); }
+.vgrid:focus-visible .cell.focus, .cell.focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cell.pending svg { opacity: 0.3; }
+.toolbar .keys { color: var(--ink-soft); font-size: 12.5px; }
+.toolbar .keys kbd { font: 11px var(--f-code); border: 1px solid var(--rule); border-radius: 3px; padding: 0 4px; background: var(--sheet); }
 </style>
 <main>
 <header>
   <h1>Study 87 · synth</h1>
-  <span class="sub">The inside of a <code>faust~ @name</code> box: its patch of Faust's elements, its code and its sound, one piece of data in three linked views</span>
+  <span class="sub">A <code>faust~</code> box from inside, as a <code>lab~ @name</code> holds it: its patch of Faust's elements, its code and its sound, one piece of data in three linked views</span>
   <span class="status" id="status">Loading the Faust compiler…</span>
 </header>
 
 <div class="toolbar">
   <select id="example" aria-label="Example"></select>
   <button class="act primary" id="play">▶ Play</button>
+  <span class="keys" id="keys">Play it with <kbd>a</kbd>…<kbd>k</kbd> (<kbd>z</kbd> <kbd>x</kbd> octave)</span>
+  <button class="act" id="midi" type="button" title="Play it from a MIDI keyboard; a knob moved with a control selected is joined to it">MIDI</button>
   <span class="note" id="ex-note"></span>
 </div>
 
@@ -161,11 +177,19 @@ select { font: 13px var(--f-ui); color: var(--ink); background: var(--box); bord
   <div class="params" id="params"></div>
 </section>
 
+<section class="panel" id="variants" aria-labelledby="h-var" hidden>
+  <h2 id="h-var">Variants <span id="var-of"></span></h2>
+  <div class="vgrid" id="vgrid" tabindex="0" aria-label="Variants: the sound at several values"></div>
+  <div class="hint" id="var-hint">Each cell is rendered offline from the compiled code, with nothing compiled again. A click or <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> hears it and moves the control there (it only sounds); <kbd>Enter</kbd> keeps it, writing it as the control's initial value in the code; <kbd>Esc</kbd> closes.</div>
+</section>
+
 <section class="panel" aria-labelledby="h-how">
   <h2 id="h-how">How it works <span>discussions #115, #650</span></h2>
-  <p class="note">This page is what entering a <code>faust~ @name</code> box would open: the code is the only piece of data, and the patch, the code and the sound are views of it (<b>linked views</b>). Selecting a box marks its definition in the code and plays, offline, what leaves it; moving the cursor in the code selects the box it defines.</p>
+  <p class="note">This page is a <code>faust~</code> box seen from inside, as a <code>lab~ @name</code> holds it: the code is the only piece of data, and the patch, the code and the sound are views of it (<b>linked views</b>). Selecting a box marks its definition in the code and plays, offline, what leaves it; moving the cursor in the code selects the box it defines.</p>
   <p class="note"><b>Immediate connection.</b> What the code declares as a parameter (<code>hslider</code>, <code>vslider</code>, <code>nentry</code>, <code>button</code>, <code>checkbox</code>) is drawn in its box as the control it is, and moved there with no key, as in the parameters below: it only sets that parameter on the sound that plays. Nothing is compiled and nothing is written; the code keeps the value it starts from. Other numbers are not dragged: many are constants Faust needs when it compiles (a filter's order, a delay's maximum), and compiling while dragging could reach values that stop the compiler. They are changed by writing them. Moving a box only changes the layout comment at the end of the code, which the sound does not depend on: it is not compiled again. After a compile error the next compile loads a fresh compiler.</p>
   <p class="note"><b>Nothing without its why.</b> A probe (<kbd>⌘</kbd>+click a wire, Ctrl+click off the Mac) shows what goes along it: the patch is cut at that wire, compiled and rendered offline, and its wave drawn on the wire. Inputs of an effect are silent there.</p>
+  <p class="note"><b>Show what is possible.</b> <kbd>⌥</kbd>+click a slider (in the patch or below) and the variants show the sound at seven values across its range; <kbd>⇧⌥</kbd>+click a second one and they show a grid of both, one by row and one by column. Each cell is rendered offline from the code already compiled: a control is a parameter, so nothing is compiled again. Hearing a cell moves the control there, as moving it by hand does; <kbd>Enter</kbd> keeps it, writing its value as the control's initial one in the code.</p>
+  <p class="note"><b>The instrument edits too.</b> The keys <kbd>a</kbd>…<kbd>k</kbd> (and a MIDI keyboard, after <b>MIDI</b>) play a note: it sets the control the code names for a pitch (a frequency in Hz such as <code>freq</code>, a key such as <code>pitch</code>, a string's <code>period</code> in samples) and presses its gate (<code>gate</code>, <code>hit</code>, <code>pluck</code>). A knob of the MIDI keyboard moved while a control is selected is joined to it, and moves it from then on: it only sounds.</p>
   <p class="note">Each example opens as the patch writes it, one definition per box. In code written by hand, a box is marked in the code only if it has a definition of its own (a slider, a name given with <code>=</code>); the others are found once the patch writes the code again.</p>
   <p class="note">The boxes and the round trip patch ↔ code are <code>@kairotic/faust-units</code>'s (Study 31); the editor's own kernel, pure and tested, is <code>kairotic/editor.mjs</code>.</p>
 </section>
@@ -332,6 +356,7 @@ function params() {
       const v = values.has(k) ? values.get(k) : it.init;
       row.innerHTML = `<label>${esc(it.label)}</label><input type="range" min="${it.min}" max="${it.max}" step="${it.step || 0.001}" value="${v}" aria-label="${esc(it.label)}"><output>${+(+v).toPrecision(5)}</output>`;
       row.querySelector("input").oninput = (e) => set(+e.target.value);
+      row.addEventListener("pointerdown", (e) => { if (e.altKey) { e.preventDefault(); openVariants(it.label, e.shiftKey); } }, true);
     } else continue;
     box.appendChild(row);
   }
@@ -532,6 +557,13 @@ svg.addEventListener("pointerdown", (e) => {
   const p = pt(e), b = boxAt(p);
   // a control's track or pad: moved with no key, only sounding
   const c = b && E.control(b), t = c && track(b);
+  if (c && e.altKey && c.type !== "button" && c.type !== "checkbox") {
+    // ⌥: the alternatives — the sound at several values of this control (⇧ widens it to a grid of two)
+    e.preventDefault();
+    sel = { box: b.id }; showInfo(); render(); marks();
+    openVariants(c.label, e.shiftKey);
+    return;
+  }
   if (c && p.y >= t.y - 1 && p.y <= t.y + t.h + 1 && p.x >= t.x - 2 && p.x <= t.x + t.w + 2) {
     e.preventDefault();
     sel = { box: b.id }; showInfo(); marks();
@@ -677,6 +709,145 @@ async function open(k) {
   if (!$("canvas").classList.contains("stale")) fromPatch();
 }
 
+// ── variants: the sound at several values of one or two controls, rendered offline (show what is possible) ──
+const ctlOf = (it) => (it.type === "button" || it.type === "checkbox")
+  ? { type: it.type, label: it.label, init: 0, min: 0, max: 1, step: 1 }
+  : { type: it.type, label: it.label, init: +it.init, min: +it.min, max: +it.max, step: +it.step || 0 };
+const ctls = () => items((compiled && compiled.json) || {}).filter((it) => /slider|nentry|button|checkbox/.test(it.type)).map(ctlOf);
+const keyOf = (label) => ctlKey({ label });
+let vars = null, varSeq = 0, fullRender = null;
+function renderFull() {
+  if (!fullRender || fullRender.of !== compiled) fullRender = { of: compiled, render: renderer(compiled.gen.factory.module || compiled.gen.factory.code, compiled.json) };
+  return fullRender.render;
+}
+function openVariants(label, widen) {
+  const c = ctls().find((x) => x.label === label);
+  if (!c || !compiled) return;
+  const two = widen && vars && vars.ctls.length === 1 && vars.ctls[0].label !== label;
+  const cs = two ? [vars.ctls[0], c] : [c];
+  const rows = cs.length === 2 ? E.grid(cs[0], cs[1], 4, 4) : [E.variants(c, 7).map((v) => ({ [c.label]: v }))];
+  vars = { ctls: cs, rows: rows.map((r) => r.map((vals) => ({ vals, y: null }))), focus: [0, 0], now: null };
+  $("variants").hidden = false;
+  $("var-of").textContent = cs.length === 2 ? `${cs[0].label} by row × ${cs[1].label} by column` : `${c.label}, seven values across its range`;
+  drawVariants();
+  $("vgrid").focus({ preventScroll: true });
+  $("variants").scrollIntoView({ block: "nearest" });
+  fillVariants(++varSeq);
+}
+// rendered one cell at a time, so the page keeps answering
+function fillVariants(my) {
+  if (!vars || my !== varSeq) return;
+  const todo = vars.rows.flat().filter((x) => !x.y);
+  if (!todo.length) return;
+  const cell = todo[0];
+  try { cell.y = renderFull()(Object.assign(valueObject(), cell.vals), { dur: 0.6, gate: 0.3 }); }
+  catch (e) { cell.y = new Float32Array(1); cell.error = e.message; }
+  drawVariants();
+  setTimeout(() => fillVariants(my), 0);
+}
+function cellSvg(cell) {
+  if (!cell.y) return `<svg viewBox="0 0 160 54"></svg>`;
+  return `<svg viewBox="0 0 160 54" preserveAspectRatio="none"><path class="w" d="${wavePath(cell.y, 160, 26, 80)}"/><g transform="translate(0,28)"><path class="s" d="${specPath(E.spectrum(cell.y), 160, 26)}"/></g></svg>`;
+}
+function drawVariants() {
+  if (!vars) return;
+  const two = vars.ctls.length === 2, cols = vars.rows[0].length;
+  const g = $("vgrid");
+  g.style.setProperty("--cols", cols);
+  let html = two ? `<span class="ax"></span>` + vars.rows[0].map((x) => `<span class="ax top">${E.fmtNum(x.vals[vars.ctls[1].label])}</span>`).join("") : "";
+  vars.rows.forEach((row, r) => {
+    html += `<span class="ax">${two ? E.fmtNum(row[0].vals[vars.ctls[0].label]) : esc(vars.ctls[0].label)}</span>`;
+    row.forEach((cell, c) => {
+      const f = vars.focus[0] === r && vars.focus[1] === c, now = vars.now && vars.now[0] === r && vars.now[1] === c;
+      const v = two ? "" : E.fmtNum(cell.vals[vars.ctls[0].label]);
+      html += `<div class="cell${f ? " focus" : ""}${now ? " now" : ""}${cell.y ? "" : " pending"}" data-r="${r}" data-c="${c}" title="${esc(Object.entries(cell.vals).map(([k, x]) => k + " " + E.fmtNum(x)).join(" · "))}">${cellSvg(cell)}${v ? `<span class="v">${v}</span>` : ""}</div>`;
+    });
+  });
+  g.innerHTML = html;
+}
+let cellSrc = null;
+// hearing a cell: its control moves there (only sounding); with nothing playing, its offline render is played
+function hearCell(r, c) {
+  const cell = vars.rows[r][c];
+  vars.focus = [r, c]; vars.now = [r, c];
+  for (const [label, v] of Object.entries(cell.vals)) setParam(keyOf(label), v);
+  if (!node && cell.y && cell.y.length > 1) {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === "suspended") ac.resume();
+    const b = ac.createBuffer(1, cell.y.length, SR); b.copyToChannel(cell.y, 0);
+    if (cellSrc) try { cellSrc.stop(); } catch (_) {}
+    cellSrc = ac.createBufferSource(); cellSrc.buffer = b; cellSrc.connect(ac.destination); cellSrc.start();
+  }
+  drawVariants();
+}
+// keeping a cell: its values written as the controls' initial values in the code (one change of the code)
+function keepCell(r, c) {
+  const cell = vars.rows[r][c];
+  let c2 = code();
+  for (const [label, v] of Object.entries(cell.vals)) { const n = E.setInit(c2, label, v); if (n === null) { sync("bad", `no ${label} declared in the code to write it in`); return false; } c2 = n; }
+  for (const [label, v] of Object.entries(cell.vals)) values.set(keyOf(label), v);
+  $("code").value = c2;
+  fromCode(c2);
+  closeVariants();
+  return true;
+}
+function closeVariants() { vars = null; ++varSeq; $("variants").hidden = true; $("vgrid").innerHTML = ""; }
+$("vgrid").addEventListener("click", (e) => { const d = e.target.closest(".cell"); if (d) hearCell(+d.dataset.r, +d.dataset.c); });
+$("vgrid").addEventListener("keydown", (e) => {
+  if (!vars) return;
+  const [r, c] = vars.focus, R = vars.rows.length, C = vars.rows[0].length;
+  const mv = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key];
+  if (mv) { e.preventDefault(); e.stopPropagation(); hearCell(Math.max(0, Math.min(R - 1, r + mv[0])), Math.max(0, Math.min(C - 1, c + mv[1]))); }
+  else if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); keepCell(r, c); }
+  else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeVariants(); $("canvas").focus({ preventScroll: true }); }
+});
+
+// ── the instrument plays it: the computer's keys, and a MIDI keyboard ──
+let octave = 4;
+const held = [];
+async function noteOn(n) {
+  if (!compiled) return;
+  if (!node) await start(compiled);
+  held.push(n);
+  for (const [label, v] of Object.entries(E.noteValues(ctls(), n, true, SR))) setParam(keyOf(label), v);
+}
+function noteOff(n) {
+  const i = held.lastIndexOf(n); if (i >= 0) held.splice(i, 1);
+  if (held.length) { for (const [label, v] of Object.entries(E.noteValues(ctls(), held[held.length - 1], true, SR))) setParam(keyOf(label), v); return; }
+  for (const [label, v] of Object.entries(E.noteValues(ctls(), n, false, SR))) setParam(keyOf(label), v);
+}
+const typing = (t) => t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.tagName === "SELECT");
+document.addEventListener("keydown", (e) => {
+  if (e.repeat || editing || typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === "z" || k === "x") { octave = Math.max(0, Math.min(8, octave + (k === "z" ? -1 : 1))); $("keys").dataset.octave = octave; return; }
+  const n = E.keyNote(k, octave);
+  if (n !== null) { e.preventDefault(); noteOn(n); }
+});
+document.addEventListener("keyup", (e) => { const n = E.keyNote(e.key.toLowerCase(), octave); if (n !== null && held.includes(n)) noteOff(n); });
+// MIDI: notes play it; a knob moved while a control is selected is joined to it, and moves it from then on (only sounding)
+const knobs = new Map();   // CC number → control label
+function midi(data) {
+  const [st, a, b = 0] = data, kind = st & 0xf0;
+  if (kind === 0x90 && b > 0) noteOn(a);
+  else if (kind === 0x80 || (kind === 0x90 && b === 0)) noteOff(a);
+  else if (kind === 0xb0) {
+    const selBox = sel && sel.box !== undefined && graph.boxes.find((x) => x.id === sel.box), sc = E.control(selBox);
+    if (!knobs.has(a) && sc && sc.type !== "button") { knobs.set(a, sc.label); showKnobs(); }
+    const c = knobs.has(a) && ctls().find((x) => x.label === knobs.get(a));
+    if (c) setParam(keyOf(c.label), E.valueAt(c, b / 127));
+  }
+}
+function showKnobs() { $("midi").textContent = knobs.size ? "MIDI · " + [...knobs].map(([cc, l]) => `CC${cc}→${l}`).join(" ") : "MIDI ✓"; }
+$("midi").onclick = async () => {
+  if (!navigator.requestMIDIAccess) { $("midi").textContent = "no MIDI here"; return; }
+  try {
+    const acc = await navigator.requestMIDIAccess();
+    const hook = () => acc.inputs.forEach((i) => { i.onmidimessage = (m) => midi(m.data); });
+    hook(); acc.onstatechange = hook; showKnobs();
+  } catch (_) { $("midi").textContent = "MIDI refused"; }
+};
+
 // what the tests drive
 window.kairoticPage = {
   open, code, graph: () => graph, compiles: () => compiles, compilers: () => compilers, compileText: (c) => compileDsp(c), compileMs: () => lastCompileMs, compiled: () => compiled,
@@ -684,7 +855,9 @@ window.kairoticPage = {
   cursor(pos) { $("code").selectionStart = $("code").selectionEnd = pos; fromCursor(); return sel && graph.boxes.find((x) => x.id === sel.box).name; },
   selected: () => sel && sel.box !== undefined && (graph.boxes.find((x) => x.id === sel.box) || {}).name,
   probe: (w) => toggleProbe(w), probes: () => probes, values: () => values, start: () => start(compiled), stop,
-  moveBox(name, dx, dy) { const b = graph.boxes.find((x) => x.name === name); b.x += dx; b.y += dy; fromPatch(); }
+  moveBox(name, dx, dy) { const b = graph.boxes.find((x) => x.name === name); b.x += dx; b.y += dy; fromPatch(); },
+  variants: (label, widen) => openVariants(label, widen), vars: () => vars, hearCell, keepCell, closeVariants,
+  noteOn, noteOff, midi, knobs: () => knobs, octave: () => octave
 };
 faust().then(() => status("compiler ready"), (e) => status("the Faust compiler did not load: " + e.message, true));
 await open(EXAMPLES[0].key);

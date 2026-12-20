@@ -11,6 +11,11 @@
 //   soundKey(code)          → the code without its layout comment: what the sound depends on
 //   spectrum(y, sr, n)      → [dB…] of a window of n samples from the middle of y (Hann, radix-2 FFT)
 //   envelope(y, n)          → [[min, max]…]: y drawn in n columns
+//   variants(ctl, n)        → n values spread over the control's range, on its step (a grid of variants)
+//   grid(a, b, n, m)        → [[{[a.label]: va, [b.label]: vb}…]…]: the variants of two controls, a by row, b by column
+//   setInit(code, label, v) → the code with that control's initial value written as v, or null if none declares it
+//   noteValues(ctls, midi, on, sr) → the values a note sets: its pitch on a frequency, key or period control, its gate
+//   keyNote(key, octave)    → the MIDI note a key of the computer's keyboard plays (a row of white and black keys)
 import { lex } from "./parse.mjs";
 
 // ── where each definition is written ──
@@ -151,3 +156,54 @@ export function envelope(y, n) {
   }
   return out;
 }
+
+// ── what is possible: variants of a control ──
+// A grid shows the sound at several values of a control before one is chosen (show what is possible). Each value
+// is rendered offline from the code already compiled: a control is a parameter, so nothing is compiled again.
+export function variants(c, n = 7) {
+  if (!c || n < 1) return [];
+  if (c.type === "button" || c.type === "checkbox") return [0, 1];
+  const out = [];
+  for (let i = 0; i < n; i++) { const v = valueAt(c, n === 1 ? 0.5 : i / (n - 1)); if (!out.includes(v)) out.push(v); }
+  return out;
+}
+export function grid(a, b, n = 4, m = n) {
+  return variants(a, n).map((va) => variants(b, m).map((vb) => ({ [a.label]: va, [b.label]: vb })));
+}
+
+// a control's initial value, written in the code: hslider("label", init, …), its label read without metadata ([unit:Hz])
+const DECL = /\b(hslider|vslider|nentry)\s*\(\s*"([^"]*)"\s*,\s*/g;
+const plain = (s) => s.replace(/\[[^\]]*\]/g, "").trim();
+export function setInit(code, label, v) {
+  DECL.lastIndex = 0;
+  let m;
+  while ((m = DECL.exec(code))) {
+    if (plain(m[2]) !== label) continue;
+    const at = m.index + m[0].length, num = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?/i.exec(code.slice(at));
+    if (!num) return null;
+    return code.slice(0, at) + fmtNum(v) + code.slice(at + num[0].length);
+  }
+  return null;
+}
+
+// ── the instrument plays it ──
+// A note (a key, MIDI) sets what the code declares for a pitch: a frequency in Hz (freq, carrier), a key in MIDI
+// numbers (pitch, key, note), or a delay as long as one period in samples (period, a string); and presses its gate.
+const PITCH = [[/^(freq|frequency|hz|carrier|f0)$/i, (n) => 440 * 2 ** ((n - 69) / 12)],
+               [/^(pitch|key|note|midi)$/i, (n) => n],
+               [/^period$/i, (n, sr) => sr / (440 * 2 ** ((n - 69) / 12))]];
+const GATE = /^(gate|hit|pluck|trig|trigger|note)$/i;
+export function noteValues(ctls, midi, on = true, sr = 44100) {
+  const out = {};
+  const pitch = ctls.find((c) => c.type !== "button" && c.type !== "checkbox" && PITCH.some(([re]) => re.test(c.label)));
+  if (pitch && on) {
+    const v = PITCH.find(([re]) => re.test(pitch.label))[1](midi, sr);
+    out[pitch.label] = +Math.max(pitch.min, Math.min(pitch.max, pitch.step > 0 ? Math.round(v / pitch.step) * pitch.step : v)).toPrecision(8);
+  }
+  const gate = ctls.find((c) => (c.type === "button" || c.type === "checkbox") && GATE.test(c.label));
+  if (gate) out[gate.label] = on ? 1 : 0;
+  return out;
+}
+// a s d f g h j k l = white keys from C, w e t y u o p = the black ones between them
+const KEYS = { a: 0, w: 1, s: 2, e: 3, d: 4, f: 5, t: 6, g: 7, y: 8, h: 9, u: 10, j: 11, k: 12, o: 13, l: 14, p: 15 };
+export const keyNote = (key, octave = 4) => (key in KEYS ? 12 * (octave + 1) + KEYS[key] : null);
