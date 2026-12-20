@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Fixed: what a page that was busy for a moment lost (#125).** The browser tests failed now and then on a loaded
+  machine, each time a different one; three of the causes were in the app. The engine counted every message it found
+  due at once as one instant, so after a pause of the page a box that receives many (a `realize~` listening to a
+  `features~`, 150 values a second) was cut as a loop, losing its own later message: its gain stayed where it was. A
+  value an analyser hears (`pitch~`, `onset~`, `features~`) now keeps the time of the sound it was heard in, even when
+  the page reads it late: `transcribe` started a note late, or lost it, when the page was busy as it wrote its first
+  notes. A tree box made and filled by one command no longer stays on "Loading the notation". In the tests, the
+  storage test waits for IndexedDB to say it has the data instead of a fixed 1.5 s, and the theory tests keep what
+  print boxes printed instead of reading it before the page takes it.
 - **Futuribles chosen with the keys (#172, #650).** While futuribles are on screen, ← → go from one to the next and
   ↓ ↑ to its tail and back, as in the suggestions of the field of a new box; the one chosen is outlined, with all of
   its why. Enter keeps it, Tab keeps it or the first, Esc lets go of it and then forgets them all; a click chooses one.
