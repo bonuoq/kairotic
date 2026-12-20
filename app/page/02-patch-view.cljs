@@ -902,7 +902,24 @@
 
 (declare tsel-piece-id)
 
-(defn continuum-svg [id b w h]
+(defonce ct-drawn (atom {}))   ; box → [what it was drawn from, its SVG, its pieces]: drawn again only when that changes
+
+(declare continuum-svg*)
+
+(defn continuum-svg
+  "A tree's continuum as SVG, kept while its tree, takes, lens, size and selected note stay the same: every tree box
+   is a continuum now (#650), and the scene is drawn again at every gesture."
+  [id b w h]
+  (let [ts (:tsel @ui)
+        k [(:data b) (get @my-takes id) (:lens b) w h (when (= id (:score ts)) ts)]
+        c (get @ct-drawn id)]
+    (if (and c (= (first c) k))
+      (do (swap! ct-pieces assoc id (nth c 2)) (second c))
+      (let [out (continuum-svg* id b w h)]
+        (swap! ct-drawn (fn [m] (assoc (if (> (count m) 200) {} m) id [k out (get @ct-pieces id)])))
+        out))))
+
+(defn- continuum-svg* [id b w h]
   (let [idn (esc (name id)) t (continuum-tree id b)
         ps (when t (try (ct/pieces t (:lens b)) (catch :default _ [])))
         _ (swap! ct-pieces assoc id ps)
