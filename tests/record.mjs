@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-// record: numbers over time into a canvas (a staircase, simplified) and into a freqt; read back by reader~.
+// record: numbers over time into a canvas (a staircase, simplified) and into a canvas hz; read back by reader~.
 // In the app already loaded by tests/browser.mjs with a local work open. check(label, ok, detail).
 import { cljs } from "./gestures.mjs";
 
@@ -14,7 +14,7 @@ export async function record(page, check) {
   const r = (await cljs(page, '(box "record" 5600 100)')).trim();
   const c = (await cljs(page, '(box "canvas" 5600 160)')).trim();
   const r2 = (await cljs(page, '(box "record" 5900 100)')).trim();
-  const f = (await cljs(page, '(box "freqt" 5900 160)')).trim();
+  const f = (await cljs(page, '(box "canvas hz" 5900 160)')).trim();
   await cljs(page, `(connect ${r} 0 ${c} 0) (connect ${r2} 0 ${f} 0)`);
   await cljs(page, "(play)");
   await cljs(page, `(send! ${r} :rec) (send! ${r2} :rec)`);
@@ -29,7 +29,7 @@ export async function record(page, check) {
   const ax = await cljs(page, `(let [a (:ax (box-data ${c}))] [(< (get-in a [:y :lo]) 0.2) (> (get-in a [:y :hi]) 0.8) (>= (get-in a [:x :hi]) 1.4)])`);
   check("... and fits the axes of the canvas to the take", ax === "[true true true]", ax + " " + await cljs(page, `(pr-str (:ax (box-data ${c})))`));
   const hz = await until(page, `(mapv second (get-in (box-data ${f}) [:strokes :r1 :pts]))`, (g) => /440/.test(g), 6000);
-  check("into a freqt: values in Hz", /^\[220 220 440 440 330 330\]$/.test(hz), hz);
+  check("into a canvas hz: values in Hz", /^\[220 220 440 440 330 330\]$/.test(hz), hz);
   // punch-in: rec 1 keeps the take until 1 s and replaces what comes after
   await cljs(page, `(send! ${r} [:rec 1])`);
   await cljs(page, `(send! ${r} 0.6)`); await page.waitForTimeout(400);

@@ -372,7 +372,7 @@ strings, keywords, vectors, maps) — no let, def, fn, str, arithmetic or any ot
   (code :b3 \"…source…\")             ; the source of a code box (faust~, script, component, tree)
   (present :b4 20 20)                ; puts a box on the presentation (the performer's panel), at x y
   (tree! :b5 [:voice \"c4/1 e4 g4/2\"]) ; the musical tree of a tree box
-  (stroke :b6 [[0 220] [1 440]]) (axis :b6 :x 0 4)  ; drawings of canvas/freqt boxes
+  (stroke :b6 [[0 220] [1 440]]) (axis :b6 :x 0 4)  ; drawings of canvas boxes
 
 Rules:
 - Use only classes that exist (`list_classes`; `class_help` gives the inlets and outlets of one).
@@ -397,16 +397,16 @@ Rules:
   sends Hz and voice ids at the tree's tempo once ▶ is on; see class_help). To SHOW one as notation,
   wire it into a `score` box (a camera: it engraves the tree it gets, holds nothing, has no outlet), or a `roll`
   box for a piano roll; a tree box shows its own tree as a continuum, where it is edited: tree → mt → tree → score.
-  (A freqt is for strokes with no musical form yet.) A freqt's own strokes read as a score are
+  (A canvas hz is for strokes with no musical form yet.) A canvas hz's own strokes read as a score are
   quantized into measures in the meter of its bar grid (`(grid-x :bN 0.5 [1.5 1.5])` → 6/8); `(quantize
-  :bN {:meter \"3/4\"})` gives that measured tree. As a box: `quantize` (the freqt's outlet 1 on its right
+  :bN {:meter \"3/4\"})` gives that measured tree. As a box: `quantize` (the canvas hz's outlet 1 on its right
   inlet, or a free tree on the left) keeps options sent as messages ([:meter \"3/4\"], [:divs [1 2 3 4]],
   [:legato 0.25], [:time :track]…) and only on a bang sends the measured tree, for a tree box — e.g.
-  adc~ → pitch~ → transcribe → freqt → quantize → tree. Pitches are written with their names (\"bb4\", \"f#3\"),
+  adc~ → pitch~ → transcribe → canvas hz → quantize → tree. Pitches are written with their names (\"bb4\", \"f#3\"),
   kept as written; `{:key \"eb\"}` on a tree, voice or measure gives the score its key; numbers are named
   by the key (mt/spell); `mt transpose M3` moves by an interval keeping the spelling.
-  (stroke :bN pts) on a tree box writes notes into its tree; (quantize! :bN) writes its free time in measures; its outlet 1 is a buffer for reader~. A freqt that shows a tree is also a
-  buffer: `phasor~` → `reader~ norm` (left) with the freqt's outlet 1 on its right inlet gives the pitch as
+  (stroke :bN pts) on a tree box writes notes into its tree; (quantize! :bN) writes its free time in measures; its outlet 1 is a buffer for reader~. A canvas hz that shows a tree is also a
+  buffer: `phasor~` → `reader~ norm` (left) with the canvas hz's outlet 1 on its right inlet gives the pitch as
   a signal (Hz), e.g. into a faust~ whose process takes a frequency input.
   A tree box sends its tree by itself: it needs no loadbang.
 - Sound from outside: `adc~ 1` is the microphone (asked for at ▶). `snapshot~ 50` turns any signal into
@@ -414,7 +414,7 @@ Rules:
   `gain~` and a warning about headphones: it feeds back. `sample [seconds]` records what reaches its
   left inlet on `rec` until `stop`; its outlet 1 into the right inlet of `reader~ norm`, with a `phasor~` at
   1/length Hz on the left, plays it (every reader and reader~ reads positions in its buffer's units — X of a
-  canvas, time of a freqt, seconds — unless it says norm: 0…1) (its outlet 0 gives the length in seconds; `!/ 1` turns it into Hz).
+  canvas, time of a canvas hz, seconds — unless it says norm: 0…1) (its outlet 0 gives the length in seconds; `!/ 1` turns it into Hz).
   A sample can be a sound from a URL that every browser fetches: `(sample! :bN {:url \"https://…\"})`.
   Prefer `github:owner/repo@ref/path.wav` (e.g. `github:tidalcycles/Dirt-Samples@master/bd/BT0A0A7.wav`,
   served by jsDelivr) or `freesound:id`: most other sites refuse it (CORS).
@@ -490,7 +490,7 @@ Rules:
   [quant]`, which plays it on `start`/`stop`, one step per bang, or at a position in beats (a number, from a
   ramp, either way: going back, each note starts from its end; seek p jumps). Its outlets: Hz (left) and voice ids (second) for synth~ or a polyphonic faust~, the whole event,
   the beat. Event keys: :freq, :note (MIDI, \"c4\"), or :degree with :scale :root :octave; :dur in beats,
-  :legato; :rest (or nil) is a silence; :amp 0…1 is the loudness of its notes in synth~ and a polyphonic faust~. `render [from] [to]` draws a stretch of a pattern into a freqt (pattern left, freqt after it); a canvas
+  :legato; :rest (or nil) is a silence; :amp 0…1 is the loudness of its notes in synth~ and a polyphonic faust~. `render [from] [to]` draws a stretch of a pattern into a canvas hz (pattern left, canvas hz after it); a canvas
   on its right inlet is a time map (x: beats of the drawing, y: beats of the pattern; down = backwards, flat =
   hold, several strokes = layers). Write durations as decimals (0.25), not ratios.
 - Pitch shifting (package @kairotic/spectral, it comes by itself): `shift~ [factor …]` transposes the signal
@@ -512,7 +512,7 @@ Rules:
   With sound: `ring~ [seconds]` (sound on its left) → its RIGHT outlet → the right inlet of `reader~ d 1` (a
   delay; `speed 0.5` an octave down) or the middle inlet of `writer~` (sound left, position signal right).
   To write what is played into notation: `pitch~` → `transcribe [bpm] [notes|glide]` (left; `onset~` on its
-  right) → a `freqt`'s inlet; `rec`/`stop` messages on transcribe's left.
+  right) → a `canvas hz`'s inlet; `rec`/`stop` messages on transcribe's left.
 - `gain~ 0.2` sets its factor as an argument; a message into its right inlet changes it, a signal
   there replaces it. Do not leave a gain waiting for a message nobody sends.
 - Lay it out top to bottom, following the signal: x from 20 to 900, about 60 px between rows,

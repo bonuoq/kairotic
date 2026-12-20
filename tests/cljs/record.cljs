@@ -57,7 +57,7 @@
       (t/eq "cut: a stroke that crosses t ends at t, one after t is erased, one before stays"
             (set (cv/cut-events d 1)) #{[:stroke :t1 [[0 1] [1 2]]] [:erase :t2]}))
     (let [f {:strokes {:t1 {:pts [[0 100] [2 400]]}}}]
-      (t/eq "... on a freqt the point at t is geometric (pitch)" (cv/cut-events f 1) [[:stroke :t1 [[0 100] [1 200]]]]))
+      (t/eq "... on a canvas hz the point at t is geometric (pitch)" (cv/cut-events f 1) [[:stroke :t1 [[0 100] [1 200]]]]))
     ;; a window: [:cut t1 t2] (what ovr writes)
     (let [d {:strokes {:t1 {:pts [[0 0] [4 4]]} :t2 {:pts [[1.5 1] [2.5 1]]} :t3 {:pts [[5 2] [6 2]]}}
              :ax {:x {:lo 0 :hi 6 :log false} :y {:lo 0 :hi 6 :log false}}}]

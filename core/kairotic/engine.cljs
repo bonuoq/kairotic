@@ -279,7 +279,7 @@
 (defonce tree-bufs (atom {}))   ; box → [tree buffer]: a tree turned into a buffer once, not on every tick
 
 (defn tree-buffer
-  "The buffer of the musical tree a canvas, freqt or score shows (Study 23): one stroke per note."
+  "The buffer of the musical tree a canvas or score shows (Study 23): one stroke per note."
   [id tree]
   (let [[t b] (get @tree-bufs id)]
     (if (identical? t tree)
@@ -289,7 +289,7 @@
         b))))
 
 (defn buffer-of
-  "The canvas (or freqt) connected to the right inlet of a box: [id data]. A box that shows a musical
+  "The canvas connected to the right inlet of a box: [id data]. A box that shows a musical
    tree gives that tree as its buffer, so a reader~ plays what the score shows."
   [p id]
   (some (fn [[a _ b i]]
@@ -304,8 +304,8 @@
             (= "ring~" (comp/klass (get-in p [:boxes a :text])))
             (when (#{"reader~" "writer~"} (comp/klass (get-in p [:boxes id :text])))
               [a (get-in @rt [:nodes a :ring])])
-            (#{"canvas" "freqt" "sample" "tree"} (comp/klass (get-in p [:boxes a :text])))
-            ;; a tree box is its tree (discussion #92); a canvas or freqt, the tree it shows, else its buffer
+            (#{"canvas" "sample" "tree"} (comp/klass (get-in p [:boxes a :text])))
+            ;; a tree box is its tree (discussion #92); a canvas, the tree it shows, else its buffer
             (let [k (comp/klass (get-in p [:boxes a :text]))
                   tree (if (= "tree" k)
                          (:tree (get-in p [:boxes a :data]))

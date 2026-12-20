@@ -660,8 +660,8 @@ export default {
       "es": "Tree: un roll"
      },
      "note": {
-      "en": "A **roll** is a camera on a tree: its notes as **strokes of frequency over time**, as a `freqt` draws them, one line per note, at its height in Hz, as long as it lasts. Wire the tree into it and it follows every edit.\n\nIt holds no music of its own and has no outlet: dragging in it changes nothing. The notes are changed in the tree, in its continuum or its text. A `score` box is the same kind of camera, engraved by Verovio.",
-      "es": "Un **roll** es una cámara sobre un árbol: sus notas como **trazos de frecuencia en el tiempo**, como los dibuja un `freqt`, una línea por nota, a su altura en Hz, tan larga como dura. Conecta el árbol a él y sigue cada edición.\n\nNo guarda música propia ni tiene salida: arrastrar en él no cambia nada. Las notas se cambian en el árbol, en su continuum o en su texto. Una caja `score` es el mismo tipo de cámara, grabada por Verovio."
+      "en": "A **roll** is a camera on a tree: its notes as **strokes of frequency over time**, as a `canvas hz` draws them, one line per note, at its height in Hz, as long as it lasts. Wire the tree into it and it follows every edit.\n\nIt holds no music of its own and has no outlet: dragging in it changes nothing. The notes are changed in the tree, in its continuum or its text. A `score` box is the same kind of camera, engraved by Verovio.",
+      "es": "Un **roll** es una cámara sobre un árbol: sus notas como **trazos de frecuencia en el tiempo**, como los dibuja un `canvas hz`, una línea por nota, a su altura en Hz, tan larga como dura. Conecta el árbol a él y sigue cada edición.\n\nNo guarda música propia ni tiene salida: arrastrar en él no cambia nada. Las notas se cambian en el árbol, en su continuum o en su texto. Una caja `score` es el mismo tipo de cámara, grabada por Verovio."
      },
      "try": {
       "en": "Change a note in the continuum of `:b1`: the roll follows at once.",
@@ -764,19 +764,19 @@ export default {
     },
     {
      "title": {
-      "en": "A raw buffer: freqt",
-      "es": "Un búfer crudo: freqt"
+      "en": "A raw buffer: canvas hz",
+      "es": "Un búfer crudo: canvas hz"
      },
      "note": {
-      "en": "A `freqt` is something else: a **raw buffer of frequency over time**, with no tree behind it. It is what `transcribe` writes from a voice, or a drawing in continuous Hz. Here it holds a chromatic line that goes up and comes back down, written in Hz, so the notes have no names.\n\nIts score is quantized in the same way, and **named** in the same way. Pitches without a name are spelled near the key and moving well in each voice. A chromatic line rises in sharps and falls in flats.\n\nIts score is a preview. When a drawing is to become a score of its own, a `quantize` box writes it in measures as a tree, with the options you give it (the freqt's second outlet on its right inlet, and a bang: see its help); or `(to-tree! :b5)` makes a new tree box beside it with its strokes as free notes. The tree, unlike the freqt, can then be edited note by note.",
-      "es": "Un `freqt` es otra cosa: un **búfer crudo de frecuencia en el tiempo**, sin un árbol detrás. Es lo que `transcribe` escribe a partir de una voz, o un dibujo en Hz continuos. Aquí contiene una línea cromática que sube y vuelve a bajar, escrita en Hz, así que las notas no tienen nombre.\n\nSu partitura se cuantiza de la misma manera, y se **nombra** de la misma manera. Las alturas sin nombre se escriben cerca de la tonalidad y moviéndose bien en cada voz. Una línea cromática sube con sostenidos y baja con bemoles.\n\nSu partitura es una vista previa. Cuando un dibujo tiene que llegar a ser una partitura propia, una caja `quantize` lo escribe en compases como árbol, con las opciones que le des (la segunda salida del freqt en su entrada derecha, y un bang: mira su ayuda); o `(to-tree! :b5)` crea una caja tree a su lado con sus trazos como notas libres. El árbol, a diferencia del freqt, se puede editar nota a nota."
+      "en": "A `canvas hz` is something else: a **raw buffer of frequency over time**, with no tree behind it. It is what `transcribe` writes from a voice, or a drawing in continuous Hz. Here it holds a chromatic line that goes up and comes back down, written in Hz, so the notes have no names.\n\nIts score is quantized in the same way, and **named** in the same way. Pitches without a name are spelled near the key and moving well in each voice. A chromatic line rises in sharps and falls in flats.\n\nIts score is a preview. When a drawing is to become a score of its own, a `quantize` box writes it in measures as a tree, with the options you give it (the canvas hz's second outlet on its right inlet, and a bang: see its help); or `(to-tree! :b5)` makes a new tree box beside it with its strokes as free notes. The tree, unlike the canvas hz, can then be edited note by note.",
+      "es": "Un `canvas hz` es otra cosa: un **búfer crudo de frecuencia en el tiempo**, sin un árbol detrás. Es lo que `transcribe` escribe a partir de una voz, o un dibujo en Hz continuos. Aquí contiene una línea cromática que sube y vuelve a bajar, escrita en Hz, así que las notas no tienen nombre.\n\nSu partitura se cuantiza de la misma manera, y se **nombra** de la misma manera. Las alturas sin nombre se escriben cerca de la tonalidad y moviéndose bien en cada voz. Una línea cromática sube con sostenidos y baja con bemoles.\n\nSu partitura es una vista previa. Cuando un dibujo tiene que llegar a ser una partitura propia, una caja `quantize` lo escribe en compases como árbol, con las opciones que le des (la segunda salida del canvas hz en su entrada derecha, y un bang: mira su ayuda); o `(to-tree! :b5)` crea una caja tree a su lado con sus trazos como notas libres. El árbol, a diferencia del canvas hz, se puede editar nota a nota."
      },
      "try": {
       "en": "Shift-alt-click a note to give it another name (c#4 → db4). `(quant :b5 {:key \"d\"})` puts the score in D major.",
       "es": "Haz shift-alt-clic en una nota para darle otro nombre (c#4 → db4). `(quant :b5 {:key \"d\"})` pone la partitura en re mayor."
      },
      "code": [
-      "(box :b5 \"freqt\" 40 570)",
+      "(box :b5 \"canvas hz\" 40 570)",
       "(grid-x :b5 0.5 [4])",
       "(melody :b5 \"c4/.5 c#4/.5 d4/.5 d#4/.5 e4/.5 f4/.5 e4/.5 eb4/.5 d4/.5 db4/.5 c4/1\" 0)",
       "(view :b5 :score)"
@@ -854,8 +854,8 @@ export default {
       "es": "Uno, dos, tree"
      },
      "note": {
-      "en": "**One box**: `tree`, whose text opens from { }.\n\n**Two cameras**: a `score` and a `roll` show one tree and change nothing; it is edited in its continuum or its text, and every edit is one event of the history.\n\n**Tree**: and in it, two times. Measured (`:measure`, `:meter`, `:tuplet`, `:rtm`) and free (`[:par [:note {:at …}]]`). The score of free time is a quantized reading of it (`division!`, `quant`). `quantize!` writes that reading into the tree, and `unquantize!` takes it back.\n\nAround it: `freqt`, the raw buffer of frequency over time, which `quantize` (a box, by a bang) or `to-tree!` turn into a tree. Names that stay as they were written, keys, `mt transpose M3`, `#` and shift-alt-click. And everything between the semitones: `:cents`, quarter tones, `:gliss`, tunings.\n\nThe full reference is in the Help tab, under **Musical trees**. The design behind it is discussed in issues #86 (quantization) and #88 (pitch spelling), and in discussion #92 (one box), on the GitHub of Kairotic.",
-      "es": "**Una caja**: `tree`, cuyo texto se abre desde { }.\n\n**Dos cámaras**: una `score` y un `roll` muestran un mismo árbol y no cambian nada; se edita en su continuum o en su texto, y cada edición es un evento de la historia.\n\n**Tree**: y en él, dos tiempos. Medido (`:measure`, `:meter`, `:tuplet`, `:rtm`) y libre (`[:par [:note {:at …}]]`). La partitura del tiempo libre es una lectura cuantizada de él (`division!`, `quant`). `quantize!` escribe esa lectura en el árbol, y `unquantize!` la deshace.\n\nA su alrededor: `freqt`, el búfer crudo de frecuencia en el tiempo, que `quantize` (una caja, con un bang) o `to-tree!` vuelven árbol. Los nombres que se quedan como se escribieron, las tonalidades, `mt transpose M3`, `#` y shift-alt-clic. Y todo lo que hay entre los semitonos: `:cents`, cuartos de tono, `:gliss`, afinaciones.\n\nLa referencia completa está en la pestaña Ayuda, en **Árboles musicales**. El diseño que hay detrás se discute en los issues #86 (cuantización) y #88 (grafía de alturas), y en la discusión #92 (una caja), en el GitHub de Kairotic."
+      "en": "**One box**: `tree`, whose text opens from { }.\n\n**Two cameras**: a `score` and a `roll` show one tree and change nothing; it is edited in its continuum or its text, and every edit is one event of the history.\n\n**Tree**: and in it, two times. Measured (`:measure`, `:meter`, `:tuplet`, `:rtm`) and free (`[:par [:note {:at …}]]`). The score of free time is a quantized reading of it (`division!`, `quant`). `quantize!` writes that reading into the tree, and `unquantize!` takes it back.\n\nAround it: `canvas hz`, the raw buffer of frequency over time, which `quantize` (a box, by a bang) or `to-tree!` turn into a tree. Names that stay as they were written, keys, `mt transpose M3`, `#` and shift-alt-click. And everything between the semitones: `:cents`, quarter tones, `:gliss`, tunings.\n\nThe full reference is in the Help tab, under **Musical trees**. The design behind it is discussed in issues #86 (quantization) and #88 (pitch spelling), and in discussion #92 (one box), on the GitHub of Kairotic.",
+      "es": "**Una caja**: `tree`, cuyo texto se abre desde { }.\n\n**Dos cámaras**: una `score` y un `roll` muestran un mismo árbol y no cambian nada; se edita en su continuum o en su texto, y cada edición es un evento de la historia.\n\n**Tree**: y en él, dos tiempos. Medido (`:measure`, `:meter`, `:tuplet`, `:rtm`) y libre (`[:par [:note {:at …}]]`). La partitura del tiempo libre es una lectura cuantizada de él (`division!`, `quant`). `quantize!` escribe esa lectura en el árbol, y `unquantize!` la deshace.\n\nA su alrededor: `canvas hz`, el búfer crudo de frecuencia en el tiempo, que `quantize` (una caja, con un bang) o `to-tree!` vuelven árbol. Los nombres que se quedan como se escribieron, las tonalidades, `mt transpose M3`, `#` y shift-alt-clic. Y todo lo que hay entre los semitonos: `:cents`, cuartos de tono, `:gliss`, afinaciones.\n\nLa referencia completa está en la pestaña Ayuda, en **Árboles musicales**. El diseño que hay detrás se discute en los issues #86 (cuantización) y #88 (grafía de alturas), y en la discusión #92 (una caja), en el GitHub de Kairotic."
      },
      "try": {
       "en": "",
@@ -1277,8 +1277,8 @@ export default {
       "es": "Dibujarlo"
      },
      "note": {
-      "en": "`render 0 8` works out at once what a player would play from beat 0 to beat 8, and sends it to a `freqt` as a musical tree: you **see** the pattern. Each note is as thick as its `:amp`; a `:pan` would shade it from one edge to the other.\n\nThe drawing follows the pbind while you edit it. To keep it, write `(keep! :b14)` in the REPL: it is written into the freqt as one event of the history, with its **recipe** beside it (the pbind, the seed, the render), so `(remake! :b14)` can make it again after you edit it by hand.",
-      "es": "`render 0 8` calcula de una vez lo que un player tocaría del beat 0 al 8, y lo envía a un `freqt` como árbol musical: **ves** el pattern. Cada nota es tan gruesa como su `:amp`; un `:pan` la sombrearía de un borde al otro.\n\nEl dibujo sigue al pbind mientras lo editas. Para guardarlo, escribe `(keep! :b14)` en la REPL: se escribe en el freqt como un evento de la historia, con su **receta** al lado (el pbind, la semilla, el render), así que `(remake! :b14)` puede rehacerlo después de que lo edites a mano."
+      "en": "`render 0 8` works out at once what a player would play from beat 0 to beat 8, and sends it to a `canvas hz` as a musical tree: you **see** the pattern. Each note is as thick as its `:amp`; a `:pan` would shade it from one edge to the other.\n\nThe drawing follows the pbind while you edit it. To keep it, write `(keep! :b14)` in the REPL: it is written into the canvas hz as one event of the history, with its **recipe** beside it (the pbind, the seed, the render), so `(remake! :b14)` can make it again after you edit it by hand.",
+      "es": "`render 0 8` calcula de una vez lo que un player tocaría del beat 0 al 8, y lo envía a un `canvas hz` como árbol musical: **ves** el pattern. Cada nota es tan gruesa como su `:amp`; un `:pan` la sombrearía de un borde al otro.\n\nEl dibujo sigue al pbind mientras lo editas. Para guardarlo, escribe `(keep! :b14)` en la REPL: se escribe en el canvas hz como un evento de la historia, con su **receta** al lado (el pbind, la semilla, el render), así que `(remake! :b14)` puede rehacerlo después de que lo edites a mano."
      },
      "try": {
       "en": "Change the seed of the pbind: the drawing changes with it. Then `(keep! :b14)`.",
@@ -1286,7 +1286,7 @@ export default {
      },
      "code": [
       "(box :b13 \"render 0 8\" 560 40)",
-      "(box :b14 \"freqt\" 560 100)",
+      "(box :b14 \"canvas hz\" 560 100)",
       "(connect :b1 0 :b13 0)",
       "(connect :b13 0 :b14 0)"
      ]
@@ -1297,8 +1297,8 @@ export default {
       "es": "Mapas temporales"
      },
      "note": {
-      "en": "A `canvas` on the right inlet of `render` is a **time map**: each stroke says which beat of the pattern (up, y) is at each beat of the drawing (across, x). The diagonal is the pattern as it is. Here, the first stroke goes up for 8 beats (the pattern), comes down for 4 (**backwards**, each note from its end) and stays flat (the note it is in, **held**). The second stroke starts later and climbs more slowly: a **canon by augmentation**, in the same freqt.\n\nA steeper line is faster, a curve is an accelerando, a vertical step is a cut.",
-      "es": "Un `canvas` en la entrada derecha de `render` es un **mapa temporal**: cada trazo dice qué beat del pattern (arriba, y) está en cada beat del dibujo (a lo ancho, x). La diagonal es el pattern tal cual. Aquí el primer trazo sube 8 beats (el pattern), baja 4 (**al revés**, cada nota desde su final) y se queda plano (la nota en la que está, **sostenida**). El segundo empieza más tarde y sube más despacio: un **canon por aumentación**, en el mismo freqt.\n\nUna línea más inclinada es más rápida, una curva es un accelerando, un escalón vertical es un corte."
+      "en": "A `canvas` on the right inlet of `render` is a **time map**: each stroke says which beat of the pattern (up, y) is at each beat of the drawing (across, x). The diagonal is the pattern as it is. Here, the first stroke goes up for 8 beats (the pattern), comes down for 4 (**backwards**, each note from its end) and stays flat (the note it is in, **held**). The second stroke starts later and climbs more slowly: a **canon by augmentation**, in the same canvas hz.\n\nA steeper line is faster, a curve is an accelerando, a vertical step is a cut.",
+      "es": "Un `canvas` en la entrada derecha de `render` es un **mapa temporal**: cada trazo dice qué beat del pattern (arriba, y) está en cada beat del dibujo (a lo ancho, x). La diagonal es el pattern tal cual. Aquí el primer trazo sube 8 beats (el pattern), baja 4 (**al revés**, cada nota desde su final) y se queda plano (la nota en la que está, **sostenida**). El segundo empieza más tarde y sube más despacio: un **canon por aumentación**, en el mismo canvas hz.\n\nUna línea más inclinada es más rápida, una curva es un accelerando, un escalón vertical es un corte."
      },
      "try": {
       "en": "Click the bang next to the render to draw it again. Redraw the canvas (drag a stroke, or draw a new one), and bang again.",
@@ -1321,8 +1321,8 @@ export default {
       "es": "Como partitura"
      },
      "note": {
-      "en": "A freqt is only a drawing. To **read the pattern as a score**, wire `render` into a `score` box too: a camera on the tree it sends. The notes are quantized into real measures, with voices where the layers overlap, so a pattern and its time map become notation that someone can play.",
-      "es": "Un freqt es solo un dibujo. Para **leer el pattern como partitura**, conecta `render` también a una caja `score`: una cámara sobre el árbol que envía. Las notas se cuantizan en compases reales, con voces donde las capas se superponen, así que un pattern y su mapa temporal se vuelven notación que alguien puede tocar."
+      "en": "A canvas hz is only a drawing. To **read the pattern as a score**, wire `render` into a `score` box too: a camera on the tree it sends. The notes are quantized into real measures, with voices where the layers overlap, so a pattern and its time map become notation that someone can play.",
+      "es": "Un canvas hz es solo un dibujo. Para **leer el pattern como partitura**, conecta `render` también a una caja `score`: una cámara sobre el árbol que envía. Las notas se cuantizan en compases reales, con voces donde las capas se superponen, así que un pattern y su mapa temporal se vuelven notación que alguien puede tocar."
      },
      "try": {
       "en": "Change the time map: the drawing and the score follow it.",

@@ -196,6 +196,12 @@
   (let [t (strip-meta text)]
     (mapv token (remove str/blank? (str/split (str/trim (subs t (count (klass t)))) #"\s+")))))
 
+(defn hz-text?
+  "A canvas written `canvas hz`: its axes are time (beats from 0) and frequency (Hz, on a log scale), so it takes
+   notes, tunings and bar grids, and can be quantized into a tree (#650; it was the freqt box)."
+  [text]
+  (and (= "canvas" (klass text)) (boolean (some #{:hz} (args-of text)))))
+
 (defn box-info [b] {:text (:text b) :args (args-of (:text b)) :data (:data b)})
 
 (defn io
@@ -211,7 +217,12 @@
   (let [d (lookup (box-class (:text b)))]
     (boolean (or (nil? d) (:dynamic-io d) (= :work (:origin d))))))
 
-(defn model-of [b] (:model (lookup (box-class (:text b)))))
+(defn model-of
+  "The data model of a box: its class's :model, or the one its :model-for gives for this box (a canvas hz is a
+   canvas whose axes are time and Hz)."
+  [b]
+  (let [d (lookup (box-class (:text b)))]
+    (if-let [f (:model-for d)] (f b) (:model d))))
 
 ;; classes that became a view of another one: a box written with the old name is read as the new
 ;; class, in that view. (A score box was a freqt shown as a score, discussion #30; since #650 score is a class of
@@ -554,15 +565,15 @@
     :else
     {}))
 
-;; ───── what a canvas, freqt or score takes on its left inlet (issue #26) ─────
+;; ───── what a canvas takes on its left inlet (issue #26) ─────
 ;; · a number: comes out on the left and moves the cursor (as a click does)
 ;; · a musical tree ([:voice …]): shown live over the buffer; (keep! :bN) writes it in, with its recipe
 ;; · an edit: changes the buffer, as one event of the history (the same as the commands of the REPL)
-;;     [:stroke [[x y] …]] · [:stroke :t3 [[x y] …]] · [:note t pitch dur] (pitch: MIDI or "c4")
+;;     [:stroke [[x y] …]] · [:stroke :t3 [[x y] …]] · [:note t pitch dur] (a canvas hz; pitch: Hz or "c4")
 ;;     [:move :t1 dx dy] · [:stretch :t1 k] · [:erase :t1] · [:clear] · [:cut t] (everything from t on)
 ;;     · [:cut t1 t2] (what is between t1 and t2)
 ;;     [:axis :x lo hi] · [:axis :y lo hi :log] · [:grid-x step cycles] · [:grid-y step] · [:tuning "19-tet" ref]
-;;     [:quantize {:meter "6/8" …}] (a freqt: how its score is quantized; nil: the defaults)
+;;     [:quantize {:meter "6/8" …}] (a canvas hz: how it is quantized into a tree; nil: the defaults)
 ;;     [:batch [edit …]]: several at once, one event
 ;; · a question: the answer comes out on the left, nothing changes
 ;;     [:read x] (or [:read :y v]) → [[stroke value] …] · [:strokes] → [:t1 …] · [:get :t1] → its points
@@ -586,7 +597,7 @@
     :stroke (let [[a b c] args [id pts look] (if (keyword? a) [a b c] [(cv/next-id d) a b])]
               (if (cv/sane-look look) [:stroke id pts look] [:stroke id pts]))
     :note (let [[t p dur] args
-                hz (cond (cv/num? p) (if (cv/generic? d) p (cv/midi->hz p))
+                hz (cond (cv/num? p) p
                          (string? p) (some-> (sc/pitch p) cv/midi->hz))]
             (when (and (cv/num? t) (cv/num? dur) (pos? dur) hz)
               [:stroke (cv/next-id d) [[t (cv/round-to hz 3)] [(+ t dur) (cv/round-to hz 3)]]]))
@@ -655,12 +666,16 @@
         {:state state :out [[0 (num-of value)]] :show (cond-> {:t (num-of value)} (:tree state) (assoc :tree (:tree state)))}
         :else {:state state}))))
 
-(def canvas-box (canvas-receiver cv/empty))
+(defn canvas-box
+  "The left inlet of a canvas: an empty one is free (axes of any range), or time × Hz if written `canvas hz`."
+  [{:keys [args] :as m}]
+  ((canvas-receiver (if (some #{:hz} args) cv/empty cv/generic-empty)) m))
 
 (def canvas-model {:empty cv/generic-empty :step cv/step :load (fn [x] (cv/step cv/generic-empty [:load x])) :code cv/->code
                    :source cv/->source :read cv/read-source :diff cv/diff})
-(def freqt-model {:empty cv/empty :step cv/step :load (fn [x] (cv/step cv/empty [:load x])) :code cv/->code
-                  :source cv/->source :read cv/read-source :diff cv/diff})
+;; a canvas hz keeps its axes, time and Hz: axes in what it loads are left out
+(def hz-model {:empty cv/empty :step cv/step :load (fn [x] (cv/step cv/empty [:load (if (map? x) (dissoc x :ax) x)])) :code cv/->code
+               :source cv/->source :read cv/read-source :diff cv/diff})
 
 (define! "loadbang" {:doc "Sends a bang when the engine starts (▶)." :io [0 1] :receive (fn [_] {:out [[0 :bang]]})})
 (define! "bang" {:doc "A button: when pressed (or on receiving anything) it sends a bang." :io [1 1] :display :bang
@@ -812,11 +827,10 @@
                     ;; a new step or range in its text: it keeps its count
                     :retext (fn [{:keys [state]}] state)})
 (define! "ramp" {:doc "Linear motion: a bang (or [a b s]) goes from a to b in s seconds; a number jumps there. A new text while it moves (its length dragged) goes on from where it is." :usage "ramp a b s [loop]" :io [2 1] :receive ramp :retext ramp-retext})
-(define! "canvas" {:doc "Graphic buffer for any numeric data: strokes in a plane with axes of any range, linear or log ((axis :b1 :y -1 1)). A number on the inlet (or a click) comes out on the left; edits on the inlet ([:stroke pts], [:erase :t1], [:clear], [:batch [...]]) change it, and questions ([:read x], [:strokes], [:get :t1], [:data]) are answered on the left. The right outlet is the buffer for a reader, which can read it along X or Y."
-                   :io [1 2] :display :canvas :receive (canvas-receiver cv/generic-empty) :model canvas-model})
-(define! "freqt" {:doc "Graphic buffer of frequency over time: Hz on a log scale, time from 0, tunings (Scala) and bar grids, drawn as a canvas (to read it as a score: a quantize box into a tree, #650). A number on the inlet (or a click) comes out on the left; edits on the inlet ([:note t \"c4\" dur], [:stroke pts], [:erase :t1], [:clear], [:batch [...]]) change it, and questions ([:read t], [:strokes], [:end], [:data]) are answered on the left. The second outlet is the buffer for a reader. A musical tree on the inlet is shown over it, measured."
-                  :io [1 2] :display :canvas :receive canvas-box :model freqt-model})
-(define! "reader" {:doc "Reads the buffer connected to its right inlet (canvas, freqt, ring) at the position that comes in on the left, in the buffer's own units — the X axis of a canvas (Y with `reader y`), the time of a freqt, the seconds of a ring — or, with `norm`, from 0 to 1, as reader~ does at audio rate. On a canvas or freqt: ids on the right and the values on the left (every crossing); with `reader path [stroke]` a position from 0 to 1 travels along a stroke in the order it was drawn and gives [x y]. On a ring: what it crosses, each value as it was written, either way (a move larger than its jump is a seek); or, without positions, it follows the ring's head d behind, then a speed (reader d 1 speed 0.5; msg :d, :speed, :jump, :stop)."
+(define! "canvas" {:doc "Graphic buffer for any numeric data: strokes in a plane with axes of any range, linear or log ((axis :b1 :y -1 1)). Written `canvas hz`, its axes are time (beats from 0) and frequency (Hz on a log scale): it takes notes ([:note t \"c4\" dur], a number is Hz), tunings (Scala) and bar grids, and a quantize box reads it into a tree (#650; it was the freqt box). A number on the inlet (or a click) comes out on the left; edits on the inlet ([:stroke pts], [:erase :t1], [:clear], [:batch [...]]) change it, and questions ([:read x], [:strokes], [:get :t1], [:end], [:data]) are answered on the left. The right outlet is the buffer for a reader, which can read it along X or Y. A musical tree on the inlet is shown over it, measured."
+                   :usage "canvas [hz]" :io [1 2] :display :canvas :receive canvas-box :model canvas-model
+                   :model-for (fn [b] (if (hz-text? (:text b)) hz-model canvas-model))})
+(define! "reader" {:doc "Reads the buffer connected to its right inlet (canvas, ring) at the position that comes in on the left, in the buffer's own units — the X axis of a canvas (Y with `reader y`), the time of a canvas hz, the seconds of a ring — or, with `norm`, from 0 to 1, as reader~ does at audio rate. On a canvas: ids on the right and the values on the left (every crossing); with `reader path [stroke]` a position from 0 to 1 travels along a stroke in the order it was drawn and gives [x y]. On a ring: what it crosses, each value as it was written, either way (a move larger than its jump is a seek); or, without positions, it follows the ring's head d behind, then a speed (reader d 1 speed 0.5; msg :d, :speed, :jump, :stop)."
                    :usage "reader [x|y|path [stroke]] [norm] [d s] [speed x] [jump s]"
                    :io [2 2] :receive reader :reads-buffer true})
 

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Changed: freqt is now `canvas hz`, one canvas box (#650).** A canvas written `canvas hz` has time (beats from 0)
+  and frequency (Hz, log) as its axes: it takes notes, tunings and bar grids, and a `quantize` box reads it into a
+  tree, as a freqt did; `freqt` is no longer a class (no work used it yet). Two behaviours are unified: a
+  number in `[:note t pitch dur]` or `(note :bN t pitch dur)` is now Hz on every canvas (it was MIDI on a freqt; a
+  name such as "c4" is unchanged), and axes (`:ax`) in what a `canvas hz` loads are left out instead of turning it,
+  silently, into a canvas with free axes. The help of `freqt` is the help of `canvas hz`; `@kairotic/analysis`
+  0.9.1, `@kairotic/io` 0.2.6 and `@kairotic/patterns` 0.3.3 only rename it in their help.
 - **Changed: the continuum's bar lines and accidentals (#650).** A bar line is now one dashed, faint line across the
   whole drawing, every staff, with its measure's number at the top; an accidental ends further left of its head, so
   a double sharp or flat no longer touches it.

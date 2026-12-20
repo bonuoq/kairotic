@@ -28,9 +28,9 @@
 ;; REPL right after (box …), a line that delivers at once) would be lost
 (defonce forgotten-now (atom #{}))
 (defn box-def [b] (comp/lookup (box-class (:text b))))
-;; how a box is shown: the view it chose among those of its class (a freqt as a canvas or a score:
+;; how a box is shown: the view it chose among those of its class (a canvas hz as a canvas or a score:
 ;; discussion #30), or the :display of its class (a tree: its continuum)
-(defn display-of "How a box is drawn (a freqt's score as a score, its drawing as a canvas)." [b] (comp/drawn-as b))
+(defn display-of "How a box is drawn (a canvas hz's score as a score, its drawing as a canvas)." [b] (comp/drawn-as b))
 (defn view-of "The view a box is shown in, by its name (:score, :roll, :canvas…)." [b] (comp/shown-as b))
 (def own-view? comp/own-view?)
 
@@ -39,7 +39,7 @@
   [b] (comp/io (if (string? b) {:text b} b)))
 
 ;; boxes with a graphic buffer inside: score is another view of the same buffer
-(def music-classes #{"canvas" "freqt"})
+(def music-classes #{"canvas"})
 ;; boxes that act when pressed (they are moved by their left grip)
 (def action-classes #{"number" "msg" "bang"})
 
@@ -191,7 +191,7 @@
 
 (defn step [p [op & args]]
   (case op
-    ;; a box written with the name of a class that became a view of another one (score → freqt) is read
+    ;; a box written with the name of a class that became a view of another one (score → canvas hz) is read
     ;; as that class, in that view: older works and histories keep working
     :box        (let [[id text x y] args] (if (keyword? id) (assoc-in p [:boxes id] (comp/upgrade-box {:text (str text) :x x :y y})) p))
     :text       (let [[id text] args]
@@ -234,7 +234,7 @@
                         (and (vector? pos) (= 2 (count pos)) (string? (first pos)) (number? (second pos)))
                         (assoc-in p [:boxes id :pin] (vec pos))
                         :else (update-in p [:boxes id] dissoc :pin)))
-    ;; the size of a box drawn with a size of its own (a canvas, a freqt, a score: issue #40), or nil for its default
+    ;; the size of a box drawn with a size of its own (a canvas, a score: issue #40), or nil for its default
     :size       (let [[id w h] args]
                   (cond (not (get-in p [:boxes id])) p
                         (and (number? w) (number? h)) (assoc-in p [:boxes id :size] [w h])

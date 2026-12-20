@@ -94,7 +94,7 @@ Salas donde varias personas tocan una misma obra, y todo lo que entra de fuera.
 Los componentes de notación devuelven árboles musicales ([musical trees](mt.es.md)).
 
 - ✅ El tree — `score` · `treecanvas`
-- 🟡 freqt — frecuencia × tiempo, para lo que aún no tiene forma musical
+- 🟡 canvas hz — frecuencia × tiempo, para lo que aún no tiene forma musical
 - 🟡 MEI ↔ tree — `mei` · Verovio
 - 🟡 Cuantizar — `quantize` [#86](https://github.com/bonuoq/kairotic/issues/86)
 - 🟡 Deletrear — `spell` [#88](https://github.com/bonuoq/kairotic/issues/88)
@@ -110,7 +110,7 @@ Los componentes de notación devuelven árboles musicales ([musical trees](mt.es
 - ✅ `pbind` — patterns como EDN
 - ✅ `pattern` — secuencias perezosas
 - ✅ `player` — un reloj, por pasos o por posición
-- 🟡 `render` — pattern → freqt
+- 🟡 `render` — pattern → canvas hz
 - 🟡 `necklace` — el ritmo en el círculo
 - 🟡 Generadores — `euclid` · `chance`
 - 🟡 `morph` y `vary` — de un ritmo a otro
@@ -152,7 +152,7 @@ Siempre con la clave o la cuenta de cada persona ([cómo se construye Kairotic](
 - Colaboración ↔ Audio: tempo y voz en la sala
 - Audio ↔ Escucha: `adc~` → descriptores
 - Escucha ↔ Notación: transcribir → tree
-- Ritmo ↔ Notación: `render` → freqt
+- Ritmo ↔ Notación: `render` → canvas hz
 - Composición ↔ Ritmo: `:rtm` y alturas
 - Composición ↔ Notación: los motores escriben trees y MEI; los pentagramas son una lente de la caja tree
 - Claude ↔ Composición: agentes sobre los motores

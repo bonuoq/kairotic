@@ -57,7 +57,7 @@ Folders: `nucleo/` → `core/`, `ensayos/` → `studies/`, `componentes/` → `c
 
 | es | en |
 |---|---|
-| lienzo | canvas (Study 9–11: frequency over time; from Study 12 a generic canvas, and **freqt** for frequency over time) |
+| lienzo | canvas (Study 9–11: frequency over time; from Study 12 a generic canvas, and **canvas hz** for frequency over time) |
 | score | score |
 | lector | reader |
 | rampa | ramp |
@@ -186,7 +186,7 @@ Code box data: `{:fuente}` → `{:source}`; events `:fuente :cargar` → `:sourc
 | — | (ask-component "…") · the Claude tab (Study 15) |
 | — | ?peer=wss://…/gun · API key row in the Claude tab (Study 17, Pages) |
 | — | ? or F1 on a box · (help "osc~") · (tutorial "patch-to-code") · the Help tab and the lesson bar (Study 18) |
-| — | (axis :b6 :y -1 1) (grid-y :b6 0.25) (read-at :b6 :y 0.5) · classes freqt, pan~, space~; dac~ 1 2 … (Study 12) |
+| — | (axis :b6 :y -1 1) (grid-y :b6 0.25) (read-at :b6 :y 0.5) · classes canvas hz, pan~, space~; dac~ 1 2 … (Study 12) |
 | (rewind) (forward) (tip) (goto …) (here) (branches) (merge-from …) | (same) |
 | — | (as-of …) (with …) (transact! …) (tx-at) (tx-log) (schema) (excise! …) (excisions) (db) (datoms) (history-of …) (q …) (pull …) (entity …) (#382) |
 
