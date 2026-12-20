@@ -105,14 +105,14 @@
   ([p path depth]
    (let [subs (into {} (for [[id b] (:boxes p) :let [inner (when (< depth max-depth) (inner-patch b))] :when inner]
                          [id inner]))
-         ports (into {} (for [[id inner] subs] [id (comp/patch-ports inner)]))
+         ports (into {} (for [[id inner] subs] [id (comp/box-ports (get-in p [:boxes id]) inner)]))
          flats (for [[id inner] subs] (flatten-patch inner (conj path id) (inc depth)))
          own (into {} (for [[id b] (:boxes p) :when (not (contains? subs id))] [(flat-id path id) b]))
          from (fn [a o] (if-let [pt (get ports a)]
-                          (when-let [x (get (:outlets pt) o)] [(flat-id (conj path a) x) 0])
+                          (when-let [[x k] (get (:outlets pt) o)] [(flat-id (conj path a) x) k])
                           [(flat-id path a) o]))
          to (fn [b i] (if-let [pt (get ports b)]
-                        (when-let [x (get (:inlets pt) i)] [(flat-id (conj path b) x) 0])
+                        (when-let [[x k] (get (:inlets pt) i)] [(flat-id (conj path b) x) k])
                         [(flat-id path b) i]))]
      {:boxes (apply merge own (map :boxes flats))
       :lines (vec (concat (keep (fn [[a o b i]] (let [s (from a o) t (to b i)] (when (and s t) (into s t)))) (:lines p))

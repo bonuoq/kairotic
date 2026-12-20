@@ -216,10 +216,17 @@ cutoff = hslider(\"cutoff\", 2400, 200, 8000, 1);
 process = os.sawtooth(freq) * en.adsr(0.01, 0.15, 0.6, 0.4, gate) * 0.25 : fi.lowpass(2, cutoff);")
 
 (comp/define! "faust~"
-  {:doc "Faust code box: compiled in the page and played as an AudioWorklet. Its audio ports are those of process; the left inlet also accepts parameters ([:freq 440], a list of Hz with gate). With declare options \"[nvoices:8]\" it is polyphonic: Hz on the left and voice ids on the right, as synth~ (a keyboard, a reader, mt play), and an effect = …; for all of them."
-   :usage "faust~"
+  {:doc "Faust code box: compiled in the page and played as an AudioWorklet. Its audio ports are those of process; the left inlet also accepts parameters ([:freq 440], a list of Hz with gate). With declare options \"[nvoices:8]\" it is polyphonic: Hz on the left and voice ids on the right, as synth~ (a keyboard, a reader, mt play), and an effect = …; for all of them. faust~ @name puts it in a line of its own (made if the work has none, with one faust~; a faust~ box rewritten so takes its code and its history there): a click on its @name enters it and opens that faust~'s editor, its patch of elements beside its code. Its ports are that faust~'s, so they follow its code; outside, the box shows only what is presented inside."
+   :usage "faust~ · faust~ @name"
    :display :code :language "faust" :model code/model :template template
    :dynamic-io true
+   ;; faust~ @name: the synth in a line of its own (#117, #650), where its code, its patch of elements and the boxes
+   ;; around it can be worked on; outside, the box shows only what is presented inside. A new line begins with one
+   ;; faust~, and a faust~ box written so takes its code, with its history, into it. Its ports are that faust~'s, so
+   ;; they follow its code (:ports :holds), not inlet/outlet boxes. Entering it opens that faust~'s editor, its patch
+   ;; of elements beside its code (:enter :editor).
+   :line {:template {:boxes {:b1 {:text "faust~" :x 40 :y 40}} :lines []}
+          :holds :b1 :ports :holds :enter :editor}
    ;; polyphonic, a second inlet for the voice ids (as synth~)
    :io (fn [c] (let [i (info c)] [(max (if (:poly i) 2 1) (or (:ins i) 0)) (max 1 (or (:outs i) 1))]))
    :params (fn [c] (:params (info c)))
