@@ -126,4 +126,88 @@ export async function layout(page, check) {
   const [, sh2] = await box("#side-pane");
   check("a long tab on the right scrolls inside it, the panel keeps its height", sh2 === sh0, `${sh0} → ${sh2}`);
   await cljs(page, '(select-tab! "code")');
+
+  // ── the app as one screen: no scroll of the page, History and REPL in the dock under the work ──
+  await cljs(page, "(dock :history)");
+  await cljs(page, "(dock :auto)");
+  await settled(page);
+  const fits = () => page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1);
+  check("the page does not scroll: the app is one screen", await fits(),
+        String(await page.evaluate(() => [document.documentElement.scrollHeight, innerHeight])));
+  check("... the dock opens on the History", !(await hiddenEl(page, "#hist-pane")) && (await hiddenEl(page, "#repl-pane")));
+  const patchH0 = (await box("#canvas-wrap"))[1];
+  await page.click("#dock-repl");
+  await settled(page);
+  check("its REPL tab shows the REPL instead", !(await hiddenEl(page, "#repl-pane")) && (await hiddenEl(page, "#hist-pane")));
+  await page.click("#dock-repl");
+  await settled(page);
+  check("a click on the open tab folds the dock", await page.evaluate(() => document.getElementById("dock").classList.contains("folded")));
+  check("... the patch takes the room", (await box("#canvas-wrap"))[1] > patchH0 + 100, `${patchH0} → ${(await box("#canvas-wrap"))[1]}`);
+  check("... and it is remembered in this browser", (await page.evaluate(() => localStorage.getItem("kairotic.dock"))).includes(":open false"));
+  await cljs(page, '(eval-str "(+ 40 2)")').catch(() => {});
+  await cljs(page, '(repl-print! "out" "42")');
+  check("folded, its bar sums up the history and the REPL's last answer",
+        /Moment|events/.test(await page.textContent("#dock-sum")) && (await page.textContent("#dock-sum")).includes("λ 42"),
+        await page.textContent("#dock-sum"));
+  check("... and marks the REPL tab when something new is written there", await page.evaluate(() => document.getElementById("dock-repl").classList.contains("news")));
+  await page.keyboard.press("Escape");
+  await page.mouse.click(5, 5);
+  await page.keyboard.press("Control+j");
+  await settled(page);
+  check("Ctrl/⌘+J unfolds it", !(await page.evaluate(() => document.getElementById("dock").classList.contains("folded"))));
+  await cljs(page, "(dock 300)");
+  await settled(page);
+  check("(dock 300) opens it 300 px high", Math.abs((await box("#dock"))[1] - 300) < 2, String((await box("#dock"))[1]));
+  check("... and the page still does not scroll", await fits());
+  await cljs(page, '(to-repl! "(+ 1 2)")');
+  await settled(page);
+  check("writing in λ from elsewhere (a command of the Help) opens the REPL", !(await hiddenEl(page, "#repl-pane")));
+  await cljs(page, "(dock :history)");
+  await page.click("#hist-more-btn");
+  check("⋯ shows what the History uses less", !(await hiddenEl(page, "#hist-more")) && !(await hiddenEl(page, "#merge-btn")));
+  await page.mouse.click(5, 5);
+  check("... and a click elsewhere hides it", await hiddenEl(page, "#hist-more"));
+  await cljs(page, "(show-help! nil)");
+  check("the REPL's cheat sheet is a topic of the Help, its commands written in λ with a click",
+        await page.evaluate(() => document.querySelectorAll("#help-view .repl-topic code.run").length > 20));
+  await cljs(page, '(select-tab! "code")');
+  await cljs(page, "(dock :auto)");
+  await cljs(page, "(dock :history)");
+
+  // ── a phone (≤ 860 px): the patch takes the screen, one bottom sheet gathers the tabs ──
+  const wide = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 780 });
+  await settled(page);
+  check("on a phone the page does not scroll either", await fits(),
+        String(await page.evaluate(() => [document.documentElement.scrollHeight, innerHeight])));
+  check("... the panel on the right is in the bottom sheet", await page.evaluate(() => document.getElementById("side-pane").parentNode.id === "dock"));
+  await page.click("#dock-code");
+  await settled(page);
+  check("... its Code tab shows the code there", !(await hiddenEl(page, "#side-pane")) && !(await hiddenEl(page, "#panel-code"))
+        && (await hiddenEl(page, "#hist-pane")));
+  await cljs(page, "(dock :history)");
+  await cljs(page, '(select-tab! "help")');
+  await settled(page);
+  check("... a tab asked for (Help) opens the sheet on it", (await page.getAttribute("#dock-help", "aria-selected")) === "true"
+        && !(await hiddenEl(page, "#panel-help")));
+  const drag = async (toY) => {
+    const r = await page.evaluate(() => { const b = document.getElementById("dock-bar").getBoundingClientRect(); return [b.x + b.width / 2, b.y + 6]; });
+    await page.mouse.move(r[0], r[1]); await page.mouse.down();
+    await page.mouse.move(r[0], (r[1] + toY) / 2, { steps: 4 }); await page.mouse.move(r[0], toY, { steps: 4 }); await page.mouse.up();
+    await settled(page);
+  };
+  await drag(90);
+  check("... dragged up, it takes almost the whole screen", await page.evaluate(() => document.getElementById("dock").classList.contains("full")));
+  await drag(760);
+  check("... dragged down, it folds, and the patch has the screen", await page.evaluate(() => document.getElementById("dock").classList.contains("folded")));
+  await page.click("#transport-more");
+  check("... what the patch's header uses less is under its ⋯", !(await hiddenEl(page, "#pres-toggle")));
+  await page.click("#transport-more");
+  await page.setViewportSize(wide);
+  await settled(page);
+  check("back to a wide screen, the panel is beside the patch again", await page.evaluate(() => document.getElementById("side-pane").parentNode.classList.contains("work"))
+        && !(await hiddenEl(page, "#side-pane")));
+  await cljs(page, '(select-tab! "code")');
+  await cljs(page, "(dock :auto)");
+  await cljs(page, "(dock :history)");
 }

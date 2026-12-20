@@ -71,11 +71,13 @@ select { font: 13px var(--f-ui); color: var(--ink); background: var(--box); bord
 .b .port { fill: var(--ink-soft); stroke: none; }
 .b .port.out { fill: var(--ink); }
 .b { cursor: grab; }
-/* ⌥ held: what can be dragged, marked */
-.alt .b.drag rect.body { stroke: var(--kairos); stroke-width: 1.5; }
-.alt .b.drag { cursor: ew-resize; }
-.b rect.numhit { fill: transparent; }
-.alt .b rect.numhit { fill: var(--kairos-soft); stroke: var(--kairos); stroke-width: 0.8; }
+/* a control drawn as what it is: a slider's track with its value, a button's or a checkbox's pad; moved without a key */
+.b .track, .b .pad { fill: var(--box); stroke: var(--kairos); stroke-width: 0.8; cursor: ew-resize; }
+.b .pad { cursor: pointer; }
+.b .pad.on { fill: var(--kairos); }
+.b .fill { fill: var(--kairos); opacity: 0.5; pointer-events: none; }
+.b text.val { font-size: 10.5px; text-anchor: end; }
+.b .pad.on + text.val { fill: #fff; }
 .wire { fill: none; stroke: var(--ink-soft); stroke-width: 1.4; }
 .wire.loop { stroke: var(--accent); stroke-dasharray: 5 3; }
 .wire.sel { stroke: var(--accent); stroke-width: 2.4; }
@@ -86,21 +88,16 @@ select { font: 13px var(--f-ui); color: var(--ink); background: var(--box); bord
 .probe path { fill: none; stroke: var(--kairos); stroke-width: 1; }
 .probe text { font: 10px var(--f-code); fill: var(--ink-soft); }
 .editor { position: absolute; font: 12px var(--f-code); padding: 3px 5px; border: 1.5px solid var(--accent); border-radius: 3px; background: var(--box); color: var(--ink); min-width: 140px; z-index: 2; }
-.drag-tip { position: absolute; z-index: 3; font: 12px var(--f-code); background: var(--kairos); color: #fff; padding: 1px 6px; border-radius: 3px; pointer-events: none; white-space: nowrap; }
 .info { font: 12px/1.5 var(--f-code); color: var(--ink-soft); min-height: 3em; overflow-wrap: anywhere; }
 .info b { color: var(--ink); font-weight: 500; }
 .hint { font-size: 12px; color: var(--ink-soft); line-height: 1.5; }
 .hint kbd { font: 11px var(--f-code); border: 1px solid var(--rule); border-radius: 3px; padding: 0 4px; background: var(--sheet); }
-/* the code: a textarea over a copy of its text that carries the marks (the selected definition; with ⌥, the numbers) */
+/* the code: a textarea over a copy of its text that carries the mark of the selected definition */
 .codebox { position: relative; height: 500px; border: 1px solid var(--grid); border-radius: 4px; background: var(--sheet); overflow: hidden; }
 .codebox pre, .codebox textarea { position: absolute; inset: 0; margin: 0; padding: 8px 10px; font: 12.5px/1.55 var(--f-code); tab-size: 2; white-space: pre; overflow: auto; border: 0; }
 .codebox pre { color: transparent; pointer-events: none; }
 .codebox pre mark { background: var(--accent-soft); color: transparent; border-radius: 2px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
-.codebox pre .num { color: transparent; border-radius: 2px; }
 .codebox textarea { width: 100%; height: 100%; resize: none; background: transparent; color: var(--ink); outline: none; }
-.codebox.alt textarea { pointer-events: none; }
-.codebox.alt pre { pointer-events: auto; }
-.codebox.alt pre .num { background: var(--kairos-soft); box-shadow: 0 0 0 1px var(--kairos); cursor: ew-resize; }
 .sync { font: 12px var(--f-code); color: var(--ink-soft); min-height: 1.5em; overflow-wrap: anywhere; }
 .sync .ok { color: var(--ok); } .sync .bad { color: var(--error); } .sync .warn { color: var(--kairos); }
 /* the sound */
@@ -139,13 +136,13 @@ select { font: 13px var(--f-ui); color: var(--ink); background: var(--box); bord
     <h2 id="h-patch">Patch <span>Faust's elements</span></h2>
     <div class="canvas" id="canvas" tabindex="0" aria-label="The patch: boxes and wires"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
     <div class="info" id="info"></div>
-    <div class="hint"><kbd>⌥</kbd> held marks what can be dragged · <kbd>⌥</kbd>+drag a number of a box: it sounds as it moves · <kbd>⌥</kbd>+click a wire: a probe on it · click a box: its code and its sound · <kbd>double-click</kbd>: write a box · drag from an outlet to an inlet · <kbd>Delete</kbd></div>
+    <div class="hint">Drag a slider, press a button: it sounds, nothing is compiled or written · <kbd>⌥</kbd>+click a wire: a probe on it · click a box: its code and its sound · <kbd>double-click</kbd>: write a box · drag from an outlet to an inlet · <kbd>Delete</kbd></div>
   </section>
   <section class="panel" aria-labelledby="h-code">
     <h2 id="h-code">Code <span>what the faust~ keeps</span></h2>
     <div class="codebox" id="codebox"><pre id="marks" aria-hidden="true"></pre><textarea id="code" spellcheck="false" aria-label="Faust code"></textarea></div>
     <div class="sync" id="sync"></div>
-    <div class="hint">The cursor in a definition selects its box · <kbd>⌥</kbd>+drag a number: it sounds as it moves</div>
+    <div class="hint">The cursor in a definition selects its box · a slider's number here is where it starts</div>
   </section>
   <section class="panel sound" aria-labelledby="h-sound">
     <h2 id="h-sound">Sound <span id="sound-of">what it plays</span></h2>
@@ -167,7 +164,7 @@ select { font: 13px var(--f-ui); color: var(--ink); background: var(--box); bord
 <section class="panel" aria-labelledby="h-how">
   <h2 id="h-how">How it works <span>discussions #115, #650</span></h2>
   <p class="note">This page is what entering a <code>faust~ @name</code> box would open: the code is the only piece of data, and the patch, the code and the sound are views of it (<b>linked views</b>). Selecting a box marks its definition in the code and plays, offline, what leaves it; moving the cursor in the code selects the box it defines.</p>
-  <p class="note"><b>Immediate connection.</b> A number dragged with <kbd>⌥</kbd>, in a box or in the code, sounds as it moves without compiling again: on the first move the code is compiled once with that number as a hidden slider, and the drag only moves the slider; on letting go the code is written with the new number (one edit, one compile). A number Faust needs as a constant (a filter's order, a delay's maximum) cannot be a slider: then the code is compiled again as it moves, a few times a second. Moving a box only changes the layout comment at the end of the code, which the sound does not depend on: it is not compiled again.</p>
+  <p class="note"><b>Immediate connection.</b> What the code declares as a parameter (<code>hslider</code>, <code>vslider</code>, <code>nentry</code>, <code>button</code>, <code>checkbox</code>) is drawn in its box as the control it is, and moved there with no key, as in the parameters below: it only sets that parameter on the sound that plays. Nothing is compiled and nothing is written; the code keeps the value it starts from. Other numbers are not dragged: many are constants Faust needs when it compiles (a filter's order, a delay's maximum), and compiling while dragging could reach values that stop the compiler. They are changed by writing them. Moving a box only changes the layout comment at the end of the code, which the sound does not depend on: it is not compiled again. After a compile error the next compile loads a fresh compiler.</p>
   <p class="note"><b>Nothing without its why.</b> A probe (<kbd>⌥</kbd>+click a wire) shows what goes along it: the patch is cut at that wire, compiled and rendered offline, and its wave drawn on the wire. Inputs of an effect are silent there.</p>
   <p class="note">Each example opens as the patch writes it, one definition per box. In code written by hand, a box is marked in the code only if it has a definition of its own (a slider, a name given with <code>=</code>); the others are found once the patch writes the code again.</p>
   <p class="note">The boxes and the round trip patch ↔ code are <code>@kairotic/faust-units</code>'s (Study 31); the editor's own kernel, pure and tested, is <code>kairotic/editor.mjs</code>.</p>
@@ -315,33 +312,51 @@ function stop() {
 $("play").onclick = () => (node ? stop() : start(compiled));
 
 function params() {
-  const box = $("params"), its = items(compiled.json).filter((it) => it.label !== E.DRAG);
+  const box = $("params"), its = items(compiled.json);
   $("io").textContent = `${compiled.json.inputs} in · ${compiled.json.outputs} out · ${its.length} parameters`;
   box.innerHTML = "";
   for (const it of its) {
     const row = document.createElement("div");
     row.className = "param";
-    const k = key(it);
-    // (the node playing may be a drag's, compiled from other code: its control of the same path)
-    const set = (v) => { values.set(k, v); const own = node && items(node.dsp.json).find((x) => key(x) === k); if (own) try { node.setParamValue(own.address, v); } catch (_) {} schedSelection(); };
+    const k = key(it), set = (v) => setParam(k, v);
+    row.dataset.key = k;
     if (it.type === "button" || it.type === "checkbox") {
       row.innerHTML = `<span>${esc(it.label)}</span><span><button class="act" type="button">${esc(it.label)}</button></span><output></output>`;
       const b = row.querySelector("button"), o = row.querySelector("output");
       if (it.type === "button") {
-        b.onpointerdown = (e) => { b.setPointerCapture(e.pointerId); b.classList.add("down"); set(1); o.textContent = "1"; };
-        b.onpointerup = b.onpointercancel = () => { b.classList.remove("down"); set(0); o.textContent = "0"; };
-      } else b.onclick = () => { const v = values.get(k) ? 0 : 1; set(v); b.classList.toggle("down", !!v); o.textContent = v; };
+        b.onpointerdown = (e) => { b.setPointerCapture(e.pointerId); set(1); };
+        b.onpointerup = b.onpointercancel = () => set(0);
+      } else b.onclick = () => set(values.get(k) ? 0 : 1);
       o.textContent = values.get(k) || 0;
     } else if (it.type === "hslider" || it.type === "vslider" || it.type === "nentry") {
       const v = values.has(k) ? values.get(k) : it.init;
       row.innerHTML = `<label>${esc(it.label)}</label><input type="range" min="${it.min}" max="${it.max}" step="${it.step || 0.001}" value="${v}" aria-label="${esc(it.label)}"><output>${+(+v).toPrecision(5)}</output>`;
-      const r = row.querySelector("input"), o = row.querySelector("output");
-      r.oninput = () => { set(+r.value); o.textContent = +(+r.value).toPrecision(5); };
+      row.querySelector("input").oninput = (e) => set(+e.target.value);
     } else continue;
     box.appendChild(row);
   }
   if (!its.length) box.innerHTML = '<span class="hint">No parameters: add an hslider or a button box.</span>';
 }
+
+// a parameter moved (in the patch or below): set on the sound that plays, shown in both places; nothing compiled or
+// written. Kept by its path, so the next compile starts from it.
+function setParam(k, v) {
+  values.set(k, v);
+  const own = node && items(node.dsp.json).find((x) => key(x) === k);
+  if (own) try { node.setParamValue(own.address, v); } catch (_) {}
+  const row = $("params").querySelector(`.param[data-key="${CSS.escape(k)}"]`);
+  if (row) {
+    const r = row.querySelector("input"), b = row.querySelector("button"), o = row.querySelector("output");
+    if (r && +r.value !== v) r.value = v;
+    if (b) b.classList.toggle("down", !!v);
+    o.textContent = +(+v).toPrecision(5);
+  }
+  if (!ctlDrag) render();
+  schedSelection();
+}
+// a control box's parameter: its path in the compiled code (by its label), and its value now
+const ctlKey = (c) => { const it = compiled && items(compiled.json).find((x) => x.label === c.label); return it ? key(it) : "/" + c.label; };
+const ctlValue = (c) => { const k = ctlKey(c); return values.has(k) ? values.get(k) : c.init; };
 
 // ── what leaves a box: the patch cut there, compiled and rendered offline (a probe) ──
 const offline = new Map();   // sound key of the cut code → Promise<{render}>
@@ -412,14 +427,12 @@ function frame() {
 }
 requestAnimationFrame(frame);
 
-// ── the code's marks: the selected box's definition; with ⌥, the numbers that can be dragged ──
-let alt = false;
+// ── the code's marks: the selected box's definition ──
 function marks() {
   const c = code(), b = sel && sel.box !== undefined && graph.boxes.find((x) => x.id === sel.box);
   const d = b && E.definitionOf(c, b.name);
   const cuts = [];
   if (d) cuts.push([d.at, "<mark>"], [d.end, "</mark>"]);
-  if (alt) for (const n of E.numbers(c)) cuts.push([n.at, `<span class="num" data-at="${n.at}">`], [n.end, "</span>"]);
   cuts.sort((p, q) => p[0] - q[0] || (p[1].startsWith("</") ? -1 : 1));
   let html = "", at = 0;
   for (const [i, tag] of cuts) { html += esc(c.slice(at, i)) + tag; at = i; }
@@ -436,89 +449,21 @@ function fromCursor() {
 }
 $("code").addEventListener("click", fromCursor);
 $("code").addEventListener("keyup", (e) => { if (e.key.startsWith("Arrow") || e.key === "Home" || e.key === "End") fromCursor(); });
-// ⌥ held marks what can be dragged, in both views
-function setAlt(on) {
-  if (alt === on) return;
-  alt = on;
-  $("codebox").classList.toggle("alt", on); $("canvas").classList.toggle("alt", on);
-  marks(); render();
-}
-addEventListener("keydown", (e) => { if (e.key === "Alt") setAlt(true); });
-addEventListener("keyup", (e) => { if (e.key === "Alt") setAlt(false); });
-addEventListener("blur", () => setAlt(false));
-
-// ── dragging a number: compiled once as a hidden slider, moved while dragging, written on letting go ──
-let dragging = null;
-async function beginDrag(d) {
-  // d: {x0, v, scale, live: code with the slider, show(v), keep(v) → final code, at: [x, y] in the host}
-  dragging = d;
-  d.tip = document.createElement("div"); d.tip.className = "drag-tip"; d.host.appendChild(d.tip);
-  d.tip.style.left = d.at[0] + "px"; d.tip.style.top = (d.at[1] - 24) + "px";
-  d.value = d.v; d.tip.textContent = E.fmtNum(d.v);
-  try {
-    d.dsp = await compileDsp(d.live);
-    if (dragging !== d) return;
-    if (node) { d.node = await start(d.dsp); d.addr = items(d.dsp.json).find((it) => it.label === E.DRAG).address; d.node.setParamValue(d.addr, d.value); }
-    d.tip.textContent = E.fmtNum(d.value) + " ·live";
-  } catch (_) {
-    // a number Faust needs as a constant: compiled again as it moves
-    d.fallback = true;
-  }
-}
-function moveDrag(e) {
-  const d = dragging;
-  d.value = d.scale.at(e.clientX - d.x0);
-  d.tip.textContent = E.fmtNum(d.value) + (d.node ? " ·live" : d.fallback ? " ·compiling" : "");
-  d.show(d.value);
-  if (d.node && d.addr) d.node.setParamValue(d.addr, d.value);
-  else if (d.fallback && node) { clearTimeout(d.t); d.t = setTimeout(() => setCode(d.keep(d.value)), 150); }
-  window.kairoticDrag = { value: d.value, live: !!d.node, fallback: !!d.fallback };
-}
-function endDrag() {
-  const d = dragging;
-  dragging = null;
-  d.tip.remove();
-  d.end(d.value);
-}
-addEventListener("pointermove", (e) => { if (dragging) moveDrag(e); });
-addEventListener("pointerup", () => { if (dragging) endDrag(); });
-
-// in the code: a number marked while ⌥ is held
-$("marks").addEventListener("pointerdown", (e) => {
-  const el = e.target.closest && e.target.closest(".num");
-  if (!el || !alt) return;
-  e.preventDefault();
-  const c0 = code(), tok = E.numbers(c0).find((n) => n.at === +el.dataset.at);
-  if (!tok) return;
-  const r = el.getBoundingClientRect(), hr = $("codebox").getBoundingClientRect(), scale = E.dragScale(tok.v);
-  beginDrag({ x0: e.clientX, v: tok.v, scale, live: E.withDrag(c0, tok, scale), host: $("codebox"), at: [r.left - hr.left, r.top - hr.top],
-    show: (v) => { $("code").value = E.setNumber(c0, tok, v); },
-    keep: (v) => E.setNumber(c0, tok, v),
-    end: (v) => { $("code").value = c0; fromCode(E.setNumber(c0, tok, v)); } });
-});
-
 // ── the patch view ──
 const H = 22, PORT = 8, CW = 7.3;
-const width = (b) => Math.max(44, boxText(b).length * CW + 16, Math.max(inlets(b), outlets(b)) * 16);
+const width = (b) => Math.max(E.control(b) ? 96 : 44, boxText(b).length * CW + 16, Math.max(inlets(b), outlets(b)) * 16);
 const portX = (b, i, n) => (n <= 1 ? b.x : b.x + (width(b) - PORT) * (i / (n - 1)));
 const kindOf = (b) => { const u = unitOf(b); return b.type === "'" ? "mem" : u.kind === "io" ? "io" : u.kind === "ui" ? "ui" : u.kind === "code" ? "code" : ""; };
-// the numbers of a box that can be dragged: [{i: its argument, from, to: in characters of its text}]
-function numSpans(b) {
-  if (b.type === "num") return [{ i: 0, from: 0, to: boxText(b).length }];
-  const u = unitOf(b);
-  if (!u || u.kind === "ui" || u.kind === "code" || u.kind === "io") return [];
-  const parts = boxText(b).split(" "), out = [];
-  let at = 0;
-  parts.forEach((p, t) => { if (t > 0 && typeof b.args[t - 1] === "number") out.push({ i: t - 1, from: at, to: at + p.length }); at += p.length + 1; });
-  return out;
-}
+// a control box is taller: under its text, its track (a slider, an entry) or its pad (a button, a checkbox)
+const CH = 14, hOf = (b) => (E.control(b) ? H + CH : H);
+const track = (b) => ({ x: b.x + 6, y: b.y + H - 3, w: width(b) - 12, h: CH - 3 });
 const svg = $("svg"), NS = "http://www.w3.org/2000/svg";
 function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
 const wireKey = (w) => w.from.join(":");
 
 function render() {
   const W = Math.max($("canvas").clientWidth - 2, ...graph.boxes.map((b) => b.x + width(b) + 80));
-  const Hh = Math.max(496, ...graph.boxes.map((b) => b.y + H + 60));
+  const Hh = Math.max(496, ...graph.boxes.map((b) => b.y + hOf(b) + 60));
   svg.setAttribute("width", W); svg.setAttribute("height", Hh);
   svg.innerHTML = "";
   const byId = new Map(graph.boxes.map((b) => [b.id, b]));
@@ -526,7 +471,7 @@ function render() {
   graph.wires.forEach((w, wi) => {
     const a = byId.get(w.from[0]), b = byId.get(w.to[0]);
     if (!a || !b) return;
-    const x1 = portX(a, w.from[1], outlets(a)) + PORT / 2, y1 = a.y + H, x2 = portX(b, w.to[1], inlets(b)) + PORT / 2, y2 = b.y;
+    const x1 = portX(a, w.from[1], outlets(a)) + PORT / 2, y1 = a.y + hOf(a), x2 = portX(b, w.to[1], inlets(b)) + PORT / 2, y2 = b.y;
     const back = y2 < y1 + 10;
     const d = back ? `M${x1},${y1} C${x1},${y1 + 50} ${x2},${y2 - 50} ${x2},${y2}` : `M${x1},${y1} C${x1},${(y1 + y2) / 2} ${x2},${(y1 + y2) / 2} ${x2},${y2}`;
     const probed = probes.has(wireKey(w));
@@ -540,14 +485,22 @@ function render() {
     if (probed) drawProbe(probesG, w, (x1 + x2) / 2, (y1 + y2) / 2);
   });
   for (const b of graph.boxes) {
-    const spans = numSpans(b);
-    const g = el("g", { class: "b " + kindOf(b) + (sel && sel.box === b.id ? " sel" : "") + (spans.length ? " drag" : ""), "data-id": b.id }, svg);
-    el("rect", { class: "body", x: b.x, y: b.y, width: width(b), height: H, rx: 3 }, g);
-    for (const s of spans) el("rect", { class: "numhit", x: b.x + 8 + s.from * CW - 1, y: b.y + 3, width: (s.to - s.from) * CW + 2, height: H - 6, rx: 2 }, g);
+    const c = E.control(b), bh = hOf(b);
+    const g = el("g", { class: "b " + kindOf(b) + (sel && sel.box === b.id ? " sel" : ""), "data-id": b.id }, svg);
+    el("rect", { class: "body", x: b.x, y: b.y, width: width(b), height: bh, rx: 3 }, g);
     el("text", { x: b.x + 8, y: b.y + H / 2 + 1 }, g).textContent = boxText(b);
+    if (c) {
+      const t = track(b), v = ctlValue(c);
+      if (c.type === "button" || c.type === "checkbox") el("rect", { class: "pad" + (v ? " on" : ""), x: t.x, y: t.y, width: t.w, height: t.h, rx: 2, "data-ctl": b.id }, g);
+      else {
+        el("rect", { class: "track", x: t.x, y: t.y, width: t.w, height: t.h, rx: 2, "data-ctl": b.id }, g);
+        el("rect", { class: "fill", x: t.x, y: t.y, width: t.w * E.fraction(c, v), height: t.h, rx: 2 }, g);
+      }
+      el("text", { class: "val", x: t.x + t.w - 3, y: t.y + t.h / 2 + 0.5 }, g).textContent = c.type === "button" ? (v ? "1" : "press") : E.fmtNum(v);
+    }
     const ni = inlets(b), no = outlets(b);
     for (let i = 0; i < ni; i++) el("rect", { class: "port in", x: portX(b, i, ni), y: b.y, width: PORT, height: 3, "data-in": i }, g);
-    for (let i = 0; i < no; i++) el("rect", { class: "port out", x: portX(b, i, no), y: b.y + H - 3, width: PORT, height: 3, "data-out": i }, g);
+    for (let i = 0; i < no; i++) el("rect", { class: "port out", x: portX(b, i, no), y: b.y + bh - 3, width: PORT, height: 3, "data-out": i }, g);
   }
 }
 // a probe on a wire: a small wave at its middle (what leaves the outlet it starts from)
@@ -569,29 +522,26 @@ function drawProbe(g, w, x, y) {
   } else el("text", { x: 4, y: Hp / 2 + 3 }, pg).textContent = p.error ? "✗" : "…";
 }
 
-// gestures: move a box, draw a wire, select, edit, drag a number with ⌥
-let drag = null;
+// gestures: move a box, draw a wire, select, edit, move a control
+let drag = null, ctlDrag = null;   // ctlDrag: a control moved in the patch
 const pt = (e) => { const r = svg.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-const boxAt = (p) => [...graph.boxes].reverse().find((b) => p.x >= b.x - 2 && p.x <= b.x + width(b) + 2 && p.y >= b.y - 4 && p.y <= b.y + H + 4);
+const boxAt = (p) => [...graph.boxes].reverse().find((b) => p.x >= b.x - 2 && p.x <= b.x + width(b) + 2 && p.y >= b.y - 4 && p.y <= b.y + hOf(b) + 4);
 let lastDown = { t: 0, x: 0, y: 0 };
 svg.addEventListener("pointerdown", (e) => {
   if (editing) return;
   const p = pt(e), b = boxAt(p);
-  if (e.altKey && b) {
-    // ⌥+drag on one of its numbers (or anywhere on a box with one: its first)
-    const spans = numSpans(b), cx = (p.x - b.x - 8) / CW;
-    const s = spans.find((q) => cx >= q.from - 0.5 && cx <= q.to + 0.5) || spans[0];
-    if (s) {
-      e.preventDefault();
-      const ad = E.argDrag(graph, b.id, s.i);
-      sel = { box: b.id }; render(); marks(); showInfo();
-      const cr = $("canvas").getBoundingClientRect(), sr = svg.getBoundingClientRect();
-      beginDrag({ x0: e.clientX, v: ad.v, scale: ad.scale, live: ad.code, host: $("canvas"), at: [b.x + (sr.left - cr.left) + $("canvas").scrollLeft, b.y + (sr.top - cr.top) + $("canvas").scrollTop],
-        show: (v) => { b.args[s.i] = +E.fmtNum(v); render(); },
-        keep: (v) => toFaust(ad.keep(v)),
-        end: (v) => { b.args[s.i] = +E.fmtNum(v); fromPatch(); } });
-      return;
-    }
+  // a control's track or pad: moved with no key, only sounding
+  const c = b && E.control(b), t = c && track(b);
+  if (c && p.y >= t.y - 1 && p.y <= t.y + t.h + 1 && p.x >= t.x - 2 && p.x <= t.x + t.w + 2) {
+    e.preventDefault();
+    sel = { box: b.id }; showInfo(); marks();
+    const k = ctlKey(c);
+    if (c.type === "checkbox") { setParam(k, ctlValue(c) ? 0 : 1); render(); return; }
+    ctlDrag = { b, c, k, t };
+    try { svg.setPointerCapture(e.pointerId); } catch (_) {}
+    setParam(k, c.type === "button" ? 1 : E.valueAt(c, (p.x - t.x) / t.w));
+    render();
+    return;
   }
   // a double-click, told by hand: the view is redrawn on every press, so the browser never sees two clicks on one element
   const now = performance.now(), dbl = now - lastDown.t < 400 && Math.abs(p.x - lastDown.x) < 6 && Math.abs(p.y - lastDown.y) < 6;
@@ -600,16 +550,22 @@ svg.addEventListener("pointerdown", (e) => {
   $("canvas").focus({ preventScroll: true });
   if (!b) { sel = null; showInfo(); render(); marks(); showSelection(); return; }
   const no = outlets(b);
-  if (no && p.y >= b.y + H - 7) {
+  if (no && p.y >= b.y + hOf(b) - 7) {
     let k = 0, best = 1e9;
     for (let i = 0; i < no; i++) { const d = Math.abs(portX(b, i, no) + PORT / 2 - p.x); if (d < best) { best = d; k = i; } }
-    drag = { wire: [b.id, k], x0: portX(b, k, no) + PORT / 2, y0: b.y + H };
+    drag = { wire: [b.id, k], x0: portX(b, k, no) + PORT / 2, y0: b.y + hOf(b) };
   } else drag = { box: b, dx: p.x - b.x, dy: p.y - b.y, moved: false };
   sel = { box: b.id };
   svg.setPointerCapture(e.pointerId);
   showInfo(); render(); marks(); showSelection();
 });
 svg.addEventListener("pointermove", (e) => {
+  if (ctlDrag) {
+    const d = ctlDrag;
+    if (d.c.type !== "button") { setParam(d.k, E.valueAt(d.c, (pt(e).x - d.t.x) / d.t.w)); render(); }
+    window.kairoticCtl = { label: d.c.label, value: values.get(d.k) };
+    return;
+  }
   if (!drag) return;
   const p = pt(e);
   if (drag.box) {
@@ -620,7 +576,10 @@ svg.addEventListener("pointermove", (e) => {
     el("path", { class: "temp", d: `M${drag.x0},${drag.y0} L${p.x},${p.y}` }, svg);
   }
 });
+const ctlUp = () => { const d = ctlDrag; ctlDrag = null; if (d.c.type === "button") setParam(d.k, 0); render(); };
+svg.addEventListener("pointercancel", () => { if (ctlDrag) ctlUp(); });
 svg.addEventListener("pointerup", (e) => {
+  if (ctlDrag) { ctlUp(); return; }
   if (!drag) return;
   const p = pt(e), d = drag;
   drag = null;
@@ -724,7 +683,7 @@ window.kairoticPage = {
   select(name) { const b = graph.boxes.find((x) => x.name === name); sel = b ? { box: b.id } : null; render(); marks(); showInfo(); return showSelection(); },
   cursor(pos) { $("code").selectionStart = $("code").selectionEnd = pos; fromCursor(); return sel && graph.boxes.find((x) => x.id === sel.box).name; },
   selected: () => sel && sel.box !== undefined && (graph.boxes.find((x) => x.id === sel.box) || {}).name,
-  probe: (w) => toggleProbe(w), probes: () => probes, setAlt, start: () => start(compiled), stop,
+  probe: (w) => toggleProbe(w), probes: () => probes, values: () => values, start: () => start(compiled), stop,
   moveBox(name, dx, dy) { const b = graph.boxes.find((x) => x.name === name); b.x += dx; b.y += dy; fromPatch(); }
 };
 faust().then(() => status("compiler ready"), (e) => status("the Faust compiler did not load: " + e.message, true));

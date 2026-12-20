@@ -9,6 +9,21 @@
   the history; keeping one writes it as one event and takes the others away. Ghosts can now be new boxes. Measured
   leaving each source out: the right box first 45 %, among five 69 % (38 % without the outlet). The ⌥+drag gesture
   that asks for them comes next.
+- **The README says where Kairotic is going (#650).** A new section, in English and Spanish: the time of the
+  creative process as a branching tree with its futures in ghost, Kairotic as a place to learn, and AI without black
+  boxes.
+
+- **Kairotic on a phone (#650).** Up to 860 px wide, the patch takes the screen and one bottom sheet gathers the
+  tabs of the panel and of the dock (Code · Help · History · REPL, and Components, Room, Claude under ⋯), dragged to
+  three heights: folded, half, almost full. The patch's header puts Present, Perform, Learn and Annotate under ⋯; the
+  inspector opens as a bottom sheet and the code window full screen; the app keeps λ above the keyboard. The editor
+  now has a viewport for phones (it was drawn at desktop width and zoomed out); `?present` and `?embed` keep theirs.
+- **The app is one screen; History and REPL are tabs of a dock under the work (#650).** The page no longer scrolls:
+  the patch and the panel on the right take the height of the window, and under them a dock has two tabs, History
+  and REPL, folded or open (Ctrl/⌘+J, its ▾, or a click on the open tab; its bar dragged to a height). Folded, its
+  bar sums up where the history is and the REPL's last answer. `(dock …)` from the REPL. What the History uses less
+  (Follow the front, Simultaneity, Merge, Release, Forget) is under its ⋯, and the REPL's cheat sheet moved to the
+  Help (REPL, its commands written in λ with a click). Present and Perform fold the dock while they last.
 - **Names in the code are links (#650).** In the Live view, the Code tab and the code window `{ }`, hovering a name
   shows its docstring (a command such as `box`, `to`, `keep!`) or the usage and doc of the box it names (`:osc-`,
   `"osc~"`, `map`); ⌘/Ctrl+click on it opens its help (a function of clojure.core without a box: its page on
@@ -78,10 +93,10 @@
 
 - **Study 87 · synth: the inside of a `faust~ @name` box, first step (#115, #650).** Its patch of Faust's elements,
   its code and its sound in three linked views: a box selected marks its definition in the code and draws what
-  leaves it (rendered offline from the patch cut there), and the cursor in a definition selects its box. A number
-  dragged with ⌥, in a box or in the code, sounds as it moves through a hidden slider compiled once, and is written
-  on letting go (one edit, one compile); ⌥ held marks what can be dragged; ⌥+click on a wire puts a probe with its
-  wave on it. Moving a box changes only the layout comment and compiles nothing. Studies only: the app's
+  leaves it (rendered offline from the patch cut there), and the cursor in a definition selects its box. Its
+  sliders and buttons are drawn in their boxes and moved there with no key: they only set their parameter on the
+  sound that plays, compiling and writing nothing; other numbers are written, not dragged (dragging any number and
+  compiling as it moved could stop the compiler). ⌥+click on a wire puts a probe with its wave on it. Moving a box changes only the layout comment and compiles nothing. Studies only: the app's
   `faust~ @name` comes later.
 
 - **Study 88 · studio: one tree, many cameras (#117, #380, #650).** The first study of the composition studio a

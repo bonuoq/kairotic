@@ -11,6 +11,27 @@ that anyone can write and share.
 
 *kairos* + *chaotic*: the opportune moment and the divergence of timelines.
 
+## Where it is going
+
+Kairotic comes from a known tradition, that of OpenMusic and functional live coding: a box is a function, a patch is
+data that can be transformed, and a work is living code. What it brings is another idea of time: the time of the
+creative process. The history of a work is not a list of changes to undo but a tree that branches, and one composes
+in it. Every decision leaves open the paths not taken, and the tool shows the possible futures as ghosts, for the
+musician to hear, compare and choose from while playing. That is where we are heading: a space where composing,
+improvising and performing are ways of walking and growing that tree, and where the alternatives belong to the work
+as much as the result.
+
+The same idea makes it a place to learn. An exercise is data that is read and played: its premises, what it should
+sound like and how a reading is judged, with numbers that can be dragged and redo the example at once. Theory is
+learnt by seeing what is possible: how many counterpoints are left from a note, which rule closes a path, why a bass
+asks for a figure. And practice can happen at the instrument, which answers and edits too.
+
+AI comes in without black boxes. Kairotic's engines are readable algorithms: every judgement, rule or decision is
+kept as data that can be looked up, with the rule that made it, and can be switched off or rewritten. In the blind
+test of Bach's chorales, the aim is for the system to explain why it fooled us, or why we saw through it. Claude
+proposes continuations that the rules check, always on the musician's own key or account. The tool widens what the
+musician sees and hears; the decision is theirs.
+
 ## Principles
 
 - **Data first.** A work is EDN; every gesture is an event written as code.

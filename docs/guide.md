@@ -467,11 +467,12 @@ leaving each source out, the right box comes first 45 % of the time and among fi
 
 ## 4. The history
 
-Every gesture is an event of the history, at the bottom of the page.
+Every gesture is an event of the history, in the **History** tab of the dock under the work (see below).
 
 - **Ctrl+Z** goes back, **Ctrl+Shift+Z** (or Ctrl+Y) forward; or click any point of the history.
 - Doing something after going back makes a **branch**: nothing is lost.
-- **Merge…** brings the events of another branch here, when they do not clash.
+- **Merge…** brings the events of another branch here, when they do not clash. It is under the History's **⋯**,
+  with *Follow the front*, *Simultaneity*, **Release…** and **Forget…**.
 - In a room, the gestures of others arrive in the same history; *Follow the front* keeps you at the
   newest point.
 - **◆ Snapshot** — `(snapshot)`, or `(snapshot "intro")` with a name — writes a keyframe: a point of
@@ -685,6 +686,22 @@ shows it too. Drag the bar between the patch and the panel to give it another wi
 the bar hides or shows it. This browser remembers how you left it. From the REPL: `(side-panel false)`,
 `(side-panel true)`, `(side-panel 480)`, `(side-panel :auto)`.
 
+**The dock under the work.** Kairotic is one screen: the page does not scroll. Under the patch and the panel, a
+dock has two tabs, **History** and **REPL**. A click on a tab opens it (on the open one, folds the dock); **▾**
+folds it, **Ctrl/⌘+J** folds or unfolds it, and dragging its bar gives it another height. Folded, its bar sums
+up where you are in the history and the REPL's last answer, and a dot on REPL says something new was written
+there. Writing in λ from elsewhere (a command of the Help, the field of a new box) opens the REPL; Esc in λ gives
+the keys back to the patch. Present and Perform fold it while they last. This browser remembers how you left it.
+From the REPL: `(dock :history)`, `(dock :repl)`, `(dock false)`, `(dock true)`, `(dock 320)`, `(dock :auto)`.
+The REPL's cheat sheet is in the Help, under **REPL**: a click on a command writes it in λ. 
+
+**On a phone** (or any screen up to 860 px wide) the patch takes the screen, and one bottom sheet gathers the tabs
+of the panel and of the dock: **Code · Help · History · REPL**, and under **⋯** Components, Room and Claude. Drag its
+bar to one of three heights: folded, half, or almost the whole screen. The patch's header keeps ▶ and ■, and puts
+Present, Perform, Learn and Annotate under its own **⋯**. The inspector opens as a sheet from the bottom, the code
+window takes the whole screen, and the app keeps λ and the code above the keyboard. A shared release or
+presentation (`?present`) looks as before.
+
 - **Code** — the **Work** as code (`box`, `connect`, …, or as data), editable: Ctrl/⌘+Enter applies them (only what
   they change, as one event), ⇧+Enter evaluates the form at the cursor alone. The lines that follow each other
   are written as chains — `(-> :b1 (to :b2) (to 1 :b3 0))`, `(doto :b1 (to :b2) (to :b3))`, names in place of ids —
@@ -805,6 +822,7 @@ history), *Present without them* leaves them out. From the REPL: `(present-in-pl
 | Esc | deselect, or close the box editor |
 | drag the corner of a canvas, freqt or score | resize it (double-click: its default size) |
 | drag the bar beside the panel · » · ‹ | resize the panel on the right · hide it · show it |
+| ⌘/Ctrl+J · drag the dock's bar | fold or unfold the dock (History, REPL) · give it another height |
 | space | ▶ / ■ |
 | ? or F1 | help of the selected box |
 | F1 or Ctrl/⌘ + ? (writing a box) | help of the class chosen in the menu, or written |
