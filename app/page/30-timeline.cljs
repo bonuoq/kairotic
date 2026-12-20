@@ -25,10 +25,37 @@
     b))
 
 (defn track-line
-  "The line a track box of patch p uses, or nil."
-  [p box]
-  (when-let [b (get-in p [:boxes box])]
-    (when-let [r (eng/line-ref b)] (line-by-ref r))))
+  "The line a track plays: k its name (\"@bass\"), or a box id of patch p (an older timeline, or a box written in
+   a command): the line that box uses. Or nil."
+  [p k]
+  (if (string? k)
+    (line-by-ref (subs k 1))
+    (when-let [b (get-in p [:boxes k])]
+      (when-let [r (eng/line-ref b)] (line-by-ref r)))))
+
+(defn track-name
+  "How a track is named, by its line as its boxes write it: \"@bass\" for box :b1 of patch p that uses it (or for
+   \"@bass\" itself); nil if it uses no line."
+  [p k]
+  (if (string? k)
+    (when (tl/track-key? k) k)
+    (when-let [r (some-> (get-in p [:boxes k]) eng/line-ref)] (str "@" r))))
+
+(defn track-boxes
+  "The boxes of patch p a track plays through: every box using its line (k \"@bass\"), or box k."
+  [p k]
+  (if (string? k)
+    (vec (keep (fn [[id b]] (when (= k (some->> (eng/line-ref b) (str "@"))) id)) (:boxes p)))
+    (if (get-in p [:boxes k]) [k] [])))
+
+(defn timeline-write!
+  "Writes ev, an event of timeline id's data, as one event; a timeline whose tracks are still named by box ids is
+   renamed by their lines in the same event."
+  [id ev]
+  (let [d (:data (need-box id))]
+    (dispatch! (if (tl/by-box? d)
+                 [:batch [[:in id [:store (tl/by-line d (fn [k] (track-name (current) k)))]] [:in id ev]]]
+                 [:in id ev]))))
 
 (defn track-pos
   "A key's point on line lid: the point itself when the line has it, its newest point for :front or nil."
@@ -64,30 +91,34 @@
   (timeline-moved!))
 
 (defn key!
-  "(key! :b5 :b1 4 [\"s1\" 7]): from step 4 of timeline :b5, the line track :b1 uses plays from that point of its
-   history (nil: its newest point). One event."
+  "(key! :b5 :b1 4 [\"s1\" 7]): from step 4 of timeline :b5, the line box :b1 uses (or \"@bass\", a line by the
+   name its boxes write) plays from that point of its history (nil: its newest point). The track is kept by the
+   line's name, so every box that uses it follows. One event."
   [id box t point]
   (need-timeline id)
-  (let [lid (or (track-line (current) box) (fail (str box " is not a patch @name box beside " id)))]
+  (let [lid (or (track-line (current) box) (fail (str box " is not a patch @name box beside " id)))
+        k (track-name (current) box)]
     (when-not (and (number? t) (>= t 0)) (fail "A key's time is a step: a number from 0"))
     (when (some? point)
       (when-not (and (tl/point? point) (get (line-nodes lid) (first point)))
         (fail (str (pr-str point) " is not a point of " (line-name lid) ": [node n], or nil for its newest point"))))
-    (dispatch! [:in id [:key box t point]])
-    [box t point]))
+    (timeline-write! id [:key k t point])
+    [k t point]))
 
 (defn unkey!
   "(unkey! :b5 :b1 4): removes the key of track :b1 at step 4. One event."
   [id box t]
   (need-timeline id)
-  (dispatch! [:in id [:unkey box t]])
-  [box t])
+  (let [k (or (track-name (current) box) box)]
+    (timeline-write! id [:unkey k t])
+    [k t]))
 
 (defn pin-refs
-  "(pin-refs {:b1 [\"s1\" 7] :b2 :front}): pins several `patch @name` boxes at once, one event: each at that
-   point of its line (:front, its newest point now)."
+  "(pin-refs {:b1 [\"s1\" 7] \"@osc\" :front}): pins several `patch @name` boxes at once, one event: each at that
+   point of its line (:front, its newest point now); \"@osc\", every box that uses that line."
   [m]
-  (let [evs (vec (for [[box point] m
+  (let [evs (vec (for [[k point] m
+                       box (if (string? k) (track-boxes (current) k) [k])
                        :let [b (need-ref box) lid (line-by-ref (eng/line-ref b))]]
                    [:pin box (vec (or (track-pos lid point) (fail (str (line-name lid) " has no history yet: nothing to pin"))))]))]
     (when (seq evs) (dispatch! [:batch evs]))
@@ -128,24 +159,26 @@
 ;; say otherwise); select a thread and press Delete to take the track away. Threads take no inlet.
 
 (defn add-track!
-  "(add-track! :b5 :b1): line box :b1 becomes a track of timeline :b5, playing its newest point from step 0 until other
-   keys say otherwise. One event; nothing if it is a track already."
+  "(add-track! :b5 :b1): the line box :b1 uses (or \"@bass\") becomes a track of timeline :b5, playing its newest
+   point from step 0 until other keys say otherwise. One event; nothing if it is a track already."
   [id box]
   (need-timeline id)
   (when-not (track-line (current) box) (fail (str box " is not a line box (patch @name) beside " id)))
-  (if (contains? (:tracks (tl/sane (:data (need-box id)))) box)
-    [box]
-    (do (dispatch! [:in id [:key box 0 nil]]) [box])))
+  (let [k (track-name (current) box)
+        d (tl/by-line (:data (need-box id)) (fn [b] (track-name (current) b)))]
+    (when-not (contains? (:tracks d) k) (timeline-write! id [:key k 0 nil]))
+    [k]))
 
 (defn remove-track!
   "(remove-track! :b5 :b1): line box :b1 is no longer a track of timeline :b5: its keys go, it plays from its own pin.
    One event."
   [id box]
   (need-timeline id)
-  (dispatch! [:in id [:untrack box]])
-  [box])
+  (let [k (or (track-name (current) box) box)]
+    (timeline-write! id [:untrack k])
+    [k]))
 
-(defn- data-id [el k] (keyword (aget (.-dataset el) k)))
+(defn- data-id [el k] (let [v (aget (.-dataset el) k)] (if (str/starts-with? v "@") v (keyword v))))
 
 ;; pressing the ◷ handle starts a thread; pressing a thread selects it (before the patch's own gestures)
 (.addEventListener svg "pointerdown"
@@ -174,5 +207,5 @@
       (let [el (some-> (js/document.elementFromPoint (.-clientX e) (.-clientY e)) (.closest ".box"))
             [box _] (when el (el-box el))]
         (if (and box (not= box from) (track-line (current) box))
-          (gesture! (str "(add-track! " from " " box ")"))
+          (gesture! (str "(add-track! " from " " (pr-str (track-name (current) box)) ")"))
           (render-scene (current)))))))

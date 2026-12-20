@@ -6,6 +6,9 @@
   every line box it holds as a track; it takes no inlet. Drag from the timeline's ◷ handle to a line box to make it
   a track (`(add-track! :b5 :b1)`, its newest point from step 0), click a thread and press Delete to take it away
   (`(remove-track! :b5 :b1)`, a new `:untrack` event of its data); a line held by two timelines shows ⚠.
+  **Changed:** a timeline keeps its tracks by the name of their line (`{:tracks {"@bass" […]}}`), not by box id, so
+  every box that uses that line follows it, and any box with @ (`patch @`, `lab~ @`…) can be a track; its left
+  outlet says `{"@bass" point …}`. A timeline kept by box ids is renamed by their lines with its next change.
 - **`lab~ @name`: a signal-processing sub-patch with a line of its own (#117, #650).** A piece of sound worked on
   and refined apart from the work, as a tree is a piece of musical data. Its line is a patch (`faust~`, `osc~`,
   `gendy~`, `ring~`, analysers, controls, other `lab~ @`) whose `inlet~`, `inlet` and `outlet~` boxes are its ports;

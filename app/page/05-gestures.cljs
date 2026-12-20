@@ -1570,7 +1570,7 @@
               :box (gesture! (str "(delete " v ")"))
               :boxes (gesture! (str "(delete " (str/join " " (sort-by box-num v)) ")"))
               ;; a time thread (#172): the line is no longer a track of that timeline
-              :thread (gesture! (str "(remove-track! " v " " w ")"))
+              :thread (gesture! (str "(remove-track! " v " " (pr-str w) ")"))
               (gesture! (str "(disconnect " (str/join " " v) ")"))))
           ;; the futuribles on screen (#172), chosen with the keys as the suggestions of the field of a new box
           (and (new-ghosts?) (not mod?) (not (.-altKey e)) (#{"ArrowRight" "ArrowLeft" "ArrowDown" "ArrowUp" "Enter" "Tab"} k)
