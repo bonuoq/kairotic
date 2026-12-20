@@ -282,7 +282,11 @@
    which already sent it."
   []
   (reset! emit-timer nil)
-  (let [p (eng/flat (engine-patch))
+  (let [;; a score dropped below is drawn again: a box written into before this ran (made and filled by one command,
+        ;; or a page busy for longer than its 30 ms) had already drawn the score of what it holds, and a scene that is
+        ;; not drawn again left it on "Loading the notation" until something else redrew the patch
+        redraw (volatile! false)
+        p (eng/flat (engine-patch))
         ;; a class that :recompute(s) (fn) changes with its code too, and when that code is ready
         recomputes (into {} (for [[id b] (:boxes p)
                                   :let [d (comp/lookup (box-class (:text b)))] :when (:recompute d)
@@ -302,7 +306,7 @@
       (doseq [[f text] (second shape) :when (not= text (get old-texts f))]
         (when-not (contains? @forgotten-now f) (eng/forget! f))
         (swap! live-trees dissoc f)
-        (swap! score-cache dissoc f))
+        (when (contains? @score-cache f) (vreset! redraw true) (swap! score-cache dissoc f)))
       (reset! sent-shape shape)
       (reset! forgotten-now #{})
       (doseq [[f text] (second shape)
@@ -347,11 +351,11 @@
               (let [targets (set (for [[a o bb ii] (:lines p) :when (and (= a f) (= o 0) (upstream bb))] [bb ii]))]
                 (when (seq targets)
                   (eng/emit-to! engine-patch f 0 v targets))))
-            (catch :default e (js/console.error e)))))))
-  (if (sync-live-trees!)
-    (render-scene (current))
-    ;; what the trees went through shows its new value (a fn box), with ▶ off too
-    (render-overlay!))
+            (catch :default e (js/console.error e))))))
+    (if (or (sync-live-trees!) @redraw)
+      (render-scene (current))
+      ;; what the trees went through shows its new value (a fn box), with ▶ off too
+      (render-overlay!)))
   (drain-prints!))
 
 (defn schedule-emit! [] (when-not @emit-timer (reset! emit-timer (js/setTimeout emit-trees! 30))))
@@ -428,7 +432,7 @@
   "Takes the trees that canvases and freqts have received from the engine. True if any changed."
   []
   (let [changed (atom false)]
-    (doseq [[id b] (:boxes (current)) :when (#{"canvas" "freqt" "score"} (box-class (:text b)))]
+    (doseq [[id b] (:boxes (current)) :when (#{"canvas" "freqt" "score" "roll"} (box-class (:text b)))]
       (let [f (fid id) t (:tree (second (shown-flat f)))]
         (when (and t (not= t (get @live-trees f)) (not= t (get @dismissed-trees f)))
           (swap! dismissed-trees dissoc f)

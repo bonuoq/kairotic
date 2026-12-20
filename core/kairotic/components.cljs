@@ -17,6 +17,9 @@
 ;;                                           (without it, :args is the raw vector of words and numbers).
 ;;  :io       [2 1] | (fn [box] [inlets outlets])     box = {:text :args :data}
 ;;  :dynamic-io true                         its ports depend on something computed (lines are not pruned)
+;;  :retext   (fn [{:keys [state args at]}] state)   the box's text changes (a number dragged, (text! …)) while
+;;                                           it sounds: what it holds, fitted to the new arguments; without it,
+;;                                           a new text forgets the state (a ramp on its way would stop)
 ;;  :receive  (fn [m] result)                messages; pure. m = {:id :state :args :inlet :value :at :data
 ;;                                           :buffer :buffer-id}
 ;;                                           result = {:state :out [[o v]] :later [[at i v]] :effects [[k x]] :show v}
@@ -424,6 +427,15 @@
       (number? value) {:state (assoc st :on false :gen (inc (:gen st))) :out [[0 value]] :show value}
       :else {:state st})))
 
+;; a new text while it moves: the ramp goes on from where it is, at its new length (and toward its new ends)
+(defn ramp-retext [{:keys [state args at]}]
+  (let [[a b s lp] args st state
+        s2 (max 0.01 (or (num-of s) (:s st)))
+        st2 (assoc st :a (or (num-of a) (:a st)) :b (or (num-of b) (:b st)) :s s2 :loop (= lp :loop))]
+    (if (and (:on st) (:t0 st))
+      (let [u (/ (- at (:t0 st)) (:s st))] (assoc st2 :t0 (- at (* u s2))))
+      st2)))
+
 (defn metro [{:keys [state args inlet value at]}]
   (let [st (or state {:on false :ms (max 5 (or (num-of (first args)) 500)) :gen 0})
         next-tick (fn [st] [[(+ at (/ (:ms st) 1000)) 0 [:tick (:gen st)]]])]
@@ -793,13 +805,17 @@
 (doseq [[op-name op] [["!-" (fn [a b] (- b a))] ["!/" (fn [a b] (if (zero? a) 0 (/ b a)))]]]
   (define! op-name {:doc (str "Arithmetic the other way round: argument " (subs op-name 1) " left inlet (" op-name " 1 turns seconds into Hz); lists too.")
                     :usage (str op-name " n") :io [2 1] :receive (arit op)}))
-(define! "metro" {:doc "Sends periodic bangs: 1 or bang starts it, 0 or :stop stops it." :usage "metro ms" :io [2 1] :receive metro})
-(define! "counter" {:doc "Each bang sends the value and advances one step; goes back to the minimum on reaching the maximum." :usage "counter step [max] [min]" :io [2 1] :receive counter})
-(define! "ramp" {:doc "Linear motion: a bang (or [a b s]) goes from a to b in s seconds; a number jumps there." :usage "ramp a b s [loop]" :io [2 1] :receive ramp})
+(define! "metro" {:doc "Sends periodic bangs: 1 or bang starts it, 0 or :stop stops it." :usage "metro ms" :io [2 1] :receive metro
+                  ;; a new interval in its text: it keeps ticking, at the new interval
+                  :retext (fn [{:keys [state args]}] (assoc state :ms (max 5 (or (num-of (first args)) (:ms state)))))})
+(define! "counter" {:doc "Each bang sends the value and advances one step; goes back to the minimum on reaching the maximum." :usage "counter step [max] [min]" :io [2 1] :receive counter
+                    ;; a new step or range in its text: it keeps its count
+                    :retext (fn [{:keys [state]}] state)})
+(define! "ramp" {:doc "Linear motion: a bang (or [a b s]) goes from a to b in s seconds; a number jumps there. A new text while it moves (its length dragged) goes on from where it is." :usage "ramp a b s [loop]" :io [2 1] :receive ramp :retext ramp-retext})
 (define! "canvas" {:doc "Graphic buffer for any numeric data: strokes in a plane with axes of any range, linear or log ((axis :b1 :y -1 1)). A number on the inlet (or a click) comes out on the left; edits on the inlet ([:stroke pts], [:erase :t1], [:clear], [:batch [...]]) change it, and questions ([:read x], [:strokes], [:get :t1], [:data]) are answered on the left. The right outlet is the buffer for a reader, which can read it along X or Y."
                    :io [1 2] :display :canvas :receive (canvas-receiver cv/generic-empty) :model canvas-model})
-(define! "freqt" {:doc "Graphic buffer of frequency over time: Hz on a log scale, time from 0, tunings (Scala) and bar grids, drawn as a canvas or as a score ((view :b1 :score), ⇄ in its header). A number on the inlet (or a click) comes out on the left; edits on the inlet ([:note t \"c4\" dur], [:stroke pts], [:erase :t1], [:clear], [:batch [...]]) change it, and questions ([:read t], [:strokes], [:end], [:data]) are answered on the left. The second outlet is the buffer for a reader. A musical tree on the inlet is shown over it, measured; shown as a score, the edits you make on that tree's notes leave by the third outlet ([:edit …]): connect it back to the tree box."
-                  :io [1 3] :display :canvas :views [:canvas :score] :receive canvas-box :model freqt-model})
+(define! "freqt" {:doc "Graphic buffer of frequency over time: Hz on a log scale, time from 0, tunings (Scala) and bar grids, drawn as a canvas (to read it as a score: a quantize box into a tree, #650). A number on the inlet (or a click) comes out on the left; edits on the inlet ([:note t \"c4\" dur], [:stroke pts], [:erase :t1], [:clear], [:batch [...]]) change it, and questions ([:read t], [:strokes], [:end], [:data]) are answered on the left. The second outlet is the buffer for a reader. A musical tree on the inlet is shown over it, measured."
+                  :io [1 2] :display :canvas :receive canvas-box :model freqt-model})
 (define! "reader" {:doc "Reads the buffer connected to its right inlet (canvas, freqt, ring) at the position that comes in on the left, in the buffer's own units — the X axis of a canvas (Y with `reader y`), the time of a freqt, the seconds of a ring — or, with `norm`, from 0 to 1, as reader~ does at audio rate. On a canvas or freqt: ids on the right and the values on the left (every crossing); with `reader path [stroke]` a position from 0 to 1 travels along a stroke in the order it was drawn and gives [x y]. On a ring: what it crosses, each value as it was written, either way (a move larger than its jump is a seek); or, without positions, it follows the ring's head d behind, then a speed (reader d 1 speed 0.5; msg :d, :speed, :jump, :stop)."
                    :usage "reader [x|y|path [stroke]] [norm] [d s] [speed x] [jump s]"
                    :io [2 2] :receive reader :reads-buffer true})

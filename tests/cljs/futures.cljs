@@ -30,6 +30,12 @@
     (let [[f] (fut/futures tt "mtof" 0 1)]
       (t/eq "a futurible: its text, its why, its tail" [(:text f) (get-in f [:why :seen]) (:class (:tail f))]
             ["osc~ 220" "after mtof's outlet 0: 3 of 4 times in the tutorials and help" "gain~"]))
+    (let [t2 {:outlets {["route" 0] {["print" 0] 1} ["route" 1] {["osc~" 0] 5}}
+              :classes {"route" {["print" 0] 1 ["osc~" 0] 5}} :any {["osc~" 0] 1 ["print" 0] 1} :next {} :args {}}
+          h (fut/handle-futures t2 "route" 2 5)]
+      (t/eq "the single handle: each futurible from the outlet the corpus used for it, the likeliest first"
+            (mapv (juxt :outlet :class) h) [[1 "osc~"] [0 "print"]])
+      (t/eq "... with its why from that outlet" (get-in (first h) [:why :seen]) "after route's outlet 1: 5 of 5 times in the tutorials and help"))
     (t/eq "the table of the corpus has outlets, classes, tails and arguments"
           (every? (fn [k] (seq (get ft/table k))) [:outlets :classes :any :next :args]) true)
     (t/eq "... and its corpus says how much it counted" (pos? (get-in ft/table [:corpus :wires])) true)))

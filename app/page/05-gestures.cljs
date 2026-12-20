@@ -352,6 +352,24 @@
   (let [r (js/Math.round m)]
     (first (sort-by (fn [x] (js/Math.abs (- x m))) (filter (fn [x] (= pc (mod x 12))) (range (- r 6) (+ r 7)))))))
 
+(defn- path-before?
+  "Whether path a comes before path b in a tree (in the order its nodes are written)."
+  [a b]
+  (let [n (min (count a) (count b))]
+    (loop [k 0]
+      (cond (= k n) (< (count a) (count b))
+            (< (nth a k) (nth b k)) true
+            (> (nth a k) (nth b k)) false
+            :else (recur (inc k))))))
+
+(defn- rest-neighbours
+  "For a rest the view does not draw (a continuum's rests), the pieces of its voice written just before and after it."
+  [order rp]
+  (let [voice (fn [p] (subvec p 0 (max 0 (- (count p) 2))))
+        mine (filter (fn [pc] (let [p (:src (:src pc))] (and (vector? p) (= (voice p) (voice rp))))) order)]
+    [(last (filter (fn [pc] (path-before? (:src (:src pc)) rp)) mine))
+     (first (filter (fn [pc] (path-before? rp (:src (:src pc)))) mine))]))
+
 (defn tree-key!
   "A key on the selected note (or rest) of a score."
   [k shift?]
@@ -388,9 +406,13 @@
             ;; the pitch a rest becomes: from the note before it in the score (or after it), else B4
             staff (:staff (nth order (or i 0) nil))
             same (fn [pcs] (filter (fn [pc] (= staff (:staff pc))) pcs))
-            near (or (last (keep (fn [pc] (piece-midi t (:src pc))) (same (take (or i 0) order))))
-                     (first (keep (fn [pc] (piece-midi t (:src pc))) (same (drop (inc (or i 0)) order))))
-                     71)
+            rp (:src (:src ts))
+            near (if (and (nil? i) (vector? rp))
+                   ;; a rest not drawn (in a continuum): the notes of its voice written around it
+                   (or (some (fn [pc] (when pc (piece-midi t (:src pc)))) (rest-neighbours order rp)) 71)
+                   (or (last (keep (fn [pc] (piece-midi t (:src pc))) (same (take (or i 0) order))))
+                       (first (keep (fn [pc] (piece-midi t (:src pc))) (same (drop (inc (or i 0)) order))))
+                       71))
             to-note (fn [m] [[:set dur-path (mt/make :note (assoc (dissoc (mt/attrs n) :dur) :pitch (mt/pitch-name (js/Math.round m)) :dur eff) [])]])
             letter (get letter-pcs (str/lower-case k))
             edits (case (if (and (= :rest (mt/tag n)) (#{"ArrowUp" "ArrowDown" "Enter"} k)) :rest->note (if letter :letter k))
@@ -421,19 +443,10 @@
                     nil)]
         (when (seq edits)
           (let [ops (into pre edits)]
-            (if (= score from)
-              ;; a tree box shown as a score (discussion #30): its notes edit its own tree, directly
-              (do (swap! ui assoc :tsel (assoc ts :src {:src (if (#{"Delete" "Backspace"} k) dur-path target)} :id nil))
-                  (gesture! (str "(tree-edit! " from " " (str/join " " (map pr-str ops)) ")")))
-              ;; a score box: the edits leave it by its third outlet; connected back to the tree box, they
-              ;; change it, and the tree, changed, comes back to the score
-              (let [eo (edits-outlet (get-in (current) [:boxes score]))]
-                (when-not eo
-                  (fail (str score " only shows " from ": its notes are changed in " from " itself")))
-                (when-not (some (fn [[a o]] (and (= a score) (= o eo))) (:lines (current)))
-                  (fail (str "To edit " from " from this score, connect its edits outlet to " from)))
-                (swap! ui assoc :tsel (assoc ts :src {:src (if (#{"Delete" "Backspace"} k) dur-path target)} :id nil))
-                (eng/emit! engine-patch (fid score) eo [:edit ops])))
+            ;; a tree's continuum: its notes edit its own tree, directly; a camera (score, roll) only shows it (#650)
+            (when-not (= score from) (fail (str score " only shows " from ": its notes are changed in " from " itself")))
+            (swap! ui assoc :tsel (assoc ts :src {:src (if (#{"Delete" "Backspace"} k) dur-path target)} :id nil))
+            (gesture! (str "(tree-edit! " from " " (str/join " " (map pr-str ops)) ")"))
             (render-scene (current))))))))
 
 (defn score-click!
@@ -729,14 +742,14 @@
 
 (defn locked? "In presentation: the paper is for playing." [] (boolean @pres-mode))
 
-;; ⌥/Alt held at the last press: in presentation, only ⌥+drag moves a box (a plain drag plays it, or
+;; ⌘/Ctrl held at the last press: in presentation, only ⌘+drag moves a box (a plain drag plays it, or
 ;; does nothing), so that a freqt, a canvas or a knob is not moved by its header or its grip by mistake
-(defonce alt-press (atom false))
+(defonce mod-press (atom false))
 
 (defn pick-box!
   "A plain click on a box: if it is one of several selected, they all start moving; otherwise it alone is
    selected (its inspector closed) and starts moving. `extra` is merged into the ui state. In presentation
-   nothing is selected: in the editor ⌥+drag moves the box to a new place (a plain drag leaves it where it
+   nothing is selected: in the editor ⌘/Ctrl+drag moves the box to a new place (a plain drag leaves it where it
    is), in an embed it stays."
   ([id b x y] (pick-box! id b x y nil))
   ([id b x y extra]
@@ -744,7 +757,7 @@
      (cond
        (locked?)
        (swap! ui merge {:sel nil :insp nil :nsel nil
-                        :drag (when (and (not embed-mode) @alt-press)
+                        :drag (when (and (not embed-mode) @mod-press)
                                 {:id id :dx (- x (:x b)) :dy (- y (:y b)) :x (:x b) :y (:y b) :moved false})}
               extra)
        (and (> (count ids) 1) (contains? ids id))
@@ -980,11 +993,92 @@
 (.addEventListener svg "contextmenu"
   (fn [e] (when (and (.-ctrlKey e) (closest e ".box")) (.preventDefault e))))
 
+(defn mod-content?
+  "Is the press on something ⌘/Ctrl acts on inside a box (so ⌘+click there is not the inspector)?
+   A stroke, the paper of a canvas or freqt, a note or rest of a score."
+  [e]
+  (let [t (.-target e)]
+    (boolean (or (.closest t ".stroke-hit")
+                 (and (or (.closest t ".score-slot") (.closest t ".mus-body"))
+                      (or (.closest t "g.note") (.closest t "g.rest")))
+                 (when-let [mb (.closest t ".mus-body")]
+                   (let [[_ b] (el-box mb)] (and b (= :canvas (display-of b)))))))))
+
+(declare offer-futures! offer-handle!)
+
+(defn offer-futures-of!
+  "⌥+press on an outlet (#172): its futuribles as ghosts under its box, or a word in the REPL if none is known."
+  [id o]
+  (try (when (empty? (offer-futures! id o))
+         (repl-print! "out" (esc (str "; nothing known to follow " id " out " o " yet"))))
+       (catch :default ex (repl-print! "err" (esc (or (.-message ex) (str ex)))))))
+
+;; the outlet whose futuribles are on screen, [id outlet] or [id :all] (the single handle): set by 31-futures.cljs
+(defonce futures-at (atom nil))
+
+(defn futures-key!
+  "⌥+Enter on the box selected (#172): the futuribles of its first outlet; ⇧⌥+Enter: the single handle, those of
+   whichever outlet."
+  [id handle?]
+  (try (if handle?
+         (when (empty? (offer-handle! id)) (repl-print! "out" (esc (str "; nothing known to follow " id " yet"))))
+         (let [[_ outs] (comp/io (get-in (current) [:boxes id]))]
+           (if (pos? outs) (offer-futures-of! id 0) (repl-print! "out" (esc (str "; " id " has no outlet"))))))
+       (catch :default ex (repl-print! "err" (esc (or (.-message ex) (str ex)))))))
+
+(defn next-outlet-futures!
+  "⌥+→ / ⌥+← while the futuribles of an outlet are on screen: those of the next or the previous outlet of its box."
+  [d]
+  (let [[id o] @futures-at b (get-in (current) [:boxes id]) [_ outs] (when b (comp/io b))]
+    (when (and b (number? o) (> outs 1))
+      (offer-futures-of! id (mod (+ o d) outs)))))
+
+(defn new-ghosts? "Are there futuribles on screen, not kept yet?" []
+  (boolean (some-> @ghost :boxes vals (->> (some :new)))))
+
+(defn futurible-heads
+  "The futuribles on screen that the keys go through from left to right: those whose box is not a ghost too (a tail
+   becomes one once its futurible is kept)."
+  []
+  (let [bs (:boxes @ghost)]
+    (->> bs (filter (fn [[_ g]] (and (:new g) (not (:new (get bs (:tail-of g))))))) (sort-by (comp :x val)) (mapv key))))
+
+(defn focus-ghost! [id] (reset! ghost-focus id) (render-scene (current)))
+
+(defn futurible-key!
+  "A key while futuribles are on screen (#172), as in the suggestions of the field of a new box: ← → go from one to
+   the next (↓ ↑ too when none is chosen), ↓ goes down to the tail of the one chosen and ↑ back up, Enter keeps the
+   one chosen, Tab the one chosen or the first. Returns true if the key was taken."
+  [k]
+  (let [hs (futurible-heads) f (focused-ghost) g (when f (ghost-of f))
+        head (if (and g (:new (ghost-of (:tail-of g)))) (:tail-of g) f)
+        i (when head (.indexOf hs head))
+        tail-of (fn [h] (some (fn [[id g]] (when (= h (:tail-of g)) id)) (:boxes @ghost)))
+        step (fn [d] (if (and i (>= i 0)) (nth hs (mod (+ i d) (count hs))) (if (pos? d) (first hs) (peek hs))))]
+    (when (seq hs)
+      (case k
+        "ArrowRight" (do (focus-ghost! (step 1)) true)
+        "ArrowLeft" (do (focus-ghost! (step -1)) true)
+        "ArrowDown" (do (focus-ghost! (cond (nil? f) (first hs) (= f head) (or (tail-of head) f) :else f)) true)
+        "ArrowUp" (do (focus-ghost! (cond (nil? f) (peek hs) :else head)) true)
+        "Enter" (when f (reset! ghost-focus nil) (gesture! (str "(keep! " f ")")) true)
+        "Tab" (let [id (or f (first hs))] (reset! ghost-focus nil) (gesture! (str "(keep! " id ")")) true)
+        nil))))
+
+;; a press on a futurible chooses it too (it is kept by letting go of a wire on it, or by its ✓, Enter or Tab)
+(.addEventListener svg "pointerdown"
+  (fn [e] (when-let [el (closest e ".box.ghost")]
+            (let [id (keyword (.. el -dataset -box))]
+              (when (and (:new (ghost-of id)) (not= id @ghost-focus) (not (closest e ".hchip")))
+                (reset! ghost-focus id)
+                (js/setTimeout (fn [] (render-scene (current))) 0)))))
+  true)
+
 (defonce corner-click (atom nil))   ; the last press on the corner of a box: {:id :t} (a double-click resets it)
 
 (.addEventListener svg "pointerdown"
   (fn [e]
-    (reset! alt-press (boolean (.-altKey e)))
+    (reset! mod-press (boolean (or (.-metaKey e) (.-ctrlKey e))))
     (let [[x y] (pt e) mod? (or (.-metaKey e) (.-ctrlKey e))
           ;; an outlet within reach of the pointer (not only right on it) starts a wire
           out (when-not (or (locked?) (:annot @ui)) (port-near (current) :out x y))]
@@ -997,7 +1091,10 @@
         (do (.preventDefault e)
             (.add (.-classList svg) "wiring")
             ;; with ⌘/Ctrl: let go on the paper and a field writes the box it goes to (an idea of natto.dev)
-            (swap! ui assoc :wire {:from (first out) :out (second out) :x x :y y :ask mod?}))
+            ;; with ⌥/Alt: what may follow that outlet, as ghosts (#172): let go on one to keep it
+            (let [fut? (and (.-altKey e) (not mod?))]
+              (swap! ui assoc :wire {:from (first out) :out (second out) :x x :y y :ask mod? :futures fut?})
+              (when fut? (offer-futures-of! (first out) (second out)))))
 
         ;; the corner of a canvas, freqt or score: drag to resize it (issue #40)
         (closest e ".resize-corner")
@@ -1013,8 +1110,9 @@
                 (swap! ui assoc :sel nil :nsel nil :drag nil
                        :resize {:id id :x0 x :y0 y :w0 w :h0 h :w w :h h :moved false})))))
 
-        ;; ⌘/Ctrl+click anywhere on a box: select it and open its inspector
-        (and mod? (closest e ".box") (not (closest e ".port")) (not (locked?)))
+        ;; ⌘/Ctrl+click anywhere on a box: select it and open its inspector; not on what ⌘ itself acts on: a
+        ;; stroke (moved off the measure), the paper of a canvas (a free stroke), a note of a score (it starts a bar)
+        (and mod? (closest e ".box") (not (closest e ".port")) (not (locked?)) (not (mod-content? e)))
         (let [[id b] (el-box (closest e ".box"))]
           (when b
             (.preventDefault e)
@@ -1104,6 +1202,14 @@
                   (send-quiet! id [(param-k label) v])
                   (swap! ui assoc :paramdrag {:id id :label label :p p :v v}))))))
 
+        ;; the bang inside a loadbang: pressed, it sends its bang again (what ▶ does for it), as a bang box does
+        (closest e ".lbang")
+        (let [[id b] (el-box (closest e ".lbang"))]
+          (when b
+            (.preventDefault e)
+            (swap! ui assoc :drag nil)
+            (gesture! (str "(send! " id " :bang)"))))
+
         ;; the value written beside a slider: a click is a click on the box, a double-click types the value
         (closest e ".pval-hit")
         (let [el (closest e ".pval-hit") [id b] (el-box el) label (.. el -dataset -param) p (param-of b label)]
@@ -1117,10 +1223,11 @@
         (closest e ".stroke-hit")
         (let [el (closest e ".stroke-hit") [id b] (el-box el) tid (keyword (.. el -dataset -stroke))
               d (canvas-data b) tr (get-in d [:strokes tid])]
-          (when tr
+          ;; (a roll only shows its tree: nothing in it is moved, #650)
+          (when (and tr (not= "roll" (box-class (:text b))))
             (.preventDefault e)
             (swap! ui assoc :sel nil :nsel [id tid]
-                   :ldrag {:kind :move :box id :tid tid :g (canvas-geom d id b) :d d :x0 x :y0 y :alt (.-altKey e)
+                   :ldrag {:kind :move :box id :tid tid :g (canvas-geom d id b) :d d :x0 x :y0 y :free (or (.-metaKey e) (.-ctrlKey e))
                            :pts0 (:pts tr) :pts (:pts tr) :dt 0 :dc 0 :moved false})))
 
         (closest e ".score-slot")
@@ -1139,11 +1246,12 @@
         (closest e ".mus-body")
         (let [[id b] (el-box (closest e ".mus-body"))]
           (when b
-            (case (display-of b)
+            (case (if (= "roll" (box-class (:text b))) :camera (display-of b))
+              :camera nil
               :canvas (let [d (canvas-data b) g (canvas-geom d id b)
                              lx (- x (:x b)) ly (- y (:y b))
                              t0 (snap-t d (cv/x->t g lx)) f0 (snap-f d (cv/y->f g ly))
-                             mode (cond (.-altKey e) :free (.-shiftKey e) :line :else :note)]
+                             mode (cond (or (.-metaKey e) (.-ctrlKey e)) :free (.-shiftKey e) :line :else :note)]
                          (.preventDefault e)
                          (swap! ui assoc :sel nil :nsel nil
                                 :ldrag {:kind :draw :mode mode :box id :g g :d d :x0 x :y0 y :bx (:x b) :by (:y b)
@@ -1299,7 +1407,7 @@
                 (if generic? pts (sort-by first pts)))
           ps (cv/sane-pts-for d pts)]
       (when (and ps (or generic? (>= (- (first (peek ps)) (ffirst ps)) (* 0.99 min-dur))))
-        ;; drawn freehand (⌥): in a measured tree, the note goes to its free voice
+        ;; drawn freehand (⌘/Ctrl): in a measured tree, the note goes to its free voice
         (gesture! (if (= mode :free)
                     (str "(stroke " box " " (cv/next-id d) " " (pts-code ps) " true)")
                     (str "(stroke " box " " (pts-code ps) ")")))))))
@@ -1344,32 +1452,33 @@
           (if (= :move (:kind ldrag))
             (when (and (:moved ldrag) (or (not (zero? (:dt ldrag))) (not (zero? (:dc ldrag)))))
               (gesture! (str "(move-stroke " (:box ldrag) " " (:tid ldrag) " " (cv/fmt (:dt ldrag)) " " (cv/fmt (:dc ldrag))
-                             ;; ⌥: a note of a measured tree leaves its measures
-                             (when (:alt ldrag) " :free") ")")))
+                             ;; ⌘/Ctrl: a note of a measured tree leaves its measures
+                             (when (:free ldrag) " :free") ")")))
             (finish-drawing! ldrag)))
       (and drag (:moved drag))
       (do (swap! ui assoc :drag nil)
           (gesture! (str (if @pres-mode "(present " "(move ") (:id drag) " " (js/Math.round (:x drag)) " " (js/Math.round (:y drag)) ")")))
       drag (swap! ui assoc :drag nil)
       wire
-      (let [[to in] (when e (drop-target e wire))]
+      (let [[to in] (when e (drop-target e wire))
+            onto-ghost? (boolean (and to (get-in (current) [:boxes to :ghost-new])))]
         (.remove (.-classList svg) "wiring")
         (swap! ui assoc :wire nil :hover-in nil)
         ;; ⌘/Ctrl+drag from an outlet let go where there is no inlet: the field of a new box, wired from it
         (when (and (not to) (:ask wire) e (not (closest e ".box")))
           (let [[x y] (pt e)]
             (js/setTimeout (fn [] (open-editor! {:x x :y y :from [(:from wire) (:out wire)]})) 0)))
-        (when to
-          (gesture! (str "(connect " (:from wire) " " (:out wire) " " to " " in ")"))
-          ;; a tree into a score (or a freqt shown as one): the edits made on the score come back to the tree (a
-          ;; dashed line)
-          (let [p (current) from (:from wire) eo (edits-outlet (get-in p [:boxes to]))]
-            (when (and eo (= "tree" (box-class (get-in p [:boxes from :text])))
-                       (= :score (display-of (get-in p [:boxes to])))
-                       (zero? in)
-                       (not (some (fn [[a o b]] (and (= a to) (= o eo) (= b from))) (:lines p))))
-              (gesture! (str "(connect " to " " eo " " from " 0)"))
-              (repl-print! "out" (esc (str "; and back: the edits made on " to " go to " from " (the dashed line)"))))))))))
+        (cond
+          ;; ⌥+drag from an outlet let go on one of its futuribles: that one is written, with its wire (one event)
+          (and onto-ghost? (:futures wire))
+          (gesture! (str "(keep! " to ")"))
+          ;; on an inlet of a box that is there: a plain wire, and the futuribles go away
+          (and to (:futures wire) (new-ghosts?))
+          (gesture! (str "(discard!)"))
+          ;; on the paper: they stay, with their ✓ ✕, until one is kept, or Esc
+          :else nil)
+        (when (and to (not onto-ghost?))
+          (gesture! (str "(connect " (:from wire) " " (:out wire) " " to " " in ")")))))))
 
 (.addEventListener svg "pointerup" end-gesture!)
 (.addEventListener svg "pointerleave" (fn [_] (when (:hover-out @ui) (hover-out! -1e6 -1e6)) (when (:hover-hit @ui) (swap! ui assoc :hover-hit nil) (render-overlay!)) (when (or (:adraw @ui) (:drag @ui) (:wire @ui) (:ldrag @ui) (:numdrag @ui) (:paramdrag @ui) (:ctldrag @ui) (:marquee @ui) (:resize @ui)) (end-gesture! nil))))
@@ -1436,6 +1545,12 @@
             (.preventDefault e)
             (swap! ui assoc :help-box (when b v))
             (show-help! (when b (klass (:text b)))))
+;; the futuribles of the box selected, with the keys (#172): ⌥+Enter those of its first outlet, ⇧⌥+Enter the
+          ;; single handle (from whichever outlet); ⌥+→ ⌥+← those of the next or the previous outlet
+          (and (.-altKey e) (not mod?) (= k "Enter") (= :box (first (:sel @ui))))
+          (do (.preventDefault e) (futures-key! (second (:sel @ui)) (.-shiftKey e)))
+          (and (.-altKey e) (not mod?) (#{"ArrowRight" "ArrowLeft"} k) (new-ghosts?) (number? (second @futures-at)))
+          (do (.preventDefault e) (next-outlet-futures! (if (= k "ArrowRight") 1 -1)))
           (and (:tsel @ui) (not mod?)
                (or (#{"ArrowUp" "ArrowDown" "ArrowLeft" "ArrowRight" "+" "=" "-" "#" "Delete" "Backspace" "Escape" "Enter"} k)
                    (letter-pcs (str/lower-case k))))
@@ -1455,6 +1570,19 @@
               :box (gesture! (str "(delete " v ")"))
               :boxes (gesture! (str "(delete " (str/join " " (sort-by box-num v)) ")"))
               (gesture! (str "(disconnect " (str/join " " v) ")"))))
+          ;; the futuribles on screen (#172), chosen with the keys as the suggestions of the field of a new box
+          (and (new-ghosts?) (not mod?) (not (.-altKey e)) (#{"ArrowRight" "ArrowLeft" "ArrowDown" "ArrowUp" "Enter" "Tab"} k)
+               (futurible-key! k))
+          (.preventDefault e)
+          ;; Esc lets go of the one chosen; then it takes away the futuribles, and a ⌥+drag that asked for them
+          (and (= k "Escape") (new-ghosts?) (focused-ghost))
+          (do (.preventDefault e) (focus-ghost! nil))
+          (and (= k "Escape") (new-ghosts?))
+          (do (.preventDefault e)
+              (when (:futures (:wire @ui))
+                (.remove (.-classList svg) "wiring")
+                (swap! ui assoc :wire nil :hover-in nil))
+              (gesture! "(discard!)"))
           (and (= k "Escape") (or (:sel @ui) (:insp @ui)))
           (swap! ui assoc :sel nil :insp nil)
           ;; down and up the levels: ⌘/Ctrl+↓ enters the box selected, ⌘/Ctrl+↑ or Esc goes back up (#650)

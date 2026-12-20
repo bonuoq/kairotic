@@ -167,7 +167,7 @@
       (or (:size b)
           (case (display-of b)
             :html html-size
-            :continuum [cv/W (max cv/H (+ hdr 10 (* 90 (continuum-staves id b))))]
+            :continuum [cv/W (+ hdr (* 80 (max 1 (continuum-staves id b))))]
             [cv/W cv/H])))))
 
 (defn box-dims [id b]
@@ -181,6 +181,7 @@
       :else
     (case (klass t)
       "bang" [34 26]
+      "loadbang" [(+ (box-w t) 18) box-h]
       "number" [76 box-h]
       "msg" [(max 44 (+ grip 14 (* 7.6 (count (str/trim (subs (str/trim t) 3)))))) box-h]
       "patch" (if (line-ref? b) [(+ (box-w t) 30) box-h] [(box-w t) box-h])
@@ -242,11 +243,6 @@
   "Where a canvas draws its data (d), in the box b (its size: issue #40) or in one of the default size."
   ([d] (cv/geom (or d cv/empty) hdr))
   ([d id b] (cv/geom (or d cv/empty) hdr (box-size id b))))
-
-(defn edits-outlet
-  "The outlet the edits made on a box's score leave by: a freqt's third; nil for the others (a score box only shows
-   its tree: its notes are changed in the tree, #650)."
-  [b] (case (box-class (:text b)) "freqt" 2 nil))
 
 ;; a tree box shown as a score (discussion #30): its own tree, expanded, remembering where each note is
 ;; written, so its notes edit it directly
@@ -697,7 +693,7 @@
                   "reader" (when on
                              (when-let [[_ {:keys [t from axis pt]}] (last-shown id)]
                                (when-let [from (and from (number? t) (local-id from))] (cursor-at p from t "cur" true (or axis :x) pt))))
-                  ("canvas" "freqt" "score") (when on
+                  ("canvas" "freqt" "score" "roll") (when on
                                        (when-let [[at {:keys [t]}] (last-shown id)]
                                          (when (and (number? t) (< (- (eng/now) at) 2)) (cursor-at p id t "cur2" false))))
                   nil))]
@@ -738,12 +734,19 @@
   "The ghost of box id on screen (#650), if it has one: {:why … :data …}."
   [id] (let [{:keys [path boxes]} @ghost] (when (= path (cmd-path)) (get boxes id))))
 
+;; the futurible chosen with the keys (#172), as in the suggestions of the field of a new box: ← → ↑ ↓ move it,
+;; Enter or Tab keeps it, Esc lets it go (05-gestures.cljs)
+(defonce ghost-focus (atom nil))
+
+(defn focused-ghost "The futurible on screen the keys have chosen, if any." []
+  (let [f @ghost-focus] (when (and f (:new (ghost-of f))) f)))
+
 (defn header-chips
   "[[kind label title on?] …] for the header of a box: from right to left."
   [id b]
   (let [g (ghost-of id)
         nv (next-view b)
-        t (when (= "tree" (box-class (:text b))) (mtb/tree-of (:data b)))
+        t (case (box-class (:text b)) "tree" (mtb/tree-of (:data b)) "score" (live-tree id) nil)
         an (contains? (shown-layers b) :analysis)
         ly (contains? (shown-layers b) :lyrics)]
     (cond-> (if g
@@ -786,7 +789,7 @@
                 (= :code (display-of b)) (str (:language (box-def b)) " · ✎")
                 tree-box? (if-let [t (mtb/tree-of (:data b))] (mt/summary t) "empty")
                 ;; a score holds no music: the tree it shows, or nothing yet
-                (= "score" (box-class (:text b))) (if-let [t (live-tree id)] (str "tree · " (mt/summary t)) "no tree yet: send it one")
+                (#{"score" "roll"} (box-class (:text b))) (if-let [t (live-tree id)] (str "tree · " (mt/summary t)) "no tree yet: send it one")
                 (= :html (display-of b)) (let [n (hic/outlets (hic/view-of (:data b)))] (str n (if (= 1 n) " outlet" " outlets")))
                 :else (cond
                         (live-tree id) (str "tree · " (mt/summary (live-tree id)) " · (keep! " id ")")
@@ -797,6 +800,45 @@
          chips)))
 
 (declare gesture! line-name)
+
+(def ghost-chips-w "The room ✓ ✕ take beside a futurible without a header." 40)
+
+(defn ghost-slot-w
+  "How wide the place of a futurible is in its row (#172): the box, its ✓ ✕ if it has no header, and room for its why."
+  [w header?] (max 120 (+ w (if header? 0 ghost-chips-w))))
+
+(def why-ch 5.9)   ; width of a character of a futurible's why (10px)
+
+(defn why-lines
+  "A futurible's why in at most two lines of n characters, by words, the second ending in … if it is cut."
+  [why n]
+  (let [ws (str/split (str/trim why) #"\s+")
+        fill (fn [ws] (loop [l "" ws ws]
+                        (let [w (first ws) l2 (if (= l "") w (str l " " w))]
+                          (if (and w (or (= l "") (<= (count l2) n))) (recur l2 (rest ws)) [l ws]))))
+        [l1 more] (fill ws) [l2 rest*] (fill more)
+        l2 (if (seq rest*) (str (subs l2 0 (max 0 (min (count l2) (dec n)))) "…") l2)]
+    (remove str/blank? [(if (> (count l1) n) (str (subs l1 0 (dec n)) "…") l1) l2])))
+
+(defn ghost-new-svg
+  "What a box a ghost would add (a futurible, #172) shows besides itself: its why under it, in two lines at most (all
+   of it in its tooltip), and ✓ ✕ to the right of it when it has no header to hold them."
+  [id b w h header?]
+  (let [g (ghost-of id) why (str (:why g))
+        n (js/Math.floor (/ (ghost-slot-w w header?) why-ch))
+        lines (why-lines why n)
+        ;; the one chosen with the keys shows all of its why
+        lines (if (= id (focused-ghost)) (why-lines why (* n 3)) lines)
+        [chips left] (when-not header?
+                       (chips-svg id [[:discard "✕" (str "Discard the futuribles, writing nothing: (discard!) or Esc")]
+                                      [:keep "✓" (str (:why g) ". Keep it, with its wire, as one event of the history: (keep! " id ")") true]] 0))]
+    (str (when (seq why)
+           (str "<text class=\"ghost-why\" y=\"" (+ h 12) "\"><title>" (esc why) "</title>"
+                (apply str (map-indexed (fn [i l] (str "<tspan x=\"0\" dy=\"" (if (zero? i) 0 12) "\">" (esc l) "</tspan>"))
+                                        lines))
+                "</text>"))
+         (when (seq chips)
+           (str "<g class=\"ghost-chips\" transform=\"translate(" (- (+ w 4) left) "," (/ (- h hdr) 2) ")\">" chips "</g>")))))
 
 ;; the lines entered through the @name of a box (18-lines.cljs, enter-line): the way back, shown in the crumbs
 (defonce trail (atom []))   ; [{:lid line :line name :path view-path :box id :to the line entered} …]
@@ -906,7 +948,24 @@
 
 (declare tsel-piece-id)
 
-(defn continuum-svg [id b w h]
+(defonce ct-drawn (atom {}))   ; box → [what it was drawn from, its SVG, its pieces]: drawn again only when that changes
+
+(declare continuum-svg*)
+
+(defn continuum-svg
+  "A tree's continuum as SVG, kept while its tree, takes, lens, size and selected note stay the same: every tree box
+   is a continuum now (#650), and the scene is drawn again at every gesture."
+  [id b w h]
+  (let [ts (:tsel @ui)
+        k [(:data b) (get @my-takes id) (:lens b) w h (when (= id (:score ts)) ts)]
+        c (get @ct-drawn id)]
+    (if (and c (= (first c) k))
+      (do (swap! ct-pieces assoc id (nth c 2)) (second c))
+      (let [out (continuum-svg* id b w h)]
+        (swap! ct-drawn (fn [m] (assoc (if (> (count m) 200) {} m) id [k out (get @ct-pieces id)])))
+        out))))
+
+(defn- continuum-svg* [id b w h]
   (let [idn (esc (name id)) t (continuum-tree id b)
         ps (when t (try (ct/pieces t (:lens b)) (catch :default _ [])))
         _ (swap! ct-pieces assoc id ps)
@@ -985,7 +1044,8 @@
                  (if (and (get-in p [:boxes a]) (get-in p [:boxes b]))
                    (let [[x1 y1] (out-xy p a o) [x2 y2] (in-xy p b i)
                          s (str (if (= sel [:line l]) " sel" "")
-                                (when (= o (edits-outlet (get-in p [:boxes a]))) " edits")
+                                ;; the wire of a futurible not kept yet (#172): dashed, fainter to its tail
+                                (when (get-in p [:boxes b :ghost-new]) (str " ghost" (when (:tail-of (ghost-of b)) " faint")))
                                 (when (and (not @pres-mode) ((:probed? @probe-hooks) l)) " probed"))
                          buf (and (= i 1) (let [k (klass (get-in p [:boxes a :text]))] (or (music-classes k) (= "sample" k) (= "tree" k))))]
                      (let [d (wire-d x1 y1 x2 y2)]
@@ -1003,10 +1063,10 @@
                     action-box? (or ctl? (contains? action-classes kc))
                     cls (str "box" (when (comp/subpatch? b) " sub") (when (line-ref? b) (str " ref" (when (:pin b) " pinned") (when (ref-warning b) " warn"))) (when (or music-box? code-box?) " mus") (when code-box? " code")
                              (when action-box? (str " act " (if ctl? "ctl" kc)))
-                             (when (contains? chosen id) " sel") (when-let [g (ghost-of id)] (str " ghost" (when (:tail-of g) " faint"))) (when (= id (first hover-in)) " drop")
+                             (when (contains? chosen id) " sel") (when-let [g (ghost-of id)] (str " ghost" (when (:tail-of g) " faint") (when (= id (focused-ghost)) " focus"))) (when (= id (first hover-in)) " drop")
                              (when (and (:present b) (not @pres-mode)) " presented") (when (panel-layout b) " panel"))
                     idn (esc (name id))
-                    d (if (music? b) (shown-data id b) (canvas-data b))
+                    d (if (or (music? b) (= "roll" kc)) (shown-data id b) (canvas-data b))
                     content (case (if music-box? (display-of b) kc)
                               :canvas (let [dr (when (and ldrag (= (:box ldrag) id)) ldrag)
                                              g (if dr (:g dr) (canvas-geom d id b))]
@@ -1052,7 +1112,11 @@
                                                                         " · double-click opens it"))))
                                               "</title>")
                            :else (str "<text x=\"10\" y=\"16\">" (if (= t (shown-text t)) (marked-numbers t) (esc (shown-text t)))
-                                      (when (not= t (shown-text t)) (str "<title>" (esc t) "</title>")) "</text>"))
+                                      (when (not= t (shown-text t)) (str "<title>" (esc t) "</title>")) "</text>"
+                                      ;; a loadbang's own bang: pressed, it sends its bang again, without stopping the engine
+                                      (when (= kc "loadbang")
+                                        (str "<circle class=\"lbang\" data-box=\"" idn "\" cx=\"" (- w 11) "\" cy=\"" (/ h 2) "\" r=\"5.5\">"
+                                             "<title>Send its bang again</title></circle>"))))
                      (apply str (for [i (range ins)]
                                   (str "<rect class=\"port in" (when (= hover-in [id i]) " target") "\" data-box=\"" idn "\" data-in=\"" i "\" x=\"" (port-x w ins i) "\" y=\"-1\" width=\"" pw "\" height=\"4\">"
                                        (when-let [d (port-doc b :in i ins)] (str "<title>" (esc (str "in " i ": " d)) "</title>")) "</rect>")))
@@ -1068,6 +1132,8 @@
                      ;; what changes while it plays (a value, a flash, its own view) is drawn here, in the box,
                      ;; so that a box over it covers it too (issue #166); in patch coordinates
                      "<g class=\"live\" data-live=\"" idn "\" transform=\"translate(" (- x) "," (- y) ")\"></g>"
+                     ;; a futurible not kept yet (#172): its why under it, and ✓ ✕ beside it when it has no header
+                     (when (:ghost-new b) (ghost-new-svg id b w h (or code-box? music-box?)))
                      "</g>")))
         temp (when (and wire (get-in p [:boxes (:from wire)]))
                (let [[x1 y1] (out-xy p (:from wire) (:out wire))]

@@ -28,9 +28,9 @@
 ;; REPL right after (box …), a line that delivers at once) would be lost
 (defonce forgotten-now (atom #{}))
 (defn box-def [b] (comp/lookup (box-class (:text b))))
-;; how a box is shown: the view it chose among those of its class (a tree as a score or a roll, a freqt
-;; as a canvas or a score: discussion #30), or the :display of its class
-(defn display-of "How a box is drawn (a tree's roll is drawn as a canvas)." [b] (comp/drawn-as b))
+;; how a box is shown: the view it chose among those of its class (a freqt as a canvas or a score:
+;; discussion #30), or the :display of its class (a tree: its continuum)
+(defn display-of "How a box is drawn (a freqt's score as a score, its drawing as a canvas)." [b] (comp/drawn-as b))
 (defn view-of "The view a box is shown in, by its name (:score, :roll, :canvas…)." [b] (comp/shown-as b))
 (def own-view? comp/own-view?)
 

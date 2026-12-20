@@ -9,6 +9,53 @@
   boxes: a class's `:line` can say `:ports :holds` (`kairotic.components/box-ports`). Outside, the box shows only
   what is presented inside. A `faust~` without @ is as before.
 
+- **Fixed: what a page that was busy for a moment lost (#125).** The browser tests failed now and then on a loaded
+  machine, each time a different one; three of the causes were in the app. The engine counted every message it found
+  due at once as one instant, so after a pause of the page a box that receives many (a `realize~` listening to a
+  `features~`, 150 values a second) was cut as a loop, losing its own later message: its gain stayed where it was. A
+  value an analyser hears (`pitch~`, `onset~`, `features~`) now keeps the time of the sound it was heard in, even when
+  the page reads it late: `transcribe` started a note late, or lost it, when the page was busy as it wrote its first
+  notes. A tree box made and filled by one command no longer stays on "Loading the notation". In the tests, the
+  storage test waits for IndexedDB to say it has the data instead of a fixed 1.5 s, and the theory tests keep what
+  print boxes printed instead of reading it before the page takes it.
+- **Futuribles asked for with the keys, and the single handle (#172, #650).** With a box selected, ⌥+Enter shows the
+  futuribles of its first outlet and ⌥+→ ⌥+← those of the next or the previous one, in place of those shown;
+  ⇧⌥+Enter (`(offer-handle! :b3)`) shows those of the box from whichever outlet, each wired from the outlet the corpus
+  used for it (`kairotic.futures/handle-futures`; among five 65 %, 70 % with the outlet given, leaving each source
+  out over 303 wires).
+- **A tree box shows only its continuum; a roll box is a camera, like a score (#650).** A tree is seen as its
+  continuum and edited there (click a note, then the keys of a score) or in its text ({ }); a single-staff continuum
+  is now 100 px tall, 80 px a staff. A new `roll` box shows the tree on its inlet as a piano roll, as `score` engraves
+  it: it holds no music, has no outlet and changes nothing. A `score` box shows or hides the tree's layers (analysis,
+  lyrics) with `show-layers`, as a tree box does for its code window. **Changed:** a tree box can no longer be shown as
+  a score or a roll (no ⇄ in its header; `(view :bN :score)` or `:roll` leaves it a continuum), and works that showed
+  it so open it as its continuum; drawing or dragging notes on a tree's roll is gone until the continuum can be drawn
+  on (from code, `stroke`, `move-stroke` and `erase-stroke` still edit a tree), and so is alt-click on its score
+  (`division!` and `enharmonic!` remain). Wire a `score` or a `roll` from the tree to see it so.
+  A `freqt` is now only a canvas of strokes: no score view and no edits outlet (two outlets, not three; a work that
+  showed one as a score opens it as its drawing). To read its strokes as a score, a `quantize` box writes them into a
+  tree box, and a `score` wired from the tree engraves it; `quantize`, `quant`, `division!`, `track!`, `downbeat!` and
+  `enharmonic!` work on its buffer as before, but the clicks on its score (alt, shift-alt, ⌥⌘) are gone with it.
+
+- **Futuribles chosen with the keys (#172, #650).** While futuribles are on screen, ← → go from one to the next and
+  ↓ ↑ to its tail and back, as in the suggestions of the field of a new box; the one chosen is outlined, with all of
+  its why. Enter keeps it, Tab keeps it or the first, Esc lets go of it and then forgets them all; a click chooses one.
+- **⌥/Alt+drag from an outlet shows what may follow it (#172, #650).** As you press, the futuribles of that outlet
+  appear under its box as ghosts: dashed wires, each with its why under it, its tail fainter below. Let go on one and
+  it is written with its wire (one event); on an inlet, a plain wire and they go; on the paper they stay, with ✓ ✕
+  beside each, until one is kept or Esc forgets them. They are placed inside what the patch pane shows.
+- **⌘/Ctrl is an order, ⌥/Alt shows alternatives (#650).** Four gestures move from ⌥ to ⌘/Ctrl so that the
+  modifier keys follow one rule (⌥ alternatives, ⌘ an order of yours, ⇧ widens either): a probe on a wire is now
+  **⌘/Ctrl+click** on it; a presented box is moved, in presentation, with **⌘/Ctrl+drag**; on a canvas or a freqt
+  a stroke is drawn freehand with **⌘/Ctrl**, and a stroke dragged with **⌘/Ctrl** leaves the measures. Elsewhere on
+  a box, ⌘/Ctrl+click still opens the inspector. **Changed:** ⌥ no longer does these four. The keys page gains a
+  section on the modifiers. (The fifth, ⌥⌘+click on a note of a freqt's score, goes away with that score view.)
+- **A ramp, a metro or a counter goes on when its text changes (#650).** Changing a number of a sounding box (⌥+drag,
+  the field, the REPL, a ghost) no longer starts it again from nothing: a `ramp` on its way keeps where it is and goes
+  on with its new length and ends, a `metro` keeps ticking at its new interval, a `counter` keeps its count with its
+  new step. Components can say how with `:retext`; a box without it, or a box given a new class, forgets what it held
+  as before. **Changed:** before, these boxes stopped and waited for a new bang. **A `loadbang` has a bang of its
+  own:** the circle inside the box sends its bang again when pressed.
 - **Futuribles from an outlet (#172, Study 84).** `(futures :b3 0)` lists what may follow an outlet, counted in the
   tutorials and the help patches (`core/kairotic/futurestable.cljs`, generated by
   `studies/84-futuribles/tools/table.mjs`), each with its why (what the box does, how many times, what it implies)

@@ -63,7 +63,7 @@ links you share carry it. See [Kairotic Pages](pages.md).
 - **Boxes over one another**: a box's real size is only known once it is drawn (a `faust~` grows with its
   sliders, a score with its notation). `(overlaps)` lists the boxes that cover each other, and `(tidy)` moves
   boxes down until none does, in their columns, as one event.
-- **Probes on wires**: ⌥/Alt+click a wire (or `(probe :b1 0 :b2 0)`) and it shows, at its middle, the last
+- **Probes on wires**: ⌘/Ctrl+click a wire (or `(probe :b1 0 :b2 0)`) and it shows, at its middle, the last
   value that went along it, flashing when one passes, and how many a second when they come often. Again takes it
   away; `(unprobe-all!)` takes them all. Probes are only for this tab: they are not part of the work, its history
   or its code. Wires out of a sub-patch box, and signal wires, show nothing yet.
@@ -345,6 +345,23 @@ played, and not in the history; under each, fainter, its tail. ✓ keep on one (
 wire, as one event, and the others go, leaving its tail a ghost still; keeping a tail keeps its box too. ✕ or
 `(discard!)` forgets them. The counts come from Study 84 (discussion #172); measured there,
 leaving each source out, the right box comes first 45 % of the time and among five 69 %.
+
+**With the mouse: ⌥/Alt+drag from an outlet.** The futuribles of that outlet appear under its box as you press,
+dashed, each with its why under it (all of it in its tooltip). Let go on one and it is written with its wire, as one
+event; let go on an inlet of a box that is there and it is a plain wire, the futuribles gone; let go on the paper and
+they stay, with ✓ ✕ beside each, until you keep one or press **Esc**, which forgets them. ⌘/Ctrl+drag from an outlet
+is still the field where you write the box yourself: ⌥ shows alternatives, ⌘ is your order.
+
+**With the keys**, as in the suggestions of the field of a new box: while futuribles are on screen, **← →** go from
+one to the next, **↓** goes down to the tail of the one chosen and **↑** back up; the one chosen is outlined and shows
+all of its why. **Enter** keeps it; **Tab** keeps it, or the first if none is chosen; **Esc** lets go of the one
+chosen, and a second Esc forgets them all. A click on a futurible chooses it too.
+
+**Asking for them with the keys.** With a box selected, **⌥+Enter** shows the futuribles of its first outlet, and
+**⌥+→ / ⌥+←** those of the next or the previous outlet. **⇧⌥+Enter** is the single handle: the futuribles of the box
+from whichever of its outlets, each wired from the outlet the corpus used for it and saying which (`out 1 · …`).
+In the REPL, `(offer-handle! :b3)`. Measured in Study 84, the handle finds the right outlet and box among five 65 %
+of the time, against 70 % when the outlet is given.
 
 ## 3. Sound and time
 
@@ -776,10 +793,10 @@ presentation, drawn from what it shows (not scaled), while the box keeps its pla
 
 ## 8. Presentation
 
-**Present** shows only the boxes you put in the presentation — `(present :b4 x y)`, or ⌥+drag them in
+**Present** shows only the boxes you put in the presentation — `(present :b4 x y)`, or ⌘/Ctrl+drag them in
 presentation mode — as a performer's panel. **Edit** goes back.
 In presentation the paper is for playing: a double-click creates no box and nothing is selected with
-the mouse. A plain drag plays a box (or does nothing): to move a presented box, drag it with ⌥/Alt
+the mouse. A plain drag plays a box (or does nothing): to move a presented box, drag it with ⌘/Ctrl
 held, so a freqt, a canvas or a knob is not moved by its header or its grip by mistake.
 
 If boxes are selected when you press **Present** and some of them are not in the presentation yet, it

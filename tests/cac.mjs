@@ -41,19 +41,21 @@ export async function cac(page, check) {
         defs === '[["soprano" false] ["alto" false] ["tenor" true] ["bass" false]]', defs);
   const fb = await cljs(page, `(let [m (mei ${out})] [(count (re-seq #"<fb>" m)) (boolean (re-find #"<f>6</f><f>4</f><f>3</f>" m))])`);
   check("... the figures under the bass in the score (figured bass, <harm><fb>): one a chord, the 6/4/3 on ②", fb === "[8 true]", fb);
-  // the layers are each box's own (show-layers), in its score and its code window: hidden by default, shown by the
-  // analysis chip of its header or (show-layers :bN :analysis); another tree box keeps its own (the lyrics, shown by
-  // default, its only one)
-  const harms = `(some-> (get @score-cache ${out}) :node (.querySelectorAll "g.harm") .-length)`;
+  // the layers are each box's own (show-layers): a score of the tree (a camera, #650) hides them by default and shows
+  // them with (show-layers :bN :analysis); the tree box has the analysis chip, for its code window; another tree box
+  // keeps its own (the lyrics, shown by default, its only one)
+  const os = (await cljs(page, '(box "score" 10300 400)')).trim();
+  await cljs(page, `(connect ${out} 0 ${os} 0)`);
+  const harms = `(some-> (get @score-cache ${os}) :node (.querySelectorAll "g.harm") .-length)`;
   const off = await until(page, harms, (x) => x === "0", 10000);
   const chip = await cljs(page, `(boolean (some (fn [[k]] (= k :analysis)) (header-chips ${out} (get-in (current) [:boxes ${out}]))))`);
-  await cljs(page, `(show-layers ${out} :analysis)`);
+  await cljs(page, `(show-layers ${os} :analysis)`);
   const on = await until(page, harms, (x) => x === "8", 10000);
   const other = await cljs(page, `(shown-layers (get-in (current) [:boxes ${tb}]))`);
-  const kept = await cljs(page, `(str/includes? (patch->code (current)) "(show-layers ${out} :analysis)")`);
-  await cljs(page, `(show-layers ${out})`);
+  const kept = await cljs(page, `(str/includes? (patch->code (current)) "(show-layers ${os} :analysis)")`);
+  await cljs(page, `(show-layers ${os})`);
   const off2 = await until(page, harms, (x) => x === "0", 10000);
-  check("the layers are the box's: its score hides the figures by default, shows them with (show-layers … :analysis), hides them again",
+  check("the layers are the box's: a score of the tree hides the figures by default, shows them with (show-layers … :analysis), hides them again",
         off === "0" && on === "8" && off2 === "0", `${off} ${on} ${off2}`);
   check("... the tree box with an analysis has an analysis chip in its header; another tree box keeps its own layers; the work's code keeps it",
         chip === "true" && other === "#{:lyrics}" && kept === "true", `${chip} ${other} ${kept}`);
@@ -70,8 +72,8 @@ export async function cac(page, check) {
         two === '["S A" "T B"]' && how === "[[:closed {}] false]", two + " " + how);
   await cljs(page, `(send! ${cb} [:staves 4])`);
   await until(page, `(count (re-seq #"<staffDef" (mei ${out})))`, (x) => x === "4", 30000);
-  // a lens (#380): the same tree in closed score in this box's score, the tree itself unchanged; the work keeps it
-  const staves = `(some-> (get @score-cache ${out}) :node (.querySelectorAll "g.staff") .-length)`;
+  // a lens (#380): the same tree in closed score on this box's continuum, the tree itself unchanged; the work keeps it
+  const staves = `(count (array-seq (.querySelectorAll ($ "scene") (str "g.ct-root[data-box='" (name ${out}) "'] g.ct-lane"))))`;
   const four = await until(page, staves, (x) => Number(x) >= 4, 10000);
   await cljs(page, `(def lens-tree0 (tree-data ${out}))`);
   await cljs(page, `(lens ${out} :closed)`);
@@ -93,7 +95,7 @@ export async function cac(page, check) {
   check("fix-lens!: the grand staff fixed as an edition (every note's staff by :id, the step), kept in the work",
         /^\["grand · fixed at step \d+" 6 true\]$/.test(fixed), fixed);
   await cljs(page, `(delete ${fx})`);
-  check("(lens … :closed): its score in closed score (fewer staves), the tree unchanged, the work's code keeps it; nil the open score again",
+  check("(lens … :closed): its continuum in closed score (fewer staves), the tree unchanged, the work's code keeps it; nil the open score again",
         Number(closed) < Number(four) && keptLens === "[[:closed {}] true true]" && back4 === four, `${four} ${closed} ${keptLens} ${back4}`);
   const hidden = await cljs(page, `(str/includes? (editor-source (get-in (current) [:boxes ${out}])) ":fig")`);
   check("... its code window hides the analysis (the box does not show it)", hidden === "false", hidden);
@@ -148,28 +150,30 @@ export async function cac(page, check) {
   await cljs(page, `(send! ${kb} [:style :partimento-1])`);
   const kp = await until(page, `(let [s (second (last-shown ${kb}))] [(:main s) (:sub s)])`, (x) => /^\["cac judge" "[✓✗]/.test(x), 20000);
   check("... with partimento-1 the same two voices are judged over their bass", /^\["cac judge" "[✓✗]/.test(kp), kp);
-  await cljs(page, `(delete ${tb}) (delete ${cb}) (delete ${out}) (delete ${jb}) (delete ${kb}) (delete ${ko})`);
+  await cljs(page, `(delete ${tb}) (delete ${cb}) (delete ${out}) (delete ${os}) (delete ${jb}) (delete ${kb}) (delete ${ko})`);
 
   // the lyrics layer (#192): a tree that sings a text — its syllables drawn under its notes by Verovio, shown by default,
-  // hidden and shown again by the box (the lyrics chip, show-layers), in its score and its code window
+  // hidden and shown again by each box (the lyrics chip, show-layers): in a score of it, and in its code window
   const LY = `[:voice {:name "s"} [:measure {:meter [3 4]} [:note {:pitch "e4" :dur 1 :syl "Ἄν" :wordpos :i}] [:note {:pitch "f4" :dur 1}] [:note {:pitch "g4" :dur 1 :syl "δρα" :wordpos :t}]] [:measure {:meter [3 4]} [:note {:pitch "a4" :dur 3 :syl "μοι"}]]]`;
   const lb = (await cljs(page, '(box "tree" 9400 700)')).trim();
   await cljs(page, `(tree! ${lb} ${LY})`);
-  const syls = `(some-> (get @score-cache ${lb}) :node (.querySelectorAll "g.syl") .-length)`;
+  const ls = (await cljs(page, '(box "score" 10300 700)')).trim();
+  await cljs(page, `(connect ${lb} 0 ${ls} 0)`);
+  const syls = `(some-> (get @score-cache ${ls}) :node (.querySelectorAll "g.syl") .-length)`;
   const lyOn = await until(page, syls, (x) => x === "3", 10000);
   const lyMei = await cljs(page, `(let [m (mei ${lb})] [(boolean (re-find #"<verse n=\\"1\\"><syl wordpos=\\"i\\" con=\\"d\\">Ἄν</syl></verse>" m)) (count (re-seq #"<verse " m))])`);
-  const lyChip = await cljs(page, `(boolean (some (fn [[k _ _ on]] (and (= k :lyrics) on)) (header-chips ${lb} (get-in (current) [:boxes ${lb}]))))`);
-  await cljs(page, `(show-layers ${lb})`);
+  const lyChip = await cljs(page, `(boolean (some (fn [[k _ _ on]] (and (= k :lyrics) on)) (header-chips ${ls} (get-in (current) [:boxes ${ls}]))))`);
+  await cljs(page, `(show-layers ${ls}) (show-layers ${lb})`);
   const lyOff = await until(page, syls, (x) => x === "0", 10000);
   const lyCode = await cljs(page, `(str/includes? (editor-source (get-in (current) [:boxes ${lb}])) ":syl")`);
-  await cljs(page, `(show-layers ${lb} :lyrics)`);
+  await cljs(page, `(show-layers ${ls} :lyrics)`);
   const lyBack = await until(page, syls, (x) => x === "3", 10000);
   check("the lyrics layer: a tree's syllables under its notes (Verovio's <syl>), written as <verse><syl> with the hyphen derived; shown by default, with a chip",
         lyOn === "3" && lyMei === "[true 3]" && lyChip === "true",
-        `${lyOn} ${lyMei} ${lyChip}` + (lyOn === "3" ? "" : " · " + await cljs(page, `(pr-str [${lb} (display-of (get-in (current) [:boxes ${lb}])) (some-> (get @score-cache ${lb}) (dissoc :node :pieces :anchors :key)) @vrv-status (some-> (tree-data ${lb}) mt/summary) (some? (get-in (preview) [:boxes ${lb}]))])`)));
-  check("... hidden by the box (show-layers, its own) in its score and its code window, shown again",
+        `${lyOn} ${lyMei} ${lyChip}` + (lyOn === "3" ? "" : " · " + await cljs(page, `(pr-str [${ls} (display-of (get-in (current) [:boxes ${ls}])) (some-> (get @score-cache ${ls}) (dissoc :node :pieces :anchors :key)) @vrv-status (some-> (tree-data ${lb}) mt/summary) (some? (get-in (preview) [:boxes ${lb}]))])`)));
+  check("... hidden by each box (show-layers, its own): in the score and in the tree's code window; shown again",
         lyOff === "0" && lyCode === "false" && lyBack === "3", `${lyOff} ${lyCode} ${lyBack}`);
-  await cljs(page, `(delete ${lb})`);
+  await cljs(page, `(delete ${lb} ${ls})`);
 
   // cac imitation: a melody in, the comes found against it (canon.mjs, imitation-2): Frère Jacques, a canon at the
   // octave below two bars later — exactly one, the round itself; two units later, none

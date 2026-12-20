@@ -198,6 +198,42 @@ export async function sounds(page, check) {
   check("... and moves it to the new value", Math.abs(fq - 310) < 0.5 && Math.abs(gn - 0.3) < 0.01 && hz === 3, vals);
   await cljs(page, `(delete ${uo} ${ug} ${us} ${up} ${ud})`);
 
+  // a ramp, a metro and a counter keep going when their text changes (a number dragged): they are not reset
+  const rp = (await cljs(page, '(box "ramp 0 1 4" 4400 100)')).trim();
+  const mt = (await cljs(page, '(box "metro 200" 4400 160)')).trim();
+  const ct = (await cljs(page, '(box "counter 1" 4400 220)')).trim();
+  await cljs(page, `(connect ${mt} 0 ${ct} 0)`);
+  await cljs(page, `(send! ${rp} :bang) (send! ${mt} :bang)`);
+  await page.waitForTimeout(700);
+  const stOf = (id) => cljs(page, `(get-in @eng/rt [:states ${id}])`);
+  const before2 = await cljs(page, `[(:on (get-in @eng/rt [:states ${rp}])) (get-in @eng/rt [:states ${ct}])]`);
+  await cljs(page, `(text! ${rp} "ramp 0 1 8") (text! ${mt} "metro 100") (text! ${ct} "counter 2")`);
+  const rs = await stOf(rp);
+  check("a ramp on its way goes on when its length changes", /:on true/.test(rs) && /:s 8/.test(rs), rs + " (before: " + before2 + ")");
+  const ms = await stOf(mt);
+  check("... a metro keeps ticking at its new interval", /:on true/.test(ms) && /:ms 100/.test(ms), ms);
+  const c0 = Number(await stOf(ct));
+  await page.waitForTimeout(500);
+  const c1 = Number(await stOf(ct));
+  check("... and a counter keeps its count, now in steps of 2", c0 > 0 && c1 > c0 && (c1 - c0) % 2 === 0, `${c0} → ${c1}`);
+  await cljs(page, `(text! ${rp} "phasor~ 1")`);
+  check("a new class forgets what the box held", (await stOf(rp)) === "nil", await stOf(rp));
+  await cljs(page, `(delete ${rp} ${mt} ${ct})`);
+  // a loadbang carries its own bang: pressed, it sends it again
+  const lb = (await cljs(page, '(box "loadbang" 4400 300)')).trim();
+  const pr = (await cljs(page, '(box "counter 1" 4400 360)')).trim();
+  await cljs(page, `(connect ${lb} 0 ${pr} 0)`);
+  const has = await page.evaluate((id) => !!document.querySelector(`#scene .box[data-box="${id.slice(1)}"] .lbang`), lb);
+  check("a loadbang shows a bang of its own", has);
+  const n0 = Number((await stOf(pr)) === "nil" ? 0 : await stOf(pr));
+  await page.evaluate((id) => { const c = document.querySelector(`#scene .box[data-box="${id.slice(1)}"] .lbang`);
+    c.scrollIntoView({ block: "center", inline: "center" }); }, lb);
+  const lr = await page.evaluate((id) => { const r = document.querySelector(`#scene .box[data-box="${id.slice(1)}"] .lbang`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, lb);
+  await page.mouse.click(lr[0], lr[1]);
+  await page.waitForTimeout(200);
+  check("... pressed, it sends its bang again", Number(await stOf(pr)) === n0 + 1, `${n0} → ${await stOf(pr)}`);
+  await cljs(page, `(delete ${lb} ${pr})`);
+
   await cljs(page, "(stop)");
   await cljs(page, `(delete ${osc} ${s} ${short} ${ph} ${rd} ${lv} ${u1} ${u2} ${u3} ${u4} ${g1} ${g2})`);
   page.off("console", onLog); page.off("pageerror", onErr);

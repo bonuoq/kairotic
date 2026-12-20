@@ -273,9 +273,14 @@ async function storage() {
       return s.exists ? s.data() : null;
     });
     check("data kept in localStorage by an earlier version is read after moving to IndexedDB", got && got.hello === "localStorage", JSON.stringify(got));
+    // the move is done once IndexedDB has it: RAD answers the put after writing it (it writes in batches), and only
+    // then is kairotic.gun-migrated written. Waited for, not a fixed time: on a loaded machine its answer came after
+    // the 1.5 s waited before, so the page reloaded before IndexedDB had the data, and the answer, arriving after the
+    // line below, wrote the time again over the minute set there
+    const moved = await page.waitForFunction(() => localStorage.getItem("kairotic.gun-migrated"), null, { timeout: 30000 }).then(() => true, () => false);
+    check("... and moved to IndexedDB (RAD answers once it has written it)", moved);
     // a minute later, our nodes leave localStorage and the other app's stay
     await page.evaluate(() => localStorage.setItem("kairotic.gun-migrated", String(Date.now() - 120000)));
-    await page.waitForTimeout(1500);   // RAD writes in batches
     await page.reload();
     await page.waitForFunction(() => window.kairoticBackend && window.kairoticBackend.db, null, { timeout: 60000 });
     const left = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("gun/") || "{}")));

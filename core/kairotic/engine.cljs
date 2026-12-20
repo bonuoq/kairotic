@@ -154,6 +154,17 @@
   [id]
   (swap! rt (fn [r] (-> r (update :states dissoc id) (update :shows dissoc id)))))
 
+(defn retext!
+  "A box's text changes from old to new while it sounds. A class that can :retext keeps what it holds (a ramp on
+   its way, a metro that ticks, a counter's count), fitted to its new arguments; any other class, or a new class,
+   forgets it (forget!)."
+  [id old new]
+  (let [d (comp/lookup (comp/klass new)) f (:retext d) st (get-in @rt [:states id])]
+    (if (and f (some? st) (= (comp/klass old) (comp/klass new)))
+      (try (swap! rt assoc-in [:states id] (f {:state st :args (comp/args-for d new) :at (now)}))
+           (catch :default e (js/console.error e) (forget! id)))
+      (forget! id))))
+
 (defn sync!
   "Fits the audio nodes to the patch: creates the missing ones, removes those left over or changed,
    redoes the connections, and tells the nodes that :update themselves about a new text."
@@ -405,14 +416,21 @@
       (sync!)
       (feed!)
       (when-let [f @comp/after-feed] (try (f (patch) (:nodes @rt) (:signature @rt)) (catch :default e (js/console.error e))))
-      (fresh-instant!)
+      ;; Each instant of the queue is an instant of its own for the loop guard (fresh-instant!): what counts as a
+      ;; loop without time is a box reached again and again from one instant. A page that was busy for a while
+      ;; (a long redraw, a slow machine) finds many instants due at once (a features~ reports 150 values a second),
+      ;; and counted as one they cut the box that got them as a loop, dropping the rest, its own :later included.
+      ;; A report (inlet :audio) keeps the time of the sound it was found in, even when it comes late: it says
+      ;; when something was heard. Anything else due in the past happens now.
       (let [limit (+ (now) lookahead) p (patch)]
-        (loop []
+        (loop [n 0 prev nil]
           (let [e (first (:queue @rt))]
-            (when (and e (<= (first e) limit) (< @counter 20000))
+            (when (and e (<= (first e) limit) (< n 20000))
               (swap! rt update :queue (fn [q] (vec (rest q))))
-              (let [[at id inl v] e] (deliver! p id inl v (max at (now))))
-              (recur)))))
+              (let [[at id inl v] e]
+                (when-not (= at prev) (fresh-instant!))
+                (deliver! p id inl v (if (= inl :audio) at (max at (now)))))
+              (recur (inc n) (first e))))))
       (catch :default ex (js/console.error ex)))))
 
 (defn running? [] (boolean (:on @rt)))

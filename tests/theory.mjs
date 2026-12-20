@@ -8,9 +8,23 @@ const until = async (page, src, ok, ms = 20000) => {
   while (Date.now() - t0 < ms) { got = await cljs(page, src); if (ok(got)) return got; await page.waitForTimeout(100); }
   return got;
 };
-const printed = (page) => cljs(page, "(pr-str (map second (:prints @eng/rt)))");
+// What print boxes printed, as the tests read it: every print the engine writes, kept here as well. The page takes
+// the prints out of the engine to write them in the REPL (every 200 ms with ▶ off, every frame with it on), so a
+// check that read the engine's own list found it empty whenever the page had taken them first (a test page that
+// answered more slowly than that, under load). The tests clear it with (clear-prints!).
+const keepPrints = (page) => cljs(page, `(do
+  (defonce heard-prints (atom []))
+  (defn clear-prints! [] (reset! heard-prints []) (swap! eng/rt assoc :prints []))
+  ;; print! adds one at the end (a new vector), the page takes from the front: a last one that is new was printed
+  (add-watch eng/rt :heard-prints
+    (fn [_ _ o n]
+      (let [a (:prints o) b (:prints n)]
+        (when (and (seq b) (not (identical? (peek b) (peek a))))
+          (swap! heard-prints (fn [ps] (conj (vec (take-last 199 ps)) (peek b))))))))
+  :ok)`);
+const printed = (page) => cljs(page, "(pr-str (map second @heard-prints))");
 // what reached a print box, waiting a moment for it (a message may be due an instant later)
-const printedHas = (page, ...xs) => until(page, "(pr-str (map second (:prints @eng/rt)))", (p) => xs.every((x) => p.includes(x)), 3000);
+const printedHas = (page, ...xs) => until(page, "(pr-str (map second @heard-prints))", (p) => xs.every((x) => p.includes(x)), 3000);
 // a message to a box (comes): send! answers "ERR …" when it could not be sent (the box not there yet); then it is
 // sent again, for up to 10 s, and what went wrong is told in the log. The comes tests wait for the futures to be
 // counted for up to 2 minutes, and for what follows for 15 s: under load (the blocks run at the same time) the
@@ -26,7 +40,7 @@ const sent = async (page, src) => {
   refused.push(`${src} — ${r}`);
   return r;
 };
-const lastPrints = (page) => cljs(page, "(pr-str (take-last 4 (map second (:prints @eng/rt))))");
+const lastPrints = (page) => cljs(page, "(pr-str (take-last 4 (map second @heard-prints)))");
 // A comes box's first message has, now and then, left no state at all (no error, nothing printed). A message
 // received sets the box's state at once, so: after the first message, the state must be there. If it is not,
 // what the engine knew is written down (is the box in the patch the engine runs, is it on or held, the count
@@ -57,7 +71,7 @@ const installProbe = (page) => cljs(page, `(do
 const diag = (page, id) => cljs(page, `(let [p (eng/patch)]
   {:box (some? (get-in (current) [:boxes ${id}])) :in-engine (some? (get-in p [:boxes ${id}])) :engine-boxes (count (:boxes p))
    :state (some? (get-in @eng/rt [:states ${id}])) :on (:on @eng/rt) :held @eng/held :lookup (some? (comp/lookup "comes"))
-   :prints (vec (take-last 3 (map second (:prints @eng/rt))))
+   :prints (vec (take-last 3 (map second @heard-prints)))
    :probe (vec (take-last 12 (filter (fn [e] (or (#{:on :stop!} (first e)) (some #{${id}} (flatten (rest e))))) @comes-probe)))})`);
 const firstSent = async (page, id, src) => {
   const r = await sent(page, src);
@@ -73,6 +87,7 @@ const firstSent = async (page, id, src) => {
 export async function theory(page, check) {
   if ((await cljs(page, "(:mode @hist)")) !== ":local") { check("a local work is open for the theory tests", false); return; }
   await cljs(page, "(stop)");
+  await keepPrints(page);
   // shapes
   const curve = await cljs(page, "(shp/svg [[:curve {:points [[0 0] [10 5] [20 0]] :stroke :accent}]])");
   check("shapes: a :curve is a smooth path", curve.includes(" C"), curve);
@@ -105,7 +120,7 @@ export async function theory(page, check) {
   const sh = await cljs(page, `(let [b (get-in (current) [:boxes ${d}])] (count (filter (fn [f] (= :circle (first f))) (ctl-shapes* (ctl-m ${d} b) b))))`);
   check("... and draws them", sh === "2", sh);
   await cljs(page, `(send! ${d} [:pressed :moon])`);
-  check("... pressing a shape with :hit sends it", (await until(page, "(pr-str (map second (:prints @eng/rt)))", (x) => x.includes(":moon"), 3000)).includes(":moon"), await printed(page));
+  check("... pressing a shape with :hit sends it", (await until(page, "(pr-str (map second @heard-prints))", (x) => x.includes(":moon"), 3000)).includes(":moon"), await printed(page));
   await cljs(page, `(send! ${d} :clear)`);
   check("... clear empties it", (await until(page, `(count (second (last-shown ${d})))`, (x) => x === "0", 3000)) === "0");
 
@@ -117,7 +132,7 @@ export async function theory(page, check) {
   const tz = (await cljs(page, '(box "tonnetz midi" 7300 360)')).trim();
   const p2 = (await cljs(page, '(box "print" 7300 640)')).trim();
   await cljs(page, `(connect ${pc} 0 ${p2} 0) (connect ${tz} 0 ${p2} 0) (connect ${tz} 1 ${p2} 0)`);
-  await cljs(page, `(swap! eng/rt assoc :prints []) (send! ${pc} [60 64 67])`);
+  await cljs(page, `(clear-prints!) (send! ${pc} [60 64 67])`);
   check("pcclock: a major triad is the set (0 4 7)", (await until(page, `(:set (second (last-shown ${pc})))`, (x) => x === "[0 4 7]", 3000)) === "[0 4 7]");
   await cljs(page, `(send! ${pc} [0 3 6 9])`);
   const axes = await until(page, `(let [b (get-in (current) [:boxes ${pc}])] (count (filter (fn [f] (and (= :line (first f)) (= :kairos (:stroke (second f))))) (ctl-shapes* (ctl-m ${pc} b) b))))`, (x) => x === "4", 3000);
@@ -125,11 +140,11 @@ export async function theory(page, check) {
   await cljs(page, `(send! ${fo} [0 4 8])`);
   const f3 = await until(page, `(let [[a b] (get-in (second (last-shown ${fo})) [:f 2])] (js/Math.round (* 100 (js/Math.hypot a b))))`, (x) => x === "100", 3000);
   check("fourier: the augmented triad is wholly triadic (|f3| = 1)", f3 === "100", f3);
-  await cljs(page, `(swap! eng/rt assoc :prints []) (send! ${tz} [60 64 67]) (send! ${tz} [60 63 67]) (send! ${tz} [60 63 68])`);
+  await cljs(page, `(clear-prints!) (send! ${tz} [60 64 67]) (send! ${tz} [60 63 67]) (send! ${tz} [60 63 68])`);
   const tri = await printedHas(page, ":C", ":cm", ":Ab");
   check("tonnetz: C, c, A♭ are named as they come", tri.includes(":C") && tri.includes(":cm") && tri.includes(":Ab"), tri);
   check("... and make a path of three triads", (await until(page, `(count (:path (second (last-shown ${tz}))))`, (x) => x === "3", 3000)) === "3");
-  await cljs(page, `(swap! eng/rt assoc :prints []) (send! ${tz} [:pressed 7])`);
+  await cljs(page, `(clear-prints!) (send! ${tz} [:pressed 7])`);
   check("... pressing a node sends its pitch class", (await printedHas(page, "7")).includes("7"), await printed(page));
   // without midi, pitches are Hz, as a keyboard sends them
   const ph = (await cljs(page, '(box "pcclock" 7600 360)')).trim();
@@ -148,7 +163,7 @@ export async function theory(page, check) {
   await cljs(page, `(connect ${cm} 3 ${cp} 0) (connect ${cm} 0 ${cq} 0)`);
   check("comes brings @kairotic/cac: two inlets (notes, the pulse) and six outlets", (await until(page, `(io (get-in (current) [:boxes ${cm}]))`, (x) => x === "[2 6]", 20000)) === "[2 6]");
   const st = (k) => `(get-in @eng/rt [:states ${cm} :fwd ${k}])`;
-  await firstSent(page, cm, `(swap! eng/rt assoc :prints []) (send! ${cm} 62)`);
+  await firstSent(page, cm, `(clear-prints!) (send! ${cm} 62)`);
   check("comes: the first note waits for the futures to be counted, then is played",
     (await until(page, st(":D"), (x) => x === "[1]", 120000)) === "[1]", await cljs(page, `[${st(":D")} ${st(":error")}]`) + " · " + await lastPrints(page));
   await sent(page, `(send! ${cm} 61)`);
@@ -157,7 +172,7 @@ export async function theory(page, check) {
   await sent(page, `(send! ${cm} 65) (send! ${cm} 67)`);
   const C = await until(page, st(":C"), (x) => /\d+\]$/.test(x), 15000);
   check("... from the fourth note on the comes answers (a canon: the first note, an octave below)", C.endsWith(" -6]"), C);
-  check("... and sounds, both voices as a list of Hz (the dux, then the comes D3)", (await until(page, "(pr-str (map second (:prints @eng/rt)))", (x) => /146\.8\d*\]/.test(x), 15000)).match(/146\.8\d*\]/) !== null);
+  check("... and sounds, both voices as a list of Hz (the dux, then the comes D3)", (await until(page, "(pr-str (map second @heard-prints))", (x) => /146\.8\d*\]/.test(x), 15000)).match(/146\.8\d*\]/) !== null);
   // the voice ids: a note held keeps its id (it goes on sounding), a new note a new one; with the comes, two voices
   const ids = await cljs(page, `(let [d (comp/lookup "comes") st (get-in @eng/rt [:states ${cm}]) a (comp/args-for d (:text (get-in (current) [:boxes ${cm}])))
                                       go (fn [[s _] m] (let [r ((:receive d) {:inlet 0 :value m :state s :args a})] [(:state r) (:out r)]))
@@ -206,7 +221,7 @@ export async function theory(page, check) {
   const lp = (await cljs(page, '(box "print" 7600 680)')).trim();
   await cljs(page, `(connect ${lv} 3 ${lp} 0)`);
   const ls = (k) => `(get-in @eng/rt [:states ${lv} :fwd ${k}])`;
-  await firstSent(page, lv, `(swap! eng/rt assoc :prints []) (send! ${lv} 62)`);
+  await firstSent(page, lv, `(clear-prints!) (send! ${lv} 62)`);
   await until(page, `(count (:cps (get-in @eng/rt [:states ${lv} :fwd])))`, (x) => x === "2", 120000);
   check("live: the canon is counted, in 2/2 and in 3/2", (await cljs(page, `(count (:cps (get-in @eng/rt [:states ${lv} :fwd])))`)) === "2");
   await sent(page, `(send! ${lv} 1 :bang)`);
@@ -407,7 +422,7 @@ export async function theory(page, check) {
                                      ${ps("{:k 3 :n 8}", "[[0 [:n 12]]]")} ${ps("{:k 3 :n 8}", "[[0 [:rotation 1]] [0 [:rotation 1]]]")}]`);
   check("... [:rotation 1] starts it a pulse later; a number is k; a map changes several (E(5,16) from pulse 6: the bossa nova); [:n 12]; the same again sends nothing",
         orders === "[[0 0 1 0 0 1 0 1] [1 0 1 1 0 1 1 0] [1 0 0 1 0 0 1 0 0 0 1 0 0 1 0 0] [1 0 0 0 1 0 0 0 1 0 0 0] nil]", orders);
-  await cljs(page, `(swap! eng/rt assoc :prints []) (send! ${eu} :bang)`);
+  await cljs(page, `(clear-prints!) (send! ${eu} :bang)`);
   check("... in the patch a bang sends the pulses", (await printedHas(page, "[1 0 0 1 0 0 1 0]")).includes("[1 0 0 1 0 0 1 0]"), await printed(page));
   await cljs(page, `(delete ${eu} ${ep})`);
 
@@ -482,7 +497,7 @@ export async function theory(page, check) {
   // in the patch: euclid's pulses into a necklace; drawn with its axes, and with fourier its bars
   const ne = (await cljs(page, '(box "euclid 5 16" 9600 600)')).trim();
   await cljs(page, `(connect ${ne} 0 ${nk} 0)`);
-  await cljs(page, `(swap! eng/rt assoc :prints []) (send! ${ne} [:rotation 6])`);
+  await cljs(page, `(clear-prints!) (send! ${ne} [:rotation 6])`);
   check("... euclid 5 16 into a necklace: the bossa nova, recognised as E(5,16) ↻6",
         (await until(page, `(:euclid (second (last-shown ${nk})))`, (x) => x === "6", 3000)) === "6", await cljs(page, `(second (last-shown ${nk}))`));
   const nkDraw = await cljs(page, `(let [b (get-in (current) [:boxes ${nk}]) sh (ctl-shapes* (ctl-m ${nk} b) b)]

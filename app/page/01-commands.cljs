@@ -87,7 +87,7 @@
                   (and (number? x) (number? y) (not= [(js/Math.round x) (js/Math.round y)] [(:x b) (:y b)]))
                   (conj [:move id (js/Math.round x) (js/Math.round y)]))]
         (when (seq evs)
-          (when (and (not= t (:text b)) (not @scratch)) (eng/forget! (fid id)) (swap! forgotten-now conj (fid id)))
+          (when (and (not= t (:text b)) (not @scratch)) (eng/retext! (fid id) (:text b) t) (swap! forgotten-now conj (fid id)))
           (dispatch-all! (if (and (not= t (:text b)) (make-ref-line! id t)) (conj evs [:data id nil]) evs))
           (ensure-class! t))
         id)
@@ -150,12 +150,13 @@
 (defn text!
   "Rewrites the text of a box (its class and arguments): (text! :b3 \"osc~ 220\")."
   [id text] (need-box id)
-  (let [text (if (= (str/trim (str text)) (str/trim (str (:text (need-box id))))) text (typed-text text))]
+  (let [was (:text (need-box id))
+        text (if (= (str/trim (str text)) (str/trim (str (:text (need-box id))))) text (typed-text text))]
   (check-ref-text! text)
   ;; a box written with @name uses that line, made if missing, with what the box held (18-lines.cljs)
   (if (and (not= (str text) (:text (need-box id))) (make-ref-line! id (str text)))
     (dispatch! [:batch [[:text id (str text)] [:data id nil]]])
-    (dispatch! [:text id (str text)])) (when-not @scratch (eng/forget! (fid id)) (swap! forgotten-now conj (fid id))) (ensure-class! text) id))
+    (dispatch! [:text id (str text)])) (when-not @scratch (eng/retext! (fid id) was (str text)) (swap! forgotten-now conj (fid id))) (ensure-class! text) id))
 
 (defn delete
   "Deletes boxes, with their lines: (delete :b3) · (delete :b3 :b4 :b7)."
@@ -323,7 +324,7 @@
 
 (defn canvas-dispatch!
   "A canvas event for a box: as it is for a canvas or freqt; for a tree box, as the edits of its tree that
-   make it (kairotic.treecanvas/edit-ops; opts {:free true}: ⌥, out of the measures)."
+   make it (kairotic.treecanvas/edit-ops; opts {:free true}: ⌘/Ctrl, out of the measures)."
   ([id ev] (canvas-dispatch! id ev {}))
   ([id ev opts]
    (let [b (need-box id)]
@@ -351,12 +352,16 @@
   "What a canvas or freqt draws: its buffer, or the tree it received (with the buffer's grids)."
   [id b]
   (let [d (canvas-data b)]
-    (if-let [t (live-tree id)]
-      (try (if (cv/generic? d)
-             (let [x (mt/->canvas t)] (assoc d :strokes (:strokes x) :ax (:ax x)))
-             (assoc d :strokes (:strokes (mt/->strokes t))))
-           (catch :default _ d))
-      d)))
+    (cond
+      ;; a roll holds no music: the strokes of the tree it shows (#650)
+      (= "roll" (box-class (:text b))) (if-let [t (live-tree id)] (tree-view t) d)
+      (live-tree id)
+      (let [t (live-tree id)]
+        (try (if (cv/generic? d)
+               (let [x (mt/->canvas t)] (assoc d :strokes (:strokes x) :ax (:ax x)))
+               (assoc d :strokes (:strokes (mt/->strokes t))))
+             (catch :default _ d)))
+      :else d)))
 
 (defn box-data
   "The buffer of a canvas: {:strokes {:t1 {:pts [[x y] ...]}} :ax axes :gx grid :gy grid or tuning}."
@@ -385,7 +390,7 @@
    with how it looks: (stroke :b1 :t4 [[0 440] [2 660]] {:w 2 :pan -0.5 :tex :dash :tone :kairos})."
   ([id pts] (stroke id (cv/next-id (box-data id)) pts))
   ([id tid pts] (stroke id tid pts nil))
-  ;; the fourth argument is how it looks (a map), or true / :free: drawn freehand (⌥), so that in a
+  ;; the fourth argument is how it looks (a map), or true / :free: drawn freehand (⌘/Ctrl), so that in a
   ;; measured tree box the note goes to its free voice
   ([id tid pts x]
    (need-canvas id)
@@ -423,7 +428,7 @@
 
 (defn move-stroke
   "Shifts a stroke by dx along X and dy along Y (in cents on a freqt or a log axis). In a measured tree,
-   :free (⌥) takes the note out of the measures."
+   :free (⌘/Ctrl) takes the note out of the measures."
   ([id tid dt dc] (move-stroke id tid dt dc nil))
   ([id tid dt dc free]
    (need-stroke id tid)
@@ -576,14 +581,14 @@
   (or (comp/source-of (need-box id)) (fail (str id " has no code (faust~, script, tree…) nor a buffer (canvas, freqt, score)"))))
 
 (defn view
-  "How a box is shown, among the views of its class: (view :b2 :roll) shows a tree as a piano roll and
-   (view :b2 :score) as a score again; a freqt can be a :canvas or a :score; :next is the next one. Its
-   data does not change, and its text opens from { } in its header (or (source :b2))."
+  "How a box is shown, among the views of its class: a freqt can be a :canvas or a :score; :next is the next
+   one. Its data does not change, and its text opens from { } in its header (or (source :b2)). A tree is shown
+   only as its continuum (#650): (view :b2 :continuum), or an older name of a view it had, leaves it so."
   [id k]
   (let [b (need-box id) vs (vec (comp/views-of b))]
-    (when (< (count vs) 2) (fail (str id " has one view only")))
+    (when (and (< (count vs) 2) (not (some #{(comp/view-name b k)} vs))) (fail (str id " has one view only")))
     (when (and (= k :code) (tree-box? b))
-      (fail (str "A tree is seen as a score or a roll; its code opens from { } in its header, in the code window")))
+      (fail (str "A tree is seen as its continuum; its code opens from { } in its header, in the code window")))
     (let [cur (view-of b)
           k (comp/view-name b k)
           k (if (= k :next)
@@ -608,13 +613,13 @@
   (layers-toggled (set (:shows b))))
 
 (defn show-layers
-  "The layers a tree box shows of its tree, in its score and its code window: (show-layers :b3 :analysis) its
+  "The layers a tree box shows of its tree in its code window, or a score of the tree it shows (#650): (show-layers :b3 :analysis) its
    analysis (the figures under the bass, degrees, keys, why a rule is broken), :performance what belongs to playing it
    (real times, wires, takes), :lyrics the text its voices sing (shown until a box hides it); (show-layers :b3) none.
    Each box its own, kept in the work."
   [id & ks]
   (let [b (need-box id) ks (vec (sort (distinct ks)))]
-    (when-not (= "tree" (box-class (:text b))) (fail (str id " is not a tree box: only a tree has layers to show")))
+    (when-not (#{"tree" "score"} (box-class (:text b))) (fail (str id " is neither a tree nor a score: only they have layers to show")))
     (when-let [bad (seq (remove #{:analysis :performance :lyrics} ks))] (fail (str "A tree's layers are :analysis, :performance and :lyrics, not " (str/join " " (map pr-str bad)))))
     (when-not (= (set ks) (shown-layers b))
       (let [kept (layers-toggled (set ks))] (dispatch! [:shows id (when (seq kept) (vec (sort kept)))])))
@@ -914,7 +919,7 @@
 
 (defn to-tree!
   "A new tree box beside a freqt with its strokes as notes in free time (and its grid, tuning and
-   quantization as the tree's), shown as a roll: the freqt's drawing, now as a tree."
+   quantization as the tree's): the freqt's drawing, now as a tree, shown as its continuum."
   [id]
   (let [b (need-box id) d (freqt-data id)
         ns (qz/strokes->notes d)
@@ -923,7 +928,6 @@
         [x y] [(:x b) (:y b)]
         nid (box "tree" (+ (or x 0) 40) (+ (or y 0) 40))]
     (tree! nid t)
-    (view nid :roll)
     nid))
 
 (declare patch->code)
@@ -1268,7 +1272,10 @@
                           (concat ["" ";; presentation"]
                                   (for [id pr :let [[x y] (get-in p [:boxes id :present])]]
                                     (str "(present " id " " x " " y ")")))))
-                      (let [vw (filter (fn [id] (:view (get-in p [:boxes id]))) ids)]
+                      ;; (a view its class no longer has, from an older work, is not written: #650)
+                      (let [vw (filter (fn [id] (let [b (get-in p [:boxes id]) vs (comp/views-of b) v (comp/view-name b (:view b))]
+                                                  (and (:view b) (some #{v} vs) (not= v (first vs)))))
+                                       ids)]
                         (when (seq vw)
                           (concat ["" ";; views"]
                                   (for [id vw] (str "(view " id " " (pr-str (get-in p [:boxes id :view])) ")")))))
@@ -1566,8 +1573,17 @@
 
 (defn preview "The ghost now: {:path … :boxes {box {:text … :source … :data … :why …}}}, or nil." [] @ghost)
 
-(defn- ghost-forget! [path ids]
-  (when (= path (cmd-path)) (doseq [id ids] (eng/forget! (fid id)))))
+(defn- ghost-forget!
+  "A ghost changes the text a box sounds with: [[id old new] …]; what it holds is kept or forgotten as by text!."
+  [path changes]
+  (when (= path (cmd-path)) (doseq [[id old new] changes] (eng/retext! (fid id) old new))))
+
+(defn- sounding-text
+  "The text box id sounds with now on path: its ghost's, or its own."
+  [path id]
+  (let [g @ghost]
+    (or (when (= path (:path g)) (get-in g [:boxes id :text]))
+        (get-in (root-patch) (into (vec (mapcat (fn [i] [:boxes i :data]) path)) [:boxes id :text])))))
 
 (defn preview!
   "Shows and plays what boxes would be, without writing it (a ghost): (preview! {:texts {:b3 \"osc~ 230\"}}),
@@ -1580,6 +1596,7 @@
         g @ghost
         old (if (= path (:path g)) (:boxes g) {})
         ids (distinct (concat (keys texts) (keys sources) (keys data)))
+        was (into {} (for [id (keys texts)] [id (sounding-text path id)]))
         boxes (reduce (fn [m id]
                         (assoc m id (cond-> {:why why}
                                       (contains? texts id) (assoc :text (str (get texts id)))
@@ -1591,7 +1608,7 @@
                         (assoc m id (merge {:why why} (select-keys n [:text :x :y :wire :why :group :tail-of]) {:new true})))
                       boxes new)]
     (reset! ghost {:path path :boxes boxes})
-    (ghost-forget! path (filter (fn [id] (contains? texts id)) ids))
+    (ghost-forget! path (for [id (keys texts)] [id (get was id) (str (get texts id))]))
     (render-scene (current))
     ;; what the ghost changes is sent again (a tree to a fn whose code changed)
     (schedule-emit!)
@@ -1609,7 +1626,7 @@
   "(discard! :b3): forgets the ghost of box :b3, writing nothing; (discard!) every ghost."
   [& ids]
   (let [[path taken] (ghost-take! ids)]
-    (ghost-forget! path (keep (fn [[id g]] (when (contains? g :text) id)) taken))
+    (ghost-forget! path (keep (fn [[id g]] (when (contains? g :text) [id (:text g) (sounding-text path id)])) taken))
     (render-scene (current))
     (schedule-emit!)
     (vec (keys taken))))
