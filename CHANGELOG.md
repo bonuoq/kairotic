@@ -2,13 +2,15 @@
 
 ## Unreleased
 
-- **`faust~ @name`: a synth in a line of its own (#117, #650).** As `patch @name` and `tree @name`, it uses the line
-  called name, and a `faust~` box rewritten so takes its code and its history there. As `tree @`, the line begins
-  with the `faust~` between the inlet and outlet boxes that are the box's ports, made from its code: an `inlet~` for
-  each audio input, an `inlet` for messages, an `outlet~` for each output; afterwards they are boxes like any other,
-  and other boxes (another `faust~`, `gendy~`, controls) can join it there. A click on its @name enters the line;
-  outside, the box shows only what is presented inside. A `:line` template can be a function of the box
-  rewritten. A `faust~` without @ is as before.
+- **`dsp~ @name`: a signal-processing sub-patch with a line of its own (#117, #650).** A piece of sound worked on
+  and refined apart from the work, as a tree is a piece of musical data. Its line is a patch (`faust~`, `osc~`,
+  `gendy~`, `ring~`, analysers, controls, other `dsp~ @`) whose `inlet~`, `inlet` and `outlet~` boxes are its ports;
+  outside it shows only what is presented inside, and a click on its @name enters it. A new one begins with an
+  `inlet~` wired to an `outlet~` and an `inlet` for messages; a bare `dsp~` written in a box gets `@dsp1`… A `faust~`
+  box rewritten as `dsp~ @name` goes inside, with its code and history, between ports made from its code (an
+  `inlet~` for each audio input, an `inlet` for messages, an `outlet~` for each output). A line's `:template` can be
+  a function of the box rewritten, and `:takes` names the classes it takes in. **Changed:** `faust~ @name`, on main
+  for a few hours, is gone: `faust~` is a component without a line of its own, inside a `dsp~` or outside.
 
 - **Fixed: what a page that was busy for a moment lost (#125).** The browser tests failed now and then on a loaded
   machine, each time a different one; three of the causes were in the app. The engine counted every message it found

@@ -215,36 +215,11 @@ gate = button(\"gate\");
 cutoff = hslider(\"cutoff\", 2400, 200, 8000, 1);
 process = os.sawtooth(freq) * en.adsr(0.01, 0.15, 0.6, 0.4, gate) * 0.25 : fi.lowpass(2, cutoff);")
 
-(defn line-template
-  "How the line of a `faust~ @name` box begins (#117), as tree @'s does: the faust~ between the inlet and outlet boxes
-   that are the box's ports. One inlet~ for each audio input of its code and one outlet~ for each output, then the
-   inlet for messages (parameters, Hz; and the voice ids of a polyphonic one), so the ports follow the code when the
-   line is made; afterwards they are boxes like any others. b is the box rewritten as faust~ @name (its code goes
-   into the line), or nil: a new one, which begins with the template code."
-  [b]
-  (let [own? (and b (= "faust~" (comp/klass (:text b))) (seq (str (get-in b [:data :source]))))
-        i (info (if own? b {:data {:source template}}))
-        ins (or (:ins i) 0) outs (max 1 (or (:outs i) 1)) msgs (if (:poly i) 2 1)
-        id (fn [n] (keyword (str "b" n)))
-        x (fn [k] (+ 40 (* 90 k)))
-        audio-in (for [k (range ins)] [(id (+ 2 k)) {:text "inlet~" :x (x k) :y 20} [(id (+ 2 k)) 0 :b1 k]])
-        msg-in (for [k (range msgs)] [(id (+ 2 ins k)) {:text "inlet" :x (x (+ ins k)) :y 20} [(id (+ 2 ins k)) 0 :b1 k]])
-        out (for [k (range outs)] [(id (+ 2 ins msgs k)) {:text "outlet~" :x (x k) :y 300} [:b1 k (id (+ 2 ins msgs k)) 0]])
-        all (concat audio-in msg-in out)]
-    {:boxes (into {:b1 (cond-> {:text "faust~" :x 40 :y 90} (not own?) (assoc :data {:source template}))}
-                  (map (fn [[k bx]] [k bx]) all))
-     :lines (mapv peek all)}))
-
 (comp/define! "faust~"
-  {:doc "Faust code box: compiled in the page and played as an AudioWorklet. Its audio ports are those of process; the left inlet also accepts parameters ([:freq 440], a list of Hz with gate). With declare options \"[nvoices:8]\" it is polyphonic: Hz on the left and voice ids on the right, as synth~ (a keyboard, a reader, mt play), and an effect = …; for all of them. faust~ @name puts it in a line of its own, where it is worked on with the boxes around it, as tree @name (made if the work has none: the faust~ between an inlet~ for each audio input of its code, an inlet for messages and an outlet~ for each output, its ports; a faust~ box rewritten so takes its code and its history there): a click on its @name enters it, and outside the box shows only what is presented inside."
-   :usage "faust~ · faust~ @name"
+  {:doc "Faust code box: compiled in the page and played as an AudioWorklet. Its audio ports are those of process; the left inlet also accepts parameters ([:freq 440], a list of Hz with gate). With declare options \"[nvoices:8]\" it is polyphonic: Hz on the left and voice ids on the right, as synth~ (a keyboard, a reader, mt play), and an effect = …; for all of them. A faust~ box rewritten as dsp~ @name goes into that line, with its code and its history."
+   :usage "faust~"
    :display :code :language "faust" :model code/model :template template
    :dynamic-io true
-   ;; faust~ @name: the synth in a line of its own (#117, #650), as tree @: there it is worked on with the boxes around
-   ;; it (other faust~, gendy~, controls); outside, the box shows only what is presented inside. A new line begins
-   ;; with the faust~ between inlet and outlet boxes made from its code (line-template), and a faust~ box written so
-   ;; takes its code, with its history, into it.
-   :line {:template line-template :holds :b1}
    ;; polyphonic, a second inlet for the voice ids (as synth~)
    :io (fn [c] (let [i (info c)] [(max (if (:poly i) 2 1) (or (:ins i) 0)) (max 1 (or (:outs i) 1))]))
    :params (fn [c] (:params (info c)))
