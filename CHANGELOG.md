@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **`grove @name`: a composition sub-patch with a line of its own (#117, #650).** The sibling of `lab~ @` for musical
+  data: inside go trees, `mt` boxes, `fn`, `quantize`, judges and cameras (`score`, `roll`). A new one begins with a
+  tree between an inlet and its two outlets; a `tree` box rewritten as `grove @name` goes inside with its tree and its
+  history; a bare `grove` typed in a box becomes `grove @groveN`. **Changed:** `tree @name` is gone (no work used it
+  yet): `tree` is a component without a line of its own, inside a `grove @` or outside.
 - **Study 87: variants and the keyboard (#650).** ⌥+click a slider of the synth and the variants show its sound at seven
   values across the slider's range (⇧⌥+click a second one: a 4 × 4 grid of both), each rendered offline from the code
   already compiled; hearing a cell moves the control (only sounding), Enter keeps it as the control's initial value in

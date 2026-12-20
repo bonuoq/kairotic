@@ -247,7 +247,7 @@ export async function lines(page, check) {
 
   await cljs(page, '(archive-line "ref piece")'); await cljs(page, '(archive-line "ref level")'); await cljs(page, '(archive-line "ref extracted")');
 
-  // one rule for every box written with @name (patch @, tree @…): the line is used, and made when there is none
+  // one rule for every box written with @name (patch @, grove @, lab~ @): the line is used, and made when there is none
   await cljs(page, '(new-line "at rule")');
   await cljs(page, '(box :b1 "patch @fresh" 40 30)');
   check("patch @name makes its line when there is none, empty", (await cljs(page, '[(boolean (line-by-name "fresh")) (io (get-in (current) [:boxes :b1]))]')) === "[true [0 0]]");
@@ -257,8 +257,9 @@ export async function lines(page, check) {
   const tree0 = await cljs(page, "(tree-data :b2)");
   await cljs(page, '(box :b3 "mt duration" 40 200)');
   await cljs(page, "(connect :b2 0 :b3 0)");
-  await cljs(page, '(text! :b2 "tree @motif")');
-  check("tree @name makes a line of its own, the tree between an inlet and its two outlets",
+  check("a tree takes no @name any more: grove @ is its sub-patch (#650)", (await cljs(page, '[(comp/at-ref "tree @x") (comp/at-ref "grove @x") (str/starts-with? (auto-ref-text "grove") "grove @grove")]')) === '[nil "x" true]');
+  await cljs(page, '(text! :b2 "grove @motif")');
+  check("a tree rewritten as grove @name goes into a line of its own, between an inlet and its two outlets",
     (await cljs(page, '(let [lid (line-by-name "motif")] (sort (map :text (vals (:boxes (line-patch-at lid (nodes-front (line-nodes lid))))))))')) === '("inlet" "outlet" "outlet" "tree")');
   check("... with the tree the box had", (await cljs(page, '(let [lid (line-by-name "motif")] (mtb/tree-of (get-in (line-patch-at lid (nodes-front (line-nodes lid))) [:boxes :b2 :data])))')) === tree0);
   check("... and its history", (await cljs(page, '(count (mapcat :events (vals (line-nodes (line-by-name "motif")))))')) === "3",
@@ -272,16 +273,16 @@ export async function lines(page, check) {
   check("... and the tree comes out of it", (await send(":b5", ":b6")) === "3", await cljs(page, "(last-shown :b6)"));
   check("outside, it shows only what is presented inside (nothing yet)", (await cljs(page, "(panel-layout (get-in (current) [:boxes :b2]))")) === "nil");
   const nLines = await cljs(page, "(count (known-lines))");
-  await cljs(page, '(box :b4 "tree @motif" 240 100)');
-  check("a second tree @name of the same name uses that line", (await cljs(page, "(count (known-lines))")) === nLines &&
+  await cljs(page, '(box :b4 "grove @motif" 240 100)');
+  check("a second grove @name of the same name uses that line", (await cljs(page, "(count (known-lines))")) === nLines &&
     (await cljs(page, "(io (get-in (current) [:boxes :b4]))")) === "[1 2]");
   await cljs(page, "(swap! ui assoc :last-box-click nil)");
   await page.click('#scene .box[data-box="b2"] tspan.ref', { force: true });
-  check("a click on the @name of a tree @name enters its line", (await until(page, "(go-line)", '"motif"')) === '"motif"');
+  check("a click on the @name of a grove @name enters its line", (await until(page, "(go-line)", '"motif"')) === '"motif"');
   await cljs(page, '(go-line "at rule")');
 
   // lab~ @name: a signal-processing sub-patch with a line of its own; a faust~ rewritten so goes inside it, between
-  // ports made from its code, which are the inlet and outlet boxes of the line, as tree @'s
+  // ports made from its code, which are the inlet and outlet boxes of the line, as grove @'s
   const mono = 'import("stdfaust.lib");\nprocess = _ * hslider("g", 0.5, 0, 1, 0.01);';
   const stereo = 'import("stdfaust.lib");\nprocess = _ * hslider("g", 0.5, 0, 1, 0.01) <: _, _;';
   await cljs(page, '(box :b7 "faust~" 40 400)');
