@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Every `class @name` box is as wide as its name (#117, #650).** `lab~ @`, `tree @` and the rest now widen with their
+  name as `patch @` did, and the badge (↻, ⌖, ▸, ⚠) sits in its own place after a thin rule, apart from the name.
 - **`lab~ @name`: a signal-processing sub-patch with a line of its own (#117, #650).** A piece of sound worked on
   and refined apart from the work, as a tree is a piece of musical data. Its line is a patch (`faust~`, `osc~`,
   `gendy~`, `ring~`, analysers, controls, other `lab~ @`) whose `inlet~`, `inlet` and `outlet~` boxes are its ports;
