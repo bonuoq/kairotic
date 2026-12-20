@@ -352,6 +352,11 @@ event; let go on an inlet of a box that is there and it is a plain wire, the fut
 they stay, with ✓ ✕ beside each, until you keep one or press **Esc**, which forgets them. ⌘/Ctrl+drag from an outlet
 is still the field where you write the box yourself: ⌥ shows alternatives, ⌘ is your order.
 
+**With the keys**, as in the suggestions of the field of a new box: while futuribles are on screen, **← →** go from
+one to the next, **↓** goes down to the tail of the one chosen and **↑** back up; the one chosen is outlined and shows
+all of its why. **Enter** keeps it; **Tab** keeps it, or the first if none is chosen; **Esc** lets go of the one
+chosen, and a second Esc forgets them all. A click on a futurible chooses it too.
+
 ## 3. Sound and time
 
 - **▶** (or the space bar) starts the sound and time: audio, `metro`, `ramp`, `loadbang`, `mt play`.
