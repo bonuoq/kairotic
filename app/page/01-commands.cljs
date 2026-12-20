@@ -1387,7 +1387,7 @@
   {:doc "An embedded sub-patch: ⌘/Ctrl+↓ goes inside it (Esc comes back). Its inlet / outlet boxes (numbered left to right) are its ports. patch @name uses the line called name instead (its newest point, or the point it is pinned to), and makes it, empty, if the work has none; an embedded patch rewritten as patch @name takes its patch into that new line: double-click opens its tab."
    :usage "patch [label] · patch @line"
    ;; its ports: the inlet / outlet boxes of what it holds, or of the line it uses (patch @name, #117)
-   :io (fn [b] (comp/patch-io (or (eng/inner-patch b) empty-patch)))
+   :io (fn [b] (comp/box-io b (or (eng/inner-patch b) empty-patch)))
    :dynamic-io true
    ;; patch @name: a new line begins empty, and an embedded patch written so takes its patch into it (#117)
    :line {}

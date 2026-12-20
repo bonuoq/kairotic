@@ -713,8 +713,8 @@
   [id inlet]
   (let [id (rid id) b (get-in (current) [:boxes id])]
     (if (and b (comp/subpatch? b))
-      (let [inner (eng/inner-patch b) x (get (:inlets (comp/patch-ports inner)) inlet)]
-        (if x [(eng/flat-id (conj (engine-path) id) x) 0] (throw (js/Error. (str id " has no inlet " inlet)))))
+      (let [inner (eng/inner-patch b) [x k] (get (:inlets (comp/box-ports b inner)) inlet)]
+        (if x [(eng/flat-id (conj (engine-path) id) x) k] (throw (js/Error. (str id " has no inlet " inlet)))))
       [(fid id) inlet])))
 
 (defn local-id
