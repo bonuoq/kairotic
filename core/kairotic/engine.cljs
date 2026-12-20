@@ -56,7 +56,7 @@
                (fn [[_ n]] (or (get words (dec (js/parseInt n 10))) "0"))))
 
 (defn line-ref
-  "The line a `patch @name` box uses (discussion #117) — or a `tree @name`, any class that can use a line
+  "The line a `patch @name` box uses (discussion #117) — or a `grove @name`, any class that can use a line
    (kairotic.components/at-ref) —: name, or nil for any other box. An `agent` box (issue #269) uses the line its
    content was built in, kept in its data once it has been built."
   [b]

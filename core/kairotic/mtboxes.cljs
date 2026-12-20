@@ -65,22 +65,13 @@
                       (concat [(str "(tree! " id)] (map (fn [l] (str "  " l)) (str/split-lines (mt/pp t))) [")"])))})
 
 (comp/define! "tree"
-  {:doc "A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} \"c4/1 e4 g4/2\"]]), seen as its continuum (each voice on the staves of its lens; click a note, then the keys of a score, to edit it; (continuum! :bN :dissolve), discussion #217), its text in the code window ({ } in its header) — one box (discussion #92, #650); a `score` or a `roll` box wired from it shows it engraved or as a piano roll. It sends its tree, expanded, whenever it changes (and again on a bang); `tree manual` only on a bang. `tree @name` puts the tree in a line of its own, where it is composed with the boxes around it (made if the work has none, with the tree between an inlet and two outlets; a tree box rewritten so takes its tree and its history there): a double-click opens it, and outside the box shows only what is presented inside. Its second outlet is its notes as a buffer, for a reader~. On its inlet it takes edits [:edit [[:attrs path {…}] …]], which change it, and whole trees, shown as a ghost of it (its frame dashed) and written only when kept (✓ keep in its header, (keep! :bN); ✕ or (discard! :bN) forgets it), with what made them as their why; it takes [:take {…}] (from a follow box: where a performance played each note), kept only for you, or [:take {…} :work] in the tree. [:lens :closed] (or :open, :grand, :ottava, [:closed {…}]) chooses the lens its continuum and its MEI are written through (discussion #380), as (lens :bN …) does."
+  {:doc "A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} \"c4/1 e4 g4/2\"]]), seen as its continuum (each voice on the staves of its lens; click a note, then the keys of a score, to edit it; (continuum! :bN :dissolve), discussion #217), its text in the code window ({ } in its header) — one box (discussion #92, #650); a `score` or a `roll` box wired from it shows it engraved or as a piano roll. It sends its tree, expanded, whenever it changes (and again on a bang); `tree manual` only on a bang. To compose it with the boxes around it, apart from the work, rewrite it as `grove @name`: the tree goes into that sub-patch with its history. Its second outlet is its notes as a buffer, for a reader~. On its inlet it takes edits [:edit [[:attrs path {…}] …]], which change it, and whole trees, shown as a ghost of it (its frame dashed) and written only when kept (✓ keep in its header, (keep! :bN); ✕ or (discard! :bN) forgets it), with what made them as their why; it takes [:take {…}] (from a follow box: where a performance played each note), kept only for you, or [:take {…} :work] in the tree. [:lens :closed] (or :open, :grand, :ottava, [:closed {…}]) chooses the lens its continuum and its MEI are written through (discussion #380), as (lens :bN …) does."
    :usage "tree"
    ;; one view, its continuum (#650); its text opens in the code window from { }. Works that showed it as
    ;; a score, a roll, code or a canvas open it as its continuum
    :display :continuum :views [:continuum] :view-aliases {:score :continuum :roll :continuum :canvas :continuum :code :continuum}
    :language "edn" :model model
    :io [1 2]
-   ;; tree @name: the tree in a line of its own (#117), where it is composed with the boxes around it; outside, the
-   ;; box shows only what is presented inside. A new line begins with the tree between an inlet and its two outlets,
-   ;; and a tree box written so takes its tree, with its history, into it.
-   :line {:template {:boxes {:b1 {:text "inlet" :x 40 :y 20}
-                             :b2 {:text "tree" :x 40 :y 70}
-                             :b3 {:text "outlet" :x 40 :y 340}
-                             :b4 {:text "outlet" :x 260 :y 340}}
-                     :lines [[:b1 0 :b2 0] [:b2 0 :b3 0] [:b2 1 :b4 0]]}
-          :holds :b2}
    :template "[:voice {:name \"motif\"}\n [:measure {:meter [4 4]} \"c4/1 d4/.5 e4 g4/1 e4\"]\n [:measure \"f4/.5 e4 d4 c4 d4/2\"]]"
    :receive (fn [m]
               (let [t (tree-of (:data m)) v (:value m)]

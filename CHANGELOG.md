@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **`grove @name`: a composition sub-patch with a line of its own (#117, #650).** The sibling of `lab~ @` for musical
+  data: inside go trees, `mt` boxes, `fn`, `quantize`, judges and cameras (`score`, `roll`). A new one begins with a
+  tree between an inlet and its two outlets; a `tree` box rewritten as `grove @name` goes inside with its tree and its
+  history; a bare `grove` typed in a box becomes `grove @groveN`. **Changed:** `tree @name` is gone (no work used it
+  yet): `tree` is a component without a line of its own, inside a `grove @` or outside.
 - **Changed: freqt is now `canvas hz`, one canvas box (#650).** A canvas written `canvas hz` has time (beats from 0)
   and frequency (Hz, log) as its axes: it takes notes, tunings and bar grids, and a `quantize` box reads it into a
   tree, as a freqt did; `freqt` is no longer a class (no work used it yet). Two behaviours are unified: a

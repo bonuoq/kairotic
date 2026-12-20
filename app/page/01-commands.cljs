@@ -1429,6 +1429,18 @@
    :usage "lab~ @name"
    :line {:template lab-template :takes #{"faust~"} :holds :b1}})
 
+;; grove @name: the sub-patch of musical data (#117, #650), lab~ @'s sibling. Its line begins with a tree between an
+;; inlet and its two outlets; a tree box rewritten so goes inside, with its history, as that tree.
+(comp/define! "grove"
+  {:doc "A composition sub-patch with a line of its own, written grove @name (#117, #650): a piece of music worked on apart from the work, as lab~ @ is a piece of sound. Inside go trees, mt boxes, fn, quantize, judges and cameras (score, roll); its inlet and outlet boxes are its ports, and outside it shows only what is presented inside. A click on its @name enters it. A new one begins with a tree between an inlet and its two outlets; a tree box rewritten as grove @name goes inside it, with its tree and its history."
+   :usage "grove @name"
+   :line {:template {:boxes {:b1 {:text "inlet" :x 40 :y 20}
+                             :b2 {:text "tree" :x 40 :y 70}
+                             :b3 {:text "outlet" :x 40 :y 340}
+                             :b4 {:text "outlet" :x 260 :y 340}}
+                     :lines [[:b1 0 :b2 0] [:b2 0 :b3 0] [:b2 1 :b4 0]]}
+          :takes #{"tree"} :holds :b2}})
+
 
 (defn need-patch-box [id]
   (let [b (need-box id)]

@@ -171,7 +171,7 @@
       (subs t 0 (form-end t))
       (first (str/split t #"\s+")))))
 
-;; ───────── a box that uses a line: patch @name, tree @name… (discussion #117) ─────────
+;; ───────── a box that uses a line: patch @name, lab~ @name, grove @name (discussion #117) ─────────
 ;; A class whose definition has :line can be written with @name after it: the box then uses the line called name
 ;; (a sub-patch whose content and history are that line's), and the page treats it as a `patch @name` in everything
 ;; but its text. :line says how such a line begins: {:template patch :holds id} — the patch a new line starts with (or a function of the box that gives it),
@@ -184,7 +184,7 @@
     (when (and r (str/starts-with? r "@") (> (count r) 1) (:line (lookup k))) (subs r 1))))
 
 (defn box-class
-  "The class a box behaves as: \"patch\" for a box that uses a line (tree @name is a patch @name in all but its
+  "The class a box behaves as: \"patch\" for a box that uses a line (grove @name is a patch @name in all but its
    text), its class otherwise."
   [text]
   (if (at-ref text) "patch" (klass text)))
