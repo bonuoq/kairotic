@@ -799,6 +799,42 @@
 
 (declare gesture! line-name)
 
+(def ghost-chips-w "The room ✓ ✕ take beside a futurible without a header." 40)
+
+(defn ghost-slot-w
+  "How wide the place of a futurible is in its row (#172): the box, its ✓ ✕ if it has no header, and room for its why."
+  [w header?] (max 120 (+ w (if header? 0 ghost-chips-w))))
+
+(def why-ch 5.9)   ; width of a character of a futurible's why (10px)
+
+(defn why-lines
+  "A futurible's why in at most two lines of n characters, by words, the second ending in … if it is cut."
+  [why n]
+  (let [ws (str/split (str/trim why) #"\s+")
+        fill (fn [ws] (loop [l "" ws ws]
+                        (let [w (first ws) l2 (if (= l "") w (str l " " w))]
+                          (if (and w (or (= l "") (<= (count l2) n))) (recur l2 (rest ws)) [l ws]))))
+        [l1 more] (fill ws) [l2 rest*] (fill more)
+        l2 (if (seq rest*) (str (subs l2 0 (max 0 (min (count l2) (dec n)))) "…") l2)]
+    (remove str/blank? [(if (> (count l1) n) (str (subs l1 0 (dec n)) "…") l1) l2])))
+
+(defn ghost-new-svg
+  "What a box a ghost would add (a futurible, #172) shows besides itself: its why under it, in two lines at most (all
+   of it in its tooltip), and ✓ ✕ to the right of it when it has no header to hold them."
+  [id b w h header?]
+  (let [g (ghost-of id) why (str (:why g))
+        n (js/Math.floor (/ (ghost-slot-w w header?) why-ch))
+        [chips left] (when-not header?
+                       (chips-svg id [[:discard "✕" (str "Discard the futuribles, writing nothing: (discard!) or Esc")]
+                                      [:keep "✓" (str (:why g) ". Keep it, with its wire, as one event of the history: (keep! " id ")") true]] 0))]
+    (str (when (seq why)
+           (str "<text class=\"ghost-why\" y=\"" (+ h 12) "\"><title>" (esc why) "</title>"
+                (apply str (map-indexed (fn [i l] (str "<tspan x=\"0\" dy=\"" (if (zero? i) 0 12) "\">" (esc l) "</tspan>"))
+                                        (why-lines why n)))
+                "</text>"))
+         (when (seq chips)
+           (str "<g class=\"ghost-chips\" transform=\"translate(" (- (+ w 4) left) "," (/ (- h hdr) 2) ")\">" chips "</g>")))))
+
 ;; the lines entered through the @name of a box (18-lines.cljs, enter-line): the way back, shown in the crumbs
 (defonce trail (atom []))   ; [{:lid line :line name :path view-path :box id :to the line entered} …]
 
@@ -986,6 +1022,8 @@
                  (if (and (get-in p [:boxes a]) (get-in p [:boxes b]))
                    (let [[x1 y1] (out-xy p a o) [x2 y2] (in-xy p b i)
                          s (str (if (= sel [:line l]) " sel" "")
+                                ;; the wire of a futurible not kept yet (#172): dashed, fainter to its tail
+                                (when (get-in p [:boxes b :ghost-new]) (str " ghost" (when (:tail-of (ghost-of b)) " faint")))
                                 (when (= o (edits-outlet (get-in p [:boxes a]))) " edits")
                                 (when (and (not @pres-mode) ((:probed? @probe-hooks) l)) " probed"))
                          buf (and (= i 1) (let [k (klass (get-in p [:boxes a :text]))] (or (music-classes k) (= "sample" k) (= "tree" k))))]
@@ -1073,6 +1111,8 @@
                      ;; what changes while it plays (a value, a flash, its own view) is drawn here, in the box,
                      ;; so that a box over it covers it too (issue #166); in patch coordinates
                      "<g class=\"live\" data-live=\"" idn "\" transform=\"translate(" (- x) "," (- y) ")\"></g>"
+                     ;; a futurible not kept yet (#172): its why under it, and ✓ ✕ beside it when it has no header
+                     (when (:ghost-new b) (ghost-new-svg id b w h (or code-box? music-box?)))
                      "</g>")))
         temp (when (and wire (get-in p [:boxes (:from wire)]))
                (let [[x1 y1] (out-xy p (:from wire) (:out wire))]

@@ -324,7 +324,7 @@
 
 (defn canvas-dispatch!
   "A canvas event for a box: as it is for a canvas or freqt; for a tree box, as the edits of its tree that
-   make it (kairotic.treecanvas/edit-ops; opts {:free true}: ⌥, out of the measures)."
+   make it (kairotic.treecanvas/edit-ops; opts {:free true}: ⌘/Ctrl, out of the measures)."
   ([id ev] (canvas-dispatch! id ev {}))
   ([id ev opts]
    (let [b (need-box id)]
@@ -386,7 +386,7 @@
    with how it looks: (stroke :b1 :t4 [[0 440] [2 660]] {:w 2 :pan -0.5 :tex :dash :tone :kairos})."
   ([id pts] (stroke id (cv/next-id (box-data id)) pts))
   ([id tid pts] (stroke id tid pts nil))
-  ;; the fourth argument is how it looks (a map), or true / :free: drawn freehand (⌥), so that in a
+  ;; the fourth argument is how it looks (a map), or true / :free: drawn freehand (⌘/Ctrl), so that in a
   ;; measured tree box the note goes to its free voice
   ([id tid pts x]
    (need-canvas id)
@@ -424,7 +424,7 @@
 
 (defn move-stroke
   "Shifts a stroke by dx along X and dy along Y (in cents on a freqt or a log axis). In a measured tree,
-   :free (⌥) takes the note out of the measures."
+   :free (⌘/Ctrl) takes the note out of the measures."
   ([id tid dt dc] (move-stroke id tid dt dc nil))
   ([id tid dt dc free]
    (need-stroke id tid)

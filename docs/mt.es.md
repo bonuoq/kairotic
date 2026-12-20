@@ -210,7 +210,7 @@ como cualquier edición de un árbol.
 - **Compases**: un cambio solo de altura se escribe en la nota (en su cadena de melodía, si está en una); un cambio de
   tiempo vuelve a cuantizar los compases que toca, en su compás; una nota borrada deja un silencio igual de largo.
   Una nota dibujada en un árbol con compases entra en su compás (una voz: una nota dibujada sobre otra tenida se une
-  a ella en un acorde). Con **⌥** (arrastrando una nota, o dibujando a mano alzada) una nota sale de los compases a una
+  a ella en un acorde). Con **⌘/Ctrl** (arrastrando una nota, o dibujando a mano alzada) una nota sale de los compases a una
   voz libre del árbol (`{:name "free"}`), que la partitura cuantiza en su propio pentagrama.
 - **Su rejilla y su afinación** son atributos de la raíz del árbol: `(grid-x :bN 0.25 [4])` escribe `:grid`,
   `(tuning :bN "19-tet")` escribe `:tuning`. Un árbol se dibuja en semitonos (12-tet) salvo que diga otra cosa

@@ -54,15 +54,15 @@ export async function probes(page, check) {
   check("(probe …) again takes it away", (await cljs(page, `(probe ${a} 0 ${b} 0)`)) === ":off");
   check("... and its label", (await until(page, `(count (array-seq (.querySelectorAll js/document "#canvas .probe")))`, (g) => g === "0")) === "0");
 
-  // ── ⌥/Alt+click on the wire ──
+  // ── ⌘/Ctrl+click on the wire ──
   const idx = Number(await cljs(page, `(some (fn [[i l]] (when (= l [${a} 0 ${b} 0]) i)) (map-indexed vector (:lines (scene-of (current)))))`));
   const pt = await wireMiddle(page, idx);
   check("the wire is there to click", !!pt);
   if (pt) {
-    await page.keyboard.down("Alt");
+    await page.keyboard.down("Control");
     await page.mouse.click(pt.x, pt.y);
-    await page.keyboard.up("Alt");
-    check("⌥/Alt+click on a wire puts a probe on it", (await until(page, `(probed? [${a} 0 ${b} 0])`, (g) => g === "true")) === "true");
+    await page.keyboard.up("Control");
+    check("⌘/Ctrl+click on a wire puts a probe on it", (await until(page, `(probed? [${a} 0 ${b} 0])`, (g) => g === "true")) === "true");
     check("... without selecting the wire", (await cljs(page, "(:sel @ui)")) !== `[:line [${a} 0 ${b} 0]]`);
     await cljs(page, `(send! ${a} 81)`);
     const again = await until(page, '(vec (map (fn [t] (.-textContent t)) (array-seq (.querySelectorAll js/document "#canvas .probe text"))))', (g) => g.includes("880"));
@@ -70,11 +70,11 @@ export async function probes(page, check) {
     const pt2 = await wireMiddle(page, idx);
     if (pt2) {
       // the label is over the middle of the wire, but lets the click through
-      await page.keyboard.down("Alt");
+      await page.keyboard.down("Control");
       await page.mouse.click(pt2.x, pt2.y);
-      await page.keyboard.up("Alt");
+      await page.keyboard.up("Control");
     }
-    check("⌥/Alt+click again takes it away", (await until(page, `(probed? [${a} 0 ${b} 0])`, (g) => g === "false")) === "false");
+    check("⌘/Ctrl+click again takes it away", (await until(page, `(probed? [${a} 0 ${b} 0])`, (g) => g === "false")) === "false");
   }
 
   // ── a wire that goes away takes its probe ──
