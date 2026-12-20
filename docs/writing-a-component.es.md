@@ -52,6 +52,10 @@ Aplícalo (Ctrl/⌘+Enter). La caja muestra `✓ defines «twice»` y ya puedes 
 | `:effects [[k x] …]` | efectos en su nodo de audio, una tarea (`:tasks`), `[:keep d]` o `[:print x]` |
 | `:show v` | lo que muestra la caja (una caja number lo enseña; una vista propia lo dibuja) |
 
+Cuando el texto de la caja cambia mientras suena (un número arrastrado con ⌥, el campo, la REPL), el motor olvida su
+estado, salvo que el componente tenga `:retext (fn [{:keys [state args at]}] estado-nuevo)`: entonces sigue desde lo
+que tenía, con sus argumentos nuevos (un `ramp` sigue donde va en su camino, un `metro` su pulso).
+
 ## 3. Argumentos declarados
 
 Escribe los argumentos como una sección en vez de interpretar el texto a mano:
