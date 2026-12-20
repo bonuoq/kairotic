@@ -136,4 +136,27 @@ export async function futures(page, check) {
   await page.keyboard.press("ArrowRight"); await page.keyboard.press("Escape"); await page.keyboard.press("Escape"); await page.waitForTimeout(120);
   check("... a second Esc forgets them all", (await cljs(page, "(preview)")) === "nil");
   await cljs(page, `(delete ${kb} ${h0} ${tl})`);
+
+  // asked for with the keys: ⌥+Enter on the box selected, ⌥+→ the next outlet, ⇧⌥+Enter the single handle
+  const ch = (await cljs(page, '(box "chroma~" 3200 1500)')).trim();
+  await cljs(page, `(swap! ui assoc :sel [:box ${ch}])`);
+  await page.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
+  const from = (o) => cljs(page, `(let [bs (filter (comp :new val) (:boxes (preview)))] [(count bs) (every? (fn [[_ g]] (or (:tail-of g) (= [${ch} ${o}] (vec (take 2 (:wire g)))))) bs)])`);
+  await page.keyboard.press("Alt+Enter"); await page.waitForTimeout(150);
+  check("⌥+Enter on the box selected shows the futuribles of its first outlet", /^\[[1-9]\d* true\]$/.test(await from(0)) &&
+    (await cljs(page, "@futures-at")) === `[${ch} 0]`, await from(0));
+  await page.keyboard.press("Alt+ArrowRight"); await page.waitForTimeout(150);
+  check("... ⌥+→ those of the next outlet, in their place", /^\[[1-9]\d* true\]$/.test(await from(1)) &&
+    (await cljs(page, "@futures-at")) === `[${ch} 1]`, await from(1));
+  await page.keyboard.press("Alt+ArrowLeft"); await page.waitForTimeout(150);
+  check("... ⌥+← back", (await cljs(page, "@futures-at")) === `[${ch} 0]`);
+  await page.keyboard.press("Shift+Alt+Enter"); await page.waitForTimeout(150);
+  check("⇧⌥+Enter: the single handle, each futurible from the outlet the corpus used for it, saying which",
+    (await cljs(page, "@futures-at")) === `[${ch} :all]` &&
+    (await cljs(page, `(every? (fn [[_ g]] (or (:tail-of g) (str/starts-with? (:why g) (str "out " (second (:wire g)) " · ")))) (filter (comp :new val) (:boxes (preview))))`)) === "true" &&
+    (await cljs(page, `(count (set (keep (fn [[_ g]] (when-not (:tail-of g) (second (:wire g)))) (:boxes (preview)))))`)) !== "1",
+    await cljs(page, `(pr-str (map (comp :wire val) (:boxes (preview))))`));
+  await page.keyboard.press("Escape"); await page.waitForTimeout(100);
+  check("... Esc forgets them", (await cljs(page, "(preview)")) === "nil");
+  await cljs(page, `(swap! ui assoc :sel nil) (delete ${ch})`);
 }

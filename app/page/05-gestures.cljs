@@ -1004,7 +1004,7 @@
                  (when-let [mb (.closest t ".mus-body")]
                    (let [[_ b] (el-box mb)] (and b (= :canvas (display-of b)))))))))
 
-(declare offer-futures!)
+(declare offer-futures! offer-handle!)
 
 (defn offer-futures-of!
   "⌥+press on an outlet (#172): its futuribles as ghosts under its box, or a word in the REPL if none is known."
@@ -1012,6 +1012,26 @@
   (try (when (empty? (offer-futures! id o))
          (repl-print! "out" (esc (str "; nothing known to follow " id " out " o " yet"))))
        (catch :default ex (repl-print! "err" (esc (or (.-message ex) (str ex)))))))
+
+;; the outlet whose futuribles are on screen, [id outlet] or [id :all] (the single handle): set by 31-futures.cljs
+(defonce futures-at (atom nil))
+
+(defn futures-key!
+  "⌥+Enter on the box selected (#172): the futuribles of its first outlet; ⇧⌥+Enter: the single handle, those of
+   whichever outlet."
+  [id handle?]
+  (try (if handle?
+         (when (empty? (offer-handle! id)) (repl-print! "out" (esc (str "; nothing known to follow " id " yet"))))
+         (let [[_ outs] (comp/io (get-in (current) [:boxes id]))]
+           (if (pos? outs) (offer-futures-of! id 0) (repl-print! "out" (esc (str "; " id " has no outlet"))))))
+       (catch :default ex (repl-print! "err" (esc (or (.-message ex) (str ex)))))))
+
+(defn next-outlet-futures!
+  "⌥+→ / ⌥+← while the futuribles of an outlet are on screen: those of the next or the previous outlet of its box."
+  [d]
+  (let [[id o] @futures-at b (get-in (current) [:boxes id]) [_ outs] (when b (comp/io b))]
+    (when (and b (number? o) (> outs 1))
+      (offer-futures-of! id (mod (+ o d) outs)))))
 
 (defn new-ghosts? "Are there futuribles on screen, not kept yet?" []
   (boolean (some-> @ghost :boxes vals (->> (some :new)))))
@@ -1525,6 +1545,12 @@
             (.preventDefault e)
             (swap! ui assoc :help-box (when b v))
             (show-help! (when b (klass (:text b)))))
+;; the futuribles of the box selected, with the keys (#172): ⌥+Enter those of its first outlet, ⇧⌥+Enter the
+          ;; single handle (from whichever outlet); ⌥+→ ⌥+← those of the next or the previous outlet
+          (and (.-altKey e) (not mod?) (= k "Enter") (= :box (first (:sel @ui))))
+          (do (.preventDefault e) (futures-key! (second (:sel @ui)) (.-shiftKey e)))
+          (and (.-altKey e) (not mod?) (#{"ArrowRight" "ArrowLeft"} k) (new-ghosts?) (number? (second @futures-at)))
+          (do (.preventDefault e) (next-outlet-futures! (if (= k "ArrowRight") 1 -1)))
           (and (:tsel @ui) (not mod?)
                (or (#{"ArrowUp" "ArrowDown" "ArrowLeft" "ArrowRight" "+" "=" "-" "#" "Delete" "Backspace" "Escape" "Enter"} k)
                    (letter-pcs (str/lower-case k))))
@@ -1545,7 +1571,7 @@
               :boxes (gesture! (str "(delete " (str/join " " (sort-by box-num v)) ")"))
               (gesture! (str "(disconnect " (str/join " " v) ")"))))
           ;; the futuribles on screen (#172), chosen with the keys as the suggestions of the field of a new box
-          (and (new-ghosts?) (not mod?) (#{"ArrowRight" "ArrowLeft" "ArrowDown" "ArrowUp" "Enter" "Tab"} k)
+          (and (new-ghosts?) (not mod?) (not (.-altKey e)) (#{"ArrowRight" "ArrowLeft" "ArrowDown" "ArrowUp" "Enter" "Tab"} k)
                (futurible-key! k))
           (.preventDefault e)
           ;; Esc lets go of the one chosen; then it takes away the futuribles, and a ⌥+drag that asked for them
