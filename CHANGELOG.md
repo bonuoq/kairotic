@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **The README says where Kairotic is going (#650).** A new section, in English and Spanish: the time of the
+  creative process as a branching tree with its futures in ghost, Kairotic as a place to learn, and AI without black
+  boxes.
+
 - **Names in the code are links (#650).** In the Live view, the Code tab and the code window `{ }`, hovering a name
   shows its docstring (a command such as `box`, `to`, `keep!`) or the usage and doc of the box it names (`:osc-`,
   `"osc~"`, `map`); ⌘/Ctrl+click on it opens its help (a function of clojure.core without a box: its page on
