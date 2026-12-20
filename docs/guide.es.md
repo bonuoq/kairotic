@@ -368,6 +368,12 @@ orden.
 porqué entero. **Enter** lo fija; **Tab** lo fija, o el primero si no hay ninguno elegido; **Esc** suelta el elegido,
 y un segundo Esc los olvida todos. Un clic en un futurible también lo elige.
 
+**Pedirlos con el teclado.** Con una caja seleccionada, **⌥+Enter** enseña los futuribles de su primer outlet, y
+**⌥+→ / ⌥+←** los del outlet siguiente o el anterior. **⇧⌥+Enter** es el asa única: los futuribles de la caja desde
+cualquiera de sus outlets, cada uno cableado desde el outlet que usó el corpus y diciendo cuál (`out 1 · …`). En el
+REPL, `(offer-handle! :b3)`. Medido en el Estudio 84, el asa acierta outlet y caja entre cinco el 65 % de las veces,
+frente al 70 % cuando se da el outlet.
+
 ## 3. Sonido y tiempo
 
 - **▶** (o la barra espaciadora) pone en marcha el sonido y el tiempo: audio, `metro`, `ramp`,
