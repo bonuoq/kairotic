@@ -156,9 +156,9 @@ the text of the box write the difference with what it had (`mt/diff`). Two branc
 they change different nodes; if one changed a node and the other that node or something inside it,
 the merge says which.
 
-**Editing from the score.** A tree box shown as a score (⇄ in its header), or a `freqt` shown as a score that receives a tree from a tree box, knows where each note is
+**Editing in the continuum.** A tree box shows its tree as a continuum, and knows where each note is
 written. Click a note, then ↑ ↓ (pitch, ⇧ an octave), a…g (the nearest note of that name), + − (duration),
-← → (previous, next), Delete (a rest), Esc. A rest can be clicked too: Enter makes it a note again (the
+← → (previous, next), Delete (a rest), Esc. Right after Delete, Enter makes the rest a note again (the
 pitch of the note before it), ↑ ↓ a step above or below that one, a…g that note. Each change is one `(tree-edit! …)`; a note written in a melody string is first written out
 as notes, in the same event. Notes that come from `:defs` are edited in their definition.
 
@@ -169,16 +169,17 @@ write.
 
 | box | |
 |---|---|
-| `tree` | holds a tree, seen as a **score** or as a **roll** (⇄ in its header), its text in the code window ({ }): one tree, two views (below). A bang sends it; its second outlet is its notes as a buffer, for a `reader~`. Reading EDN evaluates nothing, so a tree box is safe in a shared room |
+| `tree` | holds a tree, seen as its **continuum** (where it is edited), its text in the code window ({ }): one box (below). A bang sends it; its second outlet is its notes as a buffer, for a `reader~`. Reading EDN evaluates nothing, so a tree box is safe in a shared room |
 | `mt transpose 7` · `mt invert c4` · `mt retrograde` · `mt augment 2` · `mt rotate 1` · `mt canon 4 7` · `mt thin 0.5` | transformations (the right inlet changes the amount) |
 | `mt seq` · `mt par` | joins the left tree with the right one, one after the other or at once |
 | `mt events` · `mt pitches` · `mt duration` | the tree as plain data |
 | `mt canon d 2 k P5 speed 0.5 inversion` | the canon with the words of a reader on a ring: d beats later, k away (semitones or an interval), the comes at a speed (0.5 twice as slow, −1 backwards: a crab), upside down |
 | `mt play [loop] [speed s]` | plays the last tree on a bang: Hz (0) and voice ids (1) for `synth~`, parameters `[name value]` (2), dynamics and texts (3); at a speed (`msg :speed -1`: the tree backwards) |
+| `score` · `roll` | **cameras** on a tree: the tree that last came on their inlet, engraved as a score or drawn as a piano roll; they hold no music, have no outlet and change nothing (a score has its own lens and layers) |
 | `freqt` · `canvas` | a tree on their inlet is **shown live** over their buffer; `(keep! :bN)` writes it into the buffer as one event of the history |
 | `tree` | a tree on its inlet is **a ghost** of it (a dashed frame), sent on and heard; ✓ keep in its header, or `(keep! :bN)`, writes it as one event of the history, with what made it as its why; ✕ or `(discard! :bN)` forgets it |
 
-A score shows a tree written in `:measure`s as measured notation (tuplets, chords, rests, dynamics,
+A score (a `score` box, or a `freqt` shown as a score) shows a tree written in `:measure`s as measured notation (tuplets, chords, rests, dynamics,
 articulations, texts, changes of meter). Without measures, and for the strokes of a `freqt`, it shows them
 **quantized** into measures (below).
 
@@ -188,33 +189,35 @@ quarter on beat 2 of 3/4 stays dotted, on beat 2 of 4/4 it shows beat 3. Two mor
 `:tie true` goes on into the next note of the same pitch (one sound, tied across a barline or into a
 tuplet) and `:grace true` is a grace note before the next one (it takes no time).
 
-## One box: the tree as score and roll
+## One box: the tree and its cameras
 
 A `tree` box is the one box for music in time (discussion [#92](https://github.com/bonuoq/kairotic/discussions/92)):
-its data is the tree, and **score** and **roll** are its two views (⇄ in its header, or
-`(view :bN :roll)`; a new tree box is a score). Its text is not a view: **{ }** in its header (or a
-double-click on its right half) opens it in the code window, where Ctrl+Enter applies it as edits of the
-nodes that changed. The roll is a piano roll: its notes as strokes of frequency over time, as a freqt
-draws them, and what is drawn there becomes edits of the tree — one event of the history each, merged between
-branches like any edit of a tree.
+its data is the tree, shown as its **continuum** (each voice on the staves of its lens), where it is edited
+(discussion [#650](https://github.com/bonuoq/kairotic/discussions/650)). Its text is not a view: **{ }** in its
+header (or a double-click on its right half) opens it in the code window, where Ctrl+Enter applies it as edits of
+the nodes that changed. A **score** or a **roll** box wired from it is a camera: it engraves the tree, or draws it
+as a piano roll (its notes as strokes of frequency over time, as a freqt draws them), and changes nothing. Works
+that showed a tree box as a score or a roll open it as its continuum.
 
-- **Free time** (a tree without measures): drawing adds a note placed with `:at`, dragging moves it,
-  stretching (from its end) lengthens it, Delete erases it. A free tree is kept as
+From code, strokes edit a tree as they edit a freqt: `(stroke …)`, `(move-stroke …)`, `(erase-stroke …)`, one event
+of the history each, merged between branches like any edit of a tree.
+
+- **Free time** (a tree without measures): a stroke adds a note placed with `:at`. A free tree is kept as
   `[:voice {…} [:par [:note {:at 0 :dur 1 :pitch 60} …]]]`; one written otherwise (a melody string, a
-  sequence) takes that form the first time a note's time changes. Its score shows it quantized, with its
-  divisions chosen by alt-click and its names by shift-alt-click, kept in the tree's `:quant`.
+  sequence) takes that form the first time a note's time changes. A score of it shows it quantized, with its
+  divisions chosen by `division!` and its names by `enharmonic!`, kept in the tree's `:quant`.
 - **Measures**: a change of pitch alone is written in the note (in its melody string, if it is in one); a
   change of time re-quantizes the bars it touches, in their meter; an erased note leaves a rest as long.
-  A note drawn in a measured tree goes into its bar (one voice: a note drawn on a held one joins it as a
-  chord). With **⌥** (dragging a note, or drawing freehand) a note leaves the measures for a free voice
-  of the tree (`{:name "free"}`), which the score quantizes on its own staff.
+  A stroke in a measured tree goes into its bar (one voice: a note on a held one joins it as a chord). With
+  `:free` (`(stroke :bN :t9 pts :free)`) a note leaves the measures for a free voice of the tree
+  (`{:name "free"}`), which a score quantizes on its own staff.
 - **Its grid and tuning** are attributes of the tree's root: `(grid-x :bN 0.25 [4])` writes `:grid`,
   `(tuning :bN "19-tet")` writes `:tuning`. A tree is drawn in semitones (12-tet) unless it says otherwise
   (`:tuning false` is continuous frequency); a measured tree without `:grid` shows its bars.
 
 ```clojure
-(view :b2 :roll)                   ; draw on it
-(stroke :b2 [[0 261.63] [1 261.63]])   ; or by code: a note c4 from 0 to 1
+(box :b3 "roll" 40 300) (connect :b2 0 :b3 0)   ; a roll of the tree :b2
+(stroke :b2 [[0 261.63] [1 261.63]])   ; a note c4 from 0 to 1, by code
 (quantize! :b2)                    ; its free time written in measures (one event; undo goes back)
 (unquantize! :b2)                  ; its notes in free time again
 (to-tree! :b5)                     ; a new tree box beside the freqt :b5, with its strokes as notes

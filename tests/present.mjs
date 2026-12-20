@@ -173,8 +173,10 @@ export async function oneTwoTreeTutorial(page, check) {
   check("it opens as a lesson of thirteen steps", steps === "13", steps);
   if (steps !== "13") return;
   await cljs(page, "(lesson-go! 12)");
-  const boxes = await until(page, "(count (filter #{:b1 :b2 :b3 :b4 :b5 :b6 :b7 :b8 :b9 :b10 :b11 :b12 :b13} (keys (:boxes (current)))))", "13", 15000);
-  check("... with its thirteen boxes at the last step", boxes === "13", boxes);
+  const boxes = await until(page, "(count (filter #{:b1 :b2 :b3 :b4 :b5 :b6 :b7 :b8 :b9 :b10 :b11 :b12 :b13 :b14 :b15} (keys (:boxes (current)))))", "15", 15000);
+  check("... with its fifteen boxes at the last step: its trees, a roll and a score of them", boxes === "15", boxes);
+  check("... the roll and the score cameras on the trees, holding no music",
+    (await cljs(page, "[(some? (live-tree :b14)) (some? (live-tree :b15)) (get-in (current) [:boxes :b14 :data]) (get-in (current) [:boxes :b15 :data])]")) === "[true true nil nil]");
   check("... the free tree written in measures, its quick notes a triplet",
     (await cljs(page, "(let [t (as-tree :b4)] [(boolean (kairotic.mt/measured? t)) (count (re-seq #\":tuplet\" (pr-str t)))])")) === "[true 1]",
     await cljs(page, "(as-tree :b4)"));

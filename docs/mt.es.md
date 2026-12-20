@@ -158,11 +158,11 @@ editar el texto de la caja escriben la diferencia con lo que tenía (`mt/diff`).
 fundir cuando cambian nodos distintos; si una cambió un nodo y la otra ese nodo o algo dentro de él, la
 fusión dice cuál.
 
-**Editar desde la partitura.** Una partitura que muestra un árbol que viene de una caja tree sabe dónde
-está escrita cada nota. Haz clic en una nota y luego ↑ ↓ (altura, ⇧ una octava), a…g (la nota más cercana con ese
-nombre), + − (duración), ← → (anterior, siguiente), Supr (un silencio), Esc. También se puede hacer clic
-en un silencio: Intro lo vuelve nota (la altura de la nota anterior), ↑ ↓ un paso por encima o por
-debajo, a…g esa nota. Cada cambio es un `(tree-edit! …)`; una nota escrita en
+**Editar en el continuum.** Una caja tree muestra su árbol como continuum y sabe dónde está escrita cada
+nota. Haz clic en una nota y luego ↑ ↓ (altura, ⇧ una octava), a…g (la nota más cercana con ese
+nombre), + − (duración), ← → (anterior, siguiente), Supr (un silencio), Esc. Justo después de Supr, Intro
+vuelve nota el silencio (la altura de la nota anterior), ↑ ↓ un paso por encima o por debajo, a…g esa
+nota. Cada cambio es un `(tree-edit! …)`; una nota escrita en
 un texto de melodía se escribe primero como notas, en el mismo evento. Las notas que vienen de `:defs` se
 editan en su definición.
 
@@ -172,16 +172,17 @@ Un compás que no cuadra es un aviso (⚠ en la REPL y en la caja), no un error,
 
 | caja | |
 |---|---|
-| `tree` | guarda un árbol, visto como **partitura** o como **roll** (⇄ en su cabecera), con su texto en la ventana de código ({ }): un árbol, dos vistas (más abajo). Un bang lo envía; su segunda salida son sus notas como buffer, para un `reader~`. Leer EDN no evalúa nada, así que una caja tree es segura en una sala compartida |
+| `tree` | guarda un árbol, visto como su **continuum** (donde se edita), con su texto en la ventana de código ({ }): una caja (más abajo). Un bang lo envía; su segunda salida son sus notas como buffer, para un `reader~`. Leer EDN no evalúa nada, así que una caja tree es segura en una sala compartida |
 | `mt transpose 7` · `mt invert c4` · `mt retrograde` · `mt augment 2` · `mt rotate 1` · `mt canon 4 7` · `mt thin 0.5` | transformaciones (la entrada derecha cambia la cantidad) |
 | `mt seq` · `mt par` | une el árbol de la izquierda con el de la derecha, uno detrás de otro o a la vez |
 | `mt events` · `mt pitches` · `mt duration` | el árbol como datos planos |
 | `mt canon d 2 k P5 speed 0.5 inversion` | el canon con las palabras de un reader sobre un ring: d pulsos después, a k (semitonos o un intervalo), el comes a una velocidad (0,5 el doble de lento, −1 al revés: un cangrejo), invertido |
 | `mt play [loop] [speed s]` | toca el último árbol al recibir un bang: Hz (0) e ids de voz (1) para `synth~`, parámetros `[nombre valor]` (2), dinámicas y textos (3); a una velocidad (`msg :speed -1`: el árbol al revés) |
+| `score` · `roll` | **cámaras** sobre un árbol: el último árbol que llegó a su entrada, grabado como partitura o dibujado como piano roll; no guardan música, no tienen salida y no cambian nada (una score tiene su propia lente y sus capas) |
 | `freqt` · `canvas` | un árbol en su entrada **se muestra en vivo** sobre su buffer; `(keep! :bN)` lo escribe en el buffer como un evento de la historia |
 | `tree` | un árbol en su entrada es **un fantasma** de ella (un marco discontinuo), que se envía y se oye; ✓ keep en su cabecera, o `(keep! :bN)`, lo escribe como un evento de la historia, con lo que lo hizo como su porqué; ✕ o `(discard! :bN)` lo olvida |
 
-Un freqt mostrado como partitura muestra un árbol escrito en `:measure` como notación medida (grupos irregulares, acordes,
+Una partitura (una caja `score`, o un freqt mostrado como partitura) muestra un árbol escrito en `:measure` como notación medida (grupos irregulares, acordes,
 silencios, dinámicas, articulaciones, textos, cambios de compás). Sin compases, y para los trazos de un `freqt`,
 los muestra **cuantizados** en compases (más abajo).
 
@@ -192,33 +193,36 @@ de un 4/4 deja ver la parte 3. Dos claves más de una nota: `:tie true` sigue en
 altura (un solo sonido, ligado sobre la barra o dentro de un grupo irregular) y `:grace true` es una nota de
 adorno antes de la siguiente (no ocupa tiempo).
 
-## Una caja: el árbol como partitura y roll
+## Una caja: el árbol y sus cámaras
 
 Una caja `tree` es la caja única para la música en el tiempo (discusión [#92](https://github.com/bonuoq/kairotic/discussions/92)):
-su dato es el árbol, y **partitura** y **roll** son sus dos vistas (⇄ en su cabecera, o `(view :bN :roll)`; una
-caja tree nueva es una partitura). Su texto no es una vista: **{ }** en su cabecera (o un doble clic en su mitad
-derecha) lo abre en la ventana de código, donde Ctrl+Intro lo aplica como ediciones de los nodos que cambiaron.
-El roll es un piano roll: sus notas como trazos de frecuencia en el tiempo, como los dibuja un freqt, y lo que
-se dibuja ahí se convierte en ediciones del árbol: un evento de la historia cada una, que se fusiona entre ramas
-como cualquier edición de un árbol.
+su dato es el árbol, mostrado como su **continuum** (cada voz en los pentagramas de su lente), donde se edita
+(discusión [#650](https://github.com/bonuoq/kairotic/discussions/650)). Su texto no es una vista: **{ }** en su
+cabecera (o un doble clic en su mitad derecha) lo abre en la ventana de código, donde Ctrl+Intro lo aplica como
+ediciones de los nodos que cambiaron. Una caja **score** o **roll** conectada desde ella es una cámara: graba el
+árbol, o lo dibuja como piano roll (sus notas como trazos de frecuencia en el tiempo, como los dibuja un freqt), y
+no cambia nada. Las obras que mostraban una caja tree como partitura o como roll la abren como su continuum.
 
-- **Tiempo libre** (un árbol sin compases): dibujar añade una nota colocada con `:at`, arrastrar la mueve, estirarla
-  (desde su final) la alarga, Supr la borra. Un árbol libre se guarda como
+Desde código, los trazos editan un árbol como editan un freqt: `(stroke …)`, `(move-stroke …)`, `(erase-stroke …)`,
+un evento de la historia cada uno, que se fusiona entre ramas como cualquier edición de un árbol.
+
+- **Tiempo libre** (un árbol sin compases): un trazo añade una nota colocada con `:at`. Un árbol libre se guarda como
   `[:voice {…} [:par [:note {:at 0 :dur 1 :pitch 60} …]]]`; uno escrito de otra manera (una cadena de melodía, una
-  secuencia) toma esa forma la primera vez que cambia el tiempo de una nota. Su partitura lo muestra cuantizado, con
-  sus divisiones elegidas con alt+clic y sus nombres con mayúsculas+alt+clic, guardados en el `:quant` del árbol.
+  secuencia) toma esa forma la primera vez que cambia el tiempo de una nota. Una partitura de él lo muestra
+  cuantizado, con sus divisiones elegidas con `division!` y sus nombres con `enharmonic!`, guardados en el `:quant`
+  del árbol.
 - **Compases**: un cambio solo de altura se escribe en la nota (en su cadena de melodía, si está en una); un cambio de
   tiempo vuelve a cuantizar los compases que toca, en su compás; una nota borrada deja un silencio igual de largo.
-  Una nota dibujada en un árbol con compases entra en su compás (una voz: una nota dibujada sobre otra tenida se une
-  a ella en un acorde). Con **⌥** (arrastrando una nota, o dibujando a mano alzada) una nota sale de los compases a una
-  voz libre del árbol (`{:name "free"}`), que la partitura cuantiza en su propio pentagrama.
+  Un trazo en un árbol con compases entra en su compás (una voz: una nota sobre otra tenida se une a ella en un
+  acorde). Con `:free` (`(stroke :bN :t9 pts :free)`) una nota sale de los compases a una voz libre del árbol
+  (`{:name "free"}`), que una partitura cuantiza en su propio pentagrama.
 - **Su rejilla y su afinación** son atributos de la raíz del árbol: `(grid-x :bN 0.25 [4])` escribe `:grid`,
   `(tuning :bN "19-tet")` escribe `:tuning`. Un árbol se dibuja en semitonos (12-tet) salvo que diga otra cosa
   (`:tuning false` es frecuencia continua); un árbol con compases sin `:grid` muestra sus compases.
 
 ```clojure
-(view :b2 :roll)                   ; dibujar en él
-(stroke :b2 [[0 261.63] [1 261.63]])   ; o con código: un c4 de 0 a 1
+(box :b3 "roll" 40 300) (connect :b2 0 :b3 0)   ; un roll del árbol :b2
+(stroke :b2 [[0 261.63] [1 261.63]])   ; un c4 de 0 a 1, con código
 (quantize! :b2)                    ; su tiempo libre escrito en compases (un evento; deshacer vuelve)
 (unquantize! :b2)                  ; sus notas en tiempo libre otra vez
 (to-tree! :b5)                     ; una caja tree nueva junto al freqt :b5, con sus trazos como notas

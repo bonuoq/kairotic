@@ -167,7 +167,7 @@
       (or (:size b)
           (case (display-of b)
             :html html-size
-            :continuum [cv/W (max cv/H (+ hdr 10 (* 90 (continuum-staves id b))))]
+            :continuum [cv/W (+ hdr (* 80 (max 1 (continuum-staves id b))))]
             [cv/W cv/H])))))
 
 (defn box-dims [id b]
@@ -697,7 +697,7 @@
                   "reader" (when on
                              (when-let [[_ {:keys [t from axis pt]}] (last-shown id)]
                                (when-let [from (and from (number? t) (local-id from))] (cursor-at p from t "cur" true (or axis :x) pt))))
-                  ("canvas" "freqt" "score") (when on
+                  ("canvas" "freqt" "score" "roll") (when on
                                        (when-let [[at {:keys [t]}] (last-shown id)]
                                          (when (and (number? t) (< (- (eng/now) at) 2)) (cursor-at p id t "cur2" false))))
                   nil))]
@@ -743,7 +743,7 @@
   [id b]
   (let [g (ghost-of id)
         nv (next-view b)
-        t (when (= "tree" (box-class (:text b))) (mtb/tree-of (:data b)))
+        t (case (box-class (:text b)) "tree" (mtb/tree-of (:data b)) "score" (live-tree id) nil)
         an (contains? (shown-layers b) :analysis)
         ly (contains? (shown-layers b) :lyrics)]
     (cond-> (if g
@@ -786,7 +786,7 @@
                 (= :code (display-of b)) (str (:language (box-def b)) " · ✎")
                 tree-box? (if-let [t (mtb/tree-of (:data b))] (mt/summary t) "empty")
                 ;; a score holds no music: the tree it shows, or nothing yet
-                (= "score" (box-class (:text b))) (if-let [t (live-tree id)] (str "tree · " (mt/summary t)) "no tree yet: send it one")
+                (#{"score" "roll"} (box-class (:text b))) (if-let [t (live-tree id)] (str "tree · " (mt/summary t)) "no tree yet: send it one")
                 (= :html (display-of b)) (let [n (hic/outlets (hic/view-of (:data b)))] (str n (if (= 1 n) " outlet" " outlets")))
                 :else (cond
                         (live-tree id) (str "tree · " (mt/summary (live-tree id)) " · (keep! " id ")")
@@ -1006,7 +1006,7 @@
                              (when (contains? chosen id) " sel") (when-let [g (ghost-of id)] (str " ghost" (when (:tail-of g) " faint"))) (when (= id (first hover-in)) " drop")
                              (when (and (:present b) (not @pres-mode)) " presented") (when (panel-layout b) " panel"))
                     idn (esc (name id))
-                    d (if (music? b) (shown-data id b) (canvas-data b))
+                    d (if (or (music? b) (= "roll" kc)) (shown-data id b) (canvas-data b))
                     content (case (if music-box? (display-of b) kc)
                               :canvas (let [dr (when (and ldrag (= (:box ldrag) id)) ldrag)
                                              g (if dr (:g dr) (canvas-geom d id b))]
