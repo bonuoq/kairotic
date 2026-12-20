@@ -479,20 +479,73 @@
             c (or (ct/change-note t voice last (fn [a] (mt/set-midi a (+ (mt/midi-of a) d)))) (refused))]
         (edit! c (assoc cc :midi (+ midi d)))))))
 
+(defn place-cursor!
+  "A cursor on the paper of a tree's continuum, at x y: where a letter writes a new note (#650)."
+  [id b x y]
+  (let [[w h] (box-dims id b) [bx by] (box-pos id b)
+        t (continuum-tree id b)
+        pt (when t (try (let [p (ct/point t w (- h hdr) (- x bx) (- y by hdr) {:lens (:lens b) :view (get (:ctview @ui) id)})]
+                          ;; drawn where the note will begin: the start of a rest it fills, or the nearest note
+                          (when p (assoc p :beat (or (ct/write-beat t (:voice p) (:beat p)) (:beat p)))))
+                        (catch :default _ nil)))]
+    (swap! ui assoc :tsel nil :sel nil :nsel nil :ccur (when pt (assoc pt :box id)))
+    (render-scene (current))))
+
 (defn continuum-paper!
-  "A click on the paper of a tree's continuum: a cursor there, where a letter writes a new note (#650)."
+  "A press on the paper of a tree's continuum: let go where it was, a cursor there (place-cursor!); dragged, the
+   paper moves in time, when it is zoomed (#650)."
   [e id b x y]
   (if (and (= "tree" (box-class (:text b))) (not (locked?)))
-    (let [[w h] (box-dims id b) [bx by] (box-pos id b)
-          t (continuum-tree id b)
-          pt (when t (try (let [p (ct/point t w (- h hdr) (- x bx) (- y by hdr) {:lens (:lens b)})]
-                            ;; drawn where the note will begin: the start of a rest it fills, or the nearest note
-                            (when p (assoc p :beat (or (ct/write-beat t (:voice p) (:beat p)) (:beat p)))))
-                          (catch :default _ nil)))]
-      (.preventDefault e)
-      (swap! ui assoc :tsel nil :sel nil :nsel nil :ccur (when pt (assoc pt :box id)))
-      (render-scene (current)))
+    (do (.preventDefault e)
+        (swap! ui assoc :drag nil :ctpan {:box id :x0 x :y0 y :view (get (:ctview @ui) id) :moved false}))
     (when (:tsel @ui) (swap! ui assoc :tsel nil) (render-scene (current)))))
+
+(defn ct-span
+  "The width in time of the paper of continuum id, in the scene's units (x1 - x0)."
+  [id b]
+  (let [[w h] (box-dims id b) {:keys [x0 x1]} (ct/layout w (- h hdr))] (- x1 x0)))
+
+(defn ct-pan-move! [x y]
+  (let [{:keys [box x0 y0 view moved] :as p} (:ctpan @ui)
+        b (get-in (current) [:boxes box])
+        far (or moved (> (+ (js/Math.abs (- x x0)) (js/Math.abs (- y y0))) 3))]
+    (when (and b far)
+      (swap! ui assoc :ctpan (assoc p :moved true))
+      (when (ct/zoomed? view)
+        (swap! ui assoc-in [:ctview box] (ct/pan-view view (/ (- x0 x) (ct-span box b))))
+        (swap! ui assoc :ctlast box)
+        (render-scene (current))))))
+
+(defn ct-pan-end! []
+  (let [{:keys [box x0 y0 moved]} (:ctpan @ui) b (get-in (current) [:boxes box])]
+    (swap! ui assoc :ctpan nil)
+    (when (and b (not moved)) (place-cursor! box b x0 y0))))
+
+(defn ct-zoom!
+  "⌘/Ctrl+wheel or a pinch over a continuum: its time zoomed around the pointer, for you alone (#650)."
+  [e]
+  (when-let [root (and (or (.-ctrlKey e) (.-metaKey e)) (closest e ".ct-root"))]
+    (let [[id b] (el-box root)]
+      (when (and b (= "tree" (box-class (:text b))))
+        (.preventDefault e)
+        (let [[x _] (pt e) [w h] (box-dims id b) [bx _] (box-pos id b)
+              {:keys [x0 x1]} (ct/layout w (- h hdr))
+              u (max 0 (min 1 (/ (- x bx x0) (- x1 x0))))
+              ;; a line of the wheel is about 33 pixels; a pinch comes as small ctrl+wheel steps
+              dy (* (.-deltaY e) (case (.-deltaMode e) 1 33 2 400 1))
+              v (ct/zoom-view (get (:ctview @ui) id) (js/Math.exp (* -0.0025 dy)) u)]
+          (swap! ui assoc-in [:ctview id] (when (ct/zoomed? v) v))
+          (swap! ui assoc :ctlast id)
+          (render-scene (current)))))))
+
+(defn ct-whole!
+  "⌘0 / Ctrl+0: the continuum zoomed last seen whole again; true if there was one."
+  []
+  (let [id (:ctlast @ui)]
+    (when (and id (get (:ctview @ui) id))
+      (swap! ui update :ctview dissoc id)
+      (render-scene (current))
+      true)))
 
 (defn score-click!
   "Click on a score: a note picks its stroke; elsewhere, the nearest position of that system is requested."
@@ -1401,9 +1454,10 @@
 
 (.addEventListener svg "pointermove"
   (fn [e]
-    (let [[x y] (pt e) {:keys [drag wire ldrag numdrag paramdrag ctldrag marquee resize adraw]} @ui]
+    (let [[x y] (pt e) {:keys [drag wire ldrag numdrag paramdrag ctldrag marquee resize adraw ctpan]} @ui]
       (cond
         adraw (annot-move! x y)
+        ctpan (ct-pan-move! x y)
         resize (let [[w0 h0] size-min [w1 h1] size-max
                      w (js/Math.round (max w0 (min w1 (+ (:w0 resize) (- x (:x0 resize))))))
                      h (js/Math.round (max h0 (min h1 (+ (:h0 resize) (- y (:y0 resize))))))]
@@ -1464,9 +1518,10 @@
                     (str "(stroke " box " " (pts-code ps) ")")))))))
 
 (defn end-gesture! [e]
-  (let [{:keys [drag wire ldrag numdrag paramdrag ctldrag marquee resize adraw]} @ui]
+  (let [{:keys [drag wire ldrag numdrag paramdrag ctldrag marquee resize adraw ctpan]} @ui]
     (cond
       adraw (annot-up!)
+      ctpan (ct-pan-end!)
       resize (do (swap! ui assoc :resize nil)
                  (if (:moved resize)
                    (gesture! (str "(resize " (:id resize) " " (:w resize) " " (:h resize) ")"))
@@ -1532,6 +1587,8 @@
           (gesture! (str "(connect " (:from wire) " " (:out wire) " " to " " in ")")))))))
 
 (.addEventListener svg "pointerup" end-gesture!)
+;; ⌘/Ctrl+wheel (and a pinch, which comes as ctrl+wheel) over a continuum zooms its time (#650)
+(.addEventListener svg "wheel" ct-zoom! #js {:passive false})
 (.addEventListener svg "pointerleave" (fn [_] (when (:hover-out @ui) (hover-out! -1e6 -1e6)) (when (:hover-hit @ui) (swap! ui assoc :hover-hit nil) (render-overlay!)) (when (or (:adraw @ui) (:drag @ui) (:wire @ui) (:ldrag @ui) (:numdrag @ui) (:paramdrag @ui) (:ctldrag @ui) (:marquee @ui) (:resize @ui)) (end-gesture! nil))))
 
 (.addEventListener svg "dblclick"
@@ -1602,6 +1659,9 @@
           (do (.preventDefault e) (futures-key! (second (:sel @ui)) (.-shiftKey e)))
           (and (.-altKey e) (not mod?) (#{"ArrowRight" "ArrowLeft"} k) (new-ghosts?) (number? (second @futures-at)))
           (do (.preventDefault e) (next-outlet-futures! (if (= k "ArrowRight") 1 -1)))
+          ;; ⌘0 / Ctrl+0: the continuum zoomed last, whole again (else the browser's own)
+          (and mod? (= k "0") (ct-whole!))
+          (.preventDefault e)
           (and (:ccur @ui) (not mod?)
                (or (#{"ArrowUp" "ArrowDown" "+" "=" "-" "Escape"} k) (letter-pcs (str/lower-case k))))
           (do (.preventDefault e)

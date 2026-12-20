@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Zoom and pan in a tree's continuum (#650).** ⌘/Ctrl+wheel, or a pinch, over a continuum zooms its time around
+  the pointer, as close as a ten-thousandth of the piece; dragging its paper moves it in time once it is zoomed (a
+  click that does not move still puts the writing cursor); ⌘0 / Ctrl+0 shows the last one zoomed whole again. The
+  window is yours alone: it is not written in the tree or in the history. Notes, cursor and bar lines outside it are
+  cut at its edges, clear of the clef.
 - **Time threads: which lines a timeline governs (#172, #650).** A dashed thread goes from each `timeline` box to
   every line box it holds as a track; it takes no inlet. Drag from the timeline's ◷ handle to a line box to make it
   a track (`(add-track! :b5 :b1)`, its newest point from step 0), click a thread and press Delete to take it away

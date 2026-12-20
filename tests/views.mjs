@@ -330,5 +330,22 @@ export async function views(page, check) {
   check("... − makes it shorter, as one event", (await cljs(page, `(let [v (get-in (tree-data ${cb}) [1])] (mapv mt/duration (filter #(= :measure (mt/tag %)) (mt/kids v))))`)) === "[4 0.5]");
   await page.keyboard.press("Escape");
   check("Esc takes the cursor away", (await cljs(page, "(:ccur @ui)")) === "nil");
+  // zoom and pan (#650): ⌘/Ctrl+wheel zooms the time around the pointer, a drag of the paper moves it, ⌘0 whole again;
+  // yours alone, outside the work
+  const unzoomed = await cljs(page, `(get-in (current) [:boxes ${cb} :data])`);
+  await page.mouse.move(sc[1] + wx * sc[0], sc[2] + wy * sc[0]);
+  await page.keyboard.down("Control"); await page.mouse.wheel(0, -300); await page.keyboard.up("Control");
+  const zv = await until(page, `(get (:ctview @ui) ${cb})`, (g) => g.startsWith("["));
+  const [za, zb] = JSON.parse(zv.replace(/ /g, ",") || "[0,1]");
+  check("⌘/Ctrl+wheel over a continuum zooms its time", zb - za < 0.9, zv);
+  check("... drawn through its window", (await cljs(page, `(boolean (.querySelector ($ "scene") (str "g.ct-root[data-box='" (name ${cb}) "'] .ct-window")))`)) === "true");
+  check("... and not written in the work", (await cljs(page, `(get-in (current) [:boxes ${cb} :data])`)) === unzoomed);
+  await page.mouse.move(sc[1] + wx * sc[0], sc[2] + wy * sc[0]);
+  await page.mouse.down(); await page.mouse.move(sc[1] + (wx - 60) * sc[0], sc[2] + wy * sc[0], { steps: 4 }); await page.mouse.up();
+  const pv = await cljs(page, `(get (:ctview @ui) ${cb})`);
+  const [pa] = JSON.parse(pv.replace(/ /g, ","));
+  check("a drag of its paper moves it later in time, with no cursor", pa > za && (await cljs(page, "(:ccur @ui)")) === "nil", pv + " " + zv);
+  await page.keyboard.press("Control+0");
+  check("⌘0 / Ctrl+0 shows it whole again", (await cljs(page, `(get (:ctview @ui) ${cb})`)) === "nil");
   await cljs(page, `(delete ${cb})`);
 }

@@ -95,4 +95,17 @@
             p (ct/point ch 600 400 (+ 92 (* 0.5 (- 586 92))) 300)]
         (t/eq "a click on the second staff, half way: that staff, its voice, beat 2" [(:staff p) (:voice p) (js/Math.round (* 10 (:beat p)))] [1 1 20])
         (t/is "... the pitch at that height on its (bass) clef" (< 30 (:midi p) 60)))
+      ;; zoom and pan (#650): a window in time, outside the work
+      (let [v (ct/zoom-view ct/whole 2 0.5)]
+        (t/eq "zoomed twice as close around the middle: the middle half" v [0.25 0.75])
+        (t/eq "... the time under the pointer stays under it" (ct/zoom-view [0 1] 4 0) [0 0.25])
+        (t/eq "... never farther than the whole piece" (ct/zoom-view v 0.1 0.5) [0 1])
+        (t/eq "panned by half its width, and no further than the end" [(ct/pan-view v 0.5) (ct/pan-view v 5)] [[0.5 1] [0.5 1]])
+        (let [ch [:voice [:measure {:meter [4 4]} "g4/1 a4 b4 c5"]]
+              s (ct/svg ch 600 200 {:view [0.5 1]})
+              heads (mapv #(js/parseFloat (second %)) (re-seq #"class=\"ct-head\" data-id=\"[^\"]*\" cx=\"([0-9.-]+)\"" s))]
+          (t/eq "the second half of the piece across the whole width: its third note where the first was" (nth heads 2) 92)
+          (t/is "... drawn through a window that cuts what lies outside it" (re-find #"class=\"ct-window\"" s))
+          (t/is "... not when the whole piece is seen" (not (re-find #"ct-window" (ct/svg ch 600 200))))
+          (t/eq "a click through the window: the beat it shows there" (js/Math.round (:beat (ct/point ch 600 200 92 100 {:view [0.5 1]}))) 2)))
       (t/is "an accidental ends to the left of its head" (re-find #"class=\"ct-acc\" text-anchor=\"end\"" (ct/svg tree 600 200))))))

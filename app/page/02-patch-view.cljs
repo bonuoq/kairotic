@@ -961,7 +961,7 @@
   [id b w h]
   (let [ts (:tsel @ui)
         cc (:ccur @ui)
-        k [(:data b) (get @my-takes id) (:lens b) w h (when (= id (:score ts)) ts) (when (= id (:box cc)) cc)]
+        k [(:data b) (get @my-takes id) (:lens b) w h (when (= id (:score ts)) ts) (when (= id (:box cc)) cc) (get (:ctview @ui) id)]
         c (get @ct-drawn id)]
     (if (and c (= (first c) k))
       (do (swap! ct-pieces assoc id (nth c 2)) (second c))
@@ -982,7 +982,9 @@
          "<g class=\"ct-root\" data-box=\"" idn "\" transform=\"translate(0," hdr ")\">"
          (if t
            (try (ct/svg t w (- h hdr)
-                        (cond-> {:lens (:lens b) :selected selected :prelude {:key k :meter (str/join "/" m)}}
+                        (cond-> {:lens (:lens b) :selected selected :prelude {:key k :meter (str/join "/" m)}
+                                 ;; the window in time, yours alone: zoom and pan (#650)
+                                 :view (get (:ctview @ui) id)}
                           ;; where a new note will be written (a click on its paper, #650)
                           (= id (:box (:ccur @ui))) (assoc :cursor (select-keys (:ccur @ui) [:staff :beat]))
                           ;; once rehearsed ((learn! :bN)), how sure a follower can be at each note
