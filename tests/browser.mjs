@@ -56,6 +56,7 @@ import { net } from "./net.mjs";
 import { learn } from "./learn.mjs";
 import { lines } from "./lines.mjs";
 import { timeline } from "./timeline.mjs";
+import { futures } from "./futures.mjs";
 import { workfile } from "./workfile.mjs";
 
 const url = process.argv[2] || "http://localhost:8000/tests.html";
@@ -124,6 +125,7 @@ const appSuites = [
   ["suggest", suggest, "the box suggestion tests ran"],
   ["argdrag", argdrag, "the number drag tests ran"],
   ["presets", presets, "the presets tests ran"],
+  ["futures", futures, "the futures tests ran"],
   ["present", present, "the present tests ran"],
   ["layout", layout, "the layout tests ran"],
   ["relays", relays, "the relay tests ran"],

@@ -136,7 +136,7 @@ select { font: 13px var(--f-ui); color: var(--ink); background: var(--box); bord
     <h2 id="h-patch">Patch <span>Faust's elements</span></h2>
     <div class="canvas" id="canvas" tabindex="0" aria-label="The patch: boxes and wires"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
     <div class="info" id="info"></div>
-    <div class="hint">Drag a slider, press a button: it sounds, nothing is compiled or written · <kbd>⌥</kbd>+click a wire: a probe on it · click a box: its code and its sound · <kbd>double-click</kbd>: write a box · drag from an outlet to an inlet · <kbd>Delete</kbd></div>
+    <div class="hint">Drag a slider, press a button: it sounds, nothing is compiled or written · <kbd>⌘</kbd>+click a wire: a probe on it · click a box: its code and its sound · <kbd>double-click</kbd>: write a box · drag from an outlet to an inlet · <kbd>Delete</kbd></div>
   </section>
   <section class="panel" aria-labelledby="h-code">
     <h2 id="h-code">Code <span>what the faust~ keeps</span></h2>
@@ -165,7 +165,7 @@ select { font: 13px var(--f-ui); color: var(--ink); background: var(--box); bord
   <h2 id="h-how">How it works <span>discussions #115, #650</span></h2>
   <p class="note">This page is what entering a <code>faust~ @name</code> box would open: the code is the only piece of data, and the patch, the code and the sound are views of it (<b>linked views</b>). Selecting a box marks its definition in the code and plays, offline, what leaves it; moving the cursor in the code selects the box it defines.</p>
   <p class="note"><b>Immediate connection.</b> What the code declares as a parameter (<code>hslider</code>, <code>vslider</code>, <code>nentry</code>, <code>button</code>, <code>checkbox</code>) is drawn in its box as the control it is, and moved there with no key, as in the parameters below: it only sets that parameter on the sound that plays. Nothing is compiled and nothing is written; the code keeps the value it starts from. Other numbers are not dragged: many are constants Faust needs when it compiles (a filter's order, a delay's maximum), and compiling while dragging could reach values that stop the compiler. They are changed by writing them. Moving a box only changes the layout comment at the end of the code, which the sound does not depend on: it is not compiled again. After a compile error the next compile loads a fresh compiler.</p>
-  <p class="note"><b>Nothing without its why.</b> A probe (<kbd>⌥</kbd>+click a wire) shows what goes along it: the patch is cut at that wire, compiled and rendered offline, and its wave drawn on the wire. Inputs of an effect are silent there.</p>
+  <p class="note"><b>Nothing without its why.</b> A probe (<kbd>⌘</kbd>+click a wire, Ctrl+click off the Mac) shows what goes along it: the patch is cut at that wire, compiled and rendered offline, and its wave drawn on the wire. Inputs of an effect are silent there.</p>
   <p class="note">Each example opens as the patch writes it, one definition per box. In code written by hand, a box is marked in the code only if it has a definition of its own (a slider, a name given with <code>=</code>); the others are found once the patch writes the code again.</p>
   <p class="note">The boxes and the round trip patch ↔ code are <code>@kairotic/faust-units</code>'s (Study 31); the editor's own kernel, pure and tested, is <code>kairotic/editor.mjs</code>.</p>
 </section>
@@ -479,7 +479,7 @@ function render() {
     const hit = el("path", { d, class: "wire-hit", "data-wire": wi }, wiresG);
     hit.addEventListener("pointerdown", (e) => {
       e.stopPropagation();
-      if (e.altKey) { toggleProbe(w); return; }
+      if (e.metaKey || e.ctrlKey) { toggleProbe(w); return; }   // ⌘: an order of the user (⌥ is for alternatives)
       sel = { wire: wi }; showInfo(); render(); marks(); showSelection();
     });
     if (probed) drawProbe(probesG, w, (x1 + x2) / 2, (y1 + y2) / 2);
@@ -659,7 +659,7 @@ document.body.appendChild(dl);
 
 function showInfo() {
   const b = sel && sel.box !== undefined && graph.boxes.find((x) => x.id === sel.box);
-  if (!b) { $("info").innerHTML = sel && sel.wire !== undefined ? "a wire · <b>Delete</b> removes it · <b>⌥+click</b> probes it" : `${graph.boxes.length} boxes · ${graph.wires.length} wires`; return; }
+  if (!b) { $("info").innerHTML = sel && sel.wire !== undefined ? "a wire · <b>Delete</b> removes it · <b>⌘+click</b> probes it" : `${graph.boxes.length} boxes · ${graph.wires.length} wires`; return; }
   const u = unitOf(b), d = E.definitionOf(code(), b.name);
   $("info").innerHTML = `<b>${esc(boxText(b))}</b> — ${esc(u.doc || "")}<br>${d ? esc(code().slice(d.at, d.end).trim()) : b.type === "in" ? esc(b.name + " · an input of process") : b.type === "out" ? "an output of process" : ""}`;
 }

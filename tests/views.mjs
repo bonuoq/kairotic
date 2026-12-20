@@ -300,4 +300,26 @@ export async function views(page, check) {
         (await cljs(page, `[(io (get-in (current) [:boxes ${sb}])) (edits-outlet (get-in (current) [:boxes ${sb}]))]`)) === "[[1 0] nil]");
   check("a score has its own lens", (await cljs(page, `(lens ${sb} :closed)`)).includes(":closed"));
   await cljs(page, `(delete ${tb} ${f} ${sb})`);
+
+  // ── a tree's continuum (#650): every voice on the staves of its lens, and its notes edited with a score's keys ──
+  const cb = (await cljs(page, '(box "tree" 2900 1800)')).trim();
+  await cljs(page, `(code ${cb} "[:par [:voice {:name \\"s\\"} [:measure {:meter [4 4]} \\"g4/1 a4 b4 c5\\"]] [:voice {:name \\"b\\"} [:measure \\"c3/2 g2\\"]]]") (view ${cb} :continuum)`);
+  const lanes = await until(page, `(count (array-seq (.querySelectorAll ($ "scene") (str "g.ct-root[data-box='" (name ${cb}) "'] g.ct-lane"))))`, (g) => g === "2");
+  check("a continuum draws each voice on its own staff", lanes === "2", lanes);
+  check("... and its box is as tall as its staves", Number(await cljs(page, `(second (box-dims ${cb} (get-in (current) [:boxes ${cb}])))`)) >= 200);
+  const head = await page.$(`#scene .ct-root[data-box="${cb.slice(1)}"] .ct-head[data-id="n1"]`);
+  await cljs(page, "(swap! ui assoc :tsel nil)");
+  if (head) await head.click({ force: true }).catch(() => {});
+  const ts = await until(page, "(pr-str (:id (:tsel @ui)))", (g) => g.includes("n1"));
+  check("a click on a note of the continuum selects it", ts.includes("n1") && (await cljs(page, "(:score (:tsel @ui))")) === cb, ts);
+  await page.keyboard.press("ArrowUp");
+  const up = await until(page, `(pr-str (mt/pitches (tree-data ${cb})))`, (g) => g.includes("a#4"));
+  check("... ↑ raises it, in the tree", up.includes("a#4"), up);
+  // (the continuum drawn again, its notes where they are written now)
+  await until(page, `(boolean (some (fn [pc] (= (:src pc) {:src [0 0 1]})) (get @ct-pieces ${cb})))`, (g) => g === "true");
+  await page.keyboard.press("ArrowRight"); await page.keyboard.press("d");
+  const d5 = await until(page, `(pr-str (mt/pitches (tree-data ${cb})))`, (g) => g.includes("d5"));
+  check("... → the next one in time, a letter the nearest note of that name", d5.includes("d5") && !d5.includes("b4"), d5);
+  await page.keyboard.press("Escape");
+  await cljs(page, `(delete ${cb})`);
 }
