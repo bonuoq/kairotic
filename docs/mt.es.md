@@ -225,7 +225,7 @@ como cualquier edición de un árbol.
 ```
 
 **Dónde empieza el compás.** El pulso se encuentra más a menudo que el compás: todo el ritmo puede salir desplazado un
-pulso o dos, una anacrusa mal leída. **⌘/Ctrl+clic en una nota** de la partitura dice que empieza un
+pulso o dos, una anacrusa mal leída. **⌥⌘+clic en una nota** de la partitura (alt+ctrl+clic) dice que empieza un
 compás: su tiempo tal como se tocó se guarda como `:downbeat` en `:quant`, un evento de la historia. Con pulsos
 seguidos, se buscan de nuevo con esa nota en una parte fuerte (un mapa guardado también se busca de nuevo); en pulsos
 ya, los compases se mueven para que empiece uno en ella, y lo que va antes es una anacrusa.

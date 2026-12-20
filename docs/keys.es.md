@@ -37,15 +37,13 @@ Cómo editar, seleccionar, tocar y dibujar en el patch. (Era la línea bajo la c
 
 ## Teclas modificadoras
 
-Una regla para las teclas modificadoras: **⌥/Alt enseña alternativas** (números que arrastrar, otras divisiones de
-un pulso, otros nombres de una nota), **⌘/Ctrl es una orden tuya** (abrir el inspector, una sonda en una conexión,
-una nota que empieza compás, mover una caja presentada), y **⇧ amplía** lo que hace cualquiera de las dos.
+Una regla para las teclas modificadoras: **⌥/Alt enseña alternativas** (números que arrastrar, futuribles desde un
+outlet), **⌘/Ctrl es una orden tuya** (abrir el inspector, una sonda en una conexión, un trazo a mano alzada, mover
+una caja presentada), y **⇧ amplía** lo que hace cualquiera de las dos.
 
 - **⌥/Alt+arrastrar desde un outlet** enseña lo que puede seguirle, como fantasmas con su porqué: suelta en uno para
   escribirlo, **Esc** los olvida. **⌘/Ctrl+arrastrar desde un outlet** abre el campo para escribir tú la caja.
 - **⌘/Ctrl+clic en una conexión** le pone una sonda (otra vez la quita).
-- **⌘/Ctrl+clic en una nota** de una partitura: esa nota empieza compás. **⌥+clic** divide su pulso de otra manera,
-  **⇧⌥+clic** le da otro nombre.
 - En presentación, **⌘/Ctrl+arrastrar** mueve una caja presentada.
 
 ## El menú ☰

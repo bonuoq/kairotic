@@ -329,7 +329,7 @@ forgets it.
 ```
 
 **Where the bar starts.** The beat is found more often than the bar: the whole rhythm can come out shifted by a beat
-or two, a pickup misread. **⌘/Ctrl+click a note** of the score to say that it starts a bar: its time as
+or two, a pickup misread. **⌥⌘-click a note** of the score (alt-ctrl-click) to say that it starts a bar: its time as
 played is kept as `:downbeat` in `:quant`, one event of the history. Tracked, the beats are found again with that note
 on a downbeat (a kept map is found again too); in beats already, the bars move so that it starts one, and what comes
 before it is a pickup.
