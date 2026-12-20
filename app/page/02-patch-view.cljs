@@ -181,6 +181,7 @@
       :else
     (case (klass t)
       "bang" [34 26]
+      "loadbang" [(+ (box-w t) 18) box-h]
       "number" [76 box-h]
       "msg" [(max 44 (+ grip 14 (* 7.6 (count (str/trim (subs (str/trim t) 3)))))) box-h]
       "patch" (if (line-ref? b) [(+ (box-w t) 30) box-h] [(box-w t) box-h])
@@ -1046,7 +1047,11 @@
                                                                         " · double-click opens it"))))
                                               "</title>")
                            :else (str "<text x=\"10\" y=\"16\">" (if (= t (shown-text t)) (marked-numbers t) (esc (shown-text t)))
-                                      (when (not= t (shown-text t)) (str "<title>" (esc t) "</title>")) "</text>"))
+                                      (when (not= t (shown-text t)) (str "<title>" (esc t) "</title>")) "</text>"
+                                      ;; a loadbang's own bang: pressed, it sends its bang again, without stopping the engine
+                                      (when (= kc "loadbang")
+                                        (str "<circle class=\"lbang\" data-box=\"" idn "\" cx=\"" (- w 11) "\" cy=\"" (/ h 2) "\" r=\"5.5\">"
+                                             "<title>Send its bang again</title></circle>"))))
                      (apply str (for [i (range ins)]
                                   (str "<rect class=\"port in" (when (= hover-in [id i]) " target") "\" data-box=\"" idn "\" data-in=\"" i "\" x=\"" (port-x w ins i) "\" y=\"-1\" width=\"" pw "\" height=\"4\">"
                                        (when-let [d (port-doc b :in i ins)] (str "<title>" (esc (str "in " i ": " d)) "</title>")) "</rect>")))

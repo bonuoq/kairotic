@@ -154,6 +154,17 @@
   [id]
   (swap! rt (fn [r] (-> r (update :states dissoc id) (update :shows dissoc id)))))
 
+(defn retext!
+  "A box's text changes from old to new while it sounds. A class that can :retext keeps what it holds (a ramp on
+   its way, a metro that ticks, a counter's count), fitted to its new arguments; any other class, or a new class,
+   forgets it (forget!)."
+  [id old new]
+  (let [d (comp/lookup (comp/klass new)) f (:retext d) st (get-in @rt [:states id])]
+    (if (and f (some? st) (= (comp/klass old) (comp/klass new)))
+      (try (swap! rt assoc-in [:states id] (f {:state st :args (comp/args-for d new) :at (now)}))
+           (catch :default e (js/console.error e) (forget! id)))
+      (forget! id))))
+
 (defn sync!
   "Fits the audio nodes to the patch: creates the missing ones, removes those left over or changed,
    redoes the connections, and tells the nodes that :update themselves about a new text."

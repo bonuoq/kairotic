@@ -51,6 +51,10 @@ called `twice`.
 | `:effects [[k x] …]` | effects on its audio node, a task (`:tasks`), `[:keep d]`, or `[:print x]` |
 | `:show v` | what the box shows (a number box displays it; an own view draws it) |
 
+When the box's text changes while it sounds (a number dragged with ⌥, the field, the REPL), the engine forgets its
+state, unless the component has `:retext (fn [{:keys [state args at]}] new-state)`: then it keeps going from what it
+held, with its new arguments (a `ramp` keeps where it is on its way, a `metro` its ticking).
+
 ## 3. Declared arguments
 
 Write the arguments as a section instead of parsing the text yourself:

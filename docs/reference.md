@@ -333,7 +333,7 @@ Graphic buffer for any numeric data: strokes in a plane with axes of any range, 
 ```clojure
 (box :b1 "canvas" 40 60)
 (box :b2 "loadbang" 40 15)
-(box :b3 "ramp 0 1 4 loop" 120 15)
+(box :b3 "ramp 0 1 4 loop" 140 15)
 (box :b4 "reader" 40 290)
 (box :b5 "print" 40 340)
 (connect :b2 0 :b3 0)
@@ -1562,9 +1562,9 @@ Sends a bang when the engine starts (▶).
 
 **Outlets** 
 
-0. a bang when the engine starts (▶)
+0. a bang when the engine starts (▶), and again each time its own bang (the circle in the box) is pressed
 
-**Try:** Press ▶: the bang arrives at print, which writes it in the REPL.
+**Try:** Press ▶: the bang arrives at print, which writes it in the REPL. Press the circle in the loadbang to send it again.
 
 ```clojure
 (box :b1 "loadbang" 40 30)
@@ -2781,7 +2781,7 @@ See also: `transcribe`, `freqt`, `tree`, `mt`
 
 `ramp a b s [loop]`
 
-Linear motion: a bang (or [a b s]) goes from a to b in s seconds; a number jumps there.
+Linear motion: a bang (or [a b s]) goes from a to b in s seconds; a number jumps there. A new text while it moves (its length dragged) goes on from where it is.
 
 **Inlets** 
 
