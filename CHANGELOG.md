@@ -92,7 +92,8 @@
 
 - **The README says where Kairotic is going (#650).** A new section, in English and Spanish: the time of the
   creative process as a branching tree with its futures in ghost, Kairotic as a place to learn, and AI without black
-  boxes.
+  boxes. It now names the lines too, each with a history of its own, and the timeline that plays them from a
+  point of it.
 
 - **Kairotic on a phone (#650).** Up to 860 px wide, the patch takes the screen and one bottom sheet gathers the
   tabs of the panel and of the dock (Code · Help · History · REPL, and Components, Room, Claude under ⋯), dragged to
