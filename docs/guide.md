@@ -785,6 +785,7 @@ history), *Present without them* leaves them out. From the REPL: `(present-in-pl
 | click the `@name` of a box · ⌘/Ctrl+↓ | enter its line (or an embedded patch, with ⌘/Ctrl+↓) |
 | Esc · ⌘/Ctrl+↑ | go back up a level (Esc first deselects) |
 | ⌥ held · ⌥+drag a number | marks what can be dragged · changes the number, heard while it moves (a ghost, kept when let go), in a box, its inspector, the Live view and the code window |
+| hover a name in the code · ⌘/Ctrl+click it | its docstring, or the usage and doc of the box it names · its help (a clojure.core function: clojuredocs.org) — in the Live view, the Code tab and the code window |
 | ⌘/Ctrl+drag from an outlet to the paper | the field of a new box, wired from it |
 | Delete / Backspace | delete the selected boxes or line |
 | ⌘/Ctrl+C · X · V · D | copy · cut · paste (where the pointer is) · duplicate the selected boxes |

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Names in the code are links (#650).** In the Live view, the Code tab and the code window `{ }`, hovering a name
+  shows its docstring (a command such as `box`, `to`, `keep!`) or the usage and doc of the box it names (`:osc-`,
+  `"osc~"`, `map`); ⌘/Ctrl+click on it opens its help (a function of clojure.core without a box: its page on
+  clojuredocs.org). The code editor's bundle gains `onName` for this. Going to the source of a function is left for
+  later.
+
 - **A tree that reaches a tree box is a ghost of it (#650).** A tree on a tree box's inlet (from a `fn`, an `mt` box, an
   engine, another tree) is shown with a dashed frame, sent on and heard as a ghost, and written only when it is kept:
   ✓ keep in the box's header, or `(keep! :bN)`, as one event whose why is what made it (a `fn`'s expression); ✕ or

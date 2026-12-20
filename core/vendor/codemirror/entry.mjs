@@ -16,6 +16,9 @@
 //                        pixels (⇧: one more decimal), as edits of the person; phase is "move" after each change
 //                        and "end" when it is let go, pos where the number is. ⌥+drag elsewhere still selects a
 //                        rectangle.
+//     onName({hover(name) → text or null, open(name) → true if handled})  names are links (#650): hovering a name
+//                        (a symbol, a keyword, a string: :osc-, box, "osc~") shows what hover gives for it (its
+//                        docstring, its usage); ⌘/Ctrl+click on it calls open (its help) instead of adding a cursor.
 //   editor: getValue() · setValue(text) (not an edit: no onChange, no undo step) · focus() · destroy()
 //           cursorLine() · lineCount() · completing() · newline() · cursorToEnd()
 //           foldLong(min, keep, skip) folds what is long in lines longer than min characters (keeping the first
@@ -27,7 +30,7 @@
 // completion come for every language. Formatting, linting or a language server can be added here later as
 // more CodeMirror extensions, without touching the page.
 
-import { EditorView, ViewPlugin, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection,
+import { EditorView, ViewPlugin, hoverTooltip, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection,
          dropCursor, rectangularSelection, crosshairCursor, highlightSpecialChars, placeholder as placeholderText } from "@codemirror/view";
 import { EditorState, Prec, Compartment, Transaction, StateField, StateEffect, RangeSetBuilder } from "@codemirror/state";
 import { Decoration } from "@codemirror/view";
@@ -251,9 +254,49 @@ function numberDragging(onNumber) {
   });
 }
 
+// ───────── names as links (#650) ─────────
+
+const isNameNode = (name) => name === "Symbol" || name === "Keyword" || name === "String" || name === "VarName";
+/** The name written at pos → {from, to, name} or null: a node of the syntax tree when the language has one (a symbol,
+    a keyword, a short string), else the word under it. */
+function nameAt(state, pos) {
+  for (const side of [1, -1]) {
+    const n = syntaxTree(state).resolveInner(pos, side);
+    if (n && isNameNode(n.name) && n.to - n.from < 80) return { from: n.from, to: n.to, name: state.sliceDoc(n.from, n.to) };
+  }
+  const w = state.wordAt(pos);
+  return w ? { from: w.from, to: w.to, name: state.sliceDoc(w.from, w.to) } : null;
+}
+
+function nameLinks(onName) {
+  return [
+    hoverTooltip((view, pos) => {
+      const n = nameAt(view.state, pos);
+      const text = n && onName.hover ? onName.hover(n.name) : null;
+      if (!text) return null;
+      return { pos: n.from, end: n.to, above: true, create: () => {
+        const dom = document.createElement("div");
+        dom.className = "cm-doc-tip";
+        dom.textContent = String(text);
+        return { dom };
+      } };
+    }, { hoverTime: 450 }),
+    EditorView.domEventHandlers({
+      mousedown(e, view) {
+        if (!(e.metaKey || e.ctrlKey) || e.button !== 0 || !onName.open) return false;
+        const pos = view.posAtCoords({ x: e.clientX, y: e.clientY });
+        const n = pos == null ? null : nameAt(view.state, pos);
+        if (!n || !onName.open(n.name)) return false;   // not a name it knows: ⌘+click adds a cursor, as always
+        e.preventDefault();
+        return true;
+      },
+    }),
+  ];
+}
+
 // ───────── the editor ─────────
 
-export function createEditor({ parent, doc = "", language = "", words = [], onApply, onCancel, onChange, onLine, onUnfold, onNumber,
+export function createEditor({ parent, doc = "", language = "", words = [], onApply, onCancel, onChange, onLine, onUnfold, onNumber, onName,
                                gutter = true, keys = [], placeholder = "", readOnly = false } = {}) {
   const lang = new Compartment(), completion = new Compartment();
   let quiet = false;
@@ -270,6 +313,7 @@ export function createEditor({ parent, doc = "", language = "", words = [], onAp
       extensions: [
         own,
         onNumber && !readOnly ? [numberMarks, numberDragging(onNumber)] : [],
+        onName ? nameLinks(onName) : [],
         readOnly ? [EditorState.readOnly.of(true)] : [],
         gutter ? [folding, lineNumbers(), highlightActiveLineGutter(), foldGutter(), highlightActiveLine()] : [],
         marks,
