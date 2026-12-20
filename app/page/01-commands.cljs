@@ -1588,7 +1588,7 @@
                       old ids)
         ;; boxes that are not there yet (#172): {id {:text :x :y :wire [from outlet inlet] :why :group}}
         boxes (reduce (fn [m [id n]]
-                        (assoc m id (merge {:why why} (select-keys n [:text :x :y :wire :why :group]) {:new true})))
+                        (assoc m id (merge {:why why} (select-keys n [:text :x :y :wire :why :group :tail-of]) {:new true})))
                       boxes new)]
     (reset! ghost {:path path :boxes boxes})
     (ghost-forget! path (filter (fn [id] (contains? texts id)) ids))
@@ -1617,12 +1617,17 @@
 (defn keep-ghost!
   "Writes the ghosts of ids (every ghost with none) as one event of the history, as their own gestures would
    (text!, code, tree!), and takes them away. (keep! :b3) calls it for a box with a ghost. A new box (a futurible,
-   #172) is made with its wire, and the other futuribles of its group go."
+   #172) is made with its wire, and the other futuribles of its group go; its tail stays, a ghost still. A tail kept
+   brings its futurible with it."
   [& ids]
-  (let [[path taken] (ghost-take! ids)
+  (let [gs (:boxes @ghost)
+        ids (if (seq ids) (distinct (concat ids (keep (fn [id] (get-in gs [id :tail-of])) ids))) ids)
+        [path taken] (ghost-take! ids)
         groups (set (keep (fn [[_ g]] (:group g)) taken))
         _ (when (seq groups)
-            (ghost-take! (keep (fn [[id g]] (when (contains? groups (:group g)) id)) (:boxes @ghost))))]
+            (ghost-take! (keep (fn [[id g]] (when (and (contains? groups (:group g)) (not (contains? taken (:tail-of g)))) id))
+                               (:boxes @ghost))))
+        taken (sort-by (fn [[_ g]] (if (:tail-of g) 1 0)) taken)]
     (when (and (seq taken) (not= path (cmd-path)))
       (fail "Keep a ghost from the sub-patch it was made in."))
     (when (seq taken)
@@ -1640,7 +1645,7 @@
                (tree! id (let [d (:data g)] (if (and (map? d) (contains? d :tree)) (:tree d) d)))
                (dispatch! [:data id (:data g)])))))))
     (render-scene (current))
-    (vec (keys taken))))
+    (mapv first taken)))
 
 (def to-gap "How far below its source `to` puts a new box." 60)
 

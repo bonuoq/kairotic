@@ -965,7 +965,7 @@
                     action-box? (or ctl? (contains? action-classes kc))
                     cls (str "box" (when (comp/subpatch? b) " sub") (when (line-ref? b) (str " ref" (when (:pin b) " pinned") (when (ref-warning b) " warn"))) (when (or music-box? code-box?) " mus") (when code-box? " code")
                              (when action-box? (str " act " (if ctl? "ctl" kc)))
-                             (when (contains? chosen id) " sel") (when (ghost-of id) " ghost") (when (= id (first hover-in)) " drop")
+                             (when (contains? chosen id) " sel") (when-let [g (ghost-of id)] (str " ghost" (when (:tail-of g) " faint"))) (when (= id (first hover-in)) " drop")
                              (when (and (:present b) (not @pres-mode)) " presented") (when (panel-layout b) " panel"))
                     idn (esc (name id))
                     d (if (music? b) (shown-data id b) (canvas-data b))

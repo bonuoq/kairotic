@@ -350,8 +350,9 @@ de ayuda conectaron desde ese outlet de esa clase, la más probable primero, cad
 dice qué hace la caja, cuántas veces lo hizo el corpus («tras el outlet 0 de osc~: 11 de 14 veces») y qué implica
 («una señal: para oírla, sigue hasta dac~»). Cada una tiene también su **cola**: la caja que vino detrás más veces.
 `(offer-futures! :b3 0)` las muestra como **fantasmas**: cajas nuevas debajo, cada una con su cable desde ese
-outlet, que se ven pero no suenan y no están en la historia. ✓ keep en una (o `(keep! :bN)`) la escribe con su
-cable, en un evento, y las demás se van; ✕ o `(discard!)` las olvida. Las cuentas vienen del Estudio 84 (discusión
+outlet, que se ven pero no suenan y no están en la historia; debajo de cada una, más tenue, su cola. ✓ keep en una
+(o `(keep! :bN)`) la escribe con su cable, en un evento, y las demás se van, dejando su cola como fantasma; fijar una
+cola fija también su caja. ✕ o `(discard!)` las olvida. Las cuentas vienen del Estudio 84 (discusión
 #172); medido allí, dejando fuera cada fuente, la caja buena sale la primera el 45 % de las veces y entre cinco el
 69 %.
 

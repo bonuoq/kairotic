@@ -27,17 +27,37 @@ export async function futures(page, check) {
     (await cljs(page, `(some (fn [id] (get-in (engine-patch) [:boxes id])) ${ids})`)) === "nil");
   check("... and nothing in the history", (await cljs(page, "(depth-of (norm (:pos @world)))")) === depth);
 
+  const tails = await cljs(page, `(vec (keep (fn [[id g]] (when (:tail-of g) id)) (:boxes (preview))))`);
+  check("... each with its tail, fainter, wired from it",
+    (await cljs(page, `(every? (fn [t] (let [h (get-in (preview) [:boxes t :tail-of])] (some (fn [[a _ b _]] (and (= a h) (= b t))) (:lines (current))))) ${tails})`)) === "true" &&
+    (await cljs(page, `(count ${tails})`)) !== "0" &&
+    await page.evaluate((id) => !!document.querySelector(`#scene .box.ghost.faint[data-box="${id}"]`), (await cljs(page, `(name (first ${tails}))`)).replace(/"/g, "")));
   const kept = await cljs(page, `(first ${ids})`);
   await cljs(page, `(keep! ${kept})`);
   check("keeping one writes it and its wire", (await cljs(page, `[(:text (get-in (current) [:boxes ${kept}])) (some (fn [l] (= l [${osc} 0 ${kept} 0])) (:lines (current)))]`)) === '["gain~ 0.2" true]',
     await cljs(page, `(get-in (current) [:boxes ${kept}])`));
   check("... as one event", Number(await cljs(page, "(depth-of (norm (:pos @world)))")) === Number(depth) + 1);
-  check("... and the other futuribles go", (await cljs(page, "(preview)")) === "nil");
+  const left = await cljs(page, "(vec (keys (:boxes (preview))))");
+  check("... the other futuribles go; its tail stays, a ghost still",
+    left !== "[]" && (await cljs(page, `(every? (fn [id] (= ${kept} (get-in (preview) [:boxes id :tail-of]))) ${left})`)) === "true", left);
+  const tail = await cljs(page, `(first ${left})`);
+  await cljs(page, `(keep! ${tail})`);
+  check("keeping the tail writes it, wired from the box kept",
+    (await cljs(page, `[(some? (get-in (current) [:boxes ${tail}])) (boolean (some (fn [[a _ b _]] (and (= a ${kept}) (= b ${tail}))) (:lines (current)))) (preview)]`)) === "[true true nil]");
+  check("... as one event more", Number(await cljs(page, "(depth-of (norm (:pos @world)))")) === Number(depth) + 2);
 
   const again = await cljs(page, `(offer-futures! ${kept} 0)`);
   await cljs(page, "(discard!)");
   check("(discard!) forgets them, writing nothing",
     (await cljs(page, `[(preview) (some (fn [id] (get-in (current) [:boxes id])) ${again})]`)) === "[nil nil]");
 
-  await cljs(page, `(delete ${osc} ${kept})`);
+  // a tail kept at once brings its futurible with it
+  const third = await cljs(page, `(offer-futures! ${osc} 0)`);
+  const t0 = await cljs(page, `(some (fn [[id g]] (when (= (first ${third}) (:tail-of g)) id)) (:boxes (preview)))`);
+  await cljs(page, `(keep! ${t0})`);
+  check("keeping a tail keeps its futurible too, in one event",
+    (await cljs(page, `[(some? (get-in (current) [:boxes (first ${third})])) (some? (get-in (current) [:boxes ${t0}])) (preview)]`)) === "[true true nil]" &&
+    Number(await cljs(page, "(depth-of (norm (:pos @world)))")) === Number(depth) + 3);
+
+  await cljs(page, `(delete ${osc} ${kept} ${tail} (first ${third}) ${t0})`);
 }

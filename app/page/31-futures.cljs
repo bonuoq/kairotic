@@ -6,9 +6,10 @@
 (require '[kairotic.futures :as fut] '[kairotic.futurestable :as ft])
 
 ;; What may follow an outlet (kairotic.futures): (futures :b3 0) lists them, each with its why; (offer-futures! :b3 0)
-;; shows them as ghosts — new boxes under the box, each wired from that outlet, written only when one is kept (its ✓,
-;; or (keep! :bN)), which takes the others away; (discard!) forgets them. ⌥+drag from an outlet asks for them
-;; (05-gestures.cljs).
+;; shows them as ghosts — new boxes under the box, each wired from that outlet, with its tail fainter below it (the
+;; box that came after it most often) — written only when one is kept (its ✓, or (keep! :bN)), which takes the others
+;; away and leaves its tail, a ghost still; keeping a tail keeps its futurible too. (discard!) forgets them.
+;; ⌥+drag from an outlet asks for them (05-gestures.cljs).
 
 (def futures-gap "How far below its box the futuribles of an outlet are placed, and how far apart." [80 130])
 
@@ -24,7 +25,8 @@
 
 (defn offer-futures!
   "(offer-futures! :b3 0): the futuribles of outlet 0 of :b3 as ghosts, under it, each wired from it; keeping one
-   (its ✓, (keep! :bN)) writes it with its wire as one event and takes the others away. Returns their ids."
+   (its ✓, (keep! :bN)) writes it with its wire as one event and takes the others away. Each has its tail, fainter
+   below it: kept, it brings its futurible with it. Returns the ids of the futuribles (not of the tails)."
   ([id o] (offer-futures! id o 5))
   ([id o k]
    (let [b (need-box id)
@@ -40,6 +42,16 @@
          new (into {} (map (fn [nid f x]
                              [nid {:text (:text f) :x (js/Math.round x) :y (+ (:y b) dy)
                                    :wire [id o (:inlet f)] :group [id o] :why (get-in f [:why :line])}])
-                           ids fs xs))]
+                           ids fs xs))
+         ;; each with its tail, fainter, below it: the box that came after it most often (written only if kept)
+         tails (keep-indexed (fn [i f] (when-let [t (:tail f)] [(nth ids i) f t])) fs)
+         n1 (+ n0 (count ids))
+         new (into new (map-indexed
+                        (fn [j [hid f t]]
+                          [(keyword (str "b" (+ n1 j)))
+                           {:text (fut/text-of ft/table (:class t)) :x (get-in new [hid :x]) :y (+ (:y b) dy dy)
+                            :wire [hid (:outlet t) (:inlet t)] :group [id o] :tail-of hid
+                            :why (str (:class t) " · then, after " (:class f) ": " (:n t) " of " (:of t) " times")}])
+                        tails))]
      (when (seq new) (preview! {:new new :why "a futurible"}))
      ids)))

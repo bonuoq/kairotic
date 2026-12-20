@@ -474,7 +474,7 @@
 ;; written as one event when it is kept (letting go of the drag, (keep! :bN), the message :keep), or forgotten
 ;; ((discard! :bN)). Commands in 01-commands.cljs: preview!, keep!, discard!, preview.
 (defonce ghost (atom nil))   ; {:path [ids of the sub-patch] :boxes {box {:text "osc~ 230" :source "(fn …)" :data … :why "…"}}}
-                             ; a new box (#172): {:new true :text :x :y :wire [from outlet inlet] :group …}
+                             ; a new box (#172): {:new true :text :x :y :wire [from outlet inlet] :group … :tail-of id}
 (defonce preview-cache (atom [nil nil nil]))
 
 (defn drop-ghost!
@@ -494,6 +494,8 @@
       (if (and (identical? a p) (identical? b @ghost))
         v
         (let [at (vec (mapcat (fn [i] [:boxes i :data]) path))
+              ;; a tail after its futurible: the box it is wired from comes first
+              ordered (sort-by (fn [[_ g]] (if (:tail-of g) 1 0)) boxes)
               v (reduce (fn [q [id g]]
                           (let [ks (into at [:boxes id])]
                             (cond
@@ -508,7 +510,7 @@
                                                         (contains? g :data) (assoc :data (:data g))
                                                         (contains? g :source) (assoc-in [:data :source] (:source g)))))
                               :else q)))
-                        p boxes)]
+                        p ordered)]
           (reset! preview-cache [p @ghost v])
           v)))
     p))
