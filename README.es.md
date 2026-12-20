@@ -18,7 +18,10 @@ Kairotic parte de una tradición conocida, la de OpenMusic y el live coding func
 patch es un dato que se puede transformar y una obra es código vivo. Lo que propone es otra idea del tiempo: el del
 proceso creativo. La historia de una obra no es una lista de cambios que se deshacen, sino un árbol que se bifurca y
 en el que se compone. Cada decisión deja abiertos los caminos que no se tomaron, y la herramienta enseña en fantasma
-los futuros posibles para que el músico los escuche, los compare y elija mientras toca. Hacia ahí vamos: un entorno
+los futuros posibles para que el músico los escuche, los compare y elija mientras toca. Una obra puede tener varias líneas, cada una un patch con nombre y con
+su propia historia. Una línea se usa dentro de otra como una abstracción, siguiendo su punto más reciente o fijada en
+uno anterior, y una timeline hace sonar cada línea desde el punto de su historia que se elija: la historia de la obra
+se convierte en material para componer en el tiempo. Hacia ahí vamos: un entorno
 donde componer, improvisar e interpretar sean formas de recorrer y hacer crecer ese árbol, y donde las alternativas
 forman parte de la obra tanto como el resultado.
 
