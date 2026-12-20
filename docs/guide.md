@@ -682,8 +682,14 @@ up where you are in the history and the REPL's last answer, and a dot on REPL sa
 there. Writing in λ from elsewhere (a command of the Help, the field of a new box) opens the REPL; Esc in λ gives
 the keys back to the patch. Present and Perform fold it while they last. This browser remembers how you left it.
 From the REPL: `(dock :history)`, `(dock :repl)`, `(dock false)`, `(dock true)`, `(dock 320)`, `(dock :auto)`.
-The REPL's cheat sheet is in the Help, under **REPL**: a click on a command writes it in λ. (On a narrow screen
-the page still scrolls, for now.)
+The REPL's cheat sheet is in the Help, under **REPL**: a click on a command writes it in λ. 
+
+**On a phone** (or any screen up to 860 px wide) the patch takes the screen, and one bottom sheet gathers the tabs
+of the panel and of the dock: **Code · Help · History · REPL**, and under **⋯** Components, Room and Claude. Drag its
+bar to one of three heights: folded, half, or almost the whole screen. The patch's header keeps ▶ and ■, and puts
+Present, Perform, Learn and Annotate under its own **⋯**. The inspector opens as a sheet from the bottom, the code
+window takes the whole screen, and the app keeps λ and the code above the keyboard. A shared release or
+presentation (`?present`) looks as before.
 
 - **Code** — the **Work** as code (`box`, `connect`, …, or as data), editable: Ctrl/⌘+Enter applies them (only what
   they change, as one event), ⇧+Enter evaluates the form at the cursor alone. The lines that follow each other

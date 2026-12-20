@@ -173,4 +173,41 @@ export async function layout(page, check) {
   await cljs(page, '(select-tab! "code")');
   await cljs(page, "(dock :auto)");
   await cljs(page, "(dock :history)");
+
+  // ── a phone (≤ 860 px): the patch takes the screen, one bottom sheet gathers the tabs ──
+  const wide = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 780 });
+  await settled(page);
+  check("on a phone the page does not scroll either", await fits(),
+        String(await page.evaluate(() => [document.documentElement.scrollHeight, innerHeight])));
+  check("... the panel on the right is in the bottom sheet", await page.evaluate(() => document.getElementById("side-pane").parentNode.id === "dock"));
+  await page.click("#dock-code");
+  await settled(page);
+  check("... its Code tab shows the code there", !(await hiddenEl(page, "#side-pane")) && !(await hiddenEl(page, "#panel-code"))
+        && (await hiddenEl(page, "#hist-pane")));
+  await cljs(page, "(dock :history)");
+  await cljs(page, '(select-tab! "help")');
+  await settled(page);
+  check("... a tab asked for (Help) opens the sheet on it", (await page.getAttribute("#dock-help", "aria-selected")) === "true"
+        && !(await hiddenEl(page, "#panel-help")));
+  const drag = async (toY) => {
+    const r = await page.evaluate(() => { const b = document.getElementById("dock-bar").getBoundingClientRect(); return [b.x + b.width / 2, b.y + 6]; });
+    await page.mouse.move(r[0], r[1]); await page.mouse.down();
+    await page.mouse.move(r[0], (r[1] + toY) / 2, { steps: 4 }); await page.mouse.move(r[0], toY, { steps: 4 }); await page.mouse.up();
+    await settled(page);
+  };
+  await drag(90);
+  check("... dragged up, it takes almost the whole screen", await page.evaluate(() => document.getElementById("dock").classList.contains("full")));
+  await drag(760);
+  check("... dragged down, it folds, and the patch has the screen", await page.evaluate(() => document.getElementById("dock").classList.contains("folded")));
+  await page.click("#transport-more");
+  check("... what the patch's header uses less is under its ⋯", !(await hiddenEl(page, "#pres-toggle")));
+  await page.click("#transport-more");
+  await page.setViewportSize(wide);
+  await settled(page);
+  check("back to a wide screen, the panel is beside the patch again", await page.evaluate(() => document.getElementById("side-pane").parentNode.classList.contains("work"))
+        && !(await hiddenEl(page, "#side-pane")));
+  await cljs(page, '(select-tab! "code")');
+  await cljs(page, "(dock :auto)");
+  await cljs(page, "(dock :history)");
 }
