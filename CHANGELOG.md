@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A ramp dragged with ⌥ goes on (#650).** While a number of a ramp, metro or counter was dragged, the next sending
+  of the trees forgot it a moment after each step, so a ramp stopped again. A ghost now keeps it as `text!` does.
 - **Fixed: what a page that was busy for a moment lost (#125).** The browser tests failed now and then on a loaded
   machine, each time a different one; three of the causes were in the app. The engine counted every message it found
   due at once as one instant, so after a pause of the page a box that receives many (a `realize~` listening to a
