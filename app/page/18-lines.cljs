@@ -447,7 +447,7 @@
 
 (defn takes-box?
   "Does a new line of class k take what box b held (its content and history)? When b was of class k, or of a class
-   the line takes in (:takes of its :line: dsp~ @ takes a faust~), and did not use a line already."
+   the line takes in (:takes of its :line: lab~ @ takes a faust~), and did not use a line already."
   [k b]
   (boolean (and b (not (line-ref? b))
                 (let [bk (klass (:text b))] (or (= k bk) (contains? (:takes (:line (comp/lookup k))) bk))))))
@@ -573,12 +573,12 @@
 
 (defn auto-ref-text
   "The text a box written as t takes: a bare `patch` becomes `patch @pN`, an embedded patch with a line of its own;
-   a bare `dsp~` becomes `dsp~ @dspN`."
+   a bare `lab~` becomes `lab~ @labN`."
   [t]
   (let [t' (str/trim (str t))]
     (cond (not (lines-change?)) t
           (= "patch" t') (str "patch @" (free-ref "p"))
-          (= "dsp~" t') (str "dsp~ @" (free-ref "dsp"))
+          (= "lab~" t') (str "lab~ @" (free-ref "lab"))
           :else t)))
 
 (defn line-events

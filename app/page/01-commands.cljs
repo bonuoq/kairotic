@@ -1403,9 +1403,9 @@
                                     (map (fn [l] (if (str/blank? l) l (str "  " l))) (str/split-lines (patch->code d)))
                                     [")"]))}})
 
-(defn dsp-template
-  "How the line of a `dsp~ @name` box begins (#117, #650): the inlet and outlet boxes that are its ports. A faust~ box
-   rewritten as dsp~ @name goes inside it (the line holds it as :b1, with its code and history), and the ports are
+(defn lab-template
+  "How the line of a `lab~ @name` box begins (#117, #650): the inlet and outlet boxes that are its ports. A faust~ box
+   rewritten as lab~ @name goes inside it (the line holds it as :b1, with its code and history), and the ports are
    made from its code: an inlet~ for each audio input, then an inlet for messages (parameters, Hz; and the voice ids
    of a polyphonic one) and an outlet~ for each output, wired to it. Any other box, or a new one, begins with an
    inlet~, an inlet and an outlet~, the inlet~ wired to the outlet~ (the sound goes through). Afterwards they are
@@ -1423,10 +1423,10 @@
     {:boxes (cond-> (into {} (map (fn [[k bx]] [k bx]) all)) fst? (assoc :b1 {:text "faust~" :x 40 :y 90}))
      :lines (if fst? (vec (keep peek all)) [[:b2 0 :b4 0]])}))
 
-(comp/define! "dsp~"
-  {:doc "A signal-processing sub-patch with a line of its own, written dsp~ @name (#117, #650): a piece of sound worked on and refined apart from the work, as a tree is a piece of musical data. Inside go faust~, osc~, gendy~, ring~, analysers, controls and other dsp~ @; its inlet~, inlet and outlet~ boxes are its ports, and outside it shows only what is presented inside. A click on its @name enters it. A new one begins with an inlet~, an inlet for messages and an outlet~; a faust~ box rewritten as dsp~ @name goes inside it, with its code and history, between ports made from its code."
-   :usage "dsp~ @name"
-   :line {:template dsp-template :takes #{"faust~"} :holds :b1}})
+(comp/define! "lab~"
+  {:doc "A signal-processing sub-patch with a line of its own, written lab~ @name (#117, #650): a piece of sound worked on and refined apart from the work, as a tree is a piece of musical data. Inside go faust~, osc~, gendy~, ring~, analysers, controls and other lab~ @; its inlet~, inlet and outlet~ boxes are its ports, and outside it shows only what is presented inside. A click on its @name enters it. A new one begins with an inlet~, an inlet for messages and an outlet~; a faust~ box rewritten as lab~ @name goes inside it, with its code and history, between ports made from its code."
+   :usage "lab~ @name"
+   :line {:template lab-template :takes #{"faust~"} :holds :b1}})
 
 
 (defn need-patch-box [id]

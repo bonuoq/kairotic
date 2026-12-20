@@ -216,7 +216,7 @@ cutoff = hslider(\"cutoff\", 2400, 200, 8000, 1);
 process = os.sawtooth(freq) * en.adsr(0.01, 0.15, 0.6, 0.4, gate) * 0.25 : fi.lowpass(2, cutoff);")
 
 (comp/define! "faust~"
-  {:doc "Faust code box: compiled in the page and played as an AudioWorklet. Its audio ports are those of process; the left inlet also accepts parameters ([:freq 440], a list of Hz with gate). With declare options \"[nvoices:8]\" it is polyphonic: Hz on the left and voice ids on the right, as synth~ (a keyboard, a reader, mt play), and an effect = …; for all of them. A faust~ box rewritten as dsp~ @name goes into that line, with its code and its history."
+  {:doc "Faust code box: compiled in the page and played as an AudioWorklet. Its audio ports are those of process; the left inlet also accepts parameters ([:freq 440], a list of Hz with gate). With declare options \"[nvoices:8]\" it is polyphonic: Hz on the left and voice ids on the right, as synth~ (a keyboard, a reader, mt play), and an effect = …; for all of them. A faust~ box rewritten as lab~ @name goes into that line, with its code and its history."
    :usage "faust~"
    :display :code :language "faust" :model code/model :template template
    :dynamic-io true
