@@ -214,11 +214,11 @@ export async function views(page, check) {
   check("a text that cannot be read is refused, saying why", /ERR/.test(bad) && /t1/.test(bad), bad);
   check("... and the buffer is untouched", (await cljs(page, `(count (:strokes (box-data ${f})))`)) === "2");
 
-  // the freqt drawn as a score, and back
-  await cljs(page, `(view ${f} :score)`);
-  check("a freqt can be shown as a score", (await cljs(page, `(display-of (get-in (current) [:boxes ${f}]))`)) === ":score");
+  // a freqt is only a canvas of strokes (#650): no score view, two outlets
+  check("a freqt is only a canvas: (view :bN :score) is refused", /ERR/.test(await cljs(page, `(view ${f} :score)`)) && (await cljs(page, `(display-of (get-in (current) [:boxes ${f}]))`)) === ":canvas");
+  check("... and it has no edits outlet", (await cljs(page, `(io (get-in (current) [:boxes ${f}]))`)) === "[1 2]");
   // ── its quantization (issue #86): options kept in the buffer, another division for a beat ──
-  check("(quantize :bN) gives the measured tree its score shows", (await cljs(page, `(mt/measured? (quantize ${f}))`)) === "true");
+  check("(quantize :bN) gives its strokes as a measured tree", (await cljs(page, `(mt/measured? (quantize ${f}))`)) === "true");
   await cljs(page, `(quant ${f} {:meter "3/4"})`);
   check("(quant :bN opts) keeps the options in the buffer", (await cljs(page, `(:quant (box-data ${f}))`)) === '{:meter "3/4"}');
   check("... the score follows them", (await cljs(page, `(:meter (mt/attrs (first (filter (fn [x] (and (vector? x) (= :measure (first x)))) (tree-seq vector? seq (quantize ${f}))))))`)) === "[3 4]");
@@ -255,8 +255,6 @@ export async function views(page, check) {
   check("(enharmonic! :bN t midi) writes a note of the score another way", nm === '"db4"', nm);
   check("... and the score's tree has that name", (await cljs(page, `(first (mt/pitches (quantize ${f})))`)) === '"db4"');
   await cljs(page, `(quant ${f} nil)`);
-  await cljs(page, `(view ${f} :next)`);
-  check("(view :bN :next) goes to the next view", (await cljs(page, `(display-of (get-in (current) [:boxes ${f}]))`)) === ":canvas");
 
   // { } on a freqt opens its buffer; an edit that cannot be read stays in the window, not applied
   const fb = await chipCentre(page, fid, "code");
@@ -289,7 +287,7 @@ export async function views(page, check) {
   const drawn = await until(page, `(count (:pieces (get @score-cache ${sb})))`, (n) => n === "3");
   check("... engraved", drawn === "3", drawn);
   check("it has no outlet: its notes are changed in the tree, not in it",
-        (await cljs(page, `[(io (get-in (current) [:boxes ${sb}])) (edits-outlet (get-in (current) [:boxes ${sb}]))]`)) === "[[1 0] nil]");
+        (await cljs(page, `(io (get-in (current) [:boxes ${sb}]))`)) === "[1 0]");
   check("a score has its own lens", (await cljs(page, `(lens ${sb} :closed)`)).includes(":closed"));
   await cljs(page, `(delete ${tb} ${f} ${sb})`);
 

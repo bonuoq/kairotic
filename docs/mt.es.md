@@ -4,7 +4,7 @@
 
 La música en Kairotic se puede escribir como **datos**: un árbol en EDN, al estilo
 *hiccup* `[:etiqueta {atributos} & hijos]`. Es el idioma común de la notación, la composición y la CAC:
-cajas y componentes reciben árboles y devuelven árboles, y una caja `tree` muestra uno como partitura (un `freqt` o un `canvas`
+cajas y componentes reciben árboles y devuelven árboles, y una caja `tree` muestra uno como su continuum, una caja `score` lo graba (un `freqt` o un `canvas`
 pueden mostrarlo también, sobre sus trazos). La idea viene del *llll* de [bach](https://www.bachproject.net) para Max: listas que se
 anidan libremente. La diferencia es que aquí los atributos tienen nombre, así que cualquier dato extra
 (los *slots* de bach) es una clave más.
@@ -182,7 +182,7 @@ Un compás que no cuadra es un aviso (⚠ en la REPL y en la caja), no un error,
 | `freqt` · `canvas` | un árbol en su entrada **se muestra en vivo** sobre su buffer; `(keep! :bN)` lo escribe en el buffer como un evento de la historia |
 | `tree` | un árbol en su entrada es **un fantasma** de ella (un marco discontinuo), que se envía y se oye; ✓ keep en su cabecera, o `(keep! :bN)`, lo escribe como un evento de la historia, con lo que lo hizo como su porqué; ✕ o `(discard! :bN)` lo olvida |
 
-Una partitura (una caja `score`, o un freqt mostrado como partitura) muestra un árbol escrito en `:measure` como notación medida (grupos irregulares, acordes,
+Una partitura (una caja `score`) muestra un árbol escrito en `:measure` como notación medida (grupos irregulares, acordes,
 silencios, dinámicas, articulaciones, textos, cambios de compás). Sin compases, y para los trazos de un `freqt`,
 los muestra **cuantizados** en compases (más abajo).
 
@@ -229,7 +229,7 @@ un evento de la historia cada uno, que se fusiona entre ramas como cualquier edi
 ```
 
 **Dónde empieza el compás.** El pulso se encuentra más a menudo que el compás: todo el ritmo puede salir desplazado un
-pulso o dos, una anacrusa mal leída. **⌥⌘+clic en una nota** de la partitura (alt+ctrl+clic) dice que empieza un
+pulso o dos, una anacrusa mal leída. `(downbeat! :bN t)` dice que la nota en t empieza un
 compás: su tiempo tal como se tocó se guarda como `:downbeat` en `:quant`, un evento de la historia. Con pulsos
 seguidos, se buscan de nuevo con esa nota en una parte fuerte (un mapa guardado también se busca de nuevo); en pulsos
 ya, los compases se mueven para que empiece uno en ella, y lo que va antes es una anacrusa.
@@ -252,7 +252,7 @@ dibujo en Hz continuos): `(to-tree! :bN)` convierte su dibujo en un árbol cuand
 
 ## Cuantización: el tiempo libre como notación medida
 
-Un `freqt` mostrado como partitura se cuantiza: sus trazos pasan a ser un árbol de compases, grupos
+Los trazos de un `freqt` leídos como partitura se cuantizan (`(quantize :bN)`, o una caja `quantize` hacia una caja tree, con una `score` conectada desde ella): pasan a ser un árbol de compases, grupos
 irregulares, ligaduras y notas de adorno (issue [#86](https://github.com/bonuoq/kairotic/issues/86); a partir
 de bach.quantize, FOMUS y Nauert).
 
@@ -307,16 +307,16 @@ notes: …"}]}` — el preludio en do mayor de Bach se dice en un 16 % de los bi
 98 %. `(quant :b1 {:describe true})` lo guarda para un freqt; `(motif/annotate tree)` describe
 cualquier árbol, y `api/motif-annotate` hace lo mismo para un componente.
 
-**Elegir otra división.** El cuantizador adivina; cuando se equivoca, **alt+clic en una nota** de la partitura:
-su parte toma la siguiente manera de dividirla (primero la del cuantizador, luego las demás, de más barata a más
+**Elegir otra división.** El cuantizador adivina; cuando se equivoca, `(division! :bN t)` da
+a la parte en t la siguiente manera de dividirla (primero la del cuantizador, luego las demás, de más barata a más
 cara: otra división, la parte en mitades, la parte junto con la siguiente). Cada elección se guarda en el buffer,
 con las opciones, como un evento de la historia:
 
 ```clojure
-(quant :b1 {:meter "6/8" :divs [1 2 3 4 6]})     ; cómo se cuantiza la partitura de este freqt (en su buffer)
+(quant :b1 {:meter "6/8" :divs [1 2 3 4 6]})     ; cómo se cuantiza este freqt (en su buffer)
 (quant :b1)                                      ; → {:meter "6/8" …}
 (divisions :b1 2.5)                              ; las maneras de dividir la parte en 2.5, la actual primero
-(division! :b1 2.5)                              ; la siguiente (lo que hace el alt+clic) → en :fix
+(division! :b1 2.5)                              ; la siguiente → en :fix
 (division! :b1 2.5 [:merge 3])                   ; esta: n, [n1 n2] (en mitades) o [:merge n]
 (division! :b1 2.5 nil)                          ; que vuelva a elegir el cuantizador
 (quant :b1 nil)                                  ; las opciones por defecto
@@ -376,9 +376,9 @@ un nombre son aritmética.
   con bemoles, sin segunda aumentada donde vale una tercera menor) y apiladas bien en cada acorde (la♭ do mi♭, no
   sol♯ do re♯), sobre toda la línea a la vez (un Viterbi en la línea de quintas). `(mt/spell árbol)` escribe esos
   nombres en el árbol. Sin `:key` la partitura no lleva armadura, solo esos nombres.
-- **Otro nombre a mano**: con una nota seleccionada en la partitura de un árbol, `#` recorre sus grafías (c#4 → db4 →
-  b##3); en la partitura de un freqt, **mayúsculas+alt+clic** en una nota (`(enharmonic! :bN parte midi [nombre])`),
-  guardado en su `:quant` como `:spell {[parte midi] nombre}`. `(quant :bN {:key "eb"})` da tonalidad a la partitura
+- **Otro nombre a mano**: con una nota seleccionada en el continuum de un árbol, `#` recorre sus grafías (c#4 → db4 →
+  b##3); en un freqt, `(enharmonic! :bN parte midi [nombre])`,
+  guardado en su `:quant` como `:spell {[parte midi] nombre}`. `(quant :bN {:key "eb"})` da tonalidad a la lectura
   de un freqt.
 - Los cuartos de tono llevan alteraciones de cuarto de tono; para afinaciones por razones, HEJI (más adelante) se
   apoyará en estos mismos nombres.
@@ -417,10 +417,10 @@ Las funciones están en `mt/`: `mt/transpose`, `mt/invert`, `mt/retrograde`, `mt
 - `(tree! :b2 [:voice …])` escribe un árbol en una caja tree;
 - `(as-tree :bN)` lee como árbol una caja tree, el árbol que muestra un freqt, o los trazos de un freqt;
 - `(quantize :bN [opciones])` da los trazos de un freqt (o un árbol sin compases) cuantizados en compases;
-- `(quant :bN opciones)`, `(divisions :bN t)`, `(division! :bN t [elección])`: cómo se cuantiza la partitura de un freqt, guardado en su buffer;
+- `(quant :bN opciones)`, `(divisions :bN t)`, `(division! :bN t [elección])`: cómo se cuantiza un freqt, guardado en su buffer;
 - `(quantize! :bN [opciones])`, `(unquantize! :bN)`, `(to-tree! :bN)`: el tiempo libre de una caja tree en compases y de vuelta, los trazos de un freqt como árbol;
 - `(mei :bN)`, `(export-mei! :bN)`, `(import-mei!)`, `(import-mei! :bN)`: una caja tree como MEI (con dónde sonaron de verdad sus notas, `@tstamp.real`/`@dur.real`, y lo que MEI no tiene dónde poner en `<extMeta type="kairotic">`), y un archivo .mei o MusicXML como caja tree (también soltándolo sobre el patch); leído de vuelta, un MEI escrito aquí es el mismo árbol;
-- `(enharmonic! :bN parte midi [nombre])`: otro nombre para una nota de la partitura de un freqt; `mt/spell`, `mt/transpose "M3"`, y `kairotic.spell` (`sp/parse`, `sp/interval`, `sp/parse-key`, `sp/estimate-key`…);
+- `(enharmonic! :bN parte midi [nombre])`: otro nombre para una nota de la lectura cuantizada de un freqt; `mt/spell`, `mt/transpose "M3"`, y `kairotic.spell` (`sp/parse`, `sp/interval`, `sp/parse-key`, `sp/estimate-key`…);
 - `(keep! :bN)` y `(unlive! :bN)`;
 - `(recipe :bN)` y `(remake! :bN)` (abajo).
 
@@ -440,8 +440,8 @@ El buffer son datos sin más, pero **junto a él la caja guarda la receta que lo
 ;;  :from  :b3}                                       la caja de la que vino
 ```
 
-- Mientras el buffer no cambie, un freqt **mostrado como partitura** sigue mostrando el árbol en notación medida (compases,
-  grupos irregulares, dinámicas), no una aproximación de sus trazos, y `(as-tree :bN)` da el árbol mismo.
+- Mientras el buffer no cambie, `(as-tree :bN)` da el árbol mismo (compases, grupos irregulares, dinámicas), no una
+  aproximación de sus trazos.
 - En cuanto el buffer cambia (un trazo dibujado, un mensaje en su entrada), la receta se conserva pero
   marcada `:stale`: dice de dónde vino el buffer, ya no lo que es. La cabecera dice *changed since kept*.
 - `(remake! :bN)` vuelve a escribir en el buffer el árbol de la receta (un evento), sin los cambios.

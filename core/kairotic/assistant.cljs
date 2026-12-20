@@ -371,7 +371,6 @@ strings, keywords, vectors, maps) — no let, def, fn, str, arithmetic or any ot
   (connect :b1 0 :b2 0)              ; from :b1 outlet 0 to :b2 inlet 0 (numbered from 0, left to right)
   (code :b3 \"…source…\")             ; the source of a code box (faust~, script, component, tree)
   (present :b4 20 20)                ; puts a box on the presentation (the performer's panel), at x y
-  (view :b5 :score)                  ; shows a freqt as a score (it is a :canvas at first), same data
   (tree! :b5 [:voice \"c4/1 e4 g4/2\"]) ; the musical tree of a tree box
   (stroke :b6 [[0 220] [1 440]]) (axis :b6 :x 0 4)  ; drawings of canvas/freqt boxes
 
@@ -398,8 +397,7 @@ Rules:
   sends Hz and voice ids at the tree's tempo once ▶ is on; see class_help). To SHOW one as notation,
   wire it into a `score` box (a camera: it engraves the tree it gets, holds nothing, has no outlet), or a `roll`
   box for a piano roll; a tree box shows its own tree as a continuum, where it is edited: tree → mt → tree → score.
-  (A `freqt` with `(view :bN :score)` can preview one too, but trees go to tree boxes; a freqt is for strokes with
-  no musical form yet.) A freqt's own strokes shown as a score are
+  (A freqt is for strokes with no musical form yet.) A freqt's own strokes read as a score are
   quantized into measures in the meter of its bar grid (`(grid-x :bN 0.5 [1.5 1.5])` → 6/8); `(quantize
   :bN {:meter \"3/4\"})` gives that measured tree. As a box: `quantize` (the freqt's outlet 1 on its right
   inlet, or a free tree on the left) keeps options sent as messages ([:meter \"3/4\"], [:divs [1 2 3 4]],

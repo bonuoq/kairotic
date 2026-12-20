@@ -243,11 +243,6 @@
   ([d] (cv/geom (or d cv/empty) hdr))
   ([d id b] (cv/geom (or d cv/empty) hdr (box-size id b))))
 
-(defn edits-outlet
-  "The outlet the edits made on a box's score leave by: a freqt's third; nil for the others (a score box only shows
-   its tree: its notes are changed in the tree, #650)."
-  [b] (case (box-class (:text b)) "freqt" 2 nil))
-
 ;; a tree box shown as a score (discussion #30): its own tree, expanded, remembering where each note is
 ;; written, so its notes edit it directly
 (defn own-tree [id b]
@@ -985,7 +980,6 @@
                  (if (and (get-in p [:boxes a]) (get-in p [:boxes b]))
                    (let [[x1 y1] (out-xy p a o) [x2 y2] (in-xy p b i)
                          s (str (if (= sel [:line l]) " sel" "")
-                                (when (= o (edits-outlet (get-in p [:boxes a]))) " edits")
                                 (when (and (not @pres-mode) ((:probed? @probe-hooks) l)) " probed"))
                          buf (and (= i 1) (let [k (klass (get-in p [:boxes a :text]))] (or (music-classes k) (= "sample" k) (= "tree" k))))]
                      (let [d (wire-d x1 y1 x2 y2)]

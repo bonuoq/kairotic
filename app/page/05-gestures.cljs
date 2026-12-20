@@ -443,19 +443,10 @@
                     nil)]
         (when (seq edits)
           (let [ops (into pre edits)]
-            (if (= score from)
-              ;; a tree box shown as a score (discussion #30): its notes edit its own tree, directly
-              (do (swap! ui assoc :tsel (assoc ts :src {:src (if (#{"Delete" "Backspace"} k) dur-path target)} :id nil))
-                  (gesture! (str "(tree-edit! " from " " (str/join " " (map pr-str ops)) ")")))
-              ;; a score box: the edits leave it by its third outlet; connected back to the tree box, they
-              ;; change it, and the tree, changed, comes back to the score
-              (let [eo (edits-outlet (get-in (current) [:boxes score]))]
-                (when-not eo
-                  (fail (str score " only shows " from ": its notes are changed in " from " itself")))
-                (when-not (some (fn [[a o]] (and (= a score) (= o eo))) (:lines (current)))
-                  (fail (str "To edit " from " from this score, connect its edits outlet to " from)))
-                (swap! ui assoc :tsel (assoc ts :src {:src (if (#{"Delete" "Backspace"} k) dur-path target)} :id nil))
-                (eng/emit! engine-patch (fid score) eo [:edit ops])))
+            ;; a tree's continuum: its notes edit its own tree, directly; a camera (score, roll) only shows it (#650)
+            (when-not (= score from) (fail (str score " only shows " from ": its notes are changed in " from " itself")))
+            (swap! ui assoc :tsel (assoc ts :src {:src (if (#{"Delete" "Backspace"} k) dur-path target)} :id nil))
+            (gesture! (str "(tree-edit! " from " " (str/join " " (map pr-str ops)) ")"))
             (render-scene (current))))))))
 
 (defn score-click!
@@ -1384,16 +1375,7 @@
           (let [[x y] (pt e)]
             (js/setTimeout (fn [] (open-editor! {:x x :y y :from [(:from wire) (:out wire)]})) 0)))
         (when to
-          (gesture! (str "(connect " (:from wire) " " (:out wire) " " to " " in ")"))
-          ;; a tree into a score (or a freqt shown as one): the edits made on the score come back to the tree (a
-          ;; dashed line)
-          (let [p (current) from (:from wire) eo (edits-outlet (get-in p [:boxes to]))]
-            (when (and eo (= "tree" (box-class (get-in p [:boxes from :text])))
-                       (= :score (display-of (get-in p [:boxes to])))
-                       (zero? in)
-                       (not (some (fn [[a o b]] (and (= a to) (= o eo) (= b from))) (:lines p))))
-              (gesture! (str "(connect " to " " eo " " from " 0)"))
-              (repl-print! "out" (esc (str "; and back: the edits made on " to " go to " from " (the dashed line)"))))))))))
+          (gesture! (str "(connect " (:from wire) " " (:out wire) " " to " " in ")")))))))
 
 (.addEventListener svg "pointerup" end-gesture!)
 (.addEventListener svg "pointerleave" (fn [_] (when (:hover-out @ui) (hover-out! -1e6 -1e6)) (when (:hover-hit @ui) (swap! ui assoc :hover-hit nil) (render-overlay!)) (when (or (:adraw @ui) (:drag @ui) (:wire @ui) (:ldrag @ui) (:numdrag @ui) (:paramdrag @ui) (:ctldrag @ui) (:marquee @ui) (:resize @ui)) (end-gesture! nil))))

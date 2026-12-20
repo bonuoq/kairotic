@@ -1271,7 +1271,10 @@
                           (concat ["" ";; presentation"]
                                   (for [id pr :let [[x y] (get-in p [:boxes id :present])]]
                                     (str "(present " id " " x " " y ")")))))
-                      (let [vw (filter (fn [id] (:view (get-in p [:boxes id]))) ids)]
+                      ;; (a view its class no longer has, from an older work, is not written: #650)
+                      (let [vw (filter (fn [id] (let [b (get-in p [:boxes id]) vs (comp/views-of b) v (comp/view-name b (:view b))]
+                                                  (and (:view b) (some #{v} vs) (not= v (first vs)))))
+                                       ids)]
                         (when (seq vw)
                           (concat ["" ";; views"]
                                   (for [id vw] (str "(view " id " " (pr-str (get-in p [:boxes id :view])) ")")))))

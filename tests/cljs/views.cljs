@@ -21,20 +21,20 @@
   (fn []
     ;; the views of a class, and the one a box shows
     (t/eq "a tree is shown only as its continuum (#217, #650): score and roll are boxes, cameras on it" (comp/views-of {:text "tree"}) [:continuum])
-    (t/eq "a freqt can be canvas or score" (comp/views-of {:text "freqt"}) [:canvas :score])
+    (t/eq "a freqt is only a canvas of strokes (#650)" (comp/views-of {:text "freqt"}) nil)
     (t/eq "a tree is a continuum by default" (comp/shown-as {:text "tree"}) :continuum)
     (t/eq "older works: a tree shown as a score, a roll, a canvas or code is a continuum"
           (mapv (fn [v] (comp/drawn-as {:text "tree" :view v})) [:score :roll :canvas :code]) [:continuum :continuum :continuum :continuum])
     (t/eq "roll is a class of its own, a camera of a tree (#650): drawn as a canvas, one inlet, no outlet"
           [(comp/drawn-as {:text "roll"}) (comp/io {:text "roll"})] [:canvas [1 0]])
     (t/eq "a tree's text opens in the code window" (comp/source-of {:text "tree" :data {:source "[:voice]"}}) "[:voice]")
-    (t/eq "a freqt is drawn as it is shown" (comp/drawn-as {:text "freqt" :view :score}) :score)
+    (t/eq "... and one an older work showed as a score is drawn as a canvas" (comp/drawn-as {:text "freqt" :view :score}) :canvas)
     (t/eq "a view its class does not offer is ignored" (comp/shown-as {:text "freqt" :view :code}) :canvas)
     (t/eq "score is a class of its own, the camera of a tree (#650): shown as a score, one inlet, no outlet"
           [(comp/shown-as {:text "score"}) (comp/io {:text "score"})] [:score [1 0]])
     (t/eq "... and a score box stays a score" (comp/upgrade-box {:text "score" :x 1 :y 2}) {:text "score" :x 1 :y 2})
     (t/eq "other boxes are left as they are" (comp/upgrade-box {:text "freqt" :view :score}) {:text "freqt" :view :score})
-    (t/eq "a freqt has the edits outlet of the score it can be" (comp/io {:text "freqt"}) [1 3])
+    (t/eq "a freqt has two outlets: what it is asked, its buffer" (comp/io {:text "freqt"}) [1 2])
     (t/eq "a class without views keeps its display" (comp/shown-as {:text "bang" :view :score}) :bang)
 
     ;; any buffer as text, and back

@@ -222,25 +222,21 @@
 
    "freqt"
    {:inlets ["a time (or a click): it comes out on the left · an edit ([:note t \"c4\" dur], [:stroke [[t hz] …]], [:erase :t1], [:clear], [:tuning \"19-tet\"], [:grid-x 0.25 [4]]… or [:batch [edits]]): it changes the buffer, as one event · a question ([:read t], [:strokes], [:get :t1], [:count], [:end], [:data]): the answer comes out on the left · a musical tree: shown over it"]
-    :outlets ["the time, or the answer to a question" "the buffer, for a reader or reader~"
-              "shown as a score: the edits made on the notes of the tree it shows ([:edit …]), for the tree box"]
+    :outlets ["the time, or the answer to a question" "the buffer, for a reader or reader~ (or for a quantize, to write it in measures)"]
     :messages [["(note :bN t \"c4\" dur)" "a note"] ["(tuning :bN \"31-tet\" 261.63)" "a tuning"] ["(grid-x :bN 0.25 \"3+3+2\")" "a bar grid"]
-               ["the corner · (resize :bN 640 300)" "drag its bottom-right corner to resize it (as a score, its width reflows the notation); a double-click there brings back its size"]
+               ["the corner · (resize :bN 640 300)" "drag its bottom-right corner to resize it; a double-click there brings back its size"]
                ["[:note 0 \"c4\" 1] · [:note 1 64 0.5]" "a note by message (pitch as a name or MIDI)"]
                ["[:move :t1 dt cents] · [:stretch :t1 k] · [:erase :t1] · [:clear]" "edit notes by message"]
                ["[:tuning \"19-tet\" 261.63] · [:grid-x 0.25 [4]]" "tuning and grid by message"]
                ["[:batch [[:clear] [:note 0 \"c4\" 1] …]]" "several edits, one event of the history"]
                ["[:read 2] · [:strokes] · [:get :t1] · [:count] · [:end] · [:data]" "questions: the answer comes out on the left"]
-               ["⇄ score in the header · (view :bN :score)" "the same buffer, quantized and drawn as a score: measures in the meter of its bar grid, tuplets, ties (⇄ canvas brings it back)"]
-               ["(quantize :bN {:meter \"6/8\"})" "the tree that score shows, to keep or edit (options: :meter :divs :merge :nest :voices :grace :legato)"]
-               ["shown as a score, alt-click a note · (division! :bN t)" "its beat divided the next way (another division, in halves, with the next beat), kept in the buffer"]
+               ["(quantize :bN {:meter \"6/8\"})" "its strokes read in measures, in the meter of its bar grid (tuplets, ties): a tree, to keep or edit (options: :meter :divs :merge :nest :voices :grace :legato); a quantize box does it in the patch"]
+               ["(division! :bN t)" "the beat at t of that reading divided the next way (another division, in halves, with the next beat), kept in the buffer"]
                ["(to-tree! :bN)" "a tree box beside it, with its strokes as notes: the drawing, now a tree"]
-               ["(quant :bN {:meter \"6/8\" :key \"eb\"}) · [:quantize {…}]" "how its score is quantized and in which key, kept in its buffer (one event); (quant :bN nil): the defaults. {:meters [\"3/4\" \"5/8[2+3]\"]}: a meter for each bar, the last going on"]
-               ["(track! :bN) · (quant :bN {:time :track})" "what was played freely (transcribe, at any tempo, with rubato) written on its beats: the tempo and the beats are found, and track! keeps them (the time map) so that the score stays as it is; if the bar starts in the wrong place, (track! :bN {:downbeat t}) with the time of a note that starts a bar; (track! :bN nil) forgets them"]
-               ["shown as a score, ⌥⌘-click a note · (downbeat! :bN t)" "that note starts a bar: kept in the buffer as :downbeat (its time as played); the beats are found again with it on a downbeat, or the bars move to it (a pickup before); (downbeat! :bN nil) forgets it"]
-               ["shown as a score, shift-alt-click a note · (enharmonic! :bN t midi)" "another name for that note (c#4 → db4), kept in the buffer"]
-               ["shown as a score, click a note of a tree" "↑ ↓ pitch (⇧ octave) · a…g the nearest note of that name · + − duration · ← → next · Delete → rest"]
-               ["click a rest" "Enter → a note (the pitch of the one before) · ↑ ↓ a step above or below it · a…g that note"]
+               ["(quant :bN {:meter \"6/8\" :key \"eb\"}) · [:quantize {…}]" "how it is quantized and in which key, kept in its buffer (one event); (quant :bN nil): the defaults. {:meters [\"3/4\" \"5/8[2+3]\"]}: a meter for each bar, the last going on"]
+               ["(track! :bN) · (quant :bN {:time :track})" "what was played freely (transcribe, at any tempo, with rubato) written on its beats: the tempo and the beats are found, and track! keeps them (the time map) so that the reading stays as it is; if the bar starts in the wrong place, (track! :bN {:downbeat t}) with the time of a note that starts a bar; (track! :bN nil) forgets them"]
+               ["(downbeat! :bN t)" "the note at t starts a bar: kept in the buffer as :downbeat (its time as played); the beats are found again with it on a downbeat, or the bars move to it (a pickup before); (downbeat! :bN nil) forgets it"]
+               ["(enharmonic! :bN t midi)" "another name for the note at t (c#4 → db4), kept in the buffer"]
                ["(keep! :bN)" "writes the tree it shows into its buffer, with its recipe beside it (the tree and the boxes that made it)"]
                ["(recipe :bN) · (remake! :bN)" "the recipe of a kept buffer · the tree written back, without the changes made since"]
                ["{ } in the header (or a double-click on its right) · (source :bN)" "the buffer as EDN text, in the code window: edit it and apply (Ctrl+Enter); what changed is one event"]]
@@ -255,15 +251,10 @@
              :example (lines "(tuning :b1 \"19-tet\")" "(grid-x :b1 0.5 [4])")
              :try "Draw a few notes: they fall on the 19 degrees of the octave and on the half beats. Try (tuning :b1 \"just-5\") or (tuning :b1 nil) to draw freely again."}
             {:title "As a score"
-             :note "The same buffer can be shown as a score, quantized into measures (in the meter of its bar grid, with tuplets and ties): ⇄ score in its header, or (view :b1 :score). Nothing changes in the data; ⇄ canvas brings the drawing back, and (quantize :b1) gives the tree the score shows."
-             :example (lines "(tuning :b1 nil)" "(view :b1 :score)")
-             :try "Press ▶: the score sounds the same as the drawing did. To edit notes one by one in a score, show a tree: see the help of tree."}
-            {:title "The viewer of a tree"
-             :note "A freqt shown as a score is the viewer of a tree that comes transformed (tree → mt transpose 7 → freqt). Its third outlet sends the edits made on the notes back to the tree box. (A box written \"score\", from older works, is a freqt shown as a score.)"
-             :example (lines "(box :b7 \"bang\" 500 15)" "(box :b8 \"tree\" 500 60)" "(code :b8 \"\\\"c5/1 b4/.5 a4 g4/2\\\"\")"
-                             "(box :b9 \"freqt\" 500 160)" "(view :b9 :score)"
-                             "(connect :b7 0 :b8 0)" "(connect :b8 0 :b9 0)" "(connect :b9 2 :b8 0)")
-             :try "Click a note of the new score and press ↑ or ↓, + or −, Delete (a rest) and then Enter (a note again): the change goes back to the tree by the dashed line."}]
+             :note "A freqt is only a drawing: to read it as a score, a quantize box writes its strokes in measures (its second outlet on the quantize's right inlet, and a bang), into a tree box, as a ghost of it; a score box wired from the tree engraves it. Its tuning, grid and :quant say how it is read."
+             :example (lines "(tuning :b1 nil)" "(box :b7 \"bang\" 500 15)" "(box :b8 \"quantize\" 500 60)" "(box :b9 \"tree\" 500 110)" "(box :b10 \"score\" 500 240)"
+                             "(connect :b1 1 :b8 1)" "(connect :b7 0 :b8 0)" "(connect :b8 0 :b9 0)" "(connect :b9 0 :b10 0)")
+             :try "Click the bang: the drawing comes to the tree as a ghost, and the score engraves it. ✓ keep in the tree's header writes it, as one event; then its notes are edited in its continuum."}]
     :see ["canvas" "reader" "tree" "quantize" "transcribe"]}
 
    "reader"
@@ -527,7 +518,7 @@
     :see ["tree" "freqt" "quantize"]}
 
    "tree"
-   {:inlets ["a bang: sends the tree again · [:edit …] (from the edits outlet of a freqt shown as a score): changes it · a tree: a ghost of it, sent on and heard, written when kept (✓ keep in its header, (keep! :bN))"]
+   {:inlets ["a bang: sends the tree again · [:edit …]: changes it · a tree: a ghost of it, sent on and heard, written when kept (✓ keep in its header, (keep! :bN))"]
     :outlets ["the tree, expanded (melody strings become notes, [:use …] the fragments it names), whenever it changes"
               "its notes as a buffer (strokes of frequency over time), for the right inlet of a reader~"]
     :messages [["{ } in the header (or a double-click on its right) · (source :bN)" "its text, in the code window (Ctrl+Enter applies): only the nodes that changed go into the history"]
@@ -678,7 +669,7 @@
                     "(box :b7 \"freqt\" 40 220)"
                     "(connect :b1 0 :b2 0)" "(connect :b1 0 :b3 0)" "(connect :b2 0 :b6 0)" "(connect :b3 0 :b6 1)"
                     "(connect :b4 0 :b6 0)" "(connect :b5 0 :b6 0)" "(connect :b6 0 :b7 0)")
-    :try "Press ▶, click :rec, sing a phrase, click :stop: the freqt holds it (⇄ previews it as a score). To write it in measures, as a tree, connect the freqt's second outlet to a quantize box and bang it. Write transcribe 60 glide to keep the slides."
+    :try "Press ▶, click :rec, sing a phrase, click :stop: the freqt holds it. To write it in measures, as a tree, connect the freqt's second outlet to a quantize box and bang it. Write transcribe 60 glide to keep the slides."
     :see ["pitch~" "onset~" "freqt" "quantize"]}
 
    "follow"

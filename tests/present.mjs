@@ -151,7 +151,7 @@ export async function patternsTutorial(page, check) {
   if (steps !== "10") return;
   await cljs(page, "(lesson-go! 9)");
   const kinds = await until(page, '(boolean (some #{"pattern 3"} (map :text (vals (:boxes (current))))))', "true", 10000) && await cljs(page, '(set (map :text (vals (:boxes (current)))))');
-  check("... with every box of it built", ["pbind 1 loop", "player 110", "render 0 8", "freqt", "canvas", "pattern 3"].every((t) => kinds.includes(`"${t}"`)), kinds);
+  check("... with every box of it built", ["pbind 1 loop", "player 110", "render 0 8", "freqt", "canvas", "score", "pattern 3"].every((t) => kinds.includes(`"${t}"`)), kinds);
   await cljs(page, "(lesson-go! 6)");
   const drawn = await until(page, "(pos? (count (rest (rest (live-tree :b14)))))", "true", 10000);
   check("... the render draws the pbind into the freqt", drawn === "true",
