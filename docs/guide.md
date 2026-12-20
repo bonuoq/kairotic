@@ -346,6 +346,12 @@ wire, as one event, and the others go, leaving its tail a ghost still; keeping a
 `(discard!)` forgets them. The counts come from Study 84 (discussion #172); measured there,
 leaving each source out, the right box comes first 45 % of the time and among five 69 %.
 
+**With the mouse: ⌥/Alt+drag from an outlet.** The futuribles of that outlet appear under its box as you press,
+dashed, each with its why under it (all of it in its tooltip). Let go on one and it is written with its wire, as one
+event; let go on an inlet of a box that is there and it is a plain wire, the futuribles gone; let go on the paper and
+they stay, with ✓ ✕ beside each, until you keep one or press **Esc**, which forgets them. ⌘/Ctrl+drag from an outlet
+is still the field where you write the box yourself: ⌥ shows alternatives, ⌘ is your order.
+
 ## 3. Sound and time
 
 - **▶** (or the space bar) starts the sound and time: audio, `metro`, `ramp`, `loadbang`, `mt play`.

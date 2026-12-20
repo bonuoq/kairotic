@@ -356,6 +356,13 @@ cola fija también su caja. ✕ o `(discard!)` las olvida. Las cuentas vienen de
 #172); medido allí, dejando fuera cada fuente, la caja buena sale la primera el 45 % de las veces y entre cinco el
 69 %.
 
+**Con el ratón: ⌥/Alt+arrastrar desde un outlet.** Al pulsar aparecen debajo de su caja los futuribles de ese outlet,
+discontinuos, cada uno con su porqué debajo (entero en su descripción emergente). Suelta en uno y se escribe con su
+cable, en un evento; suelta en un inlet de una caja que ya está y es un cable normal, y los futuribles se van; suelta
+en el papel y se quedan, con ✓ ✕ al lado de cada uno, hasta que fijes uno o pulses **Esc**, que los olvida.
+⌘/Ctrl+arrastrar desde un outlet sigue siendo el campo donde escribes tú la caja: ⌥ enseña alternativas, ⌘ es tu
+orden.
+
 ## 3. Sonido y tiempo
 
 - **▶** (o la barra espaciadora) pone en marcha el sonido y el tiempo: audio, `metro`, `ramp`,

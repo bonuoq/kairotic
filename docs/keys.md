@@ -40,6 +40,8 @@ One rule for the modifier keys: **⌥/Alt shows alternatives** (numbers to drag,
 names of a note), **⌘/Ctrl is an order of yours** (open the inspector, a probe on a wire, a note that starts a bar,
 move a presented box), and **⇧ widens** what either does.
 
+- **⌥/Alt+drag from an outlet** shows what may follow it, as ghosts with their why: let go on one to write it,
+  **Esc** forgets them. **⌘/Ctrl+drag from an outlet** opens the field to write the box yourself.
 - **⌘/Ctrl+click a wire** puts a probe on it (again takes it away).
 - **⌘/Ctrl+click a note** of a score: that note starts a bar. **⌥+click** divides its beat another way,
   **⇧⌥+click** gives it another name.

@@ -993,6 +993,18 @@
                  (when-let [mb (.closest t ".mus-body")]
                    (let [[_ b] (el-box mb)] (and b (= :canvas (display-of b)))))))))
 
+(declare offer-futures!)
+
+(defn offer-futures-of!
+  "⌥+press on an outlet (#172): its futuribles as ghosts under its box, or a word in the REPL if none is known."
+  [id o]
+  (try (when (empty? (offer-futures! id o))
+         (repl-print! "out" (esc (str "; nothing known to follow " id " out " o " yet"))))
+       (catch :default ex (repl-print! "err" (esc (or (.-message ex) (str ex)))))))
+
+(defn new-ghosts? "Are there futuribles on screen, not kept yet?" []
+  (boolean (some-> @ghost :boxes vals (->> (some :new)))))
+
 (defonce corner-click (atom nil))   ; the last press on the corner of a box: {:id :t} (a double-click resets it)
 
 (.addEventListener svg "pointerdown"
@@ -1010,7 +1022,10 @@
         (do (.preventDefault e)
             (.add (.-classList svg) "wiring")
             ;; with ⌘/Ctrl: let go on the paper and a field writes the box it goes to (an idea of natto.dev)
-            (swap! ui assoc :wire {:from (first out) :out (second out) :x x :y y :ask mod?}))
+            ;; with ⌥/Alt: what may follow that outlet, as ghosts (#172): let go on one to keep it
+            (let [fut? (and (.-altKey e) (not mod?))]
+              (swap! ui assoc :wire {:from (first out) :out (second out) :x x :y y :ask mod? :futures fut?})
+              (when fut? (offer-futures-of! (first out) (second out)))))
 
         ;; the corner of a canvas, freqt or score: drag to resize it (issue #40)
         (closest e ".resize-corner")
@@ -1374,14 +1389,24 @@
           (gesture! (str (if @pres-mode "(present " "(move ") (:id drag) " " (js/Math.round (:x drag)) " " (js/Math.round (:y drag)) ")")))
       drag (swap! ui assoc :drag nil)
       wire
-      (let [[to in] (when e (drop-target e wire))]
+      (let [[to in] (when e (drop-target e wire))
+            onto-ghost? (boolean (and to (get-in (current) [:boxes to :ghost-new])))]
         (.remove (.-classList svg) "wiring")
         (swap! ui assoc :wire nil :hover-in nil)
         ;; ⌘/Ctrl+drag from an outlet let go where there is no inlet: the field of a new box, wired from it
         (when (and (not to) (:ask wire) e (not (closest e ".box")))
           (let [[x y] (pt e)]
             (js/setTimeout (fn [] (open-editor! {:x x :y y :from [(:from wire) (:out wire)]})) 0)))
-        (when to
+        (cond
+          ;; ⌥+drag from an outlet let go on one of its futuribles: that one is written, with its wire (one event)
+          (and onto-ghost? (:futures wire))
+          (gesture! (str "(keep! " to ")"))
+          ;; on an inlet of a box that is there: a plain wire, and the futuribles go away
+          (and to (:futures wire) (new-ghosts?))
+          (gesture! (str "(discard!)"))
+          ;; on the paper: they stay, with their ✓ ✕, until one is kept, or Esc
+          :else nil)
+        (when (and to (not onto-ghost?))
           (gesture! (str "(connect " (:from wire) " " (:out wire) " " to " " in ")"))
           ;; a tree into a score (or a freqt shown as one): the edits made on the score come back to the tree (a
           ;; dashed line)
@@ -1477,6 +1502,13 @@
               :box (gesture! (str "(delete " v ")"))
               :boxes (gesture! (str "(delete " (str/join " " (sort-by box-num v)) ")"))
               (gesture! (str "(disconnect " (str/join " " v) ")"))))
+          ;; Esc takes away the futuribles on screen (#172), and a ⌥+drag that asked for them
+          (and (= k "Escape") (new-ghosts?))
+          (do (.preventDefault e)
+              (when (:futures (:wire @ui))
+                (.remove (.-classList svg) "wiring")
+                (swap! ui assoc :wire nil :hover-in nil))
+              (gesture! "(discard!)"))
           (and (= k "Escape") (or (:sel @ui) (:insp @ui)))
           (swap! ui assoc :sel nil :insp nil)
           ;; down and up the levels: ⌘/Ctrl+↓ enters the box selected, ⌘/Ctrl+↑ or Esc goes back up (#650)

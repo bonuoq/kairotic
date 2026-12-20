@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **⌥/Alt+drag from an outlet shows what may follow it (#172, #650).** As you press, the futuribles of that outlet
+  appear under its box as ghosts: dashed wires, each with its why under it, its tail fainter below. Let go on one and
+  it is written with its wire (one event); on an inlet, a plain wire and they go; on the paper they stay, with ✓ ✕
+  beside each, until one is kept or Esc forgets them. They are placed inside what the patch pane shows.
 - **⌘/Ctrl is an order, ⌥/Alt shows alternatives (#650).** Five gestures move from ⌥ to ⌘/Ctrl so that the
   modifier keys follow one rule (⌥ alternatives, ⌘ an order of yours, ⇧ widens either): a probe on a wire is now
   **⌘/Ctrl+click** on it; a presented box is moved, in presentation, with **⌘/Ctrl+drag**; on a canvas or a freqt
