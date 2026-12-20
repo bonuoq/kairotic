@@ -11,7 +11,7 @@
 ;; away and leaves its tail, a ghost still; keeping a tail keeps its futurible too. (discard!) forgets them.
 ;; ⌥+drag from an outlet asks for them (05-gestures.cljs).
 
-(def futures-gap "How far below its box the futuribles of an outlet are placed, and how far apart." [80 130])
+(def futures-gap "How far below its box the futuribles of an outlet are placed, and how far apart." [80 48])
 
 (defn futures
   "(futures :b3 0): what may follow outlet 0 of box :b3, the likeliest first (five; (futures :b3 0 8) more), each
@@ -34,10 +34,17 @@
          [dy gap] futures-gap
          n0 (js/parseInt (subs (name (next-id)) 1) 10)
          ids (mapv (fn [i] (keyword (str "b" (+ n0 i)))) (range (count fs)))
-         ;; side by side, each as wide as it is drawn, the row centred under the box
-         ws (mapv (fn [nid f] (first (box-dims nid {:text (:text f)}))) ids fs)
+         ;; side by side, each in a place as wide as it is drawn with its ✓ ✕ and its why, the row centred under the box
+         ws (mapv (fn [nid f] (let [gb {:text (:text f)}]
+                                (ghost-slot-w (first (box-dims nid gb)) (contains? #{:canvas :score :html :continuum :code} (display-of gb)))))
+                  ids fs)
          total (+ (reduce + ws) (* (/ gap 4) (max 0 (dec (count ws)))))
          x0 (- (+ (:x b) (/ (first (box-dims id b)) 2)) (/ total 2))
+         ;; inside what the patch pane shows (shorter now, with the dock under it): not cut by its left or right edge
+         x0 (if-let [wr (when-not embed-mode ($ "canvas-wrap"))]
+              (let [l (+ (.-scrollLeft wr) 8) r (- (+ (.-scrollLeft wr) (.-clientWidth wr)) 8)]
+                (max l (min x0 (- r total))))
+              x0)
          xs (reductions (fn [x w] (+ x w (/ gap 4))) x0 ws)
          new (into {} (map (fn [nid f x]
                              [nid {:text (:text f) :x (js/Math.round x) :y (+ (:y b) dy)
@@ -49,7 +56,9 @@
          new (into new (map-indexed
                         (fn [j [hid f t]]
                           [(keyword (str "b" (+ n1 j)))
-                           {:text (fut/text-of ft/table (:class t)) :x (get-in new [hid :x]) :y (+ (:y b) dy dy)
+                           ;; below its futurible, however tall that one is drawn (a scope, a canvas)
+                           {:text (fut/text-of ft/table (:class t)) :x (get-in new [hid :x])
+                            :y (+ (:y b) dy (second (box-dims hid {:text (get-in new [hid :text])})) 40)
                             :wire [hid (:outlet t) (:inlet t)] :group [id o] :tail-of hid
                             :why (str (:class t) " · then, after " (:class f) ": " (:n t) " of " (:of t) " times")}])
                         tails))]

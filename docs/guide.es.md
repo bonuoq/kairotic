@@ -65,7 +65,7 @@ los enlaces que compartes lo llevan. Ver [Kairotic Pages](pages.es.md).
 - **Cajas unas encima de otras**: el tamaño real de una caja solo se sabe al dibujarla (un `faust~` crece con
   sus deslizadores, una partitura con su notación). `(overlaps)` lista las cajas que se tapan, y `(tidy)` baja
   cajas hasta que ninguna tape a otra, cada una en su columna, en un solo evento.
-- **Sondas en las conexiones**: ⌥/Alt+clic en una conexión (o `(probe :b1 0 :b2 0)`) y muestra, en su mitad, el
+- **Sondas en las conexiones**: ⌘/Ctrl+clic en una conexión (o `(probe :b1 0 :b2 0)`) y muestra, en su mitad, el
   último valor que pasó por ella, con un destello cuando pasa uno, y cuántos por segundo cuando llegan seguidos.
   Otra vez la quita; `(unprobe-all!)` las quita todas. Las sondas son solo de esta pestaña: no forman parte de la
   obra, ni de su historia ni de su código. Las conexiones que salen de una caja de sub-patch, y las de señal, aún
@@ -355,6 +355,13 @@ outlet, que se ven pero no suenan y no están en la historia; debajo de cada una
 cola fija también su caja. ✕ o `(discard!)` las olvida. Las cuentas vienen del Estudio 84 (discusión
 #172); medido allí, dejando fuera cada fuente, la caja buena sale la primera el 45 % de las veces y entre cinco el
 69 %.
+
+**Con el ratón: ⌥/Alt+arrastrar desde un outlet.** Al pulsar aparecen debajo de su caja los futuribles de ese outlet,
+discontinuos, cada uno con su porqué debajo (entero en su descripción emergente). Suelta en uno y se escribe con su
+cable, en un evento; suelta en un inlet de una caja que ya está y es un cable normal, y los futuribles se van; suelta
+en el papel y se quedan, con ✓ ✕ al lado de cada uno, hasta que fijes uno o pulses **Esc**, que los olvida.
+⌘/Ctrl+arrastrar desde un outlet sigue siendo el campo donde escribes tú la caja: ⌥ enseña alternativas, ⌘ es tu
+orden.
 
 ## 3. Sonido y tiempo
 
@@ -810,10 +817,10 @@ sitio. `(unproject :b9)`.
 ## 8. Presentación
 
 **Present** muestra solo las cajas que has puesto en la presentación —`(present :b4 x y)`, o
-arrastrándolas con ⌥ en modo presentación— como un panel para quien toca. **Edit** vuelve.
+arrastrándolas con ⌘/Ctrl en modo presentación— como un panel para quien toca. **Edit** vuelve.
 En presentación el papel es para tocar: un doble clic no crea cajas y no se selecciona nada con el
 ratón. Un arrastre normal toca la caja (o no hace nada): para mover una caja presentada, arrástrala
-con ⌥/Alt pulsada, así un freqt, un canvas o un knob no se mueven por error desde su cabecera o su asa.
+con ⌘/Ctrl pulsada, así un freqt, un canvas o un knob no se mueven por error desde su cabecera o su asa.
 
 Si hay cajas seleccionadas al pulsar **Present** y alguna aún no está en la presentación, primero
 pregunta: *Present the selection* las pone en ella donde están en el patch (un evento de la historia),

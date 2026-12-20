@@ -16,6 +16,16 @@
   tree box, and a `score` wired from the tree engraves it; `quantize`, `quant`, `division!`, `track!`, `downbeat!` and
   `enharmonic!` work on its buffer as before, but the clicks on its score (alt, shift-alt, ⌥⌘) are gone with it.
 
+- **⌥/Alt+drag from an outlet shows what may follow it (#172, #650).** As you press, the futuribles of that outlet
+  appear under its box as ghosts: dashed wires, each with its why under it, its tail fainter below. Let go on one and
+  it is written with its wire (one event); on an inlet, a plain wire and they go; on the paper they stay, with ✓ ✕
+  beside each, until one is kept or Esc forgets them. They are placed inside what the patch pane shows.
+- **⌘/Ctrl is an order, ⌥/Alt shows alternatives (#650).** Four gestures move from ⌥ to ⌘/Ctrl so that the
+  modifier keys follow one rule (⌥ alternatives, ⌘ an order of yours, ⇧ widens either): a probe on a wire is now
+  **⌘/Ctrl+click** on it; a presented box is moved, in presentation, with **⌘/Ctrl+drag**; on a canvas or a freqt
+  a stroke is drawn freehand with **⌘/Ctrl**, and a stroke dragged with **⌘/Ctrl** leaves the measures. Elsewhere on
+  a box, ⌘/Ctrl+click still opens the inspector. **Changed:** ⌥ no longer does these four. The keys page gains a
+  section on the modifiers. (The fifth, ⌥⌘+click on a note of a freqt's score, goes away with that score view.)
 - **A ramp, a metro or a counter goes on when its text changes (#650).** Changing a number of a sounding box (⌥+drag,
   the field, the REPL, a ghost) no longer starts it again from nothing: a `ramp` on its way keeps where it is and goes
   on with its new length and ends, a `metro` keeps ticking at its new interval, a `counter` keeps its count with its

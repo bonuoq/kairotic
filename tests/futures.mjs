@@ -60,4 +60,45 @@ export async function futures(page, check) {
     Number(await cljs(page, "(depth-of (norm (:pos @world)))")) === Number(depth) + 3);
 
   await cljs(page, `(delete ${osc} ${kept} ${tail} (first ${third}) ${t0})`);
+
+  // the gesture: ⌥+drag from an outlet asks for its futuribles; let go on one, it is written with its wire
+  const src = (await cljs(page, '(box "osc~ 330" 3200 600)')).trim();
+  await page.waitForTimeout(200);
+  const outAt = () => page.evaluate((id) => {
+    const el = document.querySelector(`#canvas .box[data-box="${id.slice(1)}"] .port.out`);
+    el.scrollIntoView({ block: "center", inline: "center" });
+    const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, src);
+  const press = async () => {
+    const o = await outAt();
+    await page.keyboard.down("Alt"); await page.mouse.move(o[0], o[1]); await page.mouse.down();
+    await page.mouse.move(o[0] + 20, o[1] + 30, { steps: 3 }); await page.waitForTimeout(250);
+    return o;
+  };
+  const d0 = Number(await cljs(page, "(depth-of (norm (:pos @world)))"));
+  const o = await press();
+  const seen = await page.evaluate(() => [document.querySelectorAll("#canvas .box.ghost").length,
+    document.querySelectorAll("#canvas .wire.ghost").length, document.querySelectorAll("#canvas .ghost-why").length,
+    document.querySelectorAll("#canvas .ghost-chips .hchip").length]);
+  check("⌥+drag from an outlet shows its futuribles as ghosts, with dashed wires, their why and ✓ ✕",
+    seen[0] >= 5 && seen[1] >= 5 && seen[2] >= 5 && seen[3] >= 2, JSON.stringify(seen));
+  const at = await page.evaluate(() => { const g = document.querySelector("#canvas .box.ghost:not(.faint)");
+    const r = g.querySelector("rect.body").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, g.dataset.box]; });
+  await page.mouse.move(at[0], at[1], { steps: 5 }); await page.mouse.up(); await page.keyboard.up("Alt");
+  await page.waitForTimeout(250);
+  const got = ":" + at[2];
+  check("... let go on one, it is written with its wire, as one event",
+    (await cljs(page, `[(some? (get-in (current) [:boxes ${got}])) (boolean (some (fn [[a _ b _]] (and (= a ${src}) (= b ${got}))) (:lines (current))))]`)) === "[true true]" &&
+    Number(await cljs(page, "(depth-of (norm (:pos @world)))")) === d0 + 1, got + " " + src + " " + (await cljs(page, "(pr-str (:lines (current)))")) + " depth " + d0 + "→" + (await cljs(page, "(depth-of (norm (:pos @world)))")));
+  await page.keyboard.press("Escape"); await page.waitForTimeout(100);
+  check("... and Esc takes away what is left (its tail)", (await cljs(page, "(preview)")) === "nil");
+  await cljs(page, `(delete ${got})`);
+  // let go on the paper: they stay until one is kept, or Esc
+  await press();
+  await page.mouse.move(o[0] + 260, o[1] + 320, { steps: 4 }); await page.mouse.up(); await page.keyboard.up("Alt");
+  await page.waitForTimeout(150);
+  check("let go on the paper, the futuribles stay", (await cljs(page, "(count (:boxes (preview)))")) !== "0" &&
+    (await cljs(page, "(preview)")) !== "nil");
+  await page.keyboard.press("Escape"); await page.waitForTimeout(100);
+  check("... Esc forgets them, writing nothing", (await cljs(page, "(preview)")) === "nil");
+  await cljs(page, `(delete ${src})`);
 }
