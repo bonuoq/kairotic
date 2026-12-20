@@ -474,6 +474,7 @@
 ;; written as one event when it is kept (letting go of the drag, (keep! :bN), the message :keep), or forgotten
 ;; ((discard! :bN)). Commands in 01-commands.cljs: preview!, keep!, discard!, preview.
 (defonce ghost (atom nil))   ; {:path [ids of the sub-patch] :boxes {box {:text "osc~ 230" :source "(fn …)" :data … :why "…"}}}
+                             ; a new box (#172): {:new true :text :x :y :wire [from outlet inlet] :group …}
 (defonce preview-cache (atom [nil nil nil]))
 
 (defn drop-ghost!
@@ -495,18 +496,46 @@
         (let [at (vec (mapcat (fn [i] [:boxes i :data]) path))
               v (reduce (fn [q [id g]]
                           (let [ks (into at [:boxes id])]
-                            (if (get-in q ks)
+                            (cond
+                              ;; a box that is not there yet (a futurible, #172): it and its wire, as they would be
+                              (and (:new g) (not (get-in q ks)) (get-in q (into at [:boxes (first (:wire g))])))
+                              (let [[a o i] (:wire g)]
+                                (-> q (assoc-in ks {:text (:text g) :x (:x g) :y (:y g) :ghost-new true})
+                                    (update-in (conj at :lines) (fnil conj []) [a o id i])))
+                              (get-in q ks)
                               (update-in q ks (fn [b] (cond-> b
                                                         (contains? g :text) (assoc :text (:text g))
                                                         (contains? g :data) (assoc :data (:data g))
                                                         (contains? g :source) (assoc-in [:data :source] (:source g)))))
-                              q)))
+                              :else q)))
                         p boxes)]
           (reset! preview-cache [p @ghost v])
           v)))
     p))
 
 (defn work-patch [] (with-preview (or (:patch @perf) (patch-at (:pos @world)))))
+
+(defonce unghosted-cache (atom [nil nil]))
+
+(defn without-new-ghosts
+  "Patch p without the boxes a ghost would add (futuribles, #172) and their wires, inside sub-patches too: they are
+   seen, not played, until one is kept. The same object when there are none."
+  [p]
+  (let [[k v] @unghosted-cache]
+    (if (identical? k p)
+      v
+      (let [strip (fn strip [q]
+                    (if-not (map? q)
+                      q
+                      (let [gone (set (keep (fn [[id b]] (when (:ghost-new b) id)) (:boxes q)))
+                            q (if (seq gone)
+                                (-> q (update :boxes (fn [bx] (into (empty bx) (remove (fn [[id _]] (gone id)) bx))))
+                                    (update :lines (fn [ls] (vec (remove (fn [[a _ b _]] (or (gone a) (gone b))) ls)))))
+                                q)]
+                        (update q :boxes (fn [bx] (into (empty bx) (map (fn [[id b]] [id (if (map? (:data b)) (if (:boxes (:data b)) (update b :data strip) b) b)]) bx)))))))
+            v (if (some-> @ghost :boxes vals (->> (some :new))) (strip p) p)]
+        (reset! unghosted-cache [p v])
+        v))))
 
 ;; ───── the line that plays (discussion #117, decision 6) ─────
 ;; The engine plays the line where ▶ was pressed; the tab on screen is only what you see and edit, so
@@ -582,7 +611,7 @@
         (let [v (assoc-in off [:boxes k] {:text "patch" :x 0 :y 0 :data (silent here)})]
           (reset! engine-patch-cache [off here k v])
           v)))
-    (if (playing-elsewhere?) (off-screen-patch (playing-line)) (work-patch))))
+    (if (playing-elsewhere?) (off-screen-patch (playing-line)) (without-new-ghosts (work-patch)))))
 
 (declare played!)
 

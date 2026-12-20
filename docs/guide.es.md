@@ -343,6 +343,18 @@ argumento; un nombre que no conoce (o una llamada como `(inc 1)` en lugar de una
 escribe en el REPL. Para enviar una función por su nombre, un `msg` con el nombre: `msg inc` (una
 keyword, `msg :inc`, sigue siéndolo: una clave, y una función por sí misma).
 
+### Lo que puede venir después: futuribles desde un outlet
+
+`(futures :b3 0)` da lo que puede seguir al outlet 0 de la caja `:b3`: las cajas que los tutoriales y los patches
+de ayuda conectaron desde ese outlet de esa clase, la más probable primero, cada una con su **porqué**. El porqué
+dice qué hace la caja, cuántas veces lo hizo el corpus («tras el outlet 0 de osc~: 11 de 14 veces») y qué implica
+(«una señal: para oírla, sigue hasta dac~»). Cada una tiene también su **cola**: la caja que vino detrás más veces.
+`(offer-futures! :b3 0)` las muestra como **fantasmas**: cajas nuevas debajo, cada una con su cable desde ese
+outlet, que se ven pero no suenan y no están en la historia. ✓ keep en una (o `(keep! :bN)`) la escribe con su
+cable, en un evento, y las demás se van; ✕ o `(discard!)` las olvida. Las cuentas vienen del Estudio 84 (discusión
+#172); medido allí, dejando fuera cada fuente, la caja buena sale la primera el 45 % de las veces y entre cinco el
+69 %.
+
 ## 3. Sonido y tiempo
 
 - **▶** (o la barra espaciadora) pone en marcha el sonido y el tiempo: audio, `metro`, `ramp`,

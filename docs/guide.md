@@ -334,6 +334,17 @@ call such as `(inc 1)` in place of a function) is not sent and is written in the
 by its name, a `msg` with the name: `msg inc` (a keyword, `msg :inc`, stays a keyword: a key, and a
 function by itself).
 
+### What may come next: futuribles from an outlet
+
+`(futures :b3 0)` lists what may follow outlet 0 of box `:b3`: the boxes the tutorials and the help patches wired
+from that outlet of that class, the likeliest first, each with its **why**. The why says what the box does, how
+many times the corpus did it ("after osc~'s outlet 0: 11 of 14 times"), and what it implies ("a signal: to hear
+it, it goes on to dac~"). Each also has its **tail**: the box that came after it most often.
+`(offer-futures! :b3 0)` shows them as **ghosts**: new boxes under it, each wired from that outlet, seen but not
+played, and not in the history. ✓ keep on one (or `(keep! :bN)`) writes it with its wire, as one event, and the
+others go; ✕ or `(discard!)` forgets them. The counts come from Study 84 (discussion #172); measured there,
+leaving each source out, the right box comes first 45 % of the time and among five 69 %.
+
 ## 3. Sound and time
 
 - **▶** (or the space bar) starts the sound and time: audio, `metro`, `ramp`, `loadbang`, `mt play`.
