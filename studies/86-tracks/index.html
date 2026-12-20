@@ -71,7 +71,7 @@ textarea { width: 100%; height: 150px; background: var(--box); color: var(--ink)
       <svg id="tracks" viewBox="0 0 860 420"></svg>
       <p class="key-note">Drag the ruler to move through the sequence. Drag a track's handle (right) to move its pin: the
       patch shows the line there while you drag; let go and the host keeps one <code>[:pin …]</code>. Double-click
-      inside a track to set a key there (the nearest point of its line, at that time); Alt-click a key to take it away.
+      inside a track to set a key there (the nearest point of its line, at that time); ⌘/Ctrl-click a key to take it away.
       A hollow key stands on a branch, drawn where the branch leaves. With <i>follow the sequence</i> off, the tracks
       show their pins.</p>
     </section>
@@ -280,7 +280,7 @@ window.addEventListener("DOMContentLoaded", async function () {
             (.setPointerCapture svg (.-pointerId e))
             (swap! state assoc :drag {:box box :line (:line tr) :i (:i tr) :point (point-at-height (:line tr) (:i tr) y)} :sel box)
             (render!))
-          (and cl (str/includes? cl "key") (.-altKey e))
+          (and cl (str/includes? cl "key") (or (.-metaKey e) (.-ctrlKey e)))
           (let [box (keyword (.getAttribute tg "data-box")) kt (js/parseFloat (.getAttribute tg "data-t"))]
             (keep-seq! (t/remove-key (current-seq) box kt)))
           :else (when-let [g (.closest tg "g.track")] (swap! state assoc :sel (keyword (.getAttribute g "data-box"))) (render!))))))

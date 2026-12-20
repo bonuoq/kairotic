@@ -528,6 +528,7 @@
                ["(tree-edit! :bN [:attrs [0 1 2] {…}])" "edits nodes by their path: [:set p x] [:attrs p {…}] [:insert p x] [:remove p]"]
                ["(node-at :bN [0 1])" "the node at a path"]
                ["score: how it is shown at first · (view :bN :score)" "the tree drawn as a score, in this box (⇄ roll shows its roll)"]
+               ["in a continuum: click a note" "the same keys as in a score: ↑ ↓ a…g # + − ← → Delete. Every voice is drawn on the staves of its lens ((lens :bN :closed)), one above the other (#650)"]
                ["in a score: click a note" "↑ ↓ pitch (⇧ octave) · a…g the nearest note of that name · # another name (c#4 → db4) · + − duration · ← → next · Delete → rest"]
                ["{:key \"eb\"} on the tree, a voice or a measure" "the score's key: its signature, accidentals that last the bar; :none writes every accidental"]
                ["in a score: click a rest" "Enter → a note (the pitch of the one before) · ↑ ↓ a step above or below it · a…g that note"]
