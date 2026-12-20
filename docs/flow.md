@@ -20,16 +20,13 @@ goes again only toward what needs it: along its lines that lead to a new line or
 has a new text. Moving a knob, whose value stays in its text, sends nothing. A bang sends it again;
 `tree manual` sends only on a bang (for live performance, when you prepare a change and launch it).
 
-## Views that send their edits back
+## Where a tree is edited
 
-A `freqt` shown as a score that shows a tree has a third outlet, **edits**: when you change a note on
-it (click, then ↑ ↓ + − ← → Delete), it sends `[:edit [[:attrs [0 1 2] {…}] …]]`. Connected back to the tree box —
-a **dashed line**, drawn for you when you connect a tree to a freqt shown as a score with the mouse — the edits
-change the tree (as `tree-edit!`, one event of the history), and the tree, changed, comes back to the
-score. Nothing is coupled behind the patch: the loop is a line you see, in the patch and in the code.
-A tree box can also show itself as a score (⇄ in its header, `(view :bN :score)`): then its notes
-edit it directly, with no wire. The wired loop is for a score that shows the tree after `mt` boxes.
-Or as a **continuum** (`(view :bN :continuum)`, `(continuum! :bN :dissolve)`): between a piano roll and a score,
+A tree is edited in its own box, in its **continuum** (click a note, then ↑ ↓ + − ← → Delete), each change one
+event of the history. `score` and `roll` boxes wired from it are cameras: they show it and change nothing, so
+there can be as many as wanted. A tree that comes from `mt` boxes or a `fn` back into a tree box is shown there as
+a ghost until ✓ keeps it: the loop is a line you see, in the patch and in the code.
+The **continuum** (`(continuum! :bN :dissolve)`) lies between a piano roll and a score,
 each axis at its own resolution, changing over the piece — time from where each note sounded to where it is written,
 pitch from its exact frequency to the nearest key to its step on the staff, the glyph from a stroke as thick as it is
 loud to a head with a line to its written value. The resolutions are kept in the tree (one event of the history, part

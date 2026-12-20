@@ -258,12 +258,12 @@
 (def size-max [2400 1600])
 
 (defn resizable?
-  "Boxes drawn with a size of their own: a canvas, a freqt, a score (a freqt or a tree shown as a score)
+  "Boxes drawn with a size of their own: a canvas, a score (a canvas hz or a tree shown as a score)
    and an html box."
   [b] (contains? #{:canvas :score :html} (display-of b)))
 
 (defn resize
-  "Gives a canvas, freqt or score box a size of its own, as one event: (resize :b3 640 300). A score keeps
+  "Gives a canvas or score box a size of its own, as one event: (resize :b3 640 300). A score keeps
    the height of its notation, and its width reflows it. (resize :b3) brings back its default size."
   ([id]
    (need-box id)
@@ -271,7 +271,7 @@
    :default)
   ([id w h]
    (let [b (need-box id)]
-     (when-not (resizable? b) (fail (str id " is not drawn with a size of its own (a canvas, a freqt, a score or an html box is)")))
+     (when-not (resizable? b) (fail (str id " is not drawn with a size of its own (a canvas, a score or an html box is)")))
      (when-not (and (number? w) (number? h)) (fail "A size is a width and a height: (resize :b3 640 300)"))
      (let [[w0 h0] size-min [w1 h1] size-max
            w (js/Math.round (max w0 (min w1 w))) h (js/Math.round (max h0 (min h1 h)))]
@@ -303,7 +303,7 @@
 
 (defn need-canvas [id]
   (let [b (need-box id)]
-    (when-not (or (music? b) (tree-box? b)) (fail (str id " is not a canvas (nor a freqt, a score or a tree)")))
+    (when-not (or (music? b) (tree-box? b)) (fail (str id " is not a canvas (nor a score or a tree)")))
     b))
 
 ;; a tree box seen as a canvas (discussion #92): its notes as strokes, computed once per tree
@@ -316,14 +316,14 @@
         v)))
 
 (defn canvas-data
-  "The buffer of a canvas box, or the empty one of its class (generic canvas or freqt); for a tree box,
-   its notes as the strokes of a freqt (kairotic.treecanvas)."
+  "The buffer of a canvas box, or the empty one of its class (generic canvas); for a tree box,
+   its notes as the strokes of a canvas hz (kairotic.treecanvas)."
   [b] (if (tree-box? b)
         (tree-view (mtb/tree-of (:data b)))
         (or (:data b) (:empty (comp/model-of b)) cv/empty)))
 
 (defn canvas-dispatch!
-  "A canvas event for a box: as it is for a canvas or freqt; for a tree box, as the edits of its tree that
+  "A canvas event for a box: as it is for a canvas; for a tree box, as the edits of its tree that
    make it (kairotic.treecanvas/edit-ops; opts {:free true}: ⌘/Ctrl, out of the measures)."
   ([id ev] (canvas-dispatch! id ev {}))
   ([id ev opts]
@@ -338,7 +338,7 @@
        (dispatch! [:in id ev])))))
 
 ;; ───── musical trees shown live (Study 19) ─────
-;; A canvas, freqt or score that receives a tree (kairotic.mt) shows it over its buffer, without
+;; A canvas or score that receives a tree (kairotic.mt) shows it over its buffer, without
 ;; touching the history; (keep! :bN) writes it into the buffer, as one event.
 
 (defonce live-trees (atom {}))   ; engine id → tree
@@ -349,7 +349,7 @@
 (defn live-tree [id] (get @live-trees (fid id)))
 
 (defn shown-data
-  "What a canvas or freqt draws: its buffer, or the tree it received (with the buffer's grids)."
+  "What a canvas draws: its buffer, or the tree it received (with the buffer's grids)."
   [id b]
   (let [d (canvas-data b)]
     (cond
@@ -381,8 +381,8 @@
                "A stroke is at least two different points [x y], e.g. [[0 0] [8 1]]"
                "A stroke is at least two points [t hz] with increasing times, e.g. [[0 440] [1 440]]")))))
 
-(defn need-freqt [id]
-  (when (cv/generic? (box-data id)) (fail (str id " is a generic canvas: notes, degrees and tunings belong to a freqt")))
+(defn need-hz [id]
+  (when (cv/generic? (box-data id)) (fail (str id " is a free canvas: notes, degrees and tunings belong to a canvas hz")))
   id)
 
 (defn stroke
@@ -403,11 +403,12 @@
    tid))
 
 (defn note
-  "A horizontal stroke: (note :b1 t \"c4\" dur), with the pitch as MIDI or by name (a4 = 440 Hz)."
+  "A horizontal stroke on a canvas hz: (note :b1 t \"c4\" dur), with the pitch by name (a4) or in Hz (440)."
   [id t pch dur]
-  (need-freqt id)
+  (need-hz id)
   (when-not (and (number? t) (number? dur) (>= t 0) (pos? dur)) (fail "A note is (note box t pitch duration)"))
-  (let [f (cv/round-to (cv/midi->hz (need-pitch pch)) 3)]
+  (when (and (number? pch) (not (pos? pch))) (fail "A pitch in Hz is above 0"))
+  (let [f (cv/round-to (if (number? pch) pch (cv/midi->hz (need-pitch pch))) 3)]
     (stroke id [[t f] [(+ t dur) f]])))
 
 (defn degree
@@ -423,11 +424,11 @@
   ([id txt] (melody id txt (cv/end-t (box-data id))))
   ([id txt t0]
    (need-canvas id)
-   (need-freqt id)
-   (doall (for [[t a d] (sc/parse-melody txt t0)] (note id t a d)))))
+   (need-hz id)
+   (doall (for [[t a d] (sc/parse-melody txt t0)] (note id t (cv/midi->hz a) d)))))
 
 (defn move-stroke
-  "Shifts a stroke by dx along X and dy along Y (in cents on a freqt or a log axis). In a measured tree,
+  "Shifts a stroke by dx along X and dy along Y (in cents on a canvas hz or a log axis). In a measured tree,
    :free (⌘/Ctrl) takes the note out of the measures."
   ([id tid dt dc] (move-stroke id tid dt dc nil))
   ([id tid dt dc free]
@@ -477,7 +478,7 @@
   ([id tun] (tuning id tun cv/default-ref))
   ([id tun ref]
    (need-canvas id)
-   (need-freqt id)
+   (need-hz id)
    (if (nil? tun)
      (do (canvas-dispatch! id [:tuning nil]) :continuous)
      (let [base (cond (map? tun) tun
@@ -498,7 +499,7 @@
   "Range and scale of an axis of a generic canvas: (axis :b1 :y -1 1) · (axis :b1 :x 20 20000 :log)."
   [id k lo hi & [scale]]
   (need-canvas id)
-  (when-not (cv/generic? (box-data id)) (fail (str id " is a freqt: its axes are time and frequency")))
+  (when-not (cv/generic? (box-data id)) (fail (str id " is a canvas hz: its axes are time and frequency")))
   (when-not (#{:x :y} k) (fail "The axis is :x or :y"))
   (let [ax (assoc (:ax (box-data id)) k {:lo lo :hi hi :log (= scale :log)})
         ok (cv/sane-ax ax)]
@@ -537,7 +538,7 @@
     (:status (cbox/compiled (:language d) source))))
 
 (defn data-source!
-  "Writes the data of a box from its text, as its model reads it (a canvas, freqt or score: the EDN of its
+  "Writes the data of a box from its text, as its model reads it (a canvas or score: the EDN of its
    buffer). What changed, and only that, is one event of the history (discussion #30)."
   [id text]
   (let [b (need-box id) m (comp/model-of b)]
@@ -559,7 +560,7 @@
 (defn code
   "Writes the source of a code box: (code :b7 \"process = os.osc(440) * 0.1;\"). For a tree box the text
    is read as a tree, and what changed becomes edits of its nodes (tree!); a text with nothing of performing it
-   (real times, wires, takes, the continuum: what the code window leaves out) keeps what the tree had of it. For a canvas, freqt or score
+   (real times, wires, takes, the continuum: what the code window leaves out) keeps what the tree had of it. For a canvas or score
    it is the EDN of its buffer ((source :bN) gives it), and what changed becomes edits of its strokes."
   [id source]
   (let [b (need-box id)]
@@ -576,12 +577,12 @@
       :else (code-source! id source))))
 
 (defn source
-  "The source of a code box, or the data of a canvas, freqt or score as EDN text."
+  "The source of a code box, or the data of a canvas or score as EDN text."
   [id]
-  (or (comp/source-of (need-box id)) (fail (str id " has no code (faust~, script, tree…) nor a buffer (canvas, freqt, score)"))))
+  (or (comp/source-of (need-box id)) (fail (str id " has no code (faust~, script, tree…) nor a buffer (canvas, score)"))))
 
 (defn view
-  "How a box is shown, among the views of its class: a freqt can be a :canvas or a :score; :next is the next
+  "How a box is shown, among the views of its class: :next is the next
    one. Its data does not change, and its text opens from { } in its header (or (source :b2)). A tree is shown
    only as its continuum (#650): (view :b2 :continuum), or an older name of a view it had, leaves it so."
   [id k]
@@ -746,10 +747,10 @@
       ;; a buffer kept from a tree, unchanged since: the tree itself, not an approximation of its strokes
       (and (:recipe b) (not (:stale (:recipe b)))) (:tree (:recipe b))
       (music? b) (mt/<-strokes (canvas-data b))
-      :else (fail (str id " is not a tree, a canvas, a freqt or a score")))))
+      :else (fail (str id " is not a tree, a canvas or a score")))))
 
 (defn quantize
-  "What a box's score shows, as a measured tree: a freqt's strokes quantized into measures (its meter
+  "What a box's score shows, as a measured tree: a canvas hz's strokes quantized into measures (its meter
    from its bar grid), a tree without measures quantized, a measured tree as it is. Options:
    (quantize :b1 {:meter \"6/8\" :divs [1 2 3 4 6] :merge [] :grace false}); see kairotic.quantize."
   ([id] (quantize id {}))
@@ -761,18 +762,18 @@
          (or (= "tree" (box-class (:text b))) (live-tree id) (and (:recipe b) (not (:stale (:recipe b)))))
          (let [t (as-tree id)] (if (mt/measured? t) t (qz/quantize-tree t opts)))
          (and (music? b) (not (cv/generic? (canvas-data b)))) (qz/quantize (canvas-data b) (merge (:quant (canvas-data b)) opts))
-         :else (fail (str id " is not a tree or a freqt")))
+         :else (fail (str id " is not a tree or a canvas hz")))
        (catch :default e (fail (.-message e)))))))
 
-(defn- freqt-data
-  "The buffer of a freqt box (fails for anything else)."
+(defn- hz-data
+  "The buffer of a canvas hz box (fails for anything else)."
   [id]
   (let [b (need-box id) d (canvas-data b)]
-    (when-not (and (music? b) (not (cv/generic? d))) (fail (str id " is not a freqt")))
+    (when-not (and (music? b) (not (cv/generic? d))) (fail (str id " is not a canvas hz")))
     d))
 
 (defn- quant-src
-  "What a box's score is quantized from, and where its options are kept: a freqt (its strokes, its
+  "What a box's score is quantized from, and where its options are kept: a canvas hz (its strokes, its
    buffer's :quant) or a tree box without measures (its notes, its root's :quant). {:q :gx :notes
    :quantize (fn [q] tree) :keep! (fn [q])}."
   [id]
@@ -785,13 +786,13 @@
         {:q (:quant root) :gx (:grid root) :notes (qz/tree-notes t)
          :quantize (fn [q] (qz/quantize-tree (mt/with-attrs t (dissoc root :quant)) (or q {})))
          :keep! (fn [q] (dispatch! [:in id [:edit [[:attrs [] (if (seq q) (assoc root :quant q) (dissoc root :quant))]]]]))})
-      (let [d (freqt-data id)]
+      (let [d (hz-data id)]
         {:q (:quant d) :gx (:gx d) :notes (qz/strokes->notes d)
          :quantize (fn [q] (qz/quantize d q))
          :keep! (fn [q] (dispatch! [:in id [:quantize q]]))}))))
 
 (defn quant
-  "How the score of a freqt (or of a tree box without measures) is quantized, kept in its data (one event
+  "How the score of a canvas hz (or of a tree box without measures) is quantized, kept in its data (one event
    of the history): (quant :b1 {:meter \"6/8\" :divs [1 2 3 4]}); (quant :b1) gives them; (quant :b1 nil)
    goes back to the defaults."
   ([id] (:q (quant-src id)))
@@ -803,7 +804,7 @@
      (or opts :defaults))))
 
 (defn track!
-  "Finds the beats of a freqt (or a tree box without measures) played freely, in seconds or at any tempo
+  "Finds the beats of a canvas hz (or a tree box without measures) played freely, in seconds or at any tempo
    (kairotic.tempo, issue #106), and keeps the time map in its :quant (one event of the history), so that its
    score is quantized through them and stays as it is while it is edited: (track! :b1), or with options
    for the quantizer, (track! :b1 {:meter \"6/8\"}). (quant :b1 {:time :track}) finds them each time
@@ -820,7 +821,7 @@
          {:tempo (js/Math.round (tm/tempo-of-map m)) :beats (count m)})))))
 
 (defn downbeat!
-  "Says that the note of a quantized score (a freqt's, a free tree box's) that starts at beat t starts a bar (issue
+  "Says that the note of a quantized score (a canvas hz's, a free tree box's) that starts at beat t starts a bar (issue
    #106): kept in its :quant as :downbeat (the note's own time, as played), one event of the history. Played freely and
    tracked, the beats are found again with that note on a downbeat; in beats already, the bars move so that it starts
    one (what comes before it is a pickup). (downbeat! :b1 2.5); (downbeat! :b1 nil) forgets it. → {:downbeat time}."
@@ -845,7 +846,7 @@
         {:downbeat db}))))
 
 (defn enharmonic!
-  "Writes the note of a quantized score (a freqt's, or a free tree box's) that starts at beat t with MIDI
+  "Writes the note of a quantized score (a canvas hz's, or a free tree box's) that starts at beat t with MIDI
    pitch m another way (c#4 → db4 → b##3 → c#4 …), or with the name given; kept with its options (:quant
    :spell), one event of the history. (enharmonic! :b1 2 61), (enharmonic! :b1 2 61 \"db4\"),
    (enharmonic! :b1 2 61 nil): chosen again by the key."
@@ -866,7 +867,7 @@
      nm)))
 
 (defn divisions
-  "The ways the beat that holds beat t of a quantized score (a freqt's, a free tree box's) can be
+  "The ways the beat that holds beat t of a quantized score (a canvas hz's, a free tree box's) can be
    divided, the current one first: n (n parts), [n1 n2] (in halves), [:merge n] (with the next beat)."
   [id t]
   (let [{:keys [q gx notes]} (quant-src id)]
@@ -897,7 +898,7 @@
   ([id] (quantize! id {}))
   ([id opts]
    (let [b (need-box id)]
-     (when-not (tree-box? b) (fail (str id " is not a tree box: (to-tree! " id ") makes one from a freqt")))
+     (when-not (tree-box? b) (fail (str id " is not a tree box: (to-tree! " id ") makes one from a canvas hz")))
      (let [t (mtb/tree-of (:data b)) root (mt/attrs t)]
        (when (mt/measured? t) (fail (str id " is already written in measures")))
        (let [q (try (qz/quantize-tree t opts) (catch :default e (fail (.-message e))))
@@ -918,10 +919,10 @@
 
 
 (defn to-tree!
-  "A new tree box beside a freqt with its strokes as notes in free time (and its grid, tuning and
-   quantization as the tree's): the freqt's drawing, now as a tree, shown as its continuum."
+  "A new tree box beside a canvas hz with its strokes as notes in free time (and its grid, tuning and
+   quantization as the tree's): the canvas hz's drawing, now as a tree, shown as its continuum."
   [id]
-  (let [b (need-box id) d (freqt-data id)
+  (let [b (need-box id) d (hz-data id)
         ns (qz/strokes->notes d)
         t [:voice (cond-> {} (:gx d) (assoc :grid (:gx d)) (:gy d) (assoc :tuning (:gy d)) (:quant d) (assoc :quant (:quant d)))
            (into [:par] (for [n ns] [:note (assoc (:attrs n) :at (cv/round-to (:on n) 4) :dur (cv/round-to (- (:off n) (:on n)) 4))]))]
@@ -971,7 +972,7 @@
   "Keeps what a box is showing, as its data, in one event of the history.
    (keep! :b3) of a box with a ghost (a number being dragged, an engine's proposal: preview!) writes the ghost, as
    its own gestures would; (keep!) every ghost (#650).
-   (keep! :b5): the tree a canvas, freqt or score is showing, written into its buffer with the recipe that
+   (keep! :b5): the tree a canvas or score is showing, written into its buffer with the recipe that
    made it beside it (the tree and the boxes upstream).
    (keep! :b5 d): the whole data of a box that keeps what it found (a box with :tasks and a :model, such as
    fetch: (keep! :b5 {:url \"https://…\" :json {…}})); (keep! :b5 nil) empties it."
@@ -1428,6 +1429,18 @@
    :usage "lab~ @name"
    :line {:template lab-template :takes #{"faust~"} :holds :b1}})
 
+;; grove @name: the sub-patch of musical data (#117, #650), lab~ @'s sibling. Its line begins with a tree between an
+;; inlet and its two outlets; a tree box rewritten so goes inside, with its history, as that tree.
+(comp/define! "grove"
+  {:doc "A composition sub-patch with a line of its own, written grove @name (#117, #650): a piece of music worked on apart from the work, as lab~ @ is a piece of sound. Inside go trees, mt boxes, fn, quantize, judges and cameras (score, roll); its inlet and outlet boxes are its ports, and outside it shows only what is presented inside. A click on its @name enters it. A new one begins with a tree between an inlet and its two outlets; a tree box rewritten as grove @name goes inside it, with its tree and its history."
+   :usage "grove @name"
+   :line {:template {:boxes {:b1 {:text "inlet" :x 40 :y 20}
+                             :b2 {:text "tree" :x 40 :y 70}
+                             :b3 {:text "outlet" :x 40 :y 340}
+                             :b4 {:text "outlet" :x 260 :y 340}}
+                     :lines [[:b1 0 :b2 0] [:b2 0 :b3 0] [:b2 1 :b4 0]]}
+          :takes #{"tree"} :holds :b2}})
+
 
 (defn need-patch-box [id]
   (let [b (need-box id)]
@@ -1495,7 +1508,7 @@
 
 (defn eval-str [code] (js/scittle.core.eval_string (quote-sources code)))
 
-(def example "\n(box :b1 \"canvas\" 40 60)\n(box :b2 \"loadbang\" 40 15)\n(box :b3 \"ramp 0 1 10 loop\" 140 15)\n(box :b4 \"reader path\" 40 290)\n(box :b5 \"freqt\" 500 60)\n(box :b6 \"phasor~ 0.25\" 500 15)\n(box :b7 \"reader~ norm 2 gate\" 500 290)\n(box :b8 \"osc~\" 500 340)\n(box :b9 \"osc~\" 600 340)\n(box :b10 \"gain~ 0.4\" 500 500)\n(box :b13 \"gain~\" 500 450)\n(box :b14 \"gain~\" 600 450)\n(box :b15 \"adsr~ 30 200 0.6 400\" 700 340)\n(box :b16 \"adsr~ 5 120 0.4 900\" 870 340)\n(box :b11 \"space~ 0 1\" 240 330)\n(box :b12 \"dac~ 1 2\" 240 470)\n(connect :b2 0 :b3 0)\n(connect :b3 0 :b4 0)\n(connect :b1 1 :b4 1)\n(connect :b6 0 :b7 0)\n(connect :b5 1 :b7 1)\n(connect :b7 0 :b8 0)\n(connect :b7 1 :b9 0)\n(connect :b8 0 :b13 0)\n(connect :b9 0 :b14 0)\n(connect :b7 2 :b15 0)\n(connect :b7 3 :b16 0)\n(connect :b15 0 :b13 1)\n(connect :b16 0 :b14 1)\n(connect :b13 0 :b10 0)\n(connect :b14 0 :b10 0)\n(connect :b10 0 :b11 0)\n(connect :b4 0 :b11 0)\n(connect :b11 0 :b12 0)\n(connect :b11 1 :b12 1)\n(axis :b1 :x -1 1)\n(axis :b1 :y -1 1)\n(stroke :b1 [[0 0.9] [0.7 0.6] [0.9 -0.1] [0.5 -0.7] [-0.2 -0.85] [-0.8 -0.4] [-0.9 0.3] [-0.45 0.8] [0 0.9]])\n(stroke :b5 [[0 220] [1 220] [2 330] [2.5 293.66] [3 440] [4 220]])\n(stroke :b5 [[0 330] [1.5 392]])\n(stroke :b5 [[2 261.63] [3 293.66] [4 330]])\n(present :b1 0 0)\n(present :b5 430 0)\n(present :b11 0 210)")
+(def example "\n(box :b1 \"canvas\" 40 60)\n(box :b2 \"loadbang\" 40 15)\n(box :b3 \"ramp 0 1 10 loop\" 140 15)\n(box :b4 \"reader path\" 40 290)\n(box :b5 \"canvas hz\" 500 60)\n(box :b6 \"phasor~ 0.25\" 500 15)\n(box :b7 \"reader~ norm 2 gate\" 500 290)\n(box :b8 \"osc~\" 500 340)\n(box :b9 \"osc~\" 600 340)\n(box :b10 \"gain~ 0.4\" 500 500)\n(box :b13 \"gain~\" 500 450)\n(box :b14 \"gain~\" 600 450)\n(box :b15 \"adsr~ 30 200 0.6 400\" 700 340)\n(box :b16 \"adsr~ 5 120 0.4 900\" 870 340)\n(box :b11 \"space~ 0 1\" 240 330)\n(box :b12 \"dac~ 1 2\" 240 470)\n(connect :b2 0 :b3 0)\n(connect :b3 0 :b4 0)\n(connect :b1 1 :b4 1)\n(connect :b6 0 :b7 0)\n(connect :b5 1 :b7 1)\n(connect :b7 0 :b8 0)\n(connect :b7 1 :b9 0)\n(connect :b8 0 :b13 0)\n(connect :b9 0 :b14 0)\n(connect :b7 2 :b15 0)\n(connect :b7 3 :b16 0)\n(connect :b15 0 :b13 1)\n(connect :b16 0 :b14 1)\n(connect :b13 0 :b10 0)\n(connect :b14 0 :b10 0)\n(connect :b10 0 :b11 0)\n(connect :b4 0 :b11 0)\n(connect :b11 0 :b12 0)\n(connect :b11 1 :b12 1)\n(axis :b1 :x -1 1)\n(axis :b1 :y -1 1)\n(stroke :b1 [[0 0.9] [0.7 0.6] [0.9 -0.1] [0.5 -0.7] [-0.2 -0.85] [-0.8 -0.4] [-0.9 0.3] [-0.45 0.8] [0 0.9]])\n(stroke :b5 [[0 220] [1 220] [2 330] [2.5 293.66] [3 440] [4 220]])\n(stroke :b5 [[0 330] [1.5 392]])\n(stroke :b5 [[2 261.63] [3 293.66] [4 330]])\n(present :b1 0 0)\n(present :b5 430 0)\n(present :b11 0 210)")
 
 
 

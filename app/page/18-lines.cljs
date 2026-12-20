@@ -180,7 +180,7 @@
                (into seen (map (fn [r] [(:line r) (:pos r)]) found)) (inc guard))))))
 
 (defn check-ref-text!
-  "Fails when box text t is a `patch @name` (or `tree @name`…) that cannot be: one that would contain itself, or a
+  "Fails when box text t is a `patch @name` (or `grove @name`…) that cannot be: one that would contain itself, or a
    line that does not exist where none can be made."
   [t]
   (when-let [r (eng/line-ref {:text t})]
@@ -439,7 +439,7 @@
       (dispatch! [:batch [[:text id (str "patch @" (ref-slug nm))] [:data id nil]]])
       nm)))
 
-;; ───── one rule for every box written with @name: patch @, tree @… (#117) ─────
+;; ───── one rule for every box written with @name: patch @, lab~ @, grove @ (#117) ─────
 ;; A box written `class @name` uses the line called name, and makes it when there is none: the line begins with the
 ;; template of the class (kairotic.components/at-ref, its :line), and a box that was of that class takes what it held
 ;; into it, with its history (an embedded patch its patch, a tree its tree), as extract-line does. Its double click
@@ -573,12 +573,13 @@
 
 (defn auto-ref-text
   "The text a box written as t takes: a bare `patch` becomes `patch @pN`, an embedded patch with a line of its own;
-   a bare `lab~` becomes `lab~ @labN`."
+   a bare `lab~` becomes `lab~ @labN`, a bare `grove` `grove @groveN`."
   [t]
   (let [t' (str/trim (str t))]
     (cond (not (lines-change?)) t
           (= "patch" t') (str "patch @" (free-ref "p"))
           (= "lab~" t') (str "lab~ @" (free-ref "lab"))
+          (= "grove" t') (str "grove @" (free-ref "grove"))
           :else t)))
 
 (defn line-events

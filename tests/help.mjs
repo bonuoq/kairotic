@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-// Help patches with several steps (one use each): the help of freqt, canvas and mt opens as a lesson
+// Help patches with several steps (one use each): the help of canvas hz, canvas and mt opens as a lesson
 // whose steps build on each other, and the Help tab lists them.
 // In the app already loaded by tests/browser.mjs. check(label, ok, detail).
 import { cljs } from "./gestures.mjs";
@@ -11,7 +11,7 @@ const until = async (page, src, ok, ms = 20000) => {
 };
 
 const cases = [
-  ["freqt", 3, [["(:text (get-in (current) [:boxes :b10]))", '"score"'],
+  ["canvas hz", 3, [["(:text (get-in (current) [:boxes :b10]))", '"score"'],
                 ["(:gy (box-data :b1))", "nil"],
                 ["(count (:strokes (box-data :b1)))", "4"]]],
   ["canvas", 3, [["(:text (get-in (current) [:boxes :b4]))", '"reader path"'],
@@ -30,7 +30,7 @@ const cases = [
 
 export async function help(page, check) {
   check("the Help tab lists the steps of a help patch",
-    (await cljs(page, '(str/includes? (help-page "freqt") "help-steps")')) === "true");
+    (await cljs(page, '(str/includes? (help-page "canvas hz") "help-steps")')) === "true");
   check("a class with one use has no list of steps",
     (await cljs(page, '[(count (hlp/patch-steps "metro")) (str/includes? (help-page "metro") "help-steps")]')) === "[1 false]");
   // a box with many options: an introduction in paragraphs, everything it does folded below, and what each argument does
@@ -54,7 +54,7 @@ export async function help(page, check) {
     await until(page, "(nil? @lesson)", "true", 8000);
   }
   // opened at a step: the link of the list opens the lesson there
-  await cljs(page, '(open-help-patch! "freqt" 2)');
+  await cljs(page, '(open-help-patch! "canvas hz" 2)');
   const at = await until(page, "(:at @lesson)", "2", 30000);
   check("a step of the list opens the help patch at that step", at === "2", at);
   // the text of the steps folds (▾), and stays folded for the next lesson; unfolded again

@@ -16,6 +16,7 @@
    ["bang",0] {["adsr~",0] 2 ["counter",0] 1 ["ramp",0] 1 ["tree",0] 5}
    ["cac",0] {["tree",0] 1}
    ["cac",1] {["print",0] 1}
+   ["canvas",1] {["quantize",1] 2}
    ["chance",0] {["necklace",0] 1}
    ["chroma~",0] {["form~",0] 1}
    ["chroma~",1] {["print",0] 1}
@@ -38,7 +39,6 @@
    ["follow",2] {["print",0] 1}
    ["format",0] {["print",0] 1}
    ["form~",3] {["print",0] 1}
-   ["freqt",1] {["quantize",1] 2}
    ["ftom",0] {["number",0] 1}
    ["gain~",0] {["dac~",0] 18}
    ["gendy~",0] {["dac~",0] 1 ["scope~",0] 1}
@@ -80,7 +80,7 @@
    ["reader~",1] {["gain~",1] 2}
    ["realize~",0] {["faust~",0] 1}
    ["record",0] {["canvas",0] 1}
-   ["render",0] {["freqt",0] 1 ["score",0] 1}
+   ["render",0] {["canvas",0] 1 ["score",0] 1}
    ["ring",1] {["reader",1] 5}
    ["ring~",1] {["reader~",1] 3}
    ["sample",0] {["!/",0] 1}
@@ -90,7 +90,7 @@
    ["timeline",0] {["print",0] 1}
    ["timeline",1] {["number",0] 1}
    ["tonnetz",0] {["print",0] 2}
-   ["transcribe",0] {["freqt",0] 1}
+   ["transcribe",0] {["canvas",0] 1}
    ["tree",0] {["cac",0] 1 ["edn",0] 1 ["fn",0] 1 ["mt",0] 8 ["paths",0] 1 ["roll",0] 2 ["score",0] 4}
    ["vary",0] {["necklace",0] 2}
    ["writer",0] {["ring",0] 1}}
@@ -101,6 +101,7 @@
    "adsr~" {["gain~",1] 2}
    "bang" {["adsr~",0] 2 ["counter",0] 1 ["ramp",0] 1 ["tree",0] 5}
    "cac" {["print",0] 1 ["tree",0] 1}
+   "canvas" {["quantize",1] 2}
    "chance" {["necklace",0] 1}
    "chroma~" {["form~",0] 1 ["print",0] 1}
    "click~" {["dac~",0] 2}
@@ -117,7 +118,6 @@
    "follow" {["print",0] 1}
    "format" {["print",0] 1}
    "form~" {["print",0] 1}
-   "freqt" {["quantize",1] 2}
    "ftom" {["number",0] 1}
    "gain~" {["dac~",0] 18}
    "gendy~" {["dac~",0] 1 ["scope~",0] 1}
@@ -149,7 +149,7 @@
    "reader~" {["gain~",0] 3 ["gain~",1] 2 ["osc~",0] 2}
    "realize~" {["faust~",0] 1}
    "record" {["canvas",0] 1}
-   "render" {["freqt",0] 1 ["score",0] 1}
+   "render" {["canvas",0] 1 ["score",0] 1}
    "ring" {["reader",1] 5}
    "ring~" {["reader~",1] 3}
    "sample" {["!/",0] 1}
@@ -158,11 +158,11 @@
    "synth~" {["dac~",0] 10 ["gain~",0] 1}
    "timeline" {["number",0] 1 ["print",0] 1}
    "tonnetz" {["print",0] 2}
-   "transcribe" {["freqt",0] 1}
+   "transcribe" {["canvas",0] 1}
    "tree" {["cac",0] 1 ["edn",0] 1 ["fn",0] 1 ["mt",0] 8 ["paths",0] 1 ["roll",0] 2 ["score",0] 4}
    "vary" {["necklace",0] 2}
    "writer" {["ring",0] 1}}
-   :any {["!/",0] 1 ["+",0] 1 ["adsr~",0] 2 ["cac",0] 1 ["canvas",0] 1 ["chance",0] 1 ["chroma~",0] 5 ["click~",0] 6 ["comes",0] 3 ["comes",1] 1 ["counter",0] 5 ["dac~",0] 34 ["dispatch",0] 1 ["draw",0] 2 ["edn",0] 2 ["euclid",0] 1 ["faust~",0] 3 ["features~",0] 4 ["fetch",0] 1 ["fn",0] 1 ["follow",0] 1 ["format",0] 1 ["form~",0] 1 ["fourier",0] 2 ["freqt",0] 2 ["ftom",0] 1 ["gain~",0] 16 ["gain~",1] 4 ["get",0] 1 ["homometric",0] 1 ["html",0] 1 ["metro",0] 6 ["monitor",0] 2 ["morph",1] 1 ["mt",0] 12 ["mtof",0] 3 ["necklace",0] 9 ["nth",0] 1 ["number",0] 5 ["onset~",0] 8 ["osc~",0] 8 ["paths",0] 1 ["pcclock",0] 2 ["phase",1] 1 ["phasor~",0] 1 ["pitch~",0] 5 ["player",0] 5 ["presets",0] 2 ["print",0] 42 ["quantize",1] 2 ["ramp",0] 4 ["reader",0] 1 ["reader",1] 5 ["reader~",0] 4 ["reader~",1] 3 ["realize~",0] 1 ["record",0] 1 ["render",0] 1 ["ring",0] 3 ["ring~",0] 1 ["roll",0] 2 ["sample",0] 1 ["scope~",0] 4 ["score",0] 5 ["snapshot~",0] 2 ["spectrum~",0] 1 ["swap",1] 2 ["synth~",0] 12 ["synth~",1] 1 ["timeline",0] 1 ["tonnetz",0] 2 ["transcribe",0] 2 ["tree",0] 17 ["vary",0] 2 ["writer",0] 1 ["writer~",0] 1}
+   :any {["!/",0] 1 ["+",0] 1 ["adsr~",0] 2 ["cac",0] 1 ["canvas",0] 3 ["chance",0] 1 ["chroma~",0] 5 ["click~",0] 6 ["comes",0] 3 ["comes",1] 1 ["counter",0] 5 ["dac~",0] 34 ["dispatch",0] 1 ["draw",0] 2 ["edn",0] 2 ["euclid",0] 1 ["faust~",0] 3 ["features~",0] 4 ["fetch",0] 1 ["fn",0] 1 ["follow",0] 1 ["format",0] 1 ["form~",0] 1 ["fourier",0] 2 ["ftom",0] 1 ["gain~",0] 16 ["gain~",1] 4 ["get",0] 1 ["homometric",0] 1 ["html",0] 1 ["metro",0] 6 ["monitor",0] 2 ["morph",1] 1 ["mt",0] 12 ["mtof",0] 3 ["necklace",0] 9 ["nth",0] 1 ["number",0] 5 ["onset~",0] 8 ["osc~",0] 8 ["paths",0] 1 ["pcclock",0] 2 ["phase",1] 1 ["phasor~",0] 1 ["pitch~",0] 5 ["player",0] 5 ["presets",0] 2 ["print",0] 42 ["quantize",1] 2 ["ramp",0] 4 ["reader",0] 1 ["reader",1] 5 ["reader~",0] 4 ["reader~",1] 3 ["realize~",0] 1 ["record",0] 1 ["render",0] 1 ["ring",0] 3 ["ring~",0] 1 ["roll",0] 2 ["sample",0] 1 ["scope~",0] 4 ["score",0] 5 ["snapshot~",0] 2 ["spectrum~",0] 1 ["swap",1] 2 ["synth~",0] 12 ["synth~",1] 1 ["timeline",0] 1 ["tonnetz",0] 2 ["transcribe",0] 2 ["tree",0] 17 ["vary",0] 2 ["writer",0] 1 ["writer~",0] 1}
    :next
    {"!/" {[0,"phasor~",0] 1}
    "+" {[0,"print",0] 1}
@@ -208,7 +208,7 @@
    "reader~" {[0,"gain~",0] 3 [0,"osc~",0] 2}
    "realize~" {[0,"faust~",0] 1}
    "record" {[0,"canvas",0] 1}
-   "render" {[0,"freqt",0] 1}
+   "render" {[0,"canvas",0] 1}
    "ring" {[1,"reader",1] 3}
    "ring~" {[1,"reader~",1] 1}
    "sample" {[0,"!/",0] 1}
@@ -217,8 +217,8 @@
    "synth~" {[0,"dac~",0] 10 [0,"gain~",0] 1}
    "timeline" {[1,"number",0] 1}
    "tonnetz" {[0,"print",0] 2}
-   "transcribe" {[0,"freqt",0] 1}
+   "transcribe" {[0,"canvas",0] 1}
    "tree" {[0,"cac",0] 1 [0,"mt",0] 5 [0,"score",0] 1}
    "vary" {[0,"necklace",0] 2}
    "writer" {[0,"ring",0] 1}}
-   :args {"!/" "1" "+" "7" "adc~" "1" "adsr~" "10 300 0 400" "cac" "partimento" "chance" "5 16 7" "click~" "1200 4" "counter" "0 15" "dispatch" "2" "draw" "240 120" "edn" "320 220" "euclid" "3 8" "features~" "20 rms centroid" "format" "\"%.1f Hz\"" "fourier" "midi" "gain~" "0.2" "gendy~" "110" "get" "% :beat" "knob" "0 0.3 0.05 y-step" "metro" "125" "monitor" "6 rms centroid chroma onset" "msg" ":stop" "mt" "play" "nth" "% 0" "osc~" "220" "pattern" "3" "pbind" "1 loop" "pcclock" "midi" "phasor~" "0.25" "pitch~" "80 1000" "player" "110" "ramp" "0 1 4 loop" "reader" "d 1" "reader~" "norm" "record" "0 1" "render" "0 8" "ring" "4" "ring~" "4" "sample" "10" "scope~" "20" "snapshot~" "100" "timeline" "120 loop" "tonnetz" "midi" "transcribe" "60" "vary" "1 7 depth" "writer~" "norm"}})
+   :args {"!/" "1" "+" "7" "adc~" "1" "adsr~" "10 300 0 400" "cac" "partimento" "canvas" "hz" "chance" "5 16 7" "click~" "1200 4" "counter" "0 15" "dispatch" "2" "draw" "240 120" "edn" "320 220" "euclid" "3 8" "features~" "20 rms centroid" "format" "\"%.1f Hz\"" "fourier" "midi" "gain~" "0.2" "gendy~" "110" "get" "% :beat" "knob" "0 0.3 0.05 y-step" "metro" "125" "monitor" "6 rms centroid chroma onset" "msg" ":stop" "mt" "play" "nth" "% 0" "osc~" "220" "pattern" "3" "pbind" "1 loop" "pcclock" "midi" "phasor~" "0.25" "pitch~" "80 1000" "player" "110" "ramp" "0 1 4 loop" "reader" "d 1" "reader~" "norm" "record" "0 1" "render" "0 8" "ring" "4" "ring~" "4" "sample" "10" "scope~" "20" "snapshot~" "100" "timeline" "120 loop" "tonnetz" "midi" "transcribe" "60" "vary" "1 7 depth" "writer~" "norm"}})

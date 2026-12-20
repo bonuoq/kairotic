@@ -2,7 +2,7 @@
 ;; Kairotic · mt (musical trees)
 ;; Musical-temporal data as EDN trees, in the hiccup style: [:tag {attributes} & children].
 ;; It is the common language of notation, composition and CAC in Kairotic: components take trees and
-;; return trees, and a canvas, a freqt or a score can show one. Like bach's llll it nests freely;
+;; return trees, and a canvas or a score can show one. Like bach's llll it nests freely;
 ;; unlike it, attributes have names, so any extra data (bach's slots) is just one more key.
 ;;
 ;; Time is in beats (a quarter note = 1); :tempo (beats per minute, 60 by default) turns it into seconds.
@@ -939,10 +939,10 @@
               (apply str (map (fn [k] (str "\n" (apply str (repeat (inc depth) " ")) (pp k (inc depth)))) ks))
               "]"))))))
 
-;; ───────── conversions: canvas, freqt, score ─────────
+;; ───────── conversions: canvas, score ─────────
 
 (defn ->strokes
-  "A tree as freqt data: one stroke per note (Hz over beats), with its glissando and its :look (weight,
+  "A tree as canvas hz data: one stroke per note (Hz over beats), with its glissando and its :look (weight,
    gradient, texture, colour), if the note has one."
   [tree]
   (let [ns (notes tree)]
@@ -994,7 +994,7 @@
 ;; When a voice is written in :measure nodes, each one becomes a bar: notes, rests, chords and tuplets
 ;; as written, with dynamics, articulations and texts. Outside tuplets each value is written where the
 ;; beats can be seen (metric-split); :tie and :grace notes are written as ties and grace notes. A tree
-;; without measures (or a freqt's strokes) is first quantized into measures by kairotic.quantize.
+;; without measures (or a canvas hz's strokes) is first quantized into measures by kairotic.quantize.
 
 (def mei-durs [[8 "breve" 0] [6 "1" 1] [4 "1" 0] [3 "2" 1] [2 "2" 0] [1.5 "4" 1] [1 "4" 0] [0.75 "8" 1] [0.5 "8" 0]
                [0.375 "16" 1] [0.25 "16" 0] [0.1875 "32" 1] [0.125 "32" 0] [0.0625 "64" 0]])

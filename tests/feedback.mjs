@@ -4,7 +4,7 @@
 import { cljs } from "./gestures.mjs";
 
 export async function feedback(page, check) {
-  await cljs(page, '(reset! fb-issues [{:number 26 :title "left inlet and outlet of canvas/freqt" :url "https://github.com/bonuoq/kairotic/issues/26" :body "It only goes through." :labels ["enhancement"]}]) (render-fb-issues!)');
+  await cljs(page, '(reset! fb-issues [{:number 26 :title "left inlet and outlet of canvas/canvas hz" :url "https://github.com/bonuoq/kairotic/issues/26" :body "It only goes through." :labels ["enhancement"]}]) (render-fb-issues!)');
   const href = await page.evaluate(() => document.querySelector("#fb-list a.fb-claude")?.getAttribute("href") || "");
   check("an open issue has a link to a Claude chat", href.startsWith("https://claude.ai/new?"), href.slice(0, 80));
   const u = href ? new URL(href) : null;

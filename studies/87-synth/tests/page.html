@@ -78,6 +78,62 @@ try {
   fire(svg, "pointerup", pr.left + 4, pr.top + pr.height / 2);
   is("a button in its box: 1 while pressed, 0 on letting go", down === 1 && padOn && P.values().get(hitKey) === 0 && !d.querySelector("#svg rect.pad").classList.contains("on"));
 
+  // variants: ⌥+click a slider shows the sound at seven values, rendered offline; a cell heard moves the control
+  // (compiling and writing nothing); Enter keeps it, writing it as the initial value; ⇧⌥ on a second one, a grid
+  await P.open("fm");
+  await wait(() => P.compiled() && JSON.stringify(P.compiled().json.ui).includes('"carrier"') && d.querySelectorAll("#svg rect.track").length === 3);
+  const cA = P.compiles(), codeA = P.code();
+  const carrierBox = P.graph().boxes.find((b) => b.type === "hslider" && b.args[0] === "carrier");
+  const ct = d.querySelector(`#svg g.b[data-id="${carrierBox.id}"] rect.track`).getBoundingClientRect();
+  fire(svg, "pointerdown", ct.left + 5, ct.top + ct.height / 2, { altKey: true });
+  fire(svg, "pointerup", ct.left + 5, ct.top + ct.height / 2, { altKey: true });
+  is("⌥+click the carrier slider: seven variants across its range, each rendered with its wave and spectrum",
+     await wait(() => !d.getElementById("variants").hidden && d.querySelectorAll("#vgrid .cell").length === 7 && d.querySelectorAll("#vgrid .cell path.s").length === 7, 20000) &&
+     [...d.querySelectorAll("#vgrid .cell .v")].map((x) => x.textContent).join(" ") === "50 208 367 525 683 842 1000");
+  is("…nothing compiled, nothing moved: the slider still at 330", P.compiles() === cA && P.code() === codeA && !P.values().has("/carrier"));
+  const cells = d.querySelectorAll("#vgrid .cell");
+  cells[2].dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  is("a cell heard moves the control there (367), in the box and the parameters; nothing written",
+     P.values().get("/carrier") === 367 && d.querySelector(`#svg g.b[data-id="${carrierBox.id}"] text.val`).textContent === "367" && P.code() === codeA && P.compiles() === cA);
+  const vg = d.getElementById("vgrid");
+  vg.dispatchEvent(new w.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+  is("→ hears the next one (525)", P.values().get("/carrier") === 525 && d.querySelector("#vgrid .cell.now .v").textContent === "525");
+  const ratioRow = d.querySelector('#params .param[data-key="/ratio"]');
+  ratioRow.dispatchEvent(new w.PointerEvent("pointerdown", { bubbles: true, altKey: true, shiftKey: true }));
+  is("⇧⌥+click a second slider: a 4 × 4 grid, carrier by row and ratio by column",
+     await wait(() => d.querySelectorAll("#vgrid .cell").length === 16 && d.querySelectorAll("#vgrid .cell path.s").length === 16, 30000) &&
+     P.vars().ctls.map((c) => c.label).join() === "carrier,ratio" && d.getElementById("var-of").textContent.includes("carrier by row"));
+  P.hearCell(3, 0);
+  d.getElementById("vgrid").dispatchEvent(new w.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  await wait(() => P.code() !== codeA);
+  is("Enter keeps the cell: both written as the controls' initial values in the code (carrier 1000, ratio 0.25), the grid closed",
+     P.code().includes('hslider("carrier", 1000,') && P.code().includes('hslider("ratio", 0.25,') && d.getElementById("variants").hidden);
+  await wait(() => P.compiles() > cA, 20000);
+  P.variants("index");
+  await wait(() => d.querySelectorAll("#vgrid .cell").length === 7);
+  d.getElementById("vgrid").dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  is("Esc closes the variants and writes nothing", d.getElementById("variants").hidden && !P.code().includes('hslider("index", 0,'));
+
+  // the instrument plays it: a key sets the pitch and presses the gate; a MIDI knob joins the selected control
+  await P.open("synth");
+  await wait(() => P.compiled() && JSON.stringify(P.compiled().json.ui).includes('"resonance"'));
+  d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "s", bubbles: true }));
+  await wait(() => P.values().get("/gate") === 1);
+  is("the key s plays D4: pitch 62, the gate pressed", P.values().get("/pitch") === 62 && P.values().get("/gate") === 1);
+  d.dispatchEvent(new w.KeyboardEvent("keyup", { key: "s", bubbles: true }));
+  is("…let go: the gate lifted", P.values().get("/gate") === 0);
+  P.midi([0x90, 48, 100]);
+  await wait(() => P.values().get("/pitch") === 48);
+  P.midi([0x80, 48, 0]);
+  is("a MIDI note 48 plays it, and its note-off lifts the gate", P.values().get("/pitch") === 48 && P.values().get("/gate") === 0);
+  await P.select("cutoff");
+  P.midi([0xb0, 21, 127]);
+  P.select(null);
+  P.midi([0xb0, 21, 0]);
+  is("a knob (CC 21) moved with cutoff selected is joined to it and moves it from then on (60 … 14000), writing nothing",
+     P.knobs().get(21) === "cutoff" && P.values().get("/cutoff") === 60 && !/hslider\("cutoff", 60,/.test(P.code()));
+  P.stop();
+
   // after a compile error the next compile loads a fresh compiler (libfaust may leave its memory undefined)
   const k = P.compilers();
   const bad = await P.compileText("process = @(-5);").then(() => null, (e) => e.message);

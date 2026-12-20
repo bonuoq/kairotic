@@ -57,6 +57,24 @@ try {
   const moved = toGraph(fm); moved.boxes[0].x += 40;
   is("moving a box changes the code (its layout comment) but not what it sounds like", toFaust(moved) !== fm && E.soundKey(toFaust(moved)) === E.soundKey(fm));
 
+  // variants of a control, its initial value written, a note played
+  const cutc = { type: "hslider", label: "cutoff", init: 800, min: 50, max: 5000, step: 1 };
+  is("seven variants of cutoff across its range, on its step", JSON.stringify(E.variants(cutc, 7)) === "[50,875,1700,2525,3350,4175,5000]");
+  const gr = E.grid(cutc, { type: "hslider", label: "q", init: 1, min: 0, max: 1, step: 0.5 }, 2, 3);
+  is("a grid of two controls: cutoff by row, q by column", gr.length === 2 && gr[0].length === 3 && gr[1][2].cutoff === 5000 && gr[1][2].q === 1 && gr[0][1].q === 0.5);
+  is("variants of a button are its two states", JSON.stringify(E.variants({ type: "button", label: "gate", min: 0, max: 1, step: 1 }, 7)) === "[0,1]");
+  is("setInit writes a control's initial value in the code, its label read without metadata",
+     E.setInit('process = fi.lowpass(2, hslider("cutoff[unit:Hz]", 800, 50, 5000, 1));', "cutoff", 1700) === 'process = fi.lowpass(2, hslider("cutoff[unit:Hz]", 1700, 50, 5000, 1));' &&
+     E.setInit('a = hslider("pole", .99, 0, 0.999, 0.001);', "pole", 0.5) === 'a = hslider("pole", 0.5, 0, 0.999, 0.001);' &&
+     E.setInit('a = hslider("pole", 0.9, 0, 1, 0.1);', "zero", 0.5) === null);
+  const pitch = { type: "hslider", label: "pitch", min: 36, max: 84, step: 1 }, gate = { type: "button", label: "gate", min: 0, max: 1, step: 1 };
+  is("a note sets a key control in MIDI and presses the gate; letting go lifts it",
+     JSON.stringify(E.noteValues([pitch, gate], 60)) === '{"pitch":60,"gate":1}' && JSON.stringify(E.noteValues([pitch, gate], 60, false)) === '{"gate":0}');
+  is("…a frequency in Hz (A4 = 440), a string's period in samples",
+     E.noteValues([{ type: "hslider", label: "freq", min: 20, max: 2000, step: 0 }], 69).freq === 440 &&
+     E.noteValues([{ type: "hslider", label: "period", min: 20, max: 400, step: 1 }, { type: "button", label: "pluck" }], 57).period === 200);
+  is("the computer's keys: a = C4 (60), k = C5, w = C♯; others play nothing", E.keyNote("a") === 60 && E.keyNote("k") === 72 && E.keyNote("w") === 61 && E.keyNote("q") === null && E.keyNote("a", 3) === 48);
+
   // the signal drawn
   const sine = Float32Array.from({ length: 4096 }, (_, i) => Math.sin(2 * Math.PI * 1000 * i / 44100));
   const db = E.spectrum(sine), peak = db.indexOf(Math.max(...db));

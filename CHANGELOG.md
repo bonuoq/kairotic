@@ -4,6 +4,23 @@
 
 - **Every `class @name` box is as wide as its name (#117, #650).** `lab~ @`, `tree @` and the rest now widen with their
   name as `patch @` did, and the badge (↻, ⌖, ▸, ⚠) sits in its own place after a thin rule, apart from the name.
+- **`grove @name`: a composition sub-patch with a line of its own (#117, #650).** The sibling of `lab~ @` for musical
+  data: inside go trees, `mt` boxes, `fn`, `quantize`, judges and cameras (`score`, `roll`). A new one begins with a
+  tree between an inlet and its two outlets; a `tree` box rewritten as `grove @name` goes inside with its tree and its
+  history; a bare `grove` typed in a box becomes `grove @groveN`. **Changed:** `tree @name` is gone (no work used it
+  yet): `tree` is a component without a line of its own, inside a `grove @` or outside.
+- **Study 87: variants and the keyboard (#650).** ⌥+click a slider of the synth and the variants show its sound at seven
+  values across the slider's range (⇧⌥+click a second one: a 4 × 4 grid of both), each rendered offline from the code
+  already compiled; hearing a cell moves the control (only sounding), Enter keeps it as the control's initial value in
+  the code, Esc closes. The keys a…k and a MIDI keyboard play it (a pitch control and its gate), and a MIDI knob moved
+  with a control selected is joined to it.
+- **Changed: freqt is now `canvas hz`, one canvas box (#650).** A canvas written `canvas hz` has time (beats from 0)
+  and frequency (Hz, log) as its axes: it takes notes, tunings and bar grids, and a `quantize` box reads it into a
+  tree, as a freqt did; `freqt` is no longer a class (no work used it yet). Two behaviours are unified: a
+  number in `[:note t pitch dur]` or `(note :bN t pitch dur)` is now Hz on every canvas (it was MIDI on a freqt; a
+  name such as "c4" is unchanged), and axes (`:ax`) in what a `canvas hz` loads are left out instead of turning it,
+  silently, into a canvas with free axes. The help of `freqt` is the help of `canvas hz`; `@kairotic/analysis`
+  0.9.1, `@kairotic/io` 0.2.6 and `@kairotic/patterns` 0.3.3 only rename it in their help.
 - **`lab~ @name`: a signal-processing sub-patch with a line of its own (#117, #650).** A piece of sound worked on
   and refined apart from the work, as a tree is a piece of musical data. Its line is a patch (`faust~`, `osc~`,
   `gendy~`, `ring~`, analysers, controls, other `lab~ @`) whose `inlet~`, `inlet` and `outlet~` boxes are its ports;

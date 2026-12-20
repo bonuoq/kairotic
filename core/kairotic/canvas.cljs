@@ -10,7 +10,7 @@
 ;;       :ax {:x {:lo 0 :hi 8 :log false} :y {:lo 0 :hi 1 :log false}}
 ;;       :gx {:step 0.5 :cycles [4]}  :gy {:step 0.1}}          ; grids (optional)
 ;;       (a tree's roll may add :bars [{:s :L :groups}] to :gx: bars of different meters, one by one)
-;;  · freqt — frequency over time: no :ax; time goes from 0, frequency is on a log scale, strokes go
+;;  · canvas hz — frequency over time: no :ax; time goes from 0, frequency is on a log scale, strokes go
 ;;    forward in time, and :gy can be a tuning {:name "12-tet" :cents [100 ... 1200] :ref 261.63}.
 ;;    It may keep how its score is quantized: :quant {:meter "6/8" :divs [1 2 3 4] :fix {2 3} …}
 ;;    (kairotic.quantize reads it; [:quantize opts] sets it, nil removes it).
@@ -26,7 +26,7 @@
 (def default-ax {:x {:lo 0 :hi 8 :log false} :y {:lo 0 :hi 1 :log false}})
 (def generic-empty (assoc empty :ax default-ax))
 
-(defn generic? "A generic canvas (with axes), not a freqt." [d] (map? (:ax d)))
+(defn generic? "A free canvas (with axes of its own), not a canvas hz (time × Hz)." [d] (map? (:ax d)))
 
 (defn num? [x] (and (number? x) (not (js/isNaN x)) (js/isFinite x)))
 (defn round-to [x d] (let [k (js/Math.pow 10 d)] (/ (js/Math.round (* x k)) k)))
@@ -154,7 +154,7 @@
 (def quant-keys [:meter :groups :key :divs :merge :nest :grace :legato :chord :voices :overlap :tempo :w :fix :spell :time :meters :downbeat :ref-bpm :repeat :describe])
 
 (defn sane-quant
-  "How a freqt's score is quantized, as kept in its buffer: only the keys kairotic.quantize reads (their
+  "How a canvas hz is quantized into a tree, as kept in its buffer: only the keys kairotic.quantize reads (their
    values are checked there), nil when there are none."
   [q]
   (when (map? q) (not-empty (into {} (filter (fn [[k v]] (some? v)) (select-keys q quant-keys))))))
@@ -227,7 +227,7 @@
     (case op
       :stroke  (let [[id pts look] args ps (sane-pts-for d pts)]
                  (if (and (keyword? id) ps) (assoc-in d [:strokes id] (with-look {:pts ps} look)) d))
-      ;; [:move id dx dy]: dy in cents on a log axis (freqt), in units on a linear one
+      ;; [:move id dx dy]: dy in cents on a log axis (canvas hz), in units on a linear one
       :move    (let [[id dt dc] args pts (get-in d [:strokes id :pts])]
                  (if (and pts (num? dt) (num? dc))
                    (let [dt (if (generic? d) dt (max dt (- (ffirst pts))))]
@@ -250,7 +250,7 @@
       :load    (let [[x] args]
                  (if (map? x)
                    (let [base (cond-> {:gx (sane-gx (:gx x)) :gy (sane-gy (:gy x))}
-                                (or (generic? d) (map? (:ax x))) (assoc :ax (or (sane-ax (:ax x)) default-ax))
+                                (generic? d) (assoc :ax (or (sane-ax (:ax x)) default-ax))
                                 (sane-quant (:quant x)) (assoc :quant (sane-quant (:quant x))))]
                      (assoc base :strokes (into {} (for [[k s] (:strokes x)
                                                          :let [ps (and (keyword? k) (map? s) (sane-pts-for base (:pts s)))] :when ps]
@@ -390,14 +390,14 @@
             (recur more (+ acc len))))))))
 
 (defn x-range
-  "The span read along X by a position from 0 to 1: the X axis of a canvas, or 0 … end of a freqt."
+  "The span read along X by a position from 0 to 1: the X axis of a canvas, or 0 … end of a canvas hz."
   [d]
   (if (generic? d)
     (let [{:keys [lo hi log]} (get-in d [:ax :x])] [lo hi (boolean log)])
     [0 (max 1e-6 (end-t d)) false]))
 
 (defn y-range
-  "The span read along Y: the Y axis of a canvas, or the lowest … highest frequency of a freqt."
+  "The span read along Y: the Y axis of a canvas, or the lowest … highest frequency of a canvas hz."
   [d]
   (if (generic? d)
     (let [{:keys [lo hi log]} (get-in d [:ax :y])] [lo hi (boolean log)])
@@ -663,7 +663,7 @@
 (defn- bad [msg] (throw (js/Error. msg)))
 
 (defn read-source
-  "EDN text → a buffer of the kind of `d` (a generic canvas or a freqt). Nothing is evaluated. Throws,
+  "EDN text → a buffer of the kind of `d` (a generic canvas). Nothing is evaluated. Throws,
    saying what is wrong, rather than dropping what it cannot read."
   [d text]
   (let [forms (try (edn/read-string (str "[" text "\n]")) (catch :default e (bad (str "That is not EDN: " (.-message e)))))
@@ -675,9 +675,9 @@
     (when-not (map? x) (bad "A buffer is a map: {:strokes {:t1 [[0 440] [1 440]]} :gx nil :gy nil}"))
     (when-let [k (first (remove #{:strokes :gx :gy :ax :quant} (keys x)))]
       (bad (str "Unknown key " (pr-str k) ": a buffer has :strokes, :gx, :gy" (if gen " and :ax" " and :quant"))))
-    (when (and gen (some? (:quant x))) (bad "A canvas has no :quant: only a freqt is quantized into a score"))
+    (when (and gen (some? (:quant x))) (bad "A canvas has no :quant: only a canvas hz is quantized into a score"))
     (when (and (some? (:quant x)) (not (map? (:quant x)))) (bad ":quant is a map of options: {:meter \"6/8\" :divs [1 2 3 4]}"))
-    (when (and (not gen) (some? (:ax x))) (bad "A freqt has no :ax: its axes are time and frequency"))
+    (when (and (not gen) (some? (:ax x))) (bad "A canvas hz has no :ax: its axes are time and frequency"))
     (let [ax (when gen (if (some? (:ax x))
                          (let [a (sane-ax (:ax x))]
                            (when-not (and a (every? (fn [k] (let [i (get-in x [:ax k])]
@@ -702,7 +702,7 @@
                                  (let [pts (if (map? s) (:pts s) s)]
                                    (when-not (keyword? k) (bad (str "A stroke id is a keyword such as :t1, not " (pr-str k))))
                                    [k (with-look {:pts (or (let [r (sane-pts-for base pts)]
-                                                  ;; a freqt drops points it cannot hold: here that is an error
+                                                  ;; a canvas hz drops points it cannot hold: here that is an error
                                                   (when (and r (or gen (= (count r) (count pts)))) r))
                                                 (bad (str "Stroke " k ": "
                                                           (if gen "at least two different points [x y]"

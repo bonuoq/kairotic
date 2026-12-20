@@ -49,7 +49,7 @@
             (assoc :bars (mapv (fn [s b] {:s s :L (:L b) :groups (:groups b)}) (reductions + 0 (map :L bs)) bs)))))))
 
 (defn view-data
-  "A tree as the data of a freqt-like canvas: {:strokes {:n1 {:pts …}} :gx :gy :ids {:n1 {…}}}, where :ids
+  "A tree as the data of a canvas hz: {:strokes {:n1 {:pts …}} :gx :gy :ids {:n1 {…}}}, where :ids
    says for each stroke the note it is: its place in the expanded tree (:path), where it is written
    (:src :sub, or :rtm/:use when it is not written as a note), its voice, start, duration and pitch."
   [tree]

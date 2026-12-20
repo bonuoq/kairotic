@@ -64,7 +64,7 @@ nothing** that is going on — a player does not start over. See [Data that flow
 
 ## Data boxes and views
 
-- A **canvas** is a buffer of strokes in two dimensions; a **freqt** is frequency over time (Hz on a log
+- A **canvas** is a buffer of strokes in two dimensions; a **canvas hz** is frequency over time (Hz on a log
   scale, tunings, bar grids). A **reader** (messages) or **reader~** (audio rate) reads
   them at a position in their units (or 0…1 with `norm`: a `phasor~`); how it moves gives the time. The representation does not decide the reading.
 - A **tree** box holds a **musical tree** and sends it whenever it changes — or when the patch after
