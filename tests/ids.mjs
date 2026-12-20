@@ -120,6 +120,8 @@ export async function ids(page, check) {
         && (await cljs(page, "(count (:boxes (current)))")) === before);
 
   // ── a click on a box writes its id where the line waits for one ──
+  // (the dock folded: the patch has the room of the window, and the line and both boxes stay in view)
+  await cljs(page, "(dock false)");
   await cljs(page, "(.setValue (:ed @line-ed) \"()\") (.dispatch (.-view (:ed @line-ed)) #js {:selection #js {:anchor 1}}) (.focus (:ed @line-ed))");
   await page.keyboard.type("connect ");
   await page.evaluate(() => document.dispatchEvent(new Event("selectionchange")));
@@ -171,4 +173,5 @@ export async function ids(page, check) {
   await cljs(page, '(set-repl-text! "")');
 
   await cljs(page, `(delete ${a} ${b})`);
+  await cljs(page, "(dock true)");
 }
