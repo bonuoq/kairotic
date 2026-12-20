@@ -279,13 +279,10 @@
   [id]
   (let [b (or (get-in (current) [:boxes id]) (fail (str "There is no box " id)))]
     (cond
-      (line-ref? b) (let [from (active-line) path @view-path t (live-trail)
-                          {:keys [enter holds]} (:line (comp/lookup (klass (:text b))))]
+      (line-ref? b) (let [from (active-line) path @view-path t (live-trail)]
                       (open-ref id)
                       (reset! trail (conj t {:lid from :line (line-name from) :path path :box id :to (active-line)}))
                       (render-crumbs!)
-                      ;; a class whose line opens on its own box (faust~ @name): that box's big view, its editor
-                      (when (and (= enter :editor) holds (get-in (current) [:boxes holds])) (open-code-editor! holds))
                       (line-name (active-line)))
       (embedded? b) (enter id)
       :else (fail (str id " holds nothing to enter")))))
@@ -449,7 +446,8 @@
 ;; opens the line, in its tab; outside, it shows only the boxes presented inside it.
 
 (defn ref-line-events
-  "The events a new line for box b (nil for a new box) written as text t begins with: the template of t's class, and
+  "The events a new line for box b (nil for a new box) written as text t begins with: the template of t's class (a
+   patch, or a function of b that gives it: faust~ @ makes its ports from b's code), and
    what b held before, with its history, when b was of that class (and did not use a line already)."
   [path id b t]
   (let [k (klass t) {:keys [template holds]} (:line (comp/lookup k))
@@ -457,7 +455,7 @@
         held (when own?
                (let [evs (box-history path id)]
                  (if (and (empty? evs) (map? (:data b))) [[:load (:data b)]] evs)))]
-    (vec (concat (when template [[:load template]])
+    (vec (concat (when template [[:load (if (fn? template) (template b) template)]])
                  (if holds (map (fn [e] [:in holds e]) held) held)))))
 
 (defn make-ref-line!

@@ -174,7 +174,7 @@
 ;; ───────── a box that uses a line: patch @name, tree @name… (discussion #117) ─────────
 ;; A class whose definition has :line can be written with @name after it: the box then uses the line called name
 ;; (a sub-patch whose content and history are that line's), and the page treats it as a `patch @name` in everything
-;; but its text. :line says how such a line begins: {:template patch :holds id} — the patch a new line starts with,
+;; but its text. :line says how such a line begins: {:template patch :holds id} — the patch a new line starts with (or a function of the box that gives it),
 ;; and the box inside it that takes what the box held before (nil: the box's content is the line's patch itself).
 
 (defn at-ref
@@ -295,20 +295,6 @@
 
 (defn patch-io [p] (let [{:keys [inlets outlets]} (patch-ports p)] [(count inlets) (count outlets)]))
 
-(defn box-ports
-  "The ports of a box holding patch p (a sub-patch, or a line it uses), in order, as [id port] pairs inside p:
-   {:inlets [[id i] …] :outlets [[id o] …]}. Usually p's inlet and outlet boxes (port 0 of each); a class whose
-   :line says :ports :holds (faust~ @name) has the ports of the box it holds there instead, so that its ports follow
-   that box (its code), whatever else is around it."
-  [b p]
-  (let [{:keys [holds ports]} (:line (lookup (klass (:text b))))
-        held (when (= ports :holds) (get-in p [:boxes holds]))]
-    (if held
-      (let [[ni no] (io held)] {:inlets (mapv (fn [i] [holds i]) (range ni)) :outlets (mapv (fn [o] [holds o]) (range no))})
-      (let [{:keys [inlets outlets]} (patch-ports p)] {:inlets (mapv (fn [x] [x 0]) inlets) :outlets (mapv (fn [x] [x 0]) outlets)}))))
-
-(defn box-io "Inlets and outlets of a box holding patch p (box-ports)." [b p]
-  (let [{:keys [inlets outlets]} (box-ports b p)] [(count inlets) (count outlets)]))
 
 (defn subpatch?
   "Is the box a sub-patch (embedded, an abstraction, or an agent: its content, issue #269)?"
