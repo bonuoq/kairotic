@@ -4,19 +4,14 @@
 //
 //   definitions(code)       → [{name, at, end}]: each definition of the code and where it is written
 //   nameAt(code, pos)       → the name of the innermost definition around a position of the code (linked views)
-//   numberAt(code, pos)     → {at, end, v}: the number written there, or null
-//   dragScale(v)            → {lo, hi, at(dx)}: how a number moves when it is dragged dx pixels
-//   withDrag(code, tok, s)  → the code with that number as a hidden slider "__drag" (compiled once, then only moved)
-//   setNumber(code, tok, v) → the code with that number written as v (what is kept on letting go)
-//   argDrag(graph, id, i)   → the same for the i-th argument of a box of the patch
+//   control(box)            → {type, label, init, min, max, step}: the parameter a control box declares, or null
+//   valueAt(ctl, f)         → the value at a fraction f of the control's range, on its step
+//   fraction(ctl, v)        → where a value lies in the control's range, 0 … 1
 //   probeGraph(graph, port) → the patch whose only output is what leaves that outlet (a probe on a wire)
 //   soundKey(code)          → the code without its layout comment: what the sound depends on
 //   spectrum(y, sr, n)      → [dB…] of a window of n samples from the middle of y (Hann, radix-2 FFT)
 //   envelope(y, n)          → [[min, max]…]: y drawn in n columns
 import { lex } from "./parse.mjs";
-import { toFaust } from "./graph.mjs";
-
-export const DRAG = "__drag";
 
 // ── where each definition is written ──
 // A definition is a name at the start of a statement (the code's start, after ; or {), with its parameters if it
@@ -69,56 +64,30 @@ export function nameAt(code, pos) {
   return ds.length ? ds[0].name : null;
 }
 
-// ── numbers that can be dragged ──
-// A number inside a control (hslider("cutoff", 800, 50, 5000, 1)) is not one of them: its value is moved on the
-// control itself, and its range is the control's.
-const CONTROLS = new Set(["hslider", "vslider", "nentry", "button", "checkbox"]);
-export function numbers(code) {
-  const toks = lex(code).toks, out = [], calls = [];
-  toks.forEach((t, i) => {
-    if (t.t === "op" && t.v === "(") calls.push(i > 0 && toks[i - 1].t === "id" ? toks[i - 1].v : null);
-    else if (t.t === "op" && t.v === ")") calls.pop();
-    else if (t.t === "num" && !calls.some((c) => CONTROLS.has(c))) out.push({ at: t.at, end: t.end, v: t.v });
-  });
-  return out;
-}
-
-export function numberAt(code, pos) {
-  return numbers(code).find((t) => t.at <= pos && pos <= t.end) || null;
-}
-
 export const fmtNum = (x) => (Number.isInteger(x) ? String(x) : String(+x.toPrecision(4)));
 
-// small whole numbers move by one every 8 px; others by an octave every 120 px (a frequency, a time, a gain move
-// alike); 0 by a hundredth a pixel. The hidden slider's range is what a drag can reach.
-export function dragScale(v) {
-  if (v === 0) return { lo: -10, hi: 10, at: (dx) => Math.max(-10, Math.min(10, +(dx / 100).toFixed(2))) };
-  if (Number.isInteger(v) && Math.abs(v) <= 16) return { lo: v - 64, hi: v + 64, int: true, at: (dx) => v + Math.round(dx / 8) };
-  const m = Math.abs(v), s = Math.sign(v);
-  const at = (dx) => { const x = s * m * Math.pow(2, s * dx / 120); return s > 0 ? Math.min(m * 64, Math.max(m / 64, x)) : Math.max(-m * 64, Math.min(-m / 64, x)); };
-  return s > 0 ? { lo: m / 64, hi: m * 64, at } : { lo: -m * 64, hi: -m / 64, at };
+// ── controls: only what the code declares as a parameter is moved by hand ──
+// A slider, an entry, a button or a checkbox box is drawn as the control it is, inside the patch. Moving it only
+// sets its parameter on the sound that plays: nothing is compiled, nothing is written (the code keeps its init). Other
+// numbers are not dragged: many are constants Faust needs at compile time (a filter's order, a delay's maximum),
+// and compiling while dragging could reach values that stop the compiler.
+const CONTROLS = new Set(["hslider", "vslider", "nentry", "button", "checkbox"]);
+export function control(b) {
+  if (!b || !CONTROLS.has(b.type)) return null;
+  const [label, init = 0, min = 0, max = 1, step = 0] = b.args || [];
+  if (b.type === "button" || b.type === "checkbox") return { type: b.type, label: String(label), init: 0, min: 0, max: 1, step: 1 };
+  return { type: b.type, label: String(label), init: +init, min: +min, max: +max, step: +step > 0 ? +step : 0 };
 }
 
-const sliderText = (v, s) => `hslider("${DRAG}", ${v}, ${s.lo}, ${s.hi}, ${s.int ? 1 : (s.hi - s.lo) / 1e6})`;
-
-export function withDrag(code, tok, scale = dragScale(tok.v)) {
-  return code.slice(0, tok.at) + sliderText(tok.v, scale) + code.slice(tok.end);
+export function valueAt(c, f) {
+  let v = c.min + Math.max(0, Math.min(1, f)) * (c.max - c.min);
+  if (c.step > 0) v = c.min + Math.round((v - c.min) / c.step) * c.step;
+  return +Math.max(c.min, Math.min(c.max, v)).toPrecision(12);
 }
 
-export function setNumber(code, tok, v) {
-  return code.slice(0, tok.at) + fmtNum(v) + code.slice(tok.end);
-}
+export const fraction = (c, v) => (c.max > c.min ? Math.max(0, Math.min(1, (v - c.min) / (c.max - c.min))) : 0);
 
-// ── the same on a box of the patch: its i-th argument (a number) ──
 const clone = (g) => ({ boxes: g.boxes.map((b) => Object.assign({}, b, { args: (b.args || []).slice() })), wires: g.wires.map((w) => ({ from: w.from.slice(), to: w.to.slice() })) });
-
-export function argDrag(graph, id, i) {
-  const b = graph.boxes.find((x) => x.id === id), v = b && b.args && b.args[i];
-  if (typeof v !== "number") return null;
-  const scale = dragScale(v);
-  const at = (val) => { const g = clone(graph); g.boxes.find((x) => x.id === id).args[i] = val; return g; };
-  return { v, scale, code: toFaust(at(sliderText(v, scale))), keep: (val) => at(+fmtNum(val)) };
-}
 
 // ── a probe: what leaves one outlet, as the only output ──
 export function probeGraph(graph, [id, k]) {
