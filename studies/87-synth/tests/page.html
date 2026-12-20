@@ -7,10 +7,9 @@
 <script type="module">
 // The study's page in a frame: a box selected marks its definition in the code and draws what leaves it; the cursor
 // in the code selects the box it defines; moving a box rewrites the layout and compiles nothing; a probe on a wire
-// draws its wave there; with ⌥ held the numbers are marked in both views; a box's number ⌥-dragged sounds as it
-// moves through the hidden slider (no compile while dragging) and is written on letting go, one compile; a number
-// Faust needs as a constant, dragged in the code, falls back to compiling as it moves; after a compile error the
-// next compile loads a fresh compiler.
+// draws its wave there; a slider drawn in its box, dragged with no key, sets its parameter on the sound and in the
+// parameters, compiling and writing nothing (and the other way round); a button in its box is 1 while pressed; after a
+// compile error the next compile loads a fresh compiler.
 const results = [], errors = [];
 const is = (what, ok) => results.push([what, !!ok]);
 const frame = document.getElementById("page");
@@ -46,36 +45,37 @@ try {
   P.probe(wire);
   is("⌥+click a wire: a probe with the wave of what goes along it", await wait(() => P.probes().get(wire.from.join(":")).y && d.querySelector("#svg g.probe path")));
 
-  // ⌥ held
-  P.setAlt(true);
-  is("⌥ held marks the numbers that can be dragged in the code (2 and 0.3, not the slider's) and in the boxes",
-     d.querySelectorAll("#marks .num").length === 2 && d.querySelectorAll("#svg rect.numhit").length >= 2 && d.getElementById("codebox").classList.contains("alt"));
-
-  // a box's number dragged while it plays: live through the hidden slider
+  // a control drawn in its box, moved with no key: it only sounds
+  const cutBox = P.graph().boxes.find((b) => b.type === "hslider"), boxEl = () => d.querySelector(`#svg g.b[data-id="${cutBox.id}"]`);
+  is("the cutoff slider is drawn in its box with its value; no other box has a track, no number is marked in the code",
+     d.querySelectorAll("#svg rect.track").length === 1 && boxEl().querySelector("rect.track") && boxEl().querySelector("text.val").textContent === "800" &&
+     !d.querySelector("#marks .num"));
   await P.start();
   await wait(() => d.getElementById("play").textContent.includes("Stop"));
-  const mul = P.graph().boxes.find((b) => b.type === "*" && typeof b.args[0] === "number");
-  const hit = d.querySelector(`#svg g.b[data-id="${mul.id}"] rect.numhit`);
-  const [x0, y0] = mid(hit), c2 = P.compiles();
-  fire(svg, "pointerdown", x0, y0, { altKey: true });
-  is("…dragged: the hidden slider is compiled and plays", await wait(() => d.querySelector(".drag-tip") && d.querySelector(".drag-tip").textContent.includes("live"), 20000));
-  for (let k = 1; k <= 12; k++) { fire(w, "pointermove", x0 + k * 10, y0); await sleep(20); }
-  is(`…moved 120 px: 0.3 → ${w.kairoticDrag && w.kairoticDrag.value} live, the box showing it, nothing compiled meanwhile`,
-     w.kairoticDrag.live && Math.abs(w.kairoticDrag.value - 0.6) < 1e-9 && d.querySelector(`#svg g.b[data-id="${mul.id}"] text`).textContent === "* 0.6" && P.compiles() === c2);
-  fire(w, "pointerup", x0 + 120, y0);
-  is("…let go: the code says * 0.6, compiled once", await wait(() => P.code().includes("* 0.6)") && P.compiles() === c2 + 1, 20000));
+  const code0 = P.code(), c2 = P.compiles();
+  const tr = boxEl().querySelector("rect.track").getBoundingClientRect(), y = tr.top + tr.height / 2, xAt = (f) => tr.left + f * tr.width;
+  fire(svg, "pointerdown", xAt(0.1), y);
+  for (let k = 1; k <= 8; k++) { fire(svg, "pointermove", xAt(0.1 + k * 0.05), y); await sleep(20); }
+  fire(svg, "pointerup", xAt(0.5), y);
+  await sleep(400);
+  const row = d.querySelector('#params .param[data-key="/cutoff"]');
+  is(`dragged half way: cutoff ${w.kairoticCtl && w.kairoticCtl.value} in the box and in the parameters, set on the sound that plays`,
+     w.kairoticCtl.value === 2525 && boxEl().querySelector("text.val").textContent === "2525" && row.querySelector("output").textContent === "2525" &&
+     +row.querySelector("input").value === 2525 && P.values().get("/cutoff") === 2525);
+  is("…nothing compiled and nothing written: the code still starts at 800", P.compiles() === c2 && P.code() === code0);
+  const inp = row.querySelector("input");
+  inp.value = 1000; inp.dispatchEvent(new w.Event("input", { bubbles: true }));
+  is("the slider in the parameters moves the one in the box", boxEl().querySelector("text.val").textContent === "1000" && P.code() === code0);
+  P.stop();
 
-  // a constant (the filter's order) dragged in the code: compiled as it moves
-  P.setAlt(true);
-  const two = [...d.querySelectorAll("#marks .num")].find((s) => P.code().slice(+s.dataset.at).startsWith("2,"));
-  const [x1, y1] = mid(two);
-  fire(two, "pointerdown", x1, y1, { altKey: true });
-  await sleep(1500);
-  fire(w, "pointermove", x1 + 8, y1);
-  is("a filter's order dragged in the code: not a slider, so it compiles as it moves", await wait(() => w.kairoticDrag.fallback && w.kairoticDrag.value === 3, 20000));
-  fire(w, "pointerup", x1 + 8, y1);
-  is("…let go: fi.lowpass(3, … in the code and in the patch", await wait(() => P.code().includes("fi.lowpass(3,") && P.graph().boxes.some((b) => b.type === "fi.lowpass" && b.args[0] === 3), 20000));
-  P.setAlt(false); P.stop();
+  // a button drawn in its box: 1 while pressed
+  await P.open("echo");
+  await wait(() => P.compiled() && d.querySelector("#svg rect.pad"));
+  const pad = d.querySelector("#svg rect.pad"), pr = pad.getBoundingClientRect(), hitKey = "/hit";
+  fire(svg, "pointerdown", pr.left + 4, pr.top + pr.height / 2);
+  const down = P.values().get(hitKey), padOn = d.querySelector("#svg rect.pad").classList.contains("on");
+  fire(svg, "pointerup", pr.left + 4, pr.top + pr.height / 2);
+  is("a button in its box: 1 while pressed, 0 on letting go", down === 1 && padOn && P.values().get(hitKey) === 0 && !d.querySelector("#svg rect.pad").classList.contains("on"));
 
   // after a compile error the next compile loads a fresh compiler (libfaust may leave its memory undefined)
   const k = P.compilers();

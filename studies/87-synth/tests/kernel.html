@@ -5,9 +5,9 @@
 <pre id="out">Running…</pre>
 <script type="module">
 // The editor's kernel (../kairotic/editor.mjs) on the examples' code as the patch writes it: every box found by its
-// definition and back; the numbers that can be dragged (not a control's); a drag's code with the hidden slider, and
-// what is kept on letting go; a probe's patch; the sound key that ignores the layout; and, compiled by faustwasm and
-// rendered offline, a probe that hears what leaves one box and a drag's slider that moves the sound.
+// definition and back; the controls (sliders, buttons) and how a position on one becomes a value; a probe's patch; the
+// sound key that ignores the layout; and, compiled by faustwasm and rendered offline, a probe that hears what leaves
+// one box and a control that moves the sound of one compiled code.
 import * as E from "../kairotic/editor.mjs";
 import { toGraph } from "../kairotic/parse.mjs";
 import { toFaust } from "../kairotic/graph.mjs";
@@ -35,28 +35,17 @@ try {
   is("process is a definition too, the widest: the cursor between definitions is in process", E.nameAt(fm, fm.indexOf("with")) === "process");
   is("import and the layout comment are no definitions", !E.definitions(fm).some((d) => d.name === "import") && E.nameAt(fm, fm.indexOf("//@")) === null);
 
-  // numbers: a control's are not draggable
-  const ns = E.numbers(fm);
-  is("the numbers that can be dragged: only 0.2 in the FM (the sliders' own numbers move on the slider)", ns.length === 1 && ns[0].v === 0.2);
-  is("numberAt finds it under the cursor", E.numberAt(fm, ns[0].at + 1).v === 0.2 && E.numberAt(fm, 0) === null);
-
-  // drag scales
-  const s440 = E.dragScale(440), s2 = E.dragScale(2), s0 = E.dragScale(0), sn = E.dragScale(-0.5);
-  is("440 dragged 120 px right is 880, 120 px left 220; its slider reaches 6.875 … 28160", Math.abs(s440.at(120) - 880) < 1e-9 && Math.abs(s440.at(-120) - 220) < 1e-9 && s440.lo === 440 / 64 && s440.hi === 440 * 64);
-  is("a small whole number moves by 1 every 8 px", s2.at(16) === 4 && s2.at(-8) === 1 && s2.int);
-  is("0 moves by hundredths; −0.5 grows towards 0 to the right", s0.at(25) === 0.25 && sn.at(120) === -0.25 && sn.at(-120) === -1);
-
-  // a drag's code and what is kept
-  const tok = ns[0], live = E.withDrag(fm, tok);
-  is("a drag's code has the number as the hidden slider", live.includes('hslider("__drag", 0.2, ') && !live.includes("* 0.2)"));
-  is("letting go writes the number, and nothing else changes", E.setNumber(fm, tok, 0.35) === fm.replace("* 0.2)", "* 0.35)"));
-  is("numbers kept to 4 significant digits; whole ones as they are", E.fmtNum(0.123456) === "0.1235" && E.fmtNum(880) === "880");
+  // controls: what can be moved by hand, and how a position becomes a value
   const g = toGraph(EXAMPLES.find((e) => e.key === "filtered").code), lp = g.boxes.find((b) => b.type === "fi.lowpass");
-  const mul = g.boxes.find((b) => b.type === "*" && typeof b.args[0] === "number");
-  const ad = E.argDrag(g, mul.id, 0);
-  is("a box's number dragged: its code with the slider, the patch itself unchanged", ad.code.includes('hslider("__drag", 0.3') && mul.args[0] === 0.3);
-  is("…and kept: the box with the new number", ad.keep(0.6).boxes.find((b) => b.id === mul.id).args[0] === 0.6);
-  is("a box's argument that is not a number cannot be dragged", E.argDrag(g, g.boxes.find((b) => b.type === "hslider").id, 0) === null);
+  const cutoff = E.control(g.boxes.find((b) => b.type === "hslider"));
+  is("a slider box is a control: its label, init and range", cutoff && cutoff.label === "cutoff" && cutoff.init === 800 && cutoff.min === 50 && cutoff.max === 5000 && cutoff.step === 1);
+  is("a button is a control from 0 to 1; a box of another kind is none", E.control({ type: "button", args: ["hit"] }).max === 1 &&
+     g.boxes.filter((b) => !/slider|button|checkbox|nentry/.test(b.type)).every((b) => E.control(b) === null));
+  is("half way along cutoff is 2525; the ends are its range; outside, held at the ends", E.valueAt(cutoff, 0.5) === 2525 && E.valueAt(cutoff, 0) === 50 && E.valueAt(cutoff, 1.4) === 5000);
+  const damp = E.control({ type: "hslider", args: ["damping", 0.996, 0.9, 0.9999, 0.0001] });
+  is("a value falls on the control's step (0.9330, not 0.932967)", E.valueAt(damp, 0.33) === 0.933);
+  is("fraction is the inverse: 800 lies at 0.152 of cutoff's range", Math.abs(E.fraction(cutoff, 800) - 750 / 4950) < 1e-12 && Math.abs(E.fraction(cutoff, E.valueAt(cutoff, 0.2)) - 0.2) < 1e-12);
+  is("numbers kept to 4 significant digits; whole ones as they are", E.fmtNum(0.123456) === "0.1235" && E.fmtNum(880) === "880");
 
   // a probe's patch
   const pg = E.probeGraph(g, [lp.id, 0]);
@@ -92,13 +81,9 @@ try {
   notes.push(`compiling it cut at src: ${Math.round(cut.ms)} ms`);
   const yWhole = whole.render({}, { dur: 0.5, gate: 0.3 }), ySrc = cut.render({}, { dur: 0.5, gate: 0.3 });
   is(`the probe at src hears the oscillators before the filter and the envelope: louder (${rms(ySrc).toFixed(3)} against ${rms(yWhole).toFixed(3)})`, rms(ySrc) > 2 * rms(yWhole));
-  const fil = toGraph(EXAMPLES.find((e) => e.key === "filtered").code), m = fil.boxes.find((b) => b.type === "*" && typeof b.args[0] === "number");
-  const dragged = await compile(E.argDrag(fil, m.id, 0).code);
-  const ctl = (() => { const w = (xs) => xs.flatMap((i) => (i.items ? w(i.items) : [i])); return w(dragged.json.ui); })().find((i) => i.label === "__drag");
-  is("the drag's code compiles with its hidden slider", !!ctl);
-  const a = rms(dragged.render({ __drag: 0.3 }, { dur: 0.3 })), b = rms(dragged.render({ __drag: 0.6 }, { dur: 0.3 }));
-  is(`moving the hidden slider from 0.3 to 0.6 doubles the level (${a.toFixed(3)} → ${b.toFixed(3)}) without compiling again`, Math.abs(b / a - 2) < 0.05);
-  notes.push(`compiling the filtered noise with a hidden slider: ${Math.round(dragged.ms)} ms`);
+  const fil = await compile(toFaust(g));
+  const lo = rms(fil.render({ cutoff: 200 }, { dur: 0.3 })), hi = rms(fil.render({ cutoff: 4000 }, { dur: 0.3 }));
+  is(`the cutoff control moves the sound of one compiled code: 200 Hz quieter than 4000 Hz (${lo.toFixed(3)} against ${hi.toFixed(3)})`, hi > 1.5 * lo);
 } catch (e) {
   is("error: " + (e.message || e), false);
 }
