@@ -1575,7 +1575,7 @@
    what made it, :path the sub-patch (the one on screen by default). It is added to the ghosts of other boxes, and
    takes the place of a box's own. (keep! :b3) writes it, (discard! :b3) forgets it. A new text forgets what the box
    held while it sounded; a new source or data keeps its state."
-  [{:keys [path texts sources data why]}]
+  [{:keys [path texts sources data why new]}]
   (let [path (vec (or path (cmd-path)))
         g @ghost
         old (if (= path (:path g)) (:boxes g) {})
@@ -1585,7 +1585,11 @@
                                       (contains? texts id) (assoc :text (str (get texts id)))
                                       (contains? sources id) (assoc :source (str (get sources id)))
                                       (contains? data id) (assoc :data (get data id)))))
-                      old ids)]
+                      old ids)
+        ;; boxes that are not there yet (#172): {id {:text :x :y :wire [from outlet inlet] :why :group}}
+        boxes (reduce (fn [m [id n]]
+                        (assoc m id (merge {:why why} (select-keys n [:text :x :y :wire :why :group :tail-of]) {:new true})))
+                      boxes new)]
     (reset! ghost {:path path :boxes boxes})
     (ghost-forget! path (filter (fn [id] (contains? texts id)) ids))
     (render-scene (current))
@@ -1612,15 +1616,28 @@
 
 (defn keep-ghost!
   "Writes the ghosts of ids (every ghost with none) as one event of the history, as their own gestures would
-   (text!, code, tree!), and takes them away. (keep! :b3) calls it for a box with a ghost."
+   (text!, code, tree!), and takes them away. (keep! :b3) calls it for a box with a ghost. A new box (a futurible,
+   #172) is made with its wire, and the other futuribles of its group go; its tail stays, a ghost still. A tail kept
+   brings its futurible with it."
   [& ids]
-  (let [[path taken] (ghost-take! ids)]
+  (let [gs (:boxes @ghost)
+        ids (if (seq ids) (distinct (concat ids (keep (fn [id] (get-in gs [id :tail-of])) ids))) ids)
+        [path taken] (ghost-take! ids)
+        groups (set (keep (fn [[_ g]] (:group g)) taken))
+        _ (when (seq groups)
+            (ghost-take! (keep (fn [[id g]] (when (and (contains? groups (:group g)) (not (contains? taken (:tail-of g)))) id))
+                               (:boxes @ghost))))
+        taken (sort-by (fn [[_ g]] (if (:tail-of g) 1 0)) taken)]
     (when (and (seq taken) (not= path (cmd-path)))
       (fail "Keep a ghost from the sub-patch it was made in."))
     (when (seq taken)
       (as-one-event!
        (fn []
-         (doseq [[id g] taken :when (get-in (current) [:boxes id])]
+         (doseq [[id g] taken :when (and (:new g) (not (get-in (current) [:boxes id])) (get-in (current) [:boxes (first (:wire g))]))]
+           (let [[a o i] (:wire g)]
+             (box id (:text g) (:x g) (:y g))
+             (connect a o id i)))
+         (doseq [[id g] taken :when (and (not (:new g)) (get-in (current) [:boxes id]))]
            (when (contains? g :text) (text! id (:text g)))
            (when (contains? g :source) (code id (:source g)))
            (when (contains? g :data)
@@ -1628,7 +1645,7 @@
                (tree! id (let [d (:data g)] (if (and (map? d) (contains? d :tree)) (:tree d) d)))
                (dispatch! [:data id (:data g)])))))))
     (render-scene (current))
-    (vec (keys taken))))
+    (mapv first taken)))
 
 (def to-gap "How far below its source `to` puts a new box." 60)
 

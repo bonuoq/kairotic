@@ -7,7 +7,7 @@
 <script type="module">
 // The study's page in a frame: the example work's three tracks drawn with their keys, snapshots and branch; the
 // ruler dragged (the patch follows, nothing written); a pin dragged (the patch follows while dragging, one [:pin …]
-// kept on letting go); a key set by double-click and taken away by Alt-click (one [:data …] each); the sequence
+// kept on letting go); a key set by double-click and taken away by ⌘/Ctrl-click (one [:data …] each); the sequence
 // edited as text (shown at once, kept as one event); a box of the patch selected and marked in its track.
 const results = [], errors = [];
 const is = (what, ok) => results.push([what, !!ok]);
@@ -57,8 +57,8 @@ try {
      P.sequence().includes(':b2 [[0 ["f1" 6]] [4 ["f1" 11]] [6 ["f1" 8]] [12 ["f1" 11]]]') && P.log().includes("[:data :b5") &&
      d.querySelectorAll("#tracks circle.key").length === 10);
   const k = d.querySelector('circle.key[data-box="b2"][data-t="4"]');
-  fire(k, "pointerdown", svg, x4, y2, { altKey: true });
-  is("… and taken away by Alt-click (another [:data …])", !P.sequence().includes('[4 ["f1" 11]]') &&
+  fire(k, "pointerdown", svg, x4, y2, { metaKey: true });
+  is("… and taken away by ⌘-click (another [:data …])", !P.sequence().includes('[4 ["f1" 11]]') &&
      (P.log().match(/:data :b5/g) || []).length === 2 && d.querySelectorAll("#tracks circle.key").length === 9);
   // the sequence edited as text: shown at once, kept as one event
   const ta = d.getElementById("edn"), before = P.log();
