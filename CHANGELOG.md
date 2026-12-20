@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Study 87: variants and the keyboard (#650).** ⌥+click a slider of the synth and the variants show its sound at seven
+  values across the slider's range (⇧⌥+click a second one: a 4 × 4 grid of both), each rendered offline from the code
+  already compiled; hearing a cell moves the control (only sounding), Enter keeps it as the control's initial value in
+  the code, Esc closes. The keys a…k and a MIDI keyboard play it (a pitch control and its gate), and a MIDI knob moved
+  with a control selected is joined to it.
 - **`lab~ @name`: a signal-processing sub-patch with a line of its own (#117, #650).** A piece of sound worked on
   and refined apart from the work, as a tree is a piece of musical data. Its line is a patch (`faust~`, `osc~`,
   `gendy~`, `ring~`, analysers, controls, other `lab~ @`) whose `inlet~`, `inlet` and `outlet~` boxes are its ports;
