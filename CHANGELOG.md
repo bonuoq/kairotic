@@ -16,6 +16,9 @@
   tree box, and a `score` wired from the tree engraves it; `quantize`, `quant`, `division!`, `track!`, `downbeat!` and
   `enharmonic!` work on its buffer as before, but the clicks on its score (alt, shift-alt, ⌥⌘) are gone with it.
 
+- **Futuribles chosen with the keys (#172, #650).** While futuribles are on screen, ← → go from one to the next and
+  ↓ ↑ to its tail and back, as in the suggestions of the field of a new box; the one chosen is outlined, with all of
+  its why. Enter keeps it, Tab keeps it or the first, Esc lets go of it and then forgets them all; a click chooses one.
 - **⌥/Alt+drag from an outlet shows what may follow it (#172, #650).** As you press, the futuribles of that outlet
   appear under its box as ghosts: dashed wires, each with its why under it, its tail fainter below. Let go on one and
   it is written with its wire (one event); on an inlet, a plain wire and they go; on the paper they stay, with ✓ ✕
