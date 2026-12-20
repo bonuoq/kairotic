@@ -16,6 +16,12 @@
 
 (def empty-timeline {:length 16 :tracks {}})
 
+(defn track-key?
+  "What names a track: the line it plays, as its boxes write it (\"@bass\"); a box id (:b1) in timelines kept
+   before tracks were named by their line, read as that box's line."
+  [k]
+  (or (keyword? k) (and (string? k) (> (count k) 1) (= "@" (subs k 0 1)))))
+
 ;; ───────── the data: keys of the tracks ─────────
 
 (defn point?
@@ -39,11 +45,24 @@
   (let [d (if (map? d) d {})
         len (:length d)]
     {:length (if (and (number? len) (pos? len)) len (:length empty-timeline))
-     :tracks (into (sorted-map)
+     ;; in order of their names: a box id (:b1) of an older timeline beside a line's name (\"@bass\")
+     :tracks (into (sorted-map-by (fn [a b] (compare (str a) (str b))))
                    (for [[box ks] (:tracks d)
                          :let [ks (sane-keys ks)]
-                         :when (and (keyword? box) (seq ks))]
+                         :when (and (track-key? box) (seq ks))]
                      [box ks]))}))
+
+(defn by-line
+  "The timeline with its tracks named by their line: f gives the \"@name\" of a box id (nil if it uses none, and
+   the track goes); the keys of two names that turn out the same are put together."
+  [d f]
+  (let [d (sane d)]
+    (sane (assoc d :tracks
+                 (reduce (fn [m [k ks]]
+                           (if-let [n (if (keyword? k) (f k) k)] (update m n (fnil into []) ks) m))
+                         {} (:tracks d))))))
+
+(defn by-box? "Are some of its tracks still named by a box id?" [d] (boolean (some keyword? (keys (:tracks (sane d))))))
 
 (defn key-at
   "The key of a track in force at time t: the last one at or before t (the first one before the first)."
@@ -51,9 +70,9 @@
   (or (last (filter (fn [[kt]] (<= kt t)) ks)) (first ks)))
 
 (defn pins-at
-  "Where each track stands at time t: {box point} (:front for its newest point), for the tracks with keys."
+  "Where each track stands at time t: {\"@line\" point} (:front for its newest point), for the tracks with keys."
   [d t]
-  (into (sorted-map)
+  (into (sorted-map-by (fn [a b] (compare (str a) (str b))))
         (for [[box ks] (:tracks d) :let [k (key-at ks t)] :when k]
           [box (or (second k) :front)])))
 
@@ -72,8 +91,9 @@
 
 (defn step [d [op & xs]]
   (case op
-    :key (let [[box t point] xs] (if (and (keyword? box) (number? t) (>= t 0) (point? point)) (set-key d box t point) d))
-    :unkey (let [[box t] xs] (if (keyword? box) (remove-key d box t) d))
+    :key (let [[box t point] xs] (if (and (track-key? box) (number? t) (>= t 0) (point? point)) (set-key d box t point) d))
+    :unkey (let [[box t] xs] (if (track-key? box) (remove-key d box t) d))
+    :untrack (let [[box] xs] (if (track-key? box) (sane (update (sane d) :tracks dissoc box)) d))
     :length (let [[n] xs] (if (and (number? n) (pos? n)) (assoc (sane d) :length n) d))
     :store (sane (first xs))
     :clear (sane nil)
@@ -195,7 +215,7 @@
       :else {:state st :effects [[:print (str "timeline: " (pr-str value) " is not understood: :play, :stop, :reset, a position, [:loop a b], [:rate r], [:sync t0 bpm], :keep, :release, [:key box t point], [:unkey box t]")]]})))
 
 (comp/define! "timeline"
-  {:doc "A host patch as a sequencer of lines: each `patch @name` box beside it is a track, and the timeline keeps, for each one, keys [time point] — from that step on, the line plays from that point of its history. Playing writes nothing; :keep writes where the lines stand as their pins."
+  {:doc "A host patch as a sequencer of lines: each line its line boxes use (patch @name…) can be a track, named by its line (\"@name\"), and the timeline keeps, for each one, keys [time point] — from that step on, the line plays from that point of its history. Playing writes nothing; :keep writes where the lines stand as their pins."
    :usage "timeline [bpm] [loop]"
    :io [2 2]
    :model {:empty empty-timeline

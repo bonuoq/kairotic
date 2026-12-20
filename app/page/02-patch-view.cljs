@@ -1040,6 +1040,54 @@
                 (.setAttribute g "transform" (str "translate(" (- 10 (* k cx)) " " (- top (* k (first ys))) ") scale(" k ")")))
               (.remove g))))))))
 
+;; the time threads (#172): from each timeline box to each line it governs (a track with keys), dashed, apart from
+;; wires — they take no inlet: what a line box's inlets receive goes into the line. Drag from the ◷ handle of a
+;; timeline to a line box to make it a track (30-timeline.cljs); select a thread and Delete to take it away.
+(require '[kairotic.timeline :as tl])
+
+(defonce time-drag (atom nil))   ; a thread being drawn from a timeline: {:from id :x :y}
+
+(defn timeline-tracks "The tracks of timeline box b, in order: lines by name (\"@bass\"), or box ids of an older one." [b]
+  (keys (:tracks (tl/sane (:data b)))))
+
+(defn thread-ends
+  "The boxes of patch p a track k reaches: every box using line k (\"@bass\"), or box k."
+  [p k]
+  (if (string? k)
+    (keep (fn [[id b]] (when (= k (some->> (eng/line-ref b) (str "@"))) id)) (:boxes p))
+    (when (get-in p [:boxes k]) [k])))
+
+(defn thread-line "The name a track's line goes by on patch p (\"@bass\"), to see two timelines holding one." [p k]
+  (if (string? k) k (some->> (get-in p [:boxes k]) eng/line-ref (str "@"))))
+
+(defn time-handle-xy "Where the ◷ handle of timeline box id is: the middle of its right edge." [id b]
+  (let [[x y] (box-pos id b) [w h] (box-dims id b)] [(+ x w 6) (+ y (/ h 2))]))
+
+(defn time-threads-svg [p]
+  (let [tls (for [[id b] (:boxes p) :when (= "timeline" (klass (:text b)))] [id b])
+        by (reduce (fn [m [tid b]] (reduce (fn [m k] (update m (thread-line p k) (fnil conj []) tid)) m (timeline-tracks b))) {} tls)
+        sel (:sel @ui) r (fn [v] (/ (js/Math.round (* 10 v)) 10))]
+    (str
+     (apply str
+            (for [[tid tb] tls :let [[hx hy] (time-handle-xy tid tb)]]
+              (str (apply str
+                          (for [k (timeline-tracks tb) box (thread-ends p k) :let [bb (get-in p [:boxes box])]]
+                            (let [[bx by*] (box-pos box bb) [bw _] (box-dims box bb)
+                                  tx (+ bx (/ bw 2)) d (wire-d hx hy tx by*)
+                                  ln (thread-line p k) more (get by ln) two? (> (count more) 1)
+                                  why (if two?
+                                        (str ln " is governed by " (count more) " timelines (" (str/join ", " more) "): only one should hold it")
+                                        (str ln " is a track of timeline " tid ": select this thread and press Delete to take it away"))]
+                              (str "<path class=\"timethread" (when (= sel [:thread tid k]) " sel") (when two? " warn") "\" d=\"" d "\"></path>"
+                                   "<path class=\"timethread-hit\" data-timeline=\"" (esc (name tid)) "\" data-track=\"" (esc (if (string? k) k (name k))) "\" data-box=\"" (esc (name box)) "\" d=\"" d "\"><title>" (esc why) "</title></path>"
+                                   (when two? (str "<text class=\"timethread-warn\" x=\"" (r (+ tx 6)) "\" y=\"" (r (- by* 4)) "\">⚠<title>" (esc why) "</title></text>"))))))
+                   "<circle class=\"time-handle\" data-timeline=\"" (esc (name tid)) "\" cx=\"" (r hx) "\" cy=\"" (r hy) "\" r=\"5\">"
+                   "<title>Drag to a line box (patch @…) to make it a track of " (esc (name tid)) "</title></circle>")))
+     (when-let [{:keys [from x y]} @time-drag]
+       (when-let [tb (get-in p [:boxes from])]
+         (let [[hx hy] (time-handle-xy from tb)]
+           (str "<path class=\"timethread temp\" d=\"" (wire-d hx hy x y) "\"></path>")))))))
+
 (defn render-scene* [p]
   (let [p (scene-of p)
         {:keys [sel wire hover-in hover-out nsel ldrag]} @ui
@@ -1148,7 +1196,7 @@
                  (str "<path class=\"wire temp\" d=\"" (wire-d x1 y1 (:x wire) (:y wire)) "\"></path>")))]
     ;; html boxes keep their own elements (issue #146): taken out before the scene is written, put back after
     (html-save-focus!)
-    (set! (.-innerHTML ($ "scene")) (str (apply str lines) (apply str bxs) temp))
+    (set! (.-innerHTML ($ "scene")) (str (apply str lines) (time-threads-svg p) (apply str bxs) temp))
     (mount-html-slots!)
     ;; the paper grows with what is on it (with room to keep going), so nothing at the edge is cut off
     (let [[mx my] (reduce (fn [[mx my] [id b]]

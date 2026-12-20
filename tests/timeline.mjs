@@ -40,13 +40,13 @@ export async function timeline(page, check) {
   await cljs(page, `(key! :b4 :b5 0 ${SA})`); await cljs(page, `(key! :b4 :b5 1 ${SB})`);
   check("(key! …) writes a key, one event each", Number(await cljs(page, "(depth-of (norm (:pos @world)))")) === before + 4);
   check("... kept in the box's data, by track",
-    (await cljs(page, "(mapv first (get-in (current) [:boxes :b4 :data :tracks :b2]))")) === "[0 2]", await cljs(page, "(:data (get-in (current) [:boxes :b4]))"));
+    (await cljs(page, "(mapv first (get-in (current) [:boxes :b4 :data :tracks \"@tl-gain\"]))")) === "[0 2]", await cljs(page, "(:data (get-in (current) [:boxes :b4]))"));
   check("a point the line does not have is refused", (await cljs(page, '(key! :b4 :b2 4 ["nowhere" 1])')).startsWith("ERR "));
   check("... and a track that is not a patch @name", (await cljs(page, `(key! :b4 :b3 4 ${A})`)).startsWith("ERR "));
   check("the code of the patch carries the keys",
     (await cljs(page, "(= (get-in (build (patch->code (current))) [:boxes :b4 :data]) (get-in (current) [:boxes :b4 :data]))")) === "true");
   await cljs(page, "(unkey! :b4 :b5 1)");
-  check("(unkey! …) removes one", (await cljs(page, "(count (get-in (current) [:boxes :b4 :data :tracks :b5]))")) === "1");
+  check("(unkey! …) removes one", (await cljs(page, "(count (get-in (current) [:boxes :b4 :data :tracks \"@tl-osc\"]))")) === "1");
   await cljs(page, `(key! :b4 :b5 1 ${SB})`);
 
   // a position: the lines go there, outside the history
@@ -90,6 +90,48 @@ export async function timeline(page, check) {
   await cljs(page, "(stop)");
   check("■ gives them back too", (await cljs(page, `[(timeline-pos ${gain}) (ref-badge (get-in (current) [:boxes :b2]))]`)) === '[nil "⌖5"]');
 
+  check("the keys are kept by the name of the line, not by the box", (await cljs(page, "(set (keys (get-in (current) [:boxes :b4 :data :tracks])))")) === '#{"@tl-gain" "@tl-osc"}');
+
+  // the time threads: which lines a timeline governs, drawn; a drag from its ◷ handle to a line box makes a track
+  const threads = () => page.evaluate(() => [...document.querySelectorAll("#canvas .timethread-hit")].map((t) => t.dataset.timeline + ">" + t.dataset.box).sort().join(" "));
+  check("a timeline draws a thread to each line box it governs", (await threads()) === "b4>b2 b4>b5", await threads());
+  await cljs(page, '(box :b10 "patch @tl-gain" 120 150)'); await settle();
+  check("... to every box that uses one of its lines", (await threads()) === "b4>b10 b4>b2 b4>b5", await threads());
+  await cljs(page, "(delete :b10)");
+  // any box with @ is a line box: lab~ @name as well as patch @name
+  await cljs(page, '(box :b8 "lab~ @tl-lab" 440 150)'); await settle();
+  const xy = (sel) => page.evaluate((sel) => { const el = document.querySelector(sel); el.scrollIntoView({ block: "center", inline: "center" });
+    const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
+  const d1 = Number(await cljs(page, "(depth-of (norm (:pos @world)))"));
+  const h = await xy('#canvas .time-handle[data-timeline="b4"]');
+  const tgt = await page.evaluate(() => { const r = document.querySelector('#canvas .box[data-box="b8"] rect.body').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+  await page.mouse.move(h[0], h[1]); await page.mouse.down(); await page.mouse.move(tgt[0], tgt[1], { steps: 6 }); await page.mouse.up(); await settle();
+  check("dragging from the ◷ handle of a timeline to a line box (a lab~ @) makes its line a track, one event, its newest point from 0",
+    (await cljs(page, '(get-in (current) [:boxes :b4 :data :tracks "@tl-lab"])')) === "[[0 nil]]" &&
+    Number(await cljs(page, "(depth-of (norm (:pos @world)))")) === d1 + 1 && (await threads()) === "b4>b2 b4>b5 b4>b8",
+    (await cljs(page, "(get-in (current) [:boxes :b4 :data :tracks])")) + " " + (await threads()));
+  check("... not a box that is not a line", (await cljs(page, "(add-track! :b4 :b3)")).startsWith("ERR "));
+  await cljs(page, '(box :b9 "timeline" 440 30)'); await cljs(page, '(add-track! :b9 "@tl-lab")'); await settle();
+  check("a line governed by two timelines is marked ⚠ on its threads",
+    await page.evaluate(() => document.querySelectorAll("#canvas .timethread.warn").length === 2 && !!document.querySelector("#canvas .timethread-warn")));
+  const mid = await page.evaluate(() => { const p = document.querySelector('#canvas .timethread-hit[data-timeline="b9"]');
+    const L = p.getTotalLength(), q = p.getPointAtLength(L / 2), m = p.getScreenCTM(); return [q.x * m.a + m.e, q.y * m.d + m.f]; });
+  await page.mouse.click(mid[0], mid[1]); await settle();
+  check("a click on a thread selects it", (await cljs(page, "(:sel @ui)")) === '[:thread :b9 "@tl-lab"]', await cljs(page, "(:sel @ui)"));
+  await page.keyboard.press("Delete"); await settle();
+  check("... and Delete takes the track away", (await cljs(page, '(get-in (current) [:boxes :b9 :data :tracks "@tl-lab"])')) === "nil" &&
+    !(await page.evaluate(() => document.querySelector("#canvas .timethread.warn"))));
+  await cljs(page, "(remove-track! :b4 :b8)");
+  check("(remove-track! …) does it too", (await threads()) === "b4>b2 b4>b5", await threads());
+  // a timeline kept before tracks were named by their line: renamed by them with the next key, in the same event
+  await cljs(page, "(keep! :b9 {:length 16 :tracks {:b5 [[0 nil]]}})");
+  const d2 = Number(await cljs(page, "(depth-of (norm (:pos @world)))"));
+  await cljs(page, "(key! :b9 :b2 0 nil)");
+  check("an older timeline (tracks by box id) is renamed by the lines with its next key, one event",
+    (await cljs(page, "(set (keys (get-in (current) [:boxes :b9 :data :tracks])))")) === '#{"@tl-gain" "@tl-osc"}' &&
+    Number(await cljs(page, "(depth-of (norm (:pos @world)))")) === d2 + 1, await cljs(page, "(get-in (current) [:boxes :b9 :data])"));
+  await cljs(page, "(delete :b8 :b9)");
+
   await cljs(page, '(go-line "main")');
-  for (const l of ["tl host", "tl osc", "tl gain"]) await cljs(page, `(archive-line "${l}")`);
+  for (const l of ["tl host", "tl osc", "tl gain", "tl-lab"]) await cljs(page, `(archive-line "${l}")`);
 }
