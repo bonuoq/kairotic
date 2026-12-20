@@ -9,6 +9,13 @@
   **Changed:** a timeline keeps its tracks by the name of their line (`{:tracks {"@bass" […]}}`), not by box id, so
   every box that uses that line follows it, and any box with @ (`patch @`, `lab~ @`…) can be a track; its left
   outlet says `{"@bass" point …}`. A timeline kept by box ids is renamed by their lines with its next change.
+- **Every `class @name` box is as wide as its name (#117, #650).** `lab~ @`, `tree @` and the rest now widen with their
+  name as `patch @` did, and the badge (↻, ⌖, ▸, ⚠) sits in its own place after a thin rule, apart from the name.
+- **`grove @name`: a composition sub-patch with a line of its own (#117, #650).** The sibling of `lab~ @` for musical
+  data: inside go trees, `mt` boxes, `fn`, `quantize`, judges and cameras (`score`, `roll`). A new one begins with a
+  tree between an inlet and its two outlets; a `tree` box rewritten as `grove @name` goes inside with its tree and its
+  history; a bare `grove` typed in a box becomes `grove @groveN`. **Changed:** `tree @name` is gone (no work used it
+  yet): `tree` is a component without a line of its own, inside a `grove @` or outside.
 - **Study 87: variants and the keyboard (#650).** ⌥+click a slider of the synth and the variants show its sound at seven
   values across the slider's range (⇧⌥+click a second one: a 4 × 4 grid of both), each rendered offline from the code
   already compiled; hearing a cell moves the control (only sounding), Enter keeps it as the control's initial value in

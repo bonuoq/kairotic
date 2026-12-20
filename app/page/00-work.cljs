@@ -19,7 +19,7 @@
 
 (declare make-ref-line! open-work-file! view-instances inline-lines on-lines render-lines! line-name switch-line! check-ref-text! ref-badge ref-warning resolve-ref refs-in followed-fronts open-ref es? docs open-work! show-help! refresh-help! tsel-piece-id refill-data! forget-box! update-trust-bar! render-askbar! present-what! url-with copy-text! set-lang!)   ; the Help tab (Study 18), defined further down
 (def klass comp/klass)
-;; the class a box behaves as: a `tree @name` (any class written with @name, kairotic.components/at-ref) is a
+;; the class a box behaves as: a `grove @name` (any class written with @name, kairotic.components/at-ref) is a
 ;; `patch @name` in everything but its text (discussion #117)
 (def box-class comp/box-class)
 ;; boxes whose state was forgotten here and now (a box made, its text rewritten, one deleted or pasted): the tree
