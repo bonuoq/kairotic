@@ -50,7 +50,7 @@
       (set! (.-className out) (str "edit-out" (when (and last-el (= "err" (.-className last-el))) " err")))
       (set! (.-textContent out) (if last-el (.-textContent last-el) "")))))
 
-(declare auto-ref-text)
+(declare auto-ref-text locked?)
 
 (defn open-editor!
   "The field to write a box (a new one at x y, or the text of box id). What starts with ( is a line of the REPL
@@ -320,7 +320,7 @@
       (:id (first (filter (fn [pc] (= (:src pc) (:src ts))) pieces)))))
 
 (defn select-tree-note! [score-id piece from]
-  (swap! ui assoc :sel nil :nsel nil :tsel {:score score-id :from from :src (:src piece) :id (:id piece)})
+  (swap! ui assoc :sel nil :nsel nil :ccur nil :tsel {:score score-id :from from :src (:src piece) :id (:id piece)})
   (render-scene (current)))
 
 (defn writable-target
@@ -448,6 +448,51 @@
             (swap! ui assoc :tsel (assoc ts :src {:src (if (#{"Delete" "Backspace"} k) dur-path target)} :id nil))
             (gesture! (str "(tree-edit! " from " " (str/join " " (map pr-str ops)) ")"))
             (render-scene (current))))))))
+
+(defn cursor-key!
+  "A key at the cursor of a tree's continuum (#650): a…g writes a note there (the pitch with that letter nearest the
+   click, or the note just written) and the cursor moves after it; + − make the note just written longer or shorter,
+   ↑ ↓ move it a semitone (⇧ an octave); Esc takes the cursor away. Each one event; the notes after it move with it."
+  [k shift?]
+  (let [{:keys [box voice beat midi last] :as cc} (:ccur @ui)
+        t (tree-data box)
+        letter (get letter-pcs (str/lower-case k))
+        refused #(fail "That voice is written with tuplets, parallel voices or fragments: edit its notes one by one")
+        edit! (fn [{:keys [path] v :voice} cc']
+                (gesture! (str "(tree-edit! " box " " (pr-str [:set path v]) ")"))
+                (swap! ui assoc :ccur cc')
+                (render-scene (current)))
+        end-of (fn [t' id] (some (fn [e] (when (= id (:id e)) (+ (:beat e) (:wbeats e)))) (ct/voice-events t' nil voice)))]
+    (cond
+      (= k "Escape") (do (swap! ui assoc :ccur nil) (render-scene (current)))
+      letter
+      (let [m (nearest-pc midi letter) id (str "w" (.toString (js/Date.now) 36))
+            w (or (ct/write-note t voice beat m id) (refused))
+            t' (mt/apply-op t [:set (:path w) (:voice w)])]
+        (edit! w (assoc cc :beat (or (end-of t' id) beat) :midi m :last id)))
+      (and last (#{"+" "=" "-"} k))
+      (let [c (or (ct/change-note t voice last (fn [a] (update a :dur #(* (or % 1) (if (= k "-") 0.5 2))))) (refused))
+            t' (mt/apply-op t [:set (:path c) (:voice c)])]
+        (edit! c (assoc cc :beat (or (end-of t' last) beat))))
+      (and last (#{"ArrowUp" "ArrowDown"} k))
+      (let [d (* (if shift? 12 1) (if (= k "ArrowUp") 1 -1))
+            c (or (ct/change-note t voice last (fn [a] (mt/set-midi a (+ (mt/midi-of a) d)))) (refused))]
+        (edit! c (assoc cc :midi (+ midi d)))))))
+
+(defn continuum-paper!
+  "A click on the paper of a tree's continuum: a cursor there, where a letter writes a new note (#650)."
+  [e id b x y]
+  (if (and (= "tree" (box-class (:text b))) (not (locked?)))
+    (let [[w h] (box-dims id b) [bx by] (box-pos id b)
+          t (continuum-tree id b)
+          pt (when t (try (let [p (ct/point t w (- h hdr) (- x bx) (- y by hdr) {:lens (:lens b)})]
+                            ;; drawn where the note will begin: the start of a rest it fills, or the nearest note
+                            (when p (assoc p :beat (or (ct/write-beat t (:voice p) (:beat p)) (:beat p)))))
+                          (catch :default _ nil)))]
+      (.preventDefault e)
+      (swap! ui assoc :tsel nil :sel nil :nsel nil :ccur (when pt (assoc pt :box id)))
+      (render-scene (current)))
+    (when (:tsel @ui) (swap! ui assoc :tsel nil) (render-scene (current)))))
 
 (defn score-click!
   "Click on a score: a note picks its stroke; elsewhere, the nearest position of that system is requested."
@@ -1243,6 +1288,11 @@
             (swap! ui assoc :drag nil)
             (select-tree-note! id pc id)))
 
+        ;; the paper of a continuum, on its staves (not a note)
+        (and (closest e ".ct-root") (not (closest e ".ct-head")))
+        (let [[id b] (el-box (closest e ".ct-root"))]
+          (when b (continuum-paper! e id b x y)))
+
         (closest e ".mus-body")
         (let [[id b] (el-box (closest e ".mus-body"))]
           (when b
@@ -1257,7 +1307,8 @@
                                 :ldrag {:kind :draw :mode mode :box id :g g :d d :x0 x :y0 y :bx (:x b) :by (:y b)
                                         :t0 t0 :f0 f0 :click-t (cv/x->t g lx) :raw [[lx ly]] :pts nil :moved false}))
               :score (score-click! e id b x y)
-              :continuum (when (:tsel @ui) (swap! ui assoc :tsel nil) (render-scene (current)))
+              ;; the paper of a tree's continuum: a cursor there, where a letter writes a new note (#650)
+              :continuum (continuum-paper! e id b x y)
               nil)))
 
         ;; ⌥+drag on a number written in a box: the number changes, the box sounds with it (#650)
@@ -1551,6 +1602,11 @@
           (do (.preventDefault e) (futures-key! (second (:sel @ui)) (.-shiftKey e)))
           (and (.-altKey e) (not mod?) (#{"ArrowRight" "ArrowLeft"} k) (new-ghosts?) (number? (second @futures-at)))
           (do (.preventDefault e) (next-outlet-futures! (if (= k "ArrowRight") 1 -1)))
+          (and (:ccur @ui) (not mod?)
+               (or (#{"ArrowUp" "ArrowDown" "+" "=" "-" "Escape"} k) (letter-pcs (str/lower-case k))))
+          (do (.preventDefault e)
+              (try (cursor-key! k (.-shiftKey e))
+                   (catch :default ex (repl-print! "err" (esc (or (.-message ex) (str ex)))))))
           (and (:tsel @ui) (not mod?)
                (or (#{"ArrowUp" "ArrowDown" "ArrowLeft" "ArrowRight" "+" "=" "-" "#" "Delete" "Backspace" "Escape" "Enter"} k)
                    (letter-pcs (str/lower-case k))))

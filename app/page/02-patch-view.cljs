@@ -960,7 +960,8 @@
    is a continuum now (#650), and the scene is drawn again at every gesture."
   [id b w h]
   (let [ts (:tsel @ui)
-        k [(:data b) (get @my-takes id) (:lens b) w h (when (= id (:score ts)) ts)]
+        cc (:ccur @ui)
+        k [(:data b) (get @my-takes id) (:lens b) w h (when (= id (:score ts)) ts) (when (= id (:box cc)) cc)]
         c (get @ct-drawn id)]
     (if (and c (= (first c) k))
       (do (swap! ct-pieces assoc id (nth c 2)) (second c))
@@ -982,6 +983,8 @@
          (if t
            (try (ct/svg t w (- h hdr)
                         (cond-> {:lens (:lens b) :selected selected :prelude {:key k :meter (str/join "/" m)}}
+                          ;; where a new note will be written (a click on its paper, #650)
+                          (= id (:box (:ccur @ui))) (assoc :cursor (select-keys (:ccur @ui) [:staff :beat]))
                           ;; once rehearsed ((learn! :bN)), how sure a follower can be at each note
                           (:profiles (mt/attrs t))
                           (assoc :confidence (fl/confidence (ct/events t) (:profiles (mt/attrs t)) (:takes (mt/attrs t)))))) (catch :default e (str "<text class=\"wait\" x=\"12\" y=\"26\">" (esc (str "Could not draw: " (.-message e))) "</text>")))
