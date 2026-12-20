@@ -279,10 +279,13 @@
   [id]
   (let [b (or (get-in (current) [:boxes id]) (fail (str "There is no box " id)))]
     (cond
-      (line-ref? b) (let [from (active-line) path @view-path t (live-trail)]
+      (line-ref? b) (let [from (active-line) path @view-path t (live-trail)
+                          {:keys [enter holds]} (:line (comp/lookup (klass (:text b))))]
                       (open-ref id)
                       (reset! trail (conj t {:lid from :line (line-name from) :path path :box id :to (active-line)}))
                       (render-crumbs!)
+                      ;; a class whose line opens on its own box (faust~ @name): that box's big view, its editor
+                      (when (and (= enter :editor) holds (get-in (current) [:boxes holds])) (open-code-editor! holds))
                       (line-name (active-line)))
       (embedded? b) (enter id)
       :else (fail (str id " holds nothing to enter")))))
