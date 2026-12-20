@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **`faust~ @name`: a synth in a line of its own (#117, #650).** As `patch @name` and `tree @name`, it uses the line
+  called name, made if the work has none with one `faust~` inside, and a `faust~` box rewritten so takes its code and
+  its history there. Entering it (a click on its @name) opens that `faust~`'s editor, its patch of elements beside
+  its code. Its ports are that `faust~`'s, so they follow its code (two outputs, two outlets), not inlet or outlet
+  boxes: a class's `:line` can say `:ports :holds` (`kairotic.components/box-ports`). Outside, the box shows only
+  what is presented inside. A `faust~` without @ is as before.
+
 - **Fixed: what a page that was busy for a moment lost (#125).** The browser tests failed now and then on a loaded
   machine, each time a different one; three of the causes were in the app. The engine counted every message it found
   due at once as one instant, so after a pause of the page a box that receives many (a `realize~` listening to a
