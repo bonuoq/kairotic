@@ -95,6 +95,8 @@ svg.ct { display: block; touch-action: none; user-select: none; }
 .ct-barno[data-bar] { cursor: pointer; }
 .ct-grid { stroke: var(--accent); stroke-width: 1; stroke-opacity: 0.45; }
 .ct-sub { stroke: var(--ink); stroke-width: 1; }
+.ct-cell { fill: var(--accent); fill-opacity: 0.08; stroke: var(--accent); stroke-opacity: 0.4; }
+.ct-cellno { font: 9px var(--f-code); fill: var(--accent); }
 .ct-cursor { stroke: var(--accent); stroke-width: 1.5; stroke-opacity: 0.7; }
 </style>
 <header>
@@ -599,7 +601,7 @@ window.addEventListener("DOMContentLoaded", async function () {
                                   :prelude {:key 0 :meter (str/join "/" (or (some (fn [x] (when (= :measure (mt/tag x)) (:meter (mt/attrs x))))
                                                                                     (tree-seq mt/node? mt/kids ft))
                                                                               [4 4]))}}
-                           (= (:id c) (:cam cc)) (assoc :cursor (select-keys cc [:staff :beat :grid]))))
+                           (= (:id c) (:cam cc)) (assoc :cursor (select-keys cc [:staff :beat :grid :cell]))))
          "</svg>")))
 
 (defn mark-continuum! [c el ps moved]
@@ -636,33 +638,35 @@ window.addEventListener("DOMContentLoaded", async function () {
       (let [g (or @grid (when p (ct/seen-step (ct/grid-levels ft) (:beat p) (ct/beat-px ft CW h {:lens (:lens c) :view (:view c)}))) 1)
             sb (when p (ct/snap (:beat p) g))]
         (swap! state assoc :preview nil
-               :ccur (when p (assoc p :cam id :grid g :beat (or (ct/write-beat ft (:voice p) sb) sb))))))))))
+               :ccur (when p
+                       (if-let [tp (or (ct/tuplet-at ft (:voice p) (:beat p))
+                                       ;; a click in the cell divided last: its slots still (#650)
+                                       (let [oc (when (= id (:cam (:ccur @state))) (:cell (:ccur @state)))]
+                                         (when (and oc (<= (:start oc) (+ (:beat p) 1e-6)) (< (:beat p) (- (+ (:start oc) (:len oc)) 1e-6))) (assoc oc :slot (/ (:len oc) (:n oc))))))]
+                         ;; in a tuplet: its slots are the grid there (#650)
+                         (let [sl (:slot tp) b (+ (:start tp) (* sl (js/Math.round (/ (- (:beat p) (:start tp)) sl))))]
+                           (assoc p :cam id :grid sl :beat (min b (- (+ (:start tp) (:len tp)) sl))
+                                  :cell {:start (:start tp) :len (:len tp) :n (:n tp) :g0 (or (:g0 tp) g)}))
+                         (assoc p :cam id :grid g :beat (or (ct/write-beat ft (:voice p) sb) sb)))))))))))
 
 (def letter-pc {"c" 0 "d" 2 "e" 4 "f" 5 "g" 7 "a" 9 "b" 11})
 
 (defn nearest-of "The pitch of pitch class pc nearest to midi m." [pc m]
   (apply min-key (fn [x] (js/Math.abs (- x m))) (for [o (range -1 11)] (+ pc (* 12 o)))))
 
-(defn note-end
-  "The beat where the note called id ends in voice v (its notes, rests and chords in the order they are written)."
-  [v id]
-  (loop [ls (filter (fn [n] (and (mt/node? n) (#{:note :rest :chord} (mt/tag n)))) (tree-seq (fn [n] (and (mt/node? n) (not (#{:note :rest :chord} (mt/tag n))))) mt/kids v))
-         b 0]
-    (when-let [n (first ls)]
-      (let [b' (+ b (or (:dur (mt/attrs n)) 1))]
-        (if (= id (:id (mt/attrs n))) b' (recur (rest ls) b'))))))
-
 (defn cursor-key!
   "A key while a continuum has a cursor: a…g writes a note there (the nearest of that name to where the click was),
-   + − double or halve it, ↑ ↓ move it, 1 2 4 8 the grid the cursor moves on (a beat, its halves…), Esc takes the
-   cursor away. Each change is one event, with its why; every voice is barred again alike, each measure whole."
+   + − double or halve it, ↑ ↓ move it, a number n divides the cell of the grid at the cursor in n (2 4 8 its halves…,
+   3 5 6 7 a tuplet, written when a note goes in; 1 whole again), Esc takes the cursor away. Each change is one event, with its why; every voice is barred again alike, each measure whole."
   [k shift?]
   (let [{:keys [cam voice beat midi last] :as cc} (:ccur @state)
         c (cam-of cam) t (:tree @state)
         dv (data-voice c voice) off (bar-offset t c dv)
         vname (or (:name (mt/attrs (nth (voices-of t) dv))) (str "voice " dv))
         ;; the cursor after the note just written (the data's beat, back in what the camera frames)
-        after (fn [t' id cc'] (let [e (note-end (nth (voices-of t') dv) id)] (cond-> cc' e (assoc :beat (- e off)))))
+        ;; (as the voice sounds: a note in a tuplet ends sooner than it is written, #650)
+        after (fn [t' id cc'] (let [e (some (fn [x] (when (= id (:id x)) (+ (:beat x) (:wbeats x)))) (ct/voice-events t' nil dv))]
+                                (cond-> cc' e (assoc :beat (- e off)))))
         done! (fn [r why f]
                 (if-not r
                   (set! (.-textContent ($ "status")) "This voice is not written note by note: it cannot be written into here.")
@@ -672,14 +676,33 @@ window.addEventListener("DOMContentLoaded", async function () {
                     (swap! state assoc :ccur (f t')))))]
     (cond
       (= k "Escape") (swap! state assoc :ccur nil)
-      (#{"1" "2" "4" "8"} k) (let [g (/ 1 (js/parseInt k 10))] (reset! grid g) (swap! state assoc-in [:ccur :grid] g))
+      ;; a number divides the cell of the grid at the cursor (#650): 2 4 8 in halves…, 3 5 6 7 a tuplet; 1 whole again
+      (#{"1" "2" "3" "4" "5" "6" "7" "8" "9"} k)
+      (let [n (js/parseInt k 10) cell (:cell cc) g (or (:grid cc) 1)]
+        (swap! state assoc :ccur
+               (if (= n 1)
+                 (cond-> (assoc cc :cell nil) cell (assoc :grid (:g0 cell) :beat (:start cell)))
+                 (let [ab (+ off beat) lv (ct/grid-levels t)
+                       ms (or (:start (clojure.core/last (filter #(<= (:start %) (+ ab 1e-6)) lv))) 0)
+                       st (or (:start cell) (- (+ ms (* g (js/Math.floor (+ 1e-6 (/ (- ab ms) g))))) off))
+                       len (or (:len cell) g)]
+                   (assoc cc :cell {:start st :len len :n n :g0 (or (:g0 cell) g)} :grid (/ len n) :beat st)))))
       (letter-pc (str/lower-case k))
       (let [m (nearest-of (letter-pc (str/lower-case k)) midi)
             id (str "w" (.toString (js/Date.now) 36))
+            cell (:cell cc)
             at (or (ct/write-beat t dv (+ off beat)) (+ off beat))
-            r (ct/write-note t dv (+ off beat) m id)]
-        (done! r (str "a note written: " (mt/pitch-name m) " at beat " (+ at 1) " of the " vname)
-               (fn [t'] (after t' id (assoc cc :midi m :last id)))))
+            ;; in a divided cell not yet written: its slots made (a tuplet when n asks for one), the note in its slot
+            r (or (when (and cell (nil? (ct/tuplet-at t dv (+ off beat))) (< beat (- (+ (:start cell) (:len cell)) 1e-6)))
+                    (ct/divide-write t dv (+ off (:start cell)) (:len cell) (:n cell)
+                                     (js/Math.round (/ (- beat (:start cell)) (/ (:len cell) (:n cell)))) m id))
+                  (ct/write-note t dv (+ off beat) m id))]
+        (done! r (str "a note written: " (mt/pitch-name m) " at beat " (+ at 1) " of the " vname
+                      (when (and cell (not= (:n cell) (ct/pow2-below (* 2 (:n cell))))) (str ", in a tuplet of " (:n cell))))
+               (fn [t'] (let [cc' (after t' id (assoc cc :midi m :last id))]
+                          (if (and cell (>= (:beat cc') (- (+ (:start cell) (:len cell)) 1e-6)))
+                            (assoc cc' :cell nil :grid (:g0 cell))
+                            cc')))))
       (and last (#{"+" "=" "-"} k))
       (let [f (if (= k "-") 0.5 2)
             r (ct/change-note t dv last (fn [a] (update a :dur #(* (or % 1) f))))]
@@ -1012,7 +1035,7 @@ window.addEventListener("DOMContentLoaded", async function () {
         (cond
           (and mod? (= k "0") @ctlast (:view (cam-of @ctlast)))
           (do (.preventDefault e) (set-view! @ctlast nil))
-          (and (:ccur @state) (not mod?) (or (#{"Escape" "+" "=" "-" "ArrowUp" "ArrowDown" "1" "2" "4" "8"} k) (letter-pc (str/lower-case k))))
+          (and (:ccur @state) (not mod?) (or (#{"Escape" "+" "=" "-" "ArrowUp" "ArrowDown" "1" "2" "3" "4" "5" "6" "7" "8" "9"} k) (letter-pc (str/lower-case k))))
           (do (.preventDefault e) (cursor-key! k (.-shiftKey e))))))))
 
 ;; the selection written as an optics path

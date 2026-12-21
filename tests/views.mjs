@@ -400,12 +400,32 @@ export async function views(page, check) {
   const [sg, se] = seen.replace(/[\[\]]/g, "").split(" ").map(Number);
   check("with no grid chosen, the cursor moves on the finest level of the grid seen", sg > 0 && sg === se, seen);
   await cljs(page, "(swap! ui assoc :cgrid 1)");
+  await page.mouse.click(sc[1] + wx * sc[0], sc[2] + wy * sc[0]);
   // the grid the cursor moves on: 2 its halves
   await page.keyboard.press("2");
   check("2: the cursor moves on half beats, its grid drawn", (await cljs(page, "(:grid (:ccur @ui))")) === "0.5" &&
         (await cljs(page, `(boolean (.querySelector ($ "scene") (str "g.ct-root[data-box='" (name ${cb}) "'] .ct-grid")))`)) === "true");
   await page.keyboard.press("1");
   await page.keyboard.press("Escape");
+  // a cell of the grid divided (#650): 3 at the cursor, then letters fill a triplet in the tree
+  {
+    const tq = (await cljs(page, '(box "tree" 2900 2300)')).trim();
+    await cljs(page, `(code ${tq} "[:voice [:measure {:meter [4 4]} \\"c4/1 r/3\\"]]")`);
+    await until(page, `(count (get @ct-pieces ${tq}))`, (g) => Number(g) === 1, 15000);
+    await cljs(page, `(swap! ui assoc :ccur {:box ${tq} :voice 0 :staff 0 :beat 1 :grid 1 :midi 64})`);
+    const k3 = await cljs(page, '(cursor-key! "3" false)');
+    check("3 divides the cell at the cursor in three: its grid a third, the cell drawn with its number",
+      (await cljs(page, "(:grid (:ccur @ui))")) === String(1 / 3) &&
+      (await until(page, `(boolean (.querySelector ($ "scene") (str "g.ct-root[data-box='" (name ${tq}) "'] .ct-cell")))`, (g) => g === "true")) === "true",
+      k3 + " " + await cljs(page, "(pr-str (:ccur @ui))"));
+    for (const l of ["e", "f", "g"]) await cljs(page, `(cursor-key! "${l}" false)`);
+    const tpl = await until(page, `(pr-str (first (filter #(= :tuplet (mt/tag %)) (tree-seq mt/node? mt/kids (tree-data ${tq})))))`, (g) => (g.match(/:note/g) || []).length === 3);
+    check("... the letters write a triplet into the tree, three notes in the time of two", /:ratio \[3 2\]/.test(tpl) && (tpl.match(/:note/g) || []).length === 3, tpl);
+    check("... a valid tree, and past the cell the grid it was divided from again",
+      (await cljs(page, `(empty? (mt/errors (tree-data ${tq})))`)) === "true" && (await cljs(page, "(:grid (:ccur @ui))")) === "1" && (await cljs(page, "(:cell (:ccur @ui))")) === "nil",
+      await cljs(page, "(pr-str (:ccur @ui))"));
+    await cljs(page, `(swap! ui assoc :ccur nil) (delete ${tq})`);
+  }
   // the meter from a bar on: a click on its number, a field, 3/4, Enter
   const bar2 = await page.$(`#scene g.ct-root[data-box="${cb.slice(1)}"] .ct-barno[data-bar="2"]`);
   if (bar2) await bar2.click({ force: true }).catch(() => {});

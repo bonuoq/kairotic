@@ -506,13 +506,14 @@
 (defn cursor-key!
   "A key at the cursor of a tree's continuum (#650): a…g writes a note there (the pitch with that letter nearest the
    click, or the note just written) and the cursor moves after it; + − make the note just written longer or shorter,
-   ↑ ↓ move it a semitone (⇧ an octave); 1 2 4 8 set the grid the cursor moves on (a beat, its halves…); Esc takes
+   ↑ ↓ move it a semitone (⇧ an octave); a number n divides the cell of the grid at the cursor in n (2 4 8 its halves,
+   quarters, eighths; 3 5 6 7 a tuplet, written in the tree when a note goes in; 1 the cell whole again); Esc takes
    the cursor away. Each one event; every voice is barred again alike, each measure whole."
   [k shift?]
   (let [{:keys [box voice beat midi last] :as cc} (:ccur @ui)
         t (tree-data box)
         letter (get letter-pcs (str/lower-case k))
-        refused #(fail "That voice is written with tuplets, parallel voices or fragments: edit its notes one by one")
+        refused #(fail "That voice is written with nested tuplets, parallel voices or fragments: edit its notes one by one")
         ;; the voice edited and every voice barred alike (whole measures, as many in each), as one event
         edit! (fn [r cc']
                 (gesture! (str "(tree-edit! " box " " (str/join " " (map pr-str (ct/edit-ops t r))) ")"))
@@ -522,16 +523,32 @@
         end-of (fn [t' id] (some (fn [e] (when (= id (:id e)) (+ (:beat e) (:wbeats e)))) (ct/voice-events t' nil voice)))]
     (cond
       (= k "Escape") (do (swap! ui assoc :ccur nil) (render-scene (current)))
-      ;; the grid the cursor moves on: 1 a beat, 2 its halves, 4 its quarters, 8 its eighths
-      (#{"1" "2" "4" "8"} k)
-      (let [g (/ 1 (js/parseInt k 10))]
-        (swap! ui assoc :cgrid g :ccur (assoc cc :grid g))
+      ;; a number divides the cell of the grid at the cursor (#650): 2 4 8 in halves…, 3 5 6 7 a tuplet; 1 whole again
+      (#{"1" "2" "3" "4" "5" "6" "7" "8" "9"} k)
+      (let [n (js/parseInt k 10) cell (:cell cc) g (or (:grid cc) 1)]
+        (swap! ui assoc :ccur
+               (if (= n 1)
+                 (cond-> (assoc cc :cell nil) cell (assoc :grid (:g0 cell) :beat (:start cell)))
+                 (let [lv (ct/grid-levels t)
+                       ms (or (:start (clojure.core/last (filter #(<= (:start %) (+ beat 1e-6)) lv))) 0)
+                       st (or (:start cell) (+ ms (* g (js/Math.floor (+ 1e-6 (/ (- beat ms) g))))))
+                       len (or (:len cell) g)]
+                   (assoc cc :cell {:start st :len len :n n :g0 (or (:g0 cell) g)} :grid (/ len n) :beat st))))
         (render-scene (current)))
       letter
       (let [m (nearest-pc midi letter) id (str "w" (.toString (js/Date.now) 36))
-            w (or (ct/write-note t voice beat m id) (refused))
-            t' (after w)]
-        (edit! w (assoc cc :beat (or (end-of t' id) beat) :midi m :last id)))
+            {:keys [cell]} cc
+            ;; in a divided cell not yet written: its slots made (a tuplet when n asks for one) and the note in its slot
+            w (or (when (and cell (nil? (ct/tuplet-at t voice beat)) (< beat (- (+ (:start cell) (:len cell)) 1e-6)))
+                    (ct/divide-write t voice (:start cell) (:len cell) (:n cell)
+                                     (js/Math.round (/ (- beat (:start cell)) (/ (:len cell) (:n cell)))) m id))
+                  (ct/write-note t voice beat m id)
+                  (refused))
+            t' (after w)
+            b' (or (end-of t' id) beat)
+            ;; (out of the cell, the grid it was divided from again)
+            out? (and cell (>= b' (- (+ (:start cell) (:len cell)) 1e-6)))]
+        (edit! w (cond-> (assoc cc :beat b' :midi m :last id) out? (assoc :cell nil :grid (:g0 cell)))))
       (and last (#{"+" "=" "-"} k))
       (let [c (or (ct/change-note t voice last (fn [a] (update a :dur #(* (or % 1) (if (= k "-") 0.5 2))))) (refused))
             t' (after c)]
@@ -556,7 +573,16 @@
                               sb (when p (ct/snap (:beat p) g))]
                           ;; on the cursor's grid, drawn where the note will begin: there inside a note or a rest, or
                           ;; the start next to it
-                          (when p (assoc p :grid g :beat (or (ct/write-beat t (:voice p) sb) sb))))
+                          (when p
+                            (if-let [tp (or (ct/tuplet-at t (:voice p) (:beat p))
+                                            ;; a click in the cell divided last: its slots still (#650)
+                                            (let [oc (when (= id (:box (:ccur @ui))) (:cell (:ccur @ui)))]
+                                              (when (and oc (<= (:start oc) (+ (:beat p) 1e-6)) (< (:beat p) (- (+ (:start oc) (:len oc)) 1e-6))) (assoc oc :slot (/ (:len oc) (:n oc))))))]
+                              ;; in a tuplet: its slots are the grid there (#650)
+                              (let [sl (:slot tp) b (+ (:start tp) (* sl (js/Math.round (/ (- (:beat p) (:start tp)) sl))))]
+                                (assoc p :grid sl :beat (min b (- (+ (:start tp) (:len tp)) sl))
+                                       :cell {:start (:start tp) :len (:len tp) :n (:n tp) :g0 (or (:g0 tp) g)}))
+                              (assoc p :grid g :beat (or (ct/write-beat t (:voice p) sb) sb)))))
                         (catch :default _ nil)))]
     (swap! ui assoc :tsel nil :sel nil :nsel nil :ccur (when pt (assoc pt :box id)))
     (render-scene (current))))
@@ -1831,7 +1857,7 @@
           (and mod? (= k "0") (ct-whole!))
           (.preventDefault e)
           (and (:ccur @ui) (not mod?)
-               (or (#{"ArrowUp" "ArrowDown" "+" "=" "-" "Escape" "1" "2" "4" "8"} k) (letter-pcs (str/lower-case k))))
+               (or (#{"ArrowUp" "ArrowDown" "+" "=" "-" "Escape" "1" "2" "3" "4" "5" "6" "7" "8" "9"} k) (letter-pcs (str/lower-case k))))
           (do (.preventDefault e)
               (try (cursor-key! k (.-shiftKey e))
                    (catch :default ex (repl-print! "err" (esc (or (.-message ex) (str ex)))))))

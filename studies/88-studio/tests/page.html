@@ -141,10 +141,10 @@ try {
   is("… Esc takes the cursor away", P.ccur() === "nil");
   P.undo(); P.undo();
   is("undone twice: the tree as it was", P.tree() === tree1);
-  // the grid: 2 its halves, a note written inside another
-  press(x1, y1); w.dispatchEvent(new w.PointerEvent("pointerup", { bubbles: true, pointerId: 1 }));
+  // the grid: 2 divides the cell at the cursor in halves (#650), a click in it stays on them, a note written inside another
+  press(92 + (720 - 14 - 92) * (0.3 / 16), y1); w.dispatchEvent(new w.PointerEvent("pointerup", { bubbles: true, pointerId: 1 }));
   d.body.dispatchEvent(new w.KeyboardEvent("keydown", { key: "2", bubbles: true }));
-  is("2: the cursor on half beats, its grid drawn", P.ccur().includes(":grid 0.5") && !!ct().querySelector(".ct-grid"));
+  is("2: the cell at the cursor in halves, its grid and the cell drawn", P.ccur().includes(":grid 0.5") && !!ct().querySelector(".ct-grid") && !!ct().querySelector(".ct-cell"), P.ccur());
   press(92 + (720 - 14 - 92) * (0.6 / 16), y1); w.dispatchEvent(new w.PointerEvent("pointerup", { bubbles: true, pointerId: 1 }));
   is("… a click inside the first note: the cursor half way through it", /:beat 0\.5[ ,}]/.test(P.ccur()), P.ccur());
   d.body.dispatchEvent(new w.KeyboardEvent("keydown", { key: "g", bubbles: true }));

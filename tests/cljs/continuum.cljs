@@ -148,6 +148,20 @@
       (let [t [:voice [:measure {:meter [4 4]} "c4/1 d4 e4 f4"] [:measure "g4/4"]]]
         (t/is "the finer levels drawn only when zoomed close"
               (< (count (re-seq #"ct-sub" (ct/svg t 300 200))) (count (re-seq #"ct-sub" (ct/svg t 300 200 {:view [0 0.25]}))))))
+      ;; a cell of the grid divided (#650): a tuplet where there were rests, written into, barred with the rest
+      (let [t [:voice [:measure {:meter [4 4]} "c4/1 r/3"]]
+            tr (fn [r] (mt/apply-op t [:set (:path r) (:voice r)]))
+            t3 (tr (ct/divide-write t 0 1 1 3 1 64 "w1"))
+            m (first (filter #(= :measure (mt/tag %)) (mt/kids t3)))]
+        (t/eq "3 in a beat of rests: a triplet, the note in its second slot" (mapv mt/tag (mt/kids m)) [:note :tuplet :rest])
+        (t/eq "... three eighths in the time of two, rest note rest" (let [tp (second (mt/kids m))] [(:ratio (mt/attrs tp)) (mapv (juxt mt/tag (comp :dur mt/attrs)) (mt/kids tp))])
+              [[3 2] [[:rest 0.5] [:note 0.5] [:rest 0.5]]])
+        (t/is "... a valid tree, every measure whole" (and (empty? (mt/errors t3)) (empty? (mt/warnings t3))))
+        (t/eq "... a note written in it fills its slot" (mt/pitches (tr (ct/write-note t3 0 1 60 "w2"))) ["c4" "c4" "e4"])
+        (t/eq "... where a beat falls in it" (ct/tuplet-at t3 0 (+ 1 (/ 1 3))) {:start 1 :len 1 :n 3 :slot (/ 1 3)})
+        (t/eq "4 in a beat: no tuplet, four sixteenths" (mapv (juxt mt/tag (comp :dur mt/attrs)) (take 5 (mt/kids (first (mt/kids (let [t4 [:voice [:measure {:meter [4 4]} "c4/1 r/2 d4/1"]]] (mt/apply-op t4 (let [r (ct/divide-write t4 0 1 1 4 0 64 "w3")] [:set (:path r) (:voice r)]))))))))
+              [[:note 1] [:note 0.25] [:rest 0.25] [:rest 0.25] [:rest 0.25]])
+        (t/is "a cell with a note in it is not divided" (nil? (ct/divide-write t 0 0 1 3 0 64 "w4"))))
       ;; ⌥ on a note: its other names as ghosts beside it, the one in focus marked (#88)
       (let [t [:voice [:measure {:meter [4 4]} [:note {:pitch "bb4" :dur 4 :id "n1"}]]]
             s (ct/svg t 600 200 {:alts {:id "n1" :names ["a#4" "cbb5"] :focus 1}})]

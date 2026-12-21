@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **A number divides the cell of a continuum's grid at the cursor; tuplets written there (#650).** 2 4 8 divide it in
+  halves, quarters, eighths (no longer the grid of the whole piece), 3 5 6 7 in a tuplet (3 in the time of 2, 5 in 4);
+  the cell is drawn with its number, and a click in it keeps its slots. A letter there writes the note in its slot: where
+  the cell holds only rests they make way for the slots (a `[:tuplet {:ratio [3 2]} …]` when n asks for one), and the
+  next letters fill the next slots; 1 makes the cell whole again. A voice with tuplets can now be written into (a tuplet
+  is one item of it, never cut by a bar line). A cell with a note in it is not divided yet, nor a slot of a tuplet
+  (nested tuplets), and the continuum does not draw a tuplet's number once written.
 - **Study 89 · elaboration: one model for problems of composition, and a chorale's cadences (#731, #353).** A problem
   is a ladder of steps; each step chooses, place by place, among candidates that named rules judge (hard ones refuse,
   soft ones cost), and keeps every reason; what an earlier step chose reaches a later one as given and cannot be
