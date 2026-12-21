@@ -893,4 +893,4 @@ pregunta: *Present the selection* las pone en ella donde están en el patch (un 
 | Intro · a…g | el silencio seleccionado de una partitura se vuelve nota (a…g también cambia la altura de una nota) |
 | clic en el papel · a…g + − · 1 2 4 8 | en el continuo de un árbol: un cursor ahí, a…g escribe una nota nueva (dentro de una nota o un silencio, en la rejilla: el resto), + − su duración, 1 2 4 8 la rejilla del cursor, Esc lo quita; todas las voces con los mismos compases, cada uno completo |
 | clic en un número de compás | en el continuo de un árbol: el compás desde esa barra (3/4, 6/8…), en todas las voces |
-| Ctrl/⌘+rueda o pellizco · arrastrar · Ctrl/⌘+0 | el continuo de un árbol: acerca su tiempo · lo mueve · entero de nuevo (solo para ti) |
+| Ctrl/⌘+rueda o pellizco · arrastrar o ⇧+rueda · Ctrl/⌘+0 | el continuo de un árbol, en cualquier punto de su papel: acerca su tiempo · lo mueve · entero de nuevo (solo para ti) |

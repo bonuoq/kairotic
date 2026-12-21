@@ -115,7 +115,7 @@ svg.ct { display: block; touch-action: none; user-select: none; }
   page it is. A <b>continuum</b> is one more camera: the tree on the staves of its lens, where a click on the paper puts
   a cursor on a grid (1 2 4 8: a beat, its halves, quarters, eighths), a…g writes a note (+ − its length, ↑ ↓ its
   pitch, Esc away), a click on a bar number changes the meter from there on; every voice is barred again alike, each
-  measure whole. Ctrl/⌘+wheel zooms its time, a drag moves it and Ctrl/⌘+0 shows it whole.</p>
+  measure whole. Ctrl/⌘+wheel zooms its time, a drag or ⇧+wheel moves it and Ctrl/⌘+0 shows it whole.</p>
 </header>
 <main>
   <div class="layout">
@@ -1014,11 +1014,19 @@ window.addEventListener("DOMContentLoaded", async function () {
   (fn [_] (when-let [{:keys [id x0 y0 moved]} @ctpan] (reset! ctpan nil) (when-not moved (place-cursor! id x0 y0)))))
 (.addEventListener ($ "cams") "wheel"
   (fn [e]
-    (when-let [svg (and (or (.-ctrlKey e) (.-metaKey e)) (.closest (.-target e) "svg.ct"))]
-      (.preventDefault e)
+    ;; ⌘/Ctrl+wheel zooms; once zoomed, ⇧+wheel (or a sideways swipe) pans; otherwise the page scrolls
+    (when-let [svg (.closest (.-target e) "svg.ct")]
       (let [id (js/parseInt (.. svg -dataset -cam) 10) [x _] (svg-pt svg e) [x0 wd] (span-of)
-            dy (* (.-deltaY e) (case (.-deltaMode e) 1 33 2 400 1))]
-        (set-view! id (ct/zoom-view (:view (cam-of id)) (js/Math.exp (* -0.0025 dy)) (max 0 (min 1 (/ (- x x0) wd))))))))
+            unit (case (.-deltaMode e) 1 33 2 400 1)
+            dx (* (.-deltaX e) unit) dy (* (.-deltaY e) unit)
+            side (if (.-shiftKey e) (if (zero? dx) dy dx) (when (> (js/Math.abs dx) (js/Math.abs dy)) dx))
+            view (:view (cam-of id))]
+        (cond
+          (or (.-ctrlKey e) (.-metaKey e))
+          (do (.preventDefault e)
+              (set-view! id (ct/zoom-view view (js/Math.exp (* -0.0025 dy)) (max 0 (min 1 (/ (- x x0) wd))))))
+          (and side (ct/zoomed? view))
+          (do (.preventDefault e) (set-view! id (ct/pan-view view (/ side wd))))))))
   #js {:passive false})
 (.addEventListener js/document "keydown"
   (fn [e]

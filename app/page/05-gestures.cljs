@@ -571,21 +571,35 @@
     (when (and b (not moved)) (place-cursor! box b x0 y0))))
 
 (defn ct-zoom!
-  "⌘/Ctrl+wheel or a pinch over a continuum: its time zoomed around the pointer, for you alone (#650)."
+  "The wheel over a continuum, anywhere on its paper (#650). ⌘/Ctrl+wheel or a pinch: its time zoomed around the
+   pointer. Once zoomed, ⇧+wheel or a sideways swipe moves it in time (without a modifier and not zoomed, the wheel
+   scrolls the page as always). Yours alone, not in the work."
   [e]
-  (when-let [root (and (or (.-ctrlKey e) (.-metaKey e)) (closest e ".ct-root"))]
-    (let [[id b] (el-box root)]
+  (when-let [root (or (closest e ".ct-root") (closest e ".mus-body"))]
+    (let [[id b] (el-box root)
+          zoom? (or (.-ctrlKey e) (.-metaKey e))
+          unit (case (.-deltaMode e) 1 33 2 400 1)   ; a line of the wheel is about 33 pixels
+          dx (* (.-deltaX e) unit) dy (* (.-deltaY e) unit)
+          ;; ⇧+wheel: some systems already turn it into a sideways scroll (deltaX)
+          side (if (.-shiftKey e) (if (zero? dx) dy dx) (when (> (js/Math.abs dx) (js/Math.abs dy)) dx))
+          view (when b (get (:ctview @ui) id))]
       (when (and b (= "tree" (box-class (:text b))))
-        (.preventDefault e)
-        (let [[x _] (pt e) [w h] (box-dims id b) [bx _] (box-pos id b)
-              {:keys [x0 x1]} (ct/layout w (- h hdr))
-              u (max 0 (min 1 (/ (- x bx x0) (- x1 x0))))
-              ;; a line of the wheel is about 33 pixels; a pinch comes as small ctrl+wheel steps
-              dy (* (.-deltaY e) (case (.-deltaMode e) 1 33 2 400 1))
-              v (ct/zoom-view (get (:ctview @ui) id) (js/Math.exp (* -0.0025 dy)) u)]
-          (swap! ui assoc-in [:ctview id] (when (ct/zoomed? v) v))
-          (swap! ui assoc :ctlast id)
-          (render-scene (current)))))))
+        (cond
+          zoom?
+          (do (.preventDefault e)
+              (let [[x _] (pt e) [w h] (box-dims id b) [bx _] (box-pos id b)
+                    {:keys [x0 x1]} (ct/layout w (- h hdr))
+                    u (max 0 (min 1 (/ (- x bx x0) (- x1 x0))))
+                    ;; a pinch comes as small ctrl+wheel steps
+                    v (ct/zoom-view view (js/Math.exp (* -0.0025 dy)) u)]
+                (swap! ui assoc-in [:ctview id] (when (ct/zoomed? v) v))
+                (swap! ui assoc :ctlast id)
+                (render-scene (current))))
+          (and side (ct/zoomed? view))
+          (do (.preventDefault e)
+              (swap! ui assoc-in [:ctview id] (ct/pan-view view (/ side (ct-span id b))))
+              (swap! ui assoc :ctlast id)
+              (render-scene (current))))))))
 
 (defn ct-whole!
   "⌘0 / Ctrl+0: the continuum zoomed last seen whole again; true if there was one."
@@ -1643,7 +1657,7 @@
           (gesture! (str "(connect " (:from wire) " " (:out wire) " " to " " in ")")))))))
 
 (.addEventListener svg "pointerup" end-gesture!)
-;; ⌘/Ctrl+wheel (and a pinch, which comes as ctrl+wheel) over a continuum zooms its time (#650)
+;; ⌘/Ctrl+wheel (and a pinch, which comes as ctrl+wheel) over a continuum zooms its time; ⇧+wheel pans it (#650)
 (.addEventListener svg "wheel" ct-zoom! #js {:passive false})
 (.addEventListener svg "pointerleave" (fn [_] (when (:hover-out @ui) (hover-out! -1e6 -1e6)) (when (:hover-hit @ui) (swap! ui assoc :hover-hit nil) (render-overlay!)) (when (or (:adraw @ui) (:drag @ui) (:wire @ui) (:ldrag @ui) (:numdrag @ui) (:paramdrag @ui) (:ctldrag @ui) (:marquee @ui) (:resize @ui)) (end-gesture! nil))))
 
