@@ -597,6 +597,11 @@ its own branches, merges and snapshots.
   `(lesson-add! "name")`) goes back to the work you had open and adds the lesson to it as a line —
   `timeline-help` for the help patch of `timeline` — with its history and the lines made in it (a name the work
   already has gets the lesson's name before it).
+- **A whole work as a line of another.** In Sessions, **Add as a line** (or `(add-work-as-line "Sketches")`) brings
+  one of your saved works into the open one: its main line becomes `@sketches`, with its whole history, and its own
+  lines come too (with its name before theirs when this work has one called the same). The other work is not
+  touched. The other way round, **↗** on the tab on screen (or `(open-line-as-work)`) opens that line as a new work
+  of its own, with its history and the lines it uses; it stays here as well.
 
 **A line inside another.** `patch @name` uses the line called *name* as a sub-patch (spaces in its name are
 written `-`: `patch @bass-line`); its `inlet` / `outlet` boxes are the box's ports. Its `@name` is a link: a click on it
