@@ -123,6 +123,21 @@
               ["bb4" "f#4"])
         (t/eq "... and the names already there stay" (mt/pitches (:voice (ct/write-note [:piece {:key "f"} [:voice [:measure {:meter [4 4]} "f4/1 a#4 c5"]]] 0 3 70 "wk")))
               ["f4" "a#4" "c5" "bb4"]))
+      ;; a note moved is named as the key asks (#88); a key from a bar; ⇧⌥ names a stretch again
+      (let [f [:piece {:key "f"} [:voice [:measure {:meter [4 4]} [:note {:pitch "f4"}] [:note {:pitch "a4"}] [:note {:pitch "c5"}]]]]
+            c [:piece [:voice [:measure {:meter [4 4]} [:note {:pitch "c4"}] [:note {:pitch "d4"}]]]]]
+        (t/eq "a note moved in F is a b♭; one moved up in C, a sharp; one with no name keeps its number"
+              [(:pitch (mt/attrs (ct/named-at f [0 0 1] 70))) (:pitch (mt/attrs (ct/named-at c [0 0 0] 61)))
+               (:pitch (mt/attrs (ct/named-at [:voice [:note {:pitch 60}]] [0] 61)))]
+              ["bb4" "c#4" 61])
+        (t/eq "the key of a whole tree, said once at its root" [(ct/key-at (ct/set-key c 1 "Eb")) (:key (mt/attrs (ct/set-key [:piece [:voice {:key "d"} "c4"]] 1 "F")))
+                                                                 (:key (mt/attrs (first (mt/kids (ct/set-key [:piece [:voice {:key "d"} "c4"]] 1 "F")))))]
+              ["Eb" "F" nil])
+        (t/eq "... and from a later bar, on that measure of every voice"
+              (mt/key-times (ct/set-key [:piece [:voice [:measure {:meter [2 4]} "c4/1 d4"] [:measure "e4/1 f4"]]] 2 "Bb")) [[2 "Bb"]])
+        (t/eq "⇧⌥: the stretch named again by its key, the names before forgotten"
+              (mt/pitches (ct/respell-around [:piece {:key "f"} [:voice [:measure {:meter [4 4]} "f4/1 a#4 c5 a#4"]]] 0))
+              ["f4" "bb4" "c5" "bb4"]))
       ;; ⌥ on a note: its other names as ghosts beside it, the one in focus marked (#88)
       (let [t [:voice [:measure {:meter [4 4]} [:note {:pitch "bb4" :dur 4 :id "n1"}]]]
             s (ct/svg t 600 200 {:alts {:id "n1" :names ["a#4" "cbb5"] :focus 1}})]

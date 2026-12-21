@@ -529,7 +529,7 @@
                ["(node-at :bN [0 1])" "the node at a path"]
                ["how it is shown: its continuum" "its notes on the staves of its lens, between a roll and a score (continuum!); a score box and a roll box connected to its outlet are cameras on it, each with its own view"]
                ["in a continuum: click a note" "the same keys as in a score: ↑ ↓ a…g # + − ← → Delete. Every voice is drawn on the staves of its lens ((lens :bN :closed)), one above the other (#650)"]
-               ["on a selected note" "↑ ↓ pitch (⇧ octave) · a…g the nearest note of that name · # another name (c#4 → db4) · ⌥+Enter or ⌥+click its other names as ghosts (← → Enter) · + − duration · ← → next · Delete → rest"]
+               ["on a selected note" "↑ ↓ pitch (⇧ octave) · a…g the nearest note of that name · # another name (c#4 → db4) · ⌥+Enter or ⌥+click its other names as ghosts (← → Enter) · ⇧⌥+click names its stretch again by the key · a click on the key signature: the key · + − duration · ← → next · Delete → rest"]
                ["{:key \"eb\"} on the tree, a voice or a measure" "the score's key: its signature, accidentals that last the bar; :none writes every accidental"]
                ["(as-tree :bN)" "reads it back as data"]
                ["(quantize! :bN) · (unquantize! :bN)" "its free time written in measures, and back (one event each); quantized, a note keeps where it really sounded (:tstamp.real, :dur.real, seconds), and made free again it goes back there"]

@@ -428,12 +428,13 @@
                     :letter
                     (case (mt/tag n)
                       :rest (into (to-note (nearest-pc near letter)) keep-next)
-                      :note [[:attrs target (mt/set-midi (mt/attrs n) (nearest-pc (mt/midi-of (mt/attrs n)) letter))]]
+                      :note [[:attrs target (mt/attrs (ct/named-at t1 target (nearest-pc (mt/midi-of (mt/attrs n)) letter)))]]
                       nil)
                     ("ArrowUp" "ArrowDown")
                     (when (= :note (mt/tag n))
                       (let [m (mt/midi-of (mt/attrs n)) d (* (if shift? 12 1) (if (= k "ArrowUp") 1 -1))]
-                        [[:attrs target (mt/set-midi (mt/attrs n) (+ m d))]]))
+                        ;; named as the key and the notes around it ask (in F, a4 ↑ is b♭4, #88)
+                        [[:attrs target (mt/attrs (ct/named-at t1 target (+ m d)))]]))
                     ;; another name for the same sound: c#4 → db4 → b##3 …
                     "#"
                     (when (= :note (mt/tag n))
@@ -478,6 +479,19 @@
     (do (swap! ui assoc :calts {:box (:score (:tsel @ui)) :names (vec names) :focus 0})
         (render-scene (current)))
     (fail "That note has no other name to show (it is written as a number of Hz, with cents, or not here)")))
+
+(defn respell-stretch!
+  "⇧⌥ on a note of a tree's continuum (⇧⌥+click, or ⇧⌥+Enter on the selected one): every note of its stretch in one key
+   named again as that key and the notes around it ask, the names written there before forgotten; one event (#88)."
+  []
+  (let [{:keys [score from] :as ts} (:tsel @ui)
+        pc (first (filter (fn [pc] (= (:src pc) (:src ts))) (get @ct-pieces score)))]
+    (when-not (and ts (= score from) pc) (fail "Select a note of a tree's continuum first"))
+    (let [t (tree-data from) t2 (or (ct/respell-around t (:t pc))
+                                    (fail "A voice is written with tuplets, parallel voices or fragments: its notes are named one by one"))
+          ops (ct/voice-ops t t2)]
+      (when (seq ops) (gesture! (str "(tree-edit! " from " " (str/join " " (map pr-str ops)) ")")))
+      (render-scene (current)))))
 
 (defn note-names-key!
   "A key while the other names of a note are shown: ← → ↑ ↓ move the focus, Enter writes the one in focus, Esc closes."
@@ -524,7 +538,10 @@
         (edit! c (assoc cc :beat (or (end-of t' last) beat))))
       (and last (#{"ArrowUp" "ArrowDown"} k))
       (let [d (* (if shift? 12 1) (if (= k "ArrowUp") 1 -1))
-            c (or (ct/change-note t voice last (fn [a] (mt/set-midi a (+ (mt/midi-of a) d)))) (refused))]
+            ;; (a name becomes a number, and spelled-in names it as the key and the notes around it ask, #88)
+            c (or (ct/spelled-in t (ct/change-note t voice last (fn [a] (let [m (+ (mt/midi-of a) d)]
+                                                                          (if (and (string? (:pitch a)) (== m (js/Math.round m))) (assoc a :pitch m) (mt/set-midi a m))))))
+                  (refused))]
         (edit! c (assoc cc :midi (+ midi d)))))))
 
 (defn place-cursor!
@@ -543,20 +560,25 @@
     (render-scene (current))))
 
 (defn open-meter-field!
-  "A click on a bar number of a tree's continuum: a field for the meter from that bar on (3/4, 6/8…); Enter writes it
-   in every voice, barred again from there, as one event; Esc closes it (#650)."
-  [id bar x y]
+  "A click on a bar number of a tree's continuum (or, with :key, on its clef and key signature, bar 1): a field for the
+   meter and the key from that bar on (3/4, F, 6/8 dm…, either or both); Enter writes them in every voice, barred again
+   from there, as one event; Esc closes it (#650, #88). The notes keep their names: ⇧⌥+click on one names its stretch
+   again."
+  [id bar x y & [what]]
   (when-let [old ($ "meter-edit")] (.remove old))
   (let [inp (js/document.createElement "input") done (atom false)
         close! (fn [] (when-not @done (reset! done true) (.remove inp)))
         t (tree-data id)
-        cur (some (fn [[i m]] (when (= i (dec bar)) (:meter (mt/attrs m))))
-                  (map-indexed vector (filter #(= :measure (mt/tag %)) (tree-seq mt/node? mt/kids (mt/with-meters (mt/expand t))))))]
+        m-at (nth (filter #(= :measure (mt/tag %)) (tree-seq mt/node? mt/kids (mt/with-meters (mt/expand t)))) (dec bar) nil)
+        cur-meter (some-> m-at mt/attrs :meter)
+        cur-key (if (= bar 1) (ct/key-at t) (some-> m-at mt/attrs :key))]
     (set! (.-id inp) "meter-edit")
     (set! (.-className inp) "edit")
     (.setAttribute inp "spellcheck" "false")
-    (set! (.-value inp) (if cur (str/join "/" cur) ""))
-    (set! (.-placeholder inp) (str "the meter from bar " bar " on: 3/4, 6/8… · Esc: none"))
+    (set! (.-value inp) (if (= what :key)
+                          (str (or cur-key ""))
+                          (str/trim (str (when cur-meter (str/join "/" cur-meter)) (when cur-key (str " " cur-key))))))
+    (set! (.-placeholder inp) (str "from bar " bar " on: a meter (3/4) and/or a key (F, dm, Eb) · Esc: none"))
     (let [[px py] (wrap-px x (- y 4))]
       (set! (.. inp -style -left) (str px "px"))
       (set! (.. inp -style -top) (str py "px")))
@@ -565,13 +587,20 @@
         (.stopPropagation e)
         (case (.-key e)
           "Escape" (close!)
-          "Enter" (let [[_ p q] (re-matches #"\s*(\d+)\s*/\s*(\d+)\s*" (.-value inp))]
-                    (if-not (and p (#{1 2 4 8 16 32} (js/parseInt q 10)) (pos? (js/parseInt p 10)))
+          "Enter" (let [txt (str/trim (.-value inp))
+                        [_ p q rst] (re-matches #"(?:(\d+)\s*/\s*(\d+))?\s*(.*)" txt)
+                        meter (when p [(js/parseInt p 10) (js/parseInt q 10)])
+                        k (when (seq rst) rst)
+                        ok-meter (or (nil? meter) (and (#{1 2 4 8 16 32} (second meter)) (pos? (first meter))))
+                        ok-key (or (nil? k) (some? (sp/parse-key k)))]
+                    (if-not (and ok-meter ok-key (or meter k (= what :key)))
                       (.add (.-classList inp) "bad")
-                      (let [t2 (ct/set-meter t bar [(js/parseInt p 10) (js/parseInt q 10)])]
+                      (let [t1 (if meter (ct/set-meter t bar meter) t)
+                            ;; a key field left empty takes the key away (from bar 1)
+                            t2 (when t1 (if (or k (= what :key)) (ct/set-key t1 bar k) t1))]
                         (close!)
                         (if t2
-                          (let [ops (ct/voice-ops t t2)]
+                          (let [ops (into (if (not= (mt/attrs t) (mt/attrs t2)) [[:attrs [] (mt/attrs t2)]] []) (ct/voice-ops t t2))]
                             (when (seq ops) (gesture! (str "(tree-edit! " id " " (str/join " " (map pr-str ops)) ")"))))
                           (repl-print! "err" (esc "A voice is written with tuplets, parallel voices or fragments: its meter is changed in its code"))))))
           nil)))
@@ -1451,8 +1480,17 @@
             (.preventDefault e)
             (swap! ui assoc :drag nil)
             (select-tree-note! id pc id)
-            (when (.-altKey e)
+            (when (and (.-altKey e) (.-shiftKey e) (not (locked?)))
+              (try (respell-stretch!) (catch :default ex (repl-print! "err" (esc (or (.-message ex) (str ex)))))))
+            (when (and (.-altKey e) (not (.-shiftKey e)))
               (try (open-note-names!) (catch :default ex (repl-print! "err" (esc (or (.-message ex) (str ex)))))))))
+
+        ;; the clef and key signature of a continuum: the key of the tree (#88)
+        (and (closest e ".ct-keyhit") (closest e ".ct-root") (not (locked?)))
+        (let [[id b] (el-box (closest e ".ct-root"))]
+          (when (and b (= "tree" (box-class (:text b))))
+            (.preventDefault e)
+            (open-meter-field! id 1 x y :key)))
 
         ;; a bar number of a continuum: the meter from there on
         (and (closest e ".ct-barno[data-bar]") (closest e ".ct-root") (not (locked?)))
@@ -1779,7 +1817,8 @@
               (try (note-names-key! k) (catch :default ex (repl-print! "err" (esc (or (.-message ex) (str ex)))))))
           (and (.-altKey e) (not mod?) (= k "Enter") (:tsel @ui))
           (do (.preventDefault e)
-              (try (open-note-names!) (catch :default ex (repl-print! "err" (esc (or (.-message ex) (str ex)))))))
+              (try (if (.-shiftKey e) (respell-stretch!) (open-note-names!))
+                   (catch :default ex (repl-print! "err" (esc (or (.-message ex) (str ex)))))))
           ;; the futuribles of the box selected, with the keys (#172): ⌥+Enter those of its first outlet, ⇧⌥+Enter the
           ;; single handle (from whichever outlet); ⌥+→ ⌥+← those of the next or the previous outlet
           (and (.-altKey e) (not mod?) (= k "Enter") (= :box (first (:sel @ui))))

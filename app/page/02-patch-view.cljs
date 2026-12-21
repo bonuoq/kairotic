@@ -977,7 +977,7 @@
         ts (:tsel @ui)
         selected (when (= id (:score ts)) (tsel-piece-id ts ps))
         a (when t (mt/attrs (first (filter #(= :voice (mt/tag %)) (tree-seq mt/node? mt/kids t)))))
-        k (or (some-> (or (:key a) (when t (:key (mt/attrs t)))) sp/parse-key :sig) 0)
+        k (or (some-> (or (when t (ct/key-at t)) (:key a) (when t (:key (mt/attrs t)))) sp/parse-key :sig) 0)
         m (or (some (fn [x] (when (= :measure (mt/tag x)) (:meter (mt/attrs x)))) (when t (tree-seq mt/node? mt/kids t))) [4 4])]
     (str "<rect class=\"paper mus-body\" data-box=\"" idn "\" x=\"2\" y=\"" hdr "\" width=\"" (- w 4) "\" height=\"" (- h hdr 2) "\"></rect>"
          "<g class=\"ct-root\" data-box=\"" idn "\" transform=\"translate(0," hdr ")\">"
