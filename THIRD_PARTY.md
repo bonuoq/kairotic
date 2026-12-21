@@ -47,6 +47,7 @@ the **Bach Chorales Figured Bass dataset** (Ju, Margot, McKay, Dahn and Fujinaga
 | `studies/63-bridges/kairotic/diminution-tables.mjs` | MPL-2.0 | the diminutions' tables | `studies/63-bridges/tools/diminution-tables.mjs` |
 | `studies/76-continuo/kairotic/under-tables.mjs` | MPL-2.0 | the bass's tables, for Study 76 | its copy from Study 63 |
 | `studies/76-continuo/kairotic/diminution-tables.mjs` | MPL-2.0 | the diminutions' tables, for Study 76 | its copy from Study 63 |
+| `studies/89-elaboration/engine/cadence_tables.cljc` (and its compiled `kairotic/cadence_tables.mjs`) | MPL-2.0 | the cadence step's tables | `studies/89-elaboration/tools/count.mjs` |
 
 A file in the app, a package or the relay may name the corpus only in a comment that says where its counts come
 from, and only if it is in this table; `tests/licences.mjs` fails otherwise.

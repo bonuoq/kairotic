@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 89 · elaboration · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../index.html" style="width:1400px;height:1000px;border:0"></iframe>
+<script type="module">
+// The study's page in a frame: a chorale's cadences drawn, an alternative hovered (a ghost and its rules lit in the
+// code), pinned, the next three under ⌥, a weight dragged (the ranking redone), a rule switched off, a note kept.
+const results = [], errors = [];
+const is = (what, ok) => results.push([what, !!ok]);
+const frame = document.getElementById("page");
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+const w = frame.contentWindow, d = frame.contentDocument;
+w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+const wait = async (ok, ms = 90000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 50)); } return false; };
+const ev = (el, type, o = {}) => el.dispatchEvent(new w.PointerEvent(type, { bubbles: true, pointerId: 1, ...o }));
+try {
+  w.localStorage.removeItem("kairotic-89-notes");
+  is("the page runs the cadence step on a held-out chorale", await wait(() => w.kairoticReady) && /held out/.test(d.getElementById("status").textContent));
+  const chips = d.querySelectorAll("#phrases .ph");
+  is("a chip a phrase, each with where Bach's cadence is", chips.length > 3 && [...chips].every((c) => /Bach (★\d+|✗)/.test(c.textContent)));
+  is("each phrase's cadence drawn as a ghost under the soprano", d.querySelectorAll(".ct-head.ghost").length >= 3 * chips.length);
+  chips[1].click();
+  const third = d.querySelectorAll("#alts .alt")[2];
+  third.dispatchEvent(new w.MouseEvent("mouseover", { bubbles: true }));
+  is("hovering an alternative shows it in the continuum and lights its rules in the code",
+     d.querySelectorAll(".ct-head.preview").length === 3 && d.querySelectorAll("#code .ln.hit").length > 10);
+  const id = third.getAttribute("data-alt");
+  third.click();
+  is("clicked, it is pinned: the musician's, kept in the next runs", await wait(() => d.querySelector(".ph.pinned")) &&
+     d.querySelector(".ph.pinned .what").textContent === id.replace("|plain", "").replaceAll("|", " · "));
+  w.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Alt" }));
+  is("⌥ shows the next three under it", d.querySelectorAll('.ct-head[data-id^="a-"]').length >= 6);
+  w.dispatchEvent(new w.KeyboardEvent("keyup", { key: "Alt" }));
+  const wt = d.querySelector('[data-w="cadence/approach"]');
+  const before = [...d.querySelectorAll("#alts .alt .cost")].map((c) => c.textContent).join();
+  ev(wt, "pointerdown", { clientX: 100 }); ev(wt, "pointermove", { clientX: 280 }); ev(wt, "pointerup", { clientX: 280 });
+  is("a weight dragged redoes the ranking", await wait(() => [...d.querySelectorAll("#alts .alt .cost")].map((c) => c.textContent).join() !== before, 5000) &&
+     d.querySelector('[data-w="cadence/approach"]').textContent === "4.00");
+  const sw = d.querySelector('[data-switch="cadence/soprano-on-final"]');
+  const left = d.getElementById("alts-title").textContent;
+  sw.checked = false; sw.dispatchEvent(new w.Event("change", { bubbles: true }));
+  is("a hard rule switched off lets more cadences through", await wait(() => d.getElementById("alts-title").textContent !== left, 5000) &&
+     parseInt(d.getElementById("alts-title").textContent.match(/(\d+) cadences/)[1]) > parseInt(left.match(/(\d+) cadences/)[1]));
+  d.getElementById("note").value = "the bass should fall";
+  d.getElementById("save-note").click();
+  is("a note is kept with the cadence and its rules", JSON.parse(w.localStorage.getItem("kairotic-89-notes"))[0].rules.length > 0);
+  w.localStorage.removeItem("kairotic-89-notes");
+} catch (e) { errors.push(String(e.message || e)); }
+for (const e of errors) results.push(["no error: " + e, false]);
+const bad = results.filter((r) => !r[1]);
+window.kairoticResults = { total: results.length, failed: bad.map((r) => r[0]) };
+document.getElementById("out").textContent = `${results.length - bad.length} / ${results.length} passed\n\n` +
+  results.map(([w, ok]) => (ok ? "  ok   " : "  FAIL ") + w).join("\n");
+</script>

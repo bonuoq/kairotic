@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: MPL-2.0
+// Study 89 · the soft rules' tables, counted in Bach (discussion #731): over the calibration chorales (those whose
+// number is not a multiple of 5), every phrase read as the engine reads a candidate — the candidates whose notes are his
+// and that pass the hard rules (cadences.cljc's matches?), each weighing 1/k when k readings fit his notes — and each
+// counted rule's context and outcome tallied by the rule's own reading (core.cljc's tally). Writes
+// engine/cadence_tables.cljc (MPL-2.0, counted from the corpus: its provenance in its header and in THIRD_PARTY.md);
+// compile again afterwards.
+//   node studies/89-elaboration/tools/count.mjs && node studies/89-elaboration/tools/compile.mjs
+import { writeFileSync } from "node:fs";
+import { chorales, heldOut } from "./corpus.mjs";
+import * as C from "../kairotic/cadences.mjs";
+import * as core from "../kairotic/core.mjs";
+import * as T from "../kairotic/tonal.mjs";
+
+/** Bach's reading of each phrase of a chorale: the candidates that sound his notes and pass the hard rules. */
+export function readings(ch, style = { weights: {}, off: [] }) {
+  const problem = C.problem(ch.key, ch.phrases, {});
+  const home = T.read_key(ch.key);
+  return ch.phrases.map((p, i) => {
+    const ctx = { given: problem.given, place: p, index: i, chosen: [] };
+    return C.candidates(home, p.soprano).filter((c) => C.matches_QMARK_(c, p.satb) && !core.judge(C.hard_rules, style, ctx, c).refused);
+  });
+}
+
+const main = import.meta.url === `file://${process.argv[1]}`;
+if (main) {
+  const tables = {};
+  let phrases = 0, read = 0;
+  const cal = chorales().filter((c) => !heldOut(c.chorale));
+  for (const ch of cal) {
+    const problem = C.problem(ch.key, ch.phrases, {});
+    const R = readings(ch);
+    ch.phrases.forEach((p, i) => {
+      phrases++;
+      const mine = R[i];
+      if (!mine.length) return;
+      read++;
+      const prevs = i > 0 && R[i - 1].length ? R[i - 1] : [null];
+      for (const c of mine) for (const prev of prevs) {
+        const ctx = { given: problem.given, place: p, index: i, chosen: prev ? [prev] : [] };
+        for (const r of C.counted_rules) core.tally(tables, r, ctx, c, 1 / (mine.length * prevs.length));
+      }
+    });
+  }
+  // rows and outcomes sorted, counts rounded to 1/1000: the file is the same from one run to the next
+  const r3 = (x) => Math.round(x * 1000) / 1000;
+  const edn = (o, ind) => "{" + Object.keys(o).sort().map((k, j) => (j ? "\n" + ind : "") + JSON.stringify(k) + " " +
+    (typeof o[k] === "object" ? edn(o[k], ind + " ".repeat(JSON.stringify(k).length + 2)) : r3(o[k]))).join("") + "}";
+  writeFileSync(new URL("../engine/cadence_tables.cljc", import.meta.url), `;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 89 · the cadence step's tables, counted by tools/count.mjs (do not edit by hand): from ${read} of the
+;; ${phrases} phrases of the ${cal.length} chorales of Bach's whose number is not a multiple of 5 (the corpus of
+;; studies/_shared/chorales, after Craig Sapp's edition, CC BY-NC-SA 4.0; these counts are MPL-2.0, see THIRD_PARTY.md).
+;; {table {row {outcome weight}}}: each phrase weighs 1, shared among the readings that fit his notes.
+
+(ns cadence_tables)
+
+(def tables
+  ${edn(tables, "   ")})
+`);
+  console.log(`${read} of ${phrases} calibration phrases read; ${Object.keys(tables).length} tables, ${Object.values(tables).reduce((s, t) => s + Object.keys(t).length, 0)} rows`);
+}

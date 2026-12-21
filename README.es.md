@@ -178,7 +178,7 @@ paquetes oficiales llegan solos a una obra cuando una caja usa una de sus clases
 | [GUN](https://gun.eco) (`gun.js`, `sea.js`, `lib/radix`, `radisk`, `store`, `rindexed`) | commit `054ca85` (0.2020.1239) | MIT OR Zlib OR Apache-2.0 | salas y obras guardadas en Pages: [`site/vendor/gun/`](site/vendor/gun/VERSION.md); el relay instala el mismo commit |
 | [stftPitchShift](https://github.com/jurihock/stftPitchShift) (Jürgen Hock) | 2.0 | MIT | compilado a WebAssembly dentro de `@kairotic/spectral` (`shift~`) |
 
-**Solo en un ensayo:** [thi.ng/geom](https://thi.ng/geom) 8.3.35 (Apache-2.0, Ensayo 24, desde jsDelivr); [ONNX Runtime Web](https://onnxruntime.ai) 1.20.1 (MIT, Ensayo 73, desde jsDelivr) y el modelo de [Basic Pitch](https://github.com/spotify/basic-pitch) (Apache-2.0, Ensayo 73, traído de su repositorio a través de jsDelivr; su lectura de notas, portada al ensayo).
+**Solo en un ensayo:** [thi.ng/geom](https://thi.ng/geom) 8.3.35 (Apache-2.0, Ensayo 24, desde jsDelivr); [ONNX Runtime Web](https://onnxruntime.ai) 1.20.1 (MIT, Ensayo 73, desde jsDelivr) y el modelo de [Basic Pitch](https://github.com/spotify/basic-pitch) (Apache-2.0, Ensayo 73, traído de su repositorio a través de jsDelivr; su lectura de notas, portada al ensayo); [squint](https://github.com/squint-cljs/squint) 0.16.220 (EPL-1.0, Ensayo 89: compila a JavaScript el Clojure del motor, y el código compilado carga su runtime desde jsDelivr).
 
 El código de otros dentro de los archivos del repositorio (portado, empaquetado o compilado) aparece, con sus avisos, en [THIRD_PARTY.md](THIRD_PARTY.es.md).
 
