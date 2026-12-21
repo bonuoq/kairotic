@@ -65,6 +65,19 @@ select, button, input, textarea { font: inherit; }
 .patch line { stroke: var(--ink-soft); stroke-width: 1.2; }
 .patch line.look { stroke-dasharray: 3 3; }
 .cam.flash { outline: 2px solid var(--accent); outline-offset: 2px; }
+.patch g.edit rect { stroke: var(--accent); stroke-width: 2; }
+.patch g.off { opacity: 0.45; }
+.patch g.warn rect { stroke: var(--error); stroke-width: 2; }
+.patch g.warn text { fill: var(--error); }
+/* the sources, their chains and what comes out */
+.src { border: 1px solid var(--rule); border-radius: 4px; padding: 6px 8px; margin-bottom: 8px; background: var(--box); }
+.src.edit { border-color: var(--accent); }
+.src .bar { margin-bottom: 4px; font-size: 13px; }
+.chain { font: 13px var(--f-code); display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.chain button { font-size: 11px; padding: 0 4px; }
+.warn { color: var(--error); }
+#out-sec.bad { border-color: var(--error); }
+.out-edn { font: 11px/1.4 var(--f-code); max-height: 30vh; overflow: auto; }
 /* the continuum: the tree on the staves of its lens, written there and zoomed in time */
 svg.ct { display: block; touch-action: none; user-select: none; }
 .ct-staff, .ct-ledger { stroke: var(--ink); stroke-width: 1; }
@@ -84,7 +97,7 @@ svg.ct { display: block; touch-action: none; user-select: none; }
 .ct-cursor { stroke: var(--accent); stroke-width: 1.5; stroke-opacity: 0.7; }
 </style>
 <header>
-  <h1>Kairotic Study 88 · studio — inside a grove @, one tree, many cameras</h1>
+  <h1>Kairotic Study 88 · studio — inside a grove @: trees recombined, many cameras</h1>
   <p>The first study of the composition studio a <code>grove @name</code> opens (discussions #117, #380, #650). The
   <b>tree is the data</b>: it is shown as its code, and it alone has a history. A <b>score</b> or a <b>roll</b> is a
   <b>camera</b> that looks at it: which voices and bars it frames (an optics path), through which lens (#380). A camera
@@ -92,8 +105,13 @@ svg.ct { display: block; touch-action: none; user-select: none; }
   A <b>step</b> (<code>mt transpose</code>) works on the selection: drag its number and every camera draws the result
   as a ghost while it moves; let go and the tree keeps it, one event of its history, with its why. Each engraving is
   timed: how fast Verovio draws again decides how live a score can be.</p>
-  <p>The page is <b>the inside of a <code>grove @motif</code></b>, as the app makes it: an inlet, the tree, its two
-  outlets, and around it the boxes that work on it and look at it. Click a box of the patch to go to the part of the
+  <p>The page is <b>the inside of a <code>grove @motif</code></b>, a workshop where trees are recombined: an inlet and a
+  tree for each <b>source</b>, each with its own history; a <b>chain</b> of steps for each (<code>mt transpose</code>,
+  <code>invert</code>, <code>retrograde</code>, <code>augment</code>) that makes a new tree of it without touching it;
+  the sources combined with <b><code>mt par</code></b> (together) or <b><code>mt concat</code></b> (one after the
+  other); and <b>one outlet</b> with the joint tree, checked with <code>mt/errors</code> (when it is not valid it comes
+  out all the same, with ⚠ and why). A camera can look at any source or at what comes out; a note selected in one is
+  marked in the others, and ✓ bakes what comes out into a tree. Click a box of the patch to go to the part of the
   page it is. A <b>continuum</b> is one more camera: the tree on the staves of its lens, where a click on the paper puts
   a cursor on a grid (1 2 4 8: a beat, its halves, quarters, eighths), a…g writes a note (+ − its length, ↑ ↓ its
   pitch, Esc away), a click on a bar number changes the meter from there on; every voice is barred again alike, each
@@ -104,9 +122,26 @@ svg.ct { display: block; touch-action: none; user-select: none; }
     <div>
       <section>
         <h2>grove @motif — inside</h2>
-        <svg id="patch" class="patch" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 210"></svg>
-        <p class="key">The line a <code>grove @motif</code> holds: what comes in, the tree, what goes out; the step
-          between the tree and what looks at it; the cameras, dashed while they show a ghost.</p>
+        <svg id="patch" class="patch" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 224"></svg>
+        <p class="key">The line a <code>grove @motif</code> holds: an inlet and a tree for each source (the one
+          edited outlined, the ones not taken faint), its chain, the combiner, the one outlet (⚠ when what comes out
+          is not a valid tree); each camera dashed to what it looks at, and dashed itself while it shows a ghost.</p>
+      </section>
+      <section id="sources-sec">
+        <h2>The sources and their chains</h2>
+        <div id="sources"></div>
+        <p class="key">Each source is a tree with its own history; <b>edit</b> says which one the panels below show
+          (a click on a note in any camera edits the source it comes from). Its chain makes a new tree of it without
+          touching it: drag a step's number, and what comes out is made again as it moves. <b>mt par</b> sounds the
+          sources taken together, <b>mt concat</b> one after the other; either way every voice is barred alike.</p>
+      </section>
+      <section id="out-sec">
+        <h2>What comes out (the one outlet)</h2>
+        <div id="out"></div>
+        <div class="bar"><button id="bake">✓ Bake into a tree</button></div>
+        <p class="key">The joint tree, checked with <code>mt/errors</code>: when it is not a valid tree it comes out all
+          the same, with ⚠ and why, here and on the outlet. A camera can look at it (“looks at”). Bake makes it a source
+          of its own, which the grove then takes alone.</p>
       </section>
       <section id="tree-sec">
         <h2>The tree (the data)</h2>
@@ -228,12 +263,121 @@ window.addEventListener("DOMContentLoaded", async function () {
 
 (def tree0 (as-data (mt/read-tree written)))
 
+;; a second source: a short answer, one voice, two bars
+(def answer
+  "[:piece {:tempo 72}
+ [:voice {:name \"answer\"}
+  [:measure {:meter [4 4]} \"g4/1 a4 b4 g4\"]
+  [:measure \"c5/2 g4\"]]]")
+
 (defonce state (atom {:tree tree0 :hist [] :sel nil :preview nil :k 0
+                      :edit 0 :combine :par
+                      :srcs [{:name "motif" :use true :chain []}
+                             {:name "answer" :use true :chain [] :tree (as-data (mt/read-tree answer)) :hist []}]
                       :cams [{:id 1 :kind :score :lens :open :voice nil :from 1 :to 4}
-                             {:id 2 :kind :roll :voice nil :from 1 :to 4}]}))
+                             {:id 2 :kind :roll :voice nil :from 1 :to 4}
+                             {:id 3 :kind :roll :at :out :voice nil :from 1 :to 8}]}))
 (defonce next-cam (atom 3))
 (defonce times (atom []))      ; ms of each engraving
 (defonce engraved (atom 0))    ; how many engravings are done
+
+;; ── the sources: the grove takes several trees, each with its own history; the panels edit one of them ──
+
+(defn src-tree "The tree of source i (the one being edited lives in :tree, its history in :hist)." [st i]
+  (if (= i (:edit st)) (:tree st) (get-in st [:srcs i :tree])))
+
+(defn edit! "Source i is the one the code, the selection, the step and the history show." [i]
+  (when (not= i (:edit @state))
+    (swap! state (fn [s] (-> s
+                             (assoc-in [:srcs (:edit s) :tree] (:tree s))
+                             (assoc-in [:srcs (:edit s) :hist] (:hist s))
+                             (assoc :edit i :tree (get-in s [:srcs i :tree]) :hist (or (get-in s [:srcs i :hist]) [])
+                                    :sel nil :preview nil :k 0 :ccur nil))))))
+
+;; ── the chains: steps that make a new tree of a source without touching it ──
+
+(def augments [0.25 0.5 0.75 1 1.5 2 3 4])
+
+(defn new-step [op] (case op :transpose {:op :transpose :k 0} :augment {:op :augment :f 2} {:op op}))
+
+(defn step-label [{:keys [op k f]}]
+  (case op :transpose (str "mt transpose " k) :augment (str "mt augment " f) (str "mt " (name op))))
+
+(defn step-fn [{:keys [op k f]}]
+  (case op
+    :transpose (fn [t] (if (zero? k) t (mt/transpose k t)))
+    :invert mt/invert
+    :retrograde mt/retrograde
+    :augment (fn [t] (mt/augment f t))))
+
+(def leaf? (fn [n] (and (mt/node? n) (#{:note :rest :chord} (mt/tag n)))))
+
+(defn tagged "t with every note, rest and chord remembering where it is in source i (:origin [i path])." [t i]
+  (letfn [(go [n path]
+            (cond (not (mt/node? n)) n
+                  (leaf? n) (mt/with-attrs n (assoc (mt/attrs n) :origin [i path]))
+                  :else (mt/with-kids n (vec (map-indexed (fn [j k] (go k (conj path j))) (mt/kids n))))))]
+    (go t [])))
+
+(defn untagged "t without the :origin of its notes: what goes out." [t]
+  (cond (not (mt/node? t)) t
+        (leaf? t) (mt/with-attrs t (dissoc (mt/attrs t) :origin))
+        :else (mt/with-kids t (mapv untagged (mt/kids t)))))
+
+(defn leaf-paths "[path node] of every note, rest and chord of t." [t]
+  (letfn [(go [n p] (cond (leaf? n) [[p n]]
+                          (mt/node? n) (mapcat (fn [j k] (go k (conj p j))) (range) (mt/kids n))
+                          :else []))]
+    (go t [])))
+
+;; ── combining: mt par (together), mt concat (one after the other), every voice barred alike ──
+
+(defn voices-in [t] (vec (filter (fn [n] (and (mt/node? n) (= :voice (mt/tag n)))) (mt/kids t))))
+(defn measures-of [v] (vec (filter #(= :measure (mt/tag %)) (mt/kids v))))
+(defn rest-measure "A measure as long as m, silent." [m]
+  (mt/make :measure (select-keys (mt/attrs m) [:meter :groups]) [(mt/make :rest {:dur (mt/duration m)} [])]))
+
+(defn combine
+  "The joint tree of trees ts. mt par sounds them together: the voices of each, one tree after another (a name already
+   taken gets the number of its tree). mt concat plays them one after the other: voice i of each, its measures after
+   those of the tree before; a tree without that voice is silent there. Either way every voice is barred alike, each
+   measure whole (kairotic.continuum/even-bars)."
+  [mode ts]
+  (let [ts (mapv ct/even-bars ts) a0 (mt/attrs (first ts))]
+    (ct/even-bars
+     (mt/with-meters
+      (case mode
+        :par (into [:piece a0]
+                   (second (reduce (fn [[seen out] [j v]]
+                                     (let [nm (:name (mt/attrs v)) nm' (if (and nm (seen nm)) (str nm " " (inc j)) nm)]
+                                       [(conj seen nm') (conj out (if (= nm nm') v (mt/with-attrs v (assoc (mt/attrs v) :name nm'))))]))
+                                   [#{} []]
+                                   (for [[j t] (map-indexed vector ts) v (voices-in t)] [j v]))))
+        :concat (let [n (reduce max 0 (map (comp count voices-in) ts))]
+                  (into [:piece a0]
+                        (for [i (range n)]
+                          (into [:voice (mt/attrs (some #(get (voices-in %) i) ts))]
+                                (mapcat (fn [t] (if-let [v (get (voices-in t) i)]
+                                                  (measures-of v)
+                                                  (map rest-measure (measures-of (first (voices-in t))))))
+                                        ts))))))))))
+
+(defn output
+  "What comes out of the grove: the sources it takes, each through its chain, combined; validated with mt/errors. It
+   comes out even when it is not valid ({:tree with :origin on its notes, :clean what goes out, :errors :warnings})."
+  [st]
+  (try
+    (let [ins (vec (keep-indexed (fn [i s] (when (:use s) (reduce (fn [t stp] ((step-fn stp) t)) (tagged (src-tree st i) i) (:chain s))))
+                                 (:srcs st)))
+          t (if (seq ins) (combine (:combine st) ins) [:piece])
+          clean (untagged t)]
+      {:tree t :clean clean :errors (mt/errors clean) :warnings (mt/warnings clean)})
+    (catch :default e
+      {:tree [:piece] :clean [:piece] :errors [(str "the chain could not be followed: " (.-message e))] :warnings []})))
+
+(defonce last-out (atom nil))  ; the output the cameras show now (with the ghost of a step, while there is one)
+
+(defn out-now [st] (output (cond-> st (:preview st) (assoc :tree (:preview st)))))
 
 ;; ── the selection: an optics path, and the index paths it reaches ──
 
@@ -297,6 +441,44 @@ window.addEventListener("DOMContentLoaded", async function () {
 
 (defn src-of [x] (let [s (:src x)] (if (map? s) (:src s) s)))
 
+;; ── where a camera looks: a source (the one edited, when it names none), or what comes out ──
+
+(defn cam-tree "What camera c looks at, with the ghost of a step while there is one." [st out c]
+  (let [at (:at c)]
+    (cond (= :out at) (:tree out)
+          (or (nil? at) (= at (:edit st))) (or (:preview st) (:tree st))
+          :else (src-tree st at))))
+
+(defn cam-data-tree "What camera c looks at, without the ghost." [st c]
+  (let [at (:at c)]
+    (cond (= :out at) (:tree (output st)) (nil? at) (:tree st) :else (src-tree st at))))
+
+(defn cam-paths
+  "The selection (index paths ps in the source edited) as camera c sees it: index paths in what it looks at. In what
+   comes out, the notes that come from the selected ones (their :origin)."
+  [st out c ps]
+  (let [at (:at c)]
+    (cond (= :out at) (vec (for [[p n] (leaf-paths (:tree out)) :let [[i q] (:origin (mt/attrs n))]
+                                 :when (and (= i (:edit st)) q (selected? ps q))] p))
+          (or (nil? at) (= at (:edit st))) ps
+          :else [])))
+
+(defn cam-marks "[selected moved] for camera c now." [c]
+  (let [st @state lps (cam-paths st (or @last-out (out-now st)) c (sel-paths (:tree st) (:sel st)))]
+    [lps (if (:preview st) lps [])]))
+
+(defn pick!
+  "Note s (its index path in what camera c looks at) clicked: the selection, in the source it comes from (from what
+   comes out, the note of the source it was made of). toggle? selects nothing when it was selected already."
+  [c s toggle?]
+  (let [st @state at (:at c)
+        [i q] (cond (= :out at) (:origin (mt/attrs (or (try (mt/node-at (:tree (or @last-out (out-now st))) s) (catch :default _ nil)) [:x])))
+                    (some? at) [at s]
+                    :else [(:edit st) s])]
+    (when q
+      (edit! i)
+      (select! (if (and toggle? (= q (:sel @state))) nil q)))))
+
 ;; ── the code: the data, each node a span with its index path ──
 
 (defn code-html [t ps moved]
@@ -313,8 +495,11 @@ window.addEventListener("DOMContentLoaded", async function () {
 
 ;; ── the cameras ──
 
-(defn cam-bar [c n-voices names]
+(defn cam-bar [c names src-names]
   (str "<div class='bar'><h3>" (name (:kind c)) "</h3>"
+       "<label>looks at <select data-cam='" (:id c) "' data-k='at'><option value=''>the source edited</option>"
+       (apply str (map-indexed (fn [i nm] (str "<option value='" i "'" (when (= i (:at c)) " selected") ">" (esc nm) "</option>")) src-names))
+       "<option value='out'" (when (= :out (:at c)) " selected") ">what comes out</option></select></label>"
        "<label>voices <select data-cam='" (:id c) "' data-k='voice'><option value=''>all</option>"
        (apply str (map-indexed (fn [i nm] (str "<option value='" i "'" (when (= i (:voice c)) " selected") ">" (esc nm) "</option>")) names))
        "</select></label>"
@@ -449,13 +634,19 @@ window.addEventListener("DOMContentLoaded", async function () {
 
 (defonce grid (atom 1))   ; the grid the cursor moves on, in beats
 
-(defn place-cursor! "A cursor where camera id's continuum was clicked (x y in its drawing)." [id x y]
+(defn place-cursor!
+  "A cursor where camera id's continuum was clicked (x y in its drawing). Only on a source (it becomes the one edited):
+   what comes out is made from the sources, and is written there."
+  [id x y]
   (when-let [c (cam-of id)]
+   (if (= :out (:at c))
+    (set! (.-textContent ($ "status")) "What comes out is made from the sources: write in one of them.")
+   (do (when (some? (:at c)) (edit! (:at c)))
     (let [ft (framed (:tree @state) c) h (ct-height ft (:lens c))
           p (try (ct/point ft CW h x y {:lens (:lens c) :view (:view c)}) (catch :default _ nil))]
       (let [g (or (:grid (:ccur @state)) @grid 1) sb (when p (ct/snap (:beat p) g))]
         (swap! state assoc :preview nil
-               :ccur (when p (assoc p :cam id :grid g :beat (or (ct/write-beat ft (:voice p) sb) sb))))))))
+               :ccur (when p (assoc p :cam id :grid g :beat (or (ct/write-beat ft (:voice p) sb) sb))))))))))
 
 (def letter-pc {"c" 0 "d" 2 "e" 4 "f" 5 "g" 7 "a" 9 "b" 11})
 
@@ -539,9 +730,8 @@ window.addEventListener("DOMContentLoaded", async function () {
                      (swap! score-cache assoc (:id c) [key pieces])
                      (doseq [p pieces :let [s (src-of p)] :when s
                              :let [n (.querySelector el (str "#" (:id p)))] :when n]
-                       (.addEventListener n "click" (fn [e] (.stopPropagation e) (select! s) (render!))))
-                     (let [{:keys [sel tree preview]} @state]
-                       (mark-score! el pieces (sel-paths tree sel) (if preview (sel-paths tree sel) []))))))
+                       (.addEventListener n "click" (fn [e] (.stopPropagation e) (pick! (cam-of (:id c)) s false))))
+                     (let [[lps moved] (cam-marks c)] (mark-score! el pieces lps moved)))))
           (.catch (fn [e] (set! (.-textContent el) (str "The score could not be engraved: " (.-message e)))))))))
 
 (defn median [xs] (when (seq xs) (let [v (vec (sort xs))] (nth v (quot (count v) 2)))))
@@ -555,9 +745,9 @@ window.addEventListener("DOMContentLoaded", async function () {
 
 (defonce cam-els (atom {}))  ; camera id → its element (kept while the camera lives, so a score is not drawn again for nothing)
 
-(defn render-cams! [{:keys [tree preview sel cams]}]
-  (let [root ($ "cams") ps (sel-paths tree sel) moved (if preview ps [])
-        names (mapv (fn [v] (or (:name (mt/attrs v)) "voice")) (voices-of tree))
+(defn render-cams! [{:keys [tree preview sel cams srcs] :as st} out]
+  (let [root ($ "cams") ps (sel-paths tree sel)
+        src-names (mapv :name srcs)
         live (set (map :id cams))]
     ;; cameras taken away
     (doseq [[id el] @cam-els :when (not (live id))] (.remove el) (swap! cam-els dissoc id) (swap! score-cache dissoc id))
@@ -568,45 +758,105 @@ window.addEventListener("DOMContentLoaded", async function () {
                      (set! (.-innerHTML d) "<div class='head'></div><div class='view'></div>")
                      (.appendChild root d) (swap! cam-els assoc (:id c) d) d))
             head (.querySelector el ".head") view (.querySelector el ".view")
-            bar (cam-bar c (count names) names)]
+            t (cam-tree st out c) lps (cam-paths st out c ps) moved (if preview lps [])
+            ghost? (and preview (or (= :out (:at c)) (nil? (:at c)) (= (:at c) (:edit st))))
+            names (mapv (fn [v] (or (:name (mt/attrs v)) "voice")) (voices-of t))
+            bar (cam-bar c names src-names)]
         (set! (.. el -dataset -cam) (:id c))
-        (.toggle (.-classList el) "preview" (some? preview))
+        (.toggle (.-classList el) "preview" (boolean ghost?))
         (when (not= bar (.. head -dataset -html)) (set! (.-innerHTML head) bar) (set! (.. head -dataset -html) bar))
         (case (:kind c)
-          :score (engrave! c view (or preview tree) ps moved)
-          :roll (set! (.-innerHTML view) (roll-svg (with-src-events tree c) (when preview (with-src-events preview c)) ps))
-          :continuum (do (set! (.-innerHTML view) (continuum-html c (or preview tree)))
-                         (mark-continuum! c view ps moved)
+          :score (engrave! c view t lps moved)
+          :roll (set! (.-innerHTML view) (roll-svg (with-src-events (if ghost? (cam-data-tree st c) t) c) (when ghost? (with-src-events t c)) lps))
+          :continuum (do (set! (.-innerHTML view) (continuum-html c t))
+                         (mark-continuum! c view lps moved)
                          (place-preludes! view)))))))
 
 ;; ── the patch inside the grove: each box points at the part of the page that is it ──
 
-(defn patch-svg [{:keys [cams preview k]}]
+(defn cut [s n] (if (> (count s) n) (str (subs s 0 (dec n)) "…") s))
+
+(defn patch-width [st] (max 360 (+ 20 (* 170 (count (:srcs st))))))
+
+(defn patch-svg
+  "The line the grove holds: an inlet and a tree for each source, its chain, the combiner, the one outlet (⚠ when what
+   comes out is not a valid tree); each camera dashed to the point it looks at."
+  [{:keys [cams preview srcs edit combine] :as st} out]
   (let [box (fn [x y w label go & [cls]]
-              (str "<g data-go='" go "'" (when cls (str " class='" cls "'")) "><rect x='" x "' y='" y "' width='" w "' height='22'/>"
-                   "<text x='" (+ x 6) "' y='" (+ y 15) "'>" label "</text></g>"))
+              (str "<g data-go='" go "'" (when (seq cls) (str " class='" cls "'")) "><rect x='" x "' y='" y "' width='" w "' height='22'/>"
+                   "<text x='" (+ x 6) "' y='" (+ y 15) "'>" (esc label) "</text></g>"))
         wire (fn [x1 y1 x2 y2 & [cls]] (str "<line" (when cls (str " class='" cls "'")) " x1='" x1 "' y1='" y1 "' x2='" x2 "' y2='" y2 "'/>"))
-        n (count cams) cw 104 gap 8
-        cx (fn [i] (+ 10 (* i (+ cw gap))))
-        rows (partition-all 3 (map-indexed vector cams))]
-    (str (box 10 6 60 "inlet" "tree")
-         (wire 40 28 40 48)
-         (box 10 48 70 "tree" "tree")
-         (wire 60 70 220 92) (wire 60 70 290 92)
-         (box 190 92 64 "outlet" "tree") (box 262 92 64 "outlet" "tree")
-         (wire 40 70 40 92)
-         (box 10 92 150 (str "mt transpose " k) "step" (when preview "ghost"))
+        W (patch-width st) sx (fn [i] (+ 10 (* i 170))) mid (/ W 2)
+        errs (count (:errors out))
+        cw 104 cx (fn [j] (+ 10 (* j (/ (- W 20 cw) 2))))
+        rows (partition-all 3 (map-indexed vector cams))
+        ;; where a camera looks: the bottom of that tree's box, or of the outlet
+        target (fn [c] (let [at (:at c)]
+                         (cond (= :out at) [mid 168]
+                               :else [(+ (sx (if (nil? at) edit at)) 80) 60])))]
+    (str (apply str
+                (for [[i sc] (map-indexed vector srcs)]
+                  (let [x (sx i) off (when-not (:use sc) "off")]
+                    (str (box x 6 160 "inlet" (str "src " i) off)
+                         (wire (+ x 80) 28 (+ x 80) 38)
+                         (box x 38 160 (cut (str "tree · " (:name sc)) 21) (str "src " i)
+                              (str/join " " (remove nil? [off (when (= i edit) "edit") (when (and preview (= i edit)) "ghost")])))
+                         (wire (+ x 80) 60 (+ x 80) 70)
+                         (box x 70 160 (cut (if (seq (:chain sc)) (str/join " · " (map step-label (:chain sc))) "(no steps)") 21) (str "chain " i) off)
+                         (when (:use sc) (wire (+ x 80) 92 mid 112))))))
+         (box (- mid 60) 112 120 (str "mt " (name combine)) "combine")
+         (wire mid 134 mid 146)
+         (box (- mid 60) 146 120 (if (pos? errs) (str "outlet ⚠ " errs) "outlet") "out" (when (pos? errs) "warn"))
          (apply str
                 (for [[r row] (map-indexed vector rows) [i c] row]
-                  (let [j (mod i 3) x (cx j) y (+ 140 (* r 32))]
-                    (str (wire 40 114 (+ x 30) y "look")
-                         (box x y cw (str (name (:kind c)) " " (:id c)) (str "cam " (:id c)) (when preview "ghost")))))))))
+                  (let [j (mod i 3) x (cx j) y (+ 192 (* r 32)) [tx ty] (target c)
+                        ghost? (and preview (or (= :out (:at c)) (nil? (:at c)) (= (:at c) edit)))]
+                    (str (wire tx ty (+ x 52) y "look")
+                         (box x y cw (str (name (:kind c)) " " (:id c)) (str "cam " (:id c)) (when ghost? "ghost")))))))))
+
+(defn sources-html
+  "Each source: which one the panels edit, whether the grove takes it, its chain (each step's number dragged), and
+   how they are combined."
+  [{:keys [srcs edit combine] :as st}]
+  (str (apply str
+              (for [[i sc] (map-indexed vector srcs)]
+                (str "<div class='src" (when (= i edit) " edit") "' data-src='" i "'>"
+                     "<div class='bar'><label><input type='radio' name='edit' data-k='edit' data-src='" i "'" (when (= i edit) " checked") "> edit</label>"
+                     "<label><input type='checkbox' data-k='use' data-src='" i "'" (when (:use sc) " checked") "> taken</label>"
+                     "<b>" (esc (:name sc)) "</b> <span class='key'>" (esc (mt/summary (src-tree st i))) (when (:why sc) (str " · " (esc (:why sc)))) "</span></div>"
+                     "<div class='chain'>"
+                     (apply str
+                            (for [[j stp] (map-indexed vector (:chain sc))]
+                              (str "<span class='stp'>mt " (name (:op stp))
+                                   (case (:op stp)
+                                     :transpose (str " <span class='drag' tabindex='0' data-src='" i "' data-step='" j "'>" (:k stp) "</span>")
+                                     :augment (str " <span class='drag' tabindex='0' data-src='" i "' data-step='" j "'>" (:f stp) "</span>")
+                                     "")
+                                   " <button data-k='rm' data-src='" i "' data-step='" j "' title='Take the step away'>×</button></span> → ")))
+                     "<select data-k='add' data-src='" i "'><option value=''>+ step</option>"
+                     (apply str (for [op ["transpose" "invert" "retrograde" "augment"]] (str "<option value='" op "'>mt " op "</option>")))
+                     "</select></div></div>")))
+       "<div class='bar'>combined with "
+       (apply str (for [m [:par :concat]]
+                    (str "<label><input type='radio' name='combine' data-k='combine' value='" (name m) "'" (when (= m combine) " checked") "> mt " (name m) "</label>")))
+       "</div>"))
+
+(defn out-html [{:keys [clean errors warnings]}]
+  (str (if (seq errors)
+         (str "<p class='warn'>⚠ Not a valid tree, it comes out all the same: " (esc (str/join "; " (take 3 errors))) "</p>")
+         (str "<p>✓ A tree: " (esc (mt/summary clean)) "</p>"))
+       (when (seq warnings)
+         (str "<p class='key'>Measures that do not add up: " (esc (str/join "; " (take 3 warnings))) "</p>"))
+       "<details><summary class='key'>its EDN</summary><pre class='out-edn'>" (esc (mt/pp clean)) "</pre></details>"))
+
+(defonce chain-drag (atom nil))  ; {:src :step :x :v0} while a step's number is dragged
 
 (defn render! []
   (let [{:keys [tree sel preview hist k] :as st} @state
-        ps (sel-paths tree sel)]
+        ps (sel-paths tree sel)
+        out (reset! last-out (out-now st))]
     (set! (.-innerHTML ($ "code")) (code-html tree ps (if preview ps [])))
-    (set! (.-textContent ($ "summary")) (mt/summary tree))
+    (set! (.-textContent ($ "summary")) (str (mt/summary tree) " · the source " (:name (get (:srcs st) (:edit st)))))
     (when-not (= js/document.activeElement ($ "sel")) (set! (.-value ($ "sel")) (if sel (pr-str sel) "")))
     (set! (.-textContent ($ "sel-count")) (if sel (str (count ps) (if (= 1 (count ps)) " node" " nodes") " selected") ""))
     (set! (.-textContent ($ "k")) (str k))
@@ -614,10 +864,16 @@ window.addEventListener("DOMContentLoaded", async function () {
           (if (seq hist)
             (apply str (for [e hist] (str "<li>" (esc (:why e)) " <code>" (count (:ops e)) (if (= 1 (count (:ops e))) " edit" " edits") "</code></li>")))
             "<li class='key'>Nothing yet: the tree as it was loaded.</li>"))
-    (render-cams! st)
-    (let [ph (+ 172 (* 32 (dec (max 1 (js/Math.ceil (/ (count (:cams st)) 3))))))]
-      (.setAttribute ($ "patch") "viewBox" (str "0 0 360 " ph))
-      (set! (.-innerHTML ($ "patch")) (patch-svg st)))
+    ;; (not while a step's number is dragged: its element must stay)
+    (when-not @chain-drag
+      (let [h (sources-html st) el ($ "sources")]
+        (when (not= h (.. el -dataset -html)) (set! (.-innerHTML el) h) (set! (.. el -dataset -html) h))))
+    (set! (.-innerHTML ($ "out")) (out-html out))
+    (.toggle (.-classList ($ "out-sec")) "bad" (boolean (seq (:errors out))))
+    (render-cams! st out)
+    (let [ph (+ 224 (* 32 (dec (max 1 (js/Math.ceil (/ (count (:cams st)) 3))))))]
+      (.setAttribute ($ "patch") "viewBox" (str "0 0 " (patch-width st) " " ph))
+      (set! (.-innerHTML ($ "patch")) (patch-svg st out)))
     (status!)))
 
 (add-watch state ::render (fn [_ _ o n] (when-not (identical? o n) (render!))))
@@ -636,11 +892,15 @@ window.addEventListener("DOMContentLoaded", async function () {
     (let [t (.-target e)]
       (if (= "remove" (.. t -dataset -k))
         (let [id (js/parseInt (.. t -dataset -cam) 10)] (swap! state update :cams (fn [cs] (vec (remove #(= id (:id %)) cs)))))
-        (click-path! e)))))
+        ;; a note of a roll: selected in the source it comes from
+        (when-let [el (.closest t "[data-path]")]
+          (when-let [cel (.closest t ".cam")]
+            (pick! (cam-of (js/parseInt (.. cel -dataset -cam) 10)) (edn/read-string (.getAttribute el "data-path")) true)))))))
 (.addEventListener ($ "cams") "change"
   (fn [e]
     (let [t (.-target e) id (js/parseInt (.. t -dataset -cam) 10) k (keyword (.. t -dataset -k)) v (.-value t)
-          v (case k :voice (when (seq v) (js/parseInt v 10)) (:from :to) (max 1 (js/parseInt v 10)) :lens (keyword v) v)]
+          v (case k :voice (when (seq v) (js/parseInt v 10)) (:from :to) (max 1 (js/parseInt v 10)) :lens (keyword v)
+                  :at (cond (= v "out") :out (seq v) (js/parseInt v 10) :else nil) v)]
       (swap! state update :cams (fn [cs] (mapv (fn [c] (if (= id (:id c)) (assoc c k v) c)) cs))))))
 
 (defn add-cam! [kind]
@@ -654,8 +914,9 @@ window.addEventListener("DOMContentLoaded", async function () {
 ;; a box of the patch: the part of the page that is it
 (defn go! [where]
   (cond
-    (= where "tree") (.scrollIntoView ($ "tree-sec") #js {:block "nearest"})
-    (= where "step") (.focus ($ "k"))
+    (str/starts-with? where "src ") (do (edit! (js/parseInt (subs where 4) 10)) (.scrollIntoView ($ "tree-sec") #js {:block "nearest"}))
+    (or (str/starts-with? where "chain ") (= where "combine")) (.scrollIntoView ($ "sources-sec") #js {:block "nearest"})
+    (= where "out") (.scrollIntoView ($ "out-sec") #js {:block "nearest"})
     (str/starts-with? where "cam ")
     (when-let [el (get @cam-els (js/parseInt (subs where 4) 10))]
       (.scrollIntoView el #js {:block "nearest"})
@@ -682,6 +943,9 @@ window.addEventListener("DOMContentLoaded", async function () {
    the data, barred again from there, as one event; Esc closes it."
   [id bar e]
   (when-let [old ($ "meter-edit")] (.remove old))
+  (when (some? (:at (cam-of id))) (when-not (= :out (:at (cam-of id))) (edit! (:at (cam-of id)))))
+  (if (= :out (:at (cam-of id)))
+   (set! (.-textContent ($ "status")) "What comes out is made from the sources: change the meter in one of them.")
   (let [c (cam-of id) dbar (+ bar (dec (:from c)))
         inp (js/document.createElement "input") done (atom false)
         close! (fn [] (when-not @done (reset! done true) (.remove inp)))]
@@ -703,7 +967,7 @@ window.addEventListener("DOMContentLoaded", async function () {
           nil)))
     (.addEventListener inp "blur" (fn [_] (close!)))
     (.appendChild js/document.body inp)
-    (js/setTimeout #(.focus inp) 0)))
+    (js/setTimeout #(.focus inp) 0))))
 
 (defn span-of [] (let [{:keys [x0 x1]} (ct/layout CW lane-h)] [x0 (- x1 x0)]))
 (.addEventListener ($ "cams") "pointerdown"
@@ -717,7 +981,7 @@ window.addEventListener("DOMContentLoaded", async function () {
           (.closest (.-target e) ".ct-barno[data-bar]")
           (open-meter-field! id (js/parseInt (.getAttribute (.closest (.-target e) ".ct-barno[data-bar]") "data-bar") 10) e)
           (and p (src-of (:src p)))
-          (select! (src-of (:src p)))
+          (pick! (cam-of id) (src-of (:src p)) false)
           :else
           (let [[x y] (svg-pt svg e)]
             (reset! ctpan {:id id :x0 x :y0 y :view (:view (cam-of id)) :moved false})))))))
@@ -778,6 +1042,73 @@ window.addEventListener("DOMContentLoaded", async function () {
 
 (.addEventListener ($ "undo") "click" (fn [_] (undo!)))
 
+;; ── the sources and their chains: which one is edited, which ones the grove takes, the steps of each ──
+
+(defn set-step! "Step j of source i's chain becomes (f step)." [i j f]
+  (swap! state update-in [:srcs i :chain j] f))
+
+(defn step-moved "Step stp with its number moved n places (a semitone; the next factor of augment)." [stp n]
+  (case (:op stp)
+    :transpose (assoc stp :k (+ (:k stp) n))
+    :augment (let [ix (or (first (keep-indexed (fn [x f] (when (== f (:f stp)) x)) augments)) 5)]
+               (assoc stp :f (nth augments (max 0 (min (dec (count augments)) (+ ix n))))))
+    stp))
+
+(defn bake!
+  "What comes out becomes a tree: a new source the grove takes alone (the others are kept, not taken), with where it
+   comes from as its why."
+  []
+  (let [st @state out (output st)
+        why (str "baked from mt " (name (:combine st)) " of "
+                 (str/join ", " (keep-indexed (fn [i sc] (when (:use sc) (str (:name sc) (when (seq (:chain sc)) (str " (" (str/join " · " (map step-label (:chain sc))) ")")))))
+                                              (:srcs st))))
+        n (count (filter #(str/starts-with? (:name %) "baked") (:srcs st)))]
+    (swap! state (fn [s] (-> s
+                             (assoc-in [:srcs (:edit s) :tree] (:tree s))
+                             (assoc-in [:srcs (:edit s) :hist] (:hist s))
+                             (update :srcs (fn [ss] (conj (mapv #(assoc % :use false) ss)
+                                                          {:name (str "baked " (inc n)) :why why :use true :chain [] :tree (as-data (:clean out)) :hist []})))
+                             (as-> s (assoc s :edit (dec (count (:srcs s))) :tree (as-data (:clean out)) :hist []
+                                            :sel nil :preview nil :k 0 :ccur nil)))))))
+
+(let [el ($ "sources")
+      idx (fn [t k] (js/parseInt (aget (.-dataset t) k) 10))]
+  (.addEventListener el "change"
+    (fn [e]
+      (let [t (.-target e) i (idx t "src")]
+        (case (.. t -dataset -k)
+          "edit" (edit! i)
+          "use" (swap! state assoc-in [:srcs i :use] (.-checked t))
+          "add" (when (seq (.-value t)) (swap! state update-in [:srcs i :chain] conj (new-step (keyword (.-value t)))))
+          "combine" (swap! state assoc :combine (keyword (.-value t)))
+          nil))))
+  (.addEventListener el "click"
+    (fn [e] (let [t (.-target e)]
+              (when (= "rm" (.. t -dataset -k))
+                (let [i (idx t "src") j (idx t "step")]
+                  (swap! state update-in [:srcs i :chain] (fn [ch] (into (subvec ch 0 j) (subvec ch (inc j))))))))))
+  ;; a step's number: dragged (a semitone, or the next factor, each 8 px) or ↑ ↓; what comes out is made again as it moves
+  (.addEventListener el "pointerdown"
+    (fn [e] (let [t (.-target e)]
+              (when (and (.contains (.-classList t) "drag") (.. t -dataset -step))
+                (.preventDefault e)
+                (try (.setPointerCapture t (.-pointerId e)) (catch :default _ nil))
+                (let [i (idx t "src") j (idx t "step")]
+                  (reset! chain-drag {:src i :step j :x (.-clientX e) :v0 (get-in @state [:srcs i :chain j]) :el t}))))))
+  (.addEventListener el "pointermove"
+    (fn [e] (when-let [{:keys [src step x v0 el]} @chain-drag]
+              (let [stp (step-moved v0 (js/Math.round (/ (- (.-clientX e) x) 8)))]
+                (when (not= stp (get-in @state [:srcs src :chain step]))
+                  (set! (.-textContent el) (str (if (= :augment (:op stp)) (:f stp) (:k stp))))
+                  (set-step! src step (constantly stp)))))))
+  (.addEventListener el "pointerup" (fn [_] (when @chain-drag (reset! chain-drag nil) (render!))))
+  (.addEventListener el "keydown"
+    (fn [e] (let [t (.-target e)]
+              (when (and (.. t -dataset -step) (#{"ArrowUp" "ArrowDown"} (.-key e)))
+                (.preventDefault e)
+                (set-step! (idx t "src") (idx t "step") #(step-moved % (if (= "ArrowUp" (.-key e)) 1 -1))))))))
+(.addEventListener ($ "bake") "click" (fn [_] (bake!)))
+
 ;; the tree edited as text: what changed becomes the edits of one event
 (defn open-editor! []
   (set! (.-value ($ "source")) (mt/pp (:tree @state)))
@@ -812,7 +1143,13 @@ window.addEventListener("DOMContentLoaded", async function () {
            :engraved (fn [] @engraved)
            :times (fn [] (clj->js @times))
            :ccur (fn [] (pr-str (:ccur @state)))
-           :view (fn [id] (pr-str (:view (cam-of id))))})
+           :view (fn [id] (pr-str (:view (cam-of id))))
+           :srcs (fn [] (clj->js (mapv #(select-keys % [:name :use :chain :why]) (:srcs @state))))
+           :edit (fn [] (:edit @state))
+           :setEdit (fn [i] (edit! i))
+           :out (fn [] (pr-str (:clean (output @state))))
+           :outErrors (fn [] (clj->js (:errors (output @state))))
+           :bake (fn [] (bake!))})
 
 (render!)
 (set! (.-kairoticReady js/window) true)

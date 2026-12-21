@@ -84,22 +84,23 @@ try {
 
   // a third camera: one voice, two bars, the closed lens
   const id = P.addCam("score");
-  const sel = (k) => cams()[2].querySelector(`[data-k="${k}"]`);
+  const sel = (k) => cams()[3].querySelector(`[data-k="${k}"]`);
   const set = (k, v) => { sel(k).value = v; sel(k).dispatchEvent(new w.Event("change", { bubbles: true })); };
   set("voice", "1"); set("from", "2"); set("to", "3"); set("lens", "closed");
   is("a camera framing the bass, bars 2–3, through the closed lens", (() => { const c = P.cams().find((c) => c.id === id); return c.voice === 1 && c.from === 2 && c.to === 3 && c.lens === "closed"; })());
-  is("… engraved, the selection marked there too", await wait(() => scoreOf(2).querySelector("svg") && scoreOf(2).querySelectorAll(".note.sel").length === 4));
-  is("… and nothing else of the tree", scoreOf(2).querySelectorAll("g.note").length === 4);
-  cams()[2].querySelector('[data-k="remove"]').click();
-  is("a camera taken away", cams().length === 2);
+  is("… engraved, the selection marked there too", await wait(() => scoreOf(3).querySelector("svg") && scoreOf(3).querySelectorAll(".note.sel").length === 4));
+  is("… and nothing else of the tree", scoreOf(3).querySelectorAll("g.note").length === 4);
+  cams()[3].querySelector('[data-k="remove"]').click();
+  is("a camera taken away", cams().length === 3);
 
   // the patch inside the grove: its boxes, and each one leads to its part of the page
   const patch = d.getElementById("patch");
-  is("the patch inside a grove @: inlet, tree, two outlets, the step, a box for each camera",
-     ["inlet", "tree", "outlet", "mt transpose 0", "score 1", "roll 2"].every((t) => patch.textContent.includes(t)) &&
-     patch.querySelectorAll("g[data-go]").length === 7, patch.textContent);
+  is("the patch inside a grove @: an inlet, a tree and a chain for each source, the combiner, one outlet, a box for each camera",
+     ["inlet", "tree · motif", "tree · answer", "(no steps)", "mt par", "outlet", "score 1", "roll 2", "roll 3"].every((t) => patch.textContent.includes(t)) &&
+     patch.querySelectorAll("g[data-go]").length === 11 && patch.querySelectorAll("g.edit").length === 1, patch.textContent);
   P.preview(2);
-  is("… its step and cameras dashed while they show a ghost", patch.querySelectorAll("g.ghost").length === 3 && patch.textContent.includes("mt transpose 2"));
+  is("… the tree edited and the cameras that see it dashed while they show a ghost (what comes out too)",
+     patch.querySelectorAll("g.ghost").length === 4, patch.querySelectorAll("g.ghost").length);
   P.discard();
   patch.querySelector('g[data-go="cam 2"]').dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
   is("… a camera's box leads to that camera", cams()[1].classList.contains("flash"));
@@ -189,6 +190,52 @@ try {
   const ts = [...P.times()];
   is(`engravings timed: ${ts.length}, median ${Math.round(ts.sort((a, b) => a - b)[ts.length >> 1])} ms`, ts.length >= 4 && ts.every((t) => t > 0) &&
      /engravings · median \d+ ms/.test(d.getElementById("status").textContent));
+
+  // the grove as a workshop: two sources, a chain each, combined, one outlet checked (#650)
+  P.select("");
+  const outCam = () => cams()[2];
+  is("two sources, combined with mt par: what comes out is a valid tree of the three voices, every one as long",
+     P.srcs().length === 2 && P.out().includes('"answer"') && P.outErrors().length === 0 &&
+     d.getElementById("out").textContent.startsWith("✓ A tree: 31 notes · 3 voices") && outCam().querySelectorAll("rect.n").length === 31,
+     d.getElementById("out").textContent.slice(0, 80));
+  P.select("[0 0 1]");
+  is("a note selected in a source is marked in what comes out", outCam().querySelectorAll("rect.sel").length === 1);
+  const ans = outCam().querySelector('rect.n[data-path="[2 0 0]"]');
+  ans.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  is("… a note of what comes out clicked: selected in the source it comes from, which the panels now edit",
+     P.edit() === 1 && P.sel() === "[0 0 0]" && d.getElementById("summary").textContent.endsWith("the source answer") &&
+     outCam().querySelectorAll("rect.sel").length === 1, P.edit() + " " + P.sel());
+  const answer0 = P.tree();
+  // a chain: mt transpose on the answer, its number dragged
+  const add = d.querySelector('#sources select[data-k="add"][data-src="1"]');
+  add.value = "transpose"; add.dispatchEvent(new w.Event("change", { bubbles: true }));
+  const dk = d.querySelector('#sources .drag[data-src="1"][data-step="0"]'), dr = dk.getBoundingClientRect();
+  const dev = (type, x) => dk.dispatchEvent(new w.PointerEvent(type, { bubbles: true, clientX: x, clientY: dr.top + 2, pointerId: 1 }));
+  dev("pointerdown", dr.left); dev("pointermove", dr.left + 17);
+  is("a step on the answer, its number dragged: what comes out made again as it moves",
+     P.srcs()[1].chain[0].k === 2 && P.out().includes('"c#5"') && dk.textContent === "2", P.out().slice(-200));
+  dev("pointerup", dr.left + 17);
+  is("… the source untouched, nothing in its history, the step on the patch",
+     P.tree() === answer0 && P.hist().length === 0 && patch.textContent.includes("mt transpose 2"));
+  // mt concat: one after the other
+  const cc = d.querySelector('#sources input[data-k="combine"][value="concat"]');
+  cc.checked = true; cc.dispatchEvent(new w.Event("change", { bubbles: true }));
+  is("mt concat: the answer after the motif, the bass silent while it sounds, every measure whole",
+     (P.out().match(/:measure/g) || []).length === 12 && P.outErrors().length === 0 && patch.textContent.includes("mt concat") &&
+     d.getElementById("out").textContent.includes("2 voices"), (P.out().match(/:measure/g) || []).length);
+  // a source that is not a valid tree: it comes out all the same, with ⚠ and why
+  w.scittle.core.eval_string("(in-ns 'studio-page) (swap! state assoc-in [:srcs 0 :tree] [:piece [:voice [:measure {:meter [4 4]} [:note {:pitch \"zz\" :dur 4}]]]])");
+  is("a source that is not a valid tree: what comes out says so (⚠ and why, here and on the outlet), and comes out all the same",
+     P.outErrors().length >= 1 && d.getElementById("out").textContent.startsWith("⚠") &&
+     patch.querySelector('g[data-go="out"]').classList.contains("warn") && P.out().includes('"zz"'), JSON.stringify(P.outErrors()));
+  w.scittle.core.eval_string("(in-ns 'studio-page) (swap! state assoc-in [:srcs 0 :tree] tree0)");
+  is("… mended, ✓ again", P.outErrors().length === 0 && !patch.querySelector('g[data-go="out"]').classList.contains("warn"));
+  // ✓ bake: what comes out becomes a tree of its own
+  const out0 = P.out();
+  d.getElementById("bake").click();
+  is("✓ bake: what comes out becomes a source, the one taken alone and edited, with where it comes from",
+     P.srcs().length === 3 && P.edit() === 2 && P.srcs()[2].why.startsWith("baked from mt concat of motif, answer (mt transpose 2)") &&
+     P.srcs().filter((s) => s.use).length === 1 && P.out() === out0 && patch.textContent.includes("tree · baked 1"), JSON.stringify(P.srcs()[2]));
 } catch (e) { errors.push(String(e.message || e)); }
 for (const e of errors) results.push(["no error: " + e, false]);
 const bad = results.filter((r) => !r[1]);
