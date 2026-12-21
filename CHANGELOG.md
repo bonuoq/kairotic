@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **A whole work as a line of another, and a line as a work (#117, #650).** In Sessions, **Add as a line**
+  (`(add-work-as-line "name")`) brings a saved work into the open one: its main line becomes `@name`, with its whole
+  history and its own lines (prefixed with its name where this work has the same). **↗** on the tab on screen
+  (`(open-line-as-work)`) opens that line as a new work, with its history and the lines it uses.
 - **A help patch or a tutorial can become yours (#117, #650).** Lines can be made in a lesson (`patch @x` there no
   longer fails), and they live in it until it is closed. Two buttons on the lesson's bar keep what was begun:
   **Open as a work** (`(lesson-own!)`) makes a new work with the lesson's steps as its history and its lines, and

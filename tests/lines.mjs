@@ -412,6 +412,28 @@ export async function lines(page, check) {
     check("a work copied to a room keeps its lines", (await until(page, "(:lines (work-lines))", '["main" "part"]', 15000)) === '["main" "part"]', await cljs(page, "(work-lines)"));
     await cljs(page, '(go-line "part")');
     check("... and their histories", (await until(page, "(mapv :text (vals (:boxes (current))))", '["msg part" "number"]')) === '["msg part" "number"]');
+    // a whole work as a line of another: the solo one comes into the room, its own line too (its name taken)
+    await cljs(page, '(go-line "main")');
+    await cljs(page, `(add-work-line! :solo ${id} "lines test")`);
+    check("a saved work comes into another as a line, with its own lines", (await until(page, "(:lines (work-lines))", '["main" "part" "lines-test" "lines-test-part"]', 15000)) === '["main" "part" "lines-test" "lines-test-part"]', await cljs(page, "(work-lines)"));
+    await cljs(page, '(go-line "lines-test")');
+    check("... its main line with its history", (await cljs(page, "(mapv :text (vals (:boxes (current))))")) === '["msg main"]');
+    await cljs(page, '(go-line "lines-test-part")');
+    check("... and its line's", (await cljs(page, "(mapv :text (vals (:boxes (current))))")) === '["msg part" "number"]');
+    check("a work cannot be a line of itself", await fails(page, `(add-work-line! :room ${rid} "x")`));
+    await cljs(page, "(show-manager!)");
+    check("the Sessions list offers it", (await until(page, '(some? (.querySelector js/document "#mgr-body [data-act=\\"add-line\\"]"))', "true")) === "true");
+    await cljs(page, "(hide-manager!)");
+    // and back: a line opened as a work of its own
+    await cljs(page, '(box "patch @part" 200 200)');
+    await cljs(page, '(open-line-as-work "lines-test-part")');
+    check("a line opens as a work of its own", (await until(page, '[(:kind @work) (:name @work)]', '[:solo "lines-test-part"]', 20000)) === '[:solo "lines-test-part"]');
+    await until(page, "(:loaded @hist)", "true");
+    check("... with its history and the line it uses", (await until(page, "[(:lines (work-lines)) (count (:boxes (current)))]", '[["main" "part"] 3]', 10000)) === '[["main" "part"] 3]',
+      await cljs(page, "[(work-lines) (mapv :text (vals (:boxes (current))))]"));
+    check("the main line is the work itself", await fails(page, '(open-line-as-work "main")'));
+    await cljs(page, "(delete-work! :solo (:id @work))");
+    await page.waitForTimeout(1000);
     await cljs(page, `(delete-work! :room ${rid})`);
     await cljs(page, `(delete-work! :solo ${id})`);
     await page.waitForTimeout(1500);
