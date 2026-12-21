@@ -413,7 +413,10 @@
                    (or (last (keep (fn [pc] (piece-midi t (:src pc))) (same (take (or i 0) order))))
                        (first (keep (fn [pc] (piece-midi t (:src pc))) (same (drop (inc (or i 0)) order))))
                        71))
-            to-note (fn [m] [[:set dur-path (mt/make :note (assoc (dissoc (mt/attrs n) :dur) :pitch (mt/pitch-name (js/Math.round m)) :dur eff) [])]])
+            ;; a rest becomes a note named as the key and the notes around it ask (mt/spell: f# or gb, #88)
+            to-note (fn [m] (let [nn (mt/make :note (assoc (dissoc (mt/attrs n) :dur) :pitch (js/Math.round m) :dur eff) [])
+                                  named (mt/node-at (mt/spell (mt/apply-op t1 [:set dur-path nn])) dur-path)]
+                              [[:set dur-path (if (= :note (mt/tag named)) named nn)]]))
             letter (get letter-pcs (str/lower-case k))
             edits (case (if (and (= :rest (mt/tag n)) (#{"ArrowUp" "ArrowDown" "Enter"} k)) :rest->note (if letter :letter k))
                     :rest->note

@@ -63,6 +63,15 @@ export async function views(page, check) {
     await cljs(page, '(tree-key! "d" false)');
     const d = await until(page, `(second (mt/pitches (tree-data ${tb})))`, (g) => g === '"d4"');
     check("a letter gives the selected note the nearest pitch of that name", d === '"d4"', d);
+    // a rest turned into a note is named as the key asks (#88): in F, a semitone over a4 is b♭4
+    await cljs(page, `(code ${tb} "[:piece {:key \\"f\\"} [:voice [:measure {:meter [4 4]} \\"f4/1 a4 g4 c5\\"]]]")`);
+    await until(page, `(count (filter :src (get @ct-pieces ${tb})))`, (g) => Number(g) === 4, 15000);
+    await cljs(page, `(select-tree-note! ${tb} (nth (filter :src (get @ct-pieces ${tb})) 2) ${tb})`);
+    await cljs(page, '(tree-key! "Delete" false)');
+    await until(page, `(count (mt/pitches (tree-data ${tb})))`, (g) => g === "3");
+    await cljs(page, '(tree-key! "ArrowUp" false)');
+    const fl = await until(page, `(vec (mt/pitches (tree-data ${tb})))`, (g) => /bb4|a#4/.test(g));
+    check("a rest made a note is named as the key asks: in F, b♭", fl === '["f4" "a4" "bb4" "c5"]', fl);
   } else check("the continuum of the tree box is drawn", false, pieces);
 
   // the header: { } opens its code in the code window; no ⇄, it has one view
