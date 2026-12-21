@@ -419,6 +419,51 @@ export async function lines(page, check) {
     check("a user for the solo work", false, "(uid) is nil");
   }
 
+  // a help patch becomes yours (#650): lines made in the lesson, added to the work open before as a line
+  await cljs(page, '(open-work! :local "local" "Local")');
+  await until(page, "(:loaded @hist)", "true");
+  await cljs(page, '(box "msg mine" 40 40)');
+  await cljs(page, '(open-help-patch! "metro")');
+  await until(page, "(boolean (seq (:steps @lesson)))", "true", 20000);
+  check("a lesson shows the line tabs", await page.evaluate(() => !document.getElementById("line-tabs").hidden));
+  check("... and both buttons that keep it", await page.evaluate(() => !document.getElementById("lesson-own").hidden && !document.getElementById("lesson-add").hidden));
+  const lessonBoxes = await cljs(page, "(count (:boxes (current)))");
+  await cljs(page, '(box "patch @inner" 300 300)');
+  check("a line is made in a lesson", (await cljs(page, "(:lines (work-lines))")) === '["main" "inner"]', await cljs(page, "(work-lines)"));
+  await page.click("#lesson-add");
+  check("Add to my work: back to the work, the lesson a line of it", (await until(page, "(:lines (work-lines))", '["main" "metro-help" "inner"]')) === '["main" "metro-help" "inner"]', await cljs(page, "(work-lines)"));
+  check("... the work's own patch as it was", (await cljs(page, "[(nil? @lesson) (go-line) (mapv :text (vals (:boxes (current))))]")) === '[true "main" ["msg mine"]]');
+  await cljs(page, '(go-line "metro-help")');
+  check("... the lesson's patch on its line, with what was made in it", (await cljs(page, "(count (:boxes (current)))")) === String(+lessonBoxes + 1) &&
+    (await cljs(page, '(boolean (some #{"patch @inner"} (map :text (vals (:boxes (current))))))')) === "true");
+  check("... and its steps as its history", +(await cljs(page, "(count (:nodes @hist))")) >= 1);
+  await cljs(page, '(go-line "main")');
+  // again: the names the work has already are given the lesson's before them, and its boxes follow
+  await cljs(page, '(open-help-patch! "metro")');
+  await until(page, "(boolean (seq (:steps @lesson)))", "true", 20000);
+  await cljs(page, '(box "patch @inner" 300 300)');
+  await cljs(page, "(lesson-add!)");
+  check("a name the work has takes the lesson's before it", (await until(page, "(count (:lines (work-lines)))", "5")) === "5" &&
+    (await cljs(page, "(:lines (work-lines))")) === '["main" "metro-help" "inner" "metro-help-2" "metro-help-2-inner"]', await cljs(page, "(work-lines)"));
+  await cljs(page, '(go-line "metro-help-2")');
+  check("... and the box that used it follows", (await cljs(page, '(boolean (some #{"patch @metro-help-2-inner"} (map :text (vals (:boxes (current))))))')) === "true");
+  await cljs(page, '(go-line "main")');
+  // Open as a work: a new work of its own
+  await cljs(page, '(open-help-patch! "metro")');
+  await until(page, "(boolean (seq (:steps @lesson)))", "true", 20000);
+  await cljs(page, '(box "patch @inner" 300 300)');
+  await page.click("#lesson-own");
+  // solo when this browser can save one (its segments are written first), else local
+  await until(page, '(not= "lesson" (:id @work))', "true", 30000);
+  check("Open as a work: a new work with the lesson's patch and its lines", (await until(page, "[(nil? @lesson) (:name @work) (:lines (work-lines))]", '[true "Help · metro" ["main" "inner"]]', 15000)) === '[true "Help · metro" ["main" "inner"]]',
+    await cljs(page, "[(nil? @lesson) (:name @work) (work-lines)]"));
+  check("... its boxes there", (await cljs(page, "(count (:boxes (current)))")) === String(+lessonBoxes + 1));
+  if ((await cljs(page, "(:kind @work)")) === ":solo") {
+    await until(page, "(:loaded @hist)", "true");
+    await cljs(page, "(delete-work! :solo (:id @work))");
+    await page.waitForTimeout(1500);
+  }
+
   await cljs(page, '(open-work! :local "local" "Local")');
   await until(page, "(:loaded @hist)", "true");
   check("another work opens on its main line, without the lines of the last one", (await cljs(page, "(work-lines)")) === '{:on "main", :lines ["main"], :archived []}');

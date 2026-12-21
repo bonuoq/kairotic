@@ -1810,7 +1810,7 @@ Reference: [EDN](https://github.com/edn-format/edn) · [Keywords and symbols](ht
 
 `mt <operation> [arguments]`
 
-Operations on musical trees: a tree on the left comes out transformed. transpose n (semitones, or an interval: M3, -P5, A4) · invert [pivot] · retrograde · augment f · rotate k · canon delay [interval], or with the words of a reader on a ring: canon d 2 k P5 speed 0.5 inversion (the comes d beats later, k away, at a speed — 0.5 twice as slow, −1 backwards —, upside down) · thin amount (keeps the notes on the strongest positions of each measure: a share, 0.5, or how many, 3) · concat / par (joins the left tree with the one on the right: after it, or with it; voice by voice, every measure whole) · events · pitches · duration · play [loop] [speed s] (a bang plays the last tree: Hz and voice ids for synth~, parameters, marks, and on a fifth outlet what the wires of its notes and rests send, at their written time; at a speed, 0.5 twice as slow, −1 the tree backwards — msg :speed −1 —: the reader of a tree on its own clock, as a reader on a ring follows its head).
+Operations on musical trees: a tree on the left comes out transformed. transpose n (semitones, or an interval: M3, -P5, A4) · invert [pivot] · retrograde · augment f · rotate k · canon delay [interval], or with the words of a reader on a ring: canon d 2 k P5 speed 0.5 inversion (the comes d beats later, k away, at a speed — 0.5 twice as slow, −1 backwards —, upside down) · thin amount (keeps the notes on the strongest positions of each measure: a share, 0.5, or how many, 3) · seq / par (joins the left tree with the one on the right: after it, or with it; voice by voice, every measure whole) · events · pitches · duration · play [loop] [speed s] (a bang plays the last tree: Hz and voice ids for synth~, parameters, marks, and on a fifth outlet what the wires of its notes and rests send, at their written time; at a speed, 0.5 twice as slow, −1 the tree backwards — msg :speed −1 —: the reader of a tree on its own clock, as a reader on a ring follows its head).
 
 **Inlets** 1: a tree: it comes out transformed (for play: a tree to play, then bang, :stop) · for transpose, invert, augment, rotate, canon, thin: the amount · for concat, par: the tree to join
 
@@ -1828,7 +1828,7 @@ Operations on musical trees: a tree on the left comes out transformed. transpose
 - `mt canon 2 7`: against itself, 2 beats later, a fifth up
 - `mt canon d 2 k P5 speed 0.5`: the same with the words of a reader on a ring: d beats later, k away (semitones or an interval), the comes at a speed — 0.5 twice as slow (an augmentation canon), −1 backwards (a crab) —, and inversion upside down
 - `mt thin 0.5`: keeps half the notes of each measure, the ones on its strongest positions (metric weight)
-- `mt concat · mt par`: the left tree followed by (or with) the right one, voice by voice, every measure whole
+- `mt seq · mt par`: the left tree followed by (or with) the right one, voice by voice, every measure whole
 - `mt events · mt pitches · mt duration`: the tree as data
 - `mt play [loop]`: plays it: Hz (0) and voice ids (1) for synth~, parameters (2), dynamics and texts (3), and what the wires of its notes and rests send (4), at their written time — the same patch of electronics a follow box drives live, in fixed time
 - `mt play speed 0.5 · msg :speed -1`: at a speed: twice as slow, or the tree backwards — the reader of a tree on its own clock (a reader moved by positions reads the tree box instead: what sounds where it is)
@@ -3729,7 +3729,7 @@ A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} "c
 - `(node-at :bN [0 1])`: the node at a path
 - `how it is shown: its continuum`: its notes on the staves of its lens, between a roll and a score (continuum!); a score box and a roll box connected to its outlet are cameras on it, each with its own view
 - `in a continuum: click a note`: the same keys as in a score: ↑ ↓ a…g # + − ← → Delete. Every voice is drawn on the staves of its lens ((lens :bN :closed)), one above the other (#650)
-- `on a selected note`: ↑ ↓ pitch (⇧ octave) · a…g the nearest note of that name · # another name (c#4 → db4) · + − duration · ← → next · Delete → rest
+- `on a selected note`: ↑ ↓ pitch (⇧ octave) · a…g the nearest note of that name · # another name (c#4 → db4) · ⌥+Enter or ⌥+click its other names as ghosts (← → Enter) · ⇧⌥+click names its stretch again by the key · a click on the key signature: the key · + − duration · ← → next · Delete → rest
 - `{:key "eb"} on the tree, a voice or a measure`: the score's key: its signature, accidentals that last the bar; :none writes every accidental
 - `(as-tree :bN)`: reads it back as data
 - `(quantize! :bN) · (unquantize! :bN)`: its free time written in measures, and back (one event each); quantized, a note keeps where it really sounded (:tstamp.real, :dur.real, seconds), and made free again it goes back there

@@ -11,7 +11,17 @@
   held-out chorales Bach's cadence is the engine's first in 13 % of 439 phrases and among its first three in 30 %
   (uniform: 0.7 %). The page draws the alternatives as ghosts in a continuum, lights the rules that judged one in the
   code, and redoes the ranking while a weight is dragged.
-
+- **A help patch or a tutorial can become yours (#117, #650).** Lines can be made in a lesson (`patch @x` there no
+  longer fails), and they live in it until it is closed. Two buttons on the lesson's bar keep what was begun:
+  **Open as a work** (`(lesson-own!)`) makes a new work with the lesson's steps as its history and its lines, and
+  **Add to my work** (`(lesson-add!)`) goes back to the work open before and adds the lesson to it as a line
+  (`timeline-help`…), with its history and its lines; `class @name` boxes follow the names it takes there.
+- **A continuum's key, and its notes named by it (#88, #650).** A click on the clef and key signature opens a field
+  for the tree's key (F, dm, Eb; empty: none); the field of a bar number takes a meter and/or a key from that bar on
+  (3/4, Bb, 6/8 dm). The notes keep their names; ⇧⌥+click on one (or ⇧⌥+Enter on the selected one) names every note of
+  its stretch in one key again, as that key and the notes around it ask, as one event. ↑ ↓ and a…g on a selected note
+  name it the same way (in F, a4 ↑ is b♭4), as the cursor already did. A key that changes at a later bar is used to
+  name the notes, but the continuum still draws only the key at the start.
 - **⌥ on a note of a continuum shows its other names (#88, #650).** ⌥+Enter on the selected note, or ⌥+click on it,
   draws its other spellings as ghosts beside it, each where it sits on the staff with its accidental (b♭4: a♯4,
   c𝄫5); ← → choose, Enter or a click writes the one chosen as one event, Esc closes. `#` still cycles them blind.
@@ -26,7 +36,7 @@
   go through it (`mt/errors`): one that is not valid goes out all the same, with ⚠ and why on the outlet and on the box
   outside. A `tree` box has one outlet too: its second (its notes for a reader~) is gone, since a reader~ wired from
   any outlet of a tree reads its tree; a wire from the old second outlet is moved to the first when a work loads.
-- **Changed: `mt seq` is now `mt concat`, and it and `mt par` join voice by voice (#650).** `mt concat` puts the right
+- **Changed: `mt seq` and `mt par` join voice by voice (#650).** `mt seq` (the name of the tree's own `:seq`) puts the right
   tree's measures after the left's, voice by voice (a voice the right tree lacks is silent there); `mt par` sounds them
   together, their voices one tree after the other; either way every voice is barred alike, each measure whole
   (`kairotic.continuum/combine`, as in Study 88's grove workshop). Trees not written in measured voices are joined as
@@ -38,7 +48,7 @@
 - **Study 88: `grove @` as a workshop where trees are recombined (#650).** Several sources, each a tree with its own
   history; a chain of steps for each (`mt transpose`, `invert`, `retrograde`, `augment`) that makes a new tree of it
   without touching it, its numbers dragged while what comes out is made again; the sources combined with `mt par`
-  (together) or `mt concat` (one after the other), every voice barred alike; one outlet with the joint tree, checked
+  (together) or `mt seq` (one after the other), every voice barred alike; one outlet with the joint tree, checked
   with `mt/errors` (when it is not valid it comes out all the same, with ⚠ and why). A camera looks at any source or at
   what comes out, a note selected in one is marked in the others (a click in what comes out selects the note of the
   source it was made of), and ✓ bakes what comes out into a tree of its own. When the voices keep their measures

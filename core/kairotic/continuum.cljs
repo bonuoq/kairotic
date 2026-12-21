@@ -429,6 +429,11 @@
            (catch :default _ nil))
       [{:name "" :clef "G" :voices [0]}]))
 
+(defn key-at
+  "The key a tree says at the start (its own :key, a section's or a voice's, or its first measure's), or nil."
+  [tree]
+  (some (fn [[b k]] (when (zero? b) k)) (mt/key-times tree)))
+
 (defn svg
   "A tree drawn as a continuum in a box of w × h, as SVG text (its parts have classes ct-…): every voice, on the staves
    of a lens (one staff a voice by default, each with its clef), one above the other. opts: {:res … :take id} (by
@@ -442,7 +447,7 @@
         res (or (:res opts) (:res c) (preset-res :written))
         take (if (contains? opts :take) (:take opts) (:take c))
         a (mt/attrs (first-voice tree))
-        key (or (:sig (sp/parse-key (or (:key a) (:key (mt/attrs tree))))) 0)
+        key (or (:sig (sp/parse-key (or (key-at tree) (:key a) (:key (mt/attrs tree))))) 0)
         bars (bar-starts tree)
         lanes (mapv (fn [st] (assoc st :evs (vec (sort-by :ws (mapcat #(voice-events tree take %) (:voices st))))))
                     (staves tree (:lens opts)))
@@ -470,7 +475,9 @@
                                                        (let [x (tx (* k g spb))]
                                                          (str "<line class=\"ct-grid\" x1=\"" (f1 x) "\" x2=\"" (f1 x) "\" y1=\"" (f1 (- base (* 9 step))) "\" y2=\"" (f1 (- base (* 8 step))) "\"/>")))))]
                               (windowed (:view opts) w lh (str ticks "<line class=\"ct-cursor\" x1=\"" (f1 cx) "\" x2=\"" (f1 cx) "\" y1=\"" (f1 (- base (* 12 step))) "\" y2=\"" (f1 (+ base (* 4 step))) "\"/>")))))
-                    body (str (lane-svg p w lh opts) slot cur)]
+                    ;; the room of the clef, key signature and meter: a click there gives the tree its key (#88)
+                    keyhit (str "<rect class=\"ct-keyhit\" x=\"30\" y=\"" (f1 (- base (* 10 step))) "\" width=\"58\" height=\"" (f1 (* 12 step)) "\"><title>the key: a click changes it</title></rect>")
+                    body (str (lane-svg p w lh opts) slot cur keyhit)]
                 (if (= n 1)
                   body
                   (str "<g class=\"ct-lane\" data-staff=\"" (esc (:name l)) "\" transform=\"translate(0," (f1 (* i lh)) ")\">" body "</g>"))))
@@ -638,6 +645,18 @@
     (let [t (mt/spell (mt/apply-op tree [:set (:path r) (:voice r)]))]
       (assoc r :voice (mt/node-at t (:path r))))))
 
+(defn named-at
+  "The note at path of tree with MIDI pitch m, named as the key and the notes around it ask (mt/spell: in F a b♭, a
+   chromatic line rising in sharps and falling in flats, #88). A note written as a number or in Hz keeps that kind of
+   value (mt/set-midi); so does a pitch with cents."
+  [tree path m]
+  (let [n (mt/node-at tree path) a (mt/attrs n)]
+    (if (or (number? (:pitch a)) (number? (:hz a)) (not= m (js/Math.round m)))
+      (mt/with-attrs n (mt/set-midi a m))
+      (let [t (mt/spell (mt/apply-op tree [:attrs path (assoc a :pitch m)]))
+            n2 (mt/node-at t path)]
+        (if (string? (:pitch (mt/attrs n2))) n2 (mt/with-attrs n (mt/set-midi a m)))))))
+
 (defn write-note
   "Voice vi with a note written at beat b (the written beat, from 0; on the cursor's grid), as rewrite-voice gives it.
    Where a note or rest begins, a rest is filled (the note takes its length), before a note the new one goes in, as
@@ -703,8 +722,8 @@
             tree (map vector vps vs))))
 
 (defn combine
-  "The joint tree of trees ts (#650: mt par, mt concat, a grove @'s workshop). :par sounds them together: the voices
-   of each, one tree after another (a name already taken gets the number of its tree, from 1). :concat plays them one
+  "The joint tree of trees ts (#650: mt par, mt seq, a grove @'s workshop). :par sounds them together: the voices
+   of each, one tree after another (a name already taken gets the number of its tree, from 1). :seq plays them one
    after the other: voice i of each, its measures after those of the tree before; a tree without that voice is silent
    there. Either way every voice is barred alike, each measure whole (even-bars). Trees not written in measured voices
    are joined as they are, in a [:par …] or a [:seq …]."
@@ -727,7 +746,7 @@
                                            [(conj seen nm') (conj out (if (= nm nm') v (mt/with-attrs v (assoc (mt/attrs v) :name nm'))))]))
                                        [#{} []]
                                        (for [[j t] (map-indexed vector ts) v (voices t)] [j v]))))
-            :concat (let [n (reduce max 0 (map (comp count voices) ts))]
+            :seq (let [n (reduce max 0 (map (comp count voices) ts))]
                       (into [:piece a0]
                             (for [i (range n)]
                               (into [:voice (mt/attrs (some #(get (voices %) i) ts))]
@@ -745,6 +764,65 @@
    and the others barred alike (even-bars), as [[:set path voice] …]; nil when there is no edit."
   [tree r]
   (when r (voice-ops tree (even-bars (mt/apply-op tree [:set (:path r) (:voice r)])))))
+
+(defn set-key
+  "tree in the key k (\"F\", \"dm\", \"Eb\"…; nil: none said) from measure n (from 1) on: from the first, the key of the
+   whole tree (said once, at its root; the keys of its voices and first measures taken away); from a later one, the
+   :key of measure n in every voice in measures. The notes keep their names (#88)."
+  [tree n k]
+  (if (<= n 1)
+    (let [vps (voice-paths tree)
+          t (reduce (fn [t vp]
+                      (let [v (mt/node-at t vp)
+                            v (if (some? (:key (mt/attrs v))) (mt/with-attrs v (dissoc (mt/attrs v) :key)) v)
+                            ks (vec (mt/kids v))
+                            i (first (keep-indexed (fn [i x] (when (= :measure (mt/tag x)) i)) ks))
+                            v (if (and i (some? (:key (mt/attrs (nth ks i)))))
+                                (mt/make (mt/tag v) (mt/attrs v) (assoc ks i (mt/with-attrs (nth ks i) (dissoc (mt/attrs (nth ks i)) :key))))
+                                v)]
+                        (if (= [] vp) v (mt/apply-op t [:set vp v]))))
+                    tree vps)]
+      (mt/with-attrs t (if (some? k) (assoc (mt/attrs t) :key k) (dissoc (mt/attrs t) :key))))
+    (reduce (fn [t vp]
+              (let [v (mt/node-at t vp)]
+                (if-not (measured? v)
+                  t
+                  (let [ev (mt/expand v)
+                        ks (vec (mt/kids ev))
+                        idx (vec (keep-indexed (fn [i x] (when (= :measure (mt/tag x)) i)) ks))
+                        i (get idx (dec n))]
+                    (if-not i
+                      t
+                      (let [m (nth ks i)
+                            m' (mt/with-attrs m (if (some? k) (assoc (mt/attrs m) :key k) (dissoc (mt/attrs m) :key)))]
+                        (mt/apply-op t [:set vp (mt/make (mt/tag ev) (mt/attrs ev) (assoc ks i m'))])))))))
+            tree (voice-paths tree))))
+
+(defn respell-around
+  "tree with every note of the stretch in one key around beat b (from the key said at or before it to the next one said,
+   in every voice) named again as that key and the notes around it ask (mt/spell), the names written there before
+   forgotten: ⇧⌥+click on a note (#88). nil when a voice is written otherwise (tuplets, parallel voices, fragments)."
+  [tree b]
+  (let [kt (sort-by first (mt/key-times tree))
+        b0 (or (last (keep (fn [[x]] (when (<= x (+ b 1e-6)) x)) kt)) 0)
+        b1 (or (first (keep (fn [[x]] (when (> x (+ b 1e-6)) x)) kt)) js/Infinity)
+        unname (fn unname [n]
+                 (case (mt/tag n)
+                   :note (let [a (mt/attrs n) m (when (string? (:pitch a)) (mt/midi-of a))]
+                           (if (and m (== m (js/Math.round m))) (mt/with-attrs n (assoc a :pitch m)) n))
+                   :chord (mt/make :chord (mt/attrs n) (mapv (fn [k] (if (mt/node? k) (unname k) k)) (mt/kids n)))
+                   n))
+        t (reduce (fn [t vi]
+                    (when t
+                      (when-let [r (rewrite-voice t vi
+                                                  (fn [ls]
+                                                    (let [starts (vec (reductions + 0 (map dur-of ls)))]
+                                                      (vec (map-indexed (fn [i n] (let [st (nth starts i)]
+                                                                                    (if (and (>= st (- b0 1e-6)) (< st (- b1 1e-6))) (unname n) n)))
+                                                                        ls)))))]
+                        (mt/apply-op t [:set (:path r) (:voice r)]))))
+                  tree (range (count (voice-paths tree))))]
+    (some-> t mt/spell even-bars)))
 
 (defn set-meter
   "tree with the meter m ([p q]) from measure k (from 1) on, in every voice in measures: each barred again from there,

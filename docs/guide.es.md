@@ -618,7 +618,13 @@ su propio patch, sus propias ramas, fusiones y snapshots.
   transporte dice qué línea suena. Los mensajes de la pestaña en pantalla siguen viajando; sus cajas de audio
   callan hasta que pulsas ▶ en ella, que la convierte en la línea que suena. En una sala, las posiciones de los demás se dibujan solo en la
   línea en la que están; seguir a alguien a otra línea abre su pestaña.
-- Las líneas no cambian mientras tocas en Perform, en una lección o en el patch de pruebas.
+- Las líneas no cambian mientras tocas en Perform ni en el patch de pruebas.
+- **Desde un patch de ayuda o un tutorial.** Una lección también puede tener líneas propias: viven en ella hasta que
+  la cierras. Para quedarte con lo que empezaste ahí, **Abrir como obra** (en la barra de la lección, o
+  `(lesson-own!)`) crea una obra nueva con los pasos de la lección como historia, y sus líneas; **Añadir a mi obra**
+  (`(lesson-add!)`, o `(lesson-add! "nombre")`) vuelve a la obra que tenías abierta y le añade la lección como una
+  línea —`timeline-help` para el patch de ayuda de `timeline`— con su historia y las líneas hechas en ella (un nombre
+  que la obra ya tiene recibe delante el nombre de la lección).
 
 **Una línea dentro de otra.** `patch @nombre` usa la línea llamada *nombre* como subpatch (los espacios de su
 nombre se escriben `-`: `patch @linea-de-bajo`); sus cajas `inlet` / `outlet` son los puertos de la caja. Su `@nombre`

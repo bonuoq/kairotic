@@ -171,7 +171,7 @@ write.
 |---|---|
 | `tree` | holds a tree, seen as its **continuum** (where it is edited), its text in the code window ({ }): one box (below). A bang sends it; a `reader~` wired from it plays it (its notes as a buffer). Reading EDN evaluates nothing, so a tree box is safe in a shared room |
 | `mt transpose 7` · `mt invert c4` · `mt retrograde` · `mt augment 2` · `mt rotate 1` · `mt canon 4 7` · `mt thin 0.5` | transformations (the right inlet changes the amount) |
-| `mt concat` · `mt par` | joins the left tree with the right one, one after the other or at once (voice by voice, every measure whole) |
+| `mt seq` · `mt par` | joins the left tree with the right one, one after the other or at once (voice by voice, every measure whole) |
 | `mt events` · `mt pitches` · `mt duration` | the tree as plain data |
 | `mt canon d 2 k P5 speed 0.5 inversion` | the canon with the words of a reader on a ring: d beats later, k away (semitones or an interval), the comes at a speed (0.5 twice as slow, −1 backwards: a crab), upside down |
 | `mt play [loop] [speed s]` | plays the last tree on a bang: Hz (0) and voice ids (1) for `synth~`, parameters `[name value]` (2), dynamics and texts (3); at a speed (`msg :speed -1`: the tree backwards) |
@@ -370,8 +370,11 @@ choosing a name are arithmetic.
   names into the tree. Without `:key` the score has no signature, only those names.
 - **Another name by hand**: on a selected note of a tree's continuum, `#` cycles its spelling (c#4 → db4 →
   b##3), and ⌥ (⌥+Enter, or ⌥+click on the note) shows its other names as ghosts beside it, each where it sits on
-  the staff: ← → choose, Enter or a click writes it, Esc closes. A note written there (a…g at the cursor, or on a
-  rest) is already named as the key and the notes around it ask; for a canvas hz, `(enharmonic! :bN beat midi [name])`, kept in its
+  the staff: ← → choose, Enter or a click writes it, Esc closes. A note written or moved there (a…g at the cursor or on a
+  rest, ↑ ↓) is already named as the key and the notes around it ask; ⇧⌥+click on a note (or ⇧⌥+Enter) names its
+  whole stretch in one key again, forgetting the names written there before. A click on the clef and key signature
+  gives the tree its key (F, dm, Eb), and the field of a bar number takes a key from that bar too (3/4 Bb); the notes
+  keep their names; for a canvas hz, `(enharmonic! :bN beat midi [name])`, kept in its
   `:quant` as `:spell {[beat midi] name}`. `(quant :bN {:key "eb"})` gives a canvas hz's reading a key.
 - Quarter tones take quarter-tone accidentals; for tunings by ratios, HEJI (later) builds on these same
   names.
