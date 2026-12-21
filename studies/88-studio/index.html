@@ -362,6 +362,19 @@ window.addEventListener("DOMContentLoaded", async function () {
                                                   (map rest-measure (measures-of (first (voices-in t))))))
                                         ts))))))))))
 
+(defn misaligned
+  "Where the voices of t keep their measures but not how long they last (a source augmented under mt par): texts like
+   \"bar 2 lasts 4 beats in melody, 3 in answer\". Not an error: said, not mended."
+  [t]
+  (let [vs (voices-in t)
+        nm (fn [i v] (or (:name (mt/attrs v)) (str "voice " i)))
+        lens (map-indexed (fn [i v] [(nm i v) (mapv mt/duration (measures-of v))]) vs)
+        n (reduce max 0 (map (comp count second) lens))]
+    (vec (for [k (range n)
+               :let [ds (keep (fn [[nm ls]] (when-let [d (get ls k)] [nm d])) lens)]
+               :when (> (count (distinct (map second ds))) 1)]
+           (str "bar " (inc k) " lasts " (str/join ", " (map (fn [[nm d]] (str d " beats in " nm)) ds)))))))
+
 (defn output
   "What comes out of the grove: the sources it takes, each through its chain, combined; validated with mt/errors. It
    comes out even when it is not valid ({:tree with :origin on its notes, :clean what goes out, :errors :warnings})."
@@ -371,7 +384,7 @@ window.addEventListener("DOMContentLoaded", async function () {
                                  (:srcs st)))
           t (if (seq ins) (combine (:combine st) ins) [:piece])
           clean (untagged t)]
-      {:tree t :clean clean :errors (mt/errors clean) :warnings (mt/warnings clean)})
+      {:tree t :clean clean :errors (mt/errors clean) :warnings (mt/warnings clean) :misaligned (misaligned clean)})
     (catch :default e
       {:tree [:piece] :clean [:piece] :errors [(str "the chain could not be followed: " (.-message e))] :warnings []})))
 
@@ -787,7 +800,7 @@ window.addEventListener("DOMContentLoaded", async function () {
                    "<text x='" (+ x 6) "' y='" (+ y 15) "'>" (esc label) "</text></g>"))
         wire (fn [x1 y1 x2 y2 & [cls]] (str "<line" (when cls (str " class='" cls "'")) " x1='" x1 "' y1='" y1 "' x2='" x2 "' y2='" y2 "'/>"))
         W (patch-width st) sx (fn [i] (+ 10 (* i 170))) mid (/ W 2)
-        errs (count (:errors out))
+        errs (count (:errors out)) apart (seq (:misaligned out))
         cw 104 cx (fn [j] (+ 10 (* j (/ (- W 20 cw) 2))))
         rows (partition-all 3 (map-indexed vector cams))
         ;; where a camera looks: the bottom of that tree's box, or of the outlet
@@ -806,7 +819,7 @@ window.addEventListener("DOMContentLoaded", async function () {
                          (when (:use sc) (wire (+ x 80) 92 mid 112))))))
          (box (- mid 60) 112 120 (str "mt " (name combine)) "combine")
          (wire mid 134 mid 146)
-         (box (- mid 60) 146 120 (if (pos? errs) (str "outlet ⚠ " errs) "outlet") "out" (when (pos? errs) "warn"))
+         (box (- mid 60) 146 120 (cond (pos? errs) (str "outlet ⚠ " errs) apart "outlet ⚠ time" :else "outlet") "out" (when (pos? errs) "warn"))
          (apply str
                 (for [[r row] (map-indexed vector rows) [i c] row]
                   (let [j (mod i 3) x (cx j) y (+ 192 (* r 32)) [tx ty] (target c)
@@ -841,12 +854,15 @@ window.addEventListener("DOMContentLoaded", async function () {
                     (str "<label><input type='radio' name='combine' data-k='combine' value='" (name m) "'" (when (= m combine) " checked") "> mt " (name m) "</label>")))
        "</div>"))
 
-(defn out-html [{:keys [clean errors warnings]}]
+(defn out-html [{:keys [clean errors warnings misaligned]}]
   (str (if (seq errors)
          (str "<p class='warn'>⚠ Not a valid tree, it comes out all the same: " (esc (str/join "; " (take 3 errors))) "</p>")
          (str "<p>✓ A tree: " (esc (mt/summary clean)) "</p>"))
        (when (seq warnings)
          (str "<p class='key'>Measures that do not add up: " (esc (str/join "; " (take 3 warnings))) "</p>"))
+       (when (seq misaligned)
+         (str "<p class='warn misaligned'>⚠ The voices do not keep time together: " (esc (str/join "; " (take 3 misaligned)))
+              (when (> (count misaligned) 3) "…") ". A score of it does not line up.</p>"))
        "<details><summary class='key'>its EDN</summary><pre class='out-edn'>" (esc (mt/pp clean)) "</pre></details>"))
 
 (defonce chain-drag (atom nil))  ; {:src :step :x :v0} while a step's number is dragged

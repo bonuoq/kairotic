@@ -8,7 +8,8 @@
   (together) or `mt concat` (one after the other), every voice barred alike; one outlet with the joint tree, checked
   with `mt/errors` (when it is not valid it comes out all the same, with ⚠ and why). A camera looks at any source or at
   what comes out, a note selected in one is marked in the others (a click in what comes out selects the note of the
-  source it was made of), and ✓ bakes what comes out into a tree of its own.
+  source it was made of), and ✓ bakes what comes out into a tree of its own. When the voices keep their measures
+  but not their time (a source augmented under `mt par`), what comes out says so with ⚠, bar by bar, and is not mended.
 - **Changed: writing in a tree's continuum keeps the measures whole (#650).** After a note is written (or made longer
   or shorter), every voice in measures is barred again alike: the last measure filled with a rest, the other voices as
   long, the measures past the last note taken away; notes tied over a bar line are rewritten as one and cut again

@@ -230,6 +230,18 @@ try {
      patch.querySelector('g[data-go="out"]').classList.contains("warn") && P.out().includes('"zz"'), JSON.stringify(P.outErrors()));
   w.scittle.core.eval_string("(in-ns 'studio-page) (swap! state assoc-in [:srcs 0 :tree] tree0)");
   is("… mended, ✓ again", P.outErrors().length === 0 && !patch.querySelector('g[data-go="out"]').classList.contains("warn"));
+  // mt par with a source augmented: the voices keep their measures but not their time; said, not mended
+  const cp = d.querySelector('#sources input[data-k="combine"][value="par"]');
+  cp.checked = true; cp.dispatchEvent(new w.Event("change", { bubbles: true }));
+  const add2 = d.querySelector('#sources select[data-k="add"][data-src="1"]');
+  add2.value = "augment"; add2.dispatchEvent(new w.Event("change", { bubbles: true }));
+  is("mt par with the answer augmented: ⚠ the voices do not keep time together, and it comes out all the same",
+     !!d.querySelector("#out .misaligned") && d.querySelector("#out .misaligned").textContent.includes("bar 1 lasts 4 beats in melody, 4 beats in bass, 8 beats in answer") &&
+     patch.textContent.includes("outlet ⚠ time") && P.outErrors().length === 0, d.getElementById("out").textContent.slice(0, 300));
+  d.querySelector('#sources button[data-k="rm"][data-src="1"][data-step="1"]').click();
+  is("… the step taken away: no ⚠", !d.querySelector("#out .misaligned"));
+  const cc2 = d.querySelector('#sources input[data-k="combine"][value="concat"]');
+  cc2.checked = true; cc2.dispatchEvent(new w.Event("change", { bubbles: true }));
   // ✓ bake: what comes out becomes a tree of its own
   const out0 = P.out();
   d.getElementById("bake").click();
