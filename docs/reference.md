@@ -1408,7 +1408,7 @@ See also: `osc~`, `synth~`, `faust~`
 
 `grove @name`
 
-A composition sub-patch with a line of its own, written grove @name (#117, #650): a piece of music worked on apart from the work, as lab~ @ is a piece of sound. Inside go trees, mt boxes, fn, quantize, judges and cameras (score, roll); its inlet and outlet boxes are its ports, and outside it shows only what is presented inside. A click on its @name enters it. A new one begins with a tree between an inlet and its two outlets; a tree box rewritten as grove @name goes inside it, with its tree and its history.
+A composition sub-patch with a line of its own, written grove @name (#117, #650): a piece of music worked on apart from the work, as lab~ @ is a piece of sound. Inside go trees, mt boxes, fn, quantize, judges and cameras (score, roll); its inlet and outlet boxes are its ports, and outside it shows only what is presented inside. A click on its @name enters it. A new one begins with a tree between an inlet and its one outlet (what comes out, checked: a tree that is not valid goes out all the same, with ⚠ and why; a reader~ wired from it plays it); more inlets and outlets are added inside, as boxes. A tree box rewritten as grove @name goes inside it, with its tree and its history.
 
 **Inlets** 1
 
@@ -1810,9 +1810,9 @@ Reference: [EDN](https://github.com/edn-format/edn) · [Keywords and symbols](ht
 
 `mt <operation> [arguments]`
 
-Operations on musical trees: a tree on the left comes out transformed. transpose n (semitones, or an interval: M3, -P5, A4) · invert [pivot] · retrograde · augment f · rotate k · canon delay [interval], or with the words of a reader on a ring: canon d 2 k P5 speed 0.5 inversion (the comes d beats later, k away, at a speed — 0.5 twice as slow, −1 backwards —, upside down) · thin amount (keeps the notes on the strongest positions of each measure: a share, 0.5, or how many, 3) · seq / par (joins the left tree with the one on the right) · events · pitches · duration · play [loop] [speed s] (a bang plays the last tree: Hz and voice ids for synth~, parameters, marks, and on a fifth outlet what the wires of its notes and rests send, at their written time; at a speed, 0.5 twice as slow, −1 the tree backwards — msg :speed −1 —: the reader of a tree on its own clock, as a reader on a ring follows its head).
+Operations on musical trees: a tree on the left comes out transformed. transpose n (semitones, or an interval: M3, -P5, A4) · invert [pivot] · retrograde · augment f · rotate k · canon delay [interval], or with the words of a reader on a ring: canon d 2 k P5 speed 0.5 inversion (the comes d beats later, k away, at a speed — 0.5 twice as slow, −1 backwards —, upside down) · thin amount (keeps the notes on the strongest positions of each measure: a share, 0.5, or how many, 3) · concat / par (joins the left tree with the one on the right: after it, or with it; voice by voice, every measure whole) · events · pitches · duration · play [loop] [speed s] (a bang plays the last tree: Hz and voice ids for synth~, parameters, marks, and on a fifth outlet what the wires of its notes and rests send, at their written time; at a speed, 0.5 twice as slow, −1 the tree backwards — msg :speed −1 —: the reader of a tree on its own clock, as a reader on a ring follows its head).
 
-**Inlets** 1: a tree: it comes out transformed (for play: a tree to play, then bang, :stop) · for transpose, invert, augment, rotate, canon, thin: the amount · for seq, par: the tree to join
+**Inlets** 1: a tree: it comes out transformed (for play: a tree to play, then bang, :stop) · for transpose, invert, augment, rotate, canon, thin: the amount · for concat, par: the tree to join
 
 **Outlets** 
 
@@ -1828,7 +1828,7 @@ Operations on musical trees: a tree on the left comes out transformed. transpose
 - `mt canon 2 7`: against itself, 2 beats later, a fifth up
 - `mt canon d 2 k P5 speed 0.5`: the same with the words of a reader on a ring: d beats later, k away (semitones or an interval), the comes at a speed — 0.5 twice as slow (an augmentation canon), −1 backwards (a crab) —, and inversion upside down
 - `mt thin 0.5`: keeps half the notes of each measure, the ones on its strongest positions (metric weight)
-- `mt seq · mt par`: the left tree followed by (or with) the right one
+- `mt concat · mt par`: the left tree followed by (or with) the right one, voice by voice, every measure whole
 - `mt events · mt pitches · mt duration`: the tree as data
 - `mt play [loop]`: plays it: Hz (0) and voice ids (1) for synth~, parameters (2), dynamics and texts (3), and what the wires of its notes and rests send (4), at their written time — the same patch of electronics a follow box drives live, in fixed time
 - `mt play speed 0.5 · msg :speed -1`: at a speed: twice as slow, or the tree backwards — the reader of a tree on its own clock (a reader moved by positions reads the tree box instead: what sounds where it is)
@@ -2158,7 +2158,7 @@ See also: `gain~`, `dac~`, `phasor~`, `mtof`
 
 ### outlet
 
-An outlet of the sub-patch it is in (numbered left to right). Sends out of the sub-patch what arrives at it.
+An outlet of the sub-patch it is in (numbered left to right). Sends out of the sub-patch what arrives at it. A musical tree is checked as it passes (mt/errors): when it is not valid it goes out all the same, with ⚠ and why on the outlet and on the box outside; a reader~ wired from it plays it.
 
 **Inlets** 
 
@@ -2198,7 +2198,7 @@ See also: `space~`, `dac~`
 
 `patch [label] · patch @line`
 
-An embedded sub-patch: ⌘/Ctrl+↓ goes inside it (Esc comes back). Its inlet / outlet boxes (numbered left to right) are its ports. patch @name uses the line called name instead (its newest point, or the point it is pinned to), and makes it, empty, if the work has none; an embedded patch rewritten as patch @name takes its patch into that new line: double-click opens its tab.
+An embedded sub-patch: ⌘/Ctrl+↓ goes inside it (Esc comes back). Its inlet / outlet boxes (numbered left to right) are its ports, as in every box with @ (patch @, grove @, lab~ @): added, taken away and moved as boxes, the signal ports (inlet~, outlet~) first; a new patch @ has none, a grove @ an inlet and an outlet, a lab~ @ an inlet~, an inlet and an outlet~. patch @name uses the line called name instead (its newest point, or the point it is pinned to), and makes it, empty, if the work has none; an embedded patch rewritten as patch @name takes its patch into that new line: double-click opens its tab.
 
 **Messages and gestures**
 
@@ -3711,7 +3711,7 @@ See also: `pulse`, `player`, `follow`, `phase`
 
 `tree`
 
-A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} "c4/1 e4 g4/2"]]), seen as its continuum (each voice on the staves of its lens; click a note, then the keys of a score, to edit it; click the paper for a cursor (on a grid: 1 2 4 8), where a…g writes a new note, + − change its length, and a bar number for the meter from there; every voice is barred alike, each measure whole; ⌘/Ctrl+wheel or a pinch anywhere on its paper zooms its time, a drag of the paper or ⇧+wheel moves it, ⌘0 shows it whole (yours alone, not in the work); (continuum! :bN :dissolve), discussion #217), its text in the code window ({ } in its header) — one box (discussion #92, #650); a `score` or a `roll` box wired from it shows it engraved or as a piano roll. It sends its tree, expanded, whenever it changes (and again on a bang); `tree manual` only on a bang. To compose it with the boxes around it, apart from the work, rewrite it as `grove @name`: the tree goes into that sub-patch with its history. Its second outlet is its notes as a buffer, for a reader~. On its inlet it takes edits [:edit [[:attrs path {…}] …]], which change it, and whole trees, shown as a ghost of it (its frame dashed) and written only when kept (✓ keep in its header, (keep! :bN); ✕ or (discard! :bN) forgets it), with what made them as their why; it takes [:take {…}] (from a follow box: where a performance played each note), kept only for you, or [:take {…} :work] in the tree. [:lens :closed] (or :open, :grand, :ottava, [:closed {…}]) chooses the lens its continuum and its MEI are written through (discussion #380), as (lens :bN …) does.
+A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} "c4/1 e4 g4/2"]]), seen as its continuum (each voice on the staves of its lens; click a note, then the keys of a score, to edit it; click the paper for a cursor (on a grid: 1 2 4 8), where a…g writes a new note, + − change its length, and a bar number for the meter from there; every voice is barred alike, each measure whole; ⌘/Ctrl+wheel or a pinch anywhere on its paper zooms its time, a drag of the paper or ⇧+wheel moves it, ⌘0 shows it whole (yours alone, not in the work); (continuum! :bN :dissolve), discussion #217), its text in the code window ({ } in its header) — one box (discussion #92, #650); a `score` or a `roll` box wired from it shows it engraved or as a piano roll. It sends its tree, expanded, whenever it changes (and again on a bang); `tree manual` only on a bang. To compose it with the boxes around it, apart from the work, rewrite it as `grove @name`: the tree goes into that sub-patch with its history. A reader~ wired from it plays it (its notes as a buffer). On its inlet it takes edits [:edit [[:attrs path {…}] …]], which change it, and whole trees, shown as a ghost of it (its frame dashed) and written only when kept (✓ keep in its header, (keep! :bN); ✕ or (discard! :bN) forgets it), with what made them as their why; it takes [:take {…}] (from a follow box: where a performance played each note), kept only for you, or [:take {…} :work] in the tree. [:lens :closed] (or :open, :grand, :ottava, [:closed {…}]) chooses the lens its continuum and its MEI are written through (discussion #380), as (lens :bN …) does.
 
 **Inlets** 
 
@@ -3719,8 +3719,7 @@ A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} "c
 
 **Outlets** 
 
-0. the tree, expanded (melody strings become notes, [:use …] the fragments it names), whenever it changes
-1. its notes as a buffer (strokes of frequency over time), for the right inlet of a reader~
+0. the tree, expanded (melody strings become notes, [:use …] the fragments it names), whenever it changes; wired to the right inlet of a reader~, its notes as a buffer (strokes of frequency over time)
 
 **Messages and gestures**
 
