@@ -1392,7 +1392,7 @@
 ;; events [:in :b5 [:box …]] in the history of the work, and its code is (inside :b5 …).
 
 (comp/define! "patch"
-  {:doc "An embedded sub-patch: ⌘/Ctrl+↓ goes inside it (Esc comes back). Its inlet / outlet boxes (numbered left to right) are its ports. patch @name uses the line called name instead (its newest point, or the point it is pinned to), and makes it, empty, if the work has none; an embedded patch rewritten as patch @name takes its patch into that new line: double-click opens its tab."
+  {:doc "An embedded sub-patch: ⌘/Ctrl+↓ goes inside it (Esc comes back). Its inlet / outlet boxes (numbered left to right) are its ports, as in every box with @ (patch @, grove @, lab~ @): added, taken away and moved as boxes, the signal ports (inlet~, outlet~) first; a new patch @ has none, a grove @ an inlet and an outlet, a lab~ @ an inlet~, an inlet and an outlet~. patch @name uses the line called name instead (its newest point, or the point it is pinned to), and makes it, empty, if the work has none; an embedded patch rewritten as patch @name takes its patch into that new line: double-click opens its tab."
    :usage "patch [label] · patch @line"
    ;; its ports: the inlet / outlet boxes of what it holds, or of the line it uses (patch @name, #117)
    :io (fn [b] (comp/patch-io (or (eng/inner-patch b) empty-patch)))
@@ -1430,15 +1430,14 @@
    :line {:template lab-template :takes #{"faust~"} :holds :b1}})
 
 ;; grove @name: the sub-patch of musical data (#117, #650), lab~ @'s sibling. Its line begins with a tree between an
-;; inlet and its two outlets; a tree box rewritten so goes inside, with its history, as that tree.
+;; inlet and its one outlet; a tree box rewritten so goes inside, with its history, as that tree.
 (comp/define! "grove"
-  {:doc "A composition sub-patch with a line of its own, written grove @name (#117, #650): a piece of music worked on apart from the work, as lab~ @ is a piece of sound. Inside go trees, mt boxes, fn, quantize, judges and cameras (score, roll); its inlet and outlet boxes are its ports, and outside it shows only what is presented inside. A click on its @name enters it. A new one begins with a tree between an inlet and its two outlets; a tree box rewritten as grove @name goes inside it, with its tree and its history."
+  {:doc "A composition sub-patch with a line of its own, written grove @name (#117, #650): a piece of music worked on apart from the work, as lab~ @ is a piece of sound. Inside go trees, mt boxes, fn, quantize, judges and cameras (score, roll); its inlet and outlet boxes are its ports, and outside it shows only what is presented inside. A click on its @name enters it. A new one begins with a tree between an inlet and its one outlet (what comes out, checked: a tree that is not valid goes out all the same, with ⚠ and why; a reader~ wired from it plays it); more inlets and outlets are added inside, as boxes. A tree box rewritten as grove @name goes inside it, with its tree and its history."
    :usage "grove @name"
    :line {:template {:boxes {:b1 {:text "inlet" :x 40 :y 20}
                              :b2 {:text "tree" :x 40 :y 70}
-                             :b3 {:text "outlet" :x 40 :y 340}
-                             :b4 {:text "outlet" :x 260 :y 340}}
-                     :lines [[:b1 0 :b2 0] [:b2 0 :b3 0] [:b2 1 :b4 0]]}
+                             :b3 {:text "outlet" :x 40 :y 340}}
+                     :lines [[:b1 0 :b2 0] [:b2 0 :b3 0]]}
           :takes #{"tree"} :holds :b2}})
 
 

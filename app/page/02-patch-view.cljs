@@ -1117,7 +1117,7 @@
                     code-box? (= :code (display-of b))
                     ctl? (own-view? b)
                     action-box? (or ctl? (contains? action-classes kc))
-                    cls (str "box" (when (comp/subpatch? b) " sub") (when (line-ref? b) (str " ref" (when (:pin b) " pinned") (when (ref-warning b) " warn"))) (when (or music-box? code-box?) " mus") (when code-box? " code")
+                    cls (str "box" (when (comp/subpatch? b) " sub") (when (line-ref? b) (str " ref" (when (:pin b) " pinned") (when (ref-warning b id) " warn"))) (when (or music-box? code-box?) " mus") (when code-box? " code")
                              (when action-box? (str " act " (if ctl? "ctl" kc)))
                              (when (contains? chosen id) " sel") (when-let [g (ghost-of id)] (str " ghost" (when (:tail-of g) " faint") (when (= id (focused-ghost)) " focus"))) (when (= id (first hover-in)) " drop")
                              (when (and (:present b) (not @pres-mode)) " presented") (when (panel-layout b) " panel"))
@@ -1162,8 +1162,8 @@
                            (line-ref? b) (str "<text x=\"10\" y=\"16\">" (if (= t (shown-text t)) (marked-ref t) (esc (shown-text t))) "</text>"
                                               ;; the badge in its own place after the name, a rule between them
                                               "<line class=\"ref-sep\" x1=\"" (- w ref-badge-w) "\" y1=\"5\" x2=\"" (- w ref-badge-w) "\" y2=\"" (- box-h 5) "\"></line>"
-                                              "<text class=\"ref-badge\" x=\"" (- w (/ ref-badge-w 2)) "\" y=\"16\" text-anchor=\"middle\">" (esc (ref-badge b)) "</text>"
-                                              "<title>" (esc (or (ref-warning b)
+                                              "<text class=\"ref-badge\" x=\"" (- w (/ ref-badge-w 2)) "\" y=\"16\" text-anchor=\"middle\">" (esc (ref-badge b id)) "</text>"
+                                              "<title>" (esc (or (ref-warning b id)
                                                                  (let [r (resolve-ref b)]
                                                                    (str (when (not= t (shown-text t)) (str t "\n"))
                                                                         "the line " (line-name (:line r)) (if (:pinned r) ", pinned to a point of its history" ", at its newest point")

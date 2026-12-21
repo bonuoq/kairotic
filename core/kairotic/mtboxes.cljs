@@ -2,7 +2,7 @@
 ;; Kairotic · boxes for musical trees (Study 19)
 ;;   tree   a tree in EDN (kairotic.mt), seen as its continuum, its text in the code window: a bang sends it
 ;;   mt     operations on trees: mt transpose 7 · mt invert c4 · mt retrograde · mt augment 2 ·
-;;          mt rotate 1 · mt canon 2 7 · mt thin 0.5 · mt seq · mt par · mt events · mt pitches · mt duration · mt play
+;;          mt rotate 1 · mt canon 2 7 · mt thin 0.5 · mt concat · mt par · mt events · mt pitches · mt duration · mt play
 ;; A canvas or score that receives a tree shows it (kairotic.components/canvas-box).
 
 (ns kairotic.mtboxes
@@ -10,6 +10,7 @@
             [kairotic.components :as comp]
             [kairotic.code :as cbox]
             [kairotic.mt :as mt]
+            [kairotic.continuum :as ct]
             [kairotic.quantize :as qz]
             [kairotic.treecanvas :as tc]))
 
@@ -18,6 +19,10 @@
 
 ;; a canvas or score that shows a tree gives it as its buffer (a reader~ plays it): Study 23
 (reset! comp/tree-buffer mt/->strokes)
+;; an outlet checks the trees that pass through it (the ports of a grove @, #650)
+;; (only what is written as a tree: a piece, a voice, a section, a measure, a seq or a par; not a message like [:a 1])
+(reset! comp/tree-check (fn [v] (when (and (vector? v) (#{:piece :voice :section :measure :seq :par} (first v)))
+                                  (try (mt/errors v) (catch :default e [(.-message e)])))))
 
 (cbox/register-language! "edn"
   (fn [source]
@@ -65,13 +70,13 @@
                       (concat [(str "(tree! " id)] (map (fn [l] (str "  " l)) (str/split-lines (mt/pp t))) [")"])))})
 
 (comp/define! "tree"
-  {:doc "A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} \"c4/1 e4 g4/2\"]]), seen as its continuum (each voice on the staves of its lens; click a note, then the keys of a score, to edit it; click the paper for a cursor (on a grid: 1 2 4 8), where a…g writes a new note, + − change its length, and a bar number for the meter from there; every voice is barred alike, each measure whole; ⌘/Ctrl+wheel or a pinch anywhere on its paper zooms its time, a drag of the paper or ⇧+wheel moves it, ⌘0 shows it whole (yours alone, not in the work); (continuum! :bN :dissolve), discussion #217), its text in the code window ({ } in its header) — one box (discussion #92, #650); a `score` or a `roll` box wired from it shows it engraved or as a piano roll. It sends its tree, expanded, whenever it changes (and again on a bang); `tree manual` only on a bang. To compose it with the boxes around it, apart from the work, rewrite it as `grove @name`: the tree goes into that sub-patch with its history. Its second outlet is its notes as a buffer, for a reader~. On its inlet it takes edits [:edit [[:attrs path {…}] …]], which change it, and whole trees, shown as a ghost of it (its frame dashed) and written only when kept (✓ keep in its header, (keep! :bN); ✕ or (discard! :bN) forgets it), with what made them as their why; it takes [:take {…}] (from a follow box: where a performance played each note), kept only for you, or [:take {…} :work] in the tree. [:lens :closed] (or :open, :grand, :ottava, [:closed {…}]) chooses the lens its continuum and its MEI are written through (discussion #380), as (lens :bN …) does."
+  {:doc "A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} \"c4/1 e4 g4/2\"]]), seen as its continuum (each voice on the staves of its lens; click a note, then the keys of a score, to edit it; click the paper for a cursor (on a grid: 1 2 4 8), where a…g writes a new note, + − change its length, and a bar number for the meter from there; every voice is barred alike, each measure whole; ⌘/Ctrl+wheel or a pinch anywhere on its paper zooms its time, a drag of the paper or ⇧+wheel moves it, ⌘0 shows it whole (yours alone, not in the work); (continuum! :bN :dissolve), discussion #217), its text in the code window ({ } in its header) — one box (discussion #92, #650); a `score` or a `roll` box wired from it shows it engraved or as a piano roll. It sends its tree, expanded, whenever it changes (and again on a bang); `tree manual` only on a bang. To compose it with the boxes around it, apart from the work, rewrite it as `grove @name`: the tree goes into that sub-patch with its history. A reader~ wired from it plays it (its notes as a buffer). On its inlet it takes edits [:edit [[:attrs path {…}] …]], which change it, and whole trees, shown as a ghost of it (its frame dashed) and written only when kept (✓ keep in its header, (keep! :bN); ✕ or (discard! :bN) forgets it), with what made them as their why; it takes [:take {…}] (from a follow box: where a performance played each note), kept only for you, or [:take {…} :work] in the tree. [:lens :closed] (or :open, :grand, :ottava, [:closed {…}]) chooses the lens its continuum and its MEI are written through (discussion #380), as (lens :bN …) does."
    :usage "tree"
    ;; one view, its continuum (#650); its text opens in the code window from { }. Works that showed it as
    ;; a score, a roll, code or a canvas open it as its continuum
    :display :continuum :views [:continuum] :view-aliases {:score :continuum :roll :continuum :canvas :continuum :code :continuum}
    :language "edn" :model model
-   :io [1 2]
+   :io [1 1]
    :template "[:voice {:name \"motif\"}\n [:measure {:meter [4 4]} \"c4/1 d4/.5 e4 g4/1 e4\"]\n [:measure \"f4/.5 e4 d4 c4 d4/2\"]]"
    :receive (fn [m]
               (let [t (tree-of (:data m)) v (:value m)]
@@ -197,7 +202,7 @@
 
 (defn op-of [args] (some-> (first args) name))
 
-(def two-inlets #{"transpose" "invert" "augment" "rotate" "canon" "thin" "seq" "par"})
+(def two-inlets #{"transpose" "invert" "augment" "rotate" "canon" "thin" "concat" "par"})
 
 (defn num-arg [x d] (if (number? x) x d))
 
@@ -221,8 +226,9 @@
                              :speed (num-arg (after :speed) 1) :inversion (boolean (some #{:inversion} args))}
                             t))
                 (mt/canon (num-arg (or r a) 1) (num-arg b 0) t))
-      "seq" [:seq (mt/expand t) (if (mt/tree? r) (mt/expand r) [:seq])]
-      "par" [:par (mt/expand t) (if (mt/tree? r) (mt/expand r) [:seq])]
+      ;; the left tree followed by (or with) the right one: voice by voice, every measure whole (#650)
+      "concat" (if (mt/tree? r) (ct/combine :concat [t r]) (mt/expand t))
+      "par" (if (mt/tree? r) (ct/combine :par [t r]) (mt/expand t))
       "expand" (mt/expand t)
       "events" (mt/events t)
       "pitches" (mt/pitches t)
@@ -297,7 +303,7 @@
       :else {:state st})))
 
 (comp/define! "mt"
-  {:doc "Operations on musical trees: a tree on the left comes out transformed. transpose n (semitones, or an interval: M3, -P5, A4) · invert [pivot] · retrograde · augment f · rotate k · canon delay [interval], or with the words of a reader on a ring: canon d 2 k P5 speed 0.5 inversion (the comes d beats later, k away, at a speed — 0.5 twice as slow, −1 backwards —, upside down) · thin amount (keeps the notes on the strongest positions of each measure: a share, 0.5, or how many, 3) · seq / par (joins the left tree with the one on the right) · events · pitches · duration · play [loop] [speed s] (a bang plays the last tree: Hz and voice ids for synth~, parameters, marks, and on a fifth outlet what the wires of its notes and rests send, at their written time; at a speed, 0.5 twice as slow, −1 the tree backwards — msg :speed −1 —: the reader of a tree on its own clock, as a reader on a ring follows its head)."
+  {:doc "Operations on musical trees: a tree on the left comes out transformed. transpose n (semitones, or an interval: M3, -P5, A4) · invert [pivot] · retrograde · augment f · rotate k · canon delay [interval], or with the words of a reader on a ring: canon d 2 k P5 speed 0.5 inversion (the comes d beats later, k away, at a speed — 0.5 twice as slow, −1 backwards —, upside down) · thin amount (keeps the notes on the strongest positions of each measure: a share, 0.5, or how many, 3) · concat / par (joins the left tree with the one on the right: after it, or with it; voice by voice, every measure whole) · events · pitches · duration · play [loop] [speed s] (a bang plays the last tree: Hz and voice ids for synth~, parameters, marks, and on a fifth outlet what the wires of its notes and rests send, at their written time; at a speed, 0.5 twice as slow, −1 the tree backwards — msg :speed −1 —: the reader of a tree on its own clock, as a reader on a ring follows its head)."
    :usage "mt <operation> [arguments]"
    :io (fn [b] (let [op (op-of (:args b))]
                  (cond (= op "play") [1 5]

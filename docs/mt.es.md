@@ -172,9 +172,9 @@ Un compás que no cuadra es un aviso (⚠ en la REPL y en la caja), no un error,
 
 | caja | |
 |---|---|
-| `tree` | guarda un árbol, visto como su **continuum** (donde se edita), con su texto en la ventana de código ({ }): una caja (más abajo). Un bang lo envía; su segunda salida son sus notas como buffer, para un `reader~`. Leer EDN no evalúa nada, así que una caja tree es segura en una sala compartida |
+| `tree` | guarda un árbol, visto como su **continuum** (donde se edita), con su texto en la ventana de código ({ }): una caja (más abajo). Un bang lo envía; un `reader~` conectado a ella lo toca (sus notas como buffer). Leer EDN no evalúa nada, así que una caja tree es segura en una sala compartida |
 | `mt transpose 7` · `mt invert c4` · `mt retrograde` · `mt augment 2` · `mt rotate 1` · `mt canon 4 7` · `mt thin 0.5` | transformaciones (la entrada derecha cambia la cantidad) |
-| `mt seq` · `mt par` | une el árbol de la izquierda con el de la derecha, uno detrás de otro o a la vez |
+| `mt concat` · `mt par` | une el árbol de la izquierda con el de la derecha, uno detrás de otro o a la vez (voz por voz, cada compás completo) |
 | `mt events` · `mt pitches` · `mt duration` | el árbol como datos planos |
 | `mt canon d 2 k P5 speed 0.5 inversion` | el canon con las palabras de un reader sobre un ring: d pulsos después, a k (semitonos o un intervalo), el comes a una velocidad (0,5 el doble de lento, −1 al revés: un cangrejo), invertido |
 | `mt play [loop] [speed s]` | toca el último árbol al recibir un bang: Hz (0) e ids de voz (1) para `synth~`, parámetros `[nombre valor]` (2), dinámicas y textos (3); a una velocidad (`msg :speed -1`: el árbol al revés) |

@@ -214,19 +214,25 @@
 (defn ref-badge
   "What a `patch @name` box shows beside its name: ↻ following its line, ⌖ and the moment it is pinned to,
    ▸ and the moment a timeline holds it at while it plays, ⚠ when something is wrong."
-  [b]
+  [b & [id]]
   (let [r (resolve-ref b)]
     (cond (:error r) "⚠"
-          (or (ref-warning b)) "⚠"
+          (or (ref-warning b id)) "⚠"
           (:timeline r) (str "▸" (nodes-depth (line-nodes (:line r)) (:pos r)))
           (:pinned r) (str "⌖" (nodes-depth (line-nodes (:line r)) (:pos r)))
           :else "↻")))
 
 (defn ref-warning
-  "Why a `patch @name` box may not do what it seems, or nil."
-  [b]
-  (let [r (resolve-ref b) cls (frequencies (map (comp klass :text) (vals (:boxes (:patch r)))))]
+  "Why a `patch @name` box may not do what it seems, or nil. Given its id, also what comes out of it: a tree that is
+   not valid (mt/errors) at one of its outlets (#650)."
+  [b & [id]]
+  (let [r (resolve-ref b) cls (frequencies (map (comp klass :text) (vals (:boxes (:patch r)))))
+        bad-out (when (and id (:patch r))
+                  (first (keep-indexed (fn [k x] (when-let [e (seq (get-in @eng/rt [:states (keyword (str (name (fid id)) "." (name x))) :errors]))]
+                                                   (str "what comes out of its outlet " k " is not a valid tree (it goes out all the same): " (first e))))
+                                       (:outlets (comp/patch-ports (:patch r))))))]
     (cond (:error r) (:error r)
+          bad-out bad-out
           (and (cls "dac~") (not (cls "outlet~")))
           (str (line-name (:line r)) " has dac~ but no outlet~: nothing comes out here (its dac~ plays only when the line plays alone)")
           (and (cls "adc~") (not (cls "inlet~")))

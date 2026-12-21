@@ -304,6 +304,9 @@
             (= "ring~" (comp/klass (get-in p [:boxes a :text])))
             (when (#{"reader~" "writer~"} (comp/klass (get-in p [:boxes id :text])))
               [a (get-in @rt [:nodes a :ring])])
+            ;; an outlet (a port of a grove @, #650): the tree that last went through it
+            (and (= "outlet" (comp/klass (get-in p [:boxes a :text]))) (get-in @rt [:states a :tree]))
+            [a (tree-buffer a (get-in @rt [:states a :tree]))]
             (#{"canvas" "sample" "tree"} (comp/klass (get-in p [:boxes a :text])))
             ;; a tree box is its tree (discussion #92); a canvas, the tree it shows, else its buffer
             (let [k (comp/klass (get-in p [:boxes a :text]))

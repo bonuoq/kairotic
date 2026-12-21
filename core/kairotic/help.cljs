@@ -522,8 +522,7 @@
 
    "tree"
    {:inlets ["a bang: sends the tree again · [:edit …]: changes it · a tree: a ghost of it, sent on and heard, written when kept (✓ keep in its header, (keep! :bN))"]
-    :outlets ["the tree, expanded (melody strings become notes, [:use …] the fragments it names), whenever it changes"
-              "its notes as a buffer (strokes of frequency over time), for the right inlet of a reader~"]
+    :outlets ["the tree, expanded (melody strings become notes, [:use …] the fragments it names), whenever it changes; wired to the right inlet of a reader~, its notes as a buffer (strokes of frequency over time)"]
     :messages [["{ } in the header (or a double-click on its right) · (source :bN)" "its text, in the code window (Ctrl+Enter applies): only the nodes that changed go into the history"]
                ["(tree! :bN [:voice …])" "writes a tree into it, as edits of the nodes that change"]
                ["(tree-edit! :bN [:attrs [0 1 2] {…}])" "edits nodes by their path: [:set p x] [:attrs p {…}] [:insert p x] [:remove p]"]
@@ -553,13 +552,13 @@
 
    "mt"
    {:inlets ["a tree: it comes out transformed (for play: a tree to play, then bang, :stop)"
-             "for transpose, invert, augment, rotate, canon, thin: the amount · for seq, par: the tree to join"]
+             "for transpose, invert, augment, rotate, canon, thin: the amount · for concat, par: the tree to join"]
     :outlets ["the result (for play: the Hz of the notes sounding, a list)"]
     :messages [["mt transpose 7" "seven semitones up"] ["mt invert c4" "mirrored around c4"] ["mt retrograde" "backwards"]
                ["mt augment 2" "twice as long"] ["mt rotate 1" "the first element goes to the end"] ["mt canon 2 7" "against itself, 2 beats later, a fifth up"]
                ["mt canon d 2 k P5 speed 0.5" "the same with the words of a reader on a ring: d beats later, k away (semitones or an interval), the comes at a speed — 0.5 twice as slow (an augmentation canon), −1 backwards (a crab) —, and inversion upside down"]
                ["mt thin 0.5" "keeps half the notes of each measure, the ones on its strongest positions (metric weight)"]
-               ["mt seq · mt par" "the left tree followed by (or with) the right one"] ["mt events · mt pitches · mt duration" "the tree as data"]
+               ["mt concat · mt par" "the left tree followed by (or with) the right one, voice by voice, every measure whole"] ["mt events · mt pitches · mt duration" "the tree as data"]
                ["mt play [loop]" "plays it: Hz (0) and voice ids (1) for synth~, parameters (2), dynamics and texts (3), and what the wires of its notes and rests send (4), at their written time — the same patch of electronics a follow box drives live, in fixed time"]
                ["mt play speed 0.5 · msg :speed -1" "at a speed: twice as slow, or the tree backwards — the reader of a tree on its own clock (a reader moved by positions reads the tree box instead: what sounds where it is)"]]
     :example (lines "(box :b1 \"bang\" 40 20)" "(box :b2 \"tree\" 40 60)" "(code :b2 \"\\\"c4/1 d4/.5 e4 g4/1 e4 f4/.5 e4 d4/2\\\"\")"

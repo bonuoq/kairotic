@@ -334,33 +334,7 @@ window.addEventListener("DOMContentLoaded", async function () {
 
 (defn voices-in [t] (vec (filter (fn [n] (and (mt/node? n) (= :voice (mt/tag n)))) (mt/kids t))))
 (defn measures-of [v] (vec (filter #(= :measure (mt/tag %)) (mt/kids v))))
-(defn rest-measure "A measure as long as m, silent." [m]
-  (mt/make :measure (select-keys (mt/attrs m) [:meter :groups]) [(mt/make :rest {:dur (mt/duration m)} [])]))
-
-(defn combine
-  "The joint tree of trees ts. mt par sounds them together: the voices of each, one tree after another (a name already
-   taken gets the number of its tree). mt concat plays them one after the other: voice i of each, its measures after
-   those of the tree before; a tree without that voice is silent there. Either way every voice is barred alike, each
-   measure whole (kairotic.continuum/even-bars)."
-  [mode ts]
-  (let [ts (mapv ct/even-bars ts) a0 (mt/attrs (first ts))]
-    (ct/even-bars
-     (mt/with-meters
-      (case mode
-        :par (into [:piece a0]
-                   (second (reduce (fn [[seen out] [j v]]
-                                     (let [nm (:name (mt/attrs v)) nm' (if (and nm (seen nm)) (str nm " " (inc j)) nm)]
-                                       [(conj seen nm') (conj out (if (= nm nm') v (mt/with-attrs v (assoc (mt/attrs v) :name nm'))))]))
-                                   [#{} []]
-                                   (for [[j t] (map-indexed vector ts) v (voices-in t)] [j v]))))
-        :concat (let [n (reduce max 0 (map (comp count voices-in) ts))]
-                  (into [:piece a0]
-                        (for [i (range n)]
-                          (into [:voice (mt/attrs (some #(get (voices-in %) i) ts))]
-                                (mapcat (fn [t] (if-let [v (get (voices-in t) i)]
-                                                  (measures-of v)
-                                                  (map rest-measure (measures-of (first (voices-in t))))))
-                                        ts))))))))))
+;; combining is kairotic.continuum/combine, as mt par and mt concat do it in the app
 
 (defn misaligned
   "Where the voices of t keep their measures but not how long they last (a source augmented under mt par): texts like
@@ -382,7 +356,7 @@ window.addEventListener("DOMContentLoaded", async function () {
   (try
     (let [ins (vec (keep-indexed (fn [i s] (when (:use s) (reduce (fn [t stp] ((step-fn stp) t)) (tagged (src-tree st i) i) (:chain s))))
                                  (:srcs st)))
-          t (if (seq ins) (combine (:combine st) ins) [:piece])
+          t (if (seq ins) (ct/combine (:combine st) ins) [:piece])
           clean (untagged t)]
       {:tree t :clean clean :errors (mt/errors clean) :warnings (mt/warnings clean) :misaligned (misaligned clean)})
     (catch :default e

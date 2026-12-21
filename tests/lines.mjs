@@ -259,23 +259,41 @@ export async function lines(page, check) {
   await cljs(page, "(connect :b2 0 :b3 0)");
   check("a tree takes no @name any more: grove @ is its sub-patch (#650)", (await cljs(page, '[(comp/at-ref "tree @x") (comp/at-ref "grove @x") (str/starts-with? (auto-ref-text "grove") "grove @grove")]')) === '[nil "x" true]');
   await cljs(page, '(text! :b2 "grove @motif")');
-  check("a tree rewritten as grove @name goes into a line of its own, between an inlet and its two outlets",
-    (await cljs(page, '(let [lid (line-by-name "motif")] (sort (map :text (vals (:boxes (line-patch-at lid (nodes-front (line-nodes lid))))))))')) === '("inlet" "outlet" "outlet" "tree")');
+  check("a tree rewritten as grove @name goes into a line of its own, between an inlet and its one outlet",
+    (await cljs(page, '(let [lid (line-by-name "motif")] (sort (map :text (vals (:boxes (line-patch-at lid (nodes-front (line-nodes lid))))))))')) === '("inlet" "outlet" "tree")');
   check("... with the tree the box had", (await cljs(page, '(let [lid (line-by-name "motif")] (mtb/tree-of (get-in (line-patch-at lid (nodes-front (line-nodes lid))) [:boxes :b2 :data])))')) === tree0);
   check("... and its history", (await cljs(page, '(count (mapcat :events (vals (line-nodes (line-by-name "motif")))))')) === "3",
     await cljs(page, '(mapcat :events (vals (line-nodes (line-by-name "motif"))))'));
   check("... the box keeps its ports and its wires, and no data of its own",
-    (await cljs(page, "(let [b (get-in (current) [:boxes :b2])] [(io b) (line-ref? b) (contains? b :data) (some #{[:b2 0 :b3 0]} (:lines (current)))])")) === "[[1 2] true false [:b2 0 :b3 0]]");
+    (await cljs(page, "(let [b (get-in (current) [:boxes :b2])] [(io b) (line-ref? b) (contains? b :data) (some #{[:b2 0 :b3 0]} (:lines (current)))])")) === "[[1 1] true false [:b2 0 :b3 0]]");
   check("... it is no longer a tree box, but a line used as a sub-patch", (await cljs(page, '[(tree-box? (get-in (current) [:boxes :b2])) (tree-box? {:text "tree"})]')) === "[false true]");
   await settle();
   for (const c of ['(box :b5 "bang" 40 60)', '(box :b6 "number" 40 260)', "(connect :b5 0 :b2 0)", "(connect :b3 0 :b6 0)"]) await cljs(page, c);
   await settle();
   check("... and the tree comes out of it", (await send(":b5", ":b6")) === "3", await cljs(page, "(last-shown :b6)"));
+  check("... checked as it goes out: a valid tree, no ⚠", (await cljs(page, "[(ref-warning (get-in (current) [:boxes :b2]) :b2) (ref-badge (get-in (current) [:boxes :b2]) :b2)]")) === '[nil "↻"]');
+  // a reader~ wired from a grove @ reads the tree that came out of it (its notes as a buffer)
+  await cljs(page, '(box :b9 "reader~" 240 300)'); await cljs(page, "(connect :b2 0 :b9 1)");
+  check("a reader~ wired from a grove @ plays the tree that comes out of it",
+    (await cljs(page, "(count (:strokes (second (eng/buffer-of (eng/patch) (fid :b9)))))")) === "3");
+  await cljs(page, "(delete :b9)");
+  check("a tree box has one outlet; a wire from its old second one comes from the first when a work loads",
+    (await cljs(page, '[(io {:text "tree"}) (:lines (sane-patch {:boxes {:b1 {:text "tree"} :b2 {:text "reader~"} :b3 {:text "mt play"}} :lines [[:b1 1 :b2 1] [:b3 1 :b2 0]]}))]')) === "[[1 1] [[:b1 0 :b2 1] [:b3 1 :b2 0]]]");
+  // a tree that is not valid goes out all the same, with ⚠ and why, on the outlet and on the box outside
+  check("an outlet lets a tree that is not valid go out all the same, with ⚠ and why",
+    (await cljs(page, '(let [r ((:receive (comp/lookup "outlet")) {:value [:voice [:blah]]})] [(:out r) (boolean (seq (:errors (:state r)))) (str/starts-with? (:show r) "⚠")])')) === "[[[0 [:voice [:blah]]]] true true]");
+  check("... and the box outside says so (⚠, and why)",
+    (await cljs(page, `(let [fo (keyword (str (name (fid :b2)) ".b3")) old (get-in @eng/rt [:states fo])]
+                         (swap! eng/rt assoc-in [:states fo] {:tree [:voice [:blah]] :errors ["unknown tag :blah at [0]"]})
+                         (let [r [(ref-badge (get-in (current) [:boxes :b2]) :b2) (boolean (re-find #"not a valid tree" (str (ref-warning (get-in (current) [:boxes :b2]) :b2))))]]
+                           (swap! eng/rt assoc-in [:states fo] old)
+                           r))`)) === '["⚠" true]');
+  await send(":b5", ":b6");
   check("outside, it shows only what is presented inside (nothing yet)", (await cljs(page, "(panel-layout (get-in (current) [:boxes :b2]))")) === "nil");
   const nLines = await cljs(page, "(count (known-lines))");
   await cljs(page, '(box :b4 "grove @motif" 240 100)');
   check("a second grove @name of the same name uses that line", (await cljs(page, "(count (known-lines))")) === nLines &&
-    (await cljs(page, "(io (get-in (current) [:boxes :b4]))")) === "[1 2]");
+    (await cljs(page, "(io (get-in (current) [:boxes :b4]))")) === "[1 1]");
   await cljs(page, "(swap! ui assoc :last-box-click nil)");
   await page.click('#scene .box[data-box="b2"] tspan.ref', { force: true });
   check("a click on the @name of a grove @name enters its line", (await until(page, "(go-line)", '"motif"')) === '"motif"');
