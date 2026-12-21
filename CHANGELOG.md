@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **A note written in a continuum is named as the key asks (#88, #650).** It used to be always a sharp; now it is
+  spelled by the key the tree or its voice says, or the one its notes suggest bar by bar, and the line around it
+  (`kairotic.spell`, as quantize names a drawing): in F a b♭, in D an f♯, a chromatic line rises in sharps and falls in
+  flats. The names already written stay.
 - **Changed: one rule for the ports of a box with @, and a grove @ with one outlet (#650).** In `patch @`, `grove @` and
   `lab~ @` the ports are the inlet and outlet boxes inside, left to right, the signal ones first; they are added and
   taken away as boxes. A new `grove @` begins with a tree between an inlet and one outlet (the second, its notes as a

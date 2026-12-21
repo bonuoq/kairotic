@@ -115,6 +115,14 @@
         (t/eq "the cursor's grid: a beat snapped to its points" [(ct/snap 1.3 1) (ct/snap 1.3 0.5) (ct/snap 1.3 0.25)] [1 1.5 1.25])
         (t/eq "... and drawn where the note will begin: inside a note, there; near a start, that start"
               [(ct/write-beat [:voice "c4/2 d4"] 0 1) (ct/write-beat [:voice "c4/2 d4"] 0 2)] [1 2]))
+      ;; a note written is named as the key asks (#88): in F a b♭, in D an f♯; the names already written stay
+      (let [nm (fn [t vi b m] (some (fn [n] (when (= "wk" (:id (mt/attrs n))) (:pitch (mt/attrs n)))) (tree-seq mt/node? mt/kids (:voice (ct/write-note t vi b m "wk")))))]
+        (t/eq "a note written in F is a b♭, in D an f♯"
+              [(nm [:piece {:key "f"} [:voice [:measure {:meter [4 4]} "f4/1 g4 a4"]]] 0 3 70)
+               (nm [:piece {:key "d"} [:voice [:measure {:meter [4 4]} "d4/1 e4 a4"]]] 0 3 66)]
+              ["bb4" "f#4"])
+        (t/eq "... and the names already there stay" (mt/pitches (:voice (ct/write-note [:piece {:key "f"} [:voice [:measure {:meter [4 4]} "f4/1 a#4 c5"]]] 0 3 70 "wk")))
+              ["f4" "a#4" "c5" "bb4"]))
       (t/is "a voice with tuplets is not written into" (nil? (ct/write-note [:voice [:tuplet {:num 3 :numbase 2} "c4/.5 d4 e4"]] 0 0 60 "w3")))
       (let [ch [:par [:voice [:measure {:meter [4 4]} "g4/1 a4 b4 c5"]] [:voice [:measure "c3/4"]]]
             p (ct/point ch 600 400 (+ 92 (* 0.5 (- 586 92))) 300)]

@@ -603,19 +603,31 @@
     (let [ls (untie ls) [i how] (write-place ls b)]
       (if (= how :inside) b (reduce + 0 (map dur-of (take i ls)))))))
 
+(defn spelled-in
+  "An edit of a voice ({:path :voice}, as rewrite-voice gives it) with the notes it writes as numbers named in tree:
+   by the key where the tree or the voice says it, else the key its notes suggest bar by bar, and the line around
+   each note (mt/spell, kairotic.spell: in F, b♭; a chromatic line rises in sharps and falls in flats). The names
+   already written stay."
+  [tree r]
+  (when r
+    (let [t (mt/spell (mt/apply-op tree [:set (:path r) (:voice r)]))]
+      (assoc r :voice (mt/node-at t (:path r))))))
+
 (defn write-note
   "Voice vi with a note written at beat b (the written beat, from 0; on the cursor's grid), as rewrite-voice gives it.
    Where a note or rest begins, a rest is filled (the note takes its length), before a note the new one goes in, as
    long as the note before it (1 beat at the start), and the ones after come later; inside a note or a rest, it keeps
    what comes before b and the new note takes the rest of it (nothing moves); after the last, it is added. midi is its
-   pitch; the note gets id."
+   pitch, named as the key and the notes around it ask (spelled-in: f# or gb, #88); the note gets id."
   [tree vi b midi id]
-  (rewrite-voice tree vi
+  (spelled-in tree
+   (rewrite-voice tree vi
                  (fn [ls]
                    (let [[at how] (write-place ls b)
                          starts (vec (reductions + 0 (map dur-of ls)))
                          prev (last (filter #(= :note (mt/tag %)) (take at ls)))
-                         note (fn [d] (mt/make :note {:pitch (mt/pitch-name (js/Math.round midi)) :dur d :id id} []))
+                         ;; (a number: spelled-in names it after)
+                         note (fn [d] (mt/make :note {:pitch (js/Math.round midi) :dur d :id id} []))
                          n (get ls at)]
                      (case how
                        :inside (let [k (- b (nth starts at)) a (mt/attrs n)]
@@ -625,7 +637,7 @@
                        :at (if (= :rest (mt/tag n))
                              (assoc ls at (note (dur-of n)))
                              (vec (concat (take at ls) [(note (if prev (dur-of prev) 1))] (drop at ls))))
-                       (conj ls (note (if prev (dur-of prev) 1))))))))
+                       (conj ls (note (if prev (dur-of prev) 1)))))))))
 
 (defn change-note
   "Voice vi with the note called id changed by f (its attributes → others: a new :dur, a new pitch), as rewrite-voice
