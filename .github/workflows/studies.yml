@@ -23,7 +23,9 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.56.0-noble
     steps:
       - uses: actions/checkout@v4
-      - run: npm install --no-save playwright@1.56.0
+      - run: npm install --no-save playwright@1.56.0 squint-cljs@0.16.220
+      # Study 89's engine is Clojure compiled by Squint: the .mjs kept in the repository must be what its .cljc compile to
+      - run: node studies/89-elaboration/tools/compile.mjs --check
       - name: Serve the repository and run the studies' tests
         run: |
           npx --yes http-server@14 . -p 8000 -s &

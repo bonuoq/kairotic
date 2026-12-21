@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **Study 89 · elaboration: one model for problems of composition, and a chorale's cadences (#731, #353).** A problem
+  is a ladder of steps; each step chooses, place by place, among candidates that named rules judge (hard ones refuse,
+  soft ones cost), and keeps every reason; what an earlier step chose reaches a later one as given and cannot be
+  changed by it. The engine is Clojure (`.cljc`), compiled to JavaScript by Squint (`tools/compile.mjs`, the output
+  kept and checked in CI). Its first step for a chorale under a given soprano decides each cadence whole: key, type,
+  the bass's last three quarters and what the V carries (a 7th, a 4–3, a 6/4), the soft rules counted in Bach. On the
+  held-out chorales Bach's cadence is the engine's first in 13 % of 439 phrases and among its first three in 30 %
+  (uniform: 0.7 %). The page draws the alternatives as ghosts in a continuum, lights the rules that judged one in the
+  code, and redoes the ranking while a weight is dragged.
+
 - **⌥ on a note of a continuum shows its other names (#88, #650).** ⌥+Enter on the selected note, or ⌥+click on it,
   draws its other spellings as ghosts beside it, each where it sits on the staff with its accidental (b♭4: a♯4,
   c𝄫5); ← → choose, Enter or a click writes the one chosen as one event, Esc closes. `#` still cycles them blind.
