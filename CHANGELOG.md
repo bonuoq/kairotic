@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Tuplets drawn in the continuum, and a cell with notes can be divided (#650).** Each written tuplet has its
+  bracket and number over the staff. A cell that holds notes is divided too: each note moves to the slot nearest where
+  it began, with its pitch and name, and the new note takes its own slot; a note that crosses the cell's edge still
+  refuses the division.
 - **A number divides the cell of a continuum's grid at the cursor; tuplets written there (#650).** 2 4 8 divide it in
   halves, quarters, eighths (no longer the grid of the whole piece), 3 5 6 7 in a tuplet (3 in the time of 2, 5 in 4);
   the cell is drawn with its number, and a click in it keeps its slots. A letter there writes the note in its slot: where

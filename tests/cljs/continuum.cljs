@@ -161,7 +161,12 @@
         (t/eq "... where a beat falls in it" (ct/tuplet-at t3 0 (+ 1 (/ 1 3))) {:start 1 :len 1 :n 3 :slot (/ 1 3)})
         (t/eq "4 in a beat: no tuplet, four sixteenths" (mapv (juxt mt/tag (comp :dur mt/attrs)) (take 5 (mt/kids (first (mt/kids (let [t4 [:voice [:measure {:meter [4 4]} "c4/1 r/2 d4/1"]]] (mt/apply-op t4 (let [r (ct/divide-write t4 0 1 1 4 0 64 "w3")] [:set (:path r) (:voice r)]))))))))
               [[:note 1] [:note 0.25] [:rest 0.25] [:rest 0.25] [:rest 0.25]])
-        (t/is "a cell with a note in it is not divided" (nil? (ct/divide-write t 0 0 1 3 0 64 "w4"))))
+        (t/eq "a cell with a note in it: the note keeps its slot, the new one takes another"
+              (let [tp (first (mt/kids (first (mt/kids (tr (ct/divide-write t 0 0 1 3 2 64 "w4"))))))] (mapv mt/tag (mt/kids tp)))
+              [:note :rest :note])
+        (t/eq "a written tuplet: where it is, drawn with its number" [(ct/written-tuplets t3 0) (count (re-seq #"class=\"ct-tuplet\" data-n=\"3\"" (ct/svg t3 400 200)))]
+              [[{:start 1 :len 1 :n 3}] 1])
+        (t/is "... a note across the cell's edge refuses it" (nil? (ct/divide-write [:voice [:measure {:meter [4 4]} "c4/2 r/2"]] 0 1 1 3 0 64 "w5"))))
       ;; ⌥ on a note: its other names as ghosts beside it, the one in focus marked (#88)
       (let [t [:voice [:measure {:meter [4 4]} [:note {:pitch "bb4" :dur 4 :id "n1"}]]]
             s (ct/svg t 600 200 {:alts {:id "n1" :names ["a#4" "cbb5"] :focus 1}})]
