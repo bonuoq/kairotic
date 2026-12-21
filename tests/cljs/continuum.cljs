@@ -138,6 +138,16 @@
         (t/eq "⇧⌥: the stretch named again by its key, the names before forgotten"
               (mt/pitches (ct/respell-around [:piece {:key "f"} [:voice [:measure {:meter [4 4]} "f4/1 a#4 c5 a#4"]]] 0))
               ["f4" "bb4" "c5" "bb4"]))
+      ;; the grid of a measure, level by level (#650): from its meter, seen as the zoom makes room for it
+      (t/eq "a measure's divisions come from its meter" (mapv ct/division [[4 4] [3 4] [6 8] [3 8] [2 2]]) [[4 2 2 2] [3 2 2 2] [2 3 2 2] [3 2 2] [2 2 2 2]])
+      (let [lv (ct/grid-levels [:voice [:measure {:meter [4 4]} "c4/4"] [:measure {:meter [6 8]} "d4/3"]])]
+        (t/eq "the grid of each measure: where it starts, how long, its divisions" (mapv (juxt :start :len :division) lv) [[0 4 [4 2 2 2]] [4 3 [2 3 2 2]]])
+        (t/eq "... the cells of each level" [(ct/level-step (first lv) 1) (ct/level-step (first lv) 2) (ct/level-step (second lv) 1) (ct/level-step (second lv) 2)] [1 0.5 1.5 0.5])
+        (t/eq "the cursor moves on the finest level seen well: a beat when narrow, its quarters when wide"
+              [(ct/seen-step lv 1 20) (ct/seen-step lv 1 130) (ct/seen-step lv 5 60)] [1 0.25 0.5]))
+      (let [t [:voice [:measure {:meter [4 4]} "c4/1 d4 e4 f4"] [:measure "g4/4"]]]
+        (t/is "the finer levels drawn only when zoomed close"
+              (< (count (re-seq #"ct-sub" (ct/svg t 300 200))) (count (re-seq #"ct-sub" (ct/svg t 300 200 {:view [0 0.25]}))))))
       ;; ⌥ on a note: its other names as ghosts beside it, the one in focus marked (#88)
       (let [t [:voice [:measure {:meter [4 4]} [:note {:pitch "bb4" :dur 4 :id "n1"}]]]
             s (ct/svg t 600 200 {:alts {:id "n1" :names ["a#4" "cbb5"] :focus 1}})]

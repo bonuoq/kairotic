@@ -94,6 +94,7 @@ svg.ct { display: block; touch-action: none; user-select: none; }
 .ct-cents { font: 9px var(--f-code); fill: var(--ink-soft); }
 .ct-barno[data-bar] { cursor: pointer; }
 .ct-grid { stroke: var(--accent); stroke-width: 1; stroke-opacity: 0.45; }
+.ct-sub { stroke: var(--ink); stroke-width: 1; }
 .ct-cursor { stroke: var(--accent); stroke-width: 1.5; stroke-opacity: 0.7; }
 </style>
 <header>
@@ -113,7 +114,7 @@ svg.ct { display: block; touch-action: none; user-select: none; }
   out all the same, with ⚠ and why). A camera can look at any source or at what comes out; a note selected in one is
   marked in the others, and ✓ bakes what comes out into a tree. Click a box of the patch to go to the part of the
   page it is. A <b>continuum</b> is one more camera: the tree on the staves of its lens, where a click on the paper puts
-  a cursor on a grid (1 2 4 8: a beat, its halves, quarters, eighths), a…g writes a note (+ − its length, ↑ ↓ its
+  a cursor on a grid (the finest level of each measure's grid the zoom shows, its levels drawn as they come into sight; or 1 2 4 8: a beat, its halves, quarters, eighths), a…g writes a note (+ − its length, ↑ ↓ its
   pitch, Esc away), a click on a bar number changes the meter from there on; every voice is barred again alike, each
   measure whole. Ctrl/⌘+wheel zooms its time, a drag or ⇧+wheel moves it and Ctrl/⌘+0 shows it whole.</p>
 </header>
@@ -619,7 +620,7 @@ window.addEventListener("DOMContentLoaded", async function () {
 
 (defn cam-of [id] (first (filter #(= id (:id %)) (:cams @state))))
 
-(defonce grid (atom 1))   ; the grid the cursor moves on, in beats
+(defonce grid (atom nil))   ; the grid the cursor moves on, in beats, when chosen with 1 2 4 8 (else the finest seen)
 
 (defn place-cursor!
   "A cursor where camera id's continuum was clicked (x y in its drawing). Only on a source (it becomes the one edited):
@@ -631,7 +632,9 @@ window.addEventListener("DOMContentLoaded", async function () {
    (do (when (some? (:at c)) (edit! (:at c)))
     (let [ft (framed (:tree @state) c) h (ct-height ft (:lens c))
           p (try (ct/point ft CW h x y {:lens (:lens c) :view (:view c)}) (catch :default _ nil))]
-      (let [g (or (:grid (:ccur @state)) @grid 1) sb (when p (ct/snap (:beat p) g))]
+      ;; on the grid chosen (1 2 4 8), else on the finest level of the measure's grid the zoom shows (#650)
+      (let [g (or @grid (when p (ct/seen-step (ct/grid-levels ft) (:beat p) (ct/beat-px ft CW h {:lens (:lens c) :view (:view c)}))) 1)
+            sb (when p (ct/snap (:beat p) g))]
         (swap! state assoc :preview nil
                :ccur (when p (assoc p :cam id :grid g :beat (or (ct/write-beat ft (:voice p) sb) sb))))))))))
 

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **A continuum shows each measure's grid level by level (#650).** The grid comes from the meter (4/4: beats, their
+  halves, quarters…; 6/8: two dotted beats, their thirds…), as an `:rtm` divides its length, and the zoom brings its finer
+  levels into sight, fainter level by level. With no grid chosen (1 2 4 8), the cursor moves on the finest level seen
+  well. First step of the grid as a rhythm tree: dividing a cell (tuplets) comes next.
 - **A continuum's key, and its notes named by it (#88, #650).** A click on the clef and key signature opens a field
   for the tree's key (F, dm, Eb; empty: none); the field of a bar number takes a meter and/or a key from that bar on
   (3/4, Bb, 6/8 dm). The notes keep their names; ⇧⌥+click on one (or ⇧⌥+Enter on the selected one) names every note of

@@ -167,9 +167,12 @@ try {
      [ct().querySelectorAll(".prelude-slot").length, ct().querySelectorAll(".prelude-slot g").length, ct().querySelectorAll(".prelude-slot g .clef").length].join(" "));
   // zoom and pan: Ctrl+wheel zooms its time, a drag moves it, Ctrl+0 whole again; nothing of it in the work
   const [zx, zy] = pt(ct(), x1, y1);
+  const lv0 = Math.max(0, ...[...ct().querySelectorAll(".ct-sub")].map((l) => Number(l.dataset.level)));
   ct().dispatchEvent(new w.WheelEvent("wheel", { bubbles: true, cancelable: true, clientX: zx, clientY: zy, deltaY: -300, ctrlKey: true }));
   const zv = P.view(cid);
   is("Ctrl+wheel over the continuum zooms its time, in a window, not in the work", zv.startsWith("[") && !!ct().querySelector(".ct-window") && P.tree() === tree1, zv);
+  const lv1 = Math.max(0, ...[...ct().querySelectorAll(".ct-sub")].map((l) => Number(l.dataset.level)));
+  is("… and finer levels of each measure's grid come into sight (#650)", lv1 > lv0, lv0 + " → " + lv1);
   press(x1, y1); w.dispatchEvent(new w.PointerEvent("pointermove", { bubbles: true, clientX: zx - 40, clientY: zy, pointerId: 1 }));
   const mid = P.view(cid);
   w.dispatchEvent(new w.PointerEvent("pointermove", { bubbles: true, clientX: zx - 80, clientY: zy, pointerId: 1 }));

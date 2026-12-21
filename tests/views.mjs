@@ -375,6 +375,8 @@ export async function views(page, check) {
   const sc = await page.evaluate(() => { const s = document.getElementById("scene"); const m = s.getScreenCTM(); return [m.a, m.e, m.f]; });
   // the first staff, a little after the start of its second beat, beside its note (x0 92, x1 w - 14; the first lane is the top half)
   const wx = bx + 92 + (bw - 14 - 92) * 0.25 + 20, wy = by + 20 + (bh - 20) * 0.25;
+  // (on a grid of beats, as the key 1 sets it: the grid the zoom shows is checked further down)
+  await cljs(page, "(swap! ui assoc :cgrid 1)");
   await page.mouse.click(sc[1] + wx * sc[0], sc[2] + wy * sc[0]);
   const cur = await until(page, "(pr-str (select-keys (:ccur @ui) [:box :staff]))", (g) => g.includes(cb));
   check("a click on the paper of a continuum puts a cursor there, on that staff", cur.includes(cb) && cur.includes(":staff 0"), cur);
@@ -390,6 +392,14 @@ export async function views(page, check) {
   await page.keyboard.press("-");
   const ms2 = await cljs(page, `(mapv mt/duration (filter #(= :measure (mt/tag %)) (mt/kids (get-in (tree-data ${cb}) [1]))))`);
   check("... − makes it shorter, as one event, the measures still whole", ms2 === "[4 4]", ms2);
+  // with no grid chosen, the cursor moves on the finest level of the measure's grid the zoom shows (#650)
+  await cljs(page, "(swap! ui assoc :cgrid nil)");
+  await page.mouse.click(sc[1] + wx * sc[0], sc[2] + wy * sc[0]);
+  const seen = await cljs(page, `(let [b (get-in (current) [:boxes ${cb}]) [w h] (box-dims ${cb} b) t (continuum-tree ${cb} b) bt (:beat (:ccur @ui))]
+                                    [(:grid (:ccur @ui)) (ct/seen-step (ct/grid-levels t) bt (ct/beat-px t w (- h hdr) {:lens (:lens b) :view (get (:ctview @ui) ${cb})}))])`);
+  const [sg, se] = seen.replace(/[\[\]]/g, "").split(" ").map(Number);
+  check("with no grid chosen, the cursor moves on the finest level of the grid seen", sg > 0 && sg === se, seen);
+  await cljs(page, "(swap! ui assoc :cgrid 1)");
   // the grid the cursor moves on: 2 its halves
   await page.keyboard.press("2");
   check("2: the cursor moves on half beats, its grid drawn", (await cljs(page, "(:grid (:ccur @ui))")) === "0.5" &&
