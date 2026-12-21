@@ -7,6 +7,15 @@
   **Open as a work** (`(lesson-own!)`) makes a new work with the lesson's steps as its history and its lines, and
   **Add to my work** (`(lesson-add!)`) goes back to the work open before and adds the lesson to it as a line
   (`timeline-help`…), with its history and its lines; `class @name` boxes follow the names it takes there.
+- **A continuum's key, and its notes named by it (#88, #650).** A click on the clef and key signature opens a field
+  for the tree's key (F, dm, Eb; empty: none); the field of a bar number takes a meter and/or a key from that bar on
+  (3/4, Bb, 6/8 dm). The notes keep their names; ⇧⌥+click on one (or ⇧⌥+Enter on the selected one) names every note of
+  its stretch in one key again, as that key and the notes around it ask, as one event. ↑ ↓ and a…g on a selected note
+  name it the same way (in F, a4 ↑ is b♭4), as the cursor already did. A key that changes at a later bar is used to
+  name the notes, but the continuum still draws only the key at the start.
+- **⌥ on a note of a continuum shows its other names (#88, #650).** ⌥+Enter on the selected note, or ⌥+click on it,
+  draws its other spellings as ghosts beside it, each where it sits on the staff with its accidental (b♭4: a♯4,
+  c𝄫5); ← → choose, Enter or a click writes the one chosen as one event, Esc closes. `#` still cycles them blind.
 - **A note written in a continuum is named as the key asks (#88, #650).** It used to be always a sharp; now it is
   spelled by the key the tree or its voice says, or the one its notes suggest bar by bar, and the line around it
   (`kairotic.spell`, as quantize names a drawing): in F a b♭, in D an f♯, a chromatic line rises in sharps and falls in

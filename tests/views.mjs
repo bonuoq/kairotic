@@ -72,6 +72,54 @@ export async function views(page, check) {
     await cljs(page, '(tree-key! "ArrowUp" false)');
     const fl = await until(page, `(vec (mt/pitches (tree-data ${tb})))`, (g) => /bb4|a#4/.test(g));
     check("a rest made a note is named as the key asks: in F, b♭", fl === '["f4" "a4" "bb4" "c5"]', fl);
+    // ⌥ on a note: its other names as ghosts beside it, chosen with the keys or a click (#88)
+    await until(page, `(count (filter :src (get @ct-pieces ${tb})))`, (g) => Number(g) === 4, 15000);
+    await cljs(page, `(select-tree-note! ${tb} (nth (filter :src (get @ct-pieces ${tb})) 2) ${tb})`);
+    await cljs(page, "(open-note-names!)");
+    check("⌥ on b♭4 offers its other names, fewest accidentals first", (await cljs(page, "(:names (:calts @ui))")) === '["a#4" "cbb5"]', await cljs(page, "(pr-str (:calts @ui))"));
+    const ghosts = await until(page, `(.-length (.querySelectorAll js/document "#canvas .ct-alt"))`, (g) => g === "2", 10000);
+    check("... drawn as ghosts beside the note, the first in focus", ghosts === "2" && (await cljs(page, `(.-length (.querySelectorAll js/document "#canvas .ct-alt.ct-alt-focus[data-alt='0']"))`)) === "1", ghosts);
+    await cljs(page, '(note-names-key! "ArrowRight")');
+    check("→ moves the focus to the next name", (await cljs(page, "(:focus (:calts @ui))")) === "1");
+    const before2 = Number(await cljs(page, events));
+    await cljs(page, '(note-names-key! "Enter")');
+    const cb = await until(page, `(vec (mt/pitches (tree-data ${tb})))`, (g) => /cbb5/.test(g));
+    check("Enter writes the name in focus, as one event", cb === '["f4" "a4" "cbb5" "c5"]' && Number(await cljs(page, events)) === before2 + 1, cb);
+    check("... and the ghosts go", (await cljs(page, "(:calts @ui)")) === "nil");
+    await cljs(page, "(open-note-names!)");
+    const g0 = await until(page, `(some? (.querySelector js/document "#canvas .ct-alt[data-alt='0']"))`, (g) => g === "true", 10000);
+    if (g0 === "true") {
+      const [gx, gy] = await page.evaluate(() => { const el = document.querySelector("#canvas .ct-alt[data-alt='0'] ellipse"); el.scrollIntoView({ block: "center", inline: "center" }); const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      const hit = await page.evaluate(([x, y]) => { const el = document.elementFromPoint(x, y); return el ? el.tagName + "." + el.getAttribute("class") + " in " + (el.closest("g") || {}).className?.baseVal : "none"; }, [gx, gy]);
+      await page.mouse.click(gx, gy);
+      const ck = await until(page, `(nth (vec (mt/pitches (tree-data ${tb}))) 2)`, (g) => g !== '"cbb5"');
+      check("a click on a ghost writes that name", ck === '"a#4"', ck + " " + hit);
+    } else check("the ghosts are drawn again", false);
+    // ⇧⌥: the stretch in one key named again by it (#88)
+    await cljs(page, `(select-tree-note! ${tb} (nth (filter :src (get @ct-pieces ${tb})) 2) ${tb})`);
+    await cljs(page, "(respell-stretch!)");
+    const rs = await until(page, `(vec (mt/pitches (tree-data ${tb})))`, (g) => !/a#4/.test(g));
+    check("⇧⌥ names the stretch again by its key: in F, b♭", rs === '["f4" "a4" "bb4" "c5"]', rs);
+    // ↑ on a note: named as the key asks
+    await until(page, `(count (filter :src (get @ct-pieces ${tb})))`, (g) => Number(g) === 4, 15000);
+    await cljs(page, `(select-tree-note! ${tb} (nth (filter :src (get @ct-pieces ${tb})) 1) ${tb})`);
+    await cljs(page, '(tree-key! "ArrowUp" false)');
+    const up = await until(page, `(second (mt/pitches (tree-data ${tb})))`, (g) => g !== '"a4"');
+    check("↑ on a4 in F is b♭4, not a♯4", up === '"bb4"', up);
+    // a click on the key signature: a field for the key
+    const kh = await page.evaluate((id) => { const el = document.querySelector(`#scene .ct-root[data-box="${id}"] .ct-keyhit`); if (!el) return null; el.scrollIntoView({ block: "center", inline: "center" }); const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, tid);
+    check("a continuum has a place for its key", !!kh);
+    if (kh) {
+      await page.mouse.click(...kh);
+      const fld = await page.waitForSelector("#meter-edit", { timeout: 5000 }).then(() => true).catch(() => false);
+      check("a click on the key signature opens a field with the key", fld && (await page.evaluate(() => document.getElementById("meter-edit").value)) === "f");
+      if (fld) {
+        await page.fill("#meter-edit", "D");
+        await page.press("#meter-edit", "Enter");
+        const k = await until(page, `(ct/key-at (tree-data ${tb}))`, (g) => g === '"D"');
+        check("... Enter writes it, and the notes keep their names", k === '"D"' && (await cljs(page, `(second (mt/pitches (tree-data ${tb})))`)) === '"bb4"', k);
+      }
+    }
   } else check("the continuum of the tree box is drawn", false, pieces);
 
   // the header: { } opens its code in the code window; no ⇄, it has one view
@@ -312,13 +360,14 @@ export async function views(page, check) {
   const ts = await until(page, "(pr-str (:id (:tsel @ui)))", (g) => g.includes("n1"));
   check("a click on a note of the continuum selects it", ts.includes("n1") && (await cljs(page, "(:score (:tsel @ui))")) === cb, ts);
   await page.keyboard.press("ArrowUp");
-  const up = await until(page, `(pr-str (mt/pitches (tree-data ${cb})))`, (g) => g.includes("a#4"));
-  check("... ↑ raises it, in the tree", up.includes("a#4"), up);
+  // (named as the key and the notes around it ask, #88: a♯4 or b♭4)
+  const up = await until(page, `(pr-str (mt/pitches (tree-data ${cb})))`, (g) => /a#4|bb4/.test(g));
+  check("... ↑ raises it, in the tree", /(a#4|bb4)/.test(up), up);
   // (the continuum drawn again, its notes where they are written now)
   await until(page, `(boolean (some (fn [pc] (= (:src pc) {:src [0 0 1]})) (get @ct-pieces ${cb})))`, (g) => g === "true");
   await page.keyboard.press("ArrowRight"); await page.keyboard.press("d");
   const d5 = await until(page, `(pr-str (mt/pitches (tree-data ${cb})))`, (g) => g.includes("d5"));
-  check("... → the next one in time, a letter the nearest note of that name", d5.includes("d5") && !d5.includes("b4"), d5);
+  check("... → the next one in time, a letter the nearest note of that name", d5.includes("d5") && !d5.includes("\"b4\""), d5);
   await page.keyboard.press("Escape");
   // writing new notes (#650): a click on the paper puts a cursor there, a letter writes a note, the others come later
   const cbox = await cljs(page, `(let [b (get-in (current) [:boxes ${cb}]) [x y] (box-pos ${cb} b) [w h] (box-dims ${cb} b)] [x y w h])`);
@@ -332,7 +381,7 @@ export async function views(page, check) {
   check("... drawn as a line", (await cljs(page, `(boolean (.querySelector ($ "scene") (str "g.ct-root[data-box='" (name ${cb}) "'] .ct-cursor")))`)) === "true");
   await page.keyboard.press("f");
   const wr = await until(page, `(mt/pitches (get-in (tree-data ${cb}) [1]))`, (g) => g.split(" ").length > 4);
-  check("... a letter writes a note there, the ones after it later", /^\["g4" "f\d" "a#4" "d5" "c5"\]$/.test(wr), wr);
+  check("... a letter writes a note there, the ones after it later", /^\["g4" "f\d" "(a#4|bb4)" "d5" "c5"\]$/.test(wr), wr);
   // every voice barred alike, each measure whole: a score draws it as written
   const ctBars = `(mapv (fn [v] (mapv (fn [m] (mapv mt/tag (mt/kids m))) (filter #(= :measure (mt/tag %)) (mt/kids v)))) (filter #(= :voice (mt/tag %)) (mt/kids (tree-data ${cb}))))`;
   const ms = await cljs(page, ctBars);

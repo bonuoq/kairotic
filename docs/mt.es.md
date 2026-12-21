@@ -377,7 +377,12 @@ un nombre son aritmética.
   sol♯ do re♯), sobre toda la línea a la vez (un Viterbi en la línea de quintas). `(mt/spell árbol)` escribe esos
   nombres en el árbol. Sin `:key` la partitura no lleva armadura, solo esos nombres.
 - **Otro nombre a mano**: con una nota seleccionada en el continuum de un árbol, `#` recorre sus grafías (c#4 → db4 →
-  b##3); en un canvas hz, `(enharmonic! :bN parte midi [nombre])`,
+  b##3), y ⌥ (⌥+Enter, o ⌥+clic en la nota) muestra sus otros nombres en fantasma a su lado, cada uno donde cae en
+  el pentagrama: ← → eligen, Enter o un clic lo escribe, Esc cierra. Una nota escrita o movida ahí (a…g en el cursor o
+  sobre un silencio, ↑ ↓) ya sale con el nombre que piden la tonalidad y las notas vecinas; ⇧⌥+clic en una nota (o
+  ⇧⌥+Enter) vuelve a nombrar todo su tramo en una tonalidad, olvidando los nombres escritos antes. Un clic en la clave
+  y la armadura da tonalidad al árbol (F, dm, Eb), y el campo de un número de compás también la toma desde ese compás
+  (3/4 Bb); las notas conservan sus nombres; en un canvas hz, `(enharmonic! :bN parte midi [nombre])`,
   guardado en su `:quant` como `:spell {[parte midi] nombre}`. `(quant :bN {:key "eb"})` da tonalidad a la lectura
   de un canvas hz.
 - Los cuartos de tono llevan alteraciones de cuarto de tono; para afinaciones por razones, HEJI (más adelante) se
