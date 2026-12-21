@@ -590,7 +590,13 @@ its own branches, merges and snapshots.
   transport says which line plays. The messages of the tab on screen still travel; its audio boxes stay quiet
   until you press ▶ there, which makes it the line that plays. In a room, the others' positions are drawn only on the line they are on;
   following someone onto another line opens their tab.
-- Lines do not change while you perform, in a lesson or in the scratch patch.
+- Lines do not change while you perform or in the scratch patch.
+- **From a help patch or a tutorial.** A lesson can have lines of its own too: they live in it until you close it.
+  To keep what you began there, **Open as a work** (on the lesson's bar, or `(lesson-own!)`) makes a new work
+  with the lesson's steps as its history, and its lines; **Add to my work** (`(lesson-add!)`, or
+  `(lesson-add! "name")`) goes back to the work you had open and adds the lesson to it as a line —
+  `timeline-help` for the help patch of `timeline` — with its history and the lines made in it (a name the work
+  already has gets the lesson's name before it).
 
 **A line inside another.** `patch @name` uses the line called *name* as a sub-patch (spaces in its name are
 written `-`: `patch @bass-line`); its `inlet` / `outlet` boxes are the box's ports. Its `@name` is a link: a click on it

@@ -258,6 +258,127 @@
                     (busy! nil)
                     (repl-print! "err" (esc (str "Could not open " (.-name f) ": " (or (.-message err) err))))))))))
 
+;; ───────────────────────── a work as a line of another, and a lesson as a work (#117, #650) ─────────────────────────
+;; Whatever is begun in a help patch or a tutorial can be kept: as a work of its own, with the lesson's steps as
+;; its history (lesson-own!), or as a line of the work open before it (lesson-add!). Both read the lesson as a
+;; file would hold it (work-data), so its lines come with it.
+
+(defn- re-quote [s] (str/replace s #"[.*+?^${}()|\[\]\\]" "\\$&"))
+
+(defn refs-renamed
+  "x with every `@old` written in its strings (a `class @name` box, a line used by its name) made `@new`, for each
+   [old new] of m (names as boxes write them, spaces as -)."
+  [m x]
+  (if (empty? m)
+    x
+    (let [f (fn [s] (reduce (fn [s [o n]] (str/replace s (re-pattern (str "(^|\\s)@" (re-quote o) "(?=\\s|$)")) (str "$1@" n))) s m))]
+      ((fn walk [v] (cond (string? v) (if (str/includes? v "@") (f v) v)
+                          (map? v) (into (empty v) (map (fn [[k w]] [k (walk w)]) v))
+                          (vector? v) (mapv walk v)
+                          (seq? v) (map walk v)
+                          :else v))
+       x))))
+
+(defn add-lines-from!
+  "Adds a work, as work-data gives it, to the open one as lines: its main line becomes the line called nm (nm-2…
+   when this work has one already), and each of its other lines one more, with its own name (nm-name when this
+   work has that one); the `class @name` boxes in them follow the new names. Every segment keeps its events,
+   authors and times, under ids of this work. The new name of its main line."
+  [d nm]
+  (when-not (lines-change?) (fail "Not now: lines change outside Perform or the scratch patch."))
+  (let [segs (vec (:history d))
+        src (sane-lines (:lines d))
+        taken (atom #{})
+        free? (fn [r] (and (not (line-by-ref r)) (not (contains? @taken r))))
+        pick (fn [n] (let [n (subs (str/trim (str n)) 0 (min 36 (count (str/trim (str n)))))
+                           r (ref-slug n)
+                           r (if (free? r) r (some (fn [k] (let [c (str r "-" k)] (when (free? c) c))) (iterate inc 2)))]
+                       (swap! taken conj r)
+                       r))
+        olds (vec (distinct (concat [main-line] (sort-by #(:created (get src %) 0) (remove #{main-line} (keys src)))
+                                    (keep :line segs))))
+        top (pick (if (str/blank? (str nm)) "work" nm))
+        names (reduce (fn [acc o]
+                        (if (= o main-line)
+                          (assoc acc o top)
+                          (let [own (ref-slug (:name (get src o) "line"))]
+                            (assoc acc o (pick (if (free? own) own (str top "-" own)))))))
+                      {} olds)
+        lids (into {} (for [o olds] [o (new-line-id)]))
+        ;; a box wrote a line by its name (or, rarely, by its id): both follow
+        ref-map (into {} (for [o olds :when (not= o main-line)
+                               :let [was (ref-slug (:name (get src o) ""))] :when (and (seq was) (not= was (get names o)))]
+                           [was (get names o)]))
+        id-map (merge (into {} (for [n segs] [(:id n) (new-id)]))
+                      (into {} (for [o olds :when (not= o main-line)] [o (get lids o)])))]
+    (doseq [[i o] (map-indexed vector olds)]
+      (save-line! (get lids o) {:name (get names o) :created (+ (js/Date.now) i) :archived false}))
+    (doseq [n segs]
+      (let [lid (get lids (or (:line n) main-line))
+            id (get id-map (:id n))
+            n' (cond-> (-> (select-keys n [:at :author :session :t :events :meta :excised])
+                           (assoc :id id :line lid :parent (when-let [p (:parent n)] (get id-map p p)) :merge nil)
+                           (update :events (fn [evs] (refs-renamed ref-map (renamed id-map evs)))))
+                 (:merge n) (assoc :merge (let [[a i] (:merge n)] [(get id-map a a) i])))]
+        (swap! hist assoc-in [:other lid id] n')
+        (when (and (persist?) (not (str/starts-with? id "local-")))
+          (let [path (str (hist-path) "/" id) body (node->js n')]
+            (enqueue! path (fn [] (.set (.doc @dbref path) body)))))))
+    (reset! cache {})
+    (render-lines!)
+    (render-all!)
+    top))
+
+(defn lesson-line-name
+  "The name a lesson takes as a line: timeline-help for the help patch of timeline, its title for a tutorial."
+  [l]
+  (if-let [c (:help l)]
+    (str c "-help")
+    (let [s (-> (str/lower-case (tr (:title l))) (str/replace #"[^a-z0-9à-ÿ~]+" "-") (str/replace #"^-+|-+$" ""))]
+      (if (str/blank? s) "lesson" s))))
+
+(defn lesson-own!
+  "(lesson-own!): the lesson open becomes a work of its own (solo when you can save one, else local), with its steps
+   as its history and the lines made in it. What was open before it stays as it was."
+  []
+  (let [l (or @lesson (fail "There is no lesson open: (tutorial) lists them, and a help patch opens from Help."))
+        nm (tr (:title l))
+        d (work-data {})]
+    (reset! lesson nil)
+    (reset! lesson-back nil)
+    (eng/stop!)
+    (render-lesson!)
+    (-> (open-work-data! d nm)
+        (.then (fn [nm] (repl-print! "out" (esc (str "; " (if (es?) "la lección es ahora una obra: «" "the lesson is now a work: «") nm "»"))) nm))
+        (.catch (fn [e] (busy! nil) (repl-print! "err" (esc (str "; " (or (.-message e) e)))))))
+    nm))
+
+(defn lesson-add!
+  "(lesson-add!): closes the lesson and adds it to the work open before it as a line (timeline-help…), with its
+   history and the lines made in it. (lesson-add! \"name\") gives the line its name."
+  ([] (lesson-add! nil))
+  ([nm]
+   (let [l (or @lesson (fail "There is no lesson open: (tutorial) lists them, and a help patch opens from Help."))
+         w (:work @lesson-back)
+         _ (when-not (#{:room :solo :local} (:kind w)) (fail "No work was open before the lesson: (lesson-own!) makes it a work of its own."))
+         nm (or (not-empty (str/trim (str (or nm "")))) (lesson-line-name l))
+         d (work-data {})
+         add! (fn [] (try (let [r (add-lines-from! d nm)]
+                            (repl-print! "out" (esc (str "; " (if (es?) "añadida como línea: @" "added as a line: @") r))))
+                          (catch :default e (repl-print! "err" (esc (str "; " (or (.-message e) e)))))))]
+     (close-lesson!)
+     (if (= :local (:kind w)) (add!) (when-opened! (:id w) add!))
+     nm)))
+
+(.addEventListener ($ "lesson") "click"
+  (fn [e]
+    (let [t (.-target e)]
+      (try
+        (cond
+          (.closest t "#lesson-own") (lesson-own!)
+          (.closest t "#lesson-add") (lesson-add!))
+        (catch :default x (repl-print! "err" (esc (str "; " (or (.-message x) x)))))))))
+
 ;; ───────────────────────── the Share/Export panel: first, the work as a file ─────────────────────────
 
 (.addEventListener ($ "ep-file") "click"
