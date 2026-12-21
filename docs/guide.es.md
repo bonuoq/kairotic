@@ -625,6 +625,11 @@ su propio patch, sus propias ramas, fusiones y snapshots.
   (`(lesson-add!)`, o `(lesson-add! "nombre")`) vuelve a la obra que tenías abierta y le añade la lección como una
   línea —`timeline-help` para el patch de ayuda de `timeline`— con su historia y las líneas hechas en ella (un nombre
   que la obra ya tiene recibe delante el nombre de la lección).
+- **Una obra entera como línea de otra.** En Sesiones, **Add as a line** (o `(add-work-as-line "Bocetos")`) trae una
+  de tus obras guardadas a la que tienes abierta: su línea principal pasa a ser `@bocetos`, con toda su historia, y
+  sus propias líneas vienen también (con su nombre delante cuando esta obra ya tiene una que se llama igual). La otra
+  obra no se toca. Al revés, **↗** en la pestaña que está en pantalla (o `(open-line-as-work)`) abre esa línea como
+  una obra nueva, con su historia y las líneas que usa; aquí sigue también.
 
 **Una línea dentro de otra.** `patch @nombre` usa la línea llamada *nombre* como subpatch (los espacios de su
 nombre se escriben `-`: `patch @linea-de-bajo`); sus cajas `inlet` / `outlet` son los puertos de la caja. Su `@nombre`

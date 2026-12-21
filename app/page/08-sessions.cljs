@@ -195,7 +195,7 @@
 
 (defn plain [o] (js/JSON.parse (js/JSON.stringify o)))
 
-(declare name-embedded!)
+(declare name-embedded! lines-change? add-work-line!)
 (defn- when-opened!
   "Runs f once work id is open with its history read (and its lines named), or gives up after 30 s."
   [id f]
@@ -286,6 +286,10 @@
          "</div>"
          "<div class=\"item-acts\">"
          "<button class=\"act primary\" data-act=\"open\" data-kind=\"" k "\" data-id=\"" (esc id) "\">" (if current? "Back" "Open") "</button>"
+         (when (and (#{:room :solo} kind) (:kind @work) (not current?) (lines-change?))
+           (str "<button class=\"act\" data-act=\"add-line\" data-kind=\"" k "\" data-id=\"" (esc id) "\" title=\""
+                (esc (str "Adds this work to the open one (" (:name @work) ") as a line, with its whole history and its own lines; this one is not touched"))
+                "\">Add as a line</button>"))
          (when (and (= kind :room) (pages?))
            (str "<button class=\"act\" data-act=\"link\" data-kind=\"room\" data-id=\"" (esc id) "\" title=\"Copies a link to this room"
                 (when (relay-param) ", with the relay it is on") "\">Copy link</button>"))
@@ -488,6 +492,7 @@
                    (open-work! kind id (:name item)))
           "copy" (let [to (keyword (.. b -dataset -to))]
                    (copy-work! kind id to (if (= kind :archive) (:name item) (str (:name item) (if (= to :room) " (shared)" " (my copy)")))))
+          "add-line" (do (hide-manager!) (add-work-line! kind id (:name item)))
           "share" (set-work-share! kind id (.-checked b))
           "share-pref" (do (set-share-pref! (.-checked b)) (render-manager!))
           "lang" (set-lang! (keyword (.. b -dataset -lang)))

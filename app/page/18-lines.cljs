@@ -707,6 +707,7 @@
                                    (when (= l (playing-line)) "<span class=\"plays\" title=\"The engine plays this line (■ stops it, ▶ on another tab plays that one)\">▶</span>")
                                    (esc (line-name l))
                                    (when (pos? n) (str "<span class=\"who\" title=\"" n (if (= 1 n) " person" " people") " on this line\">●" (when (> n 1) n) "</span>"))
+                                   (when (and sel? (not= l main-line) (not busy?)) "<span class=\"x\" data-line-own=\"1\" title=\"Open this line as a work of its own, with its history and the lines it uses (it stays here too)\">↗</span>")
                                    (when (and sel? (not= l main-line) (not busy?)) "<span class=\"x\" data-line-archive=\"1\" title=\"Archive this line (it is kept, with its history)\">×</span>")
                                    "</button>"))))
                    (if (= ed :new)
@@ -729,6 +730,8 @@
         (cond
           (.closest t "[data-line-archive]")
           (line-gesture! "(archive-line)")
+          (.closest t "[data-line-own]")
+          (line-gesture! "(open-line-as-work)")
           (.closest t "#line-add")
           (do (reset! line-edit :new) (render-lines!))
           :else
