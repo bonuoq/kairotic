@@ -6,6 +6,11 @@
   halves, quarters…; 6/8: two dotted beats, their thirds…), as an `:rtm` divides its length, and the zoom brings its finer
   levels into sight, fainter level by level. With no grid chosen (1 2 4 8), the cursor moves on the finest level seen
   well. First step of the grid as a rhythm tree: dividing a cell (tuplets) comes next.
+- **A help patch or a tutorial can become yours (#117, #650).** Lines can be made in a lesson (`patch @x` there no
+  longer fails), and they live in it until it is closed. Two buttons on the lesson's bar keep what was begun:
+  **Open as a work** (`(lesson-own!)`) makes a new work with the lesson's steps as its history and its lines, and
+  **Add to my work** (`(lesson-add!)`) goes back to the work open before and adds the lesson to it as a line
+  (`timeline-help`…), with its history and its lines; `class @name` boxes follow the names it takes there.
 - **A continuum's key, and its notes named by it (#88, #650).** A click on the clef and key signature opens a field
   for the tree's key (F, dm, Eb; empty: none); the field of a bar number takes a meter and/or a key from that bar on
   (3/4, Bb, 6/8 dm). The notes keep their names; ⇧⌥+click on one (or ⇧⌥+Enter on the selected one) names every note of
