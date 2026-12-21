@@ -868,6 +868,6 @@ history), *Present without them* leaves them out. From the REPL: `(present-in-pl
 | Ctrl/⌘+Enter (Live view) | evaluate the block at the cursor (the lines between empty ones) |
 | ↑ ↓ + − ← → Delete | edit the selected note of a score, or the stroke of a canvas |
 | Enter · a…g | the selected rest of a score becomes a note (a…g also re-pitches a note) |
-| click on the paper · a…g + − · 1 2 4 8 | in a tree's continuum: a cursor there, a…g writes a new note (inside a note or a rest on the grid: the rest of it), + − its length, 1 2 4 8 the cursor's grid (else the finest level of each measure's grid the zoom shows: beats, their halves…, drawn as they come into sight), Esc away; every voice barred alike, each measure whole |
+| click on the paper · a…g + − · 1–9 | in a tree's continuum: a cursor there, a…g writes a new note (inside a note or a rest on the grid: the rest of it), + − its length, the cursor moves on the finest level of each measure's grid the zoom shows (beats, their halves…, drawn as they come into sight); a number divides the cell at the cursor (2 4 8 in halves…, 3 5 6 7 a tuplet, written when a note goes in, where the cell holds rests; 1 whole again), Esc away; every voice barred alike, each measure whole |
 | click on a bar number | in a tree's continuum: the meter from that bar on (3/4, 6/8…), in every voice |
 | Ctrl/⌘+wheel or pinch · drag or ⇧+wheel · Ctrl/⌘+0 | a tree's continuum, anywhere on its paper: zoom its time · move it · whole again (yours alone) |

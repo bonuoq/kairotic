@@ -114,7 +114,7 @@
                          (sp/->name (first (sort-by (fn [x] (js/Math.abs (- (sp/fifths x) (sp/key-center sig)))) (sp/spellings bm)))))))
          out (atom []) open (atom nil) beat (atom 0)
          close! (fn [] (when-let [o @open] (swap! out conj o) (reset! open nil)))]
-     (letfn [(walk [n]
+     (letfn [(walk [n sc]
                (cond
                  (not (mt/node? n)) nil
                  ;; a rest with a :wire: an event for the electronics, silent (no pitch), at its written time; a rest with
@@ -124,15 +124,15 @@
                                         (close!)
                                         (cond
                                           (some? (:listen a))
-                                          (swap! out conj (cond-> {:id (str "r" (r3 @beat)) :beat @beat :wbeats (or (:dur a) 0)
+                                          (swap! out conj (cond-> {:id (str "r" (r3 @beat)) :beat @beat :wbeats (* sc (or (:dur a) 0))
                                                                    :listen (:listen a) :amp 0.6}
                                                             (some? (:wire a)) (assoc :wire (:wire a))))
                                           (some? (:wire a))
-                                          (swap! out conj {:id (str "r" (r3 @beat)) :rest true :beat @beat :wbeats (or (:dur a) 0)
+                                          (swap! out conj {:id (str "r" (r3 @beat)) :rest true :beat @beat :wbeats (* sc (or (:dur a) 0))
                                                            :wire (:wire a) :amp 0}))
-                                        (swap! beat + (or (:dur a) 0)))
+                                        (swap! beat + (* sc (or (:dur a) 0))))
                  (= :note (mt/tag n))
-                 (let [a (mt/attrs n) d (or (:dur a) 0)]
+                 (let [a (mt/attrs n) d (* sc (or (:dur a) 0))]
                    (if (:grace a)
                      nil
                      (do
@@ -148,9 +148,13 @@
                                             (seq (:gliss a)) (assoc :midi2 (+ m (/ (second (last (:gliss a))) 100))))))))
                        (when-not (:tie a) (close!))
                        (swap! beat + d))))
-                 (= :chord (mt/tag n)) (do (close!) (swap! beat + (or (:dur (mt/attrs n)) 0)))
-                 :else (doseq [k (mt/kids n)] (walk k))))]
-       (walk v)
+                 (= :chord (mt/tag n)) (do (close!) (swap! beat + (* sc (or (:dur (mt/attrs n)) 0))))
+                 ;; a tuplet: its children sound shorter (or longer) than written, by its ratio
+                 :else (let [sc (if (and (= :tuplet (mt/tag n)) (vector? (:ratio (mt/attrs n))))
+                                  (let [[p q] (:ratio (mt/attrs n))] (* sc (/ q p)))
+                                  sc)]
+                         (doseq [k (mt/kids n)] (walk k sc)))))]
+       (walk v 1)
        (close!))
      (->> @out
           (map (fn [e]
@@ -519,7 +523,7 @@
    of a lens (one staff a voice by default, each with its clef), one above the other. opts: {:res … :take id} (by
    default the tree's own :continuum, else written), :lens, :confidence {id 0…1}, :selected (a note's id, marked),
    :alts {:id :names :focus} (the other names of a note, as ghosts beside it, #88),
-   :cursor {:staff i :beat b :grid g} (where a new note will be written, and the grid of beats it moves on), :view [a b] (the window in time: zoom and pan),
+   :cursor {:staff i :beat b :grid g :cell {:start :len :n}} (where a new note will be written, and the grid of beats it moves on), :view [a b] (the window in time: zoom and pan),
    :prelude {:key k :meter \"3/4\"} for
    a slot, on each staff, where the page puts its clef, key signature and meter."
   [tree w h & [opts]]
@@ -554,10 +558,17 @@
                                   cx (tx (* cb spb))
                                   g (:grid (:cursor opts))
                                   ;; the cursor's grid: a tick at each of its points along the top of the staff
-                                  ticks (when (and (number? g) (pos? g) (< (/ t1 spb g) 600))
-                                          (apply str (for [k (range 0 (inc (js/Math.floor (/ t1 spb g))))]
-                                                       (let [x (tx (* k g spb))]
-                                                         (str "<line class=\"ct-grid\" x1=\"" (f1 x) "\" x2=\"" (f1 x) "\" y1=\"" (f1 (- base (* 9 step))) "\" y2=\"" (f1 (- base (* 8 step))) "\"/>")))))]
+                                  cell (:cell (:cursor opts))
+                                  tick (fn [b cls] (let [x (tx (* b spb))]
+                                                     (str "<line class=\"" cls "\" x1=\"" (f1 x) "\" x2=\"" (f1 x) "\" y1=\"" (f1 (- base (* 9 step))) "\" y2=\"" (f1 (- base (* 8 step))) "\"/>")))
+                                  ticks (cond
+                                          ;; a divided cell: its slots, and the cell marked, with its number when a tuplet (#650)
+                                          cell (let [{cs :start cl :len cn :n} cell xa (tx (* cs spb)) xb (tx (* (+ cs cl) spb))]
+                                                 (str "<rect class=\"ct-cell\" x=\"" (f1 xa) "\" y=\"" (f1 (- base (* 10 step))) "\" width=\"" (f1 (- xb xa)) "\" height=\"" (f1 (* 2 step)) "\"/>"
+                                                      (apply str (for [k (range (inc cn))] (tick (+ cs (* k (/ cl cn))) "ct-grid")))
+                                                      "<text class=\"ct-cellno\" text-anchor=\"middle\" x=\"" (f1 (/ (+ xa xb) 2)) "\" y=\"" (f1 (- base (* 10.4 step))) "\">" cn "</text>"))
+                                          (and (number? g) (pos? g) (< (/ t1 spb g) 600))
+                                          (apply str (for [k (range 0 (inc (js/Math.floor (/ t1 spb g))))] (tick (* k g) "ct-grid"))))]
                               (windowed (:view opts) w lh (str ticks "<line class=\"ct-cursor\" x1=\"" (f1 cx) "\" x2=\"" (f1 cx) "\" y1=\"" (f1 (- base (* 12 step))) "\" y2=\"" (f1 (+ base (* 4 step))) "\"/>")))))
                     ;; the room of the clef, key signature and meter: a click there gives the tree its key (#88)
                     keyhit (str "<rect class=\"ct-keyhit\" x=\"30\" y=\"" (f1 (- base (* 10 step))) "\" width=\"58\" height=\"" (f1 (* 12 step)) "\"><title>the key: a click changes it</title></rect>")
@@ -623,7 +634,7 @@
 
 (defn- leaves
   "The notes, rests and chords of a voice in the order they are written, through its measures and sequences (each
-   with its duration written in), or nil when it holds something written otherwise (a tuplet, parallel voices, a
+   with its duration written in; a tuplet of them is one), or nil when it holds something written otherwise (a tuplet in a tuplet, parallel voices, a
    fragment, an :rtm)."
   [v]
   (let [ok (atom true) out (atom [])]

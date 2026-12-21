@@ -987,7 +987,7 @@
                                  ;; the window in time, yours alone: zoom and pan (#650)
                                  :view (get (:ctview @ui) id)}
                           ;; where a new note will be written (a click on its paper, #650)
-                          (= id (:box (:ccur @ui))) (assoc :cursor (select-keys (:ccur @ui) [:staff :beat :grid]))
+                          (= id (:box (:ccur @ui))) (assoc :cursor (select-keys (:ccur @ui) [:staff :beat :grid :cell]))
                           ;; the other names of the selected note, as ghosts beside it (⌥, #88)
                           (and selected (= id (:box (:calts @ui)))) (assoc :alts (assoc (select-keys (:calts @ui) [:names :focus]) :id selected))
                           ;; once rehearsed ((learn! :bN)), how sure a follower can be at each note
