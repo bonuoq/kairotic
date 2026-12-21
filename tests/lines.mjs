@@ -277,6 +277,8 @@ export async function lines(page, check) {
   check("a reader~ wired from a grove @ plays the tree that comes out of it",
     (await cljs(page, "(count (:strokes (second (eng/buffer-of (eng/patch) (fid :b9)))))")) === "3");
   await cljs(page, "(delete :b9)");
+  check("a tree box has one outlet; a wire from its old second one comes from the first when a work loads",
+    (await cljs(page, '[(io {:text "tree"}) (:lines (sane-patch {:boxes {:b1 {:text "tree"} :b2 {:text "reader~"} :b3 {:text "mt play"}} :lines [[:b1 1 :b2 1] [:b3 1 :b2 0]]}))]')) === "[[1 1] [[:b1 0 :b2 1] [:b3 1 :b2 0]]]");
   // a tree that is not valid goes out all the same, with ⚠ and why, on the outlet and on the box outside
   check("an outlet lets a tree that is not valid go out all the same, with ⚠ and why",
     (await cljs(page, '(let [r ((:receive (comp/lookup "outlet")) {:value [:voice [:blah]]})] [(:out r) (boolean (seq (:errors (:state r)))) (str/starts-with? (:show r) "⚠")])')) === "[[[0 [:voice [:blah]]]] true true]");

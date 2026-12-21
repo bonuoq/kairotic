@@ -169,7 +169,7 @@ write.
 
 | box | |
 |---|---|
-| `tree` | holds a tree, seen as its **continuum** (where it is edited), its text in the code window ({ }): one box (below). A bang sends it; its second outlet is its notes as a buffer, for a `reader~`. Reading EDN evaluates nothing, so a tree box is safe in a shared room |
+| `tree` | holds a tree, seen as its **continuum** (where it is edited), its text in the code window ({ }): one box (below). A bang sends it; a `reader~` wired from it plays it (its notes as a buffer). Reading EDN evaluates nothing, so a tree box is safe in a shared room |
 | `mt transpose 7` · `mt invert c4` · `mt retrograde` · `mt augment 2` · `mt rotate 1` · `mt canon 4 7` · `mt thin 0.5` | transformations (the right inlet changes the amount) |
 | `mt concat` · `mt par` | joins the left tree with the right one, one after the other or at once (voice by voice, every measure whole) |
 | `mt events` · `mt pitches` · `mt duration` | the tree as plain data |

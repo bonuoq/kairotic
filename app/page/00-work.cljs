@@ -185,7 +185,11 @@
                          (sane-recipe (:recipe b)) (assoc :recipe (sane-recipe (:recipe b)))
                          ;; its live-code name (discussion #407): (box :osc "osc~ 220")
                          (live-name? (:name b)) (assoc :name (:name b)))]))
-     :lines (vec (filter (fn [l] (and (vector? l) (= 4 (count l)))) (:lines x)))}
+     ;; a tree box has one outlet (#650): a wire from its old second one (its notes for a reader~) comes from the first
+     :lines (let [tree? (fn [a] (= "tree" (comp/klass (str (get-in x [:boxes a :text])))))]
+              (vec (distinct (for [l (:lines x) :when (and (vector? l) (= 4 (count l)))
+                                   :let [[a o b i] l]]
+                               (if (and (= 1 o) (tree? a)) [a 0 b i] l)))))}
     x)
     empty-patch))
 

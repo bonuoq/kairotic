@@ -405,7 +405,7 @@ Rules:
   adc~ → pitch~ → transcribe → canvas hz → quantize → tree. Pitches are written with their names (\"bb4\", \"f#3\"),
   kept as written; `{:key \"eb\"}` on a tree, voice or measure gives the score its key; numbers are named
   by the key (mt/spell); `mt transpose M3` moves by an interval keeping the spelling.
-  (stroke :bN pts) on a tree box writes notes into its tree; (quantize! :bN) writes its free time in measures; its outlet 1 is a buffer for reader~. A canvas hz that shows a tree is also a
+  (stroke :bN pts) on a tree box writes notes into its tree; (quantize! :bN) writes its free time in measures; a reader~ wired from it plays it. A canvas hz that shows a tree is also a
   buffer: `phasor~` → `reader~ norm` (left) with the canvas hz's outlet 1 on its right inlet gives the pitch as
   a signal (Hz), e.g. into a faust~ whose process takes a frequency input.
   A tree box sends its tree by itself: it needs no loadbang.

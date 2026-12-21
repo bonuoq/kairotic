@@ -828,8 +828,8 @@ export default {
       "es": "Escucharlo"
      },
      "note": {
-      "en": "Every camera shows the same tree, so they all sound the same. `mt play` keeps the last tree it receives and plays it on a bang. Its left outlet gives the frequencies of the notes sounding and its second outlet their voice ids: what `synth~` needs.\n\nA tree box has a second outlet as well: its notes as a **buffer** of strokes, for the right inlet of a `reader~`. Free time and measured time are both, in the end, frequency over time.",
-      "es": "Todas las cámaras muestran el mismo árbol, así que todas suenan igual. `mt play` guarda el último árbol que recibe y lo toca con un bang. Su salida izquierda da las frecuencias de las notas que suenan y la segunda sus ids de voz: lo que necesita `synth~`.\n\nUna caja tree también tiene una segunda salida: sus notas como **búfer** de trazos, para la entrada derecha de un `reader~`. El tiempo libre y el tiempo medido son, al final, frecuencia en el tiempo."
+      "en": "Every camera shows the same tree, so they all sound the same. `mt play` keeps the last tree it receives and plays it on a bang. Its left outlet gives the frequencies of the notes sounding and its second outlet their voice ids: what `synth~` needs.\n\nWired to the right inlet of a `reader~`, a tree box is also a **buffer**: its notes as strokes. Free time and measured time are both, in the end, frequency over time.",
+      "es": "Todas las cámaras muestran el mismo árbol, así que todas suenan igual. `mt play` guarda el último árbol que recibe y lo toca con un bang. Su salida izquierda da las frecuencias de las notas que suenan y la segunda sus ids de voz: lo que necesita `synth~`.\n\nConectada a la entrada derecha de un `reader~`, una caja tree también es un **búfer**: sus notas como trazos. El tiempo libre y el tiempo medido son, al final, frecuencia en el tiempo."
      },
      "try": {
       "en": "Start the engine with ▶ and click the bang. Then connect `:b4` or `:b9` to `mt play` instead of `:b1`, and listen.",

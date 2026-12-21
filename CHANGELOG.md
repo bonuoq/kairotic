@@ -7,7 +7,8 @@
   taken away as boxes. A new `grove @` begins with a tree between an inlet and one outlet (the second, its notes as a
   buffer, is gone: a reader~ wired from a grove @ plays the tree that comes out of it). An outlet checks the trees that
   go through it (`mt/errors`): one that is not valid goes out all the same, with ⚠ and why on the outlet and on the box
-  outside.
+  outside. A `tree` box has one outlet too: its second (its notes for a reader~) is gone, since a reader~ wired from
+  any outlet of a tree reads its tree; a wire from the old second outlet is moved to the first when a work loads.
 - **Changed: `mt seq` is now `mt concat`, and it and `mt par` join voice by voice (#650).** `mt concat` puts the right
   tree's measures after the left's, voice by voice (a voice the right tree lacks is silent there); `mt par` sounds them
   together, their voices one tree after the other; either way every voice is barred alike, each measure whole

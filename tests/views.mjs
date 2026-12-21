@@ -105,8 +105,8 @@ export async function views(page, check) {
   await cljs(page, `(grid-x ${ct} 0.5 [4])`);
   check("its grid is the tree's", (await cljs(page, `(:grid (mt/attrs (tree-data ${ct})))`)) === "{:step 0.5, :cycles [4]}");
   const rdr = (await cljs(page, '(box "reader" 1900 1650)')).trim();
-  await cljs(page, `(connect ${ct} 1 ${rdr} 1)`);
-  check("its second outlet is its notes as a buffer, for a reader", (await cljs(page, `(count (:strokes (second (eng/buffer-of (current) ${rdr}))))`)) === "2");
+  await cljs(page, `(connect ${ct} 0 ${rdr} 1)`);
+  check("wired to a reader, its notes are its buffer (from its one outlet)", (await cljs(page, `(count (:strokes (second (eng/buffer-of (current) ${rdr}))))`)) === "2");
   await cljs(page, `(quantize! ${ct})`);
   check("(quantize! :bN) writes its free time in measures", (await cljs(page, `(mt/measured? (tree-data ${ct}))`)) === "true");
   check("... and keeps its grid", (await cljs(page, `(some? (:grid (mt/attrs (tree-data ${ct}))))`)) === "true");

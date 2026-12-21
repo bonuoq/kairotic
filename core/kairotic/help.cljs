@@ -522,8 +522,7 @@
 
    "tree"
    {:inlets ["a bang: sends the tree again · [:edit …]: changes it · a tree: a ghost of it, sent on and heard, written when kept (✓ keep in its header, (keep! :bN))"]
-    :outlets ["the tree, expanded (melody strings become notes, [:use …] the fragments it names), whenever it changes"
-              "its notes as a buffer (strokes of frequency over time), for the right inlet of a reader~"]
+    :outlets ["the tree, expanded (melody strings become notes, [:use …] the fragments it names), whenever it changes; wired to the right inlet of a reader~, its notes as a buffer (strokes of frequency over time)"]
     :messages [["{ } in the header (or a double-click on its right) · (source :bN)" "its text, in the code window (Ctrl+Enter applies): only the nodes that changed go into the history"]
                ["(tree! :bN [:voice …])" "writes a tree into it, as edits of the nodes that change"]
                ["(tree-edit! :bN [:attrs [0 1 2] {…}])" "edits nodes by their path: [:set p x] [:attrs p {…}] [:insert p x] [:remove p]"]
