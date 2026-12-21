@@ -173,6 +173,55 @@
         ms (filter #(= :measure (mt/tag %)) (tree-seq mt/node? mt/kids v))]
     (vec (butlast (reductions + 0 (map (fn [m] (* spb (or (some-> (:meter (mt/attrs m)) ((fn [[p q]] (* p (/ 4 q))))) (mt/duration m)))) ms))))))
 
+;; ───────── the grid of a measure (#650) ─────────
+;; Each measure has a grid: a tree of divisions, as an :rtm's shares divide its length (kairotic.mt). By default it
+;; comes from the meter: 4/4 is 4 beats, each in 2, each in 2 again…; 6/8 is 2 dotted beats, each in 3, then in 2. The
+;; continuum draws its levels as the zoom makes room for them, and the cursor moves on the finest one seen.
+
+(defn division
+  "The divisions of a measure of meter [p q], level by level, from the measure down: 4/4 → [4 2 2 2], 6/8 → [2 3 2 2]
+   (a compound meter: its dotted beats, then their thirds), 3/8 → [3 2 2]."
+  [[p q]]
+  (cond
+    (and (= q 8) (> p 3) (zero? (mod p 3))) [(/ p 3) 3 2 2]
+    (>= q 8) [p 2 2]
+    :else [p 2 2 2]))
+
+(defn grid-levels
+  "The grid of each measure of a tree's first voice: [{:start beat :len beats :division [n …]} …] (beats as written,
+   a quarter each). A tree not in measures has one, every 4 beats."
+  [tree]
+  (let [v (first-voice (mt/with-meters tree))
+        ms (filter #(= :measure (mt/tag %)) (tree-seq mt/node? mt/kids v))]
+    (if (seq ms)
+      (let [lens (map (fn [m] (if-let [[p q] (:meter (mt/attrs m))] (* p (/ 4 q)) (mt/duration m))) ms)
+            starts (reductions + 0 lens)]
+        (mapv (fn [m st len] {:start st :len len :division (division (or (:meter (mt/attrs m)) [4 4]))}) ms starts lens))
+      (let [d (mt/duration v)]
+        (mapv (fn [st] {:start st :len 4 :division [4 2 2 2]}) (range 0 (max 4 d) 4))))))
+
+(defn level-step
+  "How long a cell of level l of measure g is, in beats (level 0: the measure itself)."
+  [g l]
+  (/ (:len g) (reduce * 1 (take l (:division g)))))
+
+(def ^:private seen-px 20)   ; a level begins to be seen once its cells are half this wide, and is whole at twice
+
+(defn level-alpha
+  "How present level l is when its cells are px wide: none under seen-px / 2, whole from seen-px * 2."
+  [px]
+  (clamp (/ (- px (* 0.5 seen-px)) (* 1.5 seen-px))))
+
+(defn seen-step
+  "The finest step of the grid seen well at beat b (cells 1.5 × seen-px wide or more), when a beat is px-per-beat wide:
+   what the cursor moves on there (#650); a beat when even beats are narrower."
+  [levels b px-per-beat]
+  (let [g (or (last (filter #(<= (:start %) (+ b 1e-6)) levels)) (first levels))]
+    (if-not g
+      1
+      (or (last (filter #(>= (* px-per-beat %) (* 1.5 seen-px)) (map #(level-step g %) (range 1 (inc (count (:division g)))))))
+          (level-step g 1)))))
+
 ;; ───────── where things are drawn ─────────
 
 (defn- step-of [nm] (when-let [s (sp/parse nm)] (+ (* 7 (:oct s)) (:step s))))
@@ -400,6 +449,24 @@
                         (when (pos? (:cents n)) "+") (:cents n) "¢</text>"))))))
      (alts-svg p sx sy step (:alts opts)))))))
 
+(defn- grid-svg
+  "The levels of the grid of every measure (below the bar lines), each as present as the zoom makes room for it:
+   thin lines across the staves, finer and fainter level by level (#650)."
+  [levels sx spb w h view]
+  (let [ppb (- (sx spb) (sx 0))]
+    (windowed view w h
+      (apply str
+             (for [g levels
+                   l (range 1 (inc (count (:division g))))
+                   :let [st (level-step g l) a (level-alpha (* ppb st)) n (reduce * 1 (take l (:division g)))]
+                   :when (> a 0.02)
+                   k (range 1 n)
+                   ;; (a point of a coarser level is drawn there already)
+                   :when (not= 0 (mod k (/ n (reduce * 1 (take (dec l) (:division g))))))]
+               (let [x (sx (* spb (+ (:start g) (* k st))))]
+                 (str "<line class=\"ct-sub\" data-level=\"" l "\" x1=\"" (f1 x) "\" x2=\"" (f1 x) "\" y1=\"14\" y2=\"" (f1 h)
+                      "\" opacity=\"" (op (* a (/ 0.5 l))) "\"/>")))))))
+
 (defn- bars-svg
   "The bar lines of a continuum: dashed, across the whole drawing (every staff), each measure's number above it; as
    present as the written time is (p: the first staff, projected). bars: where the measures start, t1: the end."
@@ -434,6 +501,19 @@
   [tree]
   (some (fn [[b k]] (when (zero? b) k)) (mt/key-times tree)))
 
+(defn beat-px
+  "How wide a written beat is, in pixels, in a continuum of tree in w × h (opts as svg's: :take, :lens, :view): where
+   the grid is seen and how fine the cursor moves (seen-step)."
+  [tree w h & [opts]]
+  (let [take (if (contains? opts :take) (:take opts) (:take (:continuum (mt/attrs tree))))
+        evs (mapcat (fn [st] (mapcat #(voice-events tree take %) (:voices st))) (staves tree (:lens opts)))
+        t1 (reduce max 0.001 (mapcat (fn [e] [(+ (:t e) (:dur e)) (+ (:ws e) (:wd e))]) evs))
+        a (mt/attrs (first-voice tree))
+        spb (/ 60 (or (:tempo a) (:tempo (mt/attrs tree)) 60))
+        n (count (staves tree (:lens opts)))
+        tx (time-x w (/ h (max 1 n)) t1 (:view opts))]
+    (- (tx spb) (tx 0))))
+
 (defn svg
   "A tree drawn as a continuum in a box of w × h, as SVG text (its parts have classes ct-…): every voice, on the staves
    of a lens (one staff a voice by default, each with its clef), one above the other. opts: {:res … :take id} (by
@@ -455,6 +535,10 @@
         n (count lanes) lh (/ h n)
         ps (mapv (fn [l] (project (:evs l) res {:key key :bars bars :clef (:clef l) :t1 t1})) lanes)]
     (str
+     ;; the grid of each measure, its levels as the zoom makes room for them (#650)
+     (when-not (:no-grid opts)
+       (try (grid-svg (grid-levels tree) (time-x w h t1 (:view opts)) (/ 60 (or (:tempo a) (:tempo (mt/attrs tree)) 60)) w h (:view opts))
+            (catch :default _ nil)))
      (bars-svg (first ps) bars w h t1 (:view opts))
      (apply str
            (map-indexed

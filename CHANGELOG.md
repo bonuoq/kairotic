@@ -11,6 +11,10 @@
   held-out chorales Bach's cadence is the engine's first in 13 % of 439 phrases and among its first three in 30 %
   (uniform: 0.7 %). The page draws the alternatives as ghosts in a continuum, lights the rules that judged one in the
   code, and redoes the ranking while a weight is dragged.
+- **A continuum shows each measure's grid level by level (#650).** The grid comes from the meter (4/4: beats, their
+  halves, quarters…; 6/8: two dotted beats, their thirds…), as an `:rtm` divides its length, and the zoom brings its finer
+  levels into sight, fainter level by level. With no grid chosen (1 2 4 8), the cursor moves on the finest level seen
+  well. First step of the grid as a rhythm tree: dividing a cell (tuplets) comes next.
 - **A whole work as a line of another, and a line as a work (#117, #650).** In Sessions, **Add as a line**
   (`(add-work-as-line "name")`) brings a saved work into the open one: its main line becomes `@name`, with its whole
   history and its own lines (prefixed with its name where this work has the same). **↗** on the tab on screen

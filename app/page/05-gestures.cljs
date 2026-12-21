@@ -549,8 +549,10 @@
   [id b x y]
   (let [[w h] (box-dims id b) [bx by] (box-pos id b)
         t (continuum-tree id b)
-        g (or (:cgrid @ui) 1)
-        pt (when t (try (let [p (ct/point t w (- h hdr) (- x bx) (- y by hdr) {:lens (:lens b) :view (get (:ctview @ui) id)})
+        pt (when t (try (let [o {:lens (:lens b) :view (get (:ctview @ui) id)}
+                              p (ct/point t w (- h hdr) (- x bx) (- y by hdr) o)
+                              ;; on the grid chosen (1 2 4 8), else on the finest level of the measure's grid seen (#650)
+                              g (or (:cgrid @ui) (when p (ct/seen-step (ct/grid-levels t) (:beat p) (ct/beat-px t w (- h hdr) o))) 1)
                               sb (when p (ct/snap (:beat p) g))]
                           ;; on the cursor's grid, drawn where the note will begin: there inside a note or a rest, or
                           ;; the start next to it
