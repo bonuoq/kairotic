@@ -324,11 +324,28 @@ export async function views(page, check) {
   await page.keyboard.press("f");
   const wr = await until(page, `(mt/pitches (get-in (tree-data ${cb}) [1]))`, (g) => g.split(" ").length > 4);
   check("... a letter writes a note there, the ones after it later", /^\["g4" "f\d" "a#4" "d5" "c5"\]$/.test(wr), wr);
-  const ms = await cljs(page, `(let [v (get-in (tree-data ${cb}) [1])] (mapv mt/duration (filter #(= :measure (mt/tag %)) (mt/kids v))))`);
-  check("... and its voice barred again", ms === "[4 1]", ms);
+  // every voice barred alike, each measure whole: a score draws it as written
+  const ctBars = `(mapv (fn [v] (mapv (fn [m] (mapv mt/tag (mt/kids m))) (filter #(= :measure (mt/tag %)) (mt/kids v)))) (filter #(= :voice (mt/tag %)) (mt/kids (tree-data ${cb}))))`;
+  const ms = await cljs(page, ctBars);
+  check("... its voice barred again, the last measure filled with a rest, and the other voice as long",
+        ms === "[[[:note :note :note :note] [:note :rest]] [[:note :note] [:rest]]]", ms);
   await page.keyboard.press("-");
-  check("... − makes it shorter, as one event", (await cljs(page, `(let [v (get-in (tree-data ${cb}) [1])] (mapv mt/duration (filter #(= :measure (mt/tag %)) (mt/kids v))))`)) === "[4 0.5]");
+  const ms2 = await cljs(page, `(mapv mt/duration (filter #(= :measure (mt/tag %)) (mt/kids (get-in (tree-data ${cb}) [1]))))`);
+  check("... − makes it shorter, as one event, the measures still whole", ms2 === "[4 4]", ms2);
+  // the grid the cursor moves on: 2 its halves
+  await page.keyboard.press("2");
+  check("2: the cursor moves on half beats, its grid drawn", (await cljs(page, "(:grid (:ccur @ui))")) === "0.5" &&
+        (await cljs(page, `(boolean (.querySelector ($ "scene") (str "g.ct-root[data-box='" (name ${cb}) "'] .ct-grid")))`)) === "true");
+  await page.keyboard.press("1");
   await page.keyboard.press("Escape");
+  // the meter from a bar on: a click on its number, a field, 3/4, Enter
+  const bar2 = await page.$(`#scene g.ct-root[data-box="${cb.slice(1)}"] .ct-barno[data-bar="2"]`);
+  if (bar2) await bar2.click({ force: true }).catch(() => {});
+  const field = await until(page, `(boolean ($ "meter-edit"))`, (g) => g === "true");
+  check("a click on a bar number of a continuum opens a field for its meter", field === "true");
+  if (field === "true") { await page.keyboard.type("3/4"); await page.keyboard.press("Enter"); }
+  const mt34 = await until(page, `(mapv (fn [v] (mapv (comp :meter mt/attrs) (filter #(= :measure (mt/tag %)) (mt/kids v)))) (filter #(= :voice (mt/tag %)) (mt/kids (tree-data ${cb}))))`, (g) => g.includes("[3 4]"));
+  check("... 3/4 from the second bar on, in every voice, barred again, as many measures in each", mt34 === "[[[4 4] [3 4]] [nil [3 4]]]", mt34);
   check("Esc takes the cursor away", (await cljs(page, "(:ccur @ui)")) === "nil");
   // zoom and pan (#650): ⌘/Ctrl+wheel zooms the time around the pointer, a drag of the paper moves it, ⌘0 whole again;
   // yours alone, outside the work

@@ -77,19 +77,44 @@
         (t/eq "... each measure numbered above its line" (mapv second (re-seq #"class=\"ct-barno\"[^>]*>([0-9]+)<" s)) ["1" "2"]))
       ;; writing new notes (#650)
       (let [m [:voice [:measure {:meter [4 4]} "c4/1 d4 e4 f4"] [:measure "g4/4"]]
-            w (ct/write-note m 0 1.1 67 "w1")
+            w (ct/write-note m 0 1 67 "w1")
             t2 (mt/apply-op m [:set (:path w) (:voice w)])
             ms (filter #(= :measure (mt/tag %)) (mt/kids t2))]
         (t/eq "a note written at a beat goes where the nearest note begins, as long as the one before, the others later"
               (mt/pitches t2) ["c4" "g4" "d4" "e4" "f4" "g4"])
-        (t/eq "... the voice barred again: the last note, crossing the bar line, tied over it"
-              [(count ms) (mapv #(mt/duration %) ms) (:tie (mt/attrs (last (mt/kids (second ms)))))] [3 [4 4 1] true])
+        (t/eq "... the voice barred again: the last note, crossing the bar line, tied over it, the last measure filled with a rest"
+              [(count ms) (mapv #(mt/duration %) ms) (:tie (mt/attrs (last (mt/kids (second ms))))) (mapv mt/tag (mt/kids (last ms)))]
+              [3 [4 4 4] true [:note :rest]])
         (t/eq "... the first measure keeps its meter, the new one starts bare" [(:meter (mt/attrs (first ms))) (mt/attrs (last ms))] [[4 4] {}])
         (t/is "... with the id it was given" (some #(= "w1" (:id (mt/attrs %))) (tree-seq mt/node? mt/kids t2)))
         (let [c (ct/change-note t2 0 "w1" #(assoc % :dur 2))]
-          (t/eq "a note made longer: the ones after it come later, barred again" (mapv mt/duration (filter #(= :measure (mt/tag %)) (mt/kids (:voice c)))) [4 4 2])))
-      (let [t3 (:voice (ct/write-note [:voice "c4/1 r/2 e4/1"] 0 1.5 64 "w2"))]
-        (t/eq "a beat inside a rest: the note fills it" (mapv (juxt :pitch :dur) (map mt/attrs (filter mt/node? (mt/kids t3)))) [["c4" 1] ["e4" 2] ["e4" 1]]))
+          (t/eq "a note made longer: the ones after it come later, barred again, whole"
+                (mapv (fn [m] (mapv (comp :dur mt/attrs) (mt/kids m))) (filter #(= :measure (mt/tag %)) (mt/kids (:voice c))))
+                [[1 2 1] [1 1 2] [2 2]])
+          (t/eq "... a note tied over a bar line written again as one: cut again where the bar line falls now"
+                (mapv (fn [m] (mapv (comp :dur mt/attrs) (mt/kids m))) (filter #(= :measure (mt/tag %)) (mt/kids (:voice (ct/change-note t2 0 "w1" #(assoc % :dur 0.5))))))
+                [[1 0.5 1 1 0.5] [0.5 3.5] [0.5 3.5]])))
+      ;; every voice barred alike, and the meter changed from a bar on (#650)
+      (let [two [:par [:voice [:measure {:meter [4 4]} "c5/2 d5"] [:measure "e5/4"]] [:voice [:measure {:meter [4 4]} "c3/4"] [:measure "g2/4"]]]
+            w (ct/write-note two 0 0 67 "w4")
+            t4 (reduce mt/apply-op two (ct/edit-ops two w))
+            bars (fn [t] (mapv (fn [v] (mapv mt/duration (filter #(= :measure (mt/tag %)) (mt/kids v)))) (filter #(= :voice (mt/tag %)) (mt/kids t))))]
+        (t/eq "a note written into one voice: every voice as long as the longest, every measure whole" (bars t4) [[4 4 4] [4 4 4]])
+        (t/eq "... the other voice's new measure a rest" (mapv mt/tag (mt/kids (last (mt/kids (second (mt/kids t4))))))  [:rest])
+        (let [t5 (ct/set-meter t4 2 [3 4])]
+          (t/eq "the meter changed from the second bar on: every voice barred again from there, filled"
+                (bars t5) [[4 3 3] [4 3 3]])
+          (t/eq "... the new meter written on that bar, not on those after it"
+                (mapv (comp :meter mt/attrs) (filter #(= :measure (mt/tag %)) (mt/kids (second (mt/kids t5))))) [[4 4] [3 4] nil])))
+      (let [at (fn [v] (mapv (fn [n] [(or (:pitch (mt/attrs n)) (mt/tag n)) (:dur (mt/attrs n))]) (filter mt/node? (mt/kids v))))]
+        (t/eq "where a rest begins: the note fills it" (at (:voice (ct/write-note [:voice "c4/1 r/2 e4/1"] 0 1 64 "w2"))) [["c4" 1] ["e4" 2] ["e4" 1]])
+        (t/eq "inside a rest, on the grid: the rest before it kept, the note takes the rest of it"
+              (at (:voice (ct/write-note [:voice "c4/1 r/2 e4/1"] 0 1.5 64 "w2"))) [["c4" 1] [:rest 0.5] ["e4" 1.5] ["e4" 1]])
+        (t/eq "inside a note: it keeps what comes before, the new one the rest of it, nothing moves"
+              (at (:voice (ct/write-note [:voice "c4/1 d4/1"] 0 0.5 67 "w5"))) [["c4" 0.5] ["g4" 0.5] ["d4" 1]])
+        (t/eq "the cursor's grid: a beat snapped to its points" [(ct/snap 1.3 1) (ct/snap 1.3 0.5) (ct/snap 1.3 0.25)] [1 1.5 1.25])
+        (t/eq "... and drawn where the note will begin: inside a note, there; near a start, that start"
+              [(ct/write-beat [:voice "c4/2 d4"] 0 1) (ct/write-beat [:voice "c4/2 d4"] 0 2)] [1 2]))
       (t/is "a voice with tuplets is not written into" (nil? (ct/write-note [:voice [:tuplet {:num 3 :numbase 2} "c4/.5 d4 e4"]] 0 0 60 "w3")))
       (let [ch [:par [:voice [:measure {:meter [4 4]} "g4/1 a4 b4 c5"]] [:voice [:measure "c3/4"]]]
             p (ct/point ch 600 400 (+ 92 (* 0.5 (- 586 92))) 300)]
