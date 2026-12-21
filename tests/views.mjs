@@ -72,6 +72,29 @@ export async function views(page, check) {
     await cljs(page, '(tree-key! "ArrowUp" false)');
     const fl = await until(page, `(vec (mt/pitches (tree-data ${tb})))`, (g) => /bb4|a#4/.test(g));
     check("a rest made a note is named as the key asks: in F, b♭", fl === '["f4" "a4" "bb4" "c5"]', fl);
+    // ⌥ on a note: its other names as ghosts beside it, chosen with the keys or a click (#88)
+    await until(page, `(count (filter :src (get @ct-pieces ${tb})))`, (g) => Number(g) === 4, 15000);
+    await cljs(page, `(select-tree-note! ${tb} (nth (filter :src (get @ct-pieces ${tb})) 2) ${tb})`);
+    await cljs(page, "(open-note-names!)");
+    check("⌥ on b♭4 offers its other names, fewest accidentals first", (await cljs(page, "(:names (:calts @ui))")) === '["a#4" "cbb5"]', await cljs(page, "(pr-str (:calts @ui))"));
+    const ghosts = await until(page, `(.-length (.querySelectorAll js/document "#canvas .ct-alt"))`, (g) => g === "2", 10000);
+    check("... drawn as ghosts beside the note, the first in focus", ghosts === "2" && (await cljs(page, `(.-length (.querySelectorAll js/document "#canvas .ct-alt.ct-alt-focus[data-alt='0']"))`)) === "1", ghosts);
+    await cljs(page, '(note-names-key! "ArrowRight")');
+    check("→ moves the focus to the next name", (await cljs(page, "(:focus (:calts @ui))")) === "1");
+    const before2 = Number(await cljs(page, events));
+    await cljs(page, '(note-names-key! "Enter")');
+    const cb = await until(page, `(vec (mt/pitches (tree-data ${tb})))`, (g) => /cbb5/.test(g));
+    check("Enter writes the name in focus, as one event", cb === '["f4" "a4" "cbb5" "c5"]' && Number(await cljs(page, events)) === before2 + 1, cb);
+    check("... and the ghosts go", (await cljs(page, "(:calts @ui)")) === "nil");
+    await cljs(page, "(open-note-names!)");
+    const g0 = await until(page, `(some? (.querySelector js/document "#canvas .ct-alt[data-alt='0']"))`, (g) => g === "true", 10000);
+    if (g0 === "true") {
+      const [gx, gy] = await page.evaluate(() => { const el = document.querySelector("#canvas .ct-alt[data-alt='0'] ellipse"); el.scrollIntoView({ block: "center", inline: "center" }); const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      const hit = await page.evaluate(([x, y]) => { const el = document.elementFromPoint(x, y); return el ? el.tagName + "." + el.getAttribute("class") + " in " + (el.closest("g") || {}).className?.baseVal : "none"; }, [gx, gy]);
+      await page.mouse.click(gx, gy);
+      const ck = await until(page, `(nth (vec (mt/pitches (tree-data ${tb}))) 2)`, (g) => g !== '"cbb5"');
+      check("a click on a ghost writes that name", ck === '"a#4"', ck + " " + hit);
+    } else check("the ghosts are drawn again", false);
   } else check("the continuum of the tree box is drawn", false, pieces);
 
   // the header: { } opens its code in the code window; no ⇄, it has one view

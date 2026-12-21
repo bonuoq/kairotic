@@ -230,6 +230,11 @@ body.embed .line-tabs, body.present .line-tabs { display: none !important; }
 #canvas .ct-barno { font: 9px var(--f-code, monospace); fill: #5a6676; }
 #canvas .ct-barno[data-bar] { cursor: pointer; }
 #canvas .ct-grid { stroke: #2f55d4; stroke-width: 1; stroke-opacity: 0.45; }
+/* the other names of a note, shown with ⌥ (#88): ghosts beside it, the one in focus brighter */
+#canvas .ct-alt { fill: #2f55d4; opacity: 0.35; cursor: pointer; }
+#canvas .ct-alt.ct-alt-focus { opacity: 0.9; }
+#canvas .ct-alt .ct-alt-name { font: 9px var(--f-code, monospace); }
+#canvas .ct-alt .ct-acc { fill: #2f55d4; }
 #canvas .ct-semi { stroke: #2f55d4; stroke-width: 0.6; }
 #canvas .ct-stroke { fill: none; stroke: #2f55d4; stroke-linecap: round; }
 #canvas .ct-head { fill: #1b2430; stroke: #1b2430; stroke-width: 1.2; }

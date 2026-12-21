@@ -369,7 +369,9 @@ choosing a name are arithmetic.
   G# C D#), over the whole line at once (a Viterbi on the line of fifths). `(mt/spell tree)` writes those
   names into the tree. Without `:key` the score has no signature, only those names.
 - **Another name by hand**: on a selected note of a tree's continuum, `#` cycles its spelling (c#4 → db4 →
-  b##3); for a canvas hz, `(enharmonic! :bN beat midi [name])`, kept in its
+  b##3), and ⌥ (⌥+Enter, or ⌥+click on the note) shows its other names as ghosts beside it, each where it sits on
+  the staff: ← → choose, Enter or a click writes it, Esc closes. A note written there (a…g at the cursor, or on a
+  rest) is already named as the key and the notes around it ask; for a canvas hz, `(enharmonic! :bN beat midi [name])`, kept in its
   `:quant` as `:spell {[beat midi] name}`. `(quant :bN {:key "eb"})` gives a canvas hz's reading a key.
 - Quarter tones take quarter-tone accidentals; for tunings by ratios, HEJI (later) builds on these same
   names.

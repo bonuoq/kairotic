@@ -123,6 +123,11 @@
               ["bb4" "f#4"])
         (t/eq "... and the names already there stay" (mt/pitches (:voice (ct/write-note [:piece {:key "f"} [:voice [:measure {:meter [4 4]} "f4/1 a#4 c5"]]] 0 3 70 "wk")))
               ["f4" "a#4" "c5" "bb4"]))
+      ;; ⌥ on a note: its other names as ghosts beside it, the one in focus marked (#88)
+      (let [t [:voice [:measure {:meter [4 4]} [:note {:pitch "bb4" :dur 4 :id "n1"}]]]
+            s (ct/svg t 600 200 {:alts {:id "n1" :names ["a#4" "cbb5"] :focus 1}})]
+        (t/eq "the other names of a note, drawn as ghosts" (count (re-seq #"<g class=\"ct-alt" s)) 2)
+        (t/is "... the one in focus marked, with its accidental" (and (re-find #"ct-alt ct-alt-focus\" data-alt=\"1\"" s) (str/includes? s "𝄫"))))
       (t/is "a voice with tuplets is not written into" (nil? (ct/write-note [:voice [:tuplet {:num 3 :numbase 2} "c4/.5 d4 e4"]] 0 0 60 "w3")))
       (let [ch [:par [:voice [:measure {:meter [4 4]} "g4/1 a4 b4 c5"]] [:voice [:measure "c3/4"]]]
             p (ct/point ch 600 400 (+ 92 (* 0.5 (- 586 92))) 300)]
