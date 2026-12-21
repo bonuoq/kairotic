@@ -54,9 +54,36 @@ select, button, input, textarea { font: inherit; }
 #hist { font-size: 13px; margin: 0; padding-left: 20px; max-height: 24vh; overflow: auto; }
 #hist code { font: 12px var(--f-code); color: var(--ink-soft); }
 #status { font-size: 13px; color: var(--ink-soft); }
+/* the patch inside a grove @: what the line holds, each box pointing at the part of the page that is it */
+.patch { width: 100%; height: auto; }
+.patch rect { fill: var(--box); stroke: var(--ink-soft); stroke-width: 1; rx: 3; }
+.patch g[data-go] { cursor: pointer; }
+.patch g[data-go]:hover rect, .patch g.hot rect { stroke: var(--accent); stroke-width: 2; }
+.patch g.ghost rect { stroke: var(--ghost); stroke-dasharray: 4 3; stroke-width: 2; }
+.patch text { font: 12px var(--f-code); fill: var(--ink); }
+.patch text.at { fill: var(--accent); text-decoration: underline; }
+.patch line { stroke: var(--ink-soft); stroke-width: 1.2; }
+.patch line.look { stroke-dasharray: 3 3; }
+.cam.flash { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* the continuum: the tree on the staves of its lens, written there and zoomed in time */
+svg.ct { display: block; touch-action: none; user-select: none; }
+.ct-staff, .ct-ledger { stroke: var(--ink); stroke-width: 1; }
+.ct-bar { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 4 4; stroke-opacity: 0.4; }
+.ct-barno { font: 9px var(--f-code); fill: var(--ink-soft); }
+.ct-semi { stroke: var(--accent); stroke-width: 0.6; }
+.ct-stroke { fill: none; stroke: var(--accent); stroke-linecap: round; }
+.ct-head { fill: var(--ink); stroke: var(--ink); stroke-width: 1.2; cursor: pointer; }
+.ct-head.sel { fill: var(--sel); stroke: var(--sel); }
+.ct-head.moved { fill: var(--ghost); stroke: var(--ghost); }
+.ct-line, .ct-stem { stroke: var(--ink); stroke-width: 1.3; fill: none; }
+.ct-flag { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; }
+.ct-acc { font: 14px serif; fill: var(--ink); }
+.ct-cents { font: 9px var(--f-code); fill: var(--ink-soft); }
+.ct-clef { font: 30px serif; fill: var(--ink); }
+.ct-cursor { stroke: var(--accent); stroke-width: 1.5; stroke-opacity: 0.7; }
 </style>
 <header>
-  <h1>Kairotic Study 88 · studio — one tree, many cameras</h1>
+  <h1>Kairotic Study 88 · studio — inside a grove @, one tree, many cameras</h1>
   <p>The first study of the composition studio a <code>grove @name</code> opens (discussions #117, #380, #650). The
   <b>tree is the data</b>: it is shown as its code, and it alone has a history. A <b>score</b> or a <b>roll</b> is a
   <b>camera</b> that looks at it: which voices and bars it frames (an optics path), through which lens (#380). A camera
@@ -64,11 +91,22 @@ select, button, input, textarea { font: inherit; }
   A <b>step</b> (<code>mt transpose</code>) works on the selection: drag its number and every camera draws the result
   as a ghost while it moves; let go and the tree keeps it, one event of its history, with its why. Each engraving is
   timed: how fast Verovio draws again decides how live a score can be.</p>
+  <p>The page is <b>the inside of a <code>grove @motif</code></b>, as the app makes it: an inlet, the tree, its two
+  outlets, and around it the boxes that work on it and look at it. Click a box of the patch to go to the part of the
+  page it is. A <b>continuum</b> is one more camera: the tree on the staves of its lens, where a click on the paper puts
+  a cursor, a…g writes a note (+ − its length, ↑ ↓ its pitch, Esc away), Ctrl/⌘+wheel zooms its time, a drag moves
+  it and Ctrl/⌘+0 shows it whole.</p>
 </header>
 <main>
   <div class="layout">
     <div>
       <section>
+        <h2>grove @motif — inside</h2>
+        <svg id="patch" class="patch" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 210"></svg>
+        <p class="key">The line a <code>grove @motif</code> holds: what comes in, the tree, what goes out; the step
+          between the tree and what looks at it; the cameras, dashed while they show a ghost.</p>
+      </section>
+      <section id="tree-sec">
         <h2>The tree (the data)</h2>
         <div class="bar">
           <button id="edit">Edit as text</button>
@@ -106,6 +144,7 @@ select, button, input, textarea { font: inherit; }
           <h2 style="margin:0">Cameras</h2>
           <button id="add-score">+ score</button>
           <button id="add-roll">+ roll</button>
+          <button id="add-continuum">+ continuum</button>
           <span id="status">Loading…</span>
         </div>
         <div id="cams"></div>
@@ -145,7 +184,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
 window.addEventListener("DOMContentLoaded", async function () {
   try {
     await window.kairoticLoadCljs(["../../core/kairotic/", "../../kairotic/"],
-      ["score.cljs", "canvas.cljs", "spell.cljs", "mt.cljs", "optics.cljs", "lens.cljs"]);
+      ["score.cljs", "canvas.cljs", "spell.cljs", "mt.cljs", "optics.cljs", "lens.cljs", "mei.cljs", "continuum.cljs"]);
     scittle.core.eval_string(document.getElementById("page-cljs").textContent);
   } catch (e) {
     var st = document.getElementById("status"); st.textContent = "Error: " + ((e && e.message) || e); st.style.color = "var(--error)"; console.error(e);
@@ -154,14 +193,17 @@ window.addEventListener("DOMContentLoaded", async function () {
 </script>
 
 <script type="application/x-kairotic" id="page-cljs">
-(ns studio-page (:require [clojure.string :as str] [clojure.edn :as edn] [kairotic.mt :as mt] [kairotic.optics :as o] [kairotic.lens :as ln]))
+(ns studio-page (:require [clojure.string :as str] [clojure.edn :as edn] [kairotic.mt :as mt] [kairotic.optics :as o] [kairotic.lens :as ln]
+                          [kairotic.continuum :as ct]))
 
 ;; Kairotic · Study 88 · studio: the page. One state; every view is drawn from it.
 ;;   :tree     the data (EDN, every measure with its meter, every note a node: its index path is its name)
 ;;   :hist     the tree's history: each event its edits (mt/diff) and its why, with the tree it left
 ;;   :sel      the selection, an optics path (nil: nothing)
 ;;   :preview  a tree that is not the data: what a step would make, drawn as a ghost; never in the history
-;;   :cams     the cameras: what each frames (voices, bars) and how (a score through a lens, or a roll)
+;;   :cams     the cameras: what each frames (voices, bars) and how (a score or a continuum through a lens, or a roll);
+;;             a continuum also keeps its :view, the window in time it is zoomed to (whoever looks, not the work's)
+;;   :ccur     the writing cursor of a continuum: {:cam :staff :voice :beat :midi :last}
 
 (defn $ [id] (.getElementById js/document id))
 (defn esc [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace ">" "&gt;") (str/replace "'" "&#39;")))
@@ -202,7 +244,7 @@ window.addEventListener("DOMContentLoaded", async function () {
   "Is the node at index path q inside the selection (the selected node itself, or a node inside it)?" [ps q]
   (boolean (some (fn [p] (prefix? p q)) ps)))
 
-(defn select! [sel] (swap! state assoc :sel sel :preview nil))
+(defn select! [sel] (swap! state assoc :sel sel :preview nil :ccur nil))
 
 ;; ── the history: every change of the data is an event, with its why ──
 
@@ -270,13 +312,13 @@ window.addEventListener("DOMContentLoaded", async function () {
 ;; ── the cameras ──
 
 (defn cam-bar [c n-voices names]
-  (str "<div class='bar'><h3>" (if (= :score (:kind c)) "score" "roll") "</h3>"
+  (str "<div class='bar'><h3>" (name (:kind c)) "</h3>"
        "<label>voices <select data-cam='" (:id c) "' data-k='voice'><option value=''>all</option>"
        (apply str (map-indexed (fn [i nm] (str "<option value='" i "'" (when (= i (:voice c)) " selected") ">" (esc nm) "</option>")) names))
        "</select></label>"
        "<label>bars <input type='number' min='1' max='99' value='" (:from c) "' data-cam='" (:id c) "' data-k='from' style='width:4em'>"
        "–<input type='number' min='1' max='99' value='" (:to c) "' data-cam='" (:id c) "' data-k='to' style='width:4em'></label>"
-       (when (= :score (:kind c))
+       (when (#{:score :continuum} (:kind c))
          (str "<label>lens <select data-cam='" (:id c) "' data-k='lens'>"
               (apply str (for [l [:open :closed :grand]] (str "<option value='" (name l) "'" (when (= l (:lens c)) " selected") ">" (name l) "</option>")))
               "</select></label>"))
@@ -315,6 +357,107 @@ window.addEventListener("DOMContentLoaded", async function () {
              (apply str (for [e es] (rect e (str "n" (when (selected? ps (:src e)) " sel")))))
              (apply str (for [g gs :when (not-any? (fn [e] (same? e g)) es)] (rect g "g")))
              "</svg>")))))
+
+;; ── the continuum: what a camera frames on the staves of its lens (kairotic.continuum), written there and zoomed ──
+
+(def CW 720)
+(def lane-h 96)
+(defonce ct-pieces (atom {}))  ; camera id → the notes its continuum draws, each with its id and where it is written
+
+(defn ct-height [ft lens] (* lane-h (count (ct/staves ft lens))))
+
+(defn clefs-svg "A clef at the start of each staff (the app has Verovio draw them; a glyph is enough here)." [ft lens]
+  (apply str
+         (map-indexed (fn [i st]
+                        (let [{:keys [step base]} (ct/layout CW lane-h) y0 (* i lane-h)
+                              [g y] (case (:clef st) "F" ["𝄢" (- base (* 6.2 step))] ["𝄞" (+ base (* 0.6 step))])]
+                          (str "<text class='ct-clef' x='12' y='" (+ y0 y) "'>" g "</text>")))
+                      (ct/staves ft lens))))
+
+(defn continuum-html
+  "Camera c's continuum of tree t (the data, or the ghost), through its lens and its window, with the cursor if it is
+   writing there."
+  [c t]
+  (let [ft (framed t c) h (ct-height ft (:lens c)) cc (:ccur @state)]
+    (swap! ct-pieces assoc (:id c) (try (ct/pieces ft (:lens c)) (catch :default _ [])))
+    (str "<svg class='ct' xmlns='http://www.w3.org/2000/svg' width='" CW "' height='" h "' viewBox='0 0 " CW " " h "' data-cam='" (:id c) "'>"
+         (ct/svg ft CW h (cond-> {:lens (:lens c) :view (:view c)}
+                           (= (:id c) (:cam cc)) (assoc :cursor (select-keys cc [:staff :beat]))))
+         (clefs-svg ft (:lens c))
+         "</svg>")))
+
+(defn mark-continuum! [c el ps moved]
+  (doseq [p (get @ct-pieces (:id c)) :let [s (src-of (:src p))] :when (and s (:id p))
+          :let [n (.querySelector el (str ".ct-head[data-id='" (:id p) "']"))] :when n]
+    (when (selected? ps s) (.add (.-classList n) "sel"))
+    (when (selected? moved s) (.add (.-classList n) "moved"))))
+
+;; writing in a continuum: what it frames is a window on the data (some voices, some bars), so a beat and a voice there
+;; are found again in the data before the note is written into it
+
+(defn data-voice "The voice of the data that voice j of what camera c frames is." [c j] (if (some? (:voice c)) (:voice c) j))
+
+(defn bar-offset "Beats of voice dv of t before camera c's first bar." [t c dv]
+  (let [v (nth (voices-of t) dv nil)
+        ms (filter #(= :measure (mt/tag %)) (when v (mt/kids v)))]
+    (reduce + 0 (map mt/duration (take (dec (:from c)) ms)))))
+
+(defn cam-of [id] (first (filter #(= id (:id %)) (:cams @state))))
+
+(defn place-cursor! "A cursor where camera id's continuum was clicked (x y in its drawing)." [id x y]
+  (when-let [c (cam-of id)]
+    (let [ft (framed (:tree @state) c) h (ct-height ft (:lens c))
+          p (try (ct/point ft CW h x y {:lens (:lens c) :view (:view c)}) (catch :default _ nil))]
+      (swap! state assoc :preview nil
+             :ccur (when p (assoc p :cam id :beat (or (ct/write-beat ft (:voice p) (:beat p)) (:beat p))))))))
+
+(def letter-pc {"c" 0 "d" 2 "e" 4 "f" 5 "g" 7 "a" 9 "b" 11})
+
+(defn nearest-of "The pitch of pitch class pc nearest to midi m." [pc m]
+  (apply min-key (fn [x] (js/Math.abs (- x m))) (for [o (range -1 11)] (+ pc (* 12 o)))))
+
+(defn note-end
+  "The beat where the note called id ends in voice v (its notes, rests and chords in the order they are written)."
+  [v id]
+  (loop [ls (filter (fn [n] (and (mt/node? n) (#{:note :rest :chord} (mt/tag n)))) (tree-seq (fn [n] (and (mt/node? n) (not (#{:note :rest :chord} (mt/tag n))))) mt/kids v))
+         b 0]
+    (when-let [n (first ls)]
+      (let [b' (+ b (or (:dur (mt/attrs n)) 1))]
+        (if (= id (:id (mt/attrs n))) b' (recur (rest ls) b'))))))
+
+(defn cursor-key!
+  "A key while a continuum has a cursor: a…g writes a note there (the nearest of that name to where the click was),
+   + − double or halve it, ↑ ↓ move it, Esc takes the cursor away. Each change is one event, with its why."
+  [k shift?]
+  (let [{:keys [cam voice beat midi last] :as cc} (:ccur @state)
+        c (cam-of cam) t (:tree @state)
+        dv (data-voice c voice) off (bar-offset t c dv)
+        vname (or (:name (mt/attrs (nth (voices-of t) dv))) (str "voice " dv))
+        ;; the cursor after the note just written (the data's beat, back in what the camera frames)
+        after (fn [t' id cc'] (let [e (note-end (nth (voices-of t') dv) id)] (cond-> cc' e (assoc :beat (- e off)))))
+        done! (fn [r why f]
+                (if-not r
+                  (set! (.-textContent ($ "status")) "This voice is not written note by note: it cannot be written into here.")
+                  (let [t' (as-data (mt/apply-op t [:set (:path r) (:voice r)]))]
+                    (write! t' why)
+                    (swap! state assoc :ccur (f t')))))]
+    (cond
+      (= k "Escape") (swap! state assoc :ccur nil)
+      (letter-pc (str/lower-case k))
+      (let [m (nearest-of (letter-pc (str/lower-case k)) midi)
+            id (str "w" (.toString (js/Date.now) 36))
+            at (or (ct/write-beat t dv (+ off beat)) (+ off beat))
+            r (ct/write-note t dv (+ off beat) m id)]
+        (done! r (str "a note written: " (mt/pitch-name m) " at beat " (+ at 1) " of the " vname)
+               (fn [t'] (after t' id (assoc cc :midi m :last id)))))
+      (and last (#{"+" "=" "-"} k))
+      (let [f (if (= k "-") 0.5 2)
+            r (ct/change-note t dv last (fn [a] (update a :dur #(* (or % 1) f))))]
+        (done! r (str "the note written " (if (= k "-") "shortened" "lengthened")) (fn [t'] (after t' last cc))))
+      (and last (#{"ArrowUp" "ArrowDown"} k))
+      (let [d (* (if shift? 12 1) (if (= k "ArrowUp") 1 -1))
+            r (ct/change-note t dv last (fn [a] (mt/set-midi a (+ (mt/midi-of a) d))))]
+        (done! r (str "the note written moved " (if (pos? d) "up" "down")) (fn [_] (assoc cc :midi (+ midi d))))))))
 
 (declare render!)
 
@@ -382,7 +525,32 @@ window.addEventListener("DOMContentLoaded", async function () {
         (when (not= bar (.. head -dataset -html)) (set! (.-innerHTML head) bar) (set! (.. head -dataset -html) bar))
         (case (:kind c)
           :score (engrave! c view (or preview tree) ps moved)
-          :roll (set! (.-innerHTML view) (roll-svg (with-src-events tree c) (when preview (with-src-events preview c)) ps)))))))
+          :roll (set! (.-innerHTML view) (roll-svg (with-src-events tree c) (when preview (with-src-events preview c)) ps))
+          :continuum (do (set! (.-innerHTML view) (continuum-html c (or preview tree)))
+                         (mark-continuum! c view ps moved)))))))
+
+;; ── the patch inside the grove: each box points at the part of the page that is it ──
+
+(defn patch-svg [{:keys [cams preview k]}]
+  (let [box (fn [x y w label go & [cls]]
+              (str "<g data-go='" go "'" (when cls (str " class='" cls "'")) "><rect x='" x "' y='" y "' width='" w "' height='22'/>"
+                   "<text x='" (+ x 6) "' y='" (+ y 15) "'>" label "</text></g>"))
+        wire (fn [x1 y1 x2 y2 & [cls]] (str "<line" (when cls (str " class='" cls "'")) " x1='" x1 "' y1='" y1 "' x2='" x2 "' y2='" y2 "'/>"))
+        n (count cams) cw 104 gap 8
+        cx (fn [i] (+ 10 (* i (+ cw gap))))
+        rows (partition-all 3 (map-indexed vector cams))]
+    (str (box 10 6 60 "inlet" "tree")
+         (wire 40 28 40 48)
+         (box 10 48 70 "tree" "tree")
+         (wire 60 70 220 92) (wire 60 70 290 92)
+         (box 190 92 64 "outlet" "tree") (box 262 92 64 "outlet" "tree")
+         (wire 40 70 40 92)
+         (box 10 92 150 (str "mt transpose " k) "step" (when preview "ghost"))
+         (apply str
+                (for [[r row] (map-indexed vector rows) [i c] row]
+                  (let [j (mod i 3) x (cx j) y (+ 140 (* r 32))]
+                    (str (wire 40 114 (+ x 30) y "look")
+                         (box x y cw (str (name (:kind c)) " " (:id c)) (str "cam " (:id c)) (when preview "ghost")))))))))
 
 (defn render! []
   (let [{:keys [tree sel preview hist k] :as st} @state
@@ -397,6 +565,9 @@ window.addEventListener("DOMContentLoaded", async function () {
             (apply str (for [e hist] (str "<li>" (esc (:why e)) " <code>" (count (:ops e)) (if (= 1 (count (:ops e))) " edit" " edits") "</code></li>")))
             "<li class='key'>Nothing yet: the tree as it was loaded.</li>"))
     (render-cams! st)
+    (let [ph (+ 172 (* 32 (dec (max 1 (js/Math.ceil (/ (count (:cams st)) 3))))))]
+      (.setAttribute ($ "patch") "viewBox" (str "0 0 360 " ph))
+      (set! (.-innerHTML ($ "patch")) (patch-svg st)))
     (status!)))
 
 (add-watch state ::render (fn [_ _ o n] (when-not (identical? o n) (render!))))
@@ -428,6 +599,72 @@ window.addEventListener("DOMContentLoaded", async function () {
     id))
 (.addEventListener ($ "add-score") "click" (fn [_] (add-cam! :score)))
 (.addEventListener ($ "add-roll") "click" (fn [_] (add-cam! :roll)))
+(.addEventListener ($ "add-continuum") "click" (fn [_] (add-cam! :continuum)))
+
+;; a box of the patch: the part of the page that is it
+(defn go! [where]
+  (cond
+    (= where "tree") (.scrollIntoView ($ "tree-sec") #js {:block "nearest"})
+    (= where "step") (.focus ($ "k"))
+    (str/starts-with? where "cam ")
+    (when-let [el (get @cam-els (js/parseInt (subs where 4) 10))]
+      (.scrollIntoView el #js {:block "nearest"})
+      (.add (.-classList el) "flash")
+      (js/setTimeout #(.remove (.-classList el) "flash") 900))))
+(.addEventListener ($ "patch") "click" (fn [e] (when-let [g (.closest (.-target e) "[data-go]")] (go! (.getAttribute g "data-go")))))
+(.addEventListener ($ "cams") "pointerover"
+  (fn [e] (let [el (.closest (.-target e) ".cam") id (when el (.. el -dataset -cam))]
+            (doseq [g (array-seq (.querySelectorAll ($ "patch") "g[data-go]"))]
+              (.toggle (.-classList g) "hot" (= (.getAttribute g "data-go") (str "cam " id)))))))
+
+;; the continuum: a note pressed is selected; the paper pressed and let go where it was puts the cursor there, dragged
+;; it moves the window in time (once zoomed); Ctrl/⌘+wheel zooms it, Ctrl/⌘+0 shows it whole
+(defonce ctpan (atom nil))
+(defonce ctlast (atom nil))
+(defn svg-pt [svg e]
+  (let [p (.createSVGPoint svg)] (set! (.-x p) (.-clientX e)) (set! (.-y p) (.-clientY e))
+    (let [q (.matrixTransform p (.inverse (.getScreenCTM svg)))] [(.-x q) (.-y q)])))
+(defn set-view! [id v]
+  (reset! ctlast id)
+  (swap! state update :cams (fn [cs] (mapv (fn [c] (if (= id (:id c)) (assoc c :view (when (ct/zoomed? v) v)) c)) cs))))
+(defn span-of [] (let [{:keys [x0 x1]} (ct/layout CW lane-h)] [x0 (- x1 x0)]))
+(.addEventListener ($ "cams") "pointerdown"
+  (fn [e]
+    (when-let [svg (.closest (.-target e) "svg.ct")]
+      (let [id (js/parseInt (.. svg -dataset -cam) 10)
+            head (.closest (.-target e) ".ct-head[data-id]")
+            p (when head (first (filter #(= (.getAttribute head "data-id") (:id %)) (get @ct-pieces id))))]
+        (.preventDefault e)
+        (if (and p (src-of (:src p)))
+          (select! (src-of (:src p)))
+          (let [[x y] (svg-pt svg e)]
+            (reset! ctpan {:id id :svg svg :x0 x :y0 y :view (:view (cam-of id)) :moved false})))))))
+(.addEventListener js/window "pointermove"
+  (fn [e]
+    (when-let [{:keys [id svg x0 y0 view moved] :as p} @ctpan]
+      (let [[x y] (svg-pt svg e)]
+        (when (or moved (> (+ (js/Math.abs (- x x0)) (js/Math.abs (- y y0))) 3))
+          (when-not moved (swap! ctpan assoc :moved true))
+          (when (ct/zoomed? view) (set-view! id (ct/pan-view view (/ (- x0 x) (second (span-of)))))))))))
+(.addEventListener js/window "pointerup"
+  (fn [_] (when-let [{:keys [id x0 y0 moved]} @ctpan] (reset! ctpan nil) (when-not moved (place-cursor! id x0 y0)))))
+(.addEventListener ($ "cams") "wheel"
+  (fn [e]
+    (when-let [svg (and (or (.-ctrlKey e) (.-metaKey e)) (.closest (.-target e) "svg.ct"))]
+      (.preventDefault e)
+      (let [id (js/parseInt (.. svg -dataset -cam) 10) [x _] (svg-pt svg e) [x0 wd] (span-of)
+            dy (* (.-deltaY e) (case (.-deltaMode e) 1 33 2 400 1))]
+        (set-view! id (ct/zoom-view (:view (cam-of id)) (js/Math.exp (* -0.0025 dy)) (max 0 (min 1 (/ (- x x0) wd))))))))
+  #js {:passive false})
+(.addEventListener js/document "keydown"
+  (fn [e]
+    (let [tag (.. js/document -activeElement -tagName) k (.-key e) mod? (or (.-ctrlKey e) (.-metaKey e))]
+      (when-not (#{"INPUT" "TEXTAREA" "SELECT"} tag)
+        (cond
+          (and mod? (= k "0") @ctlast (:view (cam-of @ctlast)))
+          (do (.preventDefault e) (set-view! @ctlast nil))
+          (and (:ccur @state) (not mod?) (or (#{"Escape" "+" "=" "-" "ArrowUp" "ArrowDown"} k) (letter-pc (str/lower-case k))))
+          (do (.preventDefault e) (cursor-key! k (.-shiftKey e))))))))
 
 ;; the selection written as an optics path
 (defn set-sel-text! [text]
@@ -489,7 +726,9 @@ window.addEventListener("DOMContentLoaded", async function () {
            :applyText (fn [t] (apply-text! t))
            :pp (fn [] (mt/pp (:tree @state)))
            :engraved (fn [] @engraved)
-           :times (fn [] (clj->js @times))})
+           :times (fn [] (clj->js @times))
+           :ccur (fn [] (pr-str (:ccur @state)))
+           :view (fn [id] (pr-str (:view (cam-of id))))})
 
 (render!)
 (set! (.-kairoticReady js/window) true)

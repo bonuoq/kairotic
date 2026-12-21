@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Study 88: inside a `grove @`, with a continuum camera (#650).** The page is the line a `grove @motif` holds,
+  drawn as its patch (inlet, tree, outlets, the step, a box for each camera, each leading to its part of the page), and
+  a continuum is one more camera beside the score and the roll: linked selection and ghost, a cursor and a…g to write
+  notes into the data (one event each, with its why), Ctrl/⌘+wheel and a drag to zoom and pan its time.
 - **Zoom and pan in a tree's continuum (#650).** ⌘/Ctrl+wheel, or a pinch, over a continuum zooms its time around
   the pointer, as close as a ten-thousandth of the piece; dragging its paper moves it in time once it is zoomed (a
   click that does not move still puts the writing cursor); ⌘0 / Ctrl+0 shows the last one zoomed whole again. The
