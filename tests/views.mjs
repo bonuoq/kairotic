@@ -362,6 +362,10 @@ export async function views(page, check) {
   const pv = await cljs(page, `(get (:ctview @ui) ${cb})`);
   const [pa] = JSON.parse(pv.replace(/ /g, ","));
   check("a drag of its paper moves it later in time, with no cursor", pa > za && (await cljs(page, "(:ccur @ui)")) === "nil", pv + " " + zv);
+  await page.mouse.move(sc[1] + wx * sc[0], sc[2] + wy * sc[0]);
+  await page.keyboard.down("Shift"); await page.mouse.wheel(0, 120); await page.keyboard.up("Shift");
+  const sv = await until(page, `(get (:ctview @ui) ${cb})`, (g) => g !== pv);
+  check("⇧+wheel moves it in time too", JSON.parse(sv.replace(/ /g, ","))[0] > pa, sv + " " + pv);
   await page.keyboard.press("Control+0");
   check("⌘0 / Ctrl+0 shows it whole again", (await cljs(page, `(get (:ctview @ui) ${cb})`)) === "nil");
   await cljs(page, `(delete ${cb})`);

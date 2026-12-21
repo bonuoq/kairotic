@@ -859,4 +859,4 @@ history), *Present without them* leaves them out. From the REPL: `(present-in-pl
 | Enter · a…g | the selected rest of a score becomes a note (a…g also re-pitches a note) |
 | click on the paper · a…g + − · 1 2 4 8 | in a tree's continuum: a cursor there, a…g writes a new note (inside a note or a rest on the grid: the rest of it), + − its length, 1 2 4 8 the cursor's grid, Esc away; every voice barred alike, each measure whole |
 | click on a bar number | in a tree's continuum: the meter from that bar on (3/4, 6/8…), in every voice |
-| Ctrl/⌘+wheel or pinch · drag · Ctrl/⌘+0 | a tree's continuum: zoom its time · move it · whole again (yours alone) |
+| Ctrl/⌘+wheel or pinch · drag or ⇧+wheel · Ctrl/⌘+0 | a tree's continuum, anywhere on its paper: zoom its time · move it · whole again (yours alone) |

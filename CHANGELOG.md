@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **A continuum zooms and pans anywhere on its paper (#650).** ⌘/Ctrl+wheel works over the whole paper of a tree's
+  continuum, not only over what is drawn on it, which no longer shows the box's move cursor; once zoomed, ⇧+wheel (or a
+  sideways swipe) moves it in time. Without a modifier, and not zoomed, the wheel scrolls the page as before. Study 88
+  does the same.
 - **Study 88: `grove @` as a workshop where trees are recombined (#650).** Several sources, each a tree with its own
   history; a chain of steps for each (`mt transpose`, `invert`, `retrograde`, `augment`) that makes a new tree of it
   without touching it, its numbers dragged while what comes out is made again; the sources combined with `mt par`

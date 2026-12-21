@@ -176,6 +176,9 @@ try {
   w.dispatchEvent(new w.PointerEvent("pointerup", { bubbles: true, pointerId: 1 }));
   is("… it goes on moving while dragged (the continuum drawn again under the pointer)", Number(P.view(cid).slice(1).split(" ")[0]) > Number(mid.slice(1).split(" ")[0]), mid + " " + P.view(cid));
   is("… a drag of the paper moves it later in time, with no cursor", Number(P.view(cid).slice(1).split(" ")[0]) > Number(zv.slice(1).split(" ")[0]) && P.ccur() === "nil", P.view(cid) + " " + zv);
+  const before = Number(P.view(cid).slice(1).split(" ")[0]);
+  ct().dispatchEvent(new w.WheelEvent("wheel", { bubbles: true, cancelable: true, clientX: zx, clientY: zy, deltaY: 100, shiftKey: true }));
+  is("… ⇧+wheel moves it in time too", Number(P.view(cid).slice(1).split(" ")[0]) > before, P.view(cid));
   d.body.dispatchEvent(new w.KeyboardEvent("keydown", { key: "0", ctrlKey: true, bubbles: true, cancelable: true }));
   is("… Ctrl+0 shows it whole again", P.view(cid) === "nil");
   cams().find((c) => c.dataset.cam === String(cid)).querySelector('[data-k="remove"]').click();
