@@ -329,6 +329,90 @@
     (render-all!)
     top))
 
+;; A whole work as a line of another (#117, #650), and back: a line opened as a work of its own.
+
+(defn work-data-of
+  "Promise of a saved work (:room or :solo) as work-data gives the open one: {:work :lines :history}, read from the
+   database without opening it."
+  [kind id]
+  (let [db (or @dbref (fail "No database: works are added as lines when they are saved (a room or a solo work)."))
+        base (or (base-of kind id) (fail "Sign in to read your works."))
+        item (get (case kind :room @rooms @solo-works) id)]
+    (-> (js/Promise.all #js [(.get (.collection db (str base "/history"))) (.get (.collection db (str base "/lines")))])
+        (.then (fn [arr]
+                 (let [[hs ls] (array-seq arr)]
+                   {:work {:name (or (:name item) "work")}
+                    :lines (into {} (for [d (array-seq (.-docs ls)) :when (.-exists d) :let [m (js->clj (.data d) :keywordize-keys true)]]
+                                      [(.-id d) m]))
+                    :history (vec (for [d (array-seq (.-docs hs)) :when (.-exists d)] (js->node d)))}))))))
+
+(defn add-work-line!
+  "Promise: the saved work kind id added to the open one as lines (add-lines-from!), its main line called nm."
+  [kind id nm]
+  (when (and (= kind (:kind @work)) (= id (:id @work))) (fail "A work cannot be a line of itself."))
+  (when-not (lines-change?) (fail "Not now: lines change outside Perform or the scratch patch."))
+  (let [here [(:kind @work) (:id @work)]]
+    (busy! (if (es?) "Leyendo la obra…" "Reading the work…"))
+    (-> (work-data-of kind id)
+        (.then (fn [d]
+                 (busy! nil)
+                 (when-not (= here [(:kind @work) (:id @work)]) (fail "Another work was opened meanwhile: nothing was added."))
+                 (let [r (add-lines-from! d nm)]
+                   (repl-print! "out" (esc (str "; " (if (es?) "añadida como línea: @" "added as a line: @") r)))
+                   r)))
+        (.catch (fn [e] (busy! nil) (repl-print! "err" (esc (str "; " (or (.-message e) e)))) nil)))))
+
+(defn add-work-as-line
+  "(add-work-as-line \"Sketches\"): your work (solo or room) called so comes into the open one as a line, with its
+   whole history: its main line becomes @sketches, and its own lines come too (with its name before theirs when
+   this work has one called the same). The other work is not touched. (add-work-as-line \"Sketches\" \"intro\") names
+   the line."
+  ([nm] (add-work-as-line nm nil))
+  ([nm line]
+   (let [nm (str nm)
+         found (or (some (fn [[id o]] (when (= nm (:name o)) [:solo id])) @solo-works)
+                   (some (fn [[id o]] (when (= nm (:name o)) [:room id])) @rooms)
+                   (fail (str "You have no work called " (pr-str nm) ": Sessions lists them.")))]
+     (add-work-line! (first found) (second found) (or line nm))
+     :adding)))
+
+(defn line-data
+  "Line lid as a work of its own, as work-data gives one: its segments as the main line, and the lines it uses
+   (`class @name`, at their newest points) as lines, with their segments."
+  [lid]
+  (let [front (nodes-front (line-nodes lid))
+        used (loop [todo [lid] seen #{lid} guard 0]
+               (if (or (empty? todo) (> guard 64))
+                 seen
+                 (let [l (peek todo)
+                       new (remove seen (keys (lines-reached (line-patch-at l (nodes-front (line-nodes l))))))]
+                   (recur (into (pop todo) new) (into seen new) (inc guard)))))
+        segs (vec (for [l used n (vals (line-nodes l))]
+                    (-> (select-keys n [:id :parent :at :author :session :t :merge :events :meta :excised])
+                        (assoc :line (when (not= l lid) l)))))
+        ids (set (map :id segs))
+        segs (mapv (fn [n] (cond-> n (and (:merge n) (not (ids (first (:merge n))))) (assoc :merge nil))) segs)
+        idx (:index @line-state)]
+    (when-not front (fail (str "The line " (line-name lid) " is empty.")))
+    {:work {:name (line-name lid) :simultaneity-ms (:simul-ms @settings)}
+     :lines (into {main-line {:name "main"}}
+                  (for [l used :when (not= l lid)] [l (select-keys (merge {:name (line-name l)} (get idx l)) [:name :created :archived])]))
+     :history segs}))
+
+(defn open-line-as-work
+  "(open-line-as-work): the line on screen opens as a new work of its own (solo when you can save one, else local),
+   with its history and the lines it uses; this work keeps it as it was. (open-line-as-work \"bass\") opens that one."
+  ([] (open-line-as-work (line-name (active-line))))
+  ([nm]
+   (let [lid (need-line nm)]
+     (when (= lid main-line) (fail "The main line is the work itself: Sessions copies a whole work."))
+     (let [d (line-data lid)]
+       (eng/stop!)
+       (-> (open-work-data! d (line-name lid))
+           (.then (fn [nm] (repl-print! "out" (esc (str "; " (if (es?) "la línea es ahora también una obra: «" "the line is now a work too: «") nm "»"))) nm))
+           (.catch (fn [e] (busy! nil) (repl-print! "err" (esc (str "; " (or (.-message e) e)))))))
+       (line-name lid)))))
+
 (defn lesson-line-name
   "The name a lesson takes as a line: timeline-help for the help patch of timeline, its title for a tutorial."
   [l]
