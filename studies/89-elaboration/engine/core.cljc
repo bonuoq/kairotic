@@ -1,0 +1,140 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 89 · core: one model for problems of composition (discussion #731).
+;;
+;; A problem is a ladder of steps. Each step fixes one aspect of the work by choosing, at each of its places, among
+;; candidates that named rules judge; every judgement keeps its reason. The core knows nothing about chorales: a chorale,
+;; a fugue or a spectral field are steps and rules on top of it.
+;;
+;;   rule      {:id :kind :doc :fn}: :kind :hard refuses, :soft costs. (:fn ctx cand) is nil when the rule has nothing
+;;             to say, else {:why "…"} (a refusal) or {:cost c :why "…"} (a cost, before its weight).
+;;   style     {:weights {rule-id w} :off #{rule-id}}: which rules are on, and how much each soft rule weighs (1 by
+;;             default). A style is data: the page drags its weights and switches its rules.
+;;   step      {:id :doc :places (fn [ctx] → [place …]) :candidates (fn [ctx place] → [cand …]) :rules [rule …]}.
+;;             A candidate is any map with an :id; what it holds is the step's business.
+;;   judged    {:cand :cost :costs [{:rule :cost :why} …] :refused {:rule :why}|nil}
+;;   trace     one entry a place: {:step :place :chosen :by :alternatives :refused :remain} — what was chosen, by whom
+;;             (:musician when pinned, :engine when drawn), and the rest with their reasons.
+;;
+;; What earlier steps chose reaches a step as :given and cannot be changed by it: the order of the ladder is kept by
+;; the core, not by each rule's discipline.
+
+(ns core)
+
+(defn on? "Is rule r on in style s?" [s r] (not (contains? (set (:off s)) (:id r))))
+
+(defn weight "How much soft rule r weighs in style s." [s r] (get (:weights s) (:id r) 1))
+
+(defn judge
+  "Every rule that is on, on one candidate. A hard rule that speaks refuses it (the first one is kept, with its why);
+   each soft rule that speaks adds its cost times its weight."
+  [rules style ctx cand]
+  (reduce (fn [acc r]
+            (if (or (:refused acc) (not (on? style r)))
+              acc
+              (let [j ((:fn r) ctx cand)]
+                (cond (nil? j) acc
+                      (== (:kind r) :hard) (assoc acc :refused {:rule (:id r) :why (:why j)})
+                      :else (let [c (* (weight style r) (:cost j))]
+                              (assoc acc :cost (+ (:cost acc) c)
+                                         :costs (conj (:costs acc) {:rule (:id r) :cost c :why (:why j)})))))))
+          {:cand cand :cost 0 :costs [] :refused nil}
+          rules))
+
+(defn alternatives
+  "All the candidates of one place, judged: those left, cheapest first, how many, and those refused with their rule."
+  [step style ctx place]
+  (let [ctx (assoc ctx :place place)
+        js (mapv #(judge (:rules step) style ctx %) ((:candidates step) ctx place))
+        ok (vec (sort-by :cost (filterv #(nil? (:refused %)) js)))]
+    {:place place :alternatives ok :remain (count ok) :refused (filterv :refused js)}))
+
+;; ───────── drawing ─────────
+
+(defn rng
+  "A seeded random source (mulberry32): the same seed, the same draws."
+  [seed]
+  (let [s (atom (bit-or seed 0))]
+    (fn []
+      (swap! s (fn [x] (bit-or (+ x 0x6D2B79F5) 0)))
+      (let [t @s
+            t (js/Math.imul (bit-xor t (unsigned-bit-shift-right t 15)) (bit-or t 1))
+            t (bit-xor t (+ t (js/Math.imul (bit-xor t (unsigned-bit-shift-right t 7)) (bit-or t 61))))]
+        (/ (unsigned-bit-shift-right (bit-xor t (unsigned-bit-shift-right t 14)) 0) 4294967296)))))
+
+(defn draw
+  "One of the alternatives: the cheapest when r is nil, else drawn by r with probability ∝ exp(−cost / temp)."
+  [alts r temp]
+  (cond (zero? (count alts)) nil
+        (nil? r) 0
+        :else (let [c0 (:cost (first alts))
+                    ws (mapv #(js/Math.exp (/ (- c0 (:cost %)) (or temp 1))) alts)
+                    total (reduce + 0 ws)
+                    x (* (r) total)]
+                (loop [i 0 acc 0]
+                  (let [acc (+ acc (nth ws i))]
+                    (if (or (>= acc x) (== i (dec (count ws)))) i (recur (inc i) acc)))))))
+
+;; ───────── a step and the ladder ─────────
+
+(defn run-step
+  "One step over all its places, in order. Each place sees what the places before it chose (ctx :chosen, a vector).
+   opts: :pins {place-index cand-id} (the musician's choices), :r (a random source; nil takes the cheapest), :temp."
+  [step style ctx opts]
+  (let [places ((:places step) ctx)]
+    (loop [i 0 chosen [] trace []]
+      (if (== i (count places))
+        {:chosen chosen :trace trace}
+        (let [a (alternatives step style (assoc ctx :chosen chosen :index i) (nth places i))
+              alts (:alternatives a)
+              pin (get (:pins opts) i)
+              pinned (when pin (first (keep-indexed (fn [k j] (when (== (:id (:cand j)) pin) k)) alts)))
+              k (if (some? pinned) pinned (draw alts (:r opts) (:temp opts)))
+              c (when (some? k) (:cand (nth alts k)))]
+          (recur (inc i) (conj chosen c)
+                 (conj trace (assoc a :step (:id step) :index i :chosen k
+                                      :by (if (some? pinned) :musician :engine)))))))))
+
+(defn solve
+  "A problem's steps in order, each on what the ones before it chose. problem: {:given … :steps [step …]};
+   style: one for all the steps; opts by step id: {step-id {:pins … :r … :temp …}}. Returns {:given :chosen {step-id
+   [cand …]} :trace [entry …]}."
+  [problem style opts]
+  (reduce (fn [acc step]
+            (when (contains? (:chosen acc) (:id step))
+              (throw (js/Error. (str "step " (:id step) " would change what an earlier step chose"))))
+            (let [ctx {:given (:given problem) :fixed (:chosen acc)}
+                  {:keys [chosen trace]} (run-step step style ctx (get opts (:id step)))]
+              (assoc acc :chosen (assoc (:chosen acc) (:id step) chosen)
+                         :trace (into (:trace acc) trace))))
+          {:given (:given problem) :chosen {} :trace []}
+          (:steps problem)))
+
+;; ───────── costs counted from a corpus ─────────
+;; A counted rule names a table and reads, from a place and a candidate, its context (the table's row) and its outcome.
+;; The same reading counts the corpus (what the corpus did, row by row) and costs a candidate (−log of its outcome's
+;; share in its row): one reader on both sides.
+
+(defn cost-of
+  "−log of an outcome's share in a table of counts {outcome n}, with add-half smoothing over k outcomes."
+  [table outcome k]
+  (let [total (reduce + 0 (vals (or table {})))
+        n (get table outcome 0)]
+    (- (js/Math.log (/ (+ n 0.5) (+ total (* 0.5 k)))))))
+
+(defn counted
+  "A soft rule whose cost is counted from a corpus. spec: {:id :doc :table name :context (fn [ctx cand] → nil |
+   {:row r :outcome o :k number-of-outcomes :why …})}; tables: {name {row {outcome n}}}."
+  [tables spec]
+  (assoc spec :kind :soft
+              :fn (fn [ctx c]
+                    (when-let [x ((:context spec) ctx c)]
+                      {:cost (cost-of (get (get tables (:table spec)) (:row x)) (:outcome x) (:k x)) :why (:why x)}))))
+
+(defn tally
+  "Adds, with weight w, what a counted rule reads from one place and candidate to tables (a plain JS object of rows,
+   changed in place: this is the counting tool's, not the engine's)."
+  [tables spec ctx c w]
+  (when-let [x ((:context spec) ctx c)]
+    (let [t (or (get tables (:table spec)) (let [o {}] (aset tables (:table spec) o) o))
+          r (or (get t (:row x)) (let [o {}] (aset t (:row x) o) o))]
+      (aset r (:outcome x) (+ (get r (:outcome x) 0) w)))))
