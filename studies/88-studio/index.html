@@ -108,7 +108,7 @@ svg.ct { display: block; touch-action: none; user-select: none; }
   <p>The page is <b>the inside of a <code>grove @motif</code></b>, a workshop where trees are recombined: an inlet and a
   tree for each <b>source</b>, each with its own history; a <b>chain</b> of steps for each (<code>mt transpose</code>,
   <code>invert</code>, <code>retrograde</code>, <code>augment</code>) that makes a new tree of it without touching it;
-  the sources combined with <b><code>mt par</code></b> (together) or <b><code>mt concat</code></b> (one after the
+  the sources combined with <b><code>mt par</code></b> (together) or <b><code>mt seq</code></b> (one after the
   other); and <b>one outlet</b> with the joint tree, checked with <code>mt/errors</code> (when it is not valid it comes
   out all the same, with ⚠ and why). A camera can look at any source or at what comes out; a note selected in one is
   marked in the others, and ✓ bakes what comes out into a tree. Click a box of the patch to go to the part of the
@@ -133,7 +133,7 @@ svg.ct { display: block; touch-action: none; user-select: none; }
         <p class="key">Each source is a tree with its own history; <b>edit</b> says which one the panels below show
           (a click on a note in any camera edits the source it comes from). Its chain makes a new tree of it without
           touching it: drag a step's number, and what comes out is made again as it moves. <b>mt par</b> sounds the
-          sources taken together, <b>mt concat</b> one after the other; either way every voice is barred alike.</p>
+          sources taken together, <b>mt seq</b> one after the other; either way every voice is barred alike.</p>
       </section>
       <section id="out-sec">
         <h2>What comes out (the one outlet)</h2>
@@ -330,11 +330,11 @@ window.addEventListener("DOMContentLoaded", async function () {
                           :else []))]
     (go t [])))
 
-;; ── combining: mt par (together), mt concat (one after the other), every voice barred alike ──
+;; ── combining: mt par (together), mt seq (one after the other), every voice barred alike ──
 
 (defn voices-in [t] (vec (filter (fn [n] (and (mt/node? n) (= :voice (mt/tag n)))) (mt/kids t))))
 (defn measures-of [v] (vec (filter #(= :measure (mt/tag %)) (mt/kids v))))
-;; combining is kairotic.continuum/combine, as mt par and mt concat do it in the app
+;; combining is kairotic.continuum/combine, as mt par and mt seq do it in the app
 
 (defn misaligned
   "Where the voices of t keep their measures but not how long they last (a source augmented under mt par): texts like
@@ -824,7 +824,7 @@ window.addEventListener("DOMContentLoaded", async function () {
                      (apply str (for [op ["transpose" "invert" "retrograde" "augment"]] (str "<option value='" op "'>mt " op "</option>")))
                      "</select></div></div>")))
        "<div class='bar'>combined with "
-       (apply str (for [m [:par :concat]]
+       (apply str (for [m [:par :seq]]
                     (str "<label><input type='radio' name='combine' data-k='combine' value='" (name m) "'" (when (= m combine) " checked") "> mt " (name m) "</label>")))
        "</div>"))
 

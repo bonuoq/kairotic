@@ -161,12 +161,12 @@
           (t/is "... drawn through a window that cuts what lies outside it" (re-find #"class=\"ct-window\"" s))
           (t/is "... not when the whole piece is seen" (not (re-find #"ct-window" (ct/svg ch 600 200))))
           (t/eq "a click through the window: the beat it shows there" (js/Math.round (:beat (ct/point ch 600 200 92 100 {:view [0.5 1]}))) 2)))
-      ;; mt par and mt concat (#650): voice by voice, every measure whole
+      ;; mt par and mt seq (#650): voice by voice, every measure whole
       (let [a [:piece [:voice {:name "m"} [:measure {:meter [4 4]} "c5/4"] [:measure "d5/4"]] [:voice {:name "b"} [:measure {:meter [4 4]} "c3/4"] [:measure "g2/4"]]]
             b [:piece [:voice {:name "m"} [:measure {:meter [4 4]} "e5/2 f5"]]]
             vs (fn [t] (mapv (fn [v] [(:name (mt/attrs v)) (count (filter #(= :measure (mt/tag %)) (mt/kids v)))]) (filter #(= :voice (mt/tag %)) (mt/kids t))))]
         (t/eq "par: the voices of each together, a name taken numbered, the shorter filled with rests" (vs (ct/combine :par [a b])) [["m" 2] ["b" 2] ["m 2" 2]])
-        (t/eq "concat: voice by voice one after the other, a voice the second lacks silent there" (vs (ct/combine :concat [a b])) [["m" 3] ["b" 3]])
-        (t/is "... a valid tree, every measure whole" (and (empty? (mt/errors (ct/combine :concat [a b]))) (empty? (mt/warnings (ct/combine :concat [a b])))))
-        (t/eq "trees not in measured voices are joined as they are" (let [j (ct/combine :concat [[:voice "c4"] [:voice "d4"]])] (into [(first j)] (map mt/tag (rest j)))) [:seq :voice :voice]))
+        (t/eq "seq: voice by voice one after the other, a voice the second lacks silent there" (vs (ct/combine :seq [a b])) [["m" 3] ["b" 3]])
+        (t/is "... a valid tree, every measure whole" (and (empty? (mt/errors (ct/combine :seq [a b]))) (empty? (mt/warnings (ct/combine :seq [a b])))))
+        (t/eq "trees not in measured voices are joined as they are" (let [j (ct/combine :seq [[:voice "c4"] [:voice "d4"]])] (into [(first j)] (map mt/tag (rest j)))) [:seq :voice :voice]))
       (t/is "an accidental ends to the left of its head" (re-find #"class=\"ct-acc\" text-anchor=\"end\"" (ct/svg tree 600 200))))))

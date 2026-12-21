@@ -722,8 +722,8 @@
             tree (map vector vps vs))))
 
 (defn combine
-  "The joint tree of trees ts (#650: mt par, mt concat, a grove @'s workshop). :par sounds them together: the voices
-   of each, one tree after another (a name already taken gets the number of its tree, from 1). :concat plays them one
+  "The joint tree of trees ts (#650: mt par, mt seq, a grove @'s workshop). :par sounds them together: the voices
+   of each, one tree after another (a name already taken gets the number of its tree, from 1). :seq plays them one
    after the other: voice i of each, its measures after those of the tree before; a tree without that voice is silent
    there. Either way every voice is barred alike, each measure whole (even-bars). Trees not written in measured voices
    are joined as they are, in a [:par …] or a [:seq …]."
@@ -746,7 +746,7 @@
                                            [(conj seen nm') (conj out (if (= nm nm') v (mt/with-attrs v (assoc (mt/attrs v) :name nm'))))]))
                                        [#{} []]
                                        (for [[j t] (map-indexed vector ts) v (voices t)] [j v]))))
-            :concat (let [n (reduce max 0 (map (comp count voices) ts))]
+            :seq (let [n (reduce max 0 (map (comp count voices) ts))]
                       (into [:piece a0]
                             (for [i (range n)]
                               (into [:voice (mt/attrs (some #(get (voices %) i) ts))]

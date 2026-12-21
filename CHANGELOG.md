@@ -22,7 +22,7 @@
   go through it (`mt/errors`): one that is not valid goes out all the same, with ⚠ and why on the outlet and on the box
   outside. A `tree` box has one outlet too: its second (its notes for a reader~) is gone, since a reader~ wired from
   any outlet of a tree reads its tree; a wire from the old second outlet is moved to the first when a work loads.
-- **Changed: `mt seq` is now `mt concat`, and it and `mt par` join voice by voice (#650).** `mt concat` puts the right
+- **Changed: `mt seq` and `mt par` join voice by voice (#650).** `mt seq` (the name of the tree's own `:seq`) puts the right
   tree's measures after the left's, voice by voice (a voice the right tree lacks is silent there); `mt par` sounds them
   together, their voices one tree after the other; either way every voice is barred alike, each measure whole
   (`kairotic.continuum/combine`, as in Study 88's grove workshop). Trees not written in measured voices are joined as
@@ -34,7 +34,7 @@
 - **Study 88: `grove @` as a workshop where trees are recombined (#650).** Several sources, each a tree with its own
   history; a chain of steps for each (`mt transpose`, `invert`, `retrograde`, `augment`) that makes a new tree of it
   without touching it, its numbers dragged while what comes out is made again; the sources combined with `mt par`
-  (together) or `mt concat` (one after the other), every voice barred alike; one outlet with the joint tree, checked
+  (together) or `mt seq` (one after the other), every voice barred alike; one outlet with the joint tree, checked
   with `mt/errors` (when it is not valid it comes out all the same, with ⚠ and why). A camera looks at any source or at
   what comes out, a note selected in one is marked in the others (a click in what comes out selects the note of the
   source it was made of), and ✓ bakes what comes out into a tree of its own. When the voices keep their measures
