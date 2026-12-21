@@ -518,6 +518,8 @@
         tx (time-x w (/ h (max 1 n)) t1 (:view opts))]
     (- (tx spb) (tx 0))))
 
+(declare written-tuplets)
+
 (defn svg
   "A tree drawn as a continuum in a box of w × h, as SVG text (its parts have classes ct-…): every voice, on the staves
    of a lens (one staff a voice by default, each with its clef), one above the other. opts: {:res … :take id} (by
@@ -572,7 +574,20 @@
                               (windowed (:view opts) w lh (str ticks "<line class=\"ct-cursor\" x1=\"" (f1 cx) "\" x2=\"" (f1 cx) "\" y1=\"" (f1 (- base (* 12 step))) "\" y2=\"" (f1 (+ base (* 4 step))) "\"/>")))))
                     ;; the room of the clef, key signature and meter: a click there gives the tree its key (#88)
                     keyhit (str "<rect class=\"ct-keyhit\" x=\"30\" y=\"" (f1 (- base (* 10 step))) "\" width=\"58\" height=\"" (f1 (* 12 step)) "\"><title>the key: a click changes it</title></rect>")
-                    body (str (lane-svg p w lh opts) slot cur keyhit)]
+                    ;; the tuplets written in its voices: a bracket over each, with its number (#650)
+                    tups (let [spb (/ 60 (or (:tempo a) (:tempo (mt/attrs tree)) 60))
+                               tx (time-x w lh t1 (:view opts))
+                               {:keys [step base]} (layout w lh)
+                               y (- base (* 9.6 step)) hk (* 0.6 step)]
+                           (when-let [ts (seq (mapcat #(written-tuplets tree %) (:voices l)))]
+                             (windowed (:view opts) w lh
+                                       (apply str
+                                              (for [{ts0 :start tl :len tn :n} ts
+                                                    :let [xa (+ (tx (* ts0 spb)) 2) xb (- (tx (* (+ ts0 tl) spb)) 2) xm (/ (+ xa xb) 2)]]
+                                                (str "<g class=\"ct-tuplet\" data-n=\"" tn "\">"
+                                                     "<path d=\"M" (f1 xa) " " (f1 (+ y hk)) "V" (f1 y) "H" (f1 (- xm 6)) "M" (f1 (+ xm 6)) " " (f1 y) "H" (f1 xb) "V" (f1 (+ y hk)) "\"/>"
+                                                     "<text text-anchor=\"middle\" x=\"" (f1 xm) "\" y=\"" (f1 (+ y (* 0.4 step))) "\">" tn "</text></g>"))))))
+                    body (str (lane-svg p w lh opts) tups slot cur keyhit)]
                 (if (= n 1)
                   body
                   (str "<g class=\"ct-lane\" data-staff=\"" (esc (:name l)) "\" transform=\"translate(0," (f1 (* i lh)) ")\">" body "</g>"))))
@@ -659,6 +674,18 @@
   (if (= :tuplet (mt/tag n))
     (* (tuplet-scale n) (reduce + 0 (map dur-of (mt/kids n))))
     (or (:dur (mt/attrs n)) 1)))
+
+(defn written-tuplets
+  "The tuplets written in voice vi of a tree, in the order they sound: [{:start (the written beat where it begins) :len
+   (the beats it sounds) :n (how many children)} …]; none when the voice is written otherwise (#650)."
+  [tree vi]
+  (when-let [v (nth (all-voices tree) vi nil)]
+    (when-let [ls (leaves v)]
+      (loop [ls ls b 0 out []]
+        (if-let [x (first ls)]
+          (recur (rest ls) (+ b (dur-of x))
+                 (if (= :tuplet (mt/tag x)) (conj out {:start b :len (dur-of x) :n (count (mt/kids x))}) out))
+          out)))))
 
 (defn- untie
   "Notes tied to the next one of the same pitch made one note again (a bar line cut them; it is drawn again where it
@@ -836,8 +863,10 @@
 (defn divide-write
   "Voice vi with the cell of len beats from beat cs divided in n and a note written in its slot k (#650): where the
    cell holds only rests, they make way for n slots (a tuplet of n in the time of the power of two under it, when n
-   is not one: 3 in 2, 5 in 4), rests but the note; the rest of the voice stays where it was. As rewrite-voice gives
-   it; nil when the cell holds a note (it is divided where it is empty) or the voice is written otherwise."
+   is not one: 3 in 2, 5 in 4), rests but the note; the notes already in the cell go to the slot nearest where they
+   began (the first one there stays), with their pitch and their name; the new note takes its slot. The rest of the
+   voice stays where it was. As rewrite-voice gives it; nil when a note or chord crosses the cell's edge, or the voice
+   is written otherwise."
   [tree vi cs len n k midi id]
   (let [ok (atom true)
         r (rewrite-voice
@@ -848,11 +877,23 @@
                    pow2? (= n (pow2-below (* 2 n)))
                    q (if pow2? n (pow2-below n))
                    w (/ len q)
-                   slot (fn [i] (if (= i k) (mt/make :note {:pitch (js/Math.round midi) :dur w :id id} []) (mt/make :rest {:dur w} [])))
+                   total0 (peek starts)
+                   ;; the notes and chords already in the cell, by the slot nearest where each begins
+                   kept (reduce (fn [m i]
+                                  (let [x (nth ls i) s0 (nth starts i) s1 (nth starts (inc i))]
+                                    (if (and (not= :rest (mt/tag x)) (< s0 (- (+ cs len) eps)) (> s1 (+ cs eps)))
+                                      (if (and (>= s0 (- cs eps)) (<= s1 (+ cs len eps)))
+                                        (let [j (min (dec n) (js/Math.round (/ (- s0 cs) (/ len n))))] (if (contains? m j) m (assoc m j x)))
+                                        (do (reset! ok false) m))
+                                      m)))
+                                {} (range (min (count ls) (dec (count starts)))))
+                   slot (fn [i d] (cond (= i k) (mt/make :note {:pitch (js/Math.round midi) :dur d :id id} [])
+                                        (contains? kept i) (let [x (get kept i)] (mt/with-attrs x (dissoc (assoc (mt/attrs x) :dur d) :tie)))
+                                        :else (mt/make :rest {:dur d} [])))
                    cell (if pow2?
-                          (mapv (fn [i] (mt/with-attrs (slot i) (assoc (mt/attrs (slot i)) :dur (/ len n)))) (range n))
-                          [(mt/make :tuplet {:ratio [n q]} (mapv slot (range n)))])
-                   total (peek starts)
+                          (mapv (fn [i] (slot i (/ len n))) (range n))
+                          [(mt/make :tuplet {:ratio [n q]} (mapv (fn [i] (slot i w)) (range n)))])
+                   total total0
                    ls (if (< total (- cs eps)) (conj ls (mt/make :rest {:dur (- cs total)} [])) ls)
                    starts (vec (reductions + 0 (map dur-of ls)))
                    out (reduce (fn [out i]
@@ -860,7 +901,8 @@
                                    (cond
                                      (<= s1 (+ cs eps)) (conj out x)
                                      (>= s0 (- ce eps)) (conj out x)
-                                     (not= :rest (mt/tag x)) (do (reset! ok false) out)
+                                     ;; (a note inside the cell went to its slot; one across its edge, refused above)
+                                     (not= :rest (mt/tag x)) out
                                      :else (cond-> out
                                              (< s0 (- cs eps)) (conj (mt/make :rest {:dur (- cs s0)} []))
                                              (> s1 (+ ce eps)) (conj (mt/make :rest {:dur (- s1 ce)} []))))))
