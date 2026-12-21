@@ -986,7 +986,7 @@
                                  ;; the window in time, yours alone: zoom and pan (#650)
                                  :view (get (:ctview @ui) id)}
                           ;; where a new note will be written (a click on its paper, #650)
-                          (= id (:box (:ccur @ui))) (assoc :cursor (select-keys (:ccur @ui) [:staff :beat]))
+                          (= id (:box (:ccur @ui))) (assoc :cursor (select-keys (:ccur @ui) [:staff :beat :grid]))
                           ;; once rehearsed ((learn! :bN)), how sure a follower can be at each note
                           (:profiles (mt/attrs t))
                           (assoc :confidence (fl/confidence (ct/events t) (:profiles (mt/attrs t)) (:takes (mt/attrs t)))))) (catch :default e (str "<text class=\"wait\" x=\"12\" y=\"26\">" (esc (str "Could not draw: " (.-message e))) "</text>")))

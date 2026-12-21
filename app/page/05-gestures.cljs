@@ -452,27 +452,35 @@
 (defn cursor-key!
   "A key at the cursor of a tree's continuum (#650): a…g writes a note there (the pitch with that letter nearest the
    click, or the note just written) and the cursor moves after it; + − make the note just written longer or shorter,
-   ↑ ↓ move it a semitone (⇧ an octave); Esc takes the cursor away. Each one event; the notes after it move with it."
+   ↑ ↓ move it a semitone (⇧ an octave); 1 2 4 8 set the grid the cursor moves on (a beat, its halves…); Esc takes
+   the cursor away. Each one event; every voice is barred again alike, each measure whole."
   [k shift?]
   (let [{:keys [box voice beat midi last] :as cc} (:ccur @ui)
         t (tree-data box)
         letter (get letter-pcs (str/lower-case k))
         refused #(fail "That voice is written with tuplets, parallel voices or fragments: edit its notes one by one")
-        edit! (fn [{:keys [path] v :voice} cc']
-                (gesture! (str "(tree-edit! " box " " (pr-str [:set path v]) ")"))
+        ;; the voice edited and every voice barred alike (whole measures, as many in each), as one event
+        edit! (fn [r cc']
+                (gesture! (str "(tree-edit! " box " " (str/join " " (map pr-str (ct/edit-ops t r))) ")"))
                 (swap! ui assoc :ccur cc')
                 (render-scene (current)))
+        after (fn [r] (reduce mt/apply-op t (ct/edit-ops t r)))
         end-of (fn [t' id] (some (fn [e] (when (= id (:id e)) (+ (:beat e) (:wbeats e)))) (ct/voice-events t' nil voice)))]
     (cond
       (= k "Escape") (do (swap! ui assoc :ccur nil) (render-scene (current)))
+      ;; the grid the cursor moves on: 1 a beat, 2 its halves, 4 its quarters, 8 its eighths
+      (#{"1" "2" "4" "8"} k)
+      (let [g (/ 1 (js/parseInt k 10))]
+        (swap! ui assoc :cgrid g :ccur (assoc cc :grid g))
+        (render-scene (current)))
       letter
       (let [m (nearest-pc midi letter) id (str "w" (.toString (js/Date.now) 36))
             w (or (ct/write-note t voice beat m id) (refused))
-            t' (mt/apply-op t [:set (:path w) (:voice w)])]
+            t' (after w)]
         (edit! w (assoc cc :beat (or (end-of t' id) beat) :midi m :last id)))
       (and last (#{"+" "=" "-"} k))
       (let [c (or (ct/change-note t voice last (fn [a] (update a :dur #(* (or % 1) (if (= k "-") 0.5 2))))) (refused))
-            t' (mt/apply-op t [:set (:path c) (:voice c)])]
+            t' (after c)]
         (edit! c (assoc cc :beat (or (end-of t' last) beat))))
       (and last (#{"ArrowUp" "ArrowDown"} k))
       (let [d (* (if shift? 12 1) (if (= k "ArrowUp") 1 -1))
@@ -484,12 +492,53 @@
   [id b x y]
   (let [[w h] (box-dims id b) [bx by] (box-pos id b)
         t (continuum-tree id b)
-        pt (when t (try (let [p (ct/point t w (- h hdr) (- x bx) (- y by hdr) {:lens (:lens b) :view (get (:ctview @ui) id)})]
-                          ;; drawn where the note will begin: the start of a rest it fills, or the nearest note
-                          (when p (assoc p :beat (or (ct/write-beat t (:voice p) (:beat p)) (:beat p)))))
+        g (or (:cgrid @ui) 1)
+        pt (when t (try (let [p (ct/point t w (- h hdr) (- x bx) (- y by hdr) {:lens (:lens b) :view (get (:ctview @ui) id)})
+                              sb (when p (ct/snap (:beat p) g))]
+                          ;; on the cursor's grid, drawn where the note will begin: there inside a note or a rest, or
+                          ;; the start next to it
+                          (when p (assoc p :grid g :beat (or (ct/write-beat t (:voice p) sb) sb))))
                         (catch :default _ nil)))]
     (swap! ui assoc :tsel nil :sel nil :nsel nil :ccur (when pt (assoc pt :box id)))
     (render-scene (current))))
+
+(defn open-meter-field!
+  "A click on a bar number of a tree's continuum: a field for the meter from that bar on (3/4, 6/8…); Enter writes it
+   in every voice, barred again from there, as one event; Esc closes it (#650)."
+  [id bar x y]
+  (when-let [old ($ "meter-edit")] (.remove old))
+  (let [inp (js/document.createElement "input") done (atom false)
+        close! (fn [] (when-not @done (reset! done true) (.remove inp)))
+        t (tree-data id)
+        cur (some (fn [[i m]] (when (= i (dec bar)) (:meter (mt/attrs m))))
+                  (map-indexed vector (filter #(= :measure (mt/tag %)) (tree-seq mt/node? mt/kids (mt/with-meters (mt/expand t))))))]
+    (set! (.-id inp) "meter-edit")
+    (set! (.-className inp) "edit")
+    (.setAttribute inp "spellcheck" "false")
+    (set! (.-value inp) (if cur (str/join "/" cur) ""))
+    (set! (.-placeholder inp) (str "the meter from bar " bar " on: 3/4, 6/8… · Esc: none"))
+    (let [[px py] (wrap-px x (- y 4))]
+      (set! (.. inp -style -left) (str px "px"))
+      (set! (.. inp -style -top) (str py "px")))
+    (.addEventListener inp "keydown"
+      (fn [e]
+        (.stopPropagation e)
+        (case (.-key e)
+          "Escape" (close!)
+          "Enter" (let [[_ p q] (re-matches #"\s*(\d+)\s*/\s*(\d+)\s*" (.-value inp))]
+                    (if-not (and p (#{1 2 4 8 16 32} (js/parseInt q 10)) (pos? (js/parseInt p 10)))
+                      (.add (.-classList inp) "bad")
+                      (let [t2 (ct/set-meter t bar [(js/parseInt p 10) (js/parseInt q 10)])]
+                        (close!)
+                        (if t2
+                          (let [ops (ct/voice-ops t t2)]
+                            (when (seq ops) (gesture! (str "(tree-edit! " id " " (str/join " " (map pr-str ops)) ")"))))
+                          (repl-print! "err" (esc "A voice is written with tuplets, parallel voices or fragments: its meter is changed in its code"))))))
+          nil)))
+    (.addEventListener inp "blur" (fn [_] (close!)))
+    (.appendChild ($ "canvas-wrap") inp)
+    (.focus inp)
+    (.select inp)))
 
 (defn continuum-paper!
   "A press on the paper of a tree's continuum: let go where it was, a cursor there (place-cursor!); dragged, the
@@ -1341,6 +1390,13 @@
             (swap! ui assoc :drag nil)
             (select-tree-note! id pc id)))
 
+        ;; a bar number of a continuum: the meter from there on
+        (and (closest e ".ct-barno[data-bar]") (closest e ".ct-root") (not (locked?)))
+        (let [[id b] (el-box (closest e ".ct-root"))]
+          (when (and b (= "tree" (box-class (:text b))))
+            (.preventDefault e)
+            (open-meter-field! id (js/parseInt (.getAttribute (closest e ".ct-barno[data-bar]") "data-bar") 10) x y)))
+
         ;; the paper of a continuum, on its staves (not a note)
         (and (closest e ".ct-root") (not (closest e ".ct-head")))
         (let [[id b] (el-box (closest e ".ct-root"))]
@@ -1663,7 +1719,7 @@
           (and mod? (= k "0") (ct-whole!))
           (.preventDefault e)
           (and (:ccur @ui) (not mod?)
-               (or (#{"ArrowUp" "ArrowDown" "+" "=" "-" "Escape"} k) (letter-pcs (str/lower-case k))))
+               (or (#{"ArrowUp" "ArrowDown" "+" "=" "-" "Escape" "1" "2" "4" "8"} k) (letter-pcs (str/lower-case k))))
           (do (.preventDefault e)
               (try (cursor-key! k (.-shiftKey e))
                    (catch :default ex (repl-print! "err" (esc (or (.-message ex) (str ex)))))))

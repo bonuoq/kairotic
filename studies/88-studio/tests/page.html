@@ -132,20 +132,48 @@ try {
   is("a letter writes a note there: one event with its why, the others later",
      P.hist().length === hn + 1 && /^a note written: a\d at beat 2 of the melody$/.test(P.hist()[hn].why) &&
      d.getElementById("summary").textContent.startsWith("26 notes") && ct().querySelectorAll(".ct-head[data-id]").length === 26, JSON.stringify(P.hist()[hn]));
-  is("… the melody barred again: a fifth bar, the last note tied over", (P.tree().match(/:measure/g) || []).length === 9 && P.tree().includes(":tie true"));
+  is("… the melody barred again, the last note tied over, and the bass as long, every measure whole",
+     (P.tree().match(/:measure/g) || []).length === 10 && P.tree().includes(":tie true") && P.tree().includes(":rest"), (P.tree().match(/:measure/g) || []).length);
   d.body.dispatchEvent(new w.KeyboardEvent("keydown", { key: "-", bubbles: true }));
   is("… − halves it, one more event", P.hist().length === hn + 2 && P.hist()[hn + 1].why === "the note written shortened");
   d.body.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   is("… Esc takes the cursor away", P.ccur() === "nil");
   P.undo(); P.undo();
   is("undone twice: the tree as it was", P.tree() === tree1);
+  // the grid: 2 its halves, a note written inside another
+  press(x1, y1); w.dispatchEvent(new w.PointerEvent("pointerup", { bubbles: true, pointerId: 1 }));
+  d.body.dispatchEvent(new w.KeyboardEvent("keydown", { key: "2", bubbles: true }));
+  is("2: the cursor on half beats, its grid drawn", P.ccur().includes(":grid 0.5") && !!ct().querySelector(".ct-grid"));
+  press(92 + (720 - 14 - 92) * (0.6 / 16), y1); w.dispatchEvent(new w.PointerEvent("pointerup", { bubbles: true, pointerId: 1 }));
+  is("… a click inside the first note: the cursor half way through it", /:beat 0\.5[ ,}]/.test(P.ccur()), P.ccur());
+  d.body.dispatchEvent(new w.KeyboardEvent("keydown", { key: "g", bubbles: true }));
+  is("… a letter there: the note keeps its first half, the new one takes the other, nothing moves",
+     P.tree().startsWith('[:piece {:tempo 72} [:voice {:name "melody"} [:measure {:meter [4 4]} [:note {:pitch "c5", :dur 0.5}] [:note {:pitch "g'), P.tree().slice(0, 160));
+  d.body.dispatchEvent(new w.KeyboardEvent("keydown", { key: "1", bubbles: true }));
+  d.body.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  P.undo();
+  // the meter from a bar on: a click on its number, 3/4, Enter
+  const b2 = ct().querySelector('.ct-barno[data-bar="2"]');
+  b2.dispatchEvent(new w.PointerEvent("pointerdown", { bubbles: true, clientX: 10, clientY: 10, pointerId: 1 }));
+  await wait(() => d.activeElement && d.activeElement.id === "meter-edit", 3000);
+  const me = d.getElementById("meter-edit");
+  is("a click on a bar number: a field for the meter from there", !!me);
+  if (me) { me.value = "3/4"; me.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Enter", bubbles: true })); }
+  is("… 3/4 from bar 2: every voice barred again, one event with its why", P.hist().at(-1).why === "the meter 3/4 from bar 2 on" &&
+     (P.tree().match(/:meter \[3 4\]/g) || []).length >= 2 && P.tree().includes(":meter [4 4]"), P.hist().at(-1).why);
+  P.undo();
+  is("… the clefs, key and meter of each staff drawn by Verovio, as in the app", await wait(() => ct().querySelectorAll(".prelude-slot g .clef").length === 2, 20000),
+     [ct().querySelectorAll(".prelude-slot").length, ct().querySelectorAll(".prelude-slot g").length, ct().querySelectorAll(".prelude-slot g .clef").length].join(" "));
   // zoom and pan: Ctrl+wheel zooms its time, a drag moves it, Ctrl+0 whole again; nothing of it in the work
   const [zx, zy] = pt(ct(), x1, y1);
   ct().dispatchEvent(new w.WheelEvent("wheel", { bubbles: true, cancelable: true, clientX: zx, clientY: zy, deltaY: -300, ctrlKey: true }));
   const zv = P.view(cid);
   is("Ctrl+wheel over the continuum zooms its time, in a window, not in the work", zv.startsWith("[") && !!ct().querySelector(".ct-window") && P.tree() === tree1, zv);
-  press(x1, y1); w.dispatchEvent(new w.PointerEvent("pointermove", { bubbles: true, clientX: zx - 80, clientY: zy, pointerId: 1 }));
+  press(x1, y1); w.dispatchEvent(new w.PointerEvent("pointermove", { bubbles: true, clientX: zx - 40, clientY: zy, pointerId: 1 }));
+  const mid = P.view(cid);
+  w.dispatchEvent(new w.PointerEvent("pointermove", { bubbles: true, clientX: zx - 80, clientY: zy, pointerId: 1 }));
   w.dispatchEvent(new w.PointerEvent("pointerup", { bubbles: true, pointerId: 1 }));
+  is("… it goes on moving while dragged (the continuum drawn again under the pointer)", Number(P.view(cid).slice(1).split(" ")[0]) > Number(mid.slice(1).split(" ")[0]), mid + " " + P.view(cid));
   is("… a drag of the paper moves it later in time, with no cursor", Number(P.view(cid).slice(1).split(" ")[0]) > Number(zv.slice(1).split(" ")[0]) && P.ccur() === "nil", P.view(cid) + " " + zv);
   d.body.dispatchEvent(new w.KeyboardEvent("keydown", { key: "0", ctrlKey: true, bubbles: true, cancelable: true }));
   is("… Ctrl+0 shows it whole again", P.view(cid) === "nil");

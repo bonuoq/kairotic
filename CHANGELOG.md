@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Changed: writing in a tree's continuum keeps the measures whole (#650).** After a note is written (or made longer
+  or shorter), every voice in measures is barred again alike: the last measure filled with a rest, the other voices as
+  long, the measures past the last note taken away; notes tied over a bar line are rewritten as one and cut again
+  where the bar line falls now, so a score or a roll of it is right. The cursor moves on a grid (1 2 4 8: a beat, its
+  halves, quarters, eighths); inside a note or a rest the new note takes the rest of it and nothing moves. A click on a
+  bar number opens a field for the meter from there on (3/4, 6/8…), written in every voice as one event. Study 88 does
+  the same, its continuum's drag pans again and its clefs are Verovio's.
 - **Study 88: inside a `grove @`, with a continuum camera (#650).** The page is the line a `grove @motif` holds,
   drawn as its patch (inlet, tree, outlets, the step, a box for each camera, each leading to its part of the page), and
   a continuum is one more camera beside the score and the roll: linked selection and ghost, a cursor and a…g to write
