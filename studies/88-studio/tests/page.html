@@ -220,11 +220,11 @@ try {
   dev("pointerup", dr.left + 17);
   is("… the source untouched, nothing in its history, the step on the patch",
      P.tree() === answer0 && P.hist().length === 0 && patch.textContent.includes("mt transpose 2"));
-  // mt concat: one after the other
-  const cc = d.querySelector('#sources input[data-k="combine"][value="concat"]');
+  // mt seq: one after the other
+  const cc = d.querySelector('#sources input[data-k="combine"][value="seq"]');
   cc.checked = true; cc.dispatchEvent(new w.Event("change", { bubbles: true }));
-  is("mt concat: the answer after the motif, the bass silent while it sounds, every measure whole",
-     (P.out().match(/:measure/g) || []).length === 12 && P.outErrors().length === 0 && patch.textContent.includes("mt concat") &&
+  is("mt seq: the answer after the motif, the bass silent while it sounds, every measure whole",
+     (P.out().match(/:measure/g) || []).length === 12 && P.outErrors().length === 0 && patch.textContent.includes("mt seq") &&
      d.getElementById("out").textContent.includes("2 voices"), (P.out().match(/:measure/g) || []).length);
   // a source that is not a valid tree: it comes out all the same, with ⚠ and why
   w.scittle.core.eval_string("(in-ns 'studio-page) (swap! state assoc-in [:srcs 0 :tree] [:piece [:voice [:measure {:meter [4 4]} [:note {:pitch \"zz\" :dur 4}]]]])");
@@ -243,13 +243,13 @@ try {
      patch.textContent.includes("outlet ⚠ time") && P.outErrors().length === 0, d.getElementById("out").textContent.slice(0, 300));
   d.querySelector('#sources button[data-k="rm"][data-src="1"][data-step="1"]').click();
   is("… the step taken away: no ⚠", !d.querySelector("#out .misaligned"));
-  const cc2 = d.querySelector('#sources input[data-k="combine"][value="concat"]');
+  const cc2 = d.querySelector('#sources input[data-k="combine"][value="seq"]');
   cc2.checked = true; cc2.dispatchEvent(new w.Event("change", { bubbles: true }));
   // ✓ bake: what comes out becomes a tree of its own
   const out0 = P.out();
   d.getElementById("bake").click();
   is("✓ bake: what comes out becomes a source, the one taken alone and edited, with where it comes from",
-     P.srcs().length === 3 && P.edit() === 2 && P.srcs()[2].why.startsWith("baked from mt concat of motif, answer (mt transpose 2)") &&
+     P.srcs().length === 3 && P.edit() === 2 && P.srcs()[2].why.startsWith("baked from mt seq of motif, answer (mt transpose 2)") &&
      P.srcs().filter((s) => s.use).length === 1 && P.out() === out0 && patch.textContent.includes("tree · baked 1"), JSON.stringify(P.srcs()[2]));
 } catch (e) { errors.push(String(e.message || e)); }
 for (const e of errors) results.push(["no error: " + e, false]);
