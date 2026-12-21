@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **⌥ on a note of a continuum shows its other names (#88, #650).** ⌥+Enter on the selected note, or ⌥+click on it,
+  draws its other spellings as ghosts beside it, each where it sits on the staff with its accidental (b♭4: a♯4,
+  c𝄫5); ← → choose, Enter or a click writes the one chosen as one event, Esc closes. `#` still cycles them blind.
 - **A note written in a continuum is named as the key asks (#88, #650).** It used to be always a sharp; now it is
   spelled by the key the tree or its voice says, or the one its notes suggest bar by bar, and the line around it
   (`kairotic.spell`, as quantize names a drawing): in F a b♭, in D an f♯, a chromatic line rises in sharps and falls in

@@ -197,7 +197,7 @@
         t1 (or t1 (reduce max 0.001 (mapcat (fn [e] [(+ (:t e) (:dur e)) (+ (:ws e) (:wd e))]) evs)))
         u (fn [t] (/ t t1))
         r (fn [ax t] (at (get res ax 1) (u t)))]
-    {:span [0 t1]
+    {:span [0 t1] :clef clef :sig sig
      :staff-alpha (fn [t] (clamp (* 2 (- (r :pitch t) 0.5))))
      :grid-alpha (fn [t] (- 1 (* 2 (js/Math.abs (- (r :pitch t) 0.5)))))
      :bars (mapv (fn [x] {:x x :alpha (r :time x)}) (rest bars))
@@ -215,7 +215,7 @@
                           w (sp/parse (:name e))
                           staffness (clamp (* 2 (- rp 0.5)))
                           acc (when w (when (not= (:alter w) (sp/key-alter sig (:step w))) ({-2 "𝄫" -1 "♭" 0 "♮" 1 "♯" 2 "𝄪"} (:alter w))))]
-                      {:id (:id e) :name (:name e) :wires (note-wires (:wire e)) :r {:time rt :pitch rp :glyph rg}
+                      {:id (:id e) :name (:name e) :midi (:midi e) :wires (note-wires (:wire e)) :r {:time rt :pitch rp :glyph rg}
                        :x (lerp (:t e) (:ws e) rt) :x1 (lerp (+ (:t e) (:dur e)) (+ (:ws e) (:wd e)) rt)
                        :y (height-at h0 rp) :y1 (height-at h1 rp) :gliss (some? (:midi2 e))
                        :stroke (- 1 rg) :thick (clamp (:amp e)) :head rg
@@ -282,6 +282,29 @@
     (let [{:keys [x0]} (layout w h) l (- x0 4) ww (- w l)]
       (str "<svg class=\"ct-window\" x=\"" (f1 l) "\" y=\"" (f1 (- h)) "\" width=\"" (f1 ww) "\" height=\"" (f1 (* 3 h))
            "\" viewBox=\"" (f1 l) " " (f1 (- h)) " " (f1 ww) " " (f1 (* 3 h)) "\" overflow=\"hidden\">" body "</svg>"))))
+
+(defn- acc-sign
+  "The accidental a spelling w takes in a key of sig sharps (negative: flats), or nil when the key gives it."
+  [w sig]
+  (when (and w (not= (:alter w) (sp/key-alter sig (:step w)))) ({-2 "𝄫" -1 "♭" 0 "♮" 1 "♯" 2 "𝄪"} (:alter w))))
+
+(defn- alts-svg
+  "The other names of one note, as ghosts beside it (alts {:id :names [\"db4\" …] :focus i}): each head where that
+   name puts it on the staff, with its accidental and its name; the one in focus brighter (#88, #650)."
+  [p sx sy step alts]
+  (when-let [n (and alts (first (filter (fn [n] (and (:id n) (= (:id n) (:id alts)) (not (:rest n)))) (:notes p))))]
+    (let [x (sx (:x n)) rp (get-in n [:r :pitch])]
+      (apply str
+             (for [[k nm] (map-indexed vector (:names alts))]
+               (let [gx (+ x (* (inc k) 4.6 step))
+                     y (sy (height-at (heights (:midi n) nm (:clef p)) rp))
+                     acc (acc-sign (sp/parse nm) (:sig p))]
+                 (str "<g class=\"ct-alt" (when (= k (:focus alts)) " ct-alt-focus") "\" data-alt=\"" k "\">"
+                      "<ellipse cx=\"" (f1 gx) "\" cy=\"" (f1 y) "\" rx=\"" (f1 (* 1.1 step)) "\" ry=\"" (f1 (* 0.78 step))
+                      "\" transform=\"rotate(-20 " (f1 gx) " " (f1 y) ")\"/>"
+                      (when acc (str "<text class=\"ct-acc\" text-anchor=\"end\" x=\"" (f1 (- gx (* 1.8 step))) "\" y=\"" (f1 (+ y step)) "\">" acc "</text>"))
+                      "<text class=\"ct-alt-name\" text-anchor=\"middle\" x=\"" (f1 gx) "\" y=\"" (f1 (- y (* 2.4 step))) "\">" (esc nm) "</text>"
+                      "<title>" (esc (str nm " · Enter or a click writes it")) "</title></g>")))))))
 
 (defn- lane-svg
   "One staff of a continuum (the sounds of its voices, projected: p) in w × h, through the window (:view opts)."
@@ -374,7 +397,8 @@
                       (str "<text class=\"ct-acc\" text-anchor=\"end\" x=\"" (f1 (- x (* 1.8 step))) "\" y=\"" (f1 (+ y step)) "\" opacity=\"" (op (:acc-alpha n)) "\">" (:acc n) "</text>"))))
                  (when (and (< (get-in n [:r :pitch]) 0.25) (not (zero? (:cents n))))
                    (str "<text class=\"ct-cents\" x=\"" (f1 (+ x 3)) "\" y=\"" (f1 (- y (* 1.6 step))) "\" opacity=\"" (op (- 1 (* 4 (get-in n [:r :pitch])))) "\">"
-                        (when (pos? (:cents n)) "+") (:cents n) "¢</text>")))))))))))
+                        (when (pos? (:cents n)) "+") (:cents n) "¢</text>"))))))
+     (alts-svg p sx sy step (:alts opts)))))))
 
 (defn- bars-svg
   "The bar lines of a continuum: dashed, across the whole drawing (every staff), each measure's number above it; as
@@ -409,6 +433,7 @@
   "A tree drawn as a continuum in a box of w × h, as SVG text (its parts have classes ct-…): every voice, on the staves
    of a lens (one staff a voice by default, each with its clef), one above the other. opts: {:res … :take id} (by
    default the tree's own :continuum, else written), :lens, :confidence {id 0…1}, :selected (a note's id, marked),
+   :alts {:id :names :focus} (the other names of a note, as ghosts beside it, #88),
    :cursor {:staff i :beat b :grid g} (where a new note will be written, and the grid of beats it moves on), :view [a b] (the window in time: zoom and pan),
    :prelude {:key k :meter \"3/4\"} for
    a slot, on each staff, where the page puts its clef, key signature and meter."

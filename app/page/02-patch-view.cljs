@@ -961,7 +961,8 @@
   [id b w h]
   (let [ts (:tsel @ui)
         cc (:ccur @ui)
-        k [(:data b) (get @my-takes id) (:lens b) w h (when (= id (:score ts)) ts) (when (= id (:box cc)) cc) (get (:ctview @ui) id)]
+        k [(:data b) (get @my-takes id) (:lens b) w h (when (= id (:score ts)) ts) (when (= id (:box cc)) cc) (get (:ctview @ui) id)
+           (when (= id (:box (:calts @ui))) (:calts @ui))]
         c (get @ct-drawn id)]
     (if (and c (= (first c) k))
       (do (swap! ct-pieces assoc id (nth c 2)) (second c))
@@ -987,6 +988,8 @@
                                  :view (get (:ctview @ui) id)}
                           ;; where a new note will be written (a click on its paper, #650)
                           (= id (:box (:ccur @ui))) (assoc :cursor (select-keys (:ccur @ui) [:staff :beat :grid]))
+                          ;; the other names of the selected note, as ghosts beside it (⌥, #88)
+                          (and selected (= id (:box (:calts @ui)))) (assoc :alts (assoc (select-keys (:calts @ui) [:names :focus]) :id selected))
                           ;; once rehearsed ((learn! :bN)), how sure a follower can be at each note
                           (:profiles (mt/attrs t))
                           (assoc :confidence (fl/confidence (ct/events t) (:profiles (mt/attrs t)) (:takes (mt/attrs t)))))) (catch :default e (str "<text class=\"wait\" x=\"12\" y=\"26\">" (esc (str "Could not draw: " (.-message e))) "</text>")))
