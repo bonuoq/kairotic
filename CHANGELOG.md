@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **A help patch or a tutorial can become yours (#117, #650).** Lines can be made in a lesson (`patch @x` there no
+  longer fails), and they live in it until it is closed. Two buttons on the lesson's bar keep what was begun:
+  **Open as a work** (`(lesson-own!)`) makes a new work with the lesson's steps as its history and its lines, and
+  **Add to my work** (`(lesson-add!)`) goes back to the work open before and adds the lesson to it as a line
+  (`timeline-help`…), with its history and its lines; `class @name` boxes follow the names it takes there.
 - **A note written in a continuum is named as the key asks (#88, #650).** It used to be always a sharp; now it is
   spelled by the key the tree or its voice says, or the one its notes suggest bar by bar, and the line around it
   (`kairotic.spell`, as quantize names a drawing): in F a b♭, in D an f♯, a chromatic line rises in sharps and falls in

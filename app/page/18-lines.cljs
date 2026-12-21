@@ -185,8 +185,8 @@
   [t]
   (when-let [r (eng/line-ref {:text t})]
     (let [lid (line-by-ref r) here (active-line)]
-      (cond (and (nil? lid) (or @perf @lesson @scratch))
-            (fail (str "There is no line called " r " in this work (spaces in a name are written -), and lines are not made in Perform, a lesson or the scratch patch."))
+      (cond (and (nil? lid) (or @perf @scratch))
+            (fail (str "There is no line called " r " in this work (spaces in a name are written -), and lines are not made in Perform or the scratch patch."))
             (nil? lid) nil   ; made when the box takes its text (make-ref-line!)
             (= lid here) (fail "A line cannot contain itself.")
             (contains? (lines-reached (line-patch-at lid (nodes-front (line-nodes lid)))) here)
@@ -433,7 +433,7 @@
   "(extract-line :b3 \"filters\"): the embedded patch :b3 becomes a new line, with the history it had inside the
    box, and the box uses it (patch @filters, following it)."
   [id nm]
-  (when (or @perf @lesson @scratch) (fail "Not now: lines change outside Perform, a lesson or the scratch patch."))
+  (when (or @perf @scratch) (fail "Not now: lines change outside Perform or the scratch patch."))
   (let [b (or (get-in (current) [:boxes id]) (fail (str "There is no box " id)))]
     (when-not (embedded? b) (fail (str id " is not an embedded patch")))
     (let [nm (check-line-name nm nil)
@@ -496,11 +496,11 @@
    The engine goes on playing the line where ▶ was pressed (decision 6): the boxes of the one on screen are
    known to it under the prefix of their line, so nothing of what they show or hold meets the other's. With
    the engine stopped, what the boxes showed is forgotten, as when another work opens. False when it cannot
-   be now (in Perform, a lesson or the scratch patch)."
+   be now (in Perform or the scratch patch)."
   [lid]
   (cond
     (= lid (active-line)) true
-    (or @perf @lesson @scratch) false
+    (or @perf @scratch) false
     :else
     (let [from (active-line) on? (eng/running?)]
       (swap! line-state (fn [st] (-> st (assoc-in [:pos from] (:pos @world)) (assoc :active lid))))
@@ -543,7 +543,7 @@
 
 (defn need-switch [lid]
   (when-not (switch-line! lid)
-    (fail "Not now: lines change outside Perform, a lesson or the scratch patch.")))
+    (fail "Not now: lines change outside Perform or the scratch patch.")))
 
 (defn go-line
   "(go-line \"sketch\"): puts the line called so on screen (its tab). (go-line) says which one is."
@@ -558,7 +558,7 @@
   "(new-line \"sketch\"): a new line in this work, empty, with a history of its own; it goes on screen."
   [nm]
   (when-not (:kind @work) (fail "Open or create a work first."))
-  (when (or @perf @lesson @scratch) (fail "Not now: lines change outside Perform, a lesson or the scratch patch."))
+  (when (or @perf @scratch) (fail "Not now: lines change outside Perform or the scratch patch."))
   (let [nm (check-line-name nm nil) lid (new-line-id)]
     (save-line! lid {:name nm :created (js/Date.now) :archived false})
     (need-switch lid)
@@ -568,8 +568,10 @@
 ;; Everything that holds a patch is a line with a name (#650): a `patch` box written in the field gets one of its
 ;; own (@p1, @p2…), and a `class @name` box duplicated gets a copy of its line, with its history (@name-2…).
 
-(defn lines-change? "Can lines be made now (outside Perform, a lesson or the scratch patch)?" []
-  (and (:kind @work) (not (or @perf @lesson @scratch))))
+;; A lesson (a help patch or a tutorial) is a local work of its own: lines made in it live there, until it is closed,
+;; opened as a work (lesson-own!) or added to the work open before it (lesson-add!).
+(defn lines-change? "Can lines be made now (outside Perform or the scratch patch)?" []
+  (and (:kind @work) (not (or @perf @scratch))))
 
 (defn free-ref
   "The first name base+n (n from 1, or from 2 with a dash: \"p\" → p1, \"bass-\" → bass-2) no line has."
@@ -622,7 +624,7 @@
    the history it had inside its box, as extract-line does; the patches inside those, in turn. Done once, when a
    work from before (the Archive) is brought into the new base, so that one rule holds (#650). Returns how many."
   []
-  (when-not (lines-change?) (fail "Not now: lines change outside Perform, a lesson or the scratch patch."))
+  (when-not (lines-change?) (fail "Not now: lines change outside Perform or the scratch patch."))
   (let [start (active-line)
         n (loop [todo (vec (known-lines)) seen #{} n 0 guard 0]
             (let [lid (first todo)]
@@ -686,7 +688,7 @@
 
 (defn render-lines! []
   (let [el ($ "line-tabs")
-        show? (and (:kind @work) (not @lesson) (not embed-mode))]
+        show? (and (:kind @work) (not embed-mode))]
     (set! (.-hidden el) (not show?))
     (when show?
       (let [ed @line-edit

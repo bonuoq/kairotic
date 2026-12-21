@@ -430,6 +430,13 @@
         (set! (.-disabled ($ "lesson-prev")) (zero? i))
         (set! (.-disabled ($ "lesson-next")) (>= i (dec n)))
         (set! (.-textContent ($ "lesson-back")) (if (es?) "Cerrar" "Close"))
+        (set! (.-textContent ($ "lesson-own")) (if (es?) "Abrir como obra" "Open as a work"))
+        (set! (.-title ($ "lesson-own")) (if (es?) "Una obra nueva con los pasos de la lección como historia, y sus líneas"
+                                              "A new work with the lesson's steps as its history, and its lines"))
+        (set! (.-textContent ($ "lesson-add")) (if (es?) "Añadir a mi obra" "Add to my work"))
+        (set! (.-title ($ "lesson-add")) (if (es?) "Vuelve a tu obra y le añade la lección como una línea, con su historia"
+                                              "Go back to your work and add the lesson to it as a line, with its history"))
+        (set! (.-hidden ($ "lesson-add")) (not (#{:room :solo :local} (:kind (:work @lesson-back)))))
         (doseq [b (array-seq (.querySelectorAll el "[data-lang]"))]
           (.setAttribute b "aria-pressed" (str (= (name @lang) (.. b -dataset -lang)))))
         (set! (.-innerHTML ($ "lesson-note"))
@@ -444,9 +451,10 @@
                           "</p>"))))))))
 
 (defn lesson-sync!
-  "After moving in the history by other means, the step you are at."
+  "After moving in the history by other means, the step you are at (on the main line: the lesson's steps are
+   points of it; another line made in the lesson leaves the step where it was)."
   []
-  (when-let [l @lesson]
+  (when-let [l (when (on-main-line?) @lesson)]
     (let [here (norm (:pos @world)) steps (:steps l)]
       (when-not (= (:pos (nth steps (:at l) nil)) here)
         (let [i (last (keep-indexed (fn [i s] (when (and (:pos s) here (reaches? (:pos s) here)) i)) steps))]
@@ -455,8 +463,11 @@
 
 (add-watch world ::lesson (fn [_ _ o n] (when (and @lesson (not= (:pos o) (:pos n))) (lesson-sync!))))
 
+(declare switch-line!)
 (defn lesson-go! [i]
   (when-let [l @lesson]
+    ;; the steps are points of the main line: from another line made in the lesson, back to it first
+    (when-not (on-main-line?) (switch-line! main-line))
     (let [i (max 0 (min (dec (count (:steps l))) i)) p (:pos (nth (:steps l) i))]
       (swap! lesson assoc :at i)
       (if p
