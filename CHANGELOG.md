@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Study 88: `grove @` as a workshop where trees are recombined (#650).** Several sources, each a tree with its own
+  history; a chain of steps for each (`mt transpose`, `invert`, `retrograde`, `augment`) that makes a new tree of it
+  without touching it, its numbers dragged while what comes out is made again; the sources combined with `mt par`
+  (together) or `mt concat` (one after the other), every voice barred alike; one outlet with the joint tree, checked
+  with `mt/errors` (when it is not valid it comes out all the same, with ⚠ and why). A camera looks at any source or at
+  what comes out, a note selected in one is marked in the others (a click in what comes out selects the note of the
+  source it was made of), and ✓ bakes what comes out into a tree of its own.
 - **Changed: writing in a tree's continuum keeps the measures whole (#650).** After a note is written (or made longer
   or shorter), every voice in measures is barred again alike: the last measure filled with a rest, the other voices as
   long, the measures past the last note taken away; notes tied over a bar line are rewritten as one and cut again
