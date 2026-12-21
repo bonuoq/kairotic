@@ -176,7 +176,7 @@ packages come into a work by themselves when a box uses one of their classes (`k
 | [GUN](https://gun.eco) (`gun.js`, `sea.js`, `lib/radix`, `radisk`, `store`, `rindexed`) | commit `054ca85` (0.2020.1239) | MIT OR Zlib OR Apache-2.0 | rooms and saved works in Pages: [`site/vendor/gun/`](site/vendor/gun/VERSION.md); the relay installs the same commit |
 | [stftPitchShift](https://github.com/jurihock/stftPitchShift) (Jürgen Hock) | 2.0 | MIT | compiled to WebAssembly inside `@kairotic/spectral` (`shift~`) |
 
-**Only in a study:** [thi.ng/geom](https://thi.ng/geom) 8.3.35 (Apache-2.0, Study 24, from jsDelivr); [ONNX Runtime Web](https://onnxruntime.ai) 1.20.1 (MIT, Study 73, from jsDelivr) and [Basic Pitch](https://github.com/spotify/basic-pitch)'s model (Apache-2.0, Study 73, fetched from its repository through jsDelivr; its note reading ported into the study).
+**Only in a study:** [thi.ng/geom](https://thi.ng/geom) 8.3.35 (Apache-2.0, Study 24, from jsDelivr); [ONNX Runtime Web](https://onnxruntime.ai) 1.20.1 (MIT, Study 73, from jsDelivr) and [Basic Pitch](https://github.com/spotify/basic-pitch)'s model (Apache-2.0, Study 73, fetched from its repository through jsDelivr; its note reading ported into the study); [squint](https://github.com/squint-cljs/squint) 0.16.220 (EPL-1.0, Study 89: it compiles the engine's Clojure to JavaScript, and its runtime is loaded from jsDelivr by the compiled code).
 
 Code by others inside the repository's own files (ported, bundled or compiled) is listed, with its notices, in [THIRD_PARTY.md](THIRD_PARTY.md).
 
