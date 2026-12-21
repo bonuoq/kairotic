@@ -665,6 +665,38 @@
                   (if (= m1 m0) t (mt/apply-op t [:set vp (mt/make (mt/tag v) (mt/attrs v) m1)])))))
             tree (map vector vps vs))))
 
+(defn combine
+  "The joint tree of trees ts (#650: mt par, mt concat, a grove @'s workshop). :par sounds them together: the voices
+   of each, one tree after another (a name already taken gets the number of its tree, from 1). :concat plays them one
+   after the other: voice i of each, its measures after those of the tree before; a tree without that voice is silent
+   there. Either way every voice is barred alike, each measure whole (even-bars). Trees not written in measured voices
+   are joined as they are, in a [:par …] or a [:seq …]."
+  [mode ts]
+  (let [voices (fn [t] (when (mt/node? t) (vec (filter #(and (mt/node? %) (= :voice (mt/tag %))) (mt/kids t)))))
+        measured (fn [t] (and (mt/node? t) (= :piece (mt/tag t)) (seq (voices t)) (every? measured? (voices t))))]
+    (if-not (and (seq ts) (every? measured ts))
+      (into [(if (= mode :par) :par :seq)] (map mt/expand ts))
+      (let [ts (mapv (comp even-bars mt/with-meters mt/expand) ts)
+            a0 (mt/attrs (first ts))
+            ms (fn [v] (vec (filter #(= :measure (mt/tag %)) (mt/kids v))))
+            rest-measure (fn [m] (mt/make :measure (select-keys (mt/attrs m) [:meter :groups])
+                                          [(mt/make :rest {:dur (mt/duration m)} [])]))]
+        (even-bars
+         (mt/with-meters
+          (case mode
+            :par (into [:piece a0]
+                       (second (reduce (fn [[seen out] [j v]]
+                                         (let [nm (:name (mt/attrs v)) nm' (if (and nm (seen nm)) (str nm " " (inc j)) nm)]
+                                           [(conj seen nm') (conj out (if (= nm nm') v (mt/with-attrs v (assoc (mt/attrs v) :name nm'))))]))
+                                       [#{} []]
+                                       (for [[j t] (map-indexed vector ts) v (voices t)] [j v]))))
+            :concat (let [n (reduce max 0 (map (comp count voices) ts))]
+                      (into [:piece a0]
+                            (for [i (range n)]
+                              (into [:voice (mt/attrs (some #(get (voices %) i) ts))]
+                                    (mapcat (fn [t] (if-let [v (get (voices t) i)] (ms v) (map rest-measure (ms (first (voices t))))))
+                                            ts))))))))))))
+
 (defn voice-ops
   "The edits from tree a to tree b, voice by voice: [[:set path voice] …] for the voices that changed."
   [a b]

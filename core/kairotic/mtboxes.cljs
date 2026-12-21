@@ -2,7 +2,7 @@
 ;; Kairotic · boxes for musical trees (Study 19)
 ;;   tree   a tree in EDN (kairotic.mt), seen as its continuum, its text in the code window: a bang sends it
 ;;   mt     operations on trees: mt transpose 7 · mt invert c4 · mt retrograde · mt augment 2 ·
-;;          mt rotate 1 · mt canon 2 7 · mt thin 0.5 · mt seq · mt par · mt events · mt pitches · mt duration · mt play
+;;          mt rotate 1 · mt canon 2 7 · mt thin 0.5 · mt concat · mt par · mt events · mt pitches · mt duration · mt play
 ;; A canvas or score that receives a tree shows it (kairotic.components/canvas-box).
 
 (ns kairotic.mtboxes
@@ -10,6 +10,7 @@
             [kairotic.components :as comp]
             [kairotic.code :as cbox]
             [kairotic.mt :as mt]
+            [kairotic.continuum :as ct]
             [kairotic.quantize :as qz]
             [kairotic.treecanvas :as tc]))
 
@@ -18,6 +19,10 @@
 
 ;; a canvas or score that shows a tree gives it as its buffer (a reader~ plays it): Study 23
 (reset! comp/tree-buffer mt/->strokes)
+;; an outlet checks the trees that pass through it (the ports of a grove @, #650)
+;; (only what is written as a tree: a piece, a voice, a section, a measure, a seq or a par; not a message like [:a 1])
+(reset! comp/tree-check (fn [v] (when (and (vector? v) (#{:piece :voice :section :measure :seq :par} (first v)))
+                                  (try (mt/errors v) (catch :default e [(.-message e)])))))
 
 (cbox/register-language! "edn"
   (fn [source]
@@ -197,7 +202,7 @@
 
 (defn op-of [args] (some-> (first args) name))
 
-(def two-inlets #{"transpose" "invert" "augment" "rotate" "canon" "thin" "seq" "par"})
+(def two-inlets #{"transpose" "invert" "augment" "rotate" "canon" "thin" "concat" "par"})
 
 (defn num-arg [x d] (if (number? x) x d))
 
@@ -221,8 +226,9 @@
                              :speed (num-arg (after :speed) 1) :inversion (boolean (some #{:inversion} args))}
                             t))
                 (mt/canon (num-arg (or r a) 1) (num-arg b 0) t))
-      "seq" [:seq (mt/expand t) (if (mt/tree? r) (mt/expand r) [:seq])]
-      "par" [:par (mt/expand t) (if (mt/tree? r) (mt/expand r) [:seq])]
+      ;; the left tree followed by (or with) the right one: voice by voice, every measure whole (#650)
+      "concat" (if (mt/tree? r) (ct/combine :concat [t r]) (mt/expand t))
+      "par" (if (mt/tree? r) (ct/combine :par [t r]) (mt/expand t))
       "expand" (mt/expand t)
       "events" (mt/events t)
       "pitches" (mt/pitches t)
@@ -297,7 +303,7 @@
       :else {:state st})))
 
 (comp/define! "mt"
-  {:doc "Operations on musical trees: a tree on the left comes out transformed. transpose n (semitones, or an interval: M3, -P5, A4) · invert [pivot] · retrograde · augment f · rotate k · canon delay [interval], or with the words of a reader on a ring: canon d 2 k P5 speed 0.5 inversion (the comes d beats later, k away, at a speed — 0.5 twice as slow, −1 backwards —, upside down) · thin amount (keeps the notes on the strongest positions of each measure: a share, 0.5, or how many, 3) · seq / par (joins the left tree with the one on the right) · events · pitches · duration · play [loop] [speed s] (a bang plays the last tree: Hz and voice ids for synth~, parameters, marks, and on a fifth outlet what the wires of its notes and rests send, at their written time; at a speed, 0.5 twice as slow, −1 the tree backwards — msg :speed −1 —: the reader of a tree on its own clock, as a reader on a ring follows its head)."
+  {:doc "Operations on musical trees: a tree on the left comes out transformed. transpose n (semitones, or an interval: M3, -P5, A4) · invert [pivot] · retrograde · augment f · rotate k · canon delay [interval], or with the words of a reader on a ring: canon d 2 k P5 speed 0.5 inversion (the comes d beats later, k away, at a speed — 0.5 twice as slow, −1 backwards —, upside down) · thin amount (keeps the notes on the strongest positions of each measure: a share, 0.5, or how many, 3) · concat / par (joins the left tree with the one on the right: after it, or with it; voice by voice, every measure whole) · events · pitches · duration · play [loop] [speed s] (a bang plays the last tree: Hz and voice ids for synth~, parameters, marks, and on a fifth outlet what the wires of its notes and rests send, at their written time; at a speed, 0.5 twice as slow, −1 the tree backwards — msg :speed −1 —: the reader of a tree on its own clock, as a reader on a ring follows its head)."
    :usage "mt <operation> [arguments]"
    :io (fn [b] (let [op (op-of (:args b))]
                  (cond (= op "play") [1 5]

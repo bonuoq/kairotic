@@ -885,8 +885,15 @@
 
 (define! "inlet" {:doc "An inlet of the sub-patch it is in (inlets are numbered left to right). Passes on the messages that arrive at it."
                   :io [0 1] :receive pass-on})
-(define! "outlet" {:doc "An outlet of the sub-patch it is in (numbered left to right). Sends out of the sub-patch what arrives at it."
-                   :io [1 0] :receive pass-on})
+(defonce tree-check (atom nil))   ; (fn [v]) → nil, or the problems of v when it is a musical tree (set by kairotic.mtboxes)
+
+(define! "outlet" {:doc "An outlet of the sub-patch it is in (numbered left to right). Sends out of the sub-patch what arrives at it. A musical tree is checked as it passes (mt/errors): when it is not valid it goes out all the same, with ⚠ and why on the outlet and on the box outside; a reader~ wired from it plays it."
+                   :io [1 0]
+                   :receive (fn [{:keys [value]}]
+                              (if-let [errs (when-let [f @tree-check] (f value))]
+                                (cond-> {:out [[0 value]] :state {:tree value :errors errs}}
+                                  (seq errs) (assoc :show (str "⚠ " (first errs))))
+                                {:out [[0 value]]}))})
 (define! "inlet~" {:doc "An audio inlet of the sub-patch it is in (numbered left to right, together with the message inlets)."
                    :io [0 1] :receive (fn [_] {}) :audio {:create pass-audio}})
 (define! "outlet~" {:doc "An audio outlet of the sub-patch it is in (numbered left to right, together with the message outlets)."
