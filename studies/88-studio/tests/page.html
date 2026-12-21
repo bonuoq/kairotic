@@ -9,7 +9,8 @@
 // selected in one view and marked in every other; a selection written as an optics path; the step's number moved,
 // its result drawn as a ghost and kept out of the history, then kept as one event with its why, and undone; the number
 // dragged with the pointer; a third camera framing one voice and two bars through the closed lens; the tree edited as
-// text; and how long an engraving takes.
+// text; how long an engraving takes; the patch inside the grove @ and its boxes; and a continuum camera, linked with
+// the others, written into with a cursor and the letters, zoomed and panned in time.
 const results = [], errors = [];
 const is = (what, ok, why) => { results.push([what + (ok || !why ? "" : ` (${why})`), !!ok]); };
 const frame = document.getElementById("page");
@@ -91,6 +92,65 @@ try {
   is("… and nothing else of the tree", scoreOf(2).querySelectorAll("g.note").length === 4);
   cams()[2].querySelector('[data-k="remove"]').click();
   is("a camera taken away", cams().length === 2);
+
+  // the patch inside the grove: its boxes, and each one leads to its part of the page
+  const patch = d.getElementById("patch");
+  is("the patch inside a grove @: inlet, tree, two outlets, the step, a box for each camera",
+     ["inlet", "tree", "outlet", "mt transpose 0", "score 1", "roll 2"].every((t) => patch.textContent.includes(t)) &&
+     patch.querySelectorAll("g[data-go]").length === 7, patch.textContent);
+  P.preview(2);
+  is("… its step and cameras dashed while they show a ghost", patch.querySelectorAll("g.ghost").length === 3 && patch.textContent.includes("mt transpose 2"));
+  P.discard();
+  patch.querySelector('g[data-go="cam 2"]').dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  is("… a camera's box leads to that camera", cams()[1].classList.contains("flash"));
+
+  // a continuum: one more camera, linked with the others, written into and zoomed (#650)
+  const cid = P.addCam("continuum");
+  const ct = () => cams().find((c) => c.dataset.cam === String(cid)).querySelector("svg.ct");
+  is("a continuum camera: every note of both voices, each on its staff", await wait(() => ct() && ct().querySelectorAll(".ct-head[data-id]").length === 25) &&
+     ct().querySelectorAll(".ct-lane").length === 2 && patch.textContent.includes("continuum " + cid));
+  P.select("[[:voice \"bass\"] [:measures 2 3]]");
+  is("… the selection marked there too", ct().querySelectorAll(".ct-head.sel").length === 4);
+  P.preview(5);
+  is("… and the ghost of a step, its moved notes marked", ct().querySelectorAll(".ct-head.moved").length === 4);
+  P.discard();
+  // a note pressed in the continuum: the selection is that note of the data
+  const pt = (svg, x, y) => { const m = svg.getScreenCTM(); return [m.a * x + m.e, m.d * y + m.f]; };
+  const press = (x, y, type = "pointerdown", el) => {
+    const [cx, cy] = pt(ct(), x, y);
+    (el || ct()).dispatchEvent(new w.PointerEvent(type, { bubbles: true, clientX: cx, clientY: cy, pointerId: 1, ctrlKey: false }));
+  };
+  const h0 = ct().querySelector(".ct-head[data-id]");
+  h0.dispatchEvent(new w.PointerEvent("pointerdown", { bubbles: true, clientX: 0, clientY: 0, pointerId: 1 }));
+  is("a note pressed in the continuum: the selection is that note, marked in the code", P.sel() === "[0 0 0]" && d.querySelector("#code span.sel").getAttribute("data-path") === "[0 0 0]", P.sel());
+  // the paper pressed and let go: a cursor; a letter writes a note there, the others come later, one event
+  const tree1 = P.tree(), hn = P.hist().length;
+  const x1 = 92 + (720 - 14 - 92) * (1.2 / 16), y1 = 96 * 0.4;   // the melody's staff, a little into its second beat
+  press(x1, y1); w.dispatchEvent(new w.PointerEvent("pointerup", { bubbles: true, pointerId: 1 }));
+  is("the paper pressed and let go: a cursor on that staff, drawn", P.ccur().includes(":cam " + cid) && P.ccur().includes(":staff 0") && !!ct().querySelector(".ct-cursor"), P.ccur());
+  d.body.dispatchEvent(new w.KeyboardEvent("keydown", { key: "a", bubbles: true }));
+  is("a letter writes a note there: one event with its why, the others later",
+     P.hist().length === hn + 1 && /^a note written: a\d at beat 2 of the melody$/.test(P.hist()[hn].why) &&
+     d.getElementById("summary").textContent.startsWith("26 notes") && ct().querySelectorAll(".ct-head[data-id]").length === 26, JSON.stringify(P.hist()[hn]));
+  is("… the melody barred again: a fifth bar, the last note tied over", (P.tree().match(/:measure/g) || []).length === 9 && P.tree().includes(":tie true"));
+  d.body.dispatchEvent(new w.KeyboardEvent("keydown", { key: "-", bubbles: true }));
+  is("… − halves it, one more event", P.hist().length === hn + 2 && P.hist()[hn + 1].why === "the note written shortened");
+  d.body.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  is("… Esc takes the cursor away", P.ccur() === "nil");
+  P.undo(); P.undo();
+  is("undone twice: the tree as it was", P.tree() === tree1);
+  // zoom and pan: Ctrl+wheel zooms its time, a drag moves it, Ctrl+0 whole again; nothing of it in the work
+  const [zx, zy] = pt(ct(), x1, y1);
+  ct().dispatchEvent(new w.WheelEvent("wheel", { bubbles: true, cancelable: true, clientX: zx, clientY: zy, deltaY: -300, ctrlKey: true }));
+  const zv = P.view(cid);
+  is("Ctrl+wheel over the continuum zooms its time, in a window, not in the work", zv.startsWith("[") && !!ct().querySelector(".ct-window") && P.tree() === tree1, zv);
+  press(x1, y1); w.dispatchEvent(new w.PointerEvent("pointermove", { bubbles: true, clientX: zx - 80, clientY: zy, pointerId: 1 }));
+  w.dispatchEvent(new w.PointerEvent("pointerup", { bubbles: true, pointerId: 1 }));
+  is("… a drag of the paper moves it later in time, with no cursor", Number(P.view(cid).slice(1).split(" ")[0]) > Number(zv.slice(1).split(" ")[0]) && P.ccur() === "nil", P.view(cid) + " " + zv);
+  d.body.dispatchEvent(new w.KeyboardEvent("keydown", { key: "0", ctrlKey: true, bubbles: true, cancelable: true }));
+  is("… Ctrl+0 shows it whole again", P.view(cid) === "nil");
+  cams().find((c) => c.dataset.cam === String(cid)).querySelector('[data-k="remove"]').click();
+  P.select("");
 
   // the tree edited as text: what changed is one event
   is("the tree edited as text: one event", P.applyText(P.pp().replace('"c5", :dur 1}]]', '"b4", :dur 1}]]')) && P.hist().length === 1 &&
