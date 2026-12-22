@@ -29,10 +29,13 @@ export async function editor(page, check) {
   await cljs(page, `(code ${s} ";; echoes what comes in\n(fn [{:keys [value]}]\n  {:out [[0 value]]})")`);
   await page.waitForFunction((id) => document.querySelector('#scene .box[data-box="' + id + '"] text.code.note'), sid, { timeout: 5000 }).catch(() => {});
   check("... one that starts with a comment shows that comment, as what it says it does", (await rowOf(sid)) === "echoes what comes in", await rowOf(sid));
-  const fnb = (await cljs(page, '(box "fn" 1400 900)')).trim();
-  await cljs(page, `(code ${fnb} "#(* 2 %)")`);
-  await page.waitForFunction((id) => document.querySelector('#scene .box[data-box="' + id + '"] text.code'), fnb.slice(1), { timeout: 5000 }).catch(() => {});
-  check("... and fn still shows its one expression: it is what the box does", (await rowOf(fnb.slice(1))) === "#(* 2 %)", await rowOf(fnb.slice(1)));
+  // a fn writes its expression in its text (#650): it is seen as the box, and it has no { } nor code row
+  const fnb = (await cljs(page, '(box "fn #(* 2 %)" 1400 900)')).trim();
+  await page.waitForTimeout(200);
+  const fnText = await page.evaluate((id) => document.querySelector('#scene .box[data-box="' + id + '"]')?.textContent ?? "", fnb.slice(1));
+  check("... and fn shows its expression as its text, with no { }",
+        fnText.includes("#(* 2 %)") && (await rowOf(fnb.slice(1))) === null &&
+        (await page.$('#scene .hchip[data-chip="code"][data-box="' + fnb.slice(1) + '"]')) === null, fnText);
   await cljs(page, `(delete ${fnb})`);
   await cljs(page, `(code ${s} "(fn [{:keys [value]}]\n  {:out [[0 value]]})")`);
 

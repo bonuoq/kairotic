@@ -109,13 +109,36 @@
                   {})))})
 
 ;; ───────── fn: one Clojure expression as a step ─────────
-;; The source is a function, written as in Clojure: #(mt/transpose 2 %), (fn [t cell] …), (partial …), or
-;; anything that can be called (a keyword reads a key). A value on the left goes out as (f value), with the
-;; values last received on the other inlets as the next arguments; :bang sends it again. Its source is
-;; evaluated in the namespace of the page's commands, where mt, optics, str… are at hand; what it gives is
-;; shown under the box. When its source changes (or finishes compiling), the tree above it is sent to it
-;; again: the box recomputes as its code changes (the page does it, through :recompute). Like a script, it
-;; waits in a shared room until this tab allows it: (trust-scripts true).
+;; Its expression is written in its text, after the class, as in Clojure: fn #(mt/transpose 2 %),
+;; fn (fn [t cell] …), fn (partial …), or anything that can be called (fn :pitch reads a key). It is seen in the
+;; patch, a double-click edits it as any box's text, and its numbers are dragged like any box's (#650). How many
+;; inlets it has is what the expression takes: #(… %2) two, (fn [a b] …) two, anything else one. A value on the
+;; left goes out as (f value), with the values last received on the other inlets as the next arguments; :bang
+;; sends it again. Its expression is evaluated in the namespace of the page's commands, where mt, optics, str… are
+;; at hand; what it gives is shown under the box. When its expression changes (or finishes compiling), the tree
+;; above it is sent to it again: the box recomputes as its text changes (the page does it, through :recompute).
+;; Like a script, it waits in a shared room until this tab allows it: (trust-scripts true).
+
+(defn fn-source
+  "The expression of a fn box: its text after the class (and any ^:flags), trimmed."
+  [text]
+  (let [t (comp/strip-meta text)]
+    (str/trim (subs t (min (count t) (count (comp/klass t)))))))
+
+(defn fn-arity
+  "How many arguments an expression takes, read from its text: the highest %N of a #(…), the parameters of a
+   (fn [a b] …) or (fn name [a b] …) before any &, 1 otherwise (and never less than 1)."
+  [src]
+  (let [src (str/trim (str src))]
+    (max 1
+         (cond
+           (str/starts-with? src "#(")
+           (reduce max 1 (map (fn [[_ n]] (js/parseInt n 10)) (re-seq #"%([1-9])" src)))
+           (re-find #"^\(fn[\s*]" src)
+           (if-let [[_ ps] (re-find #"^\(fn\*?\s+(?:[^\s\[\]()]+\s+)?\[([^\]]*)\]" src)]
+             (count (take-while #(not= "&" %) (remove str/blank? (str/split ps #"[\s,]+"))))
+             1)
+           :else 1))))
 
 (register-language! "fn"
   (fn [source]
@@ -130,16 +153,15 @@
                (rej (js/Error. "fn holds a function: #(…), (fn [x] …) or a keyword"))))
            (catch :default e (rej e))))))))
 
-(defn fn-inlets [args] (max 1 (whole (first args) 1)))
-
-(defn fn-receive [{:keys [id inlet value state args data]}]
-  (let [n (fn-inlets args)
+(defn fn-receive [{:keys [id inlet value state args]}]
+  (let [src (:source args)
+        n (fn-arity src)
         ins (or (:in state) {})]
     (if (pos? inlet)
       {:state (assoc state :in (assoc ins inlet value))}
       (let [ins (if (= :bang value) ins (assoc ins 0 value))
             state (assoc state :in ins)
-            r (compiled "fn" (:source data))]
+            r (compiled "fn" src)]
         (cond
           (not (contains? ins 0)) {:state state}
           (not= :ok (:status r)) {:state state}
@@ -152,17 +174,18 @@
                       (vary-meta y merge (select-keys (meta x0) [:from :ghost]))
                       y)
                   ;; its why, for a tree box that receives it as a ghost: the expression that made it
-                  y (if (coll? y) (vary-meta y assoc :why (str "fn " (name id) ": " (str/trim (str (:source data))))) y)]
+                  y (if (coll? y) (vary-meta y assoc :why (str "fn " (name id) ": " src)) y)]
               {:state state :out [[0 y]] :show y})
             (catch :default e
               {:state state :effects [[:print (str "fn: " (or (.-message e) e))]]})))))))
 
 (comp/define! "fn"
-  {:doc "One Clojure expression as a step: its code is a function (#(mt/transpose 2 %), (fn [t] …), :pitch…) applied to what comes in on the left, with what came last on the other inlets as the next arguments; the value it gives goes out and is shown under the box. A bang sends it again. Changing the code redoes it at once: the tree above it is sent again."
-   :usage "fn [inlets]"
-   :display :code :language "fn" :model model
-   :io (fn [c] [(fn-inlets (:args c)) 1])
-   :recompute true
+  {:doc "One Clojure expression as a step, written in its text: fn #(mt/transpose 2 %), fn (fn [t cell] …), fn :pitch. It is applied to what comes in on the left, with what came last on the other inlets as its next arguments; the value it gives goes out and is shown under the box, and a bang sends it again. It has as many inlets as the expression takes (#(+ %1 %2) two). Changing the expression redoes it at once: the tree above it is sent again."
+   :usage "fn expression"
+   ;; compiled as language "fn", but not a code box: its expression is its text, not data (#650)
+   :compiles "fn"
+   :parse (fn [text] {:source (fn-source text)})
+   :io (fn [c] [(fn-arity (fn-source (:text c))) 1])
+   :recompute (fn [b] (fn-source (:text b)))
    :shows-value true
-   :template "(fn [x]\n  x)"
    :receive fn-receive})

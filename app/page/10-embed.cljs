@@ -23,10 +23,12 @@
   [src] (links/read-code src))
 
 (defn script-boxes
-  "The script, component and pattern boxes of the work that would run code nobody has allowed yet."
+  "The script, component, pattern and fn boxes of the work that would run code nobody has allowed yet."
   []
-  (count (filter (fn [b] (and (#{"script" "component" "pattern" "fn"} (box-class (:text b)))
-                              (not (cbox/allowed? (str (get-in b [:data :source]))))))
+  (count (filter (fn [b] (let [c (box-class (:text b))]
+                           (and (#{"script" "component" "pattern" "fn"} c)
+                                ;; a fn's expression is its text (#650)
+                                (not (cbox/allowed? (if (= "fn" c) (cbox/fn-source (:text b)) (str (get-in b [:data :source]))))))))
                  (vals (:boxes (eng/flat (root-patch)))))))
 
 (defn trust-official!

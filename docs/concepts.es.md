@@ -77,8 +77,8 @@ lo que está en marcha —un reproductor no vuelve a empezar. Ver [Datos que flu
 
 - `faust~` —Faust compilado en el navegador, tocado como AudioWorklet; sus parámetros reciben mensajes
   `[:nombre valor]`, lo que envía un knob con nombre.
-- `fn` —una expresión de Clojure como paso: su código es una función (`#(mt/transpose 2 %)`) que se aplica a lo
-  que entra, y el valor que da se ve debajo de la caja.
+- `fn` —una expresión de Clojure como paso, escrita en su texto (`fn #(mt/transpose 2 %)`): una función que se
+  aplica a lo que entra, con tantas entradas como argumentos toma; el valor que da se ve debajo de la caja.
 - `script` —una función ClojureScript con el mismo contrato que cualquier componente.
 - `component` —la definición de una clase.
 
