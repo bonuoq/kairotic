@@ -68,6 +68,13 @@ rule that costs Bach's more pulls towards the engine's, one that costs the engin
 largest pulls first. Hover an alternative to put it in the engine's place; click a rule to see its code; play either
 over the soprano.
 
+**What is habitual.** The catalogue of Bach's cadences (`tools/catalogue.mjs`, `engine/reading.cljc`,
+`data/catalogue.json`: from the corpus, CC BY-NC-SA, it stays here) reads each phrase's cadence from his four voices,
+on the beat and its eighth: the three chords figured, what the V carries, and the formula (2032 of 2271 phrases; the
+239 with none are listed by shape, commonest first, to be named). The view shows his cadence as read there, and beside
+each cadence how often Bach closes with its formula under the same last two soprano notes. The counts say what is
+habitual; whether a cadence serves is heard.
+
 **The whole chorale**, below: the chorale's soprano in a continuum, each phrase's cadence under it as a ghost (pinned ones solid), a chip a phrase
 with where Bach's own cadence is in the ranking. Hover an alternative: it is drawn in place and the rules that judged
 it are lit in the code panel. Click it: pinned. Hold ⌥: the next three, under it. Drag a weight, untick a rule: the

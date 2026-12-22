@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Study 89: the cadence's bass as a line.** Its three notes are placed each in the octave nearest the next, so that
+  IV–V–I or ii6–V–I rises by step in every key (in some keys it fell a 7th: the lowest octave was cut at D2).
+- **Study 89: a catalogue of Bach's cadences.** A new reader (`engine/reading.cljc`) reads each phrase's cadence from
+  Bach's four voices, on the beat and its eighth: its three chords figured, what the V carries, and the formula of
+  IJzerman's it is an instance of (2032 of 2271 phrases), or none, with its shape, commonest first. The one-phrase view
+  shows his cadence as read there, and beside each cadence how often Bach uses its formula under that soprano.
 - **Study 89: one phrase first.** The page opens on one phrase: its soprano over the three bass notes of Bach's cadence
   and of the engine's, each figured as a continuo player reads it (a new `figured-bass` in the engine), and rule by
   rule what each costs the two, with its why, so that what pulls towards each can be read. The whole chorale follows.

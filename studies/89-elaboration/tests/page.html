@@ -55,14 +55,20 @@ try {
     "(let [v (nth (elaboration-page/tree) 2)] (count (drop 3 v)))") > 10, 20000) &&
     w.scittle.core.eval_string("(let [v (nth (elaboration-page/tree) 2) ms (butlast (drop 3 v))] (clj->js (map (fn [m] (reduce + (map #(:dur (second %)) (drop 2 m)))) ms)))");
   is("Nun lob, mein Seel, den Herren (3/4): every bar three quarters long, past each fermata", whole && [...whole].every((n) => n === 3));
+  // the bass of a cadence placed as a line: fa–sol–do rises a tone and falls to do in every key (it once fell a 7th)
+  const steps = w.scittle.core.eval_string("(clj->js (for [t (range 12)] (let [[a p f] (elaboration-page/register [(mod (+ t 5) 12) (mod (+ t 7) 12) t])] [(- p a) (- f p)])))");
+  is("the cadence's bass as a line: IV–V–I rises a tone then falls a 5th (or rises a 4th), in all twelve keys",
+     [...steps].every(([x, y]) => x === 2 && (y === -7 || y === 5)));
   // one phrase: Bach's cadence and the engine's, figured, and the rules between them
   d.getElementById("one-next").click();
   is("one phrase: its title follows the phrase picked", await wait(() => /^Phrase 2 of \d+/.test(d.getElementById("one-title").textContent), 5000));
   is("… Bach's three bass notes and the engine's, each figured (V, I, ii6/5…)",
-     d.querySelectorAll("#one-figures tr.bachr, #one-figures tr.eng").length === 2 && d.querySelectorAll("#one-figures tr.eng .ch").length === 4 &&
+     d.querySelectorAll("#one-figures tr.bachr:not(.cat), #one-figures tr.eng").length === 2 && d.querySelectorAll("#one-figures tr.eng .ch").length === 4 &&
      [...d.querySelectorAll("#one-figures tr.eng .ch")].slice(0, 3).every((c) => /^[iIvV]/.test(c.textContent)));
   is("… drawn: the soprano over Bach's bass (green) and the engine's (violet)",
      d.querySelectorAll("#one-score .ct-head.bachn").length >= 3 && d.querySelectorAll("#one-score .ct-head.ghost").length >= 3);
+  is("… Bach's cadence read from his four voices (the catalogue), and how often he uses each formula under that soprano",
+     d.querySelector("#one-figures tr.cat") && /\d+ of \d+ under|never ends/.test(d.querySelector("#one-figures tr.eng .habit").textContent));
   const row = d.querySelector("#one-rules tr[data-rule]");
   is("… rule by rule what each costs, with its why", row && row.querySelectorAll(".num").length === 2 && row.querySelector(".why").textContent.length > 3);
   row.click();

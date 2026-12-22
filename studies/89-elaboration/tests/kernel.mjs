@@ -5,6 +5,7 @@ import * as core from "../kairotic/core.mjs";
 import * as T from "../kairotic/tonal.mjs";
 import * as C from "../kairotic/cadences.mjs";
 import { tables } from "../kairotic/cadence_tables.mjs";
+import * as R from "../kairotic/reading.mjs";
 
 export async function run() {
   const results = [], notes = [];
@@ -87,6 +88,21 @@ export async function run() {
      fb("C|authentic|ii6/5 fa,sol,do|plain") === "ii6/5 V I" && fb("C|authentic|V sol,sol,do|sus43") === "V4 5/3 I" &&
      fb("C|plagal|I6 mi,fa,do|plain") === "I6 IV I");
   notes.push(`${out.trace[0].remain} cadences left under 5-4-3-2-1 in C; the first: ${first.id}`);
+
+  // reading Bach: a phrase as phrases.json has it, three quarters in C, each voice a line of [on midi dur name]
+  const phrase = (s, a, t, b) => {
+    const line = (ns) => ns.map(([on, m, d]) => [on, m, d, ""]);
+    const at = (ns, q) => ns.find(([on, , d]) => on <= q && q < on + d)[1];
+    return { lines: { soprano: line(s), alto: line(a), tenor: line(t), bass: line(b) }, keys: ["C major"],
+             satb: [0, 1, 2].map((q) => [at(s, q), at(a, q), at(t, q), at(b, q)]) };
+  };
+  const r65 = R.read_cadence(phrase([[0, 74, 1], [1, 71, 1], [2, 72, 1]], [[0, 69, 1], [1, 67, 1], [2, 67, 1]],
+                                    [[0, 60, 1], [1, 59, 1], [2, 64, 1]], [[0, 53, 1], [1, 55, 1], [2, 48, 1]]));
+  is("Bach read from his four voices: F–G–C under D–B–C, the alto A and the tenor C over F, is ii6/5 – V – I, with 6/5 on fa",
+     r65.figured.join(" ") === "ii6/5 V I" && r65.formula === "with-65");
+  const r43 = R.read_cadence(phrase([[0, 72, 1], [1, 74, 1], [2, 72, 1]], [[0, 67, 1], [1, 67, 1], [2, 67, 1]],
+                                    [[0, 64, 1], [1, 60, 0.5], [1.5, 59, 0.5], [2, 64, 1]], [[0, 48, 1], [1, 55, 1], [2, 48, 1]]));
+  is("… and the tenor's C over G falling to B on the eighth: a 4–3 on the V, the compound cadence", r43.figure === "sus43" && r43.formula === "compound-43");
   return { results, notes };
 }
 
