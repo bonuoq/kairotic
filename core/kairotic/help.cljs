@@ -507,6 +507,7 @@
 
    "roll"
    {:inlets ["a tree: shows it · a bang: draws it again"]
+    :messages [["✓ tree in its header · (bake! :bN)" "keeps what it shows as a new tree box beside it, one event: the trees upstream no longer change it (#650)"]]
     :example (lines "(box :b1 \"tree\" 40 30)" "(code :b1 \"[:voice [:measure {:meter [4 4]} \\\"e4/1 g4 c5/2\\\"] [:measure \\\"b4/2 a4/1 g4\\\"]]\")"
                     "(box :b2 \"roll\" 40 300)" "(connect :b1 0 :b2 0)")
     :try "Click a note of the tree's continuum and press ↑: the roll shows it at once, a step higher."
@@ -514,7 +515,9 @@
 
    "score"
    {:inlets ["a tree: shows it · a bang: draws it again · [:lens :closed] its lens"]
-    :messages [["(lens :bN :closed) · [:lens :grand]" "the lens it is engraved through (discussion #380): each score its own"]]
+    :messages [["(lens :bN :closed) · [:lens :grand]" "the lens it is engraved through (discussion #380): each score its own"]
+               ["✓ tree in its header · (bake! :bN)" "keeps what it shows as a new tree box beside it, one event: the trees upstream no longer change it (#650; also (bake! :bN) of a grove @ or of an outlet in it)"]
+               ["click a note" "selects it, and marks it in the tree it is written in (and a note selected there is marked here), after mt par, mt seq or a transformation too"]]
     :example (lines "(box :b1 \"tree\" 40 30)" "(code :b1 \"[:par [:voice {:name \\\"melody\\\"} [:measure {:meter [4 4]} \\\"e4/1 g4 c5/2\\\"] [:measure \\\"b4/2 a4/1 g4\\\"]] [:voice {:name \\\"bass\\\"} [:measure {:meter [4 4]} \\\"c3/2 e3\\\"] [:measure \\\"g2/4\\\"]]]\")"
                     "(box :b2 \"score\" 40 280)" "(box :b3 \"score\" 40 540)" "(connect :b1 0 :b2 0)" "(connect :b1 0 :b3 0)" "(lens :b3 :closed)")
     :try "Change a note in the tree's code ({ } in its header, Ctrl+Enter applies): both scores show it at once, the second through another lens."

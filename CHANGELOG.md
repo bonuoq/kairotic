@@ -26,6 +26,9 @@
   per box, on chains of 2, 4 and 8 boxes, in Chromium. Two runs: one program spends 36–42 % less CPU with 4 boxes
   (33–39 % with 8), recompiling all 8 takes about 80 ms (one box alone, 11–21 ms), and the two sound the same. By the
   rule fixed before counting (≥ 30 % with 4 boxes and < 150 ms with 8) the lab~ of the study compiles as one program.
+- **What a grove @ sends out, fixed as a tree of its own (#650).** `(bake! :bN)` of a grove @ (or of an outlet inside
+  one), and ✓ tree in the header of a score or roll camera, make a new tree box beside it with that tree, in one event:
+  its own from then on, which changing the trees upstream no longer changes.
 - **The variants of a faust~'s slider, in the app** (from Study 87): ⌥+click a slider (a click: ⌥+drag still moves
   it) shows its sound at seven values across its range, each rendered offline from the compiled code and drawn as its
   wave and spectrum; ⇧⌥+click a second slider makes a 4 × 4 grid. A click or the arrows hear a cell, only sounding;

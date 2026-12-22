@@ -239,6 +239,34 @@
           (str (line-name (:line r)) " has adc~ but no inlet~: no sound goes in (its adc~ listens only when the line plays alone)")
           :else nil)))
 
+(defn grove-out
+  "The tree that came out of a box last, to be kept as it is: out of a grove @ (or any patch @name, at its first outlet),
+   out of an outlet box inside one, or what a score or roll camera shows; nil when none has come yet."
+  [id]
+  (let [b (get-in (current) [:boxes id])]
+    (cond
+      (nil? b) nil
+      (line-ref? b) (when-let [o (first (:outlets (comp/patch-ports (:patch (resolve-ref b)))))]
+                      (get-in @eng/rt [:states (keyword (str (name (fid id)) "." (name o))) :tree]))
+      (= "outlet" (klass (:text b))) (get-in @eng/rt [:states (fid id) :tree])
+      :else (live-tree id))))
+
+(defn bake!
+  "Fixes the tree that comes out of a grove @ (or of an outlet inside one, or that a camera shows) as a new tree box
+   beside it, in one event (#650, a grove @'s workshop): the tree as it is now, its own from then on; changing the
+   sources no longer changes it. Returns its id."
+  [id]
+  (let [b (need-box id)
+        t (or (grove-out id) (fail (str id " has no tree coming out of it yet: send it one first")))
+        ;; data alone: without what the views remember of where each note came from
+        t (mt/read-tree (pr-str t))
+        _ (when-let [ps (seq (mt/errors t))] (fail (str "What comes out of " id " is not a valid tree, so it is not kept: " (first ps))))
+        nid (next-id)
+        [w h] (box-dims id b)
+        [x y] (if (line-ref? b) [(:x b) (+ (:y b) h 40)] [(+ (:x b) w 30) (:y b)])]
+    (dispatch-all! [[:box nid "tree" (js/Math.round x) (js/Math.round y)] [:in nid [:edit [[:set [] t]]]]])
+    nid))
+
 (defn need-ref [id]
   (let [b (or (get-in (current) [:boxes id]) (fail (str "There is no box " id)))]
     (when-not (line-ref? b) (fail (str id " is not a patch @name box")))

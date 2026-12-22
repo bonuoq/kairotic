@@ -383,7 +383,18 @@ export async function views(page, check) {
     const back = await until(page, `(count (linked-ids ${sc} (:pieces (get @score-cache ${sc}))))`, (x) => x === "1");
     const drawnBack = await page.waitForFunction((id) => document.querySelectorAll(`.score-slot[data-box="${id}"] .tlink`).length, sc.slice(1), { timeout: 5000 }).then((h) => h.jsonValue(), () => 0);
     check("a note selected in its tree is marked in the camera after mt par", back === "1" && drawnBack >= 1, back + " " + drawnBack);
-    await cljs(page, `(swap! ui assoc :tsel nil) (delete ${t1} ${t2} ${mp} ${sc})`);
+    // what the camera shows, fixed as a tree of its own (#650: ✓ tree, (bake! :bN))
+    await cljs(page, "(swap! ui assoc :tsel nil)");
+    check("a camera showing a tree offers ✓ tree", !!(await chipCentre(page, sc.slice(1), "bake")));
+    const ev0 = Number(await cljs(page, events));
+    const bk = (await cljs(page, `(bake! ${sc})`)).trim();
+    check("(bake! :bN) makes a tree box with what it shows, in one event",
+          (await cljs(page, `[(box-class (get-in (current) [:boxes ${bk} :text])) (mt/summary (tree-data ${bk}))]`)) === '["tree" "6 notes · 2 voices · 4 beats"]' &&
+          Number(await cljs(page, events)) === ev0 + 1, bk);
+    await cljs(page, `(tree! ${t1} [:piece [:voice [:measure {:meter [4 4]} "c5/4"]]])`);
+    check("... its own: changing a tree upstream does not change it", (await cljs(page, `(count (mt/notes (tree-data ${bk})))`)) === "6");
+    check("... and a box with no tree coming out (a tree box keeps its own already) has nothing to keep", (await cljs(page, `(try (bake! ${t1}) (catch :default e (.-message e)))`)).includes("no tree coming out"));
+    await cljs(page, `(delete ${t1} ${t2} ${mp} ${sc} ${bk})`);
   }
 
   // ── a tree's continuum (#650): every voice on the staves of its lens, and its notes edited with a score's keys ──
