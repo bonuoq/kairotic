@@ -46,7 +46,7 @@
 (defn key-of
   "A key from its tonic's place on the line of fifths and its mode; its name as a musician writes it, a major key with
    a capital and a minor one in small letters (\"Eb\" for E♭ major, \"c#m\" for C♯ minor): kairotic.spell's parse-key
-   reads both (its key-name writes both small)."
+   reads both, and its key-text writes them so."
   [f mode]
   (let [n (fifths-name f)]
     {:tonic f :mode mode :name (if (== mode "minor") (str n "m") (str (.toUpperCase (subs n 0 1)) (subs n 1)))}))
