@@ -682,23 +682,24 @@
     (or (:dur (mt/attrs n)) 1)))
 
 (defn written-tuplets
-  "The tuplets written in voice vi of a tree, in the order they begin (one in another after it): [{:start (the beat
-   where it begins) :len (the beats it sounds) :n (in how many it divides its time: 3 of [3 2]) :depth (0 for one in
-   no other)} …]; none when the voice is written otherwise (#650)."
+  "The tuplets written in voice vi of a tree (an :rtm's too, as they follow from its shares), in the order they begin
+   (one in another after it): [{:start (the beat where it begins) :len (the beats it sounds) :n (in how many it divides
+   its time: 3 of [3 2]) :depth (0 for one in no other)} …] (#650)."
   [tree vi]
   (when-let [v (nth (all-voices tree) vi nil)]
-    (when-let [ls (leaves v)]
-      (let [out (atom [])]
-        (letfn [(go [ls b sc depth]
-                  (reduce (fn [b x]
-                            (let [d (* sc (dur-of x))]
-                              (when (= :tuplet (mt/tag x))
-                                (swap! out conj {:start b :len d :n (first (:ratio (mt/attrs x))) :depth depth})
-                                (go (mt/kids x) b (* sc (tuplet-scale x)) (inc depth)))
-                              (+ b d)))
-                          b ls))]
-          (go ls 0 1 0))
-        @out))))
+    (let [out (atom [])]
+      (letfn [(go [n b sc depth]
+                (cond
+                  (not (mt/node? n)) b
+                  (leaf-tags (mt/tag n)) (+ b (* sc (or (:dur (mt/attrs n)) 0)))
+                  (and (= :tuplet (mt/tag n)) (vector? (:ratio (mt/attrs n))))
+                  (do (swap! out conj {:start b :len (* sc (dur-of n)) :n (first (:ratio (mt/attrs n))) :depth depth})
+                      (reduce (fn [b k] (go k b (* sc (tuplet-scale n)) (inc depth))) b (mt/kids n))
+                      (+ b (* sc (dur-of n))))
+                  (#{:par} (mt/tag n)) b
+                  :else (reduce (fn [b k] (go k b sc depth)) b (mt/kids n))))]
+        (go v 0 1 0))
+      (vec (sort-by (juxt :start :depth) @out)))))
 
 (defn cell-written?
   "Whether the cell {:start :len :n} of voice vi is a tuplet already written there (#650)."
@@ -955,6 +956,116 @@
         r (rewrite-voice tree vi (fn [ls] (divide-items ls cs len n k mk ok)))]
     (when @ok (spelled-in tree r))))
 
+;; ───────── a proportional rhythm (:rtm) edited where it is written (#650) ─────────
+;; An :rtm is its shares (the grid of its measure as an RTM tree) and its pitches, given in turn (talea and color). In
+;; the continuum it is edited as it is written: a letter on a share gives its note that pitch (a rest there becomes a
+;; note), a number divides the share in n (as a cell of the grid is divided); the pitches are written out one for each
+;; note when they repeated, so that a change is to that note alone.
+
+(defn- rtm-spans
+  "Each :rtm of voice vi of a tree: {path [start end]} (the beats it sounds, from the voice's start)."
+  [tree vi]
+  (let [x (mt/with-meters (mt/explicit (mt/expand-source tree nil)))
+        v (or (nth (filter #(= :voice (mt/tag %)) (tree-seq mt/node? mt/kids x)) vi nil) x)
+        out (atom {})]
+    (letfn [(go [n b sc]
+              (let [src (meta n)
+                    e (cond
+                        (leaf-tags (mt/tag n)) (+ b (* sc (or (:dur (mt/attrs n)) 0)))
+                        (= :tuplet (mt/tag n)) (let [sc2 (* sc (tuplet-scale n))] (reduce (fn [b k] (go k b sc2)) b (mt/kids n)))
+                        (#{:par :chord} (mt/tag n)) (reduce max b (map #(go % b sc) (mt/kids n)))
+                        :else (reduce (fn [b k] (if (mt/node? k) (go k b sc) b)) b (mt/kids n)))]
+                (when (and (:rtm src) (:src src) (leaf-tags (mt/tag n)))
+                  (swap! out update (:src src) (fn [[a z]] [(if a (min a b) b) (if z (max z e) e)])))
+                e))]
+      (go v 0 1))
+    @out))
+
+(defn- share-leaves
+  "The undivided shares of shares lasting len beats from s0, in order: [{:share [i …] (its path, as mt/cell-at reads
+   it) :start :len :rest?} …]."
+  [shares s0 len path]
+  (let [xs (mt/cell-rotate 0 shares)
+        w (fn [x] (js/Math.abs (if (sequential? x) (first x) x)))
+        tot (reduce + (map w xs))]
+    (first (reduce (fn [[out b] [i x]]
+                     (let [d (* len (/ (w x) tot))]
+                       [(if (sequential? x) (into out (share-leaves (second x) b d (conj path i)))
+                            (conj out {:share (conj path i) :start b :len d :rest? (neg? x)}))
+                        (+ b d)]))
+                   [[] s0] (map-indexed vector xs)))))
+
+(defn rtm-at
+  "The share of an :rtm of voice vi that sounds at beat b: {:path (where the :rtm is written) :share (its path among
+   the shares) :start :len (the beats it sounds) :rest? :note (how many notes come before it in the :rtm)}, or nil."
+  [tree vi b]
+  (some (fn [[p [s0 s1]]]
+          (when (and (>= b (- s0 eps)) (< b (- s1 eps)))
+            (let [ls (share-leaves (:shares (mt/attrs (mt/node-at tree p))) s0 (- s1 s0) [])]
+              (some (fn [[k l]] (when (and (>= b (- (:start l) eps)) (< b (- (+ (:start l) (:len l)) eps)))
+                                  (assoc l :path p :note (count (remove :rest? (take k ls))))))
+                    (map-indexed vector ls)))))
+        (rtm-spans tree vi)))
+
+(defn- rtm-pool
+  "The pitches of an :rtm written out, one for each of its n notes (as they come in turn): names, numbers, or \"r\"."
+  [a n]
+  (let [src (:pitches a)
+        one (fn [x] (if (= :rest (mt/tag x)) "r" (let [p (:pitch (mt/attrs x))] (if (keyword? p) (name p) p))))
+        pool (vec (cond (string? src) (map one (mt/melody src))
+                        (sequential? src) (mapcat (fn [p] (cond (string? p) (map one (mt/melody p)) (number? p) [p] (mt/node? p) [(one p)] :else [])) src)
+                        :else []))
+        pool (if (seq pool) pool [(or (some-> (:pitch a) (#(if (keyword? %) (name %) %))) "c4")])]
+    (mapv #(nth pool (mod % (count pool))) (range n))))
+
+(defn- rtm-with
+  "Attributes a of an :rtm with shares xs and pitches ps (a string when they are all names, as it is often written)."
+  [a xs ps]
+  (assoc (dissoc a :pitch) :shares xs :pitches (if (every? string? ps) (str/join " " ps) (vec ps))))
+
+(defn- share-set
+  "Shares xs with the share at path (as mt/cell-at reads it) made v."
+  [xs [i & more] v]
+  (let [xs (vec xs)] (assoc xs i (if (seq more) (let [x (nth xs i)] [(first x) (share-set (second x) more v)]) v))))
+
+(defn- rtm-name
+  "MIDI m named in the key of tree (the spelling nearest its center: in F, b♭)."
+  [tree m]
+  (let [sig (or (:sig (sp/parse-key (key-at tree))) 0)]
+    (sp/->name (first (sort-by (fn [x] (js/Math.abs (- (sp/fifths x) (sp/key-center sig)))) (sp/spellings (js/Math.round m)))))))
+
+(defn rtm-write
+  "An edit ({:path :voice}, as write-note gives it) of the :rtm of voice vi that sounds at beat b, with the note of
+   its share there at pitch midi: a rest there becomes a note. nil when no :rtm sounds at b (#650)."
+  [tree vi b midi]
+  (when-let [{:keys [path share rest? note]} (rtm-at tree vi b)]
+    (let [n0 (mt/node-at tree path) a (mt/attrs n0)
+          xs (mt/cell-rotate 0 (:shares a))
+          total (count (remove :rest? (share-leaves xs 0 1 [])))
+          ps (rtm-pool a total)
+          nm (rtm-name tree midi)
+          [xs ps] (if rest?
+                    [(share-set xs share (js/Math.abs (mt/cell-at xs share))) (vec (concat (take note ps) [nm] (drop note ps)))]
+                    [xs (assoc ps note nm)])]
+      {:path path :voice (mt/make :rtm (rtm-with a xs ps) [])})))
+
+(defn rtm-divide-write
+  "An edit of the :rtm of voice vi with its share at beat b divided in n and a note at pitch midi in slot k: the share
+   becomes [its weight [n shares]], rests but the note (and the note it was, in its first slot) — the grid of its
+   measure divided where it is (#650). nil when no :rtm sounds at b."
+  [tree vi b n k midi]
+  (when-let [{:keys [path share rest? note]} (rtm-at tree vi b)]
+    (let [n0 (mt/node-at tree path) a (mt/attrs n0)
+          xs (mt/cell-rotate 0 (:shares a))
+          total (count (remove :rest? (share-leaves xs 0 1 [])))
+          ps (rtm-pool a total)
+          old (when-not rest? (nth ps note))
+          slots (mapv (fn [i] (if (or (= i k) (and old (zero? i))) 1 -1)) (range n))
+          ;; the pitches of the slots that sound, in order: the note it was in the first, the new one in k
+          mine (vec (keep (fn [i] (cond (= i k) (rtm-name tree midi) (and old (zero? i)) old)) (range n)))
+          ps (vec (concat (take note ps) mine (drop (if old (inc note) note) ps)))]
+      {:path path :voice (mt/make :rtm (rtm-with a (mt/cell-replace-at xs share slots) ps) [])})))
+
 (defn change-note
   "Voice vi with the note called id changed by f (its attributes → others: a new :dur, a new pitch), as rewrite-voice
    gives it; the notes after it move with it."
@@ -993,8 +1104,11 @@
               (if-not (measured? v)
                 t
                 (let [m0 (ms v)
-                      m1 (vec (concat (take target m0) (map rest-bar (range (count m0) target))))]
-                  (if (= m1 m0) t (mt/apply-op t [:set vp (mt/make (mt/tag v) (mt/attrs v) m1)])))))
+                      ;; (an :rtm stays as it is written: the measures as written, when as many)
+                      raw (vec (filter #(= :measure (mt/tag %)) (mt/kids v)))
+                      kept (if (and (= (count raw) (count m0)) (some #(= :rtm (mt/tag %)) (mapcat mt/kids raw))) raw m0)
+                      m1 (vec (concat (take target kept) (map rest-bar (range (count m0) target))))]
+                  (if (= m1 kept) t (mt/apply-op t [:set vp (mt/make (mt/tag v) (mt/attrs v) m1)])))))
             tree (map vector vps vs))))
 
 (defn combine

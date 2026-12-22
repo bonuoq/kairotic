@@ -527,7 +527,11 @@
       (#{"1" "2" "3" "4" "5" "6" "7" "8" "9"} k)
       (let [n (js/parseInt k 10) g (or (:grid cc) 1) wc (:cell cc)
             ;; in a tuplet already written, the slot at the cursor is the cell: divided again, a tuplet in it
-            cell (if (and wc (not= n 1) (ct/cell-written? t voice wc)) {:start beat :len g :g0 g} wc)]
+            ra (when-not wc (ct/rtm-at t voice beat))
+            cell (cond (and wc (not= n 1) (ct/cell-written? t voice wc)) {:start beat :len g :g0 g}
+                       ;; in a proportional rhythm, the share at the cursor (#650)
+                       ra {:start (:start ra) :len (:len ra) :g0 g}
+                       :else wc)]
         (swap! ui assoc :ccur
                (if (= n 1)
                  (cond-> (assoc cc :cell nil) cell (assoc :grid (:g0 cell) :beat (:start cell)))
@@ -537,6 +541,17 @@
                        len (or (:len cell) g)]
                    (assoc cc :cell {:start st :len len :n n :g0 (or (:g0 cell) g)} :grid (/ len n) :beat st))))
         (render-scene (current)))
+      ;; in a proportional rhythm (:rtm), edited as it is written (#650): a letter gives the share at the cursor its
+      ;; pitch, or, in a cell divided there, divides the share and writes the note in its slot
+      (and letter (ct/rtm-at t voice beat))
+      (let [m (nearest-pc midi letter) ra (ct/rtm-at t voice beat) {:keys [cell]} cc
+            div? (and cell (< (js/Math.abs (- (:start cell) (:start ra))) 1e-6) (< (js/Math.abs (- (:len cell) (:len ra))) 1e-6))
+            k (when div? (js/Math.round (/ (- beat (:start cell)) (/ (:len cell) (:n cell)))))
+            w (or (if div? (ct/rtm-divide-write t voice beat (:n cell) k m) (ct/rtm-write t voice beat m)) (refused))
+            nb (if div? (+ (:start cell) (* (inc k) (/ (:len cell) (:n cell)))) (+ (:start ra) (:len ra)))
+            out? (or (not div?) (>= (inc k) (:n cell)))]
+        (edit! w (cond-> (assoc cc :beat nb :midi m :last nil)
+                   div? (assoc :cell nil :grid (if out? (:g0 cell) (/ (:len cell) (:n cell)))))))
       letter
       (let [m (nearest-pc midi letter) id (str "w" (.toString (js/Date.now) 36))
             {:keys [cell]} cc
@@ -576,6 +591,9 @@
                           ;; on the cursor's grid, drawn where the note will begin: there inside a note or a rest, or
                           ;; the start next to it
                           (when p
+                            (if-let [ra (ct/rtm-at t (:voice p) (:beat p))]
+                              ;; in a proportional rhythm: on the share there (#650)
+                              (assoc p :grid (:len ra) :beat (:start ra))
                             (if-let [tp (or (ct/tuplet-at t (:voice p) (:beat p))
                                             ;; a click in the cell divided last: its slots still (#650)
                                             (let [oc (when (= id (:box (:ccur @ui))) (:cell (:ccur @ui)))]
@@ -584,7 +602,7 @@
                               (let [sl (:slot tp) b (+ (:start tp) (* sl (js/Math.round (/ (- (:beat p) (:start tp)) sl))))]
                                 (assoc p :grid sl :beat (min b (- (+ (:start tp) (:len tp)) sl))
                                        :cell {:start (:start tp) :len (:len tp) :n (:n tp) :g0 (or (:g0 tp) g)}))
-                              (assoc p :grid g :beat (or (ct/write-beat t (:voice p) sb) sb)))))
+                              (assoc p :grid g :beat (or (ct/write-beat t (:voice p) sb) sb))))))
                         (catch :default _ nil)))]
     (swap! ui assoc :tsel nil :sel nil :nsel nil :ccur (when pt (assoc pt :box id)))
     (render-scene (current))))
