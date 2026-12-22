@@ -353,6 +353,39 @@ export async function views(page, check) {
   check("a score has its own lens", (await cljs(page, `(lens ${sb} :closed)`)).includes(":closed"));
   await cljs(page, `(delete ${tb} ${f} ${sb})`);
 
+  // ── linked views (#650): a note selected in a camera after mt par is marked in its own tree, and back ──
+  {
+    const t1 = (await cljs(page, '(box "tree" 1700 1100)')).trim(), t2 = (await cljs(page, '(box "tree" 2000 1100)')).trim();
+    await cljs(page, `(tree! ${t1} [:piece [:voice [:measure {:meter [4 4]} "c4/1 d4 e4 f4"]]])`);
+    await cljs(page, `(tree! ${t2} [:piece [:voice [:measure {:meter [4 4]} "g4/2 a4"]]])`);
+    const mp = (await cljs(page, '(box "mt par" 1700 1300)')).trim(), sc = (await cljs(page, '(box "score" 1700 1450)')).trim();
+    // the right inlet first, and then the left (it is cold: mt par sends when its left inlet gets a tree)
+    await cljs(page, `(connect ${t2} 0 ${mp} 1)`);
+    await page.waitForTimeout(500);
+    await cljs(page, `(connect ${t1} 0 ${mp} 0)`);
+    await page.waitForTimeout(500);
+    await cljs(page, `(connect ${mp} 0 ${sc} 0)`);
+    const n = await until(page, `(count (:pieces (get @score-cache ${sc})))`, (x) => x === "6");
+    check("a score after mt par shows the notes of both trees", n === "6", n);
+    const boxes = await cljs(page, `(vec (sort (set (keep (comp :box :src) (:pieces (get @score-cache ${sc}))))))`);
+    check("... each note knows the tree box it is written in", boxes === `[${t1} ${t2}]`, boxes);
+    // the second tree's a4, selected in the score
+    await cljs(page, `(let [pc (first (filter (fn [p] (= {:src [0 0 0] :sub [1] :box ${t2}} (select-keys (:src p) [:src :sub :box]))) (:pieces (get @score-cache ${sc}))))] (select-tree-note! ${sc} pc (:box (:src pc))))`);
+    check("... selected there, it is that tree's note", (await cljs(page, "(:from (:tsel @ui))")) === t2);
+    const lk = await until(page, `(count (linked-ids ${t2} (get @ct-pieces ${t2})))`, (x) => x === "1");
+    const drawnLk = await page.waitForFunction((id) => document.querySelectorAll(`.ct-root[data-box="${id}"] .ct-head.ct-link`).length, t2.slice(1), { timeout: 5000 }).then((h) => h.jsonValue(), () => 0);
+    check("... and its own tree's continuum marks it", lk === "1" && drawnLk === 1, lk + " " + drawnLk);
+    check("... only there", (await page.evaluate((id) => document.querySelectorAll(`#scene .ct-root[data-box="${id}"] .ct-link`).length, t1.slice(1))) === 0);
+    await cljs(page, '(tree-key! "ArrowUp" false)');
+    check("... a camera only shows it: ↑ there changes neither tree", (await cljs(page, `[(vec (mt/pitches (tree-data ${t1}))) (vec (mt/pitches (tree-data ${t2})))]`)) === '[["c4" "d4" "e4" "f4"] ["g4" "a4"]]');
+    // back: a note selected in the first tree is marked in the score
+    await cljs(page, `(let [pc (first (filter (fn [p] (= [0 0 0] (:src (:src p)))) (sort-by :t (get @ct-pieces ${t1}))))] (select-tree-note! ${t1} pc ${t1}))`);
+    const back = await until(page, `(count (linked-ids ${sc} (:pieces (get @score-cache ${sc}))))`, (x) => x === "1");
+    const drawnBack = await page.waitForFunction((id) => document.querySelectorAll(`.score-slot[data-box="${id}"] .tlink`).length, sc.slice(1), { timeout: 5000 }).then((h) => h.jsonValue(), () => 0);
+    check("a note selected in its tree is marked in the camera after mt par", back === "1" && drawnBack >= 1, back + " " + drawnBack);
+    await cljs(page, `(swap! ui assoc :tsel nil) (delete ${t1} ${t2} ${mp} ${sc})`);
+  }
+
   // ── a tree's continuum (#650): every voice on the staves of its lens, and its notes edited with a score's keys ──
   const cb = (await cljs(page, '(box "tree" 2900 1800)')).trim();
   await cljs(page, `(code ${cb} "[:par [:voice {:name \\"s\\"} [:measure {:meter [4 4]} \\"g4/1 a4 b4 c5\\"]] [:voice {:name \\"b\\"} [:measure \\"c3/2 g2\\"]]]") (view ${cb} :continuum)`);

@@ -22,6 +22,10 @@
   (pinned) or doesn't serve, with why; a new hard rule, `cadence/heard`, stops proposing what sounds like a cadence
   marked so: in its phrase, or with ⇧ in every phrase where it sounds alike, saying how many phrases it touches. Cadences that sound alike with the soprano and the bass alone say so, and an optional
   ghost voice sounds what the figures say (the 6 of ii6/5, the V's 4–3), one note per chord below the soprano.
+- **Linked views in a grove @ (#650).** A note selected in a score camera is marked in the continuum of the tree it is
+  written in, and one selected in a tree is marked in every camera that shows it, also after `mt par`, `mt seq` or a
+  transformation. Every note expanded from a tree box knows that box (`mt/expand-source` puts `:box` beside `:src`), so
+  a camera after `mt par` no longer takes the second tree's notes for the first's. `ct/svg` takes `:linked`.
 - **Study 89: the cadence's bass as a line.** Its three notes are placed each in the octave nearest the next, so that
   IV–V–I or ii6–V–I rises by step in every key (in some keys it fell a 7th: the lowest octave was cut at D2).
 - **Study 89: a catalogue of Bach's cadences.** A new reader (`engine/reading.cljc`) reads each phrase's cadence from

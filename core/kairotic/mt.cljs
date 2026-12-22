@@ -717,10 +717,14 @@
 
 (defn expand-source
   "Expands a written tree remembering, in each node's metadata, where it was written ({:src path},
-   {:sub [i]} inside a melody string), and in the root which box it comes from ({:from :b2}): a score
-   that shows it can then edit the written tree."
+   {:sub [i]} inside a melody string) and in which box ({:box :b2}), and in the root which box it comes from
+   ({:from :b2}): a score that shows it can then edit the written tree, and a note that went through mt par
+   or mt seq with notes of another tree still knows its own (a grove @'s linked views, #650)."
   [t box-id]
-  (vary-meta (one-node (expand* t {} 0 [])) assoc :from box-id))
+  (letfn [(mark [n] (if (node? n)
+                      (cond-> (with-kids n (mapv mark (kids n))) (:src (meta n)) (vary-meta assoc :box box-id))
+                      n))]
+    (vary-meta (mark (one-node (expand* t {} 0 []))) assoc :from box-id)))
 
 ;; ───────── time: flattening ─────────
 

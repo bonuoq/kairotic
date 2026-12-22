@@ -4,6 +4,7 @@
   (:require [clojure.string :as str]
             [kairotic.mt :as mt]
             [kairotic.components :as comp]
+            [kairotic.continuum :as ct]
             [kairotic.mtboxes :as mtb]
             [kairotic.test :as t]))
 
@@ -147,6 +148,10 @@
     (t/is "a share that is not a number is an error" (seq (mt/errors [:voice [:rtm {:shares [1 :x]}]])))
     (t/is "its notes know they come from the :rtm"
           (:rtm (meta (second (mt/kids (mt/expand-source [:measure {:meter [3 4]} [:rtm {:shares [1 1 1]}]] :b1))))))
+    (t/eq "every written note knows its tree box, also after mt par with notes of another (#650: linked views)"
+          (mapv (comp (juxt :box :sub) meta) (filter #(= :note (mt/tag %)) (tree-seq mt/node? mt/kids (ct/combine :par [(mt/expand-source [:piece [:voice [:measure {:meter [2 4]} "c4 d4"]]] :b1)
+                                                                    (mt/expand-source [:piece [:voice [:measure {:meter [2 4]} "g4/2"]]] :b2)]))))
+          [[:b1 [0]] [:b1 [1]] [:b2 [0]]])
     (t/eq "cell-retrograde reverses every level" (mt/cell-retrograde [1 [2 [1 3]]]) [[2 [3 1]] 1])
     (t/eq "cell-rotate" (mt/cell-rotate 1 [1 2 3]) [2 3 1])
     (t/eq "cell-at" (mt/cell-at [2 [2 [1 1 1]] 3] [1 0]) 1)
