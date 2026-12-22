@@ -155,8 +155,9 @@ svg.ct { display: block; user-select: none; }
     <div class="bar"><label title="Not a voice of the chorale, nor step 4: one note per chord that says what its figures say (the 6 of ii6/5 that IV lacks, the V's 4–3), below the soprano"><input type="checkbox" id="figvoice"> a voice that sounds the figures</label></div>
     <div class="bar" id="one-mark">
       <span class="key">The engine's cadence, as you hear it:</span>
-      <button id="mark-yes" title="It serves: kept in this phrase">✓ Serves</button>
-      <button id="mark-no" title="It does not serve: no longer proposed wherever it would sound alike">✗ Doesn't serve</button>
+      <button id="mark-yes" title="It serves: pinned in this phrase. ⇧: in every phrase of this chorale where it is among the options">✓ Serves</button>
+      <button id="mark-no" title="It does not serve: no longer proposed in this phrase. ⇧: wherever it would sound alike, in any chorale">✗ Doesn't serve</button>
+      <span class="syl">⇧ widens the mark to every phrase that sounds alike</span>
       <input id="mark-why" placeholder="why (kept with the mark)" size="40">
     </div>
     <div id="one-marks"></div>
@@ -378,8 +379,13 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                       :out nil :notes (load-notes) :marks (load-marks) :figv false}))
 
 (defn save-marks! [] (.setItem js/localStorage "kairotic-89-marks" (.stringify js/JSON (clj->js (:marks @state)))))
-(defn heard-map "The marks as the engine reads them: {sound-key why} of those that do not serve." []
-  (into {} (for [m (:marks @state) :when (= "no" (:verdict m))] [(:sound m) (if (seq (:why m)) (:why m) "(no reason given)")])))
+(defn heard-map
+  "The marks as the engine reads them, those that do not serve: {sound-key why} for one that holds wherever it sounds
+   alike, {\"phrase-id@sound-key\" why} for one that holds in its phrase only."
+  []
+  (into {} (for [m (:marks @state) :when (= "no" (:verdict m))]
+             [(if (or (:all m) (nil? (:place m))) (:sound m) (str (:place m) "@" (:sound m)))
+              (if (seq (:why m)) (:why m) "(no reason given)")])))
 
 ;; ───────── running the engine ─────────
 
@@ -715,21 +721,40 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                                                                         "; holds wherever it sounds alike: " (:sound m))) "'>"
                        (if (= "no" (:verdict m)) "✗ " "✓ ") (esc (mark-text m))
                        (if (:figv m) " <span class='syl'>(with the figures' voice)</span>" " <span class='syl'>(soprano and bass)</span>")
+                       " <span class='syl'>· " (cond (not (:all m)) (str "phrase " (inc (:phrase m)) " only")
+                                                     (= "no" (:verdict m)) (str "wherever it sounds alike: " (:touches m) " phrase" (when (not= 1 (:touches m)) "s") " here, and other chorales")
+                                                     :else (str (:touches m) " phrase" (when (not= 1 (:touches m)) "s") " of this chorale")) "</span>"
                        (when (seq (:why m)) (str ": <i>" (esc (:why m)) "</i>"))
                        "<button data-unmark='" k "' title='Take the mark away'>×</button></span>"))
                 (:marks @state)))))
 
-(defn mark! [verdict]
-  (let [{:keys [sel chorale]} @state [ea _] (one-sides sel) c (:cand ea)]
+(defn alike-in
+  "Where in this chorale a cadence sounding like alternative a stands among the options (with the figures' voice on, the
+   same figures too): [[phrase alternative] …]."
+  [a figv]
+  (keep (fn [p] (when-let [b (first (filter #(and (= (:sound %) (:sound a)) (or (not figv) (= (:figured %) (:figured a))))
+                                            (:alternatives p)))]
+                  [(:index p) b]))
+        (:places (:out @state))))
+
+(defn mark!
+  "Marks the engine's cadence of the phrase selected: verdict \"yes\" (it serves: pinned) or \"no\" (it doesn't: no
+   longer proposed). In that phrase only; with all?, wherever it sounds alike (⇧): every phrase of every chorale for
+   a «no», every phrase of this chorale where it is among the options for a «yes»."
+  [verdict all?]
+  (let [{:keys [sel chorale figv]} @state [ea _] (one-sides sel) c (:cand ea)
+        sound (if figv (str (:sound ea) "|" (str/join " " (:figured ea))) (:sound ea))
+        alike (if all? (alike-in ea figv) [[sel ea]])
+        pinned (when (= "yes" verdict) (vec (for [[i b] alike] [i (:id (:cand b))])))]
     (when c
-      (swap! state update :marks conj {:verdict verdict :chorale chorale
-                                       :sound (if (:figv @state) (str (:sound ea) "|" (str/join " " (:figured ea))) (:sound ea))
-                                       :figv (:figv @state) :phrase sel :cand (:id c)
+      (swap! state update :marks conj {:verdict verdict :chorale chorale :all (boolean all?) :place (:id (place sel))
+                                       :touches (count alike) :pinned pinned :sound sound
+                                       :figv figv :phrase sel :cand (:id c)
                                        :key (:name (:key c)) :type (name (:type c)) :figured (:figured ea)
                                        :bass (str/join "–" (map name (:bass c))) :why (str/trim (.-value ($ "mark-why")))
                                        :at (.toISOString (js/Date.))})
       (if (= "yes" verdict)
-        (swap! state update :pins assoc sel (:id c))
+        (swap! state update :pins into pinned)
         (swap! state update :pins #(if (= (get % sel) (:id c)) (dissoc % sel) %)))
       (swap! state assoc :hover nil)
       (set! (.-value ($ "mark-why")) "")
@@ -738,8 +763,9 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
 (defn unmark! [k]
   (let [m (nth (:marks @state) k)]
     (swap! state update :marks #(vec (concat (take k %) (drop (inc k) %))))
-    (when (= "yes" (:verdict m))
-      (swap! state update :pins #(if (= (get % (:phrase m)) (:cand m)) (dissoc % (:phrase m)) %)))
+    (when (and (= "yes" (:verdict m)) (= (:chorale m) (:chorale @state)))
+      (swap! state update :pins (fn [ps] (reduce (fn [ps [i id]] (if (= (get ps i) id) (dissoc ps i) ps))
+                                                 ps (or (:pinned m) [[(:phrase m) (:cand m)]])))))
     (save-marks!) (rerun!)))
 
 (defn draw-one! []
@@ -952,8 +978,8 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
 (on "one-play" "click" (fn [_] (play-one! false)))
 (on "one-playbach" "click" (fn [_] (play-one! true)))
 (on "figvoice" "change" (fn [e] (swap! state assoc :figv (.-checked (.-target e))) (draw-one!)))
-(on "mark-yes" "click" (fn [_] (mark! "yes")))
-(on "mark-no" "click" (fn [_] (mark! "no")))
+(on "mark-yes" "click" (fn [e] (mark! "yes" (.-shiftKey e))))
+(on "mark-no" "click" (fn [e] (mark! "no" (.-shiftKey e))))
 (on "one-marks" "click" (fn [e] (when-let [b (.closest (.-target e) "[data-unmark]")] (unmark! (js/parseInt (.getAttribute b "data-unmark"))))))
 (on "one-rules" "click" (fn [e] (when-let [el (.closest (.-target e) "[data-rule]")]
                                   (let [id (.getAttribute el "data-rule")]

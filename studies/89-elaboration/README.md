@@ -78,7 +78,9 @@ habitual; whether a cadence serves is heard.
 **Marks, and a voice for the figures.** Under the figures, mark the engine's cadence as you hear it: ✓ serves (it is
 pinned in its phrase) or ✗ doesn't serve, with why. The marks are kept in the browser and listed (× takes one away), and
 the engine reads them as a hard rule, `cadence/heard`: a cadence that sounds like one marked ✗ (the same mode, type,
-bass and last two soprano notes, its `sound-key`) is no longer proposed in any phrase, and its reason is its why.
+bass and last two soprano notes, its `sound-key`) is no longer proposed there, and its reason is its why. A mark holds
+in its phrase only; with ⇧ it holds wherever the cadence sounds alike (✗: every phrase of every chorale; ✓: pinned in
+every phrase of this chorale where it is among the options), and it says how many phrases it touches.
 Cadences that sound alike with the soprano and the bass alone, an inner voice apart (ii6/5 or IV over fa, a V with or
 without its 4–3), say so in the list. *A voice that sounds the figures* (off by default) adds one ghost note per chord
 below the soprano: the note its figures ask for that the soprano and the bass do not sound, first what sets it apart

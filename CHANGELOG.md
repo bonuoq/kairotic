@@ -4,7 +4,7 @@
 
 - **Study 89: marks, and a voice for the figures.** The engine's cadence of a phrase can be marked as heard, serves
   (pinned) or doesn't serve, with why; a new hard rule, `cadence/heard`, stops proposing what sounds like a cadence
-  marked so, in every phrase. Cadences that sound alike with the soprano and the bass alone say so, and an optional
+  marked so: in its phrase, or with ⇧ in every phrase where it sounds alike, saying how many phrases it touches. Cadences that sound alike with the soprano and the bass alone say so, and an optional
   ghost voice sounds what the figures say (the 6 of ii6/5, the V's 4–3), one note per chord below the soprano.
 - **Study 89: the cadence's bass as a line.** Its three notes are placed each in the octave nearest the next, so that
   IV–V–I or ii6–V–I rises by step in every key (in some keys it fell a 7th: the lowest octave was cut at D2).

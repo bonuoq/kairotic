@@ -88,12 +88,19 @@ try {
   const engBefore = d.querySelector("#one-figures tr.eng").textContent;
   d.getElementById("mark-why").value = "too plain";
   d.getElementById("mark-no").click();
-  is("a cadence marked as not serving is kept with its reason, and the engine proposes another",
+  is("a cadence marked as not serving (in its phrase only) is kept with its reason, and the engine proposes another",
      await wait(() => /too plain/.test(d.getElementById("one-marks").textContent) && d.querySelector("#one-figures tr.eng").textContent !== engBefore, 8000) &&
-     JSON.parse(w.localStorage.getItem("kairotic-89-marks"))[0].verdict === "no");
+     JSON.parse(w.localStorage.getItem("kairotic-89-marks"))[0].verdict === "no" && /phrase \d+ only/.test(d.getElementById("one-marks").textContent) &&
+     /@/.test(Object.keys(w.scittle.core.eval_string("(clj->js (elaboration-page/heard-map))"))[0]));
   d.querySelector("#one-marks [data-unmark]").click();
   is("… and the mark taken away gives it back", await wait(() => d.querySelector("#one-figures tr.eng").textContent === engBefore, 8000) &&
      JSON.parse(w.localStorage.getItem("kairotic-89-marks")).length === 0);
+  d.getElementById("mark-no").dispatchEvent(new w.MouseEvent("click", { bubbles: true, shiftKey: true }));
+  is("… a mark made with ⇧ holds wherever the cadence sounds alike, and says how many phrases it touches",
+     await wait(() => /wherever it sounds alike: \d+ phrase/.test(d.getElementById("one-marks").textContent), 8000) &&
+     !/@/.test(Object.keys(w.scittle.core.eval_string("(clj->js (elaboration-page/heard-map))"))[0]));
+  d.querySelector("#one-marks [data-unmark]").click();
+  await wait(() => JSON.parse(w.localStorage.getItem("kairotic-89-marks")).length === 0, 8000);
   { const fv = d.getElementById("figvoice"); fv.checked = false; fv.dispatchEvent(new w.Event("change", { bubbles: true })); }
 } catch (e) { errors.push(String(e.message || e)); }
 for (const e of errors) results.push(["no error: " + e, false]);

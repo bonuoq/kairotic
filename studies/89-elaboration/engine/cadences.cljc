@@ -297,11 +297,11 @@
 (def heard
   {:id :cadence/heard
    :kind :hard
-   :doc "What the musician heard and marked as not serving: a cadence that sounds like it (the same sound-key: mode, type, bass, the soprano's last two notes) is no longer proposed, in any phrase, with the reason given. A mark made while hearing the figures' voice holds only for the same figures (sound-key, then | and the three figures)."
+   :doc "What the musician heard and marked as not serving: a cadence that sounds like it (the same sound-key: mode, type, bass, the soprano's last two notes) is no longer proposed where the mark holds (its phrase, or with ⇧ every phrase), with the reason given. A mark made while hearing the figures' voice holds only for the same figures (sound-key, then | and the three figures); one made for its phrase only is keyed by the phrase's id and @."
    :fn (fn [ctx c]
          (when-let [m (:heard (:given ctx))]
-           (let [k (sound-key ctx c)]
-             (when-let [why (or (get m k) (get m (str k "|" (.join (figured-bass c) " "))))]
+           (let [k (sound-key ctx c) kf (str k "|" (.join (figured-bass c) " ")) here (str (:id (:place ctx)) "@")]
+             (when-let [why (or (get m k) (get m kf) (get m (str here k)) (get m (str here kf)))]
                {:why (str "marked as not serving: " why)}))))})
 
 (def hard-rules

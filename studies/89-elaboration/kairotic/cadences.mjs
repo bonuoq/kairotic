@@ -573,21 +573,31 @@ return 0};
 })()??''}`;
 
 };
-var heard = ({"id": "cadence/heard", "kind": "hard", "doc": "What the musician heard and marked as not serving: a cadence that sounds like it (the same sound-key: mode, type, bass, the soprano's last two notes) is no longer proposed, in any phrase, with the reason given. A mark made while hearing the figures' voice holds only for the same figures (sound-key, then | and the three figures).", "fn": (function (ctx, c) {
+var heard = ({"id": "cadence/heard", "kind": "hard", "doc": "What the musician heard and marked as not serving: a cadence that sounds like it (the same sound-key: mode, type, bass, the soprano's last two notes) is no longer proposed where the mark holds (its phrase, or with ⇧ every phrase), with the reason given. A mark made while hearing the figures' voice holds only for the same figures (sound-key, then | and the three figures); one made for its phrase only is keyed by the phrase's id and @.", "fn": (function (ctx, c) {
 const temp__23171__auto___1 = squint_core.get(squint_core.get(ctx, "given"), "heard");
 if (squint_core.truth_(temp__23171__auto___1)) {
 const m_2 = temp__23171__auto___1;
 const k_3 = sound_key(ctx, c);
-const temp__23171__auto___4 = (() => {
-const or_5_6 = squint_core.get(m_2, k_3);
-if (squint_core.truth_(or_5_6)) {
-return or_5_6} else {
-return squint_core.get(m_2, `${k_3??''}${"|"}${figured_bass(c).join(" ")??''}`)};
+const kf_4 = `${k_3??''}${"|"}${figured_bass(c).join(" ")??''}`;
+const here_5 = `${squint_core.get(squint_core.get(ctx, "place"), "id")??''}${"@"}`;
+const temp__23171__auto___6 = (() => {
+const or_7_8 = squint_core.get(m_2, k_3);
+if (squint_core.truth_(or_7_8)) {
+return or_7_8} else {
+const or_9_10 = squint_core.get(m_2, kf_4);
+if (squint_core.truth_(or_9_10)) {
+return or_9_10} else {
+const or_11_12 = squint_core.get(m_2, `${here_5}${k_3??''}`);
+if (squint_core.truth_(or_11_12)) {
+return or_11_12} else {
+return squint_core.get(m_2, `${here_5}${kf_4}`)};
+};
+};
 
 })();
-if (squint_core.truth_(temp__23171__auto___4)) {
-const why_7 = temp__23171__auto___4;
-return ({"why": `${"marked as not serving: "}${why_7??''}`});
+if (squint_core.truth_(temp__23171__auto___6)) {
+const why_13 = temp__23171__auto___6;
+return ({"why": `${"marked as not serving: "}${why_13??''}`});
 };
 };
 
