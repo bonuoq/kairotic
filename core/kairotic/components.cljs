@@ -391,12 +391,20 @@
 
 ;; ───────── core: messages ─────────
 
-(defn arit [op]
+(defn arit
+  "+ - * / and the others. The state is the argument (a number), or {:b argument :l list} once a list
+   has come on the left: a list is material, so a new argument on the right makes it again at once; after
+   a loose number the right inlet only stores (docs/conventions.md, #650)."
+  [op]
   (fn [{:keys [state args inlet value]}]
-    (let [b (if (some? state) state (or (num-of (first args)) 0))]
-      (cond (= inlet 1) {:state (or (num-of value) b)}
-            (or (number? value) (sequential? value)) {:state b :out [[0 (map-num (fn [x] (op x b)) value)]]}
-            :else {:state b}))))
+    (let [b (cond (map? state) (:b state) (some? state) state :else (or (num-of (first args)) 0))
+          l (when (map? state) (:l state))
+          go (fn [b v] (map-num (fn [x] (op x b)) v))]
+      (cond (= inlet 1) (let [b2 (or (num-of value) b)]
+                          (if l {:state {:b b2 :l l} :out [[0 (go b2 l)]]} {:state b2}))
+            (sequential? value) {:state {:b b :l value} :out [[0 (go b value)]]}
+            (number? value) {:state b :out [[0 (go b value)]]}
+            :else {:state (if l {:b b :l l} b)}))))
 
 (defn ramp [{:keys [state args inlet value at]}]
   (let [[a b s lp] args
@@ -800,7 +808,7 @@
 (define! "mtof" {:doc "MIDI pitch → Hz (lists too)." :receive (fn [{:keys [value]}] (if (or (number? value) (sequential? value)) {:out [[0 (map-num cv/midi->hz value)]]} {}))})
 (define! "ftom" {:doc "Hz → MIDI pitch (lists too)." :receive (fn [{:keys [value]}] (if (or (number? value) (sequential? value)) {:out [[0 (map-num cv/hz->midi value)]]} {}))})
 (doseq [[op-name op] [["+" +] ["-" -] ["*" *] ["/" (fn [a b] (if (zero? b) 0 (/ a b)))]]]
-  (define! op-name {:doc (str "Arithmetic: left inlet " op-name " argument (or the last thing that came in on the right); lists too.")
+  (define! op-name {:doc (str "Arithmetic: left inlet " op-name " argument (or the last thing that came in on the right); lists too, and after a list a new argument sends at once.")
                     :usage (str op-name " n") :io [2 1] :receive (arit op)}))
 ;; the other way round, as in Max and Pd: !/ 1 turns a length in seconds into a frequency in Hz
 (doseq [[op-name op] [["!-" (fn [a b] (- b a))] ["!/" (fn [a b] (if (zero? a) 0 (/ b a)))]]]

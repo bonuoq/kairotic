@@ -40,7 +40,7 @@ See also: `/`, `sample`
 
 `* n`
 
-Arithmetic: left inlet * argument (or the last thing that came in on the right); lists too.
+Arithmetic: left inlet * argument (or the last thing that came in on the right); lists too, and after a list a new argument sends at once.
 
 **Inlets** 
 
@@ -57,7 +57,7 @@ See also: `+`, `/`
 
 `+ n`
 
-Arithmetic: left inlet + argument (or the last thing that came in on the right); lists too.
+Arithmetic: left inlet + argument (or the last thing that came in on the right); lists too, and after a list a new argument sends at once.
 
 **Inlets** 
 
@@ -68,7 +68,7 @@ Arithmetic: left inlet + argument (or the last thing that came in on the right);
 
 0. the sum
 
-**Try:** The right inlet only stores: change it, then drag the left number to hear (read) the result. A fifth above is + 7.
+**Try:** After a number, the right inlet only stores: change it, then drag the left number to hear (read) the result. A fifth above is + 7. After a list (a chord: [60 64 67]) the right inlet adds at once.
 
 ```clojure
 (box :b1 "number 60" 40 30)
@@ -86,7 +86,7 @@ See also: `-`, `*`, `/`
 
 `- n`
 
-Arithmetic: left inlet - argument (or the last thing that came in on the right); lists too.
+Arithmetic: left inlet - argument (or the last thing that came in on the right); lists too, and after a list a new argument sends at once.
 
 **Inlets** 
 
@@ -103,7 +103,7 @@ See also: `+`
 
 `/ n`
 
-Arithmetic: left inlet / argument (or the last thing that came in on the right); lists too.
+Arithmetic: left inlet / argument (or the last thing that came in on the right); lists too, and after a list a new argument sends at once.
 
 **Inlets** 
 

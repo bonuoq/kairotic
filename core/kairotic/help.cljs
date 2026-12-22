@@ -107,7 +107,7 @@
         :outlets ["the sum"]
         :example (lines "(box :b1 \"number 60\" 40 30)" "(box :b2 \"number 7\" 130 30)" "(box :b3 \"+ 7\" 40 90)" "(box :b4 \"print\" 40 150)"
                         "(connect :b1 0 :b3 0)" "(connect :b2 0 :b3 1)" "(connect :b3 0 :b4 0)")
-        :try "The right inlet only stores: change it, then drag the left number to hear (read) the result. A fifth above is + 7."
+        :try "After a number, the right inlet only stores: change it, then drag the left number to hear (read) the result. A fifth above is + 7. After a list (a chord: [60 64 67]) the right inlet adds at once."
         :see ["-" "*" "/"]}
    "-" {:inlets ["a number or a list: minus the right one" "the number to subtract (stored)"] :outlets ["the difference"] :see ["+"]}
    "*" {:inlets ["a number or a list: times the right one" "the factor (stored)"] :outlets ["the product"] :see ["+" "/"]}

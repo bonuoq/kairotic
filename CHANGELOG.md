@@ -8,6 +8,9 @@
   so `fn 2` is gone. Its right inlets follow the rule of material: after a collection or a tree on the
   left they send again at once, after a loose message they wait, ^:hot always. It is no longer a code box: no { }, no code window, no `(code :bN …)`. Longer code goes in a
   script.
+- **Arithmetic after a list answers on its right inlet too (#650, chosen by the maintainer).** `+ 12` (and `-`, `*`, `/`,
+  `!-`, `!/`) given a list on the left (a chord, several notes) adds the new argument at once, as the rule of
+  [Conventions](docs/conventions.md) asks for material; after a loose number the right inlet still only stores.
 - **Code boxes open with { } and ⌘↓, and show only what their code says it does** (#650, chosen by Llorenç). A
   double-click on the code of a script, faust~, pattern or pbind no longer opens it: a double-click changes a box's
   class, on every box. Their code opens with **{ }** in the header, as a tree's does, or **⌘/Ctrl+↓** with the box

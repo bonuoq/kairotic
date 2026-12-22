@@ -30,7 +30,8 @@ Where a test checks one, it is named. When a rule and the code disagree, the cod
   and then:
   - after **material** on the left (a tree, a collection: a list, a vector, a map), they make it again at once:
     `mt transpose`, `mt par`, `concat`, `conj`, `merge`…;
-  - after a **loose message** (a number, a note), they wait for the next one, as in `+`.
+  - after a **loose message** (a number, a note), they wait for the next one: `+ 12` after a number waits, after a
+    list of notes it adds the new number at once.
 
   A clock inlet (`necklace`, `phase`) sends. A reference that is only kept waits (`swap`). `^:hot` before the class
   makes every inlet hot, in any box.
