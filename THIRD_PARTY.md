@@ -49,6 +49,10 @@ the **Bach Chorales Figured Bass dataset** (Ju, Margot, McKay, Dahn and Fujinaga
 | `studies/76-continuo/kairotic/diminution-tables.mjs` | MPL-2.0 | the diminutions' tables, for Study 76 | its copy from Study 63 |
 | `studies/89-elaboration/engine/cadence_tables.cljc` (and its compiled `kairotic/cadence_tables.mjs`) | MPL-2.0 | the cadence step's tables | `studies/89-elaboration/tools/count.mjs` |
 
+Study 89's catalogue of Bach's cadences (`studies/89-elaboration/data/catalogue.json`, written by
+`studies/89-elaboration/tools/catalogue.mjs`) is not a table of counts: it reads each phrase's cadence from the
+edition (its bass, its chords, its formula), so it is under the corpus's CC BY-NC-SA 4.0 and stays in the study.
+
 A file in the app, a package or the relay may name the corpus only in a comment that says where its counts come
 from, and only if it is in this table; `tests/licences.mjs` fails otherwise.
 

@@ -72,6 +72,13 @@ una, con su porqué: una regla que cuesta más a la de Bach empuja hacia la del 
 motor empuja hacia la de Bach, primero los empujes mayores. Pasa por encima de una alternativa para ponerla en el
 lugar del motor; haz clic en una regla para ver su código; escucha cualquiera de las dos sobre la soprano.
 
+**Lo habitual.** El catálogo de las cadencias de Bach (`tools/catalogue.mjs`, `engine/reading.cljc`,
+`data/catalogue.json`: sale del corpus, CC BY-NC-SA, y se queda aquí) lee la cadencia de cada frase de sus cuatro
+voces, en el tiempo y en su corchea: los tres acordes cifrados, lo que lleva el V y la fórmula (2032 de 2271 frases;
+las 239 sin fórmula se listan por su forma, las más frecuentes primero, para ponerles nombre). La vista muestra su
+cadencia leída así y, junto a cada cadencia, cuántas veces cierra Bach con esa fórmula bajo las mismas dos últimas notas
+de la soprano. Las cuentas dicen qué es habitual; si una cadencia sirve, se oye.
+
 **El coral entero**, debajo: la soprano del coral en un continuum, la cadencia de cada frase debajo en fantasma (las fijadas, sólidas), una ficha por
 frase con el puesto de la cadencia de Bach en la lista. Pasa por encima de una alternativa: se dibuja en su sitio y se
 iluminan en el código las reglas que la juzgaron. Haz clic: queda fijada. Mantén ⌥: las tres siguientes, debajo.

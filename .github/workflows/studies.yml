@@ -26,6 +26,8 @@ jobs:
       - run: npm install --no-save playwright@1.56.0 squint-cljs@0.16.220
       # Study 89's engine is Clojure compiled by Squint: the .mjs kept in the repository must be what its .cljc compile to
       - run: node studies/89-elaboration/tools/compile.mjs --check
+      # … and its catalogue of Bach's cadences what its reader reads
+      - run: node studies/89-elaboration/tools/catalogue.mjs --check
       - name: Serve the repository and run the studies' tests
         run: |
           npx --yes http-server@14 . -p 8000 -s &

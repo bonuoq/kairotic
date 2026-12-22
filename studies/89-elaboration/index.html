@@ -48,6 +48,9 @@ select, button, input, textarea { font: inherit; }
 #one-figures .ch { font: 15px var(--f-code); }
 #one-figures .syl { color: var(--ink-soft); font-size: 12px; }
 #one-figures .same { opacity: 0.55; }
+#one-figures .habit { font-size: 12px; color: var(--bach); }
+#one-figures .habit.rare { color: var(--error); }
+#one-figures tr.cat td { border-top: 1px dashed var(--rule); }
 #one-rules { border-collapse: collapse; width: 100%; font-size: 13px; }
 #one-rules th { text-align: left; font-weight: normal; color: var(--ink-soft); font-size: 12px; border-bottom: 1px solid var(--rule); }
 #one-rules td { border-bottom: 1px solid var(--rule); padding: 3px 6px 3px 0; vertical-align: top; }
@@ -209,6 +212,22 @@ for (const p of phrasesJson.phrases) {
   by.get(p.chorale).phrases.push({ id: p.id, soprano: p.satb.map((q) => q[0]), strong: p.strong, satb: p.satb, held: p.held, beat: p.beat, names: p.names, meter: p.meter });
 }
 const plain = (x) => JSON.parse(JSON.stringify(x));
+// the catalogue of Bach's cadences (tools/catalogue.mjs): each phrase's cadence read from his four voices, and how often
+// he uses each formula under the soprano's last two notes, by mode (all his chorales: what is habitual, not a measure)
+const catalogue = await fetch("./data/catalogue.json").then((r) => r.json()).catch(() => ({ entries: [] }));
+const bachOf = new Map(catalogue.entries.map((e) => [e.id, e]));
+const habits = new Map();
+for (const e of catalogue.entries) {
+  const row = `${e.mode}|${e.soprano.join(",")}`;
+  if (!habits.has(row)) habits.set(row, new Map());
+  const m = habits.get(row); m.set(e.formula || "none", (m.get(e.formula || "none") || 0) + 1);
+}
+const habitOf = (cand, soprano) => {
+  const n = soprano.length, h = cand.hold || 0, s = [soprano[n - 2 - h], soprano[n - 1 - h]].map((x) => T.deg(cand.key, x));
+  const m = habits.get(`${cand.key.mode}|${s.join(",")}`) || new Map();
+  const of = [...m.values()].reduce((a, b) => a + b, 0);
+  return { soprano: s, n: m.get(cand.formula) || 0, of, top: [...m].sort((a, b) => b[1] - a[1]).slice(0, 4) };
+};
 // the edition's titles carry HTML entities (&uuml;): read as text
 const untitle = (s) => { const t = document.createElement("textarea"); t.innerHTML = s || ""; return t.value; };
 const rules = [...C.hard_rules, ...C.soft_rules(tables)].map((r) => ({ id: r.id, kind: r.kind, doc: r.doc }));
@@ -237,11 +256,11 @@ window.engine = {
         for (const j of e.refused) (byRule[j.refused.rule] ||= []).push(j.cand.id);
         const mine = kept.mine[i] ||= C.candidates(problem.given.key, ch.phrases[i].soprano).filter((c) => C.matches_QMARK_(c, sat));
         const bachRefused = bach < 0 && mine.length ? [...new Set(e.refused.filter((j) => mine.some((c) => c.id === j.cand.id)).map((j) => j.refused.rule))] : [];
-        const alt = (a) => ({ ...a, figured: C.figured_bass(a.cand), costs: a.costs.map((c) => ({ ...c, why: core.why_of(c.why) })) });
+        const alt = (a) => ({ ...a, figured: C.figured_bass(a.cand), habit: habitOf(a.cand, ch.phrases[i].soprano), costs: a.costs.map((c) => ({ ...c, why: core.why_of(c.why) })) });
         // Bach's own cadence, wherever it is in the ranking (or, refused, his reading and the rules that refused it)
         const bachAlt = bach >= 0 ? alt(e.alternatives[bach])
-          : mine.length ? { cand: mine[0], figured: C.figured_bass(mine[0]), costs: [], refusedBy: [...new Set(e.refused.filter((j) => j.cand.id === mine[0].id).map((j) => j.refused.rule))] } : null;
-        return plain({ index: i, id: ch.phrases[i].id, chosen: e.chosen, by: e.by, remain: e.remain, bach, bachRefused, bachNone: !mine.length, bachAlt,
+          : mine.length ? { cand: mine[0], figured: C.figured_bass(mine[0]), habit: habitOf(mine[0], ch.phrases[i].soprano), costs: [], refusedBy: [...new Set(e.refused.filter((j) => j.cand.id === mine[0].id).map((j) => j.refused.rule))] } : null;
+        return plain({ index: i, id: ch.phrases[i].id, catalogue: bachOf.get(ch.phrases[i].id) || null, chosen: e.chosen, by: e.by, remain: e.remain, bach, bachRefused, bachNone: !mine.length, bachAlt,
           alternatives: e.alternatives.slice(0, 40).map(alt), refused: Object.entries(byRule).map(([rule, ids]) => ({ rule, n: ids.length, some: ids.slice(0, 4) })) });
       })
     };
@@ -542,6 +561,18 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
         "ob" (.add (.-classList hd) "bachn")
         nil))))
 
+(defn habit-note
+  "How habitual a formula is under the soprano's last two notes, from the catalogue of Bach's cadences: how many of his
+   phrases with that ending in that mode close with it (a fact to look at, not a judgement)."
+  [h f]
+  (when h
+    (let [{:keys [n of soprano]} h s (str/join "–" soprano)]
+      (str "<br><span class='habit" (when (zero? n) " rare") "' title='"
+           (esc (str "Bach's commonest under " s ": " (str/join ", " (map (fn [[k v]] (str k " " v)) (:top h)))))
+           "'>" (if (zero? of) (str "Bach never ends a phrase on " s)
+                    (str "Bach: " n " of " of " under " s))
+           "</span>"))))
+
 (defn figure-row [cls who a other note]
   (let [c (:cand a) f (:figured a) of (:figured other)]
     (str "<tr class='" cls "'><td class='who'>" who "</td>"
@@ -549,16 +580,22 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                       (str "<td" (when (and of (= (nth f k) (nth of k)) (= (nth (:bass c) k) (nth (:bass (:cand other)) k))) " class='same'") ">"
                            "<span class='ch'>" (esc (nth f k)) "</span><br><span class='syl'>" (esc (name (nth (:bass c) k))) "</span></td>")))
          "<td><span class='ch'>" (esc (:name (:key c))) "</span> " (esc (name (:type c)))
-         "<br><span class='syl'>" (esc (name (or (:formula c) ""))) "</span></td><td class='syl'>" note "</td></tr>")))
+         "<br><span class='syl'>" (esc (name (or (:formula c) ""))) "</span>" (habit-note (:habit a) (:formula c))
+         "</td><td class='syl'>" note "</td></tr>")))
 
 (defn draw-one-figures! []
   (let [i (:sel @state) p (place i) [ea ba] (one-sides i)]
     (set! (.-innerHTML ($ "one-figures"))
           (str "<tr><th></th><th>the bass before</th><th>the penultimate</th><th>the last</th><th>key · cadence · formula</th><th></th></tr>"
-               (cond ba (figure-row "bachr" "Bach's" ba ea
+               (cond ba (figure-row "bachr" "Bach's, as the engine reads it" ba ea
                                     (cond (>= (:bach p) 0) (str "★" (inc (:bach p)) " of " (:remain p) " · " (.toFixed (:cost ba) 2))
                                           :else (str "refused by " (esc (str/join ", " (map #(str/replace % "cadence/" "") (:refusedBy ba)))))))
-                     :else "<tr class='bachr'><td class='who'>Bach's</td><td colspan='5' class='syl'>not in the catalogue: no candidate sounds his three bass notes with his figure</td></tr>")
+                     :else "<tr class='bachr'><td class='who'>Bach's</td><td colspan='5' class='syl'>no candidate of the engine sounds his three bass notes with his figure</td></tr>")
+               (when-let [e (:catalogue p)]
+                 (str "<tr class='bachr cat'><td class='who'>Bach's, from his four voices</td>"
+                      (apply str (for [k [0 1 2]] (str "<td><span class='ch'>" (esc (nth (:figured e) k)) "</span><br><span class='syl'>" (esc (nth (:bass e) k)) "</span></td>")))
+                      "<td><span class='ch'>" (esc (:key e)) "</span> " (esc (or (:formula e) "no formula"))
+                      "<br><span class='syl'>the V: " (esc (get {"plain" "as it is" "seven" "with its 7th" "sus43" "4–3" "sixfour" "6/4–5/3"} (:figure e) (:figure e))) " · the catalogue</span></td><td></td></tr>"))
                (when ea (figure-row "eng" "the engine's" ea ba
                                     (str (if (= (:id (:cand ea)) (:id (:cand (chosen-alt p)))) "its choice" "hovered") " · " (.toFixed (:cost ea) 2))))))))
 
@@ -631,6 +668,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                     (str "<div class='alt" (when (= k (:chosen p)) " chosen") (when (= hover (:id (:cand a))) " hot") "' data-alt='" (esc (:id (:cand a))) "'>"
                          "<span class='cost'>" (.toFixed (:cost a) 2) "</span><span class='id'>" (inc k) ". " (esc (short-id (:id (:cand a)))) "</span>"
                          " <span class='key' title='" (esc (str/join "; " (:demands (:cand a)))) "'>" (esc (name (or (:formula (:cand a)) ""))) "</span>"
+                         (when-let [h (:habit a)] (str " <span class='key'>· Bach " (:n h) "/" (:of h) "</span>"))
                          (when (= k (:bach p)) "<span class='isbach'>Bach's</span>")
                          "<div class='costs'>"
                          (str/join " · " (map (fn [c] (str "<span data-rule='" (esc (:rule c)) "' title='" (esc (:why c)) "'>"
