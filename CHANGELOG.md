@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Study 89: a chorale's cadences in movable do, with IJzerman's 7ths and named formulas (#731).** Every degree is a
+  syllable of movable do, the minor read from do, over the line of fifths as `kairotic.spell` keeps it; keys are named
+  as the app names them (`gb`, `c#m`) and stand at a distance (their signatures). The key of a cadence is weighed by its
+  distance from the chorale's and the previous close's and by the soprano's notes out of its scale, the tables counted
+  in the key the corpus reads. A 7th in the soprano is prepared and falls by step unless it is of the V's family and
+  goes where it leads, or passing. Each cadence names its chord before the V (ii6/5, IV, I6…) and the formula it is an
+  instance of (simple, compound, with 6/5 on fa, tenor…), with what that formula asks of the steps below. Held out:
+  Bach's whole cadence first in 14 % of 439 phrases; his bass and figure first in 17 % (13 % before).
 - **Major keys written in capitals: Bb, F, G (#88).** `sp/key-name` (and the new `sp/key-text`) name a major key with
   its letter in capitals, as a score does, and the others as before (`c#m`, `d dorian`): the continuum's key field shows
   and writes them so, and a transposed key comes out so. A key written in small letters reads as before.

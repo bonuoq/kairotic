@@ -30,7 +30,7 @@ for (const ch of set) {
                           : "no formula sounds it";
     why.set(k, (why.get(k) || 0) + 1);
     if (!mine.length) { const lk = T.read_key(p.keys[p.keys.length - 1]);
-      const s = `${lk.mode}|${end.map((q) => T.over(lk, q[3])).join(",")}`; shapes.set(s, (shapes.get(s) || 0) + 1); }
+      const s = `${lk.mode}|${end.map((q) => T.deg(lk, q[3])).join(",")}`; shapes.set(s, (shapes.get(s) || 0) + 1); }
     if (!examples.has(k)) examples.set(k, []);
     examples.get(k).push(`${p.id} (${p.keys[p.keys.length - 1]}): bass ${end.map((q) => q[3]).join(" ")}, soprano ${end.map((q) => q[0]).join(" ")}`);
   });

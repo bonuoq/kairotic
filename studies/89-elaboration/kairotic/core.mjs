@@ -1,8 +1,17 @@
 // SPDX-License-Identifier: MPL-2.0
 // GENERATED from engine/core.cljc by Squint 0.16.220 (tools/compile.mjs): do not edit; edit the .cljc and compile again.
 import * as squint_core from './squint-core.mjs';
+var why_of = function (w) {
+if (squint_core.fn_QMARK_(w)) {
+return w()} else {
+return w};
+
+};
 var on_QMARK_ = function (s, r) {
-return !squint_core.contains_QMARK_(squint_core.set(squint_core.get(s, "off")), squint_core.get(r, "id"));
+return squint_core.not(squint_core.some((function (_PERCENT_1) {
+return (_PERCENT_1 === squint_core.get(r, "id"));
+
+}), squint_core.get(s, "off")));
 
 };
 var weight = function (s, r) {
@@ -10,26 +19,44 @@ return squint_core.get(squint_core.get(s, "weights"), squint_core.get(r, "id"), 
 
 };
 var judge = function (rules, style, ctx, cand) {
-return squint_core.reduce((function (acc, r) {
-if (squint_core.truth_((() => {
-const or_1_2 = squint_core.get(acc, "refused");
-if (squint_core.truth_(or_1_2)) {
-return or_1_2} else {
-return squint_core.not(on_QMARK_(style, r))};
-
-})())) {
-return acc} else {
-const j_3 = squint_core.get(r, "fn")(ctx, cand);
-if ((j_3 == null)) {
-return acc} else {
-if ((squint_core.get(r, "kind") === "hard")) {
-return squint_core.assoc(acc, "refused", ({"rule": squint_core.get(r, "id"), "why": squint_core.get(j_3, "why")}))} else {
-const c_4 = (weight(style, r) * squint_core.get(j_3, "cost"));
-return squint_core.assoc(acc, "cost", (squint_core.get(acc, "cost") + c_4), "costs", squint_core.conj(squint_core.get(acc, "costs"), ({"rule": squint_core.get(r, "id"), "cost": c_4, "why": squint_core.get(j_3, "why")})));
+const n_1 = squint_core.count(rules);
+const costs_2 = [];
+let i_3 = 0;
+let cost_4 = 0;
+while(true){
+if ((i_3 === n_1)) {
+return ({"cand": cand, "cost": cost_4, "costs": costs_2, "refused": null})} else {
+const r_5 = squint_core.nth(rules, i_3);
+if (squint_core.not(on_QMARK_(style, r_5))) {
+let G__6 = (i_3 + 1);
+let G__7 = cost_4;
+i_3 = G__6;
+cost_4 = G__7;
+continue;
+} else {
+const j_8 = squint_core.get(r_5, "fn")(ctx, cand);
+if ((j_8 == null)) {
+let G__9 = (i_3 + 1);
+let G__10 = cost_4;
+i_3 = G__9;
+cost_4 = G__10;
+continue;
+} else {
+if ((squint_core.get(r_5, "kind") === "hard")) {
+return ({"cand": cand, "cost": cost_4, "costs": costs_2, "refused": ({"rule": squint_core.get(r_5, "id"), "why": squint_core.get(j_8, "why")})})} else {
+const c_11 = (weight(style, r_5) * squint_core.get(j_8, "cost"));
+costs_2.push(({"rule": squint_core.get(r_5, "id"), "cost": c_11, "why": squint_core.get(j_8, "why")}));
+let G__12 = (i_3 + 1);
+let G__13 = (cost_4 + c_11);
+i_3 = G__12;
+cost_4 = G__13;
+continue;
 }};
 };
-
-}), ({"cand": cand, "cost": 0, "costs": [], "refused": null}), rules);
+};
+;break;
+}
+;
 
 };
 var alternatives = function (step, style, ctx, place) {
@@ -143,11 +170,41 @@ return (-(Math.log(((n_2 + 0.5) / (total_1 + (0.5 * k))))));
 
 };
 var counted = function (tables, spec) {
+const table_1 = squint_core.get(tables, squint_core.get(spec, "table"));
+const rows_2 = (new Map());
+const row_of_3 = (function (r) {
+const or_4_5 = rows_2.get(r);
+if (squint_core.truth_(or_4_5)) {
+return or_4_5} else {
+const t_6 = squint_core.get(table_1, r);
+const ns_7 = squint_core.vals(((squint_core.truth_(t_6)) ? (t_6) : (({}))));
+const v_8 = ({"t": t_6, "total": squint_core.reduce(squint_core._PLUS_, 0, ns_7), "most": squint_core.reduce(squint_core.max, 0, ns_7)});
+rows_2.set(r, v_8);
+return v_8;
+};
+
+});
 return squint_core.assoc(spec, "kind", "soft", "fn", (function (ctx, c) {
-const temp__23171__auto___1 = squint_core.get(spec, "context")(ctx, c);
-if (squint_core.truth_(temp__23171__auto___1)) {
-const x_2 = temp__23171__auto___1;
-return ({"cost": cost_of(squint_core.get(squint_core.get(tables, squint_core.get(spec, "table")), squint_core.get(x_2, "row")), squint_core.get(x_2, "outcome"), squint_core.get(x_2, "k")), "why": squint_core.get(x_2, "why")});
+const temp__23171__auto___9 = squint_core.get(spec, "context")(ctx, c);
+if (squint_core.truth_(temp__23171__auto___9)) {
+const x_10 = temp__23171__auto___9;
+const map___11_13 = row_of_3(squint_core.get(x_10, "row"));
+const map___11_14 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___11_13))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___11_13))) ? (map___11_13) : (squint_core.seq_to_map_for_destructuring(map___11_13)))) : (map___11_13));
+const t_15 = squint_core.get(map___11_14, "t");
+const total_16 = squint_core.get(map___11_14, "total");
+const most_17 = squint_core.get(map___11_14, "most");
+const share_18 = (function (n) {
+return (-(Math.log(((n + 0.5) / (total_16 + (0.5 * squint_core.get(x_10, "k")))))));
+
+});
+const cost_19 = share_18(squint_core.get(t_15, squint_core.get(x_10, "outcome"), 0));
+return ({"cost": ((squint_core.truth_((() => {
+const and_20_21 = squint_core.get(spec, "within");
+if (squint_core.truth_(and_20_21)) {
+return !(t_15 == null)} else {
+return and_20_21};
+
+})())) ? ((cost_19 - share_18(most_17))) : (cost_19)), "why": squint_core.get(x_10, "why")});
 };
 
 }));
@@ -182,4 +239,4 @@ return (r_7[squint_core.get(x_2, "outcome")] = (squint_core.get(r_7, squint_core
 
 };
 
-export { solve, alternatives, rng, cost_of, counted, run_step, tally, judge, draw, weight, on_QMARK_ }
+export { solve, alternatives, rng, cost_of, why_of, counted, run_step, tally, judge, draw, weight, on_QMARK_ }

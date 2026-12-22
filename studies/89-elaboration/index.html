@@ -108,7 +108,7 @@ svg.ct { display: block; user-select: none; }
     </div>
     <div id="score"></div>
     <div id="phrases"></div>
-    <p class="key">Each chip: the phrase, its cadence (key · type · the bass's last three notes over the key's tonic · the
+    <p class="key">Each chip: the phrase, its cadence (key · type · the bass's last three notes in movable do · the
       V's figure), ● pinned or ○ drawn, and where Bach's own cadence is in the ranking (★1 first; ✗ refused or not in the
       catalogue). Held-out chorales (number a multiple of 5) were never counted.</p>
   </section>
@@ -163,14 +163,17 @@ const plain = (x) => JSON.parse(JSON.stringify(x));
 const untitle = (s) => { const t = document.createElement("textarea"); t.innerHTML = s || ""; return t.value; };
 const rules = [...C.hard_rules, ...C.soft_rules(tables)].map((r) => ({ id: r.id, kind: r.kind, doc: r.doc }));
 
+let kept = null;
 window.engine = {
   chorales: [...by.values()].map((c) => ({ chorale: c.chorale, title: untitle(c.title), bwv: c.bwv, key: T.read_key(c.key).name, n: c.phrases.length, heldOut: c.chorale % 5 === 0 })),
   rules, sources: SOURCES,
   chorale: (n) => by.get(n),
   // one run of the cadence step: style {weights, off}, pins {index: id}, seed (null: the cheapest)
+  // the problem is kept while the chorale is the same: its memo keeps each phrase's candidates, which no style changes
   run(n, style, pins, seed) {
     const ch = by.get(n);
-    const problem = C.problem(ch.key, ch.phrases, tables);
+    if (!kept || kept.n !== n) kept = { n, problem: C.problem(ch.key, ch.phrases, tables), mine: [] };
+    const problem = kept.problem;
     const opts = { cadences: { pins: pins || {}, r: seed == null ? null : core.rng(seed), temp: 1 } };
     const t0 = performance.now();
     const out = core.solve(problem, style, opts);
@@ -182,10 +185,10 @@ window.engine = {
         const bach = e.alternatives.findIndex((a) => C.matches_QMARK_(a.cand, sat));
         const byRule = {};
         for (const j of e.refused) (byRule[j.refused.rule] ||= []).push(j.cand.id);
-        const mine = C.candidates(problem.given.key, ch.phrases[i].soprano).filter((c) => C.matches_QMARK_(c, sat));
+        const mine = kept.mine[i] ||= C.candidates(problem.given.key, ch.phrases[i].soprano).filter((c) => C.matches_QMARK_(c, sat));
         const bachRefused = bach < 0 && mine.length ? [...new Set(e.refused.filter((j) => mine.some((c) => c.id === j.cand.id)).map((j) => j.refused.rule))] : [];
         return plain({ index: i, id: ch.phrases[i].id, chosen: e.chosen, by: e.by, remain: e.remain, bach, bachRefused, bachNone: !mine.length,
-          alternatives: e.alternatives.slice(0, 40), refused: Object.entries(byRule).map(([rule, ids]) => ({ rule, n: ids.length, some: ids.slice(0, 4) })) });
+          alternatives: e.alternatives.slice(0, 40).map((a) => ({ ...a, costs: a.costs.map((c) => ({ ...c, why: core.why_of(c.why) })) })), refused: Object.entries(byRule).map(([rule, ids]) => ({ rule, n: ids.length, some: ids.slice(0, 4) })) });
       })
     };
   }
@@ -389,6 +392,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                   (fn [k a]
                     (str "<div class='alt" (when (= k (:chosen p)) " chosen") (when (= hover (:id (:cand a))) " hot") "' data-alt='" (esc (:id (:cand a))) "'>"
                          "<span class='cost'>" (.toFixed (:cost a) 2) "</span><span class='id'>" (inc k) ". " (esc (short-id (:id (:cand a)))) "</span>"
+                         " <span class='key' title='" (esc (str/join "; " (:demands (:cand a)))) "'>" (esc (name (or (:formula (:cand a)) ""))) "</span>"
                          (when (= k (:bach p)) "<span class='isbach'>Bach's</span>")
                          "<div class='costs'>"
                          (str/join " · " (map (fn [c] (str "<span data-rule='" (esc (:rule c)) "' title='" (esc (:why c)) "'>"
