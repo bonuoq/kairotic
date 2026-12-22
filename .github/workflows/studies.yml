@@ -17,7 +17,8 @@ concurrency:
 jobs:
   browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # the studies' tests take 8–10 minutes on a hosted runner: 10 cut whole runs that had passed
+    timeout-minutes: 15
     # the same image and playwright version as tests.yml; change them together
     container:
       image: mcr.microsoft.com/playwright:v1.56.0-noble
