@@ -3137,6 +3137,10 @@ A camera on a tree: the notes of the tree that last came on its inlet as a piano
 
 0. a tree: shows it · a bang: draws it again
 
+**Messages and gestures**
+
+- `✓ tree in its header · (bake! :bN)`: keeps what it shows as a new tree box beside it, one event: the trees upstream no longer change it (#650)
+
 **Try:** Click a note of the tree's continuum and press ↑: the roll shows it at once, a step higher.
 
 ```clojure
@@ -3273,6 +3277,8 @@ A camera on a tree: the score of the tree that last came on its inlet, engraved 
 **Messages and gestures**
 
 - `(lens :bN :closed) · [:lens :grand]`: the lens it is engraved through (discussion #380): each score its own
+- `✓ tree in its header · (bake! :bN)`: keeps what it shows as a new tree box beside it, one event: the trees upstream no longer change it (#650; also (bake! :bN) of a grove @ or of an outlet in it)
+- `click a note`: selects it, and marks it in the tree it is written in (and a note selected there is marked here), after mt par, mt seq or a transformation too
 
 **Try:** Change a note in the tree's code ({ } in its header, Ctrl+Enter applies): both scores show it at once, the second through another lens.
 
