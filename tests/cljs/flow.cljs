@@ -4,6 +4,7 @@
   (:require [kairotic.mt :as mt]
             [kairotic.mtboxes :as mtb]
             [kairotic.engine :as eng]
+            [kairotic.components :as comp]
             [kairotic.canvas :as cv]
             [kairotic.signal :as sig]
             [kairotic.test :as t]))
@@ -40,3 +41,39 @@
       (t/eq "sampling only the strokes that can pass reads the same" (sig/readings d :x span n) old)
       (t/is "the same buffer, rebuilt, gives the same table without sampling it again"
             (identical? (sig/table d :x 2 nil) (sig/table (into {} d) :x 2 nil))))))
+
+(t/run! "^:hot in any box"
+  (fn []
+    (let [p {:boxes {:ha {:text "^:hot + 5"} :hb {:text "+ 5"}} :lines []}
+          seen (fn [id] (get-in @eng/probe-seen [[id 0] :v]))
+          send! (fn [id inlet v] (eng/fresh-instant!) (eng/deliver! p id inlet v 0))]
+      (reset! eng/probes #{[:ha 0] [:hb 0]})
+      (reset! eng/probe-seen {})
+      (swap! eng/rt update :states dissoc :ha :hb)
+      (swap! eng/hot-last dissoc :ha)
+      (send! :ha 1 7)
+      (t/is "^:hot + 5: nothing before a value has come on the left" (nil? (seen :ha)))
+      (send! :ha 0 1)
+      (t/eq "... the left inlet sends as always" (seen :ha) 8)
+      (send! :ha 1 10)
+      (t/eq "... and a new argument sends at once, with the last value" (seen :ha) 11)
+      (send! :ha 0 :clear)
+      (send! :ha 1 20)
+      (t/eq "... orders are not sent again, the last value is" (seen :ha) 21)
+      (send! :hb 0 1)
+      (send! :hb 1 10)
+      (t/eq "without ^:hot the right inlet waits" (seen :hb) 6)
+      (t/is "a box of clojure.core reads ^:hot itself" (not (eng/hot-box? (comp/lookup "vector") "^:hot vector % 0")))
+      (reset! eng/probes #{}))))
+
+(t/run! "mt: a tree is material, any inlet makes it again"
+  (fn []
+    (let [d (comp/lookup "mt")
+          rcv (fn [st inlet v] ((:receive d) {:state st :args (comp/args-for d "mt transpose 2") :inlet inlet :value v}))
+          r1 (rcv nil 1 5)
+          r2 (rcv (:state r1) 0 tree)
+          r3 (rcv (:state r2) 1 7)
+          first-pitch (fn [r] (:pitch (first (mt/notes (second (first (:out r)))))))]
+      (t/is "an interval before a tree only waits" (empty? (:out r1)))
+      (t/is "the tree goes out transposed by it" (some? (first-pitch r2)))
+      (t/eq "a new interval transposes the last tree again, at once" (- (first-pitch r3) (first-pitch r2)) 2))))
