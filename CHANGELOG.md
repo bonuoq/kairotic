@@ -15,6 +15,12 @@
   Wasserflüssen Babylon's first phrase closed in C, not G); it now counts the relation (tonic, dominant, subdominant,
   relative…), counted from the key the corpus reads at each phrase's end. `cadence/figure` now reads the soprano's last two notes, so a 7th the soprano holds and resolves (do–do–ti,
   fa–mi in G) costs as little as Bach makes it there. Tables recounted.
+- **mt par and mt seq say when their voices are barred apart (#650).** When the joined voices keep their measures but
+  not how long they last (a source augmented, or in another meter), the box shows ⚠ (its border, and why when hovered:
+  "bar 1 lasts 3 beats in voice 0, 4 beats in voice 1"); the tree goes out all the same, not mended. `ct/misaligned`
+  says where, for the app and Study 88 alike. **Both inlets of mt par and mt seq take a tree now**: a tree on the right
+  makes them again too, once one has come on the left (before, the right inlet only kept it, so changing the second tree
+  of a grove @ changed nothing until the first changed; chosen by the maintainer).
 - **Study 87: the inside of a `lab~`** (step B). Several faust~ boxes wired between the lab's outlet~ and the sound,
   each keeping its own program and drawing its controls in its box, named after it (`filter/cutoff`), so two boxes may
   name a control alike. The lab compiles as one Faust program (`kairotic/lab.mjs`: each box's program an environment

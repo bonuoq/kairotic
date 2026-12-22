@@ -383,6 +383,20 @@ export async function views(page, check) {
     const back = await until(page, `(count (linked-ids ${sc} (:pieces (get @score-cache ${sc}))))`, (x) => x === "1");
     const drawnBack = await page.waitForFunction((id) => document.querySelectorAll(`.score-slot[data-box="${id}"] .tlink`).length, sc.slice(1), { timeout: 5000 }).then((h) => h.jsonValue(), () => 0);
     check("a note selected in its tree is marked in the camera after mt par", back === "1" && drawnBack >= 1, back + " " + drawnBack);
+    // voices barred apart (the first tree in 3/4: its left inlet sends): said on mt par, ⚠ and why, and the tree goes out all the same
+    check("mt par of trees barred alike says nothing", (await cljs(page, `(get-in @eng/rt [:states (fid ${mp}) :warning])`)) === "nil");
+    await cljs(page, `(tree! ${t1} [:piece [:voice [:measure {:meter [3 4]} "c4/1 d4 e4"]]])`);
+    const apart = await until(page, `(get-in @eng/rt [:states (fid ${mp}) :warning])`, (g) => g !== "nil");
+    check("... barred apart, it says where, with ⚠ on the box", /bar 1 lasts 3 beats in voice 0, 4 beats in voice 1/.test(apart) &&
+          (await page.waitForFunction((id) => !!document.querySelector(`#scene .box.warns[data-box="${id}"]`), mp.slice(1), { timeout: 5000 }).then(() => true, () => false)), apart);
+    await cljs(page, `(tree! ${t1} [:piece [:voice [:measure {:meter [4 4]} "c4/1 d4 e4 f4"]]])`);
+    await until(page, `(count (:pieces (get @score-cache ${sc})))`, (x) => x === "6");
+    // the right inlet is hot too: changing the second tree changes what comes out at once
+    await cljs(page, `(tree! ${t2} [:piece [:voice [:measure {:meter [4 4]} "g4/2 a4/1 b4"]]])`);
+    const seven = await until(page, `(count (:pieces (get @score-cache ${sc})))`, (x) => x === "7");
+    check("mt par makes it again when the tree on its right inlet changes", seven === "7", seven);
+    await cljs(page, `(tree! ${t2} [:piece [:voice [:measure {:meter [4 4]} "g4/2 a4"]]])`);
+    await until(page, `(count (:pieces (get @score-cache ${sc})))`, (x) => x === "6");
     // what the camera shows, fixed as a tree of its own (#650: ✓ tree, (bake! :bN))
     await cljs(page, "(swap! ui assoc :tsel nil)");
     check("a camera showing a tree offers ✓ tree", !!(await chipCentre(page, sc.slice(1), "bake")));
