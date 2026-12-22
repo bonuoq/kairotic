@@ -9,7 +9,8 @@
 // in the code selects the box it defines; moving a box rewrites the layout and compiles nothing; a probe on a wire
 // draws its wave there; a slider drawn in its box, dragged with no key, sets its parameter on the sound and in the
 // parameters, compiling and writing nothing (and the other way round); a button in its box is 1 while pressed; after a
-// compile error the next compile loads a fresh compiler.
+// compile error the next compile loads a fresh compiler. A lab~ of faust~ boxes compiles as one program; going inside
+// a box and back up keeps what was written there.
 const results = [], errors = [];
 const is = (what, ok) => results.push([what, !!ok]);
 const frame = document.getElementById("page");
@@ -133,6 +134,56 @@ try {
   is("a knob (CC 21) moved with cutoff selected is joined to it and moves it from then on (60 … 14000), writing nothing",
      P.knobs().get(21) === "cutoff" && P.values().get("/cutoff") === 60 && !/hslider\("cutoff", 60,/.test(P.code()));
   P.stop();
+
+  // a lab~: three faust~ boxes compiled as one program; their controls in their boxes; inside one and back up
+  await P.openLab("voice-filter-echo");
+  await wait(() => P.level() === "lab" && P.ctls().length === 7, 60000);
+  is("a lab~ of three faust~ boxes compiles as one program, each control named after its box",
+     P.ctls().map((c) => c.label).sort().join() === "echo/feedback,echo/time,filter/cutoff,filter/res,voice/freq,voice/gate,voice/wave" &&
+     P.code().includes('hgroup("filter", environment {') && d.getElementById("code").readOnly);
+  is("…each box draws its own controls (7 rows), and two boxes may name a control alike",
+     d.querySelectorAll('#svg rect.track[data-ctl], #svg rect.pad[data-ctl]').length === 7 && !!d.querySelector('#svg rect.track[data-ctl="filter/cutoff"]'));
+  const cL = P.compiles();
+  const cut = d.querySelector('#svg rect.track[data-ctl="filter/cutoff"]');
+  const [cx, cy] = mid(cut);
+  fire(svg, "pointerdown", cx + 30, cy); fire(svg, "pointermove", cx + 60, cy); fire(svg, "pointerup", cx + 60, cy);
+  await sleep(400);
+  is("dragging filter's cutoff in its box only sounds: nothing compiled, the code unchanged",
+     P.values().get("/filter/cutoff") > 1200 && P.compiles() === cL && P.code().includes('hslider("cutoff", 1200,'));
+  P.values().set("/filter/cutoff", 1200);
+  P.variants("filter/cutoff");
+  P.variants("echo/feedback", true);
+  is("⇧⌥ across two boxes: a 4 × 4 grid of filter's cutoff by echo's feedback, rendered from the one program",
+     await wait(() => d.querySelectorAll("#vgrid .cell path.s").length === 16, 30000) && P.vars().ctls.map((c) => c.label).join() === "filter/cutoff,echo/feedback");
+  is("…and its cells sound: the voice's gate is pressed in each (rms > 0.001; the first row, cutoff 60 Hz under a 220 Hz voice, is quiet)",
+     P.vars().rows.flat().every((x) => x.y && Math.sqrt(x.y.reduce((q, v) => q + v * v, 0) / x.y.length) > 0.001));
+  P.hearCell(3, 0);
+  d.getElementById("vgrid").dispatchEvent(new w.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  await wait(() => P.code().includes('hslider("cutoff", 8000,'));
+  is("Enter writes each value in its own box's code (filter's cutoff 8000, echo's feedback 0)",
+     P.code().includes('hslider("cutoff", 8000,') && P.code().includes('hslider("feedback", 0,') && P.graph().boxes.find((b) => b.name === "echo").code.includes('hslider("feedback", 0,'));
+  d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "d", bubbles: true }));
+  await wait(() => P.values().get("/voice/gate") === 1);
+  is("the key d plays the lab: voice's freq at E4 (329.63 Hz), its gate pressed", Math.abs(P.values().get("/voice/freq") - 329.63) < 0.01);
+  d.dispatchEvent(new w.KeyboardEvent("keyup", { key: "d", bubbles: true }));
+  P.stop();
+  const fBox = d.querySelector(`#svg g.b[data-id="${P.graph().boxes.find((b) => b.name === "filter").id}"] rect.body`).getBoundingClientRect();
+  const lx = fBox.left + 40, ly = fBox.top + 8;
+  fire(svg, "pointerdown", lx, ly); fire(svg, "pointerup", lx, ly); fire(svg, "pointerdown", lx, ly); fire(svg, "pointerup", lx, ly);
+  await sleep(300);
+  is("a double-click on a box of the lab does not go inside it (in Kairotic a double-click changes a box's class)", P.level() === "lab");
+  fire(svg, "pointerdown", fBox.right - 10, fBox.top + 8); fire(svg, "pointerup", fBox.right - 10, fBox.top + 8);
+  await wait(() => P.level() === "box" && P.graph().boxes.some((b) => b.name === "resonlp"), 20000);
+  is("its ↘ goes inside filter: its own code and its elements, the lab named in the heading",
+     P.level() === "box" && P.code().startsWith('import("stdfaust.lib");') && !P.code().includes("hgroup") && P.graph().boxes.some((b) => b.name === "resonlp") &&
+     d.getElementById("h-patch").textContent.includes("lab~ @dub") && !d.getElementById("code").readOnly && P.values().get("/cutoff") === 8000);
+  const inner = P.code().replace('hslider("res", 3,', 'hslider("res", 6,');
+  d.getElementById("code").value = inner; d.getElementById("code").dispatchEvent(new w.Event("input", { bubbles: true }));
+  await wait(() => P.code() === inner && P.graph().boxes.some((b) => b.type === "hslider" && b.args[1] === 6), 5000);
+  d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  await wait(() => P.level() === "lab" && P.ctls().length === 7, 30000);
+  is("Esc goes back up: the box keeps what was written inside, and the lab is compiled again",
+     P.code().includes('hslider("res", 6,') && P.code().includes('hslider("cutoff", 8000,') && P.values().get("/filter/cutoff") === 8000);
 
   // after a compile error the next compile loads a fresh compiler (libfaust may leave its memory undefined)
   const k = P.compilers();

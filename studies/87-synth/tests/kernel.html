@@ -7,12 +7,13 @@
 // The editor's kernel (../kairotic/editor.mjs) on the examples' code as the patch writes it: every box found by its
 // definition and back; the controls (sliders, buttons) and how a position on one becomes a value; a probe's patch; the
 // sound key that ignores the layout; and, compiled by faustwasm and rendered offline, a probe that hears what leaves
-// one box and a control that moves the sound of one compiled code.
+// one box and a control that moves the sound of one compiled code; a lab~'s boxes as one patch (kairotic/lab.mjs).
 import * as E from "../kairotic/editor.mjs";
 import { toGraph } from "../kairotic/parse.mjs";
 import { toFaust } from "../kairotic/graph.mjs";
 import { renderer } from "../kairotic/render.mjs";
-import { EXAMPLES } from "../kairotic/examples.mjs";
+import { EXAMPLES, LABS } from "../kairotic/examples.mjs";
+import * as L from "../kairotic/lab.mjs";
 
 const results = [], notes = [];
 const is = (what, ok) => results.push([what, !!ok]);
@@ -102,6 +103,20 @@ try {
   const fil = await compile(toFaust(g));
   const lo = rms(fil.render({ cutoff: 200 }, { dur: 0.3 })), hi = rms(fil.render({ cutoff: 4000 }, { dur: 0.3 }));
   is(`the cutoff control moves the sound of one compiled code: 200 Hz quieter than 4000 Hz (${lo.toFixed(3)} against ${hi.toFixed(3)})`, hi > 1.5 * lo);
+  // a lab~: its boxes as code boxes of one patch, each program wrapped in a group named after it
+  const lg = L.toGraph(LABS[0].lab);
+  is("a lab's boxes: three code boxes that keep their program, and its outlet", lg.boxes.filter(L.isLabBox).map((b) => b.name).join() === "voice,filter,echo" &&
+     lg.boxes.some((b) => b.type === "out") && lg.wires.length === 3 && lg.wires[2].to[0] === lg.boxes.find((b) => b.type === "out").id);
+  is("…each wrapped as an environment in a group of its name, without its import", L.wrap("f", 'import("stdfaust.lib");\nprocess = _;\n//@ layout a 1 2\n') === 'hgroup("f", environment {\nprocess = _;\n}.process)');
+  is("a control of the lab is box/label", L.splitLabel("filter/cutoff").join() === "filter,cutoff" && L.splitLabel("gate")[0] === null);
+  const lj = L.labelByPath({ ui: [{ type: "vgroup", items: [{ type: "hgroup", label: "voice", items: [{ type: "hslider", label: "freq", address: "/m1/voice/freq" }] }] }] });
+  is("a compiled lab's controls named by their path under the program", lj.ui[0].items[0].items[0].label === "voice/freq");
+  is("boxDefinition finds a box of the lab in the code it writes; boxAt the other way",
+     (() => { const g = L.toGraph(LABS[0].lab); g.boxes.filter(L.isLabBox).forEach((b, i) => (b.io = { ins: i ? 1 : 0, outs: 1 })); const c = toFaust(g), dd = L.boxDefinition(c, "filter");
+              return dd && c.slice(dd.at, dd.end).startsWith("filter = (voice : hgroup(") && c.slice(dd.at, dd.end).endsWith("}.process));") && L.boxAt(c, dd.at + 3) === "filter"; })());
+  is("the renderer's copy of a lab's JSON names its gate gate", L.forRenderer({ ui: [{ items: [{ type: "button", label: "voice/gate" }] }] }).ui[0].items[0].label === "gate");
+  is("a note plays a lab: voice/freq and voice/gate, read by their own label",
+     JSON.stringify(E.noteValues([{ type: "hslider", label: "voice/freq", min: 40, max: 2000, step: 0 }, { type: "button", label: "voice/gate" }], 69)) === '{"voice/freq":440,"voice/gate":1}');
 } catch (e) {
   is("error: " + (e.message || e), false);
 }
