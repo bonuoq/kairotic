@@ -47,6 +47,26 @@ try {
   d.getElementById("save-note").click();
   is("a note is kept with the cadence and its rules", JSON.parse(w.localStorage.getItem("kairotic-89-notes"))[0].rules.length > 0);
   w.localStorage.removeItem("kairotic-89-notes");
+  is("each staff's clef, key signature and meter drawn by Verovio, as in the app",
+     await wait(() => d.querySelectorAll("#score .prelude-slot g .clef").length === 2, 30000));
+  { const c7 = d.getElementById("chorale"); c7.value = "7"; c7.dispatchEvent(new Event("change")); }
+  // in 3/4, a phrase's last chord is held up to where the next phrase starts: each bar but the first and last whole
+  const whole = await wait(() => w.scittle.core.eval_string(
+    "(let [v (nth (elaboration-page/tree) 2)] (count (drop 3 v)))") > 10, 20000) &&
+    w.scittle.core.eval_string("(let [v (nth (elaboration-page/tree) 2) ms (butlast (drop 3 v))] (clj->js (map (fn [m] (reduce + (map #(:dur (second %)) (drop 2 m)))) ms)))");
+  is("Nun lob, mein Seel, den Herren (3/4): every bar three quarters long, past each fermata", whole && [...whole].every((n) => n === 3));
+  // one phrase: Bach's cadence and the engine's, figured, and the rules between them
+  d.getElementById("one-next").click();
+  is("one phrase: its title follows the phrase picked", await wait(() => /^Phrase 2 of \d+/.test(d.getElementById("one-title").textContent), 5000));
+  is("… Bach's three bass notes and the engine's, each figured (V, I, ii6/5…)",
+     d.querySelectorAll("#one-figures tr.bachr, #one-figures tr.eng").length === 2 && d.querySelectorAll("#one-figures tr.eng .ch").length === 4 &&
+     [...d.querySelectorAll("#one-figures tr.eng .ch")].slice(0, 3).every((c) => /^[iIvV]/.test(c.textContent)));
+  is("… drawn: the soprano over Bach's bass (green) and the engine's (violet)",
+     d.querySelectorAll("#one-score .ct-head.bachn").length >= 3 && d.querySelectorAll("#one-score .ct-head.ghost").length >= 3);
+  const row = d.querySelector("#one-rules tr[data-rule]");
+  is("… rule by rule what each costs, with its why", row && row.querySelectorAll(".num").length === 2 && row.querySelector(".why").textContent.length > 3);
+  row.click();
+  is("… a rule clicked there is picked in the rules and the code", await wait(() => d.querySelector("#rules-table tr.picked") && d.querySelector("#code .ln.pick"), 5000));
 } catch (e) { errors.push(String(e.message || e)); }
 for (const e of errors) results.push(["no error: " + e, false]);
 const bad = results.filter((r) => !r[1]);

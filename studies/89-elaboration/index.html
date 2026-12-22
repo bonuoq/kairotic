@@ -36,6 +36,34 @@ select, button, input, textarea { font: inherit; }
 .ph .bach.miss { color: var(--ink-soft); }
 .ph.ruled { background: color-mix(in srgb, var(--sel) 25%, var(--box)); }
 .ph .rc { font: 11px var(--f-code); color: var(--ink-soft); }
+/* one phrase: its cadence, the engine's and Bach's, figured, and the rules between them */
+#one h2 { margin: 0; }
+#one-score { overflow-x: auto; }
+#one-figures { border-collapse: collapse; margin: 6px 0 12px; font-size: 14px; }
+#one-figures td, #one-figures th { padding: 3px 12px 3px 0; text-align: left; vertical-align: top; }
+#one-figures th { font-weight: normal; color: var(--ink-soft); font-size: 12px; }
+#one-figures .who { font-weight: 600; }
+#one-figures .eng .who { color: var(--ghost); }
+#one-figures .bachr .who { color: var(--bach); }
+#one-figures .ch { font: 15px var(--f-code); }
+#one-figures .syl { color: var(--ink-soft); font-size: 12px; }
+#one-figures .same { opacity: 0.55; }
+#one-rules { border-collapse: collapse; width: 100%; font-size: 13px; }
+#one-rules th { text-align: left; font-weight: normal; color: var(--ink-soft); font-size: 12px; border-bottom: 1px solid var(--rule); }
+#one-rules td { border-bottom: 1px solid var(--rule); padding: 3px 6px 3px 0; vertical-align: top; }
+#one-rules tr[data-rule] { cursor: pointer; }
+#one-rules tr.picked td { background: color-mix(in srgb, var(--sel) 22%, transparent); }
+#one-rules .rid { font: 12px var(--f-code); white-space: nowrap; }
+#one-rules .num { font: 12px var(--f-code); text-align: right; white-space: nowrap; }
+#one-rules .pull { width: 220px; }
+#one-rules .pull div { position: relative; height: 12px; }
+#one-rules .pull span { position: absolute; top: 0; height: 12px; border-radius: 2px; }
+#one-rules .pull .to-eng { right: 50%; background: var(--ghost); }
+#one-rules .pull .to-bach { left: 50%; background: var(--bach); }
+#one-rules .pull .mid { left: 50%; width: 1px; background: var(--rule); }
+#one-rules .why { font-size: 12px; color: var(--ink-soft); }
+#one-rules tr.total td { font-weight: 600; border-bottom: none; }
+#one-rules tr.refuse td { color: var(--error); }
 /* the alternatives of one phrase */
 #alts { max-height: 46vh; overflow: auto; }
 .alt { border-bottom: 1px solid var(--rule); padding: 4px 2px; cursor: pointer; }
@@ -66,6 +94,10 @@ select, button, input, textarea { font: inherit; }
 textarea#note { width: 100%; height: 4.2em; }
 /* the continuum */
 svg.ct { display: block; user-select: none; }
+.ct-keyhit { fill: transparent; }
+/* each staff's clef, key signature and meter, drawn by Verovio as the app draws them, in the page's ink */
+.prelude-slot { color: var(--ink); fill: var(--ink); }
+.prelude-slot .staff > path, .prelude-slot .barLine path { stroke: none !important; }
 .ct-staff, .ct-ledger { stroke: var(--ink); stroke-width: 1; }
 .ct-bar { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 4 4; stroke-opacity: 0.4; }
 .ct-barno { font: 9px var(--f-code); fill: var(--ink-soft); }
@@ -95,9 +127,27 @@ svg.ct { display: block; user-select: none; }
 </header>
 
 <main>
-  <section>
+  <section id="one">
     <div class="bar">
       <label>Chorale <select id="chorale"></select></label>
+      <button id="one-prev" title="The phrase before">◀</button>
+      <h2 id="one-title">Phrase 1</h2>
+      <button id="one-next" title="The phrase after">▶</button>
+      <button id="one-play">▶ The engine's</button>
+      <button id="one-playbach">▶ Bach's</button>
+    </div>
+    <p class="key">One phrase at a time: its soprano, the three bass notes of Bach's cadence (green) and of the engine's
+      (violet), each figured as a continuo player reads it, and rule by rule what each costs the two: a rule that costs
+      Bach's more pulls towards the engine's, one that costs the engine's more pulls towards Bach's. Click a rule to see its
+      code and the phrases it spoke on; hover an alternative below to put it in the engine's place.</p>
+    <div id="one-score"></div>
+    <table id="one-figures"></table>
+    <table id="one-rules"></table>
+  </section>
+
+  <section>
+    <h2>The whole chorale</h2>
+    <div class="bar">
       <label><input type="checkbox" id="showbach"> Bach's bass</label>
       <button id="play">▶ Play</button>
       <button id="playph">▶ The phrase</button>
@@ -187,8 +237,12 @@ window.engine = {
         for (const j of e.refused) (byRule[j.refused.rule] ||= []).push(j.cand.id);
         const mine = kept.mine[i] ||= C.candidates(problem.given.key, ch.phrases[i].soprano).filter((c) => C.matches_QMARK_(c, sat));
         const bachRefused = bach < 0 && mine.length ? [...new Set(e.refused.filter((j) => mine.some((c) => c.id === j.cand.id)).map((j) => j.refused.rule))] : [];
-        return plain({ index: i, id: ch.phrases[i].id, chosen: e.chosen, by: e.by, remain: e.remain, bach, bachRefused, bachNone: !mine.length,
-          alternatives: e.alternatives.slice(0, 40).map((a) => ({ ...a, costs: a.costs.map((c) => ({ ...c, why: core.why_of(c.why) })) })), refused: Object.entries(byRule).map(([rule, ids]) => ({ rule, n: ids.length, some: ids.slice(0, 4) })) });
+        const alt = (a) => ({ ...a, figured: C.figured_bass(a.cand), costs: a.costs.map((c) => ({ ...c, why: core.why_of(c.why) })) });
+        // Bach's own cadence, wherever it is in the ranking (or, refused, his reading and the rules that refused it)
+        const bachAlt = bach >= 0 ? alt(e.alternatives[bach])
+          : mine.length ? { cand: mine[0], figured: C.figured_bass(mine[0]), costs: [], refusedBy: [...new Set(e.refused.filter((j) => j.cand.id === mine[0].id).map((j) => j.refused.rule))] } : null;
+        return plain({ index: i, id: ch.phrases[i].id, chosen: e.chosen, by: e.by, remain: e.remain, bach, bachRefused, bachNone: !mine.length, bachAlt,
+          alternatives: e.alternatives.slice(0, 40).map(alt), refused: Object.entries(byRule).map(([rule, ids]) => ({ rule, n: ids.length, some: ids.slice(0, 4) })) });
       })
     };
   }
@@ -198,6 +252,24 @@ window.dispatchEvent(new Event("kairotic-engine"));
 <script>
 // The modules of the app the page stands on (kairotic.mt and the continuum), at ../../core/kairotic/ in the repository
 // and ../../kairotic/ on Pages; then the page, once the engine is ready.
+// Verovio draws each staff's clef, key signature and meter, as in the app and Study 88: fetched once the page has
+// loaded, so that the page does not wait for it.
+window.kairoticVerovio = window.kairoticVerovio || new Promise(function (resolve, reject) {
+  if (document.readyState !== "complete") { window.addEventListener("load", function () { setTimeout(go, 0); }, { once: true }); } else { go(); }
+  function go() {
+  var s = document.createElement("script");
+  s.src = "https://cdn.jsdelivr.net/npm/verovio@5.7.0/dist/verovio-toolkit-wasm.js";
+  s.onload = function () {
+    try {
+      var m = verovio.module;
+      if (m.calledRun) { resolve(new verovio.toolkit()); }
+      else { m.onRuntimeInitialized = function () { resolve(new verovio.toolkit()); }; }
+    } catch (e) { reject(e); }
+  };
+  s.onerror = function () { reject(new Error("Could not download Verovio")); };
+  document.head.appendChild(s);
+  }
+});
 window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, files) {
   for (var i = 0; i < files.length; i++) {
     var f = files[i], text = null;
@@ -224,7 +296,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
 </script>
 
 <script type="application/x-kairotic" id="page-cljs">
-(ns elaboration-page (:require [clojure.string :as str] [kairotic.mt :as mt] [kairotic.continuum :as ct]))
+(ns elaboration-page (:require [clojure.string :as str] [kairotic.mt :as mt] [kairotic.continuum :as ct] [kairotic.spell :as sp]))
 
 ;; Kairotic · Study 89 · the page. One state; every view is drawn from it.
 ;;   :chorale  its number      :style {:weights {rule w} :off #{rule}}      :pins {phrase-index cand-id}
@@ -273,14 +345,26 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
         pm (near p fm) am (near a pm)]
     [am pm fm]))
 
+(defn meter-len [m] (if (str/starts-with? (str m) "3") 3 4))
+
 (defn quarters
-  "The chorale a quarter at a time, phrase after phrase: {:phrase i :q k :beat b :s midi :name n :held bool :len n}."
+  "The chorale a quarter at a time, phrase after phrase: {:phrase i :q k :beat b :s midi :name n :held bool :len n}. A
+   phrase's quarters stop where its last chord begins; that chord is held (:fill) up to where the next phrase starts
+   (the last phrase's, to the end of its bar), so the bars stay whole: a fermata in 3/4 is usually a half note."
   [ch]
-  (vec (mapcat (fn [i p] (map (fn [k] {:phrase i :q k :beat (nth (:beat p) k) :s (first (nth (:satb p) k))
-                                        :name (first (nth (:names p) k)) :held (first (nth (:held p) k))
-                                        :bachb (nth (nth (:satb p) k) 3) :len (count (:satb p))})
-                               (range (count (:satb p)))))
-               (range) (:phrases ch))))
+  (let [m (meter-len (:meter ch)) ps (vec (:phrases ch))]
+    (vec (mapcat (fn [i p]
+                   (let [n (count (:satb p))
+                         row (fn [k] {:phrase i :q k :beat (nth (:beat p) k) :s (first (nth (:satb p) k))
+                                      :name (first (nth (:names p) k)) :held (first (nth (:held p) k))
+                                      :bachb (nth (nth (:satb p) k) 3) :len n})
+                         b (nth (:beat p) (dec n))
+                         nxt (get ps (inc i))
+                         gap (if nxt (mod (- (first (:beat nxt)) b 1) m) (mod (- m b 1) m))]
+                     (concat (map row (range n))
+                             (map (fn [g] (assoc (row (dec n)) :beat (mod (+ b g 1) m) :held true :fill (inc g)))
+                                  (range gap)))))
+                 (range) ps))))
 
 (defn bass-at
   "For each phrase, the bass notes a cadence writes: {quarter midi}, the last chord held over the quarters after it."
@@ -289,8 +373,6 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
     (let [h (or (:hold cand) 0) ms (register (:abs cand)) start (- len 3 h)]
       (into {} (concat (map-indexed (fn [k m] [(+ start k) m]) ms)
                        (map (fn [k] [k (nth ms 2)]) (range (- len h) len)))))))
-
-(defn meter-len [m] (if (str/starts-with? (str m) "3") 3 4))
 
 (defn voice
   "A voice from the chorale's quarters: f gives each quarter {:midi m :id id :tie? b} or nil (a rest), cut into bars at
@@ -329,15 +411,65 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
         sop (voice qs "soprano" meter (fn [k q] {:midi (:s q) :name (:name q) :id (str "s-" k)
                                                  :tie (and (< (inc k) (count qs)) (:held (nth qs (inc k))) (= (:phrase q) (:phrase (nth qs (inc k)))))}))
         bass (voice qs "bass" meter (fn [k q] (let [{:keys [notes kind]} (get by-ph (:phrase q))]
-                                                (when-let [m (get notes (:q q))] {:midi m :id (str kind "-" (:phrase q) "-" (:q q))}))))
+                                                (when-let [m (get notes (:q q))]
+                                                  {:midi m :id (str kind "-" (:phrase q) "-" (:q q) (when (:fill q) (str "+" (:fill q))))
+                                                   :tie (boolean (:fill (get qs (inc k))))}))))
         alts (when (and alt? sel)
                (let [p (place sel)]
                  (for [r [1 2 3] :let [a (nth (:alternatives p) (+ (or (:chosen p) 0) r) nil)] :when a]
                    (voice qs (str "alt " (inc r)) meter
                           (fn [k q] (when (= (:phrase q) sel)
-                                      (when-let [m (get (bass-at (:cand a) (:len q)) (:q q))] {:midi m :id (str "a-" r "-" (:q q))})))))))
-        bach (when show-bach (voice qs "Bach" meter (fn [k q] {:midi (:bachb q) :id (str "b-" k)})))]
+                                      (when-let [m (get (bass-at (:cand a) (:len q)) (:q q))] {:midi m :id (str "a-" r "-" k)})))))))
+        bach (when show-bach (voice qs "Bach" meter (fn [k q] {:midi (:bachb q) :id (str "b-" k) :tie (boolean (:fill (get qs (inc k))))})))]
     (into [:piece {:tempo 80 :key (:name (:key (:out @state)))} sop bass] (concat alts (when bach [bach])))))
+
+;; the clef, key signature and meter at the start of each staff: Verovio's, placed so that its five lines fall on the
+;; continuum's (Study 88's place-preludes!, with the chorale's signature)
+(defonce preludes (atom {}))   ; "sig|meter|clef" → SVG text
+
+(defn prelude-svg [tk sig meter clef]
+  (let [ck (str sig "|" meter "|" clef)]
+    (or (get @preludes ck)
+        (try
+          (let [[p q] (str/split meter #"/")
+                cm (case clef "F" "clef.shape='F' clef.line='4'" "clef.shape='G' clef.line='2'")]
+            (.setOptions tk (clj->js {:scale 60 :pageWidth 3000 :adjustPageWidth true :adjustPageHeight true :header "none" :footer "none"
+                                      :pageMarginTop 0 :pageMarginBottom 0 :pageMarginLeft 0 :pageMarginRight 0 :breaks "none"}))
+            (.loadData tk (str "<mei xmlns='http://www.music-encoding.org/ns/mei' meiversion='5.0'><music><body><mdiv><score>"
+                               "<scoreDef><staffGrp><staffDef n='1' lines='5' " cm " keysig='" (sp/mei-key-sig sig)
+                               "' meter.count='" p "' meter.unit='" q "'/></staffGrp></scoreDef>"
+                               "<section><measure n='1' right='invis'><staff n='1'><layer n='1'><space dur='1'/></layer></staff></measure></section>"
+                               "</score></mdiv></body></music></mei>"))
+            (let [s (.renderToSVG tk 1)] (swap! preludes assoc ck s) s))
+          (catch :default _ nil)))))
+
+(defn local-box "The box of SVG element el in the coordinates of ref." [el ref]
+  (let [b (.getBBox el) m (.multiply (.inverse (.getScreenCTM ref)) (.getScreenCTM el))
+        tp (fn [x y] (let [q (.createSVGPoint (.-ownerSVGElement ref))] (set! (.-x q) x) (set! (.-y q) y) (.matrixTransform q m)))
+        a (tp (.-x b) (.-y b))]
+    {:left (.-x a) :top (.-y a)}))
+
+(defn place-preludes! "Each staff's clef, key signature and meter, in the continuum drawn in el." [el]
+  (some-> (.-kairoticVerovio js/window)
+          (.then (fn [tk]
+                   (doseq [slot (array-seq (.querySelectorAll el ".prelude-slot"))]
+                     (let [d (.-dataset slot) s (prelude-svg tk (js/parseInt (.-key d) 10) (.-meter d) (.-clef d))
+                           step (js/parseFloat (.-step d)) base (js/parseFloat (.-base d))]
+                       (when (and s (.-isConnected slot) (not (.hasAttribute slot "data-placed")))
+                         (.setAttribute slot "data-placed" "")
+                         (let [g (js/document.createElementNS "http://www.w3.org/2000/svg" "g")]
+                           (set! (.-innerHTML g) s)
+                           (.appendChild slot g)
+                           (let [lines (array-seq (.querySelectorAll g ".staff > path")) clef (.querySelector g ".clef")]
+                             (if (and (= 5 (count lines)) clef)
+                               (let [ys (sort (map #(:top (local-box % slot)) lines))
+                                     sp (/ (- (last ys) (first ys)) 4)
+                                     k (/ (* 2 step) sp)
+                                     cx (:left (local-box clef slot))
+                                     top (- base (* step 8))]
+                                 (.setAttribute g "transform" (str "translate(" (- 10 (* k cx)) " " (- top (* k (first ys))) ") scale(" k ")")))
+                               (.remove g)))))))))
+          (.catch (fn [_] nil))))
 
 (defn draw-score! []
   (let [t (tree) n (count (filter #(and (vector? %) (= :voice (first %))) t))
@@ -345,8 +477,11 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
         h (* 96 n) el ($ "score")]
     (set! (.-innerHTML el)
           (str "<svg class='ct' xmlns='http://www.w3.org/2000/svg' width='" w "' height='" h "' viewBox='0 0 " w " " h "'>"
-               (try (ct/svg t w h {}) (catch :default e (str "<text x='10' y='20'>" (esc (.-message e)) "</text>")))
+               (try (ct/svg t w h {:prelude {:key (or (:sig (sp/parse-key (:key (second t)))) 0)
+                                              :meter (str/join "/" (or (:meter (second (nth (nth t 2) 2))) [4 4]))}})
+                    (catch :default e (str "<text x='10' y='20'>" (esc (.-message e)) "</text>")))
                "</svg>"))
+    (place-preludes! el)
     (doseq [hd (array-seq (.querySelectorAll el ".ct-head"))]
       (let [id (or (.getAttribute hd "data-id") "")
             [kind ph] (str/split id #"-")]
@@ -360,6 +495,109 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
           (when (and (#{"g" "c"} kind) ph)
             (when-let [a (chosen-alt (place (js/parseInt ph)))]
               (when (some #(= r (:rule %)) (:costs a)) (.add (.-classList hd) "ruled")))))))))
+
+;; ───────── one phrase: the engine's cadence and Bach's, figured, and rule by rule what pulls towards each ─────────
+
+(defn one-sides
+  "The phrase selected: [the engine's alternative (the one hovered, else the chosen) Bach's (his best-ranked reading,
+   wherever it is; refused, with :refusedBy)]."
+  [i]
+  (let [p (place i) c (shown-cand i)]
+    [(or (when c (alt-by-id p (:id c))) (chosen-alt p)) (:bachAlt p)]))
+
+(defn cadence-window
+  "The quarters of a phrase of len quarters that a cadence's three bass notes take, held to the end."
+  [cand len]
+  (let [h (or (:hold cand) 0)] (set (range (- len 3 h) len))))
+
+(defn one-tree [i]
+  (let [ch (js->clj (.chorale E (:chorale @state)) :keywordize-keys true)
+        qs (vec (filter #(= i (:phrase %)) (quarters ch)))
+        meter (:meter ch)
+        [ea ba] (one-sides i)
+        tie (fn [k] (boolean (:fill (get qs (inc k)))))
+        sop (voice qs "soprano" meter (fn [k q] {:midi (:s q) :name (:name q) :id (str "os-" k)
+                                                 :tie (and (< (inc k) (count qs)) (:held (nth qs (inc k))))}))
+        eng (voice qs "the engine's" meter (fn [k q] (when-let [m (get (bass-at (:cand ea) (:len q)) (:q q))]
+                                                       {:midi m :id (str "oe-" k) :tie (tie k)})))
+        win (when ba (cadence-window (:cand ba) (:len (first qs))))
+        bach (voice qs "Bach's" meter (fn [k q] (when (and win (contains? win (:q q)))
+                                                  {:midi (:bachb q) :id (str "ob-" k) :tie (tie k)})))]
+    [:piece {:tempo 80 :key (:name (:key (:out @state)))} sop bach eng]))
+
+(defn draw-one-score! []
+  (let [i (:sel @state) t (one-tree i) el ($ "one-score")
+        nq (count (filter #(= i (:phrase %)) (quarters (js->clj (.chorale E (:chorale @state)) :keywordize-keys true))))
+        w (max 520 (+ 140 (* 46 nq))) h (* 96 3)]
+    (set! (.-innerHTML el)
+          (str "<svg class='ct' xmlns='http://www.w3.org/2000/svg' width='" w "' height='" h "' viewBox='0 0 " w " " h "'>"
+               (try (ct/svg t w h {:prelude {:key (or (:sig (sp/parse-key (:key (second t)))) 0)
+                                              :meter (str/join "/" (or (:meter (second (nth (nth t 2) 2))) [4 4]))}})
+                    (catch :default e (str "<text x='10' y='20'>" (esc (.-message e)) "</text>")))
+               "</svg>"))
+    (place-preludes! el)
+    (doseq [hd (array-seq (.querySelectorAll el ".ct-head"))]
+      (case (subs (or (.getAttribute hd "data-id") "") 0 2)
+        "oe" (.add (.-classList hd) "ghost")
+        "ob" (.add (.-classList hd) "bachn")
+        nil))))
+
+(defn figure-row [cls who a other note]
+  (let [c (:cand a) f (:figured a) of (:figured other)]
+    (str "<tr class='" cls "'><td class='who'>" who "</td>"
+         (apply str (for [k [0 1 2]]
+                      (str "<td" (when (and of (= (nth f k) (nth of k)) (= (nth (:bass c) k) (nth (:bass (:cand other)) k))) " class='same'") ">"
+                           "<span class='ch'>" (esc (nth f k)) "</span><br><span class='syl'>" (esc (name (nth (:bass c) k))) "</span></td>")))
+         "<td><span class='ch'>" (esc (:name (:key c))) "</span> " (esc (name (:type c)))
+         "<br><span class='syl'>" (esc (name (or (:formula c) ""))) "</span></td><td class='syl'>" note "</td></tr>")))
+
+(defn draw-one-figures! []
+  (let [i (:sel @state) p (place i) [ea ba] (one-sides i)]
+    (set! (.-innerHTML ($ "one-figures"))
+          (str "<tr><th></th><th>the bass before</th><th>the penultimate</th><th>the last</th><th>key · cadence · formula</th><th></th></tr>"
+               (cond ba (figure-row "bachr" "Bach's" ba ea
+                                    (cond (>= (:bach p) 0) (str "★" (inc (:bach p)) " of " (:remain p) " · " (.toFixed (:cost ba) 2))
+                                          :else (str "refused by " (esc (str/join ", " (map #(str/replace % "cadence/" "") (:refusedBy ba)))))))
+                     :else "<tr class='bachr'><td class='who'>Bach's</td><td colspan='5' class='syl'>not in the catalogue: no candidate sounds his three bass notes with his figure</td></tr>")
+               (when ea (figure-row "eng" "the engine's" ea ba
+                                    (str (if (= (:id (:cand ea)) (:id (:cand (chosen-alt p)))) "its choice" "hovered") " · " (.toFixed (:cost ea) 2))))))))
+
+(defn draw-one-rules! []
+  (let [i (:sel @state) [ea ba] (one-sides i) rule (:rule @state)
+        by (fn [a] (into {} (map (fn [c] [(:rule c) c]) (:costs a))))
+        ec (by ea) bc (by ba)
+        ids (distinct (concat (map :rule (:costs ea)) (map :rule (:costs ba))))
+        rows (sort-by (fn [id] (- (js/Math.abs (- (get-in bc [id :cost] 0) (get-in ec [id :cost] 0))))) ids)
+        big (max 0.5 (if (and ea ba) (js/Math.abs (- (:cost ba) (:cost ea))) 0)
+                 (apply max 0 (map (fn [id] (js/Math.abs (- (get-in bc [id :cost] 0) (get-in ec [id :cost] 0)))) ids)))
+        bar (fn [d] (let [w (* 50 (/ (js/Math.abs d) big))]
+                      (str "<div><span class='mid'></span><span class='" (if (pos? d) "to-eng" "to-bach") "' style='width:" (.toFixed w 1) "%'></span></div>")))
+        num (fn [c] (if c (.toFixed (:cost c) 2) "·"))
+        refused (and ba (seq (:refusedBy ba)))]
+    (set! (.-innerHTML ($ "one-rules"))
+          (str "<tr><th>rule</th><th class='num'>the engine's</th><th class='num'>Bach's</th>"
+               "<th class='pull'>← pulls to the engine's · to Bach's →</th><th>why (the engine's / Bach's)</th></tr>"
+               (apply str
+                      (for [id rows :let [e (get ec id) b (get bc id) d (- (or (:cost b) 0) (or (:cost e) 0))]]
+                        (str "<tr data-rule='" (esc id) "'" (when (= id rule) " class='picked'") "><td class='rid'>" (esc (str/replace id "cadence/" "")) "</td>"
+                             "<td class='num'>" (num e) "</td><td class='num'>" (num b) "</td><td class='pull'>" (bar d) "</td>"
+                             "<td class='why'>" (esc (or (:why e) "—")) (when (not= (:why e) (:why b)) (str "<br>" (esc (or (:why b) "—")))) "</td></tr>")))
+               (when refused
+                 (apply str (for [id (:refusedBy ba)]
+                              (str "<tr class='refuse' data-rule='" (esc id) "'><td class='rid'>" (esc (str/replace id "cadence/" "")) "</td>"
+                                   "<td class='num'>ok</td><td class='num'>refused</td><td class='pull'></td><td class='why'>a hard rule: Bach's cadence never reaches the ranking</td></tr>"))))
+               (when (and ea ba (not refused))
+                 (let [d (- (:cost ba) (:cost ea))]
+                   (str "<tr class='total'><td>in all</td><td class='num'>" (.toFixed (:cost ea) 2) "</td><td class='num'>" (.toFixed (:cost ba) 2)
+                        "</td><td class='pull'>" (bar d) "</td><td class='why'>"
+                        (if (< (js/Math.abs d) 1e-9) "the same cadence" (str "Bach's costs " (.toFixed d 2) " more")) "</td></tr>")))))))
+
+(defn draw-one! []
+  (let [i (:sel @state) n (count (:places (:out @state)))]
+    (set! (.-textContent ($ "one-title")) (str "Phrase " (inc i) " of " n))
+    (set! (.-disabled ($ "one-prev")) (zero? i))
+    (set! (.-disabled ($ "one-next")) (>= (inc i) n))
+    (draw-one-score!) (draw-one-figures!) (draw-one-rules!)))
 
 ;; ───────── the phrases, the alternatives, the rules, the code ─────────
 
@@ -457,27 +695,68 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
           (str (:name (:key out)) " · " (count (:places out)) " phrases"
                (when (:heldOut c) " · held out") " · " (if seed (str "drawn, seed " seed) "the cheapest") " · " (.toFixed (:ms out) 0) " ms"))))
 
-(defn render! [] (draw-score!) (draw-phrases!) (draw-alts!) (draw-rules!) (draw-code!) (draw-notes!) (status!)
+(defn render! [] (draw-one!) (draw-score!) (draw-phrases!) (draw-alts!) (draw-rules!) (draw-code!) (draw-notes!) (status!)
   (set! (.-kairoticReady js/window) true))
 (defn rerun! [] (run!) (render!))
 
-;; ───────── sound: the soprano and the bass, a quarter at a time ─────────
+;; ───────── sound: the soprano and the bass on a soft organ, each note held its whole length ─────────
+;; The organ of Study 76 (a triangle with a sine an octave up, the gain held flat between a short rise and fall).
 
 (defonce ac (atom nil))
-(defn tone! [ctx m t d]
-  (let [o (.createOscillator ctx) g (.createGain ctx)]
-    (set! (.-type o) "triangle") (set! (.. o -frequency -value) (midi->hz m))
-    (.setValueAtTime (.-gain g) 0 t) (.linearRampToValueAtTime (.-gain g) 0.16 (+ t 0.02)) (.linearRampToValueAtTime (.-gain g) 0 (+ t d))
-    (.connect o g) (.connect g (.-destination ctx)) (.start o t) (.stop o (+ t d 0.05))))
+(defonce sounding (atom []))
+(defn stop! [] (doseq [o @sounding] (try (.stop o) (catch :default _ nil))) (reset! sounding []))
+(defn organ! [ctx m t d amp]
+  (let [g (.createGain ctx) e (+ t d)]
+    (.setValueAtTime (.-gain g) 0 t) (.linearRampToValueAtTime (.-gain g) amp (+ t 0.03))
+    (.setValueAtTime (.-gain g) amp (max (+ t 0.03) (- e 0.05))) (.linearRampToValueAtTime (.-gain g) 0 e)
+    (.connect g (.-destination ctx))
+    (doseq [[type mul a] [["triangle" 1 1] ["sine" 2 0.35]]]
+      (let [o (.createOscillator ctx) og (.createGain ctx)]
+        (set! (.-type o) type) (set! (.. o -frequency -value) (* mul (midi->hz m))) (set! (.. og -gain -value) a)
+        (.connect o og) (.connect og g) (.start o t) (.stop o (+ e 0.05)) (swap! sounding conj o)))))
+(defn notes-of
+  "A line of quarters (each midi or nil) as notes {:on k :len n :midi m}: a quarter tied to the one before (tie? k)
+   lengthens that note."
+  [ms tie?]
+  (reduce (fn [ns [k m]]
+            (cond (nil? m) ns
+                  (and (tie? k) (seq ns) (= m (:midi (peek ns))) (= k (+ (:on (peek ns)) (:len (peek ns)))))
+                  (conj (pop ns) (update (peek ns) :len inc))
+                  :else (conj ns {:on k :len 1 :midi m})))
+          [] (map-indexed vector ms)))
 (defn play! [only]
+  (stop!)
   (let [ctx (or @ac (reset! ac (js/AudioContext.)))
+        _ (when (= "suspended" (.-state ctx)) (.resume ctx))
         ch (js->clj (.chorale E (:chorale @state)) :keywordize-keys true)
-        qs (cond->> (quarters ch) (some? only) (filter #(= only (:phrase %))))
-        q (/ 60 80) t0 (+ (.-currentTime ctx) 0.1)]
-    (doseq [[k x] (map-indexed vector qs)]
-      (let [t (+ t0 (* k q))]
-        (when-not (:held x) (tone! ctx (:s x) t (* 0.95 q)))
-        (when-let [m (get (bass-at (shown-cand (:phrase x)) (:len x)) (:q x))] (tone! ctx m t (* 0.95 q)))))))
+        qs (vec (cond->> (quarters ch) (some? only) (filter #(= only (:phrase %)))))
+        q (/ 60 80) t0 (+ (.-currentTime ctx) 0.1)
+        sop (notes-of (map :s qs) #(:held (nth qs %)))
+        bass (notes-of (map (fn [x] (get (bass-at (shown-cand (:phrase x)) (:len x)) (:q x))) qs)
+                       #(let [x (nth qs %) y (nth qs (dec %) nil)] (and y (= (:phrase x) (:phrase y))
+                                 (or (:fill x) (> (:q x) (- (:len x) 1 (or (:hold (shown-cand (:phrase x))) 0)))))))]
+    (doseq [n sop] (organ! ctx (:midi n) (+ t0 (* q (:on n))) (* q (:len n)) 0.075))
+    (doseq [n bass] (organ! ctx (:midi n) (+ t0 (* q (:on n))) (* q (:len n)) 0.08))))
+
+(defn play-one!
+  "The phrase selected, its soprano over the engine's three bass notes or Bach's (his own, on the same quarters)."
+  [bach?]
+  (stop!)
+  (let [ctx (or @ac (reset! ac (js/AudioContext.)))
+        _ (when (= "suspended" (.-state ctx)) (.resume ctx))
+        i (:sel @state)
+        qs (vec (filter #(= i (:phrase %)) (quarters (js->clj (.chorale E (:chorale @state)) :keywordize-keys true))))
+        [ea ba] (one-sides i)
+        q (/ 60 80) t0 (+ (.-currentTime ctx) 0.1)
+        cand (:cand (if bach? ba ea))
+        win (when cand (cadence-window cand (:len (first qs))))
+        line (map (fn [x] (when (and win (contains? win (:q x)))
+                            (if bach? (:bachb x) (get (bass-at cand (:len x)) (:q x)))))
+                  qs)
+        sop (notes-of (map :s qs) #(:held (nth qs %)))
+        bass (notes-of line #(let [x (nth qs %)] (or (:fill x) (> (:q x) (- (:len x) 1 (or (:hold cand) 0))))))]
+    (doseq [n sop] (organ! ctx (:midi n) (+ t0 (* q (:on n))) (* q (:len n)) 0.075))
+    (doseq [n bass] (organ! ctx (:midi n) (+ t0 (* q (:on n))) (* q (:len n)) 0.08))))
 
 ;; ───────── gestures ─────────
 
@@ -496,13 +775,21 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
 (on "draw" "click" (fn [_] (swap! state assoc :seed (inc (js/Math.floor (* 1e6 (js/Math.random))))) (rerun!)))
 (on "cheapest" "click" (fn [_] (swap! state assoc :seed nil) (rerun!)))
 (on "unpin" "click" (fn [_] (swap! state assoc :pins {}) (rerun!)))
+(defn select! [i] (swap! state assoc :sel i :hover nil) (render!))
+(on "one-prev" "click" (fn [_] (select! (max 0 (dec (:sel @state))))))
+(on "one-next" "click" (fn [_] (select! (min (dec (count (:places (:out @state)))) (inc (:sel @state))))))
+(on "one-play" "click" (fn [_] (play-one! false)))
+(on "one-playbach" "click" (fn [_] (play-one! true)))
+(on "one-rules" "click" (fn [e] (when-let [el (.closest (.-target e) "[data-rule]")]
+                                  (let [id (.getAttribute el "data-rule")]
+                                    (swap! state update :rule #(when (not= % id) id)) (render!)))))
 (on "code-pick" "change" (fn [e] (reset! code-file (.. e -target -value)) (draw-code!)))
 (on "phrases" "click" (fn [e] (when-let [el (.closest (.-target e) "[data-ph]")]
                                 (swap! state assoc :sel (js/parseInt (.getAttribute el "data-ph")) :hover nil) (render!))))
 (on "alts" "mouseover" (fn [e] (when-let [el (.closest (.-target e) "[data-alt]")]
                                  (let [id (.getAttribute el "data-alt")]
-                                   (when (not= id (:hover @state)) (swap! state assoc :hover id) (draw-score!) (draw-code!))))))
-(on "alts" "mouseleave" (fn [_] (swap! state assoc :hover nil) (draw-score!) (draw-code!)))
+                                   (when (not= id (:hover @state)) (swap! state assoc :hover id) (draw-one!) (draw-score!) (draw-code!))))))
+(on "alts" "mouseleave" (fn [_] (swap! state assoc :hover nil) (draw-one!) (draw-score!) (draw-code!)))
 (on "alts" "click" (fn [e] (if-let [r (.closest (.-target e) "[data-rule]")]
                              (do (swap! state assoc :rule (.getAttribute r "data-rule")) (render!))
                              (when-let [el (.closest (.-target e) "[data-alt]")]
@@ -517,7 +804,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
 (defonce drag (atom nil))
 (defonce pending (atom false))
 (defn schedule! [] (when-not @pending (reset! pending true)
-                     (js/requestAnimationFrame (fn [] (reset! pending false) (run!) (draw-score!) (draw-phrases!) (draw-alts!) (draw-code!) (status!)
+                     (js/requestAnimationFrame (fn [] (reset! pending false) (run!) (draw-one!) (draw-score!) (draw-phrases!) (draw-alts!) (draw-code!) (status!)
                                                  (when-let [{:keys [id el]} @drag] (set! (.-textContent el) (.toFixed (get-in @state [:style :weights id] 1) 2)))))))
 (on "rules-table" "pointerdown" (fn [e] (when-let [id (.getAttribute (.-target e) "data-w")]
                                           (.preventDefault e) (.setPointerCapture (.-target e) (.-pointerId e))

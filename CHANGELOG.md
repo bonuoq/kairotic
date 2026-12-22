@@ -2,9 +2,16 @@
 
 ## Unreleased
 
+- **Study 89: one phrase first.** The page opens on one phrase: its soprano over the three bass notes of Bach's cadence
+  and of the engine's, each figured as a continuo player reads it (a new `figured-bass` in the engine), and rule by
+  rule what each costs the two, with its why, so that what pulls towards each can be read. The whole chorale follows.
+- **Study 89: clefs, key signatures and whole bars.** The page drew no clef or key signature (it gave the continuum no
+  place for them): Verovio now draws them as in the app. In 3/4 a phrase's last chord is held up to where the next
+  phrase starts, so the bars after a fermata stay whole (the corpus's beats were right; the drawing dropped the rest of
+  the bar). Majors are named with a capital (`G`, `Bb`). It plays on Study 76's soft organ, each note held its length.
 - **Study 89: a chorale's cadences in movable do, with IJzerman's 7ths and named formulas (#731).** Every degree is a
   syllable of movable do, the minor read from do, over the line of fifths as `kairotic.spell` keeps it; keys are named
-  as the app names them (`gb`, `c#m`) and stand at a distance (their signatures). The key of a cadence is weighed by its
+  with majors capital and minors small (`Gb`, `c#m`) and stand at a distance (their signatures). The key of a cadence is weighed by its
   distance from the chorale's and the previous close's and by the soprano's notes out of its scale, the tables counted
   in the key the corpus reads. A 7th in the soprano is prepared and falls by step unless it is of the V's family and
   goes where it leads, or passing. Each cadence names its chord before the V (ii6/5, IV, I6…) and the formula it is an
