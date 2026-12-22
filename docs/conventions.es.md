@@ -31,7 +31,8 @@ código.
   sustituyen un argumento, y luego:
   - tras **material** por la izquierda (un tree, una colección: lista, vector, mapa), lo rehacen al momento:
     `mt transpose`, `mt par`, `concat`, `conj`, `merge`…;
-  - tras un **mensaje suelto** (un número, una nota), esperan al siguiente, como en `+`.
+  - tras un **mensaje suelto** (un número, una nota), esperan al siguiente: `+ 12` tras un número espera, tras una
+    lista de notas suma enseguida el número nuevo.
 
   Una entrada de reloj (`necklace`, `phase`) envía. Una referencia que solo se guarda espera (`swap`). `^:hot` delante
   de la clase hace calientes todas, en cualquier caja.
