@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Study 89: one phrase first.** The page opens on one phrase: its soprano over the three bass notes of Bach's cadence
+  and of the engine's, each figured as a continuo player reads it (a new `figured-bass` in the engine), and rule by
+  rule what each costs the two, with its why, so that what pulls towards each can be read. The whole chorale follows.
 - **Study 89: clefs, key signatures and whole bars.** The page drew no clef or key signature (it gave the continuum no
   place for them): Verovio now draws them as in the app. In 3/4 a phrase's last chord is held up to where the next
   phrase starts, so the bars after a fermata stay whole (the corpus's beats were right; the drawing dropped the rest of

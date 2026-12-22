@@ -36,6 +36,34 @@ select, button, input, textarea { font: inherit; }
 .ph .bach.miss { color: var(--ink-soft); }
 .ph.ruled { background: color-mix(in srgb, var(--sel) 25%, var(--box)); }
 .ph .rc { font: 11px var(--f-code); color: var(--ink-soft); }
+/* one phrase: its cadence, the engine's and Bach's, figured, and the rules between them */
+#one h2 { margin: 0; }
+#one-score { overflow-x: auto; }
+#one-figures { border-collapse: collapse; margin: 6px 0 12px; font-size: 14px; }
+#one-figures td, #one-figures th { padding: 3px 12px 3px 0; text-align: left; vertical-align: top; }
+#one-figures th { font-weight: normal; color: var(--ink-soft); font-size: 12px; }
+#one-figures .who { font-weight: 600; }
+#one-figures .eng .who { color: var(--ghost); }
+#one-figures .bachr .who { color: var(--bach); }
+#one-figures .ch { font: 15px var(--f-code); }
+#one-figures .syl { color: var(--ink-soft); font-size: 12px; }
+#one-figures .same { opacity: 0.55; }
+#one-rules { border-collapse: collapse; width: 100%; font-size: 13px; }
+#one-rules th { text-align: left; font-weight: normal; color: var(--ink-soft); font-size: 12px; border-bottom: 1px solid var(--rule); }
+#one-rules td { border-bottom: 1px solid var(--rule); padding: 3px 6px 3px 0; vertical-align: top; }
+#one-rules tr[data-rule] { cursor: pointer; }
+#one-rules tr.picked td { background: color-mix(in srgb, var(--sel) 22%, transparent); }
+#one-rules .rid { font: 12px var(--f-code); white-space: nowrap; }
+#one-rules .num { font: 12px var(--f-code); text-align: right; white-space: nowrap; }
+#one-rules .pull { width: 220px; }
+#one-rules .pull div { position: relative; height: 12px; }
+#one-rules .pull span { position: absolute; top: 0; height: 12px; border-radius: 2px; }
+#one-rules .pull .to-eng { right: 50%; background: var(--ghost); }
+#one-rules .pull .to-bach { left: 50%; background: var(--bach); }
+#one-rules .pull .mid { left: 50%; width: 1px; background: var(--rule); }
+#one-rules .why { font-size: 12px; color: var(--ink-soft); }
+#one-rules tr.total td { font-weight: 600; border-bottom: none; }
+#one-rules tr.refuse td { color: var(--error); }
 /* the alternatives of one phrase */
 #alts { max-height: 46vh; overflow: auto; }
 .alt { border-bottom: 1px solid var(--rule); padding: 4px 2px; cursor: pointer; }
@@ -99,9 +127,27 @@ svg.ct { display: block; user-select: none; }
 </header>
 
 <main>
-  <section>
+  <section id="one">
     <div class="bar">
       <label>Chorale <select id="chorale"></select></label>
+      <button id="one-prev" title="The phrase before">◀</button>
+      <h2 id="one-title">Phrase 1</h2>
+      <button id="one-next" title="The phrase after">▶</button>
+      <button id="one-play">▶ The engine's</button>
+      <button id="one-playbach">▶ Bach's</button>
+    </div>
+    <p class="key">One phrase at a time: its soprano, the three bass notes of Bach's cadence (green) and of the engine's
+      (violet), each figured as a continuo player reads it, and rule by rule what each costs the two: a rule that costs
+      Bach's more pulls towards the engine's, one that costs the engine's more pulls towards Bach's. Click a rule to see its
+      code and the phrases it spoke on; hover an alternative below to put it in the engine's place.</p>
+    <div id="one-score"></div>
+    <table id="one-figures"></table>
+    <table id="one-rules"></table>
+  </section>
+
+  <section>
+    <h2>The whole chorale</h2>
+    <div class="bar">
       <label><input type="checkbox" id="showbach"> Bach's bass</label>
       <button id="play">▶ Play</button>
       <button id="playph">▶ The phrase</button>
@@ -191,8 +237,12 @@ window.engine = {
         for (const j of e.refused) (byRule[j.refused.rule] ||= []).push(j.cand.id);
         const mine = kept.mine[i] ||= C.candidates(problem.given.key, ch.phrases[i].soprano).filter((c) => C.matches_QMARK_(c, sat));
         const bachRefused = bach < 0 && mine.length ? [...new Set(e.refused.filter((j) => mine.some((c) => c.id === j.cand.id)).map((j) => j.refused.rule))] : [];
-        return plain({ index: i, id: ch.phrases[i].id, chosen: e.chosen, by: e.by, remain: e.remain, bach, bachRefused, bachNone: !mine.length,
-          alternatives: e.alternatives.slice(0, 40).map((a) => ({ ...a, costs: a.costs.map((c) => ({ ...c, why: core.why_of(c.why) })) })), refused: Object.entries(byRule).map(([rule, ids]) => ({ rule, n: ids.length, some: ids.slice(0, 4) })) });
+        const alt = (a) => ({ ...a, figured: C.figured_bass(a.cand), costs: a.costs.map((c) => ({ ...c, why: core.why_of(c.why) })) });
+        // Bach's own cadence, wherever it is in the ranking (or, refused, his reading and the rules that refused it)
+        const bachAlt = bach >= 0 ? alt(e.alternatives[bach])
+          : mine.length ? { cand: mine[0], figured: C.figured_bass(mine[0]), costs: [], refusedBy: [...new Set(e.refused.filter((j) => j.cand.id === mine[0].id).map((j) => j.refused.rule))] } : null;
+        return plain({ index: i, id: ch.phrases[i].id, chosen: e.chosen, by: e.by, remain: e.remain, bach, bachRefused, bachNone: !mine.length, bachAlt,
+          alternatives: e.alternatives.slice(0, 40).map(alt), refused: Object.entries(byRule).map(([rule, ids]) => ({ rule, n: ids.length, some: ids.slice(0, 4) })) });
       })
     };
   }
@@ -446,6 +496,109 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
             (when-let [a (chosen-alt (place (js/parseInt ph)))]
               (when (some #(= r (:rule %)) (:costs a)) (.add (.-classList hd) "ruled")))))))))
 
+;; ───────── one phrase: the engine's cadence and Bach's, figured, and rule by rule what pulls towards each ─────────
+
+(defn one-sides
+  "The phrase selected: [the engine's alternative (the one hovered, else the chosen) Bach's (his best-ranked reading,
+   wherever it is; refused, with :refusedBy)]."
+  [i]
+  (let [p (place i) c (shown-cand i)]
+    [(or (when c (alt-by-id p (:id c))) (chosen-alt p)) (:bachAlt p)]))
+
+(defn cadence-window
+  "The quarters of a phrase of len quarters that a cadence's three bass notes take, held to the end."
+  [cand len]
+  (let [h (or (:hold cand) 0)] (set (range (- len 3 h) len))))
+
+(defn one-tree [i]
+  (let [ch (js->clj (.chorale E (:chorale @state)) :keywordize-keys true)
+        qs (vec (filter #(= i (:phrase %)) (quarters ch)))
+        meter (:meter ch)
+        [ea ba] (one-sides i)
+        tie (fn [k] (boolean (:fill (get qs (inc k)))))
+        sop (voice qs "soprano" meter (fn [k q] {:midi (:s q) :name (:name q) :id (str "os-" k)
+                                                 :tie (and (< (inc k) (count qs)) (:held (nth qs (inc k))))}))
+        eng (voice qs "the engine's" meter (fn [k q] (when-let [m (get (bass-at (:cand ea) (:len q)) (:q q))]
+                                                       {:midi m :id (str "oe-" k) :tie (tie k)})))
+        win (when ba (cadence-window (:cand ba) (:len (first qs))))
+        bach (voice qs "Bach's" meter (fn [k q] (when (and win (contains? win (:q q)))
+                                                  {:midi (:bachb q) :id (str "ob-" k) :tie (tie k)})))]
+    [:piece {:tempo 80 :key (:name (:key (:out @state)))} sop bach eng]))
+
+(defn draw-one-score! []
+  (let [i (:sel @state) t (one-tree i) el ($ "one-score")
+        nq (count (filter #(= i (:phrase %)) (quarters (js->clj (.chorale E (:chorale @state)) :keywordize-keys true))))
+        w (max 520 (+ 140 (* 46 nq))) h (* 96 3)]
+    (set! (.-innerHTML el)
+          (str "<svg class='ct' xmlns='http://www.w3.org/2000/svg' width='" w "' height='" h "' viewBox='0 0 " w " " h "'>"
+               (try (ct/svg t w h {:prelude {:key (or (:sig (sp/parse-key (:key (second t)))) 0)
+                                              :meter (str/join "/" (or (:meter (second (nth (nth t 2) 2))) [4 4]))}})
+                    (catch :default e (str "<text x='10' y='20'>" (esc (.-message e)) "</text>")))
+               "</svg>"))
+    (place-preludes! el)
+    (doseq [hd (array-seq (.querySelectorAll el ".ct-head"))]
+      (case (subs (or (.getAttribute hd "data-id") "") 0 2)
+        "oe" (.add (.-classList hd) "ghost")
+        "ob" (.add (.-classList hd) "bachn")
+        nil))))
+
+(defn figure-row [cls who a other note]
+  (let [c (:cand a) f (:figured a) of (:figured other)]
+    (str "<tr class='" cls "'><td class='who'>" who "</td>"
+         (apply str (for [k [0 1 2]]
+                      (str "<td" (when (and of (= (nth f k) (nth of k)) (= (nth (:bass c) k) (nth (:bass (:cand other)) k))) " class='same'") ">"
+                           "<span class='ch'>" (esc (nth f k)) "</span><br><span class='syl'>" (esc (name (nth (:bass c) k))) "</span></td>")))
+         "<td><span class='ch'>" (esc (:name (:key c))) "</span> " (esc (name (:type c)))
+         "<br><span class='syl'>" (esc (name (or (:formula c) ""))) "</span></td><td class='syl'>" note "</td></tr>")))
+
+(defn draw-one-figures! []
+  (let [i (:sel @state) p (place i) [ea ba] (one-sides i)]
+    (set! (.-innerHTML ($ "one-figures"))
+          (str "<tr><th></th><th>the bass before</th><th>the penultimate</th><th>the last</th><th>key · cadence · formula</th><th></th></tr>"
+               (cond ba (figure-row "bachr" "Bach's" ba ea
+                                    (cond (>= (:bach p) 0) (str "★" (inc (:bach p)) " of " (:remain p) " · " (.toFixed (:cost ba) 2))
+                                          :else (str "refused by " (esc (str/join ", " (map #(str/replace % "cadence/" "") (:refusedBy ba)))))))
+                     :else "<tr class='bachr'><td class='who'>Bach's</td><td colspan='5' class='syl'>not in the catalogue: no candidate sounds his three bass notes with his figure</td></tr>")
+               (when ea (figure-row "eng" "the engine's" ea ba
+                                    (str (if (= (:id (:cand ea)) (:id (:cand (chosen-alt p)))) "its choice" "hovered") " · " (.toFixed (:cost ea) 2))))))))
+
+(defn draw-one-rules! []
+  (let [i (:sel @state) [ea ba] (one-sides i) rule (:rule @state)
+        by (fn [a] (into {} (map (fn [c] [(:rule c) c]) (:costs a))))
+        ec (by ea) bc (by ba)
+        ids (distinct (concat (map :rule (:costs ea)) (map :rule (:costs ba))))
+        rows (sort-by (fn [id] (- (js/Math.abs (- (get-in bc [id :cost] 0) (get-in ec [id :cost] 0))))) ids)
+        big (max 0.5 (if (and ea ba) (js/Math.abs (- (:cost ba) (:cost ea))) 0)
+                 (apply max 0 (map (fn [id] (js/Math.abs (- (get-in bc [id :cost] 0) (get-in ec [id :cost] 0)))) ids)))
+        bar (fn [d] (let [w (* 50 (/ (js/Math.abs d) big))]
+                      (str "<div><span class='mid'></span><span class='" (if (pos? d) "to-eng" "to-bach") "' style='width:" (.toFixed w 1) "%'></span></div>")))
+        num (fn [c] (if c (.toFixed (:cost c) 2) "·"))
+        refused (and ba (seq (:refusedBy ba)))]
+    (set! (.-innerHTML ($ "one-rules"))
+          (str "<tr><th>rule</th><th class='num'>the engine's</th><th class='num'>Bach's</th>"
+               "<th class='pull'>← pulls to the engine's · to Bach's →</th><th>why (the engine's / Bach's)</th></tr>"
+               (apply str
+                      (for [id rows :let [e (get ec id) b (get bc id) d (- (or (:cost b) 0) (or (:cost e) 0))]]
+                        (str "<tr data-rule='" (esc id) "'" (when (= id rule) " class='picked'") "><td class='rid'>" (esc (str/replace id "cadence/" "")) "</td>"
+                             "<td class='num'>" (num e) "</td><td class='num'>" (num b) "</td><td class='pull'>" (bar d) "</td>"
+                             "<td class='why'>" (esc (or (:why e) "—")) (when (not= (:why e) (:why b)) (str "<br>" (esc (or (:why b) "—")))) "</td></tr>")))
+               (when refused
+                 (apply str (for [id (:refusedBy ba)]
+                              (str "<tr class='refuse' data-rule='" (esc id) "'><td class='rid'>" (esc (str/replace id "cadence/" "")) "</td>"
+                                   "<td class='num'>ok</td><td class='num'>refused</td><td class='pull'></td><td class='why'>a hard rule: Bach's cadence never reaches the ranking</td></tr>"))))
+               (when (and ea ba (not refused))
+                 (let [d (- (:cost ba) (:cost ea))]
+                   (str "<tr class='total'><td>in all</td><td class='num'>" (.toFixed (:cost ea) 2) "</td><td class='num'>" (.toFixed (:cost ba) 2)
+                        "</td><td class='pull'>" (bar d) "</td><td class='why'>"
+                        (if (< (js/Math.abs d) 1e-9) "the same cadence" (str "Bach's costs " (.toFixed d 2) " more")) "</td></tr>")))))))
+
+(defn draw-one! []
+  (let [i (:sel @state) n (count (:places (:out @state)))]
+    (set! (.-textContent ($ "one-title")) (str "Phrase " (inc i) " of " n))
+    (set! (.-disabled ($ "one-prev")) (zero? i))
+    (set! (.-disabled ($ "one-next")) (>= (inc i) n))
+    (draw-one-score!) (draw-one-figures!) (draw-one-rules!)))
+
 ;; ───────── the phrases, the alternatives, the rules, the code ─────────
 
 (defn short-id [id] (-> id (str/replace "|plain" "") (str/replace "|" " · ")))
@@ -542,7 +695,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
           (str (:name (:key out)) " · " (count (:places out)) " phrases"
                (when (:heldOut c) " · held out") " · " (if seed (str "drawn, seed " seed) "the cheapest") " · " (.toFixed (:ms out) 0) " ms"))))
 
-(defn render! [] (draw-score!) (draw-phrases!) (draw-alts!) (draw-rules!) (draw-code!) (draw-notes!) (status!)
+(defn render! [] (draw-one!) (draw-score!) (draw-phrases!) (draw-alts!) (draw-rules!) (draw-code!) (draw-notes!) (status!)
   (set! (.-kairoticReady js/window) true))
 (defn rerun! [] (run!) (render!))
 
@@ -585,6 +738,26 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
     (doseq [n sop] (organ! ctx (:midi n) (+ t0 (* q (:on n))) (* q (:len n)) 0.075))
     (doseq [n bass] (organ! ctx (:midi n) (+ t0 (* q (:on n))) (* q (:len n)) 0.08))))
 
+(defn play-one!
+  "The phrase selected, its soprano over the engine's three bass notes or Bach's (his own, on the same quarters)."
+  [bach?]
+  (stop!)
+  (let [ctx (or @ac (reset! ac (js/AudioContext.)))
+        _ (when (= "suspended" (.-state ctx)) (.resume ctx))
+        i (:sel @state)
+        qs (vec (filter #(= i (:phrase %)) (quarters (js->clj (.chorale E (:chorale @state)) :keywordize-keys true))))
+        [ea ba] (one-sides i)
+        q (/ 60 80) t0 (+ (.-currentTime ctx) 0.1)
+        cand (:cand (if bach? ba ea))
+        win (when cand (cadence-window cand (:len (first qs))))
+        line (map (fn [x] (when (and win (contains? win (:q x)))
+                            (if bach? (:bachb x) (get (bass-at cand (:len x)) (:q x)))))
+                  qs)
+        sop (notes-of (map :s qs) #(:held (nth qs %)))
+        bass (notes-of line #(let [x (nth qs %)] (or (:fill x) (> (:q x) (- (:len x) 1 (or (:hold cand) 0))))))]
+    (doseq [n sop] (organ! ctx (:midi n) (+ t0 (* q (:on n))) (* q (:len n)) 0.075))
+    (doseq [n bass] (organ! ctx (:midi n) (+ t0 (* q (:on n))) (* q (:len n)) 0.08))))
+
 ;; ───────── gestures ─────────
 
 (defn on [id ev f] (.addEventListener ($ id) ev f))
@@ -602,13 +775,21 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
 (on "draw" "click" (fn [_] (swap! state assoc :seed (inc (js/Math.floor (* 1e6 (js/Math.random))))) (rerun!)))
 (on "cheapest" "click" (fn [_] (swap! state assoc :seed nil) (rerun!)))
 (on "unpin" "click" (fn [_] (swap! state assoc :pins {}) (rerun!)))
+(defn select! [i] (swap! state assoc :sel i :hover nil) (render!))
+(on "one-prev" "click" (fn [_] (select! (max 0 (dec (:sel @state))))))
+(on "one-next" "click" (fn [_] (select! (min (dec (count (:places (:out @state)))) (inc (:sel @state))))))
+(on "one-play" "click" (fn [_] (play-one! false)))
+(on "one-playbach" "click" (fn [_] (play-one! true)))
+(on "one-rules" "click" (fn [e] (when-let [el (.closest (.-target e) "[data-rule]")]
+                                  (let [id (.getAttribute el "data-rule")]
+                                    (swap! state update :rule #(when (not= % id) id)) (render!)))))
 (on "code-pick" "change" (fn [e] (reset! code-file (.. e -target -value)) (draw-code!)))
 (on "phrases" "click" (fn [e] (when-let [el (.closest (.-target e) "[data-ph]")]
                                 (swap! state assoc :sel (js/parseInt (.getAttribute el "data-ph")) :hover nil) (render!))))
 (on "alts" "mouseover" (fn [e] (when-let [el (.closest (.-target e) "[data-alt]")]
                                  (let [id (.getAttribute el "data-alt")]
-                                   (when (not= id (:hover @state)) (swap! state assoc :hover id) (draw-score!) (draw-code!))))))
-(on "alts" "mouseleave" (fn [_] (swap! state assoc :hover nil) (draw-score!) (draw-code!)))
+                                   (when (not= id (:hover @state)) (swap! state assoc :hover id) (draw-one!) (draw-score!) (draw-code!))))))
+(on "alts" "mouseleave" (fn [_] (swap! state assoc :hover nil) (draw-one!) (draw-score!) (draw-code!)))
 (on "alts" "click" (fn [e] (if-let [r (.closest (.-target e) "[data-rule]")]
                              (do (swap! state assoc :rule (.getAttribute r "data-rule")) (render!))
                              (when-let [el (.closest (.-target e) "[data-alt]")]
@@ -623,7 +804,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
 (defonce drag (atom nil))
 (defonce pending (atom false))
 (defn schedule! [] (when-not @pending (reset! pending true)
-                     (js/requestAnimationFrame (fn [] (reset! pending false) (run!) (draw-score!) (draw-phrases!) (draw-alts!) (draw-code!) (status!)
+                     (js/requestAnimationFrame (fn [] (reset! pending false) (run!) (draw-one!) (draw-score!) (draw-phrases!) (draw-alts!) (draw-code!) (status!)
                                                  (when-let [{:keys [id el]} @drag] (set! (.-textContent el) (.toFixed (get-in @state [:style :weights id] 1) 2)))))))
 (on "rules-table" "pointerdown" (fn [e] (when-let [id (.getAttribute (.-target e) "data-w")]
                                           (.preventDefault e) (.setPointerCapture (.-target e) (.-pointerId e))
