@@ -290,8 +290,9 @@
         ;; a class that :recompute(s) (fn) changes with its code too, and when that code is ready
         recomputes (into {} (for [[id b] (:boxes p)
                                   :let [d (comp/lookup (box-class (:text b)))] :when (:recompute d)
-                                  :let [src (str (get-in b [:data :source]))]]
-                              [id [src (:status (cbox/compiled (:language d) src))]]))
+                                  :let [r (:recompute d)
+                                        src (str (if (fn? r) (r b) (get-in b [:data :source])))]]
+                              [id [src (:status (cbox/compiled (or (:compiles d) (:language d)) src))]]))
         shape [(:lines p) (into {} (map (fn [[id b]] [id (:text b)])) (:boxes p)) recomputes]
         [old-lines old-texts old-recomputes] @sent-shape
         changed (when (not= shape @sent-shape)

@@ -462,11 +462,11 @@
     :see ["fn" "component"]}
 
    "fn"
-   {:inlets ["the value the function is applied to (a bang applies it again)" "the next arguments (as many inlets as its number): after a collection on the left they send again at once; after a loose message they are kept until the next one"]
+   {:inlets ["the value the function is applied to (a bang applies it again)" "the next arguments (as many inlets as the expression takes: #(+ %1 %2) or (fn [a b] …) two): after a collection on the left they send again at once; after a loose message they are kept until the next one"]
     :outlets ["what the function gives"]
-    :messages [["source" "a function: #(mt/transpose 2 %) · (fn [t cell] [:seq t cell]) · :pitch"]]
-    :example (lines "(box :b1 \"tree\" 40 30)" "(code :b1 \"\\\"c4 d4 e4/2\\\"\")" "(box :b2 \"fn\" 40 150)" "(code :b2 \"#(mt/transpose 2 %)\")" "(box :b3 \"mt pitches\" 40 230)" "(box :b4 \"print\" 40 270)" "(connect :b1 0 :b2 0)" "(connect :b2 0 :b3 0)" "(connect :b3 0 :b4 0)")
-    :try "Change the 2 in its code and apply it (Ctrl+Enter): what comes out of it is redone at once."
+    :messages [["its text · fn #(mt/transpose 2 %) · fn (fn [t cell] [:seq t cell]) · fn :pitch" "the function, written after the class; a double-click edits it as any box's text, and ⌥-drag moves its numbers"]]
+    :example (lines "(box :b1 \"tree\" 40 30)" "(code :b1 \"\\\"c4 d4 e4/2\\\"\")" "(box :b2 \"fn #(mt/transpose 2 %)\" 40 150)" "(box :b3 \"mt pitches\" 40 230)" "(box :b4 \"print\" 40 270)" "(connect :b1 0 :b2 0)" "(connect :b2 0 :b3 0)" "(connect :b3 0 :b4 0)")
+    :try "⌥-drag the 2 in the fn's text: what comes out of it is redone as you drag."
     :see ["script" "mt"]}
 
    "component"

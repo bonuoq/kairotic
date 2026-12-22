@@ -1145,11 +1145,11 @@ See also: `edn`, `sample`, `print`
 
 ### fn
 
-`fn [inlets]`
+`fn expression`
 
-One Clojure expression as a step: its code is a function (#(mt/transpose 2 %), (fn [t] …), :pitch…) applied to what comes in on the left, with what came last on the other inlets as the next arguments; the value it gives goes out and is shown under the box. A bang sends it again. Changing the code redoes it at once: the tree above it is sent again.
+One Clojure expression as a step, written in its text: fn #(mt/transpose 2 %), fn (fn [t cell] …), fn :pitch. It is applied to what comes in on the left, with what came last on the other inlets as its next arguments; the value it gives goes out and is shown under the box, and a bang sends it again. It has as many inlets as the expression takes (#(+ %1 %2) two). Changing the expression redoes it at once: the tree above it is sent again.
 
-**Inlets** 1: the value the function is applied to (a bang applies it again) · the next arguments (as many inlets as its number): after a collection on the left they send again at once; after a loose message they are kept until the next one
+**Inlets** 1: the value the function is applied to (a bang applies it again) · the next arguments (as many inlets as the expression takes: #(+ %1 %2) or (fn [a b] …) two): after a collection on the left they send again at once; after a loose message they are kept until the next one
 
 **Outlets** 
 
@@ -1157,15 +1157,14 @@ One Clojure expression as a step: its code is a function (#(mt/transpose 2 %), (
 
 **Messages and gestures**
 
-- `source`: a function: #(mt/transpose 2 %) · (fn [t cell] [:seq t cell]) · :pitch
+- `its text · fn #(mt/transpose 2 %) · fn (fn [t cell] [:seq t cell]) · fn :pitch`: the function, written after the class; a double-click edits it as any box's text, and ⌥-drag moves its numbers
 
-**Try:** Change the 2 in its code and apply it (Ctrl+Enter): what comes out of it is redone at once.
+**Try:** ⌥-drag the 2 in the fn's text: what comes out of it is redone as you drag.
 
 ```clojure
 (box :b1 "tree" 40 30)
 (code :b1 "\"c4 d4 e4/2\"")
-(box :b2 "fn" 40 150)
-(code :b2 "#(mt/transpose 2 %)")
+(box :b2 "fn #(mt/transpose 2 %)" 40 150)
 (box :b3 "mt pitches" 40 230)
 (box :b4 "print" 40 270)
 (connect :b1 0 :b2 0)

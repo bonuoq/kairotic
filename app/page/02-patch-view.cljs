@@ -122,11 +122,6 @@
 (defn code-params [b]
   (when-let [f (:params (box-def b))] (f (comp/box-info b))))
 
-(defn shows-code?
-  "A box that shows its code in the patch: fn, whose one expression is what it does (as a number box shows its
-   number). The others show the comment their code starts with, if any (#650)."
-  [b] (= "fn" (:language (box-def b))))
-
 (defn code-note
   "The comment the code of a box starts with (its first line, if it is a comment: ; or //), as what the box says it
    does; nil if it starts with code. A faust~'s layout comment (//@) is not one."
@@ -136,25 +131,17 @@
       (not-empty (str/trim t)))))
 
 (defn code-geom
-  "Parts of a code box: its row (the comment its code starts with, or fn's code), the status of its compilation,
+  "Parts of a code box: its row (the comment its code starts with), the status of its compilation,
    its parameters. The code itself is written in the code window ({ } in its header, or ⌘↓), not in the patch
    (issue #8, #650)."
   [b]
-  (let [ch (if (or (shows-code? b) (code-note b)) code-row 0)
+  (let [ch (if (code-note b) code-row 0)
         y-st (+ hdr ch 13)
-        ;; a box that shows its value (fn) has a row for it, under its status: the overlay writes it there
+        ;; a code box that shows its value has a row for it, under its status: the overlay writes it there
         y-val (when (:shows-value (box-def b)) (+ y-st 15))
         y-par (+ (or y-val y-st) 7)
         ps (code-params b)]
     {:ch ch :y-st y-st :y-val y-val :y-par y-par :params ps :h (+ y-par (* (count ps) param-h) 4)}))
-
-(defn code-gist
-  "What the code row of a box shows: its first line that says something (not a comment), and how long it is."
-  [b]
-  (let [ls (code-lines b)
-        first-line (or (first (remove (fn [l] (or (str/blank? l) (re-find #"^\s*(;|//)" l))) ls)) "")
-        n (count (remove str/blank? ls))]
-    [(str/trim first-line) n]))
 
 (declare panel-layout)
 
@@ -201,6 +188,8 @@
       "bang" [34 26]
       "loadbang" [(+ (box-w t) 18) box-h]
       "number" [76 box-h]
+      ;; its expression, and under it what it gave last (#650)
+      "fn" [(max 110 (box-w t)) (+ box-h 16)]
       "msg" [(max 44 (+ grip 14 (* 7.6 (count (str/trim (subs (str/trim t) 3)))))) box-h]
       [(box-w t) box-h]))))
 
@@ -517,7 +506,6 @@
   [id b w]
   (let [d (box-def b) idn (esc (name id))
         {:keys [ch y-st y-par params]} (code-geom b)
-        [gist n] (code-gist b)
         source (str (get-in b [:data :source]))
         open? (= id (code-win-box))
         r (cbox/compiled (:language d) source)
@@ -529,17 +517,13 @@
                    :error [(str "✗ " (first (str/split-lines (str (:error r))))) "st-err"]
                    ["" "st-wait"])]
     (str (when (pos? ch)
-           (let [note (code-note b)
-                 shown (if (shows-code? b) (if (str/blank? source) "{ } to write" gist) note)]
+           (let [shown (code-note b)]
              (str "<svg x=\"2\" y=\"" hdr "\" width=\"" (- w 4) "\" height=\"" ch "\" overflow=\"hidden\">"
-                  "<rect class=\"code-area" (when-not (shows-code? b) " note") (when open? " open") "\" data-box=\"" idn "\" x=\"0\" y=\"0\" width=\"" (- w 4) "\" height=\"" ch "\">"
+                  "<rect class=\"code-area note" (when open? " open") "\" data-box=\"" idn "\" x=\"0\" y=\"0\" width=\"" (- w 4) "\" height=\"" ch "\">"
                   "<title>{ } in its header (or ⌘↓) opens its code</title></rect>"
-                  "<text class=\"code" (when-not (shows-code? b) " note") "\" xml:space=\"preserve\" x=\"6\" y=\"15\">"
+                  "<text class=\"code note\" xml:space=\"preserve\" x=\"6\" y=\"15\">"
                   (esc (if (> (count shown) 34) (str (subs shown 0 34) "…") shown))
                   "</text>"
-                  (when (and (shows-code? b) (pos? n))
-                    (str "<text class=\"code lines\" x=\"" (- w 10) "\" y=\"15\" text-anchor=\"end\">"
-                         (if open? "✎ open" (str n (if (= 1 n) " line" " lines"))) "</text>"))
                   "</svg>")))
          "<text class=\"lbl " cls "\" x=\"8\" y=\"" y-st "\">" (esc (if (> (count st) 52) (str (subs st 0 52) "…") st))
          (when (= :error (:status r)) (str "<title>" (esc (:error r)) "</title>")) "</text>"
@@ -699,8 +683,8 @@
                                    (str "<rect class=\"flash\" x=\"" (+ x grip) "\" y=\"" y "\" width=\"" (- w grip) "\" height=\"" h "\" rx=\"3\"></rect>"))
                   ("faust~") (params-overlay id b x y w)
                   "fn" (when-let [[_ v] (last-shown id)]
-                         ;; what it gave last, under its code, as natto shows the value of a pane
-                         (str "<text class=\"value\" x=\"" (+ x 8) "\" y=\"" (+ y (:y-val (code-geom b))) "\">→ "
+                         ;; what it gave last, under its expression, as natto shows the value of a pane
+                         (str "<text class=\"value\" x=\"" (+ x grip 8) "\" y=\"" (+ y box-h 12) "\">→ "
                               (esc (value-gist v)) "</text>"))
                   ("reader" "canvas") nil
                   (when (own-view? b) (ctl-overlay id b x y)))

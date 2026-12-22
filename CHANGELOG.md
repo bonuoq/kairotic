@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **fn writes its expression in its text** (#650, chosen by Llorenç): `fn #(mt/transpose 2 %)`, `fn (fn [a b] …)`,
+  `fn :pitch`. It is seen as the box, a double-click edits it as any box's text, and ⌥-drag moves its numbers with
+  the result redone as it moves. It has as many inlets as the expression takes (`#(+ %1 %2)` or `(fn [a b] …)` two),
+  so `fn 2` is gone. Its right inlets follow the rule of material: after a collection or a tree on the
+  left they send again at once, after a loose message they wait, ^:hot always. It is no longer a code box: no { }, no code window, no `(code :bN …)`. Longer code goes in a
+  script.
 - **Arithmetic after a list answers on its right inlet too (#650, chosen by the maintainer).** `+ 12` (and `-`, `*`, `/`,
   `!-`, `!/`) given a list on the left (a chord, several notes) adds the new argument at once, as the rule of
   [Conventions](docs/conventions.md) asks for material; after a loose number the right inlet still only stores.
