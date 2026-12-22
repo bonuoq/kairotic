@@ -3,4 +3,4 @@
 // copied: from npm in Node, from jsDelivr in a page. Only the functions the compiled engine calls are named here.
 const node = typeof window === "undefined" && typeof process !== "undefined" && !!(process.versions && process.versions.node);
 const m = node ? await import("squint-cljs/core.js") : await import("https://cdn.jsdelivr.net/npm/squint-cljs@0.16.220/src/squint/core.js");
-export const { _EQ_, _PLUS_, assoc, atom, conj, contains_QMARK_, count, deref, every_QMARK_, filter, filterv, first, get, into, iterable, keep, keep_indexed, last, lazy, map, map_indexed, mapv, mod, name, not, nth, range, reduce, seq_to_map_for_destructuring, sequential_QMARK_, set, some, sort_by, string_QMARK_, subs, subvec, swap_BANG_, true_QMARK_, truth_, vals, vec, vector_QMARK_ } = m;
+export const { _EQ_, _PLUS_, assoc, atom, conj, contains_QMARK_, count, deref, every_QMARK_, filter, filterv, first, get, into, iterable, keep, keep_indexed, last, lazy, map, map_indexed, mapv, mod, name, not, nth, range, reduce, remove, seq_to_map_for_destructuring, sequential_QMARK_, set, some, sort_by, string_QMARK_, subs, subvec, swap_BANG_, true_QMARK_, truth_, vals, vec, vector_QMARK_ } = m;

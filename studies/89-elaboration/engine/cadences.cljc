@@ -250,6 +250,16 @@
                    {:row (:mode (:key (:given ctx))) :outcome r :k 7
                     :why (str "after a close in " (:name (:key prev)) ": its " r)})))}
 
+   {:id :cadence/key-by-soprano
+    :doc "How many of the phrase's soprano notes the cadence's key leaves out of its scale: the whole phrase, not only the cadence's three notes, says which key it closes in."
+    :table "key-by-soprano"
+    :context (fn [ctx c]
+               (let [m (:mode (:key c))
+                     out (count (remove #(contains? (get t/scale m) (t/over (:key c) %)) (:soprano (:place ctx))))
+                     o (if (> out 2) "3+" (str out))]
+                 {:row m :outcome o :k 4
+                  :why (str o " of the soprano's notes out of " (:name (:key c)))}))}
+
    {:id :cadence/leading-tone
     :doc "Over a V that resolves, whether the soprano's leading tone rises to the tonic or falls."
     :table "leading-tone"

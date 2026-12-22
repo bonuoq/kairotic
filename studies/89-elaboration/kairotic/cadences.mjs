@@ -355,27 +355,36 @@ return "far"};
 return ({"row": squint_core.get(squint_core.get(squint_core.get(ctx, "given"), "key"), "mode"), "outcome": r_26, "k": 7, "why": `${"after a close in "}${squint_core.get(squint_core.get(prev_25, "key"), "name")??''}${": its "}${r_26}`});
 };
 
+})}), ({"id": "cadence/key-by-soprano", "doc": "How many of the phrase's soprano notes the cadence's key leaves out of its scale: the whole phrase, not only the cadence's three notes, says which key it closes in.", "table": "key-by-soprano", "context": (function (ctx, c) {
+const m_29 = squint_core.get(squint_core.get(c, "key"), "mode");
+const out_30 = squint_core.count(squint_core.remove((function (_PERCENT_1) {
+return squint_core.contains_QMARK_(squint_core.get(t.scale, m_29), t.over(squint_core.get(c, "key"), _PERCENT_1));
+
+}), squint_core.get(squint_core.get(ctx, "place"), "soprano")));
+const o_31 = (((out_30 > 2)) ? ("3+") : (`${out_30??''}`));
+return ({"row": m_29, "outcome": o_31, "k": 4, "why": `${o_31??''}${" of the soprano's notes out of "}${squint_core.get(squint_core.get(c, "key"), "name")??''}`});
+
 })}), ({"id": "cadence/leading-tone", "doc": "Over a V that resolves, whether the soprano's leading tone rises to the tonic or falls.", "table": "leading-tone", "context": (function (ctx, c) {
-const vec___29_32 = sop(ctx, c);
-const __33 = squint_core.nth(vec___29_32, 0, null);
-const s1_34 = squint_core.nth(vec___29_32, 1, null);
-const s2_35 = squint_core.nth(vec___29_32, 2, null);
-if (((squint_core.contains_QMARK_((new Set (["authentic", "authentic-6", "deceptive"])), squint_core.get(c, "type"))) && ((s1_34 === 11)))) {
-const o_36 = (((s2_35 === 0)) ? ("rises") : ("falls"));
-return ({"row": "all", "outcome": o_36, "k": 2, "why": `${"the soprano's leading tone "}${o_36??''}`});
+const vec___32_35 = sop(ctx, c);
+const __36 = squint_core.nth(vec___32_35, 0, null);
+const s1_37 = squint_core.nth(vec___32_35, 1, null);
+const s2_38 = squint_core.nth(vec___32_35, 2, null);
+if (((squint_core.contains_QMARK_((new Set (["authentic", "authentic-6", "deceptive"])), squint_core.get(c, "type"))) && ((s1_37 === 11)))) {
+const o_39 = (((s2_38 === 0)) ? ("rises") : ("falls"));
+return ({"row": "all", "outcome": o_39, "k": 2, "why": `${"the soprano's leading tone "}${o_39??''}`});
 };
 
 })}), ({"id": "cadence/hold", "doc": "Where the soprano strikes its last note again, on which of those quarters the last chord arrives.", "table": "hold", "context": (function (ctx, c) {
-const r_37 = repeats(squint_core.get(squint_core.get(ctx, "place"), "soprano"));
-const h_38 = (() => {
-const or_39_40 = squint_core.get(c, "hold");
-if (squint_core.truth_(or_39_40)) {
-return or_39_40} else {
+const r_40 = repeats(squint_core.get(squint_core.get(ctx, "place"), "soprano"));
+const h_41 = (() => {
+const or_42_43 = squint_core.get(c, "hold");
+if (squint_core.truth_(or_42_43)) {
+return or_42_43} else {
 return 0};
 
 })();
-if ((r_37 > 0)) {
-return ({"row": `${r_37??''}`, "outcome": `${h_38??''}`, "k": (r_37 + 1), "why": (((h_38 > 0)) ? (`${"the last chord arrives "}${h_38??''}${" quarter(s) early, held to the end"}`) : ("the last chord arrives on the last quarter"))});
+if ((r_40 > 0)) {
+return ({"row": `${r_40??''}`, "outcome": `${h_41??''}`, "k": (r_40 + 1), "why": (((h_41 > 0)) ? (`${"the last chord arrives "}${h_41??''}${" quarter(s) early, held to the end"}`) : ("the last chord arrives on the last quarter"))});
 };
 
 })})];
