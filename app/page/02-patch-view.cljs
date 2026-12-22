@@ -114,7 +114,7 @@
 
 (def code-w 260)
 (def code-lh 13)
-(def code-row 22)   ; a code box shows its code as one row (issue #8): the editor opens with a double-click
+(def code-row 22)   ; the row of a code box: the comment its code starts with (#650); { } or ⌘↓ opens the code
 (def param-h 18)
 
 (defn code-lines [b] (str/split-lines (let [f (str (get-in b [:data :source]))] (if (str/blank? f) " " f))))
@@ -122,11 +122,25 @@
 (defn code-params [b]
   (when-let [f (:params (box-def b))] (f (comp/box-info b))))
 
-(defn code-geom
-  "Parts of a code box: its code row, the status of its compilation, its parameters. The code itself is
-   written in the editor (a double-click on the row), not in the patch (issue #8)."
+(defn shows-code?
+  "A box that shows its code in the patch: fn, whose one expression is what it does (as a number box shows its
+   number). The others show the comment their code starts with, if any (#650)."
+  [b] (= "fn" (:language (box-def b))))
+
+(defn code-note
+  "The comment the code of a box starts with (its first line, if it is a comment: ; or //), as what the box says it
+   does; nil if it starts with code. A faust~'s layout comment (//@) is not one."
   [b]
-  (let [ch code-row
+  (let [l (first (remove str/blank? (code-lines b)))]
+    (when-let [[_ t] (when l (re-find #"^\s*(?:;+|//(?!@))\s*(.*)$" l))]
+      (not-empty (str/trim t)))))
+
+(defn code-geom
+  "Parts of a code box: its row (the comment its code starts with, or fn's code), the status of its compilation,
+   its parameters. The code itself is written in the code window ({ } in its header, or ⌘↓), not in the patch
+   (issue #8, #650)."
+  [b]
+  (let [ch (if (or (shows-code? b) (code-note b)) code-row 0)
         y-st (+ hdr ch 13)
         ;; a box that shows its value (fn) has a row for it, under its status: the overlay writes it there
         y-val (when (:shows-value (box-def b)) (+ y-st 15))
@@ -509,23 +523,24 @@
         r (cbox/compiled (:language d) source)
         inf (:info r)
         [st cls] (case (:status r)
-                   :empty ["empty · double-click to write" "st-wait"]
+                   :empty ["empty · { } to write" "st-wait"]
                    :compiling ["compiling…" "st-wait"]
                    :ok [(str "✓ " (or (:summary inf) "ready")) "st-ok"]
                    :error [(str "✗ " (first (str/split-lines (str (:error r))))) "st-err"]
                    ["" "st-wait"])]
-    (str "<svg x=\"2\" y=\"" hdr "\" width=\"" (- w 4) "\" height=\"" ch "\" overflow=\"hidden\">"
-         "<rect class=\"code-area" (when open? " open") "\" data-box=\"" idn "\" x=\"0\" y=\"0\" width=\"" (- w 4) "\" height=\"" ch "\">"
-         "<title>Double-click to edit the code</title></rect>"
-         "<text class=\"code\" xml:space=\"preserve\" x=\"6\" y=\"15\">"
-         (esc (cond (str/blank? source) "{ } double-click to write"
-                    (> (count gist) 30) (str (subs gist 0 30) "…")
-                    :else gist))
-         "</text>"
-         (when (pos? n)
-           (str "<text class=\"code lines\" x=\"" (- w 10) "\" y=\"15\" text-anchor=\"end\">"
-                (if open? "✎ open" (str n (if (= 1 n) " line" " lines"))) "</text>"))
-         "</svg>"
+    (str (when (pos? ch)
+           (let [note (code-note b)
+                 shown (if (shows-code? b) (if (str/blank? source) "{ } to write" gist) note)]
+             (str "<svg x=\"2\" y=\"" hdr "\" width=\"" (- w 4) "\" height=\"" ch "\" overflow=\"hidden\">"
+                  "<rect class=\"code-area" (when-not (shows-code? b) " note") (when open? " open") "\" data-box=\"" idn "\" x=\"0\" y=\"0\" width=\"" (- w 4) "\" height=\"" ch "\">"
+                  "<title>{ } in its header (or ⌘↓) opens its code</title></rect>"
+                  "<text class=\"code" (when-not (shows-code? b) " note") "\" xml:space=\"preserve\" x=\"6\" y=\"15\">"
+                  (esc (if (> (count shown) 34) (str (subs shown 0 34) "…") shown))
+                  "</text>"
+                  (when (and (shows-code? b) (pos? n))
+                    (str "<text class=\"code lines\" x=\"" (- w 10) "\" y=\"15\" text-anchor=\"end\">"
+                         (if open? "✎ open" (str n (if (= 1 n) " line" " lines"))) "</text>"))
+                  "</svg>")))
          "<text class=\"lbl " cls "\" x=\"8\" y=\"" y-st "\">" (esc (if (> (count st) 52) (str (subs st 0 52) "…") st))
          (when (= :error (:status r)) (str "<title>" (esc (:error r)) "</title>")) "</text>"
          (apply str (map-indexed
@@ -759,8 +774,9 @@
               [[:discard "✕" (str "Discard the ghost, writing nothing: (discard! " id ")")]
                [:keep "✓ keep" (str "Ghost: " (:why g) ". Keep it, as one event of the history: (keep! " id ")") true]]
               [])
-      (and (comp/source-of b) (not= :code (display-of b)))
-      (conj [:code "{ }" (str "Its data as text, in the code window: (source " id ")")])
+      ;; its code or its data as text (#650: a code box too, whose code no longer shows in the patch)
+      (comp/source-of b)
+      (conj [:code "{ }" (str (if (= :code (display-of b)) "Its code" "Its data as text") ", in the code window (⌘↓ too): (source " id ")") (= id (code-win-box))])
       nv (conj [:view (str "⇄ " (name nv)) (str "Show it as " (name nv) ": (view " id " " nv ")")])
       ;; a camera on a tree: what it shows fixed as a tree box of its own (#650, a grove @'s output)
       (and (#{"score" "roll"} (box-class (:text b))) (live-tree id))
@@ -794,7 +810,7 @@
          "<text class=\"lbl\" x=\"8\" y=\"14\">" (esc (:text b)) "</text>"
          "<text class=\"lbl info\" x=\"" (- x1 (if (seq chips) 2 4)) "\" y=\"14\" text-anchor=\"end\">"
          (esc (cond
-                (= :code (display-of b)) (str (:language (box-def b)) " · ✎")
+                (= :code (display-of b)) (str (:language (box-def b)))
                 tree-box? (if-let [t (mtb/tree-of (:data b))] (mt/summary t) "empty")
                 ;; a score holds no music: the tree it shows, or nothing yet
                 (#{"score" "roll"} (box-class (:text b))) (if-let [t (live-tree id)] (str "tree · " (mt/summary t)) "no tree yet: send it one")

@@ -23,7 +23,7 @@ export const EXAMPLES = [
 // its own code, and the lab is compiled as one program (kairotic/lab.mjs)
 export const LABS = [
   { key: "voice-filter-echo", title: "lab~ @dub: voice → filter → echo", name: "dub",
-    note: "Three faust~ boxes in a chain. Each draws its controls; the keys play the voice's freq and gate. ↘ on a box (or ⌘↓) goes inside it.",
+    note: "Three faust~ boxes in a chain. Each draws its controls; the keys play the voice's freq and gate. { } on a box (or ⌘↓) goes inside it.",
     lab: {
       boxes: [
         { name: "voice", x: 30, y: 24, code: I + 'freq = hslider("freq", 220, 40, 2000, 0.01);\ngate = button("gate");\nwave = hslider("wave", 0.3, 0, 1, 0.01);\nprocess = (os.sawtooth(freq) * (1 - wave) + os.square(freq) * wave) * en.adsr(0.01, 0.2, 0.6, 0.3, gate) * 0.3;\n' },

@@ -4,10 +4,11 @@
 // check(label, ok, detail) records one result.
 import { cljs } from "./gestures.mjs";
 
-const rowCentre = async (page, id) => {
-  await page.waitForFunction((id) => document.querySelector('#scene .code-area[data-box="' + id + '"]'), id, { timeout: 10000 });
+const chipCentre = async (page, id) => {
+  // { } in its header opens its code (#650)
+  await page.waitForFunction((id) => document.querySelector('#scene .hchip[data-chip="code"][data-box="' + id + '"]'), id, { timeout: 10000 });
   return page.evaluate((id) => {
-    const el = document.querySelector('#scene .code-area[data-box="' + id + '"]');
+    const el = document.querySelector('#scene .hchip[data-chip="code"][data-box="' + id + '"]');
     el.scrollIntoView({ block: "center", inline: "center" });
     const r = el.getBoundingClientRect();
     return [r.x + r.width / 2, r.y + r.height / 2];
@@ -23,15 +24,23 @@ export async function editor(page, check) {
   // compact in the patch: one code row, not the whole code
   const h = await cljs(page, `(second (box-dims ${s} (get-in (current) [:boxes ${s}])))`);
   check("a code box is compact in the patch", Number(h) < 90, h);
-  const rowText = await page.evaluate((id) => document.querySelector('#scene .box[data-box="' + id + '"] text.code')?.textContent, sid);
-  check("its row shows the first line of its code", rowText === "(fn [{:keys [value]}]", rowText);
+  const rowOf = (id) => page.evaluate((id) => document.querySelector('#scene .box[data-box="' + id + '"] text.code')?.textContent ?? null, id);
+  check("its code does not show in the patch: a script that starts with code shows no row of it (#650)", (await rowOf(sid)) === null, await rowOf(sid));
+  await cljs(page, `(code ${s} ";; echoes what comes in\n(fn [{:keys [value]}]\n  {:out [[0 value]]})")`);
+  await page.waitForFunction((id) => document.querySelector('#scene .box[data-box="' + id + '"] text.code.note'), sid, { timeout: 5000 }).catch(() => {});
+  check("... one that starts with a comment shows that comment, as what it says it does", (await rowOf(sid)) === "echoes what comes in", await rowOf(sid));
+  const fnb = (await cljs(page, '(box "fn" 1400 900)')).trim();
+  await cljs(page, `(code ${fnb} "#(* 2 %)")`);
+  await page.waitForFunction((id) => document.querySelector('#scene .box[data-box="' + id + '"] text.code'), fnb.slice(1), { timeout: 5000 }).catch(() => {});
+  check("... and fn still shows its one expression: it is what the box does", (await rowOf(fnb.slice(1))) === "#(* 2 %)", await rowOf(fnb.slice(1)));
+  await cljs(page, `(delete ${fnb})`);
+  await cljs(page, `(code ${s} "(fn [{:keys [value]}]\n  {:out [[0 value]]})")`);
 
   // a double-click on the row opens the editor window, with CodeMirror
-  const [x, y] = await rowCentre(page, sid);
-  await page.mouse.click(x, y);
+  const [x, y] = await chipCentre(page, sid);
   await page.mouse.click(x, y);
   const open = await page.waitForSelector("#code-win", { timeout: 5000 }).then(() => true).catch(() => false);
-  check("a double-click on the code row opens the editor window", open);
+  check("{ } in its header opens the editor window", open);
   if (!open) return;
   const cm = await page.waitForSelector("#code-win .cm-editor", { timeout: 15000 }).then(() => true).catch(() => false);
   check("the editor is CodeMirror (the bundle loads)", cm);
@@ -62,9 +71,25 @@ export async function editor(page, check) {
     check("Discard closes the window", !(await page.evaluate(() => !!document.getElementById("code-win"))));
     check("... without applying the edit", (await cljs(page, `(str/includes? (source ${s}) "inc1")`)) === "false");
   }
+  // ⌘/Ctrl+↓ with the box selected opens it as { } does; ⌘/Ctrl+↑ closes it
+  await cljs(page, `(swap! ui assoc :sel [:box ${s}])`);
+  await page.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
+  await page.keyboard.press("Control+ArrowDown");
+  check("⌘/Ctrl+↓ with the box selected opens its code", await page.waitForSelector("#code-win", { timeout: 5000 }).then(() => true).catch(() => false));
+  await page.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
+  await page.keyboard.press("Control+ArrowUp");
+  check("... and ⌘/Ctrl+↑ closes it", await page.waitForFunction(() => !document.getElementById("code-win"), null, { timeout: 5000 }).then(() => true).catch(() => false));
+  // a double-click on the box no longer opens its code: it changes its class, as on any box
+  await cljs(page, `(code ${s} ";; echoes what comes in\n(fn [{:keys [value]}]\n  {:out [[0 value]]})")`);
+  await page.waitForFunction((id) => document.querySelector('#scene .box[data-box="' + id + '"] text.code.note'), sid, { timeout: 5000 }).catch(() => {});
+  const note = await page.evaluate((id) => { const el = document.querySelector('#scene .code-area[data-box="' + id + '"]'); el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect(); return [r.x + 30, r.y + r.height / 2]; }, sid);
+  await page.mouse.click(note[0], note[1]); await page.mouse.click(note[0], note[1]);
+  await page.waitForTimeout(400);
+  check("a double-click on its comment opens the field to change its class, not its code",
+    await page.evaluate(() => !document.getElementById("code-win") && !!document.getElementById("box-edit")));
+  await page.keyboard.press("Escape");
   // the window moves with its bar
-  await page.mouse.click(...(await rowCentre(page, sid)));
-  await page.mouse.click(...(await rowCentre(page, sid)));
+  await page.mouse.click(...(await chipCentre(page, sid)));
   await page.waitForSelector("#code-win", { timeout: 5000 });
   const before = await page.evaluate(() => { const r = document.getElementById("code-win").getBoundingClientRect(); return [r.x, r.y]; });
   const bar = await page.evaluate(() => { const r = document.querySelector("#code-win .cw-title").getBoundingClientRect(); return [r.x + 20, r.y + r.height / 2]; });

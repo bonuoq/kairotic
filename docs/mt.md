@@ -194,7 +194,7 @@ tuplet) and `:grace true` is a grace note before the next one (it takes no time)
 A `tree` box is the one box for music in time (discussion [#92](https://github.com/bonuoq/kairotic/discussions/92)):
 its data is the tree, shown as its **continuum** (each voice on the staves of its lens), where it is edited
 (discussion [#650](https://github.com/bonuoq/kairotic/discussions/650)). Its text is not a view: **{ }** in its
-header (or a double-click on its right half) opens it in the code window, where Ctrl+Enter applies it as edits of
+header (or ⌘/Ctrl+↓ with it selected) opens it in the code window, where Ctrl+Enter applies it as edits of
 the nodes that changed. A **score** or a **roll** box wired from it is a camera: it engraves the tree, or draws it
 as a piano roll (its notes as strokes of frequency over time, as a canvas hz draws them), and changes nothing. Works
 that showed a tree box as a score or a roll open it as its continuum.

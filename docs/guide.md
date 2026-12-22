@@ -89,7 +89,9 @@ links you share carry it. See [Kairotic Pages](pages.md).
   slider within its min and max); Esc closes the field and leaves the value as it was. What is not a
   number is refused and the field stays open.
 - **Edit a box's text**: double-click it. Code boxes (`faust~`, `script`, `component`, `tree`):
-  in the patch they show one row of their code; double-click it to open the **code editor**, a window
+  in the patch they show only the comment their code starts with (`;; …`, `// …`; fn shows its expression),
+  and a double-click changes their class as on any box. **{ }** in the header, or ⌘/Ctrl+↓ with the box
+  selected, opens the **code editor** (⌘/Ctrl+↑ closes it), a window
   you can move by its bar and resize by its corner, with line numbers, automatic indentation, matching
   brackets, structural editing for Clojure (Ctrl+→ / Ctrl+← move over forms, Alt+↑ widens the
   selection), search (Ctrl/⌘+F) and completion. Ctrl/⌘+Enter applies the code and keeps the window

@@ -92,7 +92,9 @@ los enlaces que compartes lo llevan. Ver [Kairotic Pages](pages.es.md).
   texto, dentro de su rango; un deslizador, entre su mínimo y su máximo); Esc cierra el campo y deja el
   valor como estaba. Lo que no es un número se rechaza y el campo sigue abierto.
 - **Editar el texto** de una caja: doble clic. Cajas de código (`faust~`, `script`, `component`, `tree`):
-  en el patch muestran una fila de su código; con doble clic se abre el **editor de código**, una ventana
+  en el patch solo muestran el comentario con que empieza su código (`;; …`, `// …`; fn muestra su
+  expresión), y un doble clic cambia su clase como en toda caja. **{ }** en la cabecera, o ⌘/Ctrl+↓ con la
+  caja seleccionada, abre el **editor de código** (⌘/Ctrl+↑ lo cierra), una ventana
   que se mueve por su barra y cambia de tamaño por su esquina, con números de línea, sangría automática,
   paréntesis emparejados, edición estructural para Clojure (Ctrl+→ / Ctrl+← saltan entre formas, Alt+↑
   amplía la selección), búsqueda (Ctrl/⌘+F) y autocompletado. Ctrl/⌘+Intro aplica el código y deja la

@@ -12,10 +12,11 @@ const until = async (page, src, ok, ms = 8000) => {
   while (Date.now() - t0 < ms) { got = await cljs(page, src); if (ok(got)) return got; await page.waitForTimeout(100); }
   return got;
 };
-const rowCentre = async (page, id) => {
-  await page.waitForFunction((id) => document.querySelector('#scene .code-area[data-box="' + id + '"]'), id, { timeout: 10000 });
+const chipCentre = async (page, id) => {
+  // { } in its header opens its code (#650)
+  await page.waitForFunction((id) => document.querySelector('#scene .hchip[data-chip="code"][data-box="' + id + '"]'), id, { timeout: 10000 });
   return page.evaluate((id) => {
-    const el = document.querySelector('#scene .code-area[data-box="' + id + '"]');
+    const el = document.querySelector('#scene .hchip[data-chip="code"][data-box="' + id + '"]');
     el.scrollIntoView({ block: "center", inline: "center" });
     const r = el.getBoundingClientRect();
     return [r.x + r.width / 2, r.y + r.height / 2];
@@ -47,12 +48,11 @@ export async function faustview(page, check) {
   const params = () => page.evaluate((id) => [...document.querySelectorAll('#scene .param[data-box="' + id + '"]')].map((p) => p.dataset.param), fid);
   check("its parameters are in the box in the patch", JSON.stringify(await params()) === '["cutoff"]', JSON.stringify(await params()));
 
-  // a double-click on its code row: the code window, split, with the patch on the left
-  const [x, y] = await rowCentre(page, fid);
-  await page.mouse.click(x, y);
+  // { } in its header: the code window, split, with the patch on the left
+  const [x, y] = await chipCentre(page, fid);
   await page.mouse.click(x, y);
   const open = await page.waitForSelector("#code-win .cw-body.split .cw-patch", { timeout: 5000 }).then(() => true).catch(() => false);
-  check("a double-click opens the code with its patch beside it", open);
+  check("{ } opens the code with its patch beside it", open);
   if (!open) { await cljs(page, `(delete ${f})`); return; }
   const drawn = await page.waitForFunction(() => document.querySelectorAll("#code-win .cw-patch .b").length >= 5, null, { timeout: 30000 }).then(() => true).catch(() => false);
   const t0 = await boxTexts(page);

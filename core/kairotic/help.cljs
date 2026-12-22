@@ -200,7 +200,7 @@
                ["[:axis :x lo hi] · [:axis :y lo hi :log] · [:grid-y step]" "axes and grid by message"]
                ["[:batch [[:clear] [:stroke pts] …]]" "several edits, one event of the history"]
                ["[:read 0.5] · [:read :y 0.2] · [:strokes] · [:get :t1] · [:count] · [:range] · [:data]" "questions: the answer comes out on the left"]
-               ["{ } in the header (or a double-click on its right) · (source :bN)" "the buffer as EDN text, in the code window: edit it and apply (Ctrl+Enter); what changed is one event"]]
+               ["{ } in the header (or ⌘/Ctrl+↓) · (source :bN)" "the buffer as EDN text, in the code window: edit it and apply (Ctrl+Enter); what changed is one event"]]
     :example (lines "(box :b1 \"canvas\" 40 60)" "(box :b2 \"loadbang\" 40 15)" "(box :b3 \"ramp 0 1 4 loop\" 140 15)"
                     "(box :b4 \"reader\" 40 290)" "(box :b5 \"print\" 40 340)"
                     "(connect :b2 0 :b3 0)" "(connect :b3 0 :b4 0)" "(connect :b1 1 :b4 1)" "(connect :b4 0 :b5 0)"
@@ -242,7 +242,7 @@
                ["(enharmonic! :bN t midi)" "another name for the note at t (c#4 → db4), kept in the buffer"]
                ["(keep! :bN)" "writes the tree it shows into its buffer, with its recipe beside it (the tree and the boxes that made it)"]
                ["(recipe :bN) · (remake! :bN)" "the recipe of a kept buffer · the tree written back, without the changes made since"]
-               ["{ } in the header (or a double-click on its right) · (source :bN)" "the buffer as EDN text, in the code window: edit it and apply (Ctrl+Enter); what changed is one event"]]
+               ["{ } in the header (or ⌘/Ctrl+↓) · (source :bN)" "the buffer as EDN text, in the code window: edit it and apply (Ctrl+Enter); what changed is one event"]]
     :example (lines "(box :b1 \"canvas hz\" 40 60)" "(box :b2 \"phasor~ 0.25\" 40 15)" "(box :b3 \"reader~ norm 1 gate\" 40 290)"
                     "(box :b4 \"osc~\" 40 340)" "(box :b5 \"gain~\" 40 390)" "(box :b6 \"dac~\" 40 440)"
                     "(connect :b2 0 :b3 0)" "(connect :b1 1 :b3 1)" "(connect :b3 0 :b4 0)" "(connect :b3 1 :b5 1)"
@@ -429,7 +429,7 @@
    "faust~"
    {:inlets ["audio inputs of process (if any); the left one also takes parameters: [:freq 440]"]
     :outlets ["audio outputs of process"]
-    :messages [["(code :bN \"process = …;\")" "writes its source"] ["double-click" "edit the code, beside its patch of Faust's own elements (Patch in the bar hides it); Ctrl+Enter applies"]
+    :messages [["(code :bN \"process = …;\")" "writes its source"] ["{ } in the header, or ⌘/Ctrl+↓" "edit the code, beside its patch of Faust's own elements (Patch in the bar hides it); Ctrl+Enter applies. In the patch the box shows only the comment its code starts with, and its controls"]
                ["Recipe (in the window's bar)" "the values of its sliders that sound closest to a sample box or a sound file, written in the code; Ctrl+Enter applies them"]
                ["declare options \"[nvoices:8]\"" "polyphonic: Hz on the left, voice ids on the right (a second inlet), as synth~; each id a voice"]
                ["[:gain 0.6] · :stop" "polyphonic: the velocity of the next notes · releases every voice"]
@@ -526,7 +526,7 @@
    "tree"
    {:inlets ["a bang: sends the tree again · [:edit …]: changes it · a tree: a ghost of it, sent on and heard, written when kept (✓ keep in its header, (keep! :bN))"]
     :outlets ["the tree, expanded (melody strings become notes, [:use …] the fragments it names), whenever it changes; wired to the right inlet of a reader~, its notes as a buffer (strokes of frequency over time)"]
-    :messages [["{ } in the header (or a double-click on its right) · (source :bN)" "its text, in the code window (Ctrl+Enter applies): only the nodes that changed go into the history"]
+    :messages [["{ } in the header (or ⌘/Ctrl+↓) · (source :bN)" "its text, in the code window (Ctrl+Enter applies): only the nodes that changed go into the history"]
                ["(tree! :bN [:voice …])" "writes a tree into it, as edits of the nodes that change"]
                ["(tree-edit! :bN [:attrs [0 1 2] {…}])" "edits nodes by their path: [:set p x] [:attrs p {…}] [:insert p x] [:remove p]"]
                ["(node-at :bN [0 1])" "the node at a path"]
@@ -808,7 +808,7 @@
                     "(box :b5 \"synth~\" 40 240)" "(box :b6 \"dac~\" 40 290)"
                     "(connect :b2 0 :b4 0)" "(connect :b3 0 :b4 0)" "(connect :b1 0 :b4 1)"
                     "(connect :b4 0 :b5 0)" "(connect :b4 1 :b5 1)" "(connect :b5 0 :b6 0)" "(connect :b5 0 :b6 1)")
-    :try "Press ▶ and start: four notes in a new order every pass. Change :dur in the pbind (double-click it) and apply: the player goes on with it from the same beat. Change the seed (pbind 8 loop): other orders, but the same for everyone in a room."
+    :try "Press ▶ and start: four notes in a new order every pass. Change :dur in the pbind (its { }) and apply: the player goes on with it from the same beat. Change the seed (pbind 8 loop): other orders, but the same for everyone in a room."
     :steps [{:title "One value per bar"
              :note "#pat/hold follows time: the root changes every 4 beats whatever the rhythm, as Overtone's ^{:dur 4} does."
              :example (lines "(code :b1 \"{:degree #pat/shuffle [0 2 4 7]\\n :dur    [0.5 0.5 1]\\n :root   #pat/hold [4 [:c :f :g :c]]}\")")
@@ -838,7 +838,7 @@
                     "(box :b5 \"synth~\" 40 240)" "(box :b6 \"dac~\" 40 290)"
                     "(connect :b2 0 :b4 0)" "(connect :b3 0 :b4 0)" "(connect :b1 0 :b4 1)"
                     "(connect :b4 0 :b5 0)" "(connect :b4 1 :b5 1)" "(connect :b5 0 :b6 0)" "(connect :b5 0 :b6 1)")
-    :try "Press ▶ and start. Edit the code (double-click the box) and apply: the player follows the new pattern from the beat it is on."
+    :try "Press ▶ and start. Edit the code ({ } in its header) and apply: the player follows the new pattern from the beat it is on."
     :see ["pbind" "player" "script"]}
 
    "player"

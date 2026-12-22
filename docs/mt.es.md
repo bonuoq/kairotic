@@ -198,7 +198,7 @@ adorno antes de la siguiente (no ocupa tiempo).
 Una caja `tree` es la caja única para la música en el tiempo (discusión [#92](https://github.com/bonuoq/kairotic/discussions/92)):
 su dato es el árbol, mostrado como su **continuum** (cada voz en los pentagramas de su lente), donde se edita
 (discusión [#650](https://github.com/bonuoq/kairotic/discussions/650)). Su texto no es una vista: **{ }** en su
-cabecera (o un doble clic en su mitad derecha) lo abre en la ventana de código, donde Ctrl+Intro lo aplica como
+cabecera (o ⌘/Ctrl+↓ con él seleccionado) lo abre en la ventana de código, donde Ctrl+Intro lo aplica como
 ediciones de los nodos que cambiaron. Una caja **score** o **roll** conectada desde ella es una cámara: graba el
 árbol, o lo dibuja como piano roll (sus notas como trazos de frecuencia en el tiempo, como los dibuja un canvas hz), y
 no cambia nada. Las obras que mostraban una caja tree como partitura o como roll la abren como su continuum.
