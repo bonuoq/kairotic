@@ -67,6 +67,30 @@
   [bass]
   (when (== (nth bass 1) :sol) (if (== (nth bass 0) :sol) 0 1)))
 
+(defn figured-bass
+  "A cadence's three chords as a continuo player names them over its three bass notes, [ante penult final]:
+   [\"ii6/5\" \"V7\" \"I\"]. The V says its figure (V7, V4–3, V6/4–5/3; held two quarters, V4 then 5/3); a half cadence's penultimate chord, which
+   the cadence leaves open, is read as the plainest chord of the key over that bass, in root position or its first
+   inversion, the primary chords first (IV over fa, I6 over mi, ii over re)."
+  [c]
+  (let [m (:mode (:key c)) [_ p f] (:bass c)
+        ty (first (filter #(== (:id %) (:type c)) types))
+        plain ["I" "i" "IV" "iv" "V" "ii" "vi" "VI" "V/V" "iii" "III" "vii" "VII"]
+        over (fn [b] (let [score (fn [ch] (let [k (.indexOf plain ch) iv (t/interval (get t/roots ch) b)]
+                                            (cond (neg? k) nil (== iv 0) k (contains? #{3 4} iv) (+ k 0.5) :else nil)))
+                           pick (first (sort-by score (filter score (t/chords-over m b))))]
+                       (if pick (t/figured m pick false b) (name b))))
+        long? (== (v-at (:bass c)) 0)
+        penult (case (:type c)
+                 (:authentic :deceptive)
+                 (case (:figure c) :seven "V7" :sus43 (if long? "5/3" "V4–3") :sixfour (if long? "5/3" "V6/4–5/3") "V")
+                 :authentic-6 (t/figured m :V (== p :re) p)
+                 :plagal (t/figured m (if (and (== m "minor") (== p :fa)) :iv :IV) false p)
+                 :phrygian (t/figured m :iv false p)
+                 (over p))]
+    [(cond (and long? (== (:figure c) :sus43)) "V4" (and long? (== (:figure c) :sixfour)) "V6/4" :else (:figured (:ante c)))
+     penult (t/figured m (final-chord ty m) false f)]))
+
 (defn figure-allowed? [ty fig ante]
   (and (some #(== % fig) (:figures ty)) (or (not= fig :sixfour) (== ante :sol))))
 
@@ -352,7 +376,7 @@
     :context (fn [ctx c]
                (when-let [at (v-at (:bass c))]
                  {:row (str (:mode (:key c)) "|" (name (:type c)) "|" (if (== at 0) "long" "short")) :outcome (name (:figure c)) :k 4
-                  :why #(str "the V " (get figures (:figure c)))}))}
+                  :why #(get figures (:figure c))}))}
 
    {:id :cadence/beat
     :doc "The type of cadence by whether its last chord arrives on a strong beat."

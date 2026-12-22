@@ -64,7 +64,15 @@ node studies/89-elaboration/tests/kernel.mjs             # las pruebas del motor
 
 ## La página
 
-La soprano del coral en un continuum, la cadencia de cada frase debajo en fantasma (las fijadas, sólidas), una ficha por
+**Primero, una frase.** Arriba, una frase cada vez (◀ ▶, o una ficha de abajo): su soprano sobre las tres notas del
+bajo de la cadencia de Bach y de la del motor, cada una cifrada como la lee un continuista (`ii6/5 – V7 – I`,
+`I6 – IV – V`, de `cadences/figured-bass`), con su tonalidad, su tipo y su fórmula, y el puesto de la de Bach en la
+lista (o qué regla dura la rechazó, o que ninguna candidata la suena). Debajo, regla por regla, lo que cuesta cada
+una, con su porqué: una regla que cuesta más a la de Bach empuja hacia la del motor, y una que cuesta más a la del
+motor empuja hacia la de Bach, primero los empujes mayores. Pasa por encima de una alternativa para ponerla en el
+lugar del motor; haz clic en una regla para ver su código; escucha cualquiera de las dos sobre la soprano.
+
+**El coral entero**, debajo: la soprano del coral en un continuum, la cadencia de cada frase debajo en fantasma (las fijadas, sólidas), una ficha por
 frase con el puesto de la cadencia de Bach en la lista. Pasa por encima de una alternativa: se dibuja en su sitio y se
 iluminan en el código las reglas que la juzgaron. Haz clic: queda fijada. Mantén ⌥: las tres siguientes, debajo.
 Arrastra un peso o desmarca una regla: la lista se rehace mientras arrastras. Clic en el nombre de una regla: se marcan

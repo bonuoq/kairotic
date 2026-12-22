@@ -60,7 +60,15 @@ node studies/89-elaboration/tests/kernel.mjs             # the engine's tests, i
 
 ## The page
 
-The chorale's soprano in a continuum, each phrase's cadence under it as a ghost (pinned ones solid), a chip a phrase
+**One phrase first.** At the top, one phrase at a time (◀ ▶, or a chip below): its soprano over the three bass notes
+of Bach's cadence and of the engine's, each figured as a continuo player reads it (`ii6/5 – V7 – I`, `I6 – IV – V`,
+from `cadences/figured-bass`), with its key, type and formula, and where Bach's stands in the ranking (or which hard
+rule refused it, or that no candidate sounds it). Under them, rule by rule, what each costs the two, with its why: a
+rule that costs Bach's more pulls towards the engine's, one that costs the engine's more pulls towards Bach's, the
+largest pulls first. Hover an alternative to put it in the engine's place; click a rule to see its code; play either
+over the soprano.
+
+**The whole chorale**, below: the chorale's soprano in a continuum, each phrase's cadence under it as a ghost (pinned ones solid), a chip a phrase
 with where Bach's own cadence is in the ranking. Hover an alternative: it is drawn in place and the rules that judged
 it are lit in the code panel. Click it: pinned. Hold ⌥: the next three, under it. Drag a weight, untick a rule: the
 ranking is redone while you drag. Click a rule's name: the phrases it spoke on are marked, and its code. Notes are kept
