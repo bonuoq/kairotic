@@ -18,7 +18,7 @@ espectral serían otros pasos y otras reglas sobre él (la #731 trae la tabla).
 
 ## Paso 1: las cadencias (`engine/cadences.cljc`)
 
-En cada calderón, la cadencia entera es una sola decisión: la tonalidad (la del coral o una de sus cinco vecinas), el
+En cada calderón, la cadencia entera es una sola decisión: la tonalidad (la del coral, una de sus cinco vecinas o, por intercambio modal, el otro modo de su tónica o de su dominante), el
 tipo (auténtica, por grado conjunto, plagal, semicadencia, frigia, rota), las tres últimas negras del bajo, lo que lleva
 el V (nada, una 7ª, un 4–3, un 6/4), el acorde sobre el bajo antes de las dos de la cadencia (ii6/5, IV, I6…, con su 7ª
 o sin ella) y, cuando la soprano repite su última nota, en qué negra llega el último acorde. Cada cadencia es un caso de

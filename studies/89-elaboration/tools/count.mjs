@@ -6,7 +6,7 @@
 // engine/cadence_tables.cljc (MPL-2.0, counted from the corpus: its provenance in its header and in THIRD_PARTY.md);
 // compile again afterwards.
 //   node studies/89-elaboration/tools/count.mjs && node studies/89-elaboration/tools/compile.mjs
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { chorales, heldOut } from "./corpus.mjs";
 import * as C from "../kairotic/cadences.mjs";
 import * as core from "../kairotic/core.mjs";
@@ -26,6 +26,8 @@ export function readings(ch, style = { weights: {}, off: [] }) {
     return his.length ? his : all;
   });
 }
+
+const catalogue = new Map(JSON.parse(readFileSync(new URL("../data/catalogue.json", import.meta.url))).entries.map((e) => [e.id, e]));
 
 const main = import.meta.url === `file://${process.argv[1]}`;
 if (main) {
@@ -47,15 +49,16 @@ if (main) {
       }
     });
   }
-  // the key a phrase closes in is known (the corpus reads it from all four voices of the whole phrase, as the catalogue
-  // does): counted from there, one per phrase, and not from the readings of three bass notes, which where none fits his
+  // the key a phrase closes in is known: the catalogue's (the corpus's reading from all four voices of the whole phrase,
+  // where it does not take a minor key's tierce de Picardie for the V of another, data/catalogue.json): counted from there, one per phrase, and not from the readings of three bass notes, which where none fits his
   // key share the phrase among other keys (that once put the subdominant above the dominant in first phrases)
   const kp = C.counted_rules.find((r) => r.id === "cadence/key-by-position");
   tables[kp.table] = {};
   for (const ch of cal) {
     const problem = C.problem(ch.key, ch.phrases, {});
     ch.phrases.forEach((p, i) => {
-      const key = T.read_key(p.keys[p.keys.length - 1]);
+      const e = catalogue.get(p.id);
+      const key = e && e.key ? T.read_key(`${e.key.replace(/m$/, "")} ${e.mode}`) : T.read_key(p.keys[p.keys.length - 1]);
       core.tally(tables, kp, { given: problem.given, place: p, index: i, chosen: [] }, { key, relation: T.relation(problem.given.key, key) }, 1);
     });
   }

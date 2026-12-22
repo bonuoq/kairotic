@@ -98,7 +98,11 @@ return key_of((squint_core.get(k, "tonic") - 3), "major")};
 var neighbours = function (k) {
 const d_1 = key_of((squint_core.get(k, "tonic") + 1), squint_core.get(k, "mode"));
 const s_2 = key_of((squint_core.get(k, "tonic") - 1), squint_core.get(k, "mode"));
-return [["tonic", k], ["dominant", d_1], ["subdominant", s_2], ["relative", relative(k)], ["relative-dominant", relative(d_1)], ["relative-subdominant", relative(s_2)]];
+const other_3 = (function (x) {
+return key_of(squint_core.get(x, "tonic"), (((squint_core.get(x, "mode") === "minor")) ? ("major") : ("minor")));
+
+});
+return [["tonic", k], ["dominant", d_1], ["subdominant", s_2], ["relative", relative(k)], ["relative-dominant", relative(d_1)], ["relative-subdominant", relative(s_2)], ["parallel", other_3(k)], ["dominant-parallel", other_3(d_1)]];
 
 };
 var relation = function (a, b) {

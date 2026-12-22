@@ -388,7 +388,7 @@
     :context (fn [ctx c]
                (let [home (:key (:given ctx)) p (name (position (:index ctx) (count (:phrases (:given ctx)))))
                      rel (name (or (t/relation home (:key c)) :far))]
-                 {:row (str (:mode home) "|" p) :outcome rel :k 7
+                 {:row (str (:mode home) "|" p) :outcome rel :k 9
                   :why #(str rel " key in the " p " phrase")}))}
 
    {:id :cadence/type-by-soprano
