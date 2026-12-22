@@ -20,11 +20,28 @@ rules on it (#731 has the table).
 
 At each fermata the whole cadence is one decision: the key (the chorale's or one of its five neighbours), the type
 (authentic, by step, plagal, half, Phrygian, deceptive), the bass's last three quarters, what the V carries (plain, a
-7th, a 4–3, a 6/4) and, where the soprano strikes its last note again, on which quarter the last chord arrives. Hard
-rules: the soprano's last two notes in their chords; no 5ths or 8ves into the close; the last phrase on the tonic
-(not in a church mode). Soft rules, counted in Bach (`engine/cadence_tables.cljc`): the key by the phrase's place, the
-type under the soprano's last two notes, the bass's approach, the V's figure, the beat, the key after the previous
-close, the soprano's leading tone, the held last chord; and the soprano's note before the cadence off the chord.
+7th, a 4–3, a 6/4), the chord over the bass before the cadence's two (ii6/5, IV, I6…, with or without its 7th) and,
+where the soprano strikes its last note again, on which quarter the last chord arrives. Each cadence is an instance of
+a named formula (IJzerman, ch. 3 and 6: simple, compound 6/4 or 4–3, with 6/5 on fa, tenor, by the leading tone,
+plagal, half, Phrygian, deceptive), with what the formula asks of the steps below (the 7th of ii6/5 held in its voice
+from the chord before; over V–vi the leading tone rising, the other voices falling). Hard
+rules: the soprano's last two notes in their chords; a 7th in the soprano prepared and falling by step, unless it is of
+the V's family and its chord goes where it leads, or it is passing (IJzerman, ch. 4, 6 and 7); no 5ths or 8ves into
+the close; the last phrase on the tonic (not in a church mode). Soft rules, counted in Bach
+(`engine/cadence_tables.cljc`): how far the key is from the chorale's, by the phrase's place, and from the previous
+close's; how many of the phrase's soprano notes the key leaves out of its scale; the type under the soprano's last two
+notes; the bass's approach; the chord over it, ordered among those over the same bass; the V's figure; the beat; the soprano's leading tone; the held last chord; and the
+soprano's note before the cadence off the chord. The tables are counted in the key the corpus reads at each phrase's
+end (from all four voices): three bass notes alone fit more than one key in half of Bach's phrases.
+
+## Degrees in movable do (`engine/tonal.cljc`)
+
+Everything a cadence says is said in movable do, the minor read from do (do re me fa sol le te, with la and ti
+raised): the V is sol-ti-re in both modes, and a rule is written once for every key. Under the syllables is the line of
+fifths, as `kairotic.spell` keeps it: a key's tonic is its place there (C 0, G 1, F −1), a syllable a place over the
+tonic (do 0, sol 1, fa −1, ti 5, fi 6, te −2, me −3, le −4), and a key is named as the app names it (`gb`, `c#m`). How
+far two keys are is how far their signatures are, one more between modes. A sounding note is read as the syllable of
+its pitch class from ra to fi, the window the chorales spell in.
 
 ## The engine is Clojure, compiled
 
@@ -49,7 +66,7 @@ it are lit in the code panel. Click it: pinned. Hold ⌥: the next three, under 
 ranking is redone while you drag. Click a rule's name: the phrases it spoke on are marked, and its code. Notes are kept
 with the cadence and the rules that put it first, and copied as EDN.
 
-## Tools and what they found (21 December 2026)
+## Tools and what they found (22 December 2026)
 
 | tool | what |
 |---|---|
@@ -57,14 +74,23 @@ with the cadence and the rules that put it first, and copied as EDN.
 | `tools/coverage.mjs [calibration\|held-out]` | how many of Bach's cadences the catalogue can say, and why not the rest |
 | `tools/measure.mjs [held-out] [--rules]` | where Bach's cadence is in the engine's ranking, each chorale run as the engine runs it |
 
-- **Coverage**: 90.2 % of the 1832 calibration phrases, 91.3 % of the 439 held-out ones. The rest: no formula of the
+- **Coverage**: 89.9 % of the 1832 calibration phrases, 91.3 % of the 439 held-out ones. The rest: no formula of the
   catalogue sounds Bach's notes (5.7 % held out; the commonest: a V held three quarters, a tonic chord held over
-  moving bass), the soprano's penultimate note a dissonance on the beat (2.3 %), a last phrase off the tonic.
-- **Ranking, held out** (73 chorales, 439 phrases, the cheapest run, no draws): Bach's cadence first in 13.0 %, among
-  the first three in 30.3 %, mean rank 31 of 283 left; uniform among those left would put it first in 0.7 %. The
-  first candidate's close alone (its last two bass notes) is his in 44.2 %.
-- **Each counted rule off** (first / first three): the approach of the bass costs most when off (3.4 % / 17.8 %); the
-  figure of the V helps the first three but not the first (14.6 % / 23.7 % off).
+  moving bass), the soprano's penultimate note a dissonance on the beat (1.6 %), a last phrase off the tonic.
+- **Ranking, held out** (73 chorales, 439 phrases, the cheapest run, no draws): Bach's cadence first in 17.3 %, among
+  the first three in 30.1 %, mean rank 31 of 258 left; uniform among those left would put it first in 0.7 %. The
+  first candidate's close alone (its last two bass notes) is his in 52.4 %; its key is the one the corpus reads in
+  60.4 %.
+- **What each change did** (held out, first / first three, the key the corpus's): on 21 December 13.0 % / 30.3 % /
+  51.5 %; the tables counted in the corpus's key and the soprano's notes as a sign of the key 13.9 % / 26.4 % / 62.4 %
+  (his notes in his key, first three: 20.5 % → 23.0 %); the 7ths 15.0 % / 28.5 % (unprepared 7ths or 9ths over the
+  bass 104 → 39; Bach's own 13); movable do, with a VII in minor, 15.3 % / 28.9 %; the key by its distance from the
+  chorale's, chosen on the calibration chorales (17.0 % → 18.1 % first there), 17.3 % / 30.1 % / 60.4 %.
+- **The formulas, with the chord before the V**: the cadence now says that chord too, a finer choice (1104 candidates
+  left a phrase, not 258). Bach's whole cadence, that chord included, first in 14.4 % held out (18.0 % in calibration);
+  whatever that chord, his bass and figure first in 16.6 % (17.3 % before), among the first three 24.6 % (30.1 %): the
+  first three now often differ only by that chord. His ii6/5–V–I is the commonest first choice. A run of a chorale takes
+  about twice as long (0.3 s in Node, 0.6 s in the page, while a weight is dragged).
 
 Not yet: hearing a cadence with its inner voices (`bach-4` over a bass that only the next step writes), and the
 listening deck of #731, fixed before it is heard.

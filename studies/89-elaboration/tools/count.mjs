@@ -12,13 +12,18 @@ import * as C from "../kairotic/cadences.mjs";
 import * as core from "../kairotic/core.mjs";
 import * as T from "../kairotic/tonal.mjs";
 
-/** Bach's reading of each phrase of a chorale: the candidates that sound his notes and pass the hard rules. */
+/** Bach's reading of each phrase of a chorale: the candidates that sound his notes and pass the hard rules, in the key
+ *  the corpus reads at the phrase's end (phrases.json's keys, read from all four voices of the whole phrase: three bass
+ *  notes alone often fit more than one key). Where none of them is in that key, all of them. */
 export function readings(ch, style = { weights: {}, off: [] }) {
   const problem = C.problem(ch.key, ch.phrases, {});
   const home = T.read_key(ch.key);
   return ch.phrases.map((p, i) => {
     const ctx = { given: problem.given, place: p, index: i, chosen: [] };
-    return C.candidates(home, p.soprano).filter((c) => C.matches_QMARK_(c, p.satb) && !core.judge(C.hard_rules, style, ctx, c).refused);
+    const all = C.candidates(home, p.soprano).filter((c) => C.matches_QMARK_(c, p.satb) && !core.judge(C.hard_rules, style, ctx, c).refused);
+    const end = T.read_key(p.keys[p.keys.length - 1]).name;
+    const his = all.filter((c) => c.key.name === end);
+    return his.length ? his : all;
   });
 }
 
