@@ -383,12 +383,13 @@
    it reads before its outcome: a figure is specified by where it is, not only by how often it comes. Each why is
    written when it is asked for (core/why-of): there are tens of thousands of candidates a chorale."
   [{:id :cadence/key-by-position
-    :doc "Which key a phrase closes in, by where it is in the chorale (first, middle, penultimate, last)."
+    :doc "Which key a phrase closes in, by where it is in the chorale (first, middle, penultimate, last): by how it stands to the chorale's key (tonic, dominant, subdominant, relative, …), not by how far, so that the subdominant does not pass for as common as the dominant."
     :table "key-by-position"
     :context (fn [ctx c]
-               (let [home (:key (:given ctx)) p (name (position (:index ctx) (count (:phrases (:given ctx)))))]
-                 {:row (str (:mode home) "|" p) :outcome (str (t/distance home (:key c))) :k 3
-                  :why #(str (name (:relation c)) " key (" (t/distance home (:key c)) " from the chorale's) in the " p " phrase")}))}
+               (let [home (:key (:given ctx)) p (name (position (:index ctx) (count (:phrases (:given ctx)))))
+                     rel (name (or (t/relation home (:key c)) :far))]
+                 {:row (str (:mode home) "|" p) :outcome rel :k 7
+                  :why #(str rel " key in the " p " phrase")}))}
 
    {:id :cadence/type-by-soprano
     :doc "Which cadence goes under the soprano's last two notes, read in the cadence's key."
@@ -415,12 +416,14 @@
                   :why #(str (:figured (:ante c)) " over " (name a) ", before " (name p))}))}
 
    {:id :cadence/figure
-    :doc "What the V carries (plain, a 7th, a 4–3, a 6/4), by type and by whether the V lasts two quarters."
+    :doc "What the V carries (plain, a 7th, a 4–3, a 6/4), by type, by whether the V lasts two quarters, and under which last two soprano notes: a 7th the soprano holds over from the chord before and resolves (do–do–ti in the dominant's key, fa–mi) is as common as Bach makes it there, not as a 7th anywhere."
     :table "figure"
     :context (fn [ctx c]
                (when-let [at (v-at (:bass c))]
-                 {:row (str (:mode (:key c)) "|" (name (:type c)) "|" (if (== at 0) "long" "short")) :outcome (name (:figure c)) :k 4
-                  :why #(get figures (:figure c))}))}
+                 (let [[_ s1 s2] (sop ctx c)]
+                   {:row (str (:mode (:key c)) "|" (name (:type c)) "|" (if (== at 0) "long" "short") "|" (name s1) "," (name s2))
+                    :outcome (name (:figure c)) :k 4
+                    :why #(str (get figures (:figure c)) ", under the soprano's " (name s1) "–" (name s2))})))}
 
    {:id :cadence/beat
     :doc "The type of cadence by whether its last chord arrives on a strong beat."

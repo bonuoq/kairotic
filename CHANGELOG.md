@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Study 89: the key by its relation, the V's figure under the soprano.** `cadence/key-by-position` counted a
+  phrase's key by its distance from the chorale's, so the subdominant passed for as common as the dominant (An
+  Wasserflüssen Babylon's first phrase closed in C, not G); it now counts the relation (tonic, dominant, subdominant,
+  relative…). `cadence/figure` now reads the soprano's last two notes, so a 7th the soprano holds and resolves (do–do–ti,
+  fa–mi in G) costs as little as Bach makes it there. Tables recounted.
 - **Study 89: marks, and a voice for the figures.** The engine's cadence of a phrase can be marked as heard, serves
   (pinned) or doesn't serve, with why; a new hard rule, `cadence/heard`, stops proposing what sounds like a cadence
   marked so: in its phrase, or with ⇧ in every phrase where it sounds alike, saying how many phrases it touches. Cadences that sound alike with the soprano and the bass alone say so, and an optional
