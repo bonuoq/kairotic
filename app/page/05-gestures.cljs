@@ -513,7 +513,7 @@
   (let [{:keys [box voice beat midi last] :as cc} (:ccur @ui)
         t (tree-data box)
         letter (get letter-pcs (str/lower-case k))
-        refused #(fail "That voice is written with nested tuplets, parallel voices or fragments: edit its notes one by one")
+        refused #(fail "That voice is written with parallel voices or fragments, or a note crosses the cell: edit its notes one by one")
         ;; the voice edited and every voice barred alike (whole measures, as many in each), as one event
         edit! (fn [r cc']
                 (gesture! (str "(tree-edit! " box " " (str/join " " (map pr-str (ct/edit-ops t r))) ")"))
@@ -525,7 +525,9 @@
       (= k "Escape") (do (swap! ui assoc :ccur nil) (render-scene (current)))
       ;; a number divides the cell of the grid at the cursor (#650): 2 4 8 in halves…, 3 5 6 7 a tuplet; 1 whole again
       (#{"1" "2" "3" "4" "5" "6" "7" "8" "9"} k)
-      (let [n (js/parseInt k 10) cell (:cell cc) g (or (:grid cc) 1)]
+      (let [n (js/parseInt k 10) g (or (:grid cc) 1) wc (:cell cc)
+            ;; in a tuplet already written, the slot at the cursor is the cell: divided again, a tuplet in it
+            cell (if (and wc (not= n 1) (ct/cell-written? t voice wc)) {:start beat :len g :g0 g} wc)]
         (swap! ui assoc :ccur
                (if (= n 1)
                  (cond-> (assoc cc :cell nil) cell (assoc :grid (:g0 cell) :beat (:start cell)))
@@ -539,7 +541,7 @@
       (let [m (nearest-pc midi letter) id (str "w" (.toString (js/Date.now) 36))
             {:keys [cell]} cc
             ;; in a divided cell not yet written: its slots made (a tuplet when n asks for one) and the note in its slot
-            w (or (when (and cell (nil? (ct/tuplet-at t voice beat)) (< beat (- (+ (:start cell) (:len cell)) 1e-6)))
+            w (or (when (and cell (not (ct/cell-written? t voice cell)) (< beat (- (+ (:start cell) (:len cell)) 1e-6)))
                     (ct/divide-write t voice (:start cell) (:len cell) (:n cell)
                                      (js/Math.round (/ (- beat (:start cell)) (/ (:len cell) (:n cell)))) m id))
                   (ct/write-note t voice beat m id)

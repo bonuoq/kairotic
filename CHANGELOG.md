@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Tuplets in tuplets in the continuum (#650).** With the cursor in a written tuplet, a number divides the slot
+  under it: a tuplet in the tuplet, written when a note goes in (3 in a slot of a triplet, a ninth of a beat each).
+  Notes are written, moved and drawn inside at any depth; the brackets step up, the outer one highest. A voice with
+  nested tuplets is no longer refused.
 - **Tuplets drawn in the continuum, and a cell with notes can be divided (#650).** Each written tuplet has its
   bracket and number over the staff. A cell that holds notes is divided too: each note moves to the slot nearest where
   it began, with its pitch and name, and the new note takes its own slot; a note that crosses the cell's edge still

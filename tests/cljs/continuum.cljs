@@ -165,7 +165,23 @@
               (let [tp (first (mt/kids (first (mt/kids (tr (ct/divide-write t 0 0 1 3 2 64 "w4"))))))] (mapv mt/tag (mt/kids tp)))
               [:note :rest :note])
         (t/eq "a written tuplet: where it is, drawn with its number" [(ct/written-tuplets t3 0) (count (re-seq #"class=\"ct-tuplet\" data-n=\"3\"" (ct/svg t3 400 200)))]
-              [[{:start 1 :len 1 :n 3}] 1])
+              [[{:start 1 :len 1 :n 3 :depth 0}] 1])
+        (let [r6 (fn [x] (/ (js/Math.round (* x 1e6)) 1e6))
+              rm (fn [m] (into {} (map (fn [[k v]] [k (if (number? v) (r6 v) v)]) m)))
+              t9 (tr (ct/divide-write t3 0 1 (/ 1 3) 3 0 60 "w6"))
+              outer (first (filter #(= :tuplet (mt/tag %)) (mt/kids (first (mt/kids t9)))))]
+          (t/eq "a slot of a tuplet divided again: a tuplet in it, the note in its first slot"
+                [(mapv mt/tag (mt/kids outer)) (let [in (first (mt/kids outer))] [(:ratio (mt/attrs in)) (mapv (juxt mt/tag (comp :dur mt/attrs)) (mt/kids in))])]
+                [[:tuplet :note :rest] [[3 2] [[:note 0.25] [:rest 0.25] [:rest 0.25]]]])
+          (t/is "... a valid tree" (empty? (mt/errors t9)))
+          (t/eq "... both tuplets listed, the one in the other deeper" (mapv rm (ct/written-tuplets t9 0))
+                [{:start 1 :len 1 :n 3 :depth 0} {:start 1 :len (r6 (/ 1 3)) :n 3 :depth 1}])
+          (t/eq "... where a beat falls: the innermost" (rm (ct/tuplet-at t9 0 (+ 1 (/ 1 9)))) (rm {:start 1 :len (/ 1 3) :n 3 :slot (/ 1 9)}))
+          (t/is "... a cell already written is known" (and (ct/cell-written? t9 0 {:start 1 :len (/ 1 3) :n 3}) (not (ct/cell-written? t9 0 {:start 1 :len (/ 1 3) :n 5}))))
+          (t/eq "... a note written in its second slot sounds a ninth of a beat later"
+                (let [e (first (filter #(= "w7" (:id %)) (ct/voice-events (tr (ct/write-note t9 0 (+ 1 (/ 1 9)) 67 "w7")) nil 0)))] [(r6 (:beat e)) (r6 (:wbeats e)) (:name e)])
+                [(r6 (+ 1 (/ 1 9))) (r6 (/ 1 9)) "g4"])
+          (t/eq "... drawn with both brackets" (count (re-seq #"class=\"ct-tuplet\"" (ct/svg t9 400 200))) 2))
         (t/is "... a note across the cell's edge refuses it" (nil? (ct/divide-write [:voice [:measure {:meter [4 4]} "c4/2 r/2"]] 0 1 1 3 0 64 "w5"))))
       ;; ⌥ on a note: its other names as ghosts beside it, the one in focus marked (#88)
       (let [t [:voice [:measure {:meter [4 4]} [:note {:pitch "bb4" :dur 4 :id "n1"}]]]

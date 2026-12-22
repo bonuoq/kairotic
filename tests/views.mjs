@@ -372,7 +372,8 @@ export async function views(page, check) {
   // writing new notes (#650): a click on the paper puts a cursor there, a letter writes a note, the others come later
   const cbox = await cljs(page, `(let [b (get-in (current) [:boxes ${cb}]) [x y] (box-pos ${cb} b) [w h] (box-dims ${cb} b)] [x y w h])`);
   const [bx, by, bw, bh] = JSON.parse(cbox.replace(/ /g, ","));
-  const sc = await page.evaluate(() => { const s = document.getElementById("scene"); const m = s.getScreenCTM(); return [m.a, m.e, m.f]; });
+  const screenCTM = () => page.evaluate(() => { const s = document.getElementById("scene"); const m = s.getScreenCTM(); return [m.a, m.e, m.f]; });
+  let sc = await screenCTM();
   // the first staff, a little after the start of its second beat, beside its note (x0 92, x1 w - 14; the first lane is the top half)
   const wx = bx + 92 + (bw - 14 - 92) * 0.25 + 20, wy = by + 20 + (bh - 20) * 0.25;
   // (on a grid of beats, as the key 1 sets it: the grid the zoom shows is checked further down)
@@ -424,6 +425,17 @@ export async function views(page, check) {
     check("... a valid tree, and past the cell the grid it was divided from again",
       (await cljs(page, `(empty? (mt/errors (tree-data ${tq})))`)) === "true" && (await cljs(page, "(:grid (:ccur @ui))")) === "1" && (await cljs(page, "(:cell (:ccur @ui))")) === "nil",
       await cljs(page, "(pr-str (:ccur @ui))"));
+    // in the triplet written, a number divides the slot at the cursor: a tuplet in it, written when a note goes in
+    await cljs(page, `(swap! ui assoc :ccur {:box ${tq} :voice 0 :staff 0 :beat 1 :grid (/ 1 3) :cell {:start 1 :len 1 :n 3 :g0 1} :midi 64})`);
+    await cljs(page, '(cursor-key! "3" false)');
+    const cell9 = await cljs(page, "(let [c (:cell (:ccur @ui))] [(:start c) (js/Math.round (* 9 (:len c))) (:n c)])");
+    await cljs(page, '(cursor-key! "a" false)');
+    const nest = await until(page, `(count (ct/written-tuplets (tree-data ${tq}) 0))`, (g) => Number(g) === 2);
+    const valid = await cljs(page, `(empty? (mt/errors (tree-data ${tq})))`);
+    const drawn = await until(page, `(.-length (.querySelectorAll ($ "scene") (str "g.ct-root[data-box='" (name ${tq}) "'] .ct-tuplet")))`, (g) => Number(g) === 2);
+    check("... 3 in a slot of it: that slot the cell, a triplet in the triplet once a note goes in, a valid tree, both drawn",
+      cell9 === "[1 3 3]" && nest === "2" && valid === "true" && drawn === "2",
+      [cell9, nest, valid, drawn].join(" ") + " " + await cljs(page, `(pr-str (tree-data ${tq}))`));
     await cljs(page, `(swap! ui assoc :ccur nil) (delete ${tq})`);
   }
   // the meter from a bar on: a click on its number, a field, 3/4, Enter
@@ -437,7 +449,10 @@ export async function views(page, check) {
   check("Esc takes the cursor away", (await cljs(page, "(:ccur @ui)")) === "nil");
   // zoom and pan (#650): ⌘/Ctrl+wheel zooms the time around the pointer, a drag of the paper moves it, ⌘0 whole again;
   // yours alone, outside the work
+  // (writing in the tree further down may have scrolled the canvas)
+  sc = await screenCTM();
   const unzoomed = await cljs(page, `(get-in (current) [:boxes ${cb} :data])`);
+  console.log("DBG", await cljs(page, `(pr-str [(get (:ctview @ui) ${cb}) (:ccur @ui) (keys (:boxes (current))) (get-in (current) [:boxes ${cb}])])`), JSON.stringify(sc), wx, wy);
   await page.mouse.move(sc[1] + wx * sc[0], sc[2] + wy * sc[0]);
   await page.keyboard.down("Control"); await page.mouse.wheel(0, -300); await page.keyboard.up("Control");
   const zv = await until(page, `(get (:ctview @ui) ${cb})`, (g) => g.startsWith("["));
