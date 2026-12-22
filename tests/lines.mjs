@@ -271,6 +271,13 @@ export async function lines(page, check) {
   for (const c of ['(box :b5 "bang" 40 60)', '(box :b6 "number" 40 260)', "(connect :b5 0 :b2 0)", "(connect :b3 0 :b6 0)"]) await cljs(page, c);
   await settle();
   check("... and the tree comes out of it", (await send(":b5", ":b6")) === "3", await cljs(page, "(last-shown :b6)"));
+  {
+    // what comes out of it, fixed as a tree box of its own beside it (#650)
+    const bk = (await cljs(page, "(bake! :b2)")).trim();
+    check("(bake! :bN) of a grove @ keeps what comes out of it as a tree box of its own, below it",
+      (await cljs(page, `[(count (mt/notes (tree-data ${bk}))) (> (get-in (current) [:boxes ${bk} :y]) (get-in (current) [:boxes :b2 :y]))]`)) === "[3 true]", bk);
+    await cljs(page, `(delete ${bk})`);
+  }
   check("... checked as it goes out: a valid tree, no ⚠", (await cljs(page, "[(ref-warning (get-in (current) [:boxes :b2]) :b2) (ref-badge (get-in (current) [:boxes :b2]) :b2)]")) === '[nil "↻"]');
   // a reader~ wired from a grove @ reads the tree that came out of it (its notes as a buffer)
   await cljs(page, '(box :b9 "reader~" 240 300)'); await cljs(page, "(connect :b2 0 :b9 1)");
