@@ -328,7 +328,7 @@ Graphic buffer for any numeric data: strokes in a plane with axes of any range, 
 - `[:axis :x lo hi] · [:axis :y lo hi :log] · [:grid-y step]`: axes and grid by message
 - `[:batch [[:clear] [:stroke pts] …]]`: several edits, one event of the history
 - `[:read 0.5] · [:read :y 0.2] · [:strokes] · [:get :t1] · [:count] · [:range] · [:data]`: questions: the answer comes out on the left
-- `{ } in the header (or a double-click on its right) · (source :bN)`: the buffer as EDN text, in the code window: edit it and apply (Ctrl+Enter); what changed is one event
+- `{ } in the header (or ⌘/Ctrl+↓) · (source :bN)`: the buffer as EDN text, in the code window: edit it and apply (Ctrl+Enter); what changed is one event
 
 **Try:** Press ▶: the reader goes along X and prints the height of the stroke. Draw another stroke and listen to the list grow.
 
@@ -414,7 +414,7 @@ A canvas whose axes are time (beats from 0) and frequency (Hz on a log scale): a
 - `(enharmonic! :bN t midi)`: another name for the note at t (c#4 → db4), kept in the buffer
 - `(keep! :bN)`: writes the tree it shows into its buffer, with its recipe beside it (the tree and the boxes that made it)
 - `(recipe :bN) · (remake! :bN)`: the recipe of a kept buffer · the tree written back, without the changes made since
-- `{ } in the header (or a double-click on its right) · (source :bN)`: the buffer as EDN text, in the code window: edit it and apply (Ctrl+Enter); what changed is one event
+- `{ } in the header (or ⌘/Ctrl+↓) · (source :bN)`: the buffer as EDN text, in the code window: edit it and apply (Ctrl+Enter); what changed is one event
 
 **Try:** Press ▶: the reader~ plays the four beats again and again. Draw a stroke of your own, straight or curved: it sounds at the frequency it passes through.
 
@@ -3729,7 +3729,7 @@ A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} "c
 
 **Messages and gestures**
 
-- `{ } in the header (or a double-click on its right) · (source :bN)`: its text, in the code window (Ctrl+Enter applies): only the nodes that changed go into the history
+- `{ } in the header (or ⌘/Ctrl+↓) · (source :bN)`: its text, in the code window (Ctrl+Enter applies): only the nodes that changed go into the history
 - `(tree! :bN [:voice …])`: writes a tree into it, as edits of the nodes that change
 - `(tree-edit! :bN [:attrs [0 1 2] {…}])`: edits nodes by their path: [:set p x] [:attrs p {…}] [:insert p x] [:remove p]
 - `(node-at :bN [0 1])`: the node at a path

@@ -5,7 +5,8 @@
 - **Code boxes open with { } and ⌘↓, and show only what their code says it does** (#650, chosen by Llorenç). A
   double-click on the code of a script, faust~, pattern or pbind no longer opens it: a double-click changes a box's
   class, on every box. Their code opens with **{ }** in the header, as a tree's does, or **⌘/Ctrl+↓** with the box
-  selected (also on a tree; ⌘/Ctrl+↑ closes the window). In the patch the box no longer shows its first line of code:
+  selected (also on a tree, canvas or score; ⌘/Ctrl+↑ closes the window). A double-click on the right half of a data box's
+  header no longer opens its data either. In the patch the box no longer shows its first line of code:
   only the comment its code starts with, if any (`;; …`, `// …`), as what it says it does; a faust~ keeps its
   controls. fn still shows its one expression, which is what it does. Study 87: a box of a lab is entered by its { }.
 - **Study 89: the key by its relation, the V's figure under the soprano.** `cadence/key-by-position` counted a

@@ -783,14 +783,6 @@
 ;; the code of a box opens in the editor window (14-editor.cljs)
 (declare open-code-editor! close-code-win!)
 
-(defn data-header?
-  "Is (x, y) on the right half of the header of a box whose data can be edited as text (not a code box,
-   whose code row opens it)? There a double-click opens its data in the code window (discussion #30)."
-  [id b x y]
-  (let [[w _] (box-dims id b)]
-    (boolean (and (comp/source-of b) (not= :code (display-of b))
-                  (<= (:y b) y (+ (:y b) hdr)) (> x (+ (:x b) (/ w 2)))))))
-
 (defn param-k
   "How a parameter is named in a message: a keyword if possible (:cutoff), otherwise a string."
   [label] (if (re-matches #"[A-Za-z][A-Za-z0-9_\-]*" (str label)) (keyword label) (str label)))
@@ -1601,11 +1593,6 @@
                 (do (.preventDefault e)
                     (swap! ui assoc :last-box-click nil :drag nil)
                     (js/setTimeout (fn [] (gesture! (str "(enter-line " id ")"))) 0))
-                ;; a double-click on the right of the header of a box with data opens it as text
-                (and again? (data-header? id b x y))
-                (do (.preventDefault e)
-                    (swap! ui assoc :last-box-click nil :drag nil)
-                    (js/setTimeout (fn [] (open-code-editor! id)) 0))
                 ;; any other box, a patch or a `class @name` too: its text in the field where a box is written, with
                 ;; the menu of classes, to change it or write another class in its place (the browser's dblclick does
                 ;; not reach it); what a box holds is entered by its @name, or ⌘/Ctrl+↓
@@ -1836,10 +1823,7 @@
         (closest e ".hchip") nil
         (closest e ".box")
         (let [el (closest e ".box") id (keyword (.. el -dataset -box)) b (get-in (current) [:boxes id])]
-          (when b
-            (if (data-header? id (view-box b) x y)
-              nil
-              (open-editor! {:id id :x (:x b) :y (:y b) :text (:text b)}))))
+          (when b (open-editor! {:id id :x (:x b) :y (:y b) :text (:text b)})))
         :else (open-editor! {:x x :y y})))))
 
 (defn stroke-key!

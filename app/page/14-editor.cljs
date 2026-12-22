@@ -13,7 +13,7 @@
 ;; window open, to go on; Esc or × closes it, asking first if something is not applied.
 ;; If the editor cannot be loaded, a plain text area does the same.
 ;; The same window opens the data of a canvas or score as EDN (discussion #30: { } in its header,
-;; or ⌘/Ctrl+↓, or a double-click on the right of a data box's header): applying it writes what changed as one event of the history.
+;; or ⌘/Ctrl+↓ with the box selected): applying it writes what changed as one event of the history.
 ;; The code of a faust~ also opens as a patch of Faust's own elements, beside it (discussion #115, Study
 ;; 31, @kairotic/faust-units): editing the patch rewrites the code in the editor, editing the code redraws
 ;; the patch, and applying is still one event. The window opens beside the box, so the parameters the box
