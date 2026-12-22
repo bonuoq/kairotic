@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **The variants of a faust~'s slider, in the app** (from Study 87): ⌥+click a slider (a click: ⌥+drag still moves
+  it) shows its sound at seven values across its range, each rendered offline from the compiled code and drawn as its
+  wave and spectrum; ⇧⌥+click a second slider makes a 4 × 4 grid. A click or the arrows hear a cell, only sounding;
+  Enter writes the values in the code as the sliders' initial ones, one event; Esc closes. `(variants :b3 "cutoff")`.
+  A faust~ selected is also played by the computer's keyboard (a…k from C4, z x the octave), only sounding.
 - **Study 89: marks, and a voice for the figures.** The engine's cadence of a phrase can be marked as heard, serves
   (pinned) or doesn't serve, with why; a new hard rule, `cadence/heard`, stops proposing what sounds like a cadence
   marked so: in its phrase, or with ⇧ in every phrase where it sounds alike, saying how many phrases it touches. Cadences that sound alike with the soprano and the bass alone say so, and an optional

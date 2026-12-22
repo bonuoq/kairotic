@@ -57,6 +57,7 @@ import { learn } from "./learn.mjs";
 import { lines } from "./lines.mjs";
 import { timeline } from "./timeline.mjs";
 import { futures } from "./futures.mjs";
+import { variants } from "./variants.mjs";
 import { workfile } from "./workfile.mjs";
 
 const url = process.argv[2] || "http://localhost:8000/tests.html";
@@ -166,6 +167,7 @@ const audioSuites = [
   ["faustpoly", faustpoly, "the polyphonic faust~ tests ran"],
   ["faustview", faustview, "the faust~ patch view tests ran"],
   ["faustrecipe", faustrecipe, "the faust~ recipe tests ran"],
+  ["variants", variants, "the faust~ variants tests ran"],
   ["realize", realize, "the realize~ tests ran"],
   ["patterns", patterns, "the patterns tests ran"],
   ["io", io, "the @kairotic/io tests ran"],
