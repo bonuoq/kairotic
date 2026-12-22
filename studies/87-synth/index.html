@@ -192,7 +192,7 @@ select { font: 13px var(--f-ui); color: var(--ink); background: var(--box); bord
   <p class="note"><b>Nothing without its why.</b> A probe (<kbd>⌘</kbd>+click a wire, Ctrl+click off the Mac) shows what goes along it: the patch is cut at that wire, compiled and rendered offline, and its wave drawn on the wire. Inputs of an effect are silent there.</p>
   <p class="note"><b>Show what is possible.</b> <kbd>⌥</kbd>+click a slider (in the patch or below) and the variants show the sound at seven values across its range; <kbd>⇧⌥</kbd>+click a second one and they show a grid of both, one by row and one by column. Each cell is rendered offline from the code already compiled: a control is a parameter, so nothing is compiled again. Hearing a cell moves the control there, as moving it by hand does; <kbd>Enter</kbd> keeps it, writing its value as the control's initial one in the code.</p>
   <p class="note"><b>The instrument edits too.</b> The keys <kbd>a</kbd>…<kbd>k</kbd> (and a MIDI keyboard, after <b>MIDI</b>) play a note: it sets the control the code names for a pitch (a frequency in Hz such as <code>freq</code>, a key such as <code>pitch</code>, a string's <code>period</code> in samples) and presses its gate (<code>gate</code>, <code>hit</code>, <code>pluck</code>). A knob of the MIDI keyboard moved while a control is selected is joined to it, and moves it from then on: it only sounds.</p>
-  <p class="note"><b>A lab~ of faust~ boxes</b> (the examples under <i>A lab~ of faust~ boxes</i>; up the ladder of abstraction). The patch is now the inside of a <code>lab~</code>: each box is a <code>faust~</code> that keeps its own program and draws its controls, named after it (<code>filter/cutoff</code>), so two boxes may name a control alike. The lab is compiled as <b>one Faust program</b>, each box's program an environment in a group of its name (<code>kairotic/lab.mjs</code>): counted first (<code>tools/merge.mjs</code>), one program spends about 40 % less than one AudioWorklet per box, and compiling 8 boxes again takes about 80 ms. Moving a control still compiles nothing; only a change to the boxes, their wires or their code compiles the lab again. Variants may cross boxes (<kbd>⇧⌥</kbd> on a control of another box) and Enter writes each value in its own box's code. The keys play the lab: its pitch and gate are found in whichever box declares them. Inside a box (double-click it, ↘ or <kbd>⌘↓</kbd>) it is one faust~ as above, its elements, its code and its sound alone; <kbd>Esc</kbd> or <kbd>⌘↑</kbd> goes back up, and the box keeps what was written inside.</p>
+  <p class="note"><b>A lab~ of faust~ boxes</b> (the examples under <i>A lab~ of faust~ boxes</i>; up the ladder of abstraction). The patch is now the inside of a <code>lab~</code>: each box is a <code>faust~</code> that keeps its own program and draws its controls, named after it (<code>filter/cutoff</code>), so two boxes may name a control alike. The lab is compiled as <b>one Faust program</b>, each box's program an environment in a group of its name (<code>kairotic/lab.mjs</code>): counted first (<code>tools/merge.mjs</code>), one program spends about 40 % less than one AudioWorklet per box, and compiling 8 boxes again takes about 80 ms. Moving a control still compiles nothing; only a change to the boxes, their wires or their code compiles the lab again. Variants may cross boxes (<kbd>⇧⌥</kbd> on a control of another box) and Enter writes each value in its own box's code. The keys play the lab: its pitch and gate are found in whichever box declares them. Inside a box (its ↘, or <kbd>⌘↓</kbd> with it selected; a double-click does not enter, as in the app, where it changes a box's class) it is one faust~ as above, its elements, its code and its sound alone; <kbd>Esc</kbd> or <kbd>⌘↑</kbd> goes back up, and the box keeps what was written inside.</p>
   <p class="note">Each example opens as the patch writes it, one definition per box. In code written by hand, a box is marked in the code only if it has a definition of its own (a slider, a name given with <code>=</code>); the others are found once the patch writes the code again.</p>
   <p class="note">The boxes and the round trip patch ↔ code are <code>@kairotic/faust-units</code>'s (Study 31); the editor's own kernel, pure and tested, is <code>kairotic/editor.mjs</code>.</p>
 </section>
@@ -583,7 +583,7 @@ svg.addEventListener("pointerdown", (e) => {
   // a control's track or pad: moved with no key, only sounding
   let c = b && E.control(b), t = c && track(b);
   if (L.isLabBox(b)) {
-    // a box of a lab: ↘ (or a double-click) goes inside it; a row is one of its controls
+    // a box of a lab: ↘ goes inside it (⌘↓ too); a row is one of its controls
     if (p.y < b.y + H && p.x > b.x + width(b) - 24) { e.preventDefault(); enterBox(b); return; }
     const cs = boxCtls(b), i = cs.findIndex((_, j) => { const r = rowTrack(b, j); return p.y >= r.y - 1 && p.y <= r.y + r.h + 1; });
     c = i >= 0 ? cs[i] : null; t = c && rowTrack(b, i);
@@ -609,7 +609,8 @@ svg.addEventListener("pointerdown", (e) => {
   // a double-click, told by hand: the view is redrawn on every press, so the browser never sees two clicks on one element
   const now = performance.now(), dbl = now - lastDown.t < 400 && Math.abs(p.x - lastDown.x) < 6 && Math.abs(p.y - lastDown.y) < 6;
   lastDown = dbl ? { t: 0, x: 0, y: 0 } : { t: now, x: p.x, y: p.y };
-  if (dbl && inLab()) { e.preventDefault(); if (L.isLabBox(b)) enterBox(b); else if (!b) newLabBox(p.x, p.y); return; }
+  // (a double-click never enters a box: in Kairotic it changes a box's class; ↘ and ⌘↓ go inside)
+  if (dbl && inLab()) { e.preventDefault(); if (!b) newLabBox(p.x, p.y); return; }
   if (dbl) { e.preventDefault(); edit(b, b ? b.x : p.x, b ? b.y : p.y); return; }
   $("canvas").focus({ preventScroll: true });
   if (!b) { sel = null; showInfo(); render(); marks(); showSelection(); return; }
@@ -724,7 +725,7 @@ document.body.appendChild(dl);
 function showInfo() {
   const b = sel && sel.box !== undefined && graph.boxes.find((x) => x.id === sel.box);
   if (!b) { $("info").innerHTML = sel && sel.wire !== undefined ? "a wire · <b>Delete</b> removes it · <b>⌘+click</b> probes it" : `${graph.boxes.length} boxes · ${graph.wires.length} wires`; return; }
-  if (L.isLabBox(b)) { $("info").innerHTML = `<b>${esc(b.name)}</b> — a faust~ box: ${boxCtls(b).length} controls · ${b.io ? b.io.ins + " in · " + b.io.outs + " out" : ""} · <b>double-click</b>, ↘ or <b>⌘↓</b> goes inside it`; return; }
+  if (L.isLabBox(b)) { $("info").innerHTML = `<b>${esc(b.name)}</b> — a faust~ box: ${boxCtls(b).length} controls · ${b.io ? b.io.ins + " in · " + b.io.outs + " out" : ""} · ↘ or <b>⌘↓</b> goes inside it`; return; }
   const u = unitOf(b), d = E.definitionOf(code(), b.name);
   $("info").innerHTML = `<b>${esc(boxText(b))}</b> — ${esc(u.doc || "")}<br>${d ? esc(code().slice(d.at, d.end).trim()) : b.type === "in" ? esc(b.name + " · an input of process") : b.type === "out" ? "an output of process" : ""}`;
 }
@@ -747,13 +748,13 @@ async function open(k) {
 // ── a lab~: several faust~ boxes, compiled as one program; going inside one and back up ──
 function heading() {
   const h = $("h-patch");
-  if (level === "lab") h.innerHTML = `lab~ @${esc(labOf.name)} <span>its faust~ boxes · double-click one, ↘ or ⌘↓ goes inside</span>`;
+  if (level === "lab") h.innerHTML = `lab~ @${esc(labOf.name)} <span>its faust~ boxes · ↘ or ⌘↓ goes inside one</span>`;
   else if (level === "box") h.innerHTML = `<a href="#" id="up">lab~ @${esc(labOf.name)}</a> › ${esc(labState.name)} <span>Faust's elements · Esc or ⌘↑ goes up</span>`;
   else h.innerHTML = `Patch <span>Faust's elements</span>`;
   const up = $("up"); if (up) up.onclick = (e) => { e.preventDefault(); leaveBox(); };
   if (!heading.hint) heading.hint = $("patch-hint").innerHTML;
   $("patch-hint").innerHTML = level === "lab"
-    ? `Drag a control in its box: it sounds, nothing is compiled or written · <kbd>⌥</kbd>+click one: its variants, <kbd>⇧⌥</kbd> a second, from any box · <kbd>⌘</kbd>+click a wire: a probe · <kbd>double-click</kbd> a box, ↘ or <kbd>⌘↓</kbd>: inside it · <kbd>double-click</kbd> the paper: a new faust~ · drag from an outlet to an inlet · <kbd>Delete</kbd>`
+    ? `Drag a control in its box: it sounds, nothing is compiled or written · <kbd>⌥</kbd>+click one: its variants, <kbd>⇧⌥</kbd> a second, from any box · <kbd>⌘</kbd>+click a wire: a probe · ↘ on a box or <kbd>⌘↓</kbd>: inside it · <kbd>double-click</kbd> the paper: a new faust~ · drag from an outlet to an inlet · <kbd>Delete</kbd>`
     : heading.hint;
   $("h-code").innerHTML = level === "lab" ? `Code <span>the whole lab~ as one program (written by the patch)</span>` : `Code <span>what the faust~ keeps</span>`;
 }
