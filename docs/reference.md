@@ -1828,7 +1828,7 @@ Operations on musical trees: a tree on the left comes out transformed. transpose
 - `mt canon 2 7`: against itself, 2 beats later, a fifth up
 - `mt canon d 2 k P5 speed 0.5`: the same with the words of a reader on a ring: d beats later, k away (semitones or an interval), the comes at a speed — 0.5 twice as slow (an augmentation canon), −1 backwards (a crab) —, and inversion upside down
 - `mt thin 0.5`: keeps half the notes of each measure, the ones on its strongest positions (metric weight)
-- `mt seq · mt par`: the left tree followed by (or with) the right one, voice by voice, every measure whole
+- `mt seq · mt par`: the left tree followed by (or with) the right one, voice by voice, every measure whole; a tree on either inlet makes it again, and voices whose bars do not last alike show ⚠ and why on the box
 - `mt events · mt pitches · mt duration`: the tree as data
 - `mt play [loop]`: plays it: Hz (0) and voice ids (1) for synth~, parameters (2), dynamics and texts (3), and what the wires of its notes and rests send (4), at their written time — the same patch of electronics a follow box drives live, in fixed time
 - `mt play speed 0.5 · msg :speed -1`: at a speed: twice as slow, or the tree backwards — the reader of a tree on its own clock (a reader moved by positions reads the tree box instead: what sounds where it is)
