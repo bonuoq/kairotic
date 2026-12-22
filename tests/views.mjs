@@ -359,7 +359,8 @@ export async function views(page, check) {
     await cljs(page, `(tree! ${t1} [:piece [:voice [:measure {:meter [4 4]} "c4/1 d4 e4 f4"]]])`);
     await cljs(page, `(tree! ${t2} [:piece [:voice [:measure {:meter [4 4]} "g4/2 a4"]]])`);
     const mp = (await cljs(page, '(box "mt par" 1700 1300)')).trim(), sc = (await cljs(page, '(box "score" 1700 1450)')).trim();
-    await cljs(page, `(connect ${t1} 0 ${mp} 0) (connect ${t2} 0 ${mp} 1) (connect ${mp} 0 ${sc} 0)`);
+    // the right inlet first: it is cold, the left one sends
+    await cljs(page, `(connect ${mp} 0 ${sc} 0) (connect ${t2} 0 ${mp} 1) (connect ${t1} 0 ${mp} 0)`);
     const n = await until(page, `(count (:pieces (get @score-cache ${sc})))`, (x) => x === "6");
     check("a score after mt par shows the notes of both trees", n === "6", n);
     const boxes = await cljs(page, `(vec (sort (set (keep (comp :box :src) (:pieces (get @score-cache ${sc}))))))`);
