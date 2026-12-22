@@ -9,6 +9,13 @@
   place for them): Verovio now draws them as in the app. In 3/4 a phrase's last chord is held up to where the next
   phrase starts, so the bars after a fermata stay whole (the corpus's beats were right; the drawing dropped the rest of
   the bar). Majors are named with a capital (`G`, `Bb`). It plays on Study 76's soft organ, each note held its length.
+- **A small letter alone is a note, not a key.** E major is `"E"`, E minor `"em"` (or `"e minor"`), everywhere in
+  Kairotic: `kairotic.spell`'s `parse-key` no longer reads `"e"` or `"eb"` as a major key, and `@kairotic/rules`
+  0.45.0 and `@kairotic/cac` 0.19.0 (whose `parseKey` read it as minor) no longer read it either. A tree with such a
+  key warns (`mt/warnings`: write E or em) and is read with no signature; the key field of the continuum says the
+  same; `cac` refuses it with that message. `sp/key-problem` says why a key is not one. Examples, help, the tree
+  tutorial and the tests write `"Eb"`, `"D"`. Behaviour changed without keeping the old reading (alpha; no works
+  are kept that use it).
 - **Study 89: a chorale's cadences in movable do, with IJzerman's 7ths and named formulas (#731).** Every degree is a
   syllable of movable do, the minor read from do, over the line of fifths as `kairotic.spell` keeps it; keys are named
   with majors capital and minors small (`Gb`, `c#m`) and stand at a distance (their signatures). The key of a cadence is weighed by its
@@ -19,7 +26,7 @@
   Bach's whole cadence first in 14 % of 439 phrases; his bass and figure first in 17 % (13 % before).
 - **Major keys written in capitals: Bb, F, G (#88).** `sp/key-name` (and the new `sp/key-text`) name a major key with
   its letter in capitals, as a score does, and the others as before (`c#m`, `d dorian`): the continuum's key field shows
-  and writes them so, and a transposed key comes out so. A key written in small letters reads as before.
+  and writes them so, and a transposed key comes out so. (A small letter alone, below, is no longer a key.)
 - **The clef and key signature show on any page (#650).** The place of the key over them (`.ct-keyhit`) is transparent
   in itself, not only by the app's style: Study 88 and other studies no longer draw it black over them.
 - **↑ ↓ and + − on a note just written into an :rtm (#650).** ↑ ↓ move it a semitone (⇧ an octave), that note

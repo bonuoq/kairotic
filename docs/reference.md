@@ -274,7 +274,7 @@ Composition assisted by computer on a tree: operations that follow the rules of 
 - `bang`: another realization by the engine
 - `:any`: any valid one, each as likely
 - `[:voices 3]`: three parts (or 2, 4)
-- `[:key "e"]`: another key (lower case: minor)
+- `[:key "em"]`: another key: E major, em minor (e alone is a note, not a key)
 - `[:temp 1]`: more chance in the engine
 - `[:seed 7]`: its chance: the same seed, the same realization
 - `[:staves 2]`: the tree box in closed score: soprano and alto on one staff, tenor and bass on another (its lens; the tree holds only the music)
@@ -408,7 +408,7 @@ A canvas whose axes are time (beats from 0) and frequency (Hz on a log scale): a
 - `(quantize :bN {:meter "6/8"})`: its strokes read in measures, in the meter of its bar grid (tuplets, ties): a tree, to keep or edit (options: :meter :divs :merge :nest :voices :grace :legato); a quantize box does it in the patch
 - `(division! :bN t)`: the beat at t of that reading divided the next way (another division, in halves, with the next beat), kept in the buffer
 - `(to-tree! :bN)`: a tree box beside it, with its strokes as notes: the drawing, now a tree
-- `(quant :bN {:meter "6/8" :key "eb"}) · [:quantize {…}]`: how it is quantized and in which key, kept in its buffer (one event); (quant :bN nil): the defaults. {:meters ["3/4" "5/8[2+3]"]}: a meter for each bar, the last going on
+- `(quant :bN {:meter "6/8" :key "Eb"}) · [:quantize {…}]`: how it is quantized and in which key, kept in its buffer (one event); (quant :bN nil): the defaults. {:meters ["3/4" "5/8[2+3]"]}: a meter for each bar, the last going on
 - `(track! :bN) · (quant :bN {:time :track})`: what was played freely (transcribe, at any tempo, with rubato) written on its beats: the tempo and the beats are found, and track! keeps them (the time map) so that the reading stays as it is; if the bar starts in the wrong place, (track! :bN {:downbeat t}) with the time of a note that starts a bar; (track! :bN nil) forgets them
 - `(downbeat! :bN t)`: the note at t starts a bar: kept in the buffer as :downbeat (its time as played); the beats are found again with it on a downbeat, or the bars move to it (a pickup before); (downbeat! :bN nil) forgets it
 - `(enharmonic! :bN t midi)`: another name for the note at t (c#4 → db4), kept in the buffer
@@ -2738,7 +2738,7 @@ Free time written in measures, when you ask: what transcribe or a drawing left i
 - `[:chord 0.04]`: starts this close (beats) are one chord
 - `[:voices 1]`: how many voices overlapping notes may take (2 by default)
 - `[:grace false]`: no grace notes: a note too short for any point is dropped
-- `[:key "eb"]`: the key it is written in: its signature and its spelling
+- `[:key "Eb"]`: the key it is written in: its signature and its spelling
 - `[:tempo 72]`: the tempo written in the tree
 - `[:time :track]`: what was played freely (with rubato, at any tempo): its beats are found first (also: quantize track)
 - `{:meter "6/8" :divs [1 2 3]}`: several options at once
@@ -3730,7 +3730,7 @@ A musical tree written in EDN (hiccup style: [:voice [:measure {:meter [4 4]} "c
 - `how it is shown: its continuum`: its notes on the staves of its lens, between a roll and a score (continuum!); a score box and a roll box connected to its outlet are cameras on it, each with its own view
 - `in a continuum: click a note`: the same keys as in a score: ↑ ↓ a…g # + − ← → Delete. Every voice is drawn on the staves of its lens ((lens :bN :closed)), one above the other (#650)
 - `on a selected note`: ↑ ↓ pitch (⇧ octave) · a…g the nearest note of that name · # another name (c#4 → db4) · ⌥+Enter or ⌥+click its other names as ghosts (← → Enter) · ⇧⌥+click names its stretch again by the key · a click on the key signature: the key · + − duration · ← → next · Delete → rest
-- `{:key "eb"} on the tree, a voice or a measure`: the score's key: its signature, accidentals that last the bar; :none writes every accidental
+- `{:key "Eb"} on the tree, a voice or a measure`: the score's key (major in capitals, Eb; minor with m, cm; a small letter alone is a note): its signature, accidentals that last the bar; :none writes every accidental
 - `(as-tree :bN)`: reads it back as data
 - `(quantize! :bN) · (unquantize! :bN)`: its free time written in measures, and back (one event each); quantized, a note keeps where it really sounded (:tstamp.real, :dur.real, seconds), and made free again it goes back there
 - `(export-mei! :bN) · (mei :bN) · (mei :bN :written)`: its MEI (downloaded, or as text): the notation, where its notes really sounded (@tstamp.real, @dur.real, @vel) and the rest in an <extMeta type="kairotic">; read back it is the same tree

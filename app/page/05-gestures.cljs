@@ -652,7 +652,9 @@
                         ok-meter (or (nil? meter) (and (#{1 2 4 8 16 32} (second meter)) (pos? (first meter))))
                         ok-key (or (nil? k) (some? (sp/parse-key k)))]
                     (if-not (and ok-meter ok-key (or meter k (= what :key)))
-                      (.add (.-classList inp) "bad")
+                      (do (.add (.-classList inp) "bad")
+                          ;; a small letter alone is a note: say how a key is written (E, em)
+                          (when-not ok-key (set! (.-title inp) (sp/key-problem rst)) (repl-print! "err" (esc (sp/key-problem rst)))))
                       (let [t1 (if meter (ct/set-meter t bar meter) t)
                             ;; a key field left empty takes the key away (from bar 1)
                             t2 (when t1 (if (or k (= what :key)) (ct/set-key t1 bar k) t1))]

@@ -13,7 +13,7 @@
 // soft.mjs is @kairotic/rules's, the one copy every engine weighs with (#353): beside this package on npm, at the
 // version pinned here; in the page's own copy (kairotic/packages/rules/); or in the repository (packages/rules/assets/).
 const soft = await (async () => {
-  for (const at of ["../../rules@0.44.0/dist/soft.mjs", "../rules/soft.mjs", "../../rules/assets/soft.mjs"])
+  for (const at of ["../../rules@0.45.0/dist/soft.mjs", "../rules/soft.mjs", "../../rules/assets/soft.mjs"])
     try { return await import(new URL(at, import.meta.url).href); } catch (_) { /* the next place */ }
   throw new Error("@kairotic/cac: @kairotic/rules's soft.mjs not found");
 })();

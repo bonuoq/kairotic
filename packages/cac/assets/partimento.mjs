@@ -73,7 +73,7 @@
 // soft.mjs is @kairotic/rules's, the one copy every engine weighs with (#353): beside this package on npm, at the
 // version pinned here; in the page's own copy (kairotic/packages/rules/); or in the repository (packages/rules/assets/).
 const soft = await (async () => {
-  for (const at of ["../../rules@0.44.0/dist/soft.mjs", "../rules/soft.mjs", "../../rules/assets/soft.mjs"])
+  for (const at of ["../../rules@0.45.0/dist/soft.mjs", "../rules/soft.mjs", "../../rules/assets/soft.mjs"])
     try { return await import(new URL(at, import.meta.url).href); } catch (_) { /* the next place */ }
   throw new Error("@kairotic/cac: @kairotic/rules's soft.mjs not found");
 })();
@@ -1267,9 +1267,14 @@ const parseKey = (k) => {
   if (typeof k === "object") return k;
   const s = String(k).trim(), m = s.match(/^([A-Ga-g])([#♯b♭]?)\s*(major|minor|maj|min|m|ionian|dorian|phrygian|lydian|mixolydian|aeolian)?$/i);
   if (!m) return null;
+  // a small letter alone is a note, not a key: E major is "E", E minor "em"
+  if (!m[3] && m[1] === m[1].toLowerCase()) {
+    const big = m[1].toUpperCase() + m[2];
+    throw new Error(`"${s}" alone is a note, not a key: write ${big} (${big} major) or ${s}m (${big} minor)`);
+  }
   // a church mode by its name ("d dorian", "E phrygian")
   if (m[3] && /ian$/i.test(m[3])) return { tonic: m[1].toUpperCase() + m[2].replace("♯", "#").replace("♭", "b"), mode: m[3].toLowerCase() };
-  const minor = m[3] ? /^m(in(or)?)?$/.test(m[3]) && m[3] !== "maj" : m[1] === m[1].toLowerCase();
+  const minor = !!m[3] && /^m(in(or)?)?$/.test(m[3]);
   return { tonic: m[1].toUpperCase() + m[2].replace("♯", "#").replace("♭", "b"), mode: minor ? "minor" : "major" };
 };
 export { parseKey };
