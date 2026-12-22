@@ -744,6 +744,8 @@
 (defn focused-ghost "The futurible on screen the keys have chosen, if any." []
   (let [f @ghost-focus] (when (and f (:new (ghost-of f))) f)))
 
+(declare grove-out)
+
 (defn header-chips
   "[[kind label title on?] …] for the header of a box: from right to left."
   [id b]
@@ -760,6 +762,9 @@
       (and (comp/source-of b) (not= :code (display-of b)))
       (conj [:code "{ }" (str "Its data as text, in the code window: (source " id ")")])
       nv (conj [:view (str "⇄ " (name nv)) (str "Show it as " (name nv) ": (view " id " " nv ")")])
+      ;; a camera on a tree: what it shows fixed as a tree box of its own (#650, a grove @'s output)
+      (and (#{"score" "roll"} (box-class (:text b))) (live-tree id))
+      (conj [:bake "✓ tree" (str "Keep what it shows as a new tree box, which the trees upstream no longer change: (bake! " id ")")])
       ;; a tree with an analysis (figures under its bass…): this box shows it, or not — its own (show-layers)
       (and t (mt/has-layer? t :analysis))
       (conj [:analysis "analysis" (str (if an "Hide" "Show") " its analysis (the figures under the bass, degrees, keys) in its score and its code: (show-layers " id (when-not an " :analysis") ")") an])

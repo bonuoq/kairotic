@@ -1423,6 +1423,7 @@
             (case (.. el -dataset -chip)
               "view" (gesture! (str "(view " id " " (next-view b) ")"))
               "keep" (gesture! (str "(keep! " id ")"))
+              "bake" (gesture! (str "(bake! " id ")"))
               "discard" (gesture! (str "(discard! " id ")"))
               "code" (js/setTimeout (fn [] (open-code-editor! id)) 0)
               ("analysis" "lyrics")
