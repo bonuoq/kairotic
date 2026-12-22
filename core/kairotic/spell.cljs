@@ -7,7 +7,8 @@
 ;;
 ;;   a spelling   {:step 0…6 (c d e f g a b) :alter -2…2 :oct n}       "bb4", "f##3", "fx3", "ebb2", "c4"
 ;;   an interval  "M3" "-P5" "A4" "d5" "m9" … , or [steps semitones]
-;;   a key        "eb" "c#m" "d dorian" "f lydian" :none, or a key signature as a number (3: three sharps)
+;;   a key        "Eb" "c#m" "d dorian" "f lydian" :none, or a key signature as a number (3: three sharps);
+;;                a small letter alone ("e", "eb") is a note, not a key: E major is "E", E minor "em"
 ;;
 ;; Spelling the notes that have no name (numbers, Hz, a canvas hz's strokes): `spell-steps` chooses, for each
 ;; note, the name nearest the key on the line of fifths, with melodic and vertical sense (a Viterbi over
@@ -117,7 +118,9 @@
 
 (defn parse-key
   "A key → {:sig n (sharps +, flats -) :tonic fifths :mode kw}, {:none true} for :none (atonal: no key),
-   or nil. \"eb\", \"Eb\", \"c#m\", \"c# minor\", \"d dorian\", a number (a signature: 3 is A major's)."
+   or nil. \"Eb\", \"c#m\", \"c# minor\", \"e major\", \"d dorian\", a number (a signature: 3 is A major's). A major key
+   is a capital letter, a minor one says so (\"em\"); a small letter alone (\"e\", \"eb\") is a note, not a key: nil
+   (key-problem says why)."
   [k]
   (cond
     (nil? k) nil
@@ -125,26 +128,50 @@
     (and (number? k) (integer? k) (<= -7 k 7)) {:sig k :tonic k :mode :major}
     (map? k) (when (integer? (:sig k)) k)
     (or (string? k) (keyword? k))
-    (when-let [[_ l acc m] (re-matches #"(?i)\s*([a-g])(##|#|x|s|bb|b)?\s*(m|min|minor|maj|major|ionian|dorian|phrygian|lydian|mixolydian|aeolian|locrian)?\s*" (name k))]
-      (let [tonic (fifths {:step (.indexOf letters (str/lower-case l))
-                           :alter (case (some-> acc str/lower-case) ("##" "x") 2 ("#" "s") 1 "bb" -2 "b" -1 0)})
-            mode (case (some-> m str/lower-case) ("m" "min" "minor") :minor (nil "maj" "major") :major (keyword (str/lower-case m)))
-            sig (+ tonic (mode-offsets mode))]
-        (when (<= -7 sig 7) {:sig sig :tonic tonic :mode mode})))
+    ;; the longest names first: re-matches does not go back to try them
+    (when-let [[_ l acc m] (re-matches #"(?i)\s*([a-g])(##|#|x|s|bb|b)?\s*(minor|min|major|maj|ionian|dorian|phrygian|lydian|mixolydian|aeolian|locrian|m)?\s*" (name k))]
+      ;; a small letter alone is a note
+      (when (or m (not= l (str/lower-case l)))
+        (let [tonic (fifths {:step (.indexOf letters (str/lower-case l))
+                             :alter (case (some-> acc str/lower-case) ("##" "x") 2 ("#" "s") 1 "bb" -2 "b" -1 0)})
+              mode (case (some-> m str/lower-case) ("m" "min" "minor") :minor (nil "maj" "major") :major (keyword (str/lower-case m)))
+              sig (+ tonic (mode-offsets mode))]
+          (when (<= -7 sig 7) {:sig sig :tonic tonic :mode mode}))))
     :else nil))
 
+(defn key-problem
+  "Why k is not a key, as text; nil when it is one, or when there is none. A small letter alone is a note:
+   \"e\" → \"e\" alone is a note, not a key: write E (E major) or em (E minor)."
+  [k]
+  (when (and (some? k) (nil? (parse-key k)))
+    (let [s (str/trim (if (keyword? k) (name k) (str k)))]
+      (if-let [[_ l acc] (re-matches #"([a-g])(##|#|x|s|bb|b)?" s)]
+        (let [big (str (str/upper-case l) acc)]
+          (str "\"" s "\" alone is a note, not a key: write " big " (" big " major) or " s "m (" big " minor)"))
+        (str (pr-str k) " is not a key: write E (major), em (minor), d dorian, :none, or the sharps (3) or flats (-2)")))))
+
 (defn key-name
-  "A key as text, from where its tonic is on the line of fifths and its mode: {:tonic -3 :mode :major} →
-   \"eb\", {:tonic 7 :mode :minor} → \"c#m\", {:tonic 2 :mode :dorian} → \"d dorian\"."
+  "A key as text, from where its tonic is on the line of fifths and its mode: a major key with its letter in
+   capitals, as a score names it, the others in small letters: {:tonic -3 :mode :major} → \"Eb\", {:tonic 7 :mode
+   :minor} → \"c#m\", {:tonic 2 :mode :dorian} → \"d dorian\". parse-key reads it back."
   [{:keys [tonic mode]}]
   (let [alter (js/Math.floor (/ (inc tonic) 7))
-        step (.indexOf natural-fifths (- tonic (* 7 alter)))]
-    (str (letters step) (acc-str alter)
+        step (.indexOf natural-fifths (- tonic (* 7 alter)))
+        major? (contains? #{nil :major :ionian} mode)
+        l (letters step)]
+    (str (if major? (str/upper-case l) l) (acc-str alter)
          (case mode (nil :major :ionian) "" (:minor :aeolian) "m" (str " " (name mode))))))
 
+(defn key-text
+  "A key as Kairotic writes and shows it (key-name): \"Bb\" → \"Bb\", \"C# minor\" → \"c#m\", \"D Dorian\" → \"d dorian\",
+   3 → \"A\"; :none → \"none\"; what is not a key (\"bb\", a note) stays as it is."
+  [k]
+  (let [p (parse-key k)]
+    (cond (nil? p) k (:none p) "none" (integer? (:tonic p)) (key-name p) :else k)))
+
 (defn transpose-key
-  "A key (as parse-key reads it) moved by an interval [steps semitones], as text: \"eb\" by a major third
-   is \"g\", \"c#m\" by a minor second down is \"cm\". :none, and what is not a key, stay as they are.
+  "A key (as parse-key reads it) moved by an interval [steps semitones], as text: \"Eb\" by a major third
+   is \"G\", \"c#m\" by a minor second down is \"cm\". :none, and what is not a key, stay as they are.
    A key beyond seven sharps or flats takes the tonic that sounds the same (E# major → F major)."
   [k iv]
   (let [{:keys [tonic mode none] :as pk} (parse-key k)]

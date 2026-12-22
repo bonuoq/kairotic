@@ -871,7 +871,9 @@
   "What is wrong in a tree (unknown tags, notes without pitch, measures that do not add up): a list of texts."
   [tree]
   (let [out (atom [])
-        say (fn [& xs] (swap! out conj (apply str xs)))]
+        say (fn [& xs] (swap! out conj (apply str xs)))
+        ;; keys that are not keys, said last: the tree is still read (with no signature there)
+        bad-keys (atom [])]
     (letfn [(go [n path]
               (cond
                 (string? n) (try (melody n) (catch :default e (say (.-message e))))
@@ -885,6 +887,7 @@
                   (when-not (known-tags tg) (say "unknown tag " tg " at " (pr-str path)))
                   (when (and (= :note tg) (nil? (midi-of a))) (say "a note without a pitch I understand at " (pr-str path) ": " (pr-str a)))
                   (when (and (:dur a) (not (and (number? (:dur a)) (>= (:dur a) 0)))) (say "a duration is a number of beats at " (pr-str path)))
+                  (when-let [kp (sp/key-problem (:key a))] (swap! bad-keys conj (str "key at " (pr-str path) ": " kp)))
                   (when (and (= :measure tg) (vector? (:meter a)))
                     (let [[p q] (:meter a) want (* p (/ 4 q))
                           ;; the measure itself, so that an :rtm in it fills its meter
@@ -906,10 +909,11 @@
         (when (empty? @out) (try (gs (with-meters tree) []) (catch :default e (say (.-message e))))))
       (when (empty? @out)
         (try (expand tree) (catch :default e (say (.-message e))))))
-    @out))
+    (into @out @bad-keys)))
 
-(defn warning? "A problem that does not stop the tree from being read and played (a measure that does not add up)." [msg]
-  (str/starts-with? msg "measure "))
+(defn warning? "A problem that does not stop the tree from being read and played (a measure that does not add up, a key
+  that is not one: it is read with no signature)." [msg]
+  (or (str/starts-with? msg "measure ") (str/starts-with? msg "key at ")))
 
 (defn errors "The problems that make a tree unusable." [t] (vec (remove warning? (problems t))))
 (defn warnings "The problems a tree can live with while it is being written." [t] (vec (filter warning? (problems t))))

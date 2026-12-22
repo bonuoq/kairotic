@@ -39,7 +39,7 @@ where few futures are left (`temperature`). The comes box weighs with it (adding
 imitation), and so do the engines of the studies and the agents Claude builds: the same weights mean the same music
 everywhere. There is one copy, `@kairotic/rules`' (#353): this package's kernels load it from beside them, and a
 component or an agent reaches it as the page's own copy, `kairotic/packages/rules/soft.mjs`, or from npm
-(`npm:@kairotic/rules@0.44.0/dist/soft.mjs`).
+(`npm:@kairotic/rules@0.45.0/dist/soft.mjs`).
 
 **A given bass in two or three parts: `partimento.mjs`.** The hard rules of tonal counterpoint over a bass, after Job
 IJzerman's *Harmony, Counterpoint, Partimento*: `schemata(spec)` writes one voice over a bass (chapter 1: suspensions

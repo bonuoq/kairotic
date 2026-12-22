@@ -64,7 +64,7 @@ export async function views(page, check) {
     const d = await until(page, `(second (mt/pitches (tree-data ${tb})))`, (g) => g === '"d4"');
     check("a letter gives the selected note the nearest pitch of that name", d === '"d4"', d);
     // a rest turned into a note is named as the key asks (#88): in F, a semitone over a4 is b♭4
-    await cljs(page, `(code ${tb} "[:piece {:key \\"f\\"} [:voice [:measure {:meter [4 4]} \\"f4/1 a4 g4 c5\\"]]]")`);
+    await cljs(page, `(code ${tb} "[:piece {:key \\"F\\"} [:voice [:measure {:meter [4 4]} \\"f4/1 a4 g4 c5\\"]]]")`);
     await until(page, `(count (filter :src (get @ct-pieces ${tb})))`, (g) => Number(g) === 4, 15000);
     await cljs(page, `(select-tree-note! ${tb} (nth (filter :src (get @ct-pieces ${tb})) 2) ${tb})`);
     await cljs(page, '(tree-key! "Delete" false)');
@@ -112,8 +112,13 @@ export async function views(page, check) {
     if (kh) {
       await page.mouse.click(...kh);
       const fld = await page.waitForSelector("#meter-edit", { timeout: 5000 }).then(() => true).catch(() => false);
-      check("a click on the key signature opens a field with the key", fld && (await page.evaluate(() => document.getElementById("meter-edit").value)) === "f");
+      check("a click on the key signature opens a field with the key, a major one in capitals", fld && (await page.evaluate(() => document.getElementById("meter-edit").value)) === "F");
       if (fld) {
+        // a small letter alone is a note, not a key: the field says how to write it
+        await page.fill("#meter-edit", "f");
+        await page.press("#meter-edit", "Enter");
+        const bad = await page.evaluate(() => { const f = document.getElementById("meter-edit"); return f && f.classList.contains("bad") && f.title; });
+        check("... f alone is refused: it says to write F or fm", typeof bad === "string" && bad.includes("write F (F major) or fm (F minor)"), bad);
         await page.fill("#meter-edit", "D");
         await page.press("#meter-edit", "Enter");
         const k = await until(page, `(ct/key-at (tree-data ${tb}))`, (g) => g === '"D"');

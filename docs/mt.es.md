@@ -365,9 +365,11 @@ un nombre son aritmética.
   aumentada o la quinta disminuida, la que pida menos alteraciones). Los intervalos son `"M3"`, `"-P5"`, `"A4"`,
   `"d5"`, `"m9"`… (`mt transpose M3` en una caja). `mt/invert` alrededor de un pivote escrito refleja también los
   nombres en la línea de quintas (c4 alrededor de e4 es g#4). Las tonalidades de un árbol se mueven con él:
-  `{:key "eb"}` transportado `"M3"` es `{:key "g"}`.
-- **Tonalidades**: `{:key "eb"}` en el árbol, una sección, una voz o un compás (desde ahí): `"c#m"`, `"d dorian"`,
-  `"f lydian"`, un número de sostenidos (`3`) o bemoles (`-2`), o `:none`. La partitura escribe la armadura y sus
+  `{:key "Eb"}` transportado `"M3"` es `{:key "G"}`.
+- **Tonalidades**: `{:key "Eb"}` en el árbol, una sección, una voz o un compás (desde ahí): `"c#m"`, `"d dorian"`,
+  `"f lydian"`, un número de sostenidos (`3`) o bemoles (`-2`), o `:none`. Una tonalidad mayor va en mayúscula
+  (`"E"`), una menor lo dice (`"em"`); una minúscula sola (`"e"`) es una nota, no una tonalidad, y el árbol avisa.
+  La partitura escribe la armadura y sus
   cambios; una alteración dura hasta el final del compás (y vuelve como alteración de precaución en el siguiente);
   `:key :none`, o `:accidentals :every` en el árbol, escribe todas las alteraciones (música atonal).
 - **Las notas sin nombre** (números, Hz, los trazos de un canvas hz) las nombra `mt/spell`, que usan ->mei y el
@@ -383,7 +385,7 @@ un nombre son aritmética.
   ⇧⌥+Enter) vuelve a nombrar todo su tramo en una tonalidad, olvidando los nombres escritos antes. Un clic en la clave
   y la armadura da tonalidad al árbol (F, dm, Eb), y el campo de un número de compás también la toma desde ese compás
   (3/4 Bb); las notas conservan sus nombres; en un canvas hz, `(enharmonic! :bN parte midi [nombre])`,
-  guardado en su `:quant` como `:spell {[parte midi] nombre}`. `(quant :bN {:key "eb"})` da tonalidad a la lectura
+  guardado en su `:quant` como `:spell {[parte midi] nombre}`. `(quant :bN {:key "Eb"})` da tonalidad a la lectura
   de un canvas hz.
 - Los cuartos de tono llevan alteraciones de cuarto de tono; para afinaciones por razones, HEJI (más adelante) se
   apoyará en estos mismos nombres.

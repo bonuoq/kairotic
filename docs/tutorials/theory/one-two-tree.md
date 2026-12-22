@@ -164,9 +164,9 @@ Su partitura se cuantiza de la misma manera, y se **nombra** de la misma manera.
 
 Su partitura es una vista previa. Cuando un dibujo tiene que llegar a ser una partitura propia, una caja `quantize` lo escribe en compases como árbol, con las opciones que le des (la segunda salida del canvas hz en su entrada derecha, y un bang: mira su ayuda); o `(to-tree! :b5)` crea una caja tree a su lado con sus trazos como notas libres. El árbol, a diferencia del canvas hz, se puede editar nota a nota.
 @try.en
-Shift-alt-click a note to give it another name (c#4 → db4). `(quant :b5 {:key "d"})` puts the score in D major.
+Shift-alt-click a note to give it another name (c#4 → db4). `(quant :b5 {:key "D"})` puts the score in D major.
 @try.es
-Haz shift-alt-clic en una nota para darle otro nombre (c#4 → db4). `(quant :b5 {:key "d"})` pone la partitura en re mayor.
+Haz shift-alt-clic en una nota para darle otro nombre (c#4 → db4). `(quant :b5 {:key "D"})` pone la partitura en re mayor.
 ```kairotic
 (box :b5 "canvas hz" 40 570)
 (grid-x :b5 0.5 [4])
@@ -176,11 +176,11 @@ Haz shift-alt-clic en una nota para darle otro nombre (c#4 → db4). `(quant :b5
 
 ## Names and keys | Nombres y tonalidades
 @en
-A tree keeps the names it was given: G♯ and A♭ sound alike and are written apart. `{:key "eb"}` on the tree, a voice or a measure gives the score its signature. An accidental lasts to the end of its bar, and `:key :none` writes every accidental, for atonal music.
+A tree keeps the names it was given: G♯ and A♭ sound alike and are written apart. `{:key "Eb"}` on the tree, a voice or a measure gives the score its signature. An accidental lasts to the end of its bar, and `:key :none` writes every accidental, for atonal music.
 
 Transposing keeps the spelling too. `mt transpose M3` moves the melody up a major third, and E♭ becomes G, not F𝄪. A number of semitones moves by the interval that is usually written for it.
 @es
-Un árbol guarda los nombres que se le dieron: sol♯ y la♭ suenan igual y se escriben distinto. `{:key "eb"}` en el árbol, una voz o un compás da a la partitura su armadura. Una alteración dura hasta el final de su compás, y `:key :none` escribe todas las alteraciones, para la música atonal.
+Un árbol guarda los nombres que se le dieron: sol♯ y la♭ suenan igual y se escriben distinto. `{:key "Eb"}` en el árbol, una voz o un compás da a la partitura su armadura. Una alteración dura hasta el final de su compás, y `:key :none` escribe todas las alteraciones, para la música atonal.
 
 La transposición también conserva la grafía. `mt transpose M3` sube la melodía una tercera mayor, y mi♭ se vuelve sol, no fa𝄪. Un número de semitonos mueve por el intervalo con que se suele escribir.
 @try.en
@@ -189,7 +189,7 @@ Click a note of the upper tree and press `#`: it cycles through its names (ab4 �
 Haz clic en una nota del árbol de arriba y pulsa `#`: pasa por sus nombres (ab4 → g#4 → …). Cambia la tonalidad del árbol a `"c#m"`.
 ```kairotic
 (box :b6 "tree" 480 570)
-(tree! :b6 [:voice {:key "eb"} [:measure {:meter [4 4]} "eb4/1 f4/.5 g4 ab4/1 a4/.5 bb4"] [:measure "c5/1 b4/.5 bb4 eb4/2"]])
+(tree! :b6 [:voice {:key "Eb"} [:measure {:meter [4 4]} "eb4/1 f4/.5 g4 ab4/1 a4/.5 bb4"] [:measure "c5/1 b4/.5 bb4 eb4/2"]])
 (box :b7 "mt transpose M3" 480 720)
 (box :b8 "tree" 480 760)
 (connect :b6 0 :b7 0)

@@ -182,8 +182,8 @@ export async function oneTwoTreeTutorial(page, check) {
     await cljs(page, "(as-tree :b4)"));
   const names = await cljs(page, "(kairotic.mt/pitches (quantize :b5))");
   check("... the chromatic canvas hz up in sharps and down in flats", names === '["c4" "c#4" "d4" "d#4" "e4" "f4" "e4" "eb4" "d4" "db4" "c4"]', names);
-  const key = await until(page, "(:key (kairotic.mt/attrs (as-tree :b8)))", '"g"', 10000);
-  check("... and the tree in Eb, transposed a major third, in G", key === '"g"', key);
+  const key = await until(page, "(:key (kairotic.mt/attrs (as-tree :b8)))", '"G"', 10000);
+  check("... and the tree in Eb, transposed a major third, in G", key === '"G"', key);
   await cljs(page, "(close-lesson!)");
   check("the lesson closes", (await until(page, "(nil? @lesson)", "true")) === "true");
 }

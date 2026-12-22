@@ -573,7 +573,7 @@
                                           (apply str (for [k (range 0 (inc (js/Math.floor (/ t1 spb g))))] (tick (* k g) "ct-grid"))))]
                               (windowed (:view opts) w lh (str ticks "<line class=\"ct-cursor\" x1=\"" (f1 cx) "\" x2=\"" (f1 cx) "\" y1=\"" (f1 (- base (* 12 step))) "\" y2=\"" (f1 (+ base (* 4 step))) "\"/>")))))
                     ;; the room of the clef, key signature and meter: a click there gives the tree its key (#88)
-                    keyhit (str "<rect class=\"ct-keyhit\" x=\"30\" y=\"" (f1 (- base (* 10 step))) "\" width=\"58\" height=\"" (f1 (* 12 step)) "\"><title>the key: a click changes it</title></rect>")
+                    keyhit (str "<rect class=\"ct-keyhit\" fill=\"transparent\" x=\"30\" y=\"" (f1 (- base (* 10 step))) "\" width=\"58\" height=\"" (f1 (* 12 step)) "\"><title>the key: a click changes it</title></rect>")
                     ;; the tuplets written in its voices: a bracket over each, with its number (#650)
                     tups (let [spb (/ 60 (or (:tempo a) (:tempo (mt/attrs tree)) 60))
                                tx (time-x w lh t1 (:view opts))

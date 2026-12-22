@@ -8,7 +8,7 @@
             [kairotic.test :as t]))
 
 (def tree
-  [:voice {:key "d" :tempo 60}
+  [:voice {:key "D" :tempo 60}
    [:measure {:meter [4 4]}
     [:note {:pitch "d4" :dur 1 :id "n0" :tstamp.real 0.05 :dur.real 0.9}]
     [:note {:pitch "f#4" :dur 1 :id "n1" :tstamp.real 1.1 :dur.real 0.8}]
@@ -118,25 +118,25 @@
       ;; a note written is named as the key asks (#88): in F a b♭, in D an f♯; the names already written stay
       (let [nm (fn [t vi b m] (some (fn [n] (when (= "wk" (:id (mt/attrs n))) (:pitch (mt/attrs n)))) (tree-seq mt/node? mt/kids (:voice (ct/write-note t vi b m "wk")))))]
         (t/eq "a note written in F is a b♭, in D an f♯"
-              [(nm [:piece {:key "f"} [:voice [:measure {:meter [4 4]} "f4/1 g4 a4"]]] 0 3 70)
-               (nm [:piece {:key "d"} [:voice [:measure {:meter [4 4]} "d4/1 e4 a4"]]] 0 3 66)]
+              [(nm [:piece {:key "F"} [:voice [:measure {:meter [4 4]} "f4/1 g4 a4"]]] 0 3 70)
+               (nm [:piece {:key "D"} [:voice [:measure {:meter [4 4]} "d4/1 e4 a4"]]] 0 3 66)]
               ["bb4" "f#4"])
-        (t/eq "... and the names already there stay" (mt/pitches (:voice (ct/write-note [:piece {:key "f"} [:voice [:measure {:meter [4 4]} "f4/1 a#4 c5"]]] 0 3 70 "wk")))
+        (t/eq "... and the names already there stay" (mt/pitches (:voice (ct/write-note [:piece {:key "F"} [:voice [:measure {:meter [4 4]} "f4/1 a#4 c5"]]] 0 3 70 "wk")))
               ["f4" "a#4" "c5" "bb4"]))
       ;; a note moved is named as the key asks (#88); a key from a bar; ⇧⌥ names a stretch again
-      (let [f [:piece {:key "f"} [:voice [:measure {:meter [4 4]} [:note {:pitch "f4"}] [:note {:pitch "a4"}] [:note {:pitch "c5"}]]]]
+      (let [f [:piece {:key "F"} [:voice [:measure {:meter [4 4]} [:note {:pitch "f4"}] [:note {:pitch "a4"}] [:note {:pitch "c5"}]]]]
             c [:piece [:voice [:measure {:meter [4 4]} [:note {:pitch "c4"}] [:note {:pitch "d4"}]]]]]
         (t/eq "a note moved in F is a b♭; one moved up in C, a sharp; one with no name keeps its number"
               [(:pitch (mt/attrs (ct/named-at f [0 0 1] 70))) (:pitch (mt/attrs (ct/named-at c [0 0 0] 61)))
                (:pitch (mt/attrs (ct/named-at [:voice [:note {:pitch 60}]] [0] 61)))]
               ["bb4" "c#4" 61])
-        (t/eq "the key of a whole tree, said once at its root" [(ct/key-at (ct/set-key c 1 "Eb")) (:key (mt/attrs (ct/set-key [:piece [:voice {:key "d"} "c4"]] 1 "F")))
-                                                                 (:key (mt/attrs (first (mt/kids (ct/set-key [:piece [:voice {:key "d"} "c4"]] 1 "F")))))]
+        (t/eq "the key of a whole tree, said once at its root" [(ct/key-at (ct/set-key c 1 "Eb")) (:key (mt/attrs (ct/set-key [:piece [:voice {:key "D"} "c4"]] 1 "F")))
+                                                                 (:key (mt/attrs (first (mt/kids (ct/set-key [:piece [:voice {:key "D"} "c4"]] 1 "F")))))]
               ["Eb" "F" nil])
         (t/eq "... and from a later bar, on that measure of every voice"
               (mt/key-times (ct/set-key [:piece [:voice [:measure {:meter [2 4]} "c4/1 d4"] [:measure "e4/1 f4"]]] 2 "Bb")) [[2 "Bb"]])
         (t/eq "⇧⌥: the stretch named again by its key, the names before forgotten"
-              (mt/pitches (ct/respell-around [:piece {:key "f"} [:voice [:measure {:meter [4 4]} "f4/1 a#4 c5 a#4"]]] 0))
+              (mt/pitches (ct/respell-around [:piece {:key "F"} [:voice [:measure {:meter [4 4]} "f4/1 a#4 c5 a#4"]]] 0))
               ["f4" "bb4" "c5" "bb4"]))
       ;; the grid of a measure, level by level (#650): from its meter, seen as the zoom makes room for it
       (t/eq "a measure's divisions come from its meter" (mapv ct/division [[4 4] [3 4] [6 8] [3 8] [2 2]]) [[4 2 2 2] [3 2 2 2] [2 3 2 2] [3 2 2] [2 2 2 2]])
@@ -183,6 +183,8 @@
                 [(r6 (+ 1 (/ 1 9))) (r6 (/ 1 9)) "g4"])
           (t/eq "... drawn with both brackets" (count (re-seq #"class=\"ct-tuplet\"" (ct/svg t9 400 200))) 2))
         (t/is "... a note across the cell's edge refuses it" (nil? (ct/divide-write [:voice [:measure {:meter [4 4]} "c4/2 r/2"]] 0 1 1 3 0 64 "w5"))))
+      (t/is "the place of the key is clear on any page, not only in the app (it covers the clef and signature)"
+            (boolean (re-find #"<rect class=\"ct-keyhit\" fill=\"transparent\"" (ct/svg [:voice [:measure {:meter [4 4]} "c4/4"]] 300 200))))
       ;; a proportional rhythm (:rtm) edited where it is written (#650)
       (let [t [:voice [:measure {:meter [4 4]} [:rtm {:shares [1 1 -1 1] :pitches "c4"}]]]
             tr (fn [r] (mt/apply-op t [:set (:path r) (:voice r)]))

@@ -23,7 +23,7 @@
                                                         [["c4" "M3"] ["c4" "A4"] ["c4" "d5"] ["c4" "-m2"] ["f#4" "m3"] ["eb4" "M7"]])
           ["e4" "f#4" "gb4" "b3" "a4" "d5"])
     (t/eq "inverting around a pivot, on the line of fifths" (sp/->name (sp/invert-spelling (sp/parse "c4") (sp/parse "e4"))) "g#4")
-    (t/eq "keys and their signatures" (mapv (comp :sig sp/parse-key) ["c" "g" "eb" "c#m" "d dorian" "f lydian" "bbm" 3])
+    (t/eq "keys and their signatures" (mapv (comp :sig sp/parse-key) ["C" "G" "Eb" "c#m" "d dorian" "f lydian" "bbm" 3])
           [0 1 -3 4 0 0 -5 3])
     (t/is ":none is no key" (:none (sp/parse-key :none)))
     (t/eq "a signature in MEI" (mapv sp/mei-key-sig [3 -2 0]) ["3s" "2f" "0"])
@@ -60,23 +60,35 @@
     (t/eq "... and a chromatic line, which suggests none, up in sharps and down in flats (not B# in C# minor)"
           (mt/pitches (mt/spell (into [:seq] (map (fn [m] [:note {:pitch m :dur 0.5}]) [60 61 62 63 64 65 64 63 62 61 60]))))
           ["c4" "c#4" "d4" "d#4" "e4" "f4" "e4" "eb4" "d4" "db4" "c4"])
-    (t/eq "keys as text" (mapv sp/key-name [{:tonic -3 :mode :major} {:tonic 7 :mode :minor} {:tonic 2 :mode :dorian} {:tonic 0}]) ["eb" "c#m" "d dorian" "c"])
+    (t/eq "keys as text" (mapv sp/key-name [{:tonic -3 :mode :major} {:tonic 7 :mode :minor} {:tonic 2 :mode :dorian} {:tonic 0}]) ["Eb" "c#m" "d dorian" "C"])
+    (t/eq "keys as Kairotic writes them: a major one in capitals, a minor one with m"
+          (mapv sp/key-text ["Bb" "F" "F#" "C# minor" "c#m" "D Dorian" "e major" 3 :none "xyz"])
+          ["Bb" "F" "F#" "c#m" "c#m" "d dorian" "E" "A" "none" "xyz"])
+    (t/eq "a small letter alone is a note, not a key, and says how a key is written"
+          [(sp/parse-key "e") (sp/parse-key "eb") (sp/parse-key :d) (:mode (sp/parse-key "Em")) (sp/key-problem "E") (sp/key-problem nil)
+           (sp/key-problem "e") (sp/key-problem "bb")]
+          [nil nil nil :minor nil nil
+           "\"e\" alone is a note, not a key: write E (E major) or em (E minor)"
+           "\"bb\" alone is a note, not a key: write Bb (Bb major) or bbm (Bb minor)"])
+    (t/eq "... and a tree with one warns, without stopping"
+          [(mt/warnings [:voice {:key "e"} [:measure {:meter [4 4]} "e4/4"]]) (mt/errors [:voice {:key "e"} [:measure {:meter [4 4]} "e4/4"]])]
+          [["key at []: \"e\" alone is a note, not a key: write E (E major) or em (E minor)"] []])
     (t/eq "keys transposed: Eb + M3, C#m - m2, D dorian + P5, 3 sharps + M2, E major + A1 (not E# but F), :none"
-          [(sp/transpose-key "eb" (sp/interval "M3")) (sp/transpose-key "c#m" (sp/interval "-m2")) (sp/transpose-key "d dorian" (sp/interval "P5"))
-           (sp/transpose-key 3 (sp/interval "M2")) (sp/transpose-key "c#" (sp/interval "M3")) (sp/transpose-key :none (sp/interval "M3"))]
-          ["g" "cm" "a dorian" "b" "f" :none])
+          [(sp/transpose-key "Eb" (sp/interval "M3")) (sp/transpose-key "c#m" (sp/interval "-m2")) (sp/transpose-key "d dorian" (sp/interval "P5"))
+           (sp/transpose-key 3 (sp/interval "M2")) (sp/transpose-key "C#" (sp/interval "M3")) (sp/transpose-key :none (sp/interval "M3"))]
+          ["G" "cm" "a dorian" "B" "F" :none])
     (t/eq "transposing a tree moves its keys with its notes"
-          (let [t (mt/transpose "M3" [:voice {:key "eb"} [:measure {:meter [4 4] :key "cm"} "eb4/4"]])]
+          (let [t (mt/transpose "M3" [:voice {:key "Eb"} [:measure {:meter [4 4] :key "cm"} "eb4/4"]])]
             [(:key (mt/attrs t)) (:key (mt/attrs (nth t 2))) (mt/pitches t)])
-          ["g" "em" ["g4"]])
+          ["G" "em" ["g4"]])
     (t/eq "a key only when the notes fit one clearly" [(sp/estimate-sig [1 0 1 0 1 1 0 1 0 1 0 1]) (sp/estimate-sig [1 0 1 0 1 0 1 0 1 0 1 0])] [0 nil])
     (t/eq "... a quarter tone keeps its cents" (select-keys (mt/attrs (nth (mt/spell [:seq [:note {:pitch 60}] [:note {:pitch 60.5}]]) 2)) [:pitch :cents]) {:pitch "c4" :cents 50})
-    (let [mei (:mei (mt/->mei [:voice {:key "eb"} [:measure {:meter [4 4]} "eb4/1 a4 a4 bb4"] [:measure "a4/1 ab4 g4/2"]] "k-"))
+    (let [mei (:mei (mt/->mei [:voice {:key "Eb"} [:measure {:meter [4 4]} "eb4/1 a4 a4 bb4"] [:measure "a4/1 ab4 g4/2"]] "k-"))
           accs (re-seq #"accid=\"(\w+)\"" mei)]
       (t/is "a key writes its signature" (str/includes? mei "key.sig=\"3f\""))
       (t/eq "an accidental lasts its bar; the next bar needs it again, and the key's flat comes back"
             (mapv second accs) ["n" "n" "f"])
       (t/is "... the key's notes carry their sounding accidental" (str/includes? mei "accid.ges=\"f\"")))
-    (let [mei (:mei (mt/->mei [:voice [:measure {:meter [4 4] :key "d"} "d4/2 f#4"] [:measure {:key "bb"} "bb4/4"]] "c-"))]
+    (let [mei (:mei (mt/->mei [:voice [:measure {:meter [4 4] :key "D"} "d4/2 f#4"] [:measure {:key "Bb"} "bb4/4"]] "c-"))]
       (t/is "a change of key is written before its bar" (str/includes? mei "<scoreDef key.sig=\"2f\"")))
     (t/eq ":key :none writes every accidental" (count (re-seq #"accid=\"s\"" (:mei (mt/->mei [:voice {:key :none} [:measure {:meter [4 4]} "c#4/1 c#4 c#4 c#4"]] "n-")))) 4)))

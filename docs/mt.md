@@ -356,10 +356,12 @@ choosing a name are arithmetic.
   semitones a tree moves by the interval it is usually written as (1 a minor second: c4 e4 g4 → db4 f4
   ab4; 6 the augmented fourth or the diminished fifth, whichever needs fewer alterations). Intervals are
   `"M3"`, `"-P5"`, `"A4"`, `"d5"`, `"m9"`… (`mt transpose M3` in a box). `mt/invert` around a written pivot
-  mirrors names on the line of fifths too (c4 around e4 is g#4). A tree's keys move with it: `{:key "eb"}`
-  transposed by `"M3"` is `{:key "g"}`.
-- **Keys**: `{:key "eb"}` on the tree, a section, a voice or a measure (from there on): `"c#m"`,
-  `"d dorian"`, `"f lydian"`, a number of sharps (`3`) or flats (`-2`), or `:none`. The score writes its
+  mirrors names on the line of fifths too (c4 around e4 is g#4). A tree's keys move with it: `{:key "Eb"}`
+  transposed by `"M3"` is `{:key "G"}`.
+- **Keys**: `{:key "Eb"}` on the tree, a section, a voice or a measure (from there on): `"c#m"`,
+  `"d dorian"`, `"f lydian"`, a number of sharps (`3`) or flats (`-2`), or `:none`. A major key is a capital
+  letter (`"E"`), a minor one says so (`"em"`); a small letter alone (`"e"`) is a note, not a key, and the tree
+  warns. The score writes its
   signature and its changes; an accidental lasts to the end of its bar (and comes back as a courtesy in the
   next one); `:key :none`, or `:accidentals :every` on the tree, writes every accidental (atonal music).
 - **Notes without a name** (numbers, Hz, a canvas hz's strokes) are named by `mt/spell`, which ->mei and the
@@ -375,7 +377,7 @@ choosing a name are arithmetic.
   whole stretch in one key again, forgetting the names written there before. A click on the clef and key signature
   gives the tree its key (F, dm, Eb), and the field of a bar number takes a key from that bar too (3/4 Bb); the notes
   keep their names; for a canvas hz, `(enharmonic! :bN beat midi [name])`, kept in its
-  `:quant` as `:spell {[beat midi] name}`. `(quant :bN {:key "eb"})` gives a canvas hz's reading a key.
+  `:quant` as `:spell {[beat midi] name}`. `(quant :bN {:key "Eb"})` gives a canvas hz's reading a key.
 - Quarter tones take quarter-tone accidentals; for tunings by ratios, HEJI (later) builds on these same
   names.
 

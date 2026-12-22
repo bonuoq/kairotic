@@ -424,7 +424,7 @@
    {:id "chromatic line" :meter [4 4] :tree [:voice [:measure {:meter [4 4]} "c4/.5 c#4 d4 d#4 e4 eb4 d4 db4"] [:measure "c4/4"]]}
    {:id "pickup" :meter [3 4] :tree [:voice [:measure {:meter [3 4]} "r/2 g4/1"] [:measure "c5/1 b4/.5 a4 g4/1"] [:measure "e4/3"]]}
    {:id "tie over the barline" :meter [4 4] :tree [:voice [:measure {:meter [4 4]} "c4/2" [:note {:pitch "d4" :dur 2 :tie true}]] [:measure "d4/1 e4/3"]]}
-   {:id "in E flat" :meter [4 4] :key "eb" :tree [:voice {:key "eb"} [:measure {:meter [4 4]} "eb4/1 f4/.5 g4 ab4/1 bb4"] [:measure "c5/.5 bb4 ab4 g4 f4/2"]]}])
+   {:id "in E flat" :meter [4 4] :key "Eb" :tree [:voice {:key "Eb"} [:measure {:meter [4 4]} "eb4/1 f4/.5 g4 ab4/1 bb4"] [:measure "c5/.5 bb4 ab4 g4 f4/2"]]}])
 
 (defn own-corpus [] (mapv (fn [p] (assoc p :source :own)) own))
 
