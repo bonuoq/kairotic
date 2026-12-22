@@ -27,8 +27,14 @@ código.
   de Max, solo donde Clojure no tiene.
 - **Las órdenes son keywords**, nunca cadenas: `[:start]`, `msg :clear`. Una palabra suelta en una caja `msg` es un
   nombre. *Lo comprueba `tests/keywords.mjs`.*
-- **Caliente y fría.** La entrada de la izquierda es la única caliente: envía. Las demás sustituyen un argumento y
-  esperan. `^:hot` hace calientes todas.
+- **Caliente y fría, según lo que entra por la izquierda.** La entrada de la izquierda siempre envía. Las demás
+  sustituyen un argumento, y luego:
+  - tras **material** por la izquierda (un tree, una colección: lista, vector, mapa), lo rehacen al momento:
+    `mt transpose`, `mt par`, `concat`, `conj`, `merge`…;
+  - tras un **mensaje suelto** (un número, una nota), esperan al siguiente, como en `+`.
+
+  Una entrada de reloj (`necklace`, `phase`) envía. Una referencia que solo se guarda espera (`swap`). `^:hot` delante
+  de la clase hace calientes todas, en cualquier caja.
 - **Las señales llevan ~** (`osc~`, `gain~`). En el código en vivo la `~` se escribe `-` (`[:osc- 220]`), porque
   Clojure lee `~` como unquote.
 - **`mt` significa musical trees** (árboles musicales).

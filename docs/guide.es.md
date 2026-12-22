@@ -277,7 +277,9 @@ sus argumentos, leídos como EDN, y el mensaje que llega va al final, como con `
 sitio. El texto se lee como Clojure y las entradas como Max: esté donde esté escrito `%`, el mensaje es
 siempre la **entrada izquierda, la única caliente**; los demás argumentos tienen cada uno una entrada a la
 derecha, en el orden en que están escritos, que los sustituye sin enviar nada. Un bang a la izquierda
-vuelve a enviar con el último mensaje; un resultado `nil` no envía nada.
+vuelve a enviar con el último mensaje; un resultado `nil` no envía nada. Cuando lo que llegó por la izquierda es una
+colección (lista, vector, mapa), un argumento nuevo a la derecha la rehace al momento: `conj % 0` envía en cuanto
+cambia el 0; `+` tras un número, no.
 
 | caja | mensaje | envía | entradas |
 |---|---|---|---|
@@ -303,7 +305,8 @@ son funciones, y el mensaje va primero, `(:freq msg)`:
 
 **Todas las entradas calientes: `^:hot`.** Escrito antes de la clase, como Clojure escribe los metadatos,
 `^:hot` hace que un argumento nuevo envíe enseguida con el último mensaje (`nil` antes del primero), como
-`pak` en Max: `^:hot vector % 0 0`.
+`pak` en Max: `^:hot vector % 0 0`. Vale en cualquier caja, no solo en estas: `^:hot + 5` suma enseguida el número
+nuevo al último. Las órdenes como `:clear` no se reenvían.
 
 **Sobre un flujo: `xf/`.** `xf/` delante de una función convierte su *transductor* en una caja con
 memoria: recorre los mensajes que llegan uno a uno, no una colección, y lo que deja pasar sale mensaje a

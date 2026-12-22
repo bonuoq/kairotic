@@ -231,8 +231,8 @@
 
 (defn receive
   "A function box. Left inlet: calls the function with the message (a bang: with the last message, and
-   the arguments as they are now). Other inlets: replace an argument, sending nothing — or, ^:hot,
-   sending at once with the last message."
+   the arguments as they are now). Other inlets: replace an argument, and send at once with the last
+   message when it is a collection (or always, ^:hot); after a loose message they send nothing."
   [{:keys [f n lead]} {:keys [args state inlet value]}]
   (if (map? args)
     {:effects [[:print (:error args)]]}
@@ -242,7 +242,9 @@
         (pos? inlet)
         (if-let [i (get (slots args) (dec inlet))]
           (let [st (assoc state :args (assoc as i value))]
-            (if (:hot (meta args))
+            ;; material on the left (a collection, a tree) is made again by any inlet; a loose message
+            ;; (a number, a note) waits on the left, unless ^:hot (docs/conventions.md, #650)
+            (if (or (:hot (meta args)) (coll? (:last st)))
               (send-result st (:last st) (call f (:args st) (:last st) lead))
               {:state st}))
           {:state state})
