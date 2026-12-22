@@ -9,6 +9,14 @@
   header no longer opens its data either. In the patch the box no longer shows its first line of code:
   only the comment its code starts with, if any (`;; …`, `// …`), as what it says it does; a faust~ keeps its
   controls. fn still shows its one expression, which is what it does. Study 87: a box of a lab is entered by its { }.
+- **Study 89: modal exchange, and the tierce de Picardie read.** The engine may close a phrase in the other mode of
+  the chorale's tonic or dominant too (G minor, D minor in a chorale in G), as rare as Bach makes it (counted by
+  key-by-position, now from the catalogue's keys). The catalogue reads a minor key's last chord with its tierce de
+  Picardie as a full close there, where the corpus took it for the V of a major key (13 phrases, An Wasserflüssen
+  Babylon's seventh among them). A run takes about 1 s in the page (0.6 before).
+- **Study 89: Bach's bass drawn where the engine has no cadence like it.** The one-phrase view drew and played Bach's
+  three bass notes only when a candidate of the engine sounded them; a phrase in a key the engine does not reach (An
+  Wasserflüssen Babylon's seventh, in D minor) showed none. They are now drawn and heard from his own notes.
 - **Study 89: the key by its relation, the V's figure under the soprano.** `cadence/key-by-position` counted a
   phrase's key by its distance from the chorale's, so the subdominant passed for as common as the dominant (An
   Wasserflüssen Babylon's first phrase closed in C, not G); it now counts the relation (tonic, dominant, subdominant,

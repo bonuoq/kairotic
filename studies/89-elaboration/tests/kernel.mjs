@@ -17,9 +17,9 @@ export async function run() {
      T.spelled_fifths("F#") === 6 && T.spelled_fifths("Bb") === -2 && T.spelled_fifths("E-") === -3 && T.spelled_fifths("G♭") === -6);
   is("keys named with majors capital, minors small: G♭ major Gb, C♯ minor c#m, E♭ minor ebm",
      T.read_key("G♭ major").name === "Gb" && T.read_key("C♯ minor").name === "c#m" && T.read_key("E♭ minor").name === "ebm");
-  is("G major's neighbours: G, D, C, em, bm, am, at distances 0 1 1 1 2 2",
-     T.neighbours(T.key_of(1, "major")).map(([, k]) => k.name).join(",") === "G,D,C,em,bm,am" &&
-     T.neighbours(T.key_of(1, "major")).map(([, k]) => T.distance(T.key_of(1, "major"), k)).join("") === "011122");
+  is("G major's neighbours: G, D, C, em, bm, am, and by modal exchange gm, dm, at distances 0 1 1 1 2 2 4 3",
+     T.neighbours(T.key_of(1, "major")).map(([, k]) => k.name).join(",") === "G,D,C,em,bm,am,gm,dm" &&
+     T.neighbours(T.key_of(1, "major")).map(([, k]) => T.distance(T.key_of(1, "major"), k)).join("") === "01112243");
   is("movable do, the minor from do: in G minor, F♯ is ti, B♭ me, E♭ le, E la",
      ["ti", "me", "le", "la"].join() === [66, 70, 63, 64].map((m) => T.deg(T.key_of(1, "minor"), m)).join());
   is("ii with its 7th: re fa la do", [...T.seventh("major", "ii")].sort().join(",") === "do,fa,la,re");

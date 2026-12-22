@@ -102,6 +102,12 @@ try {
   d.querySelector("#one-marks [data-unmark]").click();
   await wait(() => JSON.parse(w.localStorage.getItem("kairotic-89-marks")).length === 0, 8000);
   { const fv = d.getElementById("figvoice"); fv.checked = false; fv.dispatchEvent(new w.Event("change", { bubbles: true })); }
+  // An Wasserflüssen Babylon, phrase 7, goes to D minor, a key the engine does not reach: Bach's bass drawn all the same
+  { const c5 = d.getElementById("chorale"); c5.value = "5"; c5.dispatchEvent(new Event("change")); }
+  await wait(() => w.scittle.core.eval_string("(:chorale @elaboration-page/state)") === 5, 20000);
+  w.scittle.core.eval_string("(elaboration-page/select! 6)");
+  is("a phrase whose cadence no candidate sounds (Babylon 7, in D minor): Bach's three bass notes still drawn",
+     await wait(() => /Phrase 7 of/.test(d.getElementById("one-title").textContent) && d.querySelectorAll("#one-score .ct-head.bachn").length >= 3, 10000));
 } catch (e) { errors.push(String(e.message || e)); }
 for (const e of errors) results.push(["no error: " + e, false]);
 const bad = results.filter((r) => !r[1]);

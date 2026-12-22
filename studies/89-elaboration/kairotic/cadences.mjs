@@ -745,7 +745,7 @@ return or_4_5} else {
 return "far"};
 
 })());
-return ({"row": `${squint_core.get(home_1, "mode")??''}${"|"}${p_2}`, "outcome": rel_3, "k": 7, "why": (function () {
+return ({"row": `${squint_core.get(home_1, "mode")??''}${"|"}${p_2}`, "outcome": rel_3, "k": 9, "why": (function () {
 return `${rel_3}${" key in the "}${p_2}${" phrase"}`;
 
 })});

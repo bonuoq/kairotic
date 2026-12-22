@@ -579,6 +579,13 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
   (let [p (place i) c (shown-cand i)]
     [(or (when c (alt-by-id p (:id c))) (chosen-alt p)) (:bachAlt p)]))
 
+(defn bach-cand
+  "Where Bach's cadence of phrase i stands: the engine's reading of it, or, where no candidate of the engine sounds
+   his notes (a key the engine does not reach), the catalogue's (its :hold): his bass is drawn and heard from his own
+   notes all the same."
+  [i ba]
+  (or (:cand ba) {:hold (or (:hold (:catalogue (place i))) 0)}))
+
 (defn cadence-window
   "The quarters of a phrase of len quarters that a cadence's three bass notes take, held to the end."
   [cand len]
@@ -615,7 +622,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
         fl (when (:figv @state) (figure-line ea qs))
         figs (when fl (voice qs "the figures" meter (fn [k q] (when-let [x (get fl k)]
                                                                  (when (or (:midi x) (:split x)) (assoc x :id (str "of-" k)))))))
-        win (when ba (cadence-window (:cand ba) (:len (first qs))))
+        win (cadence-window (bach-cand i ba) (:len (first qs)))
         bach (voice qs "Bach's" meter (fn [k q] (when (and win (contains? win (:q q)))
                                                   {:midi (:bachb q) :id (str "ob-" k) :tie (tie k)})))]
     (cond-> [:piece {:tempo 80 :key (:name (:key (:out @state)))} sop]
@@ -669,7 +676,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                (cond ba (figure-row "bachr" "Bach's, as the engine reads it" ba ea
                                     (cond (>= (:bach p) 0) (str "★" (inc (:bach p)) " of " (:remain p) " · " (.toFixed (:cost ba) 2))
                                           :else (str "refused by " (esc (str/join ", " (map #(str/replace % "cadence/" "") (:refusedBy ba)))))))
-                     :else "<tr class='bachr'><td class='who'>Bach's</td><td colspan='5' class='syl'>no candidate of the engine sounds his three bass notes with his figure</td></tr>")
+                     :else "<tr class='bachr'><td class='who'>Bach's</td><td colspan='5' class='syl'>no candidate of the engine sounds his three bass notes with his figure: his cadence is in a key the engine does not reach (his bass is drawn from his own notes)</td></tr>")
                (when-let [e (:catalogue p)]
                  (str "<tr class='bachr cat'><td class='who'>Bach's, from his four voices</td>"
                       (apply str (for [k [0 1 2]] (str "<td><span class='ch'>" (esc (nth (:figured e) k)) "</span><br><span class='syl'>" (esc (nth (:bass e) k)) "</span></td>")))
@@ -939,7 +946,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
         qs (vec (filter #(= i (:phrase %)) (quarters (js->clj (.chorale E (:chorale @state)) :keywordize-keys true))))
         [ea ba] (one-sides i)
         q (/ 60 80) t0 (+ (.-currentTime ctx) 0.1)
-        cand (:cand (if bach? ba ea))
+        cand (if bach? (bach-cand i ba) (:cand ea))
         win (when cand (cadence-window cand (:len (first qs))))
         line (map (fn [x] (when (and win (contains? win (:q x)))
                             (if bach? (:bachb x) (get (bass-at cand (:len x)) (:q x)))))
