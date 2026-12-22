@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-- **↑ ↓ on a note just written into an :rtm (#650).** It moves a semitone (⇧ an octave), that note alone, named in
-  the key; the :rtm stays as it is written.
+- **↑ ↓ and + − on a note just written into an :rtm (#650).** ↑ ↓ move it a semitone (⇧ an octave), that note
+  alone, named in the key; + − make its share twice or half as heavy among its siblings ([1 1 1 1] → [1 2 1 1]): the
+  measure stays whole, the others take the rest. The :rtm stays as it is written.
 - **A proportional rhythm (:rtm) edited in the continuum where it is written (#650).** A click puts the cursor on
   the share there; a letter gives its note that pitch (a rest becomes a note), and a number then a letter divide the
   share in n, as a cell of the grid is divided (`[1 [1 -1 -1]]`). It stays an `:rtm`: its pitches are written out, one

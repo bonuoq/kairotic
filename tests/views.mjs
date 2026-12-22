@@ -450,6 +450,11 @@ export async function views(page, check) {
     await cljs(page, '(cursor-key! "ArrowUp" false)');
     const r1b = await until(page, `(pr-str (mt/attrs (mt/node-at (tree-data ${tr}) [0 0])))`, (g) => g.includes("f4"));
     check("... ↑ moves that note a semitone, the others as they were", /c4 c4 f4 c4/.test(r1b), r1b);
+    await cljs(page, '(cursor-key! "+" false)');
+    const r1c = await until(page, `(pr-str (mt/attrs (mt/node-at (tree-data ${tr}) [0 0])))`, (g) => g.includes("[1 1 2 1]"));
+    check("... + makes its share twice as heavy, the measure as long", r1c.includes(":shares [1 1 2 1]") && (await cljs(page, `(mt/duration (tree-data ${tr}))`)) === "4", r1c);
+    await cljs(page, '(cursor-key! "-" false)');
+    await until(page, `(pr-str (mt/attrs (mt/node-at (tree-data ${tr}) [0 0])))`, (g) => g.includes("[1 1 1 1]"));
     await cljs(page, `(swap! ui assoc :ccur {:box ${tr} :voice 0 :staff 0 :beat 1 :grid 1 :midi 67})`);
     await cljs(page, '(cursor-key! "3" false)');
     await cljs(page, '(cursor-key! "g" false)');

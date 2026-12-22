@@ -731,6 +731,11 @@ window.addEventListener("DOMContentLoaded", async function () {
       (let [f (if (= k "-") 0.5 2)
             r (ct/change-note t dv last (fn [a] (update a :dur #(* (or % 1) f))))]
         (done! r (str "the note written " (if (= k "-") "shortened" "lengthened")) (fn [t'] (after t' last cc))))
+      ;; the note just written in an :rtm, + − : its share twice or half as heavy among its siblings (#650)
+      (and (:rlast cc) (#{"+" "=" "-"} k))
+      (let [r (ct/rtm-weight t dv (+ off (:rlast cc)) (if (= k "-") 0.5 2))]
+        (done! r (str "the share of the note written in the :rtm " (if (= k "-") "lighter" "heavier"))
+               (fn [_] (assoc cc :rlast (- (:start r) off) :beat (- (:start r) off)))))
       ;; the note just written in an :rtm, a semitone (⇧ an octave) up or down: its pitch among the :rtm's (#650)
       (and (:rlast cc) (#{"ArrowUp" "ArrowDown"} k))
       (let [d (* (if shift? 12 1) (if (= k "ArrowUp") 1 -1))]

@@ -570,6 +570,11 @@
       (let [c (or (ct/change-note t voice last (fn [a] (update a :dur #(* (or % 1) (if (= k "-") 0.5 2))))) (refused))
             t' (after c)]
         (edit! c (assoc cc :beat (or (end-of t' last) beat))))
+      ;; the note just written in an :rtm, + − : its share twice or half as heavy among its siblings; the measure as
+      ;; long, the others take the rest (#650)
+      (and (:rlast cc) (#{"+" "=" "-"} k))
+      (let [r (or (ct/rtm-weight t voice (:rlast cc) (if (= k "-") 0.5 2)) (refused))]
+        (edit! r (assoc cc :rlast (:start r) :beat (:start r))))
       ;; the note just written in an :rtm, a semitone (⇧ an octave) up or down: its pitch among the :rtm's (#650)
       (and (:rlast cc) (#{"ArrowUp" "ArrowDown"} k))
       (let [d (* (if shift? 12 1) (if (= k "ArrowUp") 1 -1))]
