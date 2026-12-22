@@ -79,6 +79,16 @@ las 239 sin fórmula se listan por su forma, las más frecuentes primero, para p
 cadencia leída así y, junto a cada cadencia, cuántas veces cierra Bach con esa fórmula bajo las mismas dos últimas notas
 de la soprano. Las cuentas dicen qué es habitual; si una cadencia sirve, se oye.
 
+**Marcas, y una voz para las cifras.** Bajo las cifras, marca la cadencia del motor según la oyes: ✓ sirve (queda
+fijada en su frase) o ✗ no sirve, con su porqué. Las marcas se guardan en el navegador y se listan (× quita una), y el
+motor las lee como una regla dura, `cadence/heard`: una cadencia que suena como una marcada ✗ (el mismo modo, tipo,
+bajo y dos últimas notas de la soprano, su `sound-key`) deja de proponerse en cualquier frase, y su porqué es el de la
+marca. Las cadencias que suenan igual con solo la soprano y el bajo, salvo una voz interior (ii6/5 o IV sobre fa, un V
+con o sin su 4–3), lo dicen en la lista. *Una voz que suena las cifras* (apagada al empezar) añade una nota en fantasma
+por acorde bajo la soprano: la que piden sus cifras y no suenan ni la soprano ni el bajo, primero la que lo distingue
+del acorde más llano sobre ese bajo (la 6 del ii6/5), y el 4–3 o el 6/4–5/3 del V. No es una voz del coral ni el paso
+4; una marca hecha mientras suena vale solo para las mismas cifras.
+
 **El coral entero**, debajo: la soprano del coral en un continuum, la cadencia de cada frase debajo en fantasma (las fijadas, sólidas), una ficha por
 frase con el puesto de la cadencia de Bach en la lista. Pasa por encima de una alternativa: se dibuja en su sitio y se
 iluminan en el código las reglas que la juzgaron. Haz clic: queda fijada. Mantén ⌥: las tres siguientes, debajo.

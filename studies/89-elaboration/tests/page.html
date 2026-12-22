@@ -73,6 +73,28 @@ try {
   is("… rule by rule what each costs, with its why", row && row.querySelectorAll(".num").length === 2 && row.querySelector(".why").textContent.length > 3);
   row.click();
   is("… a rule clicked there is picked in the rules and the code", await wait(() => d.querySelector("#rules-table tr.picked") && d.querySelector("#code .ln.pick"), 5000));
+  // the figures' voice: one note per chord, below the soprano, drawn apart from the chorale's voices
+  { const fv = d.getElementById("figvoice"); fv.checked = true; fv.dispatchEvent(new w.Event("change", { bubbles: true })); }
+  is("a voice that sounds the figures: switched on, a note for each of the cadence's chords, drawn apart",
+     await wait(() => d.querySelectorAll("#one-score .ct-head.figv").length >= 3, 5000));
+  is("… each of its notes below the soprano and above the bass", w.scittle.core.eval_string(`
+    (let [i (:sel @elaboration-page/state) [ea _] (elaboration-page/one-sides i)
+          qs (vec (filter #(= i (:phrase %)) (elaboration-page/quarters (js->clj (.chorale elaboration-page/E (:chorale @elaboration-page/state)) :keywordize-keys true))))
+          fl (elaboration-page/figure-line ea qs)]
+      (every? (fn [[q x]] (or (nil? x) (let [b (get (elaboration-page/bass-at (:cand ea) (:len q)) (:q q))]
+                                         (every? #(or (nil? %) (< b % (:s q))) (or (:split x) [(:midi x)])))))
+              (map vector qs fl)))`));
+  // a mark: «doesn't serve» takes the cadence away wherever it sounds alike, with its reason; × gives it back
+  const engBefore = d.querySelector("#one-figures tr.eng").textContent;
+  d.getElementById("mark-why").value = "too plain";
+  d.getElementById("mark-no").click();
+  is("a cadence marked as not serving is kept with its reason, and the engine proposes another",
+     await wait(() => /too plain/.test(d.getElementById("one-marks").textContent) && d.querySelector("#one-figures tr.eng").textContent !== engBefore, 8000) &&
+     JSON.parse(w.localStorage.getItem("kairotic-89-marks"))[0].verdict === "no");
+  d.querySelector("#one-marks [data-unmark]").click();
+  is("… and the mark taken away gives it back", await wait(() => d.querySelector("#one-figures tr.eng").textContent === engBefore, 8000) &&
+     JSON.parse(w.localStorage.getItem("kairotic-89-marks")).length === 0);
+  { const fv = d.getElementById("figvoice"); fv.checked = false; fv.dispatchEvent(new w.Event("change", { bubbles: true })); }
 } catch (e) { errors.push(String(e.message || e)); }
 for (const e of errors) results.push(["no error: " + e, false]);
 const bad = results.filter((r) => !r[1]);

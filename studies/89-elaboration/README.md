@@ -75,6 +75,16 @@ on the beat and its eighth: the three chords figured, what the V carries, and th
 each cadence how often Bach closes with its formula under the same last two soprano notes. The counts say what is
 habitual; whether a cadence serves is heard.
 
+**Marks, and a voice for the figures.** Under the figures, mark the engine's cadence as you hear it: ✓ serves (it is
+pinned in its phrase) or ✗ doesn't serve, with why. The marks are kept in the browser and listed (× takes one away), and
+the engine reads them as a hard rule, `cadence/heard`: a cadence that sounds like one marked ✗ (the same mode, type,
+bass and last two soprano notes, its `sound-key`) is no longer proposed in any phrase, and its reason is its why.
+Cadences that sound alike with the soprano and the bass alone, an inner voice apart (ii6/5 or IV over fa, a V with or
+without its 4–3), say so in the list. *A voice that sounds the figures* (off by default) adds one ghost note per chord
+below the soprano: the note its figures ask for that the soprano and the bass do not sound, first what sets it apart
+from the plainest chord over that bass (the 6 of ii6/5), and the V's 4–3 or 6/4–5/3. It is not a voice of the chorale,
+nor step 4; a mark made while it sounds holds only for the same figures.
+
 **The whole chorale**, below: the chorale's soprano in a continuum, each phrase's cadence under it as a ghost (pinned ones solid), a chip a phrase
 with where Bach's own cadence is in the ranking. Hover an alternative: it is drawn in place and the rules that judged
 it are lit in the code panel. Click it: pinned. Hold ⌥: the next three, under it. Drag a weight, untick a rule: the
