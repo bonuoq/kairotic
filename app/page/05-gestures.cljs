@@ -550,7 +550,7 @@
             w (or (if div? (ct/rtm-divide-write t voice beat (:n cell) k m) (ct/rtm-write t voice beat m)) (refused))
             nb (if div? (+ (:start cell) (* (inc k) (/ (:len cell) (:n cell)))) (+ (:start ra) (:len ra)))
             out? (or (not div?) (>= (inc k) (:n cell)))]
-        (edit! w (cond-> (assoc cc :beat nb :midi m :last nil)
+        (edit! w (cond-> (assoc cc :beat nb :midi m :last nil :rlast (if div? (+ (:start cell) (* k (/ (:len cell) (:n cell)))) (:start ra)))
                    div? (assoc :cell nil :grid (if out? (:g0 cell) (/ (:len cell) (:n cell)))))))
       letter
       (let [m (nearest-pc midi letter) id (str "w" (.toString (js/Date.now) 36))
@@ -565,11 +565,20 @@
             b' (or (end-of t' id) beat)
             ;; (out of the cell, the grid it was divided from again)
             out? (and cell (>= b' (- (+ (:start cell) (:len cell)) 1e-6)))]
-        (edit! w (cond-> (assoc cc :beat b' :midi m :last id) out? (assoc :cell nil :grid (:g0 cell)))))
+        (edit! w (cond-> (assoc cc :beat b' :midi m :last id :rlast nil) out? (assoc :cell nil :grid (:g0 cell)))))
       (and last (#{"+" "=" "-"} k))
       (let [c (or (ct/change-note t voice last (fn [a] (update a :dur #(* (or % 1) (if (= k "-") 0.5 2))))) (refused))
             t' (after c)]
         (edit! c (assoc cc :beat (or (end-of t' last) beat))))
+      ;; the note just written in an :rtm, + − : its share twice or half as heavy among its siblings; the measure as
+      ;; long, the others take the rest (#650)
+      (and (:rlast cc) (#{"+" "=" "-"} k))
+      (let [r (or (ct/rtm-weight t voice (:rlast cc) (if (= k "-") 0.5 2)) (refused))]
+        (edit! r (assoc cc :rlast (:start r) :beat (:start r))))
+      ;; the note just written in an :rtm, a semitone (⇧ an octave) up or down: its pitch among the :rtm's (#650)
+      (and (:rlast cc) (#{"ArrowUp" "ArrowDown"} k))
+      (let [d (* (if shift? 12 1) (if (= k "ArrowUp") 1 -1))]
+        (edit! (or (ct/rtm-move t voice (:rlast cc) d) (refused)) (assoc cc :midi (+ midi d))))
       (and last (#{"ArrowUp" "ArrowDown"} k))
       (let [d (* (if shift? 12 1) (if (= k "ArrowUp") 1 -1))
             ;; (a name becomes a number, and spelled-in names it as the key and the notes around it ask, #88)

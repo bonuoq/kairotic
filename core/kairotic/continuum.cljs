@@ -1049,6 +1049,41 @@
                     [xs (assoc ps note nm)])]
       {:path path :voice (mt/make :rtm (rtm-with a xs ps) [])})))
 
+(defn rtm-move
+  "An edit of the :rtm of voice vi with the note of its share at beat b moved d semitones (↑ ↓, #650), named in the key;
+   nil when no note of an :rtm sounds at b."
+  [tree vi b d]
+  (when-let [{:keys [path rest? note]} (rtm-at tree vi b)]
+    (when-not rest?
+      (let [a (mt/attrs (mt/node-at tree path))
+            xs (mt/cell-rotate 0 (:shares a))
+            ps (rtm-pool a (count (remove :rest? (share-leaves xs 0 1 []))))
+            p (nth ps note)
+            m (when-not (= "r" p) (mt/midi-of {:pitch p}))]
+        (when m
+          {:path path :voice (mt/make :rtm (rtm-with a xs (assoc ps note (rtm-name tree (+ m d)))) [])})))))
+
+(defn rtm-weight
+  "An edit of the :rtm of voice vi with the share at beat b weighing f times as much among its siblings (+ 2, − ½,
+   #650): the :rtm lasts as long, the others take the rest. Weights stay whole numbers (a half of an odd one doubles
+   its siblings instead). {:path :voice :start (where that share begins now)}, or nil when no :rtm sounds at b."
+  [tree vi b f]
+  (when-let [{:keys [path share]} (rtm-at tree vi b)]
+    (let [a (mt/attrs (mt/node-at tree path))
+          xs (mt/cell-rotate 0 (:shares a))
+          lvl (butlast share) i (peek share)
+          sibs (vec (if (seq lvl) (second (mt/cell-at xs (vec lvl))) xs))
+          wt (fn [x] (if (sequential? x) (first x) x))
+          scale (fn [x k] (if (sequential? x) [(* k (first x)) (second x)] (* k x)))
+          w (js/Math.abs (wt (nth sibs i)))
+          sibs' (if (and (< f 1) (odd? w))
+                  (vec (map-indexed (fn [j x] (if (= j i) x (scale x 2))) sibs))
+                  (update sibs i scale f))
+          xs' (if (seq lvl) (share-set xs (vec lvl) [(wt (mt/cell-at xs (vec lvl))) sibs']) sibs')
+          [s0 s1] (get (rtm-spans tree vi) path)
+          st (:start (first (filter #(= share (:share %)) (share-leaves xs' s0 (- s1 s0) []))))]
+      {:path path :voice (mt/make :rtm (assoc a :shares xs') []) :start st})))
+
 (defn rtm-divide-write
   "An edit of the :rtm of voice vi with its share at beat b divided in n and a note at pitch midi in slot k: the share
    becomes [its weight [n shares]], rests but the note (and the note it was, in its first slot) — the grid of its

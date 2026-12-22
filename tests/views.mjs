@@ -447,12 +447,20 @@ export async function views(page, check) {
     await cljs(page, '(cursor-key! "e" false)');
     const r1 = await until(page, `(pr-str (mt/attrs (mt/node-at (tree-data ${tr}) [0 0])))`, (g) => g.includes("e4"));
     check("a letter on a rest of an :rtm makes it a note, the :rtm written as it was", /:shares \[1 1 1 1\]/.test(r1) && /c4 c4 e4 c4/.test(r1), r1);
+    await cljs(page, '(cursor-key! "ArrowUp" false)');
+    const r1b = await until(page, `(pr-str (mt/attrs (mt/node-at (tree-data ${tr}) [0 0])))`, (g) => g.includes("f4"));
+    check("... ↑ moves that note a semitone, the others as they were", /c4 c4 f4 c4/.test(r1b), r1b);
+    await cljs(page, '(cursor-key! "+" false)');
+    const r1c = await until(page, `(pr-str (mt/attrs (mt/node-at (tree-data ${tr}) [0 0])))`, (g) => g.includes("[1 1 2 1]"));
+    check("... + makes its share twice as heavy, the measure as long", r1c.includes(":shares [1 1 2 1]") && (await cljs(page, `(mt/duration (tree-data ${tr}))`)) === "4", r1c);
+    await cljs(page, '(cursor-key! "-" false)');
+    await until(page, `(pr-str (mt/attrs (mt/node-at (tree-data ${tr}) [0 0])))`, (g) => g.includes("[1 1 1 1]"));
     await cljs(page, `(swap! ui assoc :ccur {:box ${tr} :voice 0 :staff 0 :beat 1 :grid 1 :midi 67})`);
     await cljs(page, '(cursor-key! "3" false)');
     await cljs(page, '(cursor-key! "g" false)');
     const r2 = await until(page, `(pr-str (mt/attrs (mt/node-at (tree-data ${tr}) [0 0])))`, (g) => g.includes("[1 [1 "));
     check("... 3 and a letter divide its share: [1 [1 -1 -1]], the new note in its first slot, a valid tree",
-      /:shares \[1 \[1 \[1 -1 -1\]\] 1 1\]/.test(r2) && /c4 g4 e4 c4/.test(r2) && (await cljs(page, `(empty? (mt/errors (tree-data ${tr})))`)) === "true", r2);
+      /:shares \[1 \[1 \[1 -1 -1\]\] 1 1\]/.test(r2) && /c4 g4 f4 c4/.test(r2) && (await cljs(page, `(empty? (mt/errors (tree-data ${tr})))`)) === "true", r2);
     await cljs(page, `(swap! ui assoc :ccur nil) (delete ${tr})`);
   }
   // the meter from a bar on: a click on its number, a field, 3/4, Enter

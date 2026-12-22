@@ -195,6 +195,13 @@
           (t/is "... still an :rtm, a valid tree" (and (= :rtm (mt/tag (mt/node-at t3 [0 0]))) (empty? (mt/errors t3))))
           (t/eq "... its triplet drawn where it sounds" (ct/written-tuplets t3 0) [{:start 1 :len 1 :n 3 :depth 0}])
           (t/eq "... and the pitches as they sound" (mt/pitches t3) ["c4" "c4" "g4" "c4"]))
+        (t/eq "↑ ↓ on a note of it: that note alone moved, named in the key" [(at (ct/rtm-move t 0 1 2)) (ct/rtm-move t 0 2 1)]
+              [{:shares [1 1 -1 1] :pitches "c4 d4 c4"} nil])
+        (t/eq "+ on a share: twice its weight among the others, the measure as long" (let [r (ct/rtm-weight t 0 1 2)] [(:shares (at r)) (:start r) (mt/duration (tr r))])
+              [[1 2 -1 1] 0.8 4])
+        (t/eq "− on one of weight 1: the others twice as heavy" (:shares (at (ct/rtm-weight t 0 1 0.5))) [2 1 -2 2])
+        (t/eq "... inside a divided share, among its own" (:shares (at (ct/rtm-weight (tr (ct/rtm-divide-write t 0 1 3 2 67)) 0 (+ 1 (/ 2 3)) 2)))
+              [1 [1 [1 -1 2]] -1 1])
         (t/is "no :rtm at a beat: nil" (nil? (ct/rtm-write [:voice [:measure {:meter [4 4]} "c4/4"]] 0 1 60))))
       ;; ⌥ on a note: its other names as ghosts beside it, the one in focus marked (#88)
       (let [t [:voice [:measure {:meter [4 4]} [:note {:pitch "bb4" :dur 4 :id "n1"}]]]
