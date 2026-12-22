@@ -59,7 +59,8 @@ return ""};
 
 };
 var key_of = function (f, mode) {
-return ({"tonic": f, "mode": mode, "name": `${fifths_name(f)??''}${(((mode === "minor")) ? ("m") : (""))??''}`});
+const n_1 = fifths_name(f);
+return ({"tonic": f, "mode": mode, "name": (((mode === "minor")) ? (`${n_1??''}m`) : (`${squint_core.subs(n_1, 0, 1).toUpperCase()??''}${squint_core.subs(n_1, 1)}`))});
 
 };
 var read_key = function (k) {

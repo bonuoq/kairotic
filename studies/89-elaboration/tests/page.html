@@ -47,6 +47,14 @@ try {
   d.getElementById("save-note").click();
   is("a note is kept with the cadence and its rules", JSON.parse(w.localStorage.getItem("kairotic-89-notes"))[0].rules.length > 0);
   w.localStorage.removeItem("kairotic-89-notes");
+  is("each staff's clef, key signature and meter drawn by Verovio, as in the app",
+     await wait(() => d.querySelectorAll("#score .prelude-slot g .clef").length === 2, 30000));
+  { const c7 = d.getElementById("chorale"); c7.value = "7"; c7.dispatchEvent(new Event("change")); }
+  // in 3/4, a phrase's last chord is held up to where the next phrase starts: each bar but the first and last whole
+  const whole = await wait(() => w.scittle.core.eval_string(
+    "(let [v (nth (elaboration-page/tree) 2)] (count (drop 3 v)))") > 10, 20000) &&
+    w.scittle.core.eval_string("(let [v (nth (elaboration-page/tree) 2) ms (butlast (drop 3 v))] (clj->js (map (fn [m] (reduce + (map #(:dur (second %)) (drop 2 m)))) ms)))");
+  is("Nun lob, mein Seel, den Herren (3/4): every bar three quarters long, past each fermata", whole && [...whole].every((n) => n === 3));
 } catch (e) { errors.push(String(e.message || e)); }
 for (const e of errors) results.push(["no error: " + e, false]);
 const bad = results.filter((r) => !r[1]);
