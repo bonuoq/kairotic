@@ -680,7 +680,9 @@ window.addEventListener("DOMContentLoaded", async function () {
       (= k "Escape") (swap! state assoc :ccur nil)
       ;; a number divides the cell of the grid at the cursor (#650): 2 4 8 in halves…, 3 5 6 7 a tuplet; 1 whole again
       (#{"1" "2" "3" "4" "5" "6" "7" "8" "9"} k)
-      (let [n (js/parseInt k 10) cell (:cell cc) g (or (:grid cc) 1)]
+      (let [n (js/parseInt k 10) g (or (:grid cc) 1) wc (:cell cc)
+            ;; in a tuplet already written, the slot at the cursor is the cell: divided again, a tuplet in it
+            cell (if (and wc (not= n 1) (ct/cell-written? t dv (update wc :start + off))) {:start beat :len g :g0 g} wc)]
         (swap! state assoc :ccur
                (if (= n 1)
                  (cond-> (assoc cc :cell nil) cell (assoc :grid (:g0 cell) :beat (:start cell)))
@@ -695,7 +697,7 @@ window.addEventListener("DOMContentLoaded", async function () {
             cell (:cell cc)
             at (or (ct/write-beat t dv (+ off beat)) (+ off beat))
             ;; in a divided cell not yet written: its slots made (a tuplet when n asks for one), the note in its slot
-            r (or (when (and cell (nil? (ct/tuplet-at t dv (+ off beat))) (< beat (- (+ (:start cell) (:len cell)) 1e-6)))
+            r (or (when (and cell (not (ct/cell-written? t dv (update cell :start + off))) (< beat (- (+ (:start cell) (:len cell)) 1e-6)))
                     (ct/divide-write t dv (+ off (:start cell)) (:len cell) (:n cell)
                                      (js/Math.round (/ (- beat (:start cell)) (/ (:len cell) (:n cell)))) m id))
                   (ct/write-note t dv (+ off beat) m id))]
