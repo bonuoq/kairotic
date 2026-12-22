@@ -26,8 +26,14 @@ Where a test checks one, it is named. When a rule and the code disagree, the cod
   only where Clojure has none.
 - **Orders are keywords**, never strings: `[:start]`, `msg :clear`. A bare word in a `msg` box is a name.
   *Checked by `tests/keywords.mjs`.*
-- **Hot and cold.** The leftmost inlet is the only hot one: it sends. The others replace an argument and wait.
-  `^:hot` makes every inlet hot.
+- **Hot and cold, by what comes on the left.** The leftmost inlet always sends. The others replace an argument,
+  and then:
+  - after **material** on the left (a tree, a collection: a list, a vector, a map), they make it again at once:
+    `mt transpose`, `mt par`, `concat`, `conj`, `merge`…;
+  - after a **loose message** (a number, a note), they wait for the next one, as in `+`.
+
+  A clock inlet (`necklace`, `phase`) sends. A reference that is only kept waits (`swap`). `^:hot` before the class
+  makes every inlet hot, in any box.
 - **Signals carry a ~** (`osc~`, `gain~`). In live code the `~` is written `-` (`[:osc- 220]`), because Clojure
   reads `~` as unquote.
 - **`mt` means musical trees.**

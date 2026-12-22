@@ -22,6 +22,16 @@
 - **Study 89: Bach's bass drawn where the engine has no cadence like it.** The one-phrase view drew and played Bach's
   three bass notes only when a candidate of the engine sounded them; a phrase in a key the engine does not reach (An
   Wasserflüssen Babylon's seventh, in D minor) showed none. They are now drawn and heard from his own notes.
+- **`^:hot` in any box (#650).** Written before any class, `^:hot` makes every inlet hot: a value on another inlet
+  sends the last value that came on the left again (`^:hot + 5`), as it already did in the boxes
+  of clojure.core. Orders (keywords) are not sent again. The engine does it (`eng/hot-box?`), for every box that does
+  not read `^:hot` itself.
+- **Hot and cold inlets by what comes on the left (#650, chosen by the maintainer).** After material on the left (a
+  tree, or a collection: a list, a vector, a map), the other inlets make it again at once: `mt transpose`, `mt invert`,
+  `mt augment`, `mt canon` and the other transformations of trees (an interval dragged on the right is heard at once),
+  and the boxes of clojure.core given a collection (`conj`, `concat`, `merge`, `take`…). After a loose message (a
+  number, a note) they wait, as before (`+`, `max`). Clock inlets still send, and `swap`'s reference still waits. The rule
+  is written in [Conventions](docs/conventions.md).
 - **Study 89: the key by its relation, the V's figure under the soprano.** `cadence/key-by-position` counted a
   phrase's key by its distance from the chorale's, so the subdominant passed for as common as the dominant (An
   Wasserflüssen Babylon's first phrase closed in C, not G); it now counts the relation (tonic, dominant, subdominant,

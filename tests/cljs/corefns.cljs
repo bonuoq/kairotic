@@ -44,6 +44,13 @@
     (t/eq "^:hot: a new argument sends at once, with the last message" (run "^:hot vector % 0" [0 1] [1 5]) [[0 [1 5]]])
     (t/eq "... nil before the first one" (run "^:hot vector % 0" [1 5]) [[0 [nil 5]]])
     (t/eq "without ^:hot it waits" (run "vector % 0" [0 1] [1 5]) [[0 [1 0]]])
+    ;; material on the left (a collection) is made again by any inlet, once it has come (#650)
+    (t/eq "concat: a new right side sends at once" (run "concat [1]" [0 [5]] [1 [2 3]]) [[0 [2 3 5]]])
+    (t/eq "... nothing before the left has come" (run "concat [1]" [1 [2 3]]) nil)
+    (t/eq "merge too" (run "merge % {:a 1}" [0 {:b 2}] [1 {:a 3}]) [[0 {:b 2 :a 3}]])
+    (t/eq "into too" (run "into [0]" [0 [1]] [1 [9]]) [[0 [9 1]]])
+    (t/eq "conj after a collection too" (run "conj % 0" [0 [1]] [1 5]) [[0 [1 5]]])
+    (t/eq "after a loose message the right inlet waits" (run "max % 0" [0 1] [1 5]) [[0 1]])
     ;; keywords, sets and maps are functions, the message first
     (t/eq "a map written first is the class, whole" (comp/klass "{60 :c 64 :e} :x") "{60 :c 64 :e}")
     (t/eq "... a set too" (comp/klass "#{60 64 67}") "#{60 64 67}")

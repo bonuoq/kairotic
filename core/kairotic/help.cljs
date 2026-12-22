@@ -462,7 +462,7 @@
     :see ["fn" "component"]}
 
    "fn"
-   {:inlets ["the value the function is applied to (a bang applies it again)" "the next arguments, kept until the next value on the left (as many inlets as the expression takes: #(+ %1 %2) or (fn [a b] …) two)"]
+   {:inlets ["the value the function is applied to (a bang applies it again)" "the next arguments (as many inlets as the expression takes: #(+ %1 %2) or (fn [a b] …) two): after a collection on the left they send again at once; after a loose message they are kept until the next one"]
     :outlets ["what the function gives"]
     :messages [["its text · fn #(mt/transpose 2 %) · fn (fn [t cell] [:seq t cell]) · fn :pitch" "the function, written after the class; a double-click edits it as any box's text, and ⌥-drag moves its numbers"]]
     :example (lines "(box :b1 \"tree\" 40 30)" "(code :b1 \"\\\"c4 d4 e4/2\\\"\")" "(box :b2 \"fn #(mt/transpose 2 %)\" 40 150)" "(box :b3 \"mt pitches\" 40 230)" "(box :b4 \"print\" 40 270)" "(connect :b1 0 :b2 0)" "(connect :b2 0 :b3 0)" "(connect :b3 0 :b4 0)")
@@ -555,7 +555,7 @@
 
    "mt"
    {:inlets ["a tree: it comes out transformed (for play: a tree to play, then bang, :stop)"
-             "for transpose, invert, augment, rotate, canon, thin: the amount · for concat, par: the tree to join"]
+             "for transpose, invert, augment, rotate, canon, thin: the amount · for seq, par: the tree to join · once a tree has come on the left, it makes it again at once"]
     :outlets ["the result (for play: the Hz of the notes sounding, a list)"]
     :messages [["mt transpose 7" "seven semitones up"] ["mt invert c4" "mirrored around c4"] ["mt retrograde" "backwards"]
                ["mt augment 2" "twice as long"] ["mt rotate 1" "the first element goes to the end"] ["mt canon 2 7" "against itself, 2 beats later, a fifth up"]
@@ -567,7 +567,7 @@
     :example (lines "(box :b1 \"bang\" 40 20)" "(box :b2 \"tree\" 40 60)" "(code :b2 \"\\\"c4/1 d4/.5 e4 g4/1 e4 f4/.5 e4 d4/2\\\"\")"
                     "(box :b4 \"number 7\" 220 170)" "(box :b3 \"mt transpose 7\" 40 170)" "(box :b5 \"tree\" 40 220)"
                     "(connect :b1 0 :b2 0)" "(connect :b2 0 :b3 0)" "(connect :b4 0 :b3 1)" "(connect :b3 0 :b5 0)")
-    :try "Change the box text to mt retrograde, mt invert c4 or mt augment 2: the score follows. (The number on the right inlet takes effect with the next tree: click the bang.)"
+    :try "Change the box text to mt retrograde, mt invert c4 or mt augment 2: the score follows. Move the number on the right inlet: the score follows at once."
     :steps [{:title "Two voices: a canon"
              :note "mt canon d i puts the tree against itself, d beats later and i semitones away: two voices that the score shows as two staves."
              :example (lines "(text! :b3 \"mt canon 2 7\")" "(delete :b4)")

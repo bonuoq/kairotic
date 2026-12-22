@@ -1149,7 +1149,7 @@ See also: `edn`, `sample`, `print`
 
 One Clojure expression as a step, written in its text: fn #(mt/transpose 2 %), fn (fn [t cell] …), fn :pitch. It is applied to what comes in on the left, with what came last on the other inlets as its next arguments; the value it gives goes out and is shown under the box, and a bang sends it again. It has as many inlets as the expression takes (#(+ %1 %2) two). Changing the expression redoes it at once: the tree above it is sent again.
 
-**Inlets** 1: the value the function is applied to (a bang applies it again) · the next arguments, kept until the next value on the left (as many inlets as the expression takes: #(+ %1 %2) or (fn [a b] …) two)
+**Inlets** 1: the value the function is applied to (a bang applies it again) · the next arguments (as many inlets as the expression takes: #(+ %1 %2) or (fn [a b] …) two): after a collection on the left they send again at once; after a loose message they are kept until the next one
 
 **Outlets** 
 
@@ -1811,7 +1811,7 @@ Reference: [EDN](https://github.com/edn-format/edn) · [Keywords and symbols](ht
 
 Operations on musical trees: a tree on the left comes out transformed. transpose n (semitones, or an interval: M3, -P5, A4) · invert [pivot] · retrograde · augment f · rotate k · canon delay [interval], or with the words of a reader on a ring: canon d 2 k P5 speed 0.5 inversion (the comes d beats later, k away, at a speed — 0.5 twice as slow, −1 backwards —, upside down) · thin amount (keeps the notes on the strongest positions of each measure: a share, 0.5, or how many, 3) · seq / par (joins the left tree with the one on the right: after it, or with it; voice by voice, every measure whole) · events · pitches · duration · play [loop] [speed s] (a bang plays the last tree: Hz and voice ids for synth~, parameters, marks, and on a fifth outlet what the wires of its notes and rests send, at their written time; at a speed, 0.5 twice as slow, −1 the tree backwards — msg :speed −1 —: the reader of a tree on its own clock, as a reader on a ring follows its head).
 
-**Inlets** 1: a tree: it comes out transformed (for play: a tree to play, then bang, :stop) · for transpose, invert, augment, rotate, canon, thin: the amount · for concat, par: the tree to join
+**Inlets** 1: a tree: it comes out transformed (for play: a tree to play, then bang, :stop) · for transpose, invert, augment, rotate, canon, thin: the amount · for seq, par: the tree to join · once a tree has come on the left, it makes it again at once
 
 **Outlets** 
 
@@ -1832,7 +1832,7 @@ Operations on musical trees: a tree on the left comes out transformed. transpose
 - `mt play [loop]`: plays it: Hz (0) and voice ids (1) for synth~, parameters (2), dynamics and texts (3), and what the wires of its notes and rests send (4), at their written time — the same patch of electronics a follow box drives live, in fixed time
 - `mt play speed 0.5 · msg :speed -1`: at a speed: twice as slow, or the tree backwards — the reader of a tree on its own clock (a reader moved by positions reads the tree box instead: what sounds where it is)
 
-**Try:** Change the box text to mt retrograde, mt invert c4 or mt augment 2: the score follows. (The number on the right inlet takes effect with the next tree: click the bang.)
+**Try:** Change the box text to mt retrograde, mt invert c4 or mt augment 2: the score follows. Move the number on the right inlet: the score follows at once.
 
 ```clojure
 (box :b1 "bang" 40 20)

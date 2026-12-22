@@ -323,10 +323,10 @@
                                 (catch :default e {:state st :effects [[:print (str "mt " op ": " (.-message e))]]})))]
                 (cond
                   (= op "play") (play m)
-                  ;; mt par and mt seq join two trees: a tree on either inlet makes them again, once the other has come
-                  ;; (#650: in a grove @, changing the second tree changes what comes out at once)
-                  (and (= inlet 1) (#{"par" "seq"} op) (mt/tree? value) (mt/tree? (:l state)))
+                  ;; a tree is material: once one has come on the left, the right inlet makes it again too
+                  ;; (a second tree for par and seq, an interval for transpose…; docs/conventions.md, #650)
+                  (and (= inlet 1) (mt/tree? (:l state)))
                   (send (assoc state :r value) (:l state) value)
                   (= inlet 1) {:state (assoc state :r value)}
-                  (mt/tree? value) (send (cond-> state (#{"par" "seq"} op) (assoc :l value)) value (:r state))
+                  (mt/tree? value) (send (assoc state :l value) value (:r state))
                   :else {:state state})))})

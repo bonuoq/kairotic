@@ -360,6 +360,17 @@
                       ;; the times of the last ones, for a rate over the last second
                       :times (conj (vec (take-last 99 (:times s))) t)})))))
 
+;; ^:hot before the class makes every inlet hot, in any box (#650, docs/conventions.md): a value on
+;; another inlet sends the last value that came on the left again, as pak does in Max. The boxes of
+;; clojure.core read ^:hot themselves (:corefn), so the engine leaves them alone. Orders (keywords) are
+;; not kept: only data is sent again.
+(defonce hot-last (atom {}))          ; flat id → the last value its left inlet got
+
+(defn hot-box?
+  "Whether the engine makes every inlet of this box hot: ^:hot written before a class that does not read it."
+  [d text]
+  (and (not (:corefn d)) (str/starts-with? (str/trim (str text)) "^") (contains? (comp/meta-flags text) :hot)))
+
 (defn deliver! [p id inlet value at]
   (cond
     @held nil
@@ -385,7 +396,11 @@
                 (probe! id o v at)
                 (doseq [[a oo bb ii] (:lines p)
                         :when (and (= a id) (= oo o))]
-                  (deliver! p bb ii v at))))))))))
+                  (deliver! p bb ii v at))))
+            (when (hot-box? d (:text b))
+              (cond (and (= inlet 0) (not (keyword? value))) (swap! hot-last assoc id value)
+                    (and (number? inlet) (pos? inlet) (contains? @hot-last id))
+                    (deliver! p id 0 (get @hot-last id) at)))))))))
 
 (defn report!
   "From the sound back to the messages: an audio node gives its own box a value it found (a level, a

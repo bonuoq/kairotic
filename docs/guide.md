@@ -271,7 +271,8 @@ and the message that arrives goes last, as with `->>`. `%` puts it elsewhere. Th
 the inlets as Max: wherever `%` is written, the message is always the **left inlet, the only hot one**;
 the other arguments have an inlet each on the right, in the order they are written, which replaces them
 without sending. A bang on the left sends again with the last message; a result that is `nil` sends
-nothing.
+nothing. When what came on the left is a collection (a list, a vector, a map), a new argument on the right makes
+it again at once: `conj % 0` sends as soon as the 0 changes, `+` after a number does not.
 
 | box | message | sends | inlets |
 |---|---|---|---|
@@ -297,7 +298,8 @@ the message goes first, `(:freq msg)`:
 
 **Every inlet hot: `^:hot`.** Written before the class, as Clojure writes metadata, `^:hot` makes a new
 argument send at once with the last message (`nil` before the first one), like `pak` in Max:
-`^:hot vector % 0 0`.
+`^:hot vector % 0 0`. It works in any box, not only these: `^:hot + 5` adds the new number to the last one
+at once. Orders such as `:clear` are not sent again.
 
 **Over a stream: `xf/`.** `xf/` before a function makes its *transducer* a box with memory: it goes
 through the messages that arrive one by one, not through a collection, and what it lets through goes out
