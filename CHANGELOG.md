@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Study 89: Bach's bass drawn where the engine has no cadence like it.** The one-phrase view drew and played Bach's
+  three bass notes only when a candidate of the engine sounded them; a phrase in a key the engine does not reach (An
+  Wasserflüssen Babylon's seventh, in D minor) showed none. They are now drawn and heard from his own notes.
 - **Study 89: the key by its relation, the V's figure under the soprano.** `cadence/key-by-position` counted a
   phrase's key by its distance from the chorale's, so the subdominant passed for as common as the dominant (An
   Wasserflüssen Babylon's first phrase closed in C, not G); it now counts the relation (tonic, dominant, subdominant,
