@@ -790,45 +790,55 @@
            "2" {"0" 30
                 "1" 1
                 "2" 9}}
-   "key-by-position" {"major|first" {"dominant" 20
+   "key-by-position" {"major|first" {"dominant" 19
+                                     "far" 6
                                      "relative" 8
-                                     "relative-dominant" 2
-                                     "subdominant" 23
-                                     "tonic" 92}
-                      "major|last" {"tonic" 155}
-                      "major|middle" {"dominant" 100.167
-                                      "relative" 46
-                                      "relative-dominant" 3
-                                      "relative-subdominant" 41.833
-                                      "subdominant" 30
-                                      "tonic" 242}
-                      "major|penultimate" {"dominant" 34
-                                           "relative" 31.5
-                                           "relative-dominant" 3
-                                           "relative-subdominant" 17
-                                           "subdominant" 7.5
-                                           "tonic" 44}
-                      "minor|first" {"dominant" 13
-                                     "relative" 24
-                                     "relative-dominant" 3.667
-                                     "relative-subdominant" 3
-                                     "subdominant" 7.333
-                                     "tonic" 66}
-                      "minor|last" {"dominant" 1
-                                    "subdominant" 20
-                                    "tonic" 93}
-                      "minor|middle" {"dominant" 18
-                                      "relative" 94
-                                      "relative-dominant" 32.5
-                                      "relative-subdominant" 11
-                                      "subdominant" 42.5
-                                      "tonic" 185}
-                      "minor|penultimate" {"dominant" 7
-                                           "relative" 34
-                                           "relative-dominant" 18
-                                           "relative-subdominant" 5.1
-                                           "subdominant" 11
-                                           "tonic" 37.9}}
+                                     "relative-dominant" 3
+                                     "subdominant" 9
+                                     "tonic" 113}
+                      "major|last" {"dominant" 1
+                                    "subdominant" 3
+                                    "tonic" 154}
+                      "major|middle" {"dominant" 100
+                                      "far" 12
+                                      "relative" 49
+                                      "relative-dominant" 4
+                                      "relative-subdominant" 46
+                                      "subdominant" 21
+                                      "tonic" 279}
+                      "major|penultimate" {"dominant" 30
+                                           "far" 6
+                                           "relative" 31
+                                           "relative-dominant" 4
+                                           "relative-subdominant" 16
+                                           "subdominant" 6
+                                           "tonic" 65}
+                      "minor|first" {"dominant" 8
+                                     "far" 1
+                                     "relative" 26
+                                     "relative-dominant" 4
+                                     "relative-subdominant" 1
+                                     "subdominant" 9
+                                     "tonic" 90}
+                      "minor|last" {"dominant" 2
+                                    "relative" 4
+                                    "relative-subdominant" 1
+                                    "subdominant" 105
+                                    "tonic" 27}
+                      "minor|middle" {"dominant" 16
+                                      "far" 9
+                                      "relative" 107
+                                      "relative-dominant" 32
+                                      "relative-subdominant" 15
+                                      "subdominant" 42
+                                      "tonic" 210}
+                      "minor|penultimate" {"dominant" 5
+                                           "far" 7
+                                           "relative" 38
+                                           "relative-dominant" 19
+                                           "relative-subdominant" 4
+                                           "subdominant" 12
+                                           "tonic" 53}}
    "key-by-soprano" {"major" {"0" 907.267
                               "1" 53
                               "2" 10

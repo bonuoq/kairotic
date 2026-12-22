@@ -47,6 +47,18 @@ if (main) {
       }
     });
   }
+  // the key a phrase closes in is known (the corpus reads it from all four voices of the whole phrase, as the catalogue
+  // does): counted from there, one per phrase, and not from the readings of three bass notes, which where none fits his
+  // key share the phrase among other keys (that once put the subdominant above the dominant in first phrases)
+  const kp = C.counted_rules.find((r) => r.id === "cadence/key-by-position");
+  tables[kp.table] = {};
+  for (const ch of cal) {
+    const problem = C.problem(ch.key, ch.phrases, {});
+    ch.phrases.forEach((p, i) => {
+      const key = T.read_key(p.keys[p.keys.length - 1]);
+      core.tally(tables, kp, { given: problem.given, place: p, index: i, chosen: [] }, { key, relation: T.relation(problem.given.key, key) }, 1);
+    });
+  }
   // rows and outcomes sorted, counts rounded to 1/1000: the file is the same from one run to the next
   const r3 = (x) => Math.round(x * 1000) / 1000;
   const edn = (o, ind) => "{" + Object.keys(o).sort().map((k, j) => (j ? "\n" + ind : "") + JSON.stringify(k) + " " +
