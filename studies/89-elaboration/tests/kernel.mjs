@@ -12,11 +12,18 @@ export async function run() {
   const C_MAJOR = T.key_of(0, "major");
 
   // tonal
-  is("tonics as the edition writes them: F# 6, Bb 10, E- 3", T.tonic_pc("F#") === 6 && T.tonic_pc("Bb") === 10 && T.tonic_pc("E-") === 3);
-  is("G major's neighbours: G, D, C, E minor, B minor, A minor",
-     T.neighbours(T.key_of(7, "major")).map(([, k]) => k.name).join(",") === "G major,D major,C major,E minor,B minor,A minor");
-  is("ii with its 7th in C: D F A C", [...T.seventh("major", "ii")].sort((a, b) => a - b).join(",") === "0,2,5,9");
-  is("the V keeps no 7th of its own (the cadence asks for it)", [...T.seventh("major", "V")].length === 3);
+  is("tonics on the line of fifths as the edition writes them: F# 6, Bb −2, E- −3, G♭ −6",
+     T.spelled_fifths("F#") === 6 && T.spelled_fifths("Bb") === -2 && T.spelled_fifths("E-") === -3 && T.spelled_fifths("G♭") === -6);
+  is("keys named as kairotic.spell names them: G♭ major gb, C♯ minor c#m, E♭ minor ebm",
+     T.read_key("G♭ major").name === "gb" && T.read_key("C♯ minor").name === "c#m" && T.read_key("E♭ minor").name === "ebm");
+  is("G major's neighbours: g, d, c, em, bm, am, at distances 0 1 1 1 2 2",
+     T.neighbours(T.key_of(1, "major")).map(([, k]) => k.name).join(",") === "g,d,c,em,bm,am" &&
+     T.neighbours(T.key_of(1, "major")).map(([, k]) => T.distance(T.key_of(1, "major"), k)).join("") === "011122");
+  is("movable do, the minor from do: in G minor, F♯ is ti, B♭ me, E♭ le, E la",
+     ["ti", "me", "le", "la"].join() === [66, 70, 63, 64].map((m) => T.deg(T.key_of(1, "minor"), m)).join());
+  is("ii with its 7th: re fa la do", [...T.seventh("major", "ii")].sort().join(",") === "do,fa,la,re");
+  is("vii° in minor takes the diminished 7th, le; the V keeps none of its own (the cadence asks for it)",
+     T.seventh("minor", "vii").has("le") && [...T.seventh("major", "V")].length === 3);
 
   // core: rules, judging, switching off, weights
   const hard = { id: "t/no-odd", kind: "hard", doc: "", fn: (ctx, c) => (c.v % 2 ? { why: "odd" } : null) };
@@ -41,14 +48,14 @@ export async function run() {
 
   // the cadence step: the catalogue and the reader
   const cands = C.candidates(C_MAJOR, [64, 62, 60]);
-  is("the catalogue offers IV–V–I in C", cands.some((c) => c.id === "C major|authentic|5,7,0|plain"));
+  is("the catalogue offers IV–V–I in C", cands.some((c) => c.id === "c|authentic|fa,sol,do|plain"));
   is("no Phrygian cadence in a major key", !cands.some((c) => c.type === "phrygian" && c.key.mode === "major"));
   const sus = [[72, 65, 60, 53], [72, 67, 62, 55], [72, 64, 55, 48]];  // F, G with the tonic held over it, C
   is("a tonic held over the V's bass is read as a 4–3", C.figure_of(sus, C_MAJOR) === "sus43");
   is("the 6/4 on the first of a V of two quarters", C.figure_of([[72, 64, 60, 55], [71, 62, 55, 55], [72, 64, 55, 48]], C_MAJOR) === "sixfour");
   is("matches? reads the notes, the figure with them",
-     C.matches_QMARK_(cands.find((c) => c.id === "C major|authentic|5,7,0|sus43"), sus) &&
-     !C.matches_QMARK_(cands.find((c) => c.id === "C major|authentic|5,7,0|plain"), sus));
+     C.matches_QMARK_(cands.find((c) => c.id === "c|authentic|fa,sol,do|sus43"), sus) &&
+     !C.matches_QMARK_(cands.find((c) => c.id === "c|authentic|fa,sol,do|plain"), sus));
   is("the soprano struck again at the end: the last chord may arrive early", C.repeats([60, 62, 64, 64, 64]) === 2 &&
      C.candidates(C_MAJOR, [60, 62, 64, 64]).some((c) => c.hold === 1));
 
@@ -59,17 +66,17 @@ export async function run() {
     const c = C.candidates(C_MAJOR, sop).find((x) => x.id === id);
     return core.judge(C.hard_rules, { weights: {}, off: [] }, { given, place, index: 0, chosen: [] }, c).refused;
   };
-  is("an unprepared 7th of IV in the soprano is refused, by its rule", (seventh([62, 64, 62, 60], "C major|authentic|5,7,0|plain") || {}).rule === "cadence/sevenths");
-  is("held from the note before, the same 7th is prepared", !seventh([64, 64, 62, 60], "C major|authentic|5,7,0|plain"));
-  is("passing down by step, it is a passing note", !seventh([65, 64, 62, 60], "C major|authentic|5,7,0|plain"));
-  is("the 7th of a V of V (D F# A C) going to the V needs no preparation", !seventh([64, 60, 59, 60], "C major|authentic|2,7,0|plain"));
-  is("… but where no V follows, the same C over D is refused", (seventh([64, 60, 62, 64], "C major|plagal|2,9,0|plain") || {}).rule === "cadence/sevenths");
+  is("an unprepared 7th of IV in the soprano is refused, by its rule", (seventh([62, 64, 62, 60], "c|authentic|fa,sol,do|plain") || {}).rule === "cadence/sevenths");
+  is("held from the note before, the same 7th is prepared", !seventh([64, 64, 62, 60], "c|authentic|fa,sol,do|plain"));
+  is("passing down by step, it is a passing note", !seventh([65, 64, 62, 60], "c|authentic|fa,sol,do|plain"));
+  is("the 7th of a V of V (D F# A C) going to the V needs no preparation", !seventh([64, 60, 59, 60], "c|authentic|re,sol,do|plain"));
+  is("… but where no V follows, the same C over D is refused", (seventh([64, 60, 62, 64], "c|plagal|re,la,do|plain") || {}).rule === "cadence/sevenths");
 
   // the step on a phrase, with the tables counted from Bach
   const phrases = [{ id: "a", soprano: [67, 65, 64, 62, 60], strong: [true, false, true, false, true] }];
   const out = core.solve(C.problem({ tonic: "C", mode: "major" }, phrases, tables), { weights: {}, off: [] }, {});
   const first = out.trace[0].alternatives[0].cand;
-  is("the last phrase of a chorale in C under 2–1 closes in C on its tonic", first.key.name === "C major" && first.abs[2] === 0);
+  is("the last phrase of a chorale in C under 2–1 closes in C on its tonic", first.key.name === "c" && first.abs[2] === 0);
   is("every alternative keeps its reasons", out.trace[0].alternatives.every((j) => j.costs.every((c) => c.rule && c.why)));
   is("the tables hold every counted rule", C.counted_rules.every((r) => tables[r.table]));
   notes.push(`${out.trace[0].remain} cadences left under 5-4-3-2-1 in C; the first: ${first.id}`);

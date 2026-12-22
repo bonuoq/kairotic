@@ -1,104 +1,159 @@
 ;; SPDX-License-Identifier: MPL-2.0
-;; Kairotic · Study 89 · tonal: keys, degrees and chords, as the cadence step reads them (discussion #731).
+;; Kairotic · Study 89 · tonal: keys, degrees and chords in movable do (discussion #731).
 ;;
-;; A pitch class is a whole number 0…11 (C = 0). A key is {:tonic pc :mode "major"|"minor" :name "G major"}. Inside a
-;; key every pitch class is read over its tonic: 0 the tonic, 7 the dominant, 11 the leading tone. A chord is the set of
-;; pitch classes it holds, over the key's tonic.
+;; Everything a cadence says is said in movable do, whatever the key: a degree is a syllable over the key's tonic, and
+;; the minor is read from do, as the major (do re me fa sol le te, with la and ti raised): the V is sol-ti-re in both
+;; modes, and a rule is written once for every key. Under the syllables lies the line of fifths, as kairotic.spell
+;; keeps it (C 0, G 1, F −1, F# 6, Bb −2): a key's tonic is its place there, and a syllable is a place over the tonic
+;; (do 0, sol 1, fa −1, ti 5, fi 6, te −2, me −3, le −4…). Transposing is adding, a key signature is the tonic's place
+;; (less three in minor), and how far two keys are apart is how far their signatures are. A pitch class (0…11, C 0) is
+;; only what a sounding note is compared by.
+;;
+;;   a key     {:tonic fifths :mode "major"|"minor" :name "g" | "f#m" | "gb"}, its name as kairotic.spell writes it
+;;   a degree  a syllable: :do :di :ra :re :ri :me :mi :fa :fi :se :sol :si :le :la :li :te :ti
+;;   a chord   a set of degrees, by name in its mode: {:V #{:sol :ti :re}}
 
 (ns tonal)
 
 (defn pc "A whole number's pitch class." [n] (mod (+ (mod n 12) 12) 12))
 
-(def letter {"C" 0 "D" 2 "E" 4 "F" 5 "G" 7 "A" 9 "B" 11})
+;; ───────── the line of fifths ─────────
 
-(defn tonic-pc
-  "The pitch class of a tonic as it is written: \"F#\", \"Bb\", \"E-\"."
+(def letters ["c" "d" "e" "f" "g" "a" "b"])
+(def letter-fifths {"c" 0 "d" 2 "e" 4 "f" -1 "g" 1 "a" 3 "b" 5})
+
+(defn fifths-pc "The pitch class of a place on the line of fifths." [f] (pc (* 7 f)))
+
+(defn spelled-fifths
+  "Where a written tonic is on the line of fifths: \"F#\" 6, \"Bb\" −2, \"E♭\" −3, \"E-\" −3 (the edition's flats)."
   [s]
-  (reduce (fn [acc ch] (cond (or (== ch "#") (== ch "♯")) (inc acc)
-                             (or (== ch "b") (== ch "♭") (== ch "-")) (dec acc)
+  (reduce (fn [acc ch] (cond (or (== ch "#") (== ch "♯")) (+ acc 7)
+                             (or (== ch "b") (== ch "♭") (== ch "-")) (- acc 7)
                              :else acc))
-          (get letter (subs s 0 1))
+          (get letter-fifths (.toLowerCase (subs s 0 1)))
           (subs s 1)))
 
-(def major-names ["C" "Db" "D" "Eb" "E" "F" "F#" "G" "Ab" "A" "Bb" "B"])
-(def minor-names ["C" "C#" "D" "Eb" "E" "F" "F#" "G" "G#" "A" "Bb" "B"])
+(defn fifths-name
+  "A place on the line of fifths as kairotic.spell writes its letter: 0 \"c\", 6 \"f#\", −3 \"eb\"."
+  [f]
+  (let [alter (js/Math.floor (/ (inc f) 7))
+        base (- f (* 7 alter))
+        letter (some (fn [[l v]] (when (== v base) l)) letter-fifths)]
+    (str letter (case alter 2 "##" 1 "#" -1 "b" -2 "bb" ""))))
 
-(defn key-of "A key from its tonic's pitch class and its mode." [t mode]
-  (let [t (pc t)]
-    {:tonic t :mode mode :name (str (get (if (== mode "minor") minor-names major-names) t) " " mode)}))
+;; ───────── keys ─────────
+
+(defn key-of
+  "A key from its tonic's place on the line of fifths and its mode; its name as kairotic.spell's key-name writes it
+   (\"eb\" for E♭ major, \"c#m\" for C♯ minor)."
+  [f mode]
+  {:tonic f :mode mode :name (str (fifths-name f) (if (== mode "minor") "m" ""))})
 
 (defn read-key
-  "A key as the corpus writes it: {:tonic \"G\" :mode \"major\"} or \"G major\". A church mode is read as the major or
-   minor it is nearest (its :mode is what the edition gives: major or minor)."
+  "A key as the corpus writes it: {:tonic \"G♭\" :mode \"major\"} or \"G♭ major\". A church mode is read as the major
+   or minor the edition gives."
   [k]
   (if (string? k)
-    (let [[t m] (.split k " ")] (key-of (tonic-pc t) (if (== m "minor") "minor" "major")))
-    (key-of (tonic-pc (:tonic k)) (if (== (:mode k) "minor") "minor" "major"))))
+    (let [[t m] (.split k " ")] (key-of (spelled-fifths t) (if (== m "minor") "minor" "major")))
+    (key-of (spelled-fifths (:tonic k)) (if (== (:mode k) "minor") "minor" "major"))))
 
-(defn relative "The relative key: a minor 3rd below a major tonic, above a minor one." [k]
-  (if (== (:mode k) "major") (key-of (+ (:tonic k) 9) "minor") (key-of (+ (:tonic k) 3) "major")))
+(defn same-key? [a b] (and (== (:tonic a) (:tonic b)) (== (:mode a) (:mode b))))
 
-(defn fifth-up [k] (key-of (+ (:tonic k) 7) (:mode k)))
-(defn fifth-down [k] (key-of (+ (:tonic k) 5) (:mode k)))
+(defn tonic-pc "The pitch class of a key's tonic." [k] (fifths-pc (:tonic k)))
+
+(defn signature "A key's signature: sharps +, flats −." [k] (if (== (:mode k) "minor") (- (:tonic k) 3) (:tonic k)))
+
+(defn relative "The relative key: the same signature, the other mode." [k]
+  (if (== (:mode k) "major") (key-of (+ (:tonic k) 3) "minor") (key-of (- (:tonic k) 3) "major")))
 
 (defn neighbours
-  "The keys a phrase of a chorale in key k may close in, each with its relation to k: k itself, its dominant, its
-   subdominant, and the relative of each of the three."
+  "The keys a phrase of a chorale in key k may close in, each with its relation to k: those whose signature is k's or
+   one sharp or flat away, in either mode (k, its dominant, its subdominant and the relative of each)."
   [k]
-  (let [d (fifth-up k) s (fifth-down k)]
+  (let [d (key-of (inc (:tonic k)) (:mode k)) s (key-of (dec (:tonic k)) (:mode k))]
     [[:tonic k] [:dominant d] [:subdominant s]
      [:relative (relative k)] [:relative-dominant (relative d)] [:relative-subdominant (relative s)]]))
 
 (defn relation
   "How key b stands to key a, as neighbours names it (nil when b is not one of a's neighbours)."
   [a b]
-  (some (fn [[r k]] (when (and (== (:tonic k) (:tonic b)) (== (:mode k) (:mode b))) r)) (neighbours a)))
+  (some (fn [[r k]] (when (same-key? k b) r)) (neighbours a)))
 
-(defn over "Pitch class n read over key k's tonic." [k n] (pc (- n (:tonic k))))
+(defn distance
+  "How far key b is from key a: steps between neighbours (a 5th either way, or to the relative). 0 the same key; 1 its
+   dominant, subdominant or relative; 2 the relatives of those two, or the key a whole tone away."
+  [a b]
+  (if (same-key? a b)
+    0
+    (let [ds (js/Math.abs (- (signature a) (signature b)))]
+      (+ ds (if (== (:mode a) (:mode b)) 0 1)))))
+
+;; ───────── degrees: movable do, the minor from do ─────────
+
+(def syllables
+  "Each syllable's place on the line of fifths over the tonic."
+  {:se -6 :ra -5 :le -4 :me -3 :te -2 :fa -1 :do 0 :sol 1 :re 2 :la 3 :mi 4 :ti 5 :fi 6 :di 7 :si 8 :ri 9 :li 10})
+
+(def by-fifths (into {} (map (fn [[s f]] [f s]) syllables)))
+
+(defn semis "A degree's distance above the tonic, in semitones (0…11)." [d] (fifths-pc (get syllables d)))
+
+(defn deg
+  "A sounding pitch (MIDI) as a degree of key k: the syllable whose pitch class it has, from ra to fi (the window the
+   chorales spell in: in C, D♭ E♭ A♭ B♭ and F♯, never C♯ D♯ G♯ A♯ or G♭)."
+  [k midi]
+  (let [r (pc (- midi (tonic-pc k)))]
+    (some (fn [f] (when (== (fifths-pc f) r) (get by-fifths f))) [0 1 -1 2 -2 3 -3 4 -4 5 -5 6])))
+
+(def chromatic
+  "The twelve degrees deg reads, one for each pitch class: the approach to a cadence may come from any of them."
+  [:do :ra :re :me :mi :fa :fi :sol :le :la :te :ti])
+
+(defn interval "Semitones from degree a up to degree b (0…11)." [a b] (pc (- (semis b) (semis a))))
 
 (def scale
-  "The pitch classes a key's music uses, over its tonic: in minor the 6th and 7th both ways."
-  {"major" #{0 2 4 5 7 9 11}
-   "minor" #{0 2 3 5 7 8 9 10 11}})
+  "The degrees a key's music uses. In minor, from do: do re me fa sol le te, with le and te raised to la and ti."
+  {"major" #{:do :re :mi :fa :sol :la :ti}
+   "minor" #{:do :re :me :fa :sol :le :la :te :ti}})
 
 (def chords
-  "The chords of a key, by name, as pitch classes over its tonic. V/V is the dominant's dominant. In minor, I is the
-   major tonic a chorale may close on (the tierce de Picardie)."
-  {"major" {:I #{0 4 7} :ii #{2 5 9} :iii #{4 7 11} :IV #{5 9 0} :V #{7 11 2} :vi #{9 0 4} :vii #{11 2 5} :V/V #{2 6 9}}
-   "minor" {:i #{0 3 7} :I #{0 4 7} :ii #{2 5 8} :III #{3 7 10} :iv #{5 8 0} :IV #{5 9 0} :V #{7 11 2} :VI #{8 0 3}
-            :vii #{11 2 5} :V/V #{2 6 9}}})
+  "The chords of a key, by name, as degrees. V/V is the dominant's dominant. In minor, I is the major tonic a chorale
+   may close on (the tierce de Picardie), IV the one under a raised la, VII the one on te (the V of III)."
+  {"major" {:I #{:do :mi :sol} :ii #{:re :fa :la} :iii #{:mi :sol :ti} :IV #{:fa :la :do} :V #{:sol :ti :re}
+            :vi #{:la :do :mi} :vii #{:ti :re :fa} :V/V #{:re :fi :la}}
+   "minor" {:i #{:do :me :sol} :I #{:do :mi :sol} :ii #{:re :fa :le} :III #{:me :sol :te} :iv #{:fa :le :do}
+            :IV #{:fa :la :do} :V #{:sol :ti :re} :VI #{:le :do :me} :VII #{:te :re :fa} :vii #{:ti :re :fa}
+            :V/V #{:re :fi :la}}})
 
-(defn chord "The pitch classes of chord name c in mode m." [m c] (get (get chords m) c))
+(def sevenths
+  "The 7th each chord may carry: the scale's note a 7th over its root (in minor the diminished 7th of vii°, le). The
+   V has none here: its 7th is a figure the cadence asks for or not. Nor has IV in minor."
+  {"major" {:I :ti :ii :do :iii :re :IV :mi :vi :sol :vii :la :V/V :do}
+   "minor" {:i :te :I :te :ii :do :III :re :iv :me :VI :sol :VII :le :vii :le :V/V :do}})
+
+(def roots
+  "Each chord's root."
+  {:I :do :i :do :ii :re :iii :mi :III :me :IV :fa :iv :fa :V :sol :vi :la :VI :le :VII :te :vii :ti :V/V :re})
+
+(defn chord "The degrees of chord name c in mode m." [m c] (get (get chords m) c))
 
 (defn chords-over
-  "The names of the chords of mode m that hold bass pitch class b."
+  "The names of the chords of mode m that hold bass degree b."
   [m b]
-  (vec (keep (fn [[c pcs]] (when (contains? pcs b) c)) (get chords m))))
+  (vec (keep (fn [[c ds]] (when (contains? ds b) c)) (get chords m))))
 
-(defn seventh
-  "Chord c of mode m with its 7th: the scale's note a 3rd above its 5th (V's 7th the 4th degree; vii's the 6th). The V
-   is left without it: its 7th is a figure the cadence asks for or not."
-  [m c]
-  (let [pcs (chord m c)]
-    (if (== c :V)
-      pcs
-      (let [root (some (fn [r] (when (and (or (contains? pcs (pc (+ r 7))) (contains? pcs (pc (+ r 6)))) (or (contains? pcs (pc (+ r 3))) (contains? pcs (pc (+ r 4))))) r)) pcs)
-            sev (when (some? root) (some (fn [d] (let [x (pc (+ root d))] (when (contains? (get scale m) x) x))) [10 11 9]))]
-        (if (some? sev) (conj pcs sev) pcs)))))
-
-(defn root "The root of chord c of mode m (its triad's), over the tonic." [m c]
-  (let [pcs (chord m c)]
-    (some (fn [r] (when (and (or (contains? pcs (pc (+ r 7))) (contains? pcs (pc (+ r 6))))
-                             (or (contains? pcs (pc (+ r 3))) (contains? pcs (pc (+ r 4))))) r))
-          pcs)))
+(defn seventh "Chord c of mode m with its 7th (as it is, where it takes none)." [m c]
+  (let [s (get (get sevenths m) c)] (if (some? s) (conj (chord m c) s) (chord m c))))
 
 (defn resolves-to
   "Where chord c of mode m, with its 7th, leads when it is of the V's family (IJzerman, ch. 6 and 7): a dominant 7th to
-   the chord a 5th below its root, a diminished or half-diminished 7th to the one a semitone above; nil when it is
-   not of that family. Their 7ths are semiconsonances: they need no preparation, but they need that resolution."
+   the chord whose root is a 5th below its own, a diminished or half-diminished 7th to the one a semitone above; nil
+   when it is not of that family. Their 7ths are semiconsonances: they need no preparation, but that resolution."
   [m c]
-  (let [pcs (seventh m c)
-        shape? (fn [r shape] (and (== (count pcs) 4) (every? #(contains? pcs (pc (+ r %))) shape)))]
-    (some (fn [r] (cond (shape? r [0 4 7 10]) (pc (+ r 5))
-                        (or (shape? r [0 3 6 9]) (shape? r [0 3 6 10])) (pc (+ r 1))))
-          pcs)))
+  (let [ds (seventh m c) r (get roots c)
+        shape (set (map #(interval r %) ds))
+        is? (fn [xs] (and (== (count ds) 4) (every? #(contains? shape %) xs)))]
+    (cond (is? [0 4 7 10]) (pc (+ (semis r) 5))
+          (or (is? [0 3 6 9]) (is? [0 3 6 10])) (pc (+ (semis r) 1)))))
+
+(defn root-semis "A chord's root, in semitones over the tonic." [c] (semis (get roots c)))

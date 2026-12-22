@@ -7,7 +7,7 @@
 ;;
 ;;   a place      one phrase of the chorale: {:id :soprano [midi …] :strong [bool …]}, a quarter at a time
 ;;   a candidate  {:id :key :relation :type :bass [ante penult final] :figure :chords [names names names]}
-;;                :bass in pitch classes over the key's tonic; :abs the same over C
+;;                :bass in degrees of the cadence's key (movable do, tonal.cljc); :abs the pitch classes they sound (C 0)
 ;;   the types    below, as data: what the last two bass notes do and what chord the phrase ends on
 ;;
 ;; The same function reads Bach and judges the candidates (matches?), so his cadence and ours are read alike.
@@ -19,20 +19,20 @@
 ;; ───────── the catalogue ─────────
 
 (def types
-  "The cadences a phrase may end with: the bass's last two notes (over the key's tonic, 7 the dominant) and the chord
+  "The cadences a phrase may end with: the bass's last two notes (degrees of the cadence's key) and the chord
    the phrase ends on. :figures, what the V may carry; :modes, where only some modes have it."
   [{:id :authentic   :doc "V → I, the bass falling a 5th or rising a 4th."
-    :penult [7] :final :I :figures [:plain :seven :sus43 :sixfour]}
+    :penult [:sol] :final :I :figures [:plain :seven :sus43 :sixfour]}
    {:id :authentic-6 :doc "V6, V4/3 or vii° → I, the bass moving by step onto the tonic."
-    :penult [11 2] :final :I :figures [:plain]}
+    :penult [:ti :re] :final :I :figures [:plain]}
    {:id :plagal      :doc "IV or IV6 → I."
-    :penult [5 9] :final :I :figures [:plain]}
+    :penult [:fa :la] :final :I :figures [:plain]}
    {:id :half        :doc "Any chord → V, the phrase left open on the dominant (from a 6/4 on the same bass too)."
-    :penult [0 1 2 3 4 5 6 7 9 10 11] :final :V :figures [:plain]}
+    :penult [:do :ra :re :me :mi :fa :fi :sol :la :te :ti] :final :V :figures [:plain]}
    {:id :phrygian    :doc "iv6 → V in minor, the bass falling a semitone onto the dominant."
-    :penult [8] :final :V :figures [:plain] :modes #{"minor"}}
+    :penult [:le] :final :V :figures [:plain] :modes #{"minor"}}
    {:id :deceptive   :doc "V → vi, the bass rising a step where the tonic was expected."
-    :penult [7] :final :vi :figures [:plain :seven :sus43 :sixfour]}])
+    :penult [:sol] :final :vi :figures [:plain :seven :sus43 :sixfour]}])
 
 (def type-ids (mapv :id types))
 
@@ -50,7 +50,7 @@
 
 (defn final-tones "What the soprano may sing on the last chord: in minor, the major 3rd of a tierce de Picardie too."
   [ty m]
-  (if (and (== m "minor") (== (:final ty) :I)) #{0 3 4 7} (t/chord m (final-chord ty m))))
+  (if (and (== m "minor") (== (:final ty) :I)) #{:do :me :mi :sol} (t/chord m (final-chord ty m))))
 
 (defn penult-chords "The chords over the penultimate bass note: what the type asks, or any that holds it." [ty m p]
   (case (:id ty)
@@ -65,10 +65,10 @@
   "Which of the last three quarters is the V's first, when the penultimate bass is the dominant: 0 (the V held two
    quarters) or 1; nil when the bass has no V there."
   [bass]
-  (when (== (nth bass 1) 7) (if (== (nth bass 0) 7) 0 1)))
+  (when (== (nth bass 1) :sol) (if (== (nth bass 0) :sol) 0 1)))
 
 (defn figure-allowed? [ty fig ante]
-  (and (some #(== % fig) (:figures ty)) (or (not= fig :sixfour) (== ante 7))))
+  (and (some #(== % fig) (:figures ty)) (or (not= fig :sixfour) (== ante :sol))))
 
 (defn candidates
   "Every cadence the catalogue can put under a phrase of a chorale in key home: every type in every neighbouring key,
@@ -82,13 +82,13 @@
          ty types
          :when (or (nil? (:modes ty)) (contains? (:modes ty) (:mode k)))
          p (:penult ty)
-         a (range 12)
+         a t/chromatic
          fig (:figures ty)
          :when (figure-allowed? ty fig a)
-         :let [m (:mode k) f (case (:final ty) :I 0 :V 7 :vi (if (== m "minor") 8 9))]]
-     {:id (str (:name k) "|" (name (:id ty)) "|" a "," p "," f "|" (name fig) (if (pos? hold) (str "|held " hold) ""))
+         :let [m (:mode k) f (case (:final ty) :I :do :V :sol :vi (if (== m "minor") :le :la))]]
+     {:id (str (:name k) "|" (name (:id ty)) "|" (name a) "," (name p) "," (name f) "|" (name fig) (if (pos? hold) (str "|held " hold) ""))
       :key k :relation rel :type (:id ty) :figure fig :hold hold
-      :bass [a p f] :abs (mapv #(t/pc (+ % (:tonic k))) [a p f])
+      :bass [a p f] :abs (mapv #(t/pc (+ (t/semis %) (t/tonic-pc k))) [a p f])
       :chords [(t/chords-over m a) (penult-chords ty m p) [(final-chord ty m)]]})))
 
 (defn type-of [id] (first (filter #(== (:id %) id) types)))
@@ -99,15 +99,15 @@
   "What the V carries in the last three quarters of four voices (each [s a t b], MIDI), read in key k: :sixfour,
    :sus43, :seven or :plain. The 4–3 and the 6/4 are on the V's first quarter; the 7th on the penultimate."
   [satb k]
-  (let [bass (mapv #(t/over k (nth % 3)) satb)
+  (let [bass (mapv #(t/deg k (nth % 3)) satb)
         at (v-at bass)]
     (if (nil? at)
       :plain
-      (let [upper (fn [q] (set (map #(t/over k %) (subvec (nth satb q) 0 3))))
+      (let [upper (fn [q] (set (map #(t/deg k %) (subvec (nth satb q) 0 3))))
             u (upper at)]
-        (cond (and (contains? u 0) (== at 0) (or (contains? u 3) (contains? u 4))) :sixfour
-              (contains? u 0) :sus43
-              (contains? (upper 1) 5) :seven
+        (cond (and (contains? u :do) (== at 0) (or (contains? u :me) (contains? u :mi))) :sixfour
+              (contains? u :do) :sus43
+              (contains? (upper 1) :fa) :seven
               :else :plain)))))
 
 (defn repeats
@@ -136,10 +136,10 @@
         tones (final-tones ty (:mode k))]
     (and (every? true? (map (fn [q b] (== (t/pc (nth q 3)) b)) w (:abs c)))
          (every? (fn [i] (let [q (nth tail i)
-                                 ok (if (== i 0) (fn [v x] (or (contains? tones x) (and (or (== v 1) (== v 2)) (contains? #{5 2} x))))
+                                 ok (if (== i 0) (fn [v x] (or (contains? tones x) (and (or (== v 1) (== v 2)) (contains? #{:fa :re} x))))
                                         (fn [_ x] (contains? tones x)))]
                              (and (== (t/pc (nth q 3)) (nth (:abs c) 2))
-                                  (every? true? (map-indexed (fn [v n] (ok v (t/over k n))) q)))))
+                                  (every? true? (map-indexed (fn [v n] (ok v (t/deg k n))) q)))))
                  (range (count tail)))
          (== (figure-of w k) (:figure c)))))
 
@@ -149,7 +149,7 @@
   (cond (== i (dec n)) :last (== i 0) :first (== i (- n 2)) :penultimate :else :middle))
 
 (defn sop "The soprano's three notes of the cadence, over the candidate's key." [ctx c]
-  (mapv #(t/over (:key c) %) (window (:soprano (:place ctx)) (:hold c))))
+  (mapv #(t/deg (:key c) %) (window (:soprano (:place ctx)) (:hold c))))
 
 (defn penult-tones
   "What the soprano may sing over the penultimate bass: the tones of its chords and their 7ths, the V's 7th when the
@@ -158,8 +158,8 @@
   (let [m (:mode (:key c))
         base (reduce (fn [s ch] (into s (t/seventh m ch))) #{} (nth (:chords c) 1))]
     (cond-> base
-      (and (== (:figure c) :seven) (some? (v-at (:bass c)))) (conj 5)
-      (and (== (:figure c) :sus43) (== (v-at (:bass c)) 1)) (conj 0))))
+      (and (== (:figure c) :seven) (some? (v-at (:bass c)))) (conj :fa)
+      (and (== (:figure c) :sus43) (== (v-at (:bass c)) 1)) (conj :do))))
 
 (def hard-rules
   [{:id :cadence/soprano-on-final
@@ -183,7 +183,7 @@
     :fn (fn [ctx c]
           (let [[_ s1 s2] (sop ctx c)
                 [_ b1 b2] (:bass c)
-                i1 (t/pc (- s1 b1)) i2 (t/pc (- s2 b2))]
+                i1 (t/interval b1 s1) i2 (t/interval b2 s2)]
             (when (and (== i1 i2) (or (== i1 0) (== i1 7)) (not= b1 b2))
               {:why (str "parallel " (if (== i1 0) "octaves" "5ths") " between the soprano and the bass")})))}
 
@@ -194,7 +194,7 @@
           (let [m (:mode (:key c)) h (or (:hold c) 0)
                 raw (:soprano (:place ctx)) n (count raw) at (- n 3 h)
                 [s0 s1 s2] (sop ctx c)
-                falls? (fn [a b] (contains? #{1 2} (t/pc (- a b))))
+                falls? (fn [a b] (contains? #{1 2} (t/interval b a)))
                 held? (fn [i] (and (pos? i) (== (nth raw (dec i)) (nth raw i))))
                 ;; the chords whose 7th the soprano's note is, over a bass: none when it is a tone of a triad there
                 sevenths-of (fn [chs x]
@@ -209,7 +209,7 @@
                 ;; a 7th of the V's family is free only where its chord goes where it leads: to the next chord's root
                 resolved? (fn [ch nexts]
                             (let [to (t/resolves-to m ch)]
-                              (and (some? to) (some #(== (t/root m %) to) nexts))))
+                              (and (some? to) (some #(== (t/root-semis %) to) nexts))))
                 judge (fn [ch x nxt nexts i where]
                         (cond (nil? ch) nil
                               (passing? i) nil
@@ -221,7 +221,7 @@
                          (let [js (mapv #(judge % x nxt nexts i where) chs)]
                            (when (and (seq js) (every? some? js)) (first js))))]
             (or (any-ok (sevenths-of (first (:chords c)) s0) s0 s1 (nth (:chords c) 1) at "before the cadence")
-                (any-ok (if (and (== (:figure c) :seven) (some? (v-at (:bass c))) (== s1 5))
+                (any-ok (if (and (== (:figure c) :seven) (some? (v-at (:bass c))) (== s1 :fa))
                           [:V] (sevenths-of (nth (:chords c) 1) s1))
                         s1 s2 (nth (:chords c) 2) (inc at) "on the penultimate"))))}
 
@@ -242,24 +242,24 @@
     :table "key-by-position"
     :context (fn [ctx c]
                (let [home (:key (:given ctx)) p (name (position (:index ctx) (count (:phrases (:given ctx)))))]
-                 {:row (str (:mode home) "|" p) :outcome (name (:relation c)) :k 6
-                  :why (str (name (:relation c)) " key in the " p " phrase")}))}
+                 {:row (str (:mode home) "|" p) :outcome (str (t/distance home (:key c))) :k 3
+                  :why (str (name (:relation c)) " key (" (t/distance home (:key c)) " from the chorale's) in the " p " phrase")}))}
 
    {:id :cadence/type-by-soprano
     :doc "Which cadence goes under the soprano's last two notes, read in the cadence's key."
     :table "type-by-soprano"
     :context (fn [ctx c]
                (let [[_ s1 s2] (sop ctx c)]
-                 {:row (str (:mode (:key c)) "|" s1 "," s2) :outcome (name (:type c)) :k (count types)
-                  :why (str (name (:type c)) " under the soprano's " s1 "→" s2 " (semitones over the tonic)")}))}
+                 {:row (str (:mode (:key c)) "|" (name s1) "," (name s2)) :outcome (name (:type c)) :k (count types)
+                  :why (str (name (:type c)) " under the soprano's " (name s1) "–" (name s2))}))}
 
    {:id :cadence/approach
     :doc "The bass note before the cadence's two, by type and by the penultimate bass note."
     :table "approach"
     :context (fn [ctx c]
                (let [[a p] (:bass c)]
-                 {:row (str (:mode (:key c)) "|" (name (:type c)) "|" p) :outcome (str a) :k 12
-                  :why (str "the bass comes from " a " onto " p " (semitones over the tonic)")}))}
+                 {:row (str (:mode (:key c)) "|" (name (:type c)) "|" (name p)) :outcome (name a) :k 12
+                  :why (str "the bass comes from " (name a) " onto " (name p))}))}
 
    {:id :cadence/figure
     :doc "What the V carries (plain, a 7th, a 4–3, a 6/4), by type and by whether the V lasts two quarters."
@@ -284,16 +284,16 @@
     :table "after-previous"
     :context (fn [ctx c]
                (when-let [prev (last (:chosen ctx))]
-                 (let [r (name (or (t/relation (:key prev) (:key c)) :far))]
-                   {:row (:mode (:key (:given ctx))) :outcome r :k 7
-                    :why (str "after a close in " (:name (:key prev)) ": its " r)})))}
+                 (let [d (t/distance (:key prev) (:key c)) r (if (> d 2) "3+" (str d))]
+                   {:row (:mode (:key (:given ctx))) :outcome r :k 4
+                    :why (str "after a close in " (:name (:key prev)) ": " r " away")})))}
 
    {:id :cadence/key-by-soprano
     :doc "How many of the phrase's soprano notes the cadence's key leaves out of its scale: the whole phrase, not only the cadence's three notes, says which key it closes in."
     :table "key-by-soprano"
     :context (fn [ctx c]
                (let [m (:mode (:key c))
-                     out (count (remove #(contains? (get t/scale m) (t/over (:key c) %)) (:soprano (:place ctx))))
+                     out (count (remove #(contains? (get t/scale m) (t/deg (:key c) %)) (:soprano (:place ctx))))
                      o (if (> out 2) "3+" (str out))]
                  {:row m :outcome o :k 4
                   :why (str o " of the soprano's notes out of " (:name (:key c)))}))}
@@ -303,8 +303,8 @@
     :table "leading-tone"
     :context (fn [ctx c]
                (let [[_ s1 s2] (sop ctx c)]
-                 (when (and (contains? #{:authentic :authentic-6 :deceptive} (:type c)) (== s1 11))
-                   (let [o (if (== s2 0) "rises" "falls")]
+                 (when (and (contains? #{:authentic :authentic-6 :deceptive} (:type c)) (== s1 :ti))
+                   (let [o (if (== s2 :do) "rises" "falls")]
                      {:row "all" :outcome o :k 2 :why (str "the soprano's leading tone " o)}))))}
 
    {:id :cadence/hold
@@ -324,7 +324,7 @@
    :fn (fn [ctx c]
          (let [s0 (first (sop ctx c)) m (:mode (:key c))
                ok (or (some #(contains? (t/seventh m %) s0) (first (:chords c)))
-                      (and (== s0 0) (== (v-at (:bass c)) 0) (contains? #{:sus43 :sixfour} (:figure c))))]
+                      (and (== s0 :do) (== (v-at (:bass c)) 0) (contains? #{:sus43 :sixfour} (:figure c))))]
            (when-not ok {:cost 1 :why "the soprano's note before the cadence is not in a chord over the bass"})))})
 
 (defn soft-rules
