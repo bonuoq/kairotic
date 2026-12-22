@@ -1295,7 +1295,7 @@
                  (when-let [mb (.closest t ".mus-body")]
                    (let [[_ b] (el-box mb)] (and b (= :canvas (display-of b)))))))))
 
-(declare offer-futures! offer-handle!)
+(declare offer-futures! offer-handle! faust-key-down!)
 
 (defn offer-futures-of!
   "⌥+press on an outlet (#172): its futuribles as ghosts under its box, or a word in the REPL if none is known."
@@ -1475,6 +1475,14 @@
                   (swap! ui assoc :last-click nil :drag nil)
                   (js/setTimeout (fn [] (open-code-editor! id)) 0))
               (pick-box! id b x y {:last-click [id now-ms]}))))
+
+        ;; ⌥ on a slider of a faust~: its variants, opened when it is let go without moving (a ⌥+drag stays a drag)
+        (and (.-altKey e) (closest e ".param")
+             (let [el (closest e ".param") [_ b] (el-box el) p (param-of b (.. el -dataset -param))]
+               (and p (#{"hslider" "vslider" "nentry"} (:type p)) (= "faust~" (klass (:text b))))))
+        (let [el (closest e ".param") [id _] (el-box el)]
+          (.preventDefault e)
+          (swap! ui assoc :sel [:box id] :altparam {:id id :label (.. el -dataset -param) :x x :y y :widen (.-shiftKey e)}))
 
         (closest e ".param")
         (let [el (closest e ".param") [id b] (el-box el) label (.. el -dataset -param) p (param-of b label)]
@@ -1673,8 +1681,17 @@
 
 (.addEventListener svg "pointermove"
   (fn [e]
-    (let [[x y] (pt e) {:keys [drag wire ldrag numdrag paramdrag ctldrag marquee resize adraw ctpan]} @ui]
+    (let [[x y] (pt e) {:keys [drag wire ldrag numdrag paramdrag ctldrag marquee resize adraw ctpan altparam]} @ui]
       (cond
+        ;; ⌥ on a slider of a faust~ that moves more than 3 px: a drag of the slider after all, not its variants
+        (and altparam (> (+ (js/Math.abs (- x (:x altparam))) (js/Math.abs (- y (:y altparam)))) 3))
+        (let [{:keys [id label]} altparam b (get-in (current) [:boxes id]) p (when b (param-of b label))]
+          (swap! ui assoc :altparam nil)
+          (when p
+            (let [v (value-at-x b p x)]
+              (send-quiet! id [(param-k label) v])
+              (swap! ui assoc :paramdrag {:id id :label label :p p :v v}))))
+        altparam nil
         adraw (annot-move! x y)
         ctpan (ct-pan-move! x y)
         resize (let [[w0 h0] size-min [w1 h1] size-max
@@ -1736,9 +1753,12 @@
                     (str "(stroke " box " " (cv/next-id d) " " (pts-code ps) " true)")
                     (str "(stroke " box " " (pts-code ps) ")")))))))
 
+(declare open-variants!)
 (defn end-gesture! [e]
-  (let [{:keys [drag wire ldrag numdrag paramdrag ctldrag marquee resize adraw ctpan]} @ui]
+  (let [{:keys [drag wire ldrag numdrag paramdrag ctldrag marquee resize adraw ctpan altparam]} @ui]
     (cond
+      ;; ⌥ on a slider of a faust~, let go where it was pressed: its variants (⇧: added as the second slider, #650)
+      altparam (do (swap! ui assoc :altparam nil) (open-variants! (:id altparam) (:label altparam) (:widen altparam)))
       adraw (annot-up!)
       ctpan (ct-pan-end!)
       resize (do (swap! ui assoc :resize nil)
@@ -1903,6 +1923,9 @@
           (and (:nsel @ui) (not mod?)
                (#{"ArrowUp" "ArrowDown" "ArrowLeft" "ArrowRight" "+" "=" "-" "Delete" "Backspace" "Escape"} k))
           (do (.preventDefault e) (stroke-key! e k (:nsel @ui)))
+          ;; a faust~ selected: the keys a…k play it, z x move the octave (32-variants.cljs)
+          (and (not mod?) (not (.-altKey e)) (not (.-repeat e)) (faust-key-down! (str/lower-case k)))
+          (.preventDefault e)
           (and (= k " ") (not= tag "BUTTON") (.-hidden ($ "manager")))
           (do (.preventDefault e) (gesture! (if (eng/running?) "(stop)" "(play)")))
           (and (#{"Delete" "Backspace"} k) (:sel @ui) (not (locked?)))

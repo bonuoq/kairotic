@@ -67,6 +67,34 @@
   [bass]
   (when (== (nth bass 1) :sol) (if (== (nth bass 0) :sol) 0 1)))
 
+(defn plainest
+  "The plainest chord of mode m over bass degree b: in root position or its first inversion, the primary chords first
+   (IV over fa, I over mi as I6, ii over re); nil when none holds it so."
+  [m b]
+  (let [plain ["I" "i" "IV" "iv" "V" "ii" "vi" "VI" "V/V" "iii" "III" "vii" "VII"]
+        score (fn [ch] (let [k (.indexOf plain ch) iv (t/interval (get t/roots ch) b)]
+                         (cond (neg? k) nil (== iv 0) k (contains? #{3 4} iv) (+ k 0.5) :else nil)))]
+    (first (sort-by score (filter score (t/chords-over m b))))))
+
+(defn cadence-chords
+  "A cadence's three chords, [ante penult final], each {:name :seventh} (and :figure on the V that carries one): what
+   figured-bass names, as chords, for a voice that sounds what the figures say."
+  [c]
+  (let [m (:mode (:key c)) [_ p _] (:bass c)
+        ty (first (filter #(== (:id %) (:type c)) types))
+        long? (== (v-at (:bass c)) 0)
+        fig (:figure c)
+        v {:name :V :seventh (== fig :seven) :figure fig}
+        penult (case (:type c)
+                 (:authentic :deceptive) v
+                 :authentic-6 {:name :V :seventh (== p :re)}
+                 :plagal {:name (if (and (== m "minor") (== p :fa)) :iv :IV) :seventh false}
+                 :phrygian {:name :iv :seventh false}
+                 {:name (plainest m p) :seventh false})]
+    [(if (and long? (contains? #{:sus43 :sixfour} fig)) v {:name (:chord (:ante c)) :seventh (:seventh (:ante c))})
+     penult
+     {:name (final-chord ty m) :seventh false}]))
+
 (defn figured-bass
   "A cadence's three chords as a continuo player names them over its three bass notes, [ante penult final]:
    [\"ii6/5\" \"V7\" \"I\"]. The V says its figure (V7, V4–3, V6/4–5/3; held two quarters, V4 then 5/3); a half cadence's penultimate chord, which
@@ -75,11 +103,7 @@
   [c]
   (let [m (:mode (:key c)) [_ p f] (:bass c)
         ty (first (filter #(== (:id %) (:type c)) types))
-        plain ["I" "i" "IV" "iv" "V" "ii" "vi" "VI" "V/V" "iii" "III" "vii" "VII"]
-        over (fn [b] (let [score (fn [ch] (let [k (.indexOf plain ch) iv (t/interval (get t/roots ch) b)]
-                                            (cond (neg? k) nil (== iv 0) k (contains? #{3 4} iv) (+ k 0.5) :else nil)))
-                           pick (first (sort-by score (filter score (t/chords-over m b))))]
-                       (if pick (t/figured m pick false b) (name b))))
+        over (fn [b] (let [pick (plainest m b)] (if pick (t/figured m pick false b) (name b))))
         long? (== (v-at (:bass c)) 0)
         penult (case (:type c)
                  (:authentic :deceptive)
@@ -261,8 +285,28 @@
       (and (== (:figure c) :seven) (some? (v-at (:bass c)))) (conj :fa)
       (and (== (:figure c) :sus43) (== (v-at (:bass c)) 1)) (conj :do))))
 
+(defn sound-key
+  "What a cadence sounds like with the soprano and the bass alone, wherever it stands: the mode, the type, the bass in
+   degrees, the soprano's last two notes over it, and where the last chord arrives. Two cadences with one sound-key
+   differ only in an inner voice (ii6/5 or IV over fa, a V with or without its 4–3); a mark the musician puts on one
+   holds for every phrase that ends so."
+  [ctx c]
+  (let [[_ s1 s2] (sop ctx c)]
+    (str (:mode (:key c)) "|" (name (:type c)) "|" (.join (mapv name (:bass c)) ",") "|" (name s1) "," (name s2) "|" (or (:hold c) 0))))
+
+(def heard
+  {:id :cadence/heard
+   :kind :hard
+   :doc "What the musician heard and marked as not serving: a cadence that sounds like it (the same sound-key: mode, type, bass, the soprano's last two notes) is no longer proposed where the mark holds (its phrase, or with ⇧ every phrase), with the reason given. A mark made while hearing the figures' voice holds only for the same figures (sound-key, then | and the three figures); one made for its phrase only is keyed by the phrase's id and @."
+   :fn (fn [ctx c]
+         (when-let [m (:heard (:given ctx))]
+           (let [k (sound-key ctx c) kf (str k "|" (.join (figured-bass c) " ")) here (str (:id (:place ctx)) "@")]
+             (when-let [why (or (get m k) (get m kf) (get m (str here k)) (get m (str here kf)))]
+               {:why (str "marked as not serving: " why)}))))})
+
 (def hard-rules
-  [{:id :cadence/soprano-on-final
+  [heard
+   {:id :cadence/soprano-on-final
     :kind :hard
     :doc "The soprano's last note is a tone of the last chord."
     :fn (fn [ctx c]

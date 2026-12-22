@@ -16,6 +16,9 @@ Cómo editar, seleccionar, tocar y dibujar en el patch. (Era la línea bajo la c
 - **Las cajas que se tocan** (bang, msg, number, knobs…) se seleccionan por su asa izquierda; su cuerpo solo toca.
 - **Las cajas de código** (faust~, script…): doble clic en su fila de código abre la ventana de código (se puede
   mover; **Ctrl/⌘+Enter** aplica). Sus deslizadores se arrastran.
+- **Un faust~ seleccionado se toca con el teclado**: **a w s e d f t g y h u j k** son las notas desde do4 (las teclas
+  blancas y negras de un piano), **z x** bajan o suben una octava; solo suenan, no se escribe nada. Desde un teclado
+  MIDI, conéctale una caja `midiin`.
 - **Las cajas `tree`**: clic en una nota de la partitura para seleccionarla (↑ ↓ la mueven, una letra le da esa
   altura, Supr la vuelve silencio, Enter otra vez nota). Las fichas de su cabecera: **⇄** otra vista, **{ }** su código,
   **analysis** muestra u oculta lo que un análisis escribió en él (las cifras bajo el bajo), solo en esa caja —
@@ -43,6 +46,10 @@ una caja presentada), y **⇧ amplía** lo que hace cualquiera de las dos.
 
 - **⌥/Alt+arrastrar desde un outlet** enseña lo que puede seguirle, como fantasmas con su porqué: suelta en uno para
   escribirlo, **Esc** los olvida. **⌘/Ctrl+arrastrar desde un outlet** abre el campo para escribir tú la caja.
+- **⌥/Alt+clic en un deslizador de un faust~** (un clic, no un arrastre: ⌥+arrastrar lo sigue moviendo) enseña su
+  sonido en siete valores de su rango; **⇧⌥+clic** en un segundo deslizador hace una cuadrícula de 4 × 4 con los dos.
+  Un clic o las flechas oyen una celda (los deslizadores se mueven allí, solo suena), **Enter** la escribe en el código
+  como sus valores iniciales, **Esc** cierra. `(variants :b3 "cutoff" "res")` desde el REPL.
 - **⌘/Ctrl+clic en una conexión** le pone una sonda (otra vez la quita).
 - En presentación, **⌘/Ctrl+arrastrar** mueve una caja presentada.
 
