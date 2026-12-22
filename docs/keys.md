@@ -14,8 +14,10 @@ How to edit, select, play and draw in the patch. (It used to be the line under t
 - **⇧+click**, or a frame drawn on the paper, selects several: drag them together, **Delete** removes them,
   **⌘/Ctrl+A** selects all.
 - **Playable boxes** (bang, msg, number, knobs…) are selected by their left grip; their body only plays.
-- **Code boxes** (faust~, script…): double-click their code row to open the code window (a window you can move;
-  **Ctrl/⌘+Enter** applies). Their sliders can be dragged.
+- **Code boxes** (faust~, script, pattern…): **{ }** in their header, or **⌘/Ctrl+↓** with the box selected, opens the
+  code window (a window you can move; **Ctrl/⌘+Enter** applies; **Esc** or **⌘/Ctrl+↑** closes it); a tree's { } too. In
+  the patch they show only the comment their code starts with (`;; …`, `// …`); fn shows its expression. A double-click
+  changes their class, as on any box. Their sliders can be dragged.
 - **A faust~ selected is played by the keyboard**: **a w s e d f t g y h u j k** are the notes from C4 (a piano's
   white and black keys), **z x** an octave down or up; they only sound, nothing is written. From a MIDI keyboard, wire
   a `midiin` box to it.

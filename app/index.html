@@ -335,7 +335,10 @@ body.annotating.annot-move #canvas { cursor: move; }
 #canvas .flash { fill: var(--kairos); fill-opacity: 0.35; pointer-events: none; }
 #canvas text.value { font-family: var(--f-code); font-size: 12.5px; fill: var(--ink); pointer-events: none; }
 #canvas .wire.buffer { stroke-dasharray: 6 3; stroke: var(--kairos); }
-#canvas .code-area { fill: var(--sheet); cursor: pointer; }
+#canvas .code-area { fill: var(--sheet); }
+/* the comment a code box's code starts with: what it says it does (#650); its code opens with { } */
+#canvas .code-area.note { fill: none; }
+#canvas .box text.code.note { font-family: var(--f-ui); font-style: italic; fill: var(--ink-soft); }
 #canvas .box text.code { font-family: var(--f-code); font-size: 11px; fill: var(--ink); white-space: pre; pointer-events: none; }
 #canvas .box text.lbl.st-ok { font-size: 11px; fill: var(--ok); }
 #canvas .box text.lbl.st-err { font-size: 11px; fill: var(--error); pointer-events: auto; }

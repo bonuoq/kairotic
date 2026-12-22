@@ -174,7 +174,7 @@ try {
   is("a double-click on a box of the lab does not go inside it (in Kairotic a double-click changes a box's class)", P.level() === "lab");
   fire(svg, "pointerdown", fBox.right - 10, fBox.top + 8); fire(svg, "pointerup", fBox.right - 10, fBox.top + 8);
   await wait(() => P.level() === "box" && P.graph().boxes.some((b) => b.name === "resonlp"), 20000);
-  is("its ↘ goes inside filter: its own code and its elements, the lab named in the heading",
+  is("its { } goes inside filter: its own code and its elements, the lab named in the heading",
      P.level() === "box" && P.code().startsWith('import("stdfaust.lib");') && !P.code().includes("hgroup") && P.graph().boxes.some((b) => b.name === "resonlp") &&
      d.getElementById("h-patch").textContent.includes("lab~ @dub") && !d.getElementById("code").readOnly && P.values().get("/cutoff") === 8000);
   const inner = P.code().replace('hslider("res", 3,', 'hslider("res", 6,');

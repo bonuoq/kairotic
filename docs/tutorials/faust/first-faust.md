@@ -16,9 +16,9 @@ Aquí, un diente de sierra a través de un filtro paso bajo. `hslider("freq", 22
 
 Ponte auriculares o baja un poco el volumen: habrá sonido.
 @try.en
-Press ▶. Double-click the faust~, change 1200 in the code and apply with Ctrl+Enter: the filter opens.
+Press ▶. Open the faust~'s code with **{ }** in its header (or select it and press ⌘/Ctrl+↓), change 1200 and apply with Ctrl+Enter: the filter opens.
 @try.es
-Pulsa ▶. Haz doble clic en el faust~, cambia 1200 en el código y aplícalo con Ctrl+Enter: el filtro se abre.
+Pulsa ▶. Abre el código del faust~ con **{ }** en su cabecera (o selecciónalo y pulsa ⌘/Ctrl+↓), cambia 1200 y aplícalo con Ctrl+Enter: el filtro se abre.
 ```kairotic
 (box :b1 "faust~" 40 30)
 (box :b2 "dac~" 40 200)
@@ -47,17 +47,17 @@ Con el motor en marcha, arrastra el knob arriba y abajo (⇧ para pasos más fin
 
 ## Faust's own elements | Los elementos de Faust
 @en
-The code of a `faust~` is also a patch: double-click the box and its code window opens beside a patch of Faust's own elements (`os.sawtooth`, `fi.lowpass`, `*`…), one box each, wired as the code composes them (`:` in series, `,` in parallel).
+The code of a `faust~` is also a patch: **{ }** in its header opens its code window beside a patch of Faust's own elements (`os.sawtooth`, `fi.lowpass`, `*`…), one box each, wired as the code composes them (`:` in series, `,` in parallel).
 
 Both are the same thing: change a wire or an argument in that patch and the code is rewritten; change the code and the patch follows. **Patch**, in the window's bar, hides it.
 @es
-El código de un `faust~` también es un patch: haz doble clic en la caja y su ventana de código se abre junto a un patch de los elementos propios de Faust (`os.sawtooth`, `fi.lowpass`, `*`…), una caja cada uno, conectados como el código los compone (`:` en serie, `,` en paralelo).
+El código de un `faust~` también es un patch: **{ }** en su cabecera abre su ventana de código junto a un patch de los elementos propios de Faust (`os.sawtooth`, `fi.lowpass`, `*`…), una caja cada uno, conectados como el código los compone (`:` en serie, `,` en paralelo).
 
 Los dos son lo mismo: cambia un cable o un argumento en ese patch y el código se reescribe; cambia el código y el patch le sigue. **Patch**, en la barra de la ventana, lo oculta.
 @try.en
-Double-click the faust~. In its patch, change the 1200 of fi.lowpass and look at the code.
+Open the faust~ with **{ }**. In its patch, change the 1200 of fi.lowpass and look at the code.
 @try.es
-Haz doble clic en el faust~. En su patch, cambia el 1200 de fi.lowpass y mira el código.
+Abre el faust~ con **{ }**. En su patch, cambia el 1200 de fi.lowpass y mira el código.
 
 ## Polyphonic: a keyboard | Polifónico: un teclado
 @en

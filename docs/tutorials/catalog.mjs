@@ -347,8 +347,8 @@ export default {
       "es": "El motivo"
      },
      "note": {
-      "en": "The `tree` box holds the motif as EDN text: two bars of 4/4. It is its own score, drawn bar by bar, and it sends its tree whenever it changes (the bang only sends it again) — to the `mt` boxes of the next steps, each into a tree box of its own. (The second bar has no `:meter`: it keeps the one before.)\n\nDouble-click the code to edit it (Ctrl+Enter applies), or write a new one from the REPL with `(tree! :b2 [:voice [:measure {:meter [3 4]} \"g4/1 a4 b4\"]])`.",
-      "es": "La caja `tree` contiene el motivo como texto EDN: dos compases de 4/4. Es su propia partitura, dibujada compás a compás, y envía su árbol cada vez que cambia (el bang solo lo vuelve a enviar) — a las cajas `mt` de los pasos siguientes, cada una hacia una caja tree propia. (El segundo compás no lleva `:meter`: conserva el anterior.)\n\nHaz doble clic en el código para editarlo (Ctrl+Intro aplica), o escribe uno nuevo desde la REPL con `(tree! :b2 [:voice [:measure {:meter [3 4]} \"g4/1 a4 b4\"]])`."
+      "en": "The `tree` box holds the motif as EDN text: two bars of 4/4. It is its own score, drawn bar by bar, and it sends its tree whenever it changes (the bang only sends it again) — to the `mt` boxes of the next steps, each into a tree box of its own. (The second bar has no `:meter`: it keeps the one before.)\n\nOpen its code with **{ }** in its header to edit it (Ctrl+Enter applies), or write a new one from the REPL with `(tree! :b2 [:voice [:measure {:meter [3 4]} \"g4/1 a4 b4\"]])`.",
+      "es": "La caja `tree` contiene el motivo como texto EDN: dos compases de 4/4. Es su propia partitura, dibujada compás a compás, y envía su árbol cada vez que cambia (el bang solo lo vuelve a enviar) — a las cajas `mt` de los pasos siguientes, cada una hacia una caja tree propia. (El segundo compás no lleva `:meter`: conserva el anterior.)\n\nAbre su código con **{ }** en su cabecera para editarlo (Ctrl+Intro aplica), o escribe uno nuevo desde la REPL con `(tree! :b2 [:voice [:measure {:meter [3 4]} \"g4/1 a4 b4\"]])`."
      },
      "try": {
       "en": "Change a note in the code and apply it: the score follows.",
@@ -920,8 +920,8 @@ export default {
       "es": "Un **camino** dice dónde está un nodo: la lista de índices de hijos desde la raíz. `[1 0 0 0]` es: la sección B (1), su flauta (0), su primer compás (0) y la melodía que contiene (0).\n\n`(tree-edit! :b2 [:set [1 0 0 0] \"e5/.5 f5 g5 a5 b5/1\"])` sustituye solo esa melodía. En la historia es un evento, y la REPL lo muestra tal como lo ves aquí. Las otras operaciones son `[:attrs camino {…}]`, `[:insert camino nodo]` y `[:remove camino]`."
      },
      "try": {
-      "en": "The score already shows the change. Double-click the tree box, change a note in its text and apply with Ctrl+Enter: the REPL shows that it became a `tree!`, and the history only keeps the node that changed.",
-      "es": "La partitura ya muestra el cambio. Haz doble clic en la caja tree, cambia una nota en su texto y aplica con Ctrl+Intro: la REPL muestra que se convirtió en un `tree!`, y la historia solo guarda el nodo que cambió."
+      "en": "The score already shows the change. Open the tree's code with **{ }** in its header, change a note in its text and apply with Ctrl+Enter: the REPL shows that it became a `tree!`, and the history only keeps the node that changed.",
+      "es": "La partitura ya muestra el cambio. Abre el código del tree con **{ }** en su cabecera, cambia una nota en su texto y aplica con Ctrl+Intro: la REPL muestra que se convirtió en un `tree!`, y la historia solo guarda el nodo que cambió."
      },
      "code": [
       "(tree-edit! :b2 [:set [1 0 0 0] \"e5/.5 f5 g5 a5 b5/1\"])"
@@ -1156,8 +1156,8 @@ export default {
       "es": "Un **pattern** es una secuencia de eventos, cada uno un mapa de claves: `{:degree 2 :dur 0.5}`. Un `pbind` lo escribe como datos: cada clave tiene una constante, un vector (una secuencia) o un generador. Aquí `:degree` recorre cuatro grados de la escala mayor, de medio beat cada uno.\n\nEl `pbind` envía su pattern a la entrada **derecha** de un `player`. La **izquierda** dice cómo se mueve el tiempo: `:start` y `:stop` usan su propio reloj (`player 110`: 110 pulsos por minuto). Envía los Hz de las notas y sus ids de voz a `synth~`, que las toca.\n\nLo que viaja es la **fuente** y una **semilla**, no las notas: cada pestaña hace los mismos eventos a partir de ellas."
      },
      "try": {
-      "en": "Press ▶, then click `:start`. Double-click the pbind, change a degree, and apply (Ctrl+Enter): the player goes on with it from the same beat.",
-      "es": "Pulsa ▶ y luego haz clic en `:start`. Haz doble clic en el pbind, cambia un grado y aplica (Ctrl+Enter): el player sigue con él desde el mismo beat."
+      "en": "Press ▶, then click `:start`. Open the pbind's code with **{ }**, change a degree, and apply (Ctrl+Enter): the player goes on with it from the same beat.",
+      "es": "Pulsa ▶ y luego haz clic en `:start`. Abre el código del pbind con **{ }**, cambia un grado y aplica (Ctrl+Enter): el player sigue con él desde el mismo beat."
      },
      "code": [
       "(box :b1 \"pbind 1 loop\" 40 40)",
@@ -1460,8 +1460,8 @@ export default {
       "es": "[Faust](https://faust.grame.fr) es un lenguaje para procesar sonido: unas pocas líneas describen un sintetizador o un efecto, y Kairotic las compila en la propia página (WebAssembly, sin instalar nada). Una caja `faust~` guarda ese código: su `process` es lo que suena.\n\nAquí, un diente de sierra a través de un filtro paso bajo. `hslider(\"freq\", 220, 50, 2000, 1)` es un parámetro: un deslizador con nombre, valor por defecto, rango y paso. Cada parámetro del código es un parámetro de la caja.\n\nPonte auriculares o baja un poco el volumen: habrá sonido."
      },
      "try": {
-      "en": "Press ▶. Double-click the faust~, change 1200 in the code and apply with Ctrl+Enter: the filter opens.",
-      "es": "Pulsa ▶. Haz doble clic en el faust~, cambia 1200 en el código y aplícalo con Ctrl+Enter: el filtro se abre."
+      "en": "Press ▶. Open the faust~'s code with **{ }** in its header (or select it and press ⌘/Ctrl+↓), change 1200 and apply with Ctrl+Enter: the filter opens.",
+      "es": "Pulsa ▶. Abre el código del faust~ con **{ }** en su cabecera (o selecciónalo y pulsa ⌘/Ctrl+↓), cambia 1200 y aplícalo con Ctrl+Enter: el filtro se abre."
      },
      "code": [
       "(box :b1 \"faust~\" 40 30)",
@@ -1495,12 +1495,12 @@ export default {
       "es": "Los elementos de Faust"
      },
      "note": {
-      "en": "The code of a `faust~` is also a patch: double-click the box and its code window opens beside a patch of Faust's own elements (`os.sawtooth`, `fi.lowpass`, `*`…), one box each, wired as the code composes them (`:` in series, `,` in parallel).\n\nBoth are the same thing: change a wire or an argument in that patch and the code is rewritten; change the code and the patch follows. **Patch**, in the window's bar, hides it.",
-      "es": "El código de un `faust~` también es un patch: haz doble clic en la caja y su ventana de código se abre junto a un patch de los elementos propios de Faust (`os.sawtooth`, `fi.lowpass`, `*`…), una caja cada uno, conectados como el código los compone (`:` en serie, `,` en paralelo).\n\nLos dos son lo mismo: cambia un cable o un argumento en ese patch y el código se reescribe; cambia el código y el patch le sigue. **Patch**, en la barra de la ventana, lo oculta."
+      "en": "The code of a `faust~` is also a patch: **{ }** in its header opens its code window beside a patch of Faust's own elements (`os.sawtooth`, `fi.lowpass`, `*`…), one box each, wired as the code composes them (`:` in series, `,` in parallel).\n\nBoth are the same thing: change a wire or an argument in that patch and the code is rewritten; change the code and the patch follows. **Patch**, in the window's bar, hides it.",
+      "es": "El código de un `faust~` también es un patch: **{ }** en su cabecera abre su ventana de código junto a un patch de los elementos propios de Faust (`os.sawtooth`, `fi.lowpass`, `*`…), una caja cada uno, conectados como el código los compone (`:` en serie, `,` en paralelo).\n\nLos dos son lo mismo: cambia un cable o un argumento en ese patch y el código se reescribe; cambia el código y el patch le sigue. **Patch**, en la barra de la ventana, lo oculta."
      },
      "try": {
-      "en": "Double-click the faust~. In its patch, change the 1200 of fi.lowpass and look at the code.",
-      "es": "Haz doble clic en el faust~. En su patch, cambia el 1200 de fi.lowpass y mira el código."
+      "en": "Open the faust~ with **{ }**. In its patch, change the 1200 of fi.lowpass and look at the code.",
+      "es": "Abre el faust~ con **{ }**. En su patch, cambia el 1200 de fi.lowpass y mira el código."
      },
      "code": []
     },

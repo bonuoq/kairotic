@@ -16,9 +16,9 @@ El `pbind` envía su pattern a la entrada **derecha** de un `player`. La **izqui
 
 Lo que viaja es la **fuente** y una **semilla**, no las notas: cada pestaña hace los mismos eventos a partir de ellas.
 @try.en
-Press ▶, then click `:start`. Double-click the pbind, change a degree, and apply (Ctrl+Enter): the player goes on with it from the same beat.
+Press ▶, then click `:start`. Open the pbind's code with **{ }**, change a degree, and apply (Ctrl+Enter): the player goes on with it from the same beat.
 @try.es
-Pulsa ▶ y luego haz clic en `:start`. Haz doble clic en el pbind, cambia un grado y aplica (Ctrl+Enter): el player sigue con él desde el mismo beat.
+Pulsa ▶ y luego haz clic en `:start`. Abre el código del pbind con **{ }**, cambia un grado y aplica (Ctrl+Enter): el player sigue con él desde el mismo beat.
 ```kairotic
 (box :b1 "pbind 1 loop" 40 40)
 (code :b1 "{:degree [0 2 4 7]\n :dur    0.5}")

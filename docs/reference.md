@@ -1009,7 +1009,7 @@ Faust code box: compiled in the page and played as an AudioWorklet. Its audio po
 **Messages and gestures**
 
 - `(code :bN "process = …;")`: writes its source
-- `double-click`: edit the code, beside its patch of Faust's own elements (Patch in the bar hides it); Ctrl+Enter applies
+- `{ } in the header, or ⌘/Ctrl+↓`: edit the code, beside its patch of Faust's own elements (Patch in the bar hides it); Ctrl+Enter applies. In the patch the box shows only the comment its code starts with, and its controls
 - `Recipe (in the window's bar)`: the values of its sliders that sound closest to a sample box or a sound file, written in the code; Ctrl+Enter applies them
 - `declare options "[nvoices:8]"`: polyphonic: Hz on the left, voice ids on the right (a second inlet), as synth~; each id a voice
 - `[:gain 0.6] · :stop`: polyphonic: the velocity of the next notes · releases every voice
@@ -2290,7 +2290,7 @@ A pattern as code: a Clojure expression that returns a sequence of event maps (p
 - `(for [d (range 8)] {:degree d :dur (if (even? d) 0.5 0.25)})`: any Clojure that gives event maps
 - `rand · rand-int · rand-nth · shuffle`: seeded by the box: the same for everyone
 
-**Try:** Press ▶ and start. Edit the code (double-click the box) and apply: the player follows the new pattern from the beat it is on.
+**Try:** Press ▶ and start. Edit the code ({ } in its header) and apply: the player follows the new pattern from the beat it is on.
 
 ```clojure
 (box :b1 "pattern 3" 40 30)
@@ -2340,7 +2340,7 @@ A pattern as data: an EDN map whose values are sequences (vectors, the shorter o
 - `{:tree {:of … :voices [0]}}`: only some of the tree's voices, by their order in it
 - `pbind 7 · pbind 7 4 · pbind 7 loop`: the seed · four passes · for ever
 
-**Try:** Press ▶ and start: four notes in a new order every pass. Change :dur in the pbind (double-click it) and apply: the player goes on with it from the same beat. Change the seed (pbind 8 loop): other orders, but the same for everyone in a room.
+**Try:** Press ▶ and start: four notes in a new order every pass. Change :dur in the pbind (its { }) and apply: the player goes on with it from the same beat. Change the seed (pbind 8 loop): other orders, but the same for everyone in a room.
 
 ```clojure
 (box :b1 "pbind 7 loop" 40 30)

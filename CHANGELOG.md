@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Code boxes open with { } and ⌘↓, and show only what their code says it does** (#650, chosen by Llorenç). A
+  double-click on the code of a script, faust~, pattern or pbind no longer opens it: a double-click changes a box's
+  class, on every box. Their code opens with **{ }** in the header, as a tree's does, or **⌘/Ctrl+↓** with the box
+  selected (also on a tree; ⌘/Ctrl+↑ closes the window). In the patch the box no longer shows its first line of code:
+  only the comment its code starts with, if any (`;; …`, `// …`), as what it says it does; a faust~ keeps its
+  controls. fn still shows its one expression, which is what it does. Study 87: a box of a lab is entered by its { }.
 - **Study 89: the key by its relation, the V's figure under the soprano.** `cadence/key-by-position` counted a
   phrase's key by its distance from the chorale's, so the subdominant passed for as common as the dominant (An
   Wasserflüssen Babylon's first phrase closed in C, not G); it now counts the relation (tonic, dominant, subdominant,
@@ -11,7 +17,7 @@
   each keeping its own program and drawing its controls in its box, named after it (`filter/cutoff`), so two boxes may
   name a control alike. The lab compiles as one Faust program (`kairotic/lab.mjs`: each box's program an environment
   in a group of its name), as counted in `tools/merge.mjs`. Moving a control compiles nothing; variants may cross boxes
-  (⇧⌥ on another box's control) and Enter writes each value in its own box's code; the keys play the lab. ↘ on a
+  (⇧⌥ on another box's control) and Enter writes each value in its own box's code; the keys play the lab. { } on a
   box (or ⌘↓) goes inside it as one faust~ (a double-click does not: in Kairotic it changes the class); Esc or ⌘↑ comes back up with what was written there.
 - **Study 87: one Faust program or one worklet per box, counted** (step B of `lab~`, before building it).
   `tools/merge.html` and `tools/merge.mjs` compare a chain of faust~ boxes compiled as one program with one AudioWorklet

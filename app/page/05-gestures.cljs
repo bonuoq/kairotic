@@ -781,7 +781,7 @@
     (if (number? v) v 0)))
 
 ;; the code of a box opens in the editor window (14-editor.cljs)
-(declare open-code-editor!)
+(declare open-code-editor! close-code-win!)
 
 (defn data-header?
   "Is (x, y) on the right half of the header of a box whose data can be edited as text (not a code box,
@@ -1467,16 +1467,6 @@
                          (swap! ui assoc-in [:ctldrag :id] id))
                 :else (gesture! (str "(send! " id " :bang)"))))))
 
-        ;; the first click selects the box and redraws it, so the double click is detected here
-        (closest e ".code-area")
-        (let [[id b] (el-box (closest e ".code-area")) now-ms (js/Date.now) [lid lt] (:last-click @ui)]
-          (when b
-            (if (and (= lid id) (< (- now-ms lt) 450))
-              (do (.preventDefault e)
-                  (swap! ui assoc :last-click nil :drag nil)
-                  (js/setTimeout (fn [] (open-code-editor! id)) 0))
-              (pick-box! id b x y {:last-click [id now-ms]}))))
-
         ;; ⌥ on a slider of a faust~: its variants, opened when it is let go without moving (a ⌥+drag stays a drag)
         (and (.-altKey e) (closest e ".param")
              (let [el (closest e ".param") [_ b] (el-box el) p (param-of b (.. el -dataset -param))]
@@ -1840,7 +1830,6 @@
         ;; the second press of the double-click has already opened the field (on a box, above)
         (< (- (js/Date.now) (or (:box-opened @ui) 0)) 1000) nil
         (closest e ".resize-corner") nil
-        (closest e ".code-area") nil
         (or (closest e ".param") (closest e ".pval-hit") (closest e ".pres-area")
             (closest e ".stroke-hit") (closest e ".score-slot") (closest e ".mus-body")) nil
         (and (closest e ".box.act") (not (closest e ".grip"))) nil
@@ -1954,12 +1943,15 @@
               (gesture! "(discard!)"))
           (and (= k "Escape") (or (:sel @ui) (:insp @ui)))
           (swap! ui assoc :sel nil :insp nil)
-          ;; down and up the levels: ⌘/Ctrl+↓ enters the box selected, ⌘/Ctrl+↑ or Esc goes back up (#650)
+          ;; down and up the levels: ⌘/Ctrl+↓ enters the box selected (its line, or its code as { } opens it),
+          ;; ⌘/Ctrl+↑ or Esc goes back up (#650)
           (and mod? (= k "ArrowDown") (= :box (first (:sel @ui))))
           (let [id (second (:sel @ui)) b (get-in (current) [:boxes id])]
-            (when (or (line-ref? b) (embedded? b))
-              (.preventDefault e)
-              (gesture! (str "(enter-line " id ")"))))
+            (cond
+              (or (line-ref? b) (embedded? b)) (do (.preventDefault e) (gesture! (str "(enter-line " id ")")))
+              (comp/source-of b) (do (.preventDefault e) (js/setTimeout (fn [] (open-code-editor! id)) 0))))
+          (and mod? (= k "ArrowUp") (code-win-box))
+          (do (.preventDefault e) (close-code-win!))
           (and (or (and mod? (= k "ArrowUp")) (= k "Escape")) (or (seq @view-path) (seq (live-trail))))
           (do (.preventDefault e) (gesture! "(back-line)"))
           ;; ⌘/Ctrl+A: every box on screen

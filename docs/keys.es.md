@@ -14,8 +14,10 @@ Cómo editar, seleccionar, tocar y dibujar en el patch. (Era la línea bajo la c
 - **⇧+clic**, o un marco dibujado en el papel, selecciona varias: se arrastran juntas, **Supr** las borra,
   **⌘/Ctrl+A** las selecciona todas.
 - **Las cajas que se tocan** (bang, msg, number, knobs…) se seleccionan por su asa izquierda; su cuerpo solo toca.
-- **Las cajas de código** (faust~, script…): doble clic en su fila de código abre la ventana de código (se puede
-  mover; **Ctrl/⌘+Enter** aplica). Sus deslizadores se arrastran.
+- **Las cajas de código** (faust~, script, pattern…): **{ }** en su cabecera, o **⌘/Ctrl+↓** con la caja
+  seleccionada, abre la ventana de código (se puede mover; **Ctrl/⌘+Enter** aplica; **Esc** o **⌘/Ctrl+↑** la cierra);
+  también la { } de un tree. En el patch solo muestran el comentario con que empieza su código (`;; …`, `// …`); fn
+  muestra su expresión. Un doble clic cambia su clase, como en toda caja. Sus deslizadores se arrastran.
 - **Un faust~ seleccionado se toca con el teclado**: **a w s e d f t g y h u j k** son las notas desde do4 (las teclas
   blancas y negras de un piano), **z x** bajan o suben una octava; solo suenan, no se escribe nada. Desde un teclado
   MIDI, conéctale una caja `midiin`.

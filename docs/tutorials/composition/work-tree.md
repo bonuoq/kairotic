@@ -47,9 +47,9 @@ Un **camino** dice dónde está un nodo: la lista de índices de hijos desde la 
 
 `(tree-edit! :b2 [:set [1 0 0 0] "e5/.5 f5 g5 a5 b5/1"])` sustituye solo esa melodía. En la historia es un evento, y la REPL lo muestra tal como lo ves aquí. Las otras operaciones son `[:attrs camino {…}]`, `[:insert camino nodo]` y `[:remove camino]`.
 @try.en
-The score already shows the change. Double-click the tree box, change a note in its text and apply with Ctrl+Enter: the REPL shows that it became a `tree!`, and the history only keeps the node that changed.
+The score already shows the change. Open the tree's code with **{ }** in its header, change a note in its text and apply with Ctrl+Enter: the REPL shows that it became a `tree!`, and the history only keeps the node that changed.
 @try.es
-La partitura ya muestra el cambio. Haz doble clic en la caja tree, cambia una nota en su texto y aplica con Ctrl+Intro: la REPL muestra que se convirtió en un `tree!`, y la historia solo guarda el nodo que cambió.
+La partitura ya muestra el cambio. Abre el código del tree con **{ }** en su cabecera, cambia una nota en su texto y aplica con Ctrl+Intro: la REPL muestra que se convirtió en un `tree!`, y la historia solo guarda el nodo que cambió.
 ```kairotic
 (tree-edit! :b2 [:set [1 0 0 0] "e5/.5 f5 g5 a5 b5/1"])
 ```

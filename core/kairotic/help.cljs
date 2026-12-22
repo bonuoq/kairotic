@@ -429,7 +429,7 @@
    "faust~"
    {:inlets ["audio inputs of process (if any); the left one also takes parameters: [:freq 440]"]
     :outlets ["audio outputs of process"]
-    :messages [["(code :bN \"process = …;\")" "writes its source"] ["double-click" "edit the code, beside its patch of Faust's own elements (Patch in the bar hides it); Ctrl+Enter applies"]
+    :messages [["(code :bN \"process = …;\")" "writes its source"] ["{ } in the header, or ⌘/Ctrl+↓" "edit the code, beside its patch of Faust's own elements (Patch in the bar hides it); Ctrl+Enter applies. In the patch the box shows only the comment its code starts with, and its controls"]
                ["Recipe (in the window's bar)" "the values of its sliders that sound closest to a sample box or a sound file, written in the code; Ctrl+Enter applies them"]
                ["declare options \"[nvoices:8]\"" "polyphonic: Hz on the left, voice ids on the right (a second inlet), as synth~; each id a voice"]
                ["[:gain 0.6] · :stop" "polyphonic: the velocity of the next notes · releases every voice"]
@@ -808,7 +808,7 @@
                     "(box :b5 \"synth~\" 40 240)" "(box :b6 \"dac~\" 40 290)"
                     "(connect :b2 0 :b4 0)" "(connect :b3 0 :b4 0)" "(connect :b1 0 :b4 1)"
                     "(connect :b4 0 :b5 0)" "(connect :b4 1 :b5 1)" "(connect :b5 0 :b6 0)" "(connect :b5 0 :b6 1)")
-    :try "Press ▶ and start: four notes in a new order every pass. Change :dur in the pbind (double-click it) and apply: the player goes on with it from the same beat. Change the seed (pbind 8 loop): other orders, but the same for everyone in a room."
+    :try "Press ▶ and start: four notes in a new order every pass. Change :dur in the pbind (its { }) and apply: the player goes on with it from the same beat. Change the seed (pbind 8 loop): other orders, but the same for everyone in a room."
     :steps [{:title "One value per bar"
              :note "#pat/hold follows time: the root changes every 4 beats whatever the rhythm, as Overtone's ^{:dur 4} does."
              :example (lines "(code :b1 \"{:degree #pat/shuffle [0 2 4 7]\\n :dur    [0.5 0.5 1]\\n :root   #pat/hold [4 [:c :f :g :c]]}\")")
@@ -838,7 +838,7 @@
                     "(box :b5 \"synth~\" 40 240)" "(box :b6 \"dac~\" 40 290)"
                     "(connect :b2 0 :b4 0)" "(connect :b3 0 :b4 0)" "(connect :b1 0 :b4 1)"
                     "(connect :b4 0 :b5 0)" "(connect :b4 1 :b5 1)" "(connect :b5 0 :b6 0)" "(connect :b5 0 :b6 1)")
-    :try "Press ▶ and start. Edit the code (double-click the box) and apply: the player follows the new pattern from the beat it is on."
+    :try "Press ▶ and start. Edit the code ({ } in its header) and apply: the player follows the new pattern from the beat it is on."
     :see ["pbind" "player" "script"]}
 
    "player"
