@@ -1049,6 +1049,20 @@
                     [xs (assoc ps note nm)])]
       {:path path :voice (mt/make :rtm (rtm-with a xs ps) [])})))
 
+(defn rtm-move
+  "An edit of the :rtm of voice vi with the note of its share at beat b moved d semitones (↑ ↓, #650), named in the key;
+   nil when no note of an :rtm sounds at b."
+  [tree vi b d]
+  (when-let [{:keys [path rest? note]} (rtm-at tree vi b)]
+    (when-not rest?
+      (let [a (mt/attrs (mt/node-at tree path))
+            xs (mt/cell-rotate 0 (:shares a))
+            ps (rtm-pool a (count (remove :rest? (share-leaves xs 0 1 []))))
+            p (nth ps note)
+            m (when-not (= "r" p) (mt/midi-of {:pitch p}))]
+        (when m
+          {:path path :voice (mt/make :rtm (rtm-with a xs (assoc ps note (rtm-name tree (+ m d)))) [])})))))
+
 (defn rtm-divide-write
   "An edit of the :rtm of voice vi with its share at beat b divided in n and a note at pitch midi in slot k: the share
    becomes [its weight [n shares]], rests but the note (and the note it was, in its first slot) — the grid of its

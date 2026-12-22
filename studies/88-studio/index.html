@@ -709,7 +709,7 @@ window.addEventListener("DOMContentLoaded", async function () {
             nb (if div? (+ (:start cell) (* (inc k) (/ (:len cell) (:n cell)))) (- (+ (:start ra) (:len ra)) off))
             out? (or (not div?) (>= (inc k) (:n cell)))]
         (done! r (str "a note written in the :rtm of the " vname ": " (mt/pitch-name m) (when div? (str ", its share divided in " (:n cell))))
-               (fn [_] (cond-> (assoc cc :beat nb :midi m :last nil)
+               (fn [_] (cond-> (assoc cc :beat nb :midi m :last nil :rlast (if div? (+ (:start cell) (* k (/ (:len cell) (:n cell)))) (- (:start ra) off)))
                          div? (assoc :cell nil :grid (if out? (:g0 cell) (/ (:len cell) (:n cell))))))))
       (letter-pc (str/lower-case k))
       (let [m (nearest-of (letter-pc (str/lower-case k)) midi)
@@ -723,7 +723,7 @@ window.addEventListener("DOMContentLoaded", async function () {
                   (ct/write-note t dv (+ off beat) m id))]
         (done! r (str "a note written: " (mt/pitch-name m) " at beat " (+ at 1) " of the " vname
                       (when (and cell (not= (:n cell) (ct/pow2-below (* 2 (:n cell))))) (str ", in a tuplet of " (:n cell))))
-               (fn [t'] (let [cc' (after t' id (assoc cc :midi m :last id))]
+               (fn [t'] (let [cc' (after t' id (assoc cc :midi m :last id :rlast nil))]
                           (if (and cell (>= (:beat cc') (- (+ (:start cell) (:len cell)) 1e-6)))
                             (assoc cc' :cell nil :grid (:g0 cell))
                             cc')))))
@@ -731,6 +731,10 @@ window.addEventListener("DOMContentLoaded", async function () {
       (let [f (if (= k "-") 0.5 2)
             r (ct/change-note t dv last (fn [a] (update a :dur #(* (or % 1) f))))]
         (done! r (str "the note written " (if (= k "-") "shortened" "lengthened")) (fn [t'] (after t' last cc))))
+      ;; the note just written in an :rtm, a semitone (⇧ an octave) up or down: its pitch among the :rtm's (#650)
+      (and (:rlast cc) (#{"ArrowUp" "ArrowDown"} k))
+      (let [d (* (if shift? 12 1) (if (= k "ArrowUp") 1 -1))]
+        (done! (ct/rtm-move t dv (+ off (:rlast cc)) d) (str "the note written in the :rtm moved " (if (pos? d) "up" "down")) (fn [_] (assoc cc :midi (+ midi d)))))
       (and last (#{"ArrowUp" "ArrowDown"} k))
       (let [d (* (if shift? 12 1) (if (= k "ArrowUp") 1 -1))
             r (ct/change-note t dv last (fn [a] (mt/set-midi a (+ (mt/midi-of a) d))))]
