@@ -134,17 +134,27 @@
     :else nil))
 
 (defn key-name
-  "A key as text, from where its tonic is on the line of fifths and its mode: {:tonic -3 :mode :major} →
-   \"eb\", {:tonic 7 :mode :minor} → \"c#m\", {:tonic 2 :mode :dorian} → \"d dorian\"."
+  "A key as text, from where its tonic is on the line of fifths and its mode: a major key with its letter in
+   capitals, as a score names it, the others in small letters: {:tonic -3 :mode :major} → \"Eb\", {:tonic 7 :mode
+   :minor} → \"c#m\", {:tonic 2 :mode :dorian} → \"d dorian\". parse-key reads either case alike."
   [{:keys [tonic mode]}]
   (let [alter (js/Math.floor (/ (inc tonic) 7))
-        step (.indexOf natural-fifths (- tonic (* 7 alter)))]
-    (str (letters step) (acc-str alter)
+        step (.indexOf natural-fifths (- tonic (* 7 alter)))
+        major? (contains? #{nil :major :ionian} mode)
+        l (letters step)]
+    (str (if major? (str/upper-case l) l) (acc-str alter)
          (case mode (nil :major :ionian) "" (:minor :aeolian) "m" (str " " (name mode))))))
+
+(defn key-text
+  "A key as Kairotic writes and shows it (key-name): \"bb\" → \"Bb\", \"F\" → \"F\", \"c#m\" → \"c#m\", 3 → \"A\";
+   :none → \"none\"; what is not a key stays as it is."
+  [k]
+  (let [p (parse-key k)]
+    (cond (nil? p) k (:none p) "none" (integer? (:tonic p)) (key-name p) :else k)))
 
 (defn transpose-key
   "A key (as parse-key reads it) moved by an interval [steps semitones], as text: \"eb\" by a major third
-   is \"g\", \"c#m\" by a minor second down is \"cm\". :none, and what is not a key, stay as they are.
+   is \"G\", \"c#m\" by a minor second down is \"cm\". :none, and what is not a key, stay as they are.
    A key beyond seven sharps or flats takes the tonic that sounds the same (E# major → F major)."
   [k iv]
   (let [{:keys [tonic mode none] :as pk} (parse-key k)]

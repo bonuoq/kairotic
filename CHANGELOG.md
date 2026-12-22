@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Major keys written in capitals: Bb, F, G (#88).** `sp/key-name` (and the new `sp/key-text`) name a major key with
+  its letter in capitals, as a score does, and the others as before (`c#m`, `d dorian`): the continuum's key field shows
+  and writes them so, and a transposed key comes out so. A key written in small letters reads as before.
+- **The clef and key signature show on any page (#650).** The place of the key over them (`.ct-keyhit`) is transparent
+  in itself, not only by the app's style: Study 88 and other studies no longer draw it black over them.
 - **↑ ↓ and + − on a note just written into an :rtm (#650).** ↑ ↓ move it a semitone (⇧ an octave), that note
   alone, named in the key; + − make its share twice or half as heavy among its siblings ([1 1 1 1] → [1 2 1 1]): the
   measure stays whole, the others take the rest. The :rtm stays as it is written.

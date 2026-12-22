@@ -112,7 +112,7 @@ export async function views(page, check) {
     if (kh) {
       await page.mouse.click(...kh);
       const fld = await page.waitForSelector("#meter-edit", { timeout: 5000 }).then(() => true).catch(() => false);
-      check("a click on the key signature opens a field with the key", fld && (await page.evaluate(() => document.getElementById("meter-edit").value)) === "f");
+      check("a click on the key signature opens a field with the key, a major one in capitals (written f)", fld && (await page.evaluate(() => document.getElementById("meter-edit").value)) === "F");
       if (fld) {
         await page.fill("#meter-edit", "D");
         await page.press("#meter-edit", "Enter");

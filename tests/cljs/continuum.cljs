@@ -183,6 +183,8 @@
                 [(r6 (+ 1 (/ 1 9))) (r6 (/ 1 9)) "g4"])
           (t/eq "... drawn with both brackets" (count (re-seq #"class=\"ct-tuplet\"" (ct/svg t9 400 200))) 2))
         (t/is "... a note across the cell's edge refuses it" (nil? (ct/divide-write [:voice [:measure {:meter [4 4]} "c4/2 r/2"]] 0 1 1 3 0 64 "w5"))))
+      (t/is "the place of the key is clear on any page, not only in the app (it covers the clef and signature)"
+            (boolean (re-find #"<rect class=\"ct-keyhit\" fill=\"transparent\"" (ct/svg [:voice [:measure {:meter [4 4]} "c4/4"]] 300 200))))
       ;; a proportional rhythm (:rtm) edited where it is written (#650)
       (let [t [:voice [:measure {:meter [4 4]} [:rtm {:shares [1 1 -1 1] :pitches "c4"}]]]
             tr (fn [r] (mt/apply-op t [:set (:path r) (:voice r)]))
