@@ -69,6 +69,10 @@
         (t/eq "its notes as pieces, by time then from the top staff down, each with where it is written"
               (mapv (juxt :staff :t) (take 4 ps)) [[0 0] [1 0] [2 0] [0 1]])
         (t/eq "... where a note is written, and in which tree box" (:src (first ps)) {:src [0 0 0] :sub [0] :box :b1}))
+      (t/eq "voices joined by mt par whose bars do not last alike say where (#650), and alike they say nothing"
+            [(ct/misaligned (ct/combine :par [[:piece [:voice [:measure {:meter [4 4]} "c4/4"]]] [:piece [:voice [:measure {:meter [3 4]} "g4/3"]]]]))
+             (ct/misaligned (ct/combine :par [[:piece [:voice [:measure {:meter [4 4]} "c4/4"]]] [:piece [:voice [:measure {:meter [4 4]} "g4/4"]]]]))]
+            [["bar 1 lasts 4 beats in voice 0, 3 beats in voice 1"] []])
       (t/is "the selected note is marked" (re-find #"ct-head ct-sel\" data-id=\"n1\"" (ct/svg ch 600 400 {:selected "n1"})))
       (t/is "... and one selected in another view, less (#650: linked views)" (re-find #"ct-head ct-link\" data-id=\"n1\"" (ct/svg ch 600 400 {:linked #{"n1"}})))
       (let [s (ct/svg [:par [:voice [:measure {:meter [4 4]} "g4/1 a4 b4 c5"] [:measure "d5/4"]]

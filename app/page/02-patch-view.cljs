@@ -1133,7 +1133,9 @@
                     code-box? (= :code (display-of b))
                     ctl? (own-view? b)
                     action-box? (or ctl? (contains? action-classes kc))
-                    cls (str "box" (when (comp/subpatch? b) " sub") (when (line-ref? b) (str " ref" (when (:pin b) " pinned") (when (ref-warning b id) " warn"))) (when (or music-box? code-box?) " mus") (when code-box? " code")
+                    ;; what a box says is wrong in what it made (mt par: voices barred apart), as ⚠ and why (#650)
+                    bw (get-in @eng/rt [:states (fid id) :warning])
+                    cls (str "box" (when bw " warns") (when (comp/subpatch? b) " sub") (when (line-ref? b) (str " ref" (when (:pin b) " pinned") (when (ref-warning b id) " warn"))) (when (or music-box? code-box?) " mus") (when code-box? " code")
                              (when action-box? (str " act " (if ctl? "ctl" kc)))
                              (when (contains? chosen id) " sel") (when-let [g (ghost-of id)] (str " ghost" (when (:tail-of g) " faint") (when (= id (focused-ghost)) " focus"))) (when (= id (first hover-in)) " drop")
                              (when (and (:present b) (not @pres-mode)) " presented") (when (panel-layout b) " panel"))
@@ -1186,7 +1188,8 @@
                                                                         " · double-click opens it"))))
                                               "</title>")
                            :else (str "<text x=\"10\" y=\"16\">" (if (= t (shown-text t)) (marked-numbers t) (esc (shown-text t)))
-                                      (when (not= t (shown-text t)) (str "<title>" (esc t) "</title>")) "</text>"
+                                      (cond bw (str "<title>" (esc (str "⚠ " bw)) "</title>")
+                                            (not= t (shown-text t)) (str "<title>" (esc t) "</title>")) "</text>"
                                       ;; a loadbang's own bang: pressed, it sends its bang again, without stopping the engine
                                       (when (= kc "loadbang")
                                         (str "<circle class=\"lbang\" data-box=\"" idn "\" cx=\"" (- w 11) "\" cy=\"" (/ h 2) "\" r=\"5.5\">"

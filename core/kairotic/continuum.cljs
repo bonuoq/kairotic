@@ -1148,6 +1148,20 @@
                   (if (= m1 kept) t (mt/apply-op t [:set vp (mt/make (mt/tag v) (mt/attrs v) m1)])))))
             tree (map vector vps vs))))
 
+(defn misaligned
+  "Where the voices of a joint tree keep their measures but not how long they last (a source augmented under mt par,
+   or in another meter): texts like \"bar 2 lasts 4 beats in melody, 6 in voice 1\". Not an error: said, not mended
+   (#650, a grove @'s workshop)."
+  [t]
+  (let [vs (when (mt/node? t) (vec (filter (fn [n] (and (mt/node? n) (= :voice (mt/tag n)))) (mt/kids t))))
+        nm (fn [i v] (or (:name (mt/attrs v)) (str "voice " i)))
+        lens (map-indexed (fn [i v] [(nm i v) (mapv mt/duration (filter #(= :measure (mt/tag %)) (mt/kids v)))]) vs)
+        n (reduce max 0 (map (comp count second) lens))]
+    (vec (for [k (range n)
+               :let [ds (keep (fn [[nm ls]] (when-let [d (get ls k)] [nm d])) lens)]
+               :when (> (count (distinct (map second ds))) 1)]
+           (str "bar " (inc k) " lasts " (str/join ", " (map (fn [[nm d]] (str (cv/fmt d) " beats in " nm)) ds)))))))
+
 (defn combine
   "The joint tree of trees ts (#650: mt par, mt seq, a grove @'s workshop). :par sounds them together: the voices
    of each, one tree after another (a name already taken gets the number of its tree, from 1). :seq plays them one

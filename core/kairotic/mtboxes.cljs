@@ -311,14 +311,22 @@
                        :else [1 1])))
    :dynamic-io true
    :receive (fn [{:keys [state args inlet value] :as m}]
-              (let [op (op-of args)]
+              (let [op (op-of args)
+                    ;; what goes out for the tree t on the left and r on the right
+                    send (fn [st t r]
+                           (try (let [x (transform op (rest args) r t)
+                                      ;; joined voices whose bars do not last alike: said on the box (⚠), not mended (#650)
+                                      apart (when (#{"par" "seq"} op) (seq (ct/misaligned x)))]
+                                  {:state (if apart (assoc st :warning (str "its voices are barred apart: " (str/join "; " apart))) (dissoc st :warning))
+                                   ;; the result remembers which tree box the tree comes from (a loop back to it is seen)
+                                   :out [[0 (if (and (mt/node? x) (:from (meta t))) (vary-meta x merge (select-keys (meta t) [:from :ghost])) x)]]})
+                                (catch :default e {:state st :effects [[:print (str "mt " op ": " (.-message e))]]})))]
                 (cond
                   (= op "play") (play m)
+                  ;; mt par and mt seq join two trees: a tree on either inlet makes them again, once the other has come
+                  ;; (#650: in a grove @, changing the second tree changes what comes out at once)
+                  (and (= inlet 1) (#{"par" "seq"} op) (mt/tree? value) (mt/tree? (:l state)))
+                  (send (assoc state :r value) (:l state) value)
                   (= inlet 1) {:state (assoc state :r value)}
-                  (mt/tree? value)
-                  (try {:state state
-                        ;; the result remembers which tree box the tree comes from (a loop back to it is seen)
-                        :out [[0 (let [x (transform op (rest args) (:r state) value)]
-                                   (if (and (mt/node? x) (:from (meta value))) (vary-meta x merge (select-keys (meta value) [:from :ghost])) x))]]}
-                       (catch :default e {:state state :effects [[:print (str "mt " op ": " (.-message e))]]}))
+                  (mt/tree? value) (send (cond-> state (#{"par" "seq"} op) (assoc :l value)) value (:r state))
                   :else {:state state})))})

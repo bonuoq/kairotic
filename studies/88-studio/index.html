@@ -341,18 +341,8 @@ window.addEventListener("DOMContentLoaded", async function () {
 (defn measures-of [v] (vec (filter #(= :measure (mt/tag %)) (mt/kids v))))
 ;; combining is kairotic.continuum/combine, as mt par and mt seq do it in the app
 
-(defn misaligned
-  "Where the voices of t keep their measures but not how long they last (a source augmented under mt par): texts like
-   \"bar 2 lasts 4 beats in melody, 3 in answer\". Not an error: said, not mended."
-  [t]
-  (let [vs (voices-in t)
-        nm (fn [i v] (or (:name (mt/attrs v)) (str "voice " i)))
-        lens (map-indexed (fn [i v] [(nm i v) (mapv mt/duration (measures-of v))]) vs)
-        n (reduce max 0 (map (comp count second) lens))]
-    (vec (for [k (range n)
-               :let [ds (keep (fn [[nm ls]] (when-let [d (get ls k)] [nm d])) lens)]
-               :when (> (count (distinct (map second ds))) 1)]
-           (str "bar " (inc k) " lasts " (str/join ", " (map (fn [[nm d]] (str d " beats in " nm)) ds)))))))
+;; said, not mended: kairotic.continuum/misaligned, as mt par and mt seq say it in the app (⚠ on the box)
+(def misaligned ct/misaligned)
 
 (defn output
   "What comes out of the grove: the sources it takes, each through its chain, combined; validated with mt/errors. It
