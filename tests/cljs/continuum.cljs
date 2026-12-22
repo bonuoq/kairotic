@@ -68,8 +68,9 @@
       (let [ps (ct/pieces (mt/expand-source ch :b1) nil)]
         (t/eq "its notes as pieces, by time then from the top staff down, each with where it is written"
               (mapv (juxt :staff :t) (take 4 ps)) [[0 0] [1 0] [2 0] [0 1]])
-        (t/eq "... where a note is written" (:src (first ps)) {:src [0 0 0] :sub [0]}))
+        (t/eq "... where a note is written, and in which tree box" (:src (first ps)) {:src [0 0 0] :sub [0] :box :b1}))
       (t/is "the selected note is marked" (re-find #"ct-head ct-sel\" data-id=\"n1\"" (ct/svg ch 600 400 {:selected "n1"})))
+      (t/is "... and one selected in another view, less (#650: linked views)" (re-find #"ct-head ct-link\" data-id=\"n1\"" (ct/svg ch 600 400 {:linked #{"n1"}})))
       (let [s (ct/svg [:par [:voice [:measure {:meter [4 4]} "g4/1 a4 b4 c5"] [:measure "d5/4"]]
                              [:voice [:measure "c4/4"] [:measure "e4/4"]]] 600 300)]
         (t/eq "bar lines drawn once, across every staff, from under the numbers at the top to the bottom"

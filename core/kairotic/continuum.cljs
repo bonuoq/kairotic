@@ -142,7 +142,7 @@
                            (when m
                              (reset! open (cond-> {:id (:id a) :beat @beat :wbeats d :midi m :name (name-of a m)
                                                    :amp (or (:vel a) 0.6) :t (:tstamp.real a) :dur (:dur.real a)}
-                                            (:src (meta n)) (assoc :src (select-keys (meta n) [:src :sub]))
+                                            (:src (meta n)) (assoc :src (select-keys (meta n) [:src :sub :box]))
                                             (some? (:wire a)) (assoc :wire (:wire a))
                                             (some? (:listen a)) (assoc :listen (:listen a))
                                             (seq (:gliss a)) (assoc :midi2 (+ m (/ (second (last (:gliss a))) 100))))))))
@@ -434,7 +434,8 @@
                       (str "<path class=\"ct-line\" d=\"M" (f1 (+ x 5)) " " (f1 y) " L" (f1 xe) " " (f1 y1) "\" opacity=\"" (op (:dur-line n)) "\"/>"))
                     (when (and (:gliss n) (> (:stem n) 0.01))
                       (str "<path class=\"ct-line\" d=\"M" (f1 (+ x 6)) " " (f1 y) " L" (f1 (- xe 3)) " " (f1 y1) "\" opacity=\"" (op (:stem n)) "\"/>"))
-                    (str "<ellipse class=\"ct-head" (when (and (:id n) (= (:id n) (:selected opts))) " ct-sel") "\" data-id=\"" (esc (or (:id n) "")) "\" cx=\"" (f1 x) "\" cy=\"" (f1 y) "\" rx=\"" (f1 (* 1.1 step)) "\" ry=\"" (f1 (* 0.78 step))
+                    (str "<ellipse class=\"ct-head" (when (and (:id n) (= (:id n) (:selected opts))) " ct-sel")
+                         (when (and (:id n) (contains? (:linked opts) (:id n))) " ct-link") "\" data-id=\"" (esc (or (:id n) "")) "\" cx=\"" (f1 x) "\" cy=\"" (f1 y) "\" rx=\"" (f1 (* 1.1 step)) "\" ry=\"" (f1 (* 0.78 step))
                          "\" transform=\"rotate(-20 " (f1 x) " " (f1 y) ")\" fill-opacity=\"" (op (if (:filled n) 1 (- 1 (get-in n [:r :time])))) "\" opacity=\"" (op head) "\"><title>"
                          (esc (str (:name n) (when-not (zero? (:cents n)) (str " " (when (pos? (:cents n)) "+") (:cents n) "¢")) (when (:id n) (str " · " (:id n))))) "</title></ellipse>")
                     (when (> (:stem n) 0.01)
@@ -523,7 +524,8 @@
 (defn svg
   "A tree drawn as a continuum in a box of w × h, as SVG text (its parts have classes ct-…): every voice, on the staves
    of a lens (one staff a voice by default, each with its clef), one above the other. opts: {:res … :take id} (by
-   default the tree's own :continuum, else written), :lens, :confidence {id 0…1}, :selected (a note's id, marked),
+   default the tree's own :continuum, else written), :lens, :confidence {id 0…1}, :selected (a note's id, marked), :linked
+   (a set of ids: the note selected in another view, marked less, #650),
    :alts {:id :names :focus} (the other names of a note, as ghosts beside it, #88),
    :cursor {:staff i :beat b :grid g :cell {:start :len :n}} (where a new note will be written, and the grid of beats it moves on), :view [a b] (the window in time: zoom and pan),
    :prelude {:key k :meter \"3/4\"} for

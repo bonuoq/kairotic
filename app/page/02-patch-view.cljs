@@ -951,6 +951,14 @@
 
 (declare tsel-piece-id)
 
+(defn linked-ids
+  "In a view other than the one a note was selected in, the ids of the pieces that are that note: the same place in
+   the same tree box (#650: linked views, a grove @'s output and its sources)."
+  [view-id pieces]
+  (let [ts (:tsel @ui) at (fn [s] (select-keys s [:src :sub :box]))]
+    (when (and ts (not= view-id (:score ts)) (:box (:src ts)))
+      (set (keep (fn [pc] (when (= (at (:src pc)) (at (:src ts))) (:id pc))) pieces)))))
+
 (defonce ct-drawn (atom {}))   ; box → [what it was drawn from, its SVG, its pieces]: drawn again only when that changes
 
 (declare continuum-svg*)
@@ -961,7 +969,7 @@
   [id b w h]
   (let [ts (:tsel @ui)
         cc (:ccur @ui)
-        k [(:data b) (get @my-takes id) (:lens b) w h (when (= id (:score ts)) ts) (when (= id (:box cc)) cc) (get (:ctview @ui) id)
+        k [(:data b) (get @my-takes id) (:lens b) w h ts (when (= id (:box cc)) cc) (get (:ctview @ui) id)
            (when (= id (:box (:calts @ui))) (:calts @ui))]
         c (get @ct-drawn id)]
     (if (and c (= (first c) k))
@@ -983,7 +991,7 @@
          "<g class=\"ct-root\" data-box=\"" idn "\" transform=\"translate(0," hdr ")\">"
          (if t
            (try (ct/svg t w (- h hdr)
-                        (cond-> {:lens (:lens b) :selected selected :prelude {:key k :meter (str/join "/" m)}
+                        (cond-> {:lens (:lens b) :selected selected :linked (linked-ids id ps) :prelude {:key k :meter (str/join "/" m)}
                                  ;; the window in time, yours alone: zoom and pan (#650)
                                  :view (get (:ctview @ui) id)}
                           ;; where a new note will be written (a click on its paper, #650)
@@ -1238,6 +1246,10 @@
             (when (= (:score ts) id)
               (when-let [pid (tsel-piece-id ts (:pieces c))]
                 (when-let [el (.querySelector node (str "#" pid))] (.add (.-classList el) "tsel")))))
+          ;; the same note selected in another view: its source tree, or a camera on the way (#650)
+          (doseq [el (array-seq (.querySelectorAll node ".tlink"))] (.remove (.-classList el) "tlink"))
+          (doseq [pid (linked-ids id (:pieces c))]
+            (when-let [el (.querySelector node (str "#" pid))] (.add (.-classList el) "tlink")))
           (when (empty? (:anchors c))
             (swap! score-cache assoc-in [id :anchors] (score-anchors node (:pieces c))))
           (doseq [el (array-seq (.querySelectorAll node "g.note.sel"))] (.remove (.-classList el) "sel"))

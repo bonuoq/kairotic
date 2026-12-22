@@ -453,7 +453,7 @@
           (let [ops (into pre edits)]
             ;; a tree's continuum: its notes edit its own tree, directly; a camera (score, roll) only shows it (#650)
             (when-not (= score from) (fail (str score " only shows " from ": its notes are changed in " from " itself")))
-            (swap! ui assoc :tsel (assoc ts :src {:src (if (#{"Delete" "Backspace"} k) dur-path target)} :id nil))
+            (swap! ui assoc :tsel (assoc ts :src (assoc (select-keys (:src ts) [:box]) :src (if (#{"Delete" "Backspace"} k) dur-path target)) :id nil))
             (gesture! (str "(tree-edit! " from " " (str/join " " (map pr-str ops)) ")"))
             (render-scene (current))))))))
 
@@ -751,8 +751,9 @@
         qpiece (when (and gn (.-altKey e) (not (:from c)) (not (live-tree id)) (not (kept-tree b)))
                  (first (filter (fn [pc] (= (:id pc) (.-id gn))) (:pieces c))))]
     (cond
+      ;; the note's own tree: after mt par or mt seq a score shows notes of several (#650)
       (and piece (:src piece))
-      (select-tree-note! id piece (:from c))
+      (select-tree-note! id piece (or (:box (:src piece)) (:from c)))
       ;; ⌥⌘-click (alt-ctrl-click): this note starts a bar (issue #106)
       (and qpiece (or (.-metaKey e) (.-ctrlKey e)))
       (do (downbeat! id (:t qpiece))

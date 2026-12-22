@@ -251,6 +251,7 @@ body.embed .line-tabs, body.present .line-tabs { display: none !important; }
 /* the whole paper of a continuum writes, zooms and pans: not the box's move cursor (#650) */
 #canvas .ct-root { cursor: crosshair; }
 #canvas .ct-head.ct-sel { fill: var(--accent); stroke: var(--accent); }
+#canvas .ct-head.ct-link { stroke: var(--accent); stroke-width: 2.5; }
 #canvas .ct-line, #canvas .ct-stem { stroke: #1b2430; stroke-width: 1.3; fill: none; }
 #canvas .ct-flag { fill: none; stroke: #1b2430; stroke-width: 1.6; stroke-linecap: round; }
 #canvas .ct-acc { font: 14px serif; fill: #1b2430; }
@@ -401,6 +402,7 @@ body.annotating.annot-move #canvas { cursor: move; }
 /* lesson bar (Study 18): the note of the step you are at */
 #canvas .wire.edits { stroke-dasharray: 5 4; }
 #canvas .score-slot .tsel, #canvas .score-slot .tsel * { fill: var(--accent) !important; stroke: var(--accent); }
+#canvas .score-slot .tlink, #canvas .score-slot .tlink * { fill: var(--accent) !important; stroke: var(--accent); opacity: .55; }
 .lesson { border-bottom: 1px solid var(--rule); background: var(--accent-soft); padding: 6px 12px 8px; font-size: 13px; line-height: 1.5;
           display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; max-height: 45%; }
 /* a long explanation scrolls inside the strip: the patch keeps the rest of the pane */
