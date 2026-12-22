@@ -18,3 +18,19 @@ export const EXAMPLES = [
   { key: "reverb", title: "A reverb (a box of code)", note: "re.stereo_freeverb is not one of the boxes: it stays as Faust code in its own box, with the inputs and outputs the compiler gives it.",
     code: I + 'hit = os.osc(220) * en.ar(0.01, 0.3, button("hit"));\nprocess = hit <: re.stereo_freeverb(0.7, 0.5, 0.5, 23);\n' }
 ];
+
+// labs: a lab~ seen from inside, several faust~ boxes wired between its outlet~ (y1) and the sound; each box keeps
+// its own code, and the lab is compiled as one program (kairotic/lab.mjs)
+export const LABS = [
+  { key: "voice-filter-echo", title: "lab~ @dub: voice → filter → echo", name: "dub",
+    note: "Three faust~ boxes in a chain. Each draws its controls; the keys play the voice's freq and gate. ↘ on a box (or ⌘↓) goes inside it.",
+    lab: {
+      boxes: [
+        { name: "voice", x: 30, y: 24, code: I + 'freq = hslider("freq", 220, 40, 2000, 0.01);\ngate = button("gate");\nwave = hslider("wave", 0.3, 0, 1, 0.01);\nprocess = (os.sawtooth(freq) * (1 - wave) + os.square(freq) * wave) * en.adsr(0.01, 0.2, 0.6, 0.3, gate) * 0.3;\n' },
+        { name: "filter", x: 30, y: 140, code: I + 'cutoff = hslider("cutoff", 1200, 60, 8000, 1);\nres = hslider("res", 3, 0.5, 12, 0.1);\nprocess = fi.resonlp(cutoff, res, 1);\n' },
+        { name: "echo", x: 30, y: 236, code: I + 'time = hslider("time", 0.25, 0.01, 1, 0.01);\nfeedback = hslider("feedback", 0.4, 0, 0.9, 0.01);\nprocess = + ~ (de.fdelay(44100, time * ma.SR) * feedback);\n' },
+        { type: "out", n: 1, x: 30, y: 332 }
+      ],
+      wires: [{ from: ["voice", 0], to: ["filter", 0] }, { from: ["filter", 0], to: ["echo", 0] }, { from: ["echo", 0], to: ["y1", 0] }]
+    } }
+];
