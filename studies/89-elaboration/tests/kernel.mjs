@@ -48,14 +48,17 @@ export async function run() {
 
   // the cadence step: the catalogue and the reader
   const cands = C.candidates(C_MAJOR, [64, 62, 60]);
-  is("the catalogue offers IV–V–I in C", cands.some((c) => c.id === "c|authentic|fa,sol,do|plain"));
+  is("the catalogue offers IV–V–I and ii6/5–V–I in C, the second named as IJzerman's formula with 6/5 on fa",
+     cands.some((c) => c.id === "c|authentic|IV fa,sol,do|plain") &&
+     cands.find((c) => c.id === "c|authentic|ii6/5 fa,sol,do|plain").formula === "with-65");
   is("no Phrygian cadence in a major key", !cands.some((c) => c.type === "phrygian" && c.key.mode === "major"));
   const sus = [[72, 65, 60, 53], [72, 67, 62, 55], [72, 64, 55, 48]];  // F, G with the tonic held over it, C
   is("a tonic held over the V's bass is read as a 4–3", C.figure_of(sus, C_MAJOR) === "sus43");
   is("the 6/4 on the first of a V of two quarters", C.figure_of([[72, 64, 60, 55], [71, 62, 55, 55], [72, 64, 55, 48]], C_MAJOR) === "sixfour");
   is("matches? reads the notes, the figure with them",
-     C.matches_QMARK_(cands.find((c) => c.id === "c|authentic|fa,sol,do|sus43"), sus) &&
-     !C.matches_QMARK_(cands.find((c) => c.id === "c|authentic|fa,sol,do|plain"), sus));
+     C.matches_QMARK_(cands.find((c) => c.id === "c|authentic|IV fa,sol,do|sus43"), sus) &&
+     !C.matches_QMARK_(cands.find((c) => c.id === "c|authentic|IV fa,sol,do|plain"), sus) &&
+     !C.matches_QMARK_(cands.find((c) => c.id === "c|authentic|ii6 fa,sol,do|sus43"), sus));
   is("the soprano struck again at the end: the last chord may arrive early", C.repeats([60, 62, 64, 64, 64]) === 2 &&
      C.candidates(C_MAJOR, [60, 62, 64, 64]).some((c) => c.hold === 1));
 
@@ -66,11 +69,11 @@ export async function run() {
     const c = C.candidates(C_MAJOR, sop).find((x) => x.id === id);
     return core.judge(C.hard_rules, { weights: {}, off: [] }, { given, place, index: 0, chosen: [] }, c).refused;
   };
-  is("an unprepared 7th of IV in the soprano is refused, by its rule", (seventh([62, 64, 62, 60], "c|authentic|fa,sol,do|plain") || {}).rule === "cadence/sevenths");
-  is("held from the note before, the same 7th is prepared", !seventh([64, 64, 62, 60], "c|authentic|fa,sol,do|plain"));
-  is("passing down by step, it is a passing note", !seventh([65, 64, 62, 60], "c|authentic|fa,sol,do|plain"));
-  is("the 7th of a V of V (D F# A C) going to the V needs no preparation", !seventh([64, 60, 59, 60], "c|authentic|re,sol,do|plain"));
-  is("… but where no V follows, the same C over D is refused", (seventh([64, 60, 62, 64], "c|plagal|re,la,do|plain") || {}).rule === "cadence/sevenths");
+  is("an unprepared 7th of IV in the soprano is refused, by its rule", (seventh([62, 64, 62, 60], "c|authentic|IV7 fa,sol,do|plain") || {}).rule === "cadence/sevenths");
+  is("held from the note before, the same 7th is prepared", !seventh([64, 64, 62, 60], "c|authentic|IV7 fa,sol,do|plain"));
+  is("passing down by step, it is a passing note", !seventh([65, 64, 62, 60], "c|authentic|IV7 fa,sol,do|plain"));
+  is("the 7th of a V of V (D F# A C) going to the V needs no preparation", !seventh([64, 60, 59, 60], "c|authentic|V7/V re,sol,do|plain"));
+  is("… but where no V follows, the same C over D is refused", (seventh([64, 60, 62, 64], "c|plagal|V7/V re,la,do|plain") || {}).rule === "cadence/sevenths");
 
   // the step on a phrase, with the tables counted from Bach
   const phrases = [{ id: "a", soprano: [67, 65, 64, 62, 60], strong: [true, false, true, false, true] }];

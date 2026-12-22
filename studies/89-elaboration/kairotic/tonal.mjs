@@ -25,8 +25,8 @@ return acc}};
 var fifths_name = function (f) {
 const alter_1 = Math.floor(((f + 1) / 7));
 const base_2 = (f - (7 * alter_1));
-const letter_3 = squint_core.some((function (p__5) {
-const vec___4_7 = p__5;
+const letter_3 = squint_core.some((function (p__6) {
+const vec___4_7 = p__6;
 const l_8 = squint_core.nth(vec___4_7, 0, null);
 const v_9 = squint_core.nth(vec___4_7, 1, null);
 if ((v_9 === base_2)) {
@@ -35,8 +35,8 @@ return l_8;
 
 }), letter_fifths);
 return `${letter_3??''}${(() => {
-const G__6_10 = alter_1;
-switch (G__6_10) {case 2:
+const G__7_10 = alter_1;
+switch (G__7_10) {case 2:
 return "##";
 
 break;
@@ -101,8 +101,8 @@ return [["tonic", k], ["dominant", d_1], ["subdominant", s_2], ["relative", rela
 
 };
 var relation = function (a, b) {
-return squint_core.some((function (p__7) {
-const vec___1_4 = p__7;
+return squint_core.some((function (p__8) {
+const vec___1_4 = p__8;
 const r_5 = squint_core.nth(vec___1_4, 0, null);
 const k_6 = squint_core.nth(vec___1_4, 1, null);
 if (squint_core.truth_(same_key_QMARK_(k_6, b))) {
@@ -121,8 +121,8 @@ return (ds_1 + (((squint_core.get(a, "mode") === squint_core.get(b, "mode"))) ? 
 
 };
 var syllables = ({"ti": 5, "di": 7, "sol": 1, "fi": 6, "do": 0, "li": 10, "re": 2, "la": 3, "te": -2, "mi": 4, "ra": -5, "ri": 9, "se": -6, "le": -4, "me": -3, "si": 8, "fa": -1});
-var by_fifths = squint_core.into(({}), squint_core.map((function (p__8) {
-const vec___1_4 = p__8;
+var by_fifths = squint_core.into(({}), squint_core.map((function (p__9) {
+const vec___1_4 = p__9;
 const s_5 = squint_core.nth(vec___1_4, 0, null);
 const f_6 = squint_core.nth(vec___1_4, 1, null);
 return [f_6, s_5];
@@ -156,8 +156,8 @@ return squint_core.get(squint_core.get(chords, m), c);
 
 };
 var chords_over = function (m, b) {
-return squint_core.vec(squint_core.keep((function (p__9) {
-const vec___1_4 = p__9;
+return squint_core.vec(squint_core.keep((function (p__10) {
+const vec___1_4 = p__10;
 const c_5 = squint_core.nth(vec___1_4, 0, null);
 const ds_6 = squint_core.nth(vec___1_4, 1, null);
 if (squint_core.contains_QMARK_(ds_6, b)) {
@@ -207,5 +207,13 @@ var root_semis = function (c) {
 return semis(squint_core.get(roots, c));
 
 };
+var figured = function (m, c, sev_QMARK_, bass) {
+const iv_1 = interval(squint_core.get(roots, c), bass);
+const fig_2 = ((squint_core.truth_(sev_QMARK_)) ? ((((iv_1 === 0)) ? ("7") : (((squint_core.contains_QMARK_((new Set ([3, 4])), iv_1)) ? ("6/5") : (((squint_core.contains_QMARK_((new Set ([6, 7, 8])), iv_1)) ? ("4/3") : ("4/2"))))))) : ((((iv_1 === 0)) ? ("") : (((squint_core.contains_QMARK_((new Set ([3, 4])), iv_1)) ? ("6") : ("6/4"))))));
+if ((c === "V/V")) {
+return `V${fig_2??''}${"/V"}`} else {
+return `${squint_core.name(c)}${fig_2??''}`};
 
-export { letter_fifths, spelled_fifths, read_key, fifths_name, scale, roots, resolves_to, same_key_QMARK_, fifths_pc, syllables, chromatic, seventh, interval, root_semis, neighbours, chords_over, key_of, distance, signature, by_fifths, chord, sevenths, semis, deg, tonic_pc, relative, chords, letters, pc, relation }
+};
+
+export { letter_fifths, spelled_fifths, read_key, fifths_name, scale, roots, resolves_to, same_key_QMARK_, fifths_pc, syllables, figured, chromatic, seventh, interval, root_semis, neighbours, chords_over, key_of, distance, signature, by_fifths, chord, sevenths, semis, deg, tonic_pc, relative, chords, letters, pc, relation }

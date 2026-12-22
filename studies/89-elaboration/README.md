@@ -20,13 +20,17 @@ rules on it (#731 has the table).
 
 At each fermata the whole cadence is one decision: the key (the chorale's or one of its five neighbours), the type
 (authentic, by step, plagal, half, Phrygian, deceptive), the bass's last three quarters, what the V carries (plain, a
-7th, a 4–3, a 6/4) and, where the soprano strikes its last note again, on which quarter the last chord arrives. Hard
+7th, a 4–3, a 6/4), the chord over the bass before the cadence's two (ii6/5, IV, I6…, with or without its 7th) and,
+where the soprano strikes its last note again, on which quarter the last chord arrives. Each cadence is an instance of
+a named formula (IJzerman, ch. 3 and 6: simple, compound 6/4 or 4–3, with 6/5 on fa, tenor, by the leading tone,
+plagal, half, Phrygian, deceptive), with what the formula asks of the steps below (the 7th of ii6/5 held in its voice
+from the chord before; over V–vi the leading tone rising, the other voices falling). Hard
 rules: the soprano's last two notes in their chords; a 7th in the soprano prepared and falling by step, unless it is of
 the V's family and its chord goes where it leads, or it is passing (IJzerman, ch. 4, 6 and 7); no 5ths or 8ves into
 the close; the last phrase on the tonic (not in a church mode). Soft rules, counted in Bach
 (`engine/cadence_tables.cljc`): how far the key is from the chorale's, by the phrase's place, and from the previous
 close's; how many of the phrase's soprano notes the key leaves out of its scale; the type under the soprano's last two
-notes; the bass's approach; the V's figure; the beat; the soprano's leading tone; the held last chord; and the
+notes; the bass's approach; the chord over it, ordered among those over the same bass; the V's figure; the beat; the soprano's leading tone; the held last chord; and the
 soprano's note before the cadence off the chord. The tables are counted in the key the corpus reads at each phrase's
 end (from all four voices): three bass notes alone fit more than one key in half of Bach's phrases.
 
@@ -82,6 +86,11 @@ with the cadence and the rules that put it first, and copied as EDN.
   (his notes in his key, first three: 20.5 % → 23.0 %); the 7ths 15.0 % / 28.5 % (unprepared 7ths or 9ths over the
   bass 104 → 39; Bach's own 13); movable do, with a VII in minor, 15.3 % / 28.9 %; the key by its distance from the
   chorale's, chosen on the calibration chorales (17.0 % → 18.1 % first there), 17.3 % / 30.1 % / 60.4 %.
+- **The formulas, with the chord before the V**: the cadence now says that chord too, a finer choice (1104 candidates
+  left a phrase, not 258). Bach's whole cadence, that chord included, first in 14.4 % held out (18.0 % in calibration);
+  whatever that chord, his bass and figure first in 16.6 % (17.3 % before), among the first three 24.6 % (30.1 %): the
+  first three now often differ only by that chord. His ii6/5–V–I is the commonest first choice. A run of a chorale takes
+  about twice as long (0.3 s in Node, 0.6 s in the page, while a weight is dragged).
 
 Not yet: hearing a cadence with its inner voices (`bach-4` over a bass that only the next step writes), and the
 listening deck of #731, fixed before it is heard.

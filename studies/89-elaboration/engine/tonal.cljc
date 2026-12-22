@@ -157,3 +157,13 @@
           (or (is? [0 3 6 9]) (is? [0 3 6 10])) (pc (+ (semis r) 1)))))
 
 (defn root-semis "A chord's root, in semitones over the tonic." [c] (semis (get roots c)))
+
+(defn figured
+  "A chord as a continuo player names it over its bass: its name and the figure of its inversion (ii6/5 over fa, V4/3
+   over re, IV over fa, I6 over mi); sev? with its 7th."
+  [m c sev? bass]
+  (let [iv (interval (get roots c) bass)
+        fig (if sev?
+              (cond (== iv 0) "7" (contains? #{3 4} iv) "6/5" (contains? #{6 7 8} iv) "4/3" :else "4/2")
+              (cond (== iv 0) "" (contains? #{3 4} iv) "6" :else "6/4"))]
+    (if (== c :V/V) (str "V" fig "/V") (str (name c) fig))))

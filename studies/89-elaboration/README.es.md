@@ -20,13 +20,18 @@ espectral serían otros pasos y otras reglas sobre él (la #731 trae la tabla).
 
 En cada calderón, la cadencia entera es una sola decisión: la tonalidad (la del coral o una de sus cinco vecinas), el
 tipo (auténtica, por grado conjunto, plagal, semicadencia, frigia, rota), las tres últimas negras del bajo, lo que lleva
-el V (nada, una 7ª, un 4–3, un 6/4) y, cuando la soprano repite su última nota, en qué negra llega el último acorde.
+el V (nada, una 7ª, un 4–3, un 6/4), el acorde sobre el bajo antes de las dos de la cadencia (ii6/5, IV, I6…, con su 7ª
+o sin ella) y, cuando la soprano repite su última nota, en qué negra llega el último acorde. Cada cadencia es un caso de
+una fórmula con nombre (IJzerman, caps. 3 y 6: simple, compuesta con 6/4 o 4–3, con 6/5 sobre fa, de tenor, por la
+sensible, plagal, semicadencia, frigia, rota), con lo que la fórmula pide a los pasos de debajo (la 7ª del ii6/5 tenida
+en su voz desde el acorde anterior; en V–vi, la sensible sube y las otras voces bajan).
 Reglas duras: las dos últimas notas de la soprano dentro de sus acordes; una 7ª en la soprano preparada y resuelta
 bajando por grado, salvo si es de la familia del V y su acorde va adonde lleva, o si es de paso (IJzerman, caps. 4, 6 y
 7); ni 5ªs ni 8ªs seguidas al cerrar; la última frase en la tónica (salvo en un modo eclesiástico). Reglas blandas,
 contadas en Bach (`engine/cadence_tables.cljc`): a qué distancia está la tonalidad de la del coral, según el lugar de la
 frase, y de la del cierre anterior; cuántas notas de la soprano de la frase deja fuera de su escala; el tipo bajo las
-dos últimas notas de la soprano; la llegada del bajo; la figura del V; la parte del compás; la sensible de la soprano;
+dos últimas notas de la soprano; la llegada del bajo; el acorde sobre ella, ordenado entre los que caben sobre ese
+bajo; la figura del V; la parte del compás; la sensible de la soprano;
 el último acorde tenido; y la nota de la soprano antes de la cadencia fuera del acorde. Las tablas se cuentan en la
 tonalidad que el corpus lee al final de cada frase (con las cuatro voces): tres notas del bajo solas admiten más de una
 tonalidad en la mitad de las frases de Bach.
@@ -88,6 +93,12 @@ copian como EDN.
   15,0 % / 28,5 % (7ªs o 9ªs sin preparar sobre el bajo: 104 → 39; las de Bach, 13); el do móvil, con un VII en menor,
   15,3 % / 28,9 %; la tonalidad por su distancia a la del coral, elegida sobre los corales de calibración (allí, primera
   17,0 % → 18,1 %), 17,3 % / 30,1 % / 60,4 %.
+- **Las fórmulas, con el acorde antes del V**: la cadencia dice ahora también ese acorde, una elección más fina (quedan
+  1104 candidatas por frase, no 258). La cadencia entera de Bach, ese acorde incluido, es la primera en el 14,4 % de las
+  apartadas (18,0 % en calibración); sin mirar ese acorde, su bajo y su figura son los primeros en el 16,6 % (antes,
+  17,3 %) y están entre los tres primeros en el 24,6 % (antes, 30,1 %): las tres primeras a menudo solo difieren en ese
+  acorde. Su ii6/5–V–I es la primera elección más común. Correr un coral tarda el doble (0,3 s en Node, 0,6 s en la
+  página mientras se arrastra un peso).
 
 Falta: oír una cadencia con sus voces interiores (`bach-4` sobre un bajo que solo escribe el paso siguiente) y el mazo de
 escucha de la #731, fijado antes de oírlo.

@@ -6,7 +6,8 @@
 ;; a fugue or a spectral field are steps and rules on top of it.
 ;;
 ;;   rule      {:id :kind :doc :fn}: :kind :hard refuses, :soft costs. (:fn ctx cand) is nil when the rule has nothing
-;;             to say, else {:why "…"} (a refusal) or {:cost c :why "…"} (a cost, before its weight).
+;;             to say, else {:why "…"} (a refusal) or {:cost c :why "…"} (a cost, before its weight). A why may be a
+;;             function that writes it when it is asked for (why-of).
 ;;   style     {:weights {rule-id w} :off #{rule-id}}: which rules are on, and how much each soft rule weighs (1 by
 ;;             default). A style is data: the page drags its weights and switches its rules.
 ;;   step      {:id :doc :places (fn [ctx] → [place …]) :candidates (fn [ctx place] → [cand …]) :rules [rule …]}.
@@ -20,25 +21,30 @@
 
 (ns core)
 
-(defn on? "Is rule r on in style s?" [s r] (not (contains? (set (:off s)) (:id r))))
+(defn why-of "A judgement's reason: written, or written when asked for (a function)." [w] (if (fn? w) (w) w))
+
+(defn on? "Is rule r on in style s?" [s r] (not (some #(== % (:id r)) (:off s))))
 
 (defn weight "How much soft rule r weighs in style s." [s r] (get (:weights s) (:id r) 1))
 
 (defn judge
   "Every rule that is on, on one candidate. A hard rule that speaks refuses it (the first one is kept, with its why);
-   each soft rule that speaks adds its cost times its weight."
+   each soft rule that speaks adds its cost times its weight. (A loop, not a reduce over maps: it runs on every
+   candidate of every place.)"
   [rules style ctx cand]
-  (reduce (fn [acc r]
-            (if (or (:refused acc) (not (on? style r)))
-              acc
-              (let [j ((:fn r) ctx cand)]
-                (cond (nil? j) acc
-                      (== (:kind r) :hard) (assoc acc :refused {:rule (:id r) :why (:why j)})
-                      :else (let [c (* (weight style r) (:cost j))]
-                              (assoc acc :cost (+ (:cost acc) c)
-                                         :costs (conj (:costs acc) {:rule (:id r) :cost c :why (:why j)})))))))
-          {:cand cand :cost 0 :costs [] :refused nil}
-          rules))
+  (let [n (count rules) costs #js []]
+    (loop [i 0 cost 0]
+      (if (== i n)
+        {:cand cand :cost cost :costs costs :refused nil}
+        (let [r (nth rules i)]
+          (if (not (on? style r))
+            (recur (inc i) cost)
+            (let [j ((:fn r) ctx cand)]
+              (cond (nil? j) (recur (inc i) cost)
+                    (== (:kind r) :hard) {:cand cand :cost cost :costs costs :refused {:rule (:id r) :why (:why j)}}
+                    :else (let [c (* (weight style r) (:cost j))]
+                            (.push costs {:rule (:id r) :cost c :why (:why j)})
+                            (recur (inc i) (+ cost c)))))))))))
 
 (defn alternatives
   "All the candidates of one place, judged: those left, cheapest first, how many, and those refused with their rule."
@@ -123,12 +129,27 @@
 
 (defn counted
   "A soft rule whose cost is counted from a corpus. spec: {:id :doc :table name :context (fn [ctx cand] → nil |
-   {:row r :outcome o :k number-of-outcomes :why …})}; tables: {name {row {outcome n}}}."
+   {:row r :outcome o :k number-of-outcomes :why …}) :within bool}; tables: {name {row {outcome n}}}. With :within,
+   the cost is over the row's commonest outcome (0 for it): the rule orders the outcomes of a row among themselves and
+   leaves the rows as the other rules put them (a chord chosen once its bass is)."
   [tables spec]
-  (assoc spec :kind :soft
-              :fn (fn [ctx c]
-                    (when-let [x ((:context spec) ctx c)]
-                      {:cost (cost-of (get (get tables (:table spec)) (:row x)) (:outcome x) (:k x)) :why (:why x)}))))
+  (let [table (get tables (:table spec))
+        ;; each row's total and commonest count, read once: the rule runs on every candidate
+        rows (js/Map.)
+        row-of (fn [r]
+                 (or (.get rows r)
+                     (let [t (get table r)
+                           ns (vals (or t {}))
+                           v {:t t :total (reduce + 0 ns) :most (reduce max 0 ns)}]
+                       (.set rows r v)
+                       v)))]
+    (assoc spec :kind :soft
+                :fn (fn [ctx c]
+                      (when-let [x ((:context spec) ctx c)]
+                        (let [{:keys [t total most]} (row-of (:row x))
+                              share (fn [n] (- (js/Math.log (/ (+ n 0.5) (+ total (* 0.5 (:k x)))))))
+                              cost (share (get t (:outcome x) 0))]
+                          {:cost (if (and (:within spec) (some? t)) (- cost (share most)) cost) :why (:why x)}))))))
 
 (defn tally
   "Adds, with weight w, what a counted rule reads from one place and candidate to tables (a plain JS object of rows,
