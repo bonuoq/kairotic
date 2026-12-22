@@ -50,8 +50,20 @@ export async function fnbox(page, check) {
   await cljs(page, `(send! ${f2} 1 10) (send! ${f2} 5)`);
   check("the right inlet is the second argument, the left one sends",
         (await cljs(page, `(second (last-shown ${f2}))`)) === "15");
-  await cljs(page, `(send! ${f2} 1 20) (send! ${f2} :bang)`);
+  await cljs(page, `(send! ${f2} 1 20)`);
+  check("after a loose number on the left, the right inlet waits", (await cljs(page, `(second (last-shown ${f2}))`)) === "15");
+  await cljs(page, `(send! ${f2} :bang)`);
   check("a bang sends again with what it holds", (await cljs(page, `(second (last-shown ${f2}))`)) === "25");
+  // material on the left (a collection, a tree): any inlet makes it again (#650); ^:hot, always
+  await cljs(page, `(text! ${f2} "fn #(conj %1 %2)")`);
+  await until(page, `(:status (cbox/compiled "fn" "#(conj %1 %2)"))`, (s) => s === ":ok");
+  await cljs(page, `(send! ${f2} 1 :a) (send! ${f2} [:x]) (send! ${f2} 1 :b)`);
+  check("after a collection on the left, the right inlet sends again at once",
+        (await cljs(page, `(second (last-shown ${f2}))`)) === "[:x :b]");
+  await cljs(page, `(text! ${f2} "^:hot fn (fn [a b] (+ a b))")`);
+  await until(page, `(:status (cbox/compiled "fn" "(fn [a b] (+ a b))"))`, (s) => s === ":ok");
+  await cljs(page, `(send! ${f2} 1 1) (send! ${f2} 5) (send! ${f2} 1 30)`);
+  check("^:hot: after a number on the left too, once", (await cljs(page, `(second (last-shown ${f2}))`)) === "35");
   await cljs(page, `(text! ${f2} "fn :freq")`);
   await until(page, `(:status (cbox/compiled "fn" ":freq"))`, (s) => s === ":ok");
   await cljs(page, `(send! ${f2} {:freq 440})`);

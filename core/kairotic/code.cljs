@@ -153,38 +153,50 @@
                (rej (js/Error. "fn holds a function: #(…), (fn [x] …) or a keyword"))))
            (catch :default e (rej e))))))))
 
-(defn fn-receive [{:keys [id inlet value state args]}]
+(defn fn-send
+  "Applies the function of a fn box to what it holds (the left value first) and sends what it gives."
+  [id src n ins state]
+  (let [r (compiled "fn" src)]
+    (cond
+      (not (contains? ins 0)) {:state state}
+      (not= :ok (:status r)) {:state state}
+      :else
+      (try
+        (let [x0 (get ins 0)
+              y (apply (:value r) (map #(get ins %) (range n)))
+              ;; a tree that comes out remembers the tree box it comes from (a loop back to it is seen)
+              y (if (and (coll? y) (:from (meta x0)) (not (:from (meta y))))
+                  (vary-meta y merge (select-keys (meta x0) [:from :ghost]))
+                  y)
+              ;; its why, for a tree box that receives it as a ghost: the expression that made it
+              y (if (coll? y) (vary-meta y assoc :why (str "fn " (name id) ": " src)) y)]
+          {:state state :out [[0 y]] :show y})
+        (catch :default e
+          {:state state :effects [[:print (str "fn: " (or (.-message e) e))]]})))))
+
+(defn fn-receive
+  "The left inlet applies the function; another inlet replaces an argument, and sends again at once when what
+   came on the left is material (a collection, a tree), as any box that takes material does (docs/conventions.md,
+   #650); after a loose message it waits. ^:hot makes every inlet send: the engine does it (it sends the left
+   value again), so the box does not send twice."
+  [{:keys [id inlet value state args]}]
   (let [src (:source args)
         n (fn-arity src)
         ins (or (:in state) {})]
     (if (pos? inlet)
-      {:state (assoc state :in (assoc ins inlet value))}
-      (let [ins (if (= :bang value) ins (assoc ins 0 value))
-            state (assoc state :in ins)
-            r (compiled "fn" src)]
-        (cond
-          (not (contains? ins 0)) {:state state}
-          (not= :ok (:status r)) {:state state}
-          :else
-          (try
-            (let [x0 (get ins 0)
-                  y (apply (:value r) (map #(get ins %) (range n)))
-                  ;; a tree that comes out remembers the tree box it comes from (a loop back to it is seen)
-                  y (if (and (coll? y) (:from (meta x0)) (not (:from (meta y))))
-                      (vary-meta y merge (select-keys (meta x0) [:from :ghost]))
-                      y)
-                  ;; its why, for a tree box that receives it as a ghost: the expression that made it
-                  y (if (coll? y) (vary-meta y assoc :why (str "fn " (name id) ": " src)) y)]
-              {:state state :out [[0 y]] :show y})
-            (catch :default e
-              {:state state :effects [[:print (str "fn: " (or (.-message e) e))]]})))))))
+      (let [state (assoc state :in (assoc ins inlet value))]
+        (if (and (not (:hot args)) (coll? (get ins 0)))
+          (fn-send id src n (:in state) state)
+          {:state state}))
+      (let [ins (if (= :bang value) ins (assoc ins 0 value))]
+        (fn-send id src n ins (assoc state :in ins))))))
 
 (comp/define! "fn"
   {:doc "One Clojure expression as a step, written in its text: fn #(mt/transpose 2 %), fn (fn [t cell] …), fn :pitch. It is applied to what comes in on the left, with what came last on the other inlets as its next arguments; the value it gives goes out and is shown under the box, and a bang sends it again. It has as many inlets as the expression takes (#(+ %1 %2) two). Changing the expression redoes it at once: the tree above it is sent again."
    :usage "fn expression"
    ;; compiled as language "fn", but not a code box: its expression is its text, not data (#650)
    :compiles "fn"
-   :parse (fn [text] {:source (fn-source text)})
+   :parse (fn [text] {:source (fn-source text) :hot (contains? (comp/meta-flags text) :hot)})
    :io (fn [c] [(fn-arity (fn-source (:text c))) 1])
    :recompute (fn [b] (fn-source (:text b)))
    :shows-value true

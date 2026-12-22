@@ -5,7 +5,8 @@
 - **fn writes its expression in its text** (#650, chosen by Llorenç): `fn #(mt/transpose 2 %)`, `fn (fn [a b] …)`,
   `fn :pitch`. It is seen as the box, a double-click edits it as any box's text, and ⌥-drag moves its numbers with
   the result redone as it moves. It has as many inlets as the expression takes (`#(+ %1 %2)` or `(fn [a b] …)` two),
-  so `fn 2` is gone; it is no longer a code box: no { }, no code window, no `(code :bN …)`. Longer code goes in a
+  so `fn 2` is gone. Its right inlets follow the rule of material: after a collection or a tree on the
+  left they send again at once, after a loose message they wait, ^:hot always. It is no longer a code box: no { }, no code window, no `(code :bN …)`. Longer code goes in a
   script.
 - **Code boxes open with { } and ⌘↓, and show only what their code says it does** (#650, chosen by Llorenç). A
   double-click on the code of a script, faust~, pattern or pbind no longer opens it: a double-click changes a box's
