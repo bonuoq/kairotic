@@ -9,7 +9,7 @@
 ;; (less three in minor), and how far two keys are apart is how far their signatures are. A pitch class (0…11, C 0) is
 ;; only what a sounding note is compared by.
 ;;
-;;   a key     {:tonic fifths :mode "major"|"minor" :name "g" | "f#m" | "gb"}, its name as kairotic.spell writes it
+;;   a key     {:tonic fifths :mode "major"|"minor" :name "G" | "f#m" | "Gb"}: majors with a capital, minors small
 ;;   a degree  a syllable: :do :di :ra :re :ri :me :mi :fa :fi :se :sol :si :le :la :li :te :ti
 ;;   a chord   a set of degrees, by name in its mode: {:V #{:sol :ti :re}}
 
@@ -44,10 +44,12 @@
 ;; ───────── keys ─────────
 
 (defn key-of
-  "A key from its tonic's place on the line of fifths and its mode; its name as kairotic.spell's key-name writes it
-   (\"eb\" for E♭ major, \"c#m\" for C♯ minor)."
+  "A key from its tonic's place on the line of fifths and its mode; its name as a musician writes it, a major key with
+   a capital and a minor one in small letters (\"Eb\" for E♭ major, \"c#m\" for C♯ minor): kairotic.spell's parse-key
+   reads both, and its key-text writes them so."
   [f mode]
-  {:tonic f :mode mode :name (str (fifths-name f) (if (== mode "minor") "m" ""))})
+  (let [n (fifths-name f)]
+    {:tonic f :mode mode :name (if (== mode "minor") (str n "m") (str (.toUpperCase (subs n 0 1)) (subs n 1)))}))
 
 (defn read-key
   "A key as the corpus writes it: {:tonic \"G♭\" :mode \"major\"} or \"G♭ major\". A church mode is read as the major

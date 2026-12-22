@@ -39,7 +39,7 @@ end (from all four voices): three bass notes alone fit more than one key in half
 Everything a cadence says is said in movable do, the minor read from do (do re me fa sol le te, with la and ti
 raised): the V is sol-ti-re in both modes, and a rule is written once for every key. Under the syllables is the line of
 fifths, as `kairotic.spell` keeps it: a key's tonic is its place there (C 0, G 1, F −1), a syllable a place over the
-tonic (do 0, sol 1, fa −1, ti 5, fi 6, te −2, me −3, le −4), and a key is named as the app names it (`gb`, `c#m`). How
+tonic (do 0, sol 1, fa −1, ti 5, fi 6, te −2, me −3, le −4), and a key is named with a capital when major and small when minor (`Gb`, `c#m`), as the app reads them. How
 far two keys are is how far their signatures are, one more between modes. A sounding note is read as the syllable of
 its pitch class from ra to fi, the window the chorales spell in.
 

@@ -42,7 +42,7 @@ Todo lo que dice una cadencia se dice en do móvil, con el menor leído desde do
 alteradas): el V es sol-ti-re en los dos modos y una regla se escribe una vez para todas las tonalidades. Debajo de las
 sílabas está la línea de quintas, como la guarda `kairotic.spell`: la tónica de una tonalidad es su lugar en ella (do 0,
 sol 1, fa −1), una sílaba es un lugar sobre la tónica (do 0, sol 1, fa −1, ti 5, fi 6, te −2, me −3, le −4) y las
-tonalidades se nombran como las nombra la app (`gb`, `c#m`). La distancia entre dos tonalidades es la de sus armaduras,
+tonalidades se nombran con mayúscula las mayores y minúscula las menores (`Gb`, `c#m`), como las lee la app. La distancia entre dos tonalidades es la de sus armaduras,
 una más si cambia el modo. Una nota que suena se lee como la sílaba de su clase de altura entre ra y fi, la ventana en
 que se escriben los corales.
 
