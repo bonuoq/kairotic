@@ -16,6 +16,9 @@ How to edit, select, play and draw in the patch. (It used to be the line under t
 - **Playable boxes** (bang, msg, number, knobs…) are selected by their left grip; their body only plays.
 - **Code boxes** (faust~, script…): double-click their code row to open the code window (a window you can move;
   **Ctrl/⌘+Enter** applies). Their sliders can be dragged.
+- **A faust~ selected is played by the keyboard**: **a w s e d f t g y h u j k** are the notes from C4 (a piano's
+  white and black keys), **z x** an octave down or up; they only sound, nothing is written. From a MIDI keyboard, wire
+  a `midiin` box to it.
 - **Tree boxes**: click a note of the score to select it (↑ ↓ move it, a letter gives it that pitch, Delete makes it a
   rest, Enter a note again). The chips in their header: **⇄** another view, **{ }** its code, **analysis** shows or
   hides what an analysis wrote on it (the figures under the bass), for that box only — `(show-layers :b3 :analysis)`; **lyrics**, on a tree that sings a text, shows or hides its syllables
@@ -42,6 +45,10 @@ and **⇧ widens** what either does.
 
 - **⌥/Alt+drag from an outlet** shows what may follow it, as ghosts with their why: let go on one to write it,
   **Esc** forgets them. **⌘/Ctrl+drag from an outlet** opens the field to write the box yourself.
+- **⌥/Alt+click a slider of a faust~** (a click, not a drag: ⌥+drag still moves it) shows its sound at seven values
+  across its range; **⇧⌥+click** a second slider makes it a 4 × 4 grid of both. A click or the arrows hear a cell
+  (the sliders move there, only sounding), **Enter** writes it in the code as their initial values, **Esc** closes.
+  `(variants :b3 "cutoff" "res")` from the REPL.
 - **⌘/Ctrl+click a wire** puts a probe on it (again takes it away).
 - In presentation, **⌘/Ctrl+drag** moves a presented box.
 

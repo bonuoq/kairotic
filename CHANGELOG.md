@@ -7,6 +7,16 @@
   Wasserflüssen Babylon's first phrase closed in C, not G); it now counts the relation (tonic, dominant, subdominant,
   relative…), counted from the key the corpus reads at each phrase's end. `cadence/figure` now reads the soprano's last two notes, so a 7th the soprano holds and resolves (do–do–ti,
   fa–mi in G) costs as little as Bach makes it there. Tables recounted.
+- **Study 87: one Faust program or one worklet per box, counted** (step B of `lab~`, before building it).
+  `tools/merge.html` and `tools/merge.mjs` compare a chain of faust~ boxes compiled as one program with one AudioWorklet
+  per box, on chains of 2, 4 and 8 boxes, in Chromium. Two runs: one program spends 36–42 % less CPU with 4 boxes
+  (33–39 % with 8), recompiling all 8 takes about 80 ms (one box alone, 11–21 ms), and the two sound the same. By the
+  rule fixed before counting (≥ 30 % with 4 boxes and < 150 ms with 8) the lab~ of the study compiles as one program.
+- **The variants of a faust~'s slider, in the app** (from Study 87): ⌥+click a slider (a click: ⌥+drag still moves
+  it) shows its sound at seven values across its range, each rendered offline from the compiled code and drawn as its
+  wave and spectrum; ⇧⌥+click a second slider makes a 4 × 4 grid. A click or the arrows hear a cell, only sounding;
+  Enter writes the values in the code as the sliders' initial ones, one event; Esc closes. `(variants :b3 "cutoff")`.
+  A faust~ selected is also played by the computer's keyboard (a…k from C4, z x the octave), only sounding.
 - **Study 89: marks, and a voice for the figures.** The engine's cadence of a phrase can be marked as heard, serves
   (pinned) or doesn't serve, with why; a new hard rule, `cadence/heard`, stops proposing what sounds like a cadence
   marked so: in its phrase, or with ⇧ in every phrase where it sounds alike, saying how many phrases it touches. Cadences that sound alike with the soprano and the bass alone say so, and an optional
