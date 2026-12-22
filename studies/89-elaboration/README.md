@@ -18,7 +18,7 @@ rules on it (#731 has the table).
 
 ## Step 1: the cadences (`engine/cadences.cljc`)
 
-At each fermata the whole cadence is one decision: the key (the chorale's or one of its five neighbours), the type
+At each fermata the whole cadence is one decision: the key (the chorale's, one of its five neighbours, or by modal exchange the other mode of its tonic or dominant), the type
 (authentic, by step, plagal, half, Phrygian, deceptive), the bass's last three quarters, what the V carries (plain, a
 7th, a 4–3, a 6/4), the chord over the bass before the cadence's two (ii6/5, IV, I6…, with or without its 7th) and,
 where the soprano strikes its last note again, on which quarter the last chord arrives. Each cadence is an instance of

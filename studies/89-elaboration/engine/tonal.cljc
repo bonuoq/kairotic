@@ -70,11 +70,15 @@
 
 (defn neighbours
   "The keys a phrase of a chorale in key k may close in, each with its relation to k: those whose signature is k's or
-   one sharp or flat away, in either mode (k, its dominant, its subdominant and the relative of each)."
+   one sharp or flat away, in either mode (k, its dominant, its subdominant and the relative of each), and the tonic's
+   and the dominant's other mode (Bach's modal exchanges: G minor and D minor in a chorale in G). How often each is
+   chosen is the counted rules' (key-by-position): the modal ones are rare, so they win where the soprano asks."
   [k]
-  (let [d (key-of (inc (:tonic k)) (:mode k)) s (key-of (dec (:tonic k)) (:mode k))]
+  (let [d (key-of (inc (:tonic k)) (:mode k)) s (key-of (dec (:tonic k)) (:mode k))
+        other (fn [x] (key-of (:tonic x) (if (== (:mode x) "minor") "major" "minor")))]
     [[:tonic k] [:dominant d] [:subdominant s]
-     [:relative (relative k)] [:relative-dominant (relative d)] [:relative-subdominant (relative s)]]))
+     [:relative (relative k)] [:relative-dominant (relative d)] [:relative-subdominant (relative s)]
+     [:parallel (other k)] [:dominant-parallel (other d)]]))
 
 (defn relation
   "How key b stands to key a, as neighbours names it (nil when b is not one of a's neighbours)."
