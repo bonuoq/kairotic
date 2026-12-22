@@ -51,6 +51,11 @@
     (t/eq "into too" (run "into [0]" [0 [1]] [1 [9]]) [[0 [9 1]]])
     (t/eq "conj after a collection too" (run "conj % 0" [0 [1]] [1 5]) [[0 [1 5]]])
     (t/eq "after a loose message the right inlet waits" (run "max % 0" [0 1] [1 5]) [[0 1]])
+    ;; arithmetic too: a list is material, a number is a loose message
+    (t/eq "+ 12 after a list: a new argument adds it at once" (run "+ 12" [0 [60 64]] [1 7]) [[0 [67 71]]])
+    (t/eq "+ 12 after a number: the right inlet only stores" (run "+ 12" [0 60] [1 7]) [[0 72]])
+    (t/eq "... and counts next time" (run "+ 12" [0 60] [1 7] [0 60]) [[0 67]])
+    (t/eq "a number after a list: the list is forgotten" (run "+ 12" [0 [60]] [0 1] [1 7]) [[0 13]])
     ;; keywords, sets and maps are functions, the message first
     (t/eq "a map written first is the class, whole" (comp/klass "{60 :c 64 :e} :x") "{60 :c 64 :e}")
     (t/eq "... a set too" (comp/klass "#{60 64 67}") "#{60 64 67}")
