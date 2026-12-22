@@ -15,7 +15,7 @@ const which = process.argv[2] || "held-out";
 const set = chorales().filter((c) => (which === "held-out") === heldOut(c.chorale));
 
 export function measure(style) {
-  let n = 0, said = 0, top1 = 0, top3 = 0, remain = 0, uniform = 0, rank = 0, close1 = 0, key = 0, sevenths = 0, keyed1 = 0, keyed3 = 0;
+  let n = 0, said = 0, top1 = 0, top3 = 0, remain = 0, uniform = 0, rank = 0, close1 = 0, key = 0, sevenths = 0, keyed1 = 0, keyed3 = 0, bach7 = 0;
   for (const ch of set) {
     const { trace } = core.solve(C.problem(ch.key, ch.phrases, tables), style, {});
     trace.forEach((e, i) => {
@@ -32,6 +32,8 @@ export function measure(style) {
       if (c0) for (const q of [0, 1]) {
         const s = p.soprano, at = s.length - 3 - (c0.hold || 0) + q, iv = (((s[at] - c0.abs[q]) % 12) + 12) % 12;
         if ([1, 2, 10, 11].includes(iv) && !(at > 0 && s[at - 1] === s[at])) sevenths++;
+        const sb = p.satb[at], ib = (((sb[0] - sb[3]) % 12) + 12) % 12;
+        if ([1, 2, 10, 11].includes(ib) && !(at > 0 && s[at - 1] === s[at])) bach7++;
       }
       if (c0 && e.alternatives.some((a) => C.matches_QMARK_(a.cand, sat) && a.cand.abs[1] === c0.abs[1] && a.cand.abs[2] === c0.abs[2])) close1++;
       // his notes in the key the corpus reads (where the notes alone fit more than one key, the corpus's reading)
@@ -46,7 +48,7 @@ export function measure(style) {
       uniform += hits.length / e.remain;
     });
   }
-  return { n, said, top1, top3, remain: remain / n, uniform, rank: rank / said, close1, key, sevenths, keyed1, keyed3 };
+  return { n, said, top1, top3, remain: remain / n, uniform, rank: rank / said, close1, key, sevenths, keyed1, keyed3, bach7 };
 }
 
 const pct = (a, b) => `${(100 * a / b).toFixed(1)}%`;
@@ -55,7 +57,7 @@ console.log(`${which}: ${set.length} chorales, ${all.n} phrases, one run each (t
 console.log(`  Bach's cadence among those left: ${all.said} (${pct(all.said, all.n)}); ${all.remain.toFixed(0)} candidates left a phrase on average`);
 console.log(`  first: ${all.top1} (${pct(all.top1, all.n)}); among the first three: ${all.top3} (${pct(all.top3, all.n)}); his mean rank ${all.rank.toFixed(1)}`);
 console.log(`  the first candidate's close alone (its last two bass notes, whatever the approach and the figure) his: ${all.close1} (${pct(all.close1, all.n)})`);
-console.log(`  the first candidate's key the corpus's: ${all.key} (${pct(all.key, all.n)}); an unprepared 7th or 9th between the soprano and its bass: ${all.sevenths}`);
+console.log(`  the first candidate's key the corpus's: ${all.key} (${pct(all.key, all.n)}); an unprepared 7th or 9th between the soprano and its bass: ${all.sevenths} (Bach's own bass, on the same quarters: ${all.bach7})`);
 console.log(`  his notes in the corpus's key: first ${all.keyed1} (${pct(all.keyed1, all.n)}), among the first three ${all.keyed3} (${pct(all.keyed3, all.n)})`);
 console.log(`  uniform among those left, first: ${all.uniform.toFixed(1)} expected (${pct(all.uniform, all.n)})`);
 if (!process.argv.includes("--rules")) process.exit(0);

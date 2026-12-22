@@ -111,5 +111,42 @@ return pcs_1};
 };
 
 };
+var root = function (m, c) {
+const pcs_1 = chord(m, c);
+return squint_core.some((function (r) {
+if (((((squint_core.contains_QMARK_(pcs_1, pc((r + 7)))) || (squint_core.contains_QMARK_(pcs_1, pc((r + 6)))))) && (((squint_core.contains_QMARK_(pcs_1, pc((r + 3)))) || (squint_core.contains_QMARK_(pcs_1, pc((r + 4)))))))) {
+return r;
+};
 
-export { major_names, read_key, fifth_up, scale, over, seventh, neighbours, chords_over, key_of, chord, fifth_down, tonic_pc, relative, chords, minor_names, pc, letter, relation }
+}), pcs_1);
+
+};
+var resolves_to = function (m, c) {
+const pcs_1 = seventh(m, c);
+const shape_QMARK__2 = (function (r, shape) {
+if ((squint_core.count(pcs_1) === 4)) {
+return squint_core.every_QMARK_((function (_PERCENT_1) {
+return squint_core.contains_QMARK_(pcs_1, pc((r + _PERCENT_1)));
+
+}), shape)} else {
+return false};
+
+});
+return squint_core.some((function (r) {
+if (squint_core.truth_(shape_QMARK__2(r, [0, 4, 7, 10]))) {
+return pc((r + 5))} else {
+if (squint_core.truth_((() => {
+const or_3_4 = shape_QMARK__2(r, [0, 3, 6, 9]);
+if (squint_core.truth_(or_3_4)) {
+return or_3_4} else {
+return shape_QMARK__2(r, [0, 3, 6, 10])};
+
+})())) {
+return pc((r + 1))} else {
+return null}};
+
+}), pcs_1);
+
+};
+
+export { major_names, read_key, fifth_up, scale, over, resolves_to, root, seventh, neighbours, chords_over, key_of, chord, fifth_down, tonic_pc, relative, chords, minor_names, pc, letter, relation }

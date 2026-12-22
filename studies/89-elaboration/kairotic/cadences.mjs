@@ -297,6 +297,105 @@ if ((((i1_16 === i2_17)) && ((((((i1_16 === 0)) || ((i1_16 === 7)))) && (!squint
 return ({"why": `${"parallel "}${(((i1_16 === 0)) ? ("octaves") : ("5ths"))??''}${" between the soprano and the bass"}`});
 };
 
+})}), ({"id": "cadence/sevenths", "kind": "hard", "doc": "A 7th the soprano sings in the cadence (IJzerman, ch. 4, 6 and 7): those of the V's family (a dominant 7th on any degree, a diminished or half-diminished 7th), when their chord goes where it leads, may come unprepared, as semiconsonances, but fall by step; any other is held from the note before and falls by step. A passing note (in and out by step, the same way) is neither.", "fn": (function (ctx, c) {
+const m_21 = squint_core.get(squint_core.get(c, "key"), "mode");
+const h_22 = (() => {
+const or_23_24 = squint_core.get(c, "hold");
+if (squint_core.truth_(or_23_24)) {
+return or_23_24} else {
+return 0};
+
+})();
+const raw_25 = squint_core.get(squint_core.get(ctx, "place"), "soprano");
+const n_26 = squint_core.count(raw_25);
+const at_27 = (n_26 - 3 - h_22);
+const vec___18_28 = sop(ctx, c);
+const s0_29 = squint_core.nth(vec___18_28, 0, null);
+const s1_30 = squint_core.nth(vec___18_28, 1, null);
+const s2_31 = squint_core.nth(vec___18_28, 2, null);
+const falls_QMARK__32 = (function (a, b) {
+return squint_core.contains_QMARK_((new Set ([1, 2])), t.pc((a - b)));
+
+});
+const held_QMARK__33 = (function (i) {
+if ((i > 0)) {
+return (squint_core.nth(raw_25, (i - 1)) === squint_core.nth(raw_25, i))} else {
+return false};
+
+});
+const sevenths_of_34 = (function (chs, x) {
+if (squint_core.truth_(squint_core.some((function (_PERCENT_1) {
+return squint_core.contains_QMARK_(t.chord(m_21, _PERCENT_1), x);
+
+}), chs))) {
+return []} else {
+return squint_core.filterv((function (_PERCENT_1) {
+return squint_core.contains_QMARK_(t.seventh(m_21, _PERCENT_1), x);
+
+}), chs)};
+
+});
+const passing_QMARK__35 = (function (i) {
+if ((i > 0)) {
+if (((i + 1) < n_26)) {
+const a_36 = (squint_core.nth(raw_25, i) - squint_core.nth(raw_25, (i - 1)));
+const b_37 = (squint_core.nth(raw_25, (i + 1)) - squint_core.nth(raw_25, i));
+const and_38_39 = ((1 <= Math.abs(a_36)) && (Math.abs(a_36) <= 2));
+if (squint_core.truth_(and_38_39)) {
+const and_40_41 = ((1 <= Math.abs(b_37)) && (Math.abs(b_37) <= 2));
+if (squint_core.truth_(and_40_41)) {
+return (Math.sign(a_36) === Math.sign(b_37))} else {
+return and_40_41};
+} else {
+return and_38_39};
+} else {
+return false}} else {
+return false};
+
+});
+const resolved_QMARK__42 = (function (ch, nexts) {
+const to_43 = t.resolves_to(m_21, ch);
+if (!(to_43 == null)) {
+return squint_core.some((function (_PERCENT_1) {
+return (t.root(m_21, _PERCENT_1) === to_43);
+
+}), nexts)} else {
+return false};
+
+});
+const judge_44 = (function (ch, x, nxt, nexts, i, where) {
+if ((ch == null)) {
+return null} else {
+if (squint_core.truth_(passing_QMARK__35(i))) {
+return null} else {
+if (squint_core.not(falls_QMARK__32(x, nxt))) {
+return ({"why": `${"the soprano's 7th of "}${squint_core.name(ch)}${" "}${where??''}${" does not fall by step"}`})} else {
+if (((!(ch === "V")) && (((squint_core.not(resolved_QMARK__42(ch, nexts))) && (squint_core.not(held_QMARK__33(i))))))) {
+return ({"why": `${"the soprano's 7th of "}${squint_core.name(ch)}${" "}${where??''}${" is not prepared"}`})} else {
+return null}}}};
+
+});
+const any_ok_45 = (function (chs, x, nxt, nexts, i, where) {
+const js_46 = squint_core.mapv((function (_PERCENT_1) {
+return judge_44(_PERCENT_1, x, nxt, nexts, i, where);
+
+}), chs);
+if (squint_core.truth_((() => {
+const and_47_48 = squint_core.seq(js_46);
+if (squint_core.truth_(and_47_48)) {
+return squint_core.every_QMARK_(squint_core.some_QMARK_, js_46)} else {
+return and_47_48};
+
+})())) {
+return squint_core.first(js_46);
+};
+
+});
+const or_49_50 = any_ok_45(sevenths_of_34(squint_core.first(squint_core.get(c, "chords")), s0_29), s0_29, s1_30, squint_core.nth(squint_core.get(c, "chords"), 1), at_27, "before the cadence");
+if (squint_core.truth_(or_49_50)) {
+return or_49_50} else {
+return any_ok_45((((((squint_core.get(c, "figure") === "seven")) && (((!(v_at(squint_core.get(c, "bass")) == null)) && ((s1_30 === 5)))))) ? (["V"]) : (sevenths_of_34(squint_core.nth(squint_core.get(c, "chords"), 1), s1_30))), s1_30, s2_31, squint_core.nth(squint_core.get(c, "chords"), 2), (at_27 + 1), "on the penultimate")};
+
 })}), ({"id": "cadence/last-in-tonic", "kind": "hard", "doc": "The chorale's last phrase closes in its own key, on its tonic (not in a church mode: a Phrygian chorale ends on its V).", "fn": (function (ctx, c) {
 if (((squint_core.not(squint_core.get(squint_core.get(ctx, "given"), "church"))) && ((((squint_core.get(ctx, "index") === (squint_core.count(squint_core.get(squint_core.get(ctx, "given"), "phrases")) - 1))) && (((!(squint_core.get(c, "relation") === "tonic")) || (!(squint_core.get(type_of(squint_core.get(c, "type")), "final") === "I")))))))) {
 return ({"why": "the last phrase does not close on the chorale's tonic"});

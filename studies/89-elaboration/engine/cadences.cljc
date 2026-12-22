@@ -187,6 +187,44 @@
             (when (and (== i1 i2) (or (== i1 0) (== i1 7)) (not= b1 b2))
               {:why (str "parallel " (if (== i1 0) "octaves" "5ths") " between the soprano and the bass")})))}
 
+   {:id :cadence/sevenths
+    :kind :hard
+    :doc "A 7th the soprano sings in the cadence (IJzerman, ch. 4, 6 and 7): those of the V's family (a dominant 7th on any degree, a diminished or half-diminished 7th), when their chord goes where it leads, may come unprepared, as semiconsonances, but fall by step; any other is held from the note before and falls by step. A passing note (in and out by step, the same way) is neither."
+    :fn (fn [ctx c]
+          (let [m (:mode (:key c)) h (or (:hold c) 0)
+                raw (:soprano (:place ctx)) n (count raw) at (- n 3 h)
+                [s0 s1 s2] (sop ctx c)
+                falls? (fn [a b] (contains? #{1 2} (t/pc (- a b))))
+                held? (fn [i] (and (pos? i) (== (nth raw (dec i)) (nth raw i))))
+                ;; the chords whose 7th the soprano's note is, over a bass: none when it is a tone of a triad there
+                sevenths-of (fn [chs x]
+                              (if (some #(contains? (t/chord m %) x) chs)
+                                []
+                                (filterv #(contains? (t/seventh m %) x) chs)))
+                ;; a passing note: in by step and out by step the same way (IJzerman, 6.4: a 7th may be born passing)
+                passing? (fn [i]
+                           (and (pos? i) (< (inc i) n)
+                                (let [a (- (nth raw i) (nth raw (dec i))) b (- (nth raw (inc i)) (nth raw i))]
+                                  (and (<= 1 (js/Math.abs a) 2) (<= 1 (js/Math.abs b) 2) (== (js/Math.sign a) (js/Math.sign b))))))
+                ;; a 7th of the V's family is free only where its chord goes where it leads: to the next chord's root
+                resolved? (fn [ch nexts]
+                            (let [to (t/resolves-to m ch)]
+                              (and (some? to) (some #(== (t/root m %) to) nexts))))
+                judge (fn [ch x nxt nexts i where]
+                        (cond (nil? ch) nil
+                              (passing? i) nil
+                              (not (falls? x nxt)) {:why (str "the soprano's 7th of " (name ch) " " where " does not fall by step")}
+                              (and (not (== ch :V)) (not (resolved? ch nexts)) (not (held? i)))
+                              {:why (str "the soprano's 7th of " (name ch) " " where " is not prepared")}))
+                ;; refused only when every chord the note could be the 7th of refuses it
+                any-ok (fn [chs x nxt nexts i where]
+                         (let [js (mapv #(judge % x nxt nexts i where) chs)]
+                           (when (and (seq js) (every? some? js)) (first js))))]
+            (or (any-ok (sevenths-of (first (:chords c)) s0) s0 s1 (nth (:chords c) 1) at "before the cadence")
+                (any-ok (if (and (== (:figure c) :seven) (some? (v-at (:bass c))) (== s1 5))
+                          [:V] (sevenths-of (nth (:chords c) 1) s1))
+                        s1 s2 (nth (:chords c) 2) (inc at) "on the penultimate"))))}
+
    {:id :cadence/last-in-tonic
     :kind :hard
     :doc "The chorale's last phrase closes in its own key, on its tonic (not in a church mode: a Phrygian chorale ends on its V)."

@@ -52,13 +52,26 @@ export async function run() {
   is("the soprano struck again at the end: the last chord may arrive early", C.repeats([60, 62, 64, 64, 64]) === 2 &&
      C.candidates(C_MAJOR, [60, 62, 64, 64]).some((c) => c.hold === 1));
 
+  // the sevenths (IJzerman): IV7 under the soprano's E over F, unprepared or held; a passing E; a V7 of V free
+  const seventh = (sop, id) => {
+    const place = { soprano: sop, strong: sop.map((_, i) => i % 2 === 0) };
+    const given = { key: C_MAJOR, church: false, phrases: [place, place] };
+    const c = C.candidates(C_MAJOR, sop).find((x) => x.id === id);
+    return core.judge(C.hard_rules, { weights: {}, off: [] }, { given, place, index: 0, chosen: [] }, c).refused;
+  };
+  is("an unprepared 7th of IV in the soprano is refused, by its rule", (seventh([62, 64, 62, 60], "C major|authentic|5,7,0|plain") || {}).rule === "cadence/sevenths");
+  is("held from the note before, the same 7th is prepared", !seventh([64, 64, 62, 60], "C major|authentic|5,7,0|plain"));
+  is("passing down by step, it is a passing note", !seventh([65, 64, 62, 60], "C major|authentic|5,7,0|plain"));
+  is("the 7th of a V of V (D F# A C) going to the V needs no preparation", !seventh([64, 60, 59, 60], "C major|authentic|2,7,0|plain"));
+  is("… but where no V follows, the same C over D is refused", (seventh([64, 60, 62, 64], "C major|plagal|2,9,0|plain") || {}).rule === "cadence/sevenths");
+
   // the step on a phrase, with the tables counted from Bach
   const phrases = [{ id: "a", soprano: [67, 65, 64, 62, 60], strong: [true, false, true, false, true] }];
   const out = core.solve(C.problem({ tonic: "C", mode: "major" }, phrases, tables), { weights: {}, off: [] }, {});
   const first = out.trace[0].alternatives[0].cand;
   is("the last phrase of a chorale in C under 2–1 closes in C on its tonic", first.key.name === "C major" && first.abs[2] === 0);
   is("every alternative keeps its reasons", out.trace[0].alternatives.every((j) => j.costs.every((c) => c.rule && c.why)));
-  is("the tables hold the eight counted rules", C.counted_rules.every((r) => tables[r.table]));
+  is("the tables hold every counted rule", C.counted_rules.every((r) => tables[r.table]));
   notes.push(`${out.trace[0].remain} cadences left under 5-4-3-2-1 in C; the first: ${first.id}`);
   return { results, notes };
 }

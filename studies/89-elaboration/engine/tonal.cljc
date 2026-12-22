@@ -85,3 +85,20 @@
       (let [root (some (fn [r] (when (and (or (contains? pcs (pc (+ r 7))) (contains? pcs (pc (+ r 6)))) (or (contains? pcs (pc (+ r 3))) (contains? pcs (pc (+ r 4))))) r)) pcs)
             sev (when (some? root) (some (fn [d] (let [x (pc (+ root d))] (when (contains? (get scale m) x) x))) [10 11 9]))]
         (if (some? sev) (conj pcs sev) pcs)))))
+
+(defn root "The root of chord c of mode m (its triad's), over the tonic." [m c]
+  (let [pcs (chord m c)]
+    (some (fn [r] (when (and (or (contains? pcs (pc (+ r 7))) (contains? pcs (pc (+ r 6))))
+                             (or (contains? pcs (pc (+ r 3))) (contains? pcs (pc (+ r 4))))) r))
+          pcs)))
+
+(defn resolves-to
+  "Where chord c of mode m, with its 7th, leads when it is of the V's family (IJzerman, ch. 6 and 7): a dominant 7th to
+   the chord a 5th below its root, a diminished or half-diminished 7th to the one a semitone above; nil when it is
+   not of that family. Their 7ths are semiconsonances: they need no preparation, but they need that resolution."
+  [m c]
+  (let [pcs (seventh m c)
+        shape? (fn [r shape] (and (== (count pcs) 4) (every? #(contains? pcs (pc (+ r %))) shape)))]
+    (some (fn [r] (cond (shape? r [0 4 7 10]) (pc (+ r 5))
+                        (or (shape? r [0 3 6 9]) (shape? r [0 3 6 10])) (pc (+ r 1))))
+          pcs)))
