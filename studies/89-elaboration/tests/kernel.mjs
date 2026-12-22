@@ -83,6 +83,10 @@ export async function run() {
   is("the last phrase of a chorale in C under 2–1 closes in C on its tonic", first.key.name === "C" && first.abs[2] === 0);
   is("every alternative keeps its reasons", out.trace[0].alternatives.every((j) => j.costs.every((c) => c.rule && c.why)));
   is("the tables hold every counted rule", C.counted_rules.every((r) => tables[r.table]));
+  is("the key a phrase closes in is counted by how it stands to the chorale's (tonic, dominant, subdominant…), not by how far",
+     Object.keys(tables["key-by-position"]["major|first"]).includes("subdominant") && !Object.keys(tables["key-by-position"]["major|first"]).includes("1"));
+  is("what the V carries is counted under the soprano's last two notes: under fa–mi, the 7th the soprano holds and resolves",
+     (tables.figure["major|authentic|short|fa,mi"] || {}).seven > 0);
   const fb = (id) => { const a = out.trace[0].alternatives.find((j) => j.cand.id === id); return a && C.figured_bass(a.cand).join(" "); };
   is("a cadence figured as a continuo player reads it: ii6/5 V I; V4 5/3 I (the 4–3 over a V held two quarters); I6 IV I",
      fb("C|authentic|ii6/5 fa,sol,do|plain") === "ii6/5 V I" && fb("C|authentic|V sol,sol,do|sus43") === "V4 5/3 I" &&

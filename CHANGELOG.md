@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Study 89: the key by its relation, the V's figure under the soprano.** `cadence/key-by-position` counted a
+  phrase's key by its distance from the chorale's, so the subdominant passed for as common as the dominant (An
+  Wasserflüssen Babylon's first phrase closed in C, not G); it now counts the relation (tonic, dominant, subdominant,
+  relative…), counted from the key the corpus reads at each phrase's end. `cadence/figure` now reads the soprano's last two notes, so a 7th the soprano holds and resolves (do–do–ti,
+  fa–mi in G) costs as little as Bach makes it there. Tables recounted.
 - **Study 87: the inside of a `lab~`** (step B). Several faust~ boxes wired between the lab's outlet~ and the sound,
   each keeping its own program and drawing its controls in its box, named after it (`filter/cutoff`), so two boxes may
   name a control alike. The lab compiles as one Faust program (`kairotic/lab.mjs`: each box's program an environment
