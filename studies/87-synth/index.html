@@ -77,6 +77,8 @@ select { font: 13px var(--f-ui); color: var(--ink); background: var(--box); bord
 .b .pad.on { fill: var(--kairos); }
 .b .fill { fill: var(--kairos); opacity: 0.5; pointer-events: none; }
 .b text.val { font-size: 10.5px; text-anchor: end; }
+.b text.clbl { text-anchor: start; fill: var(--ink-soft); }
+.b text.enter { fill: var(--accent); font-size: 13px; }
 .b .pad.on + text.val { fill: #fff; }
 .wire { fill: none; stroke: var(--ink-soft); stroke-width: 1.4; }
 .wire.loop { stroke: var(--accent); stroke-dasharray: 5 3; }
@@ -152,7 +154,7 @@ select { font: 13px var(--f-ui); color: var(--ink); background: var(--box); bord
     <h2 id="h-patch">Patch <span>Faust's elements</span></h2>
     <div class="canvas" id="canvas" tabindex="0" aria-label="The patch: boxes and wires"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
     <div class="info" id="info"></div>
-    <div class="hint">Drag a slider, press a button: it sounds, nothing is compiled or written · <kbd>⌘</kbd>+click a wire: a probe on it · click a box: its code and its sound · <kbd>double-click</kbd>: write a box · drag from an outlet to an inlet · <kbd>Delete</kbd></div>
+    <div class="hint" id="patch-hint">Drag a slider, press a button: it sounds, nothing is compiled or written · <kbd>⌘</kbd>+click a wire: a probe on it · click a box: its code and its sound · <kbd>double-click</kbd>: write a box · drag from an outlet to an inlet · <kbd>Delete</kbd></div>
   </section>
   <section class="panel" aria-labelledby="h-code">
     <h2 id="h-code">Code <span>what the faust~ keeps</span></h2>
@@ -190,6 +192,7 @@ select { font: 13px var(--f-ui); color: var(--ink); background: var(--box); bord
   <p class="note"><b>Nothing without its why.</b> A probe (<kbd>⌘</kbd>+click a wire, Ctrl+click off the Mac) shows what goes along it: the patch is cut at that wire, compiled and rendered offline, and its wave drawn on the wire. Inputs of an effect are silent there.</p>
   <p class="note"><b>Show what is possible.</b> <kbd>⌥</kbd>+click a slider (in the patch or below) and the variants show the sound at seven values across its range; <kbd>⇧⌥</kbd>+click a second one and they show a grid of both, one by row and one by column. Each cell is rendered offline from the code already compiled: a control is a parameter, so nothing is compiled again. Hearing a cell moves the control there, as moving it by hand does; <kbd>Enter</kbd> keeps it, writing its value as the control's initial one in the code.</p>
   <p class="note"><b>The instrument edits too.</b> The keys <kbd>a</kbd>…<kbd>k</kbd> (and a MIDI keyboard, after <b>MIDI</b>) play a note: it sets the control the code names for a pitch (a frequency in Hz such as <code>freq</code>, a key such as <code>pitch</code>, a string's <code>period</code> in samples) and presses its gate (<code>gate</code>, <code>hit</code>, <code>pluck</code>). A knob of the MIDI keyboard moved while a control is selected is joined to it, and moves it from then on: it only sounds.</p>
+  <p class="note"><b>A lab~ of faust~ boxes</b> (the examples under <i>A lab~ of faust~ boxes</i>; up the ladder of abstraction). The patch is now the inside of a <code>lab~</code>: each box is a <code>faust~</code> that keeps its own program and draws its controls, named after it (<code>filter/cutoff</code>), so two boxes may name a control alike. The lab is compiled as <b>one Faust program</b>, each box's program an environment in a group of its name (<code>kairotic/lab.mjs</code>): counted first (<code>tools/merge.mjs</code>), one program spends about 40 % less than one AudioWorklet per box, and compiling 8 boxes again takes about 80 ms. Moving a control still compiles nothing; only a change to the boxes, their wires or their code compiles the lab again. Variants may cross boxes (<kbd>⇧⌥</kbd> on a control of another box) and Enter writes each value in its own box's code. The keys play the lab: its pitch and gate are found in whichever box declares them. Inside a box (double-click it, ↘ or <kbd>⌘↓</kbd>) it is one faust~ as above, its elements, its code and its sound alone; <kbd>Esc</kbd> or <kbd>⌘↑</kbd> goes back up, and the box keeps what was written inside.</p>
   <p class="note">Each example opens as the patch writes it, one definition per box. In code written by hand, a box is marked in the code only if it has a definition of its own (a slider, a name given with <code>=</code>); the others are found once the patch writes the code again.</p>
   <p class="note">The boxes and the round trip patch ↔ code are <code>@kairotic/faust-units</code>'s (Study 31); the editor's own kernel, pure and tested, is <code>kairotic/editor.mjs</code>.</p>
 </section>
@@ -200,7 +203,8 @@ import { UNITS, readBox, boxText, unitOf } from "./kairotic/units.mjs";
 import { toFaust, inlets, outlets, newBox, name } from "./kairotic/graph.mjs";
 import { toGraphAsync } from "./kairotic/parse.mjs";
 import { renderer } from "./kairotic/render.mjs";
-import { EXAMPLES } from "./kairotic/examples.mjs";
+import { EXAMPLES, LABS } from "./kairotic/examples.mjs";
+import * as L from "./kairotic/lab.mjs";
 import * as E from "./kairotic/editor.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -241,6 +245,9 @@ async function arityOf(text) {
 
 // ── state: the code is the source of truth; the patch, the code's marks and the sound are views of it ──
 let graph = { boxes: [], wires: [] }, sel = null, compiled = null, soundOf = null;
+// the level: null (one faust~, its elements), "lab" (a lab~: its faust~ boxes) or "box" (inside one box of the lab)
+let level = null, labOf = null, labState = null;   // labOf: the lab example open; labState: the lab kept while inside a box
+const inLab = () => level === "lab";
 const probes = new Map();   // "id:outlet" → {y} | {pending} | {error}: probes on wires (this page's, not the code's)
 const code = () => $("code").value;
 
@@ -287,14 +294,16 @@ let compTimer = 0, compSeq = 0, ac = null, node = null, analyser = null, values 
 function recompile(c) {
   clearTimeout(compTimer);
   compTimer = setTimeout(async () => {
-    const my = ++compSeq;
+    const my = ++compSeq, lab = inLab();
     status("compiling…");
     try {
       const r = await compileDsp(c);
       if (my !== compSeq) return;
+      if (lab) L.labelByPath(r.json);
       compiled = r; compiles++; lastCompileMs = r.ms;
       status(`${r.json.inputs} in · ${r.json.outputs} out · compiled in ${Math.round(r.ms)} ms`);
       params();
+      if (lab) render();
       if (node) start(compiled);
     } catch (e) { if (my === compSeq) status(e.message.split("\n")[0], true); }
   }, 200);
@@ -386,8 +395,8 @@ const ctlValue = (c) => { const k = ctlKey(c); return values.has(k) ? values.get
 // ── what leaves a box: the patch cut there, compiled and rendered offline (a probe) ──
 const offline = new Map();   // sound key of the cut code → Promise<{render}>
 function renderPort(port) {
-  const c = toFaust(E.probeGraph(graph, port)), k = E.soundKey(c);
-  if (!offline.has(k)) offline.set(k, compileDsp(c).then((r) => ({ render: renderer(r.gen.factory.module || r.gen.factory.code, r.json), json: r.json })));
+  const c = toFaust(E.probeGraph(graph, port)), k = E.soundKey(c), lab = inLab();
+  if (!offline.has(k)) offline.set(k, compileDsp(c).then((r) => (lab && L.labelByPath(r.json), r)).then((r) => ({ render: renderer(r.gen.factory.module || r.gen.factory.code, L.forRenderer(r.json)), json: r.json })));
   return offline.get(k).then(({ render }) => render(valueObject(), { dur: 0.5, gate: 0.3 }));
 }
 const portOf = (b) => {
@@ -455,7 +464,7 @@ requestAnimationFrame(frame);
 // ── the code's marks: the selected box's definition ──
 function marks() {
   const c = code(), b = sel && sel.box !== undefined && graph.boxes.find((x) => x.id === sel.box);
-  const d = b && E.definitionOf(c, b.name);
+  const d = b && (inLab() ? L.boxDefinition(c, b.name) : E.definitionOf(c, b.name));
   const cuts = [];
   if (d) cuts.push([d.at, "<mark>"], [d.end, "</mark>"]);
   cuts.sort((p, q) => p[0] - q[0] || (p[1].startsWith("</") ? -1 : 1));
@@ -469,18 +478,21 @@ function marks() {
 $("code").addEventListener("scroll", () => { $("marks").scrollTop = $("code").scrollTop; $("marks").scrollLeft = $("code").scrollLeft; });
 // the cursor in a definition selects its box
 function fromCursor() {
-  const nm = E.nameAt(code(), $("code").selectionStart), b = nm && graph.boxes.find((x) => x.name === nm);
+  const nm = (inLab() ? L.boxAt : E.nameAt)(code(), $("code").selectionStart), b = nm && graph.boxes.find((x) => x.name === nm);
   if (b && !(sel && sel.box === b.id)) { sel = { box: b.id }; render(); marks(); showInfo(); showSelection(); }
 }
 $("code").addEventListener("click", fromCursor);
 $("code").addEventListener("keyup", (e) => { if (e.key.startsWith("Arrow") || e.key === "Home" || e.key === "End") fromCursor(); });
 // ── the patch view ──
 const H = 22, PORT = 8, CW = 7.3;
-const width = (b) => Math.max(E.control(b) ? 96 : 44, boxText(b).length * CW + 16, Math.max(inlets(b), outlets(b)) * 16);
+// a box of a lab draws its controls under its name, one row each (they are the merged program's, named "box/label")
+const boxCtls = (b) => (L.isLabBox(b) ? ctls().filter((c) => L.splitLabel(c.label)[0] === b.name) : []);
+const width = (b) => (L.isLabBox(b) ? 210 : Math.max(E.control(b) ? 96 : 44, boxText(b).length * CW + 16, Math.max(inlets(b), outlets(b)) * 16));
 const portX = (b, i, n) => (n <= 1 ? b.x : b.x + (width(b) - PORT) * (i / (n - 1)));
 const kindOf = (b) => { const u = unitOf(b); return b.type === "'" ? "mem" : u.kind === "io" ? "io" : u.kind === "ui" ? "ui" : u.kind === "code" ? "code" : ""; };
 // a control box is taller: under its text, its track (a slider, an entry) or its pad (a button, a checkbox)
-const CH = 14, hOf = (b) => (E.control(b) ? H + CH : H);
+const CH = 14, hOf = (b) => (L.isLabBox(b) ? H + boxCtls(b).length * (CH + 3) + 4 : E.control(b) ? H + CH : H);
+const rowTrack = (b, i) => ({ x: b.x + 6, y: b.y + H + i * (CH + 3), w: width(b) - 12, h: CH });
 const track = (b) => ({ x: b.x + 6, y: b.y + H - 3, w: width(b) - 12, h: CH - 3 });
 const svg = $("svg"), NS = "http://www.w3.org/2000/svg";
 function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
@@ -513,7 +525,20 @@ function render() {
     const c = E.control(b), bh = hOf(b);
     const g = el("g", { class: "b " + kindOf(b) + (sel && sel.box === b.id ? " sel" : ""), "data-id": b.id }, svg);
     el("rect", { class: "body", x: b.x, y: b.y, width: width(b), height: bh, rx: 3 }, g);
-    el("text", { x: b.x + 8, y: b.y + H / 2 + 1 }, g).textContent = boxText(b);
+    el("text", { x: b.x + 8, y: b.y + H / 2 + 1 }, g).textContent = L.isLabBox(b) ? b.name + "  faust~" : boxText(b);
+    if (L.isLabBox(b)) {
+      el("text", { class: "enter", x: b.x + width(b) - 16, y: b.y + H / 2 + 1 }, g).textContent = "↘";
+      boxCtls(b).forEach((rc, i) => {
+        const t = rowTrack(b, i), v = ctlValue(rc), lb = L.splitLabel(rc.label)[1];
+        if (rc.type === "button" || rc.type === "checkbox") el("rect", { class: "pad" + (v ? " on" : ""), x: t.x, y: t.y, width: t.w, height: t.h, rx: 2, "data-ctl": rc.label }, g);
+        else {
+          el("rect", { class: "track", x: t.x, y: t.y, width: t.w, height: t.h, rx: 2, "data-ctl": rc.label }, g);
+          el("rect", { class: "fill", x: t.x, y: t.y, width: t.w * E.fraction(rc, v), height: t.h, rx: 2 }, g);
+        }
+        el("text", { class: "val clbl", x: t.x + 4, y: t.y + t.h / 2 + 0.5 }, g).textContent = lb;
+        el("text", { class: "val", x: t.x + t.w - 3, y: t.y + t.h / 2 + 0.5 }, g).textContent = rc.type === "button" ? (v ? "1" : "press") : E.fmtNum(v);
+      });
+    }
     if (c) {
       const t = track(b), v = ctlValue(c);
       if (c.type === "button" || c.type === "checkbox") el("rect", { class: "pad" + (v ? " on" : ""), x: t.x, y: t.y, width: t.w, height: t.h, rx: 2, "data-ctl": b.id }, g);
@@ -556,7 +581,13 @@ svg.addEventListener("pointerdown", (e) => {
   if (editing) return;
   const p = pt(e), b = boxAt(p);
   // a control's track or pad: moved with no key, only sounding
-  const c = b && E.control(b), t = c && track(b);
+  let c = b && E.control(b), t = c && track(b);
+  if (L.isLabBox(b)) {
+    // a box of a lab: ↘ (or a double-click) goes inside it; a row is one of its controls
+    if (p.y < b.y + H && p.x > b.x + width(b) - 24) { e.preventDefault(); enterBox(b); return; }
+    const cs = boxCtls(b), i = cs.findIndex((_, j) => { const r = rowTrack(b, j); return p.y >= r.y - 1 && p.y <= r.y + r.h + 1; });
+    c = i >= 0 ? cs[i] : null; t = c && rowTrack(b, i);
+  }
   if (c && e.altKey && c.type !== "button" && c.type !== "checkbox") {
     // ⌥: the alternatives — the sound at several values of this control (⇧ widens it to a grid of two)
     e.preventDefault();
@@ -578,6 +609,7 @@ svg.addEventListener("pointerdown", (e) => {
   // a double-click, told by hand: the view is redrawn on every press, so the browser never sees two clicks on one element
   const now = performance.now(), dbl = now - lastDown.t < 400 && Math.abs(p.x - lastDown.x) < 6 && Math.abs(p.y - lastDown.y) < 6;
   lastDown = dbl ? { t: 0, x: 0, y: 0 } : { t: now, x: p.x, y: p.y };
+  if (dbl && inLab()) { e.preventDefault(); if (L.isLabBox(b)) enterBox(b); else if (!b) newLabBox(p.x, p.y); return; }
   if (dbl) { e.preventDefault(); edit(b, b ? b.x : p.x, b ? b.y : p.y); return; }
   $("canvas").focus({ preventScroll: true });
   if (!b) { sel = null; showInfo(); render(); marks(); showSelection(); return; }
@@ -692,22 +724,93 @@ document.body.appendChild(dl);
 function showInfo() {
   const b = sel && sel.box !== undefined && graph.boxes.find((x) => x.id === sel.box);
   if (!b) { $("info").innerHTML = sel && sel.wire !== undefined ? "a wire · <b>Delete</b> removes it · <b>⌘+click</b> probes it" : `${graph.boxes.length} boxes · ${graph.wires.length} wires`; return; }
+  if (L.isLabBox(b)) { $("info").innerHTML = `<b>${esc(b.name)}</b> — a faust~ box: ${boxCtls(b).length} controls · ${b.io ? b.io.ins + " in · " + b.io.outs + " out" : ""} · <b>double-click</b>, ↘ or <b>⌘↓</b> goes inside it`; return; }
   const u = unitOf(b), d = E.definitionOf(code(), b.name);
   $("info").innerHTML = `<b>${esc(boxText(b))}</b> — ${esc(u.doc || "")}<br>${d ? esc(code().slice(d.at, d.end).trim()) : b.type === "in" ? esc(b.name + " · an input of process") : b.type === "out" ? "an output of process" : ""}`;
 }
 
 // ── examples ──
-$("example").innerHTML = EXAMPLES.map((e) => `<option value="${e.key}">${esc(e.title)}</option>`).join("");
-$("example").onchange = () => open($("example").value);
+$("example").innerHTML = `<optgroup label="One faust~">` + EXAMPLES.map((e) => `<option value="${e.key}">${esc(e.title)}</option>`).join("") +
+  `</optgroup><optgroup label="A lab~ of faust~ boxes">` + LABS.map((e) => `<option value="lab:${e.key}">${esc(e.title)}</option>`).join("") + "</optgroup>";
+$("example").onchange = () => ($("example").value.startsWith("lab:") ? openLab($("example").value.slice(4)) : open($("example").value));
 async function open(k) {
   const ex = EXAMPLES.find((e) => e.key === k);
   $("ex-note").textContent = ex.note; $("example").value = k;
+  closeVariants(); level = null; labOf = null; labState = null; $("code").readOnly = false; heading();
   values = new Map(); sel = null; probes.clear();
   $("code").value = ex.code;
   await fromCode(ex.code);
   // opened as the patch writes it: one definition per box, so each box has its place in the code
   if (!$("canvas").classList.contains("stale")) fromPatch();
 }
+
+// ── a lab~: several faust~ boxes, compiled as one program; going inside one and back up ──
+function heading() {
+  const h = $("h-patch");
+  if (level === "lab") h.innerHTML = `lab~ @${esc(labOf.name)} <span>its faust~ boxes · double-click one, ↘ or ⌘↓ goes inside</span>`;
+  else if (level === "box") h.innerHTML = `<a href="#" id="up">lab~ @${esc(labOf.name)}</a> › ${esc(labState.name)} <span>Faust's elements · Esc or ⌘↑ goes up</span>`;
+  else h.innerHTML = `Patch <span>Faust's elements</span>`;
+  const up = $("up"); if (up) up.onclick = (e) => { e.preventDefault(); leaveBox(); };
+  if (!heading.hint) heading.hint = $("patch-hint").innerHTML;
+  $("patch-hint").innerHTML = level === "lab"
+    ? `Drag a control in its box: it sounds, nothing is compiled or written · <kbd>⌥</kbd>+click one: its variants, <kbd>⇧⌥</kbd> a second, from any box · <kbd>⌘</kbd>+click a wire: a probe · <kbd>double-click</kbd> a box, ↘ or <kbd>⌘↓</kbd>: inside it · <kbd>double-click</kbd> the paper: a new faust~ · drag from an outlet to an inlet · <kbd>Delete</kbd>`
+    : heading.hint;
+  $("h-code").innerHTML = level === "lab" ? `Code <span>the whole lab~ as one program (written by the patch)</span>` : `Code <span>what the faust~ keeps</span>`;
+}
+async function openLab(k) {
+  const ex = LABS.find((e) => e.key === k);
+  $("ex-note").textContent = ex.note; $("example").value = "lab:" + k;
+  closeVariants(); level = "lab"; labOf = ex; labState = null; values = new Map(); sel = null; probes.clear();
+  clearTimeout(codeTimer); ++codeSeq;
+  const g = L.toGraph(ex.lab);
+  for (const b of g.boxes) if (L.isLabBox(b)) b.io = (await arityOf(b.args[0])) || { ins: 0, outs: 0 };
+  graph = g; $("code").readOnly = true; heading();
+  fromPatch(); showInfo();
+}
+async function newLabBox(x, y) {
+  const taken = new Set(graph.boxes.map((b) => b.name));
+  let nm = "box"; for (let i = 1; taken.has(nm); i++) nm = "box" + i;
+  const id = graph.boxes.reduce((m, b) => Math.max(m, b.id), 0) + 1;
+  const b = L.setBoxCode({ id, type: "faust", name: nm, x: Math.round(x), y: Math.round(y) }, 'import("stdfaust.lib");\nprocess = _;\n');
+  b.io = (await arityOf(b.args[0])) || { ins: 1, outs: 1 };
+  graph.boxes.push(b); sel = { box: id };
+  fromPatch(); showInfo();
+}
+// inside a box: its own program, as one faust~ (its elements, its code, its sound alone); the lab waits
+async function enterBox(b) {
+  if (!inLab() || !L.isLabBox(b)) return;
+  closeVariants();
+  const pre = "/" + b.name + "/", inner = new Map();
+  for (const [k, v] of values) if (k.startsWith(pre)) inner.set(k.slice(pre.length - 1), v);
+  labState = { graph, values, sel, id: b.id, name: b.name };
+  level = "box"; values = inner; sel = null; probes.clear();
+  $("code").readOnly = false; $("code").value = b.code; heading();
+  await fromCode(b.code);
+  if (!$("canvas").classList.contains("stale")) fromPatch();
+  showInfo();
+}
+// back up: the box keeps the code written inside, and the lab is compiled again (once)
+async function leaveBox() {
+  if (level !== "box") return;
+  closeVariants(); clearTimeout(codeTimer); ++codeSeq;
+  const st = labState, b = st.graph.boxes.find((x) => x.id === st.id);
+  L.setBoxCode(b, code());
+  const io = await arityOf(b.args[0]);
+  if (io) {
+    b.io = io;
+    st.graph.wires = st.graph.wires.filter((w) => !(w.to[0] === b.id && w.to[1] >= io.ins) && !(w.from[0] === b.id && w.from[1] >= io.outs));
+  } else sync("bad", "the code of " + b.name + " does not compile: the lab keeps it, and will not sound until it does");
+  const pre = "/" + b.name, vs = new Map([...st.values].filter(([k]) => !k.startsWith(pre + "/")));
+  for (const [k, v] of values) vs.set(pre + k, v);
+  level = "lab"; graph = st.graph; values = vs; sel = { box: b.id }; labState = null; probes.clear();
+  $("code").readOnly = true; heading();
+  fromPatch(); showInfo();
+}
+document.addEventListener("keydown", (e) => {
+  if (editing || typing(e.target)) return;
+  if (level === "box" && (e.key === "Escape" || ((e.metaKey || e.ctrlKey) && e.key === "ArrowUp"))) { e.preventDefault(); leaveBox(); }
+  else if (inLab() && (e.metaKey || e.ctrlKey) && e.key === "ArrowDown" && sel && sel.box !== undefined) { e.preventDefault(); enterBox(graph.boxes.find((x) => x.id === sel.box)); }
+});
 
 // ── variants: the sound at several values of one or two controls, rendered offline (show what is possible) ──
 const ctlOf = (it) => (it.type === "button" || it.type === "checkbox")
@@ -717,7 +820,7 @@ const ctls = () => items((compiled && compiled.json) || {}).filter((it) => /slid
 const keyOf = (label) => ctlKey({ label });
 let vars = null, varSeq = 0, fullRender = null;
 function renderFull() {
-  if (!fullRender || fullRender.of !== compiled) fullRender = { of: compiled, render: renderer(compiled.gen.factory.module || compiled.gen.factory.code, compiled.json) };
+  if (!fullRender || fullRender.of !== compiled) fullRender = { of: compiled, render: renderer(compiled.gen.factory.module || compiled.gen.factory.code, L.forRenderer(compiled.json)) };
   return fullRender.render;
 }
 function openVariants(label, widen) {
@@ -783,6 +886,18 @@ function hearCell(r, c) {
 // keeping a cell: its values written as the controls' initial values in the code (one change of the code)
 function keepCell(r, c) {
   const cell = vars.rows[r][c];
+  if (inLab()) {
+    // in a lab each control is written in its own box's code ("filter/cutoff": cutoff, in filter)
+    for (const [label, v] of Object.entries(cell.vals)) {
+      const [bn, l] = L.splitLabel(label), b = graph.boxes.find((x) => x.name === bn), n = b && E.setInit(b.code, l, v);
+      if (n === null || n === undefined) { sync("bad", `no ${l} declared in ${bn} to write it in`); return false; }
+      L.setBoxCode(b, n);
+    }
+    for (const [label, v] of Object.entries(cell.vals)) values.set(keyOf(label), v);
+    closeVariants();
+    fromPatch();
+    return true;
+  }
   let c2 = code();
   for (const [label, v] of Object.entries(cell.vals)) { const n = E.setInit(c2, label, v); if (n === null) { sync("bad", `no ${label} declared in the code to write it in`); return false; } c2 = n; }
   for (const [label, v] of Object.entries(cell.vals)) values.set(keyOf(label), v);
@@ -857,7 +972,8 @@ window.kairoticPage = {
   probe: (w) => toggleProbe(w), probes: () => probes, values: () => values, start: () => start(compiled), stop,
   moveBox(name, dx, dy) { const b = graph.boxes.find((x) => x.name === name); b.x += dx; b.y += dy; fromPatch(); },
   variants: (label, widen) => openVariants(label, widen), vars: () => vars, hearCell, keepCell, closeVariants,
-  noteOn, noteOff, midi, knobs: () => knobs, octave: () => octave
+  noteOn, noteOff, midi, knobs: () => knobs, octave: () => octave,
+  openLab, enterBox: (name) => enterBox(graph.boxes.find((x) => x.name === name)), leaveBox, level: () => level, ctls
 };
 faust().then(() => status("compiler ready"), (e) => status("the Faust compiler did not load: " + e.message, true));
 await open(EXAMPLES[0].key);

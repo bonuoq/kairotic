@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Study 87: the inside of a `lab~`** (step B). Several faust~ boxes wired between the lab's outlet~ and the sound,
+  each keeping its own program and drawing its controls in its box, named after it (`filter/cutoff`), so two boxes may
+  name a control alike. The lab compiles as one Faust program (`kairotic/lab.mjs`: each box's program an environment
+  in a group of its name), as counted in `tools/merge.mjs`. Moving a control compiles nothing; variants may cross boxes
+  (⇧⌥ on another box's control) and Enter writes each value in its own box's code; the keys play the lab. Double-click
+  a box (or ↘, ⌘↓) to go inside it as one faust~; Esc or ⌘↑ comes back up with what was written there.
 - **Study 87: one Faust program or one worklet per box, counted** (step B of `lab~`, before building it).
   `tools/merge.html` and `tools/merge.mjs` compare a chain of faust~ boxes compiled as one program with one AudioWorklet
   per box, on chains of 2, 4 and 8 boxes, in Chromium. Two runs: one program spends 36–42 % less CPU with 4 boxes

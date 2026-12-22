@@ -193,14 +193,16 @@ const PITCH = [[/^(freq|frequency|hz|carrier|f0)$/i, (n) => 440 * 2 ** ((n - 69)
                [/^(pitch|key|note|midi)$/i, (n) => n],
                [/^period$/i, (n, sr) => sr / (440 * 2 ** ((n - 69) / 12))]];
 const GATE = /^(gate|hit|pluck|trig|trigger|note)$/i;
+// (in a lab~ a control is named after its box, "voice/freq": its own label is what follows the last /)
+const own = (label) => String(label).split("/").pop();
 export function noteValues(ctls, midi, on = true, sr = 44100) {
   const out = {};
-  const pitch = ctls.find((c) => c.type !== "button" && c.type !== "checkbox" && PITCH.some(([re]) => re.test(c.label)));
+  const pitch = ctls.find((c) => c.type !== "button" && c.type !== "checkbox" && PITCH.some(([re]) => re.test(own(c.label))));
   if (pitch && on) {
-    const v = PITCH.find(([re]) => re.test(pitch.label))[1](midi, sr);
+    const v = PITCH.find(([re]) => re.test(own(pitch.label)))[1](midi, sr);
     out[pitch.label] = +Math.max(pitch.min, Math.min(pitch.max, pitch.step > 0 ? Math.round(v / pitch.step) * pitch.step : v)).toPrecision(8);
   }
-  const gate = ctls.find((c) => (c.type === "button" || c.type === "checkbox") && GATE.test(c.label));
+  const gate = ctls.find((c) => (c.type === "button" || c.type === "checkbox") && GATE.test(own(c.label)));
   if (gate) out[gate.label] = on ? 1 : 0;
   return out;
 }
