@@ -13,7 +13,7 @@
   {;; ── about ──
    :class "pattern"
    :license "MPL-2.0"
-   :doc "A pattern as code: a Clojure expression that returns a sequence of event maps (phrases inside are flattened) or one map, read as a pbind. Its randomness is seeded by the box (pattern 7: the same for everyone), and pbind, pseq, pwhite, pchoose, pshuffle, pseries and pwalk give lazy sequences, as in Overtone. It sends its pattern whenever it changes, for a player. In a shared room it runs only after (trust-scripts true); a pbind needs no trust."
+   :doc "A pattern as code: a Clojure expression that returns a sequence of event maps (phrases inside are flattened) or one map, read as a pbind. Its randomness is seeded by the box (pattern 7: the same for everyone), and pbind, pseq, pwhite, pchoose, pshuffle, pseries and pwalk give lazy sequences, as in Overtone. pattern 7 4 plays four passes and pattern 7 loop goes round for ever: a (pbind m) takes them, and events written by hand, or phrases with their passes counted, (pbind m 1), are made again each time, drawing at random anew. It sends its pattern whenever it changes, for a player. In a shared room it runs only after (trust-scripts true); a pbind needs no trust."
    :usage "pattern [seed] [repeat] [loop]"
    :io [1 1]
 

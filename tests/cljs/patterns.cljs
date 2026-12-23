@@ -80,7 +80,7 @@
 
 (t/run! "patterns: code"
   (fn []
-    (let [env (pat/code-env (pat/rng 1) 1 1)]
+    (let [env (pat/code-env (pat/rng 1) 1 1 (volatile! false))]
       (t/eq "pbind in code takes lazy sequences" (count (take 7 ((:pbind env) {:d ((:pwhite env) 0 9) :dur 0.25}))) 7)
       (t/eq "pseq with repeats" (vec ((:pseq env) [1 2] 2)) [1 2 1 2])
       (t/eq "pseries" (vec ((:pseries env) 0 3 4)) [0 3 6 9]))
@@ -90,6 +90,24 @@
           p (pat/code-pattern f {:seed 4 :source "x"})]
       (t/eq "seeded: every stream of a code pattern is the same" (vec (pat/events p)) (vec (pat/events p)))
       (t/is "another seed, another stream" (not= (vec (pat/events p)) (vec (pat/events (pat/code-pattern f {:seed 5 :source "x"}))))))))
+
+(t/run! "patterns: the passes of code"
+  (fn []
+    (let [ds (fn [f rep n] (mapv :d (take n (pat/events (pat/code-pattern f {:seed 4 :repeat rep :source "x"})))))
+          by-hand (fn [_] [{:d 1} [{:d 2} {:d 3}]])]
+      (t/eq "events written by hand: once" (ds by-hand 1 9) [1 2 3])
+      (t/eq "... as many passes as asked" (ds by-hand 2 9) [1 2 3 1 2 3])
+      (t/eq "... and in a loop, for ever" (ds by-hand :inf 8) [1 2 3 1 2 3 1 2])
+      (t/eq "one map is a pbind, its passes counted once" (ds (fn [_] {:d [1 2]}) 2 9) [1 2 1 2])
+      (t/eq "a (pbind m) takes the passes of the box: they are not counted twice" (ds (fn [{:keys [pbind]}] (pbind {:d [1 2]})) 2 9) [1 2 1 2])
+      (t/eq "... also inside a lazy sequence" (ds (fn [{:keys [pbind]}] (for [i [0 1]] (pbind {:d [i 5]}))) 2 20) [0 5 0 5 1 5 1 5])
+      (t/eq "phrases of one pass each go round together"
+            (ds (fn [{:keys [pbind]}] (concat (pbind {:d [1 2]} 1) (pbind {:d [7]} 1))) :inf 7) [1 2 7 1 2 7 1])
+      (t/eq "code that gives nothing ends, also in a loop" (ds (fn [_] []) :inf 5) []))
+    (let [f (fn [{:keys [rand-int]}] (repeatedly 4 (fn [] {:d (rand-int 1000)})))
+          p (pat/code-pattern f {:seed 4 :repeat :inf :source "x"}) e (vec (take 8 (pat/events p)))]
+      (t/is "each pass draws again" (not= (take 4 e) (drop 4 e)))
+      (t/eq "... the same for everyone" e (vec (take 8 (pat/events p)))))))
 
 (t/run! "patterns: pitch"
   (fn []

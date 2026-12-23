@@ -378,6 +378,10 @@
   `:tree`. A looping pbind whose lists have different lengths, or that draws at random in a loop, sounds different
   from its second pass on; to have a figure repeat exactly, give its lists the same length. `@kairotic/patterns`
   0.3.4 says so in its help.
+- **A looping `pattern` repeats events written by hand** (#84). `pattern 7 loop` and `pattern 7 4` only reached a
+  `(pbind …)`: code that returned a list of events played it once. Now that code is evaluated again for each pass
+  (drawing at random anew, from the same seed), and so are phrases that count their own passes:
+  `(concat (pbind a 1) (pbind b 1))` goes round both. `@kairotic/patterns` 0.3.5.
 - **Claude composes inside `grove @`** (#117, #382). A patch as code can now say what a box with @ holds,
   `(box :b1 "grove @canon" 40 40)` `(inside :b1 …)`: checked at every level, and put in the box's line when it comes in
   (a patch made by Claude or by an agent, or a link written so). What Claude reads asks it to put the trees and what

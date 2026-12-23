@@ -829,7 +829,8 @@
     :inlets ["bang: sends its pattern again"]
     :outlets ["its pattern (a factory of streams), for a player"]
     :messages [["(pbind {:degree (pwhite 0 7) :dur 0.25} :inf)" "a pbind whose values are lazy sequences"]
-               ["(concat (pbind m1) (pbind m2))" "phrases one after another"]
+               ["(concat (pbind m1 1) (pbind m2 1))" "phrases one after another, one pass each; with loop, all of them round again"]
+               ["pattern 7 · pattern 7 4 · pattern 7 loop" "the seed · four passes · for ever: also of events written by hand, made again each pass"]
                ["(for [d (range 8)] {:degree d :dur (if (even? d) 0.5 0.25)})" "any Clojure that gives event maps"]
                ["rand · rand-int · rand-nth · shuffle" "seeded by the box: the same for everyone"]]
     :example (lines "(box :b1 \"pattern 3\" 40 30)"
