@@ -1947,6 +1947,10 @@
           (do (.preventDefault e) (close-code-win!))
           (and (or (and mod? (= k "ArrowUp")) (= k "Escape")) (or (seq @view-path) (seq (live-trail))))
           (do (.preventDefault e) (gesture! "(back-line)"))
+          ;; ⌘/Ctrl+G: the boxes selected into a line of their own, a grove @, lab~ @ or patch @ by what they are
+          ;; (an order, so ⌘: the name is chosen for it, and its tab renames it)
+          (and mod? (= (str/lower-case k) "g") (seq (sel-ids)) (not (locked?)) (not @pres-mode))
+          (do (.preventDefault e) (gesture! "(encapsulate)"))
           ;; ⌘/Ctrl+A: every box on screen
           ;; (in presentation it selects nothing, and the browser does not select the page either)
           (and mod? (= (str/lower-case k) "a") (.-hidden ($ "manager")))

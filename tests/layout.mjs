@@ -245,6 +245,24 @@ export async function layout(page, check) {
   bd = await bounds();
   check("... nor on a phone", bd.page && bd.patch, bd.got);
   await page.setViewportSize(wide);
+  // a box that did not change keeps its element when the patch is drawn again (selecting a box redrew every tree
+  // and score of the patch)
+  const keepA = await cljs(page, '(box "tree" 60 400)'), keepB = await cljs(page, '(box "+ 1" 400 400)');
+  await settled(page);
+  await page.evaluate((id) => { window.__kept = document.querySelector(`#scene .box[data-box="${id}"]`); }, keepA.slice(1));
+  await cljs(page, `(do (swap! ui assoc :sel [:box ${keepB}]) (render-scene (current)) :ok)`);
+  await settled(page);
+  check("a box that did not change keeps its drawing when another is selected",
+        await page.evaluate((id) => window.__kept && window.__kept === document.querySelector(`#scene .box[data-box="${id}"]`), keepA.slice(1)));
+  await cljs(page, `(delete ${keepA} ${keepB})`);
+  // a section in a grove @ costs one box: the patch draws only the line on screen, not what a line box holds
+  const drawn = () => page.evaluate(() => [document.querySelectorAll("#scene > g.box").length, document.querySelectorAll("#scene .prelude-slot").length]);
+  const g0 = await drawn();
+  const grove = await cljs(page, '(let [g (box "grove @layout-sec" 60 400)] (enter-line g) (dotimes [i 6] (box "tree" 40 (+ 40 (* 160 i)))) (back-line) g)');
+  await settled(page);
+  const g1 = await drawn();
+  check("... and a grove @ draws one box, not the trees inside it", g1[0] === g0[0] + 1 && g1[1] === g0[1], `${g0} → ${g1}`);
+  await cljs(page, `(delete ${grove})`);
   for (let i = 0; i < 12; i++) await cljs(page, `(archive-line "a-rather-long-line-name-${i}")`);
   await cljs(page, `(delete ${wideBox})`);
   await settled(page);
