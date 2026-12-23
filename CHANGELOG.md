@@ -8,6 +8,12 @@
   and the tab of a line main uses as a lab~ has the same S: in solo it is heard with what feeds it and what it goes
   to, the other lab~ @ go silent (at half light), boxes outside a lab~ sound on. `(solo :b3)`, `(unsolo)`. Solo is for
   listening, not kept in the work, and changes no node and compiles nothing.
+- **Study 90: form — states, windows, instructions** (#284, #650). The boxes Study 1 named and never ran (state,
+  instruction, transition 30..60s) run as a form over the lines of a work: a window of flexible time on a transition
+  (an event before its min does not count, between min and max it does, at its max the form moves on), actions on
+  lines (pin, send, preset, a performance mute), curves into an inlet and instructions for the players. Every way out
+  can be taken by hand and any state launched; a window's edges are dragged while it runs. Study 83's plan engine
+  gains `:window`, `user/go`, `jump` and `open` (its own tests unchanged).
 - **Study 89: the V's 7th before the cadence, and two rules to switch on.** The V now takes its 7th (fa) before the
   cadence, so V6/5 over ti and V4/3 over re are read in Bach and offered by the engine (before, a V6/5 was read as V6 or
   vii). Held out (437 phrases), Bach's cadence is in the top 3 as often as before (33.2 %); the engine's cadence is one
