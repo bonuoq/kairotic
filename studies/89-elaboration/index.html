@@ -261,7 +261,7 @@ const chordsOf = (cand) => {
     const role = (d) => d === sev ? 1 : [3, 4].includes(T.interval(root, d)) ? 2 : [6, 7, 8].includes(T.interval(root, d)) ? 3 : 4;
     const rank = ds.sort((a, b) => (plainDs.includes(a) - plainDs.includes(b)) || (role(a) - role(b))).map(pc);
     const sus = ch.name === "V" && ch.figure === "sus43" ? [[pc("do"), pc("ti")]]
-              : ch.name === "V" && ch.figure === "sixfour" ? [[pc("do"), pc("ti")], [pc("mi"), pc("re")]] : null;
+              : ch.name === "V" && ch.figure === "sixfour" ? [[pc("do"), pc("ti")], [pc(m === "minor" ? "me" : "mi"), pc("re")]] : null;  // the 6 is me in minor
     return { name: ch.name, rank, sus, long: C.v_at(cand.bass) === 0 };
   });
 };
