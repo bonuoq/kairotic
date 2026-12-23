@@ -788,6 +788,25 @@
 
 ;; ───────────────────────── the line on screen ─────────────────────────
 
+(defonce line-scroll (atom {}))   ; line → [left top] of the patch when its tab was left (only in this tab)
+
+(defn keep-line-scroll! "Remembers where the patch of line lid is scrolled to." [lid]
+  (when-let [w ($ "canvas-wrap")] (swap! line-scroll assoc lid [(.-scrollLeft w) (.-scrollTop w)])))
+
+(defn restore-line-scroll!
+  "The patch of line lid where it was left; the first time, scrolled to its boxes (a line entered from far down
+   another one looked empty: it kept that one's scroll)."
+  [lid]
+  (when-let [w ($ "canvas-wrap")]
+    (let [[l t] (or (get @line-scroll lid)
+                    (let [bs (:boxes (current))]
+                      (if (seq bs)
+                        (let [ps (map (fn [[id b]] (box-pos id b)) bs)]
+                          [(max 0 (- (apply min (map first ps)) 20)) (max 0 (- (apply min (map second ps)) 20))])
+                        [0 0])))]
+      (set! (.-scrollLeft w) l)
+      (set! (.-scrollTop w) t))))
+
 (defn switch-line!
   "Puts line lid on screen: its segments become the history, at the point its tab was left (or its newest).
    The engine goes on playing the line where ▶ was pressed (decision 6): the boxes of the one on screen are
@@ -800,6 +819,7 @@
     (or @perf @scratch) false
     :else
     (let [from (active-line) on? (eng/running?)]
+      (keep-line-scroll! from)
       (swap! line-state (fn [st] (-> st (assoc-in [:pos from] (:pos @world)) (assoc :active lid))))
       (reset! world {:pos nil :auto true :prev-pos nil :jumped-at 0})
       (swap! hist (fn [h] (-> h
@@ -819,6 +839,7 @@
       (transport-info!)
       (render-all!)
       (render-lines!)
+      (restore-line-scroll! lid)
       ;; the official classes its boxes use and no definition of its own brings (one asked for while
       ;; another line was on screen waits for this one)
       (ensure-classes!)
