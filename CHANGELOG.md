@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A topic for the core: every change is in the history** (#545). One tone whose frequency is dragged in the text,
+  each value let go one event; then a snapshot to come back to, and a branch. In English and Spanish.
 - **`grove @` and `lab~ @` have their help** (#545). Each opens with a patch that works (a phrase and its fifth; a
   tone through a Faust low-pass) and a second step that puts it into a line of its own with `(encapsulate …)`;
   the lab~'s step shows its M. Both name their ports, how to go in, ⌘/Ctrl+G, and M and S.
