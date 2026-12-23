@@ -163,6 +163,9 @@
   that under mi–re a half cadence's bass comes onto do from la, ti or do as Bach's does. Tables recounted. A half
   cadence's V may hold a 4–3 (do falling to ti in an inner voice), in the engine, the catalogue and the figures' voice:
   Bach writes it in 15 of his 721 half cadences.
+- **The public map is up to date to 23 December (#650).** `docs/map.md` and `docs/map.es.md` now show the domains of
+  `@` (`patch`, `lab~`, `grove`), encapsulating, kinds of change, form (Study 90), the continuum as the score's editor,
+  the futuribles in the app, the engine of Study 89 and Kairotic inside Claude.
 - **Study 87: the echo of lab~ @dub opens as a patch, and the patch says what it cannot draw.** Its delay was
   `de.fdelay(44100, time * ma.SR)`, an argument the boxes cannot read yet, so entering it showed only the code; it is
   now `de.delay(44100, time)` with the time in samples. When code is beyond the boxes, the patch itself says so
