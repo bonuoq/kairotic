@@ -24,6 +24,20 @@ export const VERBS = ["pin", "send", "preset", "mute", "unmute"];
 const isLine = (x) => typeof x === "string" && /^@[A-Za-z0-9_-]+$/.test(x);
 const depth = (k) => k.split("/").length;
 
+// ── relative values (#284, Stockhausen's +, −, = as an idea): an action's value may say how it changes what the line
+// had, not what it is: [:+ x], [:- x], [:* x], or [:=] (the same again). [:send "@drone" 1 [:+ 0.1]] opens the
+// drone's filter a tenth more than it was; [:pin "@motif" [:+ 1]] moves it one point on in its history. With nothing
+// before, a send starts from 0 and a pin from 0.
+export const SIGNS = ["+", "-", "*", "="];
+const isRel = (v) => Array.isArray(v) && SIGNS.includes(v[0]) && (v[0] === "=" ? v.length === 1 : v.length === 2 && typeof v[1] === "number");
+const relWords = (v) => v[0] === "=" ? "=" : `${v[0] === "-" ? "−" : v[0] === "*" ? "×" : "+"} ${v[1]}`;
+/** A relative value against what was: → the new value. */
+export function resolve(v, was) {
+  if (!isRel(v)) return v;
+  const b = typeof was === "number" ? was : 0;
+  return v[0] === "=" ? b : v[0] === "+" ? b + v[1] : v[0] === "-" ? b - v[1] : b * v[1];
+}
+
 /** What is wrong with a form, as sentences: the plan's problems, then its actions'. */
 export function problems(form) {
   const out = planProblems(form);
@@ -37,7 +51,10 @@ export function problems(form) {
         const at = `state :${name}, :${k} ${i}`;
         if (!Array.isArray(a) || !VERBS.includes(a[0])) return out.push(`${at}: an action is [:verb "@line" …], its verb one of ${VERBS.map((v) => ":" + v).join(" ")}`);
         if (!isLine(a[1])) return out.push(`${at}: [:${a[0]} …] names a line, "@name"`);
-        if (a[0] === "pin" && !(Number.isInteger(a[2]) && a[2] >= 0)) out.push(`${at}: [:pin "@line" n], n a point of its history (0 and up)`);
+        if (a[0] === "pin" && !(Number.isInteger(a[2]) && a[2] >= 0) && !(isRel(a[2]) && (a[2][0] === "=" || Number.isInteger(a[2][1]))))
+          out.push(`${at}: [:pin "@line" n], n a point of its history (0 and up), or a change of it: [:+ 1], [:- 2], [:=]`);
+        if (a[0] === "send" && Array.isArray(a[3]) && SIGNS.includes(a[3][0]) && !isRel(a[3]))
+          out.push(`${at}: a change is [:+ x], [:- x], [:* x] or [:=], x a number`);
         if (a[0] === "preset" && a[2] === undefined) out.push(`${at}: [:preset "@line" n], the number or label of a preset`);
         if (a[0] === "send" && !(Number.isInteger(a[2]) && a[2] >= 0 && a.length >= 4)) out.push(`${at}: [:send "@line" inlet value], the inlet from 0`);
       });
@@ -74,6 +91,7 @@ export function exitWords(o) {
  *  t, why}], entered [paths], left [paths]}. lines() is what the lines are held to; shows() the instructions to be
  *  seen; flows(t) the curves running, each with the inlet it drives; open(t) the ways out, as the view draws them;
  *  log the record of the run, each row with its why. start() → the actions of the states it starts in. */
+const r3 = (x) => typeof x === "number" ? Math.round(x * 1000) / 1000 : x;
 export function performance(form, { t = 0 } = {}) {
   const M = machine(form, { t });
   const lines = {}, log = [];
@@ -82,11 +100,19 @@ export function performance(form, { t = 0 } = {}) {
   const line = (l) => (lines[l] ||= { pin: null, preset: null, mute: false, sent: {} });
   function apply(a) {
     const L = line(a.line);
-    if (a.verb === "pin") L.pin = a.args[0];
+    // (a relative value is resolved against what the line had, and the change kept in the log with its why)
+    const rel = (v, was, what) => {
+      if (!isRel(v)) return v;
+      const now = a.verb === "pin" ? Math.max(0, Math.round(resolve(v, was))) : Math.round(resolve(v, was) * 1e9) / 1e9;
+      log.push({ t: a.t, kind: "change", event: `${a.line} ${what}`, from: was === null || was === undefined ? "—" : String(r3(was)), to: String(r3(now)),
+                 taken: null, why: `${relWords(v)} ${a.why}` });
+      return now;
+    };
+    if (a.verb === "pin") L.pin = rel(a.args[0], L.pin, "version");
     else if (a.verb === "preset") L.preset = a.args[0];
     else if (a.verb === "mute") L.mute = true;
     else if (a.verb === "unmute") L.mute = false;
-    else if (a.verb === "send") L.sent[a.args[0]] = a.args[1];
+    else if (a.verb === "send") L.sent[a.args[0]] = rel(a.args[1], L.sent[a.args[0]], `inlet ${a.args[0]}`);
   }
   /** After the plan moved: the states left (inner first) do their :exit, those entered (outer first) their :enter. */
   function settle(r, now, why) {
@@ -98,12 +124,12 @@ export function performance(form, { t = 0 } = {}) {
     const does = (k, which, reason) => for_(stateOf(form, k)?.[which], (a) => actions.push({ verb: a[0], line: a[1], args: a.slice(2), state: k, t: now, why: reason }));
     for (const k of left) does(k, "exit", `leaving :${k}`);
     for (const k of entered) does(k, "enter", `in :${k}` + (why ? ` (${why})` : ""));
-    for (const a of actions) apply(a);
     for (const s of r.steps || [])
       log.push({ t: now, kind: s.taken === "jump" ? "jump" : s.event && s.event.event === "user/go" ? "go" : s.event && s.event.event === "time/window" ? "max" : "event",
                  event: s.event ? s.event.event : null, from: s.from ? s.from.join("/") : null, to: s.to ? s.to.join("/") : null,
                  taken: s.taken, why: s.why || (s.event && s.event.event === "time/window" ? `nothing came: its window's max, ${s.event.seconds} s` : "") });
     for (const e of r.early || []) log.push({ t: now, kind: "early", event: e.event, from: e.state, to: null, taken: e.tr, why: `too early: it counts from ${e.opens} s` });
+    for (const a of actions) apply(a);
     return { ...r, actions: [...(r.actions || []), ...actions], entered, left };
   }
   return {
