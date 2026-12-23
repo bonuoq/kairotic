@@ -270,7 +270,7 @@ const habitOf = (cand, soprano) => {
 };
 // the edition's titles carry HTML entities (&uuml;): read as text
 const untitle = (s) => { const t = document.createElement("textarea"); t.innerHTML = s || ""; return t.value; };
-const rules = [...C.hard_rules, ...C.soft_rules(tables)].map((r) => ({ id: r.id, kind: r.kind, doc: r.doc, optional: !!r.optional, replaces: r.replaces || null }));
+const rules = [...C.all_hard_rules, ...C.soft_rules(tables)].map((r) => ({ id: r.id, kind: r.kind, doc: r.doc, optional: !!r.optional, replaces: r.replaces || null }));
 
 let kept = null;
 window.engine = {
