@@ -61,9 +61,10 @@
            (str " · " (.toLocaleTimeString (js/Date. t) js/undefined #js {:hour "2-digit" :minute "2-digit"})))
          (when v
            (str " · " (case v
-                        :gesture "gesture" :repl "REPL" :claude "Claude tab" :merge "merge" :take "take from Perform"
+                        :gesture "gesture" :repl "REPL" :code "code" :claude "Claude tab" :merge "merge" :take "take from Perform"
                         :with "tried first (with)" :excise "points forgotten here (excise!)" :agent (str "agent" (when (keyword? (:box m)) (str " " (name (:box m)))))
                         (name v))))
+         (when-let [p (:proposed-by m)] (str " · proposed by " (name p)))
          (when (seq (:why m)) (str " «" (ai/cut (:why m) 60) "»")))))
 
 (defn render-tree! []
@@ -272,7 +273,10 @@
       (same? (:data written)) (when (get-in @ghost [:boxes id]) (discard! id))
       (same? (get-in @ghost [:boxes id :data])) nil
       :else (preview! {:data {id (assoc (:data written) :tree t :source (mt/pp t))}
-                       :why (or (:why (meta x)) (str "a tree that came on the inlet of " (name id)))}))))
+                       :why (or (:why (meta x)) (str "a tree that came on the inlet of " (name id)))
+                       ;; the box it came from, when only one is wired there: with more, it is not known which
+                       :by (let [from (distinct (keep (fn [[a _ b _]] (when (= b id) a)) (:lines (current))))]
+                             (when (= 1 (count from)) (first from)))}))))
 
 (defn emit-trees!
   "Every tree box sends its tree when it changed. When the patch changed (a new line, a box new or with a

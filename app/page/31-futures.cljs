@@ -74,7 +74,7 @@
                        tails))]
     (reset! ghost-focus nil)
     (reset! futures-at (when (seq new) [id at]))
-    (if (seq new) (preview! {:new new :why "a futurible"}) (render-scene (current)))
+    (if (seq new) (preview! {:new new :why "a futurible" :by :futures}) (render-scene (current)))
     ids))
 
 (defn offer-futures!
