@@ -82,6 +82,22 @@ try {
   is("the playground: drone, its way out open from 4 s", $$("#states .launch.on").map((b) => b.dataset.path).join() === "drone" && !$("#view .exit").classList.contains("closed"));
   P.attack();
   is("an attack: to motif", $$("#states .launch.on").map((b) => b.dataset.path).join() === "motif");
+  // Until somebody is silent: no clock, only what is heard
+  fs.value = "2"; fs.dispatchEvent(new w.Event("change"));
+  P.manual(); P.restart();
+  const steps = (a, b) => { for (let t = a; t <= b + 1e-9; t += 0.1) P.at(Math.round(t * 10) / 10); };
+  const mic = () => $("#lines tr[data-line='@mic']").textContent;
+  steps(0, 8);
+  is(`until-silence: eight seconds of quiet and nobody has played, still :one (${mic()})`, $$("#states .launch.on").map((b) => b.dataset.path).join() === "one" &&
+     mic().includes("nothing heard"));
+  P.attack(); steps(8.1, 10);
+  is(`a tap at 8 s: quiet counted from its end (${mic()})`, /quiet for 1\.[0-9] s/.test(mic()));
+  steps(10.1, 12.6);
+  const q = log()[0];
+  is(`four seconds after the tap ends, :two, with why (${q.join(" | ")})`, q[2] === "onset/silence" && q[4] === "two" && /four seconds/.test(q[5]) &&
+     text("shows").includes("short sounds"));
+  steps(12.7, 20);
+  is("in :two the quiet that goes on counts for nothing until somebody plays", $$("#states .launch.on").map((b) => b.dataset.path).join() === "two");
 } catch (e) { errors.push(String(e && e.stack || e)); }
 for (const e of errors) results.push([`no error: ${e}`, false]);
 const bad = results.filter((r) => !r[1]);

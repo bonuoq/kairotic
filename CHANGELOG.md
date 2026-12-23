@@ -5,6 +5,10 @@
 - **Each line keeps its own scroll** (#650): entering a line kept the scroll of the one you came from, so a line
   entered from far down main could look empty. Now each line is where you left it, and the first time it opens on
   its boxes.
+- **Study 90: a form waits for a silence** (#284). Once somebody has played in a state, each whole second of quiet
+  on the microphone (or after a tap of the attack button) is an event, `onset/silence` with its `:seconds`, so a
+  transition can wait for four seconds of quiet. A first micro-work of our own, *until-silence*: three states and no
+  clock.
 - **The page never grows with the work** (#650): a long history (its timeline) made the whole page wider than the
   screen, and the patch with it, so wide boxes looked like they deformed the interface. The page now keeps the
   screen's width, and the patch, the line tabs and the history each scroll on their own (in 2D for the patch), also
