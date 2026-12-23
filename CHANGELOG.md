@@ -2,10 +2,12 @@
 
 ## Unreleased
 
-- **A patch of trees and scores is quicker to touch** (#650): selecting or clicking redrew every box. Now a box whose
-  drawing did not change keeps its element (with its score and prelude), the summary of a tree in a header is read
-  once per tree, and a continuum's clef and key signature are measured once. In a work with 40 boxes (tree, score,
-  continuum), the median time a click keeps the page busy went from 775 ms to 433 ms.
+- **A patch of trees and scores is quicker to touch** (#650): selecting or clicking redrew and laid out every box.
+  Now a box whose drawing did not change keeps its element in its place (with its score and prelude), the summary of a
+  tree in a header is read once per tree, and a continuum's clef and key signature are measured once. In a work of 40
+  boxes (trees, scores, continua), selecting a box keeps the page busy about 195 ms instead of about 1050 ms, and a
+  click on the paper about 110 ms instead of 500 ms. A section in a `grove @` costs one box: the patch draws only the
+  line on screen.
 - **The page never grows with the work** (#650): a long history (its timeline) made the whole page wider than the
   screen, and the patch with it, so wide boxes looked like they deformed the interface. The page now keeps the
   screen's width, and the patch, the line tabs and the history each scroll on their own (in 2D for the patch), also

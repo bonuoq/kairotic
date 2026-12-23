@@ -1129,19 +1129,34 @@
 
 (defn write-scene!
   "Writes the scene: the wires, then each box from the bottom of the stack up, then the wire being drawn. A box whose
-   markup did not change keeps its element, with what was put in it (its score, its prelude, what plays in it):
-   rebuilding every box on each selection or click made a patch of trees and scores slow to touch."
+   markup did not change keeps its element where it is, with what was put in it (its score, its prelude, what plays
+   in it): rebuilding every box on each selection or click made a patch of trees and scores slow to touch, and so did
+   taking them all out and back (the page laid out every score again)."
   [under bxs over]
   (let [scene ($ "scene") old @box-nodes
-        tmp (js/document.createElementNS "http://www.w3.org/2000/svg" "g")]
-    (set! (.-innerHTML scene) under)
-    (reset! box-nodes
-            (into {} (for [[id s] bxs]
-                       (let [[s0 n0] (get old id)
-                             n (if (and n0 (= s s0)) n0 (do (set! (.-innerHTML tmp) s) (.-firstElementChild tmp)))]
-                         (when n (.appendChild scene n))
-                         [id [s n]]))))
-    (when over (.insertAdjacentHTML scene "beforeend" over))))
+        tmp (js/document.createElementNS "http://www.w3.org/2000/svg" "g")
+        layer (fn [cls]
+                (or (.querySelector scene (str ":scope > g." cls))
+                    (let [g (js/document.createElementNS "http://www.w3.org/2000/svg" "g")]
+                      (.setAttribute g "class" cls) g)))
+        wires (layer "scene-under") top (layer "scene-over")
+        nodes (vec (for [[id s] bxs]
+                     (let [[s0 n0] (get old id)]
+                       [id s (if (and n0 (= s s0)) n0 (do (set! (.-innerHTML tmp) s) (.-firstElementChild tmp)))])))
+        keep (set (keep #(nth % 2) nodes))]
+    (set! (.-innerHTML wires) under)
+    (set! (.-innerHTML top) (or over ""))
+    ;; what is not drawn any more leaves; then each element in its place, moving only what is out of order
+    (doseq [c (vec (array-seq (.-children scene)))]
+      (when-not (or (identical? c wires) (identical? c top) (contains? keep c)) (.remove c)))
+    (when-not (identical? (.-firstElementChild scene) wires) (.prepend scene wires))
+    (loop [prev wires [[_ _ n] & more] nodes]
+      (if n
+        (do (when-not (identical? (.-nextElementSibling prev) n) (.insertBefore scene n (.-nextElementSibling prev)))
+            (recur n more))
+        (when more (recur prev more))))
+    (when-not (identical? (.-lastElementChild scene) top) (.appendChild scene top))
+    (reset! box-nodes (into {} (for [[id s n] nodes :when n] [id [s n]])))))
 
 (defn render-scene* [p]
   (let [p (scene-of p)

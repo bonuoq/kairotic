@@ -255,6 +255,13 @@ export async function layout(page, check) {
   check("a box that did not change keeps its drawing when another is selected",
         await page.evaluate((id) => window.__kept && window.__kept === document.querySelector(`#scene .box[data-box="${id}"]`), keepA.slice(1)));
   await cljs(page, `(delete ${keepA} ${keepB})`);
+  // a section in a grove @ costs one box: the patch draws only the line on screen, not what a line box holds
+  const grove = await cljs(page, '(let [g (box "grove @layout-sec" 60 400)] (enter-line g) (dotimes [i 6] (box "tree" 40 (+ 40 (* 160 i)))) (back-line) g)');
+  await settled(page);
+  check("... and a grove @ draws one box, not the trees inside it",
+        await page.evaluate((id) => document.querySelectorAll(`#scene > g.box[data-box="${id}"]`).length === 1
+                                     && !document.querySelector("#scene .prelude-slot"), grove.slice(1)));
+  await cljs(page, `(delete ${grove})`);
   for (let i = 0; i < 12; i++) await cljs(page, `(archive-line "a-rather-long-line-name-${i}")`);
   await cljs(page, `(delete ${wideBox})`);
   await settled(page);
