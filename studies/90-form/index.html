@@ -46,6 +46,7 @@ select, button, input { font: inherit; }
 #view .tick { stroke: var(--rule); }
 #view .tick-t { fill: var(--ink-soft); font-size: 10px; }
 #shows { font-size: 22px; min-height: 2em; }
+#shows .carried { font: 13px var(--f-code); margin-top: 6px; }
 #shows .who { color: var(--ink-soft); font: 13px var(--f-code); margin-right: 8px; }
 table { border-collapse: collapse; font: 12px var(--f-code); width: 100%; }
 td, th { padding: 2px 6px; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
@@ -72,7 +73,9 @@ textarea { width: 100%; height: 46vh; background: var(--box); color: var(--ink);
   at once: the musician decides. A state can also wait for what is heard: an attack on the microphone, or a silence
   (once somebody has played in it, each whole second of quiet is an event — <i>until-silence</i> lasts only as long as
   the players do). And an action can say how a line changes rather than what it is: <code>[:+ 0.15]</code>,
-  <code>[:- 3]</code>, <code>[:=]</code> — <i>more-less-same</i> is a score of such changes. The form is the work; running it writes nothing.</p>
+  <code>[:- 3]</code>, <code>[:=]</code> — <i>more-less-same</i> is a score of such changes. In <i>islands</i> the order
+  is the player's: every way out is open at once, by hand, and leaving an island sets how the next begins
+  (<code>[:set :dynamic "ff"]</code>, read by its instruction as <code>{dynamic}</code>). The form is the work; running it writes nothing.</p>
 </header>
 <main>
   <section>
@@ -246,8 +249,14 @@ window.addEventListener("DOMContentLoaded", function () {
         opens (array-seq (.open (perf) t))
         horizon (max 70 (+ t 20) (reduce max 0 (keep #(.-closes %) opens)))
         px (/ (- W X0 20) horizon) x (fn [s] (+ X0 (* s px)))
-        ly (fn [lane] (+ 30 (* LANE (.indexOf lanes lane))))
-        h (+ 40 (* LANE (max 1 (count lanes))))
+        ;; the ways out, each with its lane and its place among that lane's (an open form has many at once: a map)
+        exit-lane (fn [o] (some #(when (or (= (:state %) (.-state o)) (str/starts-with? (:state %) (str (.-state o) "/"))) (:lane %)) (filter #(nil? (:end %)) segs)))
+        exits (->> opens (map (fn [o] [o (exit-lane o)])) (filter second) (group-by second) vals
+                   (mapcat (fn [xs] (map-indexed (fn [i [o l]] {:o o :lane l :i i :n (count xs)}) xs))))
+        nmax (reduce max 1 (map :n exits))
+        LH (max LANE (+ 24 (* 26 nmax)))
+        ly (fn [lane] (+ 30 (* LH (.indexOf lanes lane))))
+        h (+ 40 (* LH (max 1 (count lanes))))
         step (cond (> horizon 300) 60 (> horizon 120) 20 :else 10)]
     (str "<svg width='" W "' height='" h "' viewBox='0 0 " W " " h "'>"
          (str/join (for [s (range 0 (inc horizon) step)]
@@ -256,7 +265,7 @@ window.addEventListener("DOMContentLoaded", function () {
          ;; what each lane went through, and what it is in now: its fixed part, then its window's flexible part
          (str/join
            (for [{:keys [lane state start end]} segs
-                 :let [y (+ (ly lane) 8) hh (- LANE 16) name (last (str/split state #"/"))
+                 :let [y (+ (ly lane) 8) hh (- LH 16) name (last (str/split state #"/"))
                        mine (filter #(or (= (.-state %) state) (str/starts-with? state (str (.-state %) "/"))) opens)
                        win (first (sort-by #(.-opens %) (filter #(.-window %) mine)))]]
              (if end
@@ -279,16 +288,19 @@ window.addEventListener("DOMContentLoaded", function () {
                       "</g>")))))
          ;; the ways out: where they open (or now, if they are open), what they wait for, and a button to take them
          (str/join
-           (for [o opens :let [lane (some #(when (or (= (:state %) (.-state o)) (str/starts-with? (:state %) (str (.-state o) "/"))) (:lane %)) (filter #(nil? (:end %)) segs))]
-                 :when lane
-                 :let [xo (x (if (.-open o) t (.-opens o))) y (+ (ly lane) (/ LANE 2))
-                       label (str "▶ → :" (last (str/split (str (.-to o)) #"/")))]]
+           (for [{:keys [o lane i n]} exits
+                 :let [xo (x (if (.-open o) t (.-opens o))) y (if (> n 1) (+ (ly lane) 22 (* 26 i)) (+ (ly lane) (/ LH 2)))
+                       label (str "▶ → :" (last (str/split (str (.-to o)) #"/")))
+                       lw (+ 12 (* 7.2 (count label)))]]
              (str "<g class='exit" (when-not (.-open o) " closed") "' data-state='" (esc (.-state o)) "' data-tr='" (esc (.-tr o)) "'>"
                   "<title>" (esc (.-words o)) (when (seq (.-why o)) (str " — " (esc (.-why o)))) "</title>"
                   "<polygon class='mark' points='" xo "," (- y 7) " " (+ xo 7) "," y " " xo "," (+ y 7) " " (- xo 7) "," y "'/>"
-                  "<rect x='" (+ xo 10) "' y='" (- y 9) "' rx='3' width='" (+ 12 (* 7.2 (count label))) "' height='18'/>"
+                  "<rect x='" (+ xo 10) "' y='" (- y 9) "' rx='3' width='" lw "' height='18'/>"
                   "<text x='" (+ xo 16) "' y='" (+ y 4) "'>" (esc label) "</text>"
-                  "<text x='" (+ xo 10) "' y='" (+ y 22) "'>" (esc (.-words o)) "</text></g>")))
+                  ;; (what it waits for: under it, or beside it when they are stacked)
+                  (if (> n 1)
+                    (str "<text x='" (+ xo 18 lw) "' y='" (+ y 4) "'>" (esc (.-words o)) "</text></g>")
+                    (str "<text x='" (+ xo 10) "' y='" (+ y 22) "'>" (esc (.-words o)) "</text></g>")))))
          "<line class='playhead' x1='" (x t) "' x2='" (x t) "' y1='18' y2='" (- h 6) "'/>"
          "</svg>")))
 
@@ -298,7 +310,9 @@ window.addEventListener("DOMContentLoaded", function () {
   (set! (.-textContent ($ "clock")) (str (.toFixed (now) 1) " s"))
   (set! (.-innerHTML ($ "view")) (view-svg))
   (let [sh (.shows (perf)) ks (array-seq (js/Object.keys sh))]
-    (set! (.-innerHTML ($ "shows")) (str/join (for [k ks] (str "<div><span class='who'>" (esc k) "</span>" (esc (aget sh k)) "</div>")))))
+    (set! (.-innerHTML ($ "shows")) (str (str/join (for [k ks] (str "<div><span class='who'>" (esc k) "</span>" (esc (aget sh k)) "</div>")))
+                                         (let [vs (.vars (perf)) vk (array-seq (js/Object.keys vs))]
+                                           (when (seq vk) (str "<div class='carried key'>carried: " (esc (str/join ", " (for [k vk] (str ":" k " " (aget vs k))))) "</div>"))))))
   (let [ls (.lines (perf)) fl (array-seq (.flows (perf) (now)))]
     (set! (.-innerHTML ($ "lines"))
           (str "<tr><th>line</th><th>version</th><th>muted</th><th>curves and messages</th></tr>"
