@@ -8,6 +8,10 @@
   cadence habitual in 74.6 % (63.8 %), never in Bach 24.7 % (35.0 %), Bach's own in the top 3 34.8 % (36.2 %). In
   phrase 3 of *An Wasserflüssen Babylon* it puts I – V – I first. The bass of a cadence drawn on the page turns after a
   leap of a 4th or 5th instead of leaping twice the same way (re down a 5th to sol, then up a 4th to do).
+- **Study 90: a form waits for a silence** (#284). Once somebody has played in a state, each whole second of quiet
+  on the microphone (or after a tap of the attack button) is an event, `onset/silence` with its `:seconds`, so a
+  transition can wait for four seconds of quiet. A first micro-work of our own, *until-silence*: three states and no
+  clock.
 - **The page never grows with the work** (#650): a long history (its timeline) made the whole page wider than the
   screen, and the patch with it, so wide boxes looked like they deformed the interface. The page now keeps the
   screen's width, and the patch, the line tabs and the history each scroll on their own (in 2D for the patch), also
