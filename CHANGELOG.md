@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Study 89: a minor half cadence's chord over do is i, not I.** The plainest chord over a bass, which names a half
+  cadence's penultimate, now puts the mode's own chords first (i and iv before the major I and IV in minor) and, given
+  the soprano's note, one that holds it.
 - **Study 89: `approach-pair`, the bass's two notes before the cadence's last counted together**, under the soprano's
   three notes there; off by default, in place of `approach` when on. `approach` weighs the note before the penultimate
   once the penultimate is chosen, and nothing weighs the penultimate itself. Held out (437 phrases): the engine's
