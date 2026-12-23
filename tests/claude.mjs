@@ -35,6 +35,24 @@ async function groves(page, check) {
     check("... changed, it is a new point of the same line", (await at(`[${points} (count (known-lines))]`)) === "[2 2]" && /canon 2 7/.test(await at(inside)), await at(inside));
     await at('(do (rename-line "canon" "round") nil)');
     check("... and its line renamed, it is still a grove @", (await at("(:text (get-in (work-patch) [:boxes :b1]))")) === '"grove @round"', await at("(:text (get-in (work-patch) [:boxes :b1]))"));
+    // its official packages (synth~'s source, tens of thousands of characters) are not read, and stay in the work
+    await p.waitForFunction(() => scittle.core.eval_string("(in-ns 'user) (boolean (some official-package (vals (:boxes (work-patch)))))"), null, { timeout: 30000 }).catch(() => {});
+    const packs = '(vec (for [[id b] (:boxes (work-patch)) :when (official-package b)] [id (count (get-in b [:data :source]))]))';
+    const had = await at(packs), read = Number(await at("(count (code-with-insides (work-patch)))"));
+    check("Claude does not read the source of the official packages", had !== "[]" && read < 3000, `${had} · ${read} characters`);
+    await at("(do (apply-patch-code! (code-with-insides (work-patch))) nil)");
+    check("... and they are still in the work when its patch comes back", (await at(packs)) === had, `${had} → ${await at(packs)}`);
+    await at(`(do (apply-patch-code! (str (code-with-insides (work-patch)) "\\n(box " (first (some (fn [[id b]] (when (official-package b) [id])) (:boxes (work-patch)))) " \\"print\\" 700 40)")) nil)`);
+    check("... even when a new box took their id", (await at("(count (filter official-package (vals (:boxes (work-patch)))))")) === "1" && (await at('(count (filter #(= "print" (:text %)) (vals (:boxes (work-patch)))))')) === "1", await at("(mapv (juxt key (comp :text val)) (:boxes (work-patch)))"));
+    // everything the code of a work says can be read back: names, recipes, pins, mutes
+    await at('(do (apply-patch-code! "(box :b1 \\"lab~ @pad\\" 40 40) (inside :b1 (box :b1 \\"osc~ 220\\" 0 0) (box :b2 \\"outlet~\\" 0 60) (connect :b1 0 :b2 0)) (box :b2 \\"dac~\\" 40 90) (connect :b1 0 :b2 0) (name-box :b1 :pad) (mute :b1)") nil)');
+    const kept = "(select-keys (get-in (work-patch) [:boxes :b1]) [:text :name :mute])";
+    check("a box's name and its mute come in with a patch", /:name :pad/.test(await at(kept)) && /:mute true/.test(await at(kept)) && /lab~ @pad/.test(await at(kept)), await at(kept));
+    await at("(do (apply-patch-code! (code-with-insides (work-patch))) nil)");
+    check("... and come back from Claude", /:name :pad/.test(await at(kept)) && /:mute true/.test(await at(kept)), await at(kept));
+    await at("(do (pin-ref :b1) nil)");
+    const pinned = await at("(let [b (:pin (get-in (work-patch) [:boxes :b1]))] (apply-patch-code! (code-with-insides (work-patch))) (and (some? b) (= b (:pin (get-in (work-patch) [:boxes :b1])))))");
+    check("... and so does a pin", pinned === "true", pinned);
     const errs = async (c) => p.evaluate((c) => scittle.core.eval_string(`(in-ns 'user) (.then (check-patch-code ${JSON.stringify(c)}) (fn [r] (str/join "; " (:errors r))))`), c);
     const mixed = await errs('(box :b1 "grove @g" 0 0) (inside :b1 (box :b1 "lab~ @s" 0 0) (inside :b1 (box :b1 "osc~" 0 0)))');
     check("a lab~ @ inside a grove @ is refused, with its why", /cannot go inside grove @g/.test(mixed), mixed);

@@ -6,6 +6,11 @@
   it; its tests unchanged), and the view stacks every way out of a state like a map. `[:set :name value]` keeps a value
   of the performance that later instructions read as `{name}`: leaving an island sets how the next begins. A third
   micro-work of our own, *islands*: four islands in the order the player chooses.
+- **Study 89: a minor half cadence's chord over do is i, not I.** The plainest chord over a bass, which names a half
+  cadence's penultimate, now puts the mode's own chords first (i and iv before the major I and IV in minor) and, given
+  the soprano's note, one that holds it.
+- **Study 89: each option names its three chords.** The list of alternatives and the phrase chips show the key, the
+  cadence's three chords figured (ii6/5 – V – I) and the bass, instead of an id that named only the first chord.
 - **Encapsulate: the selection into a line of its own** (#650): `(encapsulate "melody")` or **⌘/Ctrl+G** puts the boxes
   selected into a new line, used where they were by one box: a `grove @` when they are music (trees and what
   transforms or shows them), a `lab~ @` when they are sound, a `patch @` for the rest or a mix (lines nest within one
@@ -336,6 +341,13 @@
   what comes out, a note selected in one is marked in the others (a click in what comes out selects the note of the
   source it was made of), and ✓ bakes what comes out into a tree of its own. When the voices keep their measures
   but not their time (a source augmented under `mt par`), what comes out says so with ⚠, bar by bar, and is not mended.
+- **Three example works compose inside a `grove @`** (#117, #382): the canon, the phrase and its answer, and from played to
+  written end by putting the trees and what transforms them in a grove, with what plays and shows the result outside.
+- **Asking Claude to change a patch costs much less** (#382). It read, and had to write back, the whole source of the official
+  packages in the work: in the example works, 58,000 to 167,000 characters a request; now about 34,000, nearly all of
+  them its instructions. The packages stay in the work as they were.
+- **Links and Claude read back all a patch says** (fix). A patch with a named box (`name-box`), a kept buffer's recipe, a
+  pinned line or a muted `lab~ @` was refused («a link can only make a patch»).
 - **Claude composes inside `grove @`** (#117, #382). A patch as code can now say what a box with @ holds,
   `(box :b1 "grove @canon" 40 40)` `(inside :b1 …)`: checked at every level, and put in the box's line when it comes in
   (a patch made by Claude or by an agent, or a link written so). What Claude reads asks it to put the trees and what

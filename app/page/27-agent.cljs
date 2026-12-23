@@ -26,7 +26,7 @@
 ;; patch the agent is in, and reads its boxes and applies the work's classes to them while it writes (28-craft.cljs).
 
 (in-ns 'user)
-(declare made-patch patch-levels lines-made! code-with-insides)
+(declare made-patch patch-levels lines-made! carry-packages code-with-insides)
 
 ;; ───────────────────────── the box ─────────────────────────
 
@@ -289,7 +289,7 @@
                              from (cond (not new?) base
                                         (> (count made) 1) [(write-line-node! lid []) 0]
                                         :else nil)
-                             points (mapv (fn [{:keys [p refs]}] (append-line-node! lid [[:load (lines-made! p refs)]] from)) made)
+                             points (mapv (fn [{:keys [p refs]}] (append-line-node! lid [[:load (carry-packages (lines-made! p refs) (agent-content b))]] from)) made)
                              docs (mapv #(select-keys (:doc %) [:about :inlets :outlets]) made)
                              chosen (first points)
                              data (merge {:line lid :request request :built chosen :by (my-author) :t (js/Date.now)}

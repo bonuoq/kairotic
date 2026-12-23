@@ -14,10 +14,10 @@ return n;
 };
 var pitches_at = function (p, x) {
 return squint_core.mapv((function (v) {
-const G__13_1 = sounding(squint_core.get(squint_core.get(p, "lines"), v), x);
-if ((G__13_1 == null)) {
+const G__20_1 = sounding(squint_core.get(squint_core.get(p, "lines"), v), x);
+if ((G__20_1 == null)) {
 return null} else {
-return squint_core.nth(G__13_1, 1)};
+return squint_core.nth(G__20_1, 1)};
 
 }), voices);
 
