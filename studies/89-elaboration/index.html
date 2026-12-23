@@ -414,13 +414,19 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
 (defn register
   "Where a cadence's three bass pitch classes sound, as a line: the last note between E2 and E3, each note before it in
    the octave nearest to the note after it (so that neighbouring degrees move by step: fa–sol–do rises a tone, never
-   falls a 7th); then the three together an octave up if the line falls below C2 (a provisional register: the bass's
+   falls a 7th), but a line that would leap twice the same way by 4ths or 5ths turns after its first leap; then the three together an octave up if the line falls below C2 (a provisional register: the bass's
    own step decides it)."
   [abs]
   (let [[a p f] abs
         fm (+ 40 (mod (- f 40) 12))
         near (fn [pc to] (let [d (mod (- pc to) 12)] (if (> d 6) (- (+ to d) 12) (+ to d))))
-        pm (near p fm) am (near a pm)
+        pm (near p fm) am0 (near a pm)
+        ;; two leaps of a 4th or 5th the same way (re–sol–do rising twice): the first goes the other way, so that the
+        ;; line turns after its leap (re down a 5th to sol, then up a 4th to do)
+        leap? (fn [d] (<= 5 (js/Math.abs d) 7))
+        am (if (and (leap? (- pm am0)) (leap? (- fm pm)) (= (pos? (- pm am0)) (pos? (- fm pm))))
+             (if (pos? (- pm am0)) (+ am0 12) (- am0 12))
+             am0)
         lift (if (< (min am pm fm) 36) 12 0)]
     [(+ am lift) (+ pm lift) (+ fm lift)]))
 

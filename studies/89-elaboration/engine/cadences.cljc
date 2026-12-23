@@ -410,6 +410,15 @@
                  {:row (str (:mode (:key c)) "|" (name (:type c)) "|" (name p) "|" (name s1) "," (name s2)) :outcome (name a) :k 12
                   :why #(str "the bass comes from " (name a) " onto " (name p) ", under the soprano's " (name s1) "–" (name s2))}))}
 
+   {:id :cadence/approach-pair
+    :optional true :replaces :cadence/approach
+    :doc "Off by default; in place of approach when on. The bass's two notes before the cadence's last, together, under the soprano's three notes there: approach weighs the note before the penultimate once the penultimate is chosen, and nothing weighs the penultimate itself (so ii – I6 – V under fa–mi–re passes for as common as re before mi is). Held out (437 phrases): the engine's cadence one Bach writes at least twice there in 74.6 % (63.8 % with approach), never in Bach 24.7 % (35.0 %); Bach's own in the top 3 in 34.8 % (36.2 %), his median rank 6 (7)."
+    :table "approach-pair"
+    :context (fn [ctx c]
+               (let [[a p] (:bass c) [s0 s1 s2] (sop ctx c)]
+                 {:row (str (:mode (:key c)) "|" (name (:type c)) "|" (name s0) "," (name s1) "," (name s2)) :outcome (str (name a) "," (name p)) :k 40
+                  :why #(str "the bass " (name a) "–" (name p) " under the soprano's " (name s0) "–" (name s1) "–" (name s2))}))}
+
    {:id :cadence/ante-chord
     :doc "The chord over the bass before the cadence's two (ii6/5, IV, I6…), by type and by the bass there."
     :table "ante-chord" :within true

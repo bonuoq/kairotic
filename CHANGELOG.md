@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Study 89: `approach-pair`, the bass's two notes before the cadence's last counted together**, under the soprano's
+  three notes there; off by default, in place of `approach` when on. `approach` weighs the note before the penultimate
+  once the penultimate is chosen, and nothing weighs the penultimate itself. Held out (437 phrases): the engine's
+  cadence habitual in 74.6 % (63.8 %), never in Bach 24.7 % (35.0 %), Bach's own in the top 3 34.8 % (36.2 %). In
+  phrase 3 of *An Wasserflüssen Babylon* it puts I – V – I first. The bass of a cadence drawn on the page turns after a
+  leap of a 4th or 5th instead of leaping twice the same way (re down a 5th to sol, then up a 4th to do).
 - **Study 90: relative actions, more-less-same** (#284). An action's value may say how a line changes against what
   it had: `[:+ x]`, `[:- x]`, `[:* x]` or `[:=]` (`[:send "@drone" 1 [:+ 0.15]]`, `[:pin "@drone" [:- 3]]`); each change
   is a row of the log, with its sign and the state that made it. A second micro-work of our own, *more-less-same*: a
