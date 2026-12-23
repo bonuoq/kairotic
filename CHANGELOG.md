@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Variants across the boxes of a lab~** (#650, Study 87). Inside a lab~, the variants of a faust~ wired to other
+  faust~ boxes (⌥+click a slider) are rendered from the lab's one program, heard as the lab sounds where its sound
+  leaves, not as the box alone (a filter alone, fed by nothing, was silent). ⇧⌥+click on a slider of another box of
+  that program crosses the two in a 4 × 4 grid, each named by its box (b6/cutoff); Enter writes each value in its own
+  box's code, as one event. `(variants :b6 "cutoff" :b5 "freq")` from the REPL.
 - **adc~ and dac~ live only in main** (#650). In a line, sound comes in by inlet~ and goes out by outlet~: written
   by hand in a line, dac~ becomes outlet~ and adc~ inlet~, with a word why (a change of behaviour). A work added as a
   line (a help, a tutorial, Sessions' Add as a line) has its adc~ and dac~ turned into ports, one per channel, wired

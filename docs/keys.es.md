@@ -51,7 +51,9 @@ una caja presentada), y **⇧ amplía** lo que hace cualquiera de las dos.
 - **⌥/Alt+clic en un deslizador de un faust~** (un clic, no un arrastre: ⌥+arrastrar lo sigue moviendo) enseña su
   sonido en siete valores de su rango; **⇧⌥+clic** en un segundo deslizador hace una cuadrícula de 4 × 4 con los dos.
   Un clic o las flechas oyen una celda (los deslizadores se mueven allí, solo suena), **Enter** la escribe en el código
-  como sus valores iniciales, **Esc** cierra. `(variants :b3 "cutoff" "res")` desde el REPL.
+  como sus valores iniciales, **Esc** cierra. `(variants :b3 "cutoff" "res")` desde el REPL. Dentro de un lab~, las
+  variantes de un faust~ cableado a otros se oyen como suena el programa del lab, y **⇧⌥+clic** en un deslizador de
+  otra caja suya cruza los dos (Enter escribe cada valor en su caja); `(variants :b3 "cutoff" :b4 "time")`.
 - **⌘/Ctrl+clic en una conexión** le pone una sonda (otra vez la quita).
 - En presentación, **⌘/Ctrl+arrastrar** mueve una caja presentada.
 
