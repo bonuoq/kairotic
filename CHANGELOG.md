@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Encapsulate: the selection into a line of its own** (#650): `(encapsulate "melody")` or **⌘/Ctrl+G** puts the boxes
+  selected into a new line, used where they were by one box: a `grove @` when they are music (trees and what
+  transforms or shows them), a `lab~ @` when they are sound, a `patch @` for the rest or a mix (lines nest within one
+  domain). The wires that crossed its edge become its inlets and outlets (inlet~/outlet~ for sound), in the same
+  order; adc~ and dac~ stay in main. One event in the line on screen. A section in a line costs one box in the patch.
 - **Study 90: a form waits for a silence** (#284). Once somebody has played in a state, each whole second of quiet
   on the microphone (or after a tap of the attack button) is an event, `onset/silence` with its `:seconds`, so a
   transition can wait for four seconds of quiet. A first micro-work of our own, *until-silence*: three states and no

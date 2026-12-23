@@ -545,4 +545,26 @@ export async function lines(page, check) {
   await cljs(page, '(open-work! :local "local" "Local")');
   await until(page, "(:loaded @hist)", "true");
   check("another work opens on its main line, without the lines of the last one", (await cljs(page, "(work-lines)")) === '{:on "main", :lines ["main"], :archived []}');
+
+  // encapsulating: the selected boxes into a line of their own, by domain, wired as they were
+  await cljs(page, '(do (box :b901 "msg :bang" 40 3000) (box :b902 "tree" 40 3060) (box :b903 "mt transpose 2" 40 3200) (box :b904 "score" 300 3200) (box :b905 "mt play" 40 3340) (connect :b901 0 :b902 0) (connect :b902 0 :b903 0) (connect :b903 0 :b904 0) (connect :b903 0 :b905 0) :ok)');
+  check("(encapsulate) puts trees and what transforms or shows them in a grove @", (await cljs(page, '(encapsulate "enc-melody" [:b902 :b903 :b904])')) === '"grove @enc-melody"');
+  const encG = await cljs(page, '(some (fn [[id b]] (when (= "grove @enc-melody" (:text b)) id)) (:boxes (current)))');
+  check("... the boxes leave, and the grove takes their wires: in from the msg, out to mt play",
+        (await cljs(page, `[(some #{:b902 :b903 :b904} (keys (:boxes (current)))) (vec (filter (fn [[a _ b _]] (or (= a ${encG}) (= b ${encG}))) (:lines (current))))]`))
+        === `[nil [[:b901 0 ${encG} 0] [${encG} 0 :b905 0]]]`);
+  check("... inside, the boxes with an inlet and an outlet where the wires crossed",
+        (await cljs(page, '(let [lid (line-by-ref "enc-melody") p (line-patch-at lid (nodes-front (line-nodes lid)))] [(sort (map :text (vals (:boxes p)))) (count (:lines p))])'))
+        === '[("inlet" "mt transpose 2" "outlet" "score" "tree") 4]');
+  await cljs(page, '(do (box :b906 "osc~ 220" 400 3000) (box :b907 "gain~ 0.2" 400 3060) (box :b908 "dac~" 400 3140) (connect :b906 0 :b907 0) (connect :b907 0 :b908 0) :ok)');
+  const lab = await cljs(page, '(encapsulate nil [:b906 :b907 :b908])');
+  check("... sound goes in a lab~ @, and dac~ stays where it is, fed by it", lab.startsWith('"lab~ @')
+        && (await cljs(page, '(boolean (some (fn [[a _ b _]] (and (= b :b908) (str/starts-with? (get-in (current) [:boxes a :text]) "lab~ @"))) (:lines (current))))')) === "true", lab);
+  await cljs(page, '(swap! ui assoc :sel [:boxes #{:b901 :b905}])');
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press("Control+g");
+  await page.waitForTimeout(300);
+  check("⌘/Ctrl+G encapsulates the selection (a msg goes with either: a msg and mt play make a grove @)",
+        (await cljs(page, '[(some #{:b901 :b905} (keys (:boxes (current)))) (str/starts-with? (get-in (current) [:boxes (second (:sel @ui)) :text]) "grove @")]')) === "[nil true]");
+  await cljs(page, '(apply delete (filter (fn [id] (let [t (get-in (current) [:boxes id :text])] (or (= id :b908) (re-find #"^(grove|lab~|patch) @" t)))) (keys (:boxes (current)))))');
 }
