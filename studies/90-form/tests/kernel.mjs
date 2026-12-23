@@ -8,7 +8,7 @@ import * as F from "../kairotic/form.mjs";
 import * as H from "../kairotic/hearing.mjs";
 
 const J = (x) => JSON.stringify(x);
-export const FORMS = ["study-one", "play", "until-silence", "more-less-same"];
+export const FORMS = ["study-one", "play", "until-silence", "more-less-same", "islands"];
 const attack = { event: "onset/attack", from: "@mic" };
 
 export async function run() {
@@ -148,6 +148,25 @@ export async function run() {
     const bad = { initial: "a", states: { a: { enter: [["pin", "@x", ["+", 0.5]], ["send", "@x", 0, ["+"]]] } } };
     const pr = F.problems(bad).join(" | ");
     is(`a pin moved by half a point, and a change without its number, said (${pr})`, pr.includes(":pin") && pr.includes("a change is"));
+  }
+  // Islands: any order, by hand; leaving one fixes how the next begins
+  {
+    const f = F.performance(forms.islands); f.start();
+    const ways = (t) => f.open(t).map((o) => o.to).join(" ");
+    is(`islands: from the shore, four ways out, all by hand (${ways(0)} · ${f.open(0)[0].words})`, ways(0) === "a b c d" && f.open(0).every((o) => o.words.endsWith("by hand")));
+    f.at(30);
+    is("nothing moves it but a hand: still on the shore at 30 s", f.paths.join() === "shore");
+    f.go("shore", "to-b", 31);
+    is(`to :b: the motif in version 2, the dynamic it began with (${f.shows().all})`, f.paths.join() === "b" && f.lines()["@motif"].pin === 2 && f.shows().all === "answer each note of the motif, mp");
+    f.go("b", "to-a", 40);
+    const ch = f.log.filter((r) => r.kind === "change").at(-1);
+    is(`leaving :b fixes the next one's dynamic: :a ${f.shows().all} (${[ch.event, ch.from, ch.to, ch.why].join(" | ")})`,
+       f.shows().all === "long notes under the motif, ff" && ch.event === ":dynamic" && ch.from === "mp" && ch.to === "ff" && ch.why === "leaving :b" && f.vars().dynamic === "ff");
+    f.go("a", "to-d", 50); f.go("d", "end", 60);
+    is(`the order chosen, b a d, then the end (${f.log.filter((r) => r.kind === "go").map((r) => r.to).join(" ")})`, f.log.filter((r) => r.kind === "go").map((r) => r.to).join(" ") === "b a d end");
+    const bad = { initial: "a", states: { a: { enter: [["set", "@x", 1]], on: [{ by: "foot", to: "a" }] } } };
+    const pr = F.problems(bad).join(" | ");
+    is(`a value set on a line, and :by not :hand, said (${pr})`, pr.includes("[:set :name value]") && pr.includes(":by is :hand"));
   }
   notes.push(`forms: ${FORMS.join(", ")}`);
   return { results, notes };

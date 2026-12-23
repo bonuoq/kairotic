@@ -20,7 +20,9 @@
 // passing, and does the actions it answers with.
 import { machine, problems as planProblems, allStates, whenWords } from "../../83-plan/kairotic/plan.mjs";
 
-export const VERBS = ["pin", "send", "preset", "mute", "unmute"];
+export const VERBS = ["pin", "send", "preset", "mute", "unmute", "set"];
+// [:set :name value] keeps a value of the performance (not of a line) that later states read: their :show says
+// {name} where it goes ("play it {dynamic}"), so what one state ends with is how the next begins.
 const isLine = (x) => typeof x === "string" && /^@[A-Za-z0-9_-]+$/.test(x);
 const depth = (k) => k.split("/").length;
 
@@ -50,6 +52,7 @@ export function problems(form) {
       st[k].forEach((a, i) => {
         const at = `state :${name}, :${k} ${i}`;
         if (!Array.isArray(a) || !VERBS.includes(a[0])) return out.push(`${at}: an action is [:verb "@line" …], its verb one of ${VERBS.map((v) => ":" + v).join(" ")}`);
+        if (a[0] === "set") { if (typeof a[1] !== "string" || isLine(a[1]) || a.length !== 3) out.push(`${at}: [:set :name value], a name (not a line) and its value`); return; }
         if (!isLine(a[1])) return out.push(`${at}: [:${a[0]} …] names a line, "@name"`);
         if (a[0] === "pin" && !(Number.isInteger(a[2]) && a[2] >= 0) && !(isRel(a[2]) && (a[2][0] === "=" || Number.isInteger(a[2][1]))))
           out.push(`${at}: [:pin "@line" n], n a point of its history (0 and up), or a change of it: [:+ 1], [:- 2], [:=]`);
@@ -83,7 +86,7 @@ const stateOf = (form, k) => {
 export function exitWords(o) {
   const w = o.window, when = o.when ? whenWords(o.when) : null;
   const win = !w ? "" : w[1] === null ? `from ${w[0]} s` : w[0] === w[1] ? `at ${w[1]} s` : `${w[0]}–${w[1]} s`;
-  return [o.id ? ":" + o.id : null, when, win].filter(Boolean).join(" · ") || "by hand";
+  return [o.id ? ":" + o.id : null, when, win, !when && !win ? "by hand" : null].filter(Boolean).join(" · ");
 }
 
 /** A form performed. step(events, t), at(t) — the time passing — go(state, tr, t) — a transition taken by hand —
@@ -94,12 +97,12 @@ export function exitWords(o) {
 const r3 = (x) => typeof x === "number" ? Math.round(x * 1000) / 1000 : x;
 export function performance(form, { t = 0 } = {}) {
   const M = machine(form, { t });
-  const lines = {}, log = [];
+  const lines = {}, log = [], vars = {};
   let active = [];
   const for_ = (xs, f) => { for (const x of xs || []) f(x); };
   const line = (l) => (lines[l] ||= { pin: null, preset: null, mute: false, sent: {} });
   function apply(a) {
-    const L = line(a.line);
+    const L = a.verb === "set" ? null : line(a.line);
     // (a relative value is resolved against what the line had, and the change kept in the log with its why)
     const rel = (v, was, what) => {
       if (!isRel(v)) return v;
@@ -112,6 +115,12 @@ export function performance(form, { t = 0 } = {}) {
     else if (a.verb === "preset") L.preset = a.args[0];
     else if (a.verb === "mute") L.mute = true;
     else if (a.verb === "unmute") L.mute = false;
+    else if (a.verb === "set") {
+      const was = vars[a.line], v = isRel(a.args[0]) ? Math.round(resolve(a.args[0], was) * 1e9) / 1e9 : a.args[0];
+      vars[a.line] = v;
+      log.push({ t: a.t, kind: "change", event: ":" + a.line, from: was === undefined ? "—" : String(r3(was)), to: String(r3(v)), taken: null,
+                 why: (isRel(a.args[0]) ? relWords(a.args[0]) + " " : "") + a.why });
+    }
     else if (a.verb === "send") L.sent[a.args[0]] = rel(a.args[1], L.sent[a.args[0]], `inlet ${a.args[0]}`);
   }
   /** After the plan moved: the states left (inner first) do their :exit, those entered (outer first) their :enter. */
@@ -140,9 +149,11 @@ export function performance(form, { t = 0 } = {}) {
     jump(path, now) { return settle(M.jump(path, now), now, "by hand"); },
     end(name, now) { return settle(M.end(name, now), now); },
     lines() { return JSON.parse(JSON.stringify(lines)); },
+    vars() { return { ...vars }; },
     shows() {
       const out = {};
       for (const k of [...active].sort((a, b) => depth(a) - depth(b))) Object.assign(out, stateOf(form, k)?.show || {});
+      for (const w of Object.keys(out)) out[w] = out[w].replace(/\{([\w-]+)\}/g, (m, n) => (n in vars ? String(vars[n]) : m));
       return out;
     },
     flows(now) {

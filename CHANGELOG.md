@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Study 90: islands, an open order** (#284). A transition `:by :hand` is taken only by hand (Study 83's plan gains
+  it; its tests unchanged), and the view stacks every way out of a state like a map. `[:set :name value]` keeps a value
+  of the performance that later instructions read as `{name}`: leaving an island sets how the next begins. A third
+  micro-work of our own, *islands*: four islands in the order the player chooses.
 - **Study 90: relative actions, more-less-same** (#284). An action's value may say how a line changes against what
   it had: `[:+ x]`, `[:- x]`, `[:* x]` or `[:=]` (`[:send "@drone" 1 [:+ 0.15]]`, `[:pin "@drone" [:- 3]]`); each change
   is a row of the log, with its sign and the state that made it. A second micro-work of our own, *more-less-same*: a
