@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Study 89: `approach-pair`, the bass's two notes before the cadence's last counted together**, under the soprano's
+  three notes there; off by default, in place of `approach` when on. `approach` weighs the note before the penultimate
+  once the penultimate is chosen, and nothing weighs the penultimate itself. Held out (437 phrases): the engine's
+  cadence habitual in 74.6 % (63.8 %), never in Bach 24.7 % (35.0 %), Bach's own in the top 3 34.8 % (36.2 %). In
+  phrase 3 of *An Wasserflüssen Babylon* it puts I – V – I first. The bass of a cadence drawn on the page turns after a
+  leap of a 4th or 5th instead of leaping twice the same way (re down a 5th to sol, then up a 4th to do).
 - **Variants across the boxes of a lab~** (#650, Study 87). Inside a lab~, the variants of a faust~ wired to other
   faust~ boxes (⌥+click a slider) are rendered from the lab's one program, heard as the lab sounds where its sound
   leaves, not as the box alone (a filter alone, fed by nothing, was silent). ⇧⌥+click on a slider of another box of
