@@ -1,0 +1,32 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 90 · form — Until somebody is silent: a micro-work of ours (#284), in the spirit of the open scores
+;; that leave the time to listening. Three states and no clock: each lasts until four seconds of quiet follow a sound
+;; (the microphone, or the attack button: each tap sounds half a second). The lines of the work are muted — the
+;; players are the sound. Any state can be taken by hand.
+{:initial :one
+ :states
+ {:one {:enter [[:mute "@drone"] [:mute "@motif"]]
+        :show {:all "one long sound each; begin when you like, stop when you like"}
+        :on [{:id :quiet
+              :when {:event :onset/silence :from "@mic" :seconds [:>= 4]}
+              :to :two
+              :why "four seconds of quiet after a sound: the long sounds are over"}]}
+  :two {:show {:all "short sounds, each an answer to the last one heard"}
+        :on [{:id :quiet
+              :when {:event :onset/silence :from "@mic" :seconds [:>= 4]}
+              :to :three
+              :why "nobody answered for four seconds"}]}
+  :three {:show {:all "only what is left: almost nothing, then nothing"}
+          :on [{:id :quiet
+                :when {:event :onset/silence :from "@mic" :seconds [:>= 8]}
+                :to :end
+                :why "eight seconds of quiet: the work is over"}]}
+  :end {:show {:all "—"}}}
+ :tests [{:id :played-through
+          :moments [[1 {:event :onset/silence :from "@mic" :seconds 4}]
+                    [9 {:event :onset/silence :from "@mic" :seconds 4}]
+                    [20 {:event :onset/silence :from "@mic" :seconds 8}]]
+          :expect [:end]}
+         {:id :not-yet
+          :moments [[1 {:event :onset/silence :from "@mic" :seconds 3}]]
+          :expect [:one]}]}
