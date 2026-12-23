@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Topics of the help, with values that move the example** (#545, #650). The Help tab lists topics by the branches
+  of the map, above the classes. A topic is a lesson with a card (its classes, tutorials and example works) whose
+  first step is an example that sounds; `(topic "canon")` opens one. A note of any lesson may hold live values,
+  `{[:b2 1]}`: the number 1 written in box `:b2`, shown in the text and dragged there, the box taking the new value as
+  it moves (a ghost, as ⌥+drag) and keeping it, one event, when let go. A first topic, *A canon*, a melody against
+  itself, then taken into a `grove @canon`. Topics are written as tutorials are, in `docs/topics/<branch>/<id>.md`.
+- **The catalogues of tutorials and of Claude's examples are EDN** (`docs/tutorials/catalog.edn`,
+  `examples/catalog.edn`; they were `.mjs`). The app reads them with `clojure.edn`, served as `kairotic/tutorials.edn`
+  and `kairotic/examples.edn`; Study 84 reads them with its own reader, and its counts do not change.
 - **Study 89: varied options.** The list of alternatives shows one option a family (a formula over its bass), the
   cheapest of each, with how often Bach writes that family under the soprano; a button shows every option. A new
   counted rule, `cadence/repeat-in-chorale`, costs writing again, in one chorale, the cadence of an earlier phrase in

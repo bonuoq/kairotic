@@ -24,7 +24,7 @@ puede crecer sin que crezca el encargo.
 - A new file: `examples/claude/<category>/<name>.cljs` (or `.dsp` for Faust) whose first line is
   `;; about: …` (or `// about: …`), one line saying what it shows.
 - Or an existing component: add it to `refs` in [`build.mjs`](build.mjs).
-- Then `node examples/build.mjs` writes `catalog.mjs`, which a study serves as `kairotic/examples.mjs`.
+- Then `node examples/build.mjs` writes `catalog.edn`, which the app serves as `kairotic/examples.edn`.
 
 Every example should be checked before it is added: it is what Claude imitates.
 Cada ejemplo debería probarse antes de añadirlo: es lo que Claude imita.
