@@ -1,0 +1,26 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 90 · form — More, less, same: a micro-work of ours (#284), on the idea of a score of changes
+;; rather than of sounds. Each state shows a sign and does the same to the drone: brighter and higher (+), the same
+;; again (=), darker and lower (−). The player follows by ear, against what they last played. An attack moves on
+;; once the state has lasted 6 s; at 12 s it moves on anyway. It never ends by itself: a process, stopped by hand.
+{:initial :begin
+ :states
+ {:begin {:enter [[:pin "@drone" 12] [:unmute "@drone"] [:mute "@motif"] [:send "@drone" 1 0.3]]
+          :show {:all "one sound, held"}
+          :on [{:id :go :window [6 6] :to :more :why "the first sound has been heard"}]}
+  :more {:enter [[:send "@drone" 1 [:+ 0.15]] [:pin "@drone" [:+ 2]]]
+         :show {:all "+ — a little more than your last sound: higher, louder or longer"}
+         :on [{:id :next :when {:event :onset/attack :from "@mic"} :window [6 12] :to :same
+               :why "the player moves on; if not, at 12 s"}]}
+  :same {:enter [[:send "@drone" 1 [:=]] [:pin "@drone" [:=]]]
+         :show {:all "= — your last sound again, as near as you can"}
+         :on [{:id :next :when {:event :onset/attack :from "@mic"} :window [6 12] :to :less
+               :why "the player moves on; if not, at 12 s"}]}
+  :less {:enter [[:send "@drone" 1 [:- 0.1]] [:pin "@drone" [:- 3]]]
+         :show {:all "− — a little less: lower, softer or shorter"}
+         :on [{:id :next :when {:event :onset/attack :from "@mic"} :window [6 12] :to :more
+               :why "the player moves on; if not, at 12 s"}]}}
+ :tests [{:id :one-round :moments [[6] [13 {:event :onset/attack :from "@mic"}] [30]]
+          :expect [:less]}
+         {:id :too-soon :moments [[6] [9 {:event :onset/attack :from "@mic"}]]
+          :expect [:more]}]}

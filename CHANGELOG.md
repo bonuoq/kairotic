@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Study 90: relative actions, more-less-same** (#284). An action's value may say how a line changes against what
+  it had: `[:+ x]`, `[:- x]`, `[:* x]` or `[:=]` (`[:send "@drone" 1 [:+ 0.15]]`, `[:pin "@drone" [:- 3]]`); each change
+  is a row of the log, with its sign and the state that made it. A second micro-work of our own, *more-less-same*: a
+  sign for the player and the same change on the drone, state after state.
 - **Study 90: a form waits for a silence** (#284). Once somebody has played in a state, each whole second of quiet
   on the microphone (or after a tap of the attack button) is an event, `onset/silence` with its `:seconds`, so a
   transition can wait for four seconds of quiet. A first micro-work of our own, *until-silence*: three states and no
