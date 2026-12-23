@@ -60,6 +60,9 @@ select { font: 13px var(--f-ui); color: var(--ink); background: var(--box); bord
 .canvas { position: relative; height: 500px; overflow: auto; background: var(--sheet); border: 1px solid var(--grid); border-radius: 4px; touch-action: none; outline: none; }
 .canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .canvas.stale svg { opacity: 0.35; }
+/* what the boxes cannot draw is said on the patch itself, not only in the line under it */
+.canvas.stale::after { content: attr(data-why); position: sticky; display: block; left: 0; bottom: 0; margin: -60px 10px 10px; padding: 8px 10px;
+  background: var(--box); border: 1px solid var(--kairos); border-radius: 4px; font: 400 12.5px/1.4 var(--f-ui); color: var(--ink); }
 .canvas svg { display: block; }
 .b rect.body { fill: var(--box); stroke: var(--rule); stroke-width: 1; }
 .b.io rect.body { stroke: var(--accent); stroke-width: 1.5; }
@@ -277,6 +280,7 @@ async function fromCode(c) {
   } catch (e) {
     if (my !== codeSeq) return;
     $("canvas").classList.add("stale");
+    $("canvas").dataset.why = "⚠ The boxes cannot draw this code: " + e.message + ". It still compiles and plays; the patch shows it again once the code is within what the boxes know.";
     sync("warn", "outside what the boxes can show: " + e.message + " — the code still compiles and plays");
   }
   probes.clear();
