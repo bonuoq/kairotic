@@ -28,7 +28,7 @@ export const LABS = [
       boxes: [
         { name: "voice", x: 30, y: 24, code: I + 'freq = hslider("freq", 220, 40, 2000, 0.01);\ngate = button("gate");\nwave = hslider("wave", 0.3, 0, 1, 0.01);\nprocess = (os.sawtooth(freq) * (1 - wave) + os.square(freq) * wave) * en.adsr(0.01, 0.2, 0.6, 0.3, gate) * 0.3;\n' },
         { name: "filter", x: 30, y: 140, code: I + 'cutoff = hslider("cutoff", 1200, 60, 8000, 1);\nres = hslider("res", 3, 0.5, 12, 0.1);\nprocess = fi.resonlp(cutoff, res, 1);\n' },
-        { name: "echo", x: 30, y: 236, code: I + 'time = hslider("time", 0.25, 0.01, 1, 0.01);\nfeedback = hslider("feedback", 0.4, 0, 0.9, 0.01);\nprocess = + ~ (de.fdelay(44100, time * ma.SR) * feedback);\n' },
+        { name: "echo", x: 30, y: 236, code: I + 'time = hslider("time", 11025, 441, 44100, 1);\nfeedback = hslider("feedback", 0.4, 0, 0.9, 0.01);\nprocess = + ~ (de.delay(44100, time) : *(feedback));\n' },
         { type: "out", n: 1, x: 30, y: 332 }
       ],
       wires: [{ from: ["voice", 0], to: ["filter", 0] }, { from: ["filter", 0], to: ["echo", 0] }, { from: ["echo", 0], to: ["y1", 0] }]
