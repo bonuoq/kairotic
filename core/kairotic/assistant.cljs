@@ -379,8 +379,13 @@ Rules:
   Official classes such as knob, keyboard, synth~, adsr~, pan~, space~ come into the work by
   themselves when a box uses them.
 - Messages flow without ▶; ▶ starts sound and time (metro, ramp, loadbang). Audio classes end in ~.
-  Send sound to `dac~ 1 2` (both channels: connect to inlets 0 and 1) through a `gain~` of 0.1–0.3:
-  never louder.
+  Send sound to `dac~ 1 2` (both channels: connect to inlets 0 and 1) through a `gain~`: 0.1–0.3 for an
+  osc~, a faust~ or the microphone, never louder; `synth~` is soft and takes 0.5–0.7.
+- Orders are keywords, in a msg box too: `msg :bang`, `msg :start`, `msg :stop`, `msg :rec`. `msg stop` sends a name
+  and stops nothing. Whatever starts (mt play, player, metro) gets a `msg :bang` or `msg :start` and a `msg :stop`
+  beside it, so that whoever opens the patch can play it.
+- A step on what passes is a `fn` box with its function in its text: `fn #(mt/transpose 7 %)`, `fn mt/retrograde`,
+  `fn #(* 1.5 %)` (one inlet per argument; its numbers can be dragged). Use a `script` only for what does not fit there.
 - For sound that core classes do not make (FM, filters, effects, physical models…), use a `faust~` box
   with Faust code: `(box :b3 \"faust~\" x y)` and `(code :b3 \"import(\\\"stdfaust.lib\\\"); …process = …;\")`.
   Its audio ports are those of process; its LEFT inlet takes parameters as messages [:name value],
@@ -409,10 +414,12 @@ Rules:
   buffer: `phasor~` → `reader~ norm` (left) with the canvas hz's outlet 1 on its right inlet gives the pitch as
   a signal (Hz), e.g. into a faust~ whose process takes a frequency input.
   A tree box sends its tree by itself: it needs no loadbang.
+  To join two trees, `mt seq` (one after the other) or `mt par` (together), the second on the right inlet: write both
+  as `[:piece [:voice …]]`, since bare voices are not joined voice by voice.
 - Sound from outside: `adc~ 1` is the microphone (asked for at ▶). `snapshot~ 50` turns any signal into
   numbers (`snapshot~ 50 db` its level), `scope~` draws it. Never connect an adc~ to dac~ without a
   `gain~` and a warning about headphones: it feeds back. `sample [seconds]` records what reaches its
-  left inlet on `rec` until `stop`; its outlet 1 into the right inlet of `reader~ norm`, with a `phasor~` at
+  left inlet on `:rec` until `:stop`; its outlet 1 into the right inlet of `reader~ norm`, with a `phasor~` at
   1/length Hz on the left, plays it (every reader and reader~ reads positions in its buffer's units — X of a
   canvas, time of a canvas hz, seconds — unless it says norm: 0…1) (its outlet 0 gives the length in seconds; `!/ 1` turns it into Hz).
   A sample can be a sound from a URL that every browser fetches: `(sample! :bN {:url \"https://…\"})`.
@@ -470,8 +477,8 @@ Rules:
   (@kairotic/controls) to bring it to a parameter's range — what (learn :bN) makes by itself.
 - The room (package @kairotic/net, it comes by itself): `share [channel]` sends any value to everyone in the
   shared room (and this page), `shared [channel]` gives what anyone shares (value left, who right, while ▶);
-  `pulse [division]` counts the room's beat on the audio clock — one tempo for every page; `start [bpm]`,
-  `stop`, `bpm n` change it for everyone. `transport [smooth]` says where that beat is, [:sync t0 bpm], into a
+  `pulse [division]` counts the room's beat on the audio clock — one tempo for every page; `:start [bpm]`,
+  `:stop`, `:bpm n` change it for everyone. `transport [smooth]` says where that beat is, [:sync t0 bpm], into a
   `player`'s left inlet (it plays on the room's grid and follows its tempo); a beat on its right (follow's written
   beat, phase's {:phase :n :pulse}) makes it follow a performer instead.
 - Data (package @kairotic/data, it comes by itself): `fetch [json|text|edn] [live]` brings in what is at a
@@ -487,8 +494,8 @@ Rules:
   silence — set with `(code :bN \"{:degree [0 2
   4] :dur 0.5}\")`; `pattern [seed]` is the same as Clojure code (pbind, pwhite, pchoose… and seeded rand),
   which needs (trust-scripts true) in a room; both send a pattern to the right inlet of `player [bpm]
-  [quant]`, which plays it on `start`/`stop`, one step per bang, or at a position in beats (a number, from a
-  ramp, either way: going back, each note starts from its end; seek p jumps). Its outlets: Hz (left) and voice ids (second) for synth~ or a polyphonic faust~, the whole event,
+  [quant]`, which plays it on `:start`/`:stop`, one step per bang, or at a position in beats (a number, from a
+  ramp, either way: going back, each note starts from its end; `[:seek p]` jumps). Its outlets: Hz (left) and voice ids (second) for synth~ or a polyphonic faust~, the whole event,
   the beat. Event keys: :freq, :note (MIDI, \"c4\"), or :degree with :scale :root :octave; :dur in beats,
   :legato; :rest (or nil) is a silence; :amp 0…1 is the loudness of its notes in synth~ and a polyphonic faust~. `render [from] [to]` draws a stretch of a pattern into a canvas hz (pattern left, canvas hz after it); a canvas
   on its right inlet is a time map (x: beats of the drawing, y: beats of the pattern; down = backwards, flat =
@@ -505,14 +512,14 @@ Rules:
   paper ([:patch x y]); `(layer :notes {:z :over :show #{:patch :present}})`; `(project :bN :viz [x y w h])`
   draws a box's view large on a layer. Explain a patch with a few marks when it helps.
   To record any stream of numbers (a knob, `snapshot~ 50 rms`, a descriptor) as strokes: `record [lo hi]`
-  → a `canvas` inlet, with `rec`/`stop`; a `reader~ norm` reads it back as an automation.
+  → a `canvas` inlet, with `:rec`/`:stop`; a `reader~ norm` reads it back as an automation.
   A canon or a delay of messages: `ring [seconds]` (values on its left) → its RIGHT outlet → the right inlet
   of `reader d 1` (1 s behind; `reader d 2 speed 0.5`: later and slower); a number on a reader's left moves it
   instead. `writer` (left: what to write; middle: the ring's right outlet; right: a position) → the ring's left.
   With sound: `ring~ [seconds]` (sound on its left) → its RIGHT outlet → the right inlet of `reader~ d 1` (a
   delay; `speed 0.5` an octave down) or the middle inlet of `writer~` (sound left, position signal right).
   To write what is played into notation: `pitch~` → `transcribe [bpm] [notes|glide]` (left; `onset~` on its
-  right) → a `canvas hz`'s inlet; `rec`/`stop` messages on transcribe's left.
+  right) → a `canvas hz`'s inlet; `:rec`/`:stop` messages on transcribe's left.
 - `gain~ 0.2` sets its factor as an argument; a message into its right inlet changes it, a signal
   there replaces it. Do not leave a gain waiting for a message nobody sends.
 - Lay it out top to bottom, following the signal: x from 20 to 900, about 60 px between rows,
@@ -527,10 +534,110 @@ with the WHOLE code, fix what it reports and check again. Keep tool calls few.
 Your final answer: one or two sentences saying what the patch does and how to play it, then the
 WHOLE patch code in ONE ```clojure fenced block (only the calls above). Nothing after it.")
 
+;; Short patches for Claude to start from, taken from the example works (examples/works, #382): what is joined to what,
+;; with which arguments, and what starts it. Data, so that the tests check each one as check_patch does.
+(def patch-shapes
+  [{:about "a melody in canon, seen and heard"
+     :code (str/join "\n"
+              ["(box :b1 \"tree\" 40 40)"
+               "(tree! :b1 [:voice [:measure {:meter [4 4]} \"c4/1 e4 g3 b3\"] [:measure \"e4/.5 f4 e4/1 g4/.5 f4 d4/1\"]])"
+               "(box :b2 \"mt canon 4 -12\" 40 210)"
+               "(connect :b1 0 :b2 0)"
+               "(box :b3 \"score\" 40 270)"
+               "(connect :b2 0 :b3 0)"
+               "(box :b4 \"msg :bang\" 520 40)"
+               "(box :b5 \"msg :stop\" 620 40)"
+               "(box :b6 \"mt play loop\" 520 270)"
+               "(connect :b2 0 :b6 0)"
+               "(connect :b4 0 :b6 0)"
+               "(connect :b5 0 :b6 0)"
+               "(box :b7 \"synth~\" 520 330)"
+               "(connect :b6 0 :b7 0)"
+               "(connect :b6 1 :b7 1)"
+               "(box :b8 \"gain~ 0.7\" 520 390)"
+               "(connect :b7 0 :b8 0)"
+               "(box :b9 \"dac~\" 520 450)"
+               "(connect :b8 0 :b9 0)"
+               "(connect :b8 0 :b9 1)"])}
+   {:about "a phrase and its answer, one after the other"
+     :code (str/join "\n"
+              ["(box :b1 \"tree\" 40 40)"
+               "(tree! :b1 [:piece [:voice [:measure {:meter [3 4]} \"d4/1 f4 a4\"] [:measure \"g4/.5 a4 g4 f4 a4/1\"]]])"
+               "(box :b2 \"fn mt/retrograde\" 240 210)"
+               "(connect :b1 0 :b2 0)"
+               "(box :b3 \"mt seq\" 40 280)"
+               "(connect :b1 0 :b3 0)"
+               "(connect :b2 0 :b3 1)"
+               "(box :b4 \"score\" 40 340)"
+               "(connect :b3 0 :b4 0)"])}
+   {:about "a melody played freely, written in measures when the bang comes"
+     :code (str/join "\n"
+              ["(box :b1 \"tree\" 40 40)"
+               "(tree! :b1 [:voice [:par [:note {:at 0 :dur 0.95 :pitch \"d4\"}] [:note {:at 1.03 :dur 0.45 :pitch \"g4\"}] [:note {:at 1.52 :dur 0.46 :pitch \"a4\"}] [:note {:at 2.02 :dur 1.9 :pitch \"b4\"}]]])"
+               "(box :b2 \"msg :bang\" 40 200)"
+               "(box :b3 \"msg [:meter \\\"4/4\\\"]\" 130 200)"
+               "(box :b4 \"msg [:key \\\"G\\\"]\" 280 200)"
+               "(box :b5 \"quantize\" 40 260)"
+               "(connect :b1 0 :b5 0)"
+               "(connect :b2 0 :b5 0)"
+               "(connect :b3 0 :b5 0)"
+               "(connect :b4 0 :b5 0)"
+               "(box :b6 \"score\" 40 340)"
+               "(connect :b5 0 :b6 0)"])}
+   {:about "a pattern on a Euclidean rhythm, and the rhythm seen on a circle"
+     :code (str/join "\n"
+              ["(box :b1 \"pbind 7 loop\" 40 40)"
+               "(code :b1 \"{:degree [0 2 4 7] :dur #pat/euclid [3 8]}\")"
+               "(box :b2 \"msg :start\" 40 120)"
+               "(box :b3 \"msg :stop\" 140 120)"
+               "(box :b4 \"player 110\" 40 180)"
+               "(connect :b1 0 :b4 1)"
+               "(connect :b2 0 :b4 0)"
+               "(connect :b3 0 :b4 0)"
+               "(box :b5 \"synth~\" 40 240)"
+               "(connect :b4 0 :b5 0)"
+               "(connect :b4 1 :b5 1)"
+               "(box :b6 \"gain~ 0.7\" 40 300)"
+               "(connect :b5 0 :b6 0)"
+               "(box :b7 \"dac~\" 40 360)"
+               "(connect :b6 0 :b7 0)"
+               "(connect :b6 0 :b7 1)"
+               "(box :b8 \"msg :bang\" 360 40)"
+               "(box :b9 \"euclid 3 8\" 360 100)"
+               "(connect :b8 0 :b9 0)"
+               "(box :b10 \"necklace\" 360 160)"
+               "(connect :b9 0 :b10 0)"])}
+   {:about "a voice a fifth above the microphone, as loud as it is, moving slowly between the ears"
+     :code (str/join "\n"
+              ["(box :b1 \"adc~ 1\" 40 40)"
+               "(box :b2 \"pitch~ 80 1000\" 40 110)"
+               "(connect :b1 0 :b2 0)"
+               "(box :b3 \"* 1.5\" 40 180)"
+               "(connect :b2 0 :b3 0)"
+               "(box :b4 \"osc~ 330\" 40 240)"
+               "(connect :b3 0 :b4 0)"
+               "(box :b5 \"features~ 50 rms\" 300 110)"
+               "(connect :b1 0 :b5 0)"
+               "(box :b6 \"scale 0 0.1 0 0.3 80\" 300 180)"
+               "(connect :b5 0 :b6 0)"
+               "(box :b7 \"gain~ 0.1\" 40 300)"
+               "(connect :b4 0 :b7 0)"
+               "(connect :b6 0 :b7 1)"
+               "(box :b8 \"osc~ 0.1\" 300 300)"
+               "(box :b9 \"pan~\" 40 370)"
+               "(connect :b7 0 :b9 0)"
+               "(connect :b8 0 :b9 1)"
+               "(box :b10 \"dac~\" 40 430)"
+               "(connect :b9 0 :b10 0)"
+               "(connect :b9 1 :b10 1)"
+               "(mark :notes {:kind :text :at [:b1 100 14] :txt \"with headphones\"})"])}])
+
 (defn patch-prompt
   "The whole input for Claude when it makes or changes a patch."
   [{:keys [request current classes]}]
   (str patch-rules
+       "\n\n━━━ Short patches that work, to start from and change (do not copy one that was not asked for) ━━━\n"
+       (str/join "\n\n" (map (fn [{:keys [about code]}] (str ";; " about "\n" code)) patch-shapes))
        "\n\n━━━ The classes this work knows now (more official ones come when used) ━━━\n"
        (str/join "\n" classes)
        (when (seq (str/trim (str current)))

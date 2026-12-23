@@ -7,6 +7,14 @@
   leaves, not as the box alone (a filter alone, fed by nothing, was silent). ⇧⌥+click on a slider of another box of
   that program crosses the two in a 4 × 4 grid, each named by its box (b6/cutoff); Enter writes each value in its own
   box's code, as one event. `(variants :b6 "cutoff" :b5 "freq")` from the REPL.
+- **Claude's patch maker knows the newest boxes, and starts from patches that work** (#382). What it reads before it
+  makes a patch now says how to write a function in a `fn`'s own text, that orders are keywords (`msg :stop`, not
+  `msg stop`), how loud each source should be, and how to join trees with `mt seq` and `mt par`; and it carries five
+  short patches taken from the example works. They are data (`kairotic.assistant/patch-shapes`), and the tests check each one as
+  Claude's own patches are checked.
+- **The code of a `pbind` arrives with its patch** (fix). In a work whose patterns package had not come yet, a patch from
+  a link or made by Claude that wrote the code of a `pbind` or a `pattern` was refused («is not a code box»). The code
+  is now kept until the package comes.
 - **adc~ and dac~ live only in main** (#650). In a line, sound comes in by inlet~ and goes out by outlet~: written
   by hand in a line, dac~ becomes outlet~ and adc~ inlet~, with a word why (a change of behaviour). A work added as a
   line (a help, a tutorial, Sessions' Add as a line) has its adc~ and dac~ turned into ports, one per channel, wired

@@ -28,6 +28,15 @@
 ;; REPL right after (box …), a line that delivers at once) would be lost
 (defonce forgotten-now (atom #{}))
 (defn box-def [b] (comp/lookup (box-class (:text b))))
+(defn coming?
+  "Whether box b is of a class of an official package that has not come into the work yet."
+  [b]
+  (let [k (box-class (:text b))] (boolean (and (nil? (comp/lookup k)) (lib/package-of k)))))
+(defn data-model
+  "The model that reads the data of box b. While its class is coming, the source it was given is kept as that of a
+   code box: a patch from a link, or made by Claude, writes the code of a pbind before its package is here."
+  [b]
+  (or (comp/model-of b) (when (coming? b) cbox/model)))
 ;; how a box is shown: the view it chose among those of its class (a canvas hz as a canvas or a score:
 ;; discussion #30), or the :display of its class (a tree: its continuum)
 (defn display-of "How a box is drawn (a canvas hz's score as a score, its drawing as a canvas)." [b] (comp/drawn-as b))
@@ -183,7 +192,7 @@
                          (assoc :pin (:pin b))
                          (and (vector? (:size b)) (= 2 (count (:size b))) (every? number? (:size b)))
                          (assoc :size (:size b))
-                         (and (map? (:data b)) (comp/model-of b)) (assoc :data ((:load (comp/model-of b)) (:data b)))
+                         (and (map? (:data b)) (data-model b)) (assoc :data ((:load (data-model b)) (:data b)))
                          (sane-recipe (:recipe b)) (assoc :recipe (sane-recipe (:recipe b)))
                          ;; its live-code name (discussion #407): (box :osc "osc~ 220")
                          (live-name? (:name b)) (assoc :name (:name b)))]))
@@ -282,7 +291,7 @@
                                 p)))
     ;; event addressed to the data of a box, interpreted by its component:
     ;; [:in :b2 [:stroke :t1 [[0 440] [1 440]]]] · [:in :b7 [:source "process = …;"]]
-    :in         (let [[id ev] args dd (comp/model-of (get-in p [:boxes id]))]
+    :in         (let [[id ev] args dd (data-model (get-in p [:boxes id]))]
                   (if (and dd (vector? ev))
                     (let [d0 (get-in p [:boxes id :data])
                           d1 ((:step dd) (or d0 (:empty dd)) ev)]
