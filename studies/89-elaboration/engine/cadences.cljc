@@ -485,6 +485,24 @@
                    {:row (:mode (:key (:given ctx))) :outcome r :k 4
                     :why #(str "after a close in " (:name (:key prev)) ": " r " away")})))}
 
+   {:id :cadence/repeat-in-chorale
+    :tally false
+    :doc "Where an earlier phrase of the chorale closed in the same key under the same last two soprano notes, writing its cadence again (the same bass and figures) costs what it costs in Bach: in the calibration chorales he writes the same cadence in 32 % of such phrases in major (64 of 202) and 18 % in minor (18 of 101), another in the rest."
+    :table "repeat-in-chorale" :within true
+    :context (fn [ctx c]
+               (let [phrases (:phrases (:given ctx)) h (or (:hold c) 0)
+                     last2 (fn [sop hold] (let [w (window sop hold)] [(mod (nth w 1) 12) (mod (nth w 2) 12)]))
+                     mine (last2 (:soprano (:place ctx)) h)
+                     earlier (keep-indexed (fn [j e] (when (and (some? e) (== (:name (:key e)) (:name (:key c))) (== (or (:hold e) 0) h)
+                                                              (= (last2 (:soprano (nth phrases j)) h) mine))
+                                                     e))
+                                           (or (:chosen ctx) []))]
+                 (when (seq earlier)
+                   (let [fb (figured-bass c)
+                         again (some #(and (= (:bass %) (:bass c)) (= (figured-bass %) fb)) earlier)]
+                     {:row (:mode (:key c)) :outcome (if again "same" "other") :k 2
+                      :why #(if again "the same cadence as an earlier phrase under the same soprano, in the same key" "another cadence than an earlier phrase under the same soprano")}))))}
+
    {:id :cadence/key-by-soprano
     :doc "How many of the phrase's soprano notes the cadence's key leaves out of its scale: the whole phrase, not only the cadence's three notes, says which key it closes in."
     :table "key-by-soprano"

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Study 89: varied options.** The list of alternatives shows one option a family (a formula over its bass), the
+  cheapest of each, with how often Bach writes that family under the soprano; a button shows every option. A new
+  counted rule, `cadence/repeat-in-chorale`, costs writing again, in one chorale, the cadence of an earlier phrase in
+  the same key under the same last two soprano notes, as often as Bach does it (calibration: 32 % in major, 18 % in
+  minor). Held out, the engine repeated such a cadence in 86 % of those phrases; now in 14 % (Bach 25 %). The engine's
+  cadence is habitual in 59.5 % (63.8 %); Bach's own is in the top 3 in 37.1 % (36.2 %).
 - **Study 89: a minor half cadence's chord over do is i, not I.** The plainest chord over a bass, which names a half
   cadence's penultimate, now puts the mode's own chords first (i and iv before the major I and IV in minor) and, given
   the soprano's note, one that holds it.
