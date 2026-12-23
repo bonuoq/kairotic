@@ -559,167 +559,358 @@
                                         "i4/3" 1.833
                                         "i6/4" 0.333}
                  "minor|plagal|te,fa" {"VII" 1}}
-   "approach" {"major|authentic-6|re" {"fa" 17.9
+   "approach" {"major|authentic-6|re|fa,mi" {"mi" 1
+                                             "re" 4}
+               "major|authentic-6|re|fa,sol" {"fa" 0.5
+                                              "la" 1
+                                              "mi" 2
+                                              "re" 2}
+               "major|authentic-6|re|re,mi" {"fa" 1
+                                             "mi" 3}
+               "major|authentic-6|re|ti,do" {"fa" 16.4
+                                             "re" 1}
+               "major|authentic-6|ti|fa,mi" {"do" 2
+                                             "la" 14
+                                             "re" 2
+                                             "sol" 1
+                                             "ti" 6}
+               "major|authentic-6|ti|la,sol" {"re" 1
+                                              "te" 2}
+               "major|authentic-6|ti|re,mi" {"la" 4
+                                             "re" 1
+                                             "ti" 1}
+               "major|authentic-6|ti|re,sol" {"te" 1
+                                              "ti" 4}
+               "major|authentic-6|ti|sol,mi" {"do" 1
+                                              "la" 1
+                                              "mi" 1
+                                              "re" 2
+                                              "sol" 1
+                                              "ti" 7}
+               "major|authentic-6|ti|sol,sol" {"la" 1
+                                               "ti" 3}
+               "major|authentic-6|ti|ti,sol" {"re" 0.6
+                                              "sol" 2}
+               "major|authentic|sol|do,do" {"fa" 1
+                                            "le" 0.333}
+               "major|authentic|sol|fa,mi" {"fa" 1
+                                            "re" 18
+                                            "sol" 2
+                                            "ti" 3}
+               "major|authentic|sol|re,do" {"do" 32
+                                            "fa" 175
+                                            "fi" 12
+                                            "la" 15
+                                            "mi" 25
+                                            "re" 7
+                                            "sol" 126
+                                            "ti" 0.6}
+               "major|authentic|sol|re,mi" {"do" 5
+                                            "fa" 23
+                                            "fi" 2
+                                            "la" 4
+                                            "mi" 6
+                                            "re" 1
+                                            "sol" 2
+                                            "ti" 2}
+               "major|authentic|sol|sol,mi" {"fa" 4
+                                             "mi" 2
+                                             "sol" 7
+                                             "ti" 4}
+               "major|authentic|sol|sol,sol" {"ti" 3}
+               "major|authentic|sol|ti,do" {"do" 5
+                                            "fa" 25
+                                            "fi" 15
+                                            "mi" 13
+                                            "re" 8
+                                            "sol" 36}
+               "major|authentic|sol|ti,sol" {"fi" 3
+                                             "la" 2
+                                             "re" 3
+                                             "sol" 9
+                                             "ti" 2}
+               "major|deceptive|sol|re,do" {"do" 2
+                                            "fa" 2
+                                            "mi" 3
+                                            "sol" 1}
+               "major|deceptive|sol|sol,mi" {"fa" 1
+                                             "sol" 2}
+               "major|deceptive|sol|ti,do" {"fa" 3}
+               "major|half|do|do,re" {"mi" 1
+                                      "re" 1
+                                      "sol" 1}
+               "major|half|do|do,ti" {"do" 2}
+               "major|half|do|fa,re" {"ti" 1}
+               "major|half|do|la,sol" {"la" 1
+                                       "mi" 4
+                                       "sol" 4}
+               "major|half|do|la,ti" {"mi" 3
+                                      "ti" 1}
+               "major|half|do|mi,re" {"do" 8
+                                      "fa" 3
+                                      "la" 13
+                                      "mi" 4
+                                      "re" 3
+                                      "ti" 7}
+               "major|half|do|mi,ti" {"mi" 2
+                                      "ti" 1}
+               "major|half|do|sol,sol" {"ti" 1}
+               "major|half|fa|fa,re" {"do" 4
+                                      "mi" 4
+                                      "re" 1}
+               "major|half|fa|mi,re" {"mi" 1}
+               "major|half|fi|do,ti" {"la" 1
+                                      "sol" 0.5}
+               "major|half|fi|la,re" {"fa" 2}
+               "major|half|fi|la,ti" {"mi" 1
+                                      "re" 0.667}
+               "major|half|fi|re,re" {"fa" 1}
+               "major|half|fi|re,ti" {"mi" 1}
+               "major|half|la|do,re" {"la" 1
+                                      "mi" 2
+                                      "sol" 2}
+               "major|half|la|do,ti" {"fa" 1
+                                      "ti" 1}
+               "major|half|la|fi,sol" {"do" 1
                                        "la" 1
-                                       "mi" 6
-                                       "re" 7}
-               "major|authentic-6|ti" {"do" 3
-                                       "la" 20
+                                       "te" 1
+                                       "ti" 2}
+               "major|half|la|la,ti" {"mi" 1
+                                      "ti" 2}
+               "major|half|mi|do,re" {"do" 2
+                                      "mi" 1
+                                      "sol" 1}
+               "major|half|mi|do,ti" {"fi" 1}
+               "major|half|mi|mi,re" {"do" 5
+                                      "fa" 2
+                                      "mi" 2
+                                      "re" 10}
+               "major|half|mi|sol,re" {"la" 3
                                        "mi" 1
-                                       "re" 6.6
-                                       "sol" 4
-                                       "te" 3
-                                       "ti" 21}
-               "major|authentic|sol" {"do" 42
-                                      "fa" 229
-                                      "fi" 32
-                                      "la" 21
-                                      "le" 0.333
-                                      "mi" 46
-                                      "re" 37
-                                      "sol" 182
-                                      "ti" 14.6}
-               "major|deceptive|sol" {"do" 2
-                                      "fa" 6
-                                      "mi" 3
-                                      "sol" 3}
-               "major|half|do" {"do" 10
-                                "fa" 3
-                                "la" 14
-                                "mi" 14
-                                "re" 4
-                                "sol" 5
-                                "ti" 11}
-               "major|half|fa" {"do" 4
-                                "mi" 5
-                                "re" 1}
-               "major|half|fi" {"fa" 3
-                                "la" 1
-                                "mi" 2
-                                "re" 0.667
-                                "sol" 0.5}
-               "major|half|la" {"do" 1
-                                "fa" 1
-                                "la" 2
-                                "mi" 3
-                                "sol" 2
-                                "te" 1
-                                "ti" 5}
-               "major|half|mi" {"do" 7
-                                "fa" 2
-                                "fi" 1
-                                "la" 3
-                                "mi" 4
-                                "re" 10
-                                "sol" 1
-                                "te" 1}
-               "major|half|re" {"do" 11.667
-                                "fa" 1
-                                "fi" 2.333
-                                "la" 8
-                                "mi" 4
-                                "ra" 1
-                                "re" 12
-                                "sol" 12
-                                "ti" 6}
-               "major|half|sol" {"fa" 4
-                                 "fi" 9.333
-                                 "la" 0.667
-                                 "re" 1
-                                 "sol" 9}
-               "major|half|ti" {"ti" 1}
-               "major|plagal|fa" {"do" 2.375
-                                  "fa" 9.667
-                                  "la" 11
-                                  "mi" 13.417
-                                  "re" 3.4
-                                  "ti" 1}
-               "major|plagal|la" {"do" 0.4
-                                  "fa" 7.667
-                                  "la" 3
-                                  "re" 1
-                                  "sol" 4.667
-                                  "te" 1
-                                  "ti" 3}
-               "minor|authentic-6|re" {"fa" 3.1
-                                       "me" 3
-                                       "re" 1
-                                       "ti" 1}
-               "minor|authentic-6|ti" {"do" 3.5
-                                       "fa" 12
-                                       "la" 9
-                                       "le" 4
-                                       "me" 5
-                                       "re" 1
-                                       "te" 13
-                                       "ti" 4}
-               "minor|authentic|sol" {"do" 29
-                                      "fa" 113.333
-                                      "fi" 16
-                                      "la" 1
-                                      "le" 15.667
-                                      "me" 15
-                                      "re" 5
-                                      "sol" 104
+                                       "te" 1}
+               "major|half|re|do,re" {"fa" 1}
+               "major|half|re|do,ti" {"fi" 1
+                                      "la" 5
+                                      "re" 3
+                                      "ti" 1}
+               "major|half|re|fi,sol" {"do" 1
+                                       "la" 1
+                                       "ra" 1
+                                       "re" 5}
+               "major|half|re|la,sol" {"do" 8.667
+                                       "la" 1
+                                       "mi" 3
+                                       "re" 2
+                                       "sol" 11
+                                       "ti" 3}
+               "major|half|re|la,ti" {"mi" 1}
+               "major|half|re|re,re" {"re" 2
+                                      "sol" 1}
+               "major|half|re|re,ti" {"fi" 0.333
+                                      "ti" 2}
+               "major|half|re|ti,sol" {"do" 2}
+               "major|half|re|ti,ti" {"fi" 1
+                                      "la" 1}
+               "major|half|sol|sol,re" {"la" 0.667}
+               "major|half|sol|sol,sol" {"re" 1}
+               "major|half|sol|ti,re" {"sol" 2}
+               "major|half|sol|ti,sol" {"fa" 4
+                                        "fi" 9
+                                        "sol" 7}
+               "major|half|sol|ti,ti" {"fi" 0.333}
+               "major|half|ti|la,ti" {"ti" 1}
+               "major|plagal|fa|do,do" {"fa" 3
+                                        "la" 1
+                                        "mi" 7}
+               "major|plagal|fa|la,mi" {"mi" 1}
+               "major|plagal|fa|la,sol" {"do" 1.375
+                                         "fa" 3.667
+                                         "la" 1
+                                         "mi" 2.417
+                                         "re" 1.4}
+               "major|plagal|fa|re,do" {"do" 1
+                                        "fa" 2
+                                        "la" 7
+                                        "mi" 2
+                                        "re" 1
+                                        "ti" 1}
+               "major|plagal|fa|re,mi" {"fa" 1
+                                        "la" 2
+                                        "mi" 1
+                                        "re" 1}
+               "major|plagal|la|do,do" {"fa" 1
+                                        "re" 1}
+               "major|plagal|la|do,sol" {"la" 1
+                                         "sol" 1}
+               "major|plagal|la|fa,mi" {"sol" 2
+                                        "ti" 3}
+               "major|plagal|la|fa,sol" {"do" 0.4
+                                         "te" 1}
+               "major|plagal|la|la,sol" {"fa" 6.667
+                                         "la" 2
+                                         "sol" 1.667}
+               "minor|authentic-6|re|fa,me" {"fa" 1}
+               "minor|authentic-6|re|fa,sol" {"fa" 0.5}
+               "minor|authentic-6|re|re,me" {"me" 1}
+               "minor|authentic-6|re|sol,me" {"me" 1
+                                              "ti" 1}
+               "minor|authentic-6|re|ti,do" {"fa" 1.6
+                                             "me" 1
+                                             "re" 1}
+               "minor|authentic-6|ti|fa,me" {"fa" 1
+                                             "la" 3
+                                             "te" 2}
+               "minor|authentic-6|ti|fa,mi" {"do" 0.5}
+               "minor|authentic-6|ti|le,sol" {"do" 1
+                                              "fa" 4
+                                              "le" 1
+                                              "te" 3}
+               "minor|authentic-6|ti|re,me" {"do" 1
+                                             "fa" 5
+                                             "la" 3
+                                             "le" 3
+                                             "re" 1
+                                             "te" 3}
+               "minor|authentic-6|ti|re,sol" {"te" 1
+                                              "ti" 3}
+               "minor|authentic-6|ti|sol,do" {"fa" 1
+                                              "la" 1}
+               "minor|authentic-6|ti|sol,me" {"do" 1
+                                              "fa" 1
+                                              "la" 2
+                                              "me" 4
+                                              "te" 4
+                                              "ti" 1}
+               "minor|authentic-6|ti|sol,sol" {"me" 1}
+               "minor|authentic|sol|do,do" {"fa" 1
+                                            "le" 2.667}
+               "minor|authentic|sol|fa,me" {"re" 1}
+               "minor|authentic|sol|re,do" {"do" 26
+                                            "fa" 96.333
+                                            "fi" 12
+                                            "la" 1
+                                            "le" 5
+                                            "me" 4
+                                            "re" 1
+                                            "sol" 75
+                                            "ti" 1.4}
+               "minor|authentic|sol|re,me" {"fa" 4
+                                            "le" 1}
+               "minor|authentic|sol|sol,me" {"me" 5
+                                             "re" 1
+                                             "sol" 6
+                                             "te" 1
+                                             "ti" 1}
+               "minor|authentic|sol|sol,mi" {"sol" 1
+                                             "ti" 0.333}
+               "minor|authentic|sol|ti,do" {"do" 3
+                                            "fa" 12
+                                            "fi" 4
+                                            "le" 7
+                                            "me" 6
+                                            "re" 2
+                                            "sol" 22}
+               "minor|deceptive|sol|re,do" {"do" 3
+                                            "fa" 4
+                                            "me" 1
+                                            "sol" 6}
+               "minor|deceptive|sol|sol,do" {"do" 1}
+               "minor|deceptive|sol|sol,me" {"me" 3
+                                             "te" 0.4}
+               "minor|deceptive|sol|ti,do" {"sol" 1}
+               "minor|half|do|do,re" {"do" 2
+                                      "me" 3
+                                      "re" 3
                                       "te" 1
-                                      "ti" 2.733}
-               "minor|deceptive|sol" {"do" 4
-                                      "fa" 4
-                                      "me" 4
-                                      "sol" 7
-                                      "te" 0.4}
-               "minor|half|do" {"do" 20
-                                "fa" 2
-                                "la" 6
-                                "me" 6
-                                "re" 9
-                                "sol" 1
-                                "te" 8
-                                "ti" 27}
-               "minor|half|fa" {"do" 7
-                                "fa" 1
-                                "le" 1
-                                "me" 3
-                                "mi" 1
-                                "re" 1}
-               "minor|half|fi" {"fa" 4
-                                "le" 2
-                                "mi" 3}
-               "minor|half|me" {"do" 19
-                                "me" 1
-                                "re" 2}
-               "minor|half|re" {"do" 14
-                                "fi" 0.333
-                                "la" 2
-                                "me" 1
-                                "ra" 1
-                                "re" 22.167
-                                "sol" 7
-                                "te" 1}
-               "minor|half|sol" {"fa" 1
-                                 "la" 0.333
-                                 "le" 0.4
-                                 "re" 0.833
-                                 "sol" 1}
-               "minor|half|te" {"te" 1}
-               "minor|phrygian|le" {"do" 26.6
-                                    "fa" 4
-                                    "le" 17
-                                    "me" 6
-                                    "sol" 6
-                                    "te" 4}
-               "minor|plagal|fa" {"do" 10.625
-                                  "fa" 4.333
-                                  "le" 4
-                                  "me" 2
-                                  "mi" 6.583
-                                  "re" 5.6
-                                  "sol" 2
-                                  "te" 1}
-               "minor|plagal|la" {"do" 0.6
-                                  "fa" 1.333
-                                  "me" 1
-                                  "sol" 9.333}}
+                                      "ti" 4}
+               "minor|half|do|do,ti" {"me" 1
+                                      "te" 1}
+               "minor|half|do|fa,re" {"ti" 1}
+               "minor|half|do|la,sol" {"me" 1}
+               "minor|half|do|me,re" {"do" 17
+                                      "fa" 2
+                                      "la" 6
+                                      "me" 1
+                                      "re" 6
+                                      "sol" 1
+                                      "te" 6
+                                      "ti" 22}
+               "minor|half|do|sol,sol" {"do" 1}
+               "minor|half|fa|do,ti" {"le" 1}
+               "minor|half|fa|fa,re" {"do" 7}
+               "minor|half|fa|le,sol" {"fa" 1
+                                       "me" 2
+                                       "mi" 1
+                                       "re" 1}
+               "minor|half|fa|re,ti" {"me" 1}
+               "minor|half|fi|do,ti" {"fa" 2
+                                      "le" 2
+                                      "mi" 2}
+               "minor|half|fi|re,re" {"fa" 1}
+               "minor|half|fi|re,sol" {"fa" 1}
+               "minor|half|fi|re,ti" {"mi" 1}
+               "minor|half|me|do,re" {"re" 2}
+               "minor|half|me|do,ti" {"do" 1
+                                      "me" 1}
+               "minor|half|me|me,re" {"do" 18}
+               "minor|half|re|fi,sol" {"do" 3
+                                       "ra" 1
+                                       "re" 5.5
+                                       "sol" 3}
+               "minor|half|re|la,sol" {"do" 11
+                                       "la" 2
+                                       "me" 1
+                                       "re" 14.667
+                                       "sol" 4
+                                       "te" 1}
+               "minor|half|re|re,re" {"re" 2}
+               "minor|half|re|re,ti" {"fi" 0.333}
+               "minor|half|sol|me,ti" {"fa" 1}
+               "minor|half|sol|sol,re" {"la" 0.333}
+               "minor|half|sol|sol,sol" {"le" 0.4
+                                         "re" 0.833
+                                         "sol" 1}
+               "minor|half|te|fa,sol" {"te" 1}
+               "minor|phrygian|le|do,re" {"do" 1
+                                          "fa" 2
+                                          "le" 5
+                                          "me" 2
+                                          "sol" 4}
+               "minor|phrygian|le|do,ti" {"do" 1
+                                          "le" 3
+                                          "me" 4
+                                          "sol" 1
+                                          "te" 2}
+               "minor|phrygian|le|fa,sol" {"do" 24.6
+                                           "fa" 2
+                                           "le" 9
+                                           "sol" 1
+                                           "te" 2}
+               "minor|plagal|fa|do,do" {"me" 1
+                                        "mi" 1
+                                        "sol" 1}
+               "minor|plagal|fa|fa,sol" {"do" 1}
+               "minor|plagal|fa|la,sol" {"do" 0.625
+                                         "fa" 1.333
+                                         "mi" 0.583
+                                         "re" 0.6}
+               "minor|plagal|fa|le,sol" {"fa" 2
+                                         "le" 3
+                                         "me" 1
+                                         "mi" 5
+                                         "re" 5
+                                         "te" 1}
+               "minor|plagal|fa|re,do" {"do" 8
+                                        "fa" 1
+                                        "le" 1
+                                        "sol" 1}
+               "minor|plagal|fa|re,me" {"do" 1}
+               "minor|plagal|la|do,me" {"sol" 1}
+               "minor|plagal|la|fa,me" {"fa" 1
+                                        "me" 1}
+               "minor|plagal|la|fa,sol" {"do" 0.6}
+               "minor|plagal|la|la,sol" {"fa" 0.333
+                                         "sol" 8.333}}
    "beat" {"strong" {"authentic" 885.667
                      "authentic-6" 149.5
                      "deceptive" 33

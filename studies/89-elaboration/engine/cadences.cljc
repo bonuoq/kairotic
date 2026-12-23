@@ -400,12 +400,12 @@
                   :why #(str (name (:type c)) " under the soprano's " (name s1) "–" (name s2))}))}
 
    {:id :cadence/approach
-    :doc "The bass note before the cadence's two, by type and by the penultimate bass note."
+    :doc "The bass note before the cadence's two, by type, by the penultimate bass note and under which last two soprano notes (under mi–re, a half cadence's bass comes onto do from la, ti or do itself)."
     :table "approach"
     :context (fn [ctx c]
-               (let [[a p] (:bass c)]
-                 {:row (str (:mode (:key c)) "|" (name (:type c)) "|" (name p)) :outcome (name a) :k 12
-                  :why #(str "the bass comes from " (name a) " onto " (name p))}))}
+               (let [[a p] (:bass c) [_ s1 s2] (sop ctx c)]
+                 {:row (str (:mode (:key c)) "|" (name (:type c)) "|" (name p) "|" (name s1) "," (name s2)) :outcome (name a) :k 12
+                  :why #(str "the bass comes from " (name a) " onto " (name p) ", under the soprano's " (name s1) "–" (name s2))}))}
 
    {:id :cadence/ante-chord
     :doc "The chord over the bass before the cadence's two (ii6/5, IV, I6…), by type and by the bass there."

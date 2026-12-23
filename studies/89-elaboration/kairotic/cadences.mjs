@@ -760,107 +760,111 @@ return `${squint_core.name(squint_core.get(c, "type"))}${" under the soprano's "
 
 })});
 
-})}), ({"id": "cadence/approach", "doc": "The bass note before the cadence's two, by type and by the penultimate bass note.", "table": "approach", "context": (function (ctx, c) {
-const vec___13_16 = squint_core.get(c, "bass");
-const a_17 = squint_core.nth(vec___13_16, 0, null);
-const p_18 = squint_core.nth(vec___13_16, 1, null);
-return ({"row": `${squint_core.get(squint_core.get(c, "key"), "mode")??''}${"|"}${squint_core.name(squint_core.get(c, "type"))}${"|"}${squint_core.name(p_18)}`, "outcome": squint_core.name(a_17), "k": 12, "why": (function () {
-return `${"the bass comes from "}${squint_core.name(a_17)}${" onto "}${squint_core.name(p_18)}`;
+})}), ({"id": "cadence/approach", "doc": "The bass note before the cadence's two, by type, by the penultimate bass note and under which last two soprano notes (under mi–re, a half cadence's bass comes onto do from la, ti or do itself).", "table": "approach", "context": (function (ctx, c) {
+const vec___13_19 = squint_core.get(c, "bass");
+const a_20 = squint_core.nth(vec___13_19, 0, null);
+const p_21 = squint_core.nth(vec___13_19, 1, null);
+const vec___16_22 = sop(ctx, c);
+const __23 = squint_core.nth(vec___16_22, 0, null);
+const s1_24 = squint_core.nth(vec___16_22, 1, null);
+const s2_25 = squint_core.nth(vec___16_22, 2, null);
+return ({"row": `${squint_core.get(squint_core.get(c, "key"), "mode")??''}${"|"}${squint_core.name(squint_core.get(c, "type"))}${"|"}${squint_core.name(p_21)}${"|"}${squint_core.name(s1_24)}${","}${squint_core.name(s2_25)}`, "outcome": squint_core.name(a_20), "k": 12, "why": (function () {
+return `${"the bass comes from "}${squint_core.name(a_20)}${" onto "}${squint_core.name(p_21)}${", under the soprano's "}${squint_core.name(s1_24)}${"–"}${squint_core.name(s2_25)}`;
 
 })});
 
 })}), ({"id": "cadence/ante-chord", "doc": "The chord over the bass before the cadence's two (ii6/5, IV, I6…), by type and by the bass there.", "table": "ante-chord", "within": true, "context": (function (ctx, c) {
-const vec___19_22 = squint_core.get(c, "bass");
-const a_23 = squint_core.nth(vec___19_22, 0, null);
-const p_24 = squint_core.nth(vec___19_22, 1, null);
-return ({"row": `${squint_core.get(squint_core.get(c, "key"), "mode")??''}${"|"}${squint_core.name(squint_core.get(c, "type"))}${"|"}${squint_core.name(a_23)}${","}${squint_core.name(p_24)}`, "outcome": squint_core.get(squint_core.get(c, "ante"), "figured"), "k": 8, "why": (function () {
-return `${squint_core.get(squint_core.get(c, "ante"), "figured")??''}${" over "}${squint_core.name(a_23)}${", before "}${squint_core.name(p_24)}`;
+const vec___26_29 = squint_core.get(c, "bass");
+const a_30 = squint_core.nth(vec___26_29, 0, null);
+const p_31 = squint_core.nth(vec___26_29, 1, null);
+return ({"row": `${squint_core.get(squint_core.get(c, "key"), "mode")??''}${"|"}${squint_core.name(squint_core.get(c, "type"))}${"|"}${squint_core.name(a_30)}${","}${squint_core.name(p_31)}`, "outcome": squint_core.get(squint_core.get(c, "ante"), "figured"), "k": 8, "why": (function () {
+return `${squint_core.get(squint_core.get(c, "ante"), "figured")??''}${" over "}${squint_core.name(a_30)}${", before "}${squint_core.name(p_31)}`;
 
 })});
 
 })}), ({"id": "cadence/figure", "doc": "What the V carries (plain, a 7th, a 4–3, a 6/4), by type, by whether the V lasts two quarters, and under which last two soprano notes: a 7th the soprano holds over from the chord before and resolves (do–do–ti in the dominant's key, fa–mi) is as common as Bach makes it there, not as a 7th anywhere.", "table": "figure", "context": (function (ctx, c) {
-const temp__23171__auto___25 = v_at(squint_core.get(c, "bass"));
-if (squint_core.truth_(temp__23171__auto___25)) {
-const at_26 = temp__23171__auto___25;
-const vec___27_30 = sop(ctx, c);
-const __31 = squint_core.nth(vec___27_30, 0, null);
-const s1_32 = squint_core.nth(vec___27_30, 1, null);
-const s2_33 = squint_core.nth(vec___27_30, 2, null);
-return ({"row": `${squint_core.get(squint_core.get(c, "key"), "mode")??''}${"|"}${squint_core.name(squint_core.get(c, "type"))}${"|"}${(((at_26 === 0)) ? ("long") : ("short"))??''}${"|"}${squint_core.name(s1_32)}${","}${squint_core.name(s2_33)}`, "outcome": squint_core.name(squint_core.get(c, "figure")), "k": 4, "why": (function () {
-return `${squint_core.get(figures, squint_core.get(c, "figure"))??''}${", under the soprano's "}${squint_core.name(s1_32)}${"–"}${squint_core.name(s2_33)}`;
+const temp__23171__auto___32 = v_at(squint_core.get(c, "bass"));
+if (squint_core.truth_(temp__23171__auto___32)) {
+const at_33 = temp__23171__auto___32;
+const vec___34_37 = sop(ctx, c);
+const __38 = squint_core.nth(vec___34_37, 0, null);
+const s1_39 = squint_core.nth(vec___34_37, 1, null);
+const s2_40 = squint_core.nth(vec___34_37, 2, null);
+return ({"row": `${squint_core.get(squint_core.get(c, "key"), "mode")??''}${"|"}${squint_core.name(squint_core.get(c, "type"))}${"|"}${(((at_33 === 0)) ? ("long") : ("short"))??''}${"|"}${squint_core.name(s1_39)}${","}${squint_core.name(s2_40)}`, "outcome": squint_core.name(squint_core.get(c, "figure")), "k": 4, "why": (function () {
+return `${squint_core.get(figures, squint_core.get(c, "figure"))??''}${", under the soprano's "}${squint_core.name(s1_39)}${"–"}${squint_core.name(s2_40)}`;
 
 })});
 };
 
 })}), ({"id": "cadence/beat", "doc": "The type of cadence by whether its last chord arrives on a strong beat.", "table": "beat", "context": (function (ctx, c) {
-const st_34 = squint_core.get(squint_core.get(ctx, "place"), "strong");
-const n_35 = squint_core.count(st_34);
-const strong_36 = squint_core.nth(st_34, (n_35 - 1 - (() => {
-const or_37_38 = squint_core.get(c, "hold");
-if (squint_core.truth_(or_37_38)) {
-return or_37_38} else {
+const st_41 = squint_core.get(squint_core.get(ctx, "place"), "strong");
+const n_42 = squint_core.count(st_41);
+const strong_43 = squint_core.nth(st_41, (n_42 - 1 - (() => {
+const or_44_45 = squint_core.get(c, "hold");
+if (squint_core.truth_(or_44_45)) {
+return or_44_45} else {
 return 0};
 
 })()));
-const k_39 = ((squint_core.truth_(strong_36)) ? ("strong") : ("weak"));
-return ({"row": k_39, "outcome": squint_core.name(squint_core.get(c, "type")), "k": squint_core.count(types), "why": (function () {
-return `${squint_core.name(squint_core.get(c, "type"))}${", its last chord on a "}${k_39??''}${" beat"}`;
+const k_46 = ((squint_core.truth_(strong_43)) ? ("strong") : ("weak"));
+return ({"row": k_46, "outcome": squint_core.name(squint_core.get(c, "type")), "k": squint_core.count(types), "why": (function () {
+return `${squint_core.name(squint_core.get(c, "type"))}${", its last chord on a "}${k_46??''}${" beat"}`;
 
 })});
 
 })}), ({"id": "cadence/after-previous", "doc": "The key a phrase closes in, by how it stands to the key the phrase before closed in.", "table": "after-previous", "context": (function (ctx, c) {
-const temp__23171__auto___40 = squint_core.last(squint_core.get(ctx, "chosen"));
-if (squint_core.truth_(temp__23171__auto___40)) {
-const prev_41 = temp__23171__auto___40;
-const d_42 = t.distance(squint_core.get(prev_41, "key"), squint_core.get(c, "key"));
-const r_43 = (((d_42 > 2)) ? ("3+") : (`${d_42??''}`));
-return ({"row": squint_core.get(squint_core.get(squint_core.get(ctx, "given"), "key"), "mode"), "outcome": r_43, "k": 4, "why": (function () {
-return `${"after a close in "}${squint_core.get(squint_core.get(prev_41, "key"), "name")??''}${": "}${r_43??''}${" away"}`;
+const temp__23171__auto___47 = squint_core.last(squint_core.get(ctx, "chosen"));
+if (squint_core.truth_(temp__23171__auto___47)) {
+const prev_48 = temp__23171__auto___47;
+const d_49 = t.distance(squint_core.get(prev_48, "key"), squint_core.get(c, "key"));
+const r_50 = (((d_49 > 2)) ? ("3+") : (`${d_49??''}`));
+return ({"row": squint_core.get(squint_core.get(squint_core.get(ctx, "given"), "key"), "mode"), "outcome": r_50, "k": 4, "why": (function () {
+return `${"after a close in "}${squint_core.get(squint_core.get(prev_48, "key"), "name")??''}${": "}${r_50??''}${" away"}`;
 
 })});
 };
 
 })}), ({"id": "cadence/key-by-soprano", "doc": "How many of the phrase's soprano notes the cadence's key leaves out of its scale: the whole phrase, not only the cadence's three notes, says which key it closes in.", "table": "key-by-soprano", "context": (function (ctx, c) {
-const m_44 = squint_core.get(squint_core.get(c, "key"), "mode");
-const out_45 = per_place(ctx, squint_core.get(ctx, "place"), "out", squint_core.get(c, "key"), (function () {
+const m_51 = squint_core.get(squint_core.get(c, "key"), "mode");
+const out_52 = per_place(ctx, squint_core.get(ctx, "place"), "out", squint_core.get(c, "key"), (function () {
 return squint_core.count(squint_core.remove((function (_PERCENT_1) {
-return squint_core.contains_QMARK_(squint_core.get(t.scale, m_44), t.deg(squint_core.get(c, "key"), _PERCENT_1));
+return squint_core.contains_QMARK_(squint_core.get(t.scale, m_51), t.deg(squint_core.get(c, "key"), _PERCENT_1));
 
 }), squint_core.get(squint_core.get(ctx, "place"), "soprano")));
 
 }));
-const o_46 = (((out_45 > 2)) ? ("3+") : (`${out_45??''}`));
-return ({"row": m_44, "outcome": o_46, "k": 4, "why": (function () {
-return `${o_46??''}${" of the soprano's notes out of "}${squint_core.get(squint_core.get(c, "key"), "name")??''}`;
+const o_53 = (((out_52 > 2)) ? ("3+") : (`${out_52??''}`));
+return ({"row": m_51, "outcome": o_53, "k": 4, "why": (function () {
+return `${o_53??''}${" of the soprano's notes out of "}${squint_core.get(squint_core.get(c, "key"), "name")??''}`;
 
 })});
 
 })}), ({"id": "cadence/leading-tone", "doc": "Over a V that resolves, whether the soprano's leading tone rises to the tonic or falls.", "table": "leading-tone", "context": (function (ctx, c) {
-const vec___47_50 = sop(ctx, c);
-const __51 = squint_core.nth(vec___47_50, 0, null);
-const s1_52 = squint_core.nth(vec___47_50, 1, null);
-const s2_53 = squint_core.nth(vec___47_50, 2, null);
-if (((squint_core.contains_QMARK_((new Set (["authentic", "authentic-6", "deceptive"])), squint_core.get(c, "type"))) && ((s1_52 === "ti")))) {
-const o_54 = (((s2_53 === "do")) ? ("rises") : ("falls"));
-return ({"row": "all", "outcome": o_54, "k": 2, "why": (function () {
-return `${"the soprano's leading tone "}${o_54??''}`;
+const vec___54_57 = sop(ctx, c);
+const __58 = squint_core.nth(vec___54_57, 0, null);
+const s1_59 = squint_core.nth(vec___54_57, 1, null);
+const s2_60 = squint_core.nth(vec___54_57, 2, null);
+if (((squint_core.contains_QMARK_((new Set (["authentic", "authentic-6", "deceptive"])), squint_core.get(c, "type"))) && ((s1_59 === "ti")))) {
+const o_61 = (((s2_60 === "do")) ? ("rises") : ("falls"));
+return ({"row": "all", "outcome": o_61, "k": 2, "why": (function () {
+return `${"the soprano's leading tone "}${o_61??''}`;
 
 })});
 };
 
 })}), ({"id": "cadence/hold", "doc": "Where the soprano strikes its last note again, on which of those quarters the last chord arrives.", "table": "hold", "context": (function (ctx, c) {
-const r_55 = repeats(squint_core.get(squint_core.get(ctx, "place"), "soprano"));
-const h_56 = (() => {
-const or_57_58 = squint_core.get(c, "hold");
-if (squint_core.truth_(or_57_58)) {
-return or_57_58} else {
+const r_62 = repeats(squint_core.get(squint_core.get(ctx, "place"), "soprano"));
+const h_63 = (() => {
+const or_64_65 = squint_core.get(c, "hold");
+if (squint_core.truth_(or_64_65)) {
+return or_64_65} else {
 return 0};
 
 })();
-if ((r_55 > 0)) {
-return ({"row": `${r_55??''}`, "outcome": `${h_56??''}`, "k": (r_55 + 1), "why": (function () {
-if ((h_56 > 0)) {
-return `${"the last chord arrives "}${h_56??''}${" quarter(s) early, held to the end"}`} else {
+if ((r_62 > 0)) {
+return ({"row": `${r_62??''}`, "outcome": `${h_63??''}`, "k": (r_62 + 1), "why": (function () {
+if ((h_63 > 0)) {
+return `${"the last chord arrives "}${h_63??''}${" quarter(s) early, held to the end"}`} else {
 return "the last chord arrives on the last quarter"};
 
 })});

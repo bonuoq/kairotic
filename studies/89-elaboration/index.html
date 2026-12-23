@@ -73,6 +73,9 @@ select, button, input, textarea { font: inherit; }
 #one-marks .mk.yes { border-color: var(--bach); }
 #one-marks .mk button { border: none; background: none; cursor: pointer; color: var(--ink-soft); padding: 0 0 0 4px; }
 .ct-head.figv { fill: var(--ink-soft); opacity: .5; }
+.keytabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; }
+.keytabs button { border: 1px solid var(--rule); background: var(--box); border-radius: 4px; padding: 2px 8px; cursor: pointer; }
+.keytabs button.on { border-color: var(--ink); font-weight: 600; }
 .alt .alike { font-size: 12px; color: var(--ink-soft); margin: 2px 0 0 10px; font-style: italic; }
 /* the alternatives of one phrase */
 #alts { max-height: 46vh; overflow: auto; }
@@ -297,10 +300,14 @@ window.engine = {
         const ctx = { given: problem.given, place: ch.phrases[i] };
         const alt = (a) => ({ ...a, sound: C.sound_key(ctx, a.cand), chords: chordsOf(a.cand), figured: C.figured_bass(a.cand), habit: habitOf(a.cand, ch.phrases[i].soprano), costs: a.costs.map((c) => ({ ...c, why: core.why_of(c.why) })) });
         // Bach's own cadence, wherever it is in the ranking (or, refused, his reading and the rules that refused it)
+        const perKey = {};
         const bachAlt = bach >= 0 ? alt(e.alternatives[bach])
           : mine.length ? { cand: mine[0], chords: chordsOf(mine[0]), figured: C.figured_bass(mine[0]), habit: habitOf(mine[0], ch.phrases[i].soprano), costs: [], refusedBy: [...new Set(e.refused.filter((j) => j.cand.id === mine[0].id).map((j) => j.refused.rule))] } : null;
         return plain({ index: i, id: ch.phrases[i].id, catalogue: bachOf.get(ch.phrases[i].id) || null, chosen: e.chosen, by: e.by, remain: e.remain, bach, bachRefused, bachNone: !mine.length, bachAlt,
-          alternatives: e.alternatives.slice(0, 40).map(alt), refused: Object.entries(byRule).map(([rule, ids]) => ({ rule, n: ids.length, some: ids.slice(0, 4) })) });
+          // the first 40 of all, and the first 30 of each key: what is possible in every key, with its rank among all
+          alternatives: e.alternatives.map((a, j) => [a, j]).filter(([a, j]) => j < 40 || (perKey[a.cand.key.name] = (perKey[a.cand.key.name] || 0) + 1) <= 30)
+            .map(([a, j]) => alt({ ...a, rank: j })),
+          keys: Object.values(e.alternatives.reduce((o, a, j) => { const k = a.cand.key.name; (o[k] ||= { name: k, best: a.cost, rank: j, n: 0 }).n++; return o; }, {})), refused: Object.entries(byRule).map(([rule, ids]) => ({ rule, n: ids.length, some: ids.slice(0, 4) })) });
       })
     };
   }
@@ -396,7 +403,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
     (swap! state assoc :out out)))
 
 (defn place [i] (nth (:places (:out @state)) i nil))
-(defn chosen-alt [p] (when (some? (:chosen p)) (nth (:alternatives p) (:chosen p) nil)))
+(defn chosen-alt [p] (when (some? (:chosen p)) (first (filter #(= (:rank %) (:chosen p)) (:alternatives p)))))
 (defn alt-by-id [p id] (first (filter #(= id (:id (:cand %))) (:alternatives p))))
 
 ;; ───────── the music: the soprano, and under it the bass of each cadence ─────────
@@ -490,7 +497,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                                                    :tie (boolean (:fill (get qs (inc k))))}))))
         alts (when (and alt? sel)
                (let [p (place sel)]
-                 (for [r [1 2 3] :let [a (nth (:alternatives p) (+ (or (:chosen p) 0) r) nil)] :when a]
+                 (for [r [1 2 3] :let [a (first (filter #(= (:rank %) (+ (or (:chosen p) 0) r)) (:alternatives p)))] :when a]
                    (voice qs (str "alt " (inc r)) meter
                           (fn [k q] (when (= (:phrase q) sel)
                                       (when-let [m (get (bass-at (:cand a) (:len q)) (:q q))] {:midi m :id (str "a-" r "-" k)})))))))
@@ -813,18 +820,32 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
         groups (group-by (fn [[_ a]] (k a)) ix)]
     (for [[i a] ix] [i a (remove #(= i (first %)) (get groups (k a)))])))
 
+(defn alt-key
+  "The key whose options the list shows for phrase i: the one picked there, else the key of the engine's choice."
+  [i]
+  (or (get (:alt-keys @state) i) (:name (:key (:cand (chosen-alt (place i)))))))
+
 (defn draw-alts! []
-  (let [{:keys [sel hover]} @state p (place sel)]
-    (set! (.-textContent ($ "alts-title")) (str "Phrase " (inc sel) ": " (:remain p) " cadences left, the cheapest first"))
+  (let [{:keys [sel hover]} @state p (place sel) shown (alt-key sel)
+        bach-key (:name (:key (:cand (:bachAlt p))))]
+    (set! (.-textContent ($ "alts-title")) (str "Phrase " (inc sel) ": " (:remain p) " cadences left; in " shown ", the cheapest first"))
     (set! (.-innerHTML ($ "alts"))
           (apply str
+                 "<div class='keytabs'>"
+                 (apply str (for [k (sort-by :best (:keys p))]
+                              (str "<button data-altkey='" (esc (:name k)) "' class='" (when (= (:name k) shown) "on") "'"
+                                   " title='the cheapest " (.toFixed (:best k) 2) ", " (inc (:rank k)) ". of all'>"
+                                   (esc (:name k)) " <span class='syl'>" (.toFixed (:best k) 2) " · " (:n k) "</span>"
+                                   (when (= (:name k) bach-key) " <span class='isbach'>Bach's</span>") "</button>")))
+                 "</div>"
                  (map
                   (fn [[k a alike]]
-                    (str "<div class='alt" (when (= k (:chosen p)) " chosen") (when (= hover (:id (:cand a))) " hot") "' data-alt='" (esc (:id (:cand a))) "'>"
-                         "<span class='cost'>" (.toFixed (:cost a) 2) "</span><span class='id'>" (inc k) ". " (esc (short-id (:id (:cand a)))) "</span>"
+                    (str "<div class='alt" (when (= (:rank a) (:chosen p)) " chosen") (when (= hover (:id (:cand a))) " hot") "' data-alt='" (esc (:id (:cand a))) "'>"
+                         "<span class='cost'>" (.toFixed (:cost a) 2) "</span><span class='id'>" (inc (:rank a)) ". " (esc (short-id (:id (:cand a)))) "</span>"
+                         
                          " <span class='key' title='" (esc (str/join "; " (:demands (:cand a)))) "'>" (esc (name (or (:formula (:cand a)) ""))) "</span>"
                          (when-let [h (:habit a)] (str " <span class='key'>· Bach " (:n h) "/" (:of h) "</span>"))
-                         (when (= k (:bach p)) "<span class='isbach'>Bach's</span>")
+                         (when (= (:rank a) (:bach p)) "<span class='isbach'>Bach's</span>")
                          "<div class='costs'>"
                          (str/join " · " (map (fn [c] (str "<span data-rule='" (esc (:rule c)) "' title='" (esc (:why c)) "'>"
                                                           (esc (str/replace (:rule c) "cadence/" "")) " " (.toFixed (:cost c) 2) "</span>"))
@@ -832,10 +853,10 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                          "</div>"
                          (when (seq alike)
                            (str "<div class='alike'>sounds the same with the soprano and the bass alone: "
-                                (esc (str/join "; " (map (fn [[j b]] (str (inc j) ". " (str/join " – " (:figured b)))) alike)))
+                                (esc (str/join "; " (map (fn [[_ b]] (str (inc (:rank b)) ". " (str/join " – " (:figured b)))) alike)))
                                 " (an inner voice apart: the figures' voice tells them apart)</div>"))
                          "</div>"))
-                  (alike-groups (:alternatives p)))))
+                  (filter (fn [[_ a]] (= shown (:name (:key (:cand a))))) (alike-groups (:alternatives p))))))
     (set! (.-innerHTML ($ "refused"))
           (str "Refused: " (str/join "; " (map (fn [r] (str "<s>" (esc (str/replace (:rule r) "cadence/" "")) "</s> " (:n r)
                                                             " (e.g. " (esc (short-id (first (:some r)))) ")"))
@@ -985,6 +1006,8 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
 (on "one-play" "click" (fn [_] (play-one! false)))
 (on "one-playbach" "click" (fn [_] (play-one! true)))
 (on "figvoice" "change" (fn [e] (swap! state assoc :figv (.-checked (.-target e))) (draw-one!)))
+(on "alts" "click" (fn [e] (when-let [b (.closest (.-target e) "[data-altkey]")]
+                             (swap! state assoc-in [:alt-keys (:sel @state)] (.getAttribute b "data-altkey")) (draw-alts!))))
 (on "mark-yes" "click" (fn [e] (mark! "yes" (.-shiftKey e))))
 (on "mark-no" "click" (fn [e] (mark! "no" (.-shiftKey e))))
 (on "one-marks" "click" (fn [e] (when-let [b (.closest (.-target e) "[data-unmark]")] (unmark! (js/parseInt (.getAttribute b "data-unmark"))))))
