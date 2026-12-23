@@ -142,12 +142,29 @@ Vuelve en la lección a la inversión o a la retrogradación, pulsa el bang de `
 (connect :b8 0 :b9 1)
 ```
 
+## In a grove of its own | En un grove propio
+@en
+The motif and its transformation are composing; the tree that shows the result, the player and the synth are looking and listening. `(encapsulate "motif" [:b2 :b4])` takes the two into a line of their own, used here by one box, `grove @motif`, wired as they were: the bang goes in, the transformed motif comes out to the tree and to `mt play`.
+
+Nothing sounds different. Click `@motif` to go in (Esc comes back up): there is the `mt` box, and its text can be changed as before.
+@es
+El motivo y su transformación son componer; el árbol que muestra el resultado, el reproductor y el sintetizador son mirar y escuchar. `(encapsulate "motif" [:b2 :b4])` lleva los dos a una línea propia, que aquí usa una sola caja, `grove @motif`, conectada como estaban: el bang entra y el motivo transformado sale hacia el árbol y hacia `mt play`.
+
+No suena distinto. Haz clic en `@motif` para entrar (Esc vuelve arriba): ahí está la caja `mt`, y su texto se cambia como antes.
+@try.en
+Inside the grove, write `mt transpose -5` in the `mt` box, come back up and click the bang of `mt play`.
+@try.es
+Dentro del grove, escribe `mt transpose -5` en la caja `mt`, vuelve arriba y pulsa el bang de `mt play`.
+```kairotic
+(encapsulate "motif" [:b2 :b4])
+```
+
 ## Your own variations | Tus propias variaciones
 @en
-Every step of this lesson is a point in the history: go back to any of them and change the motif or the operation, and a branch of your own grows from there.
+Every step of this lesson is a point in the history: go back to any of them, before the grove, and change the motif or the operation, and a branch of your own grows from there.
 
 A tree can also reuse fragments: `[:voice {:defs {:a "c4/1 d4 e4"}} [:use {:ref :a}] [:use {:ref :a :transpose 5 :retrograde true}]]` defines a motif once and writes two variations of it. Try it with `tree!`, and read the format in the guide *Musical trees* (`docs/mt.md`).
 @es
-Cada paso de esta lección es un punto de la historia: vuelve a cualquiera, cambia el motivo o la operación, y desde ahí crece una rama tuya.
+Cada paso de esta lección es un punto de la historia: vuelve a cualquiera, antes del grove, cambia el motivo o la operación, y desde ahí crece una rama tuya.
 
 Un árbol también puede reutilizar fragmentos: `[:voice {:defs {:a "c4/1 d4 e4"}} [:use {:ref :a}] [:use {:ref :a :transpose 5 :retrograde true}]]` define un motivo una vez y escribe dos variaciones. Pruébalo con `tree!`, y lee el formato en la guía *Árboles musicales* (`docs/mt.es.md`).

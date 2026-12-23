@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **The tutorials that compose end in a `grove @`** (#545). *A motif and its transformations* takes the motif and
+  its `mt` box into `grove @motif`, and *The work as a tree* its tree into `grove @work`, as music that is composed
+  goes now. The Spanish documentation says *continuum* for the view of a tree everywhere, as the tutorials and the
+  help already did (it said *continuo* in the guide, flow, interface, map and studies).
 - **A step of a lesson can start clean** (#545). `keep: :b3` under a step's title deletes the boxes of the steps
   before but those named, as one event, so that what sounded is silent and what is new is seen alone. *Signal and
   listening* and *First Faust* use it, so their envelope, their microphone and their keyboard no longer sound over

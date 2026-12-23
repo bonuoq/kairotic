@@ -38,7 +38,7 @@ luz, un ⚠, una letra en un botón, el texto de una insignia.
 - **Las anotaciones**: un lápiz gris (`--ink-soft`) salvo que una marca elija su color.
 - **Un error**: rojo y ⚠, con su porqué al pasar por encima.
 
-Dentro de una vista (una partitura, un continuo, la historia), el dibujo propio de la vista (barras de compás, un
+Dentro de una vista (una partitura, un continuum, la historia), el dibujo propio de la vista (barras de compás, un
 cursor, las ramas de la historia) es notación y conserva sus convenciones; los canales de arriba son para cajas, cables
 y las marcas que van sobre ellos.
 
