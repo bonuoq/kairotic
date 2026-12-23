@@ -28,3 +28,11 @@ puede crecer sin que crezca el encargo.
 
 Every example should be checked before it is added: it is what Claude imitates.
 Cada ejemplo debería probarse antes de añadirlo: es lo que Claude imita.
+
+## Example works · Obras de ejemplo
+
+[`works/`](works) is something else: small works made step by step by using the app, each step with its why. After
+`node site/build.mjs`, `node examples/works/make.mjs out` makes them again and saves each as a `.kairotic` with its history.
+
+[`works/`](works) es otra cosa: obras pequeñas hechas paso a paso usando la app, cada paso con su porqué. Después de
+`node site/build.mjs`, `node examples/works/make.mjs salida` las vuelve a hacer y guarda cada una como `.kairotic` con su historia.
