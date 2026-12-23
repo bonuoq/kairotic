@@ -10,6 +10,10 @@
   phrases. Held out (437 phrases): Bach's cadence in the top 3 in 36.2 % (33.2 %), median rank 7 (9); the engine's
   cadence habitual in 63.8 % (66.6 %). In phrase 3 of *An Wasserflüssen Babylon*, ii6/5 under the soprano's B falls
   from 1st to 4th, and the engine's first is V6/4–5/3.
+- **Study 89: a rule against the dominant going to the subdominant**, `cadence/dominant-to-subdominant`, off by
+  default: V – IV, vii – ii… inside the cadence cost 2, except where Bach writes them (a IV6 passing over la between V
+  and I; a subdominant over the tonic's held bass). In 2271 cadences Bach goes D → S 26 times. The chords' functions
+  are data (`functions`): vi, iii and V/V have none.
 - **Study 89: the V's 7th before the cadence, and two rules to switch on.** The V now takes its 7th (fa) before the
   cadence, so V6/5 over ti and V4/3 over re are read in Bach and offered by the engine (before, a V6/5 was read as V6 or
   vii). Held out (437 phrases), Bach's cadence is in the top 3 as often as before (33.2 %); the engine's cadence is one

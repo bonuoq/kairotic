@@ -1043,11 +1043,54 @@ return ({"why": `${"the soprano's "}${squint_core.name(s0_5)}${" is not in "}${s
 }};
 
 })});
+var functions = ({"major": ({"I": "T", "IV": "S", "ii": "S", "V": "D", "vii": "D"}), "minor": ({"i": "T", "I": "T", "iv": "S", "IV": "S", "ii": "S", "V": "D", "vii": "D", "VII": "D"})});
+var penult_chord = function (c) {
+const chs_1 = squint_core.nth(squint_core.get(c, "chords"), 1);
+if ((squint_core.count(chs_1) === 1)) {
+return squint_core.first(chs_1)} else {
+return plainest(squint_core.get(squint_core.get(c, "key"), "mode"), squint_core.nth(squint_core.get(c, "bass"), 1))};
+
+};
+var dominant_to_subdominant = ({"id": "cadence/dominant-to-subdominant", "kind": "soft", "optional": true, "doc": "Off by default. The dominant does not go to the subdominant inside the cadence (V – IV, vii – ii…): it costs 2. Free where Bach does it: a IV6 passing over la between V and I (V – IV6 – I, 8 of the 26 times he goes D → S in 2271 cadences), and a subdominant over the tonic's repeated bass (vii6 – IV6/4 – I, 5 times). The functions are the data in `functions`.", "fn": (function (ctx, c) {
+const m_4 = squint_core.get(squint_core.get(c, "key"), "mode");
+const fs_5 = squint_core.get(functions, m_4);
+const vec___1_6 = squint_core.get(c, "bass");
+const a_7 = squint_core.nth(vec___1_6, 0, null);
+const p_8 = squint_core.nth(vec___1_6, 1, null);
+const f_9 = squint_core.nth(vec___1_6, 2, null);
+const chs_10 = [squint_core.get(squint_core.get(c, "ante"), "chord"), penult_chord(c), final_chord(type_of(squint_core.get(c, "type")), m_4)];
+const fn_of_11 = (function (ch) {
+if (!(ch == null)) {
+return squint_core.get(fs_5, ch);
+};
+
+});
+const bad_12 = (function (i) {
+const x_13 = squint_core.nth(chs_10, i);
+const y_14 = squint_core.nth(chs_10, (i + 1));
+const bx_15 = squint_core.nth(squint_core.get(c, "bass"), i);
+const by_16 = squint_core.nth(squint_core.get(c, "bass"), (i + 1));
+const after_17 = ((((i + 1) < 2)) ? (squint_core.nth(squint_core.get(c, "bass"), (i + 2))) : (null));
+if ((fn_of_11(x_13) === "D")) {
+if ((fn_of_11(y_14) === "S")) {
+if (!(((by_16 === "la")) && ((((y_14 === "IV")) && ((((bx_15 === "sol")) && ((after_17 === "do")))))))) {
+return !(((by_16 === "do")) && ((((after_17 === "do")) || ((bx_15 === "do")))))} else {
+return false}} else {
+return false}} else {
+return false};
+
+});
+const i_18 = squint_core.first(squint_core.filter(bad_12, [0, 1]));
+if (!(i_18 == null)) {
+return ({"cost": 2, "why": `${squint_core.name(squint_core.nth(chs_10, i_18))}${" goes to "}${squint_core.name(squint_core.nth(chs_10, (i_18 + 1)))}${": the dominant to the subdominant"}`});
+};
+
+})});
 var soft_rules = function (tables) {
 return squint_core.conj(squint_core.mapv((function (_PERCENT_1) {
 return core.counted(tables, _PERCENT_1);
 
-}), counted_rules), soprano_antepenult);
+}), counted_rules), soprano_antepenult, dominant_to_subdominant);
 
 };
 var all_hard_rules = squint_core.conj(hard_rules, soprano_figured);
@@ -1069,4 +1112,4 @@ return ({"given": ({"key": t.read_key(key), "church": !(squint_core.get(key, "ch
 
 };
 
-export { window, repeats, cadence_chords, hard_rules, per_place, formulas, figures, soprano_figured, figure_allowed_QMARK_, final_tones, figure_of, heard, candidates, sop, types, soprano_antepenult, position, all_hard_rules, soft_rules, formula_of, counted_rules, penult_chords, v_at, type_ids, figured_bass, ante_chords, sound_key, type_of, plainest, problem, ante_matches_QMARK_, matches_QMARK_, antepenult_kind, penult_tones, step, final_chord }
+export { window, repeats, cadence_chords, hard_rules, per_place, formulas, figures, soprano_figured, penult_chord, dominant_to_subdominant, figure_allowed_QMARK_, final_tones, figure_of, heard, candidates, sop, types, soprano_antepenult, position, all_hard_rules, soft_rules, formula_of, counted_rules, penult_chords, functions, v_at, type_ids, figured_bass, ante_chords, sound_key, type_of, plainest, problem, ante_matches_QMARK_, matches_QMARK_, antepenult_kind, penult_tones, step, final_chord }

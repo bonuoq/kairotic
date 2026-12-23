@@ -545,10 +545,44 @@
              (when (== (antepenult-kind ctx c) :free)
                {:why (str "the soprano's " (name s0) " is not in " (:figured (:ante c)) " and does not move on by step")}))))})
 
+(def functions
+  "Each chord's function, for the rule that keeps the dominant from going to the subdominant: :T, :S or :D. vi, iii and
+   their minor forms have none here (tonic or subdominant by context), nor has V/V (a dominant of the dominant): change
+   this map to give them one."
+  {"major" {:I :T :IV :S :ii :S :V :D :vii :D}
+   "minor" {:i :T :I :T :iv :S :IV :S :ii :S :V :D :vii :D :VII :D}})
+
+(defn penult-chord
+  "The chord a candidate puts over its penultimate bass: the one it names, or, where its type leaves it open, the
+   plainest of the key there (as figured-bass reads it)."
+  [c]
+  (let [chs (nth (:chords c) 1)]
+    (if (== (count chs) 1) (first chs) (plainest (:mode (:key c)) (nth (:bass c) 1)))))
+
+(def dominant-to-subdominant
+  {:id :cadence/dominant-to-subdominant
+   :kind :soft :optional true
+   :doc "Off by default. The dominant does not go to the subdominant inside the cadence (V – IV, vii – ii…): it costs 2. Free where Bach does it: a IV6 passing over la between V and I (V – IV6 – I, 8 of the 26 times he goes D → S in 2271 cadences), and a subdominant over the tonic's repeated bass (vii6 – IV6/4 – I, 5 times). The functions are the data in `functions`."
+   :fn (fn [ctx c]
+         (let [m (:mode (:key c)) fs (get functions m)
+               [a p f] (:bass c)
+               chs [(:chord (:ante c)) (penult-chord c) (final-chord (type-of (:type c)) m)]
+               fn-of (fn [ch] (when (some? ch) (get fs ch)))
+               bad (fn [i]
+                     (let [x (nth chs i) y (nth chs (inc i)) bx (nth (:bass c) i) by (nth (:bass c) (inc i))
+                           after (when (< (inc i) 2) (nth (:bass c) (+ i 2)))]
+                       (and (== (fn-of x) :D) (== (fn-of y) :S)
+                            ;; the exceptions Bach writes: IV6 passing over la between V and I; a S over the tonic's held bass
+                            (not (and (== by :la) (== y :IV) (== bx :sol) (== after :do)))
+                            (not (and (== by :do) (or (== after :do) (== bx :do)))))))
+               i (first (filter bad [0 1]))]
+           (when (some? i)
+             {:cost 2 :why (str (name (nth chs i)) " goes to " (name (nth chs (inc i))) ": the dominant to the subdominant")})))})
+
 (defn soft-rules
   "The soft rules, with the tables counted from Bach (what cadence_tables.cljc keeps)."
   [tables]
-  (conj (mapv #(core/counted tables %) counted-rules) soprano-antepenult))
+  (conj (mapv #(core/counted tables %) counted-rules) soprano-antepenult dominant-to-subdominant))
 
 (def all-hard-rules "The hard rules, the soprano's figures last." (conj hard-rules soprano-figured))
 
