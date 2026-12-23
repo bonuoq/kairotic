@@ -101,13 +101,19 @@
       :else nil)))
 
 (defn flatten-patch
-  ([p] (flatten-patch p [] 0))
-  ([p path depth]
+  ([p] (flatten-patch p [] 0 nil))
+  ([p path depth] (flatten-patch p path depth nil))
+  ([p path depth lab]
    (let [subs (into {} (for [[id b] (:boxes p) :let [inner (when (< depth max-depth) (inner-patch b))] :when inner]
                          [id inner]))
          ports (into {} (for [[id inner] subs] [id (comp/patch-ports inner)]))
-         flats (for [[id inner] subs] (flatten-patch inner (conj path id) (inc depth)))
-         own (into {} (for [[id b] (:boxes p) :when (not (contains? subs id))] [(flat-id path id) b]))
+         ;; the boxes of a lab~'s line know it (:lab, the flat id of the lab~ box): the audio of its faust~ boxes can be
+         ;; one program (kairotic.faust, #650)
+         flats (for [[id inner] subs]
+                 (flatten-patch inner (conj path id) (inc depth)
+                                (if (= "lab~" (comp/klass (get-in p [:boxes id :text]))) (flat-id path id) lab)))
+         own (into {} (for [[id b] (:boxes p) :when (not (contains? subs id))]
+                        [(flat-id path id) (if lab (assoc b :lab lab) b)]))
          from (fn [a o] (if-let [pt (get ports a)]
                           (when-let [x (get (:outlets pt) o)] [(flat-id (conj path a) x) 0])
                           [(flat-id path a) o]))
@@ -128,6 +134,18 @@
 
 (defn patch [] (if-let [f (:patch-fn @rt)] (flat (f)) {:boxes {} :lines []}))
 
+;; ───────── the patch as the audio sees it ─────────
+;; A class may join boxes into one node of audio (the faust~ boxes of a lab~, compiled as one Faust program: #650,
+;; measured in Study 87). It registers {:patch (fn [p] p2) :alias (fn [node id box] node2)}: :patch gives the patch the
+;; audio is built from, where the joined boxes are one box and their lines go to its ports, with :aliases
+;; {member-id group-id}; :alias makes, for each member, a node that holds no audio of its own and speaks to the
+;; group's (its parameters, its values), so that messages and the patch still address the member. Messages keep
+;; the patch as written: only the audio graph is joined.
+
+(defonce audio-view (atom nil))
+
+(defn audio-patch [p] (if-let [f (:patch @audio-view)] (or (try (f p) (catch :default e (js/console.error e) nil)) p) p))
+
 ;; ───────── audio ─────────
 
 (defn dispose! [node]
@@ -138,13 +156,15 @@
 
 (defn signature
   "What the audio graph depends on: [boxes lines texts]. A box whose class can :update itself is known
-   by its class (and :key), so a new text does not rebuild it; its text goes in `texts` instead."
+   by its class (and :key), so a new text does not rebuild it; its text goes in `texts` instead. A box joined
+   into another's audio (audio-patch) is known by that one: [:alias group its-signature]."
   [p]
-  (let [audio (for [[id b] (:boxes p) :let [d (comp/lookup (comp/klass (:text b)))] :when (:audio d)] [id b d])]
-    [(into (sorted-map)
-           (for [[id b d] audio]
-             [id [(if (updates? d) (comp/klass (:text b)) (:text b))
-                  (when-let [f (get-in d [:audio :key])] (f (comp/box-info b)))]]))
+  (let [audio (for [[id b] (:boxes p) :let [d (comp/lookup (comp/klass (:text b)))] :when (:audio d)] [id b d])
+        own (into (sorted-map)
+                  (for [[id b d] audio]
+                    [id [(if (updates? d) (comp/klass (:text b)) (:text b))
+                         (when-let [f (get-in d [:audio :key])] (f (comp/box-info b)))]]))]
+    [(into own (for [[m g] (:aliases p)] [m [:alias g (get own g)]]))
      (vec (filter (fn [[a _ b _]] (and (audio? p a) (audio? p b))) (:lines p)))
      (into (sorted-map) (for [[id b d] audio :when (updates? d)] [id (:text b)]))]))
 
@@ -169,18 +189,24 @@
   "Fits the audio nodes to the patch: creates the missing ones, removes those left over or changed,
    redoes the connections, and tells the nodes that :update themselves about a new text."
   []
-  (let [p (patch) [boxes lines texts :as s] (signature p) old (:signature @rt)]
+  (let [written (patch) p (audio-patch written) [boxes lines texts :as s] (signature p) old (:signature @rt)]
     (when (not= (take 2 s) (take 2 old))
       (doseq [[id node] (:nodes @rt) :when (not= (get boxes id) (:signature node))]
         (dispose! node)
         (swap! rt update :nodes dissoc id))
-      (doseq [[id sig] boxes :when (not (get-in @rt [:nodes id]))]
+      (doseq [[id sig] boxes :when (and (not (get-in @rt [:nodes id])) (not (contains? (:aliases p) id)))]
         (let [b (get-in p [:boxes id]) d (comp/lookup (comp/klass (:text b)))]
           (try
             ;; :create gets the box (text, args, data) with its id and its current state
             (when-let [node ((get-in d [:audio :create]) (ctx) (assoc (comp/box-info b) :id id :state (get-in @rt [:states id])) (:env @rt))]
               (swap! rt assoc-in [:nodes id] (assoc node :signature sig :def d :text (:text b))))
             (catch :default e (js/console.error "could not create the audio of" (str id) e)))))
+      ;; the members of a joined node, after it: each speaks to the group's audio
+      (doseq [[m g] (:aliases p) :when (not (get-in @rt [:nodes m]))]
+        (when-let [gn (get-in @rt [:nodes g])]
+          (try (when-let [node ((:alias @audio-view) gn m (get-in written [:boxes m]))]
+                 (swap! rt assoc-in [:nodes m] (assoc node :signature (get boxes m))))
+               (catch :default e (js/console.error "could not join the audio of" (str m) e)))))
       (doseq [[_ node] (:nodes @rt) [n _] (:outlets node)] (try (.disconnect n) (catch :default _ nil)))
       (doseq [[a o b i] lines]
         (let [[sn so] (get-in @rt [:nodes a :outlets o]) [dn di] (get-in @rt [:nodes b :inlets i])]
@@ -191,7 +217,7 @@
       (doseq [[id node] (:nodes @rt) :let [f (get-in node [:def :audio :wired])] :when f]
         ;; only lines that carry a signal: a message line (a msg, a number) into gain~'s right inlet sets it, it does not take over
         (try (f node (set (keep (fn [[a o b i]] (when (and (= b id) (get-in @rt [:nodes a :outlets o])) i)) lines))) (catch :default e (js/console.error e))))
-      (swap! rt update :states (fn [ss] (into {} (filter (fn [[id _]] (get-in p [:boxes id])) ss)))))
+      (swap! rt update :states (fn [ss] (into {} (filter (fn [[id _]] (get-in written [:boxes id])) ss)))))
     ;; a new text for a node that updates itself: no new node, the node takes the new arguments
     (when (not= (nth s 2) (nth old 2 nil))
       (doseq [[id text] texts :let [node (get-in @rt [:nodes id])] :when (and node (not= text (:text node)))]

@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: MPL-2.0
+// The faust~ boxes of a lab~ sound as one Faust program (#650, kairotic.labaudio): two boxes wired in the line of a
+// lab~ @name are one node of audio, each box keeps its controls under its own labels, and the lab sounds.
+// In the audio app of tests/browser.mjs with a local work open. check(label, ok, detail).
+import { cljs } from "./gestures.mjs";
+
+const until = async (page, src, ok, ms = 8000) => {
+  const t0 = Date.now(); let got;
+  while (Date.now() - t0 < ms) { got = await cljs(page, src); if (ok(got)) return got; await page.waitForTimeout(150); }
+  return got;
+};
+
+const voice = 'import("stdfaust.lib");\n// a tone, added to what comes in\nprocess = _ + os.osc(hslider("freq", 220, 40, 2000, 0.01)) * 0.2;';
+const filter = 'import("stdfaust.lib");\nprocess = fi.lowpass(2, hslider("cutoff", 1200, 50, 8000, 1));';
+
+export async function labaudio(page, check) {
+  if ((await cljs(page, "(:mode @hist)")) !== ":local") { check("a local work is open for the lab~ audio tests", false); return; }
+  const lab = (await cljs(page, '(box "lab~ @joined" 6400 100)')).trim();
+  await cljs(page, `(enter-line ${lab})`);
+  await until(page, "(go-line)", (x) => x === '"joined"', 5000);
+  // inside: inlet~ (b2) → voice → filter → outlet~ (b4), in place of the template's inlet~ → outlet~
+  await cljs(page, '(box :b5 "faust~" 40 120) (box :b6 "faust~" 40 220)');
+  await cljs(page, `(code :b5 ${JSON.stringify(voice)}) (code :b6 ${JSON.stringify(filter)})`);
+  await cljs(page, "(disconnect :b2 0 :b4 0) (connect :b2 0 :b5 0) (connect :b5 0 :b6 0) (connect :b6 0 :b4 0)");
+  await cljs(page, "(back-line)");
+  await until(page, "(go-line)", (x) => x !== '"joined"', 5000);
+  const ok = await until(page, `[(:status (cbox/compiled "faust" ${JSON.stringify(voice)})) (:status (cbox/compiled "faust" ${JSON.stringify(filter)}))]`,
+                         (x) => x === "[:ok :ok]", 60000);
+  check("the two faust~ boxes of the lab compile", ok === "[:ok :ok]", ok);
+  const lvl = (await cljs(page, '(box "snapshot~ 100 peak" 6400 300)')).trim();
+  await cljs(page, `(connect ${lab} 0 ${lvl} 0)`);
+  await cljs(page, "(play)");
+
+  const v = `${lab}.b5`, f = `${lab}.b6`;
+  const ap = "(eng/audio-patch (eng/patch))";
+  const aliases = await until(page, `(:aliases ${ap})`, (x) => x.includes(v) && x.includes(f), 60000);
+  check("in the audio, the two boxes wired in the lab are one program", aliases.includes(v) && aliases.includes(f), aliases);
+  const gid = await cljs(page, `(get (:aliases ${ap}) ${v})`);
+  check("... one node of audio stands for both", (await cljs(page, `(some? (get-in @eng/rt [:nodes ${gid}]))`)) === "true", gid);
+  const src = await cljs(page, `(get-in ${ap} [:boxes ${gid} :data :source])`);
+  check("... its program holds each box's code in a group of its own, wired voice → filter",
+        src.includes('hgroup(\\"b5\\"') && src.includes('hgroup(\\"b6\\"') && /s_\w*b6_0 = \(s_\w*b5_0\) : m_/.test(src), src);
+  check("... each box keeps its own controls, under its own labels",
+        (await until(page, `[(mapv :label (get-in @eng/rt [:nodes ${v} :info :params])) (mapv :label (get-in @eng/rt [:nodes ${f} :info :params]))]`,
+                     (x) => x === '[["freq"] ["cutoff"]]', 20000)) === '[["freq"] ["cutoff"]]');
+  await until(page, `(boolean @(:faust (get-in @eng/rt [:nodes ${gid}])))`, (x) => x === "true", 20000);
+  const peak = `(or (get-in @eng/rt [:states ${lvl}]) 0)`;
+  const p1 = await until(page, peak, (x) => Number(x) > 0.02, 8000);
+  check("... and the lab sounds through it", Number(p1) > 0.02, p1);
+
+  // a control of one box reaches the program: the filter's cutoff, by its own label
+  await cljs(page, `(eng/effect! ${f} [:param [:cutoff 300]] (eng/now))`);
+  check("a message to one box's control reaches its control in the program",
+        (await cljs(page, `(get @(:values (get-in @eng/rt [:nodes ${f}])) "cutoff")`)) === "300");
+
+  // a box that is no longer wired to the other sounds on its own again
+  await cljs(page, `(enter-line ${lab})`);
+  await until(page, "(go-line)", (x) => x === '"joined"', 5000);
+  await cljs(page, "(disconnect :b5 0 :b6 0) (connect :b5 0 :b4 0)");
+  await cljs(page, "(back-line)");
+  const apart = await until(page, `(:aliases ${ap})`, (x) => x === "nil" || x === "{}", 20000);
+  check("unwired, each box has its own node again", apart === "nil" || apart === "{}", apart);
+  await cljs(page, "(stop)");
+  await cljs(page, `(delete ${lab} ${lvl})`);
+}

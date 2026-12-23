@@ -65,6 +65,7 @@ Salas donde varias personas tocan una misma obra, y todo lo que entra de fuera.
 ## Audio y DSP (`synth`, `spectral`, `spatial`, `faust-units`)
 
 - ✅ `faust~` — Faust en el navegador, con polifonía
+- 🟡 `lab~ @` — un patch de cajas de audio; sus `faust~` cableados suenan como un solo programa Faust
 - 🟡 faust-units — Faust ↔ patch [#115](https://github.com/bonuoq/kairotic/discussions/115)
 - 🟡 Síntesis — `synth~` · `gendy~`
 - 🟡 Espectral — `shift~`
