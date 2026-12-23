@@ -27,9 +27,10 @@ try {
   is("hovering an alternative shows it in the continuum and lights its rules in the code",
      d.querySelectorAll(".ct-head.preview").length === 3 && d.querySelectorAll("#code .ln.hit").length > 10);
   const id = third.getAttribute("data-alt");
+  const shown = third.querySelector(".id").textContent.replace(/^\d+\. /, "");
   third.click();
-  is("clicked, it is pinned: the musician's, kept in the next runs", await wait(() => d.querySelector(".ph.pinned")) &&
-     d.querySelector(".ph.pinned .what").textContent === id.replace("|plain", "").replaceAll("|", " · "));
+  is("clicked, it is pinned: the musician's, kept in the next runs, named by its three chords", await wait(() => d.querySelector(".ph.pinned")) &&
+     d.querySelector(".ph.pinned .what").textContent === shown && / – .* – /.test(shown));
   w.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Alt" }));
   is("⌥ shows the next three under it", d.querySelectorAll('.ct-head[data-id^="a-"]').length >= 6);
   w.dispatchEvent(new w.KeyboardEvent("keyup", { key: "Alt" }));
