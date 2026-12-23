@@ -545,12 +545,13 @@
 (declare tree! tree-data)
 
 (defn code-source!
-  "Writes the source of a code box (as one event)."
+  "Writes the source of a code box (as one event). A class of an official package that has not come yet (a patch
+  from a link or made by Claude, whose packages follow it) keeps its source until it does."
   [id source]
-  (let [d (need-code-box id)]
+  (let [d (when-not (coming? (need-box id)) (need-code-box id))]
     (when-not (string? source) (fail "The source is a string"))
     (dispatch! [:in id [:source source]])
-    (:status (cbox/compiled (:language d) source))))
+    (if d (:status (cbox/compiled (:language d) source)) :coming)))
 
 (defn data-source!
   "Writes the data of a box from its text, as its model reads it (a canvas or score: the EDN of its
@@ -1324,7 +1325,7 @@
                           (str "(connect " a " " o " " b " " i ")")))
                       (mapcat (fn [id]
                                 (let [b (get-in p [:boxes id])
-                                      ls ((:code (comp/model-of b)) id (:data b))
+                                      ls ((:code (data-model b)) id (:data b))
                                       ;; a ClojureScript source that is one (fn …) is written as code, not as a string (#650)
                                       src (get-in b [:data :source])
                                       ls (if (and (= "clojurescript" (:language (comp/lookup (box-class (:text b))))) (fn-form? src)
@@ -1332,7 +1333,7 @@
                                            [(str "(code " id " " src ")")]
                                            ls)]
                                   (when (seq ls) (concat ["" (str ";; data of " id)] ls))))
-                              (filter (fn [id] (let [b (get-in p [:boxes id])] (and (:data b) (:code (comp/model-of b))))) ids))
+                              (filter (fn [id] (let [b (get-in p [:boxes id])] (and (:data b) (:code (data-model b))))) ids))
                       ;; layers, their projections and marks
                       (when (or (:layers p) (:marks p) (:projections p))
                         (concat ["" ";; layers"]
