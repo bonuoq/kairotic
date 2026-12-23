@@ -7,7 +7,8 @@
 ;; studies, sketches, parts. Their segments are kept with the work's history, each one marked with its line
 ;; (00-work.cljs), and their names in <work>/lines, one document per line. The tab on screen is the line
 ;; everything else works on: the patch, the history view, Perform and its jams, Share/Export, Claude.
-;; The engine plays the line where ▶ was pressed, whichever tab is on screen (decision 6, 00-work.cljs).
+;; ▶ plays the main line (#650); the ▶ on the tab of a line main does not use plays that line, whichever tab is on
+;; screen afterwards (decision 6, 00-work.cljs).
 ;; One line is used inside another as `patch @name` (phase 2, below).
 
 (in-ns 'user)
@@ -372,6 +373,94 @@
   (let [ids (mute-targets x) todo (filter (fn [id] (:mute (get-in (current) [:boxes id]))) ids)]
     (when (seq todo) (dispatch! (if (next todo) [:batch (mapv (fn [id] [:mute id nil]) todo)] [:mute (first todo) nil])))
     (if (next ids) ids (first ids))))
+
+;; S (#650): a lab~ @name in solo is heard with what feeds it and what it goes to, and the other lab~ @ boxes go
+;; silent (their outlet~, as M does); boxes that are not in a lab~ sound on. Solo is for listening: it is not kept in
+;; the work, and it can be given with the engine playing or stopped. A box is known by its flat id in main (▶ always
+;; plays main): a box seen on the tab of a line that main uses is every place main uses it.
+
+(declare instances-in)
+
+(defn main-patch "The main line's patch, on screen or not." []
+  (if (= main-line (active-line)) (work-patch) (off-screen-patch main-line)))
+
+(defn box-flat-ids
+  "The flat ids, in main, of box id of the patch on screen: itself on main, or once for each place main uses the
+   line on screen."
+  [id]
+  (let [id (rid id)]
+    (if (= main-line (active-line))
+      [(eng/flat-id (cmd-path) id)]
+      (vec (for [p (instances-in (active-line) (main-patch) [] 0)] (eng/flat-id (into p (cmd-path)) id))))))
+
+(defn in-solo? "Is box id (of the patch on screen) in solo?" [id] (boolean (some @eng/solo (box-flat-ids id))))
+
+(defn solo-silenced?
+  "Is the lab~ @name box id on screen silent because others are in solo?"
+  [id] (let [s @eng/solo fs (box-flat-ids id)] (boolean (and (seq s) (seq fs) (not-any? #(eng/related-lab? % s) fs)))))
+
+(defn solo-changed! [] (render-scene (current)) (render-lines!))
+
+(defn solo
+  "Puts lab~ @name boxes in solo (S): (solo :b3), (solo :b3 :b7), (solo \"@synth\") every box using that line. They are
+   heard with what feeds them and what they go to; the other lab~ @ boxes go silent. Not kept in the work: for
+   listening, with ▶ on or off. (unsolo) lets them all sound again, (unsolo :b3) takes one out. On a line's tab its S
+   does the same for the box it was entered by."
+  [& xs]
+  (when (empty? xs) (fail "Which lab~? (solo :b3) or (solo \"@synth\")"))
+  (let [ids (vec (distinct (mapcat mute-targets xs))) fs (mapcat box-flat-ids ids)]
+    (when (empty? fs) (fail "That lab~ is not in main: what main does not use is heard with ▶ on its own tab, (play-line)."))
+    (swap! eng/solo into fs)
+    (solo-changed!)
+    (if (next ids) ids (first ids))))
+
+(defn unsolo
+  "(unsolo): no lab~ is in solo any more, all sound. (unsolo :b3): that one leaves the solo."
+  [& xs]
+  (if (empty? xs)
+    (reset! eng/solo #{})
+    (let [fs (set (mapcat box-flat-ids (mapcat mute-targets xs)))] (swap! eng/solo (fn [s] (into #{} (remove fs) s)))))
+  (solo-changed!)
+  :all)
+
+(defn line-entry-flat-id
+  "The flat id, in main, of the box the line on screen was entered by from main (its trail of @names), or nil."
+  []
+  (let [t (live-trail)]
+    (when (and (seq t) (= main-line (:lid (first t))) (= (active-line) (:to (peek t))))
+      (let [path (vec (mapcat (fn [e] (conj (vec (:path e)) (:box e))) t))]
+        (eng/flat-id (pop path) (peek path))))))
+
+(defn line-box-at
+  "The box at path (as instances-in gives it) of patch p."
+  [p path]
+  (loop [p p [id & more] path]
+    (let [b (get-in p [:boxes id])]
+      (cond (or (nil? b) (empty? more)) b
+            (line-ref? b) (recur (:patch (resolve-ref b)) more)
+            :else (recur (or (:data b) empty-patch) more)))))
+
+(defn line-lab-uses
+  "The flat ids of the lab~ @name boxes by which main uses line lid."
+  [lid]
+  (let [m (main-patch)]
+    (vec (for [p (instances-in lid m [] 0) :when (= "lab~" (klass (:text (line-box-at m p))))]
+           (eng/flat-id (pop p) (peek p))))))
+
+(defn line-solo-ids
+  "What the S on the tab of line lid puts in solo: the box it was entered by, or every lab~ by which main uses it."
+  [lid]
+  (let [uses (line-lab-uses lid) e (line-entry-flat-id)]
+    (if (and e (some #{e} uses)) [e] uses)))
+
+(defn toggle-line-solo!
+  "The S on the tab of the line on screen."
+  []
+  (let [fs (line-solo-ids (active-line))]
+    (when (empty? fs) (fail "Main does not use this line as a lab~: there is no S here."))
+    (if (some @eng/solo fs) (swap! eng/solo (fn [s] (into #{} (remove (set fs)) s))) (swap! eng/solo into fs))
+    (solo-changed!)
+    (boolean (some @eng/solo fs))))
 
 (declare need-switch)
 
@@ -817,9 +906,17 @@
                                    (when (and busy? (not sel?)) " disabled")
                                    " title=\"" (if sel? "The line on screen · double-click to rename it" (str "Put the line " (esc (line-name l)) " on screen")) "\">"
                                    (when (= l main-line) "<span class=\"star\" title=\"the main line\">★</span>")
-                                   (when (= l (playing-line)) "<span class=\"plays\" title=\"The engine plays this line (■ stops it, ▶ on another tab plays that one)\">▶</span>")
+                                   (when (= l (playing-line)) "<span class=\"plays\" title=\"The engine plays this line (■ stops it; ▶ plays main, the ▶ on a line's own tab that line)\">▶</span>")
                                    (esc (line-name l))
                                    (when (pos? n) (str "<span class=\"who\" title=\"" n (if (= 1 n) " person" " people") " on this line\">●" (when (> n 1) n) "</span>"))
+                                   ;; a line main uses as a lab~ @: its S (the same as its box's, #650); one main does not use:
+                                   ;; its own ▶, the line heard on its own
+                                   (when (and sel? (not= l main-line) (not busy?))
+                                     (let [fs (line-solo-ids l)]
+                                       (cond (seq fs) (str "<span class=\"ref-solo chip" (when (some @eng/solo fs) " on") "\" data-line-solo=\"1\" title=\""
+                                                           (if (some @eng/solo fs) "In solo: the other lab~ are silent · click (unsolo)" "Solo: hear this lab~ apart from the other lab~ (not kept in the work)") "\">S</span>")
+                                             (empty? (instances-in l (main-patch) [] 0))
+                                             (str "<span class=\"x\" data-line-play=\"1\" title=\"Main does not use this line: hear it on its own, with its adc~ and dac~ (play-line)\">▶</span>"))))
                                    (when (and sel? (not= l main-line) (not busy?)) "<span class=\"x\" data-line-own=\"1\" title=\"Open this line as a work of its own, with its history and the lines it uses (it stays here too)\">↗</span>")
                                    (when (and sel? (not= l main-line) (not busy?)) "<span class=\"x\" data-line-archive=\"1\" title=\"Archive this line (it is kept, with its history)\">×</span>")
                                    "</button>"))))
@@ -843,6 +940,10 @@
         (cond
           (.closest t "[data-line-archive]")
           (line-gesture! "(archive-line)")
+          (.closest t "[data-line-solo]")
+          (line-gesture! "(toggle-line-solo!)")
+          (.closest t "[data-line-play]")
+          (line-gesture! "(play-line)")
           (.closest t "[data-line-own]")
           (line-gesture! "(open-line-as-work)")
           (.closest t "#line-add")
