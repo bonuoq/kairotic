@@ -70,9 +70,9 @@
   (or @ask-refs
       (let [p (-> (js/Promise.all #js [(fetch-text "kairotic/components.cljs") (fetch-text "kairotic/shapes.cljs")
                                        (fetch-text "kairotic/api.cljs")
-                                       ((.-kairoticImport js/window) "kairotic/examples.mjs")])
+                                       (fetch-text "kairotic/examples.edn")])
                   (.then (fn [a]
-                           (let [examples (:examples (js->clj (aget a 3) :keywordize-keys true))
+                           (let [examples (:examples (clojure.edn/read-string (aget a 3)))
                                  by-name (fn [n] (first (filter #(= n (:name %)) examples)))]
                              {:contract (str (ai/header-of (aget a 0)) "\n\nViews — " (ai/header-of (aget a 1)))
                               :api (aget a 2)

@@ -80,5 +80,18 @@ export function readAll(text) {
 /** A map's key as a JavaScript Map key: a keyword by its name with its colon (":example"), a string as itself. */
 export function key(k) { return isKw(k) ? ":" + k.kw : isSym(k) ? k.sym : k; }
 
+/** EDN data as plain JavaScript (a catalogue, docs/tutorials/catalog.edn): a map an object keyed by its keywords'
+ * names, a vector or a list an array, a keyword or a symbol its name, a set an array. */
+export function plain(x) {
+  // a map's keys are kept as key() makes them (":id"): the keyword's name without its colon
+  if (x instanceof Map) return Object.fromEntries([...x].map(([k, v]) => [String(key(k)).replace(/^:/, ""), plain(v)]));
+  if (Array.isArray(x)) return x.map(plain);
+  if (isList(x)) return x.list.map(plain);
+  if (x && typeof x === "object" && "set" in x) return x.set.map(plain);
+  if (isKw(x)) return x.kw;
+  if (isSym(x)) return x.sym;
+  return x;
+}
+
 /** The one form of a text (a gesture). */
 export const read = (text) => readAll(text)[0];

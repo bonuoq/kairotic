@@ -9,7 +9,7 @@
 ;;
 ;; Study 16: Claude can also write Faust (checked by compiling it), abstractions — components that are
 ;; a patch, with faust~ boxes, controls and a panel of presented boxes (a bpatcher) — and packages of
-;; several components. Real examples come from a catalog (examples/catalog.mjs) that Claude sees as a
+;; several components. Real examples come from a catalog (examples/catalog.edn) that Claude sees as a
 ;; list and reads one by one with a tool, so it can grow without the prompt growing.
 
 (ns kairotic.assistant

@@ -557,6 +557,10 @@ body.alt-held .cm-num { background: var(--ghost-soft); color: var(--ghost); bord
 body.alt-held #scene .box text tspan.num { fill: var(--ghost); stroke: color-mix(in srgb, var(--ghost) 20%, var(--box)); stroke-width: 12px; stroke-linejoin: round; stroke-linecap: round; paint-order: stroke; cursor: ew-resize; }
 body.alt-held #scene .box rect.body { cursor: default; }
 body.alt-held #inspector .insp-drag, body.alt-held #inspector .insp-num input { background: var(--ghost-soft); cursor: ew-resize; }
+/* a live value of a lesson's note (#545): the number of a box, dragged in the text; tinted only while ⌥ is held */
+.live { font-family: var(--f-code); font-variant-numeric: tabular-nums; cursor: ew-resize; user-select: none; touch-action: none; padding: 0 2px; border-radius: 3px; }
+.live.off { cursor: default; color: var(--ink-soft); }
+body.alt-held .live:not(.off), .live.dragging { background: var(--ghost-soft); color: var(--ghost); }
 #inspector .insp-text { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; }
 .ask { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; overflow: auto; flex: 1; }
 .ask-note { margin: 0; font-size: 12px; color: var(--ink-soft); line-height: 1.45; }

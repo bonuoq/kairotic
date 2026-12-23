@@ -9,7 +9,8 @@
 ;; kind's weight. :pairs weighs a kind of clash ([:C :F]: a lexical monosyllable over a grammatical one), 1 unless
 ;; named here, 0 for no clash at all.
 ;;
-;; Every number below is a proposal, waiting for the maintainer to decide it (#536). The page moves them live.
+;; German's class weights (:de :prominence) are decided by the maintainer (#536); the Greek and Japanese ones and
+;; every :pairs are still proposals. The page moves them all live.
 {:de  {:name "German (the chorales)"
        ;; S a word's stressed syllable, S2 a heavy suffix's secondary stress, U unstressed, Ue an unstressed final
        ;; schwa, C a lexical monosyllable, F a grammatical one (the prosody thread's classes, lyrics.json)
