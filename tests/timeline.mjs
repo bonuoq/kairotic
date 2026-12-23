@@ -51,7 +51,7 @@ export async function timeline(page, check) {
 
   // a position: the lines go there, outside the history
   const depth = await cljs(page, "(depth-of (norm (:pos @world)))");
-  await cljs(page, "(play)");
+  await cljs(page, "(play-line)");   // the host is a line main does not use: the ▶ on its tab (#650)
   await cljs(page, "(send! :b4 0.5)"); await settle();
   check("a position takes each line to its key", (await cljs(page, `(:pos (get @timeline-pins ${gain}))`)) === A);
   check("... and the box shows it ▸ with the moment", (await cljs(page, "(ref-badge (get-in (current) [:boxes :b2]))")) === '"▸5"');
