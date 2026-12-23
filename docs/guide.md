@@ -504,7 +504,9 @@ Every gesture is an event of the history, in the **History** tab of the dock und
 
 The work at each point of its history is a value: the events up to there, applied in order (as Datomic's
 database is its facts accumulated). Every event keeps its **transaction**: when it was made and where from — a
-gesture, the REPL, the Claude tab, an agent box (with its request), a merge, a take from Perform. The history's
+gesture, the REPL, code (the Code tab or a code window), the Claude tab, an agent box (with its request), a merge, a
+take from Perform (and where each of its changes came from then, `:made-via`). A ghost kept says why it was shown and
+who proposed it (`:proposed-by`: `:futures`, or the box a tree came from). The history's
 tooltips tell it, and the REPL reads it as data (discussion #382).
 
 - `(as-of ["segment" n])` — the work as it was at that point; `(as-of)` where you are.
@@ -513,9 +515,22 @@ tooltips tell it, and the REPL reads it as data (discussion #382).
   (`(with [[:move :b3 40 60]])`), at a point of the past (`(with ["segment" n] …)`) or on a patch.
 - `(transact! (with …))` makes what was tried, as one change, from the point it was tried at.
 - `(tx-at)` — the transaction of the event that leads here: `{:event :kind :author :t :via :box :why}`, where
-  `:kind` is `:work`, `:layout` (boxes moved, placed, shown in another view) or `:mark`.
+  `:kind` is `:work`, `:layout` (boxes moved, placed, shown in another view, with another lens or other layers) or `:mark`.
+  `:type` says it more closely, and `:types` is the set of all it changed, when it is several things at once:
+
+  | `:type` | What changed |
+  | --- | --- |
+  | `:structure` | boxes and lines made or taken away, a box of another class |
+  | `:material` | the notes of a tree, a stroke, code, a recipe |
+  | `:parameter` | a box's arguments, its name, muted or not, the point a line is pinned to |
+  | `:annotation` | marks, their layers and projections |
+  | `:interface` | where a box is and how it is shown: position, size, view, lens, layers, presentation |
+  | `:mark` | a snapshot, a take kept, a merge: a point of the history, not a change of the work |
+
+  They are read from what each event changed, not kept with it, so events made before have them too.
 - `(tx-log)` — the transactions from the start to here, a seq to read with Clojure:
-  `(filter #(= :agent (:via %)) (tx-log))`, `(remove #(= :layout (:kind %)) (tx-log))`, `(group-by :author (tx-log))`.
+  `(filter #(= :agent (:via %)) (tx-log))`, `(remove #(= :layout (:kind %)) (tx-log))`, `(group-by :author (tx-log))`,
+  `(filter #(= :structure (:type %)) (tx-log))`, `(filter :proposed-by (tx-log))`.
 
 - `(db)` — the history as a **value**: it does not change when the history grows, so a long query, an agent or Claude
   reads one consistent value. Every function here takes it as its first argument: `(as-of db)`, `(tx-log db)`,
@@ -546,7 +561,8 @@ for each value of it that is queried, DataScript gets an index of it, made once 
 
 - `(q query)` where you are; `(q query db)` in a value of the history; `(q query db ["segment" n])` at any point of any
   branch; `(q query (with …))` over a try, as if it had been made. More arguments are the inputs of its `:in`.
-- What it can ask, `(schema :history)`: **transactions** (`:tx/via`, `:tx/box`, `:tx/why`, `:tx/kind`, `:tx/op`,
+- What it can ask, `(schema :history)`: **transactions** (`:tx/via`, `:tx/box`, `:tx/why`, `:tx/proposed-by`, `:tx/made-via`, `:tx/kind`,
+  `:tx/type` — one for each thing it changed —, `:tx/op`,
   `:tx/seq`, `:tx/t`, `:tx/author`, `:tx/pos`), the **facts** each one asserted or retracted (`:fact/tx`, `:fact/e` —
   a box by its path, `[:b3]` —, `:fact/a`, `:fact/v`, `:fact/added`), and the **work at that point** (`:box/id`,
   `:box/class`, `:box/text`, `:box/path`, `:box/parent`…; `:line/from`, `:line/outlet`, `:line/to`, `:line/inlet`).
@@ -590,9 +606,11 @@ its own branches, merges and snapshots.
 - Double-click the tab on screen to rename it — `(rename-line "intro")`; **×** archives it (it is kept,
   with its history, and comes back from *archived* — `(restore-line "sketch")`). `(work-lines)` lists them.
 - The line on screen is what the patch, Perform, Share/Export, Release and Claude work on.
-- The engine plays the line where you pressed ▶ (its tab shows ▶ too): changing tabs does not stop it, and the
-  transport says which line plays. The messages of the tab on screen still travel; its audio boxes stay quiet
-  until you press ▶ there, which makes it the line that plays. In a room, the others' positions are drawn only on the line they are on;
+- **▶ plays main**, the work, from any tab (its tab shows ▶ too): changing tabs does not stop it, and the
+  transport says which line plays. A line main uses is heard there, as main wires it; a `lab~ @` is isolated with
+  its **S**, on its box or on its tab. A line main does not use has a ▶ of its own on its tab, `(play-line)`: it
+  plays on its own, as the root, with its `adc~` and `dac~`. The messages of the tab on screen still travel while
+  another line plays; its audio boxes stay quiet. In a room, the others' positions are drawn only on the line they are on;
   following someone onto another line opens their tab.
 - Lines do not change while you perform or in the scratch patch.
 - **From a help patch or a tutorial.** A lesson can have lines of its own too: they live in it until you close it.
@@ -623,10 +641,15 @@ open).
   `(unmute :b3)`; `(mute "@synth")` for every box that uses that line, named by a string as a timeline's tracks are,
   since a keyword names a box). Inside, it goes on sounding, in time, and nothing is compiled again; muted is kept in
   the work. Only `lab~ @` boxes have it.
+- Its **S** puts it in **solo**: it is heard with what feeds it and what it goes to, and the other `lab~ @` boxes
+  go silent (at half light); boxes that are not in a `lab~` sound on. A click, `(solo :b3)` (several at once, or
+  `"@synth"`), `(unsolo :b3)`, `(unsolo)` for all. Solo is for listening: it is not kept in the work, and works
+  with ▶ on or off. The tab of a line main uses as a `lab~` has the same S, for the box it was entered by (or every
+  box that uses it, when the tab was opened otherwise).
 - While you perform, the lines followed stay where they were when Perform started. A snapshot keeps where they
   are, and its point plays them so: going back in the history, a point after a snapshot hears the lines as they
   were then (at the newest point, as they are now).
-- Inside a line used so, `adc~` and `dac~` are quiet: they play when the line plays alone (its own ▶), so a line
+- Inside a line used so, `adc~` and `dac~` are quiet: they play when the line plays alone (the ▶ on its tab, for a line main does not use), so a line
   can be tried with its own input and output. Sound goes in and out through `inlet~` / `outlet~`; the box warns
   (⚠) when its line has a `dac~` and no `outlet~`, or an `adc~` and no `inlet~`.
 - Renaming a line rewrites the boxes on screen that use it; boxes elsewhere still find it by its old name.

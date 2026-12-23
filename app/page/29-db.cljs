@@ -113,30 +113,76 @@
         (layout-ev? p ev) :layout
         :else :work))
 
+(declare ev-datoms)
+
+(def change-types
+  "What a change can change (#382), the most telling first: with several, the first one names it. Each with the
+   attributes of the facts it is read from (a box's :text says more: change-types-of)."
+  [[:structure  #{:line}]                 ; boxes and lines made or taken away; a box of another class
+   [:material   #{:data :recipe}]         ; the notes of a tree, a stroke, code
+   [:parameter  #{:name :mute :pin}]      ; a box's arguments, its name, muted or not, the point it is pinned to
+   [:annotation #{:layer :mark :projection}]
+   [:interface  #{:x :y :present :view :shows :lens :size}]])   ; where a box is and how it is shown
+
+(def attr-type (into {} (for [[t as] change-types a as] [a t])))
+
+(defn change-types-of
+  "What facts (as patch-datoms gives them) changed: a set of :structure :material :parameter :annotation :interface.
+   A box made or taken away is structure, whatever it was born with; its text rewritten is structure if its class
+   changed, and a parameter if only its arguments did."
+  [facts]
+  (let [texts (group-by :e (filter #(= :text (:a %)) facts))
+        whole (set (for [[e fs] texts :when (= 1 (count fs))] e))]
+    (into (set (for [[_ fs] texts]
+                 (if (and (= 2 (count fs)) (apply = (map (comp klass :v) fs))) :parameter :structure)))
+          (keep (fn [{:keys [e a]}] (when-not (whole e) (attr-type a))))
+          facts)))
+
+(defn main-type "The type that names a change with these types: the first, in the order of change-types." [types]
+  (some (fn [[t]] (when (contains? types t) t)) change-types))
+
+(defn- tx-of
+  "The transaction of event k of segment n (at point pos; meta, what was kept of it), with the work before and after."
+  [n k pos meta before after]
+  (let [ev (nth (:events n) (dec k)) kind (ev-kind before ev)
+        types (if (= :mark kind) #{:mark} (change-types-of (ev-datoms before after ev)))]
+    (merge {:pos pos :event ev :kind kind :type (if (= :mark kind) :mark (main-type types)) :types types
+            :author (:author n) :session (node-session n)}
+           meta)))
+
 (defn tx-at
   "The transaction of the event that leads to a point of the history: (tx-at [\"segment\" n]); (tx-at) where
-   you are; (tx-at db) or (tx-at db pos) in a value of the history. {:pos :event :kind :author :session :t :via :box
-   :why}: who made it (its segment's), when and from where (if it was kept: events before #382 do not say), and what
-   it changes (:work, :layout or :mark). nil at the start."
+   you are; (tx-at db) or (tx-at db pos) in a value of the history. {:pos :event :kind :type :types :author :session
+   :t :via :box :why :proposed-by :made-via}: who made it (its segment's), when and from where (if it was kept: events
+   before #382 do not say), and what it changes: :kind (:work, :layout or :mark), and more closely :type (:structure,
+   :material, :parameter, :annotation or :interface; :mark; nil if nothing changed), with every one of them in :types.
+   The types are read from the facts, not kept, so every event has them. nil at the start."
   ([] (tx-at (db)))
   ([x] (if (db? x) (tx-at x (:pos x)) (tx-at (db) x)))
   ([d pos]
    (let [[nid k :as p] (db-norm d pos) n (get (:nodes d) nid)]
      (when (and n (pos? k))
-       (let [ev (nth (:events n) (dec k))]
-         (merge {:pos p :event ev :kind (ev-kind (db-patch d [nid (dec k)]) ev)
-                 :author (:author n) :session (node-session n)}
-                (get (metas-of n) (dec k))))))))
+       (let [before (db-patch d [nid (dec k)])]
+         (tx-of n k p (get (metas-of n) (dec k)) before (step before (nth (:events n) (dec k)))))))))
 
 (defn tx-log
   "The transactions that lead to a point, from the start of its line: (tx-log) to where you are, (tx-log pos),
    (tx-log db), (tx-log db pos). A seq, to read with Clojure as any other: (filter #(= :agent (:via %)) (tx-log)),
-   (remove #(= :layout (:kind %)) (tx-log)), (group-by :author (tx-log))."
+   (remove #(= :layout (:kind %)) (tx-log)), (filter #(= :structure (:type %)) (tx-log)), (group-by :author (tx-log))."
   ([] (tx-log (db)))
   ([x] (if (db? x) (tx-log x (:pos x)) (tx-log (db) x)))
   ([d pos]
    (if-let [p (db-norm d pos)]
-     (for [[sid k] (db-segments d p) i (range 1 (inc k))] (tx-at d [sid i]))
+     ;; the work is carried from each event to the next, not read again from the start for each one
+     (letfn [(metas [segs] (when (seq segs) (metas-of (get (:nodes d) (first (first segs))))))
+             (walk [[[sid k] & more :as segs] i ms before]
+               (lazy-seq
+                (when (seq segs)
+                  (if (> i k)
+                    (walk more 1 (metas more) before)
+                    (let [n (get (:nodes d) sid) after (step before (nth (:events n) (dec i)))]
+                      (cons (tx-of n i [sid i] (get ms (dec i)) before after) (walk segs (inc i) ms after)))))))]
+       (let [segs (db-segments d p)] (walk segs 1 (metas segs) empty-patch)))
      ())))
 
 ;; ───── facts (#382, idea 3) ─────
@@ -145,7 +191,7 @@
 ;; projection), an attribute, a value, and whether it was asserted or retracted. They are read from the work before
 ;; and after each event, so every event has them — older ones, :load, :batch, a preset, a merge — whatever its form.
 
-(def box-attrs [:text :x :y :present :view :size :pin :recipe :data])
+(def box-attrs [:text :name :x :y :present :view :shows :lens :size :mute :pin :recipe :data])
 
 (defn- fact-change
   "Attribute a of entity e going from u to v: the old value retracted, the new one asserted."
@@ -160,9 +206,9 @@
   (when-not (identical? x y)
     (let [e (conj path id)
           attrs (fn [x y] (mapcat (fn [a] (let [u (get x a) v (get y a)] (when (not= u v) (fact-change e a u v)))) box-attrs))]
-      (if (and (embedded? x) (embedded? y) (map? (:data x)) (map? (:data y)))
-        ;; a sub-patch: its boxes are entities of their own
-        (concat (attrs (dissoc x :data) (dissoc y :data)) (patch-datoms (:data x) (:data y) e))
+      (if (and (embedded? x) (embedded? y))
+        ;; a sub-patch: its boxes are entities of their own (one with nothing in it yet may have no :data)
+        (concat (attrs (dissoc x :data) (dissoc y :data)) (patch-datoms (or (:data x) empty-patch) (or (:data y) empty-patch) e))
         (attrs x y)))))
 
 (defn- around-facts
@@ -197,7 +243,7 @@
    one box (most do): the same facts, without going through every box of the work."
   [p0 p1 ev]
   (let [[op id] ev]
-    (if (and (#{:box :text :move :present :view :size :pin :recipe :data :kept :delete :in :shows :lens} op) (keyword? id))
+    (if (and (#{:box :text :move :present :view :size :pin :recipe :data :kept :delete :in :shows :lens :mute} op) (keyword? id))
       (vec (concat (box-facts [] id (get-in p0 [:boxes id]) (get-in p1 [:boxes id])) (around-facts [] p0 p1)))
       (patch-datoms p0 p1))))
 
@@ -205,7 +251,7 @@
   "The facts of transaction tx (as tx-at gives it) in db: what its event changed, each with its transaction."
   [d tx]
   (let [[nid k] (:pos tx)
-        txi (select-keys tx [:pos :t :author :via :box :why :kind])]
+        txi (select-keys tx [:pos :t :author :via :box :why :proposed-by :made-via :kind :type])]
     (map #(merge % txi) (ev-datoms (db-patch d [nid (dec k)]) (db-patch d [nid k]) (:event tx)))))
 
 (defn datoms
@@ -245,7 +291,9 @@
       (let [txs (vec (tx-log d))]
         {:ok true :of (count txs)
          :transactions (mapv (fn [tx] (str (or (person-name (:author tx)) (:author tx))
-                                           (tx-label tx) " · " (name (:kind tx)) " · " (ai/cut (pr-str (:event tx)) 140)))
+                                           (tx-label tx) " · " (name (:kind tx))
+                                           (when (:type tx) (str " (" (str/join ", " (map name (filter (:types tx) (conj (mapv first change-types) :mark)))) ")"))
+                                           " · " (ai/cut (pr-str (:event tx)) 140)))
                              (take-last n txs))}))))
 
 (declare q load-datascript!)
@@ -256,10 +304,11 @@
   #js {:name "work_history"
        :description (str "How the work on screen came to be, read from its history: its last transactions, oldest first "
                          "(who, when, from where — a gesture, the REPL, the Claude tab, an agent and its request, a merge, a "
-                         "take from Perform —, whether it changed the work or only its layout, and the event); or, with a box, "
+                         "take from Perform —, whether it changed the work or only its layout, what it changed "
+                         "— structure, material, parameter, annotation, interface —, and the event); or, with a box, "
                          "the facts of that box as they were asserted (+) and retracted (−): its text, position, data, lines "
                          "inside it; or, with a query, a Datalog query (EDN, as DataScript's) over the history: entities "
-                         ":tx/* (a transaction: :tx/via :tx/box :tx/why :tx/kind :tx/op :tx/seq :tx/t :tx/author), :fact/* "
+                         ":tx/* (a transaction: :tx/via :tx/box :tx/why :tx/proposed-by :tx/made-via :tx/kind :tx/type :tx/op :tx/seq :tx/t :tx/author), :fact/* "
                          "(what it changed: :fact/tx :fact/e — a box's path, [:b3] — :fact/a :fact/v :fact/added) and :box/* / "
                          ":line/* (the work now: :box/id :box/class :box/text :box/parent, :line/from :line/to). E.g. "
                          "[:find [?id ...] :where [?t :tx/via :claude] [?f :fact/tx ?t] [?f :fact/e ?p] [?b :box/path ?p] [?b :box/id ?id]]. "
@@ -292,7 +341,10 @@
     :tx/t       {:doc "when it was made (ms); not kept before #382"}
     :tx/author  {:doc "who made it (its segment's)"}
     :tx/session {:doc "in which tab"}
-    :tx/via     {:doc "where from: :gesture :repl :claude :agent :merge :take :with :excise"}
+    :tx/via     {:doc "where from: :gesture :repl :code :claude :agent :merge :take :with :excise"}
+    :tx/made-via {:doc "of a :take, where the change came from in Perform"}
+    :tx/proposed-by {:doc "who proposed the ghost it kept: :futures, or a box"}
+    :tx/type    {:many true :doc "what it changed, more closely: :structure :material :parameter :annotation :interface (each one), or :mark"}
     :tx/box     {:doc "the box that made it (an agent box)"}
     :tx/why     {:doc "its request (Claude, an agent)"}
     :tx/kind    {:doc "what it changed: :work, :layout or :mark"}
@@ -424,8 +476,11 @@
              (:t meta) (conj [e ":tx/t" (:t meta)])
              (:via meta) (conj [e ":tx/via" (ds-enc (:via meta))])
              (:box meta) (conj [e ":tx/box" (ds-enc (:box meta))])
-             (:why meta) (conj [e ":tx/why" (ds-enc (:why meta))]))
+             (:why meta) (conj [e ":tx/why" (ds-enc (:why meta))])
+             (:proposed-by meta) (conj [e ":tx/proposed-by" (ds-enc (:proposed-by meta))])
+             (:made-via meta) (conj [e ":tx/made-via" (ds-enc (:made-via meta))]))
         facts (ev-datoms before after ev)
+        tx (into tx (map (fn [t] [e ":tx/type" (ds-enc t)])) (if (= :mark (ev-kind before ev)) [:mark] (change-types-of facts)))
         fds (apply concat
                    (map-indexed (fn [i f]
                                   (let [fe (+ e 1 i)

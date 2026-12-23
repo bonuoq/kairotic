@@ -14,6 +14,30 @@
   default: V – IV, vii – ii… inside the cadence cost 2, except where Bach writes them (a IV6 passing over la between V
   and I; a subdominant over the tonic's held bass). In 2271 cadences Bach goes D → S 26 times. The chords' functions
   are data (`functions`): vi, iii and V/V have none.
+- **▶ plays main, and S puts a lab~ @ in solo** (#650). ▶ now plays the main line, the work, from any tab;
+  pressing it on another tab no longer makes that line the one that plays (a change of behaviour). A line main does not
+  use has a ▶ of its own on its tab, `(play-line)`, which plays it on its own, as before. A `lab~ @name` box has an S,
+  and the tab of a line main uses as a lab~ has the same S: in solo it is heard with what feeds it and what it goes
+  to, the other lab~ @ go silent (at half light), boxes outside a lab~ sound on. `(solo :b3)`, `(unsolo)`. Solo is for
+  listening, not kept in the work, and changes no node and compiles nothing.
+- **The history says what kind of change each one is, and who proposed it** (#382). Besides `:kind`, `(tx-at)` and
+  `(tx-log)` give the `:type` of a change — `:structure`, `:material`, `:parameter`, `:annotation`, `:interface`, or
+  `:mark` for a snapshot, a take or a merge — and `:types`, all of them when it is several at once; in Datalog,
+  `:tx/type`. They are read from what the event changed, so works made before have them too. A ghost kept now keeps
+  why it was shown and who proposed it (`:proposed-by`: `:futures`, or the box a tree came from); changes from the
+  Code tab and the code window say `:via :code` (they said `:repl`, `:gesture` or nothing); a take keeps where each of its changes came from
+  (`:made-via`). `(history-of :b3)` and `(datoms)` now tell a box's name, mute, lens and layers. **Changed:** a tree's
+  lens and the layers it shows count as `:layout`, as its view did, in `:kind` and in the summary of a take. How the
+  history is drawn does not change; its tooltips tell who proposed a change.
+- **Example works made by using the app** (#382): `examples/works/` holds a work as its steps, each with its why in
+  English and Spanish, and `make.mjs` makes it with the pointer and the keyboard and saves it as a `.kairotic` with its
+  whole history. The first one is a canon.
+- **Study 90: form — states, windows, instructions** (#284, #650). The boxes Study 1 named and never ran (state,
+  instruction, transition 30..60s) run as a form over the lines of a work: a window of flexible time on a transition
+  (an event before its min does not count, between min and max it does, at its max the form moves on), actions on
+  lines (pin, send, preset, a performance mute), curves into an inlet and instructions for the players. Every way out
+  can be taken by hand and any state launched; a window's edges are dragged while it runs. Study 83's plan engine
+  gains `:window`, `user/go`, `jump` and `open` (its own tests unchanged).
 - **Study 89: the V's 7th before the cadence, and two rules to switch on.** The V now takes its 7th (fa) before the
   cadence, so V6/5 over ti and V4/3 over re are read in Bach and offered by the engine (before, a V6/5 was read as V6 or
   vii). Held out (437 phrases), Bach's cadence is in the top 3 as often as before (33.2 %); the engine's cadence is one

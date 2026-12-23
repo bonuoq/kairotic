@@ -126,6 +126,13 @@ header .status b.off { color: var(--kairos); }
 #canvas .box .ref-mute text { fill: var(--ink); font-family: var(--f-code); font-size: 11px; }
 #canvas .box .ref-mute.on rect { fill: var(--ink); stroke: var(--ink); }
 #canvas .box .ref-mute.on text { fill: var(--box); }
+#canvas .box .ref-solo { cursor: pointer; }
+#canvas .box .ref-solo rect { fill: var(--sheet); stroke: var(--rule); }
+#canvas .box .ref-solo text { fill: var(--ink); font-family: var(--f-code); font-size: 11px; }
+#canvas .box .ref-solo.on rect { fill: var(--accent); stroke: var(--accent); }   /* S: your focus of listening, not kept */
+#canvas .box .ref-solo.on text { fill: var(--box); }
+#line-tabs .ref-solo { display: inline-block; min-width: 15px; margin-left: 6px; padding: 0 3px; border: 1px solid var(--rule); border-radius: 4px; background: var(--sheet); font-family: var(--f-code); font-size: 11px; line-height: 15px; text-align: center; cursor: pointer; }
+#line-tabs .ref-solo.on { background: var(--accent); border-color: var(--accent); color: var(--box); }
 #canvas .box text.muted { opacity: .45; }   /* muted: its content at half light, its border whole */
 #canvas .box.presented rect.body { stroke-dasharray: 5 3; }
 #canvas .box.panel rect.head { fill: var(--accent-soft); stroke: none; }
@@ -1016,7 +1023,7 @@ button.act.small { padding: 1px 8px; font-size: 12px; }
         <span class="label">Patch</span>
         <span id="crumbs" class="crumbs"></span>
         <span class="transport">
-          <button class="act" id="play" title="Start the engine and fire the loadbang boxes (space)">▶</button>
+          <button class="act" id="play" title="Start the engine on main, the work, from any tab, and fire the loadbang boxes (space)">▶</button>
           <button class="act" id="stop" title="Stop the engine: silence and initial state">■</button>
           <span id="transport-info">engine stopped</span>
           <button class="act tmore" id="pres-toggle" title="Presentation: only the presented boxes, where the performer sees them (with boxes selected, it offers to present them where they are)">Present</button>

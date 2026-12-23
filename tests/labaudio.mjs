@@ -75,6 +75,38 @@ export async function labaudio(page, check) {
   await page.click(`#scene .box[data-box="${lab.slice(1)}"] .ref-mute`, { force: true });
   check("... and another lets it sound", (await until(page, `(get-in (current) [:boxes ${lab} :mute])`, (x) => x === "nil", 3000)) === "nil");
 
+  // S: a lab~ in solo is heard, the other lab~ @ boxes go silent; for listening only, not in the work
+  const other = (await cljs(page, '(box "lab~ @other-lab" 6700 100)')).trim();
+  const otherOut = `${other}.b4`;
+  await until(page, `(some? (get-in @eng/rt [:nodes ${otherOut}]))`, (x) => x === "true", 10000);
+  const depth0 = await cljs(page, "(count (:events (node (first (norm (:pos @world))))))");
+  await cljs(page, `(solo ${lab})`);
+  check("(solo :bN) puts a lab~ in solo, not in the work", (await cljs(page, `(in-solo? ${lab})`)) === "true" &&
+        (await cljs(page, "(count (:events (node (first (norm (:pos @world))))))")) === depth0);
+  check("... the other lab~ go silent", (await until(page, `(get-in @eng/rt [:nodes ${otherOut} :level])`, (x) => x === "0", 5000)) === "0");
+  check("... while it sounds on", Number(await until(page, peak, (x) => Number(x) > 0.02, 8000)) > 0.02);
+  check("... the box shows its S on, the others at half light",
+        (await cljs(page, `[(boolean (.querySelector js/document "#scene .box[data-box=\\"${lab.slice(1)}\\"] .ref-solo.on")) (boolean (.querySelector js/document "#scene .box[data-box=\\"${other.slice(1)}\\"] text.muted"))]`)) === "[true true]");
+  await cljs(page, "(unsolo)");
+  check("(unsolo) lets them all sound", (await until(page, `(get-in @eng/rt [:nodes ${otherOut} :level])`, (x) => x === "1", 5000)) === "1");
+  check("S belongs to lab~ boxes too: solo on another box fails", (await cljs(page, `(solo ${lvl})`)).startsWith("ERR "));
+  await page.click(`#scene .box[data-box="${lab.slice(1)}"] .ref-solo`, { force: true });
+  check("a click on the S puts it in solo", (await until(page, `(in-solo? ${lab})`, (x) => x === "true", 3000)) === "true");
+  await cljs(page, "(unsolo)");
+  // the tab of a line main uses as a lab~ has the same S: for the box it was entered by
+  await cljs(page, `(enter-line ${lab})`);
+  await until(page, "(go-line)", (x) => x === '"joined"', 5000);
+  check("▶ plays main from the tab of a line", (await cljs(page, "(playing-line)")) === '"main"');
+  await page.click("#line-tabs [data-line-solo]");
+  check("the S on its tab puts the box it was entered by in solo", (await until(page, `(contains? @eng/solo ${lab})`, (x) => x === "true", 3000)) === "true" &&
+        (await cljs(page, "(count @eng/solo)")) === "1");
+  check("... and shows it on", (await cljs(page, '(boolean (.querySelector js/document "#line-tabs .ref-solo.on"))')) === "true");
+  await cljs(page, "(back-line)");
+  await until(page, "(go-line)", (x) => x !== '"joined"', 5000);
+  check("... the same state as the S of its box", (await cljs(page, `(in-solo? ${lab})`)) === "true");
+  await cljs(page, "(unsolo)");
+  await cljs(page, `(delete ${other})`);
+
   // a box that is no longer wired to the other sounds on its own again
   await cljs(page, `(enter-line ${lab})`);
   await until(page, "(go-line)", (x) => x === '"joined"', 5000);

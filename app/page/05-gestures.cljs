@@ -1589,6 +1589,10 @@
             (let [now (js/Date.now) [lid lt] (:last-box-click @ui) again? (and (= lid id) (< (- now lt) 450))]
               (cond
                 ;; the M of a lab~ @name mutes what comes out of it, as on a mixer, or lets it sound again (#650)
+                (and (not (locked?)) (closest e ".ref-solo"))
+                (do (.preventDefault e)
+                    (swap! ui assoc :last-box-click nil :drag nil)
+                    (js/setTimeout (fn [] (gesture! (str (if (in-solo? id) "(unsolo " "(solo ") id ")"))) 0))
                 (and (not (locked?)) (closest e ".ref-mute"))
                 (do (.preventDefault e)
                     (swap! ui assoc :last-box-click nil :drag nil)

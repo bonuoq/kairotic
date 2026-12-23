@@ -102,7 +102,7 @@
 (defn box-w [text] (max 56 (+ 20 (* 7.6 (count text)))))
 
 (def ref-badge-w "The room a `class @name` box keeps after its name for its badge (↻, ⌖12, ▸120, ⚠), apart from it." 40)
-(def mute-w "The room a lab~ @name box keeps before its badge for its M (mute, #650)." 24)
+(def mute-w "The room a lab~ @name box keeps before its badge for its S and M (solo and mute, #650)." 44)
 (defn mute-box? "Does box b have an M (a lab~ @name: a channel of sound)?" [b] (and (line-ref? b) (= "lab~" (klass (:text b)))))
 (defn port-x [w n i] (if (<= n 1) 0 (* i (/ (- w pw) (dec n)))))
 
@@ -1179,17 +1179,22 @@
                            (panel-layout b) (panel-svg id b w)
                            action-box? (str "<rect class=\"grip\" x=\"0\" y=\"0\" width=\"" grip "\" height=\"" h "\" rx=\"2\"></rect>" content)
                            ;; a patch @name: its line, followed (↻) or pinned (⌖ moment), ⚠ when something is wrong (#117)
-                           (line-ref? b) (str "<text x=\"10\" y=\"16\"" (when (and (mute-box? b) (:mute b)) " class=\"muted\"") ">" (if (= t (shown-text t)) (marked-ref t) (esc (shown-text t))) "</text>"
+                           (line-ref? b) (str "<text x=\"10\" y=\"16\"" (when (and (mute-box? b) (or (:mute b) (solo-silenced? id))) " class=\"muted\"") ">" (if (= t (shown-text t)) (marked-ref t) (esc (shown-text t))) "</text>"
                                               ;; the badge in its own place after the name, a rule between them
                                               "<line class=\"ref-sep\" x1=\"" (- w ref-badge-w) "\" y1=\"5\" x2=\"" (- w ref-badge-w) "\" y2=\"" (- box-h 5) "\"></line>"
                                               "<text class=\"ref-badge\" x=\"" (- w (/ ref-badge-w 2)) "\" y=\"16\" text-anchor=\"middle\">" (esc (ref-badge b id)) "</text>"
                                               ;; a lab~ @name is a channel of sound: its M mutes what comes out of it (#650). As the visual
                                               ;; norm says: a button (a chip) filled in ink when on, the box's text at half light, its border whole
                                               (when (mute-box? b)
-                                                (str "<g class=\"ref-mute" (when (:mute b) " on") "\" transform=\"translate(" (- w ref-badge-w mute-w -3) ",3.5)\">"
-                                                     "<rect width=\"17\" height=\"17\" rx=\"4\"></rect><text x=\"8.5\" y=\"12.5\" text-anchor=\"middle\">M</text><title>"
-                                                     (if (:mute b) "Muted: nothing comes out of it, inside it goes on sounding · click (unmute " "Mute what comes out of it · click (mute ")
-                                                     id ")</title></g>"))
+                                                (let [x0 (- w ref-badge-w mute-w -3) so? (in-solo? id)]
+                                                  (str "<g class=\"ref-solo" (when so? " on") "\" transform=\"translate(" x0 ",3.5)\">"
+                                                       "<rect width=\"17\" height=\"17\" rx=\"4\"></rect><text x=\"8.5\" y=\"12.5\" text-anchor=\"middle\">S</text><title>"
+                                                       (if so? "In solo: the other lab~ are silent · click (unsolo " "Solo: hear it apart from the other lab~ (not kept in the work) · click (solo ")
+                                                       id ")</title></g>"
+                                                       "<g class=\"ref-mute" (when (:mute b) " on") "\" transform=\"translate(" (+ x0 21) ",3.5)\">"
+                                                       "<rect width=\"17\" height=\"17\" rx=\"4\"></rect><text x=\"8.5\" y=\"12.5\" text-anchor=\"middle\">M</text><title>"
+                                                       (if (:mute b) "Muted: nothing comes out of it, inside it goes on sounding · click (unmute " "Mute what comes out of it · click (mute ")
+                                                       id ")</title></g>")))
                                               "<title>" (esc (or (ref-warning b id)
                                                                  (let [r (resolve-ref b)]
                                                                    (str (when (not= t (shown-text t)) (str t "\n"))
@@ -1454,23 +1459,34 @@
     (js/requestAnimationFrame (fn [_] (live!)))))
 
 (declare play-data!)
+(defn play-from!
+  "Starts the engine on line lid (it plays from now on, whatever tab is on screen: #117, decision 6)."
+  [lid]
+  (risky! "▶ play")
+  (let [was-on (eng/running?)]
+    (swap! line-state assoc :playing lid)
+    (eng/start! engine-patch true)
+    (transport-info!)
+    (render-lines!)
+    (when-not was-on (js/requestAnimationFrame (fn [_] (live!))))
+    :running))
+
 (defn play
-  "Starts the engine and fires the loadbang boxes. Everything else acts when messages reach it.
+  "Starts the engine and fires the loadbang boxes. Everything else acts when messages reach it. ▶ plays the main
+   line, the work, from any tab (#650): a line main uses is heard there, as main wires it, and S isolates a lab~ @;
+   a line on its own, with its adc~ and dac~, is (play-line), the ▶ on its tab.
    (play x …): puts each patch written as data in the patch first — a chain, (=> …), or voices (discussion #407) —
    and starts the engine if it is not running: what plays goes on playing. Returns what the last one made."
-  ([]
-   (risky! "▶ play")
-   (let [was-on (eng/running?)]
-     ;; the line on screen is the one that plays from now on (#117, decision 6)
-     (swap! line-state assoc :playing (active-line))
-     (eng/start! engine-patch true)
-     (transport-info!)
-     (when-not was-on (js/requestAnimationFrame (fn [_] (live!))))
-     :running))
+  ([] (play-from! main-line))
   ([x & more]
    (let [r (reduce (fn [_ v] (play-data! v)) nil (cons x more))]
      (when-not (eng/running?) (play))
      r)))
+
+(defn play-line
+  "Plays the line on screen on its own, as the root (its adc~ and dac~ sound): the ▶ on its tab. For a line main does
+   not use; one main uses is heard in main with ▶, and a lab~ @ isolated with S."
+  [] (play-from! (active-line)))
 
 (defn stop
   "Stops the engine: silence, and ramps, metros and counters go back to their initial state."

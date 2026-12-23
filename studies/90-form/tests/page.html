@@ -1,0 +1,91 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 90 · form · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../index.html" style="width:1280px;height:900px;border:0"></iframe>
+<script type="module">
+// The study's page in a frame, on a clock moved by hand: Study 1's form run with an attack too early, one in its
+// window, none at all; a way out taken by hand, a state launched; a window's edge dragged, a number nudged, a form
+// edited into a problem.
+const results = [], errors = [];
+const is = (what, ok) => results.push([what, !!ok]);
+const frame = document.getElementById("page");
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+const w = frame.contentWindow, d = frame.contentDocument;
+w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+const wait = async (ok, ms = 30000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 50)); } return false; };
+const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)];
+const text = (id) => d.getElementById(id).textContent;
+const log = () => $$("#log tr").slice(1).map((r) => [...r.children].map((c) => c.textContent));
+try {
+  is("the page loads Study 1's form: no problems, its four tests pass", await wait(() => w.kairoticReady) && text("problems") === "" &&
+     text("tests-line") === "· its tests: 4 / 4");
+  const P = w.kairoticFormPage; P.sound = false; d.getElementById("sound").checked = false; P.manual(); P.restart();
+  is("at 0: A, its instruction for everybody, @drone in version 12 and @motif muted (in this performance)",
+     text("shows") === "alllong notes, ppp" && $("#lines tr[data-line='@drone']").children[1].textContent === "12" &&
+     $("#lines tr[data-line='@motif']").classList.contains("muted"));
+  P.at(10); P.attack();
+  const early = log()[0];
+  is(`an attack at 10 s: logged as early, with why (${early.join(" | ")})`, early[1] === "early" && early[2] === "onset/attack" && /30/.test(early[5]) &&
+     $$("#states .launch.on").map((b) => b.dataset.path).join() === "A");
+  P.at(20);
+  const ex = $("#view .exit");
+  is(`at 20 s: the way out drawn closed, saying what it waits for (${ex && ex.textContent})`, ex && ex.classList.contains("closed") &&
+     ex.textContent.includes("▶ → :B") && ex.textContent.includes("onset/attack") && $$("#view .edge").length === 2 && $$("#view .flex").length === 1);
+  P.at(30);
+  const fl = $("#lines tr[data-line='@drone']").children[3].textContent;
+  is(`at 30 s: the window open, the filter's curve half way (${fl})`, !$("#view .exit").classList.contains("closed") && fl.includes("inlet 1 ← 0.40"));
+  P.at(41); P.attack();
+  const taken = log()[0];
+  is(`an attack at 41 s: A → B, with the violin's instruction (${taken.join(" | ")})`, taken[1] === "event" && taken[3] === "A" && taken[4] === "B" &&
+     text("shows") === "violinfragments" && $$("#view .lane-name").length === 3);
+  P.at(49);
+  is("8 s later the piano lets the motif in, version 3, no longer muted", log()[0][4] === "B/piano/plays" &&
+     $("#lines tr[data-line='@motif']").children[1].textContent === "3" && !$("#lines tr[data-line='@motif']").classList.contains("muted"));
+  // no attack: at the window's max the form goes on
+  P.restart(); P.at(59);
+  is("no attack: still A at 59 s", $$("#states .launch.on").map((b) => b.dataset.path).join() === "A");
+  P.at(60);
+  is(`at 60 s the form goes on anyway (${log()[0].join(" | ")})`, log()[0][1] === "max" && log()[0][4] === "B");
+  // by hand: a way out, a state
+  P.restart(); P.at(5);
+  $("#view .exit").dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  is(`the way out clicked at 5 s: taken, before its window (${log()[0].join(" | ")})`, log()[0][1] === "go" && log()[0][4] === "B" && text("shows") === "violinfragments");
+  $$("#states .launch").find((b) => b.dataset.path === "A").click();
+  is(`A launched from the list: back in A, its actions done again (${log()[0].join(" | ")})`, log()[0][1] === "jump" &&
+     $$("#states .launch.on").map((b) => b.dataset.path).join() === "A" && $("#lines tr[data-line='@motif']").classList.contains("muted"));
+  // flexible time: the edge of a window dragged, the run so far run again on it
+  P.restart(); P.at(20);
+  const edge = $$("#view .edge")[0], path = JSON.parse(edge.dataset.path);
+  is(`the window's min edge points where it is written (${JSON.stringify(path)})`, JSON.stringify(path) === '["states","A","on",0,"window",0]');
+  P.at(25); P.attack();
+  is("an attack at 25 s is early", log()[0][1] === "early");
+  P.edge(path, 20);
+  is("the min dragged to 20: written in the form, and the run so far run again — the attack at 25 s now takes it to B",
+     d.getElementById("edit").value.includes(":window [20 60]") && $$("#states .launch.on").map((b) => b.dataset.path).sort().join() === "B/piano/wait,B/violin/fragments" &&
+     log().some((r) => r[1] === "event" && r[4] === "B"));
+  P.nudge(["states", "A", "on", 0, "window", 0], 25);
+  is("…and nudged up to 45: the attack early again, back in A, and the form's own test of an attack at 41 s no longer passes", d.getElementById("edit").value.includes(":window [45 60]") &&
+     $$("#states .launch.on").map((b) => b.dataset.path).join() === "A" && text("tests-line").includes("not: :attack-in-time"));
+  // a form with a problem
+  const ed = d.getElementById("edit");
+  d.getElementById("reset").click();
+  ed.value = ed.value.replace(":window [30 60]", ":window [60 30]").replace('[:pin "@drone" 12]', '[:pin "@drone" -1]'); ed.dispatchEvent(new w.Event("input"));
+  const pr = text("problems");
+  is(`a window backwards and a version below 0, said (${pr.replace(/\n/g, " / ")})`, /window/.test(pr) && /pin/.test(pr));
+  d.getElementById("reset").click();
+  is("the file reloaded: no problems", text("problems") === "");
+  // the playground
+  const fs = d.getElementById("form"); fs.value = "1"; fs.dispatchEvent(new w.Event("change"));
+  P.manual(); P.restart(); P.at(5);
+  is("the playground: drone, its way out open from 4 s", $$("#states .launch.on").map((b) => b.dataset.path).join() === "drone" && !$("#view .exit").classList.contains("closed"));
+  P.attack();
+  is("an attack: to motif", $$("#states .launch.on").map((b) => b.dataset.path).join() === "motif");
+} catch (e) { errors.push(String(e && e.stack || e)); }
+for (const e of errors) results.push([`no error: ${e}`, false]);
+const bad = results.filter((r) => !r[1]);
+window.kairoticResults = { total: results.length, failed: bad.map((r) => r[0]) };
+document.getElementById("out").textContent = `${results.length - bad.length} / ${results.length} passed\n\n` +
+  results.map(([what, ok]) => (ok ? "  ok   " : "  FAIL ") + what).join("\n");
+</script>

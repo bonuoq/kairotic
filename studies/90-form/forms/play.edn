@@ -1,0 +1,18 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 90 · form — a place to play: three states that lead to each other, none of them in order. Launch
+;; any of them by hand (each is an interval "out of time", as in ossia score), take a way out by hand or by playing,
+;; and change the windows while it runs: the drawing follows.
+{:initial :drone
+ :states
+ {:drone {:enter [[:pin "@drone" 12] [:unmute "@drone"] [:mute "@motif"]]
+          :show {:all "listen"}
+          :flows {:open {:at ["@drone" 1] :from 0.1 :to 0.8 :seconds 20}}
+          :on [{:id :answer :when {:event :onset/attack} :window [4 20] :to :motif :why "an attack lets the motif answer"}]}
+  :motif {:enter [[:pin "@motif" 1] [:unmute "@motif"]]
+          :show {:all "answer the motif"}
+          :on [{:id :again :when {:event :onset/attack} :window [2 nil] :to :both :why "another attack: both together"}
+               {:id :back :window [12 12] :to :drone :why "after 12 s, back to the drone"}]}
+  :both {:enter [[:pin "@motif" 2] [:pin "@drone" 7]]
+         :show {:all "free, together"}
+         :flows {:close {:at ["@drone" 1] :from 0.8 :to 0.1 :seconds 16}}
+         :on [{:id :rest :window [16 16] :to :drone :why "16 s together, then the drone alone"}]}}}

@@ -1429,7 +1429,7 @@
      :lines (if fst? (vec (keep peek all)) [[:b2 0 :b4 0]])}))
 
 (comp/define! "lab~"
-  {:doc "A signal-processing sub-patch with a line of its own, written lab~ @name (#117, #650): a piece of sound worked on and refined apart from the work, as a tree is a piece of musical data. Inside go faust~, osc~, gendy~, ring~, analysers, controls and other lab~ @; its inlet~, inlet and outlet~ boxes are its ports, and outside it shows only what is presented inside. A click on its @name enters it. A new one begins with an inlet~, an inlet for messages and an outlet~; a faust~ box rewritten as lab~ @name goes inside it, with its code and history, between ports made from its code. The faust~ boxes wired to one another inside it sound as one Faust program (each keeps its code and its controls; a loop between them, or a polyphonic one, stays apart). Lines nest within one domain: a grove @ cannot go inside it, nor a patch @ that holds one. Its M mutes what comes out of it, as a channel of a mixer: a click on it, or (mute :bN) and (unmute :bN), (mute \"@name\") for every box using that line; inside, it goes on sounding, and muted is kept in the work."
+  {:doc "A signal-processing sub-patch with a line of its own, written lab~ @name (#117, #650): a piece of sound worked on and refined apart from the work, as a tree is a piece of musical data. Inside go faust~, osc~, gendy~, ring~, analysers, controls and other lab~ @; its inlet~, inlet and outlet~ boxes are its ports, and outside it shows only what is presented inside. A click on its @name enters it. A new one begins with an inlet~, an inlet for messages and an outlet~; a faust~ box rewritten as lab~ @name goes inside it, with its code and history, between ports made from its code. The faust~ boxes wired to one another inside it sound as one Faust program (each keeps its code and its controls; a loop between them, or a polyphonic one, stays apart). Lines nest within one domain: a grove @ cannot go inside it, nor a patch @ that holds one. Its M mutes what comes out of it, as a channel of a mixer: a click on it, or (mute :bN) and (unmute :bN), (mute \"@name\") for every box using that line; inside, it goes on sounding, and muted is kept in the work. Its S puts it in solo, for listening (not kept): the other lab~ @ go silent; (solo :bN), (unsolo), and the S on its tab."
    :usage "lab~ @name"
    :line {:template lab-template :takes #{"faust~"} :holds :b1}})
 
@@ -1635,10 +1635,11 @@
 (defn preview!
   "Shows and plays what boxes would be, without writing it (a ghost): (preview! {:texts {:b3 \"osc~ 230\"}}),
    {:sources {:b4 \"(fn [m] …)\"}} for the source of a code box, {:data {:b2 tree}} for the data of a box; :why says
-   what made it, :path the sub-patch (the one on screen by default). It is added to the ghosts of other boxes, and
+   what made it, :by who proposes it (:futures, the box a tree came from; nil if nobody: a number you drag) — both
+   stay in the history if it is kept —, :path the sub-patch (the one on screen by default). It is added to the ghosts of other boxes, and
    takes the place of a box's own. (keep! :b3) writes it, (discard! :b3) forgets it. A new text forgets what the box
    held while it sounded; a new source or data keeps its state."
-  [{:keys [path texts sources data why new]}]
+  [{:keys [path texts sources data why by new]}]
   (let [path (vec (or path (cmd-path)))
         g @ghost
         old (if (= path (:path g)) (:boxes g) {})
@@ -1646,13 +1647,14 @@
         was (into {} (for [id (keys texts)] [id (sounding-text path id)]))
         boxes (reduce (fn [m id]
                         (assoc m id (cond-> {:why why}
+                                      by (assoc :by by)
                                       (contains? texts id) (assoc :text (str (get texts id)))
                                       (contains? sources id) (assoc :source (str (get sources id)))
                                       (contains? data id) (assoc :data (get data id)))))
                       old ids)
         ;; boxes that are not there yet (#172): {id {:text :x :y :wire [from outlet inlet] :why :group}}
         boxes (reduce (fn [m [id n]]
-                        (assoc m id (merge {:why why} (select-keys n [:text :x :y :wire :why :group :tail-of]) {:new true})))
+                        (assoc m id (merge {:why why} (when by {:by by}) (select-keys n [:text :x :y :wire :why :group :tail-of]) {:new true})))
                       boxes new)]
     (reset! ghost {:path path :boxes boxes})
     (ghost-forget! path (for [id (keys texts)] [id (get was id) (str (get texts id))]))
@@ -1678,9 +1680,18 @@
     (schedule-emit!)
     (vec (keys taken))))
 
+(defn- ghost-tx
+  "The transaction of keeping ghosts gs (#382): the one there is, with why they were shown and who proposed them (if
+   it was one). What an agent or Claude was asked says more than the ghost: it stays."
+  [gs]
+  (let [whys (distinct (filter seq (map (comp str :why) gs))) by (distinct (map :by gs))]
+    (merge (when (seq whys) {:why (str/join " · " whys)})
+           (when (and (= 1 (count by)) (first by)) {:proposed-by (first by)})
+           @tx-now)))
+
 (defn keep-ghost!
   "Writes the ghosts of ids (every ghost with none) as one event of the history, as their own gestures would
-   (text!, code, tree!), and takes them away. (keep! :b3) calls it for a box with a ghost. A new box (a futurible,
+   (text!, code, tree!), and takes them away. Its transaction keeps their :why, and who proposed them. (keep! :b3) calls it for a box with a ghost. A new box (a futurible,
    #172) is made with its wire, and the other futuribles of its group go; its tail stays, a ghost still. A tail kept
    brings its futurible with it."
   [& ids]
@@ -1695,7 +1706,7 @@
     (when (and (seq taken) (not= path (cmd-path)))
       (fail "Keep a ghost from the sub-patch it was made in."))
     (when (seq taken)
-      (as-one-event!
+      (with-tx (ghost-tx (map second taken)) (fn [] (as-one-event!
        (fn []
          (doseq [[id g] taken :when (and (:new g) (not (get-in (current) [:boxes id])) (get-in (current) [:boxes (first (:wire g))]))]
            (let [[a o i] (:wire g)]
@@ -1707,7 +1718,7 @@
            (when (contains? g :data)
              (if (tree-box? (get-in (current) [:boxes id]))
                (tree! id (let [d (:data g)] (if (and (map? d) (contains? d :tree)) (:tree d) d)))
-               (dispatch! [:data id (:data g)])))))))
+               (dispatch! [:data id (:data g)])))))))))
     (render-scene (current))
     (mapv first taken)))
 

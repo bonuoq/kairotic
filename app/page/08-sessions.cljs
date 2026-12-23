@@ -129,6 +129,7 @@
   "Opens a work: :room (shared), :solo (private) or :local (not saved)."
   [kind id nm]
   (eng/stop!)
+  (reset! eng/solo #{})   ; solo is for listening to this work only (#650)
   (risky! (str "opening the work «" nm "»"))
   (reset! lesson nil)
   (reset! cbox/trust (not= kind :room))
