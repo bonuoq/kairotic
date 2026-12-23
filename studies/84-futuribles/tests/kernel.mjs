@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // Study 84 · futuribles: the tests of the reader, the corpus and the model. In the browser (tests/kernel.html) and in
 // Node:  node -e 'import("./studies/84-futuribles/tests/kernel.mjs").then(async m => process.exit(m.report(await m.run())))'
-import { readAll, read, isKw } from "../kairotic/forms.mjs";
+import { readAll, read, isKw, plain } from "../kairotic/forms.mjs";
 import * as C from "../kairotic/corpus.mjs";
 import * as F from "../kairotic/futures.mjs";
 import * as E from "../kairotic/events.mjs";
@@ -12,7 +12,7 @@ const text = async (p) => (typeof process !== "undefined" && process.versions?.n
 
 /** The corpus as the study reads it: the tutorials and the core help. */
 export async function corpus() {
-  const cat = (await import(here("../../../docs/tutorials/catalog.mjs").href)).default;
+  const cat = plain(read(await text("../../../docs/tutorials/catalog.edn")));
   const help = await text("../../../core/kairotic/help.cljs");
   return [...C.fromTutorials(cat), ...C.fromHelp(help)];
 }

@@ -82,10 +82,11 @@ textarea { height: 38vh; }
 <script type="module">
 import * as C from "./kairotic/corpus.mjs";
 import * as F from "./kairotic/futures.mjs";
+import * as Fo from "./kairotic/forms.mjs";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 // in the repository the sources are at ../../docs/tutorials/ and ../../core/kairotic/; on Pages at ../../kairotic/
-const cat = (await import("../../docs/tutorials/catalog.mjs").catch(() => import("../../kairotic/tutorials.mjs"))).default;
+const cat = await (async () => { for (const u of ["../../docs/tutorials/catalog.edn", "../../kairotic/tutorials.edn"]) { const r = await fetch(u); if (r.ok) return Fo.plain(Fo.read(await r.text())); } throw new Error("no catalog.edn"); })();
 const help = await (async () => { for (const u of ["../../core/kairotic/help.cljs", "../../kairotic/help.cljs"]) { const r = await fetch(u); if (r.ok) return r.text(); } throw new Error("no help.cljs"); })();
 const steps = [...C.fromTutorials(cat), ...C.fromHelp(help)];
 const n = C.counts(steps), o = n.byOrigin;

@@ -48,8 +48,12 @@ Algo que hacer en este paso (opcional).
   (`box`, `connect`, `text!`, `stroke`, `code`…), una forma cada una. Un paso sin código es una nota
   sobre el mismo punto de la historia.
 - Da ids explícitos a las cajas (`:b1`) para que los pasos y las notas siguientes puedan nombrarlas.
+- Una nota puede llevar **valores vivos**: `{[:b2 1]}` muestra el segundo número escrito en la caja `:b2` (contando
+  desde 0, después de su clase), y arrastrarlo en el texto cambia la caja mientras se mueve, como ⌥+arrastrar sobre
+  la caja. La construcción comprueba que la caja ya está escrita y que tiene ese número.
 
-Después construye el catálogo que lee la página:
+Después construye el catálogo que lee la página, `docs/tutorials/catalog.edn` (también lo hace `site/build.mjs`
+en cada construcción). Guarda también los [temas](../topics/README.es.md) de la ayuda:
 
 ```sh
 node docs/tutorials/build.mjs

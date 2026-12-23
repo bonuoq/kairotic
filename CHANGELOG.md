@@ -8,6 +8,15 @@
   catalogue's reader took a minor key's 6/4 (do and me over sol) for a 4–3; it reads it now as a 6/4 (97 V's 6/4 in
   the corpus, 69 before), so the list's counts of Bach say so. The bass is written as its key spells it: in d minor, the
   V of the V's 3rd is g#, not ab, in the engine's bass and in Bach's.
+- **Topics of the help, with values that move the example** (#545, #650). The Help tab lists topics by the branches
+  of the map, above the classes. A topic is a lesson with a card (its classes, tutorials and example works) whose
+  first step is an example that sounds; `(topic "canon")` opens one. A note of any lesson may hold live values,
+  `{[:b2 1]}`: the number 1 written in box `:b2`, shown in the text and dragged there, the box taking the new value as
+  it moves (a ghost, as ⌥+drag) and keeping it, one event, when let go. A first topic, *A canon*, a melody against
+  itself, then taken into a `grove @canon`. Topics are written as tutorials are, in `docs/topics/<branch>/<id>.md`.
+- **The catalogues of tutorials and of Claude's examples are EDN** (`docs/tutorials/catalog.edn`,
+  `examples/catalog.edn`; they were `.mjs`). The app reads them with `clojure.edn`, served as `kairotic/tutorials.edn`
+  and `kairotic/examples.edn`; Study 84 reads them with its own reader, and its counts do not change.
 - **A fn unfolds into mt boxes (#650).** `(unfold! :bN)` turns a fn that is only a chain of transformations of one
   tree (`fn #(->> % (mt/transpose 2) mt/retrograde)`, or nested calls) into mt boxes one below the other, wired as the
   fn was, in one event (⌘Z folds it back); its inspector (⌘+click) offers it as **Unfold into boxes**, saying into what. One transformation is a box, where it can be seen with a camera, dragged and

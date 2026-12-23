@@ -44,8 +44,8 @@ function assemble(out) {
   for (const p of readdirSync(join(root, "packages"), { withFileTypes: true }))
     if (p.isDirectory() && existsSync(join(root, "packages", p.name, "assets")))
       cpSync(join(root, "packages", p.name, "assets"), join(out, "kairotic", "packages", p.name), { recursive: true });
-  cpSync(join(root, "examples", "catalog.mjs"), join(out, "kairotic", "examples.mjs"));
-  cpSync(join(root, "docs", "tutorials", "catalog.mjs"), join(out, "kairotic", "tutorials.mjs"));
+  cpSync(join(root, "examples", "catalog.edn"), join(out, "kairotic", "examples.edn"));
+  cpSync(join(root, "docs", "tutorials", "catalog.edn"), join(out, "kairotic", "tutorials.edn"));
   // the documentation, for the Help tab: { pages: { id: { en, es } } }
   const pages = {};
   for (const id of docIds) {
@@ -127,7 +127,7 @@ if (pagesOut === resolve(root, "_site")) {
 }
 
 for (const f of ["index.html", "page/00-work.cljs", "kairotic/core.cljs", "kairotic/links.cljs", "kairotic/packages/controls.mjs",
-                 "kairotic/packages/synth.mjs", "kairotic/tutorials.mjs", "vendor/gun/gun.js", "vendor/gun/lib/rindexed.js", "tests.html",
+                 "kairotic/packages/synth.mjs", "kairotic/tutorials.edn", "vendor/gun/gun.js", "vendor/gun/lib/rindexed.js", "tests.html",
                  "studies/28-shift/index.html", "studies/29-live/kairotic/shift-worklet.mjs"])
   if (!existsSync(join(pagesOut, f))) throw new Error("missing " + f);
 console.log("Kairotic →", pagesOut, existsSync(artifactOut) ? "and " + artifactOut : "");

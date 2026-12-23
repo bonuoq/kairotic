@@ -22,8 +22,24 @@
 
 (defn es? [] (= @lang :es))
 
+(defn live-value
+  "The number i written in box id of the line on screen (a live value of a note, {[:b3 0]}), as written, or nil."
+  [id i]
+  (when-let [t (get-in (current) [:boxes id :text])] (:s (get (number-spans t) i))))
+
+(defn live-span
+  "A live value of a note (#545, #650: living documents): the number shown in the text, dragged there."
+  [box i]
+  (let [v (live-value (keyword (subs box 1)) i)]
+    (if v
+      (str "<span class=\"live\" data-live-box=\"" box "\" data-live-n=\"" i "\" title=\""
+           (if (es?) (str "Arrástralo (⇧: más fino): el número " i " de " box) (str "Drag it (⇧: finer): number " i " of " box))
+           "\">" (esc v) "</span>")
+      (str "<span class=\"live off\" title=\"" (if (es?) (str box " no está en esta línea") (str box " is not on this line")) "\">…</span>"))))
+
 (defn rich
-  "Note text to HTML: paragraphs (blank lines), **bold**, `code` (a click puts it in the REPL)."
+  "Note text to HTML: paragraphs (blank lines), **bold**, `code` (a click puts it in the REPL), and live values
+   {[:b3 0]}: the first number written in box :b3, which can be dragged in the text."
   [t]
   (->> (str/split (str t) #"\n\s*\n")
        (remove str/blank?)
@@ -32,7 +48,8 @@
                    (-> (esc (str/trim para))
                        (str/replace #"\*\*([^*]+)\*\*" "<b>$1</b>")
                        (str/replace #"`([^`]+)`"
-                                    (fn [[_ c]] (str "<code class=\"run\" data-code=\"" c "\" title=\"Click: into the REPL\">" c "</code>"))))
+                                    (fn [[_ c]] (str "<code class=\"run\" data-code=\"" c "\" title=\"Click: into the REPL\">" c "</code>")))
+                       (str/replace #"\{\[(:b\d+) (\d+)\]\}" (fn [[_ b i]] (live-span b (js/parseInt i 10)))))
                    "</p>")))
        (apply str)))
 
@@ -41,7 +58,7 @@
 (defn to-repl! [code]
   (set-repl-text! code) (focus-repl!))
 
-;; ───── tutorials (kairotic/tutorials.mjs, built from docs/tutorials) ─────
+;; ───── tutorials and topics (kairotic/tutorials.edn, built from docs/tutorials and docs/topics) ─────
 
 (def tracks [["patch-code" {:en "Patch ⇄ code" :es "Patch ⇄ código"}]
              ["theory" {:en "Notation and theory" :es "Notación y teoría"}]
@@ -50,13 +67,18 @@
              ["faust" {:en "Faust" :es "Faust"}]])
 
 (defonce tutorials (atom nil))   ; nil · :loading · [{:id :track :order :title :steps} …]
+;; the topics of the help (#545): lessons with a card, {:id :branch :order :title :classes :tutorials :works :steps}
+(defonce topics (atom nil))
 
 (defn load-tutorials! []
   (when (nil? @tutorials)
     (reset! tutorials :loading)
-    (-> ((.-kairoticImport js/window) (str "kairotic/tutorials.mjs?v=" (js/Date.now)))
-        (.then (fn [m] (reset! tutorials (vec (js->clj (.-tutorials m) :keywordize-keys true)))))
-        (.catch (fn [e] (reset! tutorials [])
+    (-> (js/fetch "kairotic/tutorials.edn" #js {:cache "no-cache"})
+        (.then (fn [r] (if (.-ok r) (.text r) (throw (js/Error. (str "kairotic/tutorials.edn " (.-status r)))))))
+        (.then (fn [t] (let [c (clojure.edn/read-string t)]
+                         (reset! topics (vec (:topics c)))
+                         (reset! tutorials (vec (:tutorials c))))))
+        (.catch (fn [e] (reset! tutorials []) (reset! topics [])
                   (repl-print! "err" (esc (str "Could not read the tutorials: " (or (.-message e) e)))))))))
 
 ;; ───── the Help tab ─────
@@ -162,12 +184,77 @@
            (if (es?) "las órdenes, de un vistazo (un clic la escribe en λ)" "its commands at a glance (a click writes one in λ)")
            "</summary>" (.-innerHTML d) "</details>"))))
 
+;; ───── topics (#545): the help by the branches of the map, each topic a lesson that starts with an example ─────
+
+(def topic-branches [["core" {:en "Core: the work as data" :es "Núcleo: la obra como datos"}]
+               ["patcher" {:en "Patcher and code" :es "Patcher y código"}]
+               ["world" {:en "Collaboration and the world" :es "Colaboración y mundo"}]
+               ["audio" {:en "Audio and DSP" :es "Audio y DSP"}]
+               ["listening" {:en "Listening and analysis" :es "Escucha y análisis"}]
+               ["notation" {:en "Notation" :es "Notación"}]
+               ["rhythm" {:en "Rhythm and patterns" :es "Ritmo y patterns"}]
+               ["composition" {:en "Computer-assisted composition" :es "Composición asistida"}]
+               ["claude" {:en "Claude in Kairotic" :es "Claude en Kairotic"}]])
+
+(defonce help-topic (atom nil))   ; the id of the topic on screen in the Help tab, or nil
+
+(defn topic-of [id] (first (filter (fn [t] (= id (:id t))) (when (sequential? @topics) @topics))))
+
+(defn topics-index []
+  (let [ts @topics]
+    (when (seq ts)
+      (str "<h4>" (if (es?) "Temas" "Topics") "</h4>"
+           "<p><small>" (if (es?) "Cada tema empieza por un ejemplo que suena; los números de color del texto se arrastran."
+                            "Each topic starts with an example that sounds; the coloured numbers of its text can be dragged.")
+           "</small></p>"
+           (apply str
+                  (for [[bk bname] topic-branches
+                        :let [ls (sort-by :order (filter (fn [t] (= bk (:branch t))) ts))]
+                        :when (seq ls)]
+                    (str "<p><b>" (esc (tr bname)) "</b></p><ul class=\"tuts\">"
+                         (apply str (for [t ls]
+                                      (str "<li class=\"tut\" data-topic=\"" (esc (:id t)) "\"><span>" (esc (tr (:title t))) "</span>"
+                                           "<small>" (count (:steps t)) (if (es?) " pasos" " steps") "</small></li>")))
+                         "</ul>")))))))
+
+(defn topic-page
+  "A topic's card in the Help tab: its steps (the lesson bar shows the one you are at), the classes, tutorials and
+   example works it leads to."
+  [id]
+  (if-let [t (topic-of id)]
+    (let [bname (some (fn [[k n]] (when (= k (:branch t)) n)) topic-branches)
+          tut-title (fn [u] (some (fn [x] (when (= u (:id x)) (tr (:title x)))) (when (sequential? @tutorials) @tutorials)))]
+      (str "<p class=\"back\"><a href=\"#\" data-help-index=\"1\">◀ " (if (es?) "Ayuda" "Help") "</a></p>"
+           "<h3>" (esc (tr (:title t))) "</h3>"
+           (when bname (str "<div class=\"usage\">" (esc (tr bname)) "</div>"))
+           "<p><button class=\"act primary\" data-topic=\"" (esc id) "\">" (if (es?) "Abrir el ejemplo" "Open the example") "</button> "
+           "<small>" (if (es?) "una obra local que puedes tocar y cambiar; Cerrar (en la barra de la lección) devuelve lo que tenías abierto"
+                         "a local work you can play and change; Close (in the lesson bar) brings back what you had open") "</small></p>"
+           "<ol class=\"help-steps\">"
+           (apply str (map-indexed (fn [i st] (str "<li><a href=\"#\" data-topic=\"" (esc id) "\" data-topic-step=\"" i "\">" (esc (tr (:title st))) "</a></li>"))
+                                   (:steps t)))
+           "</ol>"
+           (when (seq (:classes t))
+             (str "<h4>" (if (es?) "Clases" "Classes") "</h4><div class=\"chips\">"
+                  (apply str (for [c (:classes t)] (str "<span class=\"chip\" data-help=\"" (esc c) "\">" (esc c) "</span>")))
+                  "</div>"))
+           (when (seq (:tutorials t))
+             (str "<h4>" (if (es?) "Tutoriales" "Tutorials") "</h4><ul class=\"tuts\">"
+                  (apply str (for [u (:tutorials t)] (str "<li class=\"tut\" data-tut=\"" (esc u) "\"><span>" (esc (or (tut-title u) u)) "</span></li>")))
+                  "</ul>"))
+           (when (seq (:works t))
+             (str "<h4>" (if (es?) "Obras de ejemplo" "Example works") "</h4><p><small>"
+                  (str/join " · " (map (fn [w] (str "<code>examples/works/" (esc w) ".mjs</code>")) (:works t)))
+                  "</small></p>"))))
+    (str "<p>" (if (es?) "No hay ningún tema con ese nombre." "There is no topic with this name.") "</p>")))
+
 (defn help-index []
   (let [ts @tutorials]
     (str "<input class=\"help-find\" id=\"help-find\" list=\"help-classes\" placeholder=\""
          (if (es?) "Una clase: osc~, ramp, reader~…" "A class: osc~, ramp, reader~…") "\" spellcheck=\"false\">"
          "<datalist id=\"help-classes\">" (apply str (for [c (hlp/known)] (str "<option value=\"" (esc c) "\">"))) "</datalist>"
          "<p><small>" (if (es?) "Selecciona una caja y pulsa <b>?</b> para ver aquí su ayuda." "Select a box and press <b>?</b> to see its help here.") "</small></p>"
+         (topics-index)
          (docs-index)
          (repl-cheats)
          "<h4>" (if (es?) "Tutoriales" "Tutorials") "</h4>"
@@ -380,6 +467,7 @@
 (defn render-help! []
   (when-let [el ($ "help-view")]
     (set! (.-innerHTML el) (cond @help-doc (doc-page @help-doc)
+                                 @help-topic (topic-page @help-topic)
                                  @help-cls (help-page @help-cls)
                                  :else (help-index)))))
 
@@ -389,6 +477,7 @@
   (load-tutorials!)
   (load-docs!)
   (reset! help-doc nil)
+  (reset! help-topic nil)
   (reset! help-cls (when (seq cls) cls))
   (render-help!)
   (select-tab! "help")
@@ -596,6 +685,20 @@
   (when-let [t (first (filter (fn [t] (= id (:id t))) (when (sequential? @tutorials) @tutorials)))]
     (open-lesson! t)))
 
+(defn open-topic!
+  "Opens a topic: its card in the Help tab and its lesson, at step i."
+  ([id] (open-topic! id 0))
+  ([id i]
+   (when-let [t (topic-of id)]
+     (reset! help-doc nil) (reset! help-cls nil) (reset! help-topic id)
+     (render-help!)
+     (open-lesson! (assoc t :start i)))))
+
+(defn topic
+  "Opens a topic of the help by id: (topic \"canon\"). Without an id, the list."
+  ([] (show-help! nil) (if (sequential? @topics) (mapv :id @topics) :loading))
+  ([id] (if (sequential? @topics) (do (open-topic! id) id) (do (load-tutorials!) :loading))))
+
 (defn tutorial
   "Opens a tutorial by id: (tutorial \"patch-to-code\"). Without an id, the list."
   ([] (show-help! nil) (if (sequential? @tutorials) (mapv :id @tutorials) :loading))
@@ -628,6 +731,10 @@
           (open-help-patch! (.getAttribute el "data-help-open") (js/parseInt (or (.getAttribute el "data-help-step") "0") 10)))
         (.closest t "[data-help]") (show-help! (.getAttribute (.closest t "[data-help]") "data-help"))
         (.closest t "[data-tut]") (open-tutorial! (.getAttribute (.closest t "[data-tut]") "data-tut"))
+        (.closest t "[data-topic]")
+        (let [el (.closest t "[data-topic]")]
+          (.preventDefault e)
+          (open-topic! (.getAttribute el "data-topic") (js/parseInt (or (.getAttribute el "data-topic-step") "0") 10)))
         (.closest t "code.run") (to-repl! (.getAttribute (.closest t "code.run") "data-code"))))))
 
 (.addEventListener ($ "help-view") "change"
@@ -646,3 +753,33 @@
         (.closest t "#lesson-fold") (fold-lesson!)
         (.closest t "[data-lang]") (set-lang! (keyword (.. (.closest t "[data-lang]") -dataset -lang)))
         (.closest t "code.run") (to-repl! (.getAttribute (.closest t "code.run") "data-code"))))))
+
+;; ───── live values of a note (#545, #650: living documents) ─────
+;; {[:b3 0]} in the note of a lesson is the first number written in box :b3: dragged in the text, the box has it at
+;; once (a ghost, as ⌥+drag on the box: preview!), and letting go keeps it, one event of the history.
+
+(defonce live-drag (atom nil))   ; the span being dragged, and the number of the box it shows
+
+(.addEventListener js/document "pointerdown"
+  (fn [e]
+    (when-let [el (some-> (.-target e) (.closest ".live[data-live-box]"))]
+      (let [id (keyword (subs (.getAttribute el "data-live-box") 1)) i (js/parseInt (.getAttribute el "data-live-n") 10)]
+        (when (get-in (current) [:boxes id])
+          (.preventDefault e)
+          (reset! live-drag {:el el :i i})
+          (.add (.-classList el) "dragging")
+          (start-arg-drag! e id [:tok i] nil))))))
+
+(.addEventListener js/window "pointermove"
+  (fn [_]
+    (when-let [{:keys [el i]} @live-drag]
+      (when-let [t (:text (:argdrag @ui))]
+        (when-let [v (:s (get (number-spans t) i))] (set! (.-textContent el) v))))))
+
+(.addEventListener js/window "pointerup"
+  (fn [_]
+    (when-let [{:keys [el]} @live-drag]
+      (reset! live-drag nil)
+      (.remove (.-classList el) "dragging")
+      ;; after end-arg-drag! (the window's own pointerup, added before this one), the note as the box now is
+      (js/setTimeout (fn [] (render-lesson!) (render-help!)) 0))))

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // Kairotic · Study 84 · corpus: the first examples of "an intention, then the next gestures" for a model that offers
 // futuribles of a patch (discussion: the plan "Claude por relay", the data first). Two sources, both written by hand
-// and both already "a step at a time": the tutorials (docs/tutorials → catalog.mjs: a step's title and note are its
+// and both already "a step at a time": the tutorials (docs/tutorials → catalog.edn: a step's title and note are its
 // intention, its code the gestures) and the help patches of the core classes (core/kairotic/help.cljs: the class and
 // its :try or step title the intention, the :example its gestures, each step adding to the one before).
 //
@@ -63,7 +63,7 @@ export function tokens(ops, patch = EMPTY) {
   return { tokens: out, patch };
 }
 
-/** The tutorials' steps (catalog.mjs's default export). Each tutorial's steps follow one another. */
+/** The tutorials' steps (catalog.edn, read as plain data: forms.mjs's plain). Each tutorial's steps follow one another. */
 export function fromTutorials(catalog) {
   const steps = [];
   for (const t of catalog.tutorials) {
