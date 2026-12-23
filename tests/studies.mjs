@@ -29,9 +29,10 @@ for (const path of pages) {
   if (process.env.OSC_RELAY) q.set("relay", process.env.OSC_RELAY);
   if (process.env.SIGNAL_RELAY) q.set("signal", process.env.SIGNAL_RELAY);
   await page.goto(base + path + (q.size ? "?" + q : ""));
-  // (a page that compiles Faust from the CDN, as Study 49 does, may take longer)
-  const r = await page.waitForFunction(() => window.kairoticResults, null, { timeout: 120000 })
-    .then((h) => h.jsonValue()).catch(() => ({ total: 0, failed: ["no results within 120 s"] }));
+  // (a page that compiles Faust from the CDN, as Study 49 does, may take longer; Study 76's kernel tests take about
+  // 2 minutes on a fast machine, more on a hosted runner)
+  const r = await page.waitForFunction(() => window.kairoticResults, null, { timeout: 300000 })
+    .then((h) => h.jsonValue()).catch(() => ({ total: 0, failed: ["no results within 300 s"] }));
   total += r.total; failed += r.failed.length;
   console.log(`${r.failed.length ? "✗" : "✓"} ${path}: ${r.skipped ? "skipped" : `${r.total - r.failed.length} / ${r.total}`}`);
   for (const f of r.failed) console.log(`    ✗ ${f}`);
