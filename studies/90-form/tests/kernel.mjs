@@ -8,7 +8,7 @@ import * as F from "../kairotic/form.mjs";
 import * as H from "../kairotic/hearing.mjs";
 
 const J = (x) => JSON.stringify(x);
-export const FORMS = ["study-one", "play", "until-silence"];
+export const FORMS = ["study-one", "play", "until-silence", "more-less-same"];
 const attack = { event: "onset/attack", from: "@mic" };
 
 export async function run() {
@@ -128,6 +128,26 @@ export async function run() {
     tp.tap(16.2); for (let t = 16.3; t <= 21; t += 0.1) at(Math.round(t * 10) / 10);
     is(`a sound in :two, four seconds of quiet: :three (${f.paths.join()})`, f.paths.join() === "three");
     is(`the instructions say what to play (${J(f.shows())})`, f.shows().all === "only what is left: almost nothing, then nothing");
+  }
+  // More, less, same: values that say how a line changes, each change kept with its why
+  {
+    is(`relative values: + − × = against what was, from 0 with nothing before (${J([F.resolve(["+", 0.1], 0.3), F.resolve(["-", 2], 12), F.resolve(["*", 2], 0.25), F.resolve(["="], 7), F.resolve(["+", 1], null), F.resolve(0.5, 9)])})`,
+       J([F.resolve(["+", 0.1], 0.3), F.resolve(["-", 2], 12), F.resolve(["*", 2], 0.25), F.resolve(["="], 7), F.resolve(["+", 1], null), F.resolve(0.5, 9)]) === J([0.4, 10, 0.5, 7, 1, 0.5]));
+    const f = F.performance(forms["more-less-same"]); f.start();
+    const drone = () => { const L = f.lines()["@drone"]; return [L.pin, Math.round(L.sent[1] * 100) / 100]; };
+    const seen = [drone()];
+    f.at(6); seen.push(drone());
+    f.step(attack, 13); seen.push(drone());
+    f.at(25); seen.push(drone());
+    f.step(attack, 31); seen.push(drone());
+    is(`the drone through begin, +, =, −, + (version, filter): ${J(seen)}`, J(seen) === J([[12, 0.3], [14, 0.45], [14, 0.45], [11, 0.35], [13, 0.5]]));
+    const ch = f.log.filter((r) => r.kind === "change");
+    is(`each change in the log with its sign and where (${ch[0] && [ch[0].event, ch[0].from, ch[0].to, ch[0].why].join(" | ")})`,
+       ch.length === 8 && ch[0].event === "@drone inlet 1" && ch[0].from === "0.3" && ch[0].to === "0.45" && ch[0].why === "+ 0.15 in :more" &&
+       ch.some((r) => r.event === "@drone version" && r.why.startsWith("− 3 in :less")));
+    const bad = { initial: "a", states: { a: { enter: [["pin", "@x", ["+", 0.5]], ["send", "@x", 0, ["+"]]] } } };
+    const pr = F.problems(bad).join(" | ");
+    is(`a pin moved by half a point, and a change without its number, said (${pr})`, pr.includes(":pin") && pr.includes("a change is"));
   }
   notes.push(`forms: ${FORMS.join(", ")}`);
   return { results, notes };
