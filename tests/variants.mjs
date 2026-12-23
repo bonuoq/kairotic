@@ -2,7 +2,9 @@
 // The variants of a faust~'s slider (#650, Study 87): ⌥+click a slider (a click, not a drag) shows its sound at seven
 // values across its range, each rendered offline from the code already compiled; ⇧⌥ on a second one, a 4 × 4 grid.
 // Hearing a cell moves the slider there (only sounding); Enter keeps it, writing it as the initial value in the code
-// (one event); Esc closes. A faust~ selected is played by the keys a…k (z x the octave).
+// (one event); Esc closes. A faust~ selected is played by the keys a…k (z x the octave). Inside a lab~, the variants
+// of a box wired to others are heard as the lab's program sounds, and ⇧⌥ crosses a control of each box.
+// A lab~ selected is played by the keys too, by its inlet for messages.
 // In the app already loaded by tests/browser.mjs with a local work open. check(label, ok, detail).
 import { cljs } from "./gestures.mjs";
 
@@ -87,4 +89,62 @@ export async function variants(page, check) {
   check("... nothing in the history", (await events(page)) === ev0 + 1);
   await cljs(page, "(stop)");
   await cljs(page, `(delete ${f})`);
+
+  // inside a lab~, the boxes wired to one another are one program: their variants are heard as the lab sounds, and
+  // ⇧⌥ on a control of another box of it crosses them
+  const voice = 'import("stdfaust.lib");\nprocess = _ + os.sawtooth(hslider("freq", 220, 40, 2000, 0.01)) * 0.2;';
+  const filter = 'import("stdfaust.lib");\nprocess = fi.lowpass(2, hslider("cutoff", 1200, 50, 8000, 1));';
+  const lab = (await cljs(page, '(box "lab~ @crossvar" 9400 400)')).trim();
+  await cljs(page, `(enter-line ${lab})`);
+  await until(page, "(go-line)", (x) => x === '"crossvar"', 5000);
+  await cljs(page, '(box :b5 "faust~" 40 120) (box :b6 "faust~" 40 220)');
+  await cljs(page, `(code :b5 ${JSON.stringify(voice)}) (code :b6 ${JSON.stringify(filter)})`);
+  await cljs(page, "(disconnect :b2 0 :b4 0) (connect :b2 0 :b5 0) (connect :b5 0 :b6 0) (connect :b6 0 :b4 0)");
+  const both = await until(page, `[(:status (cbox/compiled "faust" (source :b5))) (:status (cbox/compiled "faust" (source :b6)))]`, (x) => x === "[:ok :ok]", 60000);
+  check("a lab~ of two faust~ boxes, voice → filter, compiles", both === "[:ok :ok]", both);
+  const peakOf = "(apply max 0 (for [c (mapcat identity (:rows @variants-state)) :when (:y c)] (apply max (map js/Math.abs (array-seq (:y c))))))";
+  await cljs(page, '(variants :b6 "cutoff")');
+  const one = await until(page, "(count (filter :y (mapcat identity (:rows @variants-state))))", (x) => x === "7", 60000);
+  check("in a lab~, a box's variants are the lab's program: the filter alone would be silent, the lab is not",
+    one === "7" && (await cljs(page, "(sort (:members (:group @variants-state)))")) === "(:b5 :b6)" && Number(await cljs(page, peakOf)) > 0.01,
+    [one, await cljs(page, peakOf)]);
+  // ⇧⌥ on the other box selects it first: a box of the same program does not close the variants
+  await cljs(page, "(swap! ui assoc :sel [:box :b5])");
+  check("selecting another box of the same lab program keeps the variants open", (await cljs(page, "(some? @variants-state)")) === "true");
+  await cljs(page, '(open-variants! :b5 "freq" true)');
+  const cross = await until(page, "(count (filter :y (mapcat identity (:rows @variants-state))))", (x) => x === "16", 60000);
+  check("⇧ on a control of another box of the lab: a 4 × 4 grid of both, each named by its box",
+    cross === "16" && (await cljs(page, "(:labels @variants-state)")) === '["b6/cutoff" "b5/freq"]', [cross, await cljs(page, "(:labels @variants-state)")]);
+  check("... rendered as the lab sounds", Number(await cljs(page, peakOf)) > 0.01, await cljs(page, peakOf));
+  const ev1 = await events(page);
+  await cljs(page, "(play)");
+  await until(page, '(some? (get-in @eng/rt [:nodes (eng/flat-id (cmd-path) :b6)]))', (x) => x === "true", 20000);
+  await cljs(page, "(hear-variant! 0 3)");
+  check("a cell heard moves each box's slider, only sounding",
+    (await cljs(page, '[(let [b (get-in (current) [:boxes :b6])] (param-value :b6 b (param-of b "cutoff"))) (let [b (get-in (current) [:boxes :b5])] (param-value :b5 b (param-of b "freq")))]')) === "[50 2000]" &&
+    (await events(page)) === ev1);
+  await page.evaluate(() => document.getElementById("variants").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
+  const kept = await until(page, "[(source :b6) (source :b5)]", (x) => x.includes('cutoff\\", 50,') && x.includes('freq\\", 2000,'));
+  check("Enter keeps it: each value written in its own box's code, one event", kept.includes('cutoff\\", 50,') && kept.includes('freq\\", 2000,') && (await events(page)) === ev1 + 1, kept);
+  // the keys play a lab~ selected, as an instrument: the notes enter by its inlet for messages and go where it is wired
+  await cljs(page, "(connect :b3 0 :b5 0)");
+  await cljs(page, "(back-line)");
+  await until(page, "(go-line)", (x) => x !== '"crossvar"', 5000);
+  await cljs(page, `(swap! ui assoc :sel [:box ${lab}] :tsel nil :ccur nil)`);
+  check("with a lab~ selected, the keys play it, by its inlet for messages", (await cljs(page, "(some? (playable-faust))")) === "true", await cljs(page, "(playable-faust)"));
+  const ev2 = await events(page);
+  await page.evaluate(() => { document.activeElement && document.activeElement.blur && document.activeElement.blur(); document.dispatchEvent(new KeyboardEvent("keydown", { key: "s", bubbles: true })); });
+  const vfreq = `(get @(:values (get-in @eng/rt [:nodes ${lab}.b5])) "freq")`;
+  const got = await until(page, vfreq, (x) => x.startsWith("293.66"));
+  check("... the key s reaches the voice inside it as D4 (293.66 Hz), nothing written", got.startsWith("293.66") && (await events(page)) === ev2, got);
+  await page.evaluate(() => document.dispatchEvent(new KeyboardEvent("keyup", { key: "s", bubbles: true })));
+  // a box wired to that inlet from outside (a midiin) plays it by the same way
+  const tbox = (await cljs(page, '(box "t" 9400 300)')).trim();
+  await cljs(page, `(connect ${tbox} 0 ${lab} 1)`);
+  await cljs(page, `(eng/emit! engine-patch (fid ${tbox}) 0 [440])`);
+  const got2 = await until(page, vfreq, (x) => x === "440");
+  check("... a box wired to that inlet from outside, as a midiin is, plays it too", got2 === "440", got2);
+  await cljs(page, "(stop)");
+  await cljs(page, `(delete ${tbox})`);
+  await cljs(page, `(delete ${lab})`);
 }

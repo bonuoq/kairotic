@@ -59,7 +59,16 @@ export function hands(page) {
     await page.keyboard.type(text, { delay: 5 });
     const was = await ids();
     await wrote(`the box ${text}`, () => page.keyboard.press("Enter"));
-    return (await ids()).find((i) => !was.includes(i));
+    // (the first box of a package brings its definition too: a component box)
+    const now = (await ids()).filter((i) => !was.includes(i));
+    for (const i of now) if ((await cljs(`(klass (:text (get-in (current) [:boxes :${i}])))`)) !== '"component"') return i;
+    throw new Error(`no box for ${text}`);
+  };
+
+  const inspect = async (id) => {
+    const r = await rect(`${boxOf(id)} rect.body`);
+    await page.keyboard.down("Control"); await page.mouse.click(r.x + 4, r.y + 6); await page.keyboard.up("Control");
+    await page.waitForSelector("#inspector", { timeout: 5000 });
   };
 
   const h = {
@@ -80,21 +89,35 @@ export function hands(page) {
       const n = await cljs(`(first (keep-indexed (fn [k l] (when (= l [:${a} ${o} :${b} ${i}]) k)) (:lines (current))))`);
       await rect(boxOf(a));
       const p = await page.evaluate((n) => {
-        const e = document.querySelector(`#scene .wire-hit[data-line="${n}"]`), q = e.getPointAtLength(e.getTotalLength() / 2).matrixTransform(e.getScreenCTM());
-        return [q.x, q.y];
+        // a point of the wire that no box covers
+        const e = document.querySelector(`#scene .wire-hit[data-line="${n}"]`), L = e.getTotalLength();
+        for (const t of [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.12, 0.88]) {
+          const q = e.getPointAtLength(L * t).matrixTransform(e.getScreenCTM());
+          if (document.elementFromPoint(q.x, q.y) === e) return [q.x, q.y];
+        }
+        throw new Error("the whole wire is covered");
       }, n);
       await page.mouse.click(...p); await wrote("cutting a wire", () => page.keyboard.press("Delete"));
     },
     // another class or other arguments: a double-click on the box, and its text
     retext: async (id, text) => {
       const r = await rect(`${boxOf(id)} rect.body`);
-      await page.mouse.dblclick(r.x + r.w - 6, r.y + 6); await page.waitForSelector("#box-edit", { timeout: 5000 });
+      // a box that is a drawing (a keyboard, a scale) is written in its inspector
+      if (r.h > 40 && !(await page.$(`${boxOf(id)} .hchip`)) || (await cljs(`(klass (:text (get-in (current) [:boxes :${id}])))`)) === '"scale"') {
+        await inspect(id); await page.fill("#inspector .insp-text", text);
+        await wrote(`${id} as ${text}`, () => page.keyboard.press("Enter")); await page.keyboard.press("Escape"); return;
+      }
+      await page.mouse.dblclick(r.h > 40 ? r.x + 24 : r.x + r.w - 6, r.y + 6); await page.waitForSelector("#box-edit", { timeout: 5000 });
       await page.keyboard.press("Control+a"); await page.keyboard.type(text, { delay: 5 });
       await wrote(`${id} as ${text}`, () => page.keyboard.press("Enter"));
     },
     // ⌥+drag on the n-th number of a box's text
     dragNumber: async (id, n, px) => {
-      const s = `${boxOf(id)} tspan.num`; await rect(s);
+      const s = `${boxOf(id)} tspan.num`; await rect(`${boxOf(id)} rect.body`);
+      if (!(await page.$(s))) {   // not written on the box: by its name, in the inspector
+        await inspect(id); const e = await page.$(`#inspector label.insp-num[data-tok="${n}"] .insp-drag`), q = await e.boundingBox(), p = [q.x + q.width / 2, q.y + q.height / 2];
+        await wrote(`the number ${n} of ${id}`, () => drag(p, [p[0] + px, p[1]])); await page.keyboard.press("Escape"); return;
+      }
       const r = await page.evaluate(([s, n]) => { const r = document.querySelectorAll(s)[n].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, [s, n]);
       await page.keyboard.down("Alt");
       await wrote(`the number ${n} of ${id}`, () => drag(r, [r[0] + px, r[1]])); await page.keyboard.up("Alt");
@@ -107,7 +130,11 @@ export function hands(page) {
     // the box's code window: { }, all of it written again, Ctrl+Enter
     code: async (id, text) => {
       const r = await rect(`${boxOf(id)} rect.body`);
-      await page.mouse.click(r.x + 4, r.y + 6); await page.keyboard.press("Control+ArrowDown");
+      // (a box of a package just brought in is drawn again when its class arrives)
+      const chip = await page.waitForSelector(`${boxOf(id)} .hchip[data-chip="code"]`, { state: "attached", timeout: 1500 }).catch(() => null);
+      await page.waitForTimeout(300);
+      if (chip) { const c = await chip.boundingBox(); await page.mouse.click(c.x + c.width / 2, c.y + c.height / 2); }
+      else { await page.mouse.click(r.x + 4, r.y + 6); await page.keyboard.press("Control+ArrowDown"); }
       await page.waitForSelector("#code-win .cm-content", { timeout: 20000 });
       await page.click("#code-win .cm-content"); await page.keyboard.press("Control+a");
       await page.keyboard.insertText(text);
@@ -120,6 +147,14 @@ export function hands(page) {
     back: async () => { const l = await cljs("(go-line)"); await page.keyboard.press("Escape"); await until("(go-line)", (x) => x !== l, "coming back").catch(async () => { await page.keyboard.press("Control+ArrowUp"); await until("(go-line)", (x) => x !== l, "coming back"); }); await settled(); },
     undo: async () => { await wrote("undoing", () => page.keyboard.press("Control+z")); },
     click: async (id) => { const r = await rect(`${boxOf(id)} rect.body`); await page.mouse.click(r.x + r.w / 2, r.y + r.h / 2); await page.waitForTimeout(150); },
+    // a control turned: pressed in its middle and dragged up (dy < 0) or down
+    turn: async (id, dy) => {
+      const r = await rect(`${boxOf(id)} rect.body`), p = [r.x + r.w / 2, r.y + r.h / 2];
+      await wrote(`turning ${id}`, () => drag(p, [p[0], p[1] + dy]));
+    },
+    // a message box or a button clicked, when what it does is written in the work
+    press: async (id) => { await wrote(`pressing ${id}`, () => h.click(id)); },
+    remove: async (id) => { const r = await rect(`${boxOf(id)} rect.body`); await page.mouse.click(r.x + 4, r.y + 6); await wrote(`deleting ${id}`, () => page.keyboard.press("Delete")); },
     // the Annotate bar
     note: async (text, x, y) => {
       await page.click("#annot-toggle"); await page.click('[data-atool="text"]'); await page.fill("#annot-text", text);
