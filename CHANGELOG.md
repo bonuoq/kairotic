@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **A lab~ is played as an instrument** (#650, Study 87). With a `lab~ @name` selected, the keys a w s e d… (z x the
+  octave) play it as they play a faust~: each note enters by the lab's inlet for messages, as `[hz]` and `[]`, and goes
+  where that inlet is wired inside, so the voice it reaches sounds through the lab. A `midiin` wired to that inlet
+  plays it as well, by the same way. They only sound: nothing is written.
 - **Variants across the boxes of a lab~** (#650, Study 87). Inside a lab~, the variants of a faust~ wired to other
   faust~ boxes (⌥+click a slider) are rendered from the lab's one program, heard as the lab sounds where its sound
   leaves, not as the box alone (a filter alone, fed by nothing, was silent). ⇧⌥+click on a slider of another box of
