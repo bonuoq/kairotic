@@ -307,6 +307,26 @@
                    :outs (when dac? ports)}))]
     {:events (vec (mapcat :events parts)) :outs (vec (mapcat :outs parts))}))
 
+(defn ports-to-io
+  "The events that turn the outlet~ boxes of line patch p back into one dac~, for a line opened as a work of its own:
+   what fed outlet~ k feeds channel k (a single outlet~ feeds both channels of a stereo dac~). Its inlet~ boxes stay:
+   in a work they are silent, and no microphone opens unasked. [] when p has no outlet~."
+  [p]
+  (let [outs (vec (filter (fn [id] (= "outlet~" (klass (get-in p [:boxes id :text])))) (:outlets (comp/patch-ports p))))
+        n (count outs)]
+    (if (zero? n)
+      []
+      (let [did (keyword (str "b" (inc (max-box-num p))))
+            bs (map (fn [id] (get-in p [:boxes id])) outs)
+            x (reduce min (map (fn [b] (or (:x b) 0)) bs))
+            y (reduce max (map (fn [b] (or (:y b) 0)) bs))
+            text (if (<= n 2) "dac~" (str "dac~ " (str/join " " (range 1 (inc n)))))]
+        (vec (concat [[:box did text x y]]
+                     (for [[k oid] (map-indexed vector outs) [a o t _] (:lines p) :when (= t oid)
+                           c (if (= n 1) [0 1] [k])]
+                       [:connect a o did c])
+                     (for [oid outs] [:delete oid])))))))
+
 (defn append-line-events!
   "Events evs at the end of line lid, as one event: dispatched when it is on screen, else a segment after its front."
   [lid evs]
@@ -446,7 +466,8 @@
 
 (defn line-data
   "Line lid as a work of its own, as work-data gives one: its segments as the main line, and the lines it uses
-   (`class @name`, at their newest points) as lines, with their segments."
+   (`class @name`, at their newest points) as lines, with their segments. Its outlet~ boxes become a dac~, in one
+   segment after its front (adc~ and dac~ live only in main)."
   [lid]
   (let [front (nodes-front (line-nodes lid))
         used (loop [todo [lid] seen #{lid} guard 0]
@@ -460,7 +481,11 @@
                         (assoc :line (when (not= l lid) l)))))
         ids (set (map :id segs))
         segs (mapv (fn [n] (cond-> n (and (:merge n) (not (ids (first (:merge n))))) (assoc :merge nil))) segs)
-        idx (:index @line-state)]
+        idx (:index @line-state)
+        io (when front (rel/as-event (ports-to-io (line-patch-at lid front))))
+        segs (cond-> segs
+               io (conj {:id (new-id) :parent (first front) :at (second front) :author (my-author) :session session-id
+                         :t (work-now) :merge nil :events [io] :meta [(tx-meta)] :line nil}))]
     (when-not front (fail (str "The line " (line-name lid) " is empty.")))
     {:work {:name (line-name lid) :simultaneity-ms (:simul-ms @settings)}
      :lines (into {main-line {:name "main"}}

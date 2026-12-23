@@ -516,6 +516,9 @@ export async function lines(page, check) {
   const mainHelpBox = await cljs(page, '(some (fn [[k b]] (when (= "patch @osc~-help" (:text b)) k)) (:boxes (current)))');
   check("... a box in main uses it", (await cljs(page, "(go-line)")) === '"main"' && mainHelpBox !== "nil", mainHelpBox);
   check("... wired to main's dac~ (made when main has none)", (await cljs(page, `(let [p (current) d (some (fn [[k b]] (when (= "dac~" (klass (:text b))) k)) (:boxes p))] (boolean (and d (some (fn [[a _ b _]] (and (= a ${mainHelpBox}) (= b d))) (:lines p)))))`)) === "true");
+  // opened as a work of its own, the line has a dac~ again: its outlet~ boxes go back to one dac~, one segment more
+  const asWork = `(let [d (line-data (line-by-name "osc~-help")) s (last (:history d)) p (reduce step ${oscLine} (:events s))] [(nil? (:line s)) (some #{"outlet~"} (map (comp klass :text) (vals (:boxes p)))) (count (filter #(= "dac~" (klass (:text %))) (vals (:boxes p))))])`;
+  check("opened as a work, the line's outlet~ boxes become a dac~ again", (await cljs(page, asWork)) === "[true nil 1]", await cljs(page, asWork));
   // written by hand in a line, adc~ and dac~ become its ports, with a word why
   await cljs(page, '(go-line "osc~-help")');
   check("dac~ written in a line becomes an outlet~", (await cljs(page, '(let [id (box "dac~" 600 600)] (:text (get-in (current) [:boxes id])))')) === '"outlet~"');

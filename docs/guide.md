@@ -656,7 +656,9 @@ open).
   `patch @name` box in main uses it, wired to main's `dac~` (made if main has none); its `inlet~` stays unwired, so
   that no microphone opens unasked. In a line written before, `adc~` and `dac~` are quiet, and play only when the
   line plays alone (the ▶ on its tab). Sound goes in and out through `inlet~` / `outlet~`; the box warns
-  (⚠) when its line has a `dac~` and no `outlet~`, or an `adc~` and no `inlet~`.
+  (⚠) when its line has a `dac~` and no `outlet~`, or an `adc~` and no `inlet~`. Opened as a work of its own (↗ on
+  its tab), a line has its `outlet~` boxes turned back into one `dac~`, so that the new work sounds; its `inlet~`
+  boxes stay.
 - Renaming a line rewrites the boxes on screen that use it; boxes elsewhere still find it by its old name.
 - While the line that plays uses the line on screen (and its tab is at its newest point), the tab shows it
   where it plays, and what you play there goes to every box that uses it (the transport says ×2, ×3…).

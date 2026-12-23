@@ -684,7 +684,9 @@ sus patches incrustados (`(name-embedded!)` lo hace con la obra abierta).
   la línea), y una caja `patch @nombre` en main la usa, cableada al `dac~` de main (que se crea si no lo hay); su
   `inlet~` queda sin conectar, para que no se abra un micrófono sin pedirlo. En una línea escrita antes, `adc~` y
   `dac~` callan, y suenan solo cuando la línea suena sola (el ▶ de su pestaña). El sonido entra y sale por `inlet~` / `outlet~`;
-  la caja avisa (⚠) cuando su línea tiene `dac~` y ningún `outlet~`, o `adc~` y ningún `inlet~`.
+  la caja avisa (⚠) cuando su línea tiene `dac~` y ningún `outlet~`, o `adc~` y ningún `inlet~`. Abierta como obra
+  propia (↗ en su pestaña), una línea convierte sus `outlet~` en un solo `dac~`, para que la obra nueva suene; sus
+  `inlet~` se quedan.
 - Renombrar una línea reescribe las cajas en pantalla que la usan; las de otras partes la siguen encontrando por
   su nombre anterior.
 - Mientras la línea que suena usa la línea en pantalla (y su pestaña está en su punto más nuevo), la pestaña la
