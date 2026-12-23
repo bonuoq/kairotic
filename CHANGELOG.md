@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **adc~ and dac~ live only in main** (#650). In a line, sound comes in by inlet~ and goes out by outlet~: written
+  by hand in a line, dac~ becomes outlet~ and adc~ inlet~, with a word why (a change of behaviour). A work added as a
+  line (a help, a tutorial, Sessions' Add as a line) has its adc~ and dac~ turned into ports, one per channel, wired
+  as they were, as one event at the end of the line; a `patch @name` box in main then uses it, wired to main's dac~
+  (made if missing), its inlet~ left unwired so that no microphone opens unasked. Lines written before keep their
+  adc~ and dac~, quiet inside main.
 - **▶ plays main, and S puts a lab~ @ in solo** (#650). ▶ now plays the main line, the work, from any tab;
   pressing it on another tab no longer makes that line the one that plays (a change of behaviour). A line main does not
   use has a ▶ of its own on its tab, `(play-line)`, which plays it on its own, as before. A `lab~ @name` box has an S,

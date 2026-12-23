@@ -66,6 +66,21 @@
   "Several events as one event of the history (nothing if there are none)."
   [evs] (when-let [e (rel/as-event evs)] (dispatch! e)))
 
+;; adc~ and dac~ live only in main, the work's own patch (#650): in a line, sound comes in by inlet~ and goes out by
+;; outlet~, and the box that uses it is wired in main. One written by hand in a line becomes its port, and says so.
+
+(defn line-io-text
+  "Text t as a box of the patch on screen takes it: adc~ and dac~ in a line other than main become inlet~ and
+   outlet~ (one box: a port per channel is a box each), with a word in the REPL."
+  [t]
+  (let [k (klass (str t))]
+    (if (and (#{"adc~" "dac~"} k) (not= main-line (active-line)) (not @scratch) (not @perf))
+      (let [to (if (= k "dac~") "outlet~" "inlet~")]
+        (repl-print! "out" (esc (str "; " k " lives only in main: in a line, sound " (if (= k "dac~") "goes out by" "comes in by") " " to
+                                     " (one per channel), and main wires the box that uses it. Written as " to ".")))
+        to)
+      t)))
+
 (defn- box-with-id [id text x y]
    (when-not (keyword? id) (fail "A box id is a keyword, e.g. :b3"))
    (check-ref-text! text)
@@ -80,7 +95,7 @@
    with its text (and place, if given) changed if they changed. Returns its id."
   [nm text x y]
   (check-ref-text! text)
-  (let [t (str text) id (rid nm) b (get-in (current) [:boxes id])]
+  (let [t (str (line-io-text text)) id (rid nm) b (get-in (current) [:boxes id])]
     (if b
       (let [evs (cond-> []
                   (not= t (:text b)) (conj [:text id t])
@@ -126,7 +141,7 @@
    (when-not (keyword? id) (fail "A box id is a keyword, e.g. :b3"))
    (if (live-name? id)
      (named-box id text x y)
-     (box-with-id id text x y))))
+     (box-with-id id (line-io-text text) x y))))
 
 
 (defn connect
@@ -151,7 +166,7 @@
   "Rewrites the text of a box (its class and arguments): (text! :b3 \"osc~ 220\")."
   [id text] (need-box id)
   (let [was (:text (need-box id))
-        text (if (= (str/trim (str text)) (str/trim (str (:text (need-box id))))) text (typed-text text))]
+        text (if (= (str/trim (str text)) (str/trim (str (:text (need-box id))))) text (line-io-text (typed-text text)))]
   (check-ref-text! text)
   ;; a box written with @name uses that line, made if missing, with what the box held (18-lines.cljs)
   (if (and (not= (str text) (:text (need-box id))) (make-ref-line! id (str text)))
