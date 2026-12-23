@@ -954,9 +954,23 @@
 
 (defonce my-takes (atom {}))   ; box → takes kept "only for me" (22-learn's way: in this browser), see 19-files
 
+(defonce ct-trees (atom {}))   ; box → [its data, my takes, the tree drawn]: the same tree while they stay the same
+
+(declare continuum-tree*)
+
 (defn continuum-tree
-  "The tree a continuum box draws: its own, with the takes kept only for me beside the work's."
+  "The tree a continuum box draws: its own, with the takes kept only for me beside the work's. The same tree while
+   its data and takes stay the same, so what the drawing keeps beside it (kairotic.continuum) is used again when it
+   is zoomed, panned or a note selected (#650)."
   [id b]
+  (let [d (:data b) mine (get @my-takes id) [d0 m0 t0] (get @ct-trees id)]
+    (if (and (some? d0) (identical? d d0) (= mine m0))
+      t0
+      (let [t (continuum-tree* id b)]
+        (swap! ct-trees (fn [m] (assoc (if (> (count m) 200) {} m) id [d mine t])))
+        t))))
+
+(defn- continuum-tree* [id b]
   (when-let [t (mtb/tree-of (:data b))]
     ;; expanded remembering where each note is written, so its notes edit the tree (as its score did)
     (let [t (try (mt/expand-source t id) (catch :default _ t))

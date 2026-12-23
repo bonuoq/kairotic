@@ -30,6 +30,10 @@
   boxes (trees, scores, continua), selecting a box keeps the page busy about 195 ms instead of about 1050 ms, and a
   click on the paper about 110 ms instead of 500 ms. A section in a `grove @` costs one box: the patch draws only the
   line on screen.
+- **A large tree zooms and pans quickly** (#650): each step of the wheel or of a drag rebuilt the tree, worked out
+  every note again and drew all of them, also those outside the window. Now the tree and what is worked out from it
+  are kept while it does not change, only the notes near the window are drawn, and the steps that come within one
+  frame are drawn once. With 800 notes in two voices, a step went from about 570 ms to about 50 ms.
 - **Study 89: `approach-pair`, the bass's two notes before the cadence's last counted together**, under the soprano's
   three notes there; off by default, in place of `approach` when on. `approach` weighs the note before the penultimate
   once the penultimate is chosen, and nothing weighs the penultimate itself. Held out (437 phrases): the engine's

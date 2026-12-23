@@ -326,6 +326,30 @@
 
 (defn zoomed? [view] (not= (view-of view) whole))
 
+(defn- seen-fn
+  "Whether something between the times ta and tb (in seconds, of a piece that ends at t1) can be seen through the
+   window view, with some room on each side (a head, its stem and its accidental reach past its time): what lies
+   outside is not drawn, so a large tree zooms and pans as fast as the part of it in view (#650)."
+  [view t1]
+  (if-not (zoomed? view)
+    (fn [_ _] true)
+    (let [[a b] (view-of view) m (* 0.15 (- b a)) lo (* t1 (- a m)) hi (* t1 (+ b m))]
+      (fn [ta tb] (and (<= ta hi) (>= tb lo))))))
+
+;; What a drawing needs from a tree that does not change when it is zoomed, panned or a note selected: its events,
+;; projected (the slow part). Kept beside each tree for as long as it lives (#650).
+(defonce ^:private preps (js/WeakMap.))
+
+(defn- kept
+  "f's value for tree and k, kept beside the tree (a new tree, a new value)."
+  [store tree k f]
+  (if-not (coll? tree)
+    (f)
+    (let [m (or (.get store tree) {})]
+      (if (contains? m k)
+        (get m k)
+        (let [v (f)] (.set store tree (assoc m k v)) v)))))
+
 (defn- windowed
   "body seen only between the clef's room and the right edge (w × h) when the view is zoomed: what lies outside the
    window is cut there, not drawn over the clef."
@@ -368,7 +392,9 @@
         sy (fn [s] (- base (* step s)))
         slices 60 dt (/ t1 slices)
         staff (fn [t] ((:staff-alpha p) t)) grid (fn [t] ((:grid-alpha p) t))
-        lane 12]
+        lane 12
+        seen? (seen-fn (:view opts) t1)
+        notes (filterv (fn [n] (seen? (min (:x n) (:x1 n)) (max (:x n) (:x1 n)))) (:notes p))]
     (str
      ;; the staff before time 0 (the clef and key signature sit there), outside the window
      (let [a (staff 0)]
@@ -377,7 +403,7 @@
      (windowed (:view opts) w h (str
      ;; what is to be heard where there is no pitch (:listen): a hollow diamond over the staff, its descriptors as a title
      (apply str
-            (for [n (:notes p) :when (and (:rest n) (some? (:listen n)))]
+            (for [n notes :when (and (:rest n) (some? (:listen n)))]
               (let [x (sx (:x n)) y (sy 10)]
                 (str "<path class=\"ct-head ct-listen\" data-id=\"" (esc (or (:id n) "")) "\" d=\"M" (f1 x) " " (f1 (- y 5)) " l5 5 l-5 5 l-5 -5 z\"><title>"
                      (esc (str (:id n) " · listen " (pr-str (:listen n)))) "</title></path>"))))
@@ -385,14 +411,14 @@
      ;; (rehearse there) to green
      (when-let [cf (:confidence opts)]
        (apply str
-              (for [n (remove :rest (:notes p)) :let [c (get cf (:id n))] :when (number? c)]
+              (for [n (remove :rest notes) :let [c (get cf (:id n))] :when (number? c)]
                 (let [x (sx (:x n))]
                   (str "<rect class=\"ct-conf\" data-id=\"" (esc (or (:id n) "")) "\" x=\"" (f1 (- x 3)) "\" y=\"" (f1 (- h 9)) "\" width=\"6\" height=\"6\" rx=\"1.5\""
                        " style=\"fill:hsl(" (js/Math.round (* 120 c)) ",60%,42%)\"><title>" (esc (str (:id n) " · " (js/Math.round (* 100 c)) "% sure")) "</title></rect>")))))
      ;; the wires (discussion #217), written on their notes (:wire): from the note up to the electronics' lane —
      ;; rigid solid, elastic dashed with its tolerance along the lane, led by the electronics with a diamond
      (apply str
-            (for [n (:notes p) [i w] (map-indexed vector (:wires n))
+            (for [n notes [i w] (map-indexed vector (:wires n))
                   ;; a rest's wires (the electronics' own events) are led, at their time
                   :let [led (and (:rest n) (nil? (:listen n)))
                         kind (if led :elastic (keyword (name (or (:kind w) :rigid))))
@@ -410,7 +436,7 @@
                    "<text x=\"" (f1 (+ x 5)) "\" y=\"" (f1 (- lane 3)) "\">" (esc label) "</text></g>")))
      ;; the staff, slice by slice
      (apply str
-            (for [s (range slices)]
+            (for [s (range slices) :when (seen? (* s dt) (* (inc s) dt))]
               (let [t (* (+ s 0.5) dt) a (staff t) g (grid t) xa (sx (* s dt)) xb (sx (* (inc s) dt))]
                 (str (when (> a 0.01)
                        (apply str (for [k [0 2 4 6 8]] (str "<line class=\"ct-staff\" x1=\"" (f1 xa) "\" x2=\"" (f1 xb) "\" y1=\"" (f1 (sy k)) "\" y2=\"" (f1 (sy k)) "\" opacity=\"" (op a) "\"/>"))))
@@ -418,7 +444,7 @@
                        (apply str (for [m (range -8 22)]
                                     (str "<line class=\"ct-semi\" x1=\"" (f1 xa) "\" x2=\"" (f1 xb) "\" y1=\"" (f1 (sy (* m (/ 7 12)))) "\" y2=\"" (f1 (sy (* m (/ 7 12)))) "\" opacity=\"" (op (* 0.5 g (if (zero? (mod m 12)) 1.6 1))) "\"/>"))))))))
      (apply str
-            (for [n (remove :rest (:notes p))]
+            (for [n (remove :rest notes)]
               (let [x (sx (:x n)) xe (sx (:x1 n)) y (sy (:y n)) y1 (sy (:y1 n))
                     head (:head n) st (staff (:x n)) up (< (:y n) 4) sd (if up -1 1)]
                 (str
@@ -457,8 +483,9 @@
 (defn- grid-svg
   "The levels of the grid of every measure (below the bar lines), each as present as the zoom makes room for it:
    thin lines across the staves, finer and fainter level by level (#650)."
-  [levels sx spb w h view]
-  (let [ppb (- (sx spb) (sx 0))]
+  [levels sx spb w h view & [t1]]
+  (let [ppb (- (sx spb) (sx 0))
+        seen? (if t1 (seen-fn view t1) (fn [_ _] true))]
     (windowed view w h
       (apply str
              (for [g levels
@@ -467,8 +494,10 @@
                    :when (> a 0.02)
                    k (range 1 n)
                    ;; (a point of a coarser level is drawn there already)
-                   :when (not= 0 (mod k (/ n (reduce * 1 (take (dec l) (:division g))))))]
-               (let [x (sx (* spb (+ (:start g) (* k st))))]
+                   :when (not= 0 (mod k (/ n (reduce * 1 (take (dec l) (:division g))))))
+                   :let [t (* spb (+ (:start g) (* k st)))]
+                   :when (seen? t t)]
+               (let [x (sx t)]
                  (str "<line class=\"ct-sub\" data-level=\"" l "\" x1=\"" (f1 x) "\" x2=\"" (f1 x) "\" y1=\"14\" y2=\"" (f1 h)
                       "\" opacity=\"" (op (* a (/ 0.5 l))) "\"/>")))))))
 
@@ -477,6 +506,7 @@
    present as the written time is (p: the first staff, projected). bars: where the measures start, t1: the end."
   [p bars w h t1 view]
   (let [sx (time-x w h t1 view)
+        seen? (seen-fn view t1)
         staff (fn [t] ((:staff-alpha p) t))]
     (windowed view w h (apply str
            ;; the first measure's number, where the time begins
@@ -484,8 +514,8 @@
              (when (> a 0.02) (str "<text class=\"ct-barno\" data-bar=\"1\" x=\"" (f1 (+ (sx 0) 2)) "\" y=\"9\" opacity=\"" (op a) "\">1</text>")))
            (map-indexed
             (fn [i {:keys [x alpha]}]
-              (let [al (* alpha (max (staff x) 0.35))]
-                (when (> al 0.02)
+              (let [al (when (seen? x x) (* alpha (max (staff x) 0.35)))]
+                (when (and al (> al 0.02))
                   (str "<line class=\"ct-bar\" x1=\"" (f1 (sx x)) "\" x2=\"" (f1 (sx x)) "\" y1=\"12\" y2=\"" (f1 h) "\" opacity=\"" (op al) "\"/>"
                        "<text class=\"ct-barno\" data-bar=\"" (+ i 2) "\" x=\"" (f1 (+ (sx x) 2)) "\" y=\"9\" opacity=\"" (op al) "\">" (+ i 2) "</text>"))))
             (:bars p))))))
@@ -519,7 +549,7 @@
         tx (time-x w (/ h (max 1 n)) t1 (:view opts))]
     (- (tx spb) (tx 0))))
 
-(declare written-tuplets)
+(declare written-tuplets pieces*)
 
 (defn svg
   "A tree drawn as a continuum in a box of w × h, as SVG text (its parts have classes ct-…): every voice, on the staves
@@ -535,17 +565,23 @@
         res (or (:res opts) (:res c) (preset-res :written))
         take (if (contains? opts :take) (:take opts) (:take c))
         a (mt/attrs (first-voice tree))
-        key (or (:sig (sp/parse-key (or (key-at tree) (:key a) (:key (mt/attrs tree))))) 0)
-        bars (bar-starts tree)
-        lanes (mapv (fn [st] (assoc st :evs (vec (sort-by :ws (mapcat #(voice-events tree take %) (:voices st))))))
-                    (staves tree (:lens opts)))
-        t1 (reduce max 0.001 (mapcat (fn [e] [(+ (:t e) (:dur e)) (+ (:ws e) (:wd e))]) (mapcat :evs lanes)))
-        n (count lanes) lh (/ h n)
-        ps (mapv (fn [l] (project (:evs l) res {:key key :bars bars :clef (:clef l) :t1 t1})) lanes)]
+        {:keys [bars lanes t1 ps levels tuplets]}
+        (kept preps tree [:svg take (:lens opts) res]
+              (fn []
+                (let [key (or (:sig (sp/parse-key (or (key-at tree) (:key a) (:key (mt/attrs tree))))) 0)
+                      bars (bar-starts tree)
+                      lanes (mapv (fn [st] (assoc st :evs (vec (sort-by :ws (mapcat #(voice-events tree take %) (:voices st))))))
+                                  (staves tree (:lens opts)))
+                      t1 (reduce max 0.001 (mapcat (fn [e] [(+ (:t e) (:dur e)) (+ (:ws e) (:wd e))]) (mapcat :evs lanes)))]
+                  {:bars bars :lanes lanes :t1 t1
+                   :levels (try (grid-levels tree) (catch :default _ nil))
+                   :tuplets (mapv (fn [l] (vec (mapcat #(written-tuplets tree %) (:voices l)))) lanes)
+                   :ps (mapv (fn [l] (project (:evs l) res {:key key :bars bars :clef (:clef l) :t1 t1})) lanes)})))
+        n (count lanes) lh (/ h n)]
     (str
      ;; the grid of each measure, its levels as the zoom makes room for them (#650)
      (when-not (:no-grid opts)
-       (try (grid-svg (grid-levels tree) (time-x w h t1 (:view opts)) (/ 60 (or (:tempo a) (:tempo (mt/attrs tree)) 60)) w h (:view opts))
+       (try (grid-svg levels (time-x w h t1 (:view opts)) (/ 60 (or (:tempo a) (:tempo (mt/attrs tree)) 60)) w h (:view opts) t1)
             (catch :default _ nil)))
      (bars-svg (first ps) bars w h t1 (:view opts))
      (apply str
@@ -580,14 +616,16 @@
                     tups (let [spb (/ 60 (or (:tempo a) (:tempo (mt/attrs tree)) 60))
                                tx (time-x w lh t1 (:view opts))
                                {:keys [step base]} (layout w lh)
-                               hk (* 0.6 step)]
-                           (when-let [ts (seq (mapcat #(written-tuplets tree %) (:voices l)))]
+                               hk (* 0.6 step)
+                               ;; (the deepest of them all, so that the brackets stay where they are as it pans)
+                               dmax (reduce max 0 (map :depth (nth tuplets i)))]
+                           (when-let [ts (seq (let [seen? (seen-fn (:view opts) t1)]
+                                                (filter (fn [{ts0 :start tl :len}] (seen? (* ts0 spb) (* (+ ts0 tl) spb))) (nth tuplets i))))]
                              (windowed (:view opts) w lh
                                        (apply str
                                               ;; (one in another under it, nearer the staff)
                                               (for [{ts0 :start tl :len tn :n dp :depth} ts
-                                                    :let [dmax (reduce max 0 (map :depth ts))
-                                                          y (- base (* step (+ 9.6 (* 1.6 (- dmax dp)))))
+                                                    :let [y (- base (* step (+ 9.6 (* 1.6 (- dmax dp)))))
                                                           xa (+ (tx (* ts0 spb)) 2) xb (- (tx (* (+ ts0 tl) spb)) 2) xm (/ (+ xa xb) 2)]]
                                                 (str "<g class=\"ct-tuplet\" data-n=\"" tn "\" data-depth=\"" dp "\">"
                                                      "<path d=\"M" (f1 xa) " " (f1 (+ y hk)) "V" (f1 y) "H" (f1 (- xm 6)) "M" (f1 (+ xm 6)) " " (f1 y) "H" (f1 xb) "V" (f1 (+ y hk)) "\"/>"
@@ -602,6 +640,9 @@
   "The notes a continuum draws, as a score's pieces are (to select and edit them): [{:id :src :staff :t} …], in the
    order they sound (by beat, then from the top staff down); :src where each is written, when the tree remembers it."
   [tree lens]
+  (kept preps tree [:pieces lens] #(pieces* tree lens)))
+
+(defn- pieces* [tree lens]
   (->> (staves tree lens)
        (map-indexed (fn [si st] (for [i (:voices st) e (voice-events tree nil i) :when (and (:midi e) (not (:rest e)))]
                                   {:id (:id e) :src (:src e) :staff si :t (:beat e)})))

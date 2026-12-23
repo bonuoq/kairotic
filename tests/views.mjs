@@ -560,4 +560,19 @@ export async function views(page, check) {
   await page.keyboard.press("Control+0");
   check("⌘0 / Ctrl+0 shows it whole again", (await cljs(page, `(get (:ctview @ui) ${cb})`)) === "nil");
   await cljs(page, `(delete ${cb})`);
+
+  // a large tree zooms and pans as fast as the part of it in view: the tree is the same between drawings (what is
+  // kept beside it is used again), and only the notes near the window are drawn
+  const big = (await cljs(page, '(box "tree" 2900 1800)')).trim();
+  await cljs(page, `(let [ns ["c4" "d4" "e4" "f4" "g4" "a4" "b4" "c5"]] (tree! ${big} (into [:voice {:tempo 90}] (for [m (range 40)] [:measure {:meter [4 4]} (str/join " " (for [i (range 4)] (str (nth ns (mod (+ i m) 8)) (when (zero? i) "/1"))))]))) (render-scene (current)) :ok)`);
+  const bigHeads = () => page.evaluate((id) => document.querySelectorAll(`#scene g.ct-root[data-box="${id}"] ellipse.ct-head`).length, big.slice(1));
+  const whole = await bigHeads();
+  check("a tree in a continuum is the same tree from one drawing to the next",
+        (await cljs(page, `(let [b (get-in (current) [:boxes ${big}])] (identical? (continuum-tree ${big} b) (continuum-tree ${big} b)))`)) === "true");
+  await cljs(page, `(do (swap! ui assoc-in [:ctview ${big}] [0.45 0.55]) (render-scene (current)))`);
+  const near = await bigHeads();
+  check("... zoomed in, only the notes near the window are drawn", whole === 160 && near > 0 && near < 40, `${whole} → ${near}`);
+  await cljs(page, `(do (swap! ui assoc-in [:ctview ${big}] (ct/pan-view [0.45 0.55] 2)) (render-scene (current)))`);
+  check("... and panned, the ones it reaches", (await bigHeads()) > 0 && (await bigHeads()) < 40, String(await bigHeads()));
+  await cljs(page, `(swap! ui update :ctview dissoc ${big}) (delete ${big})`);
 }

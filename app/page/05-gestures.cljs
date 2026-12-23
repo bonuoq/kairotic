@@ -683,6 +683,15 @@
   [id b]
   (let [[w h] (box-dims id b) {:keys [x0 x1]} (ct/layout w (- h hdr))] (- x1 x0)))
 
+(defonce ct-frame (atom nil))
+
+(defn ct-render-soon!
+  "The scene drawn again at the next frame, once however many wheel or drag steps of a continuum came before it:
+   zoom and pan follow the hand without drawing more often than the screen shows (#650)."
+  []
+  (when-not @ct-frame
+    (reset! ct-frame (js/requestAnimationFrame (fn [_] (reset! ct-frame nil) (render-scene (current)))))))
+
 (defn ct-pan-move! [x y]
   (let [{:keys [box x0 y0 view moved] :as p} (:ctpan @ui)
         b (get-in (current) [:boxes box])
@@ -692,7 +701,7 @@
       (when (ct/zoomed? view)
         (swap! ui assoc-in [:ctview box] (ct/pan-view view (/ (- x0 x) (ct-span box b))))
         (swap! ui assoc :ctlast box)
-        (render-scene (current))))))
+        (ct-render-soon!)))))
 
 (defn ct-pan-end! []
   (let [{:keys [box x0 y0 moved]} (:ctpan @ui) b (get-in (current) [:boxes box])]
@@ -723,12 +732,12 @@
                     v (ct/zoom-view view (js/Math.exp (* -0.0025 dy)) u)]
                 (swap! ui assoc-in [:ctview id] (when (ct/zoomed? v) v))
                 (swap! ui assoc :ctlast id)
-                (render-scene (current))))
+                (ct-render-soon!)))
           (and side (ct/zoomed? view))
           (do (.preventDefault e)
               (swap! ui assoc-in [:ctview id] (ct/pan-view view (/ side (ct-span id b))))
               (swap! ui assoc :ctlast id)
-              (render-scene (current))))))))
+              (ct-render-soon!)))))))
 
 (defn ct-whole!
   "⌘0 / Ctrl+0: the continuum zoomed last seen whole again; true if there was one."
