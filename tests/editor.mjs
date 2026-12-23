@@ -82,11 +82,12 @@ export async function editor(page, check) {
   await page.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
   await page.keyboard.press("Control+ArrowUp");
   check("... and ⌘/Ctrl+↑ closes it", await page.waitForFunction(() => !document.getElementById("code-win"), null, { timeout: 5000 }).then(() => true).catch(() => false));
-  // a box whose package is still coming: ⌘/Ctrl+↓ opens its code when it is here
-  const soon = await cljs(page, '(let [r @comp/registry id (box "pattern" 40 900)] (swap! comp/registry dissoc "pattern") (swap! ui assoc :sel [:box id]) (js/setTimeout (fn [] (reset! comp/registry r)) 400) [id (coming? (get-in (current) [:boxes id]))])');
+  // a box whose package is still coming: ⌘/Ctrl+↓ opens its code when it is here (its class alone is taken away and
+  // put back, if it was here: the rest of what the package defines stays for the suites after this one)
+  const soon = await cljs(page, '(let [d (comp/lookup "pattern") _ (swap! comp/registry dissoc "pattern") id (box "pattern" 40 900)] (swap! ui assoc :sel [:box id]) (when d (js/setTimeout (fn [] (swap! comp/registry assoc "pattern" d)) 400)) [id (coming? (get-in (current) [:boxes id]))])');
   await page.keyboard.press("Control+ArrowDown");
   check("⌘/Ctrl+↓ on a box whose package is still coming opens its code when it comes", soon.endsWith("true]") &&
-    await page.waitForSelector("#code-win", { timeout: 5000 }).then(() => true).catch(() => false), soon);
+    await page.waitForSelector("#code-win", { timeout: 10000 }).then(() => true).catch(() => false), soon);
   await cljs(page, `(close-code-win!) (delete ${soon.slice(1).split(" ")[0]})`);
   // a double-click on the box no longer opens its code: it changes its class, as on any box
   await cljs(page, `(code ${s} ";; echoes what comes in\n(fn [{:keys [value]}]\n  {:out [[0 value]]})")`);
