@@ -214,4 +214,38 @@ export async function layout(page, check) {
   await cljs(page, '(select-tab! "code")');
   await cljs(page, "(dock :auto)");
   await cljs(page, "(dock :history)");
+
+  // ── the page never grows with the work: the patch is a window over it, scrolled in 2D ──
+  const bounds = () => page.evaluate(() => {
+    const w = innerWidth, r = (s) => document.querySelector(s).getBoundingClientRect(), cw = document.getElementById("canvas-wrap");
+    return { page: document.documentElement.scrollWidth <= w, work: r(".work").right <= w + 1, patch: r("#canvas-wrap").right <= w + 1,
+             scrolls: cw.scrollWidth > cw.clientWidth, got: `${document.documentElement.scrollWidth} ${Math.round(r(".work").width)} ${Math.round(r("#canvas-wrap").width)} / ${w}` };
+  });
+  const wideBox = await cljs(page, `(box "msg ${"a very long message ".repeat(14)}" 60 60)`);
+  await settled(page);
+  let bd = await bounds();
+  check("a box wider than the screen does not widen the page: the patch scrolls", bd.page && bd.work && bd.patch && bd.scrolls, bd.got);
+  // a long history drew a timeline wider than the screen, and the whole page took its width (the patch with it)
+  await cljs(page, `(dotimes [i 90] (move ${wideBox} (+ 60 i) 60))`);
+  await settled(page);
+  bd = await bounds();
+  check("... nor does a long history", bd.page && bd.work && bd.patch, bd.got);
+  for (let i = 0; i < 12; i++) await cljs(page, `(do (new-line "a-rather-long-line-name-${i}") (switch-line! "main"))`);
+  await settled(page);
+  bd = await bounds();
+  check("... nor do many line tabs: they scroll on their own row", bd.page && bd.work && bd.patch
+        && (await page.evaluate(() => { const t = document.querySelector(".line-tabs"); return t.scrollWidth > t.clientWidth && t.getBoundingClientRect().right <= innerWidth + 1; })), bd.got);
+  await cljs(page, `(do (present ${wideBox} 40 40) (presentation true))`);
+  await settled(page);
+  bd = await bounds();
+  check("... nor presenting it", bd.page && bd.work && bd.patch, bd.got);
+  await cljs(page, "(presentation false)");
+  await page.setViewportSize({ width: 390, height: 780 });
+  await settled(page);
+  bd = await bounds();
+  check("... nor on a phone", bd.page && bd.patch, bd.got);
+  await page.setViewportSize(wide);
+  for (let i = 0; i < 12; i++) await cljs(page, `(archive-line "a-rather-long-line-name-${i}")`);
+  await cljs(page, `(delete ${wideBox})`);
+  await settled(page);
 }
