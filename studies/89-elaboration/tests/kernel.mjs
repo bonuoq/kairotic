@@ -134,6 +134,13 @@ export async function run() {
      C.plainest("minor", "do") === "i" && C.plainest("major", "mi") === "I" && C.plainest("minor", "do", "mi") === "I");
   is("writing again, in one chorale, the cadence of an earlier phrase in the same key under the same soprano is counted in Bach, and costs",
      tables["repeat-in-chorale"].major.same > 0 && tables["repeat-in-chorale"].major.other > tables["repeat-in-chorale"].major.same);
+  {
+    const dm = T.read_key({ tonic: "D", mode: "minor" });
+    const c = C.candidates(dm, [69, 69, 68, 69, 69]).find((x) => x.key.name === "dm" && x.bass.join() === "fi,sol,do");
+    is("a cadence's bass is spelled in its key: in d minor the V of the V's 3rd is g#, not ab", c && c.spelled.join() === "g#,a,d");
+    const sct = C.all_hard_rules.find((r) => r.id === "cadence/soprano-chord-tones");
+    is("soprano-chord-tones is optional, hard, and off by default", sct && sct.optional && sct.kind === "hard" && sct.replaces === "cadence/soprano-antepenult");
+  }
   // an optional rule: off until the style names it in :on, and then in place of the rule it replaces
   const opt = { id: "x/new", kind: "soft", optional: true, replaces: "x/old", fn: () => ({ cost: 5, why: "new" }) };
   const old = { id: "x/old", kind: "soft", fn: () => ({ cost: 1, why: "old" }) };

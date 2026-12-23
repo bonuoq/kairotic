@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Study 89: a soprano of chord tones, a minor 6/4, a spelled bass.** A new optional rule, off by default,
+  `cadence/soprano-chord-tones`: the soprano sings only what the figures name on the cadence's three quarters (a
+  passing, neighbour or suspended note before it, which `soprano-antepenult` lets through at a cost, is refused). The
+  catalogue's reader took a minor key's 6/4 (do and me over sol) for a 4–3; it reads it now as a 6/4 (97 V's 6/4 in
+  the corpus, 69 before), so the list's counts of Bach say so. The bass is written as its key spells it: in d minor, the
+  V of the V's 3rd is g#, not ab, in the engine's bass and in Bach's.
 - **Topics of the help, with values that move the example** (#545, #650). The Help tab lists topics by the branches
   of the map, above the classes. A topic is a lesson with a card (its classes, tutorials and example works) whose
   first step is an example that sounds; `(topic "canon")` opens one. A note of any lesson may hold live values,

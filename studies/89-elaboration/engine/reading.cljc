@@ -55,15 +55,15 @@
     (loop [q (dec n)] (if (and (> q (max 2 last-on)) (same (dec q))) (recur (dec q)) (max q 2)))))
 
 (defn v-figure
-  "What the V carries, read over its quarters [q0 q1) on the beat and the eighth: :sixfour (do and mi over sol, falling
-   to ti and re), :sus43 (do over sol falling to ti), :seven (fa over sol, on the beat or passing), else :plain."
+  "What the V carries, read over its quarters [q0 q1) on the beat and the eighth: :sixfour (do and mi, or me in minor,
+   over sol, falling to ti and re), :sus43 (do over sol falling to ti), :seven (fa over sol, on the beat or passing), else :plain."
   [k p q0 q1]
   (let [at (fn [x] (degrees k (pitches-at p x)))
         times (vec (mapcat (fn [q] [q (+ q 0.5)]) (range q0 q1)))
         first-upper (set (butlast (at q0)))
         later (set (mapcat #(butlast (at %)) (rest times)))
         any (set (mapcat #(butlast (at %)) times))]
-    (cond (and (contains? first-upper :do) (contains? first-upper :mi) (contains? later :ti)) :sixfour
+    (cond (and (contains? first-upper :do) (or (contains? first-upper :mi) (contains? first-upper :me)) (contains? later :ti)) :sixfour
           (and (contains? first-upper :do) (contains? later :ti)) :sus43
           (contains? any :fa) :seven
           :else :plain)))
