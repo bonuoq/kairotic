@@ -544,13 +544,30 @@
 
 (declare tree! tree-data)
 
+(defn inlet-moves
+  "The events that keep the wires into box id on the inlets they were on when a new source gives it others (a class with
+   :inlet-names, a pbind with holes: names from inlet 1 on): each follows its name; a hole given another name in the
+   same place keeps its wire; one taken away loses it."
+  [id source]
+  (let [b (need-box id) f (:inlet-names (comp/lookup (klass (:text b))))]
+    (when f
+      (let [names (fn [src] (vec (f (assoc-in (comp/box-info b) [:data :source] src))))
+            old (names (get-in b [:data :source])) new (names source)
+            place (fn [i] (let [nm (nth old (dec i) nil) at (first (keep-indexed (fn [j x] (when (= x nm) (inc j))) new))]
+                            (cond (nil? nm) i
+                                  at at
+                                  (and (= (count old) (count new)) (not (some #{(nth new (dec i))} old))) i)))
+            moved (for [[_ _ to i :as l] (:lines (current)) :when (and (= to id) (pos? i)) :let [j (place i)] :when (not= i j)] [l j])]
+        (concat (for [[l _] moved] (into [:disconnect] l))
+                (for [[[a o _ _] j] moved :when j] [:connect a o id j]))))))
+
 (defn code-source!
   "Writes the source of a code box (as one event). A class of an official package that has not come yet (a patch
   from a link or made by Claude, whose packages follow it) keeps its source until it does."
   [id source]
   (let [d (when-not (coming? (need-box id)) (need-code-box id))]
     (when-not (string? source) (fail "The source is a string"))
-    (dispatch! [:in id [:source source]])
+    (dispatch-all! (cons [:in id [:source source]] (when d (inlet-moves id source))))
     (if d (:status (cbox/compiled (:language d) source)) :coming)))
 
 (defn data-source!

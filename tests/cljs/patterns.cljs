@@ -225,3 +225,47 @@
     (let [p (pat/pbind-pattern {:tree [:voice "c4/1 e4 g4"]} {:seed 0 :repeat 1})
           back (rnotes (pat/render-tree p {:from 0 :to 3}))]
       (t/eq "render draws it back: the way there and back" (mapv (fn [[at _ m]] [at m]) back) [[0 60] [1 64] [2 67]]))))
+
+(t/run! "patterns: holes, values that change while it plays (#84)"
+  (fn []
+    (let [pt (fn [src in] (pat/pbind-pattern (pat/read-spec src) {:seed 1 :repeat :inf :in in}))
+          ;; k events of src, then n more with its holes holding in: [event keys, onset]
+          then (fn [src k in n ks]
+                 (let [p (pt src {}) s (pat/events p) b (reduce + (map pat/dur-of (take k s)))
+                       es (take n (pat/refill p (pt src in) (drop k s)))]
+                   (mapv (fn [e on] (conj (mapv e ks) on)) es (reductions + b (map pat/dur-of es)))))
+          both "{:note #pat/in [:pitches [60 62 64]] :dur #pat/in [:rhythm [1 0.5]] :amp #pat/white [0 9]}"]
+      (t/eq "until something fills it, what is written" (mapv (juxt :note :dur) (take 4 (pat/events (pt both {})))) [[60 1] [62 0.5] [64 1] [60 0.5]])
+      (t/eq "its names, in order: not those in a comment or a string"
+            (pat/hole-names "pbind" "{:note #pat/in [:a [1]] ; #pat/in [:no 1]\n :x \"#pat/in [:no 1]\" :dur #pat/in [ :b 1] :y #pat/in [:a 2]}") [:a :b])
+      (t/eq "... in a pattern's code" (pat/hole-names "pattern" "(pbind {:note (in :a [1]) :dur (in :b 1)}) ; (in :no 1)") [:a :b])
+      (t/eq "new pitches: from the next note, where they would be had they always been there"
+            (then "{:note #pat/in [:p [60 62 64]] :dur 1}" 5 {:p [70 72 74 76]} 4 [:note]) [[72 5] [74 6] [76 7] [70 8]])
+      (t/eq "... the other keys go on as they were"
+            (mapv first (then both 5 {:pitches [1 2]} 6 [:amp])) (mapv :amp (take 6 (drop 5 (pat/events (pt both {}))))))
+      (t/eq "a new rhythm keeps its place in the bar: the note it finds lasts until its next onset"
+            (then "{:dur #pat/in [:r #pat/pulses [1 0 0 1 0 0 1 0]]}" 4 {:r [1 0 1 0 1 0 0 0]} 5 [:dur]) [[0.5 5.5] [2 6] [1 8] [1 9] [2 10]])
+      (t/eq "... also without its first onset"
+            (mapv second (then "{:dur #pat/in [:r #pat/pulses [1 0 0 1 0 0 1 0]]}" 4 {:r [0 0 0 1 0 0 1 0]} 4 [:dur])) [5.5 7 9.5 11])
+      (t/eq "a number for a list" (then both 3 {:rhythm 0.25} 3 [:dur]) [[0.25 2.5] [0.25 2.75] [0.25 3]])
+      (t/eq "a tree gives its pitches to :note and its durations to :dur, a chord one value"
+            (mapv (juxt :note :dur) (take 4 (pat/events (pt both {:pitches [:voice "c4/1" [:chord "e4/1" "g4/1"] "a4/2"] :rhythm [:voice "c4/1" [:chord "e4/1" "g4/1"] "a4/2"]}))))
+            [[60 1] [[64 67] 1] [69 2] [60 1]])
+      (t/eq "a rhythm as necklace and euclid send it: measures, pulses, an :rtm map, a tree, box notation"
+            (distinct (for [r [{:n 8 :k 3 :onsets [0 3 6] :intervals [3 3 2]} [1 0 0 1 0 0 1 0] {:shares [3 3 2]} "x..x..x."
+                               [:voice [:measure {:meter [4 4]} [:rtm {:shares [3 3 2]}]]]]]
+                        (mapv :dur (take 3 (pat/events (pt both {:rhythm r}))))))
+            [[1.5 1.5 1]])
+      (t/eq "a hole inside a generator" (mapv :x (take 4 (pat/events (pt "{:x [0 #pat/in [:top 7]]}" {:top 9})))) [0 9 0 9])
+      (t/is "... random values, the same every time" (let [v (fn [] (mapv :x (take 9 (pat/events (pt "{:x #pat/white [0 #pat/in [:hi 7]]}" {:hi 99})))))] (and (= (v) (v)) (some #(> % 7) (v)))))
+      (t/eq "what a key cannot take is a problem" (mapv some? (let [m (pat/read-spec both)] [(pat/hole-problem m :rhythm 0) (pat/hole-problem m :rhythm [:c]) (pat/hole-problem m :rhythm 0.5) (pat/hole-problem m :pitches [:voice "c4"])]))
+            [true true false false])
+      (t/is "a hole needs its value; :set is not a name" (every? (fn [s] (seq (pat/problems (pat/read-spec s)))) ["{:a #pat/in [:x]}" "{:a #pat/in [:set 1]}" "{:dur #pat/in [:r 0]}"]))
+      (t/eq "written back as the same text" (pat/read-spec (pat/spec->source (pat/read-spec both))) (pat/read-spec both))
+      (t/is "another pattern does not go on from this one" (nil? (pat/refill (pt both {}) (pt "{:note #pat/in [:pitches [1]]}" {}) (pat/events (pt both {})))))
+      (t/eq "render draws what the holes hold" (mapv (fn [[at _ m]] [at m]) (rnotes (pat/render-tree (pt "{:note #pat/in [:p [60]] :dur 1}" {:p [62 64]}) {:from 0 :to 2}))) [[0 62] [1 64]]))
+    (let [f (fn [{:keys [pbind in]}] (map (fn [e] (assoc e :amp 5)) (concat (pbind {:note (in :p [60 62 64]) :dur 1} 1) [{:note 1 :dur (in :d 2)}])))
+          p (fn [in] (pat/code-pattern f {:seed 3 :repeat :inf :source "(in :p) (in :d)" :in in}))]
+      (t/eq "in a pattern's code, also through a map and in events by hand; and the next pass"
+            (mapv (juxt :note :dur :amp) (take 5 (pat/refill (p {}) (p {:p [70 71] :d 0.5}) (drop 2 (pat/events (p {}))))))
+            [[70 1 5] [1 0.5 5] [70 1 5] [71 1 5] [70 1 5]]))))

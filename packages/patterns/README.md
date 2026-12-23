@@ -9,7 +9,7 @@ Patterns after SuperCollider's (`Pbind`, `Pseq`, `Pwhite`…), on Clojure's lazy
 
 | Class | What it does |
 |---|---|
-| `pbind [seed] [repeat] [loop]` | a pattern as **data**: an EDN map whose values are constants, sequences (vectors: each goes round on its own, so different lengths shift against each other) and `#pat/…` generators. Reading it evaluates nothing, so it is safe in a shared room. It sends its pattern whenever it changes. A map on its inlet replaces it, `[:set :dur [1 0.5]]` changes one key |
+| `pbind [seed] [repeat] [loop]` | a pattern as **data**: an EDN map whose values are constants, sequences (vectors: each goes round on its own, so different lengths shift against each other) and `#pat/…` generators. Reading it evaluates nothing, so it is safe in a shared room. It sends its pattern whenever it changes. A map on its inlet replaces it, `[:set :dur [1 0.5]]` changes one key; its **holes** (`#pat/in`) have an inlet each, for values that change while it plays |
 | `pattern [seed] [repeat] [loop]` | a pattern as **code**: a Clojure expression that returns event maps (or one map, read as a pbind), with `rand`, `rand-int`, `rand-nth` and `shuffle` seeded, and `pbind`, `pseq`, `pwhite`, `pchoose`, `pshuffle`, `pseries`, `pwalk` at hand. The passes go to its `(pbind m)`; without one, or with phrases that count theirs, `(pbind m 1)`, the code is evaluated again for each pass. Like a script, it runs in a shared room only after `(trust-scripts true)` |
 | `player [bpm] [quant] [jump] [limit] [edges] [spread]` | plays a pattern (on its right inlet) the way the left inlet says: `start`/`stop` by its own clock, `bang` one step, a number a position in beats (as a `reader` reads a buffer, in either direction), `seek p` a jump. Out: the Hz of the notes sounding, their voice ids (for `synth~` or a polyphonic `faust~`), the whole event, and the beat |
 | `render [from] [to] [tex key] [tone key]` | draws a stretch of a pattern into a `canvas hz`: it sends a musical tree, which the canvas hz shows live, `(keep! :bN)` writes with its recipe, and a score quantizes. A canvas on its right inlet is a **time map**: each stroke says which beat of the pattern (y) is at each beat of the drawing (x) |
@@ -48,6 +48,7 @@ of `:amp`.
 | `#pat/euclid [k n]` · `[k n rotation]` · `[k n rotation pulse]` | a Euclidean rhythm, as [`@kairotic/rhythm`](../rhythm/) makes it |
 | `#pat/pulses [1 0 0 1 0 0 1 0]` · `[[1 0 0 1 …] pulse]` | a rhythm as pulses (ones and zeros) |
 | `#pat/necklace "x..x..x."` · `["x..x..x." pulse]` | a rhythm in box notation |
+| `#pat/in [:name value]` | a **hole**: `value` until a message fills it (below) |
 | `#pat/chance [k n]` · `[k n pulse]` | k onsets among n pulses, drawn again each pass (with the key's seed) |
 
 **Rhythms** depend on their key. In **`:dur`** a rhythm gives the lengths between its onsets, from its first one, so
@@ -74,6 +75,39 @@ pitches on a tresillo (a *color* under a *talea*), `{:tree … :pan #pat/white [
 `{:tree … :transpose [0 0 12]}`. `{:tree {:of … :voices [0]}}` plays only some of its voices. A tree arriving on a
 pbind's inlet becomes its `:tree` (one event of the history). In a `pattern` box, `(ptree t)` and `(ptree t [0])`
 give the same events, to combine as any sequence. The way back of `render` (discussion #450).
+
+## Holes: values that change while it plays
+
+```clojure
+{:note #pat/in [:pitches ["c4" "e4" "g4"]]
+ :dur  #pat/in [:rhythm  [1 0.5]]}
+```
+
+A hole has a name and the value it has until something fills it. The box gets an inlet for each, in the order they are
+written: here a `tree` into the second inlet and a `necklace` into the third, the pitches of one on the rhythm of the
+other, for ever. In a `pattern` box, `(in :pitches ["c4" "e4" "g4"])` says the same.
+
+- **What fills it is read for its key.** A tree gives its pitches to `:note` (`:midinote`, `:freq`), one for each onset, a
+  chord as one value; the times between its onsets to `:dur`; how long its notes sound to `:sustain`. In `:dur`, a
+  rhythm as a `necklace` or a `euclid` sends it (any of their outlets), pulses with a silence among them, or
+  `"x..x..x."`; a list of ones alone is durations of a beat. A number, a name or a list are what they are. What says
+  nothing to its key is refused, with a word in the REPL.
+- **It is heard from the next note**, and nothing starts again: the other keys go on. The new value is where it would be
+  had it always been there: a list of pitches by the number of notes so far, a rhythm by its place in the bar, so a pulse
+  pressed on a necklace changes that pulse only.
+- **On the left, by name**: `[:pitches [60 64 67]]`; `[:pitches]` alone, or `:clear` on its inlet, goes back to what is
+  written.
+- **Nothing is written** in the source or the history: it is for a wire, a fader, a sensor. `[:set :dur [1 0.5]]` is the
+  change that stays. ■ forgets it, as anything a box holds.
+- A hole can be inside a vector or a generator (`#pat/white [0.1 #pat/in [:loud 0.5]]`), and one name in several keys is
+  one inlet: a tree in `{:note #pat/in [:t [60]] :dur #pat/in [:t [1]]}` is its melody. Not in `:tree`.
+- When the source changes, each wire follows the name of its hole; a hole given another name in its place keeps its
+  wire; one taken away loses it.
+- In code, `in` is a value for a `pbind`, for an event (`{:note (in :p [60])}`) or for `pchoose`, `pwhite`, `pshuffle`,
+  `pseries`, `pwalk`: what it holds is known when the note plays, so `(rand-nth (in …))` does not work.
+
+A `render` draws what the holes hold now, again whenever it changes. In a jam, a message played by one is played for all,
+so everyone's holes hold the same; who comes later has what is written until the next message, as in any box.
 
 ## Events
 

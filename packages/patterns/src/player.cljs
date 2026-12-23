@@ -306,6 +306,11 @@
                     (cond
                       (not (api/pattern? value)) {:state st :effects [[:print "player: its right inlet takes a pattern (from a pbind or a pattern box)"]]}
                       (= (:key value) (:key (:pattern st))) {:state st}          ; the same again: nothing changes
+                      ;; the same pattern with other values in its holes: what is left of it goes on with them, from
+                      ;; the next event, which is where it was
+                      (and (:live value) (= (:live value) (:live (:pattern st))))
+                      (let [s (when (:evs st) (api/pattern-refill (:pattern st) value (evs st)))]
+                        {:state (cond-> (-> st (assoc :pattern value) (dissoc :win)) s (with-evs s))})
                       :else
                       (let [st (-> st (assoc :pattern value) (dissoc :win))]
                         (case (:mode st)

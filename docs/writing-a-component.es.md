@@ -190,9 +190,11 @@ tal cual:
 
 Una clase puede ser una caja de datos propia, como `tree`: con **`:sends (fn [box] valor)`** la página
 envía ese valor por el outlet 0 cada vez que cambian el texto o los datos de la caja, y otra vez hacia una
-línea nueva o una caja posterior que cambió (`box` es `{:id :text :args :data}`; devuelve nil mientras no
+línea nueva o una caja posterior que cambió (`box` es `{:id :text :args :data :state}`; devuelve nil mientras no
 esté listo, como una fuente que aún se compila). `pbind` y `pattern` (en
-[`@kairotic/patterns`](../packages/patterns/README.md)) envían así su pattern.
+[`@kairotic/patterns`](../packages/patterns/README.md)) envían así su pattern. Si su
+fuente le da entradas (los huecos de `pbind`), **`:inlet-names (fn [box] nombres)`** dice cómo se llaman desde la 1: se ven
+al pasar por encima, y los cables las siguen cuando la fuente cambia.
 
 ## 6. Un componente hecho de un patch
 

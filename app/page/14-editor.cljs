@@ -74,7 +74,7 @@
     "edn" tree-words
     "component" (vec (concat component-words (ns-names 'kairotic.api "api/") (ns-names 'clojure.core "")))
     "clojurescript" (vec (concat (ns-names 'clojure.core "") (ns-names 'clojure.string "str/")))
-    "pbind" ["#pat/seq" "#pat/choose" "#pat/shuffle" "#pat/white" "#pat/walk" "#pat/series" "#pat/hold" "#pat/chord"
+    "pbind" ["#pat/seq" "#pat/choose" "#pat/shuffle" "#pat/white" "#pat/walk" "#pat/series" "#pat/hold" "#pat/chord" "#pat/in"
              ":degree" ":note" ":freq" ":dur" ":legato" ":sustain" ":amp" ":scale" ":root" ":octave" ":transpose" ":rest"]
     "pattern" (vec (concat (map str kairotic.patterns/code-names) (ns-names 'clojure.core "")))
     []))
@@ -960,7 +960,7 @@
 ;; :dur #pat/euclid [5 8]} —, are read by the code you evaluate as tagged literals: values that print as they were
 ;; written, so a pbind written as data gets them in its source. Any other tag is still an error.
 
-(def pat-tags '[seq choose shuffle white walk series hold chord euclid pulses necklace chance])
+(def pat-tags '[seq choose shuffle white walk series hold chord euclid pulses necklace chance in])
 
 (alter-var-root #'*data-readers* merge
                 (into {} (for [g pat-tags :let [t (symbol "pat" (name g))]] [t (fn [x] (tagged-literal t x))])))

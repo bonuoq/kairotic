@@ -16,6 +16,8 @@
 ;;                                           of :receive, :derive, :draw and :gesture gets :args as that map
 ;;                                           (without it, :args is the raw vector of words and numbers).
 ;;  :io       [2 1] | (fn [box] [inlets outlets])     box = {:text :args :data}
+;;  :inlet-names (fn [box] [names…])         the names of its inlets from 1 on, when its source gives them: the wires
+;;                                           follow them when the source changes
 ;;  :dynamic-io true                         its ports depend on something computed (lines are not pruned)
 ;;  :retext   (fn [{:keys [state args was at]}] state-or-result)   the box's text changes (a number dragged, (text! …)) while
 ;;                                           it sounds: what it holds, fitted to the new arguments; without it,
@@ -52,7 +54,7 @@
 ;;  :sends    (fn [box] value)              a data box: the page sends this value out of its outlet 0 whenever
 ;;                                           the text or data of the box changes (and again toward a new line or
 ;;                                           a box after it that changed), as a tree box sends its tree. box =
-;;                                           {:id :text :args :data}; nil while the value is not ready yet
+;;                                           {:id :text :args :data :state}; nil while the value is not ready yet
 ;;  :model    {:empty x :step (fn [d ev]) :load (fn [x]) :code (fn [id d] lines)}   box data with its own history
 ;;            With :source (fn [d] text), :read (fn [d text] d2) and :diff (fn [d d2] events) its data can
 ;;            also be read and edited as text, in the code window (discussion #30): read throws on bad

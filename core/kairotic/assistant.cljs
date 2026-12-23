@@ -502,7 +502,9 @@ Rules:
   silence — set with `(code :bN \"{:degree [0 2
   4] :dur 0.5}\")`; every key goes round on its own, so lists of different lengths shift against each other (for a
   figure that repeats exactly, give them the same length); `pattern [seed]` is the same as Clojure code (pbind, pwhite, pchoose… and seeded rand),
-  which needs (trust-scripts true) in a room; both send a pattern to the right inlet of `player [bpm]
+  which needs (trust-scripts true) in a room; a hole, {:note #pat/in [:pitches [60 64]] :dur #pat/in [:rhythm [1]]} (in a
+  pattern (in :pitches [60 64])), gives the box one more inlet each, in order from inlet 1, for a value that changes
+  while it plays (a tree its pitches or durations, a necklace or euclid its rhythm for :dur, a number, a list); both send a pattern to the right inlet of `player [bpm]
   [quant]`, which plays it on `:start`/`:stop`, one step per bang, or at a position in beats (a number, from a
   ramp, either way: going back, each note starts from its end; `[:seek p]` jumps). Its outlets: Hz (left) and voice ids (second) for synth~ or a polyphonic faust~, the whole event,
   the beat. Event keys: :freq, :note (MIDI, \"c4\"), or :degree with :scale :root :octave; :dur in beats,
