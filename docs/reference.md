@@ -1158,6 +1158,7 @@ One Clojure expression as a step, written in its text: fn #(mt/transpose 2 %), f
 **Messages and gestures**
 
 - `its text · fn #(mt/transpose 2 %) · fn (fn [t cell] [:seq t cell]) · fn :pitch`: the function, written after the class; a double-click edits it as any box's text, and ⌥-drag moves its numbers
+- `(unfold! :b2) · Unfold into boxes in its inspector (⌘+click)`: a fn that is only a chain of mt transformations of one tree (#(->> % (mt/transpose 2) mt/retrograde)) becomes mt boxes, wired as it was: one transformation is a box, where it can be seen with a camera, dragged and warned about; fn is for combinations and functions of one's own
 
 **Try:** ⌥-drag the 2 in the fn's text: what comes out of it is redone as you drag.
 
