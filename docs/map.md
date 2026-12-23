@@ -65,6 +65,7 @@ Rooms where several people play one work, and everything that comes in from outs
 ## Audio and DSP (`synth`, `spectral`, `spatial`, `faust-units`)
 
 - ✅ `faust~` — Faust in the browser, with polyphony
+- 🟡 `lab~ @` — a patch of audio boxes; its wired `faust~` boxes sound as one Faust program
 - 🟡 faust-units — Faust ↔ patch [#115](https://github.com/bonuoq/kairotic/discussions/115)
 - 🟡 Synthesis — `synth~` · `gendy~`
 - 🟡 Spectral — `shift~`

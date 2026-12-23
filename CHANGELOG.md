@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **The faust~ boxes of a lab~ sound as one Faust program** (#650, the next step of Study 87). Inside a lab~ @name,
+  faust~ boxes wired to one another by signal are compiled together: each keeps its code in a group of its own (two
+  may both have a `cutoff`), its controls drawn in its box and its messages; only the audio is joined
+  (`kairotic.labaudio`, through the engine's new `audio-patch`). Counted first in Study 87: with 4 boxes one program
+  costs 36–42 % less CPU than one AudioWorklet each. A polyphonic faust~, one that does not compile, and boxes wired
+  in a loop stay in nodes of their own; while the joined program compiles, the boxes sound one by one.
 - **Study 87: the echo of lab~ @dub opens as a patch, and the patch says what it cannot draw.** Its delay was
   `de.fdelay(44100, time * ma.SR)`, an argument the boxes cannot read yet, so entering it showed only the code; it is
   now `de.delay(44100, time)` with the time in samples. When code is beyond the boxes, the patch itself says so
