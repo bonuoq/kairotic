@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MPL-2.0
+# Study 84 reads the lessons and the core help as its corpus (docs/tutorials/catalog.edn, core/kairotic/help.cljs).
+# A change there can leave a gesture it cannot read, or the futuribles table behind: the studies workflow does not
+# see it (it runs on studies/** only, and takes minutes). This runs the study's kernel tests and checks the table, in
+# Node, in seconds.
+name: corpus
+
+on:
+  pull_request:
+    paths: ["docs/tutorials/**", "docs/topics/**", "core/kairotic/help.cljs", "core/kairotic/futurestable.cljs",
+            "studies/84-futuribles/**", ".github/workflows/corpus.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  study-84:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Study 84 reads every gesture of the corpus
+        run: node -e 'import("./studies/84-futuribles/tests/kernel.mjs").then(async m => process.exit(m.report(await m.run())))'
+      - name: The futuribles table is what the corpus gives
+        run: node studies/84-futuribles/tools/table.mjs --check
