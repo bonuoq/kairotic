@@ -8,10 +8,33 @@ return w};
 
 };
 var on_QMARK_ = function (s, r) {
+if (squint_core.truth_(squint_core.get(r, "optional"))) {
+return squint_core.boolean$(squint_core.some((function (_PERCENT_1) {
+return (_PERCENT_1 === squint_core.get(r, "id"));
+
+}), squint_core.get(s, "on")))} else {
 return squint_core.not(squint_core.some((function (_PERCENT_1) {
 return (_PERCENT_1 === squint_core.get(r, "id"));
 
-}), squint_core.get(s, "off")));
+}), squint_core.get(s, "off")))};
+
+};
+var effective = function (s, rules) {
+const gone_1 = squint_core.keep((function (_PERCENT_1) {
+if (squint_core.truth_((() => {
+const and_2_3 = squint_core.get(_PERCENT_1, "replaces");
+if (squint_core.truth_(and_2_3)) {
+return on_QMARK_(s, _PERCENT_1)} else {
+return and_2_3};
+
+})())) {
+return squint_core.get(_PERCENT_1, "replaces");
+};
+
+}), rules);
+if (squint_core.truth_(squint_core.seq(gone_1))) {
+return squint_core.assoc(s, "off", squint_core.into(squint_core.vec(squint_core.get(s, "off")), gone_1))} else {
+return s};
 
 };
 var weight = function (s, r) {
@@ -61,15 +84,16 @@ continue;
 };
 var alternatives = function (step, style, ctx, place) {
 const ctx_1 = squint_core.assoc(ctx, "place", place);
-const js_2 = squint_core.mapv((function (_PERCENT_1) {
-return judge(squint_core.get(step, "rules"), style, ctx_1, _PERCENT_1);
+const style_2 = effective(style, squint_core.get(step, "rules"));
+const js_3 = squint_core.mapv((function (_PERCENT_1) {
+return judge(squint_core.get(step, "rules"), style_2, ctx_1, _PERCENT_1);
 
 }), squint_core.get(step, "candidates")(ctx_1, place));
-const ok_3 = squint_core.vec(squint_core.sort_by("cost", squint_core.filterv((function (_PERCENT_1) {
+const ok_4 = squint_core.vec(squint_core.sort_by("cost", squint_core.filterv((function (_PERCENT_1) {
 return (squint_core.get(_PERCENT_1, "refused") == null);
 
-}), js_2)));
-return ({"place": place, "alternatives": ok_3, "remain": squint_core.count(ok_3), "refused": squint_core.filterv("refused", js_2)});
+}), js_3)));
+return ({"place": place, "alternatives": ok_4, "remain": squint_core.count(ok_4), "refused": squint_core.filterv("refused", js_3)});
 
 };
 var rng = function (seed) {
@@ -198,13 +222,17 @@ return (-(Math.log(((n + 0.5) / (total_16 + (0.5 * squint_core.get(x_10, "k"))))
 
 });
 const cost_19 = share_18(squint_core.get(t_15, squint_core.get(x_10, "outcome"), 0));
-return ({"cost": ((squint_core.truth_((() => {
-const and_20_21 = squint_core.get(spec, "within");
-if (squint_core.truth_(and_20_21)) {
-return !(t_15 == null)} else {
-return and_20_21};
+const top_20 = ((squint_core.truth_(squint_core.seq(squint_core.get(x_10, "among")))) ? (squint_core.reduce(squint_core.max, 0, squint_core.map((function (_PERCENT_1) {
+return squint_core.get(t_15, _PERCENT_1, 0);
 
-})())) ? ((cost_19 - share_18(most_17))) : (cost_19)), "why": squint_core.get(x_10, "why")});
+}), squint_core.get(x_10, "among")))) : (most_17));
+return ({"cost": ((squint_core.truth_((() => {
+const and_21_22 = squint_core.get(spec, "within");
+if (squint_core.truth_(and_21_22)) {
+return !(t_15 == null)} else {
+return and_21_22};
+
+})())) ? (squint_core.max(0, (cost_19 - share_18(top_20)))) : (cost_19)), "why": squint_core.get(x_10, "why")});
 };
 
 }));
@@ -239,4 +267,4 @@ return (r_7[squint_core.get(x_2, "outcome")] = (squint_core.get(r_7, squint_core
 
 };
 
-export { solve, alternatives, rng, cost_of, why_of, counted, run_step, tally, judge, draw, weight, on_QMARK_ }
+export { solve, alternatives, rng, cost_of, why_of, counted, run_step, tally, judge, draw, effective, weight, on_QMARK_ }

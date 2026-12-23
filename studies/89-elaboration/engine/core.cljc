@@ -8,7 +8,8 @@
 ;;   rule      {:id :kind :doc :fn}: :kind :hard refuses, :soft costs. (:fn ctx cand) is nil when the rule has nothing
 ;;             to say, else {:why "…"} (a refusal) or {:cost c :why "…"} (a cost, before its weight). A why may be a
 ;;             function that writes it when it is asked for (why-of).
-;;   style     {:weights {rule-id w} :off #{rule-id}}: which rules are on, and how much each soft rule weighs (1 by
+;;   style     {:weights {rule-id w} :off #{rule-id} :on #{rule-id}}: which rules are on (an :optional rule only when
+;;             named in :on, and then in place of the rule it :replaces), and how much each soft rule weighs (1 by
 ;;             default). A style is data: the page drags its weights and switches its rules.
 ;;   step      {:id :doc :places (fn [ctx] → [place …]) :candidates (fn [ctx place] → [cand …]) :rules [rule …]}.
 ;;             A candidate is any map with an :id; what it holds is the step's business.
@@ -23,7 +24,19 @@
 
 (defn why-of "A judgement's reason: written, or written when asked for (a function)." [w] (if (fn? w) (w) w))
 
-(defn on? "Is rule r on in style s?" [s r] (not (some #(== % (:id r)) (:off s))))
+(defn on?
+  "Is rule r on in style s? An :optional rule is off until the style names it in :on; then the rule it :replaces is
+   off (see effective)."
+  [s r]
+  (if (:optional r)
+    (boolean (some #(== % (:id r)) (:on s)))
+    (not (some #(== % (:id r)) (:off s)))))
+
+(defn effective
+  "Style s over rules: each optional rule that is on switches off the one it replaces."
+  [s rules]
+  (let [gone (keep #(when (and (:replaces %) (on? s %)) (:replaces %)) rules)]
+    (if (seq gone) (assoc s :off (into (vec (:off s)) gone)) s)))
 
 (defn weight "How much soft rule r weighs in style s." [s r] (get (:weights s) (:id r) 1))
 
@@ -50,6 +63,7 @@
   "All the candidates of one place, judged: those left, cheapest first, how many, and those refused with their rule."
   [step style ctx place]
   (let [ctx (assoc ctx :place place)
+        style (effective style (:rules step))
         js (mapv #(judge (:rules step) style ctx %) ((:candidates step) ctx place))
         ok (vec (sort-by :cost (filterv #(nil? (:refused %)) js)))]
     {:place place :alternatives ok :remain (count ok) :refused (filterv :refused js)}))
@@ -131,7 +145,8 @@
   "A soft rule whose cost is counted from a corpus. spec: {:id :doc :table name :context (fn [ctx cand] → nil |
    {:row r :outcome o :k number-of-outcomes :why …}) :within bool}; tables: {name {row {outcome n}}}. With :within,
    the cost is over the row's commonest outcome (0 for it): the rule orders the outcomes of a row among themselves and
-   leaves the rows as the other rules put them (a chord chosen once its bass is)."
+   leaves the rows as the other rules put them (a chord chosen once its bass is). A context may also give :among, the
+   outcomes the place allows (the chords that hold the soprano's note): then the commonest is counted among those."
   [tables spec]
   (let [table (get tables (:table spec))
         ;; each row's total and commonest count, read once: the rule runs on every candidate
@@ -148,8 +163,9 @@
                       (when-let [x ((:context spec) ctx c)]
                         (let [{:keys [t total most]} (row-of (:row x))
                               share (fn [n] (- (js/Math.log (/ (+ n 0.5) (+ total (* 0.5 (:k x)))))))
-                              cost (share (get t (:outcome x) 0))]
-                          {:cost (if (and (:within spec) (some? t)) (- cost (share most)) cost) :why (:why x)}))))))
+                              cost (share (get t (:outcome x) 0))
+                              top (if (seq (:among x)) (reduce max 0 (map #(get t % 0) (:among x))) most)]
+                          {:cost (if (and (:within spec) (some? t)) (max 0 (- cost (share top))) cost) :why (:why x)}))))))
 
 (defn tally
   "Adds, with weight w, what a counted rule reads from one place and candidate to tables (a plain JS object of rows,
