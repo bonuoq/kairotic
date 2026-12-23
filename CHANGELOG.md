@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Study 84 reads `(encapsulate …)`** (#172). A lesson step that puts boxes in a line of their own (#802) was an
+  unread gesture, and the kernel test said so; the reader now makes it one event, the boxes replaced by the line's
+  box with the crossing wires at it. The futuribles table does not change.
 - **The guide names the topics and the grove** (#545). Its Help tab says what a topic is (an example that sounds,
   numbers to drag in the text, `(topic "canon")`), that a lesson's step can start clean, and where the looks of the
   interface are explained; *Music as data* says that one transformation is one `mt` box and that what is composed
