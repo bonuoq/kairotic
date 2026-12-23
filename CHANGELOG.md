@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **A topic for each branch of the map** (#545). Seven new topics of the help, each made from one of the example
+  works and opening with an example that sounds and numbers to drag in its text: *Two tones that beat* (patcher),
+  *Five over eight* (rhythm), *A wandering voice* (audio, with a `lab~ @`), *A second voice, a fifth above*
+  (listening), *Played freely, then written* (notation), *Keys, on screen and by MIDI* (world) and *A phrase and its
+  answer* (composition, ending in a `grove @`, with a `mt` box for its one transformation).
 - **A step of a lesson can start clean** (#545). `keep: :b3` under a step's title deletes the boxes of the steps
   before but those named, as one event, so that what sounded is silent and what is new is seen alone. *Signal and
   listening* and *First Faust* use it, so their envelope, their microphone and their keyboard no longer sound over
