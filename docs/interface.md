@@ -30,6 +30,9 @@ half opacity, a ⚠, a letter on a button, the text of a badge.
 - **⌥ held**: the numbers of boxes, of the Live code, of `{ }` and of the inspector get a violet tint behind them.
 - **S and M on a `lab~ @`**: M fills in ink and leaves the box's content at half opacity (it is kept with the work);
   S fills in blue, your focus of listening (it is not kept), and leaves the other `lab~ @` boxes at half opacity.
+- **M on a wire into a `dac~`**: the same M, shown by the `dac~`'s inlet when the pointer is over a signal wire that
+  goes into it; on, it fills in ink and the wire is drawn at half opacity (kept with the work). One rule for both:
+  **M silences what reaches the `dac~`, a channel or a wire.**
 - **A note selected in a roll**: blue, as in the patch. The same note marked in a score or in code: yellow.
 - **Annotations**: a grey pencil (`--ink-soft`) unless a mark chooses its colour.
 - **An error**: red and ⚠, its why on hover.

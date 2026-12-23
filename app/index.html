@@ -516,6 +516,15 @@ body.annotating.annot-move #canvas { cursor: move; }
 #canvas .probe.hot text { fill: var(--paper); }
 #canvas .probe { pointer-events: none; }
 #canvas .wire-hit { fill: none; stroke: transparent; stroke-width: 12; cursor: pointer; }
+/* M on a wire into a dac~ (#545): the same chip as a lab~'s M, seen while the pointer is over the wire or while it is
+   on; a muted wire is at half light (docs: the visual norm) */
+#canvas .wire.muted { opacity: .45; }
+#canvas .wire-mute { cursor: pointer; opacity: 0; transition: opacity .1s; }
+#canvas .wire-hit:hover + .wire-mute, #canvas .wire-mute:hover, #canvas .wire-mute.on { opacity: 1; }
+#canvas .wire-mute rect { fill: var(--sheet); stroke: var(--rule); }
+#canvas .wire-mute text { fill: var(--ink); font-family: var(--f-code); font-size: 11px; pointer-events: none; }
+#canvas .wire-mute.on rect { fill: var(--ink); stroke: var(--ink); }
+#canvas .wire-mute.on text { fill: var(--box); }
 #canvas .timethread { fill: none; stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 2 4; opacity: 0.7; pointer-events: none; }
 #canvas .timethread.sel { stroke-width: 2.5; opacity: 1; }
 #canvas .timethread.warn { stroke: #c0392b; }

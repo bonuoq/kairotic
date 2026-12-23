@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **A wire into a `dac~` can be muted** (#545, #650). Its M shows by the `dac~`'s inlet when the pointer is over a
+  signal wire into it; a click mutes it, at half light, kept in the work; `(mute [:b2 0 :b3 0])` and `(unmute …)`.
+  One rule for channels and wires: M silences what reaches the `dac~`. A lesson's step can quiet the sound of the
+  one before without deleting it.
 - **Study 84 reads `(encapsulate …)`** (#172). A lesson step that puts boxes in a line of their own (#802) was an
   unread gesture, and the kernel test said so; the reader now makes it one event, the boxes replaced by the line's
   box with the crossing wires at it. The futuribles table does not change. A new `corpus` workflow runs these

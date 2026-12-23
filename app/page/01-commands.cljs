@@ -1312,7 +1312,10 @@
                       ;; the lab~ @name boxes muted, as channels of a mixer (#650)
                       (let [mu (filter (fn [id] (:mute (get-in p [:boxes id]))) ids)]
                         (when (seq mu)
-                          (concat ["" ";; muted"] (for [id mu] (str "(mute " id ")")))))
+                          (concat ["" ";; muted"]
+                                  (for [id mu :let [m (get-in p [:boxes id :mute])]
+                                        x (if (true? m) [id] (for [[a o i] (wire-mutes m)] [a o id i]))]
+                                    (str "(mute " (pr-str x) ")")))))
                       (let [sz (filter (fn [id] (:size (get-in p [:boxes id]))) ids)]
                         (when (seq sz)
                           (concat ["" ";; sizes"]
