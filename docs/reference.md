@@ -1407,7 +1407,7 @@ See also: `osc~`, `synth~`, `faust~`
 
 `grove @name`
 
-A composition sub-patch with a line of its own, written grove @name (#117, #650): a piece of music worked on apart from the work, as lab~ @ is a piece of sound. Inside go trees, mt boxes, fn, quantize, judges and cameras (score, roll); its inlet and outlet boxes are its ports, and outside it shows only what is presented inside. A click on its @name enters it. A new one begins with a tree between an inlet and its one outlet (what comes out, checked: a tree that is not valid goes out all the same, with ⚠ and why; a reader~ wired from it plays it); more inlets and outlets are added inside, as boxes. A tree box rewritten as grove @name goes inside it, with its tree and its history.
+A composition sub-patch with a line of its own, written grove @name (#117, #650): a piece of music worked on apart from the work, as lab~ @ is a piece of sound. Inside go trees, mt boxes, fn, quantize, judges and cameras (score, roll); its inlet and outlet boxes are its ports, and outside it shows only what is presented inside. A click on its @name enters it. A new one begins with a tree between an inlet and its one outlet (what comes out, checked: a tree that is not valid goes out all the same, with ⚠ and why; a reader~ wired from it plays it); more inlets and outlets are added inside, as boxes. A tree box rewritten as grove @name goes inside it, with its tree and its history. Lines nest within one domain: a lab~ @ cannot go inside it, nor a patch @ that holds one.
 
 **Inlets** 1
 
@@ -1561,7 +1561,7 @@ See also: `scale`, `number`, `faust~`
 
 `lab~ @name`
 
-A signal-processing sub-patch with a line of its own, written lab~ @name (#117, #650): a piece of sound worked on and refined apart from the work, as a tree is a piece of musical data. Inside go faust~, osc~, gendy~, ring~, analysers, controls and other lab~ @; its inlet~, inlet and outlet~ boxes are its ports, and outside it shows only what is presented inside. A click on its @name enters it. A new one begins with an inlet~, an inlet for messages and an outlet~; a faust~ box rewritten as lab~ @name goes inside it, with its code and history, between ports made from its code. The faust~ boxes wired to one another inside it sound as one Faust program (each keeps its code and its controls; a loop between them, or a polyphonic one, stays apart).
+A signal-processing sub-patch with a line of its own, written lab~ @name (#117, #650): a piece of sound worked on and refined apart from the work, as a tree is a piece of musical data. Inside go faust~, osc~, gendy~, ring~, analysers, controls and other lab~ @; its inlet~, inlet and outlet~ boxes are its ports, and outside it shows only what is presented inside. A click on its @name enters it. A new one begins with an inlet~, an inlet for messages and an outlet~; a faust~ box rewritten as lab~ @name goes inside it, with its code and history, between ports made from its code. The faust~ boxes wired to one another inside it sound as one Faust program (each keeps its code and its controls; a loop between them, or a polyphonic one, stays apart). Lines nest within one domain: a grove @ cannot go inside it, nor a patch @ that holds one.
 
 **Inlets** 1
 

@@ -179,12 +179,61 @@
         (recur (into (pop todo) (map :patch new))
                (into seen (map (fn [r] [(:line r) (:pos r)]) found)) (inc guard))))))
 
+;; Lines nest within one domain (23 Dec, #650): lab~ @ in lab~ @, grove @ in grove @. A patch @ takes no domain of its
+;; own: it belongs to the one it is in, and can go inside a lab~ or a grove only when what it holds is of that
+;; domain. Keeping each line to one domain is what will let a whole domain be optimised as one (one Faust program).
+
+(def domain-of {"lab~" :signal "grove" :music})
+(def domain-words {:signal "lab~ @ (sound)" :music "grove @ (music)"})
+
+(defn line-front-patch [lid]
+  (if (= lid (active-line)) (current) (line-patch-at lid (nodes-front (line-nodes lid)))))
+
+(defn domains-below
+  "The domains of the lab~ @ and grove @ boxes in patch p and in every line reached from it."
+  [p]
+  (set (keep (fn [[_ _ b]] (domain-of (klass (:text b))))
+             (mapcat refs-in (cons p (map (fn [[lid pos]] (if pos (line-patch-at lid pos) empty-patch))
+                                          (lines-reached p)))))))
+
+(defn line-domains
+  "Which domains each line is inside: {line #{:signal :music}}, from the lab~ @ and grove @ boxes that reach it
+   (through patch @ boxes too), in any line of the work."
+  []
+  (let [ls (vec (known-lines))
+        uses (vec (for [l ls [_ _ b] (refs-in (line-front-patch l))
+                        :let [t (line-by-ref (eng/line-ref b))] :when t]
+                    [l t (domain-of (klass (:text b)))]))]
+    (loop [d {} guard 0]
+      (let [d2 (reduce (fn [acc [l t k]]
+                         (update acc t (fnil into #{}) (if k #{k} (get acc l))))
+                       d uses)]
+        (if (or (= d2 d) (> guard 64)) d (recur d2 (inc guard)))))))
+
+(defn mixed-domains
+  "Why box text t cannot go in line here because it would mix domains, or nil."
+  [t here]
+  (when-let [r (eng/line-ref {:text t})]
+    (let [lid (line-by-ref r)
+          own (domain-of (klass t))
+          above (get (line-domains) here #{})
+          below (if lid (domains-below (line-front-patch lid)) #{})
+          new (cond-> below own (conj own))
+          clash (first (for [a above n new :when (not= a n)] [a n]))]
+      (cond clash
+            (str "This line is inside a " (domain-words (first clash)) ": a " (domain-words (second clash))
+                 (when-not own (str " (inside " r ")")) " cannot go in it. Lines nest within one domain: lab~ @ in lab~ @, grove @ in grove @.")
+            (and own (seq (disj below own)))
+            (str r " holds a " (domain-words (first (disj below own))) ": it cannot go in a " (domain-words own) ".")
+            :else nil))))
+
 (defn check-ref-text!
-  "Fails when box text t is a `patch @name` (or `grove @name`…) that cannot be: one that would contain itself, or a
-   line that does not exist where none can be made."
+  "Fails when box text t is a `patch @name` (or `grove @name`…) that cannot be: one that would contain itself, one
+   that would mix domains (a grove @ inside a lab~ @), or a line that does not exist where none can be made."
   [t]
   (when-let [r (eng/line-ref {:text t})]
     (let [lid (line-by-ref r) here (active-line)]
+      (when-let [why (mixed-domains t here)] (fail why))
       (cond (and (nil? lid) (or @perf @scratch))
             (fail (str "There is no line called " r " in this work (spaces in a name are written -), and lines are not made in Perform or the scratch patch."))
             (nil? lid) nil   ; made when the box takes its text (make-ref-line!)
