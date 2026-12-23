@@ -108,6 +108,13 @@ try {
   w.scittle.core.eval_string("(elaboration-page/select! 6)");
   is("a phrase whose cadence no candidate sounds (Babylon 7, in D minor): Bach's three bass notes still drawn",
      await wait(() => /Phrase 7 of/.test(d.getElementById("one-title").textContent) && d.querySelectorAll("#one-score .ct-head.bachn").length >= 3, 10000));
+  is("… its keys as tabs, D minor among them and marked as Bach's; picking it lists only its cadences, and pins nothing",
+     await wait(() => d.querySelector("#alts [data-altkey='dm'] .isbach"), 5000) && (() => {
+       const pins = w.scittle.core.eval_string("(count (:pins @elaboration-page/state))");
+       d.querySelector("#alts [data-altkey='dm']").click();
+       const keys = [...d.querySelectorAll("#alts .alt")].map((a) => a.getAttribute("data-alt").split("|")[0]);
+       return keys.length > 0 && keys.every((k) => k === "dm") && w.scittle.core.eval_string("(count (:pins @elaboration-page/state))") === pins;
+     })());
 } catch (e) { errors.push(String(e.message || e)); }
 for (const e of errors) results.push(["no error: " + e, false]);
 const bad = results.filter((r) => !r[1]);
