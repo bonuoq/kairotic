@@ -8,6 +8,11 @@
   catalogue's reader took a minor key's 6/4 (do and me over sol) for a 4–3; it reads it now as a 6/4 (97 V's 6/4 in
   the corpus, 69 before), so the list's counts of Bach say so. The bass is written as its key spells it: in d minor, the
   V of the V's 3rd is g#, not ab, in the engine's bass and in Bach's.
+- **A fn unfolds into mt boxes (#650).** `(unfold! :bN)` turns a fn that is only a chain of transformations of one
+  tree (`fn #(->> % (mt/transpose 2) mt/retrograde)`, or nested calls) into mt boxes one below the other, wired as the
+  fn was, in one event (⌘Z folds it back); its inspector (⌘+click) offers it as **Unfold into boxes**, saying into what. One transformation is a box, where it can be seen with a camera, dragged and
+  warned about; fn is for combinations and functions of one's own (chosen by the maintainer). `code/unfold-steps`
+  reads the chain.
 - **Study 89: varied options.** The list of alternatives shows one option a family (a formula over its bass), the
   cheapest of each, with how often Bach writes that family under the soprano; a button shows every option. A new
   counted rule, `cadence/repeat-in-chorale`, costs writing again, in one chorale, the cadence of an earlier phrase in
@@ -169,6 +174,9 @@
   that under mi–re a half cadence's bass comes onto do from la, ti or do as Bach's does. Tables recounted. A half
   cadence's V may hold a 4–3 (do falling to ti in an inner voice), in the engine, the catalogue and the figures' voice:
   Bach writes it in 15 of his 721 half cadences.
+- **The public map is up to date to 23 December (#650).** `docs/map.md` and `docs/map.es.md` now show the domains of
+  `@` (`patch`, `lab~`, `grove`), encapsulating, kinds of change, form (Study 90), the continuum as the score's editor,
+  the futuribles in the app, the engine of Study 89 and Kairotic inside Claude.
 - **Study 87: the echo of lab~ @dub opens as a patch, and the patch says what it cannot draw.** Its delay was
   `de.fdelay(44100, time * ma.SR)`, an argument the boxes cannot read yet, so entering it showed only the code; it is
   now `de.delay(44100, time)` with the time in samples. When code is beyond the boxes, the patch itself says so
@@ -384,6 +392,10 @@
   `:tree`. A looping pbind whose lists have different lengths, or that draws at random in a loop, sounds different
   from its second pass on; to have a figure repeat exactly, give its lists the same length. `@kairotic/patterns`
   0.3.4 says so in its help.
+- **A looping `pattern` repeats events written by hand** (#84). `pattern 7 loop` and `pattern 7 4` only reached a
+  `(pbind …)`: code that returned a list of events played it once. Now that code is evaluated again for each pass
+  (drawing at random anew, from the same seed), and so are phrases that count their own passes:
+  `(concat (pbind a 1) (pbind b 1))` goes round both. `@kairotic/patterns` 0.3.5.
 - **Claude composes inside `grove @`** (#117, #382). A patch as code can now say what a box with @ holds,
   `(box :b1 "grove @canon" 40 40)` `(inside :b1 …)`: checked at every level, and put in the box's line when it comes in
   (a patch made by Claude or by an agent, or a link written so). What Claude reads asks it to put the trees and what

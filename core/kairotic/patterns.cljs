@@ -423,12 +423,15 @@
 ;;   (fn [{:keys [rand rand-int rand-nth shuffle pbind pseq pwhite …]}] …)
 ;; so its randomness is seeded, and the pattern functions are at hand (no other name of clojure.core is
 ;; replaced: macros such as `for` expand into them). It returns a sequence of event
-;; maps (nested sequences are flattened, as phrases) or one map, which is read as a pbind.
+;; maps (nested sequences are flattened, as phrases) or one map, which is read as a pbind. The passes of the
+;; box (pattern 7 4, pattern 7 loop) go to its (pbind m); code that uses none, or that counts them itself
+;; ((pbind m 1)), is evaluated again for each pass, its randomness going on.
 
 (defn code-env
-  "The names a pattern's code sees, with their randomness from r."
-  [r seed rep]
-  (let [pb (fn ([m] (pbind-events m {:seed seed :repeat rep})) ([m n] (pbind-events m {:seed seed :repeat (if (or (= n :inf) (= n js/Infinity)) :inf n)})))]
+  "The names a pattern's code sees, with their randomness from r. A (pbind m), which takes the passes of the box
+   (rep), sets the volatile taken."
+  [r seed rep taken]
+  (let [pb (fn ([m] (vreset! taken true) (pbind-events m {:seed seed :repeat rep})) ([m n] (pbind-events m {:seed seed :repeat (if (or (= n :inf) (= n js/Infinity)) :inf n)})))]
     {:rand (fn ([] (r)) ([n] (* n (r))))
      :rand-int (fn [n] (js/Math.floor (* n (r))))
      :rand-nth (fn [xs] (pick r (vec xs)))
@@ -443,7 +446,7 @@
      ;; the notes of a tree as events (#450): (ptree t), (ptree t [0]) some of its voices
      :ptree (fn ([t] (tree-events t nil)) ([t voices] (tree-events t voices)))}))
 
-(def code-names (sort (map name (keys (code-env (constantly 0) 0 1)))))
+(def code-names (sort (map name (keys (code-env (constantly 0) 0 1 (volatile! false))))))
 
 (defn flat-events
   "The event maps of what a pattern's code returned: a map is one pbind, a sequence is flattened."
@@ -453,11 +456,25 @@
       (pbind-events x {:seed seed :repeat rep})
       (fl x))))
 
+(defn code-events
+  "The events of a compiled `pattern` source f, all its passes: a map or a (pbind m) makes them itself; anything
+   else is evaluated again for each one, until a pass gives nothing."
+  [f seed rep]
+  (let [taken (volatile! false)
+        env (code-env (rng [seed :code]) seed rep taken)
+        go (fn go [n]                    ; n passes left
+             (lazy-seq
+              (let [x (f env) evs (flat-events x seed rep)]
+                (concat evs
+                        (lazy-seq        ; only once this pass has ended: a lazy pbind has been called by then
+                         (when-not (or (map? x) @taken (empty? evs) (<= n 1)) (go (dec n))))))))]
+    (go (if (= rep :inf) js/Infinity rep))))
+
 (defn code-pattern
   "The pattern of a compiled `pattern` source f. opts {:seed :repeat :source}."
   [f opts]
   (let [seed (or (:seed opts) 0) rep (or (:repeat opts) 1)]
-    (pattern (fn [] (flat-events (f (code-env (rng [seed :code]) seed rep)) seed rep))
+    (pattern (fn [] (code-events f seed rep))
              [:code (:source opts) seed rep]
              "code")))
 

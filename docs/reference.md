@@ -1158,6 +1158,7 @@ One Clojure expression as a step, written in its text: fn #(mt/transpose 2 %), f
 **Messages and gestures**
 
 - `its text · fn #(mt/transpose 2 %) · fn (fn [t cell] [:seq t cell]) · fn :pitch`: the function, written after the class; a double-click edits it as any box's text, and ⌥-drag moves its numbers
+- `(unfold! :b2) · Unfold into boxes in its inspector (⌘+click)`: a fn that is only a chain of mt transformations of one tree (#(->> % (mt/transpose 2) mt/retrograde)) becomes mt boxes, wired as it was: one transformation is a box, where it can be seen with a camera, dragged and warned about; fn is for combinations and functions of one's own
 
 **Try:** ⌥-drag the 2 in the fn's text: what comes out of it is redone as you drag.
 
@@ -2272,7 +2273,7 @@ See also: `follow`, `tree`, `mt`, `pitch~`, `midiin`
 
 `pattern [seed] [repeat] [loop]`
 
-A pattern as code: a Clojure expression that returns a sequence of event maps (phrases inside are flattened) or one map, read as a pbind. Its randomness is seeded by the box (pattern 7: the same for everyone), and pbind, pseq, pwhite, pchoose, pshuffle, pseries and pwalk give lazy sequences, as in Overtone. It sends its pattern whenever it changes, for a player. In a shared room it runs only after (trust-scripts true); a pbind needs no trust.
+A pattern as code: a Clojure expression that returns a sequence of event maps (phrases inside are flattened) or one map, read as a pbind. Its randomness is seeded by the box (pattern 7: the same for everyone), and pbind, pseq, pwhite, pchoose, pshuffle, pseries and pwalk give lazy sequences, as in Overtone. pattern 7 4 plays four passes and pattern 7 loop goes round for ever: a (pbind m) takes them, and events written by hand, or phrases with their passes counted, (pbind m 1), are made again each time, drawing at random anew. It sends its pattern whenever it changes, for a player. In a shared room it runs only after (trust-scripts true); a pbind needs no trust.
 
 **Inlets** 
 
@@ -2285,7 +2286,8 @@ A pattern as code: a Clojure expression that returns a sequence of event maps (p
 **Messages and gestures**
 
 - `(pbind {:degree (pwhite 0 7) :dur 0.25} :inf)`: a pbind whose values are lazy sequences
-- `(concat (pbind m1) (pbind m2))`: phrases one after another
+- `(concat (pbind m1 1) (pbind m2 1))`: phrases one after another, one pass each; with loop, all of them round again
+- `pattern 7 · pattern 7 4 · pattern 7 loop`: the seed · four passes · for ever: also of events written by hand, made again each pass
 - `(for [d (range 8)] {:degree d :dur (if (even? d) 0.5 0.25)})`: any Clojure that gives event maps
 - `rand · rand-int · rand-nth · shuffle`: seeded by the box: the same for everyone
 

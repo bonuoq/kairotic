@@ -3,6 +3,7 @@
 (ns kairotic.test.corefns
   (:require [kairotic.components :as comp]
             [kairotic.corefns :as cf]
+            [kairotic.code :as code]
             [kairotic.test :as t]))
 
 (defn run
@@ -146,3 +147,15 @@
     (t/is "nothing infinite gets out" (map? (try (cf/call repeat [] 1) (catch :default e {:error (.-message e)}))))
     (t/is "an argument that cannot be read is an error, not a crash"
           (some? (get-in (vec (:effects ((:receive (comp/lookup "into")) {:args (comp/args-for (comp/lookup "into") "into [1") :inlet 0 :value 1}))) [0 1])))))
+
+(t/run! "a fn unfolded into mt boxes"
+  (fn []
+    (t/eq "a chain with ->>" (code/unfold-steps "#(->> % (mt/transpose 2) mt/retrograde)") ["mt transpose 2" "mt retrograde"])
+    (t/eq "nested calls, from the inside out" (code/unfold-steps "#(mt/retrograde (mt/transpose 2 %))") ["mt transpose 2" "mt retrograde"])
+    (t/eq "one step" (code/unfold-steps "#(mt/augment 2 %)") ["mt augment 2"])
+    (t/eq "an interval by name" (code/unfold-steps "#(mt/transpose \"M3\" %)") ["mt transpose \"M3\""])
+    (t/eq "(fn [t] …) too" (code/unfold-steps "(fn [t] (->> t (mt/canon 2 7)))") ["mt canon 2 7"])
+    (t/is "not with two arguments" (nil? (code/unfold-steps "#(mt/transpose %2 %1)")))
+    (t/is "not with a function of one's own in it" (nil? (code/unfold-steps "#(->> % (mt/transpose 2) reverse)")))
+    (t/is "not with an argument that is computed" (nil? (code/unfold-steps "#(mt/transpose (inc 1) %)")))
+    (t/is "not something else" (nil? (code/unfold-steps ":freq")))))
