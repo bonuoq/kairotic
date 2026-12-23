@@ -229,7 +229,8 @@ export async function patterns(page, check) {
     await clear();
     const n0 = Number(await cljs(page, `(:beat (get-in @eng/rt [:states ${pl}]))`));
     await cljs(page, src);
-    const now = await cljs(page, going);
+    // (undone, the box takes its text a moment later, when the trees are sent)
+    const now = await until(page, going, (x) => x.includes(` ${bpm} `), 2000);
     const evs = await until(page, events, (x) => x.split("[").length > 4, 4000);
     const bs = [...evs.matchAll(/\[\d+ ([\d.]+)\]/g)].map((m) => Number(m[1]));
     check(label, now === `[:clock ${bpm} true]` && (await cljs(page, going)) === now && bs.length >= 3 && Math.abs(bs[0] - n0) < 0.6
