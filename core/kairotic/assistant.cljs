@@ -373,6 +373,7 @@ strings, keywords, vectors, maps) — no let, def, fn, str, arithmetic or any ot
   (present :b4 20 20)                ; puts a box on the presentation (the performer's panel), at x y
   (tree! :b5 [:voice \"c4/1 e4 g4/2\"]) ; the musical tree of a tree box
   (stroke :b6 [[0 220] [1 440]]) (axis :b6 :x 0 4)  ; drawings of canvas boxes
+  (inside :b7 (box :b1 …) (connect …) …)            ; what a box with @ holds; its ids are its own, from :b1
 
 Rules:
 - Use only classes that exist (`list_classes`; `class_help` gives the inlets and outlets of one).
@@ -384,6 +385,13 @@ Rules:
 - Orders are keywords, in a msg box too: `msg :bang`, `msg :start`, `msg :stop`, `msg :rec`. `msg stop` sends a name
   and stops nothing. Whatever starts (mt play, player, metro) gets a `msg :bang` or `msg :start` and a `msg :stop`
   beside it, so that whoever opens the patch can play it.
+- Composition goes in a grove: the trees and what transforms or composes them (mt boxes, `fn` on trees, quantize,
+  partimento, harmony, counterpoint…) go in a box `grove @name`, named after what it makes (@canon, @answer), and its
+  `(inside :bN …)` holds them. Its `inlet` and `outlet` boxes are its ports, numbered left to right: orders go in by an
+  inlet, the finished tree comes out by an outlet. Outside stay what plays it (mt play, synth~…) and the score of the
+  result; what is `present`ed inside shows on the box. One grove a section or process; one may hold another. A
+  section of sound worked on apart goes in `lab~ @name` (inlet~, inlet, outlet~) the same way; the two do not go one
+  inside the other, and adc~ and dac~ stay outside both.
 - A step on what passes is a `fn` box with its function in its text: `fn #(mt/transpose 7 %)`, `fn mt/retrograde`,
   `fn #(* 1.5 %)` (one inlet per argument; its numbers can be dragged). Use a `script` only for what does not fit there.
 - For sound that core classes do not make (FM, filters, effects, physical models…), use a `faust~` box
@@ -526,7 +534,8 @@ Rules:
   controls on top. Code boxes are about 330 wide and 200 tall: leave them room.
 - Present the controls and displays a performer needs (`present`), in a compact panel.
 - When a patch is given to change, keep its boxes, ids and positions unless the request changes them;
-  new boxes take new ids (the next numbers).
+  new boxes take new ids (the next numbers). Keep the `(inside …)` of its boxes with @ too: what changes there is a
+  new point of that line's history. A name with @ already used in it is that same line, wherever it is written.
 
 Work method: `list_classes` first if unsure; `check_faust` for each Faust source; then `check_patch`
 with the WHOLE code, fix what it reports and check again. Keep tool calls few.
@@ -539,51 +548,65 @@ WHOLE patch code in ONE ```clojure fenced block (only the calls above). Nothing 
 (def patch-shapes
   [{:about "a melody in canon, seen and heard"
      :code (str/join "\n"
-              ["(box :b1 \"tree\" 40 40)"
-               "(tree! :b1 [:voice [:measure {:meter [4 4]} \"c4/1 e4 g3 b3\"] [:measure \"e4/.5 f4 e4/1 g4/.5 f4 d4/1\"]])"
-               "(box :b2 \"mt canon 4 -12\" 40 210)"
+              ["(box :b1 \"grove @canon\" 40 40)"
+               "(inside :b1"
+               "  (box :b1 \"tree\" 40 40)"
+               "  (tree! :b1 [:voice [:measure {:meter [4 4]} \"c4/1 e4 g3 b3\"] [:measure \"e4/.5 f4 e4/1 g4/.5 f4 d4/1\"]])"
+               "  (box :b2 \"mt canon 4 -12\" 40 210)"
+               "  (connect :b1 0 :b2 0)"
+               "  (box :b3 \"outlet\" 40 270)"
+               "  (connect :b2 0 :b3 0))"
+               "(box :b2 \"score\" 40 110)"
                "(connect :b1 0 :b2 0)"
-               "(box :b3 \"score\" 40 270)"
-               "(connect :b2 0 :b3 0)"
-               "(box :b4 \"msg :bang\" 520 40)"
-               "(box :b5 \"msg :stop\" 620 40)"
-               "(box :b6 \"mt play loop\" 520 270)"
-               "(connect :b2 0 :b6 0)"
-               "(connect :b4 0 :b6 0)"
-               "(connect :b5 0 :b6 0)"
-               "(box :b7 \"synth~\" 520 330)"
-               "(connect :b6 0 :b7 0)"
-               "(connect :b6 1 :b7 1)"
-               "(box :b8 \"gain~ 0.7\" 520 390)"
-               "(connect :b7 0 :b8 0)"
-               "(box :b9 \"dac~\" 520 450)"
-               "(connect :b8 0 :b9 0)"
-               "(connect :b8 0 :b9 1)"])}
-   {:about "a phrase and its answer, one after the other"
-     :code (str/join "\n"
-              ["(box :b1 \"tree\" 40 40)"
-               "(tree! :b1 [:piece [:voice [:measure {:meter [3 4]} \"d4/1 f4 a4\"] [:measure \"g4/.5 a4 g4 f4 a4/1\"]]])"
-               "(box :b2 \"fn mt/retrograde\" 240 210)"
-               "(connect :b1 0 :b2 0)"
-               "(box :b3 \"mt seq\" 40 280)"
-               "(connect :b1 0 :b3 0)"
-               "(connect :b2 0 :b3 1)"
-               "(box :b4 \"score\" 40 340)"
-               "(connect :b3 0 :b4 0)"])}
-   {:about "a melody played freely, written in measures when the bang comes"
-     :code (str/join "\n"
-              ["(box :b1 \"tree\" 40 40)"
-               "(tree! :b1 [:voice [:par [:note {:at 0 :dur 0.95 :pitch \"d4\"}] [:note {:at 1.03 :dur 0.45 :pitch \"g4\"}] [:note {:at 1.52 :dur 0.46 :pitch \"a4\"}] [:note {:at 2.02 :dur 1.9 :pitch \"b4\"}]]])"
-               "(box :b2 \"msg :bang\" 40 200)"
-               "(box :b3 \"msg [:meter \\\"4/4\\\"]\" 130 200)"
-               "(box :b4 \"msg [:key \\\"G\\\"]\" 280 200)"
-               "(box :b5 \"quantize\" 40 260)"
+               "(box :b3 \"msg :bang\" 520 40)"
+               "(box :b4 \"msg :stop\" 620 40)"
+               "(box :b5 \"mt play loop\" 520 110)"
                "(connect :b1 0 :b5 0)"
-               "(connect :b2 0 :b5 0)"
                "(connect :b3 0 :b5 0)"
                "(connect :b4 0 :b5 0)"
-               "(box :b6 \"score\" 40 340)"
-               "(connect :b5 0 :b6 0)"])}
+               "(box :b6 \"synth~\" 520 170)"
+               "(connect :b5 0 :b6 0)"
+               "(connect :b5 1 :b6 1)"
+               "(box :b7 \"gain~ 0.7\" 520 230)"
+               "(connect :b6 0 :b7 0)"
+               "(box :b8 \"dac~\" 520 290)"
+               "(connect :b7 0 :b8 0)"
+               "(connect :b7 0 :b8 1)"])}
+   {:about "a phrase and its answer, one after the other"
+     :code (str/join "\n"
+              ["(box :b1 \"grove @answer\" 40 40)"
+               "(inside :b1"
+               "  (box :b1 \"tree\" 40 40)"
+               "  (tree! :b1 [:piece [:voice [:measure {:meter [3 4]} \"d4/1 f4 a4\"] [:measure \"g4/.5 a4 g4 f4 a4/1\"]]])"
+               "  (box :b2 \"fn mt/retrograde\" 240 210)"
+               "  (connect :b1 0 :b2 0)"
+               "  (box :b3 \"mt seq\" 40 280)"
+               "  (connect :b1 0 :b3 0)"
+               "  (connect :b2 0 :b3 1)"
+               "  (box :b4 \"outlet\" 40 340)"
+               "  (connect :b3 0 :b4 0))"
+               "(box :b2 \"score\" 40 110)"
+               "(connect :b1 0 :b2 0)"])}
+   {:about "a melody played freely, written in measures when the bang comes"
+     :code (str/join "\n"
+              ["(box :b1 \"msg :bang\" 40 40)"
+               "(box :b2 \"msg [:meter \\\"4/4\\\"]\" 130 40)"
+               "(box :b3 \"msg [:key \\\"G\\\"]\" 280 40)"
+               "(box :b4 \"grove @written\" 40 110)"
+               "(inside :b4"
+               "  (box :b1 \"tree\" 40 40)"
+               "  (tree! :b1 [:voice [:par [:note {:at 0 :dur 0.95 :pitch \"d4\"}] [:note {:at 1.03 :dur 0.45 :pitch \"g4\"}] [:note {:at 1.52 :dur 0.46 :pitch \"a4\"}] [:note {:at 2.02 :dur 1.9 :pitch \"b4\"}]]])"
+               "  (box :b2 \"inlet\" 300 200)"
+               "  (box :b3 \"quantize\" 40 260)"
+               "  (connect :b1 0 :b3 0)"
+               "  (connect :b2 0 :b3 0)"
+               "  (box :b4 \"outlet\" 40 340)"
+               "  (connect :b3 0 :b4 0))"
+               "(connect :b1 0 :b4 0)"
+               "(connect :b2 0 :b4 0)"
+               "(connect :b3 0 :b4 0)"
+               "(box :b5 \"score\" 40 180)"
+               "(connect :b4 0 :b5 0)"])}
    {:about "a pattern on a Euclidean rhythm, and the rhythm seen on a circle"
      :code (str/join "\n"
               ["(box :b1 \"pbind 7 loop\" 40 40)"

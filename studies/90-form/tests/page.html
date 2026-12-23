@@ -98,6 +98,15 @@ try {
      text("shows").includes("short sounds"));
   steps(12.7, 20);
   is("in :two the quiet that goes on counts for nothing until somebody plays", $$("#states .launch.on").map((b) => b.dataset.path).join() === "two");
+  // More, less, same: each sign changes the drone against what it had
+  fs.value = "3"; fs.dispatchEvent(new w.Event("change"));
+  P.manual(); P.restart(); P.at(6); P.at(13); P.attack();
+  const dr = () => [...$("#lines tr[data-line='@drone']").children].map((c) => c.textContent);
+  const rows = log().filter((r) => r[1] === "change");
+  is(`more-less-same: + then =, the drone at version 14 with its filter at 0.45 (${dr().join(" | ")})`, dr()[1] === "14" && dr()[3].includes("inlet 1 ← 0.45") &&
+     text("shows").startsWith("all= "));
+  is(`its changes in the log, with their sign (${rows.slice(0, 2).map((r) => r.join(" ")).join(" / ")})`, rows.length === 4 &&
+     rows.some((r) => r[2] === "@drone inlet 1" && r[3] === "0.3" && r[4] === "0.45" && r[5] === "+ 0.15 in :more"));
 } catch (e) { errors.push(String(e && e.stack || e)); }
 for (const e of errors) results.push([`no error: ${e}`, false]);
 const bad = results.filter((r) => !r[1]);

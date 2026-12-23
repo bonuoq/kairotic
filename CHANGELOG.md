@@ -7,6 +7,16 @@
   transforms or shows them), a `lab~ @` when they are sound, a `patch @` for the rest or a mix (lines nest within one
   domain). The wires that crossed its edge become its inlets and outlets (inlet~/outlet~ for sound), in the same
   order; adc~ and dac~ stay in main. One event in the line on screen. A section in a line costs one box in the patch.
+- **Study 89: `approach-pair`, the bass's two notes before the cadence's last counted together**, under the soprano's
+  three notes there; off by default, in place of `approach` when on. `approach` weighs the note before the penultimate
+  once the penultimate is chosen, and nothing weighs the penultimate itself. Held out (437 phrases): the engine's
+  cadence habitual in 74.6 % (63.8 %), never in Bach 24.7 % (35.0 %), Bach's own in the top 3 34.8 % (36.2 %). In
+  phrase 3 of *An Wasserflüssen Babylon* it puts I – V – I first. The bass of a cadence drawn on the page turns after a
+  leap of a 4th or 5th instead of leaping twice the same way (re down a 5th to sol, then up a 4th to do).
+- **Study 90: relative actions, more-less-same** (#284). An action's value may say how a line changes against what
+  it had: `[:+ x]`, `[:- x]`, `[:* x]` or `[:=]` (`[:send "@drone" 1 [:+ 0.15]]`, `[:pin "@drone" [:- 3]]`); each change
+  is a row of the log, with its sign and the state that made it. A second micro-work of our own, *more-less-same*: a
+  sign for the player and the same change on the drone, state after state.
 - **Study 90: a form waits for a silence** (#284). Once somebody has played in a state, each whole second of quiet
   on the microphone (or after a tap of the attack button) is an event, `onset/silence` with its `:seconds`, so a
   transition can wait for four seconds of quiet. A first micro-work of our own, *until-silence*: three states and no
@@ -313,6 +323,13 @@
   what comes out, a note selected in one is marked in the others (a click in what comes out selects the note of the
   source it was made of), and ✓ bakes what comes out into a tree of its own. When the voices keep their measures
   but not their time (a source augmented under `mt par`), what comes out says so with ⚠, bar by bar, and is not mended.
+- **Claude composes inside `grove @`** (#117, #382). A patch as code can now say what a box with @ holds,
+  `(box :b1 "grove @canon" 40 40)` `(inside :b1 …)`: checked at every level, and put in the box's line when it comes in
+  (a patch made by Claude or by an agent, or a link written so). What Claude reads asks it to put the trees and what
+  transforms or composes them in a `grove @name`, with what plays and shows the result outside, and three of its short patches
+  show how. Asked to change a patch, Claude now reads what its boxes with @ hold, and changes it as a new point of
+  their lines.
+- **A renamed line keeps its boxes' class** (fix). Renaming the line of a `grove @` or a `lab~ @` wrote its boxes as `patch @`.
 - **Changed: writing in a tree's continuum keeps the measures whole (#650).** After a note is written (or made longer
   or shorter), every voice in measures is barred again alike: the last measure filled with a rest, the other voices as
   long, the measures past the last note taken away; notes tied over a bar line are rewritten as one and cut again

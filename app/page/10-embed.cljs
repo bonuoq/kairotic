@@ -62,10 +62,12 @@
 
 (.addEventListener ($ "trust-run") "click" (fn [_] (trust-scripts true)))
 
+(declare made-patch lines-made!)
+
 (defn open-link-work!
   "Opens a local work whose history starts with the patch of a link."
   [nm code]
-  (let [p (build code)]
+  (let [{:keys [p refs]} (made-patch code)]
     (eng/stop!)
     (reset! lesson nil)
     (reset! cbox/trust false)
@@ -74,7 +76,7 @@
     (reset-work-state! :local)
     (swap! mgr assoc :open false :confirm nil :invite nil)
     (swap! hist assoc :mode :local :loaded true)
-    (let [id (new-node! nil 0 [[:load p]] nil)]
+    (let [id (new-node! nil 0 [[:load (lines-made! p refs)]] nil)]
       (swap! world assoc :pos [id 1]))
     (ensure-classes!)
     (trust-official!)
