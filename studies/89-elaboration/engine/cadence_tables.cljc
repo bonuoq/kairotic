@@ -1567,6 +1567,441 @@
                "minor|plagal|la|fa,me" {"fa" 1
                                         "me" 1}
                "minor|plagal|la|la,sol" {"sol" 1.833}}
+   "approach-pair" {"major|authentic-6|do,re,mi" {"fa,re" 1
+                                                  "la,ti" 4
+                                                  "mi,re" 3}
+                    "major|authentic-6|do,sol,mi" {"la,ti" 1}
+                    "major|authentic-6|do,sol,sol" {"la,ti" 1}
+                    "major|authentic-6|do,ti,do" {"re,re" 1}
+                    "major|authentic-6|fa,fa,mi" {"do,ti" 2
+                                                  "la,ti" 14
+                                                  "re,re" 4
+                                                  "re,ti" 2}
+                    "major|authentic-6|fa,fa,sol" {"re,re" 2}
+                    "major|authentic-6|fa,la,sol" {"re,ti" 1}
+                    "major|authentic-6|fa,sol,mi" {"do,ti" 1
+                                                   "re,ti" 1}
+                    "major|authentic-6|la,la,sol" {"te,ti" 1}
+                    "major|authentic-6|la,ti,do" {"fa,re" 16}
+                    "major|authentic-6|la,ti,sol" {"re,ti" 0.6}
+                    "major|authentic-6|mi,fa,mi" {"mi,re" 1}
+                    "major|authentic-6|mi,fa,sol" {"la,re" 1
+                                                   "mi,re" 2}
+                    "major|authentic-6|re,re,mi" {"re,ti" 1
+                                                  "ti,ti" 1}
+                    "major|authentic-6|re,re,sol" {"ti,ti" 4}
+                    "major|authentic-6|sol,fa,mi" {"ti,ti" 6}
+                    "major|authentic-6|sol,fa,sol" {"fa,re" 0.5}
+                    "major|authentic-6|sol,la,sol" {"te,ti" 1}
+                    "major|authentic-6|sol,sol,mi" {"mi,ti" 1
+                                                    "sol,ti" 1
+                                                    "ti,ti" 7}
+                    "major|authentic-6|sol,sol,sol" {"ti,ti" 3}
+                    "major|authentic-6|ti,ti,sol" {"sol,ti" 2}
+                    "major|authentic|do,re,do" {"do,sol" 1
+                                                "la,sol" 3
+                                                "mi,sol" 9}
+                    "major|authentic|do,re,mi" {"do,sol" 1
+                                                "la,sol" 4
+                                                "mi,sol" 1}
+                    "major|authentic|do,ti,do" {"do,sol" 5
+                                                "fa,sol" 15
+                                                "fi,sol" 12
+                                                "mi,sol" 12
+                                                "re,sol" 2
+                                                "sol,sol" 29}
+                    "major|authentic|fa,fa,mi" {"fa,sol" 1
+                                                "re,sol" 20
+                                                "ti,sol" 1}
+                    "major|authentic|fa,re,do" {"fa,sol" 4
+                                                "la,sol" 12
+                                                "re,sol" 4
+                                                "ti,sol" 0.5}
+                    "major|authentic|fa,re,mi" {"re,sol" 1}
+                    "major|authentic|la,sol,mi" {"fa,sol" 3}
+                    "major|authentic|la,ti,do" {"fa,sol" 8
+                                                "fi,sol" 3
+                                                "re,sol" 6}
+                    "major|authentic|la,ti,sol" {"fi,sol" 3
+                                                 "la,sol" 1
+                                                 "re,sol" 3
+                                                 "sol,sol" 1}
+                    "major|authentic|mi,re,do" {"do,sol" 31
+                                                "fa,sol" 10
+                                                "mi,sol" 16
+                                                "sol,sol" 33}
+                    "major|authentic|mi,re,mi" {"do,sol" 4
+                                                "mi,sol" 5
+                                                "sol,sol" 1}
+                    "major|authentic|re,do,do" {"le,sol" 0.333}
+                    "major|authentic|re,re,do" {"fa,sol" 163.3
+                                                "fi,sol" 12
+                                                "re,sol" 3
+                                                "sol,sol" 92}
+                    "major|authentic|re,re,mi" {"fa,sol" 23
+                                                "fi,sol" 2
+                                                "sol,sol" 1
+                                                "ti,sol" 1}
+                    "major|authentic|re,sol,mi" {"fa,sol" 1
+                                                 "sol,sol" 2}
+                    "major|authentic|re,ti,do" {"fa,sol" 2}
+                    "major|authentic|re,ti,sol" {"la,sol" 1
+                                                 "ti,sol" 1}
+                    "major|authentic|sol,fa,mi" {"sol,sol" 5
+                                                 "ti,sol" 3}
+                    "major|authentic|sol,re,mi" {"ti,sol" 1}
+                    "major|authentic|sol,sol,mi" {"mi,sol" 2
+                                                  "sol,sol" 5
+                                                  "ti,sol" 4}
+                    "major|authentic|sol,sol,sol" {"ti,sol" 3}
+                    "major|authentic|sol,ti,do" {"sol,sol" 1}
+                    "major|authentic|ti,ti,do" {"mi,sol" 1
+                                                "sol,sol" 6}
+                    "major|authentic|ti,ti,sol" {"sol,sol" 8
+                                                 "ti,sol" 1}
+                    "major|deceptive|do,ti,do" {"fa,sol" 2}
+                    "major|deceptive|fa,re,do" {"fa,sol" 1}
+                    "major|deceptive|la,sol,mi" {"fa,sol" 1}
+                    "major|deceptive|la,ti,do" {"fa,sol" 1}
+                    "major|deceptive|mi,re,do" {"do,sol" 2
+                                                "mi,sol" 3}
+                    "major|deceptive|re,re,do" {"fa,sol" 1
+                                                "sol,sol" 1}
+                    "major|deceptive|sol,sol,mi" {"sol,sol" 2}
+                    "major|half|do,do,re" {"la,la" 1
+                                           "mi,do" 1
+                                           "mi,la" 2
+                                           "mi,mi" 1}
+                    "major|half|do,do,ti" {"la,fi" 1
+                                           "la,re" 3
+                                           "sol,fi" 0.5}
+                    "major|half|do,la,sol" {"do,re" 4
+                                            "la,do" 1
+                                            "mi,re" 3}
+                    "major|half|do,la,ti" {"mi,fi" 1
+                                           "mi,re" 1}
+                    "major|half|do,mi,re" {"fa,do" 2
+                                           "fa,mi" 2
+                                           "la,do" 2
+                                           "mi,do" 2}
+                    "major|half|do,re,ti" {"mi,fi" 1}
+                    "major|half|do,ti,ti" {"la,re" 1}
+                    "major|half|fa,fa,re" {"re,fa" 1}
+                    "major|half|fa,mi,re" {"do,do" 2
+                                           "fa,do" 1
+                                           "la,do" 13
+                                           "la,sol" 1
+                                           "mi,mi" 1
+                                           "re,do" 2
+                                           "re,mi" 17.167
+                                           "ti,do" 3}
+                    "major|half|fa,re,re" {"fa,fi" 1}
+                    "major|half|fi,fi,sol" {"re,re" 1}
+                    "major|half|fi,sol,re" {"la,sol" 1.667}
+                    "major|half|fi,sol,sol" {"la,sol" 3}
+                    "major|half|la,la,re" {"fa,fi" 3}
+                    "major|half|la,la,sol" {"do,re" 3.943
+                                            "la,re" 1
+                                            "re,re" 2}
+                    "major|half|la,la,ti" {"re,fi" 1}
+                    "major|half|la,sol,sol" {"re,sol" 0.429}
+                    "major|half|la,ti,sol" {"do,re" 2
+                                            "sol,sol" 1}
+                    "major|half|mi,do,re" {"do,mi" 2}
+                    "major|half|mi,fa,re" {"do,fa" 4}
+                    "major|half|mi,fi,sol" {"do,la" 2
+                                            "do,re" 1
+                                            "te,la" 1
+                                            "ti,la" 2}
+                    "major|half|mi,mi,re" {"do,do" 8
+                                           "do,mi" 7
+                                           "mi,do" 1
+                                           "mi,fa" 1
+                                           "mi,sol" 1}
+                    "major|half|mi,mi,ti" {"mi,do" 2}
+                    "major|half|mi,sol,re" {"la,mi" 3
+                                            "te,mi" 1}
+                    "major|half|re,do,re" {"fa,mi" 1
+                                           "sol,la" 2}
+                    "major|half|re,do,ti" {"do,do" 2
+                                           "fa,la" 1
+                                           "fi,mi" 1
+                                           "ti,la" 1
+                                           "ti,re" 1
+                                           "ti,sol" 1}
+                    "major|half|re,mi,re" {"re,do" 1}
+                    "major|half|re,mi,ti" {"ti,do" 1}
+                    "major|half|re,re,re" {"re,re" 2
+                                           "sol,re" 1}
+                    "major|half|re,re,ti" {"fi,re" 0.333
+                                           "ti,re" 2}
+                    "major|half|re,ti,sol" {"fa,sol" 4
+                                            "fi,sol" 9}
+                    "major|half|re,ti,ti" {"fi,re" 1}
+                    "major|half|sol,fa,re" {"mi,fa" 4
+                                            "ti,do" 1}
+                    "major|half|sol,fi,sol" {"la,la" 1
+                                             "la,re" 1
+                                             "ra,re" 1
+                                             "re,re" 4}
+                    "major|half|sol,la,sol" {"mi,do" 2
+                                             "sol,re" 1
+                                             "ti,re" 2}
+                    "major|half|sol,la,ti" {"mi,do" 3
+                                            "ti,do" 1
+                                            "ti,la" 2
+                                            "ti,ti" 1}
+                    "major|half|sol,mi,re" {"mi,do" 1
+                                            "mi,mi" 1
+                                            "sol,do" 1
+                                            "ti,do" 6}
+                    "major|half|sol,sol,re" {"mi,mi" 1}
+                    "major|half|sol,sol,sol" {"re,sol" 1
+                                              "sol,sol" 1
+                                              "ti,do" 3}
+                    "major|half|te,la,sol" {"sol,do" 1
+                                            "sol,re" 2}
+                    "major|half|ti,do,re" {"fa,re" 1
+                                           "re,do" 1
+                                           "sol,do" 1
+                                           "sol,mi" 2}
+                    "major|half|ti,la,sol" {"do,re" 1.667
+                                            "mi,do" 2
+                                            "sol,do" 3
+                                            "sol,re" 8
+                                            "ti,re" 1}
+                    "major|half|ti,la,ti" {"mi,la" 1}
+                    "major|half|ti,ti,re" {"sol,sol" 2}
+                    "major|half|ti,ti,sol" {"sol,sol" 6}
+                    "major|plagal|do,do,do" {"fa,fa" 3
+                                             "mi,fa" 5}
+                    "major|plagal|do,do,sol" {"la,la" 1}
+                    "major|plagal|do,la,sol" {"la,la" 2
+                                              "mi,fa" 1}
+                    "major|plagal|do,re,do" {"la,fa" 5
+                                             "mi,fa" 2}
+                    "major|plagal|do,re,mi" {"la,fa" 2
+                                             "mi,fa" 1}
+                    "major|plagal|fa,re,do" {"la,fa" 2
+                                             "re,fa" 1
+                                             "ti,fa" 1}
+                    "major|plagal|fa,re,mi" {"re,fa" 1}
+                    "major|plagal|la,do,do" {"fa,la" 1
+                                             "la,fa" 1}
+                    "major|plagal|la,la,sol" {"fa,fa" 3
+                                              "fa,la" 5
+                                              "la,fa" 1}
+                    "major|plagal|mi,re,do" {"do,fa" 1}
+                    "major|plagal|re,do,sol" {"sol,la" 1}
+                    "major|plagal|re,fa,mi" {"sol,la" 1
+                                             "ti,la" 1}
+                    "major|plagal|re,re,do" {"fa,fa" 2}
+                    "major|plagal|re,re,mi" {"fa,fa" 1}
+                    "major|plagal|sol,fa,mi" {"sol,la" 1
+                                              "ti,la" 2}
+                    "major|plagal|sol,la,mi" {"mi,fa" 1}
+                    "major|plagal|te,la,sol" {"sol,la" 1}
+                    "major|plagal|ti,do,do" {"re,la" 1}
+                    "major|plagal|ti,la,sol" {"do,fa" 1}
+                    "minor|authentic-6|do,re,me" {"do,ti" 1
+                                                  "fa,ti" 3
+                                                  "la,ti" 2
+                                                  "le,ti" 3}
+                    "minor|authentic-6|do,ti,do" {"re,re" 1}
+                    "minor|authentic-6|fa,fa,me" {"la,ti" 3
+                                                  "te,ti" 1}
+                    "minor|authentic-6|fa,fa,mi" {"do,ti" 0.5}
+                    "minor|authentic-6|fa,re,me" {"fa,ti" 2
+                                                  "te,ti" 2}
+                    "minor|authentic-6|fa,sol,do" {"fa,ti" 1
+                                                   "la,ti" 1}
+                    "minor|authentic-6|fa,sol,me" {"fa,ti" 1
+                                                   "la,ti" 2
+                                                   "me,ti" 1
+                                                   "te,ti" 2}
+                    "minor|authentic-6|la,ti,do" {"fa,re" 1}
+                    "minor|authentic-6|le,fa,me" {"fa,re" 1
+                                                  "fa,ti" 1}
+                    "minor|authentic-6|le,le,sol" {"do,ti" 1
+                                                   "fa,ti" 4
+                                                   "le,ti" 1}
+                    "minor|authentic-6|me,re,me" {"la,ti" 1
+                                                  "te,ti" 1}
+                    "minor|authentic-6|re,re,me" {"re,ti" 1}
+                    "minor|authentic-6|re,re,sol" {"te,ti" 1
+                                                   "ti,ti" 3}
+                    "minor|authentic-6|sol,fa,me" {"te,ti" 1}
+                    "minor|authentic-6|sol,fa,sol" {"fa,re" 0.5}
+                    "minor|authentic-6|sol,sol,me" {"do,ti" 1
+                                                    "me,re" 1
+                                                    "me,ti" 3
+                                                    "te,ti" 2
+                                                    "ti,re" 1
+                                                    "ti,ti" 1}
+                    "minor|authentic-6|sol,sol,sol" {"me,ti" 1}
+                    "minor|authentic-6|te,le,sol" {"te,ti" 3}
+                    "minor|authentic-6|te,re,me" {"me,re" 1}
+                    "minor|authentic-6|te,ti,do" {"me,re" 1}
+                    "minor|authentic|do,do,do" {"le,sol" 2}
+                    "minor|authentic|do,re,do" {"do,sol" 1
+                                                "le,sol" 1
+                                                "sol,sol" 1}
+                    "minor|authentic|do,ti,do" {"do,sol" 3
+                                                "fa,sol" 11
+                                                "fi,sol" 3
+                                                "le,sol" 7
+                                                "me,sol" 5
+                                                "re,sol" 1
+                                                "sol,sol" 17}
+                    "minor|authentic|fa,fa,me" {"re,sol" 1}
+                    "minor|authentic|fa,re,do" {"fa,sol" 6
+                                                "le,sol" 3
+                                                "ti,sol" 0.5}
+                    "minor|authentic|fa,re,me" {"le,sol" 1}
+                    "minor|authentic|fa,sol,me" {"re,sol" 1
+                                                 "te,sol" 1}
+                    "minor|authentic|me,re,do" {"do,sol" 25
+                                                "fa,sol" 7
+                                                "fi,sol" 4
+                                                "la,sol" 1
+                                                "le,sol" 1
+                                                "me,sol" 3
+                                                "sol,sol" 31}
+                    "minor|authentic|mi,re,do" {"fa,sol" 0.333}
+                    "minor|authentic|re,do,do" {"le,sol" 0.667}
+                    "minor|authentic|re,re,do" {"fa,sol" 89.329
+                                                "fi,sol" 8
+                                                "re,sol" 1
+                                                "sol,sol" 43
+                                                "ti,sol" 1}
+                    "minor|authentic|re,re,me" {"fa,sol" 4}
+                    "minor|authentic|re,ti,do" {"fa,sol" 1
+                                                "fi,sol" 1}
+                    "minor|authentic|sol,re,do" {"me,sol" 1}
+                    "minor|authentic|sol,sol,me" {"me,sol" 5
+                                                  "sol,sol" 6
+                                                  "ti,sol" 1}
+                    "minor|authentic|sol,sol,mi" {"sol,sol" 1
+                                                  "ti,sol" 0.333}
+                    "minor|authentic|sol,ti,do" {"me,sol" 1}
+                    "minor|authentic|ti,ti,do" {"re,sol" 1
+                                                "sol,sol" 5}
+                    "minor|deceptive|do,ti,do" {"sol,sol" 1}
+                    "minor|deceptive|fa,re,do" {"fa,sol" 1}
+                    "minor|deceptive|fa,sol,me" {"te,sol" 0.4}
+                    "minor|deceptive|me,re,do" {"do,sol" 3
+                                                "sol,sol" 1}
+                    "minor|deceptive|me,sol,do" {"do,sol" 1}
+                    "minor|deceptive|re,re,do" {"fa,sol" 3
+                                                "sol,sol" 5}
+                    "minor|deceptive|sol,re,do" {"me,sol" 1}
+                    "minor|deceptive|sol,sol,me" {"me,sol" 3}
+                    "minor|half|do,do,re" {"me,do" 3
+                                           "me,me" 1}
+                    "minor|half|do,do,ti" {"do,me" 1
+                                           "le,fa" 1
+                                           "le,fi" 2
+                                           "le,sol" 1
+                                           "me,me" 1
+                                           "mi,fi" 2}
+                    "minor|half|do,re,ti" {"me,fa" 1
+                                           "mi,fi" 1}
+                    "minor|half|fa,fa,sol" {"te,te" 1}
+                    "minor|half|fa,me,re" {"do,do" 8
+                                           "fa,do" 3
+                                           "la,do" 8
+                                           "le,sol" 6
+                                           "re,do" 6
+                                           "sol,do" 1
+                                           "te,do" 6
+                                           "ti,do" 10}
+                    "minor|half|fa,sol,re" {"re,me" 1}
+                    "minor|half|fa,sol,sol" {"le,sol" 0.4}
+                    "minor|half|fi,fi,sol" {"re,re" 4.5}
+                    "minor|half|fi,sol,re" {"la,sol" 0.333}
+                    "minor|half|fi,sol,sol" {"re,sol" 0.5}
+                    "minor|half|la,la,sol" {"la,re" 2
+                                            "re,re" 9.5}
+                    "minor|half|la,sol,sol" {"re,sol" 0.5}
+                    "minor|half|le,le,sol" {"fa,fa" 1}
+                    "minor|half|me,fa,re" {"do,fa" 7}
+                    "minor|half|me,me,re" {"do,do" 12
+                                           "do,me" 31
+                                           "me,do" 2}
+                    "minor|half|re,do,re" {"do,do" 2
+                                           "te,do" 1
+                                           "ti,do" 4}
+                    "minor|half|re,do,ti" {"fa,fi" 2
+                                           "te,do" 1}
+                    "minor|half|re,me,re" {"te,do" 1
+                                           "ti,do" 1}
+                    "minor|half|re,me,ti" {"fa,sol" 1}
+                    "minor|half|re,re,re" {"fa,fi" 1
+                                           "re,re" 2}
+                    "minor|half|re,re,sol" {"fa,fi" 1}
+                    "minor|half|re,re,ti" {"fi,re" 0.333}
+                    "minor|half|sol,do,ti" {"me,do" 1}
+                    "minor|half|sol,fa,re" {"ti,do" 1}
+                    "minor|half|sol,fi,sol" {"do,re" 3
+                                             "ra,re" 1
+                                             "re,re" 1
+                                             "sol,re" 3}
+                    "minor|half|sol,la,sol" {"me,do" 1
+                                             "me,re" 1}
+                    "minor|half|sol,me,re" {"do,me" 2
+                                            "ti,do" 13}
+                    "minor|half|sol,sol,sol" {"do,do" 1
+                                              "sol,sol" 1
+                                              "ti,do" 1}
+                    "minor|half|te,la,sol" {"do,re" 1
+                                            "re,re" 5
+                                            "sol,re" 4
+                                            "te,re" 1}
+                    "minor|half|te,le,sol" {"me,fa" 2
+                                            "mi,fa" 1
+                                            "re,fa" 1}
+                    "minor|half|ti,do,re" {"re,do" 3
+                                           "re,me" 2}
+                    "minor|phrygian|do,do,re" {"do,le" 1
+                                               "le,le" 5
+                                               "me,le" 2}
+                    "minor|phrygian|do,do,ti" {"do,le" 1
+                                               "le,le" 3
+                                               "me,le" 4}
+                    "minor|phrygian|do,fa,sol" {"le,le" 1}
+                    "minor|phrygian|fa,fa,sol" {"fa,le" 1
+                                                "le,le" 4}
+                    "minor|phrygian|me,do,ti" {"te,le" 2}
+                    "minor|phrygian|me,fa,re" {"do,le" 1}
+                    "minor|phrygian|me,fa,sol" {"do,le" 17.6
+                                                "le,le" 2
+                                                "te,le" 1}
+                    "minor|phrygian|re,do,re" {"fa,le" 2
+                                               "sol,le" 4}
+                    "minor|phrygian|re,do,ti" {"sol,le" 1}
+                    "minor|phrygian|re,fa,sol" {"fa,le" 1}
+                    "minor|phrygian|sol,fa,sol" {"do,le" 7
+                                                 "le,le" 2
+                                                 "sol,le" 1
+                                                 "te,le" 1}
+                    "minor|plagal|do,do,do" {"me,fa" 1
+                                             "sol,fa" 1}
+                    "minor|plagal|do,le,sol" {"mi,fa" 3}
+                    "minor|plagal|do,re,do" {"le,fa" 1}
+                    "minor|plagal|fa,fa,me" {"fa,la" 1}
+                    "minor|plagal|fa,le,sol" {"re,fa" 2}
+                    "minor|plagal|le,le,sol" {"fa,fa" 2
+                                              "le,fa" 1}
+                    "minor|plagal|me,do,me" {"sol,la" 1}
+                    "minor|plagal|me,fa,sol" {"do,fa" 1}
+                    "minor|plagal|me,re,do" {"do,fa" 8
+                                             "sol,fa" 1}
+                    "minor|plagal|me,re,me" {"do,fa" 1}
+                    "minor|plagal|re,re,do" {"fa,fa" 1}
+                    "minor|plagal|sol,fa,me" {"me,la" 1}
+                    "minor|plagal|te,la,sol" {"sol,la" 1.833}
+                    "minor|plagal|te,le,sol" {"le,fa" 1
+                                              "re,fa" 1}}
    "beat" {"strong" {"authentic" 897.295
                      "authentic-6" 145.5
                      "deceptive" 33
