@@ -8,6 +8,10 @@
   cadence habitual in 74.6 % (63.8 %), never in Bach 24.7 % (35.0 %), Bach's own in the top 3 34.8 % (36.2 %). In
   phrase 3 of *An Wasserflüssen Babylon* it puts I – V – I first. The bass of a cadence drawn on the page turns after a
   leap of a 4th or 5th instead of leaping twice the same way (re down a 5th to sol, then up a 4th to do).
+- **The page never grows with the work** (#650): a long history (its timeline) made the whole page wider than the
+  screen, and the patch with it, so wide boxes looked like they deformed the interface. The page now keeps the
+  screen's width, and the patch, the line tabs and the history each scroll on their own (in 2D for the patch), also
+  in presentation and on a phone.
 - **A lab~ is played as an instrument** (#650, Study 87). With a `lab~ @name` selected, the keys a w s e d… (z x the
   octave) play it as they play a faust~: each note enters by the lab's inlet for messages, as `[hz]` and `[]`, and goes
   where that inlet is wired inside, so the voice it reaches sounds through the lab. A `midiin` wired to that inlet
