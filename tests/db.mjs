@@ -56,6 +56,56 @@ export async function db(page, check) {
   check("... to filter as any seq", (await cljs(page, "(count (filter #(= :with (:via %)) (tx-log)))")) === "1");
   check("... and they say what they changed", (await cljs(page, "(some? (some #(= :layout (:kind %)) (tx-log)))")) === "true");
 
+  // what each change is (its :type, read from its facts), and where it came from (#382)
+  const typed = async (src) => cljs(page, `(do ${src} (let [t (tx-at)] [(:type t) (count (:types t))]))`);
+  const kinds = [
+    ["a box made is structure, whatever it is born with", '(box :b9320 "osc~ 220" 1500 700)', "[:structure 1]"],
+    ["... a line", '(do (box :b9321 "gain~ 0.2" 1500 760) (connect :b9320 0 :b9321 0))', "[:structure 1]"],
+    ["... its arguments are a parameter", '(text! :b9320 "osc~ 330")', "[:parameter 1]"],
+    ["... another class is structure", '(text! :b9320 "tri~ 330")', "[:structure 1]"],
+    ["moving it is interface", "(move :b9320 1510 700)", "[:interface 1]"],
+    ["a tree's notes are material", '(do (box :b9322 "tree" 1700 700) (tree! :b9322 [:voice "c4 e4 g4"]))', "[:material 1]"],
+    ["its lens is interface", "(lens :b9322 :closed)", "[:interface 1]"],
+    ["... and its layers", "(dispatch! [:shows :b9322 [:analysis]])", "[:interface 1]"],
+    ["muting is a parameter", '(do (box :b9323 "lab~ @typed" 1900 700) (dispatch! [:mute :b9323 true]))', "[:parameter 1]"],
+    ["... and a box's name", "(dispatch! [:name :b9321 :typed-amp])", "[:parameter 1]"],
+    ["a layer of marks is annotation", "(layer :typed {:z :over})", "[:annotation 1]"],
+    ["a snapshot is a mark", '(snapshot "typed")', "[:mark 1]"],
+    ["several at once are all told, the most telling first", '(dispatch! [:batch [[:text :b9320 "tri~ 440"] [:move :b9320 1520 700]]])', "[:parameter 2]"],
+    ["the first box inside a new sub-patch is structure", '(do (box :b9324 "patch" 2100 700) (dispatch! [:in :b9324 [:box :b1 "osc~ 3" 1 1]]))', "[:structure 1]"],
+    ["... and its text there, a parameter", '(dispatch! [:in :b9324 [:text :b1 "osc~ 4"]])', "[:parameter 1]"],
+    ["deleting a box is structure", "(delete :b9324)", "[:structure 1]"],
+  ];
+  for (const [label, src, want] of kinds) { const got = await typed(src); check(label, got === want, got); }
+  check("the types are told by the log as by each point", (await cljs(page, "(= (map (juxt :type :types) (tx-log)) (map (juxt :type :types) (map #(tx-at (:pos %)) (tx-log))))")) === "true");
+  check("a mute is a fact of its box", (await cljs(page, "(mapv (juxt :v :added) (filter #(= :mute (:a %)) (history-of :b9323)))")) === "[[true true]]");
+  check("a lens and the layers shown count as layout", (await cljs(page, "(mapv ev-op-kind [:lens :shows])")) === "[:layout :layout]");
+
+  // a ghost kept says why it was shown, and who proposed it
+  const from = () => cljs(page, "(select-keys (tx-at) [:via :why :proposed-by])");
+  await cljs(page, '(do (preview! {:texts {:b9320 "tri~ 450"} :why "a number of :b9320, dragged"}) (gesture! "(keep! :b9320)"))');
+  const dragged = await from();
+  check("a number dragged keeps its why, and nobody proposed it", dragged.includes(":via :gesture") && dragged.includes("dragged") && !dragged.includes(":proposed-by"), dragged);
+  await cljs(page, '(gesture! (str "(keep! " (first (offer-futures! :b9320 0)) ")"))');
+  const future = await from();
+  check("a futurible kept says who proposed it, and that a gesture kept it", future.includes(":proposed-by :futures") && future.includes(":via :gesture") && future.includes(":why"), future);
+  await cljs(page, "(discard!)");
+  await cljs(page, '(do (box :b9325 "fn #(mt/transpose 2 %)" 1700 640) (connect :b9325 0 :b9322 0) (ghost-tree! :b9322 [:voice "d4 f4 a4"]) (gesture! "(keep! :b9322)"))');
+  const proposed = await from();
+  check("a tree that came by a wire: the box that sent it", proposed.includes(":proposed-by :b9325"), proposed);
+  await cljs(page, '(do (preview! {:texts {:b9320 "tri~ 460"} :why "dragged"}) (with-tx {:via :agent :box :b3 :why "higher"} (fn [] (keep! :b9320))))');
+  const asked = await from();
+  check("what an agent was asked stays as its why", asked.includes(':why "higher"') && asked.includes(":via :agent"), asked);
+  check("the tooltip tells who proposed it", (await cljs(page, "(tx-label {:via :gesture :proposed-by :futures})")).includes("proposed by futures"));
+
+  // code says it is code; a take keeps where each change came from
+  await cljs(page, '(eval-calls! "(text! :b9320 \\"tri~ 470\\")")');
+  check("a change from the Code tab says so", (await cljs(page, "(:via (tx-at))")) === ":code", await cljs(page, "(tx-at)"));
+  await cljs(page, '(do (perform) (gesture! "(text! :b9320 \\"tri~ 480\\")") (with-tx {:via :agent :box :b3 :why "a take"} (fn [] (text! :b9320 "tri~ 490"))) (compose :keep))');
+  const take = await cljs(page, "(mapv #(select-keys % [:via :made-via :box :why]) (filter #(= :text (first (:event %))) (take-last 3 (tx-log))))");
+  check("a take keeps where each change came from", take === '[{:via :take, :made-via :gesture} {:via :take, :made-via :agent, :box :b3, :why "a take"}]', take);
+  await cljs(page, "(do (layer :typed nil) (delete :b9320) (delete :b9321) (delete :b9322) (delete :b9323) (delete :b9325))");
+
   // the schema (#382, idea 5): attributes and events as data
   check("the schema says a tree's attributes' layers", (await cljs(page, "(get-in (schema :tree) [:tstamp.real :layer])")) === ":performance");
   check("... a note's :id is performative, a measure's is not",
@@ -135,6 +185,7 @@ export async function db(page, check) {
   check("... with inputs, as :in binds them",
     (await cljs(page, "(q '[:find ?why . :in $ ?via :where [?t :tx/via ?via] [?t :tx/why ?why]] (db) :claude)")) === '"a bass"');
   const claudePos = await cljs(page, "(norm (:pos @world))");
+  check("q: the types of a change", (await cljs(page, "(contains? (set (q '[:find [?k ...] :where [?t :tx/via :claude] [?t :tx/type ?k]])) :structure)")) === "true");
 
   // in the past (as-of)
   check("q at a point of the past: what the work was then", (await cljs(page, `(q ${byClaude} (db) ${pre})`)) === "[]");

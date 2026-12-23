@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **The history says what kind of change each one is, and who proposed it** (#382). Besides `:kind`, `(tx-at)` and
+  `(tx-log)` give the `:type` of a change — `:structure`, `:material`, `:parameter`, `:annotation`, `:interface`, or
+  `:mark` for a snapshot, a take or a merge — and `:types`, all of them when it is several at once; in Datalog,
+  `:tx/type`. They are read from what the event changed, so works made before have them too. A ghost kept now keeps
+  why it was shown and who proposed it (`:proposed-by`: `:futures`, or the box a tree came from); changes from the
+  Code tab and the code window say `:via :code` (they said `:repl`, `:gesture` or nothing); a take keeps where each of its changes came from
+  (`:made-via`). `(history-of :b3)` and `(datoms)` now tell a box's name, mute, lens and layers. **Changed:** a tree's
+  lens and the layers it shows count as `:layout`, as its view did, in `:kind` and in the summary of a take. How the
+  history is drawn does not change; its tooltips tell who proposed a change.
 - **M on lab~ @: a channel of sound can be muted** (#650). A `lab~ @name` box has an M, drawn as the visual norm
   says (a button filled in ink when on, the box's text at half light). Muted, nothing comes out of its outlet~ boxes
   (a ramp of 10 ms), while inside it goes on sounding in time; its joined Faust program is not compiled again. A

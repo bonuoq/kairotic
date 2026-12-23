@@ -504,7 +504,9 @@ Every gesture is an event of the history, in the **History** tab of the dock und
 
 The work at each point of its history is a value: the events up to there, applied in order (as Datomic's
 database is its facts accumulated). Every event keeps its **transaction**: when it was made and where from — a
-gesture, the REPL, the Claude tab, an agent box (with its request), a merge, a take from Perform. The history's
+gesture, the REPL, code (the Code tab or a code window), the Claude tab, an agent box (with its request), a merge, a
+take from Perform (and where each of its changes came from then, `:made-via`). A ghost kept says why it was shown and
+who proposed it (`:proposed-by`: `:futures`, or the box a tree came from). The history's
 tooltips tell it, and the REPL reads it as data (discussion #382).
 
 - `(as-of ["segment" n])` — the work as it was at that point; `(as-of)` where you are.
@@ -513,9 +515,22 @@ tooltips tell it, and the REPL reads it as data (discussion #382).
   (`(with [[:move :b3 40 60]])`), at a point of the past (`(with ["segment" n] …)`) or on a patch.
 - `(transact! (with …))` makes what was tried, as one change, from the point it was tried at.
 - `(tx-at)` — the transaction of the event that leads here: `{:event :kind :author :t :via :box :why}`, where
-  `:kind` is `:work`, `:layout` (boxes moved, placed, shown in another view) or `:mark`.
+  `:kind` is `:work`, `:layout` (boxes moved, placed, shown in another view, with another lens or other layers) or `:mark`.
+  `:type` says it more closely, and `:types` is the set of all it changed, when it is several things at once:
+
+  | `:type` | What changed |
+  | --- | --- |
+  | `:structure` | boxes and lines made or taken away, a box of another class |
+  | `:material` | the notes of a tree, a stroke, code, a recipe |
+  | `:parameter` | a box's arguments, its name, muted or not, the point a line is pinned to |
+  | `:annotation` | marks, their layers and projections |
+  | `:interface` | where a box is and how it is shown: position, size, view, lens, layers, presentation |
+  | `:mark` | a snapshot, a take kept, a merge: a point of the history, not a change of the work |
+
+  They are read from what each event changed, not kept with it, so events made before have them too.
 - `(tx-log)` — the transactions from the start to here, a seq to read with Clojure:
-  `(filter #(= :agent (:via %)) (tx-log))`, `(remove #(= :layout (:kind %)) (tx-log))`, `(group-by :author (tx-log))`.
+  `(filter #(= :agent (:via %)) (tx-log))`, `(remove #(= :layout (:kind %)) (tx-log))`, `(group-by :author (tx-log))`,
+  `(filter #(= :structure (:type %)) (tx-log))`, `(filter :proposed-by (tx-log))`.
 
 - `(db)` — the history as a **value**: it does not change when the history grows, so a long query, an agent or Claude
   reads one consistent value. Every function here takes it as its first argument: `(as-of db)`, `(tx-log db)`,
@@ -546,7 +561,8 @@ for each value of it that is queried, DataScript gets an index of it, made once 
 
 - `(q query)` where you are; `(q query db)` in a value of the history; `(q query db ["segment" n])` at any point of any
   branch; `(q query (with …))` over a try, as if it had been made. More arguments are the inputs of its `:in`.
-- What it can ask, `(schema :history)`: **transactions** (`:tx/via`, `:tx/box`, `:tx/why`, `:tx/kind`, `:tx/op`,
+- What it can ask, `(schema :history)`: **transactions** (`:tx/via`, `:tx/box`, `:tx/why`, `:tx/proposed-by`, `:tx/made-via`, `:tx/kind`,
+  `:tx/type` — one for each thing it changed —, `:tx/op`,
   `:tx/seq`, `:tx/t`, `:tx/author`, `:tx/pos`), the **facts** each one asserted or retracted (`:fact/tx`, `:fact/e` —
   a box by its path, `[:b3]` —, `:fact/a`, `:fact/v`, `:fact/added`), and the **work at that point** (`:box/id`,
   `:box/class`, `:box/text`, `:box/path`, `:box/parent`…; `:line/from`, `:line/outlet`, `:line/to`, `:line/inlet`).
