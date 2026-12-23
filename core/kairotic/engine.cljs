@@ -183,19 +183,19 @@
 (declare fresh-instant! message-time carry-out!)
 
 (defn- answer?
-  "Did :retext give a whole answer, as :receive does ({:state … :show … :out …}), and not a bare state?"
-  [r] (and (map? r) (contains? r :state) (every? #{:state :show :out} (keys r))))
+  "Did :retext give a whole answer, as :receive does ({:state … :show … :out … :later …}), and not a bare state?"
+  [r] (and (map? r) (contains? r :state) (every? #{:state :show :out :later} (keys r))))
 
 (defn retext!
   "A box's text changes from old to new while it sounds. A class that can :retext keeps what it holds (a ramp on
-   its way, a metro that ticks, a counter's count), fitted to its new arguments, and may show it and send it again
-   (a euclid whose rhythm changed); any other class, or a new class, forgets it (forget!)."
+   its way, a metro that ticks, a counter's count), fitted to its new arguments, and may show it, send it again (a
+   euclid whose rhythm changed) and ask for its next moment again (a player at another tempo); any other class, or a new class, forgets it (forget!)."
   [id old new]
   (let [d (comp/lookup (comp/klass new)) f (:retext d) st (get-in @rt [:states id])]
     (if (and f (some? st) (= (comp/klass old) (comp/klass new)))
       (try (let [at (message-time) r (f {:state st :args (comp/args-for d new) :was (comp/args-for d old) :at (now)})]
              (if (answer? r)
-               (do (fresh-instant!) (carry-out! (patch) id (if @held (dissoc r :out) r) at))
+               (do (fresh-instant!) (carry-out! (patch) id (if @held (dissoc r :out :later) r) at))
                (swap! rt assoc-in [:states id] r)))
            (catch :default e (js/console.error e) (forget! id)))
       (forget! id))))

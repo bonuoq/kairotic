@@ -122,6 +122,20 @@ export async function patterns(page, check) {
   check("... stopped by hand, a sync does not start it; start joins the grid (here at 100 bpm)", synced.includes(" nil [[12.55 0 [:tick 4]]] "), synced);
   check("... [:sync]: the clock stopped, and it is free again", synced.endsWith(" [nil nil]]"), synced);
 
+  // another bpm in its text: the beat it is on stays, the next tick moves; on a shared clock the tempo is that clock's
+  const retexted = await cljs(page, `(let [d (comp/lookup "player")
+        go (fn [st msgs] (reduce (fn [st [inl v at]] (:state ((:receive d) {:state st :args (comp/args-for d "player 60") :inlet inl :value v :at at}))) st msgs))
+        re (fn [st a b at] ((:retext d) {:state st :args (comp/args-for d b) :was (comp/args-for d a) :at at}))
+        p (api/pbind-pattern (api/read-pbind "{:degree [0 2 4] :dur 1}") {:seed 1 :repeat :inf})
+        s (go nil [[1 p 0] [0 :start 10]]) s (go s [[0 [:tick (:gen s)] 10]])
+        a (re s "player 60" "player 120" 10.5)
+        b (re s "player 60" "player 60 4" 10.5)
+        w (re (go nil [[0 :start 1]]) "player 60" "player 90" 2)
+        y (go nil [[1 p 0] [0 [:sync 10 100] 10.3]])]
+    [(:later a) (= s (:state b)) (:later b) [(:bpm (:state w)) (:waiting (:state w)) (:later w)] (:bpm (:state (re y "player 60" "player 90" 11)))])`);
+  check("another bpm in its text: the next event moves; another quant changes nothing now; waiting it does not tick; a shared clock keeps its tempo",
+    retexted === "[[[10.75 0 [:tick 2]]] true nil [90 true nil] 100]", retexted);
+
   // the same pattern again changes nothing; a new one goes on from the same place
   const before = await cljs(page, `(:pos (get-in @eng/rt [:states ${pl}]))`);
   await cljs(page, "(refill-data!)");
@@ -209,6 +223,22 @@ export async function patterns(page, check) {
   check("... and the notes it plays end (sustain)", (await cljs(page, sink)).includes("[1 []]") || (await cljs(page, sink)).match(/\[1 \[:p\d+\]\]/) !== null);
   check("the state of a player prints, even playing an endless pattern (its stream is behind a function)",
     Number(await cljs(page, `(count (pr-str (get-in @eng/rt [:states ${pl}])))`)) < 20000);
+  // another bpm in its text (typed, dragged as a ghost, undone): it goes on from the beat it is on, at the new tempo
+  const going = `(let [s (get-in @eng/rt [:states ${pl}])] [(:mode s) (:bpm s) (some? (:pattern s))])`;
+  const goesOn = async (label, src, bpm) => {
+    await clear();
+    const n0 = Number(await cljs(page, `(:beat (get-in @eng/rt [:states ${pl}]))`));
+    await cljs(page, src);
+    const now = await cljs(page, going);
+    const evs = await until(page, events, (x) => x.split("[").length > 4, 4000);
+    const bs = [...evs.matchAll(/\[\d+ ([\d.]+)\]/g)].map((m) => Number(m[1]));
+    check(label, now === `[:clock ${bpm} true]` && (await cljs(page, going)) === now && bs.length >= 3 && Math.abs(bs[0] - n0) < 0.6
+      && bs.every((b, i) => i === 0 || Math.abs(b - bs[i - 1] - 0.25) < 1e-6), `${now} from ${n0}: ${evs}`);
+  };
+  await goesOn("another bpm in its text while it plays: it goes on from the same beat, at the new tempo", `(text! ${pl} "player 200")`, 200);
+  await goesOn("... while the number is dragged (a ghost)", `(preview! {:texts {${pl} "player 150"} :why "dragged"})`, 150);
+  await goesOn("... when it is let go of without keeping it", `(discard! ${pl})`, 200);
+  await goesOn("... and undone", "(undo)", 120);
   await cljs(page, `(send! ${pl} :stop)`);
   await page.waitForTimeout(300);
   const after = await cljs(page, events);

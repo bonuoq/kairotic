@@ -17,7 +17,7 @@
 ;;                                           (without it, :args is the raw vector of words and numbers).
 ;;  :io       [2 1] | (fn [box] [inlets outlets])     box = {:text :args :data}
 ;;  :dynamic-io true                         its ports depend on something computed (lines are not pruned)
-;;  :retext   (fn [{:keys [state args was at]}] state)   the box's text changes (a number dragged, (text! …)) while
+;;  :retext   (fn [{:keys [state args was at]}] state-or-result)   the box's text changes (a number dragged, (text! …)) while
 ;;                                           it sounds: what it holds, fitted to the new arguments; without it,
 ;;                                           a new text forgets the state (a ramp on its way would stop). was:
 ;;                                           the arguments before. It may answer as :receive does, {:state :show
