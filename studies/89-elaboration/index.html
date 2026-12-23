@@ -800,6 +800,16 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
 
 (defn short-id [id] (-> id (str/replace "|plain" "") (str/replace "|" " · ")))
 
+(defn label
+  "An alternative as a continuo player reads it: its key, its three chords figured over the bass, and where the last
+   chord arrives early (a short id when the figures are missing)."
+  [a]
+  (let [c (:cand a)]
+    (if (seq (:figured a))
+      (str (:name (:key c)) " · " (str/join " – " (:figured a)) " · " (str/join "–" (map name (:bass c)))
+           (when (pos? (or (:hold c) 0)) (str " · held " (:hold c))))
+      (short-id (:id c)))))
+
 (defn draw-phrases! []
   (let [{:keys [sel pins rule out]} @state]
     (set! (.-innerHTML ($ "phrases"))
@@ -809,7 +819,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                                              rr (when rule (some #(when (= rule (:rule %)) (:n %)) (:refused p)))]]
                    (str "<div class='ph" (when (= i sel) " sel") (when (contains? pins i) " pinned") (when (or rc rr) " ruled")
                         "' data-ph='" i "'><b>" (inc i) "</b> " (if (contains? pins i) "●" "○") " <span class='what'>"
-                        (esc (if a (short-id (:id (:cand a))) "nothing left")) "</span><br><span class='bach" (when (neg? (:bach p)) " miss") "'>"
+                        (esc (if a (label a) "nothing left")) "</span><br><span class='bach" (when (neg? (:bach p)) " miss") "'>"
                         (cond (>= (:bach p) 0) (str "Bach ★" (inc (:bach p)))
                               (:bachNone p) "Bach ✗ not in the catalogue"
                               :else (str "Bach ✗ " (esc (str/join ", " (map #(str/replace % "cadence/" "") (:bachRefused p))))))
@@ -848,7 +858,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                  (map
                   (fn [[k a alike]]
                     (str "<div class='alt" (when (= (:rank a) (:chosen p)) " chosen") (when (= hover (:id (:cand a))) " hot") "' data-alt='" (esc (:id (:cand a))) "'>"
-                         "<span class='cost'>" (.toFixed (:cost a) 2) "</span><span class='id'>" (inc (:rank a)) ". " (esc (short-id (:id (:cand a)))) "</span>"
+                         "<span class='cost'>" (.toFixed (:cost a) 2) "</span><span class='id'>" (inc (:rank a)) ". " (esc (label a)) "</span>"
                          
                          " <span class='key' title='" (esc (str/join "; " (:demands (:cand a)))) "'>" (esc (name (or (:formula (:cand a)) ""))) "</span>"
                          (when-let [h (:habit a)] (str " <span class='key'>· Bach " (:n h) "/" (:of h) "</span>"))

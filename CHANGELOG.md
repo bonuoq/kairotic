@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Study 89: a minor half cadence's chord over do is i, not I.** The plainest chord over a bass, which names a half
+  cadence's penultimate, now puts the mode's own chords first (i and iv before the major I and IV in minor) and, given
+  the soprano's note, one that holds it.
+- **Study 89: each option names its three chords.** The list of alternatives and the phrase chips show the key, the
+  cadence's three chords figured (ii6/5 – V – I) and the bass, instead of an id that named only the first chord.
 - **Encapsulate: the selection into a line of its own** (#650): `(encapsulate "melody")` or **⌘/Ctrl+G** puts the boxes
   selected into a new line, used where they were by one box: a `grove @` when they are music (trees and what
   transforms or shows them), a `lab~ @` when they are sound, a `patch @` for the rest or a mix (lines nest within one

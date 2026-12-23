@@ -130,6 +130,8 @@ export async function run() {
   is("approach-pair counts the bass's two notes before the last together, under the soprano's three, and is optional",
      C.soft_rules(tables).find((r) => r.id === "cadence/approach-pair").optional === true &&
      Object.keys(tables["approach-pair"]).some((r) => r.startsWith("major|authentic|mi,re,do")));
+  is("a minor half cadence's chord over do is i, not I: the mode's own chords first, and one that holds the soprano",
+     C.plainest("minor", "do") === "i" && C.plainest("major", "mi") === "I" && C.plainest("minor", "do", "mi") === "I");
   // an optional rule: off until the style names it in :on, and then in place of the rule it replaces
   const opt = { id: "x/new", kind: "soft", optional: true, replaces: "x/old", fn: () => ({ cost: 5, why: "new" }) };
   const old = { id: "x/old", kind: "soft", fn: () => ({ cost: 1, why: "old" }) };

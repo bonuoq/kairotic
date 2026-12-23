@@ -68,13 +68,19 @@
   (when (== (nth bass 1) :sol) (if (== (nth bass 0) :sol) 0 1)))
 
 (defn plainest
-  "The plainest chord of mode m over bass degree b: in root position or its first inversion, the primary chords first
-   (IV over fa, I over mi as I6, ii over re); nil when none holds it so."
-  [m b]
-  (let [plain ["I" "i" "IV" "iv" "V" "ii" "vi" "VI" "V/V" "iii" "III" "vii" "VII"]
-        score (fn [ch] (let [k (.indexOf plain ch) iv (t/interval (get t/roots ch) b)]
-                         (cond (neg? k) nil (== iv 0) k (contains? #{3 4} iv) (+ k 0.5) :else nil)))]
-    (first (sort-by score (filter score (t/chords-over m b))))))
+  "The plainest chord of mode m over bass degree b: in root position or its first inversion, the primary chords of the
+   mode first (IV over fa, I over mi as I6, ii over re; in minor i and iv before the major I and IV); nil when none
+   holds it so. Given the soprano's degree s over it, only a chord that holds s (when one does)."
+  ([m b] (plainest m b nil))
+  ([m b s]
+   (let [plain (if (== m "minor")
+                 ["i" "iv" "V" "VI" "ii" "III" "VII" "V/V" "I" "IV" "vii" "vi" "iii"]
+                 ["I" "IV" "V" "ii" "vi" "V/V" "iii" "vii" "i" "iv" "VI" "III" "VII"])
+         score (fn [ch] (let [k (.indexOf plain ch) iv (t/interval (get t/roots ch) b)]
+                          (cond (neg? k) nil (== iv 0) k (contains? #{3 4} iv) (+ k 0.5) :else nil)))
+         all (filter score (t/chords-over m b))
+         holds (if (some? s) (filter #(contains? (t/chord m %) s) all) [])]
+     (first (sort-by score (if (seq holds) holds all))))))
 
 (defn cadence-chords
   "A cadence's three chords, [ante penult final], each {:name :seventh} (and :figure on the V that carries one): what
@@ -90,7 +96,7 @@
                  :authentic-6 {:name :V :seventh (== p :re)}
                  :plagal {:name (if (and (== m "minor") (== p :fa)) :iv :IV) :seventh false}
                  :phrygian {:name :iv :seventh false}
-                 {:name (plainest m p) :seventh false})]
+                 {:name (or (:penult c) (plainest m p)) :seventh false})]
     [(if (and long? (contains? #{:sus43 :sixfour} fig)) v {:name (:chord (:ante c)) :seventh (:seventh (:ante c))})
      penult
      (cond-> {:name (final-chord ty m) :seventh false} (and (== (:type c) :half) (== fig :sus43)) (assoc :figure :sus43))]))
@@ -103,7 +109,7 @@
   [c]
   (let [m (:mode (:key c)) [_ p f] (:bass c)
         ty (first (filter #(== (:id %) (:type c)) types))
-        over (fn [b] (let [pick (plainest m b)] (if pick (t/figured m pick false b) (name b))))
+        over (fn [b] (let [pick (or (:penult c) (plainest m b))] (if pick (t/figured m pick false b) (name b))))
         long? (== (v-at (:bass c)) 0)
         penult (case (:type c)
                  (:authentic :deceptive)
@@ -184,6 +190,7 @@
       :key k :relation rel :type (:id ty) :figure fig :hold hold :formula fm
       :bass bass :abs (once (str (:name k) a p f) (fn [] (mapv #(t/pc (+ (t/semis %) (t/tonic-pc k))) bass)))
       :ante {:chord ach :seventh sev :figured fig-ante}
+      :penult (once (str "pen" hold (:name k) p) (fn [] (plainest m p (t/deg k (nth (window soprano hold) 1)))))
       :chords [(if (some? ach) [ach] []) (once (str m (:id ty) p) (fn [] (penult-chords ty m p))) [(final-chord ty m)]]
       :demands (or (:demands (get formulas fm)) [])}))))
 
@@ -566,7 +573,7 @@
    plainest of the key there (as figured-bass reads it)."
   [c]
   (let [chs (nth (:chords c) 1)]
-    (if (== (count chs) 1) (first chs) (plainest (:mode (:key c)) (nth (:bass c) 1)))))
+    (if (== (count chs) 1) (first chs) (or (:penult c) (plainest (:mode (:key c)) (nth (:bass c) 1))))))
 
 (def dominant-to-subdominant
   {:id :cadence/dominant-to-subdominant
