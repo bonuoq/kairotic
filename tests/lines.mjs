@@ -117,8 +117,11 @@ export async function lines(page, check) {
   check("... also one sent at once after changing tabs", (await cljs(page, "(second (last-shown :b2))")) === "3", await cljs(page, "(last-shown :b2)"));
   check("... and the engine still plays the other line", (await cljs(page, "(playing-line)")) === '"main"');
   await cljs(page, "(play)");
-  const now = await cljs(page, "[(line-name (playing-line)) (playing-elsewhere?) (fid :b2)]");
-  check("▶ on another tab plays that line", now === '["étude" false :b2]', now);
+  check("▶ plays main from any tab (#650)", (await cljs(page, "[(line-name (playing-line)) (playing-elsewhere?)]")) === '["main" true]');
+  check("... a line main does not use has a ▶ of its own on its tab", (await cljs(page, '(boolean (.querySelector js/document "#line-tabs [data-line-play]"))')) === "true");
+  await page.click("#line-tabs [data-line-play]");
+  const now = await until(page, "[(line-name (playing-line)) (playing-elsewhere?) (fid :b2)]", '["étude" false :b2]');
+  check("... which plays that line on its own, (play-line)", now === '["étude" false :b2]', now);
   await cljs(page, "(stop)");
   check("■ stops it", (await cljs(page, "[(eng/running?) (playing-line)]")) === "[false nil]");
   await cljs(page, `(delete ${osc})`);
@@ -209,7 +212,7 @@ export async function lines(page, check) {
   await cljs(page, "(connect :b4 0 :b5 0)"); await cljs(page, "(connect :b5 0 :b6 0)");
   await cljs(page, '(go-line "ref level")');
   for (const c of ['(box :b4 "number" 200 30)', "(connect :b1 0 :b4 0)"]) await cljs(page, c);
-  await cljs(page, '(go-line "ref piece")'); await cljs(page, "(play)"); await cljs(page, '(go-line "ref level")'); await settle();
+  await cljs(page, '(go-line "ref piece")'); await cljs(page, "(play-line)"); await cljs(page, '(go-line "ref level")'); await settle();
   check("a line used twice by the line that plays: the tab knows both instances", (await cljs(page, "(view-instances)")) === "[[:b2] [:b5]]");
   check("... shows the first", (await cljs(page, "(fid :b4)")) === ":b2.b4");
   check("... and says so", /×2/.test(await page.textContent("#transport-info")));

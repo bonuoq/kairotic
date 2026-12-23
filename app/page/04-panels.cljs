@@ -270,7 +270,7 @@
 (defn run-panel-code! []
   (let [code (code-text)]
     (try
-      (let [r (run-code! code)]
+      (let [r (with-tx (or @tx-now {:via :code}) (fn [] (run-code! code)))]
         (swap! ui assoc :dirty false)
         (render-code (current))
         (repl-print! "out" (case r

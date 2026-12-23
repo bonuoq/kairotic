@@ -16,7 +16,7 @@ import { read, isList, isSym, isKw } from "./forms.mjs";
 
 /** What an event changes, as ev-kind says in the app: "layout" (moved, sized, shown elsewhere), "mark" (a keyframe)
  *  or "work". The model learns from the work; layout and marks are not gestures it offers. */
-export const KIND = { move: "layout", present: "layout", view: "layout", size: "layout", mark: "mark", "merge-from": "mark" };
+export const KIND = { move: "layout", present: "layout", view: "layout", size: "layout", lens: "layout", shows: "layout", mark: "mark", "merge-from": "mark" };
 export const kind = (ev) => KIND[ev[0]] || "work";
 
 export const EMPTY = { boxes: {}, wires: [] };

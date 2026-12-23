@@ -123,7 +123,7 @@
         (= v original) (do (swap! code-win assoc :dirty false :error nil) (cw-status!))
         (str/blank? v) (repl-print! "err" "; the code is empty: write something, or delete the box")
         :else (let [before @recent-errors
-                    _ (gesture! (wrap-path path (str "(code " id " " (pr-str v) ")")))
+                    _ (with-tx (or @tx-now {:via :code}) (fn [] (gesture! (wrap-path path (str "(code " id " " (pr-str v) ")")))))
                     err (when-not (identical? before @recent-errors) (last @recent-errors))]
                 (if err
                   ;; what cannot be read is not applied: it stays here, edited, saying what is wrong
@@ -794,7 +794,7 @@
               evs (or evs (fail "These calls cannot be applied as changes: apply the whole tab (Ctrl/⌘+Enter)."))
               taken (count (filter (fn [[op]] (= op :disconnect)) evs))]
           (doseq [[op id] evs :when (#{:box :delete} op)] (forget-box! id))
-          (with-tx (or @tx-now {:via :repl}) (fn [] (dispatch-all! evs)))
+          (with-tx (or @tx-now {:via :code}) (fn [] (dispatch-all! evs)))
           (when (seq written) (keep-owned! (merge owned written)))
           (repl-print! "out" (esc (str "; " (count evs) (if (= 1 (count evs)) " change" " changes")
                                        (when (pos? taken) (str " (" taken (if (= 1 taken) " line" " lines") " taken away)")))))
@@ -1200,7 +1200,7 @@
   (repl-print! "in" (str "<span class=\"p\">λ</span>" (esc code)))
   (risky! (if (> (count code) 160) (str (subs code 0 150) " …") code))
   (try
-    (with-tx (or @tx-now {:via :repl})
+    (with-tx (or @tx-now {:via :code})
       (fn []
         (doseq [[a b] (top-forms code)]
           (let [v (eval-str (subs code a b))]
