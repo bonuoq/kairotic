@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Study 90: a form waits for a silence** (#284). Once somebody has played in a state, each whole second of quiet
+  on the microphone (or after a tap of the attack button) is an event, `onset/silence` with its `:seconds`, so a
+  transition can wait for four seconds of quiet. A first micro-work of our own, *until-silence*: three states and no
+  clock.
 - **A lab~ is played as an instrument** (#650, Study 87). With a `lab~ @name` selected, the keys a w s e d… (z x the
   octave) play it as they play a faust~: each note enters by the lab's inlet for messages, as `[hz]` and `[]`, and goes
   where that inlet is wired inside, so the voice it reaches sounds through the lab. A `midiin` wired to that inlet
