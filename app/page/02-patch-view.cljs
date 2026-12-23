@@ -1500,6 +1500,11 @@
                             "<button class=\"act\" data-insp-act=\"pin-ref\" title=\"Keep it at the point of its line it reads now\">Pin</button>")
                           "<button class=\"act\" data-insp-act=\"inline-ref\" title=\"A copy of the line inside this box, detached from it\">Inline</button>"
                           "<button class=\"act\" data-insp-act=\"open-ref\" title=\"Open its line, in its tab\">Open line</button></div>")
+                     ;; a fn that is only a chain of mt transformations unfolds into mt boxes (#650: one step, one box)
+                     (and (= "fn" (klass (comp/strip-meta (:text b)))) (cbox/unfold-steps (cbox/fn-source (:text b))))
+                     (str "<div class=\"insp-acts\"><button class=\"act\" data-insp-act=\"unfold!\" title=\""
+                          (esc (str "Unfold into " (str/join " → " (cbox/unfold-steps (cbox/fn-source (:text b))))))
+                          "\">Unfold into boxes</button></div>")
                      (and (embedded? b) (not @perf) (not @scratch))
                      (str "<div class=\"insp-acts\"><input data-role=\"line-name\" placeholder=\"line name\" size=\"12\" spellcheck=\"false\" aria-label=\"Name of the new line\">"
                           "<button class=\"act\" data-insp-act=\"extract-line\" title=\"A new line with what this patch has, and its history inside the box; the box uses it\">Extract to line</button></div>")

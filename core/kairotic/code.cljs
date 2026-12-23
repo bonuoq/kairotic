@@ -9,6 +9,7 @@
 (ns kairotic.code
   (:refer-clojure :exclude [empty])
   (:require [clojure.string :as str]
+            [clojure.edn :as edn]
             [kairotic.components :as comp]))
 
 ;; ───────── data (with history) ─────────
@@ -139,6 +140,52 @@
              (count (take-while #(not= "&" %) (remove str/blank? (str/split ps #"[\s,]+"))))
              1)
            :else 1))))
+
+;; Unfolding a fn into boxes (#650, the ladder of abstraction): a fn of one argument that is only a chain of
+;; transformations of trees, #(->> % (mt/transpose 2) mt/retrograde) or #(mt/retrograde (mt/transpose 2 %)),
+;; is the same as boxes mt transpose 2 → mt retrograde, where each step can be seen (a camera on its line), dragged
+;; and warned about. One transformation is a box; fn is for combinations and functions of one's own.
+
+(def unfoldable
+  "The functions of mt that a box mt <op> does, by the name of its op."
+  #{"transpose" "invert" "retrograde" "augment" "rotate" "thin" "canon" "expand" "events" "pitches" "duration"})
+
+(defn- unfold-step
+  "The box text of one step, a symbol mt/op or a list (mt/op args…) with the tree last, or nil."
+  [x arg]
+  (let [[f & as] (if (seq? x) x (list x))
+        as (if (= arg (last as)) (butlast as) as)]
+    (when (and (symbol? f) (= "mt" (namespace f)) (unfoldable (name f))
+               (every? #(or (number? %) (string? %) (keyword? %)) as))
+      (str/join " " (concat ["mt" (name f)] (map pr-str as))))))
+
+(defn unfold-steps
+  "The texts of the mt boxes a fn's expression unfolds into, in order (the first gets the tree), or nil when it
+   is not a chain of mt transformations of its one argument: #(->> % (mt/transpose 2) mt/retrograde),
+   #(mt/retrograde (mt/transpose 2 %)), #(mt/transpose 2 %), (fn [t] (->> t …))."
+  [src]
+  (let [src (str/trim (str src))
+        [form arg] (try
+                     (cond
+                       (str/starts-with? src "#(")
+                       (when-not (re-find #"%[1-9&]" src)
+                         [(edn/read-string (str "(" (str/replace (subs src 2) #"%" "__arg"))) '__arg])
+                       (re-find #"^\(fn\s+\[" src)
+                       (let [[_ ps body] (edn/read-string src)]
+                         (when (and (= 1 (count ps)) (symbol? (first ps))) [body (first ps)])))
+                     (catch :default _ nil))
+        ;; from the outside in: (g (f t)) is f then g
+        nest (fn nest [x acc]
+               (cond (= x arg) acc
+                     (and (seq? x) (= arg (last x))) (when-let [t (unfold-step x arg)] (cons t acc))
+                     (and (seq? x) (seq? (last x))) (when-let [t (unfold-step (butlast x) arg)] (nest (last x) (cons t acc)))
+                     :else nil))
+        steps (cond
+                (nil? form) nil
+                (and (seq? form) (= '->> (first form)) (= arg (second form)) (seq (drop 2 form)))
+                (let [ts (map #(unfold-step % arg) (drop 2 form))] (when (every? some? ts) ts))
+                :else (nest form ()))]
+    (when (seq steps) (vec steps))))
 
 (register-language! "fn"
   (fn [source]

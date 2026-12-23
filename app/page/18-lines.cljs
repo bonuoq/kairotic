@@ -317,6 +317,30 @@
     (dispatch-all! [[:box nid "tree" (js/Math.round x) (js/Math.round y)] [:in nid [:edit [[:set [] t]]]]])
     nid))
 
+(defn unfold!
+  "Unfolds a fn box that is only a chain of transformations of trees into mt boxes, one below the other, wired
+   as the fn was, in one event (#650: one transformation is a box, where it can be seen, dragged and warned
+   about; ⌘Z folds it back). (unfold! :b4) → the ids of the new boxes."
+  [id]
+  (let [b (need-box id)
+        _ (when-not (= "fn" (comp/klass (comp/strip-meta (:text b)))) (fail (str id " is not a fn box")))
+        steps (or (cbox/unfold-steps (cbox/fn-source (:text b)))
+                  (fail (str "fn " (name id) " is not a chain of mt transformations of one tree, so it stays a fn:"
+                             " #(->> % (mt/transpose 2) mt/retrograde) unfolds")))
+        n0 (js/parseInt (subs (name (next-id)) 1) 10)
+        ids (mapv #(keyword (str "b" (+ n0 %))) (range (count steps)))
+        x (js/Math.round (:x b)) y (js/Math.round (:y b))
+        ls (:lines (current))
+        ins (for [[a o bb i] ls :when (and (= bb id) (= i 0))] [a o])
+        outs (for [[a o bb i] ls :when (and (= a id) (= o 0))] [bb i])]
+    (dispatch-all!
+     (concat [[:delete id]]
+             (map-indexed (fn [k t] [:box (ids k) t x (+ y (* 40 k))]) steps)
+             (map (fn [[p q]] [:connect p 0 q 0]) (partition 2 1 ids))
+             (map (fn [[a o]] [:connect a o (first ids) 0]) ins)
+             (map (fn [[bb i]] [:connect (peek ids) 0 bb i]) outs)))
+    ids))
+
 (defn need-ref [id]
   (let [b (or (get-in (current) [:boxes id]) (fail (str "There is no box " id)))]
     (when-not (line-ref? b) (fail (str id " is not a patch @name box")))
