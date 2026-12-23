@@ -12,6 +12,15 @@
   wire is solid and thicker; a buffer wire is a double line and audio wires are thicker; the selected note of a roll
   is blue; annotations are a grey pencil; a score's echo of a selection is yellow. Study 87 follows it too.
   `tests/ui.mjs` fails on a dashed box or wire outside those classes.
+- **Study 89: the V's 7th before the cadence, and two rules to switch on.** The V now takes its 7th (fa) before the
+  cadence, so V6/5 over ti and V4/3 over re are read in Bach and offered by the engine (before, a V6/5 was read as V6 or
+  vii). Held out (437 phrases), Bach's cadence is in the top 3 as often as before (33.2 %); the engine's cadence is one
+  Bach writes at least twice there in 66.6 % (58.4 %), measured on a catalogue that this change itself rereads (58.6 % on
+  the old one). Two rules, off by default, each in place of `ante-chord` when switched on, to compare by ear:
+  `ante-chord-by-soprano` (each chord against the commonest that holds the soprano's note: ti–do–sol rises from 22nd
+  to 7th among the half cadences in C in phrase 7 of *An Wasserflüssen Babylon*; top 3 30.0 %) and
+  `ante-chord-soprano-bass` (counted by soprano and bass together; top 3 33.4 %, habitual 62.0 %). A style now has
+  `:on` for such optional rules; `tools/habitual.mjs` takes them as arguments.
 - **Study 89: the tables counted with one reader.** `tools/count.mjs` now reads each calibration phrase as the
   catalogue does (one reading, where a candidate says it exactly: 839 of 1683 phrases), not shared among every candidate
   that fits Bach's notes. On the 437 held-out phrases the engine's cadence is one Bach writes at least twice there in

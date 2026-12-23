@@ -418,6 +418,28 @@
                  {:row (str (:mode (:key c)) "|" (name (:type c)) "|" (name a) "," (name p)) :outcome (:figured (:ante c)) :k 8
                   :why #(str (:figured (:ante c)) " over " (name a) ", before " (name p))}))}
 
+   {:id :cadence/ante-chord-by-soprano
+    :optional true :replaces :cadence/ante-chord :tally false
+    :doc "Off by default; in place of ante-chord when on. The same table, but each chord costs against the commonest of the chords there that hold the soprano's note (V6/5, not V6, over ti under fa). Held out (437 phrases): Bach's cadence in the top 3 in 30.0 % (33.2 % with ante-chord), his median rank 12 (9); the engine's cadence one Bach writes at least twice there in 57.7 % (66.6 %)."
+    :table "ante-chord" :within true
+    :context (fn [ctx c]
+               (let [[a p] (:bass c) m (:mode (:key c)) [s0] (sop ctx c)
+                     among (when (some? (:chord (:ante c)))
+                             (vec (for [[ch sev] (ante-chords m a p)
+                                        :when (and (some? ch) (contains? (if sev (t/seventh m ch) (t/chord m ch)) s0))]
+                                    (t/figured m ch sev a))))]
+                 {:row (str m "|" (name (:type c)) "|" (name a) "," (name p)) :outcome (:figured (:ante c)) :k 8 :among among
+                  :why #(str (:figured (:ante c)) " over " (name a) ", before " (name p) ", among the chords that hold the soprano's " (name s0))}))}
+
+   {:id :cadence/ante-chord-soprano-bass
+    :optional true :replaces :cadence/ante-chord
+    :doc "Off by default; in place of ante-chord when on. The chord over the bass before the cadence's two counted by soprano and bass together: by type, by the bass there and by the soprano's note over it. Held out (437 phrases): Bach's cadence in the top 3 in 33.4 % (33.2 % with ante-chord), his median rank 8 (9); the engine's cadence one Bach writes at least twice there in 62.0 % (66.6 %)."
+    :table "ante-chord-soprano-bass" :within true
+    :context (fn [ctx c]
+               (let [[a p] (:bass c) [s0] (sop ctx c)]
+                 {:row (str (:mode (:key c)) "|" (name (:type c)) "|" (name a) "," (name p) "|" (name s0)) :outcome (:figured (:ante c)) :k 8
+                  :why #(str (:figured (:ante c)) " over " (name a) " under the soprano's " (name s0) ", before " (name p))}))}
+
    {:id :cadence/figure
     :doc "What the V carries (plain, a 7th, a 4–3, a 6/4), by type, by whether the V lasts two quarters, and under which last two soprano notes: a 7th the soprano holds over from the chord before and resolves (do–do–ti in the dominant's key, fa–mi) is as common as Bach makes it there, not as a 7th anywhere."
     :table "figure"
