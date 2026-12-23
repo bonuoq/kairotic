@@ -31,6 +31,7 @@ Pulsa ▶: la onda sinusoidal se queda quieta en el osciloscopio. Arrastra sobre
 ```
 
 ## An envelope | Una envolvente
+keep: :b3
 @en
 A note is not a constant level: it attacks, decays, sustains and releases. `adsr~ 10 300 0 400` is that shape (in milliseconds, and the sustain level): a bang opens and closes its gate, and its signal, into the right inlet of a `gain~`, is the level of the oscillator.
 
@@ -44,10 +45,10 @@ With the engine running, click the bang: a plucked note. Drag over the envelope 
 @try.es
 Con el motor en marcha, haz clic en el bang: una nota pulsada. Arrastra sobre la envolvente para hacerla más larga.
 ```kairotic
-(box :b5 "bang" 400 30)
-(box :b6 "adsr~ 10 300 0 400" 400 80)
-(box :b7 "osc~ 440" 580 80)
-(box :b8 "gain~ 0" 580 220)
+(box :b5 "bang" 220 30)
+(box :b6 "adsr~ 10 300 0 400" 220 70)
+(box :b7 "osc~ 440" 40 30)
+(box :b8 "gain~ 0" 40 90)
 (connect :b5 0 :b6 0)
 (connect :b6 0 :b8 1)
 (connect :b7 0 :b8 0)
@@ -56,6 +57,7 @@ Con el motor en marcha, haz clic en el bang: una nota pulsada. Arrastra sobre la
 ```
 
 ## Listening: descriptors | Escuchar: descriptores
+keep:
 @en
 The other way round: from a signal to messages. `adc~ 1` is the microphone; `features~` measures it every few milliseconds (`rms`, its level; `centroid`, its brightness), `chroma~` says which pitch classes sound and `onset~` marks each attack.
 
@@ -69,11 +71,11 @@ Press ▶ and allow the microphone: speak, then sing a long note. The centroid f
 @try.es
 Pulsa ▶ y permite el micrófono: habla y luego canta una nota larga. El centroide baja, el chroma se asienta en una fila y cada sílaba deja una marca.
 ```kairotic
-(box :b9 "adc~ 1" 40 330)
-(box :b10 "features~ 20 rms centroid" 40 390)
-(box :b11 "chroma~" 260 390)
-(box :b12 "onset~" 460 390)
-(box :b13 "monitor 6 rms centroid chroma onset" 40 480)
+(box :b9 "adc~ 1" 40 30)
+(box :b10 "features~ 20 rms centroid" 40 90)
+(box :b11 "chroma~" 260 90)
+(box :b12 "onset~" 460 90)
+(box :b13 "monitor 6 rms centroid chroma onset" 40 180)
 (connect :b9 0 :b10 0)
 (connect :b9 0 :b11 0)
 (connect :b9 0 :b12 0)

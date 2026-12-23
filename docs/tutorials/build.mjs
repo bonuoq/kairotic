@@ -17,6 +17,7 @@
 //   order: 1
 //
 //   ## A box | Una caja
+//   keep: :b1 :b14     (optional, right under the title: the step starts clean, keeping only these boxes)
 //   @en
 //   Text of the step, with `code` and **bold**. Blank lines separate paragraphs.
 //   @es
@@ -103,6 +104,14 @@ function parse(text, file, kind) {
       step = { title: bilingual(m[1], where), note: { en: "", es: "" }, try: { en: "", es: "" }, code: [] };
       t.steps.push(step); field = null; return;
     }
+    // keep: :b1 :b14 — the step starts clean, keeping only these boxes (keep: with none, nothing)
+    if (step && !field && !step.code.length && (m = line.match(/^keep:\s*(.*)$/))) {
+      step.keep = m[1].trim().split(/[\s,]+/).filter(Boolean).map((k) => {
+        if (!/^:b\d+$/.test(k)) throw new Error(`${where}: keep: names boxes, :b1 :b14 (not ${k})`);
+        return k.slice(1);
+      });
+      return;
+    }
     if ((m = line.match(/^@(en|es|try\.en|try\.es)\s*$/))) {
       if (!step) throw new Error(`${where}: @${m[1]} before the first step (## …)`);
       field = m[1]; return;
@@ -128,9 +137,14 @@ function parse(text, file, kind) {
     if (!s.note.en || !s.note.es) throw new Error(`${file}: step ${i + 1} needs @en and @es`);
     if (!!s.try.en !== !!s.try.es) throw new Error(`${file}: step ${i + 1} has @try in one language only`);
     // a live value names a box the lesson has written by then, and a number its text has
-    const written = {};
-    for (const st of t.steps.slice(0, i + 1))
+    let written = {};
+    for (const [j, st] of t.steps.slice(0, i + 1).entries()) {
+      if (st.keep) {
+        for (const k of st.keep) if (!(":" + k in written)) throw new Error(`${file}: step ${j + 1} keeps :${k}, which is not on the patch by then`);
+        written = Object.fromEntries(Object.entries(written).filter(([b]) => st.keep.includes(b.slice(1))));
+      }
       for (const c of st.code) { const b = c.match(/^\(box (:b\d+) "([^"]*)"/); if (b) written[b[1]] = b[2]; }
+    }
     for (const l of ["en", "es"]) for (const k of ["note", "try"])
       for (const [, box, n] of s[k][l].matchAll(LIVE)) {
         if (!(box in written)) throw new Error(`${file}: step ${i + 1} (${l}) has a live value of ${box}, which is not written by then`);

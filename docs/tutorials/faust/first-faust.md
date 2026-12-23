@@ -41,7 +41,7 @@ With the engine running, drag the knob up and down (⇧ for finer steps). When y
 @try.es
 Con el motor en marcha, arrastra el knob arriba y abajo (⇧ para pasos más finos). Al soltarlo, su valor queda en el texto de la caja.
 ```kairotic
-(box :b3 "knob 50 2000 220 log freq" 200 30)
+(box :b3 "knob 50 2000 220 log freq" 340 30)
 (connect :b3 0 :b1 0)
 ```
 
@@ -60,6 +60,7 @@ Open the faust~ with **{ }**. In its patch, change the 1200 of fi.lowpass and lo
 Abre el faust~ con **{ }**. En su patch, cambia el 1200 de fi.lowpass y mira el código.
 
 ## Polyphonic: a keyboard | Polifónico: un teclado
+keep: :b2
 @en
 With `declare options "[nvoices:8]"` the source is one voice: its `freq`, `gain` and `gate` are set note by note by Faust's own allocator, for up to 8 notes at once. It takes Hz on the left and voice ids on the right, as `synth~` does; `[:gain v]` is the velocity of the next notes.
 
@@ -73,9 +74,9 @@ Press ▶ and play a chord (⇧-click several keys): every key is a voice. Touch
 @try.es
 Pulsa ▶ y toca un acorde (⇧+clic en varias teclas): cada tecla es una voz. Toca más abajo en las teclas para tocar más fuerte.
 ```kairotic
-(box :b4 "faust~" 420 30)
+(box :b4 "faust~" 40 30)
 (code :b4 "import(\"stdfaust.lib\");\ndeclare options \"[nvoices:8]\";\nfreq = hslider(\"freq\", 440, 40, 4000, 0.01);\ngain = hslider(\"gain\", 0.8, 0, 1, 0.01);\ngate = button(\"gate\");\ncutoff = hslider(\"cutoff\", 2400, 200, 8000, 1);\nprocess = os.sawtooth(freq) * gain * en.adsr(0.01, 0.2, 0.6, 0.6, gate) * 0.12 : fi.lowpass(2, cutoff);")
-(box :b5 "keyboard" 420 210)
+(box :b5 "keyboard" 340 30)
 (connect :b5 0 :b4 0)
 (connect :b5 1 :b4 1)
 (connect :b5 3 :b4 0)

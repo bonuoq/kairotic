@@ -157,7 +157,7 @@ Click the bang next to the render to draw it again. Redraw the canvas (drag a st
 @try.es
 Haz clic en el bang junto al render para dibujarlo otra vez. Redibuja el canvas (arrastra un trazo o dibuja uno nuevo) y vuelve a hacer bang.
 ```kairotic
-(box :b15 "canvas" 860 100)
+(box :b15 "canvas" 1000 100)
 (axis :b15 :x 0 16)
 (axis :b15 :y 0 8)
 (stroke :b15 [[0 0] [8 8] [12 4] [16 4]])
@@ -191,6 +191,6 @@ Connect it to the player or to the render instead of the pbind.
 @try.es
 Conéctalo al player o al render en lugar del pbind.
 ```kairotic
-(box :b17 "pattern 3" 220 40)
+(box :b17 "pattern 3" 40 440)
 (code :b17 "(pbind {:degree (pwhite 0 9)\n        :dur    (pchoose [0.25 0.25 0.5])\n        :octave [5 5 6]}\n       :inf)")
 ```

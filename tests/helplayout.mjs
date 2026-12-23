@@ -2,7 +2,8 @@
 // Issue #166, 2: in no step of any help patch do boxes cover one another, once every box has the size it is
 // drawn at (a faust~ with the sliders its code compiles to, a score with its notation). Positions in help
 // patches are written by hand; this is what tells when one needs moving.
-// In an app of its own (tests/browser.mjs): each help patch opens as a lesson, step by step.
+// In an app of its own (tests/browser.mjs): each help patch opens as a lesson, step by step, and so do the
+// tutorials and the topics.
 import { cljs } from "./gestures.mjs";
 
 const until = async (page, src, ok, ms) => {
@@ -41,4 +42,36 @@ export async function helplayout(page, check) {
   }
   if (bad.length) console.log("help patches with boxes over one another:\n  " + bad.join("\n  "));
   check(`in no help patch do boxes cover one another (${classes.length} help patches)`, bad.length === 0, bad.join(" · "));
+
+  // the tutorials and the topics too, step by step; and a step with keep: starts clean
+  await cljs(page, "(load-tutorials!)");
+  await until(page, "(and (sequential? @tutorials) (sequential? @topics))", (g) => g === "true", 20000);
+  const lessons = JSON.parse(JSON.parse(await cljs(page,
+    "(js/JSON.stringify (clj->js (concat (for [t @tutorials] [\"tutorial\" (:id t) (count (:steps t))]) (for [t @topics] [\"topic\" (:id t) (count (:steps t))]))))")));
+  check("there are tutorials and topics to look at", lessons.length > 10, String(lessons.length));
+  const worse = [];
+  let clean = null;
+  for (const [kind, id, n] of lessons) {
+    await cljs(page, kind === "tutorial" ? `(open-tutorial! ${JSON.stringify(id)})` : `(open-topic! ${JSON.stringify(id)})`);
+    const steps = await until(page, "(if @lesson (count (:steps @lesson)) -1)", (g) => g === String(n), 40000);
+    if (steps !== String(n)) { worse.push(`${id}: did not open (${steps})`); await cljs(page, "(when @lesson (close-lesson!))"); continue; }
+    for (let i = 0; i < n; i++) {
+      await cljs(page, `(lesson-go! ${i})`);
+      const settled = await until(page, "(layout-settled?)", (g) => g === "true", 20000);
+      await page.waitForTimeout(150);
+      const ov = await cljs(page, "(overlaps)");
+      if (ov !== "[]") worse.push(`${id} step ${i + 1}: ${ov}${settled === "true" ? "" : " (not settled)"}`);
+    }
+    if (id === "signal-and-listening") {
+      const ids = async (i) => { await cljs(page, `(lesson-go! ${i})`); return cljs(page, "(vec (sort-by id-z (for [[id b] (:boxes (current)) :when (not= \"component\" (klass (:text b)))] id)))"); };
+      clean = [await ids(1), await ids(0)];
+    }
+    await cljs(page, "(close-lesson!)");
+    await until(page, "(nil? @lesson)", (g) => g === "true", 8000);
+  }
+  if (worse.length) console.log("lessons with boxes over one another:\n  " + worse.join("\n  "));
+  check(`in no tutorial or topic do boxes cover one another (${lessons.length} lessons)`, worse.length === 0, worse.join(" · "));
+  check("a step with keep: starts clean: the drone of the step before is gone, the dac~ stays",
+    clean && clean[0] === "[:b3 :b5 :b6 :b7 :b8]", clean && clean[0]);
+  check("... and one step back it is there again", clean && clean[1] === "[:b1 :b2 :b3 :b4]", clean && clean[1]);
 }

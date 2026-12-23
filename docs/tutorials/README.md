@@ -51,6 +51,9 @@ Algo que hacer en este paso (opcional).
 - A note can hold **live values**: `{[:b2 1]}` shows the second number written in box `:b2` (counted from 0, after
   its class), and dragging it in the text changes the box while it moves, as ⌥+drag on the box does. The build
   checks that the box is written by then and has that number.
+- `keep: :b3` right under a step's title makes it start **clean**: the boxes of the steps before go, all but those
+  named (and the definitions of packages), so that what sounded before is silent and what is new is seen alone and
+  placed where it reads well. `keep:` with nothing keeps nothing. It is one event: one step back, they are there again.
 
 Then build the catalog the app reads, `docs/tutorials/catalog.edn` (`site/build.mjs` does it too, on every build).
 It holds the [topics](../topics/README.md) of the help as well:
