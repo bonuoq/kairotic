@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Each line keeps its own scroll** (#650): entering a line kept the scroll of the one you came from, so a line
+  entered from far down main could look empty. Now each line is where you left it, and the first time it opens on
+  its boxes.
 - **The page never grows with the work** (#650): a long history (its timeline) made the whole page wider than the
   screen, and the patch with it, so wide boxes looked like they deformed the interface. The page now keeps the
   screen's width, and the patch, the line tabs and the history each scroll on their own (in 2D for the patch), also

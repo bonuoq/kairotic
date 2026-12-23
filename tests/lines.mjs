@@ -545,4 +545,19 @@ export async function lines(page, check) {
   await cljs(page, '(open-work! :local "local" "Local")');
   await until(page, "(:loaded @hist)", "true");
   check("another work opens on its main line, without the lines of the last one", (await cljs(page, "(work-lines)")) === '{:on "main", :lines ["main"], :archived []}');
+
+  // each line keeps its own scroll; the first time, it opens on its boxes (a line entered from far down main kept
+  // main's scroll and looked empty)
+  const far = await cljs(page, '(box "+ 1" 60 2400)');
+  const sec = await cljs(page, '(let [g (box "patch @scrolled" 60 2440)] (enter-line g) (box "+ 2" 300 60) (back-line) g)');
+  await page.evaluate(() => { document.getElementById("canvas-wrap").scrollTop = 2200; });
+  await cljs(page, `(enter-line ${sec})`);
+  await page.waitForTimeout(200);
+  check("a line entered for the first time opens on its boxes", await page.evaluate(() => document.getElementById("canvas-wrap").scrollTop < 100),
+        await page.evaluate(() => document.getElementById("canvas-wrap").scrollTop));
+  await cljs(page, "(back-line)");
+  await page.waitForTimeout(200);
+  check("... and coming back, main is where it was left", await page.evaluate(() => Math.abs(document.getElementById("canvas-wrap").scrollTop - 2200) < 2),
+        await page.evaluate(() => document.getElementById("canvas-wrap").scrollTop));
+  await cljs(page, `(delete ${far} ${sec})`);
 }
