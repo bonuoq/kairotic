@@ -842,7 +842,7 @@ recorren como un tutorial), y los **tutoriales**. Selecciona una caja y pulsa **
 Una caja `tree` guarda música en EDN —voces, compases, notas, acordes, dinámicas:
 `[:voice [:measure {:meter [4 4]} "c4/1 e4 g4/2"]]`. Una caja `score` conectada a ella la dibuja como partitura;
 a través de cajas `mt` se transforma (`mt transpose 7`, `mt retrograde`, `mt canon 2 7`); con
-`mt play` → `synth~` suena. Haz clic en una nota del continuo del árbol para editarla (↑ ↓ + − ← → a…g Supr). Ver
+`mt play` → `synth~` suena. Haz clic en una nota del continuum del árbol para editarla (↑ ↓ + − ← → a…g Supr). Ver
 [Árboles musicales](mt.es.md).
 
 Un `canvas`, un `canvas hz` y una partitura se redimensionan desde su esquina inferior derecha, como un evento
@@ -945,6 +945,6 @@ pregunta: *Present the selection* las pone en ella donde están en el patch (un 
 | Ctrl/⌘+Intro (vista Live) | evalúa el bloque del cursor (las líneas entre vacías) |
 | ↑ ↓ + − ← → Supr | edita la nota seleccionada de una partitura, o el trazo de un canvas |
 | Intro · a…g | el silencio seleccionado de una partitura se vuelve nota (a…g también cambia la altura de una nota) |
-| clic en el papel · a…g + − · 1–9 | en el continuo de un árbol: un cursor ahí, a…g escribe una nota nueva (dentro de una nota o un silencio, en la rejilla: el resto), + − su duración, el cursor se mueve por el nivel más fino de la rejilla de cada compás que muestra el zoom (partes, sus mitades…, dibujadas a medida que aparecen); un número divide la celda del cursor (2 4 8 en mitades…, 3 5 6 7 un tuplet, que se escribe al poner una nota, donde la celda solo tiene silencios; 1 la deja entera), Esc lo quita; todas las voces con los mismos compases, cada uno completo |
-| clic en un número de compás | en el continuo de un árbol: el compás desde esa barra (3/4, 6/8…), en todas las voces |
-| Ctrl/⌘+rueda o pellizco · arrastrar o ⇧+rueda · Ctrl/⌘+0 | el continuo de un árbol, en cualquier punto de su papel: acerca su tiempo · lo mueve · entero de nuevo (solo para ti) |
+| clic en el papel · a…g + − · 1–9 | en el continuum de un árbol: un cursor ahí, a…g escribe una nota nueva (dentro de una nota o un silencio, en la rejilla: el resto), + − su duración, el cursor se mueve por el nivel más fino de la rejilla de cada compás que muestra el zoom (partes, sus mitades…, dibujadas a medida que aparecen); un número divide la celda del cursor (2 4 8 en mitades…, 3 5 6 7 un tuplet, que se escribe al poner una nota, donde la celda solo tiene silencios; 1 la deja entera), Esc lo quita; todas las voces con los mismos compases, cada uno completo |
+| clic en un número de compás | en el continuum de un árbol: el compás desde esa barra (3/4, 6/8…), en todas las voces |
+| Ctrl/⌘+rueda o pellizco · arrastrar o ⇧+rueda · Ctrl/⌘+0 | el continuum de un árbol, en cualquier punto de su papel: acerca su tiempo · lo mueve · entero de nuevo (solo para ti) |

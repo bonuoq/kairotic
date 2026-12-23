@@ -24,11 +24,11 @@ cambio y lo lanzas tú).
 
 ## Dónde se edita un árbol
 
-Un árbol se edita en su propia caja, en su **continuo** (clic en una nota, y luego ↑ ↓ + − ← → Supr), cada cambio un
+Un árbol se edita en su propia caja, en su **continuum** (clic en una nota, y luego ↑ ↓ + − ← → Supr), cada cambio un
 evento de la historia. Las cajas `score` y `roll` conectadas a él son cámaras: lo muestran y no cambian nada, así que
 puede haber tantas como se quiera. Un árbol que vuelve de cajas `mt` o de un `fn` a una caja tree se muestra en ella
 en fantasma hasta que ✓ lo guarda: el bucle es una línea que se ve, en el patch y en el código.
-El **continuo** (`(continuum! :bN :dissolve)`) está entre un piano roll y una
+El **continuum** (`(continuum! :bN :dissolve)`) está entre un piano roll y una
 partitura, cada eje con su propia resolución, cambiando a lo largo de la pieza — el tiempo, de donde sonó cada nota a
 donde está escrita; la altura, de su frecuencia exacta a la tecla más cercana y a su línea o espacio del pentagrama; el
 signo, de un trazo tan grueso como fuerte suena a una cabeza con una línea y a su figura escrita. Las resoluciones se
@@ -36,13 +36,13 @@ guardan en el árbol (un evento de la historia, parte de su MEI). Una toma — d
 puede mostrarse en lugar del tiempo propio de las notas: `(keep-take! :bN toma)` la guarda solo para ti (en este
 navegador, como Learn guarda tus asignaciones), `:work` en el árbol.
 Los cables unen una nota con la electrónica. Se escriben en la propia nota (`[:note {:pitch "g4" :dur 1 :wire {:send :swell}}]`,
-varios en un vector), así que se mueven con ella al editar el árbol, y se dibujan sobre el continuo desde la nota hasta una franja:
+varios en un vector), así que se mueven con ella al editar el árbol, y se dibujan sobre el continuum desde la nota hasta una franja:
 `(wire! :bN 2 :swell)` es **rígido** — una caja `follow` que escucha al intérprete envía `:swell` en esa nota, o en la
 siguiente que encuentre si se la saltó, nunca antes y nunca dos veces; `{:kind :elastic :tol 0.5}` es **elástico** —
 en la nota si el intérprete llega a tiempo, y si no por su cuenta medio segundo después de cuando se la esperaba al
 tempo del intérprete; `{:leader :electronics}` — en el momento esperado, haga lo que haga el intérprete.
 También un silencio puede llevar cables — `[:rest {:dur 4 :wire {:send :drone}}]`: un evento solo de la electrónica,
-que no suena, que una caja follow envía a su tiempo (desde donde está el intérprete) y que el continuo dibuja en su
+que no suena, que una caja follow envía a su tiempo (desde donde está el intérprete) y que el continuum dibuja en su
 franja; un árbol de estos silencios, fragmentos y rampas `[:param …]` es una partitura de electrónica. `mt play` envía
 lo que envían los cables (su quinta salida) en su tiempo escrito: el mismo patch de electrónica, movido en directo por
 `follow` o en tiempo fijo por `mt play`.

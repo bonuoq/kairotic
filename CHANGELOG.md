@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **The tutorials that compose end in a `grove @`** (#545). *A motif and its transformations* takes the motif and
+  its `mt` box into `grove @motif`, and *The work as a tree* its tree into `grove @work`, as music that is composed
+  goes now. The Spanish documentation says *continuum* for the view of a tree everywhere, as the tutorials and the
+  help already did (it said *continuo* in the guide, flow, interface, map and studies).
 - **A topic for each branch of the map** (#545). Seven new topics of the help, each made from one of the example
   works and opening with an example that sounds and numbers to drag in its text: *Two tones that beat* (patcher),
   *Five over eight* (rhythm), *A wandering voice* (audio, with a `lab~ @`), *A second voice, a fifth above*

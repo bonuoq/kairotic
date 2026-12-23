@@ -100,6 +100,19 @@ Haz clic en `(tree-edit! :b2 [:attrs [] {:tempo 80 :defs {:cell "g5/.5 f5 e5/2"}
 (tree-edit! :b2 [:attrs [] {:tempo 80 :defs {:cell "e5/.5 d5 c5/2"}}] [:insert [2] [:section {:name "C"} [:voice {:name "fl"} [:measure [:use {:ref :cell}]] [:measure [:use {:ref :cell :transpose -5}]]] [:voice {:name "vc"} [:measure "c3/3"] [:measure "c3/3"]]]])
 ```
 
+## The work in a grove | La obra en un grove
+@en
+A work is composing, so its tree goes into a line of its own: `(encapsulate "work" [:b2])`. Outside there is one box, `grove @work`, with the bang going in and the score wired to what comes out.
+
+Click `@work` to go in: the tree is there, and its continuum is edited as before. Come back up with Esc: the score follows every change made inside.
+@es
+Una obra es componer, así que su árbol va a una línea propia: `(encapsulate "work" [:b2])`. Fuera queda una caja, `grove @work`, con el bang que entra y la partitura conectada a lo que sale.
+
+Haz clic en `@work` para entrar: ahí está el árbol, y su continuum se edita como antes. Vuelve arriba con Esc: la partitura sigue cada cambio hecho dentro.
+```kairotic
+(encapsulate "work" [:b2])
+```
+
 ## What next | Y ahora
 @en
 A work is now a tree you can write as text, edit node by node from the REPL or the score, transform with the `mt` boxes, play with `mt play`, and share in a room where each person's edits are nodes of the same history.

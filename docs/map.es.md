@@ -103,7 +103,7 @@ Salas donde varias personas tocan una misma obra, y todo lo que entra de fuera.
 
 Los componentes de notación devuelven árboles musicales ([musical trees](mt.es.md)).
 
-- ✅ El tree — `score` · `treecanvas`: se ve y se edita como su continuo; `score` y `roll` son cámaras sobre él, que no cambian nada
+- ✅ El tree — `score` · `treecanvas`: se ve y se edita como su continuum; `score` y `roll` son cámaras sobre él, que no cambian nada
 - 🟡 canvas hz — frecuencia × tiempo, para lo que aún no tiene forma musical
 - 🟡 MEI ↔ tree — `mei` · Verovio
 - 🟡 Cuantizar — `quantize` [#86](https://github.com/bonuoq/kairotic/issues/86)
@@ -111,7 +111,7 @@ Los componentes de notación devuelven árboles musicales ([musical trees](mt.es
 - 🟡 Lentes — `grand` · `ottava` [#380](https://github.com/bonuoq/kairotic/discussions/380): los pentagramas son una lente de la caja tree [#646](https://github.com/bonuoq/kairotic/pull/646)
 - 🟡 Ottavas y ediciones — lentes fijas [#380](https://github.com/bonuoq/kairotic/discussions/380)
 - 🔴 Letra — sílabas en el tree
-- 🟡 El continuo — notación híbrida [#217](https://github.com/bonuoq/kairotic/discussions/217) y editor de la partitura: escribir notas con un cursor y las teclas de una partitura, zoom y desplazamiento del tiempo, compases completos, una rejilla por niveles, tuplets dentro de tuplets, ritmos proporcionales (`:rtm`) editados donde están escritos, nombres deletreados según la tonalidad
+- 🟡 El continuum — notación híbrida [#217](https://github.com/bonuoq/kairotic/discussions/217) y editor de la partitura: escribir notas con un cursor y las teclas de una partitura, zoom y desplazamiento del tiempo, compases completos, una rejilla por niveles, tuplets dentro de tuplets, ritmos proporcionales (`:rtm`) editados donde están escritos, nombres deletreados según la tonalidad
 - 🟡 `grove @` — un taller donde se recombinan trees: fuentes, cadenas de transformaciones `mt`, `mt par` y `mt seq`, una salida comprobada, vistas enlazadas (una nota marcada en su tree y en cada cámara), lo que sale horneado en un tree propio (Estudio 88)
 - 🔴 Wavescapes — Estudio 79 [#554](https://github.com/bonuoq/kairotic/discussions/554)
 - 💡 Partes — exportar la parte de cada instrumento
@@ -142,7 +142,7 @@ Los componentes de notación devuelven árboles musicales ([musical trees](mt.es
 - 🔴 Lenguas como datos — Estudio 77 [#536](https://github.com/bonuoq/kairotic/discussions/536): japonés cantado y hablado, el *wasan*
 - 💡 Armonizar una melodía — de aoidos a un coral (empezado: Estudio 76)
 - 🔴 El motor — un modelo para problemas de composición, compilado desde Clojure, cada paso con sus reglas con nombre y su porqué [#731](https://github.com/bonuoq/kairotic/discussions/731); primero, las cadencias de un coral (Estudio 89): una frase cada vez, escuchada, marcada y comparada con la de Bach
-- 💡 Un asistente de composición — juzga y sugiere mientras escribes en el continuo (sin empezar)
+- 💡 Un asistente de composición — juzga y sugiere mientras escribes en el continuum (sin empezar)
 
 ## Claude en Kairotic (`assistant`, agentes)
 
