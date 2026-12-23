@@ -338,6 +338,26 @@ export async function lines(page, check) {
     (await cljs(page, '[(comp/at-ref "faust~ @x") (comp/at-ref "lab~ @x")]')) === '[nil "x"]');
   check("a bare lab~ written in the field gets a line of its own, @lab1…", /^"lab~ @lab\d+"$/.test(await cljs(page, '(auto-ref-text "lab~")')));
 
+  // lines nest within one domain: lab~ @ in lab~ @, grove @ in grove @; a patch @ belongs to the domain it is in
+  await cljs(page, '(go-line "fresh-lab")');
+  await cljs(page, '(box :b20 "lab~ @inner-lab" 300 100)');
+  check("a lab~ @ goes inside a lab~ @", (await cljs(page, "(get-in (current) [:boxes :b20 :text])")) === '"lab~ @inner-lab"');
+  check("... a grove @ does not, and says why", (await cljs(page, '(try (box "grove @tune-in-lab" 300 200) nil (catch :default e (ex-message e)))')).includes("lab~ @ (sound)") &&
+    (await cljs(page, '(nil? (line-by-ref "tune-in-lab"))')) === "true");
+  await cljs(page, '(box :b21 "patch @sig-part" 300 300)');
+  await cljs(page, '(go-line "sig-part")');
+  check("... nor inside a patch @ in a lab~ @", await fails(page, '(box "grove @tune-deep" 40 40)'));
+  await cljs(page, '(box :b1 "lab~ @deep-lab" 40 40)');
+  await cljs(page, '(go-line "at rule")');
+  await cljs(page, '(box :b11 "grove @tune" 500 400)');
+  await cljs(page, '(go-line "tune")');
+  check("a lab~ @ does not go inside a grove @", await fails(page, '(box "lab~ @fresh-lab" 300 300)'));
+  check("... nor a patch @ that holds one", await fails(page, '(box "patch @sig-part" 300 300)'));
+  await cljs(page, '(box :b30 "patch @tune-part" 300 300)');
+  check("... a patch @ of music does", (await cljs(page, "(get-in (current) [:boxes :b30 :text])")) === '"patch @tune-part"');
+  await cljs(page, '(go-line "at rule")');
+  check("a grove @ cannot be written over a line that holds a lab~ @", await fails(page, '(text! :b11 "grove @sig-part")'));
+
   // everything that holds a patch is a named line: `patch` written in the field gets one (@p1…), a duplicate a copy
   await cljs(page, "(open-editor! {:x 400 :y 300})");
   await page.waitForSelector("#box-edit");

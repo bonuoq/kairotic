@@ -8,6 +8,16 @@
   58.4 % (55.8 before), and Bach's own is in the top 3 in 33.2 % (28.4). A new `tools/habitual.mjs` measures the first.
   The figure before the cadence read from soprano and bass, tried on top, made both worse (51.5 %, 31.6 %) and was
   dropped.
+- **Lines nest within one domain** (#650): a lab~ @ goes inside a lab~ @ and a grove @ inside a grove @, but a grove @
+  inside a lab~ @ (or the other way round) is refused, with why, also through a patch @ in between. A patch @ has no
+  domain of its own: it can go inside a lab~ or a grove only when what it holds is of that domain. Keeping each line
+  to one domain is what will let it be optimised as a whole.
+- **The faust~ boxes of a lab~ sound as one Faust program** (#650, the next step of Study 87). Inside a lab~ @name,
+  faust~ boxes wired to one another by signal are compiled together: each keeps its code in a group of its own (two
+  may both have a `cutoff`), its controls drawn in its box and its messages; only the audio is joined
+  (`kairotic.labaudio`, through the engine's new `audio-patch`). Counted first in Study 87: with 4 boxes one program
+  costs 36–42 % less CPU than one AudioWorklet each. A polyphonic faust~, one that does not compile, and boxes wired
+  in a loop stay in nodes of their own; while the joined program compiles, the boxes sound one by one.
 - **Study 89: a phrase's options by key, and the bass's approach under the soprano.** The list of a phrase's cadences
   shows its possible keys as tabs (each with its cheapest cost and how many cadences it has, Bach's marked); picking one
   lists its cadences, ranked among all, and pins nothing. `cadence/approach` now reads the soprano's last two notes, so
