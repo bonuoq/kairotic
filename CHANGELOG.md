@@ -4,9 +4,8 @@
 
 - **A `player` goes on playing when its bpm changes** (fix, #84). Another bpm in its text (typed, dragged with ⌥, undone)
   stopped it: it forgot its pattern and its clock. It keeps the beat it is on and goes on at the new tempo, as with
-  `[:bpm 90]`; on a transport's clock the tempo stays the transport's. A text that changes with ⌘Z, with a moment of the
-  history or from someone else in the room now keeps what a box holds as one typed here does (a `ramp`, a `metro`, a
-  `counter`, a `player`), and a component's `:retext` may answer with `:later`.
+  `[:bpm 90]`; on a transport's clock the tempo stays the transport's. A component's `:retext` may answer with
+  `:later`.
 - **The guide names the topics and the grove** (#545). Its Help tab says what a topic is (an example that sounds,
   numbers to drag in the text, `(topic "canon")`), that a lesson's step can start clean, and where the looks of the
   interface are explained; *Music as data* says that one transformation is one `mt` box and that what is composed

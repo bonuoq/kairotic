@@ -55,8 +55,7 @@ When the box's text changes while it sounds (a number dragged with ⌥, the fiel
 state, unless the component has `:retext (fn [{:keys [state args was at]}] new-state)`: then it keeps going from what
 it held, with its new arguments (a `ramp` keeps where it is on its way, a `metro` its ticking); `was` holds the arguments
 before. It may also answer as `:receive` does, `{:state … :show … :out … :later …}`, to show the change, send it again (a
-`euclid` that had sent its rhythm) or ask for its next moment again (a `player` at another tempo). The same happens when
-the text changes with ⌘Z, with a moment of the history or from someone else in the room.
+`euclid` that had sent its rhythm) or ask for its next moment again (a `player` at another tempo).
 
 ## 3. Declared arguments
 
