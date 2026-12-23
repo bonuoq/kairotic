@@ -687,11 +687,125 @@
         (when (seq evs) (write-line-node! lid evs))
         (boolean (and b (some? (:data b)) (takes-box? (klass t) b)))))))
 
+;; ───────────────────────── encapsulating: boxes into a line of their own ─────────────────────────
+;; (encapsulate "melody"): the boxes selected leave the line on screen for a new line, used there by one box. Its
+;; class follows what the boxes are (lines nest within one domain): music (trees and what transforms or shows them)
+;; goes into a `grove @`, sound into a `lab~ @`, the rest or a mix into a `patch @`. The wires that crossed the edge
+;; become the line's inlets and outlets (inlet~/outlet~ for sound), in the same order left to right. adc~ and dac~
+;; stay where they are: they live in main.
+
+(def music-box-classes "Classes that hold, transform or show music (a tree): what a grove @ is for."
+  #{"tree" "score" "roll" "mt" "grove"})
+(def neutral-box-classes "Classes that only send orders or numbers: they go with either domain."
+  #{"msg" "bang" "number" "loadbang" "comment"})
+
+(defn encapsulate-class
+  "Which box boxes ids of patch p go into: \"grove\" (music), \"lab~\" (sound) or \"patch\" (the rest, or a mix)."
+  [p ids]
+  (let [kinds (set (for [id ids :let [k (klass (get-in p [:boxes id :text]))] :when (not (neutral-box-classes k))]
+                     (cond (music-box-classes k) :music
+                           (= "lab~" k) :signal
+                           (eng/audio? p id) :signal
+                           :else :other)))]
+    (cond (= kinds #{:music}) "grove"
+          (= kinds #{:signal}) "lab~"
+          :else "patch")))
+
+(defn encapsulate-plan
+  "What encapsulating boxes ids of patch p as line r (its @name) writes: {:cls :inner patch :outer events :id the box}."
+  [p ids r]
+  (let [ids (set (remove (fn [id] (#{"adc~" "dac~"} (klass (get-in p [:boxes id :text])))) ids))
+        _ (when (empty? ids) (fail "Select the boxes to encapsulate (adc~ and dac~ stay where they are)."))
+        cls (encapsulate-class p ids)
+        bs (select-keys (:boxes p) ids)
+        x0 (reduce min (map (fn [[_ b]] (or (:x b) 0)) bs))
+        y0 (reduce min (map (fn [[_ b]] (or (:y b) 0)) bs))
+        n (atom (reduce max 0 (keep (fn [k] (when-let [m (re-matches #"b(\d+)" (name k))] (js/parseInt (second m) 10))) (keys bs))))
+        fresh (fn [] (keyword (str "b" (swap! n inc))))
+        sig? (fn [a b] (and (eng/audio? p a) (eng/audio? p b)))
+        ls (:lines p)
+        inner-ls (filterv (fn [[a _ b _]] (and (ids a) (ids b))) ls)
+        ;; one inlet for each outside outlet that feeds in, one outlet for each inside outlet that feeds out; left
+        ;; to right as the boxes they reach (or leave) are
+        ins (->> ls (filter (fn [[a _ b _]] (and (not (ids a)) (ids b))))
+                 (group-by (fn [[a o _ _]] [a o]))
+                 (sort-by (fn [[_ [[_ _ b _]]]] [(or (get-in p [:boxes b :x]) 0) (name b)])))
+        outs (->> ls (filter (fn [[a _ b _]] (and (ids a) (not (ids b)))))
+                  (group-by (fn [[a o _ _]] [a o]))
+                  (sort-by (fn [[[a _] _]] [(or (get-in p [:boxes a :x]) 0) (name a)])))
+        in-ports (vec (map-indexed (fn [k [[a o] wires]] {:id (fresh) :k k :from [a o] :wires wires :sig (sig? a (nth (first wires) 2))}) ins))
+        out-ports (vec (map-indexed (fn [k [[a o] wires]] {:id (fresh) :k k :from [a o] :wires wires :sig (sig? a (nth (first wires) 2))}) outs))
+        y1 (reduce max 0 (map (fn [[_ b]] (+ (or (:y b) 0) 60)) bs))
+        inner {:boxes (into (into {} (for [[id b] bs] [id (assoc b :x (+ 40 (- (or (:x b) 0) x0)) :y (+ 80 (- (or (:y b) 0) y0)))]))
+                            (concat (for [{:keys [id k sig]} in-ports] [id {:text (if sig "inlet~" "inlet") :x (+ 40 (* 110 k)) :y 20}])
+                                    (for [{:keys [id k sig]} out-ports] [id {:text (if sig "outlet~" "outlet") :x (+ 40 (* 110 k)) :y (+ 80 (- y1 y0) 40)}])))
+               :lines (vec (concat inner-ls
+                                   (for [{:keys [id wires]} in-ports [_ _ b i] wires] [id 0 b i])
+                                   (for [{:keys [id from]} out-ports] [(first from) (second from) id 0])))}
+        bid (next-id)
+        text (str cls " @" r)
+        outer (vec (concat [[:delete-many (vec (sort ids))]]
+                           [[:box bid text x0 y0]]
+                           (for [{:keys [k from]} in-ports] [:connect (first from) (second from) bid k])
+                           (for [{:keys [k wires]} out-ports [_ _ b i] wires] [:connect bid k b i])))]
+    {:cls cls :inner inner :outer outer :id bid}))
+
+(declare need-line render-lines! free-ref)
+
+(defn encapsulate
+  "(encapsulate \"melody\"): the selected boxes go into a new line called so, used where they were by one
+   `grove @melody` (music), `lab~ @melody` (sound) or `patch @melody` box, wired as they were: the wires that crossed
+   become its inlets and outlets. (encapsulate) names it itself; (encapsulate \"melody\" [:b3 :b4]) takes those boxes.
+   One event in this line; the new line begins with the boxes. adc~ and dac~ stay out (they live in main)."
+  ([] (encapsulate nil))
+  ([nm] (encapsulate nm (sel-ids)))
+  ([nm ids]
+   (when-not (:kind @work) (fail "Open or create a work first."))
+   (when (or @perf @scratch) (fail "Not now: lines change outside Perform or the scratch patch."))
+   (when (seq @view-path) (fail "Encapsulate at the top of a line (Esc to come up)."))
+   (let [p (current) ids (set ids)
+         _ (doseq [id ids] (when-not (get-in p [:boxes id]) (fail (str "There is no box " id))))
+         cls0 (encapsulate-class p ids)
+         r (ref-slug (or nm (free-ref ({"grove" "grove" "lab~" "lab" "patch" "p"} cls0))))
+         _ (when (line-by-ref r) (fail (str "There is already a line called " r ".")))
+         {:keys [cls inner outer id]} (encapsulate-plan p ids r)
+         t (str cls " @" r)
+         _ (when-let [why (mixed-domains t (active-line))] (fail why))
+         own (domain-of cls) below (domains-below inner)
+         _ (when (and own (seq (disj below own)))
+             (fail (str "These boxes hold a " (domain-words (first (disj below own))) ": they cannot go in a " (domain-words own) ".")))
+         lid (new-line-id)]
+     (save-line! lid {:name (check-line-name r nil) :created (js/Date.now) :archived false})
+     (write-line-node! lid [[:load inner]])
+     (dispatch! [:batch (vec (mapcat (fn [e] (if (= :delete-many (first e)) (map (fn [d] [:delete d]) (second e)) [e])) outer))])
+     (swap! ui assoc :sel [:box id])
+     (render-lines!)
+     t)))
+
 ;; a line that changes changes what its users play: the engine's flat patch is made again
 (add-watch hist ::refs (fn [_ _ o n] (when-not (and (identical? (:nodes o) (:nodes n)) (identical? (:other o) (:other n)))
                                       (reset! eng/flat-cache [nil nil]))))
 
 ;; ───────────────────────── the line on screen ─────────────────────────
+
+(defonce line-scroll (atom {}))   ; line → [left top] of the patch when its tab was left (only in this tab)
+
+(defn keep-line-scroll! "Remembers where the patch of line lid is scrolled to." [lid]
+  (when-let [w ($ "canvas-wrap")] (swap! line-scroll assoc lid [(.-scrollLeft w) (.-scrollTop w)])))
+
+(defn restore-line-scroll!
+  "The patch of line lid where it was left; the first time, scrolled to its boxes (a line entered from far down
+   another one looked empty: it kept that one's scroll)."
+  [lid]
+  (when-let [w ($ "canvas-wrap")]
+    (let [[l t] (or (get @line-scroll lid)
+                    (let [bs (:boxes (current))]
+                      (if (seq bs)
+                        (let [ps (map (fn [[id b]] (box-pos id b)) bs)]
+                          [(max 0 (- (apply min (map first ps)) 20)) (max 0 (- (apply min (map second ps)) 20))])
+                        [0 0])))]
+      (set! (.-scrollLeft w) l)
+      (set! (.-scrollTop w) t))))
 
 (defn switch-line!
   "Puts line lid on screen: its segments become the history, at the point its tab was left (or its newest).
@@ -705,6 +819,7 @@
     (or @perf @scratch) false
     :else
     (let [from (active-line) on? (eng/running?)]
+      (keep-line-scroll! from)
       (swap! line-state (fn [st] (-> st (assoc-in [:pos from] (:pos @world)) (assoc :active lid))))
       (reset! world {:pos nil :auto true :prev-pos nil :jumped-at 0})
       (swap! hist (fn [h] (-> h
@@ -724,6 +839,7 @@
       (transport-info!)
       (render-all!)
       (render-lines!)
+      (restore-line-scroll! lid)
       ;; the official classes its boxes use and no definition of its own brings (one asked for while
       ;; another line was on screen waits for this one)
       (ensure-classes!)

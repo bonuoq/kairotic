@@ -605,6 +605,10 @@ its own branches, merges and snapshots.
   `(go-line "sketch")`; each tab comes back at the point where you left it.
 - Double-click the tab on screen to rename it — `(rename-line "intro")`; **×** archives it (it is kept,
   with its history, and comes back from *archived* — `(restore-line "sketch")`). `(work-lines)` lists them.
+- **Encapsulate** a part of the patch: select its boxes and press **⌘/Ctrl+G** — `(encapsulate "melody")`. They go
+  into a new line, used where they were by one box: a `grove @` for music (trees and what transforms or shows them),
+  a `lab~ @` for sound, a `patch @` for the rest or a mix. The wires that crossed become its inlets and outlets;
+  `adc~` and `dac~` stay in main. The patch then draws one box for that part, which keeps a large work quick.
 - The line on screen is what the patch, Perform, Share/Export, Release and Claude work on.
 - **▶ plays main**, the work, from any tab (its tab shows ▶ too): changing tabs does not stop it, and the
   transport says which line plays. A line main uses is heard there, as main wires it; a `lab~ @` is isolated with
