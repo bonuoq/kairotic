@@ -854,7 +854,7 @@
      ;; the boxes of the line on screen that use it say the new name
      (when-not (or @perf @scratch)
        (let [evs (for [[path id b] (refs-in (work-patch)) :when (= lid (line-by-ref (eng/line-ref b)))]
-                   (wrap-in path [:text id (str/join " " (into ["patch" (str "@" (ref-slug nm))] (drop 2 (str/split (str/trim (:text b)) #"\s+"))))]))]
+                   (wrap-in path [:text id (str/join " " (into [(klass (:text b)) (str "@" (ref-slug nm))] (drop 2 (str/split (str/trim (:text b)) #"\s+"))))]))]
          (when (seq evs) (dispatch-root! [:batch (vec evs)]))))
      (render-lines!)
      nm)))

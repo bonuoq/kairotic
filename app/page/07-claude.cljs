@@ -243,7 +243,7 @@
 
 ;; ───── patches made by Claude (Study 23) ─────
 
-(declare link-code)
+(declare link-code made-patch patch-levels made-domain-errors lines-made! code-with-insides)
 
 (defn ensure-classes!
   "After a whole patch is loaded: the official classes its boxes use come into the work (a definition
@@ -258,8 +258,11 @@
   [src]
   (-> (js/Promise.resolve nil)
       (.then (fn [_]
-               (let [p (build (link-code src))
-                     bs (:boxes p)
+               (let [{:keys [p refs]} (made-patch (link-code src))
+                     levels (patch-levels p)
+                     ;; the boxes at every level, by their path (what a grove @ has inside is checked too)
+                     bs (into {} (for [[path q] levels [id b] (:boxes q)] [(conj path id) b]))
+                     name (fn [path] (str/join " › " (map clojure.core/name path)))
                      k-of (fn [b] (box-class (:text b)))
                      known? (fn [k] (and (not (:internal (comp/lookup k))) (or (comp/lookup k) (lib/package-of k))))
                      unknown (vec (for [[id b] bs :let [k (k-of b)] :when (not (known? k))] (str (name id) ": no class «" k "»")))
@@ -273,14 +276,16 @@
                                                          (map vector (concat fausts comps) rs)))
                                     ;; ports, now that the Faust boxes know theirs (package classes not loaded yet are left out)
                                     io-of (fn [id] (let [b (get bs id)] (when (and b (comp/lookup (k-of b))) (io b))))
-                                    line-errs (vec (for [[a o b i :as l] (:lines p)
+                                    line-errs (vec (for [[path q] levels
+                                                         [a o b i :as l] (:lines q)
+                                                         :let [a (conj path a) b (conj path b)]
                                                          :let [[_ outs] (io-of a) [ins _] (io-of b)]
-                                                         e [(when-not (get bs a) (str (pr-str l) ": no box " a))
-                                                            (when-not (get bs b) (str (pr-str l) ": no box " b))
+                                                         e [(when-not (get bs a) (str (pr-str l) ": no box " (name a)))
+                                                            (when-not (get bs b) (str (pr-str l) ": no box " (name b)))
                                                             (when (and outs (>= o outs)) (str (pr-str l) ": " (name a) " has " outs " outlet(s)"))
                                                             (when (and ins (>= i ins)) (str (pr-str l) ": " (name b) " has " ins " inlet(s)"))]
                                                          :when e] e))
-                                    errs (vec (concat unknown code-errs line-errs))]
+                                    errs (vec (concat (made-domain-errors refs) unknown code-errs line-errs))]
                                 {:ok (empty? errs) :errors errs
                                  :boxes (vec (for [[id b] bs] (str (name id) " " (:text b) (when-let [x (io-of id)] (str " " (pr-str x))))))})))))))
       (.catch (fn [e] {:ok false :errors [(str (or (.-message e) e))]}))))
@@ -327,13 +332,13 @@
   "Loads patch code made by Claude into the open work (one event). Its scripts and components run: you
    asked for them."
   [src]
-  (let [code (link-code src) p (build code)
-        srcs (for [b (vals (:boxes p)) :when (#{"script" "component"} (box-class (:text b)))] (str (get-in b [:data :source])))]
+  (let [code (link-code src) {:keys [p refs]} (made-patch code)
+        srcs (for [[_ q] (patch-levels p) b (vals (:boxes q)) :when (#{"script" "component"} (box-class (:text b)))] (str (get-in b [:data :source])))]
     (swap! cbox/trusted into srcs)
     (cbox/forget-language! "component")
     (cbox/forget-language! "clojurescript")
     ;; it comes from the Claude tab (#382), unless whoever called it already said where from
-    (with-tx (or @tx-now {:via :claude}) (fn [] (dispatch! [:load p])))
+    (with-tx (or @tx-now {:via :claude}) (fn [] (dispatch! [:load (lines-made! p refs)])))
     (ensure-classes!)
     (render-all!)
     code))
@@ -349,7 +354,7 @@
       (nil? (:kind @work)) (do (ask-log! "err" "Open or create a work first.") (js/Promise.resolve nil))
       :else
       (let [ctl (js/AbortController.)
-            current (when change? (let [p (work-patch)] (when (seq (:boxes p)) (patch->code p))))]
+            current (when change? (let [p (work-patch)] (when (seq (:boxes p)) (code-with-insides p))))]
         (reset! ask-ctl ctl)
         (set! (.-innerHTML ($ "ask-log")) "")
         (set! (.-textContent out) "")

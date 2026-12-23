@@ -26,6 +26,7 @@
 ;; patch the agent is in, and reads its boxes and applies the work's classes to them while it writes (28-craft.cljs).
 
 (in-ns 'user)
+(declare made-patch patch-levels lines-made! code-with-insides)
 
 ;; ───────────────────────── the box ─────────────────────────
 
@@ -243,7 +244,7 @@
       (let [b (get-in (agent-host-patch path) [:boxes id])
             n (agent-offers (:text b))
             base (agent-front b)
-            current (let [p (agent-content b)] (when (seq (:boxes p)) (patch->code p)))
+            current (let [p (agent-content b)] (when (seq (:boxes p)) (code-with-insides p)))
             around (try (around-agent (agent-host-patch path) id) (catch :default _ nil))
             prompt (fn [k docs]
                      (fn [previous]
@@ -274,9 +275,9 @@
                        (when-not (agent? b) (throw (js/Error. "the agent box is gone")))
                        (when-not (= host (active-line)) (throw (js/Error. "its line is no longer on screen: built, but not kept")))
                        (let [made (vec (for [{:keys [src doc]} got
-                                             :let [p (build (link-code src))]]
-                                         {:p p :doc doc
-                                          :srcs (for [bx (vals (:boxes p)) :when (#{"script" "component"} (box-class (:text bx)))] (str (get-in bx [:data :source])))}))
+                                             :let [{:keys [p refs]} (made-patch (link-code src))]]
+                                         {:p p :refs refs :doc doc
+                                          :srcs (for [[_ q] (patch-levels p) bx (vals (:boxes q)) :when (#{"script" "component"} (box-class (:text bx)))] (str (get-in bx [:data :source])))}))
                              _ (swap! cbox/trusted into (mapcat :srcs made))
                              new? (nil? (agent-line b))
                              lid (or (agent-line b)
@@ -288,7 +289,7 @@
                              from (cond (not new?) base
                                         (> (count made) 1) [(write-line-node! lid []) 0]
                                         :else nil)
-                             points (mapv (fn [{:keys [p]}] (append-line-node! lid [[:load p]] from)) made)
+                             points (mapv (fn [{:keys [p refs]}] (append-line-node! lid [[:load (lines-made! p refs)]] from)) made)
                              docs (mapv #(select-keys (:doc %) [:about :inlets :outlets]) made)
                              chosen (first points)
                              data (merge {:line lid :request request :built chosen :by (my-author) :t (js/Date.now)}

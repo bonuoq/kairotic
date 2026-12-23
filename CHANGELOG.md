@@ -312,6 +312,13 @@
   what comes out, a note selected in one is marked in the others (a click in what comes out selects the note of the
   source it was made of), and ✓ bakes what comes out into a tree of its own. When the voices keep their measures
   but not their time (a source augmented under `mt par`), what comes out says so with ⚠, bar by bar, and is not mended.
+- **Claude composes inside `grove @`** (#117, #382). A patch as code can now say what a box with @ holds,
+  `(box :b1 "grove @canon" 40 40)` `(inside :b1 …)`: checked at every level, and put in the box's line when it comes in
+  (a patch made by Claude or by an agent, or a link written so). What Claude reads asks it to put the trees and what
+  transforms or composes them in a `grove @name`, with what plays and shows the result outside, and three of its short patches
+  show how. Asked to change a patch, Claude now reads what its boxes with @ hold, and changes it as a new point of
+  their lines.
+- **A renamed line keeps its boxes' class** (fix). Renaming the line of a `grove @` or a `lab~ @` wrote its boxes as `patch @`.
 - **Changed: writing in a tree's continuum keeps the measures whole (#650).** After a note is written (or made longer
   or shorter), every voice in measures is barred again alike: the last measure filled with a rest, the other voices as
   long, the measures past the last note taken away; notes tied over a bar line are rewritten as one and cut again

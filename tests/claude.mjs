@@ -13,6 +13,36 @@ const until = async (page, ok, ms = 10000) => {
   return got;
 };
 
+// A patch as code whose boxes with @ bring what is inside them (app/page/33-made-lines.cljs), in a page of its own, opened
+// from a link: a grove @ made with its line, read again with its inside, and changed as a new point of that line.
+async function groves(page, check) {
+  const p = await page.context().browser().newPage();
+  try {
+    const code = await cljs(page, "(:code (nth ai/patch-shapes 0))");
+    await p.goto(`${new URL(page.url()).origin}${new URL(page.url()).pathname}?peer=off#src=${encodeURIComponent(JSON.parse(code))}`);
+    await p.waitForFunction(() => { try { return scittle.core.eval_string("(in-ns 'user) (boolean (line-by-ref \"canon\"))"); } catch { return false; } }, null, { timeout: 60000 });
+    const at = (f) => cljs(p, f);
+    check("a grove @ made with its inside is a box that uses its line", (await at('(let [b (get-in (work-patch) [:boxes :b1])] [(:text b) (:data b)])')) === '["grove @canon" nil]', await at("(get-in (work-patch) [:boxes :b1])"));
+    const inside = '(mapv :text (vals (:boxes (line-front-patch (line-by-ref "canon")))))';
+    check("... which holds what was inside", (await at(inside)) === '["tree" "mt canon 4 -12" "outlet"]', await at(inside));
+    await p.waitForFunction(() => scittle.core.eval_string("(in-ns 'user) (boolean (grove-out :b1))"), null, { timeout: 20000 }).catch(() => {});
+    check("... and its tree comes out of it", ((await at("(grove-out :b1)")).match(/:voice/g) || []).length === 2, await at("(grove-out :b1)"));
+    check("Claude reads it with its inside", (await at('(let [c (code-with-insides (work-patch))] (and (str/includes? c "(inside :b1") (str/includes? c "mt canon 4 -12")))')) === "true");
+    const points = '(count (line-nodes (line-by-ref "canon")))';
+    await at("(do (apply-patch-code! (code-with-insides (work-patch))) nil)");
+    check("... given back the same, its line does not change", (await at(points)) === "1", await at(points));
+    await at('(do (apply-patch-code! (str/replace (code-with-insides (work-patch)) "canon 4 -12" "canon 2 7")) nil)');
+    check("... changed, it is a new point of the same line", (await at(`[${points} (count (known-lines))]`)) === "[2 2]" && /canon 2 7/.test(await at(inside)), await at(inside));
+    await at('(do (rename-line "canon" "round") nil)');
+    check("... and its line renamed, it is still a grove @", (await at("(:text (get-in (work-patch) [:boxes :b1]))")) === '"grove @round"', await at("(:text (get-in (work-patch) [:boxes :b1]))"));
+    const errs = async (c) => p.evaluate((c) => scittle.core.eval_string(`(in-ns 'user) (.then (check-patch-code ${JSON.stringify(c)}) (fn [r] (str/join "; " (:errors r))))`), c);
+    const mixed = await errs('(box :b1 "grove @g" 0 0) (inside :b1 (box :b1 "lab~ @s" 0 0) (inside :b1 (box :b1 "osc~" 0 0)))');
+    check("a lab~ @ inside a grove @ is refused, with its why", /cannot go inside grove @g/.test(mixed), mixed);
+    const deep = await errs('(box :b1 "grove @g" 0 0) (inside :b1 (box :b1 "tree" 0 0) (box :b2 "nosuchbox" 0 60))');
+    check("what is inside is checked too", /b1 › b2: no class «nosuchbox»/.test(deep), deep);
+  } finally { await p.close(); }
+}
+
 export async function claude(page, check) {
   if ((await cljs(page, "(boolean @sample-fn)")) !== "true") { check("Claude is offered in this view", false); return; }
   // what Claude is shown when it makes a patch: every short patch works as it is, and orders are written as keywords
@@ -29,6 +59,7 @@ export async function claude(page, check) {
   check("the code of a class whose package has not come yet is kept", kept === '"{:degree [0 2]}"' || kept === "{:degree [0 2]}", kept);
   const prompt = await page.evaluate(() => scittle.core.eval_string(`(in-ns 'user) (ai/patch-prompt {:request "x" :current "" :classes []})`));
   check("... they are in what it reads", n > 0 && prompt.includes("Short patches that work") && prompt.includes("fn mt/retrograde"));
+  await groves(page, check);
   const names = prompt.match(/`(start|stop|rec|bang|bpm|seek)( [^`]*)?`/g);
   check("... and its rules write every order as a keyword", !names, names);
   let requests = 0;

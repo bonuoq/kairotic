@@ -17,6 +17,7 @@
 ;; it), with no box, no history and no sound.
 
 (in-ns 'user)
+(declare made-patch patch-levels)
 
 ;; ───────────────────────── a tree, as Claude reads it ─────────────────────────
 
@@ -268,10 +269,12 @@
   (-> (js/Promise.resolve nil)
       (.then
        (fn [_]
-         (let [p (build (link-code src)) bs (:boxes p)
+         (let [levels (patch-levels (:p (made-patch (link-code src))))
+               bs (into {} (for [[path q] levels [id b] (:boxes q)] [(conj path id) b]))
                flows (vec (take trial-max
-                                (for [[a _ b i] (:lines p)
-                                      :let [ta (get bs a) tb (get bs b)]
+                                (for [[path q] levels
+                                      [a _ b i] (:lines q)
+                                      :let [a (conj path a) b (conj path b) ta (get bs a) tb (get bs b)]
                                       :when (and ta tb (tree-box? ta) (some? (:data ta)) (lib/package-of (klass (:text tb))))]
                                   [a b i])))]
            (js/Promise.all
@@ -286,7 +289,7 @@
                           ;; (a class that could not be run here — its package not reached — is not tried: not an error)
                           (cond (not (:ok r)) nil
                                 (and sub (str/starts-with? sub "✗"))
-                                (str (name b) " («" text "») with the tree of " (name a) ": " (str/trim (subs sub 1)))
+                                (str (str/join " › " (map name b)) " («" text "») with the tree of " (str/join " › " (map name a)) ": " (str/trim (subs sub 1)))
                                 :else nil))))))))))
       (.then (fn [rs] (vec (remove nil? (array-seq rs)))))
       (.catch (fn [e] (js/console.error e) []))))
