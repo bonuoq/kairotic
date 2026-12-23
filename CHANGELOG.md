@@ -11,6 +11,11 @@
 - **The catalogues of tutorials and of Claude's examples are EDN** (`docs/tutorials/catalog.edn`,
   `examples/catalog.edn`; they were `.mjs`). The app reads them with `clojure.edn`, served as `kairotic/tutorials.edn`
   and `kairotic/examples.edn`; Study 84 reads them with its own reader, and its counts do not change.
+- **A fn unfolds into mt boxes (#650).** `(unfold! :bN)` turns a fn that is only a chain of transformations of one
+  tree (`fn #(->> % (mt/transpose 2) mt/retrograde)`, or nested calls) into mt boxes one below the other, wired as the
+  fn was, in one event (⌘Z folds it back); its inspector (⌘+click) offers it as **Unfold into boxes**, saying into what. One transformation is a box, where it can be seen with a camera, dragged and
+  warned about; fn is for combinations and functions of one's own (chosen by the maintainer). `code/unfold-steps`
+  reads the chain.
 - **Study 89: varied options.** The list of alternatives shows one option a family (a formula over its bass), the
   cheapest of each, with how often Bach writes that family under the soprano; a button shows every option. A new
   counted rule, `cadence/repeat-in-chorale`, costs writing again, in one chorale, the cadence of an earlier phrase in

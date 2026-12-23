@@ -88,5 +88,20 @@ export async function fnbox(page, check) {
   const kept = await cljs(page, `(first ${written})`);
   check("kept, it is written: the tree an octave up", kept.includes("c5"), kept);
   await cljs(page, `(disconnect ${f} 0 ${t} 0) (discard!)`);
+  // unfolded into boxes (#650): a chain of mt transformations becomes mt boxes, wired as the fn was, in one event
+  await cljs(page, `(text! ${f} "fn #(->> % (mt/transpose 2) mt/retrograde)")`);
+  await cljs(page, `(do (swap! ui assoc :sel [:box ${f}] :insp ${f}) (render-inspector-now!))`);
+  const btn = await cljs(page, `(some-> ($ "inspector") (.querySelector "[data-insp-act=\\"unfold!\\"]") (.getAttribute "title"))`);
+  check("its inspector (⌘+click) offers to unfold it, and says into what", (btn || "").includes("mt transpose 2 → mt retrograde"), btn);
+  await cljs(page, `(do (swap! ui assoc :sel nil :insp nil) (render-inspector-now!))`);
+  const un = await cljs(page, `(unfold! ${f})`);
+  const [u1, u2] = un.match(/:b\d+/g) || [];
+  const texts = await cljs(page, `(mapv #(get-in (current) [:boxes % :text]) ${un})`);
+  check("(unfold!) makes one mt box per step", texts === '["mt transpose 2" "mt retrograde"]', texts);
+  const wired = await cljs(page, `(let [ls (set (:lines (current)))] [(contains? ls [${t} 0 ${u1} 0]) (contains? ls [${u1} 0 ${u2} 0]) (contains? ls [${u2} 0 ${p} 0]) (nil? (get-in (current) [:boxes ${f}]))])`);
+  check("... wired as the fn was, and the fn is gone", wired === "[true true true true]", wired);
+  check("... a fn of its own stays a fn", (await cljs(page, `(try (unfold! ${f2}) (catch :default e (.-message e)))`)).includes("stays a fn"));
+  await cljs(page, "(undo)");
+  check("... and undone, the fn is back", (await cljs(page, `(get-in (current) [:boxes ${f} :text])`)).includes("->>"));
   await cljs(page, `(delete ${t} ${f} ${p} ${f2})`);
 }
