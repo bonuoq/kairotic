@@ -159,20 +159,35 @@ return ({"name": "iv", "seventh": false});
 
 break;
 default:
+if (squint_core.truth_(squint_core.get(c, "penult-fig"))) {
+return ({"name": "V", "seventh": false, "figure": (() => {
+const G__11_16 = squint_core.get(c, "penult-fig");
+switch (G__11_16) {case "V6/4":
+return "sixfour";
+
+break;
+case "V4":
+return "sus43";
+
+break;
+default:
+return "plain"};
+
+})()})} else {
 return ({"name": (() => {
-const or_16_17 = squint_core.get(c, "penult");
-if (squint_core.truth_(or_16_17)) {
-return or_16_17} else {
+const or_18_19 = squint_core.get(c, "penult");
+if (squint_core.truth_(or_18_19)) {
+return or_18_19} else {
 return plainest(m_4, p_7)};
 
-})(), "seventh": false})};
+})(), "seventh": false})}};
 
 })();
 return [((squint_core.truth_(((long_QMARK__10) ? (squint_core.contains_QMARK_((new Set (["sus43", "sixfour"])), fig_11)) : (long_QMARK__10)))) ? (v_12) : (({"name": squint_core.get(squint_core.get(c, "ante"), "chord"), "seventh": squint_core.get(squint_core.get(c, "ante"), "seventh")}))), penult_13, (() => {
-const G__11_18 = ({"name": final_chord(ty_9, m_4), "seventh": false});
+const G__12_20 = ({"name": final_chord(ty_9, m_4), "seventh": false});
 if ((((squint_core.get(c, "type") === "half")) && ((fig_11 === "sus43")))) {
-return ({...G__11_18,["figure"]:"sus43"})} else {
-return G__11_18};
+return ({...G__12_20,["figure"]:"sus43"})} else {
+return G__12_20};
 
 })()];
 
@@ -202,10 +217,10 @@ return squint_core.name(b)};
 });
 const long_QMARK__14 = (v_at(squint_core.get(c, "bass")) === 0);
 const penult_15 = (() => {
-const G__12_16 = squint_core.get(c, "type");
-switch (G__12_16) {case "authentic":
-const G__13_18 = squint_core.get(c, "figure");
-switch (G__13_18) {case "seven":
+const G__13_16 = squint_core.get(c, "type");
+switch (G__13_16) {case "authentic":
+const G__14_18 = squint_core.get(c, "figure");
+switch (G__14_18) {case "seven":
 return "V7";
 
 break;
@@ -226,8 +241,8 @@ return "V"};
 
 break;
 case "deceptive":
-const G__14_20 = squint_core.get(c, "figure");
-switch (G__14_20) {case "seven":
+const G__15_20 = squint_core.get(c, "figure");
+switch (G__15_20) {case "seven":
 return "V7";
 
 break;
@@ -260,7 +275,11 @@ return t.figured(m_4, "iv", false, p_7);
 
 break;
 default:
+const or_22_23 = squint_core.get(c, "penult-fig");
+if (squint_core.truth_(or_22_23)) {
+return or_22_23} else {
 return over_10(p_7)};
+};
 
 })();
 return [((squint_core.truth_(((long_QMARK__14) ? ((squint_core.get(c, "figure") === "sus43")) : (long_QMARK__14)))) ? ("V4") : (((squint_core.truth_(((long_QMARK__14) ? ((squint_core.get(c, "figure") === "sixfour")) : (long_QMARK__14)))) ? ("V6/4") : (squint_core.get(squint_core.get(c, "ante"), "figured"))))), penult_15, (((((squint_core.get(c, "type") === "half")) && ((squint_core.get(c, "figure") === "sus43")))) ? ("V4–3") : (t.figured(m_4, final_chord(ty_9, m_4), false, f_8)))];
@@ -280,8 +299,8 @@ return and_1_2};
 };
 var formulas = ({"simple": ({"doc": "Simple: only consonances, the V plain (IJzerman 3.1)."}), "deceptive": ({"doc": "Deceptive: sol–la (in minor sol–le) in the bass (IJzerman 3.1).", "demands": ["over V–vi the leading tone rises, the other voices fall (no 5ths), and vi doubles its 3rd"]}), "dominant-7": ({"doc": "The V with its 7th, fa, falling to mi (IJzerman 6.4)."}), "compound-64": ({"doc": "Compound: the V's two quarters as 6/4–5/3 (IJzerman 3.1)."}), "leading-tone": ({"doc": "The bass ti–do, the V as 6/5 or vii°6 (IJzerman 6.5)."}), "with-65": ({"doc": "With 6/5 on fa (ii6/5–V–I, IJzerman 6.1): Bach's commonest approach to the V (31 % of his authentic cadences).", "demands": ["the 7th of ii6/5 (do) held in its voice from the chord before, falling to ti"]}), "plagal": ({"doc": "Plagal: IV (or IV6) to I."}), "phrygian": ({"doc": "Phrygian: iv6–V in minor, the bass falling le–sol."}), "half": ({"doc": "Half cadence: the phrase left open on the V (IJzerman 3.1)."}), "compound-43": ({"doc": "Compound: the tonic held over the V's bass as a 4th that falls to the 3rd, 5/4–5/3 (IJzerman 3.1)."}), "tenor": ({"doc": "Tenor cadence: the bass re–do, the V as 4/3 (IJzerman 6.1)."})});
 var formula_of = function (ty, fig, bass, ach, sev) {
-const G__15_1 = ty;
-switch (G__15_1) {case "authentic":
+const G__16_1 = ty;
+switch (G__16_1) {case "authentic":
 if ((fig === "sixfour")) {
 return "compound-64"} else {
 if ((fig === "sus43")) {
@@ -350,8 +369,8 @@ const fig_20 = G__19;
 if (squint_core.truth_(figure_allowed_QMARK_(ty_14, fig_20, a_18))) {
 const m_21 = squint_core.get(k_12, "mode");
 const f_22 = (yield* (function* () {
-const G__16_23 = squint_core.get(ty_14, "final");
-switch (G__16_23) {case "I":
+const G__17_23 = squint_core.get(ty_14, "final");
+switch (G__17_23) {case "I":
 return "do";
 
 break;
@@ -366,7 +385,7 @@ return "la"};
 
 break;
 default:
-throw (new Error(`${"No matching clause: "}${G__16_23??''}`))};
+throw (new Error(`${"No matching clause: "}${G__17_23??''}`))};
 
 })());
 const acs_25 = once_2(`${m_21??''}${a_18??''}${p_16??''}`, (function () {
@@ -398,7 +417,24 @@ return t.pc((t.semis(_PERCENT_1) + t.tonic_pc(k_12)));
 
 }), bass_35);
 
-})), "id": `${squint_core.get(k_12, "name")??''}${"|"}${squint_core.name(squint_core.get(ty_14, "id"))}${"|"}${fig_ante_34??''}${" "}${squint_core.name(a_18)}${","}${squint_core.name(p_16)}${","}${squint_core.name(f_22)}${"|"}${squint_core.name(fig_20)}${(((hold_5 > 0)) ? (`${"|held "}${hold_5??''}`) : (""))??''}`, "formula": fm_36, "chords": [((!(ach_32 == null)) ? ([ach_32]) : ([])), once_2(`${m_21??''}${squint_core.get(ty_14, "id")??''}${p_16??''}`, (function () {
+})), "id": `${squint_core.get(k_12, "name")??''}${"|"}${squint_core.name(squint_core.get(ty_14, "id"))}${"|"}${fig_ante_34??''}${" "}${squint_core.name(a_18)}${","}${squint_core.name(p_16)}${","}${squint_core.name(f_22)}${"|"}${squint_core.name(fig_20)}${(((hold_5 > 0)) ? (`${"|held "}${hold_5??''}`) : (""))??''}`, "penult-fig": (((((p_16 === "sol")) && ((f_22 === "sol")))) ? ((yield* (function* () {
+const G__18_39 = t.deg(k_12, squint_core.nth(window(soprano, hold_5), 1));
+switch (G__18_39) {case "mi":
+return "V6/4";
+
+break;
+case "me":
+return "V6/4";
+
+break;
+case "do":
+return "V4";
+
+break;
+default:
+return "V"};
+
+})())) : (null)), "formula": fm_36, "chords": [((!(ach_32 == null)) ? ([ach_32]) : ([])), once_2(`${m_21??''}${squint_core.get(ty_14, "id")??''}${p_16??''}`, (function () {
 return penult_chords(ty_14, m_21, p_16);
 
 })), [final_chord(ty_14, m_21)]], "penult": once_2(`pen${hold_5??''}${squint_core.get(k_12, "name")??''}${p_16??''}`, (function () {
@@ -614,11 +650,11 @@ const base_2 = squint_core.reduce((function (s, ch) {
 return squint_core.into(s, t.seventh(m_1, ch));
 
 }), (new Set ([])), squint_core.nth(squint_core.get(c, "chords"), 1));
-const G__17_3 = base_2;
-const G__17_4 = (((((squint_core.get(c, "figure") === "seven")) && (!(v_at(squint_core.get(c, "bass")) == null)))) ? (squint_core.conj(G__17_3, "fa")) : (G__17_3));
+const G__19_3 = base_2;
+const G__19_4 = (((((squint_core.get(c, "figure") === "seven")) && (!(v_at(squint_core.get(c, "bass")) == null)))) ? (squint_core.conj(G__19_3, "fa")) : (G__19_3));
 if ((((squint_core.get(c, "figure") === "sus43")) && ((v_at(squint_core.get(c, "bass")) === 1)))) {
-return squint_core.conj(G__17_4, "do")} else {
-return G__17_4};
+return squint_core.conj(G__19_4, "do")} else {
+return G__19_4};
 
 };
 var sound_key = function (ctx, c) {
@@ -908,8 +944,8 @@ const __84 = squint_core.nth(vec___80_83, 0, null);
 const s1_85 = squint_core.nth(vec___80_83, 1, null);
 const s2_86 = squint_core.nth(vec___80_83, 2, null);
 return ({"row": `${squint_core.get(squint_core.get(c, "key"), "mode")??''}${"|"}${squint_core.name(squint_core.get(c, "type"))}${"|"}${(() => {
-const G__18_87 = at_79;
-switch (G__18_87) {case 0:
+const G__20_87 = at_79;
+switch (G__20_87) {case 0:
 return "long";
 
 break;
@@ -1107,8 +1143,8 @@ return "free"}}};
 
 };
 var soprano_antepenult = ({"id": "cadence/soprano-antepenult", "kind": "soft", "doc": "The soprano's note before the cadence's two, over the chord the cadence puts there: a chord tone is free; a suspension or a passing note costs 1, a neighbour or an appoggiatura 2, and so does a note outside a plain V held two quarters (in Bach's calibration chorales, 95 % of these notes are chord tones, under 1 % each of the others); a free note is refused (soprano-figured).", "fn": (function (ctx, c) {
-const G__19_1 = antepenult_kind(ctx, c);
-switch (G__19_1) {case "suspension":
+const G__21_1 = antepenult_kind(ctx, c);
+switch (G__21_1) {case "suspension":
 return ({"cost": 1, "why": `${"the soprano's note before the cadence is a "}${squint_core.name(antepenult_kind(ctx, c))}${" note over "}${squint_core.get(squint_core.get(c, "ante"), "figured")??''}`});
 
 break;
@@ -1154,11 +1190,13 @@ var penult_chord = function (c) {
 const chs_1 = squint_core.nth(squint_core.get(c, "chords"), 1);
 if ((squint_core.count(chs_1) === 1)) {
 return squint_core.first(chs_1)} else {
+if (squint_core.truth_(squint_core.get(c, "penult-fig"))) {
+return "V"} else {
 const or_2_3 = squint_core.get(c, "penult");
 if (squint_core.truth_(or_2_3)) {
 return or_2_3} else {
 return plainest(squint_core.get(squint_core.get(c, "key"), "mode"), squint_core.nth(squint_core.get(c, "bass"), 1))};
-};
+}};
 
 };
 var dominant_to_subdominant = ({"id": "cadence/dominant-to-subdominant", "kind": "soft", "optional": true, "doc": "Off by default. The dominant does not go to the subdominant inside the cadence (V – IV, vii – ii…): it costs 2. Free where Bach does it: a IV6 passing over la between V and I (V – IV6 – I, 8 of the 26 times he goes D → S in 2271 cadences), and a subdominant over the tonic's repeated bass (vii6 – IV6/4 – I, 5 times). The functions are the data in `functions`.", "fn": (function (ctx, c) {
