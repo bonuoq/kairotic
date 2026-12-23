@@ -29,6 +29,14 @@ export function readings(ch, style = { weights: {}, off: [] }) {
     const one = e && all.filter((c) => c.key.name === e.key && c.bass.join() === e.bass.join() && c.figure === e.figure &&
       C.figured_bass(c).join() === e.figured.join());
     if (one && one.length) return [one[0]];
+    // else the catalogue's key, bass and V's figure, then its key alone: the corpus's last key can take a half cadence
+    // for a close in another key (III4/2 – V/V – V in d minor, ending on A major, read as a 6/4 to an a minor i)
+    const near = e && all.filter((c) => c.key.name === e.key && c.bass.join() === e.bass.join() && c.figure === e.figure);
+    if (near && near.length) return near;
+    const inKey = e && all.filter((c) => c.key.name === e.key);
+    if (inKey && inKey.length) return inKey;
+    // a phrase the catalogue reads in a key no candidate fits is not counted, rather than counted in a key it is not in
+    if (e && e.key) return [];
     const end = T.read_key(p.keys[p.keys.length - 1]).name;
     const his = all.filter((c) => c.key.name === end);
     return his.length ? his : all;

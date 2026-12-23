@@ -21,6 +21,14 @@
   of `cac`, `comes`, `euclid`, `necklace` and `quantize` resized `tree` boxes, which have no size of their own since
   they show only their continuum (*work-tree* gets a `score` camera instead). An open form (`[:open … [:frag …]]`,
   read by `paths`) is no longer reported as unknown tags.
+- **Study 89: the tables no longer count a cadence in a key it is not in.** Where no candidate said the catalogue's
+  reading exactly, `tools/count.mjs` shared a phrase among the candidates in the corpus's last key, or in any key: a
+  half cadence in d minor (III4/2 – V/V – V, ending on A major) was counted as a 6/4 to an a minor i. It now takes the
+  catalogue's key, bass and V's figure, then its key, and leaves out a phrase none fits (1485 of 1832 calibration
+  phrases read, 1681 before). The engine's minor 6/4s fall to where the catalogue has them: in calibration 139 → 55 of
+  645 (Bach 25 of 762), held out 23 → 9 (Bach 2); its cadence habitual held out 58.3 % → 61.3 %, Bach's own in the
+  top 3 37.1 % → 36.4 %. A joint count of the approach and the V's figure was tried and dropped: it made more 6/4s, not
+  fewer (habitual 54.0 %).
 - **Study 89: fewer foreign notes in the soprano.** `cadence/soprano-antepenult` weighs 1.5 by default, as the
   musician chose (a rule may now carry its own `:weight`; the page shows it and it can still be dragged). At 1 the
   engine put a passing note or a suspension on the soprano's note before the cadence in 5.7 % of calibration phrases
