@@ -14,10 +14,10 @@ return n;
 };
 var pitches_at = function (p, x) {
 return squint_core.mapv((function (v) {
-const G__22_1 = sounding(squint_core.get(squint_core.get(p, "lines"), v), x);
-if ((G__22_1 == null)) {
+const G__23_1 = sounding(squint_core.get(squint_core.get(p, "lines"), v), x);
+if ((G__23_1 == null)) {
 return null} else {
-return squint_core.nth(G__22_1, 1)};
+return squint_core.nth(G__23_1, 1)};
 
 }), voices);
 
@@ -113,7 +113,7 @@ const any_5 = squint_core.set(squint_core.mapcat((function (_PERCENT_1) {
 return squint_core.butlast(at_1(_PERCENT_1));
 
 }), times_2));
-if (((squint_core.contains_QMARK_(first_upper_3, "do")) && (((squint_core.contains_QMARK_(first_upper_3, "mi")) && (squint_core.contains_QMARK_(later_4, "ti")))))) {
+if (((squint_core.contains_QMARK_(first_upper_3, "do")) && (((((squint_core.contains_QMARK_(first_upper_3, "mi")) || (squint_core.contains_QMARK_(first_upper_3, "me")))) && (squint_core.contains_QMARK_(later_4, "ti")))))) {
 return "sixfour"} else {
 if (((squint_core.contains_QMARK_(first_upper_3, "do")) && (squint_core.contains_QMARK_(later_4, "ti")))) {
 return "sus43"} else {

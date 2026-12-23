@@ -449,7 +449,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                    (let [n (count (:satb p))
                          row (fn [k] {:phrase i :q k :beat (nth (:beat p) k) :s (first (nth (:satb p) k))
                                       :name (first (nth (:names p) k)) :held (first (nth (:held p) k))
-                                      :bachb (nth (nth (:satb p) k) 3) :len n})
+                                      :bachb (nth (nth (:satb p) k) 3) :bachn (nth (nth (:names p) k) 3) :len n})
                          b (nth (:beat p) (dec n))
                          nxt (get ps (inc i))
                          gap (if nxt (mod (- (first (:beat nxt)) b 1) m) (mod (- m b 1) m))]
@@ -465,6 +465,17 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
     (let [h (or (:hold cand) 0) ms (register (:abs cand)) start (- len 3 h)]
       (into {} (concat (map-indexed (fn [k m] [(+ start k) m]) ms)
                        (map (fn [k] [k (nth ms 2)]) (range (- len h) len)))))))
+
+(defn bass-names-at
+  "For each phrase, how the bass notes a cadence writes are spelled: {quarter name}, with the octave of the midi it
+   sounds (g#2), as bass-at."
+  [cand len]
+  (when-let [ms (bass-at cand len)]
+    (let [h (or (:hold cand) 0) start (- len 3 h) sp (:spelled cand)
+          at (fn [q] (nth sp (min 2 (- q start))))]
+      (into {} (for [[q m] ms :let [l (at q)
+                                    alter (reduce + (map #(case % "#" 1 "b" -1 0) (rest l)))]]
+                 [q (str l (dec (js/Math.floor (/ (- m alter) 12))))])))))
 
 (defn voice
   "A voice from the chorale's quarters: f gives each quarter {:midi m :id id :tie? b} or nil (a rest), cut into bars at
@@ -501,13 +512,14 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
         meter (:meter ch)
         by-ph (into {} (map (fn [i] (let [p (place i) c (shown-cand i)]
                                       [i {:notes (bass-at c (:len (first (filter #(= i (:phrase %)) qs))))
+                                          :names (bass-names-at c (:len (first (filter #(= i (:phrase %)) qs))))
                                           :kind (cond (and hover (= i sel)) "p" (contains? (:pins @state) i) "c" :else "g")}]))
                             (range (count (:phrases ch)))))
         sop (voice qs "soprano" meter (fn [k q] {:midi (:s q) :name (:name q) :id (str "s-" k)
                                                  :tie (and (< (inc k) (count qs)) (:held (nth qs (inc k))) (= (:phrase q) (:phrase (nth qs (inc k)))))}))
-        bass (voice qs "bass" meter (fn [k q] (let [{:keys [notes kind]} (get by-ph (:phrase q))]
+        bass (voice qs "bass" meter (fn [k q] (let [{:keys [notes names kind]} (get by-ph (:phrase q))]
                                                 (when-let [m (get notes (:q q))]
-                                                  {:midi m :id (str kind "-" (:phrase q) "-" (:q q) (when (:fill q) (str "+" (:fill q))))
+                                                  {:midi m :name (get names (:q q)) :id (str kind "-" (:phrase q) "-" (:q q) (when (:fill q) (str "+" (:fill q))))
                                                    :tie (boolean (:fill (get qs (inc k))))}))))
         alts (when (and alt? sel)
                (let [p (place sel)]
@@ -515,7 +527,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                    (voice qs (str "alt " (inc r)) meter
                           (fn [k q] (when (= (:phrase q) sel)
                                       (when-let [m (get (bass-at (:cand a) (:len q)) (:q q))] {:midi m :id (str "a-" r "-" k)})))))))
-        bach (when show-bach (voice qs "Bach" meter (fn [k q] {:midi (:bachb q) :id (str "b-" k) :tie (boolean (:fill (get qs (inc k))))})))]
+        bach (when show-bach (voice qs "Bach" meter (fn [k q] {:midi (:bachb q) :name (:bachn q) :id (str "b-" k) :tie (boolean (:fill (get qs (inc k))))})))]
     (into [:piece {:tempo 80 :key (:name (:key (:out @state)))} sop bass] (concat alts (when bach [bach])))))
 
 ;; the clef, key signature and meter at the start of each staff: Verovio's, placed so that its five lines fall on the
@@ -639,13 +651,14 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
         sop (voice qs "soprano" meter (fn [k q] {:midi (:s q) :name (:name q) :id (str "os-" k)
                                                  :tie (and (< (inc k) (count qs)) (:held (nth qs (inc k))))}))
         eng (voice qs "the engine's" meter (fn [k q] (when-let [m (get (bass-at (:cand ea) (:len q)) (:q q))]
-                                                       {:midi m :id (str "oe-" k) :tie (tie k)})))
+                                                       {:midi m :name (get (bass-names-at (:cand ea) (:len q)) (:q q))
+                                                        :id (str "oe-" k) :tie (tie k)})))
         fl (when (:figv @state) (figure-line ea qs))
         figs (when fl (voice qs "the figures" meter (fn [k q] (when-let [x (get fl k)]
                                                                  (when (or (:midi x) (:split x)) (assoc x :id (str "of-" k)))))))
         win (cadence-window (bach-cand i ba) (:len (first qs)))
         bach (voice qs "Bach's" meter (fn [k q] (when (and win (contains? win (:q q)))
-                                                  {:midi (:bachb q) :id (str "ob-" k) :tie (tie k)})))]
+                                                  {:midi (:bachb q) :name (:bachn q) :id (str "ob-" k) :tie (tie k)})))]
     (cond-> [:piece {:tempo 80 :key (:name (:key (:out @state)))} sop]
       figs (conj figs)
       true (conj bach eng))))
