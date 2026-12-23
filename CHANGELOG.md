@@ -5,7 +5,9 @@
 - **Study 89: a phrase's options by key, and the bass's approach under the soprano.** The list of a phrase's cadences
   shows its possible keys as tabs (each with its cheapest cost and how many cadences it has, Bach's marked); picking one
   lists its cadences, ranked among all, and pins nothing. `cadence/approach` now reads the soprano's last two notes, so
-  that under mi–re a half cadence's bass comes onto do from la, ti or do as Bach's does. Tables recounted.
+  that under mi–re a half cadence's bass comes onto do from la, ti or do as Bach's does. Tables recounted. A half
+  cadence's V may hold a 4–3 (do falling to ti in an inner voice), in the engine, the catalogue and the figures' voice:
+  Bach writes it in 15 of his 721 half cadences.
 - **fn writes its expression in its text** (#650, chosen by Llorenç): `fn #(mt/transpose 2 %)`, `fn (fn [a b] …)`,
   `fn :pitch`. It is seen as the box, a double-click edits it as any box's text, and ⌥-drag moves its numbers with
   the result redone as it moves. It has as many inlets as the expression takes (`#(+ %1 %2)` or `(fn [a b] …)` two),

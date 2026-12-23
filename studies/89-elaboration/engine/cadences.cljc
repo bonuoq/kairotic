@@ -27,8 +27,8 @@
     :penult [:ti :re] :final :I :figures [:plain]}
    {:id :plagal      :doc "IV or IV6 → I."
     :penult [:fa :la] :final :I :figures [:plain]}
-   {:id :half        :doc "Any chord → V, the phrase left open on the dominant (from a 6/4 on the same bass too)."
-    :penult [:do :ra :re :me :mi :fa :fi :sol :la :te :ti] :final :V :figures [:plain]}
+   {:id :half        :doc "Any chord → V, the phrase left open on the dominant (from a 6/4 on the same bass too); the V may hold a 4–3 (do falling to ti in an inner voice)."
+    :penult [:do :ra :re :me :mi :fa :fi :sol :la :te :ti] :final :V :figures [:plain :sus43]}
    {:id :phrygian    :doc "iv6 → V in minor, the bass falling a semitone onto the dominant."
     :penult [:le] :final :V :figures [:plain] :modes #{"minor"}}
    {:id :deceptive   :doc "V → vi, the bass rising a step where the tonic was expected."
@@ -93,7 +93,7 @@
                  {:name (plainest m p) :seventh false})]
     [(if (and long? (contains? #{:sus43 :sixfour} fig)) v {:name (:chord (:ante c)) :seventh (:seventh (:ante c))})
      penult
-     {:name (final-chord ty m) :seventh false}]))
+     (cond-> {:name (final-chord ty m) :seventh false} (and (== (:type c) :half) (== fig :sus43)) (assoc :figure :sus43))]))
 
 (defn figured-bass
   "A cadence's three chords as a continuo player names them over its three bass notes, [ante penult final]:
@@ -113,7 +113,7 @@
                  :phrygian (t/figured m :iv false p)
                  (over p))]
     [(cond (and long? (== (:figure c) :sus43)) "V4" (and long? (== (:figure c) :sixfour)) "V6/4" :else (:figured (:ante c)))
-     penult (t/figured m (final-chord ty m) false f)]))
+     penult (if (and (== (:type c) :half) (== (:figure c) :sus43)) "V4–3" (t/figured m (final-chord ty m) false f))]))
 
 (defn figure-allowed? [ty fig ante]
   (and (some #(== % fig) (:figures ty)) (or (not= fig :sixfour) (== ante :sol))))
@@ -198,7 +198,8 @@
   (let [bass (mapv #(t/deg k (nth % 3)) satb)
         at (v-at bass)]
     (if (nil? at)
-      :plain
+      ;; a half cadence's V: a 4–3 where an upper voice holds do over the last sol
+      (if (and (== (nth bass 2) :sol) (contains? (set (map #(t/deg k %) (subvec (nth satb 2) 0 3))) :do)) :sus43 :plain)
       (let [upper (fn [q] (set (map #(t/deg k %) (subvec (nth satb q) 0 3))))
             u (upper at)]
         (cond (and (contains? u :do) (== at 0) (or (contains? u :me) (contains? u :mi))) :sixfour
@@ -246,12 +247,14 @@
         tones (final-tones ty (:mode k))]
     (and (every? true? (map (fn [q b] (== (t/pc (nth q 3)) b)) w (:abs c)))
          (every? (fn [i] (let [q (nth tail i)
-                                 ok (if (== i 0) (fn [v x] (or (contains? tones x) (and (or (== v 1) (== v 2)) (contains? #{:fa :re} x))))
+                                 ok (if (== i 0) (fn [v x] (or (contains? tones x) (and (or (== v 1) (== v 2)) (contains? (if (== (:final ty) :V) #{:do :la} #{:fa :re}) x))))
                                         (fn [_ x] (contains? tones x)))]
                              (and (== (t/pc (nth q 3)) (nth (:abs c) 2))
                                   (every? true? (map-indexed (fn [v n] (ok v (t/deg k n))) q)))))
                  (range (count tail)))
-         (== (figure-of w k) (:figure c))
+         (let [f (figure-of w k)]
+           ;; a 4–3 over a last sol is the half cadence's only: elsewhere (the Phrygian) the V is read as it is
+           (== (if (and (== f :sus43) (nil? (v-at (mapv #(t/deg k (nth % 3)) w))) (not= (:type c) :half)) :plain f) (:figure c)))
          (ante-matches? c (nth w 0)))))
 
 ;; ───────── the rules ─────────
@@ -419,9 +422,9 @@
     :doc "What the V carries (plain, a 7th, a 4–3, a 6/4), by type, by whether the V lasts two quarters, and under which last two soprano notes: a 7th the soprano holds over from the chord before and resolves (do–do–ti in the dominant's key, fa–mi) is as common as Bach makes it there, not as a 7th anywhere."
     :table "figure"
     :context (fn [ctx c]
-               (when-let [at (v-at (:bass c))]
+               (when-let [at (or (v-at (:bass c)) (when (== (:type c) :half) 2))]
                  (let [[_ s1 s2] (sop ctx c)]
-                   {:row (str (:mode (:key c)) "|" (name (:type c)) "|" (if (== at 0) "long" "short") "|" (name s1) "," (name s2))
+                   {:row (str (:mode (:key c)) "|" (name (:type c)) "|" (case at 0 "long" 1 "short" "final") "|" (name s1) "," (name s2))
                     :outcome (name (:figure c)) :k 4
                     :why #(str (get figures (:figure c)) ", under the soprano's " (name s1) "–" (name s2))})))}
 

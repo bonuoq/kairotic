@@ -613,7 +613,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                (when (and (>= x 0) s b)
                  (let [k (min x 2) ch (nth chords k)]
                    (cond (and (:sus ch) (:long ch) (< k 2)) {:midi (below s (nth (pair ch s) k) b)}
-                         (and (:sus ch) (= k 1)) (let [[p1 p2] (pair ch s)] {:split [(below s p1 b) (below s p2 b)]})
+                         (and (:sus ch) (or (= k 1) (= x 2))) (let [[p1 p2] (pair ch s)] {:split [(below s p1 b) (below s p2 b)]})
                          :else {:midi (below s (pick ch s b) b)})))))))))
 
 (defn one-tree [i]

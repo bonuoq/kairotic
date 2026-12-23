@@ -130,7 +130,9 @@
         chords (mapv (fn [x b] (if (and (== b :sol) (< x q)) (v-on x) (chord-on x))) qs bass)
         ;; the V's quarters: the penultimate, and the antepenultimate too where the bass holds sol over both
         v0 (if (and (== (nth bass 0) :sol) (== (nth bass 1) :sol)) (- q 2) (- q 1))
-        fig (if (== (nth bass 1) :sol) (v-figure k p v0 q) :plain)
+        fig (cond (== (nth bass 1) :sol) (v-figure k p v0 q)
+                  (== (nth bass 2) :sol) (if (== (v-figure k p q (inc q)) :sus43) :sus43 :plain)
+                  :else :plain)
         figured (mapv (fn [ch b] (if (and ch (some? b)) (t/figured m (:name ch) (:seventh ch) b) "?")) chords bass)
         fm (when (every? some? chords) (formula m bass chords fig))]
     {:key k :at q :hold (- n 1 q) :bass bass :chords chords :figured figured :figure fig :formula fm
