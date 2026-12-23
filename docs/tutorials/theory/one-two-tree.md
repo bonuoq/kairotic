@@ -171,9 +171,9 @@ Haz clic en `:bang` para ver la línea en la partitura. Después `(quant :b5 {:k
 (box :b5 "canvas hz" 40 570)
 (grid-x :b5 0.5 [4])
 (melody :b5 "c4/.5 c#4/.5 d4/.5 d#4/.5 e4/.5 f4/.5 e4/.5 eb4/.5 d4/.5 db4/.5 c4/1" 0)
-(box :b16 "msg :bang" 300 540)
-(box :b17 "quantize" 300 830)
-(box :b18 "score" 300 870)
+(box :b16 "msg :bang" 200 790)
+(box :b17 "quantize" 40 830)
+(box :b18 "score" 40 870)
 (connect :b5 1 :b17 1)
 (connect :b16 0 :b17 0)
 (connect :b17 0 :b18 0)
@@ -215,7 +215,7 @@ In its continuum the quarter tones sit between the semitones, and the glissando 
 @try.es
 En su continuum los cuartos de tono quedan entre los semitonos, y el glissando es una curva. Conéctalo al roll `:b14` para verlos como trazos.
 ```kairotic
-(box :b9 "tree" 40 840)
+(box :b9 "tree" 40 1010)
 (tree! :b9 [:voice [:measure {:meter [4 4]} [:note {:pitch "c4" :dur 1}] [:note {:pitch "c4" :cents 50 :dur 1}] [:note {:pitch 64.5 :dur 1}] [:note {:pitch "g4" :cents 14 :dur 1}]] [:measure [:note {:pitch "a4" :dur 4 :gliss [[0 0] [1 -150]]}]]])
 ```
 
@@ -233,10 +233,10 @@ Start the engine with ▶ and click the bang. Then connect `:b4` or `:b9` to `mt
 @try.es
 Pon en marcha el motor con ▶ y pulsa el bang. Después conecta `:b4` o `:b9` a `mt play` en lugar de `:b1`, y escucha.
 ```kairotic
-(box :b10 "bang" 480 880)
-(box :b11 "mt play" 540 880)
-(box :b12 "synth~" 540 930)
-(box :b13 "dac~" 540 980)
+(box :b10 "bang" 480 900)
+(box :b11 "mt play" 540 900)
+(box :b12 "synth~" 540 950)
+(box :b13 "dac~" 540 1000)
 (connect :b1 0 :b11 0)
 (connect :b10 0 :b11 0)
 (connect :b11 0 :b12 0)

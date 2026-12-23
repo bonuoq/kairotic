@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **A step of a lesson can start clean** (#545). `keep: :b3` under a step's title deletes the boxes of the steps
+  before but those named, as one event, so that what sounded is silent and what is new is seen alone. *Signal and
+  listening* and *First Faust* use it, so their envelope, their microphone and their keyboard no longer sound over
+  the drone of the step before. Boxes that covered each other in *one-two-tree*, *patterns* and *First Faust* are
+  moved, and the help layout test now opens the tutorials and the topics too.
 - **Eight lessons that stumbled on opening work again** (fix, #545). The tutorial *one-two-tree* asked a `canvas hz`
   for a score view it no longer has: a `quantize` and a `score` camera now show its reading. *work-tree* and the help
   of `cac`, `comes`, `euclid`, `necklace` and `quantize` resized `tree` boxes, which have no size of their own since

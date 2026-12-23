@@ -40,5 +40,6 @@ La segunda voz entra {[:b2 0]} tiempos después y a {[:b2 1]} semitonos.
   pulsado se tiñe, como todo número que se puede arrastrar.
 - La música que se compone (trees, y lo que los transforma) va en un `grove @`: primero se construye en concreto y
   después se encapsula, `(encapsulate "canon" [:b1 :b2])`.
+- Un paso que suena por sí solo empieza limpio con `keep:` bajo su título, como en un [tutorial](../tutorials/README.es.md).
 
 `node docs/tutorials/build.mjs` construye tutoriales y temas en `docs/tutorials/catalog.edn`.

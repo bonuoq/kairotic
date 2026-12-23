@@ -632,6 +632,15 @@
         ;; definition boxes get ids beyond any the lesson writes (lessons name their boxes)
         free-id (atom (inc (reduce max 0 (for [st (:steps l) c (:code st) [_ n] (re-seq #":b(\d+)" c)] (js/parseInt n 10)))))
         steps (reduce (fn [acc st]
+                        ;; a step with :keep starts clean: the boxes of the steps before it go, but for those it
+                        ;; keeps (and the definitions of packages), so that what sounded before is silent and what
+                        ;; is new is seen alone. One gesture, one event: back one step, they are there again.
+                        (when-let [ks (:keep st)]
+                          (let [keep? (set (map keyword ks))
+                                gone (sort-by id-z (for [[id b] (:boxes (root-patch))
+                                                         :when (and (not (keep? id)) (not= "component" (klass (:text b))))]
+                                                     id))]
+                            (when (seq gone) (gesture! (str "(delete " (str/join " " gone) ")")))))
                         (doseq [c (:code st)]
                           ;; a class from a package: its definition goes in just before the box that uses it
                           (let [used (set (map second (re-seq box-class-re c)))]

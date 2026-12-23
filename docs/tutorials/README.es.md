@@ -51,6 +51,9 @@ Algo que hacer en este paso (opcional).
 - Una nota puede llevar **valores vivos**: `{[:b2 1]}` muestra el segundo número escrito en la caja `:b2` (contando
   desde 0, después de su clase), y arrastrarlo en el texto cambia la caja mientras se mueve, como ⌥+arrastrar sobre
   la caja. La construcción comprueba que la caja ya está escrita y que tiene ese número.
+- `keep: :b3` justo debajo del título de un paso hace que empiece **limpio**: se van las cajas de los pasos
+  anteriores, salvo las nombradas (y las definiciones de paquetes), para que lo que sonaba calle y lo nuevo se vea
+  solo y colocado donde se lee bien. `keep:` sin nada no guarda ninguna. Es un evento: un paso atrás, vuelven.
 
 Después construye el catálogo que lee la página, `docs/tutorials/catalog.edn` (también lo hace `site/build.mjs`
 en cada construcción). Guarda también los [temas](../topics/README.es.md) de la ayuda:

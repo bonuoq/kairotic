@@ -40,5 +40,6 @@ La segunda voz entra {[:b2 0]} tiempos después y a {[:b2 1]} semitonos.
   number that can be dragged.
 - Music that is composed (trees, and what transforms them) goes in a `grove @`: build it concrete first, then
   encapsulate it, `(encapsulate "canon" [:b1 :b2])`.
+- A step that sounds on its own starts clean with `keep:` under its title, as in a [tutorial](../tutorials/README.md).
 
 `node docs/tutorials/build.mjs` builds tutorials and topics into `docs/tutorials/catalog.edn`.
