@@ -1,0 +1,409 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Kairotic Study 90 · form</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Study 90 · form: the layer of form of #284 — states, transitions with a window, instructions, regions — governing
+   three lines; the colours are the interface's rule (oxide: time and what sounds now; violet: what is possible). */
+:root { --paper: #eef1f4; --sheet: #f8f9fb; --ink: #1b2430; --ink-soft: #5a6676; --rule: #c3ccd6; --box: #fff;
+        --kairos: #b4472e; --ghost: #7b5cc4; --error: #b42318; --ok: #1a7f37;
+        --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+        --f-code: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #12161c; --sheet: #171c23; --ink: #e3e8ee; --ink-soft: #95a1b0; --rule: #333c48; --box: #1e252e;
+          --kairos: #e58a6f; --ghost: #b49cff; --error: #ff8a80; --ok: #6fdd8b; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--f-ui); }
+header, main { max-width: 1280px; margin: 0 auto; padding: 16px 20px; }
+header h1 { margin: 0; font-size: 20px; }
+header p { margin: 6px 0 0; color: var(--ink-soft); max-width: 92ch; }
+section { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; min-width: 0; margin-bottom: 16px; }
+h2 { margin: 0 0 8px; font-size: 15px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+select, button, input { font: inherit; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 900px) { .row { grid-template-columns: 1fr; } }
+.key { color: var(--ink-soft); font-size: 13px; }
+#clock { font: 600 16px var(--f-code); color: var(--kairos); min-width: 6ch; }
+#view { overflow-x: auto; }
+#view svg { display: block; user-select: none; }
+#view text { fill: var(--ink); font: 12px var(--f-code); }
+#view .lane-name { fill: var(--ink-soft); }
+#view .seg { fill: color-mix(in srgb, var(--kairos) 10%, transparent); stroke: var(--kairos); stroke-opacity: 0.5; }
+#view .seg.now { fill: color-mix(in srgb, var(--kairos) 16%, transparent); stroke-opacity: 1; stroke-width: 1.5; }
+#view .seg.ahead { fill: color-mix(in srgb, var(--kairos) 8%, transparent); stroke-dasharray: 4 3; }
+#view .flex { fill: color-mix(in srgb, var(--kairos) 5%, transparent); stroke: var(--kairos); stroke-opacity: 0.45; }
+#view .playhead { stroke: var(--kairos); stroke-width: 2.5; }
+#view .exit { cursor: pointer; }
+#view .exit .mark { fill: var(--ghost); }
+#view .exit text { fill: var(--ghost); }
+#view .exit rect { fill: var(--box); stroke: var(--ghost); }
+#view .exit.closed { opacity: 0.55; }
+#view .edge { fill: var(--ghost); fill-opacity: 0.25; cursor: ew-resize; }
+#view .edge:hover { fill-opacity: 0.6; }
+#view .tick { stroke: var(--rule); }
+#view .tick-t { fill: var(--ink-soft); font-size: 10px; }
+#shows { font-size: 22px; min-height: 2em; }
+#shows .who { color: var(--ink-soft); font: 13px var(--f-code); margin-right: 8px; }
+table { border-collapse: collapse; font: 12px var(--f-code); width: 100%; }
+td, th { padding: 2px 6px; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+th { color: var(--ink-soft); font-weight: 500; }
+tr.muted td { opacity: 0.5; }
+#log td.early { color: var(--ink-soft); }
+#states button { margin: 0 6px 6px 0; font: 12px var(--f-code); }
+#states button.on { border-color: var(--kairos); color: var(--kairos); }
+textarea { width: 100%; height: 46vh; background: var(--box); color: var(--ink); border: 1px solid var(--rule); border-radius: 4px;
+           padding: 8px; font: 12px/1.45 var(--f-code); white-space: pre; }
+#problems { font: 13px var(--f-code); color: var(--error); min-height: 1.2em; white-space: pre-wrap; }
+#live { font: 12px var(--f-code); color: var(--ink-soft); min-height: 1.4em; margin-top: 4px; }
+#live .fail { color: var(--error); } #live .ok { color: var(--ok); }
+</style>
+<header>
+  <h1>Kairotic Study 90 · form — states, windows, instructions</h1>
+  <p>Study 1 named four boxes and never ran them: <code>estado A</code>, <code>consigna notas largas, ppp</code>,
+  <code>transicion 30..60s</code>, <code>estado B</code>. Here they run, as a <b>form</b> that governs the lines of a work
+  (discussion <a href="https://github.com/bonuoq/kairotic/discussions/284">#284</a>). A form is Study 83's plan with a
+  <b>window</b> on its transitions — before its min an event does not count, between it does (<i>kairos</i>), at its max
+  the form moves on anyway (<i>chronos</i>) — and states that say what they do to lines: which version each plays, a
+  curve into an inlet, what the players are asked to do. Every way out can be taken by hand, and any state launched
+  at once: the musician decides. The form is the work; running it writes nothing.</p>
+</header>
+<main>
+  <section>
+    <div class="bar">
+      <label>Form <select id="form"></select></label>
+      <button id="play">▶ play</button>
+      <button id="stop">■ stop</button>
+      <label>speed <select id="speed"><option value="1">1×</option><option value="4">4×</option><option value="10">10×</option></select></label>
+      <span id="clock">0.0 s</span>
+      <button id="attack" title="Space">attack on @mic (Space)</button>
+      <label><input type="checkbox" id="mic"> listen to the microphone</label>
+      <label><input type="checkbox" id="sound" checked> sound</label>
+      <span id="status" class="key">Loading…</span>
+    </div>
+  </section>
+  <section>
+    <h2>The form in time <span class="key">— a lane for each region; what has sounded and what sounds now in oxide, the
+    flexible part of a span lighter with a toothed edge up to its max; the ways out in violet, with what they wait for
+    (click one to take it now). Drag the violet edges of a window to change it while it runs.</span></h2>
+    <div id="view"></div>
+  </section>
+  <div class="row">
+    <section>
+      <h2>Instructions</h2>
+      <div id="shows"></div>
+    </section>
+    <section>
+      <h2>The lines <span class="key">— what the form holds them to: nothing of it goes into the history</span></h2>
+      <table id="lines"></table>
+    </section>
+  </div>
+  <section>
+    <h2>Its states <span class="key">— launch any of them now, out of the form's order</span></h2>
+    <div id="states"></div>
+  </section>
+  <section>
+    <h2>What happened, and why</h2>
+    <table id="log"></table>
+  </section>
+  <section>
+    <h2>The form <button id="reset">reload the file</button></h2>
+    <textarea id="edit" spellcheck="false"></textarea>
+    <div id="problems"></div>
+    <div id="live"><span id="caret"></span> <span id="tests-line"></span></div>
+    <p class="key">Any number is live: hold ⌥ (Alt) and drag it sideways (with ⇧, finer). The form is read again and
+    the run so far run again on it, while you drag.</p>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/scittle@0.7.30/dist/scittle.js" type="application/javascript"></script>
+<script>
+// The kernels (plain JS) first, as window.kairoticForm: F form.mjs, P Study 83's plan.mjs, L the live values, the
+// three test lines, the form files; then the page (ClojureScript, below).
+window.addEventListener("DOMContentLoaded", function () {
+  function show(e) { var st = document.getElementById("status"); st.textContent = "Error: " + ((e && e.message) || e); st.style.color = "var(--error)"; console.error(e); }
+  var text = function (u) { return fetch(new URL(u, location.href)).then(function (r) { if (!r.ok) throw new Error(u + ": " + r.status); return r.text(); }); };
+  Promise.all([import("./kairotic/form.mjs"), import("../83-plan/kairotic/plan.mjs"), import("../_shared/live.mjs"),
+               import("../75-voice/kairotic/edn.mjs"), import("./kairotic/lines.mjs"), import("./tests/kernel.mjs")]).then(function (ms) {
+    var names = ms[5].FORMS;
+    return Promise.all(names.map(function (n) { return text("./forms/" + n + ".edn"); })).then(function (files) {
+      window.kairoticForm = { F: { ...ms[0] }, P: { ...ms[1] }, L: { ...ms[2] }, readEdn: ms[3].readEdn, sound: ms[4].testLines(),
+                              files: names.map(function (n, i) { return { name: n, text: files[i] }; }) };
+      try { scittle.core.eval_string(document.getElementById("page-cljs").textContent); } catch (e) { show(e); }
+    });
+  }).catch(show);
+});
+</script>
+
+<script type="application/x-kairotic" id="page-cljs">
+(ns form-page (:require [clojure.string :as str]))
+
+;; Kairotic · Study 90 · form: the page. The form being edited, run on a clock (or by hand), drawn in time, and the
+;; three test lines kept in step with what it holds them to.
+
+(def K (.-kairoticForm js/window))
+(def F (.-F K))
+(def P (.-P K))
+(def L (.-L K))
+(def SOUND (.-sound K))
+(defn $ [id] (js/document.getElementById id))
+(defn esc [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace ">" "&gt;") (str/replace "'" "&#39;")))
+(defn status! [s] (set! (.-textContent ($ "status")) s))
+(defn r1 [x] (/ (js/Math.round (* 10 x)) 10))
+
+;; :form the form read; :perf its performance; :t the time of the run; :segs what each lane went through
+;; [{:lane :state :start :end}]; :clock {:t0 ms :from t} while it plays; :manual (tests): time only by hand
+(defonce S (atom {:form nil :perf nil :t 0 :segs [] :leaves [] :clock nil :speed 1 :manual false}))
+(defn perf [] (:perf @S))
+(defn now [] (:t @S))
+
+;; ── the run ──
+(defn lane-of [k] (let [p (str/split k #"/")] (str/join "/" (butlast p))))
+(defn track!
+  "After the form moved: the leaves left close their segment, the ones entered open one."
+  [t]
+  (let [after (vec (array-seq (.-paths (perf)))) before (:leaves @S)]
+    (swap! S (fn [s]
+               (-> s
+                   (update :segs (fn [segs] (mapv (fn [g] (if (and (nil? (:end g)) (not (some #{(:state g)} after))) (assoc g :end t) g)) segs)))
+                   (update :segs into (for [k after :when (not (some #{k} before))] {:lane (lane-of k) :state k :start t :end nil}))
+                   (assoc :leaves after))))))
+(defn fresh!
+  "A new performance of the form, started at 0, and the inputs of the run before replayed on it (the same events at
+  the same times): changing the form while it runs redoes the run so far on the new one."
+  [inputs]
+  (let [f (.performance F (:form @S))]
+    (swap! S assoc :perf f :segs [] :leaves [])
+    (.start f) (track! 0)
+    (doseq [i inputs]
+      (case (.-kind i)
+        "step" (.step f (.-events i) (.-t i))
+        "at" (.at f (.-t i))
+        "jump" (.jump f (.-to i) (.-t i))
+        "end" (.end f (.-name i) (.-t i)))
+      (track! (.-t i)))))
+
+(declare render! render-all!)
+(defn sync-sound! []
+  (when (.-checked ($ "sound"))
+    (let [fl (some #(when (and (.-at %) (= "@drone" (aget (.-at %) 0)) (= 1 (aget (.-at %) 1))) %) (array-seq (.flows (perf) (now))))
+          sent (some-> (.lines (perf)) (aget "@drone") .-sent (aget "1"))]
+      (.sync SOUND (.lines (perf)) (cond fl (.-value fl) (number? sent) sent :else js/undefined)))))
+(defn at! [t] (swap! S assoc :t t) (.at (perf) t) (track! t) (sync-sound!) (render!))
+(defn event! [ev] (.step (perf) ev (now)) (track! (now)) (sync-sound!) (render!))
+(defn attack! [] (event! #js {:event "onset/attack" :from "@mic"}))
+(defn go! [state tr] (.go (perf) state tr (now)) (track! (now)) (sync-sound!) (render!))
+(defn jump! [path] (.jump (perf) path (now)) (track! (now)) (sync-sound!) (render!))
+
+(defn frame! []
+  (when-let [{:keys [t0 from]} (:clock @S)]
+    (at! (+ from (* (:speed @S) (/ (- (js/performance.now) t0) 1000))))
+    (js/requestAnimationFrame frame!)))
+(defn play! []
+  (when-not (:clock @S)
+    (when (.-checked ($ "sound")) (.on SOUND))
+    (swap! S assoc :clock (when-not (:manual @S) {:t0 (js/performance.now) :from (now)}))
+    (when-not (:manual @S) (js/requestAnimationFrame frame!))))
+(defn stop! [] (swap! S assoc :clock nil) (.off SOUND) (render!))
+(defn restart! [] (stop!) (swap! S assoc :t 0) (fresh! []) (render!))
+
+;; ── where a number of the form is written: a window's edge, by the state and the transition ──
+(defn state-path
+  "The EDN path of the state at key k (\"B/piano/wait\": a region's name between a parallel state and its own)."
+  [k]
+  (loop [path ["states" (first (str/split k #"/"))] st (aget (.-states (:form @S)) (first (str/split k #"/"))) more (rest (str/split k #"/"))]
+    (cond (empty? more) [path st]
+          (.-regions st) (let [[r n & m] more] (recur (into path ["regions" r "states" n]) (aget (.-states (aget (.-regions st) r)) n) m))
+          (.-states st) (recur (conj path "states" (first more)) (aget (.-states st) (first more)) (rest more))
+          :else [path st])))
+(defn tr-index [st tr] (if (number? tr) tr (first (keep-indexed (fn [i x] (when (= (.-id x) tr) i)) (array-seq (.-on st))))))
+
+;; ── drawing ──
+(def W 1220) (def X0 150) (def LANE 62)
+(defn tooth [x0 x1 y0 y1]
+  (str "M" x0 "," y0 " L" (str/join " L" (mapcat (fn [y] [(str x1 "," y) (str (+ x1 5) "," (+ y 4))]) (range y0 y1 8))) " L" x1 "," y1 " L" x0 "," y1 " Z"))
+(defn view-svg []
+  (let [t (now) segs (:segs @S)
+        lanes (vec (distinct (map :lane segs)))
+        opens (array-seq (.open (perf) t))
+        horizon (max 70 (+ t 20) (reduce max 0 (keep #(.-closes %) opens)))
+        px (/ (- W X0 20) horizon) x (fn [s] (+ X0 (* s px)))
+        ly (fn [lane] (+ 30 (* LANE (.indexOf lanes lane))))
+        h (+ 40 (* LANE (max 1 (count lanes))))
+        step (cond (> horizon 300) 60 (> horizon 120) 20 :else 10)]
+    (str "<svg width='" W "' height='" h "' viewBox='0 0 " W " " h "'>"
+         (str/join (for [s (range 0 (inc horizon) step)]
+                     (str "<line class='tick' x1='" (x s) "' x2='" (x s) "' y1='18' y2='" (- h 6) "'/><text class='tick-t' x='" (+ 2 (x s)) "' y='14'>" s " s</text>")))
+         (str/join (for [lane lanes] (str "<text class='lane-name' x='8' y='" (+ (ly lane) 26) "'>" (esc (if (= "" lane) "the form" lane)) "</text>")))
+         ;; what each lane went through, and what it is in now: its fixed part, then its window's flexible part
+         (str/join
+           (for [{:keys [lane state start end]} segs
+                 :let [y (+ (ly lane) 8) hh (- LANE 16) name (last (str/split state #"/"))
+                       mine (filter #(or (= (.-state %) state) (str/starts-with? state (str (.-state %) "/"))) opens)
+                       win (first (sort-by #(.-opens %) (filter #(.-window %) mine)))]]
+             (if end
+               (str "<g class='seg-g' data-state='" (esc state) "'><rect class='seg' x='" (x start) "' y='" y "' width='" (max 1 (- (x end) (x start))) "' height='" hh "'/>"
+                    "<text x='" (+ 4 (x start)) "' y='" (+ y 15) "'>" (esc name) "</text></g>")
+               (let [fixed-end (if win (max t (.-opens win)) t)
+                     flex-end (when win (or (.-closes win) horizon))]
+                 (str "<g class='seg-g on' data-state='" (esc state) "'><rect class='seg now' x='" (x start) "' y='" y "' width='" (max 1 (- (x t) (x start))) "' height='" hh "'/>"
+                      (when (> fixed-end t)
+                        (str "<rect class='seg ahead' x='" (x t) "' y='" y "' width='" (- (x fixed-end) (x t)) "' height='" hh "'/>"))
+                      (when (and win (> flex-end (.-opens win)))
+                        (str "<path class='flex' d='" (tooth (x (max t (.-opens win))) (x flex-end) y (+ y hh)) "'/>"))
+                      "<text x='" (+ 4 (x start)) "' y='" (+ y 15) "'>" (esc name) "</text>"
+                      ;; the window's edges, to drag
+                      (when win
+                        (let [[sp st] (state-path (.-state win)) i (tr-index st (.-tr win))]
+                          (str/join (for [[which v xs] [[0 (aget (.-window win) 0) (.-opens win)] [1 (aget (.-window win) 1) (.-closes win)]] :when (some? xs)]
+                                      (str "<rect class='edge' data-path='" (esc (js/JSON.stringify (clj->js (into sp ["on" i "window" which])))) "' data-since='" (.-since win)
+                                           "' data-v='" v "' x='" (- (x xs) 3) "' y='" y "' width='6' height='" hh "'><title>" (if (zero? which) "min" "max") " " v " s</title></rect>")))))
+                      "</g>")))))
+         ;; the ways out: where they open (or now, if they are open), what they wait for, and a button to take them
+         (str/join
+           (for [o opens :let [lane (some #(when (or (= (:state %) (.-state o)) (str/starts-with? (:state %) (str (.-state o) "/"))) (:lane %)) (filter #(nil? (:end %)) segs))]
+                 :when lane
+                 :let [xo (x (if (.-open o) t (.-opens o))) y (+ (ly lane) (/ LANE 2))
+                       label (str "▶ → :" (last (str/split (str (.-to o)) #"/")))]]
+             (str "<g class='exit" (when-not (.-open o) " closed") "' data-state='" (esc (.-state o)) "' data-tr='" (esc (.-tr o)) "'>"
+                  "<title>" (esc (.-words o)) (when (seq (.-why o)) (str " — " (esc (.-why o)))) "</title>"
+                  "<polygon class='mark' points='" xo "," (- y 7) " " (+ xo 7) "," y " " xo "," (+ y 7) " " (- xo 7) "," y "'/>"
+                  "<rect x='" (+ xo 10) "' y='" (- y 9) "' rx='3' width='" (+ 12 (* 7.2 (count label))) "' height='18'/>"
+                  "<text x='" (+ xo 16) "' y='" (+ y 4) "'>" (esc label) "</text>"
+                  "<text x='" (+ xo 10) "' y='" (+ y 22) "'>" (esc (.-words o)) "</text></g>")))
+         "<line class='playhead' x1='" (x t) "' x2='" (x t) "' y1='18' y2='" (- h 6) "'/>"
+         "</svg>")))
+
+(defn render! []
+  (when (perf) (render-all!)))
+(defn render-all! []
+  (set! (.-textContent ($ "clock")) (str (.toFixed (now) 1) " s"))
+  (set! (.-innerHTML ($ "view")) (view-svg))
+  (let [sh (.shows (perf)) ks (array-seq (js/Object.keys sh))]
+    (set! (.-innerHTML ($ "shows")) (str/join (for [k ks] (str "<div><span class='who'>" (esc k) "</span>" (esc (aget sh k)) "</div>")))))
+  (let [ls (.lines (perf)) fl (array-seq (.flows (perf) (now)))]
+    (set! (.-innerHTML ($ "lines"))
+          (str "<tr><th>line</th><th>version</th><th>muted</th><th>curves and messages</th></tr>"
+               (str/join (for [k (array-seq (js/Object.keys ls)) :let [l (aget ls k)]]
+                           (str "<tr class='" (when (.-mute l) "muted") "' data-line='" (esc k) "'><td>" (esc k) "</td><td>" (if (some? (.-pin l)) (.-pin l) "—") "</td><td>" (if (.-mute l) "yes (in this performance)" "no") "</td><td>"
+                                (esc (str/join "; " (concat (for [f fl :when (and (.-at f) (= k (aget (.-at f) 0)))] (str "inlet " (aget (.-at f) 1) " ← " (.toFixed (.-value f) 2) " (:" (.-name f) ")"))
+                                                            (for [i (array-seq (js/Object.keys (.-sent l)))] (str "inlet " i " ← " (aget (.-sent l) i))))))
+                                "</td></tr>")))
+               (when-let [lv (.-level SOUND)] (str "<tr><td>@mic</td><td colspan='3'>level " (.toFixed lv 3) "</td></tr>")))))
+  (set! (.-innerHTML ($ "log"))
+        (str "<tr><th>t</th><th>what</th><th>event</th><th>from</th><th>to</th><th>why</th></tr>"
+             (str/join (for [r (reverse (array-seq (.-log (perf))))]
+                         (str "<tr class='" (.-kind r) "'><td>" (r1 (.-t r)) "</td><td class='" (.-kind r) "'>" (.-kind r) "</td><td>" (esc (or (.-event r) "")) "</td><td>"
+                              (esc (or (.-from r) "")) "</td><td>" (esc (or (.-to r) "")) "</td><td>" (esc (.-why r)) "</td></tr>")))))
+  (let [act (set (array-seq (.-active (perf))))]
+    (set! (.-innerHTML ($ "states"))
+          (str/join (for [[p st] (map (fn [x] [(str/join "/" (array-seq (aget x 0))) (aget x 1)]) (array-seq (.allStates P (:form @S))))
+                          :when (not (.-regions st))]
+                      (str "<button class='launch" (when (act p) " on") "' data-path='" (esc p) "'>" (esc p) "</button>"))))))
+
+;; ── gestures ──
+(.addEventListener ($ "view") "click"
+  (fn [e] (when-let [g (.closest (.-target e) ".exit")]
+            (let [tr (.-tr (.-dataset g))] (go! (.-state (.-dataset g)) (if (re-matches #"\d+" tr) (js/parseInt tr 10) tr))))))
+(.addEventListener ($ "states") "click"
+  (fn [e] (when-let [b (.closest (.-target e) ".launch")] (jump! (.-path (.-dataset b))))))
+(defonce EDGE (atom nil))
+(declare edited!)
+(defn set-number! [path v]
+  (set! (.-value ($ "edit")) (.setAt L (.-value ($ "edit")) path (str v))) (edited!))
+(.addEventListener ($ "view") "pointerdown"
+  (fn [e] (when-let [r (.closest (.-target e) ".edge")]
+            (.preventDefault e)
+            (reset! EDGE {:path (js/JSON.parse (.-path (.-dataset r))) :x0 (.-clientX e) :v0 (js/parseFloat (.-v (.-dataset r)))}))))
+(.addEventListener js/window "pointermove"
+  (fn [e] (when-let [{:keys [path x0 v0]} @EDGE]
+            (let [opens (array-seq (.open (perf) (now)))
+                  horizon (max 70 (+ (now) 20) (reduce max 0 (keep #(.-closes %) opens)))
+                  px (/ (- W X0 20) horizon)
+                  v (max 0 (/ (js/Math.round (* 2 (+ v0 (/ (- (.-clientX e) x0) px)))) 2))]
+              (set-number! path v)))))
+(.addEventListener js/window "pointerup" (fn [_] (reset! EDGE nil)))
+(.addEventListener js/document "keydown"
+  (fn [e] (when (and (= " " (.-key e)) (not= "TEXTAREA" (.-tagName (.-target e))) (not= "INPUT" (.-tagName (.-target e))))
+            (.preventDefault e) (attack!))))
+
+;; ── live numbers (#650): as in Study 83, any number of the form dragged where it is written ──
+(defonce DRAG (atom nil))
+(defn path-str [path] (str "[" (str/join " " (map #(if (number? %) % (str ":" %)) (array-seq path))) "]"))
+(defn caret! []
+  (let [t ($ "edit") src (.-value t) at (.pathAt L src (.-selectionStart t))]
+    (set! (.-textContent ($ "caret"))
+          (if (and at (pos? (.-length (.-path at))))
+            (str "at the caret: " (path-str (.-path at)) (when (.numberAt L src (.-selectionStart t)) (str " = " (.-text at) " (⌥-drag it)")))
+            ""))))
+(defn tests! []
+  (let [ts (some-> (:form @S) .-tests array-seq) rs (map #(.runTest P (:form @S) %) ts) bad (remove #(.-ok %) rs)]
+    (set! (.-innerHTML ($ "tests-line"))
+          (if (seq rs)
+            (str "· its tests: <span class='" (if (seq bad) "fail" "ok") "'>" (- (count rs) (count bad)) " / " (count rs) "</span>"
+                 (when (seq bad) (str " (not: " (esc (str/join " " (map #(str ":" (.-id %)) bad))) ")")))
+            ""))))
+(defn drag-to! [n fine]
+  (let [{:keys [src0 path text0]} @DRAG tok (.nudge L text0 n #js {:fine fine})]
+    (when (not= tok (:tok @DRAG))
+      (swap! DRAG assoc :tok tok)
+      (set! (.-value ($ "edit")) (.setAt L src0 path tok))
+      (edited!))))
+(.addEventListener ($ "edit") "pointerdown"
+  (fn [e]
+    (when (.-altKey e)
+      (let [x0 (.-clientX e)]
+        (js/requestAnimationFrame
+          (fn [] (let [t ($ "edit") src (.-value t) at (.numberAt L src (.-selectionStart t))]
+                   (when at (reset! DRAG {:x0 x0 :src0 src :path (.-path at) :text0 (.-text at)})))))))))
+(.addEventListener js/window "pointermove"
+  (fn [e] (when-let [d @DRAG] (drag-to! (js/Math.round (/ (- (.-clientX e) (:x0 d)) 8)) (.-shiftKey e)))))
+(.addEventListener js/window "pointerup" (fn [_] (reset! DRAG nil)))
+(.addEventListener ($ "edit") "keyup" caret!)
+(.addEventListener ($ "edit") "click" caret!)
+
+;; ── the form being edited: read again, and the run so far run again on it ──
+(defn edited! []
+  (try
+    (let [f ((.-readEdn K) (.-value ($ "edit"))) ps (array-seq (.problems F f))]
+      (set! (.-textContent ($ "problems")) (str/join "\n" (map #(str "✗ " %) ps)))
+      (when (empty? ps)
+        (let [inputs (if (perf) (vec (array-seq (.-inputs (.-machine (perf))))) [])]
+          (swap! S assoc :form f)
+          (fresh! inputs)
+          (sync-sound!) (render!) (tests!)
+          (status! (str (count (filter #(not (.-regions (aget % 1))) (array-seq (.allStates P f)))) " states")))))
+    (catch :default e (set! (.-textContent ($ "problems")) (str "✗ " (.-message e))))))
+(defn load-file! []
+  (stop!)
+  (set! (.-value ($ "edit")) (.-text (aget (.-files K) (js/parseInt (.-value ($ "form")) 10))))
+  (swap! S assoc :perf nil :t 0)
+  (edited!))
+
+(set! (.-innerHTML ($ "form")) (str/join (map-indexed (fn [i f] (str "<option value='" i "'>" (esc (.-name f)) "</option>")) (array-seq (.-files K)))))
+(set! (.-onchange ($ "form")) load-file!)
+(set! (.-onclick ($ "reset")) load-file!)
+(set! (.-oninput ($ "edit")) edited!)
+(set! (.-onclick ($ "play")) (fn [] (when (zero? (now)) (restart!)) (play!)))
+(set! (.-onclick ($ "stop")) stop!)
+(set! (.-onclick ($ "attack")) attack!)
+(set! (.-onchange ($ "speed")) (fn [] (let [c (:clock @S)] (swap! S assoc :speed (js/parseFloat (.-value ($ "speed")))
+                                                                   :clock (when c {:t0 (js/performance.now) :from (now)})))))
+(set! (.-onchange ($ "sound")) (fn [] (if (.-checked ($ "sound")) (do (.on SOUND) (sync-sound!)) (.off SOUND))))
+(set! (.-onchange ($ "mic")) (fn [] (if (.-checked ($ "mic"))
+                                      (-> (.listen SOUND attack!) (.catch (fn [e] (set! (.-checked ($ "mic")) false) (status! (str "No microphone: " (.-message e))))))
+                                      (.deaf SOUND))))
+(load-file!)
+(set! (.-kairoticFormPage js/window)
+      #js {:form (fn [] (:form @S)) :perf (fn [] (perf)) :segs (fn [] (clj->js (:segs @S)))
+           ;; (the clock by hand, for the tests: at(t) is the time passing to t)
+           :manual (fn [] (swap! S assoc :manual true))
+           :at at! :attack attack! :go go! :jump jump! :restart restart!
+           ;; (a number of the form dragged n steps, as ⌥-drag would)
+           :nudge (fn [path n] (let [src (.-value ($ "edit")) sp (.spanAt L src path)]
+                                 (reset! DRAG {:src0 src :path path :text0 (.-text sp)}) (drag-to! n false) (reset! DRAG nil)))
+           :edge (fn [path v] (set-number! path v))})
+(set! (.-kairoticReady js/window) true)
+</script>
