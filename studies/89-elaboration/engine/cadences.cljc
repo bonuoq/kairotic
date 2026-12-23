@@ -499,21 +499,58 @@
                     :why #(if (pos? h) (str "the last chord arrives " h " quarter(s) early, held to the end")
                              "the last chord arrives on the last quarter")})))}])
 
+(defn antepenult-kind
+  "What the soprano's note before the cadence's two is over the chord the candidate puts there: :chord (one of its
+   tones), :suspension (held from the note before, falling by step), :passing (in and out by step, the same way),
+   :neighbour (in and out by step, back), :appoggiatura (leapt into, out by step) or :free. nil over a V held two
+   quarters, whose figure says what the soprano may sing (soprano-figured)."
+  [ctx c]
+  (let [m (:mode (:key c)) {:keys [chord seventh]} (:ante c) [s0] (sop ctx c)]
+    (when-not (== (v-at (:bass c)) 0)
+      (if (or (nil? chord) (contains? (if seventh (t/seventh m chord) (t/chord m chord)) s0))
+        :chord
+        (let [h (or (:hold c) 0) raw (:soprano (:place ctx)) n (count raw) at (- n 3 h)
+              x (nth raw at) a (when (pos? at) (nth raw (dec at))) b (nth raw (inc at))
+              step? (fn [u v] (and (some? u) (<= 1 (js/Math.abs (- v u)) 2)))]
+          (cond (and (== a x) (step? x b) (< b x)) :suspension
+                (and (step? a x) (step? x b)) (if (== (js/Math.sign (- x a)) (js/Math.sign (- b x))) :passing :neighbour)
+                (step? x b) :appoggiatura
+                :else :free))))))
+
 (def soprano-antepenult
   {:id :cadence/soprano-antepenult
    :kind :soft
-   :doc "The soprano's third note from the end is a tone of the chord the cadence puts over the bass there (or the 4th a 4–3 holds)."
+   :doc "The soprano's note before the cadence's two, over the chord the cadence puts there: a chord tone is free; a suspension or a passing note costs 1, a neighbour or an appoggiatura 2, and so does a note outside a plain V held two quarters (in Bach's calibration chorales, 95 % of these notes are chord tones, under 1 % each of the others); a free note is refused (soprano-figured)."
    :fn (fn [ctx c]
-         (let [s0 (first (sop ctx c)) m (:mode (:key c))
-               {:keys [chord seventh]} (:ante c)
-               ok (or (and (some? chord) (contains? (if seventh (t/seventh m chord) (t/chord m chord)) s0))
-                      (and (== s0 :do) (== (v-at (:bass c)) 0) (contains? #{:sus43 :sixfour} (:figure c))))]
-           (when-not ok {:cost 1 :why "the soprano's note before the cadence is not in a chord over the bass"})))})
+         (case (antepenult-kind ctx c)
+           (:suspension :passing) {:cost 1 :why (str "the soprano's note before the cadence is a " (name (antepenult-kind ctx c)) " note over " (:figured (:ante c)))}
+           (:neighbour :appoggiatura) {:cost 2 :why (str "the soprano's note before the cadence is a " (name (antepenult-kind ctx c)) " over " (:figured (:ante c)) ", rare in Bach there")}
+           (let [[s0] (sop ctx c)]
+             (when (and (== (v-at (:bass c)) 0) (not (contains? #{:sus43 :sixfour} (:figure c))) (not (contains? #{:sol :ti :re :fa} s0)))
+               {:cost 2 :why (str "the soprano's " (name s0) " over the held V is not one of its tones, rare in Bach there")}))))})
+
+(def soprano-figured
+  {:id :cadence/soprano-figured
+   :kind :hard
+   :doc "The figures account for the soprano. Over the bass before the cadence, its note is a tone of the chord, or a suspension, passing, neighbour note or appoggiatura that moves on by step. Over a V held two quarters with a 4 (V4 5/3), it is not the 3 the 4 holds back, nor the 6 (with the 4 that is a 6/4); under a 6/4, not the 3 or the 5 it delays."
+   :fn (fn [ctx c]
+         (let [[s0] (sop ctx c)]
+           (if (== (v-at (:bass c)) 0)
+             (cond (and (== (:figure c) :sus43) (contains? #{:mi :me} s0))
+                   {:why (str "the soprano's " (name s0) " over the held V is a 6: with the 4 it makes a 6/4, not V4 5/3")}
+                   (and (== (:figure c) :sus43) (== s0 :ti))
+                   {:why "the soprano's ti over the held V is the 3 the 4 holds back"}
+                   (and (== (:figure c) :sixfour) (contains? #{:ti :re} s0))
+                   {:why (str "the soprano's " (name s0) " over the held V is what the 6/4 delays")})
+             (when (== (antepenult-kind ctx c) :free)
+               {:why (str "the soprano's " (name s0) " is not in " (:figured (:ante c)) " and does not move on by step")}))))})
 
 (defn soft-rules
   "The soft rules, with the tables counted from Bach (what cadence_tables.cljc keeps)."
   [tables]
   (conj (mapv #(core/counted tables %) counted-rules) soprano-antepenult))
+
+(def all-hard-rules "The hard rules, the soprano's figures last." (conj hard-rules soprano-figured))
 
 ;; ───────── the step ─────────
 
@@ -524,7 +561,7 @@
    :doc "At each fermata, the whole cadence as one decision: key, type, the bass's last three quarters, the V's figure."
    :places (fn [ctx] (:phrases (:given ctx)))
    :candidates (fn [ctx place] (per-place ctx place "candidates" (:key (:given ctx)) (fn [] (candidates (:key (:given ctx)) (:soprano place)))))
-   :rules (into hard-rules (soft-rules tables))})
+   :rules (into all-hard-rules (soft-rules tables))})
 
 (defn problem
   "A chorale to harmonize, from its key and its phrases (the corpus's own, or a soprano given by hand): so far one step."

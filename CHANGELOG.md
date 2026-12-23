@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Study 89: the figures account for the soprano.** A new hard rule, `cadence/soprano-figured`, refuses a V4 5/3
+  whose soprano sings the 6 over the held V (with the 4 that is a 6/4) or the 3 the 4 holds back, a 6/4 under the 3 or
+  5 it delays, and a soprano note before the cadence that is not in its chord and does not move on by step.
+  `soprano-antepenult` now says what such a note is: a suspension or passing note costs 1, a neighbour or appoggiatura
+  2 (in the calibration chorales 95 % of these notes are chord tones). Bach's own cadence is refused in 2 of 2165
+  phrases. Held out (437 phrases): Bach's cadence in the top 3 in 36.2 % (33.2 %), median rank 7 (9); the engine's
+  cadence habitual in 63.8 % (66.6 %). In phrase 3 of *An Wasserflüssen Babylon*, ii6/5 under the soprano's B falls
+  from 1st to 4th, and the engine's first is V6/4–5/3.
 - **Study 89: the V's 7th before the cadence, and two rules to switch on.** The V now takes its 7th (fa) before the
   cadence, so V6/5 over ti and V4/3 over re are read in Bach and offered by the engine (before, a V6/5 was read as V6 or
   vii). Held out (437 phrases), Bach's cadence is in the top 3 as often as before (33.2 %); the engine's cadence is one

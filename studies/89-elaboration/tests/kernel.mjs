@@ -89,8 +89,9 @@ export async function run() {
   is("what the V carries is counted under the soprano's last two notes: under fa–mi, the 7th the soprano holds and resolves",
      (tables.figure["major|authentic|short|fa,mi"] || {}).seven > 0);
   const fb = (id) => { const a = out.trace[0].alternatives.find((j) => j.cand.id === id); return a && C.figured_bass(a.cand).join(" "); };
-  is("a cadence figured as a continuo player reads it: ii6/5 V I; V4 5/3 I (the 4–3 over a V held two quarters); I6 IV I",
-     fb("C|authentic|ii6/5 fa,sol,do|plain") === "ii6/5 V I" && fb("C|authentic|V sol,sol,do|sus43") === "V4 5/3 I" &&
+  is("a cadence figured as a continuo player reads it: ii6/5 V I; V4 5/3 I (the 4–3 over a V held two quarters, refused under 5-4-3-2-1, whose mi makes it a 6/4); I6 IV I",
+     fb("C|authentic|ii6/5 fa,sol,do|plain") === "ii6/5 V I" && C.figured_bass({ key: T.read_key("C major"), type: "authentic", bass: ["sol", "sol", "do"], figure: "sus43", ante: { chord: "V", seventh: false, figured: "V" } }).join(" ") === "V4 5/3 I" &&
+     !fb("C|authentic|V sol,sol,do|sus43") &&
      fb("C|plagal|I6 mi,fa,do|plain") === "I6 IV I");
   notes.push(`${out.trace[0].remain} cadences left under 5-4-3-2-1 in C; the first: ${first.id}`);
 
@@ -113,6 +114,12 @@ export async function run() {
   is("Bach's V6/5 before a half cadence: B under G, D and F, then C, then G, is read V6/5 – I – V (the V has its 7th before the cadence)",
      r765.figured.join(" ") === "V6/5 I V");
 
+  // the figures account for the soprano: B over a held D in G with a 4 is a 6/4, not V4 5/3
+  const sf = C.all_hard_rules.find((r) => r.id === "cadence/soprano-figured");
+  const G = T.read_key("G major"), place = { soprano: [69, 71, 69, 67] };
+  const held = (figure) => ({ key: G, type: "authentic", bass: ["sol", "sol", "do"], figure, hold: 0, ante: { chord: "V", seventh: false, figured: "V" } });
+  is("the soprano's B over a held D in G refuses V4 5/3 (with the 4 it is a 6/4) and admits V6/4 5/3",
+     !!sf.fn({ place }, held("sus43")) && !sf.fn({ place }, held("sixfour")));
   // an optional rule: off until the style names it in :on, and then in place of the rule it replaces
   const opt = { id: "x/new", kind: "soft", optional: true, replaces: "x/old", fn: () => ({ cost: 5, why: "new" }) };
   const old = { id: "x/old", kind: "soft", fn: () => ({ cost: 1, why: "old" }) };

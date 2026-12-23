@@ -1,5 +1,5 @@
 ;; SPDX-License-Identifier: MPL-2.0
-;; Kairotic · Study 89 · the cadence step's tables, counted by tools/count.mjs (do not edit by hand): from 1682 of the
+;; Kairotic · Study 89 · the cadence step's tables, counted by tools/count.mjs (do not edit by hand): from 1677 of the
 ;; 1832 phrases of the 297 chorales of Bach's whose number is not a multiple of 5 (the corpus of
 ;; studies/_shared/chorales, after Craig Sapp's edition, CC BY-NC-SA 4.0; these counts are MPL-2.0, see THIRD_PARTY.md).
 ;; {table {row {outcome weight}}}: each phrase weighs 1, shared among the readings that fit his notes.
@@ -8,63 +8,59 @@
 
 (def tables
   {"after-previous" {"major" {"0" 229.833
-                              "1" 332
-                              "2" 130.167
-                              "3+" 35}
-                     "minor" {"0" 184
-                              "1" 269.833
-                              "2" 104.667
-                              "3+" 20.5}}
+                              "1" 330.667
+                              "2" 127.167
+                              "3+" 35.333}
+                     "minor" {"0" 182.75
+                              "1" 268.193
+                              "2" 101.983
+                              "3+" 23.074}}
    "ante-chord" {"major|authentic-6|do,ti" {"IV6/4" 3}
                  "major|authentic-6|fa,re" {"IV" 7.167
                                             "ii6/5" 6.667
                                             "vii4/3" 3.167
                                             "vii6/4" 0.5}
                  "major|authentic-6|la,re" {"vi" 1}
-                 "major|authentic-6|la,ti" {"IV6" 4
-                                            "IV6/5" 2.167
-                                            "V4/3/V" 1.5
-                                            "ii4/3" 4.667
-                                            "vi" 7.167
+                 "major|authentic-6|la,ti" {"IV6" 5.5
+                                            "IV6/5" 3
+                                            "ii4/3" 7
+                                            "vi" 4
                                             "vi7" 0.5}
                  "major|authentic-6|mi,re" {"I6" 2.333
                                             "iii" 1.333
                                             "vi4/3" 2.333}
                  "major|authentic-6|mi,ti" {"iii" 1}
-                 "major|authentic-6|re,re" {"V7/V" 0.333
-                                            "ii" 0.5
-                                            "ii7" 2.833
-                                            "vii6" 3.333}
-                 "major|authentic-6|re,ti" {"V/V" 0.867
-                                            "ii" 3.367
-                                            "vii6/5" 2.367}
-                 "major|authentic-6|sol,ti" {"I4/3" 0.5
-                                             "V" 2
-                                             "iii6" 0.5
+                 "major|authentic-6|re,re" {"ii" 0.5
+                                            "ii7" 3
+                                            "vii6" 3.5}
+                 "major|authentic-6|re,ti" {"V/V" 0.2
+                                            "ii" 3.7
+                                            "vii6/5" 1.7}
+                 "major|authentic-6|sol,ti" {"V" 2
                                              "iii6/5" 1}
                  "major|authentic-6|te,ti" {"–" 2}
                  "major|authentic-6|ti,ti" {"V6" 13.167
-                                            "V6/5" 1
-                                            "iii4/3" 3.667
-                                            "vii" 3.167}
+                                            "V6/5" 1.5
+                                            "iii4/3" 4.167
+                                            "vii" 2.167}
                  "major|authentic|do,sol" {"I" 23.167
                                            "IV4/3" 3.667
                                            "vi6" 0.333
                                            "vi6/5" 14.833}
-                 "major|authentic|fa,sol" {"IV" 43.167
+                 "major|authentic|fa,sol" {"IV" 12.167
                                            "IV7" 9.5
                                            "ii6" 12.5
-                                           "ii6/5" 129.667
-                                           "vii4/3" 34.167}
+                                           "ii6/5" 146.967
+                                           "vii4/3" 49.167}
                  "major|authentic|fi,sol" {"V6/5/V" 27
                                            "V6/V" 5}
-                 "major|authentic|la,sol" {"IV6" 6
+                 "major|authentic|la,sol" {"IV6" 7.75
                                            "IV6/5" 1.75
-                                           "V4/3/V" 2.25
+                                           "V4/3/V" 0.5
                                            "V6/4/V" 0.5
-                                           "ii4/3" 3.25
+                                           "ii4/3" 5
                                            "ii6/4" 0.5
-                                           "vi" 6.75}
+                                           "vi" 5}
                  "major|authentic|le,sol" {"–" 0.333}
                  "major|authentic|mi,sol" {"I6" 25.333
                                            "iii" 10
@@ -78,17 +74,17 @@
                                            "vii6" 3.083
                                            "vii6/5" 3.667}
                  "major|authentic|sol,sol" {"V" 184}
-                 "major|authentic|ti,sol" {"V6" 7
-                                           "V6/5" 2
+                 "major|authentic|ti,sol" {"V6" 7.5
+                                           "V6/5" 2.333
                                            "iii4/3" 2.833
-                                           "vii" 3.833}
+                                           "vii" 2.833}
                  "major|deceptive|do,sol" {"I" 0.833
                                            "IV4/3" 0.333
                                            "vi6" 0.833}
-                 "major|deceptive|fa,sol" {"IV" 2.167
+                 "major|deceptive|fa,sol" {"IV" 1.833
                                            "ii6" 0.5
-                                           "ii6/5" 1.667
-                                           "vii4/3" 1.667}
+                                           "ii6/5" 1.833
+                                           "vii4/3" 1.833}
                  "major|deceptive|mi,sol" {"I6" 1
                                            "iii" 0.667
                                            "iii7" 0.333
@@ -106,10 +102,10 @@
                                      "vi6/5" 0.833}
                  "major|half|do,mi" {"I" 8
                                      "vi6/5" 1}
-                 "major|half|do,re" {"I" 3.5
+                 "major|half|do,re" {"I" 2.5
                                      "I7" 0.833
-                                     "IV4/3" 3
-                                     "vi6/5" 4.458}
+                                     "IV4/3" 3.5
+                                     "vi6/5" 5.776}
                  "major|half|fa,do" {"IV" 3}
                  "major|half|fa,fi" {"IV" 2.333
                                      "IV7" 0.5
@@ -170,18 +166,16 @@
                                      "iii" 1
                                      "iii7" 1
                                      "vi6/4" 1}
-                 "major|half|mi,re" {"I6" 1.667
-                                     "iii" 0.667
-                                     "vi4/3" 1.667}
+                 "major|half|mi,re" {"I6" 2
+                                     "vi4/3" 2}
                  "major|half|mi,sol" {"I6" 0.333
                                       "iii" 0.333
                                       "vi4/3" 0.333}
                  "major|half|ra,re" {"–" 1}
                  "major|half|re,do" {"ii7" 3
                                      "vii6" 1}
-                 "major|half|re,fa" {"V7/V" 0.333
-                                     "ii7" 0.333
-                                     "vii6/5" 0.333}
+                 "major|half|re,fa" {"ii7" 0.5
+                                     "vii6/5" 0.5}
                  "major|half|re,fi" {"V/V" 1}
                  "major|half|re,mi" {"V/V" 0.75
                                      "V4/3" 1.917
@@ -189,17 +183,16 @@
                                      "ii7" 4
                                      "vii6" 1
                                      "vii6/5" 2.25}
-                 "major|half|re,re" {"V/V" 1.417
-                                     "V6/4" 3.417
-                                     "V7/V" 0.5
-                                     "ii" 1.417
-                                     "ii7" 0.5
+                 "major|half|re,re" {"V/V" 1.75
+                                     "V6/4" 2.75
+                                     "V7/V" 1
+                                     "ii" 1.75
                                      "vii6" 1
                                      "vii6/5" 0.75}
-                 "major|half|re,sol" {"V/V" 0.375
-                                      "V6/4" 0.25
-                                      "ii" 0.375
-                                      "vii6/5" 0.375}
+                 "major|half|re,sol" {"V/V" 0.143
+                                      "V6/4" 1
+                                      "ii" 0.143
+                                      "vii6/5" 0.143}
                  "major|half|sol,do" {"I4/3" 0.667
                                       "V" 3.167
                                       "iii6" 0.333
@@ -212,18 +205,17 @@
                  "major|half|sol,mi" {"V" 1.5
                                       "iii6/5" 0.5}
                  "major|half|sol,re" {"I4/3" 1.667
-                                      "I6/4" 0.5
-                                      "V" 5.167
+                                      "V" 5.667
                                       "iii6" 0.333
                                       "iii6/5" 4.333}
                  "major|half|sol,sol" {"V" 10}
                  "major|half|te,la" {"–" 1}
                  "major|half|te,mi" {"–" 1}
                  "major|half|ti,do" {"V6" 9
-                                     "V6/5" 3
-                                     "iii4/3" 1.5
+                                     "V6/5" 3.333
+                                     "iii4/3" 1.833
                                      "iii6/4" 0.5
-                                     "vii" 1}
+                                     "vii" 0.333}
                  "major|half|ti,la" {"V6" 1
                                      "iii4/3" 1
                                      "iii6/4" 2
@@ -240,49 +232,47 @@
                  "major|plagal|do,fa" {"I" 0.5
                                        "I7" 1
                                        "vi6/5" 0.5}
-                 "major|plagal|fa,fa" {"IV" 6.167
-                                       "ii6/5" 1.167
-                                       "vii4/3" 0.667
+                 "major|plagal|fa,fa" {"IV" 5.5
+                                       "ii6/5" 1.5
+                                       "vii4/3" 1
                                        "vii6/4" 1}
                  "major|plagal|fa,la" {"IV" 5.5
                                        "ii6/5" 0.5}
-                 "major|plagal|la,fa" {"IV6" 3
+                 "major|plagal|la,fa" {"IV6" 3.25
                                        "IV6/5" 2.5
-                                       "V4/3/V" 0.5
-                                       "ii4/3" 1
-                                       "vi" 4}
+                                       "V4/3/V" 0.25
+                                       "ii4/3" 1.25
+                                       "vi" 3.75}
                  "major|plagal|la,la" {"vi" 2
                                        "vi7" 1}
                  "major|plagal|mi,fa" {"I6" 8.167
                                        "iii" 0.667
                                        "vi4/3" 1.167}
-                 "major|plagal|re,fa" {"V/V" 0.667
-                                       "ii" 0.667
-                                       "vii6/5" 0.667}
+                 "major|plagal|re,fa" {"ii" 1
+                                       "vii6/5" 1}
                  "major|plagal|re,la" {"vii6" 1}
                  "major|plagal|sol,la" {"V" 3
                                         "V7" 1}
-                 "major|plagal|ti,fa" {"iii4/3" 0.5
-                                       "vii" 0.5}
+                 "major|plagal|ti,fa" {"vii" 1}
                  "major|plagal|ti,la" {"V6" 1.5
                                        "V6/5" 0.333
                                        "iii4/3" 0.333
                                        "vii" 0.833}
                  "minor|authentic-6|do,ti" {"I" 0.5
-                                            "IV6/4" 0.833
-                                            "VI6" 0.333
+                                            "IV6/4" 0.5
+                                            "VI6" 0.5
                                             "i" 1.5
-                                            "iv6/4" 0.333}
-                 "minor|authentic-6|fa,re" {"IV" 0.667
-                                            "ii6" 0.333
+                                            "iv6/4" 0.5}
+                 "minor|authentic-6|fa,re" {"IV" 0.333
+                                            "ii6" 0.5
                                             "ii6/5" 0.333
-                                            "iv" 0.667
+                                            "iv" 0.833
                                             "vii6/4" 0.5}
-                 "minor|authentic-6|fa,ti" {"IV" 1.567
+                 "minor|authentic-6|fa,ti" {"IV" 1.233
                                             "VII4/3" 0.9
                                             "ii6" 1
-                                            "ii6/5" 3.067
-                                            "iv" 4.567
+                                            "ii6/5" 3.233
+                                            "iv" 4.733
                                             "vii4/3" 0.9}
                  "minor|authentic-6|la,ti" {"IV6" 9}
                  "minor|authentic-6|le,ti" {"VI" 1.833
@@ -290,17 +280,16 @@
                                             "ii4/3" 0.333
                                             "iv6" 0.833
                                             "iv6/5" 0.5}
-                 "minor|authentic-6|me,re" {"III" 1.5
-                                            "VI4/3" 0.5
+                 "minor|authentic-6|me,re" {"III" 2
                                             "i6" 1}
                  "minor|authentic-6|me,ti" {"III" 4
                                             "VI6/4" 1}
                  "minor|authentic-6|re,re" {"V7/V" 0.5
                                             "ii7" 0.5}
                  "minor|authentic-6|re,ti" {"vii6" 1}
-                 "minor|authentic-6|te,ti" {"III4/3" 3
-                                            "III6/4" 3
-                                            "VII" 7}
+                 "minor|authentic-6|te,ti" {"III4/3" 2.5
+                                            "III6/4" 2
+                                            "VII" 8.5}
                  "minor|authentic-6|ti,re" {"V6" 1}
                  "minor|authentic-6|ti,ti" {"V6" 1
                                             "V6/5" 2
@@ -312,20 +301,20 @@
                                            "i" 14.333
                                            "iv4/3" 2.333}
                  "minor|authentic|fa,sol" {"IV" 0.333
-                                           "VII4/3" 18.542
-                                           "ii6" 7.917
-                                           "ii6/5" 45.125
-                                           "iv" 18.875
+                                           "VII4/3" 25.86
+                                           "ii6" 7.583
+                                           "ii6/5" 52.776
+                                           "iv" 2.75
                                            "iv7" 3.5
-                                           "vii4/3" 18.542}
+                                           "vii4/3" 25.86}
                  "minor|authentic|fi,sol" {"V6/5/V" 15
                                            "V6/V" 1}
                  "minor|authentic|la,sol" {"V4/3/V" 1}
-                 "minor|authentic|le,sol" {"VI" 5.667
+                 "minor|authentic|le,sol" {"VI" 4.667
                                            "VI7" 2.833
-                                           "ii4/3" 2.333
+                                           "ii4/3" 2.833
                                            "ii6/4" 1
-                                           "iv6" 1.667
+                                           "iv6" 2.167
                                            "iv6/5" 2.167}
                  "minor|authentic|me,sol" {"III" 3.333
                                            "III7" 1
@@ -339,38 +328,37 @@
                                            "vii6" 1.2}
                  "minor|authentic|sol,sol" {"V" 104}
                  "minor|authentic|te,sol" {"VII" 1}
-                 "minor|authentic|ti,sol" {"V6" 0.833
+                 "minor|authentic|ti,sol" {"V6" 1.333
                                            "V6/5" 0.5
-                                           "vii" 1.333}
-                 "minor|deceptive|do,sol" {"I" 0.667
-                                           "VI6/5" 1.667
-                                           "i" 1.667}
-                 "minor|deceptive|fa,sol" {"VII4/3" 0.5
-                                           "ii6/5" 1.5
-                                           "iv" 1.5
-                                           "vii4/3" 0.5}
+                                           "vii" 1}
+                 "minor|deceptive|do,sol" {"I" 0.333
+                                           "VI6/5" 1.833
+                                           "i" 1.833}
+                 "minor|deceptive|fa,sol" {"VII4/3" 0.667
+                                           "ii6/5" 1.667
+                                           "iv" 1
+                                           "vii4/3" 0.667}
                  "minor|deceptive|me,sol" {"III" 2
                                            "i6" 0.5
                                            "i6/5" 1.5}
                  "minor|deceptive|sol,sol" {"V" 7}
                  "minor|deceptive|te,sol" {"III4/3" 0.2
                                            "VII" 0.2}
-                 "minor|half|do,do" {"I" 2.5
-                                     "VI6/5" 5
-                                     "i" 5.5
+                 "minor|half|do,do" {"I" 0.5
+                                     "VI6/5" 6
+                                     "i" 6.5
                                      "iv6/4" 10}
                  "minor|half|do,fa" {"I" 1.25
                                      "VI6" 0.5
                                      "VI6/5" 2.25
                                      "i" 2.75
                                      "iv4/3" 0.25}
-                 "minor|half|do,me" {"I" 3
-                                     "VI6/5" 8.833
-                                     "i" 21.5
-                                     "iv4/3" 0.667}
+                 "minor|half|do,me" {"I" 1
+                                     "VI6/5" 10
+                                     "i" 23}
                  "minor|half|do,re" {"I7" 0.333
-                                     "VI6/5" 6.833
-                                     "i" 6.5
+                                     "VI6/5" 1.833
+                                     "i" 1.5
                                      "i7" 0.333}
                  "minor|half|fa,do" {"IV" 0.6
                                      "VII4/3" 0.6
@@ -379,17 +367,13 @@
                                      "vii4/3" 0.6}
                  "minor|half|fa,fa" {"ii6/5" 0.5
                                      "iv" 0.5}
-                 "minor|half|fa,fi" {"IV" 0.25
-                                     "VII4/3" 0.75
-                                     "VII6/4" 0.25
-                                     "ii6" 0.75
-                                     "ii6/5" 0.25
-                                     "iv" 0.75
-                                     "vii4/3" 0.75
-                                     "vii6/4" 0.25}
-                 "minor|half|fa,me" {"IV" 0.333
+                 "minor|half|fa,fi" {"VII4/3" 0.833
+                                     "VII6/4" 0.333
+                                     "ii6" 0.833
                                      "ii6/5" 0.333
-                                     "iv" 0.333}
+                                     "iv" 0.5
+                                     "vii4/3" 0.833
+                                     "vii6/4" 0.333}
                  "minor|half|fa,sol" {"VII4/3" 0.25
                                       "ii6/5" 0.25
                                       "iv" 0.25
@@ -437,12 +421,12 @@
                                      "VII6" 0.25
                                      "ii" 0.25
                                      "vii6" 2.25}
-                 "minor|half|re,re" {"V/V" 11.833
-                                     "V6/4" 5.333
+                 "minor|half|re,re" {"V/V" 14.5
+                                     "V6/4" 2.5
                                      "V7/V" 1
                                      "VII6" 3
                                      "ii7" 1}
-                 "minor|half|re,sol" {"V/V" 0.833}
+                 "minor|half|re,sol" {"V/V" 1}
                  "minor|half|sol,do" {"V7" 1}
                  "minor|half|sol,re" {"I4/3" 1
                                       "I6/4" 0.25
@@ -456,9 +440,9 @@
                  "minor|half|te,re" {"III4/3" 0.5
                                      "VII" 0.5}
                  "minor|half|te,te" {"VII" 1}
-                 "minor|half|ti,do" {"V6" 14
+                 "minor|half|ti,do" {"V6" 15
                                      "V6/5" 7
-                                     "vii" 6
+                                     "vii" 5
                                      "vii7" 3}
                  "minor|phrygian|do,le" {"I" 2.2
                                          "VI6" 0.5
@@ -472,14 +456,13 @@
                                          "iv" 0.5
                                          "vii4/3" 0.5
                                          "vii6/4" 0.333}
-                 "minor|phrygian|le,le" {"VI" 4.833
+                 "minor|phrygian|le,le" {"VI" 3.5
                                          "VI7" 4.5
-                                         "ii4/3" 1.333
-                                         "iv6" 2.667
-                                         "iv6/5" 3.667}
-                 "minor|phrygian|me,le" {"III" 0.667
-                                         "VI4/3" 1.667
-                                         "i6" 3.667}
+                                         "ii4/3" 2
+                                         "iv6" 3
+                                         "iv6/5" 4}
+                 "minor|phrygian|me,le" {"VI4/3" 2
+                                         "i6" 4}
                  "minor|phrygian|sol,le" {"I6/4" 0.75
                                           "III6/5" 1.75
                                           "V" 2.75
@@ -491,12 +474,11 @@
                                        "VI6/5" 3
                                        "i" 4.833
                                        "iv4/3" 0.833}
-                 "minor|plagal|fa,fa" {"IV" 0.333
-                                       "VII4/3" 0.25
+                 "minor|plagal|fa,fa" {"VII4/3" 0.333
                                        "ii6" 0.5
-                                       "ii6/5" 0.583
-                                       "iv" 1.083
-                                       "vii4/3" 0.25}
+                                       "ii6/5" 0.833
+                                       "iv" 1
+                                       "vii4/3" 0.333}
                  "minor|plagal|fa,la" {"iv" 1}
                  "minor|plagal|le,fa" {"VI" 0.333
                                        "VI7" 0.5
@@ -517,11 +499,11 @@
                                         "V" 0.5
                                         "i6/4" 0.5}
                  "minor|plagal|sol,la" {"I4/3" 0.417
-                                        "III6" 0.333
+                                        "III6" 0.5
                                         "III6/5" 0.75
-                                        "V" 0.583
+                                        "V" 0.25
                                         "i4/3" 0.417
-                                        "i6/4" 0.333}}
+                                        "i6/4" 0.5}}
    "ante-chord-soprano-bass" {"major|authentic-6|do,ti|fa" {"IV6/4" 3}
                               "major|authentic-6|fa,re|do" {"IV" 0.5
                                                             "vii4/3" 0.5}
@@ -534,11 +516,9 @@
                                                             "IV6/5" 0.5
                                                             "vi" 4
                                                             "vi7" 0.5}
-                              "major|authentic-6|la,ti|fa" {"IV6" 3
-                                                            "IV6/5" 1.667
-                                                            "V4/3/V" 1.5
-                                                            "ii4/3" 4.667
-                                                            "vi" 3.167}
+                              "major|authentic-6|la,ti|fa" {"IV6" 4.5
+                                                            "IV6/5" 2.5
+                                                            "ii4/3" 7}
                               "major|authentic-6|mi,re|do" {"I6" 1.333
                                                             "iii" 0.333
                                                             "vi4/3" 1.333}
@@ -547,20 +527,15 @@
                                                             "vi4/3" 1}
                               "major|authentic-6|mi,ti|sol" {"iii" 1}
                               "major|authentic-6|re,re|do" {"ii7" 1}
-                              "major|authentic-6|re,re|fa" {"V7/V" 0.333
-                                                            "ii" 0.5
-                                                            "ii7" 1.833
-                                                            "vii6" 3.333}
-                              "major|authentic-6|re,ti|do" {"vii6/5" 1}
-                              "major|authentic-6|re,ti|fa" {"V/V" 0.667
-                                                            "ii" 2.167
-                                                            "vii6/5" 1.167}
+                              "major|authentic-6|re,re|fa" {"ii" 0.5
+                                                            "ii7" 2
+                                                            "vii6" 3.5}
+                              "major|authentic-6|re,ti|fa" {"ii" 2.5
+                                                            "vii6/5" 1.5}
                               "major|authentic-6|re,ti|la" {"V/V" 0.2
                                                             "ii" 0.2
                                                             "vii6/5" 0.2}
                               "major|authentic-6|re,ti|re" {"ii" 1}
-                              "major|authentic-6|sol,ti|fa" {"I4/3" 0.5
-                                                             "iii6" 0.5}
                               "major|authentic-6|sol,ti|sol" {"V" 1}
                               "major|authentic-6|sol,ti|ti" {"V" 1
                                                              "iii6/5" 1}
@@ -569,9 +544,9 @@
                               "major|authentic-6|ti,ti|re" {"V6" 3.5
                                                             "vii" 1.5}
                               "major|authentic-6|ti,ti|sol" {"V6" 9.667
-                                                             "V6/5" 1
-                                                             "iii4/3" 3.667
-                                                             "vii" 1.667}
+                                                             "V6/5" 1.5
+                                                             "iii4/3" 4.167
+                                                             "vii" 0.667}
                               "major|authentic|do,sol|do" {"I" 5.667
                                                            "IV4/3" 0.667
                                                            "vi6" 0.333
@@ -591,13 +566,10 @@
                                                            "ii6" 1
                                                            "ii6/5" 1.5}
                               "major|authentic|fa,sol|mi" {"IV7" 7.5
-                                                           "ii6" 0.5
-                                                           "ii6/5" 2.5
-                                                           "vii4/3" 0.5}
-                              "major|authentic|fa,sol|re" {"IV" 31
-                                                           "ii6" 11
-                                                           "ii6/5" 114
-                                                           "vii4/3" 31}
+                                                           "ii6/5" 2.5}
+                              "major|authentic|fa,sol|re" {"ii6" 11.5
+                                                           "ii6/5" 131.3
+                                                           "vii4/3" 46.5}
                               "major|authentic|fi,sol|do" {"V6/5/V" 12}
                               "major|authentic|fi,sol|la" {"V6/5/V" 1
                                                            "V6/V" 5}
@@ -606,10 +578,8 @@
                                                            "V4/3/V" 0.25
                                                            "ii4/3" 0.25
                                                            "vi" 4.75}
-                              "major|authentic|la,sol|fa" {"IV6" 5.75
-                                                           "V4/3/V" 1.75
-                                                           "ii4/3" 2.75
-                                                           "vi" 1.75}
+                              "major|authentic|la,sol|fa" {"IV6" 7.5
+                                                           "ii4/3" 4.5}
                               "major|authentic|la,sol|la" {"IV6" 0.25
                                                            "V4/3/V" 0.25
                                                            "ii4/3" 0.25
@@ -648,14 +618,13 @@
                               "major|authentic|sol,sol|re" {"V" 95}
                               "major|authentic|sol,sol|sol" {"V" 11}
                               "major|authentic|sol,sol|ti" {"V" 14}
-                              "major|authentic|ti,sol|fa" {"iii4/3" 0.833
-                                                           "vii" 0.833}
+                              "major|authentic|ti,sol|fa" {"vii" 1.5}
                               "major|authentic|ti,sol|re" {"V6" 1
                                                            "vii" 1}
-                              "major|authentic|ti,sol|sol" {"V6" 5
-                                                            "V6/5" 2
-                                                            "iii4/3" 2
-                                                            "vii" 2}
+                              "major|authentic|ti,sol|sol" {"V6" 5.5
+                                                            "V6/5" 2.333
+                                                            "iii4/3" 2.833
+                                                            "vii" 0.333}
                               "major|authentic|ti,sol|ti" {"V6" 1}
                               "major|deceptive|do,sol|mi" {"I" 0.833
                                                            "IV4/3" 0.333
@@ -670,9 +639,8 @@
                                                            "ii6" 0.5
                                                            "ii6/5" 0.333
                                                            "vii4/3" 0.333}
-                              "major|deceptive|fa,sol|re" {"IV" 0.333
-                                                           "ii6/5" 0.333
-                                                           "vii4/3" 0.333}
+                              "major|deceptive|fa,sol|re" {"ii6/5" 0.5
+                                                           "vii4/3" 0.5}
                               "major|deceptive|mi,sol|mi" {"I6" 1
                                                            "iii" 0.667
                                                            "iii7" 0.333
@@ -695,9 +663,9 @@
                               "major|half|do,re|do" {"I" 1.333
                                                      "IV4/3" 1.333
                                                      "vi6/5" 1.333}
-                              "major|half|do,re|la" {"I" 1.667
-                                                     "IV4/3" 1.667
-                                                     "vi6/5" 1.792}
+                              "major|half|do,re|la" {"I" 0.667
+                                                     "IV4/3" 2.167
+                                                     "vi6/5" 3.11}
                               "major|half|do,re|mi" {"I" 0.5
                                                      "vi6/5" 0.5}
                               "major|half|do,re|ti" {"I7" 0.833
@@ -780,9 +748,8 @@
                               "major|half|mi,mi|fa" {"vi6/4" 1}
                               "major|half|mi,mi|sol" {"iii" 1
                                                       "iii7" 1}
-                              "major|half|mi,re|do" {"I6" 1.667
-                                                     "iii" 0.667
-                                                     "vi4/3" 1.667}
+                              "major|half|mi,re|do" {"I6" 2
+                                                     "vi4/3" 2}
                               "major|half|mi,sol|mi" {"I6" 0.333
                                                       "iii" 0.333
                                                       "vi4/3" 0.333}
@@ -790,9 +757,8 @@
                               "major|half|re,do|fa" {"ii7" 2}
                               "major|half|re,do|re" {"ii7" 1}
                               "major|half|re,do|ti" {"vii6" 1}
-                              "major|half|re,fa|fa" {"V7/V" 0.333
-                                                     "ii7" 0.333
-                                                     "vii6/5" 0.333}
+                              "major|half|re,fa|fa" {"ii7" 0.5
+                                                     "vii6/5" 0.5}
                               "major|half|re,fi|la" {"V/V" 1}
                               "major|half|re,mi|fa" {"V/V" 0.75
                                                      "V4/3" 1.917
@@ -800,24 +766,19 @@
                                                      "ii7" 4
                                                      "vii6" 1
                                                      "vii6/5" 2.25}
-                              "major|half|re,re|fi" {"V7/V" 0.5
-                                                     "ii7" 0.5}
-                              "major|half|re,re|la" {"V/V" 0.667
-                                                     "V6/4" 0.667
-                                                     "ii" 0.667}
+                              "major|half|re,re|fi" {"V7/V" 1}
+                              "major|half|re,re|la" {"V/V" 1
+                                                     "ii" 1}
                               "major|half|re,re|re" {"V6/4" 1
                                                      "vii6" 1}
                               "major|half|re,re|sol" {"V/V" 0.75
                                                       "V6/4" 1.75
                                                       "ii" 0.75
                                                       "vii6/5" 0.75}
-                              "major|half|re,sol|la" {"V/V" 0.125
-                                                      "ii" 0.125
-                                                      "vii6/5" 0.125}
-                              "major|half|re,sol|sol" {"V/V" 0.25
-                                                       "V6/4" 0.25
-                                                       "ii" 0.25
-                                                       "vii6/5" 0.25}
+                              "major|half|re,sol|la" {"V/V" 0.143
+                                                      "ii" 0.143
+                                                      "vii6/5" 0.143}
+                              "major|half|re,sol|sol" {"V6/4" 1}
                               "major|half|sol,do|sol" {"I4/3" 0.333
                                                        "V" 0.333
                                                        "iii6" 0.333}
@@ -833,8 +794,7 @@
                                                       "iii6/5" 0.667}
                               "major|half|sol,mi|ti" {"V" 1.5
                                                       "iii6/5" 0.5}
-                              "major|half|sol,re|re" {"I6/4" 0.5
-                                                      "V" 0.5}
+                              "major|half|sol,re|re" {"V" 1}
                               "major|half|sol,re|sol" {"I4/3" 0.333
                                                        "V" 0.333
                                                        "iii6" 0.333}
@@ -853,10 +813,9 @@
                                                      "vii" 0.333}
                               "major|half|ti,do|re" {"V6" 1}
                               "major|half|ti,do|sol" {"V6" 8
-                                                      "V6/5" 0.667
-                                                      "iii4/3" 1.167
-                                                      "iii6/4" 0.5
-                                                      "vii" 0.667}
+                                                      "V6/5" 1
+                                                      "iii4/3" 1.5
+                                                      "iii6/4" 0.5}
                               "major|half|ti,la|mi" {"iii6/4" 2}
                               "major|half|ti,la|re" {"V6" 0.333
                                                      "iii4/3" 0.333
@@ -882,19 +841,16 @@
                               "major|plagal|fa,fa|do" {"IV" 3}
                               "major|plagal|fa,fa|la" {"IV" 2.5
                                                        "ii6/5" 0.5}
-                              "major|plagal|fa,fa|re" {"IV" 0.667
-                                                       "ii6/5" 0.667
-                                                       "vii4/3" 0.667
+                              "major|plagal|fa,fa|re" {"ii6/5" 1
+                                                       "vii4/3" 1
                                                        "vii6/4" 1}
                               "major|plagal|fa,la|la" {"IV" 5.5
                                                        "ii6/5" 0.5}
                               "major|plagal|la,fa|do" {"IV6" 1
                                                        "IV6/5" 2.5
                                                        "vi" 3.5}
-                              "major|plagal|la,fa|fa" {"IV6" 0.75
-                                                       "V4/3/V" 0.25
-                                                       "ii4/3" 0.75
-                                                       "vi" 0.25}
+                              "major|plagal|la,fa|fa" {"IV6" 1
+                                                       "ii4/3" 1}
                               "major|plagal|la,fa|la" {"IV6" 1.25
                                                        "V4/3/V" 0.25
                                                        "ii4/3" 0.25
@@ -905,16 +861,14 @@
                                                        "iii" 0.667
                                                        "vi4/3" 1.167}
                               "major|plagal|mi,fa|sol" {"I6" 1}
-                              "major|plagal|re,fa|fa" {"V/V" 0.667
-                                                       "ii" 0.667
-                                                       "vii6/5" 0.667}
+                              "major|plagal|re,fa|fa" {"ii" 1
+                                                       "vii6/5" 1}
                               "major|plagal|re,la|ti" {"vii6" 1}
                               "major|plagal|sol,la|re" {"V" 1
                                                         "V7" 1}
                               "major|plagal|sol,la|sol" {"V" 1}
                               "major|plagal|sol,la|te" {"V" 1}
-                              "major|plagal|ti,fa|fa" {"iii4/3" 0.5
-                                                       "vii" 0.5}
+                              "major|plagal|ti,fa|fa" {"vii" 1}
                               "major|plagal|ti,la|re" {"V6" 0.5
                                                        "vii" 0.5}
                               "major|plagal|ti,la|sol" {"V6" 1
@@ -923,17 +877,15 @@
                                                         "vii" 0.333}
                               "minor|authentic-6|do,ti|do" {"i" 1}
                               "minor|authentic-6|do,ti|fa" {"IV6/4" 0.5}
-                              "minor|authentic-6|do,ti|le" {"IV6/4" 0.333
-                                                            "VI6" 0.333
-                                                            "iv6/4" 0.333}
+                              "minor|authentic-6|do,ti|le" {"VI6" 0.5
+                                                            "iv6/4" 0.5}
                               "minor|authentic-6|do,ti|sol" {"I" 0.5
                                                              "i" 0.5}
                               "minor|authentic-6|fa,re|la" {"IV" 0.333
                                                             "ii6/5" 0.333
                                                             "iv" 0.333}
-                              "minor|authentic-6|fa,re|le" {"IV" 0.333
-                                                            "ii6" 0.333
-                                                            "iv" 0.333}
+                              "minor|authentic-6|fa,re|le" {"ii6" 0.5
+                                                            "iv" 0.5}
                               "minor|authentic-6|fa,re|sol" {"vii6/4" 0.5}
                               "minor|authentic-6|fa,ti|do" {"IV" 0.7
                                                             "VII4/3" 0.7
@@ -946,9 +898,8 @@
                                                             "ii6/5" 0.533
                                                             "iv" 1.533
                                                             "vii4/3" 0.2}
-                              "minor|authentic-6|fa,ti|le" {"IV" 0.333
-                                                            "ii6/5" 2.333
-                                                            "iv" 2.333}
+                              "minor|authentic-6|fa,ti|le" {"ii6/5" 2.5
+                                                            "iv" 2.5}
                               "minor|authentic-6|la,ti|do" {"IV6" 2}
                               "minor|authentic-6|la,ti|fa" {"IV6" 6}
                               "minor|authentic-6|la,ti|me" {"IV6" 1}
@@ -960,16 +911,13 @@
                                                             "ii4/3" 0.333
                                                             "iv6" 0.333}
                               "minor|authentic-6|me,re|sol" {"i6" 1}
-                              "minor|authentic-6|me,re|te" {"III" 1.5
-                                                            "VI4/3" 0.5}
+                              "minor|authentic-6|me,re|te" {"III" 2}
                               "minor|authentic-6|me,ti|fa" {"VI6/4" 1}
                               "minor|authentic-6|me,ti|sol" {"III" 4}
                               "minor|authentic-6|re,re|do" {"V7/V" 0.5
                                                             "ii7" 0.5}
                               "minor|authentic-6|re,ti|re" {"vii6" 1}
-                              "minor|authentic-6|te,ti|fa" {"III4/3" 0.5
-                                                            "III6/4" 1
-                                                            "VII" 3.5}
+                              "minor|authentic-6|te,ti|fa" {"VII" 5}
                               "minor|authentic-6|te,ti|me" {"III6/4" 1}
                               "minor|authentic-6|te,ti|re" {"VII" 1}
                               "minor|authentic-6|te,ti|sol" {"III4/3" 2
@@ -998,17 +946,13 @@
                                                            "ii6" 5.25
                                                            "iv" 0.25
                                                            "vii4/3" 0.25}
-                              "minor|authentic|fa,sol|me" {"VII4/3" 0.333
-                                                           "ii6" 0.333
-                                                           "ii6/5" 3.5
-                                                           "iv7" 3.5
-                                                           "vii4/3" 0.333}
+                              "minor|authentic|fa,sol|me" {"ii6/5" 3.5
+                                                           "iv7" 3.5}
                               "minor|authentic|fa,sol|mi" {"IV" 0.333}
-                              "minor|authentic|fa,sol|re" {"VII4/3" 16.458
+                              "minor|authentic|fa,sol|re" {"VII4/3" 24.11
                                                            "ii6" 2.333
-                                                           "ii6/5" 36.125
-                                                           "iv" 16.125
-                                                           "vii4/3" 16.458}
+                                                           "ii6/5" 43.776
+                                                           "vii4/3" 24.11}
                               "minor|authentic|fi,sol|do" {"V6/5/V" 3}
                               "minor|authentic|fi,sol|me" {"V6/5/V" 4}
                               "minor|authentic|fi,sol|re" {"V6/5/V" 8
@@ -1019,10 +963,9 @@
                                                            "ii4/3" 1
                                                            "iv6" 0.333
                                                            "iv6/5" 1.667}
-                              "minor|authentic|le,sol|fa" {"VI" 1
-                                                           "ii4/3" 1
+                              "minor|authentic|le,sol|fa" {"ii4/3" 1.5
                                                            "ii6/4" 1
-                                                           "iv6" 1}
+                                                           "iv6" 1.5}
                               "minor|authentic|le,sol|me" {"VI7" 0.5
                                                            "iv6/5" 0.5}
                               "minor|authentic|le,sol|re" {"ii4/3" 0.333
@@ -1050,19 +993,17 @@
                               "minor|authentic|sol,sol|sol" {"V" 7}
                               "minor|authentic|sol,sol|ti" {"V" 5}
                               "minor|authentic|te,sol|fa" {"VII" 1}
-                              "minor|authentic|ti,sol|fa" {"vii" 0.333}
+                              "minor|authentic|ti,sol|fa" {"vii" 0.5}
                               "minor|authentic|ti,sol|re" {"V6/5" 0.5
                                                            "vii" 0.5}
-                              "minor|authentic|ti,sol|sol" {"V6" 0.833
-                                                            "vii" 0.5}
-                              "minor|deceptive|do,sol|me" {"I" 0.667
-                                                           "VI6/5" 1.667
-                                                           "i" 1.667}
+                              "minor|authentic|ti,sol|sol" {"V6" 1.333}
+                              "minor|deceptive|do,sol|me" {"I" 0.333
+                                                           "VI6/5" 1.833
+                                                           "i" 1.833}
                               "minor|deceptive|fa,sol|fa" {"iv" 1}
-                              "minor|deceptive|fa,sol|re" {"VII4/3" 0.5
-                                                           "ii6/5" 1.5
-                                                           "iv" 0.5
-                                                           "vii4/3" 0.5}
+                              "minor|deceptive|fa,sol|re" {"VII4/3" 0.667
+                                                           "ii6/5" 1.667
+                                                           "vii4/3" 0.667}
                               "minor|deceptive|me,sol|sol" {"III" 2
                                                             "i6" 0.5
                                                             "i6/5" 1.5}
@@ -1072,9 +1013,8 @@
                               "minor|deceptive|te,sol|fa" {"III4/3" 0.2
                                                            "VII" 0.2}
                               "minor|half|do,do|fa" {"iv6/4" 8}
-                              "minor|half|do,do|me" {"I" 2
-                                                     "VI6/5" 5
-                                                     "i" 5}
+                              "minor|half|do,do|me" {"VI6/5" 6
+                                                     "i" 6}
                               "minor|half|do,do|re" {"iv6/4" 2}
                               "minor|half|do,do|sol" {"I" 0.5
                                                       "i" 0.5}
@@ -1084,14 +1024,10 @@
                                                      "i" 2.75
                                                      "iv4/3" 0.25}
                               "minor|half|do,me|do" {"i" 1}
-                              "minor|half|do,me|me" {"I" 2.333
-                                                     "VI6/5" 8.833
-                                                     "i" 19.833}
-                              "minor|half|do,me|sol" {"I" 0.667
-                                                      "i" 0.667
-                                                      "iv4/3" 0.667}
-                              "minor|half|do,re|la" {"VI6/5" 5
-                                                     "i" 5}
+                              "minor|half|do,me|me" {"VI6/5" 10
+                                                     "i" 21}
+                              "minor|half|do,me|sol" {"I" 1
+                                                      "i" 1}
                               "minor|half|do,re|sol" {"VI6/5" 1.5
                                                       "i" 1.5}
                               "minor|half|do,re|te" {"I7" 0.333
@@ -1104,17 +1040,13 @@
                                                      "vii4/3" 0.6}
                               "minor|half|fa,fa|le" {"ii6/5" 0.5
                                                      "iv" 0.5}
-                              "minor|half|fa,fi|re" {"IV" 0.25
-                                                     "VII4/3" 0.75
-                                                     "VII6/4" 0.25
-                                                     "ii6" 0.75
-                                                     "ii6/5" 0.25
-                                                     "iv" 0.75
-                                                     "vii4/3" 0.75
-                                                     "vii6/4" 0.25}
-                              "minor|half|fa,me|sol" {"IV" 0.333
-                                                      "ii6/5" 0.333
-                                                      "iv" 0.333}
+                              "minor|half|fa,fi|re" {"VII4/3" 0.833
+                                                     "VII6/4" 0.333
+                                                     "ii6" 0.833
+                                                     "ii6/5" 0.333
+                                                     "iv" 0.5
+                                                     "vii4/3" 0.833
+                                                     "vii6/4" 0.333}
                               "minor|half|fa,sol|re" {"VII4/3" 0.25
                                                       "ii6/5" 0.25
                                                       "iv" 0.25
@@ -1174,8 +1106,7 @@
                                                      "vii6" 0.25}
                               "minor|half|re,me|ti" {"vii6" 2}
                               "minor|half|re,re|fi" {"V/V" 4.5}
-                              "minor|half|re,re|la" {"V/V" 6.833
-                                                     "V6/4" 2.833}
+                              "minor|half|re,re|la" {"V/V" 9.5}
                               "minor|half|re,re|re" {"V7/V" 1
                                                      "ii7" 1}
                               "minor|half|re,re|sol" {"V6/4" 0.5
@@ -1184,7 +1115,7 @@
                                                      "V6/4" 2
                                                      "VII6" 2.5}
                               "minor|half|re,sol|fi" {"V/V" 0.5}
-                              "minor|half|re,sol|la" {"V/V" 0.333}
+                              "minor|half|re,sol|la" {"V/V" 0.5}
                               "minor|half|sol,do|fa" {"V7" 1}
                               "minor|half|sol,re|sol" {"I4/3" 0.5
                                                        "I6/4" 0.25
@@ -1211,8 +1142,8 @@
                                                      "V6/5" 2
                                                      "vii" 1.5
                                                      "vii7" 1}
-                              "minor|half|ti,do|sol" {"V6" 13.5
-                                                      "vii" 1.5}
+                              "minor|half|ti,do|sol" {"V6" 14.5
+                                                      "vii" 0.5}
                               "minor|phrygian|do,le|do" {"I" 0.25
                                                          "VI6/5" 0.25
                                                          "i" 1.25
@@ -1238,16 +1169,14 @@
                                                          "VI7" 3.5
                                                          "iv6" 2
                                                          "iv6/5" 2}
-                              "minor|phrygian|le,le|fa" {"VI" 1.333
-                                                         "ii4/3" 1.333
-                                                         "iv6" 0.667
-                                                         "iv6/5" 0.667}
+                              "minor|phrygian|le,le|fa" {"ii4/3" 2
+                                                         "iv6" 1
+                                                         "iv6/5" 1}
                               "minor|phrygian|le,le|me" {"VI" 2}
                               "minor|phrygian|le,le|sol" {"VI7" 1
                                                           "iv6/5" 1}
-                              "minor|phrygian|me,le|do" {"III" 0.667
-                                                         "VI4/3" 1.667
-                                                         "i6" 3.667}
+                              "minor|phrygian|me,le|do" {"VI4/3" 2
+                                                         "i6" 4}
                               "minor|phrygian|sol,le|re" {"I6/4" 0.75
                                                           "III6/5" 1.75
                                                           "V" 1.75
@@ -1260,14 +1189,12 @@
                                                        "VI6/5" 3
                                                        "i" 4.833
                                                        "iv4/3" 0.833}
-                              "minor|plagal|fa,fa|le" {"IV" 0.333
-                                                       "ii6" 0.5
+                              "minor|plagal|fa,fa|le" {"ii6" 0.5
+                                                       "ii6/5" 0.5
+                                                       "iv" 1}
+                              "minor|plagal|fa,fa|re" {"VII4/3" 0.333
                                                        "ii6/5" 0.333
-                                                       "iv" 0.833}
-                              "minor|plagal|fa,fa|re" {"VII4/3" 0.25
-                                                       "ii6/5" 0.25
-                                                       "iv" 0.25
-                                                       "vii4/3" 0.25}
+                                                       "vii4/3" 0.333}
                               "minor|plagal|fa,la|fa" {"iv" 1}
                               "minor|plagal|le,fa|do" {"VI7" 0.5
                                                        "iv6" 0.5}
@@ -1288,9 +1215,8 @@
                                                         "i6/4" 0.5}
                               "minor|plagal|sol,fa|me" {"III6/5" 0.5
                                                         "V" 0.5}
-                              "minor|plagal|sol,la|me" {"III6" 0.333
-                                                        "V" 0.333
-                                                        "i6/4" 0.333}
+                              "minor|plagal|sol,la|me" {"III6" 0.5
+                                                        "i6/4" 0.5}
                               "minor|plagal|sol,la|te" {"I4/3" 0.417
                                                         "III6/5" 0.75
                                                         "V" 0.25
@@ -1308,7 +1234,6 @@
                "major|authentic-6|ti|fa,mi" {"do" 2
                                              "la" 14
                                              "re" 2
-                                             "sol" 1
                                              "ti" 6}
                "major|authentic-6|ti|la,sol" {"re" 1
                                               "te" 2}
@@ -1319,27 +1244,26 @@
                "major|authentic-6|ti|sol,mi" {"do" 1
                                               "la" 1
                                               "mi" 1
-                                              "re" 2
+                                              "re" 1
                                               "sol" 1
                                               "ti" 7}
                "major|authentic-6|ti|sol,sol" {"la" 1
                                                "ti" 3}
                "major|authentic-6|ti|ti,sol" {"re" 0.6
                                               "sol" 2}
-               "major|authentic|sol|do,do" {"fa" 1
-                                            "le" 0.333}
+               "major|authentic|sol|do,do" {"le" 0.333}
                "major|authentic|sol|fa,mi" {"fa" 1
                                             "re" 20
                                             "sol" 5
                                             "ti" 4}
                "major|authentic|sol|re,do" {"do" 32
-                                            "fa" 175
+                                            "fa" 177.3
                                             "fi" 12
                                             "la" 15
                                             "mi" 25
                                             "re" 7
                                             "sol" 125
-                                            "ti" 0.667}
+                                            "ti" 0.5}
                "major|authentic|sol|re,mi" {"do" 5
                                             "fa" 23
                                             "fi" 2
@@ -1432,7 +1356,7 @@
                                        "la" 1
                                        "ra" 1
                                        "re" 5}
-               "major|half|re|la,sol" {"do" 8.792
+               "major|half|re|la,sol" {"do" 9.61
                                        "la" 1
                                        "mi" 3
                                        "re" 2
@@ -1451,7 +1375,7 @@
                                        "mi" 1}
                "major|half|sol|sol,re" {"la" 1.667}
                "major|half|sol|sol,sol" {"la" 3
-                                         "re" 1.375
+                                         "re" 1.429
                                          "sol" 1}
                "major|half|sol|ti,re" {"sol" 2}
                "major|half|sol|ti,sol" {"fa" 4
@@ -1518,18 +1442,17 @@
                                               "te" 4
                                               "ti" 1}
                "minor|authentic-6|ti|sol,sol" {"me" 1}
-               "minor|authentic|sol|do,do" {"fa" 1
-                                            "le" 2.667}
+               "minor|authentic|sol|do,do" {"le" 2.667}
                "minor|authentic|sol|fa,me" {"re" 1}
                "minor|authentic|sol|re,do" {"do" 26
-                                            "fa" 95.833
+                                            "fa" 102.662
                                             "fi" 12
                                             "la" 1
                                             "le" 5
                                             "me" 4
                                             "re" 1
                                             "sol" 75
-                                            "ti" 1.333}
+                                            "ti" 1.5}
                "minor|authentic|sol|re,me" {"fa" 4
                                             "le" 1}
                "minor|authentic|sol|sol,me" {"me" 5
@@ -1591,16 +1514,15 @@
                "minor|half|me|do,ti" {"do" 1
                                       "me" 1}
                "minor|half|me|me,re" {"do" 33}
-               "minor|half|me|sol,re" {"fa" 1
-                                       "re" 1}
+               "minor|half|me|sol,re" {"re" 1}
                "minor|half|re|fi,sol" {"do" 3
                                        "ra" 1
                                        "re" 5.5
                                        "sol" 3}
-               "minor|half|re|la,sol" {"do" 11
+               "minor|half|re|la,sol" {"do" 1
                                        "la" 2
                                        "me" 1
-                                       "re" 14.667
+                                       "re" 14.5
                                        "sol" 4
                                        "te" 1}
                "minor|half|re|re,re" {"re" 2}
@@ -1610,7 +1532,7 @@
                "minor|half|sol|me,ti" {"fa" 1}
                "minor|half|sol|sol,re" {"la" 0.333}
                "minor|half|sol|sol,sol" {"le" 0.4
-                                         "re" 0.833
+                                         "re" 1
                                          "sol" 1}
                "minor|half|te|fa,sol" {"te" 1}
                "minor|phrygian|le|do,re" {"do" 1
@@ -1645,16 +1567,16 @@
                "minor|plagal|la|fa,me" {"fa" 1
                                         "me" 1}
                "minor|plagal|la|la,sol" {"sol" 1.833}}
-   "beat" {"strong" {"authentic" 890.167
-                     "authentic-6" 147.5
+   "beat" {"strong" {"authentic" 897.295
+                     "authentic-6" 145.5
                      "deceptive" 33
-                     "half" 412.292
+                     "half" 401.943
                      "phrygian" 64.6
                      "plagal" 80.833}
            "weak" {"authentic" 21
                    "authentic-6" 0.6
                    "deceptive" 0.4
-                   "half" 30.608
+                   "half" 30.829
                    "plagal" 1}}
    "figure" {"major|authentic|long|fa,mi" {"seven" 2
                                            "sixfour" 3}
@@ -1673,12 +1595,12 @@
                                            "sus43" 15}
              "major|authentic|long|ti,sol" {"plain" 3
                                             "seven" 6}
-             "major|authentic|short|do,do" {"sus43" 1.333}
+             "major|authentic|short|do,do" {"sus43" 0.333}
              "major|authentic|short|fa,mi" {"seven" 22
                                             "sus43" 3}
-             "major|authentic|short|re,do" {"plain" 207
-                                            "seven" 14
-                                            "sus43" 45.667}
+             "major|authentic|short|re,do" {"plain" 209.05
+                                            "seven" 14.25
+                                            "sus43" 45.5}
              "major|authentic|short|re,mi" {"plain" 37
                                             "sus43" 6}
              "major|authentic|short|sol,mi" {"plain" 8
@@ -1704,8 +1626,8 @@
                                         "sus43" 1}
              "major|half|final|la,re" {"plain" 2
                                        "sus43" 1}
-             "major|half|final|la,sol" {"plain" 37.667
-                                        "sus43" 0.125}
+             "major|half|final|la,sol" {"plain" 38.467
+                                        "sus43" 0.143}
              "major|half|final|la,ti" {"plain" 11}
              "major|half|final|mi,re" {"plain" 58
                                        "sus43" 16.167}
@@ -1725,7 +1647,7 @@
              "major|half|short|sol,re" {"plain" 0.667
                                         "sus43" 1}
              "major|half|short|sol,sol" {"plain" 1
-                                         "sus43" 3.375}
+                                         "sus43" 3.429}
              "major|half|short|ti,sol" {"plain" 13}
              "minor|authentic|long|re,do" {"plain" 10
                                            "seven" 4
@@ -1738,11 +1660,11 @@
                                            "seven" 2
                                            "sixfour" 12
                                            "sus43" 5}
-             "minor|authentic|short|do,do" {"sus43" 3.667}
+             "minor|authentic|short|do,do" {"sus43" 2.667}
              "minor|authentic|short|fa,me" {"seven" 1}
-             "minor|authentic|short|re,do" {"plain" 112.833
-                                            "seven" 6
-                                            "sus43" 27.333}
+             "minor|authentic|short|re,do" {"plain" 118.912
+                                            "seven" 6.75
+                                            "sus43" 27.5}
              "minor|authentic|short|re,me" {"plain" 2
                                             "seven" 1
                                             "sus43" 2}
@@ -1764,14 +1686,14 @@
              "minor|half|final|fa,re" {"plain" 8}
              "minor|half|final|fa,sol" {"plain" 1}
              "minor|half|final|fi,sol" {"plain" 12.5}
-             "minor|half|final|la,sol" {"plain" 34.667}
+             "minor|half|final|la,sol" {"plain" 24.5}
              "minor|half|final|le,sol" {"plain" 5}
              "minor|half|final|me,re" {"plain" 79
                                        "sus43" 25}
              "minor|half|final|re,re" {"plain" 3}
              "minor|half|final|re,sol" {"plain" 1}
              "minor|half|final|re,ti" {"plain" 2.333}
-             "minor|half|final|sol,re" {"sus43" 2}
+             "minor|half|final|sol,re" {"sus43" 1}
              "minor|half|final|sol,sol" {"plain" 1
                                          "sus43" 1}
              "minor|half|long|sol,sol" {"plain" 1}
@@ -1779,9 +1701,9 @@
              "minor|half|short|me,re" {"sus43" 6}
              "minor|half|short|me,ti" {"plain" 1}
              "minor|half|short|sol,re" {"plain" 0.333}
-             "minor|half|short|sol,sol" {"plain" 1.233}}
-   "hold" {"1" {"0" 12.608
-                "1" 32.392}
+             "minor|half|short|sol,sol" {"plain" 1.4}}
+   "hold" {"1" {"0" 10.829
+                "1" 32.171}
            "2" {"0" 31
                 "1" 4
                 "2" 9}}
@@ -1837,23 +1759,23 @@
                                            "relative-subdominant" 4
                                            "subdominant" 12
                                            "tonic" 53}}
-   "key-by-soprano" {"major" {"0" 923.6
-                              "1" 56.333
-                              "2" 10.5
-                              "3+" 3.5}
-                     "minor" {"0" 660.233
-                              "1" 20.167
+   "key-by-soprano" {"major" {"0" 921.6
+                              "1" 56.717
+                              "2" 11.871
+                              "3+" 3.75}
+                     "minor" {"0" 654.629
+                              "1" 20.767
                               "2" 5.333
                               "3+" 2.333}}
    "leading-tone" {"all" {"falls" 21.6
                           "rises" 182}}
-   "type-by-soprano" {"major|do,do" {"authentic" 1.333
+   "type-by-soprano" {"major|do,do" {"authentic" 0.333
                                      "plagal" 11}
                       "major|do,re" {"half" 15}
                       "major|do,sol" {"plagal" 2}
                       "major|do,ti" {"half" 11.5}
                       "major|fa,mi" {"authentic" 30
-                                     "authentic-6" 30
+                                     "authentic-6" 29
                                      "plagal" 5}
                       "major|fa,re" {"half" 10}
                       "major|fa,sol" {"authentic-6" 5.5}
@@ -1861,12 +1783,12 @@
                       "major|la,mi" {"plagal" 1}
                       "major|la,re" {"half" 3}
                       "major|la,sol" {"authentic-6" 3
-                                      "half" 37.792
+                                      "half" 38.61
                                       "plagal" 14}
                       "major|la,ti" {"half" 11}
                       "major|mi,re" {"half" 76.167}
                       "major|mi,ti" {"half" 3}
-                      "major|re,do" {"authentic" 391.667
+                      "major|re,do" {"authentic" 393.8
                                      "deceptive" 8
                                      "plagal" 14}
                       "major|re,mi" {"authentic" 45
@@ -1876,12 +1798,12 @@
                       "major|re,sol" {"authentic-6" 4}
                       "major|re,ti" {"half" 3.333}
                       "major|sol,mi" {"authentic" 17
-                                      "authentic-6" 13
+                                      "authentic-6" 12
                                       "deceptive" 3}
                       "major|sol,re" {"half" 6.667}
                       "major|sol,sol" {"authentic" 3
                                        "authentic-6" 4
-                                       "half" 8.375}
+                                       "half" 8.429}
                       "major|ti,do" {"authentic" 102
                                      "authentic-6" 17
                                      "deceptive" 3}
@@ -1890,7 +1812,7 @@
                                       "authentic-6" 2.6
                                       "half" 22}
                       "major|ti,ti" {"half" 2}
-                      "minor|do,do" {"authentic" 3.667
+                      "minor|do,do" {"authentic" 2.667
                                      "plagal" 2}
                       "minor|do,me" {"plagal" 1}
                       "minor|do,re" {"half" 16
@@ -1908,14 +1830,14 @@
                                       "phrygian" 38.6
                                       "plagal" 1}
                       "minor|fi,sol" {"half" 12.5}
-                      "minor|la,sol" {"half" 34.667
+                      "minor|la,sol" {"half" 24.5
                                       "plagal" 1.833}
                       "minor|le,sol" {"authentic-6" 9
                                       "half" 5
                                       "plagal" 10}
                       "minor|me,re" {"half" 110}
                       "minor|me,ti" {"half" 1}
-                      "minor|re,do" {"authentic" 221.167
+                      "minor|re,do" {"authentic" 228.162
                                      "deceptive" 14
                                      "plagal" 11}
                       "minor|re,me" {"authentic" 5
@@ -1931,9 +1853,9 @@
                                       "authentic-6" 15
                                       "deceptive" 3.4}
                       "minor|sol,mi" {"authentic" 1.333}
-                      "minor|sol,re" {"half" 2.333}
+                      "minor|sol,re" {"half" 1.333}
                       "minor|sol,sol" {"authentic-6" 1
-                                       "half" 4.233}
+                                       "half" 4.4}
                       "minor|ti,do" {"authentic" 56
                                      "authentic-6" 3
                                      "deceptive" 1}}})
