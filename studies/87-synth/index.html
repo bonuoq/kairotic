@@ -68,7 +68,7 @@ select { font: 13px var(--f-ui); color: var(--ink); background: var(--box); bord
 .b.io rect.body { stroke: var(--accent); stroke-width: 1.5; }
 .b.ui rect.body { fill: var(--kairos-soft); stroke: var(--kairos); }
 .b.mem rect.body { fill: var(--accent-soft); stroke: var(--accent); }
-.b.code rect.body { stroke-dasharray: 4 3; stroke: var(--ink-soft); }
+.b.code rect.body { stroke: var(--ink-soft); fill: color-mix(in srgb, var(--ok) 10%, var(--box)); }
 .b.sel rect.body { stroke: var(--accent); stroke-width: 2; fill: color-mix(in srgb, var(--accent) 12%, var(--box)); }
 .b text { font: 12px var(--f-code); fill: var(--ink); pointer-events: none; dominant-baseline: central; }
 .b .port { fill: var(--ink-soft); stroke: none; }
@@ -84,9 +84,10 @@ select { font: 13px var(--f-ui); color: var(--ink); background: var(--box); bord
 .b text.enter { fill: var(--accent); font-size: 13px; }
 .b .pad.on + text.val { fill: #fff; }
 .wire { fill: none; stroke: var(--ink-soft); stroke-width: 1.4; }
-.wire.loop { stroke: var(--accent); stroke-dasharray: 5 3; }
+/* a feedback loop delays by a sample: time, so kairos (docs/interface.md) */
+.wire.loop { stroke: var(--kairos); }
 .wire.sel { stroke: var(--accent); stroke-width: 2.4; }
-.wire.probed { stroke: var(--kairos); stroke-dasharray: 2 3; stroke-width: 2; }
+.wire.probed { stroke: var(--accent); stroke-width: 3; }
 .wire-hit { fill: none; stroke: transparent; stroke-width: 10; cursor: pointer; }
 .temp { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 3; }
 .probe rect { fill: var(--box); stroke: var(--kairos); stroke-width: 1; }

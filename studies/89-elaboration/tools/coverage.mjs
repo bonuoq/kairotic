@@ -23,7 +23,7 @@ for (const ch of set) {
     const end = p.satb.slice(-3);
     const mine = cands.filter((c) => C.matches_QMARK_(c, p.satb));
     const ctx = { given: problem.given, place: p, index: i, chosen: [] };
-    const judged = mine.map((c) => core.judge(C.hard_rules, style, ctx, c));
+    const judged = mine.map((c) => core.judge(C.all_hard_rules, style, ctx, c));
     if (judged.some((j) => !j.refused)) { covered++; return; }
     const home = T.read_key(ch.key);
     const k = mine.length ? "refused by " + [...new Set(judged.map((j) => j.refused.rule))].join(" / ")

@@ -37,6 +37,7 @@
 
 - [Writing a component](writing-a-component.md) — the component contract, sections, views,
   abstractions, help, sharing.
+- [How the interface looks](interface.md) — one look, one meaning: what dashes, colours, opacity and underlines say.
 - [Packages](../packages/README.md).
 - [Claude's examples](../examples/README.md) — the catalog Claude reads when it writes.
 - [The relay](../relay/README.md) — a GUN relay for rooms.

@@ -9,6 +9,28 @@
   (made if missing), its inlet~ left unwired so that no microphone opens unasked. Lines written before keep their
   adc~ and dac~, quiet inside main. Opened as a work of its own (↗ on its tab), a line has its outlet~ boxes turned
   back into one dac~, so that the new work sounds; its inlet~ boxes stay.
+- **One look, one meaning** (#650): the interface follows one visual rule, written in
+  [How the interface looks](docs/interface.md) (also in the Help tab). A dashed outline means only *not written yet*
+  (ghosts, previews, the wire being drawn); violet (`--ghost`) is what the tool proposes and what ⌥ shows; blue your
+  focus; kairos time; yellow (`--sel`) a selection marked in another view; an underline is only a link. What changes
+  in what you see: `@` boxes and presented boxes have a solid outline (a pinned line fills its badge in kairos; a
+  presented box carries a mark in its corner); ghosts, futuribles and a tree a wire would rewrite turn violet; holding
+  ⌥ tints the numbers that can be dragged instead of underlining them; the drop target is solid and tinted; a probed
+  wire is solid and thicker; a buffer wire is a double line and audio wires are thicker; the selected note of a roll
+  is blue; annotations are a grey pencil; a score's echo of a selection is yellow. Study 87 follows it too.
+  `tests/ui.mjs` fails on a dashed box or wire outside those classes.
+- **Study 89: the figures account for the soprano.** A new hard rule, `cadence/soprano-figured`, refuses a V4 5/3
+  whose soprano sings the 6 over the held V (with the 4 that is a 6/4) or the 3 the 4 holds back, a 6/4 under the 3 or
+  5 it delays, and a soprano note before the cadence that is not in its chord and does not move on by step.
+  `soprano-antepenult` now says what such a note is: a suspension or passing note costs 1, a neighbour or appoggiatura
+  2 (in the calibration chorales 95 % of these notes are chord tones). Bach's own cadence is refused in 2 of 2165
+  phrases. Held out (437 phrases): Bach's cadence in the top 3 in 36.2 % (33.2 %), median rank 7 (9); the engine's
+  cadence habitual in 63.8 % (66.6 %). In phrase 3 of *An Wasserflüssen Babylon*, ii6/5 under the soprano's B falls
+  from 1st to 4th, and the engine's first is V6/4–5/3.
+- **Study 89: a rule against the dominant going to the subdominant**, `cadence/dominant-to-subdominant`, off by
+  default: V – IV, vii – ii… inside the cadence cost 2, except where Bach writes them (a IV6 passing over la between V
+  and I; a subdominant over the tonic's held bass). In 2271 cadences Bach goes D → S 26 times. The chords' functions
+  are data (`functions`): vi, iii and V/V have none.
 - **▶ plays main, and S puts a lab~ @ in solo** (#650). ▶ now plays the main line, the work, from any tab;
   pressing it on another tab no longer makes that line the one that plays (a change of behaviour). A line main does not
   use has a ▶ of its own on its tab, `(play-line)`, which plays it on its own, as before. A `lab~ @name` box has an S,
