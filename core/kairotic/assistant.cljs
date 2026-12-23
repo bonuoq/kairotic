@@ -535,7 +535,7 @@ Rules:
 - Present the controls and displays a performer needs (`present`), in a compact panel.
 - When a patch is given to change, keep its boxes, ids and positions unless the request changes them;
   new boxes take new ids (the next numbers). Keep the `(inside …)` of its boxes with @ too: what changes there is a
-  new point of that line's history. A name with @ already used in it is that same line, wherever it is written.
+  new point of that line's history. The official packages in it are not shown: they stay by themselves. A name with @ already used in it is that same line, wherever it is written.
 
 Work method: `list_classes` first if unsure; `check_faust` for each Faust source; then `check_patch`
 with the WHOLE code, fix what it reports and check again. Keep tool calls few.

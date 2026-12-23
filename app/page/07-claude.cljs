@@ -243,7 +243,7 @@
 
 ;; ───── patches made by Claude (Study 23) ─────
 
-(declare link-code made-patch patch-levels made-domain-errors lines-made! code-with-insides)
+(declare link-code made-patch patch-levels made-domain-errors lines-made! carry-packages code-with-insides)
 
 (defn ensure-classes!
   "After a whole patch is loaded: the official classes its boxes use come into the work (a definition
@@ -338,7 +338,7 @@
     (cbox/forget-language! "component")
     (cbox/forget-language! "clojurescript")
     ;; it comes from the Claude tab (#382), unless whoever called it already said where from
-    (with-tx (or @tx-now {:via :claude}) (fn [] (dispatch! [:load (lines-made! p refs)])))
+    (with-tx (or @tx-now {:via :claude}) (fn [] (dispatch! [:load (carry-packages (lines-made! p refs) (work-patch))])))
     (ensure-classes!)
     (render-all!)
     code))
