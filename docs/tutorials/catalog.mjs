@@ -347,8 +347,8 @@ export default {
       "es": "El motivo"
      },
      "note": {
-      "en": "The `tree` box holds the motif as EDN text: two bars of 4/4. It is its own score, drawn bar by bar, and it sends its tree whenever it changes (the bang only sends it again) — to the `mt` boxes of the next steps, each into a tree box of its own. (The second bar has no `:meter`: it keeps the one before.)\n\nOpen its code with **{ }** in its header to edit it (Ctrl+Enter applies), or write a new one from the REPL with `(tree! :b2 [:voice [:measure {:meter [3 4]} \"g4/1 a4 b4\"]])`.",
-      "es": "La caja `tree` contiene el motivo como texto EDN: dos compases de 4/4. Es su propia partitura, dibujada compás a compás, y envía su árbol cada vez que cambia (el bang solo lo vuelve a enviar) — a las cajas `mt` de los pasos siguientes, cada una hacia una caja tree propia. (El segundo compás no lleva `:meter`: conserva el anterior.)\n\nAbre su código con **{ }** en su cabecera para editarlo (Ctrl+Intro aplica), o escribe uno nuevo desde la REPL con `(tree! :b2 [:voice [:measure {:meter [3 4]} \"g4/1 a4 b4\"]])`."
+      "en": "The `tree` box holds the motif as EDN text: two bars of 4/4. It shows its notes in its continuum, and it sends its tree whenever it changes (the bang only sends it again) — to the `mt` boxes of the next steps, each into a tree box of its own. (The second bar has no `:meter`: it keeps the one before.)\n\nOpen its code with **{ }** in its header to edit it (Ctrl+Enter applies), or write a new one from the REPL with `(tree! :b2 [:voice [:measure {:meter [3 4]} \"g4/1 a4 b4\"]])`.",
+      "es": "La caja `tree` contiene el motivo como texto EDN: dos compases de 4/4. Muestra sus notas en su continuum, y envía su árbol cada vez que cambia (el bang solo lo vuelve a enviar) — a las cajas `mt` de los pasos siguientes, cada una hacia una caja tree propia. (El segundo compás no lleva `:meter`: conserva el anterior.)\n\nAbre su código con **{ }** en su cabecera para editarlo (Ctrl+Intro aplica), o escribe uno nuevo desde la REPL con `(tree! :b2 [:voice [:measure {:meter [3 4]} \"g4/1 a4 b4\"]])`."
      },
      "try": {
       "en": "Change a note in the code and apply it: the score follows.",
@@ -768,18 +768,23 @@ export default {
       "es": "Un búfer crudo: canvas hz"
      },
      "note": {
-      "en": "A `canvas hz` is something else: a **raw buffer of frequency over time**, with no tree behind it. It is what `transcribe` writes from a voice, or a drawing in continuous Hz. Here it holds a chromatic line that goes up and comes back down, written in Hz, so the notes have no names.\n\nIts score is quantized in the same way, and **named** in the same way. Pitches without a name are spelled near the key and moving well in each voice. A chromatic line rises in sharps and falls in flats.\n\nIts score is a preview. When a drawing is to become a score of its own, a `quantize` box writes it in measures as a tree, with the options you give it (the canvas hz's second outlet on its right inlet, and a bang: see its help); or `(to-tree! :b5)` makes a new tree box beside it with its strokes as free notes. The tree, unlike the canvas hz, can then be edited note by note.",
-      "es": "Un `canvas hz` es otra cosa: un **búfer crudo de frecuencia en el tiempo**, sin un árbol detrás. Es lo que `transcribe` escribe a partir de una voz, o un dibujo en Hz continuos. Aquí contiene una línea cromática que sube y vuelve a bajar, escrita en Hz, así que las notas no tienen nombre.\n\nSu partitura se cuantiza de la misma manera, y se **nombra** de la misma manera. Las alturas sin nombre se escriben cerca de la tonalidad y moviéndose bien en cada voz. Una línea cromática sube con sostenidos y baja con bemoles.\n\nSu partitura es una vista previa. Cuando un dibujo tiene que llegar a ser una partitura propia, una caja `quantize` lo escribe en compases como árbol, con las opciones que le des (la segunda salida del canvas hz en su entrada derecha, y un bang: mira su ayuda); o `(to-tree! :b5)` crea una caja tree a su lado con sus trazos como notas libres. El árbol, a diferencia del canvas hz, se puede editar nota a nota."
+      "en": "A `canvas hz` is something else: a **raw buffer of frequency over time**, with no tree behind it. It is what `transcribe` writes from a voice, or a drawing in continuous Hz. Here it holds a chromatic line that goes up and comes back down, written in Hz, so the notes have no names.\n\nA `quantize` box reads it in measures, in the same way, and **names** it in the same way: the canvas hz's second outlet goes to its right inlet, and a bang writes the tree, which a score shows. Pitches without a name are spelled near the key and moving well in each voice. A chromatic line rises in sharps and falls in flats.\n\nOr `(to-tree! :b5)` makes a new tree box beside it with its strokes as free notes. The tree, unlike the canvas hz, can then be edited note by note.",
+      "es": "Un `canvas hz` es otra cosa: un **búfer crudo de frecuencia en el tiempo**, sin un árbol detrás. Es lo que `transcribe` escribe a partir de una voz, o un dibujo en Hz continuos. Aquí contiene una línea cromática que sube y vuelve a bajar, escrita en Hz, así que las notas no tienen nombre.\n\nUna caja `quantize` lo lee en compases de la misma manera, y lo **nombra** de la misma manera: la segunda salida del canvas hz va a su entrada derecha, y un bang escribe el árbol, que muestra una score. Las alturas sin nombre se escriben cerca de la tonalidad y moviéndose bien en cada voz. Una línea cromática sube con sostenidos y baja con bemoles.\n\nO `(to-tree! :b5)` crea una caja tree a su lado con sus trazos como notas libres. El árbol, a diferencia del canvas hz, se puede editar nota a nota."
      },
      "try": {
-      "en": "Shift-alt-click a note to give it another name (c#4 → db4). `(quant :b5 {:key \"D\"})` puts the score in D major.",
-      "es": "Haz shift-alt-clic en una nota para darle otro nombre (c#4 → db4). `(quant :b5 {:key \"D\"})` pone la partitura en re mayor."
+      "en": "Click `:bang` to see the line in the score. Then `(quant :b5 {:key \"D\"})` and `:bang` again: the same line in D major.",
+      "es": "Haz clic en `:bang` para ver la línea en la partitura. Después `(quant :b5 {:key \"D\"})` y `:bang` otra vez: la misma línea en re mayor."
      },
      "code": [
       "(box :b5 \"canvas hz\" 40 570)",
       "(grid-x :b5 0.5 [4])",
       "(melody :b5 \"c4/.5 c#4/.5 d4/.5 d#4/.5 e4/.5 f4/.5 e4/.5 eb4/.5 d4/.5 db4/.5 c4/1\" 0)",
-      "(view :b5 :score)"
+      "(box :b16 \"msg :bang\" 300 540)",
+      "(box :b17 \"quantize\" 300 830)",
+      "(box :b18 \"score\" 300 870)",
+      "(connect :b5 1 :b17 1)",
+      "(connect :b16 0 :b17 0)",
+      "(connect :b17 0 :b18 0)"
      ]
     },
     {
@@ -895,8 +900,8 @@ export default {
       "es": "Dos secciones, dos voces"
      },
      "note": {
-      "en": "Section A and section B, each with a flute and a cello. The score shows the whole work, with the name of each section over its first bar and a double bar between them.\n\nLook at the Code tab: the tree box is one call, `(tree! :b2 …)`, with the tree laid out one container per line.\n\nThe tree box is its own score: what you change on it are **edits** of the tree, one event of the history each.",
-      "es": "La sección A y la sección B, cada una con flauta y violonchelo. La partitura muestra toda la obra, con el nombre de cada sección sobre su primer compás y una doble barra entre ellas.\n\nMira la pestaña Code: la caja tree es una sola llamada, `(tree! :b2 …)`, con el árbol escrito un contenedor por línea.\n\nLa caja tree es su propia partitura: lo que cambias en ella son **ediciones** del árbol, un evento de la historia cada una."
+      "en": "Section A and section B, each with a flute and a cello. The score shows the whole work, with the name of each section over its first bar and a double bar between them.\n\nLook at the Code tab: the tree box is one call, `(tree! :b2 …)`, with the tree laid out one container per line.\n\nThe tree box shows its continuum, and the score is a camera on it: what you change in the tree are **edits** of the tree, one event of the history each.",
+      "es": "La sección A y la sección B, cada una con flauta y violonchelo. La partitura muestra toda la obra, con el nombre de cada sección sobre su primer compás y una doble barra entre ellas.\n\nMira la pestaña Code: la caja tree es una sola llamada, `(tree! :b2 …)`, con el árbol escrito un contenedor por línea.\n\nLa caja tree muestra su continuum, y la score es una cámara sobre él: lo que cambias en el árbol son **ediciones** del árbol, un evento de la historia cada una."
      },
      "try": {
       "en": "",
@@ -906,8 +911,9 @@ export default {
       "(box :b1 \"bang\" 40 20)",
       "(box :b2 \"tree\" 40 60)",
       "(tree! :b2 [:piece {:tempo 80} [:section {:name \"A\"} [:voice {:name \"fl\"} [:measure {:meter [3 4]} \"e5/1 d5 c5\"] [:measure \"d5/2 g4/1\"]] [:voice {:name \"vc\"} [:measure \"c3/3\"] [:measure \"g2/3\"]]] [:section {:name \"B\"} [:voice {:name \"fl\"} [:measure \"e5/.5 f5 g5/2\"] [:measure \"c5/3\"]] [:voice {:name \"vc\"} [:measure \"a2/3\"] [:measure \"c3/3\"]]]])",
-      "(resize :b2 560 260)",
-      "(connect :b1 0 :b2 0)"
+      "(box :b3 \"score\" 40 300)",
+      "(connect :b1 0 :b2 0)",
+      "(connect :b2 0 :b3 0)"
      ]
     },
     {

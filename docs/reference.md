@@ -286,11 +286,9 @@ Composition assisted by computer on a tree: operations that follow the rules of 
 
 ```clojure
 (box :b1 "tree" 40 30)
-(resize :b1 420 150)
 (code :b1 "[:voice {:key \"C major\"} [:note {:pitch \"c3\" :dur 2}] [:note {:pitch \"d3\" :dur 2 :fig \"6/4/3\"}] [:note {:pitch \"e3\" :dur 2 :fig \"6/3\"}] [:note {:pitch \"f3\" :dur 2 :fig \"6/5\"}] [:note {:pitch \"g3\" :dur 2}] [:note {:pitch \"a3\" :dur 2 :fig \"6/3\"}] [:note {:pitch \"b3\" :dur 2 :fig \"6/5\"}] [:note {:pitch \"c4\" :dur 2}]]")
 (box :b2 "cac partimento" 40 230)
 (box :b3 "tree" 40 290)
-(resize :b3 420 340)
 (box :b4 "print" 260 230)
 (box :b5 "bang" 480 30)
 (box :b6 "bang" 260 190)
@@ -656,7 +654,6 @@ Counterpoint live: you play the dux and the comes answers (Studies 41–46, 50).
 (box :b6 "print" 280 200)
 (box :b7 "msg :engine" 220 100)
 (box :b4 "tree" 40 320)
-(resize :b4 460 180)
 (connect :b1 0 :b2 0)
 (connect :b7 0 :b2 0)
 (connect :b2 0 :b3 0)
@@ -691,7 +688,6 @@ Counterpoint live: you play the dux and the comes answers (Studies 41–46, 50).
 (box :b20 "msg :engine" 720 30)
 (box :b21 "comes -1" 720 80)
 (box :b22 "tree" 720 140)
-(resize :b22 460 180)
 (box :b23 "mt play" 720 345)
 (box :b24 "msg :bang" 830 345)
 (box :b25 "synth~" 720 400)
@@ -720,7 +716,6 @@ Counterpoint live: you play the dux and the comes answers (Studies 41–46, 50).
 (resize :b16 300 230)
 (code :b16 "[:div.col [:h4 \"beat \" :$t \" of \" :$n \" · \" :$phase] [:p.soft :$ways \" ways to close it\"] :$in]")
 (box :b14 "tree" 860 730)
-(resize :b14 460 180)
 (connect :b15 0 :b12 0)
 (connect :b12 2 :b16 0)
 (connect :b12 3 :b16 0)
@@ -979,7 +974,6 @@ A Euclidean rhythm (Bjorklund's algorithm, after Toussaint), as pulses: k onsets
 (box :b5 "euclid 3 8" 40 70)
 (box :b6 "necklace" 40 120)
 (box :b7 "tree" 280 120)
-(resize :b7 420 160)
 (box :b8 "print" 40 390)
 (connect :b1 0 :b5 0)
 (connect :b2 0 :b5 0)
@@ -1954,7 +1948,6 @@ A cyclic rhythm on the circle and its geometry (Toussaint): k onsets among n pul
 (box :b4 "necklace" 40 70)
 (box :b5 "print" 40 340)
 (box :b6 "tree" 280 70)
-(resize :b6 420 160)
 (connect :b1 0 :b4 0)
 (connect :b2 0 :b4 0)
 (connect :b3 0 :b4 0)
@@ -2745,7 +2738,7 @@ Free time written in measures, when you ask: what transcribe or a drawing left i
 - `{:meter "6/8" :divs [1 2 3]}`: several options at once
 - `:reset`: the options forgotten (the defaults again)
 
-**Try:** The canvas hz holds a phrase played freely — the durations are not quite 1, ½ or ⅓. Click :bang: quantize writes it in measures of 4/4 and the tree box shows the score. Click :meter "3/4" and :bang again: the same notes, in 3/4. Change a stroke in the canvas hz (drag it) and bang: the score follows only when you ask.
+**Try:** The canvas hz holds a phrase played freely — the durations are not quite 1, ½ or ⅓. Click :bang: quantize writes it in measures of 4/4 and the tree box shows them. Click :meter "3/4" and :bang again: the same notes, in 3/4. Change a stroke in the canvas hz (drag it) and bang: the score follows only when you ask.
 
 ```clojure
 (box :b1 "canvas hz" 40 60)
@@ -2756,7 +2749,6 @@ Free time written in measures, when you ask: what transcribe or a drawing left i
 (box :b7 "msg :meter nil" 740 30)
 (box :b3 "quantize" 520 90)
 (box :b4 "tree" 520 160)
-(resize :b4 460 160)
 (box :b5 "print" 760 90)
 (connect :b1 1 :b3 1)
 (connect :b2 0 :b3 0)

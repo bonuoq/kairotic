@@ -22,19 +22,20 @@ Section A and section B, each with a flute and a cello. The score shows the whol
 
 Look at the Code tab: the tree box is one call, `(tree! :b2 …)`, with the tree laid out one container per line.
 
-The tree box is its own score: what you change on it are **edits** of the tree, one event of the history each.
+The tree box shows its continuum, and the score is a camera on it: what you change in the tree are **edits** of the tree, one event of the history each.
 @es
 La sección A y la sección B, cada una con flauta y violonchelo. La partitura muestra toda la obra, con el nombre de cada sección sobre su primer compás y una doble barra entre ellas.
 
 Mira la pestaña Code: la caja tree es una sola llamada, `(tree! :b2 …)`, con el árbol escrito un contenedor por línea.
 
-La caja tree es su propia partitura: lo que cambias en ella son **ediciones** del árbol, un evento de la historia cada una.
+La caja tree muestra su continuum, y la score es una cámara sobre él: lo que cambias en el árbol son **ediciones** del árbol, un evento de la historia cada una.
 ```kairotic
 (box :b1 "bang" 40 20)
 (box :b2 "tree" 40 60)
 (tree! :b2 [:piece {:tempo 80} [:section {:name "A"} [:voice {:name "fl"} [:measure {:meter [3 4]} "e5/1 d5 c5"] [:measure "d5/2 g4/1"]] [:voice {:name "vc"} [:measure "c3/3"] [:measure "g2/3"]]] [:section {:name "B"} [:voice {:name "fl"} [:measure "e5/.5 f5 g5/2"] [:measure "c5/3"]] [:voice {:name "vc"} [:measure "a2/3"] [:measure "c3/3"]]]])
-(resize :b2 560 260)
+(box :b3 "score" 40 300)
 (connect :b1 0 :b2 0)
+(connect :b2 0 :b3 0)
 ```
 
 ## Editing one node | Editar un nodo

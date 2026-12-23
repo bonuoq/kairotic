@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Eight lessons that stumbled on opening work again** (fix, #545). The tutorial *one-two-tree* asked a `canvas hz`
+  for a score view it no longer has: a `quantize` and a `score` camera now show its reading. *work-tree* and the help
+  of `cac`, `comes`, `euclid`, `necklace` and `quantize` resized `tree` boxes, which have no size of their own since
+  they show only their continuum (*work-tree* gets a `score` camera instead). An open form (`[:open … [:frag …]]`,
+  read by `paths`) is no longer reported as unknown tags.
 - **A fn unfolds into mt boxes (#650).** `(unfold! :bN)` turns a fn that is only a chain of transformations of one
   tree (`fn #(->> % (mt/transpose 2) mt/retrograde)`, or nested calls) into mt boxes one below the other, wired as the
   fn was, in one event (⌘Z folds it back); its inspector (⌘+click) offers it as **Unfold into boxes**, saying into what. One transformation is a box, where it can be seen with a camera, dragged and

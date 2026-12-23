@@ -154,24 +154,29 @@ Abre { } para ver lo que se ha escrito. Después prueba `(unquantize! :b4)` y vu
 @en
 A `canvas hz` is something else: a **raw buffer of frequency over time**, with no tree behind it. It is what `transcribe` writes from a voice, or a drawing in continuous Hz. Here it holds a chromatic line that goes up and comes back down, written in Hz, so the notes have no names.
 
-Its score is quantized in the same way, and **named** in the same way. Pitches without a name are spelled near the key and moving well in each voice. A chromatic line rises in sharps and falls in flats.
+A `quantize` box reads it in measures, in the same way, and **names** it in the same way: the canvas hz's second outlet goes to its right inlet, and a bang writes the tree, which a score shows. Pitches without a name are spelled near the key and moving well in each voice. A chromatic line rises in sharps and falls in flats.
 
-Its score is a preview. When a drawing is to become a score of its own, a `quantize` box writes it in measures as a tree, with the options you give it (the canvas hz's second outlet on its right inlet, and a bang: see its help); or `(to-tree! :b5)` makes a new tree box beside it with its strokes as free notes. The tree, unlike the canvas hz, can then be edited note by note.
+Or `(to-tree! :b5)` makes a new tree box beside it with its strokes as free notes. The tree, unlike the canvas hz, can then be edited note by note.
 @es
 Un `canvas hz` es otra cosa: un **búfer crudo de frecuencia en el tiempo**, sin un árbol detrás. Es lo que `transcribe` escribe a partir de una voz, o un dibujo en Hz continuos. Aquí contiene una línea cromática que sube y vuelve a bajar, escrita en Hz, así que las notas no tienen nombre.
 
-Su partitura se cuantiza de la misma manera, y se **nombra** de la misma manera. Las alturas sin nombre se escriben cerca de la tonalidad y moviéndose bien en cada voz. Una línea cromática sube con sostenidos y baja con bemoles.
+Una caja `quantize` lo lee en compases de la misma manera, y lo **nombra** de la misma manera: la segunda salida del canvas hz va a su entrada derecha, y un bang escribe el árbol, que muestra una score. Las alturas sin nombre se escriben cerca de la tonalidad y moviéndose bien en cada voz. Una línea cromática sube con sostenidos y baja con bemoles.
 
-Su partitura es una vista previa. Cuando un dibujo tiene que llegar a ser una partitura propia, una caja `quantize` lo escribe en compases como árbol, con las opciones que le des (la segunda salida del canvas hz en su entrada derecha, y un bang: mira su ayuda); o `(to-tree! :b5)` crea una caja tree a su lado con sus trazos como notas libres. El árbol, a diferencia del canvas hz, se puede editar nota a nota.
+O `(to-tree! :b5)` crea una caja tree a su lado con sus trazos como notas libres. El árbol, a diferencia del canvas hz, se puede editar nota a nota.
 @try.en
-Shift-alt-click a note to give it another name (c#4 → db4). `(quant :b5 {:key "D"})` puts the score in D major.
+Click `:bang` to see the line in the score. Then `(quant :b5 {:key "D"})` and `:bang` again: the same line in D major.
 @try.es
-Haz shift-alt-clic en una nota para darle otro nombre (c#4 → db4). `(quant :b5 {:key "D"})` pone la partitura en re mayor.
+Haz clic en `:bang` para ver la línea en la partitura. Después `(quant :b5 {:key "D"})` y `:bang` otra vez: la misma línea en re mayor.
 ```kairotic
 (box :b5 "canvas hz" 40 570)
 (grid-x :b5 0.5 [4])
 (melody :b5 "c4/.5 c#4/.5 d4/.5 d#4/.5 e4/.5 f4/.5 e4/.5 eb4/.5 d4/.5 db4/.5 c4/1" 0)
-(view :b5 :score)
+(box :b16 "msg :bang" 300 540)
+(box :b17 "quantize" 300 830)
+(box :b18 "score" 300 870)
+(connect :b5 1 :b17 1)
+(connect :b16 0 :b17 0)
+(connect :b17 0 :b18 0)
 ```
 
 ## Names and keys | Nombres y tonalidades
