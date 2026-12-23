@@ -91,7 +91,7 @@ del acorde más llano sobre ese bajo (la 6 del ii6/5), y el 4–3 o el 6/4–5/3
 4; una marca hecha mientras suena vale solo para las mismas cifras.
 
 **El coral entero**, debajo: la soprano del coral en un continuum, la cadencia de cada frase debajo en fantasma (las fijadas, sólidas), una ficha por
-frase con el puesto de la cadencia de Bach en la lista. Pasa por encima de una alternativa: se dibuja en su sitio y se
+frase con el puesto de la cadencia de Bach en la lista. Las alternativas de una frase se listan por tonalidad: una pestaña por cada tonalidad en que puede cerrar, con su coste más bajo y cuántas cadencias tiene (la de Bach, marcada); elegir una pestaña solo enseña sus cadencias, con su puesto entre todas. Pasa por encima de una alternativa: se dibuja en su sitio y se
 iluminan en el código las reglas que la juzgaron. Haz clic: queda fijada. Mantén ⌥: las tres siguientes, debajo.
 Arrastra un peso o desmarca una regla: la lista se rehace mientras arrastras. Clic en el nombre de una regla: se marcan
 las frases en que habló, y su código. Las notas se guardan con la cadencia y las reglas que la pusieron primera, y se

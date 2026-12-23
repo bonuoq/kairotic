@@ -14,10 +14,10 @@ return n;
 };
 var pitches_at = function (p, x) {
 return squint_core.mapv((function (v) {
-const G__10_1 = sounding(squint_core.get(squint_core.get(p, "lines"), v), x);
-if ((G__10_1 == null)) {
+const G__12_1 = sounding(squint_core.get(squint_core.get(p, "lines"), v), x);
+if ((G__12_1 == null)) {
 return null} else {
-return squint_core.nth(G__10_1, 1)};
+return squint_core.nth(G__12_1, 1)};
 
 }), voices);
 
@@ -250,7 +250,7 @@ return chord_on_10(x)};
 
 }), qs_13, bass_14);
 const v0_20 = (((((squint_core.nth(bass_14, 0) === "sol")) && ((squint_core.nth(bass_14, 1) === "sol")))) ? ((q_5 - 2)) : ((q_5 - 1)));
-const fig_21 = (((squint_core.nth(bass_14, 1) === "sol")) ? (v_figure(k, p, v0_20, q_5)) : ("plain"));
+const fig_21 = (((squint_core.nth(bass_14, 1) === "sol")) ? (v_figure(k, p, v0_20, q_5)) : ((((squint_core.nth(bass_14, 2) === "sol")) ? ((((v_figure(k, p, q_5, (q_5 + 1)) === "sus43")) ? ("sus43") : ("plain"))) : ("plain"))));
 const figured_22 = squint_core.mapv((function (ch, b) {
 if (squint_core.truth_(((squint_core.truth_(ch)) ? (!(b == null)) : (ch)))) {
 return t.figured(m_1, squint_core.get(ch, "name"), squint_core.get(ch, "seventh"), b)} else {

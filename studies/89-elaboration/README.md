@@ -88,7 +88,7 @@ from the plainest chord over that bass (the 6 of ii6/5), and the V's 4–3 or 6/
 nor step 4; a mark made while it sounds holds only for the same figures.
 
 **The whole chorale**, below: the chorale's soprano in a continuum, each phrase's cadence under it as a ghost (pinned ones solid), a chip a phrase
-with where Bach's own cadence is in the ranking. Hover an alternative: it is drawn in place and the rules that judged
+with where Bach's own cadence is in the ranking. A phrase's alternatives are listed by key: a tab per key it may close in, with its cheapest cost and how many cadences it has (Bach's key marked); picking a tab only shows that key's cadences, ranked among all. Hover an alternative: it is drawn in place and the rules that judged
 it are lit in the code panel. Click it: pinned. Hold ⌥: the next three, under it. Drag a weight, untick a rule: the
 ranking is redone while you drag. Click a rule's name: the phrases it spoke on are marked, and its code. Notes are kept
 with the cadence and the rules that put it first, and copied as EDN.
