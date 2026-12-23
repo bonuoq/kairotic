@@ -179,7 +179,7 @@
    "@kairotic/cac"      {:version "0.19.0" :classes #{"comes" "cac"} :local "kairotic/packages/cac.mjs"}
    "@kairotic/rhythm"   {:version "0.8.1" :classes #{"euclid" "necklace" "chance" "homometric" "swap" "morph" "vary" "phase"} :local "kairotic/packages/rhythm.mjs"}
    "@kairotic/data"     {:version "0.1.4" :classes #{"fetch" "edn"} :local "kairotic/packages/data.mjs"}
-   "@kairotic/patterns" {:version "0.3.3" :classes #{"pbind" "pattern" "player" "render"} :local "kairotic/packages/patterns.mjs"}
+   "@kairotic/patterns" {:version "0.3.4" :classes #{"pbind" "pattern" "player" "render"} :local "kairotic/packages/patterns.mjs"}
    "@kairotic/spectral" {:version "0.1.3" :classes #{"shift~"} :local "kairotic/packages/spectral.mjs"}
    "@kairotic/io"       {:version "0.2.6" :classes #{"midiin" "midiout" "oscin" "oscout" "motion" "gamepad" "serial" "control"}
                          :local "kairotic/packages/io.mjs"}

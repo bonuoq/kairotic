@@ -39,6 +39,16 @@
       (t/eq "a pass lasts as long as its longest sequence; the shorter one starts again" (mapv :dur e) [1 0.5 1])
       (t/eq "... with the values of the longest in order" (mapv :degree e) [0 2 4]))
     (t/eq "repeat: passes" (mapv :degree (evs {:degree [0 1]} {:seed 0 :repeat 3} 10)) [0 1 0 1 0 1])
+    (let [m {:degree [0 1 2 3 4] :dur [1 0.5 0.25] :amp [0.2 0.8]}
+          e (evs m {:seed 0 :repeat :inf} 60)
+          round (fn [k] (mapv (fn [i] (let [v (get m k)] (nth v (mod i (count v))))) (range 60)))]
+      (t/eq "a loop goes on where each key was: the durations do not start again with the degrees" (mapv :dur e) (round :dur))
+      (t/eq "... nor the amps" (mapv :amp e) (round :amp))
+      (t/eq "... and passes that are counted go on too" (evs m {:seed 0 :repeat 3} 99) (vec (take 15 e))))
+    (t/eq "a rhythm stays whole over any number of degrees"
+          (mapv :dur (evs {:degree [0 2 4 7] :dur (pat/gen :euclid [3 8])} {:seed 0 :repeat :inf} 9)) [1.5 1.5 1 1.5 1.5 1 1.5 1.5 1])
+    (t/eq "a tree's notes go round over another key in the same way"
+          (mapv (juxt :midinote :dur) (evs {:tree [:voice "c4/1 d4"] :dur [1 2 3]} {:seed 0 :repeat 2} 9)) [[60 1] [62 2] [60 3] [62 1] [60 2] [62 3]])
     (t/eq "loop (:inf): for ever" (count (evs {:degree [0 1]} {:seed 0 :repeat :inf} 50)) 50)
     (t/eq "a constant stays in every event" (mapv :amp (evs {:degree [0 1] :amp 0.3} {:seed 0 :repeat 1} 5)) [0.3 0.3])
     (t/eq "only constants: one event" (evs {:degree 2} {:seed 0 :repeat 1} 5) [{:degree 2}])

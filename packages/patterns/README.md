@@ -9,7 +9,7 @@ Patterns after SuperCollider's (`Pbind`, `Pseq`, `Pwhite`…), on Clojure's lazy
 
 | Class | What it does |
 |---|---|
-| `pbind [seed] [repeat] [loop]` | a pattern as **data**: an EDN map whose values are constants, sequences (vectors: the shorter ones start again until the longest ends) and `#pat/…` generators. Reading it evaluates nothing, so it is safe in a shared room. It sends its pattern whenever it changes. A map on its inlet replaces it, `[:set :dur [1 0.5]]` changes one key |
+| `pbind [seed] [repeat] [loop]` | a pattern as **data**: an EDN map whose values are constants, sequences (vectors: each goes round on its own, so different lengths shift against each other) and `#pat/…` generators. Reading it evaluates nothing, so it is safe in a shared room. It sends its pattern whenever it changes. A map on its inlet replaces it, `[:set :dur [1 0.5]]` changes one key |
 | `pattern [seed] [repeat] [loop]` | a pattern as **code**: a Clojure expression that returns event maps (or one map, read as a pbind), with `rand`, `rand-int`, `rand-nth` and `shuffle` seeded, and `pbind`, `pseq`, `pwhite`, `pchoose`, `pshuffle`, `pseries`, `pwalk` at hand. Like a script, it runs in a shared room only after `(trust-scripts true)` |
 | `player [bpm] [quant] [jump] [limit] [edges] [spread]` | plays a pattern (on its right inlet) the way the left inlet says: `start`/`stop` by its own clock, `bang` one step, a number a position in beats (as a `reader` reads a buffer, in either direction), `seek p` a jump. Out: the Hz of the notes sounding, their voice ids (for `synth~` or a polyphonic `faust~`), the whole event, and the beat |
 | `render [from] [to] [tex key] [tone key]` | draws a stretch of a pattern into a `canvas hz`: it sends a musical tree, which the canvas hz shows live, `(keep! :bN)` writes with its recipe, and a score quantizes. A canvas on its right inlet is a **time map**: each stroke says which beat of the pattern (y) is at each beat of the drawing (x) |
@@ -59,7 +59,9 @@ a silence: `{:pulse #pat/euclid [3 8] :dur 0.5 :degree [0 1 2]}`, one event a pu
 keys going on through the silences too.
 
 A generator can be an element of a vector: `[0 #pat/choose [2 4] 7]`. As in Overtone, a pattern with an
-endless key is endless; otherwise a pass lasts as long as its longest sequence.
+endless key is endless; otherwise a pass has as many events as its longest
+sequence, and the next one (`pbind 7 4`, `pbind 7 loop`) goes on where each key was: five degrees over three
+durations meet again after fifteen notes.
 
 ## A tree as the events
 

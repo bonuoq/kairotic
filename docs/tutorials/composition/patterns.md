@@ -38,11 +38,11 @@ Pulsa ▶ y luego haz clic en `:start`. Abre el código del pbind con **{ }**, c
 
 ## Sequences of different lengths | Secuencias de distinta longitud
 @en
-When keys hold sequences of different lengths, the shorter ones **start again** until the longest ends: four degrees against three durations make a figure that shifts against itself, a small polymeter. `:rest` (or `nil`) is a silence.
+When keys hold sequences of different lengths, each one **goes round on its own**: five degrees against three durations make a figure that shifts against itself and comes back after fifteen notes, a small polymeter. `:rest` (or `nil`) is a silence.
 
 `:amp` (0…1) is the loudness of each note: the player sends it to `synth~` just before the note.
 @es
-Cuando las claves tienen secuencias de distinta longitud, las más cortas **vuelven a empezar** hasta que acaba la más larga: cuatro grados contra tres duraciones dan una figura que se desplaza sobre sí misma, una pequeña polimetría. `:rest` (o `nil`) es un silencio.
+Cuando las claves tienen secuencias de distinta longitud, cada una **da vueltas por su cuenta**: cinco grados contra tres duraciones dan una figura que se desplaza sobre sí misma y vuelve al principio tras quince notas, una pequeña polimetría. `:rest` (o `nil`) es un silencio.
 
 `:amp` (0…1) es la intensidad de cada nota: el player se la envía a `synth~` justo antes de la nota.
 @try.en
