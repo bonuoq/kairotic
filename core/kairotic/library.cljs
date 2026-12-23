@@ -177,7 +177,7 @@
                          :local "kairotic/packages/analysis.mjs"}
    "@kairotic/theory"   {:version "0.14.0" :classes #{"pcclock" "fourier" "tonnetz"} :local "kairotic/packages/theory.mjs"}
    "@kairotic/cac"      {:version "0.19.0" :classes #{"comes" "cac"} :local "kairotic/packages/cac.mjs"}
-   "@kairotic/rhythm"   {:version "0.8.0" :classes #{"euclid" "necklace" "chance" "homometric" "swap" "morph" "vary" "phase"} :local "kairotic/packages/rhythm.mjs"}
+   "@kairotic/rhythm"   {:version "0.8.1" :classes #{"euclid" "necklace" "chance" "homometric" "swap" "morph" "vary" "phase"} :local "kairotic/packages/rhythm.mjs"}
    "@kairotic/data"     {:version "0.1.4" :classes #{"fetch" "edn"} :local "kairotic/packages/data.mjs"}
    "@kairotic/patterns" {:version "0.3.3" :classes #{"pbind" "pattern" "player" "render"} :local "kairotic/packages/patterns.mjs"}
    "@kairotic/spectral" {:version "0.1.3" :classes #{"shift~"} :local "kairotic/packages/spectral.mjs"}

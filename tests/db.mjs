@@ -146,6 +146,16 @@ export async function db(page, check) {
   check("... or a box's facts", (await cljs(page, "(pos? (count (:facts (work-history (db) :b9305 10))))")) === "true");
   check("... as a tool for the Claude tab and agents", (await cljs(page, '(some? (some #(= "work_history" (.-name %)) (patch-tools nil)))')) === "true");
 
+  // what claude.ai takes from a page's tools: a description of 1 KB, a schema of 4 KB, an answer of 32 KB
+  const limits = await page.evaluate(() => {
+    const ev = (s) => scittle.core.eval_string("(in-ns 'user) " + s), bytes = (x) => new TextEncoder().encode(x).length;
+    return [...ev("(patch-tools nil)"), ...ev("(ask-tools nil)")].map((t) => [t.name, bytes(t.description), bytes(JSON.stringify(t.inputSchema || {}))])
+      .filter(([n, d, i]) => !/^[\w-]{1,128}$/.test(n) || d === 0 || d > 1024 || i > 4096);
+  });
+  check("every tool the Claude tab offers fits what claude.ai takes", limits.length === 0, JSON.stringify(limits));
+  const long = await cljs(page, '(let [r (last-that-fit (map #(str % " " (apply str (repeat 300 "«"))) (range 200)))] [(< 10 (count r) 200) (str/starts-with? (last r) "199") (< (.-length (.encode (js/TextEncoder.) (js/JSON.stringify (clj->js r)))) 32768)])');
+  check("... and a long history answers with its last events, as many as fit", long === "[true true true]", long);
+
   // trying never touches what the work's boxes hold in the engine: not when the try rewrites a box's text, nor
   // when the tree boxes send again afterwards (emit-trees! compares the texts of the engine's patch, never the try's)
   await cljs(page, '(gesture! "(box :b9310 \\"mtof\\" 1500 600)")');

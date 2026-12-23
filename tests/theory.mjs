@@ -424,6 +424,19 @@ export async function theory(page, check) {
         orders === "[[0 0 1 0 0 1 0 1] [1 0 1 1 0 1 1 0] [1 0 0 1 0 0 1 0 0 0 1 0 0 1 0 0] [1 0 0 0 1 0 0 0 1 0 0 0] nil]", orders);
   await cljs(page, `(clear-prints!) (send! ${eu} :bang)`);
   check("... in the patch a bang sends the pulses", (await printedHas(page, "[1 0 0 1 0 0 1 0]")).includes("[1 0 0 1 0 0 1 0]"), await printed(page));
+  // its number dragged: the new pulses go out at once, only if some had already gone out
+  await cljs(page, `(clear-prints!) (text! ${eu} "euclid 5 8")`);
+  check("... its number changed once it had sent: the new pulses go out", (await printedHas(page, "[1 0 1 1 0 1 1 0]")).includes("[1 0 1 1 0 1 1 0]"), await printed(page));
+  await cljs(page, `(clear-prints!) (send! ${eu} [:rotation 1]) (preview! {:texts {${eu} "euclid 3 8"}})`);
+  const eDrag = await printedHas(page, "[0 0 1 0 0 1 0 1]");
+  check("... also while it is dragged, as a preview; what a message set (its rotation) stays", eDrag.includes("[0 0 1 0 0 1 0 1]"), eDrag);
+  await cljs(page, `(clear-prints!) (discard!)`);
+  check("... and let go of without keeping it, the rhythm there was", (await printedHas(page, "[0 1 1 0 1 1 0 1]")).includes("[0 1 1 0 1 1 0 1]"), await printed(page));
+  const eu2 = (await cljs(page, '(box "euclid 3 8" 9000 640)')).trim();
+  await cljs(page, `(connect ${eu2} 0 ${ep} 0) (clear-prints!) (send! ${eu2} [:nothing 1]) (text! ${eu2} "euclid 5 8")`);
+  await page.waitForTimeout(150);
+  check("... one that never sent its rhythm says nothing", !(await printed(page)).includes("[1 0"), await printed(page));
+  await cljs(page, `(delete ${eu2})`);
   await cljs(page, `(delete ${eu} ${ep})`);
 
   // necklace: the rhythm box — holds pulses, draws, edits, measures (Toussaint, Fourier), writes trees with pitches
@@ -432,6 +445,17 @@ export async function theory(page, check) {
   await cljs(page, `(connect ${nk} 2 ${np} 0)`);
   check("necklace: three inlets (a rhythm, pitches, the clock) and five outlets",
         (await until(page, `(when (comp/lookup "necklace") (io (get-in (current) [:boxes ${nk}])))`, (x) => x === "[3 5]", 20000)) === "[3 5]");
+  // its number dragged: the rhythm it holds is drawn with the new pulses, and none is lost on the way
+  const nps = `(let [s (get-in @eng/rt [:states (fid ${nk})]) d (second (last (get-in @eng/rt [:shows (fid ${nk})])))] [(:pulses s) (= (:pulses s) (:pulses d))])`;
+  await cljs(page, `(send! ${nk} "x..x..x.") (send! ${nk} [:n 16]) (preview! {:texts {${nk} "necklace 4"}})`);
+  const nShort = await cljs(page, nps);
+  await cljs(page, `(preview! {:texts {${nk} "necklace 12"}})`);
+  const nLong = await cljs(page, nps);
+  await cljs(page, "(discard!)");
+  const nBack = await cljs(page, nps);
+  check("necklace: its n dragged keeps the rhythm and draws it: shorter, longer, and back as it was",
+        nShort === "[[1 0 0 1] true]" && nLong === "[[1 0 0 1 0 0 1 0 0 0 0 0] true]" && nBack === "[[1 0 0 1 0 0 1 0 0 0 0 0 0 0 0 0] true]", [nShort, nLong, nBack].join(" · "));
+  await cljs(page, `(clear-prints!) (send! ${nk} :clear)`);
   const nGo = `(fn [args msgs] (let [d (comp/lookup "necklace")]
                  (reduce (fn [[s _] [i m]] (let [r ((:receive d) {:inlet i :value m :state s :args args})] [(:state r) (:out r)])) [nil nil] msgs)))`;
   const ms = (src) => `(let [go ${nGo} at ${eOut}] (at (second (go {:n 16 :bars 1} [[0 ${src}]])) 3))`;

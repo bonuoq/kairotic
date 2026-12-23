@@ -34,7 +34,7 @@
   {;; ── about ──
    :class "euclid"
    :license "MPL-2.0"
-   :doc "A Euclidean rhythm (Bjorklund's algorithm, after Toussaint), as pulses: k onsets spread as evenly as they can be over n pulses, from pulse rotation on — euclid 3 8 is the tresillo [1 0 0 1 0 0 1 0], euclid 5 8 the cinquillo, euclid 5 16 a rotation of the bossa nova (euclid 5 16 6 the bossa nova), euclid 7 12 the bembé. A generator with no view: a bang sends the pulses; [:k 5], [:n 16], [:rotation 2] (or a map of them) change them and send them when they are new, a number is k. Pulses are what every rhythm box takes: a necklace after it shows, edits and measures the rhythm, and writes it as a musical tree with pitches (euclid → necklace → tree)."
+   :doc "A Euclidean rhythm (Bjorklund's algorithm, after Toussaint), as pulses: k onsets spread as evenly as they can be over n pulses, from pulse rotation on — euclid 3 8 is the tresillo [1 0 0 1 0 0 1 0], euclid 5 8 the cinquillo, euclid 5 16 a rotation of the bossa nova (euclid 5 16 6 the bossa nova), euclid 7 12 the bembé. A generator with no view: a bang sends the pulses; [:k 5], [:n 16], [:rotation 2] (or a map of them) change them and send them when they are new, a number is k. Its numbers changed in the box (dragged with ⌥) send the new pulses too, once it had sent some. Pulses are what every rhythm box takes: a necklace after it shows, edits and measures the rhythm, and writes it as a musical tree with pitches (euclid → necklace → tree)."
    :usage "euclid [k 3] [n 8] [rotation 0]"
    :io [1 1]
 
@@ -52,4 +52,11 @@
                   (and (vector? value) (= 2 (count value)) (#{:k :n :rotation} (first value)) (number? (second value)))
                   (set-over {(first value) (second value)})
                   (map? value) (set-over (select-keys value [:k :n :rotation]))
-                  :else {})))})
+                  :else {})))
+   ;; its text changes (a number dragged): what a message had set stays, but for the arguments that changed; a rhythm
+   ;; already sent is sent again when its pulses are new, one never sent is not
+   :retext (fn [{:keys [state args was]}]
+             (let [over (reduce (fn [o a] (if (= (a args) (a was)) o (dissoc o a))) (or (:over state) {}) [:k :n :rotation])]
+               (if (:sent state)
+                 (changed args state over false)
+                 {:state (assoc state :over over)})))})

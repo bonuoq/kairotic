@@ -52,8 +52,10 @@ called `twice`.
 | `:show v` | what the box shows (a number box displays it; an own view draws it) |
 
 When the box's text changes while it sounds (a number dragged with ⌥, the field, the REPL), the engine forgets its
-state, unless the component has `:retext (fn [{:keys [state args at]}] new-state)`: then it keeps going from what it
-held, with its new arguments (a `ramp` keeps where it is on its way, a `metro` its ticking).
+state, unless the component has `:retext (fn [{:keys [state args was at]}] new-state)`: then it keeps going from what
+it held, with its new arguments (a `ramp` keeps where it is on its way, a `metro` its ticking); `was` holds the arguments
+before. It may also answer as `:receive` does, `{:state … :show … :out …}`, to show the change or send it again (a
+`euclid` that had sent its rhythm).
 
 ## 3. Declared arguments
 

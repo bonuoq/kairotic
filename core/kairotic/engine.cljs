@@ -180,14 +180,23 @@
   [id]
   (swap! rt (fn [r] (-> r (update :states dissoc id) (update :shows dissoc id)))))
 
+(declare fresh-instant! message-time carry-out!)
+
+(defn- answer?
+  "Did :retext give a whole answer, as :receive does ({:state … :show … :out …}), and not a bare state?"
+  [r] (and (map? r) (contains? r :state) (every? #{:state :show :out} (keys r))))
+
 (defn retext!
   "A box's text changes from old to new while it sounds. A class that can :retext keeps what it holds (a ramp on
-   its way, a metro that ticks, a counter's count), fitted to its new arguments; any other class, or a new class,
-   forgets it (forget!)."
+   its way, a metro that ticks, a counter's count), fitted to its new arguments, and may show it and send it again
+   (a euclid whose rhythm changed); any other class, or a new class, forgets it (forget!)."
   [id old new]
   (let [d (comp/lookup (comp/klass new)) f (:retext d) st (get-in @rt [:states id])]
     (if (and f (some? st) (= (comp/klass old) (comp/klass new)))
-      (try (swap! rt assoc-in [:states id] (f {:state st :args (comp/args-for d new) :at (now)}))
+      (try (let [at (message-time) r (f {:state st :args (comp/args-for d new) :was (comp/args-for d old) :at (now)})]
+             (if (answer? r)
+               (do (fresh-instant!) (carry-out! (patch) id (if @held (dissoc r :out) r) at))
+               (swap! rt assoc-in [:states id] r)))
            (catch :default e (js/console.error e) (forget! id)))
       (forget! id))))
 
@@ -435,6 +444,21 @@
   [d text]
   (and (not (:corefn d)) (str/starts-with? (str/trim (str text)) "^") (contains? (comp/meta-flags text) :hot)))
 
+(declare deliver!)
+
+(defn carry-out!
+  "What box id answered: its state, what it shows, its effects, its messages to itself and what it sends."
+  [p id r at]
+  (when (map? r)
+    (when (contains? r :state) (swap! rt assoc-in [:states id] (:state r)))
+    (when (contains? r :show) (show! id at (:show r)))
+    (doseq [e (:effects r)] (effect! id e at))
+    (doseq [[at2 inl v] (:later r)] (enqueue! at2 id inl v))
+    (doseq [[o v] (:out r)]
+      (probe! id o v at)
+      (doseq [[a oo bb ii] (:lines p) :when (and (= a id) (= oo o))]
+        (deliver! p bb ii v at)))))
+
 (defn deliver! [p id inlet value at]
   (cond
     @held nil
@@ -451,16 +475,7 @@
                            :inlet inlet :value value :at at :buffer bdata :buffer-id bid})
                        (catch :default e
                          {:effects [[:print (str (comp/klass (:text b)) " " (name id) ": " (or (.-message e) e))]]}))]
-            (when (map? r)
-              (when (contains? r :state) (swap! rt assoc-in [:states id] (:state r)))
-              (when (contains? r :show) (show! id at (:show r)))
-              (doseq [e (:effects r)] (effect! id e at))
-              (doseq [[at2 inl v] (:later r)] (enqueue! at2 id inl v))
-              (doseq [[o v] (:out r)]
-                (probe! id o v at)
-                (doseq [[a oo bb ii] (:lines p)
-                        :when (and (= a id) (= oo o))]
-                  (deliver! p bb ii v at))))
+            (carry-out! p id r at)
             (when (hot-box? d (:text b))
               (cond (and (= inlet 0) (not (keyword? value))) (swap! hot-last assoc id value)
                     (and (number? inlet) (pos? inlet) (contains? @hot-last id))

@@ -781,7 +781,7 @@
     (if (number? v) v 0)))
 
 ;; the code of a box opens in the editor window (14-editor.cljs)
-(declare open-code-editor! close-code-win!)
+(declare open-code-editor! open-code-when-here! close-code-win!)
 
 (defn param-k
   "How a parameter is named in a message: a keyword if possible (:cutoff), otherwise a string."
@@ -1942,7 +1942,9 @@
           (let [id (second (:sel @ui)) b (get-in (current) [:boxes id])]
             (cond
               (or (line-ref? b) (embedded? b)) (do (.preventDefault e) (gesture! (str "(enter-line " id ")")))
-              (comp/source-of b) (do (.preventDefault e) (js/setTimeout (fn [] (open-code-editor! id)) 0))))
+              (comp/source-of b) (do (.preventDefault e) (js/setTimeout (fn [] (open-code-editor! id)) 0))
+              ;; a pbind just made, its package on its way: its code opens when it comes
+              (coming? b) (do (.preventDefault e) (open-code-when-here! id))))
           (and mod? (= k "ArrowUp") (code-win-box))
           (do (.preventDefault e) (close-code-win!))
           (and (or (and mod? (= k "ArrowUp")) (= k "Escape")) (or (seq @view-path) (seq (live-trail))))

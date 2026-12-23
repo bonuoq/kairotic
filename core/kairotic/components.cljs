@@ -17,9 +17,11 @@
 ;;                                           (without it, :args is the raw vector of words and numbers).
 ;;  :io       [2 1] | (fn [box] [inlets outlets])     box = {:text :args :data}
 ;;  :dynamic-io true                         its ports depend on something computed (lines are not pruned)
-;;  :retext   (fn [{:keys [state args at]}] state)   the box's text changes (a number dragged, (text! …)) while
+;;  :retext   (fn [{:keys [state args was at]}] state)   the box's text changes (a number dragged, (text! …)) while
 ;;                                           it sounds: what it holds, fitted to the new arguments; without it,
-;;                                           a new text forgets the state (a ramp on its way would stop)
+;;                                           a new text forgets the state (a ramp on its way would stop). was:
+;;                                           the arguments before. It may answer as :receive does, {:state :show
+;;                                           :out}, to show it anew or send it again (euclid)
 ;;  :receive  (fn [m] result)                messages; pure. m = {:id :state :args :inlet :value :at :data
 ;;                                           :buffer :buffer-id}
 ;;                                           result = {:state :out [[o v]] :later [[at i v]] :effects [[k x]] :show v}

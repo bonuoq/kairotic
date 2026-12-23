@@ -191,6 +191,18 @@
                     :else (if-let [p (or (pulses-of-list value) (pulses-of value))]
                             (to {:pulses p})
                             {})))))
+   ;; its text changes (a number dragged): the rhythm stays, with the new pulses or bars, and is drawn so; it is sent by
+   ;; the next bang or change. A shorter circle keeps the pulses it leaves out (:whole) until the rhythm is edited, so
+   ;; that dragging n down and up again, or letting the change go, loses none
+   :retext (fn [{:keys [state args was]}]
+             (let [ps (:pulses state)
+                   fit (fn [xs m] (vec (take m (concat xs (repeat 0)))))
+                   whole (if (and (:whole state) (= ps (fit (:whole state) (count ps)))) (:whole state) ps)
+                   ps2 (if (= (:n args) (:n was)) ps (fit whole (api/clamp (js/Math.round (or (:n args) 16)) 1 128)))
+                   bars (if (= (:bars args) (:bars was)) (:bars state) (api/clamp (js/Math.round (or (:bars args) 1)) 1 64))
+                   hand (when (:hand state) (mod (:hand state) (count ps2)))
+                   show (assoc (measures ps2) :pulses ps2 :hand hand)]
+               {:state (assoc state :pulses ps2 :whole whole :bars bars :hand hand :shown show) :show show}))
    ;; pressing a pulse adds or takes away an onset (sent once, on release)
    :gesture (fn [{:keys [up hit]}] (when (and up (number? hit)) [:pressed hit]))
 
