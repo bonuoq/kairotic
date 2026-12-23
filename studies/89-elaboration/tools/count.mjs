@@ -22,7 +22,7 @@ export function readings(ch, style = { weights: {}, off: [] }) {
   const home = T.read_key(ch.key);
   return ch.phrases.map((p, i) => {
     const ctx = { given: problem.given, place: p, index: i, chosen: [] };
-    const all = C.candidates(home, p.soprano).filter((c) => C.matches_QMARK_(c, p.satb) && !core.judge(C.hard_rules, style, ctx, c).refused);
+    const all = C.candidates(home, p.soprano).filter((c) => C.matches_QMARK_(c, p.satb) && !core.judge(C.all_hard_rules, style, ctx, c).refused);
     // one reading, the catalogue's (engine/reading.cljc: Bach's cadence read from his four voices), where a candidate
     // says it exactly: its key, its bass, its figures and the V's figure; else the candidates in the corpus's key, shared
     const e = catalogue.get(p.id);

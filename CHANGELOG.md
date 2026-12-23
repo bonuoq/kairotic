@@ -12,6 +12,18 @@
   wire is solid and thicker; a buffer wire is a double line and audio wires are thicker; the selected note of a roll
   is blue; annotations are a grey pencil; a score's echo of a selection is yellow. Study 87 follows it too.
   `tests/ui.mjs` fails on a dashed box or wire outside those classes.
+- **Study 89: the figures account for the soprano.** A new hard rule, `cadence/soprano-figured`, refuses a V4 5/3
+  whose soprano sings the 6 over the held V (with the 4 that is a 6/4) or the 3 the 4 holds back, a 6/4 under the 3 or
+  5 it delays, and a soprano note before the cadence that is not in its chord and does not move on by step.
+  `soprano-antepenult` now says what such a note is: a suspension or passing note costs 1, a neighbour or appoggiatura
+  2 (in the calibration chorales 95 % of these notes are chord tones). Bach's own cadence is refused in 2 of 2165
+  phrases. Held out (437 phrases): Bach's cadence in the top 3 in 36.2 % (33.2 %), median rank 7 (9); the engine's
+  cadence habitual in 63.8 % (66.6 %). In phrase 3 of *An Wasserflüssen Babylon*, ii6/5 under the soprano's B falls
+  from 1st to 4th, and the engine's first is V6/4–5/3.
+- **Study 89: a rule against the dominant going to the subdominant**, `cadence/dominant-to-subdominant`, off by
+  default: V – IV, vii – ii… inside the cadence cost 2, except where Bach writes them (a IV6 passing over la between V
+  and I; a subdominant over the tonic's held bass). In 2271 cadences Bach goes D → S 26 times. The chords' functions
+  are data (`functions`): vi, iii and V/V have none.
 - **▶ plays main, and S puts a lab~ @ in solo** (#650). ▶ now plays the main line, the work, from any tab;
   pressing it on another tab no longer makes that line the one that plays (a change of behaviour). A line main does not
   use has a ▶ of its own on its tab, `(play-line)`, which plays it on its own, as before. A `lab~ @name` box has an S,
