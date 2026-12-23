@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Claude composes inside `grove @`** (#117, #382). A patch as code can now say what a box with @ holds,
+  `(box :b1 "grove @canon" 40 40)` `(inside :b1 …)`: checked at every level, and put in the box's line when it comes in
+  (a patch made by Claude or by an agent, or a link written so). What Claude reads asks it to put the trees and what
+  transforms or composes them in a `grove @name`, with what plays and shows the result outside, and three of its short patches
+  show how. Asked to change a patch, Claude now reads what its boxes with @ hold, and changes it as a new point of
+  their lines.
+- **A renamed line keeps its boxes' class** (fix). Renaming the line of a `grove @` or a `lab~ @` wrote its boxes as `patch @`.
 - **A lab~ is played as an instrument** (#650, Study 87). With a `lab~ @name` selected, the keys a w s e d… (z x the
   octave) play it as they play a faust~: each note enters by the lab's inlet for messages, as `[hz]` and `[]`, and goes
   where that inlet is wired inside, so the voice it reaches sounds through the lab. A `midiin` wired to that inlet
