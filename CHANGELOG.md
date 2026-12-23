@@ -11,6 +11,9 @@
   (`:made-via`). `(history-of :b3)` and `(datoms)` now tell a box's name, mute, lens and layers. **Changed:** a tree's
   lens and the layers it shows count as `:layout`, as its view did, in `:kind` and in the summary of a take. How the
   history is drawn does not change; its tooltips tell who proposed a change.
+- **Example works made by using the app** (#382): `examples/works/` holds a work as its steps, each with its why in
+  English and Spanish, and `make.mjs` makes it with the pointer and the keyboard and saves it as a `.kairotic` with its
+  whole history. The first one is a canon.
 - **Study 89: the tables counted with one reader.** `tools/count.mjs` now reads each calibration phrase as the
   catalogue does (one reading, where a candidate says it exactly: 839 of 1683 phrases), not shared among every candidate
   that fits Bach's notes. On the 437 held-out phrases the engine's cadence is one Bach writes at least twice there in
