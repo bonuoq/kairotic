@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Lines nest within one domain** (#650): a lab~ @ goes inside a lab~ @ and a grove @ inside a grove @, but a grove @
+  inside a lab~ @ (or the other way round) is refused, with why, also through a patch @ in between. A patch @ has no
+  domain of its own: it can go inside a lab~ or a grove only when what it holds is of that domain. Keeping each line
+  to one domain is what will let it be optimised as a whole.
 - **The faust~ boxes of a lab~ sound as one Faust program** (#650, the next step of Study 87). Inside a lab~ @name,
   faust~ boxes wired to one another by signal are compiled together: each keeps its code in a group of its own (two
   may both have a `cutoff`), its controls drawn in its box and its messages; only the audio is joined
