@@ -95,6 +95,15 @@
                     st1 (-> st0 fresh (assoc :mode :clock :gen g :t0 t0 :tick 0 :waiting false :held false :done false
                                              :off (when a0 sb)))]
                 {:state st1 :out off :later [[t0 0 [:tick g]]]}))
+      ;; another tempo: on its own clock, the same beat now at the new tempo (the next tick is moved, nothing jumps)
+      retempo (fn [st at bpm]
+                (if (and (= :clock (:mode st)) (:tick st))
+                  (let [now-beat (/ (- at (:t0 st)) (spb st))
+                        st2 (assoc st :bpm bpm :gen (inc (:gen st)))
+                        st2 (assoc st2 :t0 (- at (* now-beat (spb st2))))]
+                    {:state st2 :later [[(+ (:t0 st2) (* (:tick st2) (spb st2))) 0 [:tick (:gen st2)]]]})
+                  {:state (assoc st :bpm bpm)}))
+      bpm-of (fn [args] (max 1 (or (:bpm args) 120)))
       ;; a shared clock: [:sync t0 bpm] (the audio-clock time of its beat 0, its tempo; from a transport).
       ;; Playing on it, the same beat of the pattern at its new place and tempo (nothing jumps, the next tick
       ;; moves); if it jumped (a performer went back, or far ahead), the pattern joins it again from the
@@ -288,7 +297,7 @@
 
    ;; ── logic ──
    :receive (fn [{:keys [inlet value state args at]}]
-              (let [st (or state {:gen 0 :n 0 :sounding [] :bpm (max 1 (or (:bpm args) 120)) :mode nil})
+              (let [st (or state {:gen 0 :n 0 :sounding [] :bpm (bpm-of args) :mode nil})
                     w (word value)]
                 (try
                   (cond
@@ -327,14 +336,7 @@
                     (let [ids (set (second value)) st2 (update st :sounding (fn [s] (vec (remove (fn [[id]] (ids id)) s))))]
                       (if (= st2 st) {:state st} {:state st2 :out (sound-outs st2)}))
                     (and (vector? value) (= :bpm (first value)) (number? (second value)) (pos? (second value)))
-                    (let [nbpm (second value)]
-                      (if (= :clock (:mode st))
-                        ;; the same beat now, at the new tempo: the next tick is moved, nothing jumps
-                        (let [now-beat (/ (- at (:t0 st)) (spb st))
-                              st2 (assoc st :bpm nbpm :gen (inc (:gen st)))
-                              st2 (assoc st2 :t0 (- at (* now-beat (spb st2))))]
-                          {:state st2 :later [[(+ (:t0 st2) (* (:tick st2) (spb st2))) 0 [:tick (:gen st2)]]]})
-                        {:state (assoc st :bpm nbpm)}))
+                    (retempo st at (second value))
 
                     ;; a shared clock (a transport)
                     (and (vector? value) (= :sync (first value)) (number? (second value)) (number? (get value 2)) (pos? (get value 2)))
@@ -358,4 +360,10 @@
                     :else {:state st})
                   (catch :default e
                     {:state (assoc st :mode nil :gen (inc (:gen st)))
-                     :effects [[:print (str "player: the pattern failed while playing: " (or (.-message e) e))]]}))))})
+                     :effects [[:print (str "player: the pattern failed while playing: " (or (.-message e) e))]]}))))
+   ;; its text changes (a number dragged, ⌘Z): it goes on playing, at the new bpm as with [:bpm 90]; on a shared
+   ;; clock the tempo stays that clock's. Its other arguments are read as they are needed
+   :retext (fn [{:keys [state args was at]}]
+             (if (or (= (bpm-of args) (bpm-of was)) (:anchor state))
+               {:state state}
+               (retempo state at (bpm-of args))))})
