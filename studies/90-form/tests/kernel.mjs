@@ -5,9 +5,10 @@
 import { readEdn, readText } from "../../75-voice/kairotic/edn.mjs";
 import * as P from "../../83-plan/kairotic/plan.mjs";
 import * as F from "../kairotic/form.mjs";
+import * as H from "../kairotic/hearing.mjs";
 
 const J = (x) => JSON.stringify(x);
-export const FORMS = ["study-one", "play"];
+export const FORMS = ["study-one", "play", "until-silence"];
 const attack = { event: "onset/attack", from: "@mic" };
 
 export async function run() {
@@ -18,7 +19,7 @@ export async function run() {
   const one = forms["study-one"];
 
   for (const n of FORMS) is(`${n}.edn: no problems (${F.problems(forms[n]).join("; ")})`, F.problems(forms[n]).length === 0);
-  for (const t of one.tests) { const r = P.runTest(one, t); is(`study-one's own test :${t.id}: ${r.paths.join(" ∥ ")}`, r.ok); }
+  for (const n of FORMS) for (const t of forms[n].tests || []) { const r = P.runTest(forms[n], t); is(`${n}'s own test :${t.id}: ${r.paths.join(" ∥ ")}`, r.ok); }
 
   // the four cases of the proposal, through the performance, with what it does to the lines
   {
@@ -97,6 +98,36 @@ export async function run() {
     is(`its pins in time, a step 0.5 s: step 0 → bass 3, step 16 → drone 2, step 32 → bass 7 (${J(seen)})`, J(seen) === J([[3, null], [3, 2], [7, 2]]));
     f.at(32);
     is("at its length every track is at its end", f.paths.every((p) => p.endsWith("/end")));
+  }
+  // hearing: a silence is told only after a sound, once per whole second, and forgotten when the form moves
+  {
+    const h = H.hearing(), tell = (lv, t) => h.step(lv, t).map((e) => e.seconds);
+    const before = [tell(0, 0), tell(0, 3)].flat();
+    tell(0.5, 4); const after = [tell(0, 4.5), tell(0, 5.4), tell(0, 5.5), tell(0, 6.2), tell(0, 9.6)].flat();
+    is(`no silence before a sound; after one, a silence each whole second, one event at a jump (${J(before)} ${J(after)})`,
+       J(before) === "[]" && J(after) === J([1, 5]));
+    h.reset(); const reset = [tell(0, 12), tell(0, 20)].flat();
+    tell(0.3, 21); tell(0, 21.5); const again = tell(0, 25.5);
+    is(`reset: quiet tells nothing until a sound again, then counts from its end (${J(reset)} ${J(again)})`, J(reset) === "[]" && J(again) === J([4]));
+    const tp = H.tapped(0.5); tp.tap(3);
+    is("a tap sounds half a second", tp.level(3.2) === 1 && tp.level(3.6) === 0 && tp.level(2) === 0);
+  }
+  // Until somebody is silent: run on a hearing, the form moving it on
+  {
+    const form = forms["until-silence"], f = F.performance(form), h = H.hearing(), tp = H.tapped(0.5);
+    f.start();
+    const at = (t) => { const evs = h.step(tp.level(t), t); const before = f.paths.join(); if (evs.length) f.step(evs, t); f.at(t); if (f.paths.join() !== before) h.reset(); };
+    for (let t = 0; t <= 6; t += 0.1) at(Math.round(t * 10) / 10);
+    is(`six seconds of quiet with nobody playing: still :one (${f.paths.join()})`, f.paths.join() === "one");
+    tp.tap(6.5); for (let t = 6.6; t <= 11.2; t += 0.1) at(Math.round(t * 10) / 10);
+    is(`a sound at 6.5 s, then quiet: four seconds after it ends, :two (${f.paths.join()}, ${f.log.at(-1).why})`,
+       f.paths.join() === "two" && /four seconds/.test(f.log.at(-1).why) && Math.abs(f.log.at(-1).t - 11) < 0.15);
+    const entered = f.log.at(-1).t;
+    for (let t = 11.3; t <= 16; t += 0.1) at(Math.round(t * 10) / 10);
+    is(`in :two the quiet that went on counts for nothing until somebody plays (${f.paths.join()}, entered at ${entered})`, f.paths.join() === "two");
+    tp.tap(16.2); for (let t = 16.3; t <= 21; t += 0.1) at(Math.round(t * 10) / 10);
+    is(`a sound in :two, four seconds of quiet: :three (${f.paths.join()})`, f.paths.join() === "three");
+    is(`the instructions say what to play (${J(f.shows())})`, f.shows().all === "only what is left: almost nothing, then nothing");
   }
   notes.push(`forms: ${FORMS.join(", ")}`);
   return { results, notes };
