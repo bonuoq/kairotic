@@ -127,6 +127,9 @@ export async function run() {
   const pedal = ds.fn({}, { key: CK, type: "authentic", bass: ["re", "do", "do"], chords: [["vii"], ["IV"], ["I"]], ante: { chord: "vii" } });
   is("V – IV – V costs the dominant going to the subdominant; vii6 – IV6/4 – I over the tonic's held bass does not, and the rule is optional",
      vIV && vIV.cost === 2 && !pedal && ds.optional === true);
+  is("approach-pair counts the bass's two notes before the last together, under the soprano's three, and is optional",
+     C.soft_rules(tables).find((r) => r.id === "cadence/approach-pair").optional === true &&
+     Object.keys(tables["approach-pair"]).some((r) => r.startsWith("major|authentic|mi,re,do")));
   // an optional rule: off until the style names it in :on, and then in place of the rule it replaces
   const opt = { id: "x/new", kind: "soft", optional: true, replaces: "x/old", fn: () => ({ cost: 5, why: "new" }) };
   const old = { id: "x/old", kind: "soft", fn: () => ({ cost: 1, why: "old" }) };
