@@ -12,6 +12,8 @@ import * as C from "../kairotic/cadences.mjs";
 import * as core from "../kairotic/core.mjs";
 import * as T from "../kairotic/tonal.mjs";
 
+const catalogue = new Map(JSON.parse(readFileSync(new URL("../data/catalogue.json", import.meta.url))).entries.map((e) => [e.id, e]));
+
 /** Bach's reading of each phrase of a chorale: the candidates that sound his notes and pass the hard rules, in the key
  *  the corpus reads at the phrase's end (phrases.json's keys, read from all four voices of the whole phrase: three bass
  *  notes alone often fit more than one key). Where none of them is in that key, all of them. */
@@ -21,18 +23,22 @@ export function readings(ch, style = { weights: {}, off: [] }) {
   return ch.phrases.map((p, i) => {
     const ctx = { given: problem.given, place: p, index: i, chosen: [] };
     const all = C.candidates(home, p.soprano).filter((c) => C.matches_QMARK_(c, p.satb) && !core.judge(C.hard_rules, style, ctx, c).refused);
+    // one reading, the catalogue's (engine/reading.cljc: Bach's cadence read from his four voices), where a candidate
+    // says it exactly: its key, its bass, its figures and the V's figure; else the candidates in the corpus's key, shared
+    const e = catalogue.get(p.id);
+    const one = e && all.filter((c) => c.key.name === e.key && c.bass.join() === e.bass.join() && c.figure === e.figure &&
+      C.figured_bass(c).join() === e.figured.join());
+    if (one && one.length) return [one[0]];
     const end = T.read_key(p.keys[p.keys.length - 1]).name;
     const his = all.filter((c) => c.key.name === end);
     return his.length ? his : all;
   });
 }
 
-const catalogue = new Map(JSON.parse(readFileSync(new URL("../data/catalogue.json", import.meta.url))).entries.map((e) => [e.id, e]));
-
 const main = import.meta.url === `file://${process.argv[1]}`;
 if (main) {
   const tables = {};
-  let phrases = 0, read = 0;
+  let phrases = 0, read = 0, single = 0;
   const cal = chorales().filter((c) => !heldOut(c.chorale));
   for (const ch of cal) {
     const problem = C.problem(ch.key, ch.phrases, {});
@@ -41,7 +47,7 @@ if (main) {
       phrases++;
       const mine = R[i];
       if (!mine.length) return;
-      read++;
+      read++; if (mine.length === 1) single++;
       const prevs = i > 0 && R[i - 1].length ? R[i - 1] : [null];
       for (const c of mine) for (const prev of prevs) {
         const ctx = { given: problem.given, place: p, index: i, chosen: prev ? [prev] : [] };
@@ -77,5 +83,5 @@ if (main) {
 (def tables
   ${edn(tables, "   ")})
 `);
-  console.log(`${read} of ${phrases} calibration phrases read; ${Object.keys(tables).length} tables, ${Object.values(tables).reduce((s, t) => s + Object.keys(t).length, 0)} rows`);
+  console.log(`${single} read as the catalogue reads them; ${read} of ${phrases} calibration phrases read; ${Object.keys(tables).length} tables, ${Object.values(tables).reduce((s, t) => s + Object.keys(t).length, 0)} rows`);
 }
