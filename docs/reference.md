@@ -2314,7 +2314,7 @@ See also: `pbind`, `player`, `script`
 
 `pbind [seed] [repeat] [loop]`
 
-A pattern as data: an EDN map whose values are sequences (vectors, the shorter ones starting again until the longest ends), constants and generators (#pat/choose [0.25 0.5], #pat/white [0 7], #pat/shuffle, #pat/walk, #pat/series, #pat/hold [4 [:c :g]] one value per 4 beats, #pat/chord [0 4 7]) and rhythms (#pat/euclid [3 8], #pat/pulses [1 0 0 1 0 0 1 0], #pat/necklace "x..x..x.", #pat/chance [5 16]: in :dur the lengths between onsets, the other keys going on note by note; in another key, :pulse by custom, the pulses one by one, :pulse 0 a silence). It sends its pattern whenever it changes, for a player: the seed (pbind 7) makes its randomness the same for everyone, each key with its own. pbind 7 4 repeats it four times, pbind 7 loop for ever. A map on its inlet replaces it, [:set :dur [1 0.5]] one key, [:unset :amp] removes one. :tree is a musical tree whose notes are the events (:midinote :sustain :dur :voice :amp, notes that start together at :dur 0), every other key going on over them note by note ({:tree … :dur #pat/euclid [3 8]} its pitches on a tresillo; {:tree {:of … :voices [0]}} some of its voices); a tree on its inlet (a tree box, cac partimento, comes) becomes its :tree.
+A pattern as data: an EDN map whose values are sequences (vectors, each going round on its own, so different lengths shift against each other), constants and generators (#pat/choose [0.25 0.5], #pat/white [0 7], #pat/shuffle, #pat/walk, #pat/series, #pat/hold [4 [:c :g]] one value per 4 beats, #pat/chord [0 4 7]) and rhythms (#pat/euclid [3 8], #pat/pulses [1 0 0 1 0 0 1 0], #pat/necklace "x..x..x.", #pat/chance [5 16]: in :dur the lengths between onsets, the other keys going on note by note; in another key, :pulse by custom, the pulses one by one, :pulse 0 a silence). It sends its pattern whenever it changes, for a player: the seed (pbind 7) makes its randomness the same for everyone, each key with its own. pbind 7 4 repeats it four times, pbind 7 loop for ever. A map on its inlet replaces it, [:set :dur [1 0.5]] one key, [:unset :amp] removes one. :tree is a musical tree whose notes are the events (:midinote :sustain :dur :voice :amp, notes that start together at :dur 0), every other key going on over them note by note ({:tree … :dur #pat/euclid [3 8]} its pitches on a tresillo; {:tree {:of … :voices [0]}} some of its voices); a tree on its inlet (a tree box, cac partimento, comes) becomes its :tree.
 
 **Inlets** 
 
@@ -2326,7 +2326,7 @@ A pattern as data: an EDN map whose values are sequences (vectors, the shorter o
 
 **Messages and gestures**
 
-- `{:degree [0 2 4] :dur 0.5}`: a key with a vector is a sequence; the shorter ones start again until the longest ends
+- `{:degree [0 2 4] :dur 0.5}`: a key with a vector is a sequence, going round on its own: with loop, five degrees over three durations meet again after fifteen notes
 - `#pat/choose [0.25 0.5] · #pat/white [0 7] · #pat/walk [0 2 -7 7]`: endless random values (the same for everyone: the seed)
 - `#pat/shuffle [0 2 4] · #pat/series [0 2 8]`: every pass in a new order · an arithmetic series
 - `#pat/hold [4 [:c :g :d]]`: one value every 4 beats (following time, not events)
