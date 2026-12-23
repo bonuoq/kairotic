@@ -294,7 +294,7 @@
    {:inlets ["one inlet per output channel: those written after it (1 2 by default)"]
     :example (lines "(box :b1 \"osc~ 330\" 40 30)" "(box :b2 \"gain~ 0.2\" 40 80)" "(box :b3 \"dac~ 1 2\" 40 130)"
                     "(connect :b1 0 :b2 0)" "(connect :b2 0 :b3 0)")
-    :try "Only the left channel sounds: connect the gain~ to the right inlet too."
+    :try "Only the left channel sounds: connect the gain~ to the right inlet too. Then point at a wire into the dac~ and click its M, by the inlet: that wire is muted, or (mute [:b2 0 :b3 0])."
     :see ["gain~" "pan~" "space~" "adc~"]}
 
    "adc~"

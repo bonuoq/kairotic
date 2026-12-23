@@ -33,6 +33,9 @@ luz, un ⚠, una letra en un botón, el texto de una insignia.
 - **Con ⌥ pulsada**: los números de las cajas, del código Live, de `{ }` y del inspector llevan un tinte violeta detrás.
 - **S y M en un `lab~ @`**: M se rellena en tinta y deja el contenido de la caja a media luz (se guarda con la obra);
   S se rellena en azul, tu foco de escucha (no se guarda), y deja a media luz los demás `lab~ @`.
+- **M en un cable que llega a un `dac~`**: la misma M, junto a la entrada del `dac~` cuando el puntero pasa sobre un
+  cable de señal que llega a él; puesta, se rellena en tinta y el cable se dibuja a media luz (se guarda con la obra).
+  Una sola regla para los dos: **M calla lo que llega al `dac~`, sea un canal o un cable.**
 - **Una nota seleccionada en un roll**: azul, como en el patch. La misma nota marcada en una partitura o en el código:
   amarillo.
 - **Las anotaciones**: un lápiz gris (`--ink-soft`) salvo que una marca elija su color.

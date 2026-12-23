@@ -145,6 +145,32 @@
 
 (defn drop-empty [p k] (if (empty? (get p k)) (dissoc p k) p))
 
+;; A wire into a dac~ can be muted (#545): M on the wire, as a lab~ @ has M for its channel. It is kept on the dac~,
+;; as {:mute #{[:b2 0 1]}}: the box and outlet it comes from and the inlet it goes to.
+
+(defn wire-mutes
+  "The muted wires of a dac~'s :mute, as a set of [from outlet inlet] (nothing else counts)."
+  [x]
+  (if (coll? x)
+    (into (sorted-set) (filter (fn [k] (and (vector? k) (= 3 (count k)) (keyword? (first k)) (int? (second k)) (int? (nth k 2))))) x)
+    (sorted-set)))
+
+(defn wire-muted?
+  "Is the wire [a o b i] of patch p muted at its dac~?"
+  [p [a o b i]]
+  (contains? (wire-mutes (get-in p [:boxes b :mute])) [a o i]))
+
+(defn unmute-wires
+  "Patch p without the mutes of the wires [a o b i] that gone? names (a wire taken away, or a box)."
+  [p gone?]
+  (reduce (fn [p [id b]]
+            (let [ks (wire-mutes (:mute b))
+                  left (into (sorted-set) (remove (fn [[a o i]] (gone? [a o id i])) ks))]
+              (cond (= left ks) p
+                    (seq left) (assoc-in p [:boxes id :mute] left)
+                    :else (update-in p [:boxes id] dissoc :mute))))
+          p (filter (fn [[_ b]] (coll? (:mute b))) (:boxes p))))
+
 (defn shift-mark
   "Mark m moved by dx dy: each point keeps its anchor (a box or the paper) and moves from it."
   [m dx dy]
@@ -187,6 +213,8 @@
                          (sane-lens (:lens b)) (assoc :lens (sane-lens (:lens b)))
                          ;; a lab~ @name muted, as a channel of a mixer (#650)
                          (true? (:mute b)) (assoc :mute true)
+                         ;; the wires into a dac~ that are muted, each [from outlet inlet] (#545)
+                         (and (coll? (:mute b)) (seq (wire-mutes (:mute b)))) (assoc :mute (wire-mutes (:mute b)))
                          ;; a `patch @name` pinned to a point of its line (#117)
                          (and (vector? (:pin b)) (= 2 (count (:pin b))) (string? (first (:pin b))) (number? (second (:pin b))))
                          (assoc :pin (:pin b))
@@ -243,10 +271,19 @@
                   (cond (not (get-in p [:boxes id])) p
                         x (assoc-in p [:boxes id :lens] x)
                         :else (update-in p [:boxes id] dissoc :lens)))
-    ;; [:mute :b3 true]: a lab~ @name muted, as a channel of a mixer (#650); false or nil sounds again
+    ;; [:mute :b3 true]: a lab~ @name muted, as a channel of a mixer (#650); false or nil sounds again.
+    ;; [:mute [:b2 0 :b3 1] true]: a wire into a dac~ muted (#545), kept on the dac~ as #{[:b2 0 1]}
     :mute       (let [[id on] args]
-                  (cond (not (get-in p [:boxes id])) p
+                  (cond (vector? id)
+                        (let [[a o b i] id k [a o i] was (wire-mutes (get-in p [:boxes b :mute]))]
+                          (cond (not (get-in p [:boxes b])) p
+                                (true? on) (assoc-in p [:boxes b :mute] (conj was k))
+                                (seq (disj was k)) (assoc-in p [:boxes b :mute] (disj was k))
+                                :else (update-in p [:boxes b] dissoc :mute)))
+                        (not (get-in p [:boxes id])) p
                         (true? on) (assoc-in p [:boxes id :mute] true)
+                        ;; the muted wires of a dac~ at once, as a Release writes them: [:mute :b3 #{[:b2 0 1]}]
+                        (seq (wire-mutes on)) (assoc-in p [:boxes id :mute] (wire-mutes on))
                         :else (update-in p [:boxes id] dissoc :mute)))
     ;; [:pin :b3 [node n]]: a `patch @name` reads its line at that point (#117); nil follows its front again
     :pin        (let [[id pos] args]
@@ -260,10 +297,11 @@
                         (and (number? w) (number? h)) (assoc-in p [:boxes id :size] [w h])
                         :else (update-in p [:boxes id] dissoc :size)))
     :connect    (let [l (vec args)] (if (some #{l} (:lines p)) p (update p :lines conj l)))
-    :disconnect (let [l (vec args)] (update p :lines (fn [ls] (vec (remove #{l} ls)))))
+    :disconnect (let [l (vec args)] (-> p (update :lines (fn [ls] (vec (remove #{l} ls)))) (unmute-wires #(= % l))))
     :delete     (let [[id] args]
                   (-> p (unanchor id)
                       (update :boxes dissoc id)
+                      (unmute-wires (fn [[a _ _ _]] (= a id)))
                       (update :lines (fn [ls] (vec (remove (fn [[a _ b _]] (or (= a id) (= b id))) ls))))
                       (update :projections dissoc id) (drop-empty :projections)))
     ;; [:layer :notes {:z :under :show #{:present}}] · [:layer :notes nil] removes it with its marks and projections
@@ -339,7 +377,7 @@
    :shows      {:kind :layout :doc "the layers a tree box turns from their default: [:shows id [:analysis]] shows the analysis, [:lyrics] hides the lyrics"}
    :lens       {:kind :layout :doc "the lens a tree box shows its tree through: [:lens id :closed], [:lens id [:closed {:upper 1}]]"}
    :pin        {:kind :work   :doc "a `patch @name` pinned to a point of its line: [:pin id [node n]]"}
-   :mute       {:kind :work   :doc "a lab~ @name muted, as a channel of a mixer: [:mute id true], [:mute id nil] sounds again"}
+   :mute       {:kind :work   :doc "muted, as a channel of a mixer: a lab~ @name, [:mute id true], [:mute id nil] sounds again; a wire into a dac~, [:mute [a o b i] true] (#545)"}
    :name       {:kind :work   :doc "the name live code calls a box by: [:name id :osc]"}
    :connect    {:kind :work   :doc "a line between two ports: [:connect a o b i]"}
    :disconnect {:kind :work   :doc "a line taken away: [:disconnect a o b i]"}
@@ -1120,7 +1158,8 @@
               :kept (-> acc (update :mod conj (first args)) (update :ref conj (first args)) (update :whole conj (first args)))
               :recipe (-> acc (update :mod conj [(first args) :recipe]) (update :ref conj (first args)))
               :pin (-> acc (update :mod conj [(first args) :pin]) (update :ref conj (first args)))
-              :mute (-> acc (update :mod conj [(first args) :mute]) (update :ref conj (first args)))
+              :mute (let [id (first args) b (if (vector? id) (nth id 2) id)]
+                      (-> acc (update :mod conj [b :mute]) (update :ref into (if (vector? id) [(first id) b] [b]))))
               ;; in a canvas, each stroke is its own unit of change, and so is each grid;
               ;; clear or load affects the whole canvas
               :in (let [[id [iop eid]] args]

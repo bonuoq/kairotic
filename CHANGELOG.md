@@ -2,14 +2,18 @@
 
 ## Unreleased
 
-- **A `player` goes on playing when its bpm changes** (fix, #84). Another bpm in its text (typed, dragged with ⌥, undone)
-  stopped it: it forgot its pattern and its clock. It keeps the beat it is on and goes on at the new tempo, as with
-  `[:bpm 90]`; on a transport's clock the tempo stays the transport's. A component's `:retext` may answer with
-  `:later`.
+- **A wire into a `dac~` can be muted** (#545, #650). Its M shows by the `dac~`'s inlet when the pointer is over a
+  signal wire into it; a click mutes it, at half light, kept in the work; `(mute [:b2 0 :b3 0])` and `(unmute …)`.
+  One rule for channels and wires: M silences what reaches the `dac~`. A lesson's step can quiet the sound of the
+  one before without deleting it.
 - **Study 84 reads `(encapsulate …)`** (#172). A lesson step that puts boxes in a line of their own (#802) was an
   unread gesture, and the kernel test said so; the reader now makes it one event, the boxes replaced by the line's
   box with the crossing wires at it. The futuribles table does not change. A new `corpus` workflow runs these
   tests whenever the lessons or the core help change, which the studies workflow did not see.
+- **A `player` goes on playing when its bpm changes** (fix, #84). Another bpm in its text (typed, dragged with ⌥, undone)
+  stopped it: it forgot its pattern and its clock. It keeps the beat it is on and goes on at the new tempo, as with
+  `[:bpm 90]`; on a transport's clock the tempo stays the transport's. A component's `:retext` may answer with
+  `:later`.
 - **The guide names the topics and the grove** (#545). Its Help tab says what a topic is (an example that sounds,
   numbers to drag in the text, `(topic "canon")`), that a lesson's step can start clean, and where the looks of the
   interface are explained; *Music as data* says that one transformation is one `mt` box and that what is composed
@@ -33,6 +37,19 @@
   of `cac`, `comes`, `euclid`, `necklace` and `quantize` resized `tree` boxes, which have no size of their own since
   they show only their continuum (*work-tree* gets a `score` camera instead). An open form (`[:open … [:frag …]]`,
   read by `paths`) is no longer reported as unknown tags.
+- **Study 89: the tables no longer count a cadence in a key it is not in.** Where no candidate said the catalogue's
+  reading exactly, `tools/count.mjs` shared a phrase among the candidates in the corpus's last key, or in any key: a
+  half cadence in d minor (III4/2 – V/V – V, ending on A major) was counted as a 6/4 to an a minor i. It now takes the
+  catalogue's key, bass and V's figure, then its key, and leaves out a phrase none fits (1485 of 1832 calibration
+  phrases read, 1681 before). The engine's minor 6/4s fall to where the catalogue has them: in calibration 139 → 55 of
+  645 (Bach 25 of 762), held out 23 → 9 (Bach 2); its cadence habitual held out 58.3 % → 61.3 %, Bach's own in the
+  top 3 37.1 % → 36.4 %. A joint count of the approach and the V's figure was tried and dropped: it made more 6/4s, not
+  fewer (habitual 54.0 %).
+- **Study 89: fewer foreign notes in the soprano.** `cadence/soprano-antepenult` weighs 1.5 by default, as the
+  musician chose (a rule may now carry its own `:weight`; the page shows it and it can still be dragged). At 1 the
+  engine put a passing note or a suspension on the soprano's note before the cadence in 5.7 % of calibration phrases
+  (Bach 2.6 %), mostly over ii6/5 – V – I; at 1.5, in 2.4 %. Held out, 6.4 % → 4.3 % (Bach 2.7 %); the engine's
+  cadence habitual 59.2 % → 58.3 %, Bach's own in the top 3 36.9 % → 37.1 %.
 - **Tests: room for slow pages.** `tests/studies.mjs` waits up to 300 s for a page's results (it was 120 s, and Study
   76's kernel tests take about 117 s on a fast machine), the studies' CI job may run 20 minutes, and Study 74's page
   waits up to 90 s for the Odyssey with an aulos in heterophony. No test was changed: they failed only on time.

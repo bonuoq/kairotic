@@ -673,7 +673,13 @@ sus patches incrustados (`(name-embedded!)` lo hace con la obra abierta).
 - Una caja `lab~ @nombre` es un **canal** de sonido: su **M** silencia lo que sale de ella (un clic, o `(mute :b3)` y
   `(unmute :b3)`; `(mute "@synth")` para todas las cajas que usan esa línea, que se nombra con una cadena, como las
   pistas de una timeline, porque una keyword nombra una caja). Por dentro sigue sonando, a tiempo, y no se compila nada
-  de nuevo; el silencio se guarda con la obra. Solo lo tienen las cajas `lab~ @`.
+  de nuevo; el silencio se guarda con la obra. Solo lo tienen las cajas `lab~ @` y los cables que llegan a un `dac~`.
+- Un **cable de señal que llega a un `dac~`** también tiene M, junto a la entrada del `dac~` cuando el puntero pasa
+  sobre el cable: un clic calla ese cable (se dibuja a media luz), otro lo deja sonar; `(mute [:b2 0 :b3 0])` y
+  `(unmute [:b2 0 :b3 0])` lo nombran por su línea. El clic en el cable sigue seleccionándolo, y ⌘+clic sigue
+  poniéndole una sonda. Se guarda con la obra y en su historia, y al quitar el cable se olvida. Una sola regla: **M
+  calla lo que llega al `dac~`, sea un canal o un cable**; un cable suena solo si no está puesta ni su M ni la del
+  `lab~` del que sale, y S no levanta la M de un cable.
 - Su **S** la pone en **solo**: se oye con lo que la alimenta y lo que hay detrás, y las demás cajas `lab~ @` callan
   (a media luz); las cajas que no están en un `lab~` siguen sonando. Un clic, `(solo :b3)` (varias a la vez, o
   `"@synth"`), `(unsolo :b3)`, `(unsolo)` para todas. El solo es de escucha: no se guarda con la obra, y vale con ▶
