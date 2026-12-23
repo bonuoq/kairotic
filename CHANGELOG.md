@@ -13,6 +13,7 @@
   catalogue's reader took a minor key's 6/4 (do and me over sol) for a 4–3; it reads it now as a 6/4 (97 V's 6/4 in
   the corpus, 69 before), so the list's counts of Bach say so. The bass is written as its key spells it: in d minor, the
   V of the V's 3rd is g#, not ab, in the engine's bass and in Bach's.
+  The voice that sounds the figures plays a minor key's 6/4 with me, not mi (in b minor, d over f#, not d#).
 - **Topics of the help, with values that move the example** (#545, #650). The Help tab lists topics by the branches
   of the map, above the classes. A topic is a lesson with a card (its classes, tutorials and example works) whose
   first step is an example that sounds; `(topic "canon")` opens one. A note of any lesson may hold live values,
