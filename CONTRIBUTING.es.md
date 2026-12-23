@@ -57,6 +57,7 @@ node tests/licences.mjs      # los datos con otra licencia (los corales) fuera d
 node tests/names.mjs         # cada nombre de primer nivel de la página, definido una vez
 node tests/versions.mjs      # cada paquete oficial fijado por la página a la versión de su package.json
 node tests/keywords.mjs      # las órdenes son keywords, nunca strings
+node tests/ui.mjs            # un aspecto, un significado (docs/interface.es.md)
 node tests/counterpoint.mjs && node tests/rules.mjs && node tests/export.mjs
 
 # las pruebas de la app en un Chromium sin pantalla

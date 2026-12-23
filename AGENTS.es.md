@@ -118,6 +118,9 @@ criterios para toda función nueva, no tareas aparte:
   meter datos.
 - **Documentos vivos.** En la ayuda, los tutoriales y los ejercicios, los valores del texto se pueden mover y gobiernan
   el ejemplo.
+- **Un aspecto, un significado.** Un estado visual nuevo sigue [Cómo se ve la interfaz](docs/interface.es.md): el
+  discontinuo es lo aún no escrito, el violeta lo que propone la herramienta o muestra ⌥, y el subrayado solo un enlace.
+  Si no cabe en ninguno, se pregunta.
 
 Al proponer un diseño, di en una línea a qué principio sirve, o por qué no aplica ninguno. Si un principio pide más
 trabajo del que el cambio justifica, anótalo en la pull request o en la discusión y pregunta; no amplíes el cambio por

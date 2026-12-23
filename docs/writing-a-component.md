@@ -74,7 +74,8 @@ the default decides how the words of the box fill each argument:
 
 A component can be drawn in the patch and respond to dragging. The view is **data**: a list of
 shapes in box coordinates, not HTML. The values that change are **holes**, keywords that start with
-`$`, and `:derive` gives their values:
+`$`, and `:derive` gives their values. Its colours and strokes follow [How the interface looks](interface.md):
+use the named colours (`--accent`, `--ghost`, `--kairos`…), and keep a dashed stroke for what is not written yet.
 
 ```clojure
  :size [72 78]

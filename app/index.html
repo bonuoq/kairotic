@@ -33,6 +33,10 @@ if (!/[?&](present|embed)(=|&|$)/.test(location.search)) {
   --kairos: #b4472e;
   --error: #b42318;
   --ok: #2e7d4f;
+  /* what the tool proposes (ghosts, futuribles, what ⌥ shows) and the same thing marked in another view: docs/interface.md */
+  --ghost: #7a52cc;
+  --ghost-soft: rgba(122, 82, 204, 0.14);
+  --sel: #f5b301;
   --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
   --f-head: "IBM Plex Sans Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
   --f-code: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -41,13 +45,13 @@ if (!/[?&](present|embed)(=|&|$)/.test(location.search)) {
   :root:not([data-theme="light"]) {
     --paper: #12161c; --sheet: #171c23; --grid: #232a33; --ink: #e3e8ee; --ink-soft: #95a1b0;
     --rule: #333c48; --box: #1e252e; --accent: #7d9bff; --accent-soft: rgba(125, 155, 255, 0.16);
-    --kairos: #e58a6f; --error: #ff8a80; --ok: #7fd1a0; color-scheme: dark;
+    --kairos: #e58a6f; --error: #ff8a80; --ok: #7fd1a0; --ghost: #b89cff; --ghost-soft: rgba(184, 156, 255, 0.18); --sel: #ffd34d; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --paper: #12161c; --sheet: #171c23; --grid: #232a33; --ink: #e3e8ee; --ink-soft: #95a1b0;
   --rule: #333c48; --box: #1e252e; --accent: #7d9bff; --accent-soft: rgba(125, 155, 255, 0.16);
-  --kairos: #e58a6f; --error: #ff8a80; --ok: #7fd1a0; color-scheme: dark;
+  --kairos: #e58a6f; --error: #ff8a80; --ok: #7fd1a0; --ghost: #b89cff; --ghost-soft: rgba(184, 156, 255, 0.18); --sel: #ffd34d; color-scheme: dark;
 }
 html, body { height: 100%; }
 body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--f-ui); font-size: 14px; }
@@ -110,17 +114,19 @@ header .status b.off { color: var(--kairos); }
 #canvas { display: block; width: 900px; height: 680px; max-width: none; touch-action: none; user-select: none; -webkit-user-select: none; }
 #canvas .bg { fill: url(#grid); }
 #canvas .box rect.body { fill: var(--box); stroke: var(--ink); stroke-width: 1; }
-#canvas .box.sub rect.body { stroke: var(--accent); stroke-width: 2; }
+#canvas .box.sub rect.body { stroke-width: 2; }   /* it has an inside: a heavier outline, not a colour (blue is your focus) */
 /* patch @name: a line used as a sub-patch (#117) — following it, pinned, or with something wrong */
-#canvas .box.ref rect.body { stroke-dasharray: 6 3; }
-#canvas .box.ref.pinned rect.body { stroke: var(--kairos); }
+/* the look of things follows one rule (docs/interface.md): a dashed outline is something not written yet, and nothing else */
 #canvas .box.ref.warn rect.body { stroke: var(--error); }
 #canvas .box.warns rect.body { stroke: var(--error); }
 #canvas .box text tspan.ref { fill: var(--accent); text-decoration: underline; }   /* @name: a link into its line */
 #canvas .box .ref-badge { fill: var(--accent); font-family: var(--f-code); font-size: 11px; }
 #canvas .box .ref-sep { stroke: var(--rule); stroke-width: 1; }
-#canvas .box.ref.pinned .ref-badge { fill: var(--kairos); }
+#canvas .box .ref-badge-bg { fill: none; }
+#canvas .box.ref.pinned .ref-badge-bg { fill: var(--kairos); }
+#canvas .box.ref.pinned .ref-badge { fill: var(--box); }
 #canvas .box.ref.warn .ref-badge { fill: var(--error); }
+#canvas .box .pres-mark { fill: var(--ink-soft); pointer-events: none; }
 #canvas .box .ref-mute { cursor: pointer; }   /* S and M: a button, filled when on (docs: the visual norm, #650) */
 #canvas .box .ref-mute rect { fill: var(--sheet); stroke: var(--rule); }
 #canvas .box .ref-mute text { fill: var(--ink); font-family: var(--f-code); font-size: 11px; }
@@ -134,7 +140,6 @@ header .status b.off { color: var(--kairos); }
 #line-tabs .ref-solo { display: inline-block; min-width: 15px; margin-left: 6px; padding: 0 3px; border: 1px solid var(--rule); border-radius: 4px; background: var(--sheet); font-family: var(--f-code); font-size: 11px; line-height: 15px; text-align: center; cursor: pointer; }
 #line-tabs .ref-solo.on { background: var(--accent); border-color: var(--accent); color: var(--box); }
 #canvas .box text.muted { opacity: .45; }   /* muted: its content at half light, its border whole */
-#canvas .box.presented rect.body { stroke-dasharray: 5 3; }
 #canvas .box.panel rect.head { fill: var(--accent-soft); stroke: none; }
 #canvas .pres-area { fill: transparent; cursor: pointer; }
 #canvas .resize-corner { fill: var(--rule); cursor: nwse-resize; opacity: 0.6; }
@@ -213,7 +218,7 @@ body.embed .line-tabs, body.present .line-tabs { display: none !important; }
 #canvas .box.sel rect.body { stroke: var(--accent); stroke-width: 2; fill: color-mix(in srgb, var(--accent) 12%, var(--box)); }
 #canvas .box.hit rect.body { stroke: var(--accent); stroke-width: 1.5; }
 #canvas .marquee { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1; stroke-dasharray: 4 3; pointer-events: none; }
-#canvas .box.drop rect.body { stroke: var(--accent); stroke-dasharray: 3 3; }
+#canvas .box.drop rect.body { stroke: var(--accent); stroke-width: 2; fill: color-mix(in srgb, var(--accent) 12%, var(--box)); }
 #canvas .box > text, #canvas .box text.lbl { font-family: var(--f-code); font-size: 12.5px; fill: var(--ink); pointer-events: none; }
 #canvas .box text.lbl.info { font-size: 11px; fill: var(--ink-soft); }
 #canvas .box .hchip { cursor: pointer; }
@@ -221,11 +226,12 @@ body.embed .line-tabs, body.present .line-tabs { display: none !important; }
 #canvas .box .hchip text { font-family: var(--f-code); font-size: 10.5px; fill: var(--accent); pointer-events: none; }
 #canvas .box .hchip:hover rect { fill: var(--accent-soft); stroke: var(--accent); }
 #canvas .box .hchip.on rect { fill: var(--accent-soft); stroke: var(--accent); }
-#canvas .box.ghost rect.body { stroke: var(--accent); stroke-dasharray: 5 3; }
+#canvas .box.ghost rect.body { stroke: var(--ghost); stroke-dasharray: 5 3; }
+#canvas .box.ghost > text { fill: var(--ghost); }
 #canvas .box.ghost.faint { opacity: 0.45; }
 #canvas .box.ghost.focus rect.body { stroke-width: 2.5; stroke-dasharray: none; }
 #canvas .box.ghost.focus.faint { opacity: 0.8; }
-#canvas .wire.ghost { stroke-dasharray: 5 4; stroke: var(--accent); }
+#canvas .wire.ghost { stroke-dasharray: 5 4; stroke: var(--ghost); }
 #canvas .wire.ghost.faint { opacity: 0.45; }
 #canvas .box .ghost-why { font-size: 10px; fill: var(--ink-soft); pointer-events: auto; }
 #canvas .mus rect.head { fill: var(--accent-soft); stroke: none; }
@@ -236,7 +242,7 @@ body.embed .line-tabs, body.present .line-tabs { display: none !important; }
 #canvas .rbar { stroke: var(--rule); stroke-width: 1.25; }
 #canvas .box text.rlabel { font-family: var(--f-code); font-size: 9px; fill: var(--ink-soft); pointer-events: none; }
 #canvas .rnota { fill: var(--accent); fill-opacity: 0.85; stroke: var(--accent); stroke-width: 1; cursor: grab; }
-#canvas .rnota.sel { fill: var(--kairos); stroke: var(--ink); stroke-width: 1.25; }
+#canvas .rnota.sel { fill: var(--accent); stroke: var(--ink); stroke-width: 1.25; }
 #canvas .paper { fill: #fbfaf6; stroke: var(--rule); }
 /* a tree as a continuum (discussion #217): strokes, heads, staff and semitone grid, each as present as its resolution */
 #canvas .ct-staff, #canvas .ct-ledger { stroke: #1b2430; stroke-width: 1; }
@@ -317,10 +323,10 @@ body.embed .line-tabs, body.present .line-tabs { display: none !important; }
 #canvas .shapes, #canvas .shapes * { pointer-events: none; }
 /* layers (Study 26): marks and projections, over or under the boxes; they do not take the pointer */
 #layers-under, #layers-over, #layers-under *, #layers-over * { pointer-events: none; }
-#canvas .amark { fill: none; stroke: var(--kairos); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-#canvas .amark.new { stroke: var(--accent); stroke-dasharray: 4 3; }
-#canvas .ahead { fill: var(--kairos); stroke: none; }
-#canvas .atext { fill: var(--kairos); font: italic 15px var(--f-ui); }
+#canvas .amark { fill: none; stroke: var(--ink-soft); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#canvas .amark.new { stroke: var(--ink-soft); stroke-dasharray: 4 3; }
+#canvas .ahead { fill: var(--ink-soft); stroke: none; }
+#canvas .atext { fill: var(--ink-soft); font: italic 15px var(--f-ui); }
 #canvas .proj { opacity: 0.9; }
 .annot-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 10px; border-bottom: 1px solid var(--rule); background: var(--box); font-size: 12px; }
 .annot-bar .spacer { flex: 1; }
@@ -348,7 +354,11 @@ body.annotating.annot-move #canvas { cursor: move; }
 #canvas .box .lbang:hover { fill: var(--accent-soft); stroke: var(--accent); }
 #canvas .flash { fill: var(--kairos); fill-opacity: 0.35; pointer-events: none; }
 #canvas text.value { font-family: var(--f-code); font-size: 12.5px; fill: var(--ink); pointer-events: none; }
-#canvas .wire.buffer { stroke-dasharray: 6 3; stroke: var(--kairos); }
+/* music travelling (a tree read as a buffer): a double line, the sign of the trees' domain */
+#canvas .wire.buffer { stroke-width: 4.5; }
+#canvas .wire.buffer-in { fill: none; stroke: var(--sheet); stroke-width: 1.6; pointer-events: none; }
+/* audio signal: a thick wire */
+#canvas .wire.sig { stroke-width: 3; }
 #canvas .code-area { fill: var(--sheet); }
 /* the comment a code box's code starts with: what it says it does (#650); its code opens with { } */
 #canvas .code-area.note { fill: none; }
@@ -417,8 +427,9 @@ body.annotating.annot-move #canvas { cursor: move; }
 .help-view .back { font-size: 12px; }
 .help-view input.help-find { width: 100%; box-sizing: border-box; font: 12px var(--f-code); padding: 4px 8px; border: 1px solid var(--rule); border-radius: 4px; background: var(--box); color: var(--ink); }
 /* lesson bar (Study 18): the note of the step you are at */
-#canvas .wire.edits { stroke-dasharray: 5 4; }
-#canvas .score-slot .tsel, #canvas .score-slot .tsel * { fill: var(--accent) !important; stroke: var(--accent); }
+#canvas .wire.edits { stroke: var(--ghost); stroke-dasharray: 5 4; }
+/* what is selected elsewhere, marked in this view (linked views): yellow */
+#canvas .score-slot .tsel, #canvas .score-slot .tsel * { fill: var(--sel) !important; stroke: var(--ink); }
 #canvas .score-slot .tlink, #canvas .score-slot .tlink * { fill: var(--accent) !important; stroke: var(--accent); opacity: .55; }
 .lesson { border-bottom: 1px solid var(--rule); background: var(--accent-soft); padding: 6px 12px 8px; font-size: 13px; line-height: 1.5;
           display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; max-height: 45%; }
@@ -497,7 +508,7 @@ body.annotating.annot-move #canvas { cursor: move; }
 #canvas.near-out, #canvas.near-out *, #canvas.wiring, #canvas.wiring * { cursor: crosshair !important; }
 #canvas .wire { fill: none; stroke: var(--ink); stroke-width: 1.5; }
 #canvas .wire.sel { stroke: var(--accent); stroke-width: 2.5; }
-#canvas .wire.probed { stroke: var(--accent); stroke-dasharray: 2 3; stroke-width: 2; }
+#canvas .wire.probed { stroke: var(--accent); stroke-width: 3.5; }
 #canvas .probe rect { fill: var(--sheet); stroke: var(--accent); stroke-width: 1; }
 #canvas .probe text { font: 11px var(--f-code); fill: var(--ink); }
 #canvas .probe.hot rect { fill: var(--accent); }
@@ -540,10 +551,11 @@ body.annotating.annot-move #canvas { cursor: move; }
 /* ⌥ held: what can be dragged is marked (#650) */
 .cm-tooltip.cm-tooltip-hover:has(.cm-doc-tip) { border: 1px solid var(--line, #ccc); }
 .cm-doc-tip { white-space: pre-wrap; max-width: 46ch; max-height: 18em; overflow: auto; padding: 6px 8px; font: 12px/1.4 var(--mono, monospace); }
-body.alt-held .cm-num { text-decoration: underline dashed; background: color-mix(in srgb, var(--accent) 14%, transparent); cursor: ew-resize; }
-body.alt-held #scene .box text tspan.num { fill: var(--accent); text-decoration: underline dashed; cursor: ew-resize; }
+/* ⌥ held: what can be dragged gets a tint behind it, never an underline (an underline is a link) */
+body.alt-held .cm-num { background: var(--ghost-soft); color: var(--ghost); border-radius: 3px; cursor: ew-resize; }
+body.alt-held #scene .box text tspan.num { fill: var(--ghost); stroke: color-mix(in srgb, var(--ghost) 20%, var(--box)); stroke-width: 12px; stroke-linejoin: round; stroke-linecap: round; paint-order: stroke; cursor: ew-resize; }
 body.alt-held #scene .box rect.body { cursor: default; }
-body.alt-held #inspector .insp-drag, body.alt-held #inspector .insp-num input { background: color-mix(in srgb, var(--accent) 14%, transparent); cursor: ew-resize; }
+body.alt-held #inspector .insp-drag, body.alt-held #inspector .insp-num input { background: var(--ghost-soft); cursor: ew-resize; }
 #inspector .insp-text { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; }
 .ask { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; overflow: auto; flex: 1; }
 .ask-note { margin: 0; font-size: 12px; color: var(--ink-soft); line-height: 1.45; }
