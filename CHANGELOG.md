@@ -46,9 +46,10 @@
   (`:made-via`). `(history-of :b3)` and `(datoms)` now tell a box's name, mute, lens and layers. **Changed:** a tree's
   lens and the layers it shows count as `:layout`, as its view did, in `:kind` and in the summary of a take. How the
   history is drawn does not change; its tooltips tell who proposed a change.
-- **Example works made by using the app** (#382): `examples/works/` holds a work as its steps, each with its why in
-  English and Spanish, and `make.mjs` makes it with the pointer and the keyboard and saves it as a `.kairotic` with its
-  whole history. The first one is a canon.
+- **Example works made by using the app** (#382): `examples/works/` holds eight small works — a canon, a phrase and its
+  answer, a melody from played to written, five over eight, two tones that beat, a wandering voice, a second voice from
+  the microphone, a keyboard and MIDI — as their steps, each with its why in English and Spanish. `make.mjs` makes them
+  with the pointer and the keyboard, corrections and all, and saves each as a `.kairotic` with its whole history.
 - **Study 90: form — states, windows, instructions** (#284, #650). The boxes Study 1 named and never ran (state,
   instruction, transition 30..60s) run as a form over the lines of a work: a window of flexible time on a transition
   (an event before its min does not count, between min and max it does, at its max the form moves on), actions on

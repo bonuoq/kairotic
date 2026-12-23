@@ -43,6 +43,7 @@ jobs:
       - run: node tests/names.mjs
       # Every official package pinned by the page to the version in its package.json
       - run: node tests/versions.mjs
+      - run: node tests/works.mjs
       # Orders are keywords: no box takes a string as an order (#197)
       - run: node tests/keywords.mjs
       - run: node tests/ui.mjs

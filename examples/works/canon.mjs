@@ -14,7 +14,7 @@ process = _ <: _, (ef.echo(1, 0.3, 0.4) * 0.5) :> _;`;
 export default {
   id: "canon",
   title: { en: "A canon, by ear", es: "Un canon, de oído" },
-  branch: { en: "Notation and theory", es: "Notación y teoría" },
+  branch: { en: "Assisted composition", es: "Composición asistida" },
   steps: [
     { do: async (h, w) => { w.tree = await h.box("tree", 60, 50); },
       en: "A tree to write the melody in.", es: "Un tree donde escribir la melodía." },
