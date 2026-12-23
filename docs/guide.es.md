@@ -93,7 +93,7 @@ los enlaces que compartes lo llevan. Ver [Kairotic Pages](pages.es.md).
   valor como estaba. Lo que no es un número se rechaza y el campo sigue abierto.
 - **Editar el texto** de una caja: doble clic. Cajas de código (`faust~`, `script`, `component`, `tree`):
   en el patch solo muestran el comentario con que empieza su código (`;; …`, `// …`; fn muestra su
-  expresión), y un doble clic cambia su clase como en toda caja. **{ }** en la cabecera, o ⌘/Ctrl+↓ con la
+  expresión; un `tree` muestra su continuum), y un doble clic cambia su clase como en toda caja. **{ }** en la cabecera, o ⌘/Ctrl+↓ con la
   caja seleccionada, abre el **editor de código** (⌘/Ctrl+↑ lo cierra), una ventana
   que se mueve por su barra y cambia de tamaño por su esquina, con números de línea, sangría automática,
   paréntesis emparejados, edición estructural para Clojure (Ctrl+→ / Ctrl+← saltan entre formas, Alt+↑
@@ -838,6 +838,12 @@ release o una presentación compartidos (`?present`) se ven como antes.
   entrada por entrada, con un patch de ayuda (algunas tienen varios pasos, un uso cada uno, que ◀ ▶
 recorren como un tutorial), y los **tutoriales**. Selecciona una caja y pulsa **?** (o
   F1) para ver su página; `(docs "concepts")` en la REPL abre una página de la documentación.
+  Los **temas** van primero, uno o más por cada rama del [mapa](map.es.md): cada uno empieza con un ejemplo que
+  suena, sacado de una de las obras de ejemplo, y los números de su texto se arrastran ahí mismo: el ejemplo se
+  rehace mientras se mueven, y al soltar el valor queda escrito en su caja, un evento. `(topic "canon")` abre uno.
+  Un paso de una lección que suena por sí solo empieza limpio, para que lo que sonaba antes calle.
+  Qué significa cada aspecto de la interfaz (discontinuo, violeta, un subrayado…) está en
+  [Cómo se ve la interfaz](interface.es.md).
 
 - **Feedback** — durante la alfa: cuenta qué falla, propón una idea o haz una pregunta. Escribe por ti
   un issue de GitHub, con el patch en pantalla, los errores recientes y tu navegador si quieres; tú lo
@@ -850,6 +856,10 @@ Una caja `tree` guarda música en EDN —voces, compases, notas, acordes, dinám
 a través de cajas `mt` se transforma (`mt transpose 7`, `mt retrograde`, `mt canon 2 7`); con
 `mt play` → `synth~` suena. Haz clic en una nota del continuum del árbol para editarla (↑ ↓ + − ← → a…g Supr). Ver
 [Árboles musicales](mt.es.md).
+
+Una transformación es una caja `mt`, para que el paso se vea en el patch; una caja `fn` es para una combinación o
+una función propia. Lo que se compone (trees, y lo que los transforma o los muestra) va en un `grove @`: se construye
+primero en concreto en el patch, y luego se seleccionan esas cajas y se encapsulan (⌘/Ctrl+G, ver *Líneas* en la sección 4).
 
 Un `canvas`, un `canvas hz` y una partitura se redimensionan desde su esquina inferior derecha, como un evento
 de la historia (`(resize :b3 640 300)`); un doble clic en la esquina les devuelve su tamaño. Una partitura

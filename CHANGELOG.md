@@ -6,6 +6,14 @@
   signal wire into it; a click mutes it, at half light, kept in the work; `(mute [:b2 0 :b3 0])` and `(unmute …)`.
   One rule for channels and wires: M silences what reaches the `dac~`. A lesson's step can quiet the sound of the
   one before without deleting it.
+- **Study 84 reads `(encapsulate …)`** (#172). A lesson step that puts boxes in a line of their own (#802) was an
+  unread gesture, and the kernel test said so; the reader now makes it one event, the boxes replaced by the line's
+  box with the crossing wires at it. The futuribles table does not change. A new `corpus` workflow runs these
+  tests whenever the lessons or the core help change, which the studies workflow did not see.
+- **The guide names the topics and the grove** (#545). Its Help tab says what a topic is (an example that sounds,
+  numbers to drag in the text, `(topic "canon")`), that a lesson's step can start clean, and where the looks of the
+  interface are explained; *Music as data* says that one transformation is one `mt` box and that what is composed
+  goes in a `grove @`; a `tree` shows its continuum, not a comment. In English and Spanish.
 - **The tutorials that compose end in a `grove @`** (#545). *A motif and its transformations* takes the motif and
   its `mt` box into `grove @motif`, and *The work as a tree* its tree into `grove @work`, as music that is composed
   goes now. The Spanish documentation says *continuum* for the view of a tree everywhere, as the tutorials and the
