@@ -94,6 +94,7 @@ select, button, input, textarea { font: inherit; }
 #rules td { border-bottom: 1px solid var(--rule); padding: 3px 4px; vertical-align: top; }
 #rules .rid { font: 12px var(--f-code); cursor: pointer; white-space: nowrap; }
 #rules tr.picked .rid { background: var(--sel); color: #000; }
+#rules tr.replaced .rid { text-decoration: line-through; color: var(--ink-soft); }
 .w { font: 12px var(--f-code); cursor: ew-resize; border-bottom: 1px dashed var(--accent); color: var(--accent); user-select: none; padding: 0 3px; touch-action: none; }
 /* the code */
 #code { font: 12px/1.55 var(--f-code); white-space: pre; background: var(--box); border: 1px solid var(--rule); border-radius: 4px;
@@ -269,7 +270,7 @@ const habitOf = (cand, soprano) => {
 };
 // the edition's titles carry HTML entities (&uuml;): read as text
 const untitle = (s) => { const t = document.createElement("textarea"); t.innerHTML = s || ""; return t.value; };
-const rules = [...C.hard_rules, ...C.soft_rules(tables)].map((r) => ({ id: r.id, kind: r.kind, doc: r.doc }));
+const rules = [...C.hard_rules, ...C.soft_rules(tables)].map((r) => ({ id: r.id, kind: r.kind, doc: r.doc, optional: !!r.optional, replaces: r.replaces || null }));
 
 let kept = null;
 window.engine = {
@@ -364,7 +365,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
 (ns elaboration-page (:require [clojure.string :as str] [kairotic.mt :as mt] [kairotic.continuum :as ct] [kairotic.spell :as sp]))
 
 ;; Kairotic · Study 89 · the page. One state; every view is drawn from it.
-;;   :chorale  its number      :style {:weights {rule w} :off #{rule}}      :pins {phrase-index cand-id}
+;;   :chorale  its number      :style {:weights {rule w} :off #{rule} :on #{optional rule}}      :pins {phrase-index cand-id}
 ;;   :seed     nil (the cheapest) or a number (each unpinned cadence drawn)
 ;;   :sel      the phrase selected   :hover  an alternative's id, previewed   :rule  the rule picked   :alt?  ⌥ held
 ;;   :out      the engine's last run (window.engine.run)
@@ -382,7 +383,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                          (catch :default _ [])))
 
 (defonce state (atom {:chorale (or (some #(when (:heldOut %) (:chorale %)) chorales) 1)
-                      :style {:weights {} :off #{}} :pins {} :seed nil :sel 0 :hover nil :rule nil :alt? false
+                      :style {:weights {} :off #{} :on #{}} :pins {} :seed nil :sel 0 :hover nil :rule nil :alt? false
                       :out nil :notes (load-notes) :marks (load-marks) :figv false}))
 
 (defn save-marks! [] (.setItem js/localStorage "kairotic-89-marks" (.stringify js/JSON (clj->js (:marks @state)))))
@@ -398,7 +399,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
 
 (defn run! []
   (let [{:keys [chorale style pins seed]} @state
-        js-style (clj->js {:weights (:weights style) :off (vec (:off style))})
+        js-style (clj->js {:weights (:weights style) :off (vec (:off style)) :on (vec (:on style))})
         out (js->clj (.run E chorale js-style (clj->js (into {} (map (fn [[k v]] [(str k) v]) pins))) seed (clj->js (heard-map))) :keywordize-keys true)]
     (swap! state assoc :out out)))
 
@@ -866,13 +867,15 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
   (let [{:keys [style rule]} @state]
     (set! (.-innerHTML ($ "rules-table"))
           (apply str
-                 (for [r rules :let [id (:id r) on (not (contains? (:off style) id))]]
-                   (str "<tr data-rule='" (esc id) "'" (when (= id rule) " class='picked'") "><td><input type='checkbox' data-switch='" (esc id) "'" (when on " checked") "></td>"
+                 (for [r rules :let [id (:id r)
+                                     on (if (:optional r) (contains? (:on style) id) (not (contains? (:off style) id)))
+                                     by (some #(when (and (= (:replaces %) id) (contains? (:on style) (:id %))) (:id %)) rules)]]
+                   (str "<tr data-rule='" (esc id) "'" (cond (= id rule) " class='picked'" by " class='replaced'") "><td><input type='checkbox' data-switch='" (esc id) "'" (when on " checked") "></td>"
                         "<td><span class='rid'>" (esc (str/replace id "cadence/" "")) "</span></td><td>"
                         (if (= (:kind r) "soft")
                           (str "<span class='w' data-w='" (esc id) "'>" (.toFixed (get (:weights style) id 1) 2) "</span>")
                           "<span class='key'>hard</span>")
-                        "</td><td class='key'>" (esc (:doc r)) "</td></tr>"))))))
+                        "</td><td class='key'>" (when by (str "<b>replaced by " (esc (str/replace by "cadence/" "")) ".</b> ")) (esc (:doc r)) "</td></tr>"))))))
 
 (def code-file (atom "cadences.cljc"))
 
@@ -1030,7 +1033,11 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                                     (let [id (.getAttribute (.closest el "tr") "data-rule")]
                                       (swap! state update :rule #(when (not= % id) id)) (render!)))))
 (on "rules-table" "change" (fn [e] (when-let [id (.getAttribute (.-target e) "data-switch")]
-                                     (swap! state update-in [:style :off] #(if (.. e -target -checked) (disj % id) (conj % id))) (rerun!))))
+                                     (let [opt (:optional (first (filter #(= (:id %) id) rules))) on (.. e -target -checked)]
+                                       (if opt
+                                         (swap! state update-in [:style :on] #(if on (conj % id) (disj % id)))
+                                         (swap! state update-in [:style :off] #(if on (disj % id) (conj % id)))))
+                                     (rerun!))))
 ;; a weight dragged: the ranking redone while it moves (at most once a frame)
 (defonce drag (atom nil))
 (defonce pending (atom false))

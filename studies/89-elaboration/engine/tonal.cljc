@@ -133,9 +133,10 @@
 
 (def sevenths
   "The 7th each chord may carry: the scale's note a 7th over its root (in minor the diminished 7th of vii°, le). The
-   V has none here: its 7th is a figure the cadence asks for or not. Nor has IV in minor."
-  {"major" {:I :ti :ii :do :iii :re :IV :mi :vi :sol :vii :la :V/V :do}
-   "minor" {:i :te :I :te :ii :do :III :re :iv :me :VI :sol :VII :le :vii :le :V/V :do}})
+   V's (fa) is read and chosen before the cadence (V6/5 over ti, V4/3 over re); on the cadence's own V it is the
+   figure the cadence asks for or not. IV in minor has none."
+  {"major" {:I :ti :ii :do :iii :re :IV :mi :V :fa :vi :sol :vii :la :V/V :do}
+   "minor" {:i :te :I :te :ii :do :III :re :iv :me :V :fa :VI :sol :VII :le :vii :le :V/V :do}})
 
 (def roots
   "Each chord's root."
