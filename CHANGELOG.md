@@ -7,6 +7,9 @@
   of `cac`, `comes`, `euclid`, `necklace` and `quantize` resized `tree` boxes, which have no size of their own since
   they show only their continuum (*work-tree* gets a `score` camera instead). An open form (`[:open … [:frag …]]`,
   read by `paths`) is no longer reported as unknown tags.
+- **Study 89: Bach's eighths.** The score draws and plays Bach's soprano and bass in eighths where he writes them, not
+  only the first eighth of each quarter: in *Ich dank dir, lieber Herre*, phrase 5, the soprano's D–C# over the bass's
+  C#–D, where a quarter alone showed a minor 9th.
 - **Study 89: a soprano of chord tones, a minor 6/4, a spelled bass.** A new optional rule, off by default,
   `cadence/soprano-chord-tones`: the soprano sings only what the figures name on the cadence's three quarters (a
   passing, neighbour or suspended note before it, which `soprano-antepenult` lets through at a cost, is refused). The

@@ -35,6 +35,10 @@ try {
   const one = fams();
   d.querySelector("[data-allalts]").click();
   const every = fams();
+  const e8 = JSON.parse(w.scittle.core.eval_string(`(js/JSON.stringify (clj->js [(elaboration-page/eighths {:lines {:soprano [[5 76 1 "E5"] [6 74 0.5 "D5"] [6.5 73 0.5 "C#5"] [7 71 1 "B4"]]}} :soprano 6)
+                                                                              (elaboration-page/eighths {:lines {:soprano [[5 76 1 "E5"] [6 74 0.5 "D5"] [6.5 73 0.5 "C#5"] [7 71 1 "B4"]]}} :soprano 5)]))`));
+  is("Bach's voices are drawn in eighths where he writes them (Ich dank dir, lieber Herre, phrase 5: the soprano's D–C# over the bass's C#–D)",
+     e8[0] && e8[0].map((x) => x.name).join() === "D5,C#5" && e8[1] === null);
   is("the list shows one option a family (a formula over its bass) until every option is asked for",
      new Set(one).size === one.length && every.length > one.length);
   d.querySelector("[data-allalts]").click();
