@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Study 90: islands, an open order** (#284). A transition `:by :hand` is taken only by hand (Study 83's plan gains
+  it; its tests unchanged), and the view stacks every way out of a state like a map. `[:set :name value]` keeps a value
+  of the performance that later instructions read as `{name}`: leaving an island sets how the next begins. A third
+  micro-work of our own, *islands*: four islands in the order the player chooses.
 - **Study 89: a minor half cadence's chord over do is i, not I.** The plainest chord over a bass, which names a half
   cadence's penultimate, now puts the mode's own chords first (i and iv before the major I and IV in minor) and, given
   the soprano's note, one that holds it.

@@ -1,0 +1,32 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 90 · form — Islands: a micro-work of ours (#284), on the idea of an open form whose order the
+;; player chooses. Four short islands, each a version of the motif and a figure to play against it. From any island
+;; the player goes to any other, or to the end, by hand: the view shows every way out at once. Leaving an island
+;; fixes how the next begins — its dynamic — so the order chosen is heard in the next island, not only seen.
+{:initial :shore
+ :states
+ {:shore {:enter [[:mute "@drone"] [:mute "@motif"] [:set :dynamic "mp"]]
+          :show {:all "choose an island"}
+          :on [{:id :to-a :by :hand :to :a} {:id :to-b :by :hand :to :b}
+               {:id :to-c :by :hand :to :c} {:id :to-d :by :hand :to :d}]}
+  :a {:enter [[:pin "@motif" 1] [:unmute "@motif"]]
+      :exit [[:set :dynamic "pp"]]
+      :show {:all "long notes under the motif, {dynamic}"}
+      :on [{:id :to-b :by :hand :to :b} {:id :to-c :by :hand :to :c} {:id :to-d :by :hand :to :d}
+           {:id :end :by :hand :to :end :why "the player ends it"}]}
+  :b {:enter [[:pin "@motif" 2] [:unmute "@motif"]]
+      :exit [[:set :dynamic "ff"]]
+      :show {:all "answer each note of the motif, {dynamic}"}
+      :on [{:id :to-a :by :hand :to :a} {:id :to-c :by :hand :to :c} {:id :to-d :by :hand :to :d}
+           {:id :end :by :hand :to :end :why "the player ends it"}]}
+  :c {:enter [[:pin "@motif" 3] [:unmute "@motif"]]
+      :exit [[:set :dynamic "mf"]]
+      :show {:all "the motif's last note, held, {dynamic}"}
+      :on [{:id :to-a :by :hand :to :a} {:id :to-b :by :hand :to :b} {:id :to-d :by :hand :to :d}
+           {:id :end :by :hand :to :end :why "the player ends it"}]}
+  :d {:enter [[:mute "@motif"]]
+      :exit [[:set :dynamic "p"]]
+      :show {:all "alone, without the motif, {dynamic}"}
+      :on [{:id :to-a :by :hand :to :a} {:id :to-b :by :hand :to :b} {:id :to-c :by :hand :to :c}
+           {:id :end :by :hand :to :end :why "the player ends it"}]}
+  :end {:enter [[:mute "@motif"]] :show {:all "—"}}}}

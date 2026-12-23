@@ -107,6 +107,19 @@ try {
      text("shows").startsWith("all= "));
   is(`its changes in the log, with their sign (${rows.slice(0, 2).map((r) => r.join(" ")).join(" / ")})`, rows.length === 4 &&
      rows.some((r) => r[2] === "@drone inlet 1" && r[3] === "0.3" && r[4] === "0.45" && r[5] === "+ 0.15 in :more"));
+  // Islands: the order is the player's, every way out drawn at once
+  fs.value = "4"; fs.dispatchEvent(new w.Event("change"));
+  P.manual(); P.restart(); P.at(3);
+  const exits = () => $$("#view .exit");
+  const ys = exits().map((g) => +g.querySelector("rect").getAttribute("y"));
+  is(`islands: four ways out from the shore, stacked, none closed (${exits().map((g) => g.textContent.split(":")[1]).join(" ")})`, exits().length === 4 &&
+     new Set(ys).size === 4 && exits().every((g) => !g.classList.contains("closed")) && exits()[0].textContent.includes("by hand"));
+  exits().find((g) => g.dataset.tr === "to-b").dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  is(`to :b by a click (${text("shows")})`, text("shows").includes("answer each note of the motif, mp") && text("shows").includes("carried: :dynamic mp"));
+  P.at(12);
+  exits().find((g) => g.dataset.tr === "to-a").dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  is(`then :a, which begins as :b ended, ff (${text("shows")}; ${log().find((r) => r[1] === "change").join(" ")})`, text("shows").includes("long notes under the motif, ff") &&
+     log().some((r) => r[1] === "change" && r[2] === ":dynamic" && r[3] === "mp" && r[4] === "ff" && r[5] === "leaving :b"));
 } catch (e) { errors.push(String(e && e.stack || e)); }
 for (const e of errors) results.push([`no error: ${e}`, false]);
 const bad = results.filter((r) => !r[1]);

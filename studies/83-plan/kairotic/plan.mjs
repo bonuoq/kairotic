@@ -34,7 +34,8 @@
 // is kept as early: plan/early); between min and max it is taken when its :when holds (kairos); at max it is taken
 // anyway (chronos: a :time/window event). Without :when, a window is a span of fixed or open length. A :user/go
 // event with the state's path (and the transition's :id or index, or none: the first) takes a transition by hand,
-// window or not: the musician decides. jump(path) enters any state at once, outside the plan's order.
+// window or not: the musician decides; a transition with `:by :hand` is taken only so, and needs no :when. jump(path)
+// enters any state at once, outside the plan's order.
 //
 // Pure: no clock, no page. The host steps it (step(events, t)) and asks it for the time that has passed (at(t)); it
 // answers with the transition taken, the state it is in and the actions to do, and the host does them (an engine
@@ -47,7 +48,7 @@ const PLAN_KEYS = ["plan/id", "title", "about", "initial", "sources", "judges", 
 const STATE_KEYS = ["on", "choose", "show", "run", "final", "phase", "seconds", "ask", "tempo", "count-in", "transpose", "why",
                     "initial", "states", "regions", "flows", "enter", "exit"];
 const FLOW_KEYS = ["seconds", "from", "to", "every", "why", "at"];
-const TR_KEYS = ["id", "when", "to", "do", "priority", "weight", "repeat", "why", "max", "window"];
+const TR_KEYS = ["id", "when", "to", "do", "priority", "weight", "repeat", "why", "max", "window", "by"];
 const CHOOSE_KEYS = ["seed", "repeat", "otherwise", "delay"];
 
 // ── paths: where a state is (dsim's paths, #614) ──
@@ -146,8 +147,11 @@ export function problems(plan) {
       if (w !== undefined && !(Array.isArray(w) && w.length === 2 && typeof w[0] === "number" && w[0] >= 0 &&
                                (w[1] === null || (typeof w[1] === "number" && w[1] >= w[0]))))
         bad(`${at}: :window is [min max], seconds from when the state was entered (max nil: open), min ≤ max`);
-      else if (w !== undefined && !tr.when && w[1] === null) bad(`${at}: a :window with no :when needs a max, or nothing takes it but a hand`);
-      if (w === undefined && (!tr.when || typeof tr.when !== "object")) bad(`${at}: no :when`);
+      else if (tr.by !== undefined && tr.by !== "hand") bad(`${at}: :by is :hand (taken only by hand), or left out`);
+      else if (tr.by === "hand") { /* by hand: nothing else takes it */ }
+      else if (w !== undefined && !tr.when && w[1] === null) bad(`${at}: a :window with no :when needs a max, or :by :hand`);
+      if (tr.by === "hand") { if (tr.when !== undefined && typeof tr.when !== "object") bad(`${at}: :when is a map`); }
+      else if (w === undefined && (!tr.when || typeof tr.when !== "object")) bad(`${at}: no :when (or :by :hand)`);
       else if (!tr.when) { /* a span: its window says when */ }
       else if (typeof tr.when !== "object") bad(`${at}: :when is a map`);
       else if (typeof tr.when.event !== "string") bad(`${at}: its :when tests no :event`);
