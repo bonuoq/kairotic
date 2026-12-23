@@ -7,6 +7,9 @@
   of `cac`, `comes`, `euclid`, `necklace` and `quantize` resized `tree` boxes, which have no size of their own since
   they show only their continuum (*work-tree* gets a `score` camera instead). An open form (`[:open … [:frag …]]`,
   read by `paths`) is no longer reported as unknown tags.
+- **Tests: room for slow pages.** `tests/studies.mjs` waits up to 300 s for a page's results (it was 120 s, and Study
+  76's kernel tests take about 117 s on a fast machine), the studies' CI job may run 20 minutes, and Study 74's page
+  waits up to 90 s for the Odyssey with an aulos in heterophony. No test was changed: they failed only on time.
 - **Study 89: Bach's eighths.** The score draws and plays Bach's soprano and bass in eighths where he writes them, not
   only the first eighth of each quarter: in *Ich dank dir, lieber Herre*, phrase 5, the soprano's D–C# over the bass's
   C#–D, where a quarter alone showed a minor 9th.
