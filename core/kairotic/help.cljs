@@ -790,7 +790,7 @@
     :doc "A pattern as EDN data: a map of constants, sequences and #pat/… generators, with its randomness seeded. It sends its pattern whenever it changes, for a player."
     :inlets ["bang: sends its pattern again · a map: replaces it (one event of the history) · [:set :dur [1 0.5]]: one key · [:unset :amp] · a musical tree (a tree box, cac partimento, comes): becomes its :tree"]
     :outlets ["its pattern (a factory of streams), for a player"]
-    :messages [["{:degree [0 2 4] :dur 0.5}" "a key with a vector is a sequence; the shorter ones start again until the longest ends"]
+    :messages [["{:degree [0 2 4] :dur 0.5}" "a key with a vector is a sequence, going round on its own: with loop, five degrees over three durations meet again after fifteen notes"]
                ["#pat/choose [0.25 0.5] · #pat/white [0 7] · #pat/walk [0 2 -7 7]" "endless random values (the same for everyone: the seed)"]
                ["#pat/shuffle [0 2 4] · #pat/series [0 2 8]" "every pass in a new order · an arithmetic series"]
                ["#pat/hold [4 [:c :g :d]]" "one value every 4 beats (following time, not events)"]

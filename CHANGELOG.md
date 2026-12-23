@@ -359,6 +359,13 @@
   them its instructions. The packages stay in the work as they were.
 - **Links and Claude read back all a patch says** (fix). A patch with a named box (`name-box`), a kept buffer's recipe, a
   pinned line or a muted `lab~ @` was refused («a link can only make a patch»).
+- **A pbind goes on where each key was** (#84). With `loop` or a number of passes, every key started again when the
+  longest sequence ended, so five degrees over three durations always gave the same five notes, and a rhythm such as
+  `#pat/euclid [3 8]` was cut short under four degrees. Now every key goes round on its own, as with SuperCollider's
+  `Pseq(…, inf)`, and the lists shift against each other; the same in a `pattern` box's `(pbind …)` and with a
+  `:tree`. A looping pbind whose lists have different lengths, or that draws at random in a loop, sounds different
+  from its second pass on; to have a figure repeat exactly, give its lists the same length. `@kairotic/patterns`
+  0.3.4 says so in its help.
 - **Claude composes inside `grove @`** (#117, #382). A patch as code can now say what a box with @ holds,
   `(box :b1 "grove @canon" 40 40)` `(inside :b1 …)`: checked at every level, and put in the box's line when it comes in
   (a patch made by Claude or by an agent, or a link written so). What Claude reads asks it to put the trees and what

@@ -11,8 +11,10 @@
 ;; What goes along a line is a pattern value, a factory of streams ({:kairotic/pattern true :make (fn [] …)}),
 ;; never the sequence itself, so nothing infinite is printed or kept.
 ;;
-;; A pbind is a map: a plain value is a constant, a vector a sequence (the shorter ones start again until
-;; the longest ends; all of them, `repeat` times), and an EDN tagged literal #pat/… a generator:
+;; A pbind is a map: a plain value is a constant, a vector a sequence, and an EDN tagged literal #pat/… a
+;; generator. Every key goes round on its own: a pass is as many events as the longest sequence has, and the next
+;; pass (repeat, loop) goes on where each key was, so five degrees over three durations meet again after fifteen
+;; notes, as with SuperCollider's Pseq(…, inf):
 ;;   #pat/seq [a b c]        the same as a vector       #pat/choose [a b c]   one at random, each time
 ;;   #pat/shuffle [a b c]    every pass in a new order  #pat/white [lo hi]    random between lo and hi
 ;;   #pat/walk [x step lo hi]  a random walk            #pat/series [x step] or [x step n]
@@ -365,8 +367,8 @@
 
 (defn pbind-events
   "The events of the pbind map m: a lazy seq of maps. opts {:seed :repeat} (repeat a number or :inf). As
-   in Overtone, a pattern with an endless key is endless; otherwise one pass lasts as long as its longest
-   sequence, and there are `repeat` passes."
+   in Overtone, a pattern with an endless key is endless; otherwise it has `repeat` passes of as many events as
+   its longest sequence. A new pass starts no key again: each one goes on from where it was."
   [m {:keys [seed repeat]}]
   (let [tree (tree-rows (:tree m))
         m (dissoc m :tree)
@@ -377,17 +379,14 @@
         seqs (concat (remove #{:const} periods) (when tree [(count tree)]))
         endless? (some nil? seqs)
         n (if (seq seqs) (apply max seqs) 1)
-        one-pass (fn [p]
-                   (let [ss (map (fn [k] (:stream (stream-of (get m k) {:seed seed :key k :pass p}))) streamed)]
-                     (cond->> (if (seq ss)
-                                (apply map (fn [& vs] (zipmap streamed vs)) ss)
-                                ;; (clojure.core's: repeat is the passes here)
-                                (clojure.core/repeat {}))
-                       ;; the tree's notes under every key: what the keys say goes over what the tree says
-                       tree (map merge (cycle tree)))))
-        rows (cond endless? (one-pass 0)
-                   (= repeat :inf) (letfn [(passes [p] (lazy-seq (concat (take n (one-pass p)) (passes (inc p)))))] (passes 0))
-                   :else (mapcat (fn [p] (take n (one-pass p))) (range (max 1 (or repeat 1)))))]
+        ss (map (fn [k] (:stream (stream-of (get m k) {:seed seed :key k :pass 0}))) streamed)
+        all (cond->> (if (seq ss)
+                       (apply map (fn [& vs] (zipmap streamed vs)) ss)
+                       ;; (clojure.core's: repeat is the passes here)
+                       (clojure.core/repeat {}))
+              ;; the tree's notes under every key: what the keys say goes over what the tree says
+              tree (map merge (cycle tree)))
+        rows (if (or endless? (= repeat :inf)) all (take (* n (max 1 (or repeat 1))) all))]
     (timed rows holds)))
 
 (defn summary

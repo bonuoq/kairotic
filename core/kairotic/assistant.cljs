@@ -500,7 +500,8 @@ Rules:
   #pat/pulses [1 0 0 1 …], #pat/necklace \"x..x..x.\", #pat/chance [k n]: in :dur the lengths between
   onsets (the other keys note by note: talea and color), in another key (:pulse) one event a pulse, :pulse 0 a
   silence — set with `(code :bN \"{:degree [0 2
-  4] :dur 0.5}\")`; `pattern [seed]` is the same as Clojure code (pbind, pwhite, pchoose… and seeded rand),
+  4] :dur 0.5}\")`; every key goes round on its own, so lists of different lengths shift against each other (for a
+  figure that repeats exactly, give them the same length); `pattern [seed]` is the same as Clojure code (pbind, pwhite, pchoose… and seeded rand),
   which needs (trust-scripts true) in a room; both send a pattern to the right inlet of `player [bpm]
   [quant]`, which plays it on `:start`/`:stop`, one step per bang, or at a position in beats (a number, from a
   ramp, either way: going back, each note starts from its end; `[:seek p]` jumps). Its outlets: Hz (left) and voice ids (second) for synth~ or a polyphonic faust~, the whole event,
