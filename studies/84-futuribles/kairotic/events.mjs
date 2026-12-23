@@ -7,7 +7,7 @@
 // agent, the instrument — the same change is the same event, and its token does not depend on how it was written.
 //
 // What a code line becomes: the calls that act on the patch's boxes and wires make the events the app makes for them
-// (box, text!, connect, disconnect, delete, move, view, resize, layer, mark). The calls that edit a box's data
+// (box, text!, connect, disconnect, delete, move, view, resize, layer, mark, encapsulate). The calls that edit a box's data
 // (tree!, code, melody, grid-x, axis, stroke, tuning, quantize!, tree-edit!, clear) make an event of that box's data
 // — ["data" id …] when they write it whole, ["in" id [head …]] when they send it an edit — named by the call: the app
 // makes [:data …] or [:in …] for them, but which, and with what inside, only the app knows; the token keeps the box's
@@ -34,6 +34,15 @@ export function apply(patch, evs) {
     else if (op === "connect") { const w = e.slice(1).join(" "); if (!p.wires.some((x) => x.join(" ") === w)) p.wires.push(e.slice(1)); }
     else if (op === "disconnect") { const w = e.slice(1).join(" "); p.wires = p.wires.filter((x) => x.join(" ") !== w); }
     else if (op === "delete") { delete p.boxes[id]; p.wires = p.wires.filter((x) => x[0] !== id && x[2] !== id); }
+    else if (op === "encapsulate") {
+      // the boxes go into a line of their own, used where they were by one box (#783): here the box "@name", in
+      // place of them, with the wires that crossed now at it (its ports are not known here: they are 0)
+      const ids = new Set(e[2]), at = "@" + e[1];
+      for (const x of ids) delete p.boxes[x];
+      p.boxes[at] = { text: "line " + at, cls: "line", args: at, x: 0, y: 0 };
+      p.wires = p.wires.filter((w) => !(ids.has(w[0]) && ids.has(w[2])))
+        .map((w) => (ids.has(w[0]) ? [at, 0, w[2], w[3]] : ids.has(w[2]) ? [w[0], w[1], at, 0] : w));
+    }
     else if (op === "batch") return apply(p, e[1]);
   }
   return p;
@@ -51,6 +60,7 @@ export function token(e, patch) {
     case "connect": case "disconnect": return `${op} ${c(e[1])} ${e[2]} → ${c(e[3])} ${e[4]}`;
     case "text": { const a = c(id), b = cls(e[2]); return a === b ? "text " + a : `text ${a} → ${b}`; }
     case "delete": return "delete " + c(id);
+    case "encapsulate": return "encapsulate";
     case "data": return "data " + c(id);
     case "in": return `in ${c(id)} ${Array.isArray(e[2]) ? e[2][0] : "?"}`;
     case "layer": return "layer";
@@ -84,6 +94,7 @@ export function lower(code, patch = EMPTY) {
     case "connect": case "disconnect": return [[head, id, a[1] | 0, name(a[2]), a[3] | 0]];
     case "text!": return [["text", id, a[1]]];
     case "delete": return a.map((x) => ["delete", name(x)]);
+    case "encapsulate": return [["encapsulate", a[0], (Array.isArray(a[1]) ? a[1] : []).map(name)]];
     case "move": return [["move", id, a[1], a[2]]];
     case "view": return [["view", id, name(a[1])]];
     case "lens": return [["lens", id, plain(a[1])]];
