@@ -75,7 +75,9 @@ por defecto decide cómo se rellena cada argumento con las palabras de la caja:
 
 Un componente puede dibujarse en el patch y responder al arrastre. La vista son **datos**: una
 lista de figuras en coordenadas de la caja, no HTML. Los valores que cambian son **huecos**,
-keywords que empiezan por `$`, y `:derive` les da valor:
+keywords que empiezan por `$`, y `:derive` les da valor. Sus colores y trazos siguen [Cómo se ve la
+interfaz](interface.es.md): usa los colores con nombre (`--accent`, `--ghost`, `--kairos`…) y deja el trazo
+discontinuo para lo que aún no está escrito.
 
 ```clojure
  :size [72 78]

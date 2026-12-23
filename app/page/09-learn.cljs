@@ -198,7 +198,7 @@
 (def doc-groups
   [[{:en "Start here" :es "Para empezar"} ["guide" "concepts" "keys"]]
    [{:en "Topics" :es "Temas"} ["mt" "flow" "ask" "embed" "pages"]]
-   [{:en "Extending" :es "Ampliarlo"} ["writing-a-component"]]
+   [{:en "Extending" :es "Ampliarlo"} ["writing-a-component" "interface"]]
    [{:en "Reference" :es "Referencia"} ["reference"]]])
 
 (defn load-docs! []

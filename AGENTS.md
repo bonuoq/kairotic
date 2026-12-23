@@ -113,6 +113,8 @@ are criteria for any new feature, not tasks of their own:
 - **The musician decides.** The tool widens what can be seen and proposes; it does not correct or choose for them.
 - **The instrument edits too.** Playing (MIDI or microphone) writes, selects or answers, not only enters data.
 - **Living documents.** In help, tutorials and exercises, the values in the text can be moved and drive the example.
+- **One look, one meaning.** A new visual state follows [How the interface looks](docs/interface.md): dashed means
+  not written yet, violet is what the tool proposes or ⌥ shows, an underline is only a link. If it fits none, ask.
 
 When you propose a design, say in one line which principle it serves, or why none applies. If a principle asks for
 more work than the change justifies, note it in the pull request or the discussion and ask; do not widen the change

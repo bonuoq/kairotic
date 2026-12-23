@@ -1119,9 +1119,12 @@
                                 ;; the wire of a futurible not kept yet (#172): dashed, fainter to its tail
                                 (when (get-in p [:boxes b :ghost-new]) (str " ghost" (when (:tail-of (ghost-of b)) " faint")))
                                 (when (and (not @pres-mode) ((:probed? @probe-hooks) l)) " probed"))
+                         sig (try (and (eng/audio? p a) (eng/audio? p b)) (catch :default _ false))
                          buf (and (= i 1) (let [k (klass (get-in p [:boxes a :text]))] (or (music-classes k) (= "sample" k) (= "tree" k))))]
                      (let [d (wire-d x1 y1 x2 y2)]
-                       (str "<path class=\"wire" s (when buf " buffer") "\" d=\"" d "\"></path>"
+                       (str "<path class=\"wire" s (when buf " buffer") (when (and sig (not buf)) " sig") "\" d=\"" d "\"></path>"
+                            ;; a double line for music travelling: the inside of the wide stroke drawn again in the sheet's colour
+                            (when buf (str "<path class=\"wire buffer-in\" d=\"" d "\"></path>"))
                             "<path class=\"wire-hit\" data-line=\"" idx "\" d=\"" d "\"></path>")))
                    ""))
                (:lines p))
@@ -1167,6 +1170,9 @@
                                      (esc (str t (when-let [u (:doc (box-def b))] (str " — " u)))) "</title></rect>")))]
                 (str "<g class=\"" cls "\" data-box=\"" idn "\" transform=\"translate(" x "," y ")\">"
                      "<rect class=\"body\" width=\"" w "\" height=\"" h "\" rx=\"3\"></rect>"
+                     ;; presented, seen outside the presentation: a mark in its corner (an attribute, not a dashed outline: docs/interface.md)
+                     (when (and (:present b) (not @pres-mode))
+                       (str "<path class=\"pres-mark\" d=\"M" (- w 9) " 0 L" w " 0 L" w " 9 Z\"><title>presented</title></path>"))
                      (cond code-box? (str (box-header id b w) (code-view id b w))
                            music-box? (str (box-header id b w) content
                                            (when-not @pres-mode
@@ -1180,6 +1186,8 @@
                            (line-ref? b) (str "<text x=\"10\" y=\"16\">" (if (= t (shown-text t)) (marked-ref t) (esc (shown-text t))) "</text>"
                                               ;; the badge in its own place after the name, a rule between them
                                               "<line class=\"ref-sep\" x1=\"" (- w ref-badge-w) "\" y1=\"5\" x2=\"" (- w ref-badge-w) "\" y2=\"" (- box-h 5) "\"></line>"
+                                              ;; pinned to a point: the badge filled in kairos (time), the outline as any written box's
+                                              "<rect class=\"ref-badge-bg\" x=\"" (- w ref-badge-w -4) "\" y=\"4\" width=\"" (- ref-badge-w 8) "\" height=\"" (- box-h 8) "\" rx=\"4\"></rect>"
                                               "<text class=\"ref-badge\" x=\"" (- w (/ ref-badge-w 2)) "\" y=\"16\" text-anchor=\"middle\">" (esc (ref-badge b id)) "</text>"
                                               "<title>" (esc (or (ref-warning b id)
                                                                  (let [r (resolve-ref b)]

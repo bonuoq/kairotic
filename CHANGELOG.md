@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **One look, one meaning** (#650): the interface follows one visual rule, written in
+  [How the interface looks](docs/interface.md) (also in the Help tab). A dashed outline means only *not written yet*
+  (ghosts, previews, the wire being drawn); violet (`--ghost`) is what the tool proposes and what ⌥ shows; blue your
+  focus; kairos time; yellow (`--sel`) a selection marked in another view; an underline is only a link. What changes
+  in what you see: `@` boxes and presented boxes have a solid outline (a pinned line fills its badge in kairos; a
+  presented box carries a mark in its corner); ghosts, futuribles and a tree a wire would rewrite turn violet; holding
+  ⌥ tints the numbers that can be dragged instead of underlining them; the drop target is solid and tinted; a probed
+  wire is solid and thicker; a buffer wire is a double line and audio wires are thicker; the selected note of a roll
+  is blue; annotations are a grey pencil; a score's echo of a selection is yellow. Study 87 follows it too.
+  `tests/ui.mjs` fails on a dashed box or wire outside those classes.
 - **Lines nest within one domain** (#650): a lab~ @ goes inside a lab~ @ and a grove @ inside a grove @, but a grove @
   inside a lab~ @ (or the other way round) is refused, with why, also through a patch @ in between. A patch @ has no
   domain of its own: it can go inside a lab~ or a grove only when what it holds is of that domain. Keeping each line
