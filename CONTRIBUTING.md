@@ -56,6 +56,7 @@ node tests/licences.mjs      # data under another licence (the chorales) kept ou
 node tests/names.mjs         # every top-level name of the page defined once
 node tests/versions.mjs      # every official package pinned by the page to its package.json version
 node tests/keywords.mjs      # orders are keywords, never strings
+node tests/ui.mjs            # one look, one meaning (docs/interface.md)
 node tests/counterpoint.mjs && node tests/rules.mjs && node tests/export.mjs
 
 # the app's tests in a headless Chromium
