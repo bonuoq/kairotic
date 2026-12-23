@@ -337,6 +337,42 @@
   (dispatch! [:pin id nil])
   :follows)
 
+;; S and M (#650): a lab~ @name box is a channel of a mixer. Muted, what comes out of its outlet~ boxes is silent
+;; (a ramp of 10 ms, no node made or compiled again) while inside it goes on sounding, in time; muted is kept in
+;; the work. Only lab~ @ boxes have them: grove @ and patch @ do not.
+
+(defn mute-targets
+  "The lab~ @name boxes of the patch on screen that x names: a box (its id or its live name), or \"@name\" — every box
+   using that line (a line is named by a string, as a timeline's tracks are: a keyword names a box)."
+  [x]
+  (let [p (current)
+        ids (cond (and (string? x) (str/starts-with? x "@"))
+                  (let [lid (or (line-by-ref (subs x 1)) (fail (str "There is no line called " (subs x 1) " in this work.")))]
+                    (or (seq (for [[id b] (:boxes p) :when (and (line-ref? b) (= lid (line-by-ref (eng/line-ref b))))] id))
+                        (fail (str "No box on screen uses " x "."))))
+                  (keyword? x) (do (need-box x) [(rid x)])
+                  :else (fail "Which lab~? (mute :b3) or (mute \"@synth\")"))]
+    (doseq [id ids :let [b (get-in p [:boxes id])]]
+      (when-not (= "lab~" (klass (:text b)))
+        (fail (str id " is " (pr-str (:text b)) ": S and M belong to lab~ @name boxes (channels of sound), not to other boxes."))))
+    (vec (sort ids))))
+
+(defn mute
+  "Mutes a lab~ @name box, as a channel of a mixer: (mute :b3), (mute :pad) by its live name, (mute \"@synth\") every
+   box on screen that uses that line. What comes out of its outlet~ is silent; inside, it goes on sounding. Kept in
+   the work. (unmute :b3) sounds again; the M on the box does the same."
+  [x]
+  (let [ids (mute-targets x) todo (remove (fn [id] (:mute (get-in (current) [:boxes id]))) ids)]
+    (when (seq todo) (dispatch! (if (next todo) [:batch (mapv (fn [id] [:mute id true]) todo)] [:mute (first todo) true])))
+    (if (next ids) ids (first ids))))
+
+(defn unmute
+  "A muted lab~ @name box sounds again: (unmute :b3), (unmute \"@synth\")."
+  [x]
+  (let [ids (mute-targets x) todo (filter (fn [id] (:mute (get-in (current) [:boxes id]))) ids)]
+    (when (seq todo) (dispatch! (if (next todo) [:batch (mapv (fn [id] [:mute id nil]) todo)] [:mute (first todo) nil])))
+    (if (next ids) ids (first ids))))
+
 (declare need-switch)
 
 (defn open-ref

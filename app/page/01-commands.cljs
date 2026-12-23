@@ -1293,6 +1293,10 @@
                         (when (seq pn)
                           (concat ["" ";; pinned lines"]
                                   (for [id pn] (str "(pin-ref " id " " (pr-str (get-in p [:boxes id :pin])) ")")))))
+                      ;; the lab~ @name boxes muted, as channels of a mixer (#650)
+                      (let [mu (filter (fn [id] (:mute (get-in p [:boxes id]))) ids)]
+                        (when (seq mu)
+                          (concat ["" ";; muted"] (for [id mu] (str "(mute " id ")")))))
                       (let [sz (filter (fn [id] (:size (get-in p [:boxes id]))) ids)]
                         (when (seq sz)
                           (concat ["" ";; sizes"]
@@ -1425,7 +1429,7 @@
      :lines (if fst? (vec (keep peek all)) [[:b2 0 :b4 0]])}))
 
 (comp/define! "lab~"
-  {:doc "A signal-processing sub-patch with a line of its own, written lab~ @name (#117, #650): a piece of sound worked on and refined apart from the work, as a tree is a piece of musical data. Inside go faust~, osc~, gendy~, ring~, analysers, controls and other lab~ @; its inlet~, inlet and outlet~ boxes are its ports, and outside it shows only what is presented inside. A click on its @name enters it. A new one begins with an inlet~, an inlet for messages and an outlet~; a faust~ box rewritten as lab~ @name goes inside it, with its code and history, between ports made from its code. The faust~ boxes wired to one another inside it sound as one Faust program (each keeps its code and its controls; a loop between them, or a polyphonic one, stays apart). Lines nest within one domain: a grove @ cannot go inside it, nor a patch @ that holds one."
+  {:doc "A signal-processing sub-patch with a line of its own, written lab~ @name (#117, #650): a piece of sound worked on and refined apart from the work, as a tree is a piece of musical data. Inside go faust~, osc~, gendy~, ring~, analysers, controls and other lab~ @; its inlet~, inlet and outlet~ boxes are its ports, and outside it shows only what is presented inside. A click on its @name enters it. A new one begins with an inlet~, an inlet for messages and an outlet~; a faust~ box rewritten as lab~ @name goes inside it, with its code and history, between ports made from its code. The faust~ boxes wired to one another inside it sound as one Faust program (each keeps its code and its controls; a loop between them, or a polyphonic one, stays apart). Lines nest within one domain: a grove @ cannot go inside it, nor a patch @ that holds one. Its M mutes what comes out of it, as a channel of a mixer: a click on it, or (mute :bN) and (unmute :bN), (mute \"@name\") for every box using that line; inside, it goes on sounding, and muted is kept in the work."
    :usage "lab~ @name"
    :line {:template lab-template :takes #{"faust~"} :holds :b1}})
 
