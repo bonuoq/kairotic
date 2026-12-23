@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Study 89: the tables counted with one reader.** `tools/count.mjs` now reads each calibration phrase as the
+  catalogue does (one reading, where a candidate says it exactly: 839 of 1683 phrases), not shared among every candidate
+  that fits Bach's notes. On the 437 held-out phrases the engine's cadence is one Bach writes at least twice there in
+  58.4 % (55.8 before), and Bach's own is in the top 3 in 33.2 % (28.4). A new `tools/habitual.mjs` measures the first.
+  The figure before the cadence read from soprano and bass, tried on top, made both worse (51.5 %, 31.6 %) and was
+  dropped.
 - **Study 89: a phrase's options by key, and the bass's approach under the soprano.** The list of a phrase's cadences
   shows its possible keys as tabs (each with its cheapest cost and how many cadences it has, Bach's marked); picking one
   lists its cadences, ranked among all, and pins nothing. `cadence/approach` now reads the soprano's last two notes, so
