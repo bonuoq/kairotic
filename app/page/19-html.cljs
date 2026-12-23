@@ -123,7 +123,7 @@
                     (do (swap! html-nodes assoc-in [f :id] id) old)
                     (html-make! f id view))]
             (swap! seen conj f)
-            (.appendChild slot (:host e))))))
+            (when-not (identical? (.-firstChild slot) (:host e)) (.replaceChildren slot (:host e)))))))
     ;; the element that had the focus gets it back
     (when-let [{:keys [f i start end]} @html-focus]
       (when-let [e (get @html-nodes f)]

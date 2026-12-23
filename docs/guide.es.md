@@ -633,6 +633,11 @@ su propio patch, sus propias ramas, fusiones y snapshots.
   pantalla — `(go-line "boceto")`; cada pestaña vuelve al punto donde la dejaste.
 - Doble clic en la pestaña en pantalla para renombrarla — `(rename-line "intro")`; **×** la archiva (se
   guarda, con su historia, y vuelve desde *archived* — `(restore-line "boceto")`). `(work-lines)` las lista.
+- **Encapsular** una parte del patch: selecciona sus cajas y pulsa **⌘/Ctrl+G** — `(encapsulate "melodia")`. Pasan a
+  una línea nueva, usada donde estaban por una sola caja: una `grove @` para música (trees y lo que los transforma o
+  muestra), un `lab~ @` para sonido, un `patch @` para lo demás o una mezcla. Los cables que cruzaban pasan a ser sus
+  inlets y outlets; `adc~` y `dac~` se quedan en main. El patch dibuja entonces una sola caja por esa parte, y así una
+  obra grande sigue ágil.
 - La línea en pantalla es aquella con la que trabajan el patch, Perform, Share/Export, Release y Claude.
 - **▶ toca main**, la obra, desde cualquier pestaña (su pestaña también muestra ▶): cambiar de pestaña no lo para,
   y el transporte dice qué línea suena. Una línea que main usa se oye ahí, como main la cablea; un `lab~ @` se aísla

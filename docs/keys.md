@@ -13,6 +13,10 @@ How to edit, select, play and draw in the patch. (It used to be the line under t
 - **⌘/Ctrl+click a box** to edit it below the patch: its arguments and its text (**Enter** applies).
 - **⇧+click**, or a frame drawn on the paper, selects several: drag them together, **Delete** removes them,
   **⌘/Ctrl+A** selects all.
+- **⌘/Ctrl+G** puts the boxes selected into a line of their own, used where they were by one box: a `grove @`
+  for music (trees and what transforms or shows them), a `lab~ @` for sound, a `patch @` for the rest or a mix. The
+  wires that crossed become its inlets and outlets; adc~ and dac~ stay in main. Its tab renames it.
+  `(encapsulate "melody")` does it with a name.
 - **Playable boxes** (bang, msg, number, knobs…) are selected by their left grip; their body only plays.
 - **Code boxes** (faust~, script, pattern…): **{ }** in their header, or **⌘/Ctrl+↓** with the box selected, opens the
   code window (a window you can move; **Ctrl/⌘+Enter** applies; **Esc** or **⌘/Ctrl+↑** closes it); a tree's { } too. In

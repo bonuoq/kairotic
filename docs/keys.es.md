@@ -13,6 +13,10 @@ Cómo editar, seleccionar, tocar y dibujar en el patch. (Era la línea bajo la c
 - **⌘/Ctrl+clic en una caja** para editarla bajo el patch: sus argumentos y su texto (**Enter** aplica).
 - **⇧+clic**, o un marco dibujado en el papel, selecciona varias: se arrastran juntas, **Supr** las borra,
   **⌘/Ctrl+A** las selecciona todas.
+- **⌘/Ctrl+G** mete las cajas seleccionadas en una línea propia, usada donde estaban por una sola caja: una `grove @`
+  para música (trees y lo que los transforma o muestra), un `lab~ @` para sonido, un `patch @` para lo demás o una
+  mezcla. Los cables que cruzaban pasan a ser sus inlets y outlets; adc~ y dac~ se quedan en main. Su pestaña le
+  cambia el nombre. `(encapsulate "melodia")` lo hace con un nombre.
 - **Las cajas que se tocan** (bang, msg, number, knobs…) se seleccionan por su asa izquierda; su cuerpo solo toca.
 - **Las cajas de código** (faust~, script, pattern…): **{ }** en su cabecera, o **⌘/Ctrl+↓** con la caja
   seleccionada, abre la ventana de código (se puede mover; **Ctrl/⌘+Enter** aplica; **Esc** o **⌘/Ctrl+↑** la cierra);

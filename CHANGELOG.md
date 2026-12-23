@@ -7,6 +7,17 @@
   the soprano's note, one that holds it.
 - **Study 89: each option names its three chords.** The list of alternatives and the phrase chips show the key, the
   cadence's three chords figured (ii6/5 – V – I) and the bass, instead of an id that named only the first chord.
+- **Encapsulate: the selection into a line of its own** (#650): `(encapsulate "melody")` or **⌘/Ctrl+G** puts the boxes
+  selected into a new line, used where they were by one box: a `grove @` when they are music (trees and what
+  transforms or shows them), a `lab~ @` when they are sound, a `patch @` for the rest or a mix (lines nest within one
+  domain). The wires that crossed its edge become its inlets and outlets (inlet~/outlet~ for sound), in the same
+  order; adc~ and dac~ stay in main. One event in the line on screen. A section in a line costs one box in the patch.
+- **A patch of trees and scores is quicker to touch** (#650): selecting or clicking redrew and laid out every box.
+  Now a box whose drawing did not change keeps its element in its place (with its score and prelude), the summary of a
+  tree in a header is read once per tree, and a continuum's clef and key signature are measured once. In a work of 40
+  boxes (trees, scores, continua), selecting a box keeps the page busy about 195 ms instead of about 1050 ms, and a
+  click on the paper about 110 ms instead of 500 ms. A section in a `grove @` costs one box: the patch draws only the
+  line on screen.
 - **Study 89: `approach-pair`, the bass's two notes before the cadence's last counted together**, under the soprano's
   three notes there; off by default, in place of `approach` when on. `approach` weighs the note before the penultimate
   once the penultimate is chosen, and nothing weighs the penultimate itself. Held out (437 phrases): the engine's
@@ -17,6 +28,9 @@
   it had: `[:+ x]`, `[:- x]`, `[:* x]` or `[:=]` (`[:send "@drone" 1 [:+ 0.15]]`, `[:pin "@drone" [:- 3]]`); each change
   is a row of the log, with its sign and the state that made it. A second micro-work of our own, *more-less-same*: a
   sign for the player and the same change on the drone, state after state.
+- **Each line keeps its own scroll** (#650): entering a line kept the scroll of the one you came from, so a line
+  entered from far down main could look empty. Now each line is where you left it, and the first time it opens on
+  its boxes.
 - **Study 90: a form waits for a silence** (#284). Once somebody has played in a state, each whole second of quiet
   on the microphone (or after a tap of the attack button) is an event, `onset/silence` with its `:seconds`, so a
   transition can wait for four seconds of quiet. A first micro-work of our own, *until-silence*: three states and no
