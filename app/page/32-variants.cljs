@@ -20,6 +20,8 @@
 ;; The instrument plays it: with a faust~ selected (and no note of a tree or a continuum), the keys a s d f g h j k
 ;; are white keys from C4 and w e t y u o p the black ones; z and x move the octave. A key sends the box the Hz of
 ;; its note, as a keyboard or a reader does ([hz] sets freq and presses gate, [] lifts it): it only sounds.
+;; A lab~ @name selected is played the same way, as an instrument: the notes enter by its inlet for messages, and go
+;; where that inlet is wired inside (a midiin wired to it plays it as well, by the same inlet).
 
 (defonce variants-state (atom nil))   ; {:id :keys [[id label]…] :labels :group :rows [[{:vals {[id label] v} :y :wave :spec}]] :focus :now}
 (defonce variants-seq (atom 0))
@@ -288,32 +290,53 @@
 
 (defn key-note "The MIDI note key k plays (a = C4), or nil." [k] (when-let [n (get note-keys k)] (+ n (* 12 (inc @key-octave)))))
 
+(defn lab-note-inlet
+  "Where the notes played on a lab~ @name box go: the engine's id of the first inlet for messages inside its line, or
+   nil when it has none."
+  [id b]
+  (let [inner (eng/inner-patch b)
+        x (first (filter (fn [x] (= "inlet" (klass (get-in inner [:boxes x :text])))) (:inlets (comp/patch-ports inner))))]
+    (when x (eng/flat-id (conj (engine-path) (rid id)) x))))
+
 (defn playable-faust
-  "The faust~ the keys play: the box selected, when it is one."
+  "What the keys play: the box selected, when it is a faust~ ([id its engine id]) or a lab~ @name with an inlet for
+   messages ([id the engine id of that inlet inside it])."
   []
-  (let [[kind id] (:sel @ui)] (when (and (= kind :box) (faust-box id)) id)))
+  (let [[kind id] (:sel @ui) b (when (= kind :box) (get-in (current) [:boxes id]))]
+    (cond
+      (nil? b) nil
+      (faust-box id) [id (fid id)]
+      (= "lab~" (klass (:text b))) (when-let [t (lab-note-inlet id b)] [id t])
+      :else nil)))
+
+(defn- play-note! [target v]
+  (let [was-on (eng/running?)]
+    (inject-local! target 0 v)
+    (when-not was-on (transport-info!) (js/requestAnimationFrame (fn [_] (live!))))
+    (render-overlay!)))
 
 (defn faust-key-down!
-  "A key of the computer pressed with a faust~ selected: a note (its Hz to the box) or the octave. True if it was one."
+  "A key of the computer pressed with a faust~ or a lab~ selected: a note (its Hz to the box) or the octave. True if
+   it was one."
   [k]
-  (when-let [id (playable-faust)]
+  (when-let [[_ t] (playable-faust)]
     (cond
       (#{"z" "x"} k) (do (swap! key-octave (fn [o] (max 0 (min 8 (+ o (if (= k "z") -1 1)))))) true)
       (key-note k) (let [n (key-note k)]
-                     (swap! keys-held conj [id n])
-                     (send-quiet! id [(api/midi->hz n)])
+                     (swap! keys-held conj [t n])
+                     (play-note! t [(api/midi->hz n)])
                      true)
       :else nil)))
 
 (defn faust-key-up! [k]
   (when-let [n (key-note k)]
-    (let [ids (distinct (keep (fn [[id m]] (when (= m n) id)) @keys-held))
+    (let [ts (distinct (keep (fn [[t m]] (when (= m n) t)) @keys-held))
           held (swap! keys-held (fn [h] (vec (remove #(= n (second %)) h))))]
       ;; the box plays the key still held last, or lets go
-      (doseq [id ids]
-        (if-let [[_ m] (last (filter #(= id (first %)) held))]
-          (send-quiet! id [(api/midi->hz m)])
-          (send-quiet! id []))))))
+      (doseq [t ts]
+        (if-let [[_ m] (last (filter #(= t (first %)) held))]
+          (play-note! t [(api/midi->hz m)])
+          (play-note! t []))))))
 
 (.addEventListener js/document "keyup"
   (fn [e] (when-not (#{"INPUT" "TEXTAREA"} (.. js/document -activeElement -tagName))

@@ -4,6 +4,7 @@
 // Hearing a cell moves the slider there (only sounding); Enter keeps it, writing it as the initial value in the code
 // (one event); Esc closes. A faust~ selected is played by the keys a…k (z x the octave). Inside a lab~, the variants
 // of a box wired to others are heard as the lab's program sounds, and ⇧⌥ crosses a control of each box.
+// A lab~ selected is played by the keys too, by its inlet for messages.
 // In the app already loaded by tests/browser.mjs with a local work open. check(label, ok, detail).
 import { cljs } from "./gestures.mjs";
 
@@ -125,8 +126,25 @@ export async function variants(page, check) {
   await page.evaluate(() => document.getElementById("variants").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
   const kept = await until(page, "[(source :b6) (source :b5)]", (x) => x.includes('cutoff\\", 50,') && x.includes('freq\\", 2000,'));
   check("Enter keeps it: each value written in its own box's code, one event", kept.includes('cutoff\\", 50,') && kept.includes('freq\\", 2000,') && (await events(page)) === ev1 + 1, kept);
-  await cljs(page, "(stop)");
+  // the keys play a lab~ selected, as an instrument: the notes enter by its inlet for messages and go where it is wired
+  await cljs(page, "(connect :b3 0 :b5 0)");
   await cljs(page, "(back-line)");
   await until(page, "(go-line)", (x) => x !== '"crossvar"', 5000);
+  await cljs(page, `(swap! ui assoc :sel [:box ${lab}] :tsel nil :ccur nil)`);
+  check("with a lab~ selected, the keys play it, by its inlet for messages", (await cljs(page, "(some? (playable-faust))")) === "true", await cljs(page, "(playable-faust)"));
+  const ev2 = await events(page);
+  await page.evaluate(() => { document.activeElement && document.activeElement.blur && document.activeElement.blur(); document.dispatchEvent(new KeyboardEvent("keydown", { key: "s", bubbles: true })); });
+  const vfreq = `(get @(:values (get-in @eng/rt [:nodes ${lab}.b5])) "freq")`;
+  const got = await until(page, vfreq, (x) => x.startsWith("293.66"));
+  check("... the key s reaches the voice inside it as D4 (293.66 Hz), nothing written", got.startsWith("293.66") && (await events(page)) === ev2, got);
+  await page.evaluate(() => document.dispatchEvent(new KeyboardEvent("keyup", { key: "s", bubbles: true })));
+  // a box wired to that inlet from outside (a midiin) plays it by the same way
+  const tbox = (await cljs(page, '(box "t" 9400 300)')).trim();
+  await cljs(page, `(connect ${tbox} 0 ${lab} 1)`);
+  await cljs(page, `(eng/emit! engine-patch (fid ${tbox}) 0 [440])`);
+  const got2 = await until(page, vfreq, (x) => x === "440");
+  check("... a box wired to that inlet from outside, as a midiin is, plays it too", got2 === "440", got2);
+  await cljs(page, "(stop)");
+  await cljs(page, `(delete ${tbox})`);
   await cljs(page, `(delete ${lab})`);
 }
