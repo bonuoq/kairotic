@@ -68,6 +68,17 @@ if (main) {
       core.tally(tables, kp, { given: problem.given, place: p, index: i, chosen: [] }, { key, relation: T.relation(problem.given.key, key) }, 1);
     });
   }
+  // how often Bach writes again, in a chorale, the cadence (bass and figures) of an earlier phrase that closed in the
+  // same key under the same last two soprano notes: from the catalogue's calibration phrases, one count a phrase
+  const rp = (tables["repeat-in-chorale"] = {});
+  const byChorale = new Map();
+  for (const e of catalogue.values()) if (!heldOut(e.chorale) && e.figured) (byChorale.get(e.chorale) || byChorale.set(e.chorale, []).get(e.chorale)).push(e);
+  for (const es of byChorale.values()) es.forEach((e, j) => {
+    const prev = es.slice(0, j).filter((x) => x.key === e.key && x.soprano.join() === e.soprano.join() && x.hold === e.hold);
+    if (!prev.length) return;
+    const same = prev.some((x) => x.bass.join() === e.bass.join() && x.figured.join() === e.figured.join());
+    const row = (rp[e.mode] ||= {}); row[same ? "same" : "other"] = (row[same ? "same" : "other"] || 0) + 1;
+  });
   // rows and outcomes sorted, counts rounded to 1/1000: the file is the same from one run to the next
   const r3 = (x) => Math.round(x * 1000) / 1000;
   const edn = (o, ind) => "{" + Object.keys(o).sort().map((k, j) => (j ? "\n" + ind : "") + JSON.stringify(k) + " " +

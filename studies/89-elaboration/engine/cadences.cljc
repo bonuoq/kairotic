@@ -96,7 +96,9 @@
                  :authentic-6 {:name :V :seventh (== p :re)}
                  :plagal {:name (if (and (== m "minor") (== p :fa)) :iv :IV) :seventh false}
                  :phrygian {:name :iv :seventh false}
-                 {:name (or (:penult c) (plainest m p)) :seventh false})]
+                 (if (:penult-fig c)
+                   {:name :V :seventh false :figure (case (:penult-fig c) "V6/4" :sixfour "V4" :sus43 :plain)}
+                   {:name (or (:penult c) (plainest m p)) :seventh false}))]
     [(if (and long? (contains? #{:sus43 :sixfour} fig)) v {:name (:chord (:ante c)) :seventh (:seventh (:ante c))})
      penult
      (cond-> {:name (final-chord ty m) :seventh false} (and (== (:type c) :half) (== fig :sus43)) (assoc :figure :sus43))]))
@@ -117,7 +119,7 @@
                  :authentic-6 (t/figured m :V (== p :re) p)
                  :plagal (t/figured m (if (and (== m "minor") (== p :fa)) :iv :IV) false p)
                  :phrygian (t/figured m :iv false p)
-                 (over p))]
+                 (or (:penult-fig c) (over p)))]
     [(cond (and long? (== (:figure c) :sus43)) "V4" (and long? (== (:figure c) :sixfour)) "V6/4" :else (:figured (:ante c)))
      penult (if (and (== (:type c) :half) (== (:figure c) :sus43)) "V4–3" (t/figured m (final-chord ty m) false f))]))
 
@@ -191,6 +193,9 @@
       :bass bass :abs (once (str (:name k) a p f) (fn [] (mapv #(t/pc (+ (t/semis %) (t/tonic-pc k))) bass)))
       :ante {:chord ach :seventh sev :figured fig-ante}
       :penult (once (str "pen" hold (:name k) p) (fn [] (plainest m p (t/deg k (nth (window soprano hold) 1)))))
+      ;; a half cadence whose bass holds the V's sol: the penultimate is that V, with the 6/4 or the 4 the soprano sings
+      :penult-fig (when (and (== p :sol) (== f :sol))
+                    (case (t/deg k (nth (window soprano hold) 1)) (:mi :me) "V6/4" :do "V4" "V"))
       :chords [(if (some? ach) [ach] []) (once (str m (:id ty) p) (fn [] (penult-chords ty m p))) [(final-chord ty m)]]
       :demands (or (:demands (get formulas fm)) [])}))))
 
@@ -485,6 +490,24 @@
                    {:row (:mode (:key (:given ctx))) :outcome r :k 4
                     :why #(str "after a close in " (:name (:key prev)) ": " r " away")})))}
 
+   {:id :cadence/repeat-in-chorale
+    :tally false
+    :doc "Where an earlier phrase of the chorale closed in the same key under the same last two soprano notes, writing its cadence again (the same bass and figures) costs what it costs in Bach: in the calibration chorales he writes the same cadence in 32 % of such phrases in major (64 of 202) and 18 % in minor (18 of 101), another in the rest."
+    :table "repeat-in-chorale" :within true
+    :context (fn [ctx c]
+               (let [phrases (:phrases (:given ctx)) h (or (:hold c) 0)
+                     last2 (fn [sop hold] (let [w (window sop hold)] [(mod (nth w 1) 12) (mod (nth w 2) 12)]))
+                     mine (last2 (:soprano (:place ctx)) h)
+                     earlier (keep-indexed (fn [j e] (when (and (some? e) (== (:name (:key e)) (:name (:key c))) (== (or (:hold e) 0) h)
+                                                              (= (last2 (:soprano (nth phrases j)) h) mine))
+                                                     e))
+                                           (or (:chosen ctx) []))]
+                 (when (seq earlier)
+                   (let [fb (figured-bass c)
+                         again (some #(and (= (:bass %) (:bass c)) (= (figured-bass %) fb)) earlier)]
+                     {:row (:mode (:key c)) :outcome (if again "same" "other") :k 2
+                      :why #(if again "the same cadence as an earlier phrase under the same soprano, in the same key" "another cadence than an earlier phrase under the same soprano")}))))}
+
    {:id :cadence/key-by-soprano
     :doc "How many of the phrase's soprano notes the cadence's key leaves out of its scale: the whole phrase, not only the cadence's three notes, says which key it closes in."
     :table "key-by-soprano"
@@ -573,7 +596,7 @@
    plainest of the key there (as figured-bass reads it)."
   [c]
   (let [chs (nth (:chords c) 1)]
-    (if (== (count chs) 1) (first chs) (or (:penult c) (plainest (:mode (:key c)) (nth (:bass c) 1))))))
+    (cond (== (count chs) 1) (first chs) (:penult-fig c) :V :else (or (:penult c) (plainest (:mode (:key c)) (nth (:bass c) 1))))))
 
 (def dominant-to-subdominant
   {:id :cadence/dominant-to-subdominant

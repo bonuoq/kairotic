@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Study 89: varied options.** The list of alternatives shows one option a family (a formula over its bass), the
+  cheapest of each, with how often Bach writes that family under the soprano; a button shows every option. A new
+  counted rule, `cadence/repeat-in-chorale`, costs writing again, in one chorale, the cadence of an earlier phrase in
+  the same key under the same last two soprano notes, as often as Bach does it (calibration: 32 % in major, 18 % in
+  minor). Held out, the engine repeated such a cadence in 86 % of those phrases; now in 14 % (Bach 25 %). The engine's
+  cadence is habitual in 59.5 % (63.8 %); Bach's own is in the top 3 in 37.1 % (36.2 %).
+  A half cadence whose bass holds the V's sol names its penultimate as that V with the soprano's 6/4 or 4
+  (iv6 – V6/4 – V4–3), not as the plainest chord over sol that holds the soprano (III6).
 - **Study 90: islands, an open order** (#284). A transition `:by :hand` is taken only by hand (Study 83's plan gains
   it; its tests unchanged), and the view stacks every way out of a state like a map. `[:set :name value]` keeps a value
   of the performance that later instructions read as `{name}`: leaving an island sets how the next begins. A third

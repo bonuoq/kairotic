@@ -31,6 +31,13 @@ try {
   third.click();
   is("clicked, it is pinned: the musician's, kept in the next runs, named by its three chords", await wait(() => d.querySelector(".ph.pinned")) &&
      d.querySelector(".ph.pinned .what").textContent === shown && / – .* – /.test(shown));
+  const fams = () => [...d.querySelectorAll("#alts .alt")].map((e) => e.querySelector(".id").textContent.replace(/^\d+\. [^·]+· [^·]+· /, "") + " " + e.querySelector(".id + .key").textContent);
+  const one = fams();
+  d.querySelector("[data-allalts]").click();
+  const every = fams();
+  is("the list shows one option a family (a formula over its bass) until every option is asked for",
+     new Set(one).size === one.length && every.length > one.length);
+  d.querySelector("[data-allalts]").click();
   w.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Alt" }));
   is("⌥ shows the next three under it", d.querySelectorAll('.ct-head[data-id^="a-"]').length >= 6);
   w.dispatchEvent(new w.KeyboardEvent("keyup", { key: "Alt" }));
