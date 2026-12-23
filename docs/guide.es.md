@@ -648,6 +648,10 @@ sus patches incrustados (`(name-embedded!)` lo hace con la obra abierta).
 - **Sigue** la línea (↻): es la línea en su punto más nuevo, así que cambia cuando la línea avanza, para todas
   las cajas que la usan. `(pin-ref :b3)` la **fija** en el punto que lee ahora (⌖ y ese momento);
   `(follow-ref :b3)` vuelve a seguirla. Una línea no puede contenerse a sí misma, ni a una línea que la usa.
+- Una caja `lab~ @nombre` es un **canal** de sonido: su **M** silencia lo que sale de ella (un clic, o `(mute :b3)` y
+  `(unmute :b3)`; `(mute "@synth")` para todas las cajas que usan esa línea, que se nombra con una cadena, como las
+  pistas de una timeline, porque una keyword nombra una caja). Por dentro sigue sonando, a tiempo, y no se compila nada
+  de nuevo; el silencio se guarda con la obra. Solo lo tienen las cajas `lab~ @`.
 - Mientras tocas en Perform, las líneas seguidas se quedan donde estaban al empezar. Un snapshot guarda dónde
   están, y su punto las toca así: volviendo atrás en la historia, un punto posterior a un snapshot oye las líneas
   como eran entonces (en el punto más nuevo, como son ahora).

@@ -109,9 +109,15 @@
          ports (into {} (for [[id inner] subs] [id (comp/patch-ports inner)]))
          ;; the boxes of a lab~'s line know it (:lab, the flat id of the lab~ box): the audio of its faust~ boxes can be
          ;; one program (kairotic.faust, #650)
-         flats (for [[id inner] subs]
-                 (flatten-patch inner (conj path id) (inc depth)
-                                (if (= "lab~" (comp/klass (get-in p [:boxes id :text]))) (flat-id path id) lab)))
+         flats (for [[id inner] subs
+                     :let [b (get-in p [:boxes id]) lab? (= "lab~" (comp/klass (:text b)))
+                           f (flatten-patch inner (conj path id) (inc depth) (if lab? (flat-id path id) lab))]]
+                 ;; a lab~ muted (S and M, #650): the outlet~ boxes of its own patch are silent, what is inside sounds on
+                 (if (and lab? (:mute b))
+                   (update f :boxes (fn [bs] (reduce (fn [bs x] (let [k (flat-id (conj path id) x)]
+                                                                  (if (= "outlet~" (comp/klass (get-in bs [k :text]))) (assoc-in bs [k :muted] true) bs)))
+                                                     bs (keys (:boxes inner)))))
+                   f))
          own (into {} (for [[id b] (:boxes p) :when (not (contains? subs id))]
                         [(flat-id path id) (if lab (assoc b :lab lab) b)]))
          from (fn [a o] (if-let [pt (get ports a)]
@@ -185,12 +191,25 @@
            (catch :default e (js/console.error e) (forget! id)))
       (forget! id))))
 
+(defn levels!
+  "Lets the nodes that can go silent (an outlet~ of a muted lab~, #650) know whether they are: a ramp of 10 ms to 0 or
+   back to 1, no node made again (and no Faust compiled again). Only when the patch changed."
+  [written]
+  (when-not (identical? written (:levels-of @rt))
+    (swap! rt assoc :levels-of written)
+    (doseq [[id node] (:nodes @rt) :let [g (:g node)] :when (and g (= "outlet~" (comp/klass (:text node))))]
+      (let [want (if (get-in written [:boxes id :muted]) 0 1)]
+        (when-not (= want (:level node 1))
+          (try (.setTargetAtTime (.-gain g) want (now) 0.01) (catch :default e (js/console.error e)))
+          (swap! rt assoc-in [:nodes id :level] want))))))
+
 (defn sync!
   "Fits the audio nodes to the patch: creates the missing ones, removes those left over or changed,
    redoes the connections, and tells the nodes that :update themselves about a new text."
   []
   (let [written (patch) p (audio-patch written) [boxes lines texts :as s] (signature p) old (:signature @rt)]
     (when (not= (take 2 s) (take 2 old))
+      (swap! rt dissoc :levels-of)   ; new nodes learn whether they are silent (levels!)
       (doseq [[id node] (:nodes @rt) :when (not= (get boxes id) (:signature node))]
         (dispose! node)
         (swap! rt update :nodes dissoc id))
@@ -225,6 +244,7 @@
         (swap! rt assoc-in [:nodes id :text] text)
         (try ((get-in node [:def :audio :update]) node (assoc (comp/box-info (get-in p [:boxes id])) :id id) (now))
              (catch :default e (js/console.error e)))))
+    (levels! written)
     (swap! rt assoc :signature s)))
 
 (defn print!

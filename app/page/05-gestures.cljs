@@ -1588,6 +1588,11 @@
             ;; the first click redraws the box, so a double click on a patch box is detected here
             (let [now (js/Date.now) [lid lt] (:last-box-click @ui) again? (and (= lid id) (< (- now lt) 450))]
               (cond
+                ;; the M of a lab~ @name mutes what comes out of it, as on a mixer, or lets it sound again (#650)
+                (and (not (locked?)) (closest e ".ref-mute"))
+                (do (.preventDefault e)
+                    (swap! ui assoc :last-box-click nil :drag nil)
+                    (js/setTimeout (fn [] (gesture! (str (if (:mute b) "(unmute " "(mute ") id ")"))) 0))
                 ;; the @name of a box is a link: a click enters its line (#117, #650); Esc comes back
                 (and (not again?) (not (locked?)) (not (.-shiftKey e)) (not (.-altKey e)) (line-ref? b) (ref-under? e b))
                 (do (.preventDefault e)

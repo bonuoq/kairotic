@@ -102,6 +102,8 @@
 (defn box-w [text] (max 56 (+ 20 (* 7.6 (count text)))))
 
 (def ref-badge-w "The room a `class @name` box keeps after its name for its badge (↻, ⌖12, ▸120, ⚠), apart from it." 40)
+(def mute-w "The room a lab~ @name box keeps before its badge for its M (mute, #650)." 24)
+(defn mute-box? "Does box b have an M (a lab~ @name: a channel of sound)?" [b] (and (line-ref? b) (= "lab~" (klass (:text b)))))
 (defn port-x [w n i] (if (<= n 1) 0 (* i (/ (- w pw) (dec n)))))
 
 ;; ───── buffer boxes (canvas, score) and action boxes (number, msg, bang) ─────
@@ -182,7 +184,7 @@
       (#{:canvas :html :continuum} (display-of b)) (box-size id b)
       (= :score (display-of b)) [(first (box-size id b)) (max 90 (+ hdr 8 (or (get-in @score-cache [id :h]) 70)))]
       ;; any box written `class @name` (patch @, lab~ @, tree @…): its name, then its badge, with room between them
-      (comp/at-ref (:text b)) [(+ (box-w t) ref-badge-w) box-h]
+      (comp/at-ref (:text b)) [(+ (box-w t) ref-badge-w (if (= "lab~" (klass t)) mute-w 0)) box-h]
       :else
     (case (klass t)
       "bang" [34 26]
@@ -1177,10 +1179,17 @@
                            (panel-layout b) (panel-svg id b w)
                            action-box? (str "<rect class=\"grip\" x=\"0\" y=\"0\" width=\"" grip "\" height=\"" h "\" rx=\"2\"></rect>" content)
                            ;; a patch @name: its line, followed (↻) or pinned (⌖ moment), ⚠ when something is wrong (#117)
-                           (line-ref? b) (str "<text x=\"10\" y=\"16\">" (if (= t (shown-text t)) (marked-ref t) (esc (shown-text t))) "</text>"
+                           (line-ref? b) (str "<text x=\"10\" y=\"16\"" (when (and (mute-box? b) (:mute b)) " class=\"muted\"") ">" (if (= t (shown-text t)) (marked-ref t) (esc (shown-text t))) "</text>"
                                               ;; the badge in its own place after the name, a rule between them
                                               "<line class=\"ref-sep\" x1=\"" (- w ref-badge-w) "\" y1=\"5\" x2=\"" (- w ref-badge-w) "\" y2=\"" (- box-h 5) "\"></line>"
                                               "<text class=\"ref-badge\" x=\"" (- w (/ ref-badge-w 2)) "\" y=\"16\" text-anchor=\"middle\">" (esc (ref-badge b id)) "</text>"
+                                              ;; a lab~ @name is a channel of sound: its M mutes what comes out of it (#650). As the visual
+                                              ;; norm says: a button (a chip) filled in ink when on, the box's text at half light, its border whole
+                                              (when (mute-box? b)
+                                                (str "<g class=\"ref-mute" (when (:mute b) " on") "\" transform=\"translate(" (- w ref-badge-w mute-w -3) ",3.5)\">"
+                                                     "<rect width=\"17\" height=\"17\" rx=\"4\"></rect><text x=\"8.5\" y=\"12.5\" text-anchor=\"middle\">M</text><title>"
+                                                     (if (:mute b) "Muted: nothing comes out of it, inside it goes on sounding · click (unmute " "Mute what comes out of it · click (mute ")
+                                                     id ")</title></g>"))
                                               "<title>" (esc (or (ref-warning b id)
                                                                  (let [r (resolve-ref b)]
                                                                    (str (when (not= t (shown-text t)) (str t "\n"))
