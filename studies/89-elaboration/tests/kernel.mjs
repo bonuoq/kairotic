@@ -139,6 +139,15 @@ export async function run() {
     const c = C.candidates(dm, [69, 69, 68, 69, 69]).find((x) => x.key.name === "dm" && x.bass.join() === "fi,sol,do");
     is("a cadence's bass is spelled in its key: in d minor the V of the V's 3rd is g#, not ab", c && c.spelled.join() === "g#,a,d");
     const sct = C.all_hard_rules.find((r) => r.id === "cadence/soprano-chord-tones");
+    // Ich dank dir, lieber Herre, phrase 5: the soprano's D–C# in eighths over Bach's I6
+    const A = T.read_key({ tonic: "A", mode: "major" });
+    const place = { id: "x", soprano: [64, 69, 71, 73, 74, 76, 74, 71], strong: [false, true, false, true, false, true, false, true],
+                    lines: { soprano: [[0, 64, 1], [1, 69, 1], [2, 71, 1], [3, 73, 1], [4, 74, 1], [5, 76, 1], [6, 74, 0.5], [6.5, 73, 0.5], [7, 71, 1]] } };
+    const i6 = C.candidates(A, place.soprano).find((x) => x.key.name === "A" && x.bass.join() === "do,mi,sol" && !x.hold && x.type === "half");
+    const pen = C.all_hard_rules.find((r) => r.id === "cadence/soprano-on-penult");
+    const cx = { given: { memo: new Map() }, place };
+    is("a passing eighth inside the penultimate quarter is let through (D–C# over I6), unless soprano-chord-tones is on",
+       i6 && pen.fn(cx, i6) == null && sct.fn(cx, i6) != null && pen.fn({ ...cx, place: { ...place, lines: {} } }, i6) != null);
     is("soprano-chord-tones is optional, hard, and off by default", sct && sct.optional && sct.kind === "hard" && sct.replaces === "cadence/soprano-antepenult");
   }
   // an optional rule: off until the style names it in :on, and then in place of the rule it replaces
