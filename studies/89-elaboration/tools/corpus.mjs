@@ -15,7 +15,7 @@ export function chorales() {
   for (const p of PHRASES) {
     if (p.satb.length < 3) continue;
     if (!by.has(p.chorale)) by.set(p.chorale, { chorale: p.chorale, key: p.key, phrases: [] });
-    by.get(p.chorale).phrases.push({ id: p.id, soprano: p.satb.map((q) => q[0]), strong: p.strong, satb: p.satb, keys: p.keys });
+    by.get(p.chorale).phrases.push({ id: p.id, soprano: p.satb.map((q) => q[0]), strong: p.strong, satb: p.satb, keys: p.keys, lines: p.lines });
   }
   return [...by.values()];
 }

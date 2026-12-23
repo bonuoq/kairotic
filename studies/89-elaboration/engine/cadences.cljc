@@ -321,6 +321,22 @@
              (when-let [why (or (get m k) (get m kf) (get m (str here k)) (get m (str here kf)))]
                {:why (str "marked as not serving: " why)}))))})
 
+(defn second-eighth
+  "The soprano's second eighth on quarter q of a place, where Bach's line (the place's :lines) moves in two eighths
+   there; else nil."
+  [place q]
+  (let [ns (filterv (fn [n] (and (>= (nth n 0) q) (< (nth n 0) (inc q)))) (or (get (:lines place) :soprano) []))]
+    (when (and (== 2 (count ns)) (== (nth (nth ns 0) 0) q) (== (nth (nth ns 0) 2) 0.5))
+      (nth (nth ns 1) 1))))
+
+(defn passing-in-quarter?
+  "Is the soprano's penultimate note a passing note inside its quarter: an eighth that moves by step to a second
+   eighth that is one of tones (in Ich dank dir, lieber Herre, phrase 5, D–C# over I6)?"
+  [ctx c tones]
+  (let [place (:place ctx) h (or (:hold c) 0) raw (:soprano place) q (- (count raw) 2 h)
+        e (when (>= q 0) (second-eighth place q))]
+    (and (some? e) (<= 1 (js/Math.abs (- e (nth raw q))) 2) (contains? tones (t/deg (:key c) e)))))
+
 (def hard-rules
   [heard
    {:id :cadence/soprano-on-final
@@ -333,10 +349,11 @@
 
    {:id :cadence/soprano-on-penult
     :kind :hard
-    :doc "The soprano's penultimate note is a tone of its chord, or the 7th or the 4th the figure asks for."
+    :doc "The soprano's penultimate note is a tone of its chord, or the 7th or the 4th the figure asks for, or a passing eighth that moves by step, inside its quarter, to one of them."
     :fn (fn [ctx c]
-          (when-not (contains? (penult-tones c) (nth (sop ctx c) 1))
-            {:why "the soprano's penultimate note is not in the chord under it"}))}
+          (let [tones (penult-tones c)]
+            (when-not (or (contains? tones (nth (sop ctx c) 1)) (passing-in-quarter? ctx c tones))
+              {:why "the soprano's penultimate note is not in the chord under it"})))}
 
    {:id :cadence/outer-parallels
     :kind :hard
@@ -590,16 +607,21 @@
 (def soprano-chord-tones
   {:id :cadence/soprano-chord-tones
    :kind :hard :optional true :replaces :cadence/soprano-antepenult
-   :doc "Off by default. The soprano sings, on each of the cadence's three quarters, a note the figures name: a tone of the chord, or a 7th, a 4 or a 6/4 the figure writes. A passing, neighbour or suspended note before the cadence, which soprano-antepenult lets through at a cost, is refused. (The last two quarters are held to this already: soprano-on-penult and soprano-on-final.) Over a V held two quarters, its first quarter holds sol, ti or re; fa only with a 7th; do with a 4–3; do or mi with a 6/4."
+   :doc "Off by default. The soprano sings, on each of the cadence's three quarters, a note the figures name: a tone of the chord, or a 7th, a 4 or a 6/4 the figure writes. A passing, neighbour or suspended note before the cadence, which soprano-antepenult lets through at a cost, is refused. (The last two quarters are held to this already, soprano-on-penult and soprano-on-final, but for a passing eighth inside the penultimate quarter, which this rule refuses too.) Over a V held two quarters, its first quarter holds sol, ti or re; fa only with a 7th; do with a 4–3; do or mi with a 6/4."
    :fn (fn [ctx c]
-         (let [[s0] (sop ctx c)]
-           (if (== (v-at (:bass c)) 0)
+         (let [[s0 s1] (sop ctx c)]
+           (cond
+             ;; the passing eighth soprano-on-penult lets through inside the penultimate quarter
+             (not (contains? (penult-tones c) s1))
+             {:why (str "the soprano's " (name s1) " on the penultimate quarter is a passing eighth, not a tone of its chord")}
+             (== (v-at (:bass c)) 0)
              (let [ok (cond-> #{:sol :ti :re}
                         (== (:figure c) :seven) (conj :fa)
                         (== (:figure c) :sus43) (conj :do)
                         (== (:figure c) :sixfour) (into [:do :mi :me]))]
                (when-not (contains? ok s0)
                  {:why (str "the soprano's " (name s0) " over the held V is not a note its figures name")}))
+             :else
              (let [k (antepenult-kind ctx c)]
                (when (and (some? k) (not= k :chord))
                  {:why (str "the soprano's " (name s0) " before the cadence is a " (name k) " note over " (:figured (:ante c)) ", not one of its tones")})))))})
