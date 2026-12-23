@@ -312,6 +312,8 @@
   what comes out, a note selected in one is marked in the others (a click in what comes out selects the note of the
   source it was made of), and ✓ bakes what comes out into a tree of its own. When the voices keep their measures
   but not their time (a source augmented under `mt par`), what comes out says so with ⚠, bar by bar, and is not mended.
+- **Three example works compose inside a `grove @`** (#117, #382): the canon, the phrase and its answer, and from played to
+  written end by putting the trees and what transforms them in a grove, with what plays and shows the result outside.
 - **Asking Claude to change a patch costs much less** (#382). It read, and had to write back, the whole source of the official
   packages in the work: in the example works, 58,000 to 167,000 characters a request; now about 34,000, nearly all of
   them its instructions. The packages stay in the work as they were.

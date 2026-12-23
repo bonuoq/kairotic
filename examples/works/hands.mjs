@@ -102,8 +102,8 @@ export function hands(page) {
     // another class or other arguments: a double-click on the box, and its text
     retext: async (id, text) => {
       const r = await rect(`${boxOf(id)} rect.body`);
-      // a box that is a drawing (a keyboard, a scale) is written in its inspector
-      if (r.h > 40 && !(await page.$(`${boxOf(id)} .hchip`)) || (await cljs(`(klass (:text (get-in (current) [:boxes :${id}])))`)) === '"scale"') {
+      // a box that is a drawing (a keyboard, a scale) or shows what it found (quantize) is written in its inspector
+      if (r.h > 40 && !(await page.$(`${boxOf(id)} .hchip`)) || (await cljs(`(klass (:text (get-in (current) [:boxes :${id}])))`)) .match(/^"(scale|quantize)"$/)) {
         await inspect(id); await page.fill("#inspector .insp-text", text);
         await wrote(`${id} as ${text}`, () => page.keyboard.press("Enter")); await page.keyboard.press("Escape"); return;
       }
