@@ -5,7 +5,7 @@
 ;; candidates that named rules judge; every judgement keeps its reason. The core knows nothing about chorales: a chorale,
 ;; a fugue or a spectral field are steps and rules on top of it.
 ;;
-;;   rule      {:id :kind :doc :fn}: :kind :hard refuses, :soft costs. (:fn ctx cand) is nil when the rule has nothing
+;;   rule      {:id :kind :doc :fn} (and :weight, a soft rule's weight when the style gives none: 1 if absent): :kind :hard refuses, :soft costs. (:fn ctx cand) is nil when the rule has nothing
 ;;             to say, else {:why "…"} (a refusal) or {:cost c :why "…"} (a cost, before its weight). A why may be a
 ;;             function that writes it when it is asked for (why-of).
 ;;   style     {:weights {rule-id w} :off #{rule-id} :on #{rule-id}}: which rules are on (an :optional rule only when
@@ -38,7 +38,8 @@
   (let [gone (keep #(when (and (:replaces %) (on? s %)) (:replaces %)) rules)]
     (if (seq gone) (assoc s :off (into (vec (:off s)) gone)) s)))
 
-(defn weight "How much soft rule r weighs in style s." [s r] (get (:weights s) (:id r) 1))
+(defn weight "How much soft rule r weighs in style s: the style's weight, else the rule's own :weight, else 1." [s r]
+  (get (:weights s) (:id r) (or (:weight r) 1)))
 
 (defn judge
   "Every rule that is on, on one candidate. A hard rule that speaks refuses it (the first one is kept, with its why);

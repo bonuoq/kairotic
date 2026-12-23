@@ -38,7 +38,13 @@ return s};
 
 };
 var weight = function (s, r) {
-return squint_core.get(squint_core.get(s, "weights"), squint_core.get(r, "id"), 1);
+return squint_core.get(squint_core.get(s, "weights"), squint_core.get(r, "id"), (() => {
+const or_1_2 = squint_core.get(r, "weight");
+if (squint_core.truth_(or_1_2)) {
+return or_1_2} else {
+return 1};
+
+})());
 
 };
 var judge = function (rules, style, ctx, cand) {

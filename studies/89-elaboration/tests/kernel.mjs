@@ -150,6 +150,12 @@ export async function run() {
        i6 && pen.fn(cx, i6) == null && sct.fn(cx, i6) != null && pen.fn({ ...cx, place: { ...place, lines: {} } }, i6) != null);
     is("soprano-chord-tones is optional, hard, and off by default", sct && sct.optional && sct.kind === "hard" && sct.replaces === "cadence/soprano-antepenult");
   }
+  {
+    const sa = C.soft_rules(tables).find((r) => r.id === "cadence/soprano-antepenult");
+    is("soprano-antepenult weighs 1.5 unless the style says otherwise (a rule's own :weight)",
+       core.weight({ weights: {} }, sa) === 1.5 && core.weight({ weights: { "cadence/soprano-antepenult": 1 } }, sa) === 1 &&
+       core.weight({ weights: {} }, { id: "x" }) === 1);
+  }
   // an optional rule: off until the style names it in :on, and then in place of the rule it replaces
   const opt = { id: "x/new", kind: "soft", optional: true, replaces: "x/old", fn: () => ({ cost: 5, why: "new" }) };
   const old = { id: "x/old", kind: "soft", fn: () => ({ cost: 1, why: "old" }) };
