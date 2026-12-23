@@ -154,7 +154,8 @@ export async function lines(page, check) {
   check("(follow-ref box) follows the line again", (await send(":b1", ":b3")) === "500");
 
   // decision 7: adc~ and dac~ of a line play only when it plays alone
-  await cljs(page, '(go-line "ref gain")'); await cljs(page, '(box :b9 "dac~" 200 150)'); await cljs(page, '(go-line "ref piece")');
+  // (a line written before #650, with its dac~: written by hand now, a dac~ in a line becomes its outlet~)
+  await cljs(page, '(go-line "ref gain")'); await cljs(page, '(dispatch! [:box :b9 "dac~" 200 150])'); await cljs(page, '(go-line "ref piece")');
   check("a line's dac~ stays out when it is used as a sub-patch", (await cljs(page, '(some (fn [[_ b]] (= "dac~" (:text b))) (:boxes (eng/flat (engine-patch))))')) === "nil");
   check("... and the box warns that nothing comes out", (await cljs(page, "(boolean (re-find #\"no outlet~\" (str (ref-warning (get-in (current) [:boxes :b2])))))")) === "true");
   await cljs(page, '(go-line "ref gain")'); await cljs(page, "(delete :b9)"); await cljs(page, '(go-line "ref piece")');
@@ -500,6 +501,31 @@ export async function lines(page, check) {
   await cljs(page, '(go-line "metro-help-2")');
   check("... and the box that used it follows", (await cljs(page, '(boolean (some #{"patch @metro-help-2-inner"} (map :text (vals (:boxes (current))))))')) === "true");
   await cljs(page, '(go-line "main")');
+  // adc~ and dac~ live only in main (#650): a help with sound, added as a line, has outlet~ in their place, and a box
+  // in main uses it, wired to main's dac~
+  await cljs(page, '(open-help-patch! "osc~")');
+  await until(page, "(boolean (seq (:steps @lesson)))", "true", 20000);
+  const helpDacs = await cljs(page, '(count (filter #(= "dac~" (klass (:text %))) (vals (:boxes (current)))))');
+  await cljs(page, "(lesson-add!)");
+  await until(page, "(nil? @lesson)", "true");
+  const oscLine = '(let [lid (line-by-name "osc~-help")] (line-patch-at lid (nodes-front (line-nodes lid))))';
+  check("a help with sound added as a line: its dac~ becomes outlet~ boxes, one per channel", Number(helpDacs) > 0 &&
+    (await cljs(page, `(let [ks (map (comp klass :text) (vals (:boxes ${oscLine})))] [(some #{"dac~"} ks) (count (filter #{"outlet~"} ks))])`)) === `[nil ${2 * helpDacs}]`,
+    await cljs(page, `(sort (map :text (vals (:boxes ${oscLine}))))`));
+  check("... wired as the dac~ was", (await cljs(page, `(let [p ${oscLine}] (boolean (some (fn [[a _ b _]] (= "outlet~" (klass (:text (get-in p [:boxes b]))))) (:lines p))))`)) === "true");
+  const mainHelpBox = await cljs(page, '(some (fn [[k b]] (when (= "patch @osc~-help" (:text b)) k)) (:boxes (current)))');
+  check("... a box in main uses it", (await cljs(page, "(go-line)")) === '"main"' && mainHelpBox !== "nil", mainHelpBox);
+  check("... wired to main's dac~ (made when main has none)", (await cljs(page, `(let [p (current) d (some (fn [[k b]] (when (= "dac~" (klass (:text b))) k)) (:boxes p))] (boolean (and d (some (fn [[a _ b _]] (and (= a ${mainHelpBox}) (= b d))) (:lines p)))))`)) === "true");
+  // opened as a work of its own, the line has a dac~ again: its outlet~ boxes go back to one dac~, one segment more
+  const asWork = `(let [d (line-data (line-by-name "osc~-help")) s (last (:history d)) p (reduce step ${oscLine} (:events s))] [(nil? (:line s)) (some #{"outlet~"} (map (comp klass :text) (vals (:boxes p)))) (count (filter #(= "dac~" (klass (:text %))) (vals (:boxes p))))])`;
+  check("opened as a work, the line's outlet~ boxes become a dac~ again", (await cljs(page, asWork)) === "[true nil 1]", await cljs(page, asWork));
+  // written by hand in a line, adc~ and dac~ become its ports, with a word why
+  await cljs(page, '(go-line "osc~-help")');
+  check("dac~ written in a line becomes an outlet~", (await cljs(page, '(let [id (box "dac~" 600 600)] (:text (get-in (current) [:boxes id])))')) === '"outlet~"');
+  check("... and adc~ an inlet~", (await cljs(page, '(let [id (box "adc~" 700 600)] (:text (get-in (current) [:boxes id])))')) === '"inlet~"');
+  await cljs(page, '(go-line "main")');
+  check("... in main they stay what they are", (await cljs(page, '(let [id (box "adc~" 900 900) t (:text (get-in (current) [:boxes id]))] (delete id) t)')) === '"adc~"');
+
   // Open as a work: a new work of its own
   await cljs(page, '(open-help-patch! "metro")');
   await until(page, "(boolean (seq (:steps @lesson)))", "true", 20000);

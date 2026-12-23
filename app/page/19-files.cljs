@@ -279,6 +279,91 @@
                           :else v))
        x))))
 
+;; ───── adc~ and dac~ live only in main (#650) ─────
+;; A work added to another as a line (a help, a tutorial, a work of Sessions) had its own adc~ and dac~. In the line
+;; they become its ports: an inlet~ for each channel of an adc~, an outlet~ for each channel of a dac~, wired as they
+;; were, one event at the end of the line (its history stays as it was). A box in main then uses the line, its new
+;; audio outlets wired to main's dac~ (one is made if main has none); its inlet~ stays unwired, so that no microphone
+;; opens unasked.
+
+(defn- max-box-num [p] (reduce max 0 (keep (fn [k] (when-let [m (re-matches #"b(\d+)" (name k))] (js/parseInt (second m) 10))) (keys (:boxes p)))))
+
+(defn io-to-ports
+  "The events that turn the adc~ and dac~ boxes of patch p into inlet~ and outlet~ boxes, one per channel, wired as
+   they were: {:events [...] :outs [[outlet~-id channel-index] …]}."
+  [p]
+  (let [n (atom (max-box-num p)) fresh (fn [] (keyword (str "b" (swap! n inc))))
+        parts (for [[id b] (sort-by key (:boxes p)) :let [k (klass (:text b))] :when (#{"adc~" "dac~"} k)]
+                (let [dac? (= k "dac~")
+                      chans (if dac? (comp/dac-channels (comp/box-info b))
+                                (let [cs (filterv (fn [x] (and (number? x) (>= x 1))) (:args (comp/box-info b)))] (if (seq cs) cs [1])))
+                      ports (vec (for [c (range (count chans))] [(fresh) c]))]
+                  {:events (concat
+                             (for [[pid c] ports] [:box pid (if dac? "outlet~" "inlet~") (+ (or (:x b) 0) (* 90 c)) (or (:y b) 0)])
+                             (for [[a o t i] (:lines p) [pid c] ports
+                                   :when (if dac? (and (= t id) (= i c)) (and (= a id) (= o c)))]
+                               (if dac? [:connect a o pid 0] [:connect pid 0 t i]))
+                             [[:delete id]])
+                   :outs (when dac? ports)}))]
+    {:events (vec (mapcat :events parts)) :outs (vec (mapcat :outs parts))}))
+
+(defn ports-to-io
+  "The events that turn the outlet~ boxes of line patch p back into one dac~, for a line opened as a work of its own:
+   what fed outlet~ k feeds channel k (a single outlet~ feeds both channels of a stereo dac~). Its inlet~ boxes stay:
+   in a work they are silent, and no microphone opens unasked. [] when p has no outlet~."
+  [p]
+  (let [outs (vec (filter (fn [id] (= "outlet~" (klass (get-in p [:boxes id :text])))) (:outlets (comp/patch-ports p))))
+        n (count outs)]
+    (if (zero? n)
+      []
+      (let [did (keyword (str "b" (inc (max-box-num p))))
+            bs (map (fn [id] (get-in p [:boxes id])) outs)
+            x (reduce min (map (fn [b] (or (:x b) 0)) bs))
+            y (reduce max (map (fn [b] (or (:y b) 0)) bs))
+            text (if (<= n 2) "dac~" (str "dac~ " (str/join " " (range 1 (inc n)))))]
+        (vec (concat [[:box did text x y]]
+                     (for [[k oid] (map-indexed vector outs) [a o t _] (:lines p) :when (= t oid)
+                           c (if (= n 1) [0 1] [k])]
+                       [:connect a o did c])
+                     (for [oid outs] [:delete oid])))))))
+
+(defn append-line-events!
+  "Events evs at the end of line lid, as one event: dispatched when it is on screen, else a segment after its front."
+  [lid evs]
+  (when-let [e (rel/as-event evs)]
+    (if (= lid (active-line))
+      (dispatch-root! (resolve-ev e))   ; at the root of the line, wherever its view is
+      (let [nodes (line-nodes lid) [pid at] (nodes-front nodes) id (new-id)
+            nd {:id id :parent pid :at (or at 0) :author (my-author) :session session-id :t (work-now) :merge nil
+                :events [e] :meta [(tx-meta)] :line lid}]
+        (swap! hist assoc-in [:other lid id] nd)
+        (when (and (persist?) (not (str/starts-with? id "local-")))
+          (let [path (str (hist-path) "/" id) body (node->js nd)]
+            (enqueue! path (fn [] (.set (.doc @dbref path) body)))))))))
+
+(defn wire-added-line!
+  "After a work was added as line lid (called top): its adc~ and dac~ become its ports, and when sound comes out of
+   it a `patch @top` box in main uses it, wired to main's dac~ (made if missing). The box's id, or nil."
+  [lid top]
+  (let [p (line-patch-at lid (nodes-front (line-nodes lid)))
+        {:keys [events outs]} (io-to-ports p)]
+    (when (seq events) (append-line-events! lid events))
+    (when (seq outs)
+      (let [p2 (reduce step p events)
+            louts (vec (:outlets (comp/patch-ports p2)))
+            m (main-patch)
+            bid (keyword (str "b" (inc (max-box-num m))))
+            y (+ 60 (reduce max 0 (map (fn [b] (or (:y b) 0)) (vals (:boxes m)))))
+            dac (some (fn [[id b]] (when (= "dac~" (klass (:text b))) id)) (sort-by key (:boxes m)))
+            did (or dac (keyword (str "b" (+ 2 (max-box-num m)))))
+            ndac (if dac (count (comp/dac-channels (comp/box-info (get-in m [:boxes dac])))) 2)
+            evs (concat [[:box bid (str "patch @" top) 40 y]]
+                        (when-not dac [[:box did "dac~" 40 (+ y 80)]])
+                        (for [[oid c] outs :let [j (.indexOf louts oid)] :when (>= j 0)]
+                          [:connect bid j did (min c (dec ndac))]))]
+        (append-line-events! main-line (vec evs))
+        bid))))
+
 (defn add-lines-from!
   "Adds a work, as work-data gives it, to the open one as lines: its main line becomes the line called nm (nm-2…
    when this work has one already), and each of its other lines one more, with its own name (nm-name when this
@@ -325,6 +410,9 @@
           (let [path (str (hist-path) "/" id) body (node->js n')]
             (enqueue! path (fn [] (.set (.doc @dbref path) body)))))))
     (reset! cache {})
+    ;; adc~ and dac~ live only in main (#650): the work added becomes a line whose ports they become, and a box in
+    ;; main uses it, wired to main's dac~
+    (wire-added-line! (get lids main-line) top)
     (render-lines!)
     (render-all!)
     top))
@@ -378,7 +466,8 @@
 
 (defn line-data
   "Line lid as a work of its own, as work-data gives one: its segments as the main line, and the lines it uses
-   (`class @name`, at their newest points) as lines, with their segments."
+   (`class @name`, at their newest points) as lines, with their segments. Its outlet~ boxes become a dac~, in one
+   segment after its front (adc~ and dac~ live only in main)."
   [lid]
   (let [front (nodes-front (line-nodes lid))
         used (loop [todo [lid] seen #{lid} guard 0]
@@ -392,7 +481,11 @@
                         (assoc :line (when (not= l lid) l)))))
         ids (set (map :id segs))
         segs (mapv (fn [n] (cond-> n (and (:merge n) (not (ids (first (:merge n))))) (assoc :merge nil))) segs)
-        idx (:index @line-state)]
+        idx (:index @line-state)
+        io (when front (rel/as-event (ports-to-io (line-patch-at lid front))))
+        segs (cond-> segs
+               io (conj {:id (new-id) :parent (first front) :at (second front) :author (my-author) :session session-id
+                         :t (work-now) :merge nil :events [io] :meta [(tx-meta)] :line nil}))]
     (when-not front (fail (str "The line " (line-name lid) " is empty.")))
     {:work {:name (line-name lid) :simultaneity-ms (:simul-ms @settings)}
      :lines (into {main-line {:name "main"}}

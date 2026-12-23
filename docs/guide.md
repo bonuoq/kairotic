@@ -649,9 +649,16 @@ open).
 - While you perform, the lines followed stay where they were when Perform started. A snapshot keeps where they
   are, and its point plays them so: going back in the history, a point after a snapshot hears the lines as they
   were then (at the newest point, as they are now).
-- Inside a line used so, `adc~` and `dac~` are quiet: they play when the line plays alone (the ▶ on its tab, for a line main does not use), so a line
-  can be tried with its own input and output. Sound goes in and out through `inlet~` / `outlet~`; the box warns
-  (⚠) when its line has a `dac~` and no `outlet~`, or an `adc~` and no `inlet~`.
+- **`adc~` and `dac~` live only in main**, the work's own patch. In a line, sound comes in by `inlet~` and goes out
+  by `outlet~`, and main wires the box that uses it: written by hand in a line, `dac~` becomes `outlet~` and `adc~`
+  `inlet~`, with a word in the REPL. A work added as a line (a help, a tutorial, Sessions' *Add as a line*) has its
+  `adc~` and `dac~` turned into ports, one per channel, wired as they were (one event at the end of the line), and a
+  `patch @name` box in main uses it, wired to main's `dac~` (made if main has none); its `inlet~` stays unwired, so
+  that no microphone opens unasked. In a line written before, `adc~` and `dac~` are quiet, and play only when the
+  line plays alone (the ▶ on its tab). Sound goes in and out through `inlet~` / `outlet~`; the box warns
+  (⚠) when its line has a `dac~` and no `outlet~`, or an `adc~` and no `inlet~`. Opened as a work of its own (↗ on
+  its tab), a line has its `outlet~` boxes turned back into one `dac~`, so that the new work sounds; its `inlet~`
+  boxes stay.
 - Renaming a line rewrites the boxes on screen that use it; boxes elsewhere still find it by its old name.
 - While the line that plays uses the line on screen (and its tab is at its newest point), the tab shows it
   where it plays, and what you play there goes to every box that uses it (the transport says ×2, ×3…).

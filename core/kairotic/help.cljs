@@ -481,7 +481,7 @@
    {:inlets ["one per inlet / inlet~ box inside, left to right"] :outlets ["one per outlet / outlet~ box inside"]
     :messages [["⌘/Ctrl+↓ (selected) · (enter-line :bN)" "goes inside it; a patch @name: a click on its @name too, which opens its line in its tab · Esc or ⌘/Ctrl+↑ comes back"]
                ["double-click" "its text, to change its class (as on any box)"]
-               ["patch @name" "uses the line called name (spaces as -): its newest point, so it changes as the line advances; inside it, adc~ and dac~ are quiet (they play when the line plays alone): sound goes in and out through inlet~ / outlet~"]
+               ["patch @name" "uses the line called name (spaces as -): its newest point, so it changes as the line advances; adc~ and dac~ live only in main: in a line they are written as inlet~ / outlet~ (one per channel), and a work added as a line has them turned so, its box in main wired to main's dac~; opened as a work, a line's outlet~ become a dac~ again"]
                ["(pin-ref :bN)" "pins a patch @name to the point of its line it reads now · (follow-ref :bN) follows the line again"]
                ["(abstract :bN \"name\")" "turns it into a class (an abstraction)"]]
     :see ["inlet" "outlet"]}

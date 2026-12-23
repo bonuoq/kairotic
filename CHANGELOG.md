@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **adc~ and dac~ live only in main** (#650). In a line, sound comes in by inlet~ and goes out by outlet~: written
+  by hand in a line, dac~ becomes outlet~ and adc~ inlet~, with a word why (a change of behaviour). A work added as a
+  line (a help, a tutorial, Sessions' Add as a line) has its adc~ and dac~ turned into ports, one per channel, wired
+  as they were, as one event at the end of the line; a `patch @name` box in main then uses it, wired to main's dac~
+  (made if missing), its inlet~ left unwired so that no microphone opens unasked. Lines written before keep their
+  adc~ and dac~, quiet inside main. Opened as a work of its own (↗ on its tab), a line has its outlet~ boxes turned
+  back into one dac~, so that the new work sounds; its inlet~ boxes stay.
 - **One look, one meaning** (#650): the interface follows one visual rule, written in
   [How the interface looks](docs/interface.md) (also in the Help tab). A dashed outline means only *not written yet*
   (ghosts, previews, the wire being drawn); violet (`--ghost`) is what the tool proposes and what ⌥ shows; blue your

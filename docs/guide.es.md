@@ -677,9 +677,16 @@ sus patches incrustados (`(name-embedded!)` lo hace con la obra abierta).
 - Mientras tocas en Perform, las líneas seguidas se quedan donde estaban al empezar. Un snapshot guarda dónde
   están, y su punto las toca así: volviendo atrás en la historia, un punto posterior a un snapshot oye las líneas
   como eran entonces (en el punto más nuevo, como son ahora).
-- Dentro de una línea usada así, `adc~` y `dac~` callan: suenan cuando la línea suena sola (el ▶ de su pestaña, si main no la usa), así
-  que una línea se puede probar con su propia entrada y salida. El sonido entra y sale por `inlet~` / `outlet~`;
-  la caja avisa (⚠) cuando su línea tiene `dac~` y ningún `outlet~`, o `adc~` y ningún `inlet~`.
+- **`adc~` y `dac~` viven solo en main**, el patch propio de la obra. En una línea, el sonido entra por `inlet~` y
+  sale por `outlet~`, y main cablea la caja que la usa: escritos a mano en una línea, `dac~` pasa a `outlet~` y
+  `adc~` a `inlet~`, con un aviso en el REPL. Una obra añadida como línea (una ayuda, un tutorial, *Add as a line* de
+  Sesiones) convierte sus `adc~` y `dac~` en puertos, uno por canal, cableados como estaban (un evento al final de
+  la línea), y una caja `patch @nombre` en main la usa, cableada al `dac~` de main (que se crea si no lo hay); su
+  `inlet~` queda sin conectar, para que no se abra un micrófono sin pedirlo. En una línea escrita antes, `adc~` y
+  `dac~` callan, y suenan solo cuando la línea suena sola (el ▶ de su pestaña). El sonido entra y sale por `inlet~` / `outlet~`;
+  la caja avisa (⚠) cuando su línea tiene `dac~` y ningún `outlet~`, o `adc~` y ningún `inlet~`. Abierta como obra
+  propia (↗ en su pestaña), una línea convierte sus `outlet~` en un solo `dac~`, para que la obra nueva suene; sus
+  `inlet~` se quedan.
 - Renombrar una línea reescribe las cajas en pantalla que la usan; las de otras partes la siguen encontrando por
   su nombre anterior.
 - Mientras la línea que suena usa la línea en pantalla (y su pestaña está en su punto más nuevo), la pestaña la
