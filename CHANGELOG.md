@@ -8,6 +8,12 @@
   58.4 % (55.8 before), and Bach's own is in the top 3 in 33.2 % (28.4). A new `tools/habitual.mjs` measures the first.
   The figure before the cadence read from soprano and bass, tried on top, made both worse (51.5 %, 31.6 %) and was
   dropped.
+- **M on lab~ @: a channel of sound can be muted** (#650). A `lab~ @name` box has an M, drawn as the visual norm
+  says (a button filled in ink when on, the box's text at half light). Muted, nothing comes out of its outlet~ boxes
+  (a ramp of 10 ms), while inside it goes on sounding in time; its joined Faust program is not compiled again. A
+  click on the M, or `(mute :b3)` / `(unmute :b3)`, and `(mute "@synth")` for every box using that line. Muted is
+  kept in the work (`[:mute id true]`) and written in its code. Only lab~ @ boxes have it; on another box the orders
+  fail with why. Solo comes next.
 - **Lines nest within one domain** (#650): a lab~ @ goes inside a lab~ @ and a grove @ inside a grove @, but a grove @
   inside a lab~ @ (or the other way round) is refused, with why, also through a patch @ in between. A patch @ has no
   domain of its own: it can go inside a lab~ or a grove only when what it holds is of that domain. Keeping each line

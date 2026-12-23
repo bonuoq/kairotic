@@ -619,6 +619,10 @@ open).
 - It **follows** the line (↻): it is the line at its newest point, so it changes as the line advances, for every
   box that uses it. `(pin-ref :b3)` **pins** it to the point it reads now (⌖ and that moment);
   `(follow-ref :b3)` follows again. A line cannot contain itself, nor a line that uses it.
+- A `lab~ @name` box is a **channel** of sound: its **M** mutes what comes out of it (a click, or `(mute :b3)` and
+  `(unmute :b3)`; `(mute "@synth")` for every box that uses that line, named by a string as a timeline's tracks are,
+  since a keyword names a box). Inside, it goes on sounding, in time, and nothing is compiled again; muted is kept in
+  the work. Only `lab~ @` boxes have it.
 - While you perform, the lines followed stay where they were when Perform started. A snapshot keeps where they
   are, and its point plays them so: going back in the history, a point after a snapshot hears the lines as they
   were then (at the newest point, as they are now).

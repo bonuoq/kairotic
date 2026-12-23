@@ -53,6 +53,28 @@ export async function labaudio(page, check) {
   check("a message to one box's control reaches its control in the program",
         (await cljs(page, `(get @(:values (get-in @eng/rt [:nodes ${f}])) "cutoff")`)) === "300");
 
+  // S and M: a lab~ @name is a channel of sound; muted, nothing comes out of it, and its program is not made again
+  const node = `(get-in @eng/rt [:nodes ${gid}])`;
+  const before = await cljs(page, `(hash ${node})`);
+  await cljs(page, `(mute ${lab})`);
+  check("(mute :bN) mutes a lab~, kept in the work", (await cljs(page, `(get-in (current) [:boxes ${lab} :mute])`)) === "true");
+  const quiet = await until(page, peak, (x) => Number(x) < 0.001, 8000);
+  check("... nothing comes out of it", Number(quiet) < 0.001, quiet);
+  check("... its joined program is the same node (no Faust compiled again)", (await cljs(page, `(hash ${node})`)) === before);
+  check("... the box shows its M on", (await cljs(page, `(boolean (.querySelector js/document "#scene .box[data-box=\\"${lab.slice(1)}\\"] .ref-mute.on"))`)) === "true");
+  check("... and the code of the work says so", (await cljs(page, "(shown-code (current))")).includes(`(mute ${lab})`));
+  await cljs(page, `(unmute ${lab})`);
+  const back = await until(page, peak, (x) => Number(x) > 0.02, 8000);
+  check("(unmute :bN) lets it sound again", Number(back) > 0.02 && (await cljs(page, `(get-in (current) [:boxes ${lab} :mute])`)) === "nil", back);
+  check("(mute \"@joined\") names the line: every box on screen that uses it", (await cljs(page, '(mute "@joined")')) === lab &&
+        (await cljs(page, "(unmute \"@joined\")")) === lab);
+  check("S and M belong to lab~ boxes: mute on another box fails, with why",
+        (await cljs(page, `(try (mute ${lvl}) nil (catch :default e (ex-message e)))`)).includes("lab~ @name"));
+  await page.click(`#scene .box[data-box="${lab.slice(1)}"] .ref-mute`, { force: true });
+  check("a click on the M mutes it", (await until(page, `(get-in (current) [:boxes ${lab} :mute])`, (x) => x === "true", 3000)) === "true");
+  await page.click(`#scene .box[data-box="${lab.slice(1)}"] .ref-mute`, { force: true });
+  check("... and another lets it sound", (await until(page, `(get-in (current) [:boxes ${lab} :mute])`, (x) => x === "nil", 3000)) === "nil");
+
   // a box that is no longer wired to the other sounds on its own again
   await cljs(page, `(enter-line ${lab})`);
   await until(page, "(go-line)", (x) => x === '"joined"', 5000);
