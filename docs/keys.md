@@ -50,7 +50,9 @@ and **⇧ widens** what either does.
 - **⌥/Alt+click a slider of a faust~** (a click, not a drag: ⌥+drag still moves it) shows its sound at seven values
   across its range; **⇧⌥+click** a second slider makes it a 4 × 4 grid of both. A click or the arrows hear a cell
   (the sliders move there, only sounding), **Enter** writes it in the code as their initial values, **Esc** closes.
-  `(variants :b3 "cutoff" "res")` from the REPL.
+  `(variants :b3 "cutoff" "res")` from the REPL. Inside a lab~, the variants of a faust~ wired to others are heard as
+  the lab's program sounds, and **⇧⌥+click** on a slider of another box of it crosses the two (Enter writes each value
+  in its own box); `(variants :b3 "cutoff" :b4 "time")`.
 - **⌘/Ctrl+click a wire** puts a probe on it (again takes it away).
 - In presentation, **⌘/Ctrl+drag** moves a presented box.
 
