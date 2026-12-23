@@ -797,7 +797,7 @@ Audio output: each inlet is an output channel, the ones written after it (dac~ 1
 
 **Inlets** 2: one inlet per output channel: those written after it (1 2 by default)
 
-**Try:** Only the left channel sounds: connect the gain~ to the right inlet too.
+**Try:** Only the left channel sounds: connect the gain~ to the right inlet too. Then point at a wire into the dac~ and click its M, by the inlet: that wire is muted, or (mute [:b2 0 :b3 0]).
 
 ```clojure
 (box :b1 "osc~ 330" 40 30)
