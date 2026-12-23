@@ -20,7 +20,9 @@ Cómo editar, seleccionar, tocar y dibujar en el patch. (Era la línea bajo la c
   muestra su expresión. Un doble clic cambia su clase, como en toda caja. Sus deslizadores se arrastran.
 - **Un faust~ seleccionado se toca con el teclado**: **a w s e d f t g y h u j k** son las notas desde do4 (las teclas
   blancas y negras de un piano), **z x** bajan o suben una octava; solo suenan, no se escribe nada. Desde un teclado
-  MIDI, conéctale una caja `midiin`.
+  MIDI, conéctale una caja `midiin`. Un **lab~ @nombre** seleccionado se toca igual, como un instrumento: las notas
+  entran por su inlet de mensajes y van a donde ese inlet esté conectado dentro (un `midiin` conectado a ese inlet
+  también lo toca).
 - **Las cajas `tree`**: clic en una nota de la partitura para seleccionarla (↑ ↓ la mueven, una letra le da esa
   altura, Supr la vuelve silencio, Enter otra vez nota). Las fichas de su cabecera: **⇄** otra vista, **{ }** su código,
   **analysis** muestra u oculta lo que un análisis escribió en él (las cifras bajo el bajo), solo en esa caja —

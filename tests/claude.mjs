@@ -15,6 +15,22 @@ const until = async (page, ok, ms = 10000) => {
 
 export async function claude(page, check) {
   if ((await cljs(page, "(boolean @sample-fn)")) !== "true") { check("Claude is offered in this view", false); return; }
+  // what Claude is shown when it makes a patch: every short patch works as it is, and orders are written as keywords
+  const n = Number(await cljs(page, "(count ai/patch-shapes)"));
+  for (let i = 0; i < n; i++) {
+    const got = await page.evaluate(async (i) => {
+      const r = scittle.core.eval_string(`(in-ns 'user) (.then (check-patch-code (:code (nth ai/patch-shapes ${i}))) (fn [r] (str (:ok r) " " (pr-str (:errors r)))))`);
+      return r;
+    }, i);
+    check(`a patch shown to Claude works: ${await cljs(page, `(:about (nth ai/patch-shapes ${i}))`)}`, got === "true []", got);
+  }
+  // a pbind's package comes after the patch that uses it: the code it was given waits for it
+  const kept = await cljs(page, `(get-in (build "(box :b1 \\"pbind\\" 40 40)\\n(code :b1 \\"{:degree [0 2]}\\")") [:boxes :b1 :data :source])`);
+  check("the code of a class whose package has not come yet is kept", kept === '"{:degree [0 2]}"' || kept === "{:degree [0 2]}", kept);
+  const prompt = await page.evaluate(() => scittle.core.eval_string(`(in-ns 'user) (ai/patch-prompt {:request "x" :current "" :classes []})`));
+  check("... they are in what it reads", n > 0 && prompt.includes("Short patches that work") && prompt.includes("fn mt/retrograde"));
+  const names = prompt.match(/`(start|stop|rec|bang|bpm|seek)( [^`]*)?`/g);
+  check("... and its rules write every order as a keyword", !names, names);
   let requests = 0;
   const api = "https://api.anthropic.com/**";
   await page.route(api, (route) => { requests += 1; route.fulfill({ status: 401, contentType: "application/json", body: '{"error":{"message":"test"}}' }); });
