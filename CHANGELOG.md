@@ -6,6 +6,11 @@
   its `mt` box into `grove @motif`, and *The work as a tree* its tree into `grove @work`, as music that is composed
   goes now. The Spanish documentation says *continuum* for the view of a tree everywhere, as the tutorials and the
   help already did (it said *continuo* in the guide, flow, interface, map and studies).
+- **A topic for each branch of the map** (#545). Seven new topics of the help, each made from one of the example
+  works and opening with an example that sounds and numbers to drag in its text: *Two tones that beat* (patcher),
+  *Five over eight* (rhythm), *A wandering voice* (audio, with a `lab~ @`), *A second voice, a fifth above*
+  (listening), *Played freely, then written* (notation), *Keys, on screen and by MIDI* (world) and *A phrase and its
+  answer* (composition, ending in a `grove @`, with a `mt` box for its one transformation).
 - **A step of a lesson can start clean** (#545). `keep: :b3` under a step's title deletes the boxes of the steps
   before but those named, as one event, so that what sounded is silent and what is new is seen alone. *Signal and
   listening* and *First Faust* use it, so their envelope, their microphone and their keyboard no longer sound over
@@ -16,6 +21,9 @@
   of `cac`, `comes`, `euclid`, `necklace` and `quantize` resized `tree` boxes, which have no size of their own since
   they show only their continuum (*work-tree* gets a `score` camera instead). An open form (`[:open … [:frag …]]`,
   read by `paths`) is no longer reported as unknown tags.
+- **Tests: room for slow pages.** `tests/studies.mjs` waits up to 300 s for a page's results (it was 120 s, and Study
+  76's kernel tests take about 117 s on a fast machine), the studies' CI job may run 20 minutes, and Study 74's page
+  waits up to 90 s for the Odyssey with an aulos in heterophony. No test was changed: they failed only on time.
 - **Study 89: Bach's eighths.** The score draws and plays Bach's soprano and bass in eighths where he writes them, not
   only the first eighth of each quarter: in *Ich dank dir, lieber Herre*, phrase 5, the soprano's D–C# over the bass's
   C#–D, where a quarter alone showed a minor 9th.
