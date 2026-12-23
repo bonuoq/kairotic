@@ -191,6 +191,8 @@
      {:id (str (:name k) "|" (name (:id ty)) "|" fig-ante " " (name a) "," (name p) "," (name f) "|" (name fig) (if (pos? hold) (str "|held " hold) ""))
       :key k :relation rel :type (:id ty) :figure fig :hold hold :formula fm
       :bass bass :abs (once (str (:name k) a p f) (fn [] (mapv #(t/pc (+ (t/semis %) (t/tonic-pc k))) bass)))
+      ;; how the bass is written, as kairotic.spell writes a letter: in d minor the V of the V's 3rd is g#, not ab
+      :spelled (once (str "sp" (:name k) a p f) (fn [] (mapv #(t/fifths-name (+ (:tonic k) (get t/syllables %))) bass)))
       :ante {:chord ach :seventh sev :figured fig-ante}
       :penult (once (str "pen" hold (:name k) p) (fn [] (plainest m p (t/deg k (nth (window soprano hold) 1)))))
       ;; a half cadence whose bass holds the V's sol: the penultimate is that V, with the 6/4 or the 4 the soprano sings
@@ -584,6 +586,24 @@
              (when (== (antepenult-kind ctx c) :free)
                {:why (str "the soprano's " (name s0) " is not in " (:figured (:ante c)) " and does not move on by step")}))))})
 
+;; Off by default: what the musician switches on to hear only cadences whose soprano sings what the figures say.
+(def soprano-chord-tones
+  {:id :cadence/soprano-chord-tones
+   :kind :hard :optional true :replaces :cadence/soprano-antepenult
+   :doc "Off by default. The soprano sings, on each of the cadence's three quarters, a note the figures name: a tone of the chord, or a 7th, a 4 or a 6/4 the figure writes. A passing, neighbour or suspended note before the cadence, which soprano-antepenult lets through at a cost, is refused. (The last two quarters are held to this already: soprano-on-penult and soprano-on-final.) Over a V held two quarters, its first quarter holds sol, ti or re; fa only with a 7th; do with a 4–3; do or mi with a 6/4."
+   :fn (fn [ctx c]
+         (let [[s0] (sop ctx c)]
+           (if (== (v-at (:bass c)) 0)
+             (let [ok (cond-> #{:sol :ti :re}
+                        (== (:figure c) :seven) (conj :fa)
+                        (== (:figure c) :sus43) (conj :do)
+                        (== (:figure c) :sixfour) (into [:do :mi :me]))]
+               (when-not (contains? ok s0)
+                 {:why (str "the soprano's " (name s0) " over the held V is not a note its figures name")}))
+             (let [k (antepenult-kind ctx c)]
+               (when (and (some? k) (not= k :chord))
+                 {:why (str "the soprano's " (name s0) " before the cadence is a " (name k) " note over " (:figured (:ante c)) ", not one of its tones")})))))})
+
 (def functions
   "Each chord's function, for the rule that keeps the dominant from going to the subdominant: :T, :S or :D. vi, iii and
    their minor forms have none here (tonic or subdominant by context), nor has V/V (a dominant of the dominant): change
@@ -623,7 +643,7 @@
   [tables]
   (conj (mapv #(core/counted tables %) counted-rules) soprano-antepenult dominant-to-subdominant))
 
-(def all-hard-rules "The hard rules, the soprano's figures last." (conj hard-rules soprano-figured))
+(def all-hard-rules "The hard rules, the soprano's figures last." (conj hard-rules soprano-figured soprano-chord-tones))
 
 ;; ───────── the step ─────────
 
