@@ -86,6 +86,7 @@ export async function db(page, check) {
   await cljs(page, '(do (preview! {:texts {:b9320 "tri~ 450"} :why "a number of :b9320, dragged"}) (gesture! "(keep! :b9320)"))');
   const dragged = await from();
   check("a number dragged keeps its why, and nobody proposed it", dragged.includes(":via :gesture") && dragged.includes("dragged") && !dragged.includes(":proposed-by"), dragged);
+  const were = await cljs(page, "(set (keys (:boxes (current))))");
   await cljs(page, '(gesture! (str "(keep! " (first (offer-futures! :b9320 0)) ")"))');
   const future = await from();
   check("a futurible kept says who proposed it, and that a gesture kept it", future.includes(":proposed-by :futures") && future.includes(":via :gesture") && future.includes(":why"), future);
@@ -105,6 +106,9 @@ export async function db(page, check) {
   const take = await cljs(page, "(mapv #(select-keys % [:via :made-via :box :why]) (filter #(= :text (first (:event %))) (take-last 3 (tx-log))))");
   check("a take keeps where each change came from", take === '[{:via :take, :made-via :gesture} {:via :take, :made-via :agent, :box :b3, :why "a take"}]', take);
   await cljs(page, "(do (layer :typed nil) (delete :b9320) (delete :b9321) (delete :b9322) (delete :b9323) (delete :b9325))");
+  // ... and the box the futurible made, whatever it was
+  await cljs(page, `(doseq [id (remove ${were} (keys (:boxes (current))))] (delete id))`);
+  check("nothing of these tests is left in the work", (await cljs(page, "(keys (select-keys (:boxes (current)) (remove " + were + " (keys (:boxes (current))))))")) === "nil");
 
   // the schema (#382, idea 5): attributes and events as data
   check("the schema says a tree's attributes' layers", (await cljs(page, "(get-in (schema :tree) [:tstamp.real :layer])")) === ":performance");
