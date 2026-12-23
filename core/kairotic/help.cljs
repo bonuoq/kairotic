@@ -650,10 +650,10 @@
     :example (lines "(box :b1 \"canvas hz\" 40 60)" "(resize :b1 420 200)"
                     "(melody :b1 \"c4/1.06 e4/.47 d4/.55 g4/.94 e4/1.03 f4/.32 e4/.36 d4/.3 c4/2.1\" 0)"
                     "(box :b2 \"msg :bang\" 520 30)" "(box :b6 \"msg :meter \\\"3/4\\\"\" 600 30)" "(box :b7 \"msg :meter nil\" 740 30)"
-                    "(box :b3 \"quantize\" 520 90)" "(box :b4 \"tree\" 520 160)" "(resize :b4 460 160)" "(box :b5 \"print\" 760 90)"
+                    "(box :b3 \"quantize\" 520 90)" "(box :b4 \"tree\" 520 160)" "(box :b5 \"print\" 760 90)"
                     "(connect :b1 1 :b3 1)" "(connect :b2 0 :b3 0)" "(connect :b6 0 :b3 0)" "(connect :b7 0 :b3 0)"
                     "(connect :b3 0 :b4 0)" "(connect :b3 1 :b5 0)")
-    :try "The canvas hz holds a phrase played freely — the durations are not quite 1, ½ or ⅓. Click :bang: quantize writes it in measures of 4/4 and the tree box shows the score. Click :meter \"3/4\" and :bang again: the same notes, in 3/4. Change a stroke in the canvas hz (drag it) and bang: the score follows only when you ask."
+    :try "The canvas hz holds a phrase played freely — the durations are not quite 1, ½ or ⅓. Click :bang: quantize writes it in measures of 4/4 and the tree box shows them. Click :meter \"3/4\" and :bang again: the same notes, in 3/4. Change a stroke in the canvas hz (drag it) and bang: the score follows only when you ask."
     :steps [{:title "From your voice"
              :note "transcribe writes what pitch~ hears into the canvas hz, as strokes in free time; quantize writes them in measures. With :time :track (or quantize track) it first finds the beats of what you sang freely."
              :example (lines "(box :b8 \"adc~ 1\" 40 330)" "(box :b9 \"pitch~ 80 1000\" 40 390)" "(box :b10 \"onset~\" 200 390)"
@@ -928,7 +928,7 @@
                ["[:n 16]" "sixteen pulses"]
                ["[:rotation 6]" "starts on the seventh pulse"]]
     :example (lines "(box :b1 \"msg :bang\" 40 20)" "(box :b2 \"msg [:k 5]\" 120 20)" "(box :b3 \"msg [:n 16]\" 210 20)" "(box :b4 \"msg [:rotation 6]\" 310 20)"
-                    "(box :b5 \"euclid 3 8\" 40 70)" "(box :b6 \"necklace\" 40 120)" "(box :b7 \"tree\" 280 120)" "(resize :b7 420 160)" "(box :b8 \"print\" 40 390)"
+                    "(box :b5 \"euclid 3 8\" 40 70)" "(box :b6 \"necklace\" 40 120)" "(box :b7 \"tree\" 280 120)" "(box :b8 \"print\" 40 390)"
                     "(connect :b1 0 :b5 0)" "(connect :b2 0 :b5 0)" "(connect :b3 0 :b5 0)" "(connect :b4 0 :b5 0)" "(connect :b5 0 :b6 0)" "(connect :b6 0 :b7 0)" "(connect :b6 3 :b8 0)")
     :try "Click bang: the tresillo, 3-3-2 — the necklace draws it, the tree box writes it as eighths in 4/4, and its measures go to the REPL. Click [:k 5]: the cinquillo; [:n 16]: five in sixteen; [:rotation 6]: the bossa nova, which the necklace names E(5,16) ↻6. Press pulses on the necklace to make it your own."
     :see ["necklace" "tree" "mt"]}
@@ -957,7 +957,7 @@
                ["[:rotate 1]" "it starts a pulse later"]
                ["[:n 12]" "a circle of twelve pulses (onsets past it are lost)"]]
     :example (lines "(box :b1 \"msg \\\"x..x..x...x.x...\\\"\" 40 20)" "(box :b2 \"msg \\\"x..x...x..x.x...\\\"\" 220 20)" "(box :b3 \"msg \\\"x..x..x...x..x..\\\"\" 400 20)"
-                    "(box :b4 \"necklace\" 40 70)" "(box :b5 \"print\" 40 340)" "(box :b6 \"tree\" 280 70)" "(resize :b6 420 160)"
+                    "(box :b4 \"necklace\" 40 70)" "(box :b5 \"print\" 40 340)" "(box :b6 \"tree\" 280 70)"
                     "(connect :b1 0 :b4 0)" "(connect :b2 0 :b4 0)" "(connect :b3 0 :b4 0)" "(connect :b4 3 :b5 0)" "(connect :b4 0 :b6 0)")
     :try "Click the son, the rumba and the bossa nova (three of Toussaint's six 4/4 claves): each necklace, its axes, and its measures in the REPL — the son's interval vector [0 1 2 2 0 3 2 0], the rumba less even than the bossa nova, the bossa nova E(5,16) from pulse 6. Press pulses to make one of your own: the tree box follows."
     :steps [{:title "Played step by step"
@@ -1108,9 +1108,9 @@ A rule named again takes its new parameters, `[:rule false]` removes it; `:voice
                ["[:staves 2]" "the tree box in closed score: soprano and alto on one staff, tenor and bass on another (its lens; the tree holds only the music)"]
                ["[:style :partimento-2]" "another style: its rules, its parts"] ["[:style {:extends :chorale-4 …}]" "a style in EDN, extending another"]
                [":styles" "the styles there are, with their versions (outlet 1)"]]
-    :example (lines "(box :b1 \"tree\" 40 30)" "(resize :b1 420 150)"
+    :example (lines "(box :b1 \"tree\" 40 30)"
                     "(code :b1 \"[:voice {:key \\\"C major\\\"} [:note {:pitch \\\"c3\\\" :dur 2}] [:note {:pitch \\\"d3\\\" :dur 2 :fig \\\"6/4/3\\\"}] [:note {:pitch \\\"e3\\\" :dur 2 :fig \\\"6/3\\\"}] [:note {:pitch \\\"f3\\\" :dur 2 :fig \\\"6/5\\\"}] [:note {:pitch \\\"g3\\\" :dur 2}] [:note {:pitch \\\"a3\\\" :dur 2 :fig \\\"6/3\\\"}] [:note {:pitch \\\"b3\\\" :dur 2 :fig \\\"6/5\\\"}] [:note {:pitch \\\"c4\\\" :dur 2}]]\")"
-                    "(box :b2 \"cac partimento\" 40 230)" "(box :b3 \"tree\" 40 290)" "(resize :b3 420 340)" "(box :b4 \"print\" 260 230)"
+                    "(box :b2 \"cac partimento\" 40 230)" "(box :b3 \"tree\" 40 290)" "(box :b4 \"print\" 260 230)"
                     "(box :b5 \"bang\" 480 30)" "(box :b6 \"bang\" 260 190)"
                     "(connect :b5 0 :b1 0)" "(connect :b1 0 :b2 0)" "(connect :b6 0 :b2 0)" "(connect :b2 0 :b3 0)" "(connect :b2 1 :b4 0)")
     :try "Click the bang beside the tree: its bass — the Rule of the Octave going up, its figures 6/4/3 on ②, 6/5 on ④ and ⑦ — goes into cac partimento, and the four parts come out as a score; print says how many there are. Click the bang over cac for another; open its code (double-click) and press Analysis to see the chords it made over the bass."
@@ -1168,7 +1168,7 @@ A rule named again takes its new parameters, `[:rule false]` removes it; `:voice
                ["[:seed 7]" "its chance: the same seed, the same game (:reset plays it again)"]]
     :example (lines "(box :b1 \"keyboard 60 24\" 40 30)" "(box :b2 \"comes\" 40 130)" "(box :b3 \"synth~\" 40 200)"
                     "(box :b5 \"dac~\" 40 260)" "(box :b6 \"print\" 280 200)" "(box :b7 \"msg :engine\" 220 100)"
-                    "(box :b4 \"tree\" 40 320)" "(resize :b4 460 180)"
+                    "(box :b4 \"tree\" 40 320)"
                     "(connect :b1 0 :b2 0)" "(connect :b7 0 :b2 0)" "(connect :b2 0 :b3 0)" "(connect :b2 1 :b3 1)"
                     "(connect :b3 0 :b5 0)" "(connect :b3 0 :b5 1)" "(connect :b2 3 :b6 0)" "(connect :b2 4 :b4 0)")
     :try "Press ▶ and play D, E, F on the keyboard: the dux. From the fourth note on the comes answers an octave below, three beats later. Play a black key, or a note against the rules: the box takes the nearest one that can be played and prints why. Click :engine to let it go on alone: when the canon is finished the tree box shows it as a score."
@@ -1179,7 +1179,7 @@ A rule named again takes its new parameters, `[:rule false]` removes it; `:voice
              :try "Press ▶, click 1 to start the pulse and play slowly: the comes answers on the beats. Hold a note three beats: the cue :ternary is printed."}
             {:title "Backwards: a crab, from both ends to the middle"
              :note "With speed −1 the comes is the dux backwards, so the work is written from both ends: each step a note at the start, then one at the end, and the futuribles count the ways to close it in the middle. With inverted it is also upside down: a table canon. When it closes, the tree box shows it as a score — read the comes from the end and it is the dux — and mt play plays it, both voices on one synth~."
-             :example (lines "(box :b20 \"msg :engine\" 720 30)" "(box :b21 \"comes -1\" 720 80)" "(box :b22 \"tree\" 720 140)" "(resize :b22 460 180)"
+             :example (lines "(box :b20 \"msg :engine\" 720 30)" "(box :b21 \"comes -1\" 720 80)" "(box :b22 \"tree\" 720 140)"
                              "(box :b23 \"mt play\" 720 345)" "(box :b24 \"msg :bang\" 830 345)" "(box :b25 \"synth~\" 720 400)" "(box :b26 \"msg [:inverted true]\" 840 30)"
                              "(connect :b20 0 :b21 0)" "(connect :b26 0 :b21 0)" "(connect :b21 4 :b22 0)" "(connect :b22 0 :b23 0)" "(connect :b24 0 :b23 0)"
                              "(connect :b23 0 :b25 0)" "(connect :b23 1 :b25 1)" "(connect :b25 0 :b5 0)" "(connect :b25 0 :b5 1)")
@@ -1189,7 +1189,7 @@ A rule named again takes its new parameters, `[:rule false]` removes it; `:voice
              :example (lines "(box :b11 \"keyboard 60 24\" 520 470)" "(box :b12 \"comes -1 live\" 520 590)" "(box :b13 \"synth~\" 520 660)" "(box :b15 \"loadbang\" 720 550)"
                              "(box :b16 \"html\" 860 470)" "(resize :b16 300 230)"
                              "(code :b16 \"[:div.col [:h4 \\\"beat \\\" :$t \\\" of \\\" :$n \\\" · \\\" :$phase] [:p.soft :$ways \\\" ways to close it\\\"] :$in]\")"
-                             "(box :b14 \"tree\" 860 730)" "(resize :b14 460 180)"
+                             "(box :b14 \"tree\" 860 730)"
                              "(connect :b15 0 :b12 0)" "(connect :b12 2 :b16 0)" "(connect :b12 3 :b16 0)" "(connect :b12 4 :b14 0)"
                              "(connect :b11 0 :b12 0)" "(connect :b12 0 :b13 0)" "(connect :b12 1 :b13 1)" "(connect :b13 0 :b5 0)" "(connect :b13 0 :b5 1)")
              :try "Press ▶: the loadbang counts the futures. The html box shows where the crab is and its futuribles as a table — each note you can play, the ways it leaves to close the crab, and :end, what the box will answer at the end of your line. Play D on the keyboard: the box answers with D an octave below. Play on: at the middle the tree box shows what is left of your line to read; at the end, the whole crab."}]

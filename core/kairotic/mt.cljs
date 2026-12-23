@@ -57,7 +57,9 @@
 ;; else — sections in a piece, measures in a section — follows in order
 (def block-tags #{:piece :section})
 (def mark-tags #{:param :dyn :text})
-(def known-tags (into (into (into (into #{:note :rest :use :rtm} seq-tags) par-tags) block-tags) mark-tags))
+;; an open form (kairotic.paths, Study 70): fragments and the rules that join them, read by a paths box
+(def open-tags #{:open :frag})
+(def known-tags (into (into (into (into (into #{:note :rest :use :rtm} seq-tags) par-tags) block-tags) mark-tags) open-tags))
 
 (defn node? [x] (and (vector? x) (keyword? (first x))))
 (defn tag [n] (when (node? n) (first n)))
