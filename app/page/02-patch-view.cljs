@@ -789,6 +789,15 @@
                (- x 4)]))
           ["" x1] chips))
 
+(defonce summaries (js/WeakMap.))   ; tree → its summary: a tree does not change, so a redraw need not walk it again
+
+(defn summary-of
+  "(mt/summary t), remembered for this very tree (a redraw of the patch read every tree and score header again)."
+  [t]
+  (if (or (map? t) (vector? t))
+    (or (.get summaries t) (let [s (mt/summary t)] (.set summaries t s) s))
+    (mt/summary t)))
+
 (defn box-header [id b w]
   (let [tree-box? (= "tree" (box-class (:text b)))
         [chips x1] (chips-svg id (header-chips id b) (- w 4))]
@@ -797,13 +806,13 @@
          "<text class=\"lbl info\" x=\"" (- x1 (if (seq chips) 2 4)) "\" y=\"14\" text-anchor=\"end\">"
          (esc (cond
                 (= :code (display-of b)) (str (:language (box-def b)))
-                tree-box? (if-let [t (mtb/tree-of (:data b))] (mt/summary t) "empty")
+                tree-box? (if-let [t (mtb/tree-of (:data b))] (summary-of t) "empty")
                 ;; a score holds no music: the tree it shows, or nothing yet
-                (#{"score" "roll"} (box-class (:text b))) (if-let [t (live-tree id)] (str "tree · " (mt/summary t)) "no tree yet: send it one")
+                (#{"score" "roll"} (box-class (:text b))) (if-let [t (live-tree id)] (str "tree · " (summary-of t)) "no tree yet: send it one")
                 (= :html (display-of b)) (let [n (hic/outlets (hic/view-of (:data b)))] (str n (if (= 1 n) " outlet" " outlets")))
                 :else (cond
-                        (live-tree id) (str "tree · " (mt/summary (live-tree id)) " · (keep! " id ")")
-                        (kept-tree b) (str "kept · " (mt/summary (kept-tree b))
+                        (live-tree id) (str "tree · " (summary-of (live-tree id)) " · (keep! " id ")")
+                        (kept-tree b) (str "kept · " (summary-of (kept-tree b))
                                            (when-let [f (:from (:recipe b))] (str " · from " f)))
                         :else (str (when (= :score (display-of b)) (if (cv/generic? (canvas-data b)) "approx. · " (str "quantized" (when (:quant (canvas-data b)) " (quant)") " · alt-click: divisions, ⌥⌘: starts a bar · "))) (cv/summary (canvas-data b))
                                    (when (:recipe b) (str " · changed since kept (remake! " id ")")))))) "</text>"
@@ -1040,25 +1049,33 @@
               (let [s (.renderToSVG tk 1)] (swap! preludes assoc ck s) s))
             (catch :default _ nil))))))
 
+(defonce placed-preludes (atom {}))   ; "key|meter|clef|step|base" → {:node <g> placed}, or {:node nil} when it cannot be
+
 (defn place-preludes!
   "Each continuum's clef, key signature and meter (Verovio's), scaled so that its five lines fall on the drawing's."
   []
-  (doseq [slot (array-seq (.querySelectorAll ($ "scene") ".prelude-slot"))]
+  (doseq [slot (array-seq (.querySelectorAll ($ "scene") ".prelude-slot"))
+          :when (nil? (.-firstElementChild slot))]   ; a box kept from the last drawing has its prelude already
     (let [d (.-dataset slot) s (prelude-svg (js/parseInt (.-key d) 10) (.-meter d) (.-clef d))
           step (js/parseFloat (.-step d)) base (js/parseFloat (.-base d))]
       (when s
-        (let [g (js/document.createElementNS "http://www.w3.org/2000/svg" "g")]
-          (set! (.-innerHTML g) s)
-          (.appendChild slot g)
-          (let [lines (array-seq (.querySelectorAll g ".staff > path")) clef (.querySelector g ".clef")]
-            (if (and (= 5 (count lines)) clef)
-              (let [ys (sort (map #(:top (local-box % slot)) lines))
-                    sp (/ (- (last ys) (first ys)) 4)
-                    k (/ (* 2 step) sp)
-                    cx (:left (local-box clef slot))
-                    top (- base (* step 8))]
-                (.setAttribute g "transform" (str "translate(" (- 10 (* k cx)) " " (- top (* k (first ys))) ") scale(" k ")")))
-              (.remove g))))))))
+        (let [pk (str (.-key d) "|" (.-meter d) "|" (.-clef d) "|" step "|" base) placed (get @placed-preludes pk)]
+          (if placed
+            ;; drawn and measured once: a copy, with no new measuring (a redraw of the patch measured every one)
+            (when-let [g (:node placed)] (.appendChild slot (.cloneNode g true)))
+            (let [g (js/document.createElementNS "http://www.w3.org/2000/svg" "g")]
+              (set! (.-innerHTML g) s)
+              (.appendChild slot g)
+              (let [lines (array-seq (.querySelectorAll g ".staff > path")) clef (.querySelector g ".clef")]
+                (if (and (= 5 (count lines)) clef)
+                  (let [ys (sort (map #(:top (local-box % slot)) lines))
+                        sp (/ (- (last ys) (first ys)) 4)
+                        k (/ (* 2 step) sp)
+                        cx (:left (local-box clef slot))
+                        top (- base (* step 8))]
+                    (.setAttribute g "transform" (str "translate(" (- 10 (* k cx)) " " (- top (* k (first ys))) ") scale(" k ")"))
+                    (swap! placed-preludes assoc pk {:node (.cloneNode g true)}))
+                  (do (.remove g) (swap! placed-preludes assoc pk {:node nil})))))))))))
 
 ;; the time threads (#172): from each timeline box to each line it governs (a track with keys), dashed, apart from
 ;; wires — they take no inlet: what a line box's inlets receive goes into the line. Drag from the ◷ handle of a
@@ -1108,6 +1125,24 @@
          (let [[hx hy] (time-handle-xy from tb)]
            (str "<path class=\"timethread temp\" d=\"" (wire-d hx hy x y) "\"></path>")))))))
 
+(defonce box-nodes (atom {}))   ; box id → [its markup, its <g> in the scene]
+
+(defn write-scene!
+  "Writes the scene: the wires, then each box from the bottom of the stack up, then the wire being drawn. A box whose
+   markup did not change keeps its element, with what was put in it (its score, its prelude, what plays in it):
+   rebuilding every box on each selection or click made a patch of trees and scores slow to touch."
+  [under bxs over]
+  (let [scene ($ "scene") old @box-nodes
+        tmp (js/document.createElementNS "http://www.w3.org/2000/svg" "g")]
+    (set! (.-innerHTML scene) under)
+    (reset! box-nodes
+            (into {} (for [[id s] bxs]
+                       (let [[s0 n0] (get old id)
+                             n (if (and n0 (= s s0)) n0 (do (set! (.-innerHTML tmp) s) (.-firstElementChild tmp)))]
+                         (when n (.appendChild scene n))
+                         [id [s n]]))))
+    (when over (.insertAdjacentHTML scene "beforeend" over))))
+
 (defn render-scene* [p]
   (let [p (scene-of p)
         {:keys [sel wire hover-in hover-out nsel ldrag]} @ui
@@ -1132,7 +1167,7 @@
                (:lines p))
         ;; from the bottom of the stack to the top (issue #166): the last one drawn is the one on top
         bxs (for [[id b] (by-z (:boxes p))]
-              (let [[x y] (box-pos id b) t (:text b) [w h] (box-dims id b) [ins outs] (io b)
+              [id (let [[x y] (box-pos id b) t (:text b) [w h] (box-dims id b) [ins outs] (io b)
                     kc (klass t)
                     music-box? (contains? #{:canvas :score :html :continuum} (display-of b))
                     code-box? (= :code (display-of b))
@@ -1233,13 +1268,13 @@
                      "<g class=\"live\" data-live=\"" idn "\" transform=\"translate(" (- x) "," (- y) ")\"></g>"
                      ;; a futurible not kept yet (#172): its why under it, and ✓ ✕ beside it when it has no header
                      (when (:ghost-new b) (ghost-new-svg id b w h (or code-box? music-box?)))
-                     "</g>")))
+                     "</g>"))])
         temp (when (and wire (get-in p [:boxes (:from wire)]))
                (let [[x1 y1] (out-xy p (:from wire) (:out wire))]
                  (str "<path class=\"wire temp\" d=\"" (wire-d x1 y1 (:x wire) (:y wire)) "\"></path>")))]
     ;; html boxes keep their own elements (issue #146): taken out before the scene is written, put back after
     (html-save-focus!)
-    (set! (.-innerHTML ($ "scene")) (str (apply str lines) (time-threads-svg p) (apply str bxs) temp))
+    (write-scene! (str (apply str lines) (time-threads-svg p)) bxs temp)
     (mount-html-slots!)
     ;; the paper grows with what is on it (with room to keep going), so nothing at the edge is cut off
     (let [[mx my] (reduce (fn [[mx my] [id b]]
@@ -1269,7 +1304,7 @@
     (doseq [slot (array-seq (.querySelectorAll ($ "scene") ".score-slot"))]
       (let [id (keyword (.. slot -dataset -box)) c (get @score-cache id)]
         (when-let [node (:node c)]
-          (.appendChild slot node)
+          (when-not (identical? (.-firstChild slot) node) (.replaceChildren slot node))
           ;; the note selected for editing (Study 20)
           (doseq [el (array-seq (.querySelectorAll node ".tsel"))] (.remove (.-classList el) "tsel"))
           (when-let [ts (:tsel @ui)]

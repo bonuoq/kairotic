@@ -245,6 +245,16 @@ export async function layout(page, check) {
   bd = await bounds();
   check("... nor on a phone", bd.page && bd.patch, bd.got);
   await page.setViewportSize(wide);
+  // a box that did not change keeps its element when the patch is drawn again (selecting a box redrew every tree
+  // and score of the patch)
+  const keepA = await cljs(page, '(box "tree" 60 400)'), keepB = await cljs(page, '(box "+ 1" 400 400)');
+  await settled(page);
+  await page.evaluate((id) => { window.__kept = document.querySelector(`#scene .box[data-box="${id}"]`); }, keepA.slice(1));
+  await cljs(page, `(do (swap! ui assoc :sel [:box ${keepB}]) (render-scene (current)) :ok)`);
+  await settled(page);
+  check("a box that did not change keeps its drawing when another is selected",
+        await page.evaluate((id) => window.__kept && window.__kept === document.querySelector(`#scene .box[data-box="${id}"]`), keepA.slice(1)));
+  await cljs(page, `(delete ${keepA} ${keepB})`);
   for (let i = 0; i < 12; i++) await cljs(page, `(archive-line "a-rather-long-line-name-${i}")`);
   await cljs(page, `(delete ${wideBox})`);
   await settled(page);
