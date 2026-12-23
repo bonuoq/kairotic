@@ -167,6 +167,14 @@ try {
   is("the key d plays the lab: voice's freq at E4 (329.63 Hz), its gate pressed", Math.abs(P.values().get("/voice/freq") - 329.63) < 0.01);
   d.dispatchEvent(new w.KeyboardEvent("keyup", { key: "d", bubbles: true }));
   P.stop();
+  // every box of the example opens as a patch of its elements, not only as code
+  const drawn = [];
+  for (const n of ["voice", "filter", "echo"]) {
+    await P.enterBox(n);
+    drawn.push(!d.getElementById("canvas").classList.contains("stale") && P.graph().boxes.length > 1);
+    await P.leaveBox();
+  }
+  is("each box of the lab (voice, filter, echo) opens as a patch of its elements", drawn.every(Boolean), drawn.join());
   const fBox = d.querySelector(`#svg g.b[data-id="${P.graph().boxes.find((b) => b.name === "filter").id}"] rect.body`).getBoundingClientRect();
   const lx = fBox.left + 40, ly = fBox.top + 8;
   fire(svg, "pointerdown", lx, ly); fire(svg, "pointerup", lx, ly); fire(svg, "pointerdown", lx, ly); fire(svg, "pointerup", lx, ly);

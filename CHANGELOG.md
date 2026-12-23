@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Study 87: the echo of lab~ @dub opens as a patch, and the patch says what it cannot draw.** Its delay was
+  `de.fdelay(44100, time * ma.SR)`, an argument the boxes cannot read yet, so entering it showed only the code; it is
+  now `de.delay(44100, time)` with the time in samples. When code is beyond the boxes, the patch itself says so
+  (it was only the line under it).
 - **fn writes its expression in its text** (#650, chosen by Llorenç): `fn #(mt/transpose 2 %)`, `fn (fn [a b] …)`,
   `fn :pitch`. It is seen as the box, a double-click edits it as any box's text, and ⌥-drag moves its numbers with
   the result redone as it moves. It has as many inlets as the expression takes (`#(+ %1 %2)` or `(fn [a b] …)` two),
