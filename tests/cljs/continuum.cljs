@@ -228,8 +228,12 @@
         (t/eq "panned by half its width, and no further than the end" [(ct/pan-view v 0.5) (ct/pan-view v 5)] [[0.5 1] [0.5 1]])
         (let [ch [:voice [:measure {:meter [4 4]} "g4/1 a4 b4 c5"]]
               s (ct/svg ch 600 200 {:view [0.5 1]})
-              heads (mapv #(js/parseFloat (second %)) (re-seq #"class=\"ct-head\" data-id=\"[^\"]*\" cx=\"([0-9.-]+)\"" s))]
-          (t/eq "the second half of the piece across the whole width: its third note where the first was" (nth heads 2) 92)
+              ;; each head drawn: its name (in its title) and where it is
+              heads (into {} (map (fn [[_ x nm]] [nm (js/parseFloat x)])
+                                  (re-seq #"class=\"ct-head\" data-id=\"[^\"]*\" cx=\"([0-9.-]+)\"[^>]*><title>([a-g][#b]*[0-9])" s)))]
+          (t/eq "the second half of the piece across the whole width: its third note where the first was" (get heads "b4") 92)
+          (t/is "... and the first, far outside the window, is not drawn (a large tree zooms as fast as the part in view)"
+                (and (not (contains? heads "g4")) (contains? heads "c5")))
           (t/is "... drawn through a window that cuts what lies outside it" (re-find #"class=\"ct-window\"" s))
           (t/is "... not when the whole piece is seen" (not (re-find #"ct-window" (ct/svg ch 600 200))))
           (t/eq "a click through the window: the beat it shows there" (js/Math.round (:beat (ct/point ch 600 200 92 100 {:view [0.5 1]}))) 2)))
