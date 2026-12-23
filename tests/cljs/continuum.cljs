@@ -240,5 +240,11 @@
         (t/eq "par: the voices of each together, a name taken numbered, the shorter filled with rests" (vs (ct/combine :par [a b])) [["m" 2] ["b" 2] ["m 2" 2]])
         (t/eq "seq: voice by voice one after the other, a voice the second lacks silent there" (vs (ct/combine :seq [a b])) [["m" 3] ["b" 3]])
         (t/is "... a valid tree, every measure whole" (and (empty? (mt/errors (ct/combine :seq [a b]))) (empty? (mt/warnings (ct/combine :seq [a b])))))
+        ;; a voice alone, as a necklace writes a rhythm, is a piece of one voice: its meter and its place are kept
+        (let [v3 [:voice [:measure {:meter [3 8]} [:rtm {:shares [1 1 1] :pitch "c4"}]]] v4 [:voice [:measure {:meter [4 4]} "d4/4"]]
+              sq (ct/combine :seq [v3 v4]) pr (ct/combine :par [v4 b])]
+          (t/eq "seq of two voices alone: one voice, each measure in its own meter" [(first sq) (vs sq) (mapv #(:meter (mt/attrs %)) (filter #(= :measure (mt/tag %)) (tree-seq mt/node? mt/kids sq)))] [:piece [[nil 2]] [[3 8] [4 4]]])
+          (t/eq "... par of a voice alone and a piece: a voice more" [(first pr) (vs pr)] [:piece [[nil 1] ["m" 1]]])
+          (t/is "... both valid trees" (every? #(and (empty? (mt/errors %)) (empty? (mt/warnings %))) [sq pr])))
         (t/eq "trees not in measured voices are joined as they are" (let [j (ct/combine :seq [[:voice "c4"] [:voice "d4"]])] (into [(first j)] (map mt/tag (rest j)))) [:seq :voice :voice]))
       (t/is "an accidental ends to the left of its head" (re-find #"class=\"ct-acc\" text-anchor=\"end\"" (ct/svg tree 600 200))))))

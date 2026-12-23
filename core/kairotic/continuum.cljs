@@ -1166,11 +1166,13 @@
   "The joint tree of trees ts (#650: mt par, mt seq, a grove @'s workshop). :par sounds them together: the voices
    of each, one tree after another (a name already taken gets the number of its tree, from 1). :seq plays them one
    after the other: voice i of each, its measures after those of the tree before; a tree without that voice is silent
-   there. Either way every voice is barred alike, each measure whole (even-bars). Trees not written in measured voices
-   are joined as they are, in a [:par …] or a [:seq …]."
+   there. Either way every voice is barred alike, each measure whole (even-bars). A voice alone, with no piece around
+   it (as a necklace writes a rhythm), is a piece of one voice. Trees not written in measured voices are joined as
+   they are, in a [:par …] or a [:seq …]."
   [mode ts]
   (let [voices (fn [t] (when (mt/node? t) (vec (filter #(and (mt/node? %) (= :voice (mt/tag %))) (mt/kids t)))))
-        measured (fn [t] (and (mt/node? t) (= :piece (mt/tag t)) (seq (voices t)) (every? measured? (voices t))))]
+        measured (fn [t] (and (mt/node? t) (= :piece (mt/tag t)) (seq (voices t)) (every? measured? (voices t))))
+        ts (mapv (fn [t] (if (and (mt/node? t) (= :voice (mt/tag t)) (measured? t)) [:piece t] t)) ts)]
     (if-not (and (seq ts) (every? measured ts))
       (into [(if (= mode :par) :par :seq)] (map mt/expand ts))
       (let [ts (mapv (comp even-bars mt/with-meters mt/expand) ts)

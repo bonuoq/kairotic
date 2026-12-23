@@ -332,6 +332,14 @@
   what comes out, a note selected in one is marked in the others (a click in what comes out selects the note of the
   source it was made of), and ✓ bakes what comes out into a tree of its own. When the voices keep their measures
   but not their time (a source augmented under `mt par`), what comes out says so with ⚠, bar by bar, and is not mended.
+- **A Euclidean rhythm is heard and seen while its numbers are dragged** (#650). `euclid 3 8` dragged to 5 sends the
+  new pulses at once, if it had already sent some, so the necklace, tree and score after it follow; a `necklace`
+  keeps its rhythm while its own numbers are dragged, and draws it. A component's `:retext` may now answer as
+  `:receive` does, to show the change or send it again, and gets the arguments before as `:was`
+  (@kairotic/rhythm 0.8.1).
+- **`mt seq` and `mt par` take a voice alone as a piece of one voice** (fix). A rhythm from a `necklace`, a `[:voice …]` with no
+  `[:piece …]` around it, was joined outside the measures; each voice now keeps its measures and its meter.
+- **⌘/Ctrl+↓ on a `pbind` or a `pattern` just made opens its code** (fix), once its package is here; it did nothing before.
 - **Three example works compose inside a `grove @`** (#117, #382): the canon, the phrase and its answer, and from played to
   written end by putting the trees and what transforms them in a grove, with what plays and shows the result outside.
 - **Asking Claude to change a patch costs much less** (#382). It read, and had to write back, the whole source of the official

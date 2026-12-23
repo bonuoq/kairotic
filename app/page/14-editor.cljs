@@ -546,6 +546,17 @@
   "Opens the code of a box in the editor window (or brings it back if it is the one open)."
   [id] (open-code-editor-at! (cmd-path) id))
 
+(defn open-code-when-here!
+  "Opens the code of box id once its class, from an official package on its way, comes: while the box is still the
+   one selected, and for up to 10 s."
+  [id]
+  (let [path (cmd-path) end (+ (js/Date.now) 10000)]
+    ((fn wait []
+       (let [b (get-in (current) [:boxes id])]
+         (when (and b (= path (cmd-path)) (= [:box id] (:sel @ui)))
+           (cond (not (coming? b)) (when (comp/source-of b) (open-code-editor! id))
+                 (< (js/Date.now) end) (js/setTimeout wait 50))))))))
+
 (defn open-code-editor-at!
   "Opens the code of box id of the sub-patch at path (from the patch the work starts at) in the editor
    window: a component box is not in the patch, so the Components tab opens it this way."

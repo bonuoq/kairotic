@@ -53,8 +53,10 @@ Aplícalo (Ctrl/⌘+Enter). La caja muestra `✓ defines «twice»` y ya puedes 
 | `:show v` | lo que muestra la caja (una caja number lo enseña; una vista propia lo dibuja) |
 
 Cuando el texto de la caja cambia mientras suena (un número arrastrado con ⌥, el campo, la REPL), el motor olvida su
-estado, salvo que el componente tenga `:retext (fn [{:keys [state args at]}] estado-nuevo)`: entonces sigue desde lo
-que tenía, con sus argumentos nuevos (un `ramp` sigue donde va en su camino, un `metro` su pulso).
+estado, salvo que el componente tenga `:retext (fn [{:keys [state args was at]}] estado-nuevo)`: entonces sigue desde
+lo que tenía, con sus argumentos nuevos (un `ramp` sigue donde va en su camino, un `metro` su pulso); `was` trae los
+argumentos de antes. También puede responder como `:receive`, `{:state … :show … :out …}`, para enseñar el cambio o
+mandarlo otra vez (un `euclid` que ya había mandado su ritmo).
 
 ## 3. Argumentos declarados
 
