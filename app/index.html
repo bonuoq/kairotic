@@ -56,7 +56,8 @@ if (!/[?&](present|embed)(=|&|$)/.test(location.search)) {
 html, body { height: 100%; }
 body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--f-ui); font-size: 14px; }
 /* the app is one screen (no scroll of the page): the header, the work (patch and panel), the dock (History, REPL) */
-.app { box-sizing: border-box; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; padding-inline: 16px; padding-block: 10px 10px; }
+/* the page never grows with the work: the patch is a window over it, with its own scroll in 2D */
+.app { grid-template-columns: minmax(0, 1fr); box-sizing: border-box; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; padding-inline: 16px; padding-block: 10px 10px; }
 header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
 header h1 { margin: 0; font-family: var(--f-head); font-weight: 600; font-size: 20px; letter-spacing: 0.01em; line-height: 1; }
 /* the logotype (brand/kairotic-logo.svg, drawn in the theme's ink and kairos) */
@@ -68,7 +69,7 @@ header .status { margin-left: auto; font-family: var(--f-code); font-size: 12px;
 header .status b { font-weight: 500; }
 header .status b.on { color: var(--ok); }
 header .status b.off { color: var(--kairos); }
-.work { display: grid; grid-template-columns: minmax(0, 1.55fr) 12px minmax(0, 1fr); gap: 0; min-height: 0; }
+.work { display: grid; grid-template-columns: minmax(0, 1.55fr) 12px minmax(0, 1fr); gap: 0; min-height: 0; min-width: 0; }
 /* the patch and the panel on the right have a height of their own, from the window (issue #166): what grows in
    one (a long step of a lesson, a long list in a tab) scrolls inside it, and does not make the other taller */
 .work { grid-row: 2; }
