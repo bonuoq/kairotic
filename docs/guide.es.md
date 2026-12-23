@@ -619,9 +619,11 @@ su propio patch, sus propias ramas, fusiones y snapshots.
 - Doble clic en la pestaña en pantalla para renombrarla — `(rename-line "intro")`; **×** la archiva (se
   guarda, con su historia, y vuelve desde *archived* — `(restore-line "boceto")`). `(work-lines)` las lista.
 - La línea en pantalla es aquella con la que trabajan el patch, Perform, Share/Export, Release y Claude.
-- El motor toca la línea donde pulsaste ▶ (su pestaña también muestra ▶): cambiar de pestaña no lo para, y el
-  transporte dice qué línea suena. Los mensajes de la pestaña en pantalla siguen viajando; sus cajas de audio
-  callan hasta que pulsas ▶ en ella, que la convierte en la línea que suena. En una sala, las posiciones de los demás se dibujan solo en la
+- **▶ toca main**, la obra, desde cualquier pestaña (su pestaña también muestra ▶): cambiar de pestaña no lo para,
+  y el transporte dice qué línea suena. Una línea que main usa se oye ahí, como main la cablea; un `lab~ @` se aísla
+  con su **S**, en su caja o en su pestaña. Una línea que main no usa lleva un ▶ propio en su pestaña,
+  `(play-line)`: suena sola, como raíz, con su `adc~` y su `dac~`. Los mensajes de la pestaña en pantalla siguen
+  viajando mientras suena otra línea; sus cajas de audio callan. En una sala, las posiciones de los demás se dibujan solo en la
   línea en la que están; seguir a alguien a otra línea abre su pestaña.
 - Las líneas no cambian mientras tocas en Perform ni en el patch de pruebas.
 - **Desde un patch de ayuda o un tutorial.** Una lección también puede tener líneas propias: viven en ella hasta que
@@ -652,10 +654,15 @@ sus patches incrustados (`(name-embedded!)` lo hace con la obra abierta).
   `(unmute :b3)`; `(mute "@synth")` para todas las cajas que usan esa línea, que se nombra con una cadena, como las
   pistas de una timeline, porque una keyword nombra una caja). Por dentro sigue sonando, a tiempo, y no se compila nada
   de nuevo; el silencio se guarda con la obra. Solo lo tienen las cajas `lab~ @`.
+- Su **S** la pone en **solo**: se oye con lo que la alimenta y lo que hay detrás, y las demás cajas `lab~ @` callan
+  (a media luz); las cajas que no están en un `lab~` siguen sonando. Un clic, `(solo :b3)` (varias a la vez, o
+  `"@synth"`), `(unsolo :b3)`, `(unsolo)` para todas. El solo es de escucha: no se guarda con la obra, y vale con ▶
+  en marcha o parado. La pestaña de una línea que main usa como `lab~` lleva la misma S, para la caja por la que se
+  entró (o todas las que la usan, si la pestaña se abrió de otra forma).
 - Mientras tocas en Perform, las líneas seguidas se quedan donde estaban al empezar. Un snapshot guarda dónde
   están, y su punto las toca así: volviendo atrás en la historia, un punto posterior a un snapshot oye las líneas
   como eran entonces (en el punto más nuevo, como son ahora).
-- Dentro de una línea usada así, `adc~` y `dac~` callan: suenan cuando la línea suena sola (su propio ▶), así
+- Dentro de una línea usada así, `adc~` y `dac~` callan: suenan cuando la línea suena sola (el ▶ de su pestaña, si main no la usa), así
   que una línea se puede probar con su propia entrada y salida. El sonido entra y sale por `inlet~` / `outlet~`;
   la caja avisa (⚠) cuando su línea tiene `dac~` y ningún `outlet~`, o `adc~` y ningún `inlet~`.
 - Renombrar una línea reescribe las cajas en pantalla que la usan; las de otras partes la siguen encontrando por

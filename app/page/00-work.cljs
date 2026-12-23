@@ -17,7 +17,7 @@
 ;; Box classes are components registered in kairotic.components: their ports, their view,
 ;; their data with its own history, their behaviour with messages and their audio all come from there.
 
-(declare make-ref-line! open-work-file! view-instances inline-lines on-lines render-lines! line-name switch-line! check-ref-text! ref-badge ref-warning resolve-ref refs-in followed-fronts open-ref es? docs open-work! show-help! refresh-help! tsel-piece-id refill-data! forget-box! update-trust-bar! render-askbar! present-what! url-with copy-text! set-lang!)   ; the Help tab (Study 18), defined further down
+(declare make-ref-line! in-solo? solo-silenced? open-work-file! view-instances inline-lines on-lines render-lines! line-name switch-line! check-ref-text! ref-badge ref-warning resolve-ref refs-in followed-fronts open-ref es? docs open-work! show-help! refresh-help! tsel-piece-id refill-data! forget-box! update-trust-bar! render-askbar! present-what! url-with copy-text! set-lang!)   ; the Help tab (Study 18), defined further down
 (def klass comp/klass)
 ;; the class a box behaves as: a `grove @name` (any class written with @name, kairotic.components/at-ref) is a
 ;; `patch @name` in everything but its text (discussion #117)
@@ -552,7 +552,7 @@
         v))))
 
 ;; ───── the line that plays (discussion #117, decision 6) ─────
-;; The engine plays the line where ▶ was pressed; the tab on screen is only what you see and edit, so
+;; The engine plays main (▶), or a line main does not use on its own (the ▶ on its tab, #650); the tab on screen is only what you see and edit, so
 ;; changing tabs does not stop it. While another line plays, the one on screen still runs its messages
 ;; (they travel without ▶), as a part of the engine's patch apart from the line that plays: its boxes are
 ;; known by the prefix @<its line> (:@l3x.b1), so ids of two lines never meet. Its audio boxes stay out:

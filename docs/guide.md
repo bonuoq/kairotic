@@ -590,9 +590,11 @@ its own branches, merges and snapshots.
 - Double-click the tab on screen to rename it — `(rename-line "intro")`; **×** archives it (it is kept,
   with its history, and comes back from *archived* — `(restore-line "sketch")`). `(work-lines)` lists them.
 - The line on screen is what the patch, Perform, Share/Export, Release and Claude work on.
-- The engine plays the line where you pressed ▶ (its tab shows ▶ too): changing tabs does not stop it, and the
-  transport says which line plays. The messages of the tab on screen still travel; its audio boxes stay quiet
-  until you press ▶ there, which makes it the line that plays. In a room, the others' positions are drawn only on the line they are on;
+- **▶ plays main**, the work, from any tab (its tab shows ▶ too): changing tabs does not stop it, and the
+  transport says which line plays. A line main uses is heard there, as main wires it; a `lab~ @` is isolated with
+  its **S**, on its box or on its tab. A line main does not use has a ▶ of its own on its tab, `(play-line)`: it
+  plays on its own, as the root, with its `adc~` and `dac~`. The messages of the tab on screen still travel while
+  another line plays; its audio boxes stay quiet. In a room, the others' positions are drawn only on the line they are on;
   following someone onto another line opens their tab.
 - Lines do not change while you perform or in the scratch patch.
 - **From a help patch or a tutorial.** A lesson can have lines of its own too: they live in it until you close it.
@@ -623,10 +625,15 @@ open).
   `(unmute :b3)`; `(mute "@synth")` for every box that uses that line, named by a string as a timeline's tracks are,
   since a keyword names a box). Inside, it goes on sounding, in time, and nothing is compiled again; muted is kept in
   the work. Only `lab~ @` boxes have it.
+- Its **S** puts it in **solo**: it is heard with what feeds it and what it goes to, and the other `lab~ @` boxes
+  go silent (at half light); boxes that are not in a `lab~` sound on. A click, `(solo :b3)` (several at once, or
+  `"@synth"`), `(unsolo :b3)`, `(unsolo)` for all. Solo is for listening: it is not kept in the work, and works
+  with ▶ on or off. The tab of a line main uses as a `lab~` has the same S, for the box it was entered by (or every
+  box that uses it, when the tab was opened otherwise).
 - While you perform, the lines followed stay where they were when Perform started. A snapshot keeps where they
   are, and its point plays them so: going back in the history, a point after a snapshot hears the lines as they
   were then (at the newest point, as they are now).
-- Inside a line used so, `adc~` and `dac~` are quiet: they play when the line plays alone (its own ▶), so a line
+- Inside a line used so, `adc~` and `dac~` are quiet: they play when the line plays alone (the ▶ on its tab, for a line main does not use), so a line
   can be tried with its own input and output. Sound goes in and out through `inlet~` / `outlet~`; the box warns
   (⚠) when its line has a `dac~` and no `outlet~`, or an `adc~` and no `inlet~`.
 - Renaming a line rewrites the boxes on screen that use it; boxes elsewhere still find it by its old name.

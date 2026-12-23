@@ -191,14 +191,32 @@
            (catch :default e (js/console.error e) (forget! id)))
       (forget! id))))
 
+(defonce solo (atom #{}))   ; the lab~ @name boxes in solo, by their flat ids (S, #650): listening only, not in the work
+
+(defn related-lab?
+  "Is lab l (a flat id) one of the labs in solo, inside one, or holding one? (Those sound while some are in solo.)"
+  [l solos]
+  (let [ln (name l)]
+    (some (fn [s] (let [sn (name s)]
+                    (or (= sn ln) (str/starts-with? ln (str sn ".")) (str/starts-with? sn (str ln ".")))))
+          solos)))
+
+(defn silent?
+  "Is the outlet~ with flat id id of patch p silent: in a muted lab~, or in a lab~ apart from those in solo?"
+  [p id solos]
+  (let [b (get-in p [:boxes id])]
+    (boolean (or (:muted b)
+                 (and (seq solos) (:lab b) (not (related-lab? (:lab b) solos)))))))
+
 (defn levels!
-  "Lets the nodes that can go silent (an outlet~ of a muted lab~, #650) know whether they are: a ramp of 10 ms to 0 or
-   back to 1, no node made again (and no Faust compiled again). Only when the patch changed."
+  "Lets the nodes that can go silent (an outlet~ of a muted lab~, or of one apart from those in solo, #650) know
+   whether they are: a ramp of 10 ms to 0 or back to 1, no node made again (and no Faust compiled again). Only when
+   the patch or the solo changed."
   [written]
-  (when-not (identical? written (:levels-of @rt))
-    (swap! rt assoc :levels-of written)
+  (when-not (and (identical? written (:levels-of @rt)) (identical? @solo (:solo-of @rt)))
+    (swap! rt assoc :levels-of written :solo-of @solo)
     (doseq [[id node] (:nodes @rt) :let [g (:g node)] :when (and g (= "outlet~" (comp/klass (:text node))))]
-      (let [want (if (get-in written [:boxes id :muted]) 0 1)]
+      (let [want (if (silent? written id @solo) 0 1)]
         (when-not (= want (:level node 1))
           (try (.setTargetAtTime (.-gain g) want (now) 0.01) (catch :default e (js/console.error e)))
           (swap! rt assoc-in [:nodes id :level] want))))))

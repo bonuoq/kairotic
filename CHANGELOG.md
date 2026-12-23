@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **▶ plays main, and S puts a lab~ @ in solo** (#650). ▶ now plays the main line, the work, from any tab;
+  pressing it on another tab no longer makes that line the one that plays (a change of behaviour). A line main does not
+  use has a ▶ of its own on its tab, `(play-line)`, which plays it on its own, as before. A `lab~ @name` box has an S,
+  and the tab of a line main uses as a lab~ has the same S: in solo it is heard with what feeds it and what it goes
+  to, the other lab~ @ go silent (at half light), boxes outside a lab~ sound on. `(solo :b3)`, `(unsolo)`. Solo is for
+  listening, not kept in the work, and changes no node and compiles nothing.
 - **M on lab~ @: a channel of sound can be muted** (#650). A `lab~ @name` box has an M, drawn as the visual norm
   says (a button filled in ink when on, the box's text at half light). Muted, nothing comes out of its outlet~ boxes
   (a ramp of 10 ms), while inside it goes on sounding in time; its joined Faust program is not compiled again. A
