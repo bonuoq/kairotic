@@ -154,7 +154,7 @@ return pc((semis(b) - semis(a)));
 };
 var scale = ({"major": (new Set (["do", "re", "mi", "fa", "sol", "la", "ti"])), "minor": (new Set (["ti", "sol", "do", "re", "la", "te", "le", "me", "fa"]))});
 var chords = ({"major": ({"I": (new Set (["do", "mi", "sol"])), "ii": (new Set (["re", "fa", "la"])), "iii": (new Set (["mi", "sol", "ti"])), "IV": (new Set (["fa", "la", "do"])), "V": (new Set (["sol", "ti", "re"])), "vi": (new Set (["la", "do", "mi"])), "vii": (new Set (["ti", "re", "fa"])), "V/V": (new Set (["re", "fi", "la"]))}), "minor": ({"IV": (new Set (["fa", "la", "do"])), "VII": (new Set (["te", "re", "fa"])), "I": (new Set (["do", "mi", "sol"])), "vii": (new Set (["ti", "re", "fa"])), "ii": (new Set (["re", "fa", "le"])), "iv": (new Set (["fa", "le", "do"])), "V/V": (new Set (["re", "fi", "la"])), "V": (new Set (["sol", "ti", "re"])), "VI": (new Set (["le", "do", "me"])), "III": (new Set (["me", "sol", "te"])), "i": (new Set (["do", "me", "sol"]))})});
-var sevenths = ({"major": ({"I": "ti", "ii": "do", "iii": "re", "IV": "mi", "vi": "sol", "vii": "la", "V/V": "do"}), "minor": ({"VII": "le", "I": "te", "vii": "le", "ii": "do", "iv": "me", "V/V": "do", "VI": "sol", "III": "re", "i": "te"})});
+var sevenths = ({"major": ({"I": "ti", "ii": "do", "iii": "re", "IV": "mi", "V": "fa", "vi": "sol", "vii": "la", "V/V": "do"}), "minor": ({"VII": "le", "I": "te", "vii": "le", "ii": "do", "iv": "me", "V/V": "do", "V": "fa", "VI": "sol", "III": "re", "i": "te"})});
 var roots = ({"IV": "fa", "VII": "te", "I": "do", "vii": "ti", "ii": "re", "iii": "mi", "iv": "fa", "V/V": "re", "V": "sol", "VI": "le", "III": "me", "i": "do", "vi": "la"});
 var chord = function (m, c) {
 return squint_core.get(squint_core.get(chords, m), c);
