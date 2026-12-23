@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **The guide names the topics and the grove** (#545). Its Help tab says what a topic is (an example that sounds,
+  numbers to drag in the text, `(topic "canon")`), that a lesson's step can start clean, and where the looks of the
+  interface are explained; *Music as data* says that one transformation is one `mt` box and that what is composed
+  goes in a `grove @`; a `tree` shows its continuum, not a comment. In English and Spanish.
 - **The tutorials that compose end in a `grove @`** (#545). *A motif and its transformations* takes the motif and
   its `mt` box into `grove @motif`, and *The work as a tree* its tree into `grove @work`, as music that is composed
   goes now. The Spanish documentation says *continuum* for the view of a tree everywhere, as the tutorials and the
