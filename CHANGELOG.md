@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **The page never grows with the work** (#650): a long history (its timeline) made the whole page wider than the
+  screen, and the patch with it, so wide boxes looked like they deformed the interface. The page now keeps the
+  screen's width, and the patch, the line tabs and the history each scroll on their own (in 2D for the patch), also
+  in presentation and on a phone.
 - **adc~ and dac~ live only in main** (#650). In a line, sound comes in by inlet~ and goes out by outlet~: written
   by hand in a line, dac~ becomes outlet~ and adc~ inlet~, with a word why (a change of behaviour). A work added as a
   line (a help, a tutorial, Sessions' Add as a line) has its adc~ and dac~ turned into ports, one per channel, wired
