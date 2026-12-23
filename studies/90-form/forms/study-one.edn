@@ -1,0 +1,30 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 90 · form — the example of Study 1 (October 2026), which named it and never ran it:
+;;   (box "estado A") (box "consigna notas largas, ppp") (box "transicion 30..60s") (box "estado B")
+;; A: the drone in its version 12, an instruction for everybody, its filter opening while A lasts. Between 30 and
+;; 60 s an attack heard on the microphone takes it to B; before 30 s an attack does not count; at 60 s it goes anyway.
+;; B: two regions, each at its own pace — the violin's instruction, and the piano that waits 8 s and then lets the
+;; motif in, in its version 3.
+{:initial :A
+ :states
+ {:A {:enter [[:pin "@drone" 12] [:unmute "@drone"] [:mute "@motif"]]
+      :show {:all "long notes, ppp"}
+      :flows {:filter {:at ["@drone" 1] :from 0.2 :to 0.6 :seconds 60}}
+      :on [{:id :attack
+            :when {:event :onset/attack :from "@mic"}
+            :window [30 60]
+            :to :B
+            :why "the violin decides when; if not, at 60 s"}]}
+  :B {:regions {:violin {:initial :fragments
+                         :states {:fragments {:show {:violin "fragments"}}}}
+                :piano {:initial :wait
+                        :states {:wait {:on [{:window [8 8] :to :plays :why "the piano waits 8 s"}]}
+                                 :plays {:enter [[:pin "@motif" 3] [:unmute "@motif"]]}}}}}}
+ :tests [{:id :attack-in-time :moments [[10] [41 {:event :onset/attack :from "@mic"}] [50]]
+          :expect [:B :violin :fragments :B :piano :plays]}
+         {:id :too-early :moments [[12 {:event :onset/attack :from "@mic"}] [29]]
+          :expect [:A]}
+         {:id :never :moments [[30] [59] [60]]
+          :expect [:B :violin :fragments :B :piano :wait]}
+         {:id :piano-on-its-own :moments [[60] [67] [68]]
+          :expect [:B :violin :fragments :B :piano :plays]}]}

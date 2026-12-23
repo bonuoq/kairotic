@@ -29,6 +29,13 @@
 //    leaf is :final, or a parallel one all of whose regions are, is done (:plan/done);
 //  - historic: the inputs of a run are kept, and fork(k) runs it again up to any of them, to branch from there.
 //
+// From ossia score and Study 1's `transicion 30..60s` (Study 90, the layer of form of #284): a transition may have a
+// **window** [min max] in seconds from when its state was entered. Before min its :when does not count (the event
+// is kept as early: plan/early); between min and max it is taken when its :when holds (kairos); at max it is taken
+// anyway (chronos: a :time/window event). Without :when, a window is a span of fixed or open length. A :user/go
+// event with the state's path (and the transition's :id or index, or none: the first) takes a transition by hand,
+// window or not: the musician decides. jump(path) enters any state at once, outside the plan's order.
+//
 // Pure: no clock, no page. The host steps it (step(events, t)) and asks it for the time that has passed (at(t)); it
 // answers with the transition taken, the state it is in and the actions to do, and the host does them (an engine
 // plays, a judge listens).
@@ -36,10 +43,11 @@
 import { holds, chooser } from "../../80-answer/kairotic/choose.mjs";
 
 const PLAN_KEYS = ["plan/id", "title", "about", "initial", "sources", "judges", "views", "states", "tests"];
+// (:enter, :exit and a flow's :at are the host's: what a state does to the lines it governs, Study 90)
 const STATE_KEYS = ["on", "choose", "show", "run", "final", "phase", "seconds", "ask", "tempo", "count-in", "transpose", "why",
-                    "initial", "states", "regions", "flows"];
-const FLOW_KEYS = ["seconds", "from", "to", "every", "why"];
-const TR_KEYS = ["id", "when", "to", "do", "priority", "weight", "repeat", "why", "max"];
+                    "initial", "states", "regions", "flows", "enter", "exit"];
+const FLOW_KEYS = ["seconds", "from", "to", "every", "why", "at"];
+const TR_KEYS = ["id", "when", "to", "do", "priority", "weight", "repeat", "why", "max", "window"];
 const CHOOSE_KEYS = ["seed", "repeat", "otherwise", "delay"];
 
 // ── paths: where a state is (dsim's paths, #614) ──
@@ -134,7 +142,14 @@ export function problems(plan) {
     (Array.isArray(st.on) ? st.on : []).forEach((tr, i) => {
       const at = `state :${name}, transition ${tr.id ? ":" + tr.id : i}`;
       for (const k of Object.keys(tr)) if (!TR_KEYS.includes(k)) bad(`${at}: an unknown key :${k}`);
-      if (!tr.when || typeof tr.when !== "object") bad(`${at}: no :when`);
+      const w = tr.window;
+      if (w !== undefined && !(Array.isArray(w) && w.length === 2 && typeof w[0] === "number" && w[0] >= 0 &&
+                               (w[1] === null || (typeof w[1] === "number" && w[1] >= w[0]))))
+        bad(`${at}: :window is [min max], seconds from when the state was entered (max nil: open), min ≤ max`);
+      else if (w !== undefined && !tr.when && w[1] === null) bad(`${at}: a :window with no :when needs a max, or nothing takes it but a hand`);
+      if (w === undefined && (!tr.when || typeof tr.when !== "object")) bad(`${at}: no :when`);
+      else if (!tr.when) { /* a span: its window says when */ }
+      else if (typeof tr.when !== "object") bad(`${at}: :when is a map`);
       else if (typeof tr.when.event !== "string") bad(`${at}: its :when tests no :event`);
       else if (!tr.when.event.includes("/")) bad(`${at}: the event :${tr.when.event} has no namespace (:ear/phrase-end, :rubric/judged, :time/after…)`);
       if (tr.to !== undefined && !resolve(plan, path, tr.to)) bad(`${at}: :to :${[].concat(tr.to).join("/")} is not one of the :states`);
@@ -203,7 +218,8 @@ export function machine(plan, { t = 0 } = {}) {
   for (const l of leaves) log.push({ event: "plan/enter", state: key(l), t });
   const chooserOf = (path) => { const k = key(path), st = stateAt(plan, path); return choosers[k] || (choosers[k] = chooser({ chooser: st.choose, strategies: st.on || [] })); };
 
-  function pick(path, events) {
+  let early = []; // the events a window's min kept from counting, in this call
+  function pick(path, events, now) {
     const st = stateAt(plan, path);
     if (st.choose) {
       const r = chooserOf(path).choose(events);
@@ -211,10 +227,17 @@ export function machine(plan, { t = 0 } = {}) {
     }
     // without :choose, the first transition in the vector that holds of one of the events (statecharts); one with
     // :max, only while it has been taken fewer times than that in this run (dsim's replay with a limit)
-    const holding = [];
+    const holding = [], here = key(path), since = entered.has(here) ? entered.get(here) : now;
     (st.on || []).forEach((tr, i) => {
       if (tr.max !== undefined && (takenCount.get(key(path) + "#" + (tr.id ?? i)) || 0) >= tr.max) return;
-      const e = events.find((ev) => holds(tr.when, ev)); if (e) holding.push({ tr, e, i });
+      const tid = tr.id ?? i, w = tr.window, soon = !!w && now - since < w[0] - 1e-9;
+      // by hand (:user/go, window or not), at the window's max (:time/window), or its :when once the window is open
+      const own = (ev) => ev.state === here && ((ev.event === "user/go" && (ev.tr === undefined || ev.tr === tid)) ||
+                                               (ev.event === "time/window" && ev.tr === tid));
+      const e = events.find((ev) => own(ev) || (tr.when && !soon && holds(tr.when, ev)));
+      if (e) holding.push({ tr, e, i });
+      else if (soon && tr.when) for (const ev of events) if (holds(tr.when, ev))
+        early.push({ state: here, tr: tid, event: ev.event, t: now, opens: Math.round((since + w[0]) * 1000) / 1000 });
     });
     if (holding[0]) { const c = key(path) + "#" + (holding[0].tr.id ?? holding[0].i); takenCount.set(c, (takenCount.get(c) || 0) + 1); }
     return { pick: holding[0] || null, candidates: holding.map((c) => c.tr.id) };
@@ -229,10 +252,10 @@ export function machine(plan, { t = 0 } = {}) {
       for (const src of ancestors(plan, leaf)) {
         const st = stateAt(plan, src);
         if (st.final || !(st.on || []).length) continue;
-        const { pick: p, candidates } = pick(src, events);
+        const { pick: p, candidates } = pick(src, events, now);
         if (!p) continue;
         const delay = (st.choose && st.choose.delay) || 0;
-        const s = { from: src, taken: p.tr.id ?? null, event: p.e, to: null, candidates, actions: [] };
+        const s = { from: src, taken: p.tr.id ?? null, event: p.e, to: null, candidates, actions: [], why: p.tr.why || "" };
         if (p.tr.do) s.actions.push({ ...p.tr.do, id: p.tr.id, why: p.tr.why || "", t: Math.round((now + delay) * 1000) / 1000 });
         if (p.tr.to !== undefined) {
           const target = resolve(plan, src, p.tr.to);
@@ -270,6 +293,7 @@ export function machine(plan, { t = 0 } = {}) {
   }
   function run(events, now) {
     const from = key(leaves[0]).split("/").pop(), steps = [];
+    early = [];
     const queue = byRank(events);
     const doneSeen = new Set();
     while (queue.length) {
@@ -281,7 +305,10 @@ export function machine(plan, { t = 0 } = {}) {
     }
     const first = steps[0];
     const res = { state: key(leaves[0]).split("/").pop(), from, taken: first ? first.taken : null, to: null, event: first ? first.event : null,
-                  actions: steps.flatMap((s) => s.actions), candidates: first ? first.candidates : [], steps };
+                  actions: steps.flatMap((s) => s.actions), candidates: first ? first.candidates : [], steps, early };
+    // an early event is kept only if nothing took it in the end
+    res.early = early.filter((x) => !steps.some((s) => s.event && s.event.event === x.event));
+    for (const x of res.early) log.push({ event: "plan/early", ...x });
     // :to, the state it went to: the leaf it entered (the last move of the moment), as a flat plan's name
     const moved = steps.filter((s) => s.to).pop();
     if (moved) { const l = moved.entered[0]; res.to = l[l.length - 1]; res.toPath = key(l); }
@@ -297,6 +324,13 @@ export function machine(plan, { t = 0 } = {}) {
       const st = stateAt(plan, k.split("/"));
       for (const s of new Set((st.on || []).filter((tr) => tr.when && tr.when.event === "time/after").map((tr) => tr.when.seconds)))
         if (now - since >= s - 1e-9 && !timed.get(k).has(s)) { timed.get(k).add(s); evs.push({ event: "time/after", seconds: s }); }
+      // a window's max: its transition taken anyway (chronos), once
+      (st.on || []).forEach((tr, i) => {
+        const w = tr.window, tid = tr.id ?? i, mark = "window#" + tid;
+        if (w && w[1] !== null && now - since >= w[1] - 1e-9 && !timed.get(k).has(mark)) {
+          timed.get(k).add(mark); evs.push({ event: "time/window", state: k, tr: tid, seconds: w[1] });
+        }
+      });
     }
     // a sampled flow (:every) tells its value once for each interval that has passed (the latest), a finite one that
     // is over ends: :flow/sample, then :flow/end (a rank after)
@@ -324,13 +358,49 @@ export function machine(plan, { t = 0 } = {}) {
     return [...running.values()].map((f) => ({ state: f.path, name: f.name, ...value(f, now), elapsed: now - f.start, ended: f.ended }));
   }
 
+  /** Enters a state at once, whatever it is in (ossia's intervals started by hand, "out of time"): every state is
+   *  left and the path given (a vector, or "a/b") entered, its outer states too. */
+  function jump(to, now) {
+    inputs.push({ kind: "jump", to, t: now });
+    const target = Array.isArray(to) ? to : String(to).split("/");
+    if (!stateAt(plan, target)) return { ...run([], now), refused: `no state ${key(target)}` };
+    const from = key(leaves[0]).split("/").pop();
+    entered.clear(); timed.clear(); running.clear();
+    leaves = entryDown(plan, [], target);
+    enterAll(leaves, now);
+    for (const l of leaves) log.push({ event: "plan/enter", state: key(l), t: now, by: "jump" });
+    const s = { from: null, taken: "jump", event: { event: "user/jump", to: key(target) }, to: target, entered: leaves.map((l) => [...l]), candidates: [], actions: [], why: "by hand" };
+    const l = leaves[0];
+    return { state: l[l.length - 1], from, taken: "jump", to: l[l.length - 1], toPath: key(l), event: s.event, actions: [], candidates: [], steps: [s], early: [] };
+  }
+
+  /** The ways out of the states it is in, as they stand at `now`: {state, tr (:id, or the index), id, to, when,
+   *  window, opens, closes (null: no max), open (its :when counts now), why}. What a view shows as possible. */
+  function open(now) {
+    const out = [];
+    for (const [k, since] of entered) {
+      const p = k.split("/"), st = stateAt(plan, p);
+      (st.on || []).forEach((tr, i) => {
+        if (tr.to === undefined) return;
+        const t = resolve(plan, p, tr.to), w = tr.window || null;
+        out.push({ state: k, tr: tr.id ?? i, id: tr.id ?? null, to: t ? key(t) : null, when: tr.when || null, window: w, since,
+                   opens: since + (w ? w[0] : 0), closes: w && w[1] !== null ? since + w[1] : null,
+                   open: !w || now - since >= w[0] - 1e-9, why: tr.why || "" });
+      });
+    }
+    return out;
+  }
+
   function fork(k = inputs.length) {
     const m = machine(plan, { t: t0 });
-    for (const inp of inputs.slice(0, k)) inp.kind === "at" ? m.at(inp.t) : inp.kind === "end" ? m.end(inp.name, inp.t) : m.step(inp.events, inp.t);
+    for (const inp of inputs.slice(0, k))
+      inp.kind === "at" ? m.at(inp.t) : inp.kind === "end" ? m.end(inp.name, inp.t) : inp.kind === "jump" ? m.jump(inp.to, inp.t) : m.step(inp.events, inp.t);
     return m;
   }
 
-  return { step, at, end, flows, fork, inputs, log, plan,
+  return { step, at, end, flows, fork, jump, open, inputs, log, plan,
+           /** every state it is in, outer and inner, as paths ("a", "a/r/b"), in the order they were entered */
+           get active() { return [...entered.keys()]; }, enteredAt: (k) => entered.get(k),
            get state() { return leaves[0][leaves[0].length - 1]; }, get leaves() { return leaves.map((l) => [...l]); },
            get paths() { return leaves.map(key); }, get entered() { return entered.get(key(leaves[0])); },
            get done() { return leaves.every((l) => (stateAt(plan, l) || {}).final) && leaves.every((l) => l.length === 1); } };

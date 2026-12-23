@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Study 90: form — states, windows, instructions** (#284, #650). The boxes Study 1 named and never ran (state,
+  instruction, transition 30..60s) run as a form over the lines of a work: a window of flexible time on a transition
+  (an event before its min does not count, between min and max it does, at its max the form moves on), actions on
+  lines (pin, send, preset, a performance mute), curves into an inlet and instructions for the players. Every way out
+  can be taken by hand and any state launched; a window's edges are dragged while it runs. Study 83's plan engine
+  gains `:window`, `user/go`, `jump` and `open` (its own tests unchanged).
+
 - **M on lab~ @: a channel of sound can be muted** (#650). A `lab~ @name` box has an M, drawn as the visual norm
   says (a button filled in ink when on, the box's text at half light). Muted, nothing comes out of its outlet~ boxes
   (a ramp of 10 ms), while inside it goes on sounding in time; its joined Faust program is not compiled again. A
