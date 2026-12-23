@@ -15,7 +15,7 @@
 
 (def box-keys
   "What a box keeps besides its text and place, and the event that sets each (nil removes it)."
-  [:present :view :size :recipe :shows :lens :pin :name])
+  [:present :view :size :recipe :shows :lens :pin :name :mute])
 
 (defn- set-ev [k id v]
   (case k
@@ -26,7 +26,8 @@
     :shows [:shows id v]
     :lens [:lens id v]
     :pin [:pin id v]
-    :name [:name id v]))
+    :name [:name id v]
+    :mute [:mute id v]))
 
 (defn- keyed-diff
   "The events that turn the map k of p (layers, marks, projections) into that of q: [op id nil] for what went,

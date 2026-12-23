@@ -176,6 +176,8 @@
                          (sequential? (:shows b)) (assoc :shows (vec (filter #{:analysis :performance :lyrics} (:shows b))))
                          ;; the lens a tree box shows its tree through (discussion #380): :closed, [:closed {:upper 1}]
                          (sane-lens (:lens b)) (assoc :lens (sane-lens (:lens b)))
+                         ;; a lab~ @name muted, as a channel of a mixer (#650)
+                         (true? (:mute b)) (assoc :mute true)
                          ;; a `patch @name` pinned to a point of its line (#117)
                          (and (vector? (:pin b)) (= 2 (count (:pin b))) (string? (first (:pin b))) (number? (second (:pin b))))
                          (assoc :pin (:pin b))
@@ -232,6 +234,11 @@
                   (cond (not (get-in p [:boxes id])) p
                         x (assoc-in p [:boxes id :lens] x)
                         :else (update-in p [:boxes id] dissoc :lens)))
+    ;; [:mute :b3 true]: a lab~ @name muted, as a channel of a mixer (#650); false or nil sounds again
+    :mute       (let [[id on] args]
+                  (cond (not (get-in p [:boxes id])) p
+                        (true? on) (assoc-in p [:boxes id :mute] true)
+                        :else (update-in p [:boxes id] dissoc :mute)))
     ;; [:pin :b3 [node n]]: a `patch @name` reads its line at that point (#117); nil follows its front again
     :pin        (let [[id pos] args]
                   (cond (not (get-in p [:boxes id])) p
@@ -323,6 +330,7 @@
    :shows      {:kind :work   :doc "the layers a tree box turns from their default: [:shows id [:analysis]] shows the analysis, [:lyrics] hides the lyrics"}
    :lens       {:kind :work   :doc "the lens a tree box shows its tree through: [:lens id :closed], [:lens id [:closed {:upper 1}]]"}
    :pin        {:kind :work   :doc "a `patch @name` pinned to a point of its line: [:pin id [node n]]"}
+   :mute       {:kind :work   :doc "a lab~ @name muted, as a channel of a mixer: [:mute id true], [:mute id nil] sounds again"}
    :name       {:kind :work   :doc "the name live code calls a box by: [:name id :osc]"}
    :connect    {:kind :work   :doc "a line between two ports: [:connect a o b i]"}
    :disconnect {:kind :work   :doc "a line taken away: [:disconnect a o b i]"}
@@ -1096,6 +1104,7 @@
               :kept (-> acc (update :mod conj (first args)) (update :ref conj (first args)) (update :whole conj (first args)))
               :recipe (-> acc (update :mod conj [(first args) :recipe]) (update :ref conj (first args)))
               :pin (-> acc (update :mod conj [(first args) :pin]) (update :ref conj (first args)))
+              :mute (-> acc (update :mod conj [(first args) :mute]) (update :ref conj (first args)))
               ;; in a canvas, each stroke is its own unit of change, and so is each grid;
               ;; clear or load affects the whole canvas
               :in (let [[id [iop eid]] args]
@@ -1121,7 +1130,7 @@
 (defn remap-ev [m [op & args :as e]]
   (let [f (fn [x] (get m x x))]
     (case op
-      (:box :text :move :size :delete :kept :recipe :data :project :pin) (into [op (f (first args))] (rest args))
+      (:box :text :move :size :delete :kept :recipe :data :project :pin :mute) (into [op (f (first args))] (rest args))
       :annot (let [[id m] args fa (fn [[a x y]] [(f a) x y])]
               [op id (cond-> m (:pts m) (update :pts (fn [ps] (mapv fa ps))) (:at m) (update :at fa))])
       :in (let [[id inner] args]

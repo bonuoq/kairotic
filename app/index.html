@@ -121,6 +121,12 @@ header .status b.off { color: var(--kairos); }
 #canvas .box .ref-sep { stroke: var(--rule); stroke-width: 1; }
 #canvas .box.ref.pinned .ref-badge { fill: var(--kairos); }
 #canvas .box.ref.warn .ref-badge { fill: var(--error); }
+#canvas .box .ref-mute { cursor: pointer; }   /* S and M: a button, filled when on (docs: the visual norm, #650) */
+#canvas .box .ref-mute rect { fill: var(--sheet); stroke: var(--rule); }
+#canvas .box .ref-mute text { fill: var(--ink); font-family: var(--f-code); font-size: 11px; }
+#canvas .box .ref-mute.on rect { fill: var(--ink); stroke: var(--ink); }
+#canvas .box .ref-mute.on text { fill: var(--box); }
+#canvas .box text.muted { opacity: .45; }   /* muted: its content at half light, its border whole */
 #canvas .box.presented rect.body { stroke-dasharray: 5 3; }
 #canvas .box.panel rect.head { fill: var(--accent-soft); stroke: none; }
 #canvas .pres-area { fill: transparent; cursor: pointer; }
