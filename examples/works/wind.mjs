@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: MPL-2.0
+// An example work (#382): a stochastic voice, a filter of its own in a lab~, and a slow walk between the ears.
+const filter = `import("stdfaust.lib");
+// a low-pass with a little resonance
+cutoff = hslider("cutoff", 800, 50, 8000, 1) : si.smoo;
+process = fi.resonlp(cutoff, 2, 1);`;
+
+export default {
+  id: "wind",
+  title: { en: "A wandering voice", es: "Una voz que deambula" },
+  branch: { en: "Audio and DSP", es: "Audio y DSP" },
+  steps: [
+    { do: async (h, w) => { w.gendy = await h.box("gendy~ 110", 60, 40); },
+      en: "A voice whose wave is redrawn at every cycle.", es: "Una voz cuya onda se redibuja en cada ciclo." },
+    { do: async (h, w) => { w.gain = await h.boxFrom(w.gendy, 0, "gain~ 0.5", 60, 260); },
+      en: "A gain.", es: "Una ganancia." },
+    { do: async (h, w) => { w.dac = await h.boxFrom(w.gain, 0, "dac~", 60, 400); await h.wire(w.gain, 0, w.dac, 1); },
+      en: "The output, on both sides.", es: "La salida, por los dos lados." },
+    { do: async (h, w) => { w.scope = await h.boxFrom(w.gendy, 0, "scope~ 30", 360, 40); },
+      en: "A scope, to see the wave move.", es: "Un osciloscopio, para ver moverse la onda." },
+    { do: async (h, w) => { await h.retext(w.gendy, "gendy~ 82"); },
+      en: "Lower: an E.", es: "Más grave: un mi." },
+    { do: async (h, w) => { await h.cut(w.gendy, 0, w.gain, 0); w.lab = await h.box("lab~ @color", 60, 140); await h.wire(w.gendy, 0, w.lab, 0); await h.wire(w.lab, 0, w.gain, 0); },
+      en: "A place of its own to work on its colour.", es: "Un sitio propio para trabajar su color." },
+    { do: async (h, w) => { await h.enter(w.lab); await h.cut("b2", 0, "b4", 0); w.filter = await h.boxFrom("b2", 0, "faust~", 40, 100); },
+      en: "Inside, a faust~ in the way.", es: "Dentro, un faust~ en el camino." },
+    { do: async (h, w) => { await h.code(w.filter, filter); },
+      en: "A low-pass filter with its cutoff as a control.", es: "Un filtro pasa bajos con el corte como control." },
+    { do: async (h, w) => { await h.wire(w.filter, 0, "b4", 0); },
+      en: "To the way out.", es: "A la salida." },
+    { do: async (h, w) => { await h.wire("b3", 0, w.filter, 0); await h.back(); },
+      en: "The messages that come in reach the filter too; and back.", es: "Los mensajes que entran llegan también al filtro; y de vuelta." },
+    { do: async (h, w) => { w.cut = await h.box("knob 100 4000 800 log cutoff", 200, 40); await h.wire(w.cut, 0, w.lab, 1); },
+      en: "A knob for the cutoff, from outside.", es: "Un knob para el corte, desde fuera." },
+    { do: async (h, w) => { await h.turn(w.cut, -30); },
+      en: "Brighter.", es: "Más brillante." },
+    { do: async (h, w) => { await h.turn(w.cut, 14); },
+      en: "Not so much.", es: "No tanto." },
+    { do: async (h, w) => { await h.cut(w.gain, 0, w.dac, 0); await h.cut(w.gain, 0, w.dac, 1); w.pan = await h.boxFrom(w.gain, 0, "pan~", 60, 330); },
+      en: "Something to place it between the ears.", es: "Algo para colocarla entre los oídos." },
+    { do: async (h, w) => { await h.wire(w.pan, 0, w.dac, 0); await h.wire(w.pan, 1, w.dac, 1); },
+      en: "The output is now the pan's, left and right.", es: "La salida es ahora la del pan, izquierda y derecha." },
+    { do: async (h, w) => { w.lfo = await h.box("osc~ 0.3", 200, 260); await h.wire(w.lfo, 0, w.pan, 1); },
+      en: "An oscillator far too slow to hear, that moves it.", es: "Un oscilador demasiado lento para oírse, que la mueve." },
+    { do: async (h, w) => { await h.dragNumber(w.lfo, 0, -8); },
+      en: "Slower: ten seconds from side to side and back.", es: "Más lento: diez segundos de lado a lado y vuelta." },
+    { do: async (h, w) => { await h.dragNumber(w.gain, 0, 8); },
+      en: "The filter takes some away: a little more gain.", es: "El filtro se lleva algo: un poco más de ganancia." },
+    { do: async (h, w) => { await h.move(w.scope, 380, 60); },
+      en: "The scope aside.", es: "El osciloscopio, a un lado." },
+    { do: async (h, w) => { await h.note("one walk every 10 s", 290, 278); },
+      en: "What the slow oscillator does.", es: "Lo que hace el oscilador lento." },
+    { do: async (h, w) => { await h.snapshot("walking"); },
+      en: "Kept, with a name.", es: "Guardada, con nombre." },
+  ],
+};

@@ -9,7 +9,7 @@ import { extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { hands } from "./hands.mjs";
 
-const WORKS = ["canon"];
+const WORKS = ["canon", "answer", "free-to-written", "tresillo", "drone", "wind", "second-voice", "keys"];
 const [out, ...only] = process.argv.slice(2);
 if (!out) { console.error("node examples/works/make.mjs OUT [work …]"); process.exit(2); }
 mkdirSync(out, { recursive: true });

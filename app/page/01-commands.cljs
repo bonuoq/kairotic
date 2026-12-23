@@ -545,12 +545,13 @@
 (declare tree! tree-data)
 
 (defn code-source!
-  "Writes the source of a code box (as one event)."
+  "Writes the source of a code box (as one event). A class of an official package that has not come yet (a patch
+  from a link or made by Claude, whose packages follow it) keeps its source until it does."
   [id source]
-  (let [d (need-code-box id)]
+  (let [d (when-not (coming? (need-box id)) (need-code-box id))]
     (when-not (string? source) (fail "The source is a string"))
     (dispatch! [:in id [:source source]])
-    (:status (cbox/compiled (:language d) source))))
+    (if d (:status (cbox/compiled (:language d) source)) :coming)))
 
 (defn data-source!
   "Writes the data of a box from its text, as its model reads it (a canvas or score: the EDN of its
@@ -1324,7 +1325,7 @@
                           (str "(connect " a " " o " " b " " i ")")))
                       (mapcat (fn [id]
                                 (let [b (get-in p [:boxes id])
-                                      ls ((:code (comp/model-of b)) id (:data b))
+                                      ls ((:code (data-model b)) id (:data b))
                                       ;; a ClojureScript source that is one (fn …) is written as code, not as a string (#650)
                                       src (get-in b [:data :source])
                                       ls (if (and (= "clojurescript" (:language (comp/lookup (box-class (:text b))))) (fn-form? src)
@@ -1332,7 +1333,7 @@
                                            [(str "(code " id " " src ")")]
                                            ls)]
                                   (when (seq ls) (concat ["" (str ";; data of " id)] ls))))
-                              (filter (fn [id] (let [b (get-in p [:boxes id])] (and (:data b) (:code (comp/model-of b))))) ids))
+                              (filter (fn [id] (let [b (get-in p [:boxes id])] (and (:data b) (:code (data-model b))))) ids))
                       ;; layers, their projections and marks
                       (when (or (:layers p) (:marks p) (:projections p))
                         (concat ["" ";; layers"]
@@ -1444,7 +1445,7 @@
      :lines (if fst? (vec (keep peek all)) [[:b2 0 :b4 0]])}))
 
 (comp/define! "lab~"
-  {:doc "A signal-processing sub-patch with a line of its own, written lab~ @name (#117, #650): a piece of sound worked on and refined apart from the work, as a tree is a piece of musical data. Inside go faust~, osc~, gendy~, ring~, analysers, controls and other lab~ @; its inlet~, inlet and outlet~ boxes are its ports, and outside it shows only what is presented inside. A click on its @name enters it. A new one begins with an inlet~, an inlet for messages and an outlet~; a faust~ box rewritten as lab~ @name goes inside it, with its code and history, between ports made from its code. The faust~ boxes wired to one another inside it sound as one Faust program (each keeps its code and its controls; a loop between them, or a polyphonic one, stays apart). Lines nest within one domain: a grove @ cannot go inside it, nor a patch @ that holds one. Its M mutes what comes out of it, as a channel of a mixer: a click on it, or (mute :bN) and (unmute :bN), (mute \"@name\") for every box using that line; inside, it goes on sounding, and muted is kept in the work. Its S puts it in solo, for listening (not kept): the other lab~ @ go silent; (solo :bN), (unsolo), and the S on its tab."
+  {:doc "A signal-processing sub-patch with a line of its own, written lab~ @name (#117, #650): a piece of sound worked on and refined apart from the work, as a tree is a piece of musical data. Inside go faust~, osc~, gendy~, ring~, analysers, controls and other lab~ @; its inlet~, inlet and outlet~ boxes are its ports, and outside it shows only what is presented inside. A click on its @name enters it. A new one begins with an inlet~, an inlet for messages and an outlet~; a faust~ box rewritten as lab~ @name goes inside it, with its code and history, between ports made from its code. The faust~ boxes wired to one another inside it sound as one Faust program (each keeps its code and its controls; a loop between them, or a polyphonic one, stays apart); their variants (⌥+click a slider) are heard as the lab sounds, and ⇧⌥ on a slider of another of them crosses the two. Selected, it is played by the keys as an instrument (a w s e d…, z x the octave): the notes enter by its inlet for messages, as [hz] and [], and go where that inlet is wired inside; a midiin wired to it plays it too. Lines nest within one domain: a grove @ cannot go inside it, nor a patch @ that holds one. Its M mutes what comes out of it, as a channel of a mixer: a click on it, or (mute :bN) and (unmute :bN), (mute \"@name\") for every box using that line; inside, it goes on sounding, and muted is kept in the work. Its S puts it in solo, for listening (not kept): the other lab~ @ go silent; (solo :bN), (unsolo), and the S on its tab."
    :usage "lab~ @name"
    :line {:template lab-template :takes #{"faust~"} :holds :b1}})
 
