@@ -280,6 +280,14 @@
        (when-let [t (:t f)] (str " · " (.toLocaleTimeString (js/Date. t) js/undefined #js {:hour "2-digit" :minute "2-digit"})))
        (when-let [v (:via f)] (str " · " (name v)))))
 
+(defn- last-that-fit
+  "The last of lines that fit together in what a tool may answer (claude.ai takes 32 KB of JSON; a letter may take
+   more than a byte, a quote two)."
+  [lines]
+  (loop [out () left (reverse lines) room 24000]
+    (let [l (first left) size (when l (+ 4 (.-length (.encode (js/TextEncoder.) (js/JSON.stringify l)))))]
+      (if (or (nil? l) (> size room)) (vec out) (recur (cons l out) (rest left) (- room size))))))
+
 (defn work-history
   "How the work in db came to be, as Claude reads it: its last n transactions ({:ok :transactions […] :of N}),
    or the facts of one box (box: its id)."
@@ -287,14 +295,14 @@
   (let [n (if (and (number? n) (pos? n)) (min 200 n) 40)]
     (if box
       (let [fs (vec (history-of d box))]
-        {:ok true :box (str box) :facts (mapv fact-line (take-last n fs)) :of (count fs)})
+        {:ok true :box (str box) :facts (last-that-fit (map fact-line (take-last n fs))) :of (count fs)})
       (let [txs (vec (tx-log d))]
         {:ok true :of (count txs)
-         :transactions (mapv (fn [tx] (str (or (person-name (:author tx)) (:author tx))
+         :transactions (last-that-fit (map (fn [tx] (str (or (person-name (:author tx)) (:author tx))
                                            (tx-label tx) " · " (name (:kind tx))
                                            (when (:type tx) (str " (" (str/join ", " (map name (filter (:types tx) (conj (mapv first change-types) :mark)))) ")"))
                                            " · " (ai/cut (pr-str (:event tx)) 140)))
-                             (take-last n txs))}))))
+                             (take-last n txs)))}))))
 
 (declare q load-datascript!)
 
@@ -302,20 +310,22 @@
   "The work_history tool, reading db (the history as it was when the request began)."
   [d]
   #js {:name "work_history"
+       ;; claude.ai refuses a description over 1 KB: what a query can name goes with the query, below
        :description (str "How the work on screen came to be, read from its history: its last transactions, oldest first "
-                         "(who, when, from where — a gesture, the REPL, the Claude tab, an agent and its request, a merge, a "
-                         "take from Perform —, whether it changed the work or only its layout, what it changed "
-                         "— structure, material, parameter, annotation, interface —, and the event); or, with a box, "
-                         "the facts of that box as they were asserted (+) and retracted (−): its text, position, data, lines "
-                         "inside it; or, with a query, a Datalog query (EDN, as DataScript's) over the history: entities "
-                         ":tx/* (a transaction: :tx/via :tx/box :tx/why :tx/proposed-by :tx/made-via :tx/kind :tx/type :tx/op :tx/seq :tx/t :tx/author), :fact/* "
-                         "(what it changed: :fact/tx :fact/e — a box's path, [:b3] — :fact/a :fact/v :fact/added) and :box/* / "
-                         ":line/* (the work now: :box/id :box/class :box/text :box/parent, :line/from :line/to). E.g. "
-                         "[:find [?id ...] :where [?t :tx/via :claude] [?f :fact/tx ?t] [?f :fact/e ?p] [?b :box/path ?p] [?b :box/id ?id]]. "
-                         "Read it to go on with what the work has been doing rather than starting anew.")
+                         "(who, when, from where — a gesture, the REPL, the Claude tab, an agent, a merge, a take from "
+                         "Perform —, what it changed — structure, material, parameter, annotation, interface —, and the "
+                         "event); or, with a box, the facts of that box as they were asserted (+) and retracted (−): its "
+                         "text, position, data, lines inside it; or, with a query, what a Datalog query over the history "
+                         "finds. Read it to go on with what the work has been doing rather than starting anew.")
        :inputSchema (clj->js {:type "object"
                               :properties {:box {:type "string" :description "a box's id, e.g. b3 (optional): its facts instead"}
-                                           :query {:type "string" :description "a Datalog query in EDN (optional): its result instead"}
+                                           :query {:type "string"
+                                                   :description (str "a Datalog query in EDN, as DataScript's (optional): its result instead. Entities: "
+                                                                     ":tx/* (a transaction: :tx/via :tx/box :tx/why :tx/proposed-by :tx/made-via :tx/kind :tx/type "
+                                                                     ":tx/op :tx/seq :tx/t :tx/author), :fact/* (what it changed: :fact/tx :fact/e — a box's path, "
+                                                                     "[:b3] — :fact/a :fact/v :fact/added), :box/* and :line/* (the work now: :box/id :box/class "
+                                                                     ":box/text :box/parent, :line/from :line/to). E.g. [:find [?id ...] :where [?t :tx/via :claude] "
+                                                                     "[?f :fact/tx ?t] [?f :fact/e ?p] [?b :box/path ?p] [?b :box/id ?id]]")}
                                            :last {:type "number" :description "how many (default 40, at most 200)"}}})
        :execute (fn [input _]
                   (-> (js/Promise.resolve nil)

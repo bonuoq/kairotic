@@ -332,6 +332,9 @@
   what comes out, a note selected in one is marked in the others (a click in what comes out selects the note of the
   source it was made of), and ✓ bakes what comes out into a tree of its own. When the voices keep their measures
   but not their time (a source augmented under `mt par`), what comes out says so with ⚠, bar by bar, and is not mended.
+- **Claude answers again in the claude.ai artifact** (fix, #382). The description of the `work_history` tool had grown past the
+  1 KB claude.ai takes, so it refused every request for a patch; a long history now answers with as many of its last
+  events as fit. A test checks the limits of every tool.
 - **A Euclidean rhythm is heard and seen while its numbers are dragged** (#650). `euclid 3 8` dragged to 5 sends the
   new pulses at once, if it had already sent some, so the necklace, tree and score after it follow; a `necklace`
   keeps its rhythm while its own numbers are dragged, and draws it. A component's `:retext` may now answer as
