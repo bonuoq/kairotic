@@ -89,7 +89,8 @@ links you share carry it. See [Kairotic Pages](pages.md).
   slider within its min and max); Esc closes the field and leaves the value as it was. What is not a
   number is refused and the field stays open.
 - **Edit a box's text**: double-click it. Code boxes (`faust~`, `script`, `component`, `tree`):
-  in the patch they show only the comment their code starts with (`;; …`, `// …`; fn shows its expression),
+  in the patch they show only the comment their code starts with (`;; …`, `// …`; fn shows its expression; a
+  `tree` shows its continuum),
   and a double-click changes their class as on any box. **{ }** in the header, or ⌘/Ctrl+↓ with the box
   selected, opens the **code editor** (⌘/Ctrl+↑ closes it), a window
   you can move by its bar and resize by its corner, with line numbers, automatic indentation, matching
@@ -800,6 +801,12 @@ presentation (`?present`) looks as before.
   inlet by inlet, with a help patch (some have several steps, one use each, that ◀ ▶ travel like a
 tutorial), and the **tutorials**. Select a box and press **?** (or F1) to see
   its page; `(docs "concepts")` in the REPL opens a page of the documentation.
+  **Topics** come first, one or more for each branch of the [map](map.md): each opens with an example that
+  sounds, made from one of the example works, and the numbers in its text can be dragged there — the example is
+  made again while they move, and letting go writes the value in its box, one event. `(topic "canon")` opens
+  one. A step of a lesson that sounds on its own starts clean, so that what sounded before is silent.
+  What each look of the interface means (dashed, violet, an underline…) is in
+  [How the interface looks](interface.md).
 
 - **Feedback** — during the alpha: report what fails, propose an idea or ask a question. It writes a
   GitHub issue for you, with the patch on screen, recent errors and your browser if you want; you
@@ -812,6 +819,10 @@ A `tree` box holds music in EDN — voices, measures, notes, chords, dynamics:
 through `mt` boxes it is transformed (`mt transpose 7`, `mt retrograde`, `mt canon 2 7`); with
 `mt play` → `synth~` it sounds. Click a note in the tree's continuum to edit it (↑ ↓ + − ← → a…g Delete). See
 [Musical trees](mt.md).
+
+One transformation is one `mt` box, so that the step is seen in the patch; an `fn` box is for a combination or a
+function of your own. What is composed (trees, and what transforms or shows them) goes in a `grove @`: build it
+concrete in the patch first, then select those boxes and encapsulate them (⌘/Ctrl+G, see *Lines* in section 4).
 
 A `canvas`, a `canvas hz` and a score are resized by their bottom-right corner, as one event of the history
 (`(resize :b3 640 300)`); a double-click on the corner brings back their size. A score takes the width
