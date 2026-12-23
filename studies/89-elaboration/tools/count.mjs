@@ -51,7 +51,7 @@ if (main) {
       const prevs = i > 0 && R[i - 1].length ? R[i - 1] : [null];
       for (const c of mine) for (const prev of prevs) {
         const ctx = { given: problem.given, place: p, index: i, chosen: prev ? [prev] : [] };
-        for (const r of C.counted_rules) core.tally(tables, r, ctx, c, 1 / (mine.length * prevs.length));
+        for (const r of C.counted_rules) if (r.tally !== false) core.tally(tables, r, ctx, c, 1 / (mine.length * prevs.length));
       }
     });
   }

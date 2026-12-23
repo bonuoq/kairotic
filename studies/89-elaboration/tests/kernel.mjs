@@ -23,8 +23,9 @@ export async function run() {
   is("movable do, the minor from do: in G minor, F♯ is ti, B♭ me, E♭ le, E la",
      ["ti", "me", "le", "la"].join() === [66, 70, 63, 64].map((m) => T.deg(T.key_of(1, "minor"), m)).join());
   is("ii with its 7th: re fa la do", [...T.seventh("major", "ii")].sort().join(",") === "do,fa,la,re");
-  is("vii° in minor takes the diminished 7th, le; the V keeps none of its own (the cadence asks for it)",
-     T.seventh("minor", "vii").has("le") && [...T.seventh("major", "V")].length === 3);
+  is("vii° in minor takes the diminished 7th, le; the V takes fa, in both modes (V6/5 before a cadence)",
+     T.seventh("minor", "vii").has("le") && [...T.seventh("major", "V")].sort().join(",") === "fa,re,sol,ti" &&
+     T.seventh("minor", "V").has("fa"));
 
   // core: rules, judging, switching off, weights
   const hard = { id: "t/no-odd", kind: "hard", doc: "", fn: (ctx, c) => (c.v % 2 ? { why: "odd" } : null) };
@@ -107,6 +108,18 @@ export async function run() {
   const r43 = R.read_cadence(phrase([[0, 72, 1], [1, 74, 1], [2, 72, 1]], [[0, 67, 1], [1, 67, 1], [2, 67, 1]],
                                     [[0, 64, 1], [1, 60, 0.5], [1.5, 59, 0.5], [2, 64, 1]], [[0, 48, 1], [1, 55, 1], [2, 48, 1]]));
   is("… and the tenor's C over G falling to B on the eighth: a 4–3 on the V, the compound cadence", r43.figure === "sus43" && r43.formula === "compound-43");
+  const r765 = R.read_cadence(phrase([[0, 65, 1], [1, 64, 1], [2, 62, 1]], [[0, 62, 1], [1, 60, 1], [2, 59, 1]],
+                                     [[0, 55, 1], [1, 55, 1], [2, 55, 1]], [[0, 47, 1], [1, 48, 1], [2, 43, 1]]));
+  is("Bach's V6/5 before a half cadence: B under G, D and F, then C, then G, is read V6/5 – I – V (the V has its 7th before the cadence)",
+     r765.figured.join(" ") === "V6/5 I V");
+
+  // an optional rule: off until the style names it in :on, and then in place of the rule it replaces
+  const opt = { id: "x/new", kind: "soft", optional: true, replaces: "x/old", fn: () => ({ cost: 5, why: "new" }) };
+  const old = { id: "x/old", kind: "soft", fn: () => ({ cost: 1, why: "old" }) };
+  const optStep = { rules: [old, opt], candidates: () => [{ id: "a" }] };
+  const costOf = (style) => core.alternatives(optStep, style, {}, {}).alternatives[0].cost;
+  is("an optional rule is off by default, and on (style :on) it takes the place of the rule it replaces",
+     costOf({ weights: {}, off: [] }) === 1 && costOf({ weights: {}, off: [], on: ["x/new"] }) === 5);
   return { results, notes };
 }
 
