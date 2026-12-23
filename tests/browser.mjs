@@ -24,6 +24,7 @@ import { suggest } from "./suggest.mjs";
 import { argdrag } from "./argdrag.mjs";
 import { presets } from "./presets.mjs";
 import { present, presetsTutorial, oneTwoTreeTutorial, patternsTutorial } from "./present.mjs";
+import { topics } from "./topics.mjs";
 import { audioin } from "./audioin.mjs";
 import { sounds } from "./sounds.mjs";
 import { analysis } from "./analysis.mjs";
@@ -151,6 +152,7 @@ const appSuites = [
   ["presetsTutorial", presetsTutorial, "the presets tutorial tests ran"],
   ["patternsTutorial", patternsTutorial, "the patterns tutorial tests ran"],
   ["oneTwoTreeTutorial", oneTwoTreeTutorial, "the one-two-tree tutorial tests ran"],
+  ["topics", topics, "the topics tests ran"],
   // help patches with several steps (lessons too)
   ["help", help, "the help patch tests ran"],
 ];

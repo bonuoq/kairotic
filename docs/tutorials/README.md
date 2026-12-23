@@ -48,8 +48,12 @@ Algo que hacer en este paso (opcional).
   (`box`, `connect`, `text!`, `stroke`, `code`…), one form each. A step without code is a note on
   the same point of the history.
 - Give boxes explicit ids (`:b1`) so later steps and notes can name them.
+- A note can hold **live values**: `{[:b2 1]}` shows the second number written in box `:b2` (counted from 0, after
+  its class), and dragging it in the text changes the box while it moves, as ⌥+drag on the box does. The build
+  checks that the box is written by then and has that number.
 
-Then build the catalog the app reads (`site/build.mjs` does it too, on every build):
+Then build the catalog the app reads, `docs/tutorials/catalog.edn` (`site/build.mjs` does it too, on every build).
+It holds the [topics](../topics/README.md) of the help as well:
 
 ```sh
 node docs/tutorials/build.mjs
