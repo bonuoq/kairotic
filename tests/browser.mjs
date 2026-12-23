@@ -48,6 +48,7 @@ import { gendy } from "./gendy.mjs";
 import { spectral } from "./spectral.mjs";
 import { faustpoly } from "./faustpoly.mjs";
 import { labaudio } from "./labaudio.mjs";
+import { wiremute } from "./wiremute.mjs";
 import { patterns } from "./patterns.mjs";
 import { faustview } from "./faustview.mjs";
 import { faustrecipe } from "./faustrecipe.mjs";
@@ -172,6 +173,7 @@ const audioSuites = [
   ["faustrecipe", faustrecipe, "the faust~ recipe tests ran"],
   ["variants", variants, "the faust~ variants tests ran"],
   ["labaudio", labaudio, "the lab~ audio tests ran"],
+  ["wiremute", wiremute, "the wire mute tests ran"],
   ["realize", realize, "the realize~ tests ran"],
   ["patterns", patterns, "the patterns tests ran"],
   ["io", io, "the @kairotic/io tests ran"],

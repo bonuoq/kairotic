@@ -364,7 +364,21 @@
 
 ;; S and M (#650): a lab~ @name box is a channel of a mixer. Muted, what comes out of its outlet~ boxes is silent
 ;; (a ramp of 10 ms, no node made or compiled again) while inside it goes on sounding, in time; muted is kept in
-;; the work. Only lab~ @ boxes have them: grove @ and patch @ do not.
+;; the work. Only lab~ @ boxes have S: grove @ and patch @ do not.
+;; M also mutes a wire into a dac~ (#545), the other way of reaching the output: (mute [:b2 0 :b3 0]). One rule: M
+;; silences what reaches dac~, a channel or a wire. A wire sounds only if neither its own M nor its lab~'s is on; S
+;; does not lift the M of a wire. Kept in the work, on the dac~ (00-work).
+
+(defn wire-target
+  "The wire [a o b i] of the patch on screen that (mute [a o b i]) names, checked: a box into a dac~."
+  [l]
+  (let [p (current) [a o b i] l]
+    (when-not (and (= 4 (count l)) (keyword? a) (int? o) (keyword? b) (int? i))
+      (fail "Which wire? (mute [:b2 0 :b3 0]): the box and outlet it leaves, the dac~ and inlet it goes to."))
+    (need-box a) (need-box b)
+    (when-not (= "dac~" (klass (get-in p [:boxes (rid b) :text])))
+      (fail (str b " is " (pr-str (get-in p [:boxes (rid b) :text])) ": M on a wire is for the wires into a dac~, where the sound goes out.")))
+    [(rid a) o (rid b) i]))
 
 (defn mute-targets
   "The lab~ @name boxes of the patch on screen that x names: a box (its id or its live name), or \"@name\" — every box
@@ -385,18 +399,23 @@
 (defn mute
   "Mutes a lab~ @name box, as a channel of a mixer: (mute :b3), (mute :pad) by its live name, (mute \"@synth\") every
    box on screen that uses that line. What comes out of its outlet~ is silent; inside, it goes on sounding. Kept in
-   the work. (unmute :b3) sounds again; the M on the box does the same."
+   the work. (unmute :b3) sounds again; the M on the box does the same. (mute [:b2 0 :b3 0]) mutes a wire into a
+   dac~, as the M that shows on it does."
   [x]
-  (let [ids (mute-targets x) todo (remove (fn [id] (:mute (get-in (current) [:boxes id]))) ids)]
-    (when (seq todo) (dispatch! (if (next todo) [:batch (mapv (fn [id] [:mute id true]) todo)] [:mute (first todo) true])))
-    (if (next ids) ids (first ids))))
+  (if (vector? x)
+    (let [l (wire-target x)] (when-not (wire-muted? (current) l) (dispatch! [:mute l true])) l)
+    (let [ids (mute-targets x) todo (remove (fn [id] (:mute (get-in (current) [:boxes id]))) ids)]
+      (when (seq todo) (dispatch! (if (next todo) [:batch (mapv (fn [id] [:mute id true]) todo)] [:mute (first todo) true])))
+      (if (next ids) ids (first ids)))))
 
 (defn unmute
-  "A muted lab~ @name box sounds again: (unmute :b3), (unmute \"@synth\")."
+  "A muted lab~ @name box sounds again: (unmute :b3), (unmute \"@synth\"); a muted wire into a dac~, (unmute [:b2 0 :b3 0])."
   [x]
-  (let [ids (mute-targets x) todo (filter (fn [id] (:mute (get-in (current) [:boxes id]))) ids)]
-    (when (seq todo) (dispatch! (if (next todo) [:batch (mapv (fn [id] [:mute id nil]) todo)] [:mute (first todo) nil])))
-    (if (next ids) ids (first ids))))
+  (if (vector? x)
+    (let [l (wire-target x)] (when (wire-muted? (current) l) (dispatch! [:mute l nil])) l)
+    (let [ids (mute-targets x) todo (filter (fn [id] (:mute (get-in (current) [:boxes id]))) ids)]
+      (when (seq todo) (dispatch! (if (next todo) [:batch (mapv (fn [id] [:mute id nil]) todo)] [:mute (first todo) nil])))
+      (if (next ids) ids (first ids)))))
 
 ;; S (#650): a lab~ @name in solo is heard with what feeds it and what it goes to, and the other lab~ @ boxes go
 ;; silent (their outlet~, as M does); boxes that are not in a lab~ sound on. Solo is for listening: it is not kept in

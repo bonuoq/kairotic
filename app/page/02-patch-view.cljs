@@ -1186,12 +1186,22 @@
                                 (when (get-in p [:boxes b :ghost-new]) (str " ghost" (when (:tail-of (ghost-of b)) " faint")))
                                 (when (and (not @pres-mode) ((:probed? @probe-hooks) l)) " probed"))
                          sig (try (and (eng/audio? p a) (eng/audio? p b)) (catch :default _ false))
-                         buf (and (= i 1) (let [k (klass (get-in p [:boxes a :text]))] (or (music-classes k) (= "sample" k) (= "tree" k))))]
+                         buf (and (= i 1) (let [k (klass (get-in p [:boxes a :text]))] (or (music-classes k) (= "sample" k) (= "tree" k))))
+                         ;; a signal into a dac~ can be muted at it (#545): an M by its inlet, seen while the pointer is
+                         ;; over the wire or while it is on; muted, the wire is at half light, as the visual norm says
+                         to-dac (and sig (not @pres-mode) (= "dac~" (klass (get-in p [:boxes b :text]))))
+                         muted (and to-dac (wire-muted? p l))]
                      (let [d (wire-d x1 y1 x2 y2)]
-                       (str "<path class=\"wire" s (when buf " buffer") (when (and sig (not buf)) " sig") "\" d=\"" d "\"></path>"
+                       (str "<path class=\"wire" s (when buf " buffer") (when (and sig (not buf)) " sig") (when muted " muted") "\" d=\"" d "\"></path>"
                             ;; a double line for music travelling: the inside of the wide stroke drawn again in the sheet's colour
                             (when buf (str "<path class=\"wire buffer-in\" d=\"" d "\"></path>"))
-                            "<path class=\"wire-hit\" data-line=\"" idx "\" d=\"" d "\"></path>")))
+                            "<path class=\"wire-hit\" data-line=\"" idx "\" d=\"" d "\"></path>"
+                            (when to-dac
+                              (str "<g class=\"wire-mute" (when muted " on") "\" data-line=\"" idx "\" transform=\"translate("
+                                   (- x2 8.5) "," (- y2 24) ")\"><rect width=\"17\" height=\"17\" rx=\"4\"></rect>"
+                                   "<text x=\"8.5\" y=\"12.5\" text-anchor=\"middle\">M</text><title>"
+                                   (if muted "Muted: this wire does not reach the dac~ · click (unmute " "Mute this wire at the dac~ · click (mute ")
+                                   (esc (pr-str l)) ")</title></g>")))))
                    ""))
                (:lines p))
         ;; from the bottom of the stack to the top (issue #166): the last one drawn is the one on top

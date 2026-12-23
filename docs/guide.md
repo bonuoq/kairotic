@@ -644,7 +644,13 @@ open).
 - A `lab~ @name` box is a **channel** of sound: its **M** mutes what comes out of it (a click, or `(mute :b3)` and
   `(unmute :b3)`; `(mute "@synth")` for every box that uses that line, named by a string as a timeline's tracks are,
   since a keyword names a box). Inside, it goes on sounding, in time, and nothing is compiled again; muted is kept in
-  the work. Only `lab~ @` boxes have it.
+  the work. Only `lab~ @` boxes have it, and the wires into a `dac~`.
+- A **signal wire into a `dac~`** has an M too, by the `dac~`'s inlet when the pointer is over the wire: a click
+  mutes that wire (drawn at half light), another lets it sound; `(mute [:b2 0 :b3 0])` and `(unmute [:b2 0 :b3 0])`
+  name it by its line. A click on the wire still selects it, and ⌘+click still puts a probe on it. It is kept in the
+  work and its history, and taking the wire away forgets it. One rule: **M silences what reaches the `dac~`, a
+  channel or a wire**; a wire sounds only if neither its own M nor that of a `lab~` it comes from is on, and S does
+  not lift a wire's M.
 - Its **S** puts it in **solo**: it is heard with what feeds it and what it goes to, and the other `lab~ @` boxes
   go silent (at half light); boxes that are not in a `lab~` sound on. A click, `(solo :b3)` (several at once, or
   `"@synth"`), `(unsolo :b3)`, `(unsolo)` for all. Solo is for listening: it is not kept in the work, and works

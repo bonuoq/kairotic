@@ -1621,6 +1621,13 @@
                       (js/setTimeout (fn [] (open-editor! {:id id :x x :y y :text text})) 0)))
                 :else (pick-box! id b x y {:last-box-click [id now]})))))
 
+        ;; the M of a wire into a dac~ mutes it there, or lets it sound again (#545)
+        (and (not (locked?)) (closest e ".wire-mute"))
+        (let [idx (js/parseInt (.. (closest e ".wire-mute") -dataset -line) 10)
+              l (nth (:lines (scene-of (current))) idx nil)]
+          (.preventDefault e)
+          (when l (js/setTimeout (fn [] (gesture! (str (if (wire-muted? (scene-of (current)) l) "(unmute " "(mute ") (pr-str l) ")"))) 0)))
+
         (closest e ".wire-hit")
         (let [idx (js/parseInt (.. (closest e ".wire-hit") -dataset -line) 10)]
           (swap! ui assoc :sel [:line (nth (:lines (current)) idx)] :nsel nil))

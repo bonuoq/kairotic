@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **A wire into a `dac~` can be muted** (#545, #650). Its M shows by the `dac~`'s inlet when the pointer is over a
+  signal wire into it; a click mutes it, at half light, kept in the work; `(mute [:b2 0 :b3 0])` and `(unmute …)`.
+  One rule for channels and wires: M silences what reaches the `dac~`. A lesson's step can quiet the sound of the
+  one before without deleting it.
 - **The tutorials that compose end in a `grove @`** (#545). *A motif and its transformations* takes the motif and
   its `mt` box into `grove @motif`, and *The work as a tree* its tree into `grove @work`, as music that is composed
   goes now. The Spanish documentation says *continuum* for the view of a tree everywhere, as the tutorials and the

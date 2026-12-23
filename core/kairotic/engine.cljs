@@ -125,10 +125,16 @@
                           [(flat-id path a) o]))
          to (fn [b i] (if-let [pt (get ports b)]
                         (when-let [x (get (:inlets pt) i)] [(flat-id (conj path b) x) 0])
-                        [(flat-id path b) i]))]
+                        [(flat-id path b) i]))
+         ;; the wires into a dac~ muted at it (#545): {:mute #{[from outlet inlet]}} on the dac~, here as flat lines
+         muted (set (for [[id b] (:boxes p) :when (= "dac~" (comp/klass (:text b)))
+                          :let [m (:mute b)] :when (coll? m)
+                          [a o i] m :let [s (from a o) t (to id i)] :when (and s t)]
+                      (into s t)))]
      {:boxes (apply merge own (map :boxes flats))
       :lines (vec (concat (keep (fn [[a o b i]] (let [s (from a o) t (to b i)] (when (and s t) (into s t)))) (:lines p))
-                          (mapcat :lines flats)))})))
+                          (mapcat :lines flats)))
+      :muted (into muted (mapcat :muted flats))})))
 
 (defonce flat-cache (atom [nil nil]))
 
@@ -228,7 +234,12 @@
       (let [want (if (silent? written id @solo) 0 1)]
         (when-not (= want (:level node 1))
           (try (.setTargetAtTime (.-gain g) want (now) 0.01) (catch :default e (js/console.error e)))
-          (swap! rt assoc-in [:nodes id :level] want))))))
+          (swap! rt assoc-in [:nodes id :level] want))))
+    ;; a wire into a dac~ with its M on (#545): its own gain, at 0
+    (doseq [[l {:keys [g level]}] (:wire-gains @rt) :let [want (if (contains? (:muted written) l) 0 1)]
+            :when (not= want level)]
+      (try (.setTargetAtTime (.-gain g) want (now) 0.01) (catch :default e (js/console.error e)))
+      (swap! rt assoc-in [:wire-gains l :level] want))))
 
 (defn sync!
   "Fits the audio nodes to the patch: creates the missing ones, removes those left over or changed,
@@ -254,10 +265,21 @@
                  (swap! rt assoc-in [:nodes m] (assoc node :signature (get boxes m))))
                (catch :default e (js/console.error "could not join the audio of" (str m) e)))))
       (doseq [[_ node] (:nodes @rt) [n _] (:outlets node)] (try (.disconnect n) (catch :default _ nil)))
-      (doseq [[a o b i] lines]
-        (let [[sn so] (get-in @rt [:nodes a :outlets o]) [dn di] (get-in @rt [:nodes b :inlets i])]
+      (doseq [[_ {:keys [g]}] (:wire-gains @rt)] (try (.disconnect g) (catch :default _ nil)))
+      (swap! rt assoc :wire-gains {})
+      (doseq [[a o b i :as l] lines]
+        (let [[sn so] (get-in @rt [:nodes a :outlets o]) [dn di] (get-in @rt [:nodes b :inlets i])
+              ;; a wire into a dac~ goes through a gain of its own, so that its M is a ramp, not a new graph (#545)
+              to-dac? (= "dac~" (comp/klass (get-in p [:boxes b :text])))
+              g (when (and sn dn to-dac? (not (instance? js/AudioParam dn)))
+                  (let [g (.createGain (ctx)) m (contains? (:muted written) l)]
+                    (set! (.. g -gain -value) (if m 0 1))
+                    (swap! rt assoc-in [:wire-gains l] {:g g :level (if m 0 1)})
+                    g))]
           ;; an inlet can also be an AudioParam (a frequency, a gain): the signal is added to its value
-          (when (and sn dn) (try (if (instance? js/AudioParam dn) (.connect sn dn so) (.connect sn dn so di))
+          (when (and sn dn) (try (cond g (do (.connect sn g so) (.connect g dn 0 di))
+                                       (instance? js/AudioParam dn) (.connect sn dn so)
+                                       :else (.connect sn dn so di))
                                  (catch :default e (js/console.error e))))))
       ;; every node learns which of its inlets receive a signal (osc~ and gain~ then let it take over)
       (doseq [[id node] (:nodes @rt) :let [f (get-in node [:def :audio :wired])] :when f]
@@ -585,8 +607,9 @@
   (when (:on @rt)
     (js/clearInterval (:timer @rt))
     (doseq [[_ node] (:nodes @rt)] (dispose! node))
+    (doseq [[_ {:keys [g]}] (:wire-gains @rt)] (try (.disconnect g) (catch :default _ nil)))
     (try (.disconnect (:master @rt)) (catch :default _ nil))
-    (swap! rt assoc :on false :queue [] :nodes {} :states {} :signature nil)))
+    (swap! rt assoc :on false :queue [] :nodes {} :states {} :signature nil :wire-gains {})))
 
 (defn message-time [] (if (:on @rt) (+ (now) 0.03) (now)))
 
