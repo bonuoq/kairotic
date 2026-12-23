@@ -10,6 +10,9 @@
   unread gesture, and the kernel test said so; the reader now makes it one event, the boxes replaced by the line's
   box with the crossing wires at it. The futuribles table does not change. A new `corpus` workflow runs these
   tests whenever the lessons or the core help change, which the studies workflow did not see.
+- **⌘Z does not start a `ramp`, a `metro` or a `counter` again** (#650). A number undone, a moment of the history or a
+  text changed by someone else in the room now keeps what the box holds, as a number typed or dragged here does; so do
+  `euclid` and `necklace`. They started again.
 - **A `player` goes on playing when its bpm changes** (fix, #84). Another bpm in its text (typed, dragged with ⌥, undone)
   stopped it: it forgot its pattern and its clock. It keeps the beat it is on and goes on at the new tempo, as with
   `[:bpm 90]`; on a transport's clock the tempo stays the transport's. A component's `:retext` may answer with

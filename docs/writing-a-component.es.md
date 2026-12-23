@@ -57,7 +57,7 @@ estado, salvo que el componente tenga `:retext (fn [{:keys [state args was at]}]
 lo que tenía, con sus argumentos nuevos (un `ramp` sigue donde va en su camino, un `metro` su pulso); `was` trae los
 argumentos de antes. También puede responder como `:receive`, `{:state … :show … :out … :later …}`, para enseñar el
 cambio, mandarlo otra vez (un `euclid` que ya había mandado su ritmo) o volver a pedir su próximo momento (un `player` con
-otro tempo).
+otro tempo). Lo mismo pasa cuando el texto cambia con ⌘Z, con un momento de la historia o por otra persona de la sala.
 
 ## 3. Argumentos declarados
 
