@@ -21,6 +21,11 @@
   of `cac`, `comes`, `euclid`, `necklace` and `quantize` resized `tree` boxes, which have no size of their own since
   they show only their continuum (*work-tree* gets a `score` camera instead). An open form (`[:open … [:frag …]]`,
   read by `paths`) is no longer reported as unknown tags.
+- **Study 89: fewer foreign notes in the soprano.** `cadence/soprano-antepenult` weighs 1.5 by default, as the
+  musician chose (a rule may now carry its own `:weight`; the page shows it and it can still be dragged). At 1 the
+  engine put a passing note or a suspension on the soprano's note before the cadence in 5.7 % of calibration phrases
+  (Bach 2.6 %), mostly over ii6/5 – V – I; at 1.5, in 2.4 %. Held out, 6.4 % → 4.3 % (Bach 2.7 %); the engine's
+  cadence habitual 59.2 % → 58.3 %, Bach's own in the top 3 36.9 % → 37.1 %.
 - **Tests: room for slow pages.** `tests/studies.mjs` waits up to 300 s for a page's results (it was 120 s, and Study
   76's kernel tests take about 117 s on a fast machine), the studies' CI job may run 20 minutes, and Study 74's page
   waits up to 90 s for the Odyssey with an aulos in heterophony. No test was changed: they failed only on time.

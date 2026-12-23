@@ -274,7 +274,7 @@ const habitOf = (cand, soprano) => {
 };
 // the edition's titles carry HTML entities (&uuml;): read as text
 const untitle = (s) => { const t = document.createElement("textarea"); t.innerHTML = s || ""; return t.value; };
-const rules = [...C.all_hard_rules, ...C.soft_rules(tables)].map((r) => ({ id: r.id, kind: r.kind, doc: r.doc, optional: !!r.optional, replaces: r.replaces || null }));
+const rules = [...C.all_hard_rules, ...C.soft_rules(tables)].map((r) => ({ id: r.id, kind: r.kind, doc: r.doc, optional: !!r.optional, replaces: r.replaces || null, weight: r.weight || 1 }));
 
 let kept = null;
 window.engine = {
@@ -381,6 +381,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
 (defn esc [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace ">" "&gt;") (str/replace "\"" "&quot;")))
 (def E (.-engine js/window))
 (def rules (js->clj (.-rules E) :keywordize-keys true))
+(defn rule-weight "A soft rule's own weight, before the musician drags it." [id] (or (some #(when (= (:id %) id) (:weight %)) rules) 1))
 (def chorales (js->clj (.-chorales E) :keywordize-keys true))
 
 (defn load-notes [] (try (or (js->clj (.parse js/JSON (or (.getItem js/localStorage "kairotic-89-notes") "[]")) :keywordize-keys true) [])
@@ -935,7 +936,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                    (str "<tr data-rule='" (esc id) "'" (cond (= id rule) " class='picked'" by " class='replaced'") "><td><input type='checkbox' data-switch='" (esc id) "'" (when on " checked") "></td>"
                         "<td><span class='rid'>" (esc (str/replace id "cadence/" "")) "</span></td><td>"
                         (if (= (:kind r) "soft")
-                          (str "<span class='w' data-w='" (esc id) "'>" (.toFixed (get (:weights style) id 1) 2) "</span>")
+                          (str "<span class='w' data-w='" (esc id) "'>" (.toFixed (get (:weights style) id (:weight r)) 2) "</span>")
                           "<span class='key'>hard</span>")
                         "</td><td class='key'>" (when by (str "<b>replaced by " (esc (str/replace by "cadence/" "")) ".</b> ")) (esc (:doc r)) "</td></tr>"))))))
 
@@ -1107,10 +1108,10 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
 (defonce pending (atom false))
 (defn schedule! [] (when-not @pending (reset! pending true)
                      (js/requestAnimationFrame (fn [] (reset! pending false) (run!) (draw-one!) (draw-score!) (draw-phrases!) (draw-alts!) (draw-code!) (status!)
-                                                 (when-let [{:keys [id el]} @drag] (set! (.-textContent el) (.toFixed (get-in @state [:style :weights id] 1) 2)))))))
+                                                 (when-let [{:keys [id el]} @drag] (set! (.-textContent el) (.toFixed (get-in @state [:style :weights id] (rule-weight id)) 2)))))))
 (on "rules-table" "pointerdown" (fn [e] (when-let [id (.getAttribute (.-target e) "data-w")]
                                           (.preventDefault e) (.setPointerCapture (.-target e) (.-pointerId e))
-                                          (reset! drag {:id id :x (.-clientX e) :w0 (get-in @state [:style :weights id] 1) :el (.-target e)}))))
+                                          (reset! drag {:id id :x (.-clientX e) :w0 (get-in @state [:style :weights id] (rule-weight id)) :el (.-target e)}))))
 (on "rules-table" "pointermove" (fn [e] (when-let [{:keys [id x w0]} @drag]
                                           (let [w (max 0 (/ (js/Math.round (* 20 (+ w0 (/ (- (.-clientX e) x) 60)))) 20))]
                                             (swap! state assoc-in [:style :weights id] w) (schedule!)))))

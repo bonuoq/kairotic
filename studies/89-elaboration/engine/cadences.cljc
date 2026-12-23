@@ -578,6 +578,9 @@
 (def soprano-antepenult
   {:id :cadence/soprano-antepenult
    :kind :soft
+   ;; weighed by the musician (23 Dec 2026): at 1 the engine wrote such a note in 5.7 % of calibration phrases (Bach 2.6 %,
+   ;; mostly passing notes over ii6/5 – V – I that beat a chord tone by less than 1); at 1.5, 2.4 %; at 2, none
+   :weight 1.5
    :doc "The soprano's note before the cadence's two, over the chord the cadence puts there: a chord tone is free; a suspension or a passing note costs 1, a neighbour or an appoggiatura 2, and so does a note outside a plain V held two quarters (in Bach's calibration chorales, 95 % of these notes are chord tones, under 1 % each of the others); a free note is refused (soprano-figured)."
    :fn (fn [ctx c]
          (case (antepenult-kind ctx c)
