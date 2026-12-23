@@ -327,8 +327,8 @@
    :present    {:kind :layout :doc "where a box appears in presentation: [:present id x y]"}
    :view       {:kind :layout :doc "the view a box is shown in: [:view id :score]"}
    :size       {:kind :layout :doc "a box's own size: [:size id w h]"}
-   :shows      {:kind :work   :doc "the layers a tree box turns from their default: [:shows id [:analysis]] shows the analysis, [:lyrics] hides the lyrics"}
-   :lens       {:kind :work   :doc "the lens a tree box shows its tree through: [:lens id :closed], [:lens id [:closed {:upper 1}]]"}
+   :shows      {:kind :layout :doc "the layers a tree box turns from their default: [:shows id [:analysis]] shows the analysis, [:lyrics] hides the lyrics"}
+   :lens       {:kind :layout :doc "the lens a tree box shows its tree through: [:lens id :closed], [:lens id [:closed {:upper 1}]]"}
    :pin        {:kind :work   :doc "a `patch @name` pinned to a point of its line: [:pin id [node n]]"}
    :mute       {:kind :work   :doc "a lab~ @name muted, as a channel of a mixer: [:mute id true], [:mute id nil] sounds again"}
    :name       {:kind :work   :doc "the name live code calls a box by: [:name id :osc]"}
@@ -460,11 +460,12 @@
 ;; (:origin), and the patch on screen (and in the engine) is that take. Leaving it (compose) keeps the
 ;; take as a new point or discards it. In a shared room, the takes of those who perform from the same
 ;; point are one jam: everyone's changes, in time order. 13-perform.cljs has the rest.
-;; {:from pos  :origin pos  :base patch  :patch patch  :own [{:t :s :ev}]  :others {session [{:t :s :ev}]}
+;; {:from pos  :origin pos  :base patch  :patch patch  :own [{:t :s :ev :tx (where from, if said)}]  :others {session [{:t :s :ev}]}
 ;;  :redo [entry]  :cut t  :jam id-or-nil}
 
 (declare jam-push!)
 
+(declare tx-now sane-tx)
 (defonce perf (atom nil))
 
 (defn perf-events
@@ -477,7 +478,7 @@
 (defn perform-event!
   "A change made in Perform: it goes to the take (and to the jam), not to the history."
   [ev]
-  (swap! perf (fn [st] (-> st (update :own conj {:t (work-now) :s session-id :ev ev}) (assoc :redo []) (update :patch step ev))))
+  (swap! perf (fn [st] (-> st (update :own conj (let [tx (sane-tx @tx-now)] (cond-> {:t (work-now) :s session-id :ev ev} tx (assoc :tx tx)))) (assoc :redo []) (update :patch step ev))))
   (jam-push!))
 
 ;; ───── the ghost (#650): what a box would be, seen and heard before it is written ─────
@@ -785,10 +786,14 @@
 ;; As in Datomic, a transaction is a thing of its own, with what made it. Each event of a segment has its
 ;; transaction beside it, in :meta, a vector parallel to :events:
 ;;   {:t     when it was made (ms)
-;;    :via   where it came from: :gesture (the patch) · :repl · :claude (the Claude tab) · :agent · :merge ·
+;;    :via   where it came from: :gesture (the patch) · :repl · :code (the Code tab, a code window) · :claude (the
+;;           Claude tab) · :agent · :merge ·
 ;;           :take (kept from Perform) · :with (tried first with `with`, then transacted) · …
 ;;    :box   the box that made it (an agent box)
-;;    :why   its request, for what Claude or an agent built}
+;;    :why   its request, for what Claude or an agent built; what a ghost said of itself, for a ghost kept (#650)
+;;    :proposed-by  who proposed the ghost that was kept: :futures, or the box whose tree it was (:b4); the gesture
+;;           that kept it is still its :via. A number dragged is a ghost too, but nobody proposed it: none
+;;    :made-via     for a :take, where the change came from when it was made in Perform}
 ;; Who made it is the segment's (:author, :session). What a change is (layout, or the work: issue #5) is
 ;; not kept: it is read from the event itself (tx-at). Segments written before #382 have no :meta, and their
 ;; events have none (nil).
@@ -816,6 +821,8 @@
          (and (number? (:t m)) (js/isFinite (:t m))) (assoc :t (:t m))
          (keyword? (:via m)) (assoc :via (:via m))
          (keyword? (:box m)) (assoc :box (:box m))
+         (keyword? (:proposed-by m)) (assoc :proposed-by (:proposed-by m))
+         (keyword? (:made-via m)) (assoc :made-via (:made-via m))
          (and (string? why) (seq why)) (assoc :why (subs why 0 (min 300 (count why)))))))))
 
 (defn tx-meta

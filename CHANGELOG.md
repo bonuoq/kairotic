@@ -8,6 +8,18 @@
   and the tab of a line main uses as a lab~ has the same S: in solo it is heard with what feeds it and what it goes
   to, the other lab~ @ go silent (at half light), boxes outside a lab~ sound on. `(solo :b3)`, `(unsolo)`. Solo is for
   listening, not kept in the work, and changes no node and compiles nothing.
+- **The history says what kind of change each one is, and who proposed it** (#382). Besides `:kind`, `(tx-at)` and
+  `(tx-log)` give the `:type` of a change — `:structure`, `:material`, `:parameter`, `:annotation`, `:interface`, or
+  `:mark` for a snapshot, a take or a merge — and `:types`, all of them when it is several at once; in Datalog,
+  `:tx/type`. They are read from what the event changed, so works made before have them too. A ghost kept now keeps
+  why it was shown and who proposed it (`:proposed-by`: `:futures`, or the box a tree came from); changes from the
+  Code tab and the code window say `:via :code` (they said `:repl`, `:gesture` or nothing); a take keeps where each of its changes came from
+  (`:made-via`). `(history-of :b3)` and `(datoms)` now tell a box's name, mute, lens and layers. **Changed:** a tree's
+  lens and the layers it shows count as `:layout`, as its view did, in `:kind` and in the summary of a take. How the
+  history is drawn does not change; its tooltips tell who proposed a change.
+- **Example works made by using the app** (#382): `examples/works/` holds a work as its steps, each with its why in
+  English and Spanish, and `make.mjs` makes it with the pointer and the keyboard and saves it as a `.kairotic` with its
+  whole history. The first one is a canon.
 - **Study 90: form — states, windows, instructions** (#284, #650). The boxes Study 1 named and never ran (state,
   instruction, transition 30..60s) run as a form over the lines of a work: a window of flexible time on a transition
   (an event before its min does not count, between min and max it does, at its max the form moves on), actions on

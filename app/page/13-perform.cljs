@@ -51,7 +51,7 @@
   (when-let [{:keys [jam jam-path at own]} @perf]
     (when (and jam jam-path @dbref)
       (let [body (clj->js {:jam jam :at at :session session-id :author (my-author) :t (work-now)
-                           :events (mapv (fn [e] (enc [(:t e) (:ev e)])) own)})]
+                           :events (mapv (fn [e] (enc (cond-> [(:t e) (:ev e)] (:tx e) (conj (:tx e))))) own)})]
         (enqueue! jam-path (fn [] (.set (.doc @dbref jam-path) body)))))))
 
 ;; ───── messages played in the jam (issue #11) ─────
@@ -112,8 +112,8 @@
                                 :let [m (js->clj (.data d)) s (get m "session")]
                                 :when (and (= jam (get m "jam")) (not= "live" (get m "kind")) (string? s) (not= s session-id))]
                             [s (vec (keep (fn [x]
-                                            (let [[t ev] (dec* x)]
-                                              (when (and (number? t) (vector? ev) (keyword? (first ev))) {:t t :s s :ev ev})))
+                                            (let [[t ev tx] (dec* x) tx (sane-tx tx)]
+                                              (when (and (number? t) (vector? ev) (keyword? (first ev))) (cond-> {:t t :s s :ev ev} tx (assoc :tx tx)))))
                                           (get m "events")))]))]
       (when (not= others (:others @perf))
         (swap! perf (fn [st] (when st (perf-recompute (assoc st :others others)))))))))
@@ -195,8 +195,10 @@
    `mark`; returns the position after it."
   [st mark]
   (let [es (vec (perf-events st)) evs (mapv :ev es) origin (:origin st)
-        ;; each change keeps when it was made in the take, kept from Perform (#382)
-        metas (conj (mapv (fn [e] {:t (:t e) :via :take}) es) {:t (work-now) :via :take})
+        ;; each change keeps when it was made in the take, kept from Perform, and where it came from then (#382)
+        metas (conj (mapv (fn [{:keys [t tx]}]
+                            (cond-> (merge (dissoc tx :via) {:t t :via :take}) (:via tx) (assoc :made-via (:via tx))))
+                          es) {:t (work-now) :via :take})
         id (new-node! (first origin) (if origin (second origin) 0) (conj evs mark) nil metas)]
     [id (inc (count evs))]))
 

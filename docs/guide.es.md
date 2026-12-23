@@ -526,7 +526,9 @@ Cada gesto es un evento de la historia, en la pestaña **History** del panel baj
 
 La obra en cada punto de su historia es un valor: los eventos hasta ahí, aplicados en orden (como la base de
 datos de Datomic es sus hechos acumulados). Cada evento guarda su **transacción**: cuándo se hizo y de dónde vino
-—un gesto, la REPL, la pestaña Claude, una caja agent (con su petición), un merge, una toma de Perform—. Lo dicen
+—un gesto, la REPL, el código (la pestaña Code o una ventana de código), la pestaña Claude, una caja agent (con su
+petición), un merge, una toma de Perform (y de dónde vino entonces cada uno de sus cambios, `:made-via`)—. Un fantasma
+fijado dice por qué se mostró y quién lo propuso (`:proposed-by`: `:futures`, o la caja de la que vino un árbol). Lo dicen
 los tooltips de la historia, y la REPL lo lee como datos (discusión #382).
 
 - `(as-of ["segmento" n])` — la obra tal como era en ese punto; `(as-of)` donde estás.
@@ -535,9 +537,22 @@ los tooltips de la historia, y la REPL lo lee como datos (discusión #382).
   (`(with [[:move :b3 40 60]])`), en un punto del pasado (`(with ["segmento" n] …)`) o sobre un patch.
 - `(transact! (with …))` hace lo que se probó, como un solo cambio, desde el punto donde se probó.
 - `(tx-at)` — la transacción del evento que lleva hasta aquí: `{:event :kind :author :t :via :box :why}`, donde
-  `:kind` es `:work`, `:layout` (cajas movidas, colocadas, mostradas en otra vista) o `:mark`.
+  `:kind` es `:work`, `:layout` (cajas movidas, colocadas, mostradas en otra vista, con otra lente u otras capas) o `:mark`.
+  `:type` lo dice con más detalle, y `:types` es el conjunto de todo lo que cambió, cuando son varias cosas a la vez:
+
+  | `:type` | Qué cambió |
+  | --- | --- |
+  | `:structure` | cajas y cables que aparecen o se van, una caja que cambia de clase |
+  | `:material` | las notas de un árbol, un trazo, código, una receta |
+  | `:parameter` | los argumentos de una caja, su nombre, si está silenciada, el punto fijado de una línea |
+  | `:annotation` | marcas, sus capas y proyecciones |
+  | `:interface` | dónde está una caja y cómo se ve: posición, tamaño, vista, lente, capas, presentación |
+  | `:mark` | una instantánea, una toma guardada, un merge: un punto de la historia, no un cambio de la obra |
+
+  Se leen de lo que cambió cada evento, no se guardan con él, así que los eventos anteriores también los tienen.
 - `(tx-log)` — las transacciones desde el principio hasta aquí, una secuencia para leer con Clojure:
-  `(filter #(= :agent (:via %)) (tx-log))`, `(remove #(= :layout (:kind %)) (tx-log))`, `(group-by :author (tx-log))`.
+  `(filter #(= :agent (:via %)) (tx-log))`, `(remove #(= :layout (:kind %)) (tx-log))`, `(group-by :author (tx-log))`,
+  `(filter #(= :structure (:type %)) (tx-log))`, `(filter :proposed-by (tx-log))`.
 
 - `(db)` — la historia como **valor**: no cambia cuando la historia crece, así que una consulta larga, un agente o
   Claude leen un valor coherente. Todas las funciones de aquí lo aceptan como primer argumento: `(as-of db)`,
@@ -573,8 +588,8 @@ medida que la historia crece.
 - `(q query)` donde estás; `(q query db)` en un valor de la historia; `(q query db ["segmento" n])` en cualquier punto
   de cualquier rama; `(q query (with …))` sobre una prueba, como si se hubiera hecho. Más argumentos son las entradas
   de su `:in`.
-- Lo que puede preguntar, `(schema :history)`: las **transacciones** (`:tx/via`, `:tx/box`, `:tx/why`, `:tx/kind`,
-  `:tx/op`, `:tx/seq`, `:tx/t`, `:tx/author`, `:tx/pos`), los **hechos** que cada una afirmó o retiró (`:fact/tx`,
+- Lo que puede preguntar, `(schema :history)`: las **transacciones** (`:tx/via`, `:tx/box`, `:tx/why`, `:tx/proposed-by`,
+  `:tx/made-via`, `:tx/kind`, `:tx/type` —uno por cada cosa que cambió—, `:tx/op`, `:tx/seq`, `:tx/t`, `:tx/author`, `:tx/pos`), los **hechos** que cada una afirmó o retiró (`:fact/tx`,
   `:fact/e` —una caja por su ruta, `[:b3]`—, `:fact/a`, `:fact/v`, `:fact/added`), y la **obra en ese punto**
   (`:box/id`, `:box/class`, `:box/text`, `:box/path`, `:box/parent`…; `:line/from`, `:line/outlet`, `:line/to`,
   `:line/inlet`).
