@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **`grove @` and `lab~ @` have their help** (#545). Each opens with a patch that works (a phrase and its fifth; a
+  tone through a Faust low-pass) and a second step that puts it into a line of its own with `(encapsulate …)`;
+  the lab~'s step shows its M. Both name their ports, how to go in, ⌘/Ctrl+G, and M and S.
 - **A wire into a `dac~` can be muted** (#545, #650). Its M shows by the `dac~`'s inlet when the pointer is over a
   signal wire into it; a click mutes it, at half light, kept in the work; `(mute [:b2 0 :b3 0])` and `(unmute …)`.
   One rule for channels and wires: M silences what reaches the `dac~`. A lesson's step can quiet the sound of the

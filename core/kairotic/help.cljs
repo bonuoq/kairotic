@@ -501,6 +501,42 @@
                ["the patch around it" "Claude is told the boxes beside the agent and what reaches its inlets, reads them (describe_box: a tree's voices as lines of notes, its key, meter and analysis) and applies the work's classes to them (apply_class: cac judge, cac partimento, comes…) while it writes"]]
     :see ["patch" "comes" "euclid"]}
 
+   "grove"
+   {:inlets ["one per inlet box inside, left to right: what arrives goes where that inlet is wired inside"]
+    :outlets ["one per outlet box inside: a tree that is not valid goes out all the same, with ⚠ and why"]
+    :messages [["a click on its @name · ⌘/Ctrl+↓ (selected) · (enter-line :bN)" "goes inside it, in its line's tab · Esc or ⌘/Ctrl+↑ comes back"]
+               ["(encapsulate \"name\" [:b1 :b2]) · ⌘/Ctrl+G" "puts the boxes into a grove @name of their own (trees, mt, score…), the wires that crossed now through its inlets and outlets"]
+               ["tree rewritten as grove @name" "the tree goes inside, with its history"]
+               ["(pin-ref :bN) · (follow-ref :bN)" "pins it to the point of its line it reads now · follows the line again"]]
+    :example (lines "(box :b1 \"tree\" 40 30)"
+                    "(code :b1 \"[:piece [:voice [:measure {:meter [3 4]} \\\"d4/1 f4 a4\\\"] [:measure \\\"g4/1 f4 a4\\\"]]]\")"
+                    "(box :b2 \"mt transpose 7\" 40 230)" "(box :b3 \"score\" 40 280)"
+                    "(connect :b1 0 :b2 0)" "(connect :b2 0 :b3 0)")
+    :try "A phrase and the same phrase a fifth up: change the 7, and the score is redone."
+    :steps [{:title "Into a grove of its own"
+             :note "The tree and its transformation are composing, so they go into a line of their own: (encapsulate \"up\" [:b1 :b2]). Outside there is one box, grove @up, wired to the score as before."
+             :try "Click @up to go in, change a note of the phrase, and come back: the score outside has changed with it."
+             :example "(encapsulate \"up\" [:b1 :b2])"}]
+    :see ["tree" "mt" "score" "lab~" "patch"]}
+
+   "lab~"
+   {:inlets ["one per inlet~ box inside (a signal), then one per inlet box (messages, and the notes the keys play)"]
+    :outlets ["one per outlet~ box inside: the signal that comes out of it, silent while its M is on"]
+    :messages [["a click on its @name · ⌘/Ctrl+↓ (selected) · (enter-line :bN)" "goes inside it, in its line's tab · Esc or ⌘/Ctrl+↑ comes back"]
+               ["(encapsulate \"name\" [:b2]) · ⌘/Ctrl+G" "puts the boxes of sound into a lab~ @name of their own, the wires that crossed now through its inlet~ and outlet~"]
+               ["M · (mute :bN) · (unmute :bN)" "mutes what comes out of it, as a channel of a mixer; kept in the work. (mute \"@name\") for every box that uses that line"]
+               ["S · (solo :bN) · (unsolo)" "listens to it alone: the other lab~ @ go silent, the rest sounds on; not kept"]]
+    :example (lines "(box :b1 \"osc~ 220\" 40 30)" "(box :b2 \"faust~\" 40 80)"
+                    "(code :b2 \"import(\\\"stdfaust.lib\\\");\\n// a soft low-pass\\nprocess = fi.lowpass(2, 700);\")"
+                    "(box :b3 \"gain~ 0.2\" 40 200)" "(box :b4 \"dac~\" 40 250)"
+                    "(connect :b1 0 :b2 0)" "(connect :b2 0 :b3 0)" "(connect :b3 0 :b4 0)" "(connect :b3 0 :b4 1)")
+    :try "Press ▶: a tone through a low-pass written in Faust."
+    :steps [{:title "Into a lab of its own"
+             :note "The filter is sound worked on apart, so it goes into a line of its own: (encapsulate \"soft\" [:b2]). Outside there is one box, lab~ @soft, a channel with its M and its S."
+             :try "Click its M: what comes out of it goes silent, and the box is at half light. Click @soft to go in: the inlet~, the faust~ and the outlet~."
+             :example "(encapsulate \"soft\" [:b2])"}]
+    :see ["faust~" "grove" "patch" "dac~"]}
+
    "inlet"  {:outlets ["what arrives at this inlet of the sub-patch"] :see ["patch" "outlet" "inlet~"]}
    "outlet" {:inlets ["what leaves the sub-patch by this outlet"] :see ["patch" "inlet" "outlet~"]}
    "inlet~" {:outlets ["the signal that arrives at this inlet of the sub-patch"] :see ["patch" "outlet~"]}
