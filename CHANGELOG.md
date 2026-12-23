@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **A patch of trees and scores is quicker to touch** (#650): selecting or clicking redrew and laid out every box.
+  Now a box whose drawing did not change keeps its element in its place (with its score and prelude), the summary of a
+  tree in a header is read once per tree, and a continuum's clef and key signature are measured once. In a work of 40
+  boxes (trees, scores, continua), selecting a box keeps the page busy about 195 ms instead of about 1050 ms, and a
+  click on the paper about 110 ms instead of 500 ms. A section in a `grove @` costs one box: the patch draws only the
+  line on screen.
 - **Study 89: `approach-pair`, the bass's two notes before the cadence's last counted together**, under the soprano's
   three notes there; off by default, in place of `approach` when on. `approach` weighs the note before the penultimate
   once the penultimate is chosen, and nothing weighs the penultimate itself. Held out (437 phrases): the engine's
