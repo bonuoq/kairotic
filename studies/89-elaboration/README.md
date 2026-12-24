@@ -16,6 +16,18 @@ seed). A soft rule *counted* from a corpus names its context and its outcome, an
 and costs a candidate. Nothing in the core knows about chorales: a fugue or a spectral field would be other steps and
 rules on it (#731 has the table).
 
+## Above step 1: the plan of the chorale (`engine/plan.cljc`)
+
+Before the cadences, one decision for the whole chorale: in which key each phrase closes, and whether its cadence
+closes, stays open on the V or deceives (a *cell* a phrase). The row is searched whole (dynamic programming over the
+phrases), so that pinning one phrase's cell, or one phrase's cadence, redoes the phrases before it as well as after.
+Its costs are counted in Bach: the key and the class of a phrase by its place among six (first, early, middle, late,
+penultimate, last), the step between the keys of two phrases in a row, and what the cheapest cadence of the cell costs
+under the soprano (the plan does not ask the soprano for what it cannot give). The cadence step then chooses inside
+the plan's cell (the hard rule `cadence/in-plan`). The page shows the plan's row, each phrase's other cells with what
+the whole row costs more through each, and the next rows; untick *the plan of the chorale first* to compare with the
+cadences alone.
+
 ## Step 1: the cadences (`engine/cadences.cljc`)
 
 At each fermata the whole cadence is one decision: the key (the chorale's, one of its five neighbours, or by modal exchange the other mode of its tonic or dominant), the type

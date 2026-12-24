@@ -47,7 +47,7 @@ the **Bach Chorales Figured Bass dataset** (Ju, Margot, McKay, Dahn and Fujinaga
 | `studies/63-bridges/kairotic/diminution-tables.mjs` | MPL-2.0 | the diminutions' tables | `studies/63-bridges/tools/diminution-tables.mjs` |
 | `studies/76-continuo/kairotic/under-tables.mjs` | MPL-2.0 | the bass's tables, for Study 76 | its copy from Study 63 |
 | `studies/76-continuo/kairotic/diminution-tables.mjs` | MPL-2.0 | the diminutions' tables, for Study 76 | its copy from Study 63 |
-| `studies/89-elaboration/engine/cadence_tables.cljc` (and its compiled `kairotic/cadence_tables.mjs`) | MPL-2.0 | the cadence step's tables | `studies/89-elaboration/tools/count.mjs` |
+| `studies/89-elaboration/engine/cadence_tables.cljc` (and its compiled `kairotic/cadence_tables.mjs`) | MPL-2.0 | the cadence step's tables and the plan's | `studies/89-elaboration/tools/count.mjs` |
 | `studies/77-haiku/lang/de.edn` (German's `:pairs`) | MPL-2.0 | how much the chorales avoid each kind of prosodic clash, counted with their words (`studies/_shared/chorales/lyrics.json`) | Study 85's *Count again* (`mt/prosody-avoidance`, `mt/avoidance-pairs`) |
 
 Study 89's catalogue of Bach's cadences (`studies/89-elaboration/data/catalogue.json`, written by
