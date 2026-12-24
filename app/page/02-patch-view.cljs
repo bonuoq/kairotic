@@ -25,7 +25,10 @@
       (if (= i (dec n))
         (last general)
         (get (get-in b [:data (if (= dir :in) :inlets :outlets)]) i))
-      (get general i))))
+      ;; a hole of a pbind or a pattern: its name
+      (or (when (and (= dir :in) (pos? i))
+            (when-let [f (:inlet-names (comp/lookup k))] (some-> (nth (f (comp/box-info b)) (dec i) nil) str)))
+          (get general i)))))
 
 (def agent-shown 34)   ; how much of a long agent request a box shows
 

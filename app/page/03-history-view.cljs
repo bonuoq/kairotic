@@ -346,7 +346,8 @@
             :let [d (comp/lookup (box-class (:text b)))]
             :when (fn? (:sends d))]
       (let [k [(:text b) (:data b)]
-            v (try ((:sends d) {:id f :text (:text b) :args (comp/args-for d (:text b)) :data (:data b)})
+            v (try ((:sends d) {:id f :text (:text b) :args (comp/args-for d (:text b)) :data (:data b)
+                                  :state (get-in @eng/rt [:states f])})
                    (catch :default e (js/console.error e) nil))]
         (when (some? v)
           (try
