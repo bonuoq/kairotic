@@ -1,0 +1,60 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 91 · topoi · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../index.html" style="width:1280px;height:900px;border:0"></iframe>
+<script type="module">
+// The study's page in a frame: both systems drawn by the one view; a topos selected and switched off on each side, the
+// odds of an answer dragged, another source chosen, the promises tried.
+const results = [], errors = [];
+const is = (what, ok) => results.push([what, !!ok]);
+const frame = document.getElementById("page");
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+const w = frame.contentWindow, d = frame.contentDocument;
+w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+const wait = async (ok, ms = 60000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 50)); } return false; };
+const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)];
+const fire = (el, type) => el.dispatchEvent(new w.Event(type, { bubbles: true }));
+const places = (side) => $$(`#${side} .place`).map((b) => b.lastChild.textContent);
+const chosenTopos = (side) => $(`#${side} tr.chosen .key`).textContent;
+try {
+  is("the page loads: both systems, with places, topoi and a chosen alternative each", await wait(() => w.kairoticReady) && ["cadences", "answer"].every((s) =>
+     places(s).length && $$(`#${s} .topos`).length > 5 && $$(`#${s} tr.chosen`).length === 1));
+  is("the promises are tried once the page is drawn: six each", await wait(() => ["cadences", "answer"].every((s) => $$(`#${s} [data-promise]`).length === 6)));
+  for (const side of ["cadences", "answer"]) {
+    const t = chosenTopos(side), card = () => $(`#${side} [data-topos="${t}"]`);
+    card().click();
+    is(`${side}: ${t} selected, its places and alternatives marked`, card().classList.contains("sel") && $$(`#${side} .place.mark`).length > 0 && $(`#${side} tr.chosen`).classList.contains("mark"));
+    const before = places(side).join();
+    card().querySelector("[data-on]").click();
+    is(`${side}: ${t} switched off: chosen nowhere, the choice made again`, card().classList.contains("off") && !$$(`#${side} .place.mark`).length && places(side).join() !== before);
+    card().querySelector("[data-on]").click();
+    is(`${side}: on again: as it was`, places(side).join() === before);
+  }
+  const last = $$("#cadences .place").length - 1;
+  $$("#cadences .place")[last].click();
+  is("another place: its own alternatives", $$("#cadences .place")[last].classList.contains("on") && $$("#cadences .alts tr").length > 0);
+  // the odds dragged: the chosen one, which had others beside it, at 0 is not drawn
+  let done = false;
+  for (let i = 0; i < 6 && !done; i++) {
+    const s = $("#answer [data-source]"); s.value = String(i); fire(s, "change");
+    for (let p = 0; p < places("answer").length && !done; p++) {
+      $$("#answer .place")[p].click();
+      if ($$("#answer .alts tr").length < 2) continue;
+      const t = chosenTopos("answer"), was = places("answer")[p], slider = $(`#answer [data-odds="${t}"]`);
+      slider.value = "0"; fire(slider, "input");
+      is(`the odds of ${t} dragged to 0: ${was} becomes ${places("answer")[p]}, while dragging`, places("answer")[p] !== was && slider.isConnected);
+      fire(slider, "change");
+      is("…and let go, the slider and its number say 0", $(`#answer [data-odds="${t}"]`).value === "0" && $(`#answer [data-odds="${t}"]`).parentElement.textContent.includes("odds 0"));
+      done = true;
+    }
+  }
+  is("a moment with more than one answer was found", done);
+} catch (e) { errors.push(String(e && e.stack || e)); }
+for (const e of errors) results.push([`no error: ${e}`, false]);
+const bad = results.filter((r) => !r[1]);
+window.kairoticResults = { total: results.length, failed: bad.map((r) => r[0]) };
+document.getElementById("out").textContent = `${results.length - bad.length} / ${results.length} passed\n\n` +
+  results.map(([what, ok]) => (ok ? "  ok   " : "  FAIL ") + what).join("\n");
+</script>

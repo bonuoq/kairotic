@@ -1,0 +1,198 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Kairotic Study 91 · topoi</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Study 91 · topoi: two systems that propose music, read through one contract and drawn by one view. The colours are
+   the app's (docs/interface.md): blue your focus, yellow what you selected seen elsewhere, half opacity switched off. */
+:root { --paper: #eef1f4; --sheet: #f8f9fb; --ink: #1b2430; --ink-soft: #5a6676; --rule: #c3ccd6; --box: #fff;
+        --accent: #2f55d4; --error: #b42318; --ok: #1a7f37; --sel: #f5b301;
+        --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+        --f-code: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #12161c; --sheet: #171c23; --ink: #e3e8ee; --ink-soft: #95a1b0; --rule: #333c48; --box: #1e252e;
+          --accent: #7d9bff; --error: #ff8a80; --ok: #7fd1a0; --sel: #ffd34d; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--f-ui); }
+header, main { max-width: 1400px; margin: 0 auto; padding: 16px 20px; }
+header h1 { margin: 0; font-size: 20px; }
+header p { margin: 6px 0 0; color: var(--ink-soft); max-width: 95ch; }
+main { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+section { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; min-width: 0; }
+h2 { margin: 0 0 4px; font-size: 16px; } h3 { margin: 16px 0 6px; font-size: 14px; }
+.key { color: var(--ink-soft); font-size: 13px; }
+select, button, input { font: inherit; }
+select { max-width: 100%; }
+.places { display: flex; flex-wrap: wrap; gap: 6px; }
+.place { text-align: left; background: var(--box); color: var(--ink); border: 1px solid var(--rule); border-radius: 6px; padding: 4px 8px; cursor: pointer; font-size: 13px; }
+.place.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.place b { display: block; }
+.mark { background: color-mix(in srgb, var(--sel) 30%, var(--box)); }
+table.promises td:first-child { min-width: 0; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+td { border-top: 1px solid var(--rule); padding: 4px 6px 4px 0; vertical-align: top; overflow-wrap: anywhere; }
+td.n { white-space: nowrap; font-family: var(--f-code); width: 1%; }
+td:first-child { min-width: 118px; }
+tr.chosen td:first-child { font-weight: 600; }
+.no { color: var(--ink-soft); }
+.topos { background: var(--box); border: 1px solid var(--rule); border-radius: 6px; padding: 6px 8px; margin-top: 6px; font-size: 13px; cursor: pointer; }
+.topos.sel { box-shadow: 0 0 0 2px var(--sel); }
+.topos.off > :not(.head) { opacity: 0.5; }
+.topos .head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.topos .head b { flex: 1; font-family: var(--f-code); }
+.topos code { font: 12px var(--f-code); overflow-wrap: anywhere; }
+.topos input[type=range] { width: 90px; }
+.yes { color: var(--ok); } .broken { color: var(--error); }
+#status { color: var(--ink-soft); font-size: 13px; }
+</style>
+<header>
+  <h1>Kairotic Study 91 · topoi — one contract, two systems</h1>
+  <p>A system that proposes music starts from learnt moulds (<i>topoi</i>), fills them, judges them with rules that say
+  why, and lets the moment change its choice. Here the two that are furthest apart are read by one reader and drawn by
+  one view: a chorale's cadences (<a href="../89-elaboration/">Study 89</a>: many rules, no moment) and the live answer
+  (<a href="../80-answer/">Study 80</a>: few rules, all moment). Neither engine is changed, and both choose what they
+  chose before. Click a topos to see where it serves; switch it off and the choice is made again. At the foot of each,
+  what every system should promise, tried on this one. Discussions
+  <a href="https://github.com/bonuoq/kairotic/discussions/353">#353</a>,
+  <a href="https://github.com/bonuoq/kairotic/discussions/731">#731</a>.</p>
+  <p id="status">Loading…</p>
+</header>
+<main><section id="cadences"></section><section id="answer"></section></main>
+
+<script src="https://cdn.jsdelivr.net/npm/scittle@0.7.30/dist/scittle.js" type="application/javascript"></script>
+<script type="module">
+// The kernels (plain JS) first, as window.kairoticTopoi; then the page (ClojureScript, below).
+import * as K from "./kairotic/contract.mjs";
+import { load } from "./kairotic/systems.mjs";
+try {
+  const S = await load();
+  window.kairoticTopoi = { ...S, K: { ...K } };
+  if (document.readyState === "loading") await new Promise((r) => window.addEventListener("DOMContentLoaded", r, { once: true }));
+  scittle.core.eval_string(document.getElementById("page-cljs").textContent);
+} catch (e) {
+  const st = document.getElementById("status"); st.textContent = "Error: " + ((e && e.message) || e); st.style.color = "var(--error)"; console.error(e);
+}
+</script>
+<script type="application/x-kairotic" id="page-cljs">
+(ns topoi-page (:require [clojure.string :as str]))
+
+;; Kairotic · Study 91 · topoi: the page. Two systems, one view: the same functions draw both.
+
+(def B (.-kairoticTopoi js/window))
+(def K (.-K B))
+(defn $ [id] (js/document.getElementById id))
+(defn esc [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace ">" "&gt;") (str/replace "'" "&#39;")))
+
+;; each side: :source (which chorale, which stream) :off #{topos} :odds {topos n} :place i :topos the one selected
+(defonce S (atom {"cadences" {:source 0 :off #{} :odds {} :place 0 :topos nil}
+                  "answer" {:source 0 :off #{} :odds {} :place 0 :topos nil}}))
+(defonce systems (atom {}))   ; side → the system (contract.mjs) of its source
+(defonce traces (atom {}))    ; side → its trace, digested
+(defonce kept (atom {}))      ; side → its promises, tried
+
+(defn sources [side] (js->clj (if (= side "cadences") (.-chorales B) (.-streams B))))
+(defn opts [side] (let [{:keys [off odds]} (get @S side)] (clj->js {:off (vec off) :odds odds})))
+(defn run! [side]
+  (let [sys (get @systems side)]
+    (swap! traces assoc side (js->clj (.map (.run sys (opts side)) (fn [e] (.digest K e 8))) :keywordize-keys true))))
+(defn topoi [side] (js->clj (.-topoi (get @systems side)) :keywordize-keys true))
+
+;; ── EDN, as short as it reads ──
+(defn edn [v]
+  (cond (map? v) (str "{" (str/join " " (map (fn [[k x]] (str ":" (if (keyword? k) (subs (str k) 1) k) " " (edn x))) v)) "}")
+        (sequential? v) (str "[" (str/join " " (map edn v)) "]")
+        (nil? v) "nil"
+        (and (string? v) (re-find #"[\s,()]" v)) (str "\"" v "\"")
+        (string? v) (str ":" v)
+        :else (str v)))
+
+;; ── the view, the same for any system ──
+(defn topos-card [side t left]
+  (let [{:keys [off odds topos]} (get @S side) id (:id t) on (not (contains? off id)) o (get odds id (:odds t))]
+    (str "<div class='topos" (when-not on " off") (when (= topos id) " sel") "' data-topos='" (esc id) "'>"
+         "<div class='head'><input type='checkbox' data-on='" (esc id) "' aria-label='" (esc id) " on'" (when on " checked") ">"
+         "<b>" (esc id) "</b>"
+         (when o (str "<label class='key'>odds " o " <input type='range' min='0' max='10' step='0.5' value='" o "' data-odds='" (esc id) "'></label>"))
+         "<span class='key'>" (get left (keyword id) 0) " here</span></div>"
+         "<div>" (esc (:why t)) "</div>"
+         "<div class='key'><code>:when " (esc (edn (:when t))) (when (seq (:holes t)) (str " :holes " (esc (edn (:holes t))))) "</code></div>"
+         (when (seq (:asks t)) (str "<div class='key'>asks of " (str/join "; " (map #(str (esc (:step %)) ": " (esc (or (:why %) (:rule %)))) (:asks t))) "</div>"))
+         "<div class='key'>learnt from " (esc (str/join ", " (vals (:source t)))) "</div></div>")))
+(defn claims [a] (str/join "<br>" (map #(str (esc (:why %)) " <span class='key'>" (esc (:rule %)) (when (:cost %) (str " +" (.toFixed (:cost %) 2))) "</span>") (:claims a))))
+(defn trace-table [e topos]
+  (str "<table class='alts'>"
+       (apply str (for [a (:alternatives e)]
+                    (str "<tr class='" (when (= (:id a) (:chosen e)) "chosen") (when (and topos (= topos (:topos a))) " mark") "' data-alt='" (esc (:id a)) "'>"
+                         "<td>" (when (= (:id a) (:chosen e)) "● ") (esc (:label a)) "<br><span class='key'>" (esc (:topos a)) "</span></td>"
+                         "<td class='n'>" (if (:odds a) (str "odds " (:odds a)) (str "cost " (.toFixed (or (:cost a) 0) 2))) "</td><td>" (claims a) "</td></tr>")))
+       "</table>"
+       "<h3>Refused <span class='key'>— " (:refusedN e) ", by topos and rule, one example each</span></h3><table class='refused'>"
+       (apply str (for [r (take 12 (:refused e))]
+                    (str "<tr class='no" (when (and topos (= topos (:topos r))) " mark") "'><td>" (esc (:topos r)) "</td><td class='n'>" (:n r) "</td><td>" (esc (:why r)) " <span class='key'>" (esc (:rule r)) "</span></td></tr>")))
+       "</table>"))
+(defn promises-table [side]
+  (if-let [ps (get @kept side)]
+    (str "<table class='promises'>"
+         (apply str (for [p ps] (str "<tr data-promise='" (:id p) "'><td class='n " (case (:kept p) true "yes" false "broken" "no") "'>" (case (:kept p) true "✓ kept" false "⚠ not yet" "— n/a") "</td><td>" (esc (:says p)) "<br><span class='key'>" (esc (:why p)) "</span></td></tr>")))
+         "</table>")
+    "<p class='key'>trying them…</p>"))
+(defn render! [side]
+  (let [sys (get @systems side) {:keys [source place topos]} (get @S side) trace (get @traces side)
+        e (get trace (min place (dec (count trace))))]
+    (set! (.-innerHTML ($ side))
+          (str "<h2>" (esc (.-title sys)) "</h2>"
+               "<p class='key'>Given: " (esc (.-given sys)) ". The moment: " (esc (or (.-moment sys) "none: nothing is heard while it chooses")) ".</p>"
+               "<select data-source aria-label='source'>" (apply str (map-indexed (fn [i n] (str "<option value='" i "'" (when (= i source) " selected") ">" (esc n) "</option>")) (sources side))) "</select>"
+               "<h3>Its places</h3><div class='places'>"
+               (apply str (map-indexed (fn [i x] (let [a (first (filter #(= (:id %) (:chosen x)) (:alternatives x)))]
+                                                   (str "<button class='place" (when (= x e) " on") (when (and topos a (= topos (:topos a))) " mark") "' data-place='" i "'><b>" (esc (:label (:place x))) "</b>"
+                                                        (esc (or (:label a) "nothing left")) "</button>"))) trace))
+               "</div>"
+               "<h3>What was possible <span class='key'>— " (:remain e) " left; chosen: " (esc (:why e)) "</span></h3>"
+               (trace-table e topos)
+               "<h3>Its topoi</h3>" (apply str (map #(topos-card side % (:left e)) (topoi side)))
+               "<h3>What every system promises" (when (= side "cadences") " <span class='key'>— tried on the first two phrases</span>") "</h3><div class='kept'>" (promises-table side) "</div>"))))
+
+(defn try! [side]
+  ;; (after the page has drawn, since it runs the system several times; of a chorale, its first two phrases)
+  (js/setTimeout (fn [] (let [i (get-in @S [side :source]) sys (if (= side "cadences") (.chorale B i 2) (get @systems side))]
+                          (swap! kept assoc side (js->clj (.promises K sys) :keywordize-keys true)))
+                   (when-let [el (.querySelector ($ side) ".kept")] (set! (.-innerHTML el) (promises-table side)))) 60))
+(defn open! [side i]
+  (swap! S update side assoc :source i :place 0 :off #{} :odds {} :topos nil)
+  (swap! systems assoc side (if (= side "cadences") (.chorale B i) (.stream B i)))
+  (swap! kept dissoc side)
+  (run! side) (render! side) (try! side))
+
+;; ── hands ──
+(defn at [e k] (some-> (.closest (.-target e) (str "[data-" k "]")) (.getAttribute (str "data-" k))))
+(doseq [side ["cadences" "answer"]]
+  (.addEventListener ($ side) "click"
+    (fn [e]
+      (cond (or (at e "on") (at e "odds")) nil
+            (at e "place") (do (swap! S assoc-in [side :place] (js/parseInt (at e "place"))) (render! side))
+            (at e "topos") (do (swap! S update-in [side :topos] #(let [t (at e "topos")] (when (not= % t) t))) (render! side)))))
+  (.addEventListener ($ side) "change"
+    (fn [e]
+      (cond (.hasAttribute (.-target e) "data-source") (open! side (js/parseInt (.. e -target -value)))
+            (at e "on") (do (swap! S update-in [side :off] #(let [t (at e "on")] (if (contains? % t) (disj % t) (conj % t)))) (run! side) (render! side))
+            (at e "odds") (render! side))))
+  ;; (while it is dragged the choice is made again; the slider itself is drawn anew only when it is let go)
+  (.addEventListener ($ side) "input"
+    (fn [e]
+      (when-let [t (at e "odds")]
+        (swap! S assoc-in [side :odds t] (js/parseFloat (.. e -target -value)))
+        (run! side)
+        (let [tr (get @traces side)]
+          (doseq [b (array-seq (.querySelectorAll ($ side) ".place"))]
+            (let [x (get tr (js/parseInt (.getAttribute b "data-place"))) a (first (filter #(= (:id %) (:chosen x)) (:alternatives x)))]
+              (set! (.-textContent (.-lastChild b)) (or (:label a) "nothing left")))))))))
+
+(open! "cadences" 0)
+(open! "answer" 0)
+(set! (.-textContent ($ "status")) "")
+(set! (.-kairoticReady js/window) true)
+</script>
