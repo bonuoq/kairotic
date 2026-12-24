@@ -58,6 +58,12 @@
   of `cac`, `comes`, `euclid`, `necklace` and `quantize` resized `tree` boxes, which have no size of their own since
   they show only their continuum (*work-tree* gets a `score` camera instead). An open form (`[:open … [:frag …]]`,
   read by `paths`) is no longer reported as unknown tags.
+- **Study 89: no parallel octaves or 5ths between the soprano and the bass from the antepenult to the penult.**
+  `cadence/outer-parallels` looked only at the step into the last chord, so the engine could write, for example,
+  ii I6 V under the soprano D–E–D in C (octaves D–E; Nun lob, mein Seel, den Herren, BWV 17/7, phrase 6). It now looks
+  at both steps of the cadence. It refuses one more of Bach's 2271 cadences (3 in all) and changes the engine's
+  choice in 13 of 439 held-out phrases; the habitual count goes from 61.3 % to 60.8 %, Bach's cadence in the top 3
+  stays at 36.4 %. The step from the note before the cadence is the bass line's (step 2), not yet checked.
 - **Study 89: the tables no longer count a cadence in a key it is not in.** Where no candidate said the catalogue's
   reading exactly, `tools/count.mjs` shared a phrase among the candidates in the corpus's last key, or in any key: a
   half cadence in d minor (III4/2 – V/V – V, ending on A major) was counted as a 6/4 to an a minor i. It now takes the

@@ -357,13 +357,15 @@
 
    {:id :cadence/outer-parallels
     :kind :hard
-    :doc "No 5ths or octaves in a row between the soprano and the bass into the last chord."
+    :doc "No 5ths or octaves in a row between the soprano and the bass, from the antepenult to the penult or from the penult into the last chord."
     :fn (fn [ctx c]
-          (let [[_ s1 s2] (sop ctx c)
-                [_ b1 b2] (:bass c)
-                i1 (t/interval b1 s1) i2 (t/interval b2 s2)]
-            (when (and (== i1 i2) (or (== i1 0) (== i1 7)) (not= b1 b2))
-              {:why (str "parallel " (if (== i1 0) "octaves" "5ths") " between the soprano and the bass")})))}
+          (let [s (sop ctx c) b (:bass c)
+                par (fn [i] (let [ia (t/interval (nth b i) (nth s i)) ib (t/interval (nth b (inc i)) (nth s (inc i)))]
+                              (when (and (== ia ib) (or (== ia 0) (== ia 7)) (not= (nth b i) (nth b (inc i))))
+                                (if (== ia 0) "octaves" "5ths"))))
+                [w at] (or (some (fn [i] (when-let [w (par i)] [w i])) [0 1]) [])]
+            (when w
+              {:why (str "parallel " w " between the soprano and the bass, " (if (== at 0) "antepenult to penult" "penult to last"))})))}
 
    {:id :cadence/sevenths
     :kind :hard
