@@ -271,17 +271,16 @@
   [b] (let [r (:recipe b)] (when (and r (not (:stale r))) (:tree r))))
 
 (defn mark-judged!
-  "The notes of a drawn score that a judgement wrote on with its cost (the analysis layer's :why and :cost, as
-   prosody-annotate writes them): red, the stronger the more they cost against the others (--judged, 0.35…1; red is
-   what a rule finds wrong, docs/interface.md), and their why on hover. A :why with no cost (cac judge's) is left as
-   it was drawn."
+  "The notes of a drawn score that a judgement wrote on (the analysis layer's :why): red, the stronger the more they
+   cost against the others (:cost, as prosody-annotate writes it: --judged, 0.35…1; red is what a rule finds wrong,
+   docs/interface.md), and their why on hover. A why with no cost (a rule cac judge finds broken) at full strength."
   [g pieces]
-  (let [js (filter (fn [p] (and (:why p) (number? (:cost p)))) pieces)
-        top (reduce max 0 (map :cost js))]
+  (let [js (filter :why pieces)
+        top (reduce max 0 (keep (fn [p] (when (number? (:cost p)) (:cost p))) js))]
     (doseq [{:keys [id why cost]} js]
       (when-let [el (.querySelector g (str "#" id))]
         (.add (.-classList el) "judged")
-        (.setProperty (.-style el) "--judged" (str (if (pos? top) (+ 0.35 (* 0.65 (/ cost top))) 1)))
+        (.setProperty (.-style el) "--judged" (str (if (and (number? cost) (pos? top)) (+ 0.35 (* 0.65 (/ cost top))) 1)))
         (let [tt (js/document.createElementNS "http://www.w3.org/2000/svg" "title")]
           (set! (.-textContent tt) why)
           (.prepend el tt))))))

@@ -91,11 +91,11 @@ export async function words(page, check) {
   const jt = (await cljs(page, '(box "tree" 10900 100)')).trim();
   await cljs(page, `(tree! ${jt} [:voice [:measure {:meter [4 4]} [:note {:pitch "c4" :dur 4 :why "parallel fifths"}]]])`);
   await cljs(page, `(disconnect ${pr} 0 ${tb} 0) (connect ${jt} 0 ${tb} 0)`);
-  const plain = await page.waitForFunction((id) => {
-    const s = document.querySelector(`.score-slot[data-box="${id}"] svg`);
-    return s && !document.querySelector(`.score-slot[data-box="${id}"] .judged`) ? "plain" : null;
-  }, tb.slice(1), { timeout: 8000 }).then((h) => h.jsonValue(), () => "marked");
-  check("... a why with no cost (cac judge's) is not marked", plain === "plain", plain);
+  const judged = await page.waitForFunction((id) => {
+    const els = [...document.querySelectorAll(`.score-slot[data-box="${id}"] .judged`)];
+    return els.length === 1 && (els[0].querySelector("title") || {}).textContent === "parallel fifths" ? els[0].style.getPropertyValue("--judged") : null;
+  }, tb.slice(1), { timeout: 8000 }).then((h) => h.jsonValue(), () => "none");
+  check("... a why with no cost (a rule cac judge finds broken): red at full strength, its why on hover", judged === "1", judged);
   await cljs(page, `(delete ${tb} ${jt})`);
   await cljs(page, `(send! ${pr} :reset)`);
   const cost2 = await until(page, `(reduce + (map :cost (last ${state(prOut)})))`, (x) => x === cost0, 6000);

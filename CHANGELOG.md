@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A score marks in red the notes `cac judge` finds wrong (#536).** With its analysis shown, a note with a `:why` and
+  no cost is red at full strength, its why on hover, as a clash of prosody is (decided by the maintainer).
 - **A score marks the clashes of prosody (#536, @kairotic/melopoeia 0.3.1).** With its analysis shown, a note with
   a `:why` and a `:cost` (new in the analysis layer, which `prosody-annotate` writes) is red, the stronger the more
   it costs against the others, its why on hover, as the maintainer chose. A `:why` with no cost (`cac judge`'s) is
