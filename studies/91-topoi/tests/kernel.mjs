@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
-// Study 91 · topoi: the tests of the contract and of the two systems read through it. In the browser
+// Study 91 · topoi: the tests of the contract and of the three systems read through it. In the browser
 // (tests/kernel.html) and in Node:
 //   node -e 'import("./studies/91-topoi/tests/kernel.mjs").then(async m => process.exit(m.report(await m.run())))'
 import * as K from "../kairotic/contract.mjs";
 import * as A from "../kairotic/answer.mjs";
+import * as Q from "../kairotic/schemata.mjs";
 import { chosenBy89 } from "../kairotic/chorale.mjs";
 import { load, toposFor } from "../kairotic/systems.mjs";
 import { duet } from "../../80-answer/kairotic/answer.mjs";
@@ -56,6 +57,29 @@ export async function run() {
     const [y, i, e] = two, other = e.alternatives.find((a) => a.id !== e.chosen).id;
     is(`odds move the choice: ${e.chosen} at 0 leaves ${other} or another`, y.run({ odds: { [e.chosen]: 0 } })[i].chosen !== e.chosen);
     is("its promises: alternatives, whys, seed; nothing can be fixed yet", J(kept(K.promises(sys))) === J({ pin: null, possible: true, why: true, seed: true, ghost: null, redo: null }));
+  }
+
+  // ── the partimento (@kairotic/cac's schemata, @kairotic/rules's engine) ──
+  is(`the ${Q.topoi.length} schemata are topoi without problems, and come back as they were`, !K.problems(Q.topoi).length &&
+     Object.entries(Q.SCHEMATA).every(([id, s]) => J(sorted(Q.schemaOf(Q.toposOf(id, s)))) === J(sorted(s))));
+  {
+    const off = [];
+    for (const id of S.schemata) for (const seed of [null, 7, 99]) {
+      const t = Q.partimento({ schema: id }).run({ seed }), w = Q.writtenBy(id, seed), line = J(t.slice(1).map((e) => e.chosen));
+      if (K.traceProblems(t).length || t[0].chosen !== "partimento/" + id || line !== J(w.cac) || line !== J(w.rules)) off.push(`${id} ${seed}`);
+    }
+    is(`each schema: the upper voice partimento.mjs and rules.mjs write, note by note (the cheapest and two seeds)${off.length ? ": not " + off.join(", ") : ""}`, !off.length);
+    const y = S.bass(S.schemata.indexOf("thirds")), base = y.run(), thirds = "partimento/thirds", sixths = "partimento/sixths";
+    is("two schemata serve the bass of the thirds: with that one off the sixths, with both off the rules alone, no topos",
+       J(base[0].alternatives.map((a) => a.id)) === J([thirds, sixths]) && y.run({ off: [thirds] })[0].chosen === sixths &&
+       (([a, ...r]) => a.chosen === null && r.every((e) => e.chosen && e.alternatives.every((x) => x.topos === null)))(y.run({ off: [thirds, sixths] })));
+    const bad = base[3].refused.find((a) => a.claims[0].rule === "figures"), t = y.run({ pins: { 3: bad.id } });
+    is(`a note the figures refuse, fixed: it stays, with the rule (${t[3].warning})`, t[3].chosen === bad.id && t[3].by === "musician" && /^figures: /.test(t[3].warning) && !K.traceProblems(t).length);
+    const lone = S.bass(S.schemata.indexOf("7-6")), no = lone.run()[2].refused[0], u = lone.run({ pins: { 2: no.id } });
+    is(`fixed where nothing can go with it: it stays, the rest is left empty and says so (${u[2].warning})`, u[2].chosen === no.id && u[4].chosen === null && !!u[4].why && !K.traceProblems(u).length);
+    const w = y.run({ pins: { 0: "partimento/7-6" } });
+    is(`a schema that is not one of this bass cannot be fixed, and it says so (${w[0].warning})`, w[0].chosen !== "partimento/7-6" && !!w[0].warning);
+    is("its promises: all it can be asked are kept", J(kept(K.promises(y))) === J({ pin: true, possible: true, why: true, seed: true, ghost: null, redo: true }));
   }
 
   // ── the chorale's cadences (Study 89) ──

@@ -12,7 +12,7 @@
 //   an entry  one decision of a trace, whatever the system:
 //               {:step :place {:id :label} :chosen id|nil :by :engine|:musician :why :remain n
 //                :warning why what the musician fixed was not kept (only then)
-//                :alternatives [{:id :label :topos :claims [claim …] :cost|:odds}] :refused [the same]}
+//                :alternatives [{:id :label :topos :claims [claim …] :cost|:odds :futures n}] :refused [the same]}
 //   a system  {:id :title :given :moment :topoi [topos …] :run (opts → [entry …])}, opts {off [topos id], pins {place id}, seed, odds {topos id n}}
 //
 // Pure: no page, no sound.
@@ -99,13 +99,14 @@ export function promises(system, opts = {}) {
   const base = system.run(opts), out = [];
   const add = (id, says, kept, why) => out.push({ id, says, kept, why });
   // 1. a pin on a refused alternative stays
-  const i = base.findIndex((e) => e.refused.length);
+  // (a rule broken, not a mould whose :when does not hold: that one is not there to be fixed)
+  const broken = (a) => a.claims.some((c) => c.refused && !/\/when$/.test(c.rule)), i = base.findIndex((e) => e.refused.some(broken));
   if (!system.pins) add("pin", "What the musician fixes stays, with a warning if a rule refuses it", null, "nothing can be fixed in this system yet");
   else if (i < 0) add("pin", "What the musician fixes stays, with a warning if a rule refuses it", null, "nothing is refused here");
   else {
-    const id = base[i].refused[0].id, e = system.run({ ...opts, pins: { [i]: id } })[i];
-    add("pin", "What the musician fixes stays, with a warning if a rule refuses it", e.chosen === id && e.by === "musician",
-      e.chosen === id ? `${id} stayed` : `${id}, fixed, was refused${e.warning ? ` and the trace says so (${e.warning})` : ""}; the engine chose ${e.chosen}${e.warning ? "" : " and said nothing"}`);
+    const id = base[i].refused.find(broken).id, e = system.run({ ...opts, pins: { [i]: id } })[i];
+    add("pin", "What the musician fixes stays, with a warning if a rule refuses it", e.chosen === id && e.by === "musician" && !!e.warning,
+      e.chosen === id ? `${id} stayed, ${e.warning ? `with its warning (${e.warning})` : "but nothing says which rule it breaks"}` : `${id}, fixed, was refused${e.warning ? ` and the trace says so (${e.warning})` : ""}; the engine chose ${e.chosen}${e.warning ? "" : " and said nothing"}`);
   }
   // 2. alternatives, and how many
   const many = base.filter((e) => e.remain > 1).length;
@@ -121,13 +122,16 @@ export function promises(system, opts = {}) {
   // 6. a pin redoes the rest of its step
   if (!system.pins || base.length < 2) add("redo", "Fixing one place redoes the rest of its step", null, system.pins ? "one place only" : "nothing can be fixed in this system yet");
   else {
-    // (a later place fixed to what the first one chose, or, if none can be, the last one with a choice: do the judgements before it change?)
-    const same = base.findLastIndex((e, k) => k > 0 && e.alternatives.some((a) => a.id === base[0].chosen));
-    const n = same > 0 ? same : base.findLastIndex((e) => e.remain > 1), last = n > 0 ? base[n].alternatives : [], to = last.find((a) => a.id === base[0].chosen) || last.find((a) => a.id !== base[n].chosen);
-    if (!to) add("redo", "Fixing one place redoes the rest of its step", null, "no place after the first has more than one alternative");
+    // (a later place of a step fixed to what its first one chose, or, if none can be, the last one with a choice: do the
+    // judgements before it, in its step, change?)
+    const head = (k) => base.findIndex((e) => e.step === base[k].step), can = (k) => head(k) < k;
+    const same = base.findLastIndex((e, k) => can(k) && e.remain > 1 && e.alternatives.some((a) => a.id === base[head(k)].chosen));
+    const n = same > 0 ? same : base.findLastIndex((e, k) => can(k) && e.remain > 1), last = n > 0 ? base[n].alternatives : [], h = n > 0 ? head(n) : 0;
+    const to = last.find((a) => a.id === base[h].chosen && a.id !== base[n].chosen) || last.find((a) => a.id !== base[n].chosen) || (same > 0 ? last.find((a) => a.id === base[h].chosen) : undefined);
+    if (!to) add("redo", "Fixing one place redoes the rest of its step", null, "no place after the first of its step has more than one alternative");
     else {
-      const t = system.run({ ...opts, pins: { [n]: to.id } }), moved = t.slice(0, n).some((x, k) => JSON.stringify(x) !== JSON.stringify(base[k]));
-      add("redo", "Fixing one place redoes the rest of its step", moved, moved ? `place ${n} fixed: those before it are judged again` : `place ${n} fixed: those before it stay as they were`);
+      const t = system.run({ ...opts, pins: { [n]: to.id } }), moved = t.slice(h, n).some((x, k) => JSON.stringify(x) !== JSON.stringify(base[h + k]));
+      add("redo", "Fixing one place redoes the rest of its step", moved, moved ? `place ${base[n].place.label} fixed: those before it are judged again` : `place ${base[n].place.label} fixed: those before it stay as they were`);
     }
   }
   return out;
@@ -141,7 +145,7 @@ export function digest(entry, n = 8) {
   const by = new Map();
   for (const a of entry.refused) {
     const c = a.claims.find((x) => x.refused), k = `${a.topos}|${c.rule}`;
-    if (by.has(k)) by.get(k).n++; else by.set(k, { topos: a.topos, rule: c.rule, n: 1, label: a.label, why: c.why });
+    if (by.has(k)) by.get(k).n++; else by.set(k, { id: a.id, topos: a.topos, rule: c.rule, n: 1, label: a.label, why: c.why });
   }
   const left = {};
   for (const a of entry.alternatives) if (a.topos) left[a.topos] = (left[a.topos] || 0) + 1;
