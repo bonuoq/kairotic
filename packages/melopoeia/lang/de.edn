@@ -1,7 +1,7 @@
 ;; SPDX-License-Identifier: MPL-2.0
 ;; Kairotic · @kairotic/melopoeia · German as data, as far as the chorales need it (discussion #536): the classes of accent the chorales'
-;; words come with (studies/_shared/chorales/lyrics.json, from the prosody thread), and how much each weighs against
-;; the meter. Not yet a text to cut into syllables: each syllable's class comes with the text (:annotated).
+;; words are given (by rules, on the syllables the edition prints: the corpus kept with the studies, never in a package),
+;; and how much each weighs against the meter. Not yet a text to cut into syllables: German has no syllabifier here.
 {:language/id :de
  :language/name "German (the chorales)"
  :unit :syllable
@@ -22,8 +22,8 @@
  :prominence {:S 3 :C 2 :S2 1 :F 0 :U 0 :Ue 0}
 
  ;; How much each kind of clash weighs: counted (MPL-2.0) from the words of the chorales' first texts under their
- ;; sopranos (studies/_shared/chorales: Sapp's Humdrum edition and the Chorale-Corpus lyrics, CC BY-NC-SA; see
- ;; THIRD_PARTY.md), 2,196 phrases. For each kind: how far below chance (½) the more prominent syllable falls on the
+ ;; sopranos (Sapp's Humdrum edition and the Chorale-Corpus lyrics, CC BY-NC-SA, kept with the studies; only these
+ ;; counts are here: see THIRD_PARTY.md), 2,196 phrases. For each kind: how far below chance (½) the more prominent syllable falls on the
  ;; weaker place, as a share of S/Ue's (the kind with most neighbours, 233 of 2,758 against the meter). C/F: 425 of
  ;; 2,173; S/U: 265 of 1,546. S2/F (32) and C/S2 (31) are too few to count: they weigh 1. How they are counted was
  ;; decided by the maintainer (#536, 24 Dec 2026); Study 85's "Count again" redoes it.
