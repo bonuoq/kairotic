@@ -76,6 +76,9 @@ export async function run() {
   is("passing down by step, it is a passing note", !seventh([65, 64, 62, 60], "C|authentic|IV7 fa,sol,do|plain"));
   is("the 7th of a V of V (D F# A C) going to the V needs no preparation", !seventh([64, 60, 59, 60], "C|authentic|V7/V re,sol,do|plain"));
   is("… but where no V follows, the same C over D is refused", (seventh([64, 60, 62, 64], "C|plagal|V7/V re,la,do|plain") || {}).rule === "cadence/sevenths");
+  // octaves or 5ths in a row between the soprano and the bass, at either step of the cadence (Nun lob, mein Seel, phrase 6)
+  is("D–E–D over the bass D–E–G (ii I6 V): octaves from the antepenult to the penult, refused",
+     (seventh([60, 62, 64, 62], "C|half|ii re,mi,sol|plain") || {}).rule === "cadence/outer-parallels");
 
   // the step on a phrase, with the tables counted from Bach
   const phrases = [{ id: "a", soprano: [67, 65, 64, 62, 60], strong: [true, false, true, false, true] }];
