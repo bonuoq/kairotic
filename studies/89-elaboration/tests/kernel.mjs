@@ -8,6 +8,9 @@ import { tables } from "../kairotic/cadence_tables.mjs";
 import * as R from "../kairotic/reading.mjs";
 import * as TP from "../kairotic/topoi.mjs";
 import * as P from "../kairotic/plan.mjs";
+import * as B from "../kairotic/bass.mjs";
+import { underBridge } from "../../76-continuo/kairotic/under.mjs";
+import * as CONTINUO from "../../76-continuo/kairotic/continuo.mjs";
 
 export async function run() {
   const results = [], notes = [];
@@ -227,6 +230,31 @@ export async function run() {
   const costOf = (style) => core.alternatives(optStep, style, {}, {}).alternatives[0].cost;
   is("an optional rule is off by default, and on (style :on) it takes the place of the rule it replaces",
      costOf({ weights: {}, off: [] }) === 1 && costOf({ weights: {}, off: [], on: ["x/new"] }) === 5);
+  // step 2, the whole bass: the bridge's lines inside the cadence step 1 chose, judged by named rules
+  {
+    const sop = [67, 67, 69, 71, 72, 71, 69, 67], strong = [true, false, true, false, true, false, true, false];
+    const U = underBridge({ soprano: sop, key: { tonic: "G", mode: "major" }, strong, continuo: CONTINUO,
+                            allowAt: { 5: (s) => ((s.b % 12) + 12) % 12 !== 0 } });
+    let never = true; const r = core.rng(3);
+    for (let k = 0; k < 20; k++) { const d = U.draw(r); if (d && ((d.bass[5] % 12) + 12) % 12 === 0) never = false; }
+    is("the bridge's allowAt: a quarter's state refused is never drawn (no C under the sixth quarter)", U.possible && never);
+    const pr = B.problem(P.problem({ tonic: "G", mode: "major" }, [{ soprano: sop, strong }], tables));
+    const out = core.solve(pr, { weights: {}, off: [] }, {});
+    const c = out.chosen.cadences[0], e = out.trace.find((x) => x.step === "bass");
+    const q = B.quarters(sop.length, c.hold || 0), fam = B.family(pr.steps[1], { given: pr.given, fixed: out.chosen, index: 0 }, { soprano: sop, strong }, c);
+    const pcs = (m) => ((m % 12) + 12) % 12;
+    is("step 2: every line keeps the cadence's last two basses, any octave, and a bass of its family before them",
+       e.alternatives.length > 3 && e.alternatives.every((a) => pcs(a.cand.bass[q[1]]) === c.abs[1] && pcs(a.cand.bass[q[2]]) === c.abs[2] && fam.includes(pcs(a.cand.bass[q[0]]))));
+    const a0 = e.alternatives[0];
+    const named = a0.costs.filter((x) => x.rule !== "bass/cadence-member").reduce((t, x) => t + x.cost, 0);
+    is("step 2: the named rules account for the whole of what the bridge charges a line", Math.abs(named - a0.cand.cost) < 1e-6);
+    const motion = (a) => (a.costs.find((x) => x.rule === "bass/motion") || { cost: 0 }).cost;
+    const e2 = core.alternatives(pr.steps[2], { weights: { "bass/motion": 3 }, off: [] }, { given: pr.given, fixed: out.chosen, index: 0 }, { soprano: sop, strong });
+    const same = e2.alternatives.find((x) => x.cand.id === a0.cand.id);
+    is("step 2: a rule's weight re-ranks the same lines (motion × 3 adds twice its cost)", same && Math.abs(same.cost - a0.cost - 2 * motion(a0)) < 1e-6);
+    const off = core.alternatives(pr.steps[2], { weights: {}, off: ["bass/chord"] }, { given: pr.given, fixed: out.chosen, index: 0 }, { soprano: sop, strong });
+    is("step 2: a rule switched off says nothing", off.alternatives.every((x) => !x.costs.some((y) => y.rule === "bass/chord")));
+  }
   return { results, notes };
 }
 

@@ -230,7 +230,8 @@ export const UNDER_VARIANTS = [{ name: "all" }, { name: "no-functions", function
  * (@kairotic/rules' continuo.mjs, or its tables: the chorale thread's costs, read by continuoCosters),
  * weights, variant, temp, keysAt ({quarter: "G major"}: the local key a quarter must be in — Study 71's strategies give
  * Bach's first and last), bassAt ({quarter: MIDI}: the bass note a quarter must have — the skeleton of a bass given, its
- * strong quarters say, the bridge filling the rest)}. → {possible, logZ, n, draw(r, {lookahead}) → {bass, figures, chords, keys}, logProb(bass)
+ * strong quarters say, the bridge filling the rest), allowAt ({quarter: ({b, root, kind, figure, key}) → bool}: what a
+ * quarter's state must be — Study 89's step 2 gives its cadence and its plan so, a pitch class in any octave)}. → {possible, logZ, n, draw(r, {lookahead}) → {bass, figures, chords, keys}, logProb(bass)
  * (the probability of a given bass line, every chord and key under it summed, the economy aside)}. draw's lookahead
  * (true): each quarter in proportion to every way from it to the end; false, left to right — each quarter by its own
  * cost from the one before alone, the end seen only to keep a way to it open (Study 71: against the bridge).
@@ -322,7 +323,7 @@ export function cadence3Coster(table, soprano, key) {
   };
 }
 
-export function underBridge({ soprano, key, strong = [], fermata = null, costs = null, continuo = null, weights = {}, variant = "all", temp = 1, min = 3, range = UNDER_RANGE, keysAt = null, bassAt = null, meter = null, learn = false, outer = undefined }) {
+export function underBridge({ soprano, key, strong = [], fermata = null, costs = null, continuo = null, weights = {}, variant = "all", temp = 1, min = 3, range = UNDER_RANGE, keysAt = null, bassAt = null, allowAt = null, meter = null, learn = false, outer = undefined }) {
   const V = typeof variant === "string" ? UNDER_VARIANTS.find((v) => v.name === variant) || UNDER_VARIANTS[0] : variant;
   const W = { chord: 0.7, vertical: 0.5, motion: 0.5, move: 1.2, held: 1, end: 1, endChord: 1, keys: 1, start: 1, functions: 3, sameChord: 0.7, leading: 2, economy: 1,
               position: 1, applied: 0, resolve: 1.5, appliedRoot: 0.7, finish: 0, beat: 1, follow: 0, endCue: 2, cadenceTable: 0, cad3: 0, mstep: 0, third: 0, wide: 0, par36: 0, sevHeld: 0, sevStepW: 0, sevStepS: 0, sevFree: 0, sevSopRes: 0, sevSopFree: 0, tilt: 0, shapeTop: 0, shapeLate: 0, shapeFall: 0, shapeOnward: 0, shapeBack: 0, shapeK: 1, height0: 0, height1: 0, height2: 0, height3: 0, height4: 0, height5: 0, height6: 0, ...weights };
@@ -472,6 +473,9 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
         for (let b = range[0]; b <= range[1]; b++) {
           if (mod(b, 12) !== ch.bass || s - b < 3 || s - b > 36) continue;
           if (bassAt && bassAt[t] != null && b !== bassAt[t]) continue;
+          // (allowAt: {quarter: (state) → bool}, what a step above decided there — Study 89's cadence and plan: the bass
+          // as a pitch class in any octave, or one of a few, and the chord over it — refused where it says no)
+          if (allowAt && allowAt[t] && !allowAt[t]({ b, root: ch.root, kind: ch.kind, figure: inv.figure, key: keyName(KEYS[ki].key) })) continue;
           // (step 2: the leading tone not in the bass under a soprano that has it — `outer.leadingToneDoubled`, the voices' own)
           if (OUT && OUT.leadingToneDoubled && mod(b, 12) === mod(s, 12) && OUT.leadingToneDoubled(KEYS[ki].key, [b, s])) continue;
           let dis = null;
@@ -532,8 +536,11 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
   }
   const fnOf = (ch, ki) => { if (ki === ch.ki) return ch.fn; let f = ch.fnIn.get(ki); if (f === undefined) { f = functionOf(ch.pitches, KEYS[ki].key); ch.fnIn.set(ki, f); } return f; };
   const gram = new Map();
+  // (each chord's key as a number, made once a chord: the pairs are many, their string keys were most of the time)
+  const gid = new Map(), chId = new WeakMap();
+  const idOf = (ch) => { let i = chId.get(ch); if (i === undefined) { const k = `${ch.ki}|${ch.inv.bassRel}|${ch.figure}|${ch.kind}`; i = gid.get(k); if (i === undefined) gid.set(k, (i = gid.size)); chId.set(ch, i); } return i; };
   const fnErrors = (a, z) => {
-    const k = `${a.ch.ki}|${a.ch.inv.bassRel}|${a.ch.figure}|${a.ch.kind}>${z.ch.ki}|${z.ch.inv.bassRel}|${z.ch.figure}|${z.ch.kind}`;
+    const k = idOf(a.ch) * 65536 + idOf(z.ch);
     let v = gram.get(k);
     if (v === undefined) {
       const g = (ki) => grammarErrors([fnOf(a.ch, ki), fnOf(z.ch, ki)], { key: KEYS[ki].key, end: false, passing: true }).length;
@@ -661,7 +668,16 @@ export function underBridge({ soprano, key, strong = [], fermata = null, costs =
       : figureText(x.ch.root, x.ch.kind, x.ch.figure, home))),
     chords: path.map((x) => ({ root: NAMES[x.ch.root], kind: x.ch.kind, figure: x.ch.figure, ...(x.dis ? { dissonance: { motion: x.dis.motion, interval: x.dis.interval } } : {}) })),
     keys: path.map((x) => keyName(KEYS[x.ki].key)),
+    // (with `learn`: what each weight weighs along this line, its states' and its steps' — Study 89's step 2 reads each
+    // as a named rule: the cost of `chord` is W.chord × parts.chord)
+    ...(learn ? { parts: partsOf(path) } : {}),
   });
+  function partsOf(path) {
+    const P = {};
+    const add = (rec) => { if (rec) for (const k in rec) P[k] = (P[k] || 0) + rec[k]; };
+    path.forEach((x, t) => { add(x.uf); if (t > 0) { REC = {}; step(t, path[t - 1], x); const rec = REC; REC = null; add(rec); } });
+    return P;
+  }
   return {
     n, logZ, possible: logZ !== LOG0, weights: W,
     /** A bass line drawn: each quarter in proportion to every way from it to the end (the economy, forward only). */

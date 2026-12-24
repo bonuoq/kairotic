@@ -47,6 +47,20 @@ notes; the bass's approach; the chord over it, ordered among those over the same
 soprano's note before the cadence off the chord. The tables are counted in the key the corpus reads at each phrase's
 end (from all four voices): three bass notes alone fit more than one key in half of Bach's phrases.
 
+## Step 2: the whole bass (`engine/bass.cljc`)
+
+Under each phrase, the bass from its first quarter to the fermata, inside the cadence step 1 chose: its key, the bass
+of its last two quarters and the chords over them stay as they are. Step 1 leaves two holes, filled here: the quarter
+before the cadence, any bass of the cadence's *family* (every cadence of the same formula, key, type and figure that
+step 1's hard rules let through), at what step 1 charges each member beyond the one it chose (`bass/cadence-member`);
+and the octave of every note. The candidates are the lines of the bridge of Study 63
+(`studies/76-continuo/kairotic/under.mjs`): the lattice of every bass and chord under the soprano with the costs Study
+76 counted in Bach, told what step 1 decided at each of the cadence's quarters (`allowAt`, `keysAt`), drawn 32 times
+with a fixed seed, each bass once. The named rules group the bridge's own costs as a musician names them (the chord
+over each note, the bass against the soprano, its motion, its register, its keys, its dissonances, how it begins and
+ends): together they are what the bridge charges a line, and on the page each can be weighed or switched off. A
+weight re-ranks the lines drawn; it does not draw others (the bridge's own weights stay as Study 76 tuned them).
+
 ## Degrees in movable do (`engine/tonal.cljc`)
 
 Everything a cadence says is said in movable do, the minor read from do (do re me fa sol le te, with la and ti
@@ -87,6 +101,14 @@ on the beat and its eighth: the three chords figured, what the V carries, and th
 239 with none are listed by shape, commonest first, to be named). The view shows his cadence as read there, and beside
 each cadence how often Bach closes with its formula under the same last two soprano notes. The counts say what is
 habitual; whether a cadence serves is heard.
+
+**The whole bass.** Under the figures, *Step 2 · the whole bass*: the bridge writes the phrase's bass under its
+cadence (a second or two the first time; the lines are kept for that cadence), and the engine's voice and Bach's show
+the whole line. The lines are listed cheapest first, as note names and figures, with what weighs most in each; the
+quarter before the cadence and the notes of its family are named. Hover a line to see and hear it in the engine's
+place, click it to pin it (again to unpin). Below, the step's rules: drag a weight and the lines are re-ranked while it
+moves, untick one to switch it off. *Write every phrase's bass* writes the rest, phrase by phrase, into the whole
+chorale's score.
 
 **Marks, and a voice for the figures.** Under the figures, mark the engine's cadence as you hear it: ✓ serves (it is
 pinned in its phrase) or ✗ doesn't serve, with why. The marks are kept in the browser and listed (× takes one away), and

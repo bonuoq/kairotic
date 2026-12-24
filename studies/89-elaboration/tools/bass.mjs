@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: MPL-2.0
+// Study 89 · step 2 counted on the held-out chorales (discussion #731): the engine's whole bass beside Bach's, under
+// the cadences step 1 chose. What the line does (how it moves, where it lies, which member of the cadence's family it
+// takes before the cadence) and how near Bach's it comes where the cadence is his. Calibration only: what is habitual.
+//   node studies/89-elaboration/tools/bass.mjs [--all] [--limit N]
+import { chorales, heldOut } from "./corpus.mjs";
+import * as P from "../kairotic/plan.mjs";
+import * as B from "../kairotic/bass.mjs";
+import * as core from "../kairotic/core.mjs";
+import { tables } from "../kairotic/cadence_tables.mjs";
+import { bassMovesOf } from "../../76-continuo/kairotic/under.mjs";
+
+const all = process.argv.includes("--all"), li = process.argv.indexOf("--limit"), limit = li > 0 ? Number(process.argv[li + 1]) : Infinity;
+const pc = (m) => ((m % 12) + 12) % 12;
+const cs = chorales().filter((c) => all || heldOut(c.chorale)).slice(0, limit);
+const E = [], Bh = [], noneIds = [], acc = { phrases: 0, lines: 0, none: 0, loose: 0, keptAnte: 0, inside: 0, samePc: 0, quarters: 0, sameNote: 0, bachDrawn: 0, ms: 0,
+  rangeE: 0, rangeB: 0, lowE: 0, lowB: 0, highE: 0, highB: 0, famSize: 0 };
+for (const ch of cs) {
+  const t0 = performance.now();
+  const pr = B.problem(P.problem(ch.key, ch.phrases, tables));
+  const out = core.solve(pr, { weights: {}, off: [] }, {});
+  acc.ms += performance.now() - t0;
+  out.trace.filter((e) => e.step === "bass").forEach((e, i) => {
+    acc.phrases++;
+    const a = e.alternatives[e.chosen], c = out.chosen.cadences[i], p = ch.phrases[i];
+    if (!a || !c) { acc.none++; noneIds.push(p.id); return; }
+    const bass = a.cand.bass, bach = p.satb.map((q) => q[3]), n = bass.length, q = B.quarters(n, c.hold || 0);
+    acc.lines += e.remain; if (a.cand.loose) acc.loose++;
+    if (pc(bass[q[0]]) === c.abs[0]) acc.keptAnte++;
+    acc.famSize += B.family(pr.steps[1], { given: pr.given, fixed: out.chosen, index: i }, p, c).length;
+    E.push(bass); Bh.push(bach);
+    const rng = (xs) => Math.max(...xs) - Math.min(...xs);
+    acc.rangeE += rng(bass); acc.rangeB += rng(bach); acc.lowE += Math.min(...bass); acc.lowB += Math.min(...bach); acc.highE += Math.max(...bass); acc.highB += Math.max(...bach);
+    // where the cadence is Bach's (his last two basses, his one before), how near the rest of the line comes
+    if ([0, 1, 2].every((k) => pc(bach[q[k]]) === c.abs[k])) {
+      acc.inside++;
+      for (let t = 0; t < q[0]; t++) { acc.quarters++; if (pc(bass[t]) === pc(bach[t])) acc.samePc++; if (bass[t] === bach[t]) acc.sameNote++; }
+      if (e.alternatives.some((x) => x.cand.bass.every((m, t) => m === bach[t]))) acc.bachDrawn++;
+    }
+  });
+  process.stderr.write(".");
+}
+const me = bassMovesOf(...E).pct, mb = bassMovesOf(...Bh).pct, f = (x) => x.toFixed(1), N = acc.phrases - acc.none;
+console.log(`\n${cs.length} chorales${all ? "" : " (held out)"}, ${acc.phrases} phrases, the cheapest of everything (no draw); ${(acc.ms / cs.length / 1000).toFixed(1)} s a chorale`);
+console.log(`no line: ${acc.none} (${noneIds.join(", ")}); chords freed (no line under step 1's chords): ${acc.loose}; lines a phrase: ${f(acc.lines / N)}`);
+console.log(`before the cadence: step 1's bass kept in ${f((100 * acc.keptAnte) / N)} % (family of ${f(acc.famSize / N)} notes on average)`);
+console.log(`moves      engine  Bach`);
+for (const k of ["held", "step", "third", "wider"]) console.log(`  ${k.padEnd(8)} ${f(me[k]).padStart(6)} ${f(mb[k]).padStart(6)} %`);
+console.log(`range (semitones) ${f(acc.rangeE / N)} / ${f(acc.rangeB / N)}; lowest ${f(acc.lowE / N)} / ${f(acc.lowB / N)}; highest ${f(acc.highE / N)} / ${f(acc.highB / N)} (MIDI)`);
+console.log(`where the cadence is Bach's (${acc.inside} phrases), before it: same pitch class ${f((100 * acc.samePc) / acc.quarters)} %, same note ${f((100 * acc.sameNote) / acc.quarters)} %; his whole line among the lines drawn: ${acc.bachDrawn}`);
