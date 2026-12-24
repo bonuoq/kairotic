@@ -3673,6 +3673,43 @@ Polyphonic triangle-wave synthesizer: frequencies on the left (a number or a lis
 
 See also: `reader`, `adsr~`
 
+### text · `@kairotic/melopoeia`
+
+`text [grc|ja] [meter]`
+
+A text read in a language and given out as a musical tree (left): one note per syllable (Greek) or mora (Japanese), timed as the language's prosody times it in a meter, each carrying its lyrics — :syl, :accent (its class in the language: :acute, :H, :kernel…), :qty (long or short), :lend at the end of a line — so a tree box shows the words under the notes and plays them. The words: the language (grc, the default, or ja) and a meter of it — Greek: hexameter, pentameter, iambic-trimeter, iambic-dimeter, free (the default) or seikilos; Japanese: bekku (its 4-beat lines, the default) or morae. A text comes as a string or the words of a message (msg furu ike ya / kawazu tobikomu / mizu no oto); / ends a line. On the right, each line as the engine reads it ({:text :meter :units …}), or [:error "…"]. :languages lists the languages there are, with their meters. German is in the package's data (its classes and weights, for the chorales) but is not read from a text yet: it has no syllabifier.
+
+**Inlets** 
+
+0. a text (a string, or the words of a message: msg furu ike ya / kawazu tobikomu / mizu no oto); [:meter hexameter]; bang; :languages; :clear
+
+**Outlets** 
+
+0. the text as a tree: a note per syllable (or mora), with its lyrics
+1. each line as the engine reads it ({:text :meter :units …}), the languages, or [:error "…"]
+
+**Messages and gestures**
+
+- `a text`: read in the box's language and meter
+- `[:meter :pentameter]`: reads the same text again in another meter (or reading: [:meter :morae])
+- `bang`: sends the tree again
+- `:languages`: lists the languages, with their meters (right)
+- `:clear`: forgets the text
+
+**Try:** Click the message: the hexameter comes out as a tree, each syllable a note with its accent and quantity under it. Change the meter, or write another line.
+
+```clojure
+(box :b1 "msg \"furu ike ya / kawazu tobikomu / mizu no oto\"" 40 30)
+(box :b2 "text ja" 40 80)
+(box :b3 "tree" 40 140)
+(box :b4 "print" 300 80)
+(connect :b1 0 :b2 0)
+(connect :b2 0 :b3 0)
+(connect :b2 1 :b4 0)
+```
+
+See also: `tree`, `msg`
+
 ### timeline
 
 `timeline [bpm] [loop]`
