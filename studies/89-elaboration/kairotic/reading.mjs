@@ -2,6 +2,7 @@
 // GENERATED from engine/reading.cljc by Squint 0.16.220 (tools/compile.mjs): do not edit; edit the .cljc and compile again.
 import * as squint_core from './squint-core.mjs';
 import * as t from './tonal.mjs';
+import * as topoi from './topoi.mjs';
 var voices = ["soprano", "alto", "tenor", "bass"];
 var sounding = function (line, x) {
 return squint_core.some((function (n) {
@@ -14,10 +15,10 @@ return n;
 };
 var pitches_at = function (p, x) {
 return squint_core.mapv((function (v) {
-const G__23_1 = sounding(squint_core.get(squint_core.get(p, "lines"), v), x);
-if ((G__23_1 == null)) {
+const G__22_1 = sounding(squint_core.get(squint_core.get(p, "lines"), v), x);
+if ((G__22_1 == null)) {
 return null} else {
-return squint_core.nth(G__23_1, 1)};
+return squint_core.nth(G__22_1, 1)};
 
 }), voices);
 
@@ -133,29 +134,10 @@ const cp_13 = squint_core.nth(vec___4_11, 1, null);
 const cf_14 = squint_core.nth(vec___4_11, 2, null);
 const tonic_QMARK__15 = squint_core.contains_QMARK_((new Set (["I", "i"])), cf_14);
 const v_QMARK__16 = (cp_13 === "V");
-if (squint_core.truth_(((tonic_QMARK__15) ? (((v_QMARK__16) ? ((((pn_9 === "sol")) && ((f_10 === "do")))) : (v_QMARK__16))) : (tonic_QMARK__15)))) {
-if ((fig === "sixfour")) {
-return "compound-64"} else {
-if ((fig === "sus43")) {
-return "compound-43"} else {
-if (squint_core.truth_((((a_8 === "fa")) && ((((ca_12 === "ii")) && (squint_core.get(squint_core.first(chords), "seventh"))))))) {
-return "with-65"} else {
-if ((fig === "seven")) {
-return "dominant-7"} else {
-return "simple"}}}}} else {
-if (squint_core.truth_(((tonic_QMARK__15) ? ((((f_10 === "do")) && ((((pn_9 === "re")) && (squint_core.contains_QMARK_((new Set (["V", "vii"])), cp_13)))))) : (tonic_QMARK__15)))) {
-return "tenor"} else {
-if (squint_core.truth_(((tonic_QMARK__15) ? ((((f_10 === "do")) && ((((pn_9 === "ti")) && (squint_core.contains_QMARK_((new Set (["V", "vii"])), cp_13)))))) : (tonic_QMARK__15)))) {
-return "leading-tone"} else {
-if (squint_core.truth_(((tonic_QMARK__15) ? ((((f_10 === "do")) && (squint_core.contains_QMARK_((new Set (["IV", "iv"])), cp_13)))) : (tonic_QMARK__15)))) {
-return "plagal"} else {
-if ((((cf_14 === "V")) && ((((f_10 === "sol")) && ((((m === "minor")) && ((((pn_9 === "le")) && ((cp_13 === "iv")))))))))) {
-return "phrygian"} else {
-if ((((cf_14 === "V")) && ((f_10 === "sol")))) {
-return "half"} else {
-if (squint_core.truth_(((v_QMARK__16) ? ((((pn_9 === "sol")) && (squint_core.contains_QMARK_((new Set (["vi", "VI"])), cf_14)))) : (v_QMARK__16)))) {
-return "deceptive"} else {
-return null}}}}}}};
+const ty_17 = ((squint_core.truth_(((tonic_QMARK__15) ? (((v_QMARK__16) ? ((((pn_9 === "sol")) && ((f_10 === "do")))) : (v_QMARK__16))) : (tonic_QMARK__15)))) ? ("authentic") : (((squint_core.truth_(((tonic_QMARK__15) ? ((((f_10 === "do")) && (((squint_core.contains_QMARK_((new Set (["re", "ti"])), pn_9)) && (squint_core.contains_QMARK_((new Set (["V", "vii"])), cp_13)))))) : (tonic_QMARK__15)))) ? ("authentic-6") : (((squint_core.truth_(((tonic_QMARK__15) ? ((((f_10 === "do")) && (squint_core.contains_QMARK_((new Set (["IV", "iv"])), cp_13)))) : (tonic_QMARK__15)))) ? ("plagal") : ((((((cf_14 === "V")) && ((((f_10 === "sol")) && ((((m === "minor")) && ((((pn_9 === "le")) && ((cp_13 === "iv")))))))))) ? ("phrygian") : ((((((cf_14 === "V")) && ((f_10 === "sol")))) ? ("half") : (((squint_core.truth_(((v_QMARK__16) ? ((((pn_9 === "sol")) && (squint_core.contains_QMARK_((new Set (["vi", "VI"])), cf_14)))) : (v_QMARK__16)))) ? ("deceptive") : (null))))))))))));
+if (squint_core.truth_(ty_17)) {
+return topoi.topos_of("cadence", topoi.cadence_facts(ty_17, fig, bass, ca_12, squint_core.get(squint_core.first(chords), "seventh")));
+};
 
 };
 var read_cadence = function (p) {
