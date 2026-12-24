@@ -308,6 +308,13 @@ export async function patterns(page, check) {
   await cljs(page, "(stop)");
   await cljs(page, `(delete ${hb} ${ht} ${hn} ${hc}) (connect ${pb} 0 ${pl} 1)`);
 
+  // only a pbind with holes reads a name as one of them: without holes, what arrives is taken as before
+  const hd = (await cljs(page, '(box "pbind" 5500 340)')).trim();
+  await cljs(page, `(send! ${hd} [:foo "c4/1 e4"])`);
+  const s5h = await until(page, `(get-in (current) [:boxes ${hd} :data :source])`, (x) => x.includes(":foo"));
+  check("a pbind without holes takes any tree as its :tree, whatever its tag", s5h.includes(':tree [:foo \\"c4/1 e4\\"]'), s5h);
+  await cljs(page, `(delete ${hd})`);
+
   // a tree on a pbind's inlet becomes its :tree, whose notes are the events (#450)
   await cljs(page, `(send! ${pb} [:voice "c4/1 e4 g4"])`);
   const tsrc = await until(page, `(get-in (current) [:boxes ${pb} :data :source])`, (x) => x.includes(":tree"));

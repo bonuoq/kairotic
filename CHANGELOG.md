@@ -18,8 +18,8 @@
   for its key (a tree gives its pitches to `:note` and its durations to `:dur`; a `necklace` or a `euclid`, its rhythm to
   `:dur`), is heard from the next note and starts nothing again: a rhythm keeps its place in the bar, the other keys go
   on. `[:pitches [60 64]]` on the left fills it by name. Nothing is written in the source or the history. Wires follow
-  the names of the holes when the source changes. A message such as `[:foo 1]` that is no hole nor a tree is refused by
-  a `pbind`; it was taken as its `:tree`.
+  the names of the holes when the source changes. A `pbind` with holes
+  says so when a name such as `[:foo 1]` is none of them.
 - **A `player` goes on playing when its bpm changes** (fix, #84). Another bpm in its text (typed, dragged with ⌥, undone)
   stopped it: it forgot its pattern and its clock. It keeps the beat it is on and goes on at the new tempo, as with
   `[:bpm 90]`; on a transport's clock the tempo stays the transport's. A component's `:retext` may answer with

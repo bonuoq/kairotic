@@ -59,9 +59,10 @@
                   (if m (rewrite (assoc m (second value) (nth value 2)) m) {:effects [[:print "pbind: its source does not read yet"]]})
                   (and (vector? value) (= :unset (first value)) (keyword? (second value)))
                   (if m (rewrite (dissoc m (second value)) m) {})
+                  ;; with holes, a name that is none of them is a slip, not a tree
+                  (and (seq names) (vector? value) (keyword? (first value)) (not (api/tree-tag? (first value))))
+                  {:effects [[:print (str "pbind: " (first value) " is not one of its holes (" (apply str (interpose " " names)) ")")]]}
                   ;; a musical tree (a tree box, cac, comes, a transcription): its notes are the events (#450)
-                  (and (vector? value) (keyword? (first value)) (not (api/tree-tag? (first value))))
-                  {:effects [[:print (str "pbind: " (first value) " is not one of its holes" (when (seq names) (str " (" (apply str (interpose " " names)) ")")))]]}
                   (and (some? value) (not (keyword? value)) (api/tree? value))
                   (rewrite (assoc (or m {}) :tree value) m)
                   m {:out [[0 (api/pbind-pattern m (assoc (opts-of args) :in (:in state)))]] :show :bang}
