@@ -2796,7 +2796,7 @@ See also: `msg`, `format`, `str`
 
 `prosody [de|grc|ja]`
 
-Where a sung text and its meter disagree. A tree with lyrics in (a text box's, a chorale's: notes with :syl and :accent): the same tree out (left), each clash's why and cost on its note — the analysis layer, so a tree box that shows its analysis says them there —, and the clashes on the right, each {:rule :at :against :cost :cost-of :why}. A clash: a syllable more prominent than its neighbour falls on a weaker place in the bar (mt/prosody-claims' rule :stress-on-weaker); its cost, the prominence between them × the metric levels between their places × the weight of that kind of pair. The weights are the language's (the tree's :lang, or the box's word: de, grc, ja): :prominence of each class, :pairs of each kind of clash — German's counted from how much Bach avoids each. [:pair :C :F 0.5] weighs a kind of clash anew (0: none), [:prominence :S 2] a class; a weight in the box can be dragged, and the tree is judged again as it moves. :reset takes the language's weights again; :weights sends those it judges with (right).
+Where a sung text and its meter disagree. A tree with lyrics in (a text box's, a chorale's: notes with :syl and :accent): the same tree out (left), each clash's why and cost on its note — the analysis layer, so a score after it that shows its analysis marks each clashing note red, the stronger the more it costs, its why on hover —, and the clashes on the right, each {:rule :at :against :cost :cost-of :why}. A clash: a syllable more prominent than its neighbour falls on a weaker place in the bar (mt/prosody-claims' rule :stress-on-weaker); its cost, the prominence between them × the metric levels between their places × the weight of that kind of pair. The weights are the language's (the tree's :lang, or the box's word: de, grc, ja): :prominence of each class, :pairs of each kind of clash — German's counted from how much Bach avoids each. [:pair :C :F 0.5] weighs a kind of clash anew (0: none), [:prominence :S 2] a class; a weight in the box can be dragged, and the tree is judged again as it moves. :reset takes the language's weights again; :weights sends those it judges with (right).
 
 **Inlets** 
 
@@ -2816,13 +2816,13 @@ Where a sung text and its meter disagree. A tree with lyrics in (a text box's, a
 - `:weights`: sends the weights it judges with (right)
 - `bang`: judges the tree again
 
-**Try:** Write a line in text de: the tree comes through with its clashes. Show the analysis in the tree box after it to read each one under its note; drag a weight in the prosody box and watch the clashes change.
+**Try:** Write a line in text de: the tree comes through with its clashes. A score after it, with its analysis shown, marks each clashing note red (point at one for its why); drag a weight in the prosody box and watch the clashes change.
 
 ```clojure
 (box :b1 "msg \"Herzlich tut mich verlangen\"" 40 30)
 (box :b2 "text de" 40 80)
 (box :b3 "prosody" 40 130)
-(box :b4 "tree" 40 210)
+(box :b4 "score" 40 210)
 (box :b5 "print" 300 130)
 (connect :b1 0 :b2 0)
 (connect :b2 0 :b3 0)
@@ -2918,6 +2918,7 @@ Free time written in measures, when you ask: what transcribe or a drawing left i
 (connect :b7 0 :b3 0)
 (connect :b3 0 :b4 0)
 (connect :b3 1 :b5 0)
+(show-layers :b4 :analysis :lyrics)
 ```
 
 **From your voice** — transcribe writes what pitch~ hears into the canvas hz, as strokes in free time; quantize writes them in measures. With :time :track (or quantize track) it first finds the beats of what you sang freely.
