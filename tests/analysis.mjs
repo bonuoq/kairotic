@@ -20,6 +20,8 @@ export async function analysis(page, check) {
   const pitch = (await cljs(page, '(box "pitch~" 4200 160)')).trim();
   const loaded = await until(page, '(boolean (comp/lookup "pitch~"))', (g) => g === "true", 20000);
   check("pitch~ brings the analysis package", loaded === "true", loaded);
+  const says = await until(page, `(.-textContent (js/document.querySelector (str "#scene .box[data-box='" (name ${pitch}) "'] [data-live]")))`, (t) => /pitch~/.test(t));
+  check("pitch~ shows its name", /pitch~/.test(says), says);
   const feats = (await cljs(page, '(box "features~ 20 rms centroid" 4200 220)')).trim();
   const chroma = (await cljs(page, '(box "chroma~" 4400 160)')).trim();
   const spec = (await cljs(page, '(box "spectrum~" 4600 160)')).trim();

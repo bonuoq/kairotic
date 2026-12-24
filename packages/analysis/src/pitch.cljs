@@ -98,8 +98,9 @@ registerProcessor('kairotic-yin', KairoticYin);
                 :bar (* 116 (api/clamp (or (:clarity shown) 0) 0 1))}))
    :view [[:rect {:x 2 :y 2 :w 120 :h 30 :r 3 :stroke :grid :fill :bg}]
           [:rect {:x 4 :y 28 :w :$bar :h 2 :r 1 :stroke nil :fill :accent}]
-          [:text {:x 6 :y 20 :size 13} :$note]
-          [:text {:x 118 :y 20 :anchor :end :size 9 :fill :soft} :$hz]]
+          [:text {:x 6 :y 12 :size 9 :fill :soft} "pitch~"]
+          [:text {:x 118 :y 12 :anchor :end :size 9 :fill :soft} :$hz]
+          [:text {:x 6 :y 25 :size 12} :$note]]
 
    ;; ── audio ──
    :audio {:create (fn [ac b _]
