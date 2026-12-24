@@ -5,6 +5,11 @@
 - **A topic of rhythm with two holes** (#545). A `pbind` whose pitches come from a tree and whose rhythm comes from a
   necklace, each by a hole of its own (`#pat/in`); the rhythm's numbers are dragged in the text, and the melody then
   goes into a `grove @` of its own. In English and Spanish.
+- **A topic for the core: every change is in the history** (#545). One tone whose frequency is dragged in the text,
+  each value let go one event; then a snapshot to come back to, and a branch. In English and Spanish.
+- **`grove @` and `lab~ @` have their help** (#545). Each opens with a patch that works (a phrase and its fifth; a
+  tone through a Faust low-pass) and a second step that puts it into a line of its own with `(encapsulate …)`;
+  the lab~'s step shows its M. Both name their ports, how to go in, ⌘/Ctrl+G, and M and S.
 - **A wire into a `dac~` can be muted** (#545, #650). Its M shows by the `dac~`'s inlet when the pointer is over a
   signal wire into it; a click mutes it, at half light, kept in the work; `(mute [:b2 0 :b3 0])` and `(unmute …)`.
   One rule for channels and wires: M silences what reaches the `dac~`. A lesson's step can quiet the sound of the
