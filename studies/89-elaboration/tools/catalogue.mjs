@@ -12,9 +12,11 @@ import * as T from "../kairotic/tonal.mjs";
 
 const here = (p) => new URL(p, import.meta.url);
 const entries = [];
+// the last phrase of each chorale, which closes in the chorale's key
+const lastOf = new Map(PHRASES.filter((p) => p.satb.length >= 3).map((p) => [p.chorale, p.id]));
 for (const p of PHRASES) {
   if (p.satb.length < 3) continue;
-  const r = R.read_cadence(p);
+  const r = R.read_cadence(p, lastOf.get(p.chorale) === p.id);
   const at = r.at, sop = p.satb.map((q) => q[0]);
   entries.push({
     id: p.id, chorale: p.chorale, heldOut: heldOut(p.chorale), key: r.key.name, mode: r.key.mode,

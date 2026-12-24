@@ -92,16 +92,27 @@
   "Bach's cadence at the end of phrase p, read in the key the corpus reads at its end; but where that key is major,
    the reading is a half cadence (or none) and the phrase was before in a minor key in which it reads as a full close on that key's
    tonic, major or minor, it is read there: the corpus takes a minor key's last chord with its tierce de Picardie
-   for the V of another (An Wasserflüssen Babylon's seventh phrase, in D minor, read as a half cadence in G)."
-  [p]
-  (let [ks (:keys p) k (t/read-key (last ks)) r (read-in p k)
-        prev (some (fn [x] (let [k2 (t/read-key x)] (when-not (t/same-key? k2 k) k2))) (reverse ks))]
-    (if (and prev (== (:mode k) "major") (== (:mode prev) "minor") (or (nil? (:formula r)) (== (:formula r) :half)))
-      (let [r2 (read-in p prev)]
-        (if (and (:formula r2) (not= (:formula r2) :half) (contains? #{:I :i} (:name (last (:chords r2)))))
-          (assoc r2 :picardy (== (:name (last (:chords r2))) :I))
-          r))
-      r)))
+   for the V of another (An Wasserflüssen Babylon's seventh phrase, in D minor, read as a half cadence in G).
+   With last? (the chorale's last phrase), a chorale in minor ends in its key: where the corpus reads a half cadence
+   (or none) on its tonic's major chord, in its subdominant (Allein zu dir, Herr Jesu Christ, read as i – V/V – V in D
+   minor), it is read in the chorale's key, as a full close with its tierce de Picardie."
+  ([p] (read-cadence p false))
+  ([p last?]
+   (let [ks (:keys p) k (t/read-key (last ks)) r (read-in p k)
+         prev (some (fn [x] (let [k2 (t/read-key x)] (when-not (t/same-key? k2 k) k2))) (reverse ks))
+         home (when (:key p) (t/read-key (:key p)))
+         full? (fn [x] (and (:formula x) (not= (:formula x) :half) (contains? #{:I :i} (:name (last (:chords x))))))
+         open? (or (nil? (:formula r)) (== (:formula r) :half))]
+     (cond
+       (and prev (== (:mode k) "major") (== (:mode prev) "minor") open?)
+       (let [r2 (read-in p prev)]
+         (if (full? r2) (assoc r2 :picardy (== (:name (last (:chords r2))) :I)) r))
+
+       (and last? home (== (:mode home) "minor") (not (t/same-key? home k)) open?)
+       (let [r2 (read-in p home)]
+         (if (full? r2) (assoc r2 :picardy (== (:name (last (:chords r2))) :I)) r))
+
+       :else r))))
 
 (defn read-in
   "Phrase p's cadence read in key k."
