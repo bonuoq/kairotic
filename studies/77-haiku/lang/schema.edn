@@ -62,8 +62,9 @@
   :accent
   {:doc "the accent: what it is, where it is written, and what it asks of a melody"
    :keys {:type {:required true :one-of [:pitch :stress]}
-          :source {:required true :one-of [:marks :lexicon]
-                   :doc ":marks written in the text (Greek); :lexicon a table of words (Japanese)"}
+          :source {:required true :one-of [:marks :lexicon :annotated]
+                   :doc ":marks written in the text (Greek); :lexicon a table of words (Japanese); :annotated each
+                         syllable's class comes with the text (German: the chorales' lyrics.json)"}
           :kinds {:required true :doc "each kind of accent by name, and what it asks of a melody (aoidos reads them)"}
           :pattern {:doc "how a lexical accent becomes the pitch of each unit (Tokyo: rise after the first, fall after the kernel)"}
           :inline {:doc "a mark the text may use to give or override a word's accent"}
@@ -80,7 +81,12 @@
           :merges {:doc "merges a line may make to scan (synizesis)"}}
    :rules {:merges #{:name :vowel :before :in-word :no-coda :is :only-if-needed}}}
 
-  :phonemes {:doc "per pronunciation: letters and nuclei → the voice's phonemes (Study 75)"}}
+  :phonemes {:doc "per pronunciation: letters and nuclei → the voice's phonemes (Study 75)"}
+
+  :prominence {:doc "how much each class of accent (as a syllable's :accent writes it) weighs against the others, for
+                     judging a sung text against its metre (mt/prosody-claims); a class with no number is not judged"}
+  :pairs {:doc "how much each kind of clash weighs, [more less] → a number (1 unless named, 0 none): counted from a
+                corpus with mt/prosody-avoidance and mt/avoidance-pairs, or set by hand"}}
 
  ;; a metre in :lines :metres
  ;; a reading in :lines :readings

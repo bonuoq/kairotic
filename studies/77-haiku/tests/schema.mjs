@@ -25,6 +25,14 @@ export async function run() {
   t("grc.edn fits the schema", problems.length === 0);
   for (const p of problems) notes.push("grc: " + p);
 
+  // German, as far as the chorales need it (#536): its classes and their weights, fitting the same schema
+  const de = await loadLanguage(languageUrl("de"));
+  const deProblems = check(de, schema);
+  t("de.edn fits the schema", deProblems.length === 0);
+  for (const p of deProblems) notes.push("de: " + p);
+  t("de: each class it weighs is a kind of its accent", Object.keys(de.prominence).every((c) => de.accent.kinds[c]));
+  t("grc and ja weigh their accents too", same(grc.prominence, { acute: 2, circumflex: 2, grave: 1 }));
+
   // the same tables as prosody.mjs
   const C = grc.text.classes;
   t("grc: the vowels", C.vowel === TABLES.VOWELS);

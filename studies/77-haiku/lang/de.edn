@@ -1,0 +1,30 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · German as data, as far as the chorales need it (discussion #536): the classes of accent the chorales'
+;; words come with (studies/_shared/chorales/lyrics.json, from the prosody thread), and how much each weighs against
+;; the metre. Not yet a text to cut into syllables: each syllable's class comes with the text (:annotated).
+{:language/id :de
+ :language/name "German (the chorales)"
+ :unit :syllable
+
+ :accent
+ {:type :stress
+  :source :annotated
+  ;; the classes a syllable's :accent may be
+  :kinds {:S {:doc "a word's stressed syllable"}
+          :S2 {:doc "a heavy suffix's secondary stress (-heit, -lich)"}
+          :U {:doc "an unstressed syllable"}
+          :Ue {:doc "an unstressed final schwa (-e, -en)"}
+          :C {:doc "a lexical monosyllable (Gott, sag', Lob)"}
+          :F {:doc "a grammatical monosyllable (ich, und, die)"}}}
+
+ ;; ─── how prominent each class is, against the metre (Study 85, mt/prosody-claims) ───
+ ;; Decided by the maintainer (#536, 23 Dec 2026).
+ :prominence {:S 3 :C 2 :S2 1 :F 0 :U 0 :Ue 0}
+
+ ;; How much each kind of clash weighs: counted (MPL-2.0) from the words of the chorales' first texts under their
+ ;; sopranos (studies/_shared/chorales: Sapp's Humdrum edition and the Chorale-Corpus lyrics, CC BY-NC-SA; see
+ ;; THIRD_PARTY.md), 2,196 phrases. For each kind: how far below chance (½) the more prominent syllable falls on the
+ ;; weaker place, as a share of S/Ue's (the kind with most neighbours, 233 of 2,758 against the metre). C/F: 425 of
+ ;; 2,173; S/U: 265 of 1,546. S2/F (32) and C/S2 (31) are too few to count: they weigh 1. How they are counted was
+ ;; decided by the maintainer (#536, 24 Dec 2026); Study 85's "Count again" redoes it.
+ :pairs {[:C :F] 0.75 [:C :U] 0.95 [:C :Ue] 1.15 [:S :C] 0.65 [:S :F] 1 [:S :S2] 0.8 [:S :U] 0.8 [:S :Ue] 1 [:S2 :U] 1.1}}

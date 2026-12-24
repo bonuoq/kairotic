@@ -129,4 +129,9 @@
   ;; a line's last syllable: held to the end of its bar (in feet) or one beat more, then to the bar (free)
   :end {:feet :to-bar :free :one-then-bar}
   ;; what a line may merge to scan, tried only where it does not scan without
-  :merges [{:name :synizesis :vowel "ε" :before :vowel :in-word true :no-coda true :is :long :only-if-needed true}]}}
+  :merges [{:name :synizesis :vowel "ε" :before :vowel :in-word true :no-coda true :is :long :only-if-needed true}]}
+
+ ;; ─── how prominent each accent is, against the metre (Study 85, mt/prosody-claims) ───
+ ;; A pitch accent: the acute and the circumflex raise the voice, the grave (a final acute in running speech) hardly
+ ;; does; an unaccented syllable has no :accent and is not judged. A proposal, not decided (#536).
+ :prominence {:acute 2 :circumflex 2 :grave 1}}
