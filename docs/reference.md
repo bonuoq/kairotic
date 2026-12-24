@@ -224,6 +224,44 @@ A button: when pressed (or on receiving anything) it sends a bang.
 
 See also: `msg`, `loadbang`, `metro`
 
+### buttons
+
+`buttons [icons] :start :stop … [:bpm 90]`
+
+Several messages in one box, a button each: pressed, a button sends its message, as a msg box does. buttons :start :stop :reset beside a player is its transport. Each word is a message, read as in a msg box; one of several words goes in brackets: buttons :start :stop [:bpm 90] [:bpm 140]. The orders :bang :start :play :stop :rec :reset carry their symbol; with icons first (buttons icons :start :stop), only the symbol. What comes in goes out as it is, its button flashing. With no words, :start and :stop.
+
+**Inlets** 
+
+0. anything: it goes out as it is, and the button with that message flashes
+
+**Outlets** 
+
+0. the message of the button pressed
+
+**Messages and gestures**
+
+- `buttons :start :stop`: each word is a message, a button each
+- `buttons :start [:bpm 90]`: a message of several words, in brackets
+- `buttons icons :start :stop`: only their symbols, for :bang :start :play :stop :rec :reset
+
+**Try:** Start the engine and press :start: the pattern plays. The two tempi change it as it goes, and :stop silences it. Then write icons after buttons: only the symbols stay.
+
+```clojure
+(box :b1 "buttons :start :stop :reset [:bpm 90] [:bpm 140]" 40 30)
+(box :b2 "pbind 1 loop" 200 90)
+(code :b2 "{:note [:c4 :e4 :g4 :b4] :dur 0.5}")
+(box :b3 "player" 40 140)
+(box :b4 "synth~" 40 190)
+(box :b5 "dac~" 40 240)
+(connect :b1 0 :b3 0)
+(connect :b2 0 :b3 1)
+(connect :b3 1 :b4 0)
+(connect :b3 0 :b4 1)
+(connect :b4 0 :b5 0)
+```
+
+See also: `msg`, `bang`, `player`, `transport`
+
 ### cac · `@kairotic/cac`
 
 `cac partimento|judge|imitation [voices 4] [key] [temp 0.5] [seed 1] [unit 0] [staves] [style] [k -7] [d 2] [imitation 1] [species] [invert] ([:dux :upper] for cac judge with a canon's style)`
@@ -1863,7 +1901,7 @@ Message: when pressed it sends its content, read as in Clojure: numbers, keyword
 (connect :b5 0 :b6 1)
 ```
 
-See also: `number`, `bang`
+See also: `number`, `bang`, `buttons`
 
 Reference: [EDN](https://github.com/edn-format/edn) · [Keywords and symbols](https://clojure.org/reference/data_structures#Keywords)
 
@@ -1924,7 +1962,7 @@ Operations on musical trees: a tree on the left comes out transformed. transpose
 
 ```clojure
 (box :b6 "msg :bang" 500 170)
-(box :b7 "msg :stop" 570 170)
+(box :b7 "msg :stop" 585 170)
 (box :b8 "mt play loop" 500 220)
 (box :b9 "synth~" 500 270)
 (box :b10 "gain~ 0.3" 500 320)
@@ -2358,7 +2396,7 @@ A pattern as code: a Clojure expression that returns a sequence of event maps (p
 (box :b1 "pattern 3" 40 30)
 (code :b1 "(pbind {:degree (pwhite 0 7)\n        :dur    (pchoose [0.25 0.25 0.5])\n        :octave [5 5 6]}\n       :inf)")
 (box :b2 "msg :start" 40 130)
-(box :b3 "msg :stop" 110 130)
+(box :b3 "msg :stop" 130 130)
 (box :b4 "player 120" 40 180)
 (box :b5 "synth~" 40 240)
 (box :b6 "dac~" 40 290)
@@ -2411,7 +2449,7 @@ A pattern as data: an EDN map whose values are sequences (vectors, each going ro
 (box :b1 "pbind 7 loop" 40 30)
 (code :b1 "{:degree #pat/shuffle [0 2 4 7]\n :dur    [0.5 0.5 1]\n :amp    #pat/white [0.1 0.3]}")
 (box :b2 "msg :start" 40 130)
-(box :b3 "msg :stop" 110 130)
+(box :b3 "msg :stop" 130 130)
 (box :b4 "player 110" 40 180)
 (box :b5 "synth~" 40 240)
 (box :b6 "dac~" 40 290)
@@ -2639,7 +2677,7 @@ Plays a pattern (from a pbind or a pattern box, on its right inlet) in one of th
 (box :b1 "pbind 1 loop" 40 30)
 (code :b1 "{:note [:c4 :e4 :g4 :b4 :a4 :f4]\n :dur  [0.5 0.5 1]}")
 (box :b2 "msg :start" 40 130)
-(box :b3 "msg :stop" 110 130)
+(box :b3 "msg :stop" 130 130)
 (box :b4 "player 100" 40 180)
 (box :b5 "synth~" 40 240)
 (box :b6 "dac~" 40 290)
@@ -2661,7 +2699,7 @@ Plays a pattern (from a pbind or a pattern box, on its right inlet) in one of th
 *Try:* Stop the clock and click 1: one note every 300 ms, whatever its :dur. Connect an onset~ from an adc~ instead: one note each time you play.
 
 ```clojure
-(box :b9 "metro 300" 180 130)
+(box :b9 "metro 300" 215 130)
 (box :b10 "msg 1" 180 100)
 (box :b11 "msg 0" 230 100)
 (connect :b10 0 :b9 0)
@@ -3061,7 +3099,7 @@ Writes any stream of numbers into a canvas as strokes over time: an envelope (sn
 ```clojure
 (box :b1 "knob 0 1 0.5" 40 30)
 (box :b2 "msg :rec" 140 30)
-(box :b3 "msg :stop" 200 30)
+(box :b3 "msg :stop" 215 30)
 (box :b4 "record 0 1" 40 120)
 (box :b5 "canvas" 40 170)
 (connect :b1 0 :b4 0)
@@ -3264,7 +3302,7 @@ A buffer of sound. What reaches its left inlet is recorded on `:rec` until `:sto
 ```clojure
 (box :b1 "adc~ 1" 40 30)
 (box :b2 "msg :rec" 140 30)
-(box :b3 "msg :stop" 200 30)
+(box :b3 "msg :stop" 215 30)
 (box :b4 "sample 10" 40 90)
 (box :b5 "!/ 1" 40 190)
 (box :b6 "phasor~" 40 240)
