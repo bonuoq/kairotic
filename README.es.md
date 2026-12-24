@@ -84,6 +84,7 @@ Todos publicados en npm bajo el ámbito `@kairotic`, MPL-2.0, desde este reposit
 | [`@kairotic/controls`](packages/controls/) | controles con vista propia: `knob`, `keyboard`, `scale` |
 | [`@kairotic/analysis`](packages/analysis/) | escucha: `features~`, `pitch~`, `onset~`, `chroma~`, `spectrum~`, `transcribe`, `follow`, `form~`, `monitor` |
 | [`@kairotic/data`](packages/data/) | datos de fuera: `fetch`, `edn` |
+| [`@kairotic/melopoeia`](packages/melopoeia/) | palabra y música: las lenguas como datos, `text` (un texto leído en una lengua, como árbol con sus sílabas) |
 | [`@kairotic/theory`](packages/theory/) | vistas de teoría: `pcclock`, `fourier`, `tonnetz` |
 | [`@kairotic/cac`](packages/cac/) | composición asistida: `cac` (partimento, judge), `comes` (contrapunto en vivo) y los núcleos compartidos |
 | [`@kairotic/rules`](packages/rules/) | un único motor de restricciones para todos los estilos: reglas, catálogo y estilos (sin cajas) |

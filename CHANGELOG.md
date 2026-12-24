@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **`@kairotic/melopoeia`: words and music as a package, and the `text` box (#536).** The languages are the
+  package's data (`packages/melopoeia/lang/`: Ancient Greek, Japanese and German, with their weights and `:pairs`,
+  checked against their schema), and travel inside a module too (`assets/languages.mjs`, written from them by
+  `tools/languages.mjs`), so that a page in claude.ai has them. `text [grc|ja] [meter]` reads a text in a language
+  with Study 77's prosody engine and gives it out as a tree whose notes carry its syllables (`:syl :accent :qty
+  :lend`); `[:meter :pentameter]` reads it again in another meter; on the right, each line as read. German is not
+  read from a text yet. One spelling, `meter`, in the package and in `mt/prosody-claims`' `:cost-of` (it was
+  `:metre`), as the core writes a measure's `:meter`. `tests/melopoeia.mjs` checks the trees against Study 77's,
+  `tests/words.mjs` the box in the app.
+
 - **Each language keeps its own weights, and a prosodic clash has a cost (#536).** German is a language file
   (`studies/77-haiku/lang/de.edn`: its classes of accent, their `:prominence` and the `:pairs` counted from the
   chorales), and Greek and Japanese carry their `:prominence` in theirs; the language schema knows both sections and an

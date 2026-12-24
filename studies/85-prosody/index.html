@@ -322,10 +322,10 @@ window.addEventListener("DOMContentLoaded", async function () {
     (if (empty? cs)
       "<li class='key'>No clash: the text and the metre agree, by the rules switched on.</li>"
       (apply str (for [c cs]
-                   (let [{:keys [prominence metre pair]} (:cost-of c)]
+                   (let [{:keys [prominence meter pair]} (:cost-of c)]
                      (str "<li data-path='" (pr-str (:at c)) "'" (when (= (:sel st) (:at c)) " class='sel'")
                           " style='border-left:6px solid color-mix(in srgb, var(--error) " (js/Math.round (* 100 (shade a (:cost c)))) "%, transparent)'>"
-                          (:why c) " — cost <b>" (:cost c) "</b> <span class='key'>(prominence " prominence " × metre " metre
+                          (:why c) " — cost <b>" (:cost c) "</b> <span class='key'>(prominence " prominence " × meter " meter
                           (when (not= 1 pair) (str " × pair " pair)) ")</span> <code>" (pr-str (:rule c)) " at " (pr-str (:at c)) "</code></li>")))))))
 
 (defn rules-html [a st]

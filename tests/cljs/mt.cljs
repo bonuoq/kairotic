@@ -96,7 +96,7 @@
       (t/is "… said in words" (re-find #"\"zens\" \(S\) is more prominent than \"Her\" \(Ue\)" (:why (first cs))))
       (t/eq "… a rule left out: no claim" (mt/prosody-claims t prom []) [])
       (t/eq "… and how much: the prominence between them (3 − 0) × the metric levels between their places (1) × the pair's weight (1)"
-            ((juxt :cost :cost-of) (first cs)) [3 {:prominence 3 :metre 1 :pair 1}])
+            ((juxt :cost :cost-of) (first cs)) [3 {:prominence 3 :meter 1 :pair 1}])
       (t/eq "… a kind of clash weighed less: S over Ue at half" (:cost (first (mt/prosody-claims t prom (keys mt/prosody-rules) {:pairs {[:S :Ue] 0.5}}))) 1.5)
       (t/eq "… a kind of clash weighed 0 is no clash" (mt/prosody-claims t prom (keys mt/prosody-rules) {:pairs {[:S :Ue] 0}}) [])
       (t/eq "… two places on one level, set apart only by Barlow's rank, are half a level apart"

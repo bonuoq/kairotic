@@ -836,6 +836,20 @@
     :try "The tree arrives: open the measure and pick a note: the note and its path go to print."
     :see ["fetch" "print" "tree"]}
 
+   "text"
+   {:package "@kairotic/melopoeia" :usage "text [grc|ja] [meter]"
+    :doc "A text read in a language (Ancient Greek, the default, or Japanese) and given out as a tree: a note per syllable or mora, timed by the language's meter, each with its lyrics (:syl, :accent, :qty, :lend), for a tree box to show and play."
+    :inlets ["a text (a string, or the words of a message; / ends a line); [:meter hexameter]; bang; :languages; :clear"]
+    :outlets ["the text as a tree" "each line as read ({:text :meter :units …}), the languages, or [:error \"…\"]"]
+    :messages [["\"a text\"" "read in the box's language and meter"]
+               ["[:meter :pentameter] · [:meter :morae]" "the same text read again in another meter, or another reading"]
+               ["bang" "the tree again"] [":languages" "the languages there are, with their meters (right)"] [":clear" "forgets the text"]]
+    :example (lines "(box :b1 \"msg \\\"furu ike ya / kawazu tobikomu / mizu no oto\\\"\" 40 30)" "(box :b2 \"text ja\" 40 80)"
+                    "(box :b3 \"tree\" 40 140)" "(box :b4 \"print\" 300 80)"
+                    "(connect :b1 0 :b2 0)" "(connect :b2 0 :b3 0)" "(connect :b2 1 :b4 0)")
+    :try "Click the message: Bashō's haiku comes out as a tree, in Bekku's four beats a line, each mora under its note with its pitch accent. Write text grc hexameter and a line of Homer instead."
+    :see ["tree" "msg"]}
+
    "pbind"
    {:package "@kairotic/patterns" :usage "pbind [seed] [repeat] [loop]"
     :doc "A pattern as EDN data: a map of constants, sequences and #pat/… generators, with its randomness seeded. It sends its pattern whenever it changes, for a player."

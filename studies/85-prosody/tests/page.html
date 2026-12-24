@@ -58,7 +58,7 @@ try {
   // a clash's cost: how much, and what it is made of
   const c0 = v0()[0], deg = c0.cost;
   is("the clash has a cost, its parts shown beside its why", deg > 0 && c0["cost-of"].prominence === 2 &&
-     d.getElementById("claims").textContent.includes("cost " + deg) && d.getElementById("claims").textContent.includes("prominence 2 × metre"));
+     d.getElementById("claims").textContent.includes("cost " + deg) && d.getElementById("claims").textContent.includes("prominence 2 × meter"));
   is("… its kind offered as a weight to move (C/F)", d.querySelector("#weights input[data-pair='C F']") !== null);
   P.pair("C", "F", 0.5);
   is("C/F weighed at half: the cost with it", v0().length === 1 && v0()[0].cost === deg / c0["cost-of"].pair * 0.5);

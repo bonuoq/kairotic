@@ -10,7 +10,7 @@ on:
     branches: [main]
     # The same paths for pushes and pull requests (a YAML anchor, &paths, reused below as *paths): a pull
     # request that only touches docs, examples or other workflows doesn't run the browser.
-    paths: &paths ["app/**", "core/**", "tests/**", "packages/*/package.json", "packages/*/assets/**", "site/build.mjs", ".github/workflows/tests.yml"]
+    paths: &paths ["app/**", "core/**", "tests/**", "packages/*/package.json", "packages/*/assets/**", "packages/*/src/**", "packages/*/lang/**", "site/build.mjs", ".github/workflows/tests.yml"]
   pull_request:
     paths: *paths
   workflow_dispatch:
@@ -52,6 +52,8 @@ jobs:
       - run: node tests/rules.mjs
       # Bach's chorales, phrase by phrase (studies/_shared/chorales/): the corpus, and what bach-4 makes of it
       - run: node tests/chorales.mjs
+      # @kairotic/melopoeia: its languages as data, and the text box's engine against Study 77's
+      - run: node tests/melopoeia.mjs
       # The studies' export to the app (#319): the common export.mjs, and its copies beside each study's kernel
       - run: node tests/export.mjs
       - run: node site/build.mjs
