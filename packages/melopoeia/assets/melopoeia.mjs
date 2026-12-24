@@ -117,4 +117,14 @@ export function read(id, text, { meter } = {}) {
   return { edn: r.edn, lines: r.lines };
 }
 
-export default { read, languages, metersOf, engineOf };
+/**
+ * The weights a language gives its classes and its kinds of clash, for judging a sung text against its meter
+ * (mt/prosody-claims): {prominence: {class: n}, pairs: [[more, less, w]…]}; a language without them, empty.
+ */
+export function weights(id) {
+  const L = loadLanguage(id);
+  const pairs = Object.entries(L.pairs || {}).map(([k, w]) => { const [a, b] = JSON.parse(k); return [a, b, w]; });
+  return { prominence: { ...(L.prominence || {}) }, pairs };
+}
+
+export default { read, languages, metersOf, engineOf, weights };

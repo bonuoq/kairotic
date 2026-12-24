@@ -6,7 +6,7 @@
 ;; comes back on inlet :task and goes out on the left: one note per syllable (or mora), timed by the language's
 ;; meter, its lyrics on it (:syl, :accent, :qty, :lend) — the core's lyrics layer, for a tree box to show and
 ;; play, or for any box that reads trees.
-(let [origins ["npm:@kairotic/melopoeia@0.2.0/dist/melopoeia.mjs" "kairotic/packages/melopoeia/melopoeia.mjs"]
+(let [origins ["npm:@kairotic/melopoeia@0.3.0/dist/melopoeia.mjs" "kairotic/packages/melopoeia/melopoeia.mjs"]
       word (fn [x] (cond (keyword? x) (name x) (symbol? x) (name x) (nil? x) nil :else (str x)))
       lang-of (fn [args] (or (word (:lang args)) "grc"))
       ;; a text: a string, or the words of a message (msg furu ike ya)
@@ -61,17 +61,19 @@
                     (= :languages (:arg value)) (if (:error value) {:out [[1 [:error (:error value)]]]} {:out [[1 (:value value)]]})
                     (not= (:arg value) (:waiting st)) {}          ; the answer to an older request: dropped
                     (:error value)
-                    (let [st (-> st (dissoc :waiting) (assoc :error (:error value)))]
+                    ;; a meter refused is not kept: the box goes back to the one it read in before
+                    (let [st (cond-> (-> st (dissoc :waiting) (assoc :error (:error value)))
+                               (contains? st :meter-before) (-> (assoc :meter (:meter-before st)) (dissoc :meter-before)))]
                       {:state st :show (shown-of args st) :out [[1 [:error (:error value)]]]})
                     :else
                     (let [tree (clojure.edn/read-string (:edn (:value value)))
-                          st (-> st (dissoc :waiting) (assoc :tree tree :lines (:lines (:value value)) :text (:text (:arg value))))]
+                          st (-> st (dissoc :waiting) (assoc :tree tree :lines (:lines (:value value)) :text (:text (:arg value))) (dissoc :meter-before))]
                       {:state st :show (shown-of args st) :out [[1 (:lines st)] [0 tree]]}))
 
                   (= value :languages) {:effects [[:languages :languages]]}
                   ;; another meter: the text read again in it
                   (and (sequential? value) (= :meter (first value)))
-                  (let [st (assoc st :meter (word (second value)))]
+                  (let [st (cond-> (assoc st :meter (word (second value))) (:text st) (assoc :meter-before (:meter st)))]
                     (if (:text st) (ask st (:text st)) {:state st :show (shown-of args st)}))
                   (= value :clear) {:state {} :show (shown-of args {})}
                   (= value :bang) (if (:tree st) {:out [[1 (:lines st)] [0 (:tree st)]]} {})

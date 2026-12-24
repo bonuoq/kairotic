@@ -387,6 +387,14 @@ registerProcessor('kairotic-tap', KairoticTap);
   [tree] (mt/events tree))
 (defn tree-tag? "Is k the tag of a node of a musical tree (:voice, :measure, :note…)?" [k] (contains? mt/known-tags k))
 (defn tree? "Is x a musical tree (a node, or a string of melody)?" [x] (mt/tree? x))
+(defn sung-syllables "The syllables a tree sings, each where it falls ({:voice :verse :path :bar :pos :level :rank :syl :accent …}): mt/sung-syllables." [tree] (mt/sung-syllables tree))
+(defn prosody-claims
+  "Where a tree's text and its meter disagree, each clash with its rule, its cost and its why (mt/prosody-claims):
+   prominence the weight of each class of :accent ({:S 3 :C 2 …}), opts {:pairs {[:C :F] 0.75} :rules [:stress-on-weaker]}."
+  ([tree prominence] (mt/prosody-claims tree prominence))
+  ([tree prominence {:keys [pairs rules]}] (mt/prosody-claims tree prominence (or rules (keys mt/prosody-rules)) {:pairs pairs})))
+(defn prosody-rules "The rules prosody-claims applies: {id {:doc :cost}}." [] (into {} (for [[k v] mt/prosody-rules] [k (select-keys v [:doc :cost])])))
+(defn prosody-annotate "The tree with each clash's why and cost on its note (the analysis layer), as cac judge writes a broken rule." [tree claims] (mt/prosody-annotate tree claims))
 (defn tree-attrs "The attributes of a tree's root node ({:key \"G major\"}…), {} for a string of melody." [tree] (mt/attrs (mt/expand tree)))
 (defn tree-layer
   "The tree without the keys of a layer (:analysis, :performance) — the written tree under what lies over it."

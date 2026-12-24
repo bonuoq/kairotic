@@ -103,6 +103,12 @@
             (map :cost (mt/prosody-claims [:voice [:measure {:meter [3 4]} [:rest {:dur 1}] [:note {:pitch "g4" :dur 1 :syl "b" :accent :S}] [:note {:pitch "g4" :dur 1 :syl "c" :accent :F}]]] prom))
             [1.5])
       (t/eq "… a class the language does not weigh is not judged" (mt/prosody-claims t (dissoc prom :S)) [])
+      (let [a (mt/prosody-annotate t cs)
+            whys (keep (fn [x] (when (and (vector? x) (= :note (first x))) (:why (second x)))) (tree-seq vector? seq a))]
+        (t/eq "prosody-annotate: each claim's why, and its cost, on the note it falls on (the analysis layer)"
+              (count whys) 1)
+        (t/is "… said with its cost" (re-find #"\"zens\" \(S\).*\(cost 3\)" (first whys)))
+        (t/eq "… no claim, no why" (mt/prosody-annotate t []) (mt/with-meters (mt/explicit (mt/expand t)))))
       (let [av (mt/prosody-avoidance [t] prom)]
         (t/eq "prosody-avoidance: each kind of neighbours, and how often the more prominent falls on the weaker place"
               av {[:S :F] {:n 1 :against 0} [:S :Ue] {:n 2 :against 1}})

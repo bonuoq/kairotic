@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **`prosody`: where a sung text and its meter clash, in the app (#536, @kairotic/melopoeia 0.3.0).** A box of the
+  package: a tree with lyrics in (a `text` box's, a chorale's), the same tree out with each clash's `:why` and cost
+  on its note (the analysis layer, as `cac judge` writes a broken rule), and the clashes on the right, each with its
+  rule. The weights are the language's (`:prominence` of each class, `:pairs` of each kind of clash); a message
+  (`[:pair :C :F 0.5]`, `[:prominence :S 2]`, `:reset`) or a drag of a weight in the box changes them, and the tree
+  is judged again as it moves. The api v1 gains `sung-syllables`, `prosody-claims`, `prosody-rules` and
+  `prosody-annotate` (new in `mt`), and the package's module `weights(id)`.
+  Also fixed: `text` no longer keeps a meter it refused (`[:meter :iambic]` on German), which made every text after it
+  an error.
 - **`text de`: German read from a text (#536, @kairotic/melopoeia 0.2.0).** `de.edn` gains how a word is cut into
   syllables (the old spelling of the chorales' edition: Chri-sten, zu-rü-cke, käm-pfen) and the rules its stress and
   classes follow (the ones the chorales' words were classed by, now as data), which `stress.mjs` reads. Against the

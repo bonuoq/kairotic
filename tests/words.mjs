@@ -49,5 +49,32 @@ export async function words(page, check) {
   await cljs(page, `(send! ${de} [:meter :iambic])`);
   const err = await until(page, `(last ${state(lines)})`, (x) => x.includes(":error"), 8000);
   check("... German has no meters, and says so", err.includes("no meters"), err);
+  await cljs(page, `(send! ${de} "Christ lag in Todesbanden")`);
+  const after = await until(page, `(last ${state(deTree)})`, (x) => x.includes(':syl "Christ"'), 8000);
+  check("... and keeps none: the next text is read", after.includes(':syl "Christ"'), after.slice(0, 200));
+
+  // prosody: a German line judged with German's weights, each clash's why on its note
+  const de2 = (await cljs(page, '(box "text de" 10500 40)')).trim();
+  const pr = (await cljs(page, '(box "prosody" 10500 100)')).trim();
+  const prTree = (await cljs(page, '(box "wsink" 10500 160)')).trim();
+  const prOut = (await cljs(page, '(box "wsink" 10700 160)')).trim();
+  await cljs(page, `(connect ${de2} 0 ${pr} 0) (connect ${pr} 0 ${prTree} 0) (connect ${pr} 1 ${prOut} 0)`);
+  await until(page, '(boolean (comp/lookup "prosody"))', (g) => g === "true", 20000);
+  // (Herzlich tut mich verlangen: two clashes, S/Ue and S/U, where the line is read without its upbeat)
+  await cljs(page, `(send! ${de2} "Herzlich tut mich verlangen")`);
+  const n0 = await until(page, `(count (last ${state(prOut)}))`, (x) => /^\d+$/.test(x) && x !== "0", 10000);
+  const claims = await cljs(page, `(last ${state(prOut)})`);
+  check("prosody: the clashes of a German line, each with its rule, cost and why", Number(n0) > 0 && claims.includes(":stress-on-weaker") && claims.includes(":cost") && claims.includes(":why"), claims.slice(0, 300));
+  const whys = await cljs(page, `(count (filter (fn [x] (and (vector? x) (= :note (first x)) (:why (second x)))) (tree-seq vector? seq (last ${state(prTree)}))))`);
+  check("... the tree out with a why on each clashing note (the analysis layer)", Number(whys) > 0 && Number(whys) <= Number(n0), whys + " of " + n0);
+  const kind = await cljs(page, `(:pair-kind (first (last ${state(prOut)})))`);
+  const cost0 = await cljs(page, `(reduce + (map :cost (last ${state(prOut)})))`);
+  await cljs(page, `(send! ${pr} [:pair ${kind.replace(/^\[|\]$/g, "").split(" ").join(" ")} 0])`);
+  const cost1 = await until(page, `(reduce + (map :cost (last ${state(prOut)})))`, (x) => x !== cost0, 6000);
+  check("... a kind of clash weighed 0 is no clash: the cost falls", Number(cost1) < Number(cost0), `${kind}: ${cost0} → ${cost1}`);
+  await cljs(page, `(send! ${pr} :reset)`);
+  const cost2 = await until(page, `(reduce + (map :cost (last ${state(prOut)})))`, (x) => x === cost0, 6000);
+  check("... :reset: the language's weights again", cost2 === cost0, cost2);
+  await cljs(page, `(delete ${de2} ${pr} ${prTree} ${prOut})`);
   await cljs(page, `(delete ${tx} ${tree} ${lines} ${de} ${deTree})`);
 }
