@@ -149,6 +149,13 @@ try {
        await wait(() => d.querySelector("#plan [data-cell-ph='1'].pinned") &&
          (w.scittle.core.eval_string("(:id (:cand (elaboration-page/chosen-alt (elaboration-page/place 1))))") || "").startsWith(id.split("|")[0] + "|"), 10000));
     d.getElementById("unpin").click();
+    await wait(() => !d.querySelector("#plan .cell.pinned"), 10000);
+    // Draw draws the plan too: over a few draws, some other row than the cheapest comes out
+    const rowText = () => [...d.querySelectorAll("#plan .planrow .cell")].map((c) => c.textContent).join("/");
+    const cheapest = rowText(), seen = new Set();
+    for (let k = 0; k < 6; k++) { d.getElementById("draw").click(); await new Promise((r) => setTimeout(r, 1800)); seen.add(rowText()); }
+    is("Draw draws the plan too: other rows than the cheapest come out", [...seen].some((t) => t && t !== cheapest));
+    d.getElementById("cheapest").click();
     is("… and unpinning all gives the engine's plan back", await wait(() => !d.querySelector("#plan .cell.pinned"), 10000));
   }
 } catch (e) { errors.push(String(e.message || e)); }

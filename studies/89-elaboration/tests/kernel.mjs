@@ -206,6 +206,14 @@ export async function run() {
   const ids = (s) => s.best.map((k, i) => row2[i][k].id).join(" / ");
   is("the plan: the cheapest row, and a pin on the last phrase draws the one before it to the same key",
      ids(P.search(stay, PG, row2, {})) === "G|closed / G|closed" && ids(P.search(stay, PG, row2, { 1: "D|closed" })) === "D|closed / D|closed");
+  {
+    const draws = new Set(), pinned = new Set();
+    for (let sd = 1; sd <= 40; sd++) {
+      draws.add(P.sample(stay, PG, row2, {}, core.rng(sd), 1).join());
+      pinned.add(P.sample(stay, PG, row2, { 1: "D|closed" }, core.rng(sd), 1).join());
+    }
+    is("the plan drawn: rows other than the cheapest come out, and a pin is always kept", draws.size > 1 && draws.has("0,0") && [...pinned].every((k) => k.endsWith(",1")));
+  }
   is("the plan: a pin no cell answers leaves no row", P.search(stay, PG, row2, { 1: "em|closed" }) == null);
   is("the plan's places: first, early, middle, late, penultimate, last (in 10 phrases)",
      [0, 1, 4, 6, 8, 9].map((i) => P.place_of(i, 10)).join() === "first,early,middle,late,penultimate,last");

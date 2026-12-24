@@ -132,6 +132,8 @@ tu cuenta.
   [#353](https://github.com/bonuoq/kairotic/discussions/353) es un solo motor, reglas como primitivas con nombre y
   estilos como datos EDN; lo que quede fuera de ese catálogo debe acercarse a él.
 - **Los motores son `.mjs`.** Los datos que leen (sistemas, estilos, reglas activas) pueden vivir en EDN.
+- **Un sistema nuevo empieza por [Motores que proponen](docs/engines.es.md)**: primero sus siete preguntas contestadas
+  en la discusión, y después moldes, juicios y una traza con la forma común.
 
 ## Al terminar
 

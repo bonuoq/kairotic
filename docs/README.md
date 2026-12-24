@@ -37,6 +37,8 @@
 
 - [Writing a component](writing-a-component.md) — the component contract, sections, views,
   abstractions, help, sharing.
+- [Engines that propose](engines.md) — starting a system that proposes music: seven questions, learnt moulds (topoi),
+  judgements and traces as data, six promises.
 - [How the interface looks](interface.md) — one look, one meaning: what dashes, colours, opacity and underlines say.
 - [Packages](../packages/README.md).
 - [Claude's examples](../examples/README.md) — the catalog Claude reads when it writes.

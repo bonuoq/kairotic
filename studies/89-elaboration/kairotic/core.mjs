@@ -205,20 +205,44 @@ return squint_core.assoc(j_24, "refused", squint_core.get(broken_20, "refused"))
 const alts_25 = ((squint_core.truth_(kept_22)) ? (squint_core.conj(alts_17, kept_22)) : (alts_17));
 const a_26 = ((squint_core.truth_(kept_22)) ? (squint_core.assoc(a_16, "alternatives", alts_25)) : (a_16));
 const at_27 = ((squint_core.truth_(kept_22)) ? ((squint_core.count(alts_25) - 1)) : (at_19));
-const k_28 = ((!(at_27 == null)) ? (at_27) : (draw(alts_25, squint_core.get(opts, "r"), squint_core.get(opts, "temp"))));
-const c_29 = ((!(k_28 == null)) ? (squint_core.get(squint_core.nth(alts_25, k_28), "cand")) : (null));
-let G__30 = (i_13 + 1);
-let G__31 = squint_core.conj(chosen_14, c_29);
-let G__32 = squint_core.conj(trace_15, (() => {
-const G__24_33 = squint_core.assoc(a_26, "step", squint_core.get(step, "id"), "index", i_13, "chosen", k_28, "by", ((!(at_27 == null)) ? ("musician") : ("engine")));
+const own_28 = ((squint_core.truth_((((at_27 == null)) && ((() => {
+const and_29_30 = squint_core.get(opts, "r");
+if (squint_core.truth_(and_29_30)) {
+return squint_core.get(step, "draw")} else {
+return and_29_30};
+
+})())))) ? ((() => {
+const temp__23171__auto___31 = squint_core.get(step, "draw")(squint_core.assoc(ctx, "chosen", chosen_14, "index", i_13, "pinned", pinned_3), squint_core.nth(places_1, i_13), squint_core.get(opts, "r"), squint_core.get(opts, "temp"));
+if (squint_core.truth_(temp__23171__auto___31)) {
+const cd_32 = temp__23171__auto___31;
+const or_33_34 = squint_core.first(squint_core.keep_indexed((function (k, j) {
+if ((squint_core.get(squint_core.get(j, "cand"), "id") === squint_core.get(cd_32, "id"))) {
+return k;
+};
+
+}), alts_25));
+if (squint_core.truth_(or_33_34)) {
+return or_33_34} else {
+return judge(squint_core.get(step, "rules"), style, squint_core.assoc(ctx, "chosen", chosen_14, "index", i_13, "pinned", pinned_3, "place", squint_core.nth(places_1, i_13), "style", style), cd_32)};
+};
+
+})()) : (null));
+const alts_35 = ((squint_core.map_QMARK_(own_28)) ? (squint_core.conj(alts_25, own_28)) : (alts_25));
+const a_36 = ((squint_core.map_QMARK_(own_28)) ? (squint_core.assoc(a_26, "alternatives", alts_35)) : (a_26));
+const k_37 = ((!(at_27 == null)) ? (at_27) : (((squint_core.map_QMARK_(own_28)) ? ((squint_core.count(alts_35) - 1)) : (((!(own_28 == null)) ? (own_28) : (draw(alts_35, squint_core.get(opts, "r"), squint_core.get(opts, "temp"))))))));
+const c_38 = ((!(k_37 == null)) ? (squint_core.get(squint_core.nth(alts_35, k_37), "cand")) : (null));
+let G__39 = (i_13 + 1);
+let G__40 = squint_core.conj(chosen_14, c_38);
+let G__41 = squint_core.conj(trace_15, (() => {
+const G__24_42 = squint_core.assoc(a_36, "step", squint_core.get(step, "id"), "index", i_13, "chosen", k_37, "by", ((!(at_27 == null)) ? ("musician") : ("engine")));
 if (squint_core.truth_(refused_21)) {
-return squint_core.assoc(G__24_33, "pin-refused", refused_21)} else {
-return G__24_33};
+return squint_core.assoc(G__24_42, "pin-refused", refused_21)} else {
+return G__24_42};
 
 })());
-i_13 = G__30;
-chosen_14 = G__31;
-trace_15 = G__32;
+i_13 = G__39;
+chosen_14 = G__40;
+trace_15 = G__41;
 continue;
 };
 ;break;

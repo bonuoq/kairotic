@@ -14,7 +14,8 @@
 // over uses of rules (two halves of a bar). What it finds can always be written out again (expand), the same notes:
 // the compression is lossless, and checked.
 
-import { lexicon } from "./bits.mjs";
+import { load } from "../../_shared/packages.mjs";
+const { lexicon } = await load("rules", "bits.mjs");   // @kairotic/rules' bits.mjs, as it is now (#416)
 
 export const PITCH_BITS = 7;
 

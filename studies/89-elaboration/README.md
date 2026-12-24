@@ -26,7 +26,8 @@ penultimate, last), the step between the keys of two phrases in a row, and what 
 under the soprano (the plan does not ask the soprano for what it cannot give). The cadence step then chooses inside
 the plan's cell (the hard rule `cadence/in-plan`). The page shows the plan's row, each phrase's other cells with what
 the whole row costs more through each, and the next rows; untick *the plan of the chorale first* to compare with the
-cadences alone.
+cadences alone. *Draw* draws the plan too, among every row the pins allow, as often as its cost says (forward
+filtering, backward sampling): the cheapest row is always the most common, Bach does not always write it.
 
 ## Step 1: the cadences (`engine/cadences.cljc`)
 

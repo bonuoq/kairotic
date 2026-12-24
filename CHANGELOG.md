@@ -12,6 +12,11 @@
   `:metre`), as the core writes a measure's `:meter`. `tests/melopoeia.mjs` checks the trees against Study 77's,
   `tests/words.mjs` the box in the app.
 
+- **Studies on the packages as they are now, a first step (#416).** Studies 66 (compression) and 68 (mixture) no
+  longer keep a copy of `@kairotic/rules`' `bits.mjs`: they load it through `studies/_shared/packages.mjs`, from
+  the copy Kairotic Pages serves or the repository's, so a change to the package reaches them. Their tests pass as
+  before; the copies they kept are in the history. The other studies keep theirs for now.
+
 - **Each language keeps its own weights, and a prosodic clash has a cost (#536).** German is a language file
   (`studies/77-haiku/lang/de.edn`: its classes of accent, their `:prominence` and the `:pairs` counted from the
   chorales), and Greek and Japanese carry their `:prominence` in theirs; the language schema knows both sections and an
@@ -106,6 +111,11 @@
   of `cac`, `comes`, `euclid`, `necklace` and `quantize` resized `tree` boxes, which have no size of their own since
   they show only their continuum (*work-tree* gets a `score` camera instead). An open form (`[:open … [:frag …]]`,
   read by `paths`) is no longer reported as unknown tags.
+- **Study 89: Draw draws the plan of the chorale.** The plan is drawn among every row the pins allow, with probability
+  by its cost (forward filtering, backward sampling over the same costs as the search); Cheapest still gives the
+  cheapest row. A step may now draw by itself (`:draw`), beyond its listed alternatives. Drawn four times over the
+  held-out chorales in major, the middle phrases close in the tonic 53 % (the cheapest row 58 %, Bach 36 %) and in ii
+  11 % (0 %, Bach 18 %).
 - **Study 89: the figures' voice is written in the cadence's key.** Each of its notes is spelled as the cadence's key
   spells that degree on the line of fifths (G♯ as the leading tone of A minor, B♯ in C♯ minor), as its bass already
   was; before, the continuum spelled them from their pitch alone. Checked on all 605 chords the cadences use in 27
@@ -309,6 +319,8 @@
   answer, a melody from played to written, five over eight, two tones that beat, a wandering voice, a second voice from
   the microphone, a keyboard and MIDI — as their steps, each with its why in English and Spanish. `make.mjs` makes them
   with the pointer and the keyboard, corrections and all, and saves each as a `.kairotic` with its whole history.
+- **A guide to engines that propose** (#353, #731): `docs/engines.md`, in English and Spanish. Seven questions before
+  writing one, the common form of a topos, a judgement and a trace, six promises, and how Study 91 checks them.
 - **Study 91: a partimento read through the contract** (#353). IJzerman's two-part schemata are topoi, and the rules
   that refuse or weigh each note of the upper voice are claims, on the packages' own engine. Any alternative can now be
   fixed with a click: one a rule refuses stays, with ⚠ and the rule it breaks.
