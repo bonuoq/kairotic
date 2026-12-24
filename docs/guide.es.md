@@ -82,7 +82,7 @@ los enlaces que compartes lo llevan. Ver [Kairotic Pages](pages.es.md).
   evento de la historia. Lo que se copia es el código de las cajas, así que también se puede pegar en un
   mensaje o un documento; al pegar, su última línea se lee como datos y nunca se ejecuta.
 - **Mover** una caja arrastrándola. Las cajas para tocar —`bang`, `msg`, `number`, knobs— se seleccionan
-  por el asa de su izquierda; su cuerpo es para tocar.
+  por el asa gris de su izquierda; su cuerpo es para tocar. Una caja sin ella se arrastra desde cualquier punto.
 - **Qué caja queda encima**: las cajas se dibujan en el orden en que se crearon, la más nueva encima, y
   la caja que arrastras pasa al frente, para que lo que mueves no quede nunca tapado. Es solo cómo las
   muestra tu pestaña, como la selección: no forma parte de la obra, de su historia ni de su código.

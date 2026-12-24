@@ -113,6 +113,7 @@
 
 (def hdr 20)
 (def grip 8)
+(defn grip-of "The width of the grip of box b: none in a box that is dragged from anywhere." [b] (if (touched? b) grip 0))
 (defonce score-cache (atom {}))   ; box → {:key data :node <g> :h height :pieces [...] :anchors [...]}
 (defonce vrv (atom nil))
 (defonce vrv-status (atom :loading))
@@ -188,7 +189,7 @@
     (cond
       (= :code (display-of b)) [code-w (:h (code-geom b))]
       (panel-layout b) (let [{:keys [w h]} (panel-layout b)] [w h])
-      (own-view? b) (let [[w h] (comp/size-of b)] [(+ grip w) h])
+      (own-view? b) (let [[w h] (comp/size-of b)] [(+ (grip-of b) w) h])
       (#{:canvas :html :continuum} (display-of b)) (box-size id b)
       (= :score (display-of b)) [(first (box-size id b)) (max 90 (+ hdr 8 (or (get-in @score-cache [id :h]) 70)))]
       ;; any box written `class @name` (patch @, lab~ @, tree @…): its name, then its badge, with room between them
@@ -430,8 +431,8 @@
 (defn ctl-overlay
   "The own view of a component, and the part of it under (or near) the pointer, highlighted."
   [id b x y]
-  (str (shapes-at (fid id) b (+ x grip) y)
-       (press-flash (fid id) b (+ x grip) y)
+  (str (shapes-at (fid id) b (+ x (grip-of b)) y)
+       (press-flash (fid id) b (+ x (grip-of b)) y)
        (when-let [[hid k] (:hover-hit @ui)]
          (when (= hid id)
            (let [hs (try (shp/only-hit (ctl-shapes* (ctl-m id b) b) k) (catch :default _ nil))]
@@ -1229,7 +1230,7 @@
                     music-box? (contains? #{:canvas :score :html :continuum} (display-of b))
                     code-box? (= :code (display-of b))
                     ctl? (own-view? b)
-                    action-box? (or ctl? (contains? action-classes kc))
+                    action-box? (touched? b)
                     ;; what a box says is wrong in what it made (mt par: voices barred apart), as ⚠ and why (#650)
                     bw (get-in @eng/rt [:states (fid id) :warning])
                     cls (str "box" (when bw " warns") (when (comp/subpatch? b) " sub") (when (line-ref? b) (str " ref" (when (:pin b) " pinned") (when (ref-warning b id) " warn"))) (when (or music-box? code-box?) " mus") (when code-box? " code")
@@ -1261,7 +1262,7 @@
                               "msg" (str (when-let [ic (msg-icon t)] (str "<g class=\"shapes\">" (shp/svg ic) "</g>"))
                                          "<text x=\"" (+ grip 6 (if (msg-icon t) msg-icon-w 0)) "\" y=\"16\">" (esc (str/trim (subs (str/trim t) 3))) "</text>")
                               (when ctl?
-                                (str "<rect class=\"ctl-area\" x=\"" grip "\" y=\"0\" width=\"" (- w grip) "\" height=\"" h "\"><title>"
+                                (str "<rect class=\"ctl-area\" x=\"" (grip-of b) "\" y=\"0\" width=\"" (- w (grip-of b)) "\" height=\"" h "\"><title>"
                                      (esc (str t (when-let [u (:doc (box-def b))] (str " — " u)))) "</title></rect>")))]
                 (str "<g class=\"" cls "\" data-box=\"" idn "\" transform=\"translate(" x "," y ")\">"
                      "<rect class=\"body\" width=\"" w "\" height=\"" h "\" rx=\"3\"></rect>"
@@ -1276,6 +1277,8 @@
                                                   (when (= :score (display-of b)) " (its width; the height follows the notation)")
                                                   " · double-click: default size</title></path>")))
                            (panel-layout b) (panel-svg id b w)
+                           ;; a view of its own that is only looked at: no grip, dragged from anywhere
+                           (and ctl? (not action-box?)) content
                            action-box? (str "<rect class=\"grip\" x=\"0\" y=\"0\" width=\"" grip "\" height=\"" h "\" rx=\"2\"></rect>" content)
                            ;; a patch @name: its line, followed (↻) or pinned (⌖ moment), ⚠ when something is wrong (#117)
                            (line-ref? b) (str "<text x=\"10\" y=\"16\"" (when (and (mute-box? b) (or (:mute b) (solo-silenced? id))) " class=\"muted\"") ">" (if (= t (shown-text t)) (marked-ref t) (esc (shown-text t))) "</text>"

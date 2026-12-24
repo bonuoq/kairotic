@@ -164,6 +164,7 @@
    :license "MPL-2.0"
    :io [1 1]
    :size [104 30]
+   :on-press true   ; a press: its last value again
    :args [[:ms 50] [:mode nil]]
    :receive (fn [{:keys [inlet value state args]}]
               (let [mode (snapshot-modes (:mode args))]

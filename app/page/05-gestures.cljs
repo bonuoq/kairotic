@@ -949,12 +949,13 @@
     v))
 
 (defn press-ctl!
-  "A press on a box with :on-press (buttons): what its :gesture gives for the part pressed is sent, once, as a msg box
-   does. Between its parts nothing happens."
+  "A press on a box with :on-press: what its :gesture gives for the part pressed (buttons; between its parts nothing
+   happens), or a bang if it has none (quantize, sample), is sent, once, as a msg box does."
   [f b ox oy x y echo]
   (let [m (ctl-m* f b)
-        v (try ((:gesture (box-def b)) (assoc m :x (- x ox) :y (- y oy) :dx 0 :dy 0
-                                              :hit (shp/hit-near (ctl-shapes* m b) [(- x ox) (- y oy)] 3)))
+        g (or (:gesture (box-def b)) (constantly :bang))
+        v (try (g (assoc m :x (- x ox) :y (- y oy) :dx 0 :dy 0
+                         :hit (shp/hit-near (ctl-shapes* m b) [(- x ox) (- y oy)] 3)))
                (catch :default e (js/console.error "gesture" e) nil))]
     (when (some? v) (gesture! (str echo (pr-str v) ")")))))
 
@@ -1446,7 +1447,7 @@
         (closest e ".pres-area")
         (let [el (closest e ".pres-area") [id b] (el-box el) kid (keyword (.. el -dataset -kid))
               k (when b (first (filter (fn [k] (= (:id k) kid)) (:kids (panel-layout b)))))]
-          (when (and k (fn? (:gesture (box-def (:b k)))))
+          (when (and k (touched? (:b k)))
             (.preventDefault e)
             (let [[kx ky] (kid-origin (:x b) (:y b) k)
                   f (eng/flat-id (conj (engine-path) id) kid)
