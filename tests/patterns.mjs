@@ -18,7 +18,7 @@ export async function patterns(page, check) {
   check("writing pbind brings @kairotic/patterns (pbind, pattern, player)", known === "true", known);
   if (known !== "true") { await cljs(page, `(delete ${pb})`); return; }
   check("their help patches have steps",
-    (await cljs(page, '[(count (hlp/patch-steps "pbind")) (count (hlp/patch-steps "player"))]')) === "[4 3]",
+    (await cljs(page, '[(count (hlp/patch-steps "pbind")) (count (hlp/patch-steps "player"))]')) === "[5 3]",
     await cljs(page, '[(count (hlp/patch-steps "pbind")) (count (hlp/patch-steps "player"))]'));
 
   // what reaches the four outlets of the player: [outlet value] in order
@@ -122,6 +122,20 @@ export async function patterns(page, check) {
   check("... stopped by hand, a sync does not start it; start joins the grid (here at 100 bpm)", synced.includes(" nil [[12.55 0 [:tick 4]]] "), synced);
   check("... [:sync]: the clock stopped, and it is free again", synced.endsWith(" [nil nil]]"), synced);
 
+  // another bpm in its text: the beat it is on stays, the next tick moves; on a shared clock the tempo is that clock's
+  const retexted = await cljs(page, `(let [d (comp/lookup "player")
+        go (fn [st msgs] (reduce (fn [st [inl v at]] (:state ((:receive d) {:state st :args (comp/args-for d "player 60") :inlet inl :value v :at at}))) st msgs))
+        re (fn [st a b at] ((:retext d) {:state st :args (comp/args-for d b) :was (comp/args-for d a) :at at}))
+        p (api/pbind-pattern (api/read-pbind "{:degree [0 2 4] :dur 1}") {:seed 1 :repeat :inf})
+        s (go nil [[1 p 0] [0 :start 10]]) s (go s [[0 [:tick (:gen s)] 10]])
+        a (re s "player 60" "player 120" 10.5)
+        b (re s "player 60" "player 60 4" 10.5)
+        w (re (go nil [[0 :start 1]]) "player 60" "player 90" 2)
+        y (go nil [[1 p 0] [0 [:sync 10 100] 10.3]])]
+    [(:later a) (= s (:state b)) (:later b) [(:bpm (:state w)) (:waiting (:state w)) (:later w)] (:bpm (:state (re y "player 60" "player 90" 11)))])`);
+  check("another bpm in its text: the next event moves; another quant changes nothing now; waiting it does not tick; a shared clock keeps its tempo",
+    retexted === "[[[10.75 0 [:tick 2]]] true nil [90 true nil] 100]", retexted);
+
   // the same pattern again changes nothing; a new one goes on from the same place
   const before = await cljs(page, `(:pos (get-in @eng/rt [:states ${pl}]))`);
   await cljs(page, "(refill-data!)");
@@ -209,12 +223,97 @@ export async function patterns(page, check) {
   check("... and the notes it plays end (sustain)", (await cljs(page, sink)).includes("[1 []]") || (await cljs(page, sink)).match(/\[1 \[:p\d+\]\]/) !== null);
   check("the state of a player prints, even playing an endless pattern (its stream is behind a function)",
     Number(await cljs(page, `(count (pr-str (get-in @eng/rt [:states ${pl}])))`)) < 20000);
+  // another bpm in its text (typed, dragged as a ghost, undone): it goes on from the beat it is on, at the new tempo
+  const going = `(let [s (get-in @eng/rt [:states ${pl}])] [(:mode s) (:bpm s) (some? (:pattern s))])`;
+  const goesOn = async (label, src, bpm) => {
+    await clear();
+    const n0 = Number(await cljs(page, `(:beat (get-in @eng/rt [:states ${pl}]))`));
+    await cljs(page, src);
+    // (undone, the box takes its text a moment later, when the trees are sent)
+    const now = await until(page, going, (x) => x.includes(` ${bpm} `), 2000);
+    const evs = await until(page, events, (x) => x.split("[").length > 4, 4000);
+    const bs = [...evs.matchAll(/\[\d+ ([\d.]+)\]/g)].map((m) => Number(m[1]));
+    check(label, now === `[:clock ${bpm} true]` && (await cljs(page, going)) === now && bs.length >= 3 && Math.abs(bs[0] - n0) < 0.6
+      && bs.every((b, i) => i === 0 || Math.abs(b - bs[i - 1] - 0.25) < 1e-6), `${now} from ${n0}: ${evs}`);
+  };
+  await goesOn("another bpm in its text while it plays: it goes on from the same beat, at the new tempo", `(text! ${pl} "player 200")`, 200);
+  await goesOn("... while the number is dragged (a ghost)", `(preview! {:texts {${pl} "player 150"} :why "dragged"})`, 150);
+  await goesOn("... when it is let go of without keeping it", `(discard! ${pl})`, 200);
+  await goesOn("... and undone", "(undo)", 120);
   await cljs(page, `(send! ${pl} :stop)`);
   await page.waitForTimeout(300);
   const after = await cljs(page, events);
   await page.waitForTimeout(500);
   check("stop: it stops", (await cljs(page, events)) === after, after);
   await cljs(page, "(stop)");
+
+  // holes: values that change while it plays, from the wires into its inlets (a tree the pitches, a necklace the
+  // rhythm), without a word in the history (#84)
+  const hb = (await cljs(page, '(box "pbind 7 loop" 5500 100)')).trim();
+  const ht = (await cljs(page, '(box "tree" 5700 20)')).trim(), hn = (await cljs(page, '(box "necklace 8" 5900 20)')).trim();
+  await until(page, '(boolean (comp/lookup "necklace"))', (x) => x === "true", 20000);
+  await cljs(page, `(code ${hb} "{:note #pat/in [:pitches [60 62 64]] :dur #pat/in [:rhythm [0.5]]}")`);
+  await cljs(page, `(tree! ${ht} [:voice "a4/1 b4/1 c5/2"])`);
+  check("a pbind has an inlet for each of its holes, with its name", (await cljs(page, `[(io (get-in (current) [:boxes ${hb}])) (port-doc (get-in (current) [:boxes ${hb}]) :in 2 3)]`)) === '[[3 1] ":rhythm"]');
+  await cljs(page, `(disconnect ${pb} 0 ${pl} 1) (connect ${hb} 0 ${pl} 1) (connect ${ht} 0 ${hb} 1) (connect ${hn} 3 ${hb} 2) (text! ${pl} "player 240")`);
+  const held = `(:in (:pattern (get-in @eng/rt [:states ${pl}])))`;
+  await until(page, held, (x) => x.includes("a4"));
+  await cljs(page, "(play)");
+  await cljs(page, `(send! ${pl} :reset) (send! ${pl} :start)`);
+  const nd = `(mapv (fn [[_ e]] [(:note e) (:dur e) (:beat e)]) (filter (fn [[o]] (= o 2)) (get-in @eng/rt [:states ${sk}])))`;
+  await clear();
+  const n1h = await until(page, nd, (x) => x.split("[").length > 5);
+  check("a tree in the hole of :note: its pitches, on the rhythm written", /\[69 0\.5 /.test(n1h) && /\[72 0\.5 /.test(n1h), n1h);
+  const dh = await cljs(page, depth);
+  const started = Number(await cljs(page, `(:beat (get-in @eng/rt [:states ${pl}]))`));
+  await clear();
+  await cljs(page, `(send! ${hn} [3 3 2])`);
+  const n2h = await until(page, nd, (x) => x.split("[").length > 8);
+  const ev2 = [...n2h.matchAll(/\[(\d+) ([\d.]+) ([\d.]+)\]/g)].map((m) => m.slice(1).map(Number));
+  check("a necklace in the hole of :dur while it plays: its rhythm in its place in the bar, from the next note, going on",
+    ev2.length >= 6 && ev2[0][2] >= started - 0.5 && ev2[0][2] < started + 1.5 && ev2.slice(2).every(([, d, b]) => [0, 1.5, 3].includes(b % 4) && d === (b % 4 === 3 ? 1 : 1.5)), `${started}: ${n2h}`);
+  check("... the pitches in their order", ev2.slice(1).every(([n], i) => ({ 69: 71, 71: 72, 72: 69 })[ev2[i][0]] === n), n2h);
+  await cljs(page, `(send! ${hb} [:rhythm 0.25])`);
+  await clear();
+  const n3h = await until(page, nd, (x) => x.split("[").length > 8);
+  check("[:rhythm 0.25] on the left fills it by name", n3h.includes(" 0.25 "), n3h);
+  await cljs(page, `(send! ${hb} [:rhythm 0]) (send! ${hb} [:rhythms 1])`);
+  check("what it cannot take, or a name that is not there, changes nothing", (await cljs(page, held)).includes(":rhythm 0.25") && !(await cljs(page, `(get-in (current) [:boxes ${hb} :data :source])`)).includes("rhythms"));
+  check("none of it is in the history", (await cljs(page, depth)) === dh, dh);
+  await cljs(page, `(text! ${hb} "pbind 8 loop")`);
+  await until(page, pkey, (x) => x.includes(" 8 :inf"));
+  check("another seed keeps what the holes hold", (await cljs(page, held)).includes(":rhythm 0.25"), await cljs(page, held));
+  await cljs(page, `(send! ${hb} [:rhythm])`);
+  check("[:rhythm] alone: what is written again", !(await cljs(page, held)).includes(":rhythm"), await cljs(page, held));
+  // its wires follow the names of the holes when the source changes, in the same event
+  const into = `(set (map (fn [[a _ _ i]] [a i]) (filter (fn [l] (= ${hb} (nth l 2))) (:lines (current)))))`;
+  const wires = async (src) => { await cljs(page, `(code ${hb} ${JSON.stringify(src)})`); return cljs(page, `(let [s ${into}] [(some (fn [[a i]] (when (= a ${ht}) i)) s) (some (fn [[a i]] (when (= a ${hn}) i)) s)])`); };
+  const dw = Number(await cljs(page, depth));
+  const w1 = await wires("{:dur #pat/in [:rhythm [0.5]] :amp #pat/in [:level 0.5] :note #pat/in [:pitches [60]]}");
+  check("holes in another order: each wire follows its name, in one event", w1 === "[3 1]" && Number(await cljs(page, depth)) === dw + 1, w1);
+  const w2 = await wires("{:dur #pat/in [:beat [0.5]] :amp #pat/in [:level 0.5] :note #pat/in [:pitches [60]]}");
+  check("... a hole with another name keeps its wire", w2 === "[3 1]", w2);
+  const w3 = await wires("{:dur 0.5 :note #pat/in [:pitches [60]]}");
+  check("... one taken away loses it", w3 === "[1 nil]", w3);
+  // the same in a pattern's code
+  const hc = (await cljs(page, '(box "pattern 3 loop" 5500 220)')).trim();
+  await cljs(page, `(code ${hc} "(pbind {:note (in :pitches [60 62]) :dur 0.25})")`);
+  await cljs(page, `(disconnect ${hb} 0 ${pl} 1) (connect ${hc} 0 ${pl} 1)`);
+  await until(page, pkey, (x) => x.includes(":code"));
+  await cljs(page, `(connect ${ht} 0 ${hc} 1)`);
+  await until(page, held, (x) => x.includes("a4"));
+  await clear();
+  const n4h = await until(page, nd, (x) => x.split("[").length > 6);
+  check("(in :pitches …) in a pattern's code: the same", /\[(69|71|72) 0\.25/.test(n4h) && !/\[6[02] /.test(n4h), n4h);
+  await cljs(page, "(stop)");
+  await cljs(page, `(delete ${hb} ${ht} ${hn} ${hc}) (connect ${pb} 0 ${pl} 1)`);
+
+  // only a pbind with holes reads a name as one of them: without holes, what arrives is taken as before
+  const hd = (await cljs(page, '(box "pbind" 5500 340)')).trim();
+  await cljs(page, `(send! ${hd} [:foo "c4/1 e4"])`);
+  const s5h = await until(page, `(get-in (current) [:boxes ${hd} :data :source])`, (x) => x.includes(":foo"));
+  check("a pbind without holes takes any tree as its :tree, whatever its tag", s5h.includes(':tree [:foo \\"c4/1 e4\\"]'), s5h);
+  await cljs(page, `(delete ${hd})`);
 
   // a tree on a pbind's inlet becomes its :tree, whose notes are the events (#450)
   await cljs(page, `(send! ${pb} [:voice "c4/1 e4 g4"])`);

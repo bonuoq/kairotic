@@ -36,6 +36,14 @@
 ;; the tree does not, or says it again: {:tree … :dur #pat/euclid [3 8]} plays its pitches on a tresillo (a talea
 ;; over a color), {:tree … :pan #pat/white [-1 1]} each note somewhere else. {:tree {:of … :voices [0]} …} plays
 ;; only some of its voices (by their order in it).
+;;
+;; A hole (discussion #84): #pat/in [:pitches ["c4" "e4" "g4"]] in a pbind, (in :pitches ["c4" "e4" "g4"]) in a
+;; pattern's code, is a value that a message changes while the pattern plays. It has a name and what it holds until
+;; something fills it; the box has an inlet for each. What fills it is read for the key it is in (hole-value: a tree
+;; gives its pitches to :note and its durations to :dur, a necklace its rhythm to :dur). The pattern value says what its
+;; holes hold (:in) and which pattern it is without them (:live), so that a player given the same one with other values
+;; goes on with its stream (refill) from the event it is on: a value is where it would be had it always been there, by
+;; the number of events in any key, by the beat in :dur, so a rhythm changed stays in its bar.
 
 (ns kairotic.patterns
   (:require [clojure.string :as str]
@@ -82,13 +90,13 @@
 
 ;; ───────── generators: #pat/… in EDN ─────────
 
-(def gen-names #{:seq :choose :shuffle :white :walk :series :hold :chord :euclid :pulses :necklace :chance})
+(def gen-names #{:seq :choose :shuffle :white :walk :series :hold :chord :euclid :pulses :necklace :chance :in})
 (def rhythm-gens #{:euclid :pulses :necklace :chance})
 
 (defn gen "A generator as data." [g args] {:pat/gen g :pat/args args})
 (defn gen? [x] (and (map? x) (contains? x :pat/gen)))
 
-(declare tree-arg)   ; a pbind's :tree (below, with the streams)
+(declare tree-arg filled holey?)   ; a pbind's :tree (below, with the streams)
 
 (def readers (into {} (for [g gen-names] [(symbol "pat" (name g)) (fn [x] (gen g x))])))
 
@@ -191,7 +199,17 @@
       :pulses (when-not (rhythm-args g a) (str tag " takes ones and zeros, or [[ones and zeros] pulse]: " tag " [1 0 0 1 0 0 1 0]"))
       :necklace (when-not (rhythm-args g a) (str tag " takes box notation, or [\"x..x..x.\" pulse]: " tag " \"x..x..x.\""))
       :chance (when-not (rhythm-args g a) (str tag " takes [k n] or [k n pulse]: " tag " [5 16]"))
+      :in (cond (not (and (sequential? a) (= 2 (count a)) (keyword? (first a))))
+                (str tag " takes a name and the value it has until something fills it: " tag " [:pitches [\"c4\" \"e4\"]]")
+                (#{:set :unset} (first a)) (str tag ": " (first a) " is an order of the box, not a name for a hole")
+                (holey? (second a)) (str tag ": the value of " (first a) " cannot have a hole in it"))
       (str "unknown generator " tag))))
+
+(defn- gens-of "Every generator in the values of a pbind map (its :tree aside)." [m]
+  (->> (tree-seq (fn [x] (or (map? x) (sequential? x))) (fn [x] (if (map? x) (if (gen? x) [(:pat/args x)] (vals x)) x)) (dissoc m :tree))
+       (filter gen?)))
+
+(declare hole-value hole-takes pattern?)
 
 (defn problems
   "What is wrong with a pbind map (a list of reasons, empty if nothing)."
@@ -202,9 +220,14 @@
      (for [k (keys m) :when (not (keyword? k))] (str "the keys of a pbind are keywords (" (pr-str k) " is not)"))
      (when (and (contains? m :tree) (not (tree-arg (:tree m))))
        [":tree takes a musical tree ([:voice \"c4/1 d4 e4\"], what a tree box sends) or {:of tree :voices [0]}"])
-     (->> (tree-seq (fn [x] (or (map? x) (sequential? x))) (fn [x] (if (map? x) (if (gen? x) [(:pat/args x)] (vals x)) x)) (dissoc m :tree))
-          (filter gen?)
-          (keep gen-problem)))))
+     (let [bad (keep gen-problem (filter (fn [g] (= :in (:pat/gen g))) (gens-of m)))]
+       (if (seq bad)
+         bad
+         ;; the others as they are with what the holes hold until they are filled
+         (concat (keep gen-problem (gens-of (filled m {})))
+                 (for [k (keys m) x [(get m k)] g (gens-of {k x}) :when (= :in (:pat/gen g))
+                       :let [[nm d] (:pat/args g)] :when (and (= x g) (nil? (hole-value k d)))]
+                   (str "the hole " nm " in " k " takes " (hole-takes k)))))))))
 
 ;; ───────── a tree as events (discussion #450) ─────────
 
@@ -340,6 +363,202 @@
     (seq? x) (let [n (bounded-count (inc max-period) x)] (if (<= n max-period) (if (pos? n) n :const) nil))
     :else :const)))
 
+;; ───────── holes: values that change while the pattern plays ─────────
+
+(defn holey? "Is there a hole in this value of a pbind?" [x]
+  (cond (gen? x) (or (= :in (:pat/gen x)) (holey? (:pat/args x)))
+        (vector? x) (boolean (some holey? x))
+        :else false))
+
+(defn hole-names
+  "The names of the holes in a source, in the order they are written: the inlets of its box after the first. Read from
+   the text, so they are there before it compiles, and while it has a mistake."
+  [language source]
+  (let [s (str/replace (str source) (js/RegExp. "\"(?:\\\\[\\s\\S]|[^\"\\\\])*\"|;[^\\n]*" "g") (fn [m] (if (str/starts-with? m ";") "" "\"\"")))
+        re (js/RegExp. (str (if (= language "pbind") "#pat/in\\s*\\[" "\\(in\\s") "\\s*:([^\\s,;()\\[\\]{}\"]+)") "g")]
+    (loop [acc []]
+      (if-let [m (.exec re s)]
+        (let [k (keyword (aget m 1))] (recur (if (some #{k} acc) acc (conj acc k))))
+        acc))))
+
+(defn- pulses-gen "A rhythm that arrives (box notation, pulses with a silence, what euclid or necklace send) as #pat/pulses, or nil." [v]
+  (let [ps (cond (string? v) (box-notation v)
+                 (map? v)
+                 (let [{:keys [n onsets shares pulses]} v]
+                   (cond (pulse-list? pulses) (vec pulses)
+                         (and (whole? n) (<= 1 n 1024) (sequential? onsets)) (mapv (fn [i] (if (some #{i} onsets) 1 0)) (range n))
+                         ;; an :rtm map: the intervals in pulses, a negative one a silence
+                         (and (sequential? shares) (seq shares) (every? (fn [x] (and (whole? x) (not (zero? x)))) shares))
+                         (vec (mapcat (fn [x] (if (pos? x) (cons 1 (repeat (dec x) 0)) (repeat (- x) 0))) shares))))
+                 ;; only ones could be durations of a beat: they are, in a list
+                 (and (pulse-list? v) (some #{0} v)) (vec v))]
+    (when (seq ps) (gen :pulses [ps (pulse-beats (count ps))]))))
+
+(defn- tree-values
+  "What a tree gives to key k, one value for each onset (a chord is one value), or nil."
+  [k t]
+  (let [ns (try (mt/notes t) (catch :default _ nil))
+        onsets (partition-by (fn [n] (cv/round-to (:t n) 6)) ns)
+        one (fn [xs] (if (= 1 (count xs)) (first xs) (gen :chord (vec (sort xs)))))]
+    (when (seq ns)
+      (case k
+        (:note :midinote) (mapv (fn [g] (one (map (fn [n] (cv/round-to (:pitch n) 4)) g))) onsets)
+        :freq (mapv (fn [g] (one (map (fn [n] (cv/round-to (cv/midi->hz (:pitch n)) 3)) g))) onsets)
+        ;; to the next onset; the last one to the end, and to where the first one is when it comes round
+        :dur (let [ts (mapv (fn [g] (:t (first g))) onsets) end (reduce max (map (fn [n] (+ (:t n) (:dur n))) ns))]
+               (mapv (fn [a b] (cv/round-to (- b a) 6)) ts (conj (subvec ts 1) (+ end (first ts)))))
+        :sustain (mapv (fn [g] (reduce max (map :dur g))) onsets)
+        :amp (when (every? (fn [n] (number? (:vel n))) ns) (mapv (fn [g] (reduce max (map :vel g))) onsets))
+        nil))))
+
+(defn hole-takes "What a hole in key k takes, in words." [k]
+  (case k
+    :dur "durations in beats (more than 0 in all) or a rhythm: a number, a list, \"x..x..x.\", a tree, what a necklace or a euclid sends"
+    (:note :midinote :freq) "pitches: a number, a name, a list of them, a tree"
+    "a value or a list of them"))
+
+(defn hole-value
+  "What arrives at a hole of key k as a value of a pbind, or nil when it says nothing to that key."
+  [k v]
+  (cond
+    (nil? v) nil
+    (gen? v) v
+    (pattern? v) nil
+    (mt/node? v) (tree-values k v)
+    (= k :dur) (or (pulses-gen v)
+                   (cond (number? v) (when (and (pos? v) (js/isFinite v)) v)
+                         (and (sequential? v) (seq v) (some gen? v)) (vec v)
+                         (and (sequential? v) (seq v) (every? (fn [x] (and (number? x) (>= x 0) (js/isFinite x))) v) (pos? (reduce + v))) (vec v)))
+    (map? v) (pulses-gen v)
+    (sequential? v) (when (seq v) (vec v))
+    :else v))
+
+(def ^:private plain-args "Generators whose arguments are numbers, not values of the key." #{:euclid :pulses :necklace :chance :white :walk :series})
+
+(defn- fill
+  "A value of key k with its holes filled: what fills has for them, read for the key; else what they hold as written."
+  ([x fills k] (fill x fills k false))
+  ([x fills k plain?]
+   (cond (and (gen? x) (= :in (:pat/gen x)))
+         (let [[nm d] (:pat/args x) v (get fills nm) as (fn [v] (if plain? (if (sequential? v) (vec v) v) (hole-value k v)))]
+           (if-some [y (as v)] y (as d)))
+         (gen? x) (update x :pat/args fill fills k (or plain? (contains? plain-args (:pat/gen x))))
+         (vector? x) (mapv (fn [y] (fill y fills k plain?)) x)
+         :else x)))
+
+(defn filled "A pbind map with its holes filled." [m fills]
+  (into {} (map (fn [[k x]] [k (if (holey? x) (fill x fills k) x)])) m))
+
+(defn hole-problem
+  "Why v cannot fill the hole nm of the pbind map m, or nil."
+  [m nm v]
+  (or (first (for [[k x] m g (gens-of {k x}) :when (and (= :in (:pat/gen g)) (= nm (first (:pat/args g))) (= x g) (nil? (hole-value k v)))]
+               (str nm " in " k " takes " (hole-takes k))))
+      (first (keep gen-problem (gens-of (filled m {nm v}))))))
+
+(defn value-at
+  "The value that x gives to event i, without making the ones before: a key with a hole takes its values one by one,
+   each time from what the hole holds. The randomness is the event's own (its seed has i), so every tab draws the same
+   whenever the hole changed there."
+  [x i {:keys [path beat] :as ctx}]
+  (let [r (fn [i] (rng [(:seed ctx) (:key ctx) path i]))
+        at (fn [y i j] (value-at y i (assoc ctx :path (conj path j))))]
+    (cond
+      (gen? x)
+      (let [a (:pat/args x)]
+        (case (:pat/gen x)
+          :seq (value-at (vec a) i ctx)
+          :chord (vec a)
+          :choose (let [xs (vec (elements a)) j (js/Math.floor (* ((r i)) (count xs)))] (at (nth xs j) i j))
+          :shuffle (let [xs (vec (elements a)) n (count xs) p (quot i n) j (nth (shuffled (r p) (range n)) (mod i n))] (at (nth xs j) p j))
+          :white (let [[lo hi] a] (rand-in (r i) lo hi))
+          :series (let [[x0 step n] a] (+ x0 (* step (if (and (number? n) (pos? n)) (mod i (js/Math.round n)) i))))
+          :hold (let [[beats xs] a xs (vec (elements xs))] (nth xs (mod (js/Math.floor (/ (+ beat 1e-9) beats)) (count xs))))
+          (:euclid :pulses :necklace) (let [ps (:pulses (rhythm-args (:pat/gen x) a))] (nth ps (mod i (count ps))))
+          :chance (let [{:keys [k n]} (rhythm-args :chance a)] (nth (chance-pulses (r (quot i n)) k n) (mod i n)))
+          ;; a walk is where its steps took it
+          (nth (:stream (stream-of x ctx)) i)))
+      (vector? x) (let [xs (vec (elements x)) n (count xs)] (when (pos? n) (at (nth xs (mod i n)) (quot i n) (mod i n))))
+      (seq? x) (if (<= (bounded-count (inc max-period) x) max-period) (value-at (vec x) i ctx) (nth x i nil))
+      :else x)))
+
+(defn- dur-round
+  "A :dur that comes round in a fixed time — a list of durations, a rhythm — as {:total beats :pass (fn [p] {:at [where
+   each onset is in the round] :ds [the time to the next one]})}, or nil (a number, a random one)."
+  [x ctx]
+  (let [of-pulses (fn [ps unit] (let [at (vec (keep-indexed (fn [i x] (when (= 1 x) (* i unit))) ps))]
+                                  {:at (if (seq at) at [0]) :ds (rhythm-values ps unit true)}))]
+    (cond
+      (and (vector? x) (seq x) (every? number? x))
+      (let [one {:at (vec (butlast (reductions + 0 x))) :ds x}] {:total (reduce + x) :pass (constantly one)})
+      (gen? x)
+      (case (:pat/gen x)
+        :seq (dur-round (vec (:pat/args x)) ctx)
+        (:euclid :pulses :necklace) (let [{:keys [pulses unit]} (rhythm-args (:pat/gen x) (:pat/args x)) one (of-pulses pulses unit)]
+                                      {:total (* unit (count pulses)) :pass (constantly one)})
+        :chance (let [{:keys [k n unit]} (rhythm-args :chance (:pat/args x))]
+                  {:total (* unit n) :pass (fn [p] (of-pulses (chance-pulses (rng [(:seed ctx) (:key ctx) p]) k n) unit))})
+        nil)
+      :else nil)))
+
+(defn- dur-step
+  "The :dur of event i of a key with a hole, now holding v: [dur st], st with where in the round it is (:round {:v :p
+   :j}) and what beat of the round the pattern began on (:origin). A new v joins where it would be at this beat: the
+   event lasts until its next onset."
+  [v i ctx {:keys [beat round origin] :as st}]
+  (if-let [{:keys [total pass]} (when-let [d (dur-round v ctx)] (when (pos? (:total d)) d))]
+    (let [begin? (zero? i)
+          origin (if begin? (- (first (:at (pass 0))) beat) (or origin 0))
+          go (fn [p j dur] (let [last? (>= (inc j) (count (:at (pass p))))]
+                             [dur (assoc st :origin origin :round {:v v :p (if last? (inc p) p) :j (if last? 0 (inc j))})]))]
+      (cond
+        begin? (go 0 0 (first (:ds (pass 0))))
+        (= v (:v round)) (go (:p round) (:j round) (nth (:ds (pass (:p round))) (:j round)))
+        :else
+        (let [t (+ beat origin) p (js/Math.floor (+ (/ t total) 1e-9)) in (- t (* p total)) at (:at (pass p))
+              j (first (keep-indexed (fn [j x] (when (>= x (- in 1e-6)) j)) at))]
+          (cond
+            ;; on one of its onsets
+            (and j (< (js/Math.abs (- (nth at j) in)) 1e-6)) (go p j (nth (:ds (pass p)) j))
+            j [(cv/round-to (- (nth at j) in) 9) (assoc st :origin origin :round {:v v :p p :j j})]
+            :else [(cv/round-to (- (+ total (first (:at (pass (inc p))))) in) 9)
+                   (assoc st :origin origin :round {:v v :p (inc p) :j 0})]))))
+    [(value-at v i ctx) (dissoc st :round)]))
+
+;; A key with a hole is, in the events before they are filled, {:pat/live x :i i}: its value written, and which of
+;; its values it is (counted from where its pbind began). These raw events do not depend on what the holes hold, so
+;; filling them again from any one of them is all that a change takes.
+
+(declare dur-of fill-stream)
+
+(defn- fill-event [e look seed {:keys [n beat] :as st}]
+  (reduce-kv (fn [[e st] k x]
+               (let [live (cond (and (map? x) (contains? x :pat/live)) x
+                                (holey? x) {:pat/live x :i n})]      ; written by hand in a pattern's code
+                 (if-not live
+                   [e st]
+                   (let [v (look (:pat/live live) k) i (:i live)
+                         ctx {:seed (or (:seed live) seed) :key k :path [] :beat beat}]
+                     (if (= k :dur)
+                       (let [[d st] (dur-step v i ctx st)] [(assoc e k d) st])
+                       [(assoc e k (value-at v i ctx)) st])))))
+             [e st] e))
+
+(defn- fill-cells [raw look seed st]
+  (lazy-seq
+   (when-let [s (seq raw)]
+     (let [[e st2] (fill-event (first s) look seed st)]
+       (with-meta (cons e (fill-cells (rest s) look seed (-> st2 (update :n inc) (update :beat + (dur-of e)))))
+         {:refill (fn [fills] (fill-stream s fills seed st))})))))
+
+(defn- fill-stream
+  "Raw events with their holes filled. Each cell of the stream can be filled again from there on with other values
+   (its :refill), every other key going on as it was."
+  ([raw fills seed] (fill-stream raw fills seed {:n 0 :beat 0}))
+  ([raw fills seed st]
+   (let [seen (volatile! {})]
+     (fill-cells raw (fn [x k] (let [c [k x]] (if (contains? @seen c) (get @seen c) (let [v (fill x fills k)] (vswap! seen assoc c v) v)))) seed st))))
+
 ;; ───────── events ─────────
 
 (defn dur-of "The length of an event in beats (:dur, 1 if it has none)." [e]
@@ -368,15 +587,22 @@
 (defn pbind-events
   "The events of the pbind map m: a lazy seq of maps. opts {:seed :repeat} (repeat a number or :inf). As
    in Overtone, a pattern with an endless key is endless; otherwise it has `repeat` passes of as many events as
-   its longest sequence. A new pass starts no key again: each one goes on from where it was."
-  [m {:keys [seed repeat]}]
+   its longest sequence. A new pass starts no key again: each one goes on from where it was. With holes in it, its
+   events are raw (fill-stream fills them), and in: what the holes hold now says how long its pass is."
+  [m {:keys [seed repeat in]}]
   (let [tree (tree-rows (:tree m))
         m (dissoc m :tree)
+        ;; the keys with a hole; when :dur is one, a #pat/hold follows beats that are not known yet
+        live (let [ks (filter (fn [k] (holey? (get m k))) (keys m))]
+               (into (set ks) (when (some #{:dur} ks) (filter (fn [k] (= :hold (:pat/gen (get m k)))) (keys m)))))
+        live-periods (map (fn [k] (static-period (fill (get m k) in k) k)) live)
+        whole-m m
+        m (apply dissoc m live)
         ks (sort-by str (keys m))
         holds (keep (fn [k] (let [v (get m k)] (when (and (gen? v) (= :hold (:pat/gen v))) [k (:held (stream-of v {:key k}))]))) ks)
         streamed (remove (set (map first holds)) ks)
         periods (map (fn [k] (static-period (get m k) k)) streamed)
-        seqs (concat (remove #{:const} periods) (when tree [(count tree)]))
+        seqs (concat (remove #{:const :held} (concat periods live-periods)) (when tree [(count tree)]))
         endless? (some nil? seqs)
         n (if (seq seqs) (apply max seqs) 1)
         ss (map (fn [k] (:stream (stream-of (get m k) {:seed seed :key k :pass 0}))) streamed)
@@ -385,14 +611,16 @@
                        ;; (clojure.core's: repeat is the passes here)
                        (clojure.core/repeat {}))
               ;; the tree's notes under every key: what the keys say goes over what the tree says
-              tree (map merge (cycle tree)))
+              tree (map merge (cycle tree))
+              (seq live) (map (fn [i e] (reduce (fn [e k] (assoc e k {:pat/live (get whole-m k) :i i :seed seed})) e live)) (iterate inc 0)))
         rows (if (or endless? (= repeat :inf)) all (take (* n (max 1 (or repeat 1))) all))]
     (timed rows holds)))
 
 (defn summary
   "A few words about a pbind map: its keys and how many events a pass has."
   [m]
-  (let [tree (tree-rows (:tree m))
+  (let [m (filled m {})
+        tree (tree-rows (:tree m))
         periods (concat (keep (fn [[k v]] (let [p (static-period v k)] (when-not (#{:const :held} p) p))) (dissoc m :tree))
                         (when tree [(count tree)]))
         pass (cond (some nil? periods) "endless"
@@ -412,11 +640,35 @@
 
 (defn events "A new stream of the pattern p." [p] ((:make p)))
 
+(defn live-pattern
+  "A pattern with holes: key is the pattern's without them, in what they hold now."
+  [make key in info]
+  (assoc (pattern make (conj key in) info) :live key :in in))
+
+(defn refill
+  "The rest of a stream of the pattern old, going on with what the holes of p hold; nil when p is not the same pattern
+   with other values in its holes, or the stream has ended."
+  [old p stream]
+  (when (and (:live p) (= (:live p) (:live old)))
+    (when-let [f (:refill (meta (seq stream)))] (f (:in p)))))
+
+(defn hole-message
+  "What a message to a box with holes names says: [hole value], [hole] (back to what is written), or nil when it is not
+   for one. names in order, from inlet 1; on the left, the name goes first: [:pitches [60 64]]."
+  [names inlet v]
+  (cond (and (number? inlet) (pos? inlet)) (when-let [nm (nth names (dec inlet) nil)]
+                                             (cond (= v :clear) [nm] (= v :bang) nil :else [nm v]))
+        (and (vector? v) (<= 1 (count v) 2) (some #{(first v)} names)) v
+        :else nil))
+
 (defn pbind-pattern
-  "The pattern of a pbind map. opts {:seed n :repeat n|:inf}."
+  "The pattern of a pbind map. opts {:seed n :repeat n|:inf :in {hole value}}."
   [m opts]
-  (let [opts {:seed (or (:seed opts) 0) :repeat (or (:repeat opts) 1)}]
-    (pattern (fn [] (pbind-events m opts)) [:pbind m (:seed opts) (:repeat opts)] (summary m))))
+  (let [opts {:seed (or (:seed opts) 0) :repeat (or (:repeat opts) 1) :in (or (:in opts) {})}
+        key [:pbind m (:seed opts) (:repeat opts)]]
+    (if (some holey? (vals (dissoc m :tree)))
+      (live-pattern (fn [] (fill-stream (pbind-events m opts) (:in opts) (:seed opts))) key (:in opts) (summary m))
+      (pattern (fn [] (pbind-events m opts)) key (summary m)))))
 
 ;; ───────── patterns as code ─────────
 ;; The source of a `pattern` box is a Clojure expression evaluated inside
@@ -429,54 +681,60 @@
 
 (defn code-env
   "The names a pattern's code sees, with their randomness from r. A (pbind m), which takes the passes of the box
-   (rep), sets the volatile taken."
-  [r seed rep taken]
-  (let [pb (fn ([m] (vreset! taken true) (pbind-events m {:seed seed :repeat rep})) ([m n] (pbind-events m {:seed seed :repeat (if (or (= n :inf) (= n js/Infinity)) :inf n)})))]
+   (rep), sets the volatile taken. in: what its holes hold now. A generator given a hole is one more value for a pbind
+   (or an event), as in #pat/…: what it draws from is not known until it plays."
+  [r seed rep taken in]
+  (let [or-gen (fn [g f] (fn [& xs] (if (some holey? (map (fn [x] (if (sequential? x) (vec (take 64 x)) x)) xs))
+                                      (gen g (if (#{:choose :shuffle :seq} g) (let [x (first xs)] (if (gen? x) x (vec x))) (vec xs)))
+                                      (apply f xs))))
+        pb (fn ([m] (vreset! taken true) (pbind-events m {:seed seed :repeat rep :in in})) ([m n] (pbind-events m {:seed seed :in in :repeat (if (or (= n :inf) (= n js/Infinity)) :inf n)})))]
     {:rand (fn ([] (r)) ([n] (* n (r))))
      :rand-int (fn [n] (js/Math.floor (* n (r))))
      :rand-nth (fn [xs] (pick r (vec xs)))
      :shuffle (fn [xs] (shuffled r (vec xs)))
      :pbind pb
-     :pseq (fn ([xs] (seq xs)) ([xs n] (if (or (= n :inf) (= n js/Infinity)) (cycle xs) (take (* n (count xs)) (cycle xs)))))
-     :pwhite (fn ([lo hi] (repeatedly (fn [] (rand-in r lo hi)))) ([lo hi n] (take n (repeatedly (fn [] (rand-in r lo hi))))))
-     :pchoose (fn [xs] (let [v (vec xs)] (repeatedly (fn [] (pick r v)))))
-     :pshuffle (fn [xs] (let [v (vec xs)] ((fn pass [] (lazy-seq (concat (shuffled r v) (pass)))))))
-     :pseries (fn ([x step] (iterate (fn [x] (+ x step)) x)) ([x step n] (take n (iterate (fn [x] (+ x step)) x))))
-     :pwalk (fn [x0 step lo hi] (:stream (stream-of (gen :walk [x0 step lo hi]) {:seed [seed (r)]})))
+     :in (fn [nm value] (let [g (gen :in [nm value])] (if-let [p (gen-problem g)] (throw (js/Error. (str/replace p "#pat/in" "in"))) g)))
+     :pseq (or-gen :seq (fn ([xs] (seq xs)) ([xs n] (if (or (= n :inf) (= n js/Infinity)) (cycle xs) (take (* n (count xs)) (cycle xs))))))
+     :pwhite (or-gen :white (fn ([lo hi] (repeatedly (fn [] (rand-in r lo hi)))) ([lo hi n] (take n (repeatedly (fn [] (rand-in r lo hi)))))))
+     :pchoose (or-gen :choose (fn [xs] (let [v (vec xs)] (repeatedly (fn [] (pick r v))))))
+     :pshuffle (or-gen :shuffle (fn [xs] (let [v (vec xs)] ((fn pass [] (lazy-seq (concat (shuffled r v) (pass))))))))
+     :pseries (or-gen :series (fn ([x step] (iterate (fn [x] (+ x step)) x)) ([x step n] (take n (iterate (fn [x] (+ x step)) x)))))
+     :pwalk (or-gen :walk (fn [x0 step lo hi] (:stream (stream-of (gen :walk [x0 step lo hi]) {:seed [seed (r)]}))))
      ;; the notes of a tree as events (#450): (ptree t), (ptree t [0]) some of its voices
      :ptree (fn ([t] (tree-events t nil)) ([t voices] (tree-events t voices)))}))
 
-(def code-names (sort (map name (keys (code-env (constantly 0) 0 1 (volatile! false))))))
+(def code-names (sort (map name (keys (code-env (constantly 0) 0 1 (volatile! false) {})))))
 
 (defn flat-events
   "The event maps of what a pattern's code returned: a map is one pbind, a sequence is flattened."
-  [x seed rep]
+  ([x seed rep] (flat-events x seed rep {}))
+  ([x seed rep in]
   (letfn [(fl [x] (cond (map? x) [x] (sequential? x) (mapcat fl x) :else []))]
     (if (map? x)
-      (pbind-events x {:seed seed :repeat rep})
-      (fl x))))
+      (pbind-events x {:seed seed :repeat rep :in in})
+      (fl x)))))
 
 (defn code-events
   "The events of a compiled `pattern` source f, all its passes: a map or a (pbind m) makes them itself; anything
-   else is evaluated again for each one, until a pass gives nothing."
-  [f seed rep]
+   else is evaluated again for each one, until a pass gives nothing. With holes in it (in: what they hold), raw."
+  [f seed rep in]
   (let [taken (volatile! false)
-        env (code-env (rng [seed :code]) seed rep taken)
+        env (code-env (rng [seed :code]) seed rep taken in)
         go (fn go [n]                    ; n passes left
              (lazy-seq
-              (let [x (f env) evs (flat-events x seed rep)]
+              (let [x (f env) evs (flat-events x seed rep in)]
                 (concat evs
                         (lazy-seq        ; only once this pass has ended: a lazy pbind has been called by then
                          (when-not (or (map? x) @taken (empty? evs) (<= n 1)) (go (dec n))))))))]
     (go (if (= rep :inf) js/Infinity rep))))
 
 (defn code-pattern
-  "The pattern of a compiled `pattern` source f. opts {:seed :repeat :source}."
+  "The pattern of a compiled `pattern` source f. opts {:seed :repeat :source :in {hole value}}."
   [f opts]
-  (let [seed (or (:seed opts) 0) rep (or (:repeat opts) 1)]
-    (pattern (fn [] (code-events f seed rep))
-             [:code (:source opts) seed rep]
-             "code")))
+  (let [seed (or (:seed opts) 0) rep (or (:repeat opts) 1) in (or (:in opts) {}) key [:code (:source opts) seed rep]]
+    (if (seq (hole-names "pattern" (:source opts)))
+      (live-pattern (fn [] (fill-stream (code-events f seed rep in) in seed)) key in "code")
+      (pattern (fn [] (code-events f seed rep in)) key "code"))))
 
 ;; ───────── pitch: what an event plays ─────────
 
@@ -705,7 +963,7 @@
          (try
            (let [f (js/scittle.core.eval_string (str "(fn [{:keys [" (str/join " " code-names) "]}]\n(do " source "\n))"))
                  ;; tried once, so a mistake is told now and not when it plays
-                 first-events (take 2 (flat-events (f (code-env (rng 0) 0 1)) 0 1))]
+                 first-events (take 2 (flat-events (f (code-env (rng 0) 0 1 (volatile! false) {})) 0 1))]
              (cond (not (fn? f)) (rej (js/Error. "a pattern is an expression"))
                    (empty? first-events) (rej (js/Error. "it gives no events: return event maps ({:degree 0 :dur 1}), a sequence of them, or a map to read as a pbind"))
                    :else (res {:value f :info {:summary (str "pattern · " (str/join " " (map name (sort (keys (first first-events))))))}})))

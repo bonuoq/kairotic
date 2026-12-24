@@ -55,8 +55,9 @@ Aplícalo (Ctrl/⌘+Enter). La caja muestra `✓ defines «twice»` y ya puedes 
 Cuando el texto de la caja cambia mientras suena (un número arrastrado con ⌥, el campo, la REPL), el motor olvida su
 estado, salvo que el componente tenga `:retext (fn [{:keys [state args was at]}] estado-nuevo)`: entonces sigue desde
 lo que tenía, con sus argumentos nuevos (un `ramp` sigue donde va en su camino, un `metro` su pulso); `was` trae los
-argumentos de antes. También puede responder como `:receive`, `{:state … :show … :out …}`, para enseñar el cambio o
-mandarlo otra vez (un `euclid` que ya había mandado su ritmo).
+argumentos de antes. También puede responder como `:receive`, `{:state … :show … :out … :later …}`, para enseñar el
+cambio, mandarlo otra vez (un `euclid` que ya había mandado su ritmo) o volver a pedir su próximo momento (un `player` con
+otro tempo). Lo mismo pasa cuando el texto cambia con ⌘Z, con un momento de la historia o por otra persona de la sala.
 
 ## 3. Argumentos declarados
 
@@ -189,9 +190,11 @@ tal cual:
 
 Una clase puede ser una caja de datos propia, como `tree`: con **`:sends (fn [box] valor)`** la página
 envía ese valor por el outlet 0 cada vez que cambian el texto o los datos de la caja, y otra vez hacia una
-línea nueva o una caja posterior que cambió (`box` es `{:id :text :args :data}`; devuelve nil mientras no
+línea nueva o una caja posterior que cambió (`box` es `{:id :text :args :data :state}`; devuelve nil mientras no
 esté listo, como una fuente que aún se compila). `pbind` y `pattern` (en
-[`@kairotic/patterns`](../packages/patterns/README.md)) envían así su pattern.
+[`@kairotic/patterns`](../packages/patterns/README.md)) envían así su pattern. Si su
+fuente le da entradas (los huecos de `pbind`), **`:inlet-names (fn [box] nombres)`** dice cómo se llaman desde la 1: se ven
+al pasar por encima, y los cables las siguen cuando la fuente cambia.
 
 ## 6. Un componente hecho de un patch
 

@@ -797,7 +797,7 @@ Audio output: each inlet is an output channel, the ones written after it (dac~ 1
 
 **Inlets** 2: one inlet per output channel: those written after it (1 2 by default)
 
-**Try:** Only the left channel sounds: connect the gain~ to the right inlet too.
+**Try:** Only the left channel sounds: connect the gain~ to the right inlet too. Then point at a wire into the dac~ and click its M, by the inlet: that wire is muted, or (mute [:b2 0 :b3 0]).
 
 ```clojure
 (box :b1 "osc~ 330" 40 30)
@@ -2539,7 +2539,7 @@ Plays a pattern (from a pbind or a pattern box, on its right inlet) in one of th
 
 - `:start · :stop`: its own clock: every event lasts its :dur in beats at its bpm
 - `player 120 4`: start on a multiple of 4 beats: players with the same tempo meet
-- `[:bpm 90]`: another tempo, without a jump
+- `[:bpm 90]`: another tempo, without a jump (as when the bpm in its text is changed or dragged while it plays)
 - `[:sync t0 bpm] (from a transport)`: the room's beat, or a performer's: it joins on the next beat (or multiple of quant), from the beginning of the pattern, and follows every change of tempo without a jump; [:sync] lets it go
 - `bang`: the next event now (and the ones of :dur 0 right after it)
 - `a number`: a position in beats: every event is a span, from its onset to its end, that sounds while the position is inside it — entered at its onset going forwards, at its end going backwards (:dir :back); what a step passes over sounds within it

@@ -54,8 +54,9 @@ called `twice`.
 When the box's text changes while it sounds (a number dragged with ⌥, the field, the REPL), the engine forgets its
 state, unless the component has `:retext (fn [{:keys [state args was at]}] new-state)`: then it keeps going from what
 it held, with its new arguments (a `ramp` keeps where it is on its way, a `metro` its ticking); `was` holds the arguments
-before. It may also answer as `:receive` does, `{:state … :show … :out …}`, to show the change or send it again (a
-`euclid` that had sent its rhythm).
+before. It may also answer as `:receive` does, `{:state … :show … :out … :later …}`, to show the change, send it again (a
+`euclid` that had sent its rhythm) or ask for its next moment again (a `player` at another tempo).
+The same happens when the text changes with ⌘Z, with a moment of the history or from someone else in the room.
 
 ## 3. Declared arguments
 
@@ -185,9 +186,11 @@ accumulator does not count it twice, a learner does not learn it twice. Compare 
 
 A class can be a data box of its own, as `tree` is: with **`:sends (fn [box] value)`** the page sends
 that value out of outlet 0 whenever the text or the data of the box changes, and again toward a new line
-or a box after it that changed (`box` is `{:id :text :args :data}`; return nil while it is not ready,
+or a box after it that changed (`box` is `{:id :text :args :data :state}`; return nil while it is not ready,
 such as a source still compiling). `pbind` and `pattern` (in
-[`@kairotic/patterns`](../packages/patterns/README.md)) send their pattern this way.
+[`@kairotic/patterns`](../packages/patterns/README.md)) send their pattern this way. If
+its source gives it inlets (`pbind`'s holes), **`:inlet-names (fn [box] names)`** says the names of those from 1 on: they
+are shown on hover, and the wires follow them when the source changes.
 
 ## 6. A component made of a patch
 

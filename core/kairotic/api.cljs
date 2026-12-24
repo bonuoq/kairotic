@@ -341,8 +341,18 @@ registerProcessor('kairotic-tap', KairoticTap);
   "A pattern value made by a component: make gives a new stream (a lazy seq of event maps) each time it is called; key
    tells whether two patterns are the same (equal keys, the same music); info a few words about it (#450)."
   [make key info] (pat/pattern make key info))
-(defn pbind-pattern "The pattern of a pbind map, with {:seed n :repeat n|:inf}." [m opts] (pat/pbind-pattern m opts))
-(defn code-pattern "The pattern of a compiled \"pattern\" source, with {:seed :repeat :source}." [f opts] (pat/code-pattern f opts))
+(defn pattern-refill
+  "The rest of a stream of the pattern old, going on from its next event with what the holes of p hold (#pat/in, in); nil
+   when p is another pattern." [old p stream] (pat/refill old p stream))
+(defn pattern-holes
+  "The names of the holes in a source (language \"pbind\" or \"pattern\"), as written: the inlets of its box from 1 on."
+  [language source] (pat/hole-names language source))
+(defn hole-message
+  "What a message says to a box with holes names: [hole value], [hole] (back to what is written) or nil (not for one)."
+  [names inlet value] (pat/hole-message names inlet value))
+(defn hole-problem "Why value cannot fill the hole nm of a pbind map, or nil." [m nm value] (pat/hole-problem m nm value))
+(defn pbind-pattern "The pattern of a pbind map, with {:seed n :repeat n|:inf :in {hole value}}." [m opts] (pat/pbind-pattern m opts))
+(defn code-pattern "The pattern of a compiled \"pattern\" source, with {:seed :repeat :source :in {hole value}}." [f opts] (pat/code-pattern f opts))
 (defn read-pbind "The text of a pbind as a map (#pat/… as generators); throws when it does not read." [source] (pat/read-spec source))
 (defn pbind-problems "What is wrong with a pbind map: a list of reasons, empty if nothing." [m] (pat/problems m))
 (defn pbind-source "A pbind map written back as the text of its box." [m] (pat/spec->source m))
@@ -375,6 +385,7 @@ registerProcessor('kairotic-tap', KairoticTap);
   "The events of a musical tree, in time order: {:kind :note|… :t :dur (beats) :pitch (MIDI) :voice :path}, with every other
    key of its node (a bass note's :fig, :key…)."
   [tree] (mt/events tree))
+(defn tree-tag? "Is k the tag of a node of a musical tree (:voice, :measure, :note…)?" [k] (contains? mt/known-tags k))
 (defn tree? "Is x a musical tree (a node, or a string of melody)?" [x] (mt/tree? x))
 (defn tree-attrs "The attributes of a tree's root node ({:key \"G major\"}…), {} for a string of melody." [tree] (mt/attrs (mt/expand tree)))
 (defn tree-layer

@@ -305,11 +305,13 @@
                       (into (for [[f v] recomputes :when (not= v (get old-recomputes f))] f))))
         upstream (when (seq changed) (reaching (:lines p) changed))]
     (when changed
-      ;; a box that is new, or whose text changed, starts empty: nothing of what an earlier box with
-      ;; that id showed or held
-      ;; (not one already forgotten when it was made or rewritten here: what it received since is its own)
+      ;; a box that is new starts empty: nothing of what an earlier box with that id showed or held. One whose text
+      ;; changed (⌘Z, a moment of the history, someone else in the room) keeps or forgets it as with text!: a ramp, a
+      ;; metro, a counter, a player go on
+      ;; (not one already kept or forgotten when it was made or rewritten here: what it received since is its own)
       (doseq [[f text] (second shape) :when (not= text (get old-texts f))]
-        (when-not (contains? @forgotten-now f) (eng/forget! f))
+        (when-not (contains? @forgotten-now f)
+          (if-let [old (get old-texts f)] (eng/retext! f old text) (eng/forget! f)))
         (swap! live-trees dissoc f)
         (when (contains? @score-cache f) (vreset! redraw true) (swap! score-cache dissoc f)))
       (reset! sent-shape shape)
@@ -344,7 +346,8 @@
             :let [d (comp/lookup (box-class (:text b)))]
             :when (fn? (:sends d))]
       (let [k [(:text b) (:data b)]
-            v (try ((:sends d) {:id f :text (:text b) :args (comp/args-for d (:text b)) :data (:data b)})
+            v (try ((:sends d) {:id f :text (:text b) :args (comp/args-for d (:text b)) :data (:data b)
+                                  :state (get-in @eng/rt [:states f])})
                    (catch :default e (js/console.error e) nil))]
         (when (some? v)
           (try

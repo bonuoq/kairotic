@@ -825,7 +825,7 @@
    "pbind"
    {:package "@kairotic/patterns" :usage "pbind [seed] [repeat] [loop]"
     :doc "A pattern as EDN data: a map of constants, sequences and #pat/… generators, with its randomness seeded. It sends its pattern whenever it changes, for a player."
-    :inlets ["bang: sends its pattern again · a map: replaces it (one event of the history) · [:set :dur [1 0.5]]: one key · [:unset :amp] · a musical tree (a tree box, cac partimento, comes): becomes its :tree"]
+    :inlets ["bang: sends its pattern again · a map: replaces it (one event of the history) · [:set :dur [1 0.5]]: one key · [:unset :amp] · a musical tree (a tree box, cac partimento, comes): becomes its :tree · [:pitches [60 64]]: fills the hole :pitches"]
     :outlets ["its pattern (a factory of streams), for a player"]
     :messages [["{:degree [0 2 4] :dur 0.5}" "a key with a vector is a sequence, going round on its own: with loop, five degrees over three durations meet again after fifteen notes"]
                ["#pat/choose [0.25 0.5] · #pat/white [0 7] · #pat/walk [0 2 -7 7]" "endless random values (the same for everyone: the seed)"]
@@ -838,6 +838,9 @@
                [":amp #pat/white [0.2 0.6]" "the loudness of each note (0…1), for synth~ and a polyphonic faust~"]
                ["{:tree [:voice \"c4/1 e4 g4\"] :dur #pat/euclid [3 8]}" "a musical tree's notes as the events (:midinote :sustain :dur :voice :amp; notes that start together at :dur 0), the other keys going on over them note by note: here its pitches on a tresillo"]
                ["{:tree {:of … :voices [0]}}" "only some of the tree's voices, by their order in it"]
+               ["{:note #pat/in [:pitches [\"c4\" \"e4\"]]}" "a hole: an inlet of its own, whose value (a tree, a list, a number…) is heard from the next note; nothing starts again and nothing is written"]
+               ["{:dur #pat/in [:rhythm [1 0.5]]}" "a hole in :dur takes durations, a tree's, or the rhythm of a necklace or a euclid, which keeps its place in the bar"]
+               ["[:pitches [60 64]] · [:pitches]" "fills the hole by name, on the left · what is written again (or :clear on its inlet)"]
                ["pbind 7 · pbind 7 4 · pbind 7 loop" "the seed · four passes · for ever"]]
     :example (lines "(box :b1 \"pbind 7 loop\" 40 30)"
                     "(code :b1 \"{:degree #pat/shuffle [0 2 4 7]\\n :dur    [0.5 0.5 1]\\n :amp    #pat/white [0.1 0.3]}\")"
@@ -857,18 +860,25 @@
             {:title "Random, but the same"
              :note "Every key has a seed of its own (the box's seed and its name): changing one key leaves the randomness of the others as it was."
              :example (lines "(code :b1 \"{:degree #pat/walk [0 1 -4 9]\\n :dur    #pat/choose [0.25 0.25 0.5]\\n :scale  :dorian}\")")
-             :try "Start, stop and start again: the same walk. Change :scale to :lydian: the same rhythm and contour, other notes."}]
-    :see ["pattern" "player" "tree"]}
+             :try "Start, stop and start again: the same walk. Change :scale to :lydian: the same rhythm and contour, other notes."}
+            {:title "Pitches from a tree, rhythm from a necklace"
+             :note "#pat/in is a hole: a value with an inlet of its own, that changes while the pattern plays. What fills it is read for its key: the tree gives its pitches to :note, the necklace its rhythm to :dur. It is heard from the next note, and nothing is written in the pbind."
+             :example (lines "(code :b1 \"{:note #pat/in [:pitches [\\\"c4\\\" \\\"e4\\\" \\\"g4\\\"]]\\n :dur  #pat/in [:rhythm [0.5]]}\")"
+                             "(box :b7 \"tree\" 300 30)" "(tree! :b7 [:voice \"c4/1 eb4 g4 bb4 a4\"])" "(box :b8 \"necklace 8\" 300 160)"
+                             "(connect :b7 0 :b1 1)" "(connect :b8 0 :b1 2)")
+             :try "Press start, then press pulses on the necklace: the rhythm changes under the same five pitches. Edit the tree: the pitches change over the same rhythm."}]
+    :see ["pattern" "player" "tree" "necklace"]}
 
    "pattern"
    {:package "@kairotic/patterns" :usage "pattern [seed] [repeat] [loop]"
     :doc "A pattern as Clojure code: an expression that returns event maps (or one map, read as a pbind), with seeded randomness and pbind, pseq, pwhite, pchoose, pshuffle, pseries, pwalk at hand. In a shared room it runs only after (trust-scripts true)."
-    :inlets ["bang: sends its pattern again"]
+    :inlets ["bang: sends its pattern again · [:pitches [60 64]]: fills the hole :pitches"]
     :outlets ["its pattern (a factory of streams), for a player"]
     :messages [["(pbind {:degree (pwhite 0 7) :dur 0.25} :inf)" "a pbind whose values are lazy sequences"]
                ["(concat (pbind m1 1) (pbind m2 1))" "phrases one after another, one pass each; with loop, all of them round again"]
                ["pattern 7 · pattern 7 4 · pattern 7 loop" "the seed · four passes · for ever: also of events written by hand, made again each pass"]
                ["(for [d (range 8)] {:degree d :dur (if (even? d) 0.5 0.25)})" "any Clojure that gives event maps"]
+               ["(pbind {:note (in :pitches [60 64])} :inf)" "a hole, as #pat/in in a pbind: an inlet of its own, whose value is heard from the next note"]
                ["rand · rand-int · rand-nth · shuffle" "seeded by the box: the same for everyone"]]
     :example (lines "(box :b1 \"pattern 3\" 40 30)"
                     "(code :b1 \"(pbind {:degree (pwhite 0 7)\\n        :dur    (pchoose [0.25 0.25 0.5])\\n        :octave [5 5 6]}\\n       :inf)\")"
@@ -888,7 +898,7 @@
               "the whole event, with :beat, :hz and :ids (and :dir :back when entered from its end)" "the beat"]
     :messages [[":start · :stop" "its own clock: every event lasts its :dur in beats at its bpm"]
                ["player 120 4" "start on a multiple of 4 beats: players with the same tempo meet"]
-               ["[:bpm 90]" "another tempo, without a jump"]
+               ["[:bpm 90]" "another tempo, without a jump (as when the bpm in its text is changed or dragged while it plays)"]
                ["[:sync t0 bpm] (from a transport)" "the room's beat, or a performer's: it joins on the next beat (or multiple of quant), from the beginning of the pattern, and follows every change of tempo without a jump; [:sync] lets it go"]
                ["bang" "the next event now (and the ones of :dur 0 right after it)"]
                ["a number" "a position in beats: every event is a span, from its onset to its end, that sounds while the position is inside it — entered at its onset going forwards, at its end going backwards (:dir :back); what a step passes over sounds within it"]
