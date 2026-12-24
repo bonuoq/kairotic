@@ -308,7 +308,7 @@ window.engine = {
         const perKey = {};
         const bachAlt = bach >= 0 ? alt(e.alternatives[bach])
           : mine.length ? { cand: mine[0], chords: chordsOf(mine[0]), figured: C.figured_bass(mine[0]), habit: habitOf(mine[0], ch.phrases[i].soprano), costs: [], refusedBy: [...new Set(e.refused.filter((j) => j.cand.id === mine[0].id).map((j) => j.refused.rule))] } : null;
-        return plain({ index: i, id: ch.phrases[i].id, catalogue: bachOf.get(ch.phrases[i].id) || null, chosen: e.chosen, by: e.by, remain: e.remain, bach, bachRefused, bachNone: !mine.length, bachAlt,
+        return plain({ index: i, id: ch.phrases[i].id, catalogue: bachOf.get(ch.phrases[i].id) || null, chosen: e.chosen, by: e.by, pinRefused: e["pin-refused"] ? { rule: e["pin-refused"].rule, why: core.why_of(e["pin-refused"].why) } : null, remain: e.remain, bach, bachRefused, bachNone: !mine.length, bachAlt,
           // the first 40 of all, and the first 30 of each key: what is possible in every key, with its rank among all
           // and the first of each family (a formula over its bass) in each key, for the list of one a family
           alternatives: e.alternatives.map((a, j) => [a, j]).filter(([a, j]) => {
@@ -850,7 +850,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                                              rc (when rule (some #(when (= rule (:rule %)) %) (:costs a)))
                                              rr (when rule (some #(when (= rule (:rule %)) (:n %)) (:refused p)))]]
                    (str "<div class='ph" (when (= i sel) " sel") (when (contains? pins i) " pinned") (when (or rc rr) " ruled")
-                        "' data-ph='" i "'><b>" (inc i) "</b> " (if (contains? pins i) "●" "○") " <span class='what'>"
+                        "' data-ph='" i "'><b>" (inc i) "</b> " (if (contains? pins i) (if (:pinRefused p) "◌" "●") "○") " <span class='what'>"
                         (esc (if a (label a) "nothing left")) "</span><br><span class='bach" (when (neg? (:bach p)) " miss") "'>"
                         (cond (>= (:bach p) 0) (str "Bach ★" (inc (:bach p)))
                               (:bachNone p) "Bach ✗ not in the catalogue"
@@ -858,6 +858,9 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                         "</span> <span class='key'>· " (:remain p) " left</span>"
                         (when rc (str " <span class='rc'>" (.toFixed (:cost rc) 2) "</span>"))
                         (when rr (str " <span class='rc'>refused " rr "</span>"))
+                        (when-let [pr (:pinRefused p)]
+                          (str "<br><span class='rc'>your pin is refused by " (esc (str/replace (or (:rule pr) "") "cadence/" ""))
+                               ": " (esc (str (:why pr))) "</span>"))
                         "</div>"))))))
 
 (defn alike-groups

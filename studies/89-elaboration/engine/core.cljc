@@ -98,22 +98,36 @@
 ;; ───────── a step and the ladder ─────────
 
 (defn run-step
-  "One step over all its places, in order. Each place sees what the places before it chose (ctx :chosen, a vector).
+  "One step over all its places, in order. Each place sees what the places before it chose (ctx :chosen, a vector) and
+   what the musician pinned at any place, before or after it (ctx :pinned, {place-index cand}): a pin at the fifth phrase
+   reaches the rules of the first four. A pin a hard rule refuses is not taken in silence: the engine chooses, and the
+   trace says which rule refused the pin and why (:pin-refused).
    opts: :pins {place-index cand-id} (the musician's choices), :r (a random source; nil takes the cheapest), :temp."
   [step style ctx opts]
-  (let [places ((:places step) ctx)]
+  (let [places ((:places step) ctx)
+        pins (:pins opts)
+        pinned (into {} (keep (fn [[i id]]
+                                (let [i (js/Number i)]
+                                  (when (< i (count places))
+                                    (when-let [c (some #(when (== (:id %) id) %) ((:candidates step) (assoc ctx :index i) (nth places i)))]
+                                      [i c]))))
+                              pins))]
     (loop [i 0 chosen [] trace []]
       (if (== i (count places))
         {:chosen chosen :trace trace}
-        (let [a (alternatives step style (assoc ctx :chosen chosen :index i) (nth places i))
+        (let [a (alternatives step style (assoc ctx :chosen chosen :index i :pinned pinned) (nth places i))
               alts (:alternatives a)
-              pin (get (:pins opts) i)
-              pinned (when pin (first (keep-indexed (fn [k j] (when (== (:id (:cand j)) pin) k)) alts)))
-              k (if (some? pinned) pinned (draw alts (:r opts) (:temp opts)))
+              pin (get pins i)
+              at (when pin (first (keep-indexed (fn [k j] (when (== (:id (:cand j)) pin) k)) alts)))
+              refused (when (and pin (nil? at))
+                        (or (some #(when (== (:id (:cand %)) pin) (assoc (:refused %) :id pin)) (:refused a))
+                            {:id pin :rule nil :why "not a candidate of this phrase"}))
+              k (if (some? at) at (draw alts (:r opts) (:temp opts)))
               c (when (some? k) (:cand (nth alts k)))]
           (recur (inc i) (conj chosen c)
-                 (conj trace (assoc a :step (:id step) :index i :chosen k
-                                      :by (if (some? pinned) :musician :engine)))))))))
+                 (conj trace (cond-> (assoc a :step (:id step) :index i :chosen k
+                                              :by (if (some? at) :musician :engine))
+                               refused (assoc :pin-refused refused)))))))))
 
 (defn solve
   "A problem's steps in order, each on what the ones before it chose. problem: {:given … :steps [step …]};
