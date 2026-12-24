@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **The kinds of prosodic clash weighed by how much Bach avoids them (#536).** `mt/prosody-avoidance` counts, over
+  any trees, how often the more prominent of two neighbouring syllables falls on the weaker place, kind by kind;
+  `mt/avoidance-pairs` turns that into a `:pairs` map (how far below chance, as a share of the commonest kind's).
+  German's `:pairs` in Study 85 are now counted from the chorales (C/F 0.75, S/U 0.8, S/Ue 1…), each slider says
+  what Bach does, and *Count again* redoes the count in the page.
+
 - **The grey grip means that a box is touched** (#650). It was on every box with a view of its own, though pressing
   most of them did nothing. Now only the boxes whose body does something when pressed have it (`msg`, `buttons`, `knob`,
   `quantize`…), to be moved by; `pitch~`, `scale`, `midiin`, `monitor` and the others that are only looked at are

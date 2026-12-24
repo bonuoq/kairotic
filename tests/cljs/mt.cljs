@@ -103,6 +103,13 @@
             (map :degree (mt/prosody-claims [:voice [:measure {:meter [3 4]} [:rest {:dur 1}] [:note {:pitch "g4" :dur 1 :syl "b" :accent :S}] [:note {:pitch "g4" :dur 1 :syl "c" :accent :F}]]] prom))
             [1.5])
       (t/eq "… a class the language does not weigh is not judged" (mt/prosody-claims t (dissoc prom :S)) [])
+      (let [av (mt/prosody-avoidance [t] prom)]
+        (t/eq "prosody-avoidance: each kind of neighbours, and how often the more prominent falls on the weaker place"
+              av {[:S :F] {:n 1 :against 0} [:S :Ue] {:n 2 :against 1}})
+        (t/eq "… one verse only" (mt/prosody-avoidance [t] prom {:verse 1}) {})
+        (t/eq "avoidance-pairs: how far below chance each kind stays, as a share of the reference kind's"
+              (mt/avoidance-pairs {[:S :Ue] {:n 100 :against 10} [:C :F] {:n 100 :against 20} [:S :C] {:n 100 :against 60} [:S2 :F] {:n 10 :against 9}} {:ref [:S :Ue]})
+              {[:C :F] 0.75 [:S :C] 0 [:S :Ue] 1}))
       (t/eq "… nor across a line's end: zens ends its line, so the da on the next downbeat is not set against it"
             (count (mt/prosody-claims (conj t [:measure [:note {:pitch "a4" :dur 3 :syl "da" :accent :F}]]) prom)) 1))
     (let [m [:voice {:name "m"} [:measure {:meter [4 4]} "c4/1 d4/.5 e4 g4/1 e4 f4/.5 e4 d4/2"]]]
