@@ -1404,9 +1404,41 @@ See also: `osc~`, `synth~`, `faust~`
 
 A composition sub-patch with a line of its own, written grove @name (#117, #650): a piece of music worked on apart from the work, as lab~ @ is a piece of sound. Inside go trees, mt boxes, fn, quantize, judges and cameras (score, roll); its inlet and outlet boxes are its ports, and outside it shows only what is presented inside. A click on its @name enters it. A new one begins with a tree between an inlet and its one outlet (what comes out, checked: a tree that is not valid goes out all the same, with ⚠ and why; a reader~ wired from it plays it); more inlets and outlets are added inside, as boxes. A tree box rewritten as grove @name goes inside it, with its tree and its history. Lines nest within one domain: a lab~ @ cannot go inside it, nor a patch @ that holds one.
 
-**Inlets** 1
+**Inlets** 
 
-**Outlets** 1
+0. one per inlet box inside, left to right: what arrives goes where that inlet is wired inside
+
+**Outlets** 
+
+0. one per outlet box inside: a tree that is not valid goes out all the same, with ⚠ and why
+
+**Messages and gestures**
+
+- `a click on its @name · ⌘/Ctrl+↓ (selected) · (enter-line :bN)`: goes inside it, in its line's tab · Esc or ⌘/Ctrl+↑ comes back
+- `(encapsulate "name" [:b1 :b2]) · ⌘/Ctrl+G`: puts the boxes into a grove @name of their own (trees, mt, score…), the wires that crossed now through its inlets and outlets
+- `tree rewritten as grove @name`: the tree goes inside, with its history
+- `(pin-ref :bN) · (follow-ref :bN)`: pins it to the point of its line it reads now · follows the line again
+
+**Try:** A phrase and the same phrase a fifth up: change the 7, and the score is redone.
+
+```clojure
+(box :b1 "tree" 40 30)
+(code :b1 "[:piece [:voice [:measure {:meter [3 4]} \"d4/1 f4 a4\"] [:measure \"g4/1 f4 a4\"]]]")
+(box :b2 "mt transpose 7" 40 230)
+(box :b3 "score" 40 280)
+(connect :b1 0 :b2 0)
+(connect :b2 0 :b3 0)
+```
+
+**Into a grove of its own** — The tree and its transformation are composing, so they go into a line of their own: (encapsulate "up" [:b1 :b2]). Outside there is one box, grove @up, wired to the score as before.
+
+*Try:* Click @up to go in, change a note of the phrase, and come back: the score outside has changed with it.
+
+```clojure
+(encapsulate "up" [:b1 :b2])
+```
+
+See also: `tree`, `mt`, `score`, `lab~`, `patch`
 
 ### homometric · `@kairotic/rhythm`
 
@@ -1558,9 +1590,44 @@ See also: `scale`, `number`, `faust~`
 
 A signal-processing sub-patch with a line of its own, written lab~ @name (#117, #650): a piece of sound worked on and refined apart from the work, as a tree is a piece of musical data. Inside go faust~, osc~, gendy~, ring~, analysers, controls and other lab~ @; its inlet~, inlet and outlet~ boxes are its ports, and outside it shows only what is presented inside. A click on its @name enters it. A new one begins with an inlet~, an inlet for messages and an outlet~; a faust~ box rewritten as lab~ @name goes inside it, with its code and history, between ports made from its code. The faust~ boxes wired to one another inside it sound as one Faust program (each keeps its code and its controls; a loop between them, or a polyphonic one, stays apart); their variants (⌥+click a slider) are heard as the lab sounds, and ⇧⌥ on a slider of another of them crosses the two. Selected, it is played by the keys as an instrument (a w s e d…, z x the octave): the notes enter by its inlet for messages, as [hz] and [], and go where that inlet is wired inside; a midiin wired to it plays it too. Lines nest within one domain: a grove @ cannot go inside it, nor a patch @ that holds one. Its M mutes what comes out of it, as a channel of a mixer: a click on it, or (mute :bN) and (unmute :bN), (mute "@name") for every box using that line; inside, it goes on sounding, and muted is kept in the work. Its S puts it in solo, for listening (not kept): the other lab~ @ go silent; (solo :bN), (unsolo), and the S on its tab.
 
-**Inlets** 1
+**Inlets** 
 
-**Outlets** 1
+0. one per inlet~ box inside (a signal), then one per inlet box (messages, and the notes the keys play)
+
+**Outlets** 
+
+0. one per outlet~ box inside: the signal that comes out of it, silent while its M is on
+
+**Messages and gestures**
+
+- `a click on its @name · ⌘/Ctrl+↓ (selected) · (enter-line :bN)`: goes inside it, in its line's tab · Esc or ⌘/Ctrl+↑ comes back
+- `(encapsulate "name" [:b2]) · ⌘/Ctrl+G`: puts the boxes of sound into a lab~ @name of their own, the wires that crossed now through its inlet~ and outlet~
+- `M · (mute :bN) · (unmute :bN)`: mutes what comes out of it, as a channel of a mixer; kept in the work. (mute "@name") for every box that uses that line
+- `S · (solo :bN) · (unsolo)`: listens to it alone: the other lab~ @ go silent, the rest sounds on; not kept
+
+**Try:** Press ▶: a tone through a low-pass written in Faust.
+
+```clojure
+(box :b1 "osc~ 220" 40 30)
+(box :b2 "faust~" 40 80)
+(code :b2 "import(\"stdfaust.lib\");\n// a soft low-pass\nprocess = fi.lowpass(2, 700);")
+(box :b3 "gain~ 0.2" 40 200)
+(box :b4 "dac~" 40 250)
+(connect :b1 0 :b2 0)
+(connect :b2 0 :b3 0)
+(connect :b3 0 :b4 0)
+(connect :b3 0 :b4 1)
+```
+
+**Into a lab of its own** — The filter is sound worked on apart, so it goes into a line of its own: (encapsulate "soft" [:b2]). Outside there is one box, lab~ @soft, a channel with its M and its S.
+
+*Try:* Click its M: what comes out of it goes silent, and the box is at half light. Click @soft to go in: the inlet~, the faust~ and the outlet~.
+
+```clojure
+(encapsulate "soft" [:b2])
+```
+
+See also: `faust~`, `grove`, `patch`, `dac~`
 
 ### loadbang
 
