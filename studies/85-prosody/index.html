@@ -77,7 +77,7 @@ select, button, input { font: inherit; }
     <h2>Accent and metre</h2>
     <div id="grid"></div>
     <p class="key">Top: how prominent the text makes each syllable (the language's weight for its class). Bottom: the metre's
-      dots, one more for each level its place stands above the weakest (a downbeat has the most). Red: a clash, the deeper the higher its degree.</p>
+      dots, one more for each level its place stands above the weakest (a downbeat has the most). Red: a clash, the deeper the more it costs.</p>
   </section>
   <div class="row">
     <section>
@@ -86,7 +86,7 @@ select, button, input { font: inherit; }
       <ol id="claims"></ol>
     </section>
     <section>
-      <h2>How much each class weighs (<code>prosody.edn</code>)</h2>
+      <h2>How much each class weighs (each language's file)</h2>
       <div id="weights" class="weights"></div>
       <p class="key">The language's, not the tree's: the tree keeps the class (<code>:accent :S</code>). German's are decided
         (#536); so are its kinds of clash, counted from how much Bach avoids each. The Greek and Japanese ones are still
@@ -140,7 +140,7 @@ window.addEventListener("DOMContentLoaded", async function () {
     const [P, L, J, G, weights] = await Promise.all([
       json("../_shared/chorales/phrases.json"), json("../_shared/chorales/lyrics.json"),
       lang.loadLanguage(lang.languageUrl("ja")).then(pros.prosodyOf), lang.loadLanguage(lang.languageUrl("grc")).then(pros.prosodyOf),
-      fetch("prosody.edn").then((r) => r.text())]);
+      Promise.all(["de", "grc", "ja"].map((id) => fetch(lang.languageUrl(id)).then((r) => r.text())))]);
     const byId = new Map(P.phrases.map((p) => [p.id, p]));
     window.kairoticProsody = {
       weights,
@@ -167,12 +167,15 @@ window.addEventListener("DOMContentLoaded", async function () {
 
 (def K (.-kairoticProsody js/window))
 (defn $ [id] (.getElementById js/document id))
-(def langs (edn/read-string (.-weights K)))
+;; each language's name and weights, from its own file (Study 77's lang/<id>.edn): {:de {:name :prominence :pairs}}
+(def langs (into {} (for [text (.-weights K)
+                          :let [l (edn/read-string text)]]
+                      [(:language/id l) {:name (:language/name l) :prominence (:prominence l) :pairs (:pairs l {})}])))
 
 (defonce state (atom {:source "chorale" :phrase "chor001-1" :verse 0 :sel nil
                       :weights (into {} (map (fn [[l v]] [l (:prominence v)])) langs)
                       :pairs (into {} (map (fn [[l v]] [l (:pairs v {})])) langs)
-                      :min-degree 0
+                      :min-cost 0
                       :rules (set (keys mt/prosody-rules))}))
 
 (defn tree-of [{:keys [source phrase]}]
@@ -202,18 +205,18 @@ window.addEventListener("DOMContentLoaded", async function () {
             starts (measure-starts t)
             ss (mapv (fn [s] (assoc s :t (+ (get starts (:bar s) 0) (:pos s)))) ss)
             all (mt/prosody-claims t prom (filter (:rules st) (keys mt/prosody-rules)) {:pairs (get-in st [:pairs l])})
-            ;; the clashes shown: those of at least the degree asked for
-            cs (filterv #(>= (:degree %) (:min-degree st)) all)
+            ;; the clashes shown: those that cost at least what is asked for
+            cs (filterv #(>= (:cost %) (:min-cost st)) all)
             verses (inc (reduce max 0 (map :verse ss)))
             here (filter #(= (:verse %) (:verse st)) cs)
             cls (into {} (map (juxt :path :accent)) (filter #(= (:verse %) (:verse st)) ss))]
         {:tree t :lang l :prom prom :syls ss :claims cs :all all :verses verses
          :kinds (sort (distinct (map (fn [c] [(cls (:at c)) (cls (:against c))]) (filter #(= (:verse %) (:verse st)) all))))
-         :top (reduce max 1 (map :degree all))
-         :clash-at (reduce (fn [m c] (update m (:at c) (fnil max 0) (:degree c))) {} here)}))))
+         :top (reduce max 1 (map :cost all))
+         :clash-at (reduce (fn [m c] (update m (:at c) (fnil max 0) (:cost c))) {} here)}))))
 
 (defonce cache (atom nil))
-(defn A [] (let [st @state k (select-keys st [:source :phrase :verse :weights :pairs :min-degree :rules])]
+(defn A [] (let [st @state k (select-keys st [:source :phrase :verse :weights :pairs :min-cost :rules])]
              (if (= k (:k @cache)) (:a @cache) (let [a (analysis st)] (reset! cache {:k k :a a}) a))))
 
 (defn select! [path] (swap! state assoc :sel path))
@@ -222,7 +225,7 @@ window.addEventListener("DOMContentLoaded", async function () {
 
 (defonce engraved (atom nil))
 
-(defn shade "How strongly a clash of degree d is drawn: the strongest of the text the most." [a d]
+(defn shade "How strongly a clash that costs d is drawn: the strongest of the text the most." [a d]
   (+ 0.3 (* 0.7 (/ d (:top a)))))
 
 (defn mark-score! [a st]
@@ -319,21 +322,21 @@ window.addEventListener("DOMContentLoaded", async function () {
     (if (empty? cs)
       "<li class='key'>No clash: the text and the metre agree, by the rules switched on.</li>"
       (apply str (for [c cs]
-                   (let [{:keys [prominence metre pair]} (:degree-of c)]
+                   (let [{:keys [prominence metre pair]} (:cost-of c)]
                      (str "<li data-path='" (pr-str (:at c)) "'" (when (= (:sel st) (:at c)) " class='sel'")
-                          " style='border-left:6px solid color-mix(in srgb, var(--error) " (js/Math.round (* 100 (shade a (:degree c)))) "%, transparent)'>"
-                          (:why c) " — degree <b>" (:degree c) "</b> <span class='key'>(prominence " prominence " × metre " metre
+                          " style='border-left:6px solid color-mix(in srgb, var(--error) " (js/Math.round (* 100 (shade a (:cost c)))) "%, transparent)'>"
+                          (:why c) " — cost <b>" (:cost c) "</b> <span class='key'>(prominence " prominence " × metre " metre
                           (when (not= 1 pair) (str " × pair " pair)) ")</span> <code>" (pr-str (:rule c)) " at " (pr-str (:at c)) "</code></li>")))))))
 
 (defn rules-html [a st]
   (str (apply str (for [[id r] mt/prosody-rules]
                     (str "<label title='" (:doc r) "'><input type='checkbox' data-rule='" (name id) "'"
                          (when ((:rules st) id) " checked") "> <code>" (pr-str id) "</code></label> <span class='key'>" (:doc r)
-                         "; its degree: " (:degree r) "</span>")))
-       "<div class='weights'><label>from degree <input type='range' id='min-degree' min='0' max='" (:top a) "' step='0.5' value='" (:min-degree st) "'>"
-       " <span>" (:min-degree st) "</span></label> <span class='key'>"
+                         "; its cost: " (:cost r) "</span>")))
+       "<div class='weights'><label>from cost <input type='range' id='min-cost' min='0' max='" (:top a) "' step='0.5' value='" (:min-cost st) "'>"
+       " <span>" (:min-cost st) "</span></label> <span class='key'>"
        (let [n (count (filter #(= (:verse %) (:verse st)) (:all a)))] (str n (if (= n 1) " clash" " clashes")))
-       " in all; those of a lower degree hidden</span></div>"))
+       " in all; those that cost less hidden</span></div>"))
 
 (defn bach-says
   "What the chorales do with a kind of clash, when they have been counted: of n neighbours, how many against the metre."
@@ -388,7 +391,7 @@ window.addEventListener("DOMContentLoaded", async function () {
         (set! (.-innerHTML ($ "code")) (code-html a st))
         (set! (.-innerHTML ($ "claims")) (claims-html a st))
         (let [rd ($ "rules") focused (.-activeElement js/document)]
-          (if (and focused (.contains rd focused) (= "min-degree" (.-id focused)))
+          (if (and focused (.contains rd focused) (= "min-cost" (.-id focused)))
             (set! (.-textContent (.-nextElementSibling focused)) (.-value focused))
             (set! (.-innerHTML rd) (rules-html a st))))
         (let [wd ($ "weights") focused (.-activeElement js/document)]
@@ -423,8 +426,8 @@ window.addEventListener("DOMContentLoaded", async function () {
                    (fn [e] (when-let [r (.getAttribute (.-target e) "data-rule")]
                              (swap! state update :rules (if (.. e -target -checked) conj disj) (keyword r)))))
 (.addEventListener ($ "rules") "input"
-                   (fn [e] (when (= "min-degree" (.. e -target -id))
-                             (swap! state assoc :min-degree (js/parseFloat (.. e -target -value))))))
+                   (fn [e] (when (= "min-cost" (.. e -target -id))
+                             (swap! state assoc :min-cost (js/parseFloat (.. e -target -value))))))
 (.addEventListener ($ "weights") "click"
                    (fn [e] (when (= "count-pairs" (.. e -target -id))
                              (set! (.. e -target -textContent) "Counting…")
@@ -447,7 +450,7 @@ window.addEventListener("DOMContentLoaded", async function () {
            :countPairs (fn [] (count-pairs!))
            :pairs (fn [] (pr-str (into (sorted-map) (get-in @state [:pairs :de]))))
            :storedPairs (fn [] (pr-str (into (sorted-map) (get-in langs [:de :pairs]))))
-           :minDegree (fn [v] (swap! state assoc :min-degree v))
+           :minCost (fn [v] (swap! state assoc :min-cost v))
            :rule (fn [id on] (swap! state update :rules (if on conj disj) (keyword id)))
            :source (fn [s] (swap! state assoc :source s))
            :engraved (fn [] (some? @engraved))})

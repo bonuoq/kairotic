@@ -7,7 +7,7 @@
 <script type="module">
 // The study's page in a frame: a chorale phrase with its words, the clash found and marked in every view (grid, code,
 // claims, score), a syllable selected in one view and marked in the others, a weight moved and the clashes judged
-// again, a clash's degree and its kind weighed, a rule switched off, the second verse; then the haiku and Odyssey 1.1, each with its language's weights.
+// again, a clash's cost and its kind weighed, a rule switched off, the second verse; then the haiku and Odyssey 1.1, each with its language's weights.
 const results = [], errors = [];
 const is = (what, ok) => results.push([what, !!ok]);
 const frame = document.getElementById("page");
@@ -55,22 +55,22 @@ try {
      before === 1 && v0().length === 0 && /^6 syllables, 0 clashes/.test(status()) && d.querySelectorAll("#code span.clash").length === 0);
   P.weight("C", 2);
   is("… weighed again: the clash back", v0().length === 1);
-  // a clash's degree: how much, and what it is made of
-  const c0 = v0()[0], deg = c0.degree;
-  is("the clash has a degree, its parts shown beside its why", deg > 0 && c0["degree-of"].prominence === 2 &&
-     d.getElementById("claims").textContent.includes("degree " + deg) && d.getElementById("claims").textContent.includes("prominence 2 × metre"));
+  // a clash's cost: how much, and what it is made of
+  const c0 = v0()[0], deg = c0.cost;
+  is("the clash has a cost, its parts shown beside its why", deg > 0 && c0["cost-of"].prominence === 2 &&
+     d.getElementById("claims").textContent.includes("cost " + deg) && d.getElementById("claims").textContent.includes("prominence 2 × metre"));
   is("… its kind offered as a weight to move (C/F)", d.querySelector("#weights input[data-pair='C F']") !== null);
   P.pair("C", "F", 0.5);
-  is("C/F weighed at half: the degree with it", v0().length === 1 && v0()[0].degree === deg / c0["degree-of"].pair * 0.5);
+  is("C/F weighed at half: the cost with it", v0().length === 1 && v0()[0].cost === deg / c0["cost-of"].pair * 0.5);
   P.pair("C", "F", 0);
   is("C/F weighed 0: no clash", v0().length === 0 && /0 clashes/.test(status()));
-  P.pair("C", "F", c0["degree-of"].pair);
-  P.minDegree(deg + 0.5);
-  is("only the clashes from a degree above it: hidden, though still counted", v0().length === 0 && d.getElementById("rules").textContent.includes("1 clash in all"));
-  P.minDegree(0);
-  // the kinds of clash counted from the chorales: the page's count gives what prosody.edn keeps
+  P.pair("C", "F", c0["cost-of"].pair);
+  P.minCost(deg + 0.5);
+  is("only the clashes that cost more than it: hidden, though still counted", v0().length === 0 && d.getElementById("rules").textContent.includes("1 clash in all"));
+  P.minCost(0);
+  // the kinds of clash counted from the chorales: the page's count gives what lang/de.edn keeps
   P.countPairs();
-  is("the kinds of clash counted again from the chorales: the same weights prosody.edn keeps, Bach's share in each slider's title",
+  is("the kinds of clash counted again from the chorales: the same weights lang/de.edn keeps, Bach's share in each slider's title",
      P.pairs() === P.storedPairs() && /counted over 2\d{3} phrases/.test(d.getElementById("weights").textContent) &&
      /Bach: 20 % of 2173/.test(d.querySelector("#weights label[title*='2173']")?.title || ""));
   P.rule("stress-on-weaker", false);

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Each language keeps its own weights, and a prosodic clash has a cost (#536).** German is a language file
+  (`studies/77-haiku/lang/de.edn`: its classes of accent, their `:prominence` and the `:pairs` counted from the
+  chorales), and Greek and Japanese carry their `:prominence` in theirs; the language schema knows both sections and an
+  `:annotated` source of accent. Study 85 reads the weights from the language files (its `prosody.edn` is gone). A
+  clash from `mt/prosody-claims` says how much it costs as `:cost`, with its parts in `:cost-of` (it was `:degree`),
+  the shape Study 91's contract asks of a judgement that pushes away. The first step towards `@kairotic/melopoeia`.
+
 - **The kinds of prosodic clash weighed by how much Bach avoids them (#536).** `mt/prosody-avoidance` counts, over
   any trees, how often the more prominent of two neighbouring syllables falls on the weaker place, kind by kind;
   `mt/avoidance-pairs` turns that into a `:pairs` map (how far below chance, as a share of the commonest kind's).

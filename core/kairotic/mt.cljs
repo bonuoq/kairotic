@@ -1897,12 +1897,13 @@
 
 (def prosody-rules
   "The rules that judge a text's accent against the metre: each finds, among the syllables of one voice and verse
-   (sung-syllables), the ones that disagree, says why, and how much (:degree, with what it is made of in :degree-of).
+   (sung-syllables), the ones that disagree, says why, and how much it costs (:cost, the contract's for a judgement that pushes away, Study 91; what it is made of
+   in :cost-of).
    :find gets the syllables and {:prom (class → prominence) :pair (class, class → weight)}. A view lists them; a
    caller may leave any out."
   {:stress-on-weaker
    {:doc "a syllable more prominent than the one beside it (in the same line) falls on a weaker place in the bar"
-    :degree "the prominence between the two syllables × the metric levels between their places × the pair's weight"
+    :cost "the prominence between the two syllables × the metric levels between their places × the pair's weight"
     :find (fn [ss {:keys [prom pair]}]
             (for [[a b] (concat (partition 2 1 ss) (map reverse (partition 2 1 ss)))
                   :let [pa (prom (:accent a)) pb (prom (:accent b))]
@@ -1910,13 +1911,13 @@
                   :let [m (metric-distance a b) w (pair (:accent a) (:accent b)) d (* (- pa pb) m w)]
                   :when (pos? d)]
               {:at (:path a) :against (:path b)
-               :degree d :degree-of {:prominence (- pa pb) :metre m :pair w}
+               :cost d :cost-of {:prominence (- pa pb) :metre m :pair w}
                :why (str (pr-str (:syl a)) " (" (name (:accent a)) ") is more prominent than " (pr-str (:syl b))
                          " (" (name (:accent b)) ") but falls on a weaker place in the bar")}))}})
 
 (defn prosody-claims
   "Where a tree's text and its metre disagree: [{:claim :prosody/clash :rule id :by :prosody :at path :against path
-   :voice :verse :degree :degree-of :why} …], one for each syllable a rule finds (paths as sung-syllables gives them).
+   :voice :verse :cost :cost-of :why} …], one for each syllable a rule finds (paths as sung-syllables gives them).
    prominence: how much each class of :accent weighs ({:S 3 :C 2 :S2 1 :F 0 :U 0 :Ue 0}: the language's, not the
    tree's); a class it does not weigh is not judged. rules: the ids of prosody-rules to apply (all of them by
    default). opts: {:pairs {[:C :F] 0.5}}, a weight for a kind of clash (the more prominent class first), 1 for

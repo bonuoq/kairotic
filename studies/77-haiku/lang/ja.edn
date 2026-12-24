@@ -142,4 +142,9 @@
   ;;   :morae  the morae as they are: one beat each, no rests added
   :readings {:bekku {:name "Bekku's eight slots a line" :slots 8 :beat 2 :rests :end}
              :morae {:name "the morae as they are" :slots nil :beat 1}}
-  :default-reading :bekku}}
+  :default-reading :bekku}
+
+ ;; ─── how prominent each mora's pitch is, against the metre (Study 85, mt/prosody-claims) ───
+ ;; A pitch accent too: the kernel's mora (the high one before the fall) above the other high morae, above the low
+ ;; ones. A proposal, not decided (#536).
+ :prominence {:kernel 2 :H 1 :L 0}}
