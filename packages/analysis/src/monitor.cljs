@@ -58,7 +58,8 @@
                  tx (fn [at] (+ x0 (* pw (/ (- at t0) win))))
                  strips (max 1 (count (filter (fn [i] (= :cells (kind (second (peek (get-in shown [:lanes i])))))) (range n))))]
              (into
-              [[:rect {:x 2 :y 2 :w (- w 4) :h (- h 4) :r 4 :stroke :grid :fill :bg}]]
+              [[:rect {:x 2 :y 2 :w (- w 4) :h (- h 4) :r 4 :stroke :grid :fill :bg}]
+               [:text {:x x1 :y 12 :anchor :end :size 8 :fill :soft} "monitor"]]
               (mapcat
                (fn [i]
                  (let [pts (get-in shown [:lanes i] []) top (+ 4 (* i lh)) bottom (+ top lh -4)

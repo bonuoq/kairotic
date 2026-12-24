@@ -851,7 +851,9 @@
                  :size (fn [b] (draw-size (:args b)))
                  :receive draw-receive
                  :draw (fn [{:keys [shown w h]}]
-                         (into [[:rect {:x 0.5 :y 0.5 :w (- w 1) :h (- h 1) :r 3 :stroke :grid :fill nil}]]
+                         (into [[:rect {:x 0.5 :y 0.5 :w (- w 1) :h (- h 1) :r 3 :stroke :grid :fill nil}]
+                                ;; its name, under what is drawn
+                                [:text {:x 6 :y 12 :size 9 :fill :soft} "draw"]]
                                (if (sequential? shown) shown [])))
                  ;; a press on a shape with :hit: sent once, on release, as [:pressed k]
                  :gesture (fn [{:keys [up hit]}] (when (and up (some? hit)) [:pressed hit]))})

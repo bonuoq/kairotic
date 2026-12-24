@@ -58,10 +58,13 @@
 
    ;; ── view: a dot that lights on each onset ──
    :derive (fn [{:keys [shown]}]
-             {:label (cond (:strength shown) (str (:strength shown)) (:label shown) (:label shown) :else "onset")})
+             (let [label (cond (:strength shown) (str (:strength shown)) (:label shown) (:label shown))]
+               {:alone (when-not label "onset~") :name (when label "onset~") :label label}))
    :view [[:rect {:x 2 :y 2 :w 60 :h 26 :r 3 :stroke :grid :fill :bg}]
           [:circle {:cx 15 :cy 15 :r 6 :stroke :accent :fill :accent}]
-          [:text {:x 26 :y 19 :size 10 :fill :soft} :$label]]
+          [:text {:x 25 :y 18.5 :size 9 :fill :soft} :$alone]
+          [:text {:x 25 :y 12 :size 8 :fill :soft} :$name]
+          [:text {:x 25 :y 23 :size 9.5} :$label]]
 
    ;; ── audio ──
    :audio {:create (fn [ac b _]

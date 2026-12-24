@@ -55,9 +55,14 @@
                 {}))
 
    ;; ── view ──
-   :derive (fn [{:keys [shown]}] {:label (or (:label shown) "gamepad")})
+   :derive (fn [{:keys [shown]}]
+             (let [nm "gamepad" label (:label shown)]
+               {:alone (when-not label nm) :name (when label nm) :label label}))
    :view [[:rect {:x 1 :y 1 :w 94 :h 28 :r 3 :stroke :accent :fill :bg}]
-          [:text {:x 8 :y 19 :size 11} :$label]]
+          ;; its name alone, or small over what it does
+          [:text {:x 8 :y 19 :size 11} :$alone]
+          [:text {:x 8 :y 11 :size 8 :fill :soft} :$name]
+          [:text {:x 8 :y 23 :size 10} :$label]]
 
    ;; ── outside: the pads, read on every frame while ▶ runs ──
    :audio {:create (fn [_ b _]

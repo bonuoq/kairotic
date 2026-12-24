@@ -213,7 +213,8 @@
                               (when (and (:voiced want) (:pitch want)) (str " · " (api/midi-name (js/Math.round (:pitch want)))))))
                  bw (- w 16) far (when (number? reach) (api/clamp (/ reach 2) 0 1))]
              (cond-> [[:rect {:x 2 :y 2 :w (- w 4) :h (- h 4) :r 4 :stroke :grid :fill :bg}]
-                      [:text {:x 8 :y 15 :size 9 :fill (if (= status :error) :kairos :ink)} line1]]
-               line2 (conj [:text {:x 8 :y 28 :size 9 :fill :soft} line2])
-               far (conj [:rect {:x 8 :y 35 :w bw :h 4 :r 2 :fill :grid :stroke nil}]
-                         [:rect {:x 8 :y 35 :w (max 2 (* bw far)) :h 4 :r 2 :fill (if (> reach 1) :kairos :accent) :stroke nil}]))))})
+                      [:text {:x 8 :y 11 :size 8 :fill :soft} "realize~"]
+                      [:text {:x 8 :y 22 :size 9 :fill (if (= status :error) :kairos :ink)} line1]]
+               line2 (conj [:text {:x 8 :y 33 :size 9 :fill :soft} line2])
+               far (conj [:rect {:x 8 :y 37 :w bw :h 4 :r 2 :fill :grid :stroke nil}]
+                         [:rect {:x 8 :y 37 :w (max 2 (* bw far)) :h 4 :r 2 :fill (if (> reach 1) :kairos :accent) :stroke nil}]))))})

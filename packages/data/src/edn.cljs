@@ -149,8 +149,8 @@
               [[:rect {:x 1 :y 1 :w (- w 2) :h (- h 2) :r 4 :stroke :grid :fill :bg}]
                [:text {:x 8 :y 15 :size 9 :fill :soft}
                 (cond (not (contains? st :root)) "edn · send it a value"
-                      (coll-kind root) (str (name (coll-kind root)) " · " (size-text root))
-                      :else (str (cond (string? root) "string" (number? root) "number" (keyword? root) "keyword"
+                      (coll-kind root) (str "edn · " (name (coll-kind root)) " · " (size-text root))
+                      :else (str "edn · " (cond (string? root) "string" (number? root) "number" (keyword? root) "keyword"
                                        (nil? root) "nil" (boolean? root) "boolean" :else "value")))]
                [:line {:x1 1 :y1 19 :x2 (- w 1) :y2 19 :stroke :grid}]]
               ;; a value that is not a collection: itself, on one line

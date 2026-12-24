@@ -183,9 +183,10 @@
                 :bar (if u (* 96 u) 0)
                 :tag (if mode (name mode) "value")}))
    :view [[:rect {:x 2 :y 2 :w 100 :h 26 :r 3 :stroke :grid :fill :bg}]
-          [:rect {:x 4 :y 22 :w :$bar :h 4 :r 1 :stroke nil :fill :accent}]
-          [:text {:x 6 :y 16 :size 11} :$label]
-          [:text {:x 98 :y 16 :anchor :end :size 8 :fill :soft} :$tag]]
+          [:rect {:x 4 :y 24 :w :$bar :h 3 :r 1 :stroke nil :fill :accent}]
+          [:text {:x 6 :y 11 :size 8 :fill :soft} "snapshot~"]
+          [:text {:x 6 :y 21.5 :size 10} :$label]
+          [:text {:x 98 :y 11 :anchor :end :size 8 :fill :soft} :$tag]]
    :audio {:create (fn [ac b _]
                      (let [in (.createGain ac)
                            args (comp/args-for (comp/lookup "snapshot~") (:text b))
@@ -263,6 +264,7 @@
    :view [[:rect {:x 2 :y 2 :w 164 :h 80 :r 4 :stroke :grid :fill :bg}]
           [:line {:x1 4 :y1 42 :x2 164 :y2 42 :stroke :grid}]
           [:path {:points :$pts :stroke :accent :weight 1}]
+          [:text {:x 6 :y 13 :size 9 :fill :soft} "scope~"]
           [:text {:x 162 :y 78 :anchor :end :size 8 :fill :soft} :$label]]
    :audio {:create (fn [ac b _]
                      (let [in (.createGain ac)

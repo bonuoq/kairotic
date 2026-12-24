@@ -125,7 +125,7 @@
              (into
               [[:rect {:x 2 :y 2 :w (- w 4) :h (- h 4) :r 4 :stroke :grid :fill :bg}]
                [:rect {:x x0 :y y0 :w side :h side :stroke :grid :fill :bg}]
-               [:text {:x px0 :y (+ y0 10) :size 10 :fill :ink} "form"]
+               [:text {:x px0 :y (+ y0 10) :size 10 :fill :ink} "form~"]
                [:text {:x px0 :y (+ y0 23) :size 8 :fill :soft}
                 (if-let [p (:period shown)] (str "period " (api/nice p) " s") (str (api/nice seconds) " s · " (api/nice step) " · " (api/nice kernel)))]
                [:line {:x1 px0 :y1 ny1 :x2 px1 :y2 ny1 :stroke :grid :weight 1}]]
