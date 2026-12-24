@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **A topic of rhythm with two holes** (#545). A `pbind` whose pitches come from a tree and whose rhythm comes from a
+  necklace, each by a hole of its own (`#pat/in`); the rhythm's numbers are dragged in the text, and the melody then
+  goes into a `grove @` of its own. In English and Spanish.
 - **A topic for the core: every change is in the history** (#545). One tone whose frequency is dragged in the text,
   each value let go one event; then a snapshot to come back to, and a branch. In English and Spanish.
 - **`grove @` and `lab~ @` have their help** (#545). Each opens with a patch that works (a phrase and its fifth; a
