@@ -11,6 +11,7 @@ import { chorales, heldOut } from "./corpus.mjs";
 import * as C from "../kairotic/cadences.mjs";
 import * as core from "../kairotic/core.mjs";
 import * as T from "../kairotic/tonal.mjs";
+import * as P from "../kairotic/plan.mjs";
 
 const catalogue = new Map(JSON.parse(readFileSync(new URL("../data/catalogue.json", import.meta.url))).entries.map((e) => [e.id, e]));
 
@@ -87,6 +88,22 @@ if (main) {
     const same = prev.some((x) => x.bass.join() === e.bass.join() && x.figured.join() === e.figured.join());
     const row = (rp[e.mode] ||= {}); row[same ? "same" : "other"] = (row[same ? "same" : "other"] || 0) + 1;
   });
+  // the plan of the chorale (engine/plan.cljc): the key each phrase closes in and whether its cadence closes, stays open
+  // or deceives, by its place among six (first, early, middle, late, penultimate, last); from the catalogue, one count
+  // a phrase, and a phrase whose cadence the catalogue does not name counts only its key
+  const pk = (tables["plan-key-by-place"] = {}), pc = (tables["plan-class-by-place"] = {});
+  for (const ch of cal) {
+    const home = T.read_key(ch.key), n = ch.phrases.length;
+    ch.phrases.forEach((p, i) => {
+      const e = catalogue.get(p.id);
+      if (!e || !e.key) return;
+      const row = `${home.mode}|${P.place_of(i, n)}`;
+      const key = T.read_key(`${e.key.replace(/m$/, "")} ${e.mode}`);
+      const rel = T.relation(home, key) || "far";
+      (pk[row] ||= {})[rel] = ((pk[row] ||= {})[rel] || 0) + 1;
+      if (e.formula) { const cl = P.class_of(e.formula); (pc[row] ||= {})[cl] = (pc[row][cl] || 0) + 1; }
+    });
+  }
   // rows and outcomes sorted, counts rounded to 1/1000: the file is the same from one run to the next
   const r3 = (x) => Math.round(x * 1000) / 1000;
   const edn = (o, ind) => "{" + Object.keys(o).sort().map((k, j) => (j ? "\n" + ind : "") + JSON.stringify(k) + " " +

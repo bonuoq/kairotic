@@ -7,6 +7,7 @@ import * as C from "../kairotic/cadences.mjs";
 import { tables } from "../kairotic/cadence_tables.mjs";
 import * as R from "../kairotic/reading.mjs";
 import * as TP from "../kairotic/topoi.mjs";
+import * as P from "../kairotic/plan.mjs";
 
 export async function run() {
   const results = [], notes = [];
@@ -184,6 +185,20 @@ export async function run() {
      TP.topos_of("cadence", TP.cadence_facts("authentic", "plain", ["fa", "sol", "do"], "ii", true)) === "with-65" &&
      TP.topos_of("cadence", TP.cadence_facts("authentic", "plain", ["fa", "sol", "do"], "IV", false)) === "simple" &&
      TP.topos_of("cadence", TP.cadence_facts("half", "plain", ["do", "re", "sol"], "I", false)) === "half");
+  // the plan of the chorale: the whole row at once, so that a pin redoes the phrases before it as well as after
+  const PG = T.key_of(1, "major"), PD = T.key_of(2, "major");
+  const cell = (k, fit) => ({ id: P.cell_id(k, "closed"), key: k, relation: "tonic", class: "closed", fit });
+  const stay = { "after-previous": { major: { 0: 100, 1: 1, 2: 1, "3+": 1 } } };
+  const row2 = [[cell(PG, 0), cell(PD, 0.5)], [cell(PG, 0), cell(PD, 0)]];
+  const ids = (s) => s.best.map((k, i) => row2[i][k].id).join(" / ");
+  is("the plan: the cheapest row, and a pin on the last phrase draws the one before it to the same key",
+     ids(P.search(stay, PG, row2, {})) === "G|closed / G|closed" && ids(P.search(stay, PG, row2, { 1: "D|closed" })) === "D|closed / D|closed");
+  is("the plan: a pin no cell answers leaves no row", P.search(stay, PG, row2, { 1: "em|closed" }) == null);
+  is("the plan's places: first, early, middle, late, penultimate, last (in 10 phrases)",
+     [0, 1, 4, 6, 8, 9].map((i) => P.place_of(i, 10)).join() === "first,early,middle,late,penultimate,last");
+  const pc = { given: {}, fixed: { plan: [{ cells: [cell(PG, 0)] }] }, index: 0 };
+  is("cadence/in-plan refuses a cadence in another key than its phrase's cell, and lets one in it through",
+     P.in_plan.fn(pc, { key: PD, type: "authentic" }) && !P.in_plan.fn(pc, { key: PG, type: "authentic" }) && P.in_plan.fn(pc, { key: PG, type: "half" }));
   // an optional rule: off until the style names it in :on, and then in place of the rule it replaces
   const opt = { id: "x/new", kind: "soft", optional: true, replaces: "x/old", fn: () => ({ cost: 5, why: "new" }) };
   const old = { id: "x/old", kind: "soft", fn: () => ({ cost: 1, why: "old" }) };

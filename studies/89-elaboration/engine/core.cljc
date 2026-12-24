@@ -63,7 +63,7 @@
 (defn alternatives
   "All the candidates of one place, judged: those left, cheapest first, how many, and those refused with their rule."
   [step style ctx place]
-  (let [ctx (assoc ctx :place place)
+  (let [ctx (assoc ctx :place place :style style)
         style (effective style (:rules step))
         js (mapv #(judge (:rules step) style ctx %) ((:candidates step) ctx place))
         ok (vec (sort-by :cost (filterv #(nil? (:refused %)) js)))]
