@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Studies on the packages as they are now, a first step (#416).** Studies 66 (compression) and 68 (mixture) no
+  longer keep a copy of `@kairotic/rules`' `bits.mjs`: they load it through `studies/_shared/packages.mjs`, from
+  the copy Kairotic Pages serves or the repository's, so a change to the package reaches them. Their tests pass as
+  before; the copies they kept are in the history. The other studies keep theirs for now.
+
 - **Each language keeps its own weights, and a prosodic clash has a cost (#536).** German is a language file
   (`studies/77-haiku/lang/de.edn`: its classes of accent, their `:prominence` and the `:pairs` counted from the
   chorales), and Greek and Japanese carry their `:prominence` in theirs; the language schema knows both sections and an

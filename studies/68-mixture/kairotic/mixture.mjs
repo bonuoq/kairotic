@@ -21,7 +21,8 @@
 //
 // Pure data and functions.
 
-import { lexicon } from "./bits.mjs";
+import { load } from "../../_shared/packages.mjs";
+const { lexicon } = await load("rules", "bits.mjs");   // @kairotic/rules' bits.mjs, as it is now (#416)
 
 const LIT = 7;                                   // a pitch said outright (as Study 66 says it)
 const pc = (p) => ((p % 12) + 12) % 12;
