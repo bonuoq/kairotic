@@ -37,6 +37,8 @@
 
 - [Escribir un componente](writing-a-component.es.md) — el contrato de componentes, secciones, vistas,
   abstracciones, ayuda, compartir.
+- [Motores que proponen](engines.es.md) — empezar un sistema que propone música: siete preguntas, moldes aprendidos
+  (topoi), juicios y trazas como datos, seis promesas.
 - [Cómo se ve la interfaz](interface.es.md) — un aspecto, un significado: qué dicen los trazos discontinuos, los colores, la media luz y los subrayados.
 - [Paquetes](../packages/README.es.md).
 - [Los ejemplos de Claude](../examples/README.md) — el catálogo que Claude lee cuando escribe.

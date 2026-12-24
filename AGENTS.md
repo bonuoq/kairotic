@@ -126,6 +126,8 @@ on your own.
   [#353](https://github.com/bonuoq/kairotic/discussions/353) is one engine, rules as named primitives and styles as
   EDN data; what lies outside that catalogue should move towards it.
 - **Engines are `.mjs`.** The data they read (systems, styles, active rules) may live in EDN.
+- **A new system starts from [Engines that propose](docs/engines.md)**: its seven questions answered in the
+  discussion first, then moulds, judgements and a trace in the common form.
 
 ## When you finish
 
