@@ -432,6 +432,8 @@ body.annotating.annot-move #canvas { cursor: move; }
 #canvas .wire.edits { stroke: var(--ghost); stroke-dasharray: 5 4; }
 /* what is selected elsewhere, marked in this view (linked views): yellow */
 #canvas .score-slot .tsel, #canvas .score-slot .tsel * { fill: var(--sel) !important; stroke: var(--ink); }
+/* a note a judgement wrote on (its :why): red, the stronger the more it costs (--judged), its why on hover */
+#canvas .score-slot .judged, #canvas .score-slot .judged * { fill: color-mix(in srgb, var(--error) calc(var(--judged, 1) * 100%), var(--ink)); stroke: color-mix(in srgb, var(--error) calc(var(--judged, 1) * 100%), var(--ink)); }
 #canvas .score-slot .tlink, #canvas .score-slot .tlink * { fill: var(--accent) !important; stroke: var(--accent); opacity: .55; }
 .lesson { border-bottom: 1px solid var(--rule); background: var(--accent-soft); padding: 6px 12px 8px; font-size: 13px; line-height: 1.5;
           display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; max-height: 45%; }

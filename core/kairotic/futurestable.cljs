@@ -74,7 +74,7 @@
    ["player",0] {["synth~",0] 5}
    ["player",1] {["synth~",0] 1}
    ["player",2] {["get",0] 1}
-   ["prosody",0] {["tree",0] 1}
+   ["prosody",0] {["score",0] 1}
    ["prosody",1] {["print",0] 1}
    ["quantize",0] {["score",0] 1 ["tree",0] 2}
    ["quantize",1] {["print",0] 1}
@@ -150,7 +150,7 @@
    "phasor~" {["reader~",0] 4 ["snapshot~",0] 1}
    "pitch~" {["follow",0] 1 ["ftom",0] 1 ["transcribe",0] 2}
    "player" {["get",0] 1 ["synth~",0] 6}
-   "prosody" {["print",0] 1 ["tree",0] 1}
+   "prosody" {["print",0] 1 ["score",0] 1}
    "quantize" {["print",0] 1 ["score",0] 1 ["tree",0] 2}
    "ramp" {["osc~",0] 1 ["reader",0] 1}
    "reader" {["print",0] 5}
@@ -171,7 +171,7 @@
    "tree" {["cac",0] 1 ["edn",0] 1 ["fn",0] 1 ["mt",0] 9 ["paths",0] 1 ["roll",0] 2 ["score",0] 5}
    "vary" {["necklace",0] 2}
    "writer" {["ring",0] 1}}
-   :any {["!/",0] 1 ["+",0] 1 ["adsr~",0] 2 ["cac",0] 1 ["canvas",0] 3 ["chance",0] 1 ["chroma~",0] 5 ["click~",0] 6 ["comes",0] 3 ["comes",1] 1 ["counter",0] 5 ["dac~",0] 36 ["dispatch",0] 1 ["draw",0] 2 ["edn",0] 2 ["euclid",0] 1 ["faust~",0] 4 ["features~",0] 4 ["fetch",0] 1 ["fn",0] 1 ["follow",0] 1 ["format",0] 1 ["form~",0] 1 ["fourier",0] 2 ["ftom",0] 1 ["gain~",0] 17 ["gain~",1] 4 ["get",0] 1 ["homometric",0] 1 ["html",0] 1 ["metro",0] 6 ["monitor",0] 2 ["morph",1] 1 ["mt",0] 13 ["mtof",0] 3 ["necklace",0] 9 ["nth",0] 1 ["number",0] 5 ["onset~",0] 8 ["osc~",0] 8 ["paths",0] 1 ["pcclock",0] 2 ["phase",1] 1 ["phasor~",0] 1 ["pitch~",0] 5 ["player",0] 6 ["presets",0] 2 ["print",0] 44 ["prosody",0] 1 ["quantize",1] 3 ["ramp",0] 4 ["reader",0] 1 ["reader",1] 5 ["reader~",0] 4 ["reader~",1] 3 ["realize~",0] 1 ["record",0] 1 ["render",0] 1 ["ring",0] 3 ["ring~",0] 1 ["roll",0] 2 ["sample",0] 1 ["scope~",0] 4 ["score",0] 8 ["snapshot~",0] 2 ["spectrum~",0] 1 ["swap",1] 2 ["synth~",0] 13 ["synth~",1] 1 ["text",0] 2 ["timeline",0] 1 ["tonnetz",0] 2 ["transcribe",0] 2 ["tree",0] 19 ["vary",0] 2 ["writer",0] 1 ["writer~",0] 1}
+   :any {["!/",0] 1 ["+",0] 1 ["adsr~",0] 2 ["cac",0] 1 ["canvas",0] 3 ["chance",0] 1 ["chroma~",0] 5 ["click~",0] 6 ["comes",0] 3 ["comes",1] 1 ["counter",0] 5 ["dac~",0] 36 ["dispatch",0] 1 ["draw",0] 2 ["edn",0] 2 ["euclid",0] 1 ["faust~",0] 4 ["features~",0] 4 ["fetch",0] 1 ["fn",0] 1 ["follow",0] 1 ["format",0] 1 ["form~",0] 1 ["fourier",0] 2 ["ftom",0] 1 ["gain~",0] 17 ["gain~",1] 4 ["get",0] 1 ["homometric",0] 1 ["html",0] 1 ["metro",0] 6 ["monitor",0] 2 ["morph",1] 1 ["mt",0] 13 ["mtof",0] 3 ["necklace",0] 9 ["nth",0] 1 ["number",0] 5 ["onset~",0] 8 ["osc~",0] 8 ["paths",0] 1 ["pcclock",0] 2 ["phase",1] 1 ["phasor~",0] 1 ["pitch~",0] 5 ["player",0] 6 ["presets",0] 2 ["print",0] 44 ["prosody",0] 1 ["quantize",1] 3 ["ramp",0] 4 ["reader",0] 1 ["reader",1] 5 ["reader~",0] 4 ["reader~",1] 3 ["realize~",0] 1 ["record",0] 1 ["render",0] 1 ["ring",0] 3 ["ring~",0] 1 ["roll",0] 2 ["sample",0] 1 ["scope~",0] 4 ["score",0] 9 ["snapshot~",0] 2 ["spectrum~",0] 1 ["swap",1] 2 ["synth~",0] 13 ["synth~",1] 1 ["text",0] 2 ["timeline",0] 1 ["tonnetz",0] 2 ["transcribe",0] 2 ["tree",0] 18 ["vary",0] 2 ["writer",0] 1 ["writer~",0] 1}
    :next
    {"!/" {[0,"phasor~",0] 1}
    "+" {[0,"print",0] 1}
@@ -211,7 +211,7 @@
    "phasor~" {[0,"reader~",0] 1}
    "pitch~" {[0,"follow",0] 1 [0,"ftom",0] 1 [0,"transcribe",0] 2}
    "player" {[0,"synth~",0] 5 [1,"synth~",0] 1}
-   "prosody" {[0,"tree",0] 1}
+   "prosody" {[0,"score",0] 1}
    "quantize" {[0,"score",0] 1 [0,"tree",0] 2}
    "ramp" {[0,"osc~",0] 1 [0,"reader",0] 1}
    "reader" {[0,"print",0] 5}

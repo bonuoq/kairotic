@@ -108,7 +108,11 @@
         (t/eq "prosody-annotate: each claim's why, and its cost, on the note it falls on (the analysis layer)"
               (count whys) 1)
         (t/is "… said with its cost" (re-find #"\"zens\" \(S\).*\(cost 3\)" (first whys)))
-        (t/eq "… no claim, no why" (mt/prosody-annotate t []) (mt/with-meters (mt/explicit (mt/expand t)))))
+        (t/eq "… no claim, no why" (mt/prosody-annotate t []) (mt/with-meters (mt/explicit (mt/expand t))))
+        (t/eq "… and its :cost, as a number, for a score to mark it"
+              (keep (fn [x] (when (and (vector? x) (= :note (first x))) (:cost (second x)))) (tree-seq vector? seq a)) [3])
+        (t/eq "->mei: the note's piece carries its why and cost"
+              (map (juxt :why :cost) (filter :why (:pieces (mt/->mei a "p-")))) [[(first whys) 3]]))
       (let [av (mt/prosody-avoidance [t] prom)]
         (t/eq "prosody-avoidance: each kind of neighbours, and how often the more prominent falls on the weaker place"
               av {[:S :F] {:n 1 :against 0} [:S :Ue] {:n 2 :against 1}})
