@@ -225,6 +225,19 @@ export async function sounds(page, check) {
   await cljs(page, `(keep! ${rp})`);
   await page.waitForTimeout(200);
   check("... and when it is let go", /:on true/.test(await stOf(rp)), await stOf(rp));
+  // ... and when the change is undone (#650)
+  const cu0 = Number(await stOf(ct));
+  await cljs(page, `(text! ${mt} "metro 150")`);
+  await cljs(page, "(undo)");
+  await until(page, `(:ms (get-in @eng/rt [:states ${mt}]))`, (x) => x === "100", 3000);
+  await page.waitForTimeout(400);
+  const um = await stOf(mt);
+  check("... a metro whose interval is undone goes on ticking, and the counter after it counting", /:on true/.test(um) && /:ms 100/.test(um) && Number(await stOf(ct)) > cu0, `${um} ${cu0} → ${await stOf(ct)}`);
+  await cljs(page, `(text! ${ct} "counter 5")`);
+  const cu1 = Number(await stOf(ct));
+  await cljs(page, "(undo)");
+  await page.waitForTimeout(300);
+  check("... and a counter keeps its count", Number(await stOf(ct)) >= cu1, `${cu1} → ${await stOf(ct)}`);
   await cljs(page, `(text! ${rp} "phasor~ 1")`);
   check("a new class forgets what the box held", (await stOf(rp)) === "nil", await stOf(rp));
   await cljs(page, `(delete ${rp} ${mt} ${ct})`);
