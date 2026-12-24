@@ -96,6 +96,11 @@
   of `cac`, `comes`, `euclid`, `necklace` and `quantize` resized `tree` boxes, which have no size of their own since
   they show only their continuum (*work-tree* gets a `score` camera instead). An open form (`[:open … [:frag …]]`,
   read by `paths`) is no longer reported as unknown tags.
+- **Study 89: Draw draws the plan of the chorale.** The plan is drawn among every row the pins allow, with probability
+  by its cost (forward filtering, backward sampling over the same costs as the search); Cheapest still gives the
+  cheapest row. A step may now draw by itself (`:draw`), beyond its listed alternatives. Drawn four times over the
+  held-out chorales in major, the middle phrases close in the tonic 53 % (the cheapest row 58 %, Bach 36 %) and in ii
+  11 % (0 %, Bach 18 %).
 - **Study 89: the figures' voice is written in the cadence's key.** Each of its notes is spelled as the cadence's key
   spells that degree on the line of fifths (G♯ as the leading tone of A minor, B♯ in C♯ minor), as its bass already
   was; before, the continuum spelled them from their pitch alone. Checked on all 605 chords the cadences use in 27

@@ -124,6 +124,40 @@
        :cost cost
        :through (mapv (fn [i] (mapv (fn [k] (+ (first (nth (nth fwd i) k)) (nth (nth bwd i) k))) (range (count (nth cellss i))))) (range n))})))
 
+(defn sample
+  "A row drawn by r with probability ∝ exp(−cost / temp) among every row the pins allow (forward filtering, backward
+   sampling over the same costs as search): what Draw does to the plan, so that, drawn again and again, the plans
+   come as often as their costs say, not always the cheapest. Returns cell indices, or nil when the pins leave none."
+  [tables home cellss pins r temp]
+  (let [n (count cellss) t (or temp 1) inf js/Infinity
+        allowed (fn [i k] (let [p (get pins i)] (or (nil? p) (== p (:id (nth (nth cellss i) k))))))
+        own (mapv (fn [i] (mapv (fn [c] (total (cell-cost tables home i n c))) (nth cellss i))) (range n))
+        lse (fn [xs] (let [m (reduce max (- inf) xs)] (if (== m (- inf)) m (+ m (js/Math.log (reduce + 0 (map #(js/Math.exp (- % m)) xs)))))))
+        ;; forward: log of the summed weight of every way to reach each cell
+        fwd (loop [i 0 acc []]
+              (if (== i n) acc
+                  (let [cs (nth cellss i)
+                        row (mapv (fn [k]
+                                    (if-not (allowed i k) (- inf)
+                                      (let [o (/ (- (nth (nth own i) k)) t)]
+                                        (if (== i 0) o
+                                          (let [prev (nth acc (dec i)) pcs (nth cellss (dec i))]
+                                            (+ o (lse (map (fn [pk] (- (nth prev pk) (/ (step-cost tables home (nth pcs pk) (nth cs k)) t)))
+                                                           (range (count pcs))))))))))
+                              (range (count cs)))]
+                    (recur (inc i) (conj acc row)))))
+        pick (fn [ws] (let [m (reduce max (- inf) ws)]
+                        (when (> m (- inf))
+                          (let [es (mapv #(js/Math.exp (- % m)) ws) x (* (r) (reduce + 0 es))]
+                            (loop [k 0 a 0] (let [a (+ a (nth es k))] (if (or (>= a x) (== k (dec (count es)))) k (recur (inc k) a))))))))]
+    (when (pos? n)
+      (when-let [kn (pick (nth fwd (dec n)))]
+        (loop [i (dec n) k kn acc (list kn)]
+          (if (zero? i) (vec acc)
+              (let [pcs (nth cellss (dec i)) c (nth (nth cellss i) k)
+                    pk (pick (mapv (fn [j] (- (nth (nth fwd (dec i)) j) (/ (step-cost tables home (nth pcs j) c) t))) (range (count pcs))))]
+                (recur (dec i) pk (conj acc pk)))))))))
+
 (defn row-of
   "The row through cell indices ks: its cells and its cost by rule, summed over its phrases."
   [tables home cellss ks]
@@ -177,7 +211,8 @@
                        ;; a pinned cell pins itself
                        pins (merge (into {} (map (fn [[i f]] [i (:id f)]) forced))
                                    (into {} (map (fn [[i id]] [(js/Number i) id]) (or (:cell-pins given) {}))))
-                       s (search tables home cellss pins)]
+                       s (search tables home cellss pins)
+                       _ (when-let [memo (:memo given)] (.set memo "plan" {:cellss cellss :pins pins}))]
                    (if-not s []
                      (let [ks (:best s)
                            ;; every other cell, with the cheapest row through it: pinned there, searched again
@@ -201,6 +236,11 @@
                            seen (js/Set.)]
                        (filterv (fn [r] (when-not (.has seen (:id r)) (.add seen (:id r)) true))
                                 (cons (assoc (row-of tables home cellss ks) :options options :pins pins) rows))))))
+   ;; Draw: a row drawn among all those the pins allow (sample), not only among the alternatives listed
+   :draw (fn [ctx given r temp]
+           (when-let [m (some-> (:memo given) (.get "plan"))]
+             (when-let [ks (sample tables (:key given) (:cellss m) (:pins m) r temp)]
+               (row-of tables (:key given) (:cellss m) ks))))
    :rules (rules)})
 
 (def in-plan

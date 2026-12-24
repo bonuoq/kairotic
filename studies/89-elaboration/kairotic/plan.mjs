@@ -223,6 +223,124 @@ return (squint_core.first(squint_core.nth(squint_core.nth(fwd_9, i), k)) + squin
 };
 
 };
+var sample = function (tables, home, cellss, pins, r, temp) {
+const n_1 = squint_core.count(cellss);
+const t_2 = ((squint_core.truth_(temp)) ? (temp) : (1));
+const inf_3 = Infinity;
+const allowed_4 = (function (i, k) {
+const p_5 = squint_core.get(pins, i);
+if ((p_5 == null)) {
+return true} else {
+return (p_5 === squint_core.get(squint_core.nth(squint_core.nth(cellss, i), k), "id"))};
+
+});
+const own_6 = squint_core.mapv((function (i) {
+return squint_core.mapv((function (c) {
+return total(cell_cost(tables, home, i, n_1, c));
+
+}), squint_core.nth(cellss, i));
+
+}), squint_core.range(n_1));
+const lse_7 = (function (xs) {
+const m_8 = squint_core.reduce(squint_core.max, (-(inf_3)), xs);
+if ((m_8 === (-(inf_3)))) {
+return m_8} else {
+return (m_8 + Math.log(squint_core.reduce(squint_core._PLUS_, 0, squint_core.map((function (_PERCENT_1) {
+return Math.exp((_PERCENT_1 - m_8));
+
+}), xs))))};
+
+});
+const fwd_9 = (() => {
+let i_10 = 0;
+let acc_11 = [];
+while(true){
+if ((i_10 === n_1)) {
+return acc_11} else {
+const cs_12 = squint_core.nth(cellss, i_10);
+const row_13 = squint_core.mapv((function (k) {
+if (squint_core.not(allowed_4(i_10, k))) {
+return (-(inf_3))} else {
+const o_14 = ((-(squint_core.nth(squint_core.nth(own_6, i_10), k))) / t_2);
+if ((i_10 === 0)) {
+return o_14} else {
+const prev_15 = squint_core.nth(acc_11, (i_10 - 1));
+const pcs_16 = squint_core.nth(cellss, (i_10 - 1));
+return (o_14 + lse_7(squint_core.map((function (pk) {
+return (squint_core.nth(prev_15, pk) - (step_cost(tables, home, squint_core.nth(pcs_16, pk), squint_core.nth(cs_12, k)) / t_2));
+
+}), squint_core.range(squint_core.count(pcs_16)))));
+};
+};
+
+}), squint_core.range(squint_core.count(cs_12)));
+let G__17 = (i_10 + 1);
+let G__18 = squint_core.conj(acc_11, row_13);
+i_10 = G__17;
+acc_11 = G__18;
+continue;
+};
+;break;
+}
+
+})();
+const pick_19 = (function (ws) {
+const m_20 = squint_core.reduce(squint_core.max, (-(inf_3)), ws);
+if ((m_20 > (-(inf_3)))) {
+const es_21 = squint_core.mapv((function (_PERCENT_1) {
+return Math.exp((_PERCENT_1 - m_20));
+
+}), ws);
+const x_22 = (r() * squint_core.reduce(squint_core._PLUS_, 0, es_21));
+let k_23 = 0;
+let a_24 = 0;
+while(true){
+const a_25 = (a_24 + squint_core.nth(es_21, k_23));
+if ((((a_25 >= x_22)) || ((k_23 === (squint_core.count(es_21) - 1))))) {
+return k_23} else {
+let G__26 = (k_23 + 1);
+let G__27 = a_25;
+k_23 = G__26;
+a_24 = G__27;
+continue;
+};
+;break;
+}
+;
+};
+
+});
+if ((n_1 > 0)) {
+const temp__23171__auto___28 = pick_19(squint_core.nth(fwd_9, (n_1 - 1)));
+if (squint_core.truth_(temp__23171__auto___28)) {
+const kn_29 = temp__23171__auto___28;
+let i_30 = (n_1 - 1);
+let k_31 = kn_29;
+let acc_32 = squint_core.list(kn_29);
+while(true){
+if ((i_30 === 0)) {
+return squint_core.vec(acc_32)} else {
+const pcs_33 = squint_core.nth(cellss, (i_30 - 1));
+const c_34 = squint_core.nth(squint_core.nth(cellss, i_30), k_31);
+const pk_35 = pick_19(squint_core.mapv((function (j) {
+return (squint_core.nth(squint_core.nth(fwd_9, (i_30 - 1)), j) - (step_cost(tables, home, squint_core.nth(pcs_33, j), c_34) / t_2));
+
+}), squint_core.range(squint_core.count(pcs_33))));
+let G__36 = (i_30 - 1);
+let G__37 = pk_35;
+let G__38 = squint_core.conj(acc_32, pk_35);
+i_30 = G__36;
+k_31 = G__37;
+acc_32 = G__38;
+continue;
+};
+;break;
+}
+;
+};
+};
+
+};
 var row_of = function (tables, home, cellss, ks) {
 const n_1 = squint_core.count(ks);
 const cs_2 = squint_core.mapv((function (i) {
@@ -335,57 +453,82 @@ return ({})};
 
 })())));
 const s_39 = search(tables, home_1, cellss_21, pins_24);
+const __40 = (() => {
+const temp__23171__auto___41 = squint_core.get(given, "memo");
+if (squint_core.truth_(temp__23171__auto___41)) {
+const memo_42 = temp__23171__auto___41;
+return memo_42.set("plan", ({"cellss": cellss_21, "pins": pins_24}));
+};
+
+})();
 if (squint_core.not(s_39)) {
 return []} else {
-const ks_40 = squint_core.get(s_39, "best");
-const others_41 = squint_core.lazy((function* () {
-for (let G__42 of squint_core.iterable(squint_core.range(n_2))) {
-const i_43 = G__42;
-for (let G__44 of squint_core.iterable(squint_core.range(squint_core.count(squint_core.nth(cellss_21, i_43))))) {
-const k_45 = G__44;
-if (((!squint_core._EQ_(k_45, squint_core.nth(ks_40, i_43))) && ((squint_core.nth(squint_core.nth(squint_core.get(s_39, "through"), i_43), k_45) < Infinity)))) {
-yield [i_43, k_45, squint_core.nth(squint_core.nth(squint_core.get(s_39, "through"), i_43), k_45)];}
+const ks_43 = squint_core.get(s_39, "best");
+const others_44 = squint_core.lazy((function* () {
+for (let G__45 of squint_core.iterable(squint_core.range(n_2))) {
+const i_46 = G__45;
+for (let G__47 of squint_core.iterable(squint_core.range(squint_core.count(squint_core.nth(cellss_21, i_46))))) {
+const k_48 = G__47;
+if (((!squint_core._EQ_(k_48, squint_core.nth(ks_43, i_46))) && ((squint_core.nth(squint_core.nth(squint_core.get(s_39, "through"), i_46), k_48) < Infinity)))) {
+yield [i_46, k_48, squint_core.nth(squint_core.nth(squint_core.get(s_39, "through"), i_46), k_48)];}
 }
 }
 return null;
 
 }));
-const near_46 = squint_core.take((3 * n_2), squint_core.sort_by((function (_PERCENT_1) {
+const near_49 = squint_core.take((3 * n_2), squint_core.sort_by((function (_PERCENT_1) {
 return squint_core.nth(_PERCENT_1, 2);
 
-}), others_41));
-const rows_47 = squint_core.keep((function (p__32) {
-const vec___48_51 = p__32;
-const i_52 = squint_core.nth(vec___48_51, 0, null);
-const k_53 = squint_core.nth(vec___48_51, 1, null);
-const __54 = squint_core.nth(vec___48_51, 2, null);
-const temp__23171__auto___55 = search(tables, home_1, cellss_21, squint_core.assoc(pins_24, i_52, squint_core.get(squint_core.nth(squint_core.nth(cellss_21, i_52), k_53), "id")));
-if (squint_core.truth_(temp__23171__auto___55)) {
-const s2_56 = temp__23171__auto___55;
-return row_of(tables, home_1, cellss_21, squint_core.get(s2_56, "best"));
+}), others_44));
+const rows_50 = squint_core.keep((function (p__32) {
+const vec___51_54 = p__32;
+const i_55 = squint_core.nth(vec___51_54, 0, null);
+const k_56 = squint_core.nth(vec___51_54, 1, null);
+const __57 = squint_core.nth(vec___51_54, 2, null);
+const temp__23171__auto___58 = search(tables, home_1, cellss_21, squint_core.assoc(pins_24, i_55, squint_core.get(squint_core.nth(squint_core.nth(cellss_21, i_55), k_56), "id")));
+if (squint_core.truth_(temp__23171__auto___58)) {
+const s2_59 = temp__23171__auto___58;
+return row_of(tables, home_1, cellss_21, squint_core.get(s2_59, "best"));
 };
 
-}), near_46);
-const options_57 = squint_core.mapv((function (i) {
-const s2_58 = ((squint_core.contains_QMARK_(pins_24, i)) ? (search(tables, home_1, cellss_21, squint_core.dissoc(pins_24, i))) : (s_39));
+}), near_49);
+const options_60 = squint_core.mapv((function (i) {
+const s2_61 = ((squint_core.contains_QMARK_(pins_24, i)) ? (search(tables, home_1, cellss_21, squint_core.dissoc(pins_24, i))) : (s_39));
 return squint_core.vec(squint_core.sort_by("through", squint_core.keep_indexed((function (k, c) {
-const v_59 = ((squint_core.truth_(s2_58)) ? (squint_core.nth(squint_core.nth(squint_core.get(s2_58, "through"), i), k)) : (Infinity));
-if ((v_59 < Infinity)) {
-return squint_core.assoc(c, "through", (v_59 - squint_core.get(s_39, "cost")));
+const v_62 = ((squint_core.truth_(s2_61)) ? (squint_core.nth(squint_core.nth(squint_core.get(s2_61, "through"), i), k)) : (Infinity));
+if ((v_62 < Infinity)) {
+return squint_core.assoc(c, "through", (v_62 - squint_core.get(s_39, "cost")));
 };
 
 }), squint_core.nth(cellss_21, i))));
 
 }), squint_core.range(n_2));
-const seen_60 = (new Set());
+const seen_63 = (new Set());
 return squint_core.filterv((function (r) {
-if (squint_core.truth_(seen_60.has(squint_core.get(r, "id")))) {
+if (squint_core.truth_(seen_63.has(squint_core.get(r, "id")))) {
 return null} else {
-seen_60.add(squint_core.get(r, "id"));
+seen_63.add(squint_core.get(r, "id"));
 return true;
 };
 
-}), squint_core.cons(squint_core.assoc(row_of(tables, home_1, cellss_21, ks_40), "options", options_57, "pins", pins_24), rows_47));
+}), squint_core.cons(squint_core.assoc(row_of(tables, home_1, cellss_21, ks_43), "options", options_60, "pins", pins_24), rows_50));
+};
+
+}), "draw": (function (ctx, given, r, temp) {
+const temp__23171__auto___64 = (() => {
+const G__33_65 = squint_core.get(given, "memo");
+if ((G__33_65 == null)) {
+return null} else {
+return G__33_65.get("plan")};
+
+})();
+if (squint_core.truth_(temp__23171__auto___64)) {
+const m_66 = temp__23171__auto___64;
+const temp__23171__auto___67 = sample(tables, squint_core.get(given, "key"), squint_core.get(m_66, "cellss"), squint_core.get(m_66, "pins"), r, temp);
+if (squint_core.truth_(temp__23171__auto___67)) {
+const ks_68 = temp__23171__auto___67;
+return row_of(tables, squint_core.get(given, "key"), squint_core.get(m_66, "cellss"), ks_68);
+};
 };
 
 }), "rules": rules()});
@@ -403,12 +546,12 @@ return ({"why": `${"the plan says "}${squint_core.get(squint_core.get(cell_3, "k
 
 })});
 var problem = /* @__PURE__ */ (() => {
-let f33_1 = null;
-const impl36_2 = (function (key, phrases, tables) {
+let f34_1 = null;
+const impl37_2 = (function (key, phrases, tables) {
 return problem(key, phrases, tables, ({}));
 
 });
-const impl37_3 = (function (key, phrases, tables, pins) {
+const impl38_3 = (function (key, phrases, tables, pins) {
 const p_4 = cad.problem(key, phrases, tables);
 const cstep_5 = squint_core.first(squint_core.get(p_4, "steps"));
 const cstep_PLUS__6 = squint_core.update(cstep_5, "rules", (function (_PERCENT_1) {
@@ -418,23 +561,23 @@ return squint_core.conj(squint_core.vec(_PERCENT_1), in_plan);
 return squint_core.assoc(p_4, "given", squint_core.merge(squint_core.get(p_4, "given"), pins), "steps", [step(tables, cstep_5), cstep_PLUS__6]);
 
 });
-f33_1 = (function (...args34) {
-const self38_7 = this;
-const G__39_8 = args34.length;
-switch (G__39_8) {case 3:
-return impl36_2.call(self38_7, args34[0], args34[1], args34[2]);
+f34_1 = (function (...args35) {
+const self39_7 = this;
+const G__40_8 = args35.length;
+switch (G__40_8) {case 3:
+return impl37_2.call(self39_7, args35[0], args35[1], args35[2]);
 
 break;
 case 4:
-return impl37_3.call(self38_7, args34[0], args34[1], args34[2], args34[3]);
+return impl38_3.call(self39_7, args35[0], args35[1], args35[2], args35[3]);
 
 break;
 default:
-throw (new Error(`${"Invalid arity: "}${args34.length??''}`))};
+throw (new Error(`${"Invalid arity: "}${args35.length??''}`))};
 
 });
-return f33_1;
+return f34_1;
 
 })();
 
-export { total, place_of, table_cost, in_plan, cell_cost, cell_id, rules, plan_owned, row_of, cells, problem, class_of, search, step_cost, step }
+export { total, place_of, table_cost, in_plan, cell_cost, cell_id, rules, plan_owned, row_of, cells, problem, class_of, search, sample, step_cost, step }
