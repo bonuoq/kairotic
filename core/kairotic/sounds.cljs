@@ -477,6 +477,7 @@ registerProcessor('kairotic-player', KairoticPlayer);
    :license "MPL-2.0"
    :io [1 2]
    :size [240 72]
+   :on-press true   ; a press: how long it is
    :args [[:seconds 60]]
    :model {:empty {}
            :step (fn [d [op x]] (case op :set (sane x) :clear {} d))

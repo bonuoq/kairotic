@@ -31,6 +31,8 @@ half opacity, a ⚠, a letter on a button, the text of a badge.
 - **The symbol of an order**, in a `msg` and in a `buttons`: hollow, one for each (○ `:bang`, ▷ `:start`,
   □ `:stop`, |◁ `:reset`); the filled ▶ and ■ are the engine's, which start and stop everything. `:rec` alone is filled,
   in kairos. A button of `buttons` flashes in kairos when its message goes out.
+- **A grey grip on the left of a box**: its body does something when pressed, so it is moved by the grip. A box without
+  it is dragged from anywhere.
 - **S and M on a `lab~ @`**: M fills in ink and leaves the box's content at half opacity (it is kept with the work);
   S fills in blue, your focus of listening (it is not kept), and leaves the other `lab~ @` boxes at half opacity.
 - **M on a wire into a `dac~`**: the same M, shown by the `dac~`'s inlet when the pointer is over a signal wire that

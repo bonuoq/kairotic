@@ -30,6 +30,7 @@
    :usage "fetch [json|text|edn] [live]"
    :io [1 2]
    :size [230 42]
+   :on-press true   ; a press: what it holds, again
 
    ;; ── arguments ──
    :args [[:as nil] [:live false]]

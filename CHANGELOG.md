@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **The grey grip means that a box is touched** (#650). It was on every box with a view of its own, though pressing
+  most of them did nothing. Now only the boxes whose body does something when pressed have it (`msg`, `buttons`, `knob`,
+  `quantize`…), to be moved by; `pitch~`, `scale`, `midiin`, `monitor` and the others that are only looked at are
+  dragged from anywhere, and a double-click on them changes their class, as on a text box. A component without a
+  `:gesture` that wants a press to send it a bang says `:on-press true`. `@kairotic/cac` 0.19.2, `data` 0.1.6,
+  `analysis` 0.9.5.
 - **One word sets a box going: `:start`** (#650). `:start` sets going what a box does in time, `:stop` ends it and
   `:bang` does it once; `:play` is gone, so that playing is only what the engine does. A `timeline` takes `:start`; a
   `paths` box that plays the form itself is written `paths auto`, and `:start` sets both kinds going; `ramp` takes

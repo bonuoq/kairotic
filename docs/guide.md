@@ -79,7 +79,7 @@ links you share carry it. See [Kairotic Pages](pages.md).
   history. What is copied is the boxes' code, so it can also be pasted in a message or a document; pasting
   reads its last line as data and never runs it.
 - **Move** a box by dragging it. Playable boxes — `bang`, `msg`, `number`, knobs — are selected by the
-  grip on their left; their body is for playing.
+  grey grip on their left; their body is for playing. A box without it is dragged from anywhere.
 - **Which box is on top**: boxes are drawn in the order they were made, the newest on top, and the box
   you drag comes to the front, so that what you move is never hidden. That is only how your tab shows them,
   as the selection is: it is not part of the work, its history or its code.
