@@ -770,6 +770,29 @@ pre.view { margin: 0; flex: 1; min-height: 300px; overflow: auto; padding: 10px 
 #tree .peer { fill: none; stroke-width: 2; pointer-events: none; }
 #tree .merge { fill: none; stroke-width: 1.5; stroke-dasharray: 5 3; }
 #tree .mergemark { stroke: var(--sheet); stroke-width: 1.5; }
+/* the history folded: pieces that say what they did. The type of a change is its shape; the colour, its session */
+#fold-distance { width: 74px; }
+#fold-name { min-width: 88px; }
+#tree .piece { cursor: pointer; }
+#tree .piece .frame { fill: var(--box); stroke: var(--rule); }
+#tree .piece:hover .frame { stroke: var(--ink-soft); }
+#tree .piece text { fill: var(--ink); font-family: var(--f-code); font-size: 11.5px; }
+#tree .piece text.soft, #box-hist text { fill: var(--ink-soft); font-family: var(--f-code); font-size: 10.5px; }
+#tree .piece .side { fill: currentColor; }
+.tmk { fill: currentColor; stroke: currentColor; stroke-width: 1.5; }
+.tmk.hollow { fill: var(--box); }
+#tree .step, #box-hist .step { cursor: pointer; }
+.step .hit { fill: transparent; }
+#tree .step:hover .hit, #box-hist .step:hover .hit { fill: var(--accent-soft); }
+#tree .picked .hit { stroke: var(--error); stroke-width: 2; }
+#tree .inside { stroke: var(--accent); stroke-width: 2; pointer-events: none; }
+#tree .curve, #box-hist .curve { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+.box-hist { flex: none; max-height: 50%; overflow: auto; border-top: 1px solid var(--rule); padding: 4px 10px; }
+.box-hist[hidden] { display: none; }
+.box-hist p { margin: 0; font: 11.5px var(--f-code); color: var(--ink-soft); }
+.box-hist svg { display: block; }
+#box-hist .line { stroke: var(--rule); }
+#box-hist .now { stroke: var(--accent); stroke-width: 1.5; }
 .opt { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink); white-space: nowrap; }
 .opt input[type="number"] { width: 64px; font: inherit; font-family: var(--f-code); padding: 2px 4px; border: 1px solid var(--rule); border-radius: 4px; background: var(--box); color: var(--ink); }
 .picking #tree .ev, .picking #tree .origin { cursor: copy; }
@@ -1264,8 +1287,9 @@ button.act.small { padding: 1px 8px; font-size: 12px; }
         <button class="act" id="nav-tip" title="Go to the tip of this branch">⇥</button>
       </div>
       <button class="act" id="snap-btn" title="Snapshot: a keyframe in the history with the work as it is now (also in Perform)">◆ Snapshot</button>
+      <label class="opt" title="How far you read the history from: every change, folded by box, by type, or from mark to mark. Nothing is taken from it"><input type="range" id="fold-distance" min="0" max="3" step="1" value="1" aria-label="How folded the history is"> <span id="fold-name">by box</span></label>
       <div class="peers" id="peers"></div>
-      <span class="hint" id="hist-hint">Click a point to travel to that moment · ⇧+click to choose it to forget</span>
+      <span class="hint" id="hist-hint">Click a piece to open it, a change to travel to that moment · ⇧+click to choose it to forget</span>
       <button class="act" id="hist-more-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="hist-more" title="Follow the front, simultaneity, merge, release, forget">⋯</button>
       <div class="hist-more" id="hist-more" hidden>
       <label class="opt" title="Move forward automatically with anyone's gestures"><input type="checkbox" id="auto" checked> Follow the front</label>
@@ -1282,6 +1306,7 @@ button.act.small { padding: 1px 8px; font-size: 12px; }
         <button class="act primary" id="start-example">Start with the example work</button>
       </div>
     </div>
+    <div class="box-hist" id="box-hist" hidden><p id="box-hist-name"></p><svg id="box-hist-svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
     <div class="hist-foot" id="hist-foot"></div>
   </section>
 
@@ -1492,8 +1517,8 @@ window.addEventListener("DOMContentLoaded", function () {
   // dependency order: shapes has no dependencies; components needs canvas; code, faust and library need components
   var mods = ["kairotic/score.cljs", "kairotic/canvas.cljs", "kairotic/spell.cljs", "kairotic/mt.cljs", "kairotic/tempo.cljs", "kairotic/structure.cljs", "kairotic/bits.cljs", "kairotic/compress.cljs", "kairotic/motif.cljs", "kairotic/quantize.cljs", "kairotic/treecanvas.cljs", "kairotic/optics.cljs", "kairotic/lens.cljs", "kairotic/mei.cljs", "kairotic/continuum.cljs", "kairotic/follow.cljs", "kairotic/paths.cljs", "kairotic/shapes.cljs", "kairotic/span.cljs", "kairotic/components.cljs",
               "kairotic/code.cljs", "kairotic/patterns.cljs", "kairotic/api.cljs", "kairotic/corefns.cljs", "kairotic/mtboxes.cljs", "kairotic/hiccup.cljs", "kairotic/faust.cljs", "kairotic/library.cljs", "kairotic/help.cljs", "kairotic/assistant.cljs", "kairotic/engine.cljs",
-              "kairotic/sounds.cljs", "kairotic/talk.cljs", "kairotic/ringaudio.cljs", "kairotic/labaudio.cljs", "kairotic/signal.cljs", "kairotic/input.cljs", "kairotic/record.cljs", "kairotic/ring.cljs", "kairotic/links.cljs", "kairotic/release.cljs", "kairotic/presets.cljs", "kairotic/timeline.cljs", "kairotic/futurestable.cljs", "kairotic/futures.cljs"];
-  var page = ["page/00-work.cljs", "page/01-commands.cljs", "page/02-patch-view.cljs", "page/03-history-view.cljs", "page/04-panels.cljs", "page/05-gestures.cljs", "page/19-html.cljs", "page/06-connection.cljs", "page/07-claude.cljs", "page/08-sessions.cljs", "page/09-learn.cljs", "page/10-embed.cljs", "page/11-startup.cljs", "page/12-feedback.cljs", "page/13-perform.cljs", "page/14-editor.cljs", "page/15-presets.cljs", "page/16-release.cljs", "page/17-sounds.cljs", "page/18-lines.cljs", "page/19-files.cljs", "page/20-talk.cljs", "page/21-net.cljs", "page/22-learn.cljs", "page/23-ids.cljs", "page/24-clipboard.cljs", "page/25-tidy.cljs", "page/26-probes.cljs", "page/27-agent.cljs", "page/28-craft.cljs", "page/29-db.cljs", "page/30-timeline.cljs", "page/31-futures.cljs", "page/32-variants.cljs", "page/33-made-lines.cljs"];
+              "kairotic/sounds.cljs", "kairotic/talk.cljs", "kairotic/ringaudio.cljs", "kairotic/labaudio.cljs", "kairotic/signal.cljs", "kairotic/input.cljs", "kairotic/record.cljs", "kairotic/ring.cljs", "kairotic/links.cljs", "kairotic/release.cljs", "kairotic/presets.cljs", "kairotic/timeline.cljs", "kairotic/fold.cljs", "kairotic/futurestable.cljs", "kairotic/futures.cljs"];
+  var page = ["page/00-work.cljs", "page/01-commands.cljs", "page/02-patch-view.cljs", "page/03-history-view.cljs", "page/04-panels.cljs", "page/05-gestures.cljs", "page/19-html.cljs", "page/06-connection.cljs", "page/07-claude.cljs", "page/08-sessions.cljs", "page/09-learn.cljs", "page/10-embed.cljs", "page/11-startup.cljs", "page/12-feedback.cljs", "page/13-perform.cljs", "page/14-editor.cljs", "page/15-presets.cljs", "page/16-release.cljs", "page/17-sounds.cljs", "page/18-lines.cljs", "page/19-files.cljs", "page/20-talk.cljs", "page/21-net.cljs", "page/22-learn.cljs", "page/23-ids.cljs", "page/24-clipboard.cljs", "page/25-tidy.cljs", "page/26-probes.cljs", "page/27-agent.cljs", "page/28-craft.cljs", "page/29-db.cljs", "page/30-timeline.cljs", "page/31-futures.cljs", "page/32-variants.cljs", "page/33-made-lines.cljs", "page/34-fold.cljs"];
   // An edition may evaluate files before the others are read (window.kairoticPreload): the Pages one, its backend
   // (kairotic/backends/gun.cljs), so the database is open while the rest arrives, as it was when it was JavaScript
   var pre = window.kairoticPreload || [];
