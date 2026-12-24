@@ -18,8 +18,10 @@ export const toposFor = (c) => { const [t] = matching(topoi, factsOf(c)); return
 export async function load() {
   const [phrases, strategies, listenText] = await Promise.all([at("_shared/chorales/phrases.json"), at("80-answer/strategies.edn"), at("78-listen/listen.edn")]);
   const all = choralesOf(JSON.parse(phrases)), file = readEdn(strategies), listen = readEdn(listenText);
-  const chorale = (i, n) => cadences({ chorale: n ? { ...all[i], phrases: all[i].phrases.slice(0, n) } : all[i], topoi, toposFor });
+  const chorale = (i) => cadences({ chorale: all[i], topoi, toposFor });
+  // (where the promises are tried: its first phrase said twice, so that one place has something to say to the other, and its last)
+  const trial = (i) => { const [p] = all[i].phrases, last = all[i].phrases.at(-1); return cadences({ chorale: { ...all[i], phrases: [p, { ...p, id: `${p.id}, again` }, last] }, topoi, toposFor }); };
   const stream = (i) => answers({ file, listen, notes: STREAMS[i].notes });
-  return { all, file, listen, topoi, chorale, stream, STREAMS,
+  return { all, file, listen, topoi, chorale, trial, stream, STREAMS,
            chorales: all.map((c) => `${c.chorale} · ${c.title}`), streams: STREAMS.map((s) => s.name) };
 }

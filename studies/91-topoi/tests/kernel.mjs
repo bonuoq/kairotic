@@ -70,7 +70,7 @@ export async function run() {
   }
   is(`the common reader finds in each cadence the topos Study 89 names (${same} of ${n} candidates)`, n > 0 && same === n);
   {
-    const sys = S.chorale(0, 2), ps = K.promises(sys);
+    const sys = S.trial(0), ps = K.promises(sys);
     notes.push(...ps.map((p) => `cadences · ${p.id}: ${p.kept === null ? "n/a" : p.kept ? "kept" : "not yet"} — ${p.why}`));
     // (pin and redo are Study 89's to keep: this only asks that the table tries them and answers)
     is("its promises: alternatives, whys, seed; fixing a place is tried and answered", ps.filter((p) => ["possible", "why", "seed"].includes(p.id)).every((p) => p.kept) &&

@@ -154,11 +154,11 @@ try {
                "<h3>What was possible <span class='key'>— " (:remain e) " left; chosen: " (esc (:why e)) "</span></h3>"
                (trace-table e topos)
                "<h3>Its topoi</h3>" (apply str (map #(topos-card side % (:left e)) (topoi side)))
-               "<h3>What every system promises" (when (= side "cadences") " <span class='key'>— tried on the first two phrases</span>") "</h3><div class='kept'>" (promises-table side) "</div>"))))
+               "<h3>What every system promises" (when (= side "cadences") " <span class='key'>— tried on its first phrase, said twice, and its last</span>") "</h3><div class='kept'>" (promises-table side) "</div>"))))
 
 (defn try! [side]
-  ;; (after the page has drawn, since it runs the system several times; of a chorale, its first two phrases)
-  (js/setTimeout (fn [] (let [i (get-in @S [side :source]) sys (if (= side "cadences") (.chorale B i 2) (get @systems side))]
+  ;; (after the page has drawn, since it runs the system several times; of a chorale, its first phrase said twice and its last)
+  (js/setTimeout (fn [] (let [i (get-in @S [side :source]) sys (if (= side "cadences") (.trial B i) (get @systems side))]
                           (swap! kept assoc side (js->clj (.promises K sys) :keywordize-keys true)))
                    (when-let [el (.querySelector ($ side) ".kept")] (set! (.-innerHTML el) (promises-table side)))) 60))
 (defn open! [side i]

@@ -11,6 +11,7 @@
 //               {:claim :rule :by :at :why} and what it does: :refused true, :cost x (it pushes away) or :odds x (it draws)
 //   an entry  one decision of a trace, whatever the system:
 //               {:step :place {:id :label} :chosen id|nil :by :engine|:musician :why :remain n
+//                :warning why what the musician fixed was not kept (only then)
 //                :alternatives [{:id :label :topos :claims [claim …] :cost|:odds}] :refused [the same]}
 //   a system  {:id :title :given :moment :topoi [topos …] :run (opts → [entry …])}, opts {off [topos id], pins {place id}, seed, odds {topos id n}}
 //
@@ -104,7 +105,7 @@ export function promises(system, opts = {}) {
   else {
     const id = base[i].refused[0].id, e = system.run({ ...opts, pins: { [i]: id } })[i];
     add("pin", "What the musician fixes stays, with a warning if a rule refuses it", e.chosen === id && e.by === "musician",
-      e.chosen === id ? `${id} stayed` : `${id}, fixed, was refused; the engine chose ${e.chosen} and said nothing`);
+      e.chosen === id ? `${id} stayed` : `${id}, fixed, was refused${e.warning ? ` and the trace says so (${e.warning})` : ""}; the engine chose ${e.chosen}${e.warning ? "" : " and said nothing"}`);
   }
   // 2. alternatives, and how many
   const many = base.filter((e) => e.remain > 1).length;
@@ -119,7 +120,16 @@ export function promises(system, opts = {}) {
   add("ghost", "A proposal is a ghost until it is kept", null, "a study writes no history");
   // 6. a pin redoes the rest of its step
   if (!system.pins || base.length < 2) add("redo", "Fixing one place redoes the rest of its step", null, system.pins ? "one place only" : "nothing can be fixed in this system yet");
-  else add("redo", "Fixing one place redoes the rest of its step", system.wholeRow === true, system.wholeRow ? "the whole row is searched" : "places are chosen from first to last: fixing one leaves those before it as they were");
+  else {
+    // (a later place fixed to what the first one chose, or, if none can be, the last one with a choice: do the judgements before it change?)
+    const same = base.findLastIndex((e, k) => k > 0 && e.alternatives.some((a) => a.id === base[0].chosen));
+    const n = same > 0 ? same : base.findLastIndex((e) => e.remain > 1), last = n > 0 ? base[n].alternatives : [], to = last.find((a) => a.id === base[0].chosen) || last.find((a) => a.id !== base[n].chosen);
+    if (!to) add("redo", "Fixing one place redoes the rest of its step", null, "no place after the first has more than one alternative");
+    else {
+      const t = system.run({ ...opts, pins: { [n]: to.id } }), moved = t.slice(0, n).some((x, k) => JSON.stringify(x) !== JSON.stringify(base[k]));
+      add("redo", "Fixing one place redoes the rest of its step", moved, moved ? `place ${n} fixed: those before it are judged again` : `place ${n} fixed: those before it stay as they were`);
+    }
+  }
   return out;
 }
 

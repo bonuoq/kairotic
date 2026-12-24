@@ -37,13 +37,14 @@ export function cadences({ chorale, topoi, toposFor }) {
       const claim = (x, does) => ({ claim: does.refused ? "topos/refused" : "topos/costs", rule: x.rule, by: "engine", at, ...does, why: core.why_of(x.why) });
       const one = (j, claims) => ({ id: j.cand.id, label: label(j.cand), topos: topos(j.cand), claims });
       const first = e.chosen === null || e.chosen === undefined ? null : e.alternatives[e.chosen];
-      return { step: step.id, place: { id: String(i), label: `phrase ${i + 1}` }, chosen: first ? first.cand.id : null, by: e.by,
+      const lost = e["pin-refused"];
+      return { ...(lost ? { warning: `${lost.rule || "no rule"}: ${core.why_of(lost.why)}` } : {}), step: step.id, place: { id: String(i), label: `phrase ${i + 1}` }, chosen: first ? first.cand.id : null, by: e.by,
                why: !first ? "nothing is left" : e.by === "musician" ? "fixed by the musician" : seed === null ? "the least cost" : "drawn, the cheaper the likelier", remain: e.remain,
                alternatives: e.alternatives.map((j) => ({ ...one(j, j.costs.map((x) => claim(x, { cost: x.cost }))), cost: j.cost })),
                refused: e.refused.map((j) => one(j, [claim(j.refused, { refused: true })])) };
     });
   };
-  return { id: "cadences", title: "Study 89 · a chorale's cadences", given: "the soprano", moment: null, pins: true, wholeRow: false, topoi, run };
+  return { id: "cadences", title: "Study 89 · a chorale's cadences", given: "the soprano", moment: null, pins: true, topoi, run };
 }
 
 /** What Study 89 itself chooses on a chorale, asked directly: the ids, for the tests to compare. */
