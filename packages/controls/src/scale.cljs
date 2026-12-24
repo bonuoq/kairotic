@@ -23,10 +23,11 @@
    :doc "A number from one range (in-lo…in-hi, 0…1 by default) to another (out-lo…out-hi): straight, or with log in equal ratios (for frequencies, a cutoff, a speed: equal moves are equal intervals); clipped to the range, and reversed when out-hi is under out-lo. With ms, it glides there in that time (a jumpy sensor made smooth). It takes a number, a list whose last element is the number ([:lx 0.3] from gamepad), or a map with :value. :learn: the next values it gets make the input range (move the controller from end to end), :learn :off stops. Between a controller (control, knob, motion…) and whatever it moves."
    :usage "scale [in-lo in-hi out-lo out-hi] [log] [ms]"
    :io [1 1]
-   ;; as wide as its ranges need (a :size gets the words of the text as they are)
+   ;; as wide as its ranges need (a :size gets the words of the text as they are), with room for … and → to come
+   ;; from another font, wider
    :size (fn [{ws :args}]
            (let [[a b c d] (map (fn [x dflt] (if (number? x) x dflt)) (concat (filter number? ws) (repeat nil)) [0 1 0 1])]
-             [(max 130 (+ 14 (js/Math.ceil (* 6.4 (count (label-of {:in-lo a :in-hi b :out-lo c :out-hi d :log (some #{:log} ws)})))))) 24]))
+             [(max 130 (+ 26 (js/Math.ceil (* 6.4 (count (label-of {:in-lo a :in-hi b :out-lo c :out-hi d :log (some #{:log} ws)})))))) 24]))
    :args [[:in-lo 0] [:in-hi 1] [:out-lo 0] [:out-hi 1] [:log false] [:ms 0]]
    :help {:inlets ["a number (or [name value], or {:value v}); :learn; :learn :off"]
           :outlets ["the number in the new range"]
