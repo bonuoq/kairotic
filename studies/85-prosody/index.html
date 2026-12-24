@@ -89,7 +89,8 @@ select, button, input { font: inherit; }
       <h2>How much each class weighs (<code>prosody.edn</code>)</h2>
       <div id="weights" class="weights"></div>
       <p class="key">The language's, not the tree's: the tree keeps the class (<code>:accent :S</code>). German's are decided
-        (#536); the Greek and Japanese ones, and each kind of clash's, are still proposals. A class with no weight is not judged.</p>
+        (#536); so are its kinds of clash, counted from how much Bach avoids each. The Greek and Japanese ones are still
+        proposals. A class with no weight is not judged.</p>
     </section>
   </div>
   <section>
@@ -146,6 +147,8 @@ window.addEventListener("DOMContentLoaded", async function () {
       ids: Object.keys(L.phrases),
       titleOf: (id) => { const p = byId.get(id); return p ? `${p.title} (${p.bwv}), phrase ${id.split("-")[1]} · ${p.meter}` : ""; },
       chorale: (id) => (byId.get(id) && L.phrases[id] ? sung.sungTree(byId.get(id), L.phrases[id]).edn : null),
+      // every chorale phrase with its words, as a tree: what the kinds of clash are counted over
+      allChorales: () => Object.keys(L.phrases).filter((id) => byId.has(id)).map((id) => sung.sungTree(byId.get(id), L.phrases[id]).edn),
       haiku: () => rhythm.rhythmOf(J, "furu ike ya / kawazu tobikomu / mizu no oto", { metre: "bekku" }).edn,
       odyssey: () => rhythm.rhythmOf(G, aoidos.TEXTS.odyssey.text, { metre: "hexameter" }).edn,
     };
@@ -332,6 +335,12 @@ window.addEventListener("DOMContentLoaded", async function () {
        (let [n (count (filter #(= (:verse %) (:verse st)) (:all a)))] (str n (if (= n 1) " clash" " clashes")))
        " in all; those of a lower degree hidden</span></div>"))
 
+(defn bach-says
+  "What the chorales do with a kind of clash, when they have been counted: of n neighbours, how many against the metre."
+  [st k]
+  (when-let [{:keys [n against]} (get-in st [:avoid k])]
+    (str "Bach: " (js/Math.round (* 100 (/ against n))) " % of " n " against the metre (by chance, 50 %)")))
+
 (defn weights-html [a st]
   (let [l (:lang a) prom (get-in st [:weights l]) pairs (get-in st [:pairs l])
         kinds (sort (distinct (concat (:kinds a) (keys pairs))))]
@@ -340,10 +349,24 @@ window.addEventListener("DOMContentLoaded", async function () {
                       (str "<label>" (name c) " <input type='range' min='0' max='4' step='0.5' value='" v "' data-class='" (name c) "'>"
                            " <span>" v "</span></label>")))
          (when (seq kinds)
-           (str "<div class='key'>How much each kind of clash weighs (1 unless moved; 0: no clash)</div>"
-                (apply str (for [[x y :as k] kinds :let [v (get pairs k 1)]]
-                             (str "<label>" (name x) "/" (name y) " <input type='range' min='0' max='2' step='0.25' value='" v
+           (str "<div class='key'>How much each kind of clash weighs (1 unless named; 0: no clash)"
+                (when (= :de l) (str " · " (if (:avoid st) (str "counted over " (:counted st) " phrases") "counted from the chorales")
+                                     " <button id='count-pairs'>Count again</button>"))
+                "</div>"
+                (apply str (for [[x y :as k] kinds :let [v (get pairs k 1) why (bach-says st k)]]
+                             (str "<label" (when why (str " title='" why "'")) ">" (name x) "/" (name y)
+                                  " <input type='range' min='0' max='2' step='0.05' value='" v
                                   "' data-pair='" (name x) " " (name y) "'> <span>" v "</span></label>"))))))))
+
+;; ── the kinds of clash counted from the chorales: how much Bach avoids each (mt/prosody-avoidance) ──
+
+(defn count-pairs! []
+  (let [trees (mapv edn/read-string (.allChorales K))
+        prom (get-in @state [:weights :de])
+        avoid (mt/prosody-avoidance trees prom {:verse 0})]
+    (some-> (.-activeElement js/document) .blur)
+    (swap! state #(-> % (assoc :avoid avoid :counted (count trees))
+                      (assoc-in [:pairs :de] (mt/avoidance-pairs avoid))))))
 
 ;; ── drawing: everything from the state ──
 
@@ -402,6 +425,10 @@ window.addEventListener("DOMContentLoaded", async function () {
 (.addEventListener ($ "rules") "input"
                    (fn [e] (when (= "min-degree" (.. e -target -id))
                              (swap! state assoc :min-degree (js/parseFloat (.. e -target -value))))))
+(.addEventListener ($ "weights") "click"
+                   (fn [e] (when (= "count-pairs" (.. e -target -id))
+                             (set! (.. e -target -textContent) "Counting…")
+                             (js/setTimeout count-pairs! 20))))
 (.addEventListener ($ "weights") "input"
                    (fn [e] (let [el (.-target e) v (js/parseFloat (.-value el))]
                              (if-let [c (.getAttribute el "data-class")]
@@ -417,6 +444,9 @@ window.addEventListener("DOMContentLoaded", async function () {
            :select (fn [p] (select! (edn/read-string p)))
            :weight (fn [c v] (swap! state assoc-in [:weights (:lang (A)) (keyword c)] v))
            :pair (fn [x y v] (swap! state assoc-in [:pairs (:lang (A)) [(keyword x) (keyword y)]] v))
+           :countPairs (fn [] (count-pairs!))
+           :pairs (fn [] (pr-str (into (sorted-map) (get-in @state [:pairs :de]))))
+           :storedPairs (fn [] (pr-str (into (sorted-map) (get-in langs [:de :pairs]))))
            :minDegree (fn [v] (swap! state assoc :min-degree v))
            :rule (fn [id on] (swap! state update :rules (if on conj disj) (keyword id)))
            :source (fn [s] (swap! state assoc :source s))

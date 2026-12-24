@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **The kinds of prosodic clash weighed by how much Bach avoids them (#536).** `mt/prosody-avoidance` counts, over
+  any trees, how often the more prominent of two neighbouring syllables falls on the weaker place, kind by kind;
+  `mt/avoidance-pairs` turns that into a `:pairs` map (how far below chance, as a share of the commonest kind's).
+  German's `:pairs` in Study 85 are now counted from the chorales (C/F 0.75, S/U 0.8, S/Ue 1…), each slider says
+  what Bach does, and *Count again* redoes the count in the page.
+
 - **The grey grip means that a box is touched** (#650). It was on every box with a view of its own, though pressing
   most of them did nothing. Now only the boxes whose body does something when pressed have it (`msg`, `buttons`, `knob`,
   `quantize`…), to be moved by; `pitch~`, `scale`, `midiin`, `monitor` and the others that are only looked at are
@@ -272,6 +278,9 @@
   answer, a melody from played to written, five over eight, two tones that beat, a wandering voice, a second voice from
   the microphone, a keyboard and MIDI — as their steps, each with its why in English and Spanish. `make.mjs` makes them
   with the pointer and the keyboard, corrections and all, and saves each as a `.kairotic` with its whole history.
+- **Study 91: topoi — one contract, two systems** (#353, #731). A learnt mould, a judgement and a trace as data, the
+  same for any system that proposes music. Study 89's cadences and Study 80's live answers are read through it and
+  drawn by one view, their engines unchanged and choosing what they chose before; six promises are tried on each.
 - **Study 90: form — states, windows, instructions** (#284, #650). The boxes Study 1 named and never ran (state,
   instruction, transition 30..60s) run as a form over the lines of a work: a window of flexible time on a transition
   (an event before its min does not count, between min and max it does, at its max the form moves on), actions on
