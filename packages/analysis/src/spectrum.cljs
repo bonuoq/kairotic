@@ -56,6 +56,7 @@
           [:line {:x1 4 :y1 30 :x2 236 :y2 30 :stroke :grid}]
           [:line {:x1 4 :y1 54 :x2 236 :y2 54 :stroke :grid}]
           [:path {:points :$pts :stroke :accent :weight 1.2}]
+          [:text {:x 6 :y 13 :size 9 :fill :soft} "spectrum~"]
           [:text {:x 234 :y 90 :anchor :end :size 8 :fill :soft} :$range]]
 
    ;; ── audio ──

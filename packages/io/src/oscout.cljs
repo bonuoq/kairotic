@@ -72,6 +72,11 @@
            :relay (fn [url _] (try (.setItem js/localStorage "kairotic-osc-relay" url) (catch :default _ nil)) (js/Promise.resolve url))}
 
    ;; ── view ──
-   :derive (fn [{:keys [shown args]}] {:label (or (:label shown) (str "oscout" (when (:target args) (str " " (name (:target args))))))})
+   :derive (fn [{:keys [shown args]}]
+             (let [nm (str "oscout" (when (:target args) (str " " (name (:target args))))) label (:label shown)]
+               {:alone (when-not label nm) :name (when label nm) :label label}))
    :view [[:rect {:x 1 :y 1 :w 94 :h 28 :r 3 :stroke :accent :fill :bg}]
-          [:text {:x 8 :y 19 :size 11} :$label]]})
+          ;; its name alone, or small over what it does
+          [:text {:x 8 :y 19 :size 11} :$alone]
+          [:text {:x 8 :y 11 :size 8 :fill :soft} :$name]
+          [:text {:x 8 :y 23 :size 10} :$label]]})

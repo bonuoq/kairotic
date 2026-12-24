@@ -58,6 +58,7 @@
           [:circle {:cx 52 :cy 52 :r 5 :stroke :soft :fill :bg}]
           [:line {:x1 52 :y1 52 :x2 :$px :y2 :$py :stroke :accent :weight 1}]
           [:circle {:cx :$px :cy :$py :r 6 :fill :accent}]
+          [:text {:x 6 :y 12 :size 9 :fill :soft} "space~"]
           [:text {:x 6 :y 98 :size 9 :fill :soft} :$label]]
 
    ;; ── audio ──

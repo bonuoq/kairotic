@@ -103,7 +103,8 @@ registerProcessor('kairotic-adsr', KairoticAdsr);
    :view [[:rect {:x 2 :y 2 :w 144 :h 60 :r 4 :stroke :grid :fill :bg}]
           [:line {:x1 6 :y1 46 :x2 142 :y2 46 :stroke :grid}]
           [:path {:points :$pts :stroke :accent :weight 1.5}]
-          [:text {:x 6 :y 58 :size 9 :fill :soft} :$label]]
+          [:text {:x 142 :y 13 :anchor :end :size 9 :fill :soft} "adsr~"]
+          [:text {:x 6 :y 58 :size 8 :fill :soft} :$label]]
 
    ;; ── audio ──
    :audio {:create (fn [ac b _]

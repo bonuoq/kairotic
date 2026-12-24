@@ -9,7 +9,7 @@
       names ["C" "C#" "D" "D#" "E" "F" "F#" "G" "G#" "A" "A#" "B"]
       strongest (fn [xs] (when (seq xs) (nth classes (first (apply max-key (fn [[_ v]] v) (map-indexed vector xs))))))
       ;; a picture of 12 bars in 168 × 64
-      bar-w 13 x0 6 base 46 tall 38]
+      bar-w 13 x0 6 base 46 tall 30]
   {;; ── about ──
    :class "chroma~"
    :license "MPL-2.0"
@@ -35,7 +35,8 @@
    :draw (fn [{:keys [shown]}]
            (let [xs (if (and (sequential? shown) (= 12 (count shown))) shown (repeat 12 0))
                  top (when (some pos? xs) (apply max xs))]
-             (into [[:rect {:x 2 :y 2 :w 164 :h 60 :r 4 :stroke :grid :fill :bg}]]
+             (into [[:rect {:x 2 :y 2 :w 164 :h 60 :r 4 :stroke :grid :fill :bg}]
+                    [:text {:x 6 :y 12 :size 9 :fill :soft} "chroma~"]]
                    (mapcat (fn [i v n]
                              (let [h (* tall (api/clamp v 0 1)) x (+ x0 (* i bar-w))]
                                [[:rect {:x x :y (- base h) :w (- bar-w 3) :h h :r 1 :stroke nil

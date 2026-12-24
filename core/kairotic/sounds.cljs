@@ -522,6 +522,7 @@ registerProcessor('kairotic-player', KairoticPlayer);
               [:line {:x1 6 :y1 (+ 2 mid) :x2 (- w 6) :y2 (+ 2 mid) :stroke :grid}]
               (when (seq (:peaks d)) [:path {:points (wave-points (:peaks d) 6 (- w 6) (+ 2 mid) (- mid 4))
                                              :stroke (if (#{:missing :failed} here) :soft :accent) :weight 1}])
+              [:text {:x 8 :y 13 :size 9 :fill :soft} "sample"]
               (if (:rec shown)
                 [:text {:x 8 :y (- h 7) :size 10 :fill :kairos} (str "● rec " (fmt-s (:rec shown)))]
                 [:text {:x 8 :y (- h 7) :size 9 :fill :soft}

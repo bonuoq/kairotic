@@ -104,13 +104,14 @@
                                 (:ready :held) (str (cond (kept? args data) "kept · " (:live args) "live · " :else "here · ")
                                                     (summary (:value held)))
                                 (str "send a URL" (when (:live args) " · live")))
-                              38)
+                              27)
                 :url (short (str (or (:url shown) (:url held) "")) 46)}))
 
    ;; ── view ──
    :view [[:rect {:x 1 :y 1 :w 228 :h 40 :r 4 :stroke :grid :fill :bg}]
           [:circle {:cx 12 :cy 14 :r 4 :fill :$color}]
-          [:text {:x 22 :y 17 :size 10 :fill :ink} :$label]
+          [:text {:x 22 :y 17 :size 10 :fill :soft} "fetch"]
+          [:text {:x 60 :y 17 :size 10 :fill :ink} :$label]
           [:text {:x 8 :y 33 :size 8 :fill :soft} :$url]]
 
    ;; ── help ──

@@ -28,6 +28,11 @@
                       (js/Promise.reject (js/Error. "share: this page has no room layer"))))}
 
    ;; ── view ──
-   :derive (fn [{:keys [shown args]}] {:label (or (:label shown) (str "share " (if (:channel args) (name (:channel args)) "main")))})
+   :derive (fn [{:keys [shown args]}]
+             (let [nm (str "share " (if (:channel args) (name (:channel args)) "main")) label (:label shown)]
+               {:alone (when-not label nm) :name (when label nm) :label label}))
    :view [[:rect {:x 1 :y 1 :w 94 :h 28 :r 3 :stroke :kairos :fill :bg}]
-          [:text {:x 8 :y 19 :size 11} :$label]]})
+          ;; its name alone, or small over what it does
+          [:text {:x 8 :y 19 :size 11} :$alone]
+          [:text {:x 8 :y 11 :size 8 :fill :soft} :$name]
+          [:text {:x 8 :y 23 :size 10} :$label]]})

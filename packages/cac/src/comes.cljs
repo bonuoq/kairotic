@@ -39,7 +39,7 @@
                                                    (into [:measure {:meter [b 2]}] (held (map beat bar)))))))]
                     (into [:piece] (map voice lines))))
       ;; ── forwards: a canon, an inversion, an augmentation ──
-      fwd (let [origins ["npm:@kairotic/cac@0.19.0/dist/counterpoint.mjs" "kairotic/packages/cac/counterpoint.mjs"]
+      fwd (let [origins ["npm:@kairotic/cac@0.19.1/dist/counterpoint.mjs" "kairotic/packages/cac/counterpoint.mjs"]
             hz (fn [m] (* 440 (js/Math.pow 2 (/ (- m 69) 12))))
             semis-of-hz (fn [f] (* 12 (/ (js/Math.log (/ f 261.6255653005986)) (js/Math.log 2))))
             ev-hz (fn [e] (let [h (or (:freq e) (:hz e))] (if (sequential? h) (first h) h)))
@@ -341,8 +341,8 @@
                             :else {:state st})))))
       })
       ;; ── backwards: a crab or a table canon, from both ends to the middle ──
-      crab (let [origins-cp ["npm:@kairotic/cac@0.19.0/dist/counterpoint.mjs" "kairotic/packages/cac/counterpoint.mjs"]
-            origins-mi ["npm:@kairotic/cac@0.19.0/dist/mirror.mjs" "kairotic/packages/cac/mirror.mjs"]
+      crab (let [origins-cp ["npm:@kairotic/cac@0.19.1/dist/counterpoint.mjs" "kairotic/packages/cac/counterpoint.mjs"]
+            origins-mi ["npm:@kairotic/cac@0.19.1/dist/mirror.mjs" "kairotic/packages/cac/mirror.mjs"]
             semis-of-hz (fn [f] (* 12 (/ (js/Math.log (/ f 261.6255653005986)) (js/Math.log 2))))
             ev-hz (fn [e] (let [h (or (:freq e) (:hz e))] (if (sequential? h) (first h) h)))
             log2 (fn [x] (/ (js/Math.log x) (js/Math.log 2)))
@@ -677,9 +677,12 @@
    ;; ── view ──
    :derive (fn [{:keys [shown]}]
              {:main (or (:main shown) (if (:dux shown) (str (:dux shown) "  →  " (:comes shown)) "comes"))
+              ;; its name over what it plays, when its first line does not say it
+              :name (when-not (= 0 (.indexOf (str (or (:main shown) (when-not (:dux shown) "comes"))) "comes")) "comes")
               :sub (or (:sub shown) (:status shown) "play the dux")
               :mark (if (:corrected shown) 4 0)})
    :view [[:rect {:x 2 :y 2 :w 166 :h 42 :r 3 :stroke :grid :fill :bg}]
           [:rect {:x 4 :y 4 :w :$mark :h 38 :r 1 :stroke nil :fill :kairos}]
-          [:text {:x 12 :y 20 :size 13} :$main]
+          [:text {:x 162 :y 12 :anchor :end :size 8 :fill :soft} :$name]
+          [:text {:x 12 :y 22 :size 13} :$main]
           [:text {:x 12 :y 36 :size 9 :fill :soft} :$sub]]})

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Boxes with a view of their own say which box they are** (#650). `realize~`, `fetch`, `adsr~`, `space~`,
+  `spectrum~`, `chroma~`, `scope~`, `snapshot~`, `sample`, `monitor`, `draw`, `onset~` and `form~` write their name; `midiin`, `midiout`,
+  `oscin`, `oscout`, `serial`, `gamepad`, `share`, `shared`, `edn` and `comes` keep it while they work, small, over what they
+  show. `knob`, `keyboard`, `tonnetz`, `pcclock`, `fourier` and `necklace` are known by their drawing. The sizes of the
+  boxes do not change. `@kairotic/io` 0.2.7, `net` 0.2.1, `cac` 0.19.1, `analysis` 0.9.3, `data` 0.1.5, `synth` 0.4.2,
+  `spatial` 0.1.2.
 - **`buttons`: several messages in one box, a button each** (#650). `buttons :start :stop :reset [:bpm 90]` beside a
   `player` is its transport; `buttons icons …` shows only the symbols. A press sends at once, as with a `msg`; it
   works too where a sub-patch presents it. A component can ask for the same with `:on-press true`.

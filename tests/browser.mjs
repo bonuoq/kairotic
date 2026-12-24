@@ -9,6 +9,7 @@ import { jam } from "./jam.mjs";
 import { corefns } from "./corefns.mjs";
 import { fnbox } from "./fnbox.mjs";
 import { buttons } from "./buttons.mjs";
+import { boxnames } from "./boxnames.mjs";
 import { feedback } from "./feedback.mjs";
 import { canvasmsg } from "./canvasmsg.mjs";
 import { views } from "./views.mjs";
@@ -117,6 +118,7 @@ const appSuites = [
   ["corefns", corefns, "the function box tests ran"],
   ["fnbox", fnbox, "the fn box tests ran"],
   ["buttons", buttons, "the buttons and order symbols tests ran"],
+  ["boxnames", boxnames, "the box names tests ran"],
   ["feedback", feedback, "the feedback tests ran"],
   ["canvasmsg", canvasmsg, "the canvas message tests ran"],
   ["views", views, "the view tests ran"],
