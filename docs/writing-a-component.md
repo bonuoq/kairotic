@@ -110,7 +110,10 @@ returns a release message, so the history and the other people in a room never k
 
 With **`:on-press true`** the gesture is a button's: it is called once, on press, and what it returns is sent
 there and then, with no drag. If `:receive` answers `:show k`, the part with `:hit k` flashes
-(the `buttons` box).
+(the `buttons` box). Without a `:gesture`, a press sends the box a `:bang` (`quantize`, `sample`).
+
+A box with a `:gesture` or `:on-press` has a grey grip on its left, to be moved by. One with neither is only
+looked at: it has no grip and is dragged from anywhere.
 
 For views that are hard to express as a template there is an escape hatch, `:draw (fn [m] shapes)`.
 

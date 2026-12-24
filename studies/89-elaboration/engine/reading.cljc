@@ -12,7 +12,8 @@
 ;;   a chord    {:name :V :seventh bool :out [deg …]} (:out, the notes of the four voices that are not of it), or nil
 
 (ns reading
-  (:require ["./tonal.mjs" :as t]))
+  (:require ["./tonal.mjs" :as t]
+            ["./topoi.mjs" :as topoi]))
 
 (def voices ["soprano" "alto" "tenor" "bass"])
 
@@ -69,25 +70,21 @@
           :else :plain)))
 
 (defn formula
-  "The formula of IJzerman's a cadence is an instance of, from its bass and its chords, or nil (none of them)."
+  "The topos (formula) a cadence of Bach's is an instance of, from its bass and its chords, or nil: its type read from
+   them, then named by topoi.cljc as the engine's candidates are."
   [m bass chords fig]
   (let [[a pn f] bass [ca cp cf] (map :name chords)
         tonic? (contains? #{:I :i} cf)
-        v? (== cp :V)]
-    (cond
-      (and tonic? v? (== pn :sol) (== f :do))
-      (cond (== fig :sixfour) :compound-64
-            (== fig :sus43) :compound-43
-            (and (== a :fa) (== ca :ii) (:seventh (first chords))) :with-65
-            (== fig :seven) :dominant-7
-            :else :simple)
-      (and tonic? (== f :do) (== pn :re) (contains? #{:V :vii} cp)) :tenor
-      (and tonic? (== f :do) (== pn :ti) (contains? #{:V :vii} cp)) :leading-tone
-      (and tonic? (== f :do) (contains? #{:IV :iv} cp)) :plagal
-      (and (== cf :V) (== f :sol) (== m "minor") (== pn :le) (== cp :iv)) :phrygian
-      (and (== cf :V) (== f :sol)) :half
-      (and v? (== pn :sol) (contains? #{:vi :VI} cf)) :deceptive
-      :else nil)))
+        v? (== cp :V)
+        ty (cond
+             (and tonic? v? (== pn :sol) (== f :do)) :authentic
+             (and tonic? (== f :do) (contains? #{:re :ti} pn) (contains? #{:V :vii} cp)) :authentic-6
+             (and tonic? (== f :do) (contains? #{:IV :iv} cp)) :plagal
+             (and (== cf :V) (== f :sol) (== m "minor") (== pn :le) (== cp :iv)) :phrygian
+             (and (== cf :V) (== f :sol)) :half
+             (and v? (== pn :sol) (contains? #{:vi :VI} cf)) :deceptive
+             :else nil)]
+    (when ty (topoi/topos-of :cadence (topoi/cadence-facts ty fig bass ca (:seventh (first chords)))))))
 
 (declare read-in)
 

@@ -93,6 +93,7 @@
    :usage "realize~ [settings] [midi]"
    :io [7 2]
    :size [236 46]
+   :on-press true   ; a press: it learns its faust~ again
 
    ;; ── tasks: learning the faust~ it drives, outside its pure logic ──
    :tasks {:learn (fn [{:keys [n]} box]

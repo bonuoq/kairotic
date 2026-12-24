@@ -52,6 +52,14 @@
 ;; boxes that act when pressed (they are moved by their left grip)
 (def action-classes #{"number" "msg" "bang"})
 
+(defn touched?
+  "Does pressing the body of box b do something? One of action-classes, or a view of its own with a :gesture or
+   :on-press. Those have the grey grip on their left, to be moved by; any other box is dragged from anywhere (#650)."
+  [b]
+  (let [d (comp/lookup (comp/box-class (:text b)))]
+    (boolean (or (contains? action-classes (comp/klass (:text b)))
+                 (and (own-view? b) (or (fn? (:gesture d)) (:on-press d)))))))
+
 (defn prune-lines
   "Removes the lines that no longer fit the ports of their boxes. Boxes with computed ports
    (such as faust~, which depends on its compilation) are not pruned: so the history does not depend

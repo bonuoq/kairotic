@@ -34,6 +34,8 @@ luz, un ⚠, una letra en un botón, el texto de una insignia.
 - **El símbolo de una orden**, en un `msg` y en un `buttons`: hueco, uno para cada una (○ `:bang`, ▷ `:start`,
   □ `:stop`, |◁ `:reset`); el ▶ y el ■ llenos son los del motor, que arrancan y paran todo. Solo `:rec` va lleno, en
   kairos. Un botón de `buttons` destella en kairos cuando sale su mensaje.
+- **Un asa gris a la izquierda de una caja**: su cuerpo hace algo al pulsarlo, así que se mueve por el asa. Una caja
+  sin ella se arrastra desde cualquier punto.
 - **S y M en un `lab~ @`**: M se rellena en tinta y deja el contenido de la caja a media luz (se guarda con la obra);
   S se rellena en azul, tu foco de escucha (no se guarda), y deja a media luz los demás `lab~ @`.
 - **M en un cable que llega a un `dac~`**: la misma M, junto a la entrada del `dac~` cuando el puntero pasa sobre un

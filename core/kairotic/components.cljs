@@ -82,6 +82,8 @@
 ;;                                           :gesture that ignores :up repeats its last value: knob, sliders)
 ;;  :on-press true                          with :gesture: it is called once, on press, and what it returns is sent
 ;;                                           there and then, as a msg box does (a button).
+;;                                           Without a :gesture, a press sends a bang (quantize, sample). A box with
+;;                                           neither is only looked at: it has no grip, and is dragged from anywhere.
 ;;                                           While what it showed last is new, the part with that :hit flashes
 ;;  :persist  (fn [value] {arg value})      with :args: what a gesture leaves in the box text. On release, instead of
 ;;                                           (send! :bN value) the patch writes (text! :bN "class …") with these

@@ -188,6 +188,7 @@
                                          :effects [[:print (str "quantize: " (.-message e))]]})))
                   :else {})))
    :size [190 40]
+   :on-press true   ; a press: quantize and send
    :derive (fn [{:keys [shown]}]
              {:main (str "quantize" (when-let [m (get-in shown [:opts :meter])] (str " · " m)) (when (= :track (get-in shown [:opts :time])) " · track"))
               :sub (cond (:error shown) (str "✗ " (:error shown))

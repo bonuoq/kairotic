@@ -14,7 +14,8 @@
 
 (ns cadences
   (:require ["./core.mjs" :as core]
-            ["./tonal.mjs" :as t]))
+            ["./tonal.mjs" :as t]
+            ["./topoi.mjs" :as topoi]))
 
 ;; ───────── the catalogue ─────────
 
@@ -126,34 +127,12 @@
 (defn figure-allowed? [ty fig ante]
   (and (some #(== % fig) (:figures ty)) (or (not= fig :sixfour) (== ante :sol))))
 
-(def formulas
-  "The named formulas a cadence is an instance of (IJzerman, ch. 3 and 6; how often Bach uses each, in the tables): the
-   label a candidate carries, and what it asks of the steps below it."
-  {:simple       {:doc "Simple: only consonances, the V plain (IJzerman 3.1)."}
-   :compound-64  {:doc "Compound: the V's two quarters as 6/4–5/3 (IJzerman 3.1)."}
-   :compound-43  {:doc "Compound: the tonic held over the V's bass as a 4th that falls to the 3rd, 5/4–5/3 (IJzerman 3.1)."}
-   :with-65      {:doc "With 6/5 on fa (ii6/5–V–I, IJzerman 6.1): Bach's commonest approach to the V (31 % of his authentic cadences)."
-                  :demands ["the 7th of ii6/5 (do) held in its voice from the chord before, falling to ti"]}
-   :dominant-7   {:doc "The V with its 7th, fa, falling to mi (IJzerman 6.4)."}
-   :tenor        {:doc "Tenor cadence: the bass re–do, the V as 4/3 (IJzerman 6.1)."}
-   :leading-tone {:doc "The bass ti–do, the V as 6/5 or vii°6 (IJzerman 6.5)."}
-   :plagal       {:doc "Plagal: IV (or IV6) to I."}
-   :half         {:doc "Half cadence: the phrase left open on the V (IJzerman 3.1)."}
-   :phrygian     {:doc "Phrygian: iv6–V in minor, the bass falling le–sol."}
-   :deceptive    {:doc "Deceptive: sol–la (in minor sol–le) in the bass (IJzerman 3.1)."
-                  :demands ["over V–vi the leading tone rises, the other voices fall (no 5ths), and vi doubles its 3rd"]}})
+;; the formulas a cadence is an instance of are topoi, as data, in topoi.cljc
 
 (defn formula-of
-  "The formula a cadence is an instance of: its type, its V's figure, its bass and the chord before it."
+  "The topos (formula) a cadence is an instance of: its type, its V's figure, its bass and the chord before it."
   [ty fig bass ach sev]
-  (case ty
-    :authentic (cond (== fig :sixfour) :compound-64
-                     (== fig :sus43) :compound-43
-                     (and (== (nth bass 0) :fa) (== ach :ii) sev) :with-65
-                     (== fig :seven) :dominant-7
-                     :else :simple)
-    :authentic-6 (if (== (nth bass 1) :re) :tenor :leading-tone)
-    ty))
+  (topoi/topos-of :cadence (topoi/cadence-facts ty fig bass ach sev)))
 
 (defn ante-chords
   "The chords the bass before the cadence's two may carry, each with or without its 7th: [chord 7th?]; over a V held
@@ -199,7 +178,7 @@
       :penult-fig (when (and (== p :sol) (== f :sol))
                     (case (t/deg k (nth (window soprano hold) 1)) (:mi :me) "V6/4" :do "V4" "V"))
       :chords [(if (some? ach) [ach] []) (once (str m (:id ty) p) (fn [] (penult-chords ty m p))) [(final-chord ty m)]]
-      :demands (or (:demands (get formulas fm)) [])}))))
+      :demands (mapv :why (:asks (get topoi/by-id fm)))}))))
 
 (defn type-of [id] (first (filter #(== (:id %) id) types)))
 
