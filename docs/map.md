@@ -142,7 +142,7 @@ Notation components return musical trees ([musical trees](mt.md)).
 - 🔴 Languages as data — Study 77 [#536](https://github.com/bonuoq/kairotic/discussions/536): sung and spoken Japanese, the *wasan*
 - 💡 Harmonizing a tune — from aoidos to a chorale (started: Study 76)
 - 🔴 The engine — one model for problems of composition, compiled from Clojure, each step with its named rules and their reasons [#731](https://github.com/bonuoq/kairotic/discussions/731); a chorale's cadences first (Study 89): one phrase at a time, heard, marked, compared with Bach's
-- 🔴 One contract for the engines — Study 91: learnt moulds (topoi), judgements and traces as data, the same for any system that proposes; the chorale's cadences and the live answer read through it
+- 🔴 One contract for the engines — Study 91: learnt moulds (topoi), judgements and traces as data, the same for any system that proposes; the chorale's cadences, the live answer and a partimento read through it
 - 💡 A composition assistant — it judges and suggests while you write in the continuum (not started)
 
 ## Claude in Kairotic (`assistant`, agents)

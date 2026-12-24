@@ -142,7 +142,7 @@ Los componentes de notación devuelven árboles musicales ([musical trees](mt.es
 - 🔴 Lenguas como datos — Estudio 77 [#536](https://github.com/bonuoq/kairotic/discussions/536): japonés cantado y hablado, el *wasan*
 - 💡 Armonizar una melodía — de aoidos a un coral (empezado: Estudio 76)
 - 🔴 El motor — un modelo para problemas de composición, compilado desde Clojure, cada paso con sus reglas con nombre y su porqué [#731](https://github.com/bonuoq/kairotic/discussions/731); primero, las cadencias de un coral (Estudio 89): una frase cada vez, escuchada, marcada y comparada con la de Bach
-- 🔴 Un contrato para los motores — Estudio 91: moldes aprendidos (topoi), juicios y trazas como datos, los mismos para cualquier sistema que proponga; con él se leen las cadencias del coral y la respuesta en vivo
+- 🔴 Un contrato para los motores — Estudio 91: moldes aprendidos (topoi), juicios y trazas como datos, los mismos para cualquier sistema que proponga; con él se leen las cadencias del coral, la respuesta en vivo y un partimento
 - 💡 Un asistente de composición — juzga y sugiere mientras escribes en el continuum (sin empezar)
 
 ## Claude en Kairotic (`assistant`, agentes)

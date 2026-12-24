@@ -5,7 +5,7 @@
 <pre id="out">Running…</pre>
 <iframe id="page" src="../index.html" style="width:1280px;height:900px;border:0"></iframe>
 <script type="module">
-// The study's page in a frame: both systems drawn by the one view; a topos selected and switched off on each side, the
+// The study's page in a frame: the three systems drawn by the one view; a topos selected and switched off on each, a refused note fixed, the
 // odds of an answer dragged, another source chosen, the promises tried.
 const results = [], errors = [];
 const is = (what, ok) => results.push([what, !!ok]);
@@ -17,12 +17,13 @@ const wait = async (ok, ms = 60000) => { const t0 = performance.now(); while (pe
 const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)];
 const fire = (el, type) => el.dispatchEvent(new w.Event(type, { bubbles: true }));
 const places = (side) => $$(`#${side} .place`).map((b) => b.lastChild.textContent);
+const SIDES = ["cadences", "partimento", "answer"];
 const chosenTopos = (side) => $(`#${side} tr.chosen .key`).textContent;
 try {
-  is("the page loads: both systems, with places, topoi and a chosen alternative each", await wait(() => w.kairoticReady) && ["cadences", "answer"].every((s) =>
+  is("the page loads: three systems, with places, topoi and a chosen alternative each", await wait(() => w.kairoticReady) && SIDES.every((s) =>
      places(s).length && $$(`#${s} .topos`).length > 5 && $$(`#${s} tr.chosen`).length === 1));
-  is("the promises are tried once the page is drawn: six each", await wait(() => ["cadences", "answer"].every((s) => $$(`#${s} [data-promise]`).length === 6)));
-  for (const side of ["cadences", "answer"]) {
+  is("the promises are tried once the page is drawn: six each", await wait(() => SIDES.every((s) => $$(`#${s} [data-promise]`).length === 6)));
+  for (const side of SIDES) {
     const t = chosenTopos(side), card = () => $(`#${side} [data-topos="${t}"]`);
     card().click();
     is(`${side}: ${t} selected, its places and alternatives marked`, card().classList.contains("sel") && $$(`#${side} .place.mark`).length > 0 && $(`#${side} tr.chosen`).classList.contains("mark"));
@@ -35,6 +36,13 @@ try {
   const last = $$("#cadences .place").length - 1;
   $$("#cadences .place")[last].click();
   is("another place: its own alternatives", $$("#cadences .place")[last].classList.contains("on") && $$("#cadences .alts tr").length > 0);
+  // a refused note fixed by hand
+  $$("#partimento .place")[3].click();
+  const row = $$("#partimento .refused tr").find((r) => /figures$/.test(r.textContent)), id = row.dataset.alt, had = places("partimento").join();
+  row.click();
+  is(`partimento: ${id}, refused, fixed: it stays, with ⚠ and its rule`, $$("#partimento .place")[3].lastChild.textContent.includes(id) && /^⚠ figures/.test($("#partimento .warn").textContent));
+  $("#partimento tr.chosen").click();
+  is("…clicked again, let go: as it was", places("partimento").join() === had && !$("#partimento .warn"));
   // the odds dragged: the chosen one, which had others beside it, at 0 is not drawn
   let done = false;
   for (let i = 0; i < 6 && !done; i++) {
