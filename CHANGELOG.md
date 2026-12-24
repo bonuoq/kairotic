@@ -309,6 +309,8 @@
   answer, a melody from played to written, five over eight, two tones that beat, a wandering voice, a second voice from
   the microphone, a keyboard and MIDI — as their steps, each with its why in English and Spanish. `make.mjs` makes them
   with the pointer and the keyboard, corrections and all, and saves each as a `.kairotic` with its whole history.
+- **A guide to engines that propose** (#353, #731): `docs/engines.md`, in English and Spanish. Seven questions before
+  writing one, the common form of a topos, a judgement and a trace, six promises, and how Study 91 checks them.
 - **Study 91: a partimento read through the contract** (#353). IJzerman's two-part schemata are topoi, and the rules
   that refuse or weigh each note of the upper voice are claims, on the packages' own engine. Any alternative can now be
   fixed with a click: one a rule refuses stays, with ⚠ and the rule it breaks.
