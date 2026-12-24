@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **A topic for Claude: a patch that Claude changes** (#545). A tone that sounds without Claude, then how to ask the
+  Claude tab for a change, which arrives as one event with the request as its why; the second step makes that
+  change by hand, as the code Claude answers with. In English and Spanish.
 - **A topic of rhythm with two holes** (#545). A `pbind` whose pitches come from a tree and whose rhythm comes from a
   necklace, each by a hole of its own (`#pat/in`); the rhythm's numbers are dragged in the text, and the melody then
   goes into a `grove @` of its own. In English and Spanish.
