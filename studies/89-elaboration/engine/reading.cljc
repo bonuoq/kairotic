@@ -95,7 +95,8 @@
    for the V of another (An Wasserflüssen Babylon's seventh phrase, in D minor, read as a half cadence in G).
    With last? (the chorale's last phrase), a chorale in minor ends in its key: where the corpus reads a half cadence
    (or none) on its tonic's major chord, in its subdominant (Allein zu dir, Herr Jesu Christ, read as i – V/V – V in D
-   minor), it is read in the chorale's key, as a full close with its tierce de Picardie."
+   minor), it is read in the chorale's key, as a full close with its tierce de Picardie (a plagal one too: the chorale
+   ends there). An inner phrase in minor, read so, is a tierce de Picardie only where it comes from the dominant."
   ([p] (read-cadence p false))
   ([p last?]
    (let [ks (:keys p) k (t/read-key (last ks)) r (read-in p k)
@@ -111,6 +112,15 @@
        (and last? home (== (:mode home) "minor") (not (t/same-key? home k)) open?)
        (let [r2 (read-in p home)]
          (if (full? r2) (assoc r2 :picardy (== (:name (last (:chords r2))) :I)) r))
+
+       ;; an inner phrase in minor that ends on its tonic's major chord: a picardy where it comes from the dominant
+       ;; (V or vii° before the last chord), a half cadence in the subdominant where it comes from a subdominant or
+       ;; closes plagally (the musician's criterion, discussion #731)
+       (and (not last?) home (== (:mode home) "minor") (not (t/same-key? home k)) open?)
+       (let [r2 (read-in p home)]
+         (if (and (full? r2) (== (:name (last (:chords r2))) :I) (contains? #{:V :vii} (:name (nth (:chords r2) 1 nil))))
+           (assoc r2 :picardy true)
+           r))
 
        :else r))))
 

@@ -184,32 +184,41 @@ return k;
 };
 
 }), alts_17))) : (null));
-const refused_20 = ((squint_core.truth_(((squint_core.truth_(pin_18)) ? ((at_19 == null)) : (pin_18)))) ? ((() => {
-const or_21_22 = squint_core.some((function (_PERCENT_1) {
+const broken_20 = ((squint_core.truth_(((squint_core.truth_(pin_18)) ? ((at_19 == null)) : (pin_18)))) ? (squint_core.some((function (_PERCENT_1) {
 if ((squint_core.get(squint_core.get(_PERCENT_1, "cand"), "id") === pin_18)) {
-return squint_core.assoc(squint_core.get(_PERCENT_1, "refused"), "id", pin_18);
+return _PERCENT_1;
 };
 
-}), squint_core.get(a_16, "refused"));
-if (squint_core.truth_(or_21_22)) {
-return or_21_22} else {
-return ({"id": pin_18, "rule": null, "why": "not a candidate of this phrase"})};
+}), squint_core.get(a_16, "refused"))) : (null));
+const refused_21 = ((squint_core.truth_(((squint_core.truth_(pin_18)) ? ((at_19 == null)) : (pin_18)))) ? (((squint_core.truth_(broken_20)) ? (squint_core.assoc(squint_core.get(broken_20, "refused"), "id", pin_18)) : (({"id": pin_18, "rule": null, "why": "not a candidate of this phrase"})))) : (null));
+const kept_22 = ((squint_core.truth_(broken_20)) ? ((() => {
+const hard_23 = squint_core.keep((function (_PERCENT_1) {
+if ((squint_core.get(_PERCENT_1, "kind") === "hard")) {
+return squint_core.get(_PERCENT_1, "id");
+};
+
+}), squint_core.get(step, "rules"));
+const j_24 = judge(squint_core.get(step, "rules"), squint_core.assoc(style, "off", squint_core.into(squint_core.vec(squint_core.get(style, "off")), hard_23)), squint_core.assoc(ctx, "chosen", chosen_14, "index", i_13, "pinned", pinned_3, "place", squint_core.nth(places_1, i_13), "style", style), squint_core.get(broken_20, "cand"));
+return squint_core.assoc(j_24, "refused", squint_core.get(broken_20, "refused"));
 
 })()) : (null));
-const k_23 = ((!(at_19 == null)) ? (at_19) : (draw(alts_17, squint_core.get(opts, "r"), squint_core.get(opts, "temp"))));
-const c_24 = ((!(k_23 == null)) ? (squint_core.get(squint_core.nth(alts_17, k_23), "cand")) : (null));
-let G__25 = (i_13 + 1);
-let G__26 = squint_core.conj(chosen_14, c_24);
-let G__27 = squint_core.conj(trace_15, (() => {
-const G__24_28 = squint_core.assoc(a_16, "step", squint_core.get(step, "id"), "index", i_13, "chosen", k_23, "by", ((!(at_19 == null)) ? ("musician") : ("engine")));
-if (squint_core.truth_(refused_20)) {
-return squint_core.assoc(G__24_28, "pin-refused", refused_20)} else {
-return G__24_28};
+const alts_25 = ((squint_core.truth_(kept_22)) ? (squint_core.conj(alts_17, kept_22)) : (alts_17));
+const a_26 = ((squint_core.truth_(kept_22)) ? (squint_core.assoc(a_16, "alternatives", alts_25)) : (a_16));
+const at_27 = ((squint_core.truth_(kept_22)) ? ((squint_core.count(alts_25) - 1)) : (at_19));
+const k_28 = ((!(at_27 == null)) ? (at_27) : (draw(alts_25, squint_core.get(opts, "r"), squint_core.get(opts, "temp"))));
+const c_29 = ((!(k_28 == null)) ? (squint_core.get(squint_core.nth(alts_25, k_28), "cand")) : (null));
+let G__30 = (i_13 + 1);
+let G__31 = squint_core.conj(chosen_14, c_29);
+let G__32 = squint_core.conj(trace_15, (() => {
+const G__24_33 = squint_core.assoc(a_26, "step", squint_core.get(step, "id"), "index", i_13, "chosen", k_28, "by", ((!(at_27 == null)) ? ("musician") : ("engine")));
+if (squint_core.truth_(refused_21)) {
+return squint_core.assoc(G__24_33, "pin-refused", refused_21)} else {
+return G__24_33};
 
 })());
-i_13 = G__25;
-chosen_14 = G__26;
-trace_15 = G__27;
+i_13 = G__30;
+chosen_14 = G__31;
+trace_15 = G__32;
 continue;
 };
 ;break;

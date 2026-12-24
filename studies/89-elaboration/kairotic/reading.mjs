@@ -15,10 +15,10 @@ return n;
 };
 var pitches_at = function (p, x) {
 return squint_core.mapv((function (v) {
-const G__39_1 = sounding(squint_core.get(squint_core.get(p, "lines"), v), x);
-if ((G__39_1 == null)) {
+const G__40_1 = sounding(squint_core.get(squint_core.get(p, "lines"), v), x);
+if ((G__40_1 == null)) {
 return null} else {
-return squint_core.nth(G__39_1, 1)};
+return squint_core.nth(G__40_1, 1)};
 
 }), voices);
 
@@ -141,12 +141,12 @@ return topoi.topos_of("cadence", topoi.cadence_facts(ty_17, fig, bass, ca_12, sq
 
 };
 var read_cadence = /* @__PURE__ */ (() => {
-let f40_1 = null;
-const impl43_2 = (function (p) {
+let f41_1 = null;
+const impl44_2 = (function (p) {
 return read_cadence(p, false);
 
 });
-const impl44_3 = (function (p, last_QMARK_) {
+const impl45_3 = (function (p, last_QMARK_) {
 const ks_4 = squint_core.get(p, "keys");
 const k_5 = t.read_key(squint_core.last(ks_4));
 const r_6 = read_in(p, k_5);
@@ -181,25 +181,39 @@ if (squint_core.truth_(full_QMARK__10(r2_15))) {
 return squint_core.assoc(r2_15, "picardy", (squint_core.get(squint_core.last(squint_core.get(r2_15, "chords")), "name") === "I"))} else {
 return r_6};
 } else {
-return r_6}};
+if (squint_core.truth_(((squint_core.not(last_QMARK_)) && (((squint_core.truth_(home_9)) ? ((((squint_core.get(home_9, "mode") === "minor")) && (((squint_core.not(t.same_key_QMARK_(home_9, k_5))) && (open_QMARK__13))))) : (home_9)))))) {
+const r2_16 = read_in(p, home_9);
+if (squint_core.truth_((() => {
+const and_17_18 = full_QMARK__10(r2_16);
+if (squint_core.truth_(and_17_18)) {
+if ((squint_core.get(squint_core.last(squint_core.get(r2_16, "chords")), "name") === "I")) {
+return squint_core.contains_QMARK_((new Set (["V", "vii"])), squint_core.get(squint_core.nth(squint_core.get(r2_16, "chords"), 1, null), "name"))} else {
+return false}} else {
+return and_17_18};
+
+})())) {
+return squint_core.assoc(r2_16, "picardy", true)} else {
+return r_6};
+} else {
+return r_6}}};
 
 });
-f40_1 = (function (...args41) {
-const self45_16 = this;
-const G__46_17 = args41.length;
-switch (G__46_17) {case 1:
-return impl43_2.call(self45_16, args41[0]);
+f41_1 = (function (...args42) {
+const self46_19 = this;
+const G__47_20 = args42.length;
+switch (G__47_20) {case 1:
+return impl44_2.call(self46_19, args42[0]);
 
 break;
 case 2:
-return impl44_3.call(self45_16, args41[0], args41[1]);
+return impl45_3.call(self46_19, args42[0], args42[1]);
 
 break;
 default:
-throw (new Error(`${"Invalid arity: "}${args41.length??''}`))};
+throw (new Error(`${"Invalid arity: "}${args42.length??''}`))};
 
 });
-return f40_1;
+return f41_1;
 
 })();
 var read_in = function (p, k) {
