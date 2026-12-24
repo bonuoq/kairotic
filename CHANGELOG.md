@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **The kinds of prosodic clash weighed by how much Bach avoids them (#536).** `mt/prosody-avoidance` counts, over
+  any trees, how often the more prominent of two neighbouring syllables falls on the weaker place, kind by kind;
+  `mt/avoidance-pairs` turns that into a `:pairs` map (how far below chance, as a share of the commonest kind's).
+  German's `:pairs` in Study 85 are now counted from the chorales (C/F 0.75, S/U 0.8, S/Ue 1…), each slider says
+  what Bach does, and *Count again* redoes the count in the page.
+
 - **One word sets a box going: `:start`** (#650). `:start` sets going what a box does in time, `:stop` ends it and
   `:bang` does it once; `:play` is gone, so that playing is only what the engine does. A `timeline` takes `:start`; a
   `paths` box that plays the form itself is written `paths auto`, and `:start` sets both kinds going; `ramp` takes

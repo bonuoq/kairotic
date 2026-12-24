@@ -1937,6 +1937,43 @@
                 c ((:find r) line ctx)]
             (merge {:claim :prosody/clash :rule id :by :prosody :voice (:voice (first line)) :verse (:verse (first line))} c))))))
 
+;; How much a corpus avoids each kind of clash: of the neighbours (in one line) whose classes weigh differently and
+;; whose places differ in strength, how often the more prominent falls on the weaker place. Placed at random, half
+;; would. What a corpus avoids most, a clash of that kind means most: so a language's :pairs can be counted from the
+;; music set to it, instead of guessed (#536).
+
+(defn prosody-avoidance
+  "{[more less] {:n neighbours :against how many with the more prominent on the weaker place}} over trees, for each
+   kind of pair (the more prominent class first). prominence as prosody-claims reads it; opts {:verse k} counts one
+   verse only."
+  ([trees prominence] (prosody-avoidance trees prominence {}))
+  ([trees prominence {:keys [verse]}]
+   (let [place (juxt :level :rank)]
+     (reduce (fn [acc [hi lo against?]]
+               (-> acc (update-in [[(:accent hi) (:accent lo)] :n] (fnil inc 0))
+                   (update-in [[(:accent hi) (:accent lo)] :against] (fnil + 0) (if against? 1 0))))
+             {}
+             (for [t trees
+                   ss (vals (group-by (juxt :voice :verse) (cond->> (sung-syllables t) verse (filter #(= verse (:verse %))))))
+                   line (reduce (fn [acc x] (let [acc (conj (pop acc) (conj (peek acc) x))] (if (:lend x) (conj acc []) acc))) [[]] ss)
+                   [a b] (partition 2 1 line)
+                   :let [pa (get prominence (:accent a)) pb (get prominence (:accent b))]
+                   :when (and (some? pa) (some? pb) (not= pa pb) (not= (place a) (place b)))
+                   :let [[hi lo] (if (> pa pb) [a b] [b a])]]
+               [hi lo (weaker? hi lo)])))))
+
+(defn avoidance-pairs
+  "A :pairs map from prosody-avoidance: each kind weighs how far below chance (½) the corpus puts it against the metre,
+   (½ − against/n) / ½, as a share of what the reference kind weighs (opts :ref, the kind with most neighbours by
+   default), rounded to 0.05 and never below 0. A kind seen fewer than :min-n times (50) is left out: it weighs 1."
+  ([avoid] (avoidance-pairs avoid {}))
+  ([avoid {:keys [ref min-n] :or {min-n 50}}]
+   (let [below (fn [{:keys [n against]}] (/ (- 0.5 (/ against n)) 0.5))
+         ref (or ref (key (apply max-key (comp :n val) avoid)))
+         r (below (get avoid ref))]
+     (into (sorted-map) (for [[k v] avoid :when (>= (:n v) min-n)]
+                          [k (max 0 (/ (js/Math.round (* 20 (/ (below v) r))) 20))])))))
+
 ;; ───────── the written tree and the performed one (discussion #308) ─────────
 ;; A tree holds what is written (notes, rests, measures, keys, tempo…) and what belongs to performing it: where its
 ;; notes really sounded (:tstamp.real :dur.real :vel), its wires to the electronics (:wire), what is to be heard there (:listen), its takes (:takes), its
