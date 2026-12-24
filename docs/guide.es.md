@@ -514,6 +514,16 @@ frente al 70 % cuando se da el outlet.
 Cada gesto es un evento de la historia, en la pestaña **History** del panel bajo la obra (más abajo).
 
 - **Ctrl+Z** va atrás, **Ctrl+Mayús+Z** (o Ctrl+Y) adelante; o haz clic en cualquier punto de la historia.
+- **La historia se dibuja plegada**: los cambios vecinos forman una pieza que dice qué hizo (*4 boxes, 8 wires*,
+  *gain~ 0.2 → 0.8* con su curva). Un clic la abre en sus cambios y te lleva a su final; otro la pliega. El
+  deslizador dice desde qué distancia lees: **every change** (cada cambio, un punto), **by box** (por caja), **by
+  type** (por tipo) o **mark to mark** (de hito a hito). Solo se pliega el dibujo: todos los cambios siguen ahí, los
+  momentos conservan su número y Ctrl+Z va de cambio en cambio. Un snapshot nunca se pliega; una rama, otra sesión o
+  diez minutos sin cambios empiezan otra pieza. La forma dice qué cambió: ● cajas y cables, ▲ material (notas,
+  código), ▬ un número, ✕ una anotación, ○ dónde está una caja o cómo se muestra, ■ un snapshot, ◆ una fusión. Desde
+  la REPL: `(fold-history :change)`, `:box`, `:type` o `:passage`.
+- **Selecciona una caja** y sus propios cambios aparecen bajo la historia, con sus números como curvas; haz clic en uno
+  para ir ahí.
 - Hacer algo después de volver atrás crea una **rama**: no se pierde nada.
 - **Merge…** trae aquí los eventos de otra rama, cuando no chocan. Está en el **⋯** de la historia, con
   *Follow the front*, *Simultaneity*, **Release…** y **Forget…**.

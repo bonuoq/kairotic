@@ -493,6 +493,14 @@ of the time, against 70 % when the outlet is given.
 Every gesture is an event of the history, in the **History** tab of the dock under the work (see below).
 
 - **Ctrl+Z** goes back, **Ctrl+Shift+Z** (or Ctrl+Y) forward; or click any point of the history.
+- **The history is drawn folded**: neighbouring changes are one piece that says what it did (*4 boxes, 8 wires*,
+  *gain~ 0.2 → 0.8* with its curve). A click opens it on its changes and takes you to its end; another folds it. The
+  slider says how far you read from: **every change** (a point each), **by box**, **by type** or from **mark to mark**.
+  Only the drawing folds: every change stays, moments keep their numbers and Ctrl+Z goes one change at a time. A
+  snapshot is never folded; a branch, another session or ten minutes without a change begin another piece. The shape
+  says what changed: ● boxes and wires, ▲ material (notes, code), ▬ a number, ✕ an annotation, ○ where a box is or how
+  it is shown, ■ a snapshot, ◆ a merge. From the REPL: `(fold-history :change)`, `:box`, `:type` or `:passage`.
+- **Select a box** and its own changes appear under the history, with its numbers as curves; click one to go there.
 - Doing something after going back makes a **branch**: nothing is lost.
 - **Merge…** brings the events of another branch here, when they do not clash. It is under the History's **⋯**,
   with *Follow the front*, *Simultaneity*, **Release…** and **Forget…**.

@@ -69,6 +69,7 @@ export async function release(page, check) {
   const size0 = Number(await cljs(page, "(history-size)"));
   const now0 = await cljs(page, "(sane-patch (work-patch))");
   await cljs(page, "(dock :history)");
+  await cljs(page, "(fold-history :change)");   // the points one by one (folded: tests/fold.mjs)
   for (const i of [n - 2, n - 1]) {
     await page.evaluate((sel) => { const el = document.querySelector(sel); el.scrollIntoView({ block: "nearest", inline: "center" }); }, `#tree [data-goto="${nid}|${i}"]`);
     await page.click(`#tree [data-goto="${nid}|${i}"]`, { modifiers: ["Shift"] });

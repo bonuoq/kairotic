@@ -67,6 +67,12 @@
          (when-let [p (:proposed-by m)] (str " · proposed by " (name p)))
          (when (seq (:why m)) (str " «" (ai/cut (:why m) 60) "»")))))
 
+;; The history folded (#298) is 34-fold.cljs's, which comes after the page has started: until then every change is
+;; drawn. {:folded? :render! :x, where a point is drawn :box!, the changes of the box selected}
+(defonce fold-view (atom nil))
+(defn folded? [] (boolean (when-let [f (:folded? @fold-view)] (f))))
+(defn render-box-history! [] (when-let [f (:box! @fold-view)] (f)))
+
 (defn render-tree! []
   (let [{:keys [order lane-of lanes]} (lane-layout)
         ls order
@@ -75,7 +81,9 @@
         show-empty (and (empty? ls) (:loaded h) (#{:shared :readonly :solo :local} (:mode h)))]
     (set! (.-hidden ($ "hist-empty")) (not show-empty))
     (set! (.. svg -style -display) (if (empty? ls) "none" "block"))
-    (when (seq ls)
+    (when (and (seq ls) (folded?)) ((:render! @fold-view) order lane-of lanes))
+    (render-box-history!)
+    (when (and (seq ls) (not (folded?)))
       (let [starts (into {} (for [n ls] [(:id n) (start-of (:id n))]))
             X (fn [d] (+ hx0 (* d hx)))
             Y (fn [i] (+ hy0 (* i hy)))
@@ -143,7 +151,7 @@
 (defn scroll-to-here! []
   (let [p (norm (:pos @world)) wrap ($ "hist-wrap")]
     (when p
-      (let [x (+ hx0 (* hx (depth-of p)))
+      (let [x (or (when (folded?) ((:x @fold-view) p)) (+ hx0 (* hx (depth-of p))))
             l (.-scrollLeft wrap) vw (.-clientWidth wrap)]
         (when (or (< x (+ l 30)) (> x (- (+ l vw) 30)))
           (set! (.-scrollLeft wrap) (max 0 (- x (/ vw 2)))))))))
@@ -520,6 +528,7 @@
   (fn [_ _ o n]
     (when (not= (select-keys o [:sel :insp :drag :wire :hover-in :nsel :ldrag]) (select-keys n [:sel :insp :drag :wire :hover-in :nsel :ldrag]))
       (render-scene (current)))
+    (when (not= (:sel o) (:sel n)) (render-box-history!))
     (when (not= (:follow o) (:follow n)) (render-peers!))
     (when (not= (:merge-pick o) (:merge-pick n)) (render-controls!) (render-foot!))))
 
