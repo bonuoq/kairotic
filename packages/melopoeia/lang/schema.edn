@@ -16,7 +16,7 @@
   {:doc "how the text is written"
    :keys {:normalize {:one-of [:nfd :nfc] :doc "Unicode normalization before reading (:nfd: letters and marks apart)"}
           :case {:one-of [:lower :keep]}
-          :script {:one-of [:greek :romaji :kana] :doc "what the text is written in"}
+          :script {:one-of [:greek :romaji :kana :latin] :doc "what the text is written in"}
           :fold {:doc "letters read as others (ς as σ)"}
           :classes {:doc "classes of letters, by name: :vowel and :consonant at least"}
           :marks {:doc "combining marks and what each means"}
@@ -36,7 +36,16 @@
           :between {:doc "the consonants between two nuclei: how many close the first syllable"}
           :edges {:doc "where a word's first and last consonants go"}
           :accent-of {:doc "a syllable with several accent marks: which one is its accent"}
-          :fields {:doc "more fields of each syllable, true or false: {:name {:flag f}} or {:name {:mark m}}"}}
+          :fields {:doc "more fields of each syllable, true or false: {:name {:flag f}} or {:name {:mark m}}"}
+          ;; a language cut by its letters (German): the last consonant begins the next syllable
+          :nuclei {:doc "the vowels and groups of vowels that make a nucleus, longest first"}
+          :units {:doc "groups of letters read as one consonant (sch, ck)"}
+          :units-after-consonant {:doc "groups read as one consonant only after another (pf)"}
+          :onsets {:doc "two consonants that begin a syllable together, after a third"}
+          :sharp-s {:doc "roots whose ss begins the next syllable whole (the old ß)"}
+          :prefixes {:doc "a syllable of their own at a word's start"}
+          :particles {:doc "a syllable of their own at a word's start, before a consonant"}
+          :suffixes {:doc "begin a syllable after a consonant"}}
    :rules {:part-if #{:on :mark}
            :between #{:count :pattern :else :close :flag}}}
 
@@ -59,12 +68,23 @@
            :quantity #{:position :correption :nature :else :is}
            :laws #{:name :if :then}}}
 
+  :stress
+  {:doc "where a word's stress falls, and each syllable's class (when :accent :source is :rules: German)"
+   :keys {:fixed {:doc "word → the syllable stressed, from 0"}
+          :ambiguous {:doc "words whose stress the sense decides: their syllables are :?"}
+          :root-first {:doc "words that look prefixed but are stressed on the first syllable"}
+          :rules {:required true :doc "where the stress falls: the first that fits"}
+          :function {:doc "the grammatical monosyllables (:F; the others :C)"}
+          :secondary {:doc "heavy suffixes after the stress: :S2"}
+          :schwa {:doc "the rhymes of an unstressed last syllable that is a schwa: :Ue"}}
+   :rules {:rules #{:if :on :else}}}
+
   :accent
   {:doc "the accent: what it is, where it is written, and what it asks of a melody"
    :keys {:type {:required true :one-of [:pitch :stress]}
-          :source {:required true :one-of [:marks :lexicon :annotated]
-                   :doc ":marks written in the text (Greek); :lexicon a table of words (Japanese); :annotated each
-                         syllable's class comes with the text (German: the chorales' lyrics.json)"}
+          :source {:required true :one-of [:marks :lexicon :rules :annotated]
+                   :doc ":marks written in the text (Greek); :lexicon a table of words (Japanese); :rules found by
+                         the rules of :stress (German); :annotated each syllable's class comes with the text"}
           :kinds {:required true :doc "each kind of accent by name, and what it asks of a melody (aoidos reads them)"}
           :pattern {:doc "how a lexical accent becomes the pitch of each unit (Tokyo: rise after the first, fall after the kernel)"}
           :inline {:doc "a mark the text may use to give or override a word's accent"}
