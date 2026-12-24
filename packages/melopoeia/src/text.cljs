@@ -61,17 +61,19 @@
                     (= :languages (:arg value)) (if (:error value) {:out [[1 [:error (:error value)]]]} {:out [[1 (:value value)]]})
                     (not= (:arg value) (:waiting st)) {}          ; the answer to an older request: dropped
                     (:error value)
-                    (let [st (-> st (dissoc :waiting) (assoc :error (:error value)))]
+                    ;; a meter refused is not kept: the box goes back to the one it read in before
+                    (let [st (cond-> (-> st (dissoc :waiting) (assoc :error (:error value)))
+                               (contains? st :meter-before) (-> (assoc :meter (:meter-before st)) (dissoc :meter-before)))]
                       {:state st :show (shown-of args st) :out [[1 [:error (:error value)]]]})
                     :else
                     (let [tree (clojure.edn/read-string (:edn (:value value)))
-                          st (-> st (dissoc :waiting) (assoc :tree tree :lines (:lines (:value value)) :text (:text (:arg value))))]
+                          st (-> st (dissoc :waiting) (assoc :tree tree :lines (:lines (:value value)) :text (:text (:arg value))) (dissoc :meter-before))]
                       {:state st :show (shown-of args st) :out [[1 (:lines st)] [0 tree]]}))
 
                   (= value :languages) {:effects [[:languages :languages]]}
                   ;; another meter: the text read again in it
                   (and (sequential? value) (= :meter (first value)))
-                  (let [st (assoc st :meter (word (second value)))]
+                  (let [st (cond-> (assoc st :meter (word (second value))) (:text st) (assoc :meter-before (:meter st)))]
                     (if (:text st) (ask st (:text st)) {:state st :show (shown-of args st)}))
                   (= value :clear) {:state {} :show (shown-of args {})}
                   (= value :bang) (if (:tree st) {:out [[1 (:lines st)] [0 (:tree st)]]} {})

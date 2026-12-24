@@ -49,9 +49,11 @@ export async function words(page, check) {
   await cljs(page, `(send! ${de} [:meter :iambic])`);
   const err = await until(page, `(last ${state(lines)})`, (x) => x.includes(":error"), 8000);
   check("... German has no meters, and says so", err.includes("no meters"), err);
+  await cljs(page, `(send! ${de} "Christ lag in Todesbanden")`);
+  const after = await until(page, `(last ${state(deTree)})`, (x) => x.includes(':syl "Christ"'), 8000);
+  check("... and keeps none: the next text is read", after.includes(':syl "Christ"'), after.slice(0, 200));
 
   // prosody: a German line judged with German's weights, each clash's why on its note
-  // (a text de box of its own: the one above keeps the meter it was refused)
   const de2 = (await cljs(page, '(box "text de" 10500 40)')).trim();
   const pr = (await cljs(page, '(box "prosody" 10500 100)')).trim();
   const prTree = (await cljs(page, '(box "wsink" 10500 160)')).trim();
