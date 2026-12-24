@@ -89,6 +89,16 @@
   of `cac`, `comes`, `euclid`, `necklace` and `quantize` resized `tree` boxes, which have no size of their own since
   they show only their continuum (*work-tree* gets a `score` camera instead). An open form (`[:open … [:frag …]]`,
   read by `paths`) is no longer reported as unknown tags.
+- **Study 89: a pin that breaks a rule is kept, with a warning.** The musician decides: a cadence pinned against a
+  hard rule is chosen all the same (`:by :musician`), joins the alternatives judged by the soft rules, and the trace
+  names the rule it breaks (`:pin-refused`); the page marks it ●! with the rule and its why. A pin that is not a
+  candidate of its phrase still cannot be kept. A pinned cadence pins its cell in the plan, even outside the plan's
+  cells. Before, the engine chose another cadence (#822).
+- **Study 89: inner tierces de Picardie.** An inner phrase in minor that ends on its tonic's major chord is a tierce de
+  Picardie where it comes from the dominant (V or vii°), and a half cadence in the subdominant where it comes from a
+  subdominant or closes plagally (the musician's criterion; a chorale's last phrase stays a full close, a plagal one
+  too). 9 of the 44 such phrases are now read in the tonic; the tables were counted again (1569 of 1832 calibration
+  phrases read). Held out, with the plan: habitual 60.4 %, Bach's in the top 3 35.1 %, unchanged.
 - **Study 89: the plan of the chorale.** A level above the cadences (discussion #731, the rhetorical engine's
   dispositio): for each phrase, the key it closes in and whether it closes or stays open, chosen for the whole chorale
   at once, so that pinning one phrase (its cell or its cadence) redoes the others, before and after. Counted in Bach by

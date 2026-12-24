@@ -159,13 +159,23 @@
    :candidates (fn [ctx given]
                  (let [home (:key given) n (count (:phrases given))
                        style (or (:style ctx) {:weights {} :off []})
-                       cellss (mapv #(cells cstep style given %) (range n))
-                       ;; a pinned cadence pins its cell; a pinned cell pins itself
-                       pins (merge (into {} (keep (fn [[i id]]
-                                                    (let [i (js/Number i)]
-                                                      (when-let [c (some #(when (== (:cadence %) id) %) (nth cellss i nil))]
-                                                        [i (:id c)])))
-                                                  (or (:cadence-pins given) {})))
+                       cellss0 (mapv #(cells cstep style given %) (range n))
+                       ;; a pinned cadence pins its cell, even one a hard rule refuses (the musician decides: the
+                       ;; cadence step keeps it with a warning), and then its cell joins the phrase's, at no fit
+                       forced (into {} (keep (fn [[i id]]
+                                               (let [i (js/Number i) place (nth (:phrases given) i nil)
+                                                     c (when place (some #(when (== (:id %) id) %)
+                                                                         ((:candidates cstep) {:given given :index i} place)))]
+                                                 (when c [i {:id (cell-id (:key c) (class-of (:type c))) :key (:key c)
+                                                             :relation (or (:relation c) :far) :class (class-of (:type c))
+                                                             :fit 0 :cadence id}])))
+                                             (or (:cadence-pins given) {})))
+                       cellss (mapv (fn [i] (let [cs (nth cellss0 i) f (get forced i)]
+                                              (if (and f (not (some #(== (:id %) (:id f)) cs)))
+                                                (conj (filterv #(not= (:id %) "*") cs) f) cs)))
+                                    (range n))
+                       ;; a pinned cell pins itself
+                       pins (merge (into {} (map (fn [[i f]] [i (:id f)]) forced))
                                    (into {} (map (fn [[i id]] [(js/Number i) id]) (or (:cell-pins given) {}))))
                        s (search tables home cellss pins)]
                    (if-not s []

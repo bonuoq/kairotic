@@ -356,7 +356,7 @@ window.engine = {
           // and the first of each family (a formula over its bass) in each key, for the list of one a family
           alternatives: e.alternatives.map((a, j) => [a, j]).filter(([a, j]) => {
               const fam = `${a.cand.key.name}|${a.cand.formula}|${a.cand.bass.join()}`, first = !perKey[fam]; perKey[fam] = true;
-              return j < 40 || (perKey[a.cand.key.name] = (perKey[a.cand.key.name] || 0) + 1) <= 30 || first; })
+              return j < 40 || j === e.chosen || (perKey[a.cand.key.name] = (perKey[a.cand.key.name] || 0) + 1) <= 30 || first; })
             .map(([a, j]) => alt({ ...a, rank: j })),
           keys: Object.values(e.alternatives.reduce((o, a, j) => { const k = a.cand.key.name; (o[k] ||= { name: k, best: a.cost, rank: j, n: 0, outside: !!a.outside }).n++; return o; }, {})), left: e.alternatives.length, inPlan: outside.length ? e0.alternatives.length : null, refused: Object.entries(byRule).map(([rule, ids]) => ({ rule, n: ids.length, some: ids.slice(0, 4) })) });
       })
@@ -896,7 +896,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                                              rc (when rule (some #(when (= rule (:rule %)) %) (:costs a)))
                                              rr (when rule (some #(when (= rule (:rule %)) (:n %)) (:refused p)))]]
                    (str "<div class='ph" (when (= i sel) " sel") (when (contains? pins i) " pinned") (when (or rc rr) " ruled")
-                        "' data-ph='" i "'><b>" (inc i) "</b> " (if (contains? pins i) (if (:pinRefused p) "◌" "●") "○") " <span class='what'>"
+                        "' data-ph='" i "'><b>" (inc i) "</b> " (if (contains? pins i) (if (:pinRefused p) (if (= "musician" (:by p)) "●!" "◌") "●") "○") " <span class='what'>"
                         (esc (if a (label a) "nothing left")) "</span><br><span class='bach" (when (neg? (:bach p)) " miss") "'>"
                         (cond (>= (:bach p) 0) (str "Bach ★" (inc (:bach p)) (when (:bachOutside p) " outside the plan"))
                               (:bachNone p) "Bach ✗ not in the catalogue"
@@ -905,8 +905,10 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                         (when rc (str " <span class='rc'>" (.toFixed (:cost rc) 2) "</span>"))
                         (when rr (str " <span class='rc'>refused " rr "</span>"))
                         (when-let [pr (:pinRefused p)]
-                          (str "<br><span class='rc'>your pin is refused by " (esc (str/replace (or (:rule pr) "") "cadence/" ""))
-                               ": " (esc (str (:why pr))) "</span>"))
+                          (if (= "musician" (:by p))
+                            (str "<br><span class='rc'>kept, but it breaks " (esc (str/replace (or (:rule pr) "") "cadence/" ""))
+                                 ": " (esc (str (:why pr))) "</span>")
+                            (str "<br><span class='rc'>your pin cannot be kept: " (esc (str (:why pr))) "</span>")))
                         "</div>"))))))
 
 (defn cell-label [c] (if (:key c) (str (:key c) " · " (:cls c)) "nothing left"))

@@ -119,6 +119,16 @@ export async function run() {
   is("Bach's V6/5 before a half cadence: B under G, D and F, then C, then G, is read V6/5 – I – V (the V has its 7th before the cadence)",
      r765.figured.join(" ") === "V6/5 I V");
 
+  // an inner phrase in A minor ending on A major, which the corpus reads in D minor: a tierce de Picardie when it comes
+  // from the dominant, a half cadence in D minor when it comes plagally (the musician's criterion)
+  const inMinor = (ph) => ({ ...ph, keys: ["D minor"], key: "A minor" });
+  const fromV = R.read_cadence(inMinor(phrase([[0, 69, 1], [1, 71, 1], [2, 69, 1]], [[0, 65, 1], [1, 68, 1], [2, 64, 1]],
+                                              [[0, 62, 1], [1, 64, 1], [2, 61, 1]], [[0, 50, 1], [1, 52, 1], [2, 45, 1]])), false);
+  const plagal = R.read_cadence(inMinor(phrase([[0, 76, 1], [1, 77, 1], [2, 76, 1]], [[0, 69, 1], [1, 69, 1], [2, 69, 1]],
+                                                [[0, 64, 1], [1, 62, 1], [2, 61, 1]], [[0, 49, 1], [1, 50, 1], [2, 45, 1]])), false);
+  is("an inner phrase in minor on its tonic's major chord: iv – V – I is a tierce de Picardie in A minor; I6 – iv – I stays a half cadence in D minor",
+     fromV.picardy === true && fromV.key.name === "am" && plagal.picardy !== true && plagal.formula === "half" && plagal.key.name === "dm");
+
   // the figures account for the soprano: B over a held D in G with a 4 is a 6/4, not V4 5/3
   const sf = C.all_hard_rules.find((r) => r.id === "cadence/soprano-figured");
   const G = T.read_key("G major"), place = { soprano: [69, 71, 69, 67] };
@@ -169,8 +179,11 @@ export async function run() {
     const free = core.solve(pr, { weights: {}, off: [] }, {});
     const bad = free.trace[0].refused[0].cand.id;
     const r = core.solve(pr, { weights: {}, off: [] }, { cadences: { pins: { 0: bad } } }).trace[0];
-    is("a pin a hard rule refuses: the engine chooses, and the trace names the rule that refused it",
-       r.by === "engine" && r["pin-refused"] && r["pin-refused"].id === bad && !!r["pin-refused"].rule);
+    is("a pin a hard rule refuses is kept, with a warning: chosen by the musician, among the alternatives, and the trace names the rule it breaks",
+       r.by === "musician" && r.alternatives[r.chosen].cand.id === bad && r["pin-refused"] && r["pin-refused"].id === bad && !!r["pin-refused"].rule);
+    const none = core.solve(pr, { weights: {}, off: [] }, { cadences: { pins: { 0: "C|nothing|here" } } }).trace[0];
+    is("… a pin that is not a candidate of its place cannot be kept: the engine chooses there, and says so",
+       none.by === "engine" && none["pin-refused"].why === "not a candidate of this phrase");
     const first = free.trace[0].alternatives[0].cand.id;
     const later = core.solve(pr, { weights: {}, off: [] }, { cadences: { pins: { 1: first } } }).trace[0];
     const costs = later.alternatives.find((j) => j.cand.id === first).costs;

@@ -100,8 +100,9 @@
 (defn run-step
   "One step over all its places, in order. Each place sees what the places before it chose (ctx :chosen, a vector) and
    what the musician pinned at any place, before or after it (ctx :pinned, {place-index cand}): a pin at the fifth phrase
-   reaches the rules of the first four. A pin a hard rule refuses is not taken in silence: the engine chooses, and the
-   trace says which rule refused the pin and why (:pin-refused).
+   reaches the rules of the first four. A pin a hard rule refuses is kept all the same (the musician decides), with a
+   warning: it joins the alternatives, last, judged by the soft rules, and the trace says which rule it breaks and why
+   (:pin-refused). A pin that is not a candidate of its place cannot be kept: the engine chooses there.
    opts: :pins {place-index cand-id} (the musician's choices), :r (a random source; nil takes the cheapest), :temp."
   [step style ctx opts]
   (let [places ((:places step) ctx)
@@ -119,9 +120,18 @@
               alts (:alternatives a)
               pin (get pins i)
               at (when pin (first (keep-indexed (fn [k j] (when (== (:id (:cand j)) pin) k)) alts)))
+              broken (when (and pin (nil? at)) (some #(when (== (:id (:cand %)) pin) %) (:refused a)))
               refused (when (and pin (nil? at))
-                        (or (some #(when (== (:id (:cand %)) pin) (assoc (:refused %) :id pin)) (:refused a))
-                            {:id pin :rule nil :why "not a candidate of this phrase"}))
+                        (if broken (assoc (:refused broken) :id pin) {:id pin :rule nil :why "not a candidate of this phrase"}))
+              ;; a pin that breaks a hard rule: judged again by the rules that cost (every hard rule off), and kept
+              kept (when broken
+                     (let [hard (keep #(when (== (:kind %) :hard) (:id %)) (:rules step))
+                           j (judge (:rules step) (assoc style :off (into (vec (:off style)) hard))
+                                    (assoc ctx :chosen chosen :index i :pinned pinned :place (nth places i) :style style) (:cand broken))]
+                       (assoc j :refused (:refused broken))))
+              alts (if kept (conj alts kept) alts)
+              a (if kept (assoc a :alternatives alts) a)
+              at (if kept (dec (count alts)) at)
               k (if (some? at) at (draw alts (:r opts) (:temp opts)))
               c (when (some? k) (:cand (nth alts k)))]
           (recur (inc i) (conj chosen c)
