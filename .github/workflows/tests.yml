@@ -31,7 +31,7 @@ concurrency:
 jobs:
   browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25   # 8 to 15 minutes of the same tests, by the runner given
     # Playwright's image already has Chromium and the system libraries it needs, plus Node 22 and curl:
     # no `playwright install --with-deps` (apt and a browser download on every run) and no setup-node.
     # Its tag must be the same version as the playwright installed below; change both together.
