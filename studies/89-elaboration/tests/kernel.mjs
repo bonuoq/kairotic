@@ -6,6 +6,7 @@ import * as T from "../kairotic/tonal.mjs";
 import * as C from "../kairotic/cadences.mjs";
 import { tables } from "../kairotic/cadence_tables.mjs";
 import * as R from "../kairotic/reading.mjs";
+import * as TP from "../kairotic/topoi.mjs";
 
 export async function run() {
   const results = [], notes = [];
@@ -159,6 +160,13 @@ export async function run() {
        core.weight({ weights: {} }, sa) === 1.5 && core.weight({ weights: { "cadence/soprano-antepenult": 1 } }, sa) === 1 &&
        core.weight({ weights: {} }, { id: "x" }) === 1);
   }
+  // the topoi: moulds as data, named alike for the engine's candidates and Bach's cadences
+  is("every topos says its family, its holes, when it holds, where it comes from and why",
+     TP.topoi.every((tp) => tp.family && tp.holes.length && tp.when && tp.source && tp.why));
+  is("ii6/5 – V – I is an instance of the topos with-65; IV – V – I of simple; a half cadence of half",
+     TP.topos_of("cadence", TP.cadence_facts("authentic", "plain", ["fa", "sol", "do"], "ii", true)) === "with-65" &&
+     TP.topos_of("cadence", TP.cadence_facts("authentic", "plain", ["fa", "sol", "do"], "IV", false)) === "simple" &&
+     TP.topos_of("cadence", TP.cadence_facts("half", "plain", ["do", "re", "sol"], "I", false)) === "half");
   // an optional rule: off until the style names it in :on, and then in place of the rule it replaces
   const opt = { id: "x/new", kind: "soft", optional: true, replaces: "x/old", fn: () => ({ cost: 5, why: "new" }) };
   const old = { id: "x/old", kind: "soft", fn: () => ({ cost: 1, why: "old" }) };

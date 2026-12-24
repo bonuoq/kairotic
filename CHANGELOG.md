@@ -72,6 +72,11 @@
   of `cac`, `comes`, `euclid`, `necklace` and `quantize` resized `tree` boxes, which have no size of their own since
   they show only their continuum (*work-tree* gets a `score` camera instead). An open form (`[:open … [:frag …]]`,
   read by `paths`) is no longer reported as unknown tags.
+- **Study 89: the cadence formulas are topoi, as data.** The first step of the rhetorical engine (discussion #731):
+  each formula (ii6/5–V–I, compound-64, phrygian…) is a topos in `engine/topoi.cljc`, with its holes, when it holds
+  (in the syntax of Study 80's `choose.mjs`, read by its `holds`), what it asks of the later steps, its source and its
+  why. One `topos-of` names the engine's candidates and Bach's cadences read from his voices. Nothing chosen changes:
+  the catalogue reads the same 2271 phrases and the engine makes the same choices.
 - **Study 89: no parallel octaves or 5ths between the soprano and the bass from the antepenult to the penult.**
   `cadence/outer-parallels` looked only at the step into the last chord, so the engine could write, for example,
   ii I6 V under the soprano D–E–D in C (octaves D–E; Nun lob, mein Seel, den Herren, BWV 17/7, phrase 6). It now looks
