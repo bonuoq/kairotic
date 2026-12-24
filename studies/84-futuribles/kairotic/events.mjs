@@ -98,6 +98,7 @@ export function lower(code, patch = EMPTY) {
     case "move": return [["move", id, a[1], a[2]]];
     case "view": return [["view", id, name(a[1])]];
     case "lens": return [["lens", id, plain(a[1])]];
+    case "show-layers": return [["shows", id, a.slice(1).map(name)]];
     case "resize": return [["size", id, a[1], a[2]]];
     case "present-in-place": return a.map((x) => ["present", name(x)]);
     case "layer": return [["layer", id, plain(a[1]) || {}]];
