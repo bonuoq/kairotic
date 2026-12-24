@@ -2266,11 +2266,11 @@ See also: `follow`, `tree`, `mt`, `pitch~`, `midiin`
 
 `pattern [seed] [repeat] [loop]`
 
-A pattern as code: a Clojure expression that returns a sequence of event maps (phrases inside are flattened) or one map, read as a pbind. Its randomness is seeded by the box (pattern 7: the same for everyone), and pbind, pseq, pwhite, pchoose, pshuffle, pseries and pwalk give lazy sequences, as in Overtone. pattern 7 4 plays four passes and pattern 7 loop goes round for ever: a (pbind m) takes them, and events written by hand, or phrases with their passes counted, (pbind m 1), are made again each time, drawing at random anew. It sends its pattern whenever it changes, for a player. In a shared room it runs only after (trust-scripts true); a pbind needs no trust.
+A pattern as code: a Clojure expression that returns a sequence of event maps (phrases inside are flattened) or one map, read as a pbind. Its randomness is seeded by the box (pattern 7: the same for everyone), and pbind, pseq, pwhite, pchoose, pshuffle, pseries and pwalk give lazy sequences, as in Overtone. pattern 7 4 plays four passes and pattern 7 loop goes round for ever: a (pbind m) takes them, and events written by hand, or phrases with their passes counted, (pbind m 1), are made again each time, drawing at random anew. It sends its pattern whenever it changes, for a player. In a shared room it runs only after (trust-scripts true); a pbind needs no trust. (in :pitches ["c4" "e4"]) as a value of a pbind or an event is a hole, as #pat/in in a pbind box: an inlet that changes it while it plays.
 
 **Inlets** 
 
-0. bang: sends its pattern again
+0. bang: sends its pattern again · [:pitches [60 64]]: fills the hole :pitches
 
 **Outlets** 
 
@@ -2282,6 +2282,7 @@ A pattern as code: a Clojure expression that returns a sequence of event maps (p
 - `(concat (pbind m1 1) (pbind m2 1))`: phrases one after another, one pass each; with loop, all of them round again
 - `pattern 7 · pattern 7 4 · pattern 7 loop`: the seed · four passes · for ever: also of events written by hand, made again each pass
 - `(for [d (range 8)] {:degree d :dur (if (even? d) 0.5 0.25)})`: any Clojure that gives event maps
+- `(pbind {:note (in :pitches [60 64])} :inf)`: a hole, as #pat/in in a pbind: an inlet of its own, whose value is heard from the next note
 - `rand · rand-int · rand-nth · shuffle`: seeded by the box: the same for everyone
 
 **Try:** Press ▶ and start. Edit the code ({ } in its header) and apply: the player follows the new pattern from the beat it is on.
@@ -2309,11 +2310,11 @@ See also: `pbind`, `player`, `script`
 
 `pbind [seed] [repeat] [loop]`
 
-A pattern as data: an EDN map whose values are sequences (vectors, each going round on its own, so different lengths shift against each other), constants and generators (#pat/choose [0.25 0.5], #pat/white [0 7], #pat/shuffle, #pat/walk, #pat/series, #pat/hold [4 [:c :g]] one value per 4 beats, #pat/chord [0 4 7]) and rhythms (#pat/euclid [3 8], #pat/pulses [1 0 0 1 0 0 1 0], #pat/necklace "x..x..x.", #pat/chance [5 16]: in :dur the lengths between onsets, the other keys going on note by note; in another key, :pulse by custom, the pulses one by one, :pulse 0 a silence). It sends its pattern whenever it changes, for a player: the seed (pbind 7) makes its randomness the same for everyone, each key with its own. pbind 7 4 repeats it four times, pbind 7 loop for ever. A map on its inlet replaces it, [:set :dur [1 0.5]] one key, [:unset :amp] removes one. :tree is a musical tree whose notes are the events (:midinote :sustain :dur :voice :amp, notes that start together at :dur 0), every other key going on over them note by note ({:tree … :dur #pat/euclid [3 8]} its pitches on a tresillo; {:tree {:of … :voices [0]}} some of its voices); a tree on its inlet (a tree box, cac partimento, comes) becomes its :tree.
+A pattern as data: an EDN map whose values are sequences (vectors, each going round on its own, so different lengths shift against each other), constants and generators (#pat/choose [0.25 0.5], #pat/white [0 7], #pat/shuffle, #pat/walk, #pat/series, #pat/hold [4 [:c :g]] one value per 4 beats, #pat/chord [0 4 7]) and rhythms (#pat/euclid [3 8], #pat/pulses [1 0 0 1 0 0 1 0], #pat/necklace "x..x..x.", #pat/chance [5 16]: in :dur the lengths between onsets, the other keys going on note by note; in another key, :pulse by custom, the pulses one by one, :pulse 0 a silence). It sends its pattern whenever it changes, for a player: the seed (pbind 7) makes its randomness the same for everyone, each key with its own. pbind 7 4 repeats it four times, pbind 7 loop for ever. A map on its inlet replaces it, [:set :dur [1 0.5]] one key, [:unset :amp] removes one. :tree is a musical tree whose notes are the events (:midinote :sustain :dur :voice :amp, notes that start together at :dur 0), every other key going on over them note by note ({:tree … :dur #pat/euclid [3 8]} its pitches on a tresillo; {:tree {:of … :voices [0]}} some of its voices); a tree on its inlet (a tree box, cac partimento, comes) becomes its :tree. #pat/in [:pitches ["c4" "e4"]] is a hole: a value that a message changes while it plays, with an inlet of its own (or by name on the left, [:pitches [60 64]]); it is heard from the next note, nothing starts again and nothing is written. What fills it is read for its key: a tree gives pitches to :note and durations to :dur, a necklace or a euclid its rhythm to :dur; :clear puts back what is written.
 
 **Inlets** 
 
-0. bang: sends its pattern again · a map: replaces it (one event of the history) · [:set :dur [1 0.5]]: one key · [:unset :amp] · a musical tree (a tree box, cac partimento, comes): becomes its :tree
+0. bang: sends its pattern again · a map: replaces it (one event of the history) · [:set :dur [1 0.5]]: one key · [:unset :amp] · a musical tree (a tree box, cac partimento, comes): becomes its :tree · [:pitches [60 64]]: fills the hole :pitches
 
 **Outlets** 
 
@@ -2332,6 +2333,9 @@ A pattern as data: an EDN map whose values are sequences (vectors, each going ro
 - `:amp #pat/white [0.2 0.6]`: the loudness of each note (0…1), for synth~ and a polyphonic faust~
 - `{:tree [:voice "c4/1 e4 g4"] :dur #pat/euclid [3 8]}`: a musical tree's notes as the events (:midinote :sustain :dur :voice :amp; notes that start together at :dur 0), the other keys going on over them note by note: here its pitches on a tresillo
 - `{:tree {:of … :voices [0]}}`: only some of the tree's voices, by their order in it
+- `{:note #pat/in [:pitches ["c4" "e4"]]}`: a hole: an inlet of its own, whose value (a tree, a list, a number…) is heard from the next note; nothing starts again and nothing is written
+- `{:dur #pat/in [:rhythm [1 0.5]]}`: a hole in :dur takes durations, a tree's, or the rhythm of a necklace or a euclid, which keeps its place in the bar
+- `[:pitches [60 64]] · [:pitches]`: fills the hole by name, on the left · what is written again (or :clear on its inlet)
 - `pbind 7 · pbind 7 4 · pbind 7 loop`: the seed · four passes · for ever
 
 **Try:** Press ▶ and start: four notes in a new order every pass. Change :dur in the pbind (its { }) and apply: the player goes on with it from the same beat. Change the seed (pbind 8 loop): other orders, but the same for everyone in a room.
@@ -2377,7 +2381,20 @@ A pattern as data: an EDN map whose values are sequences (vectors, each going ro
 (code :b1 "{:degree #pat/walk [0 1 -4 9]\n :dur    #pat/choose [0.25 0.25 0.5]\n :scale  :dorian}")
 ```
 
-See also: `pattern`, `player`, `tree`
+**Pitches from a tree, rhythm from a necklace** — #pat/in is a hole: a value with an inlet of its own, that changes while the pattern plays. What fills it is read for its key: the tree gives its pitches to :note, the necklace its rhythm to :dur. It is heard from the next note, and nothing is written in the pbind.
+
+*Try:* Press start, then press pulses on the necklace: the rhythm changes under the same five pitches. Edit the tree: the pitches change over the same rhythm.
+
+```clojure
+(code :b1 "{:note #pat/in [:pitches [\"c4\" \"e4\" \"g4\"]]\n :dur  #pat/in [:rhythm [0.5]]}")
+(box :b7 "tree" 300 30)
+(tree! :b7 [:voice "c4/1 eb4 g4 bb4 a4"])
+(box :b8 "necklace 8" 300 160)
+(connect :b7 0 :b1 1)
+(connect :b8 0 :b1 2)
+```
+
+See also: `pattern`, `player`, `tree`, `necklace`
 
 ### pcclock · `@kairotic/theory`
 
