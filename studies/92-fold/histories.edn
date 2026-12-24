@@ -1,0 +1,611 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Written by tools/histories.mjs: the histories of the example works and the tutorials, as the app tells them.
+[{:id "answer" :kind :work
+  :changes [{:i 1 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b1 \"tree\" 60 40]" :made {:b1 ["tree" 60 40]}}
+   {:i 2 :type :material :types #{:material} :s 5 :via :code :event "[:in :b1 [:edit [[:set [] [:piece [:voice [:measure {:meter [3 4]} \"d4/1 f4 a4\"] [:measure \"g4/1 f4 a4\"]]]]]]]" :touched [:b1]}
+   {:i 3 :type :structure :types #{:structure} :s 23 :via :gesture :event "[:box :b2 \"fn #(mt/transpose 7 %)\" 260 230]" :made {:b2 ["fn #(mt/transpose 7 %)" 260 230]}}
+   {:i 4 :type :structure :types #{:structure} :s 23 :via :gesture :event "[:connect :b1 0 :b2 0]" :wired [[:b1 0 :b2 0]]}
+   {:i 5 :type :structure :types #{:structure} :s 39 :via :gesture :event "[:box :b3 \"mt seq\" 60 300]" :made {:b3 ["mt seq" 60 300]}}
+   {:i 6 :type :structure :types #{:structure} :s 39 :via :gesture :event "[:connect :b1 0 :b3 0]" :wired [[:b1 0 :b3 0]]}
+   {:i 7 :type :structure :types #{:structure} :s 40 :via :gesture :event "[:connect :b2 0 :b3 1]" :wired [[:b2 0 :b3 1]]}
+   {:i 8 :type :structure :types #{:structure} :s 52 :via :gesture :event "[:box :b4 \"score\" 60 370]" :made {:b4 ["score" 60 370]}}
+   {:i 9 :type :structure :types #{:structure} :s 53 :via :gesture :event "[:connect :b3 0 :b4 0]" :wired [[:b3 0 :b4 0]]}
+   {:i 10 :type :parameter :types #{:parameter} :s 62 :via :gesture :why "a number of :b2, dragged" :event "[:text :b2 \"fn #(mt/transpose -5 %)\"]" :texts {:b2 ["fn #(mt/transpose 7 %)" "fn #(mt/transpose -5 %)"]} :touched [:b2]}
+   {:i 11 :type :structure :types #{:structure} :s 69 :via :gesture :event "[:box :b5 \"mt play loop\" 560 370]" :made {:b5 ["mt play loop" 560 370]}}
+   {:i 12 :type :structure :types #{:structure} :s 69 :via :gesture :event "[:connect :b3 0 :b5 0]" :wired [[:b3 0 :b5 0]]}
+   {:i 13 :type :structure :types #{:structure} :s 90 :via :gesture :event "[:box :b6 \"msg :bang\" 560 300]" :made {:b6 ["msg :bang" 560 300]}}
+   {:i 14 :type :structure :types #{:structure} :s 90 :via :gesture :event "[:connect :b6 0 :b5 0]" :wired [[:b6 0 :b5 0]]}
+   {:i 15 :type :structure :types #{:structure} :s 108 :via :gesture :event "[:box :b7 \"msg :stop\" 660 300]" :made {:b7 ["msg :stop" 660 300]}}
+   {:i 16 :type :structure :types #{:structure} :s 108 :via :gesture :event "[:connect :b7 0 :b5 0]" :wired [[:b7 0 :b5 0]]}
+   {:i 17 :type :structure :types #{:structure} :s 123 :via :gesture :event "[:box :b8 \"synth~\" 560 430]" :made {:b8 ["synth~" 560 430]}}
+   {:i 18 :type :structure :types #{:structure} :s 123 :via :gesture :event "[:connect :b5 0 :b8 0]" :wired [[:b5 0 :b8 0]]}
+   {:i 19 :type :structure :types #{:structure} :s 123 :via :gesture :event "[:box :b9 \"component\" 0 0]" :made {:b9 ["component" 0 0]}}
+   {:i 20 :type :material :types #{:material} :s 123 :via :gesture :event "[:in :b9 [:source \";; @kairotic/synth 0.4.1 · license MPL-2.0\\n;; imported from npm:@kairotic/synth@0.4.1/dist/index.mj…" :touched [:b9]}
+   {:i 21 :type :structure :types #{:structure} :s 124 :via :gesture :event "[:connect :b5 1 :b8 1]" :wired [[:b5 1 :b8 1]]}
+   {:i 22 :type :structure :types #{:structure} :s 136 :via :gesture :event "[:box :b10 \"gain~ 0.4\" 560 490]" :made {:b10 ["gain~ 0.4" 560 490]}}
+   {:i 23 :type :structure :types #{:structure} :s 137 :via :gesture :event "[:connect :b8 0 :b10 0]" :wired [[:b8 0 :b10 0]]}
+   {:i 24 :type :structure :types #{:structure} :s 145 :via :gesture :event "[:box :b11 \"dac~\" 560 550]" :made {:b11 ["dac~" 560 550]}}
+   {:i 25 :type :structure :types #{:structure} :s 146 :via :gesture :event "[:connect :b10 0 :b11 0]" :wired [[:b10 0 :b11 0]]}
+   {:i 26 :type :structure :types #{:structure} :s 146 :via :gesture :event "[:connect :b10 0 :b11 1]" :wired [[:b10 0 :b11 1]]}
+   {:i 27 :type :parameter :types #{:parameter} :s 152 :via :gesture :event "[:text :b2 \"fn mt/retrograde\"]" :texts {:b2 ["fn #(mt/transpose -5 %)" "fn mt/retrograde"]} :touched [:b2]}
+   {:i 28 :type :parameter :types #{:parameter} :s 171 :via :gesture :why "a number of :b10, dragged" :event "[:text :b10 \"gain~ 0.7\"]" :texts {:b10 ["gain~ 0.4" "gain~ 0.7"]} :touched [:b10]}
+   {:i 29 :type :mark :types #{:mark} :s 188 :label "there and back" :event "[:mark {:kind :snapshot, :label \"there and back\"}]"}
+   {:i 30 :type :structure :types #{:structure :material} :s 201 :via :gesture :event "[:batch [[:text :b1 \"grove @answer\"] [:data :b1 nil]]]" :texts {:b1 ["tree" "grove @answer"]} :touched [:b1]}
+   {:i 31 :type :structure :types #{:structure} :s 226 :via :gesture :event "[:delete :b2]" :gone [:b2] :unwired [[:b1 0 :b2 0] [:b2 0 :b3 1]]}
+   {:i 32 :type :structure :types #{:structure} :s 226 :via :gesture :event "[:delete :b3]" :gone [:b3] :unwired [[:b1 0 :b3 0] [:b3 0 :b4 0] [:b3 0 :b5 0]]}
+   {:i 33 :type :structure :types #{:structure} :s 227 :via :gesture :event "[:connect :b1 0 :b4 0]" :wired [[:b1 0 :b4 0]]}
+   {:i 34 :type :structure :types #{:structure} :s 228 :via :gesture :event "[:connect :b1 0 :b5 0]" :wired [[:b1 0 :b5 0]]}
+   {:i 35 :type :interface :types #{:interface} :s 246 :via :gesture :event "[:move :b4 60 130]" :moved {:b4 [60 130]} :touched [:b4]}
+   {:i 36 :type :annotation :types #{:annotation} :s 275 :via :gesture :event "[:annot :a1 {:layer :notes, :kind :text, :at [:b1 190 17], :txt \"the phrase, then the phrase backwards\"}]" :notes 2}
+   {:i 37 :type :mark :types #{:mark} :s 284 :label "phrase and answer" :event "[:mark {:kind :snapshot, :label \"phrase and answer\", :fronts {\"l699y8ymy0f1gz3\" [\"f4ptvmzmy1hun28v7\" 10]}}]"}]}
+ {:id "canon" :kind :work
+  :changes [{:i 1 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b1 \"tree\" 60 50]" :made {:b1 ["tree" 60 50]}}
+   {:i 2 :type :material :types #{:material} :s 5 :via :code :event "[:in :b1 [:edit [[:set [] [:voice [:measure {:meter [4 4]} \"c4/1 e4 g3 b3\"] [:measure \"e4/.5 f4 e4/1 g4/.5 f4 d4/1\"] [:…" :touched [:b1]}
+   {:i 3 :type :structure :types #{:structure} :s 23 :via :gesture :event "[:box :b2 \"mt canon 2 7\" 60 220]" :made {:b2 ["mt canon 2 7" 60 220]}}
+   {:i 4 :type :structure :types #{:structure} :s 23 :via :gesture :event "[:connect :b1 0 :b2 0]" :wired [[:b1 0 :b2 0]]}
+   {:i 5 :type :structure :types #{:structure} :s 39 :via :gesture :event "[:box :b3 \"score\" 60 270]" :made {:b3 ["score" 60 270]}}
+   {:i 6 :type :structure :types #{:structure} :s 39 :via :gesture :event "[:connect :b2 0 :b3 0]" :wired [[:b2 0 :b3 0]]}
+   {:i 7 :type :structure :types #{:structure} :s 52 :via :gesture :event "[:box :b4 \"mt play loop\" 540 290]" :made {:b4 ["mt play loop" 540 290]}}
+   {:i 8 :type :structure :types #{:structure} :s 52 :via :gesture :event "[:connect :b2 0 :b4 0]" :wired [[:b2 0 :b4 0]]}
+   {:i 9 :type :structure :types #{:structure} :s 61 :via :gesture :event "[:box :b5 \"msg :bang\" 540 50]" :made {:b5 ["msg :bang" 540 50]}}
+   {:i 10 :type :structure :types #{:structure} :s 62 :via :gesture :event "[:connect :b5 0 :b4 0]" :wired [[:b5 0 :b4 0]]}
+   {:i 11 :type :structure :types #{:structure} :s 68 :via :gesture :event "[:box :b6 \"msg :stop\" 640 50]" :made {:b6 ["msg :stop" 640 50]}}
+   {:i 12 :type :structure :types #{:structure} :s 69 :via :gesture :event "[:connect :b6 0 :b4 0]" :wired [[:b6 0 :b4 0]]}
+   {:i 13 :type :structure :types #{:structure} :s 90 :via :gesture :event "[:box :b7 \"synth~\" 540 350]" :made {:b7 ["synth~" 540 350]}}
+   {:i 14 :type :structure :types #{:structure} :s 90 :via :gesture :event "[:connect :b4 0 :b7 0]" :wired [[:b4 0 :b7 0]]}
+   {:i 15 :type :structure :types #{:structure} :s 90 :via :gesture :event "[:box :b8 \"component\" 0 0]" :made {:b8 ["component" 0 0]}}
+   {:i 16 :type :material :types #{:material} :s 90 :via :gesture :event "[:in :b8 [:source \";; @kairotic/synth 0.4.1 · license MPL-2.0\\n;; imported from npm:@kairotic/synth@0.4.1/dist/index.mj…" :touched [:b8]}
+   {:i 17 :type :structure :types #{:structure} :s 91 :via :gesture :event "[:connect :b4 1 :b7 1]" :wired [[:b4 1 :b7 1]]}
+   {:i 18 :type :structure :types #{:structure} :s 108 :via :gesture :event "[:box :b9 \"gain~ 0.2\" 540 410]" :made {:b9 ["gain~ 0.2" 540 410]}}
+   {:i 19 :type :structure :types #{:structure} :s 108 :via :gesture :event "[:connect :b7 0 :b9 0]" :wired [[:b7 0 :b9 0]]}
+   {:i 20 :type :structure :types #{:structure} :s 123 :via :gesture :event "[:box :b10 \"dac~\" 540 470]" :made {:b10 ["dac~" 540 470]}}
+   {:i 21 :type :structure :types #{:structure} :s 123 :via :gesture :event "[:connect :b9 0 :b10 0]" :wired [[:b9 0 :b10 0]]}
+   {:i 22 :type :structure :types #{:structure} :s 124 :via :gesture :event "[:connect :b9 0 :b10 1]" :wired [[:b9 0 :b10 1]]}
+   {:i 23 :type :parameter :types #{:parameter} :s 136 :via :gesture :why "a number of :b9, dragged" :event "[:text :b9 \"gain~ 0.8\"]" :texts {:b9 ["gain~ 0.2" "gain~ 0.8"]} :touched [:b9]}
+   {:i 24 :type :parameter :types #{:parameter} :s 145 :via :gesture :why "a number of :b2, dragged" :event "[:text :b2 \"mt canon 4 7\"]" :texts {:b2 ["mt canon 2 7" "mt canon 4 7"]} :touched [:b2]}
+   {:i 25 :type :parameter :types #{:parameter} :s 186 :via :gesture :event "[:text :b2 \"mt canon 4 -12\"]" :texts {:b2 ["mt canon 4 7" "mt canon 4 -12"]} :touched [:b2]}
+   {:i 26 :type :mark :types #{:mark} :s 199 :label "canon at the octave" :event "[:mark {:kind :snapshot, :label \"canon at the octave\"}]"}
+   {:i 27 :type :interface :types #{:interface} :s 210 :via :gesture :event "[:move :b3 60 300]" :moved {:b3 [60 300]} :touched [:b3]}
+   {:i 28 :type :annotation :types #{:annotation} :s 217 :via :gesture :event "[:annot :a1 {:layer :notes, :kind :text, :at [:b2 130 16], :txt \"one bar later, an octave below\"}]" :notes 2}
+   {:i 29 :type :interface :types #{:interface} :s 222 :via :gesture :event "[:move :b10 540 590]" :moved {:b10 [540 590]} :touched [:b10]}
+   {:i 30 :type :interface :types #{:interface} :s 222 :via :gesture :event "[:move :b9 540 530]" :moved {:b9 [540 530]} :touched [:b9]}
+   {:i 31 :type :structure :types #{:structure} :s 241 :via :gesture :event "[:disconnect :b7 0 :b9 0]" :unwired [[:b7 0 :b9 0]]}
+   {:i 32 :type :structure :types #{:structure} :s 241 :via :gesture :event "[:box :b11 \"lab~ @room\" 540 440]" :made {:b11 ["lab~ @room" 540 440]}}
+   {:i 33 :type :structure :types #{:structure} :s 257 :via :gesture :event "[:connect :b7 0 :b11 0]" :wired [[:b7 0 :b11 0]]}
+   {:i 34 :type :structure :types #{:structure} :s 258 :via :gesture :event "[:connect :b11 0 :b9 0]" :wired [[:b11 0 :b9 0]]}
+   {:i 35 :type :parameter :types #{:parameter} :s 307 :via :gesture :why "a number of :b9, dragged" :event "[:text :b9 \"gain~ 0.7\"]" :texts {:b9 ["gain~ 0.8" "gain~ 0.7"]} :touched [:b9]}
+   {:i 36 :type :structure :types #{:structure :material} :s 325 :via :gesture :event "[:batch [[:text :b1 \"grove @canon\"] [:data :b1 nil]]]" :texts {:b1 ["tree" "grove @canon"]} :touched [:b1]}
+   {:i 37 :type :structure :types #{:structure :annotation} :s 360 :via :gesture :event "[:delete :b2]" :gone [:b2] :unwired [[:b1 0 :b2 0] [:b2 0 :b3 0] [:b2 0 :b4 0]] :notes 1}
+   {:i 38 :type :structure :types #{:structure} :s 361 :via :gesture :event "[:connect :b1 0 :b3 0]" :wired [[:b1 0 :b3 0]]}
+   {:i 39 :type :structure :types #{:structure} :s 362 :via :gesture :event "[:connect :b1 0 :b4 0]" :wired [[:b1 0 :b4 0]]}
+   {:i 40 :type :interface :types #{:interface} :s 368 :via :gesture :event "[:move :b1 34 220]" :moved {:b1 [34 220]} :touched [:b1]}
+   {:i 41 :type :mark :types #{:mark} :s 387 :label "with its room" :event "[:mark {:kind :snapshot, :label \"with its room\", :fronts {\"lyejt9ymy0f58bk\" [\"ftmn9p9my1hunztkw\" 6], \"l6oc88bmy0f3fpw\" …"}]}
+ {:id "drone" :kind :work
+  :changes [{:i 1 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b1 \"knob 60 440 110 log\" 60 40]" :made {:b1 ["knob 60 440 110 log" 60 40]}}
+   {:i 2 :type :structure :types #{:structure} :s 4 :via :gesture :event "[:box :b2 \"component\" 0 0]" :made {:b2 ["component" 0 0]}}
+   {:i 3 :type :material :types #{:material} :s 4 :via :gesture :event "[:in :b2 [:source \";; @kairotic/controls 0.2.4 · license MPL-2.0\\n;; imported from npm:@kairotic/controls@0.2.4/dist/in…" :touched [:b2]}
+   {:i 4 :type :structure :types #{:structure} :s 5 :via :gesture :event "[:box :b3 \"osc~ 110\" 60 200]" :made {:b3 ["osc~ 110" 60 200]}}
+   {:i 5 :type :structure :types #{:structure} :s 5 :via :gesture :event "[:connect :b1 0 :b3 0]" :wired [[:b1 0 :b3 0]]}
+   {:i 6 :type :structure :types #{:structure} :s 23 :via :gesture :event "[:box :b4 \"gain~ 0.5\" 60 260]" :made {:b4 ["gain~ 0.5" 60 260]}}
+   {:i 7 :type :structure :types #{:structure} :s 23 :via :gesture :event "[:connect :b3 0 :b4 0]" :wired [[:b3 0 :b4 0]]}
+   {:i 8 :type :structure :types #{:structure} :s 38 :via :gesture :event "[:box :b5 \"dac~\" 60 320]" :made {:b5 ["dac~" 60 320]}}
+   {:i 9 :type :structure :types #{:structure} :s 38 :via :gesture :event "[:connect :b4 0 :b5 0]" :wired [[:b4 0 :b5 0]]}
+   {:i 10 :type :structure :types #{:structure} :s 39 :via :gesture :event "[:connect :b4 0 :b5 1]" :wired [[:b4 0 :b5 1]]}
+   {:i 11 :type :parameter :types #{:parameter} :s 51 :via :gesture :why "a number of :b4, dragged" :event "[:text :b4 \"gain~ 0.2\"]" :texts {:b4 ["gain~ 0.5" "gain~ 0.2"]} :touched [:b4]}
+   {:i 12 :type :parameter :types #{:parameter} :s 61 :via :gesture :event "[:text :b1 \"knob 60 440 141 log\"]" :texts {:b1 ["knob 60 440 110 log" "knob 60 440 141 log"]} :touched [:b1]}
+   {:i 13 :type :structure :types #{:structure} :s 67 :via :gesture :event "[:box :b6 \"* 1.01\" 200 140]" :made {:b6 ["* 1.01" 200 140]}}
+   {:i 14 :type :structure :types #{:structure} :s 67 :via :gesture :event "[:connect :b1 0 :b6 0]" :wired [[:b1 0 :b6 0]]}
+   {:i 15 :type :structure :types #{:structure} :s 88 :via :gesture :event "[:box :b7 \"osc~ 111\" 200 200]" :made {:b7 ["osc~ 111" 200 200]}}
+   {:i 16 :type :structure :types #{:structure} :s 88 :via :gesture :event "[:connect :b6 0 :b7 0]" :wired [[:b6 0 :b7 0]]}
+   {:i 17 :type :structure :types #{:structure} :s 88 :via :gesture :event "[:connect :b7 0 :b4 0]" :wired [[:b7 0 :b4 0]]}
+   {:i 18 :type :parameter :types #{:parameter} :s 105 :via :gesture :why "a number of :b6, dragged" :event "[:text :b6 \"* 1.03\"]" :texts {:b6 ["* 1.01" "* 1.03"]} :touched [:b6]}
+   {:i 19 :type :parameter :types #{:parameter} :s 120 :via :gesture :why "a number of :b6, dragged" :event "[:text :b6 \"* 1.02\"]" :texts {:b6 ["* 1.03" "* 1.02"]} :touched [:b6]}
+   {:i 20 :type :interface :types #{:interface} :s 131 :via :gesture :event "[:move :b6 230 140]" :moved {:b6 [230 140]} :touched [:b6]}
+   {:i 21 :type :interface :types #{:interface} :s 131 :via :gesture :event "[:move :b7 230 200]" :moved {:b7 [230 200]} :touched [:b7]}
+   {:i 22 :type :mark :types #{:mark} :s 140 :label "calm" :event "[:mark {:kind :snapshot, :label \"calm\"}]"}
+   {:i 23 :type :parameter :types #{:parameter} :s 145 :via :gesture :event "[:text :b1 \"knob 60 440 85.7 log\"]" :texts {:b1 ["knob 60 440 141 log" "knob 60 440 85.7 log"]} :touched [:b1]}
+   {:i 24 :type :parameter :types #{:parameter} :s 164 :via :gesture :why "a number of :b6, dragged" :event "[:text :b6 \"* 1.07\"]" :texts {:b6 ["* 1.02" "* 1.07"]} :touched [:b6]}
+   {:i 25 :type :parameter :types #{:parameter} :s 181 :via :gesture :why "a number of :b4, dragged" :event "[:text :b4 \"gain~ 0.1\"]" :texts {:b4 ["gain~ 0.2" "gain~ 0.1"]} :touched [:b4]}
+   {:i 26 :type :mark :types #{:mark} :s 194 :label "rough" :event "[:mark {:kind :snapshot, :label \"rough\"}]"}
+   {:i 27 :type :structure :types #{:structure} :s 204 :via :gesture :event "[:box :b8 \"presets\" 400 120]" :made {:b8 ["presets" 400 120]}}
+   {:i 28 :type :structure :types #{:structure} :s 211 :via :gesture :event "[:box :b9 \"msg 1\" 400 50]" :made {:b9 ["msg 1" 400 50]}}
+   {:i 29 :type :structure :types #{:structure} :s 211 :via :gesture :event "[:connect :b9 0 :b8 0]" :wired [[:b9 0 :b8 0]]}
+   {:i 30 :type :structure :types #{:structure} :s 216 :via :gesture :event "[:box :b10 \"msg 2\" 470 50]" :made {:b10 ["msg 2" 470 50]}}
+   {:i 31 :type :structure :types #{:structure} :s 216 :via :gesture :event "[:connect :b10 0 :b8 0]" :wired [[:b10 0 :b8 0]]}
+   {:i 32 :type :parameter :types #{:parameter} :s 234 :via :gesture :event "[:batch [[:text :b1 \"knob 60 440 141 log\"] [:text :b4 \"gain~ 0.2\"] [:text :b6 \"* 1.02\"]]]" :texts {:b1 ["knob 60 440 85.7 log" "knob 60 440 141 log"], :b4 ["gain~ 0.1" "gain~ 0.2"], :b6 ["* 1.07" "* 1.02"]} :touched [:b1 :b4 :b6]}
+   {:i 33 :type :annotation :types #{:annotation} :s 250 :via :gesture :event "[:annot :a1 {:layer :notes, :kind :text, :at [:b9 0 -20], :txt \"1 calm · 2 rough\"}]" :notes 2}]}
+ {:id "free-to-written" :kind :work
+  :changes [{:i 1 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b1 \"tree\" 60 40]" :made {:b1 ["tree" 60 40]}}
+   {:i 2 :type :material :types #{:material} :s 5 :via :code :event "[:in :b1 [:edit [[:set [] [:voice [:par [:note {:at 0, :dur 0.95, :pitch \"d4\"}] [:note {:at 1.03, :dur 0.45, :pitch \"g4…" :touched [:b1]}
+   {:i 3 :type :structure :types #{:structure} :s 23 :via :gesture :event "[:box :b2 \"roll\" 640 40]" :made {:b2 ["roll" 640 40]}}
+   {:i 4 :type :structure :types #{:structure} :s 23 :via :gesture :event "[:connect :b1 0 :b2 0]" :wired [[:b1 0 :b2 0]]}
+   {:i 5 :type :structure :types #{:structure} :s 39 :via :gesture :event "[:box :b3 \"quantize\" 60 250]" :made {:b3 ["quantize" 60 250]}}
+   {:i 6 :type :structure :types #{:structure} :s 39 :via :gesture :event "[:connect :b1 0 :b3 0]" :wired [[:b1 0 :b3 0]]}
+   {:i 7 :type :structure :types #{:structure} :s 52 :via :gesture :event "[:box :b4 \"score\" 60 310]" :made {:b4 ["score" 60 310]}}
+   {:i 8 :type :structure :types #{:structure} :s 52 :via :gesture :event "[:connect :b3 0 :b4 0]" :wired [[:b3 0 :b4 0]]}
+   {:i 9 :type :structure :types #{:structure} :s 61 :via :gesture :event "[:box :b5 \"msg :bang\" 110 200]" :made {:b5 ["msg :bang" 110 200]}}
+   {:i 10 :type :structure :types #{:structure} :s 62 :via :gesture :event "[:connect :b5 0 :b3 0]" :wired [[:b5 0 :b3 0]]}
+   {:i 11 :type :structure :types #{:structure} :s 68 :via :gesture :event "[:box :b6 \"msg [:meter \\\"3/4\\\"]\" 190 180]" :made {:b6 ["msg [:meter \"3/4\"]" 190 180]}}
+   {:i 12 :type :structure :types #{:structure} :s 69 :via :gesture :event "[:connect :b6 0 :b3 0]" :wired [[:b6 0 :b3 0]]}
+   {:i 13 :type :structure :types #{:structure} :s 89 :via :gesture :event "[:box :b7 \"msg [:meter \\\"4/4\\\"]\" 340 180]" :made {:b7 ["msg [:meter \"4/4\"]" 340 180]}}
+   {:i 14 :type :structure :types #{:structure} :s 90 :via :gesture :event "[:connect :b7 0 :b3 0]" :wired [[:b7 0 :b3 0]]}
+   {:i 15 :type :interface :types #{:interface} :s 108 :via :gesture :event "[:move :b6 190 200]" :moved {:b6 [190 200]} :touched [:b6]}
+   {:i 16 :type :interface :types #{:interface} :s 122 :via :gesture :event "[:move :b7 340 200]" :moved {:b7 [340 200]} :touched [:b7]}
+   {:i 17 :type :structure :types #{:structure} :s 134 :via :gesture :event "[:box :b8 \"msg [:key \\\"G\\\"]\" 490 200]" :made {:b8 ["msg [:key \"G\"]" 490 200]}}
+   {:i 18 :type :structure :types #{:structure} :s 134 :via :gesture :event "[:connect :b8 0 :b3 0]" :wired [[:b8 0 :b3 0]]}
+   {:i 19 :type :interface :types #{:interface} :s 144 :via :gesture :event "[:move :b4 60 340]" :moved {:b4 [60 340]} :touched [:b4]}
+   {:i 20 :type :structure :types #{:structure} :s 149 :via :gesture :event "[:box :b9 \"mt play\" 640 340]" :made {:b9 ["mt play" 640 340]}}
+   {:i 21 :type :structure :types #{:structure} :s 149 :via :gesture :event "[:connect :b1 0 :b9 0]" :wired [[:b1 0 :b9 0]]}
+   {:i 22 :type :structure :types #{:structure} :s 169 :via :gesture :event "[:box :b10 \"msg :bang\" 720 290]" :made {:b10 ["msg :bang" 720 290]}}
+   {:i 23 :type :structure :types #{:structure} :s 169 :via :gesture :event "[:connect :b10 0 :b9 0]" :wired [[:b10 0 :b9 0]]}
+   {:i 24 :type :structure :types #{:structure} :s 186 :via :gesture :event "[:box :b11 \"synth~\" 640 400]" :made {:b11 ["synth~" 640 400]}}
+   {:i 25 :type :structure :types #{:structure} :s 186 :via :gesture :event "[:connect :b9 0 :b11 0]" :wired [[:b9 0 :b11 0]]}
+   {:i 26 :type :structure :types #{:structure} :s 187 :via :gesture :event "[:box :b12 \"component\" 0 0]" :made {:b12 ["component" 0 0]}}
+   {:i 27 :type :material :types #{:material} :s 187 :via :gesture :event "[:in :b12 [:source \";; @kairotic/synth 0.4.1 · license MPL-2.0\\n;; imported from npm:@kairotic/synth@0.4.1/dist/index.m…" :touched [:b12]}
+   {:i 28 :type :structure :types #{:structure} :s 188 :via :gesture :event "[:connect :b9 1 :b11 1]" :wired [[:b9 1 :b11 1]]}
+   {:i 29 :type :structure :types #{:structure} :s 201 :via :gesture :event "[:box :b13 \"gain~ 0.4\" 640 460]" :made {:b13 ["gain~ 0.4" 640 460]}}
+   {:i 30 :type :structure :types #{:structure} :s 202 :via :gesture :event "[:connect :b11 0 :b13 0]" :wired [[:b11 0 :b13 0]]}
+   {:i 31 :type :structure :types #{:structure} :s 212 :via :gesture :event "[:box :b14 \"dac~\" 640 520]" :made {:b14 ["dac~" 640 520]}}
+   {:i 32 :type :structure :types #{:structure} :s 213 :via :gesture :event "[:connect :b13 0 :b14 0]" :wired [[:b13 0 :b14 0]]}
+   {:i 33 :type :structure :types #{:structure} :s 213 :via :gesture :event "[:connect :b13 0 :b14 1]" :wired [[:b13 0 :b14 1]]}
+   {:i 34 :type :parameter :types #{:parameter} :s 221 :via :gesture :why "a number of :b13, dragged" :event "[:text :b13 \"gain~ 0.7\"]" :texts {:b13 ["gain~ 0.4" "gain~ 0.7"]} :touched [:b13]}
+   {:i 35 :type :annotation :types #{:annotation} :s 225 :via :gesture :event "[:annot :a1 {:layer :notes, :kind :text, :at [:b2 0 -10], :txt \"as played\"}]" :notes 2}
+   {:i 36 :type :annotation :types #{:annotation} :s 244 :via :gesture :event "[:annot :a2 {:layer :notes, :kind :text, :at [:b4 0 -5], :txt \"as written\"}]" :notes 1}
+   {:i 37 :type :structure :types #{:structure} :s 259 :via :gesture :event "[:text :b3 \"grove @written\"]" :texts {:b3 ["quantize" "grove @written"]} :touched [:b3]}
+   {:i 38 :type :mark :types #{:mark} :s 298 :label "played and written" :event "[:mark {:kind :snapshot, :label \"played and written\", :fronts {\"ljgpzxumy0f4nyi\" [\"f4otyrfmy1hunqam6\" 2]}}]"}]}
+ {:id "keys" :kind :work
+  :changes [{:i 1 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b1 \"keyboard 48 25\" 60 40]" :made {:b1 ["keyboard 48 25" 60 40]}}
+   {:i 2 :type :structure :types #{:structure} :s 4 :via :gesture :event "[:box :b2 \"component\" 0 0]" :made {:b2 ["component" 0 0]}}
+   {:i 3 :type :material :types #{:material} :s 4 :via :gesture :event "[:in :b2 [:source \";; @kairotic/controls 0.2.4 · license MPL-2.0\\n;; imported from npm:@kairotic/controls@0.2.4/dist/in…" :touched [:b2]}
+   {:i 4 :type :structure :types #{:structure} :s 4 :via :gesture :event "[:box :b3 \"synth~\" 60 200]" :made {:b3 ["synth~" 60 200]}}
+   {:i 5 :type :structure :types #{:structure} :s 5 :via :gesture :event "[:connect :b1 0 :b3 0]" :wired [[:b1 0 :b3 0]]}
+   {:i 6 :type :structure :types #{:structure} :s 5 :via :gesture :event "[:box :b4 \"component\" 0 0]" :made {:b4 ["component" 0 0]}}
+   {:i 7 :type :material :types #{:material} :s 5 :via :gesture :event "[:in :b4 [:source \";; @kairotic/synth 0.4.1 · license MPL-2.0\\n;; imported from npm:@kairotic/synth@0.4.1/dist/index.mj…" :touched [:b4]}
+   {:i 8 :type :structure :types #{:structure} :s 5 :via :gesture :event "[:connect :b1 1 :b3 1]" :wired [[:b1 1 :b3 1]]}
+   {:i 9 :type :structure :types #{:structure} :s 23 :via :gesture :event "[:box :b5 \"gain~ 0.3\" 60 320]" :made {:b5 ["gain~ 0.3" 60 320]}}
+   {:i 10 :type :structure :types #{:structure} :s 23 :via :gesture :event "[:connect :b3 0 :b5 0]" :wired [[:b3 0 :b5 0]]}
+   {:i 11 :type :structure :types #{:structure} :s 39 :via :gesture :event "[:box :b6 \"dac~\" 60 380]" :made {:b6 ["dac~" 60 380]}}
+   {:i 12 :type :structure :types #{:structure} :s 39 :via :gesture :event "[:connect :b5 0 :b6 0]" :wired [[:b5 0 :b6 0]]}
+   {:i 13 :type :structure :types #{:structure} :s 39 :via :gesture :event "[:connect :b5 0 :b6 1]" :wired [[:b5 0 :b6 1]]}
+   {:i 14 :type :parameter :types #{:parameter} :s 52 :via :gesture :why "a number of :b5, dragged" :event "[:text :b5 \"gain~ 0.7\"]" :texts {:b5 ["gain~ 0.3" "gain~ 0.7"]} :touched [:b5]}
+   {:i 15 :type :parameter :types #{:parameter} :s 61 :via :gesture :event "[:text :b1 \"keyboard 36 37\"]" :texts {:b1 ["keyboard 48 25" "keyboard 36 37"]} :touched [:b1]}
+   {:i 16 :type :structure :types #{:structure} :s 67 :via :gesture :event "[:box :b7 \"midiin\" 560 40]" :made {:b7 ["midiin" 560 40]}}
+   {:i 17 :type :structure :types #{:structure} :s 87 :via :gesture :event "[:box :b8 \"component\" 0 0]" :made {:b8 ["component" 0 0]}}
+   {:i 18 :type :material :types #{:material} :s 87 :via :gesture :event "[:in :b8 [:source \";; @kairotic/io 0.2.6 · license MPL-2.0\\n;; imported from kairotic/packages/io.mjs\\n{:package \\\"@kai…" :touched [:b8]}
+   {:i 19 :type :structure :types #{:structure} :s 88 :via :gesture :event "[:connect :b7 0 :b3 0]" :wired [[:b7 0 :b3 0]]}
+   {:i 20 :type :structure :types #{:structure} :s 88 :via :gesture :event "[:connect :b7 1 :b3 1]" :wired [[:b7 1 :b3 1]]}
+   {:i 21 :type :interface :types #{:interface} :s 105 :via :gesture :event "[:move :b3 60 240]" :moved {:b3 [60 240]} :touched [:b3]}
+   {:i 22 :type :structure :types #{:structure} :s 120 :via :gesture :event "[:box :b9 \"control cc 1\" 560 140]" :made {:b9 ["control cc 1" 560 140]}}
+   {:i 23 :type :structure :types #{:structure} :s 120 :via :gesture :event "[:connect :b7 2 :b9 0]" :wired [[:b7 2 :b9 0]]}
+   {:i 24 :type :structure :types #{:structure} :s 131 :via :gesture :event "[:box :b10 \"scale 0 1 0 0.5\" 560 200]" :made {:b10 ["scale 0 1 0 0.5" 560 200]}}
+   {:i 25 :type :structure :types #{:structure} :s 131 :via :gesture :event "[:connect :b9 0 :b10 0]" :wired [[:b9 0 :b10 0]]}
+   {:i 26 :type :structure :types #{:structure} :s 140 :via :gesture :event "[:connect :b10 0 :b5 1]" :wired [[:b10 0 :b5 1]]}
+   {:i 27 :type :parameter :types #{:parameter} :s 145 :via :gesture :event "[:text :b10 \"scale 0 1 0 0.8\"]" :texts {:b10 ["scale 0 1 0 0.5" "scale 0 1 0 0.8"]} :touched [:b10]}
+   {:i 28 :type :parameter :types #{:parameter} :s 194 :via :gesture :event "[:text :b10 \"scale 0 1 0.1 0.8\"]" :texts {:b10 ["scale 0 1 0 0.8" "scale 0 1 0.1 0.8"]} :touched [:b10]}
+   {:i 29 :type :parameter :types #{:parameter} :s 204 :via :gesture :event "[:text :b10 \"scale 0 1 0.1 0.8 50\"]" :texts {:b10 ["scale 0 1 0.1 0.8" "scale 0 1 0.1 0.8 50"]} :touched [:b10]}
+   {:i 30 :type :interface :types #{:interface} :s 211 :via :gesture :event "[:move :b9 560 130]" :moved {:b9 [560 130]} :touched [:b9]}
+   {:i 31 :type :interface :types #{:interface} :s 212 :via :gesture :event "[:move :b10 560 190]" :moved {:b10 [560 190]} :touched [:b10]}
+   {:i 32 :type :annotation :types #{:annotation} :s 216 :via :gesture :event "[:annot :a1 {:layer :notes, :kind :text, :at [:b9 140 15], :txt \"wheel: loudness\"}]" :notes 2}
+   {:i 33 :type :mark :types #{:mark} :s 234 :label "two keyboards" :event "[:mark {:kind :snapshot, :label \"two keyboards\"}]"}]}
+ {:id "second-voice" :kind :work
+  :changes [{:i 1 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b1 \"adc~ 1\" 60 40]" :made {:b1 ["adc~ 1" 60 40]}}
+   {:i 2 :type :structure :types #{:structure} :s 4 :via :gesture :event "[:box :b2 \"pitch~ 80 1000\" 60 120]" :made {:b2 ["pitch~ 80 1000" 60 120]}}
+   {:i 3 :type :structure :types #{:structure} :s 4 :via :gesture :event "[:connect :b1 0 :b2 0]" :wired [[:b1 0 :b2 0]]}
+   {:i 4 :type :structure :types #{:structure} :s 23 :via :gesture :event "[:box :b3 \"component\" 0 0]" :made {:b3 ["component" 0 0]}}
+   {:i 5 :type :material :types #{:material} :s 23 :via :gesture :event "[:in :b3 [:source \";; @kairotic/analysis 0.9.1 · license MPL-2.0\\n;; imported from kairotic/packages/analysis.mjs\\n{:pa…" :touched [:b3]}
+   {:i 6 :type :structure :types #{:structure} :s 23 :via :gesture :event "[:box :b4 \"number\" 260 190]" :made {:b4 ["number" 260 190]}}
+   {:i 7 :type :structure :types #{:structure} :s 23 :via :gesture :event "[:connect :b2 0 :b4 0]" :wired [[:b2 0 :b4 0]]}
+   {:i 8 :type :structure :types #{:structure} :s 38 :via :gesture :event "[:box :b5 \"* 2\" 60 190]" :made {:b5 ["* 2" 60 190]}}
+   {:i 9 :type :structure :types #{:structure} :s 39 :via :gesture :event "[:connect :b2 0 :b5 0]" :wired [[:b2 0 :b5 0]]}
+   {:i 10 :type :parameter :types #{:parameter} :s 51 :via :gesture :why "a number of :b5, dragged" :event "[:text :b5 \"* 1\"]" :texts {:b5 ["* 2" "* 1"]} :touched [:b5]}
+   {:i 11 :type :parameter :types #{:parameter} :s 60 :via :gesture :event "[:text :b5 \"* 1.5\"]" :texts {:b5 ["* 1" "* 1.5"]} :touched [:b5]}
+   {:i 12 :type :structure :types #{:structure} :s 66 :via :gesture :event "[:box :b6 \"osc~ 330\" 60 250]" :made {:b6 ["osc~ 330" 60 250]}}
+   {:i 13 :type :structure :types #{:structure} :s 66 :via :gesture :event "[:connect :b5 0 :b6 0]" :wired [[:b5 0 :b6 0]]}
+   {:i 14 :type :structure :types #{:structure} :s 87 :via :gesture :event "[:box :b7 \"gain~ 0.1\" 60 320]" :made {:b7 ["gain~ 0.1" 60 320]}}
+   {:i 15 :type :structure :types #{:structure} :s 87 :via :gesture :event "[:connect :b6 0 :b7 0]" :wired [[:b6 0 :b7 0]]}
+   {:i 16 :type :structure :types #{:structure} :s 104 :via :gesture :event "[:box :b8 \"dac~\" 60 390]" :made {:b8 ["dac~" 60 390]}}
+   {:i 17 :type :structure :types #{:structure} :s 104 :via :gesture :event "[:connect :b7 0 :b8 0]" :wired [[:b7 0 :b8 0]]}
+   {:i 18 :type :structure :types #{:structure} :s 105 :via :gesture :event "[:connect :b7 0 :b8 1]" :wired [[:b7 0 :b8 1]]}
+   {:i 19 :type :structure :types #{:structure} :s 119 :via :gesture :event "[:box :b9 \"features~ 50 rms\" 420 120]" :made {:b9 ["features~ 50 rms" 420 120]}}
+   {:i 20 :type :structure :types #{:structure} :s 119 :via :gesture :event "[:connect :b1 0 :b9 0]" :wired [[:b1 0 :b9 0]]}
+   {:i 21 :type :structure :types #{:structure} :s 131 :via :gesture :event "[:box :b10 \"scale 0 0.2 0 0.5\" 420 190]" :made {:b10 ["scale 0 0.2 0 0.5" 420 190]}}
+   {:i 22 :type :structure :types #{:structure} :s 131 :via :gesture :event "[:connect :b9 0 :b10 0]" :wired [[:b9 0 :b10 0]]}
+   {:i 23 :type :structure :types #{:structure} :s 131 :via :gesture :event "[:box :b11 \"component\" 0 0]" :made {:b11 ["component" 0 0]}}
+   {:i 24 :type :material :types #{:material} :s 131 :via :gesture :event "[:in :b11 [:source \";; @kairotic/controls 0.2.4 · license MPL-2.0\\n;; imported from npm:@kairotic/controls@0.2.4/dist/i…" :touched [:b11]}
+   {:i 25 :type :structure :types #{:structure} :s 139 :via :gesture :event "[:connect :b10 0 :b7 1]" :wired [[:b10 0 :b7 1]]}
+   {:i 26 :type :parameter :types #{:parameter} :s 145 :via :gesture :event "[:text :b10 \"scale 0 0.2 0 0.5 80\"]" :texts {:b10 ["scale 0 0.2 0 0.5" "scale 0 0.2 0 0.5 80"]} :touched [:b10]}
+   {:i 27 :type :parameter :types #{:parameter} :s 164 :via :gesture :event "[:text :b10 \"scale 0 0.1 0 0.5 80\"]" :texts {:b10 ["scale 0 0.2 0 0.5 80" "scale 0 0.1 0 0.5 80"]} :touched [:b10]}
+   {:i 28 :type :parameter :types #{:parameter} :s 180 :via :gesture :event "[:text :b10 \"scale 0 0.1 0 0.3 80\"]" :texts {:b10 ["scale 0 0.1 0 0.5 80" "scale 0 0.1 0 0.3 80"]} :touched [:b10]}
+   {:i 29 :type :interface :types #{:interface} :s 193 :via :gesture :event "[:move :b4 240 190]" :moved {:b4 [240 190]} :touched [:b4]}
+   {:i 30 :type :interface :types #{:interface} :s 204 :via :gesture :event "[:move :b9 360 120]" :moved {:b9 [360 120]} :touched [:b9]}
+   {:i 31 :type :interface :types #{:interface} :s 204 :via :gesture :event "[:move :b10 360 190]" :moved {:b10 [360 190]} :touched [:b10]}
+   {:i 32 :type :annotation :types #{:annotation} :s 211 :via :gesture :event "[:annot :a1 {:layer :notes, :kind :text, :at [:b1 90 8], :txt \"with headphones\"}]" :notes 2}
+   {:i 33 :type :mark :types #{:mark} :s 216 :label "a fifth above" :event "[:mark {:kind :snapshot, :label \"a fifth above\"}]"}]}
+ {:id "tresillo" :kind :work
+  :changes [{:i 1 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b1 \"pbind 7 loop\" 60 40]" :made {:b1 ["pbind 7 loop" 60 40]}}
+   {:i 2 :type :structure :types #{:structure} :s 4 :via :gesture :event "[:box :b2 \"component\" 0 0]" :made {:b2 ["component" 0 0]}}
+   {:i 3 :type :material :types #{:material} :s 4 :via :gesture :event "[:in :b2 [:source \";; @kairotic/patterns 0.3.3 · license MPL-2.0\\n;; imported from kairotic/packages/patterns.mjs\\n{:pa…" :touched [:b2]}
+   {:i 4 :type :material :types #{:material} :s 5 :via :code :event "[:in :b1 [:source \"{:degree [0 2 4 7]\\n :dur #pat/euclid [3 8]}\"]]" :touched [:b1]}
+   {:i 5 :type :structure :types #{:structure} :s 23 :via :gesture :event "[:box :b3 \"player 110\" 60 180]" :made {:b3 ["player 110" 60 180]}}
+   {:i 6 :type :structure :types #{:structure} :s 23 :via :gesture :event "[:connect :b1 0 :b3 1]" :wired [[:b1 0 :b3 1]]}
+   {:i 7 :type :structure :types #{:structure} :s 39 :via :gesture :event "[:box :b4 \"msg :start\" 60 120]" :made {:b4 ["msg :start" 60 120]}}
+   {:i 8 :type :structure :types #{:structure} :s 39 :via :gesture :event "[:connect :b4 0 :b3 0]" :wired [[:b4 0 :b3 0]]}
+   {:i 9 :type :structure :types #{:structure} :s 51 :via :gesture :event "[:box :b5 \"msg :stop\" 160 120]" :made {:b5 ["msg :stop" 160 120]}}
+   {:i 10 :type :structure :types #{:structure} :s 52 :via :gesture :event "[:connect :b5 0 :b3 0]" :wired [[:b5 0 :b3 0]]}
+   {:i 11 :type :structure :types #{:structure} :s 61 :via :gesture :event "[:box :b6 \"synth~\" 60 240]" :made {:b6 ["synth~" 60 240]}}
+   {:i 12 :type :structure :types #{:structure} :s 61 :via :gesture :event "[:connect :b3 0 :b6 0]" :wired [[:b3 0 :b6 0]]}
+   {:i 13 :type :structure :types #{:structure} :s 61 :via :gesture :event "[:box :b7 \"component\" 0 0]" :made {:b7 ["component" 0 0]}}
+   {:i 14 :type :material :types #{:material} :s 61 :via :gesture :event "[:in :b7 [:source \";; @kairotic/synth 0.4.1 · license MPL-2.0\\n;; imported from npm:@kairotic/synth@0.4.1/dist/index.mj…" :touched [:b7]}
+   {:i 15 :type :structure :types #{:structure} :s 62 :via :gesture :event "[:connect :b3 1 :b6 1]" :wired [[:b3 1 :b6 1]]}
+   {:i 16 :type :structure :types #{:structure} :s 68 :via :gesture :event "[:box :b8 \"gain~ 0.5\" 60 300]" :made {:b8 ["gain~ 0.5" 60 300]}}
+   {:i 17 :type :structure :types #{:structure} :s 68 :via :gesture :event "[:connect :b6 0 :b8 0]" :wired [[:b6 0 :b8 0]]}
+   {:i 18 :type :structure :types #{:structure} :s 88 :via :gesture :event "[:box :b9 \"dac~\" 60 360]" :made {:b9 ["dac~" 60 360]}}
+   {:i 19 :type :structure :types #{:structure} :s 88 :via :gesture :event "[:connect :b8 0 :b9 0]" :wired [[:b8 0 :b9 0]]}
+   {:i 20 :type :structure :types #{:structure} :s 89 :via :gesture :event "[:connect :b8 0 :b9 1]" :wired [[:b8 0 :b9 1]]}
+   {:i 21 :type :parameter :types #{:parameter} :s 106 :via :gesture :why "a number of :b3, dragged" :event "[:text :b3 \"player 130\"]" :texts {:b3 ["player 110" "player 130"]} :touched [:b3]}
+   {:i 22 :type :structure :types #{:structure} :s 120 :via :gesture :event "[:box :b10 \"euclid 3 8\" 360 100]" :made {:b10 ["euclid 3 8" 360 100]}}
+   {:i 23 :type :structure :types #{:structure} :s 132 :via :gesture :event "[:box :b11 \"component\" 0 0]" :made {:b11 ["component" 0 0]}}
+   {:i 24 :type :material :types #{:material} :s 132 :via :gesture :event "[:in :b11 [:source \";; @kairotic/rhythm 0.8.0 · license MPL-2.0\\n;; imported from npm:@kairotic/rhythm@0.8.0/dist/index…" :touched [:b11]}
+   {:i 25 :type :structure :types #{:structure} :s 132 :via :gesture :event "[:box :b12 \"necklace\" 360 160]" :made {:b12 ["necklace" 360 160]}}
+   {:i 26 :type :structure :types #{:structure} :s 132 :via :gesture :event "[:connect :b10 0 :b12 0]" :wired [[:b10 0 :b12 0]]}
+   {:i 27 :type :structure :types #{:structure} :s 140 :via :gesture :event "[:box :b13 \"msg :bang\" 360 40]" :made {:b13 ["msg :bang" 360 40]}}
+   {:i 28 :type :structure :types #{:structure} :s 141 :via :gesture :event "[:connect :b13 0 :b10 0]" :wired [[:b13 0 :b10 0]]}
+   {:i 29 :type :parameter :types #{:parameter} :s 147 :via :gesture :why "a number of :b10, dragged" :event "[:text :b10 \"euclid 5 8\"]" :texts {:b10 ["euclid 3 8" "euclid 5 8"]} :touched [:b10]}
+   {:i 30 :type :material :types #{:material} :s 166 :via :code :event "[:in :b1 [:source \"{:degree [0 2 4 :rest 7 4]\\n :dur #pat/euclid [5 8]\\n :amp [0.6 0.4 0.4]}\"]]" :touched [:b1]}
+   {:i 31 :type :parameter :types #{:parameter} :s 183 :via :gesture :why "a number of :b3, dragged" :event "[:text :b3 \"player 120\"]" :texts {:b3 ["player 130" "player 120"]} :touched [:b3]}
+   {:i 32 :type :parameter :types #{:parameter} :s 196 :via :gesture :why "a number of :b8, dragged" :event "[:text :b8 \"gain~ 0.7\"]" :texts {:b8 ["gain~ 0.5" "gain~ 0.7"]} :touched [:b8]}
+   {:i 33 :type :interface :types #{:interface} :s 207 :via :gesture :event "[:move :b5 170 120]" :moved {:b5 [170 120]} :touched [:b5]}
+   {:i 34 :type :interface :types #{:interface} :s 214 :via :gesture :event "[:move :b12 360 170]" :moved {:b12 [360 170]} :touched [:b12]}
+   {:i 35 :type :annotation :types #{:annotation} :s 218 :via :gesture :event "[:annot :a1 {:layer :notes, :kind :text, :at [:b10 110 15], :txt \"5 in 8, seen\"}]" :notes 2}
+   {:i 36 :type :mark :types #{:mark} :s 237 :label "five in eight" :event "[:mark {:kind :snapshot, :label \"five in eight\"}]"}]}
+ {:id "wind" :kind :work
+  :changes [{:i 1 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b1 \"gendy~ 110\" 60 40]" :made {:b1 ["gendy~ 110" 60 40]}}
+   {:i 2 :type :structure :types #{:structure} :s 4 :via :gesture :event "[:box :b2 \"component\" 0 0]" :made {:b2 ["component" 0 0]}}
+   {:i 3 :type :material :types #{:material} :s 4 :via :gesture :event "[:in :b2 [:source \";; @kairotic/synth 0.4.1 · license MPL-2.0\\n;; imported from npm:@kairotic/synth@0.4.1/dist/index.mj…" :touched [:b2]}
+   {:i 4 :type :structure :types #{:structure} :s 5 :via :gesture :event "[:box :b3 \"gain~ 0.5\" 60 260]" :made {:b3 ["gain~ 0.5" 60 260]}}
+   {:i 5 :type :structure :types #{:structure} :s 5 :via :gesture :event "[:connect :b1 0 :b3 0]" :wired [[:b1 0 :b3 0]]}
+   {:i 6 :type :structure :types #{:structure} :s 23 :via :gesture :event "[:box :b4 \"dac~\" 60 400]" :made {:b4 ["dac~" 60 400]}}
+   {:i 7 :type :structure :types #{:structure} :s 23 :via :gesture :event "[:connect :b3 0 :b4 0]" :wired [[:b3 0 :b4 0]]}
+   {:i 8 :type :structure :types #{:structure} :s 23 :via :gesture :event "[:connect :b3 0 :b4 1]" :wired [[:b3 0 :b4 1]]}
+   {:i 9 :type :structure :types #{:structure} :s 39 :via :gesture :event "[:box :b5 \"scope~ 30\" 360 40]" :made {:b5 ["scope~ 30" 360 40]}}
+   {:i 10 :type :structure :types #{:structure} :s 39 :via :gesture :event "[:connect :b1 0 :b5 0]" :wired [[:b1 0 :b5 0]]}
+   {:i 11 :type :parameter :types #{:parameter} :s 51 :via :gesture :event "[:text :b1 \"gendy~ 82\"]" :texts {:b1 ["gendy~ 110" "gendy~ 82"]} :touched [:b1]}
+   {:i 12 :type :structure :types #{:structure} :s 60 :via :gesture :event "[:disconnect :b1 0 :b3 0]" :unwired [[:b1 0 :b3 0]]}
+   {:i 13 :type :structure :types #{:structure} :s 60 :via :gesture :event "[:box :b6 \"lab~ @color\" 60 140]" :made {:b6 ["lab~ @color" 60 140]}}
+   {:i 14 :type :structure :types #{:structure} :s 61 :via :gesture :event "[:connect :b1 0 :b6 0]" :wired [[:b1 0 :b6 0]]}
+   {:i 15 :type :structure :types #{:structure} :s 61 :via :gesture :event "[:connect :b6 0 :b3 0]" :wired [[:b6 0 :b3 0]]}
+   {:i 16 :type :structure :types #{:structure} :s 132 :via :gesture :event "[:box :b7 \"knob 100 4000 800 log cutoff\" 200 40]" :made {:b7 ["knob 100 4000 800 log cutoff" 200 40]}}
+   {:i 17 :type :structure :types #{:structure} :s 132 :via :gesture :event "[:box :b8 \"component\" 0 0]" :made {:b8 ["component" 0 0]}}
+   {:i 18 :type :material :types #{:material} :s 132 :via :gesture :event "[:in :b8 [:source \";; @kairotic/controls 0.2.4 · license MPL-2.0\\n;; imported from npm:@kairotic/controls@0.2.4/dist/in…" :touched [:b8]}
+   {:i 19 :type :structure :types #{:structure} :s 132 :via :gesture :event "[:connect :b7 0 :b6 1]" :wired [[:b7 0 :b6 1]]}
+   {:i 20 :type :parameter :types #{:parameter} :s 141 :via :gesture :event "[:text :b7 \"knob 100 4000 1598 log cutoff\"]" :texts {:b7 ["knob 100 4000 800 log cutoff" "knob 100 4000 1598 log cutoff"]} :touched [:b7]}
+   {:i 21 :type :parameter :types #{:parameter} :s 146 :via :gesture :event "[:text :b7 \"knob 100 4000 1157 log cutoff\"]" :texts {:b7 ["knob 100 4000 1598 log cutoff" "knob 100 4000 1157 log cutoff"]} :touched [:b7]}
+   {:i 22 :type :structure :types #{:structure} :s 165 :via :gesture :event "[:disconnect :b3 0 :b4 0]" :unwired [[:b3 0 :b4 0]]}
+   {:i 23 :type :structure :types #{:structure} :s 165 :via :gesture :event "[:disconnect :b3 0 :b4 1]" :unwired [[:b3 0 :b4 1]]}
+   {:i 24 :type :structure :types #{:structure} :s 166 :via :gesture :event "[:box :b9 \"pan~\" 60 330]" :made {:b9 ["pan~" 60 330]}}
+   {:i 25 :type :structure :types #{:structure} :s 166 :via :gesture :event "[:connect :b3 0 :b9 0]" :wired [[:b3 0 :b9 0]]}
+   {:i 26 :type :structure :types #{:structure} :s 182 :via :gesture :event "[:box :b10 \"component\" 0 0]" :made {:b10 ["component" 0 0]}}
+   {:i 27 :type :material :types #{:material} :s 182 :via :gesture :event "[:in :b10 [:source \";; @kairotic/spatial 0.1.1 · license MPL-2.0\\n;; imported from npm:@kairotic/spatial@0.1.1/dist/ind…" :touched [:b10]}
+   {:i 28 :type :structure :types #{:structure} :s 182 :via :gesture :event "[:connect :b9 0 :b4 0]" :wired [[:b9 0 :b4 0]]}
+   {:i 29 :type :structure :types #{:structure} :s 183 :via :gesture :event "[:connect :b9 1 :b4 1]" :wired [[:b9 1 :b4 1]]}
+   {:i 30 :type :structure :types #{:structure} :s 196 :via :gesture :event "[:box :b11 \"osc~ 0.3\" 200 260]" :made {:b11 ["osc~ 0.3" 200 260]}}
+   {:i 31 :type :structure :types #{:structure} :s 197 :via :gesture :event "[:connect :b11 0 :b9 1]" :wired [[:b11 0 :b9 1]]}
+   {:i 32 :type :parameter :types #{:parameter} :s 207 :via :gesture :why "a number of :b11, dragged" :event "[:text :b11 \"osc~ 0.1\"]" :texts {:b11 ["osc~ 0.3" "osc~ 0.1"]} :touched [:b11]}
+   {:i 33 :type :parameter :types #{:parameter} :s 215 :via :gesture :why "a number of :b3, dragged" :event "[:text :b3 \"gain~ 0.7\"]" :texts {:b3 ["gain~ 0.5" "gain~ 0.7"]} :touched [:b3]}
+   {:i 34 :type :interface :types #{:interface} :s 219 :via :gesture :event "[:move :b5 380 60]" :moved {:b5 [380 60]} :touched [:b5]}
+   {:i 35 :type :annotation :types #{:annotation} :s 237 :via :gesture :event "[:annot :a1 {:layer :notes, :kind :text, :at [:b11 90 18], :txt \"one walk every 10 s\"}]" :notes 2}
+   {:i 36 :type :mark :types #{:mark} :s 252 :label "walking" :event "[:mark {:kind :snapshot, :label \"walking\", :fronts {\"l8fdh3wmy0d82a6\" [\"fdeadxymy1huun6qz\" 7]}}]"}]}
+ {:id "annotations" :kind :tutorial
+  :changes [{:i 1 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b1 \"number 220\" 60 60]" :made {:b1 ["number 220" 60 60]}}
+   {:i 2 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b2 \"osc~ 220\" 60 130]" :made {:b2 ["osc~ 220" 60 130]}}
+   {:i 3 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b3 \"gain~ 0.2\" 60 190]" :made {:b3 ["gain~ 0.2" 60 190]}}
+   {:i 4 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b4 \"dac~\" 60 250]" :made {:b4 ["dac~" 60 250]}}
+   {:i 5 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b1 0 :b2 0]" :wired [[:b1 0 :b2 0]]}
+   {:i 6 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b2 0 :b3 0]" :wired [[:b2 0 :b3 0]]}
+   {:i 7 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b3 0 :b4 0]" :wired [[:b3 0 :b4 0]]}
+   {:i 8 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b3 0 :b4 1]" :wired [[:b3 0 :b4 1]]}
+   {:i 9 :type :annotation :types #{:annotation} :s 0 :via :gesture :event "[:annot :a1 {:layer :notes, :kind :text, :at [:patch 260 40], :txt \"drag up and down\"}]" :notes 2}
+   {:i 10 :type :annotation :types #{:annotation} :s 0 :via :gesture :event "[:annot :a2 {:layer :notes, :kind :arrow, :pts [[:patch 255 46] [:b1 96 12]]}]" :notes 1}
+   {:i 11 :type :annotation :types #{:annotation} :s 0 :via :gesture :event "[:layer :guide {:z :under, :show #{:patch :present}}]" :notes 1}
+   {:i 12 :type :annotation :types #{:annotation} :s 0 :via :gesture :event "[:annot :a3 {:layer :guide, :kind :line, :pts [[:b1 -20 -14] [:b3 160 -14] [:b4 160 50]]}]" :notes 1}
+   {:i 13 :type :annotation :types #{:annotation} :s 0 :via :gesture :event "[:annot :a4 {:layer :guide, :kind :text, :at [:b4 0 60], :txt \"the signal path\"}]" :notes 1}
+   {:i 14 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b5 \"msg :circle 60 55 22 :accent :hit :sun\" 300 150]" :made {:b5 ["msg :circle 60 55 22 :accent :hit :sun" 300 150]}}
+   {:i 15 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b6 \"msg :circle 160 55 14 :kairos :hit :moon\" 300 190]" :made {:b6 ["msg :circle 160 55 14 :kairos :hit :moon" 300 190]}}
+   {:i 16 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b7 \"draw 240 120\" 300 240]" :made {:b7 ["draw 240 120" 300 240]}}
+   {:i 17 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b8 \"print\" 300 390]" :made {:b8 ["print" 300 390]}}
+   {:i 18 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b5 0 :b7 0]" :wired [[:b5 0 :b7 0]]}
+   {:i 19 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b6 0 :b7 0]" :wired [[:b6 0 :b7 0]]}
+   {:i 20 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b7 0 :b8 0]" :wired [[:b7 0 :b8 0]]}]}
+ {:id "first-faust" :kind :tutorial
+  :changes [{:i 1 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b1 \"faust~\" 40 30]" :made {:b1 ["faust~" 40 30]}}
+   {:i 2 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b2 \"dac~\" 40 200]" :made {:b2 ["dac~" 40 200]}}
+   {:i 3 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b1 0 :b2 0]" :wired [[:b1 0 :b2 0]]}
+   {:i 4 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b1 0 :b2 1]" :wired [[:b1 0 :b2 1]]}
+   {:i 5 :type :material :types #{:material} :s 0 :via :gesture :event "[:in :b1 [:source \"import(\\\"stdfaust.lib\\\");\\nf = hslider(\\\"freq\\\", 220, 50, 2000, 1);\\nprocess = os.sawtooth(f) * 0.1 …" :touched [:b1]}
+   {:i 6 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b6 \"component\" 0 0]" :made {:b6 ["component" 0 0]}}
+   {:i 7 :type :material :types #{:material} :s 0 :via :gesture :event "[:in :b6 [:source \";; @kairotic/controls 0.2.5 · license MPL-2.0\\n;; imported from kairotic/packages/controls.mjs\\n{:pa…" :touched [:b6]}
+   {:i 8 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b3 \"knob 50 2000 220 log freq\" 340 30]" :made {:b3 ["knob 50 2000 220 log freq" 340 30]}}
+   {:i 9 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b3 0 :b1 0]" :wired [[:b3 0 :b1 0]]}
+   {:i 10 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:delete :b1]" :gone [:b1] :unwired [[:b1 0 :b2 0] [:b1 0 :b2 1] [:b3 0 :b1 0]]}
+   {:i 11 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:delete :b3]" :gone [:b3]}
+   {:i 12 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b4 \"faust~\" 40 30]" :made {:b4 ["faust~" 40 30]}}
+   {:i 13 :type :material :types #{:material} :s 0 :via :gesture :event "[:in :b4 [:source \"import(\\\"stdfaust.lib\\\");\\ndeclare options \\\"[nvoices:8]\\\";\\nfreq = hslider(\\\"freq\\\", 440, 40, 4000,…" :touched [:b4]}
+   {:i 14 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b5 \"keyboard\" 340 30]" :made {:b5 ["keyboard" 340 30]}}
+   {:i 15 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b5 0 :b4 0]" :wired [[:b5 0 :b4 0]]}
+   {:i 16 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b5 1 :b4 1]" :wired [[:b5 1 :b4 1]]}
+   {:i 17 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b5 3 :b4 0]" :wired [[:b5 3 :b4 0]]}
+   {:i 18 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b4 0 :b2 0]" :wired [[:b4 0 :b2 0]]}
+   {:i 19 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b4 0 :b2 1]" :wired [[:b4 0 :b2 1]]}]}
+ {:id "harmony-geometry" :kind :tutorial
+  :changes [{:i 1 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b1 \"msg 60 64 67\" 40 30]" :made {:b1 ["msg 60 64 67" 40 30]}}
+   {:i 2 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b2 \"msg 60 63 66 69\" 150 30]" :made {:b2 ["msg 60 63 66 69" 150 30]}}
+   {:i 3 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b15 \"component\" 0 0]" :made {:b15 ["component" 0 0]}}
+   {:i 4 :type :material :types #{:material} :s 0 :via :gesture :event "[:in :b15 [:source \";; @kairotic/theory 0.14.0 · license MPL-2.0\\n;; imported from npm:@kairotic/theory@0.14.0/dist/ind…" :touched [:b15]}
+   {:i 5 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b3 \"pcclock midi\" 40 90]" :made {:b3 ["pcclock midi" 40 90]}}
+   {:i 6 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b4 \"print\" 40 360]" :made {:b4 ["print" 40 360]}}
+   {:i 7 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b1 0 :b3 0]" :wired [[:b1 0 :b3 0]]}
+   {:i 8 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b2 0 :b3 0]" :wired [[:b2 0 :b3 0]]}
+   {:i 9 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b3 0 :b4 0]" :wired [[:b3 0 :b4 0]]}
+   {:i 10 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b5 \"msg 60 62 64 65 67 69 71\" 330 30]" :made {:b5 ["msg 60 62 64 65 67 69 71" 330 30]}}
+   {:i 11 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b6 \"msg 60 64 68\" 540 30]" :made {:b6 ["msg 60 64 68" 540 30]}}
+   {:i 12 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b7 \"fourier midi\" 330 90]" :made {:b7 ["fourier midi" 330 90]}}
+   {:i 13 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b5 0 :b7 0]" :wired [[:b5 0 :b7 0]]}
+   {:i 14 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b6 0 :b7 0]" :wired [[:b6 0 :b7 0]]}
+   {:i 15 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b1 0 :b7 0]" :wired [[:b1 0 :b7 0]]}
+   {:i 16 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b2 0 :b7 0]" :wired [[:b2 0 :b7 0]]}
+   {:i 17 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b5 0 :b3 0]" :wired [[:b5 0 :b3 0]]}
+   {:i 18 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b6 0 :b3 0]" :wired [[:b6 0 :b3 0]]}
+   {:i 19 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b8 \"msg 60 63 67\" 120 430]" :made {:b8 ["msg 60 63 67" 120 430]}}
+   {:i 20 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b9 \"msg 60 63 68\" 230 430]" :made {:b9 ["msg 60 63 68" 230 430]}}
+   {:i 21 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b10 \"msg 59 63 68\" 340 430]" :made {:b10 ["msg 59 63 68" 340 430]}}
+   {:i 22 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b11 \"tonnetz midi\" 40 480]" :made {:b11 ["tonnetz midi" 40 480]}}
+   {:i 23 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b12 \"print\" 40 760]" :made {:b12 ["print" 40 760]}}
+   {:i 24 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b1 0 :b11 0]" :wired [[:b1 0 :b11 0]]}
+   {:i 25 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:connect :b8 0 :b11 0]" :wired [[:b8 0 :b11 0]]}
+   {:i 26 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:connect :b9 0 :b11 0]" :wired [[:b9 0 :b11 0]]}
+   {:i 27 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:connect :b10 0 :b11 0]" :wired [[:b10 0 :b11 0]]}
+   {:i 28 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:connect :b11 0 :b12 0]" :wired [[:b11 0 :b12 0]]}
+   {:i 29 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:box :b13 \"adc~ 1\" 640 430]" :made {:b13 ["adc~ 1" 640 430]}}
+   {:i 30 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:box :b16 \"component\" 0 0]" :made {:b16 ["component" 0 0]}}
+   {:i 31 :type :material :types #{:material} :s 2 :via :gesture :event "[:in :b16 [:source \";; @kairotic/analysis 0.9.5 · license MPL-2.0\\n;; imported from kairotic/packages/analysis.mjs\\n{:p…" :touched [:b16]}
+   {:i 32 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:box :b14 \"chroma~\" 640 480]" :made {:b14 ["chroma~" 640 480]}}
+   {:i 33 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:connect :b13 0 :b14 0]" :wired [[:b13 0 :b14 0]]}
+   {:i 34 :type :structure :types #{:structure} :s 3 :via :gesture :event "[:connect :b14 0 :b7 0]" :wired [[:b14 0 :b7 0]]}]}
+ {:id "motif-transformations" :kind :tutorial
+  :changes [{:i 1 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b1 \"bang\" 40 20]" :made {:b1 ["bang" 40 20]}}
+   {:i 2 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b2 \"tree\" 40 60]" :made {:b2 ["tree" 40 60]}}
+   {:i 3 :type :material :types #{:material} :s 0 :via :gesture :event "[:in :b2 [:edit [[:set [] [:voice {:name \"motif\"} [:measure {:meter [4 4]} \"c4/1 d4/.5 e4 g4/1 e4\"] [:measure \"f4/.5 e4…" :touched [:b2]}
+   {:i 4 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b1 0 :b2 0]" :wired [[:b1 0 :b2 0]]}
+   {:i 5 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b4 \"mt transpose 7\" 480 150]" :made {:b4 ["mt transpose 7" 480 150]}}
+   {:i 6 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b5 \"tree\" 480 190]" :made {:b5 ["tree" 480 190]}}
+   {:i 7 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b2 0 :b4 0]" :wired [[:b2 0 :b4 0]]}
+   {:i 8 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b4 0 :b5 0]" :wired [[:b4 0 :b5 0]]}
+   {:i 9 :type :parameter :types #{:parameter} :s 1 :via :gesture :event "[:text :b4 \"mt invert c4\"]" :texts {:b4 ["mt transpose 7" "mt invert c4"]} :touched [:b4]}
+   {:i 10 :type :parameter :types #{:parameter} :s 1 :via :gesture :event "[:text :b4 \"mt retrograde\"]" :texts {:b4 ["mt invert c4" "mt retrograde"]} :touched [:b4]}
+   {:i 11 :type :parameter :types #{:parameter} :s 1 :via :gesture :event "[:text :b4 \"mt augment 2\"]" :texts {:b4 ["mt retrograde" "mt augment 2"]} :touched [:b4]}
+   {:i 12 :type :parameter :types #{:parameter} :s 1 :via :gesture :event "[:text :b4 \"mt canon 4 7\"]" :texts {:b4 ["mt augment 2" "mt canon 4 7"]} :touched [:b4]}
+   {:i 13 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b6 \"bang\" 480 420]" :made {:b6 ["bang" 480 420]}}
+   {:i 14 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b7 \"mt play\" 540 420]" :made {:b7 ["mt play" 540 420]}}
+   {:i 15 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b10 \"component\" 0 0]" :made {:b10 ["component" 0 0]}}
+   {:i 16 :type :material :types #{:material} :s 1 :via :gesture :event "[:in :b10 [:source \";; @kairotic/synth 0.4.2 · license MPL-2.0\\n;; imported from kairotic/packages/synth.mjs\\n{:package…" :touched [:b10]}
+   {:i 17 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b8 \"synth~\" 540 470]" :made {:b8 ["synth~" 540 470]}}
+   {:i 18 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b9 \"dac~\" 540 520]" :made {:b9 ["dac~" 540 520]}}
+   {:i 19 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b4 0 :b7 0]" :wired [[:b4 0 :b7 0]]}
+   {:i 20 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b6 0 :b7 0]" :wired [[:b6 0 :b7 0]]}
+   {:i 21 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b7 1 :b8 1]" :wired [[:b7 1 :b8 1]]}
+   {:i 22 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b7 0 :b8 0]" :wired [[:b7 0 :b8 0]]}
+   {:i 23 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b8 0 :b9 0]" :wired [[:b8 0 :b9 0]]}
+   {:i 24 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b8 0 :b9 1]" :wired [[:b8 0 :b9 1]]}
+   {:i 25 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:batch [[:delete :b2] [:delete :b4] [:box :b11 \"grove @motif\" 40 60] [:connect :b1 0 :b11 0] [:connect :b11 0 :b5 0] […" :made {:b11 ["grove @motif" 40 60]} :gone [:b2 :b4] :wired [[:b1 0 :b11 0] [:b11 0 :b5 0] [:b11 0 :b7 0]] :unwired [[:b1 0 :b2 0] [:b2 0 :b4 0] [:b4 0 :b5 0] [:b4 0 :b7 0]]}]}
+ {:id "one-two-tree" :kind :tutorial
+  :changes [{:i 1 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b1 \"tree\" 40 30]" :made {:b1 ["tree" 40 30]}}
+   {:i 2 :type :material :types #{:material} :s 0 :via :gesture :event "[:in :b1 [:edit [[:set [] [:voice {:name \"motif\"} [:measure {:meter [4 4]} \"c4/1 d4/.5 e4 g4/1 e4\"] [:measure \"f4/.5 e4…" :touched [:b1]}
+   {:i 3 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b14 \"roll\" 920 30]" :made {:b14 ["roll" 920 30]}}
+   {:i 4 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b1 0 :b14 0]" :wired [[:b1 0 :b14 0]]}
+   {:i 5 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b2 \"tree\" 40 300]" :made {:b2 ["tree" 40 300]}}
+   {:i 6 :type :material :types #{:material} :s 0 :via :gesture :event "[:in :b2 [:edit [[:set [] [:voice [:measure {:meter \"7/8[2+2+3]\"} \"d4/.5 e4 f4 g4 a4/1.5\"] [:measure {:meter [3 4]} [:t…" :touched [:b2]}
+   {:i 7 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b3 \"tree\" 480 30]" :made {:b3 ["tree" 480 30]}}
+   {:i 8 :type :material :types #{:material} :s 1 :via :gesture :event "[:in :b3 [:edit [[:set [] [:voice [:measure {:meter [4 4]} [:rtm {:shares [1 [1 [1 1 1]] -1 2], :pitches \"c4 d4 e4 f4 g…" :touched [:b3]}
+   {:i 9 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b4 \"tree\" 480 300]" :made {:b4 ["tree" 480 300]}}
+   {:i 10 :type :material :types #{:material} :s 1 :via :gesture :event "[:in :b4 [:edit [[:set [] [:voice [:par [:note {:at 0, :dur 0.95, :pitch \"e4\"}] [:note {:at 1.02, :dur 0.3, :pitch \"f#4…" :touched [:b4]}
+   {:i 11 :type :material :types #{:material} :s 1 :via :gesture :event "[:in :b4 [:edit [[:attrs [] {:grid {:step 0.25, :cycles [3]}}]]]]" :touched [:b4]}
+   {:i 12 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b15 \"score\" 920 300]" :made {:b15 ["score" 920 300]}}
+   {:i 13 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b4 0 :b15 0]" :wired [[:b4 0 :b15 0]]}
+   {:i 14 :type :material :types #{:material} :s 1 :via :gesture :event "[:in :b4 [:edit [[:set [] [:voice {:tempo 60, :grid {:step 0.25, :cycles [3]}} [:measure {:meter [3 4]} [:note {:pitch …" :touched [:b4]}
+   {:i 15 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b5 \"canvas hz\" 40 570]" :made {:b5 ["canvas hz" 40 570]}}
+   {:i 16 :type :material :types #{:material} :s 1 :via :gesture :event "[:in :b5 [:grid-x {:step 0.5, :cycles [4]}]]" :touched [:b5]}
+   {:i 17 :type :material :types #{:material} :s 1 :via :gesture :event "[:in :b5 [:stroke :t1 [[0 261.626] [0.5 261.626]]]]" :touched [:b5]}
+   {:i 18 :type :material :types #{:material} :s 1 :via :gesture :event "[:in :b5 [:stroke :t2 [[0.5 277.183] [1 277.183]]]]" :touched [:b5]}
+   {:i 19 :type :material :types #{:material} :s 1 :via :gesture :event "[:in :b5 [:stroke :t3 [[1 293.665] [1.5 293.665]]]]" :touched [:b5]}
+   {:i 20 :type :material :types #{:material} :s 1 :via :gesture :event "[:in :b5 [:stroke :t4 [[1.5 311.127] [2 311.127]]]]" :touched [:b5]}
+   {:i 21 :type :material :types #{:material} :s 2 :via :gesture :event "[:in :b5 [:stroke :t5 [[2 329.628] [2.5 329.628]]]]" :touched [:b5]}
+   {:i 22 :type :material :types #{:material} :s 2 :via :gesture :event "[:in :b5 [:stroke :t6 [[2.5 349.228] [3 349.228]]]]" :touched [:b5]}
+   {:i 23 :type :material :types #{:material} :s 2 :via :gesture :event "[:in :b5 [:stroke :t7 [[3 329.628] [3.5 329.628]]]]" :touched [:b5]}
+   {:i 24 :type :material :types #{:material} :s 2 :via :gesture :event "[:in :b5 [:stroke :t8 [[3.5 311.127] [4 311.127]]]]" :touched [:b5]}
+   {:i 25 :type :material :types #{:material} :s 2 :via :gesture :event "[:in :b5 [:stroke :t9 [[4 293.665] [4.5 293.665]]]]" :touched [:b5]}
+   {:i 26 :type :material :types #{:material} :s 2 :via :gesture :event "[:in :b5 [:stroke :t10 [[4.5 277.183] [5 277.183]]]]" :touched [:b5]}
+   {:i 27 :type :material :types #{:material} :s 2 :via :gesture :event "[:in :b5 [:stroke :t11 [[5 261.626] [6 261.626]]]]" :touched [:b5]}
+   {:i 28 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:box :b16 \"msg :bang\" 200 790]" :made {:b16 ["msg :bang" 200 790]}}
+   {:i 29 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:box :b17 \"quantize\" 40 830]" :made {:b17 ["quantize" 40 830]}}
+   {:i 30 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:box :b18 \"score\" 40 870]" :made {:b18 ["score" 40 870]}}
+   {:i 31 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:connect :b5 1 :b17 1]" :wired [[:b5 1 :b17 1]]}
+   {:i 32 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:connect :b16 0 :b17 0]" :wired [[:b16 0 :b17 0]]}
+   {:i 33 :type :structure :types #{:structure} :s 3 :via :gesture :event "[:connect :b17 0 :b18 0]" :wired [[:b17 0 :b18 0]]}
+   {:i 34 :type :structure :types #{:structure} :s 3 :via :gesture :event "[:box :b6 \"tree\" 480 570]" :made {:b6 ["tree" 480 570]}}
+   {:i 35 :type :material :types #{:material} :s 3 :via :gesture :event "[:in :b6 [:edit [[:set [] [:voice {:key \"Eb\"} [:measure {:meter [4 4]} \"eb4/1 f4/.5 g4 ab4/1 a4/.5 bb4\"] [:measure \"c5/…" :touched [:b6]}
+   {:i 36 :type :structure :types #{:structure} :s 3 :via :gesture :event "[:box :b7 \"mt transpose M3\" 480 720]" :made {:b7 ["mt transpose M3" 480 720]}}
+   {:i 37 :type :structure :types #{:structure} :s 3 :via :gesture :event "[:box :b8 \"tree\" 480 760]" :made {:b8 ["tree" 480 760]}}
+   {:i 38 :type :structure :types #{:structure} :s 3 :via :gesture :event "[:connect :b6 0 :b7 0]" :wired [[:b6 0 :b7 0]]}
+   {:i 39 :type :structure :types #{:structure} :s 3 :via :gesture :event "[:connect :b7 0 :b8 0]" :wired [[:b7 0 :b8 0]]}
+   {:i 40 :type :structure :types #{:structure} :s 3 :via :gesture :event "[:box :b9 \"tree\" 40 1010]" :made {:b9 ["tree" 40 1010]}}
+   {:i 41 :type :material :types #{:material} :s 4 :via :gesture :event "[:in :b9 [:edit [[:set [] [:voice [:measure {:meter [4 4]} [:note {:pitch \"c4\", :dur 1}] [:note {:pitch \"c4\", :cents 50…" :touched [:b9]}
+   {:i 42 :type :structure :types #{:structure} :s 4 :via :gesture :event "[:box :b10 \"bang\" 480 900]" :made {:b10 ["bang" 480 900]}}
+   {:i 43 :type :structure :types #{:structure} :s 4 :via :gesture :event "[:box :b11 \"mt play\" 540 900]" :made {:b11 ["mt play" 540 900]}}
+   {:i 44 :type :structure :types #{:structure} :s 4 :via :gesture :event "[:box :b19 \"component\" 0 0]" :made {:b19 ["component" 0 0]}}
+   {:i 45 :type :material :types #{:material} :s 4 :via :gesture :event "[:in :b19 [:source \";; @kairotic/synth 0.4.2 · license MPL-2.0\\n;; imported from kairotic/packages/synth.mjs\\n{:package…" :touched [:b19]}
+   {:i 46 :type :structure :types #{:structure} :s 4 :via :gesture :event "[:box :b12 \"synth~\" 540 950]" :made {:b12 ["synth~" 540 950]}}
+   {:i 47 :type :structure :types #{:structure} :s 4 :via :gesture :event "[:box :b13 \"dac~\" 540 1000]" :made {:b13 ["dac~" 540 1000]}}
+   {:i 48 :type :structure :types #{:structure} :s 4 :via :gesture :event "[:connect :b1 0 :b11 0]" :wired [[:b1 0 :b11 0]]}
+   {:i 49 :type :structure :types #{:structure} :s 5 :via :gesture :event "[:connect :b10 0 :b11 0]" :wired [[:b10 0 :b11 0]]}
+   {:i 50 :type :structure :types #{:structure} :s 5 :via :gesture :event "[:connect :b11 0 :b12 0]" :wired [[:b11 0 :b12 0]]}
+   {:i 51 :type :structure :types #{:structure} :s 5 :via :gesture :event "[:connect :b11 1 :b12 1]" :wired [[:b11 1 :b12 1]]}
+   {:i 52 :type :structure :types #{:structure} :s 5 :via :gesture :event "[:connect :b12 0 :b13 0]" :wired [[:b12 0 :b13 0]]}
+   {:i 53 :type :structure :types #{:structure} :s 5 :via :gesture :event "[:connect :b12 0 :b13 1]" :wired [[:b12 0 :b13 1]]}]}
+ {:id "patch-to-code" :kind :tutorial
+  :changes [{:i 1 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b1 \"osc~ 220\" 40 110]" :made {:b1 ["osc~ 220" 40 110]}}
+   {:i 2 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b2 \"gain~ 0.2\" 40 170]" :made {:b2 ["gain~ 0.2" 40 170]}}
+   {:i 3 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b3 \"dac~\" 40 230]" :made {:b3 ["dac~" 40 230]}}
+   {:i 4 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b1 0 :b2 0]" :wired [[:b1 0 :b2 0]]}
+   {:i 5 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b2 0 :b3 0]" :wired [[:b2 0 :b3 0]]}
+   {:i 6 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b2 0 :b3 1]" :wired [[:b2 0 :b3 1]]}
+   {:i 7 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b4 \"number 220\" 40 40]" :made {:b4 ["number 220" 40 40]}}
+   {:i 8 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b4 0 :b1 0]" :wired [[:b4 0 :b1 0]]}
+   {:i 9 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b5 \"msg 57\" 170 20]" :made {:b5 ["msg 57" 170 20]}}
+   {:i 10 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b6 \"mtof\" 170 60]" :made {:b6 ["mtof" 170 60]}}
+   {:i 11 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b5 0 :b6 0]" :wired [[:b5 0 :b6 0]]}
+   {:i 12 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b6 0 :b1 0]" :wired [[:b6 0 :b1 0]]}
+   {:i 13 :type :parameter :types #{:parameter} :s 0 :via :gesture :event "[:text :b2 \"gain~ 0.1\"]" :texts {:b2 ["gain~ 0.2" "gain~ 0.1"]} :touched [:b2]}]}
+ {:id "patterns" :kind :tutorial
+  :changes [{:i 1 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b31 \"component\" 0 0]" :made {:b31 ["component" 0 0]}}
+   {:i 2 :type :material :types #{:material} :s 0 :via :gesture :event "[:in :b31 [:source \";; @kairotic/patterns 0.3.7 · license MPL-2.0\\n;; imported from kairotic/packages/patterns.mjs\\n{:p…" :touched [:b31]}
+   {:i 3 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b1 \"pbind 1 loop\" 40 40]" :made {:b1 ["pbind 1 loop" 40 40]}}
+   {:i 4 :type :material :types #{:material} :s 0 :via :gesture :event "[:in :b1 [:source \"{:degree [0 2 4 7]\\n :dur    0.5}\"]]" :touched [:b1]}
+   {:i 5 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b2 \"msg :start\" 40 170]" :made {:b2 ["msg :start" 40 170]}}
+   {:i 6 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b3 \"msg :stop\" 120 170]" :made {:b3 ["msg :stop" 120 170]}}
+   {:i 7 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b4 \"player 110\" 40 220]" :made {:b4 ["player 110" 40 220]}}
+   {:i 8 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b32 \"component\" 0 0]" :made {:b32 ["component" 0 0]}}
+   {:i 9 :type :material :types #{:material} :s 0 :via :gesture :event "[:in :b32 [:source \";; @kairotic/synth 0.4.2 · license MPL-2.0\\n;; imported from kairotic/packages/synth.mjs\\n{:package…" :touched [:b32]}
+   {:i 10 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b5 \"synth~\" 40 290]" :made {:b5 ["synth~" 40 290]}}
+   {:i 11 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b6 \"dac~\" 40 350]" :made {:b6 ["dac~" 40 350]}}
+   {:i 12 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b2 0 :b4 0]" :wired [[:b2 0 :b4 0]]}
+   {:i 13 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b3 0 :b4 0]" :wired [[:b3 0 :b4 0]]}
+   {:i 14 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b1 0 :b4 1]" :wired [[:b1 0 :b4 1]]}
+   {:i 15 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b4 0 :b5 0]" :wired [[:b4 0 :b5 0]]}
+   {:i 16 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b4 1 :b5 1]" :wired [[:b4 1 :b5 1]]}
+   {:i 17 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b5 0 :b6 0]" :wired [[:b5 0 :b6 0]]}
+   {:i 18 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b5 0 :b6 1]" :wired [[:b5 0 :b6 1]]}
+   {:i 19 :type :material :types #{:material} :s 1 :via :gesture :event "[:in :b1 [:source \"{:degree [0 2 4 :rest 7]\\n :dur    [0.5 0.25 0.25]\\n :amp    [0.8 0.3 0.5]}\"]]" :touched [:b1]}
+   {:i 20 :type :material :types #{:material} :s 1 :via :gesture :event "[:in :b1 [:source \"{:degree #pat/shuffle [0 2 4 7 9]\\n :dur    [0.5 0.25 0.25]\\n :amp    #pat/white [0.2 0.9]}\"]]" :touched [:b1]}
+   {:i 21 :type :material :types #{:material} :s 1 :via :gesture :event "[:in :b1 [:source \"{:degree #pat/shuffle [0 2 4 7 9]\\n :dur    [0.5 0.25 0.25]\\n :amp    #pat/white [0.2 0.9]\\n :root  …" :touched [:b1]}
+   {:i 22 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b7 \"msg 1\" 220 120]" :made {:b7 ["msg 1" 220 120]}}
+   {:i 23 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b8 \"msg 0\" 270 120]" :made {:b8 ["msg 0" 270 120]}}
+   {:i 24 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b9 \"metro 300\" 220 170]" :made {:b9 ["metro 300" 220 170]}}
+   {:i 25 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b10 \"bang\" 330 170]" :made {:b10 ["bang" 330 170]}}
+   {:i 26 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b7 0 :b9 0]" :wired [[:b7 0 :b9 0]]}
+   {:i 27 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b8 0 :b9 0]" :wired [[:b8 0 :b9 0]]}
+   {:i 28 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b9 0 :b4 0]" :wired [[:b9 0 :b4 0]]}
+   {:i 29 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b10 0 :b4 0]" :wired [[:b10 0 :b4 0]]}
+   {:i 30 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b11 \"bang\" 420 120]" :made {:b11 ["bang" 420 120]}}
+   {:i 31 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b12 \"ramp 0 8 4 loop\" 420 170]" :made {:b12 ["ramp 0 8 4 loop" 420 170]}}
+   {:i 32 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b11 0 :b12 0]" :wired [[:b11 0 :b12 0]]}
+   {:i 33 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:connect :b12 0 :b4 0]" :wired [[:b12 0 :b4 0]]}
+   {:i 34 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:box :b13 \"render 0 8\" 560 40]" :made {:b13 ["render 0 8" 560 40]}}
+   {:i 35 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:box :b14 \"canvas hz\" 560 100]" :made {:b14 ["canvas hz" 560 100]}}
+   {:i 36 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:connect :b1 0 :b13 0]" :wired [[:b1 0 :b13 0]]}
+   {:i 37 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:connect :b13 0 :b14 0]" :wired [[:b13 0 :b14 0]]}
+   {:i 38 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:box :b15 \"canvas\" 1000 100]" :made {:b15 ["canvas" 1000 100]}}
+   {:i 39 :type :material :types #{:material} :s 2 :via :gesture :event "[:in :b15 [:axis {:x {:lo 0, :hi 16, :log false}, :y {:lo 0, :hi 1, :log false}}]]" :touched [:b15]}
+   {:i 40 :type :material :types #{:material} :s 2 :via :gesture :event "[:in :b15 [:axis {:x {:lo 0, :hi 16, :log false}, :y {:lo 0, :hi 8, :log false}}]]" :touched [:b15]}
+   {:i 41 :type :material :types #{:material} :s 2 :via :gesture :event "[:in :b15 [:stroke :t1 [[0 0] [8 8] [12 4] [16 4]]]]" :touched [:b15]}
+   {:i 42 :type :material :types #{:material} :s 2 :via :gesture :event "[:in :b15 [:stroke :t2 [[2 0] [16 7]]]]" :touched [:b15]}
+   {:i 43 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:box :b16 \"bang\" 680 40]" :made {:b16 ["bang" 680 40]}}
+   {:i 44 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:connect :b15 1 :b13 1]" :wired [[:b15 1 :b13 1]]}
+   {:i 45 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:connect :b16 0 :b13 0]" :wired [[:b16 0 :b13 0]]}
+   {:i 46 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:box :b30 \"score\" 560 330]" :made {:b30 ["score" 560 330]}}
+   {:i 47 :type :structure :types #{:structure} :s 3 :via :gesture :event "[:connect :b13 0 :b30 0]" :wired [[:b13 0 :b30 0]]}
+   {:i 48 :type :structure :types #{:structure} :s 3 :via :gesture :event "[:box :b17 \"pattern 3\" 40 440]" :made {:b17 ["pattern 3" 40 440]}}
+   {:i 49 :type :material :types #{:material} :s 3 :via :gesture :event "[:in :b17 [:source \"(pbind {:degree (pwhite 0 9)\\n        :dur    (pchoose [0.25 0.25 0.5])\\n        :octave [5 5 6]}\\n…" :touched [:b17]}]}
+ {:id "presets" :kind :tutorial
+  :changes [{:i 1 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b9 \"faust~\" 146 265]" :made {:b9 ["faust~" 146 265]}}
+   {:i 2 :type :material :types #{:material} :s 0 :via :gesture :event "[:in :b9 [:source \"import(\\\"stdfaust.lib\\\");\\nfreq = hslider(\\\"freq\\\", 220, 20, 2000, 0.01) : si.smoo;\\ngate = hslider(…" :touched [:b9]}
+   {:i 3 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b10 \"gain~ 0.2\" 226 532]" :made {:b10 ["gain~ 0.2" 226 532]}}
+   {:i 4 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b11 \"dac~ 1 2\" 226 592]" :made {:b11 ["dac~ 1 2" 226 592]}}
+   {:i 5 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b28 \"component\" 0 0]" :made {:b28 ["component" 0 0]}}
+   {:i 6 :type :material :types #{:material} :s 0 :via :gesture :event "[:in :b28 [:source \";; @kairotic/controls 0.2.5 · license MPL-2.0\\n;; imported from kairotic/packages/controls.mjs\\n{:p…" :touched [:b28]}
+   {:i 7 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b15 \"knob 0.05 0.95 0.8 duty\" 96 136]" :made {:b15 ["knob 0.05 0.95 0.8 duty" 96 136]}}
+   {:i 8 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b14 \"knob 0 12 1 index\" 179 137]" :made {:b14 ["knob 0 12 1 index" 179 137]}}
+   {:i 9 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b13 \"knob 0.5 50 2 log strobe\" 262 136]" :made {:b13 ["knob 0.5 50 2 log strobe" 262 136]}}
+   {:i 10 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b20 \"keyboard\" 461 100]" :made {:b20 ["keyboard" 461 100]}}
+   {:i 11 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b9 0 :b10 0]" :wired [[:b9 0 :b10 0]]}
+   {:i 12 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b9 1 :b10 0]" :wired [[:b9 1 :b10 0]]}
+   {:i 13 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b10 0 :b11 0]" :wired [[:b10 0 :b11 0]]}
+   {:i 14 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b10 0 :b11 1]" :wired [[:b10 0 :b11 1]]}
+   {:i 15 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b13 0 :b9 0]" :wired [[:b13 0 :b9 0]]}
+   {:i 16 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b14 0 :b9 0]" :wired [[:b14 0 :b9 0]]}
+   {:i 17 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b15 0 :b9 0]" :wired [[:b15 0 :b9 0]]}
+   {:i 18 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b20 0 :b9 0]" :wired [[:b20 0 :b9 0]]}
+   {:i 19 :type :mark :types #{:mark} :s 1 :via :gesture :label "calm" :event "[:mark {:kind :snapshot, :label \"calm\"}]"}
+   {:i 20 :type :parameter :types #{:parameter} :s 1 :via :gesture :event "[:text :b13 \"knob 0.5 50 8 log strobe\"]" :texts {:b13 ["knob 0.5 50 2 log strobe" "knob 0.5 50 8 log strobe"]} :touched [:b13]}
+   {:i 21 :type :parameter :types #{:parameter} :s 1 :via :gesture :event "[:text :b14 \"knob 0 12 5 index\"]" :texts {:b14 ["knob 0 12 1 index" "knob 0 12 5 index"]} :touched [:b14]}
+   {:i 22 :type :parameter :types #{:parameter} :s 1 :via :gesture :event "[:text :b15 \"knob 0.05 0.95 0.5 duty\"]" :texts {:b15 ["knob 0.05 0.95 0.8 duty" "knob 0.05 0.95 0.5 duty"]} :touched [:b15]}
+   {:i 23 :type :mark :types #{:mark} :s 1 :via :gesture :label "pulse" :event "[:mark {:kind :snapshot, :label \"pulse\"}]"}
+   {:i 24 :type :parameter :types #{:parameter} :s 1 :via :gesture :event "[:text :b13 \"knob 0.5 50 32 log strobe\"]" :texts {:b13 ["knob 0.5 50 8 log strobe" "knob 0.5 50 32 log strobe"]} :touched [:b13]}
+   {:i 25 :type :parameter :types #{:parameter} :s 1 :via :gesture :event "[:text :b14 \"knob 0 12 11 index\"]" :texts {:b14 ["knob 0 12 5 index" "knob 0 12 11 index"]} :touched [:b14]}
+   {:i 26 :type :parameter :types #{:parameter} :s 2 :via :gesture :event "[:text :b15 \"knob 0.05 0.95 0.15 duty\"]" :texts {:b15 ["knob 0.05 0.95 0.5 duty" "knob 0.05 0.95 0.15 duty"]} :touched [:b15]}
+   {:i 27 :type :mark :types #{:mark} :s 2 :via :gesture :label "storm" :event "[:mark {:kind :snapshot, :label \"storm\"}]"}
+   {:i 28 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:box :b18 \"presets\" 538 408]" :made {:b18 ["presets" 538 408]}}
+   {:i 29 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:box :b23 \"msg 1\" 542 304]" :made {:b23 ["msg 1" 542 304]}}
+   {:i 30 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:box :b24 \"msg 2\" 586 303]" :made {:b24 ["msg 2" 586 303]}}
+   {:i 31 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:box :b25 \"msg 3\" 631 303]" :made {:b25 ["msg 3" 631 303]}}
+   {:i 32 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:connect :b23 0 :b18 0]" :wired [[:b23 0 :b18 0]]}
+   {:i 33 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:connect :b24 0 :b18 0]" :wired [[:b24 0 :b18 0]]}
+   {:i 34 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:connect :b25 0 :b18 0]" :wired [[:b25 0 :b18 0]]}
+   {:i 35 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:box :b21 \"knob 1 3 1\" 705 308]" :made {:b21 ["knob 1 3 1" 705 308]}}
+   {:i 36 :type :structure :types #{:structure} :s 2 :via :gesture :event "[:box :b27 \"msg :keep\" 640 250]" :made {:b27 ["msg :keep" 640 250]}}
+   {:i 37 :type :structure :types #{:structure} :s 3 :via :gesture :event "[:connect :b21 0 :b18 1]" :wired [[:b21 0 :b18 1]]}
+   {:i 38 :type :structure :types #{:structure} :s 3 :via :gesture :event "[:connect :b27 0 :b18 0]" :wired [[:b27 0 :b18 0]]}
+   {:i 39 :type :structure :types #{:structure} :s 3 :via :gesture :event "[:box :b26 \"bang\" 542 250]" :made {:b26 ["bang" 542 250]}}
+   {:i 40 :type :structure :types #{:structure} :s 3 :via :gesture :event "[:connect :b26 0 :b18 0]" :wired [[:b26 0 :b18 0]]}
+   {:i 41 :type :interface :types #{:interface} :s 3 :via :gesture :event "[:batch [[:present :b13 262 136] [:present :b14 179 137] [:present :b15 96 136] [:present :b20 461 100] [:present :b21 …" :touched [:b13 :b14 :b15 :b20 :b21 :b23 :b24 :b25 :b26 :b27]}]}
+ {:id "signal-and-listening" :kind :tutorial
+  :changes [{:i 1 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b1 \"osc~ 220\" 40 30]" :made {:b1 ["osc~ 220" 40 30]}}
+   {:i 2 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b2 \"gain~ 0.2\" 40 90]" :made {:b2 ["gain~ 0.2" 40 90]}}
+   {:i 3 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b3 \"dac~\" 40 150]" :made {:b3 ["dac~" 40 150]}}
+   {:i 4 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b4 \"scope~ 20\" 220 30]" :made {:b4 ["scope~ 20" 220 30]}}
+   {:i 5 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b1 0 :b2 0]" :wired [[:b1 0 :b2 0]]}
+   {:i 6 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b2 0 :b3 0]" :wired [[:b2 0 :b3 0]]}
+   {:i 7 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b2 0 :b3 1]" :wired [[:b2 0 :b3 1]]}
+   {:i 8 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b1 0 :b4 0]" :wired [[:b1 0 :b4 0]]}
+   {:i 9 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:delete :b1]" :gone [:b1] :unwired [[:b1 0 :b2 0] [:b1 0 :b4 0]]}
+   {:i 10 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:delete :b2]" :gone [:b2] :unwired [[:b2 0 :b3 0] [:b2 0 :b3 1]]}
+   {:i 11 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:delete :b4]" :gone [:b4]}
+   {:i 12 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b5 \"bang\" 220 30]" :made {:b5 ["bang" 220 30]}}
+   {:i 13 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b14 \"component\" 0 0]" :made {:b14 ["component" 0 0]}}
+   {:i 14 :type :material :types #{:material} :s 0 :via :gesture :event "[:in :b14 [:source \";; @kairotic/synth 0.4.2 · license MPL-2.0\\n;; imported from kairotic/packages/synth.mjs\\n{:package…" :touched [:b14]}
+   {:i 15 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b6 \"adsr~ 10 300 0 400\" 220 70]" :made {:b6 ["adsr~ 10 300 0 400" 220 70]}}
+   {:i 16 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b7 \"osc~ 440\" 40 30]" :made {:b7 ["osc~ 440" 40 30]}}
+   {:i 17 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b8 \"gain~ 0\" 40 90]" :made {:b8 ["gain~ 0" 40 90]}}
+   {:i 18 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b5 0 :b6 0]" :wired [[:b5 0 :b6 0]]}
+   {:i 19 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b6 0 :b8 1]" :wired [[:b6 0 :b8 1]]}
+   {:i 20 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b7 0 :b8 0]" :wired [[:b7 0 :b8 0]]}
+   {:i 21 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b8 0 :b3 0]" :wired [[:b8 0 :b3 0]]}
+   {:i 22 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b8 0 :b3 1]" :wired [[:b8 0 :b3 1]]}
+   {:i 23 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:delete :b3]" :gone [:b3] :unwired [[:b8 0 :b3 0] [:b8 0 :b3 1]]}
+   {:i 24 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:delete :b5]" :gone [:b5] :unwired [[:b5 0 :b6 0]]}
+   {:i 25 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:delete :b6]" :gone [:b6] :unwired [[:b6 0 :b8 1]]}
+   {:i 26 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:delete :b7]" :gone [:b7] :unwired [[:b7 0 :b8 0]]}
+   {:i 27 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:delete :b8]" :gone [:b8]}
+   {:i 28 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b9 \"adc~ 1\" 40 30]" :made {:b9 ["adc~ 1" 40 30]}}
+   {:i 29 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b15 \"component\" 0 0]" :made {:b15 ["component" 0 0]}}
+   {:i 30 :type :material :types #{:material} :s 1 :via :gesture :event "[:in :b15 [:source \";; @kairotic/analysis 0.9.5 · license MPL-2.0\\n;; imported from kairotic/packages/analysis.mjs\\n{:p…" :touched [:b15]}
+   {:i 31 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b10 \"features~ 20 rms centroid\" 40 90]" :made {:b10 ["features~ 20 rms centroid" 40 90]}}
+   {:i 32 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b11 \"chroma~\" 260 90]" :made {:b11 ["chroma~" 260 90]}}
+   {:i 33 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b12 \"onset~\" 460 90]" :made {:b12 ["onset~" 460 90]}}
+   {:i 34 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:box :b13 \"monitor 6 rms centroid chroma onset\" 40 180]" :made {:b13 ["monitor 6 rms centroid chroma onset" 40 180]}}
+   {:i 35 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b9 0 :b10 0]" :wired [[:b9 0 :b10 0]]}
+   {:i 36 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b9 0 :b11 0]" :wired [[:b9 0 :b11 0]]}
+   {:i 37 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b9 0 :b12 0]" :wired [[:b9 0 :b12 0]]}
+   {:i 38 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b10 0 :b13 0]" :wired [[:b10 0 :b13 0]]}
+   {:i 39 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b10 1 :b13 1]" :wired [[:b10 1 :b13 1]]}
+   {:i 40 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b11 0 :b13 2]" :wired [[:b11 0 :b13 2]]}
+   {:i 41 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:connect :b12 0 :b13 3]" :wired [[:b12 0 :b13 3]]}]}
+ {:id "work-tree" :kind :tutorial
+  :changes [{:i 1 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b1 \"bang\" 40 20]" :made {:b1 ["bang" 40 20]}}
+   {:i 2 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b2 \"tree\" 40 60]" :made {:b2 ["tree" 40 60]}}
+   {:i 3 :type :material :types #{:material} :s 0 :via :gesture :event "[:in :b2 [:edit [[:set [] [:piece {:tempo 80} [:section {:name \"A\"} [:voice {:name \"fl\"} [:measure {:meter [3 4]} \"e5/1…" :touched [:b2]}
+   {:i 4 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:box :b3 \"score\" 40 300]" :made {:b3 ["score" 40 300]}}
+   {:i 5 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b1 0 :b2 0]" :wired [[:b1 0 :b2 0]]}
+   {:i 6 :type :structure :types #{:structure} :s 0 :via :gesture :event "[:connect :b2 0 :b3 0]" :wired [[:b2 0 :b3 0]]}
+   {:i 7 :type :material :types #{:material} :s 1 :via :gesture :event "[:in :b2 [:edit [[:set [1 0 0 0] \"e5/.5 f5 g5 a5 b5/1\"]]]]" :touched [:b2]}
+   {:i 8 :type :material :types #{:material} :s 1 :via :gesture :event "[:in :b2 [:edit [[:attrs [] {:tempo 80, :defs {:cell \"e5/.5 d5 c5/2\"}}] [:insert [2] [:section {:name \"C\"} [:voice {:na…" :touched [:b2]}
+   {:i 9 :type :structure :types #{:structure} :s 1 :via :gesture :event "[:batch [[:delete :b2] [:box :b4 \"grove @work\" 40 60] [:connect :b1 0 :b4 0] [:connect :b4 0 :b3 0]]]" :made {:b4 ["grove @work" 40 60]} :gone [:b2] :wired [[:b1 0 :b4 0] [:b4 0 :b3 0]] :unwired [[:b1 0 :b2 0] [:b2 0 :b3 0]]}]}]

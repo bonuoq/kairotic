@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 92 · fold · kernel tests</title>
+<pre id="out">Running…</pre>
+<script src="https://cdn.jsdelivr.net/npm/scittle@0.7.30/dist/scittle.js" type="application/javascript"></script>
+<script>
+// The kernel's tests, in ClojureScript (kernel.cljs) on the kernel (../kairotic/fold.cljs) and the eighteen histories.
+window.addEventListener("DOMContentLoaded", async function () {
+  const out = document.getElementById("out");
+  try {
+    const get = async (u) => { const r = await fetch(u, { cache: "no-cache" }); if (!r.ok) throw new Error("could not read " + u); return r.text(); };
+    const [kernel, histories, tests] = await Promise.all([get("../kairotic/fold.cljs"), get("../histories.edn"), get("kernel.cljs")]);
+    window.kairoticHistories = histories;
+    scittle.core.eval_string(kernel);
+    const { results, notes } = JSON.parse(scittle.core.eval_string(tests));
+    const bad = results.filter((x) => !x[1]);
+    window.kairoticResults = { total: results.length, failed: bad.map((x) => x[0]) };
+    out.textContent = `${results.length - bad.length} / ${results.length} passed\n\n` +
+      results.map(([w, ok]) => (ok ? "  ok   " : "  FAIL ") + w).join("\n") + "\n\n" + notes.map((s) => "  · " + s).join("\n");
+  } catch (e) {
+    out.textContent = "Error: " + (e.message || e);
+    window.kairoticResults = { total: 0, failed: ["error: " + (e.message || e)] };
+  }
+});
+</script>

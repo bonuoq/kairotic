@@ -582,6 +582,7 @@
   `(pbind …)`: code that returned a list of events played it once. Now that code is evaluated again for each pass
   (drawing at random anew, from the same seed), and so are phrases that count their own passes:
   `(concat (pbind a 1) (pbind b 1))` goes round both. `@kairotic/patterns` 0.3.5.
+- **Study 92 · fold**: the history of a work read at several distances (every change, by box, by type, from mark to mark), drawn folded, in lanes and one box at a time. The app's History is as it was (#298).
 - **Claude composes inside `grove @`** (#117, #382). A patch as code can now say what a box with @ holds,
   `(box :b1 "grove @canon" 40 40)` `(inside :b1 …)`: checked at every level, and put in the box's line when it comes in
   (a patch made by Claude or by an agent, or a link written so). What Claude reads asks it to put the trees and what

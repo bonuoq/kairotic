@@ -1,0 +1,58 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 92 · fold · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../index.html" style="width:1320px;height:1300px;border:0"></iframe>
+<script type="module">
+// The study's page in a frame: a history folded, the distance and the filters, a piece opened, the moment marked in
+// every view, a box followed, the keyboard. (A .kairotic opened needs the app beside the studies: it is not here.)
+const results = [], errors = [];
+const is = (what, ok) => results.push([what, !!ok]);
+const frame = document.getElementById("page");
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+const w = frame.contentWindow, d = frame.contentDocument;
+w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+const wait = async (ok, ms = 60000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 50)); } return false; };
+const all = (s) => [...d.querySelectorAll(s)];
+const click = (el) => el.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+const slide = (id, v) => { const e = d.getElementById(id); e.value = v; e.dispatchEvent(new w.Event("input", { bubbles: true })); };
+const press = (key) => d.body.dispatchEvent(new w.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+const count = () => d.getElementById("count").textContent;
+try {
+  is("the page opens on the canon, by box: 41 changes, 11 pieces",
+     await wait(() => w.kairoticReady) && count() === "41 changes → 11 pieces" && all("#folded .piece").length === 11);
+  const P = w.kairoticPage, at = () => P.state().at;
+  is("in lanes: every change, and the pieces behind", all("#lanes .step").length === 41 && all("#lanes .band").length === 11);
+  is("at the last moment, marked in the lanes and in the folded history",
+     at() === 41 && d.querySelector("#lanes .step.at").dataset.i === "41" && d.querySelector("#folded .piece.at").dataset.to === "41");
+  const piece = () => d.querySelector('#folded .piece[data-from="3"]');
+  is("a piece says what it did", piece().textContent.includes("8 boxes, 10 wires"));
+  click(piece());
+  is("clicked, it opens on its twenty changes and you are at its end; the patch marks what it touched",
+     piece().querySelectorAll(".step").length === 20 && at() === 22 && all("#patch rect.linked").length === 8);
+  click(piece().querySelectorAll(".step")[4]);
+  is("a change clicked: there you are, in every view", at() === 7 && d.querySelector("#lanes .step.at").dataset.i === "7" && d.getElementById("info").textContent.startsWith("7 of 41"));
+  press("ArrowRight"); const inside = at(); press("Enter"); press("ArrowRight"); const folded = at(); press("ArrowRight");
+  is("→ goes change by change in an open piece, and piece by piece once closed", inside === 8 && folded === 22 && at() === 23);
+  slide("distance", 0); is("every change", count() === "41 changes → 41 pieces");
+  slide("distance", 3); is("passages: from mark to mark", count() === "41 changes → 4 pieces" && all("#lanes .band").length === 4);
+  slide("distance", 1); slide("gap", 1);
+  is("a pause cuts", count() === "41 changes → 13 pieces"); slide("gap", 0);
+  const chip = () => all("#filters .chip").find((c) => c.textContent.includes("structure"));
+  click(chip());
+  is("a type taken out: read without it, its changes still in their place, faint",
+     count().startsWith("13 of 41 changes") && chip().getAttribute("aria-pressed") === "false" && all("#lanes .step").length === 41 && all("#lanes .step.off").length === 28);
+  click(chip());
+  click(d.querySelector('#lanes .step[data-i="41"]'));
+  const gain = all("#patch .pbox").find((b) => b.textContent.includes("gain~")); click(gain);
+  is("a box followed: its changes, and its number as a curve",
+     d.getElementById("box-name").textContent.includes("gain~ 0.7") && all("#box .curve").length === 1 && d.querySelector("#patch .pbox.sel").textContent.includes("gain~"));
+  const s = d.getElementById("which"); s.value = "presets"; s.dispatchEvent(new w.Event("change", { bubbles: true }));
+  is("another history: its three snapshots", count().startsWith("41 changes") && P.pieces().filter((p) => p.type === "mark").map((p) => p.title).join() === "calm,pulse,storm");
+} catch (e) { errors.push(String(e.message || e)); }
+for (const e of errors) results.push(["no errors: " + e, false]);
+const bad = results.filter((r) => !r[1]);
+document.getElementById("out").textContent = `${results.length - bad.length} / ${results.length} passed\n\n` + results.map(([t, ok]) => (ok ? "  ok   " : "  FAIL ") + t).join("\n");
+window.kairoticResults = { total: results.length, failed: bad.map((r) => r[0]) };
+</script>
