@@ -140,35 +140,68 @@ return topoi.topos_of("cadence", topoi.cadence_facts(ty_17, fig, bass, ca_12, sq
 };
 
 };
-var read_cadence = function (p) {
-const ks_1 = squint_core.get(p, "keys");
-const k_2 = t.read_key(squint_core.last(ks_1));
-const r_3 = read_in(p, k_2);
-const prev_4 = squint_core.some((function (x) {
-const k2_5 = t.read_key(x);
-if (squint_core.truth_(t.same_key_QMARK_(k2_5, k_2))) {
+var read_cadence = /* @__PURE__ */ (() => {
+let f26_1 = null;
+const impl29_2 = (function (p) {
+return read_cadence(p, false);
+
+});
+const impl30_3 = (function (p, last_QMARK_) {
+const ks_4 = squint_core.get(p, "keys");
+const k_5 = t.read_key(squint_core.last(ks_4));
+const r_6 = read_in(p, k_5);
+const prev_7 = squint_core.some((function (x) {
+const k2_8 = t.read_key(x);
+if (squint_core.truth_(t.same_key_QMARK_(k2_8, k_5))) {
 return null} else {
-return k2_5;
+return k2_8;
 };
 
-}), squint_core.reverse(ks_1));
-if (squint_core.truth_(((squint_core.truth_(prev_4)) ? ((((squint_core.get(k_2, "mode") === "major")) && ((((squint_core.get(prev_4, "mode") === "minor")) && ((((squint_core.get(r_3, "formula") == null)) || ((squint_core.get(r_3, "formula") === "half")))))))) : (prev_4)))) {
-const r2_6 = read_in(p, prev_4);
-if (squint_core.truth_((() => {
-const and_7_8 = squint_core.get(r2_6, "formula");
-if (squint_core.truth_(and_7_8)) {
-if (!(squint_core.get(r2_6, "formula") === "half")) {
-return squint_core.contains_QMARK_((new Set (["I", "i"])), squint_core.get(squint_core.last(squint_core.get(r2_6, "chords")), "name"))} else {
+}), squint_core.reverse(ks_4));
+const home_9 = ((squint_core.truth_(squint_core.get(p, "key"))) ? (t.read_key(squint_core.get(p, "key"))) : (null));
+const full_QMARK__10 = (function (x) {
+const and_11_12 = squint_core.get(x, "formula");
+if (squint_core.truth_(and_11_12)) {
+if (!(squint_core.get(x, "formula") === "half")) {
+return squint_core.contains_QMARK_((new Set (["I", "i"])), squint_core.get(squint_core.last(squint_core.get(x, "chords")), "name"))} else {
 return false}} else {
-return and_7_8};
+return and_11_12};
 
-})())) {
-return squint_core.assoc(r2_6, "picardy", (squint_core.get(squint_core.last(squint_core.get(r2_6, "chords")), "name") === "I"))} else {
-return r_3};
+});
+const open_QMARK__13 = (((squint_core.get(r_6, "formula") == null)) || ((squint_core.get(r_6, "formula") === "half")));
+if (squint_core.truth_(((squint_core.truth_(prev_7)) ? ((((squint_core.get(k_5, "mode") === "major")) && ((((squint_core.get(prev_7, "mode") === "minor")) && (open_QMARK__13))))) : (prev_7)))) {
+const r2_14 = read_in(p, prev_7);
+if (squint_core.truth_(full_QMARK__10(r2_14))) {
+return squint_core.assoc(r2_14, "picardy", (squint_core.get(squint_core.last(squint_core.get(r2_14, "chords")), "name") === "I"))} else {
+return r_6};
 } else {
-return r_3};
+if (squint_core.truth_(((squint_core.truth_(last_QMARK_)) ? (((squint_core.truth_(home_9)) ? ((((squint_core.get(home_9, "mode") === "minor")) && (((squint_core.not(t.same_key_QMARK_(home_9, k_5))) && (open_QMARK__13))))) : (home_9))) : (last_QMARK_)))) {
+const r2_15 = read_in(p, home_9);
+if (squint_core.truth_(full_QMARK__10(r2_15))) {
+return squint_core.assoc(r2_15, "picardy", (squint_core.get(squint_core.last(squint_core.get(r2_15, "chords")), "name") === "I"))} else {
+return r_6};
+} else {
+return r_6}};
 
-};
+});
+f26_1 = (function (...args27) {
+const self31_16 = this;
+const G__32_17 = args27.length;
+switch (G__32_17) {case 1:
+return impl29_2.call(self31_16, args27[0]);
+
+break;
+case 2:
+return impl30_3.call(self31_16, args27[0], args27[1]);
+
+break;
+default:
+throw (new Error(`${"Invalid arity: "}${args27.length??''}`))};
+
+});
+return f26_1;
+
+})();
 var read_in = function (p, k) {
 const m_1 = squint_core.get(k, "mode");
 const n_2 = squint_core.count(squint_core.get(p, "satb"));

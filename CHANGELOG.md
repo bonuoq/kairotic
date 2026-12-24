@@ -83,6 +83,14 @@
   of `cac`, `comes`, `euclid`, `necklace` and `quantize` resized `tree` boxes, which have no size of their own since
   they show only their continuum (*work-tree* gets a `score` camera instead). An open form (`[:open … [:frag …]]`,
   read by `paths`) is no longer reported as unknown tags.
+- **Study 89: a chorale in minor ends in its key.** The catalogue read the last phrase of 115 chorales in minor, which
+  end on the tonic's major chord (a tierce de Picardie), as a half cadence in their subdominant (Allein zu dir, Herr
+  Jesu Christ: i – V/V – V in D minor). The last phrase is now read in the chorale's key, as a full close: half
+  cadences in the catalogue go from 721 to 606, and in the calibration chorales in minor the last phrase closes in the
+  tonic in 92 % (19 % before). The tables were counted again (1566 of 1832 calibration phrases read, 1485 before). On
+  the held-out phrases, against the corrected catalogue, the engine's cadence is habitual in 58.3 % and Bach's is in
+  its top 3 in 34.6 %. 44 inner phrases in minor that end on the tonic's major chord are still read as half cadences
+  in the subdominant: whether they are, is the musician's call.
 - **Study 89: pins that are not lost.** A pinned cadence that a hard rule refuses is no longer replaced in silence:
   the phrase shows ◌ and which rule refused it, and why. And a pin reaches the phrases before it: writing a cadence
   that a later phrase is pinned to, under the same soprano and key, costs as `cadence/repeat-in-chorale` says.
