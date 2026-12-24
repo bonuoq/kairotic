@@ -26,7 +26,9 @@ temprana, central, tardía, penúltima, última), el paso entre las tonalidades 
 cadencia más barata de la celda bajo la soprano (el plan no pide a la soprano lo que no puede dar). Después, el paso de
 las cadencias elige dentro de la celda del plan (la regla dura `cadence/in-plan`). La página muestra la fila del plan,
 las otras celdas de cada frase con cuánto más cuesta la fila entera pasando por cada una, y las filas siguientes;
-desmarca *the plan of the chorale first* para compararlo con las cadencias solas.
+desmarca *the plan of the chorale first* para compararlo con las cadencias solas. *Draw* sortea también el plan,
+entre todas las filas que dejan los pins, tan a menudo como dice su coste: la fila más barata es siempre la más
+común, y Bach no siempre la escribe.
 
 ## Paso 1: las cadencias (`engine/cadences.cljc`)
 

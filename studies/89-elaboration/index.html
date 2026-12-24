@@ -320,7 +320,9 @@ window.engine = {
     problem.given.heard = heard || {};
     problem.given["cadence-pins"] = pins || {};
     problem.given["cell-pins"] = (plan && plan.cells) || {};
-    const opts = { cadences: { pins: pins || {}, r: seed == null ? null : core.rng(seed), temp: 1 } };
+    // Draw draws the plan too (among every row the pins allow), then each unpinned cadence inside it
+    const opts = { cadences: { pins: pins || {}, r: seed == null ? null : core.rng(seed), temp: 1 },
+                   plan: { r: seed == null ? null : core.rng(seed + 7919), temp: 1 } };
     const t0 = performance.now();
     const out = core.solve(problem, style, opts);
     const ms = performance.now() - t0;
@@ -330,13 +332,14 @@ window.engine = {
       ms, key: problem.given.key,
       // the plan: the row chosen (its cells, its cost rule by rule), every phrase's other cells with what the whole
       // row would cost more through each, and the next rows
+      // (the row chosen is the cheapest, or the one drawn; the cheapest carries each phrase's other cells)
       plan: pe && pe.alternatives.length ? plain({
-        cost: pe.alternatives[0].cost,
-        cells: pe.alternatives[0].cand.cells.map(cellOf),
-        costs: pe.alternatives[0].costs.map((c) => ({ rule: c.rule, cost: c.cost, why: core.why_of(c.why) })),
+        cost: pe.alternatives[pe.chosen].cost, drawn: pe.chosen > 0,
+        cells: pe.alternatives[pe.chosen].cand.cells.map(cellOf),
+        costs: pe.alternatives[pe.chosen].costs.map((c) => ({ rule: c.rule, cost: c.cost, why: core.why_of(c.why) })),
         options: pe.alternatives[0].cand.options.map((o) => o.map(cellOf)),
         pinned: Object.keys(pe.alternatives[0].cand.pins || {}).map(Number),
-        rows: pe.alternatives.slice(1, 7).map((a) => ({ cost: a.cost, cells: a.cand.cells.map(cellOf) })) }) : null,
+        rows: pe.alternatives.filter((a, j) => j !== pe.chosen).slice(0, 6).map((a) => ({ cost: a.cost, cells: a.cand.cells.map(cellOf) })) }) : null,
       places: out.trace.filter((e) => e.step === "cadences").map((e0, i) => {
         // with the plan, the cadences outside its cell (refused by cadence/in-plan alone, the last rule: they passed
         // every other and carry their whole cost) are still listed, after those inside: pinning one moves the plan
@@ -938,7 +941,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                                                           "' data-cell-ph='" i "'><b>" (inc i) "</b> " (if (contains? cells i) "● " "")
                                                           (esc (cell-label c)) "</span>"))
                                        best))
-                   " <span class='key'>" (.toFixed (:cost pl) 2) " · "
+                   " <span class='key'>" (when (:drawn pl) "drawn · ") (.toFixed (:cost pl) 2) " · "
                    (str/join ", " (map #(str (str/replace (:rule %) "plan/" "") " " (.toFixed (:cost %) 2)) (:costs pl)))
                    "</span></div>"
                    "<div class='planopts'><span class='key'>Phrase " (inc sel) " could close in:</span> "
@@ -950,7 +953,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                    (when (seq (:rows pl))
                      (str "<div class='planalts'><span class='key'>Next plans (click to pin the cells that differ):</span>"
                           (apply str (map-indexed (fn [j r]
-                                                    (str "<div class='planalt' data-row='" j "'>+" (.toFixed (- (:cost r) (:cost pl)) 2) " "
+                                                    (str "<div class='planalt' data-row='" j "'>" (let [d (- (:cost r) (:cost pl))] (str (if (neg? d) "−" "+") (.toFixed (js/Math.abs d) 2))) " "
                                                          (str/join " / " (map-indexed (fn [i c] (let [d (not= (:id c) (:id (nth best i nil)))]
                                                                                                    (str (when d "<b>") (esc (cell-label c)) (when d "</b>"))))
                                                                                        (:cells r)))

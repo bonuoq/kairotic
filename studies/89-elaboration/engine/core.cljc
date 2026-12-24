@@ -103,7 +103,8 @@
    reaches the rules of the first four. A pin a hard rule refuses is kept all the same (the musician decides), with a
    warning: it joins the alternatives, last, judged by the soft rules, and the trace says which rule it breaks and why
    (:pin-refused). A pin that is not a candidate of its place cannot be kept: the engine chooses there.
-   opts: :pins {place-index cand-id} (the musician's choices), :r (a random source; nil takes the cheapest), :temp."
+   opts: :pins {place-index cand-id} (the musician's choices), :r (a random source; nil takes the cheapest), :temp.
+   A step with a :draw (fn [ctx place r temp] → candidate) draws by itself when drawn (the plan: among all its rows)."
   [step style ctx opts]
   (let [places ((:places step) ctx)
         pins (:pins opts)
@@ -132,7 +133,18 @@
               alts (if kept (conj alts kept) alts)
               a (if kept (assoc a :alternatives alts) a)
               at (if kept (dec (count alts)) at)
-              k (if (some? at) at (draw alts (:r opts) (:temp opts)))
+              ;; a step may draw by itself among more than its listed alternatives (the plan: every row): what it draws
+              ;; is judged and joins the alternatives, if it is not there already
+              own (when (and (nil? at) (:r opts) (:draw step))
+                    (when-let [cd ((:draw step) (assoc ctx :chosen chosen :index i :pinned pinned) (nth places i) (:r opts) (:temp opts))]
+                      (or (first (keep-indexed (fn [k j] (when (== (:id (:cand j)) (:id cd)) k)) alts))
+                          (judge (:rules step) style (assoc ctx :chosen chosen :index i :pinned pinned :place (nth places i) :style style) cd))))
+              alts (if (map? own) (conj alts own) alts)
+              a (if (map? own) (assoc a :alternatives alts) a)
+              k (cond (some? at) at
+                      (map? own) (dec (count alts))
+                      (some? own) own
+                      :else (draw alts (:r opts) (:temp opts)))
               c (when (some? k) (:cand (nth alts k)))]
           (recur (inc i) (conj chosen c)
                  (conj trace (cond-> (assoc a :step (:id step) :index i :chosen k
