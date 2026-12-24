@@ -3675,9 +3675,9 @@ See also: `reader`, `adsr~`
 
 ### text · `@kairotic/melopoeia`
 
-`text [grc|ja] [meter]`
+`text [grc|ja|de] [meter]`
 
-A text read in a language and given out as a musical tree (left): one note per syllable (Greek) or mora (Japanese), timed as the language's prosody times it in a meter, each carrying its lyrics — :syl, :accent (its class in the language: :acute, :H, :kernel…), :qty (long or short), :lend at the end of a line — so a tree box shows the words under the notes and plays them. The words: the language (grc, the default, or ja) and a meter of it — Greek: hexameter, pentameter, iambic-trimeter, iambic-dimeter, free (the default) or seikilos; Japanese: bekku (its 4-beat lines, the default) or morae. A text comes as a string or the words of a message (msg furu ike ya / kawazu tobikomu / mizu no oto); / ends a line. On the right, each line as the engine reads it ({:text :meter :units …}), or [:error "…"]. :languages lists the languages there are, with their meters. German is in the package's data (its classes and weights, for the chorales) but is not read from a text yet: it has no syllabifier.
+A text read in a language and given out as a musical tree (left): one note per syllable (Greek, German) or mora (Japanese), timed as the language's prosody times it in a meter, each carrying its lyrics — :syl, :accent (its class in the language: :acute, :H, :kernel, :S…), :qty (long or short), :lend at the end of a line — so a tree box shows the words under the notes and plays them. The words: the language (grc, the default, ja or de) and a meter of it — Greek: hexameter, pentameter, iambic-trimeter, iambic-dimeter, free (the default) or seikilos; Japanese: bekku (its 4-beat lines, the default) or morae; German has none: a quarter a syllable in 4/4, as the chorales set their words, each line with an upbeat or without, whichever puts its stressed syllables (:S, :C) on the strong beats. A text comes as a string or the words of a message (msg furu ike ya / kawazu tobikomu / mizu no oto); / ends a line. On the right, each line as the engine reads it ({:text :meter :units …}), or [:error "…"]. :languages lists the languages there are, with their meters.
 
 **Inlets** 
 
