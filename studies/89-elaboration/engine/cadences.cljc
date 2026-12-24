@@ -492,16 +492,17 @@
 
    {:id :cadence/repeat-in-chorale
     :tally false
-    :doc "Where an earlier phrase of the chorale closed in the same key under the same last two soprano notes, writing its cadence again (the same bass and figures) costs what it costs in Bach: in the calibration chorales he writes the same cadence in 32 % of such phrases in major (64 of 202) and 18 % in minor (18 of 101), another in the rest."
+    :doc "Where an earlier phrase of the chorale (or a later one the musician pinned) closed in the same key under the same last two soprano notes, writing its cadence again (the same bass and figures) costs what it costs in Bach: in the calibration chorales he writes the same cadence in 32 % of such phrases in major (64 of 202) and 18 % in minor (18 of 101), another in the rest."
     :table "repeat-in-chorale" :within true
     :context (fn [ctx c]
                (let [phrases (:phrases (:given ctx)) h (or (:hold c) 0)
                      last2 (fn [sop hold] (let [w (window sop hold)] [(mod (nth w 1) 12) (mod (nth w 2) 12)]))
                      mine (last2 (:soprano (:place ctx)) h)
-                     earlier (keep-indexed (fn [j e] (when (and (some? e) (== (:name (:key e)) (:name (:key c))) (== (or (:hold e) 0) h)
-                                                              (= (last2 (:soprano (nth phrases j)) h) mine))
-                                                     e))
-                                           (or (:chosen ctx) []))]
+                     same? (fn [j e] (and (some? e) (== (:name (:key e)) (:name (:key c))) (== (or (:hold e) 0) h)
+                                          (= (last2 (:soprano (nth phrases j)) h) mine)))
+                     ;; the phrases before, as chosen, and those after that the musician pinned
+                     earlier (concat (keep-indexed (fn [j e] (when (same? j e) e)) (or (:chosen ctx) []))
+                                     (keep (fn [[j e]] (let [j (js/Number j)] (when (and (> j (:index ctx)) (same? j e)) e))) (or (:pinned ctx) {})))]
                  (when (seq earlier)
                    (let [fb (figured-bass c)
                          again (some #(and (= (:bass %) (:bass c)) (= (figured-bass %) fb)) earlier)]

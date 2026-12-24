@@ -91,6 +91,9 @@
   the held-out phrases, against the corrected catalogue, the engine's cadence is habitual in 58.3 % and Bach's is in
   its top 3 in 34.6 %. 44 inner phrases in minor that end on the tonic's major chord are still read as half cadences
   in the subdominant: whether they are, is the musician's call.
+- **Study 89: pins that are not lost.** A pinned cadence that a hard rule refuses is no longer replaced in silence:
+  the phrase shows ◌ and which rule refused it, and why. And a pin reaches the phrases before it: writing a cadence
+  that a later phrase is pinned to, under the same soprano and key, costs as `cadence/repeat-in-chorale` says.
 - **Study 89: the cadence formulas are topoi, as data.** The first step of the rhetorical engine (discussion #731):
   each formula (ii6/5–V–I, compound-64, phrygian…) is a topos in `engine/topoi.cljc`, with its holes, when it holds
   (in the syntax of Study 80's `choose.mjs`, read by its `holds`), what it asks of the later steps, its source and its
