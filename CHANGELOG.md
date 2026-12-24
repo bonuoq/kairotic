@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **A topic for Claude: a patch that Claude changes** (#545). A tone that sounds without Claude, then how to ask the
+  Claude tab for a change, which arrives as one event with the request as its why; the second step makes that
+  change by hand, as the code Claude answers with. In English and Spanish.
 - **A topic for the core: every change is in the history** (#545). One tone whose frequency is dragged in the text,
   each value let go one event; then a snapshot to come back to, and a branch. In English and Spanish.
 - **`grove @` and `lab~ @` have their help** (#545). Each opens with a patch that works (a phrase and its fifth; a
