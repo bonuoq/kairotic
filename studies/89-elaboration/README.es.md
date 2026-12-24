@@ -65,6 +65,24 @@ tonalidades, sus disonancias, cómo empieza y acaba): juntas son lo que el puent
 una se puede pesar o apagar. Un peso reordena las líneas sorteadas; no sortea otras (los pesos del propio puente siguen
 como los afinó el Estudio 76).
 
+**Una segunda fuente: el partimento** (`engine/schemata.cljc`). Las líneas del puente son las maneras más comunes bajo
+cada negra, y las más baratas tienen poco carácter: en 147 frases apartadas van en 10ªs con la soprano más que las de
+Bach, tienen menos clases de nota, menos ámbito y ningún salto de octava, y bajo el puente la línea de Bach es menos
+probable que la más barata en 127 de 141. En Vater unser im Himmelreich (BWV 245/5) Bach escribe 8 dominantes
+secundarias y las 12 líneas más baratas, unas 3: el puente no las sortea, pongas los pesos que pongas. Por eso el paso
+2 tiene una segunda fuente: los esquemas del partimento de @kairotic/cac (IJzerman, caps. 1, 2 y 5: 7–6, 2–3, quinta
+abajo cuarta arriba, fauxbourdon, romanescas, Prinner, Quiescenza, Fenaroli, Folía…), cada uno leído como esqueleto (su
+bajo grado a grado, lo que pone encima de cada nota) y colocado bajo la soprano donde sus notas encajan (todas las
+negras fuertes, todas las débiles menos una), en la tonalidad del coral y en la de la cadencia; el puente escribe las
+seis mejores colocaciones por esas notas, y las que lo admiten también con dominantes secundarias por el camino (un V7
+sobre cada nota que está una 4ª por debajo de la siguiente; la sensible y el V6/5 bajo un paso que sube). Cada línea
+dice de dónde viene y por qué está ahí.
+
+**Los rasgos describen, no juzgan.** Cada línea lleva sus rasgos (notas fuera de la tonalidad, dominantes secundarias,
+saltos y saltos de octava, movimiento contrario a la soprano y en 3ªs, 6ªs o 10ªs con ella, ámbito, clases de nota), y
+los de Bach se leen al lado desde sus cuatro voces. Un rasgo no pesa nada: el coste sigue siendo lo que era, un aviso de
+lo rara que es una línea según las cuentas de Bach, no una medida de lo buena que es.
+
 ## Grados en do móvil (`engine/tonal.cljc`)
 
 Todo lo que dice una cadencia se dice en do móvil, con el menor leído desde do (do re me fa sol le te, con la y ti
@@ -114,7 +132,8 @@ línea entera. Las líneas salen de la más barata a la más cara, con nombres d
 una; se nombran la negra antes de la cadencia y las notas de su familia. Al pasar sobre una línea se ve y se oye en el
 lugar del motor; un clic la fija (otro la suelta). Debajo, las reglas del paso: al arrastrar un peso las líneas se
 reordenan mientras se mueve; al desmarcar una, se apaga. *Write every phrase's bass* escribe las demás, frase a frase,
-en la partitura del coral entero.
+en la partitura del coral entero. *One a source* muestra la línea más barata de cada fuente (el puente, cada esquema; al
+pasar sobre la fuente se lee el porqué); desmarcado, las 12 más baratas. Los rasgos de cada línea, junto a los de Bach.
 
 **Marcas, y una voz para las cifras.** Bajo las cifras, marca la cadencia del motor según la oyes: ✓ sirve (queda
 fijada en su frase) o ✗ no sirve, con su porqué. Las marcas se guardan en el navegador y se listan (× quita una), y el
