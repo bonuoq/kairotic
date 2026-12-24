@@ -2792,6 +2792,46 @@ Writes to the REPL whatever it receives, after its label: print out0 writes out0
 
 See also: `msg`, `format`, `str`
 
+### prosody · `@kairotic/melopoeia`
+
+`prosody [de|grc|ja]`
+
+Where a sung text and its meter disagree. A tree with lyrics in (a text box's, a chorale's: notes with :syl and :accent): the same tree out (left), each clash's why and cost on its note — the analysis layer, so a tree box that shows its analysis says them there —, and the clashes on the right, each {:rule :at :against :cost :cost-of :why}. A clash: a syllable more prominent than its neighbour falls on a weaker place in the bar (mt/prosody-claims' rule :stress-on-weaker); its cost, the prominence between them × the metric levels between their places × the weight of that kind of pair. The weights are the language's (the tree's :lang, or the box's word: de, grc, ja): :prominence of each class, :pairs of each kind of clash — German's counted from how much Bach avoids each. [:pair :C :F 0.5] weighs a kind of clash anew (0: none), [:prominence :S 2] a class; a weight in the box can be dragged, and the tree is judged again as it moves. :reset takes the language's weights again; :weights sends those it judges with (right).
+
+**Inlets** 
+
+0. a tree with lyrics (text, a chorale); [:pair :C :F 0.5]; [:prominence :S 2]; :reset; :weights; bang
+
+**Outlets** 
+
+0. the tree, each clash's why and cost on its note (the analysis layer)
+1. the clashes ({:rule :at :against :cost :cost-of :why}), the weights, or [:error "…"]
+
+**Messages and gestures**
+
+- `a tree`: judged with its language's weights
+- `[:pair :C :F 0.5]`: a kind of clash weighed anew (0: no clash); dragging it in the box does the same
+- `[:prominence :S 2]`: a class weighed anew
+- `:reset`: the language's weights again
+- `:weights`: sends the weights it judges with (right)
+- `bang`: judges the tree again
+
+**Try:** Write a line in text de: the tree comes through with its clashes. Show the analysis in the tree box after it to read each one under its note; drag a weight in the prosody box and watch the clashes change.
+
+```clojure
+(box :b1 "msg \"Herzlich tut mich verlangen\"" 40 30)
+(box :b2 "text de" 40 80)
+(box :b3 "prosody" 40 130)
+(box :b4 "tree" 40 210)
+(box :b5 "print" 300 130)
+(connect :b1 0 :b2 0)
+(connect :b2 0 :b3 0)
+(connect :b3 0 :b4 0)
+(connect :b3 1 :b5 0)
+```
+
+See also: `text`, `tree`, `cac`
+
 ### pulse
 
 `pulse [division]`
@@ -3708,7 +3748,7 @@ A text read in a language and given out as a musical tree (left): one note per s
 (connect :b2 1 :b4 0)
 ```
 
-See also: `tree`, `msg`
+See also: `tree`, `msg`, `prosody`
 
 ### timeline
 
