@@ -160,6 +160,23 @@ export async function run() {
        core.weight({ weights: {} }, sa) === 1.5 && core.weight({ weights: { "cadence/soprano-antepenult": 1 } }, sa) === 1 &&
        core.weight({ weights: {} }, { id: "x" }) === 1);
   }
+  // pins: one a hard rule refuses is not lost in silence; a pin later in the chorale reaches the phrases before it
+  {
+    const two = [{ id: "p1", soprano: [67, 65, 64, 62, 60], strong: [true, false, true, false, true] },
+                 { id: "p2", soprano: [67, 65, 64, 62, 60], strong: [true, false, true, false, true] }];
+    const pr = C.problem({ tonic: "C", mode: "major" }, two, tables);
+    const free = core.solve(pr, { weights: {}, off: [] }, {});
+    const bad = free.trace[0].refused[0].cand.id;
+    const r = core.solve(pr, { weights: {}, off: [] }, { cadences: { pins: { 0: bad } } }).trace[0];
+    is("a pin a hard rule refuses: the engine chooses, and the trace names the rule that refused it",
+       r.by === "engine" && r["pin-refused"] && r["pin-refused"].id === bad && !!r["pin-refused"].rule);
+    const first = free.trace[0].alternatives[0].cand.id;
+    const later = core.solve(pr, { weights: {}, off: [] }, { cadences: { pins: { 1: first } } }).trace[0];
+    const costs = later.alternatives.find((j) => j.cand.id === first).costs;
+    is("a pin on the second phrase reaches the first: writing the pinned cadence again costs (cadence/repeat-in-chorale)",
+       costs.some((c) => c.rule === "cadence/repeat-in-chorale") &&
+       !free.trace[0].alternatives[0].costs.some((c) => c.rule === "cadence/repeat-in-chorale"));
+  }
   // the topoi: moulds as data, named alike for the engine's candidates and Bach's cadences
   is("every topos says its family, its holes, when it holds, where it comes from and why",
      TP.topoi.every((tp) => tp.family && tp.holes.length && tp.when && tp.source && tp.why));
