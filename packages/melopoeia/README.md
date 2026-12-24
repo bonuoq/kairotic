@@ -12,7 +12,7 @@ reads trees can work on them (discussion [#536](https://github.com/bonuoq/kairot
 
 | Class | What it does |
 |---|---|
-| `text [grc\|ja] [meter]` | a text in (a string, or the words of a msg; `/` ends a line) read in Ancient Greek (`grc`, the default) or Japanese (`ja`), out as a tree: one note per syllable or mora, timed as the language's prosody times it. Greek: `hexameter`, `pentameter`, `iambic-trimeter`, `iambic-dimeter`, `free` (the default) or `seikilos`, its syllables long or short by position and nature; Japanese: `bekku` (four beats a line, the default) or `morae`, with its Tokyo pitch accent. `[:meter :pentameter]` reads the same text again in another; on the right each line as the engine reads it (`{:text :meter :units …}`), `:languages` the languages there are, or `[:error "…"]` |
+| `text [grc\|ja\|de] [meter]` | a text in (a string, or the words of a msg; `/` ends a line) read in Ancient Greek (`grc`, the default), Japanese (`ja`) or German (`de`), out as a tree: one note per syllable or mora, timed as the language's prosody times it. Greek: `hexameter`, `pentameter`, `iambic-trimeter`, `iambic-dimeter`, `free` (the default) or `seikilos`, its syllables long or short by position and nature; Japanese: `bekku` (four beats a line, the default) or `morae`, with its Tokyo pitch accent; German: a quarter a syllable in 4/4, its stresses on the strong beats. `[:meter :pentameter]` reads the same text again in another; on the right each line as the engine reads it (`{:text :meter :units …}`), `:languages` the languages there are, or `[:error "…"]` |
 
 ```clojure
 (box :b1 "msg \"furu ike ya / kawazu tobikomu / mizu no oto\"" 40 30)
@@ -31,10 +31,14 @@ chorales need it: the classes of their annotated syllables). `schema.edn` says w
 `:pairs` are counted from how much Bach avoids each kind in the chorales (Study 85's *Count again*); its
 classes' weights were set by ear. Greek's and Japanese's are proposals.
 
-German is not read from a text yet: in the chorales its words come already split into syllables, as the
-edition prints them under the notes, and the classes are given to those syllables by rules (the root stressed,
-prefixes such as be- and ver- not, heavy suffixes such as -keit with a secondary stress, a final -e a schwa, a list
-of grammatical words). Reading it from a text needs those rules as data here and a German syllabifier.
+German is read by rules written as data in `de.edn` (`stress.mjs` reads them): a syllabifier in the old spelling
+the chorales' edition prints (Chri-sten, zu-rü-cke, käm-pfen), and the rules the chorales' words were classed by
+(the root stressed; prefixes such as be- and ver- not; heavy suffixes such as -keit with a secondary stress; a final
+-e a schwa; a list of grammatical words; a few words whose stress is elsewhere, or decided by the sense: `:?`).
+Against the chorales: 98.9 % of the sung words are cut as the edition prints them (16,260 of 16,441), 99.8 % get the
+same classes. A German text is set a quarter a syllable in 4/4, as the chorales set their words, each line with an
+upbeat or without, whichever puts more of its prominence on the strong beats: 85.9 % of the syllables then fall on
+the kind of beat Bach puts them on, in the 1,834 phrases he sets a quarter a syllable (`tests/melopoeia.mjs`).
 
 A page inside claude.ai can bring a module from npm but cannot fetch a file there, so the languages also
 travel inside a module, `assets/languages.mjs`, written from `lang/` by `node packages/melopoeia/tools/languages.mjs`

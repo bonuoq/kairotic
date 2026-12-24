@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 // @kairotic/melopoeia in Node (discussion #536): the languages' module is up to date with lang/*.edn, every language
 // fits the schema and is the same as Study 77's, and read() gives the trees Study 77's engine gives — the Odyssey's
-// first line as a hexameter, Bashō's haiku in Bekku's beats. German is data, not read from a text: it says so.
+// first line as a hexameter, Bashō's haiku in Bekku's beats. German is cut and classed as the chorales' words are,
+// measured against their edition.
 //   node tests/melopoeia.mjs
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -9,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { languagesModule, target } from "../packages/melopoeia/tools/languages.mjs";
 import { loadLanguage, loadSchema, languageIds, check } from "../packages/melopoeia/assets/language.mjs";
 import { read, languages, metersOf } from "../packages/melopoeia/assets/melopoeia.mjs";
+import { stressOf } from "../packages/melopoeia/assets/stress.mjs";
 import * as S77 from "../studies/77-haiku/kairotic/language.mjs";
 import { prosodyOf } from "../studies/77-haiku/kairotic/prosody.mjs";
 import { rhythmOf } from "../studies/77-haiku/kairotic/rhythm.mjs";
@@ -31,7 +33,11 @@ for (const id of ids) {
   const study = await S77.loadLanguage(S77.languageUrl(id));
   // (its include named here, a path there; meter here, metre there)
   const { include: _a, ...ours } = loadLanguage(id), { include: _b, ...theirs } = study;
-  t(`${id} is Study 77's language, its includes merged the same`,
+  if (id === "de") {
+    // German has grown here (its syllables and stress, read from a text): what Study 77 has of it is the same
+    t("de keeps Study 77's classes and weights", same(ours.prominence, theirs.prominence) && same(ours.pairs, theirs.pairs) &&
+      Object.keys(theirs.accent.kinds).every((k) => k in ours.accent.kinds));
+  } else t(`${id} is Study 77's language, its includes merged the same`,
     JSON.stringify(ours) === JSON.stringify(theirs).replace(/metre/g, "meter").replace(/Metre/g, "Meter"));
 }
 t("grc's phonemes come in through its :include", !!(loadLanguage("grc").phonemes));
@@ -51,13 +57,62 @@ t("... a tree whose notes carry their lyrics (:syl :accent :lend)", /:syl "fu"/.
 t("... three lines", read("ja", haiku).lines.length === 3);
 
 const throws = (f) => { try { f(); return null; } catch (e) { return e.message; } };
-const de = throws(() => read("de", "Ein feste Burg"));
-t("German is not read from a text, and says why", /cannot be read from a text/.test(de || ""), de);
+// German, read from a text: a quarter a syllable in 4/4, on the beats that put its stress on the strong ones
+const burg = read("de", "Ein feste Burg ist unser Gott, / ein gute Wehr und Waffen.");
+t("read: German, Ein feste Burg after an upbeat, as Bach sets it", burg.edn.startsWith('[:voice {:lang "de"} [:measure {:meter [4 4]} [:rest {:dur 3}] [:note {:pitch "b4" :dur 1 :syl "Ein" :accent :F}]] [:measure {} [:note {:pitch "b4" :dur 1 :syl "fe" :wordpos :i :accent :S}]'), burg.edn.slice(0, 300));
+t("... its lines' syllables and classes", same(burg.lines.map((l) => [l.upbeat, l.classes.join(" ")]), [[true, "F S Ue C F S Ue C"], [true, "F S Ue C F S Ue"]]), JSON.stringify(burg.lines));
+t("... the last syllable held to the end of the bar, a line's end marked", /:syl "fen" :wordpos :t :accent :Ue :lend true\}\]\]\]$/.test(burg.edn) && /:syl "Gott" :accent :C :lend true/.test(burg.edn));
+t("... a German meter is refused: it has none", /no meters/.test(throws(() => read("de", "Gott", { meter: "iambic" })) || ""));
+const S = stressOf(loadLanguage("de"));
+t("German's syllables in the old spelling (Chri-sten, zu-rü-cke, käm-pfen, Mor-gen-stun-de, gro-sse, mensch-lich, ei-ner)",
+  same(["Christen", "zurücke", "kämpfen", "Morgenstunde", "grosse", "menschlich", "einer", "verein", "Jungfrau"].map((w) => S.syllabify(w).join("-")),
+       ["chri-sten", "zu-rü-cke", "käm-pfen", "mor-gen-stun-de", "gro-sse", "mensch-lich", "ei-ner", "ver-ein", "jung-frau"]),
+  ["Christen", "zurücke", "kämpfen", "Morgenstunde", "grosse", "menschlich", "einer", "verein", "Jungfrau"].map((w) => S.syllabify(w).join("-")).join(" "));
+t("... and their classes (Herr-lich-keit, re-gie-ren, Er-de, Ge-bot, da-rum)",
+  same([["Herrlichkeit"], ["regieren"], ["Erde"], ["Gebot"], ["darum"]].map(([w]) => S.classify(w, S.syllabify(w)).join(" ")), ["S S2 S2", "U S Ue", "S Ue", "U S", "? ?"]),
+  [["Herrlichkeit"], ["regieren"], ["Erde"], ["Gebot"], ["darum"]].map(([w]) => S.classify(w, S.syllabify(w)).join(" ")).join(" | "));
+
+// measured against the chorales (their words as the edition prints them, a syllable a note; and their classes)
+{
+  const L = JSON.parse(readFileSync(join(root, "studies", "_shared", "chorales", "lyrics.json"), "utf8"));
+  const clean = (x) => x.replace(/ /g, " ").trim().replace(/^\d+\.\s*/, "").replace(/[^\p{L}'’-]/gu, "").replace(/’/g, "'").replace(/^-+|-+$/g, "");
+  let words = 0, cut = 0, classed = 0;
+  for (const ph of Object.values(L.phrases)) for (const tx of ph.texts) {
+    let cur = null;
+    const flush = () => { if (cur && cur.length) { const w = cur.map((x) => x[0]).join(""); const got = S.syllabify(w); words++;
+      if (got.join("-") === cur.map((x) => x[0].toLowerCase().replace(/'/g, "")).filter(Boolean).join("-")) cut++;
+      if (S.classify(w, got).join() === cur.map((x) => x[1]).join()) classed++; } cur = null; };
+    for (const q of tx.quarters) for (const [syl, kind, st] of [q.syl ? [q.syl, q.kind, q.stress] : null, q.off ? [q.off.syl, q.off.kind, q.off.stress] : null].filter(Boolean)) {
+      const x = clean(syl); if (!x) continue;
+      if (kind === "single" || kind === "begin" || !kind) { flush(); cur = [[x, st]]; if (kind !== "begin") flush(); } else { (cur ||= []).push([x, st]); if (kind === "end") flush(); }
+    }
+    flush();
+  }
+  t(`the chorales' sung words cut as their edition prints them: ${cut} of ${words} (${(100 * cut / words).toFixed(1)} %, at least 98.5 %)`, cut / words >= 0.985);
+  // the beats: each phrase in 4/4 that Bach sets a quarter a syllable, read as a line, against where he puts them
+  const PH = JSON.parse(readFileSync(join(root, "studies", "_shared", "chorales", "phrases.json"), "utf8"));
+  const byId = new Map((Array.isArray(PH) ? PH : Object.values(PH.phrases || PH)).map((p) => [p.id, p]));
+  let n = 0, sameBeat = 0, nS = 0, sStrong = 0, sBach = 0;
+  for (const [id, lp] of Object.entries(L.phrases)) {
+    const ph = byId.get(id), tx = lp.texts.find((x) => x.bach) || lp.texts[0];
+    if (!ph || ph.meter !== "4/4" || !tx || tx.quarters.some((q) => q.off)) continue;
+    const qs = tx.quarters.map((q, i) => [q, i]).filter(([q]) => q.state === "new" && q.syl);
+    const text = qs.map(([q]) => (q.kind === "single" || q.kind === "begin" || !q.kind ? " " : "") + q.syl).join("").trim();
+    const r = read("de", text);
+    if (!r.lines[0] || r.lines[0].units.length !== qs.length) continue;
+    const up = r.lines[0].upbeat ? 1 : 0;
+    r.lines[0].classes.forEach((c, i) => { const ours = (i + up) % 2 === 0, bach = ph.beat[qs[i][1]] % 2 === 0; n++; if (ours === bach) sameBeat++;
+      if (c === "S") { nS++; if (ours) sStrong++; if (bach) sBach++; } });
+  }
+  t(`German read a quarter a syllable: ${sameBeat} of ${n} syllables on the kind of beat Bach puts them (${(100 * sameBeat / n).toFixed(1)} %, at least 85 %); stressed ones on a strong beat ${(100 * sStrong / nS).toFixed(1)} % (Bach ${(100 * sBach / nS).toFixed(1)} %)`,
+    sameBeat / n >= 0.85 && sStrong / nS >= 0.9);
+  t(`... classed as the chorales' lyrics are: ${classed} of ${words} (${(100 * classed / words).toFixed(1)} %, at least 99.5 %)`, classed / words >= 0.995);
+}
 const sonnet = throws(() => read("grc", odyssey, { meter: "sonnet" }));
 t("a meter the language does not have is said, with the ones it has", /no meter sonnet.*hexameter/.test(sonnet || ""), sonnet);
 t("a language there is not is said", /no language xx/.test(throws(() => read("xx", "a")) || ""));
 t("languages(): each with its meters, and whether it reads a text",
-  same(languages().map((l) => [l.id, l.reads]), [["de", false], ["grc", true], ["ja", true]]) && metersOf("grc").names.includes("hexameter"));
+  same(languages().map((l) => [l.id, l.reads]), [["de", true], ["grc", true], ["ja", true]]) && metersOf("grc").names.includes("hexameter"));
 
 const pkg = JSON.parse(readFileSync(join(root, "packages", "melopoeia", "package.json"), "utf8"));
 const box = readFileSync(join(root, "packages", "melopoeia", "src", "text.cljs"), "utf8");

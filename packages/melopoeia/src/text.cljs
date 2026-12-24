@@ -6,7 +6,7 @@
 ;; comes back on inlet :task and goes out on the left: one note per syllable (or mora), timed by the language's
 ;; meter, its lyrics on it (:syl, :accent, :qty, :lend) — the core's lyrics layer, for a tree box to show and
 ;; play, or for any box that reads trees.
-(let [origins ["npm:@kairotic/melopoeia@0.1.0/dist/melopoeia.mjs" "kairotic/packages/melopoeia/melopoeia.mjs"]
+(let [origins ["npm:@kairotic/melopoeia@0.2.0/dist/melopoeia.mjs" "kairotic/packages/melopoeia/melopoeia.mjs"]
       word (fn [x] (cond (keyword? x) (name x) (symbol? x) (name x) (nil? x) nil :else (str x)))
       lang-of (fn [args] (or (word (:lang args)) "grc"))
       ;; a text: a string, or the words of a message (msg furu ike ya)
@@ -28,8 +28,8 @@
   {;; ── about ──
    :class "text"
    :license "MPL-2.0"
-   :doc "A text read in a language and given out as a musical tree (left): one note per syllable (Greek) or mora (Japanese), timed as the language's prosody times it in a meter, each carrying its lyrics — :syl, :accent (its class in the language: :acute, :H, :kernel…), :qty (long or short), :lend at the end of a line — so a tree box shows the words under the notes and plays them. The words: the language (grc, the default, or ja) and a meter of it — Greek: hexameter, pentameter, iambic-trimeter, iambic-dimeter, free (the default) or seikilos; Japanese: bekku (its 4-beat lines, the default) or morae. A text comes as a string or the words of a message (msg furu ike ya / kawazu tobikomu / mizu no oto); / ends a line. On the right, each line as the engine reads it ({:text :meter :units …}), or [:error \"…\"]. :languages lists the languages there are, with their meters. German is in the package's data (its classes and weights, for the chorales) but is not read from a text yet: it has no syllabifier."
-   :usage "text [grc|ja] [meter]"
+   :doc "A text read in a language and given out as a musical tree (left): one note per syllable (Greek, German) or mora (Japanese), timed as the language's prosody times it in a meter, each carrying its lyrics — :syl, :accent (its class in the language: :acute, :H, :kernel, :S…), :qty (long or short), :lend at the end of a line — so a tree box shows the words under the notes and plays them. The words: the language (grc, the default, ja or de) and a meter of it — Greek: hexameter, pentameter, iambic-trimeter, iambic-dimeter, free (the default) or seikilos; Japanese: bekku (its 4-beat lines, the default) or morae; German has none: a quarter a syllable in 4/4, as the chorales set their words, each line with an upbeat or without, whichever puts its stressed syllables (:S, :C) on the strong beats. A text comes as a string or the words of a message (msg furu ike ya / kawazu tobikomu / mizu no oto); / ends a line. On the right, each line as the engine reads it ({:text :meter :units …}), or [:error \"…\"]. :languages lists the languages there are, with their meters."
+   :usage "text [grc|ja|de] [meter]"
    :io [1 2]
    :size [210 42]
    :on-press true   ; a press: the tree again

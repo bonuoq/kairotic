@@ -837,8 +837,8 @@
     :see ["fetch" "print" "tree"]}
 
    "text"
-   {:package "@kairotic/melopoeia" :usage "text [grc|ja] [meter]"
-    :doc "A text read in a language (Ancient Greek, the default, or Japanese) and given out as a tree: a note per syllable or mora, timed by the language's meter, each with its lyrics (:syl, :accent, :qty, :lend), for a tree box to show and play."
+   {:package "@kairotic/melopoeia" :usage "text [grc|ja|de] [meter]"
+    :doc "A text read in a language (Ancient Greek, the default, Japanese or German) and given out as a tree: a note per syllable or mora, timed by the language's meter (German: a quarter a syllable in 4/4, its stresses on the strong beats), each with its lyrics (:syl, :accent, :qty, :lend), for a tree box to show and play."
     :inlets ["a text (a string, or the words of a message; / ends a line); [:meter hexameter]; bang; :languages; :clear"]
     :outlets ["the text as a tree" "each line as read ({:text :meter :units …}), the languages, or [:error \"…\"]"]
     :messages [["\"a text\"" "read in the box's language and meter"]

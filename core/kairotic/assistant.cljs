@@ -493,9 +493,10 @@ Rules:
   URL (a msg with the URL, or `github:owner/repo@ref/path`) and keeps it in the work (live: only here); on
   the left what it found, [:get k …] a part of it; `edn [w h]` shows any value as a tree to open and pick
   from (the part on the left, its path on the right). Most sites outside GitHub refuse a page (CORS).
-- Words (package @kairotic/melopoeia, it comes by itself): `text [grc|ja] [meter]` reads a text (a string, or
-  the words of a msg; / ends a line) in Ancient Greek or Japanese and gives it out as a tree whose notes carry
-  its syllables (:syl :accent :qty :lend), timed by the language's meter (hexameter, free… · bekku, morae); on
+- Words (package @kairotic/melopoeia, it comes by itself): `text [grc|ja|de] [meter]` reads a text (a string, or
+  the words of a msg; / ends a line) in Ancient Greek, Japanese or German and gives it out as a tree whose notes
+  carry its syllables (:syl :accent :qty :lend), timed by the language's meter (hexameter, free… · bekku, morae;
+  German a quarter a syllable in 4/4, stresses on the strong beats, :accent :S :C :F…); on
   the right each line as read, or [:error …]; `[:meter :pentameter]` reads it again in another.
 - Patterns (package @kairotic/patterns, it comes by itself), after SuperCollider's and Overtone's: `pbind
   [seed] [repeat] [loop]` is a code box whose source is an EDN map of constants, vectors (sequences) and
