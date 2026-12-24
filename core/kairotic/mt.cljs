@@ -1938,6 +1938,23 @@
                 c ((:find r) line ctx)]
             (merge {:claim :prosody/clash :rule id :by :prosody :voice (:voice (first line)) :verse (:verse (first line))} c))))))
 
+;; A judgement written where it falls (#536): each clash's why on its syllable's note, in the analysis layer (:why, as
+;; cac judge writes a broken rule), so a tree box that shows the analysis says it there.
+
+(defn prosody-annotate
+  "The tree with each claim's :why, and its cost, on the note it falls on (the analysis layer; a note's own :why kept
+   before it, a verse after the first named): claims as prosody-claims gives them, on this same tree. The tree comes back explicit
+   and expanded, with its meters, as the claims' paths read it."
+  [tree claims]
+  (let [t (with-meters (explicit (expand tree)))
+        by-at (group-by :at claims)]
+    (reduce (fn [t [at cs]]
+              (let [why (str/join "; " (for [c cs] (str (when (pos? (or (:verse c) 0)) (str "verse " (inc (:verse c)) ": ")) (:why c)
+                                                (when (:cost c) (str " (cost " (:cost c) ")")))))]
+                (try (update-at t at (fn [n] (update-attrs n (fn [a] (assoc a :why (if (:why a) (str (:why a) "; " why) why))))))
+                     (catch :default _ t))))
+            t by-at)))
+
 ;; How much a corpus avoids each kind of clash: of the neighbours (in one line) whose classes weigh differently and
 ;; whose places differ in strength, how often the more prominent falls on the weaker place. Placed at random, half
 ;; would. What a corpus avoids most, a clash of that kind means most: so a language's :pairs can be counted from the

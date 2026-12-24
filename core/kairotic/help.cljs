@@ -848,7 +848,22 @@
                     "(box :b3 \"tree\" 40 140)" "(box :b4 \"print\" 300 80)"
                     "(connect :b1 0 :b2 0)" "(connect :b2 0 :b3 0)" "(connect :b2 1 :b4 0)")
     :try "Click the message: Bashō's haiku comes out as a tree, in Bekku's four beats a line, each mora under its note with its pitch accent. Write text grc hexameter and a line of Homer instead."
-    :see ["tree" "msg"]}
+    :see ["tree" "msg" "prosody"]}
+
+   "prosody"
+   {:package "@kairotic/melopoeia" :usage "prosody [de|grc|ja]"
+    :doc "Where a sung text and its meter disagree. A tree with lyrics in (a text box's, a chorale's); the same tree out, each clash's why and cost on its note (the analysis layer), and the clashes on the right, each with its rule. A clash: a syllable more prominent than its neighbour on a weaker place in the bar; its cost, the prominence between them × the metric levels between their places × the weight of that kind of pair. The weights are the language's (the tree's :lang, or the box's word), and can be changed or dragged."
+    :inlets ["a tree with lyrics; [:pair :C :F 0.5]; [:prominence :S 2]; :reset; :weights; bang"]
+    :outlets ["the tree, each clash's why and cost on its note (the analysis layer)" "the clashes ({:rule :at :against :cost :cost-of :why}), the weights, or [:error \"…\"]"]
+    :messages [["a tree" "judged with its language's weights"]
+               ["[:pair :C :F 0.5]" "a kind of clash weighed anew (0: no clash); dragging its number in the box does the same, and the tree is judged again as it moves"]
+               ["[:prominence :S 2]" "a class weighed anew"] [":reset" "the language's weights again"]
+               [":weights" "the weights it judges with (right)"] ["bang" "judges the tree again"]]
+    :example (lines "(box :b1 \"msg \\\"Herzlich tut mich verlangen\\\"\" 40 30)" "(box :b2 \"text de\" 40 80)"
+                    "(box :b3 \"prosody\" 40 130)" "(box :b4 \"tree\" 40 210)" "(box :b5 \"print\" 300 130)"
+                    "(connect :b1 0 :b2 0)" "(connect :b2 0 :b3 0)" "(connect :b3 0 :b4 0)" "(connect :b3 1 :b5 0)")
+    :try "Click the message: two clashes, where \"lan\" (a stressed syllable) falls on a weaker beat than its neighbours. Show the tree box's analysis to read each why in its code; drag the S/U weight in the prosody box down to 0 and one clash is gone."
+    :see ["text" "tree" "cac"]}
 
    "pbind"
    {:package "@kairotic/patterns" :usage "pbind [seed] [repeat] [loop]"

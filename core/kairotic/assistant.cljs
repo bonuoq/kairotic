@@ -497,7 +497,11 @@ Rules:
   the words of a msg; / ends a line) in Ancient Greek, Japanese or German and gives it out as a tree whose notes
   carry its syllables (:syl :accent :qty :lend), timed by the language's meter (hexameter, free… · bekku, morae;
   German a quarter a syllable in 4/4, stresses on the strong beats, :accent :S :C :F…); on
-  the right each line as read, or [:error …]; `[:meter :pentameter]` reads it again in another.
+  the right each line as read, or [:error …]; `[:meter :pentameter]` reads it again in another. `prosody
+  [de|grc|ja]` after it (or after any tree with lyrics) judges where a stressed syllable falls on a weaker beat than
+  its neighbour: the same tree out, each clash's :why and cost on its note (the analysis layer: `(show-layers :bN
+  :analysis :lyrics)` on the tree box), the clashes on the right; `[:pair :C :F 0.5]` weighs a kind of clash anew
+  (0: none), `[:prominence :S 2]` a class, `:reset` the language's weights again.
 - Patterns (package @kairotic/patterns, it comes by itself), after SuperCollider's and Overtone's: `pbind
   [seed] [repeat] [loop]` is a code box whose source is an EDN map of constants, vectors (sequences) and
   generators — #pat/choose [..], #pat/shuffle [..], #pat/white [lo hi], #pat/walk [x step lo hi],
