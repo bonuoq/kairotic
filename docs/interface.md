@@ -41,6 +41,7 @@ half opacity, a ⚠, a letter on a button, the text of a badge.
 - **A note selected in a roll**: blue, as in the patch. The same note marked in a score or in code: yellow.
 - **Annotations**: a grey pencil (`--ink-soft`) unless a mark chooses its colour.
 - **An error**: red and ⚠, its why on hover.
+- **A note a judgement wrote on with its cost** (its `:why` and `:cost` in the analysis layer: a clash of prosody), in a score: red, the stronger the more it costs against the others, its why on hover.
 
 Inside a view (a score, a continuum, the history), the drawing of the view itself (bar lines, a cursor, forks of the
 history) is notation and keeps its own conventions; the channels above are for boxes, wires and the marks over them.

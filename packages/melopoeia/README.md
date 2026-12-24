@@ -13,7 +13,7 @@ reads trees can work on them (discussion [#536](https://github.com/bonuoq/kairot
 | Class | What it does |
 |---|---|
 | `text [grc\|ja\|de] [meter]` | a text in (a string, or the words of a msg; `/` ends a line) read in Ancient Greek (`grc`, the default), Japanese (`ja`) or German (`de`), out as a tree: one note per syllable or mora, timed as the language's prosody times it. Greek: `hexameter`, `pentameter`, `iambic-trimeter`, `iambic-dimeter`, `free` (the default) or `seikilos`, its syllables long or short by position and nature; Japanese: `bekku` (four beats a line, the default) or `morae`, with its Tokyo pitch accent; German: a quarter a syllable in 4/4, its stresses on the strong beats. `[:meter :pentameter]` reads the same text again in another; on the right each line as the engine reads it (`{:text :meter :units …}`), `:languages` the languages there are, or `[:error "…"]` |
-| `prosody [de\|grc\|ja]` | a tree with lyrics in (a `text` box's, a chorale's); the same tree out, each clash between accent and meter written on its note (`:why`, with its cost, in the analysis layer), and on the right the clashes, each with its rule (`{:rule :at :against :cost :cost-of :why}`). A clash: a syllable more prominent than its neighbour on a weaker place in the bar; its cost, the prominence between them × the metric levels between their places × the weight of that kind of pair. The weights are the language's (the tree's `:lang`, or the box's word): `[:pair :C :F 0.5]` weighs a kind anew (0: no clash), `[:prominence :S 2]` a class, `:reset` takes the language's again; a weight in the box can be dragged, and the tree is judged again as it moves |
+| `prosody [de\|grc\|ja]` | a tree with lyrics in (a `text` box's, a chorale's); the same tree out, each clash between accent and meter written on its note (`:why`, with its cost, in the analysis layer), and on the right the clashes, each with its rule (`{:rule :at :against :cost :cost-of :why}`). A clash: a syllable more prominent than its neighbour on a weaker place in the bar; its cost, the prominence between them × the metric levels between their places × the weight of that kind of pair. The weights are the language's (the tree's `:lang`, or the box's word): `[:pair :C :F 0.5]` weighs a kind anew (0: no clash), `[:prominence :S 2]` a class, `:reset` takes the language's again; a weight in the box can be dragged, and the tree is judged again as it moves; a score after it, with its analysis shown, marks each clashing note red |
 
 ```clojure
 (box :b1 "msg \"furu ike ya / kawazu tobikomu / mizu no oto\"" 40 30)
@@ -23,13 +23,14 @@ reads trees can work on them (discussion [#536](https://github.com/bonuoq/kairot
 ```
 
 A German line judged: `text de` sets it, `prosody` says where its stresses fall on weaker beats and what each
-costs, and the tree box shows it, with its analysis.
+costs, and a score with its analysis shown marks each clashing note red (the stronger the more it costs), its why
+on hover.
 
 ```clojure
 (box :b1 "msg \"Herzlich tut mich verlangen\"" 40 30)
 (box :b2 "text de" 40 80)
 (box :b3 "prosody" 40 130)
-(box :b4 "tree" 40 210)
+(box :b4 "score" 40 210)
 (box :b5 "print" 300 130)
 (connect :b1 0 :b2 0) (connect :b2 0 :b3 0) (connect :b3 0 :b4 0) (connect :b3 1 :b5 0)
 (show-layers :b4 :analysis :lyrics)

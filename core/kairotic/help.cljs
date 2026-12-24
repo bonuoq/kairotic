@@ -702,7 +702,7 @@
                     "(box :b2 \"msg :bang\" 520 30)" "(box :b6 \"msg :meter \\\"3/4\\\"\" 600 30)" "(box :b7 \"msg :meter nil\" 740 30)"
                     "(box :b3 \"quantize\" 520 90)" "(box :b4 \"tree\" 520 160)" "(box :b5 \"print\" 760 90)"
                     "(connect :b1 1 :b3 1)" "(connect :b2 0 :b3 0)" "(connect :b6 0 :b3 0)" "(connect :b7 0 :b3 0)"
-                    "(connect :b3 0 :b4 0)" "(connect :b3 1 :b5 0)")
+                    "(connect :b3 0 :b4 0)" "(connect :b3 1 :b5 0)" "(show-layers :b4 :analysis :lyrics)")
     :try "The canvas hz holds a phrase played freely — the durations are not quite 1, ½ or ⅓. Click :bang: quantize writes it in measures of 4/4 and the tree box shows them. Click :meter \"3/4\" and :bang again: the same notes, in 3/4. Change a stroke in the canvas hz (drag it) and bang: the score follows only when you ask."
     :steps [{:title "From your voice"
              :note "transcribe writes what pitch~ hears into the canvas hz, as strokes in free time; quantize writes them in measures. With :time :track (or quantize track) it first finds the beats of what you sang freely."
@@ -860,9 +860,9 @@
                ["[:prominence :S 2]" "a class weighed anew"] [":reset" "the language's weights again"]
                [":weights" "the weights it judges with (right)"] ["bang" "judges the tree again"]]
     :example (lines "(box :b1 \"msg \\\"Herzlich tut mich verlangen\\\"\" 40 30)" "(box :b2 \"text de\" 40 80)"
-                    "(box :b3 \"prosody\" 40 130)" "(box :b4 \"tree\" 40 210)" "(box :b5 \"print\" 300 130)"
+                    "(box :b3 \"prosody\" 40 130)" "(box :b4 \"score\" 40 210)" "(box :b5 \"print\" 300 130)"
                     "(connect :b1 0 :b2 0)" "(connect :b2 0 :b3 0)" "(connect :b3 0 :b4 0)" "(connect :b3 1 :b5 0)")
-    :try "Click the message: two clashes, where \"lan\" (a stressed syllable) falls on a weaker beat than its neighbours. Show the tree box's analysis to read each why in its code; drag the S/U weight in the prosody box down to 0 and one clash is gone."
+    :try "Click the message: two clashes, where \"lan\" (a stressed syllable) falls on a weaker beat than its neighbours. The score marks them red, the stronger the more they cost; point at one for its why. Drag the S/U weight in the prosody box down to 0 and one clash is gone."
     :see ["text" "tree" "cac"]}
 
    "pbind"

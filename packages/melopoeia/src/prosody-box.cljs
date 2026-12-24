@@ -3,11 +3,11 @@
 ;; (This file is not prosody.cljs: its build, dist/prosody.mjs, would meet the engine's assets/prosody.mjs.)
 ;; Part of @kairotic/melopoeia. Written against the Kairotic API (api/…).
 ;; A tree with lyrics in (a text box's, a chorale's, any tree whose notes carry :syl and :accent): the same tree out,
-;; each clash's why and cost on its note (the analysis layer, as cac judge writes a broken rule: a tree box that shows
+;; each clash's why and cost on its note (the analysis layer, as cac judge writes a broken rule: a score that shows
 ;; the analysis says it there), and the clashes on the right, each with its rule. The weights are the language's
 ;; (lang/*.edn: :prominence of each class, :pairs of each kind of clash), brought as a task; a weight can be changed by
 ;; a message, or dragged in the box, and the tree is judged again while it is dragged.
-(let [origins ["npm:@kairotic/melopoeia@0.3.0/dist/melopoeia.mjs" "kairotic/packages/melopoeia/melopoeia.mjs"]
+(let [origins ["npm:@kairotic/melopoeia@0.3.1/dist/melopoeia.mjs" "kairotic/packages/melopoeia/melopoeia.mjs"]
       word (fn [x] (cond (keyword? x) (name x) (symbol? x) (name x) (nil? x) nil :else (str x)))
       kw (fn [x] (when-let [w (word x)] (keyword w)))
       ;; the language a tree sings in: the box's word, or the first :lang its syllables or its voices say
@@ -28,7 +28,8 @@
       result (fn [st]
                (let [{:keys [prominence pairs]} (weights-of st)
                      cs (with-kinds (:tree st) (api/prosody-claims (:tree st) prominence {:pairs pairs}))
-                     kinds (->> cs (keep :pair-kind) distinct (sort-by pr-str) vec)
+                     ;; the kinds of clash in this tree, and those weighed here (one weighed 0 stays, to drag back up)
+                     kinds (->> (concat (keep :pair-kind cs) (keys (:pairs (:own st)))) distinct (sort-by pr-str) vec)
                      st (assoc st :kinds kinds :n (count cs) :total (round (reduce + 0 (map :cost cs))))]
                  {:state st
                   :show {:lang (:lang st) :n (:n st) :total (:total st)
@@ -38,7 +39,7 @@
   {;; ── about ──
    :class "prosody"
    :license "MPL-2.0"
-   :doc "Where a sung text and its meter disagree. A tree with lyrics in (a text box's, a chorale's: notes with :syl and :accent): the same tree out (left), each clash's why and cost on its note — the analysis layer, so a tree box that shows its analysis says them there —, and the clashes on the right, each {:rule :at :against :cost :cost-of :why}. A clash: a syllable more prominent than its neighbour falls on a weaker place in the bar (mt/prosody-claims' rule :stress-on-weaker); its cost, the prominence between them × the metric levels between their places × the weight of that kind of pair. The weights are the language's (the tree's :lang, or the box's word: de, grc, ja): :prominence of each class, :pairs of each kind of clash — German's counted from how much Bach avoids each. [:pair :C :F 0.5] weighs a kind of clash anew (0: none), [:prominence :S 2] a class; a weight in the box can be dragged, and the tree is judged again as it moves. :reset takes the language's weights again; :weights sends those it judges with (right)."
+   :doc "Where a sung text and its meter disagree. A tree with lyrics in (a text box's, a chorale's: notes with :syl and :accent): the same tree out (left), each clash's why and cost on its note — the analysis layer, so a score after it that shows its analysis marks each clashing note red, the stronger the more it costs, its why on hover —, and the clashes on the right, each {:rule :at :against :cost :cost-of :why}. A clash: a syllable more prominent than its neighbour falls on a weaker place in the bar (mt/prosody-claims' rule :stress-on-weaker); its cost, the prominence between them × the metric levels between their places × the weight of that kind of pair. The weights are the language's (the tree's :lang, or the box's word: de, grc, ja): :prominence of each class, :pairs of each kind of clash — German's counted from how much Bach avoids each. [:pair :C :F 0.5] weighs a kind of clash anew (0: none), [:prominence :S 2] a class; a weight in the box can be dragged, and the tree is judged again as it moves. :reset takes the language's weights again; :weights sends those it judges with (right)."
    :usage "prosody [de|grc|ja]"
    :io [1 2]
    :size [230 58]
@@ -79,12 +80,11 @@
                   :else {})))
 
    ;; a weight dragged: up heavier, down lighter, by 0.05
+   ;; (the kind and its weight as they were when pressed: weighed 0, a kind may leave the box while it is dragged)
    :gesture (fn [{:keys [hit dy start shown]}]
               (when (number? hit)
-                (when-let [[[a b] w] (get (:kinds shown) hit)]
-                  (let [w0 (or (get-in start [:kinds hit 1]) w)]
-                    [:pair a b (max 0 (/ (js/Math.round (* 20 (- w0 (/ dy 100)))) 20))]))))
-   
+                (when-let [[[a b] w0] (or (get (:kinds start) hit) (get (:kinds shown) hit))]
+                  [:pair a b (max 0 (/ (js/Math.round (* 20 (- w0 (/ dy 100)))) 20))])))
 
    ;; ── view ──
    :draw (fn [{:keys [shown w]}]
@@ -93,14 +93,14 @@
                             (zero? n) (str "prosody " lang " · no clash")
                             :else (str "prosody " lang " · " n (if (= 1 n) " clash" " clashes") " · cost " total))]
              (into [[:rect {:x 1 :y 1 :w (- w 2) :h 56 :r 4 :stroke :grid :fill :bg}]
-                    [:circle {:cx 12 :cy 14 :r 4 :fill (if (and n (pos? n)) :error :grid)}]
+                    [:circle {:cx 12 :cy 14 :r 4 :fill (if (and n (pos? n)) :accent :grid)}]
                     [:text {:x 22 :y 17 :size 10 :fill :ink} head]]
-                   (map-indexed (fn [i [[a b] wt]]
-                                  (let [x (+ 8 (* 54 (mod i 4))) y (+ 30 (* 14 (quot i 4)))]
-                                    [:g {}
-                                     [:rect {:x (- x 2) :y (- y 9) :w 52 :h 12 :fill :bg :opacity 0 :hit i}]
-                                     [:text {:x x :y y :size 8 :fill :soft} (str (name a) "/" (name b) " " wt)]]))
-                                (take 8 kinds)))))
+                   ;; each kind of clash in this tree and its weight, a place to drag it (up heavier, down lighter)
+                   (mapcat (fn [i [[a b] wt]]
+                             (let [x (+ 8 (* 54 (mod i 4))) y (+ 34 (* 14 (quot i 4)))]
+                               [[:rect {:x (- x 3) :y (- y 9) :w 50 :h 12 :r 2 :stroke :grid :fill :bg :hit i}]
+                                [:text {:x x :y y :size 8 :fill :ink} (str (name a) "/" (name b) " " wt)]]))
+                           (range) (take 8 kinds)))))
 
    ;; ── help ──
    :help {:inlets ["a tree with lyrics (text, a chorale); [:pair :C :F 0.5]; [:prominence :S 2]; :reset; :weights; bang"]
@@ -111,4 +111,4 @@
                      [":reset" "the language's weights again"]
                      [":weights" "sends the weights it judges with (right)"]
                      ["bang" "judges the tree again"]]
-          :try "Write a line in text de: the tree comes through with its clashes. Show the analysis in the tree box after it to read each one under its note; drag a weight in the prosody box and watch the clashes change."}})
+          :try "Write a line in text de: the tree comes through with its clashes. A score after it, with its analysis shown, marks each clashing note red (point at one for its why); drag a weight in the prosody box and watch the clashes change."}})

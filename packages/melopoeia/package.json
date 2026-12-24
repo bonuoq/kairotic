@@ -1,6 +1,6 @@
 {
   "name": "@kairotic/melopoeia",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Kairotic words and music: the languages as data (Ancient Greek, Japanese, German) and the text box, which reads a text in a language and gives it out as a musical tree whose notes carry its syllables",
   "author": "bonuoq",
   "license": "MPL-2.0",

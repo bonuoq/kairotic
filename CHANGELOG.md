@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **A score marks the clashes of prosody (#536, @kairotic/melopoeia 0.3.1).** With its analysis shown, a note with
+  a `:why` and a `:cost` (new in the analysis layer, which `prosody-annotate` writes) is red, the stronger the more
+  it costs against the others, its why on hover, as the maintainer chose. A `:why` with no cost (`cac judge`'s) is
+  drawn as before. The `prosody` box shows each kind of clash in the tree with its weight, to drag; a kind
+  weighed 0 stays there, to drag back up.
 - **`prosody`: where a sung text and its meter clash, in the app (#536, @kairotic/melopoeia 0.3.0).** A box of the
   package: a tree with lyrics in (a `text` box's, a chorale's), the same tree out with each clash's `:why` and cost
   on its note (the analysis layer, as `cac judge` writes a broken rule), and the clashes on the right, each with its

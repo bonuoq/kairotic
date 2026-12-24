@@ -270,6 +270,22 @@
   "The tree a buffer was kept from, while the buffer has not changed since (its recipe is not stale)."
   [b] (let [r (:recipe b)] (when (and r (not (:stale r))) (:tree r))))
 
+(defn mark-judged!
+  "The notes of a drawn score that a judgement wrote on with its cost (the analysis layer's :why and :cost, as
+   prosody-annotate writes them): red, the stronger the more they cost against the others (--judged, 0.35…1; red is
+   what a rule finds wrong, docs/interface.md), and their why on hover. A :why with no cost (cac judge's) is left as
+   it was drawn."
+  [g pieces]
+  (let [js (filter (fn [p] (and (:why p) (number? (:cost p)))) pieces)
+        top (reduce max 0 (map :cost js))]
+    (doseq [{:keys [id why cost]} js]
+      (when-let [el (.querySelector g (str "#" id))]
+        (.add (.-classList el) "judged")
+        (.setProperty (.-style el) "--judged" (str (if (pos? top) (+ 0.35 (* 0.65 (/ cost top))) 1)))
+        (let [tt (js/document.createElementNS "http://www.w3.org/2000/svg" "title")]
+          (set! (.-textContent tt) why)
+          (.prepend el tt))))))
+
 ;; score: Verovio draws the buffer quantized into measures (kairotic.quantize); the SVG node is kept and put back on every repaint
 (defn score-entry! [id b]
   (let [tree-box? (= "tree" (box-class (:text b)))
@@ -303,6 +319,7 @@
                                     :pageMarginTop 24 :pageMarginBottom 12 :pageMarginLeft 20 :pageMarginRight 20}))
           (.loadData tk mei)
           (set! (.-innerHTML g) (.renderToSVG tk 1))
+          (mark-judged! g pieces)
           (let [sv (.querySelector g "svg")
                 h (if sv (js/parseFloat (.getAttribute sv "height")) 70)
                 e {:key d :node g :h (if (js/isNaN h) 70 h) :pieces pieces :anchors nil :from (:from (meta lt))}]

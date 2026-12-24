@@ -1277,7 +1277,8 @@
        (when dis (if (#{"va" "ma"} suf) "above" "below"))])))
 
 (defn ->mei
-  "Measured notation of a tree. Returns {:mei text :pieces [{:id :t :staff}]} (ids → beats, for cursors)."
+  "Measured notation of a tree. Returns {:mei text :pieces [{:id :t :staff}]} (ids → beats, for cursors; a note's
+   :why and :cost, where the analysis layer has them)."
   [tree pre]
   (let [t (with-cons (with-meters (explicit (expand tree))))
         ;; names for the notes written as numbers (kairotic.spell), beside their pitch: :spelled
@@ -1419,7 +1420,9 @@
                          _ (swap! acc-mem assoc-in [[staff b] k] state)
                          arts (when art? (let [x (:art a) xs (if (sequential? x) x (when x [x]))]
                                            (seq (keep (fn [k] (get artic-names (keyword k))) xs))))]
-                     (swap! pieces conj {:id id :t abs :staff staff :src src :midi m :name (sp/->name base)})
+                     (swap! pieces conj (cond-> {:id id :t abs :staff staff :src src :midi m :name (sp/->name base)}
+                                          ;; what a judgement wrote on it (the analysis layer): for the score to mark it, with its why
+                                          (:why a) (assoc :why (str (:why a)) :cost (:cost a))))
                      (str "<note xml:id=\"" id "\" pname=\"" (sp/letters (:step base)) "\" oct=\"" (:oct base) "\""
                           (cross-attr a staff)
                           (cond show? (str " accid=\"" sym "\"")
@@ -1942,7 +1945,7 @@
 ;; cac judge writes a broken rule), so a tree box that shows the analysis says it there.
 
 (defn prosody-annotate
-  "The tree with each claim's :why, and its cost, on the note it falls on (the analysis layer; a note's own :why kept
+  "The tree with each claim's :why, and its :cost, on the note it falls on (the analysis layer; a note's own :why kept
    before it, a verse after the first named): claims as prosody-claims gives them, on this same tree. The tree comes back explicit
    and expanded, with its meters, as the claims' paths read it."
   [tree claims]
@@ -1950,8 +1953,9 @@
         by-at (group-by :at claims)]
     (reduce (fn [t [at cs]]
               (let [why (str/join "; " (for [c cs] (str (when (pos? (or (:verse c) 0)) (str "verse " (inc (:verse c)) ": ")) (:why c)
-                                                (when (:cost c) (str " (cost " (:cost c) ")")))))]
-                (try (update-at t at (fn [n] (update-attrs n (fn [a] (assoc a :why (if (:why a) (str (:why a) "; " why) why))))))
+                                                (when (:cost c) (str " (cost " (/ (js/Math.round (* 100 (:cost c))) 100) ")")))))]
+                (try (update-at t at (fn [n] (update-attrs n (fn [a] (cond-> (assoc a :why (if (:why a) (str (:why a) "; " why) why))
+                                                                       (some :cost cs) (assoc :cost (+ (or (:cost a) 0) (reduce + 0 (keep :cost cs)))))))))
                      (catch :default _ t))))
             t by-at)))
 
@@ -2018,6 +2022,7 @@
    :deg         {:layer :analysis :doc "the degree of a bass note"}
    :local       {:layer :analysis :doc "the key a note is read in"}
    :why         {:layer :analysis :doc "why a rule was broken there"}
+   :cost        {:layer :analysis :doc "how much what was broken there costs (prosody-annotate): a score marks it redder the more"}
    :harmony     {:layer :analysis :doc "a chord's name"}
    :motif       {:layer :analysis :doc "the motive a note begins (a, b…; kairotic.motif)"}
    :motif.rel   {:layer :analysis :doc "how that return of the motive is related to its statement"}
