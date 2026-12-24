@@ -44,7 +44,7 @@ luz, un ⚠, una letra en un botón, el texto de una insignia.
 - **Una nota seleccionada en un roll**: azul, como en el patch. La misma nota marcada en una partitura o en el código:
   amarillo.
 - **Las anotaciones**: un lápiz gris (`--ink-soft`) salvo que una marca elija su color.
-- **Una nota sobre la que un juicio escribió con su coste** (su `:why` y su `:cost` en la capa de análisis: un choque de prosodia), en una partitura: roja, más intensa cuanto más cuesta frente a las demás, con su porqué al pasar por encima.
+- **Una nota sobre la que un juicio escribió** (su `:why` en la capa de análisis: un choque de prosodia, una regla que `cac judge` da por rota), en una partitura: roja, más intensa cuanto más cuesta frente a las demás (`:cost`; un porqué sin coste, a plena intensidad), con su porqué al pasar por encima.
 
 Dentro de una vista (una partitura, un continuum, la historia), el dibujo propio de la vista (barras de compás, un
 cursor, las ramas de la historia) es notación y conserva sus convenciones; los canales de arriba son para cajas, cables
