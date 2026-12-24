@@ -87,7 +87,16 @@ export async function words(page, check) {
   check("... a score marks each clashing note red, the stronger the more it costs, its why on hover",
         marked.length > 0 && marked.length <= Number(n0) && marked.every(([j, w]) => Number(j) >= 0.35 && Number(j) <= 1 && w.includes("more prominent")) && marked.some(([j]) => Number(j) === 1),
         JSON.stringify(marked).slice(0, 300));
-  await cljs(page, `(delete ${tb})`);
+  // a why with no cost (cac judge's) is drawn as before
+  const jt = (await cljs(page, '(box "tree" 10900 100)')).trim();
+  await cljs(page, `(tree! ${jt} [:voice [:measure {:meter [4 4]} [:note {:pitch "c4" :dur 4 :why "parallel fifths"}]]])`);
+  await cljs(page, `(disconnect ${pr} 0 ${tb} 0) (connect ${jt} 0 ${tb} 0)`);
+  const plain = await page.waitForFunction((id) => {
+    const s = document.querySelector(`.score-slot[data-box="${id}"] svg`);
+    return s && !document.querySelector(`.score-slot[data-box="${id}"] .judged`) ? "plain" : null;
+  }, tb.slice(1), { timeout: 8000 }).then((h) => h.jsonValue(), () => "marked");
+  check("... a why with no cost (cac judge's) is not marked", plain === "plain", plain);
+  await cljs(page, `(delete ${tb} ${jt})`);
   await cljs(page, `(send! ${pr} :reset)`);
   const cost2 = await until(page, `(reduce + (map :cost (last ${state(prOut)})))`, (x) => x === cost0, 6000);
   check("... :reset: the language's weights again", cost2 === cost0, cost2);

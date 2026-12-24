@@ -1953,7 +1953,7 @@
         by-at (group-by :at claims)]
     (reduce (fn [t [at cs]]
               (let [why (str/join "; " (for [c cs] (str (when (pos? (or (:verse c) 0)) (str "verse " (inc (:verse c)) ": ")) (:why c)
-                                                (when (:cost c) (str " (cost " (:cost c) ")")))))]
+                                                (when (:cost c) (str " (cost " (/ (js/Math.round (* 100 (:cost c))) 100) ")")))))]
                 (try (update-at t at (fn [n] (update-attrs n (fn [a] (cond-> (assoc a :why (if (:why a) (str (:why a) "; " why) why))
                                                                        (some :cost cs) (assoc :cost (+ (or (:cost a) 0) (reduce + 0 (keep :cost cs)))))))))
                      (catch :default _ t))))
