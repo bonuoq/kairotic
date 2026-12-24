@@ -36,7 +36,7 @@
     (t/eq "every time a key changes something" (tl/key-times d) [0 2 4 8])
 
     ;; playing: at 120 bpm a step is half a second
-    (let [r (rcv nil :play)]
+    (let [r (rcv nil :start)]
       (t/eq "play: from the start, the position on the right and the lines on the left"
             (:out r) [[1 0] [0 {:b1 ["s1" 4] :b2 :front}]])
       (t/eq "... and it asks the page to move them" (:effects r) [[:timeline [:pins {:b1 ["s1" 4] :b2 :front}]]])
@@ -50,32 +50,32 @@
       (let [r4 (rcv (:state r) :stop :at 12.25)]
         (t/eq "stop holds where it is" [(:on (:state r4)) (:pos (:state r4))] [false 4.5])
         (t/eq "... and a tick of before does nothing" (:out (rcv (:state r4) [:tick (:gen (:state r))] :at 12.5)) nil)
-        (t/eq "play goes on from there" (first (:out (rcv (:state r4) :play :at 20))) [1 4.5])))
+        (t/eq "start goes on from there" (first (:out (rcv (:state r4) :start :at 20))) [1 4.5])))
 
     ;; a key between steps is a tick of its own
     (let [d2 (tl/set-key d :b2 2.5 ["f1" 1])
-          r (rcv nil :play :data d2)
+          r (rcv nil :start :data d2)
           st (:state r)
           t2 (rcv st [:tick (:gen st)] :at 11 :data d2)]
       (t/eq "a key between steps: a tick at its time" (close? (ffirst (:later t2)) 11.25) true))
 
     ;; the end: without a loop it stops there, with one it turns
     (let [st (:state (rcv nil 15))
-          r (rcv st :play :at 0)
+          r (rcv st :start :at 0)
           e (rcv (:state r) [:tick (:gen (:state r))] :at 0.5)]
       (t/eq "at the end it stops, with a bang on the right" [(:on (:state e)) (some #{[1 :bang]} (:out e)) (:later e)] [false [1 :bang] nil])
-      (t/eq "... and play starts again from the beginning" (first (:out (rcv (:state e) :play :at 1))) [1 0]))
+      (t/eq "... and start begins again from the beginning" (first (:out (rcv (:state e) :start :at 1))) [1 0]))
     (let [st (:state (rcv nil [:loop 4 8]))
-          r (rcv st :play :at 0)
+          r (rcv st :start :at 0)
           _ (t/eq "a loop plays from its start" (first (:out r)) [1 4])
           e (rcv (:state r) [:tick (:gen (:state r))] :at 2.25)]
       (t/eq "... and turns at its end, with a bang" [(first (:out e)) (some #{[1 :bang]} (:out e)) (:on (:state e))] [[1 4.5] [1 :bang] true]))
 
     ;; the right inlet and the tempo
     (t/eq "a position on the right goes there at once" (:out (rcv nil 8.5 :inlet 1)) [[1 8.5] [0 {:b1 ["s2" 4] :b2 :front}]])
-    (let [st (:state (rcv (:state (rcv nil [:rate 2])) :play :at 0))]
+    (let [st (:state (rcv (:state (rcv nil [:rate 2])) :start :at 0))]
       (t/eq "[:rate 2]: twice as fast" (tl/raw-at st 1) 4))
-    (let [st (:state (rcv nil :play :data d :at 0))
+    (let [st (:state (rcv nil :start :data d :at 0))
           bpm (:bpm (:state (tl/receive {:state nil :args [90] :inlet 0 :value :stop :at 0 :data d})))]
       (t/eq "timeline 90: its tempo" bpm 90)
       (t/eq "... 120 if not given" (:bpm st) 120)

@@ -28,7 +28,7 @@ half opacity, a ⚠, a letter on a button, the text of a badge.
 - **The box a wire would be dropped on**: blue, solid, tinted. The wire you are drawing stays dashed.
 - **A probe on a wire**: the wire blue and thicker, its value beside it.
 - **⌥ held**: the numbers of boxes, of the Live code, of `{ }` and of the inspector get a violet tint behind them.
-- **The symbol of an order**, in a `msg` and in a `buttons`: hollow, one for each (○ `:bang`, ▷ `:start` and `:play`,
+- **The symbol of an order**, in a `msg` and in a `buttons`: hollow, one for each (○ `:bang`, ▷ `:start`,
   □ `:stop`, |◁ `:reset`); the filled ▶ and ■ are the engine's, which start and stop everything. `:rec` alone is filled,
   in kairos. A button of `buttons` flashes in kairos when its message goes out.
 - **S and M on a `lab~ @`**: M fills in ink and leaves the box's content at half opacity (it is kept with the work);

@@ -188,7 +188,7 @@
       (comp/tick? value nil) (if (and (:on st) (comp/tick? value (:gen st))) (tick st d at) {:state st})
       ;; a position on the right: it goes there at once (a knob, a ramp, a phasor scrubbing it)
       (= inlet 1) (if (number? value) (seek st d value at) {:state st})
-      (#{:play :start :bang} value) (play st d at)
+      (#{:start :bang} value) (play st d at)
       (= value :stop) {:state (-> st (anchor (first (wrap st d (raw-at st at))) at) (assoc :on false :gen (inc (:gen st))))}
       (= value :reset) (seek st d (first (span (whole-loop st d) d)) at)
       (number? value) (seek st d value at)
@@ -212,7 +212,7 @@
       {:state (-> st (anchor (first (wrap st d (raw-at st at))) at) (assoc :sync nil :on false :gen (inc (:gen st))))}
       (and (msg-vec? value :key) (= 4 (count value))) {:state st :effects [[:timeline-keep (vec value)]]}
       (and (msg-vec? value :unkey) (= 3 (count value))) {:state st :effects [[:timeline-keep (vec value)]]}
-      :else {:state st :effects [[:print (str "timeline: " (pr-str value) " is not understood: :play, :stop, :reset, a position, [:loop a b], [:rate r], [:sync t0 bpm], :keep, :release, [:key box t point], [:unkey box t]")]]})))
+      :else {:state st :effects [[:print (str "timeline: " (pr-str value) " is not understood: :start, :stop, :reset, a position, [:loop a b], [:rate r], [:sync t0 bpm], :keep, :release, [:key box t point], [:unkey box t]")]]})))
 
 (comp/define! "timeline"
   {:doc "A host patch as a sequencer of lines: each line its line boxes use (patch @name…) can be a track, named by its line (\"@name\"), and the timeline keeps, for each one, keys [time point] — from that step on, the line plays from that point of its history. Playing writes nothing; :keep writes where the lines stand as their pins."

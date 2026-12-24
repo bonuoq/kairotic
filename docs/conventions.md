@@ -26,6 +26,9 @@ Where a test checks one, it is named. When a rule and the code disagree, the cod
   only where Clojure has none.
 - **Orders are keywords**, never strings: `[:start]`, `msg :clear`. A bare word in a `msg` box is a name.
   *Checked by `tests/keywords.mjs`.*
+- **`:start` sets going what the box does in time, `:stop` ends it, `:bang` does it once.** There is no `:play`: to
+  play is what the engine does (▶, `(play)`). When a box can do two things in time, its text says which
+  (`paths` follows, `paths auto` plays), not the order.
 - **Hot and cold, by what comes on the left.** The leftmost inlet always sends. The others replace an argument,
   and then:
   - after **material** on the left (a tree, a collection: a list, a vector, a map), they make it again at once:

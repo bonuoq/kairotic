@@ -80,4 +80,18 @@ export async function buttons(page, check) {
     check("... and pressing one there sends its message", kid === "0", kid);
   }
   await cljs(page, "(stop)");
+
+  // one word sets a box going, :start (docs/conventions.md); :play is only what the engine does
+  const go = (k, text, state, v) => `((:receive (comp/lookup "${k}")) {:state ${state} :args (comp/args-for (comp/lookup "${k}") "${text}") :inlet 0 :value ${v} :at 0})`;
+  check("ramp goes with :start as with a bang",
+        (await cljs(page, `(= ${go("ramp", "ramp 0 6 3", "nil", ":start")} ${go("ramp", "ramp 0 6 3", "nil", ":bang")})`)) === "true"
+        && (await cljs(page, `(:on (:state ${go("ramp", "ramp 0 6 3", "nil", ":start")}))`)) === "true");
+  await make(page, "paths auto", 3300, 1300);
+  await until(page, '(boolean (comp/lookup "paths"))', (g) => g === "true", 20000);
+  const work = '{:work (paths/work [:open {:start :any :end {:after 3} :tempo 60} [:frag {:id :A} "c4 e4"] [:frag {:id :B} "d4 f4"]]) :path []}';
+  await cljs(page, "(require '[kairotic.paths :as paths])");
+  const kinds = await cljs(page, `(mapv (fn [r] [(boolean (:auto (:state r))) (boolean (:on (:state r))) (count (:path (:state r)))]) [${go("paths", "paths auto", work, ":start")} ${go("paths", "paths", work, ":start")}])`);
+  check("paths auto plays the form itself on :start; paths follows", kinds === "[[true false 1] [false true 0]]", kinds);
+  const old = await cljs(page, `(pr-str [(:effects ${go("paths", "paths", work, ":play")}) (:effects ${go("timeline", "timeline", "nil", ":play")})])`);
+  check(":play is said not to be understood", /now :start/.test(old) && /not understood: :start/.test(old), old);
 }

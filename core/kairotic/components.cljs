@@ -433,7 +433,7 @@
                     {:state st :out [[0 v]] :show v :later [[(+ at grain) 0 [:tick (:gen st)]]]})))
         {:state st})
       (= inlet 1) {:state (assoc st :loop (boolean (and (num-of value) (not (zero? (num-of value))))))}
-      (= value :bang) (start st (:a st) (:b st) (:s st))
+      (#{:bang :start} value) (start st (:a st) (:b st) (:s st))
       (= value :stop) {:state (assoc st :on false :gen (inc (:gen st)))}
       (and (sequential? value) (= 3 (count value)) (every? number? value))
       (let [[a b s] value] (start st a b (max 0.01 s)))
@@ -753,7 +753,7 @@
             [x y] (if (and (> x 3) (> (+ x w) 457)) [3 (+ y 25)] [x y])]
         (recur more (inc i) (+ x w 3) y (conj out {:i i :msg m :order order :icon? icon? :label label :x x :y y :w w}))))))
 
-(define! "buttons" {:doc "Several messages in one box, a button each: pressed, a button sends its message, as a msg box does. buttons :start :stop :reset beside a player is its transport. Each word is a message, read as in a msg box; one of several words goes in brackets: buttons :start :stop [:bpm 90] [:bpm 140]. The orders :bang :start :play :stop :rec :reset carry their symbol; with icons first (buttons icons :start :stop), only the symbol. What comes in goes out as it is, its button flashing. With no words, :start and :stop."
+(define! "buttons" {:doc "Several messages in one box, a button each: pressed, a button sends its message, as a msg box does. buttons :start :stop :reset beside a player is its transport. Each word is a message, read as in a msg box; one of several words goes in brackets: buttons :start :stop [:bpm 90] [:bpm 140]. The orders :bang :start :stop :rec :reset carry their symbol; with icons first (buttons icons :start :stop), only the symbol. What comes in goes out as it is, its button flashing. With no words, :start and :stop."
                     :usage "buttons [icons] :start :stop … [:bpm 90]"
                     :io [1 1]
                     :parse buttons-args
@@ -872,7 +872,7 @@
 (define! "counter" {:doc "Each bang sends the value and advances one step; goes back to the minimum on reaching the maximum." :usage "counter step [max] [min]" :io [2 1] :receive counter
                     ;; a new step or range in its text: it keeps its count
                     :retext (fn [{:keys [state]}] state)})
-(define! "ramp" {:doc "Linear motion: a bang (or [a b s]) goes from a to b in s seconds; a number jumps there. A new text while it moves (its length dragged) goes on from where it is." :usage "ramp a b s [loop]" :io [2 1] :receive ramp :retext ramp-retext})
+(define! "ramp" {:doc "Linear motion: :start or a bang (or [a b s]) goes from a to b in s seconds; a number jumps there. A new text while it moves (its length dragged) goes on from where it is." :usage "ramp a b s [loop]" :io [2 1] :receive ramp :retext ramp-retext})
 (define! "canvas" {:doc "Graphic buffer for any numeric data: strokes in a plane with axes of any range, linear or log ((axis :b1 :y -1 1)). Written `canvas hz`, its axes are time (beats from 0) and frequency (Hz on a log scale): it takes notes ([:note t \"c4\" dur], a number is Hz), tunings (Scala) and bar grids, and a quantize box reads it into a tree (#650; it was the freqt box). A number on the inlet (or a click) comes out on the left; edits on the inlet ([:stroke pts], [:erase :t1], [:clear], [:batch [...]]) change it, and questions ([:read x], [:strokes], [:get :t1], [:end], [:data]) are answered on the left. The right outlet is the buffer for a reader, which can read it along X or Y. A musical tree on the inlet is shown over it, measured."
                    :usage "canvas [hz]" :io [1 2] :display :canvas :receive canvas-box :model canvas-model
                    :model-for (fn [b] (if (hz-text? (:text b)) hz-model canvas-model))})

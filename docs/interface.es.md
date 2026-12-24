@@ -31,7 +31,7 @@ luz, un ⚠, una letra en un botón, el texto de una insignia.
 - **La caja sobre la que se soltaría un cable**: azul, continua, tintada. El cable que tiras sigue discontinuo.
 - **Una sonda en un cable**: el cable azul y más grueso, con su valor al lado.
 - **Con ⌥ pulsada**: los números de las cajas, del código Live, de `{ }` y del inspector llevan un tinte violeta detrás.
-- **El símbolo de una orden**, en un `msg` y en un `buttons`: hueco, uno para cada una (○ `:bang`, ▷ `:start` y `:play`,
+- **El símbolo de una orden**, en un `msg` y en un `buttons`: hueco, uno para cada una (○ `:bang`, ▷ `:start`,
   □ `:stop`, |◁ `:reset`); el ▶ y el ■ llenos son los del motor, que arrancan y paran todo. Solo `:rec` va lleno, en
   kairos. Un botón de `buttons` destella en kairos cuando sale su mensaje.
 - **S y M en un `lab~ @`**: M se rellena en tinta y deja el contenido de la caja a media luz (se guarda con la obra);
