@@ -1,0 +1,386 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Kairotic Study 92 · fold</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Study 92 · fold: a history read at several distances. Colours as docs/interface.md says. */
+:root { --paper: #eef1f4; --sheet: #f8f9fb; --ink: #1b2430; --ink-soft: #5a6676; --rule: #c3ccd6; --box: #fff;
+        --accent: #2f55d4; --ghost: #7a4fc9; --kairos: #b4532a; --error: #b42318; --sel: #e0a400;
+        --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+        --f-code: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #12161c; --sheet: #171c23; --ink: #e3e8ee; --ink-soft: #95a1b0; --rule: #333c48; --box: #1e252e;
+          --accent: #7d9bff; --ghost: #b79bff; --kairos: #ff9b6a; --error: #ff8a80; --sel: #ffd04d; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--f-ui); }
+header, main { max-width: 1320px; margin: 0 auto; padding: 16px 20px; }
+header h1 { margin: 0; font-size: 20px; }
+header p { margin: 6px 0 0; color: var(--ink-soft); max-width: 95ch; }
+section { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; min-width: 0; margin-bottom: 16px; }
+h2 { margin: 0 0 8px; font-size: 15px; }
+h2 span { font-weight: 400; color: var(--ink-soft); font-size: 13px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 8px; font-size: 13px; }
+button, input, select { font: inherit; }
+.row { display: grid; grid-template-columns: 2fr 3fr; gap: 16px; }
+@media (max-width: 1000px) { .row { grid-template-columns: 1fr; } }
+svg { display: block; width: 100%; height: auto; user-select: none; font-family: var(--f-code); }
+svg text { fill: var(--ink); font-size: 12px; }
+svg .soft { fill: var(--ink-soft); font-size: 11px; }
+svg .mk { fill: var(--ink); stroke: var(--ink); stroke-width: 1.5; }
+svg .mk.hollow { fill: var(--sheet); }
+svg .off { opacity: .25; }
+svg .piece { cursor: pointer; }
+svg .piece .frame { fill: var(--box); stroke: var(--rule); stroke-width: 1; }
+svg .piece.at .frame { stroke: var(--accent); stroke-width: 2.5; }
+svg .step { cursor: pointer; }
+svg .step .hit { fill: transparent; }
+svg .step.at .hit { stroke: var(--accent); stroke-width: 2; }
+svg .band { fill: var(--box); stroke: var(--rule); cursor: pointer; }
+svg .band.at { stroke: var(--accent); stroke-width: 2; }
+svg .rule { stroke: var(--rule); }
+svg .run { stroke: var(--ink-soft); stroke-width: 2; }
+svg .now { stroke: var(--accent); stroke-width: 1.5; }
+svg .curve { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+svg .pbox { cursor: pointer; }
+svg .pbox rect { fill: var(--box); stroke: var(--ink-soft); stroke-width: 1.2; }
+svg .pbox rect.linked { fill: none; stroke: var(--sel); stroke-width: 5; opacity: .8; }
+svg .pbox.sel rect.frame { stroke: var(--accent); stroke-width: 2.5; }
+svg .wire { stroke: var(--ink-soft); stroke-width: 1.5; }
+svg .wire.linked { stroke: var(--sel); stroke-width: 4; }
+.chip { border: 1px solid var(--rule); background: var(--box); color: var(--ink); border-radius: 4px; padding: 1px 8px; cursor: pointer; }
+.chip[aria-pressed="false"] { opacity: .45; }
+.chip svg { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; }
+#count { font-size: 15px; }
+#info { font: 13px/1.5 var(--f-code); min-height: 4.5em; margin: 8px 0 0; overflow-wrap: anywhere; }
+#info p { margin: 0; }
+.key-note { color: var(--ink-soft); font-size: 13px; margin: 8px 0 0; }
+#status.bad { color: var(--error); }
+iframe#app { position: absolute; width: 1200px; height: 800px; left: -5000px; top: 0; visibility: hidden; }
+</style>
+<header>
+  <h1>Kairotic Study 92 · fold — a history read at several distances</h1>
+  <p>The history of a work keeps every change (#298), and nothing here takes one away: what is folded is how it is
+  <b>read</b>. Neighbouring changes become one piece that says what is in it, and opens. The same history is drawn three
+  ways: <b>folded</b>, in <b>lanes</b> by type, and <b>one box</b> at a time. Move the distance, take types out, or open
+  a work of your own.</p>
+</header>
+<main>
+  <section>
+    <div class="bar">
+      <label>history <select id="which"></select></label>
+      <label>or a work of yours <input type="file" id="file" accept=".kairotic"></label>
+      <span id="status" class="key-note" style="margin:0">Loading…</span>
+    </div>
+    <div class="bar">
+      <label>distance <input type="range" id="distance" min="0" max="3" step="1" value="1"> <b id="distance-name"></b></label>
+      <label>cut at a pause of <input type="range" id="gap" min="0" max="7" step="1" value="0"> <b id="gap-name"></b></label>
+      <b id="count"></b>
+    </div>
+    <div class="bar" id="filters"></div>
+  </section>
+  <section>
+    <h2>Folded <span>each piece says what it did; click it to open it, click a change to go there</span></h2>
+    <svg id="folded" viewBox="0 0 1260 80"></svg>
+  </section>
+  <section>
+    <h2>In lanes <span>one row for each type; every change keeps its place, and the pieces are the frames behind</span></h2>
+    <svg id="lanes" viewBox="0 0 1260 180"></svg>
+  </section>
+  <div class="row">
+    <section>
+      <h2>The patch at this moment <span>yellow: what the piece you are in touched; click a box to follow it</span></h2>
+      <svg id="patch" viewBox="0 0 520 380"></svg>
+    </section>
+    <section>
+      <h2>One box <span id="box-name"></span></h2>
+      <svg id="box" viewBox="0 0 740 200"></svg>
+      <div id="info"></div>
+      <p class="key-note">← and → walk the history as it is folded: a piece at a time, or a change at a time inside an open
+      one. Enter opens and closes the piece you are in. The moments keep their numbers at every distance.</p>
+    </section>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/scittle@0.7.30/dist/scittle.js" type="application/javascript"></script>
+<script>
+window.addEventListener("DOMContentLoaded", async function () {
+  const st = document.getElementById("status");
+  try {
+    const get = async (u) => { const r = await fetch(u, { cache: "no-cache" }); if (!r.ok) throw new Error("could not read " + u); return r.text(); };
+    const [kernel, histories] = await Promise.all([get("kairotic/fold.cljs"), get("histories.edn")]);
+    window.kairoticHistories = histories;
+    scittle.core.eval_string(kernel);
+    scittle.core.eval_string(document.getElementById("page-cljs").textContent);
+  } catch (e) { st.textContent = "Error: " + (e.message || e); st.className = "bad"; console.error(e); }
+});
+
+// A .kairotic is read by the app itself, in a hidden frame: the types of its changes are the app's own. The work is
+// read and not opened, so it is kept nowhere, and it does not leave this browser.
+let app = null;
+function theApp() {
+  return app ??= (async () => {
+    const f = Object.assign(document.createElement("iframe"), { id: "app", title: "Kairotic", src: "../../?peer=off" });
+    document.body.append(f);
+    for (let k = 0; k < 600; k++) {
+      await new Promise((r) => setTimeout(r, 100));
+      try { if (f.contentWindow.scittle.core.eval_string("(in-ns 'user) (some? (resolve 'tx-datoms))")) return f.contentWindow; } catch {}
+    }
+    throw new Error("the app did not open beside this page (it is next to the studies in the published site)");
+  })().catch((e) => { app = null; document.getElementById("app")?.remove(); throw e; });
+}
+window.kairoticRead = async function (bytes) {
+  const w = await theApp();
+  const reader = await (await fetch("kairotic/reader.cljs", { cache: "no-cache" })).text();
+  w.kairoticFoldBytes = new w.Uint8Array(bytes);
+  await w.scittle.core.eval_string(`(in-ns 'user)
+    (.then (read-work-bytes js/window.kairoticFoldBytes)
+           (fn [d] (set! (.-kairoticFoldDb js/window)
+                         {:kairotic/db true :line main-line
+                          :nodes (into {} (for [n (:history d) :when (nil? (:line n))] [(:id n) n]))})
+                   true))`);
+  try { return w.scittle.core.eval_string(reader); } finally { w.kairoticFoldDb = undefined; w.kairoticFoldBytes = undefined; }
+};
+</script>
+
+<script type="application/x-kairotic" id="page-cljs">
+(ns fold-page (:require [clojure.string :as str] [clojure.edn :as edn] [kairotic.fold :as f]))
+
+;; Kairotic · Study 92 · fold: the page. One state, every view drawn from it.
+;;   :h  the history on screen {:id :kind :changes :patches :packages}    :distance, :gap  how it is folded
+;;   :off  the types and ways taken out    :open  the pieces open (the moment each starts at)
+;;   :at  the moment you are at    :box  the box followed
+
+(defn $ [id] (.getElementById js/document id))
+(defn esc [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace ">" "&gt;") (str/replace "\"" "&quot;")))
+(defn cut [s n] (let [s (str s)] (if (> (count s) n) (str (subs s 0 (dec n)) "…") s)))
+
+(def histories (edn/read-string (.-kairoticHistories js/window)))
+(def gaps [nil 30 60 300 900 3600 21600 86400])
+(def gap-names ["none" "30 seconds" "1 minute" "5 minutes" "15 minutes" "1 hour" "6 hours" "1 day"])
+(def distance-names {:change "every change" :box "by box" :type "by type" :passage "passages, mark to mark"})
+(def types [:structure :material :parameter :annotation :interface :mark])
+
+(defonce state (atom {:h nil :distance :box :gap nil :off #{} :open #{} :at 0 :box nil}))
+
+(defn load-history [{:keys [changes] :as h}]
+  (assoc h :patches (f/patches changes) :packages (f/package-boxes changes)))
+
+(defn shown? "Is change c in what is read, with these filters?" [off c]
+  (and (not (off (:type c))) (not (off [:via (or (:via c) :gesture)]))))
+
+(def pieces-of
+  "The pieces of what is read; kept while neither the history nor the way of folding it changes."
+  (let [kept (atom nil)]
+    (fn [{:keys [h distance gap off]}]
+      (let [k [(:id h) (count (:changes h)) distance gap off]]
+        (if (= k (first @kept)) (second @kept)
+            (let [ps (mapv (fn [p] (assoc p :title (f/title (:packages h) (f/texts-of (get-in h [:patches (:to p)])) p)))
+                           (f/fold (filter (partial shown? off) (:changes h)) distance {:gap gap}))]
+              (reset! kept [k ps]) ps))))))
+
+;; ───── shapes: a type is told by its shape, never by a colour ─────
+
+(defn shape [type x y r]
+  (case type
+    :structure (str "<circle class='mk' cx='" x "' cy='" y "' r='" r "'/>")
+    :material (str "<path class='mk' d='M" x " " (- y r 1) " L" (+ x r 1) " " (+ y r) " L" (- x r 1) " " (+ y r) " Z'/>")
+    :parameter (str "<rect class='mk' x='" (- x r 1) "' y='" (- y 1.5) "' width='" (* 2 (inc r)) "' height='3'/>")
+    :annotation (str "<path class='mk' d='M" (- x r) " " (- y r) " L" (+ x r) " " (+ y r) " M" (- x r) " " (+ y r) " L" (+ x r) " " (- y r) "'/>")
+    :interface (str "<circle class='mk hollow' cx='" x "' cy='" y "' r='" (- r 1) "'/>")
+    :mark (str "<rect class='mk' x='" (- x r) "' y='" (- y r) "' width='" (* 2 r) "' height='" (* 2 r) "'/>")
+    (str "<circle class='mk hollow' cx='" x "' cy='" y "' r='" r "'/>")))
+
+(defn step-mark "A change drawn by itself, to be clicked." [c x y w h at off]
+  (str "<g class='step" (when (= at (:i c)) " at") (when-not (shown? off c) " off") "' data-i='" (:i c) "'><title>" (:i c) " · "
+       (name (:type c)) "\n" (esc (:event c)) "</title><rect class='hit' x='" (- x (/ w 2)) "' y='" (- y (/ h 2)) "' width='" w "' height='" h
+       "' rx='3'/>" (shape (:type c) x y 4) "</g>"))
+
+(defn curve "The path of the values of a number, as steps: xs, a function of the moment." [points xs x-end y h]
+  (let [vs (map second points) lo (apply min vs) hi (apply max vs)
+        fy (fn [v] (if (= lo hi) (+ y (/ h 2)) (- (+ y h) (* h (/ (- v lo) (- hi lo))))))
+        [[i0 v0] & more] points]
+    (str "<path class='curve' d='M" (xs i0) " " (fy v0) (apply str (map (fn [[i v]] (str " H" (xs i) " V" (fy v))) more)) " H" x-end "'/>")))
+
+;; ───── the three views ─────
+
+(defn draw-folded! [{:keys [at open off]} pieces]
+  (let [W 1260 rh 58
+        ;; each piece as wide as what it says, in rows
+        sized (map (fn [p]
+                     (let [open? (and (contains? open (:from p)) (> (:n p) 1))
+                           t (cut (:title p) 44)]
+                       (assoc p :open? open? :t t :w (max 74 (+ 16 (* 7.4 (count t))) (+ 40 (* 6.8 (count (str (:from p) "–" (:to p) " ×" (:n p)))) (if (and (= :parameter (:type p)) (:box p) (> (:n p) 2)) 90 0)) (if open? (min 1240 (+ 16 (* 18 (:n p)))) 0)))))
+                   pieces)
+        placed (loop [[p & more] sized x 4 y 4 acc []]
+                 (if (nil? p) acc
+                     (let [wrap? (and (> x 4) (> (+ x (:w p)) (- W 4))) x (if wrap? 4 x) y (if wrap? (+ y rh 6) y)]
+                       (recur more (+ x (:w p) 6) y (conj acc (assoc p :x x :y y))))))
+        H (+ rh 8 (or (:y (peek placed)) 0))]
+    (.setAttribute ($ "folded") "viewBox" (str "0 0 " W " " H))
+    (set! (.-innerHTML ($ "folded"))
+          (apply str
+                 (for [{:keys [x y w t from to n type changes asides open?] :as p} placed]
+                   (str "<g class='piece" (when (<= from at to) " at") "' data-from='" from "' data-to='" to "'><title>"
+                        (esc (:title p)) (when (:package asides) (str "\n+ " (:package asides) " changes: official packages that came with it"))
+                        (when (:moved asides) (str "\n+ " (:moved asides) " changes: boxes moved")) "</title>"
+                        "<rect class='frame' x='" x "' y='" y "' width='" w "' height='" rh "' rx='4'/>"
+                        "<text x='" (+ x 8) "' y='" (+ y 17) "'>" (esc t) "</text>"
+                        (if open?
+                          (let [k (min 18 (/ (- w 16) n))]
+                            (apply str (map-indexed (fn [j c] (step-mark c (+ x 8 (* k (+ j 0.5))) (+ y 38) (min k 17) 22 at off)) changes)))
+                          (let [nums (when (= :parameter type) (first (f/numbers (:box p) changes)))]
+                            (str (shape type (+ x 14) (+ y 38) 5)
+                                 "<text class='soft' x='" (+ x 26) "' y='" (+ y 42) "'>" (if (= n 1) from (str from "–" to " ×" n)) "</text>"
+                                 (when (> (count (:points nums)) 2)
+                                   (let [x0 (+ x 26 (* 6.8 (count (str from "–" to " ×" n))) 8) x1 (- (+ x w) 8)]
+                                     (when (> (- x1 x0) 16)
+                                       (curve (:points nums) (fn [i] (+ x0 (* (- x1 x0) (/ (- i (dec from)) (inc (- to (dec from))))))) x1 (+ y 30) 14)))))))
+                        "</g>"))))))
+
+(defn draw-lanes! [{:keys [h at off]} pieces]
+  (let [cs (:changes h) L 96 W 1260 rh 24 n (max 1 (count cs))
+        k (/ (- W L 10) n) fx (fn [i] (+ L (* k (- i 0.5))))
+        rows (filter (fn [t] (some (fn [c] (= t (:type c))) cs)) types)
+        row (zipmap rows (range)) fy (fn [t] (+ 20 (* rh (+ 0.5 (row t))))) H (+ 28 (* rh (count rows)))]
+    (.setAttribute ($ "lanes") "viewBox" (str "0 0 " W " " H))
+    (set! (.-innerHTML ($ "lanes"))
+          (str (apply str (for [{:keys [from to] :as p} pieces]
+                            (str "<rect class='band" (when (<= from at to) " at") "' data-from='" from "' data-to='" to "' x='" (+ (- (fx from) (/ k 2)) 1)
+                                 "' y='16' width='" (max 1 (- (* k (inc (- to from))) 2)) "' height='" (- H 20) "' rx='3'><title>" (esc (:title p)) "</title></rect>")))
+               (apply str (for [t rows] (str (shape t 14 (fy t) 4) "<text class='soft' x='26' y='" (+ (fy t) 4) "'>" (name t) "</text>")))
+               ;; a run of one type, joined
+               (apply str (for [run (partition-by :type cs) :when (next run)]
+                            (str "<path class='run' d='M" (fx (:i (first run))) " " (fy (:type (first run))) " H" (fx (:i (last run))) "'/>")))
+               (let [every (first (filter (fn [e] (> (* e k) 26)) [1 5 10 20 50 100 500 1000]))]
+                 (apply str (for [c cs :when (zero? (mod (:i c) every))] (str "<text class='soft' text-anchor='middle' x='" (fx (:i c)) "' y='11'>" (:i c) "</text>"))))
+               (apply str (for [c cs] (step-mark c (fx (:i c)) (fy (:type c)) (min 16 (max 3 (- k 1))) 18 at off)))))))
+
+(defn draw-box! [{:keys [h at box off]}]
+  (let [cs (:changes h) mine (if box (f/of-box box cs) []) W 740 L 8 k (/ (- W L 8) (max 1 (count cs)))
+        fx (fn [i] (+ L (* k (- i 0.5)))) text (or (some (fn [p] (first (get-in p [:boxes box]))) (reverse (:patches h))) "")
+        nums (when box (f/numbers box cs))
+        H (+ 44 (* 52 (count nums)))]
+    (.setAttribute ($ "box") "viewBox" (str "0 0 " W " " (max 44 H)))
+    (set! (.-textContent ($ "box-name"))
+          (if box (str (name box) " · " (cut text 40) " · " (count mine) " of " (count cs) " changes") "click a box in the patch: its changes, and its numbers as curves"))
+    (set! (.-innerHTML ($ "box"))
+          (when box
+            (str "<path class='rule' d='M" L " 22 H" (- W 8) "'/>"
+                 (when (pos? at) (str "<path class='now' d='M" (fx at) " 6 V" (max 40 (- H 4)) "'/>"))
+                 (apply str (for [c mine] (step-mark c (fx (:i c)) 22 (min 16 (max 5 k)) 20 at off)))
+                 (apply str (map-indexed (fn [j {:keys [arg points]}]
+                                           (let [y (+ 48 (* 52 j)) vs (map second points)]
+                                             (str "<text class='soft' x='" L "' y='" (+ y 4) "'>" (apply max vs) "</text><text class='soft' x='" L "' y='" (+ y 38) "'>" (apply min vs) "</text>"
+                                                  (curve points (fn [i] (max (+ L 44) (fx i))) (- W 8) y 32))))
+                                         nums)))))))
+
+(defn draw-patch! [{:keys [h at box]} piece]
+  (let [{:keys [boxes lines]} (get-in h [:patches at])
+        touched (set (mapcat (fn [c] (concat (keys (:made c)) (:touched c) (keys (:moved c)))) (:changes piece)))
+        wired (set (mapcat :wired (:changes piece)))
+        wide (fn [t] (+ 14 (* 7.2 (min 26 (count t)))))
+        ;; the frame is that of the whole history, so that the patch does not jump while it is walked
+        all (for [p (:patches h) [id b] (:boxes p) :when (not (contains? (:packages h) id))] b)
+        x0 (apply min 0 (map second all)) y0 (apply min 0 (map (fn [b] (nth b 2)) all))
+        x1 (apply max 300 (map (fn [[t x]] (+ x (wide t))) all)) y1 (apply max 160 (map (fn [b] (+ 30 (nth b 2))) all))]
+    (.setAttribute ($ "patch") "viewBox" (str (- x0 10) " " (- y0 10) " " (+ 20 (- x1 x0)) " " (+ 20 (- y1 y0))))
+    (set! (.-innerHTML ($ "patch"))
+          (str (apply str (for [[a o b i :as l] lines :let [[ta xa ya] (boxes a) [_ xb yb] (boxes b)] :when (and ta xb)]
+                            (str "<path class='wire" (when (wired l) " linked") "' d='M" (+ xa 8 (* 16 o)) " " (+ ya 24) " L" (+ xb 8 (* 16 i)) " " yb "'/>")))
+               (apply str (for [[id [t x y]] boxes :when (not (contains? (:packages h) id))]
+                            (str "<g class='pbox" (when (= id box) " sel") "' data-id='" (esc (name id)) "'><title>" (esc t) "</title>"
+                                 (when (touched id) (str "<rect class='linked' x='" x "' y='" y "' width='" (wide t) "' height='24' rx='3'/>"))
+                                 "<rect class='frame' x='" x "' y='" y "' width='" (wide t) "' height='24' rx='3'/>"
+                                 "<text x='" (+ x 7) "' y='" (+ y 16) "'>" (esc (cut t 26)) "</text></g>")))))))
+
+(defn draw-info! [{:keys [h at]} piece]
+  (let [c (get (:changes h) (dec at))]
+    (set! (.-innerHTML ($ "info"))
+          (if (nil? c) "<p>Moment 0: nothing yet.</p>"
+              (str "<p><b>" at "</b> of " (count (:changes h)) " · " (str/join " + " (map name (:types c))) " · by " (name (or (:via c) :gesture))
+                   (when (:proposed-by c) (str ", proposed by " (esc (:proposed-by c))))
+                   (when piece (str " · in “" (esc (:title piece)) "”")) "</p>"
+                   (when (:why c) (str "<p>" (esc (:why c)) "</p>"))
+                   "<p>" (esc (:event c)) "</p>")))))
+
+(defn render-filters! [{:keys [h off]}]
+  (let [cs (:changes h) by-type (frequencies (map :type cs)) by-via (frequencies (map (fn [c] (or (:via c) :gesture)) cs))
+        chip (fn [k label n shape] (str "<button class='chip' data-k='" (esc (pr-str k)) "' aria-pressed='" (not (contains? off k)) "'>" shape " " label " " n "</button>"))]
+    (set! (.-innerHTML ($ "filters"))
+          (str "<span>what changed</span>"
+               (apply str (for [t types :when (by-type t)] (chip t (name t) (by-type t) (str "<svg viewBox='0 0 14 14'>" (shape t 7 7 4) "</svg>"))))
+               (when (next by-via) (str "<span>how it came</span>" (apply str (for [[v n] (sort-by (comp - val) by-via)] (chip [:via v] (name v) n "")))))))))
+
+(defn render! []
+  (let [{:keys [h distance gap off at] :as s} @state]
+    (when h
+      (let [pieces (pieces-of s) piece (some->> (f/piece-at pieces at) (nth pieces))
+            n (count (filter (partial shown? off) (:changes h)))]
+        (set! (.-textContent ($ "distance-name")) (distance-names distance))
+        (set! (.-textContent ($ "gap-name")) (gap-names (.indexOf (to-array gaps) gap)))
+        (set! (.-textContent ($ "count")) (str n (when (< n (count (:changes h))) (str " of " (count (:changes h)))) " changes → " (count pieces) " pieces"))
+        (render-filters! s)
+        (draw-folded! s pieces) (draw-lanes! s pieces) (draw-box! s) (draw-patch! s piece) (draw-info! s piece)))))
+
+(defn show! [h]
+  (let [h (load-history h)
+        ;; the box to follow, to begin with: the one whose numbers moved most
+        moved (frequencies (mapcat (fn [c] (filter keyword? (keys (:texts c)))) (:changes h)))]
+    (swap! state assoc :h h :at (count (:changes h)) :open #{} :off #{} :box (when (seq moved) (key (apply max-key val moved))))
+    (set! (.-textContent ($ "status")) "")
+    (set! (.-className ($ "status")) "key-note")))
+
+(defn go! [i] (swap! state assoc :at i))
+(defn toggle! [from] (swap! state update :open (fn [o] (if (o from) (disj o from) (conj o from)))))
+(defn attr [e sel k] (some-> (.closest (.-target e) sel) (.getAttribute k)))
+
+(defn open-file! [bytes nm]
+  (set! (.-textContent ($ "status")) "Reading it with the app, in this browser…")
+  (-> (js/kairoticRead bytes)
+      (.then (fn [t] (let [cs (edn/read-string t)]
+                       (if (seq cs) (show! {:id nm :kind :own :changes cs}) (throw (js/Error. "this work has no history"))))))
+      (.catch (fn [e] (set! (.-textContent ($ "status")) (str "⚠ " (.-message e))) (set! (.-className ($ "status")) "bad key-note")))))
+
+(set! (.-innerHTML ($ "which"))
+      (str (apply str (for [[kind label] [[:work "Works"] [:tutorial "Tutorials"]]]
+                        (str "<optgroup label='" label "'>"
+                             (apply str (for [h histories :when (= kind (:kind h))] (str "<option value='" (:id h) "'>" (:id h) " · " (count (:changes h)) "</option>"))) "</optgroup>")))
+           "<option value='' hidden>your work</option>"))
+
+(add-watch state :view (fn [_ _ a b] (when (not= a b) (render!))))
+(.addEventListener ($ "which") "change" (fn [e] (when-let [h (first (filter (fn [h] (= (:id h) (.. e -target -value))) histories))] (set! (.-value ($ "file")) "") (show! h))))
+(.addEventListener ($ "distance") "input" (fn [e] (swap! state assoc :distance (f/distances (js/parseInt (.. e -target -value))) :open #{})))
+(.addEventListener ($ "gap") "input" (fn [e] (swap! state assoc :gap (gaps (js/parseInt (.. e -target -value))) :open #{})))
+(.addEventListener ($ "filters") "click" (fn [e] (when-let [k (some-> (attr e ".chip" "data-k") edn/read-string)] (swap! state update :off (fn [o] (if (o k) (disj o k) (conj o k)))))))
+(.addEventListener ($ "file") "change" (fn [e] (when-let [file (aget (.. e -target -files) 0)]
+                                                 (set! (.-value ($ "which")) "")
+                                                 (.then (.arrayBuffer file) (fn [b] (open-file! b (.-name file)))))))
+(doseq [id ["folded" "lanes" "box"]]
+  (.addEventListener ($ id) "click"
+    (fn [e] (if-let [i (attr e ".step" "data-i")]
+              (go! (js/parseInt i))
+              (when-let [from (some-> (or (attr e ".piece" "data-from") (attr e ".band" "data-from")) js/parseInt)]
+                (let [to (js/parseInt (or (attr e ".piece" "data-to") (attr e ".band" "data-to")))]
+                  (when (and (= id "folded") (< from to)) (toggle! from))
+                  (go! to)))))))
+(.addEventListener ($ "patch") "click" (fn [e] (when-let [id (attr e ".pbox" "data-id")] (swap! state update :box (fn [b] (when (not= b (keyword id)) (keyword id)))))))
+(.addEventListener js/window "keydown"
+  (fn [e] (when-not (#{"INPUT" "SELECT" "BUTTON"} (.. e -target -tagName))
+            (let [s @state ps (pieces-of s)]
+              (case (.-key e)
+                "ArrowRight" (do (.preventDefault e) (go! (f/walk ps (:open s) (:at s) 1)))
+                "ArrowLeft" (do (.preventDefault e) (go! (f/walk ps (:open s) (:at s) -1)))
+                "Enter" (when-let [k (f/piece-at ps (:at s))] (let [p (nth ps k)] (when (> (:n p) 1) (toggle! (:from p)))))
+                nil)))))
+
+(show! (first (filter (fn [h] (= "canon" (:id h))) histories)))
+(set! (.-value ($ "which")) "canon")
+;; for the tests
+(set! (.-kairoticPage js/window)
+      #js {:state (fn [] (clj->js (dissoc (update @state :box #(some-> % name)) :h)))
+           :pieces (fn [] (clj->js (mapv #(dissoc % :changes) (pieces-of @state))))
+           :read open-file!})
+(set! (.-kairoticReady js/window) true)
+</script>
