@@ -89,7 +89,7 @@ continue;
 
 };
 var alternatives = function (step, style, ctx, place) {
-const ctx_1 = squint_core.assoc(ctx, "place", place);
+const ctx_1 = squint_core.assoc(ctx, "place", place, "style", style);
 const style_2 = effective(style, squint_core.get(step, "rules"));
 const js_3 = squint_core.mapv((function (_PERCENT_1) {
 return judge(squint_core.get(step, "rules"), style_2, ctx_1, _PERCENT_1);

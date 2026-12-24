@@ -16,6 +16,18 @@ barato, o según el coste con una semilla). Una regla blanda *contada* en un cor
 la misma lectura cuenta el corpus y pone precio a un candidato. Nada del núcleo sabe de corales: una fuga o un campo
 espectral serían otros pasos y otras reglas sobre él (la #731 trae la tabla).
 
+## Encima del paso 1: el plan del coral (`engine/plan.cljc`)
+
+Antes de las cadencias, una decisión para el coral entero: en qué tonalidad cierra cada frase y si su cadencia cierra,
+queda abierta en el V o es rota (una *celda* por frase). La fila se busca entera (programación dinámica sobre las
+frases), de modo que fijar la celda de una frase, o la cadencia de una frase, rehace las frases de antes y las de
+después. Sus costes se cuentan en Bach: la tonalidad y la clase de una frase según su lugar entre seis (primera,
+temprana, central, tardía, penúltima, última), el paso entre las tonalidades de dos frases seguidas, y lo que cuesta la
+cadencia más barata de la celda bajo la soprano (el plan no pide a la soprano lo que no puede dar). Después, el paso de
+las cadencias elige dentro de la celda del plan (la regla dura `cadence/in-plan`). La página muestra la fila del plan,
+las otras celdas de cada frase con cuánto más cuesta la fila entera pasando por cada una, y las filas siguientes;
+desmarca *the plan of the chorale first* para compararlo con las cadencias solas.
+
 ## Paso 1: las cadencias (`engine/cadences.cljc`)
 
 En cada calderón, la cadencia entera es una sola decisión: la tonalidad (la del coral, una de sus cinco vecinas o, por intercambio modal, el otro modo de su tónica o de su dominante), el

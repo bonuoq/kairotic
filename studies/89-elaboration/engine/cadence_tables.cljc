@@ -1915,6 +1915,119 @@
                               "3+" 2}}
    "leading-tone" {"all" {"falls" 9
                           "rises" 191}}
+   "plan-class-by-place" {"major|early" {"closed" 165
+                                         "deceptive" 1
+                                         "open" 43}
+                          "major|first" {"closed" 102
+                                         "open" 33}
+                          "major|last" {"closed" 150
+                                        "open" 3}
+                          "major|late" {"closed" 39
+                                        "deceptive" 3
+                                        "open" 12}
+                          "major|middle" {"closed" 128
+                                          "deceptive" 2
+                                          "open" 66}
+                          "major|penultimate" {"closed" 73
+                                               "deceptive" 4
+                                               "open" 60}
+                          "minor|early" {"closed" 104
+                                         "open" 73}
+                          "minor|first" {"closed" 72
+                                         "deceptive" 1
+                                         "open" 56}
+                          "minor|last" {"closed" 111
+                                        "open" 19}
+                          "minor|late" {"closed" 16
+                                        "deceptive" 1
+                                        "open" 25}
+                          "minor|middle" {"closed" 104
+                                          "deceptive" 4
+                                          "open" 65}
+                          "minor|penultimate" {"closed" 58
+                                               "deceptive" 4
+                                               "open" 58}}
+   "plan-key-by-place" {"major|early" {"dominant" 48
+                                       "dominant-parallel" 2
+                                       "far" 4
+                                       "relative" 18
+                                       "relative-dominant" 3
+                                       "relative-subdominant" 7
+                                       "subdominant" 7
+                                       "tonic" 141}
+                        "major|first" {"dominant" 19
+                                       "dominant-parallel" 4
+                                       "far" 6
+                                       "relative" 8
+                                       "relative-dominant" 3
+                                       "subdominant" 9
+                                       "tonic" 109}
+                        "major|last" {"dominant" 1
+                                      "subdominant" 3
+                                      "tonic" 154}
+                        "major|late" {"dominant" 17
+                                      "dominant-parallel" 5
+                                      "far" 2
+                                      "relative" 7
+                                      "relative-dominant" 1
+                                      "relative-subdominant" 4
+                                      "subdominant" 6
+                                      "tonic" 23}
+                        "major|middle" {"dominant" 35
+                                        "dominant-parallel" 4
+                                        "far" 2
+                                        "relative" 24
+                                        "relative-subdominant" 35
+                                        "subdominant" 8
+                                        "tonic" 108}
+                        "major|penultimate" {"dominant" 30
+                                             "dominant-parallel" 4
+                                             "far" 3
+                                             "relative" 31
+                                             "relative-dominant" 4
+                                             "relative-subdominant" 16
+                                             "subdominant" 6
+                                             "tonic" 64}
+                        "minor|early" {"dominant" 5
+                                       "far" 3
+                                       "relative" 35
+                                       "relative-dominant" 6
+                                       "relative-subdominant" 3
+                                       "subdominant" 17
+                                       "tonic" 124}
+                        "minor|first" {"dominant" 8
+                                       "far" 1
+                                       "relative" 26
+                                       "relative-dominant" 4
+                                       "relative-subdominant" 1
+                                       "subdominant" 9
+                                       "tonic" 90}
+                        "minor|last" {"dominant" 2
+                                      "relative" 4
+                                      "relative-subdominant" 1
+                                      "subdominant" 4
+                                      "tonic" 128}
+                        "minor|late" {"dominant" 1
+                                      "far" 2
+                                      "relative" 23
+                                      "relative-dominant" 3
+                                      "relative-subdominant" 3
+                                      "subdominant" 6
+                                      "tonic" 10}
+                        "minor|middle" {"dominant" 10
+                                        "far" 4
+                                        "relative" 49
+                                        "relative-dominant" 23
+                                        "relative-subdominant" 9
+                                        "subdominant" 19
+                                        "tonic" 76}
+                        "minor|penultimate" {"dominant" 5
+                                             "far" 7
+                                             "relative" 38
+                                             "relative-dominant" 19
+                                             "relative-subdominant" 4
+                                             "subdominant" 12
+                                             "tonic" 53}}
    "repeat-in-chorale" {"major" {"other" 138
                                  "same" 64}
                         "minor" {"other" 135

@@ -126,15 +126,31 @@ svg.ct { display: block; user-select: none; }
 .ct-flag { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; }
 .ct-acc { font: 14px serif; fill: var(--ink); }
 .ct-cents { font: 9px var(--f-code); fill: var(--ink-soft); }
+/* the plan of the chorale: violet is what the engine proposes, ink what the musician pinned */
+#plan { font-size: 13px; margin: 6px 0; }
+.planrow { display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; }
+.planrow .cell { border: 1px dashed var(--ghost); color: var(--ghost); border-radius: 4px; padding: 1px 6px; cursor: pointer; }
+.planrow .cell.pinned { border: 1px solid var(--ink); color: var(--ink); }
+.planrow .cell.sel { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.planopts { margin: 4px 0; display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; }
+.planopts button { border: 1px solid var(--rule); background: var(--box); border-radius: 4px; padding: 1px 6px; cursor: pointer; }
+.planopts button.on { border-color: var(--ink); font-weight: 600; }
+.planalts { font-size: 12px; }
+.planalt { cursor: pointer; padding: 1px 2px; font: 12px var(--f-code); }
+.planalt:hover { background: color-mix(in srgb, var(--ghost) 14%, transparent); }
+.planalt b { color: var(--ghost); }
+.keytabs button.outside { border-style: dashed; color: var(--ink-soft); }
+.alt.outside .id { color: var(--ink-soft); }
 #score { overflow-x: auto; background: var(--box); border: 1px solid var(--rule); border-radius: 4px; }
 </style>
 
 <header>
-  <h1>Kairotic Study 89 · elaboration — step 1 of a chorale: its cadences</h1>
+  <h1>Kairotic Study 89 · elaboration — the plan of a chorale and its cadences</h1>
   <p>One model for problems of composition (<a href="https://github.com/bonuoq/kairotic/discussions/731">#731</a>): a
     ladder of steps, each choosing among candidates that named rules judge, every reason kept. Here the first step of a
     chorale under its given soprano (<a href="https://github.com/bonuoq/kairotic/discussions/353">#353</a>'s first
-    priority): at each fermata, the whole cadence as one decision. The best one is drawn as a ghost; hover an alternative
+    priority): first the plan of the chorale (in which key each phrase closes, closed or open, the whole row at once), then
+    at each fermata the whole cadence as one decision, inside the plan. The best one is drawn as a ghost; hover an alternative
     to see it, click it to pin it (the musician decides), hold ⌥ to see the next three under it. Drag a rule's weight, or
     switch it off, and the ranking is redone while you drag. The engine is Clojure compiled to JavaScript: the code it
     runs is on the right, the rules that judged a cadence lit.</p>
@@ -180,6 +196,8 @@ svg.ct { display: block; user-select: none; }
       <span id="status">Loading…</span>
     </div>
     <div id="score"></div>
+    <div class="bar"><label title="Step 0, above the cadences: in which key each phrase closes and whether it closes or stays open, chosen for the whole chorale at once (plan.cljc)"><input type="checkbox" id="planon" checked> the plan of the chorale first</label></div>
+    <div id="plan"></div>
     <div id="phrases"></div>
     <p class="key">Each chip: the phrase, its cadence (key · type · the bass's last three notes in movable do · the
       V's figure), ● pinned or ○ drawn, and where Bach's own cadence is in the ranking (★1 first; ✗ refused or not in the
@@ -221,6 +239,7 @@ svg.ct { display: block; user-select: none; }
 import * as C from "./kairotic/cadences.mjs";
 import * as core from "./kairotic/core.mjs";
 import * as T from "./kairotic/tonal.mjs";
+import * as P from "./kairotic/plan.mjs";
 import { tables } from "./kairotic/cadence_tables.mjs";
 import { SOURCES } from "./kairotic/sources.mjs";
 
@@ -283,19 +302,43 @@ window.engine = {
   chorale: (n) => by.get(n),
   // one run of the cadence step: style {weights, off}, pins {index: id}, seed (null: the cheapest)
   // the problem is kept while the chorale is the same: its memo keeps each phrase's candidates, which no style changes
-  run(n, style, pins, seed, heard) {
+  // plan: null (the cadences alone) or {cells: {index: cell-id}}, the plan of the chorale first (plan.cljc), with the
+  // cells the musician pinned; a pinned cadence pins its cell too
+  run(n, style, pins, seed, heard, plan) {
     const ch = by.get(n);
-    if (!kept || kept.n !== n) kept = { n, problem: C.problem(ch.key, ch.phrases, tables), mine: [] };
-    const problem = kept.problem;
+    if (!kept || kept.n !== n) {
+      const cad = C.problem(ch.key, ch.phrases, tables);
+      const withPlan = P.problem(ch.key, ch.phrases, tables);
+      withPlan.given = cad.given;     // one memo for both: the candidates of a phrase are the same
+      kept = { n, cad, withPlan, mine: [] };
+    }
+    const problem = plan ? kept.withPlan : kept.cad;
     // the musician's marks: what sounds like a cadence marked as not serving is refused (cadences/heard)
     problem.given.heard = heard || {};
+    problem.given["cadence-pins"] = pins || {};
+    problem.given["cell-pins"] = (plan && plan.cells) || {};
     const opts = { cadences: { pins: pins || {}, r: seed == null ? null : core.rng(seed), temp: 1 } };
     const t0 = performance.now();
     const out = core.solve(problem, style, opts);
     const ms = performance.now() - t0;
+    const pe = out.trace.find((e) => e.step === "plan");
+    const cellOf = (c) => ({ id: c.id, key: c.key ? c.key.name : null, relation: c.relation, cls: c.class, fit: c.fit, through: c.through });
     return {
       ms, key: problem.given.key,
-      places: out.trace.map((e, i) => {
+      // the plan: the row chosen (its cells, its cost rule by rule), every phrase's other cells with what the whole
+      // row would cost more through each, and the next rows
+      plan: pe && pe.alternatives.length ? plain({
+        cost: pe.alternatives[0].cost,
+        cells: pe.alternatives[0].cand.cells.map(cellOf),
+        costs: pe.alternatives[0].costs.map((c) => ({ rule: c.rule, cost: c.cost, why: core.why_of(c.why) })),
+        options: pe.alternatives[0].cand.options.map((o) => o.map(cellOf)),
+        pinned: Object.keys(pe.alternatives[0].cand.pins || {}).map(Number),
+        rows: pe.alternatives.slice(1, 7).map((a) => ({ cost: a.cost, cells: a.cand.cells.map(cellOf) })) }) : null,
+      places: out.trace.filter((e) => e.step === "cadences").map((e0, i) => {
+        // with the plan, the cadences outside its cell (refused by cadence/in-plan alone, the last rule: they passed
+        // every other and carry their whole cost) are still listed, after those inside: pinning one moves the plan
+        const outside = e0.refused.filter((j) => j.refused.rule === "cadence/in-plan").sort((a, b) => a.cost - b.cost).map((j) => ({ ...j, refused: null, outside: true }));
+        const e = outside.length ? { ...e0, alternatives: [...e0.alternatives, ...outside], refused: e0.refused.filter((j) => j.refused.rule !== "cadence/in-plan") } : e0;
         const sat = ch.phrases[i].satb;
         const bach = e.alternatives.findIndex((a) => C.matches_QMARK_(a.cand, sat));
         const byRule = {};
@@ -308,14 +351,14 @@ window.engine = {
         const perKey = {};
         const bachAlt = bach >= 0 ? alt(e.alternatives[bach])
           : mine.length ? { cand: mine[0], chords: chordsOf(mine[0]), figured: C.figured_bass(mine[0]), habit: habitOf(mine[0], ch.phrases[i].soprano), costs: [], refusedBy: [...new Set(e.refused.filter((j) => j.cand.id === mine[0].id).map((j) => j.refused.rule))] } : null;
-        return plain({ index: i, id: ch.phrases[i].id, catalogue: bachOf.get(ch.phrases[i].id) || null, chosen: e.chosen, by: e.by, pinRefused: e["pin-refused"] ? { rule: e["pin-refused"].rule, why: core.why_of(e["pin-refused"].why) } : null, remain: e.remain, bach, bachRefused, bachNone: !mine.length, bachAlt,
+        return plain({ index: i, id: ch.phrases[i].id, bachOutside: bach >= 0 && !!e.alternatives[bach].outside, catalogue: bachOf.get(ch.phrases[i].id) || null, chosen: e.chosen, by: e.by, pinRefused: e["pin-refused"] ? { rule: e["pin-refused"].rule, why: core.why_of(e["pin-refused"].why) } : null, remain: e.remain, bach, bachRefused, bachNone: !mine.length, bachAlt,
           // the first 40 of all, and the first 30 of each key: what is possible in every key, with its rank among all
           // and the first of each family (a formula over its bass) in each key, for the list of one a family
           alternatives: e.alternatives.map((a, j) => [a, j]).filter(([a, j]) => {
               const fam = `${a.cand.key.name}|${a.cand.formula}|${a.cand.bass.join()}`, first = !perKey[fam]; perKey[fam] = true;
               return j < 40 || (perKey[a.cand.key.name] = (perKey[a.cand.key.name] || 0) + 1) <= 30 || first; })
             .map(([a, j]) => alt({ ...a, rank: j })),
-          keys: Object.values(e.alternatives.reduce((o, a, j) => { const k = a.cand.key.name; (o[k] ||= { name: k, best: a.cost, rank: j, n: 0 }).n++; return o; }, {})), refused: Object.entries(byRule).map(([rule, ids]) => ({ rule, n: ids.length, some: ids.slice(0, 4) })) });
+          keys: Object.values(e.alternatives.reduce((o, a, j) => { const k = a.cand.key.name; (o[k] ||= { name: k, best: a.cost, rank: j, n: 0, outside: !!a.outside }).n++; return o; }, {})), left: e.alternatives.length, inPlan: outside.length ? e0.alternatives.length : null, refused: Object.entries(byRule).map(([rule, ids]) => ({ rule, n: ids.length, some: ids.slice(0, 4) })) });
       })
     };
   }
@@ -376,6 +419,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
 ;;   :seed     nil (the cheapest) or a number (each unpinned cadence drawn)
 ;;   :sel      the phrase selected   :hover  an alternative's id, previewed   :rule  the rule picked   :alt?  ⌥ held
 ;;   :out      the engine's last run (window.engine.run)
+;;   :plan?    the plan of the chorale first (plan.cljc)   :cells {phrase-index cell-id}  the plan's cells pinned
 
 (defn $ [id] (.getElementById js/document id))
 (defn esc [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace ">" "&gt;") (str/replace "\"" "&quot;")))
@@ -392,7 +436,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
 
 (defonce state (atom {:chorale (or (some #(when (:heldOut %) (:chorale %)) chorales) 1)
                       :style {:weights {} :off #{} :on #{}} :pins {} :seed nil :sel 0 :hover nil :rule nil :alt? false
-                      :out nil :notes (load-notes) :marks (load-marks) :figv false}))
+                      :out nil :plan? true :cells {} :notes (load-notes) :marks (load-marks) :figv false}))
 
 (defn save-marks! [] (.setItem js/localStorage "kairotic-89-marks" (.stringify js/JSON (clj->js (:marks @state)))))
 (defn heard-map
@@ -406,9 +450,11 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
 ;; ───────── running the engine ─────────
 
 (defn run! []
-  (let [{:keys [chorale style pins seed]} @state
+  (let [{:keys [chorale style pins seed plan? cells]} @state
         js-style (clj->js {:weights (:weights style) :off (vec (:off style)) :on (vec (:on style))})
-        out (js->clj (.run E chorale js-style (clj->js (into {} (map (fn [[k v]] [(str k) v]) pins))) seed (clj->js (heard-map))) :keywordize-keys true)]
+        out (js->clj (.run E chorale js-style (clj->js (into {} (map (fn [[k v]] [(str k) v]) pins))) seed (clj->js (heard-map))
+                         (when plan? (clj->js {:cells (into {} (map (fn [[k v]] [(str k) v]) cells))})))
+                  :keywordize-keys true)]
     (swap! state assoc :out out)))
 
 (defn place [i] (nth (:places (:out @state)) i nil))
@@ -852,7 +898,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                    (str "<div class='ph" (when (= i sel) " sel") (when (contains? pins i) " pinned") (when (or rc rr) " ruled")
                         "' data-ph='" i "'><b>" (inc i) "</b> " (if (contains? pins i) (if (:pinRefused p) "◌" "●") "○") " <span class='what'>"
                         (esc (if a (label a) "nothing left")) "</span><br><span class='bach" (when (neg? (:bach p)) " miss") "'>"
-                        (cond (>= (:bach p) 0) (str "Bach ★" (inc (:bach p)))
+                        (cond (>= (:bach p) 0) (str "Bach ★" (inc (:bach p)) (when (:bachOutside p) " outside the plan"))
                               (:bachNone p) "Bach ✗ not in the catalogue"
                               :else (str "Bach ✗ " (esc (str/join ", " (map #(str/replace % "cadence/" "") (:bachRefused p))))))
                         "</span> <span class='key'>· " (:remain p) " left</span>"
@@ -862,6 +908,43 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                           (str "<br><span class='rc'>your pin is refused by " (esc (str/replace (or (:rule pr) "") "cadence/" ""))
                                ": " (esc (str (:why pr))) "</span>"))
                         "</div>"))))))
+
+(defn cell-label [c] (if (:key c) (str (:key c) " · " (:cls c)) "nothing left"))
+
+(defn draw-plan!
+  "The plan of the chorale: a cell a phrase (the key it closes in, closed or open), the engine's in violet and the
+   musician's pinned ●; the selected phrase's other cells, each with what the whole row costs more through it; and the
+   next rows, their cells that differ lit."
+  []
+  (let [{:keys [sel cells plan? out]} @state pl (:plan out) el ($ "plan")]
+    (set! (.-innerHTML el)
+          (if-not (and plan? pl)
+            (if plan? "<p class='key'>No plan: the pins leave no row.</p>" "")
+            (let [best (:cells pl)]
+              (str "<div class='planrow'>"
+                   (apply str (map-indexed (fn [i c] (str "<span class='cell" (if (contains? cells i) " pinned" " proposed") (when (= i sel) " sel")
+                                                          "' data-cell-ph='" i "'><b>" (inc i) "</b> " (if (contains? cells i) "● " "")
+                                                          (esc (cell-label c)) "</span>"))
+                                       best))
+                   " <span class='key'>" (.toFixed (:cost pl) 2) " · "
+                   (str/join ", " (map #(str (str/replace (:rule %) "plan/" "") " " (.toFixed (:cost %) 2)) (:costs pl)))
+                   "</span></div>"
+                   "<div class='planopts'><span class='key'>Phrase " (inc sel) " could close in:</span> "
+                   (apply str (for [c (take 8 (nth (:options pl) sel [])) :let [on (= (:id c) (:id (nth best sel nil)))]]
+                                (str "<button class='cellopt" (when on " on") "' data-pin-cell='" (esc (:id c)) "'>"
+                                     (esc (cell-label c)) (when-not on (str " <span class='key'>" (if (neg? (:through c)) "−" "+") (.toFixed (js/Math.abs (:through c)) 2) "</span>")) "</button>")))
+                   (when (contains? cells sel) "<button data-unpin-cell='1'>unpin</button>")
+                   "</div>"
+                   (when (seq (:rows pl))
+                     (str "<div class='planalts'><span class='key'>Next plans (click to pin the cells that differ):</span>"
+                          (apply str (map-indexed (fn [j r]
+                                                    (str "<div class='planalt' data-row='" j "'>+" (.toFixed (- (:cost r) (:cost pl)) 2) " "
+                                                         (str/join " / " (map-indexed (fn [i c] (let [d (not= (:id c) (:id (nth best i nil)))]
+                                                                                                   (str (when d "<b>") (esc (cell-label c)) (when d "</b>"))))
+                                                                                       (:cells r)))
+                                                         "</div>"))
+                                                  (:rows pl)))
+                          "</div>"))))))))
 
 (defn alike-groups
   "The alternatives of a phrase, each with those that sound like it with the soprano and the bass alone (the same key
@@ -889,14 +972,16 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
 (defn draw-alts! []
   (let [{:keys [sel hover all-alts?]} @state p (place sel) shown (alt-key sel)
         bach-key (:name (:key (:cand (:bachAlt p))))]
-    (set! (.-textContent ($ "alts-title")) (str "Phrase " (inc sel) ": " (:remain p) " cadences left; in " shown ", the cheapest first"
+    (set! (.-textContent ($ "alts-title")) (str "Phrase " (inc sel) ": " (:left p) " cadences left"
+                                                (when (:inPlan p) (str " (" (:inPlan p) " in the plan's cell)")) "; in " shown ", the cheapest first"
                                                 (when-not all-alts? ", one a family")))
     (set! (.-innerHTML ($ "alts"))
           (apply str
                  "<div class='keytabs'>"
-                 (apply str (for [k (sort-by :best (:keys p))]
-                              (str "<button data-altkey='" (esc (:name k)) "' class='" (when (= (:name k) shown) "on") "'"
-                                   " title='the cheapest " (.toFixed (:best k) 2) ", " (inc (:rank k)) ". of all'>"
+                 (apply str (for [k (sort-by (juxt :outside :best) (:keys p))]
+                              (str "<button data-altkey='" (esc (:name k)) "' class='" (when (= (:name k) shown) "on") (when (:outside k) " outside") "'"
+                                   " title='the cheapest " (.toFixed (:best k) 2) ", " (inc (:rank k)) ". of all"
+                                   (when (:outside k) "; outside the plan: pinning one of its cadences moves the plan") "'>"
                                    (esc (:name k)) " <span class='syl'>" (.toFixed (:best k) 2) " · " (:n k) "</span>"
                                    (when (= (:name k) bach-key) " <span class='isbach'>Bach's</span>") "</button>")))
                  "<button data-allalts='1' title='One a family (a formula over its bass), with how often Bach writes it under this soprano; or every option'>"
@@ -904,7 +989,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                  "</div>"
                  (map
                   (fn [[k a alike]]
-                    (str "<div class='alt" (when (= (:rank a) (:chosen p)) " chosen") (when (= hover (:id (:cand a))) " hot") "' data-alt='" (esc (:id (:cand a))) "'>"
+                    (str "<div class='alt" (when (= (:rank a) (:chosen p)) " chosen") (when (:outside a) " outside") (when (= hover (:id (:cand a))) " hot") "' data-alt='" (esc (:id (:cand a))) "'>"
                          "<span class='cost'>" (.toFixed (:cost a) 2) "</span><span class='id'>" (inc (:rank a)) ". " (esc (label a)) "</span>"
                          
                          " <span class='key' title='" (esc (str/join "; " (:demands (:cand a)))) "'>" (esc (name (or (:formula (:cand a)) ""))) "</span>"
@@ -913,6 +998,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                                                    (str " <span class='key' title='how often Bach writes this family (" (esc (:family h)) ") under this soprano, of all his cadences there'>· Bach "
                                                         (:familyN h) "/" (:of h) "</span>")))
                          (when (= (:rank a) (:bach p)) "<span class='isbach'>Bach's</span>")
+                         (when (:outside a) " <span class='key'>· outside the plan: pin it to move the plan</span>")
                          "<div class='costs'>"
                          (str/join " · " (map (fn [c] (str "<span data-rule='" (esc (:rule c)) "' title='" (esc (:why c)) "'>"
                                                           (esc (str/replace (:rule c) "cadence/" "")) " " (.toFixed (:cost c) 2) "</span>"))
@@ -983,7 +1069,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
           (str (:name (:key out)) " · " (count (:places out)) " phrases"
                (when (:heldOut c) " · held out") " · " (if seed (str "drawn, seed " seed) "the cheapest") " · " (.toFixed (:ms out) 0) " ms"))))
 
-(defn render! [] (draw-one!) (draw-score!) (draw-phrases!) (draw-alts!) (draw-rules!) (draw-code!) (draw-notes!) (status!)
+(defn render! [] (draw-one!) (draw-score!) (draw-plan!) (draw-phrases!) (draw-alts!) (draw-rules!) (draw-code!) (draw-notes!) (status!)
   (set! (.-kairoticReady js/window) true))
 (defn rerun! [] (run!) (render!))
 
@@ -1062,13 +1148,32 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
 (set! (.-innerHTML ($ "code-pick")) (apply str (for [f (keys (js->clj (.-sources E)))] (str "<option>" f "</option>"))))
 (set! (.-value ($ "code-pick")) @code-file)
 
-(on "chorale" "change" (fn [e] (swap! state assoc :chorale (js/parseInt (.. e -target -value)) :pins {} :sel 0 :hover nil) (rerun!)))
+(on "chorale" "change" (fn [e] (swap! state assoc :chorale (js/parseInt (.. e -target -value)) :pins {} :cells {} :sel 0 :hover nil) (rerun!)))
 (on "showbach" "change" (fn [e] (swap! state assoc :bach (.. e -target -checked)) (draw-score!)))
 (on "play" "click" (fn [_] (play! nil)))
 (on "playph" "click" (fn [_] (play! (:sel @state))))
 (on "draw" "click" (fn [_] (swap! state assoc :seed (inc (js/Math.floor (* 1e6 (js/Math.random))))) (rerun!)))
 (on "cheapest" "click" (fn [_] (swap! state assoc :seed nil) (rerun!)))
-(on "unpin" "click" (fn [_] (swap! state assoc :pins {}) (rerun!)))
+(on "unpin" "click" (fn [_] (swap! state assoc :pins {} :cells {}) (rerun!)))
+(on "planon" "change" (fn [e] (swap! state assoc :plan? (.. e -target -checked)) (rerun!)))
+(on "plan" "click"
+    (fn [e]
+      (let [t (.-target e)]
+        (cond
+          (.closest t "[data-cell-ph]")
+          (do (swap! state assoc :sel (js/parseInt (.getAttribute (.closest t "[data-cell-ph]") "data-cell-ph")) :hover nil) (render!))
+          (.closest t "[data-pin-cell]")
+          ;; a cell pinned: the whole row is searched again around it, the phrases before it as well as after
+          (let [id (.getAttribute (.closest t "[data-pin-cell]") "data-pin-cell") sel (:sel @state)]
+            (swap! state update :cells assoc sel id) (rerun!))
+          (.closest t "[data-unpin-cell]")
+          (do (swap! state update :cells dissoc (:sel @state)) (rerun!))
+          (.closest t "[data-row]")
+          (let [j (js/parseInt (.getAttribute (.closest t "[data-row]") "data-row"))
+                pl (:plan (:out @state)) r (nth (:rows pl) j)]
+            (swap! state update :cells into
+                   (keep-indexed (fn [i c] (when (not= (:id c) (:id (nth (:cells pl) i))) [i (:id c)])) (:cells r)))
+            (rerun!))))))
 (defn select! [i] (swap! state assoc :sel i :hover nil) (render!))
 (on "one-prev" "click" (fn [_] (select! (max 0 (dec (:sel @state))))))
 (on "one-next" "click" (fn [_] (select! (min (dec (count (:places (:out @state)))) (inc (:sel @state))))))

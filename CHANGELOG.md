@@ -83,6 +83,13 @@
   of `cac`, `comes`, `euclid`, `necklace` and `quantize` resized `tree` boxes, which have no size of their own since
   they show only their continuum (*work-tree* gets a `score` camera instead). An open form (`[:open … [:frag …]]`,
   read by `paths`) is no longer reported as unknown tags.
+- **Study 89: the plan of the chorale.** A level above the cadences (discussion #731, the rhetorical engine's
+  dispositio): for each phrase, the key it closes in and whether it closes or stays open, chosen for the whole chorale
+  at once, so that pinning one phrase (its cell or its cadence) redoes the others, before and after. Counted in Bach by
+  place (six places in the chorale) and by the step between two keys; the cadence step chooses inside the plan's cell
+  (`cadence/in-plan`). On the 439 held-out phrases: the engine's cadence habitual 58.3 → 60.4 %, Bach's in its top 3
+  34.6 → 35.1 %, his median rank 7 → 4. The middle of a chorale in major still stays in the tonic more than Bach does
+  (58 % against 36 %) and never closes in ii (Bach 18 %).
 - **Study 89: a chorale in minor ends in its key.** The catalogue read the last phrase of 115 chorales in minor, which
   end on the tonic's major chord (a tierce de Picardie), as a half cadence in their subdominant (Allein zu dir, Herr
   Jesu Christ: i – V/V – V in D minor). The last phrase is now read in the chorale's key, as a full close: half
