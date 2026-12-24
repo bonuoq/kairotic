@@ -111,6 +111,10 @@ Un gesto que ignora `:up` (un knob) repite su último valor; uno que necesita pu
 teclado) devuelve un mensaje de soltar, para que ni la historia ni el resto de la sala se queden con
 una nota pulsada.
 
+Con **`:on-press true`** el gesto es el de un botón: se llama una vez, al pulsar, y lo que devuelve se envía en ese
+momento, sin arrastre. Si `:receive` responde `:show k`, la parte con `:hit k` destella
+(la caja `buttons`).
+
 Para vistas difíciles de expresar como plantilla existe una salida de emergencia:
 `:draw (fn [m] figuras)`.
 

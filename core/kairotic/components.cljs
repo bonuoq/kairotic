@@ -80,6 +80,9 @@
 ;;                                           dragging. On release it is called once more with :up true, and
 ;;                                           what it returns stays in the history as (send :bN value) (a
 ;;                                           :gesture that ignores :up repeats its last value: knob, sliders)
+;;  :on-press true                          with :gesture: it is called once, on press, and what it returns is sent
+;;                                           there and then, as a msg box does (a button).
+;;                                           While what it showed last is new, the part with that :hit flashes
 ;;  :persist  (fn [value] {arg value})      with :args: what a gesture leaves in the box text. On release, instead of
 ;;                                           (send! :bN value) the patch writes (text! :bN "class …") with these
 ;;                                           arguments, so the change stays in the work
@@ -101,7 +104,8 @@
             [clojure.edn :as edn]
             [kairotic.score :as sc]
             [kairotic.canvas :as cv]
-            [kairotic.span :as span]))
+            [kairotic.span :as span]
+            [kairotic.shapes :as shp]))
 
 (defonce registry (atom {}))
 ;; how a musical tree becomes a buffer of strokes (set by kairotic.mtboxes; kairotic.mt is not required here)
@@ -724,6 +728,48 @@
                 :io [1 1] :display :msg
                 :parse msg-words
                 :receive (fn [{:keys [args]}] {:out [[0 (case (count args) 0 :bang 1 (first args) (vec args))]] :show :bang})})
+(defn msg-order "The order a msg box of this text sends first (:stop, :rec of :rec 4; :bang if it is empty)." [text]
+  (let [ws (msg-words text)] (if (seq ws) (first ws) :bang)))
+
+;; ───────── buttons: several msg boxes in one ─────────
+
+(defn buttons-args
+  "What a buttons box says: {:icons (only their symbols, where they have one?) :msgs [message …]}; with none, :start and :stop."
+  [text]
+  (let [ws (msg-words (strip-meta text)) icons (= 'icons (first ws)) ws (vec (if icons (rest ws) ws))]
+    {:icons icons :msgs (if (seq ws) ws [:start :stop])}))
+
+(defn buttons-layout
+  "Where each button is: [{:i :msg :order :icon? :label :x :y :w} …], in rows no wider than 460."
+  [{:keys [icons msgs]}]
+  (loop [[m & more :as ms] msgs i 0 x 3 y 3 out []]
+    (if (empty? ms)
+      out
+      (let [order (if (sequential? m) (first m) m)
+            icon? (some? (shp/order-icon order 0 0))
+            label (when-not (and icons icon? (not (sequential? m)))
+                    (if (vector? m) (str/join " " (map pr-str m)) (pr-str m)))
+            w (min 454 (+ 12 (if icon? 12 0) (if label (+ (if icon? 4 0) (js/Math.ceil (* 6.7 (count label)))) 0)))
+            [x y] (if (and (> x 3) (> (+ x w) 457)) [3 (+ y 25)] [x y])]
+        (recur more (inc i) (+ x w 3) y (conj out {:i i :msg m :order order :icon? icon? :label label :x x :y y :w w}))))))
+
+(define! "buttons" {:doc "Several messages in one box, a button each: pressed, a button sends its message, as a msg box does. buttons :start :stop :reset beside a player is its transport. Each word is a message, read as in a msg box; one of several words goes in brackets: buttons :start :stop [:bpm 90] [:bpm 140]. The orders :bang :start :play :stop :rec :reset carry their symbol; with icons first (buttons icons :start :stop), only the symbol. What comes in goes out as it is, its button flashing. With no words, :start and :stop."
+                    :usage "buttons [icons] :start :stop … [:bpm 90]"
+                    :io [1 1]
+                    :parse buttons-args
+                    :size (fn [b] (let [bs (buttons-layout (buttons-args (:text b)))]
+                                    [(apply max (map (fn [{:keys [x w]}] (+ x w 3)) bs)) (+ 25 (:y (peek bs)))]))
+                    :receive (fn [{:keys [args value]}]
+                               {:out [[0 value]]
+                                :show (first (keep-indexed (fn [i m] (when (= m value) i)) (:msgs args)))})
+                    :on-press true
+                    :gesture (fn [{:keys [args hit]}] (when (number? hit) (nth (:msgs args) hit nil)))
+                    :draw (fn [{:keys [args]}]
+                            (mapcat (fn [{:keys [i order icon? label x y w]}]
+                                      (concat [[:rect {:x x :y y :w w :h 22 :r 4 :stroke :grid :fill :grid :hit i}]]
+                                              (when icon? (shp/order-icon order (+ x 12) (+ y 11)))
+                                              (when label [[:text {:x (+ x (if icon? 22 6)) :y (+ y 15) :size 11} label]])))
+                                    (buttons-layout args)))})
 (define! "number" {:doc "A draggable number; sends it when it changes or on receiving a bang. Let go (or typed), its value stays in its text, as a knob's does: it travels with the work, and going back in the history brings back the number it had." :usage "number [initial]"
                    :io [1 1] :display :number :receive number-box
                    ;; like a knob (issue #146): on release the value is written in the box text

@@ -178,6 +178,11 @@
             :continuum [cv/W (+ hdr (* 80 (max 1 (continuum-staves id b))))]
             [cv/W cv/H])))))
 
+(def msg-icon-w 15)
+(defn msg-icon
+  "The symbol of the order a msg box sends (:start, :stop, :rec 4…), as shapes in the box, or nil."
+  [t] (shp/order-icon (comp/msg-order t) (+ grip 11) 12))
+
 (defn box-dims [id b]
   (let [t (shown-text (:text b))]
     (cond
@@ -195,7 +200,7 @@
       "number" [76 box-h]
       ;; its expression, and under it what it gave last (#650)
       "fn" [(max 110 (box-w t)) (+ box-h 16)]
-      "msg" [(max 44 (+ grip 14 (* 7.6 (count (str/trim (subs (str/trim t) 3)))))) box-h]
+      "msg" [(max 44 (+ grip 14 (if (msg-icon t) msg-icon-w 0) (* 7.6 (count (str/trim (subs (str/trim t) 3)))))) box-h]
       [(box-w t) box-h]))))
 
 (defn box-pos [id b]
@@ -414,10 +419,19 @@
                         (catch :default e [[:text {:x 4 :y 14 :fill :kairos :size 10} (str "✗ " (or (.-message e) e))]]))]
     (str "<g class=\"shapes\" transform=\"translate(" x "," y ")\">" (shp/svg shape-list) "</g>")))
 
+(defn press-flash
+  "The button just pressed (or whose message just came in) of a box with :on-press, lit for a moment."
+  [f b x y]
+  (let [[_ k :as sh] (shown-flat f)]
+    (when (and (:on-press (box-def b)) (some? k) (recent? sh))
+      (when-let [hs (seq (shp/only-hit (ctl-shapes* (ctl-m* f b) b) k))]
+        (str "<g class=\"shapes press-flash\" transform=\"translate(" x "," y ")\">" (shp/svg hs) "</g>")))))
+
 (defn ctl-overlay
   "The own view of a component, and the part of it under (or near) the pointer, highlighted."
   [id b x y]
   (str (shapes-at (fid id) b (+ x grip) y)
+       (press-flash (fid id) b (+ x grip) y)
        (when-let [[hid k] (:hover-hit @ui)]
          (when (= hid id)
            (let [hs (try (shp/only-hit (ctl-shapes* (ctl-m id b) b) k) (catch :default _ nil))]
@@ -466,7 +480,8 @@
   "The live part of a panel: the own views of its presented boxes."
   [id b x y]
   (apply str (for [k (:kids (panel-layout b)) :when (own-view? (:b k)) :let [[kx ky] (kid-origin x y k)]]
-               (shapes-at (eng/flat-id (conj (engine-path) id) (:id k)) (:b k) kx ky))))
+               (let [f (eng/flat-id (conj (engine-path) id) (:id k))]
+                 (str (shapes-at f (:b k) kx ky) (press-flash f (:b k) kx ky))))))
 
 ;; ───── presentation mode: only the presented boxes, at their presentation places ─────
 
@@ -1243,7 +1258,8 @@
                               :continuum (continuum-svg id b w h)
                               :html (html-slot-svg id b w h)
                               "bang" (str "<circle class=\"bangc\" cx=\"" (+ grip (/ (- w grip) 2)) "\" cy=\"" (/ h 2) "\" r=\"7\"></circle>")
-                              "msg" (str "<text x=\"" (+ grip 6) "\" y=\"16\">" (esc (str/trim (subs (str/trim t) 3))) "</text>")
+                              "msg" (str (when-let [ic (msg-icon t)] (str "<g class=\"shapes\">" (shp/svg ic) "</g>"))
+                                         "<text x=\"" (+ grip 6 (if (msg-icon t) msg-icon-w 0)) "\" y=\"16\">" (esc (str/trim (subs (str/trim t) 3))) "</text>")
                               (when ctl?
                                 (str "<rect class=\"ctl-area\" x=\"" grip "\" y=\"0\" width=\"" (- w grip) "\" height=\"" h "\"><title>"
                                      (esc (str t (when-let [u (:doc (box-def b))] (str " — " u)))) "</title></rect>")))]

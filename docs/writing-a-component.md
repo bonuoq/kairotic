@@ -108,6 +108,10 @@ more with `:up true`, and what it returns is written in the history as `(send! :
 that ignores `:up` (a knob) repeats its last value; one that needs press and release (a keyboard)
 returns a release message, so the history and the other people in a room never keep a note held.
 
+With **`:on-press true`** the gesture is a button's: it is called once, on press, and what it returns is sent
+there and then, with no drag. If `:receive` answers `:show k`, the part with `:hit k` flashes
+(the `buttons` box).
+
 For views that are hard to express as a template there is an escape hatch, `:draw (fn [m] shapes)`.
 
 ## 5. Sections

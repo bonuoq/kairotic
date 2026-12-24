@@ -269,6 +269,22 @@
                        :else nil))))
                (take max-shapes (remove nil? shapes))))))
 
+;; ───────── the symbols of common orders ─────────
+;; One symbol, one meaning, wherever an order is written (a msg box, a button of buttons). They are hollow: the
+;; filled ▶ and ■ are the engine's, which start and stop everything; :rec alone is filled, in the colour of time.
+
+(defn order-icon
+  "The shapes of the symbol of an order (:bang :start :play :stop :rec :reset), centred at x y, or nil if it has none."
+  [order x y]
+  (case order
+    :bang [[:circle {:cx x :cy y :r 4.5}]]
+    (:start :play) [[:path {:closed true :points [[(- x 3.5) (- y 4.5)] [(+ x 4.5) y] [(- x 3.5) (+ y 4.5)]]}]]
+    :stop [[:rect {:x (- x 4) :y (- y 4) :w 8 :h 8 :r 1}]]
+    :rec [[:circle {:cx x :cy y :r 4.5 :stroke :kairos :fill :kairos}]]
+    :reset [[:path {:closed true :points [[(+ x 4.5) (- y 4.5)] [(- x 2.5) y] [(+ x 4.5) (+ y 4.5)]]}]
+            [:line {:x1 (- x 4.5) :y1 (- y 4.5) :x2 (- x 4.5) :y2 (+ y 4.5)}]]
+    nil))
+
 ;; ───────── templates ─────────
 
 (defn hole
