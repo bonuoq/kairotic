@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **`text de`: German read from a text (#536, @kairotic/melopoeia 0.2.0).** `de.edn` gains how a word is cut into
+  syllables (the old spelling of the chorales' edition: Chri-sten, zu-rü-cke, käm-pfen) and the rules its stress and
+  classes follow (the ones the chorales' words were classed by, now as data), which `stress.mjs` reads. Against the
+  chorales: 98.9 % of the sung words cut as the edition prints them, 99.8 % with the same classes. `text de` sets a
+  text a quarter a syllable in 4/4, each line with an upbeat or without, whichever puts more of its prominence on the
+  strong beats (decided by the maintainer): 85.9 % of the syllables on the kind of beat Bach puts them on, 94.2 % of
+  the stressed ones on a strong beat (his 91.2 %). German's `:accent :source` is `:rules`, and its classes gain `:?`.
+
 - **`@kairotic/melopoeia`: words and music as a package, and the `text` box (#536).** The languages are the
   package's data (`packages/melopoeia/lang/`: Ancient Greek, Japanese and German, with their weights and `:pairs`,
   checked against their schema), and travel inside a module too (`assets/languages.mjs`, written from them by

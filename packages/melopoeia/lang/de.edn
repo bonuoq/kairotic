@@ -1,21 +1,91 @@
 ;; SPDX-License-Identifier: MPL-2.0
-;; Kairotic · @kairotic/melopoeia · German as data, as far as the chorales need it (discussion #536): the classes of accent the chorales'
-;; words are given (by rules, on the syllables the edition prints: the corpus kept with the studies, never in a package),
-;; and how much each weighs against the meter. Not yet a text to cut into syllables: German has no syllabifier here.
+;; Kairotic · @kairotic/melopoeia · German as data, as far as the chorales need it (discussion #536): how a word is
+;; cut into syllables, which of them is stressed and of what class (stress.mjs reads it), and how much each class
+;; weighs against the meter. The rules are the ones the chorales' lyrics were given their classes by (Study 85's line,
+;; the same lists), and the syllables the ones their edition prints, in old spelling (Chri-sten, zu-rü-cke, käm-pfen):
+;; measured against the edition's syllables, 98.9 % of the sung words are cut the same (16,260 of 16,441), 99.8 % get
+;; the same classes; what is left is mostly the edition disagreeing with itself (chris-tus, chri-stum) and compounds.
 {:language/id :de
  :language/name "German (the chorales)"
  :unit :syllable
 
+ ;; ─── the text ───
+ :text
+ {:script :latin
+  :case :lower
+  :line-break #{"\n" "/"}
+  :pause #{"." "," ";" ":" "!" "?"}
+  :strip #{"\"" "„" "“" "”" "«" "»" "(" ")" "[" "]" "'" "’" "-"}}
+
+ ;; ─── syllables: the last consonant (or one of :units, or two of :onsets) begins the next syllable ───
+ :syllabify
+ {:nuclei ["äu" "eu" "ei" "ai" "au" "ey" "ay" "ie" "aa" "ee" "oo" "a" "e" "i" "o" "u" "ä" "ö" "ü" "y"]
+  ;; letters read as one consonant (st is never parted, in the old spelling; ck goes whole to the next syllable)
+  :units ["sch" "ch" "ck" "ph" "th" "qu" "st"]
+  :units-after-consonant ["pf"]                       ; käm-pfen, but schöp-fer
+  ;; two consonants that begin a syllable together, after another (jung-frau, dun-kle)
+  :onsets #{"bl" "br" "dr" "fl" "fr" "gl" "gr" "kl" "kn" "kr" "pl" "pr" "tr" "schl" "schm" "schn" "schr" "schw"
+            "sp" "spr" "str" "zw" "pf" "st"}
+  ;; words whose ss is the old ß after a long vowel: it begins the next syllable whole (gro-sse, sü-sser)
+  :sharp-s ["gross" "gröss" "süss" "büss" "strass" "mass" "mäss" "sass" "fuss" "gruss" "bloss" "schoss" "schooss"
+            "fliess" "geniess" "schliess" "spriess" "heiss" "weiss" "reiss" "beiss" "fleiss" "schweiss" "stoss"]
+  ;; a syllable of their own at the start of a word: :prefixes always (ver-ein), :particles before a consonant only
+  ;; (her-zens, but ei-ner, da-rin); the next prefix is looked for after each
+  :prefixes ["ver" "zer" "ent" "be" "ge" "er" "zu"]
+  :particles ["aus" "auf" "ein" "her" "hin" "dar" "vor" "voll" "wohl" "durch" "mit" "un" "ab" "an" "um" "all" "ob"]
+  ;; suffixes that begin a syllable after a consonant (mensch-lich, sterb-lich-keit)
+  :suffixes ["lich" "lein" "keit" "heit" "schaft" "sam" "bar" "nis" "haft" "los"]}
+
+ ;; ─── which syllable is stressed: the first rule that fits; then each syllable's class ───
+ :stress
+ {;; words whose stress is not where the rules put it: the syllable stressed, from 0
+  :fixed {"allein" 1 "alleine" 1 "lebendig" 1 "lebendge" 1 "barmherzig" 1 "barmherzigkeit" 1 "barmherzgen" 1
+          "maria" 1 "marien" 1 "jerusalem" 1 "halleluja" 2 "hallelujah" 2 "alleluja" 2 "eleison" 1 "eleis" 1
+          "umfangen" 1 "umgeben" 1 "umringt" 1 "herausgerissen" 1 "vorhanden" 1 "dadurch" 1 "vollbracht" 1
+          "vollenden" 1 "vollendet" 1 "unendlich" 1 "unsterblich" 1 "wiewohl" 1 "hosianna" 2 "immanuel" 1
+          "emanuel" 1 "kreatur" 2 "natur" 1 "person" 1 "majestät" 2 "regiment" 2 "sakrament" 2 "element" 2
+          "prophet" 1 "propheten" 1 "melodei" 2 "arznei" 1 "jehova" 2 "messias" 1 "trompeten" 1 "posaunen" 1
+          "apostel" 1 "triumph" 1 "triumphieren" 2 "regieren" 1 "regiert" 1 "regierst" 1 "studieren" 1 "marter" 0
+          "jesu" 0 "jesus" 0 "jesum" 0 "hinfort" 1 "fürwahr" 1 "vielleicht" 1 "zuvor" 1 "empor" 1 "hinweg" 1
+          "hernach" 1 "sobald" 1 "alsbald" 1 "wohlan" 1 "warum" 1 "woher" 1 "wohin" 1 "hervor" 1 "herab" 1
+          "hinab" 1 "hinauf" 1 "heraus" 1 "hinein" 1 "herein" 1 "voran" 1 "vorbei" 1 "zurück" 1 "zusammen" 1
+          "zugleich" 1 "zuletzt" 1 "zumal" 1 "zuvorn" 1 "daher" 1 "dahin" 1 "davon" 1 "dafür" 1 "dabei" 1 "dazu" 1
+          "damit" 1 "darauf" 1 "daraus" 1 "darin" 1 "darein" 1 "darnach" 1 "danach" 1 "darob" 1 "hiemit" 1
+          "hiermit" 1 "wofür" 1 "womit" 1 "worauf" 1 "überall" 2 "jedoch" 1 "obgleich" 1 "obschon" 1}
+  ;; words whose stress the sense decides (darum, über): their syllables are :?
+  :ambiguous #{"aber" "allzeit" "also" "darum" "dennoch" "drum" "durch" "eben" "ehe" "gebenedeiet" "gegen"
+               "herzlieber" "herzliebster" "nach" "oder" "ohne" "unter" "wider" "über"}
+  ;; roots that look like a prefix but are stressed on it (Er-de, ge-ben): no prefix here, nor in :syllabify
+  :root-first #{"beste" "besten" "bester" "bestes" "beten" "beter" "betet" "bethlehem" "ehre" "ehren" "engel"
+                "engeln" "erbe" "erben" "erde" "erden" "ernstlich" "ernte" "erste" "ersten" "gebe" "geben" "geber"
+                "gebet" "gebt" "gegend" "gehen" "gehet" "gehn" "gerne" "gestern"}
+  :rules [{:if {:matches "i(e)?r(en|et|t|st|te|ten)$"} :on {:last-matching "ie|i$"}}   ; regieren: on its ie
+          {:if {:matches "ei$" :syllables-at-least 3} :on :last}                      ; Melodei
+          {:if {:first-in #{"be" "ge" "er" "ver" "zer" "ent" "emp" "miss"} :not-in :root-first :syllables-at-least 2} :on 1}
+          {:else true :on 0}]                                                          ; the root, first
+  ;; a monosyllable: :F if it is one of these (grammatical), :C if not (lexical)
+  :function #{"als" "am" "an" "auch" "auf" "aufs" "aus" "bei" "beim" "bin" "bis" "bist" "da" "das" "dass" "daß"
+              "deim" "dein" "dem" "den" "denn" "der" "des" "dich" "die" "dir" "doch" "du" "durch" "ein" "eine" "einem"
+              "einen" "einer" "eines" "er" "es" "euch" "für" "gen" "hab" "hast" "hat" "hatt" "ich" "ihm" "ihn" "ihnen"
+              "ihr" "im" "in" "ins" "ist" "ja" "kann" "kein" "mag" "meim" "mein" "mich" "mir" "mit" "muss" "muß"
+              "nach" "nicht" "nit" "noch" "nun" "nur" "ob" "oder" "s" "schon" "sein" "sich" "sie" "sind" "so" "soll"
+              "um" "und" "uns" "vom" "von" "vor" "war" "weil" "wenn" "wie" "will" "wir" "wird" "wirst" "wo" "zu" "zum"
+              "zur"}
+  ;; after the stress: a heavy suffix is :S2; a last syllable whose rhyme is one of :schwa is :Ue; the rest :U
+  :secondary #{"keit" "heit" "schaft" "tum" "sam" "bar" "nis" "niss" "lich" "ung" "ungen" "reich" "zeit" "los" "haft"}
+  :schwa #{"e" "en" "er" "el" "es" "et" "em" "ern" "eln" "est" "ens" "ers" "elt" "ert"}}
+
  :accent
  {:type :stress
-  :source :annotated
+  :source :rules
   ;; the classes a syllable's :accent may be
   :kinds {:S {:doc "a word's stressed syllable"}
           :S2 {:doc "a heavy suffix's secondary stress (-heit, -lich)"}
           :U {:doc "an unstressed syllable"}
           :Ue {:doc "an unstressed final schwa (-e, -en)"}
           :C {:doc "a lexical monosyllable (Gott, sag', Lob)"}
-          :F {:doc "a grammatical monosyllable (ich, und, die)"}}}
+          :F {:doc "a grammatical monosyllable (ich, und, die)"}
+          :? {:doc "doubtful: a word whose stress the sense decides (darum, über)"}}}
 
  ;; ─── how prominent each class is, against the meter (Study 85, mt/prosody-claims) ───
  ;; Decided by the maintainer (#536, 23 Dec 2026).
