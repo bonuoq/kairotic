@@ -135,6 +135,17 @@
   of `cac`, `comes`, `euclid`, `necklace` and `quantize` resized `tree` boxes, which have no size of their own since
   they show only their continuum (*work-tree* gets a `score` camera instead). An open form (`[:open … [:frag …]]`,
   read by `paths`) is no longer reported as unknown tags.
+- **Study 89: step 2's lines through the partimento's schemata, and each line's traits.** The cheapest of the bridge's
+  lines have little character (on held-out phrases: more 10ths with the soprano than Bach's, fewer pitch classes, a
+  smaller range, no octave leaps; Bach's line less likely than the cheapest in 127 of 141), and no weight brings what
+  the bridge does not draw (Vater unser, BWV 245/5: Bach's 8 applied dominants, the 12 cheapest lines about 3). So step
+  2 has a second source (`engine/schemata.cljc`): each schema of @kairotic/cac's partimento (IJzerman, chapters 1, 2
+  and 5) is placed under the soprano where its notes fit, and the bridge writes the line through it, also with applied
+  dominants on the way where its moves allow. Each line says where it comes from and why, and carries its traits
+  (notes outside the key, applied dominants, leaps, contrary and parallel motion, range), read for Bach from his four
+  voices; traits describe and weigh nothing. The page lists one line a source. On the 439 held-out phrases a schema
+  fits 327; the cheapest line through one has a range of 11.4 semitones (the bridge's 9.5, Bach 10.7) and 5.5 pitch
+  classes (4.75, Bach 5.0); with applied dominants (128 phrases) 1.2 of them a phrase (the bridge's 0.36, Bach 0.68).
 - **Study 89: step 2, the whole bass.** Under each phrase, the bass from its first quarter to the fermata, inside the
   cadence step 1 chose (`engine/bass.cljc`, discussion #731). The candidates are the lines of the bridge of Study 63,
   told what step 1 decided on the cadence's quarters; named rules group the bridge's own costs (chord, against the

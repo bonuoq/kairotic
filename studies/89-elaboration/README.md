@@ -61,6 +61,23 @@ over each note, the bass against the soprano, its motion, its register, its keys
 ends): together they are what the bridge charges a line, and on the page each can be weighed or switched off. A
 weight re-ranks the lines drawn; it does not draw others (the bridge's own weights stay as Study 76 tuned them).
 
+**A second source: the partimento** (`engine/schemata.cljc`). The bridge's lines are the commonest ways under each
+quarter, and the cheapest of them have little character: on 147 held-out phrases they move in 10ths with the soprano
+more than Bach's, have fewer pitch classes, a smaller range and no octave leaps, and under the bridge Bach's line is
+less likely than its cheapest in 127 of 141. In Vater unser im Himmelreich (BWV 245/5) Bach writes 8 applied dominants
+and the 12 cheapest lines 3 a phrase's worth: the bridge does not draw them, whatever the weights. So step 2 has a
+second source: the schemata of @kairotic/cac's partimento (IJzerman, chapters 1, 2 and 5: 7–6, 2–3, Fifth Down
+Fourth Up, Fauxbourdon, Romanescas, Prinner, Quiescenza, Fenaroli, Folia…), each read as a skeleton (its bass degree by
+degree, what it puts above each) and placed under the soprano wherever its notes fit (every strong quarter, all the
+weak ones but one), in the chorale's key and the cadence's; the six best placements are written by the bridge through
+those notes, and those whose moves allow it also with applied dominants on the way (a V7 over each note a 4th below
+the next, the leading tone and V6/5 under a step up). Each line says where it comes from and why it is there.
+
+**Traits describe, they do not judge.** Every line carries its traits (notes outside the key, applied dominants,
+leaps and octave leaps, moves against the soprano and with it in 3rds, 6ths or 10ths, range, pitch classes), and
+Bach's are read beside them from his four voices. A trait weighs nothing: the cost stays what it was, a warning of how
+rare a line is under Bach's counts, not a measure of how good it is.
+
 ## Degrees in movable do (`engine/tonal.cljc`)
 
 Everything a cadence says is said in movable do, the minor read from do (do re me fa sol le te, with la and ti
@@ -108,7 +125,8 @@ the whole line. The lines are listed cheapest first, as note names and figures, 
 quarter before the cadence and the notes of its family are named. Hover a line to see and hear it in the engine's
 place, click it to pin it (again to unpin). Below, the step's rules: drag a weight and the lines are re-ranked while it
 moves, untick one to switch it off. *Write every phrase's bass* writes the rest, phrase by phrase, into the whole
-chorale's score.
+chorale's score. *One a source* lists the cheapest line of each source (the bridge, each schema; hover the source for
+why), untick it for the 12 cheapest; each line's traits are beside Bach's.
 
 **Marks, and a voice for the figures.** Under the figures, mark the engine's cadence as you hear it: ✓ serves (it is
 pinned in its phrase) or ✗ doesn't serve, with why. The marks are kept in the browser and listed (× takes one away), and
