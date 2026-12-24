@@ -42,6 +42,7 @@ import { layers } from "./layers.mjs";
 import { theory } from "./theory.mjs";
 import { cac } from "./cac.mjs";
 import { data } from "./data.mjs";
+import { words } from "./words.mjs";
 import { claude } from "./claude.mjs";
 import { agent } from "./agent.mjs";
 import { craft } from "./craft.mjs";
@@ -144,6 +145,7 @@ const appSuites = [
   ["cac", cac, "the cac tests ran"],
   ["components", components, "the component tab tests ran"],
   ["data", data, "the data tests ran"],
+  ["words", words, "the text box tests ran"],
   ["claude", claude, "the Claude tab tests ran"],
   ["agent", agent, "the agent box tests ran"],
   ["craft", craft, "the craft tests ran"],

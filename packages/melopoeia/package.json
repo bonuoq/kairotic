@@ -1,0 +1,41 @@
+{
+  "name": "@kairotic/melopoeia",
+  "version": "0.1.0",
+  "description": "Kairotic words and music: the languages as data (Ancient Greek, Japanese, German) and the text box, which reads a text in a language and gives it out as a musical tree whose notes carry its syllables",
+  "author": "bonuoq",
+  "license": "MPL-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bonuoq/kairotic.git",
+    "directory": "packages/melopoeia"
+  },
+  "homepage": "https://github.com/bonuoq/kairotic/tree/main/packages#readme",
+  "type": "module",
+  "main": "dist/index.mjs",
+  "files": [
+    "dist",
+    "src",
+    "lang",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "kairotic": {
+    "api": 1
+  },
+  "scripts": {
+    "build": "node tools/languages.mjs && node ../build.mjs melopoeia",
+    "prepublishOnly": "node tools/languages.mjs && node ../build.mjs melopoeia"
+  },
+  "keywords": [
+    "kairotic",
+    "prosody",
+    "lyrics",
+    "text",
+    "metre",
+    "ancient-greek",
+    "japanese",
+    "patcher"
+  ]
+}

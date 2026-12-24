@@ -1911,7 +1911,7 @@
                   :let [m (metric-distance a b) w (pair (:accent a) (:accent b)) d (* (- pa pb) m w)]
                   :when (pos? d)]
               {:at (:path a) :against (:path b)
-               :cost d :cost-of {:prominence (- pa pb) :metre m :pair w}
+               :cost d :cost-of {:prominence (- pa pb) :meter m :pair w}
                :why (str (pr-str (:syl a)) " (" (name (:accent a)) ") is more prominent than " (pr-str (:syl b))
                          " (" (name (:accent b)) ") but falls on a weaker place in the bar")}))}})
 
