@@ -11,7 +11,7 @@ export async function boxnames(page, check) {
   const all = JSON.parse(JSON.parse(await cljs(page,
     "(js/JSON.stringify (clj->js (sort (distinct (concat (keys @comp/registry) (mapcat (comp :classes val) lib/packages))))))")));
   // every class known, its package brought by writing it
-  await cljs(page, `(doseq [[i k] (map-indexed vector ${"[" + all.map((k) => JSON.stringify(k)).join(" ")}]) :when (not (comp/lookup k))] (box k (+ 3600 (* 10 i)) 1700))`);
+  const mine = await cljs(page, `(vec (for [[i k] (map-indexed vector ${"[" + all.map((k) => JSON.stringify(k)).join(" ")}]) :when (not (comp/lookup k))] (box k (+ 3600 (* 10 i)) 1700)))`);
   let missing = "";
   for (let i = 0; i < 200; i++) {
     missing = await cljs(page, `(vec (remove comp/lookup (mapcat (comp :classes val) lib/packages)))`);
@@ -30,4 +30,8 @@ export async function boxnames(page, check) {
   check("every box with a view of its own says its name", rest === "[]", rest);
   const busy = await without('{:label "x" :dux "c4" :comes "g4" :strength 0.3}');
   check("... while it works too", busy === "[]", busy);
+  // the work as it was: the suites after this one count its boxes
+  await cljs(page, `(some->> (seq ${mine}) (apply delete))`);
+  const left = await cljs(page, `(count (filter (set ${mine}) (keys (:boxes (current)))))`);
+  check("the boxes written here are gone", left === "0", left);
 }
