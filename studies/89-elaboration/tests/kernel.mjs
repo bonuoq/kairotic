@@ -9,6 +9,8 @@ import * as R from "../kairotic/reading.mjs";
 import * as TP from "../kairotic/topoi.mjs";
 import * as P from "../kairotic/plan.mjs";
 import * as B from "../kairotic/bass.mjs";
+import * as SC from "../kairotic/schemata.mjs";
+import * as PM from "../../../packages/cac/assets/partimento.mjs";
 import { underBridge } from "../../76-continuo/kairotic/under.mjs";
 import * as CONTINUO from "../../76-continuo/kairotic/continuo.mjs";
 
@@ -254,6 +256,25 @@ export async function run() {
     is("step 2: a rule's weight re-ranks the same lines (motion × 3 adds twice its cost)", same && Math.abs(same.cost - a0.cost - 2 * motion(a0)) < 1e-6);
     const off = core.alternatives(pr.steps[2], { weights: {}, off: ["bass/chord"] }, { given: pr.given, fixed: out.chosen, index: 0 }, { soprano: sop, strong });
     is("step 2: a rule switched off says nothing", off.alternatives.every((x) => !x.costs.some((y) => y.rule === "bass/chord")));
+  }
+  // step 2's second source: the partimento's schemata placed under the soprano, the bridge writing the rest
+  {
+    is("schemata: a figure's classes (5/3 → 8ve 3rd 5th; a lone 6 has its 3rd; a two-part 10 is a 3rd)",
+       [...SC.classes("5/3")].sort().join() === "0,2,4" && [...SC.classes("6")].sort().join() === "0,2,5" && [...SC.classes(10)].join() === "2");
+    const sk = SC.skeletons(PM), prinner = sk.find((x) => x.id === "galant/prinner");
+    is("schemata: every schema of cac but the plain scales, the Prinner as ④ ③ ② ①", sk.length > 15 && !sk.some((x) => x.id.endsWith("/thirds")) && prinner.notes.map((n) => n.d).join() === "3,2,1,0");
+    // a Prinner under 6̂ 5̂ 4̂ 3̂ in C (10ths above ④ ③ ② ①), then a cadence
+    const C = T.key_of(0, "major"), sop = [69, 67, 65, 64, 62, 62, 60], strong = [true, false, true, false, true, false, true];
+    const pls = SC.placements(PM, prinner, C, sop, strong, 4);
+    is("schemata: the Prinner is placed where the soprano sings 6̂ 5̂ 4̂ 3̂ over it, its bass f e d c", pls.length === 1 && pls[0].at === 0 && pls[0].pcs.join() === "5,4,2,0");
+    is("schemata: a line realizes the Prinner only stepping down with it", SC.realizes_QMARK_(pls[0], [53, 52, 50, 48, 43, 43, 36]) && !SC.realizes_QMARK_(pls[0], [53, 52, 50, 60, 43, 43, 36]));
+    const f73 = sk.find((x) => x.id === "partimento/fifths-73");
+    const ap = SC.applied({ ...SC.placements(PM, f73, C, [72, 72, 71, 71, 69, 69, 67, 67], [true, false, true, false, true, false, true, false], 8)[0] || {} });
+    is("schemata: a Fifth Down Fourth Up with applied dominants asks for a dominant's root on its way", ap && ap.applied && Object.keys(ap.roots).length >= 2);
+    const tr = B.traits(C, [72, 71, 72, 74], [48, 55, 54, 50], [{ root: 2, kind: "7" }]);
+    is("traits: a line's notes outside the key (f#), its applied dominant (D7 in C), leaps and moves against the soprano",
+       tr.chromatic === 1 && tr.applied === 1 && tr.leaps === 2 && tr.moves === 3 && tr.contrary === 3);
+    is("traits: Bach's chords read from his four voices (a D7 over f#)", JSON.stringify(B.chord_of_pcs([0, 6, 9, 2])) === JSON.stringify({ root: 2, kind: "7" }));
   }
   return { results, notes };
 }

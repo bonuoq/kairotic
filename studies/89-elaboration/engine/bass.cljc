@@ -17,6 +17,7 @@
   (:require ["./core.mjs" :as core]
             ["./tonal.mjs" :as t]
             ["./cadences.mjs" :as cad]
+            ["./schemata.mjs" :as sch]
             ["../../76-continuo/kairotic/under.mjs" :as under]
             ["../../76-continuo/kairotic/continuo.mjs" :as continuo]))
 
@@ -79,7 +80,7 @@
 (defn constraints
   "What each of the cadence's quarters must be for the bridge: {quarter (fn [state] → bool)}, and their keys. With
    loose, the bass alone (no chord over it): where the bridge has no line under the chords step 1 chose."
-  [cstep ctx place c loose]
+  [cstep ctx place c loose extra]
   (let [n (count (:soprano place)) h (or (:hold c) 0) [q0 q1 q2 & held] (quarters n h)
         k (:key c) [_ p f] (:abs c)
         pen-roots (set (keep #(root-pc k %) (nth (:chords c) 1)))
@@ -91,22 +92,94 @@
                      q2 (fn [st] (and (== (pc-of st) f) (or loose (nil? fin-root) (== (:root st) fin-root))))}
                     (map (fn [q] [q (fn [st] (== (pc-of st) f))]) held))
         kt (key-text k)]
-    {:allowAt allow :keysAt (into {} (map (fn [q] [q kt]) (quarters n h))) :family fam}))
+    ;; extra: what a schema asks of the quarters before the cadence ({quarter (fn [state] → bool)})
+    {:allowAt (merge-with (fn [f g] (fn [st] (and (f st) (g st)))) allow (or extra {}))
+     :keysAt (into {} (map (fn [q] [q kt]) (quarters n h))) :family fam}))
 
 ;; ───────── the bridge's lines ─────────
 
 (def draws "How many lines the bridge draws for a phrase (the distinct ones are the candidates)." 32)
+(def schema-draws "How many it draws through each schema's placement." 8)
+(def schema-places "How many placements of the partimento's schemata are written under a phrase, at most." 6)
 
 (defn line-cost "What a line costs in the bridge, under its weights w: each part times its weight." [w parts]
   (reduce (fn [acc [k v]] (+ acc (* (or (aget w k) 0) v))) 0 (js/Object.entries parts)))
 
+;; ───────── what a line is like: its traits ─────────
+;; Traits describe; they do not judge: they are read from a line and shown beside Bach's, and weigh nothing.
+
+(def kind-intervals {"" [0 4 7] "m" [0 3 7] "°" [0 3 6] "+" [0 4 8] "7" [0 4 7 10] "m7" [0 3 7 10] "maj7" [0 4 7 11]
+                     "°7" [0 3 6 9] "ø7" [0 3 6 10]})
+(def note-pc {"C" 0 "C#" 1 "Db" 1 "D" 2 "D#" 3 "Eb" 3 "E" 4 "F" 5 "F#" 6 "Gb" 6 "G" 7 "G#" 8 "Ab" 8 "A" 9 "A#" 10 "Bb" 10 "B" 11})
+
+(defn scale-of "The pitch classes of key k's scale (in minor the natural one with ⑥ and ⑦ raised as well)." [k]
+  (set (map #(t/pc (+ (t/tonic-pc k) %)) (if (== (:mode k) "minor") [0 2 3 5 7 8 9 10 11] [0 2 4 5 7 9 11]))))
+
+(defn applied?
+  "Is a chord ({:root pc :kind}) an applied dominant in key k: a dominant's kind (major, 7th, diminished) with a note
+   outside k's scale, and not k's own V or vii."
+  [k scale root kind]
+  (and (contains? #{"" "7" "°" "°7" "ø7"} kind)
+       (not (contains? #{(t/pc (+ (t/tonic-pc k) 7)) (t/pc (+ (t/tonic-pc k) 11))} root))
+       (some #(not (contains? scale (t/pc (+ root %)))) (get kind-intervals kind))))
+
+(defn traits
+  "What a bass line under a soprano is like, in key k: notes outside the key's scale (:chromatic), applied dominants
+   over it (:applied, from chords [{:root pc :kind}] where the chords are known, else nil), how often it moves by
+   step, leaps or an octave, against the soprano (:contrary) or with it in 3rds, 6ths or 10ths (:parallel), its range in
+   semitones and how many pitch classes it has."
+  [k soprano bass chords]
+  (let [sc (scale-of k) n (dec (count bass))
+        moves (map (fn [t] [(- (nth bass t) (nth bass (dec t))) (- (nth soprano t) (nth soprano (dec t))) t]) (range 1 (count bass)))
+        imp #{3 4 8 9}
+        cnt (fn [f] (count (filter f moves)))]
+    {:chromatic (count (remove #(contains? sc (t/pc %)) bass))
+     :applied (when chords (count (filter (fn [c] (applied? k sc (:root c) (:kind c))) chords)))
+     :steps (cnt (fn [[d]] (<= 1 (js/Math.abs d) 2)))
+     :leaps (cnt (fn [[d]] (> (js/Math.abs d) 2)))
+     :octaves (cnt (fn [[d]] (== 12 (js/Math.abs d))))
+     :contrary (cnt (fn [[d ds]] (and (not= d 0) (not= ds 0) (not= (js/Math.sign d) (js/Math.sign ds)))))
+     :parallel (cnt (fn [[d ds t]] (and (not= d 0) (not= ds 0) (== (js/Math.sign d) (js/Math.sign ds))
+                                       (contains? imp (t/pc (- (nth soprano (dec t)) (nth bass (dec t)))))
+                                       (contains? imp (t/pc (- (nth soprano t) (nth bass t)))))))
+     :range (- (apply max bass) (apply min bass))
+     :pcs (count (distinct (map t/pc bass)))
+     :moves n}))
+
+(defn chord-of-pcs
+  "The chord a set of pitch classes spells, {:root :kind}, if it is one of kind-intervals' (a voice may leave out a
+   5th): to read Bach's chords from his four voices."
+  [pcs]
+  (let [ps (set pcs)]
+    (first (for [[kind ivs] [["7" [0 4 7 10]] ["°7" [0 3 6 9]] ["ø7" [0 3 6 10]] ["" [0 4 7]] ["m" [0 3 7]] ["°" [0 3 6]]
+                             ["7" [0 4 10]] ["" [0 4]]]
+                 root (range 12)
+                 :let [want (set (map #(t/pc (+ root %)) ivs))]
+                 :when (and (contains? ps root) (every? #(contains? want %) ps) (every? #(contains? ps %) want))]
+             {:root root :kind kind}))))
+
+(defn bach-traits
+  "Bach's bass of a phrase, its traits, his chords read from his four voices (satb: [s a t b] a quarter)."
+  [k satb]
+  (traits k (mapv #(nth % 0) satb) (mapv #(nth % 3) satb) (vec (keep #(chord-of-pcs (map t/pc %)) satb))))
+
+;; ───────── the lines ─────────
+
 (defn lines
-  "The bridge's lines under a phrase, inside cadence c: drawn with a fixed seed, the same bass once (its cheapest
-   reading), cheapest first. Each {:id :bass :figures :chords :keys :parts :weights :cost :loose}."
-  [cstep ctx place c]
+  "The bridge's lines under a phrase, inside cadence c (and through a schema's placement pl, when given): drawn with a
+   fixed seed, the same bass once (its cheapest reading), cheapest first. Each {:id :bass :figures :chords :keys :parts
+   :weights :cost :loose :source :traits}."
+  [cstep ctx place c pl]
   (let [home (:key (:given ctx))
+        dom #{"" "7" "°" "°7" "ø7"}
+        extra (when pl (into {} (map-indexed (fn [j pc]
+                                               (let [q (+ (:at pl) j) r (get (:roots pl) q)]
+                                                 [q (if (some? r)
+                                                      (fn [st] (and (== (t/pc (:b st)) pc) (== (:root st) r) (contains? dom (:kind st))))
+                                                      (fn [st] (== (t/pc (:b st)) pc)))]))
+                                             (:pcs pl))))
         build (fn [loose]
-                (let [{:keys [allowAt keysAt]} (constraints cstep ctx place c loose)]
+                (let [{:keys [allowAt keysAt]} (constraints cstep ctx place c loose extra)]
                   (under/underBridge {:soprano (:soprano place) :key (bridge-key home) :strong (or (:strong place) [])
                                       :continuo continuo :allowAt allowAt :keysAt keysAt :learn true})))
         u0 (build false)
@@ -114,14 +187,43 @@
         u (if loose (build true) u0)]
     (if (not (.-possible u))
       []
-      (let [r (core/rng 89) w (.-weights u) best (js/Map.)]
-        (dotimes [_ draws]
+      (let [r (core/rng (if pl (+ 89 (:at pl) (* 7 (:shift pl)) (if (:applied pl) 1000 0)) 89)) w (.-weights u) best (js/Map.)]
+        (dotimes [_ (if pl schema-draws draws)]
           (when-let [d (.draw u r)]
-            (let [id (.join (.-bass d) " ") cost (line-cost w (.-parts d))]
-              (when (or (not (.has best id)) (< cost (:cost (.get best id))))
+            (let [id (.join (.-bass d) " ") cost (line-cost w (.-parts d))
+                  chords (mapv (fn [x] {:root (get note-pc (:root x)) :kind (:kind x)}) (.-chords d))]
+              (when (and (or (nil? pl) (sch/realizes? pl (vec (.-bass d))))
+                         (or (not (.has best id)) (< cost (:cost (.get best id)))))
                 (.set best id {:id id :bass (vec (.-bass d)) :figures (vec (.-figures d)) :chords (vec (.-chords d))
-                               :keys (vec (.-keys d)) :parts (.-parts d) :weights w :cost cost :loose loose})))))
+                               :keys (vec (.-keys d)) :parts (.-parts d) :weights w :cost cost :loose loose
+                               :source (if pl (str (:id (:schema pl)) (when (:applied pl) "+applied")) "bridge")
+                               :source-name (if pl (str (:name (:schema pl)) (when (:applied pl) " + applied")) "bridge")
+                               :source-why (if pl (sch/why pl) "the bridge's commonest ways under each quarter (Study 63)")
+                               :span (when pl [(:at pl) (+ (:at pl) (:len pl))])
+                               :traits (traits home (:soprano place) (vec (.-bass d)) chords)})))))
         (vec (sort-by :cost (vec (.values best))))))))
+
+(defn schema-lines
+  "The lines through the partimento's schemata under a phrase (none without the partimento module in :given): the best
+   placements, in the chorale's key and the cadence's, each written by the bridge; a line the bridge drew already keeps
+   its first source."
+  [cstep ctx place c]
+  (if-let [P (:partimento (:given ctx))]
+    (let [skels (or (:skeletons (:given ctx)) (sch/skeletons P))
+          n (count (:soprano place)) q0 (first (quarters n (or (:hold c) 0)))
+          home (:key (:given ctx))
+          keys (if (== (:name home) (:name (:key c))) [home] [home (:key c)])
+          pls (sch/chosen-placements P skels keys (:soprano place) (or (:strong place) []) q0 schema-places)]
+      (vec (mapcat (fn [pl] (take 2 (lines cstep ctx place c pl))) pls)))
+    []))
+
+(defn all-lines
+  "A phrase's candidates: the bridge's lines and those through the partimento's schemata, each bass once."
+  [cstep ctx place c]
+  (let [bl (lines cstep ctx place c nil)
+        seen (set (map :id bl))
+        sl (remove #(contains? seen (:id %)) (schema-lines cstep ctx place c))]
+    (vec (sort-by :cost (into bl (vals (reduce (fn [m x] (if (and (contains? m (:id x)) (<= (:cost (get m (:id x))) (:cost x))) m (assoc m (:id x) x))) {} sl)))))))
 
 ;; ───────── the named rules ─────────
 ;; Each groups some of the bridge's costs (its weights' names, under.mjs) under what a musician would call them.
@@ -198,7 +300,7 @@
    :places (fn [ctx] (:phrases (:given ctx)))
    :candidates (fn [ctx place]
                  (if-let [c (nth (:cadences (:fixed ctx)) (:index ctx))]
-                   (cad/per-place ctx place (str "bass " (:id c)) (:key c) (fn [] (lines cstep ctx place c)))
+                   (cad/per-place ctx place (str "bass " (:id c)) (:key c) (fn [] (all-lines cstep ctx place c)))
                    []))
    :rules (rules cstep)})
 

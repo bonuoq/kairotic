@@ -169,10 +169,14 @@ try {
     is("… clicking a line pins it (●) and the engine sings it", await wait(() => first() === second && /●/.test(d.querySelector("#bass-lines tr.chosen").textContent), 5000));
     d.querySelectorAll("#bass-lines tr[data-line]")[1].click();
     is("… clicking it again unpins it", await wait(() => first() === top, 5000));
-    const sl = d.querySelector("[data-bass-w='bass/chord']"), cost = () => d.querySelector("#bass-lines tr.chosen .num:nth-child(3)").textContent;
+    const sl = d.querySelector("[data-bass-w='bass/chord']"), cost = () => d.querySelector("#bass-lines tr.chosen .num:nth-child(4)").textContent;
     const c0 = cost(); sl.value = 3; sl.dispatchEvent(new Event("input", { bubbles: true }));
     is("… dragging a rule's weight re-ranks the lines at once, the slider kept", await wait(() => cost() !== c0, 3000) && d.querySelector("[data-bass-w='bass/chord']") === sl);
     sl.value = 1; sl.dispatchEvent(new Event("input", { bubbles: true }));
+    is("… the lines come from the bridge and from the partimento's schemata, each saying where from and what it is like, Bach's beside them",
+       [...d.querySelectorAll("#bass-lines tr[data-line] .src")].some((x) => x.textContent !== "bridge") &&
+       [...d.querySelectorAll("#bass-lines tr[data-line] .src")].every((x) => x.title.length > 10) &&
+       /♯♭ \d/.test(d.querySelector("#bass-lines tr.bachrow .tr").textContent));
   }
 } catch (e) { errors.push(String(e.message || e)); }
 for (const e of errors) results.push(["no error: " + e, false]);
