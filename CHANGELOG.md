@@ -101,6 +101,15 @@
   of `cac`, `comes`, `euclid`, `necklace` and `quantize` resized `tree` boxes, which have no size of their own since
   they show only their continuum (*work-tree* gets a `score` camera instead). An open form (`[:open … [:frag …]]`,
   read by `paths`) is no longer reported as unknown tags.
+- **Study 89: step 2, the whole bass.** Under each phrase, the bass from its first quarter to the fermata, inside the
+  cadence step 1 chose (`engine/bass.cljc`, discussion #731). The candidates are the lines of the bridge of Study 63,
+  told what step 1 decided on the cadence's quarters; named rules group the bridge's own costs (chord, against the
+  soprano, motion, register, keys, dissonance, ends) and add what step 1 charges the member of the cadence's family the
+  line takes before it. The page shows the phrase's whole bass beside Bach's, its lines (hover to hear, click to pin)
+  and the rules' weights, dragged live. The bridge (`under.mjs`, Studies 63 and 76) takes `allowAt`, gives each line's
+  costs with `learn`, and builds about 30 % faster, with the same results. Counted on the 439 held-out phrases: the
+  line keeps step 1's bass before the cadence in 71 %; it moves by step 42 % (Bach 34 %), by a 3rd 28 % (27 %), wider
+  19 % (29 %); where the cadence is Bach's, 37 % of the notes before it have his pitch class.
 - **Study 89: Draw draws the plan of the chorale.** The plan is drawn among every row the pins allow, with probability
   by its cost (forward filtering, backward sampling over the same costs as the search); Cheapest still gives the
   cheapest row. A step may now draw by itself (`:draw`), beyond its listed alternatives. Drawn four times over the

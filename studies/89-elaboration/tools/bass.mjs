@@ -13,7 +13,7 @@ import { bassMovesOf } from "../../76-continuo/kairotic/under.mjs";
 const all = process.argv.includes("--all"), li = process.argv.indexOf("--limit"), limit = li > 0 ? Number(process.argv[li + 1]) : Infinity;
 const pc = (m) => ((m % 12) + 12) % 12;
 const cs = chorales().filter((c) => all || heldOut(c.chorale)).slice(0, limit);
-const E = [], Bh = [], acc = { phrases: 0, lines: 0, none: 0, loose: 0, keptAnte: 0, inside: 0, samePc: 0, quarters: 0, sameNote: 0, bachDrawn: 0, ms: 0,
+const E = [], Bh = [], noneIds = [], acc = { phrases: 0, lines: 0, none: 0, loose: 0, keptAnte: 0, inside: 0, samePc: 0, quarters: 0, sameNote: 0, bachDrawn: 0, ms: 0,
   rangeE: 0, rangeB: 0, lowE: 0, lowB: 0, highE: 0, highB: 0, famSize: 0 };
 for (const ch of cs) {
   const t0 = performance.now();
@@ -23,7 +23,7 @@ for (const ch of cs) {
   out.trace.filter((e) => e.step === "bass").forEach((e, i) => {
     acc.phrases++;
     const a = e.alternatives[e.chosen], c = out.chosen.cadences[i], p = ch.phrases[i];
-    if (!a || !c) { acc.none++; return; }
+    if (!a || !c) { acc.none++; noneIds.push(p.id); return; }
     const bass = a.cand.bass, bach = p.satb.map((q) => q[3]), n = bass.length, q = B.quarters(n, c.hold || 0);
     acc.lines += e.remain; if (a.cand.loose) acc.loose++;
     if (pc(bass[q[0]]) === c.abs[0]) acc.keptAnte++;
@@ -42,7 +42,7 @@ for (const ch of cs) {
 }
 const me = bassMovesOf(...E).pct, mb = bassMovesOf(...Bh).pct, f = (x) => x.toFixed(1), N = acc.phrases - acc.none;
 console.log(`\n${cs.length} chorales${all ? "" : " (held out)"}, ${acc.phrases} phrases, the cheapest of everything (no draw); ${(acc.ms / cs.length / 1000).toFixed(1)} s a chorale`);
-console.log(`no line: ${acc.none}; chords freed (no line under step 1's chords): ${acc.loose}; lines a phrase: ${f(acc.lines / N)}`);
+console.log(`no line: ${acc.none} (${noneIds.join(", ")}); chords freed (no line under step 1's chords): ${acc.loose}; lines a phrase: ${f(acc.lines / N)}`);
 console.log(`before the cadence: step 1's bass kept in ${f((100 * acc.keptAnte) / N)} % (family of ${f(acc.famSize / N)} notes on average)`);
 console.log(`moves      engine  Bach`);
 for (const k of ["held", "step", "third", "wider"]) console.log(`  ${k.padEnd(8)} ${f(me[k]).padStart(6)} ${f(mb[k]).padStart(6)} %`);

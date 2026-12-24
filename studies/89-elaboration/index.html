@@ -1012,7 +1012,8 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                                                                  (take 3 (sort-by #(- (js/Math.abs (:cost %))) (:costs l))))))
                        (when (:loose l) " · <span title='No line under the chords step 1 chose: only its bass notes are kept'>chords free</span>") "</td></tr>"))]
         (set! (.-innerHTML lines-el)
-              (str "<tr><td></td><td class='key'>" remain " lines · before the cadence (quarter " (inc ante) "): "
+              (str (when (empty? lines) "<tr><td></td><td class='key'>The bridge has no line under this cadence: the engine's bass stays its three notes.</td></tr>")
+                   "<tr><td></td><td class='key'>" remain " lines · before the cadence (quarter " (inc ante) "): "
                    (esc (str/join ", " family)) (if (= 1 (count family)) " (the formula fixes it)" " (its family)") "</td><td class='key'>cost</td><td class='key'>what weighs most</td></tr>"
                    (apply str (map row lines))
                    "<tr class='bachrow'><td class='num who'>Bach</td><td><div class='ln'>" (esc (line-text (map #(or % "") bachNames))) "</div></td><td></td><td class='key'>"

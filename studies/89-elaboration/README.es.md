@@ -50,6 +50,21 @@ el último acorde tenido; y la nota de la soprano antes de la cadencia fuera del
 tonalidad que el corpus lee al final de cada frase (con las cuatro voces): tres notas del bajo solas admiten más de una
 tonalidad en la mitad de las frases de Bach.
 
+## Paso 2: el bajo entero (`engine/bass.cljc`)
+
+Bajo cada frase, el bajo desde su primera negra hasta el calderón, dentro de la cadencia que eligió el paso 1: su
+tonalidad, el bajo de sus dos últimas negras y los acordes sobre ellas no cambian. El paso 1 deja dos huecos, que se
+llenan aquí: la negra antes de la cadencia, cualquier bajo de la *familia* de la cadencia (las cadencias de la misma
+fórmula, tonalidad, tipo y figura que dejan pasar las reglas duras del paso 1), con lo que el paso 1 cobra a cada una
+de más sobre la que eligió (`bass/cadence-member`); y la octava de cada nota. Las candidatas son las líneas del puente
+del Estudio 63 (`studies/76-continuo/kairotic/under.mjs`): la red de todos los bajos y acordes bajo la soprano, con los
+costes que el Estudio 76 contó en Bach, a la que se dice qué decidió el paso 1 en cada negra de la cadencia (`allowAt`,
+`keysAt`), sorteada 32 veces con semilla fija, cada bajo una vez. Las reglas con nombre agrupan los costes del propio
+puente como los nombra un músico (el acorde sobre cada nota, el bajo contra la soprano, su movimiento, su registro, sus
+tonalidades, sus disonancias, cómo empieza y acaba): juntas son lo que el puente cobra a una línea, y en la página cada
+una se puede pesar o apagar. Un peso reordena las líneas sorteadas; no sortea otras (los pesos del propio puente siguen
+como los afinó el Estudio 76).
+
 ## Grados en do móvil (`engine/tonal.cljc`)
 
 Todo lo que dice una cadencia se dice en do móvil, con el menor leído desde do (do re me fa sol le te, con la y ti
@@ -92,6 +107,14 @@ voces, en el tiempo y en su corchea: los tres acordes cifrados, lo que lleva el 
 las 239 sin fórmula se listan por su forma, las más frecuentes primero, para ponerles nombre). La vista muestra su
 cadencia leída así y, junto a cada cadencia, cuántas veces cierra Bach con esa fórmula bajo las mismas dos últimas notas
 de la soprano. Las cuentas dicen qué es habitual; si una cadencia sirve, se oye.
+
+**El bajo entero.** Bajo las cifras, *Step 2 · the whole bass*: el puente escribe el bajo de la frase bajo su cadencia
+(un segundo o dos la primera vez; las líneas se guardan para esa cadencia), y la voz del motor y la de Bach muestran la
+línea entera. Las líneas salen de la más barata a la más cara, con nombres de notas y cifras, y lo que más pesa en cada
+una; se nombran la negra antes de la cadencia y las notas de su familia. Al pasar sobre una línea se ve y se oye en el
+lugar del motor; un clic la fija (otro la suelta). Debajo, las reglas del paso: al arrastrar un peso las líneas se
+reordenan mientras se mueve; al desmarcar una, se apaga. *Write every phrase's bass* escribe las demás, frase a frase,
+en la partitura del coral entero.
 
 **Marcas, y una voz para las cifras.** Bajo las cifras, marca la cadencia del motor según la oyes: ✓ sirve (queda
 fijada en su frase) o ✗ no sirve, con su porqué. Las marcas se guardan en el navegador y se listan (× quita una), y el
