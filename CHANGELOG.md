@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **A topic of rhythm with two holes** (#545). A `pbind` whose pitches come from a tree and whose rhythm comes from a
+  necklace, each by a hole of its own (`#pat/in`); the rhythm's numbers are dragged in the text, and the melody then
+  goes into a `grove @` of its own. In English and Spanish.
 - **A wire into a `dac~` can be muted** (#545, #650). Its M shows by the `dac~`'s inlet when the pointer is over a
   signal wire into it; a click mutes it, at half light, kept in the work; `(mute [:b2 0 :b3 0])` and `(unmute …)`.
   One rule for channels and wires: M silences what reaches the `dac~`. A lesson's step can quiet the sound of the
