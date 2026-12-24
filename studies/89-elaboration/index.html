@@ -766,7 +766,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
     (set! (.-innerHTML ($ "one-figures"))
           (str "<tr><th></th><th>the bass before</th><th>the penultimate</th><th>the last</th><th>key · cadence · formula</th><th></th></tr>"
                (cond ba (figure-row "bachr" "Bach's, as the engine reads it" ba ea
-                                    (cond (>= (:bach p) 0) (str "★" (inc (:bach p)) " of " (:remain p) " · " (.toFixed (:cost ba) 2))
+                                    (cond (>= (:bach p) 0) (str "★" (inc (:bach p)) " of " (or (:left p) (:remain p)) (when (:bachOutside p) ", outside the plan") " · " (.toFixed (:cost ba) 2))
                                           :else (str "refused by " (esc (str/join ", " (map #(str/replace % "cadence/" "") (:refusedBy ba)))))))
                      :else "<tr class='bachr'><td class='who'>Bach's</td><td colspan='5' class='syl'>no candidate of the engine sounds his three bass notes with his figure: his cadence is in a key the engine does not reach (his bass is drawn from his own notes)</td></tr>")
                (when-let [e (:catalogue p)]
