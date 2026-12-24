@@ -274,11 +274,11 @@
 ;; filled ▶ and ■ are the engine's, which start and stop everything; :rec alone is filled, in the colour of time.
 
 (defn order-icon
-  "The shapes of the symbol of an order (:bang :start :play :stop :rec :reset), centred at x y, or nil if it has none."
+  "The shapes of the symbol of an order (:bang :start :stop :rec :reset), centred at x y, or nil if it has none."
   [order x y]
   (case order
     :bang [[:circle {:cx x :cy y :r 4.5}]]
-    (:start :play) [[:path {:closed true :points [[(- x 3.5) (- y 4.5)] [(+ x 4.5) y] [(- x 3.5) (+ y 4.5)]]}]]
+    :start [[:path {:closed true :points [[(- x 3.5) (- y 4.5)] [(+ x 4.5) y] [(- x 3.5) (+ y 4.5)]]}]]
     :stop [[:rect {:x (- x 4) :y (- y 4) :w 8 :h 8 :r 1}]]
     :rec [[:circle {:cx x :cy y :r 4.5 :stroke :kairos :fill :kairos}]]
     :reset [[:path {:closed true :points [[(+ x 4.5) (- y 4.5)] [(- x 2.5) y] [(+ x 4.5) (+ y 4.5)]]}]

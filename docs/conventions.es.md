@@ -27,6 +27,9 @@ código.
   de Max, solo donde Clojure no tiene.
 - **Las órdenes son keywords**, nunca cadenas: `[:start]`, `msg :clear`. Una palabra suelta en una caja `msg` es un
   nombre. *Lo comprueba `tests/keywords.mjs`.*
+- **`:start` pone en marcha lo que la caja hace en el tiempo, `:stop` lo para, `:bang` lo hace una vez.** No hay
+  `:play`: tocar es lo que hace el motor (▶, `(play)`). Si una caja puede hacer dos cosas en el tiempo, cuál lo dice
+  su texto (`paths` escucha, `paths auto` toca), no la orden.
 - **Caliente y fría, según lo que entra por la izquierda.** La entrada de la izquierda siempre envía. Las demás
   sustituyen un argumento, y luego:
   - tras **material** por la izquierda (un tree, una colección: lista, vector, mapa), lo rehacen al momento:

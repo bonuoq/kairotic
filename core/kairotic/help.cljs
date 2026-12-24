@@ -61,7 +61,7 @@
     :outlets ["the message of the button pressed"]
     :messages [["buttons :start :stop" "each word is a message, a button each"]
                ["buttons :start [:bpm 90]" "a message of several words, in brackets"]
-               ["buttons icons :start :stop" "only their symbols, for :bang :start :play :stop :rec :reset"]]
+               ["buttons icons :start :stop" "only their symbols, for :bang :start :stop :rec :reset"]]
     :example (lines "(box :b1 \"buttons :start :stop :reset [:bpm 90] [:bpm 140]\" 40 30)"
                     "(box :b2 \"pbind 1 loop\" 200 90)" "(code :b2 \"{:note [:c4 :e4 :g4 :b4] :dur 0.5}\")"
                     "(box :b3 \"player\" 40 140)" "(box :b4 \"synth~\" 40 190)" "(box :b5 \"dac~\" 40 240)"
@@ -160,7 +160,7 @@
     :see ["msg" "get"]}
 
    "ramp"
-   {:inlets ["bang: goes from a to b in s seconds · [a b s]: that motion · a number: jumps there · :stop" "1 / 0: loop on or off"]
+   {:inlets [":start or a bang: goes from a to b in s seconds · [a b s]: that motion · a number: jumps there · :stop" "1 / 0: loop on or off"]
     :outlets ["the moving value"]
     :example (lines "(box :b1 \"loadbang\" 40 30)" "(box :b2 \"ramp 220 880 4 loop\" 40 90)" "(box :b3 \"osc~ 220\" 40 150)"
                     "(box :b4 \"gain~ 0.3\" 40 200)" "(box :b5 \"dac~\" 40 250)"
@@ -188,7 +188,7 @@
     :see ["knob" "patch"]}
 
    "timeline"
-   {:inlets [":play · :stop (it holds where it is) · :reset · a step to go to · [:loop a b] · [:rate r] · [:sync t0 bpm] from a transport · :keep · :release · [:key box t point] · [:unkey box t]"
+   {:inlets [":start (it goes on from where it is) · :stop (it holds where it is) · :reset · a step to go to · [:loop a b] · [:rate r] · [:sync t0 bpm] from a transport · :keep · :release · [:key box t point] · [:unkey box t]"
              "a step to go to at once (a knob or a ramp scrubs it)"]
     :outlets ["where the tracks stand, when that changes: {\"@bass\" [\"s1\" 7] \"@osc\" :front}"
               "the step, as it goes; a bang at the end, and at each turn of a loop"]
@@ -198,10 +198,10 @@
                [":keep" "writes where the lines stand as the pins of their boxes, one event: (pin-refs {:b1 [\"s1\" 7] …})"]
                [":release · ■" "the lines go back to their pins, or to their newest point"]
                ["timeline 90 loop" "steps at 90 bpm, turning at the end (16 steps unless its data says :length)"]]
-    :example (lines "(box :b1 \"msg :play\" 40 30)" "(box :b2 \"msg :stop\" 120 30)" "(box :b3 \"msg :reset\" 200 30)"
+    :example (lines "(box :b1 \"msg :start\" 40 30)" "(box :b2 \"msg :stop\" 135 30)" "(box :b3 \"msg :reset\" 225 30)"
                     "(box :b4 \"timeline 120 loop\" 40 100)" "(box :b5 \"number\" 200 170)" "(box :b6 \"print tracks\" 40 170)"
                     "(connect :b1 0 :b4 0)" "(connect :b2 0 :b4 0)" "(connect :b3 0 :b4 0)" "(connect :b4 1 :b5 0)" "(connect :b4 0 :b6 0)")
-    :try "Start the engine and press :play: the step goes round its 16 steps. To sequence lines, make two lines (+ above the patch), put patch @name boxes for them beside the timeline, and give it keys with (key! …): each track then plays its line from the point its key says, and ▸ on its box shows where."
+    :try "Start the engine and press :start: the step goes round its 16 steps. To sequence lines, make two lines (+ above the patch), put patch @name boxes for them beside the timeline, and give it keys with (key! …): each track then plays its line from the point its key says, and ▸ on its box shows where."
     :see ["patch" "presets" "transport"]}
 
    "canvas"
@@ -748,21 +748,21 @@
    "paths"
    {:package "@kairotic/analysis" :usage "paths [sure]"
     :doc "An open form (discussion #212, Study 70): a work of fragments and rules of succession, the performer choosing the path — chosen by hand, played by the box, or followed: every fragment that can come next is a hypothesis, its opening aligned with what is heard, and the one it is sure of is taken. Each fragment's :then is how the next is played; the work ends when a fragment comes a third time (:end {:repeat 3}), after n ({:after n}) or at a :final one."
-    :inlets ["the work ([:open {…} [:frag {:id :A …} …] …], from a tree box); [:choose :A] or :A, :next, :back, :reset; :play, :start, :stop" "Hz from pitch~ (0: silence), while following" "onsets (from onset~): a new note even on the same pitch" "MIDI notes: numbers, or notes from midiin"]
+    :inlets ["the work ([:open {…} [:frag {:id :A …} …] …], from a tree box); [:choose :A] or :A, :next, :back, :reset; :start, :stop" "Hz from pitch~ (0: silence), while following" "onsets (from onset~): a new note even on the same pitch" "MIDI notes: numbers, or notes from midiin"]
     :outlets ["the fragment chosen (its id)" "it as a tree to play, with the indications the one before left (and a :bang when the box plays it): into mt play" "the fragments that can come next" "at :stop, [:performance {:path :live :notes}]: the performance read again whole, kept"]
     :messages [["[:choose :A] · :A" "that fragment next, if it can come"] [":next" "one at random among those that can come"]
-               [":play" "the box plays the form itself: a fragment at random, the next when it ends, until the end"]
-               [":start" "follows a performer: the fragment played recognised from its first notes, the path moving on by itself"]
+               [":start, in paths auto" "the box plays the form itself: a fragment at random, the next when it ends, until the end"]
+               [":start, in paths" "follows a performer: the fragment played recognised from its first notes, the path moving on by itself"]
                [":stop" "ends: a performance followed is read again whole (what was decided from the first notes is corrected) and kept as a branch"]
                [":back · :reset" "the last fragment undone · from the beginning"]
                ["[:open {:start :any :end {:repeat 3}} …]" "the work: :start (:any or a set), :end; each [:frag {:id :next (:any or a set) :not (a set) :near n (a rhythm at most n swaps from its own) :then {:tempo :dyn :touch} :final}] and its notes"]]
     :example (lines "(box :b1 \"tree\" 40 30)"
                     "(tree! :b1 [:open {:name \"four cells\" :start :any :end {:repeat 2} :tempo 84} [:frag {:id :A :then {:tempo 1.5 :dyn \"pp\"}} \"c4/0.5 e4 g4 c5\"] [:frag {:id :B :not #{:B} :then {:dyn \"f\"}} \"b3/0.75 d4/0.25 f4/0.5 g4\"] [:frag {:id :C :next #{:A :D} :then {:tempo 0.75 :dyn \"p\"}} \"a4/1 e4\"] [:frag {:id :D :then {:tempo 1.25}} \"f4/0.25 a4 c5 a4 f4/1\"]])"
-                    "(box :b2 \"msg :next\" 40 150)" "(box :b3 \"msg :play\" 120 150)" "(box :b4 \"msg :stop\" 200 150)" "(box :b5 \"msg :reset\" 280 150)"
-                    "(box :b6 \"paths\" 40 210)" "(box :b7 \"mt play\" 40 280)" "(box :b8 \"synth~\" 40 340)" "(box :b9 \"dac~\" 40 400)" "(box :b10 \"print\" 260 280)"
+                    "(box :b2 \"msg :next\" 40 150)" "(box :b3 \"msg :start\" 120 150)" "(box :b4 \"msg :stop\" 215 150)" "(box :b5 \"msg :reset\" 305 150)"
+                    "(box :b6 \"paths auto\" 40 210)" "(box :b7 \"mt play\" 40 280)" "(box :b8 \"synth~\" 40 340)" "(box :b9 \"dac~\" 40 400)" "(box :b10 \"print\" 260 280)"
                     "(connect :b1 0 :b6 0)" "(connect :b2 0 :b6 0)" "(connect :b3 0 :b6 0)" "(connect :b4 0 :b6 0)" "(connect :b5 0 :b6 0)"
                     "(connect :b6 1 :b7 0)" "(connect :b7 0 :b8 0)" "(connect :b7 1 :b8 1)" "(connect :b8 0 :b9 0)" "(connect :b8 0 :b9 1)" "(connect :b6 2 :b10 0)")
-    :try "Press ▶ and click :next: a fragment sounds, the label shows the path, the print what can come next — after C only A or D, B never twice in a row; the work ends when a fragment comes a second time. :play lets the box play the form itself. To follow a performer, an adc~ into pitch~ (and onset~) on its second (and third) inlet, or a midiin on its fourth, and :start: play any fragment, then another that can come after it — the label shows what it guesses until it is sure, and the path moves on by itself; :stop reads the performance again and keeps it."
+    :try "Press ▶ and click :next: a fragment sounds, the label shows the path, the print what can come next — after C only A or D, B never twice in a row; the work ends when a fragment comes a second time. :start lets the box play the form itself, as its text says auto. To follow a performer, take auto away, put an adc~ into pitch~ (and onset~) on its second (and third) inlet, or a midiin on its fourth, and press :start: play any fragment, then another that can come after it — the label shows what it guesses until it is sure, and the path moves on by itself; :stop reads the performance again and keeps it."
     :see ["follow" "tree" "mt" "pitch~" "midiin"]}
 
    "spectrum~"

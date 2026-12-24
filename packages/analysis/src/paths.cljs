@@ -51,15 +51,17 @@
                  (note-on (assoc st :cur {:t t :midi m} :pend nil) m)
                  (and (:pend st) (= m (second (:pend st)))) [st []]
                  :else [(assoc st :pend [t m]) []])))
+      ;; written paths auto: what :start does is play the form, not follow a performer
+      auto? (fn [args] (boolean (some #{:auto} args)))
       result (fn [[st outs extra2] extra]
                (cond-> {:state st :show (shown st)} (seq outs) (assoc :out outs) extra (merge extra) extra2 (merge extra2)))]
   {;; ── about ──
    :class "paths"
    :license "MPL-2.0"
-   :doc "An open form (discussion #212, Study 70): a work of fragments and rules of succession — [:open {:start :any :end {:repeat 3}} [:frag {:id :A :next :any :not #{:B} :near 6 :then {:tempo 1.5 :dyn \"pp\"}} …notes…] …] from a tree box —, the performer choosing the path. Choose a fragment yourself ([:choose :A], or :next for one at random among those that can come: it sounds, through an mt play on its second outlet), :play to let it play the form itself, or :start and play: every fragment that can come next is a hypothesis, its opening aligned with what is heard (pitch~ on the second inlet and onset~ on the third, or MIDI notes — numbers, or midiin — on the fourth; wrong, missed and added notes allowed), and the one it is sure of is taken — the follower decides the form. A fragment's :then is how the next is played (tempo, dynamics, touch); the performance ends when a fragment comes a third time (:end {:repeat 3}), after n fragments ({:after n}) or at a :final one. At :stop the performance is read again whole, and kept: each a branch."
-   :usage "paths [sure]"
+   :doc "An open form (discussion #212, Study 70): a work of fragments and rules of succession — [:open {:start :any :end {:repeat 3}} [:frag {:id :A :next :any :not #{:B} :near 6 :then {:tempo 1.5 :dyn \"pp\"}} …notes…] …] from a tree box —, the performer choosing the path. Choose a fragment yourself ([:choose :A], or :next for one at random among those that can come: it sounds, through an mt play on its second outlet), or :start: with auto (paths auto) the box plays the form itself; without it, it follows you as you play: every fragment that can come next is a hypothesis, its opening aligned with what is heard (pitch~ on the second inlet and onset~ on the third, or MIDI notes — numbers, or midiin — on the fourth; wrong, missed and added notes allowed), and the one it is sure of is taken — the follower decides the form. A fragment's :then is how the next is played (tempo, dynamics, touch); the performance ends when a fragment comes a third time (:end {:repeat 3}), after n fragments ({:after n}) or at a :final one. At :stop the performance is read again whole, and kept: each a branch."
+   :usage "paths [auto] [sure]"
    :io [4 4]
-   :size [124 30]
+   :size (fn [{ws :args}] [(if (auto? ws) 160 124) 30])
 
    ;; ── logic ──
    :receive (fn [{:keys [inlet value state args at]}]
@@ -79,8 +81,9 @@
                   (= value :next)
                   (let [cs (api/paths-choices w (:path st))]
                     (if (seq cs) (result (step-out st (rand-nth cs)) nil) {}))
-                  ;; the box plays the form itself, from the beginning: :play, and :stop
-                  (= value :play)
+                  (= value :play) {:effects [[:print "paths: :play is now :start, in a box written paths auto"]]}
+                  ;; paths auto: the box plays the form itself, from the beginning, until :stop
+                  (and (= value :start) (auto? args))
                   (let [g (inc (or (:gen st) 0))] (result (auto (assoc st :path [] :auto g :gen g :on false) at) nil))
                   (and (vector? value) (= :auto (first value)))
                   (if (and (:auto st) (= (second value) (:auto st))) (result (auto st at) nil) {})
@@ -117,12 +120,13 @@
                   :else {})))
 
    ;; ── view ──
-   :derive (fn [{:keys [shown]}]
-             {:label (str (if (:on shown) "● " "") "paths · "
+   :derive (fn [{:keys [shown args w]}]
+             {:body (- w 4)
+              :label (str (if (:on shown) "● " "") (if (auto? args) "paths auto · " "paths · ")
                           (if (seq (:path shown)) (str/join " " (:path shown)) (str (or (:frags shown) 0) " fragments"))
                           (cond (:done shown) " ■"
                                 (:guess shown) (str " · " (first (:guess shown)) "?")
                                 (seq (:choices shown)) (str " → " (count (:choices shown)))
                                 :else ""))})
-   :view [[:rect {:x 2 :y 2 :w 120 :h 26 :r 3 :stroke :grid :fill :bg}]
+   :view [[:rect {:x 2 :y 2 :w :$body :h 26 :r 3 :stroke :grid :fill :bg}]
           [:text {:x 8 :y 19 :size 10 :fill :soft} :$label]]})

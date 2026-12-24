@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **One word sets a box going: `:start`** (#650). `:start` sets going what a box does in time, `:stop` ends it and
+  `:bang` does it once; `:play` is gone, so that playing is only what the engine does. A `timeline` takes `:start`; a
+  `paths` box that plays the form itself is written `paths auto`, and `:start` sets both kinds going; `ramp` takes
+  `:start` too. **A patch with `msg :play` into a `timeline` or a `paths` needs `msg :start`**: the box says so in the
+  REPL. `@kairotic/analysis` 0.9.4.
 - **Boxes with a view of their own say which box they are** (#650). `realize~`, `fetch`, `adsr~`, `space~`,
   `spectrum~`, `chroma~`, `scope~`, `snapshot~`, `sample`, `monitor`, `draw`, `onset~` and `form~` write their name; `midiin`, `midiout`,
   `oscin`, `oscout`, `serial`, `gamepad`, `share`, `shared`, `edn` and `comes` keep it while they work, small, over what they
@@ -11,7 +16,7 @@
 - **`buttons`: several messages in one box, a button each** (#650). `buttons :start :stop :reset [:bpm 90]` beside a
   `player` is its transport; `buttons icons …` shows only the symbols. A press sends at once, as with a `msg`; it
   works too where a sub-patch presents it. A component can ask for the same with `:on-press true`.
-- **Common orders carry a symbol** (#650). A `msg` that sends `:bang`, `:start`, `:play`, `:stop`, `:rec` or `:reset`
+- **Common orders carry a symbol** (#650). A `msg` that sends `:bang`, `:start`, `:stop`, `:rec` or `:reset`
   draws it beside the word. They are hollow, as the filled ▶ and ■ are the engine's; only `:rec` is filled.
 - **`pitch~` and `scale` show their name** (#650). `pitch~` writes it over the note it hears, beside the Hz; `scale`
   before its ranges, and the box is as wide as they need (`scale 0…1 → 220…880 log` ran out of it). While it learns,

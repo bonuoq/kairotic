@@ -69,8 +69,8 @@ export async function timeline(page, check) {
   // playing: the lines move with time
   await cljs(page, "(send! :b4 :reset)"); await settle();
   check(":reset goes back to the start", (await cljs(page, `(:pos (get @timeline-pins ${gain}))`)) === A);
-  await cljs(page, "(send! :b4 :play)");
-  check(":play moves them as it goes (240 bpm: step 2 in half a second)", (await until(page, `(:pos (get @timeline-pins ${gain}))`, B, 5000)) === B);
+  await cljs(page, "(send! :b4 :start)");
+  check(":start moves them as it goes (240 bpm: step 2 in half a second)", (await until(page, `(:pos (get @timeline-pins ${gain}))`, B, 5000)) === B);
   await cljs(page, "(send! :b4 :stop)");
   check(":stop holds where they are", (await cljs(page, `(:pos (get @timeline-pins ${gain}))`)) === B);
 
