@@ -269,8 +269,10 @@ for (const e of catalogue.entries) {
 // apart from IV over fa; then its 7th, 3rd, 5th, root), and the V's 4–3 or 6/4–5/3 as pairs of pitch classes.
 const chordsOf = (cand) => {
   const m = cand.key.mode, pc = (d) => (T.tonic_pc(cand.key) + T.semis(d)) % 12;
+  // each degree spelled in the cadence's key, on the line of fifths (as its bass is spelled): [pitch class, letter]
+  const spell = (ds) => ds.map((d) => [pc(d), T.fifths_name(cand.key.tonic + T.syllables[d])]);
   return C.cadence_chords(cand).map((ch, k) => {
-    if (!ch.name) return { rank: [], sus: null };
+    if (!ch.name) return { rank: [], sus: null, names: [] };
     const root = T.roots[ch.name];
     const ds = [...T.chord(m, ch.name)];
     const sev = ch.seventh ? (ch.name === "V" ? "fa" : T.sevenths[m][ch.name]) : null;
@@ -281,7 +283,8 @@ const chordsOf = (cand) => {
     const rank = ds.sort((a, b) => (plainDs.includes(a) - plainDs.includes(b)) || (role(a) - role(b))).map(pc);
     const sus = ch.name === "V" && ch.figure === "sus43" ? [[pc("do"), pc("ti")]]
               : ch.name === "V" && ch.figure === "sixfour" ? [[pc("do"), pc("ti")], [pc(m === "minor" ? "me" : "mi"), pc("re")]] : null;  // the 6 is me in minor
-    return { name: ch.name, rank, sus, long: C.v_at(cand.bass) === 0 };
+    return { name: ch.name, rank, sus, long: C.v_at(cand.bass) === 0,
+             names: spell([...ds, ...(sus ? ["do", "ti", m === "minor" ? "me" : "mi", "re"] : [])]) };
   });
 };
 const habitOf = (cand, soprano) => {
@@ -544,7 +547,9 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
         node (fn [q] (if-let [x (:x q)]
                        (if-let [[a b] (:split x)]
                          ;; two eighths: pitches in MIDI, or {:midi :name} spelled as Bach's voices have them
-                         (let [at (fn [e] (if (map? e) {:pitch (str/lower-case (:name e))} {:hz (hz e)}))]
+                         (let [at (fn [e] (cond (and (map? e) (:name e)) {:pitch (str/lower-case (:name e))}
+                                               (map? e) {:hz (hz (:midi e))}
+                                               :else {:hz (hz e)}))]
                            [[:note (merge {:dur 0.5 :id (:id x)} (at a))] [:note (merge {:dur 0.5 :id (str (:id x) "b")} (at b))]])
                          [[:note (cond-> {:dur 1 :id (:id x)}
                                    (:name x) (assoc :pitch (str/lower-case (:name x)))
@@ -690,15 +695,20 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
   (let [c (:cand a) chords (:chords a) len (:len (first qs)) h (or (:hold c) 0) from (- len 3 h)
         below (fn [s p b] (when (and s p) (let [d (mod (- s p) 12) m (- s (if (zero? d) 12 d))] (when (or (nil? b) (> m b)) m))))
         pick (fn [ch s b] (or (first (remove (set [(mod s 12) (when b (mod b 12))]) (:rank ch))) (first (:rank ch))))
-        pair (fn [ch s] (or (first (filter (fn [pr] (not-any? #{(mod s 12)} pr)) (:sus ch))) (first (:sus ch))))]
+        pair (fn [ch s] (or (first (filter (fn [pr] (not-any? #{(mod s 12)} pr)) (:sus ch))) (first (:sus ch))))
+        ;; a note as the cadence's key spells it (g#3), as its bass is spelled: the voice is written in that key
+        nm (fn [ch m] (when m (when-let [l (some (fn [[p l]] (when (= p (mod m 12)) l)) (:names ch))]
+                                (let [alter (reduce + (map #(case % "#" 1 "b" -1 0) (rest l)))]
+                                  (str l (dec (js/Math.floor (/ (- m alter) 12))))))))
+        note (fn [ch m] (when m {:midi m :name (nm ch m)}))]
     (when (and c (seq chords))
       (vec (for [q qs]
              (let [x (- (:q q) from) s (:s q) b (get (bass-at c (:len q)) (:q q))]
                (when (and (>= x 0) s b)
                  (let [k (min x 2) ch (nth chords k)]
-                   (cond (and (:sus ch) (:long ch) (< k 2)) {:midi (below s (nth (pair ch s) k) b)}
-                         (and (:sus ch) (or (= k 1) (= x 2))) (let [[p1 p2] (pair ch s)] {:split [(below s p1 b) (below s p2 b)]})
-                         :else {:midi (below s (pick ch s b) b)})))))))))
+                   (cond (and (:sus ch) (:long ch) (< k 2)) (note ch (below s (nth (pair ch s) k) b))
+                         (and (:sus ch) (or (= k 1) (= x 2))) (let [[p1 p2] (pair ch s)] {:split [(note ch (below s p1 b)) (note ch (below s p2 b))]})
+                         :else (note ch (below s (pick ch s b) b)))))))))))
 
 (defn one-tree [i]
   (let [ch (js->clj (.chorale E (:chorale @state)) :keywordize-keys true)
@@ -1135,8 +1145,9 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
     (doseq [n bass] (organ! ctx (:midi n) (+ t0 (* q (:on n))) (* q (:len n)) 0.08))
     (when (:figv @state)
       (doseq [[k x] (map-indexed vector (figure-line (if bach? ba ea) qs)) :when x]
-        (if-let [[m1 m2] (:split x)]
-          (do (when m1 (organ! ctx m1 (+ t0 (* q k)) (* q 0.5) 0.06))
+        (if-let [[e1 e2] (:split x)]
+          (let [m1 (:midi e1) m2 (:midi e2)]
+            (when m1 (organ! ctx m1 (+ t0 (* q k)) (* q 0.5) 0.06))
               (when m2 (organ! ctx m2 (+ t0 (* q (+ k 0.5))) (* q 0.5) 0.06)))
           (when (:midi x) (organ! ctx (:midi x) (+ t0 (* q k)) q 0.06)))))))
 

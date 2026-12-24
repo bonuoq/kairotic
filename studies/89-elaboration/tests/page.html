@@ -127,6 +127,15 @@ try {
        const keys = [...d.querySelectorAll("#alts .alt")].map((a) => a.getAttribute("data-alt").split("|")[0]);
        return keys.length > 0 && keys.every((k) => k === "dm") && w.scittle.core.eval_string("(count (:pins @elaboration-page/state))") === pins;
      })());
+  // the figures' voice is written in the cadence's key, as its bass is: every note spelled (c#, not a bare pitch)
+  {
+    const fv = d.getElementById("figvoice"); fv.checked = true; fv.dispatchEvent(new Event("change"));
+    const spelled = w.scittle.core.eval_string(`(let [v (some #(when (and (vector? %) (= :voice (first %)) (= "the figures" (:name (second %)))) %) (elaboration-page/one-tree (:sel @elaboration-page/state)))
+                                                    ns (filter #(and (vector? %) (= :note (first %))) (tree-seq vector? seq v))]
+                                                (and (seq ns) (every? #(:pitch (second %)) ns)))`);
+    is("the figures' voice: every note spelled in the cadence's key", spelled === true);
+    fv.checked = false; fv.dispatchEvent(new Event("change"));
+  }
   // the plan of the chorale: a cell a phrase; pinning one cell redoes the row, and the cadence keeps inside it
   is("the plan of the chorale: a cell a phrase, proposed (dashed violet)",
      await wait(() => d.querySelectorAll("#plan .cell.proposed").length === d.querySelectorAll("#phrases .ph").length, 10000));

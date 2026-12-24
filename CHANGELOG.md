@@ -96,6 +96,10 @@
   of `cac`, `comes`, `euclid`, `necklace` and `quantize` resized `tree` boxes, which have no size of their own since
   they show only their continuum (*work-tree* gets a `score` camera instead). An open form (`[:open … [:frag …]]`,
   read by `paths`) is no longer reported as unknown tags.
+- **Study 89: the figures' voice is written in the cadence's key.** Each of its notes is spelled as the cadence's key
+  spells that degree on the line of fifths (G♯ as the leading tone of A minor, B♯ in C♯ minor), as its bass already
+  was; before, the continuum spelled them from their pitch alone. Checked on all 605 chords the cadences use in 27
+  keys: every chord's letters stack in thirds from its root, and every name sounds its pitch.
 - **Study 89: a pin that breaks a rule is kept, with a warning.** The musician decides: a cadence pinned against a
   hard rule is chosen all the same (`:by :musician`), joins the alternatives judged by the soft rules, and the trace
   names the rule it breaks (`:pin-refused`); the page marks it ●! with the rule and its why. A pin that is not a
