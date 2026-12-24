@@ -54,7 +54,21 @@
                ["msg inc" "a name: a function where a box takes one (map inc), or free text (e4, 6/5, a URL)"]
                ["msg [0 4 7] {:freq 440}" "EDN forms, read whole"]]
     :ref [["EDN" "https://github.com/edn-format/edn"] ["Keywords and symbols" "https://clojure.org/reference/data_structures#Keywords"]]
-    :see ["number" "bang"]}
+    :see ["number" "bang" "buttons"]}
+
+   "buttons"
+   {:inlets ["anything: it goes out as it is, and the button with that message flashes"]
+    :outlets ["the message of the button pressed"]
+    :messages [["buttons :start :stop" "each word is a message, a button each"]
+               ["buttons :start [:bpm 90]" "a message of several words, in brackets"]
+               ["buttons icons :start :stop" "only their symbols, for :bang :start :play :stop :rec :reset"]]
+    :example (lines "(box :b1 \"buttons :start :stop :reset [:bpm 90] [:bpm 140]\" 40 30)"
+                    "(box :b2 \"pbind 1 loop\" 200 90)" "(code :b2 \"{:note [:c4 :e4 :g4 :b4] :dur 0.5}\")"
+                    "(box :b3 \"player\" 40 140)" "(box :b4 \"synth~\" 40 190)" "(box :b5 \"dac~\" 40 240)"
+                    "(connect :b1 0 :b3 0)" "(connect :b2 0 :b3 1)" "(connect :b3 1 :b4 0)" "(connect :b3 0 :b4 1)"
+                    "(connect :b4 0 :b5 0)")
+    :try "Start the engine and press :start: the pattern plays. The two tempi change it as it goes, and :stop silences it. Then write icons after buttons: only the symbols stay."
+    :see ["msg" "bang" "player" "transport"]}
 
    "number"
    {:inlets ["a number sets it and sends it on; a bang sends it again"]
@@ -325,7 +339,7 @@
    {:inlets ["numbers (a knob, snapshot~, features~…); :rec starts a take from 0, :stop ends it" "a bang: the stroke being drawn ends, the next number begins another"]
     :outlets ["edits for a canvas (its inlet): [:batch …], at most every 2 seconds"]
     :messages [[":rec" "starts from 0; its first write clears the buffer"] [":rec t (msg :rec 4)" "from t seconds: what is before t stays, what is after is replaced"] [":ovr t (msg :ovr 4)" "from t seconds, over only what the take covers: what comes after it stays"] [":stop" "writes what is left and stops"]]
-    :example (lines "(box :b1 \"knob 0 1 0.5\" 40 30)" "(box :b2 \"msg :rec\" 140 30)" "(box :b3 \"msg :stop\" 200 30)"
+    :example (lines "(box :b1 \"knob 0 1 0.5\" 40 30)" "(box :b2 \"msg :rec\" 140 30)" "(box :b3 \"msg :stop\" 215 30)"
                     "(box :b4 \"record 0 1\" 40 120)" "(box :b5 \"canvas\" 40 170)"
                     "(connect :b1 0 :b4 0)" "(connect :b2 0 :b4 0)" "(connect :b3 0 :b4 0)" "(connect :b4 0 :b5 0)")
     :try "Press ▶, click rec, move the knob for a few seconds, click stop: the canvas holds the gesture. A phasor~ into a reader~ with the canvas on its right plays it back as an automation."
@@ -417,7 +431,7 @@
                ["github:owner/repo@ref/path.wav" "a file of a public GitHub repository (through jsDelivr: no CORS problem)"]
                ["freesound:12345" "a sound of Freesound, with your API key: (freesound-key! \"…\"); (sounds \"kick\") searches; (credits) lists who made them"]
                ["(save-sound :bN)" "saves it as WAV"]]
-    :example (lines "(box :b1 \"adc~ 1\" 40 30)" "(box :b2 \"msg :rec\" 140 30)" "(box :b3 \"msg :stop\" 200 30)"
+    :example (lines "(box :b1 \"adc~ 1\" 40 30)" "(box :b2 \"msg :rec\" 140 30)" "(box :b3 \"msg :stop\" 215 30)"
                     "(box :b4 \"sample 10\" 40 90)" "(box :b5 \"!/ 1\" 40 190)" "(box :b6 \"phasor~\" 40 240)"
                     "(box :b7 \"reader~ norm\" 40 290)" "(box :b8 \"gain~ 0.5\" 40 340)" "(box :b9 \"dac~\" 40 390)"
                     "(connect :b1 0 :b4 0)" "(connect :b2 0 :b4 0)" "(connect :b3 0 :b4 0)" "(connect :b4 0 :b5 0)"
@@ -611,7 +625,7 @@
              :try "Click the bang. Change it to mt canon 1 -12 (an octave below, one beat later) or mt canon 4 0."}
             {:title "Playing it"
              :note "mt play reads a tree in time: the Hz of the notes that sound (left) and their voice ids (second) go to a synth~, which gives each voice its own note."
-             :example (lines "(box :b6 \"msg :bang\" 500 170)" "(box :b7 \"msg :stop\" 570 170)" "(box :b8 \"mt play loop\" 500 220)"
+             :example (lines "(box :b6 \"msg :bang\" 500 170)" "(box :b7 \"msg :stop\" 585 170)" "(box :b8 \"mt play loop\" 500 220)"
                              "(box :b9 \"synth~\" 500 270)" "(box :b10 \"gain~ 0.3\" 500 320)" "(box :b11 \"dac~\" 500 370)"
                              "(connect :b3 0 :b8 0)" "(connect :b6 0 :b8 0)" "(connect :b7 0 :b8 0)" "(connect :b8 0 :b9 0)" "(connect :b8 1 :b9 1)"
                              "(connect :b9 0 :b10 0)" "(connect :b10 0 :b11 0)" "(connect :b10 0 :b11 1)")
@@ -844,7 +858,7 @@
                ["pbind 7 · pbind 7 4 · pbind 7 loop" "the seed · four passes · for ever"]]
     :example (lines "(box :b1 \"pbind 7 loop\" 40 30)"
                     "(code :b1 \"{:degree #pat/shuffle [0 2 4 7]\\n :dur    [0.5 0.5 1]\\n :amp    #pat/white [0.1 0.3]}\")"
-                    "(box :b2 \"msg :start\" 40 130)" "(box :b3 \"msg :stop\" 110 130)" "(box :b4 \"player 110\" 40 180)"
+                    "(box :b2 \"msg :start\" 40 130)" "(box :b3 \"msg :stop\" 130 130)" "(box :b4 \"player 110\" 40 180)"
                     "(box :b5 \"synth~\" 40 240)" "(box :b6 \"dac~\" 40 290)"
                     "(connect :b2 0 :b4 0)" "(connect :b3 0 :b4 0)" "(connect :b1 0 :b4 1)"
                     "(connect :b4 0 :b5 0)" "(connect :b4 1 :b5 1)" "(connect :b5 0 :b6 0)" "(connect :b5 0 :b6 1)")
@@ -882,7 +896,7 @@
                ["rand · rand-int · rand-nth · shuffle" "seeded by the box: the same for everyone"]]
     :example (lines "(box :b1 \"pattern 3\" 40 30)"
                     "(code :b1 \"(pbind {:degree (pwhite 0 7)\\n        :dur    (pchoose [0.25 0.25 0.5])\\n        :octave [5 5 6]}\\n       :inf)\")"
-                    "(box :b2 \"msg :start\" 40 130)" "(box :b3 \"msg :stop\" 110 130)" "(box :b4 \"player 120\" 40 180)"
+                    "(box :b2 \"msg :start\" 40 130)" "(box :b3 \"msg :stop\" 130 130)" "(box :b4 \"player 120\" 40 180)"
                     "(box :b5 \"synth~\" 40 240)" "(box :b6 \"dac~\" 40 290)"
                     "(connect :b2 0 :b4 0)" "(connect :b3 0 :b4 0)" "(connect :b1 0 :b4 1)"
                     "(connect :b4 0 :b5 0)" "(connect :b4 1 :b5 1)" "(connect :b5 0 :b6 0)" "(connect :b5 0 :b6 1)")
@@ -909,7 +923,7 @@
                [":reset" "back to the beginning, silently"]]
     :example (lines "(box :b1 \"pbind 1 loop\" 40 30)"
                     "(code :b1 \"{:note [:c4 :e4 :g4 :b4 :a4 :f4]\\n :dur  [0.5 0.5 1]}\")"
-                    "(box :b2 \"msg :start\" 40 130)" "(box :b3 \"msg :stop\" 110 130)" "(box :b4 \"player 100\" 40 180)"
+                    "(box :b2 \"msg :start\" 40 130)" "(box :b3 \"msg :stop\" 130 130)" "(box :b4 \"player 100\" 40 180)"
                     "(box :b5 \"synth~\" 40 240)" "(box :b6 \"dac~\" 40 290)" "(box :b7 \"get % :beat\" 260 240)" "(box :b8 \"print\" 260 290)"
                     "(connect :b2 0 :b4 0)" "(connect :b3 0 :b4 0)" "(connect :b1 0 :b4 1)"
                     "(connect :b4 0 :b5 0)" "(connect :b4 1 :b5 1)" "(connect :b5 0 :b6 0)" "(connect :b5 0 :b6 1)"
@@ -917,7 +931,7 @@
     :try "Press ▶ and start: the six notes, three durations cycling. The third outlet is the whole event: print writes the beat of each."
     :steps [{:title "Step by step"
              :note "A bang plays the next event now: the pattern follows whatever moves it — a metro, an onset~ of what someone plays, a key."
-             :example (lines "(box :b9 \"metro 300\" 180 130)" "(box :b10 \"msg 1\" 180 100)" "(box :b11 \"msg 0\" 230 100)"
+             :example (lines "(box :b9 \"metro 300\" 215 130)" "(box :b10 \"msg 1\" 180 100)" "(box :b11 \"msg 0\" 230 100)"
                              "(connect :b10 0 :b9 0)" "(connect :b11 0 :b9 0)" "(connect :b9 0 :b4 0)")
              :try "Stop the clock and click 1: one note every 300 ms, whatever its :dur. Connect an onset~ from an adc~ instead: one note each time you play."}
             {:title "At a position"

@@ -740,7 +740,7 @@
 (def music-box-classes "Classes that hold, transform or show music (a tree): what a grove @ is for."
   #{"tree" "score" "roll" "mt" "grove"})
 (def neutral-box-classes "Classes that only send orders or numbers: they go with either domain."
-  #{"msg" "bang" "number" "loadbang" "comment"})
+  #{"msg" "buttons" "bang" "number" "loadbang" "comment"})
 
 (defn encapsulate-class
   "Which box boxes ids of patch p go into: \"grove\" (music), \"lab~\" (sound) or \"patch\" (the rest, or a mix)."

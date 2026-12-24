@@ -948,6 +948,16 @@
     (when-not was-on (transport-info!) (js/requestAnimationFrame (fn [_] (live!))))
     v))
 
+(defn press-ctl!
+  "A press on a box with :on-press (buttons): what its :gesture gives for the part pressed is sent, once, as a msg box
+   does. Between its parts nothing happens."
+  [f b ox oy x y echo]
+  (let [m (ctl-m* f b)
+        v (try ((:gesture (box-def b)) (assoc m :x (- x ox) :y (- y oy) :dx 0 :dy 0
+                                              :hit (shp/hit-near (ctl-shapes* m b) [(- x ox) (- y oy)] 3)))
+               (catch :default e (js/console.error "gesture" e) nil))]
+    (when (some? v) (gesture! (str echo (pr-str v) ")")))))
+
 (defn start-ctl-drag!
   ([f b ox oy x y echo] (start-ctl-drag! f b ox oy x y echo false))
   ([f b ox oy x y echo fine]
@@ -1443,9 +1453,11 @@
                   echo (str "(send-to! " (eng/flat-id [id] kid) " ")
                   v (ctl-number f (:b k))]
               ;; a double-click on a numeric control: its value is typed (issue #32)
-              (if (and (number? v) (double-click-on [:kid f] v))
+              (cond
+                (:on-press (box-def (:b k))) (press-ctl! f (:b k) kx ky x y echo)
+                (and (number? v) (double-click-on [:kid f] v))
                 (type-ctl! {:f f :b (:b k) :echo echo} kx ky [(:w k) (:h k)] v)
-                (start-ctl-drag! f (:b k) kx ky x y echo (.-shiftKey e))))))
+                :else (start-ctl-drag! f (:b k) kx ky x y echo (.-shiftKey e))))))
 
         ;; action boxes: the grip selects and moves them (⌘/Ctrl+click opens the inspector), the body only plays
         (and (closest e ".box.act") (not (closest e ".grip")) (not (closest e ".port")))
@@ -1455,7 +1467,8 @@
             (swap! ui (fn [u] (assoc u :nsel nil :sel (when-not (= (:sel u) [:box id]) (:sel u)))))
             (let [num-box? (= "number" (box-class (:text b)))
                   ctl? (fn? (:gesture (box-def b)))
-                  cval (when (and ctl? (not num-box?)) (ctl-number (fid id) b))
+                  press? (:on-press (box-def b))
+                  cval (when (and ctl? (not num-box?) (not press?)) (ctl-number (fid id) b))
                   ;; a double-click on a number box, or on a control whose gesture gives numbers:
                   ;; its value is typed (issue #32); the first click did what a click does
                   again? (and (or num-box? (some? cval)) (some? (double-click-on [:box id] nil)))]
@@ -1463,6 +1476,7 @@
                 (and again? num-box?) (type-number-box! id b)
                 again? (type-ctl! {:f (fid id) :b b :id id :echo (str "(send! " id " ")}
                                   (+ (:x b) grip) (:y b) (comp/size-of b) cval)
+                press? (press-ctl! (fid id) b (+ (:x b) grip) (:y b) x y (str "(send! " id " "))
                 num-box? (swap! ui assoc :numdrag {:id id :y0 y :v0 (number-value id b) :v nil})
                 ctl? (do (start-ctl-drag! (fid id) b (+ (:x b) grip) (:y b) x y (str "(send! " id " ") (.-shiftKey e))
                          (swap! ui assoc-in [:ctldrag :id] id))
