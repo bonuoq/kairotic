@@ -1,6 +1,6 @@
 {
   "name": "@kairotic/analysis",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "Kairotic analysis components: features~ (descriptors with Meyda), pitch~ (YIN), onset~, chroma~ spectrum~, transcribe (pitch~ into a canvas hz), follow (a performer followed through a tree: position, cues, takes), paths (an open form: the performer chooses the path, the follower decides it), form~ (self-similarity: segments and periods) and monitor (any stream of messages, drawn), from any signal or adc~ into messages and pictures",
   "author": "bonuoq",
   "license": "MPL-2.0",

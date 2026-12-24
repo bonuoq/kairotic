@@ -36,6 +36,9 @@ export async function learn(page, check) {
   await page.waitForTimeout(300);
   await cljs(page, `(send! ${sc} 0.5) (send! ${sc} [:lx 1]) (send! ${sc} {:value 0}) (send! ${sc} 7)`);
   let got = await until(page, `(get-in @eng/rt [:states ${sk}])`, (x) => nums(x).length >= 4);
+  const seen = await until(page, `(let [e (js/document.querySelector (str "#scene .box[data-box='" (name ${sc}) "']")) t (.querySelector e "[data-live] text")]
+      [(some-> t .-textContent) (boolean (and t (<= (+ 6 (.getComputedTextLength t)) (first (comp/size-of (get-in (current) [:boxes ${sc}])))))) (some-> t .getComputedTextLength js/Math.round) (first (comp/size-of (get-in (current) [:boxes ${sc}])))])`, (x) => /scale/.test(x) && /true/.test(x));
+  check("scale shows its name before its ranges, and the box is as wide as they need", /"scale 0…1 → 220…880 log" true/.test(seen), seen);
   check("scale log: 0.5 is 440 (equal ratios), [:lx 1] 880, {:value 0} 220, beyond the range clipped",
         JSON.stringify(nums(got)) === "[440,880,220,880]", got);
   const gl = (await cljs(page, `(box "scale 0 1 0 100 300" ${X + 200} 100)`)).trim();

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **`pitch~` and `scale` show their name** (#650). `pitch~` writes it over the note it hears, beside the Hz; `scale`
+  before its ranges, and the box is as wide as they need (`scale 0…1 → 220…880 log` ran out of it). While it learns,
+  `scale · learning…`. `@kairotic/analysis` 0.9.2, `@kairotic/controls` 0.2.5.
 - **A topic for Claude: a patch that Claude changes** (#545). A tone that sounds without Claude, then how to ask the
   Claude tab for a change, which arrives as one event with the request as its why; the second step makes that
   change by hand, as the code Claude answers with. In English and Spanish.
