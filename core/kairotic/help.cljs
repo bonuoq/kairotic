@@ -866,12 +866,12 @@
     :see ["text" "prosody" "score" "sing~"]}
 
    "sing~"
-   {:package "@kairotic/melopoeia" :usage "sing~ [grc|ja] [pron]"
-    :doc "A tree with lyrics, sung (Study 75's voice): aoidos's tree, a text box's, or any score whose notes carry syllables in; the voice out. Each syllable (or Japanese mora) becomes its phonemes in a pronunciation the language's file gives (Greek: attic or koine; Japanese: tokyo, sung, or tokyo-spoken), each phoneme the targets of a formant voice, and two Faust programs follow the curves drawn between them: a glottal source through four formants, and the consonants' breath. Nothing is learnt: every value is data. The line is rendered when the tree comes, at its tempo; :start (or bang, or a press) sings it, and the box shows the syllable sounding and its phonemes."
+   {:package "@kairotic/melopoeia" :usage "sing~ [grc|ja|de] [pron]"
+    :doc "A tree with lyrics, sung (Study 75's voice): aoidos's tree, a text box's, or any score whose notes carry syllables in; the voice out. Each syllable (or Japanese mora) becomes its phonemes in a pronunciation the language's file gives (Greek: attic or koine; Japanese: tokyo, sung, or tokyo-spoken; German: sung, the stage pronunciation with the r rolled, or spoken), each phoneme the targets of a formant voice, and two Faust programs follow the curves drawn between them: a glottal source through four formants, and the consonants' breath. Nothing is learnt: every value is data. The line is rendered when the tree comes, at its tempo; :start (or bang, or a press) sings it, and the box shows the syllable sounding and its phonemes."
     :inlets ["a tree with lyrics; :start or bang; :stop; [:pron :koine]; [:voice :alto]; [:size 1.1]; [:bpm 72]; [:vibrato 25]; [:ring 0.3]; [:noise 1]; :clear"]
     :outlets ["the voice (audio)"]
     :messages [["a tree" "rendered at its tempo, ready to sing"] [":start · bang" "sings it from the start"] [":stop" "stops it"]
-               ["[:pron :koine] · [:pron :tokyo-spoken]" "another pronunciation (grc: attic, koine; ja: tokyo, tokyo-spoken)"]
+               ["[:pron :koine] · [:pron :tokyo-spoken]" "another pronunciation (grc: attic, koine; ja: tokyo, tokyo-spoken; de: sung, spoken)"]
                ["[:voice :alto] · [:size 1.1]" "a voice of another size: bass, tenor, alto, soprano; 0.8 large … 1.25 small"]
                ["[:bpm 72]" "another tempo"] ["[:vibrato 25] · [:ring 0.3] · [:noise 1]" "the vibrato in cents, the singer's formant, the breath's level"]]
     :example (lines "(box :b1 \"msg \\\"ἄνδρα μοι ἔννεπε, μοῦσα, πολύτροπον, ὃς μάλα πολλὰ\\\"\" 40 30)" "(box :b2 \"aoidos grc hexameter\" 40 80)"

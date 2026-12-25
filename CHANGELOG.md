@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **`sing~` sings German (#536, @kairotic/melopoeia 0.7.0).** `lang/de-phonemes.edn`: how a German word is sung,
+  read whole — a vowel long or short by what follows it, an unstressed e a schwa (the stress engine's classes say
+  where), b d g voiceless at a syllable's end, ch as k, x or ç by its place, s voiced before a vowel, st and sp ʃt ʃp
+  at a word's start, -ig ɪç —, in two pronunciations: `sung`, the stage's (Bühnenaussprache), the r rolled and -er
+  ər, the default (decided by the maintainer), and `spoken`, the r after a vowel vocalized. Thirteen sounds added to
+  `lang/ipa.edn` (ɪ ʊ ʏ ø œ ə ɐ f v ʃ x pf tʃ). A `text de` tree into `sing~` sings it.
 - **`aoidos` sings Japanese, in Koizumi's scales (#536, @kairotic/melopoeia 0.6.0).** `aoidos ja` writes the melody
   of a Japanese text (Bashō's haiku: 4,388,385,324 melodies in the in scale on E) by Tokyo's pitch accent, as Study 74
   does with Study 77's engine: the scales (`scales.mjs`, `systems/japanese.edn`, Study 77's) move into the package;

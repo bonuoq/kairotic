@@ -1,0 +1,49 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · @kairotic/melopoeia · German's pronunciations, as the :phonemes part of a language (discussion #536): how
+;; the letters of a German word are sung, in lang/ipa.edn's symbols. phonemes.mjs reads a word whole (its syllables
+;; joined, as a text box's tree has them) and gives each syllable its share; a syllable's :accent (the stress engine's
+;; class: :S, :U, :Ue…) says where an e is a schwa.
+;;
+;;   :sung    the stage pronunciation the chorales and the Lied are sung in (Bühnenaussprache, after Siebs): the r
+;;            rolled wherever it is written, -er sung ər; b d g voiceless at a syllable's end; s voiced before a vowel
+;;   :spoken  today's speech: the same, and an r after a vowel vocalized (ɐ), an unstressed -er a single ɐ
+;;
+;; A vowel is long or short by what follows it in its word (:length): long before one consonant or none, doubled
+;; (aa ee oo), before an h that is not a syllable's onset, or written ie; short before two or more (a double letter,
+;; ck, tz, sch count two), and in a closed syllable that is not stressed. Its quality follows: e long e, short ɛ; i
+;; long i, short ɪ… The rules are approximations of the orthography's: an inflected form (lebt, quält) or a loanword
+;; can come out short where it is long. Chosen by the maintainer (#536, 25 Dec 2026): sung by default.
+{:phonemes
+ {:sung {:vowels {"a" {:long "a" :short "a"}
+                  "e" {:long "e" :short "ɛ" :unstressed "ə"}
+                  "i" {:long "i" :short "ɪ"}
+                  "o" {:long "o" :short "ɔ"}
+                  "u" {:long "u" :short "ʊ"}
+                  "ä" {:long "ɛ" :short "ɛ"}
+                  "ö" {:long "ø" :short "œ"}
+                  "ü" {:long "y" :short "ʏ"}
+                  "y" {:long "y" :short "ʏ"}}
+         ;; written two letters, one sound or two (a diphthong: two vowel targets)
+         :digraphs {"ie" ["i"] "aa" ["a"] "ee" ["e"] "oo" ["o"]
+                    "ei" ["a" "ɪ"] "ai" ["a" "ɪ"] "ey" ["a" "ɪ"] "ay" ["a" "ɪ"]
+                    "au" ["a" "ʊ"] "eu" ["ɔ" "ʏ"] "äu" ["ɔ" "ʏ"]}
+         ;; consonants, longest first where they overlap; :ch, :s and :r are read by their place (below)
+         :letters {"tsch" ["tʃ"] "sch" ["ʃ"] "chs" ["k" "s"] "ck" ["k"] "ph" ["f"] "pf" ["pf"] "qu" ["k" "v"]
+                   "tz" ["ts"] "th" ["t"] "ng" ["ŋ"] "nk" ["ŋ" "k"] "ß" ["s"] "x" ["k" "s"] "z" ["ts"]
+                   "v" ["f"] "w" ["v"] "j" ["j"] "c" ["k"] "b" ["b"] "d" ["d"] "g" ["g"] "p" ["p"] "t" ["t"]
+                   "k" ["k"] "f" ["f"] "l" ["l"] "m" ["m"] "n" ["n"] "h" ["h"]}
+         ;; how many consonants a letter group counts as, for the vowel before it (two: the vowel is short: singen, danken)
+         :length {:counts-two #{"ck" "tz" "sch" "tsch" "x" "pf" "ng" "nk"}}
+         ;; ch: k at a word's start (Christ, Chor), x after a back vowel (a o u au: Nacht, Buch), else ç (ich, Kirche)
+         :ch {:initial "k" :back #{"a" "o" "u" "au"} :after-back "x" :else "ç"}
+         ;; s: z before a vowel (sei, lesen), ʃ at a word's start before p or t (Stein, Sprache), else s
+         :s {:before-vowel "z" :initial-before #{"p" "t"} :initial-as "ʃ" :else "s"}
+         ;; b d g (and v, z) voiceless at a syllable's end: Burg, und, Tag
+         :devoice {"b" "p" "d" "t" "g" "k" "z" "s" "v" "f"}
+         ;; -ig at a word's end (or before its consonant ending) is ɪç: ewig, heilig, seligt
+         :ig "ç"
+         ;; r: rolled wherever it is written; an unstressed -er: ə and r
+         :r {:onset "r" :coda "r" :er ["ə" "r"]}}
+  :spoken {:extends "sung"
+           ;; an r after a vowel vocalized, and an unstressed -er a single ɐ (Vater faːtɐ, Herr hɛɐ)
+           :r {:onset "r" :coda "ɐ" :er ["ɐ"]}}}}
