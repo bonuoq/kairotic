@@ -232,7 +232,7 @@ A text sung (ἀοιδός, the singer): an Ancient Greek text in — a string, 
 (connect :b2 1 :b4 0)
 ```
 
-See also: `text`, `prosody`, `score`
+See also: `text`, `prosody`, `score`, `sing~`
 
 ### bang
 
@@ -3630,6 +3630,45 @@ A constant signal (a frequency for osc~, a factor for gain~, a position for read
 0. a constant signal
 
 See also: `phasor~`, `osc~`
+
+### sing~ · `@kairotic/melopoeia`
+
+`sing~ [grc|ja] [pron]`
+
+A tree with lyrics, sung (Study 75's voice): the tree of aoidos, of a text box, or any score whose notes carry syllables in; the voice out. Each syllable (or Japanese mora) becomes its phonemes in a pronunciation the language's file gives — Greek: attic (the default) or koine; Japanese: tokyo (sung, the default) or tokyo-spoken —, each phoneme the targets of a formant voice (lang/ipa.edn), and two Faust programs follow the curves drawn between them: a glottal source through four formants and the consonants' breath. Nothing is learnt: every value is data that can be read. The language is the tree's (its voice's :lang), or the box's first word (grc, ja). The whole line is rendered when the tree comes, at the tree's tempo (60 if it has none): :start (or bang, or a press) sings it, :stop stops it. While it sings the box shows the syllable sounding and its phonemes. [:pron :koine] another pronunciation; [:voice :alto] a voice of another size (bass, tenor, alto, soprano; or [:size 1.1], 0.8 large … 1.25 small); [:bpm 72] another tempo; [:vibrato 25] (cents), [:ring 0.3] (the singer's formant, 0 … 1), [:noise 1] (the breath's level). German does not sound yet.
+
+**Inlets** 
+
+0. a tree with lyrics (aoidos's, a text box's, a score's); :start or bang; :stop; [:pron :koine]; [:voice :alto]; [:size 1.1]; [:bpm 72]; [:vibrato 25]; [:ring 0.3]; [:noise 1]; :clear
+
+**Outlets** 
+
+0. the voice (audio)
+
+**Messages and gestures**
+
+- `a tree`: rendered at its tempo, ready to sing
+- `:start · bang`: sings it from the start
+- `:stop`: stops it
+- `[:pron :koine] · [:pron :tokyo-spoken]`: another pronunciation (grc: attic, koine; ja: tokyo, tokyo-spoken)
+- `[:voice :alto] · [:size 1.1]`: a voice of another size: bass, tenor, alto, soprano; 0.8 large … 1.25 small
+- `[:bpm 72]`: another tempo
+- `[:vibrato 25] · [:ring 0.3] · [:noise 1]`: the vibrato in cents, the singer's formant, the breath's level
+
+**Try:** Click the message: aoidos sings the first line of the Odyssey into sing~, which renders it; click sing~ (or send :start) to hear it, with a dac~ after it. Send [:pron :koine] to hear it as in Seikilos's time, [:voice :bass] for a lower voice.
+
+```clojure
+(box :b1 "msg \"ἄνδρα μοι ἔννεπε, μοῦσα, πολύτροπον, ὃς μάλα πολλὰ\"" 40 30)
+(box :b2 "aoidos grc hexameter" 40 80)
+(box :b3 "sing~" 40 140)
+(box :b4 "dac~" 40 200)
+(connect :b1 0 :b2 0)
+(connect :b2 0 :b3 0)
+(connect :b3 0 :b4 0)
+(connect :b3 0 :b4 1)
+```
+
+See also: `aoidos`, `text`, `faust~`
 
 ### snapshot~
 
