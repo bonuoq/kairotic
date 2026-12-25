@@ -43,7 +43,7 @@ for (const ch of cs) {
     acc.lines += e.remain; if (a.cand.loose) acc.loose++;
     const firstOf = (f) => e.alternatives.findIndex((x) => f(x.cand.source));
     const isFig = (s) => s.startsWith("counterpoint/");
-    const bi = firstOf((s) => s === "bridge"), si = firstOf((s) => s !== "bridge" && !isFig(s) && !s.endsWith("+applied")), ai = firstOf((s) => s.endsWith("+applied")), fi = firstOf(isFig);
+    const bi = firstOf((s) => s === "bridge"), si = firstOf((s) => s !== "bridge" && s !== "join" && !isFig(s) && !s.endsWith("+applied")), ai = firstOf((s) => s.endsWith("+applied")), fi = firstOf(isFig);
     if (fi >= 0) { addT("counterpoint", e.alternatives[fi].cand.traits); withFigure++; figureRank += fi + 1; }
     for (const s of new Set(e.alternatives.map((x) => x.cand.source).filter(isFig))) figures[s] = (figures[s] || 0) + 1;
     if (bi >= 0) addT("bridge", e.alternatives[bi].cand.traits);
