@@ -133,6 +133,7 @@ Notation components return musical trees ([musical trees](mt.md)).
 - 🟡 The rules engine — `@kairotic/rules` [#353](https://github.com/bonuoq/kairotic/discussions/353): each rule defined once, styles in EDN ([rules](rules.md))
 - 🟡 `comes` and canons — `@kairotic/cac`
 - 🟡 Partimento — schemas, figured bass
+- 🟡 Inner voices — `cac inner`: the alto and the tenor between a melody and a bass, as alternatives with their why [#323](https://github.com/bonuoq/kairotic/discussions/323)
 - 🔴 Chorales — a cycle closed in December 2026 [#353](https://github.com/bonuoq/kairotic/discussions/353): cadences, sevenths, suspensions, the shape of the bass,
   heard blind against Bach's own. [What the chorale cycle found](chorale-cycle.md)
 - 🟡 Futures — the possible branches of a work [#172](https://github.com/bonuoq/kairotic/discussions/172): ⌥+drag from an outlet (or ⌥+Enter) shows what may follow it as ghosts, each with its why, counted from the tutorials and the help (Study 84)
