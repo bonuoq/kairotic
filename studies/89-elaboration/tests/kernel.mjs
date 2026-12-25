@@ -335,6 +335,11 @@ export async function run() {
     const bad = { ...line, id: "bad", chords: [ch("C"), ch("F"), { root: "C", kind: "", figure: "6/4" }, ch("C")] };
     const g = V.inner_fit(ctx, place, bad);
     is("voices: a line whose figures the voices cannot obey is said so, with the quarter where they stop", !g.fits && /quarter \d/.test(g.why));
+    // a 7th no voice can prepare: the ii7's C in no tone of the chord before; the V7's F free, as the dominant's
+    const u7 = V.unprepared({ chords: [ch("G"), { root: "D", kind: "m7", figure: "7" }, { root: "G", kind: "7", figure: "7" }, ch("C")] });
+    const p7 = V.unprepared({ chords: [ch("A", "m"), { root: "D", kind: "m7", figure: "7" }, ch("G")] });
+    is("voices: a 7th outside the dominant's family whose tone is in no chord before it is said, by its quarter; one prepared, or the V7's, is not",
+       u7.length === 1 && u7[0].quarter === 1 && p7.length === 0 && B.rules({}).some((r) => r.id === "bass/seventh-prepared"));
     // what Bach does seldom is a trait, not a fault: the tenor above the alto passes step 4's style, paying for it
     const qn = (ms) => ms.map((m, t) => ({ midi: m, units: 1, strong: [t % 2 === 0], key: "C major" }));
     const judged = (st) => { const ob = fromOuter({ bass: qn([48, 43, 48]), soprano: qn([72, 71, 72]), key: "C major", ...(st ? { style: st } : {}) });

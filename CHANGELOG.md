@@ -201,6 +201,10 @@
   of `cac`, `comes`, `euclid`, `necklace` and `quantize` resized `tree` boxes, which have no size of their own since
   they show only their continuum (*work-tree* gets a `score` camera instead). An open form (`[:open … [:frag …]]`,
   read by `paths`) is no longer reported as unknown tags.
+- **Study 89: step 2 names the 7th no voice can prepare.** A 7th outside the dominant's family and the diminished 7th's
+  whose tone is in no voice of the chord before cannot be prepared; under such a line the voices fail 9 times in 10
+  (679 of 745 lines, 12 held-out chorales). The new rule *bass/seventh-prepared* refuses those lines with that reason
+  and its quarter, only where the voices do not fit: 8.3 of the 23.4 lines a phrase refused for want of voices.
 - **Study 89: an inverted 7th chord may leave a tone out in step 4, as a trait.** Under a 6/5 with the soprano on the
   bass's octave four voices cannot play the whole chord, which bach-4 asks. Step 4's style lets the 6/5 and the 4/2 go
   without their 5th and the 6/4/3 without its 3rd, the bass's tone doubled, paying −log of how often Bach does it (0.14,

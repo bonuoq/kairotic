@@ -401,7 +401,7 @@
                  {:cost c :why (fn [] (str "from the phrase before, " (get join-words k) ": Bach's bass goes on so " (if (> c 1.2) "less often than chance" "less often than by an octave")))})))))})
 
 (defn rules "Step 2's rules, those that read step 1's judgements with its step cstep." [cstep]
-  (into [(kept-cadence cstep) (inner-rule cstep) (cadence-weight cstep) join-rule] (map group-rule groups)))
+  (into [(kept-cadence cstep) (seventh-rule cstep) (inner-rule cstep) (cadence-weight cstep) join-rule] (map group-rule groups)))
 
 ;; ───────── the step ─────────
 
@@ -418,16 +418,32 @@
       (if (seq joins) (vec (sort-by :cost (into base joins))) base))
     []))
 
+(defn- refusable?
+  "Alto and tenor do not fit under the line, and they fit under some other line of the phrase."
+  [cstep ctx cand]
+  (let [place (:place ctx)]
+    (and (not (:fits (voices/inner-fit ctx place cand)))
+         (some #(:fits (voices/inner-fit ctx place %)) (candidates-of cstep ctx place)))))
+
+(defn seventh-rule
+  "Step 4 asked first, a 7th that no voice can prepare: the reason the voices fail most often."
+  [cstep]
+  {:id :bass/seventh-prepared :kind :hard
+   :doc "A 7th outside the dominant's family and the diminished 7th's is prepared, as Bach prepares it: a line whose 7th finds its tone in no voice of the chord before, and under which alto and tenor do not fit, is refused (unless no line of the phrase lets them)."
+   :fn (fn [ctx cand]
+         (let [u (voices/unprepared cand)]
+           (when (and (seq u) (refusable? cstep ctx cand))
+             (let [{:keys [quarter figure]} (first u)]
+               {:why (str "the 7th of the " figure " on quarter " (inc quarter) " is in no voice of the chord before: no voice can prepare it")}))))})
+
 (defn inner-rule
   "Step 4 asked first: alto and tenor fit under the line, playing its figures."
   [cstep]
   {:id :bass/inner-voices :kind :hard
-   :doc "Alto and tenor fit under the line playing its figures (step 4's voices, Study 76's bach-4): a line under which they cannot is refused, unless no line of the phrase lets them (then step 4 says where they stop)."
+   :doc "Alto and tenor fit under the line playing its figures (step 4's voices, Study 76's bach-4): a line under which they cannot is refused, unless no line of the phrase lets them (then step 4 says where they stop). A 7th no voice can prepare is bass/seventh-prepared's."
    :fn (fn [ctx cand]
-         (let [place (:place ctx) f (voices/inner-fit ctx place cand)]
-           (when (and (not (:fits f))
-                      (some #(:fits (voices/inner-fit ctx place %)) (candidates-of cstep ctx place)))
-             {:why (:why f)})))})
+         (when (and (empty? (voices/unprepared cand)) (refusable? cstep ctx cand))
+           {:why (:why (voices/inner-fit ctx (:place ctx) cand))}))})
 
 (defn step
   "Step 2 of a chorale, the whole bass, under the cadences step 1 chose (cstep, step 1: its rules weigh the member of

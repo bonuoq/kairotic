@@ -43,7 +43,7 @@ const li = process.argv.indexOf("--limit"), limit = li > 0 ? Number(process.argv
 const ci = process.argv.indexOf("--chorales"), only = ci > 0 ? process.argv[ci + 1].split(",").map(Number) : null;
 const cs = chorales().filter((c) => (only ? only.includes(c.chorale) : heldOut(c.chorale))).slice(0, limit);
 const SK = S.skeletons(PM);
-const acc = { phrases: 0, voiced: 0, noLine: 0, noVoices: 0, refused: 0, lines: 0, alts: 0, ms: 0, counts: [] };
+const acc = { seventh: 0, phrases: 0, voiced: 0, noLine: 0, noVoices: 0, refused: 0, lines: 0, alts: 0, ms: 0, counts: [] };
 const why = {}, moves = { engine: {}, Bach: {} }, lie = { engine: [0, 0, 0, 0], Bach: [0, 0, 0, 0] };
 const cls = (d) => (d === 0 ? "held" : d <= 2 ? "step" : d <= 4 ? "third" : "wider");
 const tally = (who, satb) => {
@@ -56,7 +56,8 @@ for (const ch of cs) {
   const out = core.solve(pr, { weights: {}, off: [] }, {});
   acc.ms += performance.now() - t0;
   const bass = out.trace.filter((e) => e.step === "bass");
-  for (const e of bass) { acc.refused += e.refused.filter((j) => j.refused.rule === "bass/inner-voices").length; acc.lines += e.remain; }
+  for (const e of bass) { acc.refused += e.refused.filter((j) => j.refused.rule === "bass/inner-voices" || j.refused.rule === "bass/seventh-prepared").length;
+                          acc.seventh += e.refused.filter((j) => j.refused.rule === "bass/seventh-prepared").length; acc.lines += e.remain; }
   out.trace.filter((e) => e.step === "voices").forEach((e, i) => {
     acc.phrases++;
     const line = out.chosen.bass[i];
@@ -77,7 +78,7 @@ const med = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ?
 console.log(`\n${cs.length} chorales (held out), ${acc.phrases} phrases, the cheapest of everything (no draw); ${(acc.ms / cs.length / 1000).toFixed(1)} s a chorale`);
 console.log(`alto and tenor written: ${acc.voiced}; no line: ${acc.noLine}; no voices under the line (none fitted any line): ${acc.noVoices}`);
 if (acc.noVoices) console.log(`  where they stop: ${Object.entries(why).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join("; ")}`);
-console.log(`lines refused by bass/inner-voices: ${f(acc.refused / acc.phrases)} a phrase (${f(acc.lines / acc.phrases)} left); realizations drawn ${f(acc.alts / Math.max(1, acc.voiced))}, counted in all: median ${med(acc.counts)} (${acc.counts.length} counted in time)`);
+console.log(`lines refused for want of voices: ${f(acc.refused / acc.phrases)} a phrase, ${f(acc.seventh / acc.phrases)} of them a 7th no voice can prepare (bass/seventh-prepared) (${f(acc.lines / acc.phrases)} left); realizations drawn ${f(acc.alts / Math.max(1, acc.voiced))}, counted in all: median ${med(acc.counts)} (${acc.counts.length} counted in time)`);
 const me = pct(moves.engine), mb = pct(moves.Bach);
 console.log(`inner voices' moves   engine  Bach`);
 for (const k of ["held", "step", "third", "wider"]) console.log(`  ${k.padEnd(8)}          ${me(k).padStart(6)} ${mb(k).padStart(6)} %`);

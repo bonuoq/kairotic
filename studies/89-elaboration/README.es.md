@@ -163,6 +163,14 @@ sola negra las deja pasar en el 53 % (6/5 256, 7 176, 6/4 83), soltar también e
 para con todo el cifrado libre. Lo que queda es sobre todo llegar al acorde, una séptima preparada desde el anterior,
 no el acorde solo.
 
+**Una séptima que ninguna voz puede preparar.** Bach prepara una disonancia y la resuelve bajando por grado 1 107 veces
+en 1 833 frases de calibración (el 45 % de ellas). Una séptima fuera de la familia del V y del vii° cuya nota no está
+en ninguna voz del acorde anterior no se puede preparar: bajo una línea así las voces fallan 9 de cada 10 veces (679 de
+745 líneas, 12 corales apartados). El paso 2 lo dice por su nombre (*bass/seventh-prepared*, con la negra): de las 23,4
+líneas por frase descartadas por falta de voces, 8,3 son esto. Solo descarta líneas bajo las que las voces no caben,
+así que no pierde ninguna (66 líneas con una séptima así sí admiten voces, con la séptima libre o de paso). Da un
+porqué; no crea líneas nuevas.
+
 ## Grados en do móvil (`engine/tonal.cljc`)
 
 Todo lo que dice una cadencia se dice en do móvil, con el menor leído desde do (do re me fa sol le te, con la y ti
