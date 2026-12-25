@@ -50,6 +50,7 @@ the **Bach Chorales Figured Bass dataset** (Ju, Margot, McKay, Dahn and Fujinaga
 | `studies/89-elaboration/engine/cadence_tables.cljc` (and its compiled `kairotic/cadence_tables.mjs`) | MPL-2.0 | the cadence step's tables and the plan's | `studies/89-elaboration/tools/count.mjs` |
 | `studies/89-elaboration/engine/bass.cljc` (its `join-costs`, and the compiled `kairotic/bass.mjs`) | MPL-2.0 | how Bach's bass goes on across a fermata, against chance | `studies/89-elaboration/tools/joins.mjs` |
 | `studies/77-haiku/lang/de.edn` (German's `:pairs`) | MPL-2.0 | how much the chorales avoid each kind of prosodic clash, counted with their words (`studies/_shared/chorales/lyrics.json`) | Study 85's *Count again* (`mt/prosody-avoidance`, `mt/avoidance-pairs`) |
+| `packages/melopoeia/styles/chorale.edn` | MPL-2.0 | aoidos's chorale style: the sopranos' melodic weights, where a line's last syllables go, where a chorale starts and ends (also inside `packages/melopoeia/assets/languages.mjs`), counted with their words (`studies/_shared/chorales/lyrics.json`): only the numbers | `studies/_shared/chorales/tools/style.mjs` |
 | `packages/melopoeia/lang/de.edn` | MPL-2.0 | German's `:pairs`, the same counts as Study 77's `de.edn` (also inside `packages/melopoeia/assets/languages.mjs`): only the numbers, no words of the corpus | Study 85's *Count again* |
 
 Study 89's catalogue of Bach's cadences (`studies/89-elaboration/data/catalogue.json`, written by

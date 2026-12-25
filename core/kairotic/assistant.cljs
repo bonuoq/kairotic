@@ -501,8 +501,8 @@ Rules:
   [de|grc|ja]` after it (or after any tree with lyrics) judges where a stressed syllable falls on a weaker beat than
   its neighbour: the same tree out, each clash's :why and cost on its note (the analysis layer: a score after it with `(show-layers
   :bN :analysis :lyrics)` marks each red, its why on hover), the clashes on the right; `[:pair :C :F 0.5]` weighs a kind of clash anew
-  (0: none), `[:prominence :S 2]` a class, `:reset` the language's weights again. `aoidos [grc|ja] [meter]` sings an
-  Ancient Greek or Japanese text (a string, or a text box's tree; Japanese in Koizumi's scales, `[:scale :in :E]`): its melody as a tree, written by its accent (Study 74), the most
+  (0: none), `[:prominence :S 2]` a class, `:reset` the language's weights again. `aoidos [grc|ja|de] [meter]` sings an
+  Ancient Greek, Japanese or German text (a string, or a text box's tree; Japanese in Koizumi's scales, `[:scale :in :E]`; German in a key, `[:key :em]`, in the chorales' style): its melody as a tree, written by its accent (Study 74), the most
   likely first, bang another; `[:tonos :lydian]`, `[:mode :dorian :E]`, `[:melisma 1]`; on the right how many melodies
   the rules allow. `sing~ [grc|ja|de] [pron]` sings a tree with lyrics (aoidos's, a text box's) with Study 75's formant
   voice, into a `dac~`: the line rendered when the tree comes, `:start` (or bang) sings it, `:stop`; `[:pron :koine]`,

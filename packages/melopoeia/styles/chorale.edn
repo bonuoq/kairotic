@@ -1,0 +1,30 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; The chorale style of aoidos (discussion #536): how the sopranos of Bach's chorales move, counted by the tool
+;; style.mjs beside the chorales in Kairotic's studies, from the Chorale Corpus' words on Craig Stuart Sapp's edition
+;; of the 370 chorales, both CC BY-NC-SA 4.0; this table, only numbers counted from them, is MPL-2.0 (THIRD_PARTY.md).
+;; Do not edit it: change the tool and run it again.
+;; Calibrated on 978 phrases (the even chorales, 7380 notes), measured on 1073 (the odd ones, 7869 notes):
+;; the log-likelihood of a written note, a choice, -1.519 (aoidos's own weights -2.253, every allowed note alike -2.241);
+;; the written note the cheapest in 3614 of 7869. Notes out of the key, not learned from: 230 and 229.
+{:name "chorale"
+ :source "the sopranos of Bach's chorales, with the words he set (Chorale Corpus, CC BY-NC-SA 4.0)"
+ :ambitus [-5 12]  ; degrees from the tonic
+ :tonic-from 60     ; degree 0, the tonic, sounds at the first of its octaves at or above this MIDI note (C4): G4, C4, B♭4
+ :max-repeat 8
+ :rules {:start {:degrees [-4 -3 0 1 2 4 7]} :final {:degrees [-3 0 7]}}  ; where the chorales start (each at least 1 %) and end (5 %: the soprano's other endings need the other voices)
+ :stress-height 0.38  ; the rule's weight when it is on (off by default): fitted beside the others; with it the notes set aside -1.515 a choice
+ :melisma 1          ; a note a syllable, as the chorales mostly sing
+ :weights {:climax 0.31 :contrary-after-leap 0.21 :formula 0.43 :hover 0 :leap-after-leap 0 :leap-size 6.78 :melisma 1.62 :memory 0.15 :novelty 0 :open 0 :repeat 0.81 :return 0.5 :run 1 :sequence 0.93 :step-back 0.23}
+ :formula {:cadence [{-5 4.63 -4 2.43 -3 0.84 -2 2.78 -1 1.26 0 0 1 0.19 2 0.1 3 1.36 4 0.13 5 2.23 6 1.97 7 1.02 8 2.17 9 2.89 10 4.63 11 5.73 12 5.73}
+                      {-5 6.16 -4 3.45 -3 2.6 -2 1.43 -1 1.33 0 1.1 1 0 2 0.43 3 0.21 4 1.08 5 0.71 6 1.54 7 1.52 8 1.79 9 1.95 10 5.06 11 3.76 12 6.16}
+                      {-5 4.2 -4 5.81 -3 3.1 -2 2.14 -1 1.41 0 0.69 1 0.51 2 0 3 0.12 4 0.44 5 0.96 6 1.21 7 1.25 8 2.09 9 2.2 10 2.97 11 5.81 12 5.81}
+                      {-5 5.78 -4 3.84 -3 2.07 -2 2.49 -1 1.55 0 0.33 1 0.73 2 0.23 3 0.64 4 0 5 0.84 6 1.34 7 1.23 8 1.52 9 3.08 10 2.49 11 3.84 12 5.78}
+                      {-5 4.61 -4 3.51 -3 2.41 -2 2.27 -1 1.47 0 0.49 1 0.21 2 0.59 3 0.61 4 0 5 0.66 6 1.15 7 1.17 8 1.95 9 1.6 10 3.14 11 3.51 12 3.51}]
+           :final [{-5 5.68 -4 5.68 -3 2.38 -2 4.58 -1 3.28 0 0 1 2.74 2 3.12 3 3.48 4 3.73 5 5.68 6 5.68 7 1.97 8 3.73 9 4.58 10 5.68 11 5.68 12 5.68}
+                   {-5 5.73 -4 4.63 -3 5.73 -2 2.69 -1 1.76 0 2.24 1 0 2 2.37 3 3.34 4 3.34 5 4.12 6 2.69 7 3.79 8 2.24 9 4.63 10 4.63 11 5.73 12 5.73}
+                   {-5 4.91 -4 3.3 -3 2.71 -2 4.91 -1 2.51 0 0.86 1 0.7 2 0 3 1.77 4 1.86 5 2.96 6 3.81 7 1.69 8 2.96 9 2.34 10 4.91 11 4.91 12 4.91}
+                   {-5 4.34 -4 3.25 -3 2.4 -2 2.4 -1 1.78 0 0.2 1 0.49 2 0 3 0.17 4 0.85 5 2.4 6 2.4 7 1.64 8 1.51 9 2.73 10 3.25 11 3.25 12 4.34}
+                   {-5 3.16 -4 3.16 -3 2.07 -2 2.07 -1 1.86 0 0.97 1 0.26 2 0.33 3 0 4 0.5 5 1.7 6 2.32 7 1.43 8 1.86 9 1.55 10 2.65 11 4.26 12 4.26}]
+           :recite {-5 5.64 -4 3.6 -3 2.27 -2 2.69 -1 1.62 0 0.27 1 0.61 2 0.01 3 0.72 4 0 5 1.43 6 1.48 7 1.05 8 2.42 9 1.83 10 3.02 11 3.37 12 6.73}
+           :last {-5 5.21 -4 3.09 -3 1.3 -2 3.36 -1 1.89 0 0 1 0.85 2 0.68 3 1.89 4 0.7 5 2.94 6 2.55 7 1.3 8 2.75 9 3.47 10 5.21 11 6.31 12 6.31}
+           :unseen 6.73}}

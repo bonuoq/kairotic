@@ -129,6 +129,15 @@ export async function words(page, check) {
   await cljs(page, `(connect ${tg} 0 ${ao} 0) (send! ${ao} [:tonos :lydian]) (send! ${tg} "ἄνδρα μοι ἔννεπε, μοῦσα, πολύτροπον, ὃς μάλα πολλὰ")`);
   const fromTree = await until(page, `(count ${state(aoTree)})`, (x) => Number(x) >= 5, 30000);
   check("... a text box's tree in: its text sung", (await cljs(page, `(last ${state(aoTree)})`)) === first, fromTree);
+  // aoidos de: German in a key, in the chorales' style
+  const ad = (await cljs(page, '(box "aoidos de" 11500 300)')).trim();
+  const adTree = (await cljs(page, '(box "wsink" 11500 360)')).trim();
+  const adInfo = (await cljs(page, '(box "wsink" 11700 360)')).trim();
+  await cljs(page, `(connect ${ad} 0 ${adTree} 0) (connect ${ad} 1 ${adInfo} 0)`);
+  await cljs(page, `(send! ${ad} [:key :em]) (send! ${ad} "Ein feste Burg ist unser Gott")`);
+  const aoDe = await until(page, `(last ${state(adTree)})`, (x) => x.includes(":voice"), 30000);
+  const deInfo = await cljs(page, `(last ${state(adInfo)})`);
+  check("aoidos de: a German line sung in E minor, each syllable under its note, its stress on the strong beats", aoDe.includes(':syl "fe"') && aoDe.includes(":accent :S") && aoDe.includes("[:rest {:dur 3}]") && deInfo.includes('"E minor"'), deInfo.slice(0, 200));
   // sing~: aoidos's melody sung by Study 75's voice
   const sg = (await cljs(page, '(box "sing~" 10900 420)')).trim();
   const lvl = (await cljs(page, '(box "snapshot~ 100 peak" 10900 480)')).trim();

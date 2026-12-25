@@ -179,7 +179,7 @@
    "@kairotic/cac"      {:version "0.19.2" :classes #{"comes" "cac"} :local "kairotic/packages/cac.mjs"}
    "@kairotic/rhythm"   {:version "0.8.1" :classes #{"euclid" "necklace" "chance" "homometric" "swap" "morph" "vary" "phase"} :local "kairotic/packages/rhythm.mjs"}
    "@kairotic/data"     {:version "0.1.6" :classes #{"fetch" "edn"} :local "kairotic/packages/data.mjs"}
-   "@kairotic/melopoeia" {:version "0.7.0" :classes #{"text" "prosody" "aoidos" "sing~"} :local "kairotic/packages/melopoeia.mjs"}
+   "@kairotic/melopoeia" {:version "0.8.0" :classes #{"text" "prosody" "aoidos" "sing~"} :local "kairotic/packages/melopoeia.mjs"}
    "@kairotic/patterns" {:version "0.3.7" :classes #{"pbind" "pattern" "player" "render"} :local "kairotic/packages/patterns.mjs"}
    "@kairotic/spectral" {:version "0.1.3" :classes #{"shift~"} :local "kairotic/packages/spectral.mjs"}
    "@kairotic/io"       {:version "0.2.7" :classes #{"midiin" "midiout" "oscin" "oscout" "motion" "gamepad" "serial" "control"}

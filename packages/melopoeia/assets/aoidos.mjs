@@ -35,7 +35,12 @@ export function use(R) {
   ({ solveVoices, within, keySystem, melodicParts, defaultWeights, total, shape, imitation, canonVoices, codeOf3 } = R);
   for (const k of ["solveVoices", "within", "keySystem", "melodicParts", "defaultWeights", "total", "shape", "imitation", "canonVoices", "codeOf3"])
     if (typeof R[k] !== "function") throw new Error("aoidos: use() needs @kairotic/rules's " + k);
+  parseKey = R.parseKey;
 }
+let parseKey;
+/** A key from its name as Kairotic writes it ("G" G major, "em" E minor; "e" alone is a note and throws), by
+ *  @kairotic/rules's parseKey: {tonic, mode}, or null. */
+export const keyNamed = (k) => { if (typeof parseKey !== "function") throw new Error("aoidos: use() needs @kairotic/rules's parseKey"); return parseKey(k); };
 const GRC = (() => { const P = prosodyOf(loadLanguage("grc")); return { ...P, LANGUAGE: P.lang }; })();
 
 // (a language's prosody: Study 77's engine on a language file — Greek's by default, as prosody.mjs loads it; spec.prosody
@@ -167,13 +172,15 @@ export function judgeAccent(syllables, pitches, kinds = GRC_KINDS) {
 }
 
 /**
- * The time given instead of read: syllables [{text, accent, word, line, first, last, lineEnd, beats}] (a corpus's, as
- * corpus.mjs reads it) → plan()'s shape, a long syllable one of two beats or more (the strong ones).
+ * The time given instead of read: syllables [{text, accent, word, line, first, last, lineEnd, beats, stressed}] (a
+ * corpus's, as corpus.mjs reads it, or a language's whose accent is a stress: stressed, a syllable that bears it) →
+ * plan()'s shape, a long syllable one of two beats or more (the strong ones).
  */
 export function planFromTime(syls) {
   let at = 0;
   const syllables = syls.map((y) => { const r = { text: y.text, accent: y.accent ?? null, word: y.word, line: y.line, first: y.first, last: y.last,
-                                                  lineEnd: y.lineEnd, beats: y.beats, q: y.beats >= 2 ? "long" : "short", strong: y.beats >= 2, at }; at += y.beats; return r; });
+                                                  lineEnd: y.lineEnd, beats: y.beats, q: y.beats >= 2 ? "long" : "short", strong: y.beats >= 2, at,
+                                                  ...(y.stressed ? { stressed: true } : {}) }; at += y.beats; return r; });
   const sylAt = []; syllables.forEach((s, i) => { for (let j = 0; j < s.beats; j++) sylAt.push(i); });
   const lines = [...new Set(syllables.map((y) => y.line))].map((li) => ({ text: syllables.filter((y) => y.line === li).map((y) => y.text).join(" "), ok: true, scansion: "" }));
   return { lines, syllables, beats: at, sylAt, error: null };
@@ -372,6 +379,13 @@ export function aoidos(spec = {}) {
       if (pk["no-fall-before-next"] && first < before) parts.grave = W.grave;
     }
     if (final && y.lineEnd && s < Y.length - 1 && ![0, 3, 4].includes(mod(deg(lastCode), 7))) parts["line-end"] = W["line-end"];
+    // stress-height (a stress accent, German's: off unless weighed): a stressed syllable whose last note is lower than
+    // the note before it and the one after it costs — charged when the syllable after it is struck. (The note before:
+    // the one before the stressed note's run, which the memo keeps.)
+    if (W["stress-height"] && prevSyl && prevSyl.stressed && before !== null) {
+      let j = y.at - 1; while (j >= 1 && U[j - 1] === U[y.at - 1]) j--;
+      if (j >= 1 && j >= prevSyl.at && before < h(U[j - 1]) && first > before) parts["stress-height"] = W["stress-height"];
+    }
     // downdrift: a syllable above the highest note of the word before it, in its line, costs
     if (DD && prevWordFrom[s] >= 0 && top > wordTop(U, prevWordFrom[s], y.at)) parts.downdrift = DD;
     return parts;
