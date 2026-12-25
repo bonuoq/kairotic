@@ -3,7 +3,10 @@
 // soprano and the line step 2 chose, its figures obeyed, beside Bach's. How many phrases have voices, how many lines
 // step 2 refuses because none fit under them, and how the inner voices move and lie (the cheapest realization, no draw).
 // Calibration only: what is habitual.
+// With --traits, how often Bach's voices do what step 4 lets as traits (voices.cljc's trait-rates), on the calibration
+// chorales, a quarter at a time.
 //   node studies/89-elaboration/tools/voices.mjs [--limit N] [--chorales 5,10,15]
+//   node studies/89-elaboration/tools/voices.mjs --traits
 import { chorales, heldOut } from "./corpus.mjs";
 import * as P from "../kairotic/plan.mjs";
 import * as B from "../kairotic/bass.mjs";
@@ -13,6 +16,17 @@ import { tables } from "../kairotic/cadence_tables.mjs";
 import * as S from "../kairotic/schemata.mjs";
 import * as PM from "../../../packages/cac/assets/partimento.mjs";
 
+if (process.argv.includes("--traits")) {
+  const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const tonic = (k) => { const m = /^([A-G])([#b]?)/.exec(k); return (PC[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0) + 12) % 12; };
+  let q = 0, n = 0; const c = { "tenor-above-alto": 0, "alto-above-soprano": 0, "soprano-alto-apart": 0, "alto-tenor-apart": 0, "leading-tone-doubled": 0 };
+  for (const ch of chorales().filter((x) => !heldOut(x.chorale))) for (const p of ch.phrases) { n++; p.satb.forEach(([s, a, t, b], i) => { q++;
+    if (t > a) c["tenor-above-alto"]++; if (a > s) c["alto-above-soprano"]++; if (s - a > 12) c["soprano-alto-apart"]++; if (a - t > 12) c["alto-tenor-apart"]++;
+    const lt = (tonic(p.keys[i]) + 11) % 12; if ([s, a, t, b].filter((m) => ((m % 12) + 12) % 12 === lt).length >= 2) c["leading-tone-doubled"]++; }); }
+  console.log(`${n} phrases, ${q} quarters (calibration)`);
+  for (const [k, v] of Object.entries(c)) console.log(`  ${k.padEnd(22)} ${v} (${(v / q).toFixed(5)})`);
+  process.exit(0);
+}
 const li = process.argv.indexOf("--limit"), limit = li > 0 ? Number(process.argv[li + 1]) : Infinity;
 const ci = process.argv.indexOf("--chorales"), only = ci > 0 ? process.argv[ci + 1].split(",").map(Number) : null;
 const cs = chorales().filter((c) => (only ? only.includes(c.chorale) : heldOut(c.chorale))).slice(0, limit);

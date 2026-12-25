@@ -133,6 +133,18 @@ line there are a median of 2 560 realizations. The inner voices hold, step, move
 held-out phrases: its hard rules refuse Bach too in one phrase in three (below the bass, the 7th down by step), and
 with the figures a wish in 69.
 
+**Traits, not faults.** bach-4's hard rules refuse Bach's own alto and tenor in 43 % of his 2 272 phrases (his eighths
+as licence; first rule refusing: the leading tone doubled 125, the tenor above the alto 118, alto and tenor more than an
+octave apart 94). Step 4's style, *bach-4-traits* (in `voices.cljc`; the rules package does not change), lets the
+voices cross, lie more than an octave apart and double the leading tone, each time paying −log of how often Bach's
+voices do it a quarter at a time (`tools/voices.mjs --traits`: the tenor above the alto 1.34 % of his quarters, alto
+and tenor apart 1.08 %, the leading tone doubled 4.05 %). They are the rules *voices/crossing*, *voices/apart* and
+*voices/leading-tone*. bach-4-traits accepts Bach's voices in 69.9 % of his phrases (bach-4 57.3 %); what still refuses
+him is read on quarters: a dissonance on a weak quarter not passing by step 76, a voice under the bass 66, a held note
+not falling into its dissonance 51. On the same 24 held-out chorales, step 2 still refuses 24.3 lines a phrase (24.6
+before) and 4 phrases still have no line with voices: under the engine's lines what refuses the voices is the chord the
+figures ask against the soprano, not these traits. Under a line there are now a median of 4 180 realizations (2 560).
+
 ## Degrees in movable do (`engine/tonal.cljc`)
 
 Everything a cadence says is said in movable do, the minor read from do (do re me fa sol le te, with la and ti
