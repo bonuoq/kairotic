@@ -145,6 +145,16 @@ not falling into its dissonance 51. On the same 24 held-out chorales, step 2 sti
 before) and 4 phrases still have no line with voices: under the engine's lines what refuses the voices is the chord the
 figures ask against the soprano, not these traits. Under a line there are now a median of 4 180 realizations (2 560).
 
+**A 7th chord with a tone left out.** Under a 6/5 whose soprano sits on the bass's octave, four voices cannot play the
+whole chord, and bach-4 asks the whole of it. Bach leaves a tone out of an inverted 7th chord seldom: the 6/5 without
+its 5th in 0.138 % of his quarters, the 4/2 without its 5th 0.186 %, the 6/4/3 without its 3rd 0.117 % (complete: 6.448,
+3.362, 2.480 %; 14 516 calibration quarters). In step 4's style that is a trait too (*voices/incomplete*: the tone left
+out, the bass's doubled, paying −log of those rates). On 12 held-out chorales (70 phrases) step 2 refuses 23.4 lines a
+phrase for want of voices (25.7 before), 17.6 left (15.2); the 3 phrases with no line that takes voices stay. Where
+the voices stop under a line (6 held-out chorales, 1 138 lines), freeing that one quarter's figure lets them through in
+53 % (6/5 256, 7 176, 6/4 83), freeing it and the one before in 7 % more; only 5 % stop with every figure free. Most of
+what is left is getting to the chord, a 7th prepared from the chord before, not the chord alone.
+
 ## Degrees in movable do (`engine/tonal.cljc`)
 
 Everything a cadence says is said in movable do, the minor read from do (do re me fa sol le te, with la and ti

@@ -190,6 +190,11 @@
   of `cac`, `comes`, `euclid`, `necklace` and `quantize` resized `tree` boxes, which have no size of their own since
   they show only their continuum (*work-tree* gets a `score` camera instead). An open form (`[:open … [:frag …]]`,
   read by `paths`) is no longer reported as unknown tags.
+- **Study 89: an inverted 7th chord may leave a tone out in step 4, as a trait.** Under a 6/5 with the soprano on the
+  bass's octave four voices cannot play the whole chord, which bach-4 asks. Step 4's style lets the 6/5 and the 4/2 go
+  without their 5th and the 6/4/3 without its 3rd, the bass's tone doubled, paying −log of how often Bach does it (0.14,
+  0.19, 0.12 % of his quarters; rule *voices/incomplete*). On 12 held-out chorales step 2 refuses 23.4 lines a phrase for
+  want of voices (25.7 before); the phrases with no line that takes voices stay 3 of 70.
 - **Study 89: what Bach's voices do seldom is a trait in step 4, not a fault.** bach-4's hard rules refused Bach's own
   alto and tenor in 43 % of his phrases. Step 4's style, *bach-4-traits*, lets the voices cross, lie more than an
   octave apart and double the leading tone, each paying −log of how often Bach does it (rules *voices/crossing*,

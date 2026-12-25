@@ -342,6 +342,14 @@ export async function run() {
     is("voices: bach-4 refuses the tenor above the alto; step 4's style lets it, as a trait", /tenor under the alto/.test(judged() || "") && judged(V.style) === null);
     is("voices: each trait costs −log of how often Bach's voices do it (the tenor above the alto 1.343 % of his quarters)",
        Math.abs(V.trait_cost("tenor-above-alto") + Math.log(0.01343)) < 1e-9 && V.rules.some((r) => r.id === "voices/crossing"));
+    // an inverted 7th with a tone left out: the soprano on the bass's octave under a V6/5 leaves no voice for its 5th
+    const fig = [[43, "5/3", [7, 11, 2]], [47, "6/5", [7, 11, 2, 5]], [48, "5/3", [0, 4, 7]]]
+      .map(([m, f, pcs], t) => ({ midi: m, units: 1, strong: [t % 2 === 0], key: "C major", fig: f, pcs }));
+    const under = (st) => fromOuter({ bass: fig, soprano: qn([71, 71, 72]), key: "C major", figuresWeight: 0, ...(st ? { style: st } : {}) });
+    const ob65 = under(V.style);
+    is("voices: bach-4 asks the whole V6/5; step 4's style leaves its 5th out, paying for it (Bach 0.138 % of his quarters)",
+       under().countWithin(2000) === 0n && ob65.countWithin(2000) > 0n && V.rules.some((r) => r.id === "voices/incomplete")
+       && Math.abs(V.trait_cost("six-five-without-fifth") + Math.log(0.00138)) < 1e-9);
   }
   return { results, notes };
 }
