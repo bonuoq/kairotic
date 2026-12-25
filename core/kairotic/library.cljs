@@ -176,7 +176,7 @@
    "@kairotic/analysis" {:version "0.9.5" :classes #{"features~" "pitch~" "onset~" "chroma~" "spectrum~" "transcribe" "follow" "paths" "monitor" "form~" "realize~"}
                          :local "kairotic/packages/analysis.mjs"}
    "@kairotic/theory"   {:version "0.14.0" :classes #{"pcclock" "fourier" "tonnetz"} :local "kairotic/packages/theory.mjs"}
-   "@kairotic/cac"      {:version "0.19.2" :classes #{"comes" "cac"} :local "kairotic/packages/cac.mjs"}
+   "@kairotic/cac"      {:version "0.19.3" :classes #{"comes" "cac"} :local "kairotic/packages/cac.mjs"}
    "@kairotic/rhythm"   {:version "0.8.1" :classes #{"euclid" "necklace" "chance" "homometric" "swap" "morph" "vary" "phase"} :local "kairotic/packages/rhythm.mjs"}
    "@kairotic/data"     {:version "0.1.6" :classes #{"fetch" "edn"} :local "kairotic/packages/data.mjs"}
    "@kairotic/melopoeia" {:version "0.8.0" :classes #{"text" "prosody" "aoidos" "sing~"} :local "kairotic/packages/melopoeia.mjs"}

@@ -199,6 +199,28 @@ export async function cac(page, check) {
   check("... a dux with rests: the comes rests where the dux rested, and the dux keeps its rests", rested === '[[:rest 8] "c3" "d3" "e3" [:rest 1] "c3" "d3" "e3" "c3"]' && duxRests === "2", `${rested} ${duxRests}`);
   await cljs(page, `(delete ${it}) (delete ${ib}) (delete ${io2})`);
 
+  // a bass with rests (discussion #323): where it rests — an upbeat's silence, a rest in the middle, one at the end —
+  // every voice rests, for as long; and the realization, sent to cac judge, is by the rules
+  const RESTS = `[:voice {:key "C major"} [:rest {:dur 1}] ${["c3 1", "d3 1 6/4/3", "e3 1 6/3", "- 2", "e3 1 6/3", "f3 1.5 5/3", "- 0.5", "g3 1", "c3 1", "- 1"]
+    .map((x) => { const [p, d, f] = x.split(" "); return p === "-" ? `[:rest {:dur ${d}}]` : `[:note {:pitch "${p}" :dur ${d}${f ? ` :fig "${f}"` : ""}}]`; }).join(" ")}]`;
+  const rt = (await cljs(page, '(box "tree" 9400 600)')).trim();
+  await cljs(page, `(tree! ${rt} ${RESTS})`);
+  const rc = (await cljs(page, '(box "cac partimento" 9400 700)')).trim();
+  const ro = (await cljs(page, '(box "tree" 9400 800)')).trim();
+  const rj = (await cljs(page, '(box "cac judge" 9600 800)')).trim();
+  await until(page, `(io (get-in (current) [:boxes ${rc}]))`, (x) => x === "[1 2]");
+  await cljs(page, `(connect ${rt} 0 ${rc} 0) (connect ${rc} 0 ${ro} 0) (connect ${rc} 0 ${rj} 0) (send! ${rt} :bang)`);
+  // each voice's rests, as [when, how long], and how long the voice lasts
+  const restsOf = `(vec (for [v (filter #(= :voice (first %)) (rest (tree-data ${ro})))]
+    (let [ns (drop 2 v) ts (reductions + 0 (map (comp :dur second) ns))]
+      [(vec (keep (fn [[t n]] (when (= :rest (first n)) [t (:dur (second n))])) (map vector ts ns))) (last ts)])))`;
+  const each = "[[[0 1] [4 2] [8.5 0.5] [11 1]] 12]";
+  const silent = await until(page, restsOf, (x) => x === `[${Array(4).fill(each).join(" ")}]`, 20000);
+  check("cac partimento, a bass with rests: every voice rests where the bass does — at the start, in the middle, at the end", silent === `[${Array(4).fill(each).join(" ")}]`, silent);
+  const judged = await until(page, `(:sub (second (last-shown ${rj})))`, (x) => /✓|✗/.test(x), 20000);
+  check("... and cac judge finds it by the rules, each voice read where the bass sounds", /✓/.test(judged), judged);
+  await cljs(page, `(delete ${rt}) (delete ${rc}) (delete ${ro}) (delete ${rj})`);
+
   // a long bass (16 bars of half notes in A major): the box answers in a few seconds — counted within its limit, or,
   // too long to count, realized by search (tests/rules.mjs times both) — and the page goes on
   const LONG = `[:voice {:key "A major"} ${"a2 b2 c#3 d3 e3 f#3 g#3 a3 a3 e3 f#3 c#3 d3 a2 d3 e3 d3 c#3 b2 a2 f#3 d3 e3 e3 a2 d3 e3 e3 f#3 d3 e3 a2"

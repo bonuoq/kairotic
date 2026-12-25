@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **`cac partimento` keeps the bass's rests** (`@kairotic/cac` 0.19.3). It read only the notes, so the realization
+  began at 0 with its notes one after another, out of step with the strong beats it had been written for. Now where the
+  bass rests — before its first note, between two, after the last — every voice rests, and a note held across a rest is
+  struck again after it. The voices also end with the bass's note when that is no whole number of units (a dotted
+  quarter over a unit of a quarter). The count and the choices are the same as before: the rules still join the chords
+  on either side of a rest as if nothing came between them. `cac judge` reads each voice where the bass's notes sound,
+  so a bass with rests is judged in its place. A bass without rests is realized as it was.
 - **Study 93: a tree of what can be chosen, and styles that recommend** (#353, #731). The page draws the four levels as
   a tree: the branches of each (moulds, skeletons, rhythms, diminutions), each with its notes, heard with ▶ and chosen
   with a click, and the next level grows from it. Three styles in `moulds.edn` (Dowland and his time, partimento, florid
