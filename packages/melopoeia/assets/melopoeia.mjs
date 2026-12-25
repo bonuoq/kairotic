@@ -14,6 +14,9 @@ import { loadLanguage, languageIds } from "./language.mjs";
 import { prosodyOf } from "./prosody.mjs";
 import { rhythmOf, toEdn } from "./rhythm.mjs";
 import { stressOf } from "./stress.mjs";
+import { melodyTree } from "./rhythm.mjs";
+import * as AO from "./aoidos.mjs";
+import { TONOI, GENERA } from "./greek.mjs";
 
 const engines = new Map();
 /** The prosody engine of a language, made once. */
@@ -127,4 +130,76 @@ export function weights(id) {
   return { prominence: { ...(L.prominence || {}) }, pairs };
 }
 
-export default { read, languages, metersOf, engineOf, weights };
+// ─── aoidos: a text sung (Study 74's engine, discussion #192) ───
+
+const MODES = ["dorian", "phrygian", "lydian", "mixolydian", "aeolian", "ionian"];
+/** A seeded draw: the same seed, the same melody. */
+const seeded = (seed) => { let a = (seed >>> 0) || 1; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+
+/** @kairotic/rules's functions, given to aoidos (another package's: not imported). */
+export const use = AO.use;
+let rulesReady = null;
+/**
+ * @kairotic/rules brought from the first of its places that answers — npm:@kairotic/rules@x/dist/ (jsDelivr) or a
+ * folder of the page (kairotic/packages/rules/) — and given to aoidos: a Promise, once.
+ */
+export function loadRules(origins) {
+  if (rulesReady) return rulesReady;
+  const base = (o) => (o.startsWith("npm:") ? "https://cdn.jsdelivr.net/npm/" + o.slice(4)
+    : new URL(o, (typeof window !== "undefined" && window.KAIROTIC_BASE) || (typeof document !== "undefined" ? document.baseURI : import.meta.url)).href);
+  const files = ["rules", "systems", "soft", "canon", "tonal"];
+  const go = async (os, errors) => {
+    if (!os.length) throw new Error("could not load @kairotic/rules (" + errors.join("; ") + ")");
+    try { const ms = await Promise.all(files.map((f) => import(base(os[0]) + f + ".mjs"))); AO.use(Object.assign({}, ...ms)); return true; }
+    catch (e) { return go(os.slice(1), [...errors, String((e && e.message) || e)]); }
+  };
+  rulesReady = go([...origins], []).catch((e) => { rulesReady = null; throw e; });
+  return rulesReady;
+}
+
+/**
+ * A text sung in a language (Ancient Greek): its melody written by aoidos, a beat at a time, with its hard rules and
+ * the accent's costs. opts: meter (the language's), tonos (a Greek system: lydian, hyperdorian… — the default lydian)
+ * and genus (diatonic, chromatic, enharmonic), or mode (a church mode: dorian… with its tonic, E), final (the degree it
+ * ends on, from the mese or the tonic), melisma (the most notes a syllable: 1 to 3), style ("greek", learned from
+ * Mesomedes and the Delphic paeans, the default; "plain": Fux's melodic costs and the accent's), seed (none: the most
+ * likely melody, the cheapest at every beat; a number: one drawn by the style's softmax, the same for the same seed)
+ * → {edn (the tree), lines, count (how many melodies the rules allow, as a string), accent ([{rule, kept, applies,
+ * where: [syllable…]}]), notes ([{syl, text, pitch, why}]: each syllable's accent rules not kept there), system}.
+ */
+export function sing(id, text, { meter, tonos, genus = "diatonic", mode, tonic = "E", final, melisma = 2, style = "greek", seed } = {}) {
+  const L = loadLanguage(id);
+  if (id !== "grc") throw new Error(`aoidos sings Ancient Greek (grc) for now, not ${L["language/name"] || id}`);
+  const { names, fallback } = metersOf(id);
+  const m = meter || fallback;
+  if (m && !names.includes(m)) throw new Error(`${L["language/name"] || id} has no meter ${m} (it has ${names.join(", ")})`);
+  if (mode && !MODES.includes(mode)) throw new Error(`no church mode ${mode} (there are ${MODES.join(", ")})`);
+  const t = mode ? null : tonos || "lydian";
+  if (t && !(t in TONOI)) throw new Error(`no tonos ${t} (there are ${Object.keys(TONOI).join(", ")})`);
+  if (t && !GENERA.includes(genus)) throw new Error(`no genus ${genus} (there are ${GENERA.join(", ")})`);
+  const E = engineOf(id);
+  const spec = { text: String(text), metre: m, prosody: { ...E, LANGUAGE: E.lang }, melisma: Math.max(1, Math.min(3, melisma | 0 || 1)),
+                 ...(style === "greek" ? { style: "greek" } : {}),
+                 ...(t ? { system: { tonos: t, genera: [genus] } } : { key: { tonic, mode } }),
+                 ...(final !== undefined && final !== null ? { final } : {}) };
+  const A = AO.aoidos(spec);
+  if (A.error) throw new Error(A.error);
+  const count = A.count();
+  if (count === 0n) throw new Error("no melody keeps every rule on this text (try more notes a syllable, or another final)");
+  const U = seed === undefined || seed === null ? A.engine({ temp: 0 }) : A.engine({ temp: 1, r: seeded(seed) });
+  if (!U) throw new Error("no melody found");
+  const rep = A.accentReport(U);
+  const accent = Object.entries(rep).map(([rule, [kept, applies, where]]) => ({ rule, kept, applies, where }));
+  const RULE_TEXT = { "acute-rise": "the voice does not rise to the acute", peak: "the accented syllable does not hold its word's highest note",
+                      "circumflex-fall": "the circumflex does not fall within its syllable", "after-accent": "the voice does not fall after the accent",
+                      grave: "the voice falls after a grave" };
+  const whyOf = A.syllables.map(() => []);
+  for (const a of accent) for (const i of a.where) whyOf[i].push(RULE_TEXT[a.rule] || a.rule);
+  const r = melodyTree(E, String(text), { meter: m }, A, U);
+  // (each syllable's accent rules not kept, as the analysis layer's :why on its first note: the tree's text is EDN)
+  return { edn: r.edn, lines: r.lines, count: String(count), accent,
+           whys: whyOf.map((w) => w.join("; ")),
+           system: t ? `${t} ${genus}` : `${tonic} ${mode}` };
+}
+
+export default { read, languages, metersOf, engineOf, weights, use, loadRules, sing };
