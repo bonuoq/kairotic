@@ -17,6 +17,9 @@ import { stressOf } from "./stress.mjs";
 import { melodyTree } from "./rhythm.mjs";
 import * as AO from "./aoidos.mjs";
 import { TONOI, GENERA } from "./greek.mjs";
+import { phonemesOf, pronunciations } from "./phonemes.mjs";
+import { curves } from "./tract.mjs";
+import * as V from "./voice.mjs";
 
 const engines = new Map();
 /** The prosody engine of a language, made once. */
@@ -202,4 +205,32 @@ export function sing(id, text, { meter, tonos, genus = "diatonic", mode, tonic =
            system: t ? `${t} ${genus}` : `${tonic} ${mode}` };
 }
 
-export default { read, languages, metersOf, engineOf, weights, use, loadRules, sing };
+/**
+ * Notes sung by Study 75's voice (sing~, discussion #536): each note {t, dur (seconds), midi, syl (the syllable it
+ * begins, or none: it goes on with the one before), end (what follows the syllable in the text: " " a word's end,
+ * " / " a line's, "" within a word)} → the phonemes of each syllable in the language's pronunciation, the curves the
+ * voice follows (tract.mjs) and, unless {curvesOnly}, the sound, both Faust programs played along them and mixed.
+ * opts: pron (grc: attic, koine; ja: tokyo, tokyo-spoken; the first by default), size (the voice: 0.8 large … 1.25
+ * small, 1.1 by default), fixed {vibrato jitter ring open tilt} (the sliders the curves do not move), noise (its level),
+ * tuneF1 (true: a vowel's first formant raised above a high pitch).
+ * → Promise of {sound (Float32Array at sr), sr, offset (where the first note's time falls in the sound: its first
+ *   consonants come before), duration, syllables [{text, start, end, phonemes}] (seconds, the sound's own time)}.
+ */
+export async function voice(id, notes, { pron, size = 1.1, fixed = {}, noise = 1, tuneF1 = true, curvesOnly = false } = {}) {
+  const P = pron || pronunciations(id)[0];
+  const sung = notes.filter((n) => n.syl);
+  const ph = phonemesOf(id, sung.map((n) => n.syl), { pron: P, ends: sung.map((n) => n.end ?? " ") });
+  let k = 0;
+  const ns = notes.map((n) => (n.syl ? { t: n.t, dur: n.dur, midi: n.midi, syl: n.syl, ph: ph[k++] } : { t: n.t, dur: n.dur, midi: n.midi, syl: "" }));
+  const C = curves(ns, { pron: P, size, tuneF1 });
+  const syllables = C.syllables.map((s, i) => ({ text: s.text, start: s.start + C.offset, end: s.end + C.offset,
+    phonemes: [...(ph[i] || {}).onset || [], ...(ph[i] || {}).nucleus || [], ...(ph[i] || {}).coda || []] }));
+  const out = { sr: V.SR, offset: C.offset, duration: C.duration, syllables, frames: C.frames.length };
+  if (curvesOnly) return out;
+  const VV = await V.voices();
+  const fx = { vibrato: 25, jitter: 8, ring: 0.3, ...fixed };
+  return { ...out, sound: V.mix(VV.voice.play(C, { fixed: fx }), VV.noise.play(C, { fixed: fx }), { noise }) };
+}
+
+export { pronunciations };
+export default { read, languages, metersOf, engineOf, weights, use, loadRules, sing, voice, pronunciations };

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **`sing~`: a tree with lyrics, sung by a voice (#536, #467, @kairotic/melopoeia 0.5.0).** Step 5 of melopoeia.
+  Study 75's formant voice moves into the package (`phonemes.mjs`, `tract.mjs`, `voice.mjs`, `dsp/voice.dsp`,
+  `dsp/noise.dsp`, `lang/ipa.edn`): the tree of `aoidos`, of a `text` box or of any score with syllables in, each
+  syllable (or mora) its phonemes in a pronunciation of its language (Greek attic or koine, Japanese sung or spoken),
+  rendered at once at the tree's tempo and kept as a buffer; `:start` sings it, `:stop` stops it, and the box shows
+  the syllable sounding and its phonemes. `[:pron]`, `[:voice :alto]`, `[:bpm]`, `[:vibrato]`, `[:ring]`, `[:noise]`.
+  The phonemes and the curves are Study 75's and 77's, frame by frame (`tests/melopoeia.mjs`). A voice in real time
+  is a step of its own (decided by the maintainer).
 - **`aoidos`: a text sung, as a box (#192, #536, @kairotic/melopoeia 0.4.0).** Step 4 of melopoeia. Study 74's engine
   moves into the package (`assets/aoidos.mjs`, its Greek system `greek.mjs`; `@kairotic/rules` given to it, not
   copied): an Ancient Greek text in (a string, or a `text` box's tree), its melody out as a tree, written a beat at a
