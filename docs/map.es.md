@@ -143,6 +143,7 @@ Los componentes de notación devuelven árboles musicales ([musical trees](mt.es
 - 💡 Armonizar una melodía — de aoidos a un coral (empezado: Estudio 76)
 - 🔴 El motor — un modelo para problemas de composición, compilado desde Clojure, cada paso con sus reglas con nombre y su porqué [#731](https://github.com/bonuoq/kairotic/discussions/731); primero, las cadencias de un coral (Estudio 89): una frase cada vez, escuchada, marcada y comparada con la de Bach
 - 🔴 Un contrato para los motores — Estudio 91: moldes aprendidos (topoi), juicios y trazas como datos, los mismos para cualquier sistema que proponga; con él se leen las cadencias del coral, la respuesta en vivo y un partimento ([motores que proponen](engines.es.md))
+- 🔴 Un motor común a dos voces — Estudio 93: un molde, un esqueleto (reglas de contrapunto y de partimento), un ritmo y figuras de disminución sobre un tetracordo descendente en seis modos; después, sin nada dado y con las dos voces en movimiento [#353](https://github.com/bonuoq/kairotic/discussions/353)
 - 💡 Un asistente de composición — juzga y sugiere mientras escribes en el continuum (sin empezar)
 
 ## Claude en Kairotic (`assistant`, agentes)

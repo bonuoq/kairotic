@@ -1,0 +1,101 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 93 · tetrachord: the learnt moulds, as data, in the common form of docs/engines.md.
+;;
+;; :skeletons  what two voices do over a descending tetrachord, read on its strong half bars. Their order is the
+;;             style's: the first that has a line is proposed, and a seed draws among them all. :strong is the interval
+;;             over the lower voice at each of its four notes (3 a 3rd or a 10th, 8 an octave or a unison), :line the
+;;             degrees of the tetrachord over the final (1 the final, 8 its octave), :bound the suspensions heard.
+;; :figures    Study 64's thirteen figures of diminution (florid.mjs, FIGURES), there functions, here data: a note is a
+;;             number of steps from the first note, [:toward n] n steps on the way to the next one (− away from it), or
+;;             :next, the next one itself. :free, which of them may be dissonant. :when: :steps, from the first note to
+;;             the next; :suspended, the first is a suspension; :held, it is held into one.
+{:skeletons
+ [{:id :skeleton/prinner :family :skeleton :holes [:other-voice]
+   :when {:place "above" :line "6 5 4 3" :mode [:in "ionian" "lydian" "mixolydian"] :strong "3 3 3 3"}
+   :asks [{:step :figures :why "tenths alone are plain: the movement goes between them"}]
+   :source {:book "IJzerman, Harmony, Counterpoint, Partimento" :ref "5.3 (the Prinner; the name is Gjerdingen's, for a use of the 18th century)"}
+   :why "6-5-4-3 above 4-3-2-1: tenths from end to end."}
+  {:id :skeleton/tenths-octave :family :skeleton :holes [:other-voice]
+   :when {:strong "3 3 3 8"}
+   :source {:book "Ornithoparchus, Micrologus, translated by Dowland (1609)" :ref "IV, 4: rule 12, ending \"from a tenth in an eight, or from a third in an Unison\""}
+   :why "Tenths that close on the octave: the voices part at the last step."}
+  {:id :skeleton/tenths :family :skeleton :holes [:other-voice]
+   :when {:strong "3 3 3 3"}
+   :source {:book "Ornithoparchus, Micrologus, translated by Dowland (1609)" :ref "IV, 4: the voices \"distant by a tenth\", the most famous manner"}
+   :why "The outer voices in tenths."}
+  {:id :skeleton/sixths-octave :family :skeleton :holes [:other-voice]
+   :when {:strong "6 6 6 8"}
+   :source {:book "Ornithoparchus, Micrologus, translated by Dowland (1609)" :ref "IV, 3 and 5: a sixth goes to the eighth"}
+   :why "Sixths that open on the octave."}
+  {:id :skeleton/seventh-sixth :family :skeleton :holes [:other-voice]
+   :when {:place "below" :bound [:in "7" "7 7" "7 7 7"]}
+   :source {:book "Morley, A Plaine and Easie Introduction (1597)" :ref "the second part: \"a seuenth bound in with a sixth\""}
+   :why "The seventh bound in with a sixth: the upper voice held over the beat, and down."}
+  {:id :skeleton/second-third :family :skeleton :holes [:other-voice]
+   :when {:place "above" :bound [:in "2" "2 2" "2 2 2"]}
+   :source {:book "Morley, A Plaine and Easie Introduction (1597)" :ref "the second part: a discord taken for the first part of a note, only \"in binding maner\""}
+   :why "The lower voice bound: held into a 2nd, and down to the 3rd."}
+  {:id :skeleton/fifths-thirds :family :skeleton :holes [:other-voice]
+   :when {:strong [:in "3 5 3 5" "5 3 5 3" "8 3 8 3" "3 8 3 8" "8 5 3 5" "3 5 3 8"]}
+   :source {:hand "Study 93: a perfect and an imperfect in turn, as over a romanesca's bass"}
+   :why "Perfect and imperfect in turn: the other voice leaps and steps while the tetrachord goes down."}
+  {:id :skeleton/rule-of-the-octave :family :skeleton :holes [:other-voice]
+   :when {:octave true}
+   :source {:book "IJzerman, Harmony, Counterpoint, Partimento" :ref "chapter 4, the Rule of the Octave"}
+   :why "Every bass note bears the chord the Rule of the Octave gives it."}
+  {:id :skeleton/free :family :skeleton :holes [:other-voice]
+   :when {}
+   :source {:hand "Study 93: what the rules allow and no mould names"}
+   :why "No mould: the rules alone."}]
+
+ :figures
+ [{:id :figure/held :family :diminution :holes [:from :to] :when {} :cells [:H] :notes [0] :free [] :cost64 0.9
+   :source {:hand "Study 64, FIGURES: held"} :why "The note held."}
+  {:id :figure/passing :family :diminution :holes [:from :to] :when {:steps [:in -2 2] :suspended false} :cells [:Q :DQ]
+   :notes [0 [:toward 1]] :free [1] :cost64 0.2
+   :source {:hand "Study 64, FIGURES: passing (transitus)"} :why "A passing note fills the 3rd between two notes."}
+  {:id :figure/neighbor :family :diminution :holes [:from :to] :when {:steps 0 :suspended false :held false} :cells [:Q :DQ]
+   :variants [{:id :up :notes [0 1]} {:id :down :notes [0 -1]}] :free [1] :cost64 0.5
+   :source {:hand "Study 64, FIGURES: neighbor"} :why "A neighbour, and back."}
+  {:id :figure/anticipation :family :diminution :holes [:from :to] :when {:steps [:in -1 1] :suspended false :held false} :cells [:Q]
+   :notes [0 :next] :free [1] :cost64 1.3
+   :source {:hand "Study 64, FIGURES: anticipation (anticipatio)"} :why "The next note, before its time."}
+  {:id :figure/escape :family :diminution :holes [:from :to] :when {:steps [:in -1 1] :suspended false :held false} :cells [:DQ :Q]
+   :notes [0 [:toward -1]] :free [1] :cost64 1.3
+   :source {:hand "Study 64, FIGURES: escape (échappée)"} :why "A step the other way, left by leap."}
+  {:id :figure/skip :family :diminution :holes [:from :to] :when {:suspended false :held false} :cells [:Q :DQ]
+   :variants [{:id :third-up :notes [0 2]} {:id :third-down :notes [0 -2]} {:id :fifth-up :notes [0 4]} {:id :fourth-down :notes [0 -3]} {:id :fifth-down :notes [0 -4]}]
+   :free [] :cost64 0.8
+   :source {:hand "Study 64, FIGURES: skip"} :why "A skip to another consonance."}
+  {:id :figure/tirata :family :diminution :holes [:from :to] :when {:steps [:in -3 3] :suspended false :held false} :cells [:QE]
+   :notes [0 [:toward 1] [:toward 2]] :free [1 2] :cost64 0.4
+   :source {:hand "Study 64, FIGURES: tirata"} :why "A run fills the 4th."}
+  {:id :figure/turn :family :diminution :holes [:from :to] :when {:steps [:in -1 1] :suspended false :held false} :cells [:QE]
+   :notes [0 [:toward -1] 0] :free [1] :cost64 0.5
+   :source {:hand "Study 64, FIGURES: turn (circulatio)"} :why "Away, back, and on: a turn."}
+  {:id :figure/double-neighbor :family :diminution :holes [:from :to] :when {:steps 0 :suspended false :held false} :cells [:QE]
+   :variants [{:id :up :notes [0 1 -1]} {:id :down :notes [0 -1 1]}] :free [1 2] :cost64 0.7
+   :source {:hand "Study 64, FIGURES: double-neighbor (groppo)"} :why "Both neighbours, around the note."}
+  {:id :figure/passing-eighths :family :diminution :holes [:from :to] :when {:steps [:in -2 2] :suspended false :held false} :cells [:QE]
+   :notes [0 [:toward 2] [:toward 1]] :free [2] :cost64 0.7
+   :source {:hand "Study 64, FIGURES: passing-eighths"} :why "The 3rd leapt, then filled."}
+  {:id :figure/cambiata :family :diminution :holes [:from :to] :when {:steps -2 :suspended false :held false} :cells [:QE]
+   :notes [0 -1 -3] :free [1] :cost64 0.8
+   :source {:hand "Study 64, FIGURES: cambiata"} :why "Fux's cambiata: down by step, a 3rd further, and back up."}
+  {:id :figure/anticipated-resolution :family :diminution :holes [:from :to] :when {:steps -1 :suspended true} :cells [:DQ]
+   :notes [0 -1] :free [] :cost64 0.4
+   :source {:hand "Study 64, FIGURES: anticipated-resolution"} :why "The suspension resolves an eighth early."}
+  {:id :figure/ornamented-resolution :family :diminution :holes [:from :to] :when {:steps -1 :suspended true} :cells [:Q]
+   :notes [0 -2] :free [] :cost64 0.5
+   :source {:hand "Study 64, FIGURES: ornamented-resolution"} :why "The suspension resolves through the 3rd below."}]
+
+ ;; the first style (its name is provisional). :rules, what refuses: true or false; :weights, what costs; :figure-cost,
+ ;; one cost for every figure: no corpus of Dowland's was counted, so the weights are the ear's.
+ :style
+ {:id :style/dowland-2
+  :rules {:two-dissonances true :dissonance-under-parallels true}
+  :weights {:imperfect-after-discord 2 :minor-third-at-the-end 0.5}
+  :figure-cost 0.5
+  :ends [8 3 5]
+  :source {:book "Ornithoparchus, Micrologus, translated by Dowland (1609), IV; Morley, A Plaine and Easie Introduction (1597), the second part"}
+  :why "Consonant on every strong half bar unless bound; a short note may be dissonant, never two together."}}

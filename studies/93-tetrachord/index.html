@@ -1,0 +1,333 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Kairotic Study 93 · tetrachord</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Study 93 · tetrachord: a second voice for four notes going down, made on four levels, each one a row that can be
+   touched. The colours are the app's (docs/interface.md): blue your focus, yellow what you selected seen elsewhere,
+   half opacity switched off. */
+:root { --paper: #eef1f4; --sheet: #f8f9fb; --ink: #1b2430; --ink-soft: #5a6676; --rule: #c3ccd6; --box: #fff;
+        --accent: #2f55d4; --error: #b42318; --ok: #1a7f37; --sel: #f5b301;
+        --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+        --f-code: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #12161c; --sheet: #171c23; --ink: #e3e8ee; --ink-soft: #95a1b0; --rule: #333c48; --box: #1e252e;
+          --accent: #7d9bff; --error: #ff8a80; --ok: #7fd1a0; --sel: #ffd34d; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--f-ui); }
+header, main { max-width: 1500px; margin: 0 auto; padding: 16px 20px; }
+main { padding-top: 0; }
+header h1 { margin: 0; font-size: 20px; }
+header p { margin: 6px 0 0; color: var(--ink-soft); max-width: 95ch; }
+section { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; min-width: 0; margin-bottom: 16px; }
+h2 { margin: 0 0 6px; font-size: 16px; }
+.key { color: var(--ink-soft); font-size: 13px; }
+select, button, input { font: inherit; }
+button, select { background: var(--box); color: var(--ink); border: 1px solid var(--rule); border-radius: 6px; padding: 3px 8px; }
+button { cursor: pointer; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.bar label { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; }
+#score { overflow-x: auto; margin-top: 10px; min-height: 60px; }
+#score svg { color: var(--ink); display: block; }
+#score .note { cursor: pointer; }
+#score .note.sel, #score .note.sel * { fill: var(--accent); stroke: var(--accent); }
+#levels { overflow-x: auto; }
+.level { display: grid; grid-template-columns: 84px repeat(7, minmax(92px, 1fr)); gap: 6px; margin-top: 6px; align-items: stretch; min-width: 780px; }
+.level > span { font-size: 13px; color: var(--ink-soft); align-self: center; }
+.place { text-align: left; padding: 4px 8px; font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
+.place.wide { grid-column: 2 / -1; }
+.place.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.place b { display: block; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 16px; align-items: start; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+td { border-top: 1px solid var(--rule); padding: 4px 6px 4px 0; vertical-align: top; overflow-wrap: anywhere; }
+td.n { white-space: nowrap; font-family: var(--f-code); width: 1%; }
+td:first-child { min-width: 118px; }
+.refused td:first-child { width: 45%; } .refused button { margin: 0 2px 4px 0; padding: 1px 6px; color: inherit; }
+tr[data-alt] { cursor: pointer; }
+tr.chosen td:first-child { font-weight: 600; }
+.mark { background: color-mix(in srgb, var(--sel) 30%, var(--box)); }
+.warn { color: var(--error); } .no { color: var(--ink-soft); } .yes { color: var(--ok); }
+.topos { background: var(--box); border: 1px solid var(--rule); border-radius: 6px; padding: 6px 8px; margin-top: 6px; font-size: 13px; }
+.topos.sel { box-shadow: 0 0 0 2px var(--sel); }
+.topos.off > :not(.head) { opacity: 0.5; }
+.topos .head { display: flex; gap: 8px; align-items: center; }
+.topos b, .topos code { font-family: var(--f-code); font-size: 12px; overflow-wrap: anywhere; }
+details > summary { cursor: pointer; font-weight: 600; }
+#status { color: var(--ink-soft); font-size: 13px; }
+</style>
+<header>
+  <h1>Kairotic Study 93 · tetrachord — four notes going down, and a voice for them</h1>
+  <p>Four notes descend by step, as in Dowland's <i>Lachrimae</i>, in any of six modes, in the upper voice or in the
+  bass. The other voice is made on four levels: a learnt mould, a skeleton in half notes (written by the rules of
+  counterpoint, by those of partimento, or by both), a rhythm, and the figures that move it. Click any place to see
+  everything that was possible there, how many ways on each one leaves, and why the rest is refused. Click an alternative
+  to fix it (◆): what lies below is made again. A refused one stays too, with ⚠ and the rule it breaks; click it again
+  to let it go. The model is <a href="https://github.com/bonuoq/kairotic/blob/main/docs/engines.md">Engines that
+  propose</a>; discussions <a href="https://github.com/bonuoq/kairotic/discussions/353">#353</a>,
+  <a href="https://github.com/bonuoq/kairotic/discussions/731">#731</a>.</p>
+  <p id="status">Loading…</p>
+</header>
+<main>
+  <section>
+    <div class="bar">
+      <label>mode <select id="mode"></select></label>
+      <label>the four notes <select id="line"><option value="tear">A G F E, in every mode</option><option value="final">from the final down</option></select></label>
+      <label>in <select id="place"><option value="above">the upper voice</option><option value="below">the bass</option></select></label>
+      <label>skeleton by <select id="rules"><option value="either">either set of rules</option><option value="both">what both accept</option><option value="counterpoint">counterpoint</option><option value="partimento">partimento</option></select></label>
+      <label>movement <input id="density" type="range" min="0" max="1.5" step="0.05"> <span id="density-n"></span></label>
+    </div>
+    <div class="bar" style="margin-top:10px">
+      <button id="play">▶ Play</button><button id="play-skeleton">▶ Skeleton</button><button id="stop">■ Stop</button>
+      <label>♩ = <input id="tempo" type="range" min="50" max="140" step="2"> <span id="tempo-n"></span></label>
+      <button id="draw">Draw another</button><button id="first">The first choice</button><button id="free">Let go of all ◆</button>
+      <button id="export">Export MEI</button><span class="key" id="said"></span>
+    </div>
+    <div id="score"></div>
+    <p class="key">The staves: the two voices, and under them the skeleton of the one that is made.</p>
+    <div id="levels"></div>
+  </section>
+  <div class="two">
+    <section id="possible"></section>
+    <section id="refused"></section>
+  </div>
+  <section id="style"></section>
+  <section><details><summary>The moulds and the figures</summary><div class="two"><div id="moulds"></div><div id="figures"></div></div></details></section>
+  <section><details><summary>What every system promises</summary><div id="promises"><p class="key">trying them…</p></div></details></section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/scittle@0.7.30/dist/scittle.js" type="application/javascript"></script>
+<script>
+window.kairoticVerovio = new Promise(function (resolve, reject) {
+  var s = document.createElement("script");
+  s.src = "https://cdn.jsdelivr.net/npm/verovio@5.7.0/dist/verovio-toolkit-wasm.js";
+  s.onload = function () {
+    try {
+      var m = verovio.module;
+      if (m.calledRun) { resolve(new verovio.toolkit()); }
+      else { m.onRuntimeInitialized = function () { resolve(new verovio.toolkit()); }; }
+    } catch (e) { reject(e); }
+  };
+  s.onerror = function () { reject(new Error("Could not download Verovio")); };
+  document.head.appendChild(s);
+});
+</script>
+<script type="module">
+// The kernels (plain JS) first, as window.kairoticTetrachord; then the page (ClojureScript, below).
+try {
+  const [K, T, X] = await Promise.all([import("../91-topoi/kairotic/contract.mjs"), import("./kairotic/tetrachord.mjs"), import("./kairotic/mei.mjs")]);
+  window.kairoticTetrachord = { K, T, X, M: await T.loadMoulds() };
+  if (document.readyState === "loading") await new Promise((r) => window.addEventListener("DOMContentLoaded", r, { once: true }));
+  scittle.core.eval_string(document.getElementById("page-cljs").textContent);
+} catch (e) {
+  const st = document.getElementById("status"); st.textContent = "Error: " + ((e && e.message) || e); st.style.color = "var(--error)"; console.error(e);
+}
+</script>
+<script type="application/x-kairotic" id="page-cljs">
+(ns tetrachord-page (:require [clojure.string :as str]))
+
+;; Kairotic · Study 93 · tetrachord: the page. One state, one trace; every view is drawn from them.
+
+(def B (.-kairoticTetrachord js/window))
+(def K (.-K B)) (def T (.-T B)) (def X (.-X B)) (def M (.-M B))
+(defn $ [id] (js/document.getElementById id))
+(defn esc [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace ">" "&gt;") (str/replace "'" "&#39;")))
+
+;; :place the one looked at; :pins {place id}; :off #{moulds and figures}; :style, what the page changes of the file's
+(def the-style (js->clj (.-style M)))
+(defonce state (atom {:mode "aeolian" :line "tear" :place-of "above" :rules "either" :density 0.6 :tempo 84
+                      :seed nil :pins {} :off #{} :place 0 :style the-style}))
+(defonce sys (atom nil))      ; the system (contract.mjs) of what is given
+(defonce trace (atom nil))    ; its trace, a JS array
+(defonce view (atom []))      ; …as data
+(defonce engraved (atom nil)) ; {:tk :ids {staff {half-bar [note ids]}}}
+
+(defn make! []
+  (let [{:keys [mode line place-of rules density style]} @state]
+    (reset! sys (.tetrachord T (js/Object.assign #js {} M #js {:style (clj->js style)})
+                             (clj->js {:mode mode :line line :place place-of :rules rules :density density})))))
+(defn run! []
+  (let [{:keys [off pins seed]} @state]
+    (reset! trace (.run @sys (clj->js {:off (vec off) :pins pins :seed seed})))
+    (reset! view (js->clj @trace :keywordize-keys true))))
+(defn step-of [i] (:step (get @view i)))
+(def first-of {"mould" 0 "skeleton" 1 "rhythm" 8 "figures" 14})
+(defn half-of "The half bar of a place, nil of the mould." [i] (when (pos? i) (- i (first-of (step-of i)))))
+
+;; ── the levels: a row each, a column a half bar ──
+(def notes-of-cell {"H" "a half" "Q" "two quarters" "DQ" "dotted" "QE" "quarter, eighths"})
+(defn chosen-of [e] (first (filter #(= (:id %) (:chosen e)) (:alternatives e))))
+(defn words [e]
+  (let [a (chosen-of e)]
+    (cond (nil? a) (if (= "figures" (:step e)) "—" "nothing left")
+          (= "rhythm" (:step e)) (get notes-of-cell (:id a) (:label a))
+          :else (:label a))))
+(defn place-button [i e]
+  (str "<button class='place" (when (zero? i) " wide") (when (= i (:place @state)) " on") "' data-place='" i "'>"
+       (when-not (zero? i) (str "<span class='key'>" (esc (:label (:place e))) "</span>"))
+       "<b>" (when (:warning e) "⚠ ") (when (= "musician" (:by e)) "◆ ") (esc (words e)) "</b>"
+       "<span class='key'>" (:remain e) " possible</span></button>"))
+(defn draw-levels! []
+  (set! (.-innerHTML ($ "levels"))
+        (apply str (for [step ["mould" "skeleton" "rhythm" "figures"]]
+                     (str "<div class='level' data-step='" step "'><span>" step "</span>"
+                          (apply str (keep-indexed (fn [i e] (when (= step (:step e)) (place-button i e))) @view)) "</div>")))))
+
+;; ── what was possible at a place, and what was refused ──
+(defn claims [a]
+  (str/join "<br>" (map #(str (esc (:why %)) " <span class='key'>" (esc (:rule %)) (when (:cost %) (str " " (when (pos? (:cost %)) "+") (.toFixed (:cost %) 2))) "</span>") (:claims a))))
+(defn draw-place! []
+  (let [i (:place @state) e (get @view i)]
+    (set! (.-innerHTML ($ "possible"))
+          (str "<h2>What was possible <span class='key'>— " (esc (:step e)) (when (pos? i) (str ", " (esc (:label (:place e))))) ": " (:remain e) "; chosen: " (esc (:why e)) "</span></h2>"
+               (when (:warning e) (str "<p class='warn'>⚠ " (esc (:warning e)) "</p>"))
+               "<table class='alts'>"
+               (apply str (for [a (:alternatives e)]
+                            (str "<tr class='" (when (= (:id a) (:chosen e)) "chosen") "' data-alt='" (esc (:id a)) "'><td>" (when (= (:id a) (:chosen e)) "● ")
+                                 (esc (if (= "rhythm" (:step e)) (get notes-of-cell (:id a) (:label a)) (:label a)))
+                                 (when (seq (:sets a)) (str "<br><span class='key'>" (esc (str/join ", " (:sets a))) "</span>")) "</td>"
+                                 "<td class='n'>" (if (zero? i) (str "no. " (inc (:cost a))) (str "cost " (.toFixed (or (:cost a) 0) 2)))
+                                 (when (:futures a) (str "<br><span class='key'>" (esc (:futures a)) (if (zero? i) " lines" " ways on") "</span>")) "</td><td>" (claims a) "</td></tr>")))
+               "</table>"))
+    (set! (.-innerHTML ($ "refused"))
+          (str "<h2>Refused <span class='key'>— " (count (:refused e)) "; click one to keep it all the same</span></h2><table class='refused'>"
+               ;; (one row a reason, with all that it refuses)
+               (apply str (for [[why rs] (sort-by (comp - count val) (group-by claims (:refused e)))]
+                            (str "<tr class='no'><td>" (str/join " " (map (fn [r] (str "<button data-alt='" (esc (:id r)) "'>" (esc (if (= "rhythm" (:step e)) (get notes-of-cell (:id r) (:label r)) (:label r))) "</button>")) rs)) "</td><td>" why "</td></tr>")))
+               "</table>"))))
+
+;; ── the style and the moulds ──
+(def rule-words {"two-dissonances" "never two dissonances together" "dissonance-under-parallels" "a dissonance does not part two perfects of a kind"})
+(defn draw-style! []
+  (let [{:keys [style]} @state]
+    (set! (.-innerHTML ($ "style"))
+          (str "<h2>The style <span class='key'>— " (esc (get style "id")) ", a provisional name. " (esc (get style "why")) "</span></h2><div class='bar'>"
+               (apply str (for [[r on] (get style "rules")] (str "<label><input type='checkbox' data-rule='" r "'" (when on " checked") "> " (get rule-words r r) "</label>")))
+               (apply str (for [[w x] (assoc (get style "weights") "figure-cost" (get style "figure-cost"))]
+                            (str "<label>" (str/replace w "-" " ") " <input type='range' min='0' max='4' step='0.1' value='" x "' data-weight='" w "'> <span>" x "</span></label>")))
+               "</div><p class='key'>No music of Dowland's was counted: the rules come from what he translated (Ornithoparchus) and from Morley; the weights are the ear's, to be moved.</p>"))))
+(defn edn [v]
+  (cond (map? v) (str "{" (str/join " " (map (fn [[k x]] (str ":" (if (keyword? k) (subs (str k) 1) k) " " (edn x))) v)) "}")
+        (sequential? v) (str "[" (str/join " " (map edn v)) "]")
+        (nil? v) "nil"
+        (string? v) (str "\"" v "\"")
+        :else (str v)))
+(defn draw-moulds! []
+  (let [{:keys [off]} @state used (set (keep #(:topos (chosen-of %)) @view))]
+    (doseq [[id xs] [["moulds" (.-skeletons M)] ["figures" (.-figures M)]]]
+      (set! (.-innerHTML ($ id))
+            (apply str (for [t (js->clj xs :keywordize-keys true)]
+                         (str "<div class='topos" (when (off (:id t)) " off") (when (used (:id t)) " sel") "'><div class='head'><input type='checkbox' data-on='" (esc (:id t)) "' aria-label='" (esc (:id t)) " on'" (when-not (off (:id t)) " checked") "><b>" (esc (:id t)) "</b></div>"
+                              "<div>" (esc (:why t)) "</div><div class='key'><code>:when " (esc (edn (:when t))) (when-let [n (or (:notes t) (:variants t))] (str " :notes " (esc (edn n)))) "</code></div>"
+                              "<div class='key'>learnt from " (esc (str/join ", " (vals (:source t)))) "</div></div>")))))))
+
+;; ── the score: the two voices and, on a staff of its own, the skeleton ──
+(defn mark! []
+  (when-let [{:keys [ids given]} @engraved]
+    (let [root ($ "score") i (:place @state) h (half-of i)]
+      (doseq [el (array-seq (.querySelectorAll root ".note.sel"))] (.remove (.-classList el) "sel"))
+      (when h
+        (let [staff (if (= "skeleton" (step-of i)) 3 (if (= 1 given) 2 1))
+              at (get ids staff) k (last (filter #(<= % h) (sort (keys at))))]
+          (doseq [id (get at k)] (when-let [el (.querySelector root (str "#" id))] (.add (.-classList el) "sel"))))))))
+(defn look! [i] (swap! state assoc :place i))
+(declare draw-levels! render!)
+(defn engrave! []
+  (if-not (.-voice @trace)
+    (set! (.-textContent ($ "score")) "Nothing goes with what is fixed.")
+    (-> (.-kairoticVerovio js/window)
+        (.then (fn [tk]
+                 (let [given (if (= "above" (:place-of @state)) 1 2)]
+                   (.setOptions tk (clj->js {:scale 55 :pageWidth 3000 :adjustPageHeight true :adjustPageWidth true :breaks "none" :header "none" :footer "none"}))
+                   (.loadData tk (.-mei (.score X @sys @trace true)))
+                   (set! (.-innerHTML ($ "score")) (.renderToSVG tk 1))
+                   ;; (which notes begin in each half bar, by staff: their ids say the staff, the timemap when they begin)
+                   (let [ids (reduce (fn [m e] (reduce (fn [m id] (if-let [[_ s] (re-find #"^v(\d)n" id)] (update-in m [(js/parseInt s) (js/Math.floor (/ (:qstamp e) 2))] (fnil conj []) id) m)) m (:on e)))
+                                     {} (js->clj (.renderToTimemap tk #js {}) :keywordize-keys true))]
+                     (reset! engraved {:ids ids :given given})
+                     (doseq [[s at] ids :when (not= s given) [h xs] at id xs
+                             :let [el (.querySelector ($ "score") (str "#" id))] :when el]
+                       (.addEventListener el "click" (fn [_] (look! (if (= s 3) (+ 1 h) (+ 14 (min h 5)))) (render!)))))
+                   (mark!)
+                   (set! (.-kairoticEngraved js/window) (inc (or (.-kairoticEngraved js/window) 0))))))
+        (.catch (fn [e] (set! (.-textContent ($ "score")) (str "The score could not be engraved: " (.-message e))))))))
+
+;; ── drawing ──
+(defn status! []
+  (let [s @sys by (js->clj (.-bySet s)) sk (.-skeleton @trace)]
+    (set! (.-textContent ($ "status"))
+          (str (.-given s) ". Skeletons: " (.-lines s) " (counterpoint alone " (get by "counterpoint") ", partimento alone " (get by "partimento") ", both " (get by "counterpoint+partimento") ")."
+               (when sk (str " This one: " (let [xs (js->clj (.-sets sk))] (if (seq xs) (str/join " and " xs) "yours")) ".")) (if-let [n (:seed @state)] (str " Drawn, seed " n ".") "")))))
+(defn render! [] (draw-levels!) (draw-place!) (draw-moulds!) (status!) (mark!))
+(defn controls! []
+  (doseq [[id k] [["mode" :mode] ["line" :line] ["place" :place-of] ["rules" :rules] ["density" :density] ["tempo" :tempo]]] (set! (.-value ($ id)) (str (get @state k))))
+  (set! (.-textContent ($ "density-n")) (.toFixed (:density @state) 2)) (set! (.-textContent ($ "tempo-n")) (:tempo @state)))
+(defn redo! [] (run!) (render!) (engrave!) (controls!))
+(defonce trying (atom nil))
+(defn try-promises! []
+  (js/clearTimeout @trying)
+  (reset! trying (js/setTimeout
+    (fn [] (set! (.-innerHTML ($ "promises"))
+                 (str "<table>" (apply str (for [p (js->clj (.promises K @sys) :keywordize-keys true)]
+                                             (str "<tr data-promise='" (:id p) "'><td class='n " (case (:kept p) true "yes" false "warn" "no") "'>" (case (:kept p) true "✓ kept" false "⚠ not yet" "— n/a") "</td><td>" (esc (:says p)) "<br><span class='key'>" (esc (:why p)) "</span></td></tr>"))) "</table>"))) 400)))
+(defn remake! [] (make!) (redo!) (try-promises!))
+
+;; ── sound: Study 76's soft organ ──
+(defonce ac (atom nil)) (defonce sounding (atom []))
+(defn stop! [] (doseq [o @sounding] (try (.stop o) (catch :default _ nil))) (reset! sounding []))
+(defn organ! [ctx m t d amp]
+  (let [g (.createGain ctx) e (+ t d) hz (* 440 (js/Math.pow 2 (/ (- m 69) 12)))]
+    (.setValueAtTime (.-gain g) 0 t) (.linearRampToValueAtTime (.-gain g) amp (+ t 0.03))
+    (.setValueAtTime (.-gain g) amp (max (+ t 0.03) (- e 0.05))) (.linearRampToValueAtTime (.-gain g) 0 e)
+    (.connect g (.-destination ctx))
+    (doseq [[type mul a] [["triangle" 1 1] ["sine" 2 0.35]]]
+      (let [o (.createOscillator ctx) og (.createGain ctx)]
+        (set! (.-type o) type) (set! (.. o -frequency -value) (* mul hz)) (set! (.. og -gain -value) a)
+        (.connect o og) (.connect og g) (.start o t) (.stop o (+ e 0.05)) (swap! sounding conj o)))))
+(defn play! [level]
+  (stop!)
+  (when (.-voice @trace)
+    (let [ctx (or @ac (reset! ac (js/AudioContext.)))
+          _ (when (= "suspended" (.-state ctx)) (.resume ctx))
+          q (/ 60 (:tempo @state) 2) t0 (+ (.-currentTime ctx) 0.1)]
+      (doseq [n (js->clj (.concat (.given X @sys) (if (= level :skeleton) (.skeleton X @sys @trace) (.-voice @trace))) :keywordize-keys true)]
+        (organ! ctx (:midi n) (+ t0 (* q (:on n))) (* q (:len n)) 0.08)))))
+
+;; ── hands ──
+(defn at [e k] (some-> (.closest (.-target e) (str "[data-" k "]")) (.getAttribute (str "data-" k))))
+(defn on [id type f] (.addEventListener ($ id) type f))
+(defn keep-until "The pins of the steps above a place's (and the place's own step): what is fixed below is of another skeleton."
+  [pins i] (let [top (case (step-of i) "mould" 1 "skeleton" 8 14)] (if (>= i 8) pins (into {} (filter (fn [[k _]] (< k top)) pins)))))
+(defn pin! [id]
+  (let [i (:place @state)]
+    (swap! state update :pins (fn [ps] (if (= id (get ps i)) (dissoc ps i) (assoc (keep-until ps i) i id))))
+    (redo!)))
+(set! (.-innerHTML ($ "mode")) (apply str (for [m ["ionian" "dorian" "phrygian" "lydian" "mixolydian" "aeolian"]] (str "<option>" m "</option>"))))
+(doseq [[id k] [["mode" :mode] ["line" :line] ["place" :place-of]]]
+  (on id "change" (fn [e] (swap! state assoc k (.. e -target -value) :pins {}) (remake!))))
+(on "rules" "change" (fn [e] (swap! state assoc :rules (.. e -target -value)) (remake!)))
+(on "density" "input" (fn [e] (swap! state assoc :density (js/parseFloat (.. e -target -value))) (remake!)))
+(on "tempo" "input" (fn [e] (swap! state assoc :tempo (js/parseInt (.. e -target -value))) (controls!)))
+(on "play" "click" #(play! :surface)) (on "play-skeleton" "click" #(play! :skeleton)) (on "stop" "click" stop!)
+(on "draw" "click" (fn [_] (swap! state update :seed (fnil inc 0)) (redo!)))
+(on "first" "click" (fn [_] (swap! state assoc :seed nil) (redo!)))
+(on "free" "click" (fn [_] (swap! state assoc :pins {}) (redo!)))
+(on "export" "click" (fn [_] (when (.-voice @trace) (.then (.offer X (.score X @sys @trace false)) #(set! (.-textContent ($ "said")) %)))))
+(on "levels" "click" (fn [e] (when-let [i (at e "place")] (look! (js/parseInt i)) (render!))))
+(doseq [id ["possible" "refused"]] (on id "click" (fn [e] (when-let [a (at e "alt")] (pin! a)))))
+(doseq [id ["moulds" "figures"]]
+  (on id "change" (fn [e] (when-let [t (at e "on")] (swap! state update :off #(if (% t) (disj % t) (conj % t))) (redo!)))))
+(on "style" "change" (fn [e] (when-let [r (at e "rule")] (swap! state update-in [:style "rules" r] not) (remake!))))
+(on "style" "input"
+  (fn [e] (when-let [w (at e "weight")]
+            (let [x (js/parseFloat (.. e -target -value))]
+              (swap! state assoc-in (if (= w "figure-cost") [:style w] [:style "weights" w]) x)
+              (set! (.-textContent (.-nextElementSibling (.-target e))) x)
+              (remake!)))))
+
+(draw-style!)
+(remake!)
+(set! (.-kairoticReady js/window) true)
+</script>
