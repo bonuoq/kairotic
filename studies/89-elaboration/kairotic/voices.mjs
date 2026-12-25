@@ -1,0 +1,278 @@
+// SPDX-License-Identifier: MPL-2.0
+// GENERATED from engine/voices.cljc by Squint 0.16.220 (tools/compile.mjs): do not edit; edit the .cljc and compile again.
+import * as squint_core from './squint-core.mjs';
+import * as cad from './cadences.mjs';
+import * as v76 from '../../76-continuo/kairotic/rules.mjs';
+import * as real from '../../76-continuo/kairotic/realize.mjs';
+var engine_figure = ({"5/3": "5/3", "6/3": "6/3", "6/4": "6/4", "7": "7", "6/5": "6/5", "4/3": "6/4/3", "4/2": "4/2"});
+var no_key = ({"name": ""});
+var units = function (cand, place) {
+return squint_core.vec(squint_core.map_indexed((function (t, m) {
+const ch_1 = squint_core.nth((() => {
+const or_2_3 = squint_core.get(cand, "chords");
+if (squint_core.truth_(or_2_3)) {
+return or_2_3} else {
+return []};
+
+})(), t, null);
+const fig_4 = ((squint_core.truth_(ch_1)) ? (squint_core.get(engine_figure, squint_core.get(ch_1, "figure"))) : (null));
+const pcs_5 = ((squint_core.truth_(ch_1)) ? (real.pcsOf(ch_1)) : (null));
+const G__67_6 = ({"midi": m, "units": 1, "strong": [squint_core.boolean$(squint_core.nth(squint_core.get(place, "strong"), t, null))], "key": squint_core.nth(squint_core.get(cand, "keys"), t)});
+const G__67_7 = ((squint_core.truth_(fig_4)) ? (({...G__67_6,["fig"]:fig_4})) : (G__67_6));
+if (squint_core.truth_(pcs_5)) {
+return squint_core.assoc(G__67_7, "pcs", pcs_5)} else {
+return G__67_7};
+
+}), squint_core.get(cand, "bass")));
+
+};
+var soprano = function (place) {
+return squint_core.vec(squint_core.map_indexed((function (t, m) {
+return ({"midi": m, "units": 1, "strong": [squint_core.boolean$(squint_core.nth(squint_core.get(place, "strong"), t, null))]});
+
+}), squint_core.get(place, "soprano")));
+
+};
+var outer = function (ctx, place, cand) {
+return cad.per_place(ctx, place, `${"voices "}${squint_core.get(cand, "id")??''}`, no_key, (function () {
+try{
+return v76.fromOuter(({"bass": units(cand, place), "soprano": soprano(place), "key": squint_core.last(squint_core.get(cand, "keys")), "figuresWeight": 0}));
+}
+catch(__1){
+return null;
+}
+;
+
+}));
+
+};
+var dead_end_why = function (ob) {
+const d_1 = (() => {
+try{
+return ob.deadEnd();
+}
+catch(__2){
+return null;
+}
+
+})();
+const r_3 = ((squint_core.truth_(d_1)) ? (squint_core.first(squint_core.filter((function (_PERCENT_1) {
+return !(squint_core.first(_PERCENT_1) === "the soprano is given");
+
+}), squint_core.get(d_1, "reasons")))) : (null));
+if (squint_core.truth_(d_1)) {
+return `${"quarter "}${(squint_core.get(d_1, "unit") + 1)}${((squint_core.truth_(r_3)) ? (`${", "}${squint_core.first(r_3)??''}`) : (null))??''}`} else {
+return "further on than bach-4 looks"};
+
+};
+var inner_fit = function (ctx, place, cand) {
+return cad.per_place(ctx, place, `${"voices fit "}${squint_core.get(cand, "id")??''}`, no_key, (function () {
+const ob_1 = outer(ctx, place, cand);
+const k_2 = ((squint_core.truth_(ob_1)) ? (ob_1.countWithin(4000)) : (null));
+if ((ob_1 == null)) {
+return ({"fits": false, "why": "bach-4 cannot read this line"})} else {
+if ((((k_2 == null)) || ((k_2 > 0)))) {
+return ({"fits": true, "count": k_2})} else {
+return ({"fits": false, "why": `${"no alto and tenor under it obey its figures: "}${dead_end_why(ob_1)??''}`})}};
+
+}));
+
+};
+var draws = 12;
+var parts_of = function (ob, R) {
+const P_1 = squint_core.get(ob, "P");
+const W_2 = [[], [], []];
+const tot_3 = ({});
+const n_4 = squint_core.count(squint_core.get(R, "alto"));
+let t_5 = 0;
+while(true){
+if ((t_5 < n_4)) {
+const x_6 = [squint_core.nth(squint_core.get(R, "soprano"), t_5), squint_core.nth(squint_core.get(R, "alto"), t_5), squint_core.nth(squint_core.get(R, "tenor"), t_5)];
+const f_7 = P_1.fan(W_2, false);
+const c_8 = f_7.find((function (y) {
+if ((squint_core.get(y, "x")[0] === squint_core.nth(x_6, 0))) {
+if ((squint_core.get(y, "x")[1] === squint_core.nth(x_6, 1))) {
+return (squint_core.get(y, "x")[2] === squint_core.nth(x_6, 2))} else {
+return false}} else {
+return false};
+
+}));
+if (squint_core.truth_(c_8)) {
+for (let G__9 of squint_core.iterable(Object.keys(squint_core.get(c_8, "parts")))) {
+const k_10 = G__9;
+(tot_3[k_10] = ((() => {
+const or_11_12 = tot_3[k_10];
+if (squint_core.truth_(or_11_12)) {
+return or_11_12} else {
+return 0};
+
+})() + squint_core.get(c_8, "parts")[k_10]))
+}};
+W_2[0].push(squint_core.nth(x_6, 0));
+W_2[1].push(squint_core.nth(x_6, 1));
+W_2[2].push(squint_core.nth(x_6, 2));
+let G__13 = (t_5 + 1);
+t_5 = G__13;
+continue;
+};break;
+}
+;
+return tot_3;
+
+};
+var realizations = function (ctx, place, cand) {
+return cad.per_place(ctx, place, `${"voices draws "}${squint_core.get(cand, "id")??''}`, no_key, (function () {
+const ob_1 = outer(ctx, place, cand);
+const fit_2 = inner_fit(ctx, place, cand);
+if (squint_core.truth_(((squint_core.truth_(ob_1)) ? (squint_core.get(fit_2, "fits")) : (ob_1)))) {
+const seed_3 = (89 + (7 * squint_core.count(squint_core.get(place, "soprano"))) + squint_core.reduce(squint_core._PLUS_, 0, squint_core.get(cand, "bass")));
+const Rs_4 = squint_core.keep((function (j) {
+try{
+const r_5 = real.rng((seed_3 + j));
+if ((j === 0)) {
+return ob_1.engine(({"temp": 0.05, "r": r_5}))} else {
+if ((j < 5)) {
+return ob_1.engine(({"temp": 1, "r": r_5}))} else {
+if ((j < 8)) {
+return ob_1.engine(({"temp": 4, "r": r_5}))} else {
+return ob_1.sample(r_5)}}};
+}
+catch(__6){
+return null;
+}
+;
+
+}), squint_core.range(draws));
+const one_7 = (function (R) {
+const alto_8 = squint_core.vec(squint_core.map((function (_PERCENT_1) {
+return ob_1.midi(_PERCENT_1);
+
+}), squint_core.get(R, "alto")));
+const tenor_9 = squint_core.vec(squint_core.map((function (_PERCENT_1) {
+return ob_1.midi(_PERCENT_1);
+
+}), squint_core.get(R, "tenor")));
+const ps_10 = parts_of(ob_1, R);
+return ({"id": `${alto_8.join(" ")??''}${" | "}${tenor_9.join(" ")??''}`, "alto": alto_8, "tenor": tenor_9, "satb": squint_core.vec(squint_core.map_indexed((function (t, s) {
+return [s, squint_core.nth(alto_8, t), squint_core.nth(tenor_9, t), squint_core.nth(squint_core.get(cand, "bass"), t)];
+
+}), squint_core.get(place, "soprano"))), "chords": ob_1.chords(R), "parts": ps_10, "count": squint_core.get(fit_2, "count")});
+
+});
+return squint_core.vec(squint_core.sort_by((function (c) {
+return squint_core.reduce(squint_core._PLUS_, 0, Object.values(squint_core.get(c, "parts")));
+
+}), squint_core.vals(squint_core.reduce((function (m, c) {
+if (squint_core.contains_QMARK_(m, squint_core.get(c, "id"))) {
+return m} else {
+return squint_core.assoc(m, squint_core.get(c, "id"), c)};
+
+}), ({}), squint_core.map(one_7, Rs_4)))));
+} else {
+return []};
+
+}));
+
+};
+var groups = [({"id": "voices/spacing", "doc": "How far apart the voices lie: Bach's spacings of soprano, alto and tenor, neighbours meeting on the unison, the open position.", "features": (new Set (["bach-spacing", "unison", "open"]))}), ({"id": "voices/roles", "doc": "Which tone of the chord the alto and the tenor take, as Bach's take them from chord to chord over the bass's move.", "features": (new Set (["bach-roles"]))}), ({"id": "voices/doubling", "doc": "Which tone of the chord is doubled.", "features": (new Set (["doubling"]))}), ({"id": "voices/lines", "doc": "How the alto and the tenor move: their turns, steps and leaps as Bach's inner voices take them, notes held, returns, hovering, a climax.", "features": (new Set (["return", "novelty", "tie", "leap-size", "climax", "bach-turns", "motion", "hover", "bach-motion"]))}), ({"id": "voices/against-outer", "doc": "The inner voices against the soprano and the bass: the intervals they make with them and the perfect ones reached by direct motion.", "features": (new Set (["bach-vertical", "direct-perfect"]))}), ({"id": "voices/dissonance", "doc": "The dissonances the inner voices sound, strong and weak, as often as Bach's.", "features": (new Set (["dissonance-map"]))})];
+var feature = function (k) {
+const i_1 = k.indexOf("/");
+if ((i_1 < 0)) {
+return k} else {
+return k.slice((i_1 + 1))};
+
+};
+var known = squint_core.reduce(squint_core.into, (new Set ([])), squint_core.map("features", groups));
+var group_rule = function (g) {
+return ({"id": squint_core.get(g, "id"), "kind": "soft", "doc": squint_core.get(g, "doc"), "fn": (function (_ctx, cand) {
+const ps_1 = squint_core.get(cand, "parts");
+const xs_2 = squint_core.keep((function (k) {
+const v_3 = ps_1[k];
+if (((squint_core.contains_QMARK_(squint_core.get(g, "features"), feature(k))) && (!(v_3 === 0)))) {
+return [k, v_3];
+};
+
+}), Object.keys(ps_1));
+const c_4 = squint_core.reduce(squint_core._PLUS_, 0, squint_core.map(squint_core.second, xs_2));
+if (squint_core.truth_(squint_core.seq(xs_2))) {
+return ({"cost": c_4, "why": (function () {
+return `${"bach-4's "}${squint_core.vec(squint_core.map((function (p__68) {
+const vec___5_8 = p__68;
+const f_9 = squint_core.nth(vec___5_8, 0, null);
+const v_10 = squint_core.nth(vec___5_8, 1, null);
+return `${f_9??''}${" "}${v_10.toFixed(2)??''}`;
+
+}), squint_core.take(3, squint_core.sort_by((function (_PERCENT_1) {
+return (-(Math.abs(squint_core.second(_PERCENT_1))));
+
+}), xs_2)))).join(", ")??''}`;
+
+})});
+};
+
+})});
+
+};
+var other_rule = ({"id": "voices/other", "kind": "soft", "doc": "bach-4's other costs, those no rule above names.", "fn": (function (_ctx, cand) {
+const ps_1 = squint_core.get(cand, "parts");
+const xs_2 = squint_core.keep((function (k) {
+const v_3 = ps_1[k];
+if (((!squint_core.contains_QMARK_(known, feature(k))) && (!(v_3 === 0)))) {
+return [k, v_3];
+};
+
+}), Object.keys(ps_1));
+if (squint_core.truth_(squint_core.seq(xs_2))) {
+return ({"cost": squint_core.reduce(squint_core._PLUS_, 0, squint_core.map(squint_core.second, xs_2)), "why": (function () {
+return `${"bach-4's "}${squint_core.vec(squint_core.map((function (p__69) {
+const vec___4_7 = p__69;
+const f_8 = squint_core.nth(vec___4_7, 0, null);
+const v_9 = squint_core.nth(vec___4_7, 1, null);
+return `${f_8??''}${" "}${v_9.toFixed(2)??''}`;
+
+}), squint_core.take(3, xs_2))).join(", ")??''}`;
+
+})});
+};
+
+})});
+var rules = squint_core.conj(squint_core.vec(squint_core.map(group_rule, groups)), other_rule);
+var line_of = function (ctx, i) {
+return squint_core.nth((() => {
+const or_1_2 = squint_core.get(squint_core.get(ctx, "fixed"), "bass");
+if (squint_core.truth_(or_1_2)) {
+return or_1_2} else {
+return []};
+
+})(), i, null);
+
+};
+var step = ({"id": "voices", "doc": "Under each phrase, between its soprano and the bass step 2 chose, the alto and the tenor: the chord each figure asks, voiced.", "places": (function (ctx) {
+return squint_core.get(squint_core.get(ctx, "given"), "phrases");
+
+}), "candidates": (function (ctx, place) {
+const temp__23135__auto___1 = line_of(ctx, squint_core.get(ctx, "index"));
+if (squint_core.truth_(temp__23135__auto___1)) {
+const line_2 = temp__23135__auto___1;
+return realizations(ctx, place, line_2);
+} else {
+return []};
+
+}), "rules": rules});
+var problem = function (p) {
+return squint_core.update(p, "steps", (function (_PERCENT_1) {
+return squint_core.conj(squint_core.vec(_PERCENT_1), step);
+
+}));
+
+};
+var count_of = function (ctx, i) {
+const line_1 = line_of(ctx, i);
+const place_2 = squint_core.nth(squint_core.get(squint_core.get(ctx, "given"), "phrases"), i, null);
+if (squint_core.truth_(((squint_core.truth_(line_1)) ? (place_2) : (line_1)))) {
+return squint_core.get(inner_fit(squint_core.assoc(ctx, "index", i), place_2, line_1), "count");
+};
+
+};
+
+export { soprano, inner_fit, group_rule, count_of, realizations, feature, rules, outer, parts_of, units, known, dead_end_why, line_of, no_key, problem, draws, groups, engine_figure, other_rule, step }

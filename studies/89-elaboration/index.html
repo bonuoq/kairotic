@@ -52,11 +52,17 @@ select, button, input, textarea { font: inherit; }
 #one-figures .habit.rare { color: var(--error); }
 #one-figures tr.cat td { border-top: 1px dashed var(--rule); }
 #one-bass h2 { margin: 0; }
-#bass-lines, #bass-rules { border-collapse: collapse; font-size: 13px; margin: 4px 0 10px; }
-#bass-lines td, #bass-rules td { padding: 2px 10px 2px 0; vertical-align: top; }
+#bass-lines, #bass-rules, #voices-alts, #voices-rules { border-collapse: collapse; font-size: 13px; margin: 4px 0 10px; }
+#bass-lines td, #bass-rules td, #voices-alts td, #voices-rules td { padding: 2px 10px 2px 0; vertical-align: top; }
+#voices-alts .num, #voices-rules .num, #voices-alts .nq-line { font: 12px var(--f-code); white-space: nowrap; }
+#voices-alts .num { text-align: right; }
+#voices-rules .rid { font: 12px var(--f-code); white-space: nowrap; }
+#voices-alts tr[data-voices] { cursor: pointer; }
 #bass-lines tr[data-line] { cursor: pointer; }
 #bass-lines tr.chosen td { background: color-mix(in srgb, var(--ghost) 14%, transparent); }
 #bass-lines tr.bachrow .who { color: var(--bach); }
+#voices-alts tr.chosen td { background: color-mix(in srgb, var(--ghost) 14%, transparent); }
+#voices-alts tr.bachrow .who, #voices-alts tr.bachrow .nq-line { color: var(--bach); }
 #bass-lines .ln { font: 13px var(--f-code); white-space: nowrap; }
 #bass-lines .fg { font: 11px var(--f-code); color: var(--ink-soft); white-space: nowrap; }
 /* a line note by note: each note's name over its figures, stacked as a continuo player reads them */
@@ -206,6 +212,19 @@ svg.ct { display: block; user-select: none; }
       <table id="bass-lines"></table>
       <table id="bass-rules"></table>
     </div>
+    <div id="one-voices">
+      <div class="bar"><h2>Step 4 · the inner voices</h2>
+        <label title="The alto and the tenor between the soprano and the line above (step 4, voices.cljc): Study 76's bach-4, the line's figures obeyed"><input type="checkbox" id="innerv" checked> the inner voices</label>
+        <span class="key" id="voices-status"></span></div>
+      <p class="key">Between the soprano and the line shown above, the alto and the tenor as Study 76's bach-4 writes them:
+        its rules are hard (no parallel 5ths or octaves, the 7th down by step, the leading tone not doubled…), and every
+        chord is the one the line's figures ask: step 4 does not change it. A line under which no alto and tenor obey its
+        figures is refused in step 2 (bass/inner-voices), unless no line of the phrase lets them. How many realizations
+        there are is counted; the ones below are drawn among them and ranked by the named rules, which group bach-4's
+        costs. Hover one to see and hear it in the score, click it to pin it.</p>
+      <table id="voices-alts"></table>
+      <table id="voices-rules"></table>
+    </div>
     <div class="bar"><label title="Not a voice of the chorale, nor step 4: one note per chord that says what its figures say (the 6 of ii6/5 that IV lacks, the V's 4–3), below the soprano"><input type="checkbox" id="figvoice"> a voice that sounds the figures</label></div>
     <div class="bar" id="one-mark">
       <span class="key">The engine's cadence, as you hear it:</span>
@@ -275,6 +294,7 @@ import * as core from "./kairotic/core.mjs";
 import * as T from "./kairotic/tonal.mjs";
 import * as P from "./kairotic/plan.mjs";
 import * as B from "./kairotic/bass.mjs";
+import * as V from "./kairotic/voices.mjs";
 import * as S from "./kairotic/schemata.mjs";
 // @kairotic/cac's partimento (its schemata as data): in the repository (packages/cac/assets/) or as the published
 // site serves it (kairotic/packages/cac/); without it, step 2 has the bridge's lines alone
@@ -447,17 +467,20 @@ const bassOf = (n, i, style, prev) => {
   const bassStep = bassStepOf(kept.problem);
   const a = core.alternatives(bassStep, style, ctx, place);
   bassDone.add(bassKey(n, i, prev));
+  lineCands.set(bassKey(n, i, prev), new Map([...a.alternatives, ...a.refused].map((j) => [j.cand.id, j.cand])));
+  const fitOf = (cand) => { const f = V.inner_fit({ ...ctx, place }, place, cand); return { fits: !!f.fits, count: f.count == null ? null : String(f.count), why: f.why || null }; };
   const bach = place.satb.map((q) => q[3]);
   const n0 = place.soprano.length, h = c.hold || 0, q0 = n0 - 3 - h;
   const fam = B.family(bassStep.rules && kept.problem.steps.find((s) => s.id === "cadences"), { ...ctx, place }, place, c);
   const pcName = (pc) => T.fifths_name(c.key.tonic + T.syllables[T.deg(c.key, 60 + pc)]);
   const line = (j, k) => ({ id: j.cand.id, rank: k, cost: j.cost, bass: j.cand.bass, figures: j.cand.figures, keys: j.cand.keys, loose: j.cand.loose,
     source: j.cand.source, sourceName: j.cand["source-name"], sourceWhy: j.cand["source-why"], span: j.cand.span, traits: j.cand.traits,
-    names: j.cand.names,
+    names: j.cand.names, inner: fitOf(j.cand),
     costs: j.costs.map((x) => ({ rule: x.rule, cost: x.cost, why: core.why_of(x.why) })) });
   return plain({
     ms: performance.now() - t0, cadence: c.id, ante: q0, family: fam.map(pcName),
-    remain: a.remain, refused: a.refused.length,
+    remain: a.remain, refused: a.refused.length, refusedInner: a.refused.filter((j) => j.refused.rule === "bass/inner-voices").length,
+    joinsDrawn: [...a.alternatives, ...a.refused].filter((j) => j.cand.source === "join").length,
     // the first 12, and the cheapest of each source (the bridge, each schema) wherever it is
     lines: a.alternatives.map((j, k) => [j, k]).filter(([j, k], _, all) => k < 12 || all.findIndex(([x]) => x.cand.source === j.cand.source) === k).map(([j, k]) => line(j, k)),
     bachTraits: B.bach_traits(kept.cad.given.key, place.satb), bachFigures: B.bach_figures(kept.cad.given.key, place.satb), partimento: !!PM,
@@ -467,6 +490,30 @@ const bassOf = (n, i, style, prev) => {
     // his bass inside this cadence: the same pitch classes on its quarters
     bachInside: [q0 + 1, q0 + 2].every((t, k) => ((bach[t] % 12) + 12) % 12 === c.abs[k + 1]) && fam.includes(((bach[q0] % 12) + 12) % 12),
   });
+};
+// step 4 (voices.cljc): between the soprano and a line of step 2 (one the page has written: its candidate kept), the
+// alto and the tenor of bach-4 (Study 76), its realizations drawn and judged by the named rules
+const lineCands = new Map();
+window.engine.voiceRules = V.rules.map((r) => ({ id: r.id, kind: r.kind, doc: r.doc }));
+let voicesMemo = { kept: null, m: new Map() };
+window.engine.voices = (n, i, style, prev, lineId) => {
+  if (!kept || kept.n !== n || !kept.last || !kept.last[i]) return null;
+  const lines = lineCands.get(bassKey(n, i, prev)), line = lines && lines.get(lineId);
+  if (!line) return null;
+  if (voicesMemo.kept !== kept) voicesMemo = { kept, m: new Map() };
+  const mk = `${bassKey(n, i, prev)}|${lineId}|${JSON.stringify(style)}`;
+  if (voicesMemo.m.has(mk)) return voicesMemo.m.get(mk);
+  const place = by.get(n).phrases[i], t0 = performance.now();
+  const bass = Array(i + 1).fill(null); bass[i] = line;
+  const ctx = { given: kept.cad.given, fixed: { cadences: kept.last, bass }, index: i, chosen: [], pinned: {} };
+  const a = core.alternatives(V.step, style, ctx, place);
+  const f = V.inner_fit({ ...ctx, place }, place, line);
+  const r = plain({ ms: performance.now() - t0, fits: !!f.fits, why: f.why || null, count: f.count == null ? null : String(f.count), remain: a.remain,
+    alternatives: a.alternatives.map((j, k) => ({ id: j.cand.id, rank: k, cost: j.cost, alto: j.cand.alto, tenor: j.cand.tenor, chords: j.cand.chords,
+      costs: j.costs.map((x) => ({ rule: x.rule, cost: x.cost, why: core.why_of(x.why) })) })),
+    bach: place.satb.map((q) => [q[1], q[2]]) });
+  voicesMemo.m.set(mk, r);
+  return r;
 };
 window.dispatchEvent(new Event("kairotic-engine"));
 </script>
@@ -542,7 +589,8 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
 (defonce state (atom {:chorale (or (some #(when (:heldOut %) (:chorale %)) chorales) 1)
                       :style {:weights {} :off #{} :on #{}} :pins {} :seed nil :sel 0 :hover nil :rule nil :alt? false
                       :out nil :plan? true :cells {} :notes (load-notes) :marks (load-marks) :figv false
-                      :bassline? true :bass-pins {} :bass-hover nil :bass-each? true}))
+                      :bassline? true :bass-pins {} :bass-hover nil :bass-each? true
+                      :innerv? true :voice-pins {} :voice-hover nil}))
 
 (defn save-marks! [] (.setItem js/localStorage "kairotic-89-marks" (.stringify js/JSON (clj->js (:marks @state)))))
 (defn heard-map
@@ -590,6 +638,28 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
     (when-let [b (bass-of i)]
       (let [ls (:lines b) by-id (fn [id] (first (filter #(= id (:id %)) ls)))]
         (or (when (= i (:sel @state)) (by-id (:bass-hover @state))) (by-id (get (:bass-pins @state) i)) (first ls))))))
+
+;; step 4: the inner voices under the line phrase i keeps (pinned, else the cheapest; not while a line is hovered,
+;; each line's voices taking bach-4 a moment)
+(defn kept-line [i]
+  (when (and (:innerv? @state) (not (and (= i (:sel @state)) (:bass-hover @state))))
+    (when-let [b (bass-of i)]
+      (let [ls (:lines b)] (or (first (filter #(= (get (:bass-pins @state) i) (:id %)) ls)) (first ls))))))
+(defn voices-of
+  "Step 4 under phrase i's kept line: {:fits :why :count :alternatives [{:id :alto :tenor :cost :costs} …] :bach}, else nil."
+  [i]
+  (when-let [l (kept-line i)]
+    (some-> (.voices E (:chorale @state) i (js-style) (prev-bass i) (:id l)) (js->clj :keywordize-keys true))))
+(defn inner-shown
+  "The realization phrase i shows: the one hovered (selected phrase), else the one pinned under its line, else the
+   cheapest; nil when there is none."
+  [i]
+  (when-let [v (voices-of i)]
+    (let [as (:alternatives v) by-id (fn [id] (first (filter #(= id (:id %)) as)))
+          l (kept-line i)]
+      (or (when (= i (:sel @state)) (by-id (:voice-hover @state)))
+          (by-id (get (:voice-pins @state) [i (:id l)]))
+          (first as)))))
 
 ;; ───────── the music: the soprano, and under it the bass of each cadence ─────────
 
@@ -852,6 +922,9 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                                                        (when-let [m (get (bass-at (:cand ea) (:len q)) (:q q))]
                                                          {:midi m :name (get (bass-names-at (:cand ea) (:len q)) (:q q))
                                                           :id (str "oe-" k) :tie (tie k)}))))
+        iv (inner-shown i)
+        inner (when iv [(voice qs "alto" meter (fn [k q] {:midi (nth (:alto iv) (:q q)) :id (str "oa-" k)}))
+                        (voice qs "tenor" meter (fn [k q] {:midi (nth (:tenor iv) (:q q)) :id (str "ot-" k)}))])
         fl (when (:figv @state) (figure-line ea qs))
         figs (when fl (voice qs "the figures" meter (fn [k q] (when-let [x (get fl k)]
                                                                  (when (or (:midi x) (:split x)) (assoc x :id (str "of-" k)))))))
@@ -859,6 +932,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
         bach (voice qs "Bach's" meter (fn [k q] (when (or bl (and win (contains? win (:q q))))
                                                   {:midi (:bachb q) :name (:bachn q) :split (when-not (:fill q) (:b8 q)) :id (str "ob-" k) :tie (tie k)})))]
     (cond-> [:piece {:tempo 80 :key (:name (:key (:out @state)))} sop]
+      inner (into inner)
       figs (conj figs)
       true (conj bach eng))))
 
@@ -876,7 +950,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
   (let [i (:sel @state) t (one-tree i) el ($ "one-score")
         nq (count (filter #(= i (:phrase %)) (quarters (js->clj (.chorale E (:chorale @state)) :keywordize-keys true))))
         bl (bass-line i) b (when bl (bass-of i))
-        w (max 520 (+ 140 (* 46 nq))) h0 (* 96 (if (:figv @state) 4 3)) h (if bl (+ h0 80) h0)]
+        w (max 520 (+ 140 (* 46 nq))) h0 (* 96 (+ 3 (if (:figv @state) 1 0) (if (inner-shown i) 2 0))) h (if bl (+ h0 80) h0)]
     (set! (.-innerHTML el)
           (str "<svg class='ct' xmlns='http://www.w3.org/2000/svg' width='" w "' height='" h "' viewBox='0 0 " w " " h "'>"
                (try (ct/svg t w h0 {:prelude {:key (or (:sig (sp/parse-key (:key (second t)))) 0)
@@ -887,6 +961,8 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
     (doseq [hd (array-seq (.querySelectorAll el ".ct-head"))]
       (case (subs (or (.getAttribute hd "data-id") "") 0 2)
         "oe" (.add (.-classList hd) "ghost")
+        "oa" (.add (.-classList hd) "ghost")
+        "ot" (.add (.-classList hd) "ghost")
         "ob" (.add (.-classList hd) "bachn")
         "of" (.add (.-classList hd) "figv")
         nil))
@@ -1128,12 +1204,54 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                                            (str "<input type='range' min='0' max='3' step='0.05' value='" w "' data-bass-w='" (esc id) "'> <span class='num'>" (.toFixed w 2) "</span>"))
                                        "</td><td class='key'>" (when c (str (.toFixed (:cost c) 2) " · " (esc (:why c)))) "</td></tr>")))))))))))
 
+(def voice-rules (js->clj (.-voiceRules E) :keywordize-keys true))
+(defn midi-name "A MIDI note's name, sharps (the score spells it from the key)." [m]
+  (when m (str (nth ["c" "c#" "d" "eb" "e" "f" "f#" "g" "ab" "a" "bb" "b"] (mod m 12)) (dec (js/Math.floor (/ m 12))))))
+(defn draw-one-voices!
+  "Step 4 of the phrase selected: the realizations under its line and the rules that rank them."
+  [& [list-only?]]
+  (let [i (:sel @state) alts-el ($ "voices-alts") rules-el ($ "voices-rules") status ($ "voices-status")
+        l (kept-line i) v (when l (voices-of i))]
+    (cond
+      (not (:innerv? @state)) (do (set! (.-innerHTML alts-el) "") (set! (.-innerHTML rules-el) "") (set! (.-textContent status) ""))
+      (nil? l) (do (set! (.-innerHTML alts-el) (str "<tr><td class='key'>" (if (and (:bass-hover @state) (bass-of i)) "The inner voices come back when the pointer leaves the lines above." "Step 4 writes under the whole bass: write it first.") "</td></tr>"))
+                   (set! (.-innerHTML rules-el) "") (set! (.-textContent status) ""))
+      (nil? v) (do (set! (.-innerHTML alts-el) "") (set! (.-innerHTML rules-el) "") (set! (.-textContent status) ""))
+      :else
+      (let [shown (inner-shown i) pinned (get (:voice-pins @state) [i (:id l)])
+            row (fn [a] (str "<tr data-voices='" (esc (:id a)) "' class='" (when (= (:id a) (:id shown)) "chosen") "'>"
+                             "<td class='num'>" (if (= (:id a) pinned) "●" (if (= (:id a) (:id shown)) "○" "")) " " (inc (:rank a)) "</td>"
+                             "<td class='nq-line'>" (esc (str/join " " (map midi-name (:alto a)))) "<br>" (esc (str/join " " (map midi-name (:tenor a)))) "</td>"
+                             "<td class='num'>" (.toFixed (:cost a) 1) "</td>"
+                             "<td class='key'>" (esc (str/join " · " (map #(str (str/replace (:rule %) "voices/" "") " " (.toFixed (:cost %) 1))
+                                                                       (take 3 (sort-by #(- (js/Math.abs (:cost %))) (:costs a)))))) "</td></tr>"))]
+        (set! (.-textContent status)
+              (if (:fits v)
+                (str (if (:count v) (str (:count v) " realizations") "more realizations than bach-4 counts in 4 s") " under this line obey its figures; " (:remain v) " drawn")
+                (str "none obeys the figures of this line: " (:why v))))
+        (set! (.-innerHTML alts-el)
+              (str "<tr><td></td><td class='key'>alto<br>tenor</td><td class='key'>cost</td><td class='key'>what weighs most</td></tr>"
+                   (apply str (map row (:alternatives v)))
+                   "<tr class='bachrow'><td class='num who'>Bach</td><td class='nq-line'>" (esc (str/join " " (map (comp midi-name first) (:bach v)))) "<br>"
+                   (esc (str/join " " (map (comp midi-name second) (:bach v)))) "</td><td></td><td class='key'>"
+                   (if (some #(and (= (:alto %) (map first (:bach v))) (= (:tenor %) (map second (:bach v)))) (:alternatives v)) "among those drawn" "over his own bass") "</td></tr>"))
+        (when-not list-only?
+          (let [{:keys [weights off]} (:style @state)
+                shown-costs (into {} (map (fn [c] [(:rule c) c]) (:costs shown)))]
+            (set! (.-innerHTML rules-el)
+                  (str "<tr><td></td><td class='key'>rule</td><td class='key'>weight</td><td class='key'>on the voices shown</td></tr>"
+                       (apply str (for [r voice-rules :let [id (:id r) w (get weights id 1) c (get shown-costs id)]]
+                                    (str "<tr title='" (esc (:doc r)) "'><td><input type='checkbox' data-voice-switch='" (esc id) "'" (when-not (contains? off id) " checked") "></td>"
+                                         "<td class='rid'>" (esc id) "</td><td>"
+                                         "<input type='range' min='0' max='3' step='0.05' value='" w "' data-voice-w='" (esc id) "'> <span class='num'>" (.toFixed w 2) "</span>"
+                                         "</td><td class='key'>" (when c (str (.toFixed (:cost c) 2) " · " (esc (:why c)))) "</td></tr>")))))))))))
+
 (defn draw-one! []
   (let [i (:sel @state) n (count (:places (:out @state)))]
     (set! (.-textContent ($ "one-title")) (str "Phrase " (inc i) " of " n))
     (set! (.-disabled ($ "one-prev")) (zero? i))
     (set! (.-disabled ($ "one-next")) (>= (inc i) n))
-    (draw-one-score!) (draw-one-figures!) (draw-one-bass!) (draw-one-rules!) (draw-marks!)))
+    (draw-one-score!) (draw-one-figures!) (draw-one-bass!) (draw-one-voices!) (draw-one-rules!) (draw-marks!)))
 
 ;; ───────── the phrases, the alternatives, the rules, the code ─────────
 
@@ -1397,6 +1515,12 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
         bass (notes-of line #(let [x (nth qs %)] (or (:fill x) (and (not bl) (> (:q x) (- (:len x) 1 (or (:hold cand) 0)))))))]
     (doseq [n sop] (organ! ctx (:midi n) (+ t0 (* q (:on n))) (* q (:len n)) 0.075))
     (doseq [n bass] (organ! ctx (:midi n) (+ t0 (* q (:on n))) (* q (:len n)) 0.08))
+    ;; the inner voices: the realization shown, or Bach's alto and tenor
+    (when-let [iv (when bl (inner-shown i))]
+      (let [v (voices-of i)
+            parts (if bach? [(map first (:bach v)) (map second (:bach v))] [(:alto iv) (:tenor iv)])]
+        (doseq [ms parts n (notes-of (map (fn [x] (nth (vec ms) (:q x) nil)) qs) (fn [k] (and (pos? k) (= (nth (vec ms) (:q (nth qs k)) nil) (nth (vec ms) (:q (nth qs (dec k))) nil)) (:fill (nth qs k)))))]
+          (organ! ctx (:midi n) (+ t0 (* q (:on n))) (* q (:len n)) 0.06))))
     (when (:figv @state)
       (doseq [[k x] (map-indexed vector (figure-line (if bach? ba ea) qs)) :when x]
         (if-let [[e1 e2] (:split x)]
@@ -1469,6 +1593,23 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                                    (when-let [n (.-nextElementSibling (.-target e))] (set! (.-textContent n) (.toFixed (js/parseFloat (.. e -target -value)) 2)))
                                    (draw-one-score!) (draw-one-figures!)
                                    (draw-one-bass! true))))
+(on "innerv" "change" (fn [e] (swap! state assoc :innerv? (.-checked (.-target e))) (draw-one!)))
+(on "voices-alts" "mouseover" (fn [e] (when-let [el (.closest (.-target e) "[data-voices]")]
+                                        (let [id (.getAttribute el "data-voices")]
+                                          (when (not= id (:voice-hover @state)) (swap! state assoc :voice-hover id) (draw-one-score!))))))
+(on "voices-alts" "mouseleave" (fn [_] (swap! state assoc :voice-hover nil) (draw-one-score!)))
+(on "voices-alts" "click" (fn [e] (when-let [el (.closest (.-target e) "[data-voices]")]
+                                    (let [id (.getAttribute el "data-voices") i (:sel @state) k [i (:id (kept-line i))]]
+                                      (swap! state update :voice-pins #(if (= id (get % k)) (dissoc % k) (assoc % k id)))
+                                      (draw-one-score!) (draw-one-voices! true)))))
+(on "voices-rules" "change" (fn [e] (when-let [id (.getAttribute (.-target e) "data-voice-switch")]
+                                      (swap! state update-in [:style :off] #(if (.. e -target -checked) (disj % id) (conj % id)))
+                                      (draw-one-score!) (draw-one-voices!))))
+;; a weight dragged: the realizations re-ranked while it moves
+(on "voices-rules" "input" (fn [e] (when-let [id (.getAttribute (.-target e) "data-voice-w")]
+                                     (swap! state assoc-in [:style :weights id] (js/parseFloat (.. e -target -value)))
+                                     (when-let [n (.-nextElementSibling (.-target e))] (set! (.-textContent n) (.toFixed (js/parseFloat (.. e -target -value)) 2)))
+                                     (draw-one-score!) (draw-one-voices! true))))
 (on "figvoice" "change" (fn [e] (swap! state assoc :figv (.-checked (.-target e))) (draw-one!)))
 (on "alts" "click" (fn [e] (when (.closest (.-target e) "[data-allalts]")
                              (swap! state update :all-alts? not) (draw-alts!))))
