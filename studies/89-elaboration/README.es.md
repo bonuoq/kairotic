@@ -109,6 +109,36 @@ saltos y saltos de octava, movimiento contrario a la soprano y en 3ªs, 6ªs o 1
 los de Bach se leen al lado desde sus cuatro voces. Un rasgo no pesa nada: el coste sigue siendo lo que era, un aviso de
 lo rara que es una línea según las cuentas de Bach, no una medida de lo buena que es.
 
+## Paso 4: las voces interiores (`engine/voices.cljc`)
+
+Entre la soprano y la línea que eligió el paso 2, la contralto y el tenor como los escribe bach-4, del Estudio 76
+(`studies/76-continuo/kairotic/rules.mjs`, `fromOuter`). Sus reglas son duras (sin 5ªs ni 8ªs paralelas, la 7ª baja
+por grado, la sensible sin doblar…) y sus costes son los de Bach, contados de sus voces interiores (cómo toman las
+notas de cada acorde, cómo se mueven y cuánto se separan). **El cifrado de la línea se obedece**: cada acorde es el que
+escribió el paso 2, y el paso 4 nunca lo cambia (el orden de la escalera: un paso posterior no altera uno anterior).
+
+Por eso el paso 2 pregunta antes. Su regla dura *bass/inner-voices* descarta una línea bajo la que ninguna contralto y
+ningún tenor obedecen su cifrado, y dice dónde se paran (la negra y la regla de bach-4 que más descarta ahí), salvo que
+ninguna línea de la frase lo permita: entonces la línea se queda y el paso 4 dice dónde se paran las voces. El puente
+dibuja diez líneas desde el último bajo de la frase anterior (antes, cuatro), porque muchas se descartan.
+
+Una candidata del paso 4 es una realización. Cuántas hay bajo la línea se cuenta exactamente; se sortean doce (el motor
+de bach-4 cerca de su más barata, luego más libre, y algunas al azar entre todas) y las ordenan reglas con nombre que
+agrupan los costes de bach-4: *voices/spacing*, *voices/roles* (qué nota del acorde toma cada voz), *voices/doubling*,
+*voices/lines* (cómo se mueven), *voices/against-outer*, *voices/dissonance* y *voices/other* para el resto. En la
+página cada peso se puede arrastrar y cada regla apagar; al pasar sobre una realización se ve y se oye en la partitura,
+y un clic la fija.
+
+En 24 corales apartados (142 frases, lo más barato de todo, sin sorteo; `tools/voices.mjs`): se escriben contralto y
+tenor en 138; en 4 ninguna línea de la frase lo permite. El paso 2 descarta por ello 24,6 líneas por frase (quedan 17,1),
+y elige otra línea que sin la regla en 49 de las 142 frases, con rasgos casi iguales (saltos 2,97 por frase frente a
+3,15, movimiento contrario 2,89 frente a 3,01, ámbito 9,7 semitonos).
+Bajo una línea hay una mediana de 2 560 realizaciones. Las voces interiores repiten, van por grado, por 3ª y saltan el
+27,8 / 43,6 / 18,1 / 10,5 % de las veces (Bach 29,6 / 39,0 / 20,1 / 11,3); soprano y contralto a 4,9 semitonos (Bach
+5,5), contralto y tenor a 5,0 (5,5), tenor y bajo a 10,4 (8,5). El bajo cifrado del propio Bach, leído igual, deja que
+las voces de bach-4 lo obedezcan en 50 de 70 frases apartadas: sus reglas duras descartan también a Bach en una de cada
+tres frases (por debajo del bajo, la 7ª que baja por grado), y con el cifrado como deseo, en 69.
+
 ## Grados en do móvil (`engine/tonal.cljc`)
 
 Todo lo que dice una cadencia se dice en do móvil, con el menor leído desde do (do re me fa sol le te, con la y ti
