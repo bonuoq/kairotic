@@ -3634,9 +3634,9 @@ See also: `phasor~`, `osc~`
 
 ### sing~ · `@kairotic/melopoeia`
 
-`sing~ [grc|ja] [pron]`
+`sing~ [grc|ja|de] [pron]`
 
-A tree with lyrics, sung (Study 75's voice): the tree of aoidos, of a text box, or any score whose notes carry syllables in; the voice out. Each syllable (or Japanese mora) becomes its phonemes in a pronunciation the language's file gives — Greek: attic (the default) or koine; Japanese: tokyo (sung, the default) or tokyo-spoken —, each phoneme the targets of a formant voice (lang/ipa.edn), and two Faust programs follow the curves drawn between them: a glottal source through four formants and the consonants' breath. Nothing is learnt: every value is data that can be read. The language is the tree's (its voice's :lang), or the box's first word (grc, ja). The whole line is rendered when the tree comes, at the tree's tempo (60 if it has none): :start (or bang, or a press) sings it, :stop stops it. While it sings the box shows the syllable sounding and its phonemes. [:pron :koine] another pronunciation; [:voice :alto] a voice of another size (bass, tenor, alto, soprano; or [:size 1.1], 0.8 large … 1.25 small); [:bpm 72] another tempo; [:vibrato 25] (cents), [:ring 0.3] (the singer's formant, 0 … 1), [:noise 1] (the breath's level). German does not sound yet.
+A tree with lyrics, sung (Study 75's voice): the tree of aoidos, of a text box, or any score whose notes carry syllables in; the voice out. Each syllable (or Japanese mora) becomes its phonemes in a pronunciation the language's file gives — Greek: attic (the default) or koine; Japanese: tokyo (sung, the default) or tokyo-spoken; German: sung (the stage pronunciation, Bühnenaussprache: the r rolled, the default) or spoken (the r after a vowel vocalized) —, each phoneme the targets of a formant voice (lang/ipa.edn), and two Faust programs follow the curves drawn between them: a glottal source through four formants and the consonants' breath. Nothing is learnt: every value is data that can be read. The language is the tree's (its voice's :lang), or the box's first word (grc, ja, de). The whole line is rendered when the tree comes, at the tree's tempo (60 if it has none): :start (or bang, or a press) sings it, :stop stops it. While it sings the box shows the syllable sounding and its phonemes. [:pron :koine] another pronunciation; [:voice :alto] a voice of another size (bass, tenor, alto, soprano; or [:size 1.1], 0.8 large … 1.25 small); [:bpm 72] another tempo; [:vibrato 25] (cents), [:ring 0.3] (the singer's formant, 0 … 1), [:noise 1] (the breath's level).
 
 **Inlets** 
 
@@ -3651,7 +3651,7 @@ A tree with lyrics, sung (Study 75's voice): the tree of aoidos, of a text box, 
 - `a tree`: rendered at its tempo, ready to sing
 - `:start · bang`: sings it from the start
 - `:stop`: stops it
-- `[:pron :koine] · [:pron :tokyo-spoken]`: another pronunciation (grc: attic, koine; ja: tokyo, tokyo-spoken)
+- `[:pron :koine] · [:pron :tokyo-spoken]`: another pronunciation (grc: attic, koine; ja: tokyo, tokyo-spoken; de: sung, spoken)
 - `[:voice :alto] · [:size 1.1]`: a voice of another size: bass, tenor, alto, soprano; 0.8 large … 1.25 small
 - `[:bpm 72]`: another tempo
 - `[:vibrato 25] · [:ring 0.3] · [:noise 1]`: the vibrato in cents, the singer's formant, the breath's level
