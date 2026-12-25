@@ -149,7 +149,26 @@ use({ ...R1, ...R2, ...R3, ...R4, ...R5 });
   t("... a seed draws one by the style, the same for the same seed", c.edn === d.edn);
   t("... each accent rule not kept, said on its syllable", a.whys.length === 17 && a.accent.every((r) => r.where.every((i) => a.whys[i].length > 0)));
   t("... a church mode, a tonos and its genus", sing("grc", line, { mode: "dorian" }).system === "E dorian" && sing("grc", line, { tonos: "hyperdorian", genus: "chromatic" }).system === "hyperdorian chromatic");
-  t("... Greek and Japanese, for now, and said", /Ancient Greek \(grc\) and Japanese/.test(throws(() => sing("de", "Ein feste Burg")) || ""));
+  t("... a language there is not, said", /no language la/.test(throws(() => sing("la", "Arma virumque")) || ""));
+  // German: the text box's time, a key, the chorales' style (styles/chorale.edn, counted by its tool)
+  const burg = "Ein feste Burg ist unser Gott,\nein gute Wehr und Waffen.\nEr hilft uns frei aus aller Not,\ndie uns jetzt hat betroffen.";
+  const g = sing("de", burg), plain = (e) => e.replace(/:pitch "[^"]+"/g, ':pitch "b4"');
+  const pitches = (e) => [...e.matchAll(/:pitch "([a-g][#b]*)(\d)"/g)].map((m) => m[1] + m[2]);
+  t("sing() in German: G major in the chorales' style, its time the text box's (the same tree, a pitch a syllable)",
+    g.system === "G major" && g.style === "chorale" && BigInt(g.count) > 10n ** 20n && plain(g.edn) === read("de", burg).edn, g.count + " · " + g.system);
+  t("... it starts and ends where the chorales do, ending on the tonic, in a soprano's register",
+    ["g4", "g5", "d4"].includes(pitches(g.edn).at(-1)) && pitches(g.edn).every((x) => /^(d4|e4|f#4|g4|a4|b4|c5|d5|e5|f#5|g5|a5|b5|c6|d6|e6|b3|c4)$/.test(x)), pitches(g.edn).join(" "));
+  const em = sing("de", burg, { key: "em" });
+  t("... in E minor too, its tonic E4; a seed draws another, the same for the same seed",
+    em.system === "E minor" && /^e4$/.test(pitches(em.edn).at(-1)) && sing("de", burg, { seed: 3 }).edn === sing("de", burg, { seed: 3 }).edn && sing("de", burg, { seed: 3 }).edn !== g.edn, pitches(em.edn).join(" "));
+  const STY = (await import("../packages/melopoeia/assets/melopoeia.mjs")).STYLE_FILES.chorale;
+  const st = sing("de", burg, { stress: true, seed: 1 }), off = sing("de", burg, { seed: 1 });
+  t("... stress-height off by default; [:stress] weighs it as the chorales do, and says where a stressed syllable lies low",
+    off.stress === 0 && st.stress === STY["stress-height"] && st.stress > 0 && st.accent[0].rule === "stress-height" && st.accent[0].applies > 0
+      && st.accent[0].where.length <= off.accent[0].where.length && off.accent[0].where.every((i) => off.whys[i].length > 0), `${off.accent[0].where.length} → ${st.accent[0].where.length} of ${st.accent[0].applies}`);
+  t("... a meter, a mode, a note for a key and a style there is not, said",
+    /no meters/.test(throws(() => sing("de", burg, { meter: "free" })) || "") && /major or minor key/.test(throws(() => sing("de", burg, { mode: "dorian" })) || "") &&
+    /is a note, not a key/.test(throws(() => sing("de", burg, { key: "e" })) || "") && /no style greek/.test(throws(() => sing("de", burg, { style: "greek" })) || ""));
   // Japanese, in Koizumi's scales (Study 77's): counted as Study 74 counts with Study 77's engine and scales
   const haikuText = "furu ike ya / kawazu tobikomu / mizu no oto";
   const J77e = prosodyOf(await S77.loadLanguage(S77.languageUrl("ja")));
@@ -170,6 +189,12 @@ use({ ...R1, ...R2, ...R3, ...R4, ...R5 });
     /no Japanese scale xx/.test(throws(() => sing("ja", haikuText, { scale: "xx" })) || "") && /Greek tonos sings Greek/.test(throws(() => sing("ja", haikuText, { tonos: "lydian" })) || "") &&
     /Japanese scale sings Japanese/.test(throws(() => sing("grc", line, { scale: "in" })) || ""));
   t("... a tonos there is not is said", /no tonos xx/.test(throws(() => sing("grc", line, { tonos: "xx" })) || ""));
+}
+{
+  // the chorale style is what its tool counts from the corpus (in the studies: the corpus stays there)
+  const ST = await import("../studies/_shared/chorales/tools/style.mjs");
+  t("styles/chorale.edn is what studies/_shared/chorales/tools/style.mjs counts (calibrated on the even chorales, measured on the odd)",
+    readFileSync(ST.target, "utf8") === ST.styleEdn(ST.countStyle()));
 }
 const abox = readFileSync(join(root, "packages", "melopoeia", "src", "aoidos-box.cljs"), "utf8");
 t("the aoidos box brings the module at the package's own version", abox.includes(`@kairotic/melopoeia@${pkg.version}/dist/melopoeia.mjs`));

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **`aoidos de`: German sung (#536, @kairotic/melopoeia 0.8.0).** A German text is timed as a `text` box times it
+  (a quarter a syllable, its stressed syllables on the strong beats) and its melody written by aoidos in a major or
+  minor key (`[:key :G]`, the default; `[:key :em]`), in a style that is data: `styles/chorale.edn`, counted by
+  `studies/_shared/chorales/tools/style.mjs` from the sopranos of Bach's chorales with the words he set (Study 74's
+  fit; calibrated on 978 phrases, measured on 1073 others: a written note's log-likelihood −1.52 a choice, against
+  −2.26 with aoidos's own weights). Counted first: the stress asks little of the pitch in the chorales (a hymn's tune
+  serves every stanza; its stress is the meter's), so the new soft rule `stress-height` (a stressed syllable lower
+  than the notes on either side costs) is off unless `[:stress]` turns it on, with the weight the chorales give it
+  (decided by the maintainer). `styles/` travels in `assets/languages.mjs` (`STYLES`).
 - **`sing~` sings German (#536, @kairotic/melopoeia 0.7.0).** `lang/de-phonemes.edn`: how a German word is sung,
   read whole — a vowel long or short by what follows it, an unstressed e a schwa (the stress engine's classes say
   where), b d g voiceless at a syllable's end, ch as k, x or ç by its place, s voiced before a vowel, st and sp ʃt ʃp

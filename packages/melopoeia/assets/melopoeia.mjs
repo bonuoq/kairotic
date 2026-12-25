@@ -21,6 +21,11 @@ import { tetrachordSystem, JAPANESE } from "./scales.mjs";
 import { phonemesOf, pronunciations } from "./phonemes.mjs";
 import { curves } from "./tract.mjs";
 import * as V from "./voice.mjs";
+import { STYLES } from "./languages.mjs";
+import { readEdn } from "./edn.mjs";
+
+/** aoidos's styles that are data (styles/*.edn): the chorale's, counted from Bach's sopranos. */
+export const STYLE_FILES = Object.fromEntries(Object.entries(STYLES).map(([k, v]) => [k, readEdn(v)]));
 
 const engines = new Map();
 /** The prosody engine of a language, made once. */
@@ -49,7 +54,7 @@ const stressEngines = new Map();
 const stressEngineOf = (id) => { if (!stressEngines.has(id)) stressEngines.set(id, stressOf(loadLanguage(id))); return stressEngines.get(id); };
 
 /**
- * A text in a language whose accent is a stress found by rules (German) → a tree in 4/4, a quarter a syllable, as
+ * A text in a language whose accent is a stress found by rules (German) → its time in 4/4, a quarter a syllable, as
  * the chorales set their words: each line on the beats (1 and 3 strong, 2 and 4 weak) that put more of its prominence
  * (the language's :prominence of each class) on the strong ones — with an upbeat or without; the first line's first
  * strong syllable on the first beat, the last syllable of a line held a quarter more where the next line would
@@ -57,12 +62,12 @@ const stressEngineOf = (id) => { if (!stressEngines.has(id)) stressEngines.set(i
  * left are prosody-claims' to show. Against Bach (1,834 phrases in 4/4 set a quarter a syllable, each read as a line):
  * 85.9 % of the syllables on the same kind of beat as his; 94.2 % of the stressed ones on a strong beat (his 91.2 %).
  */
-function readStressed(id, text) {
+function stressedTime(id, text) {
   const S = stressEngineOf(id);
   const prom = loadLanguage(id).prominence || {};
   const lines = S.readText(text);
-  const notes = [];                                   // {at, dur, lyric} in quarters
-  let t = 0;
+  const notes = [];                                   // {at, dur, lyric, word, line, first, last, cls} in quarters
+  let t = 0, word = 0;
   lines.forEach((line, li) => {
     const syls = line.words.flatMap((w) => w.syls);
     if (!syls.length) return;
@@ -78,18 +83,25 @@ function readStressed(id, text) {
       if (!(x.first && x.last)) lyric.wordpos = x.first ? ":i" : x.last ? ":t" : ":m";
       lyric.accent = ":" + x.class;
       if (i === syls.length - 1) lyric.lend = true;
-      notes.push({ at: start + i, dur: 1, lyric });
+      notes.push({ at: start + i, dur: 1, lyric, word, line: li, first: !!x.first, last: !!x.last, cls: x.class });
+      if (x.last) word++;
     });
     t = start + syls.length;
     line.units = syls.map((x) => x.text);
     line.classes = syls.map((x) => x.class);
   });
-  if (!notes.length) return { edn: toEdn([":voice", { lang: id }]), lines: [] };
-  // the last note to the end of its bar
-  const last = notes[notes.length - 1];
-  last.dur += (4 - ((last.at + last.dur) % 4)) % 4;
-  const end = last.at + last.dur;
-  // into bars of four quarters, a note across a bar cut and tied; the first bar led by its rest
+  if (notes.length) {
+    // the last note to the end of its bar
+    const last = notes[notes.length - 1];
+    last.dur += (4 - ((last.at + last.dur) % 4)) % 4;
+  }
+  return { notes, lines: lines.map((l) => ({ text: l.text, meter: "4/4", upbeat: !!l.upbeat, units: l.units || [], classes: l.classes || [] })) };
+}
+
+/** Notes {at, dur, pitch, lyric?} in quarters → a voice in 4/4 (EDN): a note across a bar cut and tied, the first bar
+ *  led by its rest. */
+function barsOf(id, notes) {
+  const end = notes[notes.length - 1].at + notes[notes.length - 1].dur;
   const bars = [];
   for (let b = 0; b * 4 < end; b++) bars.push([":measure", b === 0 ? { meter: [4, 4] } : {}]);
   if (notes[0].at > 0) bars[0].push([":rest", { dur: notes[0].at }]);
@@ -98,14 +110,23 @@ function readStressed(id, text) {
     const stop = n.at + n.dur;
     while (from < stop) {
       const to = Math.min(stop, (Math.floor(from / 4) + 1) * 4);
-      const a = { pitch: "b4", dur: to - from, ...(first ? n.lyric : {}) };
+      const a = { pitch: n.pitch, dur: to - from, ...(first ? n.lyric || {} : {}) };
       if (to < stop) a.tie = true;
       bars[Math.floor(from / 4)].push([":note", a]);
       from = to; first = false;
     }
   }
-  const tree = [":voice", { lang: id }, ...bars];
-  return { edn: toEdn(tree), lines: lines.map((l) => ({ text: l.text, meter: "4/4", upbeat: !!l.upbeat, units: l.units || [], classes: l.classes || [] })) };
+  return toEdn([":voice", { lang: id }, ...bars]);
+}
+
+/**
+ * A text in a language whose accent is a stress found by rules (German) → a tree in 4/4, a quarter a syllable, as
+ * the chorales set their words (stressedTime), on one pitch (b4).
+ */
+function readStressed(id, text) {
+  const { notes, lines } = stressedTime(id, text);
+  if (!notes.length) return { edn: toEdn([":voice", { lang: id }]), lines: [] };
+  return { edn: barsOf(id, notes.map((n) => ({ at: n.at, dur: n.dur, pitch: "b4", lyric: n.lyric }))), lines };
 }
 
 /** A text read in a language → its tree, as EDN, and its lines. A meter the language does not have is said. */
@@ -174,9 +195,12 @@ export function loadRules(origins) {
  * → {edn (the tree), lines, count (how many melodies the rules allow, as a string), accent ([{rule, kept, applies,
  * where: [syllable…]}]), whys (each syllable's accent rules not kept there), system}.
  */
-export function sing(id, text, { meter, tonos, genus = "diatonic", scale, tuning, mode, tonic = "E", final, melisma = 2, style, seed } = {}) {
+export function sing(id, text, opts = {}) {
   const L = loadLanguage(id);
-  if (id !== "grc" && id !== "ja") throw new Error(`aoidos sings Ancient Greek (grc) and Japanese (ja) for now, not ${L["language/name"] || id}`);
+  if (L.accent && L.accent.source === "rules" && L.stress) return singStressed(id, text, opts);
+  const { meter, tonos, genus = "diatonic", scale, tuning, mode, tonic = "E", final, melisma = 2, style: style0, seed } = opts;
+  let style = style0;
+  if (id !== "grc" && id !== "ja") throw new Error(`aoidos sings Ancient Greek (grc), Japanese (ja) and German (de) for now, not ${L["language/name"] || id}`);
   const ja = id === "ja";
   style = style || (ja ? "plain" : "greek");
   const { names, fallback } = metersOf(id);
@@ -221,6 +245,71 @@ export function sing(id, text, { meter, tonos, genus = "diatonic", scale, tuning
   return { edn: r.edn, lines: r.lines, count: String(count), accent,
            whys: whyOf.map((w) => w.join("; ")),
            system: t ? `${t} ${genus}` : sc ? A.S.name || `${sc} on ${tonic}` : `${tonic} ${mode}` };
+}
+
+/**
+ * A text sung in a language whose accent is a stress (German): its time read as the text box reads it (stressedTime:
+ * a quarter a syllable, the stressed ones on the strong beats, an upbeat where the line asks), its melody written by
+ * aoidos in a major or minor key with a style that is data (styles/*.edn: "chorale", counted from the sopranos of
+ * Bach's chorales — its weights, where a line's last syllables go, where a song starts and ends, its ambitus). The
+ * accent asks nothing of the pitch unless asked: opts.stress (true: the weight the chorales give it; a number: that
+ * weight) makes a stressed syllable lower than the notes on either side cost. opts: key ("G", the default; "em"…),
+ * final (the degree it ends on, from the tonic: 0, or −7 an octave down…), melisma (the most notes a syllable, 1 by
+ * default), seed (as sing's) → sing's shape; accent [{rule: "stress-height", kept, applies, where}].
+ */
+function singStressed(id, text, { key = "G", style = "chorale", final, melisma, seed, stress, meter, tonos, scale, mode } = {}) {
+  const L = loadLanguage(id), name = L["language/name"] || id;
+  if (meter) throw new Error(`${name} is read a quarter a syllable, in 4/4: it has no meters`);
+  if (tonos || scale || mode) throw new Error(`${name} sings in a major or minor key ([:key :G], [:key :em]), not a tonos, a scale or a mode`);
+  const ST = STYLE_FILES[style];
+  if (!ST) throw new Error(`no style ${style} for ${name} (there is ${Object.keys(STYLE_FILES).join(", ")})`);
+  const K = AO.keyNamed(key);
+  if (!K || !["major", "minor"].includes(K.mode)) throw new Error(`${name} sings in a major or minor key (G, em…), not ${key}`);
+  const { notes, lines } = stressedTime(id, String(text));
+  if (!notes.length) throw new Error("there is no text to sing");
+  const STRESSED = ["S", "S2", "C"];
+  const time = notes.map((n) => ({ text: n.lyric.syl, accent: null, word: n.word, line: n.line, first: n.first, last: n.last,
+                                   lineEnd: !!n.lyric.lend, beats: n.dur, ...(STRESSED.includes(n.cls) ? { stressed: true } : {}) }));
+  const w = stress === true ? ST["stress-height"] : +stress || 0;
+  const finals = final !== undefined && final !== null ? [+final] : ST.rules.final.degrees;
+  // (the line's end is the formula's: the Greek line-end cost is not the chorales')
+  const A = AO.aoidos({ time, key: K, ambitus: ST.ambitus, maxRepeat: ST["max-repeat"], melisma: Math.max(1, Math.min(3, (melisma ?? ST.melisma) | 0 || 1)),
+                        formula: ST.formula, weights: { ...ST.weights, "line-end": 0, "stress-height": w },
+                        rules: { start: { degrees: ST.rules.start.degrees }, final: { degrees: finals } } });
+  if (A.error) throw new Error(A.error);
+  const count = A.count();
+  if (count === 0n) throw new Error("no melody keeps every rule on this text (try another final)");
+  const U = seed === undefined || seed === null ? A.engine({ temp: 0 }) : A.engine({ temp: 1, r: seeded(seed) });
+  if (!U) throw new Error("no melody found");
+  const Y = A.syllables, h = (c) => A.deg(c);
+  // (the tonic at the first of its octaves at or above the style's tonic-from, as the chorales were counted: G4, C4)
+  const oct = Math.ceil(((ST["tonic-from"] ?? 60) - A.midi(A.S.at(0))) / 12);
+  const pitchOf = (c) => {
+    const m = /^([A-G][♯♭𝄪]*)(-?\d+)$/.exec(String(A.name(c)));
+    return m[1].replace(/♯/g, "#").replace(/♭/g, "b").replace(/𝄪/g, "##").toLowerCase() + (+m[2] + oct);
+  };
+  // each syllable's beats: a note while the pitch holds, the syllable's text on its first
+  const out = [];
+  notes.forEach((n, s) => {
+    let cur = null;
+    for (let j = 0; j < n.dur; j++) {
+      const c = U[Y[s].at + j];
+      if (cur && cur.code === c) cur.dur++;
+      else { cur = { code: c, at: n.at + j, dur: 1, pitch: pitchOf(c), ...(j === 0 ? { lyric: n.lyric } : {}) }; out.push(cur); }
+    }
+  });
+  // the stressed syllables that lie below their neighbours (what stress-height weighs, kept or not)
+  const where = [];
+  let applies = 0;
+  Y.forEach((y, s) => {
+    if (!y.stressed || s === 0 || s === Y.length - 1 || Y[s + 1].line !== y.line) return;
+    applies++;
+    const last = h(U[y.at + y.beats - 1]); let j = y.at + y.beats - 1; while (j >= 1 && U[j - 1] === U[y.at + y.beats - 1]) j--;
+    if (j >= 1 && j >= y.at && last < h(U[j - 1]) && h(U[Y[s + 1].at]) > last) where.push(s);
+  });
+  const whys = Y.map((y, s) => (where.includes(s) ? "the stressed syllable lies below the notes on either side" : ""));
+  return { edn: barsOf(id, out), lines, count: String(count), accent: [{ rule: "stress-height", kept: applies - where.length, applies, where }],
+           whys, system: `${K.tonic} ${K.mode}`, style: ST.name, stress: w };
 }
 
 /**
