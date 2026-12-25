@@ -152,6 +152,17 @@ paso 2 sigue descartando 24,3 líneas por frase (antes 24,6) y 4 frases siguen s
 motor, lo que rechaza las voces es el acorde que pide el cifrado contra la soprano, no estos rasgos. Bajo una línea hay
 ahora una mediana de 4 180 realizaciones (2 560).
 
+**Una séptima con una nota de menos.** Bajo un 6/5 cuya soprano está en la octava del bajo, cuatro voces no pueden tocar
+el acorde entero, y bach-4 lo pide entero. Bach deja fuera una nota de una séptima invertida pocas veces: el 6/5 sin su
+5ª en el 0,138 % de sus negras, el 4/2 sin su 5ª el 0,186 %, el 6/4/3 sin su 3ª el 0,117 % (completos: 6,448, 3,362 y
+2,480 %; 14 516 negras de calibración). En el estilo del paso 4 también es un rasgo (*voices/incomplete*: la nota fuera,
+la del bajo doblada, pagando −log de esas proporciones). En 12 corales apartados (70 frases) el paso 2 descarta 23,4
+líneas por frase por falta de voces (antes 25,7) y quedan 17,6 (15,2); las 3 frases sin ninguna línea con voces
+siguen igual. Donde las voces se paran bajo una línea (6 corales apartados, 1 138 líneas), soltar el cifrado de esa
+sola negra las deja pasar en el 53 % (6/5 256, 7 176, 6/4 83), soltar también el anterior en otro 7 %; solo el 5 % se
+para con todo el cifrado libre. Lo que queda es sobre todo llegar al acorde, una séptima preparada desde el anterior,
+no el acorde solo.
+
 ## Grados en do móvil (`engine/tonal.cljc`)
 
 Todo lo que dice una cadencia se dice en do móvil, con el menor leído desde do (do re me fa sol le te, con la y ti

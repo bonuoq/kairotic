@@ -79,7 +79,7 @@ return ({"fits": false, "why": `${"no alto and tenor under it obey its figures: 
 }));
 
 };
-var trait_rates = ({"tenor-above-alto": 0.01343, "alto-above-soprano": 0.00172, "soprano-alto-apart": 0.00427, "alto-tenor-apart": 0.01082, "leading-tone-doubled": 0.04051});
+var trait_rates = ({"tenor-above-alto": 0.01343, "alto-above-soprano": 0.00172, "soprano-alto-apart": 0.00427, "alto-tenor-apart": 0.01082, "leading-tone-doubled": 0.04051, "six-five-without-fifth": 0.00138, "four-two-without-fifth": 0.00186, "six-four-three-without-third": 0.00117});
 var trait_cost = function (k) {
 return (-(Math.log(squint_core.get(trait_rates, k))));
 
@@ -125,6 +125,66 @@ return ({"bach89-leading-tone": trait_cost("leading-tone-doubled")})} else {
 return ({})};
 
 };
+var left_out = ({"6/5": [2, "six-five-without-fifth"], "4/2": [5, "four-two-without-fifth"], "6/4/3": [5, "six-four-three-without-third"]});
+var classes_of = function (N, t, x) {
+return (new Set(squint_core.map_indexed((function (i, c) {
+return N.V[i].vertical(t, c).cls;
+
+}), x)));
+
+};
+var chord_check = function (N, p__71) {
+const map___1_3 = p__71;
+const map___1_4 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1_3))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1_3))) ? (map___1_3) : (squint_core.seq_to_map_for_destructuring(map___1_3)))) : (map___1_3));
+const t_5 = squint_core.get(map___1_4, "t");
+const x_6 = squint_core.get(map___1_4, "x");
+const temp__23171__auto___7 = N.asked(t_5);
+if (squint_core.truth_(temp__23171__auto___7)) {
+const ch_8 = temp__23171__auto___7;
+const have_9 = classes_of(N, t_5, x_6);
+const fig_10 = N.B[t_5].chord;
+const left_11 = squint_core.first(squint_core.get(left_out, fig_10));
+const sounds_12 = (function (c) {
+if ((c === 0)) {
+return true} else {
+return have_9.has(c)};
+
+});
+if (((!squint_core.every_QMARK_((function (_PERCENT_1) {
+if (squint_core._EQ_(_PERCENT_1, left_11)) {
+return true} else {
+return sounds_12(_PERCENT_1)};
+
+}), ch_8.need)) || (!squint_core.every_QMARK_((function (_PERCENT_1) {
+const or_13_14 = ch_8.ok.includes(_PERCENT_1);
+if (squint_core.truth_(or_13_14)) {
+return or_13_14} else {
+if (squint_core.truth_(left_11)) {
+if ((_PERCENT_1 === 0)) {
+return squint_core.not(have_9.has(left_11))} else {
+return false}} else {
+return left_11}};
+
+}), Array.from(have_9))))) {
+return `${"the chord asked is "}${fig_10??''}`;
+};
+};
+
+};
+var incomplete_cost = function (N, p__72) {
+const map___1_3 = p__72;
+const map___1_4 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1_3))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1_3))) ? (map___1_3) : (squint_core.seq_to_map_for_destructuring(map___1_3)))) : (map___1_3));
+const t_5 = squint_core.get(map___1_4, "t");
+const x_6 = squint_core.get(map___1_4, "x");
+const ch_10 = N.asked(t_5);
+const vec___7_11 = ((squint_core.truth_(ch_10)) ? (squint_core.get(left_out, N.B[t_5].chord)) : (null));
+const left_12 = squint_core.nth(vec___7_11, 0, null);
+const trait_13 = squint_core.nth(vec___7_11, 1, null);
+if (squint_core.truth_(((squint_core.truth_(left_12)) ? (squint_core.not(classes_of(N, t_5, x_6).has(left_12))) : (left_12)))) {
+return ({"bach89-incomplete": trait_cost(trait_13)})} else {
+return ({})};
+
+};
 (v76.SOFT_BETWEEN["bach89-crossing"] = (function (N) {
 return ({"id": "bach89-crossing", "cost": (function (xx) {
 return crossing_cost(N, xx);
@@ -146,7 +206,21 @@ return leading_tone_cost(N, xx);
 })});
 
 }));
-var style = ({"style": "bach-4-traits", "version": "0.1.0", "extends": ["bach-4", "1.20.0"], "between": [["order", ({"within": null, "cross": true, "unison": true})], ["leading-tone-doubled", false]], "softBetween": [["bach89-crossing"], ["bach89-apart"], ["bach89-leading-tone"]]});
+(v76.SOFT_BETWEEN["bach89-incomplete"] = (function (N) {
+return ({"id": "bach89-incomplete", "cost": (function (xx) {
+return incomplete_cost(N, xx);
+
+})});
+
+}));
+(v76.BETWEEN["bach89-chord"] = (function (N) {
+return ({"id": "bach89-chord", "check": (function (xx) {
+return chord_check(N, xx);
+
+})});
+
+}));
+var style = ({"style": "bach-4-traits", "version": "0.2.0", "extends": ["bach-4", "1.20.0"], "between": [["order", ({"within": null, "cross": true, "unison": true})], ["leading-tone-doubled", false], ["chord", false], ["bach89-chord"]], "softBetween": [["bach89-crossing"], ["bach89-apart"], ["bach89-leading-tone"], ["bach89-incomplete"]]});
 var draws = 12;
 var parts_of = function (ob, R) {
 const P_1 = squint_core.get(ob, "P");
@@ -243,7 +317,7 @@ return []};
 }));
 
 };
-var groups = [({"id": "voices/spacing", "doc": "How far apart the voices lie: Bach's spacings of soprano, alto and tenor, neighbours meeting on the unison, the open position.", "features": (new Set (["bach-spacing", "unison", "open"]))}), ({"id": "voices/roles", "doc": "Which tone of the chord the alto and the tenor take, as Bach's take them from chord to chord over the bass's move.", "features": (new Set (["bach-roles"]))}), ({"id": "voices/doubling", "doc": "Which tone of the chord is doubled.", "features": (new Set (["doubling"]))}), ({"id": "voices/lines", "doc": "How the alto and the tenor move: their turns, steps and leaps as Bach's inner voices take them, notes held, returns, hovering, a climax.", "features": (new Set (["return", "novelty", "tie", "leap-size", "climax", "bach-turns", "motion", "hover", "bach-motion"]))}), ({"id": "voices/against-outer", "doc": "The inner voices against the soprano and the bass: the intervals they make with them and the perfect ones reached by direct motion.", "features": (new Set (["bach-vertical", "direct-perfect"]))}), ({"id": "voices/dissonance", "doc": "The dissonances the inner voices sound, strong and weak, as often as Bach's.", "features": (new Set (["dissonance-map"]))}), ({"id": "voices/crossing", "doc": "A voice above the one over it (the tenor above the alto, the alto above the soprano): a trait, as seldom as Bach's (the tenor above the alto in 1.3 % of his quarters).", "features": (new Set (["bach89-crossing"]))}), ({"id": "voices/apart", "doc": "Neighbouring upper voices more than an octave apart: a trait, as seldom as Bach's (alto and tenor in 1.1 % of his quarters, soprano and alto 0.4 %).", "features": (new Set (["bach89-apart"]))}), ({"id": "voices/leading-tone", "doc": "The leading tone doubled: a trait, as seldom as Bach's (4.1 % of his quarters).", "features": (new Set (["bach89-leading-tone"]))})];
+var groups = [({"id": "voices/spacing", "doc": "How far apart the voices lie: Bach's spacings of soprano, alto and tenor, neighbours meeting on the unison, the open position.", "features": (new Set (["bach-spacing", "unison", "open"]))}), ({"id": "voices/roles", "doc": "Which tone of the chord the alto and the tenor take, as Bach's take them from chord to chord over the bass's move.", "features": (new Set (["bach-roles"]))}), ({"id": "voices/doubling", "doc": "Which tone of the chord is doubled.", "features": (new Set (["doubling"]))}), ({"id": "voices/lines", "doc": "How the alto and the tenor move: their turns, steps and leaps as Bach's inner voices take them, notes held, returns, hovering, a climax.", "features": (new Set (["return", "novelty", "tie", "leap-size", "climax", "bach-turns", "motion", "hover", "bach-motion"]))}), ({"id": "voices/against-outer", "doc": "The inner voices against the soprano and the bass: the intervals they make with them and the perfect ones reached by direct motion.", "features": (new Set (["bach-vertical", "direct-perfect"]))}), ({"id": "voices/dissonance", "doc": "The dissonances the inner voices sound, strong and weak, as often as Bach's.", "features": (new Set (["dissonance-map"]))}), ({"id": "voices/crossing", "doc": "A voice above the one over it (the tenor above the alto, the alto above the soprano): a trait, as seldom as Bach's (the tenor above the alto in 1.3 % of his quarters).", "features": (new Set (["bach89-crossing"]))}), ({"id": "voices/apart", "doc": "Neighbouring upper voices more than an octave apart: a trait, as seldom as Bach's (alto and tenor in 1.1 % of his quarters, soprano and alto 0.4 %).", "features": (new Set (["bach89-apart"]))}), ({"id": "voices/leading-tone", "doc": "The leading tone doubled: a trait, as seldom as Bach's (4.1 % of his quarters).", "features": (new Set (["bach89-leading-tone"]))}), ({"id": "voices/incomplete", "doc": "An inverted 7th chord with a tone left out (a 6/5 or a 4/2 without its 5th, a 6/4/3 without its 3rd): a trait, as seldom as Bach's (0.1 to 0.2 % of his quarters).", "features": (new Set (["bach89-incomplete"]))})];
 var feature = function (k) {
 const i_1 = k.indexOf("/");
 if ((i_1 < 0)) {
@@ -265,8 +339,8 @@ return [k, v_3];
 const c_4 = squint_core.reduce(squint_core._PLUS_, 0, squint_core.map(squint_core.second, xs_2));
 if (squint_core.truth_(squint_core.seq(xs_2))) {
 return ({"cost": c_4, "why": (function () {
-return `${"bach-4's "}${squint_core.vec(squint_core.map((function (p__71) {
-const vec___5_8 = p__71;
+return `${"bach-4's "}${squint_core.vec(squint_core.map((function (p__73) {
+const vec___5_8 = p__73;
 const f_9 = squint_core.nth(vec___5_8, 0, null);
 const v_10 = squint_core.nth(vec___5_8, 1, null);
 return `${f_9??''}${" "}${v_10.toFixed(2)??''}`;
@@ -293,8 +367,8 @@ return [k, v_3];
 }), Object.keys(ps_1));
 if (squint_core.truth_(squint_core.seq(xs_2))) {
 return ({"cost": squint_core.reduce(squint_core._PLUS_, 0, squint_core.map(squint_core.second, xs_2)), "why": (function () {
-return `${"bach-4's "}${squint_core.vec(squint_core.map((function (p__72) {
-const vec___4_7 = p__72;
+return `${"bach-4's "}${squint_core.vec(squint_core.map((function (p__74) {
+const vec___4_7 = p__74;
 const f_8 = squint_core.nth(vec___4_7, 0, null);
 const v_9 = squint_core.nth(vec___4_7, 1, null);
 return `${f_8??''}${" "}${v_9.toFixed(2)??''}`;
@@ -344,4 +418,4 @@ return squint_core.get(inner_fit(squint_core.assoc(ctx, "index", i), place_2, li
 
 };
 
-export { soprano, apart_cost, inner_fit, group_rule, count_of, crossing_cost, trait_cost, realizations, feature, trait_rates, style, rules, outer, parts_of, units, known, leading_tone_cost, dead_end_why, line_of, no_key, problem, draws, groups, engine_figure, other_rule, step }
+export { soprano, apart_cost, inner_fit, group_rule, count_of, incomplete_cost, crossing_cost, classes_of, trait_cost, realizations, chord_check, feature, trait_rates, style, rules, outer, parts_of, units, known, left_out, leading_tone_cost, dead_end_why, line_of, no_key, problem, draws, groups, engine_figure, other_rule, step }
