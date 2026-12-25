@@ -196,6 +196,44 @@ A box Claude builds inside, from the request in its text: agent "…". Its conte
 
 See also: `patch`, `comes`, `euclid`
 
+### aoidos · `@kairotic/melopoeia`
+
+`aoidos [grc] [meter]`
+
+A text sung (ἀοιδός, the singer): an Ancient Greek text in — a string, the words of a message, or the tree of a text box —, its melody out as a tree (left), a note or a melisma a syllable, timed by the language's meter, each syllable under its note. The melody is Study 74's: written a beat at a time within hard rules (the ambitus, a start and an end on the final, the system's melodic intervals, a leap turned, a melisma by step) and weighed by the accent — the voice rises to an acute, the accented syllable holds its word's highest note, a circumflex falls, the voice falls after the accent — with the style learned from Mesomedes and the Delphic paeans. A syllable whose accent rules the melody does not keep has their why on its note (the analysis layer: a score after it marks it red). The most likely melody first; bang draws another (with its seed, the same again), :best the most likely again. The words: the meter (hexameter, pentameter, iambic-trimeter, iambic-dimeter, free, seikilos). [:tonos :lydian] a Greek system (its genus: [:tonos :lydian :chromatic]), [:mode :dorian :E] a church mode, [:final 0] the degree it ends on, [:melisma 1] the most notes a syllable (1 to 3, 2 by default). On the right {:count :system :accent :seed}: how many melodies the rules allow, how each accent rule is kept.
+
+**Inlets** 
+
+0. a text (a string, the words of a message, or a text box's tree); [:meter hexameter]; [:tonos :lydian]; [:mode :dorian :E]; [:final 0]; [:melisma 1]; bang; :best; :clear
+
+**Outlets** 
+
+0. the melody as a tree: each syllable under its note, the accent rules it does not keep as its :why
+1. {:count :system :accent :seed}, or [:error "…"]
+
+**Messages and gestures**
+
+- `a text`: sung: the most likely melody
+- `bang`: another melody, drawn by the style (its seed on the right: the same seed, the same melody)
+- `:best`: the most likely melody again
+- `[:tonos :lydian] · [:tonos :hyperdorian :chromatic]`: a Greek system and its genus
+- `[:mode :dorian :E]`: a church mode and its tonic
+- `[:final 0] · [:melisma 1]`: the degree it ends on · the most notes a syllable
+
+**Try:** Click the message: the first line of the Odyssey comes out sung in the Lydian tonos. Click the aoidos box (or send bang) for another melody; send [:melisma 1] for a note a syllable. Show the score's analysis: the syllables whose accent the melody does not keep are red.
+
+```clojure
+(box :b1 "msg \"ἄνδρα μοι ἔννεπε, μοῦσα, πολύτροπον, ὃς μάλα πολλὰ\"" 40 30)
+(box :b2 "aoidos grc hexameter" 40 80)
+(box :b3 "score" 40 140)
+(box :b4 "print" 320 80)
+(connect :b1 0 :b2 0)
+(connect :b2 0 :b3 0)
+(connect :b2 1 :b4 0)
+```
+
+See also: `text`, `prosody`, `score`
+
 ### bang
 
 A button: when pressed (or on receiving anything) it sends a bang.
@@ -3749,7 +3787,7 @@ A text read in a language and given out as a musical tree (left): one note per s
 (connect :b2 1 :b4 0)
 ```
 
-See also: `tree`, `msg`, `prosody`
+See also: `tree`, `msg`, `prosody`, `aoidos`
 
 ### timeline
 
