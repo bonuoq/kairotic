@@ -209,6 +209,15 @@ Arrastra un peso o desmarca una regla: la lista se rehace mientras arrastras. Cl
 las frases en que habló, y su código. Las notas se guardan con la cadencia y las reglas que la pusieron primera, y se
 copian como EDN.
 
+**Tus elecciones, en orden.** Cada elección en la página (una cadencia, una celda del plan, una línea del bajo, las
+voces interiores fijadas o devueltas; un peso al soltarlo, una regla encendida o apagada; Draw, Cheapest, Unpin all) se
+guarda en este navegador en el orden en que se hizo, como un cambio de la historia tal como los clasifica la app
+(Estudio 92: `:i`, `:type`, `:event`). Una elección que fija un lugar lleva además su decisión en la forma de traza que
+comparten todos los motores ([Motores que proponen](../../docs/engines.es.md): `:step :place :chosen :by :remain
+:alternatives`, cada alternativa con su coste y sus juicios): qué se eligió, quién, entre qué, y por qué costaba lo que
+costaba. **Export my choices** las descarga para el coral que se ve, con lo que está fijado ahora y cada frase como
+suena; **Clear** las olvida.
+
 ## Herramientas y lo que encontraron (22 de diciembre de 2026)
 
 | herramienta | qué |

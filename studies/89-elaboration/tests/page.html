@@ -207,6 +207,19 @@ try {
     is("… step 2 refuses the lines under which no alto and tenor obey their figures (bass/inner-voices), and says why",
        ev("(boolean (some #(= \"bass/inner-voices\" (:id %)) elaboration-page/bass-rules))") &&
        ev("(let [b (elaboration-page/bass-of (:sel @elaboration-page/state))] (boolean (and (number? (:refusedInner b)) (every? #(:fits (:inner %)) (:lines b)))))"));
+    // the musician's choices kept in order, each fixed place a decision in the trace's form every engine shares
+    const { traceProblems } = await import("../../91-topoi/kairotic/contract.mjs");
+    const kept = () => JSON.parse(w.localStorage.getItem("kairotic-89-choices") || "[]");
+    const n0 = kept().length;
+    d.querySelectorAll("#voices-alts tr[data-voices]")[1].click();
+    d.querySelectorAll("#voices-alts tr[data-voices]")[1].click();
+    const last = kept().slice(n0);
+    is("the choices are kept in order, each a change of the history with its decision in the trace's form (docs/engines.md)",
+       last.length === 2 && last.every((c) => c.type === "material" && c.trace && c.trace.step === "voices") &&
+       last[0].trace.by === "musician" && last[1].trace.by === "engine" && traceProblems(last.map((c) => c.trace)).length === 0);
+    const ex = w.scittle.core.eval_string("(clj->js (elaboration-page/export-choices!))");
+    is("… and exported with what is fixed now and every phrase as it sounds",
+       ex.study === "89-elaboration" && ex.choices.length >= 2 && ex.phrases.length > 1 && ex.phrases[0].satb[0].length === 4);
   }
 } catch (e) { errors.push(String(e.message || e)); }
 for (const e of errors) results.push(["no error: " + e, false]);

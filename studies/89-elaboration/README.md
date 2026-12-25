@@ -201,6 +201,14 @@ it are lit in the code panel. Click it: pinned. Hold ⌥: the next three, under 
 ranking is redone while you drag. Click a rule's name: the phrases it spoke on are marked, and its code. Notes are kept
 with the cadence and the rules that put it first, and copied as EDN.
 
+**Your choices, kept in order.** Every choice on the page (a cadence, a cell of the plan, a line of the bass, the
+inner voices fixed or given back; a weight released, a rule switched; Draw, Cheapest, Unpin all) is kept in this browser
+in the order it was made, as a change of the history as the app classes them (Study 92: `:i`, `:type`, `:event`). A
+choice that fixes a place also carries its decision in the trace's form every engine shares
+([Engines that propose](../../docs/engines.md): `:step :place :chosen :by :remain :alternatives`, each alternative with
+its cost and its claims): what was chosen, by whom, among what, and why each cost what it did. **Export my choices**
+downloads them for the chorale shown, with what is fixed now and every phrase as it sounds; **Clear** forgets them.
+
 ## Tools and what they found (22 December 2026)
 
 | tool | what |
