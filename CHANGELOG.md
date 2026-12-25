@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Study 93: tetrachord — a voice for four notes going down, on four levels** (#353, #731). The first engine written
+  on the contract of `docs/engines.md` from the start: a mould, a skeleton (suspensions included), a rhythm and figures
+  of diminution, in six modes, for a tetrachord in the upper voice or in the bass. The skeleton is judged by the rules
+  of counterpoint and by those of partimento, both of `@kairotic/rules` and unchanged; Study 64's figures are data
+  (`moulds.edn`), checked against its functions in 884 cases, and serve either voice. Fixing a place makes again what
+  lies below it; what breaks a rule stays with its warning. The first style follows Ornithoparchus (in Dowland's
+  translation) and Morley; no music was counted for it, and its weights are the ear's.
 - **`aoidos de`: German sung (#536, @kairotic/melopoeia 0.8.0).** A German text is timed as a `text` box times it
   (a quarter a syllable, its stressed syllables on the strong beats) and its melody written by aoidos in a major or
   minor key (`[:key :G]`, the default; `[:key :em]`), in a style that is data: `styles/chorale.edn`, counted by

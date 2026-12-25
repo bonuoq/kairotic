@@ -127,5 +127,8 @@ chose before: that is what makes the reading worth trusting. The three that are 
 | The live answer ([Study 80](../studies/80-answer/)) | `answer.mjs` | a moment, odds, a seed |
 | A partimento (`@kairotic/cac`, `@kairotic/rules`) | `schemata.mjs` | two steps, an exact count, fixing a note |
 
+The first engine written on this contract from the start, with no translation, is [Study 93](../studies/93-tetrachord/):
+a voice for a descending tetrachord, on four levels.
+
 Engines stay in `.mjs` (or `.cljc` compiled to it); moulds and styles are data. Not everything that shows variants is
 such a system: the variants of a `faust~` box judge nothing, and need none of this.

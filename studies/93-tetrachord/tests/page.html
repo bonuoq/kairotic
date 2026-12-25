@@ -1,0 +1,68 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 93 · tetrachord · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../index.html" style="width:1280px;height:1400px;border:0"></iframe>
+<script type="module">
+// The study's page in a frame: its four levels and its score drawn; the mode and the place changed; a mould, a skeleton
+// note and a refused one fixed and let go; a rule switched off; a place clicked marked in the score; the promises tried.
+const results = [], errors = [];
+const is = (what, ok) => results.push([what, !!ok]);
+const frame = document.getElementById("page");
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+const w = frame.contentWindow, d = frame.contentDocument;
+w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+const wait = async (ok, ms = 60000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 50)); } return false; };
+const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)];
+const fire = (el, type) => el.dispatchEvent(new w.Event(type, { bubbles: true }));
+const row = (step) => $$(`[data-step="${step}"] .place b`).map((b) => b.textContent), all = () => ["mould", "skeleton", "rhythm", "figures"].map((s) => row(s).join()).join(" | ");
+const set = (id, v, type = "change") => { const el = $("#" + id); el.value = v; fire(el, type); };
+const look = (i) => $(`[data-place="${i}"]`).click();
+try {
+  is("the page loads: a mould, seven notes, six rhythms and six figures", await wait(() => w.kairoticReady) && row("mould").length === 1 && row("skeleton").length === 7 && row("rhythm").length === 6 && row("figures").length === 6);
+  is("its score: three staves, four bars", await wait(() => w.kairoticEngraved && $$("#score .measure").length === 4 && $$("#score .staff").length === 12));
+  set("mode", "ionian");
+  is(`in C, the Prinner: ${row("skeleton").join(" ")}`, row("mould")[0] === "prinner");
+  look(3);
+  is("a place looked at: its alternatives with their ways on, and its note marked in the score", $(".place.on").dataset.place === "3" && /ways on/.test($("#possible").textContent) && await wait(() => $$("#score .note.sel").length > 0));
+  const was = all();
+  const other = $("#possible tr:not(.chosen)") || $("#refused button"), id = other.dataset.alt;
+  other.click();
+  is(`${id} fixed: it stays, by the musician`, row("skeleton")[2].includes("◆") && row("skeleton")[2].includes(id));
+  $("#possible tr.chosen").click();
+  is("…and let go: as it was", all() === was);
+  const no = $$("#refused tr").find((r) => /(counterpoint|partimento)\//.test(r.textContent)).querySelector("button"), nid = no.dataset.alt;
+  no.click();
+  is(`a refused one, ${nid}, fixed: with ⚠ and its rule`, row("skeleton")[2].includes("⚠") && row("skeleton")[2].includes(nid) && /⚠/.test($("#possible .warn").textContent));
+  $("#free").click();
+  is("let go of all: as it was", all() === was);
+  look(0);
+  $('[data-alt="skeleton/sixths-octave"]').click();
+  is(`another mould fixed: ${row("skeleton").join(" ")}`, row("mould")[0] === "◆ sixths-octave" && all() !== was);
+  $("#free").click();
+  $("#draw").click();
+  const drawn = all();
+  $("#first").click();
+  is("another drawn, and the first choice again", drawn !== was && all() === was);
+  const still = () => row("rhythm").filter((x) => x === "a half").length, before = still();
+  set("density", "1.5", "input");
+  is(`more movement: ${before} half bars still, then ${still()}`, still() < before);
+  set("density", "0.6", "input");
+  $('#moulds [data-on="skeleton/prinner"]').click();
+  is(`the Prinner switched off: ${row("mould")[0]}`, row("mould")[0] !== "prinner" && $('#moulds [data-on="skeleton/prinner"]').closest(".topos").classList.contains("off"));
+  $('#moulds [data-on="skeleton/prinner"]').click();
+  set("mode", "aeolian"); set("place", "below"); set("rules", "counterpoint");
+  is(`in the bass, by counterpoint: ${row("skeleton").join(" ")}`, /lower voice/.test($("#status").textContent) && row("skeleton").every((x) => /\d/.test(x)));
+  look(8); $('[data-alt="QE"]').click(); look(14);
+  const n = $$("#possible tr").length;
+  $('[data-rule="two-dissonances"]').click(); look(14);
+  is(`a rule of the style switched off: ${n} figures possible, then ${$$("#possible tr").length}`, $$("#possible tr").length > n);
+  is("what every system promises, tried", await wait(() => $$("[data-promise]").length === 6) && !$$("#promises .warn").length);
+} catch (e) { errors.push(String(e && e.stack || e)); }
+for (const e of errors) results.push([`no error: ${e}`, false]);
+const bad = results.filter((r) => !r[1]);
+window.kairoticResults = { total: results.length, failed: bad.map((r) => r[0]) };
+document.getElementById("out").textContent = `${results.length - bad.length} / ${results.length} passed\n\n` +
+  results.map(([what, ok]) => (ok ? "  ok   " : "  FAIL ") + what).join("\n");
+</script>

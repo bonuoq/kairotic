@@ -143,6 +143,7 @@ Notation components return musical trees ([musical trees](mt.md)).
 - 💡 Harmonizing a tune — from aoidos to a chorale (started: Study 76)
 - 🔴 The engine — one model for problems of composition, compiled from Clojure, each step with its named rules and their reasons [#731](https://github.com/bonuoq/kairotic/discussions/731); a chorale's cadences first (Study 89): one phrase at a time, heard, marked, compared with Bach's
 - 🔴 One contract for the engines — Study 91: learnt moulds (topoi), judgements and traces as data, the same for any system that proposes; the chorale's cadences, the live answer and a partimento read through it ([engines that propose](engines.md))
+- 🔴 A common engine in two voices — Study 93: a mould, a skeleton (rules of counterpoint and of partimento), a rhythm and figures of diminution over a descending tetrachord in six modes; next, nothing given, and both voices moved [#353](https://github.com/bonuoq/kairotic/discussions/353)
 - 💡 A composition assistant — it judges and suggests while you write in the continuum (not started)
 
 ## Claude in Kairotic (`assistant`, agents)
