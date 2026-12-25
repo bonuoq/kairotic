@@ -14,7 +14,14 @@ import { stressOf } from "../packages/melopoeia/assets/stress.mjs";
 import * as S77 from "../studies/77-haiku/kairotic/language.mjs";
 import { prosodyOf } from "../studies/77-haiku/kairotic/prosody.mjs";
 import { rhythmOf } from "../studies/77-haiku/kairotic/rhythm.mjs";
-import { TEXTS } from "../studies/74-aoidos/kairotic/aoidos.mjs";
+import { TEXTS, aoidos as aoidos74 } from "../studies/74-aoidos/kairotic/aoidos.mjs";
+import * as AO from "../packages/melopoeia/assets/aoidos.mjs";
+import { sing, use } from "../packages/melopoeia/assets/melopoeia.mjs";
+import * as R1 from "../packages/rules/assets/rules.mjs";
+import * as R2 from "../packages/rules/assets/systems.mjs";
+import * as R3 from "../packages/rules/assets/soft.mjs";
+import * as R4 from "../packages/rules/assets/canon.mjs";
+import * as R5 from "../packages/rules/assets/tonal.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 let bad = 0, n = 0;
@@ -117,6 +124,27 @@ t("languages(): each with its meters, and whether it reads a text",
 const pkg = JSON.parse(readFileSync(join(root, "packages", "melopoeia", "package.json"), "utf8"));
 const box = readFileSync(join(root, "packages", "melopoeia", "src", "text.cljs"), "utf8");
 t("the text box brings the module at the package's own version", box.includes(`@kairotic/melopoeia@${pkg.version}/dist/melopoeia.mjs`));
+
+// aoidos: Study 74's engine in the package, the rules given (use), counting as the study counts
+use({ ...R1, ...R2, ...R3, ...R4, ...R5 });
+{
+  const line = "ἄνδρα μοι ἔννεπε, μοῦσα, πολύτροπον, ὃς μάλα πολλὰ";
+  const specs = [{ text: line, melisma: 1 }, { text: line, style: "greek", system: { tonos: "lydian" }, melisma: 1 },
+                 { text: line, style: "greek", system: { tonos: "hyperdorian", genera: ["chromatic"] }, melisma: 2 }];
+  t("aoidos in the package counts the melodies of a line as Study 74 does (a mode, the Lydian tonos, the chromatic hyperdorian)",
+    specs.every((sp) => AO.aoidos(sp).count() === aoidos74(sp).count()), specs.map((sp) => String(AO.aoidos(sp).count())).join(", "));
+  const a = sing("grc", line, { meter: "hexameter" }), b = sing("grc", line, { meter: "hexameter" });
+  t("sing(): the most likely melody, the same every time, as a tree with each syllable under its note",
+    a.edn === b.edn && a.edn.includes(':syl "ἄν"') && a.edn.includes(":pitch") && BigInt(a.count) > 10n ** 15n, a.count);
+  const c = sing("grc", line, { meter: "hexameter", seed: 11 }), d = sing("grc", line, { meter: "hexameter", seed: 11 });
+  t("... a seed draws one by the style, the same for the same seed", c.edn === d.edn);
+  t("... each accent rule not kept, said on its syllable", a.whys.length === 17 && a.accent.every((r) => r.where.every((i) => a.whys[i].length > 0)));
+  t("... a church mode, a tonos and its genus", sing("grc", line, { mode: "dorian" }).system === "E dorian" && sing("grc", line, { tonos: "hyperdorian", genus: "chromatic" }).system === "hyperdorian chromatic");
+  t("... Greek only, for now, and said", /Ancient Greek/.test(throws(() => sing("ja", "furu ike ya")) || ""));
+  t("... a tonos there is not is said", /no tonos xx/.test(throws(() => sing("grc", line, { tonos: "xx" })) || ""));
+}
+const abox = readFileSync(join(root, "packages", "melopoeia", "src", "aoidos-box.cljs"), "utf8");
+t("the aoidos box brings the module at the package's own version", abox.includes(`@kairotic/melopoeia@${pkg.version}/dist/melopoeia.mjs`));
 
 console.log(`${n - bad} of ${n}`);
 process.exit(bad ? 1 : 0);

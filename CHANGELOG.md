@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **`aoidos`: a text sung, as a box (#192, #536, @kairotic/melopoeia 0.4.0).** Step 4 of melopoeia. Study 74's engine
+  moves into the package (`assets/aoidos.mjs`, its Greek system `greek.mjs`; `@kairotic/rules` given to it, not
+  copied): an Ancient Greek text in (a string, or a `text` box's tree), its melody out as a tree, written a beat at a
+  time within its hard rules and weighed by the accent, in the style learned from Mesomedes and the Delphic paeans.
+  The most likely melody first, bang draws another (with its seed), `:best` the first again; a Greek tonos and its
+  genus, or a church mode; the accent rules a syllable's melody does not keep are its note's `:why`; on the right how
+  many melodies the rules allow. Counted as Study 74 counts (`tests/melopoeia.mjs`).
 - **A score marks in red the notes `cac judge` finds wrong (#536).** With its analysis shown, a note with a `:why` and
   no cost is red at full strength, its why on hover, as a clash of prosody is (decided by the maintainer).
 - **A score marks the clashes of prosody (#536, @kairotic/melopoeia 0.3.1).** With its analysis shown, a note with

@@ -101,5 +101,34 @@ export async function words(page, check) {
   const cost2 = await until(page, `(reduce + (map :cost (last ${state(prOut)})))`, (x) => x === cost0, 6000);
   check("... :reset: the language's weights again", cost2 === cost0, cost2);
   await cljs(page, `(delete ${de2} ${pr} ${prTree} ${prOut})`);
+  // aoidos: a Greek line sung, the most likely melody first, another drawn on bang
+  const ao = (await cljs(page, '(box "aoidos grc hexameter" 10900 300)')).trim();
+  const aoTree = (await cljs(page, '(box "wsink" 10900 360)')).trim();
+  const aoInfo = (await cljs(page, '(box "wsink" 11100 360)')).trim();
+  await cljs(page, `(connect ${ao} 0 ${aoTree} 0) (connect ${ao} 1 ${aoInfo} 0)`);
+  await cljs(page, `(send! ${ao} "ἄνδρα μοι ἔννεπε, μοῦσα, πολύτροπον, ὃς μάλα πολλὰ")`);
+  const sung = await until(page, `(last ${state(aoTree)})`, (x) => x.includes(":voice"), 30000);
+  const info = await cljs(page, `(last ${state(aoInfo)})`);
+  check("aoidos: a Greek line sung, each syllable under its note", sung.includes(':syl "ἄν"') && sung.includes(":accent :acute") && /:count "\d{6,}"/.test(info) && info.includes(":system"), info.slice(0, 200));
+  const first = sung;
+  await cljs(page, `(send! ${ao} :bang)`);
+  const drawn = await until(page, `(count ${state(aoTree)})`, (x) => x === "2", 30000);
+  const info2 = await cljs(page, `(last ${state(aoInfo)})`);
+  check("... bang draws another, with its seed", drawn === "2" && /:seed \d+/.test(info2), info2.slice(0, 200));
+  await cljs(page, `(send! ${ao} :best)`);
+  await until(page, `(count ${state(aoTree)})`, (x) => x === "3", 30000);
+  check("... :best: the most likely again", (await cljs(page, `(last ${state(aoTree)})`)) === first);
+  const aoWhys = await cljs(page, `(count (filter (fn [x] (and (vector? x) (= :note (first x)) (:why (second x)))) (tree-seq vector? seq (last ${state(aoTree)}))))`);
+  const broken = await cljs(page, `(reduce + (map (fn [a] (- (:applies a) (:kept a))) (:accent (last ${state(aoInfo)}))))`);
+  check("... each accent rule not kept is a why on its syllable's note", Number(aoWhys) > 0 && Number(aoWhys) <= Number(broken), aoWhys + " notes, " + broken + " rules not kept");
+  await cljs(page, `(send! ${ao} [:mode :dorian :E])`);
+  const dor = await until(page, `(:system (last ${state(aoInfo)}))`, (x) => x.includes("dorian"), 30000);
+  check("... [:mode :dorian :E]: a church mode", dor === '"E dorian"', dor);
+  // from a text box's tree: the same text, sung
+  const tg = (await cljs(page, '(box "text grc hexameter" 11300 300)')).trim();
+  await cljs(page, `(connect ${tg} 0 ${ao} 0) (send! ${ao} [:tonos :lydian]) (send! ${tg} "ἄνδρα μοι ἔννεπε, μοῦσα, πολύτροπον, ὃς μάλα πολλὰ")`);
+  const fromTree = await until(page, `(count ${state(aoTree)})`, (x) => Number(x) >= 5, 30000);
+  check("... a text box's tree in: its text sung", (await cljs(page, `(last ${state(aoTree)})`)) === first, fromTree);
+  await cljs(page, `(delete ${ao} ${aoTree} ${aoInfo} ${tg})`);
   await cljs(page, `(delete ${tx} ${tree} ${lines} ${de} ${deTree})`);
 }

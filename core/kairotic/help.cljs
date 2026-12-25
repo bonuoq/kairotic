@@ -848,7 +848,21 @@
                     "(box :b3 \"tree\" 40 140)" "(box :b4 \"print\" 300 80)"
                     "(connect :b1 0 :b2 0)" "(connect :b2 0 :b3 0)" "(connect :b2 1 :b4 0)")
     :try "Click the message: Bashō's haiku comes out as a tree, in Bekku's four beats a line, each mora under its note with its pitch accent. Write text grc hexameter and a line of Homer instead."
-    :see ["tree" "msg" "prosody"]}
+    :see ["tree" "msg" "prosody" "aoidos"]}
+
+   "aoidos"
+   {:package "@kairotic/melopoeia" :usage "aoidos [grc] [meter]"
+    :doc "A text sung: an Ancient Greek text in (a string, a message's words, or a text box's tree), its melody out as a tree, each syllable under its note. Study 74's engine writes it a beat at a time within hard rules and weighs it by the accent (the voice rises to an acute, the accented syllable holds its word's highest note, a circumflex falls, the voice falls after the accent), in the style learned from Mesomedes and the Delphic paeans. A syllable whose accent rules the melody does not keep has their why on its note (the analysis layer). The most likely melody first; bang draws another."
+    :inlets ["a text or a text box's tree; [:meter hexameter]; [:tonos :lydian]; [:mode :dorian :E]; [:final 0]; [:melisma 1]; bang; :best; :clear"]
+    :outlets ["the melody as a tree" "{:count :system :accent :seed}: how many melodies the rules allow, how each accent rule is kept; or [:error \"…\"]"]
+    :messages [["a text" "sung: the most likely melody"] ["bang" "another, drawn by the style (its seed on the right)"] [":best" "the most likely again"]
+               ["[:tonos :lydian] · [:tonos :hyperdorian :chromatic]" "a Greek system and its genus (Lydian diatonic by default)"]
+               ["[:mode :dorian :E]" "a church mode and its tonic"] ["[:final 0] · [:melisma 1]" "the degree it ends on · the most notes a syllable (2 by default)"]]
+    :example (lines "(box :b1 \"msg \\\"ἄνδρα μοι ἔννεπε, μοῦσα, πολύτροπον, ὃς μάλα πολλὰ\\\"\" 40 30)" "(box :b2 \"aoidos grc hexameter\" 40 80)"
+                    "(box :b3 \"score\" 40 140)" "(box :b4 \"print\" 320 80)"
+                    "(connect :b1 0 :b2 0)" "(connect :b2 0 :b3 0)" "(connect :b2 1 :b4 0)")
+    :try "Click the message: the first line of the Odyssey, sung in the Lydian tonos. Click the aoidos box for another melody; send it [:melisma 1] for a note a syllable, or [:mode :dorian :E]."
+    :see ["text" "prosody" "score"]}
 
    "prosody"
    {:package "@kairotic/melopoeia" :usage "prosody [de|grc|ja]"
