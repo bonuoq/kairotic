@@ -89,13 +89,45 @@
    :notes [0 -2] :free [] :cost64 0.5
    :source {:hand "Study 64, FIGURES: ornamented-resolution"} :why "The suspension resolves through the 3rd below."}]
 
- ;; the first style (its name is provisional). :rules, what refuses: true or false; :weights, what costs; :figure-cost,
- ;; one cost for every figure: no corpus of Dowland's was counted, so the weights are the ear's.
- :style
- {:id :style/dowland-2
-  :rules {:two-dissonances true :dissonance-under-parallels true}
-  :weights {:imperfect-after-discord 2 :minor-third-at-the-end 0.5}
-  :figure-cost 0.5
-  :ends [8 3 5]
-  :source {:book "Ornithoparchus, Micrologus, translated by Dowland (1609), IV; Morley, A Plaine and Easie Introduction (1597), the second part"}
-  :why "Consonant on every strong half bar unless bound; a short note may be dissonant, never two together."}}
+ ;; The styles. Each recommends and prefers; it refuses little, and what it does not recommend is still offered.
+ ;;   :skeleton     which rules write the skeleton: :either, :both, :counterpoint, :partimento
+ ;;   :recommends   its moulds, the first proposed first; the others come after, in the order of this file
+ ;;   :density      how much it moves (0 … 1.5)
+ ;;   :figures      what a figure costs, where the style says; :figure-cost, what any other does;
+ ;;                 :cells, what a half bar's rhythm costs, where the style says
+ ;;   :rules        what it refuses on the surface: true or false; :weights, what costs in the skeleton; :ends, its last interval
+ ;; Their names are provisional.
+ :styles
+ [{:id :style/dowland-2 :name "Dowland and his time"
+   :skeleton :either
+   :recommends [:skeleton/prinner :skeleton/tenths-octave :skeleton/tenths :skeleton/sixths-octave :skeleton/seventh-sixth :skeleton/second-third]
+   :density 0.6
+   :rules {:two-dissonances true :dissonance-under-parallels true}
+   :weights {:imperfect-after-discord 2 :minor-third-at-the-end 0.5}
+   :figure-cost 0.5
+   :ends [8 3 5]
+   :source {:book "Ornithoparchus, Micrologus, translated by Dowland (1609), IV; Morley, A Plaine and Easie Introduction (1597), the second part"}
+   :why "Consonant on every strong half bar unless bound; a short note may be dissonant, never two together. No music was counted: every figure costs the same."}
+  {:id :style/partimento-2 :name "Partimento"
+   :skeleton :partimento
+   :recommends [:skeleton/prinner :skeleton/rule-of-the-octave :skeleton/seventh-sixth :skeleton/fifths-thirds]
+   :density 0.5
+   :rules {:two-dissonances true :dissonance-under-parallels false}
+   :weights {:imperfect-after-discord 0 :minor-third-at-the-end 0.5}
+   :figure-cost 0.5
+   :ends [8 3 5]
+   :source {:book "IJzerman, Harmony, Counterpoint, Partimento" :ref "chapters 4 and 5; the rules are partimento-1 of @kairotic/rules (Studies 51-59)"}
+   :why "The bass's chords first: the schemata, and the Rule of the Octave where the bass goes by step."}
+  {:id :style/florid-2 :name "Florid counterpoint, after Fux"
+   :skeleton :counterpoint
+   :recommends [:skeleton/seventh-sixth :skeleton/second-third :skeleton/sixths-octave :skeleton/tenths-octave]
+   :density 1
+   :rules {:two-dissonances false :dissonance-under-parallels false}
+   :weights {:imperfect-after-discord 0 :minor-third-at-the-end 0}
+   :figures {:figure/held 0.64 :figure/passing 0 :figure/neighbor 3.23 :figure/anticipation 5.9 :figure/escape 6.75 :figure/skip 2.26 :figure/tirata 0
+             :figure/turn 1.95 :figure/double-neighbor 2.23 :figure/passing-eighths 0 :figure/cambiata 0 :figure/anticipated-resolution 0 :figure/ornamented-resolution 0}
+   :cells {:H 0.49 :Q 0 :DQ 2.55 :QE 0.48}
+   :figure-cost 0.8
+   :ends [8 3 5]
+   :source {:hand "Studies 38-46 (canon-2, the skeleton's rules) and 64 (FUX_COSTS: the costs of figures and rhythms, fitted there to twelve florid examples of Fux's)"}
+   :why "Suspensions first, and much movement: figures and rhythms cost what Study 64 measured in Fux."}]}

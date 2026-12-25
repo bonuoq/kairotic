@@ -22,6 +22,34 @@ const look = (i) => $(`[data-place="${i}"]`).click();
 try {
   is("the page loads: a mould, seven notes, six rhythms and six figures", await wait(() => w.kairoticReady) && row("mould").length === 1 && row("skeleton").length === 7 && row("rhythm").length === 6 && row("figures").length === 6);
   is("its score: three staves, four bars", await wait(() => w.kairoticEngraved && $$("#score .measure").length === 4 && $$("#score .staff").length === 12));
+  $("#choices-clear")?.click();
+  // the tree: a branch chosen, the next level grown from it, and back
+  const branch = (step) => $$("#tree .node").filter((n) => n.dataset.node.startsWith(step + ",")), hit = (el) => el.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  is(`the tree: four levels, a branch taken in each (${[0, 1, 2, 3].map((i) => branch(i).length).join(", ")})`, [0, 1, 2, 3].every((i) => branch(i).length && branch(i).filter((n) => n.classList.contains("on")).length === 1));
+  const root = all(), other0 = branch(0).find((n) => !n.classList.contains("on")), name0 = other0.getAttribute("aria-label");
+  hit(other0);
+  is(`the mould ${name0} chosen in the tree: solid, and everything under it is its own`, row("mould")[0].includes(name0) && $("#tree .node.kept").getAttribute("aria-label") === name0 && all() !== root);
+  hit(branch(1)[1]);
+  const second = all();
+  hit(branch(2)[1]);
+  is("a skeleton and a rhythm chosen: three branches solid", $$("#tree .node.kept").length === 3 && $$("#path [data-choice]").length === 3);
+  $('[data-choice="1"]').click();
+  is("back to the second choice: the work as it was then", all() === second && $("#path .here").dataset.choice === "1");
+  hit(branch(2)[2]);
+  is("…and another rhythm: a branch, the first way still there", $$("#path [data-choice]").length === 4 && $('[data-choice="2"]').classList.contains("aside"));
+  $("#free").click();
+  is("let go of all: the first proposal again", all() === root);
+  const shown = branch(1).length;
+  hit($('[data-more="skeleton"]'));
+  is(`more branches asked: ${shown}, then ${branch(1).length}`, branch(1).length > shown);
+  // the styles
+  const firsts = [...$("#style-pick").options].map((o) => o.value).map((v) => { set("style-pick", v); return row("mould")[0]; });
+  is(`three styles, each with its recommendations (${firsts.join(", ")})`, firsts.length === 3 && $$("#tree .star").length > 0 && $("#rules").value === "counterpoint");
+  set("style-pick", "style/dowland-2");
+  const like = $('[data-like="skeleton/tenths-octave"]'); like.checked = false; fire(like, "change");
+  is(`a recommendation taken away: ${row("mould")[0]} is proposed, and the style says it was changed`, row("mould")[0] !== "tenths-octave" && /changed by you/.test($("#style").textContent));
+  $("#style-back").click();
+  is("…and the style as it was", all() === root);
   set("mode", "ionian");
   is(`in C, the Prinner: ${row("skeleton").join(" ")}`, row("mould")[0] === "prinner");
   look(3);
@@ -59,6 +87,7 @@ try {
   $('[data-rule="two-dissonances"]').click(); look(14);
   is(`a rule of the style switched off: ${n} figures possible, then ${$$("#possible tr").length}`, $$("#possible tr").length > n);
   is("what every system promises, tried", await wait(() => $$("[data-promise]").length === 6) && !$$("#promises .warn").length);
+  $("#choices-clear").click();
 } catch (e) { errors.push(String(e && e.stack || e)); }
 for (const e of errors) results.push([`no error: ${e}`, false]);
 const bad = results.filter((r) => !r[1]);

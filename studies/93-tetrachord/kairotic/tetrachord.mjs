@@ -19,7 +19,8 @@ import * as G from "./figures.mjs";
 const { SOFT, melodicParts, defaultWeights } = await loadPackage("rules", "soft.mjs");
 
 export const PLACES = { mould: 0, skeleton: 1, rhythm: 1 + S.N, figures: 1 + S.N + (S.N - 1), end: 1 + S.N + 2 * (S.N - 1) };
-export const loadMoulds = async () => readEdn(await readText(new URL("../moulds.edn", import.meta.url)));
+/** The moulds, the figures and the styles; style, the one in use: the first until another is asked for. */
+export const loadMoulds = async () => { const M = readEdn(await readText(new URL("../moulds.edn", import.meta.url))); return { ...M, style: M.styles[0] }; };
 
 const WORDS = { ...Object.fromEntries(SOFT.map((s) => [s.id, s.doc])), "inside-the-bar": "The skeleton moves inside a bar, where the figures would.",
                 "imperfect-after-discord": "A suspension that goes to a perfect consonance: an imperfect one bears it better (Morley).",
@@ -37,7 +38,8 @@ function choose(xs, cost, r, temp) {
   return xs[xs.length - 1];
 }
 const HOW = (r) => (r ? "drawn, the cheaper the likelier" : "the least cost");
-const DEFAULT = { rules: "either", density: 0.6, temp: 0.8 };
+const DEFAULT = { temp: 0.8 };
+const BEAM = 300;
 
 /** Every line either set of rules allows for what is given, its facts and the moulds it is an instance of: written once
  *  for each set of moulds and weights, and kept. */
@@ -51,13 +53,58 @@ function written(M, g, J) {
 /**
  * The system for what is given (skeleton.mjs, givenOf: {mode, line, place}): rules, which set writes the skeleton
  * ("counterpoint", "partimento", "either", or "both": the lines that both accept); density, how busy the surface is.
+ * What is not said is the style's. A style refuses little: it recommends, and what it does not recommend is still there.
  */
 export function tetrachord(M, spec = {}) {
-  const { rules, density, temp } = { ...DEFAULT, ...spec }, style = M.style, g = S.givenOf(spec), { K } = g, J = S.judges(g, style);
+  const style = M.style, { rules, density, temp } = { ...DEFAULT, rules: style.skeleton, density: style.density, ...spec }, g = S.givenOf(spec), { K } = g, J = S.judges(g, style);
   const nm = (c) => S.name(K, c), codes = S.candidates(g), codeAt = new Map(codes.map((c) => [nm(c), c]));
   const topoi = [...M.skeletons, ...M.figures], sets = rules === "either" || rules === "both" ? S.RULE_SETS : [rules];
   const all = written(M, g, J).filter((l) => (rules === "both" ? l.sets.length === 2 : sets.some((s) => l.sets.includes(s))));
+  const CELL = Object.keys(G.CELLS), nT = S.N - 1, W = defaultWeights();
+  // what the style recommends: its moulds in its order, then the rest in the file's
+  const liked = style.recommends || [], dearOf = (m) => (liked.includes(m.id) ? liked.indexOf(m.id) : liked.length + M.skeletons.indexOf(m));
   const barOf = (t) => `${(t >> 1) + 1}${t % 2 ? "½" : ""}`;
+
+  // every rhythm a chain of figures can carry (the figures alive at each half bar, carried on), with what it costs
+  function rhythmsOf(opts, cellPin = []) {
+    const alive = (os, cell, prev) => { const xs = os.filter((o) => o.cell === cell && !o.refused); return prev === null || prev.some((p) => G.follows(p, cell)) ? xs : []; };
+    const rhythms = [];
+    (function go(cells, prev) {
+      const t = cells.length;
+      if (t === nT) { if (prev.some((p) => G.follows(p, "H"))) rhythms.push({ cells: [...cells], cost: sum(G.rhythmParts(cells, density, style.cells)) }); return; }
+      for (const c of CELL) {
+        const forced = cellPin[t] !== undefined;
+        if (forced && c !== cellPin[t]) continue;
+        // (the figures of t − 1 that can go on into this cell are the only ones that count from here)
+        const xs = alive(opts[t], c, prev);
+        if (xs.length) go([...cells, c], xs); else if (forced) go([...cells, c], [{ ties: false, last: 4, codes: [] }]);
+      }
+    })([], null);
+    return rhythms;
+  }
+  // what a figure costs after those before it (spans), over the line they make (struck, its notes as steps)
+  const struckBy = (L, cs) => { const out = [...L]; for (const c of cs) if (out[out.length - 1] !== S.D(c)) out.push(S.D(c)); return out; };
+  const figureCost = (o) => (style.figures || {})[o.mould] ?? style["figure-cost"];
+  function figureParts(o, t, spans, struck) {
+    const parts = { figure: figureCost(o) }, L = [...struck];
+    for (const c of o.codes) if (L[L.length - 1] !== S.D(c)) { for (const [k, x] of Object.entries(melodicParts(L, S.D(c), W))) parts[k] = (parts[k] || 0) + 0.3 * x; L.push(S.D(c)); }
+    const prev = spans[t - 1], prev2 = spans[t - 2], dir = (sh) => Math.sign(sh[sh.length - 1] - sh[0]);
+    if (prev && prev.shape && dir(prev.shape) !== 0 && dir(prev.shape) === dir(o.shape)) parts["goes-on"] = -0.2;
+    if (prev2 && prev2.id === o.id) parts["in-sequence"] = -0.4;
+    return parts;
+  }
+  /** Whole diminutions, a figure a half bar (null where none fits), the least dear first: at each half bar the BEAM
+   *  best so far go on, so with fewer ways than that these are all of them. */
+  function chainsOf(U, byT) {
+    let beam = [{ spans: [], struck: [], cost: 0 }];
+    for (let t = 0; t < nT; t++) {
+      const out = [];
+      for (const b of beam) for (const o of byT[t].length ? byT[t] : [null])
+        out.push({ spans: [...b.spans, o], struck: struckBy(b.struck, o ? o.codes : [U[t]]), cost: b.cost + (o ? sum(figureParts(o, t, b.spans, b.struck)) : 0) });
+      beam = out.sort((x, y) => x.cost - y.cost).slice(0, BEAM);
+    }
+    return beam;
+  }
 
   function run({ off = [], pins = {}, seed = null } = {}) {
     const r = seed === null || seed === undefined ? null : rng(seed), trace = [], pin = (i) => pins[i];
@@ -69,11 +116,12 @@ export function tetrachord(M, spec = {}) {
     for (const l of all) { const id = mouldOf(l); if (id) byMould.get(id).push(l); }
     const moulds = [...byMould].filter(([, ls]) => ls.length).map(([id, ls]) => ({ id, m: M.skeletons.find((x) => x.id === id), ls, best: ls.reduce((a, b) => (b.cost < a.cost ? b : a)) }));
     const at0 = [["mould", 0]], none = M.skeletons.filter((m) => !off.includes(m.id) && !byMould.get(m.id).length);
-    // (in the style's order, the file's; a seed draws, the first ones the likelier)
-    const dear = (x) => M.skeletons.indexOf(x.m);
+    // (in the style's order; a seed draws, the first ones the likelier)
+    const dear = (x) => dearOf(x.m);
+    moulds.sort((a, b) => dear(a) - dear(b));
     const asked = pin(0), mine = moulds.find((x) => x.id === asked), mould = mine || (asked ? null : choose(moulds, dear, r, temp * 2));
     const mouldAlts = moulds.map((x) => ({ id: x.id, label: x.id.replace("skeleton/", ""), topos: x.id, cost: dear(x), futures: String(x.ls.length),
-      claims: [{ claim: "tetrachord/costs", rule: "style/order", by: "engine", at: at0, cost: dear(x), why: `${x.m.why} ${x.ls.length} lines; the least dear: ${x.best.U.map(nm).join(" ")}` }] }));
+      claims: [{ claim: "tetrachord/costs", rule: liked.includes(x.id) ? "style/recommends" : "style/order", by: "engine", at: at0, cost: dear(x), why: `${x.m.why} ${x.ls.length} lines; the least dear: ${x.best.U.map(nm).join(" ")}` }] }));
     const mouldRefused = none.map((m) => ({ id: m.id, label: m.id.replace("skeleton/", ""), topos: m.id,
       claims: [refusal({ rule: "mould/when", why: whyOfMould(m) }, at0)] }));
     trace.push(entry("mould", { id: "0", label: "the mould" }, mould ? mould.id : asked || null, mouldAlts, mouldRefused, { pinned: asked, r,
@@ -116,27 +164,14 @@ export function tetrachord(M, spec = {}) {
     // ── 8–13: the rhythm ──
     const ctx = U ? G.contextOf(g, U) : [], figures = M.figures.filter((f) => !off.includes(f.id));
     const opts = U ? ctx.map((x, t) => G.optionsAt(g, U, t, x, figures, style)) : [];
-    const CELL = Object.keys(G.CELLS), nT = S.N - 1, cellPin = Array.from({ length: nT }, (_, t) => pin(PLACES.rhythm + t));
-    // (a rhythm is possible if a chain of figures carries it: the figures alive at each half bar, carried on)
-    const alive = (os, cell, prev) => { const xs = os.filter((o) => o.cell === cell && !o.refused); return prev === null || prev.some((p) => G.follows(p, cell)) ? xs : []; };
-    const rhythms = [];
-    if (U) (function go(cells, prev) {
-      const t = cells.length;
-      if (t === nT) { if (prev.some((p) => G.follows(p, "H"))) rhythms.push({ cells: [...cells], cost: sum(G.rhythmParts(cells, density)) }); return; }
-      for (const c of CELL) {
-        const forced = cellPin[t] !== undefined;
-        if (forced && c !== cellPin[t]) continue;
-        // (the figures of t − 1 that can go on into this cell are the only ones that count from here)
-        const xs = alive(opts[t], c, prev);
-        if (xs.length) go([...cells, c], xs); else if (forced) go([...cells, c], [{ ties: false, last: 4, codes: [] }]);
-      }
-    })([], null);
+    const cellPin = Array.from({ length: nT }, (_, t) => pin(PLACES.rhythm + t));
+    const rhythms = U ? rhythmsOf(opts, cellPin) : [];
     const rhythm = choose(rhythms, (x) => x.cost, r, temp / 2);
     for (let t = 0; t < nT; t++) {
       const at = [["half-bar", t]], place = { id: String(PLACES.rhythm + t), label: `${barOf(t)}` }, here = rhythm ? rhythms.filter((x) => rhythm.cells.slice(0, t).every((c, i) => x.cells[i] === c)) : [];
       const alts = CELL.map((c) => ({ c, xs: here.filter((x) => x.cells[t] === c) })).filter((x) => x.xs.length).map(({ c, xs }) => {
         const best = xs.reduce((a, b) => (b.cost < a.cost ? b : a));
-        return { id: c, label: c, topos: null, cost: best.cost, futures: String(xs.length), claims: costs(G.rhythmParts(best.cells, density), at, G.RHYTHM_WORDS) };
+        return { id: c, label: c, topos: null, cost: best.cost, futures: String(xs.length), claims: costs(G.rhythmParts(best.cells, density, style.cells), at, G.RHYTHM_WORDS) };
       }).sort((a, b) => a.cost - b.cost);
       const refused = rhythm ? CELL.filter((c) => !alts.some((a) => a.id === c)).map((c) => ({ id: c, label: c, topos: null,
         claims: [refusal({ rule: "rhythm/figure", why: cellPin[t] !== undefined ? "the musician fixed another rhythm here" : opts[t].some((o) => o.cell === c && !o.refused) ? "no figure ties it to what is beside it" : "no figure of this rhythm fits here" }, at)] })) : [];
@@ -159,39 +194,73 @@ export function tetrachord(M, spec = {}) {
       // (where nothing fits, the note stays as the skeleton has it, and what follows goes on)
       if (![...ways[t].values()].some((n) => n > 0)) ways[t].set("", t + 1 < nT ? [...ways[t + 1].values()].reduce((a, b) => a + b, 0) : 1);
     }
-    const spans = [], struck = [];
-    const push = (cs) => { for (const c of cs) if (struck[struck.length - 1] !== S.D(c)) struck.push(S.D(c)); };
-    const W = defaultWeights();
+    const spans = [];
+    let struck = [];
+    // (with no seed, the figures of the least dear whole diminution; with one, each is drawn after those before it)
+    const whole = U && !r ? chainsOf(U, byT.map((os, t) => os.filter((o) => ways[t].get(o.id) > 0)))[0] : null;
     for (let t = 0; t < nT; t++) {
       const at = [["half-bar", t]], place = { id: String(PLACES.figures + t), label: `${barOf(t)}` }, next = rhythm ? (t + 1 < nT ? rhythm.cells[t + 1] : "H") : null, p = figPin[t];
-      const partsOf = (o) => {
-        const parts = { figure: style["figure-cost"] }, L = [...struck];
-        for (const c of o.codes) if (L[L.length - 1] !== S.D(c)) { for (const [k, x] of Object.entries(melodicParts(L, S.D(c), W))) parts[k] = (parts[k] || 0) + 0.3 * x; L.push(S.D(c)); }
-        const prev = spans[t - 1], prev2 = spans[t - 2], dir = (sh) => sign(sh[sh.length - 1] - sh[0]);
-        if (prev && prev.shape && dir(prev.shape) !== 0 && dir(prev.shape) === dir(o.shape)) parts["goes-on"] = -0.2;
-        if (prev2 && prev2.id === o.id) parts["in-sequence"] = -0.4;
-        return parts;
-      };
       const label = (o) => `${o.id.replace("figure/", "").replace(/\/\w+$/, "")} · ${o.names.join(" ")}`;
       const alts = [], refused = [];
       for (const o of byT[t]) {
-        const parts = partsOf(o), one = { id: o.id, label: label(o), topos: o.mould };
+        const parts = figureParts(o, t, spans, struck), one = { id: o.id, label: label(o), topos: o.mould };
         if (ways[t].get(o.id) > 0) alts.push({ ...one, cost: sum(parts), futures: String(ways[t].get(o.id)), claims: costs(parts, at, FIGURE_WORDS), o });
         else refused.push({ ...one, claims: [refusal(o.refused || (p !== undefined ? { rule: "figures/fixed", why: "the musician fixed another figure here" } : { rule: "surface/tie", why: "a note is not tied to a longer one, nor an eighth tied" }), at)] });
       }
       alts.sort((a, b) => a.cost - b.cost);
-      const pick = choose(alts, (x) => x.cost, r, temp), o = pick && pick.o;
+      const pick = whole ? alts.find((x) => x.o === whole.spans[t]) : choose(alts, (x) => x.cost, r, temp), o = (pick && pick.o) || null;
       const foreign = p !== undefined && !byT[t].some((x) => x.id === p);
       const warning = foreign ? "it does not serve this half bar, or its rhythm" : o && p !== undefined && o.refused ? `${o.refused.rule}: ${o.refused.why}` : o && p !== undefined && !G.follows(o, next) ? "surface/tie: a note is not tied to a longer one, nor an eighth tied" : null;
-      trace.push(entry("figures", place, o ? o.id : p ?? null, alts.map(({ o: _, ...x }) => x), refused, { pinned: p, r, warning, why: "no figure fits: the note stays as the skeleton has it" }));
+      trace.push(entry("figures", place, o ? o.id : p ?? null, alts.map(({ o: _, ...x }) => x), refused, { pinned: p, r, warning, how: whole && "in the least dear way through the whole", why: "no figure fits: the note stays as the skeleton has it" }));
       spans.push(o || null);
-      if (U) push(o ? o.codes : [U[t]]);
+      if (U) struck = struckBy(struck, o ? o.codes : [U[t]]);
     }
     trace.voice = U ? surface(U, rhythm, spans) : null;
+    trace.at = { moulds, mould, line, opts, rhythm, spans, from };
     trace.skeleton = U ? { U, sets: line.sets, cost: line.cost, facts: S.factsOf(g, U), names: U.map(nm) } : null;
     return trace;
   }
-  const sign = Math.sign;
+  /**
+   * The tree of what can be chosen, as far as a trace has gone: a level a step, each with its branches — the moulds, the
+   * mould's skeletons, the skeleton's rhythms, the rhythm's diminutions — [{step, total, nodes: [{id, label, pins (what
+   * choosing it fixes, over the branches it hangs from), chosen, recommended, why, ways, notes | cells}]}]. more: how many
+   * branches to show at each level. What the style recommends comes first; the branch the trace took is always there.
+   */
+  function tree(trace, { more = {} } = {}) {
+    const { moulds, mould, line, opts, rhythm, spans } = trace.at, show = (step) => more[step] || 6;
+    const best = (parts, words = WORDS) => costs(parts, []).sort((a, b) => b.cost - a.cost).slice(0, 3).map((c) => (words[c.rule] || c.rule).replace(/\.$/, "")).join("; ");
+    // one of each kind first, then the rest: branches side by side should differ in what matters
+    const varied = (xs, kind) => { const seen = new Set(), first = [], rest = []; for (const x of xs) { const k = kind(x); (seen.has(k) ? rest : first).push(x); seen.add(k); } return [...first, ...rest]; };
+    const cut = (xs, n, isChosen) => { const top = xs.slice(0, n), c = xs.find(isChosen); return c && !top.includes(c) ? [...top.slice(0, n - 1), c] : top; };
+    const levels = [{ step: "mould", total: moulds.length, nodes: moulds.map((x) => ({ id: x.id, label: x.id.replace("skeleton/", ""), pins: { 0: x.id }, chosen: x === mould, recommended: liked.includes(x.id),
+      why: x.m.why, ways: x.ls.length, notes: held(x.best.U) })) }];
+    if (!line) return levels;
+    const pinsOf = (from, ids) => Object.fromEntries(ids.map((id, t) => [from + t, id]));
+    const ls = [...(mould ? mould.ls : [])].sort((a, b) => a.cost - b.cost), same = (l) => l.U.every((c, t) => c === line.U[t]);
+    if (!ls.some(same)) ls.push(line);
+    const least = ls[0];
+    levels.push({ step: "skeleton", total: ls.length, nodes: cut(varied(ls, (l) => S.STRONG.map((t) => l.U[t]).join()), show("skeleton"), same).map((l) => {
+      const parts = {};
+      l.U.forEach((c, t) => { for (const [k, x] of Object.entries(S.costParts(g, l.U.slice(0, t), t, c, style))) parts[k] = (parts[k] || 0) + x; });
+      return { id: l.U.map(nm).join(" "), label: S.STRONG.map((t) => (t + 1 < S.N && l.U[t + 1] !== l.U[t] ? `${nm(l.U[t])}·${nm(l.U[t + 1])}` : nm(l.U[t]))).join(" "),
+               pins: pinsOf(1, l.U.map(nm)), chosen: same(l), recommended: l === least, sets: l.sets, why: best(parts), notes: held(l.U) };
+    }) });
+    if (!rhythm) return levels;
+    const rs = rhythmsOf(opts).sort((a, b) => a.cost - b.cost), alike = (x) => x.cells.join() === rhythm.cells.join(), calm = rs[0];
+    if (!rs.some(alike)) rs.push(rhythm);
+    levels.push({ step: "rhythm", total: rs.length, nodes: cut(varied(rs, (x) => x.cells.reduce((a, c) => a + G.CELLS[c].length, 0)), show("rhythm"), alike).map((x) => ({ id: x.cells.join(" "), label: x.cells.join(" "), pins: pinsOf(PLACES.rhythm, x.cells), chosen: alike(x), recommended: x === calm,
+      why: best(G.rhythmParts(x.cells, density, style.cells), G.RHYTHM_WORDS), cells: x.cells.map((c) => G.CELLS[c]) })) });
+    const byT = opts.map((os, t) => os.filter((o) => o.cell === rhythm.cells[t] && !o.refused && G.follows(o, t + 1 < nT ? rhythm.cells[t + 1] : "H")));
+    const cs = chainsOf(line.U, byT), idOf = (sp) => sp.map((o) => (o ? o.id : "")).join(" "), mine = idOf(spans), cheap = cs[0];
+    if (!cs.some((x) => idOf(x.spans) === mine)) cs.push({ spans, cost: 0 });
+    levels.push({ step: "figures", total: Math.max(cs.length, byT.reduce((a, os) => a * Math.max(1, os.length), 1)), nodes: cut(varied(cs, (x) => x.spans.map((o) => (o ? o.mould : "")).sort().join()), show("figures"), (x) => idOf(x.spans) === mine).map((x) => ({
+      id: idOf(x.spans), label: [...new Set(x.spans.filter((o) => o && o.mould !== "figure/held").map((o) => o.id.replace("figure/", "").replace(/\/\w+$/, "").replace("+", " ")))].join(", ") || "held",
+      pins: Object.fromEntries(x.spans.flatMap((o, t) => (o ? [[PLACES.figures + t, o.id]] : []))), chosen: idOf(x.spans) === mine, recommended: x === cheap,
+      why: x.spans.map((o, t) => (o ? `${barOf(t)} ${o.names.join(" ")}` : "")).filter(Boolean).join(", "), notes: surface(line.U, rhythm, x.spans) })) });
+    return levels;
+  }
+  /** A skeleton as notes, one held across half bars one note. */
+  const held = (U) => surface(U, null, Array(nT).fill(null));
   function whyOfMould(m) {
     // (of the lines there are, the one that comes nearest says why)
     const best = all.slice(0, 400).map((l) => whyNot(m.when, l.facts)).sort((a, b) => a.length - b.length)[0];
@@ -199,13 +268,13 @@ export function tetrachord(M, spec = {}) {
     return fixedFacts.length ? fixedFacts.join("; ") : best && best.length ? `no line here has it (${Object.entries(m.when).map(([k, v]) => `${k} ${Array.isArray(v) ? v.slice(1).join(" or ") : v}`).join(", ")})` : "another mould, before it, has its lines";
   }
   /** An entry of the trace: what was chosen among what, and a note fixed against a rule kept, with its warning. */
-  function entry(step, place, chosen, alternatives, refused, { pinned, r, warning, why }) {
+  function entry(step, place, chosen, alternatives, refused, { pinned, r, warning, why, how }) {
     if (pinned !== undefined && !alternatives.some((a) => a.id === pinned)) {
       const i = refused.findIndex((x) => x.id === pinned), was = i >= 0 ? refused.splice(i, 1)[0] : { id: pinned, label: pinned, topos: null, claims: [] };
       alternatives.push({ ...was, cost: 0, futures: undefined });
     }
     return { step, place, chosen, by: pinned !== undefined ? "musician" : "engine", remain: alternatives.length, ...(warning ? { warning } : {}),
-             why: pinned !== undefined ? "fixed by the musician" : chosen === null ? why : HOW(r), alternatives, refused };
+             why: pinned !== undefined ? "fixed by the musician" : chosen === null ? why : how || HOW(r), alternatives, refused };
   }
   /** The other voice as it sounds, in eighths: [{code, name, midi, on, len, figure}], a note held across half bars one note. */
   function surface(U, rhythm, spans) {
@@ -219,8 +288,8 @@ export function tetrachord(M, spec = {}) {
   }
   const given = g.codes.map((c, i) => ({ code: c, name: nm(c), midi: S.midi(K, c), on: 8 * i, len: 8 }));
   return { id: "tetrachord", title: "Four notes going down", given: `${g.names.join(" ")}, ${g.degrees} in ${K.tonic} ${g.mode}, in the ${g.place === "above" ? "upper" : "lower"} voice`,
-           moment: null, pins: true, topoi, run, g, notes: given, lines: all.length, style,
+           moment: null, pins: true, topoi, run, tree, g, notes: given, lines: all.length, style,
            bySet: Object.fromEntries(["counterpoint", "partimento", "counterpoint+partimento"].map((k) => [k, all.filter((l) => l.sets.join("+") === k).length])) };
 }
-export const FIGURE_WORDS = { ...WORDS, figure: "a figure, any figure: one cost for all, until the ear says otherwise", "goes-on": "it goes on the way the one before went", "in-sequence": "the figure of two half bars before, again" };
+export const FIGURE_WORDS = { ...WORDS, figure: "what the style makes this figure cost", "goes-on": "it goes on the way the one before went", "in-sequence": "the figure of two half bars before, again" };
 export { S as skeleton, G as diminution };
