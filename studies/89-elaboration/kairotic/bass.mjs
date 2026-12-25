@@ -6,6 +6,7 @@ import * as t from './tonal.mjs';
 import * as cad from './cadences.mjs';
 import * as sch from './schemata.mjs';
 import * as under from '../../76-continuo/kairotic/under.mjs';
+import * as fig from './figures.mjs';
 import * as continuo from '../../76-continuo/kairotic/continuo.mjs';
 var names = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 var key_text = function (k) {
@@ -314,6 +315,123 @@ return chord_of_pcs(squint_core.map(t.pc, _PERCENT_1));
 }), satb)));
 
 };
+var dim7_root = function (k, c, nxt) {
+const rs_1 = squint_core.map((function (_PERCENT_1) {
+return t.pc((squint_core.get(c, "root") + _PERCENT_1));
+
+}), [0, 3, 6, 9]);
+const to_2 = ((squint_core.truth_(nxt)) ? (t.pc((nxt - 1))) : (null));
+const ti_3 = t.pc((t.tonic_pc(k) + 11));
+const or_4_5 = squint_core.first(squint_core.filter((function (_PERCENT_1) {
+return (_PERCENT_1 === to_2);
+
+}), rs_1));
+if (squint_core.truth_(or_4_5)) {
+return or_4_5} else {
+const or_6_7 = squint_core.first(squint_core.filter((function (_PERCENT_1) {
+return (_PERCENT_1 === ti_3);
+
+}), rs_1));
+if (squint_core.truth_(or_6_7)) {
+return or_6_7} else {
+return squint_core.get(c, "root")};
+};
+
+};
+var bach_figures = function (k, satb) {
+const cs_1 = squint_core.mapv((function (_PERCENT_1) {
+return chord_of_pcs(squint_core.map(t.pc, _PERCENT_1));
+
+}), satb);
+const n_2 = squint_core.count(satb);
+return squint_core.vec(squint_core.lazy((function* () {
+for (let G__3 of squint_core.iterable(squint_core.range(n_2))) {
+const q_4 = G__3;
+yield (yield* (function* () {
+const temp__23171__auto___5 = squint_core.nth(cs_1, q_4);
+if (squint_core.truth_(temp__23171__auto___5)) {
+const c_6 = temp__23171__auto___5;
+const nx_7 = squint_core.some((function (u) {
+const temp__23135__auto___8 = squint_core.nth(cs_1, u);
+if (squint_core.truth_(temp__23135__auto___8)) {
+const c2_9 = temp__23135__auto___8;
+if (!squint_core._EQ_(squint_core.get(c2_9, "root"), squint_core.get(c_6, "root"))) {
+return squint_core.get(c2_9, "root");
+};
+} else {
+return null};
+
+}), squint_core.range((q_4 + 1), n_2));
+const c_10 = (((squint_core.get(c_6, "kind") === "°7")) ? (squint_core.assoc(c_6, "root", dim7_root(k, c_6, nx_7))) : (c_6));
+const b_11 = t.pc(squint_core.nth(squint_core.nth(satb, q_4), 3));
+const kind_12 = squint_core.get(c_10, "kind");
+const fig_13 = under.figureOf(({"kind": kind_12, "root": squint_core.get(c_10, "root"), "bass": b_11}));
+if (squint_core.truth_(fig_13)) {
+return under.figureText(squint_core.get(c_10, "root"), kind_12, fig_13, bridge_key(k));
+};
+};
+
+})());
+}
+return null;
+
+})));
+
+};
+var raise = function (l) {
+if (squint_core.truth_(l.endsWith("b"))) {
+return squint_core.subs(l, 0, (squint_core.count(l) - 1))} else {
+return `${l??''}${"#"}`};
+
+};
+var lower = function (l) {
+if (squint_core.truth_(l.endsWith("#"))) {
+return squint_core.subs(l, 0, (squint_core.count(l) - 1))} else {
+return `${l??''}b`};
+
+};
+var spell_line = function (keys, bass) {
+const n_1 = squint_core.count(bass);
+return squint_core.vec(squint_core.lazy((function* () {
+for (let G__2 of squint_core.iterable(squint_core.range(n_1))) {
+const t_3 = G__2;
+yield (yield* (function* () {
+const k_4 = t.read_key(squint_core.nth(keys, t_3));
+const m_5 = squint_core.nth(bass, t_3);
+const nm_6 = (function (x) {
+return t.fifths_name((squint_core.get(k_4, "tonic") + squint_core.get(t.syllables, t.deg(k_4, x))));
+
+});
+const nx_7 = squint_core.first(squint_core.filter((function (_PERCENT_1) {
+return !squint_core._EQ_(_PERCENT_1, m_5);
+
+}), squint_core.subvec(bass, (t_3 + 1))));
+const base_8 = nm_6(m_5);
+const l_9 = ((((squint_core.contains_QMARK_(scale_of(k_4), t.pc(m_5))) || ((nx_7 == null)))) ? (base_8) : (((((nx_7 - m_5) === 1)) ? (raise(nm_6((m_5 - 1)))) : (((((nx_7 - m_5) === -1)) ? (lower(nm_6((m_5 + 1)))) : (base_8))))));
+const l_10 = ((squint_core.truth_(squint_core.seq(l_9))) ? (l_9) : (base_8));
+const alter_11 = squint_core.reduce(squint_core._PLUS_, squint_core.map((function (_PERCENT_1) {
+const G__8_12 = _PERCENT_1;
+switch (G__8_12) {case "#":
+return 1;
+
+break;
+case "b":
+return -1;
+
+break;
+default:
+return 0};
+
+}), squint_core.rest(l_10)));
+return `${l_10??''}${(Math.floor(((m_5 - alter_11) / 12)) - 1)}`;
+
+})());
+}
+return null;
+
+})));
+
+};
 var lines = function (cstep, ctx, place, c, pl) {
 const home_1 = squint_core.get(squint_core.get(ctx, "given"), "key");
 const dom_2 = (new Set (["", "7", "°", "°7", "ø7"]));
@@ -352,12 +470,12 @@ const loose_16 = squint_core.not(u0_15.possible);
 const u_17 = ((loose_16) ? (build_6(true)) : (u0_15));
 if (squint_core.not(u_17.possible)) {
 return []} else {
-const r_18 = core.rng(((squint_core.truth_(pl)) ? ((89 + squint_core.get(pl, "at") + (7 * squint_core.get(pl, "shift")) + ((squint_core.truth_(squint_core.get(pl, "applied"))) ? (1000) : (0)))) : (89)));
+const r_18 = core.rng(((squint_core.truth_(pl)) ? ((89 + squint_core.get(pl, "at") + (7 * squint_core.get(pl, "shift")) + ((squint_core.truth_(squint_core.get(pl, "applied"))) ? (1000) : (0)) + (13 * squint_core.count(squint_core.get(squint_core.get(pl, "schema"), "id"))))) : (89)));
 const w_19 = u_17.weights;
 const best_20 = (new Map());
-const n8_21 = ((squint_core.truth_(pl)) ? (schema_draws) : (draws));
+const n9_21 = ((squint_core.truth_(pl)) ? (schema_draws) : (draws));
 let __22 = 0;
-for (;__22<n8_21;__22++) {
+for (;__22<n9_21;__22++) {
 (() => {
 const temp__23171__auto___23 = u_17.draw(r_18);
 if (squint_core.truth_(temp__23171__auto___23)) {
@@ -369,7 +487,7 @@ return ({"root": squint_core.get(note_pc, squint_core.get(x, "root")), "kind": s
 
 }), d_24.chords);
 if (squint_core.truth_((() => {
-const and_28_29 = (((pl == null)) || (sch.realizes_QMARK_(pl, squint_core.vec(d_24.bass))));
+const and_28_29 = (((pl == null)) || (((squint_core.truth_(squint_core.get(pl, "ds"))) ? (fig.realizes_QMARK_(pl, squint_core.vec(d_24.bass))) : (sch.realizes_QMARK_(pl, squint_core.vec(d_24.bass))))));
 if (squint_core.truth_(and_28_29)) {
 if (squint_core.not(best_20.has(id_25))) {
 return true} else {
@@ -377,7 +495,13 @@ return (cost_26 < squint_core.get(best_20.get(id_25), "cost"))}} else {
 return and_28_29};
 
 })())) {
-return best_20.set(id_25, ({"source-why": ((squint_core.truth_(pl)) ? (sch.why(pl)) : ("the bridge's commonest ways under each quarter (Study 63)")), "bass": squint_core.vec(d_24.bass), "parts": d_24.parts, "weights": w_19, "source": ((squint_core.truth_(pl)) ? (`${squint_core.get(squint_core.get(pl, "schema"), "id")??''}${((squint_core.truth_(squint_core.get(pl, "applied"))) ? ("+applied") : (null))??''}`) : ("bridge")), "loose": loose_16, "keys": squint_core.vec(d_24.keys), "id": id_25, "cost": cost_26, "chords": squint_core.vec(d_24.chords), "source-name": ((squint_core.truth_(pl)) ? (`${squint_core.get(squint_core.get(pl, "schema"), "name")??''}${((squint_core.truth_(squint_core.get(pl, "applied"))) ? (" + applied") : (null))??''}`) : ("bridge")), "figures": squint_core.vec(d_24.figures), "span": ((squint_core.truth_(pl)) ? ([squint_core.get(pl, "at"), (squint_core.get(pl, "at") + squint_core.get(pl, "len"))]) : (null)), "traits": traits(home_1, squint_core.get(place, "soprano"), squint_core.vec(d_24.bass), chords_27)}));
+return best_20.set(id_25, ({"source-why": ((squint_core.truth_(pl)) ? ((() => {
+const or_30_31 = squint_core.get(pl, "why");
+if (squint_core.truth_(or_30_31)) {
+return or_30_31} else {
+return sch.why(pl)};
+
+})()) : ("the bridge's commonest ways under each quarter (Study 63)")), "bass": squint_core.vec(d_24.bass), "parts": d_24.parts, "weights": w_19, "source": ((squint_core.truth_(pl)) ? (`${squint_core.get(squint_core.get(pl, "schema"), "id")??''}${((squint_core.truth_(squint_core.get(pl, "applied"))) ? ("+applied") : (null))??''}`) : ("bridge")), "loose": loose_16, "keys": squint_core.vec(d_24.keys), "id": id_25, "cost": cost_26, "chords": squint_core.vec(d_24.chords), "source-name": ((squint_core.truth_(pl)) ? (`${squint_core.get(squint_core.get(pl, "schema"), "name")??''}${((squint_core.truth_(squint_core.get(pl, "applied"))) ? (" + applied") : (null))??''}`) : ("bridge")), "names": spell_line(squint_core.vec(d_24.keys), squint_core.vec(d_24.bass)), "figures": squint_core.vec(d_24.figures), "span": ((squint_core.truth_(pl)) ? ([squint_core.get(pl, "at"), (squint_core.get(pl, "at") + squint_core.get(pl, "len"))]) : (null)), "traits": traits(home_1, squint_core.get(place, "soprano"), squint_core.vec(d_24.bass), chords_27)}));
 };
 };
 
@@ -423,13 +547,38 @@ return squint_core.take(2, lines(cstep, ctx, place, c, pl));
 return []};
 
 };
+var figure_places = 6;
+var figure_lines = function (cstep, ctx, place, c) {
+const n_1 = squint_core.count(squint_core.get(place, "soprano"));
+const q0_2 = squint_core.first(quarters(n_1, (() => {
+const or_3_4 = squint_core.get(c, "hold");
+if (squint_core.truth_(or_3_4)) {
+return or_3_4} else {
+return 0};
+
+})()));
+const home_5 = squint_core.get(squint_core.get(ctx, "given"), "key");
+const keys_6 = (((squint_core.get(home_5, "name") === squint_core.get(squint_core.get(c, "key"), "name"))) ? ([home_5]) : ([home_5, squint_core.get(c, "key")]));
+const pls_7 = fig.chosen(keys_6, squint_core.get(place, "soprano"), (() => {
+const or_8_9 = squint_core.get(place, "strong");
+if (squint_core.truth_(or_8_9)) {
+return or_8_9} else {
+return []};
+
+})(), q0_2, figure_places);
+return squint_core.vec(squint_core.mapcat((function (pl) {
+return squint_core.take(2, lines(cstep, ctx, place, c, pl));
+
+}), pls_7));
+
+};
 var all_lines = function (cstep, ctx, place, c) {
 const bl_1 = lines(cstep, ctx, place, c, null);
 const seen_2 = squint_core.set(squint_core.map("id", bl_1));
 const sl_3 = squint_core.remove((function (_PERCENT_1) {
 return squint_core.contains_QMARK_(seen_2, squint_core.get(_PERCENT_1, "id"));
 
-}), schema_lines(cstep, ctx, place, c));
+}), squint_core.concat(schema_lines(cstep, ctx, place, c), figure_lines(cstep, ctx, place, c)));
 return squint_core.vec(squint_core.sort_by("cost", squint_core.into(bl_1, squint_core.vals(squint_core.reduce((function (m, x) {
 if (((squint_core.contains_QMARK_(m, squint_core.get(x, "id"))) && ((squint_core.get(squint_core.get(m, squint_core.get(x, "id")), "cost") <= squint_core.get(x, "cost"))))) {
 return m} else {
@@ -459,8 +608,8 @@ return 0};
 const c_7 = squint_core.reduce(squint_core._PLUS_, 0, squint_core.map(squint_core.second, xs_3));
 if (squint_core.truth_(squint_core.seq(xs_3))) {
 return ({"cost": c_7, "why": (function () {
-return `${"the bridge's "}${squint_core.vec(squint_core.map((function (p__9) {
-const vec___8_11 = p__9;
+return `${"the bridge's "}${squint_core.vec(squint_core.map((function (p__10) {
+const vec___8_11 = p__10;
 const f_12 = squint_core.nth(vec___8_11, 0, null);
 const v_13 = squint_core.nth(vec___8_11, 1, null);
 return `${f_12??''}${" "}${v_13.toFixed(2)??''}`;
@@ -569,4 +718,4 @@ return squint_core.conj(squint_core.vec(_PERCENT_1), step(cstep_1));
 
 };
 
-export { schema_places, kept_cadence, member_costs, bridge_key, note_pc, bach_traits, traits, group_rule, lines, members, constraints, applied_QMARK_, key_text, scale_of, quarters, chord_of_pcs, all_lines, rules, root_pc, names, step1_ctx, kind_intervals, family, line_cost, problem, schema_draws, cadence_weight, draws, schema_lines, groups, step }
+export { schema_places, spell_line, kept_cadence, member_costs, bridge_key, note_pc, bach_traits, traits, group_rule, lines, members, constraints, applied_QMARK_, key_text, scale_of, quarters, chord_of_pcs, bach_figures, all_lines, rules, figure_lines, root_pc, names, step1_ctx, kind_intervals, family, line_cost, problem, schema_draws, cadence_weight, draws, schema_lines, groups, figure_places, step }

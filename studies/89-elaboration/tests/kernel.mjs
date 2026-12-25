@@ -10,6 +10,7 @@ import * as TP from "../kairotic/topoi.mjs";
 import * as P from "../kairotic/plan.mjs";
 import * as B from "../kairotic/bass.mjs";
 import * as SC from "../kairotic/schemata.mjs";
+import * as FG from "../kairotic/figures.mjs";
 import * as PM from "../../../packages/cac/assets/partimento.mjs";
 import { underBridge } from "../../76-continuo/kairotic/under.mjs";
 import * as CONTINUO from "../../76-continuo/kairotic/continuo.mjs";
@@ -275,6 +276,33 @@ export async function run() {
     is("traits: a line's notes outside the key (f#), its applied dominant (D7 in C), leaps and moves against the soprano",
        tr.chromatic === 1 && tr.applied === 1 && tr.leaps === 2 && tr.moves === 3 && tr.contrary === 3);
     is("traits: Bach's chords read from his four voices (a D7 over f#)", JSON.stringify(B.chord_of_pcs([0, 6, 9, 2])) === JSON.stringify({ root: 2, kind: "7" }));
+  }
+  // how a line is spelled, and Bach's figures read from his voices
+  {
+    is("spelling: a note outside the key by where it goes (in C, g# going to a; in D minor, c# to d, b natural to c#)",
+       B.spell_line(["C major", "C major"], [56, 57]).join() === "g#3,a3" && B.spell_line(["D minor", "D minor", "D minor", "D minor"], [49, 50, 47, 49]).join() === "c#3,d3,b2,c#3");
+    is("spelling: in a minor key, te going down to la stays te (in A minor, g3 f3)", B.spell_line(["A minor", "A minor"], [55, 53]).join() === "g3,f3");
+    const dm = T.read_key("D minor");
+    is("Bach's figures: his chords over his bass (D minor: d 5/3, c#° over e is ♯6/3, a 6/4)",
+       B.bach_figures(dm, [[69, 65, 62, 50], [67, 61, 55, 52], [69, 65, 62, 57]]).join() === "5/3,♯6/3,6/4");
+  }
+  // step 2's third source: figures of counterpoint against the soprano
+  {
+    const C = T.key_of(0, "major"), strong = [true, false, true, false, true, false, true, false];
+    // the soprano steps up c d e f; a wedge under it steps down from the octave: c b a g
+    const sop = [72, 74, 76, 77, 79, 77, 76, 72];
+    const w = [...FG.wedges(C, sop, 6)].find((x) => x.at === 0 && x.len === 4 && x.pcs.join() === "0,11,9,7");
+    is("figures: a wedge under a soprano stepping up steps down from the octave (c b a g)", w && w.pcs.join() === "0,11,9,7");
+    const im = [...FG.imitations(C, sop, 8)].find((x) => x.at === 2 && x.len === 3 && x.how === "at the octave");
+    is("figures: imitation at the octave takes up the soprano's own notes later (c d e two quarters on)", im && im.pcs.join() === "0,2,4");
+    const ex = [...FG.exchanges(C, [64, 62, 60, 60], 3)].find((x) => x.len === 3);
+    is("figures: a voice exchange sings the soprano's mi re do as do re mi", ex && ex.pcs.join() === "0,2,4");
+    is("figures: a placement only where its notes are consonant with the soprano (no 2nd on a strong quarter)",
+       FG.misses([72, 74], [true, true], 0, [2, 2]) == null && FG.misses([72, 74], [true, false], 0, [0, 0]) === 1);
+    const pd = [...FG.passus(T.read_key("A minor"), Array(8).fill(69), 7)][0];
+    is("figures: the passus duriusculus falls by semitones from ① to ⑤ (in A minor, a g# g f# f e), and a line carries it only so",
+       pd.pcs.join() === "9,8,7,6,5,4" && FG.realizes_QMARK_(pd, [57, 56, 55, 54, 53, 52]) && !FG.realizes_QMARK_(pd, [57, 55, 55, 54, 53, 52]));
+    is("figures: every figure in the catalogue has a name and where it comes from", FG.catalogue.every((f) => f.name && f.ref));
   }
   return { results, notes };
 }

@@ -3,7 +3,7 @@
 // the cadences step 1 chose. What the line does (how it moves, where it lies, which member of the cadence's family it
 // takes before the cadence) and how near Bach's it comes where the cadence is his. Calibration only: what is habitual.
 // And the traits of the lines each source offers (the bridge's cheapest, the cheapest through a schema, the cheapest
-// with applied dominants) beside Bach's, read from his four voices.
+// with applied dominants, the cheapest carrying a figure of counterpoint) beside Bach's, read from his four voices.
 //   node studies/89-elaboration/tools/bass.mjs [--all] [--limit N] [--chorales 47,110,267]
 import { chorales, heldOut } from "./corpus.mjs";
 import * as P from "../kairotic/plan.mjs";
@@ -19,9 +19,9 @@ const pc = (m) => ((m % 12) + 12) % 12;
 const ci = process.argv.indexOf("--chorales"), only = ci > 0 ? process.argv[ci + 1].split(",").map(Number) : null;
 const cs = chorales().filter((c) => (only ? only.includes(c.chorale) : all || heldOut(c.chorale))).slice(0, limit);
 const SK = S.skeletons(PM);
-const TR = { bridge: {}, schema: {}, applied: {}, Bach: {} }, TN = { bridge: 0, schema: 0, applied: 0, Bach: 0 };
+const TR = { bridge: {}, schema: {}, applied: {}, counterpoint: {}, Bach: {} }, TN = { bridge: 0, schema: 0, applied: 0, counterpoint: 0, Bach: 0 };
 const addT = (k, tr) => { if (!tr) return; TN[k]++; for (const x of ["chromatic", "applied", "leaps", "octaves", "contrary", "parallel", "range", "pcs", "moves"]) TR[k][x] = (TR[k][x] || 0) + (tr[x] || 0); };
-let withSchema = 0, schemaRank = 0;
+let withSchema = 0, schemaRank = 0, withFigure = 0, figureRank = 0; const figures = {};
 const E = [], Bh = [], noneIds = [], acc = { phrases: 0, lines: 0, none: 0, loose: 0, keptAnte: 0, inside: 0, samePc: 0, quarters: 0, sameNote: 0, bachDrawn: 0, ms: 0,
   rangeE: 0, rangeB: 0, lowE: 0, lowB: 0, highE: 0, highB: 0, famSize: 0 };
 for (const ch of cs) {
@@ -36,7 +36,10 @@ for (const ch of cs) {
     const bass = a.cand.bass, bach = p.satb.map((q) => q[3]), n = bass.length, q = B.quarters(n, c.hold || 0);
     acc.lines += e.remain; if (a.cand.loose) acc.loose++;
     const firstOf = (f) => e.alternatives.findIndex((x) => f(x.cand.source));
-    const bi = firstOf((s) => s === "bridge"), si = firstOf((s) => s !== "bridge" && !s.endsWith("+applied")), ai = firstOf((s) => s.endsWith("+applied"));
+    const isFig = (s) => s.startsWith("counterpoint/");
+    const bi = firstOf((s) => s === "bridge"), si = firstOf((s) => s !== "bridge" && !isFig(s) && !s.endsWith("+applied")), ai = firstOf((s) => s.endsWith("+applied")), fi = firstOf(isFig);
+    if (fi >= 0) { addT("counterpoint", e.alternatives[fi].cand.traits); withFigure++; figureRank += fi + 1; }
+    for (const s of new Set(e.alternatives.map((x) => x.cand.source).filter(isFig))) figures[s] = (figures[s] || 0) + 1;
     if (bi >= 0) addT("bridge", e.alternatives[bi].cand.traits);
     if (si >= 0) { addT("schema", e.alternatives[si].cand.traits); withSchema++; schemaRank += si + 1; }
     if (ai >= 0) addT("applied", e.alternatives[ai].cand.traits);
@@ -64,5 +67,6 @@ for (const k of ["held", "step", "third", "wider"]) console.log(`  ${k.padEnd(8)
 console.log(`range (semitones) ${f(acc.rangeE / N)} / ${f(acc.rangeB / N)}; lowest ${f(acc.lowE / N)} / ${f(acc.lowB / N)}; highest ${f(acc.highE / N)} / ${f(acc.highB / N)} (MIDI)`);
 console.log(`where the cadence is Bach's (${acc.inside} phrases), before it: same pitch class ${f((100 * acc.samePc) / acc.quarters)} %, same note ${f((100 * acc.sameNote) / acc.quarters)} %; his whole line among the lines drawn: ${acc.bachDrawn}`);
 console.log(`lines through a schema in ${withSchema} phrases (the first of them ${f(schemaRank / Math.max(1, withSchema))}.º on average)`);
+console.log(`lines carrying a figure of counterpoint in ${withFigure} phrases (the first of them ${f(figureRank / Math.max(1, withFigure))}.º on average); phrases with each: ${Object.entries(figures).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k.replace("counterpoint/", "")} ${v}`).join(", ")}`);
 console.log(`traits a phrase    ${["chromatic", "applied", "leaps", "octaves", "contrary", "parallel", "range", "pcs"].map((x) => x.padStart(9)).join("")}`);
-for (const k of ["bridge", "schema", "applied", "Bach"]) console.log(`  ${(k === "bridge" ? "bridge, cheapest" : k === "schema" ? "schema, cheapest" : k === "applied" ? "+ applied, cheapest" : "Bach").padEnd(20)}${["chromatic", "applied", "leaps", "octaves", "contrary", "parallel", "range", "pcs"].map((x) => (TR[k][x] / Math.max(1, TN[k])).toFixed(2).padStart(9)).join("")}  (${TN[k]} phrases)`);
+for (const k of ["bridge", "schema", "applied", "counterpoint", "Bach"]) console.log(`  ${(k === "bridge" ? "bridge, cheapest" : k === "schema" ? "schema, cheapest" : k === "applied" ? "+ applied, cheapest" : k === "counterpoint" ? "figure, cheapest" : "Bach").padEnd(20)}${["chromatic", "applied", "leaps", "octaves", "contrary", "parallel", "range", "pcs"].map((x) => (TR[k][x] / Math.max(1, TN[k])).toFixed(2).padStart(9)).join("")}  (${TN[k]} phrases)`);
