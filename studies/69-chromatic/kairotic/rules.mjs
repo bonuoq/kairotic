@@ -1473,6 +1473,9 @@ export function fourOverBass(spec = {}) {
 const spelt = (K, name) => { if (!name) return null; try { const c = codeOf(K, name); return { d: codeDegree(c), r: codeAlter(c) }; } catch (e) { return null; } };
 
 // ─────────────────────────────── from a tree: a bass given as notes (the cac box, discussion #323) ───────────────────────────────
+// a figure written in full, as an analysis writes the chord made (chords()), and the short one the tables know it by
+const SHORT = { "6/5/3": "6/5", "6/4/2": "4/2", "7/5/3": "7" };
+
 /** The bass's units from notes [{midi, name (as spelt: "F#4"), units, fig (a figuring: "6/5"), key, strong: [one a unit]}] in K. */
 export function bassFromNotes(notes, K, voices = 4, fill = false) {
   const table = voices >= 4 ? CHORDS4 : CHORDS, units = [], unknown = [];
@@ -1486,8 +1489,8 @@ export function bassFromNotes(notes, K, voices = 4, fill = false) {
     // (fill: a note without figures takes the chord a partimento player would — the Rule of the Octave's)
     const filled = !nt.fig && fill && drs.every(Boolean) ? octaveDefault(K, notes, drs, i, voices) : null;
     // (fewer than four parts: a chord of four tones as three can sound it — the RO's 6/3 for its 6/5 and 6/4/3, 7/3 for 7)
-    const fig0 = nt.fig ? String(nt.fig).replace(/\s+/g, "") : filled;
-    const fig = fig0 && voices < 4 ? ({ "6/5": "6/3", "6/5/3": "6/3", "6/4/3": "6/3", "7": "7/3", "7/5/3": "7/3", "6/4/2": "4/2" }[fig0] || fig0) : fig0;
+    const fig1 = nt.fig ? String(nt.fig).replace(/\s+/g, "") : filled, fig0 = SHORT[fig1] || fig1;
+    const fig = fig0 && voices < 4 ? ({ "6/5": "6/3", "6/4/3": "6/3", "7": "7/3" }[fig0] || fig0) : fig0;
     const chord = fig && table[fig] ? fig : fig && table[fig + "/3"] ? fig + "/3" : null;
     if (fig && !chord) unknown.push(`note ${i + 1}: ${fig}`);
     const key = parseKey(nt.key);
@@ -1576,6 +1579,8 @@ export function fromNotes(spec = {}) {
     const made = P.chords(R);
     return make(units.map((u, t) => ({ ...u, chord: NAME[made[t]] || null })), true).judge(R);
   }
+  // the chords made, as figures: an augmented 6th asked for keeps its sign ("+6/5/3" — without it, another chord's)
+  const chordsOf = (R) => (P.chords ? P.chords(R).map((f, t) => (figured && units[t].chord === `+${f}` ? units[t].chord : f)) : null);
   // the count within ms milliseconds, or null when it would take longer (what it counted is kept: ask again to go on)
   const countWithin = (ms) => { try { return within(ms, () => P.count()); } catch (e) { if (e.tooLong) return null; throw e; } };
   /**
@@ -1618,7 +1623,7 @@ export function fromNotes(spec = {}) {
   return { key, K, units, unknown, figured, voices, names, P, style: P.style, midi, code, spell, degAt: (t) => V0.world.locB(t),
            count: () => P.count(), countWithin, deadEnd, search: (o) => asVoices(P.search(o)),
            engine: (o) => asVoices(P.engine(o)), sample: (r) => asVoices(P.sample(r)),
-           judge: judgeOf, chords: (R) => (P.chords ? P.chords(R) : null) };
+           judge: judgeOf, chords: chordsOf };
 }
 
 // (a box loads the module's default export: api/import-module)

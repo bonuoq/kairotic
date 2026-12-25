@@ -11,8 +11,8 @@
 ;; never sings: a text asks for the task :sing, which brings the package's module and @kairotic/rules and answers with
 ;; the tree as EDN, how many melodies the rules allow, and each syllable's accent rules not kept, written on its note
 ;; as the analysis layer's :why (a score that shows its analysis marks them red, their why on hover).
-(let [origins ["npm:@kairotic/melopoeia@0.8.0/dist/melopoeia.mjs" "kairotic/packages/melopoeia/melopoeia.mjs"]
-      rules-origins ["npm:@kairotic/rules@0.45.0/dist/" "kairotic/packages/rules/"]
+(let [origins ["npm:@kairotic/melopoeia@0.8.1/dist/melopoeia.mjs" "kairotic/packages/melopoeia/melopoeia.mjs"]
+      rules-origins ["npm:@kairotic/rules@0.45.1/dist/" "kairotic/packages/rules/"]
       word (fn [x] (cond (keyword? x) (name x) (symbol? x) (name x) (nil? x) nil :else (str x)))
       lang-of (fn [args] (or (word (:lang args)) "grc"))
       ;; a tree with lyrics (a text box's): its text again, from its syllables — a space after a word's last, / at a

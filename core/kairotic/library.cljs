@@ -176,10 +176,10 @@
    "@kairotic/analysis" {:version "0.9.5" :classes #{"features~" "pitch~" "onset~" "chroma~" "spectrum~" "transcribe" "follow" "paths" "monitor" "form~" "realize~"}
                          :local "kairotic/packages/analysis.mjs"}
    "@kairotic/theory"   {:version "0.14.0" :classes #{"pcclock" "fourier" "tonnetz"} :local "kairotic/packages/theory.mjs"}
-   "@kairotic/cac"      {:version "0.19.3" :classes #{"comes" "cac"} :local "kairotic/packages/cac.mjs"}
+   "@kairotic/cac"      {:version "0.19.4" :classes #{"comes" "cac"} :local "kairotic/packages/cac.mjs"}
    "@kairotic/rhythm"   {:version "0.8.1" :classes #{"euclid" "necklace" "chance" "homometric" "swap" "morph" "vary" "phase"} :local "kairotic/packages/rhythm.mjs"}
    "@kairotic/data"     {:version "0.1.6" :classes #{"fetch" "edn"} :local "kairotic/packages/data.mjs"}
-   "@kairotic/melopoeia" {:version "0.8.0" :classes #{"text" "prosody" "aoidos" "sing~"} :local "kairotic/packages/melopoeia.mjs"}
+   "@kairotic/melopoeia" {:version "0.8.1" :classes #{"text" "prosody" "aoidos" "sing~"} :local "kairotic/packages/melopoeia.mjs"}
    "@kairotic/patterns" {:version "0.3.7" :classes #{"pbind" "pattern" "player" "render"} :local "kairotic/packages/patterns.mjs"}
    "@kairotic/spectral" {:version "0.1.3" :classes #{"shift~"} :local "kairotic/packages/spectral.mjs"}
    "@kairotic/io"       {:version "0.2.7" :classes #{"midiin" "midiout" "oscin" "oscout" "motion" "gamepad" "serial" "control"}
@@ -190,7 +190,7 @@
 ;; a work): where their files are, npm first at the pinned version, then the page's own copy.
 (def module-packages
   {"@kairotic/faust-units" {:version "0.1.5" :local "kairotic/packages/faust-units/"}
-   "@kairotic/rules"       {:version "0.45.0" :local "kairotic/packages/rules/"}})
+   "@kairotic/rules"       {:version "0.45.1" :local "kairotic/packages/rules/"}})
 
 (defn module-origins
   "Where file `f` of a module package is, in order: npm (pinned version), then the page's own copy."

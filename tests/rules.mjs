@@ -465,6 +465,24 @@ notes.push(`${counted} counts compared in ${Date.now() - t0} ms`);
      (cl === null || cl > 0n) && Date.now() - t1 < 4000 && IL.search({ temp: 0.5, r: rng(5), ms: 2000 }) !== null);
 }
 
+// a realization judged again with the figures its analysis writes (cac partimento into cac judge): chords() writes a
+// figure in full ("6/5/3", "6/4/2"), an augmented 6th with its sign, and fromNotes reads it as the chord it is
+{
+  const MI = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+  const notes = (bass) => bass.split(" ").map((x) => { const [p, fig] = x.split(":"); return { midi: 12 * (+p[1] + 1) + MI[p[0]], name: p, units: 1, fig }; });
+  const off = []; let n = 0;
+  for (const [key, bass] of [["C", "c3 d3 e3 f3 g3 a3 b3 c4"], ["C", "c4 b3 a3 g3 f3 e3 d3 c3"], ["C", "c3 f3:6/5 g3 c3"], ["C", "c3 f3:4/2 e3:6 g3 c3"],
+                             ["C", "c3 d3:7 g2:7 c3"], ["am", "a2 b2 c3 d3 e3 a2"], ["am", "a2 f3:+6/4/3 e3 a2"], ["am", "a2 f3:+6/5/3 e3 a2"]]) {
+    const ob = R.fromNotes({ notes: notes(bass), key, voices: 4, fill: true }), r = rng(11);
+    for (let i = 0; i < 12; i++) {
+      const x = ob.sample(r), figs = ob.chords(x);
+      const why = R.fromNotes({ notes: notes(bass).map((nt, t) => ({ ...nt, fig: figs[t] })), key, voices: 4 }).judge(x);
+      n++; if (why) off.push(`${bass}: ${why} (${figs.join(" ")})`);
+    }
+  }
+  is(`a realization is by the rules read with its own analysis (${n} in four parts: the 6/5, the 4/2, the 7, the augmented 6ths)`, n === 96 && off.length === 0, off.slice(0, 3).join("; "));
+}
+
 // where a bass with no realization dies (deadEnd): an agent's 16-bar bass in A, half and whole notes, a V7 then V
 // again over the same note; and none for one that has realizations
 {
