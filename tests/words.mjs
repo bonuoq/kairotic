@@ -129,6 +129,42 @@ export async function words(page, check) {
   await cljs(page, `(connect ${tg} 0 ${ao} 0) (send! ${ao} [:tonos :lydian]) (send! ${tg} "ἄνδρα μοι ἔννεπε, μοῦσα, πολύτροπον, ὃς μάλα πολλὰ")`);
   const fromTree = await until(page, `(count ${state(aoTree)})`, (x) => Number(x) >= 5, 30000);
   check("... a text box's tree in: its text sung", (await cljs(page, `(last ${state(aoTree)})`)) === first, fromTree);
-  await cljs(page, `(delete ${ao} ${aoTree} ${aoInfo} ${tg})`);
+  // sing~: aoidos's melody sung by Study 75's voice
+  const sg = (await cljs(page, '(box "sing~" 10900 420)')).trim();
+  const lvl = (await cljs(page, '(box "snapshot~ 100 peak" 10900 480)')).trim();
+  await until(page, '(boolean (comp/lookup "sing~"))', (x) => x === "true", 20000);
+  await cljs(page, `(connect ${sg} 0 ${lvl} 0)`);
+  await cljs(page, "(play)");
+  await cljs(page, `(connect ${ao} 0 ${sg} 0) (send! ${ao} :best)`);
+  const sgState = (k) => `(${k} ${state(sg)})`;
+  const rendered = await until(page, `(count ${sgState(":syllables")})`, (x) => x === "17", 120000);
+  check("sing~: aoidos's line rendered by the voice, its 17 syllables with their phonemes",
+    rendered === "17" && (await cljs(page, `(:phonemes (second ${sgState(":syllables")}))`)) === '["d" "r" "a"]', rendered + " " + await cljs(page, `(:error ${state(sg)})`));
+  check("... as long as the line at its tempo, its first consonants before it",
+    Number(await cljs(page, sgState(":duration"))) > 10, await cljs(page, sgState(":duration")));
+  const peak = `(or (get-in @eng/rt [:states ${lvl}]) 0)`;
+  await cljs(page, `(send! ${sg} :start)`);
+  const p1 = await until(page, peak, (x) => Number(x) > 0.01, 8000);
+  const now = await until(page, `(:text ${sgState(":now")})`, (x) => x.startsWith('"'), 5000);
+  check("... :start sings it: the voice sounds, and the box shows the syllable sounding", Number(p1) > 0.01 && now.startsWith('"'), p1 + " " + now);
+  await cljs(page, `(send! ${sg} :stop)`);
+  const p0 = await until(page, peak, (x) => Number(x) < 0.001, 5000);
+  check("... :stop stops it", Number(p0) < 0.001 && (await cljs(page, sgState(":now"))) === "nil", p0);
+  await cljs(page, `(send! ${sg} [:pron :koine])`);
+  const koine = await until(page, `(:pron ${state(sg)})`, (x) => x === '"koine"', 5000);
+  await until(page, `(boolean (and (:syllables ${state(sg)}) (not (:waiting ${state(sg)}))))`, (x) => x === "true", 30000);
+  check("... [:pron :koine]: sung again as in Seikilos's time (μοι with a y)", koine === '"koine"' && (await cljs(page, `(:phonemes (nth ${sgState(":syllables")} 2))`)) === '["m" "y"]',
+        await cljs(page, `(:phonemes (nth ${sgState(":syllables")} 2))`));
+  await cljs(page, `(send! ${sg} [:voice :bass])`);
+  const bass = await until(page, `(:voice ${state(sg)})`, (x) => x === '"bass"', 5000);
+  await until(page, `(boolean (and (:syllables ${state(sg)}) (not (:waiting ${state(sg)}))))`, (x) => x === "true", 30000);
+  check("... [:voice :bass]: a larger voice, and [:voice :x] says which there are", bass === '"bass"' && (await cljs(page, `(send! ${sg} [:voice :x]) (:error ${state(sg)})`)).includes("soprano"));
+  // a Japanese text box's tree: the haiku in morae
+  const tj = (await cljs(page, '(box "text ja" 11300 420)')).trim();
+  await cljs(page, `(disconnect ${ao} 0 ${sg} 0) (connect ${tj} 0 ${sg} 0) (send! ${tj} "furu ike ya / kawazu tobikomu / mizu no oto")`);
+  const ja = await until(page, `(mapv (comp first :phonemes) ${sgState(":syllables")})`, (x) => x.startsWith('["ɸ"'), 60000);
+  check("... a text ja tree: the haiku's morae as Tokyo Japanese sings them (fu ɸɯ, r ɾ)", ja.startsWith('["ɸ" "ɾ"'), ja + " " + await cljs(page, `(pr-str (dissoc ${state(sg)} :tree :sound :syllables))`));
+  await cljs(page, "(stop)");
+  await cljs(page, `(delete ${ao} ${aoTree} ${aoInfo} ${tg} ${sg} ${lvl} ${tj})`);
   await cljs(page, `(delete ${tx} ${tree} ${lines} ${de} ${deTree})`);
 }

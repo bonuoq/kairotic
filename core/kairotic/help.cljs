@@ -862,7 +862,22 @@
                     "(box :b3 \"score\" 40 140)" "(box :b4 \"print\" 320 80)"
                     "(connect :b1 0 :b2 0)" "(connect :b2 0 :b3 0)" "(connect :b2 1 :b4 0)")
     :try "Click the message: the first line of the Odyssey, sung in the Lydian tonos. Click the aoidos box for another melody; send it [:melisma 1] for a note a syllable, or [:mode :dorian :E]."
-    :see ["text" "prosody" "score"]}
+    :see ["text" "prosody" "score" "sing~"]}
+
+   "sing~"
+   {:package "@kairotic/melopoeia" :usage "sing~ [grc|ja] [pron]"
+    :doc "A tree with lyrics, sung (Study 75's voice): aoidos's tree, a text box's, or any score whose notes carry syllables in; the voice out. Each syllable (or Japanese mora) becomes its phonemes in a pronunciation the language's file gives (Greek: attic or koine; Japanese: tokyo, sung, or tokyo-spoken), each phoneme the targets of a formant voice, and two Faust programs follow the curves drawn between them: a glottal source through four formants, and the consonants' breath. Nothing is learnt: every value is data. The line is rendered when the tree comes, at its tempo; :start (or bang, or a press) sings it, and the box shows the syllable sounding and its phonemes."
+    :inlets ["a tree with lyrics; :start or bang; :stop; [:pron :koine]; [:voice :alto]; [:size 1.1]; [:bpm 72]; [:vibrato 25]; [:ring 0.3]; [:noise 1]; :clear"]
+    :outlets ["the voice (audio)"]
+    :messages [["a tree" "rendered at its tempo, ready to sing"] [":start · bang" "sings it from the start"] [":stop" "stops it"]
+               ["[:pron :koine] · [:pron :tokyo-spoken]" "another pronunciation (grc: attic, koine; ja: tokyo, tokyo-spoken)"]
+               ["[:voice :alto] · [:size 1.1]" "a voice of another size: bass, tenor, alto, soprano; 0.8 large … 1.25 small"]
+               ["[:bpm 72]" "another tempo"] ["[:vibrato 25] · [:ring 0.3] · [:noise 1]" "the vibrato in cents, the singer's formant, the breath's level"]]
+    :example (lines "(box :b1 \"msg \\\"ἄνδρα μοι ἔννεπε, μοῦσα, πολύτροπον, ὃς μάλα πολλὰ\\\"\" 40 30)" "(box :b2 \"aoidos grc hexameter\" 40 80)"
+                    "(box :b3 \"sing~\" 40 140)" "(box :b4 \"dac~\" 40 200)"
+                    "(connect :b1 0 :b2 0)" "(connect :b2 0 :b3 0)" "(connect :b3 0 :b4 0)" "(connect :b3 0 :b4 1)")
+    :try "Click the message: aoidos sings the first line of the Odyssey into sing~, which renders it. Click sing~ (or send it :start) to hear it. Send [:pron :koine] to hear it as in Seikilos's time, [:voice :bass] for a lower voice."
+    :see ["aoidos" "text" "faust~"]}
 
    "prosody"
    {:package "@kairotic/melopoeia" :usage "prosody [de|grc|ja]"

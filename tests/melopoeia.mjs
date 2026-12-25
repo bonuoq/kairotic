@@ -22,6 +22,13 @@ import * as R2 from "../packages/rules/assets/systems.mjs";
 import * as R3 from "../packages/rules/assets/soft.mjs";
 import * as R4 from "../packages/rules/assets/canon.mjs";
 import * as R5 from "../packages/rules/assets/tonal.mjs";
+import * as PH from "../packages/melopoeia/assets/phonemes.mjs";
+import * as TR from "../packages/melopoeia/assets/tract.mjs";
+import { DSP } from "../packages/melopoeia/assets/languages.mjs";
+import { voice } from "../packages/melopoeia/assets/melopoeia.mjs";
+import * as PH75 from "../studies/75-voice/kairotic/phonemes.mjs";
+import * as TR75 from "../studies/75-voice/kairotic/tract.mjs";
+import * as PH77 from "../studies/77-haiku/kairotic/phonemes.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 let bad = 0, n = 0;
@@ -145,6 +152,48 @@ use({ ...R1, ...R2, ...R3, ...R4, ...R5 });
 }
 const abox = readFileSync(join(root, "packages", "melopoeia", "src", "aoidos-box.cljs"), "utf8");
 t("the aoidos box brings the module at the package's own version", abox.includes(`@kairotic/melopoeia@${pkg.version}/dist/melopoeia.mjs`));
+
+
+// ─── sing~: Study 75's voice (step 5) ───
+{
+  const ph = (x) => x.map((s) => [...s.onset, "|", ...s.nucleus, "|", ...s.coda].join(" ")).join(" · ");
+  const odyssey = ["ἄν", "δρα", "μοι", "ἔν", "νε", "πε", "μοῦ", "σα", "πο", "λύ", "τρο", "πον", "ὃς", "μά", "λα", "πολ", "λὰ"];
+  const angel = ["ἄγ", "γε", "λος", "Ὅ", "ζῇς", "φαί", "θεῖ", "χρό", "ξέ", "ψυ"];
+  t("the voice's table (lang/ipa.edn) is Study 75's", same(PH.TABLE, PH75.TABLE));
+  t("its Faust code (dsp/) is Study 75's, but for the line that says where it is",
+    ["voice", "noise"].every((f) => {
+      const a = DSP[f].split("\n"), b = readFileSync(join(root, "studies", "75-voice", "kairotic", f + ".dsp"), "utf8").split("\n");
+      return a.length === b.length && a.every((l, i) => i === 1 || l === b[i]);
+    }));
+  t("Greek: each syllable's phonemes as Study 75 reads them, attic and koine (γ before a velar ŋ, the rough breathing h)",
+    ["attic", "koine"].every((pr) => [odyssey, angel].every((xs) => ph(PH.phonemesOf("grc", xs, { pron: pr })) === ph(PH75.linePhonemes(xs, pr)))),
+    ph(PH.phonemesOf("grc", angel)));
+  const J77 = prosodyOf(await S77.loadLanguage(S77.languageUrl("ja")));
+  const haiku = "furu ike ya / kawazu tobikomu / mizu no oto", morae = "fu ru i ke ya ka wa zu to bi ko mu mi zu no o to".split(" ");
+  const ends = ["", "", "", " ", " / ", "", "", " ", "", "", "", " / ", "", " ", " ", "", ""];
+  const kitte = ["ki", "t", "te", "za", "s", "shi", "shi", "n", "bu", "n", "kyō", "to", "sa", "n", "i", "n"];
+  const kends = ["", "", " ", "", "", " ", "", "", "", " ", "", " ", "", "", "", " "];
+  t("Japanese: each mora's phonemes as Study 77 reads them, sung (tokyo) and spoken (tokyo-spoken)",
+    ["tokyo", "tokyo-spoken"].every((pr) => ph(PH.phonemesOf("ja", morae, { pron: pr, ends })) === ph(PH77.textPhonemes(J77, haiku, pr))),
+    ph(PH.phonemesOf("ja", morae, { ends })));
+  const k77 = PH77.textPhonemes(J77, "kitte zasshi shinbun kyōto san'in", "tokyo-spoken");
+  t("... the morae as a text box's tree has them (Q, N, a long vowel held by its note): kitte zasshi shinbun kyōto san'in",
+    ph(PH.phonemesOf("ja", kitte, { ends: kends, pron: "tokyo-spoken" })) === ph([...k77.slice(0, 11), ...k77.slice(12)]), ph(PH.phonemesOf("ja", kitte, { ends: kends })));
+  t("... a tree whose morae do not read as its text is said", /morae/.test(throws(() => PH.phonemesOf("ja", ["kyo"], { ends: [" "] }).length && PH.phonemesOf("ja", ["ky", "o"], { ends: ["", " "] })) || ""));
+  t("German does not sound yet, and says so", /does not know how de sounds/.test(throws(() => PH.phonemesOf("de", ["Gott"])) || ""));
+  const notes = odyssey.map((s, i) => ({ t: i * 0.4, dur: 0.38, midi: 60 + (i % 5), syl: s }));
+  const ph75 = PH75.linePhonemes(odyssey, "attic");
+  const C = TR.curves(notes.map((n, i) => ({ ...n, ph: ph75[i] })), { pron: "attic", size: 1.1 }), C75 = TR75.curves(notes, { pron: "attic", size: 1.1 });
+  t("the curves the voice follows are Study 75's, frame by frame (17 syllables, " + C.frames.length + " frames)", same(C.frames, C75.frames) && same(C.segments, C75.segments));
+  const r = await voice("grc", notes.map((n, i) => ({ ...n, end: i === 1 ? " " : "" })), { curvesOnly: true });
+  t("voice(): each syllable with its phonemes and where it sounds, in the sound's own time",
+    r.syllables.length === 17 && same(r.syllables[1].phonemes, ["d", "r", "a"]) && Math.abs(r.syllables[1].start - (0.4 + r.offset)) < 1e-9 && r.duration > 6.8);
+  const melisma = await voice("grc", [{ t: 0, dur: 0.5, midi: 64, syl: "ἄν" }, { t: 0.5, dur: 0.5, midi: 66 }, { t: 1, dur: 0.5, midi: 64, syl: "δρα" }], { curvesOnly: true });
+  t("... a note without a syllable goes on with the one before (a melisma)", melisma.syllables.length === 2 && melisma.syllables[0].end === 1);
+  t("the pronunciations: grc attic, koine; ja tokyo, tokyo-spoken", same(PH.pronunciations("grc"), ["attic", "koine"]) && same(PH.pronunciations("ja"), ["tokyo", "tokyo-spoken"]));
+  const sbox = readFileSync(join(root, "packages", "melopoeia", "src", "sing.cljs"), "utf8");
+  t("the sing~ box brings the module at the package's own version", sbox.includes(`@kairotic/melopoeia@${pkg.version}/dist/melopoeia.mjs`));
+}
 
 console.log(`${n - bad} of ${n}`);
 process.exit(bad ? 1 : 0);
