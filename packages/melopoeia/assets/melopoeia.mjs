@@ -17,6 +17,7 @@ import { stressOf } from "./stress.mjs";
 import { melodyTree } from "./rhythm.mjs";
 import * as AO from "./aoidos.mjs";
 import { TONOI, GENERA } from "./greek.mjs";
+import { tetrachordSystem, JAPANESE } from "./scales.mjs";
 import { phonemesOf, pronunciations } from "./phonemes.mjs";
 import { curves } from "./tract.mjs";
 import * as V from "./voice.mjs";
@@ -161,29 +162,43 @@ export function loadRules(origins) {
 }
 
 /**
- * A text sung in a language (Ancient Greek): its melody written by aoidos, a beat at a time, with its hard rules and
- * the accent's costs. opts: meter (the language's), tonos (a Greek system: lydian, hyperdorian… — the default lydian)
- * and genus (diatonic, chromatic, enharmonic), or mode (a church mode: dorian… with its tonic, E), final (the degree it
- * ends on, from the mese or the tonic), melisma (the most notes a syllable: 1 to 3), style ("greek", learned from
- * Mesomedes and the Delphic paeans, the default; "plain": Fux's melodic costs and the accent's), seed (none: the most
- * likely melody, the cheapest at every beat; a number: one drawn by the style's softmax, the same for the same seed)
+ * A text sung in a language (Ancient Greek or Japanese): its melody written by aoidos, a beat at a time, with its hard
+ * rules and the accent's costs. opts: meter (the language's: Greek "hexameter", "free"…; Japanese "bekku", "morae");
+ * the pitches — Greek: tonos (a Greek system: lydian, hyperdorian… — the default lydian) and genus (diatonic, chromatic,
+ * enharmonic); Japanese: scale (Koizumi's tetrachords: in or miyako-bushi, the default, yo or ritsu, minyo, ryukyu)
+ * and tuning (fifths, the default, or equal), on tonic (E); either: mode (a church mode: dorian… on tonic) —; final
+ * (the degree it ends on, from the mese or the tonic), melisma (the most notes a syllable: 1 to 3), style ("greek",
+ * learned from Mesomedes and the Delphic paeans, Greek's default; "plain": Fux's melodic costs and the accent's,
+ * Japanese's), seed (none: the most likely melody, the cheapest at every beat; a number: one drawn by the style's
+ * softmax, the same for the same seed)
  * → {edn (the tree), lines, count (how many melodies the rules allow, as a string), accent ([{rule, kept, applies,
- * where: [syllable…]}]), notes ([{syl, text, pitch, why}]: each syllable's accent rules not kept there), system}.
+ * where: [syllable…]}]), whys (each syllable's accent rules not kept there), system}.
  */
-export function sing(id, text, { meter, tonos, genus = "diatonic", mode, tonic = "E", final, melisma = 2, style = "greek", seed } = {}) {
+export function sing(id, text, { meter, tonos, genus = "diatonic", scale, tuning, mode, tonic = "E", final, melisma = 2, style, seed } = {}) {
   const L = loadLanguage(id);
-  if (id !== "grc") throw new Error(`aoidos sings Ancient Greek (grc) for now, not ${L["language/name"] || id}`);
+  if (id !== "grc" && id !== "ja") throw new Error(`aoidos sings Ancient Greek (grc) and Japanese (ja) for now, not ${L["language/name"] || id}`);
+  const ja = id === "ja";
+  style = style || (ja ? "plain" : "greek");
   const { names, fallback } = metersOf(id);
   const m = meter || fallback;
   if (m && !names.includes(m)) throw new Error(`${L["language/name"] || id} has no meter ${m} (it has ${names.join(", ")})`);
   if (mode && !MODES.includes(mode)) throw new Error(`no church mode ${mode} (there are ${MODES.join(", ")})`);
-  const t = mode ? null : tonos || "lydian";
+  // (Japanese sings in Koizumi's scales, Greek in its tonoi; a church mode in either)
+  const sc = mode || !ja ? null : scale || "in";
+  const SCALES = Object.keys(JAPANESE.scales), ALIASES = Object.values(JAPANESE.scales).map((x) => x.alias).filter(Boolean);
+  if (sc && !SCALES.includes(sc) && !ALIASES.includes(sc)) throw new Error(`no Japanese scale ${sc} (there are ${[...ALIASES, ...SCALES].join(", ")})`);
+  if (tuning && !["fifths", "equal"].includes(tuning)) throw new Error(`no tuning ${tuning} (fifths or equal)`);
+  if (tonos && ja) throw new Error("a Greek tonos sings Greek: Japanese sings in a scale ([:scale :in :E]) or a mode");
+  if (scale && !ja) throw new Error("a Japanese scale sings Japanese: Greek sings in a tonos or a mode");
+  const t = mode || ja ? null : tonos || "lydian";
   if (t && !(t in TONOI)) throw new Error(`no tonos ${t} (there are ${Object.keys(TONOI).join(", ")})`);
   if (t && !GENERA.includes(genus)) throw new Error(`no genus ${genus} (there are ${GENERA.join(", ")})`);
   const E = engineOf(id);
   const spec = { text: String(text), metre: m, prosody: { ...E, LANGUAGE: E.lang }, melisma: Math.max(1, Math.min(3, melisma | 0 || 1)),
                  ...(style === "greek" ? { style: "greek" } : {}),
-                 ...(t ? { system: { tonos: t, genera: [genus] } } : { key: { tonic, mode } }),
+                 ...(t ? { system: { tonos: t, genera: [genus] } }
+                    : sc ? { system: tetrachordSystem(JAPANESE, { scale: sc, tonic, ...(tuning ? { tuning } : {}) }) }
+                    : { key: { tonic, mode } }),
                  ...(final !== undefined && final !== null ? { final } : {}) };
   const A = AO.aoidos(spec);
   if (A.error) throw new Error(A.error);
@@ -193,16 +208,19 @@ export function sing(id, text, { meter, tonos, genus = "diatonic", mode, tonic =
   if (!U) throw new Error("no melody found");
   const rep = A.accentReport(U);
   const accent = Object.entries(rep).map(([rule, [kept, applies, where]]) => ({ rule, kept, applies, where }));
-  const RULE_TEXT = { "acute-rise": "the voice does not rise to the acute", peak: "the accented syllable does not hold its word's highest note",
-                      "circumflex-fall": "the circumflex does not fall within its syllable", "after-accent": "the voice does not fall after the accent",
-                      grave: "the voice falls after a grave" };
+  const RULE_TEXT = ja
+    ? { "acute-rise": "the voice does not rise where the word's pitch rises", peak: "the kernel does not hold its word's highest note",
+        "after-accent": "the voice does not fall after the kernel" }
+    : { "acute-rise": "the voice does not rise to the acute", peak: "the accented syllable does not hold its word's highest note",
+        "circumflex-fall": "the circumflex does not fall within its syllable", "after-accent": "the voice does not fall after the accent",
+        grave: "the voice falls after a grave" };
   const whyOf = A.syllables.map(() => []);
   for (const a of accent) for (const i of a.where) whyOf[i].push(RULE_TEXT[a.rule] || a.rule);
   const r = melodyTree(E, String(text), { meter: m }, A, U);
   // (each syllable's accent rules not kept, as the analysis layer's :why on its first note: the tree's text is EDN)
   return { edn: r.edn, lines: r.lines, count: String(count), accent,
            whys: whyOf.map((w) => w.join("; ")),
-           system: t ? `${t} ${genus}` : `${tonic} ${mode}` };
+           system: t ? `${t} ${genus}` : sc ? A.S.name || `${sc} on ${tonic}` : `${tonic} ${mode}` };
 }
 
 /**

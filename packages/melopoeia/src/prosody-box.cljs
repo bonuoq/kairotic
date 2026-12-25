@@ -7,7 +7,7 @@
 ;; the analysis says it there), and the clashes on the right, each with its rule. The weights are the language's
 ;; (lang/*.edn: :prominence of each class, :pairs of each kind of clash), brought as a task; a weight can be changed by
 ;; a message, or dragged in the box, and the tree is judged again while it is dragged.
-(let [origins ["npm:@kairotic/melopoeia@0.5.0/dist/melopoeia.mjs" "kairotic/packages/melopoeia/melopoeia.mjs"]
+(let [origins ["npm:@kairotic/melopoeia@0.6.0/dist/melopoeia.mjs" "kairotic/packages/melopoeia/melopoeia.mjs"]
       word (fn [x] (cond (keyword? x) (name x) (symbol? x) (name x) (nil? x) nil :else (str x)))
       kw (fn [x] (when-let [w (word x)] (keyword w)))
       ;; the language a tree sings in: the box's word, or the first :lang its syllables or its voices say

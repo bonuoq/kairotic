@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **`aoidos` sings Japanese, in Koizumi's scales (#536, @kairotic/melopoeia 0.6.0).** `aoidos ja` writes the melody
+  of a Japanese text (Bashō's haiku: 4,388,385,324 melodies in the in scale on E) by Tokyo's pitch accent, as Study 74
+  does with Study 77's engine: the scales (`scales.mjs`, `systems/japanese.edn`, Study 77's) move into the package;
+  `[:scale :in :E]` (in, yo, minyo, ryukyu, by pure fifths or `:equal`), a church mode too. Its tree goes to `sing~`,
+  which sings it. Counted as Study 74 counts (`tests/melopoeia.mjs`).
 - **`sing~`: a tree with lyrics, sung by a voice (#536, #467, @kairotic/melopoeia 0.5.0).** Step 5 of melopoeia.
   Study 75's formant voice moves into the package (`phonemes.mjs`, `tract.mjs`, `voice.mjs`, `dsp/voice.dsp`,
   `dsp/noise.dsp`, `lang/ipa.edn`): the tree of `aoidos`, of a `text` box or of any score with syllables in, each
