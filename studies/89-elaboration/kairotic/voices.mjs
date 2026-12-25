@@ -79,6 +79,40 @@ return ({"fits": false, "why": `${"no alto and tenor under it obey its figures: 
 }));
 
 };
+var pc = function (x) {
+return squint_core.mod(squint_core.mod(x, 12), 12);
+
+};
+var unprepared = function (cand) {
+const chs_1 = (() => {
+const or_2_3 = squint_core.get(cand, "chords");
+if (squint_core.truth_(or_2_3)) {
+return or_2_3} else {
+return []};
+
+})();
+return squint_core.vec(squint_core.keep((function (t) {
+const c_4 = squint_core.nth(chs_1, t, null);
+const q_5 = squint_core.nth(chs_1, (t - 1), null);
+const p_6 = ((squint_core.truth_(c_4)) ? (real.pcsOf(c_4)) : (null));
+const pq_7 = ((squint_core.truth_(q_5)) ? (real.pcsOf(q_5)) : (null));
+if (squint_core.truth_(((squint_core.truth_(p_6)) ? (((squint_core.truth_(pq_7)) ? ((squint_core.count(p_6) >= 4)) : (pq_7))) : (p_6)))) {
+const r_8 = pc(squint_core.nth(p_6, 0));
+const th_9 = pc((squint_core.nth(p_6, 1) - r_8));
+const fi_10 = pc((squint_core.nth(p_6, 2) - r_8));
+const sv_11 = pc((squint_core.nth(p_6, 3) - r_8));
+const free_12 = (((((th_9 === 4)) && ((sv_11 === 10)))) || ((((th_9 === 3)) && ((((fi_10 === 6)) && ((sv_11 === 9)))))));
+if (((!free_12) && (squint_core.not(squint_core.some((function (_PERCENT_1) {
+return (pc(_PERCENT_1) === pc(squint_core.nth(p_6, 3)));
+
+}), pq_7))))) {
+return ({"quarter": t, "figure": squint_core.get(c_4, "figure")});
+};
+};
+
+}), squint_core.range(1, squint_core.count(chs_1))));
+
+};
 var trait_rates = ({"tenor-above-alto": 0.01343, "alto-above-soprano": 0.00172, "soprano-alto-apart": 0.00427, "alto-tenor-apart": 0.01082, "leading-tone-doubled": 0.04051, "six-five-without-fifth": 0.00138, "four-two-without-fifth": 0.00186, "six-four-three-without-third": 0.00117});
 var trait_cost = function (k) {
 return (-(Math.log(squint_core.get(trait_rates, k))));
@@ -418,4 +452,4 @@ return squint_core.get(inner_fit(squint_core.assoc(ctx, "index", i), place_2, li
 
 };
 
-export { soprano, apart_cost, inner_fit, group_rule, count_of, incomplete_cost, crossing_cost, classes_of, trait_cost, realizations, chord_check, feature, trait_rates, style, rules, outer, parts_of, units, known, left_out, leading_tone_cost, dead_end_why, line_of, no_key, problem, draws, groups, engine_figure, other_rule, step }
+export { soprano, apart_cost, inner_fit, group_rule, count_of, incomplete_cost, crossing_cost, classes_of, trait_cost, realizations, chord_check, feature, trait_rates, style, rules, outer, parts_of, units, known, left_out, leading_tone_cost, dead_end_why, line_of, no_key, problem, unprepared, draws, groups, engine_figure, other_rule, step }

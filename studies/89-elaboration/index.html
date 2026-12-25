@@ -219,7 +219,8 @@ svg.ct { display: block; user-select: none; }
       <p class="key">Between the soprano and the line shown above, the alto and the tenor as Study 76's bach-4 writes them:
         its rules are hard (no parallel 5ths or octaves, the 7th down by step, the leading tone not doubled…), and every
         chord is the one the line's figures ask: step 4 does not change it. A line under which no alto and tenor obey its
-        figures is refused in step 2 (bass/inner-voices), unless no line of the phrase lets them. How many realizations
+        figures is refused in step 2 (bass/inner-voices; bass/seventh-prepared when a 7th outside the dominant's family finds
+        its tone in no voice of the chord before, so no voice can prepare it), unless no line of the phrase lets them. How many realizations
         there are is counted; the ones below are drawn among them and ranked by the named rules, which group bach-4's
         costs. Hover one to see and hear it in the score, click it to pin it.</p>
       <table id="voices-alts"></table>
@@ -482,7 +483,7 @@ const bassOf = (n, i, style, prev) => {
     costs: j.costs.map((x) => ({ rule: x.rule, cost: x.cost, why: core.why_of(x.why) })) });
   return plain({
     ms: performance.now() - t0, cadence: c.id, ante: q0, family: fam.map(pcName),
-    remain: a.remain, refused: a.refused.length, refusedInner: a.refused.filter((j) => j.refused.rule === "bass/inner-voices").length,
+    remain: a.remain, refused: a.refused.length, refusedInner: a.refused.filter((j) => j.refused.rule === "bass/inner-voices" || j.refused.rule === "bass/seventh-prepared").length,
     joinsDrawn: [...a.alternatives, ...a.refused].filter((j) => j.cand.source === "join").length,
     // the first 12, and the cheapest of each source (the bridge, each schema) wherever it is
     lines: a.alternatives.map((j, k) => [j, k]).filter(([j, k], _, all) => k < 12 || all.findIndex(([x]) => x.cand.source === j.cand.source) === k).map(([j, k]) => line(j, k)),

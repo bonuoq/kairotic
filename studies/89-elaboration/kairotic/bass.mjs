@@ -768,7 +768,7 @@ return `${"from the phrase before, "}${squint_core.get(join_words, k_8)??''}${":
 
 })});
 var rules = function (cstep) {
-return squint_core.into([kept_cadence(cstep), inner_rule(cstep), cadence_weight(cstep), join_rule], squint_core.map(group_rule, groups));
+return squint_core.into([kept_cadence(cstep), seventh_rule(cstep), inner_rule(cstep), cadence_weight(cstep), join_rule], squint_core.map(group_rule, groups));
 
 };
 var candidates_of = function (cstep, ctx, place) {
@@ -797,15 +797,40 @@ return base_3};
 return []};
 
 };
-var inner_rule = function (cstep) {
-return ({"id": "bass/inner-voices", "kind": "hard", "doc": "Alto and tenor fit under the line playing its figures (step 4's voices, Study 76's bach-4): a line under which they cannot is refused, unless no line of the phrase lets them (then step 4 says where they stop).", "fn": (function (ctx, cand) {
+var refusable_QMARK_ = function (cstep, ctx, cand) {
 const place_1 = squint_core.get(ctx, "place");
-const f_2 = voices.inner_fit(ctx, place_1, cand);
-if (squint_core.truth_(((squint_core.not(squint_core.get(f_2, "fits"))) && (squint_core.some((function (_PERCENT_1) {
+if (squint_core.not(squint_core.get(voices.inner_fit(ctx, place_1, cand), "fits"))) {
+return squint_core.some((function (_PERCENT_1) {
 return squint_core.get(voices.inner_fit(ctx, place_1, _PERCENT_1), "fits");
 
-}), candidates_of(cstep, ctx, place_1)))))) {
-return ({"why": squint_core.get(f_2, "why")});
+}), candidates_of(cstep, ctx, place_1))} else {
+return false};
+
+};
+var seventh_rule = function (cstep) {
+return ({"id": "bass/seventh-prepared", "kind": "hard", "doc": "A 7th outside the dominant's family and the diminished 7th's is prepared, as Bach prepares it: a line whose 7th finds its tone in no voice of the chord before, and under which alto and tenor do not fit, is refused (unless no line of the phrase lets them).", "fn": (function (ctx, cand) {
+const u_1 = voices.unprepared(cand);
+if (squint_core.truth_((() => {
+const and_2_3 = squint_core.seq(u_1);
+if (squint_core.truth_(and_2_3)) {
+return refusable_QMARK_(cstep, ctx, cand)} else {
+return and_2_3};
+
+})())) {
+const map___4_6 = squint_core.first(u_1);
+const map___4_7 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___4_6))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___4_6))) ? (map___4_6) : (squint_core.seq_to_map_for_destructuring(map___4_6)))) : (map___4_6));
+const quarter_8 = squint_core.get(map___4_7, "quarter");
+const figure_9 = squint_core.get(map___4_7, "figure");
+return ({"why": `${"the 7th of the "}${figure_9??''}${" on quarter "}${(quarter_8 + 1)}${" is in no voice of the chord before: no voice can prepare it"}`});
+};
+
+})});
+
+};
+var inner_rule = function (cstep) {
+return ({"id": "bass/inner-voices", "kind": "hard", "doc": "Alto and tenor fit under the line playing its figures (step 4's voices, Study 76's bach-4): a line under which they cannot is refused, unless no line of the phrase lets them (then step 4 says where they stop). A 7th no voice can prepare is bass/seventh-prepared's.", "fn": (function (ctx, cand) {
+if (squint_core.truth_(((squint_core.empty_QMARK_(voices.unprepared(cand))) && (refusable_QMARK_(cstep, ctx, cand))))) {
+return ({"why": squint_core.get(voices.inner_fit(ctx, squint_core.get(ctx, "place"), cand), "why")});
 };
 
 })});
@@ -833,4 +858,4 @@ return squint_core.conj(squint_core.vec(_PERCENT_1), step(cstep_1));
 
 };
 
-export { schema_places, join_costs, spell_line, kept_cadence, member_costs, bridge_key, note_pc, bach_traits, traits, group_rule, lines, members, constraints, candidates_of, applied_QMARK_, join_class, key_text, scale_of, quarters, join_lines, join_rule, chord_of_pcs, bach_figures, all_lines, rules, figure_lines, root_pc, names, step1_ctx, kind_intervals, family, inner_rule, line_cost, problem, prev_last, schema_draws, cadence_weight, draws, schema_lines, groups, figure_places, join_words, step }
+export { schema_places, join_costs, spell_line, kept_cadence, member_costs, bridge_key, note_pc, bach_traits, traits, group_rule, lines, members, constraints, candidates_of, applied_QMARK_, join_class, key_text, scale_of, quarters, join_lines, join_rule, chord_of_pcs, bach_figures, all_lines, rules, figure_lines, root_pc, names, step1_ctx, kind_intervals, family, inner_rule, line_cost, problem, prev_last, schema_draws, cadence_weight, seventh_rule, draws, schema_lines, groups, figure_places, join_words, step }

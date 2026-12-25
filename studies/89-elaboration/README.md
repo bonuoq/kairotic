@@ -155,6 +155,13 @@ the voices stop under a line (6 held-out chorales, 1 138 lines), freeing that on
 53 % (6/5 256, 7 176, 6/4 83), freeing it and the one before in 7 % more; only 5 % stop with every figure free. Most of
 what is left is getting to the chord, a 7th prepared from the chord before, not the chord alone.
 
+**A 7th no voice can prepare.** Bach prepares a dissonance and resolves it down a step 1 107 times in 1 833 calibration
+phrases (45 % of them). A 7th outside the dominant's family and the diminished 7th's whose tone is in no voice of the
+chord before cannot be prepared: under such a line the voices fail 9 times in 10 (679 of 745 lines, 12 held-out
+chorales). Step 2 says so by name (*bass/seventh-prepared*, with the quarter): of the 23.4 lines a phrase refused for
+want of voices, 8.3 are this. It refuses only lines under which the voices do not fit, so it loses none (66 lines with
+such a 7th still take voices, the 7th left free or passing). It names a reason; it makes no new line.
+
 ## Degrees in movable do (`engine/tonal.cljc`)
 
 Everything a cadence says is said in movable do, the minor read from do (do re me fa sol le te, with la and ti

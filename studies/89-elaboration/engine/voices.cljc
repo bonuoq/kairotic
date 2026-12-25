@@ -69,6 +69,29 @@
                            (or (nil? k) (> k 0)) {:fits true :count k}
                            :else {:fits false :why (str "no alto and tenor under it obey its figures: " (dead-end-why ob))})))))
 
+;; ───────── a 7th no voice can prepare ─────────
+;; Bach prepares the 7th of a chord outside the dominant's family and the diminished 7th's (1 107 prepared dissonances
+;; resolved down a step in 1 833 calibration phrases). When its tone is in no voice of the chord before, no voice can
+;; hold it in: under such a line (12 held-out chorales, 2 865 lines) the voices fail 9 times in 10 (679 of 745), and
+;; at that very 7th in 478 of them.
+
+(defn- pc [x] (mod (mod x 12) 12))
+
+(defn unprepared
+  "The quarters of a line of step 2 whose 7th chord, outside the dominant's family and the diminished 7th's, has its
+   7th in no tone of the chord before (in the phrase): [{:quarter t :figure f}]."
+  [cand]
+  (let [chs (or (:chords cand) [])]
+    (vec (keep (fn [t]
+                 (let [c (nth chs t nil) q (nth chs (dec t) nil)
+                       p (when c (real/pcsOf c)) pq (when q (real/pcsOf q))]
+                   (when (and p pq (>= (count p) 4))
+                     (let [r (pc (nth p 0)) th (pc (- (nth p 1) r)) fi (pc (- (nth p 2) r)) sv (pc (- (nth p 3) r))
+                           free (or (and (== th 4) (== sv 10)) (and (== th 3) (== fi 6) (== sv 9)))]
+                       (when (and (not free) (not (some #(== (pc %) (pc (nth p 3))) pq)))
+                         {:quarter t :figure (:figure c)})))))
+               (range 1 (count chs))))))
+
 ;; ───────── traits, not faults: what Bach does seldom ─────────
 ;; bach-4 refuses outright some things Bach's own voices do (its hard rules refuse his real alto and tenor in 43 % of
 ;; his phrases, his eighths as licence: the leading tone doubled 125, the tenor above the alto 118, alto and tenor more
