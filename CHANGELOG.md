@@ -9,6 +9,12 @@
   quarter over a unit of a quarter). The count and the choices are the same as before: the rules still join the chords
   on either side of a rest as if nothing came between them. `cac judge` reads each voice where the bass's notes sound,
   so a bass with rests is judged in its place. A bass without rests is realized as it was.
+- **Study 93: a tree of what can be chosen, and styles that recommend** (#353, #731). The page draws the four levels as
+  a tree: the branches of each (moulds, skeletons, rhythms, diminutions), each with its notes, heard with ▶ and chosen
+  with a click, and the next level grows from it. Three styles in `moulds.edn` (Dowland and his time, partimento, florid
+  counterpoint after Fux) say which branches they recommend, which rules write the skeleton and what each figure costs;
+  what they do not recommend is still offered, and each of these can be changed on the page. The choices are kept in
+  order as Study 89 keeps them; going back to one and choosing again makes a branch.
 - **Study 93: tetrachord — a voice for four notes going down, on four levels** (#353, #731). The first engine written
   on the contract of `docs/engines.md` from the start: a mould, a skeleton (suspensions included), a rhythm and figures
   of diminution, in six modes, for a tetrachord in the upper voice or in the bass. The skeleton is judged by the rules

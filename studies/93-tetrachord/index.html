@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 /* Study 93 · tetrachord: a second voice for four notes going down, made on four levels, each one a row that can be
-   touched. The colours are the app's (docs/interface.md): blue your focus, yellow what you selected seen elsewhere,
-   half opacity switched off. */
+   touched, and drawn as a tree of what can be chosen. The colours are the app's (docs/interface.md): blue your focus,
+   violet and dashed what the engine proposes, solid ink what you chose, yellow what is used, half opacity switched off. */
 :root { --paper: #eef1f4; --sheet: #f8f9fb; --ink: #1b2430; --ink-soft: #5a6676; --rule: #c3ccd6; --box: #fff;
-        --accent: #2f55d4; --error: #b42318; --ok: #1a7f37; --sel: #f5b301;
+        --accent: #2f55d4; --error: #b42318; --ok: #1a7f37; --sel: #f5b301; --ghost: #8a63d2;
         --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
         --f-code: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
 @media (prefers-color-scheme: dark) {
   :root { --paper: #12161c; --sheet: #171c23; --ink: #e3e8ee; --ink-soft: #95a1b0; --rule: #333c48; --box: #1e252e;
-          --accent: #7d9bff; --error: #ff8a80; --ok: #7fd1a0; --sel: #ffd34d; color-scheme: dark; }
+          --accent: #7d9bff; --error: #ff8a80; --ok: #7fd1a0; --sel: #ffd34d; --ghost: #b89cff; color-scheme: dark; }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--f-ui); }
@@ -33,7 +33,18 @@ button { cursor: pointer; }
 #score svg { color: var(--ink); display: block; }
 #score .note { cursor: pointer; }
 #score .note.sel, #score .note.sel * { fill: var(--accent); stroke: var(--accent); }
-#levels { overflow-x: auto; }
+#levels, #tree { overflow-x: auto; }
+#tree svg { display: block; color: var(--ink); font: 13px var(--f-ui); }
+#tree .node, #tree .more { cursor: pointer; }
+#tree .node > rect { fill: var(--box); stroke: var(--ghost); stroke-dasharray: 4 3; }
+#tree .node.on > rect { fill: color-mix(in srgb, var(--ghost) 16%, var(--box)); }
+#tree .node.kept > rect { fill: var(--box); stroke: var(--ink); stroke-width: 2; stroke-dasharray: none; }
+#tree .node:hover > rect, #tree .node:focus-visible > rect { stroke: var(--accent); }
+#tree text { fill: currentColor; } #tree .soft { fill: var(--ink-soft); font-size: 12px; } #tree .star { fill: var(--ghost); } #tree .play { fill: var(--accent); }
+#tree .edge { fill: none; stroke: var(--ghost); stroke-dasharray: 4 3; opacity: 0.6; } #tree .edge.kept { stroke: var(--ink); stroke-width: 2; stroke-dasharray: none; opacity: 1; }
+#tree .made { fill: currentColor; } #tree .given { fill: var(--ink-soft); opacity: 0.45; }
+#path { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; font-size: 13px; align-items: center; }
+#path button { font-size: 13px; } #path .aside { opacity: 0.5; } #path .here { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .level { display: grid; grid-template-columns: 84px repeat(7, minmax(92px, 1fr)); gap: 6px; margin-top: 6px; align-items: stretch; min-width: 780px; }
 .level > span { font-size: 13px; color: var(--ink-soft); align-self: center; }
 .place { text-align: left; padding: 4px 8px; font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
@@ -62,10 +73,10 @@ details > summary { cursor: pointer; font-weight: 600; }
   <h1>Kairotic Study 93 · tetrachord — four notes going down, and a voice for them</h1>
   <p>Four notes descend by step, as in Dowland's <i>Lachrimae</i>, in any of six modes, in the upper voice or in the
   bass. The other voice is made on four levels: a learnt mould, a skeleton in half notes (written by the rules of
-  counterpoint, by those of partimento, or by both), a rhythm, and the figures that move it. Click any place to see
-  everything that was possible there, how many ways on each one leaves, and why the rest is refused. Click an alternative
-  to fix it (◆): what lies below is made again. A refused one stays too, with ⚠ and the rule it breaks; click it again
-  to let it go. The model is <a href="https://github.com/bonuoq/kairotic/blob/main/docs/engines.md">Engines that
+  counterpoint, by those of partimento, or by both), a rhythm, and the figures that move it. The tree shows the branches
+  of each level: ▶ to hear one, click to choose it, and the next level grows from it. The style says which it recommends
+  (★); the others are there too, and a style can be changed. Under the tree, note by note: everything that was possible at
+  a place, and why the rest is refused; what you fix (◆) stays, with ⚠ if it breaks a rule. The model is <a href="https://github.com/bonuoq/kairotic/blob/main/docs/engines.md">Engines that
   propose</a>; discussions <a href="https://github.com/bonuoq/kairotic/discussions/353">#353</a>,
   <a href="https://github.com/bonuoq/kairotic/discussions/731">#731</a>.</p>
   <p id="status">Loading…</p>
@@ -73,6 +84,7 @@ details > summary { cursor: pointer; font-weight: 600; }
 <main>
   <section>
     <div class="bar">
+      <label>style <select id="style-pick"></select></label>
       <label>mode <select id="mode"></select></label>
       <label>the four notes <select id="line"><option value="tear">A G F E, in every mode</option><option value="final">from the final down</option></select></label>
       <label>in <select id="place"><option value="above">the upper voice</option><option value="below">the bass</option></select></label>
@@ -87,14 +99,22 @@ details > summary { cursor: pointer; font-weight: 600; }
     </div>
     <div id="score"></div>
     <p class="key">The staves: the two voices, and under them the skeleton of the one that is made.</p>
+  </section>
+  <section>
+    <h2>The tree <span class="key">— ★ the style recommends it; violet, proposed; solid, chosen by you</span></h2>
+    <div id="tree"></div>
+    <div id="path"></div>
+  </section>
+  <section id="style"></section>
+  <section>
+    <h2>Note by note</h2>
     <div id="levels"></div>
   </section>
   <div class="two">
     <section id="possible"></section>
     <section id="refused"></section>
   </div>
-  <section id="style"></section>
-  <section><details><summary>The moulds and the figures</summary><div class="two"><div id="moulds"></div><div id="figures"></div></div></details></section>
+  <section><details><summary>What the style recommends: the moulds and the figures</summary><div class="two"><div id="moulds"></div><div id="figures"></div></div></details></section>
   <section><details><summary>What every system promises</summary><div id="promises"><p class="key">trying them…</p></div></details></section>
 </main>
 
@@ -117,8 +137,8 @@ window.kairoticVerovio = new Promise(function (resolve, reject) {
 <script type="module">
 // The kernels (plain JS) first, as window.kairoticTetrachord; then the page (ClojureScript, below).
 try {
-  const [K, T, X] = await Promise.all([import("../91-topoi/kairotic/contract.mjs"), import("./kairotic/tetrachord.mjs"), import("./kairotic/mei.mjs")]);
-  window.kairoticTetrachord = { K, T, X, M: await T.loadMoulds() };
+  const [K, T, X, H] = await Promise.all([import("../91-topoi/kairotic/contract.mjs"), import("./kairotic/tetrachord.mjs"), import("./kairotic/mei.mjs"), import("./kairotic/choices.mjs")]);
+  window.kairoticTetrachord = { K, T, X, H, M: await T.loadMoulds() };
   if (document.readyState === "loading") await new Promise((r) => window.addEventListener("DOMContentLoaded", r, { once: true }));
   scittle.core.eval_string(document.getElementById("page-cljs").textContent);
 } catch (e) {
@@ -131,17 +151,20 @@ try {
 ;; Kairotic · Study 93 · tetrachord: the page. One state, one trace; every view is drawn from them.
 
 (def B (.-kairoticTetrachord js/window))
-(def K (.-K B)) (def T (.-T B)) (def X (.-X B)) (def M (.-M B))
+(def K (.-K B)) (def T (.-T B)) (def X (.-X B)) (def H (.-H B)) (def M (.-M B))
 (defn $ [id] (js/document.getElementById id))
 (defn esc [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace ">" "&gt;") (str/replace "'" "&#39;")))
 
-;; :place the one looked at; :pins {place id}; :off #{moulds and figures}; :style, what the page changes of the file's
-(def the-style (js->clj (.-style M)))
-(defonce state (atom {:mode "aeolian" :line "tear" :place-of "above" :rules "either" :density 0.6 :tempo 84
-                      :seed nil :pins {} :off #{} :place 0 :style the-style}))
+;; :place the one looked at; :pins {place id}; :off #{moulds and figures}; :style, the file's or what the page made of it;
+;; :rules and :density, the style's until they are moved; :more {level n}, how many branches the tree shows
+(def styles (js->clj (.-styles M)))
+(defn style-of [id] (first (filter #(= id (get % "id")) styles)))
+(defn with-style [st style] (assoc st :style style :rules (get style "skeleton") :density (get style "density")))
+(defonce state (atom (with-style {:mode "aeolian" :line "tear" :place-of "above" :tempo 84 :seed nil :pins {} :off #{} :place 0 :more {}} (first styles))))
 (defonce sys (atom nil))      ; the system (contract.mjs) of what is given
 (defonce trace (atom nil))    ; its trace, a JS array
 (defonce view (atom []))      ; …as data
+(defonce tree (atom []))      ; the levels of what can be chosen, as far as the trace goes
 (defonce engraved (atom nil)) ; {:tk :ids {staff {half-bar [note ids]}}}
 
 (defn make! []
@@ -151,7 +174,8 @@ try {
 (defn run! []
   (let [{:keys [off pins seed]} @state]
     (reset! trace (.run @sys (clj->js {:off (vec off) :pins pins :seed seed})))
-    (reset! view (js->clj @trace :keywordize-keys true))))
+    (reset! view (js->clj @trace :keywordize-keys true))
+    (reset! tree (js->clj (.tree @sys @trace (clj->js {:more (:more @state)})) :keywordize-keys true))))
 (defn step-of [i] (:step (get @view i)))
 (def first-of {"mould" 0 "skeleton" 1 "rhythm" 8 "figures" 14})
 (defn half-of "The half bar of a place, nil of the mould." [i] (when (pos? i) (- i (first-of (step-of i)))))
@@ -198,28 +222,87 @@ try {
                             (str "<tr class='no'><td>" (str/join " " (map (fn [r] (str "<button data-alt='" (esc (:id r)) "'>" (esc (if (= "rhythm" (:step e)) (get notes-of-cell (:id r) (:label r)) (:label r))) "</button>")) rs)) "</td><td>" why "</td></tr>")))
                "</table>"))))
 
+;; ── the tree of what can be chosen: a column a level, the branch taken open ──
+(def col-w 262) (def node-w 226) (def node-h 58) (def gap 8) (def head 26)
+(def first-place {"mould" 0 "skeleton" 1 "rhythm" 8 "figures" 14})
+(def end-place {"mould" 1 "skeleton" 8 "rhythm" 14 "figures" 20})
+(defn kept? "Was a level's branch chosen by the musician?" [step] (every? #(contains? (:pins @state) %) (range (first-place step) (end-place step))))
+(defn roll "The notes of a branch over the given ones, small: x, y, width, height." [notes x y w h]
+  (let [given (js->clj (.given X @sys) :keywordize-keys true) ms (map :midi (concat notes given)) lo (apply min ms) hi (max (+ lo 12) (apply max ms))
+        bar (fn [cls] (fn [n] (str "<rect class='" cls "' x='" (+ x (* w (/ (:on n) 32))) "' y='" (+ y (* (- h 3) (/ (- hi (:midi n)) (- hi lo)))) "' width='" (max 1 (- (* w (/ (:len n) 32)) 1)) "' height='3'/>")))]
+    (str (apply str (map (bar "given") given)) (apply str (map (bar "made") notes)))))
+(defn blocks "A rhythm, small: a block a note." [cells x y w h]
+  (first (reduce (fn [[out at] d] [(str out "<rect class='made' x='" (+ x (* w (/ at 24))) "' y='" (+ y (/ h 3)) "' width='" (- (* w (/ d 24)) 2) "' height='6'/>") (+ at d)]) ["" 0] (apply concat cells))))
+(defn node-svg [li ni n y]
+  (let [x (* li col-w)]
+    (str "<g class='node" (when (:chosen n) " on") (when (and (:chosen n) (kept? (:step (nth @tree li)))) " kept") "' data-node='" li "," ni "' tabindex='0' role='button' aria-label='" (esc (:label n)) "'><title>" (esc (:why n)) "</title>"
+         "<rect x='" (+ x 1) "' y='" y "' width='" node-w "' height='" node-h "' rx='6'/>"
+         "<text x='" (+ x 9) "' y='" (+ y 18) "'>" (when (:recommended n) "<tspan class='star'>★ </tspan>") (esc (if (:cells n) (str (reduce + (map count (:cells n))) " notes") (let [l (:label n)] (if (> (count l) 25) (str (subs l 0 24) "…") l)))) "</text>"
+         "<g>" (if (:cells n) (blocks (:cells n) (+ x 9) (+ y 24) (- node-w 44) 28) (roll (:notes n) (+ x 9) (+ y 26) (- node-w 44) 27)) "</g>"
+         "<text class='play' data-hear='" li "," ni "' x='" (+ x node-w -22) "' y='" (+ y 34) "' role='button' aria-label='hear it'>▶</text></g>")))
+(defn draw-tree! []
+  (let [levels @tree ys (fn [i] (+ head (* i (+ node-h gap)))) rows (apply max (map #(count (:nodes %)) levels))
+        at (fn [l] (or (first (keep-indexed (fn [i n] (when (:chosen n) i)) (:nodes l))) 0))]
+    (set! (.-innerHTML ($ "tree"))
+          (str "<svg width='" (* 4 col-w) "' height='" (+ (ys rows) 26) "'>"
+               (apply str (map-indexed (fn [li l]
+                 (let [x (* li col-w) n (count (:nodes l))]
+                   (str "<text class='soft' x='" (+ x 1) "' y='14'>" (:step l) " · " n " of " (:total l) "</text>"
+                        (when (pos? li)
+                          (let [y0 (+ (ys (at (nth levels (dec li)))) (/ node-h 2)) x0 (+ (* (dec li) col-w) node-w 1)
+                                edge (fn [i nd] (let [y1 (+ (ys i) (/ node-h 2)) m (/ (+ x0 x) 2)] (str "<path class='edge" (when (and (:chosen nd) (kept? (:step l))) " kept") "' d='M" x0 " " y0 "C" m " " y0 " " m " " y1 " " (+ x 1) " " y1 "'/>")))]
+                            (apply str (map-indexed edge (:nodes l)))))
+                        (apply str (map-indexed (fn [ni nd] (node-svg li ni nd (ys ni))) (:nodes l)))
+                        (when (< n (:total l)) (str "<text class='more play' data-more='" (:step l) "' x='" (+ x 9) "' y='" (+ (ys n) 14) "' role='button' tabindex='0'>＋ more</text>")))))
+                 levels))
+               "</svg>"))))
+(defn pins-of "What a branch fixes: itself, and the branches it hangs from." [li ni]
+  (let [on (map (fn [l] (first (filter :chosen (:nodes l)))) (take li @tree)) n (get-in @tree [li :nodes ni])]
+    (into {} (map (fn [[k v]] [(js/parseInt (name k)) v]) (apply merge (map :pins (concat on [n])))))))
+
+;; ── the choices, in order; going back and choosing again makes a branch ──
+(defonce choices (atom (try (or (.parse js/JSON (or (.getItem js/localStorage "kairotic-93-choices") "[]")) #js []) (catch :default _ #js []))))
+(defonce here (atom nil))
+(def kept-keys [:mode :line :place-of :rules :density :style :seed :pins :off])
+(defn keep-choices! [] (try (.setItem js/localStorage "kairotic-93-choices" (.stringify js/JSON @choices)) (catch :default _ nil)))
+(defn now [] (clj->js (update (select-keys @state kept-keys) :off vec)))
+(defn draw-path! []
+  (let [way (set (js->clj (.wayTo H @choices @here))) all (js->clj @choices :keywordize-keys true)]
+    (set! (.-innerHTML ($ "path"))
+          (str "<span class='key'>Your choices:</span>"
+               (if (empty? all) "<span class='key'>none yet. Each one is kept here; go back to one and choose again, and it makes a branch.</span>"
+                 (str (apply str (for [c (take-last 24 all)] (str "<button data-choice='" (:i c) "' class='" (cond (= (:i c) @here) "here" (not (way (:i c))) "aside") "' title='" (esc (if (nil? (:from c)) "from the beginning" (str "after " (:event (nth all (:from c)))))) "'>" (esc (:event c)) "</button>")))
+                      "<button id='choices-export'>Export my choices</button><button id='choices-clear'>Forget them</button>"))))))
+(defn chose! "Keeps what was just done: type, Study 92's (:material, :parameter, :milestone); level, that of the tree it chose in." [type event & [level]]
+  (let [r (.add H @choices @here (clj->js (cond-> {:type (name type) :event event :state (now)} level (assoc :trace (.decision H (clj->js level))))))]
+    (reset! choices (.-choices r)) (reset! here (.-here r)) (keep-choices!) (draw-path!)))
+
 ;; ── the style and the moulds ──
 (def rule-words {"two-dissonances" "never two dissonances together" "dissonance-under-parallels" "a dissonance does not part two perfects of a kind"})
 (defn draw-style! []
-  (let [{:keys [style]} @state]
+  (let [{:keys [style]} @state id (get style "id") file (style-of id) src (get style "source")]
+    (set! (.-innerHTML ($ "style-pick")) (apply str (for [x styles] (str "<option value='" (esc (get x "id")) "'" (when (= id (get x "id")) " selected") ">" (esc (get x "name")) "</option>"))))
     (set! (.-innerHTML ($ "style"))
-          (str "<h2>The style <span class='key'>— " (esc (get style "id")) ", a provisional name. " (esc (get style "why")) "</span></h2><div class='bar'>"
+          (str "<h2>The style: " (esc (get style "name")) (when (not= style file) " <span class='key'>changed by you</span> <button id='style-back'>As it was</button>") "</h2><p class='key'>" (esc (get style "why")) " From " (esc (str/join ", " (vals src))) ".</p><div class='bar'>"
                (apply str (for [[r on] (get style "rules")] (str "<label><input type='checkbox' data-rule='" r "'" (when on " checked") "> " (get rule-words r r) "</label>")))
                (apply str (for [[w x] (assoc (get style "weights") "figure-cost" (get style "figure-cost"))]
                             (str "<label>" (str/replace w "-" " ") " <input type='range' min='0' max='4' step='0.1' value='" x "' data-weight='" w "'> <span>" x "</span></label>")))
-               "</div><p class='key'>No music of Dowland's was counted: the rules come from what he translated (Ornithoparchus) and from Morley; the weights are the ear's, to be moved.</p>"))))
+               "</div>"))))
 (defn edn [v]
   (cond (map? v) (str "{" (str/join " " (map (fn [[k x]] (str ":" (if (keyword? k) (subs (str k) 1) k) " " (edn x))) v)) "}")
         (sequential? v) (str "[" (str/join " " (map edn v)) "]")
         (nil? v) "nil"
         (string? v) (str "\"" v "\"")
         :else (str v)))
+(defn figure-cost [style id] (get-in style ["figures" id] (get style "figure-cost")))
 (defn draw-moulds! []
-  (let [{:keys [off]} @state used (set (keep #(:topos (chosen-of %)) @view))]
+  (let [{:keys [off style]} @state liked (set (get style "recommends")) used (set (keep #(:topos (chosen-of %)) @view))]
     (doseq [[id xs] [["moulds" (.-skeletons M)] ["figures" (.-figures M)]]]
       (set! (.-innerHTML ($ id))
             (apply str (for [t (js->clj xs :keywordize-keys true)]
-                         (str "<div class='topos" (when (off (:id t)) " off") (when (used (:id t)) " sel") "'><div class='head'><input type='checkbox' data-on='" (esc (:id t)) "' aria-label='" (esc (:id t)) " on'" (when-not (off (:id t)) " checked") "><b>" (esc (:id t)) "</b></div>"
+                         (str "<div class='topos" (when (off (:id t)) " off") (when (used (:id t)) " sel") "'><div class='head'><input type='checkbox' data-on='" (esc (:id t)) "' aria-label='" (esc (:id t)) " on'" (when-not (off (:id t)) " checked") "><b>" (esc (:id t)) "</b>"
+                              (if (= id "moulds") (str "<label><input type='checkbox' data-like='" (esc (:id t)) "'" (when (liked (:id t)) " checked") "> ★ recommended</label>")
+                                (str "<label class='key'>costs <input type='range' min='0' max='7' step='0.05' value='" (figure-cost style (:id t)) "' data-cost='" (esc (:id t)) "'> <span>" (figure-cost style (:id t)) "</span></label>")) "</div>"
                               "<div>" (esc (:why t)) "</div><div class='key'><code>:when " (esc (edn (:when t))) (when-let [n (or (:notes t) (:variants t))] (str " :notes " (esc (edn n)))) "</code></div>"
                               "<div class='key'>learnt from " (esc (str/join ", " (vals (:source t)))) "</div></div>")))))))
 
@@ -260,7 +343,7 @@ try {
     (set! (.-textContent ($ "status"))
           (str (.-given s) ". Skeletons: " (.-lines s) " (counterpoint alone " (get by "counterpoint") ", partimento alone " (get by "partimento") ", both " (get by "counterpoint+partimento") ")."
                (when sk (str " This one: " (let [xs (js->clj (.-sets sk))] (if (seq xs) (str/join " and " xs) "yours")) ".")) (if-let [n (:seed @state)] (str " Drawn, seed " n ".") "")))))
-(defn render! [] (draw-levels!) (draw-place!) (draw-moulds!) (status!) (mark!))
+(defn render! [] (draw-tree!) (draw-levels!) (draw-place!) (draw-moulds!) (status!) (mark!))
 (defn controls! []
   (doseq [[id k] [["mode" :mode] ["line" :line] ["place" :place-of] ["rules" :rules] ["density" :density] ["tempo" :tempo]]] (set! (.-value ($ id)) (str (get @state k))))
   (set! (.-textContent ($ "density-n")) (.toFixed (:density @state) 2)) (set! (.-textContent ($ "tempo-n")) (:tempo @state)))
@@ -286,14 +369,17 @@ try {
       (let [o (.createOscillator ctx) og (.createGain ctx)]
         (set! (.-type o) type) (set! (.. o -frequency -value) (* mul hz)) (set! (.. og -gain -value) a)
         (.connect o og) (.connect og g) (.start o t) (.stop o (+ e 0.05)) (swap! sounding conj o)))))
-(defn play! [level]
+(defn sound! "Plays a trace: its skeleton or its surface, with the given notes." [tr level]
   (stop!)
-  (when (.-voice @trace)
+  (when (.-voice tr)
     (let [ctx (or @ac (reset! ac (js/AudioContext.)))
           _ (when (= "suspended" (.-state ctx)) (.resume ctx))
           q (/ 60 (:tempo @state) 2) t0 (+ (.-currentTime ctx) 0.1)]
-      (doseq [n (js->clj (.concat (.given X @sys) (if (= level :skeleton) (.skeleton X @sys @trace) (.-voice @trace))) :keywordize-keys true)]
+      (doseq [n (js->clj (.concat (.given X @sys) (if (= level :skeleton) (.skeleton X @sys tr) (.-voice tr))) :keywordize-keys true)]
         (organ! ctx (:midi n) (+ t0 (* q (:on n))) (* q (:len n)) 0.08)))))
+(defn play! [level] (sound! @trace level))
+(defn hear! "A branch heard without choosing it: a mould and a skeleton as they are, a rhythm and a diminution whole." [li ni]
+  (sound! (.run @sys (clj->js {:off (vec (:off @state)) :pins (pins-of li ni)})) (if (< li 2) :skeleton :surface)))
 
 ;; ── hands ──
 (defn at [e k] (some-> (.closest (.-target e) (str "[data-" k "]")) (.getAttribute (str "data-" k))))
@@ -301,25 +387,66 @@ try {
 (defn keep-until "The pins of the steps above a place's (and the place's own step): what is fixed below is of another skeleton."
   [pins i] (let [top (case (step-of i) "mould" 1 "skeleton" 8 14)] (if (>= i 8) pins (into {} (filter (fn [[k _]] (< k top)) pins)))))
 (defn pin! [id]
-  (let [i (:place @state)]
-    (swap! state update :pins (fn [ps] (if (= id (get ps i)) (dissoc ps i) (assoc (keep-until ps i) i id))))
-    (redo!)))
+  (let [i (:place @state) had (= id (get-in @state [:pins i])) where (str (step-of i) (when (pos? i) (str " " (:label (:place (get @view i))))))]
+    (swap! state update :pins (fn [ps] (if had (dissoc ps i) (assoc (keep-until ps i) i id))))
+    (redo!)
+    (chose! :material (if had (str where ": let go") (str where ": " (str/replace id #"^\w+/" ""))))))
+(defn choose! "Takes a branch of the tree: what hangs from the one before is let go. The one taken already, clicked again, is let go." [li ni]
+  (let [{:keys [step nodes]} (nth @tree li) n (nth nodes ni) had (and (:chosen n) (kept? step))
+        above (pins-of li ni)]
+    (swap! state assoc :pins (if had (into {} (filter (fn [[k _]] (< k (first-place step))) above)) above))
+    (redo!)
+    (chose! :material (if had (str step ": let go") (str step ": " (if (= step "rhythm") (str (reduce + (map count (:cells n))) " notes") (:label n)))) (get @tree li))))
+(defn back-to! "The page as it was after a choice." [i]
+  (let [c (js->clj (aget @choices i)) st (get c "state") g (fn [k] (get st (name k)))]
+    (swap! state merge {:mode (g :mode) :line (g :line) :place-of (g :place-of) :rules (g :rules) :density (g :density) :style (g :style) :seed (g :seed)
+                        :pins (into {} (map (fn [[k v]] [(js/parseInt k) v]) (g :pins))) :off (set (g :off))})
+    (reset! here i) (draw-style!) (remake!) (draw-path!)))
+(defn hand! "One gesture on the style or on what is given: done, drawn, kept." [f event]
+  (swap! state f) (draw-style!) (remake!) (chose! :parameter event))
+
 (set! (.-innerHTML ($ "mode")) (apply str (for [m ["ionian" "dorian" "phrygian" "lydian" "mixolydian" "aeolian"]] (str "<option>" m "</option>"))))
 (doseq [[id k] [["mode" :mode] ["line" :line] ["place" :place-of]]]
-  (on id "change" (fn [e] (swap! state assoc k (.. e -target -value) :pins {}) (remake!))))
-(on "rules" "change" (fn [e] (swap! state assoc :rules (.. e -target -value)) (remake!)))
+  (on id "change" (fn [e] (let [v (.. e -target -value)] (hand! #(assoc % k v :pins {} :more {}) (str id ": " v))))))
+(on "style-pick" "change" (fn [e] (let [x (style-of (.. e -target -value))] (hand! #(with-style % x) (str "style: " (get x "name"))))))
+(on "rules" "change" (fn [e] (let [v (.. e -target -value)] (hand! #(assoc % :rules v) (str "skeleton by: " v)))))
 (on "density" "input" (fn [e] (swap! state assoc :density (js/parseFloat (.. e -target -value))) (remake!)))
+(on "density" "change" (fn [_] (chose! :parameter (str "movement: " (:density @state)))))
 (on "tempo" "input" (fn [e] (swap! state assoc :tempo (js/parseInt (.. e -target -value))) (controls!)))
 (on "play" "click" #(play! :surface)) (on "play-skeleton" "click" #(play! :skeleton)) (on "stop" "click" stop!)
-(on "draw" "click" (fn [_] (swap! state update :seed (fnil inc 0)) (redo!)))
-(on "first" "click" (fn [_] (swap! state assoc :seed nil) (redo!)))
-(on "free" "click" (fn [_] (swap! state assoc :pins {}) (redo!)))
+(on "draw" "click" (fn [_] (swap! state update :seed (fnil inc 0)) (redo!) (chose! :material (str "drawn, seed " (:seed @state)))))
+(on "first" "click" (fn [_] (swap! state assoc :seed nil) (redo!) (chose! :material "the first choice")))
+(on "free" "click" (fn [_] (swap! state assoc :pins {}) (redo!) (chose! :material "let go of all")))
 (on "export" "click" (fn [_] (when (.-voice @trace) (.then (.offer X (.score X @sys @trace false)) #(set! (.-textContent ($ "said")) %)))))
 (on "levels" "click" (fn [e] (when-let [i (at e "place")] (look! (js/parseInt i)) (render!))))
 (doseq [id ["possible" "refused"]] (on id "click" (fn [e] (when-let [a (at e "alt")] (pin! a)))))
+
+(defn two [s] (map js/parseInt (str/split s #",")))
+(defn tree-hand! [e]
+  (cond (at e "hear") (let [[l n] (two (at e "hear"))] (hear! l n))
+        (at e "more") (do (swap! state update-in [:more (at e "more")] #(+ 6 (or % 6))) (run!) (render!))
+        (at e "node") (let [[l n] (two (at e "node"))] (choose! l n))))
+(on "tree" "click" tree-hand!)
+(on "tree" "keydown" (fn [e] (when (contains? #{"Enter" " "} (.-key e)) (.preventDefault e) (tree-hand! e))))
+(on "path" "click"
+  (fn [e] (cond (at e "choice") (back-to! (js/parseInt (at e "choice")))
+                (= "choices-clear" (.. e -target -id)) (do (reset! choices #js []) (reset! here nil) (keep-choices!) (draw-path!))
+                (= "choices-export" (.. e -target -id))
+                (let [a (.createElement js/document "a") url (.createObjectURL js/URL (js/Blob. #js [(.stringify js/JSON (.exported H @choices (now)) nil 1)] #js {:type "application/json"}))]
+                  (set! (.-href a) url) (set! (.-download a) "kairotic-93-choices.json") (.click a) (js/setTimeout #(.revokeObjectURL js/URL url) 4000)))))
+
 (doseq [id ["moulds" "figures"]]
-  (on id "change" (fn [e] (when-let [t (at e "on")] (swap! state update :off #(if (% t) (disj % t) (conj % t))) (redo!)))))
-(on "style" "change" (fn [e] (when-let [r (at e "rule")] (swap! state update-in [:style "rules" r] not) (remake!))))
+  (on id "change"
+    (fn [e]
+      (cond (at e "on") (let [t (at e "on") was ((:off @state) t)] (swap! state update :off #(if was (disj % t) (conj % t))) (redo!) (chose! :parameter (str t (if was " on" " off"))))
+            (at e "like") (let [t (at e "like") was (some #{t} (get-in @state [:style "recommends"]))]
+                            (hand! #(update-in % [:style "recommends"] (fn [xs] (if was (vec (remove #{t} xs)) (conj (vec xs) t)))) (str (if was "not recommended: " "★ ") (str/replace t "skeleton/" ""))))
+            (at e "cost") (let [t (at e "cost") x (js/parseFloat (.. e -target -value))]
+                            (hand! #(assoc-in % [:style "figures" t] x) (str (str/replace t "figure/" "") " costs " x)))))))
+(on "style" "change"
+  (fn [e] (cond (at e "rule") (let [r (at e "rule")] (hand! #(update-in % [:style "rules" r] not) (str r (if (get-in @state [:style "rules" r]) " off" " on"))))
+                (at e "weight") (do (draw-style!) (chose! :parameter (str (at e "weight") ": " (.. e -target -value)))))))
+(on "style" "click" (fn [e] (when (= "style-back" (.. e -target -id)) (hand! #(with-style % (style-of (get-in % [:style "id"]))) "the style as it was"))))
 (on "style" "input"
   (fn [e] (when-let [w (at e "weight")]
             (let [x (js/parseFloat (.. e -target -value))]
@@ -327,6 +454,7 @@ try {
               (set! (.-textContent (.-nextElementSibling (.-target e))) x)
               (remake!)))))
 
+(draw-path!)
 (draw-style!)
 (remake!)
 (set! (.-kairoticReady js/window) true)

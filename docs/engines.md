@@ -128,7 +128,8 @@ chose before: that is what makes the reading worth trusting. The three that are 
 | A partimento (`@kairotic/cac`, `@kairotic/rules`) | `schemata.mjs` | two steps, an exact count, fixing a note |
 
 The first engine written on this contract from the start, with no translation, is [Study 93](../studies/93-tetrachord/):
-a voice for a descending tetrachord, on four levels.
+a voice for a descending tetrachord, on four levels, drawn as a tree of what can be chosen; its styles recommend, and do
+not take away what they do not recommend.
 
 Engines stay in `.mjs` (or `.cljc` compiled to it); moulds and styles are data. Not everything that shows variants is
 such a system: the variants of a `faust~` box judge nothing, and need none of this.

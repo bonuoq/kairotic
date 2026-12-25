@@ -133,7 +133,8 @@ antes: por eso se puede confiar en la lectura. Los tres que ya se leen son los e
 | Un partimento (`@kairotic/cac`, `@kairotic/rules`) | `schemata.mjs` | dos pasos, una cuenta exacta, fijar una nota |
 
 El primer motor escrito desde el principio sobre este contrato, sin traducción, es el
-[Estudio 93](../studies/93-tetrachord/): una voz para un tetracordo descendente, en cuatro niveles.
+[Estudio 93](../studies/93-tetrachord/): una voz para un tetracordo descendente, en cuatro
+niveles, dibujados como un árbol de lo que se puede elegir; sus estilos recomiendan, y no quitan lo que no recomiendan.
 
 Los motores siguen en `.mjs` (o en `.cljc` compilado a `.mjs`); los moldes y los estilos son datos. No todo lo que enseña
 variantes es un sistema así: las variantes de una caja `faust~` no juzgan nada, y no necesitan nada de esto.
