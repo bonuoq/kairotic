@@ -8,7 +8,7 @@
 ;; rendered at once (a task, outside its pure logic) and kept as the box's sound (its audio node makes a buffer of it,
 ;; when it has one or when it is made): :start or bang sings it, :stop stops it. A new tree, pronunciation or tempo renders it again. While it sings, the box shows the syllable
 ;; sounding and its phonemes: why it sounds as it does.
-(let [origins ["npm:@kairotic/melopoeia@0.5.0/dist/melopoeia.mjs" "kairotic/packages/melopoeia/melopoeia.mjs"]
+(let [origins ["npm:@kairotic/melopoeia@0.6.0/dist/melopoeia.mjs" "kairotic/packages/melopoeia/melopoeia.mjs"]
       word (fn [x] (cond (keyword? x) (name x) (symbol? x) (name x) (nil? x) nil :else (str x)))
       sizes {"bass" 0.85 "tenor" 0.95 "alto" 1.05 "soprano" 1.15}
       ;; the language: the box's word, else the tree's voice's (:lang, as text and aoidos write it), else Greek

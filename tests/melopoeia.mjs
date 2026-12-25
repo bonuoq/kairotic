@@ -29,6 +29,8 @@ import { voice } from "../packages/melopoeia/assets/melopoeia.mjs";
 import * as PH75 from "../studies/75-voice/kairotic/phonemes.mjs";
 import * as TR75 from "../studies/75-voice/kairotic/tract.mjs";
 import * as PH77 from "../studies/77-haiku/kairotic/phonemes.mjs";
+import * as SC77 from "../studies/77-haiku/kairotic/scales.mjs";
+import * as SC from "../packages/melopoeia/assets/scales.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 let bad = 0, n = 0;
@@ -147,12 +149,33 @@ use({ ...R1, ...R2, ...R3, ...R4, ...R5 });
   t("... a seed draws one by the style, the same for the same seed", c.edn === d.edn);
   t("... each accent rule not kept, said on its syllable", a.whys.length === 17 && a.accent.every((r) => r.where.every((i) => a.whys[i].length > 0)));
   t("... a church mode, a tonos and its genus", sing("grc", line, { mode: "dorian" }).system === "E dorian" && sing("grc", line, { tonos: "hyperdorian", genus: "chromatic" }).system === "hyperdorian chromatic");
-  t("... Greek only, for now, and said", /Ancient Greek/.test(throws(() => sing("ja", "furu ike ya")) || ""));
+  t("... Greek and Japanese, for now, and said", /Ancient Greek \(grc\) and Japanese/.test(throws(() => sing("de", "Ein feste Burg")) || ""));
+  // Japanese, in Koizumi's scales (Study 77's): counted as Study 74 counts with Study 77's engine and scales
+  const haikuText = "furu ike ya / kawazu tobikomu / mizu no oto";
+  const J77e = prosodyOf(await S77.loadLanguage(S77.languageUrl("ja")));
+  const scales77 = await SC77.loadScales();
+  const same77 = [["in", "fifths"], ["yo", "equal"], ["minyo", "fifths"]].every(([sc, tu]) => {
+    const ours = sing("ja", haikuText, { scale: sc, tuning: tu });
+    const theirs = aoidos74({ prosody: { ...J77e, LANGUAGE: J77e.lang }, text: haikuText, metre: "bekku", melisma: 2, system: SC77.tetrachordSystem(scales77, { scale: sc, tonic: "E", tuning: tu }) });
+    return ours.count === String(theirs.count());
+  });
+  const hj = sing("ja", haikuText);
+  t("sing() in Japanese: the haiku in Koizumi's scales, as many melodies as Study 74 counts with Study 77's engine (in, yo equal, min'yō)",
+    same77 && hj.count === "4388385324" && hj.system.startsWith("miyako-bushi (in) on E"), hj.count + " · " + hj.system);
+  t("... its tree in Bekku's eight slots, each mora under its note with its pitch accent",
+    hj.edn.startsWith('[:voice {:lang "ja"}') && hj.edn.includes('8/8[2+2+2+2]') && hj.edn.includes(':syl "fu"') && hj.edn.includes(":accent :H"));
+  t("... a seed draws another, the same for the same seed; a church mode too",
+    sing("ja", haikuText, { seed: 5 }).edn === sing("ja", haikuText, { seed: 5 }).edn && sing("ja", haikuText, { mode: "dorian" }).system === "E dorian");
+  t("... a scale there is not, a tonos for Japanese or a scale for Greek, said",
+    /no Japanese scale xx/.test(throws(() => sing("ja", haikuText, { scale: "xx" })) || "") && /Greek tonos sings Greek/.test(throws(() => sing("ja", haikuText, { tonos: "lydian" })) || "") &&
+    /Japanese scale sings Japanese/.test(throws(() => sing("grc", line, { scale: "in" })) || ""));
   t("... a tonos there is not is said", /no tonos xx/.test(throws(() => sing("grc", line, { tonos: "xx" })) || ""));
 }
 const abox = readFileSync(join(root, "packages", "melopoeia", "src", "aoidos-box.cljs"), "utf8");
 t("the aoidos box brings the module at the package's own version", abox.includes(`@kairotic/melopoeia@${pkg.version}/dist/melopoeia.mjs`));
 
+
+t("the Japanese scales (systems/japanese.edn) are Study 77's", same(SC.JAPANESE, await SC77.loadScales()));
 
 // ─── sing~: Study 75's voice (step 5) ───
 {

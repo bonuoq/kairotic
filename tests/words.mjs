@@ -164,7 +164,21 @@ export async function words(page, check) {
   await cljs(page, `(disconnect ${ao} 0 ${sg} 0) (connect ${tj} 0 ${sg} 0) (send! ${tj} "furu ike ya / kawazu tobikomu / mizu no oto")`);
   const ja = await until(page, `(mapv (comp first :phonemes) ${sgState(":syllables")})`, (x) => x.startsWith('["ɸ"'), 60000);
   check("... a text ja tree: the haiku's morae as Tokyo Japanese sings them (fu ɸɯ, r ɾ)", ja.startsWith('["ɸ" "ɾ"'), ja + " " + await cljs(page, `(pr-str (dissoc ${state(sg)} :tree :sound :syllables))`));
+  // aoidos in Japanese: the haiku sung in Koizumi's scales, and sung~ by the voice
+  const aj = (await cljs(page, '(box "aoidos ja" 11500 300)')).trim();
+  const ajTree = (await cljs(page, '(box "wsink" 11500 360)')).trim();
+  const ajInfo = (await cljs(page, '(box "wsink" 11700 360)')).trim();
+  await cljs(page, `(connect ${aj} 0 ${ajTree} 0) (connect ${aj} 1 ${ajInfo} 0) (send! ${aj} "furu ike ya / kawazu tobikomu / mizu no oto")`);
+  const ajSung = await until(page, `(last ${state(ajTree)})`, (x) => x.includes(":voice"), 30000);
+  const ajSys = await cljs(page, `(:system (last ${state(ajInfo)}))`);
+  check("aoidos ja: the haiku sung in the in scale (miyako-bushi), each mora under its note", ajSung.includes(':syl "fu"') && ajSys.includes("miyako-bushi") && (await cljs(page, `(:count (last ${state(ajInfo)}))`)) === '"4388385324"', ajSys);
+  await cljs(page, `(send! ${aj} [:scale :yo :D :equal])`);
+  const yo = await until(page, `(:system (last ${state(ajInfo)}))`, (x) => x.includes("ritsu"), 30000);
+  check("... [:scale :yo :D :equal]: another scale, tonic and tuning", yo.includes("ritsu (yo) on D") && yo.includes("equal"), yo);
+  await cljs(page, `(disconnect ${tj} 0 ${sg} 0) (connect ${aj} 0 ${sg} 0) (send! ${aj} :best)`);
+  const sungJa = await until(page, `(set (map :text ${sgState(":syllables")}))`, (x) => x.includes('"fu"'), 60000);
+  check("... and sing~ sings its melody, in Japanese", sungJa.includes('"fu"') && (await cljs(page, `(first (:phonemes (first ${sgState(":syllables")})))`)) === '"ɸ"', sungJa.slice(0, 120));
   await cljs(page, "(stop)");
-  await cljs(page, `(delete ${ao} ${aoTree} ${aoInfo} ${tg} ${sg} ${lvl} ${tj})`);
+  await cljs(page, `(delete ${ao} ${aoTree} ${aoInfo} ${tg} ${sg} ${lvl} ${tj} ${aj} ${ajTree} ${ajInfo})`);
   await cljs(page, `(delete ${tx} ${tree} ${lines} ${de} ${deTree})`);
 }
