@@ -226,9 +226,9 @@ export function sing(id, text, { meter, tonos, genus = "diatonic", scale, tuning
 /**
  * Notes sung by Study 75's voice (sing~, discussion #536): each note {t, dur (seconds), midi, syl (the syllable it
  * begins, or none: it goes on with the one before), end (what follows the syllable in the text: " " a word's end,
- * " / " a line's, "" within a word)} → the phonemes of each syllable in the language's pronunciation, the curves the
+ * " / " a line's, "" within a word), accent (its class, the tree's :accent: German's "U", "Ue" sing an e as a schwa)} → the phonemes of each syllable in the language's pronunciation, the curves the
  * voice follows (tract.mjs) and, unless {curvesOnly}, the sound, both Faust programs played along them and mixed.
- * opts: pron (grc: attic, koine; ja: tokyo, tokyo-spoken; the first by default), size (the voice: 0.8 large … 1.25
+ * opts: pron (grc: attic, koine; ja: tokyo, tokyo-spoken; de: sung, spoken; the first by default), size (the voice: 0.8 large … 1.25
  * small, 1.1 by default), fixed {vibrato jitter ring open tilt} (the sliders the curves do not move), noise (its level),
  * tuneF1 (true: a vowel's first formant raised above a high pitch).
  * → Promise of {sound (Float32Array at sr), sr, offset (where the first note's time falls in the sound: its first
@@ -237,7 +237,7 @@ export function sing(id, text, { meter, tonos, genus = "diatonic", scale, tuning
 export async function voice(id, notes, { pron, size = 1.1, fixed = {}, noise = 1, tuneF1 = true, curvesOnly = false } = {}) {
   const P = pron || pronunciations(id)[0];
   const sung = notes.filter((n) => n.syl);
-  const ph = phonemesOf(id, sung.map((n) => n.syl), { pron: P, ends: sung.map((n) => n.end ?? " ") });
+  const ph = phonemesOf(id, sung.map((n) => n.syl), { pron: P, ends: sung.map((n) => n.end ?? " "), accents: sung.map((n) => n.accent || null) });
   let k = 0;
   const ns = notes.map((n) => (n.syl ? { t: n.t, dur: n.dur, midi: n.midi, syl: n.syl, ph: ph[k++] } : { t: n.t, dur: n.dur, midi: n.midi, syl: "" }));
   const C = curves(ns, { pron: P, size, tuneF1 });

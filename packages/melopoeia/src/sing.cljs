@@ -2,13 +2,13 @@
 ;; sing~ · a tree with lyrics, sung: Study 75's voice (discussions #467, #536)
 ;; Part of @kairotic/melopoeia. Written against the Kairotic API (api/…).
 ;; Nothing is learnt: each syllable (or mora) of the tree becomes its phonemes, in a pronunciation the language's file
-;; gives (Greek: attic, koine; Japanese: tokyo sung, tokyo-spoken); each phoneme the targets a formant voice aims at
+;; gives (Greek: attic, koine; Japanese: tokyo sung, tokyo-spoken; German: sung, the stage's, or spoken); each phoneme the targets a formant voice aims at
 ;; (lang/ipa.edn); the way from one to the next is drawn as curves (tract.mjs), and two Faust programs follow them — a
 ;; glottal source through four formants (dsp/voice.dsp) and the consonants' breath (dsp/noise.dsp). The whole line is
 ;; rendered at once (a task, outside its pure logic) and kept as the box's sound (its audio node makes a buffer of it,
 ;; when it has one or when it is made): :start or bang sings it, :stop stops it. A new tree, pronunciation or tempo renders it again. While it sings, the box shows the syllable
 ;; sounding and its phonemes: why it sounds as it does.
-(let [origins ["npm:@kairotic/melopoeia@0.6.0/dist/melopoeia.mjs" "kairotic/packages/melopoeia/melopoeia.mjs"]
+(let [origins ["npm:@kairotic/melopoeia@0.7.0/dist/melopoeia.mjs" "kairotic/packages/melopoeia/melopoeia.mjs"]
       word (fn [x] (cond (keyword? x) (name x) (symbol? x) (name x) (nil? x) nil :else (str x)))
       sizes {"bass" 0.85 "tenor" 0.95 "alto" 1.05 "soprano" 1.15}
       ;; the language: the box's word, else the tree's voice's (:lang, as text and aoidos write it), else Greek
@@ -21,7 +21,7 @@
                    (mapv (fn [e]
                            (let [s (ss (:path e))]
                              (cond-> {:t (* k (:t e)) :dur (* k (:dur e)) :midi (:pitch e)}
-                               s (assoc :syl (str (:syl s))
+                               s (assoc :syl (str (:syl s)) :accent (some-> (:accent s) name)
                                         :end (cond (:lend s) " / " (contains? #{:t :s nil} (:wordpos s)) " " :else "")))))
                          evs)))
       tree-lang (fn [tree] (let [walk (fn walk [x] (when (vector? x)
@@ -66,8 +66,8 @@
   {;; ── about ──
    :class "sing~"
    :license "MPL-2.0"
-   :doc "A tree with lyrics, sung (Study 75's voice): the tree of aoidos, of a text box, or any score whose notes carry syllables in; the voice out. Each syllable (or Japanese mora) becomes its phonemes in a pronunciation the language's file gives — Greek: attic (the default) or koine; Japanese: tokyo (sung, the default) or tokyo-spoken —, each phoneme the targets of a formant voice (lang/ipa.edn), and two Faust programs follow the curves drawn between them: a glottal source through four formants and the consonants' breath. Nothing is learnt: every value is data that can be read. The language is the tree's (its voice's :lang), or the box's first word (grc, ja). The whole line is rendered when the tree comes, at the tree's tempo (60 if it has none): :start (or bang, or a press) sings it, :stop stops it. While it sings the box shows the syllable sounding and its phonemes. [:pron :koine] another pronunciation; [:voice :alto] a voice of another size (bass, tenor, alto, soprano; or [:size 1.1], 0.8 large … 1.25 small); [:bpm 72] another tempo; [:vibrato 25] (cents), [:ring 0.3] (the singer's formant, 0 … 1), [:noise 1] (the breath's level). German does not sound yet."
-   :usage "sing~ [grc|ja] [pron]"
+   :doc "A tree with lyrics, sung (Study 75's voice): the tree of aoidos, of a text box, or any score whose notes carry syllables in; the voice out. Each syllable (or Japanese mora) becomes its phonemes in a pronunciation the language's file gives — Greek: attic (the default) or koine; Japanese: tokyo (sung, the default) or tokyo-spoken; German: sung (the stage pronunciation, Bühnenaussprache: the r rolled, the default) or spoken (the r after a vowel vocalized) —, each phoneme the targets of a formant voice (lang/ipa.edn), and two Faust programs follow the curves drawn between them: a glottal source through four formants and the consonants' breath. Nothing is learnt: every value is data that can be read. The language is the tree's (its voice's :lang), or the box's first word (grc, ja, de). The whole line is rendered when the tree comes, at the tree's tempo (60 if it has none): :start (or bang, or a press) sings it, :stop stops it. While it sings the box shows the syllable sounding and its phonemes. [:pron :koine] another pronunciation; [:voice :alto] a voice of another size (bass, tenor, alto, soprano; or [:size 1.1], 0.8 large … 1.25 small); [:bpm 72] another tempo; [:vibrato 25] (cents), [:ring 0.3] (the singer's formant, 0 … 1), [:noise 1] (the breath's level)."
+   :usage "sing~ [grc|ja|de] [pron]"
    :io [1 1]
    :size [220 42]
    :on-press true   ; a press: sing
@@ -175,7 +175,7 @@
           :messages [["a tree" "rendered at its tempo, ready to sing"]
                      [":start · bang" "sings it from the start"]
                      [":stop" "stops it"]
-                     ["[:pron :koine] · [:pron :tokyo-spoken]" "another pronunciation (grc: attic, koine; ja: tokyo, tokyo-spoken)"]
+                     ["[:pron :koine] · [:pron :tokyo-spoken]" "another pronunciation (grc: attic, koine; ja: tokyo, tokyo-spoken; de: sung, spoken)"]
                      ["[:voice :alto] · [:size 1.1]" "a voice of another size: bass, tenor, alto, soprano; 0.8 large … 1.25 small"]
                      ["[:bpm 72]" "another tempo"]
                      ["[:vibrato 25] · [:ring 0.3] · [:noise 1]" "the vibrato in cents, the singer's formant, the breath's level"]]

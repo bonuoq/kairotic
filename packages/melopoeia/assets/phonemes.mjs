@@ -98,6 +98,97 @@ export function moraPhonemes(units, P) {
   return out.map(({ kind, ...m }) => m);
 }
 
+// ─── German: a word read whole (lang/de-phonemes.edn) ───
+
+const DE_VOWELS = "aeiouäöüy";
+const isV = (c) => !!c && DE_VOWELS.includes(c);
+
+/**
+ * A German word's syllables, as written, with their classes (the stress engine's :accent: "S", "U", "Ue"…) → each
+ * syllable's {onset, nucleus, coda}. The word is read whole, left to right, each letter group by the pronunciation's
+ * tables; a vowel long or short by what follows it in the word; b d g voiceless at a syllable's end; then each sound
+ * goes to the syllable its first letter is in (a double consonant across syllables, Waf-fen, sounds once, in the next).
+ */
+export function germanWord(syls, accents, P) {
+  const low = syls.map((x) => String(x || "").toLowerCase().normalize("NFC").replace(/[^a-zäöüß]/g, ""));
+  const word = low.join(""), at = [];               // at[i]: the syllable of the word's i-th letter
+  low.forEach((x, k) => { for (let i = 0; i < x.length; i++) at.push(k); });
+  const unstressed = (k) => ["U", "Ue"].includes(String((accents || [])[k] || "").replace(/^:/, ""));
+  const toks = [];                                  // {k (syllable), from, to, kind: "v"|"c", ph: [..], letters}
+  const ends = (i, n) => at[i] === at[i + n - 1];   // the group within one syllable
+  const LET = P.letters || {}, DIG = P.digraphs || {};
+  const groups = Object.keys(LET).sort((a, b) => b.length - a.length);
+  let i = 0;
+  while (i < word.length) {
+    const c = word[i];
+    // vowels: a digraph within one syllable, else one letter
+    if (isV(c)) {
+      const two = word.slice(i, i + 2);
+      if (DIG[two] && ends(i, 2)) { toks.push({ k: at[i], from: i, to: i + 2, kind: "v", ph: [...DIG[two]], fixed: true, letters: two }); i += 2; continue; }
+      // a vowel and an h that is not the next syllable's onset: long, the h silent
+      if (word[i + 1] === "h" && ends(i, 2) && !isV(word[i + 2])) { toks.push({ k: at[i], from: i, to: i + 2, kind: "v", ph: null, long: true, letters: c }); i += 2; continue; }
+      toks.push({ k: at[i], from: i, to: i + 1, kind: "v", ph: null, letters: c }); i += 1; continue;
+    }
+    // ch, s and r by their place; the other consonants by the table, the longest group first
+    if (word.startsWith("ch", i) && !word.startsWith("chs", i)) {
+      const prev = [...toks].reverse().find((t) => t.kind === "v");
+      const ph = i === 0 ? P.ch.initial : prev && [].concat(P.ch.back).includes(prev.letters) || (prev && prev.letters === "au") ? P.ch["after-back"] : P.ch.else;
+      toks.push({ k: at[i], from: i, to: i + 2, kind: "c", ph: [ph], letters: "ch" }); i += 2; continue;
+    }
+    if (c === "s" && word[i + 1] !== "c" && word[i + 1] !== "s") {
+      const ph = i === 0 && [].concat(P.s["initial-before"]).includes(word[i + 1]) ? P.s["initial-as"] : isV(word[i + 1]) ? P.s["before-vowel"] : P.s.else;
+      toks.push({ k: at[i], from: i, to: i + 1, kind: "c", ph: [ph], letters: "s" }); i += 1; continue;
+    }
+    if (c === "s" && word[i + 1] === "s") { toks.push({ k: at[i + 1], from: i, to: i + 2, kind: "c", ph: ["s"], letters: "ss" }); i += 2; continue; }
+    if (c === "r") { const rr = word[i + 1] === "r"; toks.push({ k: at[rr ? i + 1 : i], from: i, to: i + (rr ? 2 : 1), kind: "c", ph: null, letters: "r", double: rr }); i += rr ? 2 : 1; continue; }
+    const g = groups.find((x) => word.startsWith(x, i) && (x.length === 1 || ends(i, x.length) || x === "ng" || x === "nk"));
+    if (!g) { i += 1; continue; }
+    // a double consonant (ff, ll, tt…) sounds once: in the next syllable when it is cut between them
+    if (g.length === 1 && word[i + 1] === c) { toks.push({ k: at[i + 1], from: i, to: i + 2, kind: "c", ph: [...LET[g]], letters: c + c, double: true }); i += 2; continue; }
+    toks.push({ k: at[i], from: i, to: i + g.length, kind: "c", ph: [...LET[g]], letters: g }); i += g.length;
+  }
+  // each vowel: long or short by the consonants after it in the word, then its quality
+  const two = new Set([].concat((P.length || {})["counts-two"] || []));
+  toks.forEach((t, j) => {
+    if (t.kind !== "v" || t.fixed) return;
+    let n = 0;
+    for (let m = j + 1; m < toks.length && toks[m].kind === "c"; m++) n += toks[m].double || two.has(toks[m].letters) ? 2 : 1;
+    const closed = toks.slice(j + 1).some((x) => x.kind === "c" && x.k === t.k);
+    const long = t.long || n === 0 || (n === 1 && !(closed && unstressed(t.k)) && !(closed && j + 2 === toks.length && t.k === syls.length - 1 && String((accents || [])[t.k] || "").replace(/^:/, "") === "F"));
+    const V = P.vowels[t.letters] || { long: t.letters, short: t.letters };
+    t.ph = [t.letters === "e" && unstressed(t.k) && !t.long ? V.unstressed || V.short : long ? V.long : V.short];
+  });
+  // -ig at the word's end, or before its last consonants: ɪç
+  toks.forEach((t, j) => {
+    if (t.letters === "g" && toks[j - 1] && toks[j - 1].letters === "i" && toks.slice(j + 1).every((x) => x.kind === "c") && j > 1) { t.ph = [P.ig]; toks[j - 1].ph = [P.vowels.i.short]; }
+  });
+  // r: an unstressed -er (ə r, or ɐ), else rolled in an onset, as the pronunciation says in a coda
+  toks.forEach((t, j) => {
+    if (t.letters !== "r") return;
+    const v = toks[j - 1], nx = toks[j + 1];
+    const coda = !nx || nx.kind === "c" || nx.k !== t.k;
+    if (v && v.kind === "v" && v.letters === "e" && unstressed(v.k) && coda && v.k === t.k) { v.ph = [P.r.er[0]]; t.ph = P.r.er.slice(1); return; }
+    t.ph = [coda && v && v.kind === "v" ? P.r.coda : P.r.onset];
+  });
+  // b d g (v z) voiceless at a syllable's end: the last consonants of a syllable, before another syllable's or the end
+  toks.forEach((t, j) => {
+    if (t.kind !== "c" || !t.ph || t.ph.length !== 1) return;
+    const nx = toks[j + 1], last = !nx || (nx.k !== t.k && nx.kind === "c") || (nx.kind === "c" && toks.slice(j + 1).every((x) => x.kind === "c") ) || !nx;
+    const endOfSyl = !nx || nx.k !== t.k ? !(nx && nx.kind === "v") : nx.kind === "c" && !toks.slice(j + 1).some((x) => x.kind === "v" && x.k === t.k);
+    if ((last || endOfSyl) && P.devoice[t.ph[0]] && !(nx && nx.kind === "v")) t.ph = [P.devoice[t.ph[0]]];
+  });
+  // each syllable's share: its consonants before its first vowel the onset, its vowels the nucleus, the rest the coda
+  const out = syls.map(() => ({ onset: [], nucleus: [], coda: [] }));
+  for (const t of toks) {
+    if (!t.ph || !t.ph.length) continue;
+    const S = out[t.k];
+    if (t.kind === "v") S.nucleus.push(...t.ph);
+    else if (t.ph.every((p) => (TABLE[p] || {}).kind === "vowel")) (S.nucleus.length ? S.coda : S.nucleus).push(...t.ph);   // a vocalized r
+    else (S.nucleus.length ? S.coda : S.onset).push(...t.ph);
+  }
+  return out;
+}
+
 // ─── any language: what a line of sung syllables says ───
 
 /**
@@ -105,8 +196,10 @@ export function moraPhonemes(units, P) {
  * id: "grc" or "ja"; pron: one of pronunciations(id). Japanese is read as one text (a mora's sound depends on its
  * neighbours and its word: the syllables' word ends and line ends, given as `ends` [" ", " / ", ""…], say where); a
  * long vowel's second mora (R) has no note of its own in a tree — the note before holds it —, so it has none here.
+ * German is read a word at a time (the syllables up to a word's end), each syllable's class (`accents`: "S", "U",
+ * "Ue"…, the tree's :accent) saying where an e is a schwa.
  */
-export function phonemesOf(id, syls, { pron, ends } = {}) {
+export function phonemesOf(id, syls, { pron, ends, accents } = {}) {
   const P = pronunciation(id, pron);
   if (id === "grc") return assimilate(syls.map((t) => syllablePhonemes(t, P)), P.assimilate || []);
   if (id === "ja") {
@@ -117,6 +210,16 @@ export function phonemesOf(id, syls, { pron, ends } = {}) {
     const ph = moraPhonemes(units, P).filter((_, k) => units[k].kind !== "R");
     if (ph.length !== syls.length) throw new Error(`the text reads as ${ph.length} morae, the tree sings ${syls.length}`);
     return ph;
+  }
+  if (id === "de") {
+    const out = [];
+    for (let i = 0; i < syls.length;) {
+      let j = i;
+      while (j < syls.length - 1 && ((ends && ends[j]) ?? " ") === "") j++;
+      out.push(...germanWord(syls.slice(i, j + 1), (accents || []).slice(i, j + 1), P));
+      i = j + 1;
+    }
+    return out;
   }
   throw new Error(`sing~ does not know how ${id} sounds yet`);
 }

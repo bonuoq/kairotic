@@ -178,7 +178,12 @@ export async function words(page, check) {
   await cljs(page, `(disconnect ${tj} 0 ${sg} 0) (connect ${aj} 0 ${sg} 0) (send! ${aj} :best)`);
   const sungJa = await until(page, `(set (map :text ${sgState(":syllables")}))`, (x) => x.includes('"fu"'), 60000);
   check("... and sing~ sings its melody, in Japanese", sungJa.includes('"fu"') && (await cljs(page, `(first (:phonemes (first ${sgState(":syllables")})))`)) === '"ɸ"', sungJa.slice(0, 120));
+  // German: a text de tree, sung as the stage pronounces it
+  const td = (await cljs(page, '(box "text de" 11700 420)')).trim();
+  await cljs(page, `(disconnect ${aj} 0 ${sg} 0) (connect ${td} 0 ${sg} 0) (send! ${td} "Ein feste Burg ist unser Gott")`);
+  const deSung = await until(page, `(apply str (map (fn [y] (apply str (:phonemes y))) ${sgState(":syllables")}))`, (x) => x.includes("bʊrk"), 60000);
+  check("... a text de tree: German as the stage sings it (b voiceless at the end, -er ər, s z before a vowel)", deSung === '"aɪnfɛstəbʊrkɪstʊnzərgɔt"', deSung);
   await cljs(page, "(stop)");
-  await cljs(page, `(delete ${ao} ${aoTree} ${aoInfo} ${tg} ${sg} ${lvl} ${tj} ${aj} ${ajTree} ${ajInfo})`);
+  await cljs(page, `(delete ${ao} ${aoTree} ${aoInfo} ${tg} ${sg} ${lvl} ${tj} ${aj} ${ajTree} ${ajInfo} ${td})`);
   await cljs(page, `(delete ${tx} ${tree} ${lines} ${de} ${deTree})`);
 }

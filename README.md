@@ -83,7 +83,7 @@ All published on npm under the `@kairotic` scope, MPL-2.0, from this repository:
 | [`@kairotic/controls`](packages/controls/) | controls with their own views: `knob`, `keyboard`, `scale` |
 | [`@kairotic/analysis`](packages/analysis/) | listening: `features~`, `pitch~`, `onset~`, `chroma~`, `spectrum~`, `transcribe`, `follow`, `form~`, `monitor` |
 | [`@kairotic/data`](packages/data/) | data from outside: `fetch`, `edn` |
-| [`@kairotic/melopoeia`](packages/melopoeia/) | words and music: the languages as data, `text` (a text read in a language, as a tree with its syllables), `prosody` (where its accents and the meter clash, each with its why), `aoidos` (a Greek or Japanese text sung, its melody written by its accent), `sing~` (a tree with lyrics sung by a formant voice, Greek or Japanese) |
+| [`@kairotic/melopoeia`](packages/melopoeia/) | words and music: the languages as data, `text` (a text read in a language, as a tree with its syllables), `prosody` (where its accents and the meter clash, each with its why), `aoidos` (a Greek or Japanese text sung, its melody written by its accent), `sing~` (a tree with lyrics sung by a formant voice, in Greek, Japanese or German) |
 | [`@kairotic/theory`](packages/theory/) | theory views: `pcclock`, `fourier`, `tonnetz` |
 | [`@kairotic/cac`](packages/cac/) | computer-assisted composition: `cac` (partimento, judge), `comes` (live counterpoint) and the shared kernels |
 | [`@kairotic/rules`](packages/rules/) | one constraint engine for every style: rules, catalogue and styles (no boxes) |

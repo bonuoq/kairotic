@@ -182,7 +182,7 @@ t("the Japanese scales (systems/japanese.edn) are Study 77's", same(SC.JAPANESE,
   const ph = (x) => x.map((s) => [...s.onset, "|", ...s.nucleus, "|", ...s.coda].join(" ")).join(" · ");
   const odyssey = ["ἄν", "δρα", "μοι", "ἔν", "νε", "πε", "μοῦ", "σα", "πο", "λύ", "τρο", "πον", "ὃς", "μά", "λα", "πολ", "λὰ"];
   const angel = ["ἄγ", "γε", "λος", "Ὅ", "ζῇς", "φαί", "θεῖ", "χρό", "ξέ", "ψυ"];
-  t("the voice's table (lang/ipa.edn) is Study 75's", same(PH.TABLE, PH75.TABLE));
+  t("the voice's table (lang/ipa.edn) is Study 75's, and German's sounds besides", Object.entries(PH75.TABLE).every(([k, v]) => same(PH.TABLE[k], v)) && ["ɪ", "ʊ", "ʏ", "ø", "œ", "ə", "ɐ", "f", "v", "ʃ", "x", "pf", "tʃ"].every((k) => PH.TABLE[k]));
   t("its Faust code (dsp/) is Study 75's, but for the line that says where it is",
     ["voice", "noise"].every((f) => {
       const a = DSP[f].split("\n"), b = readFileSync(join(root, "studies", "75-voice", "kairotic", f + ".dsp"), "utf8").split("\n");
@@ -203,7 +203,19 @@ t("the Japanese scales (systems/japanese.edn) are Study 77's", same(SC.JAPANESE,
   t("... the morae as a text box's tree has them (Q, N, a long vowel held by its note): kitte zasshi shinbun kyōto san'in",
     ph(PH.phonemesOf("ja", kitte, { ends: kends, pron: "tokyo-spoken" })) === ph([...k77.slice(0, 11), ...k77.slice(12)]), ph(PH.phonemesOf("ja", kitte, { ends: kends })));
   t("... a tree whose morae do not read as its text is said", /morae/.test(throws(() => PH.phonemesOf("ja", ["kyo"], { ends: [" "] }).length && PH.phonemesOf("ja", ["ky", "o"], { ends: ["", " "] })) || ""));
-  t("German does not sound yet, and says so", /does not know how de sounds/.test(throws(() => PH.phonemesOf("de", ["Gott"])) || ""));
+  // German, read a word at a time (lang/de-phonemes.edn): the syllables and classes a text de tree has
+  const deText = "Ein feste Burg ist unser Gott / Christ lag in Todesbanden / singen danken Stein Sprache lesen Kirche Buch heilig Glocke Herr Wehr Nacht Freude schön Vater";
+  const deSs = [...read("de", deText).edn.matchAll(/:syl "([^"]*)"(?: :wordpos :(\w))?(?: :accent :(\w+))?/g)].map((m) => ({ syl: m[1], wp: m[2], acc: m[3] }));
+  const deEnds = deSs.map((x) => (["i", "m"].includes(x.wp) ? "" : " "));
+  const deSay = (pron) => { const p = PH.phonemesOf("de", deSs.map((x) => x.syl), { pron, ends: deEnds, accents: deSs.map((x) => x.acc) });
+    const words = []; let w = ""; p.forEach((x, i) => { w += [...x.onset, ...x.nucleus, ...x.coda].join(""); if (deEnds[i]) { words.push(w); w = ""; } }); return words.join(" "); };
+  const sungDe = deSay("sung"), spokenDe = deSay("spoken");
+  t("German, sung (the stage's, the default): a vowel long or short by what follows it, an unstressed e a schwa, -er ər, b d g voiceless at a syllable's end, ch k x or ç by its place, s z before a vowel, st sp ʃt ʃp at a word's start, ng ŋ, -ig ɪç",
+    sungDe === "aɪn fɛstə bʊrk ɪst ʊnzər gɔt krɪst lak ɪn todəsbandən zɪŋən daŋkən ʃtaɪn ʃpraxə lezən kɪrçə bux haɪlɪç glɔkə hɛr ver naxt frɔʏdə ʃøn fatər", sungDe);
+  t("... spoken: an r after a vowel vocalized, an unstressed -er ɐ (Vater fatɐ, unser ʊnzɐ, Herr hɛɐ)",
+    spokenDe === sungDe.replace("bʊrk", "bʊɐk").replace("ʊnzər", "ʊnzɐ").replace("kɪrçə", "kɪɐçə").replace("hɛr", "hɛɐ").replace("ver", "veɐ").replace("fatər", "fatɐ"), spokenDe);
+  t("... every sound one the voice knows (lang/ipa.edn)", PH.phonemesOf("de", deSs.map((x) => x.syl), { ends: deEnds, accents: deSs.map((x) => x.acc) }).every((x) => [...x.onset, ...x.nucleus, ...x.coda].every((p) => PH.TABLE[p])));
+  t("... the pronunciations: sung, spoken", same(PH.pronunciations("de"), ["sung", "spoken"]));
   const notes = odyssey.map((s, i) => ({ t: i * 0.4, dur: 0.38, midi: 60 + (i % 5), syl: s }));
   const ph75 = PH75.linePhonemes(odyssey, "attic");
   const C = TR.curves(notes.map((n, i) => ({ ...n, ph: ph75[i] })), { pron: "attic", size: 1.1 }), C75 = TR75.curves(notes, { pron: "attic", size: 1.1 });

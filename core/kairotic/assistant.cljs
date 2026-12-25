@@ -504,7 +504,7 @@ Rules:
   (0: none), `[:prominence :S 2]` a class, `:reset` the language's weights again. `aoidos [grc|ja] [meter]` sings an
   Ancient Greek or Japanese text (a string, or a text box's tree; Japanese in Koizumi's scales, `[:scale :in :E]`): its melody as a tree, written by its accent (Study 74), the most
   likely first, bang another; `[:tonos :lydian]`, `[:mode :dorian :E]`, `[:melisma 1]`; on the right how many melodies
-  the rules allow. `sing~ [grc|ja] [pron]` sings a tree with lyrics (aoidos's, a text box's) with Study 75's formant
+  the rules allow. `sing~ [grc|ja|de] [pron]` sings a tree with lyrics (aoidos's, a text box's) with Study 75's formant
   voice, into a `dac~`: the line rendered when the tree comes, `:start` (or bang) sings it, `:stop`; `[:pron :koine]`,
   `[:voice :alto]`, `[:bpm 72]`.
 - Patterns (package @kairotic/patterns, it comes by itself), after SuperCollider's and Overtone's: `pbind

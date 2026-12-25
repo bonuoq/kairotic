@@ -1,5 +1,5 @@
 ;; SPDX-License-Identifier: MPL-2.0
-;; Kairotic · @kairotic/melopoeia (from Study 75, unchanged) · the voice's sounds: each phoneme (an IPA symbol) and the targets a formant voice aims at while
+;; Kairotic · @kairotic/melopoeia (from Study 75; German's sounds added) · the voice's sounds: each phoneme (an IPA symbol) and the targets a formant voice aims at while
 ;; it sounds — the same for every language; a language (its :phonemes, discussion #536) says which of these its letters
 ;; or morae are. The usual values of formant synthesis (after Klatt 1980 and the vowel charts of Peterson & Barney),
 ;; rounded, for a voice of middle size; the voice scales them for a smaller or larger one.
@@ -55,4 +55,18 @@
  "i̥" {:kind :h :F [300 2300 3000 3700] :B [120 150 200 250] :AV 0 :AH 0.5 :AF 0 :ms 80}
  "ɯ̥" {:kind :h :F [350 1350 2400 3500] :B [120 150 200 250] :AV 0 :AH 0.5 :AF 0 :ms 80}
  "_" {:kind :h :F [nil nil nil nil] :B [300 300 300 300] :AV 0 :AH 0 :AF 0 :ms 40}
- "ɴ" {:kind :nasal :F [300 1200 2400 3300] :B [100 300 300 300] :AV 0.45 :AH 0 :AF 0 :FNZ 2800 :ms 70}}
+ "ɴ" {:kind :nasal :F [300 1200 2400 3300] :B [100 300 300 300] :AV 0.45 :AH 0 :AF 0 :FNZ 2800 :ms 70}
+ ;; ── for German (#536): its lax and rounded vowels, the schwa and the vocalized r, and its fricatives ──
+ "ɪ" {:kind :vowel :F [400 1900 2550 3600] :B [80 100 150 200] :AV 1 :AH 0.04 :AF 0}
+ "ʊ" {:kind :vowel :F [440 1000 2400 3600] :B [80 100 150 200] :AV 1 :AH 0.04 :AF 0}
+ "ʏ" {:kind :vowel :F [400 1600 2200 3500] :B [80 100 150 200] :AV 1 :AH 0.04 :AF 0}
+ "ø" {:kind :vowel :F [390 1500 2250 3500] :B [80 100 150 200] :AV 1 :AH 0.04 :AF 0}
+ "œ" {:kind :vowel :F [500 1450 2300 3500] :B [80 100 150 200] :AV 1 :AH 0.04 :AF 0}
+ "ə" {:kind :vowel :F [500 1500 2500 3500] :B [80 100 150 200] :AV 1 :AH 0.04 :AF 0}
+ "ɐ" {:kind :vowel :F [650 1300 2500 3500] :B [90 110 150 200] :AV 1 :AH 0.04 :AF 0}
+ "f" {:kind :fricative :F [300 1100 2500 3500] :B [200 200 250 300] :AV 0 :AH 0 :AF 0.35 :FC 7000 :FB 5000 :ms 100}
+ "v" {:kind :fricative :F [300 1100 2500 3500] :B [200 200 250 300] :AV 0.35 :AH 0 :AF 0.25 :FC 7000 :FB 5000 :ms 70}
+ "ʃ" {:kind :fricative :F [300 1800 2400 3500] :B [200 200 250 300] :AV 0 :AH 0 :AF 1 :FC 2800 :FB 1500 :ms 120}
+ "x" {:kind :fricative :F [300 1200 2500 3500] :B [200 200 250 300] :AV 0 :AH 0 :AF 0.7 :FC 1600 :FB 1200 :ms 100}
+ "pf" {:kind :affricate :F [250 900 2200 3500] :B [90 120 180 250] :AV 0 :AH 0 :AF 0.4 :FC 7000 :FB 5000 :closure 60 :burst 0.4 :fric 70 :ms 130}
+ "tʃ" {:kind :affricate :F [300 1800 2400 3500] :B [90 120 180 250] :AV 0 :AH 0 :AF 1 :FC 2800 :FB 1500 :closure 55 :burst 0.5 :fric 80 :ms 135}}
