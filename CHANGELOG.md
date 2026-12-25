@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Studies 91 and 93 in Clojure, compiled** (#353, #731). The contract of `docs/engines.md` (`engine/contract.cljc`) and
+  Study 93's engine (`engine/*.cljc`) are written in Clojure and compiled to `.mjs` by Squint, as Study 89's engine is;
+  the page loads the compiled file and interprets nothing. What they export keeps its names and shapes, and they say the
+  same as before, compared with the JavaScript they replace: 871 calls to the contract, and 3,744 runs, trees and scores
+  of Study 93, their costs and whys included. Writing every line for a tetrachord takes about a third longer. One build
+  serves the three studies (`studies/_shared/compile.mjs`), and CI checks them all.
 - **`cac partimento` keeps the bass's rests** (`@kairotic/cac` 0.19.3). It read only the notes, so the realization
   began at 0 with its notes one after another, out of step with the strong beats it had been written for. Now where the
   bass rests — before its first note, between two, after the last — every voice rests, and a note held across a rest is
