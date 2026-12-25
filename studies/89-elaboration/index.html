@@ -246,6 +246,9 @@ svg.ct { display: block; user-select: none; }
       <button id="draw" title="Draw each unpinned cadence by its cost instead of taking the cheapest">Draw</button>
       <button id="cheapest">Cheapest</button>
       <button id="unpin">Unpin all</button>
+      <button id="choices-export" title="Download the choices you made in this chorale, in order (each with what it was chosen among and why), what is fixed now, and every phrase as it sounds: kept in this browser until you clear them">Export my choices</button>
+      <button id="choices-clear" title="Forget the choices kept for this chorale">Clear</button>
+      <span class="key" id="choices-n"></span>
       <span id="status">Loading…</span>
     </div>
     <div id="score"></div>
@@ -1529,6 +1532,73 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
               (when m2 (organ! ctx m2 (+ t0 (* q (+ k 0.5))) (* q 0.5) 0.06)))
           (when (:midi x) (organ! ctx (:midi x) (+ t0 (* q k)) q 0.06)))))))
 
+;; ───────── the musician's choices, kept in order ─────────
+;; Each choice is a change of the history as the app classes them (Study 92: :i, :type, :event), and, where it fixes a
+;; place, the decision in the trace's form every engine shares (docs/engines.md: :step :place :chosen :by :remain
+;; :alternatives, each with its claims): what was chosen, by whom, among what, and why each cost what it did.
+(defn load-choices [] (try (or (js->clj (.parse js/JSON (or (.getItem js/localStorage "kairotic-89-choices") "[]")) :keywordize-keys true) [])
+                           (catch :default _ [])))
+(defonce choices (atom (load-choices)))
+(defn save-choices! [] (.setItem js/localStorage "kairotic-89-choices" (.stringify js/JSON (clj->js @choices))))
+(defn claims-of "A candidate's costs as claims (each costs: it pushes away), the heaviest first." [costs]
+  (vec (for [c (take 6 (sort-by #(- (js/Math.abs (or (:cost %) 0))) costs)) :when (some? (:cost c))]
+         {:claim "rule/cost" :rule (str (:rule c)) :by "engine" :at [] :cost (:cost c) :why (str (or (:why c) ""))})))
+(defn decision
+  "One fixed place in the trace's form: step, the phrase, the id chosen (nil: given back to the engine) among the
+   alternatives the page lists, each with its cost and claims."
+  [step i chosen alts label-of]
+  (let [alts (vec alts) chosen (when (and chosen (some #(= chosen (:id %)) alts)) chosen)]
+    {:step step :place {:id (str (inc i)) :label (str "phrase " (inc i))}
+     :chosen (or chosen (:id (first alts))) :by (if chosen "musician" "engine")
+     :why (if chosen "fixed by the musician" "given back to the engine: its cheapest")
+     :remain (count alts)
+     :alternatives (vec (for [a alts] (cond-> {:id (:id a) :label (label-of a) :claims (claims-of (:costs a))}
+                                        (some? (:cost a)) (assoc :cost (:cost a)))))
+     :refused []}))
+(defn log!
+  "Keeps one choice: its type (Study 92's: :material, :parameter, :milestone), what it did in words, and its decision."
+  [type event & [tr]]
+  (swap! choices conj (cond-> {:i (count @choices) :at (.toISOString (js/Date.)) :chorale (:chorale @state) :type (name type) :event event}
+                        tr (assoc :trace tr)))
+  (save-choices!)
+  (when-let [el ($ "choices-n")] (set! (.-textContent el) (str (count (filter #(= (:chorale %) (:chorale @state)) @choices)) " choices kept"))))
+(defn log-cadence! [i id]
+  (log! :material (str "phrase " (inc i) ": the cadence " (if id (short-id id) "given back to the engine"))
+        (decision "cadences" i id (map (fn [a] (assoc a :id (:id (:cand a)))) (take 40 (:alternatives (place i)))) #(short-id (:id %)))))
+(defn log-bass! [i id]
+  (log! :material (str "phrase " (inc i) ": the bass " (if id (str/join " " (:names (first (filter #(= id (:id %)) (:lines (bass-of i)))))) "given back to the engine"))
+        (decision "bass" i id (:lines (bass-of i)) #(str/join " " (:names %)))))
+(defn log-voices! [i id]
+  (log! :material (str "phrase " (inc i) ": the inner voices " (if id id "given back to the engine") " under the bass " (:id (kept-line i)))
+        (decision "voices" i id (:alternatives (voices-of i)) :id)))
+(defn log-style! [what]
+  (log! :parameter (str what " · weights " (pr-str (:weights (:style @state))) " · off " (pr-str (vec (:off (:style @state)))) " · on " (pr-str (vec (:on (:style @state)))))))
+(defn shown-satb
+  "Phrase i as the page sounds it: the soprano, the inner voices shown (or nil) and the bass line shown (or nil), a
+   quarter at a time."
+  [i]
+  (let [ch (js->clj (.chorale E (:chorale @state)) :keywordize-keys true)
+        p (nth (:phrases ch) i) bl (bass-line i) iv (inner-shown i)]
+    (vec (map-indexed (fn [t q] [(first q) (when iv (nth (:alto iv) t)) (when iv (nth (:tenor iv) t)) (when bl (nth (:bass bl) t))]) (:satb p)))))
+(defn export-choices!
+  "Downloads the choices kept for this chorale, in order, with what is fixed now and every phrase as it sounds."
+  []
+  (let [n (:chorale @state) st @state
+        data {:study "89-elaboration" :exported (.toISOString (js/Date.)) :chorale n
+              :fixed {:cadences (into {} (map (fn [[k v]] [(str (inc k)) v]) (:pins st)))
+                      :plan (into {} (map (fn [[k v]] [(str (inc k)) v]) (:cells st)))
+                      :bass (into {} (map (fn [[k v]] [(str (inc k)) v]) (:bass-pins st)))
+                      :voices (vec (for [[[k line] v] (:voice-pins st)] {:phrase (inc k) :bass line :voices v}))
+                      :style {:weights (:weights (:style st)) :off (vec (:off (:style st))) :on (vec (:on (:style st)))} :seed (:seed st)}
+              :phrases (vec (for [i (range (count (:places (:out st))))] {:phrase (inc i) :satb (shown-satb i)}))
+              :choices (vec (filter #(= (:chorale %) n) @choices))}
+        blob (js/Blob. #js [(.stringify js/JSON (clj->js data) nil 1)] #js {:type "application/json"})
+        a (.createElement js/document "a")]
+    (set! (.-href a) (.createObjectURL js/URL blob))
+    (set! (.-download a) (str "kairotic-89-choices-" n ".json"))
+    (.click a)
+    data))
+
 ;; ───────── gestures ─────────
 
 (defn on [id ev f] (.addEventListener ($ id) ev f))
@@ -1543,9 +1613,11 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
 (on "showbach" "change" (fn [e] (swap! state assoc :bach (.. e -target -checked)) (draw-score!)))
 (on "play" "click" (fn [_] (play! nil)))
 (on "playph" "click" (fn [_] (play! (:sel @state))))
-(on "draw" "click" (fn [_] (swap! state assoc :seed (inc (js/Math.floor (* 1e6 (js/Math.random))))) (rerun!)))
-(on "cheapest" "click" (fn [_] (swap! state assoc :seed nil) (rerun!)))
-(on "unpin" "click" (fn [_] (swap! state assoc :pins {} :cells {}) (rerun!)))
+(on "draw" "click" (fn [_] (swap! state assoc :seed (inc (js/Math.floor (* 1e6 (js/Math.random))))) (log! :material (str "Draw (seed " (:seed @state) ")")) (rerun!)))
+(on "cheapest" "click" (fn [_] (swap! state assoc :seed nil) (log! :material "Cheapest") (rerun!)))
+(on "unpin" "click" (fn [_] (swap! state assoc :pins {} :cells {}) (log! :material "Unpin all") (rerun!)))
+(on "choices-export" "click" (fn [_] (export-choices!)))
+(on "choices-clear" "click" (fn [_] (reset! choices (vec (remove #(= (:chorale %) (:chorale @state)) @choices))) (save-choices!) (log! :milestone "the choices of this chorale cleared")))
 (on "planon" "change" (fn [e] (swap! state assoc :plan? (.. e -target -checked)) (rerun!)))
 (on "plan" "click"
     (fn [e]
@@ -1556,9 +1628,9 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
           (.closest t "[data-pin-cell]")
           ;; a cell pinned: the whole row is searched again around it, the phrases before it as well as after
           (let [id (.getAttribute (.closest t "[data-pin-cell]") "data-pin-cell") sel (:sel @state)]
-            (swap! state update :cells assoc sel id) (rerun!))
+            (log! :material (str "phrase " (inc sel) ": the plan's cell " id " fixed")) (swap! state update :cells assoc sel id) (rerun!))
           (.closest t "[data-unpin-cell]")
-          (do (swap! state update :cells dissoc (:sel @state)) (rerun!))
+          (do (log! :material (str "phrase " (inc (:sel @state)) ": the plan's cell given back")) (swap! state update :cells dissoc (:sel @state)) (rerun!))
           (.closest t "[data-row]")
           (let [j (js/parseInt (.getAttribute (.closest t "[data-row]") "data-row"))
                 pl (:plan (:out @state)) r (nth (:rows pl) j)]
@@ -1581,10 +1653,13 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                                    (let [id (.getAttribute el "data-line") i (:sel @state)
                                          ;; the phrases after it whose bass was written: each goes on from the one before
                                          written (vec (filter bass-ready? (range (inc i) (count (:places (:out @state))))))]
+                                     (log-bass! i (when (not= id (get (:bass-pins @state) i)) id))
                                      (swap! state update :bass-pins #(if (= id (get % i)) (dissoc % i) (assoc % i id)))
                                      (draw-one!) (draw-score!)
                                      (write-bass! written)))))
+(on "bass-rules" "change" (fn [e] (when-let [id (.getAttribute (.-target e) "data-bass-w")] (log-style! (str "step 2: the weight of " id)))))
 (on "bass-rules" "change" (fn [e] (when-let [id (.getAttribute (.-target e) "data-bass-switch")]
+                                    (log-style! (str "step 2: " id (if (.. e -target -checked) " on" " off")))
                                     (swap! state update-in [:style :off] #(if (.. e -target -checked) (disj % id) (conj % id)))
                                     (draw-one!) (draw-score!))))
 ;; a weight dragged: the lines re-ranked while it moves
@@ -1600,9 +1675,12 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
 (on "voices-alts" "mouseleave" (fn [_] (swap! state assoc :voice-hover nil) (draw-one-score!)))
 (on "voices-alts" "click" (fn [e] (when-let [el (.closest (.-target e) "[data-voices]")]
                                     (let [id (.getAttribute el "data-voices") i (:sel @state) k [i (:id (kept-line i))]]
+                                      (log-voices! i (when (not= id (get (:voice-pins @state) k)) id))
                                       (swap! state update :voice-pins #(if (= id (get % k)) (dissoc % k) (assoc % k id)))
                                       (draw-one-score!) (draw-one-voices! true)))))
+(on "voices-rules" "change" (fn [e] (when-let [id (.getAttribute (.-target e) "data-voice-w")] (log-style! (str "step 4: the weight of " id)))))
 (on "voices-rules" "change" (fn [e] (when-let [id (.getAttribute (.-target e) "data-voice-switch")]
+                                      (log-style! (str "step 4: " id (if (.. e -target -checked) " on" " off")))
                                       (swap! state update-in [:style :off] #(if (.. e -target -checked) (disj % id) (conj % id)))
                                       (draw-one-score!) (draw-one-voices!))))
 ;; a weight dragged: the realizations re-ranked while it moves
@@ -1631,6 +1709,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
 (on "alts" "click" (fn [e] (if-let [r (.closest (.-target e) "[data-rule]")]
                              (do (swap! state assoc :rule (.getAttribute r "data-rule")) (render!))
                              (when-let [el (.closest (.-target e) "[data-alt]")]
+                               (log-cadence! (:sel @state) (.getAttribute el "data-alt"))
                                (swap! state update :pins assoc (:sel @state) (.getAttribute el "data-alt"))
                                (swap! state assoc :hover nil) (rerun!)))))
 (on "rules-table" "click" (fn [e] (when-let [el (.closest (.-target e) ".rid")]
@@ -1641,6 +1720,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                                        (if opt
                                          (swap! state update-in [:style :on] #(if on (conj % id) (disj % id)))
                                          (swap! state update-in [:style :off] #(if on (disj % id) (conj % id)))))
+                                     (log-style! (str "step 1: " id (if (.. e -target -checked) " on" " off")))
                                      (rerun!))))
 ;; a weight dragged: the ranking redone while it moves (at most once a frame)
 (defonce drag (atom nil))
@@ -1654,7 +1734,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
 (on "rules-table" "pointermove" (fn [e] (when-let [{:keys [id x w0]} @drag]
                                           (let [w (max 0 (/ (js/Math.round (* 20 (+ w0 (/ (- (.-clientX e) x) 60)))) 20))]
                                             (swap! state assoc-in [:style :weights id] w) (schedule!)))))
-(on "rules-table" "pointerup" (fn [_] (when @drag (reset! drag nil) (draw-rules!))))
+(on "rules-table" "pointerup" (fn [_] (when @drag (log-style! (str "step 1: the weight of " (:id @drag))) (reset! drag nil) (draw-rules!))))
 (.addEventListener js/window "keydown" (fn [e] (when (and (= "Alt" (.-key e)) (not (:alt? @state))) (swap! state assoc :alt? true) (draw-score!))))
 (.addEventListener js/window "keyup" (fn [e] (when (= "Alt" (.-key e)) (swap! state assoc :alt? false) (draw-score!))))
 (on "save-note" "click" (fn [_] (let [t (str/trim (.-value ($ "note"))) {:keys [sel chorale]} @state c (shown-cand sel) a (when c (alt-by-id (place sel) (:id c)))]

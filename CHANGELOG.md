@@ -176,6 +176,10 @@
   *voices/apart*, *voices/leading-tone*); the rules package does not change. It accepts Bach's voices in 69.9 % of his
   2 272 phrases (bach-4 57.3 %). Step 2 barely changes (24.3 lines refused a phrase, 24.6 before; 24 held-out chorales):
   under the engine's lines the voices stop on the chord the figures ask against the soprano.
+- **Study 89: the musician's choices, kept in order and exported.** Every choice on the page is kept in the browser
+  in the order it was made, as a change of the history (Study 92's types) and, where it fixes a place, a decision in
+  the trace's form of docs/engines.md (what was chosen, by whom, among what, each alternative's costs with their why).
+  **Export my choices** downloads them with what is fixed now and every phrase as it sounds.
 - **Study 89: step 4, the inner voices.** Between the soprano and the line step 2 chose, the alto and the tenor of
   Study 76's bach-4, the line's figures obeyed: how many realizations there are is counted, twelve are drawn and ranked
   by named rules grouping bach-4's costs (spacing, roles, doubling, lines, against the outer voices, dissonance), and
