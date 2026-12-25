@@ -111,7 +111,7 @@ A system is a plain object (`run` gives a trace):
   run({ off, pins, seed, odds }) }  // topos ids switched off · {place: id} · a number · {topos id: n}
 ```
 
-`studies/91-topoi/kairotic/contract.mjs` checks it, whatever its engine:
+`studies/91-topoi/kairotic/contract.mjs` checks it, whatever its engine (it is Clojure, `engine/contract.cljc`, compiled):
 
 - `problems(topoi)` and `traceProblems(trace)` say in sentences what is missing.
 - `matching(topoi, facts)` finds the topoi that serve; `whyNot(when, facts)` says why one does not.
@@ -131,5 +131,9 @@ The first engine written on this contract from the start, with no translation, i
 a voice for a descending tetrachord, on four levels, drawn as a tree of what can be chosen; its styles recommend, and do
 not take away what they do not recommend.
 
-Engines stay in `.mjs` (or `.cljc` compiled to it); moulds and styles are data. Not everything that shows variants is
-such a system: the variants of a `faust~` box judge nothing, and need none of this.
+Engines stay in `.mjs`, or in `.cljc` compiled to it, never interpreted in the page; moulds and styles are data. The
+contract and Studies 89 and 93 are Clojure in `engine/`, compiled by Squint to a `kairotic/*.mjs` that is kept in the
+repository: `node studies/NN-name/tools/compile.mjs` after a change (one build for all of them,
+`studies/_shared/compile.mjs`), and CI checks that what is kept is what the source compiles to.
+
+Not everything that shows variants is such a system: the variants of a `faust~` box judge nothing, and need none of this.

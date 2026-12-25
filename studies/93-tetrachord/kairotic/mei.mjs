@@ -1,28 +1,47 @@
 // SPDX-License-Identifier: MPL-2.0
-// Kairotic · Study 93 · tetrachord: the two voices as notes to play and as MEI, for the page's score and for the app
-// (discussion #319). A unit is an eighth, a bar eight.
-import { exportMei, offer } from "../../_shared/export.mjs";
-import { N, midi, name } from "./skeleton.mjs";
-export { offer };
+// GENERATED from engine/mei.cljc by Squint 0.16.220 (tools/compile.mjs): do not edit; edit the .cljc and compile again.
+import * as squint_core from './squint-core.mjs';
+import * as export$ from '../../_shared/export.mjs';
+import { N, midi, name, tie } from './skeleton.mjs';
+var offer = export$.offer;
+var given = function (sys) {
+return squint_core.get(sys, "notes");
 
-/** The four given notes: [{name, midi, on, len}]. */
-export const given = (sys) => sys.notes;
-/** The skeleton as it sounds, a note held across half bars one note. */
-export function skeleton(sys, trace) {
-  const { K } = sys.g, out = [];
-  trace.skeleton.U.forEach((c, t) => {
-    const last = out[out.length - 1], len = t === N - 1 ? 8 : 4;
-    if (last && last.code === c) last.len += len; else out.push({ code: c, name: name(K, c), midi: midi(K, c), on: 4 * t, len });
-  });
-  return out;
-}
-/** The MEI of both voices: {mei, name}; withSkeleton, the skeleton on a staff of its own under them. */
-export function score(sys, trace, withSkeleton = false) {
-  const { g } = sys, voice = (label, ns) => ({ label, clef: ns.reduce((a, n) => a + n.midi, 0) / ns.length < 57 ? "F" : "G", notes: ns.map((n) => ({ name: n.name, units: n.len })) });
-  const theirs = voice("given", given(sys)), ours = voice("made", trace.voice), above = g.place === "above";
-  return exportMei({
-    title: `Tetrachord, ${g.degrees} in ${g.key.tonic} ${g.mode}`, source: "Kairotic Study 93 · tetrachord", key: g.key, unitDen: 8, unitsPerBar: 8, meter: [4, 4],
-    voices: [...(above ? [theirs, ours] : [ours, theirs]), ...(withSkeleton ? [voice("skeleton", skeleton(sys, trace))] : [])],
-    root: { study: "93 · tetrachord", mould: trace[0].chosen, skeleton: trace.skeleton.names, figures: trace.filter((e) => e.step === "figures").map((e) => e.chosen || "none") },
-  });
-}
+};
+var skeleton = function (sys, trace) {
+const K_1 = squint_core.get(squint_core.get(sys, "g"), "K");
+const voice_2 = [];
+for (let G__3 of squint_core.iterable(squint_core.map_indexed(squint_core.vector, squint_core.get(squint_core.get(trace, "skeleton"), "U")))) {
+const vec___4_7 = G__3;
+const t_8 = squint_core.nth(vec___4_7, 0, null);
+const c_9 = squint_core.nth(vec___4_7, 1, null);
+tie(voice_2, ({"code": c_9, "name": name(K_1, c_9), "midi": midi(K_1, c_9), "on": (4 * t_8), "len": (((t_8 === (N - 1))) ? (8) : (4))}))
+};
+return voice_2;
+
+};
+var staff = function (label, notes) {
+return ({"label": label, "clef": ((((squint_core.reduce(squint_core._PLUS_, 0, squint_core.mapv("midi", notes)) / squint_core.count(notes)) < 57)) ? ("F") : ("G")), "notes": squint_core.mapv((function (n) {
+return ({"name": squint_core.get(n, "name"), "units": squint_core.get(n, "len")});
+
+}), notes)});
+
+};
+var score = function (sys, trace, with_skeleton) {
+const g_1 = squint_core.get(sys, "g");
+const theirs_2 = staff("given", given(sys));
+const ours_3 = staff("made", squint_core.get(trace, "voice"));
+return export$.exportMei(({"title": `${"Tetrachord, "}${squint_core.get(g_1, "degrees")??''}${" in "}${squint_core.get(squint_core.get(g_1, "key"), "tonic")??''}${" "}${squint_core.get(g_1, "mode")??''}`, "source": "Kairotic Study 93 · tetrachord", "key": squint_core.get(g_1, "key"), "unitDen": 8, "unitsPerBar": 8, "meter": [4, 4], "voices": squint_core.into((((squint_core.get(g_1, "place") === "above")) ? ([theirs_2, ours_3]) : ([ours_3, theirs_2])), ((squint_core.truth_(Boolean(with_skeleton))) ? ([staff("skeleton", skeleton(sys, trace))]) : ([]))), "root": ({"study": "93 · tetrachord", "mould": squint_core.get(squint_core.nth(trace, 0), "chosen"), "skeleton": squint_core.get(squint_core.get(trace, "skeleton"), "names"), "figures": squint_core.mapv((function (_PERCENT_1) {
+const or_4_5 = squint_core.get(_PERCENT_1, "chosen");
+if (squint_core.truth_(or_4_5)) {
+return or_4_5} else {
+return "none"};
+
+}), squint_core.filterv((function (_PERCENT_1) {
+return (squint_core.get(_PERCENT_1, "step") === "figures");
+
+}), trace))})}));
+
+};
+
+export { offer, given, skeleton, score }

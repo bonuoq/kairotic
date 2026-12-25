@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Studies 91 and 93 in Clojure, compiled** (#353, #731). The contract of `docs/engines.md` (`engine/contract.cljc`) and
+  Study 93's engine (`engine/*.cljc`) are written in Clojure and compiled to `.mjs` by Squint, as Study 89's engine is;
+  the page loads the compiled file and interprets nothing. What they export keeps its names and shapes, and they say the
+  same as before, compared with the JavaScript they replace: 871 calls to the contract, and 3,744 runs, trees and scores
+  of Study 93, their costs and whys included. Writing every line for a tetrachord takes about a third longer. One build
+  serves the three studies (`studies/_shared/compile.mjs`), and CI checks them all.
 - **`cac judge` reads the figures `cac partimento` writes** (`@kairotic/rules` 0.45.1, `cac` 0.19.4, `melopoeia` 0.8.1).
   The analysis writes a chord in full, 6/5/3 or 6/4/2, and in four parts the engine knew only 6/5 and 4/2: the figure
   was ignored, and a realization with either could be judged against the rules it had been written by. Both are now read
