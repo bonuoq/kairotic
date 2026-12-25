@@ -5,6 +5,8 @@ import * as K from "../../91-topoi/kairotic/contract.mjs";
 import { holds } from "../../80-answer/kairotic/choose.mjs";
 import { FIGURES } from "../../64-florid/kairotic/florid.mjs";
 import { tetrachord, loadMoulds, PLACES, skeleton as S, diminution as G } from "../kairotic/tetrachord.mjs";
+import { add, wayTo, decision, exported } from "../kairotic/choices.mjs";
+import { FUX_COSTS } from "../../64-florid/kairotic/measure.mjs";
 import { score } from "../kairotic/mei.mjs";
 
 const sum = (xs) => xs.reduce((a, b) => a + b, 0);
@@ -97,6 +99,50 @@ export async function run() {
   for (const spec of [{ mode: "aeolian" }, { mode: "phrygian", place: "below", line: "final" }]) {
     const sys = tetrachord(M, spec), ps = K.promises(sys), no = ps.filter((p) => p.kept === false);
     is(`${sys.given}: what every system promises${no.length ? ": not " + no.map((p) => `${p.id} (${p.why})`).join("; ") : ""}`, !no.length);
+  }
+
+  // ── the tree, and the styles ──
+  {
+    const fux = M.styles.find((s) => s.id === "style/florid-2");
+    is("the style after Fux costs what Study 64 fitted to him (FUX_COSTS)", Object.entries(FUX_COSTS.figures).every(([f, x]) => fux.figures[`figure/${f}`] === x) && Object.entries(FUX_COSTS.cells).every(([c, x]) => fux.cells[c] === x));
+  }
+  {
+    const bad = [], first = {};
+    for (const st of M.styles) for (const place of ["above", "below"]) {
+      const sys = tetrachord({ ...M, style: st }, { mode: "aeolian", place }), tr = sys.run(), levels = sys.tree(tr);
+      first[st.id + " " + place] = tr[0].chosen;
+      const whole = levels.length === 4 && levels.every((l) => l.nodes.filter((n) => n.chosen).length === 1 && l.nodes.length <= l.total) && !K.traceProblems(tr).length;
+      // (choosing a branch, over those it hangs from, gives that branch, and by nobody's rule is it refused)
+      let above = {};
+      for (const l of levels) {
+        for (const n of l.nodes) {
+          const to = sys.run({ pins: { ...above, ...n.pins } }), there = sys.tree(to).find((x) => x.step === l.step).nodes.find((x) => x.chosen);
+          if (!there || there.id !== n.id || to.some((e) => e.warning)) bad.push(`${st.id} ${place} ${l.step} ${n.label}`);
+        }
+        above = { ...above, ...l.nodes.find((n) => n.chosen).pins };
+      }
+      if (!whole) bad.push(`${st.id} ${place}: not whole`);
+    }
+    is(`the tree: every branch shown can be chosen, without a warning, in ${M.styles.length} styles${bad.length ? ": not " + bad.slice(0, 3).join("; ") : ""}`, !bad.length);
+    is(`each style proposes its own first (in the bass: ${M.styles.map((st) => first[st.id + " below"].replace("skeleton/", "")).join(", ")})`, new Set(M.styles.map((st) => first[st.id + " below"])).size === 3);
+    const sys = (st) => tetrachord({ ...M, style: st }, { mode: "aeolian", place: "below", rules: "either" }), ids = (st) => sys(st).run()[0].alternatives.map((a) => a.id).sort().join();
+    is("what a style does not recommend is still there: the same moulds in the three", new Set(M.styles.map(ids)).size === 1);
+    const mine = { ...style, recommends: ["skeleton/fifths-thirds"] }, tr = sys(mine).run();
+    is("a recommendation changed: the first proposed changes with it, and its branch says so", tr[0].chosen === "skeleton/fifths-thirds" && sys(mine).tree(tr)[0].nodes.filter((n) => n.recommended).map((n) => n.id).join() === "skeleton/fifths-thirds");
+    const few = sys(style), t0 = few.run(), more = few.tree(t0, { more: { skeleton: 12 } })[1].nodes.length;
+    is(`more branches asked, more shown (${few.tree(t0)[1].nodes.length}, then ${more})`, more === 12);
+    const used = (f, x) => { const s2 = sys({ ...style, figures: { [f]: x } }); return sum(t0[0].alternatives.map((m) => s2.run({ pins: { 0: m.id } }).filter((e) => (e.chosen || "").startsWith(f)).length)); };
+    const figs = ["figure/skip", "figure/turn"].map((f) => [f, used(f, 0), used(f, 3)]);
+    is(`what a style makes a figure cost moves the choice (${figs.map(([f, a, b]) => `${f.replace("figure/", "")} ${a} times at 0, ${b} at 3`).join("; ")}, over every mould)`, figs.every(([, a, b]) => a >= b) && figs.some(([, a, b]) => a > b));
+  }
+  {
+    // the choices: back to one, another made there: a branch, and the first way is still there
+    let h = { choices: [], here: null };
+    const sys = tetrachord(M, { mode: "aeolian" }), level = sys.tree(sys.run())[0];
+    for (const event of ["a", "b"]) h = add(h.choices, h.here, { type: "material", event, trace: decision(level), state: {} });
+    h = add(h.choices, 0, { type: "parameter", event: "c", state: {} });
+    is("the choices: going back and choosing again makes a branch, and nothing is lost", wayTo(h.choices, 1).join() === "0,1" && wayTo(h.choices, 2).join() === "0,2" && h.choices.length === 3 && h.here === 2);
+    is("…each decision in the trace's form, and all of it exported", !K.traceProblems([h.choices[0].trace]).length && exported(h.choices, {}).choices.length === 3);
   }
 
   // ── as MEI ──

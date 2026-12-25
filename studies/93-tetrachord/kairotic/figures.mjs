@@ -93,17 +93,19 @@ export const follows = (o, cell) => tieOk(o, cell);
 const W8 = [1, 0, 0.3, 0, 0.6, 0, 0.3, 0];
 const onsets = (rr) => { const out = []; let p = 0; for (const c of rr) for (const d of CELLS[c]) { out.push([p, d]); p += d; } return out; };
 const activity = (rr) => (onsets(rr).length - 2) / 4;
-/** What a rhythm costs (six cells, three bars), by preference: density is how busy its middle is (0 … 1). */
-export function rhythmParts(cells, density) {
+/** What a rhythm costs (six cells, three bars), by preference: density is how busy its middle is (0 … 1); cellCosts, the style's. */
+export function rhythmParts(cells, density, cellCosts = {}) {
   const bars = [0, 2, 4].map((i) => [cells[i], cells[i + 1]]), parts = {}, add = (k, x) => { if (x) parts[k] = (parts[k] || 0) + x; };
+  for (const c of cells) add("style-rhythm", cellCosts[c] || 0);
   bars.forEach((rr, i) => {
     const ns = onsets(rr), k = rr.join(), p = i > 0 ? bars[i - 1].join() : null, q = i > 1 ? bars[i - 2].join() : null;
     for (let j = 1; j < ns.length; j++) if (ns[j][1] > ns[0][1]) add("longer-on-the-beat", RHYTHM.mpr5 * (1 - W8[ns[j][0]] / 2));
     if (CELLS[rr[0]].length > CELLS[rr[1]].length) add("calm-then-busy", RHYTHM.inner);
-    if (p === k) add("again", q === k ? RHYTHM.third : RHYTHM.again); else if (q === k) add("again", RHYTHM.aba);
+    if (p === k && k !== "H,H") add("again", q === k ? RHYTHM.third : RHYTHM.again); else if (q === k) add("again", RHYTHM.aba);
     add("arc", RHYTHM.arc * Math.abs(activity(rr) - density * Math.sin((Math.PI * (i + 0.5)) / 3)));
   });
   return parts;
 }
 export const RHYTHM_WORDS = { "longer-on-the-beat": "a longer note off the beat than on it", "calm-then-busy": "the bar's first half busier than its second",
+                              "style-rhythm": "what the style makes these rhythms cost",
                               again: "a bar like the one before (once it draws, a third time it tires)", arc: "how far from the arc of activity asked" };
