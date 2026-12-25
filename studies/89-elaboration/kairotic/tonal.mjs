@@ -25,8 +25,8 @@ return acc}};
 var fifths_name = function (f) {
 const alter_1 = Math.floor(((f + 1) / 7));
 const base_2 = (f - (7 * alter_1));
-const letter_3 = squint_core.some((function (p__61) {
-const vec___4_7 = p__61;
+const letter_3 = squint_core.some((function (p__62) {
+const vec___4_7 = p__62;
 const l_8 = squint_core.nth(vec___4_7, 0, null);
 const v_9 = squint_core.nth(vec___4_7, 1, null);
 if ((v_9 === base_2)) {
@@ -35,8 +35,8 @@ return l_8;
 
 }), letter_fifths);
 return `${letter_3??''}${(() => {
-const G__62_10 = alter_1;
-switch (G__62_10) {case 2:
+const G__63_10 = alter_1;
+switch (G__63_10) {case 2:
 return "##";
 
 break;
@@ -106,8 +106,8 @@ return [["tonic", k], ["dominant", d_1], ["subdominant", s_2], ["relative", rela
 
 };
 var relation = function (a, b) {
-return squint_core.some((function (p__63) {
-const vec___1_4 = p__63;
+return squint_core.some((function (p__64) {
+const vec___1_4 = p__64;
 const r_5 = squint_core.nth(vec___1_4, 0, null);
 const k_6 = squint_core.nth(vec___1_4, 1, null);
 if (squint_core.truth_(same_key_QMARK_(k_6, b))) {
@@ -126,8 +126,8 @@ return (ds_1 + (((squint_core.get(a, "mode") === squint_core.get(b, "mode"))) ? 
 
 };
 var syllables = ({"ti": 5, "di": 7, "sol": 1, "fi": 6, "do": 0, "li": 10, "re": 2, "la": 3, "te": -2, "mi": 4, "ra": -5, "ri": 9, "se": -6, "le": -4, "me": -3, "si": 8, "fa": -1});
-var by_fifths = squint_core.into(({}), squint_core.map((function (p__64) {
-const vec___1_4 = p__64;
+var by_fifths = squint_core.into(({}), squint_core.map((function (p__65) {
+const vec___1_4 = p__65;
 const s_5 = squint_core.nth(vec___1_4, 0, null);
 const f_6 = squint_core.nth(vec___1_4, 1, null);
 return [f_6, s_5];
@@ -161,8 +161,8 @@ return squint_core.get(squint_core.get(chords, m), c);
 
 };
 var chords_over = function (m, b) {
-return squint_core.vec(squint_core.keep((function (p__65) {
-const vec___1_4 = p__65;
+return squint_core.vec(squint_core.keep((function (p__66) {
+const vec___1_4 = p__66;
 const c_5 = squint_core.nth(vec___1_4, 0, null);
 const ds_6 = squint_core.nth(vec___1_4, 1, null);
 if (squint_core.contains_QMARK_(ds_6, b)) {

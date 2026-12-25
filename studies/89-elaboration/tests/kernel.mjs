@@ -286,6 +286,15 @@ export async function run() {
     is("Bach's figures: his chords over his bass (D minor: d 5/3, c#° over e is ♯6/3, a 6/4)",
        B.bach_figures(dm, [[69, 65, 62, 50], [67, 61, 55, 52], [69, 65, 62, 57]]).join() === "5/3,♯6/3,6/4");
   }
+  // across the fermata: the join from the phrase before
+  {
+    is("join: how the bass goes on (g2 to g2 the same, g2 to g3 an octave, g2 to e3 a 6th, g2 to a3 wider)",
+       [B.join_class(43, 43), B.join_class(43, 55), B.join_class(43, 52), B.join_class(43, 57)].join() === "same,octave,sixth-seventh,wider");
+    const r = B.rules(null).find((x) => x.id === "bass/join");
+    const ctx = { index: 1, chosen: [{ bass: [50, 43] }] };
+    is("join: the rule charges a 6th across the fermata more than the same note, the octave nothing, the first phrase nothing",
+       r.fn(ctx, { bass: [52] }).cost > r.fn(ctx, { bass: [43] }).cost && r.fn(ctx, { bass: [55] }) == null && r.fn({ index: 0, chosen: [] }, { bass: [52] }) == null);
+  }
   // step 2's third source: figures of counterpoint against the soprano
   {
     const C = T.key_of(0, "major"), strong = [true, false, true, false, true, false, true, false];
