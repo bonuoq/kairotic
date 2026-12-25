@@ -15,7 +15,8 @@
 (ns voices
   (:require ["./cadences.mjs" :as cad]
             ["../../76-continuo/kairotic/rules.mjs" :as v76]
-            ["../../76-continuo/kairotic/realize.mjs" :as real]))
+            ["../../76-continuo/kairotic/realize.mjs" :as real]
+            ["../../76-continuo/kairotic/tonal.mjs" :as tonal76]))
 
 ;; the chords as bach-4 names them (realize.mjs's ENGINE)
 (def engine-figure {"5/3" "5/3" "6/3" "6/3" "6/4" "6/4" "7" "7" "6/5" "6/5" "4/3" "6/4/3" "4/2" "4/2"})
@@ -44,7 +45,7 @@
   [ctx place cand]
   (cad/per-place ctx place (str "voices " (:id cand)) no-key
                  (fn [] (try (v76/fromOuter {:bass (units cand place) :soprano (soprano place)
-                                             :key (last (:keys cand)) :figuresWeight 0})
+                                             :key (last (:keys cand)) :figuresWeight 0 :style style})
                              (catch :default _ nil)))))
 
 (defn dead-end-why
@@ -67,6 +68,51 @@
                      (cond (nil? ob) {:fits false :why "bach-4 cannot read this line"}
                            (or (nil? k) (> k 0)) {:fits true :count k}
                            :else {:fits false :why (str "no alto and tenor under it obey its figures: " (dead-end-why ob))})))))
+
+;; ───────── traits, not faults: what Bach does seldom ─────────
+;; bach-4 refuses outright some things Bach's own voices do (its hard rules refuse his real alto and tenor in 43 % of
+;; his phrases, his eighths as licence: the leading tone doubled 125, the tenor above the alto 118, alto and tenor more
+;; than an octave apart 94 — the first rule refusing each, 2 272 phrases). Here they are traits: each time one sounds
+;; it costs −log of how often Bach's voices do it, a quarter at a time. Counted on the calibration chorales (14 516
+;; quarters of 1 832 phrases; the chorales corpus, CC BY-NC-SA, whose counts these are: see THIRD_PARTY.md): the tenor
+;; above the alto 1.343 %, the alto above the soprano 0.172 %, soprano and alto more than an octave apart 0.427 %, alto
+;; and tenor 1.082 %, the leading tone of the quarter's key twice among the four voices 4.051 % (tools/voices.mjs --traits).
+;; (Bach's style for this step is bach-4 with these three as costs: the rules package does not change. A voice under the
+;; bass, and the dissonances' resolutions, stay hard: they are bach-4's voice rules, read on quarters.)
+
+(def trait-rates {:tenor-above-alto 0.01343 :alto-above-soprano 0.00172 :soprano-alto-apart 0.00427
+                  :alto-tenor-apart 0.01082 :leading-tone-doubled 0.04051})
+
+(defn trait-cost [k] (- (js/Math.log (get trait-rates k))))
+
+(defn crossing-cost [N {:keys [x]}]
+  (let [c (+ (if (> (.D N (nth x 1)) (.D N (nth x 0))) (trait-cost :alto-above-soprano) 0)
+             (if (> (.D N (nth x 2)) (.D N (nth x 1))) (trait-cost :tenor-above-alto) 0))]
+    (if (pos? c) {"bach89-crossing" c} {})))
+
+(defn apart-cost [N {:keys [x]}]
+  (let [c (+ (if (> (- (.D N (nth x 0)) (.D N (nth x 1))) 7) (trait-cost :soprano-alto-apart) 0)
+             (if (> (- (.D N (nth x 1)) (.D N (nth x 2))) 7) (trait-cost :alto-tenor-apart) 0))]
+    (if (pos? c) {"bach89-apart" c} {})))
+
+(defn leading-tone-cost [N {:keys [t x]}]
+  (let [u (aget (.-B N) t)
+        ls (map #(.loc N t %) (into [(tonal76/codeOf3 (.-d u) (or (.-r u) 0))] x))]
+    (if (v76/leadingToneDoubled (vec ls) (.. (aget (.-keys N) t) -key -mode) {:sequence (boolean (.-sequence u)) :bassDeg (.locB (aget (.-V N) 0) t)})
+      {"bach89-leading-tone" (trait-cost :leading-tone-doubled)}
+      {})))
+
+;; registered in bach-4's catalogue of costs between the voices (as canon.mjs registers its own), so a style can name them
+(aset v76/SOFT_BETWEEN "bach89-crossing" (fn [N] {:id "bach89-crossing" :cost (fn [xx] (crossing-cost N xx))}))
+(aset v76/SOFT_BETWEEN "bach89-apart" (fn [N] {:id "bach89-apart" :cost (fn [xx] (apart-cost N xx))}))
+(aset v76/SOFT_BETWEEN "bach89-leading-tone" (fn [N] {:id "bach89-leading-tone" :cost (fn [xx] (leading-tone-cost N xx))}))
+
+(def style
+  "Step 4's voices: bach-4, the voices free to cross, to lie more than an octave apart and to double the leading tone,
+   each paying how seldom Bach does it."
+  {:style "bach-4-traits" :version "0.1.0" :extends ["bach-4" "1.20.0"]
+   :between [["order" {:within nil :cross true :unison true}] ["leading-tone-doubled" false]]
+   :softBetween [["bach89-crossing"] ["bach89-apart"] ["bach89-leading-tone"]]})
 
 ;; ───────── the candidates: realizations ─────────
 
@@ -137,7 +183,13 @@
    {:id :voices/against-outer :doc "The inner voices against the soprano and the bass: the intervals they make with them and the perfect ones reached by direct motion."
     :features #{"bach-vertical" "direct-perfect"}}
    {:id :voices/dissonance :doc "The dissonances the inner voices sound, strong and weak, as often as Bach's."
-    :features #{"dissonance-map"}}])
+    :features #{"dissonance-map"}}
+   {:id :voices/crossing :doc "A voice above the one over it (the tenor above the alto, the alto above the soprano): a trait, as seldom as Bach's (the tenor above the alto in 1.3 % of his quarters)."
+    :features #{"bach89-crossing"}}
+   {:id :voices/apart :doc "Neighbouring upper voices more than an octave apart: a trait, as seldom as Bach's (alto and tenor in 1.1 % of his quarters, soprano and alto 0.4 %)."
+    :features #{"bach89-apart"}}
+   {:id :voices/leading-tone :doc "The leading tone doubled: a trait, as seldom as Bach's (4.1 % of his quarters)."
+    :features #{"bach89-leading-tone"}}])
 
 (defn feature "A cost's name without its voice: \"alto/motion\" → \"motion\"." [k]
   (let [i (.indexOf k "/")] (if (neg? i) k (.slice k (inc i)))))

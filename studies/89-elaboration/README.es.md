@@ -139,6 +139,19 @@ Bajo una línea hay una mediana de 2 560 realizaciones. Las voces interiores rep
 las voces de bach-4 lo obedezcan en 50 de 70 frases apartadas: sus reglas duras descartan también a Bach en una de cada
 tres frases (por debajo del bajo, la 7ª que baja por grado), y con el cifrado como deseo, en 69.
 
+**Rasgos, no faltas.** Las reglas duras de bach-4 rechazan la contralto y el tenor del propio Bach en el 43 % de sus
+2 272 frases (con sus corcheas como licencia; primera regla que rechaza: la sensible doblada 125, el tenor por encima de
+la contralto 118, contralto y tenor a más de una octava 94). El estilo del paso 4, *bach-4-traits* (en `voices.cljc`; el
+paquete rules no cambia), deja que las voces se crucen, se separen más de una octava y doblen la sensible, y cada vez
+pagan −log de lo a menudo que lo hacen las voces de Bach, negra a negra (`tools/voices.mjs --traits`: el tenor sobre la
+contralto en el 1,34 % de sus negras, contralto y tenor separados el 1,08 %, la sensible doblada el 4,05 %). Son las
+reglas *voices/crossing*, *voices/apart* y *voices/leading-tone*. bach-4-traits acepta las voces de Bach en el 69,9 % de
+sus frases (bach-4, 57,3 %); lo que aún lo rechaza se lee en negras: una disonancia en negra débil que no va por grado
+76, una voz bajo el bajo 66, una nota ligada que no baja en su disonancia 51. En los mismos 24 corales apartados, el
+paso 2 sigue descartando 24,3 líneas por frase (antes 24,6) y 4 frases siguen sin línea con voces: bajo las líneas del
+motor, lo que rechaza las voces es el acorde que pide el cifrado contra la soprano, no estos rasgos. Bajo una línea hay
+ahora una mediana de 4 180 realizaciones (2 560).
+
 ## Grados en do móvil (`engine/tonal.cljc`)
 
 Todo lo que dice una cadencia se dice en do móvil, con el menor leído desde do (do re me fa sol le te, con la y ti

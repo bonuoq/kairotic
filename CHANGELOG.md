@@ -161,6 +161,12 @@
   of `cac`, `comes`, `euclid`, `necklace` and `quantize` resized `tree` boxes, which have no size of their own since
   they show only their continuum (*work-tree* gets a `score` camera instead). An open form (`[:open … [:frag …]]`,
   read by `paths`) is no longer reported as unknown tags.
+- **Study 89: what Bach's voices do seldom is a trait in step 4, not a fault.** bach-4's hard rules refused Bach's own
+  alto and tenor in 43 % of his phrases. Step 4's style, *bach-4-traits*, lets the voices cross, lie more than an
+  octave apart and double the leading tone, each paying −log of how often Bach does it (rules *voices/crossing*,
+  *voices/apart*, *voices/leading-tone*); the rules package does not change. It accepts Bach's voices in 69.9 % of his
+  2 272 phrases (bach-4 57.3 %). Step 2 barely changes (24.3 lines refused a phrase, 24.6 before; 24 held-out chorales):
+  under the engine's lines the voices stop on the chord the figures ask against the soprano.
 - **Study 89: step 4, the inner voices.** Between the soprano and the line step 2 chose, the alto and the tenor of
   Study 76's bach-4, the line's figures obeyed: how many realizations there are is counted, twelve are drawn and ranked
   by named rules grouping bach-4's costs (spacing, roles, doubling, lines, against the outer voices, dissonance), and

@@ -14,6 +14,7 @@ import * as FG from "../kairotic/figures.mjs";
 import * as V from "../kairotic/voices.mjs";
 import * as PM from "../../../packages/cac/assets/partimento.mjs";
 import { underBridge } from "../../76-continuo/kairotic/under.mjs";
+import { fromOuter } from "../../76-continuo/kairotic/rules.mjs";
 import * as CONTINUO from "../../76-continuo/kairotic/continuo.mjs";
 
 export async function run() {
@@ -334,6 +335,13 @@ export async function run() {
     const bad = { ...line, id: "bad", chords: [ch("C"), ch("F"), { root: "C", kind: "", figure: "6/4" }, ch("C")] };
     const g = V.inner_fit(ctx, place, bad);
     is("voices: a line whose figures the voices cannot obey is said so, with the quarter where they stop", !g.fits && /quarter \d/.test(g.why));
+    // what Bach does seldom is a trait, not a fault: the tenor above the alto passes step 4's style, paying for it
+    const qn = (ms) => ms.map((m, t) => ({ midi: m, units: 1, strong: [t % 2 === 0], key: "C major" }));
+    const judged = (st) => { const ob = fromOuter({ bass: qn([48, 43, 48]), soprano: qn([72, 71, 72]), key: "C major", ...(st ? { style: st } : {}) });
+                             const c = (ms) => ms.map((m, t) => ob.code(m, t)); return ob.judge({ soprano: c([72, 71, 72]), alto: c([64, 62, 64]), tenor: c([67, 67, 67]) }); };
+    is("voices: bach-4 refuses the tenor above the alto; step 4's style lets it, as a trait", /tenor under the alto/.test(judged() || "") && judged(V.style) === null);
+    is("voices: each trait costs −log of how often Bach's voices do it (the tenor above the alto 1.343 % of his quarters)",
+       Math.abs(V.trait_cost("tenor-above-alto") + Math.log(0.01343)) < 1e-9 && V.rules.some((r) => r.id === "voices/crossing"));
   }
   return { results, notes };
 }
