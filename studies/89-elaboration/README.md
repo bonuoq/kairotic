@@ -73,6 +73,22 @@ weak ones but one), in the chorale's key and the cadence's; the six best placeme
 those notes, and those whose moves allow it also with applied dominants on the way (a V7 over each note a 4th below
 the next, the leading tone and V6/5 under a step up). Each line says where it comes from and why it is there.
 
+**A third source: figures of counterpoint** (`engine/figures.cljc`). The schemata are named ways for a stretch of
+bass in itself; these are named ways for a bass against *this* soprano: it takes up a motive of the soprano one to
+three quarters later, at the octave or at the 5th or 4th below (imitation); it sings the soprano's three notes by step,
+or its 3rd, the other way round (voice exchange); it steps the other way while the soprano steps, from an octave or a
+10th below (the wedge); or it carries a figure the teachers of musical rhetoric named, falling or rising by step five
+quarters or more (catabasis, anabasis; Kircher) or falling by semitones from ① to ⑤ in minor (the passus duriusculus;
+Bernhard). Each is found where its notes are consonant with the soprano (every strong quarter, all the weak ones but
+one), and the bridge writes the line through them, as for a schema. The figure is the argument the line makes: the
+line says which figure, where and why, and its cost only how rare it is.
+
+**How the line is written.** Its notes are spelled in the key the bridge reads under each quarter, a note outside the
+scale by where it goes: a semitone up as the note below raised (fi to sol), a semitone down as the note above lowered
+(te to la). On Bach's own basses, with his keys, that is right for 99.9 % of 17 941 notes (99.8 % in minor; the key
+alone, 99.5 %, wrote leading tones as flats). Under each note its figures, as a continuo player reads them, and Bach's
+under his, read from his four voices (· where they spell no chord: a passing note, a suspension).
+
 **Traits describe, they do not judge.** Every line carries its traits (notes outside the key, applied dominants,
 leaps and octave leaps, moves against the soprano and with it in 3rds, 6ths or 10ths, range, pitch classes), and
 Bach's are read beside them from his four voices. A trait weighs nothing: the cost stays what it was, a warning of how
@@ -125,8 +141,8 @@ the whole line. The lines are listed cheapest first, as note names and figures, 
 quarter before the cadence and the notes of its family are named. Hover a line to see and hear it in the engine's
 place, click it to pin it (again to unpin). Below, the step's rules: drag a weight and the lines are re-ranked while it
 moves, untick one to switch it off. *Write every phrase's bass* writes the rest, phrase by phrase, into the whole
-chorale's score. *One a source* lists the cheapest line of each source (the bridge, each schema; hover the source for
-why), untick it for the 12 cheapest; each line's traits are beside Bach's.
+chorale's score. *One a source* lists the cheapest line of each source (the bridge, each schema, each figure; hover the
+source for why), untick it for the 12 cheapest; each line's traits are beside Bach's.
 
 **Marks, and a voice for the figures.** Under the figures, mark the engine's cadence as you hear it: ✓ serves (it is
 pinned in its phrase) or ✗ doesn't serve, with why. The marks are kept in the browser and listed (× takes one away), and

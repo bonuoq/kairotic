@@ -173,10 +173,16 @@ try {
     const c0 = cost(); sl.value = 3; sl.dispatchEvent(new Event("input", { bubbles: true }));
     is("… dragging a rule's weight re-ranks the lines at once, the slider kept", await wait(() => cost() !== c0, 3000) && d.querySelector("[data-bass-w='bass/chord']") === sl);
     sl.value = 1; sl.dispatchEvent(new Event("input", { bubbles: true }));
-    is("… the lines come from the bridge and from the partimento's schemata, each saying where from and what it is like, Bach's beside them",
+    is("… the lines come from the bridge, the partimento's schemata and figures of counterpoint, each saying where from and what it is like, Bach's beside them",
        [...d.querySelectorAll("#bass-lines tr[data-line] .src")].some((x) => x.textContent !== "bridge") &&
        [...d.querySelectorAll("#bass-lines tr[data-line] .src")].every((x) => x.title.length > 10) &&
        /♯♭ \d/.test(d.querySelector("#bass-lines tr.bachrow .tr").textContent));
+    const nq = d.querySelectorAll("#bass-lines tr.chosen .nq");
+    is("… each line note by note, its figures under each note, as under the score, Bach's too",
+       nq.length === w.scittle.core.eval_string("(count (:bass (elaboration-page/bass-line (:sel @elaboration-page/state))))") &&
+       [...d.querySelectorAll("#bass-lines tr.chosen .nq i")].some((x) => /\d|♯|♭|♮/.test(x.textContent)) &&
+       d.querySelectorAll("#bass-lines tr.bachrow .nq").length === nq.length &&
+       !!d.querySelector("#one-score svg .figs text.eng") && !!d.querySelector("#one-score svg .figs text.bach"));
   }
 } catch (e) { errors.push(String(e.message || e)); }
 for (const e of errors) results.push(["no error: " + e, false]);

@@ -19,6 +19,7 @@
             ["./cadences.mjs" :as cad]
             ["./schemata.mjs" :as sch]
             ["../../76-continuo/kairotic/under.mjs" :as under]
+            ["./figures.mjs" :as fig]
             ["../../76-continuo/kairotic/continuo.mjs" :as continuo]))
 
 (def names
@@ -163,6 +164,58 @@
   [k satb]
   (traits k (mapv #(nth % 0) satb) (mapv #(nth % 3) satb) (vec (keep #(chord-of-pcs (map t/pc %)) satb))))
 
+;; ───────── Bach's figures, read from his four voices ─────────
+
+(defn- dim7-root
+  "A diminished 7th's root, which its four notes do not tell: the note a semitone below where it goes (the next chord's
+   root, else the next bass), else the key's ⑦, else the one chord-of-pcs read."
+  [k c nxt]
+  (let [rs (map #(t/pc (+ (:root c) %)) [0 3 6 9])
+        to (when nxt (t/pc (- nxt 1)))
+        ti (t/pc (+ (t/tonic-pc k) 11))]
+    (or (first (filter #(== % to) rs)) (first (filter #(== % ti) rs)) (:root c))))
+
+(defn bach-figures
+  "Bach's figures over his bass, a quarter at a time, as the bridge writes its own (under.mjs's figureText, against the
+   signature of the key k of the chorale): his chord read from his four voices (satb: [s a t b] a quarter), nil where
+   they spell none of kind-intervals' chords (a passing note, a suspension)."
+  [k satb]
+  (let [cs (mapv #(chord-of-pcs (map t/pc %)) satb) n (count satb)]
+    (vec (for [q (range n)]
+           (when-let [c (nth cs q)]
+             (let [nx (some (fn [u] (if-let [c2 (nth cs u)] (when (not= (:root c2) (:root c)) (:root c2)) nil)) (range (inc q) n))
+                   c (if (== (:kind c) "°7") (assoc c :root (dim7-root k c nx)) c)
+                   b (t/pc (nth (nth satb q) 3))
+                   kind (:kind c)
+                   fig (under/figureOf #js {:kind kind :root (:root c) :bass b})]
+               (when fig (under/figureText (:root c) kind fig (bridge-key k)))))))))
+
+;; ───────── how a line is spelled ─────────
+
+(defn- raise "A letter a semitone up on its own letter: f f#, bb b." [l] (if (.endsWith l "b") (subs l 0 (dec (count l))) (str l "#")))
+(defn- lower "A letter a semitone down on its own letter: b bb, f# f." [l] (if (.endsWith l "#") (subs l 0 (dec (count l))) (str l "b")))
+
+(defn spell-line
+  "A line's notes as they are written, each in the key the line is in there (keys, as the bridge names them: \"D
+   minor\"): a note of the key's scale (in minor with ⑥ and ⑦ raised too) as the key spells its degree; a note outside
+   it by where it goes, a semitone up as the note below raised (fi to sol, ri to mi), a semitone down as the note above
+   lowered (te to la), elsewhere as the key spells it. Counted on Bach's own basses (17 941 notes, his keys): right in
+   99.9 % (the key alone, 99.5 %: it wrote a leading tone as a flat, D♭ for C♯ going to D)."
+  [keys bass]
+  (let [n (count bass)]
+    (vec (for [t (range n)]
+           (let [k (t/read-key (nth keys t)) m (nth bass t)
+                 nm (fn [x] (t/fifths-name (+ (:tonic k) (get t/syllables (t/deg k x)))))
+                 nx (first (filter #(not= % m) (subvec bass (inc t))))
+                 base (nm m)
+                 l (cond (or (contains? (scale-of k) (t/pc m)) (nil? nx)) base
+                         (== (- nx m) 1) (raise (nm (dec m)))
+                         (== (- nx m) -1) (lower (nm (inc m)))
+                         :else base)
+                 l (if (seq l) l base)
+                 alter (reduce + (map #(case % "#" 1 "b" -1 0) (rest l)))]
+             (str l (dec (js/Math.floor (/ (- m alter) 12)))))))))
+
 ;; ───────── the lines ─────────
 
 (defn lines
@@ -187,18 +240,18 @@
         u (if loose (build true) u0)]
     (if (not (.-possible u))
       []
-      (let [r (core/rng (if pl (+ 89 (:at pl) (* 7 (:shift pl)) (if (:applied pl) 1000 0)) 89)) w (.-weights u) best (js/Map.)]
+      (let [r (core/rng (if pl (+ 89 (:at pl) (* 7 (:shift pl)) (if (:applied pl) 1000 0) (* 13 (count (:id (:schema pl))))) 89)) w (.-weights u) best (js/Map.)]
         (dotimes [_ (if pl schema-draws draws)]
           (when-let [d (.draw u r)]
             (let [id (.join (.-bass d) " ") cost (line-cost w (.-parts d))
                   chords (mapv (fn [x] {:root (get note-pc (:root x)) :kind (:kind x)}) (.-chords d))]
-              (when (and (or (nil? pl) (sch/realizes? pl (vec (.-bass d))))
+              (when (and (or (nil? pl) (if (:ds pl) (fig/realizes? pl (vec (.-bass d))) (sch/realizes? pl (vec (.-bass d)))))
                          (or (not (.has best id)) (< cost (:cost (.get best id)))))
                 (.set best id {:id id :bass (vec (.-bass d)) :figures (vec (.-figures d)) :chords (vec (.-chords d))
-                               :keys (vec (.-keys d)) :parts (.-parts d) :weights w :cost cost :loose loose
+                               :keys (vec (.-keys d)) :names (spell-line (vec (.-keys d)) (vec (.-bass d))) :parts (.-parts d) :weights w :cost cost :loose loose
                                :source (if pl (str (:id (:schema pl)) (when (:applied pl) "+applied")) "bridge")
                                :source-name (if pl (str (:name (:schema pl)) (when (:applied pl) " + applied")) "bridge")
-                               :source-why (if pl (sch/why pl) "the bridge's commonest ways under each quarter (Study 63)")
+                               :source-why (if pl (or (:why pl) (sch/why pl)) "the bridge's commonest ways under each quarter (Study 63)")
                                :span (when pl [(:at pl) (+ (:at pl) (:len pl))])
                                :traits (traits home (:soprano place) (vec (.-bass d)) chords)})))))
         (vec (sort-by :cost (vec (.values best))))))))
@@ -217,12 +270,25 @@
       (vec (mapcat (fn [pl] (take 2 (lines cstep ctx place c pl))) pls)))
     []))
 
+(def figure-places "How many placements of the figures of counterpoint are written under a phrase, at most." 6)
+
+(defn figure-lines
+  "The lines carrying a figure of counterpoint against the soprano (figures.cljc): the best placements, in the
+   chorale's key and the cadence's, each written by the bridge."
+  [cstep ctx place c]
+  (let [n (count (:soprano place)) q0 (first (quarters n (or (:hold c) 0)))
+        home (:key (:given ctx))
+        keys (if (== (:name home) (:name (:key c))) [home] [home (:key c)])
+        pls (fig/chosen keys (:soprano place) (or (:strong place) []) q0 figure-places)]
+    (vec (mapcat (fn [pl] (take 2 (lines cstep ctx place c pl))) pls))))
+
 (defn all-lines
-  "A phrase's candidates: the bridge's lines and those through the partimento's schemata, each bass once."
+  "A phrase's candidates: the bridge's lines, those through the partimento's schemata and those carrying a figure of
+   counterpoint, each bass once (a line the bridge drew already keeps its first source)."
   [cstep ctx place c]
   (let [bl (lines cstep ctx place c nil)
         seen (set (map :id bl))
-        sl (remove #(contains? seen (:id %)) (schema-lines cstep ctx place c))]
+        sl (remove #(contains? seen (:id %)) (concat (schema-lines cstep ctx place c) (figure-lines cstep ctx place c)))]
     (vec (sort-by :cost (into bl (vals (reduce (fn [m x] (if (and (contains? m (:id x)) (<= (:cost (get m (:id x))) (:cost x))) m (assoc m (:id x) x))) {} sl)))))))
 
 ;; ───────── the named rules ─────────

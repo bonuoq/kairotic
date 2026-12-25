@@ -59,6 +59,13 @@ select, button, input, textarea { font: inherit; }
 #bass-lines tr.bachrow .who { color: var(--bach); }
 #bass-lines .ln { font: 13px var(--f-code); white-space: nowrap; }
 #bass-lines .fg { font: 11px var(--f-code); color: var(--ink-soft); white-space: nowrap; }
+/* a line note by note: each note's name over its figures, stacked as a continuo player reads them */
+#bass-lines .nq { display: inline-block; vertical-align: top; text-align: center; min-width: 2.6em; font: 13px var(--f-code); }
+#bass-lines .nq i { display: block; font: 11px/1.05 var(--f-code); font-style: normal; color: var(--ghost); min-height: 2.2em; }
+#bass-lines tr.bachrow .nq i { color: var(--bach); }
+svg.ct .figs text { font: 12px var(--f-code); }
+svg.ct .figs .eng { fill: var(--ghost); }
+svg.ct .figs .bach { fill: var(--bach); }
 #bass-lines .num, #bass-rules .num { font: 12px var(--f-code); text-align: right; white-space: nowrap; }
 #bass-rules .rid { font: 12px var(--f-code); white-space: nowrap; }
 #bass-lines .src { font-size: 12px; color: var(--ghost); white-space: nowrap; cursor: help; }
@@ -414,12 +421,6 @@ window.engine = {
 const bassDone = new Set(), bassSteps = new WeakMap();
 const bassStepOf = (problem) => { if (!bassSteps.has(problem)) bassSteps.set(problem, B.step(problem.steps.find((s) => s.id === "cadences"))); return bassSteps.get(problem); };
 const bassRules = B.rules(null).map((r) => ({ id: r.id, kind: r.kind, doc: r.doc }));
-// a note of a line, spelled in the key the bridge reads under it (g#2)
-const spellIn = (kname, m) => {
-  const k = T.read_key(kname), l = T.fifths_name(k.tonic + T.syllables[T.deg(k, m)]);
-  const alter = [...l.slice(1)].reduce((a, c) => a + (c === "#" ? 1 : c === "b" ? -1 : 0), 0);
-  return l + (Math.floor((m - alter) / 12) - 1);
-};
 window.engine.bassRules = bassRules;
 // has the bass of phrase i been written under its cadence? (the first time takes the bridge a second or two)
 window.engine.bassReady = (n, i) => !!(kept && kept.n === n && kept.last && kept.last[i] && bassDone.has(`${n}|${i}|${kept.last[i].id}`));
@@ -438,14 +439,14 @@ window.engine.bass = (n, i, style) => {
   const pcName = (pc) => T.fifths_name(c.key.tonic + T.syllables[T.deg(c.key, 60 + pc)]);
   const line = (j, k) => ({ id: j.cand.id, rank: k, cost: j.cost, bass: j.cand.bass, figures: j.cand.figures, keys: j.cand.keys, loose: j.cand.loose,
     source: j.cand.source, sourceName: j.cand["source-name"], sourceWhy: j.cand["source-why"], span: j.cand.span, traits: j.cand.traits,
-    names: j.cand.bass.map((m, t) => spellIn(j.cand.keys[t], m)),
+    names: j.cand.names,
     costs: j.costs.map((x) => ({ rule: x.rule, cost: x.cost, why: core.why_of(x.why) })) });
   return plain({
     ms: performance.now() - t0, cadence: c.id, ante: q0, family: fam.map(pcName),
     remain: a.remain, refused: a.refused.length,
     // the first 12, and the cheapest of each source (the bridge, each schema) wherever it is
     lines: a.alternatives.map((j, k) => [j, k]).filter(([j, k], _, all) => k < 12 || all.findIndex(([x]) => x.cand.source === j.cand.source) === k).map(([j, k]) => line(j, k)),
-    bachTraits: B.bach_traits(kept.cad.given.key, place.satb), partimento: !!PM,
+    bachTraits: B.bach_traits(kept.cad.given.key, place.satb), bachFigures: B.bach_figures(kept.cad.given.key, place.satb), partimento: !!PM,
     // Bach's bass, and where it is among the lines (the same notes; -1: the bridge did not draw it)
     bach, bachNames: place.satb.map((_, t) => ((ch.phrases[i].names || [])[t] || [])[3] || null),
     bachAt: a.alternatives.findIndex((j) => j.cand.bass.every((m, t) => m === bach[t])),
@@ -841,13 +842,24 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
       figs (conj figs)
       true (conj bach eng))))
 
+(defn fig-short
+  "A figure as a continuo player writes it: 5/3 left out, a lone 3's accidental alone (5/♯3 ♯), the 3 of 6/3 left out
+   (6), the rest as it is; its numbers top down."
+  [f]
+  (cond (nil? f) ["·"]
+        (= f "5/3") []
+        (re-matches #"5/([♯♭♮])3" f) [(subs f 2 (- (count f) 1))]
+        (re-matches #"([♯♭♮]?6)/3" f) [(subs f 0 (- (count f) 2))]
+        :else (str/split f #"/")))
+
 (defn draw-one-score! []
   (let [i (:sel @state) t (one-tree i) el ($ "one-score")
         nq (count (filter #(= i (:phrase %)) (quarters (js->clj (.chorale E (:chorale @state)) :keywordize-keys true))))
-        w (max 520 (+ 140 (* 46 nq))) h (* 96 (if (:figv @state) 4 3))]
+        bl (bass-line i) b (when bl (bass-of i))
+        w (max 520 (+ 140 (* 46 nq))) h0 (* 96 (if (:figv @state) 4 3)) h (if bl (+ h0 80) h0)]
     (set! (.-innerHTML el)
           (str "<svg class='ct' xmlns='http://www.w3.org/2000/svg' width='" w "' height='" h "' viewBox='0 0 " w " " h "'>"
-               (try (ct/svg t w h {:prelude {:key (or (:sig (sp/parse-key (:key (second t)))) 0)
+               (try (ct/svg t w h0 {:prelude {:key (or (:sig (sp/parse-key (:key (second t)))) 0)
                                               :meter (str/join "/" (or (:meter (second (nth (nth t 2) 2))) [4 4]))}})
                     (catch :default e (str "<text x='10' y='20'>" (esc (.-message e)) "</text>")))
                "</svg>"))
@@ -857,7 +869,23 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
         "oe" (.add (.-classList hd) "ghost")
         "ob" (.add (.-classList hd) "bachn")
         "of" (.add (.-classList hd) "figv")
-        nil))))
+        nil))
+    ;; the figures under the score, as a continuo player reads them: the line shown's (violet), then Bach's
+    (when bl
+      (let [svg (.querySelector el "svg")
+            x-of (fn [pre k] (some-> (.querySelector el (str ".ct-head[data-id='" pre k "']")) (.getAttribute "cx")))
+            row (fn [pre cls figs y label]
+                  (str "<text x='8' y='" y "' class='" cls "'>" label "</text>"
+                       (apply str (map-indexed (fn [k f] (if-let [x (x-of pre k)]
+                                                           (apply str (map-indexed (fn [j part] (str "<text text-anchor='middle' class='" cls "' x='" x "' y='" (+ y (* 12 j)) "'>" (esc part) "</text>"))
+                                                                                   (fig-short f)))
+                                                           ""))
+                                               figs))))
+            g (js/document.createElementNS "http://www.w3.org/2000/svg" "g")]
+        (.setAttribute g "class" "figs")
+        (set! (.-innerHTML g) (str (row "oe-" "eng" (:figures bl) (+ h0 10) "the line")
+                                   (when-let [bf (:bachFigures b)] (row "ob-" "bach" bf (+ h0 46) "Bach"))))
+        (when svg (.appendChild svg g))))))
 
 (defn habit-note
   "How habitual a formula is under the soprano's last two notes, from the catalogue of Bach's cadences: how many of his
@@ -1015,6 +1043,12 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
 
 (defn line-text [names] (str/join " " names))
 
+(defn notes-cells
+  "A line note by note: each name over its figures, stacked."
+  [names figs]
+  (apply str (map-indexed (fn [k nm] (str "<span class='nq'>" (esc (if nm (str/lower-case nm) "·")) "<i>" (str/join "<br>" (map esc (fig-short (get figs k)))) "</i></span>"))
+                          names)))
+
 (defn traits-text
   "A line's traits in a few signs: notes outside the key, applied dominants, leaps (octaves), against the soprano, range."
   [tr]
@@ -1036,7 +1070,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                    (set! (.-innerHTML rules-el) "")
                    (later-bass! i))
       :else
-      (let [{:keys [bach bachNames bachAt bachInside family ante remain bachTraits]} b
+      (let [{:keys [bach bachNames bachAt bachInside family ante remain bachTraits bachFigures]} b
             all-lines (:lines b)
             ;; one line a source (the bridge, each schema), cheapest first; or the first 12 whatever their source
             lines (if (:bass-each? @state)
@@ -1047,7 +1081,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
             row (fn [l]
                   (str "<tr data-line='" (esc (:id l)) "' class='" (when (= (:id l) (:id shown)) "chosen") "'>"
                        "<td class='num'>" (if (= (:id l) pinned) "●" (if (= (:id l) (:id shown)) "○" "")) " " (inc (:rank l)) "</td>"
-                       "<td><div class='ln'>" (esc (line-text (:names l))) "</div><div class='fg'>" (esc (str/join " " (:figures l))) "</div></td>"
+                       "<td>" (notes-cells (:names l) (:figures l)) "</td>"
                        "<td class='src' title='" (esc (:sourceWhy l)) "'>" (esc (:sourceName l)) "</td>"
                        "<td class='num'>" (.toFixed (:cost l) 1) "</td>"
                        "<td class='tr'>" (traits-text (:traits l)) "</td>"
@@ -1059,7 +1093,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                    "<tr><td></td><td class='key'>" remain " lines · before the cadence (quarter " (inc ante) "): "
                    (esc (str/join ", " family)) (if (= 1 (count family)) " (the formula fixes it)" " (its family)") "</td><td class='key'>from</td><td class='key'>cost</td><td class='key'>what it is like</td><td class='key'>what weighs most</td></tr>"
                    (apply str (map row lines))
-                   "<tr class='bachrow'><td class='num who'>Bach</td><td><div class='ln'>" (esc (line-text (map #(or % "") bachNames))) "</div></td><td></td><td></td><td class='tr'>" (traits-text bachTraits) "</td><td class='key'>"
+                   "<tr class='bachrow'><td class='num who'>Bach</td><td>" (notes-cells bachNames bachFigures) "</td><td></td><td></td><td class='tr'>" (traits-text bachTraits) "</td><td class='key'>"
                    (cond (>= bachAt 0) (str "drawn by the bridge, " (inc bachAt) ".º")
                          bachInside "inside this cadence, not among the lines drawn"
                          :else "another cadence") "</td></tr>"))

@@ -78,6 +78,23 @@ seis mejores colocaciones por esas notas, y las que lo admiten también con domi
 sobre cada nota que está una 4ª por debajo de la siguiente; la sensible y el V6/5 bajo un paso que sube). Cada línea
 dice de dónde viene y por qué está ahí.
 
+**Una tercera fuente: figuras de contrapunto** (`engine/figures.cljc`). Los esquemas son maneras con nombre para un
+tramo de bajo en sí mismo; estas son maneras con nombre para un bajo frente a *esta* soprano: retoma un motivo de la
+soprano una, dos o tres negras después, a la octava o a la 5ª o la 4ª por debajo (imitación); canta al revés tres notas
+por grado de la soprano, o su 3ª (intercambio de voces); va por grado en sentido contrario mientras la soprano va por
+grado, desde una octava o una 10ª por debajo (la cuña); o lleva una figura que nombraron los tratadistas de la retórica
+musical: bajar o subir por grado cinco negras o más (catabasis, anabasis; Kircher) o bajar por semitonos de ① a ⑤ en
+menor (el passus duriusculus; Bernhard). Cada una se busca donde sus notas son consonantes con la soprano (todas las
+negras fuertes, todas las débiles menos una), y el puente escribe la línea por ellas, como con un esquema. La figura es
+el argumento de la línea: la línea dice qué figura, dónde y por qué, y su coste solo lo rara que es.
+
+**Cómo se escribe la línea.** Sus notas se escriben en la tonalidad que el puente lee bajo cada negra, y una nota fuera
+de la escala según adónde va: un semitono arriba, como la nota de debajo alterada hacia arriba (fi a sol); un semitono
+abajo, como la de encima alterada hacia abajo (te a la). En los bajos del propio Bach, con sus tonalidades, acierta el
+99,9 % de 17 941 notas (el 99,8 % en menor; la tonalidad sola, el 99,5 %, escribía las sensibles con bemol). Bajo cada
+nota, su cifrado como lo lee un continuista, y el de Bach bajo el suyo, leído de sus cuatro voces (· donde no forman
+acorde: una nota de paso, un retardo).
+
 **Los rasgos describen, no juzgan.** Cada línea lleva sus rasgos (notas fuera de la tonalidad, dominantes secundarias,
 saltos y saltos de octava, movimiento contrario a la soprano y en 3ªs, 6ªs o 10ªs con ella, ámbito, clases de nota), y
 los de Bach se leen al lado desde sus cuatro voces. Un rasgo no pesa nada: el coste sigue siendo lo que era, un aviso de
@@ -132,7 +149,7 @@ línea entera. Las líneas salen de la más barata a la más cara, con nombres d
 una; se nombran la negra antes de la cadencia y las notas de su familia. Al pasar sobre una línea se ve y se oye en el
 lugar del motor; un clic la fija (otro la suelta). Debajo, las reglas del paso: al arrastrar un peso las líneas se
 reordenan mientras se mueve; al desmarcar una, se apaga. *Write every phrase's bass* escribe las demás, frase a frase,
-en la partitura del coral entero. *One a source* muestra la línea más barata de cada fuente (el puente, cada esquema; al
+en la partitura del coral entero. *One a source* muestra la línea más barata de cada fuente (el puente, cada esquema, cada figura; al
 pasar sobre la fuente se lee el porqué); desmarcado, las 12 más baratas. Los rasgos de cada línea, junto a los de Bach.
 
 **Marcas, y una voz para las cifras.** Bajo las cifras, marca la cadencia del motor según la oyes: ✓ sirve (queda

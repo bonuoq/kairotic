@@ -135,6 +135,17 @@
   of `cac`, `comes`, `euclid`, `necklace` and `quantize` resized `tree` boxes, which have no size of their own since
   they show only their continuum (*work-tree* gets a `score` camera instead). An open form (`[:open … [:frag …]]`,
   read by `paths`) is no longer reported as unknown tags.
+- **Study 89: figures of counterpoint as a third source for step 2, its figures shown, the bass spelled by where it
+  goes.** After listening, the musician asked to see each line's figures to judge it, for counterpoint as a source,
+  and for the bass to be spelled right in its key, in minor above all. `engine/figures.cljc` finds named figures of a
+  bass against the given soprano (imitation at the octave, 5th or 4th below; voice exchange; the wedge; catabasis and
+  anabasis; the passus duriusculus), where their notes are consonant with it, and the bridge writes the line through
+  them; each line says which figure, where and why. Each line is shown note by note with its figures under each note,
+  and under the score, Bach's beside it, read from his four voices. A note outside the scale is now spelled by where
+  it goes (a semitone up raised, a semitone down lowered): on Bach's own basses right for 99.9 % of 17 941 notes (the
+  key alone, 99.5 %). On the 439 held-out phrases a figure is placed in 327; the cheapest line carrying one ranks 7.6th
+  on average and moves against the soprano more than the others (3.4 moves a phrase; Bach 2.9). The passus
+  duriusculus is found in 12 phrases. Step 2 takes 38 s a chorale in Node (23 before).
 - **Study 89: step 2's lines through the partimento's schemata, and each line's traits.** The cheapest of the bridge's
   lines have little character (on held-out phrases: more 10ths with the soprano than Bach's, fewer pitch classes, a
   smaller range, no octave leaps; Bach's line less likely than the cheapest in 127 of 141), and no weight brings what
