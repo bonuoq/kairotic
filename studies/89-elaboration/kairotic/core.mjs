@@ -150,8 +150,8 @@ continue;
 var run_step = function (step, style, ctx, opts) {
 const places_1 = squint_core.get(step, "places")(ctx);
 const pins_2 = squint_core.get(opts, "pins");
-const pinned_3 = squint_core.into(({}), squint_core.keep((function (p__33) {
-const vec___4_7 = p__33;
+const pinned_3 = squint_core.into(({}), squint_core.keep((function (p__34) {
+const vec___4_7 = p__34;
 const i_8 = squint_core.nth(vec___4_7, 0, null);
 const id_9 = squint_core.nth(vec___4_7, 1, null);
 const i_10 = Number(i_8);
@@ -234,10 +234,10 @@ const c_38 = ((!(k_37 == null)) ? (squint_core.get(squint_core.nth(alts_35, k_37
 let G__39 = (i_13 + 1);
 let G__40 = squint_core.conj(chosen_14, c_38);
 let G__41 = squint_core.conj(trace_15, (() => {
-const G__34_42 = squint_core.assoc(a_36, "step", squint_core.get(step, "id"), "index", i_13, "chosen", k_37, "by", ((!(at_27 == null)) ? ("musician") : ("engine")));
+const G__35_42 = squint_core.assoc(a_36, "step", squint_core.get(step, "id"), "index", i_13, "chosen", k_37, "by", ((!(at_27 == null)) ? ("musician") : ("engine")));
 if (squint_core.truth_(refused_21)) {
-return squint_core.assoc(G__34_42, "pin-refused", refused_21)} else {
-return G__34_42};
+return squint_core.assoc(G__35_42, "pin-refused", refused_21)} else {
+return G__35_42};
 
 })());
 i_13 = G__39;

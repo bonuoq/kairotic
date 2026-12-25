@@ -22,6 +22,7 @@ const SK = S.skeletons(PM);
 const TR = { bridge: {}, schema: {}, applied: {}, counterpoint: {}, Bach: {} }, TN = { bridge: 0, schema: 0, applied: 0, counterpoint: 0, Bach: 0 };
 const addT = (k, tr) => { if (!tr) return; TN[k]++; for (const x of ["chromatic", "applied", "leaps", "octaves", "contrary", "parallel", "range", "pcs", "moves"]) TR[k][x] = (TR[k][x] || 0) + (tr[x] || 0); };
 let withSchema = 0, schemaRank = 0, withFigure = 0, figureRank = 0; const figures = {};
+const JE = {}, JB = {}; let nJ = 0;
 const E = [], Bh = [], noneIds = [], acc = { phrases: 0, lines: 0, none: 0, loose: 0, keptAnte: 0, inside: 0, samePc: 0, quarters: 0, sameNote: 0, bachDrawn: 0, ms: 0,
   rangeE: 0, rangeB: 0, lowE: 0, lowB: 0, highE: 0, highB: 0, famSize: 0 };
 for (const ch of cs) {
@@ -29,6 +30,11 @@ for (const ch of cs) {
   const pr = B.problem(P.problem(ch.key, ch.phrases, tables)); pr.given.partimento = PM; pr.given.skeletons = SK;
   const out = core.solve(pr, { weights: {}, off: [] }, {});
   acc.ms += performance.now() - t0;
+  // across each fermata: the engine's join and Bach's
+  const chosenLines = out.trace.filter((e) => e.step === "bass").map((e) => e.alternatives[e.chosen]?.cand.bass);
+  for (let i = 0; i + 1 < chosenLines.length; i++) if (chosenLines[i] && chosenLines[i + 1]) {
+    nJ++; const ke = B.join_class(chosenLines[i].at(-1), chosenLines[i + 1][0]), kb = B.join_class(ch.phrases[i].satb.at(-1)[3], ch.phrases[i + 1].satb[0][3]);
+    JE[ke] = (JE[ke] || 0) + 1; JB[kb] = (JB[kb] || 0) + 1; }
   out.trace.filter((e) => e.step === "bass").forEach((e, i) => {
     acc.phrases++;
     const a = e.alternatives[e.chosen], c = out.chosen.cadences[i], p = ch.phrases[i];
@@ -37,7 +43,7 @@ for (const ch of cs) {
     acc.lines += e.remain; if (a.cand.loose) acc.loose++;
     const firstOf = (f) => e.alternatives.findIndex((x) => f(x.cand.source));
     const isFig = (s) => s.startsWith("counterpoint/");
-    const bi = firstOf((s) => s === "bridge"), si = firstOf((s) => s !== "bridge" && !isFig(s) && !s.endsWith("+applied")), ai = firstOf((s) => s.endsWith("+applied")), fi = firstOf(isFig);
+    const bi = firstOf((s) => s === "bridge"), si = firstOf((s) => s !== "bridge" && s !== "join" && !isFig(s) && !s.endsWith("+applied")), ai = firstOf((s) => s.endsWith("+applied")), fi = firstOf(isFig);
     if (fi >= 0) { addT("counterpoint", e.alternatives[fi].cand.traits); withFigure++; figureRank += fi + 1; }
     for (const s of new Set(e.alternatives.map((x) => x.cand.source).filter(isFig))) figures[s] = (figures[s] || 0) + 1;
     if (bi >= 0) addT("bridge", e.alternatives[bi].cand.traits);
@@ -67,6 +73,7 @@ for (const k of ["held", "step", "third", "wider"]) console.log(`  ${k.padEnd(8)
 console.log(`range (semitones) ${f(acc.rangeE / N)} / ${f(acc.rangeB / N)}; lowest ${f(acc.lowE / N)} / ${f(acc.lowB / N)}; highest ${f(acc.highE / N)} / ${f(acc.highB / N)} (MIDI)`);
 console.log(`where the cadence is Bach's (${acc.inside} phrases), before it: same pitch class ${f((100 * acc.samePc) / acc.quarters)} %, same note ${f((100 * acc.sameNote) / acc.quarters)} %; his whole line among the lines drawn: ${acc.bachDrawn}`);
 console.log(`lines through a schema in ${withSchema} phrases (the first of them ${f(schemaRank / Math.max(1, withSchema))}.º on average)`);
+console.log(`across the fermata (${nJ} joins), engine / Bach %: ${["same", "octave", "step", "third", "fourth-fifth", "sixth-seventh", "wider"].map((k) => `${k} ${f((100 * (JE[k] || 0)) / nJ)} / ${f((100 * (JB[k] || 0)) / nJ)}`).join(", ")}`);
 console.log(`lines carrying a figure of counterpoint in ${withFigure} phrases (the first of them ${f(figureRank / Math.max(1, withFigure))}.º on average); phrases with each: ${Object.entries(figures).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k.replace("counterpoint/", "")} ${v}`).join(", ")}`);
 console.log(`traits a phrase    ${["chromatic", "applied", "leaps", "octaves", "contrary", "parallel", "range", "pcs"].map((x) => x.padStart(9)).join("")}`);
 for (const k of ["bridge", "schema", "applied", "counterpoint", "Bach"]) console.log(`  ${(k === "bridge" ? "bridge, cheapest" : k === "schema" ? "schema, cheapest" : k === "applied" ? "+ applied, cheapest" : k === "counterpoint" ? "figure, cheapest" : "Bach").padEnd(20)}${["chromatic", "applied", "leaps", "octaves", "contrary", "parallel", "range", "pcs"].map((x) => (TR[k][x] / Math.max(1, TN[k])).toFixed(2).padStart(9)).join("")}  (${TN[k]} phrases)`);

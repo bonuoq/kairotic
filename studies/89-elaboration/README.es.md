@@ -88,6 +88,15 @@ menor (el passus duriusculus; Bernhard). Cada una se busca donde sus notas son c
 negras fuertes, todas las débiles menos una), y el puente escribe la línea por ellas, como con un esquema. La figura es
 el argumento de la línea: la línea dice qué figura, dónde y por qué, y su coste solo lo rara que es.
 
+**A través del calderón.** El bajo de cada frase sigue desde el de la anterior: la regla *bass/join* pesa el salto
+desde el último bajo de la frase anterior (la línea que la página muestra para ella, fijada o la más barata) hasta el
+primero de esta línea, según cuánto más o menos que al azar sigue así el bajo de Bach (el final de una frase frente a
+los comienzos de las demás frases de su coral): la octava y la misma nota mucho más (16,5 % de sus enlaces frente a
+6,4 % al azar; 17,7 frente a 10,7), una 6ª o una 7ª, o más, mucho menos (8,4 frente a 18,4; 2,0 frente a 5,7). El
+puente dibuja además líneas que empiezan en esa nota, su octava, o una 4ª o 5ª de ella («bridge, from the phrase
+before»). Fijar una línea reescribe las frases siguientes. El otro hueco acordado para el paso 2, la inversión del
+acorde final, queda cerrado: Bach acaba una frase en un acorde invertido en 40 de 2131 (1,9 %).
+
 **Cómo se escribe la línea.** Sus notas se escriben en la tonalidad que el puente lee bajo cada negra, y una nota fuera
 de la escala según adónde va: un semitono arriba, como la nota de debajo alterada hacia arriba (fi a sol); un semitono
 abajo, como la de encima alterada hacia abajo (te a la). En los bajos del propio Bach, con sus tonalidades, acierta el

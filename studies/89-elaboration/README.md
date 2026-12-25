@@ -83,6 +83,15 @@ Bernhard). Each is found where its notes are consonant with the soprano (every s
 one), and the bridge writes the line through them, as for a schema. The figure is the argument the line makes: the
 line says which figure, where and why, and its cost only how rare it is.
 
+**Across the fermata.** Each phrase's bass goes on from the one before: the rule *bass/join* weighs the leap from the
+last bass of the phrase before (the line the page shows for it, pinned or the cheapest) to this line's first, by how
+much more or less often than chance Bach's bass goes on so (a phrase's end against the starts of the other phrases of
+its chorale): the octave and the same note far more (16.5 % of his joins against 6.4 % by chance; 17.7 against 10.7),
+a 6th or a 7th and wider far less (8.4 against 18.4; 2.0 against 5.7). The bridge also draws lines that start on that
+note, its octave, or a 4th or 5th from it ("bridge, from the phrase before"). Pinning a line rewrites the phrases after
+it. The other hole agreed for step 2, the final chord's inversion, is left closed: Bach ends a phrase on an inverted
+chord in 40 of 2 131 (1.9 %).
+
 **How the line is written.** Its notes are spelled in the key the bridge reads under each quarter, a note outside the
 scale by where it goes: a semitone up as the note below raised (fi to sol), a semitone down as the note above lowered
 (te to la). On Bach's own basses, with his keys, that is right for 99.9 % of 17 941 notes (99.8 % in minor; the key

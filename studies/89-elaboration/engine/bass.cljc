@@ -225,12 +225,15 @@
   [cstep ctx place c pl]
   (let [home (:key (:given ctx))
         dom #{"" "7" "°" "°7" "ø7"}
-        extra (when pl (into {} (map-indexed (fn [j pc]
+        extra (if (:join pl)
+                ;; lines from the phrase before: the first note on its last, its octave, a 4th or a 5th from it
+                {0 (fn [st] (contains? #{0 5 7 12} (js/Math.abs (- (:b st) (:join pl)))))}
+                (when pl (into {} (map-indexed (fn [j pc]
                                                (let [q (+ (:at pl) j) r (get (:roots pl) q)]
                                                  [q (if (some? r)
                                                       (fn [st] (and (== (t/pc (:b st)) pc) (== (:root st) r) (contains? dom (:kind st))))
                                                       (fn [st] (== (t/pc (:b st)) pc)))]))
-                                             (:pcs pl))))
+                                             (:pcs pl)))))
         build (fn [loose]
                 (let [{:keys [allowAt keysAt]} (constraints cstep ctx place c loose extra)]
                   (under/underBridge {:soprano (:soprano place) :key (bridge-key home) :strong (or (:strong place) [])
@@ -240,19 +243,19 @@
         u (if loose (build true) u0)]
     (if (not (.-possible u))
       []
-      (let [r (core/rng (if pl (+ 89 (:at pl) (* 7 (:shift pl)) (if (:applied pl) 1000 0) (* 13 (count (:id (:schema pl))))) 89)) w (.-weights u) best (js/Map.)]
+      (let [r (core/rng (cond (:join pl) 589 pl (+ 89 (:at pl) (* 7 (:shift pl)) (if (:applied pl) 1000 0) (* 13 (count (:id (:schema pl))))) :else 89)) w (.-weights u) best (js/Map.)]
         (dotimes [_ (if pl schema-draws draws)]
           (when-let [d (.draw u r)]
             (let [id (.join (.-bass d) " ") cost (line-cost w (.-parts d))
                   chords (mapv (fn [x] {:root (get note-pc (:root x)) :kind (:kind x)}) (.-chords d))]
-              (when (and (or (nil? pl) (if (:ds pl) (fig/realizes? pl (vec (.-bass d))) (sch/realizes? pl (vec (.-bass d)))))
+              (when (and (or (nil? pl) (:join pl) (if (:ds pl) (fig/realizes? pl (vec (.-bass d))) (sch/realizes? pl (vec (.-bass d)))))
                          (or (not (.has best id)) (< cost (:cost (.get best id)))))
                 (.set best id {:id id :bass (vec (.-bass d)) :figures (vec (.-figures d)) :chords (vec (.-chords d))
                                :keys (vec (.-keys d)) :names (spell-line (vec (.-keys d)) (vec (.-bass d))) :parts (.-parts d) :weights w :cost cost :loose loose
-                               :source (if pl (str (:id (:schema pl)) (when (:applied pl) "+applied")) "bridge")
-                               :source-name (if pl (str (:name (:schema pl)) (when (:applied pl) " + applied")) "bridge")
-                               :source-why (if pl (or (:why pl) (sch/why pl)) "the bridge's commonest ways under each quarter (Study 63)")
-                               :span (when pl [(:at pl) (+ (:at pl) (:len pl))])
+                               :source (cond (:join pl) "join" pl (str (:id (:schema pl)) (when (:applied pl) "+applied")) :else "bridge")
+                               :source-name (cond (:join pl) "bridge, from the phrase before" pl (str (:name (:schema pl)) (when (:applied pl) " + applied")) :else "bridge")
+                               :source-why (cond (:join pl) (:why pl) pl (or (:why pl) (sch/why pl)) :else "the bridge's commonest ways under each quarter (Study 63)")
+                               :span (when (and pl (not (:join pl))) [(:at pl) (+ (:at pl) (:len pl))])
                                :traits (traits home (:soprano place) (vec (.-bass d)) chords)})))))
         (vec (sort-by :cost (vec (.values best))))))))
 
@@ -282,9 +285,27 @@
         pls (fig/chosen keys (:soprano place) (or (:strong place) []) q0 figure-places)]
     (vec (mapcat (fn [pl] (take 2 (lines cstep ctx place c pl))) pls))))
 
+(defn prev-last
+  "The last bass of the phrase before the one ctx is at, as the step chose it or the page shows it (nil for the first
+   phrase, or where none is known)."
+  [ctx]
+  (let [i (:index ctx) prev (when (pos? i) (nth (or (:chosen ctx) []) (dec i) nil))]
+    (when (seq (:bass prev)) (last (:bass prev)))))
+
+(defn join-lines
+  "The bridge's lines that go on from the phrase before: starting on its last note, its octave, or a 4th or a 5th from
+   it, as Bach's bass goes on across a fermata most often (none for the first phrase)."
+  [cstep ctx place c]
+  (if-let [a (prev-last ctx)]
+    (vec (take 4 (lines cstep ctx place c {:join a :why (str "the bridge's lines that go on from the phrase before (its last bass, "
+                                                              (t/fifths-name (+ (:tonic (:key c)) (get t/syllables (t/deg (:key c) a))))
+                                                              "): starting on that note, its octave, a 4th or a 5th from it")})))
+    []))
+
 (defn all-lines
-  "A phrase's candidates: the bridge's lines, those through the partimento's schemata and those carrying a figure of
-   counterpoint, each bass once (a line the bridge drew already keeps its first source)."
+  "A phrase's candidates but those that go on from the phrase before: the bridge's lines, those through the
+   partimento's schemata and those carrying a figure of counterpoint, each bass once (a line the bridge drew already
+   keeps its first source)."
   [cstep ctx place c]
   (let [bl (lines cstep ctx place c nil)
         seen (set (map :id bl))
@@ -352,8 +373,34 @@
                                " where step 1 chose " (t/fifths-name (+ (:tonic (:key c)) (get t/syllables (nth (:bass c) 0))))
                                ": step 1 charges it " (.toFixed (- x own) 2) " more"))})))})
 
+;; How Bach's bass goes on across a fermata, from a phrase's last note to the next one's first: how much more or less
+;; often than chance (the same phrase end against the starts of the other phrases of its chorale), as a cost over the
+;; most favoured (the octave). Counted on the calibration chorales (1 536 joins; the chorales corpus, CC BY-NC-SA, whose
+;; counts these are: see THIRD_PARTY.md; tools/joins.mjs counts them), joins / chance, %: an octave 16.5 / 6.4, the same note 17.7 / 10.7, a 4th
+;; or 5th 25.7 / 24.8, a step 15.2 / 15.3, a 3rd 14.5 / 18.7, a 6th or 7th 8.4 / 18.4, wider 2.0 / 5.7.
+(def join-costs {:octave 0 :same 0.44 :fourth-fifth 0.91 :step 0.95 :third 1.2 :sixth-seventh 1.73 :wider 1.98})
+
+(defn join-class "How a bass goes from note a to note b (MIDI), as join-costs names it." [a b]
+  (let [d (js/Math.abs (- b a))]
+    (cond (== d 0) :same (<= d 2) :step (<= d 4) :third (or (== d 5) (== d 7)) :fourth-fifth (== d 12) :octave
+          (< d 12) :sixth-seventh :else :wider)))
+
+(def join-words {:fourth-fifth "a 4th or a 5th" :same "the same note" :octave "an octave" :step "a step" :third "a 3rd"
+                 :sixth-seventh "a 6th or a 7th" :wider "more than an octave"})
+
+(def join-rule
+  {:id :bass/join :kind :soft
+   :doc "Across the fermata: from the last bass of the phrase before (the line it shows or was given) to this line's first, as Bach's bass goes on more or less often than chance: the octave and the same note far more, a 6th, a 7th or wider far less."
+   :fn (fn [ctx cand]
+         (let [i (:index ctx) prev (when (pos? i) (nth (or (:chosen ctx) []) (dec i) nil))
+               pb (when prev (:bass prev))]
+           (when (seq pb)
+             (let [a (last pb) b (first (:bass cand)) k (join-class a b) c (get join-costs k)]
+               (when (pos? c)
+                 {:cost c :why (fn [] (str "from the phrase before, " (get join-words k) ": Bach's bass goes on so " (if (> c 1.2) "less often than chance" "less often than by an octave")))})))))})
+
 (defn rules "Step 2's rules, those that read step 1's judgements with its step cstep." [cstep]
-  (into [(kept-cadence cstep) (cadence-weight cstep)] (map group-rule groups)))
+  (into [(kept-cadence cstep) (cadence-weight cstep) join-rule] (map group-rule groups)))
 
 ;; ───────── the step ─────────
 
@@ -366,7 +413,13 @@
    :places (fn [ctx] (:phrases (:given ctx)))
    :candidates (fn [ctx place]
                  (if-let [c (nth (:cadences (:fixed ctx)) (:index ctx))]
-                   (cad/per-place ctx place (str "bass " (:id c)) (:key c) (fn [] (all-lines cstep ctx place c)))
+                   ;; the lines of the phrase alone, kept for its cadence; those that go on from the phrase before, for
+                   ;; its cadence and that phrase's last bass (they change with it)
+                   (let [base (cad/per-place ctx place (str "bass " (:id c)) (:key c) (fn [] (all-lines cstep ctx place c)))
+                         ids (cad/per-place ctx place (str "bass ids " (:id c)) (:key c) (fn [] (set (map :id base))))
+                         joins (cad/per-place ctx place (str "bass join " (:id c) "|" (prev-last ctx)) (:key c)
+                                              (fn [] (vec (remove #(contains? ids (:id %)) (join-lines cstep ctx place c)))))]
+                     (if (seq joins) (vec (sort-by :cost (into base joins))) base))
                    []))
    :rules (rules cstep)})
 

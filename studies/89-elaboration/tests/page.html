@@ -183,6 +183,13 @@ try {
        [...d.querySelectorAll("#bass-lines tr.chosen .nq i")].some((x) => /\d|♯|♭|♮/.test(x.textContent)) &&
        d.querySelectorAll("#bass-lines tr.bachrow .nq").length === nq.length &&
        !!d.querySelector("#one-score svg .figs text.eng") && !!d.querySelector("#one-score svg .figs text.bach"));
+    // the next phrase's bass goes on from this one's: its lines judged by the join, some drawn from its last note
+    d.getElementById("one-next").click();
+    const ev = (x) => w.scittle.core.eval_string(x);
+    is("… the next phrase's bass goes on from the one before: lines from its last bass, the join judged",
+       await wait(() => d.querySelectorAll("#bass-lines tr[data-line]").length > 2, 30000) &&
+       ev("(let [b (elaboration-page/bass-of (:sel @elaboration-page/state))] (boolean (and (elaboration-page/prev-bass (:sel @elaboration-page/state)) (some #(= \"join\" (:source %)) (:lines b)) (some (fn [l] (some #(= \"bass/join\" (:rule %)) (:costs l))) (:lines b)))))"));
+    d.getElementById("one-prev").click();
   }
 } catch (e) { errors.push(String(e.message || e)); }
 for (const e of errors) results.push(["no error: " + e, false]);

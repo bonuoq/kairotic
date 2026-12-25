@@ -135,6 +135,15 @@
   of `cac`, `comes`, `euclid`, `necklace` and `quantize` resized `tree` boxes, which have no size of their own since
   they show only their continuum (*work-tree* gets a `score` camera instead). An open form (`[:open … [:frag …]]`,
   read by `paths`) is no longer reported as unknown tags.
+- **Study 89: step 2's bass goes on from the phrase before.** Each phrase's line was written alone, and across the
+  fermata the engine leapt a 6th, a 7th or wider in 24 % of the joins (Bach 8 %) and went on from the same note or its
+  octave in 22 % (Bach 43 %; 20 held-out chorales). A named rule, *bass/join*, weighs the leap from the last bass of the
+  phrase before by how much more or less often than chance Bach's bass goes on so (`tools/joins.mjs`, calibration
+  chorales: the octave 16.5 % of his joins against 6.4 % by chance, a 6th or 7th 8.4 against 18.4), and the bridge
+  also draws lines starting on that note, its octave, or a 4th or 5th from it. The page follows the line each phrase
+  shows, and pinning one rewrites the phrases after it. On the 73 held-out chorales (364 joins), engine / Bach: the same
+  note or the octave 35.5 / 40.4 %, a 6th or 7th 12.9 / 8.0 %, wider 1.6 / 0.5 %. The final chord's inversion stays
+  closed: Bach ends a phrase on an inverted chord in 40 of 2 131 (1.9 %).
 - **Study 89: figures of counterpoint as a third source for step 2, its figures shown, the bass spelled by where it
   goes.** After listening, the musician asked to see each line's figures to judge it, for counterpoint as a source,
   and for the bass to be spelled right in its key, in minor above all. `engine/figures.cljc` finds named figures of a

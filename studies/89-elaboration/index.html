@@ -422,17 +422,31 @@ const bassDone = new Set(), bassSteps = new WeakMap();
 const bassStepOf = (problem) => { if (!bassSteps.has(problem)) bassSteps.set(problem, B.step(problem.steps.find((s) => s.id === "cadences"))); return bassSteps.get(problem); };
 const bassRules = B.rules(null).map((r) => ({ id: r.id, kind: r.kind, doc: r.doc }));
 window.engine.bassRules = bassRules;
-// has the bass of phrase i been written under its cadence? (the first time takes the bridge a second or two)
-window.engine.bassReady = (n, i) => !!(kept && kept.n === n && kept.last && kept.last[i] && bassDone.has(`${n}|${i}|${kept.last[i].id}`));
-window.engine.bass = (n, i, style) => {
+// has the bass of phrase i been written under its cadence, going on from prev, the last bass of the phrase before as
+// the page shows it? (the first time takes the bridge a second or two; a new prev, the lines that go on from it)
+const bassKey = (n, i, prev) => `${n}|${i}|${kept.last[i].id}|${prev ?? ""}`;
+window.engine.bassReady = (n, i, prev) => !!(kept && kept.n === n && kept.last && kept.last[i] && bassDone.has(bassKey(n, i, prev)));
+// the answers, kept for a run of step 1, a phrase, the bass before it and a style (the page asks often while drawing)
+let bassMemo = { kept: null, m: new Map() };
+window.engine.bass = (n, i, style, prev) => {
   if (!kept || kept.n !== n || !kept.last) return null;
+  if (bassMemo.kept !== kept) bassMemo = { kept, m: new Map() };
+  const mk = `${kept.last[i] ? bassKey(n, i, prev) : i}|${JSON.stringify(style)}`;
+  if (bassMemo.m.has(mk)) return bassMemo.m.get(mk);
+  const r = bassOf(n, i, style, prev);
+  bassMemo.m.set(mk, r);
+  return r;
+};
+const bassOf = (n, i, style, prev) => {
   const ch = by.get(n), c = kept.last[i], place = ch.phrases[i];
   if (!c) return { lines: [], cadence: null };
-  const ctx = { given: kept.cad.given, fixed: { cadences: kept.last }, index: i, chosen: [], pinned: {} };
+  // the phrase before, as far as this step reads it: its last bass
+  const chosen = i > 0 && prev != null ? [...Array(i - 1).fill(null), { bass: [prev] }] : [];
+  const ctx = { given: kept.cad.given, fixed: { cadences: kept.last }, index: i, chosen, pinned: {} };
   const t0 = performance.now();
   const bassStep = bassStepOf(kept.problem);
   const a = core.alternatives(bassStep, style, ctx, place);
-  bassDone.add(`${n}|${i}|${c.id}`);
+  bassDone.add(bassKey(n, i, prev));
   const bach = place.satb.map((q) => q[3]);
   const n0 = place.soprano.length, h = c.hold || 0, q0 = n0 - 3 - h;
   const fam = B.family(bassStep.rules && kept.problem.steps.find((s) => s.id === "cadences"), { ...ctx, place }, place, c);
@@ -556,12 +570,18 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
 ;; ───────── step 2: the whole bass ─────────
 
 (defn js-style [] (let [st (:style @state)] (clj->js {:weights (:weights st) :off (vec (:off st)) :on (vec (:on st))})))
-(defn bass-ready? [i] (.bassReady E (:chorale @state) i))
+(declare bass-line)
+(defn prev-bass
+  "The last bass of the phrase before i, as the page shows it (its pinned line, else its cheapest): the line of phrase
+   i goes on from it. Nil for the first phrase or one whose bass is not written yet."
+  [i]
+  (when (pos? i) (some-> (bass-line (dec i)) :bass last)))
+(defn bass-ready? [i] (.bassReady E (:chorale @state) i (prev-bass i)))
 (defn bass-of
   "Step 2 under phrase i's cadence, once the bridge has written it: {:lines [{:id :bass :names :figures :cost :costs} …]
    :bach :bachAt :family …}, else nil."
   [i]
-  (when (bass-ready? i) (js->clj (.bass E (:chorale @state) i (js-style)) :keywordize-keys true)))
+  (when (bass-ready? i) (js->clj (.bass E (:chorale @state) i (js-style) (prev-bass i)) :keywordize-keys true)))
 (defn bass-line
   "The line phrase i shows: the one hovered (selected phrase), else the one pinned, else the cheapest; nil when the
    whole bass is off or not written yet."
@@ -1026,7 +1046,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
   (when-let [i (first (remove #(or (bass-ready? %) (contains? @writing %)) is))]
     (swap! writing conj i)
     (set! (.-textContent ($ "bass-status")) (str "writing the bass of phrase " (inc i) "…"))
-    (js/setTimeout (fn [] (try (.bass E (:chorale @state) i (js-style)) (catch :default e (js/console.error e)))
+    (js/setTimeout (fn [] (try (.bass E (:chorale @state) i (js-style) (prev-bass i)) (catch :default e (js/console.error e)))
                      (swap! writing disj i)
                      (when (= i (:sel @state)) (draw-one!))
                      (draw-score!)
@@ -1434,9 +1454,12 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                                          (when (not= id (:bass-hover @state)) (swap! state assoc :bass-hover id) (draw-one-score!))))))
 (on "bass-lines" "mouseleave" (fn [_] (swap! state assoc :bass-hover nil) (draw-one-score!)))
 (on "bass-lines" "click" (fn [e] (when-let [el (.closest (.-target e) "[data-line]")]
-                                   (let [id (.getAttribute el "data-line") i (:sel @state)]
+                                   (let [id (.getAttribute el "data-line") i (:sel @state)
+                                         ;; the phrases after it whose bass was written: each goes on from the one before
+                                         written (vec (filter bass-ready? (range (inc i) (count (:places (:out @state))))))]
                                      (swap! state update :bass-pins #(if (= id (get % i)) (dissoc % i) (assoc % i id)))
-                                     (draw-one!) (draw-score!)))))
+                                     (draw-one!) (draw-score!)
+                                     (write-bass! written)))))
 (on "bass-rules" "change" (fn [e] (when-let [id (.getAttribute (.-target e) "data-bass-switch")]
                                     (swap! state update-in [:style :off] #(if (.. e -target -checked) (disj % id) (conj % id)))
                                     (draw-one!) (draw-score!))))
