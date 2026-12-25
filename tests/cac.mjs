@@ -201,7 +201,7 @@ export async function cac(page, check) {
 
   // a bass with rests (discussion #323): where it rests — an upbeat's silence, a rest in the middle, one at the end —
   // every voice rests, for as long; and the realization, sent to cac judge, is by the rules
-  const RESTS = `[:voice {:key "C major"} [:rest {:dur 1}] ${["c3 1", "d3 1 6/4/3", "e3 1 6/3", "- 2", "e3 1 6/3", "f3 1.5 5/3", "- 0.5", "g3 1", "c3 1", "- 1"]
+  const RESTS = `[:voice {:key "C major"} [:rest {:dur 1}] ${["c3 1", "d3 1 6/4/3", "e3 1 6/3", "- 2", "e3 1 6/3", "f3 1.5 6/5", "- 0.5", "g3 1", "c3 1", "- 1"]
     .map((x) => { const [p, d, f] = x.split(" "); return p === "-" ? `[:rest {:dur ${d}}]` : `[:note {:pitch "${p}" :dur ${d}${f ? ` :fig "${f}"` : ""}}]`; }).join(" ")}]`;
   const rt = (await cljs(page, '(box "tree" 9400 600)')).trim();
   await cljs(page, `(tree! ${rt} ${RESTS})`);
@@ -218,7 +218,7 @@ export async function cac(page, check) {
   const silent = await until(page, restsOf, (x) => x === `[${Array(4).fill(each).join(" ")}]`, 20000);
   check("cac partimento, a bass with rests: every voice rests where the bass does — at the start, in the middle, at the end", silent === `[${Array(4).fill(each).join(" ")}]`, silent);
   const judged = await until(page, `(:sub (second (last-shown ${rj})))`, (x) => /✓|✗/.test(x), 20000);
-  check("... and cac judge finds it by the rules, each voice read where the bass sounds", /✓/.test(judged), judged);
+  check("... and cac judge finds it by the rules (its 6/5 written in full, 6/5/3), each voice read where the bass sounds", /✓/.test(judged), judged);
   await cljs(page, `(delete ${rt}) (delete ${rc}) (delete ${ro}) (delete ${rj})`);
 
   // a long bass (16 bars of half notes in A major): the box answers in a few seconds — counted within its limit, or,

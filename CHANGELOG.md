@@ -8,6 +8,11 @@
   same as before, compared with the JavaScript they replace: 871 calls to the contract, and 3,744 runs, trees and scores
   of Study 93, their costs and whys included. Writing every line for a tetrachord takes about a third longer. One build
   serves the three studies (`studies/_shared/compile.mjs`), and CI checks them all.
+- **`cac judge` reads the figures `cac partimento` writes** (`@kairotic/rules` 0.45.1, `cac` 0.19.4, `melopoeia` 0.8.1).
+  The analysis writes a chord in full, 6/5/3 or 6/4/2, and in four parts the engine knew only 6/5 and 4/2: the figure
+  was ignored, and a realization with either could be judged against the rules it had been written by. Both are now read
+  as the chord they are, also in a bass sent to `cac partimento`, where a 6/5/3 was passed over. An augmented 6th asked
+  for (+6/4/3, +6/5/3) keeps its sign in the analysis.
 - **`cac partimento` keeps the bass's rests** (`@kairotic/cac` 0.19.3). It read only the notes, so the realization
   began at 0 with its notes one after another, out of step with the strong beats it had been written for. Now where the
   bass rests — before its first note, between two, after the last — every voice rests, and a note held across a rest is
@@ -196,6 +201,11 @@
   of `cac`, `comes`, `euclid`, `necklace` and `quantize` resized `tree` boxes, which have no size of their own since
   they show only their continuum (*work-tree* gets a `score` camera instead). An open form (`[:open … [:frag …]]`,
   read by `paths`) is no longer reported as unknown tags.
+- **Study 89: an inverted 7th chord may leave a tone out in step 4, as a trait.** Under a 6/5 with the soprano on the
+  bass's octave four voices cannot play the whole chord, which bach-4 asks. Step 4's style lets the 6/5 and the 4/2 go
+  without their 5th and the 6/4/3 without its 3rd, the bass's tone doubled, paying −log of how often Bach does it (0.14,
+  0.19, 0.12 % of his quarters; rule *voices/incomplete*). On 12 held-out chorales step 2 refuses 23.4 lines a phrase for
+  want of voices (25.7 before); the phrases with no line that takes voices stay 3 of 70.
 - **Study 89: what Bach's voices do seldom is a trait in step 4, not a fault.** bach-4's hard rules refused Bach's own
   alto and tenor in 43 % of his phrases. Step 4's style, *bach-4-traits*, lets the voices cross, lie more than an
   octave apart and double the leading tone, each paying −log of how often Bach does it (rules *voices/crossing*,

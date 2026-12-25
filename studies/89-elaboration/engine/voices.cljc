@@ -77,11 +77,15 @@
 ;; quarters of 1 832 phrases; the chorales corpus, CC BY-NC-SA, whose counts these are: see THIRD_PARTY.md): the tenor
 ;; above the alto 1.343 %, the alto above the soprano 0.172 %, soprano and alto more than an octave apart 0.427 %, alto
 ;; and tenor 1.082 %, the leading tone of the quarter's key twice among the four voices 4.051 % (tools/voices.mjs --traits).
+;; A 7th chord inverted with a tone left out, which bach-4 refuses (four voices play all of a 6/5, a 6/4/3, a 4/2): the 6/5
+;; without its 5th 0.138 %, the 4/2 without its 5th 0.186 %, the 6/4/3 without its 3rd 0.117 % of the quarters (complete:
+;; 6.448, 3.362, 2.480 %; a 7 in root position may leave out its 5th in bach-4 already, as Bach does in 2.411 %).
 ;; (Bach's style for this step is bach-4 with these three as costs: the rules package does not change. A voice under the
 ;; bass, and the dissonances' resolutions, stay hard: they are bach-4's voice rules, read on quarters.)
 
 (def trait-rates {:tenor-above-alto 0.01343 :alto-above-soprano 0.00172 :soprano-alto-apart 0.00427
-                  :alto-tenor-apart 0.01082 :leading-tone-doubled 0.04051})
+                  :alto-tenor-apart 0.01082 :leading-tone-doubled 0.04051
+                  :six-five-without-fifth 0.00138 :four-two-without-fifth 0.00186 :six-four-three-without-third 0.00117})
 
 (defn trait-cost [k] (- (js/Math.log (get trait-rates k))))
 
@@ -102,17 +106,48 @@
       {"bach89-leading-tone" (trait-cost :leading-tone-doubled)}
       {})))
 
+(def left-out
+  "The tone an inverted 7th chord may leave out (its interval above the bass, 0 the octave, 2 the 3rd, 5 the 6th), with
+   the trait it is."
+  {"6/5" [2 :six-five-without-fifth] "4/2" [5 :four-two-without-fifth] "6/4/3" [5 :six-four-three-without-third]})
+
+(defn classes-of [N t x] (js/Set. (map-indexed (fn [i c] (.-cls (.vertical (aget (.-V N) i) t c))) x)))
+
+(defn chord-check
+  "bach-4's chord asked, four voices (rules.mjs's `chord`), but an inverted 7th chord may leave out one tone (left-out)."
+  [N {:keys [t x]}]
+  (when-let [ch (.asked N t)]
+    (let [have (classes-of N t x)
+          fig (.-chord (aget (.-B N) t))
+          left (first (get left-out fig))
+          sounds (fn [c] (or (= c 0) (.has have c)))]
+      (when (or (not (every? #(or (= % left) (sounds %)) (.-need ch)))
+                ;; (left out, the four voices double another tone: the bass's, as Bach does)
+                (not (every? #(or (.includes (.-ok ch) %) (and left (= % 0) (not (.has have left))))
+                             (js/Array.from have))))
+        (str "the chord asked is " fig)))))
+
+(defn incomplete-cost [N {:keys [t x]}]
+  (let [ch (.asked N t)
+        [left trait] (when ch (get left-out (.-chord (aget (.-B N) t))))]
+    (if (and left (not (.has (classes-of N t x) left)))
+      {"bach89-incomplete" (trait-cost trait)}
+      {})))
+
 ;; registered in bach-4's catalogue of costs between the voices (as canon.mjs registers its own), so a style can name them
 (aset v76/SOFT_BETWEEN "bach89-crossing" (fn [N] {:id "bach89-crossing" :cost (fn [xx] (crossing-cost N xx))}))
 (aset v76/SOFT_BETWEEN "bach89-apart" (fn [N] {:id "bach89-apart" :cost (fn [xx] (apart-cost N xx))}))
 (aset v76/SOFT_BETWEEN "bach89-leading-tone" (fn [N] {:id "bach89-leading-tone" :cost (fn [xx] (leading-tone-cost N xx))}))
+(aset v76/SOFT_BETWEEN "bach89-incomplete" (fn [N] {:id "bach89-incomplete" :cost (fn [xx] (incomplete-cost N xx))}))
+(aset v76/BETWEEN "bach89-chord" (fn [N] {:id "bach89-chord" :check (fn [xx] (chord-check N xx))}))
 
 (def style
-  "Step 4's voices: bach-4, the voices free to cross, to lie more than an octave apart and to double the leading tone,
-   each paying how seldom Bach does it."
-  {:style "bach-4-traits" :version "0.1.0" :extends ["bach-4" "1.20.0"]
-   :between [["order" {:within nil :cross true :unison true}] ["leading-tone-doubled" false]]
-   :softBetween [["bach89-crossing"] ["bach89-apart"] ["bach89-leading-tone"]]})
+  "Step 4's voices: bach-4, the voices free to cross, to lie more than an octave apart, to double the leading tone and to
+   leave a tone out of an inverted 7th chord, each paying how seldom Bach does it."
+  {:style "bach-4-traits" :version "0.2.0" :extends ["bach-4" "1.20.0"]
+   :between [["order" {:within nil :cross true :unison true}] ["leading-tone-doubled" false]
+             ["chord" false] ["bach89-chord"]]
+   :softBetween [["bach89-crossing"] ["bach89-apart"] ["bach89-leading-tone"] ["bach89-incomplete"]]})
 
 ;; ───────── the candidates: realizations ─────────
 
@@ -189,7 +224,9 @@
    {:id :voices/apart :doc "Neighbouring upper voices more than an octave apart: a trait, as seldom as Bach's (alto and tenor in 1.1 % of his quarters, soprano and alto 0.4 %)."
     :features #{"bach89-apart"}}
    {:id :voices/leading-tone :doc "The leading tone doubled: a trait, as seldom as Bach's (4.1 % of his quarters)."
-    :features #{"bach89-leading-tone"}}])
+    :features #{"bach89-leading-tone"}}
+   {:id :voices/incomplete :doc "An inverted 7th chord with a tone left out (a 6/5 or a 4/2 without its 5th, a 6/4/3 without its 3rd): a trait, as seldom as Bach's (0.1 to 0.2 % of his quarters)."
+    :features #{"bach89-incomplete"}}])
 
 (defn feature "A cost's name without its voice: \"alto/motion\" → \"motion\"." [k]
   (let [i (.indexOf k "/")] (if (neg? i) k (.slice k (inc i)))))
