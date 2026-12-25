@@ -11,6 +11,7 @@ import * as P from "../kairotic/plan.mjs";
 import * as B from "../kairotic/bass.mjs";
 import * as SC from "../kairotic/schemata.mjs";
 import * as FG from "../kairotic/figures.mjs";
+import * as V from "../kairotic/voices.mjs";
 import * as PM from "../../../packages/cac/assets/partimento.mjs";
 import { underBridge } from "../../76-continuo/kairotic/under.mjs";
 import * as CONTINUO from "../../76-continuo/kairotic/continuo.mjs";
@@ -312,6 +313,27 @@ export async function run() {
     is("figures: the passus duriusculus falls by semitones from ① to ⑤ (in A minor, a g# g f# f e), and a line carries it only so",
        pd.pcs.join() === "9,8,7,6,5,4" && FG.realizes_QMARK_(pd, [57, 56, 55, 54, 53, 52]) && !FG.realizes_QMARK_(pd, [57, 55, 55, 54, 53, 52]));
     is("figures: every figure in the catalogue has a name and where it comes from", FG.catalogue.every((f) => f.name && f.ref));
+  }
+  // step 4: the inner voices between the soprano and a line of step 2, its figures obeyed
+  {
+    const ch = (root, kind = "") => ({ root, kind, figure: "5/3" });
+    const place = { soprano: [76, 77, 74, 72], strong: [true, false, true, false] };
+    const line = { id: "48 53 55 48", bass: [48, 53, 55, 48], keys: Array(4).fill("C major"), chords: [ch("C"), ch("F"), ch("G"), ch("C")] };
+    const ctx = { given: { memo: new Map() }, fixed: { bass: [line] }, index: 0 };
+    const f = V.inner_fit(ctx, place, line);
+    is("voices: alto and tenor fit under I IV V I, and how many ways is counted", f.fits && f.count > 0n);
+    const rs = V.realizations(ctx, place, line);
+    const pcs = (m) => ((m % 12) + 12) % 12, want = [[0, 4, 7], [5, 9, 0], [7, 11, 2], [0, 4, 7]];
+    is("voices: each realization keeps the soprano and the bass, and sounds the chord the figures ask",
+       rs.length > 1 && rs.every((r) => r.satb.every((q, t) => q[0] === place.soprano[t] && q[3] === line.bass[t] && q.every((m) => want[t].includes(pcs(m))))));
+    is("voices: the draws are told again alike (seeded)", V.realizations({ given: { memo: new Map() } }, place, line).map((r) => r.id).join() === rs.map((r) => r.id).join());
+    const a = core.alternatives(V.step, { weights: {}, off: [] }, ctx, place);
+    is("voices: step 4's alternatives are judged by its named rules, each with its why",
+       a.alternatives.length === rs.length && a.alternatives[0].costs.some((c) => c.rule === "voices/spacing" && core.why_of(c.why).startsWith("bach-4's")));
+    // a 6/4 over the G (a C chord) under the soprano's d, on a strong quarter: no voices play that chord
+    const bad = { ...line, id: "bad", chords: [ch("C"), ch("F"), { root: "C", kind: "", figure: "6/4" }, ch("C")] };
+    const g = V.inner_fit(ctx, place, bad);
+    is("voices: a line whose figures the voices cannot obey is said so, with the quarter where they stop", !g.fits && /quarter \d/.test(g.why));
   }
   return { results, notes };
 }

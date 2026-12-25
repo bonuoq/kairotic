@@ -184,12 +184,29 @@ try {
        d.querySelectorAll("#bass-lines tr.bachrow .nq").length === nq.length &&
        !!d.querySelector("#one-score svg .figs text.eng") && !!d.querySelector("#one-score svg .figs text.bach"));
     // the next phrase's bass goes on from this one's: its lines judged by the join, some drawn from its last note
-    d.getElementById("one-next").click();
     const ev = (x) => w.scittle.core.eval_string(x);
+    d.getElementById("one-next").click();
     is("… the next phrase's bass goes on from the one before: lines from its last bass, the join judged",
-       await wait(() => d.querySelectorAll("#bass-lines tr[data-line]").length > 2, 30000) &&
-       ev("(let [b (elaboration-page/bass-of (:sel @elaboration-page/state))] (boolean (and (elaboration-page/prev-bass (:sel @elaboration-page/state)) (some #(= \"join\" (:source %)) (:lines b)) (some (fn [l] (some #(= \"bass/join\" (:rule %)) (:costs l))) (:lines b)))))"));
+       await wait(() => d.querySelectorAll("#bass-lines tr[data-line]").length > 2 && ev("(boolean (elaboration-page/bass-of (:sel @elaboration-page/state)))"), 60000) &&
+       // (lines drawn from its last bass, kept or refused — under some no alto and tenor fit —; every line that does not
+       // go on by the octave pays the join: the octave alone costs nothing)
+       ev("(let [i (:sel @elaboration-page/state) b (elaboration-page/bass-of i) a (elaboration-page/prev-bass i) joins? (fn [l] (some #(= \"bass/join\" (:rule %)) (:costs l)))] (boolean (and a (pos? (:joinsDrawn b)) (every? (fn [l] (= (boolean (joins? l)) (not= 12 (js/Math.abs (- (first (:bass l)) a))))) (:lines b)))))"));
     d.getElementById("one-prev").click();
+    // step 4: alto and tenor under the line kept, counted, drawn, and in the score
+    is("step 4: the inner voices under the line, how many there are, the realizations ranked by named rules, Bach's beside them",
+       await wait(() => d.querySelectorAll("#voices-alts tr[data-voices]").length > 1, 60000) &&
+       /realizations|none obeys|more realizations/.test(d.getElementById("voices-status").textContent) &&
+       !!d.querySelector("#voices-alts tr.bachrow") && !!d.querySelector("[data-voice-w='voices/spacing']"));
+    is("… the score sings them: an alto and a tenor between the soprano and the bass",
+       await wait(() => d.querySelectorAll("#one-score .ct-head[data-id^='oa-']").length > 0 && d.querySelectorAll("#one-score .ct-head[data-id^='ot-']").length > 0, 5000));
+    const vfirst = () => d.querySelector("#voices-alts tr.chosen") && d.querySelector("#voices-alts tr.chosen").getAttribute("data-voices");
+    const v2 = d.querySelectorAll("#voices-alts tr[data-voices]")[1].getAttribute("data-voices");
+    d.querySelectorAll("#voices-alts tr[data-voices]")[1].click();
+    is("… clicking a realization pins it (●)", await wait(() => vfirst() === v2 && /●/.test(d.querySelector("#voices-alts tr.chosen").textContent), 5000));
+    d.querySelectorAll("#voices-alts tr[data-voices]")[1].click();
+    is("… step 2 refuses the lines under which no alto and tenor obey their figures (bass/inner-voices), and says why",
+       ev("(boolean (some #(= \"bass/inner-voices\" (:id %)) elaboration-page/bass-rules))") &&
+       ev("(let [b (elaboration-page/bass-of (:sel @elaboration-page/state))] (boolean (and (number? (:refusedInner b)) (every? #(:fits (:inner %)) (:lines b)))))"));
   }
 } catch (e) { errors.push(String(e.message || e)); }
 for (const e of errors) results.push(["no error: " + e, false]);

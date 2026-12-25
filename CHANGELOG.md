@@ -155,6 +155,14 @@
   of `cac`, `comes`, `euclid`, `necklace` and `quantize` resized `tree` boxes, which have no size of their own since
   they show only their continuum (*work-tree* gets a `score` camera instead). An open form (`[:open … [:frag …]]`,
   read by `paths`) is no longer reported as unknown tags.
+- **Study 89: step 4, the inner voices.** Between the soprano and the line step 2 chose, the alto and the tenor of
+  Study 76's bach-4, the line's figures obeyed: how many realizations there are is counted, twelve are drawn and ranked
+  by named rules grouping bach-4's costs (spacing, roles, doubling, lines, against the outer voices, dissonance), and
+  the page shows and plays them in the score. Step 2 now refuses a line under which no alto and tenor obey its figures
+  (*bass/inner-voices*, with where they stop), unless no line of the phrase lets them, and draws ten lines from the
+  phrase before instead of four. On 24 held-out chorales, voices in 138 of 142 phrases, step 2 choosing another line
+  in 49; their moves held / step / 3rd /
+  leap 27.8 / 43.6 / 18.1 / 10.5 % (Bach 29.6 / 39.0 / 20.1 / 11.3).
 - **Study 89: step 2's bass goes on from the phrase before.** Each phrase's line was written alone, and across the
   fermata the engine leapt a 6th, a 7th or wider in 24 % of the joins (Bach 8 %) and went on from the same note or its
   octave in 22 % (Bach 43 %; 20 held-out chorales). A named rule, *bass/join*, weighs the leap from the last bass of the

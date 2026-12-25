@@ -8,6 +8,7 @@ import * as sch from './schemata.mjs';
 import * as under from '../../76-continuo/kairotic/under.mjs';
 import * as fig from './figures.mjs';
 import * as continuo from '../../76-continuo/kairotic/continuo.mjs';
+import * as voices from './voices.mjs';
 var names = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 var key_text = function (k) {
 return `${squint_core.nth(names, t.tonic_pc(k))??''}${" "}${squint_core.get(k, "mode")??''}`;
@@ -606,7 +607,7 @@ var join_lines = function (cstep, ctx, place, c) {
 const temp__23135__auto___1 = prev_last(ctx);
 if (squint_core.truth_(temp__23135__auto___1)) {
 const a_2 = temp__23135__auto___1;
-return squint_core.vec(squint_core.take(4, lines(cstep, ctx, place, c, ({"join": a_2, "why": `${"the bridge's lines that go on from the phrase before (its last bass, "}${t.fifths_name((squint_core.get(squint_core.get(c, "key"), "tonic") + squint_core.get(t.syllables, t.deg(squint_core.get(c, "key"), a_2))))??''}${"): starting on that note, its octave, a 4th or a 5th from it"}`}))));
+return squint_core.vec(squint_core.take(10, lines(cstep, ctx, place, c, ({"join": a_2, "why": `${"the bridge's lines that go on from the phrase before (its last bass, "}${t.fifths_name((squint_core.get(squint_core.get(c, "key"), "tonic") + squint_core.get(t.syllables, t.deg(squint_core.get(c, "key"), a_2))))??''}${"): starting on that note, its octave, a 4th or a 5th from it"}`}))));
 } else {
 return []};
 
@@ -767,14 +768,10 @@ return `${"from the phrase before, "}${squint_core.get(join_words, k_8)??''}${":
 
 })});
 var rules = function (cstep) {
-return squint_core.into([kept_cadence(cstep), cadence_weight(cstep), join_rule], squint_core.map(group_rule, groups));
+return squint_core.into([kept_cadence(cstep), inner_rule(cstep), cadence_weight(cstep), join_rule], squint_core.map(group_rule, groups));
 
 };
-var step = function (cstep) {
-return ({"id": "bass", "doc": "Under each phrase, the whole bass to its fermata, inside its cadence: the quarter before it and every register.", "places": (function (ctx) {
-return squint_core.get(squint_core.get(ctx, "given"), "phrases");
-
-}), "candidates": (function (ctx, place) {
+var candidates_of = function (cstep, ctx, place) {
 const temp__23135__auto___1 = squint_core.nth(squint_core.get(squint_core.get(ctx, "fixed"), "cadences"), squint_core.get(ctx, "index"));
 if (squint_core.truth_(temp__23135__auto___1)) {
 const c_2 = temp__23135__auto___1;
@@ -799,6 +796,28 @@ return base_3};
 } else {
 return []};
 
+};
+var inner_rule = function (cstep) {
+return ({"id": "bass/inner-voices", "kind": "hard", "doc": "Alto and tenor fit under the line playing its figures (step 4's voices, Study 76's bach-4): a line under which they cannot is refused, unless no line of the phrase lets them (then step 4 says where they stop).", "fn": (function (ctx, cand) {
+const place_1 = squint_core.get(ctx, "place");
+const f_2 = voices.inner_fit(ctx, place_1, cand);
+if (squint_core.truth_(((squint_core.not(squint_core.get(f_2, "fits"))) && (squint_core.some((function (_PERCENT_1) {
+return squint_core.get(voices.inner_fit(ctx, place_1, _PERCENT_1), "fits");
+
+}), candidates_of(cstep, ctx, place_1)))))) {
+return ({"why": squint_core.get(f_2, "why")});
+};
+
+})});
+
+};
+var step = function (cstep) {
+return ({"id": "bass", "doc": "Under each phrase, the whole bass to its fermata, inside its cadence: the quarter before it and every register.", "places": (function (ctx) {
+return squint_core.get(squint_core.get(ctx, "given"), "phrases");
+
+}), "candidates": (function (ctx, place) {
+return candidates_of(cstep, ctx, place);
+
 }), "rules": rules(cstep)});
 
 };
@@ -814,4 +833,4 @@ return squint_core.conj(squint_core.vec(_PERCENT_1), step(cstep_1));
 
 };
 
-export { schema_places, join_costs, spell_line, kept_cadence, member_costs, bridge_key, note_pc, bach_traits, traits, group_rule, lines, members, constraints, applied_QMARK_, join_class, key_text, scale_of, quarters, join_lines, join_rule, chord_of_pcs, bach_figures, all_lines, rules, figure_lines, root_pc, names, step1_ctx, kind_intervals, family, line_cost, problem, prev_last, schema_draws, cadence_weight, draws, schema_lines, groups, figure_places, join_words, step }
+export { schema_places, join_costs, spell_line, kept_cadence, member_costs, bridge_key, note_pc, bach_traits, traits, group_rule, lines, members, constraints, candidates_of, applied_QMARK_, join_class, key_text, scale_of, quarters, join_lines, join_rule, chord_of_pcs, bach_figures, all_lines, rules, figure_lines, root_pc, names, step1_ctx, kind_intervals, family, inner_rule, line_cost, problem, prev_last, schema_draws, cadence_weight, draws, schema_lines, groups, figure_places, join_words, step }

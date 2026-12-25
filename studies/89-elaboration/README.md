@@ -103,6 +103,36 @@ leaps and octave leaps, moves against the soprano and with it in 3rds, 6ths or 1
 Bach's are read beside them from his four voices. A trait weighs nothing: the cost stays what it was, a warning of how
 rare a line is under Bach's counts, not a measure of how good it is.
 
+## Step 4: the inner voices (`engine/voices.cljc`)
+
+Between the soprano and the line step 2 chose, the alto and the tenor as Study 76's bach-4 writes them
+(`studies/76-continuo/kairotic/rules.mjs`, `fromOuter`). Its rules are hard (no parallel 5ths or octaves, the 7th down
+by step, the leading tone not doubled…) and its costs are Bach's, counted from his inner voices (how they take the
+tones of each chord, move and lie apart). **The line's figures are obeyed**: every chord is the one step 2 wrote, and
+step 4 never changes it (the order of the ladder: a later step does not alter an earlier one).
+
+So step 2 asks first. Its hard rule *bass/inner-voices* refuses a line under which no alto and tenor obey its figures,
+with where they stop (the quarter and the rule of bach-4 that refuses most there), unless no line of the phrase lets
+them: then the line stays and step 4 says where the voices stop. The bridge draws ten lines from the last bass of the
+phrase before (four before), since many of them are refused.
+
+A candidate of step 4 is one realization. How many there are under the line is counted exactly; twelve are drawn
+(bach-4's engine near its cheapest, then freer, and some evenly among all) and ranked by named rules that group
+bach-4's costs: *voices/spacing*, *voices/roles* (which tone of the chord each voice takes), *voices/doubling*,
+*voices/lines* (how they move), *voices/against-outer*, *voices/dissonance*, and *voices/other* for the rest. On the
+page each weight can be dragged and each rule switched off; hover a realization to see and hear it in the score, click
+it to pin it.
+
+On 24 held-out chorales (142 phrases, the cheapest of everything, no draw; `tools/voices.mjs`): alto and tenor are
+written in 138; in 4 no line of the phrase lets them. Step 2 refuses 24.6 lines a phrase for it (17.1 left), and
+chooses another line than without the rule in 49 of the 142 phrases, with nearly the same traits (leaps 2.97 a phrase
+against 3.15, contrary motion 2.89 against 3.01, range 9.7 semitones). Under a
+line there are a median of 2 560 realizations. The inner voices hold, step, move by a 3rd and leap 27.8 / 43.6 / 18.1 /
+10.5 % of the time (Bach 29.6 / 39.0 / 20.1 / 11.3); soprano–alto 4.9 semitones apart (Bach 5.5), alto–tenor 5.0
+(5.5), tenor–bass 10.4 (8.5). Bach's own figured bass, read the same way, lets bach-4's voices obey it in 50 of 70
+held-out phrases: its hard rules refuse Bach too in one phrase in three (below the bass, the 7th down by step), and
+with the figures a wish in 69.
+
 ## Degrees in movable do (`engine/tonal.cljc`)
 
 Everything a cadence says is said in movable do, the minor read from do (do re me fa sol le te, with la and ti

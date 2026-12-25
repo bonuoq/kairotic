@@ -20,7 +20,8 @@
             ["./schemata.mjs" :as sch]
             ["../../76-continuo/kairotic/under.mjs" :as under]
             ["./figures.mjs" :as fig]
-            ["../../76-continuo/kairotic/continuo.mjs" :as continuo]))
+            ["../../76-continuo/kairotic/continuo.mjs" :as continuo]
+            ["./voices.mjs" :as voices]))
 
 (def names
   "The bridge's names of the twelve tonics (a key is written \"F# major\", \"Bb minor\")."
@@ -297,7 +298,7 @@
    it, as Bach's bass goes on across a fermata most often (none for the first phrase)."
   [cstep ctx place c]
   (if-let [a (prev-last ctx)]
-    (vec (take 4 (lines cstep ctx place c {:join a :why (str "the bridge's lines that go on from the phrase before (its last bass, "
+    (vec (take 10 (lines cstep ctx place c {:join a :why (str "the bridge's lines that go on from the phrase before (its last bass, "
                                                               (t/fifths-name (+ (:tonic (:key c)) (get t/syllables (t/deg (:key c) a))))
                                                               "): starting on that note, its octave, a 4th or a 5th from it")})))
     []))
@@ -400,9 +401,33 @@
                  {:cost c :why (fn [] (str "from the phrase before, " (get join-words k) ": Bach's bass goes on so " (if (> c 1.2) "less often than chance" "less often than by an octave")))})))))})
 
 (defn rules "Step 2's rules, those that read step 1's judgements with its step cstep." [cstep]
-  (into [(kept-cadence cstep) (cadence-weight cstep) join-rule] (map group-rule groups)))
+  (into [(kept-cadence cstep) (inner-rule cstep) (cadence-weight cstep) join-rule] (map group-rule groups)))
 
 ;; ───────── the step ─────────
+
+(defn candidates-of
+  "A phrase's lines under the cadence step 1 chose (cstep, step 1)."
+  [cstep ctx place]
+  (if-let [c (nth (:cadences (:fixed ctx)) (:index ctx))]
+    ;; the lines of the phrase alone, kept for its cadence; those that go on from the phrase before, for
+    ;; its cadence and that phrase's last bass (they change with it)
+    (let [base (cad/per-place ctx place (str "bass " (:id c)) (:key c) (fn [] (all-lines cstep ctx place c)))
+          ids (cad/per-place ctx place (str "bass ids " (:id c)) (:key c) (fn [] (set (map :id base))))
+          joins (cad/per-place ctx place (str "bass join " (:id c) "|" (prev-last ctx)) (:key c)
+                               (fn [] (vec (remove #(contains? ids (:id %)) (join-lines cstep ctx place c)))))]
+      (if (seq joins) (vec (sort-by :cost (into base joins))) base))
+    []))
+
+(defn inner-rule
+  "Step 4 asked first: alto and tenor fit under the line, playing its figures."
+  [cstep]
+  {:id :bass/inner-voices :kind :hard
+   :doc "Alto and tenor fit under the line playing its figures (step 4's voices, Study 76's bach-4): a line under which they cannot is refused, unless no line of the phrase lets them (then step 4 says where they stop)."
+   :fn (fn [ctx cand]
+         (let [place (:place ctx) f (voices/inner-fit ctx place cand)]
+           (when (and (not (:fits f))
+                      (some #(:fits (voices/inner-fit ctx place %)) (candidates-of cstep ctx place)))
+             {:why (:why f)})))})
 
 (defn step
   "Step 2 of a chorale, the whole bass, under the cadences step 1 chose (cstep, step 1: its rules weigh the member of
@@ -411,16 +436,7 @@
   {:id :bass
    :doc "Under each phrase, the whole bass to its fermata, inside its cadence: the quarter before it and every register."
    :places (fn [ctx] (:phrases (:given ctx)))
-   :candidates (fn [ctx place]
-                 (if-let [c (nth (:cadences (:fixed ctx)) (:index ctx))]
-                   ;; the lines of the phrase alone, kept for its cadence; those that go on from the phrase before, for
-                   ;; its cadence and that phrase's last bass (they change with it)
-                   (let [base (cad/per-place ctx place (str "bass " (:id c)) (:key c) (fn [] (all-lines cstep ctx place c)))
-                         ids (cad/per-place ctx place (str "bass ids " (:id c)) (:key c) (fn [] (set (map :id base))))
-                         joins (cad/per-place ctx place (str "bass join " (:id c) "|" (prev-last ctx)) (:key c)
-                                              (fn [] (vec (remove #(contains? ids (:id %)) (join-lines cstep ctx place c)))))]
-                     (if (seq joins) (vec (sort-by :cost (into base joins))) base))
-                   []))
+   :candidates (fn [ctx place] (candidates-of cstep ctx place))
    :rules (rules cstep)})
 
 (defn problem
