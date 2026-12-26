@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Study 95, modulation: the ways from one key to another, after Max Reger** (#731, #353). His 100 examples as data
+  (`reger.edn`, progressions in our notation), and an engine on Study 91's contract that counts every way made of the
+  chords he puts one after another and of the chords he reads in two keys, and offers them in the order of his habits,
+  not of their length. Each chord shows what else it could be and how many ways that leaves; one fixed redoes the rest,
+  and what Reger never does stays with ⚠. Four voices let a way be heard. No enharmony yet, and nothing changes in the
+  chorales.
 - **Study 94: a figured bass filled as a chorale or as a continuo** (#731). Each bass can be heard not filled, as a
   chorale (alto and tenor by `bach-4`, as before) or as a continuo: two voices over the bass, a keyboard's right hand,
   by cac partimento's engine (`fromNotes`) in two styles kept as data (`continuo.edn`): `continuo-3` realizes without
