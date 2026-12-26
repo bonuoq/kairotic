@@ -1,0 +1,32 @@
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+# Estudio 94 · Bajo cifrado
+
+*[Read in English](README.md)*
+
+Un reto para los motores que Kairotic ya tiene: **escribir un bajo cifrado bajo una melodía** y dar alternativas
+(discusión [#731](https://github.com/bonuoq/kairotic/discussions/731), y #353). Cada motor responde por su cuenta, con
+hasta seis bajos, cada uno con su cifrado, su porqué y su coste, como entradas del contrato del
+[Estudio 91](../91-topoi/). Ninguno es nuevo: el estudio solo les hace la misma pregunta.
+
+| motor | de dónde viene | de quién es su cifrado |
+|---|---|---|
+| **El puente** | Estudios 63 y 76: un bajo y sus acordes sorteados juntos, aprendidos de los corales | suyo |
+| **Partimento** | el esqueleto del Estudio 93, juzgado por `partimento-1` (`@kairotic/rules`) | de la Regla de la octava |
+| **Contrapunto** | el esqueleto del Estudio 93, juzgado por `canon-2` | **del puente**: el esqueleto solo da las notas; el puente, atado a ellas, elige los acordes |
+| **Elaboración** | el Estudio 89 entero, sus pasos 1 y 2 (cadencias, luego el bajo de todas sus fuentes) | del paso: del puente o del molde |
+
+Las melodías no son de Bach (`melodies.edn`): *Ah, vous dirai-je*, el periodo en la menor del Estudio 53, la Oda a la
+alegría, una línea dórica y una pentatónica. La página ofrece también los corales apartados de las mediciones del
+Estudio 89.
+
+En la página, cada motor es una columna de bajos: el que se elige se dibuja bajo la melodía con su cifrado, y se oye;
+con *alto and tenor*, `bach-4` (`fromOuter`, Estudio 76) rellena las voces interiores donde caben, y dice dónde no.
+**Blind** llama a los motores de la A a la D, en un orden sorteado por frase, y oculta sus porqués, para poder oírlos
+antes de saber de quién son.
+
+`tools/measure.mjs` cuenta lo mismo para cada motor: cuántas frases responde, bajo cuántos de sus bajos caben contralto
+y tenor (el primero, o alguno), cuántos acaban en la tónica en estado fundamental, sus grados, saltos y ámbito, su
+tiempo, y cuánto se separan los primeros bajos de dos motores (la parte de negras cuya clase de altura difiere).
+
+El motor es Clojure (`engine/*.cljc`), compilado a `kairotic/*.mjs` por Squint (`node tools/compile.mjs`). Pruebas:
+`tests/kernel.html` y `tests/page.html`.

@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 94 · figured bass · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../index.html" style="width:1400px;height:1600px;border:0"></iframe>
+<script type="module">
+// The study's page in a frame: the four engines write under the first phrase; a bass chosen is drawn and named; blind
+// hides the engines' names; another phrase is written again.
+const results = [], errors = [];
+const is = (what, ok) => results.push([what, !!ok]);
+const frame = document.getElementById("page");
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+const w = frame.contentWindow, d = frame.contentDocument;
+w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+const wait = async (ok, ms = 120000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 50)); } return false; };
+const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)];
+const fire = (el, type) => el.dispatchEvent(new w.Event(type, { bubbles: true }));
+const heads = () => $$(".engine h3").map((h) => h.textContent);
+try {
+  is("the page loads, and the four engines write under the first phrase", await wait(() => w.kairoticReady) && $$(".engine").length === 4 && $$(".engine").every((e) => e.querySelectorAll(".line").length > 0));
+  is("each engine named, with where it comes from and whose its figures are", heads().join() === "The bridge,Partimento,Counterpoint,Elaboration" && $$(".engine .about").length === 4);
+  is("every bass says whether alto and tenor fit under it, and how it ends", $$(".line").every((b) => /fit|obey|cannot/.test(b.textContent) && /ends/.test(b.textContent)));
+  $('[data-engine="partimento"] .line').click();
+  is("a bass chosen: solid", !!$('[data-engine="partimento"] .line.on'));
+  is("…drawn under the melody, and named with its why", $$("#roll .bass").length === $$("#roll .sop").length && /Partimento, bass 1/.test($("#said").textContent) && /Study 93/.test($("#said").textContent));
+  const blind = $("#blind"); blind.checked = true; fire(blind, "change");
+  is("blind: the engines are A to D, their names and whys hidden", heads().every((h) => /^Engine [ABCD]$/.test(h)) && !$$(".engine .about").length && !/Study 93/.test($("#said").textContent));
+  blind.checked = false; fire(blind, "change");
+  w.kairoticReady = false;
+  const ph = $("#phrase"); ph.value = "1"; fire(ph, "change");
+  is("another phrase: written again by the four", await wait(() => w.kairoticReady) && $$(".engine").every((e) => e.querySelectorAll(".line").length > 0) && !$(".line.on"));
+} catch (e) { errors.push(String(e.message || e)); }
+is(`no errors on the page${errors.length ? ": " + errors.join("; ") : ""}`, !errors.length);
+const bad = results.filter((r) => !r[1]);
+window.kairoticResults = { total: results.length, failed: bad.map((r) => r[0]) };
+document.getElementById("out").textContent = `${results.length - bad.length} / ${results.length} passed\n\n` + results.map(([t, ok]) => (ok ? "  ok   " : "  FAIL ") + t).join("\n");
+</script>
