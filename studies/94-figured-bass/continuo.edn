@@ -1,0 +1,20 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 94 · the continuo: how a figured bass is filled when the melody is free above it (26 Dec 2026,
+;; chosen by the musician beside the chorale's alto and tenor). Two styles of @kairotic/rules, as data:
+;;
+;;   continuo-3   what realizes: two voices over the bass, the right hand of a continuo player (partimento-2, Studies
+;;                51–59), without what a phrase in the middle of a piece cannot keep — the rules for the end of a work
+;;                (edges), the limit on a note held (hold) — with the hands as far apart as a keyboard lets them
+;;                (from-bass spacing 24), and without the rules of dissonance, which a phrase of these engines' basses
+;;                seldom leaves room for (108 basses of the melodies: 1 realized with them all, 54 without the end's,
+;;                107 without dissonance's either).
+;;   continuo-strict  the same with the rules of dissonance: where the realization breaks one, it is said, as a
+;;                warning, not refused.
+;;
+;; The melody is not given to the realization: what it does against it (the leading tone doubled, octaves or fifths
+;; in a row, the melody's notes outside the chord, the right hand above the melody) is said as warnings too, by
+;; engine/challenge.cljc.
+[{:style :continuo-strict :version "0.1.0" :extends :partimento-2
+  :voice {:extends :partimento-1 :rules [[:edges false] [:hold false] [:from-bass {:spacing 24}]]}}
+ {:style :continuo-3 :version "0.1.0" :extends :continuo-strict
+  :voice {:extends :partimento-1 :rules [[:edges false] [:hold false] [:from-bass {:spacing 24}] [:dissonance false]]}}]

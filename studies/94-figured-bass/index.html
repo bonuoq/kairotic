@@ -31,6 +31,9 @@ button { cursor: pointer; }
 .bar label { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; }
 #roll svg { display: block; color: var(--ink); font: 12px var(--f-code); }
 #roll .sop { fill: var(--ink); } #roll .bass { fill: var(--accent); } #roll .inner { fill: var(--ink-soft); opacity: 0.6; }
+#roll .warn { fill: var(--error); }
+#warnings { margin: 4px 0 0; padding-left: 18px; font-size: 13px; color: var(--ink-soft); }
+#warnings li::marker { color: var(--error); }
 #roll .fig { fill: var(--ink-soft); } #roll .grid { stroke: var(--rule); }
 #engines { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
 .engine { background: var(--box); border: 1px solid var(--rule); border-radius: 6px; padding: 8px; min-width: 0; }
@@ -62,7 +65,9 @@ body.in-deck .not-deck { display: none; }
   are not independent); and elaboration, Study 89's cadence and bass, which draws on all of them. Each engine orders
   its own basses by its own costs, and those costs are not comparable, so nothing here ranks one engine against
   another: what can be read of any figured bass is beside it (whether alto and tenor fit under it obeying its figures,
-  how it ends). Click a bass to hear it with the melody. <i>Blind</i> hides which engine wrote which; <i>the listening deck</i> asks the same question of ten phrases, blind,
+  how it ends). Click a bass to hear it with the melody; <i>filled</i> fills it as a chorale (alto and tenor between the
+  melody and the bass, bach-4) or as a continuo (a keyboard's right hand over the bass, partimento's rules, the melody free
+  above it: what it does against the melody is said as warnings, not refused). <i>Blind</i> hides which engine wrote which; <i>the listening deck</i> asks the same question of ten phrases, blind,
   and shows whose each bass was only after the last. The model is
   <a href="https://github.com/bonuoq/kairotic/blob/main/docs/engines.md">Engines that propose</a>; discussions
   <a href="https://github.com/bonuoq/kairotic/discussions/731">#731</a>,
@@ -76,12 +81,13 @@ body.in-deck .not-deck { display: none; }
       <label>melody <select id="melody"></select></label>
       <label>phrase <select id="phrase"></select></label>
       <label><input type="checkbox" id="blind"> blind</label>
-      <label><input type="checkbox" id="with-inner"> with alto and tenor</label>
+      <label>filled <select id="fill"><option value="">not filled: the melody and the bass</option><option value="chorale">as a chorale: alto and tenor (bach-4)</option><option value="continuo">as a continuo: the right hand under a free melody (partimento)</option></select></label>
       <button id="play">▶ The melody and the bass</button><button id="stop">■ Stop</button>
       <label>♩ = <input id="tempo" type="range" min="50" max="140" step="2" value="80"> <span id="tempo-n">80</span></label>
     </div>
     <div id="roll"></div>
     <p class="key" id="said"></p>
+    <ul id="warnings"></ul>
   </section>
   <section class="not-deck">
     <h2>The engines' figured basses <span class="key">— dashed, proposed; solid, the one you hear</span></h2>
@@ -127,7 +133,7 @@ try {
 (defn $ [id] (js/document.getElementById id))
 (defn esc [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace ">" "&gt;") (str/replace "'" "&#39;")))
 
-(defonce state (atom {:melody 0 :phrase 0 :blind false :inner false :tempo 80 :sel nil}))
+(defonce state (atom {:melody 0 :phrase 0 :blind false :fill nil :tempo 80 :sel nil}))
 (defonce written (atom {}))   ; {engine id {:lines [...] :ms n}} for the phrase looked at, JS lines kept as they are
 (defonce run-id (atom 0))
 
@@ -151,13 +157,27 @@ try {
         (:blind @state) (str "Engine " (nth "ABCD" i))
         :else (:name (first (filter #(= id (:id %)) engines)))))
 
+;; ── the filling: none, a chorale's alto and tenor (bach-4), or a continuo's right hand (continuo.edn) ──
+(defonce filled (atom {}))   ; {[engine j fill melody phrase] result}: each filling made once
+(defn filling "The voices between the melody and the bass, and what to say of them: {:voices [[midi]…] :warnings [{:t :why}] :why}." [p l]
+  (when-let [f (:fill @state)]
+    (let [[id j] (:sel @state) k [id j f (:melody @state) (:phrase @state)]]
+      (or (get @filled k)
+          (let [r (if (= f "chorale")
+                    (if-let [x (.inner C p l)] {:voices [(vec (.-alto x)) (vec (.-tenor x))]} {:why "no alto and tenor obey these figures"})
+                    (let [x (.continuo_of C p l (key-of))]
+                      (if (.-upper x)
+                        {:voices (mapv vec (.-upper x)) :warnings (mapv (fn [w] {:t (.-t w) :why (.-why w) :rule (.-rule w)}) (.-warnings x))}
+                        {:why (.-why x)})))]
+            (swap! filled assoc k r) r)))))
+
 ;; ── the roll: the melody, the bass heard, its figures ──
 (defn draw-roll! []
   (let [p (phrase) sop (vec (.-soprano p))
         [id j] (:sel @state) l (when id (some-> (get @written id) :lines (nth j nil)))
         bass (when l (vec (.-bass l))) figs (when l (vec (.-figures l)))
-        inner (when (and l (:inner @state)) (.inner C p l))
-        all (concat sop bass (when inner (concat (.-alto inner) (.-tenor inner))))
+        fl (when l (filling p l)) inner (:voices fl) warns (:warnings fl)
+        all (concat sop bass (apply concat inner))
         lo (- (apply min (if (seq bass) all sop)) 2) hi (+ (apply max all) 2)
         n (count sop) w 34 h 6 H (* h (- hi lo)) W (+ 40 (* w n))
         y (fn [m] (* h (- hi m)))
@@ -167,11 +187,18 @@ try {
                (apply str (for [m (range lo (inc hi)) :when (zero? (mod m 12))]
                             (str "<line class='grid' x1='40' x2='" W "' y1='" (y m) "' y2='" (y m) "'/><text x='0' y='" (+ (y m) 4) "' class='fig'>" (note-name m) "</text>")))
                (apply str (map-indexed (fn [t m] (bar "sop" m t)) sop))
-               (when inner (apply str (concat (map-indexed (fn [t m] (bar "inner" m t)) (.-alto inner))
-                                              (map-indexed (fn [t m] (bar "inner" m t)) (.-tenor inner)))))
+               (apply str (for [v inner [t m] (map-indexed vector v)] (bar "inner" m t)))
+               (apply str (for [t (distinct (map :t warns))]
+                            (str "<path class='warn' d='M" (+ 40 (* w t) 12) " 0 l5 7 l-10 0 z'><title>"
+                                 (esc (str/join "; " (map :why (filter #(= t (:t %)) warns)))) "</title></path>")))
                (apply str (map-indexed (fn [t m] (bar "bass" m t)) bass))
                (apply str (map-indexed (fn [t f] (str "<text class='fig' x='" (+ 40 (* w t)) "' y='" (+ H 16) "'>" (esc (if (= f "5/3") "" f)) "</text>")) figs))
                "</svg>"))
+    (set! (.-innerHTML ($ "warnings"))
+          (cond (:why fl) (str "<li>" (esc (:why fl)) "</li>")
+                (seq warns) (apply str (for [w (sort-by :t warns)] (str "<li>quarter " (inc (:t w)) ": " (esc (:why w)) "</li>")))
+                (and fl (= "continuo" (:fill @state))) "<li class='yes'>nothing to warn of</li>"
+                :else ""))
     (set! (.-textContent ($ "said"))
           (if l
             (str (label id (.indexOf (order) id)) (when-not (:deck @state) (str ", bass " (inc j))) ": " (str/join " " (map note-name bass))
@@ -255,8 +282,8 @@ try {
         _ (when (= "suspended" (.-state ctx)) (.resume ctx))
         q (/ 60 (:tempo @state)) t0 (+ (.-currentTime ctx) 0.1)
         p (phrase) [id j] (:sel @state) l (when id (some-> (get @written id) :lines (nth j nil)))
-        inner (when (and l (:inner @state)) (.inner C p l))]
-    (doseq [v (concat [(vec (.-soprano p))] (when l [(vec (.-bass l))]) (when inner [(vec (.-alto inner)) (vec (.-tenor inner))]))
+        inner (when l (:voices (filling p l)))]
+    (doseq [v (concat [(vec (.-soprano p))] (when l [(vec (.-bass l))]) inner)
             n (voice-notes v)]
       (organ! ctx (:m n) (+ t0 (* q (:t n))) (* q (:d n)) 0.07))))
 
@@ -283,11 +310,11 @@ try {
 
 (defn go-trial! [n]
   (let [t (aget (deck-trials) (dec n))]
-    (swap! state assoc :deck n :blind true :inner false :melody (melody-index (.-melody t)) :phrase (.-phrase t))
+    (swap! state assoc :deck n :blind true :fill nil :melody (melody-index (.-melody t)) :phrase (.-phrase t))
     (.add (.-classList js/document.body) "in-deck")
     (write!) (draw-deck!)))
 (defn leave-deck! []
-  (swap! state assoc :deck nil :blind (.-checked ($ "blind")))
+  (swap! state assoc :deck nil :blind (.-checked ($ "blind")) :fill (not-empty (.-value ($ "fill"))))
   (.remove (.-classList js/document.body) "in-deck")
   (set! (.-value ($ "melody")) (:melody @state)) (fill-phrases!) (set! (.-value ($ "phrase")) (:phrase @state))
   (write!) (draw-deck!))
@@ -386,7 +413,7 @@ try {
 (on "melody" "change" (fn [e] (swap! state assoc :melody (js/Number (.. e -target -value)) :phrase 0) (fill-phrases!) (write!)))
 (on "phrase" "change" (fn [e] (swap! state assoc :phrase (js/Number (.. e -target -value))) (write!)))
 (on "blind" "change" (fn [e] (swap! state assoc :blind (.. e -target -checked)) (draw!)))
-(on "with-inner" "change" (fn [e] (swap! state assoc :inner (.. e -target -checked)) (draw-roll!)))
+(on "fill" "change" (fn [e] (swap! state assoc :fill (not-empty (.. e -target -value))) (draw-roll!)))
 (on "tempo" "input" (fn [e] (swap! state assoc :tempo (js/Number (.. e -target -value))) (set! (.-textContent ($ "tempo-n")) (.. e -target -value))))
 (on "play" "click" play!) (on "stop" "click" stop!)
 (on "engines" "click" (fn [e] (when-let [b (.closest (.-target e) "[data-line]")]

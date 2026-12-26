@@ -24,6 +24,12 @@ try {
   $('[data-engine="partimento"] .line').click();
   is("a bass chosen: solid", !!$('[data-engine="partimento"] .line.on'));
   is("…drawn under the melody, and named with its why", $$("#roll .bass").length === $$("#roll .sop").length && /Partimento, bass 1/.test($("#said").textContent) && /Study 93/.test($("#said").textContent));
+  const fill = $("#fill"); fill.value = "continuo"; fire(fill, "change");
+  is("filled as a continuo: two voices over the chosen bass, and its warnings said", $$("#roll .inner").length === 2 * $$("#roll .sop").length && $("#warnings").children.length > 0);
+  fill.value = "chorale"; fire(fill, "change");
+  is("…as a chorale: alto and tenor, or why not", $$("#roll .inner").length === 2 * $$("#roll .sop").length || /no alto and tenor/.test($("#warnings").textContent));
+  fill.value = ""; fire(fill, "change");
+  is("…not filled: the melody and the bass alone", !$$("#roll .inner").length && !$("#warnings").children.length);
   const blind = $("#blind"); blind.checked = true; fire(blind, "change");
   is("blind: the engines are A to D, their names and whys hidden", heads().every((h) => /^Engine [ABCD]$/.test(h)) && !$$(".engine .about").length && !/Study 93/.test($("#said").textContent));
   blind.checked = false; fire(blind, "change");
