@@ -5,7 +5,7 @@
 (ns deck
   (:require ["../../75-voice/kairotic/edn.mjs" :refer [readEdn readText]]))
 
-(defn ^:async loadDeck "The deck of deck.edn." []
+(defn ^:async loadDecks "The decks of deck.edn, in order." []
   (readEdn (js-await (readText (js/URL. "../deck.edn" js/import.meta.url)))))
 
 (defn- rng "A small seeded generator (mulberry32): the same seed, the same draws." [seed]
@@ -27,7 +27,8 @@
   "The deck's trials in its order: [{:n :melody :phrase :order [engine ids, A first]}]. Which engine is which number,
    and which trial takes which row of a balanced square (each row once every four trials, never twice running), are
    drawn from the seed, the same every time: so each engine
-   is at each letter about as often as the others (ten trials: two or three times), and no letter is any engine's."
+   is at each letter about as often as the others (ten trials: two or three times), and no letter is any engine's. A
+   deck whose :letters is \"reversed\" draws the same, and reverses each trial's letters: its A is the other's D."
   [deck engine-ids]
   (let [r (rng (:seed deck)) ids (shuffled r engine-ids) n (count (:trials deck))
         rows (->> (range (js/Math.ceil (/ n 4)))
@@ -36,7 +37,8 @@
                                         (into acc c)))
                           [])
                   (take n) vec)]
-    (vec (map-indexed (fn [i [m p]] {:n i :melody m :phrase p :order (mapv #(nth ids %) (nth williams (nth rows i)))})
+    (vec (map-indexed (fn [i [m p]] (let [o (mapv #(nth ids %) (nth williams (nth rows i)))]
+                                      {:n i :melody m :phrase p :order (if (= "reversed" (:letters deck)) (vec (reverse o)) o)}))
                       (:trials deck)))))
 
 (defn letters "The letters of a trial, A first, for the engines that wrote a bass under it." [t has?]

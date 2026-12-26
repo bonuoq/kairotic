@@ -2,7 +2,7 @@
 // GENERATED from engine/deck.cljc by Squint 0.16.220 (tools/compile.mjs): do not edit; edit the .cljc and compile again.
 import * as squint_core from './squint-core.mjs';
 import { readEdn, readText } from '../../75-voice/kairotic/edn.mjs';
-var loadDeck = async function () {
+var loadDecks = async function () {
 return readEdn((await readText((new URL("../deck.edn", import.meta.url)))));
 
 };
@@ -45,10 +45,11 @@ return squint_core.vec(squint_core.map_indexed((function (i, p__5) {
 const vec___7_10 = p__5;
 const m_11 = squint_core.nth(vec___7_10, 0, null);
 const p_12 = squint_core.nth(vec___7_10, 1, null);
-return ({"n": i, "melody": m_11, "phrase": p_12, "order": squint_core.mapv((function (_PERCENT_1) {
+const o_13 = squint_core.mapv((function (_PERCENT_1) {
 return squint_core.nth(ids_2, _PERCENT_1);
 
-}), squint_core.nth(williams, squint_core.nth(rows_4, i)))});
+}), squint_core.nth(williams, squint_core.nth(rows_4, i)));
+return ({"n": i, "melody": m_11, "phrase": p_12, "order": ((("reversed" === squint_core.get(deck, "letters"))) ? (squint_core.vec(squint_core.reverse(o_13))) : (o_13))});
 
 }), squint_core.get(deck, "trials")));
 
@@ -88,4 +89,4 @@ return null;
 
 };
 
-export { loadDeck, trials, letters, done_QMARK_, tally }
+export { loadDecks, trials, letters, done_QMARK_, tally }
