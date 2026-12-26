@@ -1,0 +1,269 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Kairotic Study 94 · figured bass</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Study 94 · figured bass: one melody, four engines side by side, each with its figured basses and their why. The
+   colours are the app's (docs/interface.md): blue your focus, violet and dashed what an engine proposes, solid ink
+   what you chose. */
+:root { --paper: #eef1f4; --sheet: #f8f9fb; --ink: #1b2430; --ink-soft: #5a6676; --rule: #c3ccd6; --box: #fff;
+        --accent: #2f55d4; --error: #b42318; --ok: #1a7f37; --ghost: #8a63d2;
+        --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+        --f-code: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #12161c; --sheet: #171c23; --ink: #e3e8ee; --ink-soft: #95a1b0; --rule: #333c48; --box: #1e252e;
+          --accent: #7d9bff; --error: #ff8a80; --ok: #7fd1a0; --ghost: #b89cff; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--f-ui); }
+header, main { max-width: 1500px; margin: 0 auto; padding: 16px 20px; }
+main { padding-top: 0; }
+header h1 { margin: 0; font-size: 20px; }
+header p { margin: 6px 0 0; color: var(--ink-soft); max-width: 95ch; }
+section { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; min-width: 0; margin-bottom: 16px; }
+h2 { margin: 0 0 6px; font-size: 16px; }
+.key { color: var(--ink-soft); font-size: 13px; }
+select, button, input { font: inherit; }
+button, select { background: var(--box); color: var(--ink); border: 1px solid var(--rule); border-radius: 6px; padding: 3px 8px; }
+button { cursor: pointer; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.bar label { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; }
+#roll svg { display: block; color: var(--ink); font: 12px var(--f-code); }
+#roll .sop { fill: var(--ink); } #roll .bass { fill: var(--accent); } #roll .inner { fill: var(--ink-soft); opacity: 0.6; }
+#roll .fig { fill: var(--ink-soft); } #roll .grid { stroke: var(--rule); }
+#engines { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.engine { background: var(--box); border: 1px solid var(--rule); border-radius: 6px; padding: 8px; min-width: 0; }
+.engine h3 { margin: 0; font-size: 15px; }
+.engine .about { font-size: 12px; color: var(--ink-soft); margin: 2px 0 6px; }
+.line { display: block; width: 100%; text-align: left; margin-top: 6px; padding: 4px 6px; border: 1px dashed var(--ghost); }
+.line.on { border: 2px solid var(--ink); }
+.line:hover, .line:focus-visible { border-color: var(--accent); }
+.line .figs, .line .notes { font-family: var(--f-code); font-size: 12px; overflow-wrap: anywhere; display: block; }
+.line .notes { color: var(--ink-soft); }
+.yes { color: var(--ok); } .no { color: var(--error); }
+#status { color: var(--ink-soft); font-size: 13px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+td, th { border-top: 1px solid var(--rule); padding: 4px 6px 4px 0; text-align: left; vertical-align: top; }
+td.n { font-family: var(--f-code); white-space: nowrap; }
+details > summary { cursor: pointer; font-weight: 600; }
+</style>
+<header>
+  <h1>Kairotic Study 94 · figured bass — one melody, several engines</h1>
+  <p>A melody is given and every engine writes figured basses under it, several each, with their why: the bridge of
+  Studies 63 and 76; partimento, by Study 93's skeleton with the Rule of the Octave for its figures; counterpoint, by
+  the same skeleton with the rules of two voices, which writes no figures, so the bridge chooses its chords (the two
+  are not independent); and elaboration, Study 89's cadence and bass, which draws on all of them. Each engine orders
+  its own basses by its own costs, and those costs are not comparable, so nothing here ranks one engine against
+  another: what can be read of any figured bass is beside it (whether alto and tenor fit under it obeying its figures,
+  how it ends). Click a bass to hear it with the melody. <i>Blind</i> hides which engine wrote which. The model is
+  <a href="https://github.com/bonuoq/kairotic/blob/main/docs/engines.md">Engines that propose</a>; discussions
+  <a href="https://github.com/bonuoq/kairotic/discussions/731">#731</a>,
+  <a href="https://github.com/bonuoq/kairotic/discussions/353">#353</a>.</p>
+  <p id="status">Loading…</p>
+</header>
+<main>
+  <section>
+    <div class="bar">
+      <label>melody <select id="melody"></select></label>
+      <label>phrase <select id="phrase"></select></label>
+      <label><input type="checkbox" id="blind"> blind</label>
+      <label><input type="checkbox" id="with-inner"> with alto and tenor</label>
+      <button id="play">▶ The melody and the bass</button><button id="stop">■ Stop</button>
+      <label>♩ = <input id="tempo" type="range" min="50" max="140" step="2" value="80"> <span id="tempo-n">80</span></label>
+    </div>
+    <div id="roll"></div>
+    <p class="key" id="said"></p>
+  </section>
+  <section>
+    <h2>The engines' figured basses <span class="key">— dashed, proposed; solid, the one you hear</span></h2>
+    <div id="engines"></div>
+  </section>
+  <section><details><summary>What each engine is, and what it gives</summary><table id="about"></table></details></section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/scittle@0.7.30/dist/scittle.js" type="application/javascript"></script>
+<script type="module">
+// The engines (compiled from engine/*.cljc) first, as window.kairoticFigured; the held-out chorales from the corpus
+// (studies/_shared/chorales, CC BY-NC-SA: read here, not copied); then the page (ClojureScript, below).
+try {
+  const [C, M] = await Promise.all([import("./kairotic/challenge.mjs"), import("./kairotic/measure.mjs")]);
+  const melodies = await M.loadMelodies();
+  let chorales = [];
+  try {
+    const P = (await (await fetch("../_shared/chorales/phrases.json")).json()).phrases;
+    const by = new Map(), key = (s) => { const [tonic, mode] = s.split(" "); return { tonic, mode }; };
+    for (const p of P) if (p.satb.length >= 3 && p.chorale % 5 === 0) {
+      if (!by.has(p.chorale)) by.set(p.chorale, { id: `chorale-${p.chorale}`, name: `Chorale ${p.chorale} (held out)`, ref: "Bach's soprano, one of the chorales the engines were not calibrated on", key: key(p.keys.at(-1)), phrases: [] });
+      by.get(p.chorale).phrases.push({ soprano: p.satb.map((q) => q[0]), strong: p.strong, key: key(p.keys.at(-1)) });
+    }
+    chorales = [...by.values()];
+  } catch (e) { console.warn("no chorales", e); }
+  window.kairoticFigured = { C, M, melodies: [...melodies, ...chorales] };
+  if (document.readyState === "loading") await new Promise((r) => window.addEventListener("DOMContentLoaded", r, { once: true }));
+  scittle.core.eval_string(document.getElementById("page-cljs").textContent);
+} catch (e) {
+  const st = document.getElementById("status"); st.textContent = "Error: " + ((e && e.message) || e); st.style.color = "var(--error)"; console.error(e);
+}
+</script>
+<script type="application/x-kairotic" id="page-cljs">
+(ns figured-page (:require [clojure.string :as str]))
+
+;; Kairotic · Study 94 · figured bass: the page. The engines write in order, one after another, each shown as it
+;; comes; one state; every view drawn from it.
+
+(def B (.-kairoticFigured js/window))
+(def C (.-C B))
+(def melodies (.-melodies B))
+(def engines (js->clj (.-ENGINES C) :keywordize-keys true))
+(defn $ [id] (js/document.getElementById id))
+(defn esc [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace ">" "&gt;") (str/replace "'" "&#39;")))
+
+(defonce state (atom {:melody 0 :phrase 0 :blind false :inner false :tempo 80 :sel nil}))
+(defonce written (atom {}))   ; {engine id {:lines [...] :ms n}} for the phrase looked at, JS lines kept as they are
+(defonce run-id (atom 0))
+
+(defn melody [] (aget melodies (:melody @state)))
+(defn phrase [] (aget (.-phrases (melody)) (:phrase @state)))
+(defn key-of [] (or (.-key (phrase)) (.-key (melody))))
+
+(def names ["C" "C♯" "D" "E♭" "E" "F" "F♯" "G" "A♭" "A" "B♭" "B"])
+(defn note-name [m] (str (nth names (mod m 12)) (dec (js/Math.floor (/ m 12)))))
+
+;; ── blind: the engines as A–D, in an order told by the phrase ──
+(defn order []
+  (let [ids (mapv :id engines)]
+    (if-not (:blind @state)
+      ids
+      (let [s (+ (* 31 (:melody @state)) (* 7 (:phrase @state)) 5)]
+        (vec (sort-by (fn [id] (mod (* (inc (.indexOf ids id)) (+ 17 s)) 23)) ids))))))
+(defn label [id i] (if (:blind @state) (str "Engine " (nth "ABCD" i)) (:name (first (filter #(= id (:id %)) engines)))))
+
+;; ── the roll: the melody, the bass heard, its figures ──
+(defn draw-roll! []
+  (let [p (phrase) sop (vec (.-soprano p))
+        [id j] (:sel @state) l (when id (some-> (get @written id) :lines (nth j nil)))
+        bass (when l (vec (.-bass l))) figs (when l (vec (.-figures l)))
+        inner (when (and l (:inner @state)) (.inner C p l))
+        all (concat sop bass (when inner (concat (.-alto inner) (.-tenor inner))))
+        lo (- (apply min (if (seq bass) all sop)) 2) hi (+ (apply max all) 2)
+        n (count sop) w 34 h 6 H (* h (- hi lo)) W (+ 40 (* w n))
+        y (fn [m] (* h (- hi m)))
+        bar (fn [cls m t] (str "<rect class='" cls "' x='" (+ 40 (* w t)) "' y='" (- (y m) 3) "' width='" (- w 3) "' height='5' rx='1'/>"))]
+    (set! (.-innerHTML ($ "roll"))
+          (str "<svg width='" W "' height='" (+ H 22) "' role='img' aria-label='the melody and the bass'>"
+               (apply str (for [m (range lo (inc hi)) :when (zero? (mod m 12))]
+                            (str "<line class='grid' x1='40' x2='" W "' y1='" (y m) "' y2='" (y m) "'/><text x='0' y='" (+ (y m) 4) "' class='fig'>" (note-name m) "</text>")))
+               (apply str (map-indexed (fn [t m] (bar "sop" m t)) sop))
+               (when inner (apply str (concat (map-indexed (fn [t m] (bar "inner" m t)) (.-alto inner))
+                                              (map-indexed (fn [t m] (bar "inner" m t)) (.-tenor inner)))))
+               (apply str (map-indexed (fn [t m] (bar "bass" m t)) bass))
+               (apply str (map-indexed (fn [t f] (str "<text class='fig' x='" (+ 40 (* w t)) "' y='" (+ H 16) "'>" (esc (if (= f "5/3") "" f)) "</text>")) figs))
+               "</svg>"))
+    (set! (.-textContent ($ "said"))
+          (if l
+            (str (label id (.indexOf (order) id)) ", bass " (inc j) ": " (str/join " " (map note-name bass))
+                 (when-not (:blind @state) (str " — " (.-why l))))
+            (str (.-name (melody)) " · " (.-ref (melody)) " · " (.-tonic (key-of)) " " (.-mode (key-of)))))))
+
+;; ── the engines' columns ──
+(defn fit-text [l]
+  (let [f (.-fit l)]
+    (if (.-fits f)
+      (str "<span class='yes'>alto and tenor fit</span>" (when-let [c (.-count f)] (str " (" c " ways)")))
+      (str "<span class='no'>" (esc (.-why f)) "</span>"))))
+(def ends-text {"root" "ends on ① under 5/3" "inverted" "ends on ①, inverted" "elsewhere" "ends away from ①"})
+
+(defn draw-engines! []
+  (set! (.-innerHTML ($ "engines"))
+        (apply str
+               (map-indexed
+                (fn [i id]
+                  (let [e (first (filter #(= id (:id %)) engines)) got (get @written id)]
+                    (str "<div class='engine' data-engine='" id "'><h3>" (esc (label id i)) "</h3>"
+                         (when-not (:blind @state) (str "<p class='about'>" (esc (:from e)) " · figures " (esc (:figures e)) "</p>"))
+                         (cond (nil? got) "<p class='key'>writing…</p>"
+                               (empty? (:lines got)) "<p class='key'>no bass under this phrase</p>"
+                               :else (apply str
+                                            (map-indexed
+                                             (fn [j l]
+                                               (str "<button class='line" (when (= [id j] (:sel @state)) " on") "' data-line='" id "," j "'>"
+                                                    "<span class='figs'>" (esc (str/join " " (map #(if (= % "5/3") "·" %) (.-figures l)))) "</span>"
+                                                    "<span class='notes'>" (esc (str/join " " (map note-name (.-bass l)))) "</span>"
+                                                    "<span class='key'>" (fit-text l) " · " (get ends-text (.-ends l) "") "</span></button>"))
+                                             (:lines got))))
+                         (when got (str "<p class='key'>" (.toFixed (/ (:ms got) 1000) 1) " s</p>"))
+                         "</div>")))
+                (order)))))
+
+(defn draw-about! []
+  (set! (.-innerHTML ($ "about"))
+        (str "<tr><th>engine</th><th>from</th><th>its figures</th><th>what it does</th></tr>"
+             (apply str (for [e engines] (str "<tr><td>" (esc (:name e)) "</td><td>" (esc (:from e)) "</td><td>" (esc (:figures e)) "</td><td>" (esc (:why e)) "</td></tr>"))))))
+
+(defn draw! [] (draw-engines!) (draw-roll!))
+
+;; ── writing: one engine at a time, so each shows as it comes ──
+(defn write! []
+  (let [me (swap! run-id inc) p (phrase) k (key-of) ids (mapv :id engines)]
+    (reset! written {}) (swap! state assoc :sel nil) (draw!)
+    (set! (.-textContent ($ "status")) "the engines are writing…")
+    (letfn [(go [[id & more]]
+              (js/setTimeout
+               (fn []
+                 (when (= me @run-id)
+                   (if-not id
+                     (do (set! (.-textContent ($ "status")) "") (set! (.-kairoticReady js/window) true))
+                     (let [w (.write C p k (clj->js {:engines [id]})) got (aget w id)]
+                       (swap! written assoc id {:lines (vec (.-lines got)) :ms (.-ms got)})
+                       (draw!)
+                       (go more)))))
+               30))]
+      (go ids))))
+
+;; ── sound: Study 76's soft organ ──
+(defonce ac (atom nil)) (defonce sounding (atom []))
+(defn stop! [] (doseq [o @sounding] (try (.stop o) (catch :default _ nil))) (reset! sounding []))
+(defn organ! [ctx m t d amp]
+  (let [g (.createGain ctx) e (+ t d) hz (* 440 (js/Math.pow 2 (/ (- m 69) 12)))]
+    (.setValueAtTime (.-gain g) 0 t) (.linearRampToValueAtTime (.-gain g) amp (+ t 0.03))
+    (.setValueAtTime (.-gain g) amp (max (+ t 0.03) (- e 0.05))) (.linearRampToValueAtTime (.-gain g) 0 e)
+    (.connect g (.-destination ctx))
+    (doseq [[type mul a] [["triangle" 1 1] ["sine" 2 0.35]]]
+      (let [o (.createOscillator ctx) og (.createGain ctx)]
+        (set! (.-type o) type) (set! (.. o -frequency -value) (* mul hz)) (set! (.. og -gain -value) a)
+        (.connect o og) (.connect og g) (.start o t) (.stop o (+ e 0.05)) (swap! sounding conj o)))))
+(defn voice-notes "A voice a quarter as notes: a repeated pitch held." [ms]
+  (reduce (fn [acc [t m]] (if (and (seq acc) (= m (:m (peek acc)))) (update-in acc [(dec (count acc)) :d] inc) (conj acc {:m m :t t :d 1})))
+          [] (map-indexed vector ms)))
+(defn play! []
+  (stop!)
+  (let [ctx (or @ac (reset! ac (js/AudioContext.)))
+        _ (when (= "suspended" (.-state ctx)) (.resume ctx))
+        q (/ 60 (:tempo @state)) t0 (+ (.-currentTime ctx) 0.1)
+        p (phrase) [id j] (:sel @state) l (when id (some-> (get @written id) :lines (nth j nil)))
+        inner (when (and l (:inner @state)) (.inner C p l))]
+    (doseq [v (concat [(vec (.-soprano p))] (when l [(vec (.-bass l))]) (when inner [(vec (.-alto inner)) (vec (.-tenor inner))]))
+            n (voice-notes v)]
+      (organ! ctx (:m n) (+ t0 (* q (:t n))) (* q (:d n)) 0.07))))
+
+;; ── hands ──
+(defn on [id ev f] (.addEventListener ($ id) ev f))
+(defn fill-phrases! []
+  (set! (.-innerHTML ($ "phrase"))
+        (apply str (for [i (range (.-length (.-phrases (melody))))] (str "<option value='" i "'>" (inc i) "</option>")))))
+(set! (.-innerHTML ($ "melody"))
+      (apply str (for [i (range (.-length melodies))] (str "<option value='" i "'>" (esc (.-name (aget melodies i))) "</option>"))))
+(fill-phrases!)
+(on "melody" "change" (fn [e] (swap! state assoc :melody (js/Number (.. e -target -value)) :phrase 0) (fill-phrases!) (write!)))
+(on "phrase" "change" (fn [e] (swap! state assoc :phrase (js/Number (.. e -target -value))) (write!)))
+(on "blind" "change" (fn [e] (swap! state assoc :blind (.. e -target -checked)) (draw!)))
+(on "with-inner" "change" (fn [e] (swap! state assoc :inner (.. e -target -checked)) (draw-roll!)))
+(on "tempo" "input" (fn [e] (swap! state assoc :tempo (js/Number (.. e -target -value))) (set! (.-textContent ($ "tempo-n")) (.. e -target -value))))
+(on "play" "click" play!) (on "stop" "click" stop!)
+(on "engines" "click" (fn [e] (when-let [b (.closest (.-target e) "[data-line]")]
+                                (let [[id j] (str/split (.getAttribute b "data-line") #",")]
+                                  (swap! state assoc :sel [id (js/Number j)]) (draw!) (play!)))))
+(draw-about!)
+(write!)
+</script>

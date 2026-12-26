@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **Study 94, figured bass: a challenge for the engines already here** (#731, #353). Under a melody that is not Bach's, or a
+  held-out chorale, four engines each offer up to six figured basses with their why, as entries of Study 91's contract:
+  the bridge (Studies 63 and 76), Study 93's skeleton judged by partimento (figures from the Rule of the Octave) or by
+  counterpoint (figures from the bridge, held to the skeleton's notes), and Study 89's steps 1 and 2. Each is drawn and
+  heard with its figures, with alto and tenor by `bach-4` where they fit; *blind* names the engines A to D. The engine
+  and its measure are Clojure (`engine/*.cljc`), the melodies EDN.
+- **Study 93's skeleton no longer judges a given melody by the rules of its own line** (#731). Writing a bass under a
+  melody, only the rules between the two voices (`dissonance`, `parallels`) look at the melody; before, a leap the melody
+  could not help ruled out every line under it. Partimento now allows Bach's bass in 18 of 70 held-out phrases (before
+  13); counterpoint's lines do not change. In Study 89 the skeleton's lines are found under 67 of the 70 (before 66),
+  alto and tenor fit under one of them in 46 (before 50), and one is chosen, as before.
 - **`cac judge` judges what `cac partimento` writes by the style it was written in, too** (#323, `@kairotic/cac` 0.20.2).
   `cac partimento` writes its style at the root of its tree (`:style`), as `cac inner` does; asked for another style than the
   usual one, what it wrote was judged by rules it had not been written by.

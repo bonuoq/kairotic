@@ -144,9 +144,14 @@
     (.map codes (fn [c t] (cond-> {:d (D c) :r (A c) :strong (not (weak? g t)) :struck (struck? t c)}
                             keys (assoc :key (aget keys t)))))))
 
+;; (a melody given above is given: of partimento-1 it is asked only what lies between it and the bass, not how it moves
+;; itself — the tetrachord's four notes step, so for them the two are the same)
+(def ^:private between-rules ["dissonance" "parallels"])
+
 (defn- rules-over [g bass]
-  (let [world (.overBassWorld rules-js (.-K g) bass {})]
-    {:world world :n (n-of g) :rules (mapv #(rule-over % world (if (== % "parallels") {:structural true} {})) partimento-rules)}))
+  (let [world (.overBassWorld rules-js (.-K g) bass {})
+        ids (if (== (.-line g) "melody") between-rules partimento-rules)]
+    {:world world :n (n-of g) :rules (mapv #(rule-over % world (if (== % "parallels") {:structural true} {})) ids)}))
 
 (defn- ask
   "Every rule at t after U; \"the work does not end…\" is said only of the last unit: a prefix is not an end."

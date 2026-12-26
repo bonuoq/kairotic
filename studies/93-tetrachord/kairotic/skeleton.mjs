@@ -196,12 +196,14 @@ return G__12_2};
 }));
 
 };
+var between_rules = ["dissonance", "parallels"];
 var rules_over = function (g, bass) {
 const world_1 = rules_js.overBassWorld(g.K, bass, ({}));
+const ids_2 = (((g.line === "melody")) ? (between_rules) : (partimento_rules));
 return ({"world": world_1, "n": n_of(g), "rules": squint_core.mapv((function (_PERCENT_1) {
 return rule_over(_PERCENT_1, world_1, (((_PERCENT_1 === "parallels")) ? (({"structural": true})) : (({}))));
 
-}), partimento_rules)});
+}), ids_2)});
 
 };
 var ask = function (p__13, U, t, c) {
