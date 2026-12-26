@@ -148,8 +148,8 @@ export async function cac(page, check) {
   check("cac judge [:style :canon-2]: a first species written badly — its parallel 5ths and the lower voice's leaps, :why on the notes", /✗/.test(kj) && /parallel 5ths/.test(marked) && /leap/.test(marked), `${kj} ${marked}`);
   // ... another style's two voices: judged over their bass, as before
   await cljs(page, `(send! ${kb} [:style :partimento-1])`);
-  const kp = await until(page, `(let [s (second (last-shown ${kb}))] [(:main s) (:sub s)])`, (x) => /^\["cac judge" "[✓✗]/.test(x), 20000);
-  check("... with partimento-1 the same two voices are judged over their bass", /^\["cac judge" "[✓✗]/.test(kp), kp);
+  const kp = await until(page, `(let [s (second (last-shown ${kb}))] [(:main s) (:sub s)])`, (x) => /^\["cac judge · partimento-1" "[✓✗]/.test(x), 20000);
+  check("... with partimento-1 the same two voices are judged over their bass", /^\["cac judge · partimento-1" "[✓✗]/.test(kp), kp);
   await cljs(page, `(delete ${tb}) (delete ${cb}) (delete ${out}) (delete ${os}) (delete ${jb}) (delete ${kb}) (delete ${ko})`);
 
   // the lyrics layer (#192): a tree that sings a text — its syllables drawn under its notes by Verovio, shown by default,
@@ -233,7 +233,7 @@ export async function cac(page, check) {
   const nc = (await cljs(page, '(box "tree" 9400 1250)')).trim();
   const nj = (await cljs(page, '(box "cac judge" 9800 1250)')).trim();
   await until(page, `(io (get-in (current) [:boxes ${nb}]))`, (x) => x === "[1 2]");
-  await cljs(page, `(connect ${na} 0 ${nb} 0) (connect ${nb} 0 ${nc} 0) (connect ${nb} 0 ${nj} 0) (send! ${nj} [:style :bach-4]) (send! ${na} :bang)`);
+  await cljs(page, `(connect ${na} 0 ${nb} 0) (connect ${nb} 0 ${nc} 0) (connect ${nb} 0 ${nj} 0) (send! ${na} :bang)`);
   const shownTree = (id) => `(or (get-in (preview) [:boxes ${id} :data :tree]) (tree-data ${id}))`;
   const pitchesOf = (id, i) => `(vec (map (fn [n] (:pitch (second n))) (filter #(= :note (first %)) (drop 2 (nth ${shownTree(id)} ${i})))))`;
   const st = `(get-in @eng/rt [:states ${nb}])`;
@@ -244,7 +244,30 @@ export async function cac(page, check) {
   const why = await cljs(page, `(:why (get-in (preview) [:boxes ${nc}]))`);
   check("... the tree box shows it as a ghost, with its why", /^"cac inner: .*the style recommends it/.test(why), why);
   const fine = await until(page, `(:sub (second (last-shown ${nj})))`, (x) => /✓|✗/.test(x), 20000);
-  check("... and cac judge, in the same style, finds it by the rules", /✓/.test(fine), fine);
+  check("... and cac judge finds it by the rules, given no style: it reads the one the tree says", /✓/.test(fine), fine);
+  const judgedBy = (id) => cljs(page, `(:main (second (last-shown ${id})))`);
+  check("... and shows which", (await judgedBy(nj)) === '"cac judge · bach-4"', await judgedBy(nj));
+  // kept in the tree box, its style is written; its code edited, it is still there; judged by another when asked
+  await cljs(page, `(keep! ${nc})`);
+  const kept1 = await until(page, `(:style (second (tree-data ${nc})))`, (x) => x === '"bach-4"', 10000);
+  await cljs(page, `(code ${nc} (str/replace-first (editor-source (get-in (current) [:boxes ${nc}])) "f5" "g5"))`);
+  const kept2 = await cljs(page, `[(:style (second (tree-data ${nc}))) (boolean (some #{"g5"} (map (comp :pitch second) (drop 2 (nth (tree-data ${nc}) 2))))) (some? (re-find #":style .{0,2}bach-4" (patch->code (current))))]`);
+  check("... the style is kept with the tree (✓ keep), through an edit of its text and in the work's code", kept1 === '"bach-4"' && kept2 === '["bach-4" true true]', `${kept1} ${kept2}`);
+  const nk = (await cljs(page, '(box "cac judge" 9800 1400)')).trim();
+  await cljs(page, `(connect ${nc} 0 ${nk} 0) (send! ${nc} :bang)`);
+  await until(page, `(:main (second (last-shown ${nk})))`, (x) => /bach-4/.test(x), 10000);
+  const after = await judgedBy(nk);
+  await cljs(page, `(send! ${nk} [:style :chorale-4])`);
+  const asked = await until(page, `(:main (second (last-shown ${nk})))`, (x) => /chorale-4/.test(x), 10000);
+  check("... the tree box's tree judged by its style, and by the one asked for when there is one", after === '"cac judge · bach-4"' && asked === '"cac judge · chorale-4"', `${after} ${asked}`);
+  // a voice taken out: bach-4 writes four, so the usual style for three
+  await cljs(page, `(send! ${nk} [:style nil]) (send! ${nk} (let [t (tree-data ${nc})] (into (subvec t 0 3) (subvec t 4))))`);
+  const three = await until(page, `(let [s (second (last-shown ${nk}))] [(:main s) (:sub s)])`, (x) => /✓|✗/.test(x) && !/chorale-4|bach-4/.test(x), 10000);
+  check("... with a voice taken out, by the usual style for three", /✓|✗/.test(three) && !/bach-4|parts/.test(three), three);
+  // a style of one's own travels whole with the tree
+  const own = await cljs(page, `(let [r ((:receive (get @comp/registry "cac")) {:inlet 0 :value [:choose 0] :state (assoc ${st} :written-in {:style :mine :extends [:bach-4 "1.20.0"]}) :args {:op :inner}})] (:style (second (second (second (:out r))))))`);
+  check("... a style written in EDN goes whole at the tree's root", own === '{:style :mine, :extends [:bach-4 "1.20.0"]}', own);
+  await cljs(page, `(delete ${nk})`);
   // a press on the third row
   const rowsAt = () => page.evaluate((id) => {
     const b = document.querySelector('#scene .box[data-box="' + id + '"]'); if (!b) return [];

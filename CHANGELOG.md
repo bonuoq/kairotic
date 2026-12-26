@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **`cac judge` judges what `cac inner` writes by the style it was written in** (#323, `@kairotic/cac` 0.20.1). `cac inner`
+  writes its style at the root of its tree (`:style "bach-4"`), which is kept with it, edited or not; `cac judge` reads it
+  when it is given no style of its own, where before it judged by `chorale-4`, stricter. Any other tree is judged as it
+  was. `cac judge` now shows the style it judged by, and says it on outlet 1.
 - **`cac inner`: the alto and the tenor between a melody and a bass, as alternatives** (#323, `@kairotic/cac` 0.20.0). A
   tree of two voices in (the highest the melody, the lowest the bass, its figures obeyed); in the box, up to six ways to
   fill it, a row each: its two lines drawn, what it is like, what it costs beside the one the style recommends (★). A
