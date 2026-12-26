@@ -259,6 +259,14 @@ export async function run() {
     is("step 2: a rule's weight re-ranks the same lines (motion × 3 adds twice its cost)", same && Math.abs(same.cost - a0.cost - 2 * motion(a0)) < 1e-6);
     const off = core.alternatives(pr.steps[2], { weights: {}, off: ["bass/chord"] }, { given: pr.given, fixed: out.chosen, index: 0 }, { soprano: sop, strong });
     is("step 2: a rule switched off says nothing", off.alternatives.every((x) => !x.costs.some((y) => y.rule === "bass/chord")));
+    // step 2's fifth source: Study 93's skeleton under the soprano, the bridge choosing the chords
+    const ctx0 = { given: pr.given, fixed: out.chosen, index: 0 }, place = { soprano: sop, strong };
+    const sk = B.skeleton_of(pr.steps[1], ctx0, place, c);
+    is("skeleton: Study 93's rules write basses under the soprano inside the cadence, a pitch class a quarter, each naming the sets that allow it",
+       sk.length > 0 && sk.every((l) => l.sets.length && l.pcs.length === sop.length && l.pcs[q[1]] === c.abs[1] && l.pcs[q[2]] === c.abs[2] && fam.includes(l.pcs[q[0]])));
+    const sl = B.skeleton_lines(pr.steps[1], ctx0, place, c);
+    is("skeleton: the bridge writes each with the skeleton's pitch classes on every quarter, its source and its why named",
+       sl.length > 0 && sl.every((l) => l.source.startsWith("skeleton/") && l["source-why"].includes("Study 93") && sk.some((k) => k.pcs.join() === l.bass.map(pcs).join())));
   }
   // step 2's second source: the partimento's schemata placed under the soprano, the bridge writing the rest
   {

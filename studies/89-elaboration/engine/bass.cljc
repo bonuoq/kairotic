@@ -21,7 +21,8 @@
             ["../../76-continuo/kairotic/under.mjs" :as under]
             ["./figures.mjs" :as fig]
             ["../../76-continuo/kairotic/continuo.mjs" :as continuo]
-            ["./voices.mjs" :as voices]))
+            ["./voices.mjs" :as voices]
+            ["../../93-tetrachord/kairotic/skeleton.mjs" :as skel]))
 
 (def names
   "The bridge's names of the twelve tonics (a key is written \"F# major\", \"Bb minor\")."
@@ -244,19 +245,19 @@
         u (if loose (build true) u0)]
     (if (not (.-possible u))
       []
-      (let [r (core/rng (cond (:join pl) 589 pl (+ 89 (:at pl) (* 7 (:shift pl)) (if (:applied pl) 1000 0) (* 13 (count (:id (:schema pl))))) :else 89)) w (.-weights u) best (js/Map.)]
+      (let [r (core/rng (cond (:join pl) 589 (:skeleton pl) (+ 931 (:skeleton pl)) pl (+ 89 (:at pl) (* 7 (:shift pl)) (if (:applied pl) 1000 0) (* 13 (count (:id (:schema pl))))) :else 89)) w (.-weights u) best (js/Map.)]
         (dotimes [_ (if pl schema-draws draws)]
           (when-let [d (.draw u r)]
             (let [id (.join (.-bass d) " ") cost (line-cost w (.-parts d))
                   chords (mapv (fn [x] {:root (get note-pc (:root x)) :kind (:kind x)}) (.-chords d))]
-              (when (and (or (nil? pl) (:join pl) (if (:ds pl) (fig/realizes? pl (vec (.-bass d))) (sch/realizes? pl (vec (.-bass d)))))
+              (when (and (or (nil? pl) (:join pl) (:skeleton pl) (if (:ds pl) (fig/realizes? pl (vec (.-bass d))) (sch/realizes? pl (vec (.-bass d)))))
                          (or (not (.has best id)) (< cost (:cost (.get best id)))))
                 (.set best id {:id id :bass (vec (.-bass d)) :figures (vec (.-figures d)) :chords (vec (.-chords d))
                                :keys (vec (.-keys d)) :names (spell-line (vec (.-keys d)) (vec (.-bass d))) :parts (.-parts d) :weights w :cost cost :loose loose
-                               :source (cond (:join pl) "join" pl (str (:id (:schema pl)) (when (:applied pl) "+applied")) :else "bridge")
-                               :source-name (cond (:join pl) "bridge, from the phrase before" pl (str (:name (:schema pl)) (when (:applied pl) " + applied")) :else "bridge")
-                               :source-why (cond (:join pl) (:why pl) pl (or (:why pl) (sch/why pl)) :else "the bridge's commonest ways under each quarter (Study 63)")
-                               :span (when (and pl (not (:join pl))) [(:at pl) (+ (:at pl) (:len pl))])
+                               :source (cond (:join pl) "join" (:skeleton pl) (str "skeleton/" (.join (:sets pl) "+")) pl (str (:id (:schema pl)) (when (:applied pl) "+applied")) :else "bridge")
+                               :source-name (cond (:join pl) "bridge, from the phrase before" (:skeleton pl) (str "skeleton (" (.join (:sets pl) " and ") ")") pl (str (:name (:schema pl)) (when (:applied pl) " + applied")) :else "bridge")
+                               :source-why (cond (:join pl) (:why pl) (:skeleton pl) (:why pl) pl (or (:why pl) (sch/why pl)) :else "the bridge's commonest ways under each quarter (Study 63)")
+                               :span (when (and pl (not (:join pl)) (not (:skeleton pl))) [(:at pl) (+ (:at pl) (:len pl))])
                                :traits (traits home (:soprano place) (vec (.-bass d)) chords)})))))
         (vec (sort-by :cost (vec (.values best))))))))
 
@@ -286,6 +287,50 @@
         pls (fig/chosen keys (:soprano place) (or (:strong place) []) q0 figure-places)]
     (vec (mapcat (fn [pl] (take 2 (lines cstep ctx place c pl))) pls))))
 
+(def skeleton-places "How many of the skeleton's lines are written under a phrase, at most." 6)
+(def skeleton-width "How many ways the skeleton keeps a quarter at a time (its beam)." 150)
+
+(defn skeleton-of
+  "The skeleton's lines under a phrase (Study 93, studies/93-tetrachord/engine/skeleton.cljc): basses that the rules of
+   counterpoint (canon-2, Studies 38–46) or of partimento (partimento-1, Studies 51–59, the Rule of the Octave giving
+   each note its chord) allow under the soprano, note against note, a quarter a note, the cheapest by the skeleton's own
+   costs; inside the cadence step 1 chose (the bass of its last quarters, and its family's before them). Each
+   {:U codes :midis :pcs :cost :sets}, cheapest first, one per line of pitch classes."
+  [cstep ctx place c]
+  (let [home (:key (:given ctx))
+        n (count (:soprano place)) h (or (:hold c) 0) [q0 q1 q2 & held] (quarters n h)
+        [_ p f] (:abs c)
+        fam (set (family cstep ctx place c))
+        hk (bridge-key home) ck (bridge-key (:key c))
+        cad-q (set (quarters n h))
+        keys (mapv (fn [q] (if (contains? cad-q q) ck hk)) (range n))
+        strong (let [s (or (:strong place) [])] (mapv (fn [q] (boolean (nth s q false))) (range n)))
+        g (skel/givenOfLine {:key hk :midis (vec (:soprano place)) :strong strong :keys keys})
+        K (:K g)
+        pc-of (fn [code] (t/pc (skel/midi K code)))
+        only (fn [ok] (filterv #(ok (pc-of %)) (:others g)))
+        allow (into {q0 (only #(contains? fam %)) q1 (only #(== % p)) q2 (only #(== % f))}
+                    (map (fn [q] [q (only #(== % f))]) held))
+        J (skel/judges g {:ends [8 3 5]})
+        ls (skel/bestLines g J {:width skeleton-width :allow allow})
+        by-pcs (reduce (fn [m l] (let [pcs (mapv pc-of (:U l)) k (.join pcs " ")]
+                                   (if (contains? m k) m (assoc m k (assoc l :pcs pcs :midis (mapv #(skel/midi K %) (:U l)))))))
+                       {} ls)]
+    (vec (take skeleton-places (sort-by :cost (vals by-pcs))))))
+
+(defn skeleton-lines
+  "The skeleton's lines (skeleton-of), each written by the bridge with those pitch classes on every quarter: the
+   bridge chooses the chords over them and their registers."
+  [cstep ctx place c]
+  (let [n (count (:soprano place))]
+    (vec (mapcat identity (map-indexed (fn [j l]
+                   (take 1 (lines cstep ctx place c
+                                  {:skeleton (inc j) :at 0 :len n :pcs (:pcs l) :sets (:sets l)
+                                   :why (str "a bass the rules of " (.join (mapv #(case % "counterpoint" "counterpoint (canon-2, Studies 38–46)"
+                                                                                       "partimento (partimento-1, Studies 51–59, the Rule of the Octave)") (:sets l)) " and ")
+                                             " allow under the soprano, note against note (Study 93's skeleton); the bridge chose its chords and registers")})))
+                 (skeleton-of cstep ctx place c))))))
+
 (defn prev-last
   "The last bass of the phrase before the one ctx is at, as the step chose it or the page shows it (nil for the first
    phrase, or where none is known)."
@@ -310,7 +355,7 @@
   [cstep ctx place c]
   (let [bl (lines cstep ctx place c nil)
         seen (set (map :id bl))
-        sl (remove #(contains? seen (:id %)) (concat (schema-lines cstep ctx place c) (figure-lines cstep ctx place c)))]
+        sl (remove #(contains? seen (:id %)) (concat (schema-lines cstep ctx place c) (figure-lines cstep ctx place c) (skeleton-lines cstep ctx place c)))]
     (vec (sort-by :cost (into bl (vals (reduce (fn [m x] (if (and (contains? m (:id x)) (<= (:cost (get m (:id x))) (:cost x))) m (assoc m (:id x) x))) {} sl)))))))
 
 ;; ───────── the named rules ─────────
