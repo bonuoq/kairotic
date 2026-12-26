@@ -1,42 +1,71 @@
 // SPDX-License-Identifier: MPL-2.0
-// Study 89 · the catalogue of Bach's cadences (discussion #731, step 1b): every phrase of the chorales, its cadence read
-// from his four voices by engine/reading.cljc (the chord on each of the last three quarters, on the beat and its
-// eighth; what the V carries), figured, and the formula of IJzerman's it is an instance of, or none with its shape.
-// Writes data/catalogue.json (from the corpus: CC BY-NC-SA, it stays in the study) and prints the count by formula and
-// the shapes with no formula, commonest first, for the musician to name.
-//   node studies/89-elaboration/tools/catalogue.mjs [--check]
-import { readFileSync, writeFileSync } from "node:fs";
-import { PHRASES, heldOut } from "./corpus.mjs";
-import * as R from "../kairotic/reading.mjs";
-import * as T from "../kairotic/tonal.mjs";
+// GENERATED from tools/catalogue.cljc by Squint 0.16.220 (tools/compile.mjs): do not edit; edit the .cljc and compile again.
+import * as squint_core from '../kairotic/squint-core.mjs';
+import * as fs from 'node:fs';
+import { PHRASES, heldOut } from './corpus.mjs';
+import * as r from '../kairotic/reading.mjs';
+import * as t from '../kairotic/tonal.mjs';
+var phrases = squint_core.filterv((function (_PERCENT_1) {
+return (squint_core.count(squint_core.get(_PERCENT_1, "satb")) >= 3);
 
-const here = (p) => new URL(p, import.meta.url);
-const entries = [];
-// the last phrase of each chorale, which closes in the chorale's key
-const lastOf = new Map(PHRASES.filter((p) => p.satb.length >= 3).map((p) => [p.chorale, p.id]));
-for (const p of PHRASES) {
-  if (p.satb.length < 3) continue;
-  const r = R.read_cadence(p, lastOf.get(p.chorale) === p.id);
-  const at = r.at, sop = p.satb.map((q) => q[0]);
-  entries.push({
-    id: p.id, chorale: p.chorale, heldOut: heldOut(p.chorale), key: r.key.name, mode: r.key.mode,
-    soprano: [at - 1, at].map((q) => T.deg(r.key, sop[q])), bass: r.bass, figured: r.figured, figure: r.figure,
-    formula: r.formula || null, hold: r.hold, shape: r.shape,
-  });
-}
-const text = JSON.stringify({
-  about: "Bach's chorale cadences as Study 89 reads them (tools/catalogue.mjs, engine/reading.cljc). From the chorales of studies/_shared/chorales (CC BY-NC-SA 4.0): this file is under the same licence and stays in the study.",
-  entries,
-}, null, 0).replace(/\},\{/g, "},\n{");
-const file = here("../data/catalogue.json");
-if (process.argv.includes("--check")) {
-  if (readFileSync(file, "utf8") !== text + "\n") { console.error("✗ data/catalogue.json is not what the reader reads: run tools/catalogue.mjs"); process.exit(1); }
-  console.log("✓ data/catalogue.json up to date");
-} else writeFileSync(file, text + "\n");
+}), PHRASES);
+var last_of = squint_core.reduce((function (m, p) {
+return squint_core.assoc(m, squint_core.get(p, "chorale"), squint_core.get(p, "id"));
 
-const count = (xs) => [...xs.reduce((m, x) => m.set(x, (m.get(x) || 0) + 1), new Map())].sort((a, b) => b[1] - a[1]);
-const named = entries.filter((e) => e.formula);
-console.log(`${entries.length} phrases; ${named.length} (${(100 * named.length / entries.length).toFixed(1)} %) an instance of a formula`);
-for (const [f, n] of count(entries.map((e) => e.formula || "none"))) console.log(`  ${f.padEnd(14)} ${n}`);
-console.log("no formula, by shape (the bass in movable do · his chords · the mode), commonest first:");
-for (const [s, n] of count(entries.filter((e) => !e.formula).map((e) => e.shape)).slice(0, 30)) console.log(`  ${String(n).padStart(3)}  ${s}`);
+}), ({}), phrases);
+var entries = squint_core.mapv((function (p) {
+const c_1 = r.read_cadence(p, squint_core._EQ_(squint_core.get(last_of, squint_core.get(p, "chorale")), squint_core.get(p, "id")));
+const at_2 = squint_core.get(c_1, "at");
+const sop_3 = squint_core.mapv(squint_core.first, squint_core.get(p, "satb"));
+return ({"figure": squint_core.get(c_1, "figure"), "figured": squint_core.get(c_1, "figured"), "key": squint_core.get(squint_core.get(c_1, "key"), "name"), "soprano": squint_core.mapv((function (_PERCENT_1) {
+return t.deg(squint_core.get(c_1, "key"), squint_core.nth(sop_3, _PERCENT_1));
+
+}), [(at_2 - 1), at_2]), "bass": squint_core.get(c_1, "bass"), "mode": squint_core.get(squint_core.get(c_1, "key"), "mode"), "hold": squint_core.get(c_1, "hold"), "chorale": squint_core.get(p, "chorale"), "id": squint_core.get(p, "id"), "shape": squint_core.get(c_1, "shape"), "formula": (() => {
+const or_4_5 = squint_core.get(c_1, "formula");
+if (squint_core.truth_(or_4_5)) {
+return or_4_5} else {
+return null};
+
+})(), "heldOut": heldOut(squint_core.get(p, "chorale"))});
+
+}), phrases);
+var fields = ["about", "entries", "id", "chorale", "heldOut", "key", "mode", "soprano", "bass", "figured", "figure", "formula", "hold", "shape"];
+var text = JSON.stringify(({"about": "Bach's chorale cadences as Study 89 reads them (tools/catalogue.mjs, engine/reading.cljc). From the chorales of studies/_shared/chorales (CC BY-NC-SA 4.0): this file is under the same licence and stays in the study.", "entries": entries}), fields, 0).replaceAll("},{", "},\n{");
+var file = (new URL("../data/catalogue.json", import.meta.url));
+if (squint_core.truth_(process.argv.includes("--check"))) {
+if (!(fs.readFileSync(file, "utf8") === `${text??''}${"\n"}`)) {
+console.error("✗ data/catalogue.json is not what the reader reads: run tools/catalogue.mjs");
+process.exit(1)} else {
+squint_core.println("✓ data/catalogue.json up to date")}} else {
+fs.writeFileSync(file, `${text??''}${"\n"}`)};
+var commonest = function (xs) {
+return squint_core.sort_by((function (_PERCENT_1) {
+return (-(squint_core.second(_PERCENT_1)));
+
+}), squint_core.frequencies(xs));
+
+};
+let n93 = squint_core.count(entries);
+let named94 = squint_core.count(squint_core.filter("formula", entries));
+squint_core.println(`${n93??''}${" phrases; "}${named94??''}${" ("}${((100 * named94) / n93).toFixed(1)??''}${" %) an instance of a formula"}`);
+for (let G__1 of squint_core.iterable(commonest(squint_core.map((function (_PERCENT_1) {
+const or_2_3 = squint_core.get(_PERCENT_1, "formula");
+if (squint_core.truth_(or_2_3)) {
+return or_2_3} else {
+return "none"};
+
+}), entries)))) {
+let vec___495 = G__1;
+let f96 = squint_core.nth(vec___495, 0, null);
+let n97 = squint_core.nth(vec___495, 1, null);
+squint_core.println(`${"  "}${f96.padEnd(14)??''}${" "}${n97??''}`)
+};
+squint_core.println("no formula, by shape (the bass in movable do · his chords · the mode), commonest first:");
+for (let G__1 of squint_core.iterable(squint_core.take(30, commonest(squint_core.map("shape", squint_core.remove("formula", entries)))))) {
+let vec___298 = G__1;
+let s99 = squint_core.nth(vec___298, 0, null);
+let n100 = squint_core.nth(vec___298, 1, null);
+squint_core.println(`${"  "}${`${n100??''}`.padStart(3)??''}${"  "}${s99??''}`)
+};
+
+export { phrases, last_of, entries, fields, text, file, commonest }

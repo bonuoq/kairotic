@@ -1,86 +1,352 @@
 // SPDX-License-Identifier: MPL-2.0
-// Study 89 · step 4 counted on the held-out chorales (discussion #731): the alto and the tenor bach-4 writes between the
-// soprano and the line step 2 chose, its figures obeyed, beside Bach's. How many phrases have voices, how many lines
-// step 2 refuses because none fit under them, and how the inner voices move and lie (the cheapest realization, no draw).
-// Calibration only: what is habitual.
-// With --traits, how often Bach's voices do what step 4 lets as traits (voices.cljc's trait-rates), on the calibration
-// chorales, a quarter at a time: 7th chords, complete or with a tone left out, among them.
-//   node studies/89-elaboration/tools/voices.mjs [--limit N] [--chorales 5,10,15]
-//   node studies/89-elaboration/tools/voices.mjs --traits
-import { chorales, heldOut } from "./corpus.mjs";
-import * as P from "../kairotic/plan.mjs";
-import * as B from "../kairotic/bass.mjs";
-import * as V from "../kairotic/voices.mjs";
-import * as core from "../kairotic/core.mjs";
-import { tables } from "../kairotic/cadence_tables.mjs";
-import * as S from "../kairotic/schemata.mjs";
-import * as PM from "../../../packages/cac/assets/partimento.mjs";
-
-if (process.argv.includes("--traits")) {
-  const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-  const tonic = (k) => { const m = /^([A-G])([#b]?)/.exec(k); return (PC[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0) + 12) % 12; };
-  let q = 0, n = 0; const c = { "tenor-above-alto": 0, "alto-above-soprano": 0, "soprano-alto-apart": 0, "alto-tenor-apart": 0, "leading-tone-doubled": 0 };
-  for (const ch of chorales().filter((x) => !heldOut(x.chorale))) for (const p of ch.phrases) { n++; p.satb.forEach(([s, a, t, b], i) => { q++;
-    if (t > a) c["tenor-above-alto"]++; if (a > s) c["alto-above-soprano"]++; if (s - a > 12) c["soprano-alto-apart"]++; if (a - t > 12) c["alto-tenor-apart"]++;
-    const lt = (tonic(p.keys[i]) + 11) % 12; if ([s, a, t, b].filter((m) => ((m % 12) + 12) % 12 === lt).length >= 2) c["leading-tone-doubled"]++; }); }
-  // an inverted 7th chord with a tone left out (and complete): the four voices' pitch classes read as a 7th chord
-  const m = (x) => ((x % 12) + 12) % 12;
-  const seventh = (sq) => { const S = new Set(sq.map(m));
-    for (const r of S) { const iv = [...S].map((p) => m(p - r)), th = iv.find((x) => x === 3 || x === 4), fi = iv.find((x) => x === 6 || x === 7 || x === 8);
-      const sv = iv.find((x) => x === 10 || x === 11 || (x === 9 && iv.includes(3) && iv.includes(6)));
-      if (sv == null || (th == null && fi == null) || !iv.every((x) => [0, th, fi, sv].includes(x))) continue;
-      const inv = { 0: "7", [th]: "6/5", [fi]: "6/4/3", [sv]: "4/2" }[m(sq[3] - r)];
-      return `${inv} ${th == null ? "without its 3rd" : fi == null ? "without its 5th" : "complete"}`; }
-    return null; };
-  const sv = {};
-  for (const ch of chorales().filter((x) => !heldOut(x.chorale))) for (const p of ch.phrases) for (const sq of p.satb) { const k = seventh(sq); if (k) sv[k] = (sv[k] || 0) + 1; }
-  Object.assign(c, sv);
-  console.log(`${n} phrases, ${q} quarters (calibration)`);
-  for (const [k, v] of Object.entries(c)) console.log(`  ${k.padEnd(22)} ${v} (${(v / q).toFixed(5)})`);
-  process.exit(0);
-}
-const li = process.argv.indexOf("--limit"), limit = li > 0 ? Number(process.argv[li + 1]) : Infinity;
-const ci = process.argv.indexOf("--chorales"), only = ci > 0 ? process.argv[ci + 1].split(",").map(Number) : null;
-const cs = chorales().filter((c) => (only ? only.includes(c.chorale) : heldOut(c.chorale))).slice(0, limit);
-const SK = S.skeletons(PM);
-const acc = { seventh: 0, phrases: 0, voiced: 0, noLine: 0, noVoices: 0, refused: 0, lines: 0, alts: 0, ms: 0, counts: [] };
-const why = {}, moves = { engine: {}, Bach: {} }, lie = { engine: [0, 0, 0, 0], Bach: [0, 0, 0, 0] };
-const cls = (d) => (d === 0 ? "held" : d <= 2 ? "step" : d <= 4 ? "third" : "wider");
-const tally = (who, satb) => {
-  for (const v of [1, 2]) for (let t = 1; t < satb.length; t++) { const k = cls(Math.abs(satb[t][v] - satb[t - 1][v])); moves[who][k] = (moves[who][k] || 0) + 1; }
-  for (const q of satb) { lie[who][0] += q[0] - q[1]; lie[who][1] += q[1] - q[2]; lie[who][2] += q[2] - q[3]; lie[who][3]++; }
+// GENERATED from tools/voices.cljc by Squint 0.16.220 (tools/compile.mjs): do not edit; edit the .cljc and compile again.
+import * as squint_core from '../kairotic/squint-core.mjs';
+import { chorales, heldOut } from './corpus.mjs';
+import * as plan from '../kairotic/plan.mjs';
+import * as b from '../kairotic/bass.mjs';
+import * as v from '../kairotic/voices.mjs';
+import * as core from '../kairotic/core.mjs';
+import { tables } from '../kairotic/cadence_tables.mjs';
+import * as s from '../kairotic/schemata.mjs';
+import * as pm from '../../../packages/cac/assets/partimento.mjs';
+var argv = process.argv;
+var arg_after = function (flag) {
+const i_1 = argv.indexOf(flag);
+if ((i_1 > 0)) {
+return squint_core.nth(argv, (i_1 + 1));
 };
-for (const ch of cs) {
-  const t0 = performance.now();
-  const pr = V.problem(B.problem(P.problem(ch.key, ch.phrases, tables))); pr.given.partimento = PM; pr.given.skeletons = SK;
-  const out = core.solve(pr, { weights: {}, off: [] }, {});
-  acc.ms += performance.now() - t0;
-  const bass = out.trace.filter((e) => e.step === "bass");
-  for (const e of bass) { acc.refused += e.refused.filter((j) => j.refused.rule === "bass/inner-voices" || j.refused.rule === "bass/seventh-prepared").length;
-                          acc.seventh += e.refused.filter((j) => j.refused.rule === "bass/seventh-prepared").length; acc.lines += e.remain; }
-  out.trace.filter((e) => e.step === "voices").forEach((e, i) => {
-    acc.phrases++;
-    const line = out.chosen.bass[i];
-    if (!line) { acc.noLine++; return; }
-    if (e.chosen == null) {
-      acc.noVoices++;
-      const f = V.inner_fit({ given: out.given, fixed: out.chosen, index: i }, ch.phrases[i], line);
-      const w = (f.why || "?").replace(/^.*: quarter \d+, /, ""); why[w] = (why[w] || 0) + 1; return;
-    }
-    acc.voiced++; acc.alts += e.remain;
-    const c = e.alternatives[e.chosen].cand; if (c.count != null) acc.counts.push(Number(c.count));
-    tally("engine", c.satb); tally("Bach", ch.phrases[i].satb);
-  });
-  process.stderr.write(".");
+
+};
+var pc = function (x) {
+return squint_core.mod(x, 12);
+
+};
+var f1 = function (x) {
+return x.toFixed(1);
+
+};
+var letter_pc = ({"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11});
+var tonic = function (k) {
+const vec___1_4 = /^([A-G])([#b]?)/.exec(k);
+const __5 = squint_core.nth(vec___1_4, 0, null);
+const l_6 = squint_core.nth(vec___1_4, 1, null);
+const alter_7 = squint_core.nth(vec___1_4, 2, null);
+return pc((squint_core.get(letter_pc, l_6) + (() => {
+const G__144_8 = alter_7;
+switch (G__144_8) {case "#":
+return 1;
+
+break;
+case "b":
+return -1;
+
+break;
+default:
+return 0};
+
+})() + 12));
+
+};
+var seventh = function (sq) {
+return squint_core.first(squint_core.lazy((function* () {
+for (let G__1 of squint_core.iterable(squint_core.distinct(squint_core.map(pc, sq)))) {
+const r_2 = G__1;
+const iv_3 = squint_core.mapv((function (_PERCENT_1) {
+return pc((_PERCENT_1 - r_2));
+
+}), squint_core.distinct(squint_core.map(pc, sq)));
+const th_4 = squint_core.first(squint_core.filter((function (_PERCENT_1) {
+if ((_PERCENT_1 === 3)) {
+return true} else {
+return (_PERCENT_1 === 4)};
+
+}), iv_3));
+const fi_5 = squint_core.first(squint_core.filter((function (_PERCENT_1) {
+if ((_PERCENT_1 === 6)) {
+return true} else {
+if ((_PERCENT_1 === 7)) {
+return true} else {
+return (_PERCENT_1 === 8)}};
+
+}), iv_3));
+const sv_6 = squint_core.first(squint_core.filter((function (_PERCENT_1) {
+if ((_PERCENT_1 === 10)) {
+return true} else {
+if ((_PERCENT_1 === 11)) {
+return true} else {
+if ((_PERCENT_1 === 9)) {
+const and_7_8 = iv_3.includes(3);
+if (squint_core.truth_(and_7_8)) {
+return iv_3.includes(6)} else {
+return and_7_8};
+} else {
+return false}}};
+
+}), iv_3));
+if (((!(sv_6 == null)) && (((((!(th_4 == null)) || (!(fi_5 == null)))) && (squint_core.every_QMARK_((function (_PERCENT_1) {
+return [0, th_4, fi_5, sv_6].includes(_PERCENT_1);
+
+}), iv_3)))))) {
+yield (yield* (function* () {
+const bass_9 = pc((squint_core.nth(sq, 3) - r_2));
+return `${(((bass_9 === sv_6)) ? ("4/2") : (((((!(fi_5 == null)) && ((bass_9 === fi_5)))) ? ("6/4/3") : (((((!(th_4 == null)) && ((bass_9 === th_4)))) ? ("6/5") : ("7"))))))??''}${" "}${(((th_4 == null)) ? ("without its 3rd") : ((((fi_5 == null)) ? ("without its 5th") : ("complete"))))??''}`;
+
+})());}
 }
-const f = (x) => x.toFixed(1), pct = (o) => { const n = Object.values(o).reduce((a, b) => a + b, 0); return (k) => f((100 * (o[k] || 0)) / n); };
-const med = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
-console.log(`\n${cs.length} chorales (held out), ${acc.phrases} phrases, the cheapest of everything (no draw); ${(acc.ms / cs.length / 1000).toFixed(1)} s a chorale`);
-console.log(`alto and tenor written: ${acc.voiced}; no line: ${acc.noLine}; no voices under the line (none fitted any line): ${acc.noVoices}`);
-if (acc.noVoices) console.log(`  where they stop: ${Object.entries(why).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join("; ")}`);
-console.log(`lines refused for want of voices: ${f(acc.refused / acc.phrases)} a phrase, ${f(acc.seventh / acc.phrases)} of them a 7th no voice can prepare (bass/seventh-prepared) (${f(acc.lines / acc.phrases)} left); realizations drawn ${f(acc.alts / Math.max(1, acc.voiced))}, counted in all: median ${med(acc.counts)} (${acc.counts.length} counted in time)`);
-const me = pct(moves.engine), mb = pct(moves.Bach);
-console.log(`inner voices' moves   engine  Bach`);
-for (const k of ["held", "step", "third", "wider"]) console.log(`  ${k.padEnd(8)}          ${me(k).padStart(6)} ${mb(k).padStart(6)} %`);
-const L = (w, k) => f(lie[w][k] / lie[w][3]);
-console.log(`apart (semitones), engine / Bach: soprano–alto ${L("engine", 0)} / ${L("Bach", 0)}, alto–tenor ${L("engine", 1)} / ${L("Bach", 1)}, tenor–bass ${L("engine", 2)} / ${L("Bach", 2)}`);
+return null;
+
+})));
+
+};
+var quarter_traits = function (p__145, k) {
+const vec___1_4 = p__145;
+const so_5 = squint_core.nth(vec___1_4, 0, null);
+const a_6 = squint_core.nth(vec___1_4, 1, null);
+const t_7 = squint_core.nth(vec___1_4, 2, null);
+const bs_8 = squint_core.nth(vec___1_4, 3, null);
+const sq_9 = vec___1_4;
+const lt_10 = pc((tonic(k) + 11));
+const G__146_11 = [];
+const G__146_12 = (((t_7 > a_6)) ? (squint_core.conj(G__146_11, "tenor-above-alto")) : (G__146_11));
+const G__146_13 = (((a_6 > so_5)) ? (squint_core.conj(G__146_12, "alto-above-soprano")) : (G__146_12));
+const G__146_14 = ((((so_5 - a_6) > 12)) ? (squint_core.conj(G__146_13, "soprano-alto-apart")) : (G__146_13));
+const G__146_15 = ((((a_6 - t_7) > 12)) ? (squint_core.conj(G__146_14, "alto-tenor-apart")) : (G__146_14));
+if ((squint_core.count(squint_core.filter((function (_PERCENT_1) {
+return (pc(_PERCENT_1) === lt_10);
+
+}), [so_5, a_6, t_7, bs_8])) >= 2)) {
+return squint_core.conj(G__146_15, "leading-tone-doubled")} else {
+return G__146_15};
+
+};
+var traits_BANG_ = function () {
+const ps_1 = squint_core.vec(squint_core.mapcat("phrases", squint_core.remove((function (_PERCENT_1) {
+return heldOut(squint_core.get(_PERCENT_1, "chorale"));
+
+}), chorales())));
+const quarters_2 = squint_core.vec(squint_core.lazy((function* () {
+for (let G__3 of squint_core.iterable(ps_1)) {
+const p_4 = G__3;
+for (let G__5 of squint_core.iterable(squint_core.map_indexed(squint_core.vector, squint_core.get(p_4, "satb")))) {
+const vec___6_9 = G__5;
+const i_10 = squint_core.nth(vec___6_9, 0, null);
+const sq_11 = squint_core.nth(vec___6_9, 1, null);
+yield [sq_11, squint_core.nth(squint_core.get(p_4, "keys"), i_10)];
+}
+}
+return null;
+
+})));
+const q_12 = squint_core.count(quarters_2);
+const named_13 = squint_core.frequencies(squint_core.mapcat((function (p__147) {
+const vec___14_17 = p__147;
+const sq_18 = squint_core.nth(vec___14_17, 0, null);
+const k_19 = squint_core.nth(vec___14_17, 1, null);
+return quarter_traits(sq_18, k_19);
+
+}), quarters_2));
+const sevenths_20 = squint_core.frequencies(squint_core.keep((function (p__148) {
+const vec___21_24 = p__148;
+const sq_25 = squint_core.nth(vec___21_24, 0, null);
+return seventh(sq_25);
+
+}), quarters_2));
+squint_core.println(`${squint_core.count(ps_1)??''}${" phrases, "}${q_12??''}${" quarters (calibration)"}`);
+for (let G__26 of squint_core.iterable(squint_core.concat(squint_core.map((function (k) {
+return [k, (k in named_13 ? named_13[k] : 0)];
+
+}), ["tenor-above-alto", "alto-above-soprano", "soprano-alto-apart", "alto-tenor-apart", "leading-tone-doubled"]), sevenths_20))) {
+const vec___27_30 = G__26;
+const k_31 = squint_core.nth(vec___27_30, 0, null);
+const n_32 = squint_core.nth(vec___27_30, 1, null);
+squint_core.println(`${"  "}${k_31.padEnd(22)??''}${" "}${n_32??''}${" ("}${(n_32 / q_12).toFixed(5)??''}${")"}`)
+};
+return process.exit(0);
+
+};
+if (squint_core.truth_(argv.includes("--traits"))) {
+traits_BANG_()};
+var limit = (() => {
+const temp__23135__auto___1 = arg_after("--limit");
+if (squint_core.truth_(temp__23135__auto___1)) {
+const n_2 = temp__23135__auto___1;
+return Number(n_2);
+} else {
+return Infinity};
+
+})();
+var only = (() => {
+const temp__23171__auto___1 = arg_after("--chorales");
+if (squint_core.truth_(temp__23171__auto___1)) {
+const cs_2 = temp__23171__auto___1;
+return squint_core.mapv(Number, cs_2.split(","));
+};
+
+})();
+var chosen = squint_core.vec(squint_core.filterv((function (_PERCENT_1) {
+if (squint_core.truth_(only)) {
+return only.includes(squint_core.get(_PERCENT_1, "chorale"))} else {
+return heldOut(squint_core.get(_PERCENT_1, "chorale"))};
+
+}), chorales()).slice(0, limit));
+var skeletons = s.skeletons(pm);
+var move_class = function (d) {
+if ((d === 0)) {
+return "held"} else {
+if ((d <= 2)) {
+return "step"} else {
+if ((d <= 4)) {
+return "third"} else {
+return "wider"}}};
+
+};
+var moves = function (satb) {
+return squint_core.lazy((function* () {
+for (let G__1 of squint_core.iterable([1, 2])) {
+const vc_2 = G__1;
+for (let G__3 of squint_core.iterable(squint_core.range(1, squint_core.count(satb)))) {
+const t_4 = G__3;
+yield move_class(Math.abs((squint_core.nth(squint_core.nth(satb, t_4), vc_2) - squint_core.nth(squint_core.nth(satb, (t_4 - 1)), vc_2))));
+}
+}
+return null;
+
+}));
+
+};
+var apart = function (satb) {
+return squint_core.map((function (p__149) {
+const vec___1_4 = p__149;
+const so_5 = squint_core.nth(vec___1_4, 0, null);
+const a_6 = squint_core.nth(vec___1_4, 1, null);
+const t_7 = squint_core.nth(vec___1_4, 2, null);
+const bs_8 = squint_core.nth(vec___1_4, 3, null);
+return [(so_5 - a_6), (a_6 - t_7), (t_7 - bs_8)];
+
+}), satb);
+
+};
+var chorale_run = function (ch) {
+const t0_1 = performance.now();
+const pr_2 = v.problem(b.problem(plan.problem(squint_core.get(ch, "key"), squint_core.get(ch, "phrases"), tables)));
+const __3 = (squint_core.get(pr_2, "given")["partimento"] = pm);
+const __4 = (squint_core.get(pr_2, "given")["skeletons"] = skeletons);
+const out_5 = core.solve(pr_2, ({"weights": ({}), "off": []}), ({}));
+const ms_6 = (performance.now() - t0_1);
+const bass_steps_7 = squint_core.filterv((function (_PERCENT_1) {
+return ("bass" === squint_core.get(_PERCENT_1, "step"));
+
+}), squint_core.get(out_5, "trace"));
+const refused_by_8 = (function (rules, e) {
+return squint_core.count(squint_core.filter((function (_PERCENT_1) {
+return rules.includes(squint_core.get(squint_core.get(_PERCENT_1, "refused"), "rule"));
+
+}), squint_core.get(e, "refused")));
+
+});
+const rows_9 = squint_core.vec(squint_core.map_indexed((function (i, e) {
+const line_10 = squint_core.nth(squint_core.get(squint_core.get(out_5, "chosen"), "bass"), i, null);
+if (squint_core.not(line_10)) {
+return ({"no-line": true})} else {
+if ((squint_core.get(e, "chosen") == null)) {
+const f_11 = v.inner_fit(({"given": squint_core.get(out_5, "given"), "fixed": squint_core.get(out_5, "chosen"), "index": i}), squint_core.nth(squint_core.get(ch, "phrases"), i), line_10);
+return ({"why": (() => {
+const or_12_13 = squint_core.get(f_11, "why");
+if (squint_core.truth_(or_12_13)) {
+return or_12_13} else {
+return "?"};
+
+})().replace(/^.*: quarter \d+, /, "")});
+} else {
+const c_14 = squint_core.get(squint_core.get(squint_core.get(e, "alternatives"), squint_core.get(e, "chosen")), "cand");
+return ({"satb": squint_core.get(c_14, "satb"), "bach": squint_core.get(squint_core.nth(squint_core.get(ch, "phrases"), i), "satb"), "alts": squint_core.get(e, "remain"), "count": ((!(squint_core.get(c_14, "count") == null)) ? (Number(squint_core.get(c_14, "count"))) : (null))});
+}};
+
+}), squint_core.filterv((function (_PERCENT_1) {
+return ("voices" === squint_core.get(_PERCENT_1, "step"));
+
+}), squint_core.get(out_5, "trace"))));
+process.stderr.write(".");
+return ({"ms": ms_6, "rows": rows_9, "refused": squint_core.reduce(squint_core._PLUS_, 0, squint_core.map((function (_PERCENT_1) {
+return refused_by_8(["bass/inner-voices", "bass/seventh-prepared"], _PERCENT_1);
+
+}), bass_steps_7)), "seventh": squint_core.reduce(squint_core._PLUS_, 0, squint_core.map((function (_PERCENT_1) {
+return refused_by_8(["bass/seventh-prepared"], _PERCENT_1);
+
+}), bass_steps_7)), "lines": squint_core.reduce(squint_core._PLUS_, 0, squint_core.map("remain", bass_steps_7))});
+
+};
+var runs = squint_core.mapv(chorale_run, chosen);
+var rows = squint_core.vec(squint_core.mapcat("rows", runs));
+var voiced = squint_core.filterv("satb", rows);
+var total = function (f, xs) {
+return squint_core.reduce(squint_core._PLUS_, 0, squint_core.map(f, xs));
+
+};
+var pct_of = function (o) {
+const n_1 = squint_core.reduce(squint_core._PLUS_, 0, squint_core.vals(o));
+return function (k) {
+return f1(((100 * squint_core.get(o, k, 0)) / n_1));
+
+};
+
+};
+var median = function (xs) {
+const s_1 = squint_core.vec(squint_core.sort(xs));
+if (squint_core.truth_(squint_core.seq(s_1))) {
+return squint_core.nth(s_1, Math.floor((squint_core.count(s_1) / 2)))} else {
+return 0};
+
+};
+let n150 = squint_core.count(rows);
+let no_voices151 = squint_core.filterv("why", rows);
+let counts152 = squint_core.keep("count", voiced);
+let me153 = pct_of(squint_core.frequencies(squint_core.mapcat((function (_PERCENT_1) {
+return moves(squint_core.get(_PERCENT_1, "satb"));
+
+}), voiced)));
+let mb154 = pct_of(squint_core.frequencies(squint_core.mapcat((function (_PERCENT_1) {
+return moves(squint_core.get(_PERCENT_1, "bach"));
+
+}), voiced)));
+let lie155 = (function (k) {
+const xs_1 = squint_core.mapcat(k, voiced);
+return function (j) {
+return f1((total((function (_PERCENT_1) {
+return squint_core.nth(_PERCENT_1, j);
+
+}), xs_1) / squint_core.count(xs_1)));
+
+};
+
+});
+let le156 = lie155((function (_PERCENT_1) {
+return apart(squint_core.get(_PERCENT_1, "satb"));
+
+}));
+let lb157 = lie155((function (_PERCENT_1) {
+return apart(squint_core.get(_PERCENT_1, "bach"));
+
+}));
+squint_core.println(`${"\n"}${squint_core.count(chosen)??''}${" chorales (held out), "}${n150??''}${" phrases, the cheapest of everything (no draw); "}${(total("ms", runs) / squint_core.count(chosen) / 1000).toFixed(1)??''}${" s a chorale"}`);
+squint_core.println(`${"alto and tenor written: "}${squint_core.count(voiced)??''}${"; no line: "}${squint_core.count(squint_core.filter("no-line", rows))??''}${"; no voices under the line (none fitted any line): "}${squint_core.count(no_voices151)??''}`);
+if (squint_core.truth_(squint_core.seq(no_voices151))) {
+squint_core.println(`${"  where they stop: "}${squint_core.mapv((function (p__158) {
+const vec___2_5 = p__158;
+const k_6 = squint_core.nth(vec___2_5, 0, null);
+const v_7 = squint_core.nth(vec___2_5, 1, null);
+return `${k_6??''}${" "}${v_7??''}`;
+
+}), squint_core.sort_by((function (_PERCENT_1) {
+return (-(squint_core.second(_PERCENT_1)));
+
+}), squint_core.frequencies(squint_core.map("why", no_voices151)))).join("; ")??''}`)};
+squint_core.println(`${"lines refused for want of voices: "}${f1((total("refused", runs) / n150))??''}${" a phrase, "}${f1((total("seventh", runs) / n150))??''}${" of them a 7th no voice can prepare (bass/seventh-prepared) ("}${f1((total("lines", runs) / n150))??''}${" left); realizations drawn "}${f1((total("alts", voiced) / squint_core.max(1, squint_core.count(voiced))))??''}${", counted in all: median "}${median(counts152)??''}${" ("}${squint_core.count(counts152)??''}${" counted in time)"}`);
+squint_core.println("inner voices' moves   engine  Bach");
+for (let G__8 of squint_core.iterable(["held", "step", "third", "wider"])) {
+const k_9 = G__8;
+squint_core.println(`${"  "}${k_9.padEnd(8)??''}${"          "}${me153(k_9).padStart(6)??''}${" "}${mb154(k_9).padStart(6)??''}${" %"}`)
+};
+squint_core.println(`${"apart (semitones), engine / Bach: soprano–alto "}${le156(0)??''}${" / "}${lb157(0)??''}${", alto–tenor "}${le156(1)??''}${" / "}${lb157(1)??''}${", tenor–bass "}${le156(2)??''}${" / "}${lb157(2)??''}`);
+
+export { total, tonic, quarter_traits, move_class, pct_of, voiced, letter_pc, moves, arg_after, seventh, limit, traits_BANG_, runs, skeletons, chosen, f1, argv, rows, only, pc, apart, chorale_run, median }

@@ -190,9 +190,14 @@ una página (`kairotic/squint-core.mjs`). En un bucle caliente, compara números
 Clojure (5–6× más lenta en la prueba de velocidad de la #731; el mismo código en Scittle iba unas 50× más lento que
 compilado).
 
+Las herramientas que cuentan y miden (`tools/*.cljc`: las tablas, el catálogo, la cobertura, las medidas de cada paso)
+también son Clojure, compiladas igual a los `tools/*.mjs` de al lado, que se ejecutan en Node como antes y dan las mismas
+cifras. Dos siguen en JavaScript: `tools/compile.mjs`, que lanza el compilador, y `studies/_shared/compile.mjs`, la
+compilación misma.
+
 ```sh
 npm install --no-save squint-cljs@0.16.220
-node studies/89-elaboration/tools/compile.mjs            # tras cambiar engine/*.cljc
+node studies/89-elaboration/tools/compile.mjs            # tras cambiar engine/*.cljc o tools/*.cljc
 node studies/89-elaboration/tools/compile.mjs --check    # lo que corre el CI
 node studies/89-elaboration/tests/kernel.mjs             # las pruebas del motor, en Node
 ```

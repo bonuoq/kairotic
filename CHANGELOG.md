@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Study 89's tools are Clojure** (#731). The scripts that count the tables, read the catalogue and measure each
+  step (`tools/*.cljc`) are compiled by Squint as the engine is, to the `tools/*.mjs` that run in Node; they print the
+  same numbers and write the same files. `studies/_shared/compile.mjs` compiles a study's `tools/*.cljc` when asked
+  (`tools: true`), and CI checks them with the rest.
 - **`cac judge` judges what `cac partimento` writes by the style it was written in, too** (#323, `@kairotic/cac` 0.20.2).
   `cac partimento` writes its style at the root of its tree (`:style`), as `cac inner` does; asked for another style than the
   usual one, what it wrote was judged by rules it had not been written by.

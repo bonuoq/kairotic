@@ -179,9 +179,14 @@ to. The compiled code loads Squint's runtime (EPL-1.0) from npm in Node and from
 (`kairotic/squint-core.mjs`). In a hot loop compare numbers with `==`: `=` is Clojure's deep equality (5–6× slower in
 the speed test of #731; the same code in Scittle ran about 50× slower than compiled).
 
+The tools that count and measure (`tools/*.cljc`: the tables, the catalogue, coverage, the measures of each step) are
+Clojure too, compiled the same way to the `tools/*.mjs` beside them, which run in Node as before and print the same
+numbers. Two stay in JavaScript: `tools/compile.mjs`, which runs the compiler, and `studies/_shared/compile.mjs`, the
+build itself.
+
 ```sh
 npm install --no-save squint-cljs@0.16.220
-node studies/89-elaboration/tools/compile.mjs            # after changing engine/*.cljc
+node studies/89-elaboration/tools/compile.mjs            # after changing engine/*.cljc or tools/*.cljc
 node studies/89-elaboration/tools/compile.mjs --check    # what CI runs
 node studies/89-elaboration/tests/kernel.mjs             # the engine's tests, in Node
 ```
