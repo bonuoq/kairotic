@@ -47,6 +47,44 @@ return 1};
 })());
 
 };
+var said = (new WeakMap());
+var nothing = ({});
+var ask = function (r, ctx, cand) {
+if (squint_core.truth_((() => {
+const and_1_2 = squint_core.get(r, "pure");
+if (squint_core.truth_(and_1_2)) {
+if (!(cand == null)) {
+return squint_core.object_QMARK_(cand)} else {
+return false}} else {
+return and_1_2};
+
+})())) {
+const m_3 = (() => {
+const or_4_5 = said.get(cand);
+if (squint_core.truth_(or_4_5)) {
+return or_4_5} else {
+const m_6 = (new Map());
+said.set(cand, m_6);
+return m_6;
+};
+
+})();
+const id_7 = squint_core.get(r, "id");
+if (squint_core.truth_(m_3.has(id_7))) {
+const j_8 = m_3.get(id_7);
+if ((j_8 === nothing)) {
+return null} else {
+return j_8;
+};
+} else {
+const j_9 = squint_core.get(r, "fn")(ctx, cand);
+m_3.set(id_7, (((j_9 == null)) ? (nothing) : (j_9)));
+return j_9;
+};
+} else {
+return squint_core.get(r, "fn")(ctx, cand)};
+
+};
 var judge = function (rules, style, ctx, cand) {
 const n_1 = squint_core.count(rules);
 const costs_2 = [];
@@ -63,7 +101,7 @@ i_3 = G__6;
 cost_4 = G__7;
 continue;
 } else {
-const j_8 = squint_core.get(r_5, "fn")(ctx, cand);
+const j_8 = ask(r_5, ctx, cand);
 if ((j_8 == null)) {
 let G__9 = (i_3 + 1);
 let G__10 = cost_4;
@@ -344,4 +382,4 @@ return (r_7[squint_core.get(x_2, "outcome")] = (squint_core.get(r_7, squint_core
 
 };
 
-export { solve, alternatives, rng, cost_of, why_of, counted, run_step, tally, judge, draw, effective, weight, on_QMARK_ }
+export { solve, alternatives, rng, cost_of, nothing, why_of, counted, run_step, ask, tally, judge, draw, said, effective, weight, on_QMARK_ }

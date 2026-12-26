@@ -18,6 +18,12 @@ const ev = (el, type, o = {}) => el.dispatchEvent(new w.PointerEvent(type, { bub
 try {
   w.localStorage.removeItem("kairotic-89-notes");
   is("the page runs the cadence step on a held-out chorale", await wait(() => w.kairoticReady) && /held out/.test(d.getElementById("status").textContent));
+  const order = ["top", "level-plan", "level-cadences", "one", "why"].map((x) => d.getElementById(x));
+  is("the page goes down a level as it scrolls: what holds for all, the plan, the cadences, one phrase, the why",
+     order.every(Boolean) && order.every((x, k) => k === 0 || (order[k - 1].compareDocumentPosition(x) & 4)) &&
+     !d.getElementById("rules").open && d.getElementById("bass-rules").closest("details") && d.getElementById("voices-rules").closest("details"));
+  is("the figures are always under the whole chorale's bass, each phrase's cadence at least",
+     d.querySelectorAll("#score .figs text").length > 2 * d.querySelectorAll("#phrases .ph").length);
   const chips = d.querySelectorAll("#phrases .ph");
   is("a chip a phrase, each with where Bach's cadence is", chips.length > 3 && [...chips].every((c) => /Bach (★\d+|✗)/.test(c.textContent)));
   is("each phrase's cadence drawn as a ghost under the soprano", d.querySelectorAll(".ct-head.ghost").length >= 3 * chips.length);

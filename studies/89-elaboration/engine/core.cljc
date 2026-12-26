@@ -5,7 +5,8 @@
 ;; candidates that named rules judge; every judgement keeps its reason. The core knows nothing about chorales: a chorale,
 ;; a fugue or a spectral field are steps and rules on top of it.
 ;;
-;;   rule      {:id :kind :doc :fn} (and :weight, a soft rule's weight when the style gives none: 1 if absent): :kind :hard refuses, :soft costs. (:fn ctx cand) is nil when the rule has nothing
+;;   rule      {:id :kind :doc :fn} (and :weight, a soft rule's weight when the style gives none: 1 if absent; :pure, when
+;;             it reads only the candidate, its place and what is given, so what it says is kept: see ask): :kind :hard refuses, :soft costs. (:fn ctx cand) is nil when the rule has nothing
 ;;             to say, else {:why "…"} (a refusal) or {:cost c :why "…"} (a cost, before its weight). A why may be a
 ;;             function that writes it when it is asked for (why-of).
 ;;   style     {:weights {rule-id w} :off #{rule-id} :on #{rule-id}}: which rules are on (an :optional rule only when
@@ -41,6 +42,21 @@
 (defn weight "How much soft rule r weighs in style s: the style's weight, else the rule's own :weight, else 1." [s r]
   (get (:weights s) (:id r) (or (:weight r) 1)))
 
+;; What a :pure rule said of a candidate, kept by the candidate (a step's candidates are kept by its place, so the same
+;; candidate comes back at every run): a pure rule reads only the candidate, its place and what is given, never what
+;; the style weighs nor what other places chose, so a weight dragged or a pin moved asks it nothing again. A rule that
+;; reads more (what is chosen, the musician's marks) is not :pure and is asked every time.
+(def said (js/WeakMap.))
+(def nothing #js {})
+
+(defn ask "Rule r on cand, once if r is :pure." [r ctx cand]
+  (if (and (:pure r) (some? cand) (object? cand))
+    (let [m (or (.get said cand) (let [m (js/Map.)] (.set said cand m) m)) id (:id r)]
+      (if (.has m id)
+        (let [j (.get m id)] (when-not (identical? j nothing) j))
+        (let [j ((:fn r) ctx cand)] (.set m id (if (nil? j) nothing j)) j)))
+    ((:fn r) ctx cand)))
+
 (defn judge
   "Every rule that is on, on one candidate. A hard rule that speaks refuses it (the first one is kept, with its why);
    each soft rule that speaks adds its cost times its weight. (A loop, not a reduce over maps: it runs on every
@@ -53,7 +69,7 @@
         (let [r (nth rules i)]
           (if (not (on? style r))
             (recur (inc i) cost)
-            (let [j ((:fn r) ctx cand)]
+            (let [j (ask r ctx cand)]
               (cond (nil? j) (recur (inc i) cost)
                     (== (:kind r) :hard) {:cand cand :cost cost :costs costs :refused {:rule (:id r) :why (:why j)}}
                     :else (let [c (* (weight style r) (:cost j))]

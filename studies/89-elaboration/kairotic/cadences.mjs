@@ -651,31 +651,44 @@ return 0};
 })()??''}`;
 
 };
+var heard_kept = (new WeakMap());
+var heard_keys = function (ctx, c) {
+const or_1_2 = heard_kept.get(c);
+if (squint_core.truth_(or_1_2)) {
+return or_1_2} else {
+const k_3 = sound_key(ctx, c);
+const v_4 = [k_3, `${k_3??''}${"|"}${figured_bass(c).join(" ")??''}`];
+heard_kept.set(c, v_4);
+return v_4;
+};
+
+};
 var heard = ({"id": "cadence/heard", "kind": "hard", "doc": "What the musician heard and marked as not serving: a cadence that sounds like it (the same sound-key: mode, type, bass, the soprano's last two notes) is no longer proposed where the mark holds (its phrase, or with ⇧ every phrase), with the reason given. A mark made while hearing the figures' voice holds only for the same figures (sound-key, then | and the three figures); one made for its phrase only is keyed by the phrase's id and @.", "fn": (function (ctx, c) {
-const temp__23171__auto___1 = squint_core.get(squint_core.get(ctx, "given"), "heard");
+const temp__23171__auto___1 = squint_core.not_empty(squint_core.get(squint_core.get(ctx, "given"), "heard"));
 if (squint_core.truth_(temp__23171__auto___1)) {
 const m_2 = temp__23171__auto___1;
-const k_3 = sound_key(ctx, c);
-const kf_4 = `${k_3??''}${"|"}${figured_bass(c).join(" ")??''}`;
-const here_5 = `${squint_core.get(squint_core.get(ctx, "place"), "id")??''}${"@"}`;
-const temp__23171__auto___6 = (() => {
-const or_7_8 = squint_core.get(m_2, k_3);
-if (squint_core.truth_(or_7_8)) {
-return or_7_8} else {
-const or_9_10 = squint_core.get(m_2, kf_4);
-if (squint_core.truth_(or_9_10)) {
-return or_9_10} else {
-const or_11_12 = squint_core.get(m_2, `${here_5}${k_3??''}`);
+const vec___3_6 = heard_keys(ctx, c);
+const k_7 = squint_core.nth(vec___3_6, 0, null);
+const kf_8 = squint_core.nth(vec___3_6, 1, null);
+const here_9 = `${squint_core.get(squint_core.get(ctx, "place"), "id")??''}${"@"}`;
+const temp__23171__auto___10 = (() => {
+const or_11_12 = squint_core.get(m_2, k_7);
 if (squint_core.truth_(or_11_12)) {
 return or_11_12} else {
-return squint_core.get(m_2, `${here_5}${kf_4}`)};
+const or_13_14 = squint_core.get(m_2, kf_8);
+if (squint_core.truth_(or_13_14)) {
+return or_13_14} else {
+const or_15_16 = squint_core.get(m_2, `${here_9}${k_7??''}`);
+if (squint_core.truth_(or_15_16)) {
+return or_15_16} else {
+return squint_core.get(m_2, `${here_9}${kf_8??''}`)};
 };
 };
 
 })();
-if (squint_core.truth_(temp__23171__auto___6)) {
-const why_13 = temp__23171__auto___6;
-return ({"why": `${"marked as not serving: "}${why_13??''}`});
+if (squint_core.truth_(temp__23171__auto___10)) {
+const why_17 = temp__23171__auto___10;
+return ({"why": `${"marked as not serving: "}${why_17??''}`});
 };
 };
 
@@ -1333,6 +1346,16 @@ return core.counted(tables, _PERCENT_1);
 
 };
 var all_hard_rules = squint_core.conj(hard_rules, soprano_figured, soprano_chord_tones);
+var context_rules = (new Set (["cadence/heard", "cadence/after-previous", "cadence/repeat-in-chorale"]));
+var kept_rules = function (rules) {
+return squint_core.mapv((function (_PERCENT_1) {
+if (squint_core.contains_QMARK_(context_rules, squint_core.get(_PERCENT_1, "id"))) {
+return _PERCENT_1} else {
+return squint_core.assoc(_PERCENT_1, "pure", true)};
+
+}), rules);
+
+};
 var step = function (tables) {
 return ({"id": "cadences", "doc": "At each fermata, the whole cadence as one decision: key, type, the bass's last three quarters, the V's figure.", "places": (function (ctx) {
 return squint_core.get(squint_core.get(ctx, "given"), "phrases");
@@ -1343,7 +1366,7 @@ return candidates(squint_core.get(squint_core.get(ctx, "given"), "key"), squint_
 
 }));
 
-}), "rules": squint_core.into(all_hard_rules, soft_rules(tables))});
+}), "rules": kept_rules(squint_core.into(all_hard_rules, soft_rules(tables)))});
 
 };
 var problem = function (key, phrases, tables) {
@@ -1351,4 +1374,4 @@ return ({"given": ({"key": t.read_key(key), "church": !(squint_core.get(key, "ch
 
 };
 
-export { passing_in_quarter_QMARK_, window, repeats, cadence_chords, hard_rules, per_place, figures, soprano_figured, penult_chord, dominant_to_subdominant, figure_allowed_QMARK_, final_tones, figure_of, heard, second_eighth, candidates, sop, types, soprano_antepenult, position, all_hard_rules, soft_rules, formula_of, counted_rules, penult_chords, functions, v_at, type_ids, soprano_chord_tones, figured_bass, ante_chords, sound_key, type_of, plainest, problem, ante_matches_QMARK_, matches_QMARK_, antepenult_kind, penult_tones, step, final_chord }
+export { passing_in_quarter_QMARK_, window, repeats, cadence_chords, hard_rules, per_place, figures, soprano_figured, penult_chord, heard_keys, dominant_to_subdominant, figure_allowed_QMARK_, final_tones, figure_of, heard, second_eighth, candidates, sop, types, soprano_antepenult, position, kept_rules, all_hard_rules, soft_rules, formula_of, counted_rules, penult_chords, functions, v_at, type_ids, soprano_chord_tones, figured_bass, ante_chords, sound_key, type_of, plainest, problem, ante_matches_QMARK_, matches_QMARK_, heard_kept, antepenult_kind, context_rules, penult_tones, step, final_chord }
