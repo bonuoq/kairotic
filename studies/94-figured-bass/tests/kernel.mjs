@@ -43,7 +43,7 @@ export async function run() {
   is("the summary counts what each engine answered, and how far apart their first basses are",
      s.engines.bridge.answered === 1 && s.engines.partimento.answered === 1 && s.engines.counterpoint.phrases === 0 && typeof s.apart["bridge|partimento"] === "number");
   // the listening deck, fixed before it is heard
-  const deck = await D.loadDeck(), ids = C.ENGINES.map((e) => e.id), ts = D.trials(deck, ids);
+  const decks = await D.loadDecks(), deck = decks[0], ids = C.ENGINES.map((e) => e.id), ts = D.trials(deck, ids);
   is("the deck says its question, its variants, its seed and when it stops", deck.question && deck.variants && deck.seed === 94 && deck.stop && deck.voices === 2);
   is(`its ${ts.length} trials are phrases of the melodies, in its order`, ts.length === 10 && ts.every((t, n) => t.n === n && melodies.find((m) => m.id === t.melody)?.phrases[t.phrase]));
   is("the same seed, the same letters", JSON.stringify(D.trials(deck, ids)) === JSON.stringify(ts));
@@ -53,6 +53,8 @@ export async function run() {
   const some = { 0: { engine: ts[0].order[0] } }, all = Object.fromEntries(ts.map((t) => [String(t.n), { engine: t.order[1] }]));
   is("nothing is counted before the last trial is answered", D.tally(ts, some, ids) == null && !D.done_QMARK_(ts, some));
   is("…then, which trials each engine was chosen in", D.done_QMARK_(ts, all) && Object.values(D.tally(ts, all, ids)).flat().length === 10 && D.tally(ts, all, ids)[ts[0].order[1]].includes(1));
+  const two = decks[1], ts2 = D.trials(two, ids);
+  is("deck 2: deck 1's trials, in its order, each with its letters reversed", two.of === "deck-1" && ts2.length === ts.length && ts2.every((t, n) => t.melody === ts[n].melody && t.phrase === ts[n].phrase && t.order.join() === [...ts[n].order].reverse().join()));
   is("as EDN: keys as keywords, nothing as nil", M.toEdn({ a: [1, "x", null], b: true }) === '{:a [1 "x" nil] :b true}');
   return { results, notes };
 }

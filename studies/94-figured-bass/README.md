@@ -28,7 +28,8 @@ melodies, in a fixed order; in each, the first figured bass of every engine, the
 question *which is the most convincing?*; the engines as letters, balanced so that each is at each letter two or
 three times; and its stopping rule: every trial answered in order, and only then is it shown whose each bass was and
 anything counted. The answers are kept in the browser, and can be downloaded as EDN at the end. A new deck is a new
-file.
+entry in the file: **deck 2** is deck 1 with each trial's letters reversed (its A is deck 1's D), to tell whether
+the ear follows the bass or the order of hearing. The page opens the first deck not finished.
 
 `tools/measure.mjs` counts the same for every engine: how many phrases it answers, under how many of its basses alto
 and tenor fit (the first, or any), how many end on the tonic in root position, its steps, leaps and range, its time,

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Study 94: a second listening deck, deck 1 with its letters reversed** (#731). The same ten trials in the same
+  order, each one's A now its D, to tell whether the ear followed the bass or the order of hearing (in deck 1, A was
+  never chosen). `deck.edn` holds the decks in order; the page opens the first not finished, and another can be chosen.
 - **Study 94: a blind listening deck, fixed before it is heard** (#731). Ten phrases of the melodies; in each, the
   first figured bass of every engine, the melody and the bass alone, as letters balanced across engines; the question
   which is the most convincing. Answered in order, kept in the browser; whose each bass was is shown, and the choices

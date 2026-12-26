@@ -96,7 +96,7 @@ body.in-deck .not-deck { display: none; }
 // (studies/_shared/chorales, CC BY-NC-SA: read here, not copied); then the page (ClojureScript, below).
 try {
   const [C, M, D] = await Promise.all([import("./kairotic/challenge.mjs"), import("./kairotic/measure.mjs"), import("./kairotic/deck.mjs")]);
-  const [melodies, deck] = await Promise.all([M.loadMelodies(), D.loadDeck()]);
+  const [melodies, decks] = await Promise.all([M.loadMelodies(), D.loadDecks()]);
   let chorales = [];
   try {
     const P = (await (await fetch("../_shared/chorales/phrases.json")).json()).phrases;
@@ -107,7 +107,7 @@ try {
     }
     chorales = [...by.values()];
   } catch (e) { console.warn("no chorales", e); }
-  window.kairoticFigured = { C, M, D, deck, melodies: [...melodies, ...chorales] };
+  window.kairoticFigured = { C, M, D, decks, melodies: [...melodies, ...chorales] };
   if (document.readyState === "loading") await new Promise((r) => window.addEventListener("DOMContentLoaded", r, { once: true }));
   scittle.core.eval_string(document.getElementById("page-cljs").textContent);
 } catch (e) {
@@ -262,22 +262,27 @@ try {
 
 ;; ── the listening deck (deck.edn): fixed before it is heard, read only at its end ──
 (def D (.-D B))
-(def deck (.-deck B))
-(def deck-trials (.trials D deck (clj->js (mapv :id engines))))
-(def deck-store (str "kairotic-94-" (.-id deck)))
-(defonce answers (atom (or (try (js->clj (js/JSON.parse (.getItem js/localStorage deck-store))) (catch :default _ nil)) {})))
-(defn save-answers! [] (try (.setItem js/localStorage deck-store (js/JSON.stringify (clj->js @answers))) (catch :default _ nil)))
-(defn trial [] (when-let [n (:deck @state)] (aget deck-trials (dec n))))
+(def decks (.-decks B))
+(defn stored [d] (or (try (js->clj (js/JSON.parse (.getItem js/localStorage (str "kairotic-94-" (.-id d))))) (catch :default _ nil)) {}))
+(defonce deck-i (atom (or (some (fn [i] (let [d (aget decks i)] (when-not (.done_QMARK_ D (.trials D d (clj->js (mapv :id engines))) (clj->js (stored d))) i)))
+                                (range (.-length decks)))
+                          (dec (.-length decks)))))
+(defn deck [] (aget decks @deck-i))
+(defn deck-trials [] (.trials D (deck) (clj->js (mapv :id engines))))
+(defn deck-store [] (str "kairotic-94-" (.-id (deck))))
+(defonce answers (atom (stored (deck))))
+(defn save-answers! [] (try (.setItem js/localStorage (deck-store) (js/JSON.stringify (clj->js @answers))) (catch :default _ nil)))
+(defn trial [] (when-let [n (:deck @state)] (aget (deck-trials) (dec n))))
 (defn letters [] (when-let [t (trial)]
                    (.letters D t (fn [id] (pos? (count (:lines (get @written id))))))))
 (defn deck-letter [id] (some (fn [x] (when (= id (.-engine x)) (.-letter x))) (letters)))
 (defn first-open "The first trial not answered, from 1; nil when the deck is done." []
-  (some (fn [t] (when-not (get @answers (str (.-n t))) (inc (.-n t)))) deck-trials))
+  (some (fn [t] (when-not (get @answers (str (.-n t))) (inc (.-n t)))) (deck-trials)))
 (defn melody-index [id] (some (fn [i] (when (= id (.-id (aget melodies i))) i)) (range (.-length melodies))))
-(defn deck-done? [] (.done_QMARK_ D deck-trials (clj->js @answers)))
+(defn deck-done? [] (.done_QMARK_ D (deck-trials) (clj->js @answers)))
 
 (defn go-trial! [n]
-  (let [t (aget deck-trials (dec n))]
+  (let [t (aget (deck-trials) (dec n))]
     (swap! state assoc :deck n :blind true :inner false :melody (melody-index (.-melody t)) :phrase (.-phrase t))
     (.add (.-classList js/document.body) "in-deck")
     (write!) (draw-deck!)))
@@ -289,34 +294,43 @@ try {
 
 (defn deck-edn []
   (.toEdn (.-M B)
-          (clj->js {:deck (.-id deck) :question (.-question deck) :variants (.-variants deck) :seed (.-seed deck)
-                    :trials (vec (for [t deck-trials :let [a (get @answers (str (.-n t)))]]
+          (clj->js {:deck (.-id (deck)) :letters (or (.-letters (deck)) "drawn") :of (.-of (deck)) :question (.-question (deck)) :variants (.-variants (deck)) :seed (.-seed (deck))
+                    :trials (vec (for [t (deck-trials) :let [a (get @answers (str (.-n t)))]]
                                    {:trial (inc (.-n t)) :melody (.-melody t) :phrase (.-phrase t)
                                     :letters (get a "letters") :chosen (get a "letter") :engine (get a "engine")
                                     :note (get a "note")}))
-                    :tally (js->clj (.tally D deck-trials (clj->js @answers) (clj->js (mapv :id engines))))})))
+                    :tally (js->clj (.tally D (deck-trials) (clj->js @answers) (clj->js (mapv :id engines))))})))
+
+(defn deck-choice []
+  (when (> (.-length decks) 1)
+    (str "<p><label>deck <select id='deck-which'>"
+         (apply str (for [i (range (.-length decks)) :let [d (aget decks i)]]
+                      (str "<option value='" i "'" (when (= i @deck-i) " selected") ">" (esc (.-id d))
+                           (when (.-of d) (str " (" (esc (.-of d)) ", letters " (esc (.-letters d)) ")")) "</option>")))
+         "</select></label></p>")))
 
 (defn draw-deck! []
-  (let [body ($ "deck-body") n (:deck @state) nt (.-length deck-trials)]
+  (let [body ($ "deck-body") n (:deck @state) nt (.-length (deck-trials))]
     (set! (.-innerHTML body)
           (cond
             (and (nil? n) (deck-done?))
-            (let [tal (js->clj (.tally D deck-trials (clj->js @answers) (clj->js (mapv :id engines))))]
-              (str "<p class='key'>Done: the " nt " trials answered. Whose each bass was:</p><table><tr><th>trial</th><th>phrase</th><th>letters</th><th>chosen</th><th>note</th></tr>"
-                   (apply str (for [t deck-trials :let [a (get @answers (str (.-n t)))]]
+            (let [tal (js->clj (.tally D (deck-trials) (clj->js @answers) (clj->js (mapv :id engines))))]
+              (str (deck-choice) "<p class='key'>Done: the " nt " trials answered. Whose each bass was:</p><table><tr><th>trial</th><th>phrase</th><th>letters</th><th>chosen</th><th>note</th></tr>"
+                   (apply str (for [t (deck-trials) :let [a (get @answers (str (.-n t)))]]
                                 (str "<tr><td class='n'>" (inc (.-n t)) "</td><td>" (esc (.-melody t)) " " (inc (.-phrase t)) "</td><td>"
                                      (esc (str/join ", " (map (fn [[l e]] (str l " " e)) (get a "letters")))) "</td><td><b>" (esc (get a "letter")) " · " (esc (get a "engine")) "</b></td><td>" (esc (get a "note")) "</td></tr>")))
                    "</table><p>" (esc (str/join " · " (for [e engines] (str (:name e) " " (count (get tal (:id e)))))))
                    "</p><p><button id='deck-save'>Download the choices (EDN)</button> <button id='deck-reset'>Start the deck again</button></p>"))
             (nil? n)
-            (str "<p class='key'>" (esc (.-question deck)) " " nt " phrases of the melodies, in a fixed order; " (esc (.-variants deck)) "; "
-                 (esc (.-blind deck)) ". It stops when " (esc (.-stop deck)) ".</p>"
+            (str (deck-choice)
+                 "<p class='key'>" (esc (.-question (deck))) " " nt " phrases of the melodies, in a fixed order; " (esc (.-variants (deck))) "; "
+                 (esc (.-blind (deck))) ". It stops when " (esc (.-stop (deck))) ".</p>"
                  "<p><button id='deck-start'>" (if (seq @answers) (str "Go on with trial " (first-open)) "Start the deck") "</button>"
                  (when (seq @answers) (str " <span class='key'>" (count @answers) " of " nt " answered</span>")) "</p>")
             :else
             (let [t (trial) ls (letters) a (get @answers (str (.-n t))) chosen (:pick @state)]
               (str "<p><b>Trial " n " of " nt "</b> · " (esc (.-name (melody))) ", phrase " (inc (.-phrase t))
-                   " <span class='key'>— " (esc (.-question deck)) "</span></p>"
+                   " <span class='key'>— " (esc (.-question (deck))) "</span></p>"
                    (if (some #(nil? (get @written (:id %))) engines)
                      "<p class='key'>the engines are writing…</p>"
                      (str "<div class='letters'>"
@@ -342,7 +356,7 @@ try {
 
 (defn download! []
   (let [blob (js/Blob. #js [(deck-edn)] #js {:type "application/edn"}) a (js/document.createElement "a")]
-    (set! (.-href a) (js/URL.createObjectURL blob)) (set! (.-download a) (str "study-94-" (.-id deck) "-choices.edn"))
+    (set! (.-href a) (js/URL.createObjectURL blob)) (set! (.-download a) (str "study-94-" (.-id (deck)) "-choices.edn"))
     (.click a)))
 
 (.addEventListener ($ "deck") "click"
@@ -355,7 +369,9 @@ try {
             (= id "deck-reset") (do (reset! answers {}) (save-answers!) (draw-deck!))
             (.getAttribute tg "data-hear") (do (swap! state assoc :sel [(.getAttribute tg "data-hear") 0]) (draw-roll!) (play!))))))
 (.addEventListener ($ "deck") "change"
-  (fn [e] (when (= "pick" (.. e -target -name)) (swap! state assoc :pick (.. e -target -value))
+  (fn [e] (when (= "deck-which" (.. e -target -id))
+            (reset! deck-i (js/Number (.. e -target -value))) (reset! answers (stored (deck))) (draw-deck!))
+          (when (= "pick" (.. e -target -name)) (swap! state assoc :pick (.. e -target -value))
             (doseq [d (.querySelectorAll ($ "deck") ".letter")] (.toggle (.-classList d) "on" (.contains d (.-target e))))
             (set! (.-disabled ($ "deck-next")) false))))
 

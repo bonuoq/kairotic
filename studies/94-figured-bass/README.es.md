@@ -28,8 +28,9 @@ antes de saber de quién son.
 melodías, en un orden fijo; en cada una, el primer bajo cifrado de cada motor, solo la melodía y el bajo; la pregunta
 *¿cuál es el más convincente?*; los motores como letras, equilibradas para que cada uno sea cada letra dos o tres
 veces; y su regla de parada: se responden todos los ensayos en orden, y solo entonces se ve de quién era cada bajo y
-se cuenta algo. Las respuestas se guardan en el navegador y al final se descargan en EDN. Un mazo nuevo es un archivo
-nuevo.
+se cuenta algo. Las respuestas se guardan en el navegador y al final se descargan en EDN. Un mazo nuevo es una entrada
+nueva del archivo: el **mazo 2** es el mazo 1 con las letras de cada ensayo invertidas (su A es la D del mazo 1), para
+saber si el oído sigue al bajo o al orden de escucha. La página abre el primer mazo sin terminar.
 
 `tools/measure.mjs` cuenta lo mismo para cada motor: cuántas frases responde, bajo cuántos de sus bajos caben contralto
 y tenor (el primero, o alguno), cuántos acaban en la tónica en estado fundamental, sus grados, saltos y ámbito, su
