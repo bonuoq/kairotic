@@ -416,7 +416,7 @@
                         (or voice (seq (voices/tie-inners {:bass bass :tie (tie bass chords)} {:soprano sop})))
                         (or (not held-bass) (and (== (nth bass (dec at)) (nth bass at)) (<= 1 (- (nth bass at) (nth bass (inc at))) 2))))))
            :tie tie
-           :why (str (:why m) "; Bach " (:bach m) " times in 1 833 phrases"
+           :why (str (:why m) "; Bach " (:bach m) " times in 1 832 phrases"
                      (when (:ijzerman m) (str "; IJzerman's appendix II: " (:ijzerman m)))
                      ", in " (key-text key) ", quarter " (inc at)
                      (case voice "bass" ", the bass holding it" "soprano" ", the soprano holding it" ", an inner voice holding it")))))

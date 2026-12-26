@@ -32,8 +32,8 @@ const __5 = squint_core.nth(vec___1_4, 0, null);
 const l_6 = squint_core.nth(vec___1_4, 1, null);
 const alter_7 = squint_core.nth(vec___1_4, 2, null);
 return pc((squint_core.get(letter_pc, l_6) + (() => {
-const G__151_8 = alter_7;
-switch (G__151_8) {case "#":
+const G__153_8 = alter_7;
+switch (G__153_8) {case "#":
 return 1;
 
 break;
@@ -98,25 +98,25 @@ return null;
 })));
 
 };
-var quarter_traits = function (p__152, k) {
-const vec___1_4 = p__152;
+var quarter_traits = function (p__154, k) {
+const vec___1_4 = p__154;
 const so_5 = squint_core.nth(vec___1_4, 0, null);
 const a_6 = squint_core.nth(vec___1_4, 1, null);
 const t_7 = squint_core.nth(vec___1_4, 2, null);
 const bs_8 = squint_core.nth(vec___1_4, 3, null);
 const sq_9 = vec___1_4;
 const lt_10 = pc((tonic(k) + 11));
-const G__153_11 = [];
-const G__153_12 = (((t_7 > a_6)) ? (squint_core.conj(G__153_11, "tenor-above-alto")) : (G__153_11));
-const G__153_13 = (((a_6 > so_5)) ? (squint_core.conj(G__153_12, "alto-above-soprano")) : (G__153_12));
-const G__153_14 = ((((so_5 - a_6) > 12)) ? (squint_core.conj(G__153_13, "soprano-alto-apart")) : (G__153_13));
-const G__153_15 = ((((a_6 - t_7) > 12)) ? (squint_core.conj(G__153_14, "alto-tenor-apart")) : (G__153_14));
+const G__155_11 = [];
+const G__155_12 = (((t_7 > a_6)) ? (squint_core.conj(G__155_11, "tenor-above-alto")) : (G__155_11));
+const G__155_13 = (((a_6 > so_5)) ? (squint_core.conj(G__155_12, "alto-above-soprano")) : (G__155_12));
+const G__155_14 = ((((so_5 - a_6) > 12)) ? (squint_core.conj(G__155_13, "soprano-alto-apart")) : (G__155_13));
+const G__155_15 = ((((a_6 - t_7) > 12)) ? (squint_core.conj(G__155_14, "alto-tenor-apart")) : (G__155_14));
 if ((squint_core.count(squint_core.filter((function (_PERCENT_1) {
 return (pc(_PERCENT_1) === lt_10);
 
 }), [so_5, a_6, t_7, bs_8])) >= 2)) {
-return squint_core.conj(G__153_15, "leading-tone-doubled")} else {
-return G__153_15};
+return squint_core.conj(G__155_15, "leading-tone-doubled")} else {
+return G__155_15};
 
 };
 var traits_BANG_ = function () {
@@ -138,15 +138,15 @@ return null;
 
 })));
 const q_12 = squint_core.count(quarters_2);
-const named_13 = squint_core.frequencies(squint_core.mapcat((function (p__154) {
-const vec___14_17 = p__154;
+const named_13 = squint_core.frequencies(squint_core.mapcat((function (p__156) {
+const vec___14_17 = p__156;
 const sq_18 = squint_core.nth(vec___14_17, 0, null);
 const k_19 = squint_core.nth(vec___14_17, 1, null);
 return quarter_traits(sq_18, k_19);
 
 }), quarters_2));
-const sevenths_20 = squint_core.frequencies(squint_core.keep((function (p__155) {
-const vec___21_24 = p__155;
+const sevenths_20 = squint_core.frequencies(squint_core.keep((function (p__157) {
+const vec___21_24 = p__157;
 const sq_25 = squint_core.nth(vec___21_24, 0, null);
 return seventh(sq_25);
 
@@ -215,8 +215,8 @@ return null;
 
 };
 var apart = function (satb) {
-return squint_core.map((function (p__156) {
-const vec___1_4 = p__156;
+return squint_core.map((function (p__158) {
+const vec___1_4 = p__158;
 const so_5 = squint_core.nth(vec___1_4, 0, null);
 const a_6 = squint_core.nth(vec___1_4, 1, null);
 const t_7 = squint_core.nth(vec___1_4, 2, null);
@@ -298,18 +298,18 @@ return squint_core.nth(s_1, Math.floor((squint_core.count(s_1) / 2)))} else {
 return 0};
 
 };
-let n157 = squint_core.count(rows);
-let no_voices158 = squint_core.filterv("why", rows);
-let counts159 = squint_core.keep("count", voiced);
-let me160 = pct_of(squint_core.frequencies(squint_core.mapcat((function (_PERCENT_1) {
+let n159 = squint_core.count(rows);
+let no_voices160 = squint_core.filterv("why", rows);
+let counts161 = squint_core.keep("count", voiced);
+let me162 = pct_of(squint_core.frequencies(squint_core.mapcat((function (_PERCENT_1) {
 return moves(squint_core.get(_PERCENT_1, "satb"));
 
 }), voiced)));
-let mb161 = pct_of(squint_core.frequencies(squint_core.mapcat((function (_PERCENT_1) {
+let mb163 = pct_of(squint_core.frequencies(squint_core.mapcat((function (_PERCENT_1) {
 return moves(squint_core.get(_PERCENT_1, "bach"));
 
 }), voiced)));
-let lie162 = (function (k) {
+let lie164 = (function (k) {
 const xs_1 = squint_core.mapcat(k, voiced);
 return function (j) {
 return f1((total((function (_PERCENT_1) {
@@ -320,19 +320,19 @@ return squint_core.nth(_PERCENT_1, j);
 };
 
 });
-let le163 = lie162((function (_PERCENT_1) {
+let le165 = lie164((function (_PERCENT_1) {
 return apart(squint_core.get(_PERCENT_1, "satb"));
 
 }));
-let lb164 = lie162((function (_PERCENT_1) {
+let lb166 = lie164((function (_PERCENT_1) {
 return apart(squint_core.get(_PERCENT_1, "bach"));
 
 }));
-squint_core.println(`${"\n"}${squint_core.count(chosen)??''}${" chorales (held out), "}${n157??''}${" phrases, the cheapest of everything (no draw); "}${(total("ms", runs) / squint_core.count(chosen) / 1000).toFixed(1)??''}${" s a chorale"}`);
-squint_core.println(`${"alto and tenor written: "}${squint_core.count(voiced)??''}${"; no line: "}${squint_core.count(squint_core.filter("no-line", rows))??''}${"; no voices under the line (none fitted any line): "}${squint_core.count(no_voices158)??''}`);
-if (squint_core.truth_(squint_core.seq(no_voices158))) {
-squint_core.println(`${"  where they stop: "}${squint_core.mapv((function (p__165) {
-const vec___2_5 = p__165;
+squint_core.println(`${"\n"}${squint_core.count(chosen)??''}${" chorales (held out), "}${n159??''}${" phrases, the cheapest of everything (no draw); "}${(total("ms", runs) / squint_core.count(chosen) / 1000).toFixed(1)??''}${" s a chorale"}`);
+squint_core.println(`${"alto and tenor written: "}${squint_core.count(voiced)??''}${"; no line: "}${squint_core.count(squint_core.filter("no-line", rows))??''}${"; no voices under the line (none fitted any line): "}${squint_core.count(no_voices160)??''}`);
+if (squint_core.truth_(squint_core.seq(no_voices160))) {
+squint_core.println(`${"  where they stop: "}${squint_core.mapv((function (p__167) {
+const vec___2_5 = p__167;
 const k_6 = squint_core.nth(vec___2_5, 0, null);
 const v_7 = squint_core.nth(vec___2_5, 1, null);
 return `${k_6??''}${" "}${v_7??''}`;
@@ -340,13 +340,13 @@ return `${k_6??''}${" "}${v_7??''}`;
 }), squint_core.sort_by((function (_PERCENT_1) {
 return (-(squint_core.second(_PERCENT_1)));
 
-}), squint_core.frequencies(squint_core.map("why", no_voices158)))).join("; ")??''}`)};
-squint_core.println(`${"lines refused for want of voices: "}${f1((total("refused", runs) / n157))??''}${" a phrase, "}${f1((total("seventh", runs) / n157))??''}${" of them a 7th no voice can prepare (bass/seventh-prepared) ("}${f1((total("lines", runs) / n157))??''}${" left); realizations drawn "}${f1((total("alts", voiced) / squint_core.max(1, squint_core.count(voiced))))??''}${", counted in all: median "}${median(counts159)??''}${" ("}${squint_core.count(counts159)??''}${" counted in time)"}`);
+}), squint_core.frequencies(squint_core.map("why", no_voices160)))).join("; ")??''}`)};
+squint_core.println(`${"lines refused for want of voices: "}${f1((total("refused", runs) / n159))??''}${" a phrase, "}${f1((total("seventh", runs) / n159))??''}${" of them a 7th no voice can prepare (bass/seventh-prepared) ("}${f1((total("lines", runs) / n159))??''}${" left); realizations drawn "}${f1((total("alts", voiced) / squint_core.max(1, squint_core.count(voiced))))??''}${", counted in all: median "}${median(counts161)??''}${" ("}${squint_core.count(counts161)??''}${" counted in time)"}`);
 squint_core.println("inner voices' moves   engine  Bach");
 for (let G__8 of squint_core.iterable(["held", "step", "third", "wider"])) {
 const k_9 = G__8;
-squint_core.println(`${"  "}${k_9.padEnd(8)??''}${"          "}${me160(k_9).padStart(6)??''}${" "}${mb161(k_9).padStart(6)??''}${" %"}`)
+squint_core.println(`${"  "}${k_9.padEnd(8)??''}${"          "}${me162(k_9).padStart(6)??''}${" "}${mb163(k_9).padStart(6)??''}${" %"}`)
 };
-squint_core.println(`${"apart (semitones), engine / Bach: soprano–alto "}${le163(0)??''}${" / "}${lb164(0)??''}${", alto–tenor "}${le163(1)??''}${" / "}${lb164(1)??''}${", tenor–bass "}${le163(2)??''}${" / "}${lb164(2)??''}`);
+squint_core.println(`${"apart (semitones), engine / Bach: soprano–alto "}${le165(0)??''}${" / "}${lb166(0)??''}${", alto–tenor "}${le165(1)??''}${" / "}${lb166(1)??''}${", tenor–bass "}${le165(2)??''}${" / "}${lb166(2)??''}`);
 
 export { total, tonic, quarter_traits, move_class, pct_of, voiced, letter_pc, moves, arg_after, seventh, limit, traits_BANG_, runs, skeletons, chosen, f1, argv, rows, only, pc, apart, chorale_run, median }

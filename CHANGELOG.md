@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Study 89: moulds of dissonance, a fifth source of step 2** (#731). Eight prepared 7ths as data
+  (`engine/moulds.cljc`: ii6/5, V6/5, IV6/5, V4/2, V7, ii7, ii4/2, IV7), with how often Bach writes each, where and in
+  which voice (463 in 1 832 calibration phrases, `tools/moulds.mjs`), and IJzerman's cadence where his appendix II has
+  the same 7th. Each is placed under the soprano before the cadence; its line writes which voice holds the 7th, and
+  step 4 holds it in the alto or the tenor where neither the soprano nor the bass does. On 12 held-out chorales the
+  engine chooses a mould's line in 8 of 70 phrases; the voices hold a prepared 7th in 27 of 67 (26 before): the gain
+  is the choice, not the count. A chorale takes 68 s in Node instead of 45.
 - **Study 94: the continuo offered where a chorale has no voices, and the right hand above the melody said as what it
   is** (#731). Where `bach-4`'s alto and tenor do not fit under a bass, the page says so and offers to fill it as a
   continuo there; it fills it only when that is clicked. A continuo's right hand above a free melody is no fault: it

@@ -4,7 +4,7 @@
 ;; the quarter after. Step 2 places them under the soprano; the voice that holds the 7th is written with the line
 ;; (:tie), and step 4 keeps it.
 ;;
-;; The counts are Bach's, from 1 833 phrases of the 297 chorales whose number is not a multiple of 5 (the corpus of
+;; The counts are Bach's (tools/moulds.mjs), from 1 832 phrases of the 297 chorales whose number is not a multiple of 5 (the corpus of
 ;; studies/_shared/chorales, after Craig Sapp's edition, CC BY-NC-SA 4.0; these counts are MPL-2.0, see THIRD_PARTY.md):
 ;; the chord on a quarter, read from his four voices (its 5th may be left out), the bass on the mould's tone of it, its
 ;; 7th held in the same voice from the quarter before and falling a step (or a semitone) on the quarter after: 463 in
