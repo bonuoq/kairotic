@@ -33,12 +33,16 @@
             ["../../89-elaboration/kairotic/bass.mjs" :as bass]
             ["../../89-elaboration/kairotic/voices.mjs" :as voices]
             ["../../89-elaboration/kairotic/schemata.mjs" :as sch]
-            ["../../89-elaboration/kairotic/cadence_tables.mjs" :refer [tables]]))
+            ["../../89-elaboration/kairotic/cadence_tables.mjs" :refer [tables]]
+            ["../../75-voice/kairotic/edn.mjs" :refer [readEdn readText]]))
 
 (def ^:private packages (js-await (js/Promise.all [(load "rules" "rules.mjs") (load "cac" "partimento.mjs")])))
 (def ^:private rules-js (nth packages 0))
 (def ^:private partimento-js (nth packages 1))
 (def ^:private skeletons (sch/skeletons partimento-js))
+;; the continuo's styles (continuo.edn), defined once in the rules' library
+(def continuo-styles (readEdn (js-await (readText (js/URL. "../continuo.edn" js/import.meta.url)))))
+(doseq [st continuo-styles] (when-not (aget (.-STYLES rules-js) (:style st)) (.defineStyle rules-js st)))
 
 (def ENGINES
   "The engines, in the order the page shows them: id, name, where it comes from, and whose its figures are."
@@ -219,6 +223,83 @@
     (try (let [R (.engine ob {:temp 0.05 :r (real/rng (+ 94 (reduce + 0 (:bass l))))})]
            (when R {:alto (mapv #(.midi ob %) (:alto R)) :tenor (mapv #(.midi ob %) (:tenor R))}))
          (catch :default _ nil))))
+
+;; ───────── the continuo: the figured bass filled for a free melody ─────────
+
+(defn- plain-figure "A figure as the rules' tables know it: its accidentals left to the chord's pitch classes." [f]
+  (let [f (.replace (str (or f "5/3")) (js/RegExp. "[♯♭♮#]" "g") "")] (if (= f "") "5/3" f)))
+
+(defn- continuo-notes [phrase l]
+  (vec (map-indexed (fn [t m] (let [ch (nth (or (:chords l) []) t nil)]
+                                (cond-> {:midi m :units 1 :fig (plain-figure (nth (:figures l) t nil)) :strong [(boolean (nth (:strong phrase) t false))]}
+                                  (nth (or (:keys l) []) t nil) (assoc :key (nth (:keys l) t))
+                                  ch (assoc :pcs (real/pcsOf ch)))))
+                    (:bass l))))
+
+(def ^:private pc-names ["C" "C♯" "D" "E♭" "E" "F" "F♯" "G" "A♭" "A" "B♭" "B"])
+(defn- local-key "A quarter's key as {:tonic :mode}, from the line's keys (\"G major\") or the phrase's." [l k t]
+  (if-let [s (nth (or (:keys l) []) t nil)]
+    (let [[tonic mode] (.split s " ")] {:tonic tonic :mode (or mode "major")})
+    k))
+
+(defn melody-warnings
+  "What a free melody does against a filled figured bass (the voices under it, the bass the lowest), quarter by
+   quarter: [{:t :rule :why}]. Warnings, not refusals: the musician decides."
+  [phrase l k under]
+  (let [sop (:soprano phrase) n (count sop) vs (conj (vec under) (:bass l))
+        pc #(mod % 12)
+        motion (fn [a b t] (and (pos? t) (not (== (nth a (dec t)) (nth a t))) (not (== (nth b (dec t)) (nth b t)))))
+        interval (fn [a b t] (mod (- (nth a t) (nth b t)) 12))]
+    (vec
+     (for [t (range n) :let [m (nth sop t) lt (mod (+ (tonic-pc (local-key l k t)) 11) 12)
+                             chord (set (map #(pc (nth % t)) vs))]
+           w (concat
+              (when (and (== (pc m) lt) (some #(== (pc (nth % t)) lt) vs))
+                [{:rule "leading-tone-doubled" :why (str "the melody's leading tone (" (nth pc-names lt) ") doubled below it")}])
+              (for [[j v] (map-indexed vector vs)
+                    :when (and (motion sop v t) (contains? #{0 7} (interval sop v t)) (== (interval sop v t) (interval sop v (dec t))))]
+                {:rule "parallels" :why (str (if (zero? (interval sop v t)) "octaves" "fifths") " in a row between the melody and the "
+                                             (if (== j (dec (count vs))) "bass" (nth ["right hand's upper voice" "right hand's lower voice" "third voice"] j)))})
+              (when-not (contains? chord (pc m))
+                [{:rule "outside-chord" :why (str "the melody's " (nth pc-names (pc m)) " is not in the chord"
+                                                  (if (nth (:strong phrase) t false) ", on a strong beat" ": a passing or neighbour note"))}])
+              (when (some #(> (nth % t) m) under)
+                [{:rule "above-melody" :why "the right hand goes above the melody"}]))]
+       (assoc w :t t)))))
+
+(defn continuo-of
+  "A figured bass realized as a continuo player's right hand would (continuo-3, continuo.edn: two voices over the
+   bass, cac partimento's engine), kept under the melody's lowest note where it can, the melody free above it: {:upper [[midi] [midi]] (upper voice, lower) :warnings
+   [{:t :rule :why}]} — where the strict style objects, and what the melody does against it — or {:why} where there is
+   none."
+  [phrase l k]
+  (try
+    (let [notes (continuo-notes phrase l) key (or (last (:keys l)) (key-text k))
+          ob0 (.fromNotes rules-js {:notes notes :key key :voices 3 :style "continuo-3"})
+          ;; the right hand under the melody: its highest degree a step below the melody's lowest note, or, where no
+          ;; continuo fits there, a little higher each time (its crossings said as warnings), else as high as the style lets it
+          low (js/Math.floor (/ (.code ob0 (apply min (:soprano phrase))) 3))
+          r (real/rng (+ 94 (reduce + 0 (:bass l))))
+          [ob R] (or (some (fn [hi]
+                             (let [style (str "continuo-3/under-" hi)
+                                   _ (when-not (aget (.-STYLES rules-js) style)
+                                       (.defineStyle rules-js {:style style :version "0.1.0" :extends "continuo-3"
+                                                               :voice {:extends "partimento-1"
+                                                                       :rules (conj (vec (:rules (:voice (second continuo-styles)))) ["range" {:lo 4 :hi hi}])}}))
+                                   o (.fromNotes rules-js {:notes notes :key key :voices 3 :style style})
+                                   x (.engine o {:temp 0.05 :r r})]
+                               (when x [o x])))
+                           [(dec low) (inc low) (+ low 3)])
+                     [ob0 (.engine ob0 {:temp 0.05 :r r})])]
+      (if-not R
+        {:why "no continuo over this bass"}
+        (let [upper [(mapv #(.midi ob %) (.-top R)) (mapv #(.midi ob %) (.-middle R))]
+              strict (try (.judge (.fromNotes rules-js {:notes notes :key key :voices 3 :style "continuo-strict"}) R) (catch :default _ nil))
+              unit (when strict (some-> (.exec (js/RegExp. "^unit (\\d+)") strict) (aget 1) js/Number))]
+          {:upper upper
+           :warnings (vec (concat (when strict [{:t (if unit (dec unit) 0) :rule "continuo-strict" :why (str "by the rules of dissonance: " (.replace strict (js/RegExp. "^unit \\d+: ") ""))}])
+                                  (melody-warnings phrase l k upper)))})))
+    (catch :default e {:why (str "no continuo: " (.-message e))})))
 
 ;; ───────── the task: a phrase, every engine ─────────
 

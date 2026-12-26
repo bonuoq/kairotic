@@ -123,8 +123,8 @@ if (squint_core.truth_(Array.isArray(x))) {
 return `${"["}${squint_core.mapv(toEdn, x).join(" ")??''}${"]"}`} else {
 if (squint_core.fn_QMARK_(x)) {
 return "nil"} else {
-return `${"{"}${squint_core.mapv((function (p__6) {
-const vec___1_4 = p__6;
+return `${"{"}${squint_core.mapv((function (p__9) {
+const vec___1_4 = p__9;
 const k_5 = squint_core.nth(vec___1_4, 0, null);
 const v_6 = squint_core.nth(vec___1_4, 1, null);
 return `${":"}${k_5??''}${" "}${toEdn(v_6)??''}`;

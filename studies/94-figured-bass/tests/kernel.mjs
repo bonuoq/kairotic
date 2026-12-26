@@ -36,6 +36,19 @@ export async function run() {
   is("ends: on ① under a 5/3, on ① inverted, elsewhere",
      C.ends({ bass: [55, 48], figures: ["5/3", "5/3"] }, { tonic: "C", mode: "major" }) === "root" && C.ends({ bass: [55, 48], figures: ["5/3", "6/3"] }, { tonic: "C" }) === "inverted" && C.ends({ bass: [48, 55], figures: ["5/3", "5/3"] }, { tonic: "C" }) === "elsewhere");
 
+  // the continuo: the figured bass filled for a free melody
+  is("the continuo's styles are data (continuo.edn), defined in the rules' library", C.continuo_styles.length === 2 && C.continuo_styles.every((s) => s.style.startsWith("continuo")));
+  const cs = C.ENGINES.map((e) => [e.id, w[e.id].lines[0] && C.continuo_of(p, w[e.id].lines[0], k)]).filter(([, c]) => c);
+  is(`a continuo under the first bass of every engine (${cs.filter(([, c]) => c.upper).length} of ${cs.length}): two voices over the bass, a note a quarter`,
+     cs.every(([id, c]) => c.upper && c.upper.length === 2 && c.upper.every((v) => v.length === p.soprano.length) && c.upper[0].every((m, t) => m >= c.upper[1][t] && c.upper[1][t] > w[id].lines[0].bass[t])));
+  is("…and what it does against the melody said as warnings, each at its quarter with its why",
+     cs.every(([, c]) => c.warnings.every((x) => Number.isInteger(x.t) && x.t >= 0 && x.t < p.soprano.length && x.why && x.rule)));
+  const lt = C.melody_warnings({ soprano: [71, 72], strong: [true, true] }, { bass: [55, 48], keys: ["C major", "C major"] }, k, [[67, 64], [59, 55]]);
+  is("warnings: the leading tone doubled, a note outside the chord", lt.some((x) => x.rule === "leading-tone-doubled" && x.t === 0) && lt.some((x) => x.rule === "outside-chord" && x.t === 1) === false);
+  const par = C.melody_warnings({ soprano: [72, 74], strong: [true, false] }, { bass: [48, 50], keys: ["C major", "C major"] }, k, [[65, 67], [64, 65]]);
+  is("…octaves in a row with the bass, fifths with the right hand, and the right hand above the melody", par.some((x) => x.rule === "parallels" && /octaves/.test(x.why) && /bass/.test(x.why)) && par.some((x) => x.rule === "parallels" && /fifths/.test(x.why))
+     && C.melody_warnings({ soprano: [60], strong: [true] }, { bass: [48] }, k, [[64], [55]]).some((x) => x.rule === "above-melody"));
+
   // each engine as a system of Study 91's contract
   const sys = C.system("partimento", { key: k, phrases: [p] }), tr = sys.run({});
   is("as Study 91's contract: an engine's trace has no problems, its alternatives with their claims", tr.length === 1 && !K.traceProblems(tr).length && tr[0].alternatives.every((a) => a.claims.length));

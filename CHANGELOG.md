@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Study 94: a figured bass filled as a chorale or as a continuo** (#731). Each bass can be heard not filled, as a
+  chorale (alto and tenor by `bach-4`, as before) or as a continuo: two voices over the bass, a keyboard's right hand,
+  by cac partimento's engine (`fromNotes`) in two styles kept as data (`continuo.edn`): `continuo-3` realizes without
+  the rules for the end of a work and of dissonance, which these phrases' basses seldom leave room for (108 basses:
+  1 realized with them all, 107 without); `continuo-strict` says where the realization breaks one. The melody stays
+  free above it, the right hand under its lowest note where it can; what it does against the melody (the leading tone
+  doubled, octaves or fifths in a row, the melody's notes outside the chord, the right hand above the melody) is said
+  as warnings, marked in the roll and listed, not refused.
 - **Study 94: a second listening deck, deck 1 with its letters reversed** (#731). The same ten trials in the same
   order, each one's A now its D, to tell whether the ear followed the bass or the order of hearing (in deck 1, A was
   never chosen). `deck.edn` holds the decks in order; the page opens the first not finished, and another can be chosen.

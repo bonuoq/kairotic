@@ -24,6 +24,14 @@ con *alto and tenor*, `bach-4` (`fromOuter`, Estudio 76) rellena las voces inter
 **Blind** llama a los motores de la A a la D, en un orden sorteado por frase, y oculta sus porqués, para poder oírlos
 antes de saber de quién son.
 
+**Filled** (relleno): un bajo se puede oír tal cual, bajo la melodía; como coral (contralto y tenor entre ambos,
+`bach-4`); o como continuo, con la melodía libre sobre la mano derecha de un teclado, dos voces sobre el bajo realizadas
+por el motor de cac partimento (`fromNotes` de `@kairotic/rules`) en los estilos de `continuo.edn`: el del partimento,
+sin las reglas de final de obra ni las de disonancia, que las frases de estos bajos rara vez dejan cumplir (de 108
+bajos, 1 se realiza con todas y 107 sin ellas). Lo que objetaría el estilo estricto, y lo que la mano derecha y el bajo
+hacen contra la melodía (la sensible doblada, octavas o quintas seguidas, notas de la melodía fuera del acorde, la mano
+derecha por encima de la melodía), se dice como avisos, marcados en el rollo y en una lista: decide el músico.
+
 **El mazo de escucha** (`deck.edn`, que lee `engine/deck.cljc`) se fijó antes de oírlo: diez frases de las
 melodías, en un orden fijo; en cada una, el primer bajo cifrado de cada motor, solo la melodía y el bajo; la pregunta
 *¿cuál es el más convincente?*; los motores como letras, equilibradas para que cada uno sea cada letra dos o tres

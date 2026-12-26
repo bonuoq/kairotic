@@ -23,6 +23,14 @@ On the page, each engine is a column of basses: one chosen is drawn under the me
 **Blind** names the engines A to D, in an order drawn per phrase, and hides their whys, so they can be heard before it
 is known whose they are.
 
+**Filled**: a bass can be heard as it is, under the melody; as a chorale (alto and tenor between them, `bach-4`); or
+as a continuo, the melody free above a keyboard's right hand, two voices over the bass realized by cac partimento's
+engine (`fromNotes` of `@kairotic/rules`) in the styles of `continuo.edn` — partimento's, without the rules for the end
+of a work and of dissonance, which the phrases of these basses seldom leave room for (of 108 basses, 1 realized with
+them all, 107 without). Where the strict style would object, and what the right hand and the bass do against the
+melody (the leading tone doubled, octaves or fifths in a row, the melody's notes outside the chord, the right hand
+above the melody), is said as warnings, marked in the roll and listed: the musician decides.
+
 **The listening deck** (`deck.edn`, read by `engine/deck.cljc`) was fixed before it was heard: ten phrases of the
 melodies, in a fixed order; in each, the first figured bass of every engine, the melody and the bass alone; the
 question *which is the most convincing?*; the engines as letters, balanced so that each is at each letter two or
