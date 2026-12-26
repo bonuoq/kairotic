@@ -24,6 +24,13 @@ con *alto and tenor*, `bach-4` (`fromOuter`, Estudio 76) rellena las voces inter
 **Blind** llama a los motores de la A a la D, en un orden sorteado por frase, y oculta sus porqués, para poder oírlos
 antes de saber de quién son.
 
+**El mazo de escucha** (`deck.edn`, que lee `engine/deck.cljc`) se fijó antes de oírlo: diez frases de las
+melodías, en un orden fijo; en cada una, el primer bajo cifrado de cada motor, solo la melodía y el bajo; la pregunta
+*¿cuál es el más convincente?*; los motores como letras, equilibradas para que cada uno sea cada letra dos o tres
+veces; y su regla de parada: se responden todos los ensayos en orden, y solo entonces se ve de quién era cada bajo y
+se cuenta algo. Las respuestas se guardan en el navegador y al final se descargan en EDN. Un mazo nuevo es un archivo
+nuevo.
+
 `tools/measure.mjs` cuenta lo mismo para cada motor: cuántas frases responde, bajo cuántos de sus bajos caben contralto
 y tenor (el primero, o alguno), cuántos acaban en la tónica en estado fundamental, sus grados, saltos y ámbito, su
 tiempo, y cuánto se separan los primeros bajos de dos motores (la parte de negras cuya clase de altura difiere).

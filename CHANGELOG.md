@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Study 94: a blind listening deck, fixed before it is heard** (#731). Ten phrases of the melodies; in each, the
+  first figured bass of every engine, the melody and the bass alone, as letters balanced across engines; the question
+  which is the most convincing. Answered in order, kept in the browser; whose each bass was is shown, and the choices
+  can be downloaded as EDN, only after the last trial. The deck is data (`deck.edn`).
 - **Study 89's tools are Clojure** (#731). The scripts that count the tables, read the catalogue and measure each
   step (`tools/*.cljc`) are compiled by Squint as the engine is, to the `tools/*.mjs` that run in Node; they print the
   same numbers and write the same files. `studies/_shared/compile.mjs` compiles a study's `tools/*.cljc` when asked

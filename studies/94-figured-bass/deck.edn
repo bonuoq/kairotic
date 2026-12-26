@@ -1,0 +1,12 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 94 · the blind listening deck, fixed before it is heard (26 Dec 2026, chosen by the musician).
+;; Read by engine/deck.cljc; nothing in it changes once listening has begun: a new deck is a new file.
+{:id "deck-1"
+ :question "Which bass, with its figures, is the most convincing under this melody?"
+ :variants "the first figured bass of each engine (its cheapest by its own costs), the melody and the bass alone"
+ :voices 2
+ :trials [["ah-vous-dirai-je" 0] ["ah-vous-dirai-je" 1] ["ah-vous-dirai-je-b" 0] ["ah-vous-dirai-je-b" 1]
+          ["minor-period" 0] ["minor-period" 1] ["ode-to-joy" 0] ["ode-to-joy" 1] ["dorian" 0] ["pentatonic" 0]]
+ :seed 94
+ :stop "every trial heard and answered, in the deck's order; which engine wrote which bass is shown, and anything counted, only after the last"
+ :blind "the engines as A to D, in an order drawn for each trial from the seed; their names and whys hidden; an engine with no bass under a phrase is left out of that trial"}

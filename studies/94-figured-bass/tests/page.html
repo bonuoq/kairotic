@@ -30,6 +30,19 @@ try {
   w.kairoticReady = false;
   const ph = $("#phrase"); ph.value = "1"; fire(ph, "change");
   is("another phrase: written again by the four", await wait(() => w.kairoticReady) && $$(".engine").every((e) => e.querySelectorAll(".line").length > 0) && !$(".line.on"));
+  // the listening deck
+  const store = "kairotic-94-deck-1", forget = () => w.localStorage.setItem(store, "{}");
+  forget(); w.location.hash = "";
+  $("#deck-start").click();
+  is("the deck: its first trial, the engines' columns hidden, letters to hear and choose", await wait(() => $$("#deck input[name=pick]").length >= 3) && /Trial 1 of 10/.test($("#deck-body").textContent) && d.body.classList.contains("in-deck") && !$(".not-deck").offsetParent);
+  $("#deck [data-hear]").click();
+  is("…a letter heard is drawn, named by its letter only", /^Bass [ABCD]:/.test($("#said").textContent) && $$("#roll .bass").length > 0 && !/Study|bridge|skeleton/i.test($("#said").textContent));
+  is("…no answer before one is chosen", $("#deck-next").disabled);
+  const pick = $("#deck input[name=pick]"); pick.checked = true; fire(pick, "change"); $("#deck-next").click();
+  is("…an answer kept, and the next trial", await wait(() => /Trial 2 of 10/.test($("#deck-body").textContent) && $$("#deck input[name=pick]").length >= 3) && Object.keys(JSON.parse(w.localStorage.getItem(store))).length === 1);
+  w.kairoticReady = false; $("#deck-leave").click();
+  is("…left: the page as it was, and the deck says where to go on, and nothing of whose", await wait(() => w.kairoticReady && !d.body.classList.contains("in-deck") && /Go on with trial 2/.test($("#deck-body").textContent)) && !/partimento|counterpoint|elaboration/i.test($("#deck-body").textContent));
+  forget();
 } catch (e) { errors.push(String(e.message || e)); }
 is(`no errors on the page${errors.length ? ": " + errors.join("; ") : ""}`, !errors.length);
 const bad = results.filter((r) => !r[1]);

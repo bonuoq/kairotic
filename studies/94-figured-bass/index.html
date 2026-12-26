@@ -47,6 +47,12 @@ table { width: 100%; border-collapse: collapse; font-size: 13px; }
 td, th { border-top: 1px solid var(--rule); padding: 4px 6px 4px 0; text-align: left; vertical-align: top; }
 td.n { font-family: var(--f-code); white-space: nowrap; }
 details > summary { cursor: pointer; font-weight: 600; }
+#deck .letters { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+#deck .letter { border: 1px dashed var(--ghost); border-radius: 6px; padding: 6px 8px; background: var(--box); min-width: 0; }
+#deck .letter.on { border: 2px solid var(--ink); }
+#deck .letter .figs { font-family: var(--f-code); font-size: 12px; display: block; }
+#deck textarea { width: 100%; font: inherit; }
+body.in-deck .not-deck { display: none; }
 </style>
 <header>
   <h1>Kairotic Study 94 · figured bass — one melody, several engines</h1>
@@ -56,15 +62,17 @@ details > summary { cursor: pointer; font-weight: 600; }
   are not independent); and elaboration, Study 89's cadence and bass, which draws on all of them. Each engine orders
   its own basses by its own costs, and those costs are not comparable, so nothing here ranks one engine against
   another: what can be read of any figured bass is beside it (whether alto and tenor fit under it obeying its figures,
-  how it ends). Click a bass to hear it with the melody. <i>Blind</i> hides which engine wrote which. The model is
+  how it ends). Click a bass to hear it with the melody. <i>Blind</i> hides which engine wrote which; <i>the listening deck</i> asks the same question of ten phrases, blind,
+  and shows whose each bass was only after the last. The model is
   <a href="https://github.com/bonuoq/kairotic/blob/main/docs/engines.md">Engines that propose</a>; discussions
   <a href="https://github.com/bonuoq/kairotic/discussions/731">#731</a>,
   <a href="https://github.com/bonuoq/kairotic/discussions/353">#353</a>.</p>
   <p id="status">Loading…</p>
 </header>
 <main>
+  <section id="deck"><h2>The listening deck</h2><div id="deck-body"></div></section>
   <section>
-    <div class="bar">
+    <div class="bar not-deck">
       <label>melody <select id="melody"></select></label>
       <label>phrase <select id="phrase"></select></label>
       <label><input type="checkbox" id="blind"> blind</label>
@@ -75,11 +83,11 @@ details > summary { cursor: pointer; font-weight: 600; }
     <div id="roll"></div>
     <p class="key" id="said"></p>
   </section>
-  <section>
+  <section class="not-deck">
     <h2>The engines' figured basses <span class="key">— dashed, proposed; solid, the one you hear</span></h2>
     <div id="engines"></div>
   </section>
-  <section><details><summary>What each engine is, and what it gives</summary><table id="about"></table></details></section>
+  <section class="not-deck"><details><summary>What each engine is, and what it gives</summary><table id="about"></table></details></section>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/scittle@0.7.30/dist/scittle.js" type="application/javascript"></script>
@@ -87,8 +95,8 @@ details > summary { cursor: pointer; font-weight: 600; }
 // The engines (compiled from engine/*.cljc) first, as window.kairoticFigured; the held-out chorales from the corpus
 // (studies/_shared/chorales, CC BY-NC-SA: read here, not copied); then the page (ClojureScript, below).
 try {
-  const [C, M] = await Promise.all([import("./kairotic/challenge.mjs"), import("./kairotic/measure.mjs")]);
-  const melodies = await M.loadMelodies();
+  const [C, M, D] = await Promise.all([import("./kairotic/challenge.mjs"), import("./kairotic/measure.mjs"), import("./kairotic/deck.mjs")]);
+  const [melodies, deck] = await Promise.all([M.loadMelodies(), D.loadDeck()]);
   let chorales = [];
   try {
     const P = (await (await fetch("../_shared/chorales/phrases.json")).json()).phrases;
@@ -99,7 +107,7 @@ try {
     }
     chorales = [...by.values()];
   } catch (e) { console.warn("no chorales", e); }
-  window.kairoticFigured = { C, M, melodies: [...melodies, ...chorales] };
+  window.kairoticFigured = { C, M, D, deck, melodies: [...melodies, ...chorales] };
   if (document.readyState === "loading") await new Promise((r) => window.addEventListener("DOMContentLoaded", r, { once: true }));
   scittle.core.eval_string(document.getElementById("page-cljs").textContent);
 } catch (e) {
@@ -137,7 +145,11 @@ try {
       ids
       (let [s (+ (* 31 (:melody @state)) (* 7 (:phrase @state)) 5)]
         (vec (sort-by (fn [id] (mod (* (inc (.indexOf ids id)) (+ 17 s)) 23)) ids))))))
-(defn label [id i] (if (:blind @state) (str "Engine " (nth "ABCD" i)) (:name (first (filter #(= id (:id %)) engines)))))
+(declare deck-letter)
+(defn label [id i]
+  (cond (:deck @state) (str "Bass " (deck-letter id))
+        (:blind @state) (str "Engine " (nth "ABCD" i))
+        :else (:name (first (filter #(= id (:id %)) engines)))))
 
 ;; ── the roll: the melody, the bass heard, its figures ──
 (defn draw-roll! []
@@ -162,7 +174,7 @@ try {
                "</svg>"))
     (set! (.-textContent ($ "said"))
           (if l
-            (str (label id (.indexOf (order) id)) ", bass " (inc j) ": " (str/join " " (map note-name bass))
+            (str (label id (.indexOf (order) id)) (when-not (:deck @state) (str ", bass " (inc j))) ": " (str/join " " (map note-name bass))
                  (when-not (:blind @state) (str " — " (.-why l))))
             (str (.-name (melody)) " · " (.-ref (melody)) " · " (.-tonic (key-of)) " " (.-mode (key-of)))))))
 
@@ -204,6 +216,7 @@ try {
 (defn draw! [] (draw-engines!) (draw-roll!))
 
 ;; ── writing: one engine at a time, so each shows as it comes ──
+(declare draw-deck! fill-phrases!)
 (defn write! []
   (let [me (swap! run-id inc) p (phrase) k (key-of) ids (mapv :id engines)]
     (reset! written {}) (swap! state assoc :sel nil) (draw!)
@@ -213,7 +226,7 @@ try {
                (fn []
                  (when (= me @run-id)
                    (if-not id
-                     (do (set! (.-textContent ($ "status")) "") (set! (.-kairoticReady js/window) true))
+                     (do (set! (.-textContent ($ "status")) "") (when (:deck @state) (draw-deck!)) (set! (.-kairoticReady js/window) true))
                      (let [w (.write C p k (clj->js {:engines [id]})) got (aget w id)]
                        (swap! written assoc id {:lines (vec (.-lines got)) :ms (.-ms got)})
                        (draw!)
@@ -247,6 +260,105 @@ try {
             n (voice-notes v)]
       (organ! ctx (:m n) (+ t0 (* q (:t n))) (* q (:d n)) 0.07))))
 
+;; ── the listening deck (deck.edn): fixed before it is heard, read only at its end ──
+(def D (.-D B))
+(def deck (.-deck B))
+(def deck-trials (.trials D deck (clj->js (mapv :id engines))))
+(def deck-store (str "kairotic-94-" (.-id deck)))
+(defonce answers (atom (or (try (js->clj (js/JSON.parse (.getItem js/localStorage deck-store))) (catch :default _ nil)) {})))
+(defn save-answers! [] (try (.setItem js/localStorage deck-store (js/JSON.stringify (clj->js @answers))) (catch :default _ nil)))
+(defn trial [] (when-let [n (:deck @state)] (aget deck-trials (dec n))))
+(defn letters [] (when-let [t (trial)]
+                   (.letters D t (fn [id] (pos? (count (:lines (get @written id))))))))
+(defn deck-letter [id] (some (fn [x] (when (= id (.-engine x)) (.-letter x))) (letters)))
+(defn first-open "The first trial not answered, from 1; nil when the deck is done." []
+  (some (fn [t] (when-not (get @answers (str (.-n t))) (inc (.-n t)))) deck-trials))
+(defn melody-index [id] (some (fn [i] (when (= id (.-id (aget melodies i))) i)) (range (.-length melodies))))
+(defn deck-done? [] (.done_QMARK_ D deck-trials (clj->js @answers)))
+
+(defn go-trial! [n]
+  (let [t (aget deck-trials (dec n))]
+    (swap! state assoc :deck n :blind true :inner false :melody (melody-index (.-melody t)) :phrase (.-phrase t))
+    (.add (.-classList js/document.body) "in-deck")
+    (write!) (draw-deck!)))
+(defn leave-deck! []
+  (swap! state assoc :deck nil :blind (.-checked ($ "blind")))
+  (.remove (.-classList js/document.body) "in-deck")
+  (set! (.-value ($ "melody")) (:melody @state)) (fill-phrases!) (set! (.-value ($ "phrase")) (:phrase @state))
+  (write!) (draw-deck!))
+
+(defn deck-edn []
+  (.toEdn (.-M B)
+          (clj->js {:deck (.-id deck) :question (.-question deck) :variants (.-variants deck) :seed (.-seed deck)
+                    :trials (vec (for [t deck-trials :let [a (get @answers (str (.-n t)))]]
+                                   {:trial (inc (.-n t)) :melody (.-melody t) :phrase (.-phrase t)
+                                    :letters (get a "letters") :chosen (get a "letter") :engine (get a "engine")
+                                    :note (get a "note")}))
+                    :tally (js->clj (.tally D deck-trials (clj->js @answers) (clj->js (mapv :id engines))))})))
+
+(defn draw-deck! []
+  (let [body ($ "deck-body") n (:deck @state) nt (.-length deck-trials)]
+    (set! (.-innerHTML body)
+          (cond
+            (and (nil? n) (deck-done?))
+            (let [tal (js->clj (.tally D deck-trials (clj->js @answers) (clj->js (mapv :id engines))))]
+              (str "<p class='key'>Done: the " nt " trials answered. Whose each bass was:</p><table><tr><th>trial</th><th>phrase</th><th>letters</th><th>chosen</th><th>note</th></tr>"
+                   (apply str (for [t deck-trials :let [a (get @answers (str (.-n t)))]]
+                                (str "<tr><td class='n'>" (inc (.-n t)) "</td><td>" (esc (.-melody t)) " " (inc (.-phrase t)) "</td><td>"
+                                     (esc (str/join ", " (map (fn [[l e]] (str l " " e)) (get a "letters")))) "</td><td><b>" (esc (get a "letter")) " · " (esc (get a "engine")) "</b></td><td>" (esc (get a "note")) "</td></tr>")))
+                   "</table><p>" (esc (str/join " · " (for [e engines] (str (:name e) " " (count (get tal (:id e)))))))
+                   "</p><p><button id='deck-save'>Download the choices (EDN)</button> <button id='deck-reset'>Start the deck again</button></p>"))
+            (nil? n)
+            (str "<p class='key'>" (esc (.-question deck)) " " nt " phrases of the melodies, in a fixed order; " (esc (.-variants deck)) "; "
+                 (esc (.-blind deck)) ". It stops when " (esc (.-stop deck)) ".</p>"
+                 "<p><button id='deck-start'>" (if (seq @answers) (str "Go on with trial " (first-open)) "Start the deck") "</button>"
+                 (when (seq @answers) (str " <span class='key'>" (count @answers) " of " nt " answered</span>")) "</p>")
+            :else
+            (let [t (trial) ls (letters) a (get @answers (str (.-n t))) chosen (:pick @state)]
+              (str "<p><b>Trial " n " of " nt "</b> · " (esc (.-name (melody))) ", phrase " (inc (.-phrase t))
+                   " <span class='key'>— " (esc (.-question deck)) "</span></p>"
+                   (if (some #(nil? (get @written (:id %))) engines)
+                     "<p class='key'>the engines are writing…</p>"
+                     (str "<div class='letters'>"
+                          (apply str (for [x ls :let [l (first (:lines (get @written (.-engine x))))]]
+                                       (str "<div class='letter" (when (= (.-letter x) chosen) " on") "'><b>" (.-letter x) "</b> "
+                                            "<button data-hear='" (.-engine x) "'>▶ hear</button> "
+                                            "<label><input type='radio' name='pick' value='" (.-letter x) "'" (when (= (.-letter x) chosen) " checked") "> the most convincing</label>"
+                                            "<span class='figs'>" (esc (str/join " " (map #(if (= % "5/3") "·" %) (.-figures l)))) "</span></div>")))
+                          "</div>"
+                          (when (< (count ls) 4) (str "<p class='key'>" (- 4 (count ls)) " engine(s) wrote no bass under this phrase.</p>"))
+                          "<p><label>a note, if you like <textarea id='deck-note' rows='2'></textarea></label></p>"
+                          "<p><button id='deck-next'" (when-not chosen " disabled") ">" (if (= n nt) "Answer, and see whose they were" "Answer, and the next trial") "</button> "
+                          "<button id='deck-leave'>Leave the deck (answers are kept)</button></p>"))))))))
+
+(defn answer! []
+  (let [t (trial) ls (letters) letter (:pick @state)
+        engine (some (fn [x] (when (= letter (.-letter x)) (.-engine x))) ls)]
+    (swap! answers assoc (str (.-n t)) {"letter" letter "engine" engine
+                                        "letters" (mapv (fn [x] [(.-letter x) (.-engine x)]) ls)
+                                        "note" (or (some-> ($ "deck-note") .-value str/trim not-empty) nil)})
+    (save-answers!) (swap! state assoc :pick nil) (stop!)
+    (if-let [m (first-open)] (go-trial! m) (leave-deck!))))
+
+(defn download! []
+  (let [blob (js/Blob. #js [(deck-edn)] #js {:type "application/edn"}) a (js/document.createElement "a")]
+    (set! (.-href a) (js/URL.createObjectURL blob)) (set! (.-download a) (str "study-94-" (.-id deck) "-choices.edn"))
+    (.click a)))
+
+(.addEventListener ($ "deck") "click"
+  (fn [e]
+    (let [tg (.-target e) id (.-id tg)]
+      (cond (= id "deck-start") (go-trial! (or (first-open) 1))
+            (= id "deck-next") (answer!)
+            (= id "deck-leave") (leave-deck!)
+            (= id "deck-save") (download!)
+            (= id "deck-reset") (do (reset! answers {}) (save-answers!) (draw-deck!))
+            (.getAttribute tg "data-hear") (do (swap! state assoc :sel [(.getAttribute tg "data-hear") 0]) (draw-roll!) (play!))))))
+(.addEventListener ($ "deck") "change"
+  (fn [e] (when (= "pick" (.. e -target -name)) (swap! state assoc :pick (.. e -target -value))
+            (doseq [d (.querySelectorAll ($ "deck") ".letter")] (.toggle (.-classList d) "on" (.contains d (.-target e))))
+            (set! (.-disabled ($ "deck-next")) false))))
+
 ;; ── hands ──
 (defn on [id ev f] (.addEventListener ($ id) ev f))
 (defn fill-phrases! []
@@ -265,5 +377,6 @@ try {
                                 (let [[id j] (str/split (.getAttribute b "data-line") #",")]
                                   (swap! state assoc :sel [id (js/Number j)]) (draw!) (play!)))))
 (draw-about!)
+(draw-deck!)
 (write!)
 </script>
