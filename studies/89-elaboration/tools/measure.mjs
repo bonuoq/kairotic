@@ -110,37 +110,37 @@ var pct = function (a, b) {
 return `${((100 * a) / b).toFixed(1)??''}${"%"}`;
 
 };
-let map___1126 = measure(({"weights": ({}), "off": []}));
-let map___1127 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1126))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1126))) ? (map___1126) : (squint_core.seq_to_map_for_destructuring(map___1126)))) : (map___1126));
-let n128 = squint_core.get(map___1127, "n");
-let said129 = squint_core.get(map___1127, "said");
-let top1130 = squint_core.get(map___1127, "top1");
-let top3131 = squint_core.get(map___1127, "top3");
-let remain132 = squint_core.get(map___1127, "remain");
-let rank133 = squint_core.get(map___1127, "rank");
-let close1134 = squint_core.get(map___1127, "close1");
-let key135 = squint_core.get(map___1127, "key");
-let sevenths136 = squint_core.get(map___1127, "sevenths");
-let bach7137 = squint_core.get(map___1127, "bach7");
-let coarse1138 = squint_core.get(map___1127, "coarse1");
-let coarse3139 = squint_core.get(map___1127, "coarse3");
-let keyed1140 = squint_core.get(map___1127, "keyed1");
-let keyed3141 = squint_core.get(map___1127, "keyed3");
-let uniform142 = squint_core.get(map___1127, "uniform");
-squint_core.println(`${which??''}${": "}${squint_core.count(chosen)??''}${" chorales, "}${n128??''}${" phrases, one run each (the cheapest; no draws)"}`);
-squint_core.println(`${"  Bach's cadence among those left: "}${said129??''}${" ("}${pct(said129, n128)??''}${"); "}${remain132.toFixed(0)??''}${" candidates left a phrase on average"}`);
-squint_core.println(`${"  first: "}${top1130??''}${" ("}${pct(top1130, n128)??''}${"); among the first three: "}${top3131??''}${" ("}${pct(top3131, n128)??''}${"); his mean rank "}${rank133.toFixed(1)??''}`);
-squint_core.println(`${"  the first candidate's close alone (its last two bass notes, whatever the approach and the figure) his: "}${close1134??''}${" ("}${pct(close1134, n128)??''}${")"}`);
-squint_core.println(`${"  the first candidate's key the corpus's: "}${key135??''}${" ("}${pct(key135, n128)??''}${"); an unprepared 7th or 9th between the soprano and its bass: "}${sevenths136??''}${" (Bach's own bass, on the same quarters: "}${bach7137??''}${")"}`);
-squint_core.println(`${"  whatever the chord before the cadence's two: first "}${coarse1138??''}${" ("}${pct(coarse1138, n128)??''}${"), among the first three "}${coarse3139??''}${" ("}${pct(coarse3139, n128)??''}${")"}`);
-squint_core.println(`${"  his notes in the corpus's key: first "}${keyed1140??''}${" ("}${pct(keyed1140, n128)??''}${"), among the first three "}${keyed3141??''}${" ("}${pct(keyed3141, n128)??''}${")"}`);
-squint_core.println(`${"  uniform among those left, first: "}${uniform142.toFixed(1)??''}${" expected ("}${pct(uniform142, n128)??''}${")"}`);
+let map___1128 = measure(({"weights": ({}), "off": []}));
+let map___1129 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1128))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1128))) ? (map___1128) : (squint_core.seq_to_map_for_destructuring(map___1128)))) : (map___1128));
+let n130 = squint_core.get(map___1129, "n");
+let said131 = squint_core.get(map___1129, "said");
+let top1132 = squint_core.get(map___1129, "top1");
+let top3133 = squint_core.get(map___1129, "top3");
+let remain134 = squint_core.get(map___1129, "remain");
+let rank135 = squint_core.get(map___1129, "rank");
+let close1136 = squint_core.get(map___1129, "close1");
+let key137 = squint_core.get(map___1129, "key");
+let sevenths138 = squint_core.get(map___1129, "sevenths");
+let bach7139 = squint_core.get(map___1129, "bach7");
+let coarse1140 = squint_core.get(map___1129, "coarse1");
+let coarse3141 = squint_core.get(map___1129, "coarse3");
+let keyed1142 = squint_core.get(map___1129, "keyed1");
+let keyed3143 = squint_core.get(map___1129, "keyed3");
+let uniform144 = squint_core.get(map___1129, "uniform");
+squint_core.println(`${which??''}${": "}${squint_core.count(chosen)??''}${" chorales, "}${n130??''}${" phrases, one run each (the cheapest; no draws)"}`);
+squint_core.println(`${"  Bach's cadence among those left: "}${said131??''}${" ("}${pct(said131, n130)??''}${"); "}${remain134.toFixed(0)??''}${" candidates left a phrase on average"}`);
+squint_core.println(`${"  first: "}${top1132??''}${" ("}${pct(top1132, n130)??''}${"); among the first three: "}${top3133??''}${" ("}${pct(top3133, n130)??''}${"); his mean rank "}${rank135.toFixed(1)??''}`);
+squint_core.println(`${"  the first candidate's close alone (its last two bass notes, whatever the approach and the figure) his: "}${close1136??''}${" ("}${pct(close1136, n130)??''}${")"}`);
+squint_core.println(`${"  the first candidate's key the corpus's: "}${key137??''}${" ("}${pct(key137, n130)??''}${"); an unprepared 7th or 9th between the soprano and its bass: "}${sevenths138??''}${" (Bach's own bass, on the same quarters: "}${bach7139??''}${")"}`);
+squint_core.println(`${"  whatever the chord before the cadence's two: first "}${coarse1140??''}${" ("}${pct(coarse1140, n130)??''}${"), among the first three "}${coarse3141??''}${" ("}${pct(coarse3141, n130)??''}${")"}`);
+squint_core.println(`${"  his notes in the corpus's key: first "}${keyed1142??''}${" ("}${pct(keyed1142, n130)??''}${"), among the first three "}${keyed3143??''}${" ("}${pct(keyed3143, n130)??''}${")"}`);
+squint_core.println(`${"  uniform among those left, first: "}${uniform144.toFixed(1)??''}${" expected ("}${pct(uniform144, n130)??''}${")"}`);
 if (squint_core.truth_(process.argv.includes("--rules"))) {
 squint_core.println("  each counted rule off in turn (first / first three):");
 for (let G__1 of squint_core.iterable(squint_core.conj(squint_core.mapv("id", c.counted_rules), "cadence/soprano-antepenult"))) {
-let r143 = G__1;
-const m_2 = measure(({"weights": ({}), "off": [r143]}));
-squint_core.println(`${"    "}${r143.padEnd(28)??''}${" "}${pct(squint_core.get(m_2, "top1"), squint_core.get(m_2, "n"))??''}${" / "}${pct(squint_core.get(m_2, "top3"), squint_core.get(m_2, "n"))??''}`)
+let r145 = G__1;
+const m_2 = measure(({"weights": ({}), "off": [r145]}));
+squint_core.println(`${"    "}${r145.padEnd(28)??''}${" "}${pct(squint_core.get(m_2, "top1"), squint_core.get(m_2, "n"))??''}${" / "}${pct(squint_core.get(m_2, "top3"), squint_core.get(m_2, "n"))??''}`)
 }};
 
 export { which, chosen, n1, unprepared_QMARK_, phrase_measure, measure, pct }

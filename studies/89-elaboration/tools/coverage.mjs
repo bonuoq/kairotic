@@ -86,14 +86,14 @@ var pct = function (v, n) {
 return ((100 * v) / n).toFixed(1);
 
 };
-let n115 = squint_core.count(said);
-let covered116 = squint_core.count(squint_core.remove("why", said));
-squint_core.println(`${which??''}${": "}${squint_core.count(chosen)??''}${" chorales, "}${n115??''}${" phrases; Bach's cadence said by the catalogue in "}${covered116??''}${" ("}${pct(covered116, n115)??''}${"%)"}`);
+let n117 = squint_core.count(said);
+let covered118 = squint_core.count(squint_core.remove("why", said));
+squint_core.println(`${which??''}${": "}${squint_core.count(chosen)??''}${" chorales, "}${n117??''}${" phrases; Bach's cadence said by the catalogue in "}${covered118??''}${" ("}${pct(covered118, n117)??''}${"%)"}`);
 for (let G__1 of squint_core.iterable(commonest(squint_core.keep("why", said)))) {
 const vec___2_5 = G__1;
 const k_6 = squint_core.nth(vec___2_5, 0, null);
 const v_7 = squint_core.nth(vec___2_5, 1, null);
-squint_core.println(`${"  "}${v_7??''}${" ("}${pct(v_7, n115)??''}${"%) "}${k_6??''}`);
+squint_core.println(`${"  "}${v_7??''}${" ("}${pct(v_7, n117)??''}${"%) "}${k_6??''}`);
 for (let G__8 of squint_core.iterable(squint_core.take(shown, squint_core.keep((function (_PERCENT_1) {
 if (squint_core._EQ_(k_6, squint_core.get(_PERCENT_1, "why"))) {
 return squint_core.get(_PERCENT_1, "example");
@@ -106,8 +106,8 @@ squint_core.println(`${"      "}${e_9??''}`)
 };
 const shapes_10 = commonest(squint_core.keep("shape", said));
 if (squint_core.truth_(squint_core.seq(shapes_10))) {
-squint_core.println(`${"  the bass of those no formula sounds, over the key the corpus reads (kern.mjs), most common first:\n    "}${squint_core.mapv((function (p__117) {
-const vec___11_14 = p__117;
+squint_core.println(`${"  the bass of those no formula sounds, over the key the corpus reads (kern.mjs), most common first:\n    "}${squint_core.mapv((function (p__119) {
+const vec___11_14 = p__119;
 const s_15 = squint_core.nth(vec___11_14, 0, null);
 const v_16 = squint_core.nth(vec___11_14, 1, null);
 return `${s_15??''}${" "}${v_16??''}`;

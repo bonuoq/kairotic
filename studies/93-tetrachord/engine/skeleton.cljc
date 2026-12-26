@@ -46,7 +46,9 @@
 (defn plain [s] (.replace (.replace s "♯" "#") "♭" "b"))
 (defn name [K c] (.name K (D c) (A c)))
 (defn midi [K c] (.midi K (D c) (A c)))
-(defn- weak? "Is it the second half of a bar?" [t] (== 1 (bit-and t 1)))
+(defn n-of "How many units g has: its own :n (a melody's), else the tetrachord's seven half bars." [g] (or (.-n g) N))
+(defn strong-of "Where g's strong units are: its own :strong (a melody's), else every bar's first half." [g] (or (.-strong g) STRONG))
+(defn- weak? "Is unit t of g weak (the second half of a bar, in the tetrachord)?" [g t] (not (.includes (strong-of g) t)))
 
 (defn givenOf
   "What is given: a mode, on its white-key final; which four notes (line: \"tear\", A G F E, whatever the mode; \"final\",
@@ -107,9 +109,9 @@
         [lo hi] (:range g)
         ds (mapv D units)
         voices (.canonVoices canon
-                             {:tonic 0 :key (:key g) :k (if (== (:place g) "above") -7 7) :d 0 :b 2 :n N
+                             {:tonic 0 :key (:key g) :k (if (== (:place g) "above") -7 7) :d 0 :b 2 :n (n-of g)
                               :lo (apply js/Math.min ds) :hi (apply js/Math.max ds) :clo lo :chi hi
-                              :imitation 0 :given units :spacing 16 :maxHold 2
+                              :imitation 0 :given units :spacing (or (.-apart g) 16) :maxHold 2
                               :on {:start false :final false :approach false :cadence false}}
                              "imitation-2")
         comes (:solver (nth (:voices voices) 1))]
@@ -134,20 +136,30 @@
 (defn- rule-over "Rule id of rules.mjs over a bass's world." [id world opts]
   ((aget rules-by-id id) world opts))
 
-(defn- bass-notes "A bass's codes as rules.mjs reads a bass." [codes struck?]
-  (.map codes (fn [c t] {:d (D c) :r (A c) :strong (not (weak? t)) :struck (struck? t c)})))
+(defn- bass-notes
+  "A bass's codes as rules.mjs reads a bass: strong where g's units are, in the key g has there (a melody's :keys, the
+   local key of each unit), struck where struck? says."
+  [g codes struck?]
+  (let [keys (.-keys g)]
+    (.map codes (fn [c t] (cond-> {:d (D c) :r (A c) :strong (not (weak? g t)) :struck (struck? t c)}
+                            keys (assoc :key (aget keys t)))))))
 
-(defn- rules-over [K bass]
-  (let [world (.overBassWorld rules-js K bass {})]
-    {:world world :rules (mapv #(rule-over % world (if (== % "parallels") {:structural true} {})) partimento-rules)}))
+;; (a melody given above is given: of partimento-1 it is asked only what lies between it and the bass, not how it moves
+;; itself — the tetrachord's four notes step, so for them the two are the same)
+(def ^:private between-rules ["dissonance" "parallels"])
+
+(defn- rules-over [g bass]
+  (let [world (.overBassWorld rules-js (.-K g) bass {})
+        ids (if (== (.-line g) "melody") between-rules partimento-rules)]
+    {:world world :n (n-of g) :rules (mapv #(rule-over % world (if (== % "parallels") {:structural true} {})) ids)}))
 
 (defn- ask
   "Every rule at t after U; \"the work does not end…\" is said only of the last unit: a prefix is not an end."
-  [{:keys [world rules]} U t c]
+  [{:keys [world rules n]} U t c]
   (let [x (.at world U t c)]
     (some (fn [r]
             (let [why (.check r x)]
-              (when (and why (not (and (< t (dec N)) (.includes why "does not end"))))
+              (when (and why (not (and (< t (dec n)) (.includes why "does not end"))))
                 {:rule (str "partimento/" (:id r)) :why why})))
           rules)))
 
@@ -165,22 +177,27 @@
   "The upper voice sounds in the chord of the Rule of the Octave on the strong half bars (a suspension stands for the
    note it goes to). A chord is known when the bass's next strong note is, so each is asked for a bar later."
   [g]
-  (let [{:keys [K units]} g]
+  (let [{:keys [K units]} g
+        n (n-of g) S (strong-of g) last-bar (dec (count (filterv #(< % n) S)))]
     (fn [U t c]
-      (when-not (or (weak? t) (== t 0))
-        (let [[lo hi] (low-high g units (conj U c))
-              bass (mapv #(nth lo %) (filterv #(<= % t) STRONG))
-              bar (/ t 2)]
-          (some (fn [i]
-                  (let [u (* 2 i)
-                        ;; (the first and the last bear a 5/3 in a piece; four notes are a tract of one, so there a 6/3 does as well)
-                        chord (if (or (== i 0) (== i 3)) "6/5/3" (octave-chord K bass i))
-                        v (vertical K (nth lo u) (nth hi u))
-                        cls (if (or (:consonant v) (== u (dec N))) (:cls v) (:cls (vertical K (nth lo (inc u)) (nth hi (inc u)))))]
-                    (when-not (or (== cls 0) (in-chord? chord cls))
-                      {:rule "partimento/figures"
-                       :why (str "over " (name K (nth lo u)) " a partimento player takes " chord ", with no " (aget class-fig cls))})))
-                (if (== t (dec N)) [(dec bar) bar] [(dec bar)])))))))
+      (let [end (== t (dec n)) bar (.indexOf S t)]
+        (when (or end (pos? bar))
+          (let [[lo hi] (low-high g units (conj U c))
+                bass (mapv #(nth lo %) (filterv #(<= % t) S))
+                ;; (the bar whose chord is known now: the one before a strong unit; at the end, the last as well)
+                upto (count bass)]
+            (some (fn [i]
+                    (let [u (nth S i)
+                          ;; (the first and the last bear a 5/3 in a piece; four notes are a tract of one, so there a 6/3 does as well)
+                          chord (if (or (== i 0) (== i last-bar)) "6/5/3" (octave-chord K bass i))
+                          v (vertical K (nth lo u) (nth hi u))
+                          cls (if (or (:consonant v) (== u (dec n))) (:cls v) (:cls (vertical K (nth lo (inc u)) (nth hi (inc u)))))]
+                      (when-not (or (== cls 0) (in-chord? chord cls))
+                        {:rule "partimento/figures"
+                         :why (str "over " (name K (nth lo u)) " a partimento player takes " chord ", with no " (aget class-fig cls))})))
+                    (cond (and end (neg? bar)) [(dec upto)]
+                        end (if (pos? bar) [(dec bar) bar] [bar])
+                        :else [(dec bar)]))))))))
 
 (defn- partimento [g]
   (let [{:keys [K units]} g
@@ -191,25 +208,25 @@
               (let [d (D c) gap (if above (- (D (nth units t)) d) (- d (D (nth units t))))]
                 (cond (or (< d least) (> d most)) {:rule "partimento/range" :why "out of range"}
                       (< gap 0) {:rule "partimento/range" :why "the voices cross"}
-                      (> gap 16) {:rule "partimento/range" :why "too far apart"})))]
+                      (> gap (or (.-apart g) 16)) {:rule "partimento/range" :why "too far apart"})))]
     (if-not above
-      (let [over (rules-over K (bass-notes units (fn [t _] (not (weak? t)))))]
+      (let [over (rules-over g (bass-notes g units (fn [t _] (not (weak? g t)))))]
         (fn [U t c] (or (far t c) (ask over U t c) (figures U t c))))
       (fn [U t c]
         (or (far t c)
             ;; (said at once, before its world is made: the upper voice is held on the weak half bar, so nothing passes there)
-            (when (and (weak? t) (not (== (nth U (dec t)) c)) (not (:consonant (between g (nth units t) c))))
+            (when (and (pos? t) (weak? g t) (not (== (nth U (dec t)) c)) (not (:consonant (between g (nth units t) c))))
               {:rule "partimento/dissonance" :why "a dissonance on a weak unit: over a held bass"})
             (figures U t c)
             (let [codes (conj U c)
-                  bass (bass-notes codes (fn [u x] (or (== u 0) (not (== (nth codes (dec u)) x)))))
+                  bass (bass-notes g codes (fn [u x] (or (== u 0) (not (== (nth codes (dec u)) x)))))
                   own (.overBassWorld rules-js K bass {})
                   x (.at own U t c)]
               (or (some (fn [id]
                           (when-let [why (.check (rule-over id own {}) x)]
                             {:rule (str "partimento/" id) :why (str "the bass: " why)}))
                         bass-rules)
-                  (ask (rules-over K bass) (.slice units 0 t) t (nth units t)))))))))
+                  (ask (rules-over g bass) (.slice units 0 t) t (nth units t)))))))))
 
 (defn- end-name [f] (case f 8 "an octave" 3 "a 3rd" (str "a " f "th")))
 
@@ -221,17 +238,21 @@
         ending (fn [judge]
                  (fn [U t c]
                    (or (judge U t c)
-                       (when (== t (dec N))
+                       (when (== t (dec (n-of g)))
                          (let [v (between g (nth (:units g) t) c)]
                            (when-not (and (:consonant v) (.includes ends (:cls v)))
                              {:rule "style/ends"
                               :why (str "it ends on " (.join (mapv end-name (:ends style)) ", ") ", not a " (:says v))}))))))]
     {:counterpoint (ending (counterpoint g)) :partimento (ending (partimento g))}))
 
-(defn candidates "Every note the other voice may take: the mode's in its range, and those musica ficta alters." [g]
+(defn candidates
+  "Every note the other voice may take: the mode's in its range, and those musica ficta alters (a melody's g brings its
+   own, :others: those of the keys it passes through)."
+  [g]
   (let [[lo hi] (:range g)]
-    (vec (for [d (range lo (inc hi)) a [-1 0 1] :when (or (== a 0) (== (.ficta (:K g) d) a))]
-           (.codeOf3 tonal d a)))))
+    (or (.-others g)
+        (vec (for [d (range lo (inc hi)) a [-1 0 1] :when (or (== a 0) (== (.ficta (:K g) d) a))]
+               (.codeOf3 tonal d a))))))
 
 ;; ───────── what a line costs: soft.mjs's weights, the line's shape and the verticals it makes ─────────
 
@@ -246,19 +267,19 @@
   "What the note c costs after U, by rule. A note held through its bar is the skeleton at rest: it costs nothing, and
    moving inside the bar a little, since the movement between two notes is the diminution's to make."
   [g U t c style]
-  (let [units (.-units g) weak (weak? t)]
+  (let [units (.-units g) weak (and (pos? t) (weak? g t)) n (n-of g)]
     (if (and weak (== (aget U (dec t)) c))
       {}
       (let [weights (or (:weights style) {})
             v (between g (aget units t) c)
             discord (not (:consonant v))
             ;; (the last 3rd is major where the mode can raise it: the lament closes on E with its G♯)
-            minor (if (and (== t (dec N)) (== (:cls v) 2) (== (mod (:semis v) 12) 3)) (get weights "minor-third-at-the-end" 0) 0)
+            minor (if (and (== t (dec n)) (== (:cls v) 2) (== (mod (:semis v) 12) 3)) (get weights "minor-third-at-the-end" 0) 0)
             ;; (Morley: "the perfect concordes doe not so well beare out the discords as the vnperfect doe")
             after (if (and weak (:perfect v) (not (:consonant (between g (aget units (dec t)) (aget U (dec t))))))
                     (get weights "imperfect-after-discord" 0) 0)
             ds (.map U (fn [x] (D x)))
-            ctx {:N 7 :strong (fn [u] (not (weak? u))) :quality quality
+            ctx {:N n :strong (fn [u] (not (weak? g u))) :quality quality
                  :lowerFirst (if (== (.-place g) "above") (fn [x y] [y x]) (fn [x y] [x y]))
                  :dissonant (fn [] discord) :suspension (and (not weak) discord)}]
         (js/Object.assign {}
@@ -276,19 +297,20 @@
   [g U]
   (let [{:keys [K units]} g
         [lo hi] (low-high g units U)
-        bass (.map STRONG (fn [t] (aget lo t)))]
+        S (strong-of g) n (n-of g)
+        bass (.map S (fn [t] (aget lo t)))]
     (and (.every bass (fn [c i] (or (== i 0) (== 1 (js/Math.abs (- (D c) (D (aget bass (dec i)))))))))
          (every? (fn [i]
-                   (let [t (nth STRONG i)
+                   (let [t (nth S i)
                          v (vertical K (nth lo t) (nth hi t))
                          ;; (a suspension stands for the note it goes to)
-                         cls (if (or (:consonant v) (== t (dec N))) (:cls v) (:cls (vertical K (nth lo (inc t)) (nth hi (inc t)))))]
+                         cls (if (or (:consonant v) (== t (dec n))) (:cls v) (:cls (vertical K (nth lo (inc t)) (nth hi (inc t)))))]
                      (or (== cls 0) (in-chord? (octave-chord K bass i) cls))))
-                 [0 1 2 3]))))
+                 (range (count S))))))
 
 (defn factsOf "What a mould's :when reads of a line." [g U]
   (let [units (.-units g)
-        V (.map STRONG (fn [t] (between g (aget units t) (aget U t))))
+        V (.map (strong-of g) (fn [t] (between g (aget units t) (aget U t))))
         bound (mapv #(.-says %) (.filter V (fn [v i] (and (> i 0) (not (.-consonant v))))))]
     {:mode (:mode g) :place (:place g) :line (:degrees g)
      :strong (.join (mapv #(.-says %) V) " ")
@@ -301,10 +323,10 @@
   "Every line one judge allows, found by depth: (found U cost) is called with each. fixed: {half-bar code}, the notes the
    musician fixed; free, they are not judged."
   [g judge codes fixed free style found]
-  (let [U #js []
+  (let [U #js [] n (n-of g)
         go (fn go [cost]
              (let [t (.-length U)]
-               (if (== t N)
+               (if (== t n)
                  (found U cost)
                  (let [pin (aget fixed t) pinned (some? pin)]
                    (doseq [c (if pinned [pin] codes)]
@@ -330,3 +352,55 @@
                   (let [k (.join U) had (.get found k)]
                     (if had (.push (:sets had) set-name) (.set found k {:U (.slice U) :cost cost :sets [set-name]}))))))
     (filterv #(or (not both) (== (count (:sets %)) 2)) (js/Array.from (.values found)))))
+
+;; ───────── a melody of any length given above: the bass found under it ─────────
+;; (the tetrachord's four notes are few enough to write every line; under a chorale's phrase they are millions, so the
+;; cheapest are kept, a unit at a time: a beam)
+
+(defn givenOfLine
+  "A melody given above, the bass to be found under it (a chorale's soprano, Study 89): spec {:key {:tonic :mode}, the
+   home key; :midis, a note a unit; :strong, a boolean a unit; :keys, the key of each unit ({:tonic :mode}; else the
+   home key); :low and :high, the bass's range in MIDI (40 and 62); :apart, how far the voices may be, in steps (20)}."
+  [spec]
+  (let [{:keys [key midis strong keys low high apart] :or {low 40 high 62 apart 20}} spec
+        K (.keyOf tonal key)
+        n (count midis)
+        keys (or keys (mapv (fn [_] key) midis))
+        code-in (fn [m L] (let [dr (.degreeIn tonal K m L)] (when dr (.codeOf3 tonal (:d dr) (:r dr)))))
+        units (mapv (fn [m t] (code-in m (nth keys t))) midis (range n))
+        lo (:d (.degreeOf tonal K low)) hi (:d (.degreeOf tonal K high))
+        ;; (the bass's notes: those of every key the melody passes through, spelt as each spells them, in the range)
+        codes (vec (sort (into #{} (for [L (into #{} (map #(str (:tonic %) " " (:mode %)) keys))
+                                         :let [[tn md] (.split L " ") KL (.keyOf tonal {:tonic tn :mode md})]
+                                         d (range -14 21) r (if (.mutable KL d) [0 1] [0])
+                                         :let [m (.midi KL d r) c (code-in m {:tonic tn :mode md})]
+                                         :when (and c (<= low m high))]
+                                     c))))]
+    {:mode (:mode key) :line "melody" :codes units :place "above" :key key :K K :n n :units units :keys keys :apart apart
+     :strong (filterv #(nth strong %) (range n)) :range [lo hi] :others codes
+     :names (mapv #(name K %) units) :degrees ""}))
+
+(defn bestLines
+  "The cheapest lines of the bass each set of rules allows under g (givenOfLine), found a unit at a time keeping the
+   width cheapest ways so far (a beam: not every line, and a line it lets go may have been the cheapest in the end):
+   [{:U codes, :cost, :sets}], cheapest first. opts: :width (200), :allow {unit [codes]}, what a unit may be (the
+   cadence's notes, step 1's), :style, :rules (as lines')."
+  [g J opts]
+  (let [{:keys [width allow style rules] :or {width 200 allow {} style {} rules "either"}} opts
+        both (== rules "both")
+        codes (candidates g) n (n-of g)
+        found (js/Map.)]
+    (doseq [set-name (if (or both (== rules "either")) RULE_SETS [rules])]
+      (let [judge (get J set-name)
+            beam (loop [t 0 beam [{:U [] :cost 0}]]
+                   (if (or (== t n) (empty? beam))
+                     beam
+                     (let [cs (or (get allow t) (aget allow t) codes)
+                           next (vec (for [{:keys [U cost]} beam c cs
+                                           :when (nil? (judge U t c))]
+                                       {:U (conj U c) :cost (+ cost (sum (costParts g U t c style)))}))]
+                       (recur (inc t) (vec (take width (sort-by :cost next)))))))]
+        (doseq [{:keys [U cost]} beam]
+          (let [k (.join U) had (.get found k)]
+            (if had (.push (:sets had) set-name) (.set found k {:U U :cost cost :sets [set-name]}))))))
+    (vec (sort-by :cost (filterv #(or (not both) (== (count (:sets %)) 2)) (js/Array.from (.values found)))))))

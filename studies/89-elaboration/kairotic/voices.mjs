@@ -18,11 +18,11 @@ return []};
 })(), t, null);
 const fig_4 = ((squint_core.truth_(ch_1)) ? (squint_core.get(engine_figure, squint_core.get(ch_1, "figure"))) : (null));
 const pcs_5 = ((squint_core.truth_(ch_1)) ? (real.pcsOf(ch_1)) : (null));
-const G__67_6 = ({"midi": m, "units": 1, "strong": [squint_core.boolean$(squint_core.nth(squint_core.get(place, "strong"), t, null))], "key": squint_core.nth(squint_core.get(cand, "keys"), t)});
-const G__67_7 = ((squint_core.truth_(fig_4)) ? (({...G__67_6,["fig"]:fig_4})) : (G__67_6));
+const G__69_6 = ({"midi": m, "units": 1, "strong": [squint_core.boolean$(squint_core.nth(squint_core.get(place, "strong"), t, null))], "key": squint_core.nth(squint_core.get(cand, "keys"), t)});
+const G__69_7 = ((squint_core.truth_(fig_4)) ? (({...G__69_6,["fig"]:fig_4})) : (G__69_6));
 if (squint_core.truth_(pcs_5)) {
-return squint_core.assoc(G__67_7, "pcs", pcs_5)} else {
-return G__67_7};
+return squint_core.assoc(G__69_7, "pcs", pcs_5)} else {
+return G__69_7};
 
 }), squint_core.get(cand, "bass")));
 
@@ -118,8 +118,8 @@ var trait_cost = function (k) {
 return (-(Math.log(squint_core.get(trait_rates, k))));
 
 };
-var crossing_cost = function (N, p__68) {
-const map___1_3 = p__68;
+var crossing_cost = function (N, p__70) {
+const map___1_3 = p__70;
 const map___1_4 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1_3))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1_3))) ? (map___1_3) : (squint_core.seq_to_map_for_destructuring(map___1_3)))) : (map___1_3));
 const x_5 = squint_core.get(map___1_4, "x");
 const c_6 = ((((N.D(squint_core.nth(x_5, 1)) > N.D(squint_core.nth(x_5, 0)))) ? (trait_cost("alto-above-soprano")) : (0)) + (((N.D(squint_core.nth(x_5, 2)) > N.D(squint_core.nth(x_5, 1)))) ? (trait_cost("tenor-above-alto")) : (0)));
@@ -128,8 +128,8 @@ return ({"bach89-crossing": c_6})} else {
 return ({})};
 
 };
-var apart_cost = function (N, p__69) {
-const map___1_3 = p__69;
+var apart_cost = function (N, p__71) {
+const map___1_3 = p__71;
 const map___1_4 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1_3))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1_3))) ? (map___1_3) : (squint_core.seq_to_map_for_destructuring(map___1_3)))) : (map___1_3));
 const x_5 = squint_core.get(map___1_4, "x");
 const c_6 = (((((N.D(squint_core.nth(x_5, 0)) - N.D(squint_core.nth(x_5, 1))) > 7)) ? (trait_cost("soprano-alto-apart")) : (0)) + ((((N.D(squint_core.nth(x_5, 1)) - N.D(squint_core.nth(x_5, 2))) > 7)) ? (trait_cost("alto-tenor-apart")) : (0)));
@@ -138,8 +138,8 @@ return ({"bach89-apart": c_6})} else {
 return ({})};
 
 };
-var leading_tone_cost = function (N, p__70) {
-const map___1_3 = p__70;
+var leading_tone_cost = function (N, p__72) {
+const map___1_3 = p__72;
 const map___1_4 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1_3))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1_3))) ? (map___1_3) : (squint_core.seq_to_map_for_destructuring(map___1_3)))) : (map___1_3));
 const t_5 = squint_core.get(map___1_4, "t");
 const x_6 = squint_core.get(map___1_4, "x");
@@ -167,8 +167,8 @@ return N.V[i].vertical(t, c).cls;
 }), x)));
 
 };
-var chord_check = function (N, p__71) {
-const map___1_3 = p__71;
+var chord_check = function (N, p__73) {
+const map___1_3 = p__73;
 const map___1_4 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1_3))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1_3))) ? (map___1_3) : (squint_core.seq_to_map_for_destructuring(map___1_3)))) : (map___1_3));
 const t_5 = squint_core.get(map___1_4, "t");
 const x_6 = squint_core.get(map___1_4, "x");
@@ -205,8 +205,8 @@ return `${"the chord asked is "}${fig_10??''}`;
 };
 
 };
-var incomplete_cost = function (N, p__72) {
-const map___1_3 = p__72;
+var incomplete_cost = function (N, p__74) {
+const map___1_3 = p__74;
 const map___1_4 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1_3))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1_3))) ? (map___1_3) : (squint_core.seq_to_map_for_destructuring(map___1_3)))) : (map___1_3));
 const t_5 = squint_core.get(map___1_4, "t");
 const x_6 = squint_core.get(map___1_4, "x");
@@ -373,8 +373,8 @@ return [k, v_3];
 const c_4 = squint_core.reduce(squint_core._PLUS_, 0, squint_core.map(squint_core.second, xs_2));
 if (squint_core.truth_(squint_core.seq(xs_2))) {
 return ({"cost": c_4, "why": (function () {
-return `${"bach-4's "}${squint_core.vec(squint_core.map((function (p__73) {
-const vec___5_8 = p__73;
+return `${"bach-4's "}${squint_core.vec(squint_core.map((function (p__75) {
+const vec___5_8 = p__75;
 const f_9 = squint_core.nth(vec___5_8, 0, null);
 const v_10 = squint_core.nth(vec___5_8, 1, null);
 return `${f_9??''}${" "}${v_10.toFixed(2)??''}`;
@@ -401,8 +401,8 @@ return [k, v_3];
 }), Object.keys(ps_1));
 if (squint_core.truth_(squint_core.seq(xs_2))) {
 return ({"cost": squint_core.reduce(squint_core._PLUS_, 0, squint_core.map(squint_core.second, xs_2)), "why": (function () {
-return `${"bach-4's "}${squint_core.vec(squint_core.map((function (p__74) {
-const vec___4_7 = p__74;
+return `${"bach-4's "}${squint_core.vec(squint_core.map((function (p__76) {
+const vec___4_7 = p__76;
 const f_8 = squint_core.nth(vec___4_7, 0, null);
 const v_9 = squint_core.nth(vec___4_7, 1, null);
 return `${f_8??''}${" "}${v_9.toFixed(2)??''}`;

@@ -6,6 +6,17 @@
   step (`tools/*.cljc`) are compiled by Squint as the engine is, to the `tools/*.mjs` that run in Node; they print the
   same numbers and write the same files. `studies/_shared/compile.mjs` compiles a study's `tools/*.cljc` when asked
   (`tools: true`), and CI checks them with the rest.
+- **Study 94, figured bass: a challenge for the engines already here** (#731, #353). Under a melody that is not Bach's, or a
+  held-out chorale, four engines each offer up to six figured basses with their why, as entries of Study 91's contract:
+  the bridge (Studies 63 and 76), Study 93's skeleton judged by partimento (figures from the Rule of the Octave) or by
+  counterpoint (figures from the bridge, held to the skeleton's notes), and Study 89's steps 1 and 2. Each is drawn and
+  heard with its figures, with alto and tenor by `bach-4` where they fit; *blind* names the engines A to D. The engine
+  and its measure are Clojure (`engine/*.cljc`), the melodies EDN.
+- **Study 93's skeleton no longer judges a given melody by the rules of its own line** (#731). Writing a bass under a
+  melody, only the rules between the two voices (`dissonance`, `parallels`) look at the melody; before, a leap the melody
+  could not help ruled out every line under it. Partimento now allows Bach's bass in 18 of 70 held-out phrases (before
+  13); counterpoint's lines do not change. In Study 89 the skeleton's lines are found under 67 of the 70 (before 66),
+  alto and tenor fit under one of them in 46 (before 50), and one is chosen, as before.
 - **`cac judge` judges what `cac partimento` writes by the style it was written in, too** (#323, `@kairotic/cac` 0.20.2).
   `cac partimento` writes its style at the root of its tree (`:style`), as `cac inner` does; asked for another style than the
   usual one, what it wrote was judged by rules it had not been written by.
@@ -32,6 +43,12 @@
   was ignored, and a realization with either could be judged against the rules it had been written by. Both are now read
   as the chord they are, also in a bass sent to `cac partimento`, where a 6/5/3 was passed over. An augmented 6th asked
   for (+6/4/3, +6/5/3) keeps its sign in the analysis.
+- **Study 89: Study 93's skeleton writes basses for step 2** (#731, #353). A fourth source of lines: the rules Study 93
+  writes its skeleton with (counterpoint canon-2, partimento-1 with the Rule of the Octave) write the bass note against
+  note under the soprano, inside the cadence step 1 chose, and the bridge chooses the chords over it. Study 93's
+  skeleton now takes a melody of any length given above (`givenOfLine`, the cheapest lines by a beam, `bestLines`);
+  the tetrachord's counts are unchanged. On 12 held-out chorales: voices fit under a skeleton line in 50 of 70
+  phrases; it is the cheapest once.
 - **`cac partimento` keeps the bass's rests** (`@kairotic/cac` 0.19.3). It read only the notes, so the realization
   began at 0 with its notes one after another, out of step with the strong beats it had been written for. Now where the
   bass rests — before its first note, between two, after the last — every voice rests, and a note held across a rest is

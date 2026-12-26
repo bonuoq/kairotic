@@ -83,6 +83,18 @@ Bernhard). Each is found where its notes are consonant with the soprano (every s
 one), and the bridge writes the line through them, as for a schema. The figure is the argument the line makes: the
 line says which figure, where and why, and its cost only how rare it is.
 
+**A fourth source: Study 93's skeleton** (`skeleton-of` in `engine/bass.cljc`, over
+`studies/93-tetrachord/engine/skeleton.cljc`). Another engine writes the whole line, note against note under the
+soprano, a quarter a note: the two sets of rules Study 93 writes its skeleton with, used as they are, counterpoint
+(canon-2, the rules of Studies 38–46) and partimento (partimento-1, Studies 51–59, the Rule of the Octave giving each
+note its chord), the piece's edges off, inside the cadence step 1 chose. Under a phrase the lines are too many to write
+them all, so the cheapest by the skeleton's own costs are kept a quarter at a time (a beam of 150); the six cheapest,
+one per line of pitch classes, go to the bridge, which keeps those pitch classes on every quarter and chooses the
+chords over them and their registers. Each line names the sets that allow it. On the 12 held-out chorales (70
+phrases): counterpoint allows Bach's own bass in 23 phrases and partimento in 13; there are skeleton lines in 66
+phrases, voices fit under some of them in 50, and the first of them is 11th by the bridge's cost (median): an
+alternative to hear, seldom the cheapest (once in 70). 40.6 s a chorale in Node, against 36.8.
+
 **Across the fermata.** Each phrase's bass goes on from the one before: the rule *bass/join* weighs the leap from the
 last bass of the phrase before (the line the page shows for it, pinned or the cheapest) to this line's first, by how
 much more or less often than chance Bach's bass goes on so (a phrase's end against the starts of the other phrases of

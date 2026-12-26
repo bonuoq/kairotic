@@ -1,0 +1,27 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 94 · figured bass: the melodies every engine is given (discussion #731, #353). None is Bach's: the
+;; held-out chorales are added to them where the corpus is read (the page and tools/measure.mjs). A melody is its
+;; phrases, each a note a quarter (a note held is written again), with which quarters are strong, in one key.
+;; :mode is what the melody is; :key what the engines read it as (they know major and minor, not the modes).
+[{:id "ah-vous-dirai-je" :name "Ah, vous dirai-je, maman" :ref "the French song Mozart varied in K. 265, bars 1–8 (Study 53's)"
+  :key {:tonic "C" :mode "major"} :meter [2 4]
+  :phrases [{:soprano [72 72 79 79 81 81 79 79] :strong [true false true false true false true false]}
+            {:soprano [77 77 76 76 74 74 72 72] :strong [true false true false true false true false]}]}
+ {:id "ah-vous-dirai-je-b" :name "Ah, vous dirai-je, maman (the middle)" :ref "K. 265, bars 9–16: a half cadence each time (Study 53's)"
+  :key {:tonic "C" :mode "major"} :meter [2 4]
+  :phrases [{:soprano [79 79 77 77 76 76 74 74] :strong [true false true false true false true false]}
+            {:soprano [79 79 77 77 76 76 74 74] :strong [true false true false true false true false]}]}
+ {:id "minor-period" :name "A period in A minor" :ref "Study 53's: a question to ⑤, an answer to ①"
+  :key {:tonic "A" :mode "minor"} :meter [2 4]
+  :phrases [{:soprano [76 76 72 74 76 77 76 76 74 72 71 72 71 71] :strong [true false true false true false true false true false true false true false]}
+            {:soprano [76 76 72 74 76 77 76 74 72 71 69 69] :strong [true false true false true false true false true false true false]}]}
+ {:id "ode-to-joy" :name "Ode to Joy" :ref "Beethoven, Ninth Symphony, finale: the tune, in D, its dotted quarter as two quarters"
+  :key {:tonic "D" :mode "major"} :meter [4 4]
+  :phrases [{:soprano [66 66 67 69 69 67 66 64 62 62 64 66 66 64 64 64] :strong [true false true false true false true false true false true false true false true false]}
+            {:soprano [66 66 67 69 69 67 66 64 62 62 64 66 64 62 62 62] :strong [true false true false true false true false true false true false true false true false]}]}
+ {:id "dorian" :name "A line in D dorian" :ref "written for this study: its B natural is the mode's" :mode "dorian"
+  :key {:tonic "D" :mode "minor"} :meter [4 4]
+  :phrases [{:soprano [74 77 76 74 72 74 69 71 72 71 69 67 69 65 64 62] :strong [true false true false true false true false true false true false true false true false]}]}
+ {:id "pentatonic" :name "A pentatonic line in G" :ref "written for this study: G A B D E, no C or F♯" :mode "pentatonic"
+  :key {:tonic "G" :mode "major"} :meter [4 4]
+  :phrases [{:soprano [67 69 71 74 76 74 71 69 67 64 67 69 71 69 67 67] :strong [true false true false true false true false true false true false true false true false]}]}]

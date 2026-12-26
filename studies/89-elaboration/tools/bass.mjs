@@ -115,8 +115,8 @@ return (pc(squint_core.nth(bach_5, squint_core.nth(q_6, _PERCENT_1))) === squint
 }), [0, 1, 2]);
 const before_15 = squint_core.range(squint_core.nth(q_6, 0));
 return ({"inside": inside_14, "kept-ante": (pc(squint_core.nth(line_4, squint_core.nth(q_6, 0))) === squint_core.nth(squint_core.get(cad_3, "abs"), 0)), "family": squint_core.count(b.family(squint_core.nth(squint_core.get(pr, "steps"), 1), ({"given": squint_core.get(pr, "given"), "fixed": squint_core.get(out, "chosen"), "index": i}), p, cad_3)), "figure-rank": ((squint_core.truth_(fi_12)) ? ((fi_12 + 1)) : (null)), "bach-drawn": ((inside_14) ? (squint_core.boolean$(squint_core.some((function (x) {
-return squint_core.every_QMARK_((function (p__75) {
-const vec___16_19 = p__75;
+return squint_core.every_QMARK_((function (p__77) {
+const vec___16_19 = p__77;
 const t_20 = squint_core.nth(vec___16_19, 0, null);
 const m_21 = squint_core.nth(vec___16_19, 1, null);
 return (m_21 === squint_core.nth(bach_5, t_20));
@@ -203,39 +203,39 @@ return 0};
 }), trait_names))});
 
 };
-let n_ch76 = squint_core.count(chosen);
-let none77 = squint_core.filterv("none", rows);
-let n78 = squint_core.count(lined);
-let me79 = squint_core.get(squint_core.apply(bassMovesOf, squint_core.mapv("line", lined)), "pct");
-let mb80 = squint_core.get(squint_core.apply(bassMovesOf, squint_core.mapv("bach", lined)), "pct");
-let rng81 = (function (_PERCENT_1) {
+let n_ch78 = squint_core.count(chosen);
+let none79 = squint_core.filterv("none", rows);
+let n80 = squint_core.count(lined);
+let me81 = squint_core.get(squint_core.apply(bassMovesOf, squint_core.mapv("line", lined)), "pct");
+let mb82 = squint_core.get(squint_core.apply(bassMovesOf, squint_core.mapv("bach", lined)), "pct");
+let rng83 = (function (_PERCENT_1) {
 return (squint_core.apply(squint_core.max, _PERCENT_1) - squint_core.apply(squint_core.min, _PERCENT_1));
 
 });
-let in82 = squint_core.filterv("inside", lined);
-let qs83 = total("quarters", in82);
-let schema84 = squint_core.keep("schema-rank", lined);
-let figured85 = squint_core.keep("figure-rank", lined);
-let je86 = squint_core.frequencies(squint_core.map(squint_core.first, joins));
-let jb87 = squint_core.frequencies(squint_core.map(squint_core.second, joins));
-let nj88 = squint_core.count(joins);
-let figures89 = squint_core.sort_by((function (_PERCENT_1) {
+let in84 = squint_core.filterv("inside", lined);
+let qs85 = total("quarters", in84);
+let schema86 = squint_core.keep("schema-rank", lined);
+let figured87 = squint_core.keep("figure-rank", lined);
+let je88 = squint_core.frequencies(squint_core.map(squint_core.first, joins));
+let jb89 = squint_core.frequencies(squint_core.map(squint_core.second, joins));
+let nj90 = squint_core.count(joins);
+let figures91 = squint_core.sort_by((function (_PERCENT_1) {
 return (-(squint_core.second(_PERCENT_1)));
 
 }), squint_core.frequencies(squint_core.mapcat("figures", lined)));
-squint_core.println(`${"\n"}${n_ch76??''}${" chorales"}${((squint_core.truth_(all_QMARK_)) ? ("") : (" (held out)"))??''}${", "}${squint_core.count(rows)??''}${" phrases, the cheapest of everything (no draw); "}${(total("ms", runs) / n_ch76 / 1000).toFixed(1)??''}${" s a chorale"}`);
-squint_core.println(`${"no line: "}${squint_core.count(none77)??''}${" ("}${squint_core.mapv("none", none77).join(", ")??''}${"); chords freed (no line under step 1's chords): "}${squint_core.count(squint_core.filter("loose", lined))??''}${"; lines a phrase: "}${per(total("remain", lined))??''}`);
-squint_core.println(`${"before the cadence: step 1's bass kept in "}${f1(((100 * squint_core.count(squint_core.filter("kept-ante", lined))) / n78))??''}${" % (family of "}${per(total("family", lined))??''}${" notes on average)"}`);
+squint_core.println(`${"\n"}${n_ch78??''}${" chorales"}${((squint_core.truth_(all_QMARK_)) ? ("") : (" (held out)"))??''}${", "}${squint_core.count(rows)??''}${" phrases, the cheapest of everything (no draw); "}${(total("ms", runs) / n_ch78 / 1000).toFixed(1)??''}${" s a chorale"}`);
+squint_core.println(`${"no line: "}${squint_core.count(none79)??''}${" ("}${squint_core.mapv("none", none79).join(", ")??''}${"); chords freed (no line under step 1's chords): "}${squint_core.count(squint_core.filter("loose", lined))??''}${"; lines a phrase: "}${per(total("remain", lined))??''}`);
+squint_core.println(`${"before the cadence: step 1's bass kept in "}${f1(((100 * squint_core.count(squint_core.filter("kept-ante", lined))) / n80))??''}${" % (family of "}${per(total("family", lined))??''}${" notes on average)"}`);
 squint_core.println("moves      engine  Bach");
 for (let G__1 of squint_core.iterable(["held", "step", "third", "wider"])) {
 const k_2 = G__1;
-squint_core.println(`${"  "}${k_2.padEnd(8)??''}${" "}${f1(squint_core.get(me79, k_2)).padStart(6)??''}${" "}${f1(squint_core.get(mb80, k_2)).padStart(6)??''}${" %"}`)
+squint_core.println(`${"  "}${k_2.padEnd(8)??''}${" "}${f1(squint_core.get(me81, k_2)).padStart(6)??''}${" "}${f1(squint_core.get(mb82, k_2)).padStart(6)??''}${" %"}`)
 };
 squint_core.println(`${"range (semitones) "}${per(total((function (_PERCENT_1) {
-return rng81(squint_core.get(_PERCENT_1, "line"));
+return rng83(squint_core.get(_PERCENT_1, "line"));
 
 }), lined))??''}${" / "}${per(total((function (_PERCENT_1) {
-return rng81(squint_core.get(_PERCENT_1, "bach"));
+return rng83(squint_core.get(_PERCENT_1, "bach"));
 
 }), lined))??''}${"; lowest "}${per(total((function (_PERCENT_1) {
 return squint_core.apply(squint_core.min, squint_core.get(_PERCENT_1, "line"));
@@ -250,19 +250,19 @@ return squint_core.apply(squint_core.max, squint_core.get(_PERCENT_1, "line"));
 return squint_core.apply(squint_core.max, squint_core.get(_PERCENT_1, "bach"));
 
 }), lined))??''}${" (MIDI)"}`);
-squint_core.println(`${"where the cadence is Bach's ("}${squint_core.count(in82)??''}${" phrases), before it: same pitch class "}${f1(((100 * total("same-pc", in82)) / qs83))??''}${" %, same note "}${f1(((100 * total("same-note", in82)) / qs83))??''}${" %; his whole line among the lines drawn: "}${squint_core.count(squint_core.filter("bach-drawn", in82))??''}`);
-squint_core.println(`${"lines through a schema in "}${squint_core.count(schema84)??''}${" phrases (the first of them "}${f1((squint_core.apply(squint_core._PLUS_, schema84) / squint_core.max(1, squint_core.count(schema84))))??''}${".º on average)"}`);
-squint_core.println(`${"across the fermata ("}${nj88??''}${" joins), engine / Bach %: "}${squint_core.mapv((function (k) {
-return `${k??''}${" "}${f1(((100 * (k in je86 ? je86[k] : 0)) / nj88))??''}${" / "}${f1(((100 * (k in jb87 ? jb87[k] : 0)) / nj88))??''}`;
+squint_core.println(`${"where the cadence is Bach's ("}${squint_core.count(in84)??''}${" phrases), before it: same pitch class "}${f1(((100 * total("same-pc", in84)) / qs85))??''}${" %, same note "}${f1(((100 * total("same-note", in84)) / qs85))??''}${" %; his whole line among the lines drawn: "}${squint_core.count(squint_core.filter("bach-drawn", in84))??''}`);
+squint_core.println(`${"lines through a schema in "}${squint_core.count(schema86)??''}${" phrases (the first of them "}${f1((squint_core.apply(squint_core._PLUS_, schema86) / squint_core.max(1, squint_core.count(schema86))))??''}${".º on average)"}`);
+squint_core.println(`${"across the fermata ("}${nj90??''}${" joins), engine / Bach %: "}${squint_core.mapv((function (k) {
+return `${k??''}${" "}${f1(((100 * (k in je88 ? je88[k] : 0)) / nj90))??''}${" / "}${f1(((100 * (k in jb89 ? jb89[k] : 0)) / nj90))??''}`;
 
 }), ["same", "octave", "step", "third", "fourth-fifth", "sixth-seventh", "wider"]).join(", ")??''}`);
-squint_core.println(`${"lines carrying a figure of counterpoint in "}${squint_core.count(figured85)??''}${" phrases (the first of them "}${f1((squint_core.apply(squint_core._PLUS_, figured85) / squint_core.max(1, squint_core.count(figured85))))??''}${".º on average); phrases with each: "}${squint_core.mapv((function (p__90) {
-const vec___3_6 = p__90;
+squint_core.println(`${"lines carrying a figure of counterpoint in "}${squint_core.count(figured87)??''}${" phrases (the first of them "}${f1((squint_core.apply(squint_core._PLUS_, figured87) / squint_core.max(1, squint_core.count(figured87))))??''}${".º on average); phrases with each: "}${squint_core.mapv((function (p__92) {
+const vec___3_6 = p__92;
 const k_7 = squint_core.nth(vec___3_6, 0, null);
 const v_8 = squint_core.nth(vec___3_6, 1, null);
 return `${k_7.replace("counterpoint/", "")??''}${" "}${v_8??''}`;
 
-}), figures89).join(", ")??''}`);
+}), figures91).join(", ")??''}`);
 squint_core.println(`${"traits a phrase    "}${squint_core.mapv((function (_PERCENT_1) {
 return _PERCENT_1.padStart(9);
 
@@ -273,7 +273,7 @@ const map___11_13 = trait_sums(k_10);
 const map___11_14 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___11_13))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___11_13))) ? (map___11_13) : (squint_core.seq_to_map_for_destructuring(map___11_13)))) : (map___11_13));
 const tn_15 = squint_core.get(map___11_14, "n");
 const ts_16 = squint_core.get(map___11_14, "sum");
-squint_core.println(`${"  "}${((G__91, G__92)=>(G__92 in G__91 ? G__91[G__92] : k_10))(({"bridge": "bridge, cheapest", "schema": "schema, cheapest", "applied": "+ applied, cheapest", "counterpoint": "figure, cheapest"}), k_10).padEnd(20)??''}${squint_core.mapv((function (_PERCENT_1) {
+squint_core.println(`${"  "}${((G__93, G__94)=>(G__94 in G__93 ? G__93[G__94] : k_10))(({"bridge": "bridge, cheapest", "schema": "schema, cheapest", "applied": "+ applied, cheapest", "counterpoint": "figure, cheapest"}), k_10).padEnd(20)??''}${squint_core.mapv((function (_PERCENT_1) {
 return (squint_core.get(ts_16, _PERCENT_1) / squint_core.max(1, tn_15)).toFixed(2).padStart(9);
 
 }), trait_names).join("")??''}${"  ("}${tn_15??''}${" phrases)"}`)

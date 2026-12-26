@@ -88,6 +88,19 @@ menor (el passus duriusculus; Bernhard). Cada una se busca donde sus notas son c
 negras fuertes, todas las débiles menos una), y el puente escribe la línea por ellas, como con un esquema. La figura es
 el argumento de la línea: la línea dice qué figura, dónde y por qué, y su coste solo lo rara que es.
 
+**Una cuarta fuente: el esqueleto del Estudio 93** (`skeleton-of` en `engine/bass.cljc`, sobre
+`studies/93-tetrachord/engine/skeleton.cljc`). Otro motor escribe la línea entera, nota contra nota bajo la soprano, una
+nota por negra: los dos juegos de reglas con que el Estudio 93 escribe su esqueleto, tal cual, el contrapunto (canon-2,
+las reglas de los Estudios 38–46) y el partimento (partimento-1, Estudios 51–59, con la regla de la octava dando a cada
+nota su acorde), sin las reglas del principio y el final de la pieza, dentro de la cadencia que eligió el paso 1. Bajo
+una frase las líneas son demasiadas para escribirlas todas, así que se guardan las más baratas según los costes del
+propio esqueleto, negra a negra (un haz de 150); las seis más baratas, una por línea de clases de altura, van al
+puente, que mantiene esas clases en cada negra y elige los acordes sobre ellas y sus registros. Cada línea dice qué
+juegos de reglas la aceptan. En los 12 corales apartados (70 frases): el contrapunto acepta el bajo del propio Bach en
+23 frases y el partimento en 13; hay líneas del esqueleto en 66 frases, caben voces bajo alguna en 50, y la primera
+queda 11.ª según el coste del puente (mediana): una alternativa para escuchar, casi nunca la más barata (una vez de 70).
+40,6 s por coral en Node, frente a 36,8.
+
 **A través del calderón.** El bajo de cada frase sigue desde el de la anterior: la regla *bass/join* pesa el salto
 desde el último bajo de la frase anterior (la línea que la página muestra para ella, fijada o la más barata) hasta el
 primero de esta línea, según cuánto más o menos que al azar sigue así el bajo de Bach (el final de una frase frente a
