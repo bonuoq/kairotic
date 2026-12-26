@@ -22,7 +22,8 @@
             ["./figures.mjs" :as fig]
             ["../../76-continuo/kairotic/continuo.mjs" :as continuo]
             ["./voices.mjs" :as voices]
-            ["../../93-tetrachord/kairotic/skeleton.mjs" :as skel]))
+            ["../../93-tetrachord/kairotic/skeleton.mjs" :as skel]
+            ["./moulds.mjs" :as md]))
 
 (def names
   "The bridge's names of the twelve tonics (a key is written \"F# major\", \"Bb minor\")."
@@ -103,6 +104,7 @@
 
 (def draws "How many lines the bridge draws for a phrase (the distinct ones are the candidates)." 32)
 (def schema-draws "How many it draws through each schema's placement." 8)
+(def mould-draws "How many it draws through each mould's placement (few draws keep to all a mould asks)." 32)
 (def schema-places "How many placements of the partimento's schemata are written under a phrase, at most." 6)
 
 (defn line-cost "What a line costs in the bridge, under its weights w: each part times its weight." [w parts]
@@ -227,10 +229,12 @@
   [cstep ctx place c pl]
   (let [home (:key (:given ctx))
         dom #{"" "7" "°" "°7" "ø7"}
-        extra (if (:join pl)
+        extra (cond
+                (:allow pl) (:allow pl)
+                (:join pl)
                 ;; lines from the phrase before: the first note on its last, its octave, a 4th or a 5th from it
                 {0 (fn [st] (contains? #{0 5 7 12} (js/Math.abs (- (:b st) (:join pl)))))}
-                (when pl (into {} (map-indexed (fn [j pc]
+                :else (when pl (into {} (map-indexed (fn [j pc]
                                                (let [q (+ (:at pl) j) r (get (:roots pl) q)]
                                                  [q (if (some? r)
                                                       (fn [st] (and (== (t/pc (:b st)) pc) (== (:root st) r) (contains? dom (:kind st))))
@@ -245,19 +249,23 @@
         u (if loose (build true) u0)]
     (if (not (.-possible u))
       []
-      (let [r (core/rng (cond (:join pl) 589 (:skeleton pl) (+ 931 (:skeleton pl)) pl (+ 89 (:at pl) (* 7 (:shift pl)) (if (:applied pl) 1000 0) (* 13 (count (:id (:schema pl))))) :else 89)) w (.-weights u) best (js/Map.)]
-        (dotimes [_ (if pl schema-draws draws)]
+      (let [r (core/rng (cond (:mould pl) (+ 1709 (* 31 (:mould pl)) (:at pl)) (:join pl) 589 (:skeleton pl) (+ 931 (:skeleton pl)) pl (+ 89 (:at pl) (* 7 (:shift pl)) (if (:applied pl) 1000 0) (* 13 (count (:id (:schema pl))))) :else 89)) w (.-weights u) best (js/Map.)]
+        (dotimes [_ (cond (:mould pl) mould-draws pl schema-draws :else draws)]
           (when-let [d (.draw u r)]
             (let [id (.join (.-bass d) " ") cost (line-cost w (.-parts d))
                   chords (mapv (fn [x] {:root (get note-pc (:root x)) :kind (:kind x)}) (.-chords d))]
-              (when (and (or (nil? pl) (:join pl) (:skeleton pl) (if (:ds pl) (fig/realizes? pl (vec (.-bass d))) (sch/realizes? pl (vec (.-bass d)))))
+              (when (and (cond (or (nil? pl) (:join pl) (:skeleton pl)) true
+                               (:ok pl) ((:ok pl) (vec (.-bass d)) (vec (.-chords d)))
+                               (:ds pl) (fig/realizes? pl (vec (.-bass d)))
+                               :else (sch/realizes? pl (vec (.-bass d))))
                          (or (not (.has best id)) (< cost (:cost (.get best id)))))
                 (.set best id {:id id :bass (vec (.-bass d)) :figures (vec (.-figures d)) :chords (vec (.-chords d))
                                :keys (vec (.-keys d)) :names (spell-line (vec (.-keys d)) (vec (.-bass d))) :parts (.-parts d) :weights w :cost cost :loose loose
-                               :source (cond (:join pl) "join" (:skeleton pl) (str "skeleton/" (.join (:sets pl) "+")) pl (str (:id (:schema pl)) (when (:applied pl) "+applied")) :else "bridge")
-                               :source-name (cond (:join pl) "bridge, from the phrase before" (:skeleton pl) (str "skeleton (" (.join (:sets pl) " and ") ")") pl (str (:name (:schema pl)) (when (:applied pl) " + applied")) :else "bridge")
-                               :source-why (cond (:join pl) (:why pl) (:skeleton pl) (:why pl) pl (or (:why pl) (sch/why pl)) :else "the bridge's commonest ways under each quarter (Study 63)")
+                               :source (cond (:mould pl) (str "mould/" (:mould-id pl)) (:join pl) "join" (:skeleton pl) (str "skeleton/" (.join (:sets pl) "+")) pl (str (:id (:schema pl)) (when (:applied pl) "+applied")) :else "bridge")
+                               :source-name (cond (:mould pl) (str "mould " (:mould-name pl)) (:join pl) "bridge, from the phrase before" (:skeleton pl) (str "skeleton (" (.join (:sets pl) " and ") ")") pl (str (:name (:schema pl)) (when (:applied pl) " + applied")) :else "bridge")
+                               :source-why (cond (:mould pl) (:why pl) (:join pl) (:why pl) (:skeleton pl) (:why pl) pl (or (:why pl) (sch/why pl)) :else "the bridge's commonest ways under each quarter (Study 63)")
                                :span (when (and pl (not (:join pl)) (not (:skeleton pl))) [(:at pl) (+ (:at pl) (:len pl))])
+                               :tie (when (:mould pl) ((:tie pl) (vec (.-bass d)) (vec (.-chords d))))
                                :traits (traits home (:soprano place) (vec (.-bass d)) chords)})))))
         (vec (sort-by :cost (vec (.values best))))))))
 
@@ -331,6 +339,93 @@
                                              " allow under the soprano, note against note (Study 93's skeleton); the bridge chose its chords and registers")})))
                  (skeleton-of cstep ctx place c))))))
 
+;; ───────── moulds of dissonance: the prepared 7ths ─────────
+
+(def mould-places "How many placements of the moulds of dissonance are written under a phrase, at most." 6)
+
+(defn- chord-pcs "A drawn chord's pitch classes, root first (nil where its kind has none)." [x]
+  (when-let [ivs (get kind-intervals (:kind x))]
+    (let [r (get note-pc (:root x))] (when (some? r) (mapv #(t/pc (+ r %)) ivs)))))
+
+(defn mould-placements
+  "Where the moulds of dissonance (moulds.cljc) can go under a phrase, inside cadence c, in the chorale's key and the
+   cadence's: on a quarter q before the cadence's penultimate, the soprano a tone of the mould's chord there (its 7th
+   only if the soprano itself holds it and falls a step), and where the bass holds the 7th, the soprano not doubling
+   it. The commonest moulds of Bach's first, on a strong quarter before a weak one, nearest the cadence first."
+  [cstep ctx place c]
+  (let [home (:key (:given ctx))
+        sop (:soprano place) n (count sop) strong (or (:strong place) [])
+        h (or (:hold c) 0) [q0 q1] (quarters n h) [_ p] (:abs c)
+        fam (set (family cstep ctx place c))
+        keys (if (== (:name home) (:name (:key c))) [home] [home (:key c)])
+        falls? (fn [a b] (<= 1 (- a b) 2))]
+    (->> (for [[i m] (map-indexed vector md/moulds)
+               k keys
+               q (range 1 (inc q0))
+               :let [tp (t/tonic-pc k) r (t/pc (+ tp (:root m)))
+                     kinds (get (:kinds m) (if (== (:mode k) "minor") "minor" "major"))
+                     ivs (get kind-intervals (first kinds))
+                     pcs (mapv #(t/pc (+ r %)) ivs)
+                     sev (nth pcs 3) bpc (nth pcs (:bass m))
+                     held-bass (== (:bass m) 3)
+                     s (t/pc (nth sop q))
+                     s-holds (and (== s sev) (== (nth sop (dec q)) (nth sop q)) (falls? (nth sop q) (nth sop (inc q))))]
+               :when (and (some #(== % s) pcs)
+                          (or (not= s sev) s-holds)
+                          (not (and held-bass (== s sev)))
+                          (or (< q q0) (contains? fam bpc))
+                          (or (not held-bass) (< (inc q) q1) (contains? #{(t/pc (- sev 1)) (t/pc (- sev 2))} p)))]
+           {:mould (inc i) :mould-id (:id m) :mould-name (:name m) :at q :len 1 :key k :m m :q0 q0 :sop sop
+            :strong? (boolean (nth strong q false))
+            :voice (cond held-bass "bass" s-holds "soprano" :else nil)
+            :sev sev :root r :kinds (set kinds) :bpc bpc})
+         (sort-by (fn [x] (+ (* -10000 (:bach (:m x))) (if (:strong? x) 0 1000) (- (:at x)))))
+         (reduce (fn [acc x] (if (some #(and (== (:mould %) (:mould x)) (== (:at %) (:at x))) acc) acc (conj acc x))) [])
+         (take mould-places)
+         vec)))
+
+(defn mould-pl
+  "A placement of a mould as lines reads one: what the bridge's states must be on the quarters it fills (:allow), what
+   a drawn line must do there (:ok: the 7th's tone in the chord before, a triad (a 7th chord there would ask its own
+   7th to fall into the mould's chord), its resolution a step below in the chord after, no other 7th outside the
+   dominant's family before the cadence (whose own are step 1's), the bass holding it where the mould has it there,
+   else an inner voice able to: voices/tie-inners)
+   and the tie it writes for step 4."
+  [{:keys [at sev root kinds bpc voice m key q0 sop] :as x}]
+  (let [held-bass (= voice "bass")
+        tie (fn [_bass chords]
+              (let [after (chord-pcs (nth chords (inc at) nil))]
+                {:from (dec at) :at at :to (inc at) :pc sev :mould (:id m)
+                 :res (first (filter (fn [r] (some #(== % r) after)) [(t/pc (- sev 1)) (t/pc (- sev 2))]))
+                 :voice voice
+                 :voices (mapv first (sort-by #(- (second %)) (filter #(contains? #{"A" "T"} (first %)) (:voices m))))}))
+        res #{(t/pc (- sev 1)) (t/pc (- sev 2))}
+        pc-of (fn [st] (t/pc (:b st)))]
+    (assoc x
+           :allow (cond-> {at (fn [st] (and (== (pc-of st) bpc) (== (:root st) root) (contains? kinds (:kind st))))}
+                    held-bass (assoc (dec at) (fn [st] (== (pc-of st) sev))
+                                     (inc at) (fn [st] (contains? res (pc-of st)))))
+           :ok (fn [bass chords]
+                 (let [before (chord-pcs (nth chords (dec at) nil)) after (chord-pcs (nth chords (inc at) nil))]
+                   (and before after (== 3 (count before)) (some #(== % sev) before) (some #(contains? res %) after)
+                        ;; and no other 7th to prepare before the cadence (one outside the dominant's family): the
+                        ;; mould's is the line's; the bridge's own, unprepared or chained, stop the voices most
+                        (not-any? (fn [u] (and (not= u at) (contains? #{"m7" "maj7" "ø7"} (:kind (nth chords u nil)))))
+                                  (range q0))
+                        ;; and some inner voice can hold it, where neither the soprano nor the bass does
+                        (or voice (seq (voices/tie-inners {:bass bass :tie (tie bass chords)} {:soprano sop})))
+                        (or (not held-bass) (and (== (nth bass (dec at)) (nth bass at)) (<= 1 (- (nth bass at) (nth bass (inc at))) 2))))))
+           :tie tie
+           :why (str (:why m) "; Bach " (:bach m) " times in 1 833 phrases"
+                     (when (:ijzerman m) (str "; IJzerman's appendix II: " (:ijzerman m)))
+                     ", in " (key-text key) ", quarter " (inc at)
+                     (case voice "bass" ", the bass holding it" "soprano" ", the soprano holding it" ", an inner voice holding it")))))
+
+(defn mould-lines
+  "The lines through the moulds of dissonance (mould-placements), each written by the bridge, its tie for step 4."
+  [cstep ctx place c]
+  (vec (mapcat (fn [x] (take 1 (lines cstep ctx place c (mould-pl x)))) (mould-placements cstep ctx place c))))
+
 (defn prev-last
   "The last bass of the phrase before the one ctx is at, as the step chose it or the page shows it (nil for the first
    phrase, or where none is known)."
@@ -350,12 +445,14 @@
 
 (defn all-lines
   "A phrase's candidates but those that go on from the phrase before: the bridge's lines, those through the
-   partimento's schemata and those carrying a figure of counterpoint, each bass once (a line the bridge drew already
+   partimento's schemata, those carrying a figure of counterpoint, the skeleton's and the moulds of dissonance', each
+   bass once (a line the bridge drew already
    keeps its first source)."
   [cstep ctx place c]
   (let [bl (lines cstep ctx place c nil)
         seen (set (map :id bl))
-        sl (remove #(contains? seen (:id %)) (concat (schema-lines cstep ctx place c) (figure-lines cstep ctx place c) (skeleton-lines cstep ctx place c)))]
+        sl (remove #(contains? seen (:id %)) (concat (schema-lines cstep ctx place c) (figure-lines cstep ctx place c) (skeleton-lines cstep ctx place c)
+                                                 (mould-lines cstep ctx place c)))]
     (vec (sort-by :cost (into bl (vals (reduce (fn [m x] (if (and (contains? m (:id x)) (<= (:cost (get m (:id x))) (:cost x))) m (assoc m (:id x) x))) {} sl)))))))
 
 ;; ───────── the named rules ─────────

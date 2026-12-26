@@ -207,15 +207,15 @@ return null}};
 
 }), squint_core.range((n_3 - 1)));
 if ((squint_core.count(ch_4) >= 2)) {
-return squint_core.assoc(pl, "applied", true, "pcs", squint_core.reduce((function (v, p__62) {
-const vec___7_10 = p__62;
+return squint_core.assoc(pl, "applied", true, "pcs", squint_core.reduce((function (v, p__66) {
+const vec___7_10 = p__66;
 const j_11 = squint_core.nth(vec___7_10, 0, null);
 const b_12 = squint_core.nth(vec___7_10, 1, null);
 const __13 = squint_core.nth(vec___7_10, 2, null);
 return squint_core.assoc(v, j_11, b_12);
 
-}), pcs_2, ch_4), "roots", squint_core.into(({}), squint_core.map((function (p__63) {
-const vec___14_17 = p__63;
+}), pcs_2, ch_4), "roots", squint_core.into(({}), squint_core.map((function (p__67) {
+const vec___14_17 = p__67;
 const j_18 = squint_core.nth(vec___14_17, 0, null);
 const __19 = squint_core.nth(vec___14_17, 1, null);
 const r_20 = squint_core.nth(vec___14_17, 2, null);

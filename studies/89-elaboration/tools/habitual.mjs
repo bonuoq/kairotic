@@ -56,21 +56,21 @@ return ({"times": squint_core.get(seen, shape(squint_core.get(squint_core.get(ca
 return null;
 
 })));
-let n120 = squint_core.count(phrases);
-let pct121 = (function (_PERCENT_1) {
-return ((100 * _PERCENT_1) / n120).toFixed(1);
+let n125 = squint_core.count(phrases);
+let pct126 = (function (_PERCENT_1) {
+return ((100 * _PERCENT_1) / n125).toFixed(1);
 
 });
-let ranks122 = squint_core.vec(squint_core.sort(squint_core.keep("rank", phrases)));
-squint_core.println(`${((squint_core.truth_(with_plan)) ? ("with the plan: ") : (""))??''}${((squint_core.truth_(squint_core.seq(on))) ? (`${on.join(" + ")??''}${" on: "}`) : (""))??''}${n120??''}${" held-out phrases: the engine's cadence habitual (Bach ≥ 2 times there) "}${pct121(squint_core.count(squint_core.filter((function (_PERCENT_1) {
+let ranks127 = squint_core.vec(squint_core.sort(squint_core.keep("rank", phrases)));
+squint_core.println(`${((squint_core.truth_(with_plan)) ? ("with the plan: ") : (""))??''}${((squint_core.truth_(squint_core.seq(on))) ? (`${on.join(" + ")??''}${" on: "}`) : (""))??''}${n125??''}${" held-out phrases: the engine's cadence habitual (Bach ≥ 2 times there) "}${pct126(squint_core.count(squint_core.filter((function (_PERCENT_1) {
 return (squint_core.get(_PERCENT_1, "times") >= 2);
 
-}), phrases)))??''}${" %, never in Bach "}${pct121(squint_core.count(squint_core.filter((function (_PERCENT_1) {
+}), phrases)))??''}${" %, never in Bach "}${pct126(squint_core.count(squint_core.filter((function (_PERCENT_1) {
 return (0 === squint_core.get(_PERCENT_1, "times"));
 
-}), phrases)))??''}${" %; Bach's own in the top 3 "}${pct121(squint_core.count(squint_core.filter((function (_PERCENT_1) {
+}), phrases)))??''}${" %; Bach's own in the top 3 "}${pct126(squint_core.count(squint_core.filter((function (_PERCENT_1) {
 return (_PERCENT_1 < 3);
 
-}), ranks122)))??''}${" %, his median rank "}${(squint_core.nth(ranks122, (squint_core.count(ranks122) >> 1)) + 1)}`);
+}), ranks127)))??''}${" %, his median rank "}${(squint_core.nth(ranks127, (squint_core.count(ranks127) >> 1)) + 1)}`);
 
 export { args, with_plan, on, catalogue, shape, seen, phrases }

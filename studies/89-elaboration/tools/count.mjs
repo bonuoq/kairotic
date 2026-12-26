@@ -17,12 +17,12 @@ return m_1;
 
 })();
 var readings = /* @__PURE__ */ (() => {
-let f103_1 = null;
-const impl106_2 = (function (ch) {
+let f108_1 = null;
+const impl111_2 = (function (ch) {
 return readings(ch, ({"weights": ({}), "off": []}));
 
 });
-const impl107_3 = (function (ch, style) {
+const impl112_3 = (function (ch, style) {
 const problem_4 = c.problem(squint_core.get(ch, "key"), squint_core.get(ch, "phrases"), ({}));
 const home_5 = t.read_key(squint_core.get(ch, "key"));
 return squint_core.vec(squint_core.map_indexed((function (i, p) {
@@ -77,22 +77,22 @@ return all_7}}}}};
 }), squint_core.get(ch, "phrases")));
 
 });
-f103_1 = (function (...args104) {
-const self108_22 = this;
-const G__109_23 = args104.length;
-switch (G__109_23) {case 1:
-return impl106_2.call(self108_22, args104[0]);
+f108_1 = (function (...args109) {
+const self113_22 = this;
+const G__114_23 = args109.length;
+switch (G__114_23) {case 1:
+return impl111_2.call(self113_22, args109[0]);
 
 break;
 case 2:
-return impl107_3.call(self108_22, args104[0], args104[1]);
+return impl112_3.call(self113_22, args109[0], args109[1]);
 
 break;
 default:
-throw (new Error(`${"Invalid arity: "}${args104.length??''}`))};
+throw (new Error(`${"Invalid arity: "}${args109.length??''}`))};
 
 });
-return f103_1;
+return f108_1;
 
 })();
 var bump_BANG_ = function (o, k) {
@@ -243,17 +243,17 @@ return squint_core.assoc(squint_core.deref(n_3), "tables", tables_1, "chorales",
 
 };
 if ((import.meta.url === `${"file://"}${squint_core.nth(process.argv, 1)??''}`)) {
-let map___1110 = count_tables();
-let map___1111 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1110))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1110))) ? (map___1110) : (squint_core.seq_to_map_for_destructuring(map___1110)))) : (map___1110));
-let tables112 = squint_core.get(map___1111, "tables");
-let phrases113 = squint_core.get(map___1111, "phrases");
-let read114 = squint_core.get(map___1111, "read");
-let single115 = squint_core.get(map___1111, "single");
-let chorales116 = squint_core.get(map___1111, "chorales");
-fs.writeFileSync((new URL("../engine/cadence_tables.cljc", import.meta.url)), `${";; SPDX-License-Identifier: MPL-2.0\n;; Kairotic · Study 89 · the cadence step's tables, counted by tools/count.mjs (do not edit by hand): from "}${read114??''}${" of the\n;; "}${phrases113??''}${" phrases of the "}${chorales116??''}${" chorales of Bach's whose number is not a multiple of 5 (the corpus of\n;; studies/_shared/chorales, after Craig Sapp's edition, CC BY-NC-SA 4.0; these counts are MPL-2.0, see THIRD_PARTY.md).\n;; {table {row {outcome weight}}}: each phrase weighs 1, shared among the readings that fit his notes.\n\n(ns cadence_tables)\n\n(def tables\n  "}${edn(tables112, "   ")??''}${")\n"}`);
-squint_core.println(`${single115??''}${" read as the catalogue reads them; "}${read114??''}${" of "}${phrases113??''}${" calibration phrases read; "}${squint_core.count(Object.keys(tables112))??''}${" tables, "}${squint_core.apply(squint_core._PLUS_, squint_core.map((function (_PERCENT_1) {
+let map___1115 = count_tables();
+let map___1116 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1115))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1115))) ? (map___1115) : (squint_core.seq_to_map_for_destructuring(map___1115)))) : (map___1115));
+let tables117 = squint_core.get(map___1116, "tables");
+let phrases118 = squint_core.get(map___1116, "phrases");
+let read119 = squint_core.get(map___1116, "read");
+let single120 = squint_core.get(map___1116, "single");
+let chorales121 = squint_core.get(map___1116, "chorales");
+fs.writeFileSync((new URL("../engine/cadence_tables.cljc", import.meta.url)), `${";; SPDX-License-Identifier: MPL-2.0\n;; Kairotic · Study 89 · the cadence step's tables, counted by tools/count.mjs (do not edit by hand): from "}${read119??''}${" of the\n;; "}${phrases118??''}${" phrases of the "}${chorales121??''}${" chorales of Bach's whose number is not a multiple of 5 (the corpus of\n;; studies/_shared/chorales, after Craig Sapp's edition, CC BY-NC-SA 4.0; these counts are MPL-2.0, see THIRD_PARTY.md).\n;; {table {row {outcome weight}}}: each phrase weighs 1, shared among the readings that fit his notes.\n\n(ns cadence_tables)\n\n(def tables\n  "}${edn(tables117, "   ")??''}${")\n"}`);
+squint_core.println(`${single120??''}${" read as the catalogue reads them; "}${read119??''}${" of "}${phrases118??''}${" calibration phrases read; "}${squint_core.count(Object.keys(tables117))??''}${" tables, "}${squint_core.apply(squint_core._PLUS_, squint_core.map((function (_PERCENT_1) {
 return squint_core.count(Object.keys(_PERCENT_1));
 
-}), Object.values(tables112)))??''}${" rows"}`)};
+}), Object.values(tables117)))??''}${" rows"}`)};
 
 export { catalogue, readings, bump_BANG_, row_BANG_, r3, edn, count_tables }

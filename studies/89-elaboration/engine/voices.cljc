@@ -39,14 +39,43 @@
 (defn soprano "The phrase's soprano as bach-4 reads it." [place]
   (vec (map-indexed (fn [t m] {:midi m :units 1 :strong [(boolean (nth (:strong place) t nil))]}) (:soprano place))))
 
+;; ───────── a mould's tie: the 7th step 2 wrote held ─────────
+
+(def ranges "Where the alto and the tenor may hold a 7th (MIDI)." {"A" [55 74] "T" [48 67]})
+
+(defn tie-inners
+  "The ways an inner voice can hold the 7th of a line's mould (its :tie, step 2's): for alto and tenor (the one Bach's
+   holds it most first), each octave of the 7th inside the voice's range, under the soprano and over the bass, held
+   from the quarter before and falling to its resolution. Each an inner spec for fromOuter ({:alto [midi or nil a
+   quarter]}). None where the line has no tie, or the soprano or the bass holds it."
+  [cand place]
+  (let [{:keys [from at to pc res voice voices] :as tie} (:tie cand)]
+    (when (and tie (nil? voice) (some? res))
+      (let [n (count (:bass cand)) sop (:soprano place) bass (:bass cand)
+            d (mod (- pc res) 12)]
+        (vec (for [v (or (seq voices) ["A" "T"])
+                   :let [[lo hi] (get ranges v)]
+                   m (range lo (inc hi))
+                   :when (and (== (mod m 12) pc)
+                              (every? (fn [q] (and (< (nth bass q) m) (< m (nth sop q)))) [from at])
+                              (< (nth bass to) (- m d) (nth sop to)))]
+               {(if (= v "A") :alto :tenor) (vec (for [q (range n)] (cond (or (== q from) (== q at)) m (== q to) (- m d) :else nil)))}))))))
+
 (defn outer
   "bach-4's voices between the phrase's soprano and a line of step 2, its figures obeyed (nil where bach-4 cannot read
    the line). Kept a line."
   [ctx place cand]
   (cad/per-place ctx place (str "voices " (:id cand)) no-key
-                 (fn [] (try (v76/fromOuter {:bass (units cand place) :soprano (soprano place)
-                                             :key (last (:keys cand)) :figuresWeight 0 :style style})
-                             (catch :default _ nil)))))
+                 (fn [] (let [spec {:bass (units cand place) :soprano (soprano place)
+                                    :key (last (:keys cand)) :figuresWeight 0 :style style}
+                              ties (tie-inners cand place)]
+                          (if (seq ties)
+                            ;; a mould's 7th held by an inner voice: the first way of holding it under which alto and
+                            ;; tenor go on (else the first, where step 2 hears that they stop)
+                            (let [obs (keep (fn [inner] (try (v76/fromOuter (assoc spec :inner inner)) (catch :default _ nil))) ties)]
+                              (or (first (filter (fn [ob] (let [k (.countWithin ob 4000)] (or (nil? k) (> k 0)))) obs))
+                                  (first obs)))
+                            (try (v76/fromOuter spec) (catch :default _ nil)))))))
 
 (defn dead-end-why
   "Where alto and tenor cannot go on under a line: its quarter and what bach-4's rules refuse there most."

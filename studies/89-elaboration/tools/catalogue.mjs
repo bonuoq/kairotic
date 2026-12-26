@@ -45,9 +45,9 @@ return (-(squint_core.second(_PERCENT_1)));
 }), squint_core.frequencies(xs));
 
 };
-let n95 = squint_core.count(entries);
-let named96 = squint_core.count(squint_core.filter("formula", entries));
-squint_core.println(`${n95??''}${" phrases; "}${named96??''}${" ("}${((100 * named96) / n95).toFixed(1)??''}${" %) an instance of a formula"}`);
+let n100 = squint_core.count(entries);
+let named101 = squint_core.count(squint_core.filter("formula", entries));
+squint_core.println(`${n100??''}${" phrases; "}${named101??''}${" ("}${((100 * named101) / n100).toFixed(1)??''}${" %) an instance of a formula"}`);
 for (let G__1 of squint_core.iterable(commonest(squint_core.map((function (_PERCENT_1) {
 const or_2_3 = squint_core.get(_PERCENT_1, "formula");
 if (squint_core.truth_(or_2_3)) {
@@ -55,17 +55,17 @@ return or_2_3} else {
 return "none"};
 
 }), entries)))) {
-let vec___497 = G__1;
-let f98 = squint_core.nth(vec___497, 0, null);
-let n99 = squint_core.nth(vec___497, 1, null);
-squint_core.println(`${"  "}${f98.padEnd(14)??''}${" "}${n99??''}`)
+let vec___4102 = G__1;
+let f103 = squint_core.nth(vec___4102, 0, null);
+let n104 = squint_core.nth(vec___4102, 1, null);
+squint_core.println(`${"  "}${f103.padEnd(14)??''}${" "}${n104??''}`)
 };
 squint_core.println("no formula, by shape (the bass in movable do · his chords · the mode), commonest first:");
 for (let G__1 of squint_core.iterable(squint_core.take(30, commonest(squint_core.map("shape", squint_core.remove("formula", entries)))))) {
-let vec___2100 = G__1;
-let s101 = squint_core.nth(vec___2100, 0, null);
-let n102 = squint_core.nth(vec___2100, 1, null);
-squint_core.println(`${"  "}${`${n102??''}`.padStart(3)??''}${"  "}${s101??''}`)
+let vec___2105 = G__1;
+let s106 = squint_core.nth(vec___2105, 0, null);
+let n107 = squint_core.nth(vec___2105, 1, null);
+squint_core.println(`${"  "}${`${n107??''}`.padStart(3)??''}${"  "}${s106??''}`)
 };
 
 export { phrases, last_of, entries, fields, text, file, commonest }

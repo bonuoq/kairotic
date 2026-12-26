@@ -16,6 +16,7 @@ import * as PM from "../../../packages/cac/assets/partimento.mjs";
 import { underBridge } from "../../76-continuo/kairotic/under.mjs";
 import { fromOuter } from "../../76-continuo/kairotic/rules.mjs";
 import * as CONTINUO from "../../76-continuo/kairotic/continuo.mjs";
+import { moulds as MOULDS } from "../kairotic/moulds.mjs";
 
 export async function run() {
   const results = [], notes = [];
@@ -267,6 +268,27 @@ export async function run() {
     const sl = B.skeleton_lines(pr.steps[1], ctx0, place, c);
     is("skeleton: the bridge writes each with the skeleton's pitch classes on every quarter, its source and its why named",
        sl.length > 0 && sl.every((l) => l.source.startsWith("skeleton/") && l["source-why"].includes("Study 93") && sk.some((k) => k.pcs.join() === l.bass.map(pcs).join())));
+  }
+  // step 2's sixth source: the moulds of dissonance, prepared 7ths, each line writing the voice that holds its 7th
+  {
+    is("moulds: eight prepared 7ths, Bach's counts beside each (463 in all), each with its why",
+       MOULDS.length === 8 && MOULDS.reduce((t, m) => t + m.bach, 0) === 463 && MOULDS.every((m) => m.why && [0, 1, 3].includes(m.bass) && m.kinds.major && m.kinds.minor));
+    const sop = [67, 69, 71, 72, 74, 72, 71, 69, 67], strong = sop.map((_, i) => i % 2 === 0);
+    const pr = B.problem(P.problem({ tonic: "G", mode: "major" }, [{ soprano: sop, strong }], tables));
+    const out = core.solve(pr, { weights: {}, off: [] }, {});
+    const c = out.chosen.cadences[0], ctx0 = { given: pr.given, fixed: out.chosen, index: 0 }, place = { soprano: sop, strong };
+    const q = B.quarters(sop.length, c.hold || 0), pc = (m) => ((m % 12) + 12) % 12;
+    const pls = B.mould_placements(pr.steps[1], ctx0, place, c);
+    is("moulds: placed before the cadence's penultimate, at most six, the soprano a tone of the mould's chord (its 7th only where it holds it)",
+       pls.length > 0 && pls.length <= 6 && pls.every((x) => x.at >= 1 && x.at < q[1] && (pc(sop[x.at]) !== x.sev || x.voice === "soprano")));
+    const ml = B.mould_lines(pr.steps[1], ctx0, place, c);
+    const pcsOf = (ch) => ch && ch.root !== undefined ? ({ "": [0, 4, 7], m: [0, 3, 7], "°": [0, 3, 6], "7": [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], "ø7": [0, 3, 6, 10], "°7": [0, 3, 6, 9] }[ch.kind] || []).map((i) => pc({ C: 0, "C#": 1, Db: 1, D: 2, Eb: 3, E: 4, F: 5, "F#": 6, G: 7, Ab: 8, A: 9, Bb: 10, B: 11 }[ch.root] + i)) : [];
+    is("moulds: each line has its 7th on the mould's quarter, its tone in the chord before, its resolution a step below in the chord after, and names its source and tie",
+       ml.length > 0 && ml.every((l) => { const t = l.tie; return l.source.startsWith("mould/") && pcsOf(l.chords[t.at])[3] === t.pc && pcsOf(l.chords[t.from]).includes(t.pc) && pcsOf(l.chords[t.to]).includes(t.res) && [1, 2].includes(pc(t.pc - t.res)) && /Bach \d+ times/.test(l["source-why"]); }));
+    const l = ml.find((x) => x.tie.voice == null), ins = l ? V.tie_inners(l, place) : [];
+    is("moulds: step 4 holds the 7th in an inner voice, from the chord before to its resolution, under the soprano and over the bass",
+       ins.length > 0 && ins.every((o) => { const v = o.alto || o.tenor, t = l.tie; return v[t.from] === v[t.at] && pc(v[t.at]) === t.pc && [1, 2].includes(v[t.at] - v[t.to]) && v.filter((x) => x != null).length === 3 && v[t.at] < sop[t.at] && v[t.at] > l.bass[t.at]; }));
+    is("moulds: a line without a tie has no inner voice given", !(V.tie_inners({ ...l, tie: null }, place) || []).length);
   }
   // step 2's second source: the partimento's schemata placed under the soprano, the bridge writing the rest
   {
