@@ -28,6 +28,12 @@ try {
   is("filled as a continuo: two voices over the chosen bass, and its warnings said", $$("#roll .inner").length === 2 * $$("#roll .sop").length && $("#warnings").children.length > 0);
   fill.value = "chorale"; fire(fill, "change");
   is("…as a chorale: alto and tenor, or why not", $$("#roll .inner").length === 2 * $$("#roll .sop").length || /no alto and tenor/.test($("#warnings").textContent));
+  is("the right hand above the melody is said, not warned of", !$$("#roll .warn title").some((t) => /above the melody/.test(t.textContent)));
+  fill.value = "chorale"; fire(fill, "change");
+  const none = $$(".line").find((b) => { b.click(); return !!$("#as-continuo"); });
+  is("where a chorale has no alto and tenor, the page says so and offers the continuo there, without choosing it", !!none && fill.value === "chorale" && !$$("#roll .inner").length);
+  $("#as-continuo").click();
+  is("…and a click fills it as a continuo", fill.value === "continuo" && $$("#roll .inner").length === 2 * $$("#roll .sop").length);
   fill.value = ""; fire(fill, "change");
   is("…not filled: the melody and the bass alone", !$$("#roll .inner").length && !$("#warnings").children.length);
   const blind = $("#blind"); blind.checked = true; fire(blind, "change");

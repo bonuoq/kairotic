@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Study 94: the continuo offered where a chorale has no voices, and the right hand above the melody said as what it
+  is** (#731). Where `bach-4`'s alto and tenor do not fit under a bass, the page says so and offers to fill it as a
+  continuo there; it fills it only when that is clicked. A continuo's right hand above a free melody is no fault: it
+  is said in grey, beside the warnings, not among them.
 - **Study 95, modulation: the ways from one key to another, after Max Reger** (#731, #353). His 100 examples as data
   (`reger.edn`, progressions in our notation), and an engine on Study 91's contract that counts every way made of the
   chords he puts one after another and of the chords he reads in two keys, and offers them in the order of his habits,
