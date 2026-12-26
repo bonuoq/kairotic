@@ -213,6 +213,12 @@
   of `cac`, `comes`, `euclid`, `necklace` and `quantize` resized `tree` boxes, which have no size of their own since
   they show only their continuum (*work-tree* gets a `score` camera instead). An open form (`[:open … [:frag …]]`,
   read by `paths`) is no longer reported as unknown tags.
+- **Study 89: the page goes down a level as it scrolls, with the figures always in sight, and faster.** At the top,
+  what holds for the chorale; then the plan, the cadences, one phrase (steps 2 and 4), and folded at the bottom the
+  why. Each level's style (rules and weights) is folded under it, none taken away. The figures are always under the
+  whole chorale's bass and under the phrase. Step 1 is redone in 0.6 s instead of 1.6 with the same choices (the core
+  keeps what a :pure rule says of a candidate, `core/ask`; the marks' rule asks nothing when there are none), and the
+  next phrase is written ahead while the page is quiet (going on to it 0.2 s, 3 s before).
 - **Study 89: step 2 names the 7th no voice can prepare.** A 7th outside the dominant's family and the diminished 7th's
   whose tone is in no voice of the chord before cannot be prepared; under such a line the voices fail 9 times in 10
   (679 of 745 lines, 12 held-out chorales). The new rule *bass/seventh-prepared* refuses those lines with that reason

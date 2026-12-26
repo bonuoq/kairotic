@@ -72,6 +72,7 @@ select, button, input, textarea { font: inherit; }
 svg.ct .figs text { font: 12px var(--f-code); }
 svg.ct .figs .eng { fill: var(--ghost); }
 svg.ct .figs .bach { fill: var(--bach); }
+svg.ct .figs .cad { fill: var(--ghost); font-style: italic; }
 #bass-lines .num, #bass-rules .num { font: 12px var(--f-code); text-align: right; white-space: nowrap; }
 #bass-rules .rid { font: 12px var(--f-code); white-space: nowrap; }
 #bass-lines .src { font-size: 12px; color: var(--ghost); white-space: nowrap; cursor: help; }
@@ -166,25 +167,84 @@ svg.ct { display: block; user-select: none; }
 .planalt b { color: var(--ghost); }
 .keytabs button.outside { border-style: dashed; color: var(--ink-soft); }
 .alt.outside .id { color: var(--ink-soft); }
+/* the levels, top down: what holds for all stays in sight; each level's style is folded under it */
+#top { position: sticky; top: 0; z-index: 5; background: var(--paper, var(--box)); padding: 4px 0; border-bottom: 1px solid var(--rule); }
+#level-plan h2, #level-cadences > h2, #one .level { color: var(--ink-soft); }
+#one .level { font-weight: 600; font-size: 1.1em; }
+details.style { margin: 6px 0; }
+details.style > summary, #why > details > summary { cursor: pointer; color: var(--ink-soft); font-size: 13px; }
 #score { overflow-x: auto; background: var(--box); border: 1px solid var(--rule); border-radius: 4px; }
 </style>
 
 <header>
-  <h1>Kairotic Study 89 · elaboration — the plan of a chorale and its cadences</h1>
+  <h1>Kairotic Study 89 · elaboration — a chorale from its plan down to its voices</h1>
   <p>One model for problems of composition (<a href="https://github.com/bonuoq/kairotic/discussions/731">#731</a>): a
-    ladder of steps, each choosing among candidates that named rules judge, every reason kept. Here the first step of a
-    chorale under its given soprano (<a href="https://github.com/bonuoq/kairotic/discussions/353">#353</a>'s first
-    priority): first the plan of the chorale (in which key each phrase closes, closed or open, the whole row at once), then
-    at each fermata the whole cadence as one decision, inside the plan. The best one is drawn as a ghost; hover an alternative
-    to see it, click it to pin it (the musician decides), hold ⌥ to see the next three under it. Drag a rule's weight, or
-    switch it off, and the ranking is redone while you drag. The engine is Clojure compiled to JavaScript: the code it
-    runs is on the right, the rules that judged a cadence lit.</p>
+    ladder of steps, each choosing among candidates that named rules judge, every reason kept. A chorale under its given
+    soprano (<a href="https://github.com/bonuoq/kairotic/discussions/353">#353</a>), from the top down: the plan of the
+    chorale, the cadence at each fermata, then one phrase, its whole bass (step 2) and its inner voices (step 4). Scrolling
+    down goes down a level. Violet is what the engine proposes, ink what you pinned; hover to see and hear, click to pin
+    (the musician decides). Each level's style, its rules and weights, is folded under it: open it to drag a weight or
+    switch a rule, and the ranking is redone while you drag. The engine is Clojure compiled to JavaScript; its code is at
+    the bottom, the rules that judged lit.</p>
 </header>
 
 <main>
-  <section id="one">
+  <section id="top">
     <div class="bar">
       <label>Chorale <select id="chorale"></select></label>
+      <button id="play">▶ Play</button>
+      <button id="draw" title="Draw each unpinned cadence by its cost instead of taking the cheapest">Draw</button>
+      <button id="cheapest">Cheapest</button>
+      <button id="unpin">Unpin all</button>
+      <button id="choices-export" title="Download the choices you made in this chorale, in order (each with what it was chosen among and why), what is fixed now, and every phrase as it sounds: kept in this browser until you clear them">Export my choices</button>
+      <button id="choices-clear" title="Forget the choices kept for this chorale">Clear</button>
+      <span class="key" id="choices-n"></span>
+      <span id="status">Loading…</span>
+    </div>
+  </section>
+
+  <section id="level-plan">
+    <h2>1 · The plan of the chorale</h2>
+    <div class="bar"><label title="Step 0, above the cadences: in which key each phrase closes and whether it closes or stays open, chosen for the whole chorale at once (plan.cljc)"><input type="checkbox" id="planon" checked> the plan of the chorale first</label></div>
+    <div id="plan"></div>
+    <div class="bar">
+      <label><input type="checkbox" id="showbach"> Bach's bass</label>
+      <button id="playph">▶ The phrase</button>
+    </div>
+    <div id="score"></div>
+  </section>
+
+  <section id="level-cadences">
+    <h2>2 · The cadences</h2>
+    <div id="phrases"></div>
+    <p class="key">Each chip: the phrase, its cadence (key · type · the bass's last three notes in movable do · the
+      V's figure), ● pinned or ○ drawn, and where Bach's own cadence is in the ranking (★1 first; ✗ refused or not in the
+      catalogue). Held-out chorales (number a multiple of 5) were never counted.</p>
+    <div class="cadence-alts">
+    <section>
+      <h2 id="alts-title">Alternatives</h2>
+      <div id="alts"></div>
+      <div class="refused" id="refused"></div>
+    </section>
+    <div class="bar" id="one-mark">
+      <span class="key">The engine's cadence, as you hear it:</span>
+      <button id="mark-yes" title="It serves: pinned in this phrase. ⇧: in every phrase of this chorale where it is among the options">✓ Serves</button>
+      <button id="mark-no" title="It does not serve: no longer proposed in this phrase. ⇧: wherever it would sound alike, in any chorale">✗ Doesn't serve</button>
+      <span class="syl">⇧ widens the mark to every phrase that sounds alike</span>
+      <input id="mark-why" placeholder="why (kept with the mark)" size="40">
+    </div>
+    <div id="one-marks"></div>
+    <details class="style" id="rules"><summary>The style of step 1: its rules and weights</summary>
+      <p class="key">Hard rules refuse, soft rules cost (−log of how often Bach does it in that context, times its
+        weight). Drag a weight left or right; untick to switch a rule off; click its name to mark the phrases it spoke
+        on and its code.</p>
+      <table id="rules-table"></table>
+    </details>
+    </div>
+  </section>
+
+  <section id="one">
+    <div class="bar"><span class="level">3 ·</span>
       <button id="one-prev" title="The phrase before">◀</button>
       <h2 id="one-title">Phrase 1</h2>
       <button id="one-next" title="The phrase after">▶</button>
@@ -210,7 +270,7 @@ svg.ct { display: block; user-select: none; }
         What each line is like is read beside Bach's: it describes, it weighs nothing. The named rules below weigh what each line costs; hover a line to hear and see it in the
         engine's place, click it to pin it.</p>
       <table id="bass-lines"></table>
-      <table id="bass-rules"></table>
+      <details class="style"><summary>The style of step 2: its rules and weights</summary><table id="bass-rules"></table></details>
     </div>
     <div id="one-voices">
       <div class="bar"><h2>Step 4 · the inner voices</h2>
@@ -224,70 +284,28 @@ svg.ct { display: block; user-select: none; }
         there are is counted; the ones below are drawn among them and ranked by the named rules, which group bach-4's
         costs. Hover one to see and hear it in the score, click it to pin it.</p>
       <table id="voices-alts"></table>
-      <table id="voices-rules"></table>
+      <details class="style"><summary>The style of step 4: its rules and weights</summary><table id="voices-rules"></table></details>
     </div>
     <div class="bar"><label title="Not a voice of the chorale, nor step 4: one note per chord that says what its figures say (the 6 of ii6/5 that IV lacks, the V's 4–3), below the soprano"><input type="checkbox" id="figvoice"> a voice that sounds the figures</label></div>
-    <div class="bar" id="one-mark">
-      <span class="key">The engine's cadence, as you hear it:</span>
-      <button id="mark-yes" title="It serves: pinned in this phrase. ⇧: in every phrase of this chorale where it is among the options">✓ Serves</button>
-      <button id="mark-no" title="It does not serve: no longer proposed in this phrase. ⇧: wherever it would sound alike, in any chorale">✗ Doesn't serve</button>
-      <span class="syl">⇧ widens the mark to every phrase that sounds alike</span>
-      <input id="mark-why" placeholder="why (kept with the mark)" size="40">
-    </div>
-    <div id="one-marks"></div>
+
+  </section>
+
+  <section id="why">
+    <details><summary>Why: rule by rule, your marks and notes, the code</summary>
     <table id="one-rules"></table>
-  </section>
-
-  <section>
-    <h2>The whole chorale</h2>
-    <div class="bar">
-      <label><input type="checkbox" id="showbach"> Bach's bass</label>
-      <button id="play">▶ Play</button>
-      <button id="playph">▶ The phrase</button>
-      <button id="draw" title="Draw each unpinned cadence by its cost instead of taking the cheapest">Draw</button>
-      <button id="cheapest">Cheapest</button>
-      <button id="unpin">Unpin all</button>
-      <button id="choices-export" title="Download the choices you made in this chorale, in order (each with what it was chosen among and why), what is fixed now, and every phrase as it sounds: kept in this browser until you clear them">Export my choices</button>
-      <button id="choices-clear" title="Forget the choices kept for this chorale">Clear</button>
-      <span class="key" id="choices-n"></span>
-      <span id="status">Loading…</span>
-    </div>
-    <div id="score"></div>
-    <div class="bar"><label title="Step 0, above the cadences: in which key each phrase closes and whether it closes or stays open, chosen for the whole chorale at once (plan.cljc)"><input type="checkbox" id="planon" checked> the plan of the chorale first</label></div>
-    <div id="plan"></div>
-    <div id="phrases"></div>
-    <p class="key">Each chip: the phrase, its cadence (key · type · the bass's last three notes in movable do · the
-      V's figure), ● pinned or ○ drawn, and where Bach's own cadence is in the ranking (★1 first; ✗ refused or not in the
-      catalogue). Held-out chorales (number a multiple of 5) were never counted.</p>
-  </section>
-
-  <div class="layout">
-    <div>
-      <section>
-        <h2 id="alts-title">Alternatives</h2>
-        <div id="alts"></div>
-        <div class="refused" id="refused"></div>
-      </section>
-      <section id="rules">
-        <h2>Rules</h2>
-        <p class="key">Hard rules refuse, soft rules cost (−log of how often Bach does it in that context, times its
-          weight). Drag a weight left or right; untick to switch a rule off; click its name to mark the phrases it spoke
-          on and its code.</p>
-        <table id="rules-table"></table>
-      </section>
-      <section>
-        <h2>Your notes</h2>
-        <textarea id="note" placeholder="What you hear or see in this phrase's cadence (kept with the cadence and the rules that put it first)"></textarea>
-        <div class="bar"><button id="save-note">Keep the note</button><button id="copy-notes">Copy all notes (EDN)</button><span class="key" id="notes-n"></span></div>
-        <div id="notes-list"></div>
-      </section>
-    </div>
     <section>
-      <h2>The code: <span id="code-file">cadences.cljc</span></h2>
-      <div class="bar"><select id="code-pick"></select><span class="key">lit: the rules that spoke on the cadence shown (red: the one that refused it)</span></div>
-      <div id="code"></div>
+      <h2>Your notes</h2>
+      <textarea id="note" placeholder="What you hear or see in this phrase's cadence (kept with the cadence and the rules that put it first)"></textarea>
+      <div class="bar"><button id="save-note">Keep the note</button><button id="copy-notes">Copy all notes (EDN)</button><span class="key" id="notes-n"></span></div>
+      <div id="notes-list"></div>
     </section>
-  </div>
+  <section>
+    <h2>The code: <span id="code-file">cadences.cljc</span></h2>
+    <div class="bar"><select id="code-pick"></select><span class="key">lit: the rules that spoke on the cadence shown (red: the one that refused it)</span></div>
+    <div id="code"></div>
+  </section>
+    </details>
+  </section>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/scittle@0.7.30/dist/scittle.js" type="application/javascript"></script>
@@ -367,6 +385,7 @@ const untitle = (s) => { const t = document.createElement("textarea"); t.innerHT
 const rules = [...C.all_hard_rules, ...C.soft_rules(tables)].map((r) => ({ id: r.id, kind: r.kind, doc: r.doc, optional: !!r.optional, replaces: r.replaces || null, weight: r.weight || 1 }));
 
 let kept = null;
+const readKept = new WeakMap();
 window.engine = {
   chorales: [...by.values()].map((c) => ({ chorale: c.chorale, title: untitle(c.title), bwv: c.bwv, key: T.read_key(c.key).name, n: c.phrases.length, heldOut: c.chorale % 5 === 0 })),
   rules, sources: SOURCES,
@@ -423,7 +442,9 @@ window.engine = {
         const mine = kept.mine[i] ||= C.candidates(problem.given.key, ch.phrases[i].soprano).filter((c) => C.matches_QMARK_(c, sat));
         const bachRefused = bach < 0 && mine.length ? [...new Set(e.refused.filter((j) => mine.some((c) => c.id === j.cand.id)).map((j) => j.refused.rule))] : [];
         const ctx = { given: problem.given, place: ch.phrases[i] };
-        const alt = (a) => ({ ...a, sound: C.sound_key(ctx, a.cand), chords: chordsOf(a.cand), figured: C.figured_bass(a.cand), habit: habitOf(a.cand, ch.phrases[i].soprano), costs: a.costs.map((c) => ({ ...c, why: core.why_of(c.why) })) });
+        // (what a cadence sounds like and how it is figured read once a cadence: the run asks it of hundreds)
+        const readOf = (c) => { let r = readKept.get(c); if (!r) readKept.set(c, (r = plain({ sound: C.sound_key(ctx, c), chords: chordsOf(c), figured: C.figured_bass(c), habit: habitOf(c, ch.phrases[i].soprano) }))); return r; };
+        const alt = (a) => ({ ...a, ...readOf(a.cand), costs: a.costs.map((c) => ({ ...c, why: core.why_of(c.why) })) });
         // Bach's own cadence, wherever it is in the ranking (or, refused, his reading and the rules that refused it)
         const perKey = {};
         const bachAlt = bach >= 0 ? alt(e.alternatives[bach])
@@ -843,17 +864,19 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                                (.remove g)))))))))
           (.catch (fn [_] nil))))
 
+(declare draw-score-figures!)
 (defn draw-score! []
   (let [t (tree) n (count (filter #(and (vector? %) (= :voice (first %))) t))
         w (max 900 (* 26 (count (quarters (js->clj (.chorale E (:chorale @state)) :keywordize-keys true)))))
-        h (* 96 n) el ($ "score")]
+        h (* 96 n) hf (+ h 40) el ($ "score")]
     (set! (.-innerHTML el)
-          (str "<svg class='ct' xmlns='http://www.w3.org/2000/svg' width='" w "' height='" h "' viewBox='0 0 " w " " h "'>"
+          (str "<svg class='ct' xmlns='http://www.w3.org/2000/svg' width='" w "' height='" hf "' viewBox='0 0 " w " " hf "'>"
                (try (ct/svg t w h {:prelude {:key (or (:sig (sp/parse-key (:key (second t)))) 0)
                                               :meter (str/join "/" (or (:meter (second (nth (nth t 2) 2))) [4 4]))}})
                     (catch :default e (str "<text x='10' y='20'>" (esc (.-message e)) "</text>")))
                "</svg>"))
     (place-preludes! el)
+    (draw-score-figures! el h)
     (doseq [hd (array-seq (.querySelectorAll el ".ct-head"))]
       (let [id (or (.getAttribute hd "data-id") "")
             [kind ph] (str/split id #"-")]
@@ -950,11 +973,39 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
         (re-matches #"([♯♭♮]?6)/3" f) [(subs f 0 (- (count f) 2))]
         :else (str/split f #"/")))
 
+(defn figures-at
+  "The figures phrase i shows under its bass, by quarter: its line's (step 2), each note's as a continuo player writes
+   it; before step 2 has written it, the cadence's three chords under its three notes."
+  [i len]
+  (if-let [bl (bass-line i)]
+    (into {} (map-indexed (fn [k f] [k (fig-short f)]) (:figures bl)))
+    (when-let [a (chosen-alt (place i))]
+      (let [h (or (:hold (:cand a)) 0) start (- len 3 h)]
+        (into {} (map-indexed (fn [k f] [(+ start k) [f]]) (:figured a)))))))
+
+(defn draw-score-figures!
+  "The figures under the whole chorale's bass, always: a row under the score, each under its note."
+  [el y]
+  (when-let [svg (.querySelector el "svg")]
+    (let [lens (reduce (fn [m q] (assoc m (:phrase q) (:len q))) {} (quarters (js->clj (.chorale E (:chorale @state)) :keywordize-keys true)))
+          g (js/document.createElementNS "http://www.w3.org/2000/svg" "g")
+          fa (memoize (fn [i] [(figures-at i (get lens i)) (if (bass-line i) "eng" "cad")]))
+          txt (apply str
+                     (for [hd (array-seq (.querySelectorAll el ".ct-head"))
+                           :let [[kind ph q] (str/split (or (.getAttribute hd "data-id") "") #"-")]
+                           :when (and (#{"g" "c" "p"} kind) ph q (not (str/includes? q "+")))
+                           :let [i (js/parseInt ph) [fs cls] (fa i) f (get fs (js/parseInt q))]
+                           :when (seq f)]
+                       (apply str (map-indexed (fn [j part] (str "<text text-anchor='middle' class='" cls "' x='" (.getAttribute hd "cx") "' y='" (+ y 14 (* 12 j)) "'>" (esc part) "</text>")) f))))]
+      (.setAttribute g "class" "figs")
+      (set! (.-innerHTML g) (str "<text x='8' y='" (+ y 14) "' class='eng'>figures</text>" txt))
+      (.appendChild svg g))))
+
 (defn draw-one-score! []
   (let [i (:sel @state) t (one-tree i) el ($ "one-score")
         nq (count (filter #(= i (:phrase %)) (quarters (js->clj (.chorale E (:chorale @state)) :keywordize-keys true))))
         bl (bass-line i) b (when bl (bass-of i))
-        w (max 520 (+ 140 (* 46 nq))) h0 (* 96 (+ 3 (if (:figv @state) 1 0) (if (inner-shown i) 2 0))) h (if bl (+ h0 80) h0)]
+        w (max 520 (+ 140 (* 46 nq))) h0 (* 96 (+ 3 (if (:figv @state) 1 0) (if (inner-shown i) 2 0))) h (if bl (+ h0 80) (+ h0 40))]
     (set! (.-innerHTML el)
           (str "<svg class='ct' xmlns='http://www.w3.org/2000/svg' width='" w "' height='" h "' viewBox='0 0 " w " " h "'>"
                (try (ct/svg t w h0 {:prelude {:key (or (:sig (sp/parse-key (:key (second t)))) 0)
@@ -970,6 +1021,17 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
         "ob" (.add (.-classList hd) "bachn")
         "of" (.add (.-classList hd) "figv")
         nil))
+    ;; the figures under the score, always: before step 2 has written the line, the cadence's three chords
+    (when-not bl
+      (when-let [svg (.querySelector el "svg")]
+        (let [fs (figures-at i (:len (first (filter #(= i (:phrase %)) (quarters (js->clj (.chorale E (:chorale @state)) :keywordize-keys true))))))
+              g (js/document.createElementNS "http://www.w3.org/2000/svg" "g")]
+          (.setAttribute g "class" "figs")
+          (set! (.-innerHTML g)
+                (str "<text x='8' y='" (+ h0 10) "' class='cad'>the cadence</text>"
+                     (apply str (for [[k f] fs :let [hd (.querySelector el (str ".ct-head[data-id='oe-" k "']"))] :when hd]
+                                  (str "<text text-anchor='middle' class='cad' x='" (.getAttribute hd "cx") "' y='" (+ h0 10) "'>" (esc (first f)) "</text>")))))
+          (.appendChild svg g))))
     ;; the figures under the score, as a continuo player reads them: the line shown's (violet), then Bach's
     (when bl
       (let [svg (.querySelector el "svg")
@@ -1250,12 +1312,29 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
                                          "<input type='range' min='0' max='3' step='0.05' value='" w "' data-voice-w='" (esc id) "'> <span class='num'>" (.toFixed w 2) "</span>"
                                          "</td><td class='key'>" (when c (str (.toFixed (:cost c) 2) " · " (esc (:why c)))) "</td></tr>")))))))))))
 
+(defonce ahead-timer (atom nil))
+(defn ahead!
+  "Once the page has been quiet a moment, writes the next phrase's bass and its inner voices, so that going on to it is
+   at once (each takes the bridge and bach-4 a second or two, in one turn of the page)."
+  []
+  (when @ahead-timer (js/clearTimeout @ahead-timer))
+  (reset! ahead-timer
+          (js/setTimeout (fn []
+                           (reset! ahead-timer nil)
+                           (let [j (inc (:sel @state))]
+                             (when (and (< j (count (:places (:out @state)))) (:bassline? @state) (bass-ready? (:sel @state)))
+                               (if (bass-ready? j)
+                                 (try (voices-of j) (catch :default e (js/console.error e)))
+                                 (do (write-bass! [j]) (ahead!))))))
+                         1500)))
+
 (defn draw-one! []
   (let [i (:sel @state) n (count (:places (:out @state)))]
     (set! (.-textContent ($ "one-title")) (str "Phrase " (inc i) " of " n))
     (set! (.-disabled ($ "one-prev")) (zero? i))
     (set! (.-disabled ($ "one-next")) (>= (inc i) n))
-    (draw-one-score!) (draw-one-figures!) (draw-one-bass!) (draw-one-voices!) (draw-one-rules!) (draw-marks!)))
+    (draw-one-score!) (draw-one-figures!) (draw-one-bass!) (draw-one-voices!) (draw-one-rules!) (draw-marks!)
+    (ahead!)))
 
 ;; ───────── the phrases, the alternatives, the rules, the code ─────────
 

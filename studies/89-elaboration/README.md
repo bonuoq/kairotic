@@ -188,7 +188,18 @@ node studies/89-elaboration/tests/kernel.mjs             # the engine's tests, i
 
 ## The page
 
-**One phrase first.** At the top, one phrase at a time (◀ ▶, or a chip below): its soprano over the three bass notes
+**Top down, a level a scroll.** What holds for the whole chorale stays in sight at the top (the chorale, ▶, Draw,
+Cheapest, Unpin all, your choices). Then, as the page scrolls, it goes down the ladder: **1** the plan of the chorale,
+with the whole chorale under it; **2** the cadences, a chip a phrase and the alternatives of the one selected; **3** one
+phrase, its whole bass (step 2) and its inner voices (step 4); and at the bottom, folded, the why (rule by rule, your
+marks and notes, the code). Each level's style, its rules and weights, is folded under it; none is taken away. The
+figures are always in sight: under the whole chorale's bass (each line's as a continuo player writes them, or the
+cadence's chords before step 2 has written the line), and under the phrase. Once the page has been quiet a moment, the
+next phrase's bass and inner voices are written ahead, so going on to it is at once (0.2 s, 3 s before); step 1 is
+redone in 0.6 s instead of 1.6, the same choices (the core keeps what a rule that reads only a cadence and its place
+said of it, `core/ask`).
+
+**One phrase.** One phrase at a time (◀ ▶, or a chip): its soprano over the three bass notes
 of Bach's cadence and of the engine's, each figured as a continuo player reads it (`ii6/5 – V7 – I`, `I6 – IV – V`,
 from `cadences/figured-bass`), with its key, type and formula, and where Bach's stands in the ranking (or which hard
 rule refused it, or that no candidate sounds it). Under them, rule by rule, what each costs the two, with its why: a

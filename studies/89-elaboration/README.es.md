@@ -199,7 +199,18 @@ node studies/89-elaboration/tests/kernel.mjs             # las pruebas del motor
 
 ## La página
 
-**Primero, una frase.** Arriba, una frase cada vez (◀ ▶, o una ficha de abajo): su soprano sobre las tres notas del
+**De arriba abajo, un nivel cada scroll.** Lo que vale para todo el coral queda siempre a la vista arriba (el coral,
+▶, Draw, Cheapest, Unpin all, tus elecciones). Luego, al bajar, la página baja la escalera: **1** el plan del coral, con
+el coral entero debajo; **2** las cadencias, una ficha por frase y las alternativas de la elegida; **3** una frase, su
+bajo entero (paso 2) y sus voces interiores (paso 4); y al final, plegado, el porqué (regla por regla, tus marcas y
+notas, el código). El estilo de cada nivel, sus reglas y pesos, está plegado debajo de él; no se quita ninguno. El
+cifrado está siempre a la vista: bajo el bajo del coral entero (el de cada línea como lo escribe un continuista, o los
+acordes de la cadencia antes de que el paso 2 escriba la línea) y bajo la frase. Cuando la página lleva un momento
+quieta, se escriben por adelantado el bajo y las voces de la frase siguiente, así que pasar a ella es inmediato (0,2 s;
+antes 3 s); el paso 1 se rehace en 0,6 s en vez de 1,6, con las mismas elecciones (el núcleo guarda lo que dice de
+una cadencia una regla que solo lee la cadencia y su lugar, `core/ask`).
+
+**Una frase.** Una frase cada vez (◀ ▶, o una ficha): su soprano sobre las tres notas del
 bajo de la cadencia de Bach y de la del motor, cada una cifrada como la lee un continuista (`ii6/5 – V7 – I`,
 `I6 – IV – V`, de `cadences/figured-bass`), con su tonalidad, su tipo y su fórmula, y el puesto de la de Bach en la
 lista (o qué regla dura la rechazó, o que ninguna candidata la suena). Debajo, regla por regla, lo que cuesta cada

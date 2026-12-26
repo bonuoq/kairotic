@@ -290,13 +290,21 @@
   (let [[_ s1 s2] (sop ctx c)]
     (str (:mode (:key c)) "|" (name (:type c)) "|" (.join (mapv name (:bass c)) ",") "|" (name s1) "," (name s2) "|" (or (:hold c) 0))))
 
+(def heard-kept (js/WeakMap.))
+(defn heard-keys
+  "A cadence's sound-key, and the same with its three figures: what a mark is keyed by. Kept by the cadence (they read
+   only it and its place)."
+  [ctx c]
+  (or (.get heard-kept c)
+      (let [k (sound-key ctx c) v [k (str k "|" (.join (figured-bass c) " "))]] (.set heard-kept c v) v)))
+
 (def heard
   {:id :cadence/heard
    :kind :hard
    :doc "What the musician heard and marked as not serving: a cadence that sounds like it (the same sound-key: mode, type, bass, the soprano's last two notes) is no longer proposed where the mark holds (its phrase, or with ⇧ every phrase), with the reason given. A mark made while hearing the figures' voice holds only for the same figures (sound-key, then | and the three figures); one made for its phrase only is keyed by the phrase's id and @."
    :fn (fn [ctx c]
-         (when-let [m (:heard (:given ctx))]
-           (let [k (sound-key ctx c) kf (str k "|" (.join (figured-bass c) " ")) here (str (:id (:place ctx)) "@")]
+         (when-let [m (not-empty (:heard (:given ctx)))]
+           (let [[k kf] (heard-keys ctx c) here (str (:id (:place ctx)) "@")]
              (when-let [why (or (get m k) (get m kf) (get m (str here k)) (get m (str here kf)))]
                {:why (str "marked as not serving: " why)}))))})
 
@@ -654,6 +662,13 @@
 
 ;; ───────── the step ─────────
 
+(def context-rules
+  "The rules that read more than a cadence and its place: the musician's marks, and what the other phrases chose. The
+   others are :pure: what they say of a cadence is kept (core/ask)."
+  #{:cadence/heard :cadence/after-previous :cadence/repeat-in-chorale})
+
+(defn kept-rules [rules] (mapv #(if (contains? context-rules (:id %)) % (assoc % :pure true)) rules))
+
 (defn step
   "Step 1 of a chorale, the cadences, with the soft rules' tables counted from Bach."
   [tables]
@@ -661,7 +676,7 @@
    :doc "At each fermata, the whole cadence as one decision: key, type, the bass's last three quarters, the V's figure."
    :places (fn [ctx] (:phrases (:given ctx)))
    :candidates (fn [ctx place] (per-place ctx place "candidates" (:key (:given ctx)) (fn [] (candidates (:key (:given ctx)) (:soprano place)))))
-   :rules (into all-hard-rules (soft-rules tables))})
+   :rules (kept-rules (into all-hard-rules (soft-rules tables)))})
 
 (defn problem
   "A chorale to harmonize, from its key and its phrases (the corpus's own, or a soprano given by hand): so far one step."
