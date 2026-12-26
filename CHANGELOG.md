@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Study 94: the continuo offered where a chorale has no voices, and the right hand above the melody said as what it
+  is** (#731). Where `bach-4`'s alto and tenor do not fit under a bass, the page says so and offers to fill it as a
+  continuo there; it fills it only when that is clicked. A continuo's right hand above a free melody is no fault: it
+  is said in grey, beside the warnings, not among them.
 - **Study 94: a figured bass filled as a chorale or as a continuo** (#731). Each bass can be heard not filled, as a
   chorale (alto and tenor by `bach-4`, as before) or as a continuo: two voices over the bass, a keyboard's right hand,
   by cac partimento's engine (`fromNotes`) in two styles kept as data (`continuo.edn`): `continuo-3` realizes without

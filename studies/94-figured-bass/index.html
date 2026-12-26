@@ -31,7 +31,8 @@ button { cursor: pointer; }
 .bar label { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; }
 #roll svg { display: block; color: var(--ink); font: 12px var(--f-code); }
 #roll .sop { fill: var(--ink); } #roll .bass { fill: var(--accent); } #roll .inner { fill: var(--ink-soft); opacity: 0.6; }
-#roll .warn { fill: var(--error); }
+#roll .warn { fill: var(--error); } #roll .above { fill: var(--ink-soft); opacity: 0.5; }
+#warnings li.said::marker { color: var(--ink-soft); }
 #warnings { margin: 4px 0 0; padding-left: 18px; font-size: 13px; color: var(--ink-soft); }
 #warnings li::marker { color: var(--error); }
 #roll .fig { fill: var(--ink-soft); } #roll .grid { stroke: var(--rule); }
@@ -67,7 +68,8 @@ body.in-deck .not-deck { display: none; }
   another: what can be read of any figured bass is beside it (whether alto and tenor fit under it obeying its figures,
   how it ends). Click a bass to hear it with the melody; <i>filled</i> fills it as a chorale (alto and tenor between the
   melody and the bass, bach-4) or as a continuo (a keyboard's right hand over the bass, partimento's rules, the melody free
-  above it: what it does against the melody is said as warnings, not refused). <i>Blind</i> hides which engine wrote which; <i>the listening deck</i> asks the same question of ten phrases, blind,
+  above it: what it does against the melody is said as warnings, not refused, and the right hand above the melody is
+  said as what it is; where a chorale's alto and tenor do not fit, the continuo is offered there). <i>Blind</i> hides which engine wrote which; <i>the listening deck</i> asks the same question of ten phrases, blind,
   and shows whose each bass was only after the last. The model is
   <a href="https://github.com/bonuoq/kairotic/blob/main/docs/engines.md">Engines that propose</a>; discussions
   <a href="https://github.com/bonuoq/kairotic/discussions/731">#731</a>,
@@ -176,7 +178,10 @@ try {
   (let [p (phrase) sop (vec (.-soprano p))
         [id j] (:sel @state) l (when id (some-> (get @written id) :lines (nth j nil)))
         bass (when l (vec (.-bass l))) figs (when l (vec (.-figures l)))
-        fl (when l (filling p l)) inner (:voices fl) warns (:warnings fl)
+        fl (when l (filling p l)) inner (:voices fl)
+        ;; the right hand above the melody is what a continuo under a free melody does: said, not warned of
+        above (filter #(= "above-melody" (:rule %)) (:warnings fl))
+        warns (remove #(= "above-melody" (:rule %)) (:warnings fl))
         all (concat sop bass (apply concat inner))
         lo (- (apply min (if (seq bass) all sop)) 2) hi (+ (apply max all) 2)
         n (count sop) w 34 h 6 H (* h (- hi lo)) W (+ 40 (* w n))
@@ -191,13 +196,22 @@ try {
                (apply str (for [t (distinct (map :t warns))]
                             (str "<path class='warn' d='M" (+ 40 (* w t) 12) " 0 l5 7 l-10 0 z'><title>"
                                  (esc (str/join "; " (map :why (filter #(= t (:t %)) warns)))) "</title></path>")))
+               (apply str (for [t (distinct (map :t above))]
+                            (str "<path class='above' d='M" (+ 40 (* w t) 12) " 0 l5 7 l-10 0 z'><title>the right hand above the melody</title></path>")))
                (apply str (map-indexed (fn [t m] (bar "bass" m t)) bass))
                (apply str (map-indexed (fn [t f] (str "<text class='fig' x='" (+ 40 (* w t)) "' y='" (+ H 16) "'>" (esc (if (= f "5/3") "" f)) "</text>")) figs))
                "</svg>"))
     (set! (.-innerHTML ($ "warnings"))
-          (cond (:why fl) (str "<li>" (esc (:why fl)) "</li>")
-                (seq warns) (apply str (for [w (sort-by :t warns)] (str "<li>quarter " (inc (:t w)) ": " (esc (:why w)) "</li>")))
-                (and fl (= "continuo" (:fill @state))) "<li class='yes'>nothing to warn of</li>"
+          (cond (:why fl) (str "<li>" (esc (:why fl))
+                               ;; where a chorale has no voices, the continuo is offered there: the musician chooses it
+                               (when (= "chorale" (:fill @state)) " <button id='as-continuo'>Fill it as a continuo</button>")
+                               "</li>")
+                fl (str (if (seq warns)
+                          (apply str (for [w (sort-by :t warns)] (str "<li>quarter " (inc (:t w)) ": " (esc (:why w)) "</li>")))
+                          (when (= "continuo" (:fill @state)) "<li class='yes'>nothing to warn of</li>"))
+                        (when (seq above)
+                          (str "<li class='said'>the right hand above the melody on quarter" (when (next (distinct (map :t above))) "s") " "
+                               (str/join ", " (map inc (sort (distinct (map :t above))))) "</li>")))
                 :else ""))
     (set! (.-textContent ($ "said"))
           (if l
@@ -414,6 +428,10 @@ try {
 (on "phrase" "change" (fn [e] (swap! state assoc :phrase (js/Number (.. e -target -value))) (write!)))
 (on "blind" "change" (fn [e] (swap! state assoc :blind (.. e -target -checked)) (draw!)))
 (on "fill" "change" (fn [e] (swap! state assoc :fill (not-empty (.. e -target -value))) (draw-roll!)))
+(.addEventListener ($ "warnings") "click"
+                   (fn [e] (when (= "as-continuo" (.. e -target -id))
+                             (set! (.-value ($ "fill")) "continuo")
+                             (swap! state assoc :fill "continuo") (draw-roll!))))
 (on "tempo" "input" (fn [e] (swap! state assoc :tempo (js/Number (.. e -target -value))) (set! (.-textContent ($ "tempo-n")) (.. e -target -value))))
 (on "play" "click" play!) (on "stop" "click" stop!)
 (on "engines" "click" (fn [e] (when-let [b (.closest (.-target e) "[data-line]")]

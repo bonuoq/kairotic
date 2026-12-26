@@ -28,8 +28,10 @@ as a continuo, the melody free above a keyboard's right hand, two voices over th
 engine (`fromNotes` of `@kairotic/rules`) in the styles of `continuo.edn` — partimento's, without the rules for the end
 of a work and of dissonance, which the phrases of these basses seldom leave room for (of 108 basses, 1 realized with
 them all, 107 without). Where the strict style would object, and what the right hand and the bass do against the
-melody (the leading tone doubled, octaves or fifths in a row, the melody's notes outside the chord, the right hand
-above the melody), is said as warnings, marked in the roll and listed: the musician decides.
+melody (the leading tone doubled, octaves or fifths in a row, the melody's notes outside the chord), is said as
+warnings, marked in the roll and listed: the musician decides. The right hand above the melody is no fault of a
+continuo under a free melody: it is said, in grey, not warned of. Where a chorale's alto and tenor do not fit under a
+bass, the page says so and offers the continuo there, without choosing it.
 
 **The listening deck** (`deck.edn`, read by `engine/deck.cljc`) was fixed before it was heard: ten phrases of the
 melodies, in a fixed order; in each, the first figured bass of every engine, the melody and the bass alone; the

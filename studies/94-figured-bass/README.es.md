@@ -29,8 +29,10 @@ antes de saber de quién son.
 por el motor de cac partimento (`fromNotes` de `@kairotic/rules`) en los estilos de `continuo.edn`: el del partimento,
 sin las reglas de final de obra ni las de disonancia, que las frases de estos bajos rara vez dejan cumplir (de 108
 bajos, 1 se realiza con todas y 107 sin ellas). Lo que objetaría el estilo estricto, y lo que la mano derecha y el bajo
-hacen contra la melodía (la sensible doblada, octavas o quintas seguidas, notas de la melodía fuera del acorde, la mano
-derecha por encima de la melodía), se dice como avisos, marcados en el rollo y en una lista: decide el músico.
+hacen contra la melodía (la sensible doblada, octavas o quintas seguidas, notas de la melodía fuera del acorde), se
+dice como avisos, marcados en el rollo y en una lista: decide el músico. La mano derecha por encima de la melodía no es
+un fallo de un continuo bajo una melodía libre: se dice, en gris, sin aviso. Donde el contralto y el tenor de un coral no
+caben bajo un bajo, la página lo dice y ofrece ahí el continuo, sin elegirlo.
 
 **El mazo de escucha** (`deck.edn`, que lee `engine/deck.cljc`) se fijó antes de oírlo: diez frases de las
 melodías, en un orden fijo; en cada una, el primer bajo cifrado de cada motor, solo la melodía y el bajo; la pregunta
