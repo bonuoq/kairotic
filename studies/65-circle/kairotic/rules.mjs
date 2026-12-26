@@ -579,6 +579,9 @@ function leadingTone(w, W, middle, U, t, c) {
 // style), between: [[id params]…], softBetween}. A style that extends another takes its rules in their order; a rule
 // named again replaces it (its parameters merged), [id false] removes it, a new one goes at the end; its weights are
 // merged; its voice, if it has one, extends the parent's (a style without its own extends). Written in EDN
+// (melody: "free" — a style for the voices under a melody that is given and free above them: it is no part of theirs, so
+// a tree holds one voice more than parts says —, and warns: [[id params]…], rules of a voice the style does not refuse by,
+// said where they are broken instead: both read by who writes and judges the tree, cac's continuo.mjs, not by the engine.)
 // ({:style :my-chorale :extends [:chorale-4 "1.0.0"] :between [[:seventh {:free true}]]}), it comes here as the data
 // clj->js makes of it: keywords as strings.
 const semver = (v) => String(v || "0.0.0").split(".").map((x) => parseInt(x, 10) || 0);
@@ -630,9 +633,17 @@ export function checkStyle(style, library = STYLES) {
   if (!known) throw new Error(`${st.style || "the style"}: its engine, ${st.engine}, is not loaded (${st.engine}.mjs)`);
   for (const [k, cat] of Object.entries(known))
     for (const [id] of st[k] || []) if (!cat[id]) throw new Error(`${st.style || "the style"}: no rule ${id} in ${k} (there are ${Object.keys(cat).join(", ")})`);
+  for (const [id] of warnsOf(st)) if (!(known.rules || {})[id]) throw new Error(`${st.style || "the style"}: no rule ${id} to warn by (there are ${Object.keys(known.rules || {}).join(", ")})`);
   if (st.voice) checkStyle(st.voice, library);
   if (!st.voice && !st.engine && (st.between || []).length) throw new Error(`${st.style || "the style"}: rules between voices, but no voice style`);
   return st;
+}
+const warnsOf = (st) => (st.warns || []).map((r) => (Array.isArray(r) ? r : [r]));
+/** The style with the rules it only warns by (warns) made rules again of each voice: what it judges, its reasons are the
+ *  warnings. null when it has none. */
+export function strictOf(style, library = STYLES) {
+  const st = resolveStyle(style, library), warns = warnsOf(st);
+  return warns.length ? { ...(typeof style === "string" ? {} : style), style: `${st.style || "a style"}, strict`, version: st.version, extends: { ...st, extends: undefined }, voice: { rules: warns } } : null;
 }
 /** The catalogues of rules each engine reads, by the name a style gives it (:engine; over a bass by default). */
 export const CATALOGUES = {};
@@ -1310,6 +1321,12 @@ Object.assign(STYLES, {
   "partimento-2": { style: "partimento-2", version: "1.0.0", parts: 3, voice: "partimento-1",
     between: [["order", { form: "three" }], ["imitation"], ["exchange"], ["apart"], ["seconds"], ["six-four"], ["parallels-upper"], ["false-relation"], ["chord"], ["doubling"], ["dominant-major"]],
     softBetween: [] },
+  // a continuo player's right hand under a melody that is free (Study 94): partimento-2 without what a phrase in the
+  // middle of a piece cannot keep — the rules for the end of a work (edges), the limit on a note held (hold) —, the hands
+  // as far apart as a keyboard lets them, and the rules of dissonance as warnings: of 108 basses of the engines there, 1
+  // was realized with all of them, 53 without edges, 107 without dissonance too
+  "continuo-2": { style: "continuo-2", version: "0.1.0", parts: 3, extends: ["partimento-2", "1.0.0"], melody: "free", warns: [["dissonance"]],
+    voice: { extends: "partimento-1", rules: [["edges", false], ["hold", false], ["from-bass", { spacing: 24 }], ["dissonance", false]] } },
   // (a church mode in three and four parts, note against note: the voices may cross; every chord a consonant 5/3 or 6/3)
   "modal-2": { style: "modal-2", version: "0.1.0", parts: 3, voice: "modal-voice",
     between: [["order", { form: "three", cross: true }], ["seconds"], ["parallels-upper"], ["false-relation"], ["modal"]], softBetween: [] },
@@ -1636,4 +1653,4 @@ export function fromNotes(spec = {}) {
 export const fromOuter = (spec = {}) => fromNotes({ ...spec, style: spec.style || "bach-4", notes: spec.bass, soprano: spec.soprano, inner: spec.inner, voices: 4, fill: false });
 
 export default { within, TooLong, solve, solveVoices, overBass, partsOverBass, fourOverBass, fromNotes, fromOuter, bassFromNotes, degreeOf, parseKey, guessKey, keyOf,
-                 RULES, SOFT_RULES, BETWEEN, SOFT_BETWEEN, STYLES, CATALOGUES, resolveStyle, checkStyle, defineStyle, partsOf, CHORDS, CHORDS4, RULE_OF_THE_OCTAVE, octaveDefault };
+                 RULES, SOFT_RULES, BETWEEN, SOFT_BETWEEN, STYLES, CATALOGUES, resolveStyle, checkStyle, defineStyle, partsOf, strictOf, CHORDS, CHORDS4, RULE_OF_THE_OCTAVE, octaveDefault };

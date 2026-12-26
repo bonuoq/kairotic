@@ -52,6 +52,7 @@ jobs:
       - run: node tests/rules.mjs
       # cac inner's alternatives: the alto and the tenor between a melody and a bass
       - run: node tests/inner.mjs
+      - run: node tests/continuo.mjs
       # Bach's chorales, phrase by phrase (studies/_shared/chorales/): the corpus, and what bach-4 makes of it
       - run: node tests/chorales.mjs
       # @kairotic/melopoeia: its languages as data, and the text box's engine against Study 77's
