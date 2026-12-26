@@ -28,6 +28,12 @@
   was ignored, and a realization with either could be judged against the rules it had been written by. Both are now read
   as the chord they are, also in a bass sent to `cac partimento`, where a 6/5/3 was passed over. An augmented 6th asked
   for (+6/4/3, +6/5/3) keeps its sign in the analysis.
+- **Study 89: Study 93's skeleton writes basses for step 2** (#731, #353). A fourth source of lines: the rules Study 93
+  writes its skeleton with (counterpoint canon-2, partimento-1 with the Rule of the Octave) write the bass note against
+  note under the soprano, inside the cadence step 1 chose, and the bridge chooses the chords over it. Study 93's
+  skeleton now takes a melody of any length given above (`givenOfLine`, the cheapest lines by a beam, `bestLines`);
+  the tetrachord's counts are unchanged. On 12 held-out chorales: voices fit under a skeleton line in 50 of 70
+  phrases; it is the cheapest once.
 - **`cac partimento` keeps the bass's rests** (`@kairotic/cac` 0.19.3). It read only the notes, so the realization
   began at 0 with its notes one after another, out of step with the strong beats it had been written for. Now where the
   bass rests — before its first note, between two, after the last — every voice rests, and a note held across a rest is

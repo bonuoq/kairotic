@@ -145,6 +145,18 @@ export async function run() {
     is("…each decision in the trace's form, and all of it exported", !K.traceProblems([h.choices[0].trace]).length && exported(h.choices, {}).choices.length === 3);
   }
 
+  // ── a melody of any length given above: the bass under a chorale's soprano (Study 89) ──
+  {
+    const strong = [true, false, true, false, true, false, true, false], midis = [67, 67, 69, 71, 72, 71, 69, 67];
+    const g = S.givenOfLine({ key: { tonic: "G", mode: "major" }, midis, strong }), J = S.judges(g, { ends: [8, 3, 5] });
+    const G2 = g.others.filter((c) => S.midi(g.K, c) % 12 === 7);
+    const ls = S.bestLines(g, J, { width: 60, allow: { 7: G2 } });
+    const allowed = (l) => l.sets.every((set) => l.U.every((c, t) => !J[set](l.U.slice(0, t), t, c)));
+    is(`under a melody: ${ls.length} basses, each allowed at every note by the sets it names, cheapest first, ending on G as asked`,
+       ls.length > 0 && ls.every(allowed) && ls.every((l, i) => i === 0 || ls[i - 1].cost <= l.cost) && ls.every((l) => S.midi(g.K, l.U[7]) % 12 === 7) && g.n === 8);
+    is("…and the tetrachord's own seven half bars are what it was: the same skeleton", S.n_of({}) === 7 && S.strong_of({}).join() === "0,2,4,6");
+  }
+
   // ── as MEI ──
   {
     const sys = tetrachord(M, { mode: "dorian" }), tr = sys.run(), { mei } = score(sys, tr), three = score(sys, tr, true).mei;
