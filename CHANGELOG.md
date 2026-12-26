@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Undoing a change at once reaches the sound.** A box's text changed and undone within a moment (30 ms, longer when the
+  page is busy) went back to the old text while the box went on with the new one: a `metro 100` that ticked every 150.
+- **An example work that brings many things together: *One round, two ways*** (#382). One round of twelve chords, played
+  as Shona mbira music plays it and as a jazz quartet does, on one clock: three components of its own, patterns, sounds
+  in Faust inside two `lab~ @`, a knob from one music to the other, and two scores written again when a click turns the
+  round. Its README (English and Spanish) says what it simplifies of each music. `examples/works/hands.mjs` can write
+  in the REPL. The other works and the app do not change.
 - **Study 94: the continuo offered where a chorale has no voices, and the right hand above the melody said as what it
   is** (#731). Where `bach-4`'s alto and tenor do not fit under a bass, the page says so and offers to fill it as a
   continuo there; it fills it only when that is clicked. A continuo's right hand above a free melody is no fault: it

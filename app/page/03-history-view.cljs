@@ -259,7 +259,7 @@
     (doseq [[f b] (:boxes (eng/flat (engine-patch)))
             :when (and (not= (:text b) (get old f)) (not (contains? @forgotten-now f)))]
       (eng/forget! f)
-      (swap! forgotten-now conj f))))
+      (swap! forgotten-now assoc f nil))))
 
 (defn ghost-mark
   "A tree sent by a tree box that shows a ghost of its data is marked so: what it makes, back on its inlet, is an
@@ -312,6 +312,11 @@
                       (into (let [olds (set old-lines)] (for [l (:lines p) :when (not (olds l))] (nth l 2))))
                       (into (for [[f v] recomputes :when (not= v (get old-recomputes f))] f))))
         upstream (when (seq changed) (reaching (:lines p) changed))]
+    ;; a text changed here and changed again since from elsewhere (undone, a moment of the history): the engine goes to
+    ;; the one there is now, also when it is the one last sent and nothing else says that it changed
+    (doseq [[f told] @forgotten-now :let [text (get-in p [:boxes f :text])] :when (and told text)]
+      (when (not= told text) (eng/retext! f told text))
+      (when-not changed (swap! forgotten-now dissoc f)))
     (when changed
       ;; a box that is new starts empty: nothing of what an earlier box with that id showed or held. One whose text
       ;; changed (⌘Z, a moment of the history, someone else in the room) keeps or forgets it as with text!: a ramp, a
@@ -323,7 +328,7 @@
         (swap! live-trees dissoc f)
         (when (contains? @score-cache f) (vreset! redraw true) (swap! score-cache dissoc f)))
       (reset! sent-shape shape)
-      (reset! forgotten-now #{})
+      (reset! forgotten-now {})
       (doseq [[f text] (second shape)
               :when (and old-texts (contains? old-texts f) (not= text (get old-texts f))
                          (:persist (comp/lookup (klass text))))]
@@ -388,7 +393,7 @@
   (let [f (fid id)]
     (drop-ghost! (cmd-path) id)
     (eng/forget! f)
-    (swap! forgotten-now conj f)
+    (swap! forgotten-now assoc f nil)
     (swap! live-trees dissoc f)
     (swap! dismissed-trees dissoc f)
     (swap! sent-trees dissoc f)

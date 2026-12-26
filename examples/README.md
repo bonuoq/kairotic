@@ -33,6 +33,10 @@ Cada ejemplo debería probarse antes de añadirlo: es lo que Claude imita.
 
 [`works/`](works) is something else: small works made step by step by using the app, each step with its why. After
 `node site/build.mjs`, `node examples/works/make.mjs out` makes them again and saves each as a `.kairotic` with its history.
+The largest, [One round, two ways](works/one-round/README.md), brings together components of its own, patterns, Faust and
+scores: one round of chords as Shona mbira music and as jazz.
 
 [`works/`](works) es otra cosa: obras pequeñas hechas paso a paso usando la app, cada paso con su porqué. Después de
 `node site/build.mjs`, `node examples/works/make.mjs salida` las vuelve a hacer y guarda cada una como `.kairotic` con su historia.
+La mayor, [Una rueda, dos maneras](works/one-round/README.es.md), junta componentes propios, patterns, Faust y partituras: una
+misma rueda de acordes como música de mbira shona y como jazz.
