@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 95 · modulation · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../index.html" style="width:1200px;height:1600px;border:0"></iframe>
+<script type="module">
+// The study's page in a frame: a way shown and engraved, a chord changed and fixed, a chord Reger never puts there kept
+// with its warning, a mould switched off, two other keys.
+const results = [], errors = [];
+const is = (what, ok) => results.push([what, !!ok]);
+const frame = document.getElementById("page");
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+const w = frame.contentWindow, d = frame.contentDocument;
+w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+const wait = async (ok, ms = 60000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 50)); } return false; };
+const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)];
+const set = (el, v) => { el.value = v; el.dispatchEvent(new w.Event("change", { bubbles: true })); };
+const chords = () => $$("#chain .chord b").map((b) => b.textContent.replace(/6?( ⚠)?$/, "")).join(" ");
+const count = () => Number($("#status").textContent.match(/^[\d,]+/)?.[0].replace(/,/g, "") || 0);
+try {
+  is("the page loads: C major to F♯ major, Reger's way, marked", await wait(() => w.kairoticReady) && chords() === "C G C♯ F♯" && /Reger's own, no. 6/.test($("#ways").textContent));
+  is("…how many ways there are", count() > 1000);
+  is("…its chords engraved, the one looked at marked", await wait(() => $$("#score .note").length === 16) && $$("#score .note.sel").length === 4);
+  is("the second chord says its two readings and where Reger does so", /G major is the dominant of C major and the Neapolitan of F♯ major: Reger, nos\. 6/.test($("#place").textContent));
+  const before = count();
+  $('#place [data-alt="C ii"]').click();
+  is("another second chord: fixed, solid, the rest made again, fewer ways", $$("#chain .chord")[1].classList.contains("fixed") && /^C Dm .*F♯$/.test(chords()) && count() < before);
+  $('#place [data-do="release"]').click();
+  is("released: as it was", chords() === "C G C♯ F♯" && count() === before && !$(".chord.fixed"));
+  $('#place [data-do="more"]').click(); $('#place .alt.refused[data-alt="C IV"]').click();
+  is("a chord Reger never puts there stays, with ⚠ and why", /^C F .*F♯$/.test(chords()) && $$("#chain .chord")[1].classList.contains("warned") && /never/.test($("#place .warn").textContent));
+  $('#place [data-do="release"]').click();
+  const m = $('[data-mould="major-V=major-N"]'); m.checked = false; m.dispatchEvent(new w.Event("change", { bubbles: true }));
+  is("a mould switched off: the way is another", chords() !== "C G C♯ F♯" && count() < before);
+  m.checked = true; m.dispatchEvent(new w.Event("change", { bubbles: true }));
+  set($("#cadence"), "compound");
+  is("the cadence with its 6/4: a chord more is engraved", await wait(() => $$("#score .note").length === 20));
+  set($("#from"), "am"); set($("#to"), "Eb");
+  is("two other keys: other ways, and Reger's", /^Am .*E♭$/.test(chords()) && /Reger's own, no. 80/.test($("#ways").textContent));
+  const other = $$('#ways [data-way^="best"]')[2], text = other.querySelector(".chords").textContent.replace(/ – /g, " ");
+  other.click();
+  is("another way clicked: shown", chords() === text);
+  $("#stop").click();
+  set($("#from"), "D"); set($("#to"), "G#");
+  is("keys Reger did not write in: his way, moved", /no. 6.*moved to this key/.test($("#ways").textContent) && chords() === "D A D♯ G♯");
+} catch (e) { errors.push(String(e.message || e)); }
+is(`no errors on the page${errors.length ? ": " + errors.join("; ") : ""}`, !errors.length);
+const bad = results.filter((r) => !r[1]);
+window.kairoticResults = { total: results.length, failed: bad.map((r) => r[0]) };
+document.getElementById("out").textContent = `${results.length - bad.length} / ${results.length} passed\n\n` + results.map(([t, ok]) => (ok ? "  ok   " : "  FAIL ") + t).join("\n");
+</script>
