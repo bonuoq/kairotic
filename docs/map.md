@@ -33,7 +33,7 @@ Everything else is built on this: a work is EDN, with its whole history.
 - 🟡 The component API — `api` v1 · `library` ([writing a component](writing-a-component.md))
 - 🟡 Help and tutorials — `help` · [tutorials](tutorials/README.md) (help is being organized by theme, [#545](https://github.com/bonuoq/kairotic/issues/545))
 - 🟡 Conventions — [conventions](conventions.md); one look, one meaning: [the visual rule of the interface](interface.md)
-- 🟡 Example works — `examples/works/`: eight works made by using the app step by step, one for each branch
+- 🟡 Example works — `examples/works/`: nine works made step by step in the app, at least one for each branch; `one-round` plays one round of chords as mbira and as jazz
 - 🔴 Exercises as data — Study 81 [#613](https://github.com/bonuoq/kairotic/discussions/613): named views, levels, figures and branches; it runs as a plan
 - 💡 Folding the history — seeing it by kinds of change, without forgetting anything (started: kinds of change, `release`, `excise!`)
 

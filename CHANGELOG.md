@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **An example work that brings many things together: *One round, two ways*** (#382). One round of twelve chords, played
+  as Shona mbira music plays it and as a jazz quartet does, on one clock: three components of its own, patterns, sounds
+  in Faust inside two `lab~ @`, a knob from one music to the other, and two scores written again when a click turns the
+  round. Its README (English and Spanish) says what it simplifies of each music. `examples/works/hands.mjs` can write
+  in the REPL. The other works and the app do not change.
 - **Study 95, modulation: the ways from one key to another, after Max Reger** (#731, #353). His 100 examples as data
   (`reger.edn`, progressions in our notation), and an engine on Study 91's contract that counts every way made of the
   chords he puts one after another and of the chords he reads in two keys, and offers them in the order of his habits,
