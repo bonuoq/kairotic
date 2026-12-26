@@ -1,123 +1,259 @@
 // SPDX-License-Identifier: MPL-2.0
-// Study 89 · the soft rules' tables, counted in Bach (discussion #731): over the calibration chorales (those whose
-// number is not a multiple of 5), every phrase read as the engine reads a candidate — the candidates whose notes are his
-// and that pass the hard rules (cadences.cljc's matches?), each weighing 1/k when k readings fit his notes — and each
-// counted rule's context and outcome tallied by the rule's own reading (core.cljc's tally). Writes
-// engine/cadence_tables.cljc (MPL-2.0, counted from the corpus: its provenance in its header and in THIRD_PARTY.md);
-// compile again afterwards.
-//   node studies/89-elaboration/tools/count.mjs && node studies/89-elaboration/tools/compile.mjs
-import { readFileSync, writeFileSync } from "node:fs";
-import { chorales, heldOut } from "./corpus.mjs";
-import * as C from "../kairotic/cadences.mjs";
-import * as core from "../kairotic/core.mjs";
-import * as T from "../kairotic/tonal.mjs";
-import * as P from "../kairotic/plan.mjs";
+// GENERATED from tools/count.cljc by Squint 0.16.220 (tools/compile.mjs): do not edit; edit the .cljc and compile again.
+import * as squint_core from '../kairotic/squint-core.mjs';
+import * as fs from 'node:fs';
+import { chorales, heldOut } from './corpus.mjs';
+import * as c from '../kairotic/cadences.mjs';
+import * as core from '../kairotic/core.mjs';
+import * as t from '../kairotic/tonal.mjs';
+import * as plan from '../kairotic/plan.mjs';
+var catalogue = (() => {
+const m_1 = (new Map());
+for (let G__2 of squint_core.iterable(squint_core.get(JSON.parse(fs.readFileSync((new URL("../data/catalogue.json", import.meta.url)), "utf8")), "entries"))) {
+const e_3 = G__2;
+m_1.set(squint_core.get(e_3, "id"), e_3)
+};
+return m_1;
 
-const catalogue = new Map(JSON.parse(readFileSync(new URL("../data/catalogue.json", import.meta.url))).entries.map((e) => [e.id, e]));
+})();
+var readings = /* @__PURE__ */ (() => {
+let f103_1 = null;
+const impl106_2 = (function (ch) {
+return readings(ch, ({"weights": ({}), "off": []}));
 
-/** Bach's reading of each phrase of a chorale: the candidates that sound his notes and pass the hard rules, in the key
- *  the corpus reads at the phrase's end (phrases.json's keys, read from all four voices of the whole phrase: three bass
- *  notes alone often fit more than one key). Where none of them is in that key, all of them. */
-export function readings(ch, style = { weights: {}, off: [] }) {
-  const problem = C.problem(ch.key, ch.phrases, {});
-  const home = T.read_key(ch.key);
-  return ch.phrases.map((p, i) => {
-    const ctx = { given: problem.given, place: p, index: i, chosen: [] };
-    const all = C.candidates(home, p.soprano).filter((c) => C.matches_QMARK_(c, p.satb) && !core.judge(C.all_hard_rules, style, ctx, c).refused);
-    // one reading, the catalogue's (engine/reading.cljc: Bach's cadence read from his four voices), where a candidate
-    // says it exactly: its key, its bass, its figures and the V's figure; else the candidates in the corpus's key, shared
-    const e = catalogue.get(p.id);
-    const one = e && all.filter((c) => c.key.name === e.key && c.bass.join() === e.bass.join() && c.figure === e.figure &&
-      C.figured_bass(c).join() === e.figured.join());
-    if (one && one.length) return [one[0]];
-    // else the catalogue's key, bass and V's figure, then its key alone: the corpus's last key can take a half cadence
-    // for a close in another key (III4/2 – V/V – V in d minor, ending on A major, read as a 6/4 to an a minor i)
-    const near = e && all.filter((c) => c.key.name === e.key && c.bass.join() === e.bass.join() && c.figure === e.figure);
-    if (near && near.length) return near;
-    const inKey = e && all.filter((c) => c.key.name === e.key);
-    if (inKey && inKey.length) return inKey;
-    // a phrase the catalogue reads in a key no candidate fits is not counted, rather than counted in a key it is not in
-    if (e && e.key) return [];
-    const end = T.read_key(p.keys[p.keys.length - 1]).name;
-    const his = all.filter((c) => c.key.name === end);
-    return his.length ? his : all;
-  });
+});
+const impl107_3 = (function (ch, style) {
+const problem_4 = c.problem(squint_core.get(ch, "key"), squint_core.get(ch, "phrases"), ({}));
+const home_5 = t.read_key(squint_core.get(ch, "key"));
+return squint_core.vec(squint_core.map_indexed((function (i, p) {
+const ctx_6 = ({"given": squint_core.get(problem_4, "given"), "place": p, "index": i, "chosen": []});
+const all_7 = squint_core.filterv((function (_PERCENT_1) {
+const and_8_9 = c.matches_QMARK_(_PERCENT_1, squint_core.get(p, "satb"));
+if (squint_core.truth_(and_8_9)) {
+return squint_core.not(squint_core.get(core.judge(c.all_hard_rules, style, ctx_6, _PERCENT_1), "refused"))} else {
+return and_8_9};
+
+}), c.candidates(home_5, squint_core.get(p, "soprano")));
+const e_10 = catalogue.get(squint_core.get(p, "id"));
+const in_key_11 = (function (_PERCENT_1) {
+return squint_core._EQ_(squint_core.get(squint_core.get(_PERCENT_1, "key"), "name"), squint_core.get(e_10, "key"));
+
+});
+const near_12 = (function (_PERCENT_1) {
+const and_13_14 = in_key_11(_PERCENT_1);
+if (squint_core.truth_(and_13_14)) {
+if (squint_core._EQ_(squint_core.get(_PERCENT_1, "bass").join(), squint_core.get(e_10, "bass").join())) {
+return squint_core._EQ_(squint_core.get(_PERCENT_1, "figure"), squint_core.get(e_10, "figure"))} else {
+return false}} else {
+return and_13_14};
+
+});
+const one_15 = ((squint_core.truth_(e_10)) ? (squint_core.filterv((function (_PERCENT_1) {
+const and_16_17 = near_12(_PERCENT_1);
+if (squint_core.truth_(and_16_17)) {
+return squint_core._EQ_(c.figured_bass(_PERCENT_1).join(), squint_core.get(e_10, "figured").join())} else {
+return and_16_17};
+
+}), all_7)) : (null));
+const nears_18 = ((squint_core.truth_(e_10)) ? (squint_core.filterv(near_12, all_7)) : (null));
+const keyed_19 = ((squint_core.truth_(e_10)) ? (squint_core.filterv(in_key_11, all_7)) : (null));
+const end_20 = squint_core.get(t.read_key(squint_core.last(squint_core.get(p, "keys"))), "name");
+const his_21 = squint_core.filterv((function (_PERCENT_1) {
+return squint_core._EQ_(squint_core.get(squint_core.get(_PERCENT_1, "key"), "name"), end_20);
+
+}), all_7);
+if (squint_core.truth_(squint_core.seq(one_15))) {
+return [squint_core.first(one_15)]} else {
+if (squint_core.truth_(squint_core.seq(nears_18))) {
+return nears_18} else {
+if (squint_core.truth_(squint_core.seq(keyed_19))) {
+return keyed_19} else {
+if (squint_core.truth_(((squint_core.truth_(e_10)) ? (squint_core.get(e_10, "key")) : (e_10)))) {
+return []} else {
+if (squint_core.truth_(squint_core.seq(his_21))) {
+return his_21} else {
+return all_7}}}}};
+
+}), squint_core.get(ch, "phrases")));
+
+});
+f103_1 = (function (...args104) {
+const self108_22 = this;
+const G__109_23 = args104.length;
+switch (G__109_23) {case 1:
+return impl106_2.call(self108_22, args104[0]);
+
+break;
+case 2:
+return impl107_3.call(self108_22, args104[0], args104[1]);
+
+break;
+default:
+throw (new Error(`${"Invalid arity: "}${args104.length??''}`))};
+
+});
+return f103_1;
+
+})();
+var bump_BANG_ = function (o, k) {
+return (o[k] = ((() => {
+const or_1_2 = o[k];
+if (squint_core.truth_(or_1_2)) {
+return or_1_2} else {
+return 0};
+
+})() + 1));
+
+};
+var row_BANG_ = function (o, k) {
+const or_1_2 = o[k];
+if (squint_core.truth_(or_1_2)) {
+return or_1_2} else {
+const r_3 = squint_core.js_obj();
+(o[k] = r_3);
+return r_3;
+};
+
+};
+var r3 = function (x) {
+return (Math.round((x * 1000)) / 1000);
+
+};
+var edn = function (o, ind) {
+return `${"{"}${Object.keys(o).sort().map((function (k, j) {
+const q_1 = JSON.stringify(k);
+const v_2 = o[k];
+return `${(((j > 0)) ? (`${"\n"}${ind??''}`) : (""))??''}${q_1??''}${" "}${((("object" === (typeof v_2))) ? (edn(v_2, `${ind??''}${" ".repeat((squint_core.count(q_1) + 2))??''}`)) : (r3(v_2)))??''}`;
+
+})).join("")??''}${"}"}`;
+
+};
+var count_tables = function () {
+const tables_1 = squint_core.js_obj();
+const cal_2 = squint_core.filterv((function (_PERCENT_1) {
+return squint_core.not(heldOut(squint_core.get(_PERCENT_1, "chorale")));
+
+}), chorales());
+const n_3 = squint_core.atom(({"phrases": 0, "read": 0, "single": 0}));
+for (let G__4 of squint_core.iterable(cal_2)) {
+const ch_5 = G__4;
+const problem_6 = c.problem(squint_core.get(ch_5, "key"), squint_core.get(ch_5, "phrases"), ({}));
+const rs_7 = readings(ch_5);
+for (let G__8 of squint_core.iterable(squint_core.map_indexed(squint_core.vector, squint_core.get(ch_5, "phrases")))) {
+const vec___9_12 = G__8;
+const i_13 = squint_core.nth(vec___9_12, 0, null);
+const p_14 = squint_core.nth(vec___9_12, 1, null);
+squint_core.swap_BANG_(n_3, squint_core.update, "phrases", squint_core.inc);
+const mine_15 = squint_core.nth(rs_7, i_13);
+if (squint_core.truth_(squint_core.seq(mine_15))) {
+squint_core.swap_BANG_(n_3, squint_core.update, "read", squint_core.inc);
+if ((1 === squint_core.count(mine_15))) {
+squint_core.swap_BANG_(n_3, squint_core.update, "single", squint_core.inc)};
+const prevs_16 = ((squint_core.truth_((((i_13 > 0)) && (squint_core.seq(squint_core.nth(rs_7, (i_13 - 1))))))) ? (squint_core.nth(rs_7, (i_13 - 1))) : ([null]));
+for (let G__17 of squint_core.iterable(mine_15)) {
+const cand_18 = G__17;
+for (let G__19 of squint_core.iterable(prevs_16)) {
+const prev_20 = G__19;
+const ctx_21 = ({"given": squint_core.get(problem_6, "given"), "place": p_14, "index": i_13, "chosen": ((squint_core.truth_(prev_20)) ? ([prev_20]) : ([]))});
+for (let G__22 of squint_core.iterable(c.counted_rules)) {
+const r_23 = G__22;
+if (!squint_core.false_QMARK_(squint_core.get(r_23, "tally"))) {
+core.tally(tables_1, r_23, ctx_21, cand_18, (1 / (squint_core.count(mine_15) * squint_core.count(prevs_16))))}
 }
-
-const main = import.meta.url === `file://${process.argv[1]}`;
-if (main) {
-  const tables = {};
-  let phrases = 0, read = 0, single = 0;
-  const cal = chorales().filter((c) => !heldOut(c.chorale));
-  for (const ch of cal) {
-    const problem = C.problem(ch.key, ch.phrases, {});
-    const R = readings(ch);
-    ch.phrases.forEach((p, i) => {
-      phrases++;
-      const mine = R[i];
-      if (!mine.length) return;
-      read++; if (mine.length === 1) single++;
-      const prevs = i > 0 && R[i - 1].length ? R[i - 1] : [null];
-      for (const c of mine) for (const prev of prevs) {
-        const ctx = { given: problem.given, place: p, index: i, chosen: prev ? [prev] : [] };
-        for (const r of C.counted_rules) if (r.tally !== false) core.tally(tables, r, ctx, c, 1 / (mine.length * prevs.length));
-      }
-    });
-  }
-  // the key a phrase closes in is known: the catalogue's (the corpus's reading from all four voices of the whole phrase,
-  // where it does not take a minor key's tierce de Picardie for the V of another, data/catalogue.json): counted from there, one per phrase, and not from the readings of three bass notes, which where none fits his
-  // key share the phrase among other keys (that once put the subdominant above the dominant in first phrases)
-  const kp = C.counted_rules.find((r) => r.id === "cadence/key-by-position");
-  tables[kp.table] = {};
-  for (const ch of cal) {
-    const problem = C.problem(ch.key, ch.phrases, {});
-    ch.phrases.forEach((p, i) => {
-      const e = catalogue.get(p.id);
-      const key = e && e.key ? T.read_key(`${e.key.replace(/m$/, "")} ${e.mode}`) : T.read_key(p.keys[p.keys.length - 1]);
-      core.tally(tables, kp, { given: problem.given, place: p, index: i, chosen: [] }, { key, relation: T.relation(problem.given.key, key) }, 1);
-    });
-  }
-  // how often Bach writes again, in a chorale, the cadence (bass and figures) of an earlier phrase that closed in the
-  // same key under the same last two soprano notes: from the catalogue's calibration phrases, one count a phrase
-  const rp = (tables["repeat-in-chorale"] = {});
-  const byChorale = new Map();
-  for (const e of catalogue.values()) if (!heldOut(e.chorale) && e.figured) (byChorale.get(e.chorale) || byChorale.set(e.chorale, []).get(e.chorale)).push(e);
-  for (const es of byChorale.values()) es.forEach((e, j) => {
-    const prev = es.slice(0, j).filter((x) => x.key === e.key && x.soprano.join() === e.soprano.join() && x.hold === e.hold);
-    if (!prev.length) return;
-    const same = prev.some((x) => x.bass.join() === e.bass.join() && x.figured.join() === e.figured.join());
-    const row = (rp[e.mode] ||= {}); row[same ? "same" : "other"] = (row[same ? "same" : "other"] || 0) + 1;
-  });
-  // the plan of the chorale (engine/plan.cljc): the key each phrase closes in and whether its cadence closes, stays open
-  // or deceives, by its place among six (first, early, middle, late, penultimate, last); from the catalogue, one count
-  // a phrase, and a phrase whose cadence the catalogue does not name counts only its key
-  const pk = (tables["plan-key-by-place"] = {}), pc = (tables["plan-class-by-place"] = {});
-  for (const ch of cal) {
-    const home = T.read_key(ch.key), n = ch.phrases.length;
-    ch.phrases.forEach((p, i) => {
-      const e = catalogue.get(p.id);
-      if (!e || !e.key) return;
-      const row = `${home.mode}|${P.place_of(i, n)}`;
-      const key = T.read_key(`${e.key.replace(/m$/, "")} ${e.mode}`);
-      const rel = T.relation(home, key) || "far";
-      (pk[row] ||= {})[rel] = ((pk[row] ||= {})[rel] || 0) + 1;
-      if (e.formula) { const cl = P.class_of(e.formula); (pc[row] ||= {})[cl] = (pc[row][cl] || 0) + 1; }
-    });
-  }
-  // rows and outcomes sorted, counts rounded to 1/1000: the file is the same from one run to the next
-  const r3 = (x) => Math.round(x * 1000) / 1000;
-  const edn = (o, ind) => "{" + Object.keys(o).sort().map((k, j) => (j ? "\n" + ind : "") + JSON.stringify(k) + " " +
-    (typeof o[k] === "object" ? edn(o[k], ind + " ".repeat(JSON.stringify(k).length + 2)) : r3(o[k]))).join("") + "}";
-  writeFileSync(new URL("../engine/cadence_tables.cljc", import.meta.url), `;; SPDX-License-Identifier: MPL-2.0
-;; Kairotic · Study 89 · the cadence step's tables, counted by tools/count.mjs (do not edit by hand): from ${read} of the
-;; ${phrases} phrases of the ${cal.length} chorales of Bach's whose number is not a multiple of 5 (the corpus of
-;; studies/_shared/chorales, after Craig Sapp's edition, CC BY-NC-SA 4.0; these counts are MPL-2.0, see THIRD_PARTY.md).
-;; {table {row {outcome weight}}}: each phrase weighs 1, shared among the readings that fit his notes.
-
-(ns cadence_tables)
-
-(def tables
-  ${edn(tables, "   ")})
-`);
-  console.log(`${single} read as the catalogue reads them; ${read} of ${phrases} calibration phrases read; ${Object.keys(tables).length} tables, ${Object.values(tables).reduce((s, t) => s + Object.keys(t).length, 0)} rows`);
 }
+}}
+}
+};
+const kp_24 = squint_core.first(squint_core.filter((function (_PERCENT_1) {
+return ("cadence/key-by-position" === squint_core.get(_PERCENT_1, "id"));
+
+}), c.counted_rules));
+(tables_1[squint_core.get(kp_24, "table")] = squint_core.js_obj());
+for (let G__25 of squint_core.iterable(cal_2)) {
+const ch_26 = G__25;
+const problem_27 = c.problem(squint_core.get(ch_26, "key"), squint_core.get(ch_26, "phrases"), ({}));
+for (let G__28 of squint_core.iterable(squint_core.map_indexed(squint_core.vector, squint_core.get(ch_26, "phrases")))) {
+const vec___29_32 = G__28;
+const i_33 = squint_core.nth(vec___29_32, 0, null);
+const p_34 = squint_core.nth(vec___29_32, 1, null);
+const e_35 = catalogue.get(squint_core.get(p_34, "id"));
+const k_36 = ((squint_core.truth_(((squint_core.truth_(e_35)) ? (squint_core.get(e_35, "key")) : (e_35)))) ? (t.read_key(`${squint_core.get(e_35, "key").replace(/m$/, "")??''}${" "}${squint_core.get(e_35, "mode")??''}`)) : (t.read_key(squint_core.last(squint_core.get(p_34, "keys")))));
+core.tally(tables_1, kp_24, ({"given": squint_core.get(problem_27, "given"), "place": p_34, "index": i_33, "chosen": []}), ({"key": k_36, "relation": t.relation(squint_core.get(squint_core.get(problem_27, "given"), "key"), k_36)}), 1)
+}
+};
+const rp_37 = row_BANG_(tables_1, "repeat-in-chorale");
+const by_38 = (new Map());
+for (let G__39 of squint_core.iterable(catalogue.values())) {
+const e_40 = G__39;
+if (squint_core.truth_(((squint_core.not(heldOut(squint_core.get(e_40, "chorale")))) && (squint_core.get(e_40, "figured"))))) {
+if (squint_core.truth_(by_38.has(squint_core.get(e_40, "chorale")))) {
+} else {
+by_38.set(squint_core.get(e_40, "chorale"), [])};
+by_38.get(squint_core.get(e_40, "chorale")).push(e_40)}
+};
+for (let G__41 of squint_core.iterable(by_38.values())) {
+const es_42 = G__41;
+for (let G__43 of squint_core.iterable(squint_core.map_indexed(squint_core.vector, es_42))) {
+const vec___44_47 = G__43;
+const j_48 = squint_core.nth(vec___44_47, 0, null);
+const e_49 = squint_core.nth(vec___44_47, 1, null);
+const prev_50 = squint_core.filterv((function (_PERCENT_1) {
+if (squint_core._EQ_(squint_core.get(_PERCENT_1, "key"), squint_core.get(e_49, "key"))) {
+if (squint_core._EQ_(squint_core.get(_PERCENT_1, "soprano").join(), squint_core.get(e_49, "soprano").join())) {
+return (squint_core.get(_PERCENT_1, "hold") === squint_core.get(e_49, "hold"))} else {
+return false}} else {
+return false};
+
+}), squint_core.take(j_48, es_42));
+if (squint_core.truth_(squint_core.seq(prev_50))) {
+bump_BANG_(row_BANG_(rp_37, squint_core.get(e_49, "mode")), ((squint_core.truth_(squint_core.some((function (_PERCENT_1) {
+if (squint_core._EQ_(squint_core.get(_PERCENT_1, "bass").join(), squint_core.get(e_49, "bass").join())) {
+return squint_core._EQ_(squint_core.get(_PERCENT_1, "figured").join(), squint_core.get(e_49, "figured").join())} else {
+return false};
+
+}), prev_50))) ? ("same") : ("other")))}
+}
+};
+const pk_51 = row_BANG_(tables_1, "plan-key-by-place");
+const pc_52 = row_BANG_(tables_1, "plan-class-by-place");
+for (let G__53 of squint_core.iterable(cal_2)) {
+const ch_54 = G__53;
+const home_55 = t.read_key(squint_core.get(ch_54, "key"));
+const n_56 = squint_core.count(squint_core.get(ch_54, "phrases"));
+for (let G__57 of squint_core.iterable(squint_core.map_indexed(squint_core.vector, squint_core.get(ch_54, "phrases")))) {
+const vec___58_61 = G__57;
+const i_62 = squint_core.nth(vec___58_61, 0, null);
+const p_63 = squint_core.nth(vec___58_61, 1, null);
+const e_64 = catalogue.get(squint_core.get(p_63, "id"));
+if (squint_core.truth_(((squint_core.truth_(e_64)) ? (squint_core.get(e_64, "key")) : (e_64)))) {
+const row_65 = `${squint_core.get(home_55, "mode")??''}${"|"}${plan.place_of(i_62, n_56)??''}`;
+const k_66 = t.read_key(`${squint_core.get(e_64, "key").replace(/m$/, "")??''}${" "}${squint_core.get(e_64, "mode")??''}`);
+bump_BANG_(row_BANG_(pk_51, row_65), (() => {
+const or_67_68 = t.relation(home_55, k_66);
+if (squint_core.truth_(or_67_68)) {
+return or_67_68} else {
+return "far"};
+
+})());
+if (squint_core.truth_(squint_core.get(e_64, "formula"))) {
+bump_BANG_(row_BANG_(pc_52, row_65), plan.class_of(squint_core.get(e_64, "formula")))}}
+}
+};
+return squint_core.assoc(squint_core.deref(n_3), "tables", tables_1, "chorales", squint_core.count(cal_2));
+
+};
+if ((import.meta.url === `${"file://"}${squint_core.nth(process.argv, 1)??''}`)) {
+let map___1110 = count_tables();
+let map___1111 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1110))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1110))) ? (map___1110) : (squint_core.seq_to_map_for_destructuring(map___1110)))) : (map___1110));
+let tables112 = squint_core.get(map___1111, "tables");
+let phrases113 = squint_core.get(map___1111, "phrases");
+let read114 = squint_core.get(map___1111, "read");
+let single115 = squint_core.get(map___1111, "single");
+let chorales116 = squint_core.get(map___1111, "chorales");
+fs.writeFileSync((new URL("../engine/cadence_tables.cljc", import.meta.url)), `${";; SPDX-License-Identifier: MPL-2.0\n;; Kairotic · Study 89 · the cadence step's tables, counted by tools/count.mjs (do not edit by hand): from "}${read114??''}${" of the\n;; "}${phrases113??''}${" phrases of the "}${chorales116??''}${" chorales of Bach's whose number is not a multiple of 5 (the corpus of\n;; studies/_shared/chorales, after Craig Sapp's edition, CC BY-NC-SA 4.0; these counts are MPL-2.0, see THIRD_PARTY.md).\n;; {table {row {outcome weight}}}: each phrase weighs 1, shared among the readings that fit his notes.\n\n(ns cadence_tables)\n\n(def tables\n  "}${edn(tables112, "   ")??''}${")\n"}`);
+squint_core.println(`${single115??''}${" read as the catalogue reads them; "}${read114??''}${" of "}${phrases113??''}${" calibration phrases read; "}${squint_core.count(Object.keys(tables112))??''}${" tables, "}${squint_core.apply(squint_core._PLUS_, squint_core.map((function (_PERCENT_1) {
+return squint_core.count(Object.keys(_PERCENT_1));
+
+}), Object.values(tables112)))??''}${" rows"}`)};
+
+export { catalogue, readings, bump_BANG_, row_BANG_, r3, edn, count_tables }

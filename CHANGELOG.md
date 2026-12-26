@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Study 89's tools are Clojure** (#731). The scripts that count the tables, read the catalogue and measure each
+  step (`tools/*.cljc`) are compiled by Squint as the engine is, to the `tools/*.mjs` that run in Node; they print the
+  same numbers and write the same files. `studies/_shared/compile.mjs` compiles a study's `tools/*.cljc` when asked
+  (`tools: true`), and CI checks them with the rest.
 - **Study 94, figured bass: a challenge for the engines already here** (#731, #353). Under a melody that is not Bach's, or a
   held-out chorale, four engines each offer up to six figured basses with their why, as entries of Study 91's contract:
   the bridge (Studies 63 and 76), Study 93's skeleton judged by partimento (figures from the Rule of the Octave) or by

@@ -1,21 +1,24 @@
 // SPDX-License-Identifier: MPL-2.0
-// Study 89 · the corpus as the engine reads it (Node only): Bach's chorales phrase by phrase (studies/_shared/chorales,
-// CC BY-NC-SA: read here, never copied into the engine), grouped by chorale, with the split #353 used: a chorale whose
-// number is a multiple of 5 is held out (measured on), the others calibrate.
-import { readFileSync } from "node:fs";
+// GENERATED from tools/corpus.cljc by Squint 0.16.220 (tools/compile.mjs): do not edit; edit the .cljc and compile again.
+import * as squint_core from '../kairotic/squint-core.mjs';
+import * as fs from 'node:fs';
+var PHRASES = JSON.parse(fs.readFileSync((new URL("../../_shared/chorales/phrases.json", import.meta.url)), "utf8")).phrases;
+var heldOut = function (c) {
+return (0 === squint_core.mod(Number(c), 5));
 
-const here = (p) => new URL(p, import.meta.url);
-export const PHRASES = JSON.parse(readFileSync(here("../../_shared/chorales/phrases.json"), "utf8")).phrases;
-export const heldOut = (c) => Number(c) % 5 === 0;
+};
+var chorales = function () {
+const by_1 = (new Map());
+for (let G__2 of squint_core.iterable(PHRASES)) {
+const p_3 = G__2;
+if ((squint_core.count(squint_core.get(p_3, "satb")) >= 3)) {
+if (squint_core.truth_(by_1.has(squint_core.get(p_3, "chorale")))) {
+} else {
+by_1.set(squint_core.get(p_3, "chorale"), ({"chorale": squint_core.get(p_3, "chorale"), "key": squint_core.get(p_3, "key"), "phrases": []}))};
+squint_core.get(by_1.get(squint_core.get(p_3, "chorale")), "phrases").push(({"id": squint_core.get(p_3, "id"), "soprano": squint_core.mapv(squint_core.first, squint_core.get(p_3, "satb")), "strong": squint_core.get(p_3, "strong"), "satb": squint_core.get(p_3, "satb"), "keys": squint_core.get(p_3, "keys"), "lines": squint_core.get(p_3, "lines")}))}
+};
+return squint_core.vec(by_1.values());
 
-/** The chorales, in order, each {chorale, key, phrases: [{id, soprano, strong, satb}]} (phrases of 3 quarters at least:
- *  a cadence needs three). */
-export function chorales() {
-  const by = new Map();
-  for (const p of PHRASES) {
-    if (p.satb.length < 3) continue;
-    if (!by.has(p.chorale)) by.set(p.chorale, { chorale: p.chorale, key: p.key, phrases: [] });
-    by.get(p.chorale).phrases.push({ id: p.id, soprano: p.satb.map((q) => q[0]), strong: p.strong, satb: p.satb, keys: p.keys, lines: p.lines });
-  }
-  return [...by.values()];
-}
+};
+
+export { PHRASES, heldOut, chorales }
