@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Undoing a change at once reaches the sound.** A box's text changed and undone within a moment (30 ms, longer when the
+  page is busy) went back to the old text while the box went on with the new one: a `metro 100` that ticked every 150.
 - **An example work that brings many things together: *One round, two ways*** (#382). One round of twelve chords, played
   as Shona mbira music plays it and as a jazz quartet does, on one clock: three components of its own, patterns, sounds
   in Faust inside two `lab~ @`, a knob from one music to the other, and two scores written again when a click turns the

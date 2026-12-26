@@ -233,6 +233,11 @@ export async function sounds(page, check) {
   await page.waitForTimeout(400);
   const um = await stOf(mt);
   check("... a metro whose interval is undone goes on ticking, and the counter after it counting", /:on true/.test(um) && /:ms 100/.test(um) && Number(await stOf(ct)) > cu0, `${um} ${cu0} → ${await stOf(ct)}`);
+  // ... and when it is undone at once, before the trees are sent (30 ms, longer in a busy page): in one call
+  await cljs(page, `(do (text! ${mt} "metro 150") (undo))`);
+  await until(page, `(:ms (get-in @eng/rt [:states ${mt}]))`, (x) => x === "100", 3000);
+  const uq = await stOf(mt);
+  check("... also when it is undone at once", /:on true/.test(uq) && /:ms 100/.test(uq), uq);
   await cljs(page, `(text! ${ct} "counter 5")`);
   const cu1 = Number(await stOf(ct));
   await cljs(page, "(undo)");

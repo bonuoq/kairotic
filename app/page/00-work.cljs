@@ -25,8 +25,10 @@
 ;; boxes whose state was forgotten here and now (a box made, its text rewritten, one deleted or pasted): the tree
 ;; emitter, which runs a moment later, forgets what a new box or a new text held for changes that came from
 ;; elsewhere (the history, a jam), and must not forget these again — a message sent to the box in between (the
-;; REPL right after (box …), a line that delivers at once) would be lost
-(defonce forgotten-now (atom #{}))
+;; REPL right after (box …), a line that delivers at once) would be lost. {box text}: the text the engine was told
+;; here, nil when it was only forgotten — a change undone before the emitter runs leaves the text as it was last
+;; sent, and only this says that the engine still holds the other one
+(defonce forgotten-now (atom {}))
 (defn box-def [b] (comp/lookup (box-class (:text b))))
 (defn coming?
   "Whether box b is of a class of an official package that has not come into the work yet."

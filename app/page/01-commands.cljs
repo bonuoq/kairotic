@@ -102,7 +102,7 @@
                   (and (number? x) (number? y) (not= [(js/Math.round x) (js/Math.round y)] [(:x b) (:y b)]))
                   (conj [:move id (js/Math.round x) (js/Math.round y)]))]
         (when (seq evs)
-          (when (and (not= t (:text b)) (not @scratch)) (eng/retext! (fid id) (:text b) t) (swap! forgotten-now conj (fid id)))
+          (when (and (not= t (:text b)) (not @scratch)) (eng/retext! (fid id) (:text b) t) (swap! forgotten-now assoc (fid id) t))
           (dispatch-all! (if (and (not= t (:text b)) (make-ref-line! id t)) (conj evs [:data id nil]) evs))
           (ensure-class! t))
         id)
@@ -171,7 +171,7 @@
   ;; a box written with @name uses that line, made if missing, with what the box held (18-lines.cljs)
   (if (and (not= (str text) (:text (need-box id))) (make-ref-line! id (str text)))
     (dispatch! [:batch [[:text id (str text)] [:data id nil]]])
-    (dispatch! [:text id (str text)])) (when-not @scratch (eng/retext! (fid id) was (str text)) (swap! forgotten-now conj (fid id))) (ensure-class! text) id))
+    (dispatch! [:text id (str text)])) (when-not @scratch (eng/retext! (fid id) was (str text)) (swap! forgotten-now assoc (fid id) (str text))) (ensure-class! text) id))
 
 (defn delete
   "Deletes boxes, with their lines: (delete :b3) · (delete :b3 :b4 :b7)."
@@ -1659,7 +1659,7 @@
       (eng/retext! (fid id) old new)
       ;; already kept or forgotten here: the next sending of the trees must not forget it again (a ramp dragged with
       ;; ⌥ would stop a moment after each step)
-      (swap! forgotten-now conj (fid id)))))
+      (swap! forgotten-now assoc (fid id) new))))
 
 (defn- sounding-text
   "The text box id sounds with now on path: its ghost's, or its own."
