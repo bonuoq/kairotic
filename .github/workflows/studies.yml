@@ -26,12 +26,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: npm install --no-save playwright@1.56.0 squint-cljs@0.16.220
-      # the engines of Studies 89, 93 and 94 and the contract of 91 are Clojure compiled by Squint: the .mjs kept in the
+      # the engines of Studies 89, 93, 94 and 95 and the contract of 91 are Clojure compiled by Squint: the .mjs kept in the
       # repository must be what their .cljc compile to
       - run: node studies/89-elaboration/tools/compile.mjs --check
       - run: node studies/91-topoi/tools/compile.mjs --check
       - run: node studies/93-tetrachord/tools/compile.mjs --check
       - run: node studies/94-figured-bass/tools/compile.mjs --check
+      - run: node studies/95-modulation/tools/compile.mjs --check
       # … and its catalogue of Bach's cadences what its reader reads
       - run: node studies/89-elaboration/tools/catalogue.mjs --check
       - name: Serve the repository and run the studies' tests

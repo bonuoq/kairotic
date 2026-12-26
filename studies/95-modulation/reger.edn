@@ -1,0 +1,269 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · modulation: the 100 examples of Max Reger's Supplement to the Theory of Modulation (Leipzig, Kahnt, 1904),
+;; as data in our notation: no page, no text and no voice leading of the book is copied.
+;;
+;; Nos. 42-46 and 86-100 close in major or in minor: they are two entries, a and b, so there are 120 modulations.
+;; :chords   each chord :in the key it is heard in; :as, the key and degree it is read again in (the pivot).
+;; :figure   its inversion, as Reger marks it under his Roman numerals; "6/4" is always the cadential one, over the V.
+;;           Every bass was read against the score; where the mark and the score disagree, the score is followed.
+;; Degrees   as kairotic's tonal.cljc names them, and: :N the Neapolitan (Reger's IV with a minor 6th), :V/V his second
+;;           superdominant, :ii-dorian the minor chord on re in minor and :IV the major one on fa (his Dorian sixths),
+;;           :iv and :v in major the minor chords borrowed from the minor.
+;; :cadence  :compound when it passes through the 6/4, :simple when not (IJzerman, appendix II), and the degree before
+;;           the dominant, when the target key has one.
+{:source {:author "Max Reger" :book "Supplement to the Theory of Modulation" :year 1904}
+ :examples
+ [{:id "1" :page 6 :from "C" :to "G" :cadence {:form :compound :from :ii}
+   :chords [{:in ["C" :I] :as ["G" :IV]} {:in ["G" :ii] :figure "6"} {:in ["G" :V] :figure "6/4"} {:in ["G" :V]} {:in ["G" :I]}]}
+  {:id "2" :page 6 :from "C" :to "D" :cadence {:form :compound :from :ii}
+   :chords [{:in ["C" :I]} {:in ["C" :iii] :as ["D" :ii] :figure "6"} {:in ["D" :V] :figure "6/4"} {:in ["D" :V]} {:in ["D" :I]}]}
+  {:id "3" :page 7 :from "C" :to "A" :cadence {:form :compound :from :iv}
+   :chords [{:in ["C" :I]} {:in ["C" :ii] :as ["A" :iv]} {:in ["A" :V] :figure "6/4"} {:in ["A" :V]} {:in ["A" :I]}]}
+  {:id "4" :page 7 :from "C" :to "E" :cadence {:form :compound :from :iv}
+   :chords [{:in ["C" :I]} {:in ["C" :vi] :as ["E" :iv]} {:in ["E" :V] :figure "6/4"} {:in ["E" :V]} {:in ["E" :I]}]}
+  {:id "5" :page 7 :from "C" :to "B" :cadence {:form :compound :from :iv}
+   :chords [{:in ["C" :I]} {:in ["C" :iii] :as ["B" :iv]} {:in ["B" :V] :figure "6/4"} {:in ["B" :V]} {:in ["B" :I]}]}
+  {:id "6" :page 7 :from "C" :to "F#" :cadence {:form :compound :from :N}
+   :chords [{:in ["C" :I]} {:in ["C" :V] :as ["F#" :N] :figure "6"} {:in ["F#" :V] :figure "6/4"} {:in ["F#" :V]} {:in ["F#" :I]}]}
+  {:id "7" :page 8 :from "C" :to "C#" :cadence {:form :simple :from :IV}
+   :chords [{:in ["C" :I]} {:in ["C" :iii] :as ["B" :iv]} {:in ["B" :V] :as ["C#" :IV]} {:in ["C#" :V]} {:in ["C#" :I]}]}
+  {:id "8" :page 8 :from "C" :to "G#" :cadence {:form :simple :from :N}
+   :chords [{:in ["C" :I]} {:in ["C" :ii] :as ["dm" :i]} {:in ["dm" :V]} {:in ["dm" :V] :as ["G#" :N] :figure "6"} {:in ["G#" :V]} {:in ["G#" :I]}]}
+  {:id "9" :page 9 :from "C" :to "D#" :cadence {:form :compound :from :N}
+   :chords [{:in ["C" :I]} {:in ["C" :ii] :as ["am" :iv]} {:in ["am" :V]} {:in ["am" :V] :as ["D#" :N] :figure "6"} {:in ["D#" :V] :figure "6/4"} {:in ["D#" :V]} {:in ["D#" :I]}]}
+  {:id "10" :page 10 :from "C" :to "A#" :cadence {:form :compound :from :N}
+   :chords [{:in ["C" :I]} {:in ["C" :vi] :as ["em" :iv]} {:in ["em" :V]} {:in ["em" :V] :as ["A#" :N] :figure "6"} {:in ["A#" :V] :figure "6/4"} {:in ["A#" :V]} {:in ["A#" :I]}]}
+  {:id "11" :page 10 :from "C" :to "E#" :cadence {:form :compound :from :N}
+   :chords [{:in ["C" :I]} {:in ["C" :iii] :as ["bm" :iv]} {:in ["bm" :V]} {:in ["bm" :V] :as ["E#" :N] :figure "6"} {:in ["E#" :V] :figure "6/4"} {:in ["E#" :V]} {:in ["E#" :I]}]}
+  {:id "12" :page 11 :from "C" :to "B#" :cadence {:form :compound :from :N}
+   :chords [{:in ["C" :I]} {:in ["C" :iii] :as ["bm" :iv]} {:in ["bm" :V] :as ["F#" :I]} {:in ["F#" :V] :as ["B#" :N] :figure "6"} {:in ["B#" :V] :figure "6/4"} {:in ["B#" :V]} {:in ["B#" :I]}]}
+  {:id "13" :page 11 :from "C" :to "F" :cadence {:form :simple :from :ii}
+   :chords [{:in ["C" :I]} {:in ["C" :ii] :as ["F" :vi]} {:in ["F" :ii] :figure "7"} {:in ["F" :V]} {:in ["F" :I]}]}
+  {:id "14" :page 11 :from "C" :to "Bb" :cadence {:form :simple :from :V/V}
+   :chords [{:in ["C" :I] :as ["Bb" :V/V]} {:in ["Bb" :V] :figure "7"} {:in ["Bb" :I]}]}
+  {:id "15" :page 12 :from "C" :to "Eb" :cadence {:form :compound :from :ii}
+   :chords [{:in ["C" :I]} {:in ["C" :iv] :as ["Eb" :ii] :figure "6"} {:in ["Eb" :V] :figure "6/4"} {:in ["Eb" :V]} {:in ["Eb" :I]}]}
+  {:id "16" :page 12 :from "C" :to "Ab" :cadence {:form :compound :from :IV}
+   :chords [{:in ["C" :I]} {:in ["C" :N] :as ["Ab" :IV] :figure "6"} {:in ["Ab" :V] :figure "6/4"} {:in ["Ab" :V]} {:in ["Ab" :I]}]}
+  {:id "17" :page 13 :from "C" :to "Db" :cadence {:form :simple :from :IV}
+   :chords [{:in ["C" :I]} {:in ["C" :N] :as ["Db" :I] :figure "6"} {:in ["Db" :IV]} {:in ["Db" :V]} {:in ["Db" :I]}]}
+  {:id "18" :page 13 :from "C" :to "Gb" :cadence {:form :simple :from :IV}
+   :chords [{:in ["C" :I]} {:in ["C" :N] :as ["Gb" :V] :figure "6"} {:in ["Gb" :IV] :figure "6"} {:in ["Gb" :V]} {:in ["Gb" :I]}]}
+  {:id "19" :page 13 :from "C" :to "Cb" :cadence {:form :compound :from :V/V}
+   :chords [{:in ["C" :I]} {:in ["C" :N] :as ["Cb" :V/V] :figure "6"} {:in ["Cb" :V] :figure "6/4"} {:in ["Cb" :V]} {:in ["Cb" :I]}]}
+  {:id "20" :page 13 :from "C" :to "Fb" :cadence {:form :simple :from :ii}
+   :chords [{:in ["C" :I]} {:in ["C" :N] :as ["gbm" :V] :figure "6"} {:in ["gbm" :i] :as ["Fb" :ii]} {:in ["Fb" :V]} {:in ["Fb" :I]}]}
+  {:id "21" :page 14 :from "C" :to "Bbb" :cadence {:form :compound :from :ii}
+   :chords [{:in ["C" :I]} {:in ["C" :N] :as ["Gb" :V] :figure "6"} {:in ["Gb" :I] :as ["cbm" :V]} {:in ["cbm" :i] :as ["Bbb" :ii]} {:in ["Bbb" :V] :figure "6/4"} {:in ["Bbb" :V]} {:in ["Bbb" :I]}]}
+  {:id "22" :page 14 :from "C" :to "am" :cadence {:form :compound :from :iv}
+   :chords [{:in ["C" :I]} {:in ["C" :ii] :as ["am" :iv]} {:in ["am" :V] :figure "6/4"} {:in ["am" :V]} {:in ["am" :i]}]}
+  {:id "23" :page 15 :from "C" :to "em" :cadence {:form :compound :from :iv}
+   :chords [{:in ["C" :I]} {:in ["C" :vi] :as ["em" :iv]} {:in ["em" :V] :figure "6/4"} {:in ["em" :V]} {:in ["em" :i]}]}
+  {:id "24" :page 15 :from "C" :to "bm" :cadence {:form :compound :from :N}
+   :chords [{:in ["C" :I]} {:in ["C" :I] :as ["bm" :N] :figure "6"} {:in ["bm" :V] :figure "6/4"} {:in ["bm" :V]} {:in ["bm" :i]}]}
+  {:id "25" :page 15 :from "C" :to "f#m" :cadence {:form :compound :from :N}
+   :chords [{:in ["C" :I]} {:in ["C" :V] :as ["f#m" :N] :figure "6"} {:in ["f#m" :V] :figure "6/4"} {:in ["f#m" :V] :figure "7"} {:in ["f#m" :i]}]}
+  {:id "26" :page 15 :from "C" :to "c#m" :cadence {:form :simple :from :N}
+   :chords [{:in ["C" :I]} {:in ["C" :V] :as ["D" :IV]} {:in ["D" :I] :as ["c#m" :N] :figure "6"} {:in ["c#m" :V]} {:in ["c#m" :i]}]}
+  {:id "27" :page 16 :from "C" :to "g#m" :cadence {:form :simple :from :N}
+   :chords [{:in ["C" :I]} {:in ["C" :ii] :as ["dm" :i]} {:in ["dm" :V] :as ["g#m" :N] :figure "6"} {:in ["g#m" :V]} {:in ["g#m" :i]}]}
+  {:id "28" :page 16 :from "C" :to "d#m" :cadence {:form :simple :from :N}
+   :chords [{:in ["C" :I]} {:in ["C" :vi] :as ["am" :i]} {:in ["am" :V] :as ["d#m" :N] :figure "6"} {:in ["d#m" :V]} {:in ["d#m" :i]}]}
+  {:id "29" :page 17 :from "C" :to "a#m" :cadence {:form :compound :from :N}
+   :chords [{:in ["C" :I]} {:in ["C" :vi] :as ["em" :iv]} {:in ["em" :V]} {:in ["em" :V] :as ["a#m" :N] :figure "6"} {:in ["a#m" :V] :figure "6/4"} {:in ["a#m" :V]} {:in ["a#m" :i]}]}
+  {:id "30" :page 17 :from "C" :to "e#m" :cadence {:form :simple :from :N}
+   :chords [{:in ["C" :I]} {:in ["C" :I] :as ["B" :N] :figure "6"} {:in ["B" :V] :as ["e#m" :N] :figure "6"} {:in ["e#m" :V]} {:in ["e#m" :i]}]}
+  {:id "31" :page 17 :from "C" :to "b#m" :cadence {:form :simple :from :N}
+   :chords [{:in ["C" :I]} {:in ["C" :V] :as ["F#" :N] :figure "6"} {:in ["F#" :V] :as ["b#m" :N] :figure "6"} {:in ["b#m" :V]} {:in ["b#m" :i]}]}
+  {:id "32" :page 18 :from "C" :to "dm" :cadence {:form :compound :from :iv}
+   :chords [{:in ["C" :I] :as ["F" :V]} {:in ["F" :ii] :as ["dm" :iv]} {:in ["dm" :V] :figure "6/4"} {:in ["dm" :V]} {:in ["dm" :i]}]}
+  {:id "33" :page 18 :from "C" :to "gm" :cadence {:form :simple :from :IV}
+   :chords [{:in ["C" :I] :as ["gm" :IV]} {:in ["gm" :V] :figure "4/3"} {:in ["gm" :i]}]}
+  {:id "34" :page 19 :from "C" :to "cm" :cadence {:form :compound :from :iv}
+   :chords [{:in ["C" :I]} {:in ["C" :iv] :as ["cm" :iv]} {:in ["cm" :V] :figure "6/4"} {:in ["cm" :V]} {:in ["cm" :i]}]}
+  {:id "35" :page 19 :from "C" :to "fm" :cadence {:form :simple :from :ii}
+   :chords [{:in ["C" :I] :as ["fm" :V]} {:in ["fm" :i]} {:in ["fm" :ii] :figure "6"} {:in ["fm" :V]} {:in ["fm" :i]}]}
+  {:id "36" :page 20 :from "C" :to "bbm" :cadence {:form :simple :from :V/V}
+   :chords [{:in ["C" :I] :as ["bbm" :V/V]} {:in ["bbm" :V] :figure "7"} {:in ["bbm" :i]}]}
+  {:id "37" :page 20 :from "C" :to "ebm" :cadence {:form :simple :from :ii-dorian}
+   :chords [{:in ["C" :I]} {:in ["C" :iv] :as ["ebm" :ii-dorian]} {:in ["ebm" :V] :figure "7"} {:in ["ebm" :i]}]}
+  {:id "38" :page 20 :from "C" :to "abm" :cadence {:form :simple :from :IV}
+   :note "The bracket leaves the V in root position; the score has it over ti."
+   :chords [{:in ["C" :I]} {:in ["C" :N] :as ["abm" :IV] :figure "6"} {:in ["abm" :V] :figure "6"} {:in ["abm" :i]}]}
+  {:id "39" :page 20 :from "C" :to "dbm" :cadence {:form :simple}
+   :chords [{:in ["C" :I]} {:in ["C" :N] :as ["Ab" :IV] :figure "6"} {:in ["Ab" :V] :figure "6/5"} {:in ["Ab" :I] :as ["dbm" :V] :figure "7"} {:in ["dbm" :i]}]}
+  {:id "40" :page 21 :from "C" :to "gbm" :cadence {:form :simple}
+   :chords [{:in ["C" :I]} {:in ["C" :N] :as ["gbm" :V] :figure "6"} {:in ["gbm" :V] :figure "6/5"} {:in ["gbm" :i]}]}
+  {:id "41" :page 21 :from "C" :to "cbm" :cadence {:form :simple}
+   :note "The bracket marks the last V as a 6th chord; the score has it in root position."
+   :chords [{:in ["C" :I]} {:in ["C" :N] :as ["Gb" :V] :figure "6"} {:in ["Gb" :V] :figure "6/5"} {:in ["Gb" :I] :as ["cbm" :V]} {:in ["cbm" :i]}]}
+  {:id "42a" :page 22 :from "C#" :to "Eb" :cadence {:form :simple :from :ii}
+   :chords [{:in ["C#" :I]} {:in ["C#" :N] :as ["cm" :V/V] :figure "6"} {:in ["cm" :V]} {:in ["cm" :iv] :as ["Eb" :ii] :figure "6"} {:in ["Eb" :V]} {:in ["Eb" :I]}]}
+  {:id "42b" :page 22 :from "C#" :to "ebm" :cadence {:form :simple :from :ii-dorian}
+   :chords [{:in ["C#" :I]} {:in ["C#" :N] :as ["cm" :V/V] :figure "6"} {:in ["cm" :V]} {:in ["cm" :iv] :as ["ebm" :ii-dorian] :figure "6"} {:in ["ebm" :V]} {:in ["ebm" :i]}]}
+  {:id "43a" :page 23 :from "C#" :to "Ab" :cadence {:form :simple :from :iii}
+   :chords [{:in ["C#" :I]} {:in ["C#" :N] :as ["cm" :V/V] :figure "6"} {:in ["cm" :V]} {:in ["cm" :i] :as ["Ab" :iii]} {:in ["Ab" :V]} {:in ["Ab" :I]}]}
+  {:id "43b" :page 23 :from "C#" :to "abm" :cadence {:form :simple}
+   :note "Reger finds the major third more natural."
+   :chords [{:in ["C#" :I]} {:in ["C#" :N] :as ["cm" :V/V] :figure "6"} {:in ["cm" :V]} {:in ["cm" :i] :as ["Ab" :iii]} {:in ["Ab" :V] :as ["abm" :V]} {:in ["abm" :i]}]}
+  {:id "44a" :page 23 :from "C#" :to "Db" :cadence {:form :simple :from :iii}
+   :chords [{:in ["C#" :I]} {:in ["C#" :N] :as ["cm" :V/V] :figure "6"} {:in ["cm" :V]} {:in ["cm" :i]} {:in ["cm" :iv] :as ["Db" :iii] :figure "6"} {:in ["Db" :V]} {:in ["Db" :I]}]}
+  {:id "44b" :page 23 :from "C#" :to "dbm" :cadence {:form :simple}
+   :note "Reger finds the major third more natural."
+   :chords [{:in ["C#" :I]} {:in ["C#" :N] :as ["cm" :V/V] :figure "6"} {:in ["cm" :V]} {:in ["cm" :i]} {:in ["cm" :iv] :as ["Db" :iii] :figure "6"} {:in ["Db" :V] :as ["dbm" :V]} {:in ["dbm" :i]}]}
+  {:id "45a" :page 24 :from "C#" :to "Gb" :cadence {:form :simple}
+   :chords [{:in ["C#" :I]} {:in ["C#" :N] :as ["cm" :V/V] :figure "6"} {:in ["cm" :V]} {:in ["cm" :iv] :as ["Db" :iii] :figure "6"} {:in ["Db" :IV] :figure "6"} {:in ["Db" :I] :as ["Gb" :V] :figure "7"} {:in ["Gb" :I]}]}
+  {:id "45b" :page 24 :from "C#" :to "gbm" :cadence {:form :simple}
+   :note "Reger finds the major third more natural."
+   :chords [{:in ["C#" :I]} {:in ["C#" :N] :as ["cm" :V/V] :figure "6"} {:in ["cm" :V]} {:in ["cm" :iv] :as ["Db" :iii] :figure "6"} {:in ["Db" :IV] :figure "6"} {:in ["Db" :I] :as ["gbm" :V] :figure "7"} {:in ["gbm" :i]}]}
+  {:id "46a" :page 25 :from "C#" :to "Cb" :cadence {:form :simple}
+   :chords [{:in ["C#" :I]} {:in ["C#" :N] :as ["cm" :V/V] :figure "6"} {:in ["cm" :V]} {:in ["cm" :iv] :as ["Db" :iii] :figure "6"} {:in ["Db" :IV] :as ["Cb" :V] :figure "6"} {:in ["Cb" :I]}]}
+  {:id "46b" :page 25 :from "C#" :to "cbm" :cadence {:form :simple}
+   :note "Reger finds the major third more natural."
+   :chords [{:in ["C#" :I]} {:in ["C#" :N] :as ["cm" :V/V] :figure "6"} {:in ["cm" :V]} {:in ["cm" :iv] :as ["Db" :iii] :figure "6"} {:in ["Db" :IV] :as ["cbm" :V] :figure "6"} {:in ["cbm" :i]}]}
+  {:id "47" :page 26 :from "am" :to "em" :cadence {:form :compound :from :ii}
+   :chords [{:in ["am" :i] :as ["em" :iv]} {:in ["em" :ii] :figure "7"} {:in ["em" :V] :figure "6/4"} {:in ["em" :V] :figure "7"} {:in ["em" :i]}]}
+  {:id "48" :page 26 :from "am" :to "bm" :cadence {:form :compound :from :iv}
+   :chords [{:in ["am" :i]} {:in ["am" :v] :as ["bm" :iv]} {:in ["bm" :V] :figure "6/4"} {:in ["bm" :V]} {:in ["bm" :i]}]}
+  {:id "49" :page 26 :from "am" :to "f#m" :cadence {:form :compound :from :ii}
+   :chords [{:in ["am" :i]} {:in ["am" :vii] :as ["f#m" :ii] :figure "6"} {:in ["f#m" :V] :figure "6/4"} {:in ["f#m" :V]} {:in ["f#m" :i]}]}
+  {:id "50" :page 26 :from "am" :to "c#m" :cadence {:form :simple :from :iv}
+   :chords [{:in ["am" :i]} {:in ["am" :vii] :as ["f#m" :ii] :figure "6"} {:in ["f#m" :i] :as ["c#m" :iv]} {:in ["c#m" :V]} {:in ["c#m" :i]}]}
+  {:id "51" :page 27 :from "am" :to "g#m" :cadence {:form :simple :from :IV}
+   :note "The bracket marks IV as a 6th chord and V as plain; the score has IV in root position and V4/3."
+   :chords [{:in ["am" :i]} {:in ["am" :vii] :as ["f#m" :ii] :figure "6"} {:in ["f#m" :V] :as ["g#m" :IV]} {:in ["g#m" :V] :figure "4/3"} {:in ["g#m" :i]}]}
+  {:id "52" :page 27 :from "am" :to "d#m" :cadence {:form :compound :from :N}
+   :chords [{:in ["am" :i]} {:in ["am" :V] :as ["d#m" :N] :figure "6"} {:in ["d#m" :V] :figure "6/4"} {:in ["d#m" :V]} {:in ["d#m" :i]}]}
+  {:id "53" :page 28 :from "am" :to "a#m" :cadence {:form :compound :from :N}
+   :chords [{:in ["am" :i]} {:in ["am" :V]} {:in ["am" :V/V] :as ["a#m" :N] :figure "6"} {:in ["a#m" :V] :figure "6/4"} {:in ["a#m" :V]} {:in ["a#m" :i]}]}
+  {:id "54" :page 28 :from "am" :to "e#m" :cadence {:form :simple :from :IV}
+   :note "Reger: the diminished 7th on the leading tone stands for the dominant."
+   :chords [{:in ["am" :i]} {:in ["am" :V] :as ["d#m" :N] :figure "6"} {:in ["d#m" :V] :as ["e#m" :IV] :figure "6"} {:in ["e#m" :vii] :figure "7"} {:in ["e#m" :i]}]}
+  {:id "55" :page 29 :from "am" :to "dm" :cadence {:form :simple :from :ii}
+   :chords [{:in ["am" :i]} {:in ["am" :iv] :as ["dm" :i]} {:in ["dm" :ii] :figure "6"} {:in ["dm" :V]} {:in ["dm" :i]}]}
+  {:id "56" :page 29 :from "am" :to "gm" :cadence {:form :simple :from :ii-dorian}
+   :chords [{:in ["am" :i] :as ["gm" :ii-dorian]} {:in ["gm" :vii] :figure "6"} {:in ["gm" :i]}]}
+  {:id "57" :page 29 :from "am" :to "cm" :cadence {:form :simple :from :ii-dorian}
+   :chords [{:in ["am" :i]} {:in ["am" :iv] :as ["cm" :ii-dorian]} {:in ["cm" :V] :figure "7"} {:in ["cm" :i]}]}
+  {:id "58" :page 29 :from "am" :to "fm" :cadence {:form :simple :from :IV}
+   :note "The bracket marks the vii7 as inverted; the score has it over ti."
+   :chords [{:in ["am" :i]} {:in ["am" :N] :as ["fm" :IV] :figure "6"} {:in ["fm" :vii] :figure "7"} {:in ["fm" :i]}]}
+  {:id "59" :page 29 :from "am" :to "bbm" :cadence {:form :simple :from :V/V}
+   :chords [{:in ["am" :i]} {:in ["am" :iv]} {:in ["am" :III] :as ["bbm" :V/V] :figure "6"} {:in ["bbm" :V] :figure "7"} {:in ["bbm" :i]}]}
+  {:id "60" :page 30 :from "am" :to "ebm" :cadence {:form :simple}
+   :chords [{:in ["am" :i]} {:in ["am" :N] :as ["ebm" :V] :figure "6"} {:in ["ebm" :V] :figure "6/5"} {:in ["ebm" :i]}]}
+  {:id "61" :page 30 :from "am" :to "abm" :cadence {:form :simple :from :V/V}
+   :chords [{:in ["am" :i]} {:in ["am" :N] :as ["abm" :V/V] :figure "6"} {:in ["abm" :V] :figure "7"} {:in ["abm" :i]}]}
+  {:id "62" :page 31 :from "am" :to "dbm" :cadence {:form :simple}
+   :chords [{:in ["am" :i]} {:in ["am" :N] :as ["Ab" :V/V] :figure "6"} {:in ["Ab" :V] :figure "7"} {:in ["Ab" :I] :as ["dbm" :V] :figure "7"} {:in ["dbm" :i]}]}
+  {:id "63" :page 31 :from "am" :to "gbm" :cadence {:form :simple}
+   :chords [{:in ["am" :i]} {:in ["am" :N] :as ["Ab" :V/V] :figure "6"} {:in ["Ab" :V] :figure "7"} {:in ["Ab" :I] :as ["Db" :V] :figure "7"} {:in ["Db" :I] :as ["gbm" :V] :figure "7"} {:in ["gbm" :i]}]}
+  {:id "64" :page 32 :from "am" :to "cbm" :cadence {:form :simple}
+   :chords [{:in ["am" :i]} {:in ["am" :VI] :as ["F" :I] :figure "6"} {:in ["F" :N] :as ["cbm" :V] :figure "6"} {:in ["cbm" :V] :figure "7"} {:in ["cbm" :i]}]}
+  {:id "65" :page 32 :from "am" :to "fbm" :cadence {:form :simple}
+   :chords [{:in ["am" :i]} {:in ["am" :VI] :as ["F" :I] :figure "6"} {:in ["F" :N] :as ["Cb" :V] :figure "6"} {:in ["Cb" :V] :figure "7"} {:in ["Cb" :I] :as ["fbm" :V] :figure "7"} {:in ["fbm" :i]}]}
+  {:id "66" :page 32 :from "am" :to "C" :cadence {:form :simple :from :ii}
+   :chords [{:in ["am" :i]} {:in ["am" :iv] :as ["C" :ii]} {:in ["C" :V]} {:in ["C" :I]}]}
+  {:id "67" :page 33 :from "am" :to "G" :cadence {:form :compound :from :ii}
+   :chords [{:in ["am" :i]} {:in ["am" :i] :as ["G" :ii] :figure "6"} {:in ["G" :V] :figure "6/4"} {:in ["G" :V]} {:in ["G" :I]}]}
+  {:id "68" :page 33 :from "am" :to "D" :cadence {:form :compound :from :ii}
+   :chords [{:in ["am" :i]} {:in ["am" :v] :as ["D" :ii]} {:in ["D" :V] :figure "6/4"} {:in ["D" :V]} {:in ["D" :I]}]}
+  {:id "69" :page 33 :from "am" :to "A" :cadence {:form :compound :from :iv}
+   :chords [{:in ["am" :i]} {:in ["am" :iv] :as ["A" :iv]} {:in ["A" :V] :figure "6/4"} {:in ["A" :V]} {:in ["A" :I]}]}
+  {:id "70" :page 33 :from "am" :to "E" :cadence {:form :simple :from :iv}
+   :chords [{:in ["am" :i] :as ["E" :iv]} {:in ["E" :V]} {:in ["E" :I]}]}
+  {:id "71" :page 34 :from "am" :to "B" :cadence {:form :compound :from :iv}
+   :chords [{:in ["am" :i]} {:in ["am" :v] :as ["B" :iv]} {:in ["B" :V] :figure "6/4"} {:in ["B" :V]} {:in ["B" :I]}]}
+  {:id "72" :page 34 :from "am" :to "F#" :cadence {:form :simple :from :IV}
+   :chords [{:in ["am" :i]} {:in ["am" :v] :as ["B" :iv]} {:in ["B" :I] :as ["F#" :IV]} {:in ["F#" :V]} {:in ["F#" :I]}]}
+  {:id "73" :page 35 :from "am" :to "C#" :cadence {:form :simple :from :N}
+   :note "The bracket prints III for the Dorian IV that the text names (f# a d)."
+   :chords [{:in ["am" :i]} {:in ["am" :IV] :as ["C#" :N] :figure "6"} {:in ["C#" :V] :figure "7"} {:in ["C#" :I]}]}
+  {:id "74" :page 35 :from "am" :to "G#" :cadence {:form :simple}
+   :chords [{:in ["am" :i]} {:in ["am" :V] :as ["D#" :N] :figure "6"} {:in ["D#" :V]} {:in ["D#" :I] :as ["G#" :V]} {:in ["G#" :I]}]}
+  {:id "75" :page 35 :from "am" :to "D#" :cadence {:form :simple :from :N}
+   :chords [{:in ["am" :i]} {:in ["am" :V] :as ["D#" :N] :figure "6"} {:in ["D#" :V]} {:in ["D#" :I]}]}
+  {:id "76" :page 35 :from "am" :to "A#" :cadence {:form :simple :from :N}
+   :chords [{:in ["am" :i]} {:in ["am" :v] :as ["B" :iv]} {:in ["B" :I] :as ["A#" :N] :figure "6"} {:in ["A#" :V]} {:in ["A#" :I]}]}
+  {:id "77" :page 36 :from "am" :to "E#" :cadence {:form :simple}
+   :chords [{:in ["am" :i]} {:in ["am" :v] :as ["B" :iv]} {:in ["B" :I] :as ["A#" :N] :figure "6"} {:in ["A#" :V] :as ["E#" :I]} {:in ["E#" :V]} {:in ["E#" :I]}]}
+  {:id "78" :page 36 :from "am" :to "F" :cadence {:form :simple :from :ii}
+   :chords [{:in ["am" :i]} {:in ["am" :iv] :as ["F" :vi]} {:in ["F" :ii] :figure "7"} {:in ["F" :V]} {:in ["F" :I]}]}
+  {:id "79" :page 37 :from "am" :to "Bb" :cadence {:form :simple}
+   :chords [{:in ["am" :i]} {:in ["am" :VI] :as ["Bb" :V] :figure "7"} {:in ["Bb" :I]}]}
+  {:id "80" :page 37 :from "am" :to "Eb" :cadence {:form :simple}
+   :chords [{:in ["am" :i]} {:in ["am" :N] :as ["Eb" :V] :figure "6"} {:in ["Eb" :I]}]}
+  {:id "81" :page 37 :from "am" :to "Ab" :cadence {:form :simple :from :V/V}
+   :chords [{:in ["am" :i]} {:in ["am" :N] :as ["Ab" :V/V] :figure "6"} {:in ["Ab" :V] :figure "7"} {:in ["Ab" :I]}]}
+  {:id "82" :page 38 :from "am" :to "Db" :cadence {:form :simple :from :ii}
+   :chords [{:in ["am" :i]} {:in ["am" :N] :as ["ebm" :V] :figure "6"} {:in ["ebm" :i] :as ["Db" :ii]} {:in ["Db" :V]} {:in ["Db" :I]}]}
+  {:id "83" :page 38 :from "am" :to "Gb" :cadence {:form :simple :from :ii}
+   :chords [{:in ["am" :i]} {:in ["am" :N] :as ["ebm" :V] :figure "6"} {:in ["ebm" :i] :as ["Gb" :vi]} {:in ["Gb" :ii] :figure "6"} {:in ["Gb" :V]} {:in ["Gb" :I]}]}
+  {:id "84" :page 39 :from "am" :to "Cb" :cadence {:form :simple}
+   :chords [{:in ["am" :i]} {:in ["am" :VI] :as ["F" :I] :figure "6"} {:in ["F" :N] :as ["Cb" :V] :figure "6"} {:in ["Cb" :V] :figure "7"} {:in ["Cb" :I]}]}
+  {:id "85" :page 39 :from "am" :to "Fb" :cadence {:form :simple :from :V/V}
+   :chords [{:in ["am" :i]} {:in ["am" :VI] :as ["F" :I] :figure "6"} {:in ["F" :N] :as ["Fb" :V/V] :figure "6"} {:in ["Fb" :V]} {:in ["Fb" :I]}]}
+  {:id "86a" :page 40 :from "Cb" :to "F#" :cadence {:form :simple :from :IV}
+   :note "Reger marks V (VII): the chord has no root, the vii6 stands for the dominant."
+   :chords [{:in ["Cb" :I]} {:in ["Cb" :V] :as ["F" :N] :figure "6"} {:in ["F" :V] :as ["B" :N] :figure "6"} {:in ["B" :I] :as ["F#" :IV]} {:in ["F#" :V] :figure "4/3"} {:in ["F#" :I]}]}
+  {:id "86b" :page 40 :from "Cb" :to "f#m" :cadence {:form :simple :from :IV}
+   :note "Reger marks V (VII): the chord has no root, the vii6 stands for the dominant."
+   :chords [{:in ["Cb" :I]} {:in ["Cb" :V] :as ["F" :N] :figure "6"} {:in ["F" :V] :as ["B" :N] :figure "6"} {:in ["B" :I] :as ["f#m" :IV]} {:in ["f#m" :V] :figure "4/3"} {:in ["f#m" :i]}]}
+  {:id "87a" :page 40 :from "Cb" :to "C#" :cadence {:form :simple :from :IV}
+   :chords [{:in ["Cb" :I]} {:in ["Cb" :V] :as ["F" :N] :figure "6"} {:in ["F" :V] :as ["B" :N] :figure "6"} {:in ["B" :I]} {:in ["B" :V] :as ["C#" :IV] :figure "6"} {:in ["C#" :V] :figure "6"} {:in ["C#" :I]}]}
+  {:id "87b" :page 40 :from "Cb" :to "c#m" :cadence {:form :simple :from :IV}
+   :chords [{:in ["Cb" :I]} {:in ["Cb" :V] :as ["F" :N] :figure "6"} {:in ["F" :V] :as ["B" :N] :figure "6"} {:in ["B" :I]} {:in ["B" :V] :as ["c#m" :IV] :figure "6"} {:in ["c#m" :V] :figure "6"} {:in ["c#m" :i]}]}
+  {:id "88a" :page 41 :from "Cb" :to "G#" :cadence {:form :simple :from :N}
+   :chords [{:in ["Cb" :I]} {:in ["Cb" :V] :as ["F" :N] :figure "6"} {:in ["F" :I]} {:in ["F" :vi] :as ["dm" :i]} {:in ["dm" :V] :as ["G#" :N] :figure "6"} {:in ["G#" :V]} {:in ["G#" :I]}]}
+  {:id "88b" :page 41 :from "Cb" :to "g#m" :cadence {:form :simple :from :N}
+   :chords [{:in ["Cb" :I]} {:in ["Cb" :V] :as ["F" :N] :figure "6"} {:in ["F" :I]} {:in ["F" :vi] :as ["dm" :i]} {:in ["dm" :V] :as ["g#m" :N] :figure "6"} {:in ["g#m" :V]} {:in ["g#m" :i]}]}
+  {:id "89a" :page 42 :from "dbm" :to "E" :cadence {:form :simple :from :iv}
+   :chords [{:in ["dbm" :i]} {:in ["dbm" :V] :as ["G" :N] :figure "6"} {:in ["G" :V] :as ["E" :VII]} {:in ["E" :iv] :figure "6"} {:in ["E" :V]} {:in ["E" :I]}]}
+  {:id "89b" :page 42 :from "dbm" :to "em" :cadence {:form :simple :from :iv}
+   :chords [{:in ["dbm" :i]} {:in ["dbm" :V] :as ["G" :N] :figure "6"} {:in ["G" :V] :as ["em" :VII]} {:in ["em" :iv] :figure "6"} {:in ["em" :V]} {:in ["em" :i]}]}
+  {:id "90a" :page 43 :from "dbm" :to "B" :cadence {:form :simple}
+   :chords [{:in ["dbm" :i]} {:in ["dbm" :V] :as ["G" :N] :figure "6"} {:in ["G" :V] :as ["bm" :III]} {:in ["bm" :V] :as ["B" :V] :figure "4/3"} {:in ["B" :I]}]}
+  {:id "90b" :page 43 :from "dbm" :to "bm" :cadence {:form :simple :from :III}
+   :chords [{:in ["dbm" :i]} {:in ["dbm" :V] :as ["G" :N] :figure "6"} {:in ["G" :V] :as ["bm" :III]} {:in ["bm" :V] :figure "4/3"} {:in ["bm" :i]}]}
+  {:id "91a" :page 43 :from "dbm" :to "F#" :cadence {:form :simple :from :iv}
+   :note "Reger marks (V) and VII7: the diminished 7th on the leading tone stands for the dominant."
+   :chords [{:in ["dbm" :i]} {:in ["dbm" :V] :as ["G" :N] :figure "6"} {:in ["G" :V]} {:in ["G" :iii] :as ["F#" :iv]} {:in ["F#" :V] :figure "6"} {:in ["F#" :I]}]}
+  {:id "91b" :page 43 :from "dbm" :to "f#m" :cadence {:form :simple :from :iv}
+   :note "Reger marks (V) and VII7: the diminished 7th on the leading tone stands for the dominant."
+   :chords [{:in ["dbm" :i]} {:in ["dbm" :V] :as ["G" :N] :figure "6"} {:in ["G" :V]} {:in ["G" :iii] :as ["f#m" :iv]} {:in ["f#m" :V] :figure "6"} {:in ["f#m" :i]}]}
+  {:id "92a" :page 44 :from "dbm" :to "C#" :cadence {:form :simple :from :N}
+   :chords [{:in ["dbm" :i]} {:in ["dbm" :V] :as ["G" :N] :figure "6"} {:in ["G" :V] :as ["C#" :N] :figure "6"} {:in ["C#" :V]} {:in ["C#" :I]}]}
+  {:id "92b" :page 44 :from "dbm" :to "c#m" :cadence {:form :simple :from :N}
+   :chords [{:in ["dbm" :i]} {:in ["dbm" :V] :as ["G" :N] :figure "6"} {:in ["G" :V] :as ["c#m" :N] :figure "6"} {:in ["c#m" :V]} {:in ["c#m" :i]}]}
+  {:id "93a" :page 45 :from "dbm" :to "G#" :cadence {:form :simple :from :N}
+   :chords [{:in ["dbm" :i]} {:in ["dbm" :V] :as ["G" :N] :figure "6"} {:in ["G" :V] :as ["D" :I]} {:in ["D" :V] :as ["G#" :N] :figure "6"} {:in ["G#" :V]} {:in ["G#" :I]}]}
+  {:id "93b" :page 45 :from "dbm" :to "g#m" :cadence {:form :simple :from :N}
+   :chords [{:in ["dbm" :i]} {:in ["dbm" :V] :as ["G" :N] :figure "6"} {:in ["G" :V] :as ["D" :I]} {:in ["D" :V] :as ["g#m" :N] :figure "6"} {:in ["g#m" :V]} {:in ["g#m" :i]}]}
+  {:id "94a" :page 45 :from "dbm" :to "D#" :cadence {:form :simple :from :N}
+   :chords [{:in ["dbm" :i]} {:in ["dbm" :V] :as ["G" :N] :figure "6"} {:in ["G" :V]} {:in ["G" :v] :as ["am" :iv]} {:in ["am" :V] :as ["D#" :N] :figure "6"} {:in ["D#" :V]} {:in ["D#" :I]}]}
+  {:id "94b" :page 45 :from "dbm" :to "d#m" :cadence {:form :simple :from :N}
+   :chords [{:in ["dbm" :i]} {:in ["dbm" :V] :as ["G" :N] :figure "6"} {:in ["G" :V]} {:in ["G" :v] :as ["am" :iv]} {:in ["am" :V] :as ["d#m" :N] :figure "6"} {:in ["d#m" :V]} {:in ["d#m" :i]}]}
+  {:id "95a" :page 46 :from "a#m" :to "Bb" :cadence {:form :simple}
+   :chords [{:in ["a#m" :i]} {:in ["a#m" :N] :as ["em" :V] :figure "6"} {:in ["em" :i]} {:in ["em" :N] :as ["Bb" :V] :figure "6"} {:in ["Bb" :I]}]}
+  {:id "95b" :page 46 :from "a#m" :to "bbm" :cadence {:form :simple}
+   :chords [{:in ["a#m" :i]} {:in ["a#m" :N] :as ["em" :V] :figure "6"} {:in ["em" :i]} {:in ["em" :N] :as ["bbm" :V] :figure "6"} {:in ["bbm" :i]}]}
+  {:id "96a" :page 47 :from "a#m" :to "Eb" :cadence {:form :simple :from :V/V}
+   :chords [{:in ["a#m" :i]} {:in ["a#m" :N] :as ["em" :V] :figure "6"} {:in ["em" :i]} {:in ["em" :N] :as ["Eb" :V/V] :figure "6"} {:in ["Eb" :V]} {:in ["Eb" :I]}]}
+  {:id "96b" :page 47 :from "a#m" :to "ebm" :cadence {:form :simple :from :V/V}
+   :chords [{:in ["a#m" :i]} {:in ["a#m" :N] :as ["em" :V] :figure "6"} {:in ["em" :i]} {:in ["em" :N] :as ["ebm" :V/V] :figure "6"} {:in ["ebm" :V]} {:in ["ebm" :i]}]}
+  {:id "97a" :page 47 :from "a#m" :to "Ab" :cadence {:form :simple :from :V/V}
+   :chords [{:in ["a#m" :i]} {:in ["a#m" :N] :as ["em" :V] :figure "6"} {:in ["em" :i]} {:in ["em" :N] :as ["Bb" :V] :figure "6"} {:in ["Bb" :I] :as ["Ab" :V/V]} {:in ["Ab" :V] :figure "6/5"} {:in ["Ab" :I]}]}
+  {:id "97b" :page 47 :from "a#m" :to "abm" :cadence {:form :simple :from :V/V}
+   :chords [{:in ["a#m" :i]} {:in ["a#m" :N] :as ["em" :V] :figure "6"} {:in ["em" :i]} {:in ["em" :N] :as ["Bb" :V] :figure "6"} {:in ["Bb" :I] :as ["abm" :V/V]} {:in ["abm" :V] :figure "6/5"} {:in ["abm" :i]}]}
+  {:id "98a" :page 48 :from "a#m" :to "Db" :cadence {:form :simple}
+   :chords [{:in ["a#m" :i]} {:in ["a#m" :N] :as ["E" :V] :figure "6"} {:in ["E" :I] :figure "6"} {:in ["E" :iv] :as ["am" :i]} {:in ["am" :N] :as ["Ab" :V/V] :figure "6"} {:in ["Ab" :V]} {:in ["Ab" :I] :as ["Db" :V]} {:in ["Db" :I]}]}
+  {:id "98b" :page 48 :from "a#m" :to "dbm" :cadence {:form :simple}
+   :chords [{:in ["a#m" :i]} {:in ["a#m" :N] :as ["E" :V] :figure "6"} {:in ["E" :I] :figure "6"} {:in ["E" :iv] :as ["am" :i]} {:in ["am" :N] :as ["Ab" :V/V] :figure "6"} {:in ["Ab" :V]} {:in ["Ab" :I] :as ["dbm" :V]} {:in ["dbm" :i]}]}
+  {:id "99a" :page 49 :from "a#m" :to "Gb" :cadence {:form :simple :from :V/V}
+   :chords [{:in ["a#m" :i]} {:in ["a#m" :N] :as ["E" :V] :figure "6"} {:in ["E" :I]} {:in ["E" :I] :as ["am" :V] :figure "6"} {:in ["am" :i]} {:in ["am" :N] :as ["Ab" :V/V] :figure "6"} {:in ["Ab" :V]} {:in ["Ab" :I] :as ["Gb" :V/V]} {:in ["Gb" :V] :figure "6/5"} {:in ["Gb" :I]}]}
+  {:id "99b" :page 49 :from "a#m" :to "gbm" :cadence {:form :simple :from :V/V}
+   :chords [{:in ["a#m" :i]} {:in ["a#m" :N] :as ["E" :V] :figure "6"} {:in ["E" :I]} {:in ["E" :I] :as ["am" :V] :figure "6"} {:in ["am" :i]} {:in ["am" :N] :as ["Ab" :V/V] :figure "6"} {:in ["Ab" :V]} {:in ["Ab" :I] :as ["gbm" :V/V]} {:in ["gbm" :V] :figure "6/5"} {:in ["gbm" :i]}]}
+  {:id "100a" :page 50 :from "a#m" :to "Cb" :cadence {:form :simple}
+   :chords [{:in ["a#m" :i]} {:in ["a#m" :N] :as ["E" :V] :figure "6"} {:in ["E" :I] :as ["am" :V] :figure "6"} {:in ["am" :i]} {:in ["am" :N] :as ["Bb" :I] :figure "6"} {:in ["Bb" :IV]} {:in ["Bb" :N] :as ["Cb" :I] :figure "6"} {:in ["Cb" :V]} {:in ["Cb" :I]}]}
+  {:id "100b" :page 50 :from "a#m" :to "cbm" :cadence {:form :simple}
+   :chords [{:in ["a#m" :i]} {:in ["a#m" :N] :as ["E" :V] :figure "6"} {:in ["E" :I] :as ["am" :V] :figure "6"} {:in ["am" :i]} {:in ["am" :N] :as ["Bb" :I] :figure "6"} {:in ["Bb" :IV]} {:in ["Bb" :N] :as ["Cb" :I] :figure "6"} {:in ["Cb" :V] :as ["cbm" :V]} {:in ["cbm" :i]}]}]}
