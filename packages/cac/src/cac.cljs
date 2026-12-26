@@ -7,6 +7,9 @@
 ;;   cac partimento   a bass in (a tree: its lowest voice, its notes' figures if it has them, :fig "6/5"), the voices
 ;;                    above it out — 2, 3 or 4 parts (the bass and 1, 2 or 3 upper voices), realized by the engine
 ;;                    (its soft rules) or any valid one, the realizations counted exactly
+;;   cac inner        a tree of a melody and a bass in (its highest voice and its lowest), the alto and the tenor between
+;;                    them out: several alternatives, the one the style recommends first, each with its why, chosen by
+;;                    a press (its kernel, assets/inner.mjs, over the rules' fromOuter)
 ;;   cac judge        a tree of voices in (the lowest the bass): where it breaks the rules, and why — and the chords
 ;;                    it makes
 ;; What an analysis finds is written on the tree as its analysis layer (:fig the chord over a bass note, :deg its
@@ -14,6 +17,7 @@
 ;; (Analysis).
 (let [origins ["npm:@kairotic/rules@0.45.1/dist/rules.mjs" "kairotic/packages/rules/rules.mjs"]
       canon-origins ["npm:@kairotic/rules@0.45.1/dist/canon.mjs" "kairotic/packages/rules/canon.mjs"]
+      inner-origins ["npm:@kairotic/cac@0.20.0/dist/inner.mjs" "kairotic/packages/cac/inner.mjs"]
       ;; how long the page may count, and search when it cannot (ms): past them the page would freeze (a long bass
       ;; without figures in four parts takes minutes to count), so the box gives up counting and finds a realization
       ;; by search, or says it found none in time
@@ -51,6 +55,8 @@
                    (assoc bass
                           :notes (mapv (fn [nt end] (assoc nt :rest (gap-of end (:t nt) u))) notes ends)
                           :end-rest (gap-of (last ends) (or (tree-end tree) 0) u))))
+      ;; the note of a voice sounding at beat t
+      at (fn [ns t] (some (fn [e] (when (and (<= (:t e) (+ t 1e-6)) (< (+ t 1e-6) (+ (:t e) (:dur e)))) e)) ns))
       rest-of (fn [beats] (when (and beats (pos? beats)) [[:rest {:dur beats}]]))
       ;; each unit of the bass: when it starts (:t), how long it lasts (:dur, u — the last of its note, what is left of
       ;; it: the voices end with the bass's note also when that is no whole number of units) and the silence before it
@@ -115,6 +121,39 @@
                             (concat (map (fn [vn kk] (into [:voice {:name vn}] (concat (line ob (vec (aget R kk)) units) end)))
                                          (names n) ks)
                                     [(into [:voice {:name "bass"}] (concat (bass-line ob bass chords) end))]))))
+      ;; cac inner: the melody written again as it was given, its rests and its syllables too; the alto, the tenor and the
+      ;; bass as cac partimento writes them, and what it says of itself for the tree box that shows it as a ghost (:why)
+      given-line (fn [ns u end]
+                   (loop [ns ns t 0 out []]
+                     (if-let [e (first ns)]
+                       (recur (rest ns) (+ (:t e) (:dur e))
+                              (-> out (into (rest-of (gap-of t (:t e) u)))
+                                  (conj [:note (merge {:pitch (or (:name e) (api/midi-name (:pitch e))) :dur (:dur e)}
+                                                      (select-keys e [:syl :wordpos :con :accent :qty :lend :lang :verses]))])))
+                       (into out (rest-of (gap-of t end u))))))
+      inner-tree (fn [ob st {:keys [R label why]}]
+                   (let [t (realization ob st (:bass st) R)
+                         sop (into [:voice {:name "soprano"}] (given-line (:melody st) (:u (:bass st)) (tree-end (:tree st))))]
+                     (with-meta (assoc t 2 sop) {:why (str "cac inner: " label " (" why ")")})))
+      ;; where nothing can go on, and why: d the kernel's dead end, for whoever wrote the bass (a person, or Claude)
+      dead-words (fn [ob st d]
+                   (when-let [nt (when d (get (:notes (:bass st)) (.-note d)))]
+                     (str "nothing can go on at note " (inc (.-note d)) " (" (or (:name nt) (api/midi-name (:midi nt)))
+                          (when-let [f (some-> (aget (.-units ob) (.-unit d)) .-chord)] (str ", " f)) ")"
+                          (when-let [rs (seq (js->clj (.-reasons d)))]
+                            (str ": " (str/join "; " (map #(if (string? %) % (first %)) (take 3 rs))))))))
+      ;; cac inner's rows: one an alternative, and the last for any other valid one
+      row-h 22 inner-rows 6 inner-top 70
+      ;; a text in lines of at most n letters, m lines at most
+      wrap (fn [x n m]
+             (let [ls (reduce (fn [ls w] (let [l (peek ls)] (if (and l (<= (+ (count l) 1 (count w)) n)) (conj (pop ls) (str l " " w)) (conj ls w)))) [] (str/split x #" "))]
+               (if (> (count ls) m) (conj (subvec ls 0 (dec m)) (str (nth ls (dec m)) " …")) ls)))
+      inner? (fn [args] (= "inner" (some-> (:op args) name)))
+      ;; a voice as a line of steps in a row: vs its MIDI notes, from lo to hi, w wide
+      steps (fn [vs lo hi x y w opts]
+              (let [dx (/ w (max 1 (count vs))) h (- row-h 8)
+                    py (fn [m] (+ y 4 (* h (/ (- hi m) (max 1 (- hi lo))))))]
+                [:path (merge {:points (vec (mapcat (fn [i m] [[(+ x (* i dx)) (py m)] [(+ x (* (inc i) dx)) (py m)]]) (range) vs))} opts)]))
       ;; cac imitation: the dux (the tree's highest voice) written again, the comes under it from the canon's codes, one
       ;; a unit (silent before it enters)
       ;; (a note again where the dux strikes one, d units before: the comes articulates as the dux it imitates)
@@ -147,11 +186,13 @@
                                    " · " (.. ob -key -tonic) " " (.. ob -key -mode))})]
   {:class "cac"
    :license "MPL-2.0"
-   :doc "Composition assisted by computer on a tree: operations that follow the rules of a style and look ahead, beside mt's mechanical ones (discussion #323; Studies 51–62). cac partimento: a bass in (a tree — its lowest voice; its notes' figures, :fig \"6/5\", if it has them; a note's key, :local \"G major\", if it is read in another), the voices above it out, as a tree for a tree box: 4 parts by default (soprano, alto, tenor over the bass; [:voices 3] or 2), realized by the engine (its soft rules: steps rather than leaps, the leading tone up…) — a bang another one, :any any valid one, each as likely — and the realizations counted exactly (outlet 1). The bass written again carries the analysis: the chord made over each note (:fig), its degree (:deg), its key where it is read in another (:local) — the tree box's code window shows them with Analysis. The key: the box's words (cac partimento G, cac partimento e: lower case minor; cac partimento d dorian: a church mode, with its musica ficta), the tree's :key, or guessed from the bass. Its unit is the shortest note of the bass (or [:unit 2]); the even units are strong. Where the bass rests — before its first note, between two, after the last —, every voice rests. cac judge: a tree of voices in, the lowest the bass: where they break the rules, and why (outlet 1), and the tree out with the chords over its bass and :why on the notes that break one. A note without figures takes the chord a partimento player would: the Rule of the Octave's where the bass moves by step through it, a 5/3 where it leaps (a 6/3 on ⑦) and at the start and the end. The voices come in the tree's order, soprano, alto, tenor and bass, and how they are written on staves is the tree box's lens (discussion #380): the open score by default, the tenor in the treble clef an octave down; [:staves 2] asks the box for the closed score (soprano and alto on a treble staff, tenor and bass on a bass staff: [:lens :closed] after the tree), [:staves 4] for the open one. A style chooses the rules: [:style :partimento-2] (or :chorale-4, :partimento-1, :modal-4…) by its name, or one written in EDN that extends another — [:style {:style :free-sevenths :extends [:chorale-4 \"1.0.0\"] :between [[:seventh {:free true}]]}]: a rule named again takes its new parameters, [:rule false] removes it, :voice the style of each voice ({:rules [[:leaps {:line :strict}]]}), :weights the soft rules' weights; a style with its name is defined, and may be named from then on. A style says how many parts it writes. :styles lists them (outlet 1). cac judge with a canon's style ([:style :canon-2], or one that extends it): two voices judged by the canon's rules — each voice's line, and what is between them (parallels, dissonances, suspensions, the imitation) —, unit by unit: the reasons (outlet 1, each with its unit and its voice, the dux, the comes or both) and the voices written again with :why on the notes that break a rule (their analysis layer); the dux the voice that enters first (the lower if together, or [:dux :upper]), k and d read from their entries (or [:k -4], [:d 2]), a canon if the comes enters later, free counterpoint if together (or [:imitation 0.6]). cac imitation: a melody in (a tree — its highest voice, the dux, its unit its shortest note), the comes added under it (or over it), as the comes's engine finds it against the dux given (@kairotic/rules's canon.mjs, the style imitation-2): [:k -7] steps away (−7 an octave below, −4 a 5th below, 7 an octave above), [:d 2] units later, [:imitation 1] a canon (0.6 near, 0.3 by motion, 0 free counterpoint), [:species 4], [:invert 12] (the counterpoint must stand inversion at the 12th); in the key of the tree or [:key \"d dorian\"], with its musica ficta; the comes found by the engine, a bang another, :any any, counted (outlet 1). [:voices 3], [:key \"a minor\"], [:temp 1], [:seed 7], [:unit 1], [:staves 2] change it."
-   :usage "cac partimento|judge|imitation [voices 4] [key] [temp 0.5] [seed 1] [unit 0] [staves] [style] [k -7] [d 2] [imitation 1] [species] [invert] ([:dux :upper] for cac judge with a canon's style)"
+   :doc "Composition assisted by computer on a tree: operations that follow the rules of a style and look ahead, beside mt's mechanical ones (discussion #323; Studies 51–62). cac partimento: a bass in (a tree — its lowest voice; its notes' figures, :fig \"6/5\", if it has them; a note's key, :local \"G major\", if it is read in another), the voices above it out, as a tree for a tree box: 4 parts by default (soprano, alto, tenor over the bass; [:voices 3] or 2), realized by the engine (its soft rules: steps rather than leaps, the leading tone up…) — a bang another one, :any any valid one, each as likely — and the realizations counted exactly (outlet 1). The bass written again carries the analysis: the chord made over each note (:fig), its degree (:deg), its key where it is read in another (:local) — the tree box's code window shows them with Analysis. The key: the box's words (cac partimento G, cac partimento e: lower case minor; cac partimento d dorian: a church mode, with its musica ficta), the tree's :key, or guessed from the bass. Its unit is the shortest note of the bass (or [:unit 2]); the even units are strong. Where the bass rests — before its first note, between two, after the last —, every voice rests. cac inner: a tree of a melody and a bass in (its highest voice and its lowest; any between them is written anew), the alto and the tenor between them out: up to six alternatives, a row each in the box — its two lines drawn, what it is like, what it costs beside the one the style recommends (★) —, different from one another and not shades of one. A press on a row ([:choose 2], from 0) sends that one to a tree box, which shows it as a ghost with its why until it is kept; a bang the next, :any any valid one. The bass's figures are obeyed; where they leave no way, the box says at which note and why, and whether there is one without them. The melody goes out as it came, and is judged where each unit of the bass starts; where the bass rests, the alto and the tenor rest. Its style is bach-4 ([:style :chorale-4], stricter, without Bach's habits); to judge what it writes, cac judge with the same style. Outlet 1: the decision, {:chosen :by :why :alternatives [{:id :label :recommended :cost :claims :alto :tenor}] :count …}. cac judge: a tree of voices in, the lowest the bass: where they break the rules, and why (outlet 1), and the tree out with the chords over its bass and :why on the notes that break one. A note without figures takes the chord a partimento player would: the Rule of the Octave's where the bass moves by step through it, a 5/3 where it leaps (a 6/3 on ⑦) and at the start and the end. The voices come in the tree's order, soprano, alto, tenor and bass, and how they are written on staves is the tree box's lens (discussion #380): the open score by default, the tenor in the treble clef an octave down; [:staves 2] asks the box for the closed score (soprano and alto on a treble staff, tenor and bass on a bass staff: [:lens :closed] after the tree), [:staves 4] for the open one. A style chooses the rules: [:style :partimento-2] (or :chorale-4, :partimento-1, :modal-4…) by its name, or one written in EDN that extends another — [:style {:style :free-sevenths :extends [:chorale-4 \"1.0.0\"] :between [[:seventh {:free true}]]}]: a rule named again takes its new parameters, [:rule false] removes it, :voice the style of each voice ({:rules [[:leaps {:line :strict}]]}), :weights the soft rules' weights; a style with its name is defined, and may be named from then on. A style says how many parts it writes. :styles lists them (outlet 1). cac judge with a canon's style ([:style :canon-2], or one that extends it): two voices judged by the canon's rules — each voice's line, and what is between them (parallels, dissonances, suspensions, the imitation) —, unit by unit: the reasons (outlet 1, each with its unit and its voice, the dux, the comes or both) and the voices written again with :why on the notes that break a rule (their analysis layer); the dux the voice that enters first (the lower if together, or [:dux :upper]), k and d read from their entries (or [:k -4], [:d 2]), a canon if the comes enters later, free counterpoint if together (or [:imitation 0.6]). cac imitation: a melody in (a tree — its highest voice, the dux, its unit its shortest note), the comes added under it (or over it), as the comes's engine finds it against the dux given (@kairotic/rules's canon.mjs, the style imitation-2): [:k -7] steps away (−7 an octave below, −4 a 5th below, 7 an octave above), [:d 2] units later, [:imitation 1] a canon (0.6 near, 0.3 by motion, 0 free counterpoint), [:species 4], [:invert 12] (the counterpoint must stand inversion at the 12th); in the key of the tree or [:key \"d dorian\"], with its musica ficta; the comes found by the engine, a bang another, :any any, counted (outlet 1). [:voices 3], [:key \"a minor\"], [:temp 1], [:seed 7], [:unit 1], [:staves 2] change it."
+   :usage "cac partimento|inner|judge|imitation [voices 4] [key] [temp 0.5] [seed 1] [unit 0] [staves] [style] [k -7] [d 2] [imitation 1] [species] [invert] ([:dux :upper] for cac judge with a canon's style)"
    :io [1 2]
-   :size [190 46]
-   :on-press true   ; a press: another answer
+   ;; (cac inner shows its alternatives, a row each)
+   :size (fn [b] (if (= "inner" (second (str/split (str/trim (or (:text b) "")) #"\s+"))) [416 (+ inner-top (* row-h (inc inner-rows)))] [190 46]))
+   :on-press true   ; a press: another answer — on a row of cac inner, that one
+   :gesture (fn [{:keys [hit]}] (cond (number? hit) [:choose hit] (= hit :any) :any :else :bang))
    :args [[:op nil] [:voices 4] [:key nil] [:temp 0.5] [:seed 1] [:unit 0] [:staves nil] [:style nil] [:k -7] [:d 2] [:imitation 1] [:species nil] [:invert nil]]
 
    ;; ── a task: the kernel over the bass, counted (outside the pure logic) ──
@@ -164,6 +205,14 @@
                                                                       style (assoc :style (if (map? style) (clj->js style) style)))))]
                                      ;; counted within count-ms (nil: too long to count here, then found by search)
                                      {:ob ob :count (some-> (.countWithin ob count-ms) str)})))))
+           ;; cac inner: the alternatives between a melody and a bass (inner.mjs over the rules' fromOuter)
+           :inner (fn [{:keys [spec style]} _box]
+                    (-> (js/Promise.all #js [(api/import-module origins) (api/import-module inner-origins)])
+                        (.then (fn [ms]
+                                 (let [m (aget ms 0) k (aget ms 1) sj (if (map? style) (clj->js style) style)
+                                       _ (when (and (map? style) (:style style)) (.defineStyle m sj))
+                                       found (.inner k m (clj->js (cond-> (assoc spec :countMs count-ms) sj (assoc :style sj))))]
+                                   {:found found :any (fn [seed] (.any k found seed))})))))
            ;; cac judge with a canon's style (canon-2, or one that extends it): two voices judged by the canon's rules —
            ;; another style's engine answers {:bass true}, and the voices are judged over their bass as before
            :judge-two (fn [{:keys [upper lower key style dux k d imitation species invert]} _box]
@@ -234,6 +283,22 @@
                                    :show {:main "cac judge" :sub "judging…"}
                                    :effects [[:judge-two {:upper (notes-of hi) :lower (notes-of lo) :key (key-of st args tree) :style (style-of st args)
                                                           :dux (o :dux) :k (o :k) :d (o :d) :imitation (o :imitation) :species (o :species) :invert (o :invert)}]]})
+                                ;; cac inner: the highest voice the melody, the lowest the bass, any between them written
+                                ;; anew; the melody read where each unit of the bass starts, as cac judge reads it
+                                (= op :inner)
+                                (if (< (count vs) 2)
+                                  {:state st :show {:main "cac inner" :sub "✗ a melody and a bass: two voices"}}
+                                  (let [melody (last vs)
+                                        bass (silences (bass-of (first vs) (or (get-in st [:over :unit]) (:unit args))) tree)
+                                        us (units-of bass) starts (map :t us)
+                                        heard (mapv (fn [u] (when-let [e (at melody (:t u))] {:midi (:pitch e) :name (:name e)})) us)]
+                                    {:state (assoc st :tree tree :bass bass :melody melody :seed (arg :seed 1) :staves (:staves args)
+                                                   :silent (count (remove some? heard))
+                                                   :between (count (remove (fn [e] (some #(and (<= (- (:t e) 1e-6) %) (< (+ % 1e-6) (+ (:t e) (:dur e)))) starts)) melody)))
+                                     :show {:main "cac inner" :sub "counting…"}
+                                     :effects [[:inner {:style (style-of st args)
+                                                        :spec {:soprano heard :bass (mapv #(dissoc % :t :dur :rest) (:notes bass))
+                                                               :key (key-of st args tree) :seed (arg :seed 1) :want inner-rows}}]]}))
                                 :else
                                 (let [style (style-of st args)
                                       ;; (a style says how many parts it writes, unless [:voices n] asks)
@@ -247,6 +312,44 @@
                                      :show {:main (str "cac " (name op)) :sub "counting…"}
                                      :effects [[:build {:notes (mapv #(dissoc % :t :dur :name :rest) (:notes bass)) :key (key-of st args tree) :voices n :fill (not= op :judge)
                                                         :count? (not= op :judge) :style style}]]})))))
+                    ;; cac inner: alternative i sent out — its tree, and the decision as docs/engines.md writes a trace
+                    offer (fn [st i by]
+                            (let [ob (:ob st) alts (:alts st) a (nth alts i) k (.-key ob)
+                                  names-of (fn [codes] (mapv #(.spell ob %) codes))
+                                  midis (fn [codes] (mapv #(.midi ob %) codes))]
+                              {:state (assoc st :chosen i)
+                               :show {:main (str "cac inner · " (style-name ob))
+                                      :sub (str (if (:count st) (str (:count st) " ways") "too many ways to count here") " · " (.-tonic k) " " (.-mode k)
+                                                " · " (:why a))
+                                      :rows (mapv (fn [a] {:label (:label a) :cost (:cost a) :any (:any a) :warning (:warning a) :alto (midis (.-alto (:R a))) :tenor (midis (.-tenor (:R a)))}) alts)
+                                      :chosen i}
+                               :out (into [[1 (cond-> {:step :inner-voices :place {:id "inner" :label "alto and tenor"}
+                                                       :chosen (:id a) :by by :why (:why a) :remain (count alts)
+                                                       :alternatives (vec (map-indexed (fn [j {:keys [id label cost claims why warning R]}]
+                                                                                         (cond-> {:id id :label label :recommended (zero? j) :cost cost :why why :claims claims
+                                                                                                  :alto (names-of (.-alto R)) :tenor (names-of (.-tenor R))}
+                                                                                           warning (assoc :warning warning)))
+                                                                                       alts))
+                                                       :refused []
+                                                       :count (or (:count st) "too many to count here") :key (str (.-tonic k) " " (.-mode k)) :style (style-name ob)}
+                                                (pos? (:silent st)) (assoc :silent (:silent st))
+                                                (pos? (:between st)) (assoc :between (:between st)))]
+                                           [0 (inner-tree ob st a)]]
+                                          (lens-msg st))}))
+                    alt-of (fn [a] (-> (js->clj a :keywordize-keys true) (select-keys [:id :label :cost :claims :why :warning])
+                                       (update :cost #(/ (js/Math.round (* 100 %)) 100)) (assoc :R (.-R a))))
+                    found (fn [st {:keys [found any]}]
+                            (let [ob (.-ob found) alts (mapv alt-of (.-alternatives found)) st (assoc st :ob ob :count (.-count found) :alts alts :any any)
+                                  no (fn [why more] {:state (dissoc st :ob) :show {:main "cac inner" :sub (str "✗ " why)} :out [[1 (merge {:count 0 :why why} more)]]})]
+                              (cond
+                                (seq (.-unknown found))
+                                (no (str "a note of the melody is not in the key: " (str/join ", " (distinct (map (fn [t] (let [e (at (:melody st) (:t (nth (units-of (:bass st)) t)))] (or (:name e) (api/midi-name (:pitch e))))) (.-unknown found))))) nil)
+                                (seq alts) (offer st 0 :engine)
+                                (.-late found) (no "too many to count here, and no voices found in time" {:count nil})
+                                :else (let [d (.-dead found) where (dead-words ob st d)]
+                                        (no (str "no alto and tenor between them" (when where (str " — " where))
+                                                 (when (.-figures found) "; without the bass's figures there is a way"))
+                                            (cond-> {:figures (boolean (.-figures found))} d (assoc :note (inc (.-note d)))))))))
                     ;; one realization, or the judgement, sent out
                     emit (fn [st how]
                            (let [ob (:ob st)]
@@ -277,8 +380,7 @@
                                     :out (into [[1 info] [0 (imitation-tree ob st R)]] (lens-msg st))}))
                                (= op :judge)
                                (let [ks (kernel-keys (:n st))
-                                     ;; each upper voice, at the start of each unit: the note sounding then
-                                     at (fn [ns t] (some (fn [e] (when (and (<= (:t e) (+ t 1e-6)) (< (+ t 1e-6) (+ (:t e) (:dur e)))) e)) ns))
+                                     ;; each upper voice, at the start of each unit: the note sounding then (at)
                                      ;; (where the bass rests there is no unit: nothing is judged there)
                                      codes (mapv (fn [ns] (mapv (fn [x] (some->> (at ns (:t x)) :pitch (.code ob))) (units-of (:bass st)))) (:uppers st))
                                      R (clj->js (zipmap (reverse ks) codes))
@@ -300,11 +402,7 @@
                                    (nil? R)
                                    ;; where it dies, and why: for whoever wrote the bass (a person, or Claude)
                                    (let [d (when (fn? (.-deadEnd ob)) (try (.deadEnd ob) (catch :default _ nil)))
-                                         nt (when d (get (:notes (:bass st)) (.-note d)))
-                                         where (when nt (str "nothing can go on at note " (inc (.-note d)) " (" (or (:name nt) (api/midi-name (:midi nt)))
-                                                             (when-let [f (some-> (aget (.-units ob) (.-unit d)) .-chord)] (str ", " f)) ")"
-                                                             (when-let [rs (seq (js->clj (.-reasons d)))]
-                                                               (str ": " (str/join "; " (map first (take 3 rs)))))))
+                                         where (dead-words ob st d)
                                          why (str "no realization over this bass" (when where (str " — " where)))]
                                      {:state st :show {:main "cac partimento" :sub (str "✗ " why)}
                                       :out [[1 (cond-> {:count 0 :why why} d (assoc :note (inc (.-note d))))]]})
@@ -350,12 +448,24 @@
                                             (assoc :reasons (mapv #(update % :unit inc) (:reasons J)))
                                             (cond-> (seq (:unknown J)) (assoc :unknown (:unknown J))))]]
                               (:dux J) (conj [0 (into [:piece {:key (:key J)}] voices)]))}))
+                  (and (= inlet :task) (= :inner (:task value)) (not (:error value))) (found st (:value value))
                   (= inlet :task)
                   (if (:error value)
                     {:state st :show {:main (str "cac " (name op)) :sub (str "✗ " (:error value))}}
                     (emit (assoc st :ob (:ob (:value value)) :count (:count (:value value))) :engine))
                   ;; (a change first: [:voices 3] is a vector with a keyword first, as a tree's node is)
                   over? (if (:tree st) (build (dissoc st :ob :bass-judge) (:tree st)) {:state st})
+                  ;; cac inner's alternatives: one by its place (from 0) or its id, the next, any other valid one
+                  (and (vector? value) (= :choose (first value)))
+                  (let [x (second value) alts (when (and (= op :inner) (:ob st)) (:alts st))
+                        i (if (number? x) x (first (keep-indexed (fn [i a] (when (= x (:id a)) i)) alts)))]
+                    (if (get alts i) (offer st i :musician) {:state st}))
+                  (and (= op :inner) (:ob st) (#{:bang :engine} value)) (offer st (mod (inc (:chosen st)) (count (:alts st))) :engine)
+                  (and (= op :inner) (:ob st) (= value :any))
+                  (if-let [a ((:any st) (:seed st))]
+                    (let [alts (conj (vec (remove :any (:alts st))) (assoc (alt-of a) :any true))]
+                      (offer (assoc st :alts alts :seed (mod (* (or (:seed st) 1) 48271) 2147483647)) (dec (count alts)) :engine))
+                    {:state st})
                   ;; a tree: the given
                   (api/tree? value) (build (dissoc st :ob :bass-judge) value)
                   (nil? (:ob st)) {:state st}
@@ -364,8 +474,28 @@
                   :else {:state st})))
 
    ;; ── view ──
-   :derive (fn [{:keys [shown]}]
-             {:main (or (:main shown) "cac") :sub (or (:sub shown) "a tree in")})
-   :view [[:rect {:x 2 :y 2 :w 186 :h 42 :r 3 :stroke :grid :fill :bg}]
-          [:text {:x 10 :y 20 :size 13} :$main]
-          [:text {:x 10 :y 36 :size 9 :fill :soft} :$sub]]})
+   ;; what it says; and for cac inner a row an alternative, to press: its alto and its tenor drawn as steps, what it is
+   ;; like, what it costs beside the one the style recommends (★); the chosen one outlined
+   :draw (fn [{:keys [shown args]}]
+           (let [{:keys [main sub rows chosen]} (when (map? shown) shown) wide (inner? args) w (if wide 412 186)
+                 told (or sub (if wide "a tree of a melody and a bass in" "a tree in"))]
+             (concat
+              [[:rect {:x 2 :y 2 :w w :h (if wide (- inner-top 4) 42) :r 3 :stroke :grid :fill :bg}]
+               [:text {:x 10 :y 20 :size 13} (or main "cac")]]
+              (map-indexed (fn [i l] [:text {:x 10 :y (+ 36 (* i 12)) :size 9 :fill :soft} l]) (if wide (wrap told 71 3) [told]))
+              (when wide
+                (let [given (vec (remove :any rows)) other (first (filter :any rows))
+                      all (mapcat (fn [r] (concat (:alto r) (:tenor r))) rows)
+                      lo (when (seq all) (apply min all)) hi (when (seq all) (apply max all))
+                      row (fn [slot k r text]
+                            (let [y (+ inner-top (* slot row-h)) on (and r (= k chosen))]
+                              [:group {:hit (if r k :any)}
+                               (cond-> [[:rect {:x 2 :y y :w w :h (- row-h 3) :r 4 :stroke (if on :accent :grid) :weight (if on 2 1) :fill :grid}]
+                                        [:text {:x 104 :y (+ y 13) :size 10} text]]
+                                 r (conj (steps (:alto r) lo hi 10 y 84 {:stroke :ink :weight 1.5})
+                                         (steps (:tenor r) lo hi 10 y 84 {:stroke :soft :weight 1.5})
+                                         [:text {:x 406 :y (+ y 13) :anchor :end :size 9 :fill :soft}
+                                          (if (zero? k) "★" (str "+" (.toFixed (- (:cost r) (:cost (first rows))) 1)))]))]))]
+                  (concat (map-indexed (fn [k r] (row k k r (str (when (:warning r) "⚠ ") (:label r)))) given)
+                          (when (seq given)
+                            [(row inner-rows (count given) other (if other (str "any: " (:label other)) "any other valid one"))])))))))})

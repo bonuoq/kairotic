@@ -221,6 +221,71 @@ export async function cac(page, check) {
   check("... and cac judge finds it by the rules (its 6/5 written in full, 6/5/3), each voice read where the bass sounds", /✓/.test(judged), judged);
   await cljs(page, `(delete ${rt}) (delete ${rc}) (delete ${ro}) (delete ${rj})`);
 
+  // cac inner: a melody and a bass in, the alto and the tenor between them out: alternatives in rows, chosen by a press
+  {
+  const MEL = "c5 d5 e5 f5 e5 d5 c5", BAS = "c3 b2 c3 a2 g2 g2 c3";
+  const two = (mel, bas) => `[:piece {:key "C major"} ${mel} ${bas}]`;
+  const nt = (cells) => cells.map((x) => { const [p, d, f] = x.split(" "); return p === "-" ? `[:rest {:dur ${d}}]` : `[:note {:pitch "${p}" :dur ${d}${f ? ` :fig "${f}"` : ""}}]`; }).join(" ");
+  const v1 = (ps) => `[:voice ${nt(ps.split(" ").map((p) => p + " 1"))}]`;
+  const na = (await cljs(page, '(box "tree" 9400 900)')).trim();
+  await cljs(page, `(tree! ${na} ${two(v1(MEL), v1(BAS))})`);
+  const nb = (await cljs(page, '(box "cac inner" 9400 1000)')).trim();
+  const nc = (await cljs(page, '(box "tree" 9400 1250)')).trim();
+  const nj = (await cljs(page, '(box "cac judge" 9800 1250)')).trim();
+  await until(page, `(io (get-in (current) [:boxes ${nb}]))`, (x) => x === "[1 2]");
+  await cljs(page, `(connect ${na} 0 ${nb} 0) (connect ${nb} 0 ${nc} 0) (connect ${nb} 0 ${nj} 0) (send! ${nj} [:style :bach-4]) (send! ${na} :bang)`);
+  const shownTree = (id) => `(or (get-in (preview) [:boxes ${id} :data :tree]) (tree-data ${id}))`;
+  const pitchesOf = (id, i) => `(vec (map (fn [n] (:pitch (second n))) (filter #(= :note (first %)) (drop 2 (nth ${shownTree(id)} ${i})))))`;
+  const st = `(get-in @eng/rt [:states ${nb}])`;
+  const alts = await until(page, `[(:count ${st}) (count (:alts ${st})) (:chosen ${st})]`, (x) => /^\["\d+" \d 0\]$/.test(x), 20000);
+  check("cac inner: a melody and a bass in — the ways counted exactly (875,000), six alternatives, the one the style recommends sent", alts === '["875000" 6 0]', alts);
+  const outer = await until(page, `[${pitchesOf(nc, 2)} (count (filter #(= :voice (first %)) (rest ${shownTree(nc)})))]`, (x) => / 4\]$/.test(x), 10000);
+  check("... four voices out, the melody as it was given", outer === `[[${MEL.split(" ").map((p) => `"${p}"`).join(" ")}] 4]`, outer);
+  const why = await cljs(page, `(:why (get-in (preview) [:boxes ${nc}]))`);
+  check("... the tree box shows it as a ghost, with its why", /^"cac inner: .*the style recommends it/.test(why), why);
+  const fine = await until(page, `(:sub (second (last-shown ${nj})))`, (x) => /✓|✗/.test(x), 20000);
+  check("... and cac judge, in the same style, finds it by the rules", /✓/.test(fine), fine);
+  // a press on the third row
+  const rowsAt = () => page.evaluate((id) => {
+    const b = document.querySelector('#scene .box[data-box="' + id + '"]'); if (!b) return [];
+    b.scrollIntoView({ block: "center", inline: "center" });
+    return [...b.querySelectorAll("text")].filter((e) => /held|any other/.test(e.textContent)).map((e) => { const r = e.getBoundingClientRect(); return [r.x + 5, r.y + r.height / 2]; });
+  }, nb.slice(1));
+  await rowsAt(); await page.waitForTimeout(200);
+  const rowAt = await rowsAt();
+  check("... a row an alternative, and one for any other valid one", rowAt.length === 7, JSON.stringify(rowAt));
+  const was = await cljs(page, pitchesOf(nc, 3));
+  if (rowAt[2]) await page.mouse.click(...rowAt[2]);
+  const chose = await until(page, `[(:chosen ${st}) (= ${pitchesOf(nc, 3)} (vec (map #(.spell (:ob ${st}) %) (.-alto (:R (nth (:alts ${st}) 2))))))]`, (x) => /^\[2 /.test(x), 10000);
+  check("... a press on a row chooses it: another alto or tenor, in the tree box", /^\[2 /.test(chose), `${chose} ${was}`);
+  // the decision, as docs/engines.md writes it
+  const dec = await cljs(page, `(let [d (get-in (get @comp/registry "cac") [:receive]) r (d {:inlet 0 :value [:choose 1] :state ${st} :args {:op :inner}}) t (second (first (:out r)))]
+    [(:by t) (= (:chosen t) (:id (nth (:alternatives t) 1))) (:remain t) (count (filter :recommended (:alternatives t))) (every? (comp seq :claims) (:alternatives t))])`);
+  check("... outlet 1: the decision, by the musician, its alternatives with their claims", dec === "[:musician true 6 1 true]", dec);
+  await cljs(page, `(send! ${nb} :any)`);
+  const anyone = await until(page, `[(count (:alts ${st})) (:chosen ${st})]`, (x) => x === "[7 6]", 10000);
+  check("... :any: any other valid one, a row more", anyone === "[7 6]", anyone);
+  // the bass resting, the melody going on: the alto and the tenor rest with the bass, the melody stays
+  const MR = nt(["c5 1", "d5 1", "e5 1", "f5 0.5", "e5 0.5", "d5 1", "c5 1"]), BR = nt(["c3 1", "b2 1", "- 1", "a2 1", "g2 1", "c3 1"]);
+  await cljs(page, `(tree! ${na} ${two(`[:voice ${MR}]`, `[:voice ${BR}]`)})`);
+  await cljs(page, `(send! ${na} :bang)`);
+  const restsAt = (i) => `(let [ns (drop 2 (nth ${shownTree(nc)} ${i})) ts (reductions + 0 (map (comp :dur second) ns))] (vec (keep (fn [[t n]] (when (= :rest (first n)) [t (:dur (second n))])) (map vector ts ns))))`;
+  const rests = await until(page, `[${[2, 3, 4, 5].map(restsAt).join(" ")}]`, (x) => x === "[[] [[2 1]] [[2 1]] [[2 1]]]", 20000);
+  check("... where the bass rests the alto and the tenor rest, and the melody stays as it is", rests === "[[] [[2 1]] [[2 1]] [[2 1]]]", rests);
+  const heard = await cljs(page, pitchesOf(nc, 2));
+  check("... its notes between the bass's units too", heard === '["c5" "d5" "e5" "f5" "e5" "d5" "c5"]', heard);
+  // figures that leave no way: where, and why
+  const F7 = nt(["c3 1 5/3", "f3 1 6/5", "g3 1 6/4", "g3 1 7", "c3 1 5/3"]);
+  await cljs(page, `(tree! ${na} ${two(v1("e5 d5 c5 b4 c5"), `[:voice ${F7}]`)})`);
+  await cljs(page, `(send! ${na} :bang)`);
+  const no = await until(page, `(:sub (second (last-shown ${nb})))`, (x) => /✗/.test(x), 20000);
+  check("... figures that leave no way: at which note, why, and that there is one without them", /note 3 \(g3, 6\/4\): the 7th of the chord goes down by step/.test(no) && /without the bass's figures there is a way/.test(no), no);
+  await cljs(page, `(send! ${nb} [:voice "c4/1 d4"])`);
+  const alone = await until(page, `(:sub (second (last-shown ${nb})))`, (x) => /two voices/.test(x), 10000);
+  check("... one voice alone: it asks for a melody and a bass", /a melody and a bass/.test(alone), alone);
+  await cljs(page, `(delete ${na}) (delete ${nb}) (delete ${nc}) (delete ${nj})`);
+  }
+
   // a long bass (16 bars of half notes in A major): the box answers in a few seconds — counted within its limit, or,
   // too long to count, realized by search (tests/rules.mjs times both) — and the page goes on
   const LONG = `[:voice {:key "A major"} ${"a2 b2 c#3 d3 e3 f#3 g#3 a3 a3 e3 f#3 c#3 d3 a2 d3 e3 d3 c#3 b2 a2 f#3 d3 e3 e3 a2 d3 e3 e3 f#3 d3 e3 a2"

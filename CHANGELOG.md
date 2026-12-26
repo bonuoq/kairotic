@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **`cac inner`: the alto and the tenor between a melody and a bass, as alternatives** (#323, `@kairotic/cac` 0.20.0). A
+  tree of two voices in (the highest the melody, the lowest the bass, its figures obeyed); in the box, up to six ways to
+  fill it, a row each: its two lines drawn, what it is like, what it costs beside the one the style recommends (★). A
+  press on a row sends it to the tree box, a ghost with its why until it is kept; a bang the next, `:any` any other
+  valid one. They are chosen to differ from one another, and none breaks a rule for `cac judge` in the same style
+  unless there is no other (then ⚠ and which). Where nothing fits, it says at which note and why, and whether there is a
+  way without the figures. The engine is `@kairotic/rules`' `fromOuter`, unchanged, in the style `bach-4`; the
+  alternatives and their whys are a new module, `inner.mjs`.
 - **Studies 91 and 93 in Clojure, compiled** (#353, #731). The contract of `docs/engines.md` (`engine/contract.cljc`) and
   Study 93's engine (`engine/*.cljc`) are written in Clojure and compiled to `.mjs` by Squint, as Study 89's engine is;
   the page loads the compiled file and interprets nothing. What they export keeps its names and shapes, and they say the
