@@ -165,6 +165,11 @@ export function hands(page) {
       await at(...to); const a = await at(...from), b = await at(...to);
       await wrote("the arrow", () => drag(a, b)); await page.click("#annot-done");
     },
+    // Clojure written in the REPL: what is long to do by hand, or has no gesture. ready: when what it brings has come
+    repl: async (code, ready) => {
+      await wrote("the REPL", () => cljs(`(repl-eval! ${JSON.stringify(code)} :repl)`));
+      if (ready) await until(ready, (x) => x === "true", ready);
+    },
     snapshot: async (name) => { await wrote("the snapshot", () => cljs(`(snapshot ${JSON.stringify(name)})`)); },
   };
   return h;

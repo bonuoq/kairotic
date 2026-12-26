@@ -1,0 +1,69 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; The sounds of the two versions, in Faust: one polyphonic voice each
+{:kushaura "import(\"stdfaust.lib\");
+// a plucked tine, and the buzz of what rattles on it
+declare options \"[nvoices:10]\";
+freq = hslider(\"freq\", 440, 40, 12000, 0.01);
+gain = hslider(\"gain\", 0.5, 0, 1, 0.01);
+gate = button(\"gate\");
+buzz = hslider(\"buzz\", 0.35, 0, 1, 0.01);
+left = 0.9;
+right = 0.25;
+hit(t) = en.ar(0.002, t, gate);
+tone = os.osc(freq) * hit(1.4) + os.osc(freq * 5.4) * hit(0.12) * 0.22 + (no.noise : fi.lowpass(2, 1800)) * hit(0.012) * 0.3;
+rattle = (no.noise : fi.resonbp(3800, 2, 1)) * max(0, os.osc(freq)) ^ 3 * hit(0.35) * buzz;
+process = (tone + rattle) * gain * 0.3 * en.asr(0.001, 1, 1.2, gate) <: _ * left, _ * right;"
+ ;; the same tine, heard from the other side
+ :kutsinhira "import(\"stdfaust.lib\");
+// a plucked tine, and the buzz of what rattles on it
+declare options \"[nvoices:10]\";
+freq = hslider(\"freq\", 440, 40, 12000, 0.01);
+gain = hslider(\"gain\", 0.5, 0, 1, 0.01);
+gate = button(\"gate\");
+buzz = hslider(\"buzz\", 0.35, 0, 1, 0.01);
+left = 0.25;
+right = 0.9;
+hit(t) = en.ar(0.002, t, gate);
+tone = os.osc(freq) * hit(1.4) + os.osc(freq * 5.4) * hit(0.12) * 0.22 + (no.noise : fi.lowpass(2, 1800)) * hit(0.012) * 0.3;
+rattle = (no.noise : fi.resonbp(3800, 2, 1)) * max(0, os.osc(freq)) ^ 3 * hit(0.35) * buzz;
+process = (tone + rattle) * gain * 0.3 * en.asr(0.001, 1, 1.2, gate) <: _ * left, _ * right;"
+ :hosho "import(\"stdfaust.lib\");
+// a gourd of seeds
+declare options \"[nvoices:6]\";
+freq = hslider(\"freq\", 6000, 40, 12000, 0.01);
+gain = hslider(\"gain\", 0.5, 0, 1, 0.01);
+gate = button(\"gate\");
+process = (no.noise : fi.resonbp(freq, 1.2, 1)) * en.ar(0.012, 0.07, gate) * gain * 0.2 * en.asr(0.001, 1, 0.15, gate);"
+ :bass "import(\"stdfaust.lib\");
+// a plucked double bass
+declare options \"[nvoices:4]\";
+freq = hslider(\"freq\", 100, 30, 12000, 0.01);
+gain = hslider(\"gain\", 0.5, 0, 1, 0.01);
+gate = button(\"gate\");
+process = (os.triangle(freq) + 0.35 * os.sawtooth(freq)) : fi.lowpass(2, 300 + 1300 * en.ar(0.003, 0.25, gate)) : *(en.adsr(0.006, 0.9, 0.25, 0.09, gate) * gain * 0.55);"
+ :piano "import(\"stdfaust.lib\");
+// an electric piano
+declare options \"[nvoices:12]\";
+freq = hslider(\"freq\", 440, 40, 12000, 0.01);
+gain = hslider(\"gain\", 0.5, 0, 1, 0.01);
+gate = button(\"gate\");
+bell = os.osc(freq * 7) * en.ar(0.001, 0.15, gate) * 0.12;
+body = sin(os.phasor(2 * ma.PI, freq) + os.osc(freq) * en.ar(0.002, 1.2, gate) * 1.3 * gain);
+process = (body + bell) * en.adsr(0.003, 1.6, 0.2, 0.2, gate) * gain * 0.16;"
+ :solo "import(\"stdfaust.lib\");
+// a reed
+declare options \"[nvoices:4]\";
+freq = hslider(\"freq\", 440, 40, 12000, 0.01);
+gain = hslider(\"gain\", 0.5, 0, 1, 0.01);
+gate = button(\"gate\");
+vib = 1 + os.osc(5.1) * 0.006 * en.asr(0.5, 1, 0.1, gate);
+air = no.noise * 0.03;
+process = (os.sawtooth(freq * vib) * 0.6 + os.square(freq * vib) * 0.25 + air) : fi.lowpass(2, min(6000, freq * (1.6 + 1.8 * gain * en.adsr(0.04, 0.3, 0.6, 0.1, gate)))) : *(en.adsr(0.03, 0.2, 0.8, 0.09, gate) * gain * 0.32);"
+ :ride "import(\"stdfaust.lib\");
+// a ride cymbal
+declare options \"[nvoices:6]\";
+freq = hslider(\"freq\", 7000, 40, 12000, 0.01);
+gain = hslider(\"gain\", 0.5, 0, 1, 0.01);
+gate = button(\"gate\");
+metal = os.square(3127) + os.square(4211.3) + os.square(5333.7) + os.square(6791.9);
+process = (metal * 0.12 + no.noise * 0.5) : fi.highpass(2, freq) : *((en.ar(0.001, 0.05, gate) + 0.35 * en.ar(0.001, 0.5, gate)) * gain * 0.13 * en.asr(0.001, 1, 0.5, gate));"}

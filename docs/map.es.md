@@ -33,7 +33,7 @@ Todo lo demás se construye sobre esto: una obra es EDN, con toda su historia.
 - 🟡 La API de componentes — `api` v1 · `library` ([escribir un componente](writing-a-component.es.md))
 - 🟡 Ayuda y tutoriales — `help` · [tutoriales](tutorials/README.es.md) (la ayuda se está ordenando por temas, [#545](https://github.com/bonuoq/kairotic/issues/545))
 - 🟡 Convenciones — [convenciones](conventions.es.md); un aspecto, un significado: [la norma visual de la interfaz](interface.es.md)
-- 🟡 Obras de ejemplo — `examples/works/`: ocho obras hechas usando la app paso a paso, una por rama
+- 🟡 Obras de ejemplo — `examples/works/`: nueve obras hechas paso a paso en la app, al menos una por rama; `one-round` toca una misma rueda de acordes como mbira y como jazz
 - 🔴 Ejercicios como datos — Estudio 81 [#613](https://github.com/bonuoq/kairotic/discussions/613): vistas con nombre, niveles, cifrados y ramas; corre como un plan
 - 💡 Plegar la historia — verla por tipos de cambio, sin olvidar nada (empezado: tipos de cambio, `release`, `excise!`)
 
