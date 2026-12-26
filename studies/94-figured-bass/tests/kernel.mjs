@@ -4,6 +4,7 @@
 import * as K from "../../91-topoi/kairotic/contract.mjs";
 import * as C from "../kairotic/challenge.mjs";
 import * as M from "../kairotic/measure.mjs";
+import * as D from "../kairotic/deck.mjs";
 
 export async function run() {
   const results = [], notes = [], is = (what, ok) => results.push([what, !!ok]);
@@ -41,6 +42,17 @@ export async function run() {
   const rows = M.written([{ id: "one", key: k, phrases: [p] }], { engines: ["bridge", "partimento"] }), s = M.summary(rows);
   is("the summary counts what each engine answered, and how far apart their first basses are",
      s.engines.bridge.answered === 1 && s.engines.partimento.answered === 1 && s.engines.counterpoint.phrases === 0 && typeof s.apart["bridge|partimento"] === "number");
+  // the listening deck, fixed before it is heard
+  const deck = await D.loadDeck(), ids = C.ENGINES.map((e) => e.id), ts = D.trials(deck, ids);
+  is("the deck says its question, its variants, its seed and when it stops", deck.question && deck.variants && deck.seed === 94 && deck.stop && deck.voices === 2);
+  is(`its ${ts.length} trials are phrases of the melodies, in its order`, ts.length === 10 && ts.every((t, n) => t.n === n && melodies.find((m) => m.id === t.melody)?.phrases[t.phrase]));
+  is("the same seed, the same letters", JSON.stringify(D.trials(deck, ids)) === JSON.stringify(ts));
+  is("each engine at each letter two or three times, and never the same order twice running",
+     ids.every((id) => [0, 1, 2, 3].every((k) => { const c = ts.filter((t) => t.order[k] === id).length; return c >= 2 && c <= 3; })) && ts.every((t, n) => !n || t.order.join() !== ts[n - 1].order.join()));
+  is("an engine with no bass under a phrase is left out of its letters", D.letters(ts[0], (id) => id !== "bridge").every((x) => x.engine !== "bridge" && x.letter === "ABCD"[ts[0].order.indexOf(x.engine)]));
+  const some = { 0: { engine: ts[0].order[0] } }, all = Object.fromEntries(ts.map((t) => [String(t.n), { engine: t.order[1] }]));
+  is("nothing is counted before the last trial is answered", D.tally(ts, some, ids) == null && !D.done_QMARK_(ts, some));
+  is("…then, which trials each engine was chosen in", D.done_QMARK_(ts, all) && Object.values(D.tally(ts, all, ids)).flat().length === 10 && D.tally(ts, all, ids)[ts[0].order[1]].includes(1));
   is("as EDN: keys as keywords, nothing as nil", M.toEdn({ a: [1, "x", null], b: true }) === '{:a [1 "x" nil] :b true}');
   return { results, notes };
 }

@@ -23,6 +23,13 @@ On the page, each engine is a column of basses: one chosen is drawn under the me
 **Blind** names the engines A to D, in an order drawn per phrase, and hides their whys, so they can be heard before it
 is known whose they are.
 
+**The listening deck** (`deck.edn`, read by `engine/deck.cljc`) was fixed before it was heard: ten phrases of the
+melodies, in a fixed order; in each, the first figured bass of every engine, the melody and the bass alone; the
+question *which is the most convincing?*; the engines as letters, balanced so that each is at each letter two or
+three times; and its stopping rule: every trial answered in order, and only then is it shown whose each bass was and
+anything counted. The answers are kept in the browser, and can be downloaded as EDN at the end. A new deck is a new
+file.
+
 `tools/measure.mjs` counts the same for every engine: how many phrases it answers, under how many of its basses alto
 and tenor fit (the first, or any), how many end on the tonic in root position, its steps, leaps and range, its time,
 and how far apart the first basses of two engines are (the share of quarters whose pitch class differs).
