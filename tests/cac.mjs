@@ -219,6 +219,19 @@ export async function cac(page, check) {
   check("cac partimento, a bass with rests: every voice rests where the bass does — at the start, in the middle, at the end", silent === `[${Array(4).fill(each).join(" ")}]`, silent);
   const judged = await until(page, `(:sub (second (last-shown ${rj})))`, (x) => /✓|✗/.test(x), 20000);
   check("... and cac judge finds it by the rules (its 6/5 written in full, 6/5/3), each voice read where the bass sounds", /✓/.test(judged), judged);
+  // the style it was written in, at the tree's root: cac judge, given none, reads it by that one
+  const byStyle = async (ask, want) => {
+    await cljs(page, `(send! ${rc} [:style ${ask}])`);
+    return until(page, `[(:style (second (or (get-in (preview) [:boxes ${ro} :data :tree]) (tree-data ${ro})))) (:main (second (last-shown ${rj}))) (:sub (second (last-shown ${rj})))]`, (x) => want.test(x), 20000);
+  };
+  const usual = await cljs(page, `(:main (second (last-shown ${rj})))`);
+  check("... the usual style said too, and judged by it", usual === '"cac judge · chorale-4"', usual);
+  const s4b = await byStyle(":bach-4", /^\["bach-4" "cac judge · bach-4" "[✓✗]/);
+  check("cac partimento [:style :bach-4]: the tree says so, and cac judge judges it by bach-4", /^\["bach-4" "cac judge · bach-4" "✓/.test(s4b), s4b);
+  const s3b = await byStyle(":partimento-2", /^\["partimento-2" "cac judge · partimento-2" "[✓✗]/);
+  check("... in three parts, by partimento-2", /^\["partimento-2" "cac judge · partimento-2" "✓/.test(s3b), s3b);
+  const sOwn = await byStyle('{:style :mine-p :extends [:chorale-4 "1.0.0"] :between [[:seventh {:free true}]]}', /mine-p.*"cac judge · mine-p" "[✓✗]/);
+  check("... a style written in EDN goes whole, and judges it", /^\[\{:style :mine-p.*:free true.*"cac judge · mine-p" "✓/.test(sOwn), sOwn);
   await cljs(page, `(delete ${rt}) (delete ${rc}) (delete ${ro}) (delete ${rj})`);
 
   // cac inner: a melody and a bass in, the alto and the tenor between them out: alternatives in rows, chosen by a press
@@ -261,13 +274,16 @@ export async function cac(page, check) {
   const asked = await until(page, `(:main (second (last-shown ${nk})))`, (x) => /chorale-4/.test(x), 10000);
   check("... the tree box's tree judged by its style, and by the one asked for when there is one", after === '"cac judge · bach-4"' && asked === '"cac judge · chorale-4"', `${after} ${asked}`);
   // a voice taken out: bach-4 writes four, so the usual style for three
-  await cljs(page, `(send! ${nk} [:style nil]) (send! ${nk} (let [t (tree-data ${nc})] (into (subvec t 0 3) (subvec t 4))))`);
-  const three = await until(page, `(let [s (second (last-shown ${nk}))] [(:main s) (:sub s)])`, (x) => /✓|✗/.test(x) && !/chorale-4|bach-4/.test(x), 10000);
+  // (a cac judge of its own: the tree box, connected to the other, may still be sending it the four voices)
+  const nm = (await cljs(page, '(box "cac judge" 9800 1500)')).trim();
+  await until(page, `(io (get-in (current) [:boxes ${nm}]))`, (x) => x === "[1 2]");
+  await cljs(page, `(send! ${nm} (let [t (tree-data ${nc})] (into (subvec t 0 3) (subvec t 4))))`);
+  const three = await until(page, `(let [s (second (last-shown ${nm}))] [(:main s) (:sub s)])`, (x) => /✓|✗/.test(x) && !/chorale-4|bach-4/.test(x), 10000);
   check("... with a voice taken out, by the usual style for three", /✓|✗/.test(three) && !/bach-4|parts/.test(three), three);
   // a style of one's own travels whole with the tree
   const own = await cljs(page, `(let [r ((:receive (get @comp/registry "cac")) {:inlet 0 :value [:choose 0] :state (assoc ${st} :written-in {:style :mine :extends [:bach-4 "1.20.0"]}) :args {:op :inner}})] (:style (second (second (second (:out r))))))`);
   check("... a style written in EDN goes whole at the tree's root", own === '{:style :mine, :extends [:bach-4 "1.20.0"]}', own);
-  await cljs(page, `(delete ${nk})`);
+  await cljs(page, `(delete ${nk}) (delete ${nm})`);
   // a press on the third row
   const rowsAt = () => page.evaluate((id) => {
     const b = document.querySelector('#scene .box[data-box="' + id + '"]'); if (!b) return [];

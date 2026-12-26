@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **`cac judge` judges what `cac partimento` writes by the style it was written in, too** (#323, `@kairotic/cac` 0.20.2).
+  `cac partimento` writes its style at the root of its tree (`:style`), as `cac inner` does; asked for another style than the
+  usual one, what it wrote was judged by rules it had not been written by.
 - **`cac judge` judges what `cac inner` writes by the style it was written in** (#323, `@kairotic/cac` 0.20.1). `cac inner`
   writes its style at the root of its tree (`:style "bach-4"`), which is kept with it, edited or not; `cac judge` reads it
   when it is given no style of its own, where before it judged by `chorale-4`, stricter. Any other tree is judged as it
