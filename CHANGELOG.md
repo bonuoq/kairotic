@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Study 89: moulds of dissonance, a fifth source of step 2** (#731). Eight prepared 7ths as data
+  (`engine/moulds.cljc`: ii6/5, V6/5, IV6/5, V4/2, V7, ii7, ii4/2, IV7), with how often Bach writes each, where and in
+  which voice (463 in 1 832 calibration phrases, `tools/moulds.mjs`), and IJzerman's cadence where his appendix II has
+  the same 7th. Each is placed under the soprano before the cadence; its line writes which voice holds the 7th, and
+  step 4 holds it in the alto or the tenor where neither the soprano nor the bass does. On 12 held-out chorales the
+  engine chooses a mould's line in 8 of 70 phrases; the voices hold a prepared 7th in 27 of 67 (26 before): the gain
+  is the choice, not the count. A chorale takes 68 s in Node instead of 45.
 - **Undoing a change at once reaches the sound.** A box's text changed and undone within a moment (30 ms, longer when the
   page is busy) went back to the old text while the box went on with the new one: a `metro 100` that ticked every 150.
 - **An example work that brings many things together: *One round, two ways*** (#382). One round of twelve chords, played

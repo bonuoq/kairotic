@@ -101,6 +101,20 @@ juegos de reglas la aceptan. En los 12 corales apartados (70 frases): el contrap
 queda 11.ª según el coste del puente (mediana): una alternativa para escuchar, casi nunca la más barata (una vez de 70).
 40,6 s por coral en Node, frente a 36,8.
 
+**Una quinta fuente: los moldes de disonancia** (`engine/moulds.cljc`, `mould-lines` en `engine/bass.cljc`). Ocho
+séptimas preparadas, como datos: ii6/5, V6/5, IV6/5, V4/2, V7, ii7, ii4/2 y IV7. Cada una es el acorde que el bajo y
+el puente deben tomar en una negra, con la nota de su séptima en el acorde anterior (una tríada) y su resolución un
+grado por debajo en el acorde siguiente. Bach las escribe 463 veces en 406 de 1 832 frases de calibración, con la
+séptima ligada en la misma voz y bajando (`tools/moulds.mjs`): el ii6/5 218 veces, el 89 % en la cadencia. Cada molde
+se coloca bajo la soprano antes de la penúltima de la cadencia, los más frecuentes primero (seis como mucho). La línea
+que da no tiene otra séptima que preparar antes de la cadencia, y escribe qué voz liga la séptima (`:tie`): la soprano
+o el bajo si la ligan, si no una voz interior, que el paso 4 mantiene (`tie-inners` en `engine/voices.cljc`: contralto
+o tenor, primero el que más la liga en Bach, en cada octava que cabe). Donde el apéndice II de IJzerman tiene la misma
+séptima (el 6/5 sobre ④, el 2–3 en la voz inferior), el molde lo nombra. En los 12 corales apartados (70 frases), el
+motor elige una línea de molde en 8; las voces ligan una séptima preparada en 27 de las 67 frases que rellenan, frente
+a 26 sin moldes (Bach, en esas frases, 15 de 70: el motor ya preparaba el ii6/5 de la cadencia). Lo que ganan es poder
+elegir la séptima, no la cuenta. 68 s por coral en Node, frente a 45.
+
 **A través del calderón.** El bajo de cada frase sigue desde el de la anterior: la regla *bass/join* pesa el salto
 desde el último bajo de la frase anterior (la línea que la página muestra para ella, fijada o la más barata) hasta el
 primero de esta línea, según cuánto más o menos que al azar sigue así el bajo de Bach (el final de una frase frente a

@@ -95,6 +95,20 @@ phrases): counterpoint allows Bach's own bass in 23 phrases and partimento in 13
 phrases, voices fit under some of them in 50, and the first of them is 11th by the bridge's cost (median): an
 alternative to hear, seldom the cheapest (once in 70). 40.6 s a chorale in Node, against 36.8.
 
+**A fifth source: the moulds of dissonance** (`engine/moulds.cljc`, `mould-lines` in `engine/bass.cljc`). Eight
+prepared 7ths, as data: ii6/5, V6/5, IV6/5, V4/2, V7, ii7, ii4/2 and IV7, each the chord the bass and the bridge must
+take on one quarter, its 7th's tone in the chord before (a triad) and its resolution a step below in the chord after.
+Bach writes them 463 times in 406 of 1 832 calibration phrases, the 7th held in the same voice and falling
+(`tools/moulds.mjs`): the ii6/5 218 times, 89 % of them at the cadence. Each mould is placed under the soprano before
+the cadence's penultimate, the commonest first (six at most); the line it gives has no other 7th to prepare before the
+cadence, and writes which voice holds the 7th (`:tie`): the soprano or the bass where they do, else an inner voice,
+which step 4 then holds (`tie-inners` in `engine/voices.cljc`: the alto or the tenor, the one Bach's holds it more
+often first, in each octave that fits). Where IJzerman's appendix II has the same 7th (the 6/5 on ④, the 2–3 in the
+lower voice), the mould names it. On the 12 held-out chorales (70 phrases) the engine chooses a mould's line in 8;
+the voices hold a prepared 7th in 27 of the 67 phrases they fill, against 26 without the moulds (Bach, in the same
+phrases, 15 of 70: the engine already prepared the cadence's ii6/5). Their gain is the choice of the 7th, not the
+count. 68 s a chorale in Node, against 45.
+
 **Across the fermata.** Each phrase's bass goes on from the one before: the rule *bass/join* weighs the leap from the
 last bass of the phrase before (the line the page shows for it, pinned or the cheapest) to this line's first, by how
 much more or less often than chance Bach's bass goes on so (a phrase's end against the starts of the other phrases of
