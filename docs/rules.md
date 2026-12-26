@@ -144,7 +144,7 @@ extensible) from then on. In `cac`: `[:style :partimento-2]`, `[:style {…}]`, 
 ```
 
 The styles there are: `partimento-1` (a voice over a bass, 2 parts), `partimento-2` (3), `chorale-4` (4), `modal-1`,
-`modal-voice`, `modal-2`, `modal-4` (Fux's church modes). `tests/rules.mjs`: a style that frees the dominant's 7th
+`modal-voice`, `modal-2`, `modal-4` (Fux's church modes), `continuo-2` (3, under a free melody: below). `tests/rules.mjs`: a style that frees the dominant's 7th
 counts as `freeSevenths`, one whose voices are strict as `line: "strict"`, versions and unknown rules refused.
 
 ## Chapter 7 (Study 65)
@@ -292,3 +292,15 @@ among them, a leap not always turned, a chromatic step over a held bass, the top
 oracle: his 27 examples in three and four parts (`tests/assets/fux`), 26 of them accepted; the 17th century's
 cadences of each mode (on the final, its 5th, its 3rd) come next.
 
+## A style under a free melody, and rules that warn
+
+`@kairotic/rules` 0.46.0: `continuo-2`, a continuo player's right hand (Study 94, #731): two voices over the bass,
+`partimento-2` without the rules for the end of a work (`edges`), the limit on a note held (`hold`) and those of
+`dissonance`, the hands as far apart as a keyboard lets them. Two new keys of a style, both inherited:
+
+- `:melody "free"`: a melody is given above what the style writes and is no part of it; a tree in it holds one voice
+  more than its `:parts`.
+- `:warns [[:dissonance]]`: rules of a voice the style does not refuse by, said where they are broken. `strictOf(style)`
+  gives the style with them back as rules.
+
+The engine reads neither: `@kairotic/cac`'s `continuo.mjs` does, which writes and judges such trees.

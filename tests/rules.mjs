@@ -373,6 +373,11 @@ notes.push(`${counted} counts compared in ${Date.now() - t0} ms`);
   const notes = [48, 50, 52, 53, 55].map((m) => ({ midi: m, units: 1 }));
   const three = R.fromNotes({ notes, key: "C", style: "partimento-2", fill: true });
   is("a style says how many parts it writes: partimento-2, three, unless voices asks for others", three.voices === 3 && /writes 3 parts, not 4/.test(err(() => R.fromNotes({ notes, key: "C", style: "partimento-2", voices: 4 })) || ""));
+  // a style under a free melody, that warns by what it does not refuse (continuo-2, Study 94)
+  const cont = R.resolveStyle({ extends: ["continuo-2", "0.1.0"], weights: { doubling: 2 } }), back = R.strictOf("continuo-2"), rulesOf = (st) => R.checkStyle(st.voice).rules.map(([id]) => id);
+  is("continuo-2: three parts under a free melody, inherited; strictOf takes back the rules it only warns by", cont.melody === "free" && R.partsOf("continuo-2") === 3
+     && !rulesOf(cont).includes("dissonance") && rulesOf(R.resolveStyle(back)).includes("dissonance") && !rulesOf(R.resolveStyle(back)).includes("edges") && R.strictOf("partimento-2") === null);
+  is("... a rule to warn by that the catalogue does not have, named", /no rule disonance to warn by/.test(err(() => R.checkStyle({ style: "x", extends: "continuo-2", warns: [["disonance"]] })) || ""));
 }
 
 // the comes on the one engine (canon.mjs, step 5): its systems the same as counterpoint.mjs's, and its canons counted

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **A continuo in the cac boxes** (#323, #731; `@kairotic/rules` 0.46.0, `@kairotic/cac` 0.21.0). A keyboard's right hand,
+  two voices, under a melody that is free above it, as Study 94 fills a figured bass. Where `cac inner` finds no alto and
+  tenor it offers one in a row, with how many warnings it has, sent only when it is pressed. `cac partimento` writes one
+  in `[:style :continuo-2]`, hearing the melody. `cac judge` reads a tree in that style by its rules, and says its
+  warnings apart. No default changes. A voice named `melody` is now the melody for these boxes, wherever it lies; else
+  it is the highest, as before. (The studies' copies of `rules.mjs` follow the package.)
 - **Study 89: moulds of dissonance, a fifth source of step 2** (#731). Eight prepared 7ths as data
   (`engine/moulds.cljc`: ii6/5, V6/5, IV6/5, V4/2, V7, ii7, ii4/2, IV7), with how often Bach writes each, where and in
   which voice (463 in 1 832 calibration phrases, `tools/moulds.mjs`), and IJzerman's cadence where his appendix II has

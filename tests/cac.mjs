@@ -234,6 +234,53 @@ export async function cac(page, check) {
   check("... a style written in EDN goes whole, and judges it", /^\[\{:style :mine-p.*:free true.*"cac judge · mine-p" "✓/.test(sOwn), sOwn);
   await cljs(page, `(delete ${rt}) (delete ${rc}) (delete ${ro}) (delete ${rj})`);
 
+  // a continuo: offered by cac inner where no alto and tenor fit, written by cac partimento, read by cac judge
+  {
+  const cv = (name, ps, figs) => `[:voice {:name "${name}"} ${ps.split(" ").map((p, i) => `[:note {:pitch "${p}" :dur 1${figs ? ` :fig "${figs.split(" ")[i]}"` : ""}}]`).join(" ")}]`;
+  const FIGS = "5/3 6/3 6/3 6/3 5/3 6/5 5/3 5/3", ah = (a, b) => `[:piece {:key "C major"} ${cv(a, "c5 c5 g5 g5 a5 a5 g5 g5")} ${cv(b, "a3 a3 g3 e3 d3 f3 g3 g3", FIGS)}]`;
+  const mk = async (t, y) => (await cljs(page, `(box "${t}" 9400 ${y})`)).trim();
+  const ca = await mk("tree", 1700), ci = await mk("cac inner", 1900), ct = await mk("tree", 2200), cj = await mk("cac judge", 2600);
+  await until(page, `(io (get-in (current) [:boxes ${cj}]))`, (x) => x === "[1 2]");
+  await cljs(page, `(tree! ${ca} ${ah("tune", "low")}) (connect ${ca} 0 ${ci} 0) (connect ${ci} 0 ${ct} 0) (connect ${ci} 0 ${cj} 0) (send! ${ca} :bang)`);
+  const offered = await until(page, `(let [s (second (last-shown ${ci}))] [(count (:rows s)) (:label (first (:rows s))) (:chosen s) (some? (re-find #"note 6 .f3, 6/5" (str (:sub s))))])`, (x) => /^\[1/.test(x), 20000);
+  check("cac inner, no alto and tenor: where and why, and a continuo in a row", offered === '[1 "continuo · right hand, 2 voices" nil true]', offered);
+  const treeOf = (id) => `(or (get-in (preview) [:boxes ${id} :data :tree]) (tree-data ${id}))`;
+  await cljs(page, `(send! ${ci} :bang)`); await page.waitForTimeout(300);
+  const quiet = await cljs(page, `[(some? ${treeOf(ct)}) (:chosen (second (last-shown ${ci})))]`);
+  check("... nothing sent until it is chosen, not even by a bang", quiet === "[false nil]", quiet);
+  await cljs(page, `(send! ${ci} [:choose 0])`);
+  const names = `(let [t ${treeOf(ct)}] [(:style (second t)) (mapv (comp :name second) (drop 2 t)) (= "${FIGS}" (str/join " " (keep #(:fig (second %)) (drop 2 (last t)))))])`;
+  const sent = await until(page, names, (x) => /melody/.test(x), 10000);
+  check("... chosen: the melody, the right hand's two voices and the bass with the figures asked, its style at the root", sent === '["continuo-2" ["melody" "right hand 1" "right hand 2" "bass"] true]', sent);
+  const says = (id) => cljs(page, `(let [s (second (last-shown ${id}))] [(:main s) (:sub s)])`);
+  await until(page, `(:main (second (last-shown ${cj})))`, (x) => /continuo-2/.test(x), 10000);
+  const read = await says(cj);
+  check("... cac judge reads it as a continuo: by the rules, its warnings apart", /^\["cac judge · continuo-2" "✓ by the rules · (no|\d+) warnings?"/.test(read), read);
+  const rh = `(pr-str (drop 2 (nth ${treeOf(ct)} 3)) (drop 2 (nth ${treeOf(ct)} 4)))`, one = await cljs(page, rh);
+  await cljs(page, `(send! ${ci} :bang)`);
+  const two = await until(page, rh, (x) => x !== one, 5000);
+  check("... then a bang writes another", two !== one);
+  // cac partimento in that style: a low melody, the right hand above it; judged, the melody is still the voice named so
+  const cp = await mk("cac partimento", 2700), cq = await mk("tree", 2800);
+  await until(page, `(io (get-in (current) [:boxes ${cp}]))`, (x) => x === "[1 2]");
+  await cljs(page, `(delete ${cj}) (connect ${cp} 0 ${cq} 0) (send! ${cp} [:style :continuo-2])`);
+  const ck = await mk("cac judge", 2900); await cljs(page, `(connect ${cp} 0 ${ck} 0)`);
+  await cljs(page, `(send! ${cp} [:piece {:key "C major"} ${cv("melody", "c4 d4 e4 d4 c4")} ${cv("bass", "c4 b3 c4 g3 c4", "5/3 6/3 5/3 5/3 5/3")}])`);
+  const lowSaid = await until(page, `(let [t ${treeOf(cq)} ps (fn [i] (mapv (comp :pitch second) (drop 2 (nth t i))))] [(ps 2) (count t) (:main (second (last-shown ${cp})))])`, (x) => /continuo-2/.test(x), 20000);
+  check("cac partimento [:style :continuo-2]: the melody heard and given back, the right hand under it or above", lowSaid === '[["c4" "d4" "e4" "d4" "c4"] 6 "cac partimento · continuo-2"]', lowSaid);
+  await until(page, `(:main (second (last-shown ${ck})))`, (x) => /continuo-2/.test(x), 10000);
+  const lowRead = await says(ck);
+  check("... a right hand above the melody is not taken for it", /✓ by the rules/.test(lowRead), lowRead);
+  // the right hand alone, without a melody; and one voice too few to be one
+  await cljs(page, `(send! ${cp} [:piece {:key "C major"} ${cv("bass", "c3 b2 c3 g2 c3", "5/3 6/3 5/3 5/3 5/3")}])`);
+  const alone = await until(page, `(count ${treeOf(cq)})`, (x) => x === "5", 10000);
+  check("... without a melody, the right hand alone over the bass", alone === "5", alone);
+  await cljs(page, `(send! ${ck} [:style :continuo-2]) (send! ${ck} ${ah("tune", "low")})`);
+  const few = await until(page, `(:sub (second (last-shown ${ck})))`, (x) => /two voices/.test(x), 10000);
+  check("... a melody and a bass alone are no continuo to judge: it says so", /the right hand's two voices/.test(few), few);
+  await cljs(page, `(delete ${ca}) (delete ${ci}) (delete ${ct}) (delete ${cp}) (delete ${cq}) (delete ${ck})`);
+  }
+
   // cac inner: a melody and a bass in, the alto and the tenor between them out: alternatives in rows, chosen by a press
   {
   const MEL = "c5 d5 e5 f5 e5 d5 c5", BAS = "c3 b2 c3 a2 g2 g2 c3";
