@@ -34,8 +34,10 @@
 // is kept as early: plan/early); between min and max it is taken when its :when holds (kairos); at max it is taken
 // anyway (chronos: a :time/window event). Without :when, a window is a span of fixed or open length. A :user/go
 // event with the state's path (and the transition's :id or index, or none: the first) takes a transition by hand,
-// window or not: the musician decides; a transition with `:by :hand` is taken only so, and needs no :when. jump(path)
-// enters any state at once, outside the plan's order.
+// window or not: the musician decides; a transition with `:by :hand` is taken only so, and needs no :when. If it has
+// one, its :when says when it is **offered** (Study 98, a notebook's ways on): never taken by it, only put forward, with
+// the event it held of, until the state is left or the same kind of event says otherwise. jump(path) enters any state
+// at once, outside the plan's order.
 //
 // Pure: no clock, no page. The host steps it (step(events, t)) and asks it for the time that has passed (at(t)); it
 // answers with the transition taken, the state it is in and the actions to do, and the host does them (an engine
@@ -44,9 +46,11 @@
 import { holds, chooser } from "../../80-answer/kairotic/choose.mjs";
 
 const PLAN_KEYS = ["plan/id", "title", "about", "initial", "sources", "judges", "views", "states", "tests"];
-// (:enter, :exit and a flow's :at are the host's: what a state does to the lines it governs, Study 90)
+// (:enter, :exit and a flow's :at are the host's: what a state does to the lines it governs, Study 90;
+// :title, :text and :lines too: what a state that is a notebook's page says, and the lines it is about, Study 98)
 const STATE_KEYS = ["on", "choose", "show", "run", "final", "phase", "seconds", "ask", "tempo", "count-in", "transpose", "why",
-                    "initial", "states", "regions", "flows", "enter", "exit"];
+                    "initial", "states", "regions", "flows", "enter", "exit",
+                    "title", "text", "lines"];
 const FLOW_KEYS = ["seconds", "from", "to", "every", "why", "at"];
 const TR_KEYS = ["id", "when", "to", "do", "priority", "weight", "repeat", "why", "max", "window", "by"];
 const CHOOSE_KEYS = ["seed", "repeat", "otherwise", "delay"];
@@ -220,12 +224,32 @@ export function machine(plan, { t = 0 } = {}) {
   } };
   enterAll(leaves, t);
   for (const l of leaves) log.push({ event: "plan/enter", state: key(l), t });
-  const chooserOf = (path) => { const k = key(path), st = stateAt(plan, path); return choosers[k] || (choosers[k] = chooser({ chooser: st.choose, strategies: st.on || [] })); };
+  const chooserOf = (path) => { const k = key(path), st = stateAt(plan, path); return choosers[k] || (choosers[k] = chooser({ chooser: st.choose, strategies: (st.on || []).filter((tr) => tr.by !== "hand") })); };
 
   let early = []; // the events a window's min kept from counting, in this call
+  // what is offered (a transition :by :hand whose :when has held): "path#transition" → {state, tr, event, t}. An event
+  // offers anew what its kind had offered: after a right answer, what a wrong one offered is no longer there
+  const offered = new Map();
+  let fresh = [];
+  function offer(path, events, now) {
+    const here = key(path), since = entered.has(here) ? entered.get(here) : now, on = stateAt(plan, path).on || [];
+    if (!on.some((tr) => tr.by === "hand" && tr.when)) return;
+    for (const [k, o] of [...offered]) if (o.state === here && events.some((e) => e.event === o.event.event)) offered.delete(k);
+    on.forEach((tr, i) => {
+      if (tr.by !== "hand" || !tr.when) return;
+      const tid = tr.id ?? i, w = tr.window;
+      if (tr.max !== undefined && (takenCount.get(here + "#" + tid) || 0) >= tr.max) return;
+      if (w && (now - since < w[0] - 1e-9 || (w[1] !== null && now - since > w[1] + 1e-9))) return;
+      const e = events.find((ev) => holds(tr.when, ev));
+      if (e) { const o = { state: here, tr: tid, to: tr.to ?? null, event: e, why: tr.why || "", t: now }; offered.set(here + "#" + tid, o); fresh.push(o); }
+    });
+  }
   function pick(path, events, now) {
     const st = stateAt(plan, path);
     if (st.choose) {
+      const go = events.find((ev) => ev.event === "user/go" && ev.state === key(path));
+      const i = go ? (st.on || []).findIndex((tr, i) => tr.by === "hand" && (go.tr === undefined || go.tr === (tr.id ?? i))) : -1;
+      if (i >= 0) { const c = key(path) + "#" + (st.on[i].id ?? i); takenCount.set(c, (takenCount.get(c) || 0) + 1); return { pick: { tr: st.on[i], e: go, i }, candidates: [st.on[i].id] }; }
       const r = chooserOf(path).choose(events);
       return { pick: r && { tr: r.strategy, e: r.event }, candidates: r ? r.candidates : [] };
     }
@@ -236,11 +260,12 @@ export function machine(plan, { t = 0 } = {}) {
       if (tr.max !== undefined && (takenCount.get(key(path) + "#" + (tr.id ?? i)) || 0) >= tr.max) return;
       const tid = tr.id ?? i, w = tr.window, soon = !!w && now - since < w[0] - 1e-9;
       // by hand (:user/go, window or not), at the window's max (:time/window), or its :when once the window is open
+      // (one that is only by hand is never taken by its :when, nor by its window: offer() puts it forward)
       const own = (ev) => ev.state === here && ((ev.event === "user/go" && (ev.tr === undefined || ev.tr === tid)) ||
-                                               (ev.event === "time/window" && ev.tr === tid));
-      const e = events.find((ev) => own(ev) || (tr.when && !soon && holds(tr.when, ev)));
+                                               (ev.event === "time/window" && ev.tr === tid && tr.by !== "hand"));
+      const e = events.find((ev) => own(ev) || (tr.when && tr.by !== "hand" && !soon && holds(tr.when, ev)));
       if (e) holding.push({ tr, e, i });
-      else if (soon && tr.when) for (const ev of events) if (holds(tr.when, ev))
+      else if (soon && tr.when && tr.by !== "hand") for (const ev of events) if (holds(tr.when, ev))
         early.push({ state: here, tr: tid, event: ev.event, t: now, opens: Math.round((since + w[0]) * 1000) / 1000 });
     });
     if (holding[0]) { const c = key(path) + "#" + (holding[0].tr.id ?? holding[0].i); takenCount.set(c, (takenCount.get(c) || 0) + 1); }
@@ -251,6 +276,7 @@ export function machine(plan, { t = 0 } = {}) {
    *  leaf another region's transition has already left is not tested. */
   function rankStep(events, now) {
     const steps = [];
+    for (const k of new Set(leaves.flatMap((l) => ancestors(plan, l).map(key)))) offer(k.split("/"), events, now);
     for (const leaf of [...leaves]) {
       if (!leaves.some((l) => key(l) === key(leaf))) continue;
       for (const src of ancestors(plan, leaf)) {
@@ -266,7 +292,7 @@ export function machine(plan, { t = 0 } = {}) {
           // the states left: all under the outermost state between the source and the target (their common chart's child)
           let c = 0; while (c < src.length - 1 && c < target.length - 1 && src[c] === target[c]) c++;
           const top = src.slice(0, c + 1);
-          for (const k of [...entered.keys()]) if (prefixOf(top, k.split("/"))) { entered.delete(k); timed.delete(k); }
+          for (const k of [...entered.keys()]) if (prefixOf(top, k.split("/"))) { entered.delete(k); timed.delete(k); for (const o of [...offered.keys()]) if (o.startsWith(k + "#")) offered.delete(o); }
           for (const [k, f] of [...running]) if (prefixOf(top, f.path.split("/"))) running.delete(k);
           const kept = leaves.filter((l) => !prefixOf(top, l));
           const into = entryDown(plan, target.slice(0, c), target);
@@ -297,7 +323,7 @@ export function machine(plan, { t = 0 } = {}) {
   }
   function run(events, now) {
     const from = key(leaves[0]).split("/").pop(), steps = [];
-    early = [];
+    early = []; fresh = [];
     const queue = byRank(events);
     const doneSeen = new Set();
     while (queue.length) {
@@ -313,6 +339,9 @@ export function machine(plan, { t = 0 } = {}) {
     // an early event is kept only if nothing took it in the end
     res.early = early.filter((x) => !steps.some((s) => s.event && s.event.event === x.event));
     for (const x of res.early) log.push({ event: "plan/early", ...x });
+    // what this moment offers, by hand (offers still standing: open(now) tells them all)
+    res.offered = fresh.filter((o) => offered.get(o.state + "#" + o.tr) === o);
+    for (const { event, ...o } of res.offered) log.push({ ...o, event: "plan/offer", of: event.event });
     // :to, the state it went to: the leaf it entered (the last move of the moment), as a flat plan's name
     const moved = steps.filter((s) => s.to).pop();
     if (moved) { const l = moved.entered[0]; res.to = l[l.length - 1]; res.toPath = key(l); }
@@ -369,7 +398,7 @@ export function machine(plan, { t = 0 } = {}) {
     const target = Array.isArray(to) ? to : String(to).split("/");
     if (!stateAt(plan, target)) return { ...run([], now), refused: `no state ${key(target)}` };
     const from = key(leaves[0]).split("/").pop();
-    entered.clear(); timed.clear(); running.clear();
+    entered.clear(); timed.clear(); running.clear(); offered.clear();
     leaves = entryDown(plan, [], target);
     enterAll(leaves, now);
     for (const l of leaves) log.push({ event: "plan/enter", state: key(l), t: now, by: "jump" });
@@ -379,7 +408,8 @@ export function machine(plan, { t = 0 } = {}) {
   }
 
   /** The ways out of the states it is in, as they stand at `now`: {state, tr (:id, or the index), id, to, when,
-   *  window, opens, closes (null: no max), open (its :when counts now), why}. What a view shows as possible. */
+   *  window, opens, closes (null: no max), open (its :when counts now), by (:hand), offered (the event that offers it, or
+   *  null), why}. What a view shows as possible. */
   function open(now) {
     const out = [];
     for (const [k, since] of entered) {
@@ -389,7 +419,8 @@ export function machine(plan, { t = 0 } = {}) {
         const t = resolve(plan, p, tr.to), w = tr.window || null;
         out.push({ state: k, tr: tr.id ?? i, id: tr.id ?? null, to: t ? key(t) : null, when: tr.when || null, window: w, since,
                    opens: since + (w ? w[0] : 0), closes: w && w[1] !== null ? since + w[1] : null,
-                   open: !w || now - since >= w[0] - 1e-9, why: tr.why || "" });
+                   open: !w || now - since >= w[0] - 1e-9, by: tr.by || null,
+                   offered: (offered.get(k + "#" + (tr.id ?? i)) || {}).event || null, why: tr.why || "" });
       });
     }
     return out;
@@ -414,9 +445,10 @@ export function machine(plan, { t = 0 } = {}) {
 //   {:id :well :moments [[10] [40] [70 {:event :rubric/judged :total 0.8}]] :expect [:next] :actions 1}
 // A moment is [t] — the time passing (its :time/after) — or [t event] or [t [event …]]: those events at t, then the
 // time passing. :expect is the paths it ends in, written flat ([:next], or [:ensemble :strings :play :ensemble …]:
-// leaf after leaf, each from the top); :actions, if given, how many actions it did.
+// leaf after leaf, each from the top); :actions, if given, how many actions it did; :offers, if given, the ways out offered by hand
+// at the end (each its :id, or the state it goes to).
 
-/** Runs one of a plan's tests. → {id, ok, paths (where it ended), expect, actions, rows [{t, events, paths, taken}]} */
+/** Runs one of a plan's tests. → {id, ok, paths (where it ended), expect, actions, offers, rows [{t, events, paths, taken}]} */
 export function runTest(plan, test) {
   const m = machine(plan, { t: 0 }), rows = [];
   let actions = 0;
@@ -433,8 +465,10 @@ export function runTest(plan, test) {
   const exp = [], top = Object.keys(plan.states);
   for (const n of test.expect || []) { if (top.includes(n) || !exp.length) exp.push([n]); else exp[exp.length - 1].push(n); }
   const want = exp.map((p) => p.join("/")).sort(), got = [...m.paths].sort();
-  const ok = JSON.stringify(want) === JSON.stringify(got) && (test.actions === undefined || test.actions === actions);
-  return { id: test.id, ok, paths: m.paths, expect: want, actions, rows };
+  const offers = m.open(rows.length ? rows[rows.length - 1].t : 0).filter((o) => o.offered).map((o) => o.id ?? [].concat(o.to).join("/"));
+  const ok = JSON.stringify(want) === JSON.stringify(got) && (test.actions === undefined || test.actions === actions) &&
+    (test.offers === undefined || JSON.stringify([...test.offers].sort()) === JSON.stringify(offers.sort()));
+  return { id: test.id, ok, paths: m.paths, expect: want, actions, offers, rows };
 }
 
 // ── the files of Studies 80 and 81, as plans (#614: "an exercise translates mechanically") ──
