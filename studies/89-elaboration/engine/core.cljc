@@ -13,10 +13,13 @@
 ;;             named in :on, and then in place of the rule it :replaces), and how much each soft rule weighs (1 by
 ;;             default). A style is data: the page drags its weights and switches its rules.
 ;;   step      {:id :doc :places (fn [ctx] → [place …]) :candidates (fn [ctx place] → [cand …]) :rules [rule …]}.
-;;             A candidate is any map with an :id; what it holds is the step's business.
+;;             A candidate is any map with an :id; what it holds is the step's business. Or, where a place cannot be
+;;             chosen without looking at what follows it, {:id :doc :search (fn [ctx opts] → {:chosen […] :trace […]})}:
+;;             the step searches all its places by itself (Study 93's), and its trace is already in the common form
 ;;   judged    {:cand :cost :costs [{:rule :cost :why} …] :refused {:rule :why}|nil}
 ;;   trace     one entry a place: {:step :place :chosen :by :alternatives :refused :remain} — what was chosen, by whom
-;;             (:musician when pinned, :engine when drawn), and the rest with their reasons.
+;;             (:musician when pinned, :engine when drawn), and the rest with their reasons. told says it in the common
+;;             form every engine shares (docs/engines.md, Study 91's contract)
 ;;
 ;; What earlier steps chose reaches a step as :given and cannot be changed by it: the order of the ladder is kept by
 ;; the core, not by each rule's discipline.
@@ -112,8 +115,10 @@
                     (if (or (>= acc x) (== i (dec (count ws)))) i (recur (inc i) acc)))))))
 
 ;; ───────── a step and the ladder ─────────
+;; A step goes over its places in one of two ways: one after another, each choosing without knowing what comes after it
+;; (by-places), or by a search of its own, which can look to the end (its :search).
 
-(defn run-step
+(defn- by-places
   "One step over all its places, in order. Each place sees what the places before it chose (ctx :chosen, a vector) and
    what the musician pinned at any place, before or after it (ctx :pinned, {place-index cand}): a pin at the fifth phrase
    reaches the rules of the first four. A pin a hard rule refuses is kept all the same (the musician decides), with a
@@ -167,6 +172,14 @@
                                               :by (if (some? at) :musician :engine))
                                refused (assoc :pin-refused refused)))))))))
 
+(defn run-step
+  "One step: by its own :search, given the context (with the :style) and the step's opts, where it has one; else over
+   its places, one after another (by-places). Either way {:chosen [cand …] :trace [entry …]}."
+  [step style ctx opts]
+  (if-let [search (:search step)]
+    (search (assoc ctx :style style) (or opts {}))
+    (by-places step style ctx opts)))
+
 (defn solve
   "A problem's steps in order, each on what the ones before it chose. problem: {:given … :steps [step …]};
    style: one for all the steps; opts by step id: {step-id {:pins … :r … :temp …}}. Returns {:given :chosen {step-id
@@ -181,6 +194,38 @@
                          :trace (into (:trace acc) trace))))
           {:given (:given problem) :chosen {} :trace []}
           (:steps problem)))
+
+;; ───────── the trace in the common form ─────────
+
+(defn told
+  "A trace in the form every engine shares (docs/engines.md; Study 91's contract reads it): a decision a place, with its
+   alternatives and its refusals as claims, every why written. What a step searched by itself is in it already and goes
+   through as it is. words: :label (fn [cand] → text; its id), :topos (fn [cand] → the mould it is an instance of),
+   :place (fn [entry] → {:id :label}), :at (fn [entry] → where its claims are), :costs and :refused (what those claims
+   are called), :drawn (was there a random source?)."
+  [trace words]
+  (let [{:keys [label topos place at costs refused drawn]
+         :or {label (fn [c] (:id c)) topos (fn [_] nil) at (fn [e] [["place" (:index e)]]) costs "core/costs" refused "core/refused"
+              place (fn [e] {:id (str (:index e)) :label (str (:step e) " " (inc (:index e)))})}} (or words {})
+        one (fn [j claims] {:id (:id (:cand j)) :label (label (:cand j)) :topos (topos (:cand j)) :claims claims})]
+    (mapv (fn [e]
+            (if (nil? (:index e))
+              e
+              (let [there (at e) alts (:alternatives e) lost (:pin-refused e)
+                    first-of (when (some? (:chosen e)) (nth alts (:chosen e)))
+                    costing (fn [x] {:claim costs :rule (:rule x) :by "engine" :at there :cost (:cost x) :why (why-of (:why x))})
+                    refusing (fn [x] {:claim refused :rule (:rule x) :by "engine" :at there :refused true :why (why-of (:why x))})]
+                (cond-> {:step (:step e) :place (place e) :chosen (if first-of (:id (:cand first-of)) nil) :by (:by e)
+                         :why (cond (nil? first-of) "nothing is left"
+                                    (== (:by e) :musician) "fixed by the musician"
+                                    drawn "drawn, the cheaper the likelier"
+                                    :else "the least cost")
+                         ;; (what is there to choose from, a pin kept against a rule among it)
+                         :remain (count alts)
+                         :alternatives (mapv (fn [j] (assoc (one j (mapv costing (:costs j))) :cost (:cost j))) alts)
+                         :refused (mapv (fn [j] (one j [(refusing (:refused j))])) (:refused e))}
+                  lost (assoc :warning (str (or (:rule lost) "no rule") ": " (why-of (:why lost))))))))
+          trace)))
 
 ;; ───────── costs counted from a corpus ─────────
 ;; A counted rule names a table and reads, from a place and a candidate, its context (the table's row) and its outcome.

@@ -45,6 +45,13 @@ try {
                                                                               (elaboration-page/eighths {:lines {:soprano [[5 76 1 "E5"] [6 74 0.5 "D5"] [6.5 73 0.5 "C#5"] [7 71 1 "B4"]]}} :soprano 5)]))`));
   is("Bach's voices are drawn in eighths where he writes them (Ich dank dir, lieber Herre, phrase 5: the soprano's D–C# over the bass's C#–D)",
      e8[0] && e8[0].map((x) => x.name).join() === "D5,C#5" && e8[1] === null);
+  const heard = JSON.parse(w.scittle.core.eval_string(`(js/JSON.stringify (clj->js
+    (let [p {:satb [[76 0 0 48] [74 0 0 48] [71 0 0 48] [71 0 0 48]] :names [["E5" "" "" "C3"] ["D5" "" "" "C3"] ["B4" "" "" "C3"] ["B4" "" "" "C3"]] :beat [0 1 2 0] :held [[false] [false] [false] [true]]
+             :lines {:soprano [[0 76 1 "E5"] [1 74 0.5 "D5"] [1.5 73 0.5 "C#5"] [2 71 1.5 "B4"] [3.5 69 0.5 "A4"]]}}
+          qs (elaboration-page/quarters {:meter "3/4" :phrases [p]})]
+      [(elaboration-page/melody-notes qs) (elaboration-page/melody-eighths p 3)])))`));
+  is("the melody is heard as Bach writes it, eighths and a dotted quarter's eighth too, its last note held with the last chord",
+     heard[0].map((n) => [n.on, n.len, n.midi].join(":")).join(" ") === "0:1:76 1:0.5:74 1.5:0.5:73 2:1.5:71 3.5:2.5:69" && heard[1].map((x) => x.name).join() === "B4,A4");
   is("the list shows one option a family (a formula over its bass) until every option is asked for",
      new Set(one).size === one.length && every.length > one.length);
   d.querySelector("[data-allalts]").click();
