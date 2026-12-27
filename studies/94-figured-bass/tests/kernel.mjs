@@ -124,6 +124,22 @@ export async function run() {
   const ss = S.system(cm, cb, ck, co), kept = K.promises(ss);
   is("…as Study 91's contract: no problems in its trace, and what every system promises (but that fixing a figure redoes the others: only those that no longer go with it change)", !K.traceProblems(ss.run({})).length && kept.every((x) => x.kept !== false || x.id === "redo"));
   is("…a fixed set of voices is a pin of its trace", ss.run({ pins: { 0: "alto+tenor" } })[0].chosen === "alto+tenor");
+  // how much moves: levels, each more than the one before; what a voice brings of its own, and its silences
+  const at = (x, level, more) => S.shared(p, x.l, k, { style: "style/chorale-bass-1", sharing: "sharing/chorales", inner: x.inner, count: false, level, ...more }), few = withInner.slice(0, 6).map(([l, inner]) => ({ l, inner }));
+  const ladder = few.map((x) => S.levels.map((v) => at(x, v.level))), added = (q) => q.voices.reduce((n, v) => n + v.notes.filter((m) => m.added).length, 0);
+  is("a level says how much moves: at 0 nothing, and up the levels never less; none breaks a rule",
+     ladder.every((qs) => qs[0].moving === 0 && qs.every((q, i) => !q.warnings.length && (!i || q.moving >= qs[i - 1].moving)) && added(qs[5]) > added(qs[4])));
+  is("…who moves at one goes on moving at the next, on 95 quarters of 100 or more",
+     (() => { const pairs = ladder.flatMap((qs) => qs.slice(1).flatMap((q, i) => q.sets.map((s, t) => (qs[i].sets[t] & s) === qs[i].sets[t]))); return pairs.filter(Boolean).length >= 0.95 * pairs.length; })());
+  is("…at 3 some voice moves on every quarter", ladder.every((qs) => qs[3].sets.every((s) => s > 0)));
+  const grown = at(few[0], p.soprano.map((_, t) => (t < 4 ? 0 : 5))), fixed0 = at(few[0], 0, { fixed: { "bass:1": "moves" } });
+  is("…a level a quarter; and at 0 what is fixed moves, alone", grown.sets.slice(0, 4).every((s) => s === 0) && grown.sets.slice(4).some((s) => s > 0) && fixed0.moving === 1 && role(fixed0, "bass").moving[1]);
+  const ow = { inner: ci, level: 3, sharing: "sharing/chorales", own: { "soprano:0": [{ at: 0.5, midi: 74 }] }, silent: ["alto:1"] }, own = S.shared(cm, cb, ck, ow);
+  is("…the notes a voice brings inside a quarter are kept, and not said to be added, whatever is fixed there",
+     [own, S.shared(cm, cb, ck, { ...ow, fixed: { "soprano:0": "holds" } })].every((q) => role(q, "soprano").chosen[0] === "given" && role(q, "soprano").notes[1].midi === 74 && role(q, "soprano").notes[1].d === 0.5 && !role(q, "soprano").notes[1].added));
+  is("…a voice does not move where it rests, nor on the way to a rest", !role(own, "alto").moving[0] && !role(own, "alto").moving[1] && !own.warnings.length);
+  const os = S.system(cm, cb, ck, ow).run({});
+  is("…and the trace says so, without problems", !K.traceProblems(os).length && os.some((e) => e.chosen === "given" && e.why === "what was given") && os[0].why.includes("level 3"));
   is("…a style recommends one that there is", F.styles.every((s) => S.sharings.some((x) => x.id === S.recommended(s.id))));
   notes.push(`sharing: ${shares[0].ps[0].ways.toLocaleString("en")} ways over the bridge's first bass, filled as a continuo`);
   notes.push(`figuration: ${every[0].ps[0].ways.toLocaleString("en")} ways over the bridge's first bass, filled as a continuo`);

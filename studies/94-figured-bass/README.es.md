@@ -64,6 +64,15 @@ Su límite, medido en las 439 frases apartadas, sobre las notas principales de B
 es más tranquilo que él (se mueven 0,77 voces por negra, y en Bach 1,12), y coincide con él en el 85 % de las voces y
 negras, lo mismo que rellenando cada tercera y nada más.
 
+**Cuánto se mueve es un nivel** (`sharing.edn`, `:levels`), desde el 0, las notas principales, hasta el 5: las terceras
+rellenas; tanto como en los corales; siempre alguna voz; dos voces o más; lo mismo con semicorcheas. Solo el nivel 2 está
+contado: sobre las notas principales de Bach en las 439 frases apartadas se mueven 1,12 voces por negra, como en él (en el
+nivel 1, 0,76; en el 3, 1,60; en el 4, 2,48). Los demás son una primera propuesta. Un nivel es un peso que se suma a un
+reparto, así que quien se mueve en uno se sigue moviendo en el siguiente, casi siempre; un reparto que ya decide cuántas
+se mueven (por parejas, por turnos) cambia con él sobre todo de ritmo. El motor acepta un nivel para la frase o uno por
+negra, oye sin cambiarlas las notas que una voz trae dentro de una negra (`:own`), y deja quieta una voz donde calla
+(`:silent`); la página ofrece el nivel.
+
 **El mazo de escucha** (`deck.edn`, que lee `engine/deck.cljc`) se fijó antes de oírlo: diez frases de las
 melodías, en un orden fijo; en cada una, el primer bajo cifrado de cada motor, solo la melodía y el bajo; la pregunta
 *¿cuál es el más convincente?*; los motores como letras, equilibradas para que cada uno sea cada letra dos o tres

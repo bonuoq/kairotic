@@ -15,22 +15,29 @@
 ;; the phrase are counted, not estimated; who moves does depend on who was moving, and is chosen over the whole phrase
 ;; (the least cost, exactly).
 ;;
+;; How much moves is a level (sharing.edn, :levels), for the whole phrase or one a quarter. What a voice already does is
+;; heard and never changed: the notes of its own it brings inside a quarter (:own), and its silences (:silent).
+;;
 ;; Compiled by Squint to kairotic/sharing.mjs (tools/compile.mjs). Pitches in and out are MIDI, times in quarters.
 
 (ns sharing
   (:refer-clojure :exclude [mod])
-  (:require ["../../75-voice/kairotic/edn.mjs" :refer [readEdn readText]]
+  (:require ["../../_shared/packages.mjs" :refer [load]]
+            ["../../75-voice/kairotic/edn.mjs" :refer [readEdn readText]]
             ["../../80-answer/kairotic/choose.mjs" :refer [holds]]
             ["../../93-tetrachord/kairotic/skeleton.mjs" :refer [givenOfLine D midi name mod]]
             ["../../93-tetrachord/kairotic/figures.mjs" :as G]
             ["./sharing-tables.mjs" :refer [SHARING_TABLES]]
             ["./figuration.mjs" :as F]))
 
+(def ^:private tonal (js-await (load "rules" "tonal.mjs")))
 (def ^:private data (readEdn (js-await (readText (js/URL. "../sharing.edn" js/import.meta.url)))))
 (def sharings (:sharings data))
+(def levels "How much moves, from the principal notes alone up." (:levels data))
 (defn recommended "The sharing a style recommends." [style] (get (:recommends data) style))
 
 (def HELD "figure/held/H")
+(def GIVEN "What a voice plays on a quarter where it brings notes of its own." "given")
 
 ;; ───────── the voices ─────────
 
@@ -87,6 +94,27 @@
                          :refused (or refused nil)}]]
             (assoc o :cost (F/style-cost style o)))))))))
 
+(defn- as-given
+  "A voice's options, with what it brings of its own: on a quarter in own ([{:at :midi} …], the notes that begin inside
+   it) those notes or none; on one it is silent on, or before a silence, nothing but its note: there is nowhere to lead."
+  [above {:keys [role]} os own silent?]
+  (let [{:keys [K chord keys]} above]
+    (vec (map-indexed
+          (fn [t here]
+            (let [held (.find here (fn [o] (== (:id o) HELD))) after (silent? (inc t)) mine (get own (place role t))
+                  held (assoc held :silent (silent? t) :next (if after nil (:next held)))]
+              (cond (silent? t) [held]
+                    mine (let [midis (into [(nth (:midis held) 0)] (mapv :midi mine))]
+                           [held (assoc held :id GIVEN :mould GIVEN :cell GIVEN :why "What was given." :midis midis
+                                        :names (into [(nth (:names held) 0)] (mapv (fn [x] (let [d (.degreeIn tonal K (:midi x) (nth keys t))] (name K (.codeOf3 tonal (:d d) (:r d))))) mine))
+                                        :at (into [0] (mapv :at mine)) :chordal (mapv #(.includes (nth chord t) (mod % 12)) midis) :cost 0)])
+                    after [held]
+                    :else here)))
+          os))))
+
+(defn- lasting "How long each of an option's notes lasts, in quarters." [o]
+  (mapv (fn [a i] (- (nth (:at o) (inc i) 1) a)) (:at o) (range (count (:at o)))))
+
 ;; ───────── two voices together ─────────
 
 (defn- moments "Where either of two voices begins a note, and the next quarter: [[i j] …], the note of each sounding then." [p q]
@@ -107,13 +135,13 @@
    {:cost}. Where neither moves nothing is asked: the principal notes are not this layer's."
   [p q pr qr]
   (let [pm (> (count (:midis p)) 1) qm (> (count (:midis q)) 1)]
-    (if-not (or pm qm)
+    (if (or (not (or pm qm)) (:silent p) (:silent q))
       {:cost 0}
       (let [a0 (nth (:midis p) 0) b0 (nth (:midis q) 0) ms (moments p q)
             up (mapv (fn [[i _]] (nth (:midis p) i)) ms) low (mapv (fn [[_ j]] (nth (:midis q) j)) ms)
             ups (conj up (:next p)) lows (conj low (:next q)) k (count ms)
             both (str pr " and " qr)
-            crossed (and (>= a0 b0) (>= (:next p) (:next q)) (some (fn [x] (< (nth up x) (nth low x))) (range k)))
+            crossed (and (>= a0 b0) (or (nil? (:next p)) (nil? (:next q)) (>= (:next p) (:next q))) (some (fn [x] (< (nth up x) (nth low x))) (range k)))
             clash (some (fn [x]
                           (let [[i j] (nth ms x)]
                             (when (and (> i 0) (> j 0) (== (nth (:at p) i) (nth (:at q) j))
@@ -122,9 +150,10 @@
                               (str (nth (:names p) i) " and " (nth (:names q) j)))))
                         (range k))
             parallel (some (fn [x]
-                             (let [y (inc x) i0 (mod (- (nth ups x) (nth lows x)) 12) i1 (mod (- (nth ups y) (nth lows y)) 12)
+                             (let [y (inc x) heard (and (some? (nth ups y)) (some? (nth lows y)))
+                                   i0 (mod (- (nth ups x) (nth lows x)) 12) i1 (mod (- (nth ups y) (nth lows y)) 12)
                                    principal (and (== (nth ups x) a0) (== (nth lows x) b0) (== y k))]
-                               (when (and (not principal) (== i0 i1) (or (== i0 0) (== i0 7))
+                               (when (and heard (not principal) (== i0 i1) (or (== i0 0) (== i0 7))
                                           (not (== (nth lows x) (nth lows y)))
                                           (== (js/Math.sign (- (nth ups y) (nth ups x))) (js/Math.sign (- (nth lows y) (nth lows x)))))
                                  (if (== i0 0) "octaves" "5ths"))))
@@ -182,7 +211,7 @@
                  (go 0 [] 0 [])
                  (when (.-chosen found) {:chosen (.-chosen found) :cost (.-cost found) :faults (.-faults found)})))
         ;; (every way: a figure or the note held, in each voice, all going together two by two)
-        all (mapv (fn [h f] (into [h] f)) held free)
+        all (mapv (fn [h f m] (if (and m (== (:id m) GIVEN)) [m] (into [h] f))) held free mine)
         fits (memoize (fn [i j] (mapv (fn [p] (mapv (fn [q] (nil? (:rule (pair i p j q)))) (nth all j))) (nth all i))))
         ways (fn ways [i chosen]
                (if (== i n)
@@ -227,16 +256,17 @@
             {:keys [p]} (rate role (- (nth midis (inc t)) (nth midis t)) (in? before i) below)]
         (recur (dec i) (if moves (inc below) below) (- cost (/ (js/Math.log (if moves p (- 1 p))) 2)))))))
 
-(defn- sharing-cost [sharing voices t before set]
+(defn- sharing-cost "What a set of voices moving costs on a quarter, after another, by a sharing and at a level (or none)." [sharing level voices t before set]
   (+ (* (:counted sharing) (counted voices t before set))
      (nth (or (:moving sharing) [0 0 0 0 0]) (min 4 (size set)))
+     (nth (or (:moving level) [0 0 0 0 0]) (min 4 (size set)))
      (* (or (:again sharing) 0) (size (bit-and before set)))
      (reduce (fn [s i] (+ s (if (in? set i) (or (get (or (:voices sharing) {}) (:role (nth voices i))) 0) 0))) 0 (range (count voices)))))
 
 (defn- who-moves
   "The voices that move on each quarter, a set each: the least cost over the whole phrase, among the sets some figures of
    theirs go together for. can: a quarter → {set best}."
-  [sharing voices can]
+  [sharing levels voices can]
   (let [n (count can)
         ;; (from the last quarter back: the least cost of the rest after each set, and the set that begins it)
         table (loop [t (dec n) rest nil out ()]
@@ -245,7 +275,7 @@
                   (let [at t after rest sets (mapv js/Number (js/Object.keys (nth can at)))
                         row (into {} (for [before (range (bit-shift-left 1 (count voices)))]
                                        [before (reduce (fn [m s]
-                                                         (let [c (+ (sharing-cost sharing voices at before s)
+                                                         (let [c (+ (sharing-cost sharing (nth levels at) voices at before s)
                                                                     (* FAULT (count (:faults (get (nth can at) s))))
                                                                     (if after (:cost (get after s)) 0))]
                                                            (if (< c (:cost m)) {:cost c :set s} m)))
@@ -258,19 +288,25 @@
 
 (defn- prepare [phrase l k opts]
   (let [style (F/by-id F/styles (:style opts)) movement (F/by-id F/movements (or (:movement opts) (F/recommended (:id style))))
-        voices (voices-of phrase l (or (:inner opts) []))
+        voices (voices-of phrase l (or (:inner opts) [])) quarters-of (range (dec (count (:bass l))))
+        ;; (a level a quarter, the last one going on; how those that move do is the level's, unless one is asked)
+        level-at (fn [t] (let [x (:level opts) y (if (js/Array.isArray x) (nth x (min t (dec (count x)))) x)] (when (some? y) (.find levels (fn [z] (== (:level z) y))))))
+        levels-of (mapv level-at quarters-of)
+        movement-of (mapv (fn [z] (if (and z (:movement z) (nil? (:movement opts))) (F/by-id F/movements (:movement z)) movement)) levels-of)
+        own (or (:own opts) {}) silent (or (:silent opts) []) silent? (fn [v] (fn [t] (.includes silent (place (:role v) t))))
         above (assoc (F/read-above phrase l k []) :key k)
-        by-voice (mapv #(voice-options above phrase % style) voices)
+        by-voice (mapv (fn [v] (as-given above v (voice-options above phrase v style) own (silent? v))) voices)
         ;; (a figure fixed that the quarter does not have, with another filling, is not asked for)
         fixed (into {} (for [[v i] (map vector voices (range (count voices))) t (range (dec (:n above)))
-                             :let [p (place (:role v) t) x (get (or (:fixed opts) {}) p)]
+                             :let [p (place (:role v) t) asked (get (or (:fixed opts) {}) p) quiet (silent? v)
+                                   x (cond (quiet t) "holds" (get own p) GIVEN (and (quiet (inc t)) asked) "holds" :else asked)]
                              :when (and x (or (== x "moves") (== x "holds") (some #(== (:id %) x) (nth (nth by-voice i) t))))]
                          [p x]))
         sets (range (bit-shift-left 1 (count voices)))
         quarters (vec (for [t (range (dec (:n above)))]
                         (let [here t]
                           (quarter voices (mapv #(nth % here) by-voice)
-                                   (fn [o] (+ (:cost o) (F/movement-cost movement (nth (:strong phrase) here) o)))
+                                   (fn [o] (+ (:cost o) (F/movement-cost (nth movement-of here) (nth (:strong phrase) here) o)))
                                    (mapv (fn [v] (let [x (get fixed (place (:role v) here))] (if (== x HELD) "holds" x))) voices)))))
         can (vec (map-indexed
                   (fn [t q]
@@ -281,7 +317,7 @@
                                    :let [b ((:best q) s false)] :when b]
                                [s b])))
                   quarters))]
-    {:style style :movement movement :fixed fixed :voices voices :above above :by-voice by-voice :quarters quarters :can can}))
+    {:style style :movement movement :movements movement-of :levels levels-of :fixed fixed :voices voices :above above :by-voice by-voice :quarters quarters :can can}))
 
 (def ^:private last-prepared #js {:said nil :ready nil})
 (defn- prepared
@@ -289,7 +325,7 @@
    The last one is kept: a page asks for the proposals, the one chosen and its options together."
   [phrase l k opts]
   (let [said (js/JSON.stringify [(vec (:soprano phrase)) (:strong phrase) (vec (:bass l)) (:figures l) (:chords l) (:keys l) k
-                                 (:style opts) (:movement opts) (:inner opts) (:fixed opts)])]
+                                 (:style opts) (:movement opts) (:inner opts) (:fixed opts) (:level opts) (:own opts) (:silent opts)])]
     (when-not (== said (.-said last-prepared))
       (set! (.-ready last-prepared) (prepare phrase l k opts))
       (set! (.-said last-prepared) said))
@@ -297,14 +333,14 @@
 
 (defn- written-out [midis chosen]
   (let [n (count midis)]
-    (conj (vec (mapcat (fn [o t] (let [ls (get F/lengths (:cell o))]
-                                   (map-indexed (fn [i m] {:t (+ t (nth (:at o) i)) :d (nth ls i) :midi m :t0 t :added (> i 0)}) (:midis o))))
+    (conj (vec (mapcat (fn [o t] (let [ls (lasting o)]
+                                   (map-indexed (fn [i m] {:t (+ t (nth (:at o) i)) :d (nth ls i) :midi m :t0 t :added (and (> i 0) (not (== (:id o) GIVEN)))}) (:midis o))))
                        chosen (range (dec n))))
           {:t (dec n) :d 1 :midi (nth midis (dec n)) :t0 (dec n) :added false})))
 
-(defn- share [{:keys [voices quarters can movement]} sharing]
-  (let [sets (who-moves sharing voices can) bests (mapv (fn [s t] (get (nth can t) s)) sets (range (count sets)))]
-    {:sharing (:id sharing) :name (:name sharing) :why (:why sharing) :movement (:id movement) :sets sets
+(defn- share [{:keys [voices quarters can movement movements levels]} sharing]
+  (let [sets (who-moves sharing levels voices can) bests (mapv (fn [s t] (get (nth can t) s)) sets (range (count sets)))]
+    {:sharing (:id sharing) :name (:name sharing) :why (:why sharing) :movement (:id (or (first movements) movement)) :sets sets
      :voices (vec (map-indexed (fn [i v] (let [chosen (mapv #(nth (:chosen %) i) bests)]
                                            {:role (:role v) :chosen (mapv :id chosen) :moving (mapv #(in? % i) sets) :notes (written-out (:midis v) chosen)}))
                                voices))
@@ -314,15 +350,17 @@
 (defn- all-ways [{:keys [quarters]}] (reduce (fn [p q] (* p (js/BigInt ((:ways q))))) (js/BigInt 1) quarters))
 
 (defn shared
-  "A phrase's movement shared among its voices: {:sharing :name :why :movement :sets (who moves on each quarter, a bit a
+  "A phrase's movement shared among its voices: {:sharing :name :why :movement (the first quarter's, where a level sets it) :sets (who moves on each quarter, a bit a
    voice) :voices [{:role :chosen (each quarter's figure) :moving [bool …] :notes}] (from the top down) :moving (how many
    figures) :ways (a BigInt: how many ways the rules leave) :warnings [{:t :rule :why}]}. opts: :inner (the voices that
    fill it), :style (figuration.edn's), :movement (figuration.edn's, how those that move do; the style's without one),
-   :sharing (an id; the style's without one), :fixed {\"tenor:3\" \"moves\" | \"holds\" | a figure's id}, the musician's: kept
+   :sharing (an id; the style's without one), :level (sharing.edn's, a number, or one a quarter: how much moves), :own
+   ({\"soprano:3\" [{:at 0.5 :midi 74}]}: notes of its own a voice brings inside a quarter, kept and heard by the others),
+   :silent ([\"alto:0\"]: where a voice rests), :count (false: the ways are not counted), :fixed {\"tenor:3\" \"moves\" | \"holds\" | a figure's id}, the musician's: kept
    even where a rule refuses it, with a warning."
   [phrase l k opts]
   (let [ready (prepared phrase l k opts)]
-    (assoc (share ready (F/by-id sharings (or (:sharing opts) (recommended (:id (:style ready)))))) :ways (all-ways ready))))
+    (assoc (share ready (F/by-id sharings (or (:sharing opts) (recommended (:id (:style ready)))))) :ways (when-not (== (:count opts) false) (all-ways ready)))))
 
 (defn proposals
   "One a sharing, as shared gives it, each another music: the one the style recommends first (:recommended). One that moves
@@ -380,23 +418,23 @@
   "The sharing as entries of the contract: who moves, one a quarter, and then each voice's figure on each quarter; what
    was chosen, among what, what was refused and why. opts: shared's."
   [phrase l k opts]
-  (let [{:keys [voices by-voice quarters can style movement fixed] :as ready} (prepared phrase l k opts)
+  (let [{:keys [voices by-voice quarters can style movements levels fixed] :as ready} (prepared phrase l k opts)
         sharing (F/by-id sharings (or (:sharing opts) (recommended (:id style)))) now (share ready sharing) sets (:sets now)
         warned (fn [t pred] (let [w (filterv #(and (== (:t %) t) (pred %)) (:warnings now))] (when (> (count w) 0) (.join (mapv :why w) "; "))))
-        mine (fn [i t] (js/Boolean (get fixed (place (:role (nth voices i)) t))))
+        mine (fn [i t] (js/Boolean (get (or (:fixed opts) {}) (place (:role (nth voices i)) t))))
         all (range (bit-shift-left 1 (count voices)))]
     (into
      (vec (map-indexed
            (fn [t s]
              (let [before (if (> t 0) (nth sets (dec t)) 0) here (nth can t)
-                   alt (fn [x] (let [c (sharing-cost sharing voices t before x)]
+                   alt (fn [x] (let [c (sharing-cost sharing (nth levels t) voices t before x)]
                                  {:id (set-id voices x) :label (set-id voices x) :topos (:id sharing) :cost c :claims (voice-claims voices t before x sharing c)}))
                    ok (vec (sort-by :cost (mapv #(alt (js/Number %)) (js/Object.keys here))))
                    no (filterv #(not (js/Boolean (get here %))) all)
                    by-me (some #(mine % t) (range (count voices))) w (warned t (fn [_] true))]
                (cond-> {:step "sharing" :place {:id (str "who " (inc t)) :label (str "quarter " (inc t) ", who moves")}
                         :chosen (set-id voices s) :by (if by-me "musician" "engine") :remain (count ok)
-                        :why (if by-me "as the musician fixed it, and the rest at the least cost" (str (:name sharing) ": the least cost over the phrase"))
+                        :why (if by-me "as the musician fixed it, and the rest at the least cost" (str (:name sharing) (when (nth levels t) (str ", at level " (:level (nth levels t)))) ": the least cost over the phrase"))
                         :alternatives ok
                         :refused (mapv (fn [x]
                                          (let [f (first (or (:faults ((:best (nth quarters t)) x true)) []))
@@ -418,8 +456,8 @@
              own (.find of (fn [o] (== (:id o) id))) w (when (mine i t) (warned t (fn [_] true)))]
          (cond-> {:step "figuration" :place {:id (str (:role v) " " (inc t)) :label (str "quarter " (inc t) ", " (:role v))}
                   :chosen id :by (if (== (get fixed (place (:role v) t)) id) "musician" "engine") :remain (count left)
-                  :why (cond (== (get fixed (place (:role v) t)) id) "fixed by the musician"
-                             moves (str (:name movement) ": the least cost in the style of " (:name style) ", together with the other voices")
+                  :why (cond (== id GIVEN) "what was given" (== (get fixed (place (:role v) t)) id) "fixed by the musician"
+                             moves (str (:name (nth movements t)) ": the least cost in the style of " (:name style) ", together with the other voices")
                              :else "it holds while others move, or all rest")
                   :alternatives (mapv alt left) :refused (mapv alt (filterv #(not (.includes left %)) of))}
            (or (js/Boolean (:refused own)) (js/Boolean w)) (assoc :warning (or w (:why (:refused own))))))))))

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Study 94: how much moves is a level** (#731, #353), from 0, the principal notes, to 5, two voices or more with
+  sixteenths, for a whole phrase or one a quarter; at level 2 as many voices move as in Bach's chorales (1.12 a quarter,
+  over 439 phrases left out). The engine also hears the notes a voice brings inside a quarter and its silences.
 - **Study 94 redoes a bass without alto and tenor from where they stop** (#731). Its beginning is kept up to the
   quarter where the voices cannot go on (or the one before), the rest taken from a bass of the phrase that worked, or
   drawn anew by the bridge; the original stays and the redone bass is shown under it, saying what it keeps. Over 80

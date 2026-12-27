@@ -62,6 +62,14 @@ measured on the 439 phrases left out, over Bach's own principal notes: it takes 
 than he is (0.77 voices move on a quarter, his 1.12), and it agrees with him on 85 % of the voices and quarters, as much
 as filling every 3rd and nothing else would.
 
+**How much moves is a level** (`sharing.edn`, `:levels`), from 0, the principal notes, to 5: the 3rds filled; as much as
+in the chorales; some voice always; two voices or more; the same with sixteenths. Only level 2 is counted: over Bach's
+principal notes in the 439 phrases left out 1.12 voices move on a quarter, as in his (at level 1 0.76, at 3 1.60, at 4
+2.48). The others are first proposals. A level is one weight added to a sharing, so who moves at one goes on moving at the
+next, nearly always; a sharing that already settles how many move (in pairs, in turn) is changed by it mostly in its
+rhythm. The engine takes a level for the phrase or one a quarter, hears the notes a voice brings of its own inside a
+quarter (`:own`) without changing them, and keeps a voice still where it rests (`:silent`); the page offers the level.
+
 **The listening deck** (`deck.edn`, read by `engine/deck.cljc`) was fixed before it was heard: ten phrases of the
 melodies, in a fixed order; in each, the first figured bass of every engine, the melody and the bass alone; the
 question *which is the most convincing?*; the engines as letters, balanced so that each is at each letter two or
