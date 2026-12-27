@@ -82,5 +82,10 @@ frase puede quedar abierta.
 y tenor (el primero, o alguno), cuántos acaban en la tónica en estado fundamental, sus grados, saltos y ámbito, su
 tiempo, y cuánto se separan los primeros bajos de dos motores (la parte de negras cuya clase de altura difiere).
 
+En la página cada motor escribe en un Worker propio (`aside.mjs`, igual que los de cac), los cuatro a la vez: la página
+no se bloquea mientras buscan (en una frase, su parada más larga pasó de 5,3 s a 57 ms, y las cuatro columnas de 9,7 s
+a 5,2 s), cada columna sale cuando su motor termina y elegir otra frase detiene lo que se estaba escribiendo. Donde un
+navegador no tiene Workers de módulo, los motores responden en el hilo de la página, como antes.
+
 El motor es Clojure (`engine/*.cljc`), compilado a `kairotic/*.mjs` por Squint (`node tools/compile.mjs`). Pruebas:
 `tests/kernel.html` y `tests/page.html`.
