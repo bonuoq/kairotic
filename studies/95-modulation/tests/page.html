@@ -41,6 +41,16 @@ try {
   const other = $$('#ways [data-way^="best"]')[2], text = other.querySelector(".chords").textContent.replace(/ – /g, " ");
   other.click();
   is("another way clicked: shown", chords() === text);
+  set($("#from"), "C"); set($("#to"), "B");
+  $('[data-family="enharmonic"][data-way="best,0"]').click();
+  is("a way through an enharmony clicked: shown, with its two readings", chords() === "C G7 F♯ B" && /C: V7= B: Ger/.test($("#chain").textContent) && /enharmony/.test($("#family").textContent));
+  is("…its chord engraved twice, tied where the name stays, and marked whole", await wait(() => $$("#score .note").length === 24 && $$("#score .tie").length === 3 && $$("#score .note.sel").length === 8));
+  is("…with the book's own beside it", /IJzerman's own, ex\. 9\.5b/.test($('[data-list="enharmonic"]').textContent));
+  const e = $('[data-mould="major-V7=major-Ger"]'); e.checked = false; e.dispatchEvent(new w.Event("change", { bubbles: true }));
+  is("…and its mould switched off: another way", !/V7= B: Ger/.test($("#chain").textContent) && count() > 0);
+  e.checked = true; e.dispatchEvent(new w.Event("change", { bubbles: true }));
+  $('[data-family="reger"][data-way="best,0"]').click();
+  is("a way of Reger's clicked: back to his", /after Reger/.test($("#family").textContent));
   $("#stop").click();
   set($("#from"), "D"); set($("#to"), "G#");
   is("keys Reger did not write in: his way, moved", /no. 6.*moved to this key/.test($("#ways").textContent) && chords() === "D A D♯ G♯");

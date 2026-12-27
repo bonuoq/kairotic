@@ -9,7 +9,7 @@ sistema del contrato del [Estudio 91](../91-topoi/) (discusiones
 Es un estilo aparte: no cambia nada en los corales, cuyas tonalidades juzga el Estudio 89 con tablas contadas en Bach.
 
 Reger modula leyendo un acorde dos veces. Sol mayor es la V de Do y también la napolitana de Fa♯, así que
-Do – Sol⁶ – Do♯ – Fa♯ es una modulación entera. No hay enarmonía: Do♯ y Re♭ son dos tonalidades, cada una con sus caminos.
+Do – Sol⁶ – Do♯ – Fa♯ es una modulación entera. En Reger no hay enarmonía: Do♯ y Re♭ son dos tonalidades, cada una con sus caminos.
 
 ## Las siete preguntas ([Motores que proponen](../../docs/engines.es.md))
 
@@ -17,7 +17,7 @@ Do – Sol⁶ – Do♯ – Fa♯ es una modulación entera. No hay enarmonía: 
 2. **Escalera**: el camino (sus acordes y cuáles se leen dos veces), después el bajo (estado fundamental o acorde de
    sexta, la cadencia con su 6/4 o sin él) y después las voces. Ninguno cambia lo que eligió el anterior.
 3. **Moldes**: las 83 relecturas que aparecen en los ejemplos de Reger (`:major-V=major-N`…), cada una con sus números en
-   el libro.
+   el libro; y las 18 de la enarmonía de IJzerman, que se piden aparte.
 4. **Elaboración**: todavía ninguna.
 5. **Reglas**: solo qué pone Reger después de qué. Lo que nunca hace se rechaza, pero el músico puede fijarlo, y se
    queda con ⚠ y su motivo.
@@ -52,10 +52,38 @@ Solo sirven para oír el camino: la escritura a cuatro partes que menos se mueve
 los acordes completos. No son las de Reger. No se usa `@kairotic/rules` porque escribe cada nota como grado de una sola
 tonalidad: bajo los propios bajos de Reger, su `chorale-4` encuentra voces en 38 de las 120.
 
+## Por una enarmonía
+
+Junto a los caminos de Reger, la página ofrece los que pasan por una enarmonía, según el capítulo 9 de *Harmony,
+Counterpoint, Partimento* (2018), de Job IJzerman: un acorde que suena igual escrito para otra tonalidad, y que sigue
+desde ahí. Son otra familia de moldes, 18, y cada uno se puede apagar:
+
+| | Leído como | Vuelto a leer como | La tonalidad |
+|---|---|---|---|
+| 9.1 | la séptima de dominante | la sexta aumentada sobre el sexto rebajado | un semitono abajo |
+| 9.2 | la sexta aumentada | la séptima de dominante | un semitono arriba |
+| 9.3 | la séptima disminuida | la séptima disminuida de otra tonalidad, o la del cuarto elevado | cualquiera de las cuatro en que divide la octava |
+| 9.4 | la tríada aumentada junto a la tónica | la del sexto rebajado | mayor, por terceras |
+
+`ijzerman.edn` guarda 20 de sus ejemplos (prototipos y obras de Beethoven, Schubert, Chopin y Brahms) como progresiones
+en nuestra notación, sin ninguna página, texto ni conducción de voces del libro.
+
+- **El orden aquí es una convención, no un recuento.** Los pasos de Reger siguen costando lo que valen en sus
+  costumbres. Un acorde cromático cuesta lo que costaría aquel al que sustituye (la séptima y la séptima disminuida, una
+  V; la sexta aumentada, una napolitana; la tríada aumentada, una V, solo después de la tónica), y todas sus relecturas
+  son igual de probables: el capítulo las enseña y no dice con qué frecuencia aparecen. Por eso las dos listas van aparte
+  y sus bits no se comparan.
+- De los 20, los acordes de 19 salen entre los 8 primeros caminos entre sus tonalidades. Son los más cortos que hay, así
+  que esto dice que los moldes son los del libro, no que el orden sea bueno.
+- La tonalidad nueva se escribe lo más cerca posible de la última. La partitura escribe el acorde dos veces, una para
+  cada tonalidad.
+- Después del acorde las voces van adonde pide: la séptima baja, la sexta aumentada se abre a la octava, el sexto
+  rebajado baja a la dominante, y el 6/4 sigue donde lo tiene el libro.
+
 ## Lo que falta
 
-Las relecturas enarmónicas del capítulo 9 de IJzerman (la sexta aumentada, la séptima disminuida, la tríada aumentada),
-como otra familia de moldes; y modular bajo una melodía dada.
+El ómnibus (IJzerman, 9.5), donde una séptima disminuida lleva a la siguiente alrededor de un 6/4; elegir el bajo de un
+acorde escrito dos veces; y modular bajo una melodía dada.
 
 ## Archivos
 

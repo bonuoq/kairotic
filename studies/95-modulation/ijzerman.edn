@@ -1,0 +1,49 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · modulation: the enharmonies of Job IJzerman, Harmony, Counterpoint, Partimento (Oxford, 2018), chapter 9,
+;; as progressions in our notation: his prototypes and the pieces he reduces. No page, text or voice leading of the book
+;; is copied. Neighbour chords, passing chords and repetitions are left out; what is kept is the way.
+;;
+;; The notation is reger.edn's. The degrees that Reger has not are named in engine/ways.cljc (chromatic). :id is the
+;; number of the example; :piece, what it comes from, when it is not a prototype.
+{:source {:author "Job IJzerman" :book "Harmony, Counterpoint, Partimento" :year 2018 :chapter 9}
+ :examples
+ [{:id "9.1" :page 242 :from "C" :to "bm" :piece "Beethoven, Violin Concerto, op. 61, i"
+   :chords [{:in ["C" :I]} {:in ["C" :V7] :as ["bm" :Ger]} {:in ["bm" :V]} {:in ["bm" :i]}]}
+  {:id "9.3" :page 243 :from "am" :to "Ab" :piece "Schubert, Sonata D 958, ii"
+   :chords [{:in ["am" :i]} {:in ["am" :V7] :as ["Ab" :Ger]} {:in ["Ab" :V]} {:in ["Ab" :I]}]}
+  {:id "9.5b" :page 245 :from "C" :to "B"
+   :chords [{:in ["C" :I]} {:in ["C" :V7] :as ["B" :Ger]} {:in ["B" :V]} {:in ["B" :I]}]}
+  {:id "9.5c" :page 245 :from "am" :to "g#m"
+   :chords [{:in ["am" :i]} {:in ["am" :V7] :as ["g#m" :Ger]} {:in ["g#m" :V]} {:in ["g#m" :i]}]}
+  {:id "9.6" :page 247 :from "cm" :to "Db" :piece "Beethoven, Symphony no. 1, ii"
+   :chords [{:in ["cm" :i]} {:in ["cm" :Ger] :as ["Db" :V7]} {:in ["Db" :I]}]}
+  {:id "9.8" :page 248 :from "C" :to "Db" :piece "Chopin, Mazurka op. 24 no. 2"
+   :chords [{:in ["C" :I]} {:in ["C" :Ger] :as ["Db" :V7]} {:in ["Db" :I]}]}
+  {:id "9.12d" :page 251 :from "C" :to "c#m"
+   :chords [{:in ["C" :I]} {:in ["C" :Ger] :as ["c#m" :V7]} {:in ["c#m" :i]}]}
+  {:id "9.13" :page 253 :from "gm" :to "em" :piece "Beethoven, Sonata op. 13, i"
+   :chords [{:in ["gm" :i]} {:in ["gm" :vii7] :as ["em" :vii7]} {:in ["em" :V]} {:in ["em" :i]}]}
+  {:id "9.15" :page 254 :from "ebm" :to "am" :piece "Chopin, Mazurka op. 24 no. 2"
+   :chords [{:in ["ebm" :i]} {:in ["ebm" :vii7] :as ["am" :vii7]} {:in ["am" :V]} {:in ["am" :i]}]}
+  {:id "9.18" :page 257 :from "dm" :to "em" :piece "Beethoven, Symphony no. 2, ii"
+   :chords [{:in ["dm" :i]} {:in ["dm" :vii7] :as ["em" :vii7/V]} {:in ["em" :V]} {:in ["em" :i]}]}
+  {:id "9.21" :page 258 :from "am" :to "F" :piece "Beethoven, Symphony no. 2, ii"
+   :chords [{:in ["am" :i]} {:in ["am" :vii7] :as ["F" :vii7/V]} {:in ["F" :Ger-passing]} {:in ["F" :V]} {:in ["F" :I]}]}
+  {:id "9.24a" :page 260 :from "am" :to "Eb"
+   :chords [{:in ["am" :i]} {:in ["am" :vii7] :as ["Eb" :vii7]} {:in ["Eb" :I]} {:in ["Eb" :ii]} {:in ["Eb" :V]} {:in ["Eb" :I]}]}
+  {:id "9.24b" :page 260 :from "am" :to "cm"
+   :chords [{:in ["am" :i]} {:in ["am" :vii7] :as ["cm" :vii7]} {:in ["cm" :V]} {:in ["cm" :i]}]}
+  {:id "9.24c" :page 260 :from "am" :to "F"
+   :chords [{:in ["am" :i]} {:in ["am" :vii7] :as ["F" :vii7/V]} {:in ["F" :V]} {:in ["F" :I]}]}
+  {:id "9.24d" :page 260 :from "am" :to "B"
+   :chords [{:in ["am" :i]} {:in ["am" :vii7] :as ["B" :vii7/V]} {:in ["B" :Ger-passing]} {:in ["B" :V]} {:in ["B" :I]}]}
+  {:id "9.25" :page 262 :from "dm" :to "F" :piece "Schubert, Sonata D 960, i"
+   :chords [{:in ["dm" :i]} {:in ["dm" :III+] :as ["F" :VI+]} {:in ["F" :V]} {:in ["F" :I]}]}
+  {:id "9.28" :page 264 :from "A" :to "F" :piece "Brahms, Wie Melodien zieht es mir, op. 105 no. 1"
+   :chords [{:in ["A" :I]} {:in ["A" :I+] :as ["F" :VI+]} {:in ["F" :V]} {:in ["F" :I]}]}
+  {:id "9.30a" :page 266 :from "am" :to "C"
+   :chords [{:in ["am" :i]} {:in ["am" :III+] :as ["C" :VI+]} {:in ["C" :V]} {:in ["C" :I]}]}
+  {:id "9.30b" :page 266 :from "C" :to "Ab"
+   :chords [{:in ["C" :I]} {:in ["C" :I+] :as ["Ab" :VI+]} {:in ["Ab" :V]} {:in ["Ab" :I]}]}
+  {:id "9.30c" :page 266 :from "C" :to "E"
+   :chords [{:in ["C" :I]} {:in ["C" :I+] :as ["E" :VI+]} {:in ["E" :V]} {:in ["E" :I]}]}]}
