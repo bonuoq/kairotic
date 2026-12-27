@@ -34,6 +34,21 @@ dice como avisos, marcados en el rollo y en una lista: decide el músico. La man
 un fallo de un continuo bajo una melodía libre: se dice, en gris, sin aviso. Donde el contralto y el tenor de un coral no
 caben bajo un bajo, la página lo dice y ofrece ahí el continuo, sin elegirlo.
 
+**La figuración** (`figuration.edn`, `engine/figuration.cljc`) es la última de cuatro capas: las notas principales del
+bajo, su cifrado, el relleno y, después, las notas que van entre ellas. No cambia nada de lo de arriba: cada negra sigue
+empezando en su nota principal, bajo su acorde. Las trece figuras de disminución del Estudio 93, y la octava, propia de
+un bajo, se tocan en el camino de cada nota a la siguiente, en corcheas y semicorcheas. Una nota añadida es del acorde
+salvo que su figura la libere, y las reglas de superficie del Estudio 93 se vuelven a preguntar, contra la melodía;
+donde el bajo está relleno, no hace paralelas con el relleno ni pasa por encima de él. La página ofrece una propuesta
+por cada uno de seis movimientos (las terceras rellenas, las partes débiles, corcheas seguidas, con puntillo, corchea y
+dos semicorcheas, una sola figura), dice cuántas dejan las reglas y marca con ★ la que el estilo recomienda. Los
+estilos son los tres del Estudio 93 y *los bajos de Bach*, donde una figura cuesta lo raro que es que los bajos de los
+corales la tomen ahí (las tablas del Estudio 63; son casi todo corcheas, así que de las figuras con puntillo o
+semicorcheas dicen poco). Al pulsar una negra se ve todo lo que puede llevar, y lo que una regla rechaza, con su porqué:
+cualquiera de las dos cosas se puede fijar, y la regla rota queda como aviso. Lo que lleva una negra no depende de las
+demás, así que la cuenta es exacta y fijar una deja las otras como estaban. Los movimientos, y cuál recomienda cada
+estilo, son una primera propuesta, no contada en ninguna música. El mazo se oye sin figuración.
+
 **El mazo de escucha** (`deck.edn`, que lee `engine/deck.cljc`) se fijó antes de oírlo: diez frases de las
 melodías, en un orden fijo; en cada una, el primer bajo cifrado de cada motor, solo la melodía y el bajo; la pregunta
 *¿cuál es el más convincente?*; los motores como letras, equilibradas para que cada uno sea cada letra dos o tres

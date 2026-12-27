@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Study 94: the figuration of a bass already chosen** (#731, #353), the last of its layers: principal notes, figures,
+  filling, figuration. Study 93's figures, and the octave, are played between the bass's notes in eighths and
+  sixteenths; the notes, the chords and the filling above stay as they are. One proposal for each of six movements, in
+  the style of Bach's basses (counted, Study 63's tables) or of Study 93's three; every quarter opens to show what it
+  can carry and what a rule refuses, and either can be fixed. Styles and movements are data (`figuration.edn`).
 - **The example works are EDN** (#382). Each work is `examples/works/<id>.edn`: its title, its branch and its steps,
   each step a list of gestures (`[:box "tree" 60 50 :as :tree]`, `[:wire :tree 0 :score 0]`, `[:drag-number :gain 0 24]`)
   with its why in English and Spanish; One round, two ways writes its patch as Clojure for the REPL (`[:repl (box …)

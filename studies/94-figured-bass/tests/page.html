@@ -36,6 +36,22 @@ try {
   is("…and a click fills it as a continuo", fill.value === "continuo" && $$("#roll .inner").length === 2 * $$("#roll .sop").length);
   fill.value = ""; fire(fill, "change");
   is("…not filled: the melody and the bass alone", !$$("#roll .inner").length && !$("#warnings").children.length);
+  // the figuration of the bass chosen
+  const cards = () => $$("#figuration [data-movement]"), quarters = () => $$("#quarters [data-quarter]"), eighths = () => $('#figuration [data-movement="movement/eighths"]');
+  is("the figuration: the bass as it is, and one proposal a movement", cards().length > 3 && cards()[0].classList.contains("on") && !$$("#roll .added").length);
+  eighths().click();
+  is("…one chosen: solid, its added notes drawn, the principal ones where they were", eighths().classList.contains("on") && $$("#roll .added").length > 0 && $$("#roll .bass").length === $$("#roll .sop").length && quarters().length === $$("#roll .sop").length - 1);
+  quarters()[0].click();
+  const no = $("#figuration .choices .refused"), id = no.dataset.figure;
+  is("…a quarter opened: what it can carry, and what a rule refuses with its why", $$("#figuration .choices button:not(.refused)").length > 1 && no.querySelector(".no").textContent.length > 5);
+  no.click();
+  is("…a refused one fixed: it stays, with its warning", !!$(`#figuration .choices .fixed[data-figure="${id}"]`) && quarters()[0].classList.contains("fixed") && !!$("#figuration ul .no"));
+  $("#fig-free").click();
+  is("…and let go", !$("#figuration .fixed") && !$("#figuration ul .no"));
+  const st = $("#fig-style"); st.value = "style/florid-2"; fire(st, "change");
+  is("…another style, another recommendation", /★/.test(cards()[1].textContent) && /sixteenths/.test(cards()[1].textContent));
+  cards()[0].click();
+  is("…and back to the bass as it is", !$$("#roll .added").length && !$("#quarters"));
   const blind = $("#blind"); blind.checked = true; fire(blind, "change");
   is("blind: the engines are A to D, their names and whys hidden", heads().every((h) => /^Engine [ABCD]$/.test(h)) && !$$(".engine .about").length && !/Study 93/.test($("#said").textContent));
   blind.checked = false; fire(blind, "change");

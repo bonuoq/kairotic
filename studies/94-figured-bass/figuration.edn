@@ -1,0 +1,43 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 94 · figured bass: how a chosen bass is figured, as data (engine/figuration.cljc). The figures are
+;; Study 93's (93-tetrachord/moulds.edn, :figures), a half bar there and a quarter here, so its quarters are eighths
+;; and its eighths sixteenths; what is written here is what a bass adds to them. Names and orders are provisional.
+;;
+;; :figures    figures of a bass that Study 93 has not, in its form
+;; :styles     beside Study 93's three (:styles there, taken as they are), one whose costs are counted: :counts says
+;;             where; what a figure costs is how seldom it comes there
+;; :movements  how a whole phrase moves: :cells, what a quarter's rhythm costs (:H the quarter held, :Q two eighths,
+;;             :DQ a dotted eighth and a sixteenth, :QE an eighth and two sixteenths); :strong, the same on the strong
+;;             beats, where it says; :figures, what a figure costs or is favoured by; :one, one figure for all
+;; :recommends the movement each style recommends (★): it hides none
+{:figures
+ [{:id :figure/octave :family :diminution :holes [:from :to] :when {:suspended false :held false} :cells [:Q :DQ]
+   :variants [{:id :down :notes [0 -7]} {:id :up :notes [0 7]}] :free [] :cost64 0.8
+   :source {:hand "Study 94: a bass's own; 116 times in the chorales' basses counted by Study 63"} :why "The octave: the same note, lower or higher."}]
+
+ :styles
+ [{:id :style/chorale-bass-1 :name "Bach's basses" :counts :diminution-tables
+   :rules {:two-dissonances false :dissonance-under-parallels false}
+   :source {:hand "Study 63's diminution tables: the bass of the chorales not held out, by beat, mode and the step to the next note"}
+   :why "Each figure costs how seldom Bach's basses take it there: on that beat, in that mode, on the way to that note."}]
+
+ :movements
+ [{:id :movement/thirds :name "The thirds filled" :cells {:H 0 :Q 1 :DQ 4 :QE 1}
+   :figures {:figure/passing -5 :figure/tirata -5 :figure/passing-eighths -1}
+   :why "Only where the bass leaps a 3rd or a 4th: the notes between are played, and the rest stays."}
+  {:id :movement/weak-beats :name "The weak beats move" :cells {:H 4 :Q 0 :DQ 4 :QE 2} :strong {:H 0 :Q 4 :DQ 4 :QE 4}
+   :why "The strong beats are held and the weak ones lead to them."}
+  {:id :movement/eighths :name "Running eighths" :cells {:H 6 :Q 0 :DQ 5 :QE 4}
+   :why "Two eighths a quarter, without a stop."}
+  {:id :movement/dotted :name "Dotted" :cells {:H 5 :Q 6 :DQ 0 :QE 6}
+   :why "A dotted eighth and a sixteenth a quarter."}
+  {:id :movement/sixteenths :name "An eighth and two sixteenths" :cells {:H 6 :Q 4 :DQ 6 :QE 0}
+   :why "The busiest: a turn or a run wherever one fits."}
+  {:id :movement/one-figure :name "One figure throughout" :one true :cells {:H 0 :Q 0 :DQ 0 :QE 0}
+   :why "The figure that fits the most quarters (or the one you fixed) wherever it fits, and the rest held."}]
+
+ :recommends
+ {:style/chorale-bass-1 :movement/thirds
+  :style/dowland-2 :movement/weak-beats
+  :style/partimento-2 :movement/eighths
+  :style/florid-2 :movement/sixteenths}}
