@@ -772,7 +772,7 @@
                                    [[:rect {:x 2 :y y :w w :h (- two-h 3) :r 4 :stroke (if on :accent :grid) :weight (if on 2 1) :fill :grid}]
                                     (steps (:line r) lo hi (+ 10 (* dx (:from r))) (+ y 4) (* dx (count (:line r))) {:stroke :ink :weight 1.5})
                                     [:text {:x 104 :y (+ y 13) :size 10} (:label r)]
-                                    [:text {:x 104 :y (+ y 24) :size 8 :fill :soft} (let [x (:two r) n (if (:side2 r) 44 60)] (if (> (count x) n) (str (subs x 0 n) " …") x))]
+                                    [:text {:x 104 :y (+ y 24) :size 8 :fill :soft} (let [x (:two r) n (if (:side2 r) 40 60)] (if (> (count x) n) (str (subs x 0 n) " …") x))]
                                     [:text {:x 406 :y (+ y 13) :anchor :end :size 9 :fill :soft} (or (:side r) "")]
                                     [:text {:x 406 :y (+ y 24) :anchor :end :size 8 :fill :soft} (or (:side2 r) "")]]]))
                                rows)))
