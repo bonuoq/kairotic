@@ -306,8 +306,10 @@ return (_PERCENT_1 === f);
 }), fs_26));
 
 });
-if (squint_core.truth_(((squint_core.every_QMARK_((function (_PERCENT_1) {
-return (n_27(_PERCENT_1) > 0);
+if (squint_core.truth_(((squint_core.every_QMARK_((function (f) {
+if ((n_27(f) > 0)) {
+return true} else {
+return (f === squint_core.get(s, "spare"))};
 
 }), ts_4)) && ((() => {
 const and_28_29 = ((squint_core.truth_(again_5)) ? (again_5) : ((((squint_core.get(s, "lead") == null)) || ((n_27(squint_core.get(s, "lead")) === 1)))));

@@ -17,12 +17,12 @@ y dice por qué.
 ## Las siete preguntas ([Motores que proponen](../../docs/engines.es.md))
 
 1. **Dado**: una frase de un coral (de los apartados de los recuentos, o una de las melodías del Estudio 94).
-2. **Escalera**: el cierre; la línea; un acorde por blanca; el bajo; las voces. *What goes first* da la vuelta a la
+2. **Escalera**: el cierre; la línea; un acorde por blanca, o por negra donde la línea corre; el bajo; las voces. *What goes first* da la vuelta a la
    línea y los acordes: la línea primero, y la armonía la sigue, o la armonía primero, y solo las líneas que caben en ella tal como es.
-3. **Moldes**: la melodía cuatro u ocho veces más rápida, tal cual o invertida, sobre el cantus o debajo: ocho formas.
-   Modelos: la BWV 668 de Bach, y los cánones por aumentación y por inversión de la BWV 769.
+3. **Moldes**: la melodía cuatro, ocho o dieciséis veces más rápida, tal cual o invertida, sobre el cantus o debajo: doce
+   formas. Modelos: la BWV 668 de Bach, y los cánones por aumentación y por inversión de la BWV 769. La de dieciséis es nuestra.
 4. **Elaboración**: ninguna todavía, aparte de la propia línea.
-5. **Reglas**: en cada blanca la línea tiene una nota del acorde, o un retardo que baja un grado; en lo demás, una
+5. **Reglas**: donde puede empezar un acorde, la línea tiene una nota suya, o un retardo que baja un grado; en lo demás, una
    disonancia llega y sale por grado; la séptima de una dominante baja; ni quintas ni octavas seguidas con el cantus; ni
    saltos de tritono o de séptima; no cruza el cantus. El bajo tiene las suyas (más abajo). Lo que pones contra una regla se queda, con ⚠ y su motivo.
 6. **Momento**: ninguno.
@@ -32,10 +32,48 @@ y dice por qué.
 
 Qué acorde sigue a cuál está contado en los corales de Bach (`steps.edn`: todos menos uno de cada cinco, un acorde por
 negra). Todos los caminos de acordes que van con el cantus, la línea y lo que has fijado se cuentan con exactitud; las
-pruebas escriben 1462 uno por uno, y las cuentas y su peso coinciden.
+pruebas escriben 19 913 uno por uno, y las cuentas y su peso coinciden.
 
 Un camino se **sortea**, cada uno con la frecuencia con que Bach da sus pasos, o es **el más probable**. La letra de cada
 nota de la línea es fija; que sea fa o fa♯ lo dice el acorde. Así la misma línea mueve la armonía bajo la nota mantenida.
+
+## La armonía va al pulso de la figuración
+
+En un preludio coral, una nota mantenida durante una redonda no es un solo acorde. En nueve de los de Bach con la melodía
+en notas largas (BWV 651, 657, 661, 669, 670, 671, 684, 686 y 688) la armonía va más o menos a un acorde por pulso, dure lo
+que dure la nota:
+
+| la nota dura, en pulsos | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| acordes que empiezan bajo ella | 1,05 | 1,74 | 2,60 | 3,23 |
+
+Los ha leído un programa nuestro, no una persona. Ajustado con medio Orgelbüchlein a los análisis que escribieron sus
+organistas, en el otro medio encuentra tantos acordes como ellos (0,92 por pulso, y 0,93), con la misma fundamental 8 de
+cada 10 veces; en notas de tres pulsos o más encuentra más que ellos. La tabla es, pues, una cifra por arriba.
+
+Así que el pulso es el de la línea: una blanca donde va en negras, una negra donde va en corcheas o semicorcheas. La página
+**recomienda un número de acordes** según la tabla y lo que has puesto, y puedes cambiarlo y volver a él. Donde la línea
+corre, un acorde puede durar una negra; en lo demás, una blanca, como antes. Fuera del pulso también puede cambiar, pero pesa
+la décima parte.
+
+En 52 frases apartadas (47 con la línea dieciséis veces más rápida), un sorteo por frase (`node tools/rhythm.mjs 1/36` a `4/36`):
+
+| | acordes por redonda | pedidos | con voces | sin ninguna falta |
+|---|---|---|---|---|
+| cuatro veces más rápida, una entrada | 1,48 | 1,48 | 92 % | 83 % |
+| … todas las que caben | 1,47 | 1,48 | 90 % | 73 % |
+| ocho veces, una entrada | 1,48 | 1,48 | 100 % | 87 % |
+| … todas las que caben | 1,80 | 1,59 | 73 % | 52 % |
+| dieciséis veces, una entrada | 1,59 | 1,60 | 100 % | 98 % |
+| … todas las que caben | 2,34 | 2,70 | 64 % | 49 % |
+
+Lo que aún no está bien:
+
+- **una frase llena de entradas rápidas se queda a menudo sin voces**, o las tiene con alguna falta, que la página dice con ⚠;
+- con la línea ocho veces más rápida, 3 de cada 10 acordes cambian fuera del pulso, frente a 1 o 2 de cada 10 en esos
+  preludios: los piden las propias notas de la línea;
+- con la línea dieciséis veces más rápida, una frase llena no llega a todos los acordes que pide, y vuelve al acorde que
+  acaba de dejar el 25 % de las veces.
 
 ## El bajo
 
@@ -43,7 +81,7 @@ Bajo los acordes, que nunca cambia, cada acorde pone en el bajo una de sus notas
 séptima de dominante, la séptima. Con qué frecuencia tiene cada uno cada nota, y cuánto más a menudo que por azar sigue el
 bajo por grado, por tercera o por salto, está contado (`bass.edn`) en dos lugares, a elegir: **39 preludios del Orgelbüchlein
 de Bach** con la melodía arriba, o sus **corales**. Las reglas: la séptima en el bajo baja un grado; la sensible en el bajo
-sube, o baja a la quinta de su tónica; a un 6/4 se llega y se sale por grado; ni quintas ni octavas seguidas con el cantus;
+sube, o baja a la quinta de su tónica; a un 6/4 se llega y se sale por grado; en una séptima de dominante solo dobla al cantus en la fundamental; ni quintas ni octavas seguidas con el cantus;
 el último acorde tiene su fundamental. Todos los bajos que las cumplen se cuentan, y uno se sortea. Haz clic en un acorde:
 debajo de los acordes que podría ser están los bajos que podría tener, cada uno con su peso. El que elijas se queda, con su
 acorde.
@@ -53,40 +91,42 @@ por frase, sin línea (el penúltimo acorde no se cuenta, porque aquí una frase
 
 | séptimas de dominante, en % | fundamental | 3.ª | 5.ª | 7.ª |
 |---|---|---|---|---|
-| como en los preludios (157) | 33 | 35 | 23 | 9 |
+| como en los preludios (182) | 37 | 31 | 19 | 13 |
 | *los preludios de Bach (251)* | *25* | *32* | *21* | *22* |
-| como en los corales (146) | 31 | 49 | 3 | 16 |
+| como en los corales (184) | 39 | 43 | 3 | 15 |
 | *los corales de Bach (560)* | *15* | *46* | *3* | *37* |
 
-**La séptima sigue en el bajo menos de la mitad de veces que en Bach.** No es por los recuentos: sobre los acordes del
+**La séptima sigue en el bajo más o menos la mitad de veces que en Bach.** No es por los recuentos: sobre los acordes del
 propio Bach, sin las reglas, dan sus cifras (28 de 140 dominantes en el modo mayor de los preludios, donde él tiene 31). Los
-acordes se sortean antes, sin oír el bajo, y en 3 de cada 10 dominantes la séptima no tiene grado al que bajar, u otra
+acordes se sortean antes, sin oír el bajo, y en 4 de cada 10 dominantes la séptima no tiene grado al que bajar, u otra
 regla la rechaza.
 
 ## ¿Mueve la línea la armonía?
 
 Con una melodía en redondas y muchos acordes, el Estudio 96 tiende a dar vueltas en V–I–V–I. La pregunta era si una línea
-más rápida lo cambiaría. Cuántas veces vuelve la armonía al acorde que acaba de dejar, en 429 frases de los corales
-apartados, con el mismo número de acordes en cada fila (`node tools/measure.mjs`, 3 minutos; ocho sorteos por frase):
+más rápida lo cambiaría. Cuántas veces vuelve la armonía al acorde que acaba de dejar, en 434 frases de los corales
+apartados, con el mismo número de acordes en cada fila y la línea cuatro u ocho veces más rápida (`node tools/measure.mjs`,
+12 minutos, o por partes: `1.5 1/4`; ocho sorteos por frase):
 
 | | el camino más probable | sorteado |
 |---|---|---|
-| sin línea | 24,1 % | 14,5 % |
-| una entrada | 19,3 % | 12,9 % |
-| todas las que caben | 13,1 % | 11,2 % |
-| *Bach, las mismas frases, en negras* | *17,0 %* | |
+| sin línea | 24,9 % | 15,2 % |
+| una entrada | 20,0 % | 13,4 % |
+| todas las que caben | 15,3 % | 13,3 % |
+| *Bach, las mismas frases, en negras* | *17,1 %* | |
 
-Con 1,5 acordes por redonda, más o menos; con 2 son 22,8, 18,6 y 12,8 %, y 15,2, 13,5 y 11,3 %. Así que:
+Con 1,5 acordes por redonda, más o menos. Así que:
 
 - **la línea sí la mueve**, y cuanta más línea hay, menos vuelve atrás la armonía;
 - buena parte de las vueltas venía de tomar siempre el paso más probable. Un camino sorteado vuelve más o menos tanto
-  como Bach sin ninguna línea. Con la línea por toda la frase vuelve menos que él;
-- la cifra de Bach es de corales en negras. Aquí no hay un corpus de preludios corales con el que comparar.
+  como Bach sin ninguna línea. Con la línea por toda la frase vuelve menos que él. Esto no vale para
+  una frase llena con la línea dieciséis veces más rápida (más arriba);
+- la cifra de Bach es de corales en negras, no de sus preludios.
 
 ## Que quepa dice poco
 
-La melodía de la frase cabe en 429 de 439 frases (98 %), cuatro veces más rápida en 417 y ocho en 405; con todas las
-entradas que caben, 3,7 por frase, cubre el 67 %. Pero un recuento anterior, a dos voces solas y con reglas más
+La melodía de la frase cabe en 434 de 438 frases (99 %), cuatro veces más rápida en 417 y ocho en 434; con todas las
+entradas que caben de esas dos, 4 por frase, cubre el 70 %. Pero un recuento anterior, a dos voces solas y con reglas más
 sencillas, encontró que **la melodía de otro coral cabe tantas veces como la propia** (88 % las dos). Así que caber no es motivo para
 recomendar un lugar. Lo son los parecidos, cada uno con su nombre: empieza en la nota de la frase, coincide con una nota
 del cantus o llega a ella, está al derecho, responde a una entrada que ya está o la refleja. Todos pesan lo mismo: es una
@@ -95,9 +135,17 @@ propuesta, no un recuento.
 ## Las voces
 
 Las del Estudio 96, que ahora oyen la línea: debajo del cantus ocupa el lugar de la contralto, y encima es una quinta
-voz. Si un camino de acordes no tiene voces, o las tiene con una falta, se sortean otros, hasta 24. En las mismas frases,
-con el primer lugar de cada mapa y el último (855 casos, `node tools/voices.mjs`), hay voces en 818 (96 %), sin ninguna
-falta en 722 (84 %); antes de que el bajo tuviera su propio paso, 776 y 622. Las demás lo dicen con ⚠: quintas u octavas seguidas con la línea, o el tenor por encima de ella.
+voz. Si un camino de acordes no tiene voces, o las tiene con una falta, se sortean otros, hasta 36. Un acorde de séptima en
+estado fundamental puede quedarse sin la quinta, como en Bach. Con una entrada, en el primer lugar de cada mapa y el
+último, en un tercio de las frases apartadas (841 casos, `node tools/voices.mjs 1/12` a `4/12`):
+
+| | con voces | sin ninguna falta |
+|---|---|---|
+| cuatro veces más rápida (285) | 96 % | 87 % |
+| ocho veces (296) | 99 % | 90 % |
+| dieciséis veces (260) | 98 % | 95 % |
+
+Las demás lo dicen con ⚠: quintas u octavas seguidas con la línea, o el tenor por encima de ella.
 
 ## Lo que aún no está
 
@@ -109,7 +157,10 @@ en las voces que no llevan la línea; compases ternarios; los modos eclesiástic
 `engine/harmony.cljc` (los acordes, los caminos, el sorteo), `engine/bass.cljc` (el bajo),
 `engine/line.cljc` (la línea y sus reglas),
 `engine/prelude.cljc` (el mapa, los parecidos, las voces, la traza), compilados a `kairotic/*.mjs` con Squint
-(`node tools/compile.mjs`). `steps.edn`: los recuentos, hechos con `node tools/steps.mjs`;
+(`node tools/compile.mjs`). `tools/measure.mjs`, `tools/rhythm.mjs` y `tools/voices.mjs` hacen las tablas de arriba.
+`steps.edn`: los recuentos, hechos con `node tools/steps.mjs`;
 `bass.edn`: los del bajo, con `node tools/bass.mjs`, de los corales y de una copia del
-[Little Organ Book Dataset](https://github.com/yui-u/little-organ-analyses) (CC BY-NC 3.0), que no se guarda aquí. Pruebas: `tests/kernel.html` y
+[Little Organ Book Dataset](https://github.com/yui-u/little-organ-analyses) (CC BY-NC 3.0), que no se guarda aquí. Los
+acordes bajo notas largas (`begin-under`, en `engine/prelude.cljc`) se contaron en las partituras de los nueve preludios de
+[Tobis Notenarchiv](https://tobis-notenarchiv.de) (CC BY-NC 4.0), que tampoco se guardan aquí: solo los números. Pruebas: `tests/kernel.html` y
 `tests/page.html`.

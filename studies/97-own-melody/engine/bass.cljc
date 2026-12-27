@@ -11,6 +11,7 @@
 ;;   leading-tone  the 3rd of a dominant 7th in the bass rises a semitone, or falls to the 5th of its tonic
 ;;   six-four      a triad's 5th in the bass is come to and left by step, or held
 ;;   perfect       no 5th or octave with the cantus twice in a row, where both move
+;;   doubled       in a 7th chord the cantus and the bass have the same note only if it is the root
 ;;   close         the last chord has its root
 ;;
 ;; Every bass that keeps them is counted, and one is drawn, as often as its share: always the likeliest would be to have no
@@ -53,18 +54,19 @@
       :else nil)))
 (def rule-words
   {"bass/seventh" "the 7th in the bass falls a step" "bass/leading-tone" "the leading tone in the bass rises, or falls to the 5th of its tonic"
-   "bass/six-four" "a 6/4 is come to and left by step" "bass/perfect" "two 5ths or octaves in a row with the cantus" "bass/close" "the last chord has its root"})
+   "bass/six-four" "a 6/4 is come to and left by step" "bass/perfect" "two 5ths or octaves in a row with the cantus" "bass/doubled" "the bass of a 7th chord doubles the cantus, and not at the root" "bass/close" "the last chord has its root"})
 
 (defn figured "A chord's name with its figures." [name note]
   (let [[d of] (.split name "/") seven (.endsWith d "7")]
     (str (if seven (.slice d 0 -1) d) (nth (if seven ["⁷" "⁶₅" "⁴₃" "⁴₂"] ["" "⁶" "⁶₄"]) note) (if of (str "/" of) ""))))
 
 (defn world
-  "Every bass under a way of chords. xs: the chords that sound [{:id :pcs :at (half note)}]; pcs: the cantus, a half note at a time;
+  "Every bass under a way of chords. xs: the chords that sound [{:id :pcs :at (quarter)}]; pcs: the cantus, a quarter at a time;
    fixed: {place in xs, note}. {:count :xs :through [[{:note :count :mass} …] a chord]}, and the sums one is drawn from."
   [xs pcs mode style fixed]
   (let [n (count xs) make (fn [] (mapv (fn [x] (mapv (fn [_] [0 0]) (:pcs x))) xs)) B (make) F (make)
-        may (fn [k i] (and (or (nil? (aget fixed k)) (== (aget fixed k) i)) (or (< k (dec n)) (== i 0)) (not (and (== k 0) (== i 2) (== (count (:pcs (nth xs 0))) 3)))))
+        doubled (fn [k i] (and (> i 0) (== (count (:pcs (nth xs k))) 4) (.includes (.slice pcs (:at (nth xs k)) (if (< k (dec n)) (:at (nth xs (inc k))) (count pcs))) (nth (:pcs (nth xs k)) i))))
+        may (fn [k i] (and (not (doubled k i)) (or (nil? (aget fixed k)) (== (aget fixed k) i)) (or (< k (dec n)) (== i 0)) (not (and (== k 0) (== i 2) (== (count (:pcs (nth xs 0))) 3)))))
         w (mapv (fn [x k] (let [s (shares style mode (:id x) (== k (- n 2)))] (mapv (fn [i] (if (may k i) (nth s i) 0)) (range (count (:pcs x)))))) xs (range n))
         go (vec (for [k (range (dec n))]
                   (let [a (nth xs k) b (nth xs (inc k)) c (nth pcs (dec (:at b))) e (nth pcs (:at b))]

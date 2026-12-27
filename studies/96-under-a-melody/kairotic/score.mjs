@@ -100,7 +100,7 @@ return out_7;
 }), squint_core.map_indexed(squint_core.vector, ls)));
 
 };
-var written_as = ({"8": [1, 0], "6": [2, 1], "4": [2, 0], "3": [4, 1], "2": [4, 0], "1": [8, 0]});
+var written_as = ({"8": [1, 0], "6": [2, 1], "4": [2, 0], "3": [4, 1], "2": [4, 0], "1.5": [8, 1], "1": [8, 0], "0.5": [16, 0]});
 var pieces = function (l, bar_of) {
 return squint_core.vec(squint_core.mapcat((function (p__5) {
 const vec___1_4 = p__5;
@@ -119,7 +119,7 @@ const room_20 = (Math.min(end_8, stop_19) - at_9);
 const d_21 = squint_core.first(squint_core.filterv((function (_PERCENT_1) {
 return (_PERCENT_1 <= room_20);
 
-}), [8, 6, 4, 3, 2, 1]));
+}), [8, 6, 4, 3, 2, 1.5, 1, 0.5]));
 const vec___13_22 = written_as[`${d_21??''}`];
 const dur_23 = squint_core.nth(vec___13_22, 0, null);
 const dots_24 = squint_core.nth(vec___13_22, 1, null);
@@ -175,6 +175,40 @@ return `${(((before_5 === k_10)) ? ("") : (`${key_short(k_10)??''}${": "}`))??''
 }), chords));
 
 };
+var beamed = function (ns) {
+const short_QMARK__1 = (function (n) {
+if (squint_core.truth_(n)) {
+if (!(squint_core.get(n, "midi") == null)) {
+return (squint_core.get(n, "dur") >= 8)} else {
+return false}} else {
+return n};
+
+});
+const joined_QMARK__2 = (function (a, b) {
+const and_3_4 = short_QMARK__1(a);
+if (squint_core.truth_(and_3_4)) {
+const and_5_6 = short_QMARK__1(b);
+if (squint_core.truth_(and_5_6)) {
+if ((squint_core.get(a, "bar") === squint_core.get(b, "bar"))) {
+return (Math.floor((squint_core.get(a, "beat") / 2)) === Math.floor((squint_core.get(b, "beat") / 2)))} else {
+return false}} else {
+return and_5_6};
+} else {
+return and_3_4};
+
+});
+for (let G__7 of squint_core.iterable(squint_core.map_indexed(squint_core.vector, ns))) {
+const vec___8_11 = G__7;
+const k_12 = squint_core.nth(vec___8_11, 0, null);
+const n_13 = squint_core.nth(vec___8_11, 1, null);
+const before_14 = joined_QMARK__2(squint_core.nth(ns, (k_12 - 1), null), n_13);
+const after_15 = joined_QMARK__2(n_13, squint_core.nth(ns, (k_12 + 1), null));
+(n_13["beam-from"] = ((squint_core.truth_(after_15)) ? (squint_core.not(before_14)) : (after_15)));
+(n_13["beam-to"] = ((squint_core.truth_(before_14)) ? (squint_core.not(after_15)) : (before_14)))
+};
+return ns;
+
+};
 var mei = function (ls, chords, how, p__6) {
 const map___1_3 = p__6;
 const map___1_4 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1_3))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1_3))) ? (map___1_3) : (squint_core.seq_to_map_for_destructuring(map___1_3)))) : (map___1_3));
@@ -191,7 +225,7 @@ return [(b_10 + (((U_8 > 0)) ? (1) : (0))), (U_8 + (b_10 * B_7)), (U_8 + ((b_10 
 
 });
 const ps_11 = squint_core.mapv((function (_PERCENT_1) {
-return pieces(_PERCENT_1, bar_of_9);
+return beamed(pieces(_PERCENT_1, bar_of_9));
 
 }), ls);
 const bars_12 = (squint_core.reduce(squint_core.max, 0, squint_core.map((function (l) {
@@ -265,13 +299,13 @@ if ((squint_core.get(n_54, "bar") === b_32)) {
 if ((squint_core.get(n_54, "midi") == null)) {
 out_16.push(`${"<rest dur='"}${squint_core.get(n_54, "dur")??''}${"'"}${(((squint_core.get(n_54, "dots") > 0)) ? (" dots='1'") : (""))??''}${"/>"}`)} else {
 const x_55 = squint_core.get(n_54, "x");
-out_16.push(`${"<note xml:id='n"}${squint_core.get(n_54, "chord")??''}-${v_47??''}-${k_53??''}${"'"}${((squint_core.truth_(squint_core.get(n_54, "kind"))) ? (`${" type='"}${squint_core.get(n_54, "kind")??''}${"'"}`) : (""))??''}${" dur='"}${squint_core.get(n_54, "dur")??''}${"'"}${(((squint_core.get(n_54, "dots") > 0)) ? (" dots='1'") : (""))??''}${((squint_core.truth_((() => {
+out_16.push(`${((squint_core.truth_(squint_core.get(n_54, "beam-from"))) ? ("<beam>") : (""))??''}${"<note xml:id='n"}${squint_core.get(n_54, "chord")??''}-${v_47??''}-${k_53??''}${"'"}${((squint_core.truth_(squint_core.get(n_54, "kind"))) ? (`${" type='"}${squint_core.get(n_54, "kind")??''}${"'"}`) : (""))??''}${" dur='"}${squint_core.get(n_54, "dur")??''}${"'"}${(((squint_core.get(n_54, "dots") > 0)) ? (" dots='1'") : (""))??''}${((squint_core.truth_((() => {
 const and_56_57 = squint_core.get(n_54, "from-tie");
 if (squint_core.truth_(and_56_57)) {
 return squint_core.get(n_54, "to-tie")} else {
 return and_56_57};
 
-})())) ? (" tie='m'") : (((squint_core.truth_(squint_core.get(n_54, "from-tie"))) ? (" tie='t'") : (((squint_core.truth_(squint_core.get(n_54, "to-tie"))) ? (" tie='i'") : (""))))))??''}${" pname='"}${squint_core.get(x_55, "pname")??''}${"' oct='"}${squint_core.get(x_55, "oct")??''}${"'"}${(((squint_core.count(st_40) === 2)) ? (`${" stem.dir='"}${(((li_46 === 0)) ? ("up") : ("down"))??''}${"'"}`) : (""))??''}${((squint_core.truth_(squint_core.get(n_54, "show"))) ? (`${" accid='"}${squint_core.get(x_55, "accid")??''}${"'"}`) : ((((squint_core.get(x_55, "accid") === "n")) ? ("") : (`${" accid.ges='"}${squint_core.get(x_55, "accid")??''}${"'"}`))))??''}${"/>"}`)}}
+})())) ? (" tie='m'") : (((squint_core.truth_(squint_core.get(n_54, "from-tie"))) ? (" tie='t'") : (((squint_core.truth_(squint_core.get(n_54, "to-tie"))) ? (" tie='i'") : (""))))))??''}${" pname='"}${squint_core.get(x_55, "pname")??''}${"' oct='"}${squint_core.get(x_55, "oct")??''}${"'"}${(((squint_core.count(st_40) === 2)) ? (`${" stem.dir='"}${(((li_46 === 0)) ? ("up") : ("down"))??''}${"'"}`) : (""))??''}${((squint_core.truth_(squint_core.get(n_54, "show"))) ? (`${" accid='"}${squint_core.get(x_55, "accid")??''}${"'"}`) : ((((squint_core.get(x_55, "accid") === "n")) ? ("") : (`${" accid.ges='"}${squint_core.get(x_55, "accid")??''}${"'"}`))))??''}${"/>"}${((squint_core.truth_(squint_core.get(n_54, "beam-to"))) ? ("</beam>") : (""))??''}`)}}
 };
 out_16.push("</layer>")
 };

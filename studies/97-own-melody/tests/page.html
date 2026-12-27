@@ -23,7 +23,7 @@ const lines = () => new Set($$("#score .note.line").map((n) => n.id)).size, focu
 const form = (id) => $(`#forms [data-form="line/${id}"]`).click(), ways = () => $("#status").textContent;
 const way = () => $$("#chain button").map((b) => b.textContent).join(" ");
 try {
-  is("the page loads: eight forms, seven steps, a statement placed", await wait(() => w.kairoticReady && w.kairoticScored) && $$("#forms button").length === 8 && $$("#map tr").length === 8 && said() === 1 && $$("#map .placed.on").length === 1);
+  is("the page loads: twelve forms, seven steps, a statement placed", await wait(() => w.kairoticReady && w.kairoticScored) && $$("#forms button").length === 12 && $$("#map tr").length === 8 && said() === 1 && $$("#map .placed.on").length === 1);
   is("…in the score, its eight notes in the focus's colour", lines() === 8 && focus() === 8 && $$("#score .measure").length === 8);
   is("…a chord a half note, and what else each could have", $$("#chain button").length === 16 && $$("#place [data-alt]").length > 1 && $$("#place [data-alt].on").length === 1);
   is("…with its bass, and the other notes it could have there", $$("#place [data-bass].on").length === 1 && $$("#score .harm").length > 0);
@@ -44,16 +44,16 @@ try {
   $$("#statements [data-on]")[1].click();
   is("one chosen: it is the one marked in the map and in the score", $$("#map .placed.on").length === 1 && focus() === 8);
   // the harmony
-  $('#chain [data-place="6"]').click();
-  let place = 6;
-  while (place < 14 && $$("#place [data-alt]").length < 2) $(`#chain [data-place="${++place}"]`).click();
+  let place = 12;
+  $(`#chain [data-place="${place}"]`).click();
+  while (place < 28 && $$("#place [data-alt]").length < 2) $(`#chain [data-place="${place += 2}"]`).click();
   const alt = $$("#place [data-alt]").find((a) => !a.classList.contains("on")), chord = alt.dataset.alt;
   await scored(() => alt.click());
   is("another chord chosen: fixed, the rest made again round it", $("#chain .fixed").dataset.place === String(place) && $("#place [data-alt].on").dataset.alt === chord);
   await scored(() => $('#place [data-do="release"]').click());
   is("…and released", !$("#chain .fixed"));
   // the bass
-  place = $$("#chain button").findIndex((b, i) => { $(`#chain [data-place="${i}"]`).click(); return $$("#place [data-bass]").length > 1; });
+  place = $$("#chain button").map((b) => b.dataset.place).find((i) => { $(`#chain [data-place="${i}"]`).click(); return $$("#place [data-bass]").length > 1; });
   const other = $$("#place [data-bass]").find((a) => !a.classList.contains("on")), note = other.dataset.bass;
   await scored(() => other.click());
   is("another bass chosen for a chord: fixed, with its chord, and said by its figures", $("#chain .fixed").dataset.place === String(place) && $("#place [data-bass].on").dataset.bass === note && $("#place [data-alt].on").dataset.alt === note.split(":")[0]);
@@ -66,6 +66,13 @@ try {
   const slider = $("#number"), want = Number(slider.value) === Number(slider.max) ? Number(slider.value) - 1 : Number(slider.value) + 1;
   await scored(() => set(slider, want, "input"));
   is("another number of chords: the way has as many", $$("#chain button").filter((b) => b.textContent !== "–").length === want);
+  await scored(() => $("#asked").click());
+  is("…and back to as many as the figuration asks for", $("#asked").hidden && $$("#chain button").filter((b) => b.textContent !== "–").length === Number($("#number").value));
+  await scored(() => $("#clear").click());
+  const slow = Number($("#number").value), halves = $$("#chain button").length;
+  form("x16-below"); if (!fits()) form("x16-above");
+  await scored(() => $("#map .fit").click());
+  is("the line sixteen times quicker: more chords asked for, and a chord a quarter where it runs", lines() === 8 && Number($("#number").value) > slow && $$("#chain button").length > halves);
   await scored(() => $("#clear").click());
   await scored(() => set($("#how"), "likeliest"));
   const plain = () => $$("#chain button").map((b) => b.textContent.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹₀-₉]/g, "")).join(" "), likeliest = plain(), low = way();
@@ -77,7 +84,9 @@ try {
   set($("#first"), "harmony");
   is("the harmony first: fewer places, those that go with its chords", fits() < all && fits() > 0);
   await scored(() => $("#map .fit").click());
-  is("…and one placed there leaves the chords as they are", way() === before && said() === 1);
+  // (where the line runs, the chain also shows the quarters halfway through the half notes, with the chord held)
+  const sounding = (x) => x.split(" ").filter((c) => c !== "–").join(" ");
+  is("…and one placed there leaves the chords as they are", sounding(way()) === sounding(before) && said() === 1);
   set($("#first"), "line");
   // other phrases
   await scored(() => set($("#phrase"), "1"));
