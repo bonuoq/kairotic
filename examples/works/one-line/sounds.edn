@@ -1,0 +1,63 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; The sounds of the two versions, in Faust: one polyphonic voice each
+{:upper "import(\"stdfaust.lib\");
+// a plucked gut string
+declare options \"[nvoices:8]\";
+freq = hslider(\"freq\", 440, 40, 12000, 0.01);
+gain = hslider(\"gain\", 0.5, 0, 1, 0.01);
+gate = button(\"gate\");
+p(n, a, t) = os.osc(freq * n) * a * en.ar(0.0015, t, gate);
+string = p(1, 1, 1.8) + p(2, 0.6, 1.2) + p(3, 0.4, 0.8) + p(4, 0.22, 0.5) + p(5, 0.16, 0.35) + p(6, 0.1, 0.25);
+finger = (no.noise : fi.lowpass(2, 2500)) * en.ar(0.001, 0.015, gate) * 0.25;
+process = (string + finger) * gain * 0.26 * en.asr(0.001, 1, 0.25, gate);"
+ :lower "import(\"stdfaust.lib\");
+// the same string, lower and rounder
+declare options \"[nvoices:6]\";
+freq = hslider(\"freq\", 440, 40, 12000, 0.01);
+gain = hslider(\"gain\", 0.5, 0, 1, 0.01);
+gate = button(\"gate\");
+p(n, a, t) = os.osc(freq * n) * a * en.ar(0.0015, t, gate);
+string = p(1, 1, 1.8) + p(2, 0.6, 1.2) + p(3, 0.4, 0.8) + p(4, 0.22, 0.5) + p(5, 0.16, 0.35) + p(6, 0.1, 0.25);
+finger = (no.noise : fi.lowpass(2, 2500)) * en.ar(0.001, 0.015, gate) * 0.25;
+process = (string + finger) * gain * 0.26 * en.asr(0.001, 1, 0.3, gate) : fi.lowpass(1, 1400);"
+ :balungan "import(\"stdfaust.lib\");
+// a bronze bar over its trough
+declare options \"[nvoices:8]\";
+freq = hslider(\"freq\", 440, 40, 12000, 0.01);
+gain = hslider(\"gain\", 0.5, 0, 1, 0.01);
+gate = button(\"gate\");
+p(n, a, t) = os.osc(freq * n) * a * en.ar(0.001, t, gate);
+process = (p(1, 1, 2.6) + p(2.76, 0.3, 0.7) + p(5.4, 0.14, 0.2)) * gain * 0.2 * en.asr(0.001, 1, 0.12, gate);"
+ :barung "import(\"stdfaust.lib\");
+// a small kettle gong
+declare options \"[nvoices:10]\";
+freq = hslider(\"freq\", 440, 40, 12000, 0.01);
+gain = hslider(\"gain\", 0.5, 0, 1, 0.01);
+gate = button(\"gate\");
+p(n, a, t) = os.osc(freq * n) * a * en.ar(0.002, t, gate);
+process = (p(1, 1, 1) + p(1.52, 0.25, 0.4) + p(2.9, 0.2, 0.25)) * gain * 0.2 * en.asr(0.001, 1, 0.3, gate) <: _ * 0.85, _ * 0.4;"
+ :panerus "import(\"stdfaust.lib\");
+// a smaller one, heard from the other side
+declare options \"[nvoices:10]\";
+freq = hslider(\"freq\", 440, 40, 12000, 0.01);
+gain = hslider(\"gain\", 0.5, 0, 1, 0.01);
+gate = button(\"gate\");
+p(n, a, t) = os.osc(freq * n) * a * en.ar(0.002, t, gate);
+process = (p(1, 1, 0.7) + p(1.52, 0.22, 0.3) + p(2.9, 0.15, 0.2)) * gain * 0.18 * en.asr(0.001, 1, 0.2, gate) <: _ * 0.4, _ * 0.85;"
+ :peking "import(\"stdfaust.lib\");
+// the highest bronze bars, struck with horn
+declare options \"[nvoices:8]\";
+freq = hslider(\"freq\", 440, 40, 12000, 0.01);
+gain = hslider(\"gain\", 0.5, 0, 1, 0.01);
+gate = button(\"gate\");
+p(n, a, t) = os.osc(freq * n) * a * en.ar(0.0007, t, gate);
+process = (p(1, 1, 0.8) + p(2.76, 0.35, 0.25) + p(5.4, 0.12, 0.08)) * gain * 0.16 * en.asr(0.001, 1, 0.1, gate);"
+ :gongs "import(\"stdfaust.lib\");
+// hanging and lying gongs: the lower, the longer, with the slow beating of the largest
+declare options \"[nvoices:10]\";
+freq = hslider(\"freq\", 440, 40, 12000, 0.01);
+gain = hslider(\"gain\", 0.5, 0, 1, 0.01);
+gate = button(\"gate\");
+t = min(7, 700 / freq);
+p(n, a, l) = os.osc(freq * n) * a * en.ar(0.004, t * l, gate);
+process = (p(1, 1, 1) + p(1.006, 0.5, 1) + p(2.01, 0.45, 0.6) + p(2.98, 0.18, 0.3)) * gain * 0.22 * en.asr(0.002, 1, 0.12, gate);"}

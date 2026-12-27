@@ -33,7 +33,7 @@ Everything else is built on this: a work is EDN, with its whole history.
 - 🟡 The component API — `api` v1 · `library` ([writing a component](writing-a-component.md))
 - 🟡 Help and tutorials — `help` · [tutorials](tutorials/README.md) (help by topic, one for each branch of this map, with values you can move, [#545](https://github.com/bonuoq/kairotic/issues/545))
 - 🟡 Conventions — [conventions](conventions.md); one look, one meaning: [the visual rule of the interface](interface.md)
-- 🟡 Example works — `examples/works/`: nine works made step by step in the app, at least one for each branch; `one-round` plays one round of chords as mbira and as jazz; they are EDN, and `?work=<id>` opens one already made
+- 🟡 Example works — `examples/works/`: ten works made step by step in the app, at least one for each branch; `one-round` plays one round of chords as mbira and as jazz, `one-line` fills one line as a lute strain of Dowland's time and as a gamelan; they are EDN, and `?work=<id>` opens one already made
 - 🔴 Exercises as data — Study 81 [#613](https://github.com/bonuoq/kairotic/discussions/613): named views, levels, figures and branches; it runs as a plan
 - 🟡 Folding the history — the History is read at several distances (every change, by box, by type, passages from mark to mark) without forgetting anything, and shows the changes of the box selected; Study 92 [#298](https://github.com/bonuoq/kairotic/discussions/298)
 - 🔴 A notebook to learn with — Study 98 [#650](https://github.com/bonuoq/kairotic/discussions/650): pages about one line of music: hear it, find by ear what changed, play it, answer it in code, build its sound, write your own piece

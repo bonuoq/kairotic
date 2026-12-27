@@ -1,0 +1,150 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; An example work (#382): one line of sixteen long notes, broken into short ones as a lute strain of Dowland's time is,
+;; and filled as a Javanese gamelan fills its skeleton. What it simplifies of each music, and its sources:
+;; one-line/README.md. Its three components and its sounds are the files beside that one.
+{:id "one-line"
+ :title {:en "One line, two ways" :es "Una línea, dos maneras"}
+ :branch {:en "Music of the world" :es "Músicas del mundo"}
+ :steps
+ [{:do [[:repl (add-package! "@kairotic/controls")]]
+   :en "The knobs' package."
+   :es "El paquete de los mandos."}
+
+  {:do [[:repl (box :b2 "component" 0 0) (code :b2 #work/text "one-line/line.cljs")]]
+   :en "A component of its own: sixteen long notes that can be dragged."
+   :es "Un componente propio: dieciséis notas largas que se pueden arrastrar."}
+
+  {:do [[:repl (box :b3 "component" 0 0) (code :b3 #work/text "one-line/divisions.cljs")]]
+   :en "Another one plays the line plain, and then broken into short notes that leave from each long one."
+   :es "Otro toca la línea sola y luego rota en notas cortas que salen de cada larga."}
+
+  {:do [[:repl (box :b4 "component" 0 0) (code :b4 #work/text "one-line/gamelan.cljs")]]
+   :en "And another fills it while it sounds, in layers that lead to every second long note."
+   :es "Y otro la rellena mientras suena, con capas que llevan a una de cada dos notas largas."}
+
+  {:do [[:repl (box :b10 "line 3 2 1 0 5 4 3 2 4 3 2 1 3 2 1 0" 40 110) (box :b11 "divisions" 400 330) (box :b12 "gamelan" 620 330)
+         (connect :b10 0 :b11 0) (connect :b10 0 :b12 0)]]
+   :en "One line, read by both."
+   :es "Una sola línea, que leen los dos."}
+
+  {:do [[:repl (box :b13 "score" 40 645) (resize :b13 830 400) (lens :b13 [:open {:order :tree}]) (connect :b11 2 :b13 0)]]
+   :en "The score of the lute: the strain, and its repeat broken."
+   :es "La partitura del laúd: la frase y su repetición, rota."}
+
+  {:do [[:repl (box :b14 "score" 40 1085) (resize :b14 830 500) (lens :b14 [:open {:order :tree}]) (connect :b12 5 :b14 0)]]
+   :en "The score of the gamelan: the line below, and above it the layers."
+   :es "La partitura del gamelán: la línea abajo y, encima, las capas."}
+
+  {:do [[:repl (box :b15 "lab~ @lute" 400 490)]
+        [:enter :b15]
+        [:repl (apply delete (keys (:boxes (current)))) (add-package! "@kairotic/patterns")
+         :until (boolean (some (fn [[_ b]] (= "component" (:text b))) (:boxes (current))))]
+        [:repl (box :b10 "inlet" 40 40) (box :b11 "inlet" 680 40)
+         (box :b12 "gain~ 0" 160 500) (box :b13 "gain~ 0" 420 500)
+         (box :b14 "outlet~" 160 560) (box :b15 "outlet~" 420 560) (box :b16 "outlet" 680 560)
+         (connect :b11 0 :b12 1) (connect :b11 0 :b13 1) (connect :b12 0 :b14 0) (connect :b13 0 :b15 0)]
+        [:repl (box :b20 "inlet" 160 40) (box :b30 "player 65" 160 110) (box :b40 "faust~" 160 190)
+         (code :b40 #work/edn ["one-line/sounds.edn" :upper])
+         (connect :b10 0 :b30 0) (connect :b20 0 :b30 1) (connect :b30 0 :b40 0)
+         :until (= :ok (:status (cbox/compiled "faust" (source :b40))))]
+        [:repl (connect :b30 1 :b40 1) (connect :b40 0 :b12 0) (connect :b40 0 :b13 0)]
+        [:repl (box :b21 "inlet" 420 40) (box :b31 "player 65" 420 110) (box :b41 "faust~" 420 190)
+         (code :b41 #work/edn ["one-line/sounds.edn" :lower])
+         (connect :b10 0 :b31 0) (connect :b21 0 :b31 1) (connect :b31 0 :b41 0)
+         :until (= :ok (:status (cbox/compiled "faust" (source :b41))))]
+        [:repl (connect :b31 1 :b41 1) (connect :b41 0 :b12 0) (connect :b41 0 :b13 0)]
+        [:repl (connect :b30 3 :b16 0)]
+        [:back]]
+   :en "The sound of the lute, in a lab of its own."
+   :es "El sonido del laúd, en un lab propio."}
+
+  {:do [[:repl (box :b16 "lab~ @bronze" 620 490)]
+        [:enter :b16]
+        [:repl (apply delete (keys (:boxes (current)))) (add-package! "@kairotic/patterns")
+         :until (boolean (some (fn [[_ b]] (= "component" (:text b))) (:boxes (current))))]
+        [:repl (box :b10 "inlet" 40 40) (box :b11 "inlet" 1460 40)
+         (box :b12 "gain~ 0" 160 500) (box :b13 "gain~ 0" 420 500)
+         (box :b14 "outlet~" 160 560) (box :b15 "outlet~" 420 560) (box :b16 "outlet" 1460 560)
+         (connect :b11 0 :b12 1) (connect :b11 0 :b13 1) (connect :b12 0 :b14 0) (connect :b13 0 :b15 0)]
+        [:repl (box :b20 "inlet" 160 40) (box :b30 "player 65" 160 110) (box :b40 "faust~" 160 190)
+         (code :b40 #work/edn ["one-line/sounds.edn" :balungan])
+         (connect :b10 0 :b30 0) (connect :b20 0 :b30 1) (connect :b30 0 :b40 0)
+         :until (= :ok (:status (cbox/compiled "faust" (source :b40))))]
+        [:repl (connect :b30 1 :b40 1) (connect :b40 0 :b12 0) (connect :b40 0 :b13 0)]
+        [:repl (box :b21 "inlet" 420 40) (box :b31 "player 65" 420 110) (box :b41 "faust~" 420 190)
+         (code :b41 #work/edn ["one-line/sounds.edn" :barung])
+         (connect :b10 0 :b31 0) (connect :b21 0 :b31 1) (connect :b31 0 :b41 0)
+         :until (= :ok (:status (cbox/compiled "faust" (source :b41))))]
+        [:repl (connect :b31 1 :b41 1) (connect :b41 0 :b12 0) (connect :b41 1 :b13 0)]
+        [:repl (box :b22 "inlet" 680 40) (box :b32 "player 65" 680 110) (box :b42 "faust~" 680 190)
+         (code :b42 #work/edn ["one-line/sounds.edn" :panerus])
+         (connect :b10 0 :b32 0) (connect :b22 0 :b32 1) (connect :b32 0 :b42 0)
+         :until (= :ok (:status (cbox/compiled "faust" (source :b42))))]
+        [:repl (connect :b32 1 :b42 1) (connect :b42 0 :b12 0) (connect :b42 1 :b13 0)]
+        [:repl (box :b23 "inlet" 940 40) (box :b33 "player 65" 940 110) (box :b43 "faust~" 940 190)
+         (code :b43 #work/edn ["one-line/sounds.edn" :peking])
+         (connect :b10 0 :b33 0) (connect :b23 0 :b33 1) (connect :b33 0 :b43 0)
+         :until (= :ok (:status (cbox/compiled "faust" (source :b43))))]
+        [:repl (connect :b33 1 :b43 1) (connect :b43 0 :b12 0) (connect :b43 0 :b13 0)]
+        [:repl (box :b24 "inlet" 1200 40) (box :b34 "player 65" 1200 110) (box :b44 "faust~" 1200 190)
+         (code :b44 #work/edn ["one-line/sounds.edn" :gongs])
+         (connect :b10 0 :b34 0) (connect :b24 0 :b34 1) (connect :b34 0 :b44 0)
+         :until (= :ok (:status (cbox/compiled "faust" (source :b44))))]
+        [:repl (connect :b34 1 :b44 1) (connect :b44 0 :b12 0) (connect :b44 0 :b13 0)]
+        [:repl (connect :b30 3 :b16 0)]
+        [:back]]
+   :en "The sound of the bronze, in another."
+   :es "El sonido del bronce, en otro."}
+
+  {:do [[:repl (doseq [i (range 2)] (connect :b11 i :b15 (inc i))) (doseq [i (range 5)] (connect :b12 i :b16 (inc i)))]]
+   :en "Each pattern to its player."
+   :es "Cada pattern, a su player."}
+
+  {:do [[:repl (box :b17 "dac~" 400 560)
+         (connect :b15 0 :b17 0) (connect :b15 1 :b17 1) (connect :b16 0 :b17 0) (connect :b16 1 :b17 1)]]
+   :en "The output."
+   :es "La salida."}
+
+  {:do [[:repl (box :b18 "buttons :start :stop" 40 40) (connect :b18 0 :b15 0) (connect :b18 0 :b16 0)]]
+   :en "One clock for both: a beat is a long note."
+   :es "Un reloj para los dos: un pulso es una nota larga."}
+
+  {:do [[:repl (box :b19 "buttons [:per 2] [:per 4] [:per 8]" 195 40) (connect :b19 0 :b10 0) (connect :b10 1 :b15 0) (connect :b10 1 :b16 0)]]
+   :en "How many short notes go in a long one. They keep their speed: it is the line that slows down."
+   :es "Cuántas notas cortas caben en una larga. Mantienen su velocidad: la que se frena es la línea."}
+
+  {:do [[:repl (box :b20 "knob 0 1 0 gamelan" 40 320) (box :b21 "fn (fn [[_ x]] (- 1 x))" 40 420) (box :b22 "fn second" 250 420)
+         (connect :b20 0 :b21 0) (connect :b20 0 :b22 0) (connect :b21 0 :b15 3) (connect :b22 0 :b16 6)]]
+   :en "A knob from one to the other, without losing the place in the line."
+   :es "Un mando que va de uno a otro sin perder el sitio en la línea."}
+
+  {:do [[:repl (box :b23 "knob 0 1 0 tuning" 150 320) (connect :b23 0 :b12 0)]]
+   :en "The tuning of the bronze: from five equal steps to the scale of the lute."
+   :es "La afinación del bronce: de cinco pasos iguales a la escala del laúd."}
+
+  {:do [[:repl (connect :b16 2 :b10 1)]]
+   :en "Where the players are, back to the line."
+   :es "Por dónde van los players, de vuelta a la línea."}
+
+  {:do [[:repl (box :b25 "loadbang" 300 350) (doseq [b [:b20 :b23 :b10]] (connect :b25 0 b 0))]]
+   :en "On ▶ the knobs and the line say what they hold, also when the work has just been opened."
+   :es "Con ▶, los mandos y la línea dicen lo que tienen, también cuando la obra se acaba de abrir."}
+
+  {:do [[:repl (doseq [[x y t] [[400 52 "One line of sixteen long notes, two ways of filling it"]
+                         [400 80 "1  Press ▶ and :start. Knob: 0 the lute, 1 the gamelan"]
+                         [400 102 "2  Lute: the line plain, and then broken into short"]
+                         [400 119 "    notes that leave from each long one"]
+                         [400 141 "3  Gamelan: the line and its layers at once. The short"]
+                         [400 158 "    notes lead to every second long one"]
+                         [400 180 "4  Drag a note of the line: both ways and both scores follow"]
+                         [400 202 "5  :per: more short notes in each long one, a slower line"]
+                         [400 224 "6  tuning: from five equal steps to the scale of the lute"]
+                         [70 632 "Lute: the strain plain, then broken; a lower voice in tenths"]
+                         [70 1072 "Gamelan: G gong, N kenong, P kempul, T kethuk, p kempyang, struck with the line"]]]
+          (mark :notes {:kind :text :at [:patch x y] :txt t}))]]
+   :en "What to try."
+   :es "Qué probar."}
+
+  {:do [[:snapshot "two ways"]]
+   :en "Kept, with a name."
+   :es "Guardada, con nombre."}]}
