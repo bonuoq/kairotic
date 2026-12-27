@@ -44,7 +44,7 @@ sensible, plagal, semicadencia, frigia, rota), con lo que la fórmula pide a los
 en su voz desde el acorde anterior; en V–vi, la sensible sube y las otras voces bajan).
 Reglas duras: las dos últimas notas de la soprano dentro de sus acordes; una 7ª en la soprano preparada y resuelta
 bajando por grado, salvo si es de la familia del V y su acorde va adonde lleva, o si es de paso (IJzerman, caps. 4, 6 y
-7); ni 5ªs ni 8ªs seguidas al cerrar; la última frase en la tónica (salvo en un modo eclesiástico). Reglas blandas,
+7); ni 5ªs ni 8ªs seguidas al cerrar; la última frase en la tónica (salvo en un modo eclesiástico, o si las frases son un fragmento: `:passage` en `:given`). Reglas blandas,
 contadas en Bach (`engine/cadence_tables.cljc`): a qué distancia está la tonalidad de la del coral, según el lugar de la
 frase, y de la del cierre anterior; cuántas notas de la soprano de la frase deja fuera de su escala; el tipo bajo las
 dos últimas notas de la soprano; la llegada del bajo; el acorde sobre ella, ordenado entre los que caben sobre ese

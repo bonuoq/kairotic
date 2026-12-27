@@ -29,6 +29,10 @@ export async function run() {
   is("counterpoint keeps the skeleton's pitch classes on every quarter, the bridge choosing the chords",
      w.counterpoint.lines.every((l) => l.skeleton.every((m, t) => (m % 12) === (l.bass[t] % 12)) && l.chords.length === l.bass.length));
   is("elaboration's basses come from Study 89's sources", w.elaboration.lines.every((l) => l.source && l.why.startsWith("Study 89")));
+  const mid = melodies.find((m) => m.id === "ah-vous-dirai-je-b");
+  const half = C.write(mid.phrases[0], mid.key, { engines: ["elaboration"] }).elaboration.lines;
+  is("elaboration writes under a phrase that ends on a half cadence (a passage, not a whole piece)",
+     C.passage === true && half.length > 0 && half.some((l) => l.fit.fits));
   const fit = w.elaboration.lines.find((l) => l.fit.fits);
   const inner = fit && C.inner(p, fit);
   is("where alto and tenor fit, bach-4 writes them between the melody and the bass",

@@ -34,9 +34,11 @@ button:hover, button:focus-visible { border-color: var(--accent); }
 #score svg { color: var(--ink); display: block; }
 #score .note { cursor: pointer; }
 #score .note.sel, #score .note.sel * { fill: var(--accent); stroke: var(--accent); }
-#chain, #ways { display: flex; gap: 8px; }
+#chain, .list { display: flex; gap: 8px; }
 #chain { overflow-x: auto; padding: 4px 4px 6px; align-items: stretch; }
-#ways { flex-direction: column; }
+#ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+.list { flex-direction: column; min-width: 0; }
+.list h3 { margin: 0; font-size: 14px; }
 .chord { flex: 0 0 auto; min-width: 104px; text-align: left; border: 1px dashed var(--ghost); display: flex; flex-direction: column; }
 .chord.fixed { border: 2px solid var(--ink); }
 .chord.on { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -61,6 +63,7 @@ button:hover, button:focus-visible { border-color: var(--accent); }
 details > summary { cursor: pointer; font-weight: 600; }
 #moulds { columns: 2 380px; font-size: 13px; margin-top: 6px; }
 #moulds label { display: block; break-inside: avoid; }
+#moulds h3 { margin: 8px 0 2px; font-size: 13px; }
 </style>
 <header>
   <h1>Kairotic Study 95 · modulation — the ways from one key to another</h1>
@@ -68,8 +71,10 @@ details > summary { cursor: pointer; font-weight: 600; }
   Here are all the ways that can be made of the chords he puts one after another and of the chords he reads twice, in
   his 100 examples (<i>Supplement to the Theory of Modulation</i>, 1904): counted, and offered in the order of his
   habits, not from the shortest. His own way is marked when he wrote one between two keys as far apart. Click a chord to
-  see what else it could be, and how many ways each choice leaves; choose one and the rest is made again. Nothing is
-  enharmonic: C♯ and D♭ are two keys, with other ways to each. The model is
+  see what else it could be, and how many ways each choice leaves; choose one and the rest is made again. In Reger
+  nothing is enharmonic: C♯ and D♭ are two keys, with other ways to each. Beside his ways are those that pass through an
+  enharmony, after chapter 9 of Job IJzerman's <i>Harmony, Counterpoint, Partimento</i>: a chord that sounds the same
+  written for another key, and goes on from there. The model is
   <a href="https://github.com/bonuoq/kairotic/blob/main/docs/engines.md">Engines that propose</a>; discussions
   <a href="https://github.com/bonuoq/kairotic/discussions/731">#731</a>,
   <a href="https://github.com/bonuoq/kairotic/discussions/353">#353</a>.</p>
@@ -90,7 +95,7 @@ details > summary { cursor: pointer; font-weight: 600; }
     <p id="status" class="key" role="status">Loading…</p>
   </section>
   <section>
-    <h2>The way <span class="key">— dashed, proposed; solid, fixed by you</span></h2>
+    <h2>The way <span class="key"><span id="family"></span> — dashed, proposed; solid, fixed by you</span></h2>
     <div id="chain"></div>
     <div id="score"></div>
     <div class="bar">
@@ -100,11 +105,11 @@ details > summary { cursor: pointer; font-weight: 600; }
     <div id="place"></div>
   </section>
   <section>
-    <h2>The ways <span class="key">— in the order of Reger's habits; click one to hear it</span></h2>
+    <h2>The ways <span class="key">— click one to hear it</span></h2>
     <div id="ways"></div>
   </section>
-  <section><details><summary>The moulds: the chords Reger reads twice, and how often</summary>
-    <p class="key">Switch one off and no way uses it. The count is of his numbers; a number that closes in major and in minor weighs a half for each.</p>
+  <section><details><summary>The moulds: the chords that are read twice</summary>
+    <p class="key">Switch one off and no way uses it. Reger's are counted over his numbers; a number that closes in major and in minor weighs a half for each. IJzerman's are the book's, and the number is of its examples: they do not weigh.</p>
     <div id="moulds"></div></details></section>
 </main>
 
@@ -130,7 +135,7 @@ window.kairoticVerovio.catch(function () {});
 // (ClojureScript, below).
 try {
   const [W, S, L] = await Promise.all([import("./kairotic/ways.mjs"), import("./kairotic/sound.mjs"), import("./kairotic/load.mjs")]);
-  window.kairoticModulation = { W, S, examples: await L.loadExamples() };
+  window.kairoticModulation = { W, S, examples: await L.loadExamples(), enharmonies: await L.loadEnharmonies() };
   if (document.readyState === "loading") await new Promise((r) => window.addEventListener("DOMContentLoaded", r, { once: true }));
   scittle.core.eval_string(document.getElementById("page-cljs").textContent);
 } catch (e) {
@@ -149,18 +154,20 @@ try {
 (def examples (.-examples B))
 (def H (.habits W examples nil))
 (def BH (.bass_habits S examples))
+(def enharmonies (.-enharmonies B))
 (def moulds (vec (.moulds W H)))
+(def enharmonic-moulds (vec (.enharmonic_moulds W enharmonies)))
 (defn $ [id] (js/document.getElementById id))
 (defn esc [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace ">" "&gt;") (str/replace "'" "&#39;")))
 
-(defonce state (atom {:from "C" :to "F#" :chords 9 :again 5 :beyond false :off #{} :pins {} :bass {} :top nil :place 1 :tempo 66 :more false}))
-(defonce found (atom nil))   ; {:world :ways [way …] :own [way …] :places :trace :bass :sons :voices}
+(defonce state (atom {:from "C" :to "F#" :family "reger" :chords 9 :again 5 :beyond false :off #{} :pins {} :bass {} :top nil :place 1 :tempo 66 :more false}))
+(defonce found (atom nil))   ; {:world :ways [way …] :own [way …] :lists {family {:world :ways :own}} :places :trace :bass :sons :voices}
 
 ;; ── names as they are read ──
 (defn signs [s] (-> s (str/replace "##" "𝄪") (str/replace "#" "♯") (str/replace #"^([A-Ga-g])bb" "$1𝄫") (str/replace #"^([A-Ga-g])b" "$1♭")))
 (defn key-text [k] (signs (.key_words W k)))
 (defn key-short [k] (if (str/ends-with? k "m") (str (signs (subs k 0 (dec (count k)))) "m") (signs k)))
-(defn degree-text [d] (str/replace d "-dorian" ""))
+(defn degree-text [d] (str/replace d #"-dorian|-passing" ""))
 (defn node [r] (aget (.-nodes W) (.node_of W r)))
 (defn chord-text [r]
   (let [c (.-chord (node r)) n (.chord_name W c)]
@@ -170,14 +177,20 @@ try {
 (defn reading-text [r] (str (key-short (aget r 0)) ": " (degree-text (aget r 1))))
 (defn path-text [places] (str/join " · " (map (fn [p] (str (reading-text (.-in p)) (when (.-as p) (str " = " (reading-text (.-as p)))))) places)))
 (defn chords-text [places] (str/join " – " (map #(chord-text (.-in %)) places)))
-(defn why-text [s] (str/replace s #"\b[A-G](##|#|bb|b) (?=major|minor|diminished)" (fn [m] (signs (if (vector? m) (first m) m)))))
+(defn why-text [s] (str/replace s #"\b[A-G](##|#|bb|b) (?=major|minor|diminished|augmented|with its)" (fn [m] (signs (if (vector? m) (first m) m)))))
 (defn number-text [n] (.toLocaleString n "en"))
 
 ;; ── asking the engine ──
 (defn pins-js [m] (clj->js (into {} (map (fn [[k v]] [(str k) v]) m))))
-(defn ask-world [pins]
-  (let [{:keys [from to chords again beyond off]} @state]
-    (.world W H (clj->js {:from from :to to :chords chords :again again :beyond beyond :off (vec off) :pins (into {} (map (fn [[k v]] [(str k) v]) pins))}))))
+(defonce asked (atom []))   ; the last few questions and their worlds, the newest first
+(defn ask-world [family pins]
+  (let [q (assoc (select-keys @state [:from :to :chords :again :beyond :off]) :family family :pins pins)]
+    (or (some (fn [[k w]] (when (= k q) w)) @asked)
+        (let [w (.world W H (clj->js (assoc (dissoc q :family) :off (vec (:off q)) :enharmonic (= family "enharmonic") :pins (into {} (map (fn [[k v]] [(str k) v]) pins)))))]
+          (swap! asked #(vec (take 4 (cons [q w] %)))) w))))
+(defn list-of "A family's ways: its world, the cheapest, and the book's own." [family]
+  (let [{:keys [from to pins]} @state world (ask-world family (if (= family (:family @state)) pins {}))]
+    {:world world :ways (vec (.best W world 8 nil)) :own (vec (.own_ways W (if (= family "reger") examples enharmonies) from to))}))
 (defn write-voices! "The two steps under the way: its bass and its voices." []
   (let [places (:places @found) {:keys [bass top]} @state]
     (if (seq places)
@@ -194,19 +207,19 @@ try {
 (defn ask!
   "Asks for the ways again. keep: the chords before a place, held if a way still starts so."
   [keep]
-  (let [world (ask-world (:pins @state)) ways (vec (.best W world 8 nil))
-        own (vec (.own_ways W examples (:from @state) (:to @state)))
-        first-way (or (when (seq keep) (first (.best W (ask-world (merge keep (:pins @state))) 1 nil))) (first ways))]
-    (reset! found {:world world :ways ways :own own})
+  (let [family (:family @state) lists (into {} (map (fn [f] [f (list-of f)]) ["reger" "enharmonic"])) mine (get lists family)
+        first-way (or (when (seq keep) (first (.best W (ask-world family (merge keep (:pins @state))) 1 nil))) (first (:ways mine)))]
+    (reset! found (assoc mine :lists lists))
     (look-at! (if first-way (vec (.-places first-way)) []))
     (draw!)))
 
 ;; ── drawing ──
 (defn draw-status! []
+  (set! (.-textContent ($ "family")) (if (= "reger" (:family @state)) "after Reger" "through an enharmony, after IJzerman"))
   (let [n (.-count (:world @found)) {:keys [from to chords again pins]} @state]
     (set! (.-textContent ($ "status"))
           (if (pos? n)
-            (str (number-text n) (if (= 1 n) " way" " ways") " from " (key-text from) " to " (key-text to) " in " chords " chords at most, " again " read twice at most"
+            (str (number-text n) (if (= 1 n) " way" " ways") (if (= "reger" (:family @state)) "" " through an enharmony") " from " (key-text from) " to " (key-text to) " in " chords " chords at most, " again " read twice at most"
                  (when (seq pins) (str ", through " (if (= 1 (count pins)) "the chord" (str "the " (count pins) " chords")) " you fixed")) ". A way is counted once for each reading of its chords.")
             (str "No way from " (key-text from) " to " (key-text to) (when (seq pins) " passes through what is fixed") " within these limits: "
                  (if (seq pins) "release a chord, or " "") "allow more chords, or more of them read twice.")))))
@@ -252,28 +265,35 @@ try {
                    "<p class='key'>What else it could be after the chords before it, the likeliest whole way first, and how many ways each leaves:</p>"
                    "<div class='alts'>" (apply str (for [a shown] (alt-button place a (= (.-id a) (.-chosen e)) false))) "</div>"
                    (when (or (> (count alts) 9) (seq (.-refused e)))
-                     (str "<button data-do='more'>" (if more "Show fewer" (str "Show all " (count alts) ", and " (count (.-refused e)) " Reger does not use")) "</button>"))
+                     (str "<button data-do='more'>" (if more "Show fewer" (str "Show all " (count alts) ", and " (count (.-refused e)) " refused")) "</button>"))
                    (when (and more (seq (.-refused e)))
                      (str "<p class='key'>They arrive too, but break his habits: choose one and it stays, with ⚠ and its reason.</p><div class='alts'>"
                           (apply str (for [a (.-refused e)] (alt-button place a false true))) "</div>"))))))))
 
 (defn same-way? [a b] (= (map #(.place_id W %) a) (map #(.place_id W %) b)))
-(defn way-html [group i places tags]
-  (str "<button class='way" (when (same-way? places (:places @found)) " on") "' data-way='" group "," i "'><span class='chords'>" (esc (chords-text places)) "</span>"
+(defn way-html [family group i places tags]
+  (str "<button class='way" (when (and (= family (:family @state)) (same-way? places (:places @found))) " on") "' data-family='" family "' data-way='" group "," i "'><span class='chords'>" (esc (chords-text places)) "</span>"
        (apply str (for [t tags] (str "<span class='tag'>" (esc t) "</span>"))) "<span class='path'>" (esc (path-text places)) "</span></button>"))
+(defn list-html [family title none note]
+  (let [{:keys [ways own world]} (get-in @found [:lists family]) reger? (= family "reger")]
+    (str "<div class='list' data-list='" family "'><h3>" title " <span class='key'>" (number-text (.-count world)) "</span></h3>"
+         (apply str (map-indexed (fn [i o]
+                                   (let [k (first (keep-indexed (fn [j w] (when (= (.sounding W (.-places w)) (.sounding W (.-places o))) (inc j))) ways)) piece (.. o -example -piece)]
+                                     (way-html family "own" i (.-places o)
+                                               (remove nil? [(if reger? (str "Reger's own, no. " (.-id o) ", p. " (.-page o)) (str (or piece "IJzerman's own") ", ex. " (.-id o) ", p. " (.-page o)))
+                                                             (when-not (zero? (.-moved o)) "moved to this key")
+                                                             (if k (str "its chords come " (get {1 "first" 2 "second" 3 "third"} k (str k "th")) " here") "its chords are not among the first 8")]))))
+                                 own))
+         (when (empty? own) (str "<p class='key'>" none "</p>"))
+         (apply str (map-indexed (fn [i w] (way-html family "best" i (.-places w) [(str (.toFixed (.-cost w) 1) " bits")])) ways))
+         (when (empty? ways) "<p class='key'>None within these limits.</p>")
+         "<p class='key'>" note "</p></div>")))
 (defn draw-ways! []
-  (let [{:keys [ways own]} @found]
-    (set! (.-innerHTML ($ "ways"))
-          (str (apply str (map-indexed (fn [i o]
-                                         (let [k (first (keep-indexed (fn [j w] (when (= (.sounding W (.-places w)) (.sounding W (.-places o))) (inc j))) ways))]
-                                           (way-html "own" i (.-places o)
-                                                     [(str "Reger's own, no. " (.-id o) ", p. " (.-page o)) (if (zero? (.-moved o)) nil "moved to this key")
-                                                      (if k (str "its chords come " (get {1 "first" 2 "second" 3 "third"} k (str k "th")) " here") "its chords are not among the first 8")])))
-                                       own))
-               (when (empty? own) "<p class='key'>Reger wrote no example between two keys as far apart in these modes.</p>")
-               (apply str (map-indexed (fn [i w] (way-html "best" i (.-places w) [(str (.toFixed (.-cost w) 1) " bits")])) ways))
-               "<p class='key'>The fewer the bits, the more usual its steps are in Reger. The same chords, read another way, are listed once.</p>"))
-    (doseq [t (array-seq (.querySelectorAll ($ "ways") ".tag"))] (when (= "" (.-textContent t)) (.remove t)))))
+  (set! (.-innerHTML ($ "ways"))
+        (str (list-html "reger" "After Reger" "Reger wrote no example between two keys as far apart in these modes."
+                        "The fewer the bits, the more usual its steps are in Reger. The same chords, read another way, are listed once.")
+             (list-html "enharmonic" "Through an enharmony, after IJzerman" "The chapter has no example between two keys as far apart in these modes."
+                        "Its bits are Reger's too, but the enharmony itself is not counted in any music: each reading a chord offers is as likely as the next. So the bits of one list do not compare with the other's."))))
 
 (defn draw-cadence! []
   (let [c (first (filter #(= "cadence" (.. % -place -id)) (:bass @found)))]
@@ -282,11 +302,13 @@ try {
       (set! (.-innerHTML ($ "cadence")) (apply str (for [a (.-alternatives c)] (str "<option value='" (.-id a) "'" (when (= (.-id a) (.-chosen c)) " selected") ">" (esc (.-label a)) "</option>"))))
       (set! (.-title ($ "cadence")) (.-why c)))))
 
+(defn note-nodes "The notes of beat b: once, or twice when the chord is written twice." [b]
+  (keep #(.querySelector ($ "score") %) (for [v (range 4) t ["" "b"]] (str "#n" b "-" v t))))
 (defn mark! "The place looked at, or the one sounding, in the score and the chain." [sounding]
   (let [place (or sounding (:place @state))]
     (doseq [n (array-seq (.querySelectorAll ($ "score") ".note.sel"))] (.remove (.-classList n) "sel"))
-    (doseq [[b s] (map-indexed vector (:sons @found)) :when (= place (aget s "chord-number")) v (range 4)]
-      (some-> (.querySelector ($ "score") (str "#n" b "-" v)) .-classList (.add "sel")))
+    (doseq [[b s] (map-indexed vector (:sons @found)) :when (= place (aget s "chord-number")) n (note-nodes b)]
+      (.add (.-classList n) "sel"))
     (doseq [c (array-seq (.querySelectorAll ($ "chain") ".chord"))]
       (.toggle (.-classList c) "sounding" (= (str sounding) (.getAttribute c "data-place"))))))
 
@@ -308,7 +330,8 @@ try {
 
 (defn draw-moulds! []
   (set! (.-innerHTML ($ "moulds"))
-        (apply str (for [m moulds] (str "<label><input type='checkbox' data-mould='" (esc (.-id m)) "'" (when-not (contains? (:off @state) (.-id m)) " checked") "> " (esc (.-why m)) " <span class='key'>" (.-n m) " · " (esc (.. m -source -ref)) "</span></label>")))))
+        (apply str (for [[title ms] [["Reger's: the same chord, as it is written" moulds] ["IJzerman's: the same sound, written again" enharmonic-moulds]] m (cons title ms)]
+                     (if (string? m) (str "<h3>" m "</h3>") (str "<label><input type='checkbox' data-mould='" (esc (.-id m)) "'" (when-not (contains? (:off @state) (.-id m)) " checked") "> " (esc (.-why m)) " <span class='key'>" (.-n m) " · " (esc (.. m -source -ref)) "</span></label>"))))))
 
 (defn draw! [] (draw-status!) (draw-chain!) (draw-place!) (draw-ways!) (draw-cadence!) (draw-score!) (mark! nil))
 
@@ -391,10 +414,11 @@ try {
 (on "place" "change" (fn [e] (when (= "bass" (.getAttribute (.-target e) "data-do"))
                                (stop!) (swap! state assoc-in [:bass (str (inc (:place @state)))] (.. e -target -value)) (write-voices!) (draw!))))
 (on "ways" "click" (fn [e] (when-let [b (.closest (.-target e) "[data-way]")]
-                             (let [[group i] (str/split (.getAttribute b "data-way") #",") way (nth (get @found (if (= group "own") :own :ways)) (js/Number i))]
+                             (let [[group i] (str/split (.getAttribute b "data-way") #",") family (.getAttribute b "data-family")
+                                   way (nth (get-in @found [:lists family (if (= group "own") :own :ways)]) (js/Number i))]
                                (stop!)
-                               (when (and (= group "own") (seq (:pins @state)))
-                                 (swap! state assoc :pins {}) (ask! nil))
+                               (when (or (not= family (:family @state)) (and (= group "own") (seq (:pins @state))))
+                                 (swap! state assoc :pins {} :family family) (ask! nil))
                                (swap! state assoc :bass {})
                                (look-at! (vec (.-places way))) (draw!) (play!)))))
 (on "moulds" "change" (fn [e] (when-let [m (.getAttribute (.-target e) "data-mould")]

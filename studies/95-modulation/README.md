@@ -9,14 +9,15 @@
 chorales, whose keys Study 89 judges by tables counted in Bach.
 
 Reger modulates by reading a chord twice. G major is the V of C and also the Neapolitan of F♯, so C – G⁶ – C♯ – F♯ is a
-whole modulation. Nothing in it is enharmonic: C♯ and D♭ are two keys, each with its own ways.
+whole modulation. Nothing in Reger is enharmonic: C♯ and D♭ are two keys, each with its own ways.
 
 ## The seven questions ([Engines that propose](../../docs/engines.md))
 
 1. **Given**: the first key and the last.
 2. **Ladder**: the way (its chords and which are read twice), then the bass (root position or 6th chord, the cadence
    with its 6/4 or without), then the voices. None changes what the one before chose.
-3. **Moulds**: the 83 rereadings found in Reger's examples (`:major-V=major-N`…), each with its numbers in the book.
+3. **Moulds**: the 83 rereadings found in Reger's examples (`:major-V=major-N`…), each with its numbers in the book; and
+   the 18 of IJzerman's enharmony, asked for apart.
 4. **Elaboration**: none yet.
 5. **Rules**: only what Reger puts after what. What he never does is refused, but the musician may fix it, and it stays
    with ⚠ and its reason.
@@ -49,10 +50,36 @@ They only let the way be heard: the four-part writing that moves least, with no 
 chords. They are not Reger's. `@kairotic/rules` is not used for them because it writes every note as a degree of one
 key: under Reger's own basses its `chorale-4` finds voices in 38 of the 120.
 
+## Through an enharmony
+
+Beside Reger's ways the page offers those that pass through an enharmony, after chapter 9 of Job IJzerman's *Harmony,
+Counterpoint, Partimento* (2018): a chord that sounds the same written for another key, and goes on from there. They are
+another family of moulds, 18, each of which can be switched off:
+
+| | Read as | Read again as | The key |
+|---|---|---|---|
+| 9.1 | the dominant 7th | the augmented 6th on the flat 6th | a semitone lower |
+| 9.2 | the augmented 6th | the dominant 7th | a semitone higher |
+| 9.3 | the diminished 7th | the diminished 7th of another key, or the one on the raised 4th | any of the four it divides the octave in |
+| 9.4 | the augmented triad beside the tonic | the one on the flat 6th | major, by thirds |
+
+`ijzerman.edn` holds 20 of its examples (prototypes, and pieces by Beethoven, Schubert, Chopin and Brahms) as
+progressions in our notation, with no page, text or voice leading of the book.
+
+- **The order is a convention here, not a count.** Reger's habits still cost his own steps. A chromatic chord costs what
+  the chord it stands for would (the 7th and the diminished 7th a V, the augmented 6th a Neapolitan, the augmented triad
+  a V, only after the tonic), and each way of reading it again is as likely as the next: the chapter shows them and does
+  not say how often. So the two lists are apart, and their bits do not compare.
+- Of the 20, the chords of 19 come among the first 8 ways between their keys. They are the shortest there are, so this
+  says that the moulds are the book's, not that the order is right.
+- The new key is written as near as can be to the last one. The score writes the chord twice, once for each key.
+- After the chord the voices go where it asks: the 7th falls, the augmented 6th opens to the octave, the flat 6th falls
+  to the dominant, and the 6/4 follows where the book has it.
+
 ## Not here yet
 
-The enharmonic rereadings of IJzerman's chapter 9 (the augmented 6th, the diminished 7th, the augmented triad), as
-another family of moulds; and a modulation under a given melody.
+The omnibus (IJzerman, 9.5), where one diminished 7th leads to the next round a 6/4; choosing the bass of a chord that is
+written twice; and a modulation under a given melody.
 
 ## Files
 

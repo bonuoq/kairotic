@@ -23,7 +23,7 @@ return (i_2 + 1);
 };
 
 };
-let rows19 = squint_core.vec(squint_core.lazy((function* () {
+let rows22 = squint_core.vec(squint_core.lazy((function* () {
 for (let G__1 of squint_core.iterable(examples)) {
 const e_2 = G__1;
 yield (yield* (function* () {
@@ -44,21 +44,21 @@ return ({"id": squint_core.get(e_2, "id"), "there": there_7, "rank": rank(W_6, s
 return null;
 
 })));
-let known20 = squint_core.filterv("rank", rows19);
-let up_to21 = (function (n) {
+let known23 = squint_core.filterv("rank", rows22);
+let up_to24 = (function (n) {
 return squint_core.count(squint_core.filterv((function (_PERCENT_1) {
 return (squint_core.get(_PERCENT_1, "rank") <= n);
 
-}), known20));
+}), known23));
 
 });
-squint_core.println(squint_core.count(rows19), "modulations, each number left out in turn");
-squint_core.println("his way, read as he reads it, uses only what his other numbers do:", squint_core.count(squint_core.filterv("there", rows19)));
-squint_core.println("his chords in the order of his habits: first", up_to21(1), "· in the first 3", up_to21(3), "· 8", up_to21(8), "· 20", up_to21(20), "· 100", squint_core.count(known20), "· median place", median(squint_core.mapv("rank", known20)));
-squint_core.println("in the order of length: readings shorter than his, median", median(squint_core.mapv("shorter", rows19)), "· as long, median", median(squint_core.mapv("same", rows19)));
-squint_core.println("ways in all, up to 9 chords and 5 read again: median", median(squint_core.mapv("all", rows19)));
+squint_core.println(squint_core.count(rows22), "modulations, each number left out in turn");
+squint_core.println("his way, read as he reads it, uses only what his other numbers do:", squint_core.count(squint_core.filterv("there", rows22)));
+squint_core.println("his chords in the order of his habits: first", up_to24(1), "· in the first 3", up_to24(3), "· 8", up_to24(8), "· 20", up_to24(20), "· 100", squint_core.count(known23), "· median place", median(squint_core.mapv("rank", known23)));
+squint_core.println("in the order of length: readings shorter than his, median", median(squint_core.mapv("shorter", rows22)), "· as long, median", median(squint_core.mapv("same", rows22)));
+squint_core.println("ways in all, up to 9 chords and 5 read again: median", median(squint_core.mapv("all", rows22)));
 if (squint_core.truth_(process.argv.includes("--rows"))) {
-for (let G__10 of squint_core.iterable(rows19)) {
+for (let G__10 of squint_core.iterable(rows22)) {
 const r_11 = G__10;
 squint_core.println(JSON.stringify(r_11))
 }};

@@ -12,7 +12,9 @@
 ;;                 the bridge, given those pitch classes on every quarter, chooses the chords. Its figures are the
 ;;                 bridge's: the two are not independent
 ;;   elaboration   Study 89, steps 1 and 2: the cadence chosen first, then the bass inside it from every source it
-;;                 has (the bridge, the partimento's schemata, figures of counterpoint, the skeleton): a combination
+;;                 has (the bridge, the partimento's schemata, figures of counterpoint, the skeleton): a combination.
+;;                 Each phrase is given to it as a passage, not a whole piece (:passage), so it may end open: on a
+;;                 half cadence, or in another key
 ;;
 ;; Their costs are each engine's own and are not compared: an engine's alternatives are in its order, cheapest first.
 ;; What is compared is what can be read of any figured bass: whether alto and tenor fit under it obeying its figures
@@ -140,10 +142,18 @@
 
 ;; ───────── Study 89, steps 1 and 2 ─────────
 
+(def passage
+  "What Study 89 is told a phrase is: a passage, not a whole piece. Taken for a whole chorale, a phrase had to close on
+   its tonic, and every half cadence was refused (19 phrases of 80, the melodies' 4 and 15 of the held-out chorales',
+   had no cadence at all; as passages each has one, and alto and tenor fit under its first bass in all 19). The
+   melodies are passages too, so the last of each may end open."
+  true)
+
 (defn elaboration-lines [phrase k]
   (let [pr (bass/problem (plan/problem k [phrase] tables))
         _ (aset (:given pr) "partimento" partimento-js)
         _ (aset (:given pr) "skeletons" skeletons)
+        _ (aset (:given pr) "passage" passage)
         out (core/solve pr {:weights {} :off []} {})
         e (first (filter #(== (:step %) "bass") (:trace out)))
         cad (first (:cadences (:chosen out)))]
@@ -152,7 +162,7 @@
       (mapv (fn [a] (let [c (:cand a)]
                       {:bass (:bass c) :figures (:figures c) :chords (:chords c) :keys (:keys c) :cost (:cost a)
                        :source (:source c)
-                       :why (str "Study 89: the cadence " (:id cad) " chosen first; the bass from its source " (:source-name c))}))
+                       :why (str "Study 89: the cadence " (:id cad) " chosen first (the phrase a passage, not a whole piece: it may end open); the bass from its source " (:source-name c))}))
             (take how-many (:alternatives e))))))
 
 ;; ───────── what any figured bass can be read for ─────────

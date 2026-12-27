@@ -16,6 +16,11 @@
 ;;   an id       "C ii" or "C ii = A iv": the place, as the pins name it
 ;;   a way       {:places [place …] :cost bits}
 ;;
+;; IJzerman's enharmony (Harmony, Counterpoint, Partimento, chapter 9) is another family of moulds, asked for apart: a
+;; chord with a 7th, an augmented 6th or an augmented 5th sounds the same written for another key, and is read again as
+;; that. Such a way passes through one at least. The book offers these moulds and does not count them: each reading a
+;; chord offers is as likely as the next, and what comes before is costed as the Reger chord it stands for.
+;;
 ;; Ways are counted exactly, by how many chords they have and how many of them are read again, up to a limit of each.
 
 (ns ways
@@ -30,8 +35,33 @@
    "minor" {:i [0 "m"] :ii [2 "d"] :ii-dorian [2 "m"] :III [-3 "M"] :iv [-1 "m"] :IV [-1 "M"]
             :V [1 "M" true] :v [1 "m"] :VI [-4 "M"] :VII [-2 "M"] :vii [5 "d" true] :N [-5 "M"] :V/V [2 "M"]}})
 
+(def chromatic
+  "The chords of IJzerman's enharmony, in each mode: degree → [its root over the tonic in fifths, its quality, whether it
+   is a dominant, the chord of Reger's it stands for when it is entered (:tonic: a V, but only after the tonic), what may follow it once it has been read again].
+   Ger is the augmented 6/5/3 on the flat 6th; Ger-passing the same between the diminished 7th on the raised 4th and the
+   dominant (example 9.24d); III+, I+ and VI+ the augmented triads, the tonic's neighbours and the new flat 6th."
+  {"major" {:V7 [1 "s" true :V [:I]] :vii7 [5 "o" true :V [:I :V]] :Ger [-4 "g" false :N [:V]]
+            :vii7/V [6 "o" false nil [:V :Ger-passing]] :Ger-passing [-4 "g" false nil [:V]]
+            :I+ [0 "+" false :tonic []] :VI+ [-4 "+" false nil [:V]]}
+   "minor" {:V7 [1 "s" true :V [:i]] :vii7 [5 "o" true :V [:i :V]] :Ger [-4 "g" false :N [:V]]
+            :vii7/V [6 "o" false nil [:V :Ger-passing]] :Ger-passing [-4 "g" false nil [:V]]
+            :III+ [-3 "+" false :tonic []]}})
+
+(defn- row "A degree's row in either table." [mode d] (or (get (get readings mode) d) (get (get chromatic mode) d)))
+
+(def enharmonies
+  "Which chord is read again as which: [mould family, from, to, what it is, where]."
+  [[:seventh-to-sixth :V7 :Ger "the 7th sounds as an augmented 6th, which opens to the octave: a semitone lower" "9.1"]
+   [:sixth-to-seventh :Ger :V7 "the augmented 6th sounds as a 7th, which falls: a semitone higher" "9.2"]
+   [:diminished :vii7 :vii7 "the diminished 7th divides the octave in four, and each of its tones can be a leading tone" "9.3"]
+   [:diminished :vii7 :vii7/V "the diminished 7th sounds as the one on the raised 4th, which goes to the 6/4" "9.3"]
+   [:augmented :III+ :VI+ "the augmented triad divides the octave in three: its bass is a flat 6th, and falls to the dominant" "9.4"]
+   [:augmented :I+ :VI+ "the augmented triad divides the octave in three: its bass is a flat 6th, and falls to the dominant" "9.4"]])
+
 (def degree-words
-  {:I "the tonic" :i "the tonic" :ii "the ii" :iii "the iii" :III "the III" :IV "the subdominant" :iv "the minor subdominant"
+  {:V7 "the dominant 7th" :vii7 "the diminished 7th" :Ger "the augmented 6th" :Ger-passing "the augmented 6th" :vii7/V "the diminished 7th on the raised 4th"
+   :I+ "the tonic with its 5th raised" :III+ "the augmented III" :VI+ "the augmented triad on the flat 6th"
+   :I "the tonic" :i "the tonic" :ii "the ii" :iii "the iii" :III "the III" :IV "the subdominant" :iv "the minor subdominant"
    :V "the dominant" :v "the minor dominant" :vi "the vi" :VI "the VI" :VII "the VII" :vii "the diminished vii"
    :N "the Neapolitan" :V/V "the dominant of the dominant" :ii-dorian "the minor ii (Dorian sixth)"})
 
@@ -43,7 +73,7 @@
     (t/key_of (t/spelled_fifths n) (if minor "minor" "major"))))
 
 (defn chord-of "Degree d of key k as a written triad." [k d]
-  (let [r (get (get readings (:mode k)) d)]
+  (let [r (row (:mode k) d)]
     (when r (str (+ (:tonic k) (nth r 0)) (nth r 1)))))
 
 (defn chord-parts "A written triad as [its root in fifths, its quality]." [c]
@@ -51,31 +81,55 @@
 
 (defn chord-name "\"-5M\" → \"Db\", \"2m\" → \"d\", \"5d\" → \"b°\"." [c]
   (let [[f q] (chord-parts c) n (t/fifths_name f)]
-    (case q "M" (str (.toUpperCase (.slice n 0 1)) (.slice n 1)) "m" n (str n "°"))))
+    (case q "M" (str (.toUpperCase (.slice n 0 1)) (.slice n 1)) "m" n "d" (str n "°")
+      (str (.toUpperCase (.slice n 0 1)) (.slice n 1) (get {"s" "7" "g" "+6" "o" "°7" "+" "+"} q)))))
 
 (defn key-words "\"c#m\" → \"C# minor\"." [k]
   (let [q (read-name k) n (t/fifths_name (:tonic q))] (str (.toUpperCase (.slice n 0 1)) (.slice n 1) " " (:mode q))))
 
 (defn chord-words "\"2m\" → \"D minor\"." [c]
-  (let [[f q] (chord-parts c) n (t/fifths_name f)] (str (.toUpperCase (.slice n 0 1)) (.slice n 1) " " (case q "M" "major" "m" "minor" "diminished"))))
+  (let [[f q] (chord-parts c) n (t/fifths_name f)] (str (.toUpperCase (.slice n 0 1)) (.slice n 1) " " (get {"M" "major" "m" "minor" "d" "diminished" "s" "with its 7th" "g" "with its augmented 6th" "o" "with its diminished 7th" "+" "augmented"} q))))
 
 ;; ───────── every reading as a node ─────────
 
 (def keys-range "Keys go from Abb (-15) to A## (19): beyond, a tonic would need three accidentals." [-15 19])
 
-(def nodes
+(defn- nodes-of [table]
   (let [[lo hi] keys-range]
-    (vec (for [f (range lo (inc hi)) mode ["major" "minor"] d (js/Object.keys (get readings mode))]
-           (let [k (t/key_of f mode)]
-             {:key (:name k) :mode mode :degree d :chord (chord-of k d)
-              :dominant (js/Boolean (nth (get (get readings mode) d) 2 false))
-              :tonic (or (== d :I) (== d :i))})))))
+    (for [f (range lo (inc hi)) mode ["major" "minor"] d (js/Object.keys (get table mode))]
+      (let [k (t/key_of f mode)]
+        {:key (:name k) :mode mode :degree d :chord (chord-of k d) :tonic-at f
+         :dominant (js/Boolean (nth (row mode d) 2 false))
+         :tonic (or (== d :I) (== d :i))}))))
+(def ^:private plain (vec (nodes-of readings)))
+(def nodes "Reger's readings first, then the chromatic ones." (vec (concat plain (nodes-of chromatic))))
+(def ^:private plain-count (count plain))
+(defn chromatic? "Is a node one of the chords of the enharmony?" [i] (>= i plain-count))
 
 (def ^:private index (let [m (js/Map.)] (.forEach nodes (fn [x i] (.set m (str (:key x) " " (:degree x)) i))) m))
 (def ^:private in-key (let [m (js/Map.)] (.forEach nodes (fn [x i] (when-not (.has m (:key x)) (.set m (:key x) [])) (.push (.get m (:key x)) i))) m))
-(def ^:private on-chord (let [m (js/Map.)] (.forEach nodes (fn [x i] (when-not (.has m (:chord x)) (.set m (:chord x) [])) (.push (.get m (:chord x)) i))) m))
+(def ^:private on-chord (let [m (js/Map.)] (.forEach plain (fn [x i] (when-not (.has m (:chord x)) (.set m (:chord x) [])) (.push (.get m (:chord x)) i))) m))
 
 (defn node-of "The node of a reading, or nil." [[k d]] (.get index (str k " " d)))
+(defn- pc [f] (mod (* 7 (mod f 12)) 12))
+(defn- pcs "What a chord sounds, as a name; an augmented 6th as the 7th it sounds like." [c]
+  (let [[f q] (chord-parts c)]
+    (case q "o" (str "o" (mod (pc f) 3)) "+" (str "+" (mod (pc f) 4)) (str "s" (pc f)))))
+(def ^:private on-sound (let [m (js/Map.)] (.forEach nodes (fn [x i] (when (chromatic? i) (let [k (str (:degree x) " " (pcs (:chord x)))] (when-not (.has m k) (.set m k [])) (.push (.get m k) i))))) m))
+(defn- nearer? "Is key f a nearer spelling than g to a tonic: fewer fifths away, then fewer accidentals?" [f g to]
+  (let [a (js/Math.abs (- f to)) b (js/Math.abs (- g to))] (or (< a b) (and (== a b) (< (js/Math.abs f) (js/Math.abs g))))))
+(defn respelled
+  "What chromatic node i sounds like in other keys: [node …], each key written once, as near as can be to the tonic of
+   the way's end. The chord as it stands in its own key is not one, nor is a diminished 7th kept on its root."
+  [i to]
+  (let [x (nth nodes i) out (js/Map.)]
+    (doseq [[_ a b] enharmonies :when (== a (:degree x))]
+      (doseq [j (or (.get on-sound (str b " " (pcs (:chord x)))) [])]
+        (let [y (nth nodes j) k (str b " " (:mode y) " " (pc (:tonic-at y))) had (.get out k)]
+          (when-not (or (== (pc (:tonic-at x)) (pc (:tonic-at y)))
+                        (and (== a :vii7) (== (pc (nth (chord-parts (:chord x)) 0)) (pc (nth (chord-parts (:chord y)) 0)))))
+            (when (or (nil? had) (nearer? (:tonic-at y) (:tonic-at (nth nodes had)) to)) (.set out k j))))))
+    (js/Array.from (.values out))))
 (def tonic-of (let [m (js/Map.)] (.forEach nodes (fn [x i] (when (:tonic x) (.set m (:key x) i)))) (fn [k] (.get m k))))
 
 (defn place-id [{:keys [in as]}] (str (nth in 0) " " (nth in 1) (if as (str " = " (nth as 0) " " (nth as 1)) "")))
@@ -173,17 +227,42 @@
                              :why (str (said s) " read again as " (said what))}))
                         rows)))))
 
+(defn enharmonic-moulds
+  "IJzerman's rereadings as topoi, with the examples of his chapter (ijzerman.edn) that do each."
+  [examples]
+  (vec (for [[family a b why section] enharmonies m1 ["major" "minor"] m2 ["major" "minor"] :when (and (row m1 a) (row m2 b))]
+         (let [s (str m1 " " a) what (str m2 " " b)
+               nos (vec (distinct (keep (fn [e] (when (some (fn [c] (and (:as c) (== (nth (:in c) 1) a) (== (nth (:as c) 1) b)
+                                                                            (== (:mode (read-name (nth (:in c) 0))) m1) (== (:mode (read-name (nth (:as c) 0))) m2))) (:chords e))
+                                                  (:id e))) examples)))]
+           {:id (mould-id s what) :family family :holes [:key :new-key] :state s :what what :n (count nos) :numbers nos
+            :source {:book "Job IJzerman, Harmony, Counterpoint, Partimento, chapter 9" :ref (str "section " section (if (seq nos) (str ", ex. " (.join nos ", ")) ""))}
+            :why (str (degree-word m1 a) " in " m1 " read again as " (degree-word m2 b) " in " m2 ": " why)}))))
+
 ;; ───────── counting and choosing ─────────
 
 (defn- state-of [i first?] (let [x (nth nodes i)] (if first? (str "start " (:mode x)) (str (:mode x) " " (:degree x)))))
 
 (defn world
   "What a search needs, made once for each question: {:from :to (key names) :chords :again (the most of each) :off
-   [mould ids] :pins {place: id} :beyond}. Its tables, from the last chord back: for each chord number, rereadings
+   [mould ids] :pins {place: id} :beyond :enharmonic (only the ways through an enharmony)}. Its tables, from the last chord back: for each chord number, rereadings
    spent, reading and whether it was just read again, how many ways reach the end and the cheapest one's cost."
-  [H {:keys [from to chords again off pins beyond]}]
-  (let [M (or chords 9) R (or again 5) w (inc R) N (count nodes) off (set (or off [])) pins (or pins {})
+  [H {:keys [from to chords again off pins beyond enharmonic]}]
+  ;; (r, the rereadings spent, goes from 0 to R; after an enharmony, from w to w + R)
+  (let [M (or chords 9) R (or again 5) w1 (inc R) w (if enharmonic (* 2 w1) w1) N (if enharmonic (count nodes) plain-count) off (set (or off [])) pins (or pins {})
         C (make-costs H beyond) goal (tonic-of to) first-node (tonic-of from)
+        goal-at (:tonic-at (nth nodes goal))
+        done? (fn [r] (or (not enharmonic) (>= r w1)))
+        left? (fn [r] (< (mod r w1) R))
+        spent (fn [r i] (if (and (chromatic? i) (< r w1)) (+ r 1 w1) (inc r)))
+        must? (fn [i] (and (chromatic? i) (not (== (:degree (nth nodes i)) :Ger-passing))))
+        ;; a step from or into a chromatic chord: its cost, or nil
+        coloured (fn [s x y fresh]
+                   (let [[_ _ _ like after] (or (get (get chromatic (:mode x)) (:degree x)) []) into (nth (or (get (get chromatic (:mode y)) (:degree y)) []) 3 nil)]
+                     (cond after (when (.includes after (:degree y)) (bits (/ 1 (count after))))
+                           (== into :tonic) (when (:tonic x) ((:step C) s :V fresh))
+                           into ((:step C) s into fresh)
+                           :else nil)))
         pin-at (fn [d] (let [p (aget pins (dec d))] (when p (let [x (read-id p)] [(node-of (:in x)) (if (:as x) (node-of (:as x)) -1)]))))
         pin (vec (map (fn [d] (if (== d 0) nil (pin-at d))) (range (+ M 2))))
         ;; the edges out of a node: [[to, cost, broken rule or nil] …]
@@ -193,20 +272,26 @@
                   (when-not (.has steps-memo k)
                     (let [s (state-of i first?) x (nth nodes i)]
                       (.set steps-memo k
-                            (vec (for [j (.get in-key (:key x)) :when (not (== (:chord (nth nodes j)) (:chord x)))]
-                                   (let [c ((:step C) s (:degree (nth nodes j)) fresh)]
-                                     (if (nil? c) [j ((:unheard C) s) :habit/step] [j c nil])))))))
+                            (filterv some?
+                                 (for [j (.get in-key (:key x)) :when (and (< j N) (not (== (:chord (nth nodes j)) (:chord x))))]
+                                   (if (or (chromatic? i) (chromatic? j))
+                                     (let [c (coloured s x (nth nodes j) fresh)] (when-not (nil? c) [j c nil]))
+                                     (let [c ((:step C) s (:degree (nth nodes j)) fresh)]
+                                       (if (nil? c) [j ((:unheard C) s) :habit/step] [j c nil]))))))))
                   (.get steps-memo k)))
         agains (fn [i d]
                  (let [first? (== d 1) k (str i (if first? "s" ""))]
                    (when-not (.has agains-memo k)
                      (let [s (state-of i first?) x (nth nodes i)]
                        (.set agains-memo k
+                             (if (chromatic? i)
+                               (let [js (respelled i goal-at) c (bits (/ 1 (js/Math.max 1 (count js))))]
+                                 (mapv (fn [j] [j c (if (.has off (mould-id s (state-of j false))) :mould/off nil)]) js))
                              (vec (for [j (.get on-chord (:chord x)) :when (not (== (:key (nth nodes j)) (:key x)))]
                                     (let [what (state-of j false) c ((:again C) s what)]
                                       (cond (.has off (mould-id s what)) [j (or c ((:unheard C) s)) :mould/off]
                                             (nil? c) [j ((:unheard C) s) :habit/again]
-                                            :else [j c nil])))))))
+                                            :else [j c nil]))))))))
                    (.get agains-memo k)))
         ;; … without the broken ones, for the places nothing is fixed at
         kept-of (fn [memo f] (fn [i d fresh] (let [es (f i d fresh)] (when-not (.has memo es) (.set memo es (.filter es (fn [e] (nil? (aget e 2)))))) (.get memo es))))
@@ -222,7 +307,7 @@
         last-pin (reduce max 0 (map (fn [k] (inc (js/Number k))) (js/Object.keys pins)))]
     (loop [d M]
       (when (>= d 1)
-        (loop [r R]
+        (loop [r (dec w)]
           (when (>= r 0)
             ;; just read again (or not to be): only a step
             (let [go (fn [i fresh]
@@ -231,7 +316,7 @@
                            (let [e (aget es k) j (aget e 0) cost (aget e 1)]
                              (if (and (< d M) (reach? (inc d) j (aget e 2)))
                                (let [q (at (inc d) r j)
-                                     stop? (and (== j goal) (:dominant (nth nodes i)) (>= (inc d) last-pin) (read? (inc d) -1 nil))]
+                                     stop? (and (== j goal) (:dominant (nth nodes i)) (>= (inc d) last-pin) (done? r) (read? (inc d) -1 nil))]
                                  (recur (inc k)
                                         (+ n (aget nF q) (if stop? 1 0))
                                         (js/Math.min c (+ cost (aget cF q)) (if stop? (+ cost (stop-cost j)) js/Infinity))
@@ -244,13 +329,13 @@
                   (recur (inc i))))
               (loop [i 0]
                 (when (< i N)
-                  (let [[n0 c0] (if (read? d -1 nil) (go i true) [0 js/Infinity])
-                        es (if (< r R) (if (nth pin d) (agains i d) (agains-kept i d)) [])]
+                  (let [[n0 c0] (if (and (not (must? i)) (read? d -1 nil)) (go i true) [0 js/Infinity])
+                        es (if (left? r) (if (nth pin d) (agains i d) (agains-kept i d)) [])]
                     (loop [k 0 n n0 c c0]
                       (if (< k (count es))
                         (let [e (aget es k) j (aget e 0)]
                           (if (read? d j (aget e 2))
-                            (let [q (+ (* (+ (* d w) r 1) N) j)]
+                            (let [q (at d (spent r i) j)]
                               (recur (inc k) (+ n (aget nA q)) (js/Math.min c (+ (aget e 1) (aget cA q)))))
                             (recur (inc k) n c)))
                         (do (aset nF (at d r i) n) (aset cF (at d r i) c)))))
@@ -258,7 +343,7 @@
             (recur (dec r))))
         (recur (dec d))))
     {:M M :R R :goal goal :first first-node :steps steps :agains agains :reach? reach? :read? read? :at at
-     :last-pin last-pin :stop-cost stop-cost
+     :last-pin last-pin :stop-cost stop-cost :enharmonic (js/Boolean enharmonic) :done? done? :left? left? :spent spent :must? must?
      :ways-in (fn [d r i] (aget nF (at d r i))) :ways-on (fn [d r i] (aget nA (at d r i)))
      :cost-in (fn [d r i] (aget cF (at d r i))) :cost-on (fn [d r i] (aget cA (at d r i)))
      :count (if (reach? 1 first-node nil) (aget nF (at 1 0 first-node)) 0)}))
@@ -291,25 +376,25 @@
     (when (< d (:M W))
       (doseq [[j cost broken] ((:steps W) i d fresh)]
         (when (or all ((:reach? W) d2 j broken))
-          (when (and (or all ((:read? W) d2 -1 nil)) (== j (:goal W)) (:dominant (nth nodes i)) (>= d2 (:last-pin W)))
+          (when (and (or all ((:read? W) d2 -1 nil)) (== j (:goal W)) (:dominant (nth nodes i)) (>= d2 (:last-pin W)) ((:done? W) r))
             (.push out {:place {:in (ref j)} :node j :as-node nil :cost (+ cost ((:stop-cost W) j)) :rest 0 :futures 1 :r r :end true :broken broken}))
-          (when (or all ((:read? W) d2 -1 nil))
+          (when (and (not ((:must? W) j)) (or all ((:read? W) d2 -1 nil)))
             ;; not read again: only its ways on by a step from a fresh reading
             (let [[n c] (loop [es ((:steps W) j d2 true) k 0 n 0 c js/Infinity]
                           (if (and (< k (count es)) (< d2 (:M W)))
                             (let [[q cq bq] (nth es k)]
                               (if ((:reach? W) (inc d2) q bq)
-                                (let [stop? (and (== q (:goal W)) (:dominant (nth nodes j)) (>= (inc d2) (:last-pin W)) ((:read? W) (inc d2) -1 nil))]
+                                (let [stop? (and (== q (:goal W)) (:dominant (nth nodes j)) (>= (inc d2) (:last-pin W)) ((:done? W) r) ((:read? W) (inc d2) -1 nil))]
                                   (recur es (inc k) (+ n ((:ways-in W) (inc d2) r q) (if stop? 1 0))
                                          (js/Math.min c (+ cq ((:cost-in W) (inc d2) r q)) (if stop? (+ cq ((:stop-cost W) q)) js/Infinity))))
                                 (recur es (inc k) n c)))
                             [n c]))]
               (.push out {:place {:in (ref j)} :node j :as-node nil :cost cost :rest c :futures n :r r :broken broken})))
-          (when (< r (:R W))
+          (when ((:left? W) r)
             (doseq [[q cq bq] ((:agains W) j d2)]
               (when (or all ((:read? W) d2 q bq))
                 (.push out {:place {:in (ref j) :as (ref q)} :node j :as-node q :cost (+ cost cq)
-                            :rest ((:cost-on W) d2 (inc r) q) :futures ((:ways-on W) d2 (inc r) q) :r (inc r) :broken (or broken bq)})))))))
+                            :rest ((:cost-on W) d2 ((:spent W) r j) q) :futures ((:ways-on W) d2 ((:spent W) r j) q) :r ((:spent W) r j) :broken (or broken bq)})))))))
     out))
 
 (defn first-options "The first chord, read again or not: as options, for chord 1." [W all]
@@ -354,6 +439,16 @@
 (defn- said-in [H s] (let [nos (get (:numbers H) s)] (if nos (str "Reger, no" (if (> (count nos) 1) "s" "") ". " (.join (.slice nos 0 6) ", ") (if (> (count nos) 6) (str " and " (- (count nos) 6) " more") "")) nil)))
 (defn- state-words [s] (let [[m d] (.split s " ")] (if (== m "start") "the first tonic" (degree-word m d))))
 
+(defn- coloured-why "Why a chromatic chord comes, or what comes after one; nil between two of Reger's." [H state x]
+  (let [[m d] (.split state " ") into (nth (or (get (get chromatic (:mode x)) (:degree x)) []) 3 nil)]
+    (cond (get (get chromatic m) d) "how it resolves in IJzerman, chapter 9"
+          (== into :tonic) "the tonic's neighbour, in the place of a dominant (IJzerman, ex. 9.30)"
+          into (str "in the place of " (degree-word (:mode x) into) (let [t (said-in H (str state " > " into))] (if t (str " (" t ")") "")))
+          :else nil)))
+(defn- enharmony-why [x y]
+  (let [[_ _ _ why section] (or (first (filter (fn [[_ a b]] (and (== a (:degree x)) (== b (:degree y)))) enharmonies)) [])]
+    (when why (str why " (IJzerman, section " section "). Written again: " (chord-words (:chord y))))))
+
 (defn whys
   "Why a chord comes after a state, and why it is read again: [sentence …]."
   [H state o]
@@ -363,9 +458,9 @@
         s2 (when q (str (if state here (str "start " (:mode x))) " = " (:mode q) " " (:degree q)))
         cap (fn [s] (str (.toUpperCase (.slice s 0 1)) (.slice s 1)))]
     (filterv some?
-             [(when s1 (str (cap (degree-word (:mode x) what)) " of " (key-words (:key x)) " after " (state-words state) ": " (or (said-in H s1) "Reger never does it")))
+             [(when s1 (str (cap (degree-word (:mode x) what)) " of " (key-words (:key x)) " after " (state-words state) ": " (or (coloured-why H state x) (said-in H s1) "Reger never does it")))
               (when s2 (str (chord-words (:chord x)) " is " (degree-word (:mode x) what) " of " (key-words (:key x)) " and " (degree-word (:mode q) (:degree q)) " of " (key-words (:key q)) ": "
-                            (or (said-in H s2) "Reger never reads it so")))])))
+                            (or (enharmony-why x q) (said-in H s2) "Reger never reads it so")))])))
 
 (defn trace
   "Study 91's trace of a way: an entry for each chord, its alternatives (what else could follow the chords before it and
@@ -413,7 +508,7 @@
           (let [p (nth places (dec d)) opts (if (== d 1) (first-options W true) (options W (dec d) r i fresh true))]
             (.push out (entry d opts (place-id p) state))
             (let [j (node-of (:in p)) q (when (:as p) (node-of (:as p)))]
-              (recur (inc d) (if q (inc r) r) (or q j) (not q)
+              (recur (inc d) (if q ((:spent W) r j) r) (or q j) (not q)
                      (if q (state-of q false) (state-of j (== d 1))))))))
       ;; nothing passes through all that is fixed: it stays, the rest is empty
       (let [last-d (reduce max 1 (map #(inc (js/Number %)) (js/Object.keys pins)))]
@@ -440,10 +535,11 @@
             (recur (inc d) (if q (state-of q false) here) (not q))))))))
 
 (defn system
-  "The ways from one key to another as a system of Study 91's contract: run gives the trace of the cheapest way."
+  "The ways from one key to another as a system of Study 91's contract: run gives the trace of the cheapest way. With
+   {:enharmonic true}, the ways through an enharmony, and IJzerman's moulds with Reger's."
   [examples from to opts]
   (let [H (habits examples nil)]
-    {:id "modulation" :title (str from " to " to) :given {:from from :to to} :moment nil :pins true :topoi (moulds H)
+    {:id "modulation" :title (str from " to " to) :given {:from from :to to} :moment nil :pins true :topoi (if (:enharmonic opts) (vec (concat (moulds H) (enharmonic-moulds []))) (moulds H))
      :run (fn [o]
             (let [W (world H (merge {:from from :to to} (or opts {}) {:off (:off o) :pins (:pins o)})) b (best W 1 nil)]
               (trace H W (if (seq b) (:places (first b)) []) (:pins o))))}))
@@ -455,11 +551,14 @@
    chord struck again is one place, read again if either is."
   [examples from to]
   (let [a (read-name from) b (read-name to)
+        ;; (IJzerman's are the same way wherever they sound the same: his keys may be written again)
+        far (fn [p q loose] (let [d (- (:tonic q) (:tonic p))] (if loose (mod d 12) d)))
         [lo hi] keys-range]
     (vec (keep (fn [e]
                  (let [x (read-name (:from e)) y (read-name (:to e)) by (- (:tonic a) (:tonic x))]
-                   (when (and (== (:mode a) (:mode x)) (== (:mode b) (:mode y)) (== (- (:tonic b) (:tonic a)) (- (:tonic y) (:tonic x))))
-                     (let [mv (fn [[k d]] (let [q (read-name k) f (+ (:tonic q) by)] (when (and (>= f lo) (<= f hi)) [(:name (t/key_of f (:mode q))) d])))
+                   (when (and (== (:mode a) (:mode x)) (== (:mode b) (:mode y)) (== (far a b (:enharmonic e)) (far x y (:enharmonic e))))
+                     (let [mv (fn [[k d]] (let [q (read-name k) f0 (+ (:tonic q) by)
+                                              f (if (and (:enharmonic e) (not (== k (:from e)))) (+ (:tonic b) (- (:tonic q) (:tonic y))) f0)] (when (and (>= f lo) (<= f hi)) [(:name (t/key_of f (:mode q))) d])))
                            places (reduce (fn [acc c]
                                             (let [p (cond-> {:in (mv (:in c))} (:as c) (assoc :as (mv (:as c)))) q (.at acc -1)]
                                               (if (and q (:in p) (:in q)
