@@ -25,6 +25,7 @@ __export(core_exports, {
   said: () => said,
   solve: () => solve,
   tally: () => tally,
+  told: () => told,
   weight: () => weight,
   why_of: () => why_of
 });
@@ -240,7 +241,7 @@ var draw = function(alts, r, temp) {
   }
   ;
 };
-var run_step = function(step3, style2, ctx, opts) {
+var by_places = function(step3, style2, ctx, opts) {
   const places_1 = get(step3, "places")(ctx);
   const pins_2 = get(opts, "pins");
   const pinned_3 = into({}, keep((function(p__40) {
@@ -352,6 +353,16 @@ var run_step = function(step3, style2, ctx, opts) {
   }
   ;
 };
+var run_step = function(step3, style2, ctx, opts) {
+  const temp__23135__auto___1 = get(step3, "search");
+  if (truth_(temp__23135__auto___1)) {
+    const search_2 = temp__23135__auto___1;
+    return search_2(assoc(ctx, "style", style2), truth_(opts) ? opts : {});
+  } else {
+    return by_places(step3, style2, ctx, opts);
+  }
+  ;
+};
 var solve = function(problem3, style2, opts) {
   return reduce((function(acc, step3) {
     if (contains_QMARK_(get(acc, "chosen"), get(step3, "id"))) {
@@ -365,6 +376,64 @@ var solve = function(problem3, style2, opts) {
     const trace_7 = get(map___1_5, "trace");
     return assoc(acc, "chosen", assoc(get(acc, "chosen"), get(step3, "id"), chosen_6), "trace", into(get(acc, "trace"), trace_7));
   }), { "given": get(problem3, "given"), "chosen": {}, "trace": [] }, get(problem3, "steps"));
+};
+var told = function(trace, words) {
+  const map___1_3 = truth_(words) ? words : {};
+  const map___1_4 = truth_(sequential_QMARK_(map___1_3)) ? truth_(vector_QMARK_(map___1_3)) ? map___1_3 : seq_to_map_for_destructuring(map___1_3) : map___1_3;
+  const label_5 = get(map___1_4, "label", (function(c) {
+    return get(c, "id");
+  }));
+  const topos_6 = get(map___1_4, "topos", (function(_2) {
+    return null;
+  }));
+  const place_7 = get(map___1_4, "place", (function(e) {
+    return { "id": `${get(e, "index") ?? ""}`, "label": `${get(e, "step") ?? ""}${" "}${get(e, "index") + 1}` };
+  }));
+  const at_8 = get(map___1_4, "at", (function(e) {
+    return [["place", get(e, "index")]];
+  }));
+  const costs_9 = get(map___1_4, "costs", "core/costs");
+  const refused_10 = get(map___1_4, "refused", "core/refused");
+  const drawn_11 = get(map___1_4, "drawn");
+  const one_12 = (function(j, claims) {
+    return { "id": get(get(j, "cand"), "id"), "label": label_5(get(j, "cand")), "topos": topos_6(get(j, "cand")), "claims": claims };
+  });
+  return mapv((function(e) {
+    if (get(e, "index") == null) {
+      return e;
+    } else {
+      const there_13 = at_8(e);
+      const alts_14 = get(e, "alternatives");
+      const lost_15 = get(e, "pin-refused");
+      const first_of_16 = !(get(e, "chosen") == null) ? nth(alts_14, get(e, "chosen")) : null;
+      const costing_17 = (function(x) {
+        return { "claim": costs_9, "rule": get(x, "rule"), "by": "engine", "at": there_13, "cost": get(x, "cost"), "why": why_of(get(x, "why")) };
+      });
+      const refusing_18 = (function(x) {
+        return { "claim": refused_10, "rule": get(x, "rule"), "by": "engine", "at": there_13, "refused": true, "why": why_of(get(x, "why")) };
+      });
+      const G__42_19 = { "step": get(e, "step"), "place": place_7(e), "chosen": truth_(first_of_16) ? get(get(first_of_16, "cand"), "id") : null, "by": get(e, "by"), "why": first_of_16 == null ? "nothing is left" : get(e, "by") === "musician" ? "fixed by the musician" : truth_(drawn_11) ? "drawn, the cheaper the likelier" : "the least cost", "remain": count(alts_14), "alternatives": mapv((function(j) {
+        return assoc(one_12(j, mapv(costing_17, get(j, "costs"))), "cost", get(j, "cost"));
+      }), alts_14), "refused": mapv((function(j) {
+        return one_12(j, [refusing_18(get(j, "refused"))]);
+      }), get(e, "refused")) };
+      if (truth_(lost_15)) {
+        return { ...G__42_19, ["warning"]: `${(() => {
+          const or_20_21 = get(lost_15, "rule");
+          if (truth_(or_20_21)) {
+            return or_20_21;
+          } else {
+            return "no rule";
+          }
+          ;
+        })() ?? ""}${": "}${why_of(get(lost_15, "why")) ?? ""}` };
+      } else {
+        return G__42_19;
+      }
+      ;
+    }
+    ;
+  }), trace);
 };
 var cost_of = function(table, outcome, k) {
   const total_1 = reduce(_PLUS_, 0, vals(truth_(table) ? table : {}));
@@ -522,8 +591,8 @@ var spelled_fifths = function(s) {
 var fifths_name = function(f) {
   const alter_1 = Math.floor((f + 1) / 7);
   const base_2 = f - 7 * alter_1;
-  const letter_3 = some((function(p__68) {
-    const vec___4_7 = p__68;
+  const letter_3 = some((function(p__69) {
+    const vec___4_7 = p__69;
     const l_8 = nth(vec___4_7, 0, null);
     const v_9 = nth(vec___4_7, 1, null);
     if (v_9 === base_2) {
@@ -532,8 +601,8 @@ var fifths_name = function(f) {
     ;
   }), letter_fifths);
   return `${letter_3 ?? ""}${(() => {
-    const G__69_10 = alter_1;
-    switch (G__69_10) {
+    const G__70_10 = alter_1;
+    switch (G__70_10) {
       case 2:
         return "##";
         break;
@@ -603,8 +672,8 @@ var neighbours = function(k) {
   return [["tonic", k], ["dominant", d_1], ["subdominant", s_2], ["relative", relative(k)], ["relative-dominant", relative(d_1)], ["relative-subdominant", relative(s_2)], ["parallel", other_3(k)], ["dominant-parallel", other_3(d_1)]];
 };
 var relation = function(a, b) {
-  return some((function(p__70) {
-    const vec___1_4 = p__70;
+  return some((function(p__71) {
+    const vec___1_4 = p__71;
     const r_5 = nth(vec___1_4, 0, null);
     const k_6 = nth(vec___1_4, 1, null);
     if (truth_(same_key_QMARK_(k_6, b))) {
@@ -623,8 +692,8 @@ var distance = function(a, b) {
   ;
 };
 var syllables = { "ti": 5, "di": 7, "sol": 1, "fi": 6, "do": 0, "li": 10, "re": 2, "la": 3, "te": -2, "mi": 4, "ra": -5, "ri": 9, "se": -6, "le": -4, "me": -3, "si": 8, "fa": -1 };
-var by_fifths = into({}, map((function(p__71) {
-  const vec___1_4 = p__71;
+var by_fifths = into({}, map((function(p__72) {
+  const vec___1_4 = p__72;
   const s_5 = nth(vec___1_4, 0, null);
   const f_6 = nth(vec___1_4, 1, null);
   return [f_6, s_5];
@@ -653,8 +722,8 @@ var chord = function(m2, c) {
   return get(get(chords, m2), c);
 };
 var chords_over = function(m2, b) {
-  return vec(keep((function(p__72) {
-    const vec___1_4 = p__72;
+  return vec(keep((function(p__73) {
+    const vec___1_4 = p__73;
     const c_5 = nth(vec___1_4, 0, null);
     const ds_6 = nth(vec___1_4, 1, null);
     if (contains_QMARK_(ds_6, b)) {
@@ -2576,14 +2645,14 @@ var applied = function(pl) {
     ;
   }), range(n_3 - 1));
   if (count(ch_4) >= 2) {
-    return assoc(pl, "applied", true, "pcs", reduce((function(v, p__66) {
-      const vec___7_10 = p__66;
+    return assoc(pl, "applied", true, "pcs", reduce((function(v, p__67) {
+      const vec___7_10 = p__67;
       const j_11 = nth(vec___7_10, 0, null);
       const b_12 = nth(vec___7_10, 1, null);
       const __13 = nth(vec___7_10, 2, null);
       return assoc(v, j_11, b_12);
-    }), pcs_2, ch_4), "roots", into({}, map((function(p__67) {
-      const vec___14_17 = p__67;
+    }), pcs_2, ch_4), "roots", into({}, map((function(p__68) {
+      const vec___14_17 = p__68;
       const j_18 = nth(vec___14_17, 0, null);
       const __19 = nth(vec___14_17, 1, null);
       const r_20 = nth(vec___14_17, 2, null);
@@ -3893,12 +3962,12 @@ var units = function(cand, place) {
     })(), t, null);
     const fig_4 = truth_(ch_1) ? get(engine_figure, get(ch_1, "figure")) : null;
     const pcs_5 = truth_(ch_1) ? pcsOf(ch_1) : null;
-    const G__73_6 = { "midi": m2, "units": 1, "strong": [boolean$(nth(get(place, "strong"), t, null))], "key": nth(get(cand, "keys"), t) };
-    const G__73_7 = truth_(fig_4) ? { ...G__73_6, ["fig"]: fig_4 } : G__73_6;
+    const G__74_6 = { "midi": m2, "units": 1, "strong": [boolean$(nth(get(place, "strong"), t, null))], "key": nth(get(cand, "keys"), t) };
+    const G__74_7 = truth_(fig_4) ? { ...G__74_6, ["fig"]: fig_4 } : G__74_6;
     if (truth_(pcs_5)) {
-      return assoc(G__73_7, "pcs", pcs_5);
+      return assoc(G__74_7, "pcs", pcs_5);
     } else {
-      return G__73_7;
+      return G__74_7;
     }
     ;
   }), get(cand, "bass")));
@@ -3950,15 +4019,15 @@ var tie_inners = function(cand, place) {
             ;
           }), [from_6, at_7]) && (nth(bass_15, to_8) < m_28 - d_16 && m_28 - d_16 < nth(sop_14, to_8))))) {
             yield yield* (function* () {
-              const G__74_29 = {};
-              G__74_29[v_20 === "A" ? "alto" : "tenor"] = vec(lazy((function* () {
+              const G__75_29 = {};
+              G__75_29[v_20 === "A" ? "alto" : "tenor"] = vec(lazy((function* () {
                 for (let G__30 of iterable(range(n_13))) {
                   const q_31 = G__30;
                   yield q_31 === from_6 || q_31 === at_7 ? m_28 : q_31 === to_8 ? m_28 - d_16 : null;
                 }
                 return null;
               })));
-              return G__74_29;
+              return G__75_29;
             })();
           }
         }
@@ -4078,8 +4147,8 @@ var trait_rates = { "tenor-above-alto": 0.01343, "alto-above-soprano": 172e-5, "
 var trait_cost = function(k) {
   return -Math.log(get(trait_rates, k));
 };
-var crossing_cost = function(N2, p__75) {
-  const map___1_3 = p__75;
+var crossing_cost = function(N2, p__76) {
+  const map___1_3 = p__76;
   const map___1_4 = truth_(sequential_QMARK_(map___1_3)) ? truth_(vector_QMARK_(map___1_3)) ? map___1_3 : seq_to_map_for_destructuring(map___1_3) : map___1_3;
   const x_5 = get(map___1_4, "x");
   const c_6 = (N2.D(nth(x_5, 1)) > N2.D(nth(x_5, 0)) ? trait_cost("alto-above-soprano") : 0) + (N2.D(nth(x_5, 2)) > N2.D(nth(x_5, 1)) ? trait_cost("tenor-above-alto") : 0);
@@ -4090,8 +4159,8 @@ var crossing_cost = function(N2, p__75) {
   }
   ;
 };
-var apart_cost = function(N2, p__76) {
-  const map___1_3 = p__76;
+var apart_cost = function(N2, p__77) {
+  const map___1_3 = p__77;
   const map___1_4 = truth_(sequential_QMARK_(map___1_3)) ? truth_(vector_QMARK_(map___1_3)) ? map___1_3 : seq_to_map_for_destructuring(map___1_3) : map___1_3;
   const x_5 = get(map___1_4, "x");
   const c_6 = (N2.D(nth(x_5, 0)) - N2.D(nth(x_5, 1)) > 7 ? trait_cost("soprano-alto-apart") : 0) + (N2.D(nth(x_5, 1)) - N2.D(nth(x_5, 2)) > 7 ? trait_cost("alto-tenor-apart") : 0);
@@ -4102,8 +4171,8 @@ var apart_cost = function(N2, p__76) {
   }
   ;
 };
-var leading_tone_cost = function(N2, p__77) {
-  const map___1_3 = p__77;
+var leading_tone_cost = function(N2, p__78) {
+  const map___1_3 = p__78;
   const map___1_4 = truth_(sequential_QMARK_(map___1_3)) ? truth_(vector_QMARK_(map___1_3)) ? map___1_3 : seq_to_map_for_destructuring(map___1_3) : map___1_3;
   const t_5 = get(map___1_4, "t");
   const x_6 = get(map___1_4, "x");
@@ -4132,8 +4201,8 @@ var classes_of = function(N2, t, x) {
     return N2.V[i].vertical(t, c).cls;
   }), x));
 };
-var chord_check = function(N2, p__78) {
-  const map___1_3 = p__78;
+var chord_check = function(N2, p__79) {
+  const map___1_3 = p__79;
   const map___1_4 = truth_(sequential_QMARK_(map___1_3)) ? truth_(vector_QMARK_(map___1_3)) ? map___1_3 : seq_to_map_for_destructuring(map___1_3) : map___1_3;
   const t_5 = get(map___1_4, "t");
   const x_6 = get(map___1_4, "x");
@@ -4181,8 +4250,8 @@ var chord_check = function(N2, p__78) {
   }
   ;
 };
-var incomplete_cost = function(N2, p__79) {
-  const map___1_3 = p__79;
+var incomplete_cost = function(N2, p__80) {
+  const map___1_3 = p__80;
   const map___1_4 = truth_(sequential_QMARK_(map___1_3)) ? truth_(vector_QMARK_(map___1_3)) ? map___1_3 : seq_to_map_for_destructuring(map___1_3) : map___1_3;
   const t_5 = get(map___1_4, "t");
   const x_6 = get(map___1_4, "x");
@@ -4247,8 +4316,8 @@ var group_rule = function(g) {
     const c_4 = reduce(_PLUS_, 0, map(second, xs_2));
     if (truth_(seq(xs_2))) {
       return { "cost": c_4, "why": (function() {
-        return `${"bach-4's "}${vec(map((function(p__80) {
-          const vec___5_8 = p__80;
+        return `${"bach-4's "}${vec(map((function(p__81) {
+          const vec___5_8 = p__81;
           const f_9 = nth(vec___5_8, 0, null);
           const v_10 = nth(vec___5_8, 1, null);
           return `${f_9 ?? ""}${" "}${v_10.toFixed(2) ?? ""}`;
@@ -4271,8 +4340,8 @@ var other_rule = { "id": "voices/other", "kind": "soft", "doc": "bach-4's other 
   }), Object.keys(ps_1));
   if (truth_(seq(xs_2))) {
     return { "cost": reduce(_PLUS_, 0, map(second, xs_2)), "why": (function() {
-      return `${"bach-4's "}${vec(map((function(p__81) {
-        const vec___4_7 = p__81;
+      return `${"bach-4's "}${vec(map((function(p__82) {
+        const vec___4_7 = p__82;
         const f_8 = nth(vec___4_7, 0, null);
         const v_9 = nth(vec___4_7, 1, null);
         return `${f_8 ?? ""}${" "}${v_9.toFixed(2) ?? ""}`;
