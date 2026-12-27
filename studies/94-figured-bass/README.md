@@ -79,5 +79,10 @@ and tenor fit under the first bass in all of them. The melodies are passages, so
 and tenor fit (the first, or any), how many end on the tonic in root position, its steps, leaps and range, its time,
 and how far apart the first basses of two engines are (the share of quarters whose pitch class differs).
 
+On the page each engine writes in a Worker of its own (`aside.mjs`, the same way as cac's), all four at once: the page is
+not held while they search (on one phrase, its longest stall went from 5.3 s to 57 ms, and the four columns from 9.7 s
+to 5.2 s), each column shows as its engine is done, and choosing another phrase stops what was being written. Where a
+browser has no module Workers, the engines answer on the page's thread, as before.
+
 The engine is Clojure (`engine/*.cljc`), compiled to `kairotic/*.mjs` by Squint (`node tools/compile.mjs`). Tests:
 `tests/kernel.html` and `tests/page.html`.

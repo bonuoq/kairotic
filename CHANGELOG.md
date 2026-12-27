@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Study 94 no longer holds the page while its engines write** (#731). Each engine writes in a Worker of its own
+  (`studies/94-figured-bass/aside.mjs`, the way of cac's `aside.mjs`), all four at once; each column shows as its engine
+  is done, and another phrase stops what was being written. On one phrase the longest stall went from 5.3 s to 57 ms.
 - **`?work=<id>` opens an example work already made** (#382). Kairotic Pages makes the example works on every deploy
   (`examples/works/make.mjs` into `works/<id>.kairotic`), and a link such as `?work=canon` opens one as a new solo
   work with its whole history, as *Open a file…* would. A topic's example works are links that open them.

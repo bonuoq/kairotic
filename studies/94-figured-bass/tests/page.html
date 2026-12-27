@@ -19,6 +19,7 @@ const fire = (el, type) => el.dispatchEvent(new w.Event(type, { bubbles: true })
 const heads = () => $$(".engine h3").map((h) => h.textContent);
 try {
   is("the page loads, and the four engines write under the first phrase", await wait(() => w.kairoticReady) && $$(".engine").length === 4 && $$(".engine").every((e) => e.querySelectorAll(".line").length > 0));
+  is("the engines write off the page's thread, each in a Worker of its own", w.kairoticFigured.aside.aside() === true);
   is("each engine named, with where it comes from and whose its figures are", heads().join() === "The bridge,Partimento,Counterpoint,Elaboration" && $$(".engine .about").length === 4);
   is("every bass says whether alto and tenor fit under it, and how it ends", $$(".line").every((b) => /fit|obey|cannot/.test(b.textContent) && /ends/.test(b.textContent)));
   $('[data-engine="partimento"] .line').click();

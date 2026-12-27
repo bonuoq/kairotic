@@ -124,6 +124,7 @@ body.in-deck .not-deck { display: none; }
 // (studies/_shared/chorales, CC BY-NC-SA: read here, not copied); then the page (ClojureScript, below).
 try {
   const [C, F, M, D, S] = await Promise.all([import("./kairotic/challenge.mjs"), import("./kairotic/figuration.mjs"), import("./kairotic/measure.mjs"), import("./kairotic/deck.mjs"), import("./kairotic/sharing.mjs")]);
+  const aside = await import("./aside.mjs");
   const [melodies, decks] = await Promise.all([M.loadMelodies(), D.loadDecks()]);
   let chorales = [];
   try {
@@ -135,7 +136,7 @@ try {
     }
     chorales = [...by.values()];
   } catch (e) { console.warn("no chorales", e); }
-  window.kairoticFigured = { C, figuration: F, sharing: S, M, D, decks, melodies: [...melodies, ...chorales] };
+  window.kairoticFigured = { C, aside, figuration: F, sharing: S, M, D, decks, melodies: [...melodies, ...chorales] };
   if (document.readyState === "loading") await new Promise((r) => window.addEventListener("DOMContentLoaded", r, { once: true }));
   scittle.core.eval_string(document.getElementById("page-cljs").textContent);
 } catch (e) {
@@ -145,13 +146,14 @@ try {
 <script type="application/x-kairotic" id="page-cljs">
 (ns figured-page (:require [clojure.string :as str]))
 
-;; Kairotic · Study 94 · figured bass: the page. The engines write in order, one after another, each shown as it
-;; comes; one state; every view drawn from it.
+;; Kairotic · Study 94 · figured bass: the page. The engines write at once, each in a Worker of its own (aside.mjs),
+;; each shown as it comes; one state; every view drawn from it.
 
 (def B (.-kairoticFigured js/window))
 (def C (.-C B))
 (def F (.-figuration B)) ; (not a one-letter name on that object: Scittle, minified, may read it as its own)
 (def Sh (.-sharing B))
+(def aside (.-aside B))   ; the engines, each in a Worker of its own
 (def melodies (.-melodies B))
 (def engines (js->clj (.-ENGINES C) :keywordize-keys true))
 (defn $ [id] (js/document.getElementById id))
@@ -398,24 +400,24 @@ try {
 
 (defn draw! [] (draw-engines!) (draw-roll!) (when-not (:deck @state) (draw-figuration!)))
 
-;; ── writing: one engine at a time, so each shows as it comes ──
+;; ── writing: each engine in a Worker of its own (aside.mjs), all at once, so that the page is not held while they search
+;; and each column shows as its engine is done; another phrase stops what was being written for the last one ──
 (declare draw-deck! fill-phrases!)
 (defn write! []
-  (let [me (swap! run-id inc) p (phrase) k (key-of) ids (mapv :id engines)]
+  (let [me (swap! run-id inc) p (phrase) k (key-of) ids (mapv :id engines) left (atom (count ids))
+        done! (fn [] (when (and (= me @run-id) (zero? (swap! left dec)))
+                       (set! (.-textContent ($ "status")) "") (when (:deck @state) (draw-deck!)) (set! (.-kairoticReady js/window) true)))]
     (reset! written {}) (swap! state assoc :sel nil :fixed {} :quarter nil :held {} :at nil) (draw!)
+    (set! (.-kairoticReady js/window) false)
     (set! (.-textContent ($ "status")) "the engines are writing…")
-    (letfn [(go [[id & more]]
-              (js/setTimeout
-               (fn []
-                 (when (= me @run-id)
-                   (if-not id
-                     (do (set! (.-textContent ($ "status")) "") (when (:deck @state) (draw-deck!)) (set! (.-kairoticReady js/window) true))
-                     (let [w (.write C p k (clj->js {:engines [id]})) got (aget w id)]
-                       (swap! written assoc id {:lines (vec (.-lines got)) :ms (.-ms got)})
-                       (draw!)
-                       (go more)))))
-               30))]
-      (go ids))))
+    (doseq [id ids]
+      (-> (.ask aside id "write" #js [p k (clj->js {:engines [id]})] #js {:fresh true})
+          (.then (fn [w] (when (= me @run-id)
+                           (let [got (aget w id)] (swap! written assoc id {:lines (vec (.-lines got)) :ms (.-ms got)}) (draw!)))
+                   (done!)))
+          (.catch (fn [e] (js/console.error e)
+                    (when (= me @run-id) (swap! written assoc id {:lines [] :ms 0 :error (str (.-message e))}) (draw!))
+                    (done!)))))))
 
 ;; ── sound: Study 76's soft organ ──
 (defonce ac (atom nil)) (defonce sounding (atom []))
