@@ -48,12 +48,15 @@
                   (range n))))
         xs)))
 
-(defn- set-chorale "The voices that move least with the melody on top, a span at a time; nil when none fit." [xs]
+(defn- set-chorale
+  "The voices that move least with the melody on top, a span at a time; nil when none fit. hear, when given, is what
+   another line that sounds with them has to say of each move (Study 97): (hear span before now), a cost, before nil at the start."
+  [xs hear]
   (let [layers (mapv (fn [x] (s/voicings (assoc x :soprano (:top x)))) xs)
         ;; how a span is left: its soprano is by then the melody's last note over it
         left (fn [k v] (let [x (nth xs k) so (nth v 0)] (if (== (:top x) (:leaves x)) v (.concat [[(:leaves x) (nth so 1) (nth so 2 nil)]] (.slice v 1)))))]
     (when (every? #(> (count %) 0) layers)
-      (loop [k 1 costs (mapv (fn [v] (reduce + 0 (map (fn [i m] (* 0.5 (js/Math.abs (- (nth (nth v i) 0) m)))) [1 2 3] [64 57 48]))) (nth layers 0)) backs []]
+      (loop [k 1 costs (mapv (fn [v] (+ (if hear (hear (nth xs 0) nil v) 0) (reduce + 0 (map (fn [i m] (* 0.5 (js/Math.abs (- (nth (nth v i) 0) m)))) [1 2 3] [64 57 48])))) (nth layers 0)) backs []]
         (if (< k (count xs))
           (let [ls (mapv #(left (dec k) %) (nth layers (dec k))) before (nth xs (dec k)) within (:within (nth xs k)) back [] now []]
             (doseq [y (nth layers k)]
@@ -61,7 +64,7 @@
                 (if (< i (count ls))
                   (if (and (< (nth costs i) b) (or (not within) (== (nth (nth y 3) 0) (nth (nth (nth ls i) 3) 0))))
                     ;; (the melody is given: its own steps are not judged, only its parallels)
-                    (let [c (+ (nth costs i) (s/move_cost (nth ls i) y nil (:resolves before) true))] (if (< c b) (recur (inc i) c i) (recur (inc i) b from)))
+                    (let [c (+ (nth costs i) (s/move_cost (nth ls i) y nil (:resolves before) true) (if hear (hear (nth xs k) (nth ls i) y) 0))] (if (< c b) (recur (inc i) c i) (recur (inc i) b from)))
                     (recur (inc i) b from))
                   (do (.push now b) (.push back from)))))
             (recur (inc k) now (conj backs back)))
@@ -87,9 +90,9 @@
 (defn chorale
   "A way as a chorale: {:spans :voices :bass (the pins its bass was made with) :turned [chord ids]}. The bass is the
    habit's; where no voices fit over it, the likeliest one that takes them, with one chord or two turned over, and :turned
-   says which. :voices is nil when none does."
-  [BH chords ss pass pins]
-  (let [pins (or pins {}) make (fn [p] (let [xs (split (spans chords ss BH p) ss pass)] {:spans xs :voices (set-chorale xs) :bass p :turned []}))
+   says which. :voices is nil when none does. hear: another line's say (set-chorale's)."
+  [BH chords ss pass pins hear]
+  (let [pins (or pins {}) make (fn [p] (let [xs (split (spans chords ss BH p) ss pass)] {:spans xs :voices (set-chorale xs hear) :bass p :turned []}))
         first-try (make pins)]
     (if (:voices first-try)
       first-try

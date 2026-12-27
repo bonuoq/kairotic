@@ -1,0 +1,80 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 97 · own melody · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../index.html" style="width:1200px;height:1700px;border:0"></iframe>
+<script type="module">
+// The study's page in a frame: a statement on the map and in the score, another placed, one against the rules kept with
+// its warning, the phrase filled, a chord fixed and released, the harmony first, and other phrases.
+const results = [], errors = [];
+const is = (what, ok) => results.push([what, !!ok]);
+const frame = document.getElementById("page");
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+const w = frame.contentWindow, d = frame.contentDocument;
+w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+const wait = async (ok, ms = 60000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 50)); } return false; };
+const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)];
+const fire = (el, ev) => el.dispatchEvent(new w.Event(ev, { bubbles: true }));
+const set = (el, v, ev = "change") => { el.value = v; fire(el, ev); };
+const scored = async (go) => { const n = w.kairoticScored || 0; go(); return wait(() => w.kairoticScored > n); };
+const fits = () => $$("#map .fit").length, said = () => $$("#statements .st").length;
+const lines = () => new Set($$("#score .note.line").map((n) => n.id)).size, focus = () => new Set($$("#score .note.sel").map((n) => n.id)).size;
+const form = (id) => $(`#forms [data-form="line/${id}"]`).click(), ways = () => $("#status").textContent;
+const way = () => $$("#chain button").map((b) => b.textContent).join(" ");
+try {
+  is("the page loads: eight forms, seven steps, a statement placed", await wait(() => w.kairoticReady && w.kairoticScored) && $$("#forms button").length === 8 && $$("#map tr").length === 8 && said() === 1 && $$("#map .placed.on").length === 1);
+  is("…in the score, its eight notes in the focus's colour", lines() === 8 && focus() === 8 && $$("#score .measure").length === 8);
+  is("…a chord a half note, and what else each could have", $$("#chain button").length === 16 && $$("#place .alt").length > 1 && $$("#place .alt.on").length === 1);
+  await scored(() => $("#clear").click());
+  const free = ways();
+  is("taken away: no line in the score, and other places", said() === 0 && lines() === 0 && fits() === 2);
+  const star = $$("#map .fit").find((b) => b.textContent === "★"), count = star.title.split(" ways")[0];
+  await scored(() => star.click());
+  is("★ clicked: it is placed, and the ways left are the ones the map said", said() === 1 && ways().includes(count) && ways() !== free);
+  form("x8-above");
+  is("another form: its own map", $('#forms [aria-pressed="true"]').dataset.form === "line/x8-above" && fits() > 10);
+  await scored(() => $("#map .no").click());
+  is("a place the rules refuse stays when it is clicked, with ⚠ and why", said() === 2 && $$("#statements .warned").length === 1 && $("#statements .warn").textContent.length > 10);
+  await scored(() => $("#statements .warned [data-away]").click());
+  is("…and is taken away", said() === 1 && !$("#statements .warned"));
+  await scored(() => $("#fill").click());
+  is("the phrase filled: several statements, every one in the score, and no place left", said() > 2 && lines() === 8 * said() && $$("#forms .key").every((k) => k.textContent.trim() === "0"));
+  $$("#statements [data-on]")[1].click();
+  is("one chosen: it is the one marked in the map and in the score", $$("#map .placed.on").length === 1 && focus() === 8);
+  // the harmony
+  $('#chain [data-place="6"]').click();
+  let place = 6;
+  while (place < 14 && $$("#place .alt").length < 2) $(`#chain [data-place="${++place}"]`).click();
+  const alt = $$("#place .alt").find((a) => !a.classList.contains("on")), chord = alt.dataset.alt;
+  await scored(() => alt.click());
+  is("another chord chosen: fixed, the rest made again round it", $("#chain .fixed").dataset.place === String(place) && $("#place .alt.on").dataset.alt === chord);
+  await scored(() => $('#place [data-do="release"]').click());
+  is("…and released", !$("#chain .fixed"));
+  const slider = $("#number"), want = Number(slider.value) === Number(slider.max) ? Number(slider.value) - 1 : Number(slider.value) + 1;
+  await scored(() => set(slider, want, "input"));
+  is("another number of chords: the way has as many", $$("#chain button").filter((b) => b.textContent !== "–").length === want);
+  await scored(() => $("#clear").click());
+  await scored(() => set($("#how"), "likeliest"));
+  is("the likeliest way is one alone: no other to draw", $("#again").disabled && /goes back/.test($("#back").textContent));
+  await scored(() => set($("#how"), "drawn"));
+  form("x8-above");
+  const all = fits(), before = way();
+  set($("#first"), "harmony");
+  is("the harmony first: fewer places, those that go with its chords", fits() < all && fits() > 0);
+  await scored(() => $("#map .fit").click());
+  is("…and one placed there leaves the chords as they are", way() === before && said() === 1);
+  set($("#first"), "line");
+  // other phrases
+  await scored(() => set($("#phrase"), "1"));
+  is("another phrase, with its own line", said() === 1 && $$("#map .placed").length === 1);
+  set($("#source"), "0");
+  is("the melody of another phrase against this one: another map", $$("#map button").length > 0);
+  await scored(() => set($("#melody"), "ode-to-joy"));
+  is("a melody that is not one of Bach's", said() === 1 && /D major/.test(ways()) && !!$("#score .harm"));
+} catch (e) { errors.push(String(e.message || e)); }
+is(`no errors on the page${errors.length ? ": " + errors.join("; ") : ""}`, !errors.length);
+const bad = results.filter((r) => !r[1]);
+window.kairoticResults = { total: results.length, failed: bad.map((r) => r[0]) };
+document.getElementById("out").textContent = `${results.length - bad.length} / ${results.length} passed\n\n` + results.map(([t, ok]) => (ok ? "  ok   " : "  FAIL ") + t).join("\n");
+</script>
