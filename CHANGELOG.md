@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **@kairotic/faust-units 0.1.6: `en.asr`, `fi.resonbp` and `os.phasor` as boxes.** The patch view of a faust~ knew
+  `en.adsr` and `en.ar` but not `en.asr`, so the sounds of *One line, two ways* opened only in part as a patch (what
+  it did not know stayed a box of code; the sound itself was right, Faust compiles the code). With these three, every
+  sound of the example works opens whole as a patch, and `tests/works.mjs` checks it. `ma.PI` was already one.
+  @kairotic/analysis 0.9.6 pins the new faust-units; @kairotic/melopoeia 0.8.3 changes only its number, so that npm's
+  trusted publishing is confirmed by a release from GitHub.
 - **An example work: *One line, two ways*** (#382). One line of sixteen long notes, broken into short ones as a lute strain
   of Dowland's time is, and filled as a Javanese gamelan fills its skeleton, on one clock. Drag a note of the line and
   both musics and both scores follow; more short notes in each long one slow the line down, as *irama* does. Its README

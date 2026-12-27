@@ -14,7 +14,7 @@
 ;; little by little (a correction that grows while the difference lasts, within limits), as the study's
 ;; passes did offline.
 (let [meyda-url "npm:meyda@5.6.3/dist/web/meyda.min.js"
-      origins ["npm:@kairotic/faust-units@0.1.5/dist/notation.mjs" "kairotic/packages/faust-units/notation.mjs"]
+      origins ["npm:@kairotic/faust-units@0.1.6/dist/notation.mjs" "kairotic/packages/faust-units/notation.mjs"]
       silent -60                                   ; dB: below it nothing is written (a microphone in a room is often near -50)
       every 0.04                                   ; seconds: at most one new setting this often
       ;; listening: how much of each difference heard goes into the correction, and how far it may go
