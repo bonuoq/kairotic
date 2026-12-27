@@ -1,0 +1,52 @@
+; SPDX-License-Identifier: MPL-2.0
+; A notebook over a patch of Kairotic (canon.work.edn). A page is as in one-line.edn, with two differences: its :lines
+; are lines of the patch, the first one on screen when the page opens (its presented boxes, if it has any), and :hear is
+; the box of @main that its Hear button strikes. A hole names a number of a box, {[@answer :b2 0]}.
+{:plan/id :canon
+ :title {:en "A melody that follows itself" :es "Una melodía que se sigue a sí misma"}
+ :about {:en "Three pages about one Kairotic patch. Each shows a part of it, and what you change on one is changed on all."
+         :es "Tres páginas sobre un mismo patch de Kairotic. Cada una enseña una parte, y lo que cambias en una cambia en todas."}
+ :initial :melody
+ :states
+ {:melody
+  {:title {:en "The melody" :es "La melodía"}
+   :text {:en ["Four bars, and everything else comes from them. Hear them, then click a note of the score and move it with ↑ and ↓: it changes while it sounds."]
+          :es ["Cuatro compases, de los que sale todo lo demás. Escúchalos, pulsa una nota de la partitura y muévela con ↑ y ↓: cambia mientras suena."]}
+   :lines ["@melody"]
+   :hear :b3
+   :on [{:when {:event :value/changed :of "@melody"} :by :hand :to :answer
+         :why {:en "the melody is yours now: see if it still fits with itself" :es "la melodía ya es tuya: a ver si sigue encajando consigo misma"}}
+        {:when {:event :sound/end :of "@melody"} :by :hand :to :answer
+         :why {:en "you have heard one voice: now two" :es "ya has oído una voz: ahora, dos"}}]}
+
+  :answer
+  {:title {:en "The canon" :es "El canon"}
+   :text {:en ["A second voice sings the same melody, {[@answer :b2 0]} beats later and {[@answer :b2 1]} semitones higher. Drag either number: some canons clash and some do not."
+               "The notes are still those of {@melody}. If you move one there, both voices change here."]
+          :es ["Una segunda voz canta la misma melodía {[@answer :b2 0]} tiempos después y {[@answer :b2 1]} semitonos más arriba. Arrastra cualquiera de los dos números: unos cánones chocan y otros no."
+               "Las notas siguen siendo las de {@melody}. Si mueves una allí, aquí cambian las dos voces."]}
+   :lines ["@answer" "@melody"]
+   :hear :b4
+   :on [{:when {:event :value/changed :of "@melody"} :by :hand :to :answer :id :again
+         :why {:en "you changed the melody: hear the canon it makes" :es "has cambiado la melodía: oye el canon que sale"}}
+        {:when {:event :value/changed :of "@answer"} :by :hand :to :patch
+         :why {:en "that number is written in a box: see where" :es "ese número está escrito en una caja: mira dónde"}}
+        {:when {:event :sound/end :of "@answer"} :by :hand :to :patch
+         :why {:en "you have heard it: see what it is made of" :es "ya lo has oído: mira de qué está hecho"}}]}
+
+  :patch
+  {:title {:en "The whole patch" :es "El patch entero"}
+   :text {:en ["This is what was under the two pages before. {@melody} goes into {@answer}, which puts it against itself; `mt play` plays it, and {@sound} gives it a voice, at a gain of {[@sound :b4 0]}."
+               "Follow a name to go inside. Every box can be moved, rewritten or wired to another."]
+          :es ["Esto es lo que había debajo de las dos páginas anteriores. {@melody} entra en {@answer}, que la pone contra sí misma; `mt play` la toca y {@sound} le da voz, con una ganancia de {[@sound :b4 0]}."
+               "Sigue un nombre para entrar. Todas las cajas se pueden mover, reescribir o conectar con otras."]}
+   :lines ["@main" "@melody" "@answer" "@sound"]
+   :hear :b4
+   :on [{:when {:event :value/changed :of "@melody"} :by :hand :to :answer
+         :why {:en "you changed the melody: hear its canon" :es "has cambiado la melodía: oye su canon"}}
+        {:when {:event :sound/end :of "@main"} :by :hand :to :melody
+         :why {:en "write another melody: the rest follows it" :es "escribe otra melodía: lo demás la sigue"}}]}}
+
+ :tests
+ [{:id :two-reasons-one-page :moments [[1 {:event :value/changed :of "@melody"}] [9 {:event :sound/end :of "@melody"}]] :expect [:melody] :offers [:answer :answer]}
+  {:id :to-the-patch :moments [[1 {:event :user/go :state "melody" :tr 0}] [2 {:event :sound/end :of "@answer"}]] :expect [:answer] :offers [:patch]}]}

@@ -104,10 +104,12 @@ export function numbers(src) {
   return tokens(src).filter((t) => t.type === "atom" && isNumber(t.text)).map(({ start, end, text }) => ({ start, end, text }));
 }
 /** Where a hole's value is written. source: the text of one file, or a map of texts by their names (boxes, lines),
- *  the path's first key saying which. → {of (the name, or null), start, end, text} or null. */
+ *  the path's first key saying which; a line that is a patch is itself a map, of its boxes' texts ({[@answer :b2 0]}).
+ *  → {of (the name; [line, box] in a patch; null), start, end, text} or null. */
 export function locate(source, path) {
   if (typeof source === "string") { const sp = spanAt(source, path); return sp && { of: null, ...sp }; }
   const [of, ...rest] = path, src = source[of];
+  if (src && typeof src === "object") { const at = rest.length ? locate(src, rest) : null; return at && { ...at, of: [of].concat(at.of) }; }
   if (typeof src !== "string") return null;
   const sp = rest.length === 1 && typeof rest[0] === "number" ? numbers(src)[rest[0]] : rest.length ? spanAt(src, rest) : { start: 0, end: src.length, text: src };
   return sp ? { of, ...sp } : null;
@@ -116,7 +118,7 @@ export function locate(source, path) {
 export function writeAt(source, path, token) {
   const at = locate(source, path);
   if (!at) throw new Error(`nothing is written at [${path.map((k) => (typeof k === "number" || k[0] === "@" ? k : ":" + k)).join(" ")}]`);
-  const src = at.of === null ? source : source[at.of];
+  const src = at.of === null ? source : [].concat(at.of).reduce((x, k) => x[k], source);
   return { of: at.of, text: src.slice(0, at.start) + token + src.slice(at.end) };
 }
 
@@ -142,6 +144,7 @@ export function nudge(text, n, { fine = false, min } = {}) {
 //   {[:phases 1 :tempo]}   in one file, the value at a path
 //   {[@line :tempo]}       in the line @line, the value at a path
 //   {[:b2 0]} {[@answer 0]}   in a box, or in a line that is code: the number written there, counted from 0
+//   {[@answer :b2 0]}      in a line that is a patch: the number written in one of its boxes
 //   {@line}                the line itself: a reference to it, not a value (:ref true, its path ["@line"])
 /** A hole's inside, "[:phases 1 :tempo] :note" → {path: ["phases", 1, "tempo"], format: "note"} (or null). */
 function readHole(inside) {

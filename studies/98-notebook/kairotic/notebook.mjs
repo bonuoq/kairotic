@@ -37,8 +37,14 @@ export function readWork(src) {
   return out;
 }
 export const isCode = (text) => String(text).trim()[0] === "(";
-/** The other lines a line's code reads (@name outside its strings and comments). */
-export const refs = (text) => !isCode(text) ? [] : [...new Set(tokens(text).filter((t) => t.type === "atom" && isLine(t.text)).map((t) => t.text))];
+/** The boxes of a line that is a patch, as its file writes them ([(box :b1 "grove @melody" 40 40) …]) → {b1: "grove @melody"}. */
+export const boxes = (text) => Object.fromEntries(readEdn(text).filter((f) => f[0] === "box").map(([, id, t]) => [id, t]));
+/** A work whose lines are patches → {"@name": {box: text}}, what holes and problems read. */
+export const readPatches = (src) => Object.fromEntries(Object.entries(readWork(src)).map(([n, t]) => [n, boxes(t)]));
+/** The other lines a line reads: in its code, @name outside its strings and comments; in a patch, the @name of its
+ *  boxes (grove @melody). */
+export const refs = (text) => text && typeof text === "object" ? [...new Set(Object.values(text).flatMap((t) => t.split(/\s+/).slice(1, 2).filter(isLine)))]
+  : !isCode(text) ? [] : [...new Set(tokens(text).filter((t) => t.type === "atom" && isLine(t.text)).map((t) => t.text))];
 /** The names read by a line's code, by the code of those, and so on; a line that reads itself is among its own. */
 export function reads(texts, name) {
   const out = new Set(), go = (n) => { for (const r of refs(texts[n] ?? "")) if (!out.has(r)) { out.add(r); go(r); } };
@@ -118,6 +124,7 @@ export function problems(nb, texts) {
     if (!page.title) out.push(`${at}: no :title`);
     for (const l of page.lines || []) if (texts[l] === undefined) out.push(`${at}: :lines names ${l}, which is not a line of the work`);
     for (const r of page.run || []) if (!RUNS[r]) out.push(`${at}: :run :${r} is not one of ${Object.keys(RUNS).map((k) => ":" + k).join(" ")}`);
+    if (page.hear && (texts["@main"] || {})[page.hear] === undefined) out.push(`${at}: :hear :${page.hear} is not a box of @main`);
     const seen = new Set();
     for (const lang of ["en", "es"]) for (const p of paragraphs(page, lang)) for (const h of pieces(p))
       if (typeof h !== "string" && !seen.has(h.src) && valueAt(texts, h) === undefined) { seen.add(h.src); out.push(`${at}: ${h.src} names nothing of the work`); }

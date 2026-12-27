@@ -47,23 +47,55 @@ un sonido), y `:run` dice qué se hace con ella (`:choice`, de oído; `:follower
 
 No hay calificación: al lector se le dice qué ha pasado (qué notas han sonado, dónde se ha parado).
 
+## Sobre un patch
+
+[`patch.html`](patch.html) es el mismo modelo sobre **un patch de Kairotic**: tres páginas sobre una melodía, su canon y
+el patch que los toca. La app está en un marco junto al texto, con una sola obra cuyas líneas (`@melody`, `@answer`,
+`@sound`, `@main`) nombran las páginas. Hay una obra y una historia: las del patch.
+
+- **Una página enseña una línea**, la primera de sus `:lines`: solo las cajas que su autor presenta (`(present :b2 0 0)`),
+  o todas si el lector lo pide. Para «una parte del patch» no ha hecho falta ninguna palabra nueva.
+- **Un hueco nombra un número de una caja**, `{[@answer :b2 0]}`, como los de una lección, con su línea. Al arrastrarlo,
+  el patch lo enseña y lo toca al momento (el fantasma de la app); al soltarlo es un punto de la historia de esa línea.
+  Una caja reescrita en el patch cambia la frase.
+- **Suena lo que pulsa la página**: `:hear :b4` es una caja de `@main`, un `msg :bang`. La obra suena siempre desde
+  `@main`, sea cual sea la línea en pantalla. Al pasar de página se hace el silencio.
+- **Lo que cambia el lector lo acompaña** de página en página, a diferencia de una lección, donde cada paso parte de su
+  propio patch. La versión del autor de una línea y la del lector se pueden oír por turnos; cada turno queda en la historia.
+
+La obra se escribe línea a línea como código (`notebooks/canon.work.edn`), como lo muestra la pestaña Code. El enlace es
+un solo archivo, `kairotic/window.cljs`, que se evalúa en el marco, donde está el REPL; la app no se ha cambiado. No se
+guarda nada: el marco es una incrustación (`?embed`).
+
+Necesita la app a su lado: en Pages está; en un clon, antes, `node site/build.mjs`.
+
+Lo que ha enseñado de la app, por decidir allí:
+
+- Una nota de una partitura se mueve con ↑ y ↓ tras pulsarla; no se puede arrastrar, así que en una tableta no se puede.
+- `score` y `tree` dibujan un canon como si las dos voces empezaran juntas, con un pentagrama de más, cuando su retraso no
+  es un número entero de compases (`mt canon 2 7` en 4/4). `roll`, que es la que se usa aquí, y el sonido están bien.
+- Si se arranca desde otra línea antes de que main haya sonado, ▶ no manda los trees; la ventana los pide.
+- En un marco, pulsar en el patch no lleva el foco del teclado; lo da la página.
+
 ## Qué ha cambiado en otros sitios
 
 - En el motor del Estudio 83, una transición `:by :hand` con `:when` se tomaba sola, contra lo que decía su cabecera.
   Ahora solo se ofrece. Ningún plan del repositorio tenía las dos cosas.
 - `_shared/live.mjs` lee con un solo lector tres clases de huecos: `{[:phases 1 :tempo]}` (un archivo), `{[:b2 0]}` (las
-  cajas de un patch, como los escriben los temas de la app) y los de una línea. La app aún no lo usa.
+  cajas de un patch, como los escriben los temas de la app) y los de una línea, o de una caja de una línea. La app aún no lo usa.
+- Un estado de un plan puede decir qué se oye, `:hear` (la lista de claves del Estudio 83).
 
 ## Lo que aún no hay
 
 - El cuaderno no se guarda: al recargar la página empieza de nuevo.
-- Sus líneas son del estudio, no las de una obra en la app.
+- Las líneas de las seis páginas son del estudio; solo las de las tres de `patch.html` son de una obra en la app.
 - Ningún ejercicio del Estudio 81 ni lección de la app funciona dentro de una página. El plan lo admite (las pruebas del
   motor meten uno); la página no lo dibuja.
 
 ## Pruebas
 
 ```
+node site/build.mjs
 node -e 'import("./studies/98-notebook/tests/kernel.mjs").then(async m => process.exit(m.report(await m.run())))'
 node tests/studies.mjs http://localhost:8000/ 98-notebook
 ```
