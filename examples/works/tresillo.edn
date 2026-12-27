@@ -1,0 +1,96 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; An example work (#382): a rhythm on a circle and the same rhythm played, over a melody of another length.
+{:id "tresillo"
+ :title {:en "Five over eight" :es "Cinco sobre ocho"}
+ :branch {:en "Rhythm and patterns" :es "Ritmo y patterns"}
+ :steps
+ [{:do [[:box "pbind 7 loop" 60 40 :as :pat]]
+   :en "A pattern."
+   :es "Un pattern."}
+
+  {:do [[:code :pat "{:degree [0 2 4 7]
+ :dur #pat/euclid [3 8]}"]]
+   :en "Three onsets in eight pulses, and a melody of four notes: they meet every twelve."
+   :es "Tres ataques en ocho pulsos y una melodía de cuatro notas: coinciden cada doce."}
+
+  {:do [[:box "player 110" 60 180 :as :player]
+        [:wire :pat 0 :player 1]]
+   :en "A player, with the pattern on its right."
+   :es "Un player, con el pattern por la derecha."}
+
+  {:do [[:box "msg :start" 60 120 :as :start]
+        [:wire :start 0 :player 0]]
+   :en "To start it."
+   :es "Para empezar."}
+
+  {:do [[:box "msg :stop" 160 120 :as :stop]
+        [:wire :stop 0 :player 0]]
+   :en "To stop it."
+   :es "Para pararlo."}
+
+  {:do [[:box-from :player 0 "synth~" 60 240 :as :synth]
+        [:wire :player 1 :synth 1]]
+   :en "A synth."
+   :es "Un sintetizador."}
+
+  {:do [[:box-from :synth 0 "gain~ 0.5" 60 300 :as :gain]]
+   :en "A gain."
+   :es "Una ganancia."}
+
+  {:do [[:box-from :gain 0 "dac~" 60 360 :as :dac]
+        [:wire :gain 0 :dac 1]]
+   :en "The output, on both sides."
+   :es "La salida, por los dos lados."}
+
+  {:do [[:drag-number :player 0 80]]
+   :en "Faster: 130."
+   :es "Más rápido: 130."}
+
+  {:do [[:box "euclid 3 8" 360 100 :as :euclid]]
+   :en "The same rhythm by itself, to see it."
+   :es "El mismo ritmo solo, para verlo."}
+
+  {:do [[:box-from :euclid 0 "necklace" 360 160 :as :neck]]
+   :en "On a circle."
+   :es "En un círculo."}
+
+  {:do [[:box "msg :bang" 360 40 :as :show]
+        [:wire :show 0 :euclid 0]
+        [:click :show]]
+   :en "A message that draws it."
+   :es "Un mensaje que lo dibuja."}
+
+  {:do [[:drag-number :euclid 0 8]
+        [:click :show]]
+   :en "Five onsets, looking at the circle."
+   :es "Cinco ataques, mirando el círculo."}
+
+  {:do [[:code :pat "{:degree [0 2 4 :rest 7 4]
+ :dur #pat/euclid [5 8]
+ :amp [0.6 0.4 0.4]}"]]
+   :en "And five in the pattern, with a silence in the melody."
+   :es "Y cinco en el pattern, con un silencio en la melodía."}
+
+  {:do [[:drag-number :player 0 -40]]
+   :en "There are more notes now: slower, 120."
+   :es "Ahora hay más notas: más lento, 120."}
+
+  {:do [[:drag-number :gain 0 8]]
+   :en "A little louder."
+   :es "Un poco más fuerte."}
+
+  {:do [[:move :stop 170 120]]
+   :en "The two messages apart."
+   :es "Los dos mensajes, separados."}
+
+  {:do [[:move :neck 360 170]]
+   :en "The circle, lower."
+   :es "El círculo, más abajo."}
+
+  {:do [[:note "5 in 8, seen" 470 115]]
+   :en "What the circle shows."
+   :es "Lo que enseña el círculo."}
+
+  {:do [[:snapshot "five in eight"]]
+   :en "Kept, with a name."
+   :es "Guardada, con nombre."}]}

@@ -1,0 +1,84 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; An example work (#382): what the microphone hears, sung back a fifth higher, as loud as it came in.
+;; To be heard with headphones, so that it does not listen to itself.
+{:id "second-voice"
+ :title {:en "A second voice, a fifth above" :es "Una segunda voz, una quinta arriba"}
+ :branch {:en "Listening and analysis" :es "Escucha y análisis"}
+ :steps
+ [{:do [[:box "adc~ 1" 60 40 :as :adc]]
+   :en "The microphone."
+   :es "El micrófono."}
+
+  {:do [[:box-from :adc 0 "pitch~ 80 1000" 60 120 :as :pitch]]
+   :en "Which note it hears, between 80 and 1000 Hz."
+   :es "Qué nota oye, entre 80 y 1000 Hz."}
+
+  {:do [[:box-from :pitch 0 "number" 260 190 :as :num]]
+   :en "A number, to see whether it finds it."
+   :es "Un número, para ver si la encuentra."}
+
+  {:do [[:box-from :pitch 0 "* 2" 60 190 :as :times]]
+   :en "An octave above."
+   :es "Una octava arriba."}
+
+  {:do [[:drag-number :times 0 -4]]
+   :en "No: too much the same. Less… 1 is the same note."
+   :es "No: es casi lo mismo. Menos… 1 es la misma nota."}
+
+  {:do [[:retext :times "* 1.5"]]
+   :en "A pure fifth: 3 to 2."
+   :es "Una quinta justa: 3 a 2."}
+
+  {:do [[:box-from :times 0 "osc~ 330" 60 250 :as :osc]]
+   :en "An oscillator that sings it."
+   :es "Un oscilador que la canta."}
+
+  {:do [[:box-from :osc 0 "gain~ 0.1" 60 320 :as :gain]]
+   :en "A gain, low to begin with."
+   :es "Una ganancia, baja para empezar."}
+
+  {:do [[:box-from :gain 0 "dac~" 60 390 :as :dac]
+        [:wire :gain 0 :dac 1]]
+   :en "The output, on both sides."
+   :es "La salida, por los dos lados."}
+
+  {:do [[:box-from :adc 0 "features~ 50 rms" 420 120 :as :rms]]
+   :en "How loud the microphone is, every 50 ms."
+   :es "Lo fuerte que suena el micrófono, cada 50 ms."}
+
+  {:do [[:box-from :rms 0 "scale 0 0.2 0 0.5" 420 190 :as :scale]]
+   :en "From that level to a gain."
+   :es "De ese nivel a una ganancia."}
+
+  {:do [[:wire :scale 0 :gain 1]]
+   :en "The second voice is as loud as the first."
+   :es "La segunda voz suena tanto como la primera."}
+
+  {:do [[:retext :scale "scale 0 0.2 0 0.5 80"]]
+   :en "With 80 ms to get there: without it, it trembles."
+   :es "Con 80 ms para llegar: sin ellos, tiembla."}
+
+  {:do [[:retext :scale "scale 0 0.1 0 0.5 80"]]
+   :en "More sensitive: 0.1 is already loud."
+   :es "Más sensible: 0.1 ya es fuerte."}
+
+  {:do [[:retext :scale "scale 0 0.1 0 0.3 80"]]
+   :en "And softer at its loudest: 0.3."
+   :es "Y más suave en lo más fuerte: 0.3."}
+
+  {:do [[:move :num 240 190]]
+   :en "The number closer to what it shows."
+   :es "El número, más cerca de lo que enseña."}
+
+  {:do [[:move :rms 360 120]
+        [:move :scale 360 190]]
+   :en "The loudness, in its own column."
+   :es "La intensidad, en su columna."}
+
+  {:do [[:note "with headphones" 150 48]]
+   :en "So that it does not hear itself."
+   :es "Para que no se oiga a sí misma."}
+
+  {:do [[:snapshot "a fifth above"]]
+   :en "Kept, with a name."
+   :es "Guardada, con nombre."}]}
