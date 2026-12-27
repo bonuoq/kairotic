@@ -17,9 +17,9 @@ const pc = (f) => (((7 * f) % 12) + 12) % 12;
 // every way under a phrase, written out one by one: a chord that has the note, and what goes from one to the next said
 // again in the plainest words. A set, so that none is told twice
 function walked(Q) {
-  const { chords, key, pcs, last, close, wish, pins } = Q, T = pcs.length, steps = H.steps[key.mode], all = new Map();
+  const { chords, key, pcs, last, close, wish, pins, rhythm } = Q, T = pcs.length, steps = H.steps[key.mode], all = new Map();
   const by = Object.fromEntries(chords.map((c, i) => [c.id, { ...c, i, sounds: c.tones.map(pc) }]));
-  const may = (c, t) => c.sounds.includes(pcs[t]) && (!wish || wish.ok[t][c.i]) && (!pins[t] || pins[t] === c.id) && (t < T - last || c.id === close.last) && (t !== T - last - 1 || c.id === close.before);
+  const may = (c, t) => c.sounds.includes(pcs[t]) && (!pins[t] || pins[t] === c.id) && (t < T - last || c.id === close.last) && (t !== T - last - 1 || c.id === close.before);
   const resolves = (a, b) => {
     if (a.sounds.length < 4) return true;
     const [, third, , seventh] = a.sounds, has = (x) => b.sounds.includes((x + 12) % 12);
@@ -31,10 +31,11 @@ function walked(Q) {
     const t = told.length;
     if (t === T) { all.set(told.map((c) => c.id).join("|"), likely); return; }
     for (const c of Object.values(by)) if (may(c, t)) {
-      if (!t) { if (steps.starts[c.id]) go([c], steps.starts[c.id] / firsts); continue; }
-      const a = told[t - 1], letter = wish ? wish.needs[t][c.i] : -1;
-      if (letter >= 0 && !a.tones.some((f) => H.letter(f) === letter)) continue;
-      if (a === c) go([...told, c], likely); else if (steps.steps[a.id]?.[c.id] && resolves(a, c)) go([...told, c], likely * share(a, c));
+      if (!t) { if (steps.starts[c.id] && (!wish || wish.begins[0][c.i])) go([c], steps.starts[c.id] / firsts); continue; }
+      const a = told[t - 1], letter = wish ? wish.needs[t][c.i] : -1, ready = t === T - last ? 1 : rhythm[t];
+      if (a === c) { if (!wish || wish.ok[t][c.i]) go([...told, c], likely); continue; }
+      if (!ready || (wish && !wish.begins[t][c.i]) || (letter >= 0 && !a.tones.some((f) => H.letter(f) === letter))) continue;
+      if (steps.steps[a.id]?.[c.id] && resolves(a, c)) go([...told, c], likely * share(a, c) * ready);
     }
   };
   go([], 1);
@@ -46,9 +47,12 @@ function basses(xs, pcs) {
   const out = [], step = (d) => [0, 1, 2, 10, 11].includes(d), n = xs.length, six4 = (x, i) => x.pcs.length === 3 && i === 2;
   const go = (told) => {
     const k = told.length; if (k === n) { out.push(told.join("")); return; }
+    // in a 7th chord, a note of the cantus over it is not the bass's too, but for the root
+    const twice = (k, j) => j > 0 && xs[k].pcs.length === 4 && pcs.slice(xs[k].at, xs[k + 1]?.at ?? pcs.length).includes(xs[k].pcs[j]);
     xs[k].pcs.forEach((b, j) => {
       if (k === n - 1 && j) return;
-      if (!k) { if (!six4(xs[0], j)) go([j]); return; }
+      if (k && twice(k, j)) return;
+      if (!k) { if (!six4(xs[0], j) && !twice(0, j)) go([j]); return; }
       const A = xs[k - 1], i = told[k - 1], a = A.pcs[i], d = (b - a + 12) % 12, c = pcs[xs[k].at - 1], e = pcs[xs[k].at], seven = A.pcs.length === 4;
       if (seven && i === 3 && d !== 10 && d !== 11) return;
       if (seven && i === 1 && d !== 1 && d !== 8) return;
@@ -71,8 +75,9 @@ export async function run() {
   let ways = 0, same = true, shares = true, best = true, through = true;
   for (const [key, midis] of [["C", [64, 62, 60]], ["G", [71, 69, 67]], ["am", [72, 71, 69]], ["D", [66, 64, 62]]]) {
     const p = tune(key, midis), Ph = P.phrase(p, null), src = P.source(Ph, p);
-    const fits = P.forms.flatMap((f) => P.places(Ph, f, src, [], {}, null)).filter((c) => !c.refused).slice(0, 3).map((c) => [P.statement(c.id, [src])]);
-    for (const placed of [[], ...fits]) for (const pins of [{}, { 1: H.way(H.world(P.question(Ph, placed, {})), 3, true)?.[1] }]) {
+    // (one place of each quickness, the first and the last)
+    const fits = [4, 8, 16].flatMap((rate) => { const cs = P.forms.filter((f) => f.rate === rate).flatMap((f) => P.places(Ph, f, src, [], {}, null)).filter((c) => !c.refused); return cs.length ? [cs[0], cs.at(-1)] : []; }).map((c) => [P.statement(c.id, [src])]);
+    for (const placed of [[], ...fits]) for (const pins of [{}, { 2: H.way(H.world(P.question(Ph, placed, {})), 3, true)?.[2] }]) {
       const Q = P.question(Ph, placed, pins), all = walked(Q), w = H.world(Q), s = H.stand(Q, false), sum = [...all.values()].reduce((a, b) => a + b, 0);
       ways += all.size;
       if (w.total !== all.size || s.count !== all.size || H.stand(Q, true).count !== all.size) same = false;
@@ -86,7 +91,7 @@ export async function run() {
     }
   }
   is(`every way counted: the same ${ways} as written out one by one, with no line, with one and with a chord fixed`, same && ways > 1000);
-  is("…and their shares, whole and by the chord at each half note", shares && through);
+  is("…and their shares, whole and by the chord at each quarter", shares && through);
   is("the likeliest way with each number of chords is one of them, and none of them is likelier", best);
   {
     const p = tune("C", [64, 62, 60]), Q = P.question(P.phrase(p, null), [], {}), all = walked(Q), w = H.world(Q), rnd = H.random(5), N = 6000, seen = {};
@@ -95,33 +100,41 @@ export async function run() {
     is("a way drawn comes as often as its share", Object.keys(seen).every((k) => all.has(k)) && those.every(([k, v]) => Math.abs((seen[k] || 0) / N - v / sum) < 0.03));
   }
   is("the same seed says the same way", H.way(H.world(P.question(vater, [], {})), 12, false, H.random(9)).join() === H.way(H.world(P.question(vater, [], {})), 12, false, H.random(9)).join());
-  is("going back is counted over changes of chord, not over half notes", JSON.stringify(H.going_back(["I", "I", "V", "I", "IV", "IV"])) === '{"back":1,"of":2}');
+  is("going back is counted over changes of chord, not over quarters", JSON.stringify(H.going_back(["I", "I", "V", "I", "IV", "IV"])) === '{"back":1,"of":2}');
 
   // the line, said again from what it is
   is("a statement is read back from its id", P.forms.every((f) => { const st = { ...f, from: 3, at: 6, source: own, "source-id": own.id }; const b = P.statement(L.id_of(st), [own]); return L.id_of(b) === L.id_of(st) && b.source === own; }));
   const cells = P.forms.flatMap((f) => P.places(vater, f, own, [], {}, null)), fit = cells.filter((c) => !c.refused);
-  let side = true, shape = true, strong = true, weak = true, ends = true;
+  let side = true, shape = true, strong = true, weak = true, ends = true, slow = true, quick = 0;
   const inChord = (chord, midi) => chord.tones.some((f) => pc(f) === midi % 12);
   for (const c of fit) {
     const st = P.statement(c.id, [own]), s = L.sounds(st, own.notes, vater.cantus, vater.key), Wd = H.world(P.question(vater, [st], {}));
     if (Wd.total !== c.count) ends = false;
     s.notes.forEach((n, i) => { const d = i && n.step - s.notes[i - 1].step, e = i && own.notes[i].step - own.notes[i - 1].step; if (d !== (st.turned ? -e : e)) shape = false; });
-    const ids = H.way(Wd, Wd.numbers.at(-1).number, false, H.random(3)), sung = L.sung(s.notes, ids, vater.chords, vater.key), by = Object.fromEntries(vater.chords.map((x) => [x.id, x]));
+    const ids = H.way(Wd, Wd.numbers.at(-1).number, false, H.random(3)), ready = P.rhythm(vater, [st], {}), sung = L.sung(s.notes, ids, vater.chords, vater.key), by = Object.fromEntries(vater.chords.map((x) => [x.id, x]));
+    // a chord changes halfway through a half note only where the line goes eight times quicker or more
+    ids.forEach((id, t) => { if (!t || t % 2 === 0 || id === ids[t - 1]) return; quick++; if (st.rate === 4 || 2 * t < c.at - 2 || 2 * t >= c.end + 2 || !ready[t]) slow = false; });
     sung.forEach((n, i) => {
       const under = vater.cantus[L.cantus_at(vater.cantus, n.at)].step;
       if (st.above ? n.step < under : n.step > under) side = false;
-      if (inChord(by[ids[Math.floor(n.at / 4)]], n.midi)) return;
+      const t = Math.floor(n.at / 2); if (inChord(by[ids[t]], n.midi)) return;
       const before = sung[i - 1], after = sung[i + 1];
-      if (n.at % 4 === 0) { if (!after || n.step - after.step !== 1 || before?.step !== n.step) strong = false; } // a suspension
+      if (n.at % 4 === 0 || (n.at % 2 === 0 && ids[t] !== ids[t - 1])) { if (!after || n.step - after.step !== 1 || before?.step !== n.step) strong = false; } // a suspension
       else if (!before || !after || Math.abs(before.step - n.step) !== 1 || Math.abs(after.step - n.step) !== 1) weak = false;
     });
   }
   is(`the ${fit.length} places of Vater unser's first phrase that fit, of ${cells.length}: the ways the map says are the ways there are`, ends && fit.length > 50);
   is("…each keeps the melody's shape, or its mirror, and its side of the cantus", shape && side);
-  is("…on a half note a note of the chord, or a suspension that falls a step; elsewhere a dissonance comes and goes by step", strong && weak);
+  is("…on a half note, and where the chord changes, a note of the chord, or a suspension that falls a step; elsewhere a dissonance comes and goes by step", strong && weak);
+  is("…the chord changes halfway through a half note only where the line runs", slow && quick > 20);
   is("each place that does not fit says the rule", cells.every((c) => !c.refused || P.rule_words[c.refused]));
   is("★ only where it fits, with two likenesses or more", P.starred(cells).every((id) => { const c = cells.find((x) => x.id === id); return !c.refused && c.likenesses.length >= 2; }));
   const first = P.statement(P.starred(cells.filter((c) => c.id.startsWith("x4 below")))[0], [own]);
+  {
+    // the figuration says how many chords: none, or four, eight, sixteen times quicker all through its eight whole notes
+    const n = [4, 8, 16].map((rate) => P.usual_number(vater, Array.from({ length: rate }, (_, i) => ({ ...P.forms.find((f) => f.rate === rate), from: 0, at: (64 / rate) * i, source: own, "source-id": own.id }))));
+    is(`the quicker the line, the more chords are asked for: ${[P.usual_number(vater, []), ...n].join(", ")}`, P.usual_number(vater, []) === n[0] && n[0] < n[1] && n[1] < n[2] && n[2] === Math.round(7 * 3.23 + 1));
+  }
   is("where one is placed no other goes over it", P.places(vater, P.forms[4], own, [first], {}, null).filter((c) => c.at < first.at + 16 && c.end > first.at).every((c) => c.refused === "line/over-another"));
   {
     const r = P.compose(BH, vater, [], {}, 12, false, 1), a = P.places(vater, P.forms[4], own, [], {}, r.ids).filter((c) => !c.refused), b = P.places(vater, P.forms[4], own, [], {}, null).filter((c) => !c.refused);
@@ -148,13 +161,13 @@ export async function run() {
 
   // the voices
   let tried = 0, voiced = 0, wrong = 0, low = 0, falls = 0, sevens = 0, said = 0, told = 0, warned = 0, full = true;
-  const eighths = (m) => [...m.matchAll(/<layer[^>]*>(.*?)<\/layer>/g)].map((x) => [...x[1].matchAll(/dur='(\d)'( dots)?/g)].reduce((a, y) => a + (8 / y[1]) * (y[2] ? 1.5 : 1), 0));
+  const eighths = (m) => [...m.matchAll(/<layer[^>]*>(.*?)<\/layer>/g)].map((x) => [...x[1].matchAll(/dur='(\d+)'( dots)?/g)].reduce((a, y) => a + (8 / y[1]) * (y[2] ? 1.5 : 1), 0));
   const at = (line, e) => line.find((n) => n.at <= e && n.at + n.len > e)?.midi ?? null;
   for (const c of chorales.filter((_, i) => i % 6 === 0)) {
     const p = c.phrases[0], Ph = P.phrase(p, null); if (!Ph.close) continue;
     const src = P.source(Ph, p), some = P.forms.flatMap((f) => P.places(Ph, f, src, [], {}, null)).filter((x) => !x.refused); if (!some.length) continue;
     for (const k of [0, some.length - 1]) {
-      const st = P.statement(some[k].id, [src]), r = P.compose(BH, Ph, [st], {}, 1.5 * Ph.cantus.length, false, 1);
+      const st = P.statement(some[k].id, [src]), r = P.compose(BH, Ph, [st], {}, P.usual_number(Ph, [st]), false, 1);
       tried++; if (!eighths(P.mei(r)).every((x) => x === 8)) full = false;
       const line = r.lines.flat().filter((n) => n.kind); told += line.length === src.notes.length ? 1 : 0; said++;
       if (!r.setting.voices) continue; voiced++;
@@ -165,7 +178,7 @@ export async function run() {
         if (last && y.pcs.length === 4 && r.bass[j] === 3) { sevens++; if (![1, 2].includes(v - next)) falls++; }
       });
       if (r.warnings.length) { warned++; continue; }
-      const T = 4 * Ph.T, vs = r.lines;
+      const T = 2 * Ph.T, vs = r.lines;
       for (let e = 0; e < T; e++) {
         const now = vs.map((l) => at(l, e)), was = e ? vs.map((l) => at(l, e - 1)) : null;
         if (now[1] < now[2] || now[2] < now[3]) wrong++;

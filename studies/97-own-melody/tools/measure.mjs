@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 // Study 97 · does the line turn the harmony? How often the harmony goes back to the chord it has just left (A B A), over the
 // phrases of the chorales the steps were not counted on: the likeliest way and drawn ones, with no line, with one
-// statement of the phrase's own melody, and with statements placed until no more go in. The same phrases, and the same number of chords, in every row.
-//   node studies/97-own-melody/tools/measure.mjs [chords a note, 1.5]
+// statement of the phrase's own melody, four or eight times quicker, and with statements placed until no more go in. The same phrases, and the same number of chords, in every row.
+//   node studies/97-own-melody/tools/measure.mjs [chords a note, 1.5] [part/of, 1/1]
 import * as h from "../kairotic/harmony.mjs";
 import * as p from "../kairotic/prelude.mjs";
 import * as l from "../kairotic/line.mjs";
@@ -17,8 +17,8 @@ let seed = 1;
 for (const x of phrases) {
   seen.phrases++;
   const P = p.phrase(p.chorale_phrase(x)); if (!P.close) continue; seen.close++;
-  const src = p.source(P, p.chorale_phrase(x)), total = 4 * P.T;
-  const cells = p.forms.flatMap((f) => p.places(P, f, src, [], {}, null).filter((c) => !c.refused).map((c) => ({ ...c, rate: f.rate })));
+  const src = p.source(P, p.chorale_phrase(x)), total = 2 * P.T;
+  const cells = p.forms.filter((f) => f.rate <= 8).flatMap((f) => p.places(P, f, src, [], {}, null).filter((c) => !c.refused).map((c) => ({ ...c, rate: f.rate })));
   if (!cells.length) continue; seen.any++; if (cells.some((c) => c.rate === 4)) seen.x4++; if (cells.some((c) => c.rate === 8)) seen.x8++;
   const best = (cs) => cs.reduce((a, b) => (b.likenesses.length > a.likenesses.length ? b : a)), one = [p.statement(best(cells).id, [src])], many = [];
   // until no more go in: each time the one with most likenesses

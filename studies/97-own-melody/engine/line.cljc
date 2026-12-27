@@ -1,15 +1,15 @@
 ;; SPDX-License-Identifier: MPL-2.0
 ;; Kairotic · Study 97 · line: the chorale's own melody, quicker, against itself in whole notes (discussion #342). Time is
-;; counted in eighths; a half note, 4 of them, has one chord.
+;; counted in eighths, and a sixteenth is half of one.
 ;;
 ;;   a melody      its notes as steps: [{:midi :fifths :step (a letter and its octave: C4 is 28) :units (whole notes)}]
-;;   a statement   the melody once more: {:source notes :id :rate 4|8 (times quicker) :from (steps up from its own first note, 0–6)
+;;   a statement   the melody once more: {:source notes :id :rate 4|8|16 (times quicker) :from (steps up from its own first note, 0–6)
 ;;                 :turned (upside down) :above (over the cantus, or under it) :at (eighths)}
 ;;   its sounds    [{:at :len :step :low (octaves moved, in steps)}]: which letter it says and when. How the letter sounds
 ;;                 (F or F♯) is the chord's to say, so that the same line can turn the harmony
 ;;
 ;; The rules, of the third species, each with its name:
-;;   strong        at each half note a note of the chord, or one held or said again from the chord before that falls a step
+;;   strong        at each half note, and where the chord changes, a note of the chord, or one held or said again from the chord before that falls a step
 ;;   weak          elsewhere a note of the chord, or one between two steps, next to notes of the chord
 ;;   seventh       the 7th of a dominant falls a step
 ;;   perfect       no 5th or octave with the cantus twice in a row, where both move
@@ -20,7 +20,7 @@
   (:require ["./harmony.mjs" :as h]
             ["../../89-elaboration/kairotic/tonal.mjs" :as t]))
 
-(def HALF 4) (def WHOLE 8)
+(def BEAT 2) (def HALF 4) (def WHOLE 8)
 (def ^:private naturals [0 2 4 5 7 9 11])
 
 (defn midi-of "A step sounded as a place on the line of fifths with its letter." [step f] (+ (nth naturals (mod step 7)) (* 12 (inc (js/Math.floor (/ step 7)))) (h/accidental f)))
@@ -70,7 +70,7 @@
                       (or (== d 6) (> d 7) (and (> d 1) (== s 6))))) (range 1 n)) "line/leap"
       (let [at (fn [e] (.findLast notes (fn [x] (<= (:at x) e)))) from (:at (nth notes 0)) end (let [x (.at notes -1)] (+ (:at x) (:len x)))
             c (fn [e] (:step (nth cantus (cantus-at cantus e))))]
-        (some (fn [e] (or (and (> e from) (same-perfect? (:step (at (dec e))) (c (dec e)) (:step (at e)) (c e)))
+        (some (fn [e] (or (and (> e from) (same-perfect? (:step (at (- e 0.25))) (c (dec e)) (:step (at e)) (c e)))
                           (and (>= (- e WHOLE) from) (same-perfect? (:step (at (- e WHOLE))) (c (- e WHOLE)) (:step (at e)) (c e)))))
               (filterv (fn [e] (and (>= e from) (< e end))) (range 0 (eighths cantus) WHOLE)))) "line/perfect"
       :else nil)))
@@ -78,40 +78,51 @@
 (defn- next-to? [a b] (== (js/Math.abs (- a b)) 1))
 
 (defn wish
-  "What a line asks of the harmony, a half note at a time (harmony.cljc). notes: a statement's sounds."
-  [notes chords T]
-  (let [ok (mapv (fn [_] (mapv (fn [_] true) chords)) (range T)) needs (mapv (fn [_] (mapv (fn [_] -1) chords)) (range T))
-        n (count notes) end (let [x (.at notes -1)] (+ (:at x) (:len x))) step (fn [i] (:step (nth notes i)))
+  "What a line asks of the harmony, a quarter at a time (harmony.cljc). notes: a statement's sounds; T: the quarters there
+   are; open: may the chord change halfway through each half note? Where it may not, a half note is judged whole; where it
+   may, each of its quarters is: a chord that begins there has the line's note, one that goes on lets it pass."
+  [notes chords T open]
+  (let [table (fn [v] (mapv (fn [_] (mapv (fn [_] v) chords)) (range T))) ok (table true) begins (table true) needs (table -1)
+        n (count notes) end (let [x (.at notes -1)] (+ (:at x) (:len x))) step (fn [i] (:step (nth notes i))) at (fn [i] (:at (nth notes i)))
         ;; the next note that is another one
         turn (fn [i] (loop [j (inc i)] (cond (>= j n) nil (== (step j) (step i)) (recur (inc j)) :else j)))]
-    (doseq [x (range T)]
-      (let [lo (* HALF x) hi (+ lo HALF)
-            here (filterv (fn [i] (let [a (nth notes i)] (and (< (:at a) hi) (> (+ (:at a) (:len a)) lo)))) (range n))]
-        (when (seq here)
-          (doseq [[c chord] (map-indexed vector chords)]
-            (let [has (fn [i] (some? (aget (:letters chord) (mod (step i) 7)))) seventh (when (== (count (:tones chord)) 4) (h/letter (nth (:tones chord) 3)))
-                  need (volatile! -1)
-                  good (every? (fn [i]
-                                 (let [strong (<= (:at (nth notes i)) lo) before (and (> i 0) (>= (:at (nth notes (dec i))) lo)) nxt (when (< (inc i) n) (inc i)) other (turn i)]
-                                   (cond
-                                     (has i) (or (not (== (mod (step i) 7) seventh)) (nil? other) (== (- (step other) (step i)) -1) (and (< (:at (nth notes other)) hi) (has other)))
-                                     strong (let [held (< (:at (nth notes i)) lo) again (and (> i 0) (== (step (dec i)) (step i)))]
-                                              (if (and (or held again) nxt (< (:at (nth notes nxt)) hi) (== (- (step nxt) (step i)) -1) (has nxt))
-                                                (do (vreset! need (mod (step i) 7)) true)
-                                                false))
-                                     :else (and before nxt (next-to? (step (dec i)) (step i)) (next-to? (step nxt) (step i)) (has (dec i))
-                                                (or (>= (:at (nth notes nxt)) hi) (has nxt))))))
-                               here)]
-              (when-not good (aset (nth ok x) c false))
-              (aset (nth needs x) c @need))))))
-    {:ok ok :needs needs}))
+    (doseq [half (range (/ T 2))]
+      (let [from (* HALF half) half-end (+ from HALF) windows (if (nth open half) [[from (+ from BEAT) false] [(+ from BEAT) half-end true]] [[from half-end false]])]
+        (doseq [[lo hi second?] windows]
+          (let [x (/ lo BEAT) here (filterv (fn [i] (and (< (at i) hi) (> (+ (at i) (:len (nth notes i))) lo))) (range n))]
+            (when (seq here)
+              (doseq [[c chord] (map-indexed vector chords)]
+                (let [has (fn [i] (some? (aget (:letters chord) (mod (step i) 7)))) seventh (when (== (count (:tones chord)) 4) (h/letter (nth (:tones chord) 3)))
+                      seventh? (fn [i] (== (mod (step i) 7) seventh)) need (volatile! -1)
+                      falls (fn [i] (let [other (turn i)] (or (not (seventh? i)) (nil? other) (== (- (step other) (step i)) -1) (and (< (at other) hi) (has other)))))
+                      passes (fn [i] (and (> i 0) (< (inc i) n) (next-to? (step (dec i)) (step i)) (next-to? (step (inc i)) (step i)) (has (dec i))
+                                          (or (>= (at (inc i)) hi) (has (inc i)))))
+                      judge (fn [begin]
+                              (every? (fn [i]
+                                        (cond
+                                          (has i) (falls i)
+                                          ;; it goes on from the quarter before, under the same chord
+                                          (and (not begin) (< (at i) lo)) true
+                                          (and begin (<= (at i) lo))
+                                          (let [nxt (inc i) said (or (< (at i) lo) (and (> i 0) (== (step (dec i)) (step i))))]
+                                            (if (and said (< nxt n) (< (at nxt) half-end) (== (- (step nxt) (step i)) -1) (has nxt))
+                                              (do (vreset! need (mod (step i) 7)) true)
+                                              false))
+                                          :else (and (> i 0) (or (not begin) (>= (at (dec i)) lo)) (passes i))))
+                                      here))
+                      starts (judge true) asks @need]
+                  (aset (nth begins x) c starts) (aset (nth needs x) c asks)
+                  ;; (a chord that lacks the note cannot have prepared it)
+                  (aset (nth ok x) c (if second? (judge false) (and starts (< asks 0))))
+                  (when (== hi (+ lo HALF)) (aset (nth begins (inc x)) c starts) (aset (nth ok (inc x)) c starts)))))))))
+    {:ok ok :begins begins :needs needs}))
 
 (defn sung
-  "A line's notes with their pitch, over a way (a chord id a half note): the chord's own where it has the letter; if not
+  "A line's notes with their pitch, over a way (a chord id a quarter): the chord's own where it has the letter; if not
    the key's, moved so that no step between two notes is augmented. [{:at :len :midi :fifths :step :own}]."
   [notes ids chords key]
   (let [by (into {} (map (fn [c] [(:id c) c]) chords))
-        chord (fn [x] (get by (nth ids (js/Math.floor (/ (:at x) HALF)))))
+        chord (fn [x] (get by (nth ids (js/Math.floor (/ (:at x) BEAT)))))
         own (mapv (fn [x] (let [f (aget (:letters (chord x)) (mod (:step x) 7))] (if (some? f) f nil))) notes)]
     (vec (map-indexed (fn [i x]
                         (let [f0 (nth own i) f1 (scale key (mod (:step x) 7)) at (fn [f] (midi-of (:step x) f))

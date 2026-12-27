@@ -132,7 +132,7 @@
 (defn voicings
   "Every way to set a sonority (with :soprano, a pitch, only those that have it on top): [[soprano alto tenor bass] …], each note [midi fifths], or [midi fifths fifths] when the
    chord is written twice. The rules: order (no voice under
-   the next), spacing (an octave at most between soprano, alto and tenor), complete (every tone), leading-tone (not
+   the next), spacing (an octave at most between soprano, alto and tenor), complete (every tone, but one said to be :spare), leading-tone (not
    doubled), and the 6/4 doubles its bass."
   [s]
   (let [ts (:tones s) again (:again s)
@@ -146,7 +146,7 @@
             (doseq [so sops]
               (when (and (>= (nth so 0) (nth a 0)) (<= (- (nth so 0) (nth a 0)) 12))
                 (let [fs [(nth so 1) (nth a 1) (nth tn 1) (nth b 1)] n (fn [f] (count (filterv #(== % f) fs)))]
-                  (when (and (every? #(> (n %) 0) ts)
+                  (when (and (every? (fn [f] (or (> (n f) 0) (== f (:spare s)))) ts)
                              (or again (nil? (:lead s)) (== (n (:lead s)) 1))
                              (or (not (:six-four s)) (== (n (nth (:basses s) 0)) 2)))
                     (.push out [so a tn b])))))))))
