@@ -78,8 +78,8 @@ progressions in our notation, with no page, text or voice leading of the book.
 
 ## Not here yet
 
-The omnibus (IJzerman, 9.5), where one diminished 7th leads to the next round a 6/4; choosing the bass of a chord that is
-written twice; and a modulation under a given melody.
+The omnibus (IJzerman, 9.5), where one diminished 7th leads to the next round a 6/4; and choosing the bass of a chord that is
+written twice. A modulation under a given melody is [Study 96](../96-under-a-melody/).
 
 ## Files
 

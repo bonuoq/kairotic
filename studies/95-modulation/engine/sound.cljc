@@ -96,8 +96,9 @@
 (defn sonorities
   "What sounds, one chord a beat: [{:chord-number i :tones :again :basses :six-four :lead :resolves}]. again is the same
    chord written for the key it is read again in, basses the tones the bass may take, lead the leading tone a dominant
-   takes to its tonic, resolves where the tones of a chromatic chord must go."
-  [places entries]
+   takes to its tonic, resolves where the tones of a chromatic chord must go. six-fours, when given, is the set of the places whose V has its 6/4
+   before it, instead of where the cadence and the chromatic chords ask for it."
+  [places entries six-fours]
   (let [n (count places) at (into {} (map (fn [e] [(:id (:place e)) (:chosen e)]) entries))
         out []]
     (doseq [i (range n)]
@@ -114,7 +115,7 @@
                                 :else ts)
                      (== before :vii7) (if (== i (dec n)) [(nth ts 0)] [(nth ts 0) (nth ts 1)])
                      :else nil)
-            compound (and (== d-in :V) (or (contains? to-six-four before) (and (== i (- n 2)) (== (get at "cadence") "compound"))))]
+            compound (if six-fours (contains? six-fours i) (and (== d-in :V) (or (contains? to-six-four before) (and (== i (- n 2)) (== (get at "cadence") "compound")))))]
         (when compound
           (let [q (w/read_name k-in) ts2 (tones (w/chord_of q (if (== (:mode q) "major") :I :i)))]
             (.push out {:chord-number i :tones ts2 :basses [(nth ts2 2)] :six-four true :lead nil})))
@@ -129,7 +130,7 @@
 (defn- pitches [f [lo hi]] (filterv #(== (mod % 12) (t/fifths_pc f)) (range lo (inc hi))))
 
 (defn voicings
-  "Every way to set a sonority: [[soprano alto tenor bass] …], each note [midi fifths], or [midi fifths fifths] when the
+  "Every way to set a sonority (with :soprano, a pitch, only those that have it on top): [[soprano alto tenor bass] …], each note [midi fifths], or [midi fifths fifths] when the
    chord is written twice. The rules: order (no voice under
    the next), spacing (an octave at most between soprano, alto and tenor), complete (every tone), leading-tone (not
    doubled), and the 6/4 doubles its bass."
@@ -137,7 +138,7 @@
   (let [ts (:tones s) again (:again s)
         ;; (a tone keeps its place in the new chord by its pitch)
         note (fn [f r] (let [g (when again (written-again f again))] (mapv (fn [m] (if again [m f g] [m f])) (pitches f r))))
-        any (fn [r] (vec (mapcat (fn [f] (note f r)) ts))) [S A T B] ranges sops (any S) alts (any A) tens (any T) out []]
+        any (fn [r] (vec (mapcat (fn [f] (note f r)) ts))) [S A T B] ranges sops (if (some? (:soprano s)) (vec (mapcat (fn [f] (note f [(:soprano s) (:soprano s)])) ts)) (any S)) alts (any A) tens (any T) out []]
     (doseq [b (vec (mapcat (fn [f] (note (if again (written-again f ts) f) B)) (:basses s))) tn tens]
       (when (>= (nth tn 0) (nth b 0))
         (doseq [a alts]
@@ -162,15 +163,17 @@
 (defn move-cost
   "From one voicing to the next: Infinity when a hard rule refuses it (parallels: no 5th or octave in a row between two
    voices that move; leap: no more than an octave in the bass, a 6th above it; leading-tone: in the soprano it rises to
-   its tonic; resolves: a chromatic tone goes where it must), else its semitones, after its awkward intervals and its false relations, each worth more than any motion."
-  [x y lead resolves]
+   its tonic; resolves: a chromatic tone goes where it must), else its semitones, after its awkward intervals and its false
+   relations, each worth more than any motion. given: the soprano is a melody that is given (Study 96), whose own steps
+   are not judged, only its parallels."
+  [x y lead resolves given]
   (loop [i 0 c 0]
     (if (== i 4)
       c
-      (let [a (aget x i) b (aget y i) d (semis a b)
-            bad (or (> d (if (== i 3) 12 9))
+      (let [a (aget x i) b (aget y i) d (semis a b) free (and given (== i 0))
+            bad (or (and (not free) (> d (if (== i 3) 12 9)))
                     (and (== i 0) (some? lead) (== (leaves a) lead) (not (== (- (aget b 0) (aget a 0)) 1)))
-                    (and resolves (some (fn [r] (and (== (nth r 0) (leaves a)) (not (.includes (nth r 1) (- (aget b 0) (aget a 0)))))) resolves))
+                    (and resolves (not free) (some (fn [r] (and (== (nth r 0) (leaves a)) (not (.includes (nth r 1) (- (aget b 0) (aget a 0)))))) resolves))
                     (loop [j (inc i)]
                       (if (== j 4) false
                           (let [p (aget x j) q (aget y j) u (mod (- (aget a 0) (aget p 0)) 12) v (mod (- (aget b 0) (aget q 0)) 12)]
@@ -180,7 +183,7 @@
           (let [crossed (loop [j 0 n 0]
                           (if (== j 4) n
                               (recur (inc j) (if (and (not (== j i)) (== (js/Math.abs (- (aget (aget y j) 1) (leaves a))) 7) (not (== (js/Math.abs (- (aget b 1) (leaves a))) 7))) (inc n) n))))]
-            (recur (inc i) (+ c d (if (awkward? a b) 10000 0) (* 100 crossed)))))))))
+            (recur (inc i) (+ c d (if (and (not free) (awkward? a b)) 10000 0) (* 100 crossed)))))))))
 
 (defn voices
   "The voices that move least under the rules: [[soprano alto tenor bass] …], a chord a beat, or nil when there are none.

@@ -241,20 +241,15 @@
 
 ;; ───────── counting and choosing ─────────
 
-(defn- state-of [i first?] (let [x (nth nodes i)] (if first? (str "start " (:mode x)) (str (:mode x) " " (:degree x)))))
+(defn state-of "A node as the habits name it: \"major ii\", or \"start major\" for the first tonic." [i first?] (let [x (nth nodes i)] (if first? (str "start " (:mode x)) (str (:mode x) " " (:degree x)))))
 
-(defn world
-  "What a search needs, made once for each question: {:from :to (key names) :chords :again (the most of each) :off
-   [mould ids] :pins {place: id} :beyond :enharmonic (only the ways through an enharmony)}. Its tables, from the last chord back: for each chord number, rereadings
-   spent, reading and whether it was just read again, how many ways reach the end and the cheapest one's cost."
-  [H {:keys [from to chords again off pins beyond enharmonic]}]
-  ;; (r, the rereadings spent, goes from 0 to R; after an enharmony, from w to w + R)
-  (let [M (or chords 9) R (or again 5) w1 (inc R) w (if enharmonic (* 2 w1) w1) N (if enharmonic (count nodes) plain-count) off (set (or off [])) pins (or pins {})
-        C (make-costs H beyond) goal (tonic-of to) first-node (tonic-of from)
-        goal-at (:tonic-at (nth nodes goal))
-        done? (fn [r] (or (not enharmonic) (>= r w1)))
-        left? (fn [r] (< (mod r w1) R))
-        spent (fn [r i] (if (and (chromatic? i) (< r w1)) (+ r 1 w1) (inc r)))
+(defn edges
+  "What may follow a reading, and what it may be read again as, for whoever searches (world, below; Study 96, under a
+   melody): {:steps (fn [node first? fresh]) :agains (fn [node first?])}, each [[to, cost, broken rule or nil] …], and
+   :must? (a chromatic chord, which is there to be read again). first?: it is the way's first tonic; fresh: it has not
+   just been read again. goal-at: the tonic, in fifths, near which an enharmony is written."
+  [H {:keys [off beyond enharmonic goal-at]}]
+  (let [N (if enharmonic (count nodes) plain-count) off (set (or off [])) C (make-costs H beyond)
         must? (fn [i] (and (chromatic? i) (not (== (:degree (nth nodes i)) :Ger-passing))))
         ;; a step from or into a chromatic chord: its cost, or nil
         coloured (fn [s x y fresh]
@@ -263,12 +258,10 @@
                            (== into :tonic) (when (:tonic x) ((:step C) s :V fresh))
                            into ((:step C) s into fresh)
                            :else nil)))
-        pin-at (fn [d] (let [p (aget pins (dec d))] (when p (let [x (read-id p)] [(node-of (:in x)) (if (:as x) (node-of (:as x)) -1)]))))
-        pin (vec (map (fn [d] (if (== d 0) nil (pin-at d))) (range (+ M 2))))
         ;; the edges out of a node: [[to, cost, broken rule or nil] …]
         steps-memo (js/Map.) agains-memo (js/Map.)
-        steps (fn [i d fresh]
-                (let [first? (and (== d 1) fresh) k (str i (if first? "s" "") (if fresh "f" ""))]
+        steps (fn [i first? fresh]
+                (let [k (str i (if first? "s" "") (if fresh "f" ""))]
                   (when-not (.has steps-memo k)
                     (let [s (state-of i first?) x (nth nodes i)]
                       (.set steps-memo k
@@ -279,8 +272,8 @@
                                      (let [c ((:step C) s (:degree (nth nodes j)) fresh)]
                                        (if (nil? c) [j ((:unheard C) s) :habit/step] [j c nil]))))))))
                   (.get steps-memo k)))
-        agains (fn [i d]
-                 (let [first? (== d 1) k (str i (if first? "s" ""))]
+        agains (fn [i first?]
+                 (let [k (str i (if first? "s" ""))]
                    (when-not (.has agains-memo k)
                      (let [s (state-of i first?) x (nth nodes i)]
                        (.set agains-memo k
@@ -292,14 +285,33 @@
                                       (cond (.has off (mould-id s what)) [j (or c ((:unheard C) s)) :mould/off]
                                             (nil? c) [j ((:unheard C) s) :habit/again]
                                             :else [j c nil]))))))))
-                   (.get agains-memo k)))
+                   (.get agains-memo k)))]
+    {:steps steps :agains agains :must? must? :stop-cost (fn [i] ((:stop C) (state-of i false)))}))
+
+(defn world
+  "What a search needs, made once for each question: {:from :to (key names) :chords :again (the most of each) :off
+   [mould ids] :pins {place: id} :beyond :enharmonic (only the ways through an enharmony)}. Its tables, from the last
+   chord back: for each chord number, rereadings spent, reading and whether it was just read again, how many ways reach
+   the end and the cheapest one's cost."
+  [H {:keys [from to chords again off pins beyond enharmonic]}]
+  ;; (r, the rereadings spent, goes from 0 to R; after an enharmony, from w to w + R)
+  (let [M (or chords 9) R (or again 5) w1 (inc R) w (if enharmonic (* 2 w1) w1) N (if enharmonic (count nodes) plain-count) pins (or pins {})
+        goal (tonic-of to) first-node (tonic-of from)
+        E (edges H {:off off :beyond beyond :enharmonic enharmonic :goal-at (:tonic-at (nth nodes goal))}) must? (:must? E)
+        steps (fn [i d fresh] ((:steps E) i (and (== d 1) fresh) fresh))
+        agains (fn [i d] ((:agains E) i (== d 1)))
+        done? (fn [r] (or (not enharmonic) (>= r w1)))
+        left? (fn [r] (< (mod r w1) R))
+        spent (fn [r i] (if (and (chromatic? i) (< r w1)) (+ r 1 w1) (inc r)))
+        pin-at (fn [d] (let [p (aget pins (dec d))] (when p (let [x (read-id p)] [(node-of (:in x)) (if (:as x) (node-of (:as x)) -1)]))))
+        pin (vec (map (fn [d] (if (== d 0) nil (pin-at d))) (range (+ M 2))))
         ;; … without the broken ones, for the places nothing is fixed at
         kept-of (fn [memo f] (fn [i d fresh] (let [es (f i d fresh)] (when-not (.has memo es) (.set memo es (.filter es (fn [e] (nil? (aget e 2)))))) (.get memo es))))
         steps-kept (kept-of (js/Map.) steps) agains-kept (kept-of (js/Map.) agains)
         ;; may chord d be reading j (when it is reached), and be read again as j (or not at all, -1)?
         reach? (fn [d j broken] (let [p (nth pin d)] (if p (== (nth p 0) j) (nil? broken))))
         read? (fn [d j broken] (let [p (nth pin d)] (if p (== (nth p 1) j) (nil? broken))))
-        stop-cost (fn [i] ((:stop C) (state-of i false)))
+        stop-cost (:stop-cost E)
         size (* (+ M 2) w N)
         blank (fn [v] (.fill (js/Float64Array. size) v))
         nF (blank 0) nA (blank 0) cF (blank js/Infinity) cA (blank js/Infinity)

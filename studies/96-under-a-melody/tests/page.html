@@ -1,0 +1,90 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 96 · under a melody · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../index.html" style="width:1200px;height:1700px;border:0"></iframe>
+<script type="module">
+// The study's page in a frame: a door opened, a chord changed and fixed, one against the rules kept with its warning, a
+// mark turned over, the melody in whole notes, one of your own, a chorale and where Bach turns.
+const results = [], errors = [];
+const is = (what, ok) => results.push([what, !!ok]);
+const frame = document.getElementById("page");
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+const w = frame.contentWindow, d = frame.contentDocument;
+w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+const wait = async (ok, ms = 60000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 50)); } return false; };
+const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)];
+const fire = (el, ev) => el.dispatchEvent(new w.Event(ev, { bubbles: true }));
+const set = (el, v, ev = "change") => { el.value = v; fire(el, ev); };
+const chain = () => $$("#chain .chord").map((b) => b.querySelector("span:not(.key)").textContent).join(" ");
+const scored = async (go) => { const n = w.kairoticScored || 0; go(); return wait(() => w.kairoticScored > n); };
+const melodyNotes = () => new Set($$("#score .note").filter((n) => n.id.split("-")[1] === "0").map((n) => n.id)).size;
+try {
+  is("the page loads: the Ode to Joy, its keys and its doors", await wait(() => w.kairoticReady) && $$("#map tr").length >= 8 && $$("#map .door").length > 10);
+  is("…one door chosen, solid, and its way from D major to A major", $$("#map .door.on").length === 1 && /^D: I .*A: I$/.test(chain()));
+  is("…engraved, the melody on top, a harmony under each chord", await wait(() => melodyNotes() === 16 && $$("#score .harm").length === $$("#chain .chord").length));
+  const first = $("#way-key").textContent;
+  const to = $$("#map .door").find((b) => /^em,/.test(b.dataset.door)), place = to.dataset.door;
+  to.click();
+  is("a door into E minor opened: the way ends there", /em: i$/.test(chain()) && /E minor/.test($("#way-key").textContent) && $("#map .door.on").dataset.door === place);
+  const other = $$("#doors .alt")[1], reading = other.dataset.alt;
+  other.click();
+  is("…with another chord read again there", $("#doors .alt.on").dataset.alt === reading);
+  $$("#map .door").find((b) => /^A,/.test(b.dataset.door)).click();
+  const slider = $("#number"), was = $$("#chain .chord").length, more = Number(slider.value) < Number(slider.max) ? Number(slider.value) + 1 : Number(slider.value) - 1;
+  set(slider, more, "input");
+  is("the number of chords moved: the way has as many", $$("#chain .chord").length === more && more !== was);
+  // a chord changed
+  let slot = -1;
+  for (let i = 1; i < 16 && slot < 0; i++) { $(`#map .q[data-slot="${i}"]`).click(); if ($$("#place [data-alt]").some((a) => !a.classList.contains("on") && a.dataset.alt !== "=")) slot = i; }
+  const alt = $$("#place [data-alt]").find((a) => !a.classList.contains("on") && a.dataset.alt !== "="), id = alt.dataset.alt, said = alt.querySelector(".key").textContent;
+  alt.click();
+  is("another chord chosen for a quarter: fixed, the rest made again around it, as many ways left as it said", $("#place .alt.on").dataset.alt === id && $(`#chain .chord.fixed[data-slot="${slot}"]`) && $("#place .alt.on .key").textContent === said);
+  $('#place [data-do="release"]').click();
+  is("released", !$('#place [data-do="release"]'));
+  let against = null;
+  for (let i = 1; i < 16 && !against; i++) {
+    $(`#map .q[data-slot="${i}"]`).click();
+    const b = $('#place [data-do="more"]');
+    if (b) { b.click(); against = $("#place .alt.refused"); }
+  }
+  if (against) against.click();
+  is("a chord the rules refuse stays, with ⚠ and why", against && $("#chain .chord.warned.fixed") && /⚠/.test($("#place .warn").textContent));
+  $('#place [data-do="release-all"]').click();
+  is("…and is let go", !$("#chain .chord.warned"));
+  // where the chord may change
+  $('#map [data-mark="3"]').click();
+  is("a mark turned over: no chord starts there", $('#map [data-mark="3"]').getAttribute("aria-pressed") === "false" && !$('#chain .chord[data-slot="3"]') && !$$("#map .door").some((b) => b.dataset.door.endsWith(",3")));
+  $('#map [data-mark="3"]').click();
+  is("the melody in whole notes: four quarters each, the voices moving under them", await scored(() => set($("#stretch"), "4")) && $$("#map .q").length === 64 && $$("#chain .chord").length >= 11 && $$("#score .measure").length === 16);
+  is("as an accompanied melody: three staves", await scored(() => set($("#how"), "accompanied")) && $$("#score .measure")[0].querySelectorAll(".staff").length === 3);
+  set($("#stretch"), "1"); set($("#how"), "chorale");
+  // one of your own
+  set($("#melody"), "own");
+  is("a melody of your own: its box opens, and it has its doors", $("#own").classList.contains("on") && $$("#map .door").length > 0);
+  set($("#text"), "G4 | H5", "input");
+  is("…what cannot be read is said, and nothing is lost", /"H5" is not a note/.test($("#text-error").textContent) && $$("#map .q").length > 0);
+  set($("#text"), "| C5 B4 A4 G4 | A4 F#4 G4:2", "input");
+  is("…and read when it can", $("#text-error").textContent === "" && $$("#map .q").length === 8 && /G major/.test($("#status").textContent));
+  // a chorale
+  set($("#melody"), "chorale-5");
+  const turns = [...$("#phrase").options].findIndex((o) => /Bach:/.test(o.textContent));
+  set($("#phrase"), String(turns));
+  $("#bach").checked = true; fire($("#bach"), "change");
+  is("a held-out chorale's phrase that turns: Bach's place can be shown", turns >= 0 && $$("#map .bach").length === 1);
+  set($("#melody"), "dorian");
+  is("a melody with no door says so, and what may open one", /No door/.test($("#status").textContent) && !$("#chain"));
+  set($("#turns"), "2");
+  is("…read again twice, it has some", $$("#map .door").length > 0);
+  set($("#melody"), "ode-to-joy"); set($("#turns"), "1");
+  is("back to the first: the same door and as many ways", $("#way-key").textContent === first);
+  const before = $("#status").textContent, mould = $("#map .door.on").title, box = $('[data-mould="major-I=major-IV"]');
+  box.checked = false; fire(box, "change");
+  is("a mould switched off: fewer ways, and no door uses it", $("#status").textContent !== before && !$$("#map .door").some((b) => /D: I = A: IV/.test(b.title)));
+} catch (e) { errors.push(String(e.message || e)); }
+is(`no errors on the page${errors.length ? ": " + errors.join("; ") : ""}`, !errors.length);
+const bad = results.filter((r) => !r[1]);
+window.kairoticResults = { total: results.length, failed: bad.map((r) => r[0]) };
+document.getElementById("out").textContent = `${results.length - bad.length} / ${results.length} passed\n\n` + results.map(([t, ok]) => (ok ? "  ok   " : "  FAIL ") + t).join("\n");
+</script>

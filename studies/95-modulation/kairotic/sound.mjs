@@ -199,7 +199,7 @@ return squint_core.conj(chords_12, entry_3("cadence", "the cadence", [["compound
 return chords_12}};
 
 };
-var sonorities = function (places, entries) {
+var sonorities = function (places, entries, six_fours) {
 const n_1 = squint_core.count(places);
 const at_2 = squint_core.into(({}), squint_core.map((function (e) {
 return [squint_core.get(squint_core.get(e, "place"), "id"), squint_core.get(e, "chosen")];
@@ -225,13 +225,13 @@ const before_25 = (((i_5 > 0)) ? (squint_core.nth(last_reading(squint_core.nth(p
 const turn_26 = enharmonic_QMARK_(p_12);
 const here_27 = tones(w.chord_of(w.read_name(k_in_23), d_in_24));
 const basses_28 = ((squint_core.truth_(turn_26)) ? (((squint_core.contains_QMARK_((new Set (["Ger", "V7"])), d_15)) ? ([squint_core.nth(ts_17, 0)]) : ((((d_15 === "VI+")) ? ([(squint_core.get(key_18, "tonic") - 4)]) : ((((d_15 === "vii7/V")) ? ((((squint_core.nth(squint_core.get(nxt_19, "in"), 1) === "Ger-passing")) ? ([(squint_core.get(key_18, "tonic") + 3)]) : ([(squint_core.get(key_18, "tonic") + 6), (squint_core.get(key_18, "tonic") + 3)]))) : (ts_17))))))) : ((((before_25 === "vii7")) ? ((((i_5 === (n_1 - 1))) ? ([squint_core.nth(ts_17, 0)]) : ([squint_core.nth(ts_17, 0), squint_core.nth(ts_17, 1)]))) : (null))));
-const compound_29 = (((d_in_24 === "V")) && (((squint_core.contains_QMARK_(to_six_four, before_25)) || ((((i_5 === (n_1 - 2))) && ((squint_core.get(at_2, "cadence") === "compound")))))));
-if (compound_29) {
+const compound_29 = ((squint_core.truth_(six_fours)) ? (squint_core.contains_QMARK_(six_fours, i_5)) : ((((d_in_24 === "V")) && (((squint_core.contains_QMARK_(to_six_four, before_25)) || ((((i_5 === (n_1 - 2))) && ((squint_core.get(at_2, "cadence") === "compound")))))))));
+if (squint_core.truth_(compound_29)) {
 const q_30 = w.read_name(k_in_23);
 const ts2_31 = tones(w.chord_of(q_30, (((squint_core.get(q_30, "mode") === "major")) ? ("I") : ("i"))));
 out_3.push(({"chord-number": i_5, "tones": ts2_31, "basses": [squint_core.nth(ts2_31, 2)], "six-four": true, "lead": null}))};
 out_3.push((() => {
-const G__4_32 = ({"chord-number": i_5, "tones": ((squint_core.truth_(turn_26)) ? (here_27) : (ts_17)), "basses": ((compound_29) ? ([squint_core.nth(ts_17, 0)]) : (((squint_core.truth_(basses_28)) ? (basses_28) : (((six_21) ? ([squint_core.nth(ts_17, 1)]) : ([squint_core.nth(ts_17, 0)])))))), "six-four": false, "lead": ((squint_core.truth_(leads_QMARK__20)) ? ((squint_core.get(key_18, "tonic") + 5)) : (null)), "resolves": resolves(key_18, d_15)});
+const G__4_32 = ({"chord-number": i_5, "tones": ((squint_core.truth_(turn_26)) ? (here_27) : (ts_17)), "basses": ((squint_core.truth_(compound_29)) ? ([squint_core.nth(ts_17, 0)]) : (((squint_core.truth_(basses_28)) ? (basses_28) : (((six_21) ? ([squint_core.nth(ts_17, 1)]) : ([squint_core.nth(ts_17, 0)])))))), "six-four": false, "lead": ((squint_core.truth_(leads_QMARK__20)) ? ((squint_core.get(key_18, "tonic") + 5)) : (null)), "resolves": resolves(key_18, d_15)});
 if (squint_core.truth_(turn_26)) {
 return ({...G__4_32,["again"]:ts_17})} else {
 return G__4_32};
@@ -277,7 +277,10 @@ const S_10 = squint_core.nth(vec___1_9, 0, null);
 const A_11 = squint_core.nth(vec___1_9, 1, null);
 const T_12 = squint_core.nth(vec___1_9, 2, null);
 const B_13 = squint_core.nth(vec___1_9, 3, null);
-const sops_14 = any_8(S_10);
+const sops_14 = ((!(squint_core.get(s, "soprano") == null)) ? (squint_core.vec(squint_core.mapcat((function (f) {
+return note_6(f, [squint_core.get(s, "soprano"), squint_core.get(s, "soprano")]);
+
+}), ts_4))) : (any_8(S_10)));
 const alts_15 = any_8(A_11);
 const tens_16 = any_8(T_12);
 const out_17 = [];
@@ -343,7 +346,7 @@ return false}} else {
 return false};
 
 };
-var move_cost = function (x, y, lead, resolves) {
+var move_cost = function (x, y, lead, resolves, given) {
 let i_1 = 0;
 let c_2 = 0;
 while(true){
@@ -352,27 +355,28 @@ return c_2} else {
 const a_3 = x[i_1];
 const b_4 = y[i_1];
 const d_5 = semis(a_3, b_4);
-const bad_6 = (((d_5 > (((i_1 === 3)) ? (12) : (9)))) || ((((((i_1 === 0)) && (((!(lead == null)) && ((((leaves(a_3) === lead)) && (!((b_4[0] - a_3[0]) === 1)))))))) || ((() => {
-const or_7_8 = ((squint_core.truth_(resolves)) ? (squint_core.some((function (r) {
+const free_6 = ((squint_core.truth_(given)) ? ((i_1 === 0)) : (given));
+const bad_7 = ((((squint_core.not(free_6)) && ((d_5 > (((i_1 === 3)) ? (12) : (9)))))) || ((((((i_1 === 0)) && (((!(lead == null)) && ((((leaves(a_3) === lead)) && (!((b_4[0] - a_3[0]) === 1)))))))) || ((() => {
+const or_8_9 = ((squint_core.truth_(resolves)) ? (((squint_core.not(free_6)) && (squint_core.some((function (r) {
 if ((squint_core.nth(r, 0) === leaves(a_3))) {
 return squint_core.not(squint_core.nth(r, 1).includes((b_4[0] - a_3[0])))} else {
 return false};
 
-}), resolves)) : (resolves));
-if (squint_core.truth_(or_7_8)) {
-return or_7_8} else {
-let j_9 = (i_1 + 1);
+}), resolves)))) : (resolves));
+if (squint_core.truth_(or_8_9)) {
+return or_8_9} else {
+let j_10 = (i_1 + 1);
 while(true){
-if ((j_9 === 4)) {
+if ((j_10 === 4)) {
 return false} else {
-const p_10 = x[j_9];
-const q_11 = y[j_9];
-const u_12 = squint_core.mod((a_3[0] - p_10[0]), 12);
-const v_13 = squint_core.mod((b_4[0] - q_11[0]), 12);
-if ((((u_12 === v_13)) && ((((((u_12 === 0)) || ((u_12 === 7)))) && (((!(a_3[0] === b_4[0])) && (!(p_10[0] === q_11[0])))))))) {
+const p_11 = x[j_10];
+const q_12 = y[j_10];
+const u_13 = squint_core.mod((a_3[0] - p_11[0]), 12);
+const v_14 = squint_core.mod((b_4[0] - q_12[0]), 12);
+if ((((u_13 === v_14)) && ((((((u_13 === 0)) || ((u_13 === 7)))) && (((!(a_3[0] === b_4[0])) && (!(p_11[0] === q_12[0])))))))) {
 return true} else {
-let G__14 = (j_9 + 1);
-j_9 = G__14;
+let G__15 = (j_10 + 1);
+j_10 = G__15;
 continue;
 };
 };
@@ -381,28 +385,28 @@ continue;
 };
 
 })()))));
-if (squint_core.truth_(bad_6)) {
+if (squint_core.truth_(bad_7)) {
 return Infinity} else {
-const crossed_15 = (() => {
-let j_16 = 0;
-let n_17 = 0;
+const crossed_16 = (() => {
+let j_17 = 0;
+let n_18 = 0;
 while(true){
-if ((j_16 === 4)) {
-return n_17} else {
-let G__18 = (j_16 + 1);
-let G__19 = ((((!(j_16 === i_1)) && ((((Math.abs((y[j_16][1] - leaves(a_3))) === 7)) && (!(Math.abs((b_4[1] - leaves(a_3))) === 7)))))) ? ((n_17 + 1)) : (n_17));
-j_16 = G__18;
-n_17 = G__19;
+if ((j_17 === 4)) {
+return n_18} else {
+let G__19 = (j_17 + 1);
+let G__20 = ((((!(j_17 === i_1)) && ((((Math.abs((y[j_17][1] - leaves(a_3))) === 7)) && (!(Math.abs((b_4[1] - leaves(a_3))) === 7)))))) ? ((n_18 + 1)) : (n_18));
+j_17 = G__19;
+n_18 = G__20;
 continue;
 };
 ;break;
 }
 
 })();
-let G__20 = (i_1 + 1);
-let G__21 = (c_2 + d_5 + ((squint_core.truth_(awkward_QMARK_(a_3, b_4))) ? (10000) : (0)) + (100 * crossed_15));
-i_1 = G__20;
-c_2 = G__21;
+let G__21 = (i_1 + 1);
+let G__22 = (c_2 + d_5 + ((squint_core.truth_(((squint_core.not(free_6)) && (awkward_QMARK_(a_3, b_4))))) ? (10000) : (0)) + (100 * crossed_16));
+i_1 = G__21;
+c_2 = G__22;
 continue;
 };
 };

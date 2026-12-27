@@ -82,8 +82,8 @@ en nuestra notación, sin ninguna página, texto ni conducción de voces del lib
 
 ## Lo que falta
 
-El ómnibus (IJzerman, 9.5), donde una séptima disminuida lleva a la siguiente alrededor de un 6/4; elegir el bajo de un
-acorde escrito dos veces; y modular bajo una melodía dada.
+El ómnibus (IJzerman, 9.5), donde una séptima disminuida lleva a la siguiente alrededor de un 6/4; y elegir el bajo
+de un acorde escrito dos veces. Modular bajo una melodía dada es el [Estudio 96](../96-under-a-melody/).
 
 ## Archivos
 
