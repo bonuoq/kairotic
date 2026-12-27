@@ -19,7 +19,7 @@
  [{:id :style/chorale-bass-1 :name "Bach's basses" :counts :diminution-tables
    :rules {:two-dissonances false :dissonance-under-parallels false}
    :source {:hand "Study 63's diminution tables: the bass of the chorales not held out, by beat, mode and the step to the next note"}
-   :why "Each figure costs how seldom Bach's basses take it there: on that beat, in that mode, on the way to that note."}]
+   :why "Each figure costs how seldom Bach's basses take it there: on that beat, in that mode, on the way to that note (where other voices move too, how seldom his same voice does)."}]
 
  :movements
  [{:id :movement/thirds :name "The thirds filled" :cells {:H 0 :Q 1 :DQ 4 :QE 1}

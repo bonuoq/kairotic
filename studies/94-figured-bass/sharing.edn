@@ -1,0 +1,33 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 94 · figured bass: how the figuration is shared among the voices, as data (engine/sharing.cljc).
+;; Who moves on each quarter is settled before what is played there. Names and orders are provisional.
+;;
+;; :sharings   ways to share a phrase's movement. What a set of voices moving costs on a quarter is the sum of
+;;               :counted  how much the chorales weigh (kairotic/sharing-tables.mjs): half the logarithm of one in how
+;;                         many, for each voice, given its way to its next note, whether it was moving, and the voices below
+;;               :moving   what it costs that none, one, two, three or four move
+;;               :again    what it costs a voice to move on two quarters in a row
+;;               :voices   what it costs a voice to move at all
+;; :recommends the sharing each style of figuration recommends (★): it hides none. Only the first is counted
+;; :ranges     what a voice may sing, in MIDI; a principal note beyond it widens it
+{:sharings
+ [{:id :sharing/chorales :name "As in the chorales" :counted 1
+   :why "Whoever Bach's chorales would most likely have move: a voice with a 3rd to fill, above all, and one already moving."}
+  {:id :sharing/unbroken :name "Never still" :counted 0.6 :moving [9 0 0 1 2]
+   :why "Some voice moves on every quarter, whichever does so most easily."}
+  {:id :sharing/in-turn :name "In turn" :counted 0.4 :moving [6 0 4 8 12] :again 5
+   :why "One voice at a time, and then another. The chorales do this less than chance would: a voice that moves tends to go on."}
+  {:id :sharing/in-pairs :name "In pairs" :counted 0.4 :moving [3 4 0 4 6]
+   :why "Two voices together, in parallel 3rds and 6ths or in contrary motion where they can."}
+  {:id :sharing/inner :name "The inner voices" :counted 0.2 :moving [4 0 0 0 0] :voices {:soprano 12 :bass 12}
+   :why "The melody and the bass stay as they are, and what lies between them moves."}
+  {:id :sharing/melody :name "The melody ornamented" :counted 0.2 :moving [4 0 0 0 0] :voices {:alto 12 :tenor 12 :bass 12}
+   :why "The melody alone moves, over voices that hold."}]
+
+ :recommends
+ {:style/chorale-bass-1 :sharing/chorales
+  :style/dowland-2 :sharing/in-turn
+  :style/partimento-2 :sharing/unbroken
+  :style/florid-2 :sharing/melody}
+
+ :ranges {:soprano [60 81] :alto [53 76] :tenor [47 69] :bass [38 62]}}

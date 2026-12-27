@@ -162,6 +162,7 @@ packages come into a work by themselves when a box uses one of their classes (`k
 | [DataScript](https://github.com/tonsky/datascript) | 1.8.1 | EPL-1.0 | Datalog queries over the history (loaded on the first query) |
 | [Verovio](https://www.verovio.org) (toolkit in WebAssembly) | 5.7.0 | LGPL-3.0-or-later | engraving scores (MEI) |
 | [faustwasm](https://github.com/grame-cncm/faustwasm) (`@grame/faustwasm`) | 0.18.5 | LGPL-3.0 | compiling `faust~` boxes in the browser; carries the Faust libraries |
+| [squint](https://github.com/squint-cljs/squint) (`squint-cljs`, its runtime) | 0.16.220 | EPL-1.0 | the engine behind `cac cadence` and `cac bass`, written in Clojure (loaded when one of them is used) |
 | [Meyda](https://meyda.js.org) | 5.6.3 | MIT | audio descriptors (`@kairotic/analysis`, the recipe of a `faust~`) |
 | [IBM Plex](https://github.com/IBM/plex) Sans, Sans Condensed, Mono (via Google Fonts) | — | OFL-1.1 | typefaces |
 | the official `@kairotic/*` packages | their own | MPL-2.0 | brought into a work at the version it pins |

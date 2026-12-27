@@ -264,12 +264,12 @@ return (_PERCENT_1 / 4);
 return null;
 
 })));
-var seldom = function (p__14, t, steps, cell, shape) {
+var seldom = function (p__14, voice, t, steps, cell, shape) {
 const map___1_3 = p__14;
 const map___1_4 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1_3))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1_3))) ? (map___1_3) : (squint_core.seq_to_map_for_destructuring(map___1_3)))) : (map___1_3));
 const strong_5 = squint_core.get(map___1_4, "strong");
 const keys_6 = squint_core.get(map___1_4, "keys");
-const there_7 = squint_core.get(squint_core.get(DIMINUTION_TABLES, "tables"), `${"bass|"}${((squint_core.truth_(squint_core.nth(strong_5, t))) ? ("strong") : ("weak"))??''}${"|"}${squint_core.get(squint_core.nth(keys_6, t), "mode")??''}${"|"}${steps??''}`);
+const there_7 = squint_core.get(squint_core.get(DIMINUTION_TABLES, "tables"), `${voice??''}${"|"}${((squint_core.truth_(squint_core.nth(strong_5, t))) ? ("strong") : ("weak"))??''}${"|"}${squint_core.get(squint_core.nth(keys_6, t), "mode")??''}${"|"}${steps??''}`);
 const id_8 = (((cell === "H")) ? ("-") : (`${squint_core.get(lengths, cell).join(" ")??''}${"|"}${shape.join(",")??''}`));
 const all_9 = Object.entries(((squint_core.truth_(there_7)) ? (there_7) : (({}))));
 const sum_10 = (function (es) {
@@ -357,7 +357,7 @@ return midi(K_8, _PERCENT_1);
 }), codes_28), "names": squint_core.mapv((function (_PERCENT_1) {
 return name(K_8, _PERCENT_1);
 
-}), codes_28), "seldom": seldom(above_6, t_14, squint_core.get(ctx_17, "steps"), cell_32, shape_27), "refused": ((squint_core.truth_(refused_30)) ? (refused_30) : (null))});
+}), codes_28), "seldom": seldom(above_6, "bass", t_14, squint_core.get(ctx_17, "steps"), cell_32, shape_27), "refused": ((squint_core.truth_(refused_30)) ? (refused_30) : (null))});
 yield ({...o_33,["cost"]:style_cost(style_3, o_33)});
 }
 }
@@ -608,4 +608,4 @@ return ({})};
 
 };
 
-export { figures, trace, figured, movements, proposals, styles, recommended, system, options, filling_rules }
+export { seldom, figures, trace, lengths, movement_cost, figured, movements, proposals, styles, by_id, codes_of, style_cost, recommended, system, options, filling_rules, read_above }

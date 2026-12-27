@@ -47,6 +47,21 @@ what a rule refuses, with why: either can be fixed, and a rule broken stays as a
 not depend on the others, so the count is exact, and fixing one leaves the rest. The movements, and which one each
 style recommends, are a first proposal, not counted from any music. The deck is heard without figuration.
 
+**The figuration shared among the voices** (`sharing.edn`, `engine/sharing.cljc`) settles who moves on each quarter
+before what is played there: the melody, the two voices that fill it and the bass, or the melody and the bass where
+nothing fills them. In Bach's chorales (12,685 quarters, `tools/sharing-tables.mjs`) the voices do not take turns: where
+one alone moves on two quarters in a row it is another voice 52 times in 100, and by chance it would be 61. What decides
+is a 3rd to the next note (the bass fills it 89 times in 100, the tenor 84, the alto 74, the soprano 61), and then
+whether the voice was already moving. *As in the chorales* asks these counts of every voice from the bass up, over the
+whole phrase; five other sharings (never still, in turn, in pairs, the inner voices, the melody ornamented) are first
+proposals, as is the one each style recommends (★), but for Bach's. Each voice hears the others: two figures that cross,
+make parallels or strike a dissonance together do not go together, and a set of voices is offered only where some
+figures of theirs do. Any voice can be told to move, to hold, or to play a figure, on any quarter; the others make room,
+and a rule broken stays as a warning. The principal notes and the chords are never changed. Its limit,
+measured on the 439 phrases left out, over Bach's own principal notes: it takes the likeliest course, so it is calmer
+than he is (0.77 voices move on a quarter, his 1.12), and it agrees with him on 85 % of the voices and quarters, as much
+as filling every 3rd and nothing else would.
+
 **The listening deck** (`deck.edn`, read by `engine/deck.cljc`) was fixed before it was heard: ten phrases of the
 melodies, in a fixed order; in each, the first figured bass of every engine, the melody and the bass alone; the
 question *which is the most convincing?*; the engines as letters, balanced so that each is at each letter two or

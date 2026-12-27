@@ -133,6 +133,7 @@ Los componentes de notación devuelven árboles musicales ([musical trees](mt.es
 - 🟡 El motor de reglas — `@kairotic/rules` [#353](https://github.com/bonuoq/kairotic/discussions/353): cada regla definida una vez, estilos en EDN ([reglas](rules.md))
 - 🟡 `comes` y cánones — `@kairotic/cac`
 - 🟡 Partimento — esquemas, bajo cifrado
+- 🟡 De una melodía a un bajo cifrado — `cac cadence` (cómo puede acabar la frase) y `cac bass` (los bajos que llevan ahí, de varios orígenes), el motor del Estudio 89 en un Worker [#323](https://github.com/bonuoq/kairotic/discussions/323)
 - 🟡 Voces interiores — `cac inner`: el contralto y el tenor entre una melodía y un bajo, como alternativas con su porqué [#323](https://github.com/bonuoq/kairotic/discussions/323)
 - 🔴 Corales — un ciclo cerrado en diciembre de 2026 [#353](https://github.com/bonuoq/kairotic/discussions/353): cadencias, séptimas, retardos, la forma del bajo,
   escuchados a ciegas frente a los de Bach. [Lo que encontró el ciclo de corales](chorale-cycle.es.md)
