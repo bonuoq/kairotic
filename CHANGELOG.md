@@ -705,6 +705,10 @@
   that under mi–re a half cadence's bass comes onto do from la, ti or do as Bach's does. Tables recounted. A half
   cadence's V may hold a 4–3 (do falling to ti in an inner voice), in the engine, the catalogue and the figures' voice:
   Bach writes it in 15 of his 721 half cadences.
+- **The public map is up to date to 27 December (#650).** `docs/map.md` and `docs/map.es.md` now show the folded
+  History (Study 92), the notebook of Study 98, `@kairotic/melopoeia` (`text`, `prosody`, `aoidos`, `sing~`), help by
+  topic, example works opened by `?work=`, the figured bass of Study 94, modulation (Studies 95 and 96) and chorale
+  preludes (Study 97).
 - **The public map is up to date to 23 December (#650).** `docs/map.md` and `docs/map.es.md` now show the domains of
   `@` (`patch`, `lab~`, `grove`), encapsulating, kinds of change, form (Study 90), the continuum as the score's editor,
   the futuribles in the app, the engine of Study 89 and Kairotic inside Claude.
