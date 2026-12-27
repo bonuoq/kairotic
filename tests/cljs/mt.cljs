@@ -124,7 +124,22 @@
             (count (mt/prosody-claims (conj t [:measure [:note {:pitch "a4" :dur 3 :syl "da" :accent :F}]]) prom)) 1))
     (let [m [:voice {:name "m"} [:measure {:meter [4 4]} "c4/1 d4/.5 e4 g4/1 e4 f4/.5 e4 d4/2"]]]
       (t/eq "a canon lasts until its comes ends (a sequence lasts until a child placed :at ends)" (mt/duration (mt/canon 2 7 m)) 9)
-      (t/eq "… and mt play loops it there, after its last silence" (:len (mtb/play-schedule (mt/canon 2 7 m) 1)) 9))
+      (t/eq "… and mt play loops it there, after its last silence" (:len (mtb/play-schedule (mt/canon 2 7 m) 1)) 9)
+      ;; how it is drawn (its comes enters inside a measure): two staves, the comes after its rests, barred again
+      (let [read-in (fn [t] (mt/with-meters (mt/explicit (mt/expand t))))
+            drawn (comp mt/late-voices-written read-in)
+            c (mt/canon 2 7 m)
+            [_ comes :as vs] (mt/voices-of (drawn c))]
+        (t/eq "a canon that enters inside a measure is drawn in two voices" (count vs) 2)
+        (t/eq "… the comes after its rests, its notes barred again and tied over the bar line"
+              (mapv (fn [b] (mapv (fn [n] (let [a (mt/attrs n)] (cond-> [(or (:pitch a) :rest) (:dur a)] (:tie a) (conj :tie)))) (mt/kids b)))
+                    (mt/measures-of comes))
+              [[[:rest 2] ["g4" 1] ["a4" 0.5] ["b4" 0.5]] [["d5" 1] ["b4" 1] ["c5" 0.5] ["b4" 0.5] ["a4" 1 :tie]] [["a4" 1] [:rest 3]]])
+        (t/eq "… in MEI, on two staves" (count (re-seq #"<staffDef" (:mei (mt/->mei c "x")))) 2)
+        (t/eq "… and any other tree is drawn as it was" (mapv (fn [x] (= (drawn x) (read-in x))) [m (mt/canon 4 7 m) [:par m [:voice [:seq {:at 1} "c4 d4"]]]])
+              [true true true])
+        (let [tri [:voice [:measure {:meter [4 4]} [:tuplet {:ratio [3 2]} "c4/1 d4 e4"] "f4/2"]] c (mt/canon 3 0 tri)]
+          (t/eq "… as is a comes that cannot be barred again (a tuplet over the bar line)" (drawn c) (read-in c)))))
     ;; wires (discussion #217): on notes and on rests (an event of the electronics, silent), at their written time
     (let [e [:voice {:tempo 120} [:measure {:meter [4 4]} [:rest {:dur 2 :wire {:send :drone}}] [:note {:pitch "c4" :dur 1 :wire [{:send :a} {:send :b :kind :elastic}]}] [:rest {:dur 1}]]]]
       (t/eq "a rest with a wire is an event, silent" (mapv (juxt :kind :t) (mt/events e)) [[:event 0] [:note 2]])

@@ -76,10 +76,10 @@
         (v (or (first (filter #(<= % beats) bases)) 0.125) 0 false))))
 
 (defn- all-voices
-  "The voices of a tree, written out (melody strings as notes, fragments expanded, every measure its meter), in the
-   order they are written; a tree with no :voice is one voice."
+  "The voices of a tree, written out (melody strings as notes, fragments expanded, every measure its meter, one
+   that begins late with its rests: mt/late-voices-written), in the order they are written; a tree with no :voice is one voice."
   [tree]
-  (let [x (mt/with-meters (mt/explicit (mt/expand tree)))]
+  (let [x (mt/late-voices-written (mt/with-meters (mt/explicit (mt/expand tree))))]
     (if (= :voice (mt/tag x)) [x] (or (seq (filter #(= :voice (mt/tag %)) (tree-seq mt/node? mt/kids x))) [x]))))
 
 (defn- first-voice [tree] (first (all-voices tree)))
@@ -685,44 +685,21 @@
       (go tree []))
     (or (seq @out) [[]])))
 
+(defn- voice-node
+  "The voice at path vp of a written tree, as it is changed: one that begins late, with its rests written, as it is
+   drawn (mt/late-voices-written); any other, as it is."
+  [tree vp]
+  (let [v (mt/node-at tree vp)]
+    (if (mt/late-by v) (mt/late-voices-written (mt/with-meters (mt/explicit (mt/expand v)))) v)))
+
 (def ^:private eps 1e-6)
 
-(def ^:private leaf-tags #{:note :rest :chord})
-
-(defn- flat-tuplet?
-  "A tuplet with a ratio whose children are notes, rests, chords and tuplets like it (the grid's cells divided again,
-   #650)."
-  [n]
-  (and (mt/node? n) (= :tuplet (mt/tag n)) (vector? (:ratio (mt/attrs n)))
-       (every? (fn [k] (and (mt/node? k) (or (leaf-tags (mt/tag k)) (flat-tuplet? k)))) (mt/kids (mt/explicit n)))))
-
-(defn- leaves
-  "The notes, rests and chords of a voice in the order they are written, through its measures and sequences (each
-   with its duration written in; a tuplet of them, or of tuplets like it, is one), or nil when it holds something
-   written otherwise (parallel voices, a fragment, an :rtm)."
-  [v]
-  (let [ok (atom true) out (atom [])]
-    (letfn [(go [n] (cond (string? n) (doseq [m (mt/melody n)] (go m))
-                          (not (mt/node? n)) nil
-                          (leaf-tags (mt/tag n)) (swap! out conj n)
-                          ;; a tuplet of notes, rests and chords (the grid's divisions, #650) is one item, as long as it sounds
-                          (flat-tuplet? n) (swap! out conj n)
-                          (#{:seq :measure :voice} (mt/tag n)) (doseq [k (mt/kids (mt/explicit n))] (go k))
-                          :else (reset! ok false)))]
-      (go (mt/explicit (mt/expand v))))
-    (when @ok (mapv mt/explicit @out))))
-
-(defn- tuplet-scale
-  "How long a beat written in tuplet n sounds: [3 2] (three in the time of two) ⅔."
-  [n]
-  (let [[p q] (:ratio (mt/attrs n))] (/ q p)))
-
-(defn- dur-of
-  "How long a note, rest or chord lasts (its :dur, 1 by default); a tuplet, what its children last, scaled."
-  [n]
-  (if (= :tuplet (mt/tag n))
-    (* (tuplet-scale n) (reduce + 0 (map dur-of (mt/kids n))))
-    (or (:dur (mt/attrs n)) 1)))
+;; (how a voice's notes are read, measured and barred again: kairotic.mt, whose notation bars them too)
+(def ^:private leaf-tags mt/leaf-tags)
+(def ^:private leaves mt/leaves-of)
+(def ^:private tuplet-scale mt/tuplet-scale)
+(def ^:private dur-of mt/written-dur)
+(def rebar mt/rebar)
 
 (defn written-tuplets
   "The tuplets written in voice vi of a tree (an :rtm's too, as they follow from its shares), in the order they begin
@@ -762,39 +739,7 @@
                 (conj out n))))
           [] ls))
 
-(defn- split-at-beat
-  "A note, rest or chord of duration d cut at beat k (0 < k < d): [the part before, the part after]; a note's or a chord's
-   first part is tied to the second."
-  [n k]
-  (let [d (dur-of n) a (mt/attrs n) tie (fn [x] (if (= :rest (mt/tag x)) x (mt/update-attrs x assoc :tie true)))]
-    (case (mt/tag n)
-      ;; (a tuplet is not cut by a bar line: the voice is not barred again, rewrite-voice gives nil)
-      :tuplet (throw (ex-info "a tuplet across a bar line" {:tuplet n}))
-      :chord [(mt/make :chord (assoc a :dur k) (mapv tie (mt/kids n))) (mt/make :chord (assoc a :dur (- d k)) (vec (mt/kids n)))]
-      [(tie (mt/make (mt/tag n) (assoc a :dur k) [])) (mt/make (mt/tag n) (cond-> (assoc a :dur (- d k)) (:id a) (dissoc :id)) [])])))
-
 (defn- bar-beats [meters k] (let [[p q] (or (get meters k) (last meters) [4 4])] (* p (/ 4 q))))
-
-(defn rebar
-  "Notes, rests and chords packed into measures: meters [[p q] …] (the last one goes on) and the attributes each
-   measure keeps (those past the end start bare). A note that crosses a bar line is cut there and tied over it; the
-   last measure is filled with a rest, so that every measure is whole (a score draws it as written)."
-  [meters mattrs items]
-  (let [beats (fn [k] (let [[p q] (or (get meters k) (last meters) [4 4])] (* p (/ 4 q))))
-        bar (fn [k ns] (mt/make :measure (get mattrs k {}) ns))
-        eps 1e-6]
-    (loop [items (seq items) k 0 cur [] used 0 out []]
-      (cond
-        (empty? items) (if (seq cur)
-                         (let [room (- (beats k) used)]
-                           (conj out (bar k (if (> room eps) (conj cur (mt/make :rest {:dur room} [])) cur))))
-                         out)
-        (>= used (- (beats k) eps)) (recur items (inc k) [] 0 (conj out (bar k cur)))
-        :else (let [n (first items) d (dur-of n) room (- (beats k) used)]
-                (if (> d (+ room eps))
-                  (let [[a b] (split-at-beat n room)]
-                    (recur (cons b (rest items)) k (conj cur a) (beats k) out))
-                  (recur (rest items) k (conj cur n) (+ used d) out)))))))
 
 (defn rewrite-voice
   "Voice vi of a written tree with its notes, rests and chords changed by f (a vector of them → another), barred again
@@ -802,7 +747,7 @@
    parallel voices, fragments)."
   [tree vi f]
   (let [vp (nth (voice-paths tree) vi (first (voice-paths tree)))
-        v (mt/node-at tree vp)
+        v (voice-node tree vp)
         ls (leaves v)]
     (when ls
       ;; (the rests at its end are left out: the last measure is filled again as it ends now)
@@ -847,7 +792,7 @@
   "The beat where a note written at beat b of voice vi begins (see write-note): where the cursor is drawn. nil when
    the voice is written otherwise."
   [tree vi b]
-  (when-let [ls (leaves (mt/node-at tree (nth (voice-paths tree) vi (first (voice-paths tree)))))]
+  (when-let [ls (leaves (voice-node tree (nth (voice-paths tree) vi (first (voice-paths tree)))))]
     ;; inside a note or a rest, b; else where the one there begins, in the innermost tuplet b falls in
     (let [{:keys [items b0 sc j how]} (descend (untie ls) b)]
       (if (= how :inside) b (+ b0 (* sc (reduce + 0 (map dur-of (take j items)))))))))
@@ -856,7 +801,7 @@
   "The innermost tuplet of voice vi that beat b falls in: {:start :len (the beats it sounds) :n (in how many it divides
    its time) :slot (how long each of them sounds)}, or nil (#650)."
   [tree vi b]
-  (when-let [ls (leaves (mt/node-at tree (nth (voice-paths tree) vi (first (voice-paths tree)))))]
+  (when-let [ls (leaves (voice-node tree (nth (voice-paths tree) vi (first (voice-paths tree)))))]
     (when-let [{:keys [s0 sc n]} (peek (:steps (descend (untie ls) b)))]
       (let [len (* sc (dur-of n)) p (first (:ratio (mt/attrs n)))]
         {:start s0 :len len :n p :slot (/ len p)}))))
@@ -1316,7 +1261,7 @@
   (let [vps (voice-paths tree)]
     (some-> (reduce (fn [t vp]
                       (when t
-                        (let [v (mt/node-at t vp)]
+                        (let [v (voice-node t vp)]
                           (if-not (measured? v)
                             t
                             (when-let [ls (leaves v)]

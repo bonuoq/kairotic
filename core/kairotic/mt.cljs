@@ -1088,6 +1088,109 @@
                         :else (mapcat go (kids n))))]
     (vec (go v))))
 
+;; ───────── the notes of a voice, barred ─────────
+
+(def leaf-tags #{:note :rest :chord})
+
+(defn flat-tuplet?
+  "A tuplet with a ratio whose children are notes, rests, chords and tuplets like it (the grid's cells divided again,
+   #650)."
+  [n]
+  (and (node? n) (= :tuplet (tag n)) (vector? (:ratio (attrs n)))
+       (every? (fn [k] (and (node? k) (or (leaf-tags (tag k)) (flat-tuplet? k)))) (kids (explicit n)))))
+
+(defn leaves-of
+  "The notes, rests and chords of a voice in the order they are written, through its measures and sequences (each
+   with its duration written in; a tuplet of them, or of tuplets like it, is one), or nil when it holds something
+   written otherwise (parallel voices, a fragment, an :rtm)."
+  [v]
+  (let [ok (atom true) out (atom [])]
+    (letfn [(go [n] (cond (string? n) (doseq [m (melody n)] (go m))
+                          (not (node? n)) nil
+                          (leaf-tags (tag n)) (swap! out conj n)
+                          ;; a tuplet of notes, rests and chords (the grid's divisions, #650) is one item, as long as it sounds
+                          (flat-tuplet? n) (swap! out conj n)
+                          (#{:seq :measure :voice} (tag n)) (doseq [k (kids (explicit n))] (go k))
+                          :else (reset! ok false)))]
+      (go (explicit (expand v))))
+    (when @ok (mapv explicit @out))))
+
+(defn tuplet-scale
+  "How long a beat written in tuplet n sounds: [3 2] (three in the time of two) ⅔."
+  [n]
+  (let [[p q] (:ratio (attrs n))] (/ q p)))
+
+(defn written-dur
+  "How long a note, rest or chord lasts (its :dur, 1 by default); a tuplet, what its children last, scaled."
+  [n]
+  (if (= :tuplet (tag n))
+    (* (tuplet-scale n) (reduce + 0 (map written-dur (kids n))))
+    (or (:dur (attrs n)) 1)))
+
+(defn split-at-beat
+  "A note, rest or chord of duration d cut at beat k (0 < k < d): [the part before, the part after]; a note's or a chord's
+   first part is tied to the second."
+  [n k]
+  (let [d (written-dur n) a (attrs n) tie (fn [x] (if (= :rest (tag x)) x (update-attrs x assoc :tie true)))]
+    (case (tag n)
+      ;; (a tuplet is not cut by a bar line: the voice is not barred again, rewrite-voice gives nil)
+      :tuplet (throw (ex-info "a tuplet across a bar line" {:tuplet n}))
+      :chord [(make :chord (assoc a :dur k) (mapv tie (kids n))) (make :chord (assoc a :dur (- d k)) (vec (kids n)))]
+      [(tie (make (tag n) (assoc a :dur k) [])) (make (tag n) (cond-> (assoc a :dur (- d k)) (:id a) (dissoc :id)) [])])))
+
+(defn rebar
+  "Notes, rests and chords packed into measures: meters [[p q] …] (the last one goes on) and the attributes each
+   measure keeps (those past the end start bare). A note that crosses a bar line is cut there and tied over it (cut:
+   split-at-beat by default); the last measure is filled with a rest, so that every measure is whole (a score draws it
+   as written)."
+  [meters mattrs items & [cut]]
+  (let [beats (fn [k] (let [[p q] (or (get meters k) (last meters) [4 4])] (* p (/ 4 q))))
+        bar (fn [k ns] (make :measure (get mattrs k {}) ns))
+        eps 1e-6]
+    (loop [items (seq items) k 0 cur [] used 0 out []]
+      (cond
+        (empty? items) (if (seq cur)
+                         (let [room (- (beats k) used)]
+                           (conj out (bar k (if (> room eps) (conj cur (make :rest {:dur room} [])) cur))))
+                         out)
+        (>= used (- (beats k) eps)) (recur items (inc k) [] 0 (conj out (bar k cur)))
+        :else (let [n (first items) d (written-dur n) room (- (beats k) used)]
+                (if (> d (+ room eps))
+                  (let [[a b] ((or cut split-at-beat) n room)]
+                    (recur (cons b (rest items)) k (conj cur a) (beats k) out))
+                  (recur (rest items) k (conj cur n) (+ used d) out)))))))
+
+(defn late-by
+  "How many beats late a voice in measures begins, when all it holds is placed there ([:voice a [:seq {:at 2} …]]), or
+   nil."
+  [v]
+  (when (and (node? v) (= :voice (tag v)))
+    (let [ks (kids v) k (first ks) at (when (node? k) (:at (attrs k)))]
+      (when (and (= 1 (count ks)) (number? at) (pos? at) (measured? k)) at))))
+
+(defn late-voices-written
+  "The tree with each voice that begins late — [:voice a [:seq {:at 2} …]], the comes of a canon that enters inside a
+   measure — written as notation draws it: rests until it enters, its notes barred again and tied over the bar lines.
+   For drawing only: how it sounds, and the tree itself, stay as they are, and each note still says where it was written
+   (its :src). A voice that cannot be barred again (a tuplet over a bar line, grace notes, parallel voices) is left as it
+   was. t: expanded, explicit, with its meters."
+  [t]
+  (let [;; (what is written once under or over a note goes with its first part)
+        cut (fn [n k] (let [[a b] (split-at-beat n k)]
+                        [(with-meta a (meta n)) (with-meta (update-attrs b dissoc :syl :verses :art) (meta n))]))
+        write (fn [v at]
+                (let [ls (leaves-of (update-attrs (first (kids v)) dissoc :at))
+                      ms (mapv attrs (measures-of v))]
+                  (or (when (and ls (not-any? (fn [n] (or (:grace (attrs n)) (:at (attrs n)))) ls))
+                        (try (with-meters (with-kids v (rebar (mapv :meter ms) (mapv #(select-keys % [:meter :groups]) ms)
+                                                              (cons (make :rest {:dur at} []) ls) cut)))
+                             (catch :default _ nil)))
+                      v)))]
+    (letfn [(go [n] (cond (not (node? n)) n
+                          (late-by n) (write n (late-by n))
+                          :else (with-kids n (mapv go (kids n)))))]
+      (go t))))
+
 ;; ───────── spelling: names for notes written as numbers (issue #88) ─────────
 
 (declare update-at node-at)
@@ -1280,7 +1383,7 @@
   "Measured notation of a tree. Returns {:mei text :pieces [{:id :t :staff}]} (ids → beats, for cursors; a note's
    :why and :cost, where the analysis layer has them)."
   [tree pre]
-  (let [t (with-cons (with-meters (explicit (expand tree))))
+  (let [t (with-cons (late-voices-written (with-meters (explicit (expand tree)))))
         ;; names for the notes written as numbers (kairotic.spell), beside their pitch: :spelled
         t (reduce (fn [t [path s]] (update-at t path (fn [n] (update-attrs n assoc :spelled (sp/->name s)))))
                   t (spellings-for t))
