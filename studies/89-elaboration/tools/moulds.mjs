@@ -14,8 +14,8 @@ const __5 = squint_core.nth(vec___1_4, 0, null);
 const l_6 = squint_core.nth(vec___1_4, 1, null);
 const alter_7 = squint_core.nth(vec___1_4, 2, null);
 return pc((squint_core.get(letter_pc, l_6) + (() => {
-const G__151_8 = alter_7;
-switch (G__151_8) {case "#":
+const G__152_8 = alter_7;
+switch (G__152_8) {case "#":
 return 1;
 
 break;
@@ -108,8 +108,8 @@ return acc};
 }), ({}), phrases);
 squint_core.println(`${squint_core.count(phrases)??''}${" calibration phrases"}`);
 for (let G__1 of squint_core.iterable(md.moulds)) {
-let m152 = G__1;
-const x_2 = squint_core.get(tally, squint_core.get(m152, "id"));
+let m153 = G__1;
+const x_2 = squint_core.get(tally, squint_core.get(m153, "id"));
 const n_3 = (() => {
 const or_4_5 = squint_core.get(x_2, "n");
 if (squint_core.truth_(or_4_5)) {
@@ -127,7 +127,7 @@ return 0};
 })() / squint_core.max(n_3, 1)).toFixed(2);
 
 });
-squint_core.println(`${squint_core.get(m152, "id").padEnd(7)??''}${" "}${n_3??''}${"  cadence "}${share_6("cadence")??''}${"  strong "}${share_6("strong")??''}${"  "}${JSON.stringify(squint_core.clj__GT_js(squint_core.get(x_2, "voices")))??''}${((!squint_core._EQ_(n_3, squint_core.get(m152, "bach"))) ? (`${"  (moulds.cljc says "}${squint_core.get(m152, "bach")??''}${")"}`) : (null))??''}`)
+squint_core.println(`${squint_core.get(m153, "id").padEnd(7)??''}${" "}${n_3??''}${"  cadence "}${share_6("cadence")??''}${"  strong "}${share_6("strong")??''}${"  "}${JSON.stringify(squint_core.clj__GT_js(squint_core.get(x_2, "voices")))??''}${((!squint_core._EQ_(n_3, squint_core.get(m153, "bach"))) ? (`${"  (moulds.cljc says "}${squint_core.get(m153, "bach")??''}${")"}`) : (null))??''}`)
 };
 
 export { letter_pc, pc, tonic, kind_intervals, spells_QMARK_, found, phrases, tally }

@@ -2,6 +2,7 @@
 // Study 89 · the engine's tests: the core (rules, judging, drawing, the ladder), the tonal reading and the cadence step,
 // on the compiled engine. Run in a page (kernel.html) and in Node: node studies/89-elaboration/tests/kernel.mjs
 import * as core from "../kairotic/core.mjs";
+import { traceProblems } from "../../91-topoi/kairotic/contract.mjs";
 import * as T from "../kairotic/tonal.mjs";
 import * as C from "../kairotic/cadences.mjs";
 import { tables } from "../kairotic/cadence_tables.mjs";
@@ -55,6 +56,19 @@ export async function run() {
   let threw = false;
   try { core.solve({ given: {}, steps: [step, step] }, { weights: {}, off: [] }, {}); } catch (e) { threw = /earlier step/.test(e.message); }
   is("a step cannot change what an earlier step chose", threw);
+  // a step that searches its places by itself: it sees what is above it, the style and its own opts, and is given on
+  let saw = null;
+  const seeker = { id: "seek", doc: "", search: (ctx, opts) => { saw = { above: ctx.fixed.t.map((c) => c.id), off: ctx.style.off, pins: opts.pins };
+    return { chosen: [{ id: "whole" }], trace: [{ step: "seek", place: { id: "0", label: "all" }, chosen: "whole", by: "engine", remain: 1, why: "found", alternatives: [{ id: "whole", label: "whole", claims: [] }], refused: [] }] }; } };
+  const below = { ...step, id: "below", places: (ctx) => ctx.fixed.seek };
+  const both = core.solve({ given: {}, steps: [step, seeker, below] }, { weights: {}, off: ["x"] }, { seek: { pins: { 0: "p" } } });
+  is("a step may bring its own search: what is above reaches it, and its choice reaches what is below",
+     saw.above.join() === s.chosen.t.map((c, i) => (i === 1 ? both.chosen.t[1].id : c.id)).join() && saw.off[0] === "x" && saw.pins[0] === "p" && both.chosen.below.length === 1 && both.trace.length === both.chosen.t.length + 2);
+  const broken = core.solve({ given: {}, steps: [step, seeker] }, { weights: {}, off: [] }, { t: { pins: { 0: a.refused[0].cand.id } } });
+  const said = core.told(broken.trace, { label: (c) => `v ${c.v}` });
+  is("told: the trace in Study 91's form, whole, with its refusals and a broken pin's warning; a search's own entries as they are",
+     traceProblems(said).length === 0 && said[0].by === "musician" && /odd/.test(said[0].warning) && said[0].remain === said[0].alternatives.length &&
+     said[0].alternatives[0].label.startsWith("v ") && said.at(-1) === broken.trace.at(-1));
   const tab = {};
   core.tally(tab, { table: "x", context: () => ({ row: "r", outcome: "a", k: 2 }) }, {}, {}, 3);
   is("a counted rule tallies by the reading it costs with", tab.x.r.a === 3 && core.cost_of(tab.x.r, "a", 2) < core.cost_of(tab.x.r, "b", 2));

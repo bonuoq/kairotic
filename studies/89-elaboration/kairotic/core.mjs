@@ -185,7 +185,7 @@ continue;
 }};
 
 };
-var run_step = function (step, style, ctx, opts) {
+var by_places = function (step, style, ctx, opts) {
 const places_1 = squint_core.get(step, "places")(ctx);
 const pins_2 = squint_core.get(opts, "pins");
 const pinned_3 = squint_core.into(({}), squint_core.keep((function (p__40) {
@@ -288,6 +288,15 @@ continue;
 ;
 
 };
+var run_step = function (step, style, ctx, opts) {
+const temp__23135__auto___1 = squint_core.get(step, "search");
+if (squint_core.truth_(temp__23135__auto___1)) {
+const search_2 = temp__23135__auto___1;
+return search_2(squint_core.assoc(ctx, "style", style), ((squint_core.truth_(opts)) ? (opts) : (({}))));
+} else {
+return by_places(step, style, ctx, opts)};
+
+};
 var solve = function (problem, style, opts) {
 return squint_core.reduce((function (acc, step) {
 if (squint_core.contains_QMARK_(squint_core.get(acc, "chosen"), squint_core.get(step, "id"))) {
@@ -300,6 +309,68 @@ const trace_7 = squint_core.get(map___1_5, "trace");
 return squint_core.assoc(acc, "chosen", squint_core.assoc(squint_core.get(acc, "chosen"), squint_core.get(step, "id"), chosen_6), "trace", squint_core.into(squint_core.get(acc, "trace"), trace_7));
 
 }), ({"given": squint_core.get(problem, "given"), "chosen": ({}), "trace": []}), squint_core.get(problem, "steps"));
+
+};
+var told = function (trace, words) {
+const map___1_3 = ((squint_core.truth_(words)) ? (words) : (({})));
+const map___1_4 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1_3))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1_3))) ? (map___1_3) : (squint_core.seq_to_map_for_destructuring(map___1_3)))) : (map___1_3));
+const label_5 = squint_core.get(map___1_4, "label", (function (c) {
+return squint_core.get(c, "id");
+
+}));
+const topos_6 = squint_core.get(map___1_4, "topos", (function (_) {
+return null;
+
+}));
+const place_7 = squint_core.get(map___1_4, "place", (function (e) {
+return ({"id": `${squint_core.get(e, "index")??''}`, "label": `${squint_core.get(e, "step")??''}${" "}${(squint_core.get(e, "index") + 1)}`});
+
+}));
+const at_8 = squint_core.get(map___1_4, "at", (function (e) {
+return [["place", squint_core.get(e, "index")]];
+
+}));
+const costs_9 = squint_core.get(map___1_4, "costs", "core/costs");
+const refused_10 = squint_core.get(map___1_4, "refused", "core/refused");
+const drawn_11 = squint_core.get(map___1_4, "drawn");
+const one_12 = (function (j, claims) {
+return ({"id": squint_core.get(squint_core.get(j, "cand"), "id"), "label": label_5(squint_core.get(j, "cand")), "topos": topos_6(squint_core.get(j, "cand")), "claims": claims});
+
+});
+return squint_core.mapv((function (e) {
+if ((squint_core.get(e, "index") == null)) {
+return e} else {
+const there_13 = at_8(e);
+const alts_14 = squint_core.get(e, "alternatives");
+const lost_15 = squint_core.get(e, "pin-refused");
+const first_of_16 = ((!(squint_core.get(e, "chosen") == null)) ? (squint_core.nth(alts_14, squint_core.get(e, "chosen"))) : (null));
+const costing_17 = (function (x) {
+return ({"claim": costs_9, "rule": squint_core.get(x, "rule"), "by": "engine", "at": there_13, "cost": squint_core.get(x, "cost"), "why": why_of(squint_core.get(x, "why"))});
+
+});
+const refusing_18 = (function (x) {
+return ({"claim": refused_10, "rule": squint_core.get(x, "rule"), "by": "engine", "at": there_13, "refused": true, "why": why_of(squint_core.get(x, "why"))});
+
+});
+const G__42_19 = ({"step": squint_core.get(e, "step"), "place": place_7(e), "chosen": ((squint_core.truth_(first_of_16)) ? (squint_core.get(squint_core.get(first_of_16, "cand"), "id")) : (null)), "by": squint_core.get(e, "by"), "why": (((first_of_16 == null)) ? ("nothing is left") : ((((squint_core.get(e, "by") === "musician")) ? ("fixed by the musician") : (((squint_core.truth_(drawn_11)) ? ("drawn, the cheaper the likelier") : ("the least cost")))))), "remain": squint_core.count(alts_14), "alternatives": squint_core.mapv((function (j) {
+return squint_core.assoc(one_12(j, squint_core.mapv(costing_17, squint_core.get(j, "costs"))), "cost", squint_core.get(j, "cost"));
+
+}), alts_14), "refused": squint_core.mapv((function (j) {
+return one_12(j, [refusing_18(squint_core.get(j, "refused"))]);
+
+}), squint_core.get(e, "refused"))});
+if (squint_core.truth_(lost_15)) {
+return ({...G__42_19,["warning"]:`${(() => {
+const or_20_21 = squint_core.get(lost_15, "rule");
+if (squint_core.truth_(or_20_21)) {
+return or_20_21} else {
+return "no rule"};
+
+})()??''}${": "}${why_of(squint_core.get(lost_15, "why"))??''}`})} else {
+return G__42_19};
+};
+
+}), trace);
 
 };
 var cost_of = function (table, outcome, k) {
@@ -382,4 +453,4 @@ return (r_7[squint_core.get(x_2, "outcome")] = (squint_core.get(r_7, squint_core
 
 };
 
-export { solve, alternatives, rng, cost_of, nothing, why_of, counted, run_step, ask, tally, judge, draw, said, effective, weight, on_QMARK_ }
+export { solve, alternatives, rng, cost_of, nothing, why_of, counted, run_step, ask, tally, told, judge, draw, said, effective, weight, on_QMARK_ }

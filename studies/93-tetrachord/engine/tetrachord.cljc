@@ -10,13 +10,17 @@
 ;; A step chooses among everything the rules allow, which is counted, not estimated. Fixing a place redoes the rest of
 ;; its step and what lies below it, never what lies above; what is fixed against a rule stays, with a warning.
 ;;
+;; The ladder is Study 89's (core.cljc): it goes down the steps, gives each what the ones above chose and lets none
+;; change it. Each step brings its own search (core's :search), because a note, a rhythm or a figure is offered only if
+;; it can go on to the end, and says in how many ways.
+;;
 ;; Compiled by Squint to kairotic/tetrachord.mjs (tools/compile.mjs). Pure: no page, no sound. In what follows, s is the
 ;; system for what is given (tetrachord), r a random source or nil (no seed: the least dear), and an entry one decision
 ;; of the trace.
 
 (ns tetrachord
   (:require ["../../75-voice/kairotic/edn.mjs" :refer [readEdn readText]]
-            ["../../80-answer/kairotic/choose.mjs" :refer [rng]]
+            ["../../89-elaboration/kairotic/core.mjs" :refer [solve rng]]
             ["../../91-topoi/kairotic/contract.mjs" :refer [matching whyNot]]
             ["../../_shared/packages.mjs" :refer [load]]
             ["./skeleton.mjs" :as S]
@@ -419,17 +423,45 @@
 (defn- held "A skeleton as notes, one held across half bars one note." [s U]
   (surface s U nil (vec (repeat halves nil))))
 
+(defn- step-of
+  "A step of the ladder: its id, what it decides, and its search, given what the steps above chose (above, a step's id →
+   its choice) and {:off :pins :r}. → {:choice (what the steps below and the tree read) :entries}."
+  [id doc search]
+  {:id id :doc doc
+   :search (fn [{:keys [style fixed]} {:keys [pins r]}]
+             (let [above (fn [step] (nth (get fixed step) 0))
+                   {:keys [choice entries]} (search above {:off (:off style) :pins (or pins {}) :r (or r nil)})]
+               {:chosen [choice] :trace entries}))})
+
+(defn- ladder "The four steps over what is given, s." [s]
+  [(step-of "mould" "What the two voices do over the four notes."
+            (fn [_ with] (let [{:keys [moulds mould entry]} (mould-step s with)] {:choice {:moulds moulds :mould mould} :entries [entry]})))
+   (step-of "skeleton" "The other voice, a note a half bar."
+            (fn [above with] (let [{:keys [line U from entries]} (skeleton-step s with (:mould (above "mould")))]
+                               {:choice {:line line :U U :from from} :entries entries})))
+   (step-of "rhythm" "A cell a half bar."
+            (fn [above with] (let [{:keys [options rhythm entries]} (rhythm-step s with (:U (above "skeleton")))]
+                               {:choice {:options options :rhythm rhythm} :entries entries})))
+   (step-of "figures" "A figure a half bar, for its cell."
+            (fn [above with] (let [{:keys [options rhythm]} (above "rhythm")
+                                   {:keys [spans entries]} (figure-step s with (:U (above "skeleton")) options rhythm)]
+                               {:choice {:spans spans} :entries entries})))])
+
 (defn- run
-  "The four steps, in order. opts: :off (moulds and figures switched off), :pins {place id}, :seed. → the trace, an entry
-   a place; and beside its entries :voice (what sounds), :skeleton, :at (what the tree reads)."
+  "The ladder gone down (Study 89's solve). opts: :off (moulds and figures switched off), :pins {place id}, :seed. → the
+   trace, an entry a place; and beside its entries :voice (what sounds), :skeleton, :at (what the tree reads)."
   [s opts]
   (let [{:keys [off pins seed]} opts
-        with {:off (or off []) :pins (or pins {}) :r (if (nil? seed) nil (rng seed))}
-        {:keys [moulds mould] :as first-step} (mould-step s with)
-        {:keys [line U from] :as second-step} (skeleton-step s with mould)
-        {:keys [options rhythm] :as third-step} (rhythm-step s with U)
-        {:keys [spans] :as fourth-step} (figure-step s with U options rhythm)]
-    (js/Object.assign (.concat [(:entry first-step)] (:entries second-step) (:entries third-step) (:entries fourth-step))
+        with {:pins (or pins {}) :r (if (nil? seed) nil (rng seed))}
+        steps (ladder s)
+        {:keys [chosen trace]} (solve {:given s :steps steps} {:off (or off [])}
+                                      ;; (one random source for all: each step draws after the one above)
+                                      (js/Object.fromEntries (mapv (fn [step] [(:id step) with]) steps)))
+        [{:keys [moulds mould]}] (:mould chosen)
+        [{:keys [line U from]}] (:skeleton chosen)
+        [{:keys [options rhythm]}] (:rhythm chosen)
+        [{:keys [spans]}] (:figures chosen)]
+    (js/Object.assign trace
                       {:voice (if U (surface s U rhythm spans) nil)
                        :at {:moulds moulds :mould mould :line line :opts options :rhythm rhythm :spans spans :from from}
                        :skeleton (if U {:U U :sets (:sets line) :cost (:cost line) :facts (S/factsOf (:g s) U) :names (mapv (:nm s) U)} nil)})))

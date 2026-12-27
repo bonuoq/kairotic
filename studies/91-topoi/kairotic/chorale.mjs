@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // Kairotic · Study 91 · topoi: Study 89's chorale cadences read through the contract (contract.mjs). The engine is
-// Study 89's own, compiled, untouched: its candidates, its rules and its order; here its trace is said in the common form.
+// Study 89's own, compiled, untouched: its candidates, its rules and its order; its core says its trace in the common
+// form (core.told), and here each cadence is given its mould.
 import * as core from "../../89-elaboration/kairotic/core.mjs";
 import * as C from "../../89-elaboration/kairotic/cadences.mjs";
 import { tables } from "../../89-elaboration/kairotic/cadence_tables.mjs";
@@ -32,16 +33,9 @@ export function cadences({ chorale, topoi, toposFor }) {
     const offered = problem.steps[0].candidates, gone = new Set(off);
     const step = !gone.size ? problem.steps[0] : { ...problem.steps[0], candidates: (ctx, p) => offered(ctx, p).filter((c) => !gone.has(topos(c))) };
     const out = core.solve({ ...problem, steps: [step] }, { weights: {}, off: [], on: [] }, { [step.id]: { pins, r: seed === null ? null : core.rng(seed), temp: 1 } });
-    return out.trace.map((e, i) => {
-      const at = [["phrase", chorale.phrases[i].id]];
-      const claim = (x, does) => ({ claim: does.refused ? "topos/refused" : "topos/costs", rule: x.rule, by: "engine", at, ...does, why: core.why_of(x.why) });
-      const one = (j, claims) => ({ id: j.cand.id, label: label(j.cand), topos: topos(j.cand), claims });
-      const first = e.chosen === null || e.chosen === undefined ? null : e.alternatives[e.chosen];
-      const lost = e["pin-refused"];
-      return { ...(lost ? { warning: `${lost.rule || "no rule"}: ${core.why_of(lost.why)}` } : {}), step: step.id, place: { id: String(i), label: `phrase ${i + 1}` }, chosen: first ? first.cand.id : null, by: e.by,
-               why: !first ? "nothing is left" : e.by === "musician" ? "fixed by the musician" : seed === null ? "the least cost" : "drawn, the cheaper the likelier", remain: e.remain,
-               alternatives: e.alternatives.map((j) => ({ ...one(j, j.costs.map((x) => claim(x, { cost: x.cost }))), cost: j.cost })),
-               refused: e.refused.map((j) => one(j, [claim(j.refused, { refused: true })])) };
+    return core.told(out.trace, {
+      label, topos, costs: "topos/costs", refused: "topos/refused", drawn: seed !== null,
+      place: (e) => ({ id: String(e.index), label: `phrase ${e.index + 1}` }), at: (e) => [["phrase", chorale.phrases[e.index].id]],
     });
   };
   return { id: "cadences", title: "Study 89 · a chorale's cadences", given: "the soprano", moment: null, pins: true, topoi, run };
