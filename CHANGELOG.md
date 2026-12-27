@@ -98,8 +98,10 @@
 - **Study 97: the harmony goes by the figuration's beat** (#342, #353). Where the line runs, a chord may last a quarter, and
   the page recommends how many chords there are from what is placed, as counted under the long notes of nine of Bach's
   chorale preludes; the number can be changed, and there is a way back to it. The line can also go sixteen times quicker,
-  in sixteenths. A 7th chord may leave its 5th out, so more ways have voices: with one statement, no fault in 90 % of 841
-  cases. A phrase filled with quick statements still often has none (the README says how often). Study 96's score writes
+  in sixteenths. A 7th chord may leave its 5th out, so more ways have voices, and only basses that an alto and a tenor can
+  go with are drawn: with one statement, no fault in 93 % of 841 cases; a phrase filled with quick statements has voices in 100 %
+  (eight times) and 93 % (sixteen) of 101 and 89 phrases, one in four or five with a fault, which the page says. Between linked
+  dominants the leading tone may fall to the next 7th. Study 96's score writes
   sixteenths, and beams eighths and sixteenths.
 - **Study 97: the bass is a step of its own** (#342, #353). Each chord of a chorale prelude's phrase takes its root, 3rd,
   5th or 7th in the bass, as often as counted in Bach's Orgelbüchlein or in his chorales (`bass.edn`), and a 7th there falls
@@ -709,6 +711,10 @@
   that under mi–re a half cadence's bass comes onto do from la, ti or do as Bach's does. Tables recounted. A half
   cadence's V may hold a 4–3 (do falling to ti in an inner voice), in the engine, the catalogue and the figures' voice:
   Bach writes it in 15 of his 721 half cadences.
+- **The public map is up to date to 27 December (#650).** `docs/map.md` and `docs/map.es.md` now show the folded
+  History (Study 92), the notebook of Study 98, `@kairotic/melopoeia` (`text`, `prosody`, `aoidos`, `sing~`), help by
+  topic, example works opened by `?work=`, the figured bass of Study 94, modulation (Studies 95 and 96) and chorale
+  preludes (Study 97).
 - **The public map is up to date to 23 December (#650).** `docs/map.md` and `docs/map.es.md` now show the domains of
   `@` (`patch`, `lab~`, `grove`), encapsulating, kinds of change, form (Study 90), the continuum as the score's editor,
   the futuribles in the app, the engine of Study 89 and Kairotic inside Claude.
