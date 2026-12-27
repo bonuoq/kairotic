@@ -48,8 +48,8 @@ No mark is shown: the reader is told what happened (which notes sounded, where t
 
 ## Over a patch
 
-[`patch.html`](patch.html) is the same model over **a patch of Kairotic**: three pages about a melody, its canon and the
-patch that plays them. The app itself is in a frame beside the text, with one work whose lines (`@melody`, `@answer`,
+[`patch.html`](patch.html) is the same model over **a patch of Kairotic**: four pages about a melody, its canon,
+the reader playing one of its voices, and the patch that plays them. The app itself is in a frame beside the text, with one work whose lines (`@melody`, `@answer`,
 `@sound`, `@main`) the pages name. There is one work and one history: the patch's.
 
 - **A page shows a line**, the first of its `:lines`: only the boxes its author presents (`(present :b2 0 0)`), or all of
@@ -62,6 +62,12 @@ patch that plays them. The app itself is in a frame beside the text, with one wo
 - **What the reader changes goes with them** from page to page, unlike in a lesson, whose steps each start from their own
   patch. The author's version of a line and the reader's can be heard in turn; each turn is written in the history.
 
+- **A page may hold an exercise of [Study 81](../81-exercises/)**: `:exercise "second-voice"` names a file of
+  `exercises/`, and the phases it runs as go by inside the page, as states in a state. Its material is a line of the work
+  (`{:source :line :line "@answer" :against :b3}`): the notes expected are those of the canon as the reader has left it, and
+  the patch plays the first voice against them, at each phase's tempo. Study 81's rubric judges it, unchanged; the reader
+  is told what happened, not a mark. With the computer's keys, the keyboard on the page or MIDI.
+
 The work is written line by line as code (`notebooks/canon.work.edn`), as the Code tab shows it. The link is one file,
 `kairotic/window.cljs`, evaluated in the frame where the REPL is; the app has not been changed. Nothing is saved: the
 frame is an embed (`?embed`).
@@ -71,8 +77,8 @@ It needs the app beside it: on Pages it is there; in a clone, `node site/build.m
 What it showed of the app, to be decided there:
 
 - A note of a score is moved with ↑ and ↓ after a click; there is no dragging it, so it cannot be done on a tablet.
-- `score` and `tree` draw a canon as if both voices began together, with a staff too many, when its delay is not a whole
-  number of measures (`mt canon 2 7` in 4/4). `roll`, used here, and the sound are right.
+- `score` and `tree` drew a canon as if both voices began together, with a staff too many, when its delay was not a whole
+  number of measures (`mt canon 2 7` in 4/4). Fixed in the app.
 - Started from another line than main before main has played, ▶ does not send the trees; the window asks for them.
 - In a frame, a press on the patch does not take the keyboard's focus; the page gives it.
 
@@ -87,9 +93,9 @@ What it showed of the app, to be decided there:
 ## Not here yet
 
 - The notebook is not saved: reloading the page starts it over.
-- The six pages' lines are the study's own; only the three of `patch.html` are those of a work in the app.
-- No exercise of Study 81 nor lesson of the app runs inside a page. The plan takes one (the kernel's tests put one in);
-  the page does not draw it.
+- The six pages' lines are the study's own; only the four of `patch.html` are those of a work in the app.
+- No lesson of the app runs inside a page.
+- The exercise is not played with a microphone, which would hear the patch too; its tempos cannot be dragged in the text.
 
 ## Tests
 

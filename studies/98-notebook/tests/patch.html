@@ -70,7 +70,24 @@ try {
   is("…the line on screen is still the page's", state().on === "@answer" && state().playing && !!$('[data-act="stop"]'));
   await rest(3300);
   $('[data-act="stop"]').click();
-  is(`stopped: silence, and another reason to see the patch (${offers()})`, !state().playing && offers() === "The whole patch,The whole patch");
+  is(`stopped: silence, and what comes of having heard it (${offers()})`, !state().playing && offers() === "The whole patch,Your voice");
+
+  // an exercise of Study 81 on the page: its notes are the canon's second voice as the reader has left it
+  const P = w.kairoticNotebookPage;
+  [...$$("#offers .offer")].pop().click();
+  is(`the exercise's page: time to look at it, the line's score on screen (${$("#exercise .on").textContent})`, $("#page-title").textContent === "Your voice" && $("#exercise .on").textContent.startsWith("Look at it") && state().on === "@answer" && await wait(() => $$("#exercise .key").length > 12));
+  $('[data-act="ready"]').click();
+  is("…ended by the reader: its tempo, and a way to start", $("#exercise .on").textContent === "♩ = 60" && !!$('[data-act="start"]'));
+  $('[data-act="start"]').click();
+  is(`counted in, then the patch plays the first voice alone (${P.take()} ${playing()})`, await wait(() => P.take() === "count") && !state().playing && await wait(() => P.take() === "play" && playing() === "[true false]"));
+  is(`what is expected is the second voice, four beats later as the box now says (${P.evs()[0].beat})`, P.evs()[0].beat === 4 && P.evs().every((e) => e.voice === "comes"));
+  P.evs().slice(0, 2).forEach((e) => P.played(e.midi));
+  $('[data-act="over"]').click();
+  is(`hardly played: told in words, and once more, slower (${$("#exercise [role=status]").textContent})`, $("#exercise .on").textContent === "♩ = 45" && $("#exercise [role=status]").textContent.includes(`of ${P.evs().length} notes sounded`) && !state().playing && !$$("#offers .offer").length);
+  $('[data-act="start"]').click();
+  is("…with the patch", await wait(() => P.take() === "play" && playing() === "[true false]"));
+  $('[data-act="over"]').click();
+  is(`its end offers the ways on (${offers()})`, offers() === "The whole patch,The melody" && !!$('[data-act="again"]'));
   $('#map [data-go="melody"]').click(); $('[data-act="hear"]').click();
   is(`on the first page, the melody alone (${playing()})`, await wait(() => playing() === "[true false]"));
   $('#map [data-go="patch"]').click();

@@ -16,7 +16,7 @@
  "@answer"
  [(box :b1 "grove @melody" 40 40)
   (box :b2 "mt canon 2 7" 40 130)
-  (box :b3 "roll" 40 190)
+  (box :b3 "score" 40 190)
   (box :b4 "outlet" 260 130)
   (connect :b1 0 :b2 0)
   (connect :b2 0 :b3 0)

@@ -83,12 +83,26 @@
 
 (defn nb-hear!
   "Plays the work from its start and strikes a box of @main once its trees have arrived (they are asked for: started
-   from another line than main, the app does not send them by itself)."
-  [id]
+   from another line than main, the app does not send them by itself). speed: that of the mt play it strikes (1, as written)."
+  [id speed]
   (when (eng/running?) (stop))
   (play)
   (refill-data!)
-  (js/setTimeout (fn [] (when (eng/running?) (nb-on main-line (fn [] (send! (keyword id) :bang))))) 250))
+  (js/setTimeout (fn [] (when (eng/running?) (nb-on main-line (fn []
+                                                       (when speed
+                                                         (doseq [[from _ to] (:lines (current)) :when (= from (keyword id))] (send! to [:speed speed])))
+                                                       (send! (keyword id) :bang))))) 250))
+
+(defn nb-voices
+  "The notes of each voice of the tree a line shows: {\"dux\" [{:onset :dur (in beats) :midi} …] …}, or nil while no box
+   of it has shown one. The line must be on screen."
+  []
+  (when-let [tree (some (fn [id] (let [x (last-shown id)] (when (and (vector? x) (map? (second x))) (:tree (second x))))) (keys (:boxes (current))))]
+    (let [k (/ (mt/tempo-of tree) 60)]
+      (into {} (for [v (if (= :voice (mt/tag tree)) [tree] (filter #(= :voice (mt/tag %)) (mt/kids tree)))]
+                 [(or (:name (mt/attrs v)) "voice")
+                  (vec (for [e (mt/events v) :when (and (= :note (:kind e)) (:pitch e))]
+                         {:onset (* k (:t e)) :dur (* k (:dur e)) :midi (:pitch e)}))])))))
 
 (set! (.-kairoticWindow js/window)
       #js {:open (fn [json] (nb-open! (js->clj (js/JSON.parse json))))   ; (as text: an array of the other frame is not one here)
@@ -97,6 +111,7 @@
            :write nb-write!
            :author nb-author! :mine nb-mine!
            :changed (fn [] (clj->js (nb-changed!)))
+           :voices (fn [] (clj->js (nb-voices)))
            :hear nb-hear! :stop (fn [] (stop))
            ;; where it is now: the line on screen (the reader follows names in the patch too), whether it sounds, and
            ;; how each line stands: "author" (as it came), "reader", or "held" (the author's, the reader's kept)

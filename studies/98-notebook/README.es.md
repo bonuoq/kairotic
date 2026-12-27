@@ -49,8 +49,8 @@ No hay calificación: al lector se le dice qué ha pasado (qué notas han sonado
 
 ## Sobre un patch
 
-[`patch.html`](patch.html) es el mismo modelo sobre **un patch de Kairotic**: tres páginas sobre una melodía, su canon y
-el patch que los toca. La app está en un marco junto al texto, con una sola obra cuyas líneas (`@melody`, `@answer`,
+[`patch.html`](patch.html) es el mismo modelo sobre **un patch de Kairotic**: cuatro páginas sobre una melodía, su canon,
+el lector que toca una de sus voces y el patch que lo toca todo. La app está en un marco junto al texto, con una sola obra cuyas líneas (`@melody`, `@answer`,
 `@sound`, `@main`) nombran las páginas. Hay una obra y una historia: las del patch.
 
 - **Una página enseña una línea**, la primera de sus `:lines`: solo las cajas que su autor presenta (`(present :b2 0 0)`),
@@ -63,6 +63,13 @@ el patch que los toca. La app está en un marco junto al texto, con una sola obr
 - **Lo que cambia el lector lo acompaña** de página en página, a diferencia de una lección, donde cada paso parte de su
   propio patch. La versión del autor de una línea y la del lector se pueden oír por turnos; cada turno queda en la historia.
 
+- **Una página puede llevar un ejercicio del [Estudio 81](../81-exercises/)**: `:exercise "second-voice"` nombra un
+  archivo de `exercises/`, y sus fases pasan dentro de la página, como estados dentro de un estado. Su material es una
+  línea de la obra (`{:source :line :line "@answer" :against :b3}`): las notas que se esperan son las del canon tal como lo
+  ha dejado el lector, y el patch toca contra ellas la primera voz, al tempo de cada fase. Lo juzga la rúbrica del
+  Estudio 81, sin cambios; al lector se le cuenta lo que ha pasado, sin nota. Se toca con las teclas del ordenador, el
+  teclado de la página o MIDI.
+
 La obra se escribe línea a línea como código (`notebooks/canon.work.edn`), como lo muestra la pestaña Code. El enlace es
 un solo archivo, `kairotic/window.cljs`, que se evalúa en el marco, donde está el REPL; la app no se ha cambiado. No se
 guarda nada: el marco es una incrustación (`?embed`).
@@ -72,8 +79,8 @@ Necesita la app a su lado: en Pages está; en un clon, antes, `node site/build.m
 Lo que ha enseñado de la app, por decidir allí:
 
 - Una nota de una partitura se mueve con ↑ y ↓ tras pulsarla; no se puede arrastrar, así que en una tableta no se puede.
-- `score` y `tree` dibujan un canon como si las dos voces empezaran juntas, con un pentagrama de más, cuando su retraso no
-  es un número entero de compases (`mt canon 2 7` en 4/4). `roll`, que es la que se usa aquí, y el sonido están bien.
+- `score` y `tree` dibujaban un canon como si las dos voces empezaran juntas, con un pentagrama de más, cuando su retraso
+  no era un número entero de compases (`mt canon 2 7` en 4/4). Corregido en la app.
 - Si se arranca desde otra línea antes de que main haya sonado, ▶ no manda los trees; la ventana los pide.
 - En un marco, pulsar en el patch no lleva el foco del teclado; lo da la página.
 
@@ -88,9 +95,9 @@ Lo que ha enseñado de la app, por decidir allí:
 ## Lo que aún no hay
 
 - El cuaderno no se guarda: al recargar la página empieza de nuevo.
-- Las líneas de las seis páginas son del estudio; solo las de las tres de `patch.html` son de una obra en la app.
-- Ningún ejercicio del Estudio 81 ni lección de la app funciona dentro de una página. El plan lo admite (las pruebas del
-  motor meten uno); la página no lo dibuja.
+- Las líneas de las seis páginas son del estudio; solo las de las cuatro de `patch.html` son de una obra en la app.
+- Ninguna lección de la app funciona dentro de una página.
+- El ejercicio no se toca con micrófono, que oiría también el patch; sus tempos no se pueden arrastrar en el texto.
 
 ## Pruebas
 

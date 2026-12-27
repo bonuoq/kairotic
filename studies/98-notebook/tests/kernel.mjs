@@ -7,6 +7,9 @@ import * as P from "../../83-plan/kairotic/plan.mjs";
 import * as L from "../../_shared/live.mjs";
 import * as N from "../kairotic/notebook.mjs";
 import * as R from "../kairotic/runs.mjs";
+import * as X from "../kairotic/practice.mjs";
+import * as E from "../../81-exercises/kairotic/exercise.mjs";
+import { perform } from "../../81-exercises/kairotic/rubric.mjs";
 
 const J = (x) => JSON.stringify(x);
 
@@ -56,7 +59,8 @@ export async function run() {
 
   // ── a notebook over a patch: its lines are maps of boxes ──
   {
-    const canon = readEdn(await at("../notebooks/canon.edn")), patch = N.readPatches(await at("../notebooks/canon.work.edn"));
+    const second = readEdn(await at("../exercises/second-voice.edn")), instruments = readEdn(await at("../../81-exercises/instruments.edn"));
+    const canon = N.withExercises(readEdn(await at("../notebooks/canon.edn")), { "second-voice": second }), patch = N.readPatches(await at("../notebooks/canon.work.edn"));
     is(`a patch read: each line, its boxes (${Object.keys(patch).join(" ")})`, patch["@answer"].b2 === "mt canon 2 7" && Object.keys(patch["@main"]).length === 8);
     is(`canon: no problems (${N.problems(canon, patch).join("; ")})`, N.problems(canon, patch).length === 0);
     for (const t of canon.tests) { const r = P.runTest(canon, t); is(`canon's own test :${t.id}: ${r.paths.join()} · offers ${r.offers.join(" ")}`, r.ok); }
@@ -67,6 +71,29 @@ export async function run() {
     const bad = (f, g = () => {}) => { const x = structuredClone(canon), y = structuredClone(patch); f(x); g(y); return N.problems(x, y).join(" | "); };
     is("said: a :hear that is no box of @main", bad((x) => { x.states.melody.hear = "b99"; }).includes(":hear :b99 is not a box of @main"));
     is("said: a box that uses a line the work has not, or its own", bad(() => {}, (y) => { y["@answer"].b1 = "grove @tune"; }).includes("@answer reads @tune") && bad(() => {}, (y) => { y["@melody"].b9 = "grove @answer"; }).includes("@melody reads itself"));
+    // ── an exercise of Study 81 on a page, its notes those of a line of the work ──
+    is(`the exercise: no problems (${E.problems(second, instruments).join("; ")})`, E.problems(second, instruments).length === 0);
+    is("…of a line it says which, and what is played", /:material :line/.test(E.problems({ ...second, material: { source: "line" } }, instruments).join()) && /:answer :play/.test(E.problems({ ...second, answer: {} }, instruments).join()));
+    is(`…its premises say its numbers (${E.premisesText(second).slice(-60)})`, J(E.premisesProblems(second)) === J({ problems: [], loose: [] }));
+    const voices = { dux: [0, 1, 2, 3].map((i) => ({ onset: i, dur: 1, midi: 60 + i })), comes: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ onset: 2 + i, dur: 1, midi: 67 + (i % 5) })) };
+    const phase = second.phases[1], evs = X.expected(second, voices, phase), playing = (rec, tempo = 60) => perform(evs, rec, { tempo });
+    const end = (ns) => ns[ns.length - 1].t, clean = X.told(second, evs, playing({}), 60), slow = playing({ stops: 3, beats: 3 }), poor = X.told(second, evs, playing({}).slice(0, 2), 60);
+    is(`expected: the second voice only, from its second beat, in any octave (${evs.map((e) => e.beat)})`, evs.length === 8 && evs[0].beat === 2 && evs.every((e) => e.voice === "comes" && e.pc && e.structural));
+    is(`played well: all of it, no stop (${J(clean)})`, clean.heard === 8 && clean.stops === 0 && clean.total > 0.97 && !clean.barsMissed.length);
+    is("…an octave higher, the same", X.told(second, evs, playing({}).map((n) => ({ ...n, midi: n.midi + 12 })), 60).total === clean.total);
+    is(`with stops, it says in which bars (${X.told(second, evs, slow, 60).barsStopped})`, X.told(second, evs, slow, 60).stops > 0 && X.told(second, evs, slow, 60).barsStopped.length > 0);
+    is("over at the last note, or after a silence; not before", X.over(evs, playing({}), 60, end(playing({}))) && !X.over(evs, playing({}).slice(0, 5), 60, 5) && X.over(evs, playing({}).slice(0, 5), 60, 12) && !X.over(evs, [], 60, 99));
+    is("a line without that voice says so", (() => { try { X.expected(second, { voice: [] }, phase); } catch (e) { return /no voice "comes"/.test(e.message); } })());
+    const go = (first) => { const B = N.openNotebook(canon, { texts: () => patch, set() {} }); B.jump("practice", 1); const a = [B.phase, B.time(20), B.left(21)]; B.time(32); const b = B.phase; B.event(first, "practice", 60); return { B, a, b, c: B.phase }; };
+    const well = go(clean), badly = go(poor);
+    is(`its phases go by inside the page: ${well.a} → ${well.b} → ${well.c}`, J(well.a) === J(["read", false, 10]) && well.b === "play" && well.c === "done" && well.B.page === "practice");
+    is(`…done, two ways on are offered (${well.B.offers(61).map((o) => o.to)})`, well.B.offers(61).map((o) => o.to).join() === "patch,melody");
+    is(`…badly played (${poor.total}), once more slower and nothing offered yet`, badly.c === "again" && badly.B.offers(61).length === 0 && canon.states.practice.states.again.tempo === 45);
+    const B3 = N.openNotebook(canon, { texts: () => patch, set() {} }, { inputs: well.B.plan.inputs });
+    is("…and the walk run again from its inputs ends in the same place", B3.phase === "done" && B3.offers(61).length === 2);
+    const kb = X.keyboard(evs.map((e) => e.midi));
+    is("a keyboard that holds its notes", evs.every((e) => kb.includes(`data-midi="${e.midi}"`)) && kb.includes(">A</text>"));
+
     is("the same paragraphs in both languages", Object.values(canon.states).every((x) => N.paragraphs(x, "en").length === N.paragraphs(x, "es").length));
   }
 

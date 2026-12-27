@@ -10,6 +10,8 @@
   drew both voices starting together, and `score` a staff too many. The comes now waits on its rests, its notes barred
   again and tied over the bar lines. Only the drawing changes; a comes with a tuplet across a bar line, or with grace
   notes, is still drawn as before.
+- **Study 98: an exercise on a page of the notebook** (#650, #613). An exercise of Study 81 may take its notes from a line
+  of a work (`:source :line`): the reader plays the second voice of the canon, as they have left it, against the patch.
 - **Study 98: a notebook to learn with** (#650). Pages of text over the lines of one work: a note dragged, a tempo moved in
   a sentence or a function rewritten on one page changes every other. Six pages, for a musician new to Kairotic, hear,
   play, transform and give a sound to the same line. What to do next is offered with its why, never imposed. Three more

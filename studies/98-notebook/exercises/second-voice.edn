@@ -1,0 +1,16 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; An exercise of Study 81 whose material is a line of the notebook's work: the second voice of the canon, played while
+;; the first one sounds (:against, a box of @main). Changed in the patch, it is another exercise.
+{:id :canon/second-voice
+ :title "The second voice of the canon"
+ :premises "The second voice of the canon, in any octave, against the first one, which the patch plays. {[:phases 0 :seconds]} seconds to look at it; then it is played at crotchet = {[:phases 1 :tempo]} after four beats counted in. If that went badly (under {[:phases 1 :on 0 :when :total 1]} of the rubric), once more at crotchet = {[:phases 2 :tempo]}."
+ :instrument :piano
+ :material {:source :line :line "@answer" :against :b3}
+ :answer {:play [:comes]}
+ :structural [:comes]
+ :phases [{:phase :read :seconds 30}
+          {:phase :play :tempo 60 :count-in 4
+           :on [{:id :slower :when {:event :rubric/judged :total [:< 0.6]} :to :again
+                 :why "it did not hold together: once more, slower"}]}
+          {:id :again :phase :play :tempo 45 :count-in 4}]
+ :rubric {:pulse 0.4 :structural 0.4 :surface 0.2}}
