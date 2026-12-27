@@ -73,6 +73,11 @@
   is** (#731). Where `bach-4`'s alto and tenor do not fit under a bass, the page says so and offers to fill it as a
   continuo there; it fills it only when that is clicked. A continuo's right hand above a free melody is no fault: it
   is said in grey, beside the warnings, not among them.
+- **Study 97: the bass is a step of its own** (#342, #353). Each chord of a chorale prelude's phrase takes its root, 3rd,
+  5th or 7th in the bass, as often as counted in Bach's Orgelbüchlein or in his chorales (`bass.edn`), and a 7th there falls
+  a step. Every bass is counted; a chord shows the ones it could have, and the one clicked stays. Dominant 7ths, never in
+  their 2nd or 3rd inversion before, are now in 32 % (Bach's preludes, 43 %). Voices with no fault round a line go from 73 to
+  84 % of 855 cases. Study 96's voices take a chord with its bass given, with the same results.
 - **Study 97, a chorale's phrase in whole notes among its own melody** (#342, #353): a first step towards chorale
   preludes. The melody again, four or eight times quicker, as it is or upside down, over the long notes or under them: a
   map of where it fits, ★ where it resembles the work most, with why. The quick line turns the harmony under the note that

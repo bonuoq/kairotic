@@ -69,7 +69,7 @@ button:hover, button:focus-visible { border-color: var(--accent); }
   another voice: over it or under it, as it is or upside down, from any of its seven steps. The map says where it fits. What is
   quick turns the harmony under the note that is held, so each place you choose changes the chords. That it fits says little,
   as another melody would fit as often: ★ is where, in each form, it resembles the work most, and why. Models: Bach's BWV 668 and 769. The
-  chords are <a href="../96-under-a-melody/">Study 96</a>'s, in the steps of Bach's chorales; the contract is
+  chords are <a href="../96-under-a-melody/">Study 96</a>'s, in the steps of Bach's chorales, each with a bass counted in his preludes or his chorales, that you can change; the contract is
   <a href="https://github.com/bonuoq/kairotic/blob/main/docs/engines.md">Engines that propose</a>; discussions
   <a href="https://github.com/bonuoq/kairotic/discussions/342">#342</a>,
   <a href="https://github.com/bonuoq/kairotic/discussions/353">#353</a>.</p>
@@ -102,7 +102,8 @@ button:hover, button:focus-visible { border-color: var(--accent); }
     <div class="bar">
       <label>chords <input id="number" type="range" step="1"> <span id="number-n"></span></label>
       <label title="The likeliest way takes the most usual step each time, and goes round in V and I; a drawn one goes back as often as Bach"><select id="how"><option value="drawn">drawn, as often as Bach has it</option><option value="likeliest">the likeliest way</option></select></label>
-      <button id="again" title="Draw another way">↻ Another</button>
+      <label title="How often each chord has each of its notes in the bass, and how the bass goes on, is counted there">the bass <select id="style"><option value="preludes">as in Bach's Orgelbüchlein</option><option value="chorales">as in his chorales</option></select></label>
+      <button id="again" title="Draw another way, and another bass">↻ Another</button>
       <span id="back" class="key"></span>
     </div>
     <div id="chain"></div>
@@ -133,12 +134,12 @@ window.kairoticVerovio.catch(function () {});
 // The engine (compiled from engine/*.cljc, here and in Studies 95 and 96) and the melodies first, as window.kairoticOwn;
 // then the page (ClojureScript, below).
 try {
-  const [Prelude, Harmony, Line, Sound, Load] = await Promise.all(["./kairotic/prelude.mjs", "./kairotic/harmony.mjs", "./kairotic/line.mjs",
+  const [Prelude, Harmony, Line, Bass, Sound, Load] = await Promise.all(["./kairotic/prelude.mjs", "./kairotic/harmony.mjs", "./kairotic/line.mjs", "./kairotic/bass.mjs",
     "../95-modulation/kairotic/sound.mjs", "../95-modulation/kairotic/load.mjs"].map((p) => import(p)));
   const [examples, melodies] = await Promise.all([Load.loadExamples(), Prelude.loadMelodies()]);
   let chorales = [];
   try { chorales = Prelude.chorales((await (await fetch("../_shared/chorales/phrases.json")).json()).phrases); } catch (e) { console.warn("no chorales", e); }
-  window.kairoticOwn = { prelude: Prelude, harmony: Harmony, line: Line, habits: Sound.bass_habits(examples), melodies: [...chorales, ...melodies] };
+  window.kairoticOwn = { prelude: Prelude, harmony: Harmony, line: Line, bass: Bass, habits: Sound.bass_habits(examples), melodies: [...chorales, ...melodies] };
   if (document.readyState === "loading") await new Promise((r) => window.addEventListener("DOMContentLoaded", r, { once: true }));
   scittle.core.eval_string(document.getElementById("page-cljs").textContent);
 } catch (e) {
@@ -155,6 +156,7 @@ try {
 (def Prelude (.-prelude B))
 (def Harmony (.-harmony B))
 (def Line (.-line B))
+(def Bass (.-bass B))
 (def habits (.-habits B))
 (def melodies (vec (.-melodies B)))
 (defn $ [id] (js/document.getElementById id))
@@ -162,7 +164,7 @@ try {
 (defn plain "A title of the corpus, whose accents are written as HTML does." [s] (.. (.parseFromString (js/DOMParser.) s "text/html") -body -textContent))
 
 (defonce state (atom {:melody (if (some #(= "chorale-110" (.-id %)) melodies) "chorale-110" (.-id (first melodies))) :phrase 0 :close nil :source nil
-                      :form (.-id (aget (.-forms Prelude) 0)) :first "line" :statements [] :on nil :number nil :how "drawn" :seed 1 :pins {} :place 0 :tempo 84}))
+                      :form (.-id (aget (.-forms Prelude) 0)) :first "line" :statements [] :on nil :number nil :how "drawn" :seed 1 :pins {} :bass {} :style "preludes" :place 0 :tempo 84}))
 (defonce found (atom nil)) ; {:phrase :sources :source :cells :starred :result :through}
 
 (def letters ["C" "D" "E" "F" "G" "A" "B"])
@@ -179,10 +181,11 @@ try {
 ;; ── asking the engine, a step at a time ──
 (defn melody-now [] (first (filter #(= (:melody @state) (.-id %)) melodies)))
 (defn placed [] (into-array (:statements @state)))
-(defn js-pins [] (clj->js (into {} (map (fn [[k v]] [(str k) v]) (:pins @state)))))
+(defn js-of [m] (clj->js (into {} (map (fn [[k v]] [(str k) v]) m))))
+(defn js-pins "The chords that are fixed, by hand or by their bass." [] (.with_chords Prelude (js-of (:pins @state)) (js-of (:bass @state))))
 (defn compose! "Harmony and voices, and what else each half note could have." []
-  (let [{:keys [number how seed]} @state P (:phrase @found) want (or number (* 1.5 (.-length (.-cantus P))))
-        r (.compose Prelude habits P (placed) (js-pins) want (= how "likeliest") seed)]
+  (let [{:keys [number how seed style bass]} @state P (:phrase @found) want (or number (* 1.5 (.-length (.-cantus P))))
+        r (.compose Prelude habits P (placed) (js-pins) want (= how "likeliest") seed #js {:style style :fixed (js-of bass)})]
     (swap! found assoc :result r :through (.-through (.stand Harmony (.question Prelude P (placed) (js-pins)) false)))))
 (defn map! "Where the line fits, in each of its forms." []
   (let [{:keys [pins] go :first} @state {P :phrase :keys [source result]} @found ids (when (and (= go "harmony") result) (.-ids result))
@@ -204,7 +207,7 @@ try {
     (when (and (= "harmony" (:first @state)) (:result @found)) (swap! state assoc :pins (into {} (map-indexed vector (vec (.-ids (:result @found)))))))
     (swap! state #(-> % (update :statements conj st) (assoc :on (.-id cell))))))
 (defn another! "Another phrase: it opens with the place where its melody resembles it most, four times quicker if it can." [m]
-  (swap! state merge {:close nil :source nil :statements [] :on nil :number nil :pins {} :place 0 :seed 1} m)
+  (swap! state merge {:close nil :source nil :statements [] :on nil :number nil :pins {} :bass {} :place 0 :seed 1} m)
   (read-phrase!)
   (when (.-close (:phrase @found))
     (map!)
@@ -256,20 +259,28 @@ try {
                      (str "<span class='st" (when (= id (:on @state)) " on") (when (.-refused st) " warned") "'><button data-on='" (esc id) "'>" (when (.-refused st) "⚠ ") (esc (place-words st)) (when (.-refused st) (str " <span class='warn'>" (esc (aget (.-rule_words Prelude) (.-refused st))) "</span>")) "</button><button data-away='" (esc id) "' aria-label='Take it away'>✕</button></span>")))))
 (defn draw-harmony! []
   (let [{r :result through :through P :phrase} @found {:keys [pins place]} @state el ($ "number")]
-    (set! (.-disabled ($ "again")) (= "likeliest" (:how @state)))
+    (set! (.-value ($ "style")) (:style @state))
     (if-not r
-      (do (doseq [id ["chain" "place"]] (set! (.-innerHTML ($ id)) (if (and (= id "place") (seq pins)) "<button data-do='release-all'>Release all chords</button>" ""))) (set! (.-textContent ($ "back")) "") (set! (.-textContent ($ "way-key")) "") (set! (.-textContent ($ "number-n")) ""))
-      (let [ns (mapv #(.-number %) (vec (.-numbers r))) ids (vec (.-ids r)) alts (vec (aget through place)) back (.-back r)]
+      (do (doseq [id ["chain" "place"]] (set! (.-innerHTML ($ id)) (if (and (= id "place") (or (seq pins) (seq (:bass @state)))) "<button data-do='release-all'>Release all chords</button>" ""))) (set! (.-textContent ($ "back")) "") (set! (.-textContent ($ "way-key")) "") (set! (.-textContent ($ "number-n")) ""))
+      (let [ns (mapv #(.-number %) (vec (.-numbers r))) ids (vec (.-ids r)) alts (vec (aget through place)) back (.-back r) bass (:bass @state) low (.-basses r) xs (when (.-bass r) (vec (.-xs low)))
+            of (fn [i] (dec (count (take-while #(<= (.-at %) i) xs)))) k (when xs (of place)) name-of (fn [i id] (if xs (.figured Bass (.label Harmony id) (aget (.-bass r) (of i))) (chord-text id)))
+            fixed? (fn [i] (or (get pins i) (get bass i)))]
         (set! (.-min el) (first ns)) (set! (.-max el) (last ns)) (set! (.-value el) (.-number r)) (set! (.-disabled el) (< (count ns) 2))
         (set! (.-textContent ($ "number-n")) (str (.-number r) " (from " (first ns) " to " (last ns) ")"))
-        (set! (.-textContent ($ "way-key")) "— a chord a half note; dashed, proposed; solid, fixed")
+        (set! (.-textContent ($ "way-key")) "— a chord a half note; dashed, proposed; solid, fixed; the figures say its bass")
         (set! (.-textContent ($ "back")) (str "goes back to the chord it has just left " (.-back back) " times of " (.-of back) " (Bach, 1 in 6)"))
         (set! (.-innerHTML ($ "chain"))
-              (apply str (map-indexed (fn [i id] (str "<button data-place='" i "' class='" (when (get pins i) "fixed") (when (= i place) " on") "' title='Half note " (inc i) "'>" (if (and (pos? i) (= id (nth ids (dec i)))) "–" (esc (chord-text id))) "</button>")) ids)))
+              (apply str (map-indexed (fn [i id] (str "<button data-place='" i "' class='" (when (fixed? i) "fixed") (when (= i place) " on") "' title='Half note " (inc i) "'>" (if (and (pos? i) (= id (nth ids (dec i)))) "–" (esc (name-of i id))) "</button>")) ids)))
         (set! (.-innerHTML ($ "place"))
               (str "<div class='bar'><span class='key'>What half note " (inc place) ", under " (cantus-text (aget (.-cantus P) (.cantus_at Line (.-cantus P) (* 4 place)))) ", can have with what is here, and its share of the likelihood:</span>"
-                   (if (get pins place) "<button data-do='release'>Release it</button>" "<button data-do='fix'>Fix it</button>") (when (seq pins) "<button data-do='release-all'>Release all</button>") "</div><div class='alts'>"
-                   (apply str (for [a alts] (str "<button class='alt" (when (= (.-id a) (nth ids place)) " on") "' data-alt='" (esc (.-id a)) "' title='" (number-text (.-count a)) " ways'><b>" (esc (chord-text (.-id a))) "</b> <span class='key'>" (percent (.-mass a)) "</span></button>"))) "</div>"))))))
+                   (if (fixed? place) "<button data-do='release'>Release it</button>" "<button data-do='fix'>Fix it</button>") (when (or (seq pins) (seq bass)) "<button data-do='release-all'>Release all</button>") "</div><div class='alts'>"
+                   (apply str (for [a alts] (str "<button class='alt" (when (= (.-id a) (nth ids place)) " on") "' data-alt='" (esc (.-id a)) "' title='" (number-text (.-count a)) " ways'><b>" (esc (chord-text (.-id a))) "</b> <span class='key'>" (percent (.-mass a)) "</span></button>"))) "</div>"
+                   (when xs
+                     (let [x (nth xs k) id (.-id x)]
+                       (str "<p class='key'>Its bass, under these chords (" (number-text (.-count low)) " basses go with them):</p><div class='alts'>"
+                            (apply str (for [a (vec (aget (.-through low) k)) :let [note (.-note a)]]
+                                         (str "<button class='alt" (when (= note (aget (.-bass r) k)) " on") "' data-bass='" (esc id) ":" note "' title='" (nth ["its root" "its 3rd" "its 5th" "its 7th"] note) " in the bass'><b>" (esc (.figured Bass (.label Harmony id) note)) "</b> <span class='key'>" (percent (.-mass a)) "</span></button>")))
+                            "</div>")))))))))
 (defn mark! "The statement in focus, in the score; and the chord that sounds." [sounding]
   (let [i (first (keep-indexed (fn [i st] (when (= (:on @state) (.id_of Line st)) i)) (:statements @state)))]
     (doseq [n (array-seq (.querySelectorAll ($ "score") ".note.sel"))] (.remove (.-classList n) "sel"))
@@ -327,13 +338,14 @@ try {
 (defn away! [id] (stop!) (swap! state (fn [s] (-> s (update :statements (fn [xs] (vec (remove #(= id (.id_of Line %)) xs)))) (update :on #(when-not (= id %) %))))) (ready!))
 (on "melody" "change" (fn [e] (stop!) (another! {:melody (val-of e) :phrase 0})))
 (on "phrase" "change" (fn [e] (stop!) (another! {:phrase (js/Number (val-of e))})))
-(on "close" "change" (fn [e] (swap! state assoc :close (val-of e) :pins {}) (read-phrase!) (change! {})))
+(on "close" "change" (fn [e] (swap! state assoc :close (val-of e) :pins {} :bass {}) (read-phrase!) (change! {})))
 (on "source" "change" (fn [e] (let [i (js/Number (val-of e))] (swap! found assoc :source (nth (:sources @found) i)) (form! {:source i}))))
 (on "forms" "click" (fn [e] (when-let [b (.closest (.-target e) "[data-form]")] (swap! state assoc :form (.getAttribute b "data-form")) (draw-map!))))
 (on "first" "change" (fn [e] (form! {:first (val-of e)})))
 (on "tempo" "input" (fn [e] (swap! state assoc :tempo (js/Number (val-of e))) (set! (.-textContent ($ "tempo-n")) (val-of e))))
 (on "play" "click" play!) (on "stop" "click" stop!)
 (on "number" "input" (fn [e] (change! {:number (js/Number (val-of e))})))
+(on "style" "change" (fn [e] (change! {:style (val-of e)})))
 (on "how" "change" (fn [e] (change! {:how (val-of e)})))
 (on "again" "click" (fn [_] (change! {:seed (inc (:seed @state))})))
 (on "clear" "click" (fn [_] (change! {:statements [] :on nil})))
@@ -349,11 +361,14 @@ try {
 (on "chain" "click" (fn [e] (when-let [b (.closest (.-target e) "[data-place]")] (swap! state assoc :place (js/Number (.getAttribute b "data-place"))) (draw-harmony!))))
 (on "place" "click"
     (fn [e]
-      (let [i (:place @state) alt (.closest (.-target e) "[data-alt]") act (.getAttribute (.-target e) "data-do") pin! (fn [id] (change! {:pins (assoc (:pins @state) i id)}))]
-        (cond alt (pin! (.getAttribute alt "data-alt"))
+      (let [i (:place @state) alt (.closest (.-target e) "[data-alt]") act (.getAttribute (.-target e) "data-do") low (.closest (.-target e) "[data-bass]")
+            ;; another chord gives up a bass fixed for the one that was there
+            pin! (fn [id] (change! {:pins (assoc (:pins @state) i id) :bass (dissoc (:bass @state) i)}))]
+        (cond low (change! {:bass (assoc (:bass @state) i (.getAttribute low "data-bass"))})
+              alt (pin! (.getAttribute alt "data-alt"))
               (= act "fix") (pin! (nth (vec (.-ids (:result @found))) i))
-              (= act "release") (change! {:pins (dissoc (:pins @state) i)})
-              (= act "release-all") (change! {:pins {}})))))
+              (= act "release") (change! {:pins (dissoc (:pins @state) i) :bass (dissoc (:bass @state) i)})
+              (= act "release-all") (change! {:pins {} :bass {}})))))
 (another! {})
 (set! (.-kairoticReady js/window) true)
 </script>

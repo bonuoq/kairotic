@@ -1,0 +1,275 @@
+// SPDX-License-Identifier: MPL-2.0
+// GENERATED from engine/bass.cljc by Squint 0.16.220 (tools/compile.mjs): do not edit; edit the .cljc and compile again.
+import * as squint_core from './squint-core.mjs';
+import { readEdn, readText } from '../../75-voice/kairotic/edn.mjs';
+var counts = readEdn((await readText((new URL("../bass.edn", import.meta.url)))));
+var styles = ["preludes", "chorales"];
+var role = function (id) {
+return squint_core.nth(id.split("/"), 0);
+
+};
+var motions = ["same", "up-step", "up-step", "up-3rd", "up-3rd", "4th-5th", "tritone", "4th-5th", "down-3rd", "down-3rd", "down-step", "down-step"];
+var by_step_QMARK_ = function (d) {
+return squint_core.contains_QMARK_((new Set ([0, 1, 2, 10, 11])), d);
+
+};
+var smooth = function (ns, k, others) {
+const ns_1 = ((squint_core.truth_(ns)) ? (ns) : ([0, 0, 0, 0]));
+const all_2 = (k + squint_core.reduce(squint_core._PLUS_, 0, ns_1));
+return squint_core.mapv((function (n, o) {
+return ((n + (k * o)) / all_2);
+
+}), ns_1, others);
+
+};
+var shares = function (style, mode, id, last_QMARK_) {
+const r_1 = role(id);
+const seven_2 = (r_1 === "V7");
+const any_3 = ((seven_2) ? ([0.25, 0.25, 0.25, 0.25]) : ([0.34, 0.33, 0.33, 0]));
+const of_4 = (function (st) {
+if (squint_core.truth_(last_QMARK_)) {
+return squint_core.get(squint_core.get(squint_core.get(counts, st), "last"), r_1)} else {
+return squint_core.get(squint_core.get(squint_core.get(squint_core.get(counts, st), "notes"), mode), r_1)};
+
+});
+const chorales_5 = smooth(of_4("chorales"), 1, any_3);
+if ((style === "chorales")) {
+return chorales_5} else {
+return smooth(of_4(style), 5, chorales_5)};
+
+};
+var pull = function (style, seven, note, d) {
+const vec___1_4 = (() => {
+const or_5_6 = squint_core.get(squint_core.get(squint_core.get(squint_core.get(counts, style), "moves"), `${((squint_core.truth_(seven)) ? ("7th-chord ") : ("triad "))??''}${note??''}`), squint_core.nth(motions, d));
+if (squint_core.truth_(or_5_6)) {
+return or_5_6} else {
+return [0, 0]};
+
+})();
+const n_7 = squint_core.nth(vec___1_4, 0, null);
+const by_8 = squint_core.nth(vec___1_4, 1, null);
+return ((n_7 + 5) / (by_8 + 5));
+
+};
+var refusal = function (a, i, b, j, c, e) {
+const u_1 = squint_core.nth(squint_core.get(a, "pcs"), i);
+const v_2 = squint_core.nth(squint_core.get(b, "pcs"), j);
+const d_3 = squint_core.mod((v_2 - u_1), 12);
+const seven_4 = (squint_core.count(squint_core.get(a, "pcs")) === 4);
+if (squint_core.truth_(((seven_4) ? ((((i === 3)) && (!squint_core.contains_QMARK_((new Set ([10, 11])), d_3)))) : (seven_4)))) {
+return "bass/seventh"} else {
+if (squint_core.truth_(((seven_4) ? ((((i === 1)) && (!squint_core.contains_QMARK_((new Set ([1, 8])), d_3)))) : (seven_4)))) {
+return "bass/leading-tone"} else {
+if (((((((!seven_4) && ((i === 2)))) || ((((j === 2)) && ((squint_core.count(squint_core.get(b, "pcs")) === 3)))))) && (squint_core.not(by_step_QMARK_(d_3))))) {
+return "bass/six-four"} else {
+if (squint_core.truth_(((!(d_3 === 0)) && (((!(c === e)) && ((() => {
+const x_5 = squint_core.mod((c - u_1), 12);
+if ((x_5 === squint_core.mod((e - v_2), 12))) {
+if ((x_5 === 0)) {
+return true} else {
+return (x_5 === 7)}} else {
+return false};
+
+})())))))) {
+return "bass/perfect"} else {
+return null}}}};
+
+};
+var rule_words = ({"bass/seventh": "the 7th in the bass falls a step", "bass/leading-tone": "the leading tone in the bass rises, or falls to the 5th of its tonic", "bass/six-four": "a 6/4 is come to and left by step", "bass/perfect": "two 5ths or octaves in a row with the cantus", "bass/close": "the last chord has its root"});
+var figured = function (name, note) {
+const vec___1_4 = name.split("/");
+const d_5 = squint_core.nth(vec___1_4, 0, null);
+const of_6 = squint_core.nth(vec___1_4, 1, null);
+const seven_7 = d_5.endsWith("7");
+return `${((squint_core.truth_(seven_7)) ? (d_5.slice(0, -1)) : (d_5))??''}${squint_core.nth(((squint_core.truth_(seven_7)) ? (["⁷", "⁶₅", "⁴₃", "⁴₂"]) : (["", "⁶", "⁶₄"])), note)??''}${((squint_core.truth_(of_6)) ? (`${"/"}${of_6??''}`) : (""))??''}`;
+
+};
+var world = function (xs, pcs, mode, style, fixed) {
+const n_1 = squint_core.count(xs);
+const make_2 = (function () {
+return squint_core.mapv((function (x) {
+return squint_core.mapv((function (_) {
+return [0, 0];
+
+}), squint_core.get(x, "pcs"));
+
+}), xs);
+
+});
+const B_3 = make_2();
+const F_4 = make_2();
+const may_5 = (function (k, i) {
+if ((((fixed[k] == null)) || ((fixed[k] === i)))) {
+if ((((k < (n_1 - 1))) || ((i === 0)))) {
+return !(((k === 0)) && ((((i === 2)) && ((squint_core.count(squint_core.get(squint_core.nth(xs, 0), "pcs")) === 3)))))} else {
+return false}} else {
+return false};
+
+});
+const w_6 = squint_core.mapv((function (x, k) {
+const s_7 = shares(style, mode, squint_core.get(x, "id"), (k === (n_1 - 2)));
+return squint_core.mapv((function (i) {
+if (squint_core.truth_(may_5(k, i))) {
+return squint_core.nth(s_7, i)} else {
+return 0};
+
+}), squint_core.range(squint_core.count(squint_core.get(x, "pcs"))));
+
+}), xs, squint_core.range(n_1));
+const go_8 = squint_core.vec(squint_core.lazy((function* () {
+for (let G__9 of squint_core.iterable(squint_core.range((n_1 - 1)))) {
+const k_10 = G__9;
+yield (yield* (function* () {
+const a_11 = squint_core.nth(xs, k_10);
+const b_12 = squint_core.nth(xs, (k_10 + 1));
+const c_13 = squint_core.nth(pcs, (squint_core.get(b_12, "at") - 1));
+const e_14 = squint_core.nth(pcs, squint_core.get(b_12, "at"));
+return squint_core.mapv((function (i) {
+return squint_core.mapv((function (j) {
+if (squint_core.truth_(refusal(a_11, i, b_12, j, c_13, e_14))) {
+return 0} else {
+return pull(style, (squint_core.count(squint_core.get(a_11, "pcs")) === 4), i, squint_core.mod((squint_core.nth(squint_core.get(b_12, "pcs"), j) - squint_core.nth(squint_core.get(a_11, "pcs"), i)), 12))};
+
+}), squint_core.range(squint_core.count(squint_core.get(b_12, "pcs"))));
+
+}), squint_core.range(squint_core.count(squint_core.get(a_11, "pcs"))));
+
+})());
+}
+return null;
+
+})));
+for (let G__15 of squint_core.iterable(squint_core.range(squint_core.count(squint_core.nth(w_6, (n_1 - 1)))))) {
+const i_16 = G__15;
+if ((squint_core.nth(squint_core.nth(w_6, (n_1 - 1)), i_16) > 0)) {
+(squint_core.nth(B_3, (n_1 - 1))[i_16] = [1, 1])}
+};
+for (let G__17 of squint_core.iterable(squint_core.range((n_1 - 2), -1, -1))) {
+const k_18 = G__17;
+for (let G__19 of squint_core.iterable(squint_core.range(squint_core.count(squint_core.nth(w_6, k_18))))) {
+const i_20 = G__19;
+if ((squint_core.nth(squint_core.nth(w_6, k_18), i_20) > 0)) {
+(squint_core.nth(B_3, k_18)[i_20] = squint_core.reduce((function (p__1, j) {
+const vec___21_24 = p__1;
+const c_25 = squint_core.nth(vec___21_24, 0, null);
+const m_26 = squint_core.nth(vec___21_24, 1, null);
+const g_30 = squint_core.nth(squint_core.nth(squint_core.nth(go_8, k_18), i_20), j);
+const vec___27_31 = squint_core.nth(squint_core.nth(B_3, (k_18 + 1)), j);
+const c2_32 = squint_core.nth(vec___27_31, 0, null);
+const m2_33 = squint_core.nth(vec___27_31, 1, null);
+if ((g_30 > 0)) {
+return [(c_25 + c2_32), (m_26 + (g_30 * squint_core.nth(squint_core.nth(w_6, (k_18 + 1)), j) * m2_33))]} else {
+return [c_25, m_26]};
+
+}), [0, 0], squint_core.range(squint_core.count(squint_core.nth(w_6, (k_18 + 1))))))}
+}
+};
+for (let G__34 of squint_core.iterable(squint_core.range(squint_core.count(squint_core.nth(w_6, 0))))) {
+const i_35 = G__34;
+if ((squint_core.nth(squint_core.nth(w_6, 0), i_35) > 0)) {
+(squint_core.nth(F_4, 0)[i_35] = [1, squint_core.nth(squint_core.nth(w_6, 0), i_35)])}
+};
+for (let G__36 of squint_core.iterable(squint_core.range(1, n_1))) {
+const k_37 = G__36;
+for (let G__38 of squint_core.iterable(squint_core.range(squint_core.count(squint_core.nth(w_6, k_37))))) {
+const j_39 = G__38;
+if ((squint_core.nth(squint_core.nth(w_6, k_37), j_39) > 0)) {
+(squint_core.nth(F_4, k_37)[j_39] = squint_core.reduce((function (p__2, i) {
+const vec___40_43 = p__2;
+const c_44 = squint_core.nth(vec___40_43, 0, null);
+const m_45 = squint_core.nth(vec___40_43, 1, null);
+const g_49 = squint_core.nth(squint_core.nth(squint_core.nth(go_8, (k_37 - 1)), i), j_39);
+const vec___46_50 = squint_core.nth(squint_core.nth(F_4, (k_37 - 1)), i);
+const c2_51 = squint_core.nth(vec___46_50, 0, null);
+const m2_52 = squint_core.nth(vec___46_50, 1, null);
+if ((g_49 > 0)) {
+return [(c_44 + c2_51), (m_45 + (g_49 * squint_core.nth(squint_core.nth(w_6, k_37), j_39) * m2_52))]} else {
+return [c_44, m_45]};
+
+}), [0, 0], squint_core.range(squint_core.count(squint_core.nth(w_6, (k_37 - 1))))))}
+}
+};
+const sum_53 = (function (t) {
+return squint_core.reduce(squint_core._PLUS_, 0, squint_core.map_indexed((function (i, b) {
+return (squint_core.nth(b, t) * (((t === 0)) ? ((((squint_core.nth(squint_core.nth(w_6, 0), i) > 0)) ? (1) : (0))) : (squint_core.nth(squint_core.nth(w_6, 0), i))));
+
+}), squint_core.nth(B_3, 0)));
+
+});
+const all_54 = sum_53(1);
+return ({"count": sum_53(0), "xs": xs, "w": w_6, "go": go_8, "B": B_3, "through": squint_core.mapv((function (k) {
+return squint_core.vec(squint_core.sort_by((function (a) {
+return (-(squint_core.get(a, "mass")));
+
+}), squint_core.keep((function (i) {
+const vec___55_61 = squint_core.nth(squint_core.nth(F_4, k), i);
+const c_62 = squint_core.nth(vec___55_61, 0, null);
+const m_63 = squint_core.nth(vec___55_61, 1, null);
+const vec___58_64 = squint_core.nth(squint_core.nth(B_3, k), i);
+const c2_65 = squint_core.nth(vec___58_64, 0, null);
+const m2_66 = squint_core.nth(vec___58_64, 1, null);
+if (((c_62 * c2_65) > 0)) {
+return ({"note": i, "count": (c_62 * c2_65), "mass": ((m_63 * m2_66) / all_54)});
+};
+
+}), squint_core.range(squint_core.count(squint_core.nth(w_6, k))))));
+
+}), squint_core.range(n_1))});
+
+};
+var draw = function (W, rnd) {
+if ((squint_core.get(W, "count") > 0)) {
+const map___1_3 = W;
+const map___1_4 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1_3))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1_3))) ? (map___1_3) : (squint_core.seq_to_map_for_destructuring(map___1_3)))) : (map___1_3));
+const w_5 = squint_core.get(map___1_4, "w");
+const go_6 = squint_core.get(map___1_4, "go");
+const B_7 = squint_core.get(map___1_4, "B");
+const xs_8 = squint_core.get(map___1_4, "xs");
+const pick_9 = (function (ms) {
+const r_10 = (rnd() * squint_core.reduce(squint_core._PLUS_, 0, ms));
+let i_11 = 0;
+let s_12 = 0;
+while(true){
+const s_13 = (s_12 + squint_core.nth(ms, i_11));
+if ((((r_10 < s_13)) || ((i_11 === ms.findLastIndex((function (m) {
+return (m > 0);
+
+})))))) {
+return i_11} else {
+let G__14 = (i_11 + 1);
+let G__15 = s_13;
+i_11 = G__14;
+s_12 = G__15;
+continue;
+};
+;break;
+}
+;
+
+});
+let k_16 = 1;
+let out_17 = [pick_9(squint_core.mapv((function (x, b) {
+return (x * squint_core.nth(b, 1));
+
+}), squint_core.nth(w_5, 0), squint_core.nth(B_7, 0)))];
+while(true){
+if ((k_16 === squint_core.count(xs_8))) {
+return out_17} else {
+const g_18 = squint_core.nth(squint_core.nth(go_6, (k_16 - 1)), squint_core.nth(out_17, (k_16 - 1)));
+let G__19 = (k_16 + 1);
+let G__20 = squint_core.conj(out_17, pick_9(squint_core.mapv((function (x, y, b) {
+return (x * y * squint_core.nth(b, 1));
+
+}), g_18, squint_core.nth(w_5, k_16), squint_core.nth(B_7, k_16))));
+k_16 = G__19;
+out_17 = G__20;
+continue;
+};
+;break;
+}
+;
+};
+
+};
+
+export { role, shares, refusal, figured, counts, styles, rule_words, pull, draw, motions, world }

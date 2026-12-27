@@ -8,6 +8,7 @@ import { loadExamples } from "../../95-modulation/kairotic/load.mjs";
 import { readText } from "../../75-voice/kairotic/edn.mjs";
 import * as H from "../kairotic/harmony.mjs";
 import * as L from "../kairotic/line.mjs";
+import * as B from "../kairotic/bass.mjs";
 import * as P from "../kairotic/prelude.mjs";
 
 const tune = (key, midis, upbeat = 0) => ({ id: "own", key, upbeat, notes: midis.map((midi) => ({ midi, quarters: 1 })) });
@@ -38,6 +39,25 @@ function walked(Q) {
   };
   go([], 1);
   return all;
+}
+
+// every bass under a way of chords, written out one by one, the rules said again from the notes
+function basses(xs, pcs) {
+  const out = [], step = (d) => [0, 1, 2, 10, 11].includes(d), n = xs.length, six4 = (x, i) => x.pcs.length === 3 && i === 2;
+  const go = (told) => {
+    const k = told.length; if (k === n) { out.push(told.join("")); return; }
+    xs[k].pcs.forEach((b, j) => {
+      if (k === n - 1 && j) return;
+      if (!k) { if (!six4(xs[0], j)) go([j]); return; }
+      const A = xs[k - 1], i = told[k - 1], a = A.pcs[i], d = (b - a + 12) % 12, c = pcs[xs[k].at - 1], e = pcs[xs[k].at], seven = A.pcs.length === 4;
+      if (seven && i === 3 && d !== 10 && d !== 11) return;
+      if (seven && i === 1 && d !== 1 && d !== 8) return;
+      if ((six4(A, i) || six4(xs[k], j)) && !step(d)) return;
+      if (d && c !== e && [0, 7].some((p) => (c - a + 12) % 12 === p && (e - b + 12) % 12 === p)) return;
+      go([...told, j]);
+    });
+  };
+  go([]); return out;
 }
 
 export async function run() {
@@ -108,8 +128,26 @@ export async function run() {
     is("with the harmony first, only what goes with it as it is: fewer places, one way each", a.length < b.length && a.every((c) => c.count === 1));
   }
 
+  // the bass
+  {
+    let agree = true, seen = 0, whole = true; const rnd = H.random(4);
+    for (const c of chorales.slice(0, 12)) for (const style of B.styles) {
+      const Ph = P.phrase(c.phrases[0], null); if (!Ph.close) continue;
+      const W2 = H.world(P.question(Ph, [], {})), ids = H.way(W2, W2.numbers[Math.min(2, W2.numbers.length - 1)].number, false, rnd), w = P.basses(Ph, ids, style, {}), all = basses(w.xs, Ph.pcs); seen += all.length;
+      if (w.count !== all.length || w.through.some((as, k) => as.some((a) => a.count !== all.filter((t) => t[k] === String(a.note)).length))) agree = false;
+      if (w.through.some((as) => as.length && Math.abs(as.reduce((x, y) => x + y.mass, 0) - 1) > 1e-9)) whole = false;
+      for (let i = 0; i < 20 && all.length; i++) if (!all.includes(B.draw(w, rnd).join(""))) agree = false;
+    }
+    is(`every bass counted: the same ${seen} as written out one by one, and each one drawn is one of them`, agree && seen > 1000);
+    is("…and the shares of the notes a chord can have are a whole", whole);
+    const W3 = H.world(P.question(vater, [], {})), ids = H.way(W3, 12, false, H.random(2)), w = P.basses(vater, ids, "preludes", {}), k = w.through.findIndex((a, i) => a.length > 1 && w.xs[i].pcs.length === 3), N = 5000, came = {};
+    for (let i = 0; i < N; i++) { const b = B.draw(w, rnd)[k]; came[b] = (came[b] || 0) + 1; }
+    is("…a bass comes as often as its share", w.through[k].every((a) => Math.abs((came[a.note] || 0) / N - a.mass) < 0.03));
+    is("a chord's figures say its bass", [0, 1, 2, 3].map((i) => B.figured("V7/V", i)).join(" ") === "V⁷/V V⁶₅/V V⁴₃/V V⁴₂/V" && B.figured("ii", 1) === "ii⁶");
+  }
+
   // the voices
-  let tried = 0, voiced = 0, wrong = 0, said = 0, told = 0, warned = 0, full = true;
+  let tried = 0, voiced = 0, wrong = 0, low = 0, falls = 0, sevens = 0, said = 0, told = 0, warned = 0, full = true;
   const eighths = (m) => [...m.matchAll(/<layer[^>]*>(.*?)<\/layer>/g)].map((x) => [...x[1].matchAll(/dur='(\d)'( dots)?/g)].reduce((a, y) => a + (8 / y[1]) * (y[2] ? 1.5 : 1), 0));
   const at = (line, e) => line.find((n) => n.at <= e && n.at + n.len > e)?.midi ?? null;
   for (const c of chorales.filter((_, i) => i % 6 === 0)) {
@@ -120,6 +158,12 @@ export async function run() {
       tried++; if (!eighths(P.mei(r)).every((x) => x === 8)) full = false;
       const line = r.lines.flat().filter((n) => n.kind); told += line.length === src.notes.length ? 1 : 0; said++;
       if (!r.setting.voices) continue; voiced++;
+      // the bass sung is the one chosen, and a 7th in it falls a step
+      r.setting.spans.forEach((x, i) => {
+        const j = x["chord-number"], y = r.basses.xs[j], v = r.setting.voices[i][3][0], next = r.setting.voices[i + 1]?.[3][0], last = r.setting.spans[i + 1]?.["chord-number"] !== j;
+        if (v % 12 !== y.pcs[r.bass[j]]) low++;
+        if (last && y.pcs.length === 4 && r.bass[j] === 3) { sevens++; if (![1, 2].includes(v - next)) falls++; }
+      });
       if (r.warnings.length) { warned++; continue; }
       const T = 4 * Ph.T, vs = r.lines;
       for (let e = 0; e < T; e++) {
@@ -135,6 +179,7 @@ export async function run() {
     }
   }
   is(`alto, tenor and bass found for ${voiced} of ${tried} phrases with a statement`, voiced / tried > 0.85);
+  is(`…the bass is the one chosen, and each of the ${sevens} 7ths it has falls a step`, low === 0 && falls === 0 && sevens > 0);
   is("…no voice over another and no parallel 5ths or octaves where the chord changes, unless the page says so", wrong === 0);
   is("…every note of the statement is there, and every measure of every voice is full", told === said && full);
   notes.push(`${warned} of the ${voiced} with a warning`);

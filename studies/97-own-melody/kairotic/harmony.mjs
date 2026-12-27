@@ -52,8 +52,8 @@ const by_2 = squint_core.into(({}), squint_core.map((function (c) {
 return [squint_core.get(c, "id"), c];
 
 }), cs));
-const all_3 = squint_core.filterv((function (p__1) {
-const vec___4_7 = p__1;
+const all_3 = squint_core.filterv((function (p__3) {
+const vec___4_7 = p__3;
 const k_8 = squint_core.nth(vec___4_7, 0, null);
 const n_9 = squint_core.nth(vec___4_7, 1, null);
 const vec___10_13 = k_8.split(" ");
@@ -83,8 +83,8 @@ return squint_core.nth(e, 1);
 return squint_core.vec(squint_core.sort_by((function (x) {
 return (-(squint_core.get(x, "n")));
 
-}), squint_core.mapv((function (p__2) {
-const vec___22_25 = p__2;
+}), squint_core.mapv((function (p__4) {
+const vec___22_25 = p__4;
 const k_26 = squint_core.nth(vec___22_25, 0, null);
 const n_27 = squint_core.nth(vec___22_25, 1, null);
 const vec___28_31 = k_26.split(" ");
@@ -177,8 +177,8 @@ return (squint_core.get(c, "id") === id);
 const final$_20 = at_19(squint_core.get(close_9, "last"));
 const before_21 = at_19(squint_core.get(close_9, "before"));
 const out_22 = squint_core.mapv((function (c) {
-const m_23 = squint_core.filterv((function (p__3) {
-const vec___24_27 = p__3;
+const m_23 = squint_core.filterv((function (p__5) {
+const vec___24_27 = p__5;
 const id_28 = squint_core.nth(vec___24_27, 0, null);
 const __29 = squint_core.nth(vec___24_27, 1, null);
 return follows_QMARK_(c, squint_core.nth(cs_5, at_19(id_28)));
@@ -194,8 +194,8 @@ const all_32 = squint_core.reduce(squint_core._PLUS_, 0, squint_core.map((functi
 return squint_core.nth(e, 1);
 
 }), m_23));
-return squint_core.mapv((function (p__4) {
-const vec___33_36 = p__4;
+return squint_core.mapv((function (p__6) {
+const vec___33_36 = p__6;
 const id_37 = squint_core.nth(vec___33_36, 0, null);
 const n_38 = squint_core.nth(vec___33_36, 1, null);
 return [at_19(id_37), (n_38 / all_32)];
@@ -535,8 +535,8 @@ return squint_core.get(squint_core.nth(squint_core.get(squint_core.get(W, "q"), 
 }), cs_26)} else {
 const nxt_27 = squint_core.nth(G_10, x_23);
 const held_28 = squint_core.nth(nxt_27, k_25)[c_24];
-const opts_29 = squint_core.vec(squint_core.concat(((squint_core.truth_(((squint_core.truth_(k_25)) ? ((((k_25 > 0)) && (may_9(x_23)))) : (k_25)))) ? (squint_core.keep((function (p__5) {
-const vec___30_33 = p__5;
+const opts_29 = squint_core.vec(squint_core.concat(((squint_core.truth_(((squint_core.truth_(k_25)) ? ((((k_25 > 0)) && (may_9(x_23)))) : (k_25)))) ? (squint_core.keep((function (p__7) {
+const vec___30_33 = p__7;
 const j_34 = squint_core.nth(vec___30_33, 0, null);
 const p_35 = squint_core.nth(vec___30_33, 1, null);
 const g_36 = squint_core.nth(nxt_27, (k_25 - 1))[j_34];
