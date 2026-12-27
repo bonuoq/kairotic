@@ -4,6 +4,7 @@
 import * as K from "../../91-topoi/kairotic/contract.mjs";
 import * as C from "../kairotic/challenge.mjs";
 import * as F from "../kairotic/figuration.mjs";
+import * as S from "../kairotic/sharing.mjs";
 import * as M from "../kairotic/measure.mjs";
 import * as D from "../kairotic/deck.mjs";
 
@@ -87,6 +88,33 @@ export async function run() {
   const fs = F.system(up, cd, ck, {}), promised = K.promises(fs);
   is("…as Study 91's contract: no problems in its trace, and what every system promises (but that fixing a quarter redoes the others, which stand alone)",
      !K.traceProblems(fs.run({})).length && promised.every((x) => x.kept !== false || x.id === "redo"));
+  // the figuration shared among the voices: who moves, then what each plays
+  const shares = withInner.flatMap(([l, inner]) => F.styles.map((s) => { const o = { style: s.id, inner }; return { l, inner, o, given: [p.soprano, ...inner, l.bass], ps: S.proposals(p, l, k, o) }; }));
+  const each = shares.flatMap((x) => x.ps.map((q) => ({ ...x, q }))), pitch = (v, t) => v.notes.findLast((n) => n.t <= t + 1e-9).midi;
+  is(`sharing: ${each.length} proposed for ${lines.length} basses in ${F.styles.length} styles, each another music, the recommended first; none breaks a rule`,
+     shares.every(({ ps }) => ps.length > 1 && new Set(ps.map((q) => JSON.stringify(q.voices.map((v) => v.chosen)))).size === ps.length && ps.slice(1).every((q) => !q.recommended)) && shares.some(({ ps }) => ps[0].recommended) && each.every(({ q }) => !q.warnings.length));
+  is("…every voice begins each quarter on its principal note, and moves where it is said to",
+     each.every(({ q, given }) => q.voices.length === given.length && q.voices.every((v, i) => given[i].every((m, t) => pitch(v, t) === m) && v.moving.every((m, t) => m === v.notes.some((n) => n.t0 === t && n.added)) && v.notes.reduce((s, n) => s + n.d, 0) === given[i].length)));
+  const wrong = each.flatMap(({ q }) => q.voices.flatMap((a, i) => q.voices.slice(i + 1).flatMap((b) => {
+    const ts = [...new Set([...a.notes, ...b.notes].map((n) => n.t))].sort((x, y) => x - y);
+    return ts.slice(1).filter((t, j) => { const u = ts[j], [a0, a1, b0, b1] = [pitch(a, u), pitch(a, t), pitch(b, u), pitch(b, t)], c = (a0 - b0 + 120) % 12, d = (a1 - b1 + 120) % 12;
+      return ts[j + 1] && (![u, t].every(Number.isInteger)) && c === d && (c === 0 || c === 7) && b0 !== b1 && Math.sign(a1 - a0) === Math.sign(b1 - b0) && !(a0 === pitch(a, Math.floor(u)) && b0 === pitch(b, Math.floor(u)) && Number.isInteger(t)); }); })));
+  is("…and no two voices make parallel 5ths or octaves with an added note", wrong.length === 0);
+  const cb = { bass: [48, 52, 55, 48], figures: ["5/3", "6/3", "5/3", "5/3"], keys: Array(4).fill("C major") }, cm = { soprano: [76, 72, 74, 72], strong: [true, false, true, false] }, ci = [[67, 67, 67, 64], [60, 60, 59, 55]], co = { inner: ci };
+  const s0 = S.shared(cm, cb, ck, co), role = (x, r) => x.voices.find((v) => v.role === r);
+  is("…in the chorales' way, a bass with a 3rd to fill moves; a voice that repeats its note holds", role(s0, "bass").moving[0] && role(s0, "bass").moving[1] && !role(s0, "alto").moving[0]);
+  const fix = S.shared(cm, cb, ck, { ...co, fixed: { "bass:0": "holds", "alto:0": "moves", "tenor:1": "figure/skip+third-up/Q" } });
+  is("…who moves can be fixed, and with what figure; the principal notes stay", !role(fix, "bass").moving[0] && role(fix, "alto").moving[0] && role(fix, "tenor").chosen[1] === "figure/skip+third-up/Q" && pitch(role(fix, "tenor"), 1) === 60);
+  const so = S.options(cm, cb, ck, co), badly = so.find((v) => v.role === "tenor").quarters[0].figures.find((x) => x.refused), fb = S.shared(cm, cb, ck, { ...co, fixed: { "tenor:0": badly.id } });
+  is("…one that a rule refuses too, with its warning", role(fb, "tenor").chosen[0] === badly.id && fb.warnings.some((x) => x.t === 0 && x.why === badly.refused.why) && fb.warnings.every((x) => x.t === 0));
+  const sb2 = S.shared(cm, cb, ck, {}), oo = S.options(cm, cb, ck, {}), plain = (v, t) => v.quarters[t].figures.filter((x) => !x.refused).length;
+  is("…with no filling, the melody and the bass share it; the ways are counted: never more than each voice's by itself, multiplied",
+     sb2.voices.map((v) => v.role).join() === "soprano,bass" && sb2.ways > 1n && sb2.ways <= [0, 1, 2].reduce((n, t) => n * BigInt(plain(oo[0], t) * plain(oo[1], t)), 1n));
+  const ss = S.system(cm, cb, ck, co), kept = K.promises(ss);
+  is("…as Study 91's contract: no problems in its trace, and what every system promises (but that fixing a figure redoes the others: only those that no longer go with it change)", !K.traceProblems(ss.run({})).length && kept.every((x) => x.kept !== false || x.id === "redo"));
+  is("…a fixed set of voices is a pin of its trace", ss.run({ pins: { 0: "alto+tenor" } })[0].chosen === "alto+tenor");
+  is("…a style recommends one that there is", F.styles.every((s) => S.sharings.some((x) => x.id === S.recommended(s.id))));
+  notes.push(`sharing: ${shares[0].ps[0].ways.toLocaleString("en")} ways over the bridge's first bass, filled as a continuo`);
   notes.push(`figuration: ${every[0].ps[0].ways.toLocaleString("en")} ways over the bridge's first bass, filled as a continuo`);
 
   // each engine as a system of Study 91's contract

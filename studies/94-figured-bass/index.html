@@ -54,6 +54,11 @@ button { cursor: pointer; }
 #quarters b, .choices b { display: block; font-family: var(--f-code); font-weight: 500; }
 #quarters button.fixed, .choices button.fixed { border: 2px solid var(--ink); }
 #quarters button[aria-pressed=true] { background: var(--sheet); outline: 2px solid var(--accent); }
+.grid-scroll { overflow-x: auto; } #fill { max-width: 100%; } label:has(#fill) { min-width: 0; max-width: 100%; }
+#who { width: auto; font-size: 12px; } #who th { font-weight: 500; white-space: nowrap; padding: 2px 8px 2px 0; } #who td { padding: 2px 4px 2px 0; }
+#who button { margin-top: 0; border: 1px solid transparent; background: none; color: var(--ink-soft); font-family: var(--f-code); font-size: 12px; padding: 3px 5px; white-space: nowrap; }
+#who button.moves { border: 1px dashed var(--ghost); color: var(--ink); background: var(--box); }
+#who button.fixed { border: 2px solid var(--ink); } #who button[aria-pressed=true] { outline: 2px solid var(--accent); }
 .choices button.refused { color: var(--ink-soft); border-color: var(--rule); }
 .yes { color: var(--ok); } .no { color: var(--error); }
 #status { color: var(--ink-soft); font-size: 13px; }
@@ -77,7 +82,7 @@ body.in-deck .not-deck { display: none; }
   its own basses by its own costs, and those costs are not comparable, so nothing here ranks one engine against
   another: what can be read of any figured bass is beside it (whether alto and tenor fit under it obeying its figures,
   how it ends). A bass chosen can then be given its <i>figuration</i>: Study 93's figures of diminution played on the way from each of its notes to
-  the next, its principal notes and its chords left as they are. Click a bass to hear it with the melody; <i>filled</i> fills it as a chorale (alto and tenor between the
+  the next, its principal notes and its chords left as they are; or that figuration can be shared among all the voices, who moves on each quarter told first. Click a bass to hear it with the melody; <i>filled</i> fills it as a chorale (alto and tenor between the
   melody and the bass, bach-4) or as a continuo (a keyboard's right hand over the bass, partimento's rules, the melody free
   above it: what it does against the melody is said as warnings, not refused, and the right hand above the melody is
   said as what it is; where a chorale's alto and tenor do not fit, the continuo is offered there). <i>Blind</i> hides which engine wrote which; <i>the listening deck</i> asks the same question of ten phrases, blind,
@@ -107,7 +112,7 @@ body.in-deck .not-deck { display: none; }
     <div id="engines"></div>
   </section>
   <section class="not-deck" id="figuration">
-    <h2>The figuration of the bass chosen <span class="key">— its principal notes, its figures and its filling stay; the notes between them move</span></h2>
+    <h2>The figuration <span class="key">— of the bass chosen, or of all the voices: the principal notes and the figures stay; the notes between them move</span></h2>
     <div id="figuration-body"></div>
   </section>
   <section class="not-deck"><details><summary>What each engine is, and what it gives</summary><table id="about"></table></details></section>
@@ -118,7 +123,7 @@ body.in-deck .not-deck { display: none; }
 // The engines (compiled from engine/*.cljc) first, as window.kairoticFigured; the held-out chorales from the corpus
 // (studies/_shared/chorales, CC BY-NC-SA: read here, not copied); then the page (ClojureScript, below).
 try {
-  const [C, F, M, D] = await Promise.all([import("./kairotic/challenge.mjs"), import("./kairotic/figuration.mjs"), import("./kairotic/measure.mjs"), import("./kairotic/deck.mjs")]);
+  const [C, F, M, D, S] = await Promise.all([import("./kairotic/challenge.mjs"), import("./kairotic/figuration.mjs"), import("./kairotic/measure.mjs"), import("./kairotic/deck.mjs"), import("./kairotic/sharing.mjs")]);
   const [melodies, decks] = await Promise.all([M.loadMelodies(), D.loadDecks()]);
   let chorales = [];
   try {
@@ -130,7 +135,7 @@ try {
     }
     chorales = [...by.values()];
   } catch (e) { console.warn("no chorales", e); }
-  window.kairoticFigured = { C, figuration: F, M, D, decks, melodies: [...melodies, ...chorales] };
+  window.kairoticFigured = { C, figuration: F, sharing: S, M, D, decks, melodies: [...melodies, ...chorales] };
   if (document.readyState === "loading") await new Promise((r) => window.addEventListener("DOMContentLoaded", r, { once: true }));
   scittle.core.eval_string(document.getElementById("page-cljs").textContent);
 } catch (e) {
@@ -146,6 +151,7 @@ try {
 (def B (.-kairoticFigured js/window))
 (def C (.-C B))
 (def F (.-figuration B)) ; (not a one-letter name on that object: Scittle, minified, may read it as its own)
+(def Sh (.-sharing B))
 (def melodies (.-melodies B))
 (def engines (js->clj (.-ENGINES C) :keywordize-keys true))
 (defn $ [id] (js/document.getElementById id))
@@ -153,7 +159,9 @@ try {
 
 (defonce state (atom {:melody 0 :phrase 0 :blind false :fill nil :tempo 80 :sel nil
                       ;; the figuration: its style, its movement (nil: the bass as it is), what the musician fixed {quarter figure-id}, the quarter looked at
-                      :style (.-id (aget (.-styles F) 0)) :movement nil :fixed {} :quarter nil}))
+                      :style (.-id (aget (.-styles F) 0)) :movement nil :fixed {} :quarter nil
+                      ;; …or shared among the voices: the sharing (nil: the bass alone), how those that move do (nil: the style's), what is fixed {"tenor:3" …}, the voice and quarter looked at
+                      :sharing nil :how nil :held {} :at nil}))
 (defonce written (atom {}))   ; {engine id {:lines [...] :ms n}} for the phrase looked at, JS lines kept as they are
 (defonce run-id (atom 0))
 
@@ -197,38 +205,46 @@ try {
   (clj->js (cond-> {:style (:style @state) :fixed (:fixed @state) :inner (or (:voices (filling (phrase) l)) [])}
              (:movement @state) (assoc :movement (:movement @state)))))
 (defn figured "The chosen bass figured, or nil where it is left as it is." [l]
-  (when (and l (:movement @state) (not (:deck @state))) (.figured F (phrase) l (key-of) (figure-opts l))))
+  (when (and l (:movement @state) (not (:sharing @state)) (not (:deck @state))) (.figured F (phrase) l (key-of) (figure-opts l))))
+
+(defn share-opts [l]
+  (clj->js (cond-> {:style (:style @state) :fixed (:held @state) :inner (or (:voices (filling (phrase) l)) [])}
+             (:how @state) (assoc :movement (:how @state)) (:sharing @state) (assoc :sharing (:sharing @state)))))
+(defn shared "The phrase figured in all its voices, or nil where the bass alone is, or nothing." [l]
+  (when (and l (:sharing @state) (not (:deck @state))) (.shared Sh (phrase) l (key-of) (share-opts l))))
 
 ;; ── the roll: the melody, the bass heard, its figures ──
 (defn draw-roll! []
   (let [p (phrase) sop (vec (.-soprano p))
         [id j] (:sel @state) l (when id (some-> (get @written id) :lines (nth j nil)))
         bass (when l (vec (.-bass l))) figs (when l (vec (.-figures l)))
-        fg (figured l)
+        fg (figured l) sh (shared l)
         fl (when l (filling p l)) inner (:voices fl)
         ;; the right hand above the melody is what a continuo under a free melody does: said, not warned of
         above (filter #(= "above-melody" (:rule %)) (:warnings fl))
         warns (remove #(= "above-melody" (:rule %)) (:warnings fl))
-        all (concat sop bass (when fg (map #(.-midi %) (.-notes fg))) (apply concat inner))
+        all (concat sop bass (when fg (map #(.-midi %) (.-notes fg))) (when sh (mapcat (fn [v] (map #(.-midi %) (.-notes v))) (.-voices sh))) (apply concat inner))
         lo (- (apply min (if (seq bass) all sop)) 2) hi (+ (apply max all) 2)
         n (count sop) w 34 h 6 H (* h (- hi lo)) W (+ 40 (* w n))
         y (fn [m] (* h (- hi m)))
+        note (fn [cls x] (str "<rect class='" (if (.-added x) "added" cls) "' x='" (+ 40 (* w (.-t x))) "' y='" (- (y (.-midi x)) 3) "' width='" (- (* w (.-d x)) 2) "' height='5' rx='1'/>"))
         bar (fn [cls m t] (str "<rect class='" cls "' x='" (+ 40 (* w t)) "' y='" (- (y m) 3) "' width='" (- w 3) "' height='5' rx='1'/>"))]
     (set! (.-innerHTML ($ "roll"))
           (str "<svg width='" W "' height='" (+ H 22) "' role='img' aria-label='the melody and the bass'>"
                (apply str (for [m (range lo (inc hi)) :when (zero? (mod m 12))]
                             (str "<line class='grid' x1='40' x2='" W "' y1='" (y m) "' y2='" (y m) "'/><text x='0' y='" (+ (y m) 4) "' class='fig'>" (note-name m) "</text>")))
-               (apply str (map-indexed (fn [t m] (bar "sop" m t)) sop))
-               (apply str (for [v inner [t m] (map-indexed vector v)] (bar "inner" m t)))
+               (if sh
+                 (apply str (for [v (.-voices sh) x (.-notes v)] (note (case (.-role v) "soprano" "sop" "bass" "bass" "inner") x)))
+                 (str (apply str (map-indexed (fn [t m] (bar "sop" m t)) sop))
+                      (apply str (for [v inner [t m] (map-indexed vector v)] (bar "inner" m t)))))
                (apply str (for [t (distinct (map :t warns))]
                             (str "<path class='warn' d='M" (+ 40 (* w t) 12) " 0 l5 7 l-10 0 z'><title>"
                                  (esc (str/join "; " (map :why (filter #(= t (:t %)) warns)))) "</title></path>")))
                (apply str (for [t (distinct (map :t above))]
                             (str "<path class='above' d='M" (+ 40 (* w t) 12) " 0 l5 7 l-10 0 z'><title>the right hand above the melody</title></path>")))
-               (if fg
-                 (apply str (for [x (.-notes fg)]
-                              (str "<rect class='" (if (.-added x) "added" "bass") "' x='" (+ 40 (* w (.-t x))) "' y='" (- (y (.-midi x)) 3) "' width='" (- (* w (.-d x)) 2) "' height='5' rx='1'/>")))
-                 (apply str (map-indexed (fn [t m] (bar "bass" m t)) bass)))
+               (cond sh nil
+                     fg (apply str (map #(note "bass" %) (.-notes fg)))
+                     :else (apply str (map-indexed (fn [t m] (bar "bass" m t)) bass)))
                (apply str (map-indexed (fn [t f] (str "<text class='fig' x='" (+ 40 (* w t)) "' y='" (+ H 16) "'>" (esc (if (= f "5/3") "" f)) "</text>")) figs))
                "</svg>"))
     (set! (.-innerHTML ($ "warnings"))
@@ -247,6 +263,7 @@ try {
           (if l
             (str (label id (.indexOf (order) id)) (when-not (:deck @state) (str ", bass " (inc j))) ": " (str/join " " (map note-name bass))
                  (when fg (str " — figuration: " (.toLowerCase (.-name fg))))
+                 (when sh (str " — figuration in all the voices: " (.toLowerCase (.-name sh))))
                  (when-not (:blind @state) (str " — " (.-why l))))
             (str (.-name (melody)) " · " (.-ref (melody)) " · " (.-tonic (key-of)) " " (.-mode (key-of)))))))
 
@@ -295,10 +312,48 @@ try {
     (str "<svg viewBox='0 0 " (* w n) " " (+ 6 (* h (- hi lo))) "' width='" (* w n) "' aria-hidden='true'>"
          (apply str (for [x notes] (str "<rect" (when (.-added x) " class='added'") " x='" (* w (.-t x)) "' y='" (* h (- hi (.-midi x))) "' width='" (- (* w (.-d x)) 1) "' height='3'/>")))
          "</svg>")))
+(defn voice-name [role]
+  (if (= "continuo" (:fill @state)) (get {"soprano" "melody" "alto" "right hand, upper" "tenor" "right hand, lower"} role role) (get {"soprano" "melody"} role role)))
+(defn voices-roll "All the voices drawn small." [voices]
+  (let [all (mapcat #(.-notes %) voices) hi (apply max (map #(.-midi %) all)) lo (apply min (map #(.-midi %) all)) w 18 h 2 n (inc (apply max (map #(.-t0 %) all)))]
+    (str "<svg viewBox='0 0 " (* w n) " " (+ 5 (* h (- hi lo))) "' width='" (* w n) "' aria-hidden='true'>"
+         (apply str (for [x all] (str "<rect" (when (.-added x) " class='added'") " x='" (* w (.-t x)) "' y='" (* h (- hi (.-midi x))) "' width='" (- (* w (.-d x)) 1) "' height='3'/>")))
+         "</svg>")))
+(defn draw-voice-choices "What a voice can carry on a quarter: hold, move, or a figure." [l]
+  (let [[role t] (:at @state) opt (first (filter #(= role (.-role %)) (.options Sh (phrase) l (key-of) (share-opts l))))
+        here (aget (.-quarters opt) t) mine (get (:held @state) (str role ":" t)) r (.-rate here)
+        row (fn [o] (let [no (or (.-refused o) (.-against o))]
+                      (str "<button data-figure='" (.-id o) "' class='" (when (= mine (.-id o)) "fixed ") (when no "refused") "' title='" (esc (.-why o)) "'><b>" (esc (str/join " " (map note-name (.-midis o)))) "</b>"
+                           (esc (short-id (.-id o))) " · " (get rhythm-text (.-cell o)) (when no (str "<br><span class='no'>" (esc (.-why no)) "</span>")) "</button>")))
+        way (fn [id text said] (str "<button data-figure='" id "' class='" (when (= mine id) "fixed") "'><b>" text "</b>" said "</button>"))
+        figs (sort-by #(.-cost %) (remove #(= "H" (.-cell %)) (.-figures here))) ok (remove #(or (.-refused %) (.-against %)) figs) no (filter #(or (.-refused %) (.-against %)) figs)]
+    (str "<h3>Quarter " (inc t) ", " (esc (voice-name role)) " <span class='key'>— " (esc (.-words r)) ": with the voices as they go now, Bach's " (if (= role "soprano") "soprano" (esc role)) " moves here " (js/Math.round (* 100 (.-p r))) " times in 100"
+         ". Click a choice to fix it, again to let it go</span></h3>"
+         "<div class='choices'>" (way "holds" "holds" "its note, whoever moves") (way "moves" "moves" "the least dear figure that goes with the others") (apply str (map row ok)) "</div>"
+         (when (seq no) (str "<details" (when (some #(= (.-id %) mine) no) " open") "><summary>" (count no) " more that a rule refuses, alone or with the other voices as they are <span class='key'>— they can be fixed too: the others make room, or the warning stays</span></summary><div class='choices'>" (apply str (map row no)) "</div></details>")))))
+(defn draw-shared "The figuration shared among the voices: how those that move do, and who moves on each quarter." [l sh]
+  (let [vs (vec (.-voices sh)) held (:held @state)]
+    (str "<div class='bar'><label>those that move, <select id='fig-how'>"
+         (apply str (for [m (.-movements F)] (str "<option value='" (.-id m) "'" (when (= (.-id m) (.-movement sh)) " selected") ">" (esc (.toLowerCase (.-name m))) "</option>")))
+         "</select></label>"
+         (when (seq held) (str "<button id='held-free'>Let the " (count held) " fixed go</button>")) "</div>"
+         "<p class='key'>The rules leave " (ways-text (.-ways sh)) " ways to figure these voices. Click a voice on a quarter to see what it can carry, and fix it.</p>"
+         "<div class='grid-scroll'><table id='who'><tr><th></th>" (apply str (for [t (range (dec (.-length (.-bass l))))] (str "<th>" (inc t) "</th>"))) "</tr>"
+         (apply str (for [v vs]
+                      (str "<tr><th>" (esc (voice-name (.-role v))) "</th>"
+                           (apply str (for [t (range (.-length (.-chosen v))) :let [k (str (.-role v) ":" t) ns (filter #(= t (.-t0 %)) (.-notes v))]]
+                                        (str "<td><button data-at='" k "' aria-pressed='" (= [(.-role v) t] (:at @state)) "' class='" (when (aget (.-moving v) t) "moves ") (when (get held k) "fixed") "' title='" (esc (short-id (aget (.-chosen v) t))) "'>"
+                                             (esc (str/join " " (map #(note-name (.-midi %)) ns))) "</button></td>")))
+                           "</tr>")))
+         "</table></div>"
+         (when (seq (.-warnings sh))
+           (str "<ul class='key'>" (apply str (for [x (.-warnings sh)] (str "<li>quarter " (inc (.-t x)) ": <span class='no'>" (esc (.-why x)) "</span></li>"))) "</ul>"))
+         (when (:at @state) (draw-voice-choices l)))))
 (defn draw-figuration! []
   (set! (.-innerHTML ($ "figuration-body"))
         (if-let [l (chosen-line)]
-          (let [ps (vec (.proposals F (phrase) l (key-of) (figure-opts l))) fg (figured l)
+          (let [ps (vec (.proposals F (phrase) l (key-of) (figure-opts l))) fg (figured l) sh (shared l)
+                ss (vec (.proposals Sh (phrase) l (key-of) (share-opts l))) n (+ 2 (count (:voices (filling (phrase) l))))
                 bass (vec (.-bass l)) fixed (:fixed @state) q (:quarter @state)
                 os (when (or fg q) (.options F (phrase) l (key-of) (figure-opts l)))]
             (str "<div class='bar'><label>in the style of <select id='fig-style'>"
@@ -306,7 +361,17 @@ try {
                  "</select></label>"
                  (when (seq fixed) (str "<button id='fig-free'>Let the " (count fixed) " fixed go</button>"))
                  "<span class='key'>" (esc (.-why (first (filter #(= (.-id %) (:style @state)) (.-styles F))))) "</span></div>"
-                 "<div class='figuration'><button class='line" (when-not fg " on") "' data-movement=''><span class='figs'>As it is</span><span class='key'>the principal notes alone</span></button>"
+                 "<h3>Who moves <span class='key'>— " (if (= n 2) "the melody and the bass; fill it above to share it among four" (str "the " n " voices")) "</span></h3>"
+                 "<div class='figuration' id='sharings'><button class='line" (when-not sh " on") "' data-sharing=''><span class='figs'>The bass alone</span><span class='key'>as it is, or in one of the movements below</span></button>"
+                 (apply str (for [p ss]
+                              (str "<button class='line" (when (= (.-sharing p) (:sharing @state)) " on") "' data-sharing='" (.-sharing p) "'>"
+                                   "<span class='figs'>▶ " (esc (.-name p)) (when (.-recommended p) " ★") "</span>" (voices-roll (.-voices p))
+                                   "<span class='key'>" (esc (.-why p)) "</span></button>")))
+                 "</div>"
+                 (if sh
+                   (draw-shared l sh)
+                   (str
+                 "<h3>How the bass moves</h3><div class='figuration'><button class='line" (when-not fg " on") "' data-movement=''><span class='figs'>As it is</span><span class='key'>the principal notes alone</span></button>"
                  (apply str (for [p ps]
                               (str "<button class='line" (when (and fg (= (.-movement p) (:movement @state))) " on") "' data-movement='" (.-movement p) "'>"
                                    "<span class='figs'>▶ " (esc (.-name p)) (when (.-recommended p) " ★") "</span>" (small-roll (.-notes p))
@@ -328,7 +393,7 @@ try {
                                 ok (sort-by #(.-cost %) (remove #(.-refused %) here)) no (filter #(.-refused %) here)]
                             (str "<h3>Quarter " (inc q) " <span class='key'>— " (count ok) " figures, the style's first; click one to fix it, again to let it go</span></h3>"
                                  "<div class='choices'>" (apply str (map row ok)) "</div>"
-                                 (when (seq no) (str "<details" (when (some #(= (.-id %) (get fixed q)) no) " open") "><summary>" (count no) " more that a rule refuses <span class='key'>— they can be fixed too: the warning stays</span></summary><div class='choices'>" (apply str (map row no)) "</div></details>")))))))))
+                                 (when (seq no) (str "<details" (when (some #(= (.-id %) (get fixed q)) no) " open") "><summary>" (count no) " more that a rule refuses <span class='key'>— they can be fixed too: the warning stays</span></summary><div class='choices'>" (apply str (map row no)) "</div></details>")))))))))))
           "<p class='key'>Choose one of the basses above: its figurations are written here.</p>")))
 
 (defn draw! [] (draw-engines!) (draw-roll!) (when-not (:deck @state) (draw-figuration!)))
@@ -337,7 +402,7 @@ try {
 (declare draw-deck! fill-phrases!)
 (defn write! []
   (let [me (swap! run-id inc) p (phrase) k (key-of) ids (mapv :id engines)]
-    (reset! written {}) (swap! state assoc :sel nil :fixed {} :quarter nil) (draw!)
+    (reset! written {}) (swap! state assoc :sel nil :fixed {} :quarter nil :held {} :at nil) (draw!)
     (set! (.-textContent ($ "status")) "the engines are writing…")
     (letfn [(go [[id & more]]
               (js/setTimeout
@@ -379,10 +444,12 @@ try {
         _ (when (= "suspended" (.-state ctx)) (.resume ctx))
         q (/ 60 (:tempo @state)) t0 (+ (.-currentTime ctx) 0.1)
         p (phrase) [id j] (:sel @state) l (when id (some-> (get @written id) :lines (nth j nil)))
-        inner (when l (:voices (filling p l)))]
+        inner (when l (:voices (filling p l))) sh (shared l)]
+    (when sh
+      (doseq [v (.-voices sh) x (sounded (.-notes v))] (organ! ctx (:m x) (+ t0 (* q (:t x))) (* q (:d x)) 0.07)))
     (when-let [fg (figured l)]
       (doseq [x (sounded (.-notes fg))] (organ! ctx (:m x) (+ t0 (* q (:t x))) (* q (:d x)) 0.07)))
-    (doseq [v (concat [(vec (.-soprano p))] (when (and l (not (figured l))) [(vec (.-bass l))]) inner)
+    (doseq [v (when-not sh (concat [(vec (.-soprano p))] (when (and l (not (figured l))) [(vec (.-bass l))]) inner))
             n (voice-notes v)]
       (organ! ctx (:m n) (+ t0 (* q (:t n))) (* q (:d n)) 0.07))))
 
@@ -512,18 +579,27 @@ try {
 (on "melody" "change" (fn [e] (swap! state assoc :melody (js/Number (.. e -target -value)) :phrase 0) (fill-phrases!) (write!)))
 (on "phrase" "change" (fn [e] (swap! state assoc :phrase (js/Number (.. e -target -value))) (write!)))
 (on "blind" "change" (fn [e] (swap! state assoc :blind (.. e -target -checked)) (draw!)))
-(on "fill" "change" (fn [e] (swap! state assoc :fill (not-empty (.. e -target -value))) (draw-roll!) (draw-figuration!)))
+(on "fill" "change" (fn [e] (swap! state assoc :fill (not-empty (.. e -target -value)) :held {} :at nil) (draw-roll!) (draw-figuration!)))
 (.addEventListener ($ "warnings") "click"
                    (fn [e] (when (= "as-continuo" (.. e -target -id))
                              (set! (.-value ($ "fill")) "continuo")
-                             (swap! state assoc :fill "continuo") (draw-roll!) (draw-figuration!))))
+                             (swap! state assoc :fill "continuo" :held {} :at nil) (draw-roll!) (draw-figuration!))))
 (.addEventListener ($ "figuration") "change"
-  (fn [e] (when (= "fig-style" (.. e -target -id)) (swap! state assoc :style (.. e -target -value)) (draw-roll!) (draw-figuration!))))
+  (fn [e]
+    (when-let [k (get {"fig-style" :style "fig-how" :how} (.. e -target -id))]
+      (swap! state assoc k (.. e -target -value))
+      (draw-roll!) (draw-figuration!)
+      (when (= k :how) (play!)))))
 (.addEventListener ($ "figuration") "click"
   (fn [e]
     (let [at (fn [k] (some-> (.closest (.-target e) (str "[" k "]")) (.getAttribute k)))
-          movement (at "data-movement") quarter (at "data-quarter") figure (at "data-figure")]
+          movement (at "data-movement") quarter (at "data-quarter") figure (at "data-figure") sharing (at "data-sharing") where (at "data-at")]
       (cond
+        sharing (do (swap! state assoc :sharing (not-empty sharing) :at (when (seq sharing) (:at @state))) (draw-roll!) (draw-figuration!) (play!))
+        where (do (swap! state assoc :at (let [[role t] (str/split where #":") at [role (js/Number t)]] (when-not (= at (:at @state)) at))) (draw-figuration!))
+        (and figure (:sharing @state))
+        (do (swap! state update :held (fn [m] (let [k (str/join ":" (:at @state))] (if (= figure (get m k)) (dissoc m k) (assoc m k figure))))) (draw-roll!) (draw-figuration!) (play!))
+        (= "held-free" (.. e -target -id)) (do (swap! state assoc :held {}) (draw-roll!) (draw-figuration!))
         movement (do (swap! state assoc :movement (not-empty movement) :quarter (when (seq movement) (:quarter @state))) (draw-roll!) (draw-figuration!) (play!))
         quarter (do (swap! state assoc :quarter (let [t (js/Number quarter)] (when-not (= t (:quarter @state)) t))) (draw-figuration!))
         figure (do (swap! state update :fixed (fn [m] (let [t (:quarter @state)] (if (= figure (get m t)) (dissoc m t) (assoc m t figure))))) (draw-roll!) (draw-figuration!) (play!))
@@ -532,7 +608,7 @@ try {
 (on "play" "click" play!) (on "stop" "click" stop!)
 (on "engines" "click" (fn [e] (when-let [b (.closest (.-target e) "[data-line]")]
                                 (let [[id j] (str/split (.getAttribute b "data-line") #",")]
-                                  (when-not (= [id (js/Number j)] (:sel @state)) (swap! state assoc :fixed {} :quarter nil))
+                                  (when-not (= [id (js/Number j)] (:sel @state)) (swap! state assoc :fixed {} :quarter nil :held {} :at nil))
                                   (swap! state assoc :sel [id (js/Number j)]) (draw!) (play!)))))
 (draw-about!)
 (draw-deck!)

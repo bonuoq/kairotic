@@ -35,7 +35,7 @@
 (def figures "Study 93's figures, and a bass's own." (into (vec (:figures M93)) (:figures data)))
 (def styles "The styles: Bach's basses, counted; and Study 93's." (into (vec (:styles data)) (:styles M93)))
 (def movements (:movements data))
-(defn- by-id [xs id] (or (.find xs (fn [x] (== (:id x) id))) (nth xs 0)))
+(defn by-id "The one of xs with an id, or the first." [xs id] (or (.find xs (fn [x] (== (:id x) id))) (nth xs 0)))
 (defn recommended "The movement a style recommends." [style] (get (:recommends data) style))
 
 ;; ───────── the layers above, read ─────────
@@ -55,7 +55,7 @@
         dominant (or (and (== (mod d 7) 4) (.includes there 6)) (and (.includes there 6) (.includes there 1)))]
     (mapv (fn [x] (mod (.midi KL x (if (and dominant (== x 6) (== (:mode KL) "minor")) 1 0)) 12)) there)))
 
-(defn- read-above
+(defn read-above
   "What the layers above give, each quarter: {:g (Study 93's given, the melody) :n :bass (codes) :chord (pitch classes)
    :spelt (the chord's degree → its pitch class) :KL (the local key) :keys :strong :figure :inner (MIDI)}."
   [phrase l k inner]
@@ -92,7 +92,7 @@
         x (.degreeIn tonal K (.midi L ld r) (nth keys t))]
     (.codeOf3 tonal (:d x) (:r x))))
 
-(defn- codes-of "A shape's notes from a to b, from the last one back: a raised one is known by where it leads." [above t shape a b]
+(defn codes-of "A shape's notes from a to b, from the last one back: a raised one is known by where it leads." [above t shape a b]
   (loop [j (dec (count shape)) next b codes []]
     (if (< j 0)
       codes
@@ -129,26 +129,26 @@
 
 ;; ───────── what a figure costs ─────────
 
-(def ^:private lengths "Each cell's notes, in quarters." (into {} (for [[c ls] (js/Object.entries G/CELLS)] [c (mapv #(/ % 4) ls)])))
+(def lengths "Each cell's notes, in quarters." (into {} (for [[c ls] (js/Object.entries G/CELLS)] [c (mapv #(/ % 4) ls)])))
 
-(defn- seldom
-  "How seldom Bach's basses take a figure there: half the logarithm of one in how many (Study 63's tables, a note's
+(defn seldom
+  "How seldom Bach's basses (or another of his voices) take a figure there: half the logarithm of one in how many (Study 63's tables, a note's
    accidental left aside); a figure not met, as if met half a time."
-  [{:keys [strong keys]} t steps cell shape]
-  (let [there (get (:tables DIMINUTION_TABLES) (str "bass|" (if (nth strong t) "strong" "weak") "|" (:mode (nth keys t)) "|" steps))
+  [{:keys [strong keys]} voice t steps cell shape]
+  (let [there (get (:tables DIMINUTION_TABLES) (str voice "|" (if (nth strong t) "strong" "weak") "|" (:mode (nth keys t)) "|" steps))
         id (if (== cell "H") "-" (str (.join (get lengths cell) " ") "|" (.join shape ",")))
         all (js/Object.entries (or there {}))
         sum (fn [es] (reduce (fn [s [_ n]] (+ s n)) 0 es))
         met (sum (filterv (fn [[f _]] (== (.replace f (js/RegExp. "[#b]" "g") "") id)) all))]
     (/ (js/Math.log (/ (max 1 (sum all)) (max 0.5 met))) 2)))
 
-(defn- style-cost [style o]
+(defn style-cost "What a figure costs in a style." [style o]
   (if (:counts style)
     (:seldom o)
     ;; (where the style says nothing, all cost the same, and what Bach's basses take oftener goes first)
     (+ (get (:figures style) (:mould o) (:figure-cost style)) (get (:cells style) (:cell o) 0) (* 0.01 (:seldom o)))))
 
-(defn- movement-cost [movement strong o]
+(defn movement-cost "What a movement adds to it." [movement strong o]
   (+ (get (or (when strong (:strong movement)) (:cells movement)) (:cell o) 0)
      (get (:figures movement) (:mould o) 0)))
 
@@ -177,7 +177,7 @@
                 cell (:cells f)
                 :let [o {:id (str (:id one) "/" cell) :mould (:mould one) :cell cell :why (:why f)
                          :midis (mapv #(midi K %) codes) :names (mapv #(name K %) codes)
-                         :seldom (seldom above t (:steps ctx) cell shape) :refused (or refused nil)}]]
+                         :seldom (seldom above "bass" t (:steps ctx) cell shape) :refused (or refused nil)}]]
             (assoc o :cost (style-cost style o)))))))))
 
 ;; ───────── the figuration ─────────

@@ -47,6 +47,7 @@ están contadas sobre el **Bach Chorales Figured Bass dataset** (Ju, Margot, McK
 | `studies/63-bridges/kairotic/diminution-tables.mjs` | MPL-2.0 | las tablas de las disminuciones | `studies/63-bridges/tools/diminution-tables.mjs` |
 | `studies/76-continuo/kairotic/under-tables.mjs` | MPL-2.0 | las tablas del bajo, para el Estudio 76 | su copia del Estudio 63 |
 | `studies/76-continuo/kairotic/diminution-tables.mjs` | MPL-2.0 | las tablas de las disminuciones, para el Estudio 76 | su copia del Estudio 63 |
+| `studies/94-figured-bass/kairotic/sharing-tables.mjs` | MPL-2.0 | qué voces se mueven en una negra | `studies/94-figured-bass/tools/sharing-tables.mjs` |
 | `studies/89-elaboration/engine/cadence_tables.cljc` (y su compilado `kairotic/cadence_tables.mjs`) | MPL-2.0 | las tablas del paso de las cadencias | `studies/89-elaboration/tools/count.mjs` |
 
 Un archivo de la app, de un paquete o del relay solo puede nombrar el corpus en un comentario que diga de dónde

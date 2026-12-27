@@ -49,6 +49,21 @@ cualquiera de las dos cosas se puede fijar, y la regla rota queda como aviso. Lo
 demás, así que la cuenta es exacta y fijar una deja las otras como estaban. Los movimientos, y cuál recomienda cada
 estilo, son una primera propuesta, no contada en ninguna música. El mazo se oye sin figuración.
 
+**La figuración repartida entre las voces** (`sharing.edn`, `engine/sharing.cljc`) decide quién se mueve en cada negra
+antes que lo que toca: la melodía, las dos voces que rellenan y el bajo, o la melodía y el bajo donde nada los rellena.
+En los corales de Bach (12 685 negras, `tools/sharing-tables.mjs`) las voces no se turnan: donde se mueve una sola en dos
+negras seguidas, es otra voz 52 veces de cada 100, y por azar serían 61. Lo que decide es tener una tercera hasta la nota
+siguiente (el bajo la rellena 89 veces de cada 100, el tenor 84, el contralto 74, la soprano 61), y después si la voz ya
+venía moviéndose. *As in the chorales* pregunta estas cuentas a cada voz, desde el bajo hacia arriba, en toda la frase;
+otros cinco repartos (nunca quieto, por turnos, por parejas, las voces interiores, la melodía ornamentada) son una
+primera propuesta, igual que el que recomienda cada estilo (★), salvo el de Bach. Cada voz oye a las demás: dos figuras
+que se cruzan, hacen paralelas o atacan juntas una disonancia no van juntas, y un grupo de voces solo se ofrece donde
+algunas de sus figuras sí. A cualquier voz se le puede decir, en cualquier negra, que se mueva, que espere o qué figura
+tocar; las demás le hacen sitio, y una regla rota queda como aviso. Las notas principales y los acordes no cambian nunca.
+Su límite, medido en las 439 frases apartadas, sobre las notas principales de Bach: toma el camino más probable, así que
+es más tranquilo que él (se mueven 0,77 voces por negra, y en Bach 1,12), y coincide con él en el 85 % de las voces y
+negras, lo mismo que rellenando cada tercera y nada más.
+
 **El mazo de escucha** (`deck.edn`, que lee `engine/deck.cljc`) se fijó antes de oírlo: diez frases de las
 melodías, en un orden fijo; en cada una, el primer bajo cifrado de cada motor, solo la melodía y el bajo; la pregunta
 *¿cuál es el más convincente?*; los motores como letras, equilibradas para que cada uno sea cada letra dos o tres
