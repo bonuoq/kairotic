@@ -172,23 +172,25 @@ return squint_core.assoc(d_3, "skeleton", squint_core.get(l, "midis"), "sets", s
 }), skeleton_of(phrase, k, "counterpoint")));
 
 };
+var passage = true;
 var elaboration_lines = function (phrase, k) {
 const pr_1 = bass.problem(plan.problem(k, [phrase], tables));
 const __2 = (squint_core.get(pr_1, "given")["partimento"] = partimento_js);
 const __3 = (squint_core.get(pr_1, "given")["skeletons"] = skeletons);
-const out_4 = core.solve(pr_1, ({"weights": ({}), "off": []}), ({}));
-const e_5 = squint_core.first(squint_core.filter((function (_PERCENT_1) {
+const __4 = (squint_core.get(pr_1, "given")["passage"] = passage);
+const out_5 = core.solve(pr_1, ({"weights": ({}), "off": []}), ({}));
+const e_6 = squint_core.first(squint_core.filter((function (_PERCENT_1) {
 return (squint_core.get(_PERCENT_1, "step") === "bass");
 
-}), squint_core.get(out_4, "trace")));
-const cad_6 = squint_core.first(squint_core.get(squint_core.get(out_4, "chosen"), "cadences"));
-if (squint_core.not(e_5)) {
+}), squint_core.get(out_5, "trace")));
+const cad_7 = squint_core.first(squint_core.get(squint_core.get(out_5, "chosen"), "cadences"));
+if (squint_core.not(e_6)) {
 return []} else {
 return squint_core.mapv((function (a) {
-const c_7 = squint_core.get(a, "cand");
-return ({"bass": squint_core.get(c_7, "bass"), "figures": squint_core.get(c_7, "figures"), "chords": squint_core.get(c_7, "chords"), "keys": squint_core.get(c_7, "keys"), "cost": squint_core.get(a, "cost"), "source": squint_core.get(c_7, "source"), "why": `${"Study 89: the cadence "}${squint_core.get(cad_6, "id")??''}${" chosen first; the bass from its source "}${squint_core.get(c_7, "source-name")??''}`});
+const c_8 = squint_core.get(a, "cand");
+return ({"bass": squint_core.get(c_8, "bass"), "figures": squint_core.get(c_8, "figures"), "chords": squint_core.get(c_8, "chords"), "keys": squint_core.get(c_8, "keys"), "cost": squint_core.get(a, "cost"), "source": squint_core.get(c_8, "source"), "why": `${"Study 89: the cadence "}${squint_core.get(cad_7, "id")??''}${" chosen first (the phrase a passage, not a whole piece: it may end open); the bass from its source "}${squint_core.get(c_8, "source-name")??''}`});
 
-}), squint_core.take(how_many, squint_core.get(e_5, "alternatives")))};
+}), squint_core.take(how_many, squint_core.get(e_6, "alternatives")))};
 
 };
 var bach4_figure = squint_core.assoc(voices.engine_figure, "6/4/3", "6/4/3", "6/5/3", "6/5", "6", "6/3", "", "5/3", "5", "5/3");
@@ -578,4 +580,4 @@ return entry(id, i, p, squint_core.get(melody, "key"), squint_core.get(squint_co
 
 };
 
-export { entry, ENGINES, melody_warnings, voices_fit, counterpoint_lines, partimento_lines, moves, key_text, how_many, octave_figures, elaboration_lines, continuo_styles, skeleton_width, continuo_of, inner, tonic_pc, system, bridge_lines, ends, write, apart }
+export { entry, ENGINES, melody_warnings, voices_fit, counterpoint_lines, partimento_lines, moves, key_text, passage, how_many, octave_figures, elaboration_lines, continuo_styles, skeleton_width, continuo_of, inner, tonic_pc, system, bridge_lines, ends, write, apart }

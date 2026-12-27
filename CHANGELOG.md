@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Study 89 can be told its phrases are a passage; Study 94 tells it so** (#731). With `:passage true` in its
+  `:given`, Study 89's last phrase need not close on the tonic (`cadence/last-in-tonic`); a whole chorale, the default,
+  still must. Study 94 gives it each phrase alone, which it took for a whole chorale, so every half cadence was refused:
+  19 phrases of 80 had no cadence and the Elaboration column stayed empty. As passages the 19 have their basses, and
+  alto and tenor fit under the first in all of them.
 - **Study 94: the figuration of a bass already chosen** (#731, #353), the last of its layers: principal notes, figures,
   filling, figuration. Study 93's figures, and the octave, are played between the bass's notes in eighths and
   sixteenths; the notes, the chords and the filling above stay as they are. One proposal for each of six movements, in

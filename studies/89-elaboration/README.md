@@ -40,7 +40,7 @@ plagal, half, Phrygian, deceptive), with what the formula asks of the steps belo
 from the chord before; over V–vi the leading tone rising, the other voices falling). Hard
 rules: the soprano's last two notes in their chords; a 7th in the soprano prepared and falling by step, unless it is of
 the V's family and its chord goes where it leads, or it is passing (IJzerman, ch. 4, 6 and 7); no 5ths or 8ves into
-the close; the last phrase on the tonic (not in a church mode). Soft rules, counted in Bach
+the close; the last phrase on the tonic (not in a church mode, nor where the phrases are a passage: `:passage` in `:given`). Soft rules, counted in Bach
 (`engine/cadence_tables.cljc`): how far the key is from the chorale's, by the phrase's place, and from the previous
 close's; how many of the phrase's soprano notes the key leaves out of its scale; the type under the soprano's last two
 notes; the bass's approach; the chord over it, ordered among those over the same bass; the V's figure; the beat; the soprano's leading tone; the held last chord; and the

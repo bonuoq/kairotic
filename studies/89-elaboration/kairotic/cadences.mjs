@@ -878,8 +878,8 @@ if (squint_core.truth_(or_49_50)) {
 return or_49_50} else {
 return any_ok_45((((((squint_core.get(c, "figure") === "seven")) && (((!(v_at(squint_core.get(c, "bass")) == null)) && ((s1_30 === "fa")))))) ? (["V"]) : (sevenths_of_34(squint_core.nth(squint_core.get(c, "chords"), 1), s1_30))), s1_30, s2_31, squint_core.nth(squint_core.get(c, "chords"), 2), (at_27 + 1), "on the penultimate")};
 
-})}), ({"id": "cadence/last-in-tonic", "kind": "hard", "doc": "The chorale's last phrase closes in its own key, on its tonic (not in a church mode: a Phrygian chorale ends on its V).", "fn": (function (ctx, c) {
-if (((squint_core.not(squint_core.get(squint_core.get(ctx, "given"), "church"))) && ((((squint_core.get(ctx, "index") === (squint_core.count(squint_core.get(squint_core.get(ctx, "given"), "phrases")) - 1))) && (((!(squint_core.get(c, "relation") === "tonic")) || (!(squint_core.get(type_of(squint_core.get(c, "type")), "final") === "I")))))))) {
+})}), ({"id": "cadence/last-in-tonic", "kind": "hard", "doc": "The chorale's last phrase closes in its own key, on its tonic (not in a church mode: a Phrygian chorale ends on its V; nor where the phrases given are a passage, not a whole piece: :passage in :given).", "fn": (function (ctx, c) {
+if (((squint_core.not(squint_core.get(squint_core.get(ctx, "given"), "church"))) && (((squint_core.not(squint_core.get(squint_core.get(ctx, "given"), "passage"))) && ((((squint_core.get(ctx, "index") === (squint_core.count(squint_core.get(squint_core.get(ctx, "given"), "phrases")) - 1))) && (((!(squint_core.get(c, "relation") === "tonic")) || (!(squint_core.get(type_of(squint_core.get(c, "type")), "final") === "I")))))))))) {
 return ({"why": "the last phrase does not close on the chorale's tonic"});
 };
 

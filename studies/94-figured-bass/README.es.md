@@ -57,6 +57,12 @@ se cuenta algo. Las respuestas se guardan en el navegador y al final se descarga
 nueva del archivo: el **mazo 2** es el mazo 1 con las letras de cada ensayo invertidas (su A es la D del mazo 1), para
 saber si el oído sigue al bajo o al orden de escucha. La página abre el primer mazo sin terminar.
 
+Al Estudio 89 se le da cada frase sola, diciéndole que es un fragmento y no una pieza entera (`:passage` en su
+`:given`): su última frase no tiene por qué cerrar en la tónica. Tomada por un coral entero, ninguna frase que acaba en
+semicadencia tenía cadencia (19 de 80: 4 de las melodías y 15 de los corales apartados). Como fragmentos, las 19 tienen
+cadencia y caben contralto y tenor bajo el primer bajo de todas. Las melodías son fragmentos, así que también su última
+frase puede quedar abierta.
+
 `tools/measure.mjs` cuenta lo mismo para cada motor: cuántas frases responde, bajo cuántos de sus bajos caben contralto
 y tenor (el primero, o alguno), cuántos acaban en la tónica en estado fundamental, sus grados, saltos y ámbito, su
 tiempo, y cuánto se separan los primeros bajos de dos motores (la parte de negras cuya clase de altura difiere).

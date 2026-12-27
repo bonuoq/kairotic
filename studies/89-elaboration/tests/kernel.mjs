@@ -91,6 +91,15 @@ export async function run() {
   is("D–E–D over the bass D–E–G (ii I6 V): octaves from the antepenult to the penult, refused",
      (seventh([60, 62, 64, 62], "C|half|ii re,mi,sol|plain") || {}).rule === "cadence/outer-parallels");
 
+  // a chorale's last phrase closes on its tonic; a passage's may end open
+  {
+    const place = { soprano: [64, 65, 67, 67, 69, 67, 67], strong: [true, false, true, false, true, false, true] };
+    const half = C.candidates(C_MAJOR, place.soprano).find((c) => c.type === "half");
+    const last = (given) => core.judge(C.hard_rules, { weights: {}, off: [] }, { given, place, index: 0, chosen: [] }, half).refused;
+    is("a half cadence ends a whole chorale's last phrase: refused, by its rule", (last({ key: C_MAJOR, church: false, phrases: [place] }) || {}).rule === "cadence/last-in-tonic");
+    is("…but it may end a passage (:passage in :given)", (last({ key: C_MAJOR, church: false, passage: true, phrases: [place] }) || {}).rule !== "cadence/last-in-tonic");
+  }
+
   // the step on a phrase, with the tables counted from Bach
   const phrases = [{ id: "a", soprano: [67, 65, 64, 62, 60], strong: [true, false, true, false, true] }];
   const out = core.solve(C.problem({ tonic: "C", mode: "major" }, phrases, tables), { weights: {}, off: [] }, {});
