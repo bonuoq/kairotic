@@ -1,0 +1,9 @@
+; SPDX-License-Identifier: MPL-2.0
+; The work of the notebook one-line: its named lines, as the author leaves them. A line is a map of data, or code that
+; works its notes out from other lines (@line is that line's :notes). Notes are counted on the white keys from :from
+; (0 is that key, 1 the next one up).
+{"@line"     {:notes [3 2 1 0 5 4 3 2] :from "E4" :tempo 96}
+ "@answer"   (map (fn [n] (- 7 n)) @line)
+ "@timbre"   {:partials 6 :fall 1.0}
+ "@exercise" {:step 3 :tempo 60}
+ "@own"      (concat @line @answer)}

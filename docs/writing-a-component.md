@@ -109,7 +109,7 @@ that ignores `:up` (a knob) repeats its last value; one that needs press and rel
 returns a release message, so the history and the other people in a room never keep a note held.
 
 With **`:on-press true`** the gesture is a button's: it is called once, on press, and what it returns is sent
-there and then, with no drag. If `:receive` answers `:show k`, the part with `:hit k` flashes
+there and then, with no drag; it receives `:alt true` while ⌥ (Alt) is held, for what a part can show besides. If `:receive` answers `:show k`, the part with `:hit k` flashes
 (the `buttons` box). Without a `:gesture`, a press sends the box a `:bang` (`quantize`, `sample`).
 
 A box with a `:gesture` or `:on-press` has a grey grip on its left, to be moved by. One with neither is only

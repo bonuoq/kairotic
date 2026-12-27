@@ -223,6 +223,32 @@ export async function run() {
     is("a :max that is not a whole number over 0 is said", P.problems({ initial: "a", states: { a: { on: [{ when: { event: "x/y" }, to: "a", max: 0 }] } } }).some((p) => p.includes(":max")));
   }
 
+  // ── by hand, with a :when: offered, never taken by itself (Study 98) ──
+  {
+    const pages = { initial: "a", states: {
+      a: { on: [{ id: "on", when: { event: "x/heard" }, by: "hand", to: "b", why: "you heard it" }, { id: "help", when: { event: "x/said", right: false }, by: "hand", to: "b" },
+                { id: "more", when: { event: "x/said", right: true }, by: "hand", to: "a" }, { id: "any", by: "hand", to: "b" }] },
+      b: { choose: { seed: 1 }, on: [{ id: "back", when: { event: "x/heard" }, by: "hand", to: "a" }, { id: "own", when: { event: "x/left" }, to: "a" }] } } };
+    const m = P.machine(pages), off = (t) => m.open(t).filter((o) => o.offered).map((o) => o.id).join();
+    is("by hand with a :when: no problems, and nothing offered yet", P.problems(pages).length === 0 && off(0) === "");
+    const r = m.step([{ event: "x/heard" }], 1);
+    is(`…its event offers it, and nothing moves (${m.paths} · ${off(1)} · ${r.offered[0].why})`, m.paths.join() === "a" && r.taken === null && off(1) === "on" && r.offered.length === 1 && r.offered[0].why === "you heard it");
+    m.step([{ event: "x/said", right: false }], 2);
+    is(`…another kind of event adds to it (${off(2)})`, off(2) === "on,help");
+    m.step([{ event: "x/said", right: true }], 3);
+    is(`…the same kind says it anew (${off(3)})`, off(3) === "on,more");
+    is("…a copy of the run offers the same", m.fork().open(3).filter((o) => o.offered).map((o) => o.id).join() === "on,more");
+    m.step([{ event: "user/go", state: "a", tr: "on" }], 4);
+    is(`…taken by hand, and the offers gone with the state (${m.paths} · ${off(4)})`, m.paths.join() === "b" && off(4) === "");
+    m.step([{ event: "x/heard" }], 5);
+    is("…a state with a chooser offers too, and does not choose it", m.paths.join() === "b" && off(5) === "back");
+    m.step([{ event: "user/go", state: "b", tr: "back" }], 6);
+    is("…and is left by hand", m.paths.join() === "a");
+    const w = P.machine({ initial: "a", states: { a: { on: [{ window: [2, 4], when: { event: "x/heard" }, by: "hand", to: "b" }] }, b: {} } }), o = (t) => w.open(t).some((x) => x.offered);
+    w.step([{ event: "x/heard" }], 1); const early = o(1); w.at(2.5); w.step([{ event: "x/heard" }], 3); const inside = o(3); w.at(9);
+    is("…with a window: offered inside it only, and its max does not take it", !early && inside && w.paths.join() === "a");
+  }
+
   // ── a nested plan drawn: its leaves in a row, frames around what holds them ──
   {
     const lesson = { initial: "lesson", states: {

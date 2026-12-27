@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Study 98: a notebook to learn with** (#650). Pages of text over the lines of one work: a note dragged, a tempo moved in
+  a sentence or a function rewritten on one page changes every other. Six pages, for a musician new to Kairotic, hear,
+  play, transform and give a sound to the same line. What to do next is offered with its why, never imposed.
+- **A plan's transition `:by :hand` with a `:when` is offered, not taken** (Study 83; #614). It used to move by itself.
+  `open` says which ways are offered, and a plan's tests can expect them (`:offers`). One reader (`studies/_shared/live.mjs`)
+  now takes the holes of an exercise, of a box and of a line.
 - **Study 94: how much moves is a level** (#731, #353), from 0, the principal notes, to 5, two voices or more with
   sixteenths, for a whole phrase or one a quarter; at level 2 as many voices move as in Bach's chorales (1.12 a quarter,
   over 439 phrases left out). The engine also hears the notes a voice brings inside a quarter and its silences.
@@ -30,6 +36,15 @@
   still must. Study 94 gives it each phrase alone, which it took for a whole chorale, so every half cadence was refused:
   19 phrases of 80 had no cadence and the Elaboration column stayed empty. As passages the 19 have their basses, and
   alto and tenor fit under the first in all of them.
+- **`cac figuration`: the notes between the principal ones, in every voice** (#323, #731; `@kairotic/cac` 0.23.0). It
+  takes what `cac inner`, a continuo, `cac partimento` or `cac bass` wrote, and figures it in six levels, from the
+  principal notes alone (0) through as much as in Bach's chorales (2, where it starts) to sixteenths (5). Under the
+  levels, who moves: a cell a voice and a quarter. A press fixes one to move or to hold, ⌥+press shows its figures and
+  those a rule refuses, with why; a voice can hold throughout (the melody does, from the start), a measure can stay as it
+  is, and each measure can have its level. The principal notes and the chords never change. Each note added says which
+  figure it is (`:figure`, in the analysis layer), and every other cac box reads the principal notes under it. The engine
+  is Study 94's, bundled into the package. A press on a component now says whether ⌥ was held (`:alt`),
+  and `:receive` gets the box's `:text`, as its view does.
 - **`cac cadence` and `cac bass`: from a melody to a figured bass** (#323, #731; `@kairotic/cac` 0.22.0). `cac cadence`
   shows how a phrase may end, a row a type of cadence, with its chords and what it costs beside the one recommended; the
   one chosen goes out as the bass's last notes, figured, and what does not fit is said with the note that prevents it

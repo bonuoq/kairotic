@@ -2021,6 +2021,7 @@
    :fig         {:layer :analysis :doc "the figures over a bass note"}
    :deg         {:layer :analysis :doc "the degree of a bass note"}
    :local       {:layer :analysis :doc "the key a note is read in"}
+   :figure      {:layer :analysis :doc "the figure a note was added in, between two principal notes (cac figuration)"}
    :why         {:layer :analysis :doc "why a rule was broken there"}
    :cost        {:layer :analysis :doc "how much what was broken there costs (prosody-annotate): a score marks it redder the more"}
    :harmony     {:layer :analysis :doc "a chord's name"}

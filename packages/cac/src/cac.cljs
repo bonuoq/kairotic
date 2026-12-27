@@ -14,6 +14,9 @@
 ;;                    as the bass's last notes, figured (assets/bass.mjs, over Study 89's engine)
 ;;   cac bass         a melody in (and the cadence, if the bass's last notes are written), whole figured basses: a row
 ;;                    each, from the origins of Study 89's step 2, with what each admits above it
+;;   cac figuration   a tree of voices over a figured bass in, the notes between their principal ones out: levels 0 to 5 of
+;;                    how much moves, who moves on each quarter, all of it to be fixed by hand (assets/figuration.mjs, over
+;;                    Study 94's engine)
 ;;   a continuo       where a style leaves the melody free (continuo-2): a keyboard's right hand under it, written by cac
 ;;                    partimento, offered by cac inner where no alto and tenor fit, read as such by cac judge
 ;;                    (assets/continuo.mjs)
@@ -24,9 +27,9 @@
 ;; (Analysis).
 (let [origins ["npm:@kairotic/rules@0.46.0/dist/rules.mjs" "kairotic/packages/rules/rules.mjs"]
       canon-origins ["npm:@kairotic/rules@0.46.0/dist/canon.mjs" "kairotic/packages/rules/canon.mjs"]
-      inner-origins ["npm:@kairotic/cac@0.22.0/dist/inner.mjs" "kairotic/packages/cac/inner.mjs"]
-      continuo-origins ["npm:@kairotic/cac@0.22.0/dist/continuo.mjs" "kairotic/packages/cac/continuo.mjs"]
-      aside-origins ["npm:@kairotic/cac@0.22.0/dist/aside.mjs" "kairotic/packages/cac/aside.mjs"]
+      inner-origins ["npm:@kairotic/cac@0.23.0/dist/inner.mjs" "kairotic/packages/cac/inner.mjs"]
+      continuo-origins ["npm:@kairotic/cac@0.23.0/dist/continuo.mjs" "kairotic/packages/cac/continuo.mjs"]
+      aside-origins ["npm:@kairotic/cac@0.23.0/dist/aside.mjs" "kairotic/packages/cac/aside.mjs"]
       ;; how long the page may count, and search when it cannot (ms): past them the page would freeze (a long bass
       ;; without figures in four parts takes minutes to count), so the box gives up counting and finds a realization
       ;; by search, or says it found none in time
@@ -34,10 +37,18 @@
       search-ms 2500
       names {2 ["soprano"] 3 ["soprano" "alto"] 4 ["soprano" "alto" "tenor"]}
       kernel-keys {2 ["top"] 3 ["top" "middle"] 4 ["soprano" "alto" "tenor"]}
-      ;; the notes of a voice: its events, in time order
+      ;; a voice without the notes cac figuration added to it (their :figure says which figure they are): each principal
+      ;; note lasts until the next, and keeps what it lasted itself (:own) and what was added after it (:after)
+      principal (fn [ns]
+                  (reduce (fn [out e]
+                            (if-let [p (when (:figure e) (peek out))]
+                              (conj (pop out) (assoc p :dur (- (+ (:t e) (:dur e)) (:t p)) :own (:own p (:dur p)) :after (conj (:after p []) e)))
+                              (conj out e)))
+                          [] ns))
+      ;; the notes of each voice: its principal ones, in time order
       voices-of (fn [tree]
                   (let [es (filter #(= :note (:kind %)) (api/tree-events tree))]
-                    (->> (group-by :voice es) vals (map #(vec (sort-by :t %)))
+                    (->> (group-by :voice es) vals (map #(principal (sort-by :t %)))
                          (sort-by (fn [ns] (/ (reduce + (map :pitch ns)) (count ns)))))))
       ;; the melody of voices (voices-of's): the one that says so by its name — a continuo's right hand may lie above
       ;; it —, else the highest
@@ -48,9 +59,10 @@
                 (let [u (if (and unit (pos? unit)) unit (apply min (map :dur ns)))]
                   {:u u
                    :notes (mapv (fn [e] (let [k (max 1 (js/Math.round (/ (:dur e) u)))]
-                                          {:midi (:pitch e) :name (:name e) :units k :fig (some-> (:fig e) str) :key (some-> (:local e) name)
-                                           :strong (mapv #(even? (js/Math.round (/ (+ (:t e) (* % u)) u))) (range k))
-                                           :t (:t e) :dur (:dur e)}))
+                                          (merge {:midi (:pitch e) :name (:name e) :units k :fig (some-> (:fig e) str) :key (some-> (:local e) name)
+                                                  :strong (mapv #(even? (js/Math.round (/ (+ (:t e) (* % u)) u))) (range k))
+                                                  :t (:t e) :dur (:dur e)}
+                                                 (select-keys e [:own :after]))))
                                 ns)}))
       ;; the bass's silences: :rest, the beats it is silent before each note (from the tree's start before the first), and
       ;; :end-rest, those from its last note to the tree's end. The kernel does not see them (its units are the notes');
@@ -143,13 +155,15 @@
                                     [(into [:voice {:name "bass"}] (concat (bass-line ob bass chords) end))]))))
       ;; cac inner: the melody written again as it was given, its rests and its syllables too; the alto, the tenor and the
       ;; bass as cac partimento writes them, and what it says of itself for the tree box that shows it as a ghost (:why)
+      given-keys [:syl :wordpos :con :accent :qty :lend :lang :verses :fig :local]
       given-line (fn [ns u end]
                    (loop [ns ns t 0 out []]
                      (if-let [e (first ns)]
                        (recur (rest ns) (+ (:t e) (:dur e))
                               (-> out (into (rest-of (gap-of t (:t e) u)))
-                                  (conj [:note (merge {:pitch (or (:name e) (api/midi-name (:pitch e))) :dur (:dur e)}
-                                                      (select-keys e [:syl :wordpos :con :accent :qty :lend :lang :verses :fig :local]))])))
+                                  (conj [:note (merge {:pitch (or (:name e) (api/midi-name (:pitch e))) :dur (:own e (:dur e))}
+                                                      (select-keys e given-keys))])
+                                  (into (map (fn [a] [:note {:pitch (or (:name a) (api/midi-name (:pitch a))) :dur (:dur a) :figure (:figure a)}]) (:after e)))))
                        (into out (rest-of (gap-of t end u))))))
       inner-tree (fn [ob st {:keys [R label why]}]
                    (let [t (realization ob st (:bass st) R)
@@ -338,6 +352,216 @@
             (api/tree? value) (start st value)
             (and (#{:bang :engine :any} value) (seq (:rows st))) (offer st (mod (inc (or (:chosen st) -1)) (count (:rows st))) :engine)
             :else {:state st})))
+      ;; ── cac figuration: the notes between the principal ones, in every voice (assets/figuration.mjs) ──
+      figuration? (fn [args] (= "figuration" (some-> (:op args) name)))
+      level-names ["the principal notes" "the 3rds filled" "as in the chorales" "some voice always moves" "two voices or more" "with sixteenths"]
+      ;; the sharings of the movement: who moves (Study 94's)
+      sharings [[:chorales "as in the chorales"] [:unbroken "never still"] [:in-turn "in turn"] [:in-pairs "in pairs"] [:inner "the inner voices"] [:melody "the melody ornamented"]]
+      sharing-name (fn [k] (some (fn [[id nm]] (when (= id k) nm)) sharings))
+      best-level 2
+      ;; the box: the levels' rows, or a cell's figures in their place (six of them, and the way to more), then who moves
+      ;; under the measures, a cell a unit
+      grid-x 104 grid-w 262 fig-rows 7 fig-row-h 19 grid-y (+ inner-top (* 6 row-h) 16) cell-h 20 fig-h (+ grid-y (* 4 cell-h) 24)
+      ;; a voice again, with its figures: the notes the kernel wrote (:i the note given each comes from), what was written on
+      ;; the note given kept on the first of them, every other one saying what figure it is
+      figured-line (fn [ns out u end]
+                     (loop [out out t 0 v []]
+                       (if-let [x (first out)]
+                         (let [e (nth ns (:i x))]
+                           (recur (rest out) (+ (:t x) (:dur x))
+                                  (-> v (into (rest-of (gap-of t (:t x) u)))
+                                      (conj [:note (if (:first x)
+                                                     (merge {:pitch (or (:name e) (api/midi-name (:pitch e))) :dur (:dur x)} (select-keys e (into [:deg :why :cost] given-keys)))
+                                                     {:pitch (or (:name x) (:name e) (api/midi-name (:midi x))) :dur (:dur x) :figure (or (:added x) "principal")})]))))
+                         (into v (rest-of (gap-of t end u))))))
+      ;; what a press on a part of the box asks: a level; a voice held or free; a measure kept as it is, or not; a cell,
+      ;; which moves, then holds, then is free again, and with ⌥ shows its figures; one of these; another sharing
+      figuration-press
+      (fn [{:keys [hit shown alt]}]
+        (let [[k a b] (when (vector? hit) hit) {:keys [names hold fixed frozen given panel sharing]} shown]
+          (case k
+            :level [:level a]
+            :voice (let [v (nth names a)] [:hold (if (some #{v} hold) (vec (remove #{v} hold)) (conj (vec hold) v))])
+            :bar [:bar a (if (contains? (set frozen) a) :free :frozen)]
+            :cell (when-not (get-in given [a b])
+                    (if alt
+                      [:figures (nth names a) b]
+                      [:fix (nth names a) b (case (get fixed [a b]) nil :moves :moves :holds nil)]))
+            :figure [:fix (:voice panel) (:unit panel) a]
+            :more [:figures (:voice panel) (:unit panel) a]
+            :close [:figures nil]
+            :sharing [:sharing (let [ks (mapv first sharings)] (nth ks (mod (inc (or (first (keep-indexed (fn [i x] (when (= x sharing) i)) ks)) 0)) (count ks))))]
+            nil)))
+      figuration-receive
+      (fn [{:keys [inlet value state args text]}]
+        ;; (the level is the number written in the box: the arguments cannot tell a 4 from their default)
+        (let [st (assoc (or state {}) :op :figuration) title "cac figuration"
+              words (keep #(get args %) [:voices :key :temp :seed]) word (fn [k] (some #(when (and (or (keyword? %) (symbol? %) (string? %)) (= (name %) (name k))) k) words))
+              level (fn [st] (let [x (if (contains? st :level) (:level st) (some-> (re-find #"\s(\d)(?=\s|$)" (str text)) second js/parseInt))]
+                               (cond (number? x) (api/clamp (js/Math.round x) 0 5) (and (sequential? x) (seq x) (every? number? x)) (mapv #(api/clamp (js/Math.round %) 0 5) x) :else best-level)))
+              sharing (fn [st] (or (:sharing st) (some (fn [[k]] (word k)) sharings) :chorales))
+              ;; (the melody is held from the start, unless it is what the sharing ornaments)
+              hold (fn [st] (or (:hold st) (if (= :melody (sharing st)) [] [(first (:names st))])))
+              unit-of (fn [st] (let [u (or (:unit st) (:unit args))] (if (and (number? u) (pos? u)) u 1)))
+              spec-of (fn [st]
+                        (let [u (unit-of st)]
+                          {:voices (mapv (fn [nm ns] {:name nm :notes (mapv (fn [e] (cond-> {:t (:t e) :dur (:dur e) :midi (:pitch e) :name (or (:name e) (api/midi-name (:pitch e)))}
+                                                                                      (:fig e) (assoc :fig (str (:fig e))) (:local e) (assoc :key (name (:local e))))) ns)})
+                                         (:names st) (:voices st))
+                           :key (some-> (or (:key st) (:key (api/tree-attrs (:tree st)))) name)
+                           :unit u :bar (or (:bar-beats st) (* 4 u)) :level (level st) :sharing (name (sharing st)) :hold (vec (hold st))
+                           :fixed (into {} (for [[[v i] x] (merge (apply merge (vals (:frozen st))) (:fixed st))] [(str v ":" i) (if (keyword? x) (subs (str x) 1) x)]))}))
+              ;; asked again: the figures first, then what waits for them
+              ask (fn [st] (let [st (assoc st :turn (inc (:turn st 0)))]
+                             {:state st :effects [[:figuration {:turn (:turn st) :ask "figure" :spec (spec-of st)}]]}))
+              fail (fn [st why] {:state (dissoc st :got :levels :levels-of) :show {:main title :sub (str "✗ " why)} :out [[1 {:why why}]]})
+              ;; a tree: its voices, the melody first and the bass last. What was fixed by hand stays where the voices are as
+              ;; many and as long; a figure, and a measure kept, where its voice is the same
+              start (fn [st tree]
+                      (let [vs (voices-of tree)]
+                        (if (empty? vs)
+                          {:state st :show {:main title :sub "✗ no notes in the tree"}}
+                          (let [mel (melody-of vs) low (first vs) vs (if (next vs) (-> [mel] (into (reverse (remove #(or (= % mel) (= % low)) vs))) (conj low)) [mel])
+                                own (mapv (fn [ns] (let [x (:voice (first ns))] (when (string? x) x))) vs)
+                                names (if (and (every? some? own) (apply distinct? own)) own (mapv #(if (= % (dec (count vs))) "bass" (str "voice " (inc %))) (range (count vs))))
+                                shape (fn [ns] (mapv (juxt :t :dur :pitch) ns)) end (fn [vs] (reduce max 0 (map (fn [ns] (+ (:t (peek ns)) (:dur (peek ns)))) vs)))
+                                alike (and (= names (:names st)) (= (end vs) (end (:voices st)))) same (when alike (set (keep-indexed (fn [i nm] (when (= (shape (nth vs i)) (shape (nth (:voices st) i))) nm)) names)))
+                                keeps (fn [m] (into {} (filter (fn [[[v] x]] (or (keyword? x) (contains? same v))) m)))]
+                            (ask (cond-> (assoc st :tree tree :voices vs :names names :bar-beats (bar-of tree) :fixed (if alike (keeps (:fixed st)) {})
+                                                :frozen (if alike (into {} (for [[b m] (:frozen st) :let [m (keeps m)] :when (seq m)] [b m])) {}))
+                                   (not alike) (dissoc :hold :panel)
+                                   true (dissoc :got)))))))
+              ;; the box's face, and what it says
+              face (fn [st]
+                     (let [{:keys [got names levels panel]} st {:keys [warnings moving n bar who given still]} got lv (level st) at (fn [v] (first (keep-indexed (fn [i x] (when (= x v) i)) names)))]
+                       {:main (str title " · " (if (number? lv) (str lv " " (nth level-names lv)) (str "levels " (str/join " " lv))))
+                        :sub (str (.toFixed (or moving 0) 2) " voices move a quarter · " (:key got) (when (seq warnings) (str " · ⚠ " (when (next warnings) (str (count warnings) ": ")) (:why (first warnings)) " (quarter " (inc (:unit (first warnings))) ")")))
+                        :level lv :levels levels :names names :hold (hold st) :sharing (sharing st) :n n :bar bar :still still :who who :given given
+                        :warned (set (map :unit warnings)) :frozen (set (keys (:frozen st)))
+                        :fixed (into {} (for [[[v i] x] (:fixed st)] [[(at v) i] (if (keyword? x) x :figure)]))
+                        :panel panel}))
+              ;; sent out: the voices figured, with what the tree given says at its root; and the decision, as docs/engines.md
+              ;; writes a trace
+              offer (fn [st by]
+                      (let [{:keys [got levels names tree]} st lv (level st) nm (sharing-name (sharing st)) u (unit-of st)
+                            why (if (number? lv) (str "level " lv ", " (nth level-names lv) "; who moves: " nm) (str "a level a measure: " (str/join " " lv) "; who moves: " nm))
+                            end (or (tree-end tree) 0)]
+                        [[1 (cond-> {:step :figuration :place {:id "figuration" :label "the notes between the principal ones"} :chosen lv :by by :why why
+                                     :sharing (sharing st) :hold (hold st) :moving (:moving got) :key (:key got)
+                                     :moves (into {} (map (fn [v who] [v (vec (keep-indexed (fn [i x] (when x i)) who))]) names (:who got)))
+                                     :alternatives (mapv (fn [i] (merge {:id i :label (nth level-names i) :recommended (= i best-level)} (some #(when (= i (:level %)) (select-keys % [:why :moving])) levels))) (range 6))
+                                     :warnings (:warnings got)}
+                              (seq (:fixed st)) (assoc :fixed (:fixed st))
+                              (seq (:frozen st)) (assoc :frozen (vec (sort (keys (:frozen st))))))]
+                         [0 (with-meta (into [:piece (assoc (select-keys (api/tree-attrs tree) [:key :style :passage :cadence]) :key (:key got))]
+                                             (map (fn [v ns x] (into [:voice {:name v}] (figured-line ns (:notes x) u end))) names (:voices st) (:voices got)))
+                              {:why (str title ": " why)})]]))
+              ;; what is still to be asked over the same voices: a cell's figures, when they are open; how much each level moves
+              ;; (not what the level itself changes)
+              rest-asked (fn [st]
+                           (let [spec (spec-of st) t (:turn st) of (dissoc spec :level) p (:panel st)]
+                             (cond-> [] p (conj [:figuration {:turn t :ask "choices" :spec spec :args [(:voice p) (:unit p)]}])
+                                     (not= of (:levels-of st)) (conj [:figuration {:turn t :ask "levels" :spec spec}]))))
+              cell? (fn [v i] (and (some #{v} (:names st)) (number? i) (<= 0 i) (< i (dec (or (get-in st [:got :n]) 0)))))
+              [k a b c] (when (and (vector? value) (not= inlet :task)) value)]
+          (cond
+            (= inlet :task)
+            (let [{:keys [arg error value]} value]
+              (cond
+                (not= (:turn arg) (:turn st)) {:state st}
+                error (fail st error)
+                (= "figure" (:ask arg)) (let [st (assoc st :got value)] {:state st :show (face st) :out (offer st (:by st :engine)) :effects (rest-asked st)})
+                (= "levels" (:ask arg)) (let [st (assoc st :levels value :levels-of (dissoc (:spec arg) :level))] {:state st :show (face st)})
+                :else (let [st (update st :panel merge value)] {:state st :show (face st) :out [[1 {:step :figures :place {:id (str (:voice value) ":" (:unit value)) :label (str (:voice value) ", quarter " (inc (:unit value)))}
+                                                                                                    :now (:now value) :alternatives (vec (remove :no (:rows value))) :refused (filterv :no (:rows value))}]]})))
+            ;; what is asked of the box, by a press or by a message
+            (#{:level :sharing :hold :unit :key} k)
+            (let [st (-> (if (nil? a) (dissoc st k) (assoc st k (case k :sharing (keyword a) :hold (mapv name a) :key (name a) a))) (assoc :by :musician))]
+              (cond (and (= k :sharing) a (not (sharing-name (keyword a)))) {:state state :show (assoc (face state) :sub (str "✗ no sharing " (name a) ": " (str/join ", " (map (comp name first) sharings))))}
+                    (:tree st) (ask (cond-> st (= k :unit) (assoc :fixed {} :frozen {}) (= k :unit) (dissoc :panel)))
+                    :else {:state st}))
+            (nil? (:got st)) (if (api/tree? value) (start (assoc st :by :engine) value) {:state st})
+            (= k :fix) (if (cell? (some-> a name) b) (ask (assoc (if (nil? c) (update st :fixed dissoc [(name a) b]) (assoc-in st [:fixed [(name a) b]] c)) :by :musician)) {:state st})
+            ;; a measure (from 1) kept as it is: what each voice plays there, whatever the level says next
+            (= k :bar) (let [{:keys [bar n chosen given]} (:got st) units (when (and (number? a) (pos? a)) (range (* bar (dec a)) (min (* bar a) (dec n))))]
+                         (cond (empty? units) {:state st}
+                               (= b :free) (ask (assoc (update st :frozen dissoc a) :by :musician))
+                               :else (ask (assoc (assoc-in st [:frozen a] (into {} (for [[j v] (map-indexed vector (:names st)) i units :when (not (get-in given [j i]))] [[v i] (get-in chosen [j i])]))) :by :musician))))
+            ;; the figures a voice can carry on a quarter; [:figures nil] shows the levels again
+            (= k :figures) (if (and a (cell? (name a) b))
+                             (let [same (= [(name a) b] [(get-in st [:panel :voice]) (get-in st [:panel :unit])]) st (assoc st :panel (assoc (when same (:panel st)) :voice (name a) :unit b :from (or c 0)))]
+                               {:state st :show (face st) :effects (when-not same (subvec (rest-asked st) 0 1))})
+                             (let [st (dissoc st :panel)] {:state st :show (face st)}))
+            ;; (the same tree again, and a bang: what there is, sent again)
+            (or (= value (:tree st)) (= value :bang)) {:state st :out (offer st (:by st :engine))}
+            (api/tree? value) (start (assoc st :by :engine) value)
+            :else {:state st})))
+      figuration-draw
+      (fn [{:keys [main sub level levels names hold sharing n bar still who given warned frozen fixed panel]}]
+        (let [q (max 1 (dec (or n 1))) dx (/ grid-w q) x-of (fn [i] (+ grid-x (* i dx))) cut (fn [x m] (if (> (count x) m) (str (subs x 0 (dec m)) "…") x))]
+          (concat
+           [[:rect {:x 2 :y 2 :w 412 :h (- inner-top 4) :r 3 :stroke :grid :fill :bg}]
+            [:text {:x 10 :y 20 :size 13} (or main "cac figuration")]]
+           (map-indexed (fn [i l] [:text {:x 10 :y (+ 36 (* i 12)) :size 9 :fill :soft} l]) (wrap (or sub "a tree of voices over a figured bass in") 71 3))
+           (cond
+             (nil? n) []
+             ;; the figures of a cell: what can be played, the likeliest first, then what a rule refuses, and why
+             panel
+             (let [{:keys [voice unit words rate now rows from]} panel seen (take fig-rows (drop from rows)) more (- (count rows) from fig-rows) pinned (= :figure (get fixed [(first (keep-indexed (fn [i x] (when (= x voice) i)) names)) unit]))]
+               (concat
+                [[:group {:hit [:close]}
+                  [[:rect {:x 2 :y inner-top :w 412 :h 17 :r 4 :stroke :grid :fill :bg}]
+                   [:text {:x 10 :y (+ inner-top 12) :size 9} (str voice ", quarter " (inc unit) (when words (str ": " words "; Bach's moves " (js/Math.round (* 100 rate)) "% of the time")))]
+                   [:text {:x 406 :y (+ inner-top 12) :anchor :end :size 9 :fill :soft} "✕"]]]]
+                (map-indexed (fn [j {:keys [id notes said rhythm cost no]}]
+                               (let [y (+ inner-top 19 (* j (- fig-row-h 3))) on (= id now) label (str (when no "⚠ ") said (when (and (seq rhythm) (not no)) (str ", " rhythm)))]
+                                 [:group {:hit [:figure (if (and on pinned) nil id)]}
+                                  [[:rect {:x 2 :y y :w 412 :h (- fig-row-h 4) :r 3 :stroke (if on :accent :grid) :weight (if on 2 1) :fill :grid}]
+                                   [:text {:x 10 :y (+ y 11) :size 9 :fill (if no :soft :ink)} (cut (str/join " " notes) 16)]
+                                   [:text {:x 84 :y (+ y 11) :size 9 :fill (if no :soft :ink)} label]
+                                   [:text {:x 406 :y (+ y 11) :anchor :end :size 8 :fill :soft} (if no (cut no (js/Math.floor (/ (- 312 (* 5.5 (count label))) 4.9))) (str cost))]]]))
+                             seen)
+                (when (or (pos? more) (pos? from))
+                  [[:group {:hit [:more (if (pos? more) (+ from fig-rows) 0)]}
+                    [[:rect {:x 2 :y (- grid-y 16) :w 90 :h 13 :r 3 :stroke :grid :fill :bg}]
+                     [:text {:x 10 :y (- grid-y 6) :size 8 :fill :soft} (if (pos? more) (str more " more ▾") "the first ▴")]]]])))
+             ;; the levels: how many voices each has moving on each quarter, and how many on average
+             :else
+             (mapcat (fn [l]
+                       (let [y (+ inner-top (* l row-h)) on (= l level) {:keys [per moving]} (some #(when (= l (:level %)) %) levels) top (max 1 (count names)) h (- row-h 9)]
+                         [[:group {:hit [:level l]}
+                           (into [[:rect {:x 2 :y y :w 412 :h (- row-h 3) :r 4 :stroke (if on :accent :grid) :weight (if on 2 1) :fill :grid}]
+                                  [:text {:x 8 :y (+ y 13) :size 9} (str l " " (get ["principal notes" "3rds filled" "as in chorales" "always one" "two or more" "sixteenths"] l))]
+                                  [:text {:x 406 :y (+ y 13) :anchor :end :size 9 :fill :soft} (str (when (= l best-level) "★ ") (when moving (.toFixed moving 2)))]]
+                                 (keep-indexed (fn [i c] (when (pos? c) (let [bh (* h (/ c top))] [:rect {:x (+ (x-of i) 0.5) :y (- (+ y 3 h) bh) :w (max 1 (- dx 1)) :h bh :r 0 :stroke nil :fill (if on :accent :soft)}]))) per))]]))
+                     (range 6)))
+           (when n
+             (concat
+              ;; the measures, by number: a press keeps one as it is
+              (for [b (range (js/Math.ceil (/ q bar))) :let [m (inc b) on (contains? frozen m) w (- (* dx (min bar (- q (* b bar)))) 1)]]
+                [:group {:hit [:bar m]}
+                 [[:rect {:x (x-of (* b bar)) :y (- grid-y 15) :w w :h 12 :r 2 :stroke (if on :accent :grid) :weight (if on 2 1) :fill :bg}]
+                  [:text {:x (+ 3 (x-of (* b bar))) :y (- grid-y 6) :size 8 :fill (if on :accent :soft)} (str m)]]])
+              ;; who moves: a row a voice, its name to hold it or let it go, a cell a unit
+              (mapcat (fn [k nm]
+                        (let [y (+ grid-y (* k cell-h)) held (some #{nm} hold)]
+                          (into [[:group {:hit [:voice k]}
+                                  [[:rect {:x 2 :y y :w 96 :h (- cell-h 3) :r 3 :stroke (if held :accent :grid) :weight (if held 2 1) :fill :bg}]
+                                   [:text {:x 8 :y (+ y 12) :size 9 :fill (if held :accent :ink)} (cut nm 17)]]]]
+                                (map (fn [i]
+                                       (let [f (get fixed [k i]) mv (get-in who [k i]) no (get-in given [k i])]
+                                         [:rect (cond-> {:x (+ (x-of i) 0.5) :y y :w (max 2 (- dx 1.5)) :h (- cell-h 3) :r 2 :weight (if f 2 1)
+                                                         :stroke (cond f :accent (contains? warned i) :ink :else :grid)
+                                                         :fill (cond mv (if f :accent :soft) no nil :else :bg)}
+                                                  (>= i (or still q)) (assoc :opacity 0.5)
+                                                  no (assoc :opacity 0.35)
+                                                  (not no) (assoc :hit [:cell k i]))])))
+                                (range q))))
+                      (range) names)
+              [[:group {:hit [:sharing]}
+                [[:rect {:x 2 :y (- fig-h 21) :w 412 :h 17 :r 3 :stroke :grid :fill :bg}]
+                 [:text {:x 8 :y (- fig-h 9) :size 9} (str "who moves: " (sharing-name sharing) " ▸")]
+                 [:text {:x 406 :y (- fig-h 9) :anchor :end :size 8 :fill :soft} "a cell: moves, holds, free · ⌥ its figures"]]]])))))
       ;; cac imitation: the dux (the tree's highest voice) written again, the comes under it from the canon's codes, one
       ;; a unit (silent before it enters)
       ;; (a note again where the dux strikes one, d units before: the comes articulates as the dux it imitates)
@@ -370,14 +594,14 @@
                                    " · " (.. ob -key -tonic) " " (.. ob -key -mode))})]
   {:class "cac"
    :license "MPL-2.0"
-   :doc "Composition assisted by computer on a tree: operations that follow the rules of a style and look ahead, beside mt's mechanical ones (discussion #323; Studies 51–62). cac partimento: a bass in (a tree — its lowest voice; its notes' figures, :fig \"6/5\", if it has them; a note's key, :local \"G major\", if it is read in another), the voices above it out, as a tree for a tree box: 4 parts by default (soprano, alto, tenor over the bass; [:voices 3] or 2), realized by the engine (its soft rules: steps rather than leaps, the leading tone up…) — a bang another one, :any any valid one, each as likely — and the realizations counted exactly (outlet 1). The bass written again carries the analysis: the chord made over each note (:fig), its degree (:deg), its key where it is read in another (:local) — the tree box's code window shows them with Analysis. The key: the box's words (cac partimento G, cac partimento e: lower case minor; cac partimento d dorian: a church mode, with its musica ficta), the tree's :key, or guessed from the bass. Its unit is the shortest note of the bass (or [:unit 2]); the even units are strong. Where the bass rests — before its first note, between two, after the last —, every voice rests. The tree says at its root the style it was written in (:style): cac judge reads it by that style unless it is given another. In [:style :continuo-2] it hears the melody too (the voice named melody, or the highest) and writes a keyboard's right hand under it, two voices, saying on outlet 1 what it warns of (:warnings [{:note :unit :voice :rule :why}]: dissonances, the leading tone doubled, octaves and fifths in a row with the melody, its notes outside the chord) and what is no fault (:facts: the right hand above the melody). cac inner: a tree of a melody and a bass in (its highest voice and its lowest; any between them is written anew), the alto and the tenor between them out: up to six alternatives, a row each in the box — its two lines drawn, what it is like, what it costs beside the one the style recommends (★) —, different from one another and not shades of one. A press on a row ([:choose 2], from 0) sends that one to a tree box, which shows it as a ghost with its why until it is kept; a bang the next, :any any valid one. The bass's figures are obeyed; where they leave no way, the box says at which note and why, and whether there is one without them, and offers a continuo in a row, sent only when it is chosen. The melody goes out as it came, and is judged where each unit of the bass starts; where the bass rests, the alto and the tenor rest. Its style is bach-4 ([:style :chorale-4], stricter, without Bach's habits), and the tree says so at its root (:style): cac judge reads it by that style unless it is given another. Outlet 1: the decision, {:chosen :by :why :alternatives [{:id :label :recommended :cost :claims :alto :tenor}] :count …}. cac cadence: a melody in, how its phrase may end: a row a type of cadence in its key ([:cadence :half] the ways of one, [:cadence {:type :authentic :key \"G major\"}] in another key), its chords, its cost beside the one recommended (★); the one chosen (a press, [:choose 1] or [:choose \"plagal\"]) out as the bass's last notes, figured, silent before, with :cadence {:type :key :id} and :passage at the root; what does not fit is said with the note that prevents it. [:passage false]: a whole piece, that ends on its tonic; else a fragment. cac bass: a melody in, whole figured basses out, a row each from the origins of Study 89 (the bridge, counterpoint, a schema, a figure, a prepared 7th), with what each admits above it (:chorale, cac inner's alto and tenor; :continuo); the first sent at once, the others added as they are found, in a Worker. The cadence: the bass's last notes in the tree (cac cadence's, or written by hand and kept as they are), the one of the box's words (cac bass half) or [:cadence …], else the one recommended; [:cadence :any] a bass for each type. A chord a quarter ([:unit 2] a half). Outlet 1: the decision, {:step :chosen :by :why :cadence :alternatives [{:id :label :recommended :cost :names :figs :chorale :continuo}] :refused}. cac judge: a tree of voices in, the lowest the bass: where they break the rules, and why (outlet 1), and the tree out with the chords over its bass and :why on the notes that break one. A note without figures takes the chord a partimento player would: the Rule of the Octave's where the bass moves by step through it, a 5/3 where it leaps (a 6/3 on ⑦) and at the start and the end. The voices come in the tree's order, soprano, alto, tenor and bass, and how they are written on staves is the tree box's lens (discussion #380): the open score by default, the tenor in the treble clef an octave down; [:staves 2] asks the box for the closed score (soprano and alto on a treble staff, tenor and bass on a bass staff: [:lens :closed] after the tree), [:staves 4] for the open one. A style chooses the rules: [:style :partimento-2] (or :chorale-4, :partimento-1, :modal-4…) by its name, or one written in EDN that extends another — [:style {:style :free-sevenths :extends [:chorale-4 \"1.0.0\"] :between [[:seventh {:free true}]]}]: a rule named again takes its new parameters, [:rule false] removes it, :voice the style of each voice ({:rules [[:leaps {:line :strict}]]}), :weights the soft rules' weights; a style with its name is defined, and may be named from then on. A style says how many parts it writes. :styles lists them (outlet 1). cac judge with a canon's style ([:style :canon-2], or one that extends it): two voices judged by the canon's rules — each voice's line, and what is between them (parallels, dissonances, suspensions, the imitation) —, unit by unit: the reasons (outlet 1, each with its unit and its voice, the dux, the comes or both) and the voices written again with :why on the notes that break a rule (their analysis layer); the dux the voice that enters first (the lower if together, or [:dux :upper]), k and d read from their entries (or [:k -4], [:d 2]), a canon if the comes enters later, free counterpoint if together (or [:imitation 0.6]). cac imitation: a melody in (a tree — its highest voice, the dux, its unit its shortest note), the comes added under it (or over it), as the comes's engine finds it against the dux given (@kairotic/rules's canon.mjs, the style imitation-2): [:k -7] steps away (−7 an octave below, −4 a 5th below, 7 an octave above), [:d 2] units later, [:imitation 1] a canon (0.6 near, 0.3 by motion, 0 free counterpoint), [:species 4], [:invert 12] (the counterpoint must stand inversion at the 12th); in the key of the tree or [:key \"d dorian\"], with its musica ficta; the comes found by the engine, a bang another, :any any, counted (outlet 1). [:voices 3], [:key \"a minor\"], [:temp 1], [:seed 7], [:unit 1], [:staves 2] change it."
-   :usage "cac cadence|bass [authentic|authentic-6|plagal|half|phrygian|deceptive|any] [key] · cac partimento|inner|judge|imitation [voices 4] [key] [temp 0.5] [seed 1] [unit 0] [staves] [style] [k -7] [d 2] [imitation 1] [species] [invert] ([:dux :upper] for cac judge with a canon's style)"
+   :doc "Composition assisted by computer on a tree: operations that follow the rules of a style and look ahead, beside mt's mechanical ones (discussion #323; Studies 51–62). cac partimento: a bass in (a tree — its lowest voice; its notes' figures, :fig \"6/5\", if it has them; a note's key, :local \"G major\", if it is read in another), the voices above it out, as a tree for a tree box: 4 parts by default (soprano, alto, tenor over the bass; [:voices 3] or 2), realized by the engine (its soft rules: steps rather than leaps, the leading tone up…) — a bang another one, :any any valid one, each as likely — and the realizations counted exactly (outlet 1). The bass written again carries the analysis: the chord made over each note (:fig), its degree (:deg), its key where it is read in another (:local) — the tree box's code window shows them with Analysis. The key: the box's words (cac partimento G, cac partimento e: lower case minor; cac partimento d dorian: a church mode, with its musica ficta), the tree's :key, or guessed from the bass. Its unit is the shortest note of the bass (or [:unit 2]); the even units are strong. Where the bass rests — before its first note, between two, after the last —, every voice rests. The tree says at its root the style it was written in (:style): cac judge reads it by that style unless it is given another. In [:style :continuo-2] it hears the melody too (the voice named melody, or the highest) and writes a keyboard's right hand under it, two voices, saying on outlet 1 what it warns of (:warnings [{:note :unit :voice :rule :why}]: dissonances, the leading tone doubled, octaves and fifths in a row with the melody, its notes outside the chord) and what is no fault (:facts: the right hand above the melody). cac inner: a tree of a melody and a bass in (its highest voice and its lowest; any between them is written anew), the alto and the tenor between them out: up to six alternatives, a row each in the box — its two lines drawn, what it is like, what it costs beside the one the style recommends (★) —, different from one another and not shades of one. A press on a row ([:choose 2], from 0) sends that one to a tree box, which shows it as a ghost with its why until it is kept; a bang the next, :any any valid one. The bass's figures are obeyed; where they leave no way, the box says at which note and why, and whether there is one without them, and offers a continuo in a row, sent only when it is chosen. The melody goes out as it came, and is judged where each unit of the bass starts; where the bass rests, the alto and the tenor rest. Its style is bach-4 ([:style :chorale-4], stricter, without Bach's habits), and the tree says so at its root (:style): cac judge reads it by that style unless it is given another. Outlet 1: the decision, {:chosen :by :why :alternatives [{:id :label :recommended :cost :claims :alto :tenor}] :count …}. cac cadence: a melody in, how its phrase may end: a row a type of cadence in its key ([:cadence :half] the ways of one, [:cadence {:type :authentic :key \"G major\"}] in another key), its chords, its cost beside the one recommended (★); the one chosen (a press, [:choose 1] or [:choose \"plagal\"]) out as the bass's last notes, figured, silent before, with :cadence {:type :key :id} and :passage at the root; what does not fit is said with the note that prevents it. [:passage false]: a whole piece, that ends on its tonic; else a fragment. cac bass: a melody in, whole figured basses out, a row each from the origins of Study 89 (the bridge, counterpoint, a schema, a figure, a prepared 7th), with what each admits above it (:chorale, cac inner's alto and tenor; :continuo); the first sent at once, the others added as they are found, in a Worker. The cadence: the bass's last notes in the tree (cac cadence's, or written by hand and kept as they are), the one of the box's words (cac bass half) or [:cadence …], else the one recommended; [:cadence :any] a bass for each type. A chord a quarter ([:unit 2] a half). Outlet 1: the decision, {:step :chosen :by :why :cadence :alternatives [{:id :label :recommended :cost :names :figs :chorale :continuo}] :refused}. cac figuration: voices over a figured bass in, the notes between their principal ones out, in six levels, who moves on each quarter chosen by the engine (Study 94's, in a Worker) and fixed by hand; each note added carries its :figure. cac judge: a tree of voices in, the lowest the bass: where they break the rules, and why (outlet 1), and the tree out with the chords over its bass and :why on the notes that break one. A note without figures takes the chord a partimento player would: the Rule of the Octave's where the bass moves by step through it, a 5/3 where it leaps (a 6/3 on ⑦) and at the start and the end. The voices come in the tree's order, soprano, alto, tenor and bass, and how they are written on staves is the tree box's lens (discussion #380): the open score by default, the tenor in the treble clef an octave down; [:staves 2] asks the box for the closed score (soprano and alto on a treble staff, tenor and bass on a bass staff: [:lens :closed] after the tree), [:staves 4] for the open one. A style chooses the rules: [:style :partimento-2] (or :chorale-4, :partimento-1, :modal-4…) by its name, or one written in EDN that extends another — [:style {:style :free-sevenths :extends [:chorale-4 \"1.0.0\"] :between [[:seventh {:free true}]]}]: a rule named again takes its new parameters, [:rule false] removes it, :voice the style of each voice ({:rules [[:leaps {:line :strict}]]}), :weights the soft rules' weights; a style with its name is defined, and may be named from then on. A style says how many parts it writes. :styles lists them (outlet 1). cac judge with a canon's style ([:style :canon-2], or one that extends it): two voices judged by the canon's rules — each voice's line, and what is between them (parallels, dissonances, suspensions, the imitation) —, unit by unit: the reasons (outlet 1, each with its unit and its voice, the dux, the comes or both) and the voices written again with :why on the notes that break a rule (their analysis layer); the dux the voice that enters first (the lower if together, or [:dux :upper]), k and d read from their entries (or [:k -4], [:d 2]), a canon if the comes enters later, free counterpoint if together (or [:imitation 0.6]). cac imitation: a melody in (a tree — its highest voice, the dux, its unit its shortest note), the comes added under it (or over it), as the comes's engine finds it against the dux given (@kairotic/rules's canon.mjs, the style imitation-2): [:k -7] steps away (−7 an octave below, −4 a 5th below, 7 an octave above), [:d 2] units later, [:imitation 1] a canon (0.6 near, 0.3 by motion, 0 free counterpoint), [:species 4], [:invert 12] (the counterpoint must stand inversion at the 12th); in the key of the tree or [:key \"d dorian\"], with its musica ficta; the comes found by the engine, a bang another, :any any, counted (outlet 1). [:voices 3], [:key \"a minor\"], [:temp 1], [:seed 7], [:unit 1], [:staves 2] change it."
+   :usage "cac cadence|bass [authentic|authentic-6|plagal|half|phrygian|deceptive|any] [key] · cac figuration [level 2] [chorales|unbroken|in-turn|in-pairs|inner|melody] · cac partimento|inner|judge|imitation [voices 4] [key] [temp 0.5] [seed 1] [unit 0] [staves] [style] [k -7] [d 2] [imitation 1] [species] [invert] ([:dux :upper] for cac judge with a canon's style)"
    :io [1 2]
    ;; (cac inner shows its alternatives, a row each)
    :size (fn [b] (let [op (second (str/split (str/trim (or (:text b) "")) #"\s+"))]
-                   (cond (= "inner" op) [416 (+ inner-top (* row-h (inc inner-rows)))] (phrase-op? op) [416 (+ inner-top (* two-h phrase-rows))] :else [190 46])))
+                   (cond (= "inner" op) [416 (+ inner-top (* row-h (inc inner-rows)))] (phrase-op? op) [416 (+ inner-top (* two-h phrase-rows))] (= "figuration" op) [416 fig-h] :else [190 46])))
    :on-press true   ; a press: another answer — on a row of cac inner, that one
-   :gesture (fn [{:keys [hit]}] (cond (number? hit) [:choose hit] (= hit :any) :any :else :bang))
+   :gesture (fn [{:keys [hit] :as m}] (cond (figuration? (:args m)) (figuration-press m) (number? hit) [:choose hit] (= hit :any) :any :else :bang))
    :args [[:op nil] [:voices 4] [:key nil] [:temp 0.5] [:seed 1] [:unit 0] [:staves nil] [:style nil] [:k -7] [:d 2] [:imitation 1] [:species nil] [:invert nil]]
 
    ;; ── a task: the kernel over the bass, counted (outside the pure logic) ──
@@ -387,6 +611,11 @@
                      (-> (api/import-module aside-origins)
                          (.then (fn [m] (.ask m (:id box) ask (clj->js (into [spec] args)) #js {:fresh (boolean fresh)})))
                          (.then #(js->clj % :keywordize-keys true))))
+           ;; cac figuration: asked of figuration.mjs, in the same way (what is asked anew is answered after what was)
+           :figuration (fn [{:keys [ask spec args]} box]
+                         (-> (api/import-module aside-origins)
+                             (.then (fn [m] (.ask m (:id box) ask (clj->js (into [spec] args)) #js {:from "figuration.mjs"})))
+                             (.then #(js->clj % :keywordize-keys true))))
            :imitate (fn [{:keys [notes key k d imitation species invert style]} _box]
                       (-> (api/import-module canon-origins)
                           (.then (fn [m]
@@ -459,8 +688,10 @@
 
    ;; ── logic ──
    :receive (fn [{:keys [inlet value state args] :as msg}]
-              (if (phrase-op? (:op args))
-               (phrase-receive msg)
+              (cond
+               (phrase-op? (:op args)) (phrase-receive msg)
+               (figuration? args) (figuration-receive msg)
+               :else
                (let [st (or state {})
                     op (or (some-> (:op args) name keyword) :partimento)
                     st (assoc st :op op)
@@ -475,7 +706,8 @@
                                 (empty? vs) {:state st :show {:main "cac" :sub "✗ no notes in the tree"}}
                                 ;; cac imitation: the highest voice is the dux; the comes is found against it
                                 (= op :imitation)
-                                (let [dux (bass-of (last vs) (arg :unit nil))
+                                ;; (every note of it, an added one too: the comes answers them all)
+                                (let [dux (bass-of (vec (sort-by :t (mapcat (fn [e] (cons (assoc e :dur (:own e (:dur e))) (:after e))) (last vs)))) (arg :unit nil))
                                       dux (update dux :notes with-rests (:u dux))]
                                   {:state (assoc st :tree tree :dux dux :seed (arg :seed 1))
                                    :show {:main "cac imitation" :sub "counting…"}
@@ -508,7 +740,7 @@
                                                    :between (count (remove (fn [e] (some #(and (<= (- (:t e) 1e-6) %) (< (+ % 1e-6) (+ (:t e) (:dur e)))) starts)) melody)))
                                      :show {:main "cac inner" :sub "counting…"}
                                      :effects [[:inner {:style (style-of st args)
-                                                        :spec {:soprano heard :bass (mapv #(dissoc % :t :dur :rest) (:notes bass))
+                                                        :spec {:soprano heard :bass (mapv #(dissoc % :t :dur :rest :own :after) (:notes bass))
                                                                :key (key-of st args tree) :seed (arg :seed 1) :want inner-rows}}]]}))
                                 :else
                                 (let [style (style-of st args)
@@ -525,7 +757,7 @@
                                     {:state (assoc st :tree tree :bass bass :uppers (vec (rest vs)) :n n :seed (or (get-in st [:over :seed]) (:seed args) 1)
                                                     :staves (:staves args) :written-in style :melody melody)
                                      :show {:main (str "cac " (name op)) :sub "counting…"}
-                                     :effects [[:build {:notes (mapv #(dissoc % :t :dur :name :rest) (:notes bass)) :key (key-of st args tree) :voices n :fill (not= op :judge)
+                                     :effects [[:build {:notes (mapv #(dissoc % :t :dur :name :rest :own :after) (:notes bass)) :key (key-of st args tree) :voices n :fill (not= op :judge)
                                                         :count? (not= op :judge) :style style
                                                         :soprano (when melody (heard-at melody us))
                                                         :hands (when (= op :judge) (mapv #(heard-at % us) (reverse (remove #(= % melody) (rest vs)))))
@@ -756,6 +988,8 @@
    ;; what it says; and for cac inner a row an alternative, to press: its alto and its tenor drawn as steps, what it is
    ;; like, what it costs beside the one the style recommends (★); the chosen one outlined
    :draw (fn [{:keys [shown args]}]
+          (if (figuration? args)
+           (figuration-draw (when (map? shown) shown))
            (let [{:keys [main sub rows chosen]} (when (map? shown) shown) phrase (phrase-op? (:op args)) wide (or phrase (inner? args)) w (if wide 412 186)
                  told (or sub (cond phrase "a tree of a melody in" wide "a tree of a melody and a bass in" :else "a tree in"))]
              (concat
@@ -791,4 +1025,4 @@
                                           (if (or (:side r) (zero? k)) (or (:side r) "★") (str "+" (.toFixed (- (:cost r) (:cost (first rows))) 1)))]))]))]
                   (concat (map-indexed (fn [k r] (row k k r (str (when (:warning r) "⚠ ") (:label r)))) given)
                           (when (and (seq given) (not (:side (first given))))
-                            [(row inner-rows (count given) other (if other (str "any: " (:label other)) "any other valid one"))])))))))})
+                            [(row inner-rows (count given) other (if other (str "any: " (:label other)) "any other valid one"))]))))))))})

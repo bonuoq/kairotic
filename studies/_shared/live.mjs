@@ -44,7 +44,7 @@ const isNumber = (t) => /^[-+]?\d+(\.\d+)?$/.test(t);
 const keyText = (k) => (typeof k === "number" ? null : ":" + String(k).replace(/^:/, ""));
 
 // One walk over the tokens: every value with its path and its span. Vectors and lists are indexed from 0; a map's
-// keys are matched by their text (keywords, as the files write them).
+// keys are matched by their text: a keyword's name, or a string's ("@line" as @line).
 function walk(src, visit) {
   const ts = tokens(src);
   let i = 0;
@@ -57,7 +57,7 @@ function walk(src, visit) {
       while (ts[i] && ts[i].type !== "close") {
         const k = ts[i];
         value([...path, { key: k.text }]);  // the key itself (its own path, marked)
-        if (ts[i] && ts[i].type !== "close") value([...path, k.type === "atom" && k.text[0] === ":" ? k.text.slice(1) : k.text]);
+        if (ts[i] && ts[i].type !== "close") value([...path, k.type === "string" ? k.text.slice(1, -1) : k.text[0] === ":" ? k.text.slice(1) : k.text]);
       }
     } else {
       let n = 0;
@@ -99,6 +99,27 @@ export function numberAt(src, pos) {
   return p && isNumber(p.text) ? p : null;
 }
 
+/** The numbers written in a text, in their order (not those in its strings or comments) → [{start, end, text}]. */
+export function numbers(src) {
+  return tokens(src).filter((t) => t.type === "atom" && isNumber(t.text)).map(({ start, end, text }) => ({ start, end, text }));
+}
+/** Where a hole's value is written. source: the text of one file, or a map of texts by their names (boxes, lines),
+ *  the path's first key saying which. → {of (the name, or null), start, end, text} or null. */
+export function locate(source, path) {
+  if (typeof source === "string") { const sp = spanAt(source, path); return sp && { of: null, ...sp }; }
+  const [of, ...rest] = path, src = source[of];
+  if (typeof src !== "string") return null;
+  const sp = rest.length === 1 && typeof rest[0] === "number" ? numbers(src)[rest[0]] : rest.length ? spanAt(src, rest) : { start: 0, end: src.length, text: src };
+  return sp ? { of, ...sp } : null;
+}
+/** The text named by a hole's path with its value written anew → {of, text}. */
+export function writeAt(source, path, token) {
+  const at = locate(source, path);
+  if (!at) throw new Error(`nothing is written at [${path.map((k) => (typeof k === "number" || k[0] === "@" ? k : ":" + k)).join(" ")}]`);
+  const src = at.of === null ? source : source[at.of];
+  return { of: at.of, text: src.slice(0, at.start) + token + src.slice(at.end) };
+}
+
 // ── nudging a number ──
 const decimals = (t) => { const m = /\.(\d+)$/.exec(t); return m ? m[1].length : 0; };
 /** A number's token moved by n steps of its last written digit (60 → 61; 0.6 → 0.7, or 0.65 with fine; an integer
@@ -114,19 +135,30 @@ export function nudge(text, n, { fine = false, min } = {}) {
 }
 
 // ── holes in a text ──
+//
+// One reader for the holes Kairotic's texts write (Study 98). A path starts from what the text is about: one file (an
+// exercise, Study 81), or many texts, each with its name (the boxes of a patch, in the app's topics; the lines of a
+// work, in a notebook), and then its first key says which:
+//   {[:phases 1 :tempo]}   in one file, the value at a path
+//   {[@line :tempo]}       in the line @line, the value at a path
+//   {[:b2 0]} {[@answer 0]}   in a box, or in a line that is code: the number written there, counted from 0
+//   {@line}                the line itself: a reference to it, not a value (:ref true, its path ["@line"])
 /** A hole's inside, "[:phases 1 :tempo] :note" → {path: ["phases", 1, "tempo"], format: "note"} (or null). */
 function readHole(inside) {
+  const r = /^@[A-Za-z0-9_-]+$/.exec(inside);
+  if (r) return { path: [inside], format: null, ref: true };
   const m = /^\s*\[([^\]]*)\]\s*(?::([\w-]+))?\s*$/.exec(inside);
   if (!m) return null;
   const path = m[1].trim().split(/[\s,]+/).filter(Boolean).map((x) => (/^\d+$/.test(x) ? Number(x) : x.replace(/^:/, "")));
   return { path, format: m[2] || null };
 }
-/** The text in pieces: strings, and holes {path, format, src, start, end} where it says {[…]} or {[…] :format}. A
- *  brace that is not a hole stays text. */
+/** The text in pieces: strings, and holes {path, format, src, start, end} where it says {[…]}, {[…] :format} or
+ *  {@name} (with ref: true). A brace that is not a hole stays text. */
 export function pieces(text) {
   const s = String(text || ""), out = [];
   let i = 0, last = 0;
-  while ((i = s.indexOf("{[", i)) >= 0) {
+  const next = (from) => { const k = s.slice(from).search(/\{[[@]/); return k < 0 ? -1 : from + k; };
+  while ((i = next(i)) >= 0) {
     const close = s.indexOf("}", i);
     const h = close > 0 && readHole(s.slice(i + 1, close));
     if (!h) { i += 2; continue; }

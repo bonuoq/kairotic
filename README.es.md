@@ -164,7 +164,7 @@ paquetes oficiales llegan solos a una obra cuando una caja usa una de sus clases
 | [DataScript](https://github.com/tonsky/datascript) | 1.8.1 | EPL-1.0 | consultas Datalog sobre la historia (se carga con la primera consulta) |
 | [Verovio](https://www.verovio.org) (toolkit en WebAssembly) | 5.7.0 | LGPL-3.0-or-later | grabar partituras (MEI) |
 | [faustwasm](https://github.com/grame-cncm/faustwasm) (`@grame/faustwasm`) | 0.18.5 | LGPL-3.0 | compilar las cajas `faust~` en el navegador; lleva las librerías de Faust |
-| [squint](https://github.com/squint-cljs/squint) (`squint-cljs`, su runtime) | 0.16.220 | EPL-1.0 | el motor de `cac cadence` y `cac bass`, escrito en Clojure (se carga al usar una de las dos) |
+| [squint](https://github.com/squint-cljs/squint) (`squint-cljs`, su runtime) | 0.16.220 | EPL-1.0 | el motor de `cac cadence`, `cac bass` y `cac figuration`, escrito en Clojure (se carga al usar una de ellas) |
 | [Meyda](https://meyda.js.org) | 5.6.3 | MIT | descriptores de audio (`@kairotic/analysis`, la receta de un `faust~`) |
 | [IBM Plex](https://github.com/IBM/plex) Sans, Sans Condensed, Mono (vía Google Fonts) | — | OFL-1.1 | tipografías |
 | los paquetes oficiales `@kairotic/*` | la suya | MPL-2.0 | llegan a una obra en la versión que fija |

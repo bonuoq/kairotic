@@ -24,7 +24,7 @@
 ;;                                           a new text forgets the state (a ramp on its way would stop). was:
 ;;                                           the arguments before. It may answer as :receive does, {:state :show
 ;;                                           :out}, to show it anew or send it again (euclid)
-;;  :receive  (fn [m] result)                messages; pure. m = {:id :state :args :inlet :value :at :data
+;;  :receive  (fn [m] result)                messages; pure. m = {:id :state :args :text :inlet :value :at :data
 ;;                                           :buffer :buffer-id}
 ;;                                           result = {:state :out [[o v]] :later [[at i v]] :effects [[k x]] :show v}
 ;;                                           The same value again must change nothing that is going on: data

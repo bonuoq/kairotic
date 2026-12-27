@@ -169,7 +169,7 @@
                        (if (or (empty? queue) (>= n craft-steps))
                          (js/Promise.resolve acc)
                          (let [[inlet value] (first queue)
-                               r ((:receive d) {:id :craft :state state :args args :inlet inlet :value value
+                               r ((:receive d) {:id :craft :state state :args args :text text :inlet inlet :value value
                                                 :at (* n 0.01) :data nil})
                                r (if (map? r) r {})
                                st (if (contains? r :state) (:state r) state)

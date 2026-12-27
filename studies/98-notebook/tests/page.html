@@ -1,0 +1,124 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 98 · notebook · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../index.html" style="width:1280px;height:900px;border:0"></iframe>
+<script type="module">
+// The study's page in a frame, read as a reader would: a note dragged, a way taken, a page by ear, one played, code
+// written, the sound changed, the line held at the author's version, the notebook edited while it is read.
+localStorage.setItem("kairotic.lang", "en");
+const results = [], errors = [];
+const is = (what, ok) => results.push([what, !!ok]);
+const frame = document.getElementById("page");
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+frame.contentWindow.location.reload();
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+const w = frame.contentWindow, d = frame.contentDocument;
+w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+const wait = async (ok, ms = 30000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 30)); } return false; };
+const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)];
+const txt = (s) => ($(s) ? $(s).textContent : null);
+const point = (type, el, x, y, more = {}) => el.dispatchEvent(new w.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, ...more }));
+const drag = (el, dx, dy) => { const b = el.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+  point("pointerdown", el, x, y); for (const k of [0.5, 1]) point("pointermove", w, x + dx * k, y + dy * k); point("pointerup", w, x + dx, y + dy); };
+const note = (page, line, i) => $(`#p-${page} .body[data-line="${line}"] .note[data-i="${i}"]`);
+const names = (page, line) => $$(`#p-${page} .body[data-line="${line}"] .note text`).map((t) => t.textContent).join("");
+const offers = () => $$("#offers .offer b").map((b) => b.textContent);
+const type = (el, v) => { el.value = v; el.dispatchEvent(new w.Event("input", { bubbles: true })); };
+try {
+  is("the page opens on :line, one page, no problems", await wait(() => w.kairoticReady) && $$(".page").length === 1 && txt("#nb-wrong") === "" && names("line", "@line") === "AGFECBAG");
+  const P = w.kairoticNotebookPage; let t = 1; P.clock(t);
+  is("…every other page can be opened, none offered", $$("#map button").length === 6 && $$("#map .offered").length === 0 && offers().length === 0);
+
+  // the line: a note dragged, a number of the text dragged
+  const row = $("#p-line svg").getBoundingClientRect().height * +$("#p-line svg").dataset.row;
+  drag(note("line", "@line", 0), 0, -2 * row);
+  is(`a note dragged up two steps (${names("line", "@line")}): written once in the line's history`, names("line", "@line") === "CGFECBAG" && P.work().lines["@line"].points.length === 2);
+  is(`…and :code is offered at the page's foot, with its why (${txt("#offers")})`, offers().join() === "The answer, in code" && txt("#offers").includes("you have changed it by hand") && $("#p-line #offers") && txt("#map .offered") === "The answer, in code");
+  is("…the note marked, and in the lines too (one selection, every view)", note("line", "@line", 0).classList.contains("sel") && txt("#work mark") === "5");
+  drag($('#p-line .live'), 8 * 200, 0);
+  is(`the tempo dragged in the sentence (${txt("#p-line .live")}), kept within its limits`, txt("#p-line .live") === "296" && P.work().text("@line").includes(":tempo 296"));
+  P.clock(null);
+  $('#p-line [data-act="hear"]').click();
+  is("heard: a note marked as it sounds", await wait(() => $("#p-line .note.sounds"), 5000));
+  is(`…and at its end :listen is offered beside :code (${offers().join(" · ")})`, await wait(() => offers().length === 2, 8000) && offers()[1] === "Which note changes?");
+
+  // by ear
+  P.clock(t = 100);
+  $$("#offers .offer")[1].click();
+  is("the offer taken: the page by ear opens under the first, with the same line", $$(".page").length === 2 && names("listen", "@line") === "CGFECBAG" && offers().length === 0 && $("#map .here").dataset.go === "listen");
+  let c = P.copy();
+  note("listen", "@line", (c.i + 1) % 8).querySelector("rect").dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  is(`a wrong answer: which it was, and what now (${txt("#p-listen .say")} · ${offers().join(" · ")})`, txt("#p-listen .say").startsWith(`It is note ${c.i + 1}`) && offers().join() === "Again: Which note changes?,The answer, in code");
+  $("#offers .offer").click();
+  is("…again, with another copy, the answer gone", P.copy().i !== undefined && txt("#p-listen .say") === "" && !$("#p-listen .note.found"));
+  c = P.copy();
+  note("listen", "@line", c.i).querySelector("rect").dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  is(`a right one offers a smaller change, and says what it writes (${offers()[0]})`, txt("#p-listen .say").startsWith("Yes") && offers()[0].includes("@exercise :step 3 → 2") && offers()[1] === "Play it");
+  $("#offers .offer").click();
+  is("…taken: the sentence says 2", txt("#p-listen .live") === "2" && P.copy().now - P.copy().was !== 3 && Math.abs(P.copy().now - P.copy().was) === 2);
+
+  // played
+  $('[data-go="play"]').click();
+  const ns = [72, 67, 65, 64, 72, 71, 69, 67];
+  const play = (gap) => ns.forEach((m, i) => { P.clock(t += i === 4 ? gap : 1); P.heard(m); });
+  t = 200; play(4);
+  is(`played with a stop: said where, and slower is offered (${txt("#p-play .say")} · ${offers()[0]})`, txt("#p-play .say") === "8 of 8 notes sounded. You stopped before note 5." && offers().join() === "Again: Play it · @exercise :tempo 60 → 45");
+  P.clock(t += 5); play(1);
+  is(`played through, the offer is another (${txt("#p-play .say")} · ${offers().join()})`, txt("#p-play .say") === "8 of 8 notes sounded. You did not stop." && offers().join() === "The answer, in code");
+  P.clock(t += 5); d.body.dispatchEvent(new w.KeyboardEvent("keydown", { key: "a", bubbles: true }));
+  is("the computer's keys play too: a try begun, the one before gone", txt("#p-play .say") === "" && $("#p-play .key.down").dataset.midi === "60");
+  P.clock(t += 5); P.judge();
+  is(`…left after a note: judged when it has been quiet for four beats (${txt("#p-play .say")})`, txt("#p-play .say").startsWith("1 of 8 notes sounded. You stopped"));
+
+  // in code
+  $('[data-go="code"]').click();
+  is(`the answer worked out from the line as it is now (${names("code", "@answer")})`, names("code", "@answer") === "GCDEGABC" && txt("#p-code .live") === "7");
+  drag($("#p-code .live"), 16, 0);
+  is(`its number dragged in the sentence: written in the code (${$("#p-code textarea").value}), heard on every page`, $("#p-code textarea").value === "(map (fn [n] (- 9 n)) @line)" && names("code", "@answer") === "BEFGBCDE" && offers().includes("What the sound is made of"));
+  $("#p-code code.run").click();
+  is(`the code of the text pressed: put in the line (${names("code", "@answer")})`, $("#p-code textarea").value === "(reverse @line)" && names("code", "@answer") === "GABCEFGC" && txt("#p-code .live") === "…");
+  type($("#p-code textarea"), "(map inc @line");
+  is(`code that cannot be read: said, the last notes kept (${txt("#p-code .wrong")})`, txt("#p-code .wrong").startsWith("✗") && names("code", "@answer") === "GABCEFGC");
+  type($("#p-code textarea"), "(map inc @own)");
+  is(`…that reads itself, too (${txt("#p-code .wrong")})`, txt("#p-code .wrong").includes("reads itself"));
+  type($("#p-code textarea"), "(map inc (range))");
+  is("…without an end: its first 64 notes", $$('#p-code .body[data-line="@answer"] .note').length === 64);
+  type($("#p-code textarea"), "(map inc @line)");
+  is("…and written well, gone", txt("#p-code .wrong") === "" && names("code", "@answer") === "DAGFDCBA");
+
+  // the sound, and the author's version
+  $('[data-go="timbre"]').click();
+  const bars = $$("#p-timbre svg rect.n").filter((r) => !r.closest(".note")).length;
+  drag($("#p-timbre .live"), 32, 0);
+  is(`partials dragged: ${bars}, then ${txt("#p-timbre .live")} drawn; it offers the page by ear, with this sound`, bars === 6 && txt("#p-timbre .live") === "10" && $$("#p-timbre svg rect.n").filter((r) => !r.closest(".note")).length === 10 && offers().join() === "Which note changes?");
+  $('#p-line [data-act="pin"][data-k="0"]').click();
+  is(`the author's line, on every page (${names("line", "@line")}, ${names("code", "@answer")})`, names("line", "@line") === "AGFECBAG" && names("timbre", "@line") === "AGFECBAG" && names("code", "@answer") === "BAGFDCBA" && P.work().lines["@line"].points.length === 3);
+  $('#p-line [data-act="pin"][data-k=""]').click();
+  is("…and the reader's again, nothing lost", names("line", "@line") === "CGFECBAG");
+
+  // the notebook edited while it is read
+  const nb = d.getElementById("nb-text"), before = P.book().walk.length;
+  type(nb, nb.value.replace('{:en "The line"', '{:en "A line"').replace("\n  :own\n", '\n  :mine {:title "Mine" :text "At {[@line :tempo]}." :lines ["@line"]}\n\n  :own\n'));
+  is(`the notebook edited: a title, a page more, the reader where they were (${txt("#nb-wrong")})`, txt("#p-line h2") === "A line" && $('[data-go="mine"]') && P.book().page === "timbre" && P.book().walk.length === before);
+  $('[data-go="mine"]').click();
+  is("…a page written as data is a whole page", txt("#p-mine .text") === "At 296." && names("mine", "@line") === "CGFECBAG");
+  type(nb, nb.value.replace("At {[@line :tempo]}", "At {[@line :speed]}"));
+  is(`…a hole that names nothing is said, and the page stays (${txt("#nb-wrong").split("\n")[0]})`, txt("#nb-wrong").includes("page :mine: {[@line :speed]} names nothing") && txt("#p-mine .text") === "At 296.");
+  const walk = $$("#walk li").map((l) => l.textContent);
+  is(`the walk tells it (${walk.length} steps; ${walk[1]})`, walk.length === before + 1 && walk[0].includes("offers The answer, in code: you have changed it by hand") && walk.at(-1).includes("by yourself"));
+  is("one id in the document for the offers, and none left behind", $$("#offers").length <= 1);
+
+  // the other language
+  d.getElementById("lang").click();
+  is(`in Spanish, notes and all (${txt("#p-code h2")} · ${names("line", "@line")})`, txt("#p-code h2") === "La respuesta, en código" && names("line", "@line") === "dosolfamidosilasol" && txt('[data-tab="walk"]') === "Recorrido");
+  d.getElementById("again").click();
+  is("started over: the first page, the author's line, an empty walk", $$(".page").length === 1 && names("line", "@line") === "lasolfamidosilasol" && txt("#walk") === "Aún nada." && P.work().lines["@line"].points.length === 1);
+} catch (e) { errors.push(String(e && e.stack || e)); }
+for (const e of errors) results.push([`no error: ${e}`, false]);
+const bad = results.filter((r) => !r[1]);
+window.kairoticResults = { total: results.length, failed: bad.map((r) => r[0]) };
+document.getElementById("out").textContent = `${results.length - bad.length} / ${results.length} passed\n\n` +
+  results.map(([what, ok]) => (ok ? "  ok   " : "  FAIL ") + what).join("\n");
+</script>
