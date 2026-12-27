@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **`?work=<id>` opens an example work already made** (#382). Kairotic Pages makes the example works on every deploy
+  (`examples/works/make.mjs` into `works/<id>.kairotic`), and a link such as `?work=canon` opens one as a new solo
+  work with its whole history, as *Open a file…* would. A topic's example works are links that open them.
 - **Study 89 can be told its phrases are a passage; Study 94 tells it so** (#731). With `:passage true` in its
   `:given`, Study 89's last phrase need not close on the tonic (`cadence/last-in-tonic`); a whole chorale, the default,
   still must. Study 94 gives it each phrase alone, which it took for a whole chorale, so every half cadence was refused:

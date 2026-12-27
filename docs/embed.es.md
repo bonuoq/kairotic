@@ -71,6 +71,7 @@ un patch largo no se rechaza allí (una petición demasiado larga recibe *414 UR
 | `?src=…` | un patch, su código tal como se escribe |
 | `?tutorial=id&step=n` | un tutorial en el paso n |
 | `?help=clase` | el patch de ayuda de una clase |
+| `?work=id` | una obra de ejemplo ya hecha (`examples/works/<id>.edn`), como obra nueva en solitario, con toda su historia |
 | `?lang=es` / `?lang=en` | el idioma de lecciones y ayuda |
 | `?embed` | solo el patch |
 | `?present` | Release/Perform: en Perform, solo la presentación, llenando la ventana |

@@ -497,11 +497,26 @@
        (res @tutorials)
        (add-watch tutorials ::ready (fn [_ _ _ n] (when (sequential? n) (remove-watch tutorials ::ready) (res n))))))))
 
+;; ?work=<id>: an example work already made (examples/works, made by make.mjs on Pages into works/<id>.kairotic), opened
+;; as a new solo work with its whole history, as Open a file… would open it
+(declare open-work-bytes!)
+
+(defn open-example-work!
+  "Promise: the example work id (works/<id>.kairotic beside the app), opened as a new work."
+  [id]
+  (if-not (re-matches #"[a-z0-9-]+" id)
+    (js/Promise.reject (js/Error. (str "no example work " (pr-str id))))
+    (-> (js/fetch (str "works/" id ".kairotic"))
+        (.then (fn [r] (if (.-ok r) (.arrayBuffer r) (throw (js/Error. (str "no example work " (pr-str id) " (" (.-status r) ")"))))))
+        (.then (fn [ab] (open-work-bytes! (js/Uint8Array. ab) id))))))
+
 (defn start-from-url!
-  "Opens what the address asks for (?code, ?src, ?tutorial & ?step, ?help); in an embed, a local work if nothing."
+  "Opens what the address asks for (?code, ?src, ?tutorial & ?step, ?help, ?work); in an embed, a local work if
+   nothing."
   []
   (when-let [l (url-param "lang")] (when (#{"es" "en"} l) (reset! lang (keyword l)) (render-lesson!) (render-help!)))
   (let [code (url-param "code") src (raw-param "src") ask (some-> (url-param "ask") str/trim not-empty) tut (url-param "tutorial") hc (url-param "help")
+        wk (url-param "work")
         step (js/parseInt (or (url-param "step") "1") 10)
         link-name (str (if (es?) "Enlace" "Link") (when (= embed-mode :present) " · release"))
         fallback (fn [e]
@@ -517,6 +532,7 @@
           (seq tut) (.then (tutorials-ready)
                            (fn [_] (or (open-tutorial! tut) (throw (js/Error. (str "no tutorial " (pr-str tut)))))))
           (seq hc) (or (open-help-patch! hc) (js/Promise.reject (js/Error. (str "no help patch for " (pr-str hc)))))
+          (seq wk) (open-example-work! wk)
           :else (js/Promise.resolve nil))
         (.then (fn [_]
                  (when (and @lesson (> step 1)) (lesson-go! (dec step)))
