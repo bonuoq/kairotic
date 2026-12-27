@@ -1,6 +1,6 @@
 # A map of Kairotic
 
-*[Leer en castellano](map.es.md)* · Kairotic 0.3.0-alpha · updated on 23 December 2026
+*[Leer en castellano](map.es.md)* · Kairotic 0.3.0-alpha · updated on 27 December 2026
 
 Kairotic is one data core and eight branches that touch each other. This map shows what each branch holds, which
 module or package it comes from, how far each topic has got, and where the branches meet. Use it to find your
@@ -31,11 +31,12 @@ Everything else is built on this: a work is EDN, with its whole history.
 - 🟡 Release and sharing — `release` · `presets`; a help patch or a tutorial can become a work or a line of yours, and a work a line of another
 - 🔴 Form — Study 90: states, windows of flexible time and instructions, on the plan of Study 83; open-form micro-works (until a silence, more-less-same, islands)
 - 🟡 The component API — `api` v1 · `library` ([writing a component](writing-a-component.md))
-- 🟡 Help and tutorials — `help` · [tutorials](tutorials/README.md) (help is being organized by theme, [#545](https://github.com/bonuoq/kairotic/issues/545))
+- 🟡 Help and tutorials — `help` · [tutorials](tutorials/README.md) (help by topic, one for each branch of this map, with values you can move, [#545](https://github.com/bonuoq/kairotic/issues/545))
 - 🟡 Conventions — [conventions](conventions.md); one look, one meaning: [the visual rule of the interface](interface.md)
-- 🟡 Example works — `examples/works/`: nine works made step by step in the app, at least one for each branch; `one-round` plays one round of chords as mbira and as jazz
+- 🟡 Example works — `examples/works/`: nine works made step by step in the app, at least one for each branch; `one-round` plays one round of chords as mbira and as jazz; they are EDN, and `?work=<id>` opens one already made
 - 🔴 Exercises as data — Study 81 [#613](https://github.com/bonuoq/kairotic/discussions/613): named views, levels, figures and branches; it runs as a plan
-- 💡 Folding the history — seeing it by kinds of change, without forgetting anything (started: kinds of change, `release`, `excise!`)
+- 🟡 Folding the history — the History is read at several distances (every change, by box, by type, passages from mark to mark) without forgetting anything, and shows the changes of the box selected; Study 92 [#298](https://github.com/bonuoq/kairotic/discussions/298)
+- 🔴 A notebook to learn with — Study 98 [#650](https://github.com/bonuoq/kairotic/discussions/650): pages about one line of music: hear it, find by ear what changed, play it, answer it in code, build its sound, write your own piece
 
 ## Patcher and code (`app`, `code`, `corefns`)
 
@@ -45,7 +46,7 @@ The patch and its code are one work: change either and the other follows.
 - 🟡 One screen — the patch never grows with the work, it scrolls in 2D; History and REPL in a dock; on a phone, one bottom sheet
 - 🟡 Gestures — a double-click changes a box's class; ⌘/Ctrl+click opens its inspector; ⌥ drags numbers and shows alternatives; code boxes open with { } or ⌘/Ctrl+↓ ([keys](keys.md))
 - 🟡 Inlets — hot by what comes on the left: with material (a tree, a collection) every inlet redoes the result; `^:hot` in any box
-- 🟡 `fn` and `script` — a Clojure expression as a step, written in the box's text; a script's function written as code
+- 🟡 `fn` and `script` — a Clojure expression as a step, written in the box's text; a script's function written as code; a `fn` that chains `mt` transformations unfolds into `mt` boxes
 - ✅ Live coding — voices, chains, `:frame` [#407](https://github.com/bonuoq/kairotic/discussions/407); tutorial *Live coding: a patch as data*
 - 🟡 clojure.core boxes — `corefns` · transducers [#176](https://github.com/bonuoq/kairotic/pull/176)
 - 🟡 Functions through wires — `comp` · `partial` [#177](https://github.com/bonuoq/kairotic/issues/177)
@@ -82,6 +83,7 @@ Rooms where several people play one work, and everything that comes in from outs
 - 🟡 Recording and samples — `record` · `sounds`
 - 🟡 Rings and heads — `ringaudio` · `reader~`
 - 🔴 A singing voice — Study 75 [#467](https://github.com/bonuoq/kairotic/discussions/467), formant synthesis in Faust; it also sings in Japanese (Study 77)
+- 🟡 `sing~` — a tree with lyrics, sung by a voice, in German as the stage pronounces it too (`@kairotic/melopoeia`)
 - 💡 Heads and canons — `ring~` ↔ `comes` (started: `mt canon` with `speed`)
 
 ## Listening and analysis (`@kairotic/analysis`)
@@ -110,7 +112,7 @@ Notation components return musical trees ([musical trees](mt.md)).
 - 🟡 Spelling — `spell` [#88](https://github.com/bonuoq/kairotic/issues/88)
 - 🟡 Lenses — `grand` · `ottava` [#380](https://github.com/bonuoq/kairotic/discussions/380): the staves are a lens of the tree box [#646](https://github.com/bonuoq/kairotic/pull/646)
 - 🟡 Ottavas and editions — fixed lenses [#380](https://github.com/bonuoq/kairotic/discussions/380)
-- 🔴 Lyrics — syllables in the tree
+- 🟡 Lyrics and prosody — `@kairotic/melopoeia`: `text` reads a text into the syllables of a tree (Greek, Japanese, German), `prosody` finds where accent and meter clash, and the score marks each clash in red by its cost [#536](https://github.com/bonuoq/kairotic/discussions/536)
 - 🟡 The continuum — hybrid notation [#217](https://github.com/bonuoq/kairotic/discussions/217) and the score's editor: write notes with a cursor and the keys of a score, zoom and pan its time, whole measures, a grid by levels, tuplets inside tuplets, proportional rhythms (`:rtm`) edited where they are written, names spelled by the key
 - 🟡 `grove @` — a workshop where trees are recombined: sources, chains of `mt` transformations, `mt par` and `mt seq`, one checked outlet, linked views (a note marked in its tree and in every camera), what comes out baked into a tree of its own (Study 88)
 - 🔴 Wavescapes — Study 79 [#554](https://github.com/bonuoq/kairotic/discussions/554)
@@ -118,9 +120,9 @@ Notation components return musical trees ([musical trees](mt.md)).
 
 ## Rhythm and patterns (`patterns`, `rhythm`)
 
-- ✅ `pbind` — patterns as EDN
+- ✅ `pbind` — patterns as EDN, with named holes whose values change while it plays
 - ✅ `pattern` — lazy sequences
-- ✅ `player` — a clock, by step or by position
+- ✅ `player` — a clock, by step or by position; it goes on when its bpm changes
 - 🟡 `render` — pattern → canvas hz
 - 🟡 `necklace` — rhythm on the circle
 - 🟡 Generators — `euclid` · `chance`
@@ -139,14 +141,17 @@ Notation components return musical trees ([musical trees](mt.md)).
 - 🔴 Chorales — a cycle closed in December 2026 [#353](https://github.com/bonuoq/kairotic/discussions/353): cadences, sevenths, suspensions, the shape of the bass,
   heard blind against Bach's own. [What the chorale cycle found](chorale-cycle.md)
 - 🟡 Futures — the possible branches of a work [#172](https://github.com/bonuoq/kairotic/discussions/172): ⌥+drag from an outlet (or ⌥+Enter) shows what may follow it as ghosts, each with its why, counted from the tutorials and the help (Study 84)
-- 🔴 aoidos — from a verse to a melody, in Greek and in Japanese *wasan*, each style with its own rules [#192](https://github.com/bonuoq/kairotic/discussions/192)
+- 🟡 aoidos — from a verse to a melody, as a box of `@kairotic/melopoeia`: in Greek, in Japanese (Koizumi's scales) and in German in the style of the chorales, each style with its own rules [#192](https://github.com/bonuoq/kairotic/discussions/192)
 - 🔴 Reducing and compressing — `structure` · `compress`
 - ✅ Theory and motifs — `mt` · `motif` · `theory`
-- 🔴 Languages as data — Study 77 [#536](https://github.com/bonuoq/kairotic/discussions/536): sung and spoken Japanese, the *wasan*
+- 🟡 Languages as data — each language with its own weights, in `@kairotic/melopoeia`; first tried in Study 77 [#536](https://github.com/bonuoq/kairotic/discussions/536)
 - 💡 Harmonizing a tune — from aoidos to a chorale (started: Study 76)
-- 🔴 The engine — one model for problems of composition, compiled from Clojure, each step with its named rules and their reasons [#731](https://github.com/bonuoq/kairotic/discussions/731); a chorale's cadences first (Study 89): one phrase at a time, heard, marked, compared with Bach's
+- 🔴 The engine — one model for problems of composition, compiled from Clojure, each step with its named rules and their reasons [#731](https://github.com/bonuoq/kairotic/discussions/731); a chorale's cadences first (Study 89): one phrase at a time, heard, marked, compared with Bach's; then the plan of the chorale, the whole bass and the inner voices, its tools in Clojure compiled by Squint
 - 🔴 One contract for the engines — Study 91: learnt moulds (topoi), judgements and traces as data, the same for any system that proposes; the chorale's cadences, the live answer and a partimento read through it ([engines that propose](engines.md))
 - 🔴 A common engine in two voices — Study 93: a mould, a skeleton (rules of counterpoint and of partimento), a rhythm and figures of diminution over a descending tetrachord in six modes; next, nothing given, and both voices moved [#353](https://github.com/bonuoq/kairotic/discussions/353)
+- 🔴 A figured bass under any melody — Study 94: four engines answer the same challenge through Study 91's contract, as a chorale or as a continuo, heard blind; how much moves is a level of the figuration
+- 🔴 Modulation — Study 95: the ways from one key to another after Max Reger's 100 examples, counted and offered in the order of his habits, and the ways through an enharmony after IJzerman; Study 96 finds the doors under a given melody
+- 🔴 Chorale preludes — Study 97 [#342](https://github.com/bonuoq/kairotic/discussions/342): a chorale's phrase in whole notes among its own melody; the bass a step of its own and the harmony by the figuration's beat, counted in Bach's preludes
 - 💡 A composition assistant — it judges and suggests while you write in the continuum (not started)
 
 ## Claude in Kairotic (`assistant`, agents)
@@ -175,7 +180,7 @@ Always with each person's own key or account ([how Kairotic is built](how-kairot
 - Claude ↔ Composition: agents on top of the engines
 - Patcher ↔ Claude: Claude writes patches
 - Patcher ↔ Audio: one grammar, code ↔ patch; a `lab~ @` is a patch of audio that sounds as one program
-- Audio ↔ Composition: aoidos sings with the voice of `faust~`, in Japanese too
+- Audio ↔ Composition: aoidos sings with the voice of `faust~`, in Japanese too; `sing~` sings a tree with its lyrics
 - Listening ↔ Composition: `comes` reacts to what you play; partimento followed live; the cante archive
 - Core ↔ Listening ↔ Notation: exercises in sight-reading and accompaniment, with MIDI and a microphone
 - Patcher ↔ Core: the plan of a study, on which exercises, answers and forms run; one ghost for every preview
@@ -184,7 +189,7 @@ Always with each person's own key or account ([how Kairotic is built](how-kairot
 - Rhythm ↔ Audio: each event's `:amp` reaches `synth~` and `faust~`
 - Listening ↔ Rhythm: `onset~` → `phase`; rhythmic repetition in the quantizer
 - Core ↔ Collaboration: rooms, Perform and the room's shared time
-- Notation ↔ Patcher: lenses in the code too (the Code tab writes in chains); cameras wired from a tree
+- Notation ↔ Patcher: lenses in the code too (the Code tab writes in chains); cameras wired from a tree; the score marks in red what `cac judge` and `prosody` find wrong
 - Core ↔ every branch: each package uses only `api` v1; one visual rule for every view
 
 ## How things are designed
