@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 // The hands that make the example works (#382): each function does what a person does in the app, with the pointer
 // and the keyboard, so that the history of the work is the one the app itself writes (via, time, whole gestures).
-// A work is a map of data, { id, title, about, steps: [{ do, en, es }] }: do takes these hands; en and es say why.
+// A work is EDN, examples/works/<id>.edn: {:id :title :branch :steps [{:do [gesture …] :en :es}]}, each gesture a hand of
+// these by its name in kebab case ([:box-from :tree 0 "score" 60 270 :as :score]); en and es say why (make.mjs reads it).
 
 export function hands(page) {
   const cljs = (src) => page.evaluate((s) => {

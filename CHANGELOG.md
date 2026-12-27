@@ -7,6 +7,13 @@
   sixteenths; the notes, the chords and the filling above stay as they are. One proposal for each of six movements, in
   the style of Bach's basses (counted, Study 63's tables) or of Study 93's three; every quarter opens to show what it
   can carry and what a rule refuses, and either can be fixed. Styles and movements are data (`figuration.edn`).
+- **The example works are EDN** (#382). Each work is `examples/works/<id>.edn`: its title, its branch and its steps,
+  each step a list of gestures (`[:box "tree" 60 50 :as :tree]`, `[:wire :tree 0 :score 0]`, `[:drag-number :gain 0 24]`)
+  with its why in English and Spanish; One round, two ways writes its patch as Clojure for the REPL (`[:repl (box …)
+  (connect …) :until …]`), and takes its components and its sounds from the files beside it (`#work/text`, `#work/edn`).
+  `make.mjs` reads them with the app's own reader and does them with `hands.mjs`, the only JavaScript left; the works
+  it makes are the same as before. `tests/works.mjs` also checks that each gesture is a hand there is and that a box is
+  named before it is used.
 - **A continuo in the cac boxes** (#323, #731; `@kairotic/rules` 0.46.0, `@kairotic/cac` 0.21.0). A keyboard's right hand,
   two voices, under a melody that is free above it, as Study 94 fills a figured bass. Where `cac inner` finds no alto and
   tenor it offers one in a row, with how many warnings it has, sent only when it is pressed. `cac partimento` writes one
