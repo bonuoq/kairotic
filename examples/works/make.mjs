@@ -14,7 +14,7 @@ import { extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { hands } from "./hands.mjs";
 
-const WORKS = ["canon", "answer", "free-to-written", "tresillo", "drone", "wind", "second-voice", "keys", "one-round"];
+const WORKS = ["canon", "answer", "free-to-written", "tresillo", "drone", "wind", "second-voice", "keys", "one-round", "one-line"];
 const here = (f) => new URL(f, import.meta.url);
 
 // what a work says, read in the page by clojure.edn: {id title branch steps: [{en es do: [{hand args as until}]}]}, an

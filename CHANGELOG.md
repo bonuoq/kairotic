@@ -2,9 +2,15 @@
 
 ## Unreleased
 
+- **An example work: *One line, two ways*** (#382). One line of sixteen long notes, broken into short ones as a lute strain
+  of Dowland's time is, and filled as a Javanese gamelan fills its skeleton, on one clock. Drag a note of the line and
+  both musics and both scores follow; more short notes in each long one slow the line down, as *irama* does. Its README
+  (English and Spanish) says what it simplifies of each music.
 - **Study 98: a notebook to learn with** (#650). Pages of text over the lines of one work: a note dragged, a tempo moved in
   a sentence or a function rewritten on one page changes every other. Six pages, for a musician new to Kairotic, hear,
-  play, transform and give a sound to the same line. What to do next is offered with its why, never imposed.
+  play, transform and give a sound to the same line. What to do next is offered with its why, never imposed. Three more
+  (`patch.html`) are over a real patch, the app in a frame beside the text: a number dragged in a sentence is a number of a
+  box, and a note moved in the patch goes with the reader to the next page.
 - **A plan's transition `:by :hand` with a `:when` is offered, not taken** (Study 83; #614). It used to move by itself.
   `open` says which ways are offered, and a plan's tests can expect them (`:offers`). One reader (`studies/_shared/live.mjs`)
   now takes the holes of an exercise, of a box and of a line.

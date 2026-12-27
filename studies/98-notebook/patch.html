@@ -1,0 +1,260 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Kairotic Study 98 · notebook over a patch</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Study 98 · a notebook over a patch. The marks are those of index.html (docs/interface.md): violet and dashed, what is
+   offered; oxide, what sounds; an underline, a link; a violet tint behind a number only while ⌥ is held or it is dragged. */
+:root { --paper: #eef1f4; --sheet: #f8f9fb; --ink: #1b2430; --ink-soft: #5a6676; --rule: #c3ccd6; --box: #fff;
+        --accent: #2f55d4; --accent-soft: #2f55d41f; --kairos: #b4472e; --ghost: #7a52cc; --ghost-soft: #7a52cc1f; --error: #b42318;
+        --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+        --f-code: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #12161c; --sheet: #171c23; --ink: #e3e8ee; --ink-soft: #95a1b0; --rule: #333c48; --box: #1e252e;
+          --accent: #7d9bff; --accent-soft: #7d9bff29; --kairos: #e58a6f; --ghost: #b89cff; --ghost-soft: #b89cff2b; --error: #ff8a80; color-scheme: dark; }
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 var(--f-ui); }
+button { font: inherit; color: inherit; }
+header, main { max-width: 1240px; margin: 0 auto; padding: 16px 20px; }
+.top { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; }
+.top .bar { flex: none; }
+header h1 { margin: 0; font-size: 26px; line-height: 1.25; }
+header p { margin: 4px 0 0; color: var(--ink-soft); max-width: 80ch; }
+nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+nav button { min-height: 36px; padding: 4px 12px; border: 1.5px solid var(--rule); border-radius: 18px; background: none; color: var(--ink-soft); cursor: pointer; }
+nav button.read { color: var(--ink); border-color: var(--ink-soft); }
+nav button.offered { border: 1.5px dashed var(--ghost); color: var(--ghost); }
+nav button.here { border: 1.5px solid var(--accent); background: var(--accent-soft); color: var(--ink); }
+main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 20px; align-items: start; padding-top: 0; }
+#doc { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 18px 24px 22px; }
+#doc h2 { margin: 0 0 6px; font-size: 21px; }
+#doc p { margin: 0 0 10px; max-width: 66ch; }
+.live { font-family: var(--f-code); font-variant-numeric: tabular-nums; font-weight: 600; cursor: ew-resize; user-select: none; -webkit-user-select: none; touch-action: none; padding: 0 2px; border-radius: 3px; }
+.alt .live, .live.dragged { background: var(--ghost-soft); color: var(--ghost); }
+.ref { font-family: var(--f-code); font-size: 0.92em; color: var(--accent); text-decoration: underline; background: none; border: 0; padding: 0; cursor: pointer; }
+code { font-family: var(--f-code); font-size: 0.92em; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 36px; }
+.bar button { min-height: 36px; padding: 3px 12px; border: 1px solid var(--rule); border-radius: 7px; background: var(--box); cursor: pointer; }
+.bar button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.bar button.sounds { border-color: var(--kairos); color: var(--kairos); }
+.bar .on { font-family: var(--f-code); color: var(--ink-soft); margin-right: auto; }
+#hear { margin: 12px 0 0; }
+#offers { display: grid; gap: 10px; margin-top: 16px; } #offers:empty { display: none; }
+.offer { display: block; width: 100%; text-align: left; border: 1.5px dashed var(--ghost); background: none; border-radius: 7px; padding: 9px 14px; cursor: pointer; }
+.offer b { color: var(--ghost); } .offer span { display: block; color: var(--ink-soft); }
+#patch { border: 1px solid var(--rule); border-radius: 6px; background: var(--sheet); overflow: hidden; }
+#patch .bar { padding: 6px 10px; border-bottom: 1px solid var(--rule); }
+#patch iframe { display: block; width: 100%; height: min(62vh, 560px); border: 0; }
+#wrong { color: var(--error); font: 13px/1.45 var(--f-code); white-space: pre-wrap; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 880px) { main { grid-template-columns: minmax(0, 1fr); padding: 0 10px 40px; } #doc { padding: 14px 16px 18px; } #patch iframe { height: 420px; } }
+</style>
+<header>
+  <div class="top"><h1 id="title">Kairotic Study 98 · notebook over a patch</h1><div class="bar"><button id="lang" hidden></button></div></div>
+  <p id="about"></p>
+  <nav id="map"></nav>
+  <p id="status" role="status">Loading…</p>
+  <div id="wrong"></div>
+</header>
+<main>
+  <section id="doc" aria-live="polite"><h2 id="page-title"></h2><div id="text"></div><div id="hear" class="bar"></div><div id="offers"></div></section>
+  <section id="patch" aria-label="patch"><div class="bar" id="window"></div></section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/scittle@0.7.30/dist/scittle.js" type="application/javascript"></script>
+<script>
+// The kernels and the notebook's two files, and the app in a frame (the one published beside the studies, or _site/ of a
+// clone: node site/build.mjs); the window's code is evaluated inside it, and then the page (ClojureScript, below).
+window.addEventListener("DOMContentLoaded", function () {
+  var status = document.getElementById("status");
+  function show(e) { status.textContent = "Error: " + ((e && e.message) || e); status.style.color = "var(--error)"; console.error(e); }
+  function text(u) { return fetch(new URL(u, location.href)).then(function (r) { if (!r.ok) throw new Error(u + ": " + r.status); return r.text(); }); }
+  function there(u) { return fetch(new URL(u + "kairotic/docs.mjs", location.href), { method: "HEAD" }).then(function (r) { return r.ok; }, function () { return false; }); }
+  function app(base) {
+    return new Promise(function (ok, no) {
+      var f = document.createElement("iframe"), t0 = Date.now();
+      f.title = "Kairotic"; f.allow = "autoplay; midi; microphone";
+      f.src = base + "?embed&peer=off&src=" + encodeURIComponent(";");
+      document.getElementById("patch").appendChild(f);
+      (function wait() {
+        var w = f.contentWindow, ready = false;
+        try { ready = w.scittle && w.scittle.core.eval_string("(in-ns 'user) (boolean (when-let [w (resolve 'work)] (and (resolve 'present-what!) (= \"link\" (:id (deref (deref w)))))))"); } catch (e) {}
+        if (ready) return ok(w);
+        if (Date.now() - t0 > 60000) return no(new Error("the app did not open"));
+        setTimeout(wait, 60);
+      })();
+    });
+  }
+  var base = there("../../").then(function (y) { return y ? "../../" : there("../../_site/").then(function (y) { if (!y) throw new Error("no app beside the studies: run node site/build.mjs"); return "../../_site/"; }); });
+  Promise.all([import("./kairotic/notebook.mjs"), import("../_shared/live.mjs"), import("../75-voice/kairotic/edn.mjs"),
+               text("./notebooks/canon.edn"), text("./notebooks/canon.work.edn"), text("./kairotic/window.cljs"), base.then(app)]).then(function (ms) {
+    var w = ms[6];
+    // the page has its own Hear: the frame shows the patch alone
+    var st = w.document.createElement("style"); st.textContent = ".pane-head { display: none !important; }"; w.document.head.appendChild(st);
+    w.scittle.core.eval_string("(in-ns 'user)\n" + ms[5]);
+    window.kairoticNotebook = { N: { ...ms[0] }, L: { ...ms[1] }, readEdn: ms[2].readEdn, notebook: ms[3], work: ms[4], win: w.kairoticWindow, app: w };
+    scittle.core.eval_string(document.getElementById("page-cljs").textContent);
+  }).catch(show);
+});
+</script>
+
+<script type="application/x-kairotic" id="page-cljs">
+(ns notebook-patch (:require [clojure.string :as str]))
+
+;; Kairotic · Study 98 · notebook over a patch: the page. The work is the patch in the frame, and only there: its lines
+;; are read from it each time, and what is dragged here is written in it. A page is its text, what its Hear strikes, and
+;; which line is on screen.
+
+(def K (.-kairoticNotebook js/window))
+(def N (.-N K)) (def L (.-L K)) (def WIN (.-win K))
+(defn $ [id] (js/document.getElementById id))
+(defn esc [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace ">" "&gt;") (str/replace "\"" "&quot;") (str/replace "'" "&#39;")))
+(defn html! [el s] (when-not (= s (.-__html el)) (set! (.-innerHTML el) s) (set! (.-__html el) s)))
+
+(defonce lang (atom (let [saved (try (.getItem js/localStorage "kairotic.lang") (catch :default _ nil))]
+                      (cond (#{"es" "en"} saved) saved (str/starts-with? (str (.-language js/navigator)) "es") "es" :else "en"))))
+(def WORDS {"hear" {"en" "Hear" "es" "Oír"} "stop" {"en" "Stop" "es" "Parar"} "other" {"en" "Castellano" "es" "English"}
+            "yours" {"en" "Yours" "es" "La tuya"} "author" {"en" "The author's" "es" "La del autor"}
+            "whole" {"en" "All its boxes" "es" "Todas sus cajas"}})
+(defn tr [k] (get-in WORDS [k @lang] k))
+(defn in-lang [x] (.inLanguage N x @lang))
+
+;; ── the notebook, and the work: the patch in the frame, with what the notebook's model asks of a work ──
+(def nb (.parse js/JSON (js/JSON.stringify ((.-readEdn K) (.-notebook K)))))
+(def LINES (.readWork N (.-work K)))
+(def T0 (js/performance.now))
+(defn now [] (/ (- (js/performance.now) T0) 1000))
+(defn texts [] (.texts WIN))
+(defn write!
+  "A value at a hole's path ([\"@answer\" \"b2\" 0]), as the token it is written with."
+  [path token keep?]
+  (let [at (.writeAt L (texts) path token)]
+    (.write WIN (aget (.-of at) 0) (aget (.-of at) 1) (.-text at) keep?)))
+(def work #js {:texts texts :set (fn [path v _] (write! path (str v) true))})
+(defonce S (atom {:whole false :heard nil}))
+(defonce BOOK (atom nil))
+(defn page-of [id] (aget (.-states nb) id))
+(defn here [] (page-of (.-page @BOOK)))
+(defn on-screen [] (.-on (.state WIN)))
+
+;; ── drawn ──
+(defn hole-html [h]
+  (let [path (.-path h)]
+    (if (.-ref h)
+      (str "<button class='ref' data-ref='" (esc (first path)) "'>" (esc (first path)) "</button>")
+      (let [at (.locate L (texts) path)]
+        (if at
+          (str "<span class='live" (when (= (js/JSON.stringify path) (:drag @S)) " dragged") "' role='slider' tabindex='0' aria-valuenow='" (.-text at) "' aria-label='" (esc (str/join " " path)) "' data-path='" (esc (js/JSON.stringify path)) "'>" (esc (.-text at)) "</span>")
+          (str "<span title='" (esc (.-src h)) "'>…</span>"))))))   ; (the reader took that box away)
+(defn words-html [s] (str/replace (esc s) #"`([^`]+)`" "<code>$1</code>"))
+(defn paragraph [p] (str "<p>" (str/join (map #(if (string? %) (words-html %) (hole-html %)) (array-seq (.pieces L p)))) "</p>"))
+(defn button [act k & [attrs]] (str "<button data-act='" act "' " attrs ">" (esc k) "</button>"))
+(defn render! []
+  (let [st (.state WIN) on (.-on st) how (aget (.-lines st) on) os (array-seq (.offers @BOOK (now))) p (here) read (set (array-seq (.-pages @BOOK)))
+        focus js/document.activeElement
+        again (when-let [d (some-> focus .-dataset)] (cond (.-path d) (str "[data-path='" (.-path d) "']") (.-ref d) (str "[data-ref='" (.-ref d) "']")
+                                                          (.-act d) (str "[data-act='" (.-act d) "']") (.-go d) (str "nav [data-go='" (.-go d) "']")))]
+    (set! (.-lang js/document.documentElement) @lang)
+    (set! (.-textContent ($ "title")) (in-lang (.-title nb)))
+    (set! (.-textContent ($ "about")) (in-lang (.-about nb)))
+    (set! (.-textContent ($ "lang")) (tr "other"))
+    (html! ($ "map") (str/join (for [id (array-seq (js/Object.keys (.-states nb)))]
+                                 (str "<button data-go='" id "' class='" (cond (= id (.-page @BOOK)) "here" (some #(= id (.-to %)) os) "offered" (read id) "read" :else "") "'"
+                                      (when (= id (.-page @BOOK)) " aria-current='page'") ">" (esc (in-lang (.-title (page-of id)))) "</button>"))))
+    (set! (.-textContent ($ "page-title")) (in-lang (.-title p)))
+    (html! ($ "text") (str/join (map paragraph (array-seq (.paragraphs N p @lang)))))
+    (html! ($ "hear") (if (.-playing st) (button "stop" (tr "stop") "class='sounds'") (button "hear" (tr "hear"))))
+    ;; the window: the line on screen, as it stands, and all of it if what is shown is a part
+    (html! ($ "window") (str "<span class='on'>" (esc on) "</span>"
+                             (when (and how (not= how "author"))
+                               (str (button "mine" (tr "yours") (str "aria-pressed='" (= how "reader") "'")) (button "author" (tr "author") (str "aria-pressed='" (= how "held") "'"))))
+                             (when (or (.-presented st) (:whole @S)) (button "whole" (tr "whole") (str "aria-pressed='" (:whole @S) "'")))))
+    (html! ($ "offers") (str/join (for [o os] (str "<button class='offer' data-state='" (.-state o) "' data-tr='" (esc (js/JSON.stringify (.-tr o))) "'><b>" (esc (in-lang (.-title (page-of (.-to o))))) "</b><span>" (esc (in-lang (.-why o))) "</span></button>"))))
+    (when (and again (not (.-isConnected focus))) (some-> (js/document.querySelector again) (.focus #js {:preventScroll true})))))
+
+;; (a key goes to the frame the reader last pressed in: the app keeps its own presses from moving the focus)
+(.addEventListener (.-app K) "pointerdown" (fn [_] (.focus (.-app K))) true)
+
+;; ── what happens ──
+(declare look!)
+(defn show! [line] (.show WIN line (:whole @S)) (render!))
+(defn happened! [ev] (.event @BOOK (clj->js ev) (.-page @BOOK) (now)))
+(defn stopped!
+  "The sound ends: what was heard is told to the plan (three seconds of it at least)."
+  []
+  (when-let [{:keys [of t]} (:heard @S)]
+    (swap! S assoc :heard nil)
+    (when (> (- (now) t) 3) (happened! {:event "sound/end" :of of}))))
+(defn quiet! [] (.stop WIN) (stopped!))
+(defn open-page! "The page the reader is on now: silence, and its first line on screen." []
+  (when (:heard @S) (.stop WIN) (swap! S assoc :heard nil))
+  (swap! S assoc :whole false)
+  (show! (aget (.-lines (here)) 0)))
+(defn hear! []
+  (.hear WIN (.-hear (here)))
+  (swap! S assoc :heard {:of (aget (.-lines (here)) 0) :t (now)})
+  (render!))
+
+(defonce DRAG (atom nil))
+(defn path-of [el] (js/JSON.parse (.-path (.-dataset el))))
+(.addEventListener js/document "pointerdown"
+  (fn [e] (when-let [el (.closest (.-target e) ".live[data-path]")]
+            (.preventDefault e) (.focus el)
+            (reset! DRAG {:path (path-of el) :x (.-clientX e) :was (.-textContent el) :tok (.-textContent el)})
+            (swap! S assoc :drag (.-path (.-dataset el))) (render!))))
+(.addEventListener js/window "pointermove"
+  (fn [e] (when-let [{:keys [path x was tok]} @DRAG]
+            (let [t (.nudge L was (js/Math.round (/ (- (.-clientX e) x) 12)) #js {:fine (.-shiftKey e)})]
+              (when-not (= t tok) (swap! DRAG assoc :tok t) (write! path t false) (render!))))))
+(defn dropped! [keep?]
+  (when-let [{:keys [path was tok]} @DRAG]
+    (reset! DRAG nil) (swap! S assoc :drag nil)
+    (when-not (= was tok) (write! path (if keep? tok was) true))
+    (look!)))
+(.addEventListener js/window "pointerup" (fn [_] (dropped! true)))
+(.addEventListener js/window "pointercancel" (fn [_] (dropped! false)))
+(.addEventListener js/document "keydown"
+  (fn [e] (when-let [el (.closest (.-target e) ".live[data-path]")]
+            (when-let [up ({"ArrowUp" 1 "ArrowRight" 1 "ArrowDown" -1 "ArrowLeft" -1} (.-key e))]
+              (.preventDefault e)
+              (write! (path-of el) (.nudge L (.-textContent el) up #js {:fine (.-shiftKey e)}) true) (look!)))))
+(doseq [k ["keydown" "keyup"]] (.addEventListener js/window k (fn [e] (.toggle (.-classList js/document.body) "alt" (.-altKey e)))))
+(.addEventListener js/window "blur" (fn [_] (.remove (.-classList js/document.body) "alt")))
+(.addEventListener js/document "click"
+  (fn [e]
+    (when-let [b (.closest (.-target e) "button")]
+      (let [d (.-dataset b)]
+        (cond
+          (= "lang" (.-id b)) (do (swap! lang #(if (= % "es") "en" "es")) (try (.setItem js/localStorage "kairotic.lang" @lang) (catch :default _ nil)) (render!))
+          (.-ref d) (do (swap! S assoc :whole false) (show! (.-ref d)))
+          (.-go d) (when (.jump @BOOK (.-go d) (now)) (open-page!))
+          (.-state d) (when (.go @BOOK (.-state d) (js/JSON.parse (.-tr d)) (now)) (open-page!))
+          :else (case (.-act d)
+                  "hear" (hear!) "stop" (do (quiet!) (render!))
+                  "whole" (do (swap! S update :whole not) (show! (on-screen)))
+                  "author" (do (.author WIN (on-screen)) (render!)) "mine" (do (.mine WIN (on-screen)) (render!))
+                  nil))))))
+
+(defn look!
+  "What the reader did in the patch itself: a line changed there, another put on screen, the sound stopped."
+  []
+  (when-not @DRAG
+    (doseq [n (array-seq (.changed WIN))] (happened! {:event "value/changed" :of n}))
+    (when (and (:heard @S) (not (.-playing (.state WIN)))) (stopped!)))
+  (render!))
+
+(let [wrong (.problems N nb (.readPatches N (.-work K)))]
+  (set! (.-textContent ($ "wrong")) (str/join "\n" (array-seq wrong)))
+  (-> (.open WIN (js/JSON.stringify (clj->js (for [n (array-seq (js/Object.keys LINES))] [n (let [t (aget LINES n)] (subs t 1 (dec (count t))))]))))
+      (.then (fn [_]
+               (reset! BOOK (.openNotebook N nb work #js {:t 0}))
+               (set! (.-hidden ($ "lang")) false)
+               (set! (.-textContent ($ "status")) "") (set! (.-hidden ($ "status")) true)
+               (open-page!)
+               (js/setInterval look! 250)
+               (set! (.-kairoticReady js/window) true)))
+      (.catch (fn [e] (set! (.-textContent ($ "status")) (str "Error: " (.-message e))) (js/console.error e)))))
+(set! (.-kairoticNotebookPage js/window) #js {:book (fn [] @BOOK) :texts texts :look look! :now now})
+</script>

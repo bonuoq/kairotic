@@ -46,23 +46,55 @@ there is one page more. Texts may be `{:en … :es …}`.
 
 No mark is shown: the reader is told what happened (which notes sounded, where they stopped).
 
+## Over a patch
+
+[`patch.html`](patch.html) is the same model over **a patch of Kairotic**: three pages about a melody, its canon and the
+patch that plays them. The app itself is in a frame beside the text, with one work whose lines (`@melody`, `@answer`,
+`@sound`, `@main`) the pages name. There is one work and one history: the patch's.
+
+- **A page shows a line**, the first of its `:lines`: only the boxes its author presents (`(present :b2 0 0)`), or all of
+  them when the reader asks. No new word was needed for "a part of the patch".
+- **A hole names a number of a box**, `{[@answer :b2 0]}`, as a lesson's does, with its line. Dragged, the patch shows and
+  plays it at once (the app's ghost); let go, it is one point of that line's history. A box rewritten in the patch
+  changes the sentence.
+- **What sounds is what the page strikes**: `:hear :b4` is a box of `@main`, a `msg :bang`. The work always plays from
+  `@main`, whatever line is on screen. A page turned is silent.
+- **What the reader changes goes with them** from page to page, unlike in a lesson, whose steps each start from their own
+  patch. The author's version of a line and the reader's can be heard in turn; each turn is written in the history.
+
+The work is written line by line as code (`notebooks/canon.work.edn`), as the Code tab shows it. The link is one file,
+`kairotic/window.cljs`, evaluated in the frame where the REPL is; the app has not been changed. Nothing is saved: the
+frame is an embed (`?embed`).
+
+It needs the app beside it: on Pages it is there; in a clone, `node site/build.mjs` first.
+
+What it showed of the app, to be decided there:
+
+- A note of a score is moved with ↑ and ↓ after a click; there is no dragging it, so it cannot be done on a tablet.
+- `score` and `tree` draw a canon as if both voices began together, with a staff too many, when its delay is not a whole
+  number of measures (`mt canon 2 7` in 4/4). `roll`, used here, and the sound are right.
+- Started from another line than main before main has played, ▶ does not send the trees; the window asks for them.
+- In a frame, a press on the patch does not take the keyboard's focus; the page gives it.
+
 ## What it changed elsewhere
 
 - In Study 83's kernel, a transition `:by :hand` with a `:when` moved by itself, against what its header said. Now it is
   only offered. No plan in the repository had both.
 - `_shared/live.mjs` reads three kinds of holes with one reader: `{[:phases 1 :tempo]}` (one file), `{[:b2 0]}` (the
-  boxes of a patch, as the app's topics write it) and those of a line. The app does not use it yet.
+  boxes of a patch, as the app's topics write it) and those of a line, or of a box of a line. The app does not use it yet.
+- A plan's state may say what it `:hear`-s (Study 83's list of keys).
 
 ## Not here yet
 
 - The notebook is not saved: reloading the page starts it over.
-- Its lines are the study's own, not those of a work in the app.
+- The six pages' lines are the study's own; only the three of `patch.html` are those of a work in the app.
 - No exercise of Study 81 nor lesson of the app runs inside a page. The plan takes one (the kernel's tests put one in);
   the page does not draw it.
 
 ## Tests
 
 ```
+node site/build.mjs
 node -e 'import("./studies/98-notebook/tests/kernel.mjs").then(async m => process.exit(m.report(await m.run())))'
 node tests/studies.mjs http://localhost:8000/ 98-notebook
 ```

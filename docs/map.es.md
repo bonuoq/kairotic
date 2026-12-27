@@ -33,7 +33,7 @@ Todo lo demás se construye sobre esto: una obra es EDN, con toda su historia.
 - 🟡 La API de componentes — `api` v1 · `library` ([escribir un componente](writing-a-component.es.md))
 - 🟡 Ayuda y tutoriales — `help` · [tutoriales](tutorials/README.es.md) (ayuda por temas, uno por cada rama de este mapa, con valores que se pueden mover, [#545](https://github.com/bonuoq/kairotic/issues/545))
 - 🟡 Convenciones — [convenciones](conventions.es.md); un aspecto, un significado: [la norma visual de la interfaz](interface.es.md)
-- 🟡 Obras de ejemplo — `examples/works/`: nueve obras hechas paso a paso en la app, al menos una por rama; `one-round` toca una misma rueda de acordes como mbira y como jazz; son EDN, y `?work=<id>` abre una ya hecha
+- 🟡 Obras de ejemplo — `examples/works/`: diez obras hechas paso a paso en la app, al menos una por rama; `one-round` toca una misma rueda de acordes como mbira y como jazz, `one-line` rellena una misma línea como una frase de laúd del tiempo de Dowland y como un gamelán; son EDN, y `?work=<id>` abre una ya hecha
 - 🔴 Ejercicios como datos — Estudio 81 [#613](https://github.com/bonuoq/kairotic/discussions/613): vistas con nombre, niveles, cifrados y ramas; corre como un plan
 - 🟡 Plegar la historia — la History se lee a varias distancias (cada cambio, por caja, por tipo, pasajes de marca a marca) sin olvidar nada, y enseña los cambios de la caja seleccionada; Estudio 92 [#298](https://github.com/bonuoq/kairotic/discussions/298)
 - 🔴 Un cuaderno para aprender — Estudio 98 [#650](https://github.com/bonuoq/kairotic/discussions/650): páginas sobre una sola línea de música: oírla, encontrar de oído qué ha cambiado, tocarla, responderla en código, construir su sonido, escribir una pieza propia
