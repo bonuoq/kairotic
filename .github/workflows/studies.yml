@@ -39,6 +39,7 @@ jobs:
       - run: node studies/89-elaboration/tools/catalogue.mjs --check
       # … and Study 97's steps what they count in the chorales
       - run: node studies/97-own-melody/tools/steps.mjs --check
+      - run: node studies/97-own-melody/tools/bass.mjs --check
       # … and what @kairotic/cac carries of them (cac cadence, cac bass) what they bundle to: a change to those engines is
       # bundled again (node packages/cac/tools/elaboration.mjs), and the package's version goes up
       - run: node packages/cac/tools/elaboration.mjs --check

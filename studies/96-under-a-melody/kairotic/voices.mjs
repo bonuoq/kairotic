@@ -28,7 +28,7 @@ const two_QMARK__13 = squint_core.contains_QMARK_(sixes_2, squint_core.get(x, "c
 const vec___9_14 = ((squint_core.truth_(squint_core.get(x, "six-four"))) ? ([squint_core.get(c_12, "slot"), 1]) : (((two_QMARK__13) ? ([(squint_core.get(c_12, "slot") + 1), (squint_core.get(c_12, "len") - 1)]) : ([squint_core.get(c_12, "slot"), squint_core.get(c_12, "len")]))));
 const from_15 = squint_core.nth(vec___9_14, 0, null);
 const len_16 = squint_core.nth(vec___9_14, 1, null);
-return squint_core.assoc(x, "slot", from_15, "len", len_16, "top", squint_core.get(squint_core.nth(ss, from_15), "midi"), "leaves", squint_core.get(squint_core.nth(ss, ((from_15 + len_16) - 1)), "midi"));
+return squint_core.assoc(x, "basses", ((!(squint_core.get(c_12, "bass") == null)) ? ([squint_core.get(c_12, "bass")]) : (squint_core.get(x, "basses"))), "slot", from_15, "len", len_16, "top", squint_core.get(squint_core.nth(ss, from_15), "midi"), "leaves", squint_core.get(squint_core.nth(ss, ((from_15 + len_16) - 1)), "midi"));
 
 }), s.sonorities(places_1, bass_trace(BH, chords, pins), sixes_2));
 

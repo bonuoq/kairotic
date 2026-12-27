@@ -20,13 +20,14 @@
 
 (defn spans
   "What sounds, one after another: Study 95's sonorities, each with the slots it takes: [{… :slot :len :top :leaves}]. top
-   is the melody's note where it starts, leaves the last one over it. A V with its 6/4 gives its first slot to the 6/4."
+   is the melody's note where it starts, leaves the last one over it. A V with its 6/4 gives its first slot to the 6/4. A chord
+   that has its own :bass, a tone, keeps it."
   [chords ss BH pins]
   (let [places (mapv :place chords) sixes (set (keep (fn [[i c]] (when (:six-four (:place c)) i)) (map-indexed vector chords)))]
     (mapv (fn [x]
             (let [c (nth chords (:chord-number x)) two? (contains? sixes (:chord-number x))
                   [from len] (cond (:six-four x) [(:slot c) 1] two? [(inc (:slot c)) (dec (:len c))] :else [(:slot c) (:len c)])]
-              (assoc x :slot from :len len :top (:midi (nth ss from)) :leaves (:midi (nth ss (dec (+ from len)))))))
+              (assoc x :basses (if (some? (:bass c)) [(:bass c)] (:basses x)) :slot from :len len :top (:midi (nth ss from)) :leaves (:midi (nth ss (dec (+ from len)))))))
           (s/sonorities places (bass-trace BH chords pins) sixes))))
 
 (defn- split

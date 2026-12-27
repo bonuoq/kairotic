@@ -25,7 +25,8 @@ const way = () => $$("#chain button").map((b) => b.textContent).join(" ");
 try {
   is("the page loads: eight forms, seven steps, a statement placed", await wait(() => w.kairoticReady && w.kairoticScored) && $$("#forms button").length === 8 && $$("#map tr").length === 8 && said() === 1 && $$("#map .placed.on").length === 1);
   is("…in the score, its eight notes in the focus's colour", lines() === 8 && focus() === 8 && $$("#score .measure").length === 8);
-  is("…a chord a half note, and what else each could have", $$("#chain button").length === 16 && $$("#place .alt").length > 1 && $$("#place .alt.on").length === 1);
+  is("…a chord a half note, and what else each could have", $$("#chain button").length === 16 && $$("#place [data-alt]").length > 1 && $$("#place [data-alt].on").length === 1);
+  is("…with its bass, and the other notes it could have there", $$("#place [data-bass].on").length === 1 && $$("#score .harm").length > 0);
   await scored(() => $("#clear").click());
   const free = ways();
   is("taken away: no line in the score, and other places", said() === 0 && lines() === 0 && fits() === 2);
@@ -45,18 +46,31 @@ try {
   // the harmony
   $('#chain [data-place="6"]').click();
   let place = 6;
-  while (place < 14 && $$("#place .alt").length < 2) $(`#chain [data-place="${++place}"]`).click();
-  const alt = $$("#place .alt").find((a) => !a.classList.contains("on")), chord = alt.dataset.alt;
+  while (place < 14 && $$("#place [data-alt]").length < 2) $(`#chain [data-place="${++place}"]`).click();
+  const alt = $$("#place [data-alt]").find((a) => !a.classList.contains("on")), chord = alt.dataset.alt;
   await scored(() => alt.click());
-  is("another chord chosen: fixed, the rest made again round it", $("#chain .fixed").dataset.place === String(place) && $("#place .alt.on").dataset.alt === chord);
+  is("another chord chosen: fixed, the rest made again round it", $("#chain .fixed").dataset.place === String(place) && $("#place [data-alt].on").dataset.alt === chord);
   await scored(() => $('#place [data-do="release"]').click());
   is("…and released", !$("#chain .fixed"));
+  // the bass
+  place = $$("#chain button").findIndex((b, i) => { $(`#chain [data-place="${i}"]`).click(); return $$("#place [data-bass]").length > 1; });
+  const other = $$("#place [data-bass]").find((a) => !a.classList.contains("on")), note = other.dataset.bass;
+  await scored(() => other.click());
+  is("another bass chosen for a chord: fixed, with its chord, and said by its figures", $("#chain .fixed").dataset.place === String(place) && $("#place [data-bass].on").dataset.bass === note && $("#place [data-alt].on").dataset.alt === note.split(":")[0]);
+  await scored(() => $("#again").click());
+  is("…and it stays in another draw", $("#place [data-bass].on").dataset.bass === note);
+  await scored(() => $('#place [data-do="release-all"]').click());
+  is("…until it is let go", !$("#chain .fixed"));
+  is("the basses of the chorales instead of the preludes'", await scored(() => set($("#style"), "chorales")) && $$("#place [data-bass].on").length === 1);
+  await scored(() => set($("#style"), "preludes"));
   const slider = $("#number"), want = Number(slider.value) === Number(slider.max) ? Number(slider.value) - 1 : Number(slider.value) + 1;
   await scored(() => set(slider, want, "input"));
   is("another number of chords: the way has as many", $$("#chain button").filter((b) => b.textContent !== "–").length === want);
   await scored(() => $("#clear").click());
   await scored(() => set($("#how"), "likeliest"));
-  is("the likeliest way is one alone: no other to draw", $("#again").disabled && /goes back/.test($("#back").textContent));
+  const plain = () => $$("#chain button").map((b) => b.textContent.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹₀-₉]/g, "")).join(" "), likeliest = plain(), low = way();
+  for (let i = 0; i < 6 && way() === low; i++) await scored(() => $("#again").click());
+  is("the likeliest way: another draw changes its bass, never its chords", plain() === likeliest && way() !== low && /goes back/.test($("#back").textContent));
   await scored(() => set($("#how"), "drawn"));
   form("x8-above");
   const all = fits(), before = way();

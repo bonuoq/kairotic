@@ -119,8 +119,8 @@ return and_5_6};
 return false};
 
 };
-var refusal = function (p__6, cantus, key) {
-const map___1_3 = p__6;
+var refusal = function (p__8, cantus, key) {
+const map___1_3 = p__8;
 const map___1_4 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1_3))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1_3))) ? (map___1_3) : (squint_core.seq_to_map_for_destructuring(map___1_3)))) : (map___1_3));
 const notes_5 = squint_core.get(map___1_4, "notes");
 const room_6 = squint_core.get(map___1_4, "room");
