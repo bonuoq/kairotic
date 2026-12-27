@@ -4,6 +4,8 @@
 // make.mjs knows is there, and no other. node tests/works.mjs
 import { readFileSync, readdirSync } from "node:fs";
 import { readEdn } from "../packages/melopoeia/assets/edn.mjs";
+import { toGraph } from "../packages/faust-units/assets/parse.mjs";
+import { toFaust } from "../packages/faust-units/assets/graph.mjs";
 
 const dir = new URL("../examples/works/", import.meta.url), bad = [];
 const both = (x, what) => { for (const l of ["en", "es"]) if (typeof x?.[l] !== "string" || !x[l].trim()) bad.push(`${what}: no ${l}`); };
@@ -54,5 +56,21 @@ for (const id of files) {
     }
   });
 }
+// the sounds of a work (<id>/sounds.edn, Faust) open whole as a patch of @kairotic/faust-units: every function they
+// call is in its vocabulary (none left as a box of code), and the patch is the same when written back as code
+let sounds = 0;
+for (const d of readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory())) {
+  let text;
+  try { text = readFileSync(new URL(`${d.name}/sounds.edn`, dir), "utf8"); } catch { continue; }
+  for (const [k, src] of Object.entries(readEdn(text))) {
+    const at = `${d.name}/sounds.edn ${k}`;
+    sounds++;
+    try {
+      const g = toGraph(src), code = g.boxes.filter((b) => b.type === "faust").map((b) => b.args[0]);
+      if (code.length) bad.push(`${at}: not read as a patch: ${code.join(" · ")}`);
+      if (toGraph(toFaust(g)).boxes.length !== g.boxes.length) bad.push(`${at}: the patch written back as code is another`);
+    } catch (e) { bad.push(`${at}: ${e.texts ? "faust-units does not know " + e.texts.join(" · ") : e.message}`); }
+  }
+}
 if (bad.length) { console.error(bad.map((b) => "✗ " + b).join("\n")); process.exit(1); }
-console.log(`${files.length} example works, ${steps} steps, each with its why in English and Spanish`);
+console.log(`${files.length} example works, ${steps} steps, each with its why in English and Spanish; ${sounds} sounds, each open whole as a patch`);
