@@ -1,0 +1,57 @@
+; SPDX-License-Identifier: MPL-2.0
+; The work of the notebook canon: a patch of Kairotic, line by line, as its author leaves it. A line is the code that
+; makes it, as the Code tab shows it. @main is the patch that sounds; it uses the others by their name (grove @melody).
+; A line's presented boxes (present …) are what a page shows of it. The melody is the one of examples/works/canon.edn:
+; two beats later and a fifth above, it has only thirds, sixths and octaves on the beats.
+{"@melody"
+ [(box :b1 "tree" 40 40)
+  (tree! :b1 [:voice [:measure {:meter [4 4]} "c4/1 e4 g3 b3"]
+                     [:measure "e4/.5 f4 e4/1 g4/.5 f4 d4/1"]
+                     [:measure "g4/1 c5 b4/.5 a4 b4/1"]
+                     [:measure "e5/.5 d5 c5/1 g4/2"]])
+  (box :b2 "outlet" 40 180)
+  (connect :b1 0 :b2 0)
+  (present :b1 0 0)]
+
+ "@answer"
+ [(box :b1 "grove @melody" 40 40)
+  (box :b2 "mt canon 2 7" 40 130)
+  (box :b3 "roll" 40 190)
+  (box :b4 "outlet" 260 130)
+  (connect :b1 0 :b2 0)
+  (connect :b2 0 :b3 0)
+  (connect :b2 0 :b4 0)
+  (present :b2 0 0)
+  (present :b3 0 40)
+  (resize :b3 640 360)]
+
+ "@sound"
+ [(box :b1 "inlet" 40 40)
+  (box :b2 "inlet" 160 40)
+  (box :b3 "synth~" 40 110)
+  (box :b4 "gain~ 0.8" 40 180)
+  (box :b5 "outlet~" 40 250)
+  (connect :b1 0 :b3 0)
+  (connect :b2 0 :b3 1)
+  (connect :b3 0 :b4 0)
+  (connect :b4 0 :b5 0)]
+
+ "@main"
+ [(box :b1 "grove @melody" 40 40)
+  (box :b2 "grove @answer" 340 40)
+  (box :b3 "msg :bang" 200 40)
+  (box :b4 "msg :bang" 520 40)
+  (box :b5 "mt play loop" 40 210)
+  (box :b6 "mt play loop" 340 210)
+  (box :b7 "lab~ @sound" 40 290)
+  (box :b8 "dac~" 40 360)
+  (connect :b1 0 :b5 0)
+  (connect :b3 0 :b5 0)
+  (connect :b2 0 :b6 0)
+  (connect :b4 0 :b6 0)
+  (connect :b5 0 :b7 0)
+  (connect :b5 1 :b7 1)
+  (connect :b6 0 :b7 0)
+  (connect :b6 1 :b7 1)
+  (connect :b7 0 :b8 0)
+  (connect :b7 0 :b8 1)]}

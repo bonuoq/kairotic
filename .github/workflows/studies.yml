@@ -43,6 +43,8 @@ jobs:
       # … and what @kairotic/cac carries of them (cac cadence, cac bass, cac figuration) what they bundle to: a change to those engines is
       # bundled again (node packages/cac/tools/elaboration.mjs), and the package's version goes up
       - run: node packages/cac/tools/elaboration.mjs --check
+      # Study 98's notebook over a patch opens the app itself, as Pages has it
+      - run: node site/build.mjs
       - name: Serve the repository and run the studies' tests
         run: |
           npx --yes http-server@14 . -p 8000 -s &

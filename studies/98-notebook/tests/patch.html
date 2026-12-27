@@ -1,0 +1,95 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 98 · notebook over a patch · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../patch.html" style="width:1280px;height:900px;border:0"></iframe>
+<script type="module">
+// The notebook over a patch, read as a reader would, with the app itself in its frame (node site/build.mjs first): a
+// number of the text dragged into the patch, a note moved in the patch, what each page shows and what sounds.
+localStorage.setItem("kairotic.lang", "en");
+const results = [], errors = [];
+const is = (what, ok) => results.push([what, !!ok]);
+const frame = document.getElementById("page");
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+frame.contentWindow.location.reload();
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+const w = frame.contentWindow, d = frame.contentDocument;
+w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+const rest = (ms) => new Promise((r) => setTimeout(r, ms));
+const wait = async (ok, ms = 10000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await rest(30); } return false; };
+const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)];
+const offers = () => $$("#offers .offer b").map((b) => b.textContent).join();
+const point = (type, el, x, y) => el.dispatchEvent(new w.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+try {
+  if (!(await wait(() => w.kairoticReady || $("#status").textContent.startsWith("Error"), 90000)) || !w.kairoticReady) throw new Error($("#status").textContent);
+  const { win, app } = w.kairoticNotebook;
+  const clj = (s) => app.scittle.core.eval_string(`(in-ns 'user) (pr-str (do ${s}))`);
+  const state = () => win.state(), box = (line, id) => win.texts()[line][id];
+  const shown = () => clj("(sort (keys (:boxes (scene-of (current)))))");
+  const numbers = () => $$("#text .live").map((e) => e.textContent).join();
+
+  is(`the page opens on the melody, no problems in the notebook (${$("#wrong").textContent})`, $("#wrong").textContent === "" && $("#page-title").textContent === "The melody" && state().on === "@melody");
+  is(`…of the line, only the box its author presents (${shown()})`, shown() === "(:b1)");
+  $('[data-act="whole"]').click();
+  is(`…and all its boxes when asked (${shown()})`, shown() === "(:b1 :b2)");
+  $('[data-act="whole"]').click();
+  is("every line as its author left it, nothing offered", Object.values(state().lines).join() === "author,author,author,author" && offers() === "");
+
+  // a note moved in the patch, with the app's own keys (its history is where it is written)
+  const tree = () => clj("(tree-data :b1)"), was = tree();
+  clj("(select-tree-note! :b1 (first (filter :src (get @ct-pieces :b1))) :b1)");
+  app.document.dispatchEvent(new app.KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
+  is("a note moved in the patch: the canon is offered, with its why", await wait(() => offers() === "The canon") && $("#offers .offer span").textContent.startsWith("the melody is yours") && tree().includes('"c#4"'));
+  $('[data-act="author"]').click();
+  is("the author's melody again, the reader's kept", tree() === was && state().lines["@melody"] === "held" && $('[data-act="author"]').getAttribute("aria-pressed") === "true");
+  await rest(600);
+  is("…which is not a change of the reader's", $$("#offers .offer").length === 1);
+  $('[data-act="mine"]').click();
+  is("…and the reader's", tree().includes('"c#4"') && state().lines["@melody"] === "reader");
+  $("#offers .offer").click();
+  is("the offer taken: the canon's line on screen, its two presented boxes", $("#page-title").textContent === "The canon" && state().on === "@answer" && shown() === "(:b2 :b3)");
+  is("…made of the melody as the reader left it", await wait(() => clj("(last-shown :b3)").includes('"c#4"')));
+
+  // a number of the text dragged: seen in the patch as it moves, one point of its history when let go
+  const size = () => +clj("(history-size)"), n0 = size();
+  const el = $$("#text .live")[1], b = el.getBoundingClientRect(), x = b.left + 4, y = b.top + 8;
+  is(`the text says what the box says (${numbers()})`, box("@answer", "b2") === "mt canon 2 7" && numbers() === "2,7");
+  point("pointerdown", el, x, y); point("pointermove", w, x - 12, y); point("pointermove", w, x - 36, y);
+  is(`dragged, the patch shows it (${box("@answer", "b2")}) and nothing is written yet`, box("@answer", "b2") === "mt canon 2 4" && size() === n0 && numbers() === "2,4");
+  point("pointerup", w, x - 36, y);
+  is(`let go, one point more (${size() - n0})`, box("@answer", "b2") === "mt canon 2 4" && size() === n0 + 1);
+  is(`…and the whole patch is offered (${offers()})`, offers() === "The whole patch");
+  clj('(gesture! "(text! :b2 \\"mt canon 4 7\\")")');
+  is("the box rewritten in the patch: the text says it", await wait(() => numbers() === "4,7"));
+
+  // what sounds is what the page's Hear strikes
+  const playing = () => clj("(let [on (active-line)] (switch-line! main-line) (let [r [(some? (last-shown :b5)) (some? (last-shown :b6))]] (switch-line! on) r))");
+  $('[data-act="hear"]').click();
+  is(`heard: the canon and not the melody alone (${playing()})`, await wait(() => playing() === "[false true]"));
+  is("…the line on screen is still the page's", state().on === "@answer" && state().playing && !!$('[data-act="stop"]'));
+  await rest(3300);
+  $('[data-act="stop"]').click();
+  is(`stopped: silence, and another reason to see the patch (${offers()})`, !state().playing && offers() === "The whole patch,The whole patch");
+  $('#map [data-go="melody"]').click(); $('[data-act="hear"]').click();
+  is(`on the first page, the melody alone (${playing()})`, await wait(() => playing() === "[true false]"));
+  $('#map [data-go="patch"]').click();
+  is(`a page turned is silent, and shows its own line: all of @main (${shown()})`, !state().playing && state().on === "@main" && !state().presented && shown() === "(:b1 :b2 :b3 :b4 :b5 :b6 :b7 :b8)");
+
+  // the text's names go inside, and so do the patch's; a value of a line that is not on screen
+  $('#text [data-ref="@sound"]').click();
+  is("a name in the text opens its line", state().on === "@sound" && $("#window .on").textContent === "@sound");
+  clj('(go-line "answer")');
+  is("a name followed in the patch: the page says where it is", await wait(() => $("#window .on").textContent === "@answer"));
+  $("#text .live").focus();
+  $("#text .live").dispatchEvent(new w.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+  is(`a value of a line off screen, by the keyboard (${box("@sound", "b4")})`, box("@sound", "b4") === "gain~ 0.7" && state().on === "@answer" && numbers() === "0.7" && d.activeElement === $("#text .live"));
+  is("nothing of it is saved: the work is the frame's own", clj("[(:id @work) (boolean (persist?))]") === '["link" false]');
+  $("#lang").click();
+  is("in Spanish too", $("#title").textContent.startsWith("Una melodía") && $("#text").textContent.includes("0.7"));
+} catch (e) { is("no error: " + (e.stack || e), false); }
+is("no page errors" + (errors.length ? ": " + errors.join(" · ") : ""), !errors.length);
+const failed = results.filter((r) => !r[1]).map((r) => r[0]);
+document.getElementById("out").textContent = results.map((r) => (r[1] ? "✓ " : "✗ ") + r[0]).join("\n");
+window.kairoticResults = { total: results.length, failed };
+</script>

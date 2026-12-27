@@ -50,7 +50,7 @@ const PLAN_KEYS = ["plan/id", "title", "about", "initial", "sources", "judges", 
 // :title, :text and :lines too: what a state that is a notebook's page says, and the lines it is about, Study 98)
 const STATE_KEYS = ["on", "choose", "show", "run", "final", "phase", "seconds", "ask", "tempo", "count-in", "transpose", "why",
                     "initial", "states", "regions", "flows", "enter", "exit",
-                    "title", "text", "lines"];
+                    "title", "text", "lines", "hear"];
 const FLOW_KEYS = ["seconds", "from", "to", "every", "why", "at"];
 const TR_KEYS = ["id", "when", "to", "do", "priority", "weight", "repeat", "why", "max", "window", "by"];
 const CHOOSE_KEYS = ["seed", "repeat", "otherwise", "delay"];

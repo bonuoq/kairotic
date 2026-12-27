@@ -54,6 +54,22 @@ export async function run() {
     for (const [what, got, want] of cases) is(`said: ${what} (${got.slice(0, 110)})`, got.includes(want));
   }
 
+  // ── a notebook over a patch: its lines are maps of boxes ──
+  {
+    const canon = readEdn(await at("../notebooks/canon.edn")), patch = N.readPatches(await at("../notebooks/canon.work.edn"));
+    is(`a patch read: each line, its boxes (${Object.keys(patch).join(" ")})`, patch["@answer"].b2 === "mt canon 2 7" && Object.keys(patch["@main"]).length === 8);
+    is(`canon: no problems (${N.problems(canon, patch).join("; ")})`, N.problems(canon, patch).length === 0);
+    for (const t of canon.tests) { const r = P.runTest(canon, t); is(`canon's own test :${t.id}: ${r.paths.join()} · offers ${r.offers.join(" ")}`, r.ok); }
+    is("a hole in a box of a line: its n-th number", N.valueAt(patch, { path: ["@answer", "b2", 1] }) === 7 && N.valueAt(patch, { path: ["@answer", "b9", 0] }) === undefined && N.valueAt(patch, { path: ["@answer"] }) === undefined);
+    const wr = L.writeAt(patch, ["@answer", "b2", 1], "4");
+    is(`…written anew, in its box (${wr.of} ${wr.text})`, J(wr) === J({ of: ["@answer", "b2"], text: "mt canon 2 4" }));
+    is(`what @main reads, by its boxes' @names (${N.reads(patch, "@main")})`, N.reads(patch, "@main").sort().join() === "@answer,@melody,@sound");
+    const bad = (f, g = () => {}) => { const x = structuredClone(canon), y = structuredClone(patch); f(x); g(y); return N.problems(x, y).join(" | "); };
+    is("said: a :hear that is no box of @main", bad((x) => { x.states.melody.hear = "b99"; }).includes(":hear :b99 is not a box of @main"));
+    is("said: a box that uses a line the work has not, or its own", bad(() => {}, (y) => { y["@answer"].b1 = "grove @tune"; }).includes("@answer reads @tune") && bad(() => {}, (y) => { y["@melody"].b9 = "grove @answer"; }).includes("@melody reads itself"));
+    is("the same paragraphs in both languages", Object.values(canon.states).every((x) => N.paragraphs(x, "en").length === N.paragraphs(x, "es").length));
+  }
+
   // ── the work and its history ──
   {
     const W = N.openWork(texts);
