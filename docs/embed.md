@@ -70,6 +70,7 @@ over the same one after `?`. Links made before, with `?`, open as they did.
 | `?src=…` | a patch, its code as written |
 | `?tutorial=id&step=n` | a tutorial at step n |
 | `?help=class` | the help patch of a class |
+| `?work=id` | an example work already made (`examples/works/<id>.edn`), as a new solo work with its whole history |
 | `?lang=es` / `?lang=en` | the language of lessons and help |
 | `?embed` | only the patch |
 | `?present` | Release/Perform: in Perform, only the presentation, filling the window |

@@ -83,4 +83,34 @@ export async function embed(browser, base, check) {
   check("... and the embed knows it from the #", (await cljs(long, "embed-mode")) === ":present");
   check("no page errors in a long link", lerrors.length === 0, lerrors.join("; "));
   await long.close();
+
+  // ?work=<id>: an example work already made (works/<id>.kairotic, written by examples/works/make.mjs on Pages) opens
+  // as a new solo work with its history; here a small work made in another page stands in for it
+  const maker = await browser.newPage();
+  await maker.goto(base + "?peer=off");
+  await ready(maker);
+  await cljs(maker, '(open-work! :local "made" "A made work")');
+  await until(maker, "(:mode @hist)", ":local");
+  await cljs(maker, '(repl-eval! "(box :b1 \\"metro 500\\" 20 20) (box :b2 \\"msg :bang\\" 20 80) (connect :b2 0 :b1 0)" :repl)');
+  await until(maker, "(count (:boxes (current)))", "2");
+  const b64 = await maker.evaluate(async () => {
+    const b = await scittle.core.eval_string("(in-ns 'user) (export-bytes {:anonymous true})");
+    let s = ""; for (const x of b) s += String.fromCharCode(x); return btoa(s);
+  });
+  await maker.close();
+  const opened = await browser.newPage();
+  const werrors = [];
+  opened.on("pageerror", (e) => werrors.push(e.message));
+  await opened.route("**/works/made.kairotic", (r) => r.fulfill({ status: 200, contentType: "application/zip", body: Buffer.from(b64, "base64") }));
+  await opened.goto(base + "?peer=off&work=made");
+  await ready(opened);
+  check("?work=<id> opens the example work", (await until(opened, "(set (keys (:boxes (current))))", "#{:b1 :b2}")) === "#{:b1 :b2}",
+        await cljs(opened, "[(:name @work) (keys (:boxes (current)))]"));
+  check("... as a new solo work, with its name", (await cljs(opened, "[(:mode @hist) (:name @work)]")) === '[:solo "A made work"]',
+        await cljs(opened, "[(:mode @hist) (:name @work)]"));
+  check("... and its history", (await cljs(opened, "(>= (count (tx-log)) 3)")) === "true", await cljs(opened, "(count (tx-log))"));
+  check("an id that is not a name is not fetched",
+        (await opened.evaluate(() => scittle.core.eval_string("(in-ns 'user) (open-example-work! \"../x\")").then(() => "opened", (e) => e.message))).includes("no example work"));
+  check("no page errors opening an example work", werrors.length === 0, werrors.join("; "));
+  await opened.close();
 }

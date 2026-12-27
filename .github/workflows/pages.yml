@@ -23,13 +23,21 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # Playwright 1.56 installs its browser on 24.04, not on 26.04 (ubuntu-latest)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: node site/build.mjs
+      # the example works (examples/works/*.edn) made by using the app, into works/<id>.kairotic: ?work=<id> opens one.
+      # If one cannot be made the site is deployed without it, and its link says so.
+      - name: Make the example works
+        continue-on-error: true
+        run: |
+          npm install --no-save playwright@1.56.0
+          npx playwright install --with-deps chromium
+          node examples/works/make.mjs _site/works
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

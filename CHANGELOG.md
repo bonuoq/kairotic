@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **`?work=<id>` opens an example work already made** (#382). Kairotic Pages makes the example works on every deploy
+  (`examples/works/make.mjs` into `works/<id>.kairotic`), and a link such as `?work=canon` opens one as a new solo
+  work with its whole history, as *Open a file…* would. A topic's example works are links that open them.
 - **Study 94: the figuration shared among all the voices** (#731, #353). Who moves on each quarter is settled first, and
   then what each voice plays, hearing the others. Six sharings are proposed, one counted on Bach's chorales (a voice with
   a 3rd to fill, above all; the voices do not take turns), the rest first proposals; any voice can be fixed to move, to
