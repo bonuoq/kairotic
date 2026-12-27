@@ -1,0 +1,567 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Kairotic Study 98 · notebook</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Study 98 · notebook. The colours and marks are the interface's rule (docs/interface.md): violet and dashed, what is
+   offered; oxide, what sounds; yellow, the same thing marked in every view; blue, the reader's focus; a violet tint
+   behind a number only while ⌥ is held (or while it is dragged). */
+:root { --paper: #eef1f4; --sheet: #f8f9fb; --ink: #1b2430; --ink-soft: #5a6676; --rule: #c3ccd6; --grid: #dde3e9; --box: #fff;
+        --accent: #2f55d4; --accent-soft: #2f55d41f; --kairos: #b4472e; --ghost: #7a52cc; --ghost-soft: #7a52cc1f; --sel: #f5b301;
+        --error: #b42318; --white-key: #fff; --black-key: #2a333f;
+        --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+        --f-code: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #12161c; --sheet: #171c23; --ink: #e3e8ee; --ink-soft: #95a1b0; --rule: #333c48; --grid: #252d37; --box: #1e252e;
+          --accent: #7d9bff; --accent-soft: #7d9bff29; --kairos: #e58a6f; --ghost: #b89cff; --ghost-soft: #b89cff2b; --sel: #ffd34d;
+          --error: #ff8a80; --white-key: #cfd6de; --black-key: #0c1015; color-scheme: dark; }
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 var(--f-ui); }
+button, textarea, select { font: inherit; color: inherit; }
+header, main { max-width: 1240px; margin: 0 auto; padding: 16px 20px; }
+header h1 { margin: 0; font-size: 26px; }
+header p { margin: 4px 0 0; color: var(--ink-soft); max-width: 80ch; }
+.top { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; }
+nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+nav button { min-height: 36px; padding: 4px 12px; border: 1.5px solid var(--rule); border-radius: 18px; background: none; color: var(--ink-soft); cursor: pointer; }
+nav button.read { color: var(--ink); border-color: var(--ink-soft); }
+nav button.offered { border: 1.5px dashed var(--ghost); color: var(--ghost); }
+nav button.here { border: 1.5px solid var(--accent); background: var(--accent-soft); color: var(--ink); }
+main { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 20px; align-items: start; padding-top: 0; }
+#doc { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 4px 28px 24px; }
+.page { padding: 22px 0 18px; scroll-margin-top: 8px; }
+.page + .page { border-top: 1px solid var(--rule); }
+.page h2 { margin: 0 0 6px; font-size: 21px; }
+.page p { margin: 0 0 10px; max-width: 66ch; }
+.live { font-family: var(--f-code); font-variant-numeric: tabular-nums; font-weight: 600; cursor: ew-resize; user-select: none; -webkit-user-select: none; touch-action: none; padding: 0 2px; border-radius: 3px; }
+.alt .live, .live.dragging { background: var(--ghost-soft); color: var(--ghost); }
+.live.off { font-weight: 400; color: var(--error); cursor: default; }
+.ref { font-family: var(--f-code); font-size: 0.92em; color: var(--accent); text-decoration: underline; background: none; border: 0; padding: 0; cursor: pointer; }
+code.run { font-family: var(--f-code); font-size: 0.92em; padding: 1px 6px; border: 1px solid var(--rule); border-radius: 5px; background: var(--box); cursor: pointer; }
+.view { margin: 10px 0 16px; }
+.view .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; min-height: 34px; }
+.bar button, .bar select, .side button.plain { min-height: 34px; padding: 3px 12px; border: 1px solid var(--rule); border-radius: 7px; background: var(--box); cursor: pointer; }
+.bar button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+svg { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
+svg text { font: 13px var(--f-code); fill: var(--ink-soft); }
+.lines { stroke: var(--grid); }
+.n { fill: var(--ink); }
+.note.sel .n { stroke: var(--sel); stroke-width: 4; }
+.note.sounds .n { fill: var(--kairos); }
+.note.found .n { fill: var(--accent); }
+.note.missed .n { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.note .moved { fill: none; stroke: var(--accent); stroke-width: 2; }
+.note .stop { stroke: var(--ink-soft); stroke-width: 2; }
+.edit .note { cursor: ns-resize; touch-action: none; }
+.pick .note { cursor: pointer; }
+.white { fill: var(--white-key); stroke: var(--ink-soft); }
+.black { fill: var(--black-key); stroke: var(--ink-soft); }
+.key { cursor: pointer; } .key text { fill: #46505d; font-size: 11px; } .key.down rect { fill: var(--kairos); }
+.keyboard svg { max-width: 640px; }
+.say { min-height: 1.6em; margin: 6px 0 0; }
+textarea { width: 100%; background: var(--box); color: var(--ink); border: 1px solid var(--rule); border-radius: 5px; padding: 8px 10px; font: 14px/1.5 var(--f-code); resize: vertical; }
+textarea.code { font-size: 16px; }
+.wrong { color: var(--error); font: 13px/1.45 var(--f-code); white-space: pre-wrap; min-height: 0; }
+#offers { display: grid; gap: 10px; }
+.offer { display: block; width: 100%; text-align: left; border: 1.5px dashed var(--ghost); background: none; border-radius: 7px; padding: 9px 14px; cursor: pointer; }
+.offer b { color: var(--ghost); }
+.offer span { display: block; color: var(--ink-soft); }
+.side { position: sticky; top: 12px; font-size: 14px; }
+.tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+.tabs button { flex: 1; min-height: 38px; border: 0; border-bottom: 3px solid var(--rule); background: none; cursor: pointer; }
+.tabs [aria-selected="true"] { border-color: var(--accent); font-weight: 600; }
+.side p { margin: 0 0 8px; color: var(--ink-soft); }
+#nb-text { height: 62vh; white-space: pre; font-size: 12.5px; }
+#panel-work, #panel-walk { max-height: 72vh; overflow: auto; }
+.line { border-bottom: 1px solid var(--rule); padding: 8px 0; font-family: var(--f-code); font-size: 13px; }
+.line .src { white-space: pre-wrap; overflow-wrap: anywhere; }
+.line mark { background: none; color: inherit; box-shadow: 0 0 0 2px var(--sel); border-radius: 2px; }
+.line.sel > b { box-shadow: 0 0 0 2px var(--sel); border-radius: 2px; }
+.points { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; align-items: center; color: var(--ink-soft); }
+.points button { min-width: 28px; min-height: 26px; border: 1px solid var(--rule); border-radius: 13px; background: none; cursor: pointer; }
+.points button.at { border-color: var(--ink); color: var(--ink); font-weight: 600; } .points button.pinned { background: var(--kairos); border-color: var(--kairos); color: var(--paper); }
+#walk { list-style: none; margin: 0; padding: 0; font-family: var(--f-code); font-size: 13px; }
+#walk li { padding: 5px 0; border-bottom: 1px solid var(--grid); }
+#walk .why { display: block; color: var(--ghost); padding-left: 2ch; } #walk .t { color: var(--ink-soft); }
+@media (max-width: 880px) { main { grid-template-columns: minmax(0, 1fr); padding: 0 10px 40px; } #doc { padding: 4px 16px 20px; } .side { position: static; } #panel-work, #panel-walk { max-height: none; } }
+</style>
+<header>
+  <div class="top"><h1 id="title">Kairotic Study 98 · notebook</h1><div class="bar"><button id="lang"></button> <button id="again"></button></div></div>
+  <p id="about"></p>
+  <nav id="map"></nav>
+  <p id="status" role="status">Loading…</p>
+</header>
+<main>
+  <div id="doc"><div id="pages"></div><div id="offers"></div></div>
+  <div class="side">
+    <div class="tabs" role="tablist"></div>
+    <div id="panel-notebook"><p data-say="notebook"></p><textarea id="nb-text" spellcheck="false" aria-label="notebook"></textarea><div id="nb-wrong" class="wrong"></div></div>
+    <div id="panel-work" hidden><p data-say="work"></p><div id="work"></div></div>
+    <div id="panel-walk" hidden><p data-say="walk"></p><ol id="walk"></ol></div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/scittle@0.7.30/dist/scittle.js" type="application/javascript"></script>
+<script>
+// The kernels (plain JS) first, as window.kairoticNotebook: N notebook.mjs, R runs.mjs, L Study 83's live values, the
+// sound, the notebook's two files; then the page (ClojureScript, below).
+window.addEventListener("DOMContentLoaded", function () {
+  function show(e) { var st = document.getElementById("status"); st.textContent = "Error: " + ((e && e.message) || e); st.style.color = "var(--error)"; console.error(e); }
+  var text = function (u) { return fetch(new URL(u, location.href)).then(function (r) { if (!r.ok) throw new Error(u + ": " + r.status); return r.text(); }); };
+  Promise.all([import("./kairotic/notebook.mjs"), import("./kairotic/runs.mjs"), import("../_shared/live.mjs"), import("../75-voice/kairotic/edn.mjs"),
+               import("./kairotic/sound.mjs"), text("./notebooks/one-line.edn"), text("./notebooks/one-line.work.edn")]).then(function (ms) {
+    window.kairoticNotebook = { N: { ...ms[0] }, R: { ...ms[1] }, L: { ...ms[2] }, readEdn: ms[3].readEdn, sound: ms[4].sound(), notebook: ms[5], work: ms[6] };
+    try { scittle.core.eval_string(document.getElementById("page-cljs").textContent); } catch (e) { show(e); }
+  }).catch(show);
+});
+</script>
+
+<script type="application/x-kairotic" id="page-cljs">
+(ns notebook-page (:require [clojure.string :as str]))
+
+;; Kairotic · Study 98 · notebook: the page. It draws what the plan and the work say: a page is its text, a view of each
+;; of its :lines (notes, code, a sound, each by what it is) and what it :run-s. No page of a notebook has code here.
+
+(def K (.-kairoticNotebook js/window))
+(def N (.-N K)) (def R (.-R K)) (def L (.-L K)) (def SOUND (.-sound K))
+(defn $ [id] (js/document.getElementById id))
+(defn $$ [sel] (array-seq (js/document.querySelectorAll sel)))
+(defn esc [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace ">" "&gt;") (str/replace "\"" "&quot;") (str/replace "'" "&#39;")))
+(defn html! [el s] (when-not (= s (.-__html el)) (set! (.-innerHTML el) s) (set! (.-__html el) s)))
+
+;; ── the language of the texts, as the app keeps it ──
+(defonce lang (atom (let [saved (try (.getItem js/localStorage "kairotic.lang") (catch :default _ nil))]
+                      (cond (#{"es" "en"} saved) saved (str/starts-with? (str (.-language js/navigator)) "es") "es" :else "en"))))
+(def WORDS
+  {"hear" {"en" "Hear" "es" "Oír"} "stop" {"en" "Stop" "es" "Parar"} "copy" {"en" "Hear the copy" "es" "Oír la copia"}
+   "another" {"en" "Another copy" "es" "Otra copia"} "yours" {"en" "Yours" "es" "La tuya"} "author" {"en" "The author's" "es" "La del autor"}
+   "count" {"en" "Count me in" "es" "Dame la entrada"} "clear" {"en" "From the start" "es" "Desde el principio"}
+   "keys" {"en" "keys (A W S E D…, Z X octave)" "es" "teclas (A W S E D…, Z X octava)"} "midi" {"en" "MIDI keyboard" "es" "teclado MIDI"} "mic" {"en" "microphone" "es" "micrófono"}
+   "restart" {"en" "Start over" "es" "Empezar de nuevo"} "other" {"en" "Castellano" "es" "English"}
+   "notebook" {"en" "Notebook" "es" "Cuaderno"} "work" {"en" "Lines" "es" "Líneas"} "walk" {"en" "Walk" "es" "Recorrido"}
+   "say-notebook" {"en" "The whole notebook, as its author writes it. Change it and the page is redone: a new state is a new page. ⌥-drag moves any number."
+                   "es" "El cuaderno entero, como lo escribe su autor. Cámbialo y la página se rehace: un estado nuevo es una página nueva. ⌥ y arrastrar mueve cualquier número."}
+   "say-work" {"en" "What the pages share. Each line keeps its history: press a point to hold the line there, 0 is the author's."
+               "es" "Lo que comparten las páginas. Cada línea guarda su historia: pulsa un punto para fijar la línea ahí; el 0 es el del autor."}
+   "say-walk" {"en" "What you did, what it offered you and why. It is kept apart from the lines." "es" "Lo que has hecho, qué te ofreció y por qué. Se guarda aparte de las líneas."}
+   "nothing" {"en" "Nothing yet." "es" "Aún nada."} "offers" {"en" "offers" "es" "ofrece"} "goto" {"en" "to" "es" "a"} "back" {"en" "by yourself" "es" "por tu cuenta"}
+   "partials" {"en" "partials" "es" "armónicos"} "sum" {"en" "their sum" "es" "la suma"} "note" {"en" "note" "es" "nota"}
+   "wrong" {"en" "The notebook on the page is the last that could be read." "es" "La página muestra el último cuaderno que se pudo leer."}
+   "too-long" {"en" "only the first 64 notes are used" "es" "solo se usan las 64 primeras notas"}})
+(defn tr [k] (get-in WORDS [k @lang] k))
+(defn in-lang [x] (.inLanguage N x @lang))
+
+;; ── the state of the page ──
+;; :nb the notebook read · :work the work open · :book the reader in it · :sel {:line :i} what is marked in every view
+;; :sounds {line i} what sounds · :seed :picked of the page by ear · :played :judged of the one to play
+(defonce S (atom {}))
+(defonce CLOCK (atom nil))   ; (tests: the time by hand)
+(def T0 (.now SOUND))
+(defn now [] (or @CLOCK (- (.now SOUND) T0)))
+(defn work [] (:work @S)) (defn book [] (:book @S)) (defn nb [] (:nb @S))
+(defn page-of [id] (aget (.-states (nb)) id))
+(defn texts [] (.texts (work)))
+(defn runs? [id r] (boolean (some #{r} (some-> (page-of id) .-run array-seq))))
+
+;; ── the values of the lines: a map as it is read; code, evaluated here (Clojure, by Scittle) ──
+(declare value)
+(defn code? [n] (.isCode N (.text (work) n)))
+(defn notes-of [v] (cond (map? v) (:notes v) :else v))
+(defn evaluate
+  "A line's code, with each line it names bound: @line is that line's notes (a line without notes: its map)."
+  [text seen]
+  (let [rs (array-seq (.refs N text))
+        binds (for [r rs] (str (subs r 1) " (atom " (pr-str (let [v (value r seen)] (or (notes-of v) v))) ")"))
+        r ((.. js/scittle -core -eval_string) (str "(let [" (str/join " " binds) "] (let [r " text "] (if (sequential? r) (vec (take 65 r)) r)))"))]
+    (when-not (and (vector? r) (every? #(and (number? %) (js/Number.isInteger %)) r))
+      (throw (js/Error. (if (= @lang "es") "no da una lista de notas (números enteros)" "it does not give a list of notes (whole numbers)"))))
+    (vec (take 64 r))))
+(defn value
+  ([n] (value n #{}))
+  ([n seen]
+   (when (contains? seen n) (throw (js/Error. (str n (if (= @lang "es") " se lee a sí misma" " reads itself")))))
+   (let [t (.text (work) n)]
+     (if (.isCode N t) (evaluate t (conj seen n)) (js->clj ((.-readEdn K) t) :keywordize-keys true)))))
+(defonce GOOD (atom {}))   ; the last notes a line's code gave, while what is written cannot be read
+(defn line
+  "What a line is to its views: {:kind :notes | :sound | :data, :code? , :notes, :from, :tempo, :wrong}. Code takes the
+   key and the tempo of the first line of notes it reads."
+  [n]
+  (let [[v wrong] (try [(value n) nil] (catch :default e [(get @GOOD n) (.-message e)]))]
+    (when-not wrong (swap! GOOD assoc n v))
+    (cond
+      (code? n) (let [src (some (fn [r] (when-not (code? r) (let [x (value r)] (when (:notes x) x)))) (array-seq (.reads N (texts) n)))]
+                  {:kind :notes :code? true :notes (or v []) :from (or (:from src) "E4") :tempo (or (:tempo src) 96) :wrong wrong})
+      (:notes v) (merge {:kind :notes :from "E4" :tempo 96} v)
+      (:partials v) (assoc v :kind :sound)
+      :else (assoc (or v {}) :kind :data))))
+(defn timbre [] (clj->js (select-keys (try (value "@timbre") (catch :default _ {:partials 6 :fall 1})) [:partials :fall])))
+(defn exercise [k dflt] (or (try (get (value "@exercise") k) (catch :default _ nil)) dflt))
+
+;; ── texts: holes, references, code ──
+(defn hole-html [h]
+  (let [path (.-path h) v (try (.valueAt N (texts) h) (catch :default _ js/undefined))]
+    (cond (undefined? v) (str "<span class='live off'>" (esc (.-src h)) "</span>")
+          (.-ref h) (str "<button class='ref' data-ref='" (esc (first path)) "'>" (esc (first path)) "</button>")
+          (number? v) (let [t (.-text (.locate L (texts) path)) k (last path)]
+                        (str "<span class='live' role='slider' tabindex='0' aria-valuenow='" v "' aria-label='" (esc (if (number? k) (first path) k)) "' data-path='" (esc (js/JSON.stringify path)) "'>" (esc t) "</span>"))
+          :else (esc (.show L v)))))
+(defn words-html [s] (-> (esc s) (str/replace #"\*\*([^*]+)\*\*" "<b>$1</b>") (str/replace #"`([^`]+)`" "<code class='run' role='button' tabindex='0'>$1</code>")))
+(defn paragraph [p] (str "<p>" (str/join (map #(if (string? %) (words-html %) (hole-html %)) (array-seq (.pieces L p)))) "</p>"))
+
+;; ── a line's notes drawn ──
+(def W 640) (def ROW 11)
+(defn range-of [notes] [(apply min -1 notes) (apply max 7 notes)])
+(defn roll [n ln {:keys [cls mark extra]}]
+  (let [notes (:notes ln) cnt (count notes) [lo hi] (range-of notes) cw (/ W (max 8 cnt)) y #(+ 4 (* ROW (- hi %))) h (+ 26 (* ROW (inc (- hi lo))))
+        sel (:sel @S) snd (:sounds @S) edit? (= cls "edit")]
+    (str "<svg class='" cls "' viewBox='0 0 " W " " h "' role='group' aria-label='" (esc n) "' data-line='" (esc n) "' data-row='" (/ ROW h) "'>"
+         ;; the staff's lines, as far as the notes go (E4 is 0: every other key)
+         (str/join (for [d (range lo (inc hi)) :when (even? d)] (str "<line class='lines' x1='0' x2='" W "' y1='" (+ 5 (y d)) "' y2='" (+ 5 (y d)) "'/>")))
+         (str/join
+           (map-indexed
+             (fn [i d]
+               (str "<g class='note" (when (= sel {:line n :i i}) " sel") (when (= snd [n i]) " sounds") (when mark (some->> (mark i) (str " "))) "' data-i='" i "'"
+                    (cond edit? (str " tabindex='0' role='slider' aria-label='" (tr "note") " " (inc i) "' aria-valuenow='" d "' aria-valuetext='" (.nameOf R d (:from ln) @lang) "'")
+                          (= cls "pick") (str " tabindex='0' role='button' aria-label='" (tr "note") " " (inc i) "'")
+                          :else "") ">"
+                    "<rect x='" (* i cw) "' y='0' width='" cw "' height='" h "' fill='transparent'/>"
+                    "<rect class='n' x='" (+ 3 (* i cw)) "' y='" (y d) "' width='" (max 3 (- cw 6)) "' height='" ROW "' rx='3'/>"
+                    (when extra (extra i cw y))
+                    (when (<= cnt 20) (str "<text text-anchor='middle' x='" (* cw (+ i 0.5)) "' y='" (- h 5) "'>" (.nameOf R d (:from ln) @lang) "</text>")) "</g>"))
+             notes))
+         "</svg>")))
+
+;; ── by ear: a copy with one note moved, the same for the same seed ──
+(defn copy-of [n] (let [ln (line n)] (.moved R (clj->js (:notes ln)) (exercise :step 3) (:seed @S))))
+(defn say-picked [n]
+  (when-let [{:keys [i right]} (:picked @S)]
+    (let [c (copy-of n) from (:from (line n)) nm #(.nameOf R % from @lang) k (inc (.-i c)) es (= @lang "es")]
+      (cond right (if es (str "Sí: la " k ".ª, que pasa de " (nm (.-was c)) " a " (nm (.-now c)) ".") (str "Yes: note " k ", from " (nm (.-was c)) " to " (nm (.-now c)) "."))
+            :else (if es (str "Es la " k ".ª, de " (nm (.-was c)) " a " (nm (.-now c)) "; has pulsado la " (inc i) ".ª. Vuelve a oírla.")
+                         (str "It is note " k ", from " (nm (.-was c)) " to " (nm (.-now c)) "; you clicked note " (inc i) ". Hear it again."))))))
+
+;; ── to play: a keyboard of the line's range, and what was judged ──
+(def LETTERS {"a" 0 "w" 1 "s" 2 "e" 3 "d" 4 "f" 5 "t" 6 "g" 7 "y" 8 "h" 9 "u" 10 "j" 11 "k" 12})
+(defonce OCT (atom 60))
+(def BLACK #{1 3 6 8 10})
+(defn keyboard [ln]
+  (let [ms (map #(.midi R % (:from ln)) (:notes ln)) lo (* 12 (js/Math.floor (/ (apply min @OCT ms) 12))) hi (* 12 (js/Math.ceil (/ (inc (apply max (+ 12 @OCT) ms)) 12)))
+        all (range lo (inc hi)) whites (vec (remove #(BLACK (mod % 12)) all)) kw 24 letter (into {} (map (fn [[k v]] [(+ @OCT v) k]) LETTERS)) down (:down @S)
+        key (fn [m x w h cls] (str "<g class='key" (when (= down m) " down") "' data-midi='" m "'><rect class='" cls "' x='" x "' y='1' width='" w "' height='" h "' rx='2'/>"
+                                   (when (and (letter m) (= cls "white")) (str "<text text-anchor='middle' x='" (+ x (/ w 2)) "' y='" (- h 5) "'>" (str/upper-case (letter m)) "</text>")) "</g>"))]
+    (str "<svg viewBox='0 0 " (+ 2 (* kw (count whites))) " 92' aria-label='keyboard'>"
+         (str/join (map-indexed (fn [i m] (key m (+ 1 (* i kw)) kw 88 "white")) whites))
+         (str/join (for [[i m] (map-indexed vector whites) :when (BLACK (mod (inc m) 12)) :when (< m hi)] (key (inc m) (+ 1 (* (inc i) kw) -7) 14 54 "black")))
+         "</svg>")))
+(defn say-judged []
+  (when-let [j (:judged @S)]
+    (let [es (= @lang "es") at (map inc (array-seq (.-stopped j)))]
+      (str (if es (str "Han sonado " (.-heard j) " de " (.-of j) " notas") (str (.-heard j) " of " (.-of j) " notes sounded"))
+           (when (pos? (.-wrong j)) (if es (str ", y " (.-wrong j) " que no " (if (= 1 (.-wrong j)) "está" "están") " en la línea") (str ", and " (.-wrong j) " not in the line"))) ". "
+           (cond (zero? (.-stops j)) (if es "Sin pararte." "You did not stop.")
+                 (seq at) (if es (str "Te has parado antes de la " (str/join ", " (map #(str % ".ª") at)) ".") (str "You stopped before note " (str/join ", " at) "."))
+                 :else (if es (str "Te has parado " (.-stops j) " veces.") (str "You stopped " (.-stops j) " times.")))))))
+
+;; ── the views of a page's lines ──
+(defn button [act k & [attrs]] (str "<button data-act='" act "' " attrs ">" (esc k) "</button>"))
+(defn versions [n]
+  (when (and (.changed (work) n))
+    (let [pin (.-pin (aget (.-lines (work)) n))]
+      (str "<button data-act='pin' data-line='" n "' data-k='' aria-pressed='" (nil? pin) "'>" (tr "yours") "</button>"
+           "<button data-act='pin' data-line='" n "' data-k='0' aria-pressed='" (= 0 pin) "'>" (tr "author") "</button>"))))
+(defn hear-button [n] (if (= n (:playing @S)) (button "stop" (tr "stop")) (button "hear" (str (tr "hear") " " n) (str "data-line='" n "'"))))
+(defn notes-view [id n ln]
+  (cond
+    (runs? id "choice")
+    (let [c (copy-of n) p (:picked @S)]
+      (str (roll n ln {:cls "pick" :mark (fn [i] (when (and p (= i (.-i c))) "found"))
+                       :extra (when p (fn [i cw y] (when (= i (.-i c)) (str "<rect class='moved' x='" (+ 3 (* i cw)) "' y='" (y (.-now c)) "' width='" (- cw 6) "' height='" ROW "' rx='3'/>"))))})
+           "<div class='bar'>" (hear-button n) (if (= :copy (:playing @S)) (button "stop" (tr "stop")) (button "copy" (tr "copy"))) (when p (button "another" (tr "another"))) "</div>"
+           "<p class='say' aria-live='polite'>" (esc (or (say-picked n) "")) "</p>"))
+    (runs? id "follower")
+    (let [j (:judged @S) stops (set (when j (array-seq (.-stopped j))))]
+      (str (roll n ln {:cls "" :mark (fn [i] (when j (if (aget (.-found j) i) "found" "missed")))
+                       :extra (fn [i cw y] (when (stops i) (str "<line class='stop' x1='" (* i cw) "' x2='" (* i cw) "' y1='4' y2='" (- (y (first (range-of (:notes ln)))) 0) "'/>")))})
+           "<div class='keyboard view'>" (keyboard ln) "</div>"
+           "<div class='bar'>" (hear-button n) (button "count" (tr "count")) (button "clear" (tr "clear"))
+           "<select data-act='input' aria-label='input'>" (str/join (for [k ["keys" "midi" "mic"]] (str "<option value='" k "'" (when (= k (:input @S)) " selected") ">" (tr k) "</option>"))) "</select></div>"
+           "<p class='say' aria-live='polite'>" (esc (or (say-judged) "")) "</p>"))
+    :else (str (roll n ln {:cls (if (:code? ln) "" "edit")}) "<div class='bar'>" (hear-button n) (versions n) "</div>")))
+(defn sound-view [n ln]
+  (let [t (clj->js (select-keys ln [:partials :fall])) amps (vec (array-seq (.partials R t))) w (vec (array-seq (.wave R t 240))) bw (min 26 (/ 290 (count amps)))]
+    (str "<svg viewBox='0 0 640 150' role='img' aria-label='" (tr "partials") "' data-line='" n "'>"
+         (str/join (map-indexed (fn [k a] (str "<rect class='n' x='" (* k bw) "' y='" (- 126 (* 118 a)) "' width='" (* 0.72 bw) "' height='" (max 1 (* 118 a)) "' rx='1.5'/>")) amps))
+         "<text x='0' y='146'>" (tr "partials") "</text><polyline fill='none' stroke='var(--ink)' stroke-width='2' points='"
+         (str/join " " (map-indexed (fn [x v] (str (+ 330 (* x 1.29)) "," (.toFixed (- 67 (* 58 v)) 1))) w)) "'/><text x='330' y='146'>" (tr "sum") "</text></svg><div class='bar'>" (versions n) "</div>")))
+(defn view-html [id n]
+  (let [ln (line n)]
+    (case (:kind ln)
+      :notes (if (and (empty? (:notes ln))) (str "<div class='bar'>" (versions n) "</div>") (notes-view id n ln))
+      :sound (sound-view n ln)
+      (str "<div class='line'><b>" (esc n) "</b> <span class='src'>" (esc (.text (work) n)) "</span></div>"))))
+
+;; ── the page drawn ──
+(defn has-line? [n] (some? (aget (.-lines (work)) n)))
+(defn ensure-pages!
+  "A section for each page opened, in the notebook's order; its code editors are kept, not drawn again."
+  []
+  (let [order (filter (set (array-seq (.-pages (book)))) (array-seq (js/Object.keys (.-states (nb))))) host ($ "pages")
+        sig (pr-str (map (fn [id] [id (vec (some-> (page-of id) .-lines array-seq)) (vec (some-> (page-of id) .-run array-seq))]) order))]
+    (when-not (= sig (:sig @S))
+      (swap! S assoc :sig sig)
+      (set! (.-innerHTML host)
+            (str/join (for [id order]
+                        (str "<section class='page' id='p-" id "' data-page='" id "'><h2></h2><div class='text'></div>"
+                             (str/join (for [n (some-> (page-of id) .-lines array-seq) :when (has-line? n)]
+                                         (str "<div class='view'>" (when (code? n) (str "<textarea class='code' rows='2' spellcheck='false' data-line='" n "' aria-label='" n "'></textarea><div class='wrong' data-line='" n "'></div>"))
+                                              "<div class='body' data-line='" n "'></div></div>")))
+                             "</section>")))))))
+(defn offers [] (array-seq (.offers (book) (now))))
+(defn title-of [id] (in-lang (.-title (page-of id))))
+(defn walk-html []
+  (let [w (array-seq (.-walk (book)))]
+    (if (empty? w) (str "<li>" (tr "nothing") "</li>")
+      (str/join (for [r w :let [e (.-event r) k (.-event e)]]
+                  (str "<li><span class='t'>" (.toFixed (.-t r) 0) " s</span> " (esc (title-of (.-page r))) " "
+                       (if (.-to r)
+                         (str "→ " (esc (title-of (.-to r))) "<span class='why'>" (esc (if (= k "user/jump") (tr "back") (in-lang (.-why r)))) "</span>")
+                         (str ":" (esc k) " " (esc (str/join " " (for [f (array-seq (js/Object.keys e)) :when (and (not= f "event") (not (array? (aget e f))))] (str ":" f " " (aget e f)))))
+                              (str/join (for [o (array-seq (.-offers r))] (str "<span class='why'>" (tr "offers") " " (esc (title-of (.-to o))) ": " (esc (in-lang (.-why o))) "</span>")))))
+                       "</li>"))))))
+(defn src-html
+  "A line's text, its selected note marked (linked views)."
+  [n]
+  (let [t (.text (work) n) {l :line i :i} (:sel @S) sp (when (and (= l n) i (not (code? n))) (.spanAt L t #js ["notes" i]))]
+    (if sp (str (esc (subs t 0 (.-start sp))) "<mark>" (esc (.-text sp)) "</mark>" (esc (subs t (.-end sp)))) (esc t))))
+(defn work-html []
+  (str/join (for [n (array-seq (js/Object.keys (.-lines (work)))) :let [l (aget (.-lines (work)) n) ps (array-seq (.-points l)) pin (.-pin l) at (or pin (dec (count ps)))]]
+              (str "<div class='line" (when (= n (:line (:sel @S))) " sel") "'><b>" n "</b> <span class='src'>" (src-html n) "</span>"
+                   (when (code? n) (let [ln (line n)] (str "<div class='key'>= [" (esc (str/join " " (:notes ln))) "]</div>")))
+                   "<div class='points'>" (str/join (map-indexed (fn [k p] (str "<button data-act='pin' data-line='" n "' data-k='" k "' title='" (esc (str (.-by p) (when (.-why p) (str ": " (in-lang (.-why p)))))) "' class='" (cond (and pin (= k pin)) "at pinned" (= k at) "at" :else "") "'>" k "</button>")) ps)) "</div></div>"))))
+(defn render! []
+  (ensure-pages!)
+  (set! (.-textContent ($ "title")) (in-lang (.-title (nb))))
+  (set! (.-textContent ($ "about")) (in-lang (.-about (nb))))
+  (set! (.-textContent ($ "lang")) (tr "other")) (set! (.-textContent ($ "again")) (tr "restart"))
+  (let [os (offers) here (.-page (book)) read (set (array-seq (.-pages (book)))) focus (some-> js/document.activeElement (.closest ".note, .live, [data-act]"))
+        ;; (what is drawn again keeps the keyboard's focus: the same thing, found again by where it is)
+        again (when focus (let [ks (.closest focus "[data-page]") q (cond (.matches focus ".note") (str ".note[data-i='" (.-i (.-dataset focus)) "']")
+                                                                           (.matches focus ".live") (str ".live[data-path='" (.-path (.-dataset focus)) "']")
+                                                                           :else (str "[data-act='" (.-act (.-dataset focus)) "']"))
+                                b (.closest focus ".body")]
+                            (str (when ks (str "#" (.-id ks) " ")) (when b (str ".body[data-line='" (.-line (.-dataset b)) "'] ")) q)))]
+    (html! ($ "map") (str/join (for [id (array-seq (js/Object.keys (.-states (nb))))]
+                                 (str "<button data-go='" id "'" (when (= id here) " aria-current='page'") " class='" (cond (= id here) "here" (some #(= id (.-to %)) os) "offered" (read id) "read" :else "") "'>" (esc (title-of id)) "</button>"))))
+    (doseq [s ($$ ".page") :let [id (.-page (.-dataset s)) pg (page-of id)] :when pg]
+      (set! (.-textContent (.querySelector s "h2")) (title-of id))
+      (html! (.querySelector s ".text") (str/join (map paragraph (array-seq (.paragraphs N pg @lang)))))
+      (doseq [t (array-seq (.querySelectorAll s "textarea.code")) :let [n (.-line (.-dataset t)) v (.text (work) n)]]
+        (when-not (= v (.-value t)) (set! (.-value t) v)))
+      (doseq [w (array-seq (.querySelectorAll s ".wrong"))] (set! (.-textContent w) (str (when-let [m (:wrong (line (.-line (.-dataset w))))] (str "✗ " m)))))
+      (doseq [b (array-seq (.querySelectorAll s ".body"))] (html! b (view-html id (.-line (.-dataset b))))))
+    (html! ($ "offers") (str/join (map-indexed (fn [i o] (str "<button class='offer' data-offer='" i "'><b>" (esc (title-of (.-to o)))
+                                                                (when-let [x (.-set o)] (str " · " (esc (first (.-path x))) " " (.-was x) " → " (.-value x))) "</b><span>" (esc (in-lang (.-why o))) "</span></button>")) os)))
+    (html! ($ "work") (work-html)) (html! ($ "walk") (walk-html))
+    (html! (first ($$ ".tabs")) (str/join (for [k ["notebook" "work" "walk"]] (str "<button role='tab' data-tab='" k "' aria-selected='" (= k (:tab @S)) "'>" (tr k) "</button>"))))
+    (doseq [k ["notebook" "work" "walk"]] (set! (.-hidden ($ (str "panel-" k))) (not= k (:tab @S))))
+    (doseq [p ($$ "[data-say]")] (set! (.-textContent p) (tr (str "say-" (.-say (.-dataset p))))))
+    (when (and again (not (.-isConnected focus))) (some-> (js/document.querySelector again) (.focus #js {:preventScroll true})))))
+
+;; ── what happens ──
+(defn happened! [ev on] (.event (book) (clj->js ev) on (now)) (render!))
+(defn forget-tries! [] (swap! S assoc :picked nil :judged nil :played []))
+(defn show-page! []
+  (when-let [s ($ (str "p-" (.-page (book))))]
+    (.scrollIntoView s #js {:behavior (if (.-matches (js/matchMedia "(prefers-reduced-motion: reduce)")) "auto" "smooth")})))
+(defn arrived! [] (forget-tries!) (swap! S update :seed inc) (render!) (show-page!))
+(defn take-offer! [i] (when-let [o (nth (offers) i nil)] (.stop SOUND) (.go (book) (.-state o) (.-tr o) (now)) (arrived!)))
+(defn jump! [id] (.stop SOUND) (.jump (book) id (now)) (arrived!))
+(defn change!
+  "A value of the work written (a token, or a number), as part of a gesture: one gesture, one point of its history."
+  [path v gesture]
+  (when (.set (work) (clj->js path) v #js {:t (now) :gesture gesture}) (forget-tries!) (render!) true))
+(defn changed! [n on] (happened! {:event "value/changed" :of n} on))
+(defn sounding! [n midis tempo copy? on]
+  (swap! S assoc :playing (if copy? :copy n))
+  (.play SOUND (clj->js midis) tempo (timbre)
+         ;; (of the copy nothing is shown while it sounds but its place: which note changed is for the ear)
+         (fn [i] (swap! S assoc :sounds [n i]) (render!))
+         (fn [whole] (swap! S assoc :sounds nil :playing nil) (if (and whole (not copy?)) (happened! {:event "sound/end" :of n} on) (render!))))
+  (render!))
+(defn hear! [n on] (let [ln (line n)] (when (seq (:notes ln)) (.stop SOUND) (sounding! n (map #(.midi R % (:from ln)) (:notes ln)) (:tempo ln) false on))))
+(defn choice-line [] (some (fn [id] (when (runs? id "choice") (first (array-seq (.-lines (page-of id)))))) (array-seq (.-pages (book)))))
+(defn follow-line [] (some (fn [id] (when (runs? id "follower") [id (first (array-seq (.-lines (page-of id))))])) (array-seq (.-pages (book)))))
+(defn hear-copy! [n on] (let [ln (line n)] (.stop SOUND) (sounding! n (map #(.midi R % (:from ln)) (array-seq (.-notes (copy-of n)))) (:tempo ln) true on)))
+(defn pick! [n i on]
+  (when-not (:picked @S)
+    (let [right (= i (.-i (copy-of n)))]
+      (swap! S assoc :picked {:i i :right right} :sel {:line n :i i})
+      (happened! {:event "answer/given" :right right :step (exercise :step 3)} on))))
+
+;; ── a player heard ──
+(declare judge!)
+(defn heard! [midi]
+  (when-let [[id n] (follow-line)]
+    (when (:judged @S) (swap! S assoc :judged nil :played []))
+    (swap! S update :played conj {:t (now) :midi midi :dur 0.3})
+    (swap! S assoc :down midi)
+    (js/setTimeout (fn [] (when (= midi (:down @S)) (swap! S assoc :down nil) (render!))) 180)
+    (judge!) (render!)))
+(defn judge!
+  "Judges the playing if it is over: called at each note, and as time passes."
+  []
+  (when-let [[id n] (follow-line)]
+    (let [ln (line n) ns (clj->js (:notes ln)) played (clj->js (:played @S)) tempo (exercise :tempo 60)]
+      (when (and (nil? (:judged @S)) (.over R ns (:from ln) played tempo (now)))
+        (let [j (.told R ns (:from ln) played tempo)] (swap! S assoc :judged j) (.event (book) j id (now)) (render!))))))
+(defonce TICK (js/setInterval (fn [] (when (seq (:played @S)) (judge!))) 250))
+(defn say! [s] (set! (.-textContent ($ "status")) s))
+(defn midi-on! []
+  (if-not (.-requestMIDIAccess js/navigator) (say! (if (= @lang "es") "Este navegador no tiene Web MIDI." "This browser has no Web MIDI."))
+    (-> (.requestMIDIAccess js/navigator)
+        (.then (fn [acc] (doseq [i (array-seq (js/Array.from (.values (.-inputs acc))))]
+                           (set! (.-onmidimessage i) (fn [e] (let [d (.-data e)] (when (and (= 0x90 (bit-and (aget d 0) 0xf0)) (pos? (aget d 2))) (.note SOUND (aget d 1) (timbre)) (heard! (aget d 1)))))))
+                         (say! (str (.-size (.-inputs acc)) " MIDI"))))
+        (.catch (fn [e] (say! (str "MIDI: " (.-message e))))))))
+(defn input! [k]
+  (swap! S assoc :input k) (.deaf SOUND) (say! "")
+  (case k "midi" (midi-on!) "mic" (-> (.listen SOUND heard!) (.catch (fn [e] (say! (.-message e))))) nil))
+(defn press! [m] (.note SOUND m (timbre)) (heard! m))
+
+;; ── the notebook read again while it is read ──
+(defn edited! []
+  (let [src (.-value ($ "nb-text"))]
+    (try
+      (let [x ((.-readEdn K) src) ps (array-seq (.problems N x (texts)))]
+        (if (seq ps) (set! (.-textContent ($ "nb-wrong")) (str (str/join "\n" (map #(str "✗ " %) ps)) "\n" (tr "wrong")))
+          (let [inputs (if (book) (.-inputs (.-plan (book))) #js [])]
+            (set! (.-textContent ($ "nb-wrong")) "")
+            (swap! S assoc :nb x :book (.openNotebook N x (work) #js {:inputs inputs}))
+            (render!))))
+      (catch :default e (set! (.-textContent ($ "nb-wrong")) (str "✗ " (.-message e) "\n" (tr "wrong")))))))
+(defn restart! []
+  (.stop SOUND)
+  (reset! GOOD {})
+  (reset! S {:work (.openWork N (.readWork N (.-work K))) :tab (or (:tab @S) "notebook") :seed 1 :played [] :input "keys"})
+  (set! (.-value ($ "nb-text")) (.-notebook K))
+  (edited!))
+
+;; ── gestures: a number dragged (in the text, or with ⌥ in code), a note dragged, their keys ──
+(defonce DRAG (atom nil))
+(defonce GESTURE (atom 0))
+(defn page-at [el] (some-> (.closest el "[data-page]") .-dataset .-page))
+(defn steps-to! [d n fine]
+  (case (:kind d)
+    :live (when (change! (:path d) (.nudge L (:text d) n #js {:fine fine}) (:g d)) (swap! DRAG assoc :moved true))
+    :notebook (do (set! (.-value ($ "nb-text")) (.setAt L (:src d) (:path d) (.nudge L (:text d) n #js {:fine fine}))) (edited!))
+    :note (let [v (max -7 (min 14 (+ (:v d) n))) path [(:line d) "notes" (:i d)]]
+            (when (change! path v (:g d))
+              (swap! DRAG assoc :moved true)
+              (.note SOUND (.midi R v (:from (line (:line d)))) (timbre) nil 0.3)))))
+(defn drag! [e d] (swap! GESTURE inc) (reset! DRAG (assoc d :x (.-clientX e) :y (.-clientY e) :g @GESTURE)))
+(.addEventListener js/document "pointerdown"
+  (fn [e]
+    (let [t (.-target e) live (.closest t ".live[data-path]") g (.closest t ".edit .note") ta (.closest t "textarea")]
+      (cond
+        live (let [path (js->clj (js/JSON.parse (.-path (.-dataset live))))]
+               (.preventDefault e) (.focus live #js {:preventScroll true})
+               (drag! e {:kind :live :path path :text (.-textContent live) :line (first path) :page (page-at live)}))
+        g (let [svg (.closest g "svg") n (.-line (.-dataset svg)) i (js/parseInt (.-i (.-dataset g)) 10) v (nth (:notes (line n)) i)]
+            (.preventDefault e) (.focus g #js {:preventScroll true})
+            (swap! S assoc :sel {:line n :i i})
+            (.note SOUND (.midi R v (:from (line n))) (timbre) nil 0.3)
+            (drag! e {:kind :note :line n :i i :v v :page (page-at g) :row (* (js/parseFloat (.-row (.-dataset svg))) (.-height (.getBoundingClientRect svg)))})
+            (render!))
+        (and ta (.-altKey e))
+        (let [e2 #js {:clientX (.-clientX e) :clientY (.-clientY e)}]
+          (js/requestAnimationFrame   ; (the caret is where the pointer is only once the browser has put it there)
+            (fn [] (let [src (.-value ta) at (.-selectionStart ta)]
+                     (if (= "nb-text" (.-id ta))
+                       (when-let [a (.numberAt L src at)] (drag! e2 {:kind :notebook :src src :path (.-path a) :text (.-text a)}))
+                       (let [n (.-line (.-dataset ta)) k (first (keep-indexed (fn [k x] (when (<= (.-start x) at (.-end x)) k)) (array-seq (.numbers L src))))]
+                         (when k (drag! e2 {:kind :live :path [n k] :text (.-text (aget (.numbers L src) k)) :line n :page (page-at ta)}))))))))
+        :else nil))))
+(.addEventListener js/window "pointermove"
+  (fn [e] (when-let [d @DRAG]
+            (if (= :note (:kind d)) (steps-to! d (js/Math.round (/ (- (:y d) (.-clientY e)) (:row d))) false)
+              (steps-to! d (js/Math.round (/ (- (.-clientX e) (:x d)) 8)) (.-shiftKey e))))))
+(defn drop! [] (when-let [d @DRAG] (reset! DRAG nil) (when (and (:moved d) (:line d)) (changed! (:line d) (:page d)))))
+(.addEventListener js/window "pointerup" drop!)
+(.addEventListener js/window "pointercancel" drop!)
+(doseq [k ["keydown" "keyup"]] (.addEventListener js/document k (fn [e] (.toggle (.-classList js/document.body) "alt" (.-altKey e)))))
+(.addEventListener js/window "blur" (fn [] (.remove (.-classList js/document.body) "alt")))
+
+(defn write-code! [n text on] (when (.write (work) n text #js {:t (now)}) (forget-tries!) (render!) (when-not (:wrong (line n)) (changed! n on))))
+(defn use-code!
+  "The code of a text, put in the page's line of code."
+  [el] (when-let [t (.querySelector (.closest el ".page") "textarea.code")] (write-code! (.-line (.-dataset t)) (.-textContent el) (page-at el))))
+(.addEventListener js/document "click"
+  (fn [e]
+    (let [t (.-target e) b (.closest t "button, .key, .pick .note, code.run")]
+      (when b
+        (let [d (.-dataset b) on (page-at b)]
+          (cond
+            (.-go d) (jump! (.-go d))
+            (.-offer d) (take-offer! (js/parseInt (.-offer d) 10))
+            (.-tab d) (do (swap! S assoc :tab (.-tab d)) (render!))
+            (.-ref d) (do (swap! S assoc :sel {:line (.-ref d)} :tab "work") (render!))
+            (.-midi d) (press! (js/parseInt (.-midi d) 10))
+            (.matches b "code.run") (use-code! b)
+            (.matches b ".note") (pick! (.-line (.-dataset (.closest b "svg"))) (js/parseInt (.-i d) 10) on)
+            (= "lang" (.-id b)) (do (swap! lang #(if (= % "es") "en" "es")) (try (.setItem js/localStorage "kairotic.lang" @lang) (catch :default _ nil)) (render!))
+            (= "again" (.-id b)) (restart!)
+            :else
+            (let [n (or (.-line d) (some-> (.closest b ".body") .-dataset .-line))]
+              (case (.-act d)
+                "hear" (hear! n on) "stop" (do (.stop SOUND) (render!)) "copy" (hear-copy! n on)
+                "another" (do (swap! S update :seed inc) (forget-tries!) (render!))
+                "count" (do (forget-tries!) (render!) (.count SOUND (exercise :tempo 60) (fn [_])))
+                "clear" (do (forget-tries!) (render!))
+                "pin" (do (.pin (work) n (when-not (= "" (.-k d)) (js/parseInt (.-k d) 10))) (forget-tries!) (render!))
+                nil))))))))
+(.addEventListener js/document "change" (fn [e] (when (= "input" (.-act (.-dataset (.-target e)))) (input! (.-value (.-target e))))))
+;; (code is evaluated as it is written, and is one point of the history when the reader leaves it or rests)
+(defonce REST (atom nil))
+(defonce WRITING (atom nil))
+(defn rested! [] (when-let [w @WRITING] (reset! WRITING nil) (js/clearTimeout @REST) (when-not (:wrong (line (:line w))) (changed! (:line w) (:page w)))))
+(.addEventListener js/document "input"
+  (fn [e] (let [t (.-target e)]
+            (cond (= "nb-text" (.-id t)) (edited!)
+                  (.matches t "textarea.code")
+                  (let [n (.-line (.-dataset t))]
+                    (when-not (= n (:line @WRITING)) (rested!) (swap! GESTURE inc) (reset! WRITING {:line n :page (page-at t) :g @GESTURE}))
+                    (.write (work) n (.-value t) #js {:t (now) :gesture (:g @WRITING)})
+                    (forget-tries!) (render!)
+                    (js/clearTimeout @REST) (reset! REST (js/setTimeout rested! 1200)))))))
+(.addEventListener js/document "focusout" (fn [e] (when (.matches (.-target e) "textarea.code") (rested!))))
+(.addEventListener js/document "keydown"
+  (fn [e]
+    (let [t (.-target e) up ({"ArrowUp" 1 "ArrowRight" 1 "ArrowDown" -1 "ArrowLeft" -1} (.-key e)) k (str/lower-case (.-key e)) enter (#{"Enter" " "} (.-key e))
+          live (.closest t ".live[data-path]") g (.closest t ".edit .note") pick (.closest t ".pick .note")]
+      (cond
+        (or (.-metaKey e) (.-ctrlKey e) (.matches t "textarea, select")) nil
+        (and up live) (let [path (js->clj (js/JSON.parse (.-path (.-dataset live))))]
+                        (.preventDefault e) (swap! GESTURE inc)
+                        (when (change! path (.nudge L (.-textContent live) up #js {:fine (.-shiftKey e)}) @GESTURE) (changed! (first path) (page-at live))))
+        (and up g) (let [n (.-line (.-dataset (.closest g "svg"))) i (js/parseInt (.-i (.-dataset g)) 10)]
+                     (.preventDefault e) (swap! GESTURE inc) (swap! S assoc :sel {:line n :i i})
+                     (reset! DRAG nil) (steps-to! {:kind :note :line n :i i :v (nth (:notes (line n)) i) :g @GESTURE} up false) (changed! n (page-at g)))
+        (and enter pick) (do (.preventDefault e) (pick! (.-line (.-dataset (.closest pick "svg"))) (js/parseInt (.-i (.-dataset pick)) 10) (page-at pick)))
+        (and enter (.matches t "code.run")) (do (.preventDefault e) (use-code! t))
+        (or (.-repeat e) (.-altKey e) (nil? (follow-line)) (not= "keys" (:input @S))) nil
+        (= k "z") (do (swap! OCT #(max 24 (- % 12))) (render!))
+        (= k "x") (do (swap! OCT #(min 96 (+ % 12))) (render!))
+        (LETTERS k) (press! (+ @OCT (LETTERS k)))))))
+
+(restart!)
+(say! "")
+(set! (.-kairoticNotebookPage js/window)
+      #js {:clock (fn [t] (reset! CLOCK t)) :now now :book book :work work
+           :line (fn [n] (clj->js (line n))) :copy (fn [] (copy-of (choice-line)))
+           :heard heard! :judge judge! :restart restart! :offers (fn [] (clj->js (map #(.-to %) (offers))))})
+(set! (.-kairoticReady js/window) true)
+</script>

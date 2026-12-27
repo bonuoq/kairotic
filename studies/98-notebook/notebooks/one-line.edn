@@ -1,0 +1,92 @@
+; SPDX-License-Identifier: MPL-2.0
+; A notebook: a plan (Study 83) whose states are pages. A page says its :title and :text ({:en :es}; the text's holes
+; name values of the work, {[@line :tempo]}, and lines, {@line}), the :lines it is about (shown as each is), what it
+; :run-s (:choice, by ear; :follower, playing), and the ways :on. Each way is :by :hand: its :when says when it is
+; offered, its :why is read by the reader, who goes, or goes anywhere else. The lines are in one-line.work.edn.
+{:plan/id :one-line
+ :title {:en "One line" :es "Una línea"}
+ :about {:en "For a musician new to Kairotic. Every page is about the same line: what you change on one is changed on all."
+         :es "Para un músico que empieza con Kairotic. Todas las páginas tratan de la misma línea: lo que cambias en una cambia en todas."}
+ :initial :line
+ :states
+ {:line
+  {:title {:en "The line" :es "La línea"}
+   :text {:en ["Eight minims falling a fourth, twice, as a pavan would. They sound at {[@line :tempo]} a minute."
+               "Drag a note up or down. Every page after this one uses {@line} as you leave it."]
+          :es ["Ocho blancas que bajan una cuarta, dos veces, como en una pavana. Suenan a {[@line :tempo]} por minuto."
+               "Arrastra una nota arriba o abajo. Todas las páginas que siguen usan {@line} como la dejes."]}
+   :lines ["@line"]
+   :on [{:when {:event :value/changed :of "@line"} :by :hand :to :code
+         :why {:en "you have changed it by hand; a function changes all of it at once"
+               :es "la has cambiado a mano; una función la cambia entera de una vez"}}
+        {:when {:event :sound/end :of "@line"} :by :hand :to :listen
+         :why {:en "you have heard all of it: see if you notice when it changes"
+               :es "ya la has oído entera: a ver si notas cuándo cambia"}}]}
+
+  :listen
+  {:title {:en "Which note changes?" :es "¿Qué nota cambia?"}
+   :text {:en ["Hear {@line}, then a copy with one note moved {[@exercise :step]} steps. Click the note that changed."]
+          :es ["Oye {@line} y después una copia con una nota movida {[@exercise :step]} grados. Pulsa la nota que ha cambiado."]}
+   :lines ["@line"]
+   :run [:choice]
+   :on [{:id :smaller :when {:event :answer/given :right true} :by :hand :to :listen
+         :do {:set ["@exercise" :step [:- 1]]}
+         :why {:en "you found it: again, with a smaller change" :es "la has encontrado: otra vez, con un cambio más pequeño"}}
+        {:when {:event :answer/given :right true} :by :hand :to :play
+         :why {:en "you hear it well: try to play it" :es "la oyes bien: prueba a tocarla"}}
+        {:id :again :when {:event :answer/given :right false} :by :hand :to :listen
+         :why {:en "another note this time" :es "esta vez cambiará otra nota"}}
+        {:when {:event :answer/given :right false} :by :hand :to :code
+         :why {:en "seeing it written helps to hear it" :es "verla escrita ayuda a oírla"}}]}
+
+  :play
+  {:title {:en "Play it" :es "Tócala"}
+   :text {:en ["Play {@line} at {[@exercise :tempo]} a minute, without stopping, in any octave."]
+          :es ["Toca {@line} a {[@exercise :tempo]} por minuto, sin pararte, en cualquier octava."]}
+   :lines ["@line"]
+   :run [:follower]
+   :on [{:id :slower :when {:event :rubric/judged :stops [:> 0]} :by :hand :to :play
+         :do {:set ["@exercise" :tempo [:* 0.75]]}
+         :why {:en "you stopped on the way: the same, slower" :es "te has parado por el camino: lo mismo, más despacio"}}
+        {:when {:event :rubric/judged :stops 0} :by :hand :to :code
+         :why {:en "you played it through: now transform it" :es "la has tocado de un tirón: ahora transfórmala"}}]}
+
+  :code
+  {:title {:en "The answer, in code" :es "La respuesta, en código"}
+   :text {:en ["An answer in a mirror: what went down goes up. {@answer} is not a copy. It is worked out from {@line}, taking each note from {[@answer 0]}. Drag that number and see where it goes."
+               "It is Clojure, and you can write another. Backwards: `(reverse @line)`. Each note twice: `(mapcat (fn [n] [n n]) @line)`."]
+          :es ["Una respuesta en espejo: lo que bajaba, sube. {@answer} no es una copia. Se calcula a partir de {@line}, restando cada nota de {[@answer 0]}. Arrastra ese número y mira adónde va."
+               "Es Clojure, y puedes escribir otra. Al revés: `(reverse @line)`. Cada nota dos veces: `(mapcat (fn [n] [n n]) @line)`."]}
+   :lines ["@line" "@answer"]
+   :on [{:when {:event :value/changed :of "@answer"} :by :hand :to :timbre
+         :why {:en "you have two lines now: give them a sound of your own" :es "ya tienes dos líneas: dales un sonido tuyo"}}
+        {:when {:event :sound/end :of "@answer"} :by :hand :to :own
+         :why {:en "a line and its answer make a phrase: write yours" :es "una línea y su respuesta ya son una frase: escribe la tuya"}}]}
+
+  :timbre
+  {:title {:en "What the sound is made of" :es "De qué está hecho el sonido"}
+   :text {:en ["Each note is a sum of {[@timbre :partials]} partials. Partial k is k to the power {[@timbre :fall]} times weaker than the first. At 0 they are all as loud; at 3 there is little but the first."
+               "This sound is {@timbre}: every page uses it, those above too."]
+          :es ["Cada nota es una suma de {[@timbre :partials]} armónicos. El armónico k suena k elevado a {[@timbre :fall]} veces más débil que el primero. Con 0 suenan todos igual de fuertes; con 3 queda poco más que el primero."
+               "Este sonido es {@timbre}: lo usan todas las páginas, también las de arriba."]}
+   :lines ["@timbre" "@line"]
+   :on [{:when {:event :value/changed :of "@timbre"} :by :hand :to :listen
+         :why {:en "the page to hear by ear, now with your sound" :es "la página de oído, ahora con tu sonido"}}
+        {:when {:event :sound/end :of "@line"} :by :hand :to :own
+         :why {:en "you have a line and a sound: write your piece" :es "ya tienes línea y sonido: escribe tu pieza"}}]}
+
+  :own
+  {:title {:en "Your page" :es "Tu página"}
+   :text {:en ["Nothing to get right here. {@own} joins what you have made, in the order you write it."
+               "With an ending, for instance: `(concat @line @answer (take 4 @line) [0])`."]
+          :es ["Aquí no hay nada que acertar. {@own} junta lo que has hecho, en el orden que escribas."
+               "Por ejemplo, con un final: `(concat @line @answer (take 4 @line) [0])`."]}
+   :lines ["@own"]
+   :on [{:when {:event :sound/end :of "@own"} :by :hand :to :line
+         :why {:en "move a note again: your piece follows" :es "vuelve a mover una nota: tu pieza la sigue"}}]}}
+
+ :tests
+ [{:id :offered-not-taken :moments [[1 {:event :value/changed :of "@line"}]] :expect [:line] :offers [:code]}
+  {:id :both-offers-stand :moments [[1 {:event :value/changed :of "@line"}] [5 {:event :sound/end :of "@line"}]] :expect [:line] :offers [:code :listen]}
+  {:id :the-reader-goes :moments [[5 {:event :sound/end :of "@line"}] [6 {:event :user/go :state "line" :tr 1}]] :expect [:listen] :offers []}
+  {:id :wrong-then-right :moments [[1 {:event :user/go :state "line" :tr 1}] [2 {:event :answer/given :right false}] [3 {:event :answer/given :right true}]] :expect [:listen] :offers [:smaller :play]}]}

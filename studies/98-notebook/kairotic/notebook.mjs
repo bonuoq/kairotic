@@ -1,0 +1,197 @@
+// SPDX-License-Identifier: MPL-2.0
+// Kairotic · Study 98 · notebook: the model of an interactive notebook, without a page.
+//
+//   a notebook    a plan of Study 83 whose states are pages: a page is a state with a :title, a :text and the :lines
+//                 it is about. Its text's holes ({[@line :tempo]}, {@line}: live.mjs) name values of the work
+//   the work      named lines, one text each (a map of data, or code), shared by every page: pages are linked because
+//                 they are about the same line, not by copies. What the reader changes goes into that line's history;
+//                 pinning a line at an earlier point is how the author's version is heard again, nothing being lost
+//   the ways on   transitions :by :hand: the plan offers them when their :when holds, with their :why; the reader takes
+//                 one, or goes to any page. One may change the work as it is taken (:do {:set ["@exercise" :step [:- 1]]})
+//   the walk      the pages read, the answers, what was offered and why: kept apart from the work, as a take is. The
+//                 plan's inputs are enough to run it again
+//
+// Pure: no clock, no sound, no page; the code of a line is evaluated by the page (it is Clojure: Scittle).
+import { machine, problems as planProblems, allStates } from "../../83-plan/kairotic/plan.mjs";
+import { resolve as change, SIGNS } from "../../90-form/kairotic/form.mjs";
+import { tokens, spanAt, pieces, locate, writeAt, numbers } from "../../_shared/live.mjs";
+import { readEdn } from "../../75-voice/kairotic/edn.mjs";
+
+/** What a page may :run, and what each reads of the work. */
+export const RUNS = { choice: "one note of the line is moved: which? (:answer/given)", follower: "the line is played and judged (:rubric/judged)" };
+/** The values whose limits are known (those the sound and the exercises read): dragging or changing one stays within. */
+export const RANGES = { tempo: [20, 300], step: [1, 7], partials: [1, 32], fall: [0, 4] };
+const isLine = (x) => typeof x === "string" && /^@[A-Za-z0-9_-]+$/.test(x);
+
+/** A text in the language asked: a string, a vector, or {:en … :es …} (the other one if that is missing). */
+export const inLanguage = (x, lang) => (x && typeof x === "object" && !Array.isArray(x) ? x[lang] ?? x.en ?? x.es : x) ?? "";
+/** A page's paragraphs in a language. */
+export const paragraphs = (page, lang) => [].concat(inLanguage(page && page.text, lang)).filter(Boolean);
+
+// ── the work ──
+/** The file of a work → {"@name": text}: each line's text as it is written there. */
+export function readWork(src) {
+  const data = readEdn(src), out = {};
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("a work is a map of lines, {\"@name\" …}");
+  for (const n of Object.keys(data)) { if (!isLine(n)) throw new Error(`"${n}" is not a line's name ("@name")`); out[n] = spanAt(src, [n]).text; }
+  return out;
+}
+export const isCode = (text) => String(text).trim()[0] === "(";
+/** The other lines a line's code reads (@name outside its strings and comments). */
+export const refs = (text) => !isCode(text) ? [] : [...new Set(tokens(text).filter((t) => t.type === "atom" && isLine(t.text)).map((t) => t.text))];
+/** The names read by a line's code, by the code of those, and so on; a line that reads itself is among its own. */
+export function reads(texts, name) {
+  const out = new Set(), go = (n) => { for (const r of refs(texts[n] ?? "")) if (!out.has(r)) { out.add(r); go(r); } };
+  go(name);
+  return [...out];
+}
+/** What a hole says: the value written there (undefined if nothing is). A reference: its name. */
+export function valueAt(texts, hole) {
+  if (hole.ref) return texts[hole.path[0]] === undefined ? undefined : hole.path[0];
+  const at = locate(texts, hole.path);
+  return at ? readEdn(at.text) : undefined;
+}
+const clamp = (v, key) => { const r = RANGES[key]; return r ? Math.min(r[1], Math.max(r[0], v)) : v; };
+/** A number as a token, no longer than it needs: 45, 0.75. */
+const token = (v) => (typeof v === "number" ? String(Math.round(v * 1000) / 1000) : typeof v === "string" ? JSON.stringify(v) : String(v));
+
+/** A work open: its lines, each with its history. points: [{text, by, t}], the first the author's; pin: the point it
+ *  is held at, or null (the last). */
+export function openWork(texts) {
+  const lines = {};
+  for (const [n, text] of Object.entries(texts)) lines[n] = { points: [{ text, by: "author", t: 0 }], pin: null };
+  const line = (n) => { if (!lines[n]) throw new Error(`no line ${n}`); return lines[n]; };
+  const textOf = (n) => { const l = line(n); return l.points[l.pin ?? l.points.length - 1].text; };
+  const W = {
+    lines,
+    text: textOf,
+    texts: () => Object.fromEntries(Object.keys(lines).map((n) => [n, textOf(n)])),
+    /** A line written anew: a point of its history. Changes with the same :gesture (a drag) are one point. Writing
+     *  on a line that is pinned starts from what it is pinned to, and lets it go. → whether it changed. */
+    write(n, text, { by = "reader", t = 0, gesture = null, why } = {}) {
+      const l = line(n), last = l.points[l.points.length - 1];
+      if (text === textOf(n)) return false;
+      const point = { text, by, t, ...(why ? { why } : {}), ...(gesture !== null ? { gesture } : {}) };
+      if (l.pin !== null && l.pin < l.points.length - 1) point.from = l.pin;
+      if (gesture !== null && last.gesture === gesture && l.pin === null) l.points[l.points.length - 1] = { ...point, ...(last.from !== undefined ? { from: last.from } : {}) };
+      else l.points.push(point);
+      l.pin = null;
+      return true;
+    },
+    /** A value written at a hole's path (["@line", "tempo"], ["@answer", 0]), kept within its limits. */
+    set(path, value, opts) {
+      const key = path[path.length - 1];
+      const tok = typeof value === "string" ? (RANGES[key] && Number(value) !== clamp(Number(value), key) ? token(clamp(Number(value), key)) : value) : token(clamp(value, key));
+      const { of, text } = writeAt(W.texts(), path, tok);
+      return W.write(of, text, opts);
+    },
+    /** Holds a line at a point of its history (0: the author's), or lets it go (null). */
+    pin(n, k) { const l = line(n); if (k !== null && !l.points[k]) throw new Error(`${n} has no point ${k}`); l.pin = k === l.points.length - 1 ? null : k; },
+    changed: (n) => line(n).points.length > 1,
+  };
+  return W;
+}
+
+/** What a :do {:set [line key value]} would write: → {path, was, value}, the value within its limits; a sign ([:- 1],
+ *  Study 90's) changes what the line had. null: it does nothing the notebook knows. */
+export function setting(texts, act) {
+  if (!act || !Array.isArray(act.set)) return null;
+  const path = act.set.slice(0, -1), v = act.set[act.set.length - 1], was = valueAt(texts, { path });
+  if (was === undefined) return null;
+  const to = change(v, was), whole = Number.isInteger(was) && typeof to === "number" ? Math.round(to) : to;
+  return { path, was, value: typeof whole === "number" ? clamp(whole, path[path.length - 1]) : whole };
+}
+
+// ── what is wrong ──
+/** What is wrong with a notebook over a work's texts, as sentences: the plan's problems, then its pages'. */
+export function problems(nb, texts) {
+  const out = planProblems(nb);
+  if (!nb || !nb.states) return out;
+  for (const n of Object.keys(texts)) {
+    for (const r of refs(texts[n])) if (texts[r] === undefined) out.push(`${n} reads ${r}, which is not a line of the work`);
+    if (reads(texts, n).includes(n)) out.push(`${n} reads itself`);
+  }
+  for (const [name, page] of Object.entries(nb.states)) {
+    const at = `page :${name}`;
+    if (!page.title) out.push(`${at}: no :title`);
+    for (const l of page.lines || []) if (texts[l] === undefined) out.push(`${at}: :lines names ${l}, which is not a line of the work`);
+    for (const r of page.run || []) if (!RUNS[r]) out.push(`${at}: :run :${r} is not one of ${Object.keys(RUNS).map((k) => ":" + k).join(" ")}`);
+    const seen = new Set();
+    for (const lang of ["en", "es"]) for (const p of paragraphs(page, lang)) for (const h of pieces(p))
+      if (typeof h !== "string" && !seen.has(h.src) && valueAt(texts, h) === undefined) { seen.add(h.src); out.push(`${at}: ${h.src} names nothing of the work`); }
+    (Array.isArray(page.on) ? page.on : []).forEach((tr, i) => {
+      const w = `${at}, way ${tr.id ? ":" + tr.id : i}`;
+      if (tr.to !== undefined && tr.by !== "hand") out.push(`${w}: a page is left :by :hand (the reader decides; its :when says when it is offered)`);
+      if (tr.by === "hand" && tr.when && !tr.why) out.push(`${w}: offered with no :why`);
+      if (tr.do && !setting(texts, tr.do)) out.push(`${w}: :do is {:set ["@line" :key value]}, a value of the work or a change of it (${SIGNS.map((s) => ":" + s).join(" ")})`);
+    });
+  }
+  return out;
+}
+
+// ── a notebook read ──
+/** A notebook open over a work: the reader's place in it. Every call says when (t, seconds). */
+export function openNotebook(nb, work, { t = 0, inputs = [] } = {}) {
+  let M = machine(nb, { t });
+  const walk = [], pages = [nb.initial];
+  const page = () => M.paths[0].split("/")[0];
+  const seen = () => { if (!pages.includes(page())) pages.push(page()); };
+  const note = (r) => { walk.push(r); return r; };
+  const told = (r) => (r.offered || []).map((o) => ({ to: [].concat(o.to).join("/"), tr: o.tr, why: o.why }));
+
+  const R = {
+    get page() { return page(); },
+    get plan() { return M; },
+    /** The pages opened, in the order the reader opened them. */
+    pages,
+    /** The walk: [{t, page, event}, and what it offered (offers) or how it went on (to, why)]. */
+    walk,
+    /** Something that happened on a page (an event, {event: "sound/end", of: "@line"}). Being busy with a page is
+     *  being on it: if it is not the current one, the reader has gone back to it. */
+    event(ev, on, now) {
+      if (on && on !== page()) R.jump(on, now);
+      const r = M.step([ev], now);
+      note({ t: now, page: page(), event: ev, offers: told(r) });
+      return R.offers(now);
+    },
+    /** What is offered now: {tr, to, why, event, set (what it would change of the work)}. One that would change
+     *  nothing (a step already at its smallest) is not offered. */
+    offers(now) {
+      const texts = work.texts();
+      return M.open(now).filter((o) => o.offered).map((o) => {
+        const st = nb.states[page()], tr = (st.on || []).find((x, i) => (x.id ?? i) === o.tr), set = tr && tr.do ? setting(texts, tr.do) : null;
+        return { state: o.state, tr: o.tr, to: o.to.split("/")[0], why: o.why, event: o.offered, set };
+      }).filter((o) => !o.set || o.set.value !== o.set.was);
+    },
+    /** A way taken: its page, and what it changes of the work (a point of that line's history, with its why). */
+    go(state, tr, now) {
+      const from = page(), r = M.step([{ event: "user/go", state, tr }], now), s = r.steps[0];
+      if (!s) return false;
+      for (const a of r.actions) { const x = setting(work.texts(), a); if (x) work.set(x.path, x.value, { by: "notebook", t: now, why: a.why }); }
+      seen();
+      note({ t: now, page: from, event: { event: "user/go" }, to: page(), why: s.why });
+      return true;
+    },
+    /** To any page at once: the reader needs no offer. */
+    jump(to, now) {
+      const from = page(), r = M.jump(to, now);
+      if (r.refused) return false;
+      seen();
+      note({ t: now, page: from, event: { event: "user/jump" }, to: page(), why: "" });
+      return true;
+    },
+  };
+  // a walk run again (the notebook edited while it is read): the same inputs on the plan as it is now. What they
+  // changed of the work is already in its history, so nothing is changed again
+  for (const i of inputs) {
+    const from = page();
+    if (i.kind === "jump") { if (!M.jump(i.to, i.t).refused) note({ t: i.t, page: from, event: { event: "user/jump" }, to: page(), why: "" }); }
+    else if (i.kind === "step") {
+      const r = M.step(i.events, i.t), s = r.steps[0], go = i.events[0].event === "user/go";
+      if (!go || s) note({ t: i.t, page: from, event: go ? { event: "user/go" } : i.events[0], ...(go ? { to: page(), why: s.why } : { offers: told(r) }) });
+    }
+    seen();
+  }
+  return R;
+}
+export { numbers, pieces, locate };
