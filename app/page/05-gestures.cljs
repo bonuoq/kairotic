@@ -951,10 +951,10 @@
 (defn press-ctl!
   "A press on a box with :on-press: what its :gesture gives for the part pressed (buttons; between its parts nothing
    happens), or a bang if it has none (quantize, sample), is sent, once, as a msg box does."
-  [f b ox oy x y echo]
+  [f b ox oy x y echo alt]
   (let [m (ctl-m* f b)
         g (or (:gesture (box-def b)) (constantly :bang))
-        v (try (g (assoc m :x (- x ox) :y (- y oy) :dx 0 :dy 0
+        v (try (g (assoc m :x (- x ox) :y (- y oy) :dx 0 :dy 0 :alt (boolean alt)
                          :hit (shp/hit-near (ctl-shapes* m b) [(- x ox) (- y oy)] 3)))
                (catch :default e (js/console.error "gesture" e) nil))]
     (when (some? v) (gesture! (str echo (pr-str v) ")")))))
@@ -1455,7 +1455,7 @@
                   v (ctl-number f (:b k))]
               ;; a double-click on a numeric control: its value is typed (issue #32)
               (cond
-                (:on-press (box-def (:b k))) (press-ctl! f (:b k) kx ky x y echo)
+                (:on-press (box-def (:b k))) (press-ctl! f (:b k) kx ky x y echo (.-altKey e))
                 (and (number? v) (double-click-on [:kid f] v))
                 (type-ctl! {:f f :b (:b k) :echo echo} kx ky [(:w k) (:h k)] v)
                 :else (start-ctl-drag! f (:b k) kx ky x y echo (.-shiftKey e))))))
@@ -1477,7 +1477,7 @@
                 (and again? num-box?) (type-number-box! id b)
                 again? (type-ctl! {:f (fid id) :b b :id id :echo (str "(send! " id " ")}
                                   (+ (:x b) grip) (:y b) (comp/size-of b) cval)
-                press? (press-ctl! (fid id) b (+ (:x b) grip) (:y b) x y (str "(send! " id " "))
+                press? (press-ctl! (fid id) b (+ (:x b) grip) (:y b) x y (str "(send! " id " ") (.-altKey e))
                 num-box? (swap! ui assoc :numdrag {:id id :y0 y :v0 (number-value id b) :v nil})
                 ctl? (do (start-ctl-drag! (fid id) b (+ (:x b) grip) (:y b) x y (str "(send! " id " ") (.-shiftKey e))
                          (swap! ui assoc-in [:ctldrag :id] id))

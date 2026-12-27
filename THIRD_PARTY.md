@@ -43,7 +43,7 @@ the **Bach Chorales Figured Bass dataset** (Ju, Margot, McKay, Dahn and Fujinaga
 | Path | Licence (SPDX) | What | Counted by |
 |---|---|---|---|
 | `packages/rules/assets/continuo.mjs` | MPL-2.0 | the `BACH_…` tables of `bach-4` and of the figured bass | `studies/_shared/chorales/tools/continuo.mjs` |
-| `packages/cac/assets/elaboration.mjs` | MPL-2.0 | the tables of Studies 76 and 89 (the bass's, the cadence step's, the join's, the moulds'), bundled with their engines | their copies in the studies, by `packages/cac/tools/elaboration.mjs` |
+| `packages/cac/assets/elaboration.mjs` | MPL-2.0 | the tables of Studies 76, 89, 63 and 94 (the bass's, the cadence step's, the join's, the moulds', the figures', who moves), bundled with their engines | their copies in the studies, by `packages/cac/tools/elaboration.mjs` |
 | `studies/63-bridges/kairotic/under-tables.mjs` | MPL-2.0 | the bass's tables | `studies/63-bridges/tools/under-tables.mjs` |
 | `studies/63-bridges/kairotic/diminution-tables.mjs` | MPL-2.0 | the diminutions' tables | `studies/63-bridges/tools/diminution-tables.mjs` |
 | `studies/76-continuo/kairotic/under-tables.mjs` | MPL-2.0 | the bass's tables, for Study 76 | its copy from Study 63 |
