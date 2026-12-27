@@ -274,6 +274,8 @@ export async function analysis(page, check) {
   check("... its take into the tree box: kept only for me, the tree unchanged", kept === "[:me]" &&
         (await cljs(page, `(empty? (mei/takes (tree-data ${ftb})))`)) === "true", kept);
   // the follow box shown on the continuum of its tree, and "I am here" (discussion #308)
+  // (once it shows that it stopped: what it showed before would pass for the new start)
+  await until(page, `(followers-of ${ftb})`, (x) => x === "[]", 3000);
   await cljs(page, `(view ${ftb} :continuum) (send! ${fol} :start)`);
   const following = await until(page, `(followers-of ${ftb})`, (x) => x === `[${fol}]`, 3000);
   check("the follow box, started, follows its tree box", following === `[${fol}]`, following + " · " + await cljs(page, `(pr-str (second (last-shown ${fol})))`));

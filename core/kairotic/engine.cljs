@@ -495,7 +495,7 @@
       (let [d (comp/lookup (comp/klass (:text b)))]
         (when-let [f (:receive d)]
           (let [[bid bdata] (when (:reads-buffer d) (buffer-of p id))
-                r (try (f {:id id :state (get-in @rt [:states id]) :args (comp/args-for d (:text b)) :data (:data b)
+                r (try (f {:id id :state (get-in @rt [:states id]) :args (comp/args-for d (:text b)) :text (:text b) :data (:data b)
                            :inlet inlet :value value :at at :buffer bdata :buffer-id bid})
                        (catch :default e
                          {:effects [[:print (str (comp/klass (:text b)) " " (name id) ": " (or (.-message e) e))]]}))]

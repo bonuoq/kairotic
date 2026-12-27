@@ -62,9 +62,11 @@ jobs:
       - run: node site/build.mjs
       # Only the npm packages (the browser is in the image); Squint's runtime and esbuild, for the engine @kairotic/cac carries
       - run: npm install --no-save playwright@1.56.0 squint-cljs@0.16.220 esbuild@0.28.2
-      # cac cadence and cac bass: the engine is what the studies bundle to; the cadences and the basses it gives
+      # cac cadence, cac bass and cac figuration: the engine is what the studies bundle to; the cadences, the basses and the
+      # figuration it gives
       - run: node packages/cac/tools/elaboration.mjs --check
       - run: node tests/bass.mjs
+      - run: node tests/figuration.mjs
       # The image has no python3, so the built app is served with http-server. The server and the tests
       # share a step, and the tests start once the page answers (up to 30 s), not after a fixed sleep.
       - name: Serve the built app and run the tests

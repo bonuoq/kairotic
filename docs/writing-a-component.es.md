@@ -112,7 +112,7 @@ teclado) devuelve un mensaje de soltar, para que ni la historia ni el resto de l
 una nota pulsada.
 
 Con **`:on-press true`** el gesto es el de un botón: se llama una vez, al pulsar, y lo que devuelve se envía en ese
-momento, sin arrastre. Si `:receive` responde `:show k`, la parte con `:hit k` destella
+momento, sin arrastre; recibe `:alt true` si se mantiene ⌥ (Alt), para lo que una parte pueda enseñar además. Si `:receive` responde `:show k`, la parte con `:hit k` destella
 (la caja `buttons`). Sin `:gesture`, pulsar envía a la caja un `:bang` (`quantize`, `sample`).
 
 Una caja con `:gesture` o `:on-press` lleva un asa gris a la izquierda, para moverla. La que no tiene ninguno de los
