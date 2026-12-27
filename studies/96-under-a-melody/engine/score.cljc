@@ -73,26 +73,27 @@
 (defn- signs [x] (.replaceAll (.replace (str x) (js/RegExp. "^([A-Ga-g])b") "$1♭") "#" "♯"))
 (defn- key-short [k] (signs k))
 (defn- degree-short [d] (.replace d (js/RegExp. "-dorian|-passing") ""))
-(defn labels "Under each chord its degree, with the key where it is a new one: \"C: V\", \"IV = G: I\"." [chords]
+(defn labels "Under each chord its degree, with the key where it is a new one: \"C: V\", \"IV = G: I\"; or its own :label." [chords]
   (vec (map-indexed (fn [i c]
                       (let [p (:place c) before (when (> i 0) (let [q (:place (nth chords (dec i)))] (nth (or (:as q) (:in q)) 0))) [k d] (:in p)]
-                        (str (if (== before k) "" (str (key-short k) ": ")) (degree-short d) (if (:as p) (str " = " (key-short (nth (:as p) 0)) ": " (degree-short (nth (:as p) 1))) ""))))
+                        (if (:label c) (:label c) (str (if (== before k) "" (str (key-short k) ": ")) (degree-short d) (if (:as p) (str " = " (key-short (nth (:as p) 0)) ": " (degree-short (nth (:as p) 1))) "")))))
                     chords)))
 
 (defn mei
   "The score: a chorale on two staves, or a melody over two. meter {:beats :upbeat} in quarters. Every note's id is
-   n<chord>-<voice>-<number>; every accidental is written where its staff has not already said it."
+   n<chord>-<voice>-<number>; every accidental is written where its staff has not already said it. how may also be the
+   staves themselves, each the lines it has ([[0] [1] [2 3]]); a note with no :midi is a rest, and :kind is its class."
   [ls chords how {:keys [beats upbeat]}]
   (let [B (* 2 beats) U (* 2 (or upbeat 0))
         bar-of (fn [at] (if (< at U) [0 (- U B) U] (let [b (js/Math.floor (/ (- at U) B))] [(+ b (if (> U 0) 1 0)) (+ U (* b B)) (+ U (* (inc b) B))])))
         ps (mapv #(pieces % bar-of) ls) bars (inc (reduce max 0 (map (fn [l] (:bar (.at l -1))) ps)))
         chorale? (== how "chorale")
-        staves (cond (== (count ls) 1) [[0]] chorale? [[0 1] [2 3]] :else [[0] [1 2] [3 4]])
+        staves (cond (js/Array.isArray how) how (== (count ls) 1) [[0]] chorale? [[0 1] [2 3]] :else [[0] [1 2] [3 4]])
         text (labels chords) out []]
     ;; the accidentals, in the order they are read on each staff
     (doseq [st staves b (range bars)]
       (let [said (js/Map.)]
-        (doseq [n (sort-by (fn [n] (:at n)) (vec (mapcat (fn [v] (filterv #(== (:bar %) b) (nth ps v))) st)))]
+        (doseq [n (sort-by (fn [n] (:at n)) (vec (mapcat (fn [v] (filterv #(and (== (:bar %) b) (some? (:midi %))) (nth ps v))) st)))]
           (let [x (s/written [(:midi n) (:fifths n)]) at (str (:pname x) (:oct x)) now (or (.get said at) "n")]
             (aset n "x" x)
             ;; (a note tied from the bar before keeps its sign without saying it, and says nothing for the ones after it)
@@ -107,11 +108,13 @@
           (doseq [[li v] (map-indexed vector st)]
             (.push out (str "<layer n='" (inc li) "'>"))
             (doseq [[k n] (map-indexed vector (nth ps v)) :when (== (:bar n) b)]
-              (let [x (:x n)]
-                (.push out (str "<note xml:id='n" (:chord n) "-" v "-" k "' dur='" (:dur n) "'" (if (> (:dots n) 0) " dots='1'" "")
+              (if (nil? (:midi n))
+               (.push out (str "<rest dur='" (:dur n) "'" (if (> (:dots n) 0) " dots='1'" "") "/>"))
+               (let [x (:x n)]
+                (.push out (str "<note xml:id='n" (:chord n) "-" v "-" k "'" (if (:kind n) (str " type='" (:kind n) "'") "") " dur='" (:dur n) "'" (if (> (:dots n) 0) " dots='1'" "")
                                 (cond (and (:from-tie n) (:to-tie n)) " tie='m'" (:from-tie n) " tie='t'" (:to-tie n) " tie='i'" :else "")
                                 " pname='" (:pname x) "' oct='" (:oct x) "'" (if (== (count st) 2) (str " stem.dir='" (if (== li 0) "up" "down") "'") "")
-                                (if (:show n) (str " accid='" (:accid x) "'") (if (== (:accid x) "n") "" (str " accid.ges='" (:accid x) "'"))) "/>"))))
+                                (if (:show n) (str " accid='" (:accid x) "'") (if (== (:accid x) "n") "" (str " accid.ges='" (:accid x) "'"))) "/>")))))
             (.push out "</layer>"))
           (.push out "</staff>"))
         (doseq [[i c] (map-indexed vector chords)]

@@ -168,7 +168,9 @@ return squint_core.get(q_6, "in")};
 const vec___1_9 = squint_core.get(p_4, "in");
 const k_10 = squint_core.nth(vec___1_9, 0, null);
 const d_11 = squint_core.nth(vec___1_9, 1, null);
-return `${(((before_5 === k_10)) ? ("") : (`${key_short(k_10)??''}${": "}`))??''}${degree_short(d_11)??''}${((squint_core.truth_(squint_core.get(p_4, "as"))) ? (`${" = "}${key_short(squint_core.nth(squint_core.get(p_4, "as"), 0))??''}${": "}${degree_short(squint_core.nth(squint_core.get(p_4, "as"), 1))??''}`) : (""))??''}`;
+if (squint_core.truth_(squint_core.get(c, "label"))) {
+return squint_core.get(c, "label")} else {
+return `${(((before_5 === k_10)) ? ("") : (`${key_short(k_10)??''}${": "}`))??''}${degree_short(d_11)??''}${((squint_core.truth_(squint_core.get(p_4, "as"))) ? (`${" = "}${key_short(squint_core.nth(squint_core.get(p_4, "as"), 0))??''}${": "}${degree_short(squint_core.nth(squint_core.get(p_4, "as"), 1))??''}`) : (""))??''}`};
 
 }), chords));
 
@@ -197,7 +199,7 @@ return squint_core.get(l.at(-1), "bar");
 
 }), ps_11)) + 1);
 const chorale_QMARK__13 = (how === "chorale");
-const staves_14 = (((squint_core.count(ls) === 1)) ? ([[0]]) : (((chorale_QMARK__13) ? ([[0, 1], [2, 3]]) : ([[0], [1, 2], [3, 4]]))));
+const staves_14 = ((squint_core.truth_(Array.isArray(how))) ? (how) : ((((squint_core.count(ls) === 1)) ? ([[0]]) : (((chorale_QMARK__13) ? ([[0, 1], [2, 3]]) : ([[0], [1, 2], [3, 4]]))))));
 const text_15 = labels(chords);
 const out_16 = [];
 for (let G__17 of squint_core.iterable(staves_14)) {
@@ -210,7 +212,9 @@ return squint_core.get(n, "at");
 
 }), squint_core.vec(squint_core.mapcat((function (v) {
 return squint_core.filterv((function (_PERCENT_1) {
-return (squint_core.get(_PERCENT_1, "bar") === b_20);
+if ((squint_core.get(_PERCENT_1, "bar") === b_20)) {
+return !(squint_core.get(_PERCENT_1, "midi") == null)} else {
+return false};
 
 }), squint_core.nth(ps_11, v));
 
@@ -258,14 +262,16 @@ const vec___49_52 = G__48;
 const k_53 = squint_core.nth(vec___49_52, 0, null);
 const n_54 = squint_core.nth(vec___49_52, 1, null);
 if ((squint_core.get(n_54, "bar") === b_32)) {
+if ((squint_core.get(n_54, "midi") == null)) {
+out_16.push(`${"<rest dur='"}${squint_core.get(n_54, "dur")??''}${"'"}${(((squint_core.get(n_54, "dots") > 0)) ? (" dots='1'") : (""))??''}${"/>"}`)} else {
 const x_55 = squint_core.get(n_54, "x");
-out_16.push(`${"<note xml:id='n"}${squint_core.get(n_54, "chord")??''}-${v_47??''}-${k_53??''}${"' dur='"}${squint_core.get(n_54, "dur")??''}${"'"}${(((squint_core.get(n_54, "dots") > 0)) ? (" dots='1'") : (""))??''}${((squint_core.truth_((() => {
+out_16.push(`${"<note xml:id='n"}${squint_core.get(n_54, "chord")??''}-${v_47??''}-${k_53??''}${"'"}${((squint_core.truth_(squint_core.get(n_54, "kind"))) ? (`${" type='"}${squint_core.get(n_54, "kind")??''}${"'"}`) : (""))??''}${" dur='"}${squint_core.get(n_54, "dur")??''}${"'"}${(((squint_core.get(n_54, "dots") > 0)) ? (" dots='1'") : (""))??''}${((squint_core.truth_((() => {
 const and_56_57 = squint_core.get(n_54, "from-tie");
 if (squint_core.truth_(and_56_57)) {
 return squint_core.get(n_54, "to-tie")} else {
 return and_56_57};
 
-})())) ? (" tie='m'") : (((squint_core.truth_(squint_core.get(n_54, "from-tie"))) ? (" tie='t'") : (((squint_core.truth_(squint_core.get(n_54, "to-tie"))) ? (" tie='i'") : (""))))))??''}${" pname='"}${squint_core.get(x_55, "pname")??''}${"' oct='"}${squint_core.get(x_55, "oct")??''}${"'"}${(((squint_core.count(st_40) === 2)) ? (`${" stem.dir='"}${(((li_46 === 0)) ? ("up") : ("down"))??''}${"'"}`) : (""))??''}${((squint_core.truth_(squint_core.get(n_54, "show"))) ? (`${" accid='"}${squint_core.get(x_55, "accid")??''}${"'"}`) : ((((squint_core.get(x_55, "accid") === "n")) ? ("") : (`${" accid.ges='"}${squint_core.get(x_55, "accid")??''}${"'"}`))))??''}${"/>"}`)}
+})())) ? (" tie='m'") : (((squint_core.truth_(squint_core.get(n_54, "from-tie"))) ? (" tie='t'") : (((squint_core.truth_(squint_core.get(n_54, "to-tie"))) ? (" tie='i'") : (""))))))??''}${" pname='"}${squint_core.get(x_55, "pname")??''}${"' oct='"}${squint_core.get(x_55, "oct")??''}${"'"}${(((squint_core.count(st_40) === 2)) ? (`${" stem.dir='"}${(((li_46 === 0)) ? ("up") : ("down"))??''}${"'"}`) : (""))??''}${((squint_core.truth_(squint_core.get(n_54, "show"))) ? (`${" accid='"}${squint_core.get(x_55, "accid")??''}${"'"}`) : ((((squint_core.get(x_55, "accid") === "n")) ? ("") : (`${" accid.ges='"}${squint_core.get(x_55, "accid")??''}${"'"}`))))??''}${"/>"}`)}}
 };
 out_16.push("</layer>")
 };

@@ -70,7 +70,7 @@ return y_12};
 }), xs));
 
 };
-var set_chorale = function (xs) {
+var set_chorale = function (xs, hear) {
 const layers_1 = squint_core.mapv((function (x) {
 return s.voicings(squint_core.assoc(x, "soprano", squint_core.get(x, "top")));
 
@@ -89,10 +89,10 @@ return (squint_core.count(_PERCENT_1) > 0);
 }), layers_1)) {
 let k_5 = 1;
 let costs_6 = squint_core.mapv((function (v) {
-return squint_core.reduce(squint_core._PLUS_, 0, squint_core.map((function (i, m) {
+return (((squint_core.truth_(hear)) ? (hear(squint_core.nth(xs, 0), null, v)) : (0)) + squint_core.reduce(squint_core._PLUS_, 0, squint_core.map((function (i, m) {
 return (0.5 * Math.abs((squint_core.nth(squint_core.nth(v, i), 0) - m)));
 
-}), [1, 2, 3], [64, 57, 48]));
+}), [1, 2, 3], [64, 57, 48])));
 
 }), squint_core.nth(layers_1, 0));
 let backs_7 = [];
@@ -114,7 +114,7 @@ let from_17 = -1;
 while(true){
 if ((i_15 < squint_core.count(ls_8))) {
 if ((((squint_core.nth(costs_6, i_15) < b_16)) && (((squint_core.not(within_10)) || ((squint_core.nth(squint_core.nth(y_14, 3), 0) === squint_core.nth(squint_core.nth(squint_core.nth(ls_8, i_15), 3), 0))))))) {
-const c_18 = (squint_core.nth(costs_6, i_15) + s.move_cost(squint_core.nth(ls_8, i_15), y_14, null, squint_core.get(before_9, "resolves"), true));
+const c_18 = (squint_core.nth(costs_6, i_15) + s.move_cost(squint_core.nth(ls_8, i_15), y_14, null, squint_core.get(before_9, "resolves"), true) + ((squint_core.truth_(hear)) ? (hear(squint_core.nth(xs, k_5), squint_core.nth(ls_8, i_15), y_14)) : (0)));
 if ((c_18 < b_16)) {
 let G__19 = (i_15 + 1);
 let G__20 = c_18;
@@ -220,11 +220,11 @@ return null;
 return squint_core.vec(squint_core.concat(squint_core.sort_by("loss", ones_6), squint_core.sort_by("loss", twos_7)));
 
 };
-var chorale = function (BH, chords, ss, pass, pins) {
+var chorale = function (BH, chords, ss, pass, pins, hear) {
 const pins_1 = ((squint_core.truth_(pins)) ? (pins) : (({})));
 const make_2 = (function (p) {
 const xs_3 = split(spans(chords, ss, BH, p), ss, pass);
-return ({"spans": xs_3, "voices": set_chorale(xs_3), "bass": p, "turned": []});
+return ({"spans": xs_3, "voices": set_chorale(xs_3, hear), "bass": p, "turned": []});
 
 });
 const first_try_4 = make_2(pins_1);

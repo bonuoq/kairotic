@@ -69,6 +69,12 @@
   is** (#731). Where `bach-4`'s alto and tenor do not fit under a bass, the page says so and offers to fill it as a
   continuo there; it fills it only when that is clicked. A continuo's right hand above a free melody is no fault: it
   is said in grey, beside the warnings, not among them.
+- **Study 97, a chorale's phrase in whole notes among its own melody** (#342, #353): a first step towards chorale
+  preludes. The melody again, four or eight times quicker, as it is or upside down, over the long notes or under them: a
+  map of where it fits, ★ where it resembles the work most, with why. The quick line turns the harmony under the note that
+  is held, or keeps to the harmony there is. Every way of chords is counted, by the steps of Bach's chorales. Counted on
+  429 phrases kept out: the likeliest harmony goes back to the chord it has just left 24 % of the times with no line, 13 %
+  with the line all through (Bach, 17 %). Study 96's voices and score take what this one needs, with the same results.
 - **Study 96, a modulation under a given melody** (#731, #353). A map of the melody against the keys it can close in: each
   door is a chord read again, over Study 95's moulds. Every way is counted; the chords around a door can be changed one by
   one, their number moved, and several put under one long note. Set as a chorale or as an accompanied melody. Under 593

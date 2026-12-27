@@ -1,0 +1,240 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 97 · prelude: one phrase of a chorale in whole notes, and its own melody, quicker, among the other
+;; voices (discussions #342, #353). The ladder, each step under the ones above it:
+;;
+;;   the close     the phrase's last two chords, those Bach ends with on that note, the most frequent first
+;;   the line      where the melody fits against itself: four or eight times quicker, from any of its seven steps, as it is
+;;                 or upside down, over the cantus or under it. More than one may be placed
+;;   the harmony   a way of chords (harmony.cljc). With the line first, what the line says turns the harmony; with the
+;;                 harmony first, only the lines that fit it as it is are offered
+;;   the voices    alto, tenor and bass, Study 96's, which hear the line; under the cantus it takes the alto's place
+;;
+;; That the melody fits says nothing of it: another chorale's fits as often (counted on 27 December 2026). So what is
+;; recommended (★) is not what fits but what resembles the work, each likeness with its name.
+
+(ns prelude
+  (:require ["../../75-voice/kairotic/edn.mjs" :refer [readEdn readText]]
+            ["../../95-modulation/kairotic/ways.mjs" :as w]
+            ["../../96-under-a-melody/kairotic/voices.mjs" :as v]
+            ["../../96-under-a-melody/kairotic/score.mjs" :as score]
+            ["./harmony.mjs" :as h]
+            ["./line.mjs" :as l]))
+
+;; ───────── the melodies ─────────
+
+(defn- corpus-key [k] (let [[t mode] (.split k " ") n (.replace (.replace t "♭" "b") "♯" "#")] (if (== mode "minor") (str (.toLowerCase (.slice n 0 1)) (.slice n 1) "m") n)))
+(defn- first-strong [strong] (max 0 (.findIndex strong (fn [x] (js/Boolean x)))))
+
+(defn chorale-phrase "A phrase of the corpus: its soprano a note at a time, in the key it ends in." [p]
+  (let [notes []]
+    (doseq [[i x] (map-indexed vector (:satb p))]
+      (if (and (> i 0) (nth (nth (:held p) i) 0)) (let [had (.at notes -1)] (aset had "quarters" (inc (:quarters had)))) (.push notes {:midi (nth x 0) :quarters 1})))
+    {:id (:id p) :key (corpus-key (.at (:keys p) -1)) :notes notes :upbeat (first-strong (:strong p))}))
+
+(defn ^:async loadMelodies "Study 94's, none of them Bach's." []
+  (mapv (fn [m] {:id (:id m) :name (:name m) :ref (:ref m)
+                 :phrases (vec (map-indexed (fn [i p] {:id (str (:id m) "-" (inc i)) :key (corpus-key (str (:tonic (:key m)) " " (:mode (:key m)))) :upbeat (first-strong (:strong p))
+                                                       :notes (mapv (fn [x] {:midi x :quarters 1}) (:soprano p))}) (:phrases m)))})
+        (readEdn (js-await (readText (js/URL. "../../94-figured-bass/melodies.edn" js/import.meta.url))))))
+
+(defn chorales "The chorales kept out of the count (one in five), as melodies." [phrases]
+  (let [by (js/Map.)]
+    (doseq [p phrases :when (and (== (mod (:chorale p) 5) 0) (>= (count (:satb p)) 3))]
+      (when-not (.has by (:chorale p)) (.set by (:chorale p) {:id (str "chorale-" (:chorale p)) :name (str "Chorale " (:chorale p) ", " (:title p)) :ref "the soprano Bach harmonised, one of those the steps were not counted on" :phrases []}))
+      (.push (:phrases (.get by (:chorale p))) (chorale-phrase p)))
+    (vec (.values by))))
+
+;; ───────── the forms of the line ─────────
+
+(def forms
+  "The eight ways of saying the melody again, as moulds of Study 91's contract."
+  (vec (for [rate [4 8] turned [false true] above [false true]]
+         {:id (str "line/x" rate (if turned "-upside-down" "") (if above "-above" "-below")) :family :line :rate rate :turned turned :above above :holes [:from :at]
+          :source {:work (if turned "BWV 668, BWV 769 (variation V)" "BWV 668, BWV 769 (variations IV and V)")}
+          :why (str "the melody " (if (== rate 4) "four" "eight") " times quicker, " (if turned "upside down" "as it is") ", " (if above "over" "under") " the cantus")})))
+(defn- form-of [st] (first (filterv (fn [f] (and (== (:rate f) (:rate st)) (== (:turned f) (:turned st)) (== (:above f) (:above st)))) forms)))
+
+(def rule-words
+  {"line/room" "it would cross the cantus, or leave the room between G3 and C6"
+   "line/leap" "from this step it leaps a tritone or a 7th"
+   "line/perfect" "two 5ths or octaves in a row with the cantus"
+   "line/over-another" "another statement of the line sounds there"
+   "line/harmony" "no chords that follow one another in Bach go with both"
+   "form/off" "this form is switched off"})
+
+;; ───────── a phrase made ready ─────────
+
+(defn phrase
+  "A phrase ready to be worked on. p: {:notes :key :upbeat}; close: the id of one of its closes, or nil for Bach's most frequent.
+   {:key :chords :cantus :T :pcs :closes :close :last :sources}; T half notes. nil when it has no close."
+  [p close]
+  (let [key (w/read_name (:key p)) cs (h/chords key) cantus (l/melody (:notes p) key) closes (h/closes key cs (mod (:midi (.at cantus -1)) 12) (mod (:midi (.at cantus -2)) 12))
+        chosen (or (first (filterv (fn [c] (== (:id c) close)) closes)) (nth closes 0 nil))
+        pcs (vec (mapcat (fn [n] (mapv (fn [_] (mod (:midi n) 12)) (range (* 2 (:units n))))) cantus))]
+    {:key key :chords cs :cantus cantus :T (count pcs) :pcs pcs :closes closes :close chosen :last (* 2 (:units (.at cantus -1))) :upbeat (:upbeat p) :id (:id p)}))
+
+(defn source "The phrase whose melody is said, as a source: its notes in this phrase's key." [P p] {:id (:id p) :notes (l/melody (:notes p) (:key P)) :upbeat (:upbeat p)})
+
+(defn statement "A statement from its id." [id sources]
+  (let [m (.match id (js/RegExp. "^x(4|8)( upside-down)? (above|below) \\+(\\d) @(\\d+) (.*)$"))]
+    {:rate (js/Number (nth m 1)) :turned (some? (nth m 2)) :above (== (nth m 3) "above") :from (js/Number (nth m 4)) :at (js/Number (nth m 5)) :source-id (nth m 6)
+     :source (first (filterv (fn [s] (== (:id s) (nth m 6))) sources))}))
+
+(defn question "What is asked of the harmony: the statements' wishes, and what is fixed." [P statements pins]
+  (let [wish (reduce (fn [a st] (if (:refused st) a (h/both a (l/wish (:notes (l/sounds st (:notes (:source st)) (:cantus P) (:key P))) (:chords P) (:T P))))) nil statements)]
+    {:chords (:chords P) :key (:key P) :pcs (:pcs P) :last (:last P) :close (:close P) :wish wish :pins (or pins {})}))
+
+;; ───────── where the line fits ─────────
+
+(defn- ends [st] (+ (:at st) (* (/ l/WHOLE (:rate st)) (reduce + 0 (map :units (:notes (:source st)))))))
+(defn likenesses
+  "What a statement has in common with the work, each with its name and why: [{:id :why}]. placed: the ones already there."
+  [P st s placed]
+  (let [cantus (:cantus P) at (:at st) i (l/cantus_at cantus at) begins (or (== at 0) (not (== i (l/cantus_at cantus (dec at)))))
+        first-step (:step (nth (:notes s) 0)) last-note (.at (:notes s) -1) j (l/cantus_at cantus (dec (:end s)))
+        same (fn [a b] (== (mod (- a b) 7) 0))]
+    (filterv some?
+             [(when-not (:turned st) {:id "upright" :why "the melody the right way up"})
+              (when (== (:from st) 0) {:id "own-step" :why "it starts on the note the phrase starts on"})
+              (when (and begins (same first-step (:step (nth cantus i)))) {:id "meets" :why "it starts together with a note of the cantus, on that note"})
+              (when (same (:step last-note) (:step (nth cantus j))) {:id "arrives" :why "it ends on the note the cantus has then"})
+              (when (some (fn [o] (and (== (:rate o) (:rate st)) (== (:source-id o) (:source-id st)) (== (:turned o) (:turned st)))) placed) {:id "answers" :why "it says again, from another place, what a statement already here says"})
+              (when (some (fn [o] (and (== (:source-id o) (:source-id st)) (not (== (:turned o) (:turned st))))) placed) {:id "mirrors" :why "it turns upside down a statement already here"})])))
+
+(defn place
+  "One place for the line, judged: {:id :from :at :end :refused rule|nil :count (ways of the harmony that go with it)
+   :likenesses}. before: what is asked of the harmony already (question); placed: the statements that are there."
+  [P st placed before]
+  (let [s (l/sounds st (:notes (:source st)) (:cantus P) (:key P))
+        rule (if (some (fn [o] (and (< (:at st) (ends o)) (> (:end s) (:at o)))) placed) "line/over-another" (l/refusal s (:cantus P) (:key P)))
+        n (if rule 0 (:count (h/stand (assoc before :wish (h/both (:wish before) (l/wish (:notes s) (:chords P) (:T P)))) true)))]
+    {:id (l/id_of st) :from (:from st) :at (:at st) :end (:end s) :refused (or rule (if (== n 0) "line/harmony" nil)) :count n
+     :likenesses (if (or rule (== n 0)) [] (likenesses P st s placed))}))
+
+(defn places
+  "Every place a form could take, those that fit and those that do not (place). ids: the harmony as it stands, when it goes first."
+  [P form source placed pins ids]
+  (let [unit (/ l/WHOLE (:rate form)) len (* unit (reduce + 0 (map :units (:notes source)))) grid (if (== (:rate form) 4) 4 2)
+        lead (* unit (:upbeat source)) before (question P placed (if ids (into {} (map-indexed (fn [x id] [x id]) ids)) pins))]
+    (vec (for [from (range 7) at (range 0 (inc (- (* 4 (:T P)) len)) unit) :when (== (mod (+ at lead) grid) 0)]
+           (place P {:rate (:rate form) :turned (:turned form) :above (:above form) :from from :at at :source source :source-id (:id source)} placed before)))))
+
+(defn starred "Which of some places are recommended: the ones with most likenesses, two at least." [ps]
+  (let [ok (filterv (fn [p] (nil? (:refused p))) ps) most (reduce max 0 (map (fn [p] (count (:likenesses p))) ok))]
+    (if (< most 2) [] (mapv :id (filterv (fn [p] (== (count (:likenesses p)) most)) ok)))))
+
+;; ───────── the harmony ─────────
+
+(defn usual-number "The number of chords offered first: the nearest there is to three every two notes." [W cantus]
+  (let [n (* 1.5 (count cantus))]
+    (:number (reduce (fn [a b] (if (or (nil? a) (< (js/Math.abs (- (:number b) n)) (js/Math.abs (- (:number a) n)))) b a)) nil (:numbers W)))))
+
+;; ───────── the voices ─────────
+
+(defn- perfect? [a b c d] (let [u (mod (- a b) 12) x (mod (- c d) 12)] (and (== u x) (or (== u 0) (== u 7)) (not (== a c)) (not (== b d)))))
+(defn- line-at [line e] (first (filterv (fn [n] (and (<= (:at n) e) (> (+ (:at n) (:len n)) e))) line)))
+(defn faults
+  "What is wrong between the line and the voices of a move: [{:rule :voice :at}]. x the span that begins."
+  [line above? x before now]
+  (let [e (* 2 (:slot x)) a (line-at line (dec e)) b (line-at line e) end (+ e (* 2 (:len x)))
+        while-there (filterv (fn [n] (and (< (:at n) end) (> (+ (:at n) (:len n)) e))) line)]
+    (vec (concat
+          (if (and before a b) (keep (fn [i] (when (perfect? (:midi a) (nth (nth before i) 0) (:midi b) (nth (nth now i) 0)) {:rule "voices/parallel" :voice i :at e})) (if above? [1 2 3] [2 3])) [])
+          (if above? [] (keep (fn [n] (when (< (:midi n) (nth (nth now 2) 0)) {:rule "voices/crossing" :voice 2 :at (:at n)})) while-there))))))
+(defn- bare? "Is the chord without its 3rd, once the line has taken the alto's place?" [line x now]
+  (let [e (* 2 (:slot x)) third (mod (* 7 (+ 84 (nth (:tones x) 1))) 12) has (fn [m] (== (mod m 12) third))]
+    (and (line-at line e) (not (some (fn [i] (has (nth (nth now i) 0))) [0 2 3])) (not (some (fn [n] (and (>= (:at n) e) (< (:at n) (+ e 4)) (has (:midi n)))) line)))))
+
+(defn set-voices
+  "A way with its voices: {:ids :chords :setting :lines :line :warnings :back}; :lines are soprano, alto (the line in its
+   place while it is under the cantus), tenor, bass and the line over the cantus, if any."
+  [BH P statements ids]
+  (let [{:keys [key cantus T] cs :chords} P chords (h/spans key cs ids)
+        notes (mapv (fn [n] {:midi (:midi n) :quarters (* 4 (:units n)) :strong []}) cantus)
+        slots (vec (mapcat (fn [[i n]] (mapv (fn [k] {:midi (:midi n) :note i :first (== k 0) :strong (== (mod k 2) 0) :weak false}) (range (:quarters n)))) (map-indexed vector notes)))
+        sung (vec (map-indexed (fn [i st] {:above (:above st) :notes (mapv (fn [n] (assoc n :kind (str "line line-" i))) (l/sung (:notes (l/sounds st (:notes (:source st)) cantus key)) ids cs key))}) statements))
+        over (vec (mapcat :notes (filterv :above sung))) under (vec (mapcat :notes (filterv (fn [x] (not (:above x))) sung)))
+        hear (fn [x before now] (+ (* 300 (count (faults over true x before now))) (* 300 (count (faults under false x before now))) (if (bare? under x now) 40 0)))
+        setting (v/chorale BH chords slots (mapv (fn [_] false) slots) {} hear) ls (score/lines notes chords setting "chorale")
+        chord-at (fn [e] (.findLastIndex chords (fn [c] (<= (* 2 (:slot c)) e))))
+        said (fn [ns] (mapv (fn [n] (assoc n :chord (chord-at (:at n)) :tie false)) (sort-by :at ns)))
+        ;; what is left of a line where another takes its place
+        without (fn [line ns] (reduce (fn [acc n] (let [from (:at n) to (+ from (:len n))]
+                                                    (vec (mapcat (fn [x] (let [a (:at x) b (+ a (:len x))]
+                                                                           (if (or (<= b from) (>= a to)) [x]
+                                                                               (filterv some? [(when (< a from) (assoc x :len (- from a))) (when (> b to) (assoc x :at to :len (- b to) :tie false))])))) acc)))) line ns))
+        rests (fn [ns] (let [out [] end (* 4 T)]
+                         (loop [i 0 e 0]
+                           (if (< i (count ns))
+                             (let [n (nth ns i)] (when (> (:at n) e) (.push out {:at e :len (- (:at n) e) :midi nil :chord 0})) (.push out n) (recur (inc i) (+ (:at n) (:len n))))
+                             (when (< e end) (.push out {:at e :len (- end e) :midi nil :chord 0})))) out))
+        vs (:voices setting) xs (:spans setting)]
+    {:ids ids :chords chords :setting setting :back (h/going_back ids)
+     :lines (if vs
+              (vec (concat [(nth ls 0) (vec (sort-by :at (concat (without (nth ls 1) under) (said under)))) (nth ls 2) (nth ls 3)] (if (seq over) [(rests (said over))] [])))
+              ;; (no voices: the cantus and its line are still written)
+              (vec (concat [(nth ls 0)] (if (seq under) [(rests (said under))] []) (if (seq over) [(rests (said over))] []))))
+     :over (js/Boolean (seq over))
+     :warnings (if vs (vec (mapcat (fn [k] (let [before (when (> k 0) (let [u (.slice (nth vs (dec k)))] u))] (concat (faults over true (nth xs k) before (nth vs k)) (faults under false (nth xs k) before (nth vs k))))) (range (count xs)))) [])}))
+
+(defn staves "Which lines go on which staff." [r]
+  (let [n (count (:lines r)) voiced (js/Boolean (:voices (:setting r)))]
+    (if voiced (if (:over r) [[4] [0 1] [2 3]] [[0] [1] [2 3]]) (vec (reverse (mapv (fn [i] [i]) (range n)))))))
+(defn mei [r] (score/mei (:lines r) (:chords r) (staves r) {:beats 4 :upbeat 0}))
+(defn heard "What sounds: [{:midi :at :len (quarters) :voice :line}]; the line and the cantus say each of their notes, the others hold one that is repeated." [r]
+  (vec (mapcat (fn [[k line]]
+                 (let [out []]
+                   (doseq [n line :when (some? (:midi n))]
+                     (let [had (.at out -1) mine (js/Boolean (:kind n))]
+                       (if (and had (not mine) (not (:line had)) (> k 0) (== (:midi had) (:midi n)) (== (+ (:at had) (:len had)) (/ (:at n) 2)))
+                         (aset had "len" (+ (:len had) (/ (:len n) 2)))
+                         (.push out {:midi (:midi n) :at (/ (:at n) 2) :len (/ (:len n) 2) :voice k :line mine}))))
+                   out)) (map-indexed vector (:lines r)))))
+
+(defn compose
+  "Harmony and voices: the likeliest way with a number of chords, or one drawn with a seed. Where no voices go with a way, or
+   they go with a warning, others are drawn, up to 24: the first with neither is taken, or the one with fewest warnings;
+   :tried says how many were. The likeliest is kept as soon as it has voices. nil when there is no way."
+  [BH P statements pins number likeliest seed]
+  (let [W (h/world (question P statements pins)) n (when (seq (:numbers W)) (:number (reduce (fn [a b] (if (< (js/Math.abs (- (:number b) number)) (js/Math.abs (- (:number a) number))) b a)) (:numbers W)))) rnd (h/random seed)
+        cost (fn [r] (if (nil? r) js/Infinity (if (:voices (:setting r)) (count (:warnings r)) 1e6))) seen (js/Set.)]
+    (when n
+      (loop [i 0 best nil]
+        (let [ids (h/way W n (and likeliest (== i 0)) rnd) again (.has seen (.join ids "|")) _ (.add seen (.join ids "|"))
+              r (if again nil (assoc (set-voices BH P statements ids) :number n :numbers (:numbers W) :total (:total W)))
+              best (if (< (cost r) (cost best)) r best)]
+          (if (or (== (cost best) 0) (and likeliest (< (cost best) 1e6)) (== i 23)) (assoc best :tried (inc i)) (recur (inc i) best)))))))
+
+;; ───────── Study 91's contract ─────────
+
+(defn- claim [rule at why more] (merge {:claim :prelude/choice :rule rule :by :engine :at [at] :why why} more))
+(defn system
+  "A phrase as a system of the contract: the close, one statement of the line, and a chord a half note. Its forms are the topoi."
+  [BH p]
+  {:id "own-melody" :title "A phrase and its own melody" :given {:phrase (:id p) :key (:key p)} :moment nil :pins true :topoi forms
+   :run (fn [o]
+          (let [pins (or (:pins o) {}) off (or (:off o) []) P (phrase p (aget pins 0)) src (source P p)
+                cells (vec (mapcat (fn [f] (if (.includes off (:id f)) [] (mapv (fn [c] (assoc c :topos (:id f))) (places P f src [] {} nil)))) forms))
+                fit (filterv (fn [c] (nil? (:refused c))) cells) stars (starred cells)
+                want (aget pins 1) best (or want (first stars) (:id (first fit))) cell (first (filterv (fn [c] (== (:id c) best)) cells))
+                st (when best (assoc (statement best [src]) :refused (:refused cell)))
+                hp (into {} (keep (fn [[k x]] (when (>= (js/Number k) 2) [(- (js/Number k) 2) x])) (js/Object.entries pins)))
+                q (question P (if st [st] []) hp) all (:through (h/stand q false))
+                r (compose BH P (if st [st] []) hp (* 1.5 (count (:cantus P))) false (or (:seed o) 1))
+                shown (fn [c no] {:id (:id c) :label (:id c) :topos (:topos c) :futures (:count c)
+                                  :claims (if no [(claim (:refused c) [:line (:id c)] (get rule-words (:refused c)) {:refused true})]
+                                              (mapv (fn [x] (claim (str "likeness/" (:id x)) [:line (:id c)] (:why x) {:odds 1})) (:likenesses c)))})
+                stays (when (:refused cell) (shown cell false))]
+            (vec (concat
+                  [{:step "close" :place {:id "close" :label "the close"} :chosen (:id (:close P)) :by (if (aget pins 0) :musician :engine)
+                    :why (str (:n (:close P)) " of Bach's phrases that end on this note") :remain (count (:closes P)) :refused []
+                    :alternatives (mapv (fn [c] {:id (:id c) :label (:id c) :topos nil :claims [(claim :close/share [:close] (str (:n c) " of Bach's phrases that end on this note") {:odds (:n c)})]}) (:closes P))}
+                   (let [alts (if stays (conj (mapv #(shown % false) fit) stays) (mapv #(shown % false) fit))]
+                     (cond-> {:step "line" :place {:id "line" :label "the line"} :chosen (or best nil) :by (if want :musician :engine)
+                              :why (if cell (if (seq (:likenesses cell)) (.join (mapv :why (:likenesses cell)) "; ") "fixed") "no place for the line")
+                              :remain (count alts) :alternatives alts :refused (mapv #(shown % true) (filterv (fn [c] (and (:refused c) (not (== (:id c) want)))) cells))}
+                       stays (assoc :warning (get rule-words (:refused cell)))))]
+                  (map-indexed (fn [x as] {:step "harmony" :place {:id (str x) :label (str "half note " (inc x))} :chosen (when r (nth (:ids r) x)) :by (if (aget hp x) :musician :engine)
+                                           :why "drawn, each way as often as the steps it is made of in Bach" :remain (count as) :refused []
+                                           :alternatives (mapv (fn [a] {:id (:id a) :label (:id a) :topos nil :futures (:count a) :claims [(claim :harmony/steps [:half x] "the share of the likelihood that passes through it" {:odds (:mass a)})]}) as)})
+                               all)))))})
