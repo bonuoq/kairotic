@@ -56,24 +56,26 @@ Así que el pulso es el de la línea: una blanca donde va en negras, una negra d
 corre, un acorde puede durar una negra; en lo demás, una blanca, como antes. Fuera del pulso también puede cambiar, pero pesa
 la décima parte.
 
-En 52 frases apartadas (47 con la línea dieciséis veces más rápida), un sorteo por frase (`node tools/rhythm.mjs 1/36` a `4/36`):
+En 101 frases apartadas (100 con la línea cuatro veces más rápida y 89 con dieciséis), un sorteo por frase
+(`node tools/rhythm.mjs 1/36` a `8/36`):
 
 | | acordes por redonda | pedidos | con voces | sin ninguna falta |
 |---|---|---|---|---|
-| cuatro veces más rápida, una entrada | 1,48 | 1,48 | 92 % | 83 % |
-| … todas las que caben | 1,47 | 1,48 | 90 % | 73 % |
-| ocho veces, una entrada | 1,48 | 1,48 | 100 % | 87 % |
-| … todas las que caben | 1,80 | 1,59 | 73 % | 52 % |
-| dieciséis veces, una entrada | 1,59 | 1,60 | 100 % | 98 % |
-| … todas las que caben | 2,34 | 2,70 | 64 % | 49 % |
+| cuatro veces más rápida, una entrada | 1,48 | 1,48 | 98 % | 92 % |
+| … todas las que caben | 1,48 | 1,48 | 98 % | 86 % |
+| ocho veces, una entrada | 1,48 | 1,48 | 100 % | 93 % |
+| … todas las que caben | 1,78 | 1,58 | 100 % | 79 % |
+| dieciséis veces, una entrada | 1,59 | 1,59 | 100 % | 99 % |
+| … todas las que caben | 2,34 | 2,71 | 93 % | 75 % |
 
 Lo que aún no está bien:
 
-- **una frase llena de entradas rápidas se queda a menudo sin voces**, o las tiene con alguna falta, que la página dice con ⚠;
+- en **una frase llena de entradas rápidas**, una de cada cuatro o cinco tiene voces con alguna falta, que la página dice con ⚠;
+  casi siempre es un lugar donde los acordes que pide la línea no dejan otra salida al tenor;
 - con la línea ocho veces más rápida, 3 de cada 10 acordes cambian fuera del pulso, frente a 1 o 2 de cada 10 en esos
   preludios: los piden las propias notas de la línea;
 - con la línea dieciséis veces más rápida, una frase llena no llega a todos los acordes que pide, y vuelve al acorde que
-  acaba de dejar el 25 % de las veces.
+  acaba de dejar el 22 % de las veces.
 
 ## El bajo
 
@@ -81,7 +83,7 @@ Bajo los acordes, que nunca cambia, cada acorde pone en el bajo una de sus notas
 séptima de dominante, la séptima. Con qué frecuencia tiene cada uno cada nota, y cuánto más a menudo que por azar sigue el
 bajo por grado, por tercera o por salto, está contado (`bass.edn`) en dos lugares, a elegir: **39 preludios del Orgelbüchlein
 de Bach** con la melodía arriba, o sus **corales**. Las reglas: la séptima en el bajo baja un grado; la sensible en el bajo
-sube, o baja a la quinta de su tónica; a un 6/4 se llega y se sale por grado; en una séptima de dominante solo dobla al cantus en la fundamental; ni quintas ni octavas seguidas con el cantus;
+sube, o baja a la quinta de su tónica, o a la séptima del acorde siguiente si es una séptima de dominante a una quinta por debajo; a un 6/4 se llega y se sale por grado; en una séptima de dominante solo dobla al cantus en la fundamental; ni quintas ni octavas seguidas con el cantus;
 el último acorde tiene su fundamental. Todos los bajos que las cumplen se cuentan, y uno se sortea. Haz clic en un acorde:
 debajo de los acordes que podría ser están los bajos que podría tener, cada uno con su peso. El que elijas se queda, con su
 acorde.
@@ -91,15 +93,24 @@ por frase, sin línea (el penúltimo acorde no se cuenta, porque aquí una frase
 
 | séptimas de dominante, en % | fundamental | 3.ª | 5.ª | 7.ª |
 |---|---|---|---|---|
-| como en los preludios (182) | 37 | 31 | 19 | 13 |
+| como en los preludios (201) | 37 | 32 | 20 | 11 |
 | *los preludios de Bach (251)* | *25* | *32* | *21* | *22* |
-| como en los corales (184) | 39 | 43 | 3 | 15 |
+| como en los corales (201) | 40 | 44 | 3 | 13 |
 | *los corales de Bach (560)* | *15* | *46* | *3* | *37* |
 
 **La séptima sigue en el bajo más o menos la mitad de veces que en Bach.** No es por los recuentos: sobre los acordes del
 propio Bach, sin las reglas, dan sus cifras (28 de 140 dominantes en el modo mayor de los preludios, donde él tiene 31). Los
 acordes se sortean antes, sin oír el bajo, y en 4 de cada 10 dominantes la séptima no tiene grado al que bajar, u otra
 regla la rechaza.
+
+**Solo se sortean bajos que las voces pueden seguir.** De cada acorde al siguiente se descarta un bajo cuando no hay contralto y
+tenor que vayan con él, o ninguno sin falta, junto al cantus y la línea. Antes se sorteaba a ciegas, y una frase llena con la
+línea ocho veces más rápida tenía voces en el 73 % de 52 frases; ahora, en las mismas, en todas (dieciséis veces: 47 frases,
+del 64 al 94 %). Casi todos los fallos eran una séptima de dominante cuyas notas no tenían adónde ir sobre ese bajo. Cuando
+todos los bajos tienen una falta en algún lugar, la página lo dice.
+
+Dos **dominantes enlazadas** tienen además la salida que les da Bach: ante un acorde de séptima a una quinta por debajo, la
+sensible baja un semitono a su séptima (en los corales contados, 4 de 6 veces en contralto y tenor, y 11 de 13 en el bajo).
 
 ## ¿Mueve la línea la armonía?
 
@@ -141,9 +152,9 @@ estado fundamental puede quedarse sin la quinta, como en Bach. Con una entrada, 
 
 | | con voces | sin ninguna falta |
 |---|---|---|
-| cuatro veces más rápida (285) | 96 % | 87 % |
-| ocho veces (296) | 99 % | 90 % |
-| dieciséis veces (260) | 98 % | 95 % |
+| cuatro veces más rápida (285) | 99 % | 91 % |
+| ocho veces (296) | 100 % | 94 % |
+| dieciséis veces (260) | 98 % | 96 % |
 
 Las demás lo dicen con ⚠: quintas u octavas seguidas con la línea, o el tenor por encima de ella.
 

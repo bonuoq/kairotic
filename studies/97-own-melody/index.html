@@ -282,7 +282,7 @@ try {
                    (apply str (for [a alts] (str "<button class='alt" (when (= (.-id a) (nth ids place)) " on") "' data-alt='" (esc (.-id a)) "' title='" (number-text (.-count a)) " ways'><b>" (esc (chord-text (.-id a))) "</b> <span class='key'>" (percent (.-mass a)) "</span></button>"))) "</div>"
                    (when xs
                      (let [x (nth xs k) id (.-id x)]
-                       (str "<p class='key'>Its bass, under these chords (" (number-text (.-count low)) " basses go with them):</p><div class='alts'>"
+                       (str "<p class='key'>Its bass, under these chords (" (number-text (.-count low)) (case (.-sung r) "clean" " basses that an alto and a tenor can go with" "with a fault" " basses, and somewhere the alto and the tenor have a fault with any" " basses, and no alto and tenor go with them") "):</p><div class='alts'>"
                             (apply str (for [a (vec (aget (.-through low) k)) :let [note (.-note a)]]
                                          (str "<button class='alt" (when (= note (aget (.-bass r) k)) " on") "' data-bass='" (esc id) ":" note "' title='" (nth ["its root" "its 3rd" "its 5th" "its 7th"] note) " in the bass'><b>" (esc (.figured Bass (.label Harmony id) note)) "</b> <span class='key'>" (percent (.-mass a)) "</span></button>")))
                             "</div>")))))))))

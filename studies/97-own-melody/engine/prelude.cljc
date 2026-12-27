@@ -185,18 +185,34 @@
   (let [e (* 2 (:slot x)) third (mod (* 7 (+ 84 (nth (:tones x) 1))) 12) has (fn [m] (== (mod m 12) third))]
     (and (line-at line e) (not (some (fn [i] (has (nth (nth now i) 0))) [0 2 3])) (not (some (fn [n] (and (>= (:at n) e) (< (:at n) (+ e 4)) (has (:midi n)))) line)))))
 
+(defn- resolving
+  "Where the notes of a dominant 7th go when the next chord is another 7th chord: its 7th falls, as ever; its 3rd falls a semitone to the
+   7th of the chord a 5th below, or else may go a tone up or down, as in Bach's chorales (4 of 6 inner voices and 11 of 13 basses fall
+   so there). nil: as Study 95 has it."
+  [c after]
+  (when (and after (== (count (:tones c)) 4) (== (count (:tones after)) 4))
+    [[(nth (:tones c) 3) [-1 -2]] [(nth (:tones c) 1) (if (== (- (nth (:tones c) 0) (nth (:tones after) 0)) 1) [1 -4 -1] [1 -4 2 -2])]]))
+(defn- laid-out
+  "What the voices are set from: the chords, each with its bass (a note a chord) if there is one, the cantus a quarter at a time, the statements as they are sung, and what
+   the line has to say of each move of the voices."
+  [P statements ids]
+  (let [{:keys [key cantus] cs :chords} P by (into {} (map (fn [c] [(:id c) c]) cs)) sp (h/spans key cs ids) tones (fn [i] (:tones (get by (:id (nth sp i)))))
+        chords (vec (map-indexed (fn [i c] (let [r (when (< (inc i) (count sp)) (resolving {:tones (tones i)} {:tones (tones (inc i))}))] (cond-> (assoc c :tones (tones i)) r (assoc :resolves r)))) sp))
+        notes (mapv (fn [n] {:midi (:midi n) :quarters (* 4 (:units n)) :strong []}) cantus)
+        slots (vec (mapcat (fn [[i n]] (mapv (fn [k] {:midi (:midi n) :note i :first (== k 0) :strong (== (mod k 2) 0) :weak false}) (range (:quarters n)))) (map-indexed vector notes)))
+        sung (vec (map-indexed (fn [i st] {:above (:above st) :notes (mapv (fn [n] (assoc n :kind (str "line line-" i))) (l/sung (:notes (l/sounds st (:notes (:source st)) cantus key)) ids cs key))}) statements))
+        over (vec (mapcat :notes (filterv :above sung))) under (vec (mapcat :notes (filterv (fn [x] (not (:above x))) sung))) both (vec (concat under over))]
+    {:chords chords :notes notes :slots slots :pass (mapv (fn [_] false) slots) :over over :under under
+     :with (fn [c i] (assoc c :bass (nth (:tones c) i) :spare (when (== i 0) (nth (:tones c) 2))))
+     :hear (fn [x before now] (+ (* 300 (count (faults over true x before now))) (* 300 (count (faults under false x before now))) (if (bare? under x now) 40 0) (if (lacks? both x now) 30 0)))}))
+
 (defn set-voices
   "A way with its voices: {:ids :chords :setting :lines :bass :line :warnings :back}; :lines are soprano, alto (the line in its
    place while it is under the cantus), tenor, bass and the line over the cantus, if any."
   [BH P statements ids bass]
-  (let [{:keys [key cantus T] cs :chords} P by (into {} (map (fn [c] [(:id c) c]) cs))
-        chords (vec (map-indexed (fn [i c] (if bass (assoc c :bass (nth (:tones (get by (:id c))) (nth bass i)) :spare (when (== (nth bass i) 0) (nth (:tones (get by (:id c))) 2)) :label (b/figured (:label c) (nth bass i))) c)) (h/spans key cs ids)))
-        notes (mapv (fn [n] {:midi (:midi n) :quarters (* 4 (:units n)) :strong []}) cantus)
-        slots (vec (mapcat (fn [[i n]] (mapv (fn [k] {:midi (:midi n) :note i :first (== k 0) :strong (== (mod k 2) 0) :weak false}) (range (:quarters n)))) (map-indexed vector notes)))
-        sung (vec (map-indexed (fn [i st] {:above (:above st) :notes (mapv (fn [n] (assoc n :kind (str "line line-" i))) (l/sung (:notes (l/sounds st (:notes (:source st)) cantus key)) ids cs key))}) statements))
-        over (vec (mapcat :notes (filterv :above sung))) under (vec (mapcat :notes (filterv (fn [x] (not (:above x))) sung)))
-        hear (fn [x before now] (+ (* 300 (count (faults over true x before now))) (* 300 (count (faults under false x before now))) (if (bare? under x now) 40 0) (if (lacks? (concat under over) x now) 30 0)))
-        setting (v/chorale BH chords slots (mapv (fn [_] false) slots)
+  (let [T (:T P) {:keys [notes slots pass over under with hear] :as L} (laid-out P statements ids)
+        chords (vec (map-indexed (fn [i c] (if bass (assoc (with c (nth bass i)) :label (b/figured (:label c) (nth bass i))) c)) (:chords L)))
+        setting (v/chorale BH chords slots pass
                           ;; (the bass is chosen: nothing for Study 96 to turn over)
                           (if bass (into {} (map (fn [i] [(str (inc i)) "root"]) (range (count chords)))) {}) hear) ls (score/lines notes chords setting "chorale")
         chord-at (fn [e] (.findLastIndex chords (fn [c] (<= (* 2 (:slot c)) e))))
@@ -234,11 +250,24 @@
                          (.push out {:midi (:midi n) :at (/ (:at n) 2) :len (/ (:len n) 2) :voice k :line mine}))))
                    out)) (map-indexed vector (:lines r)))))
 
-(defn basses "Every bass under a way (bass.cljc). fixed: {quarter \"V7:3\"}." [P ids style fixed]
+(defn basses
+  "Every bass under a way (bass.cljc). fixed: {quarter \"V7:3\"}. sung: as bass.cljc's world has it, or nil."
+  [P ids style fixed sung]
   (let [by (into {} (map (fn [c] [(:id c) c]) (:chords P))) cs (h/spans (:key P) (:chords P) ids) xs (mapv (fn [c] {:id (:id c) :pcs (:pcs (get by (:id c))) :at (:slot c)}) cs) held {}]
     (doseq [[x at] (js/Object.entries (or fixed {}))]
       (let [[id note] (.split at ":") k (.findLastIndex xs (fn [y] (<= (:at y) (js/Number x))))] (when (== id (:id (nth xs k))) (aset held k (js/Number note)))))
-    (b/world xs (:pcs P) (:mode (:key P)) (or style "preludes") held)))
+    (b/world xs (:pcs P) (:mode (:key P)) (or style "preludes") held sung)))
+
+(defn sung-basses
+  "The basses under a way that an alto and a tenor can go with, next to the cantus and the line: {:low (basses) :sung}. :sung is \"clean\" with no fault anywhere
+   from a chord to the next; \"with a fault\" when some place has no bass without one, there or, if that is not enough, anywhere; nil, with every bass, when none can be sung."
+  [BH P statements ids style fixed]
+  (let [{:keys [chords slots pass with hear]} (laid-out P statements ids) able (fn [limit] (v/singable BH chords slots pass with hear limit)) clean (able 300) low (basses P ids style fixed clean)]
+    (if (> (:count low) 0) {:low low :sung "clean"}
+        (let [sung (able js/Infinity) tones (fn [k] (range (count (:tones (nth chords k)))))
+              stuck (mapv (fn [k] (not (some (fn [i] (some (fn [j] (clean k i j)) (tones (inc k)))) (tones k)))) (range (dec (count chords))))
+              low (basses P ids style fixed (fn [k i j] (if (nth stuck k) (sung k i j) (clean k i j)))) low (if (> (:count low) 0) low (basses P ids style fixed sung))]
+          (if (> (:count low) 0) {:low low :sung "with a fault"} {:low (basses P ids style fixed nil) :sung nil})))))
 
 (defn compose
   "Harmony, bass and voices: the likeliest way with a number of chords, or one drawn with a seed, and a bass drawn under it.
@@ -250,8 +279,8 @@
         cost (fn [r] (if (nil? r) js/Infinity (if (:voices (:setting r)) (count (:warnings r)) 1e6))) seen (js/Set.)]
     (when n
       (loop [i 0 best nil]
-        (let [ids (h/way W n (and likeliest (< i 12)) rnd) low (basses P ids style fixed) bass (b/draw low rnd) it (str (.join ids "|") bass) again (.has seen it) _ (.add seen it)
-              r (if (or again (and (nil? bass) best)) nil (assoc (set-voices BH P statements ids bass) :bass bass :basses low :number n :numbers (:numbers W) :total (:total W)))
+        (let [ids (h/way W n (and likeliest (< i 12)) rnd) {:keys [low sung]} (sung-basses BH P statements ids style fixed) bass (b/draw low rnd) it (str (.join ids "|") bass) again (.has seen it) _ (.add seen it)
+              r (if (or again (and (nil? bass) best)) nil (assoc (set-voices BH P statements ids bass) :bass bass :basses low :sung sung :number n :numbers (:numbers W) :total (:total W)))
               best (if (< (cost r) (cost best)) r best)]
           (if (or (== (cost best) 0) (and likeliest (== i 11) (< (cost best) 1e6)) (== i 35)) (assoc best :tried (inc i)) (recur (inc i) best)))))))
 
