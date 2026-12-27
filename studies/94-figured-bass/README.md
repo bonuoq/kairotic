@@ -55,6 +55,11 @@ anything counted. The answers are kept in the browser, and can be downloaded as 
 entry in the file: **deck 2** is deck 1 with each trial's letters reversed (its A is deck 1's D), to tell whether
 the ear follows the bass or the order of hearing. The page opens the first deck not finished.
 
+Study 89 is given each phrase alone, and told it is a passage, not a whole piece (`:passage` in its `:given`): its last
+phrase need not close on the tonic. Taken for a whole chorale, every phrase ending on a half cadence had no cadence at
+all (19 of 80: 4 of the melodies' and 15 of the held-out chorales'). As passages each of the 19 has a cadence, and alto
+and tenor fit under the first bass in all of them. The melodies are passages, so their last phrases may end open too.
+
 `tools/measure.mjs` counts the same for every engine: how many phrases it answers, under how many of its basses alto
 and tenor fit (the first, or any), how many end on the tonic in root position, its steps, leaps and range, its time,
 and how far apart the first basses of two engines are (the share of quarters whose pitch class differs).

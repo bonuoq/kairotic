@@ -394,9 +394,9 @@
 
    {:id :cadence/last-in-tonic
     :kind :hard
-    :doc "The chorale's last phrase closes in its own key, on its tonic (not in a church mode: a Phrygian chorale ends on its V)."
+    :doc "The chorale's last phrase closes in its own key, on its tonic (not in a church mode: a Phrygian chorale ends on its V; nor where the phrases given are a passage, not a whole piece: :passage in :given)."
     :fn (fn [ctx c]
-          (when (and (not (:church (:given ctx)))
+          (when (and (not (:church (:given ctx))) (not (:passage (:given ctx)))
                      (== (:index ctx) (dec (count (:phrases (:given ctx)))))
                      (or (not= (:relation c) :tonic) (not= (:final (type-of (:type c))) :I)))
             {:why "the last phrase does not close on the chorale's tonic"}))}])
@@ -679,7 +679,8 @@
    :rules (kept-rules (into all-hard-rules (soft-rules tables)))})
 
 (defn problem
-  "A chorale to harmonize, from its key and its phrases (the corpus's own, or a soprano given by hand): so far one step."
+  "A chorale to harmonize, from its key and its phrases (the corpus's own, or a soprano given by hand): so far one step.
+   The phrases are a whole piece unless :passage true is set in :given (then its last phrase may end open)."
   [key phrases tables]
   {:given {:key (t/read-key key) :church (some? (:church key)) :phrases phrases :memo (js/Map.)}
    :steps [(step tables)]})
