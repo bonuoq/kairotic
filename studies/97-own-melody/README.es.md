@@ -17,11 +17,11 @@ y dice por qué.
 ## Las siete preguntas ([Motores que proponen](../../docs/engines.es.md))
 
 1. **Dado**: una frase de un coral (de los apartados de los recuentos, o una de las melodías del Estudio 94).
-2. **Escalera**: el cierre; la línea; un acorde por blanca, o por negra donde la línea corre; el bajo; las voces. *What goes first* da la vuelta a la
+2. **Escalera**: el cierre; la línea; un acorde por blanca, o por negra donde la línea corre; el bajo; las voces; el motivo. *What goes first* da la vuelta a la
    línea y los acordes: la línea primero, y la armonía la sigue, o la armonía primero, y solo las líneas que caben en ella tal como es.
 3. **Moldes**: la melodía cuatro, ocho o dieciséis veces más rápida, tal cual o invertida, sobre el cantus o debajo: doce
    formas. Modelos: la BWV 668 de Bach, y los cánones por aumentación y por inversión de la BWV 769. La de dieciséis es nuestra.
-4. **Elaboración**: ninguna todavía, aparte de la propia línea.
+4. **Elaboración**: la propia línea, y el motivo en las voces que no la llevan.
 5. **Reglas**: donde puede empezar un acorde, la línea tiene una nota suya, o un retardo que baja un grado; en lo demás, una
    disonancia llega y sale por grado; la séptima de una dominante baja; ni quintas ni octavas seguidas con el cantus; ni
    saltos de tritono o de séptima; no cruza el cantus. El bajo tiene las suyas (más abajo). Lo que pones contra una regla se queda, con ⚠ y su motivo.
@@ -158,20 +158,49 @@ estado fundamental puede quedarse sin la quinta, como en Bach. Con una entrada, 
 
 Las demás lo dicen con ⚠: quintas u octavas seguidas con la línea, o el tenor por encima de ella.
 
+## El motivo
+
+Las voces que no llevan la línea se mueven con **las primeras notas de la propia frase**: un pulso de ellas, en semicorcheas. Lo
+lleva una voz cada vez, y va de su nota a la siguiente que ya tenía, así que acordes, bajo y voces se quedan como están. Donde la
+línea va en semicorcheas, y bajo la última nota, no se añade nada.
+
+Cuánto hay que respetarlo está contado en 39 preludios del Orgelbüchlein, en las voces que no llevan el coral, pulso a pulso
+(4653 pulsos con movimiento; la mediana de las piezas). Al lado, lo que sortea la página en 79 frases apartadas, con una entrada
+cuatro veces más rápida (2203 pulsos con movimiento; `node tools/motive.mjs 5/16` a `7/16`):
+
+| | Bach | aquí |
+|---|---|---|
+| el ritmo más frecuente de la pieza, en sus pulsos con movimiento | 44 % (18 % en las otras piezas) | siempre |
+| con ese ritmo, el dibujo más frecuente (sube, baja, repite) | 51 % (12 % en las otras piezas) | 47 % |
+| … el mismo invertido | 13 % | 13 % |
+| … los mismos intervalos exactos | 29 % | 3 % |
+| movimientos por grado | 73 % | 53 % |
+| la voz que lo lleva lo sigue llevando en el pulso siguiente | 87 % | 83 % |
+| cuartos de pulso, o pulsos, donde empieza algo | 98 % | 99,5 % |
+
+Así que el ritmo se mantiene, el dibujo casi siempre, o con un movimiento girado, y los intervalos quedan libres para llegar al
+acorde siguiente. **Salta más que Bach, y conserva menos los intervalos**: cada voz tiene que llegar a la nota que ya tenía,
+y él elegiría también esas notas para el motivo.
+
+A una nota que no es del acorde se llega y se sale por grado; ni saltos de tritono o de séptima; ninguna voz por encima de otra; ni
+quintas ni octavas seguidas. Un pulso tiene unas 40 figuras que cumplen las reglas. Haz clic en uno para verlas: ↕ es
+invertida, ≈ tiene un movimiento girado. La que elijas se queda cuando se sortea el resto. Una frase que nunca se mueve dos
+veces en un pulso no tiene motivo.
+
 ## Lo que aún no está
 
-El contramotivo invertible de la línea; más de una frase, y lo que va entre ellas; la línea rápida en el bajo; figuración
-en las voces que no llevan la línea; compases ternarios; los modos eclesiásticos; un parecido que atienda al plan tonal.
+El contramotivo invertible de la línea; más de una frase, y lo que va entre ellas; la línea rápida en el bajo; el
+motivo en dos voces a la vez; compases ternarios; los modos eclesiásticos; un parecido que atienda al plan tonal.
 
 ## Archivos
 
 `engine/harmony.cljc` (los acordes, los caminos, el sorteo), `engine/bass.cljc` (el bajo),
 `engine/line.cljc` (la línea y sus reglas),
-`engine/prelude.cljc` (el mapa, los parecidos, las voces, la traza), compilados a `kairotic/*.mjs` con Squint
-(`node tools/compile.mjs`). `tools/measure.mjs`, `tools/rhythm.mjs` y `tools/voices.mjs` hacen las tablas de arriba.
+`engine/prelude.cljc` (el mapa, los parecidos, las voces, la traza), `engine/motive.cljc` (el motivo), compilados a `kairotic/*.mjs` con Squint
+(`node tools/compile.mjs`). `tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs` y `tools/motive.mjs` hacen las tablas de arriba.
 `steps.edn`: los recuentos, hechos con `node tools/steps.mjs`;
 `bass.edn`: los del bajo, con `node tools/bass.mjs`, de los corales y de una copia del
-[Little Organ Book Dataset](https://github.com/yui-u/little-organ-analyses) (CC BY-NC 3.0), que no se guarda aquí. Los
-acordes bajo notas largas (`begin-under`, en `engine/prelude.cljc`) se contaron en las partituras de los nueve preludios de
+[Little Organ Book Dataset](https://github.com/yui-u/little-organ-analyses) (CC BY-NC 3.0), que no se guarda aquí; lo que se dice
+de sus motivos se contó también ahí. Los acordes bajo notas largas (`begin-under`, en `engine/prelude.cljc`) se contaron en las partituras de los nueve preludios de
 [Tobis Notenarchiv](https://tobis-notenarchiv.de) (CC BY-NC 4.0), que tampoco se guardan aquí: solo los números. Pruebas: `tests/kernel.html` y
 `tests/page.html`.

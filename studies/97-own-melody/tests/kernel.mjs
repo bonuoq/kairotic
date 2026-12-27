@@ -9,6 +9,7 @@ import { readText } from "../../75-voice/kairotic/edn.mjs";
 import * as H from "../kairotic/harmony.mjs";
 import * as L from "../kairotic/line.mjs";
 import * as B from "../kairotic/bass.mjs";
+import * as M from "../kairotic/motive.mjs";
 import * as P from "../kairotic/prelude.mjs";
 
 const tune = (key, midis, upbeat = 0) => ({ id: "own", key, upbeat, notes: midis.map((midi) => ({ midi, quarters: 1 })) });
@@ -218,6 +219,45 @@ export async function run() {
     is(`a bass whose voices have no fault is always among those offered: ${clean} of them in ${whole} phrases`, clean > 10 && lost === 0);
     is(`…and ${dead} that no voices can go with are not`, dead > 0);
     is(`voices for a phrase filled eight times quicker: ${sung} of ${filled}`, filled > 4 && sung / filled > 0.9);
+  }
+
+  // the motive
+  {
+    const oj = P.phrase(tune("C", [64, 64, 65, 67, 67, 65, 64, 62, 60, 60, 62, 64, 64, 62, 62]), null), mo = M.motive(oj);
+    is("the motive is the phrase's first notes that move twice in a beat, with the note after them", mo.lens.join() === "1,1,1,1" && mo.moves.join() === "0,1,1,0" && M.kind_of(mo, [0, 2, 1, 0]) === "same" && M.kind_of(mo, [0, -1, -3, 0]) === "turned" && M.kind_of(mo, [1, 1, 1, 0]) === "near" && M.kind_of(mo, [1, 1, -1, 0]) === null);
+    is("…and a phrase that never does has none", M.motive(P.phrase(tune("C", [60, 60, 60, 60]), null)) == null);
+    let figs = 0, bad = {}, sums = true, still = 0, beats = 0, kept = true, chordsKept = true, held = 0; const no = (w) => { bad[w] = (bad[w] || 0) + 1; }, rnd = H.random(9), mod = (a) => ((a % 12) + 12) % 12;
+    for (const c of chorales.filter((_, i) => i % 14 === 0)) {
+      const Ph = P.phrase(c.phrases[0], null); if (!Ph.close || !M.motive(Ph)) continue;
+      const src = P.source(Ph, c.phrases[0]), cell = P.places(Ph, P.forms[4], src, [], {}, null).find((x) => !x.refused), st = cell ? [P.statement(cell.id, [src])] : [];
+      const r = P.compose(BH, Ph, st, {}, P.usual_number(Ph, st), false, 1); if (!r.setting.voices) continue;
+      const W = M.world(Ph, r, {}), F = M.draw(W, rnd), f = M.filled(r, F), by = Object.fromEntries(Ph.chords.map((x) => [x.id, x]));
+      if (W.through.some((as) => Math.abs(as.reduce((a, x) => a + x.mass, 0) - 1) > 1e-9)) sums = false;
+      const last = Ph.T - Ph.last; beats += last; still += F.slice(0, last).filter((x) => x.id === "none").length;
+      if (F.slice(last).some((x) => x.id !== "none") || !eighths(P.mei(f)).every((x) => x === 8)) kept = false;
+      // on every beat each voice has the note it had
+      for (let q = 0; q < Ph.T; q++) r.lines.forEach((l, v) => { if (at(l, 2 * q) !== at(f.lines[v], 2 * q)) { chordsKept = false; } });
+      const pin = W.through[5][Math.min(3, W.through[5].length - 1)].id, W2 = M.world(Ph, r, { 5: pin }); if (M.draw(W2, rnd)[5].id === pin) held++; else held = -99;
+      // the rules said again, from the pitches, of every figure and not only of those drawn
+      W.beats.forEach((fs, q) => fs.forEach((x) => {
+        if (x.id === "none") return; figs++;
+        const pcs = by[r.ids[q]].pcs, to = 2 * q + 2, end = at(r.lines[x.voice], to), ps = [...x.notes.map((n) => n.midi), end], es = [...x.notes.map((n) => n.at), to];
+        for (let i = 1; i < ps.length; i++) {
+          const d = Math.abs(ps[i] - ps[i - 1]), inner = i < ps.length - 1; if ([6, 10, 11].includes(d) || d > 12) no("leap");
+          if (inner && (ps[i] < [0, 53, 46, 36][x.voice] || ps[i] > [0, 77, 69, 62][x.voice])) no("room");
+          if (inner && !pcs.includes(mod(ps[i])) && (d > 2 || Math.abs(ps[i + 1] - ps[i]) > 2 || !pcs.includes(mod(ps[i - 1])))) no("passing");
+          r.lines.forEach((l, w) => {
+            if (w === x.voice) return; const o = at(l, es[i]), b = at(l, es[i] - 0.25); if (o === null) return;
+            if (inner && w < 4 && (w < x.voice ? ps[i] >= o : ps[i] <= o)) no("crossing");
+            const u = mod(ps[i] - o); if (b !== null && b !== o && ps[i] !== ps[i - 1] && (u === 0 || u === 7) && mod(ps[i - 1] - b) === u) no("perfect");
+          });
+        }
+      }));
+    }
+    is(`every figure keeps its rules: ${figs} of them, read again from their pitches${Object.keys(bad).length ? " " + JSON.stringify(bad) : ""}`, figs > 5000 && !Object.keys(bad).length);
+    is("…each voice has on every beat the note it had, and every measure is full", chordsKept && kept);
+    is(`…something moves on nearly every beat: still in ${still} of ${beats}`, still / beats < 0.05);
+    is("…the shares of what a beat can have are a whole, and one fixed stays", sums && held > 0);
   }
 
   // Study 91's contract

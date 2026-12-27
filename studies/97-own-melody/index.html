@@ -34,6 +34,7 @@ button:hover, button:focus-visible { border-color: var(--accent); }
 #score svg { color: var(--ink); display: block; }
 #score .note { cursor: pointer; }
 #score .note.sel, #score .note.sel * { fill: var(--accent); stroke: var(--accent); }
+#score .note.chosen, #score .note.chosen * { fill: var(--accent); stroke: var(--accent); }
 #score .rest { fill: var(--ink-soft); }
 .mapbox { overflow-x: auto; margin: 8px 0; padding-bottom: 4px; }
 #map { border-collapse: separate; border-spacing: 2px; }
@@ -53,6 +54,11 @@ button:hover, button:focus-visible { border-color: var(--accent); }
 #statements .st.on { outline: 2px solid var(--accent); outline-offset: 1px; }
 #statements .st.warned { border-color: var(--warn); }
 #statements .st button { border: 0; background: none; }
+#motion { display: flex; overflow-x: auto; gap: 2px; margin: 8px 0; padding: 3px; }
+#motion button { flex: 1 0 auto; min-width: 34px; border: 1px dashed var(--ghost); padding: 2px 3px; font-size: 13px; }
+#motion button.fixed { border: 2px solid var(--ink); }
+#motion button.still { border-color: transparent; background: none; color: var(--rule); }
+#motion button.on { outline: 2px solid var(--accent); outline-offset: 1px; }
 #chain { display: flex; overflow-x: auto; gap: 2px; margin: 8px 0; padding: 3px; }
 #chain button { flex: 1 0 auto; min-width: 48px; border: 1px dashed var(--ghost); padding: 3px 4px; }
 #chain button.fixed { border: 2px solid var(--ink); }
@@ -109,6 +115,17 @@ button:hover, button:focus-visible { border-color: var(--accent); }
     </div>
     <div id="chain"></div>
     <div id="place"></div>
+  </section>
+  <section>
+    <h2>The motive <span id="motive-key" class="key"></span></h2>
+    <div class="bar">
+      <label>the other voices <select id="moving"><option value="motive">move with the phrase's first notes</option><option value="still">stay still</option></select></label>
+      <button id="motive-again" title="Draw other figures over the same chords and voices">↻ Another</button>
+      <button id="motive-free" hidden>Release all</button>
+      <span id="motive-said" class="key"></span>
+    </div>
+    <div id="motion"></div>
+    <div id="figure"></div>
     <div id="score"></div>
     <p id="faults" class="warn"></p>
   </section>
@@ -135,12 +152,12 @@ window.kairoticVerovio.catch(function () {});
 // The engine (compiled from engine/*.cljc, here and in Studies 95 and 96) and the melodies first, as window.kairoticOwn;
 // then the page (ClojureScript, below).
 try {
-  const [Prelude, Harmony, Line, Bass, Sound, Load] = await Promise.all(["./kairotic/prelude.mjs", "./kairotic/harmony.mjs", "./kairotic/line.mjs", "./kairotic/bass.mjs",
+  const [Prelude, Harmony, Line, Bass, Motive, Sound, Load] = await Promise.all(["./kairotic/prelude.mjs", "./kairotic/harmony.mjs", "./kairotic/line.mjs", "./kairotic/bass.mjs", "./kairotic/motive.mjs",
     "../95-modulation/kairotic/sound.mjs", "../95-modulation/kairotic/load.mjs"].map((p) => import(p)));
   const [examples, melodies] = await Promise.all([Load.loadExamples(), Prelude.loadMelodies()]);
   let chorales = [];
   try { chorales = Prelude.chorales((await (await fetch("../_shared/chorales/phrases.json")).json()).phrases); } catch (e) { console.warn("no chorales", e); }
-  window.kairoticOwn = { prelude: Prelude, harmony: Harmony, line: Line, bass: Bass, habits: Sound.bass_habits(examples), melodies: [...chorales, ...melodies] };
+  window.kairoticOwn = { prelude: Prelude, harmony: Harmony, line: Line, bass: Bass, motive: Motive, habits: Sound.bass_habits(examples), melodies: [...chorales, ...melodies] };
   if (document.readyState === "loading") await new Promise((r) => window.addEventListener("DOMContentLoaded", r, { once: true }));
   scittle.core.eval_string(document.getElementById("page-cljs").textContent);
 } catch (e) {
@@ -158,6 +175,7 @@ try {
 (def Harmony (.-harmony B))
 (def Line (.-line B))
 (def Bass (.-bass B))
+(def Motive (.-motive B))
 (def habits (.-habits B))
 (def melodies (vec (.-melodies B)))
 (defn $ [id] (js/document.getElementById id))
@@ -165,7 +183,8 @@ try {
 (defn plain "A title of the corpus, whose accents are written as HTML does." [s] (.. (.parseFromString (js/DOMParser.) s "text/html") -body -textContent))
 
 (defonce state (atom {:melody (if (some #(= "chorale-110" (.-id %)) melodies) "chorale-110" (.-id (first melodies))) :phrase 0 :close nil :source nil
-                      :form (.-id (aget (.-forms Prelude) 0)) :first "line" :statements [] :on nil :number nil :how "drawn" :seed 1 :pins {} :bass {} :style "preludes" :place 0 :tempo 84}))
+                      :form (.-id (aget (.-forms Prelude) 0)) :first "line" :statements [] :on nil :number nil :how "drawn" :seed 1 :pins {} :bass {} :style "preludes" :place 0 :tempo 84
+                      :moving "motive" :figures {} :draw 1 :beat 0}))
 (defonce found (atom nil)) ; {:phrase :sources :source :cells :starred :result :through}
 
 (def letters ["C" "D" "E" "F" "G" "A" "B"])
@@ -189,6 +208,10 @@ try {
   (let [{:keys [number how seed style bass]} @state P (:phrase @found) asked (.usual_number Prelude P (placed)) want (or number asked)
         r (.compose Prelude habits P (placed) (js-pins) want (= how "likeliest") seed #js {:style style :fixed (js-of bass)})]
     (swap! found assoc :result r :asked asked :rhythm (vec (.rhythm Prelude P (placed) (js-pins))) :through (.-through (.stand Harmony (.question Prelude P (placed) (js-pins)) false)))))
+(defn move! "The voices that have no line, moved by the motive, or as they are." []
+  (let [{:keys [moving figures draw]} @state {P :phrase r :result} @found
+        W (when (and r (= moving "motive") (.. r -setting -voices)) (.world Motive P r (js-of figures)))]
+    (swap! found assoc :moves W :shown (if (and W (.-motive W)) (.filled Motive r (.draw Motive W (.random Harmony draw))) r))))
 (defn map! "Where the line fits, in each of its forms." []
   (let [{:keys [pins] go :first} @state {P :phrase :keys [source result]} @found ids (when (and (= go "harmony") result) (.-ids result))
         maps (into {} (map (fn [f] [(.-id f) (vec (.places Prelude P f source (placed) (js-pins) ids))]) (.-forms Prelude)))]
@@ -198,7 +221,7 @@ try {
   (let [{:keys [phrase close]} @state ps (vec (.-phrases (melody-now))) P (.phrase Prelude (nth ps phrase) close) sources (mapv #(.source Prelude P %) ps)]
     (reset! found {:phrase P :sources sources :source (nth sources (or (:source @state) phrase))})))
 (declare draw!)
-(defn ready! "After any change: the harmony, the map, the page." [] (compose!) (map!) (draw!))
+(defn ready! "After any change: the harmony, the motive, the map, the page." [] (compose!) (move!) (map!) (draw!))
 (defn best-cell "[form cell]: the place with most likenesses, in the forms' order; of some forms only, if said." [form?]
   (reduce (fn [a b] (if (or (nil? a) (> (.-length (.-likenesses (second b))) (.-length (.-likenesses (second a))))) b a)) nil
           (for [f (array-seq (.-forms Prelude)) :when (form? f) c (get-in @found [:maps (.-id f)]) :when (not (.-refused c))] [(.-id f) c])))
@@ -209,7 +232,7 @@ try {
     (when (and (= "harmony" (:first @state)) (:result @found)) (swap! state assoc :pins (into {} (map-indexed vector (vec (.-ids (:result @found)))))))
     (swap! state #(-> % (update :statements conj st) (assoc :on (.-id cell))))))
 (defn another! "Another phrase: it opens with the place where its melody resembles it most, four times quicker if it can." [m]
-  (swap! state merge {:close nil :source nil :statements [] :on nil :number nil :pins {} :bass {} :place 0 :seed 1} m)
+  (swap! state merge {:close nil :source nil :statements [] :on nil :number nil :pins {} :bass {} :place 0 :seed 1 :figures {} :draw 1 :beat 0} m)
   (read-phrase!)
   (when (.-close (:phrase @found))
     (map!)
@@ -286,16 +309,40 @@ try {
                             (apply str (for [a (vec (aget (.-through low) k)) :let [note (.-note a)]]
                                          (str "<button class='alt" (when (= note (aget (.-bass r) k)) " on") "' data-bass='" (esc id) ":" note "' title='" (nth ["its root" "its 3rd" "its 5th" "its 7th"] note) " in the bass'><b>" (esc (.figured Bass (.label Harmony id) note)) "</b> <span class='key'>" (percent (.-mass a)) "</span></button>")))
                             "</div>")))))))))
+(defn pitches-text [ns] (str/join " " (map (fn [n] (str (nth letters (.letter Harmony (.-fifths n))) (sign (.accidental Harmony (.-fifths n))))) (vec ns))))
+(defn moves-text "Moves as arrows, a step or a leap: ↗2 is a 3rd up." [ms] (str/join " " (map (fn [d] (str (cond (pos? d) "↗" (neg? d) "↘" :else "→") (when (> (js/Math.abs d) 1) (inc (js/Math.abs d))))) (vec ms))))
+(defn draw-motion! []
+  (let [{W :moves r :shown} @found {:keys [beat figures moving]} @state M (when W (.-motive W)) F (when M (vec (.-filling r)))]
+    (set! (.-value ($ "moving")) moving) (set! (.-hidden ($ "motive-free")) (empty? figures))
+    (set! (.-hidden ($ "motive-again")) (nil? M))
+    (set! (.-textContent ($ "motive-key")) (if M (str "— the phrase's first notes that move, in sixteenths: " (moves-text (.-moves M)) " (a number says how wide a leap is)") ""))
+    (if-not M
+      (do (set! (.-innerHTML ($ "motion")) "") (set! (.-innerHTML ($ "figure")) "")
+          (set! (.-textContent ($ "motive-said")) (cond (= moving "still") "" (nil? r) "" W "This phrase has no motive: it never moves twice in a beat." :else "There are no voices to move.")))
+      (let [moved (remove #(= "none" (.-id %)) F) n (count moved) of (fn [k] (count (filter #(= k (.-kind %)) moved)))
+            as (vec (aget (.-through W) beat)) now (nth F beat) shown (let [top (vec (take 12 as))] (if (some #(= (.-id %) (.-id now)) top) top (conj top now)))
+            none (first (filter #(= "none" (.-id %)) as)) shown (if (and none (not (some #(= "none" (.-id %)) shown))) (conj shown none) shown)]
+        (set! (.-textContent ($ "motive-said")) (str n " beats move: " (of "same") " in the motive's shape, " (of "turned") " upside down, " (of "near") " with one move turned. " (number-text (.-count W)) " ways."))
+        (set! (.-innerHTML ($ "motion"))
+              (apply str (map-indexed (fn [i f] (str "<button data-beat='" i "' class='" (when (get figures i) "fixed") (when (= "none" (.-id f)) " still") (when (= i beat) " on") "' title='" (slot-words i) ": " (if (= "none" (.-id f)) "still" (str "the " (aget (.-voice_words Motive) (.-voice f)) ", " (aget (.-kind_words Motive) (.-kind f)))) "'>"
+                                                     (if (= "none" (.-id f)) "·" (str (nth ["" "A" "T" "B"] (.-voice f)) (case (.-kind f) "same" "" "turned" "↕" "≈"))) "</button>")) F)))
+        (set! (.-innerHTML ($ "figure"))
+              (str "<div class='bar'><span class='key'>What can move in " (slot-words beat) " (" (count (remove #(= "none" (.-id %)) as)) " figures" (when (> (count as) 12) ", the likeliest here") "):</span>"
+                   (if (get figures beat) "<button data-do='release'>Release it</button>" "<button data-do='fix'>Fix it</button>") "</div><div class='alts'>"
+                   (apply str (for [a shown] (str "<button class='alt" (when (= (.-id a) (.-id now)) " on") "' data-figure='" (.-id a) "' title='" (aget (.-kind_words Motive) (.-kind a)) "'>"
+                                                  (if (= "none" (.-id a)) "<b>still</b>" (str "<b>" (aget (.-voice_words Motive) (.-voice a)) "</b> " (pitches-text (.-notes a)) (case (.-kind a) "same" "" "turned" " ↕" " ≈") " <span class='key'>" (percent (.-mass a)) "</span>")) "</button>")))
+                   "</div>"))))))
 (defn mark! "The statement in focus, in the score; and the chord that sounds." [sounding]
   (let [i (first (keep-indexed (fn [i st] (when (= (:on @state) (.id_of Line st)) i)) (:statements @state)))]
     (doseq [n (array-seq (.querySelectorAll ($ "score") ".note.sel"))] (.remove (.-classList n) "sel"))
-    (when i (doseq [n (array-seq (.querySelectorAll ($ "score") (str ".note.line-" i)))] (.add (.-classList n) "sel"))))
+    (when i (doseq [n (array-seq (.querySelectorAll ($ "score") (str ".note.line-" i)))] (.add (.-classList n) "sel")))
+    (doseq [n (array-seq (.querySelectorAll ($ "score") ".note.motive"))] (.toggle (.-classList n) "chosen" (.contains (.-classList n) (str "beat-" (:beat @state))))))
   (doseq [c (array-seq (.querySelectorAll ($ "chain") "button"))] (.toggle (.-classList c) "sounding" (= (str sounding) (.getAttribute c "data-place")))))
 (defn sounding-now! "The chain's place at a quarter: its own button, or the one before when it has none." [i]
   (mark! (if (.querySelector ($ "chain") (str "[data-place='" i "']")) i (dec i))))
 (def fault-words {"voices/parallel" "5ths or octaves in a row with the line" "voices/crossing" "the tenor over the line"})
 (defn draw-score! []
-  (let [r (:result @found) root ($ "score")]
+  (let [r (:shown @found) root ($ "score")]
     (set! (.-textContent ($ "faults"))
           (cond (nil? r) "" (nil? (.. r -setting -voices)) (str "⚠ No alto, tenor and bass were found for " (.-tried r) " ways of chords: the cantus and its line are written alone. Draw another way, or move the number of chords.")
                 (pos? (.-length (.-warnings r))) (str "⚠ " (str/join "; " (distinct (for [x (vec (.-warnings r))] (str (get fault-words (.-rule x)) ", bar " (inc (js/Math.floor (/ (.-at x) 8))))))) ".")
@@ -303,14 +350,14 @@ try {
     (if-not r (set! (.-textContent root) "")
       (-> (.-kairoticVerovio js/window)
           (.then (fn [tk]
-                   (when (identical? r (:result @found))
+                   (when (identical? r (:shown @found))
                      (.setOptions tk (clj->js {:adjustPageHeight true :adjustPageWidth true :breaks "auto" :pageWidth (* 2.2 (max 600 (.-clientWidth root))) :scale 42 :header "none" :footer "none" :pageMarginTop 40 :pageMarginBottom 40 :pageMarginLeft 20 :pageMarginRight 20 :svgViewBox false}))
                      (.loadData tk (.mei Prelude r))
                      (set! (.-innerHTML root) (apply str (for [p (range (.getPageCount tk))] (.renderToSVG tk (inc p)))))
                      (mark! nil)
                      (set! (.-kairoticScored js/window) (inc (or (.-kairoticScored js/window) 0))))))
           (.catch (fn [e] (set! (.-textContent root) (str "The score could not be engraved: " (.-message e)))))))))
-(defn draw! [] (fill-lists!) (draw-status!) (draw-map!) (draw-statements!) (draw-harmony!) (draw-score!))
+(defn draw! [] (fill-lists!) (draw-status!) (draw-map!) (draw-statements!) (draw-harmony!) (draw-motion!) (draw-score!))
 
 ;; ── sound: Study 76's soft organ, the cantus and the line louder ──
 (defonce ac (atom nil)) (defonce sounding (atom [])) (defonce timers (atom []))
@@ -328,9 +375,9 @@ try {
         (.connect o og) (.connect og g) (.start o t) (.stop o (+ e 0.05)) (swap! sounding conj o)))))
 (defn play! []
   (stop!)
-  (when-let [r (:result @found)]
+  (when-let [r (:shown @found)]
     (let [ctx (or @ac (reset! ac (js/AudioContext.))) _ (when (= "suspended" (.-state ctx)) (.resume ctx)) q (/ 60 (:tempo @state)) t0 (+ (.-currentTime ctx) 0.1)]
-      (doseq [n (.heard Prelude r)] (organ! ctx (.-midi n) (+ t0 (* q (.-at n))) (* q (.-len n)) (cond (.-line n) 0.1 (zero? (.-voice n)) 0.09 :else 0.05)))
+      (doseq [n (.heard Prelude r)] (organ! ctx (.-midi n) (+ t0 (* q (.-at n))) (* q (.-len n)) (cond (.-line n) 0.1 (zero? (.-voice n)) 0.09 (.-moves n) 0.065 :else 0.05)))
       (doseq [i (range (.-length (.-ids r)))] (swap! timers conj (js/setTimeout #(sounding-now! i) (* 1000 (+ 0.1 (* q i))))))
       (swap! timers conj (js/setTimeout #(mark! nil) (* 1000 (+ 0.1 (* q (.-length (.-ids r))))))))))
 
@@ -377,6 +424,17 @@ try {
               (= act "fix") (pin! (nth (vec (.-ids (:result @found))) i))
               (= act "release") (change! {:pins (dissoc (:pins @state) i) :bass (dissoc (:bass @state) i)})
               (= act "release-all") (change! {:pins {} :bass {}})))))
+(defn moving! "Another filling over the same chords and voices." [m] (stop!) (swap! state merge m) (move!) (draw-motion!) (draw-score!))
+(on "moving" "change" (fn [e] (moving! {:moving (val-of e)})))
+(on "motive-again" "click" (fn [_] (moving! {:draw (inc (:draw @state))})))
+(on "motive-free" "click" (fn [_] (moving! {:figures {}})))
+(on "motion" "click" (fn [e] (when-let [b (.closest (.-target e) "[data-beat]")] (swap! state assoc :beat (js/Number (.getAttribute b "data-beat"))) (draw-motion!) (mark! nil))))
+(on "figure" "click"
+    (fn [e]
+      (let [{:keys [beat figures]} @state alt (.closest (.-target e) "[data-figure]") act (.getAttribute (.-target e) "data-do")]
+        (cond alt (moving! {:figures (assoc figures beat (.getAttribute alt "data-figure"))})
+              (= act "fix") (moving! {:figures (assoc figures beat (.-id (aget (.-filling (:shown @found)) beat)))})
+              (= act "release") (moving! {:figures (dissoc figures beat)})))))
 (another! {})
 (set! (.-kairoticReady js/window) true)
 </script>
