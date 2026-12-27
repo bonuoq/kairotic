@@ -1,0 +1,116 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; An example work (#382): a phrase in a grove of its own, and its answer made from it, one after the other.
+{:id "answer"
+ :title {:en "A phrase and its answer" :es "Una frase y su respuesta"}
+ :branch {:en "Assisted composition" :es "Composición asistida"}
+ :steps
+ [{:do [[:box "tree" 60 40 :as :tree]]
+   :en "A tree for a phrase."
+   :es "Un tree para una frase."}
+
+  {:do [[:code :tree "[:piece [:voice
+ [:measure {:meter [3 4]} \"d4/1 f4 a4\"]
+ [:measure \"g4/1 f4 a4\"]]]"]]
+   :en "Two bars that stay open, on the fifth."
+   :es "Dos compases que quedan abiertos, en la quinta."}
+
+  {:do [[:box-from :tree 0 "fn #(mt/transpose 7 %)" 260 230 :as :fn]]
+   :en "The answer, for now the same a fifth higher."
+   :es "La respuesta, de momento la misma una quinta arriba."}
+
+  {:do [[:box-from :tree 0 "mt seq" 60 300 :as :seq]
+        [:wire :fn 0 :seq 1]]
+   :en "One after the other."
+   :es "Una detrás de otra."}
+
+  {:do [[:box-from :seq 0 "score" 60 370 :as :score]]
+   :en "A score, to see the whole."
+   :es "Una partitura, para ver el conjunto."}
+
+  {:do [[:drag-number :fn 0 -48]]
+   :en "Too high. Down, listening to each one: a fourth below."
+   :es "Demasiado arriba. Hacia abajo, escuchando cada una: una cuarta por debajo."}
+
+  {:do [[:box-from :seq 0 "mt play loop" 560 370 :as :play]]
+   :en "Something that plays it."
+   :es "Algo que la toque."}
+
+  {:do [[:box "msg :bang" 560 300 :as :bang]
+        [:wire :bang 0 :play 0]]
+   :en "To start it."
+   :es "Para empezar."}
+
+  {:do [[:box "msg :stop" 660 300 :as :stop]
+        [:wire :stop 0 :play 0]]
+   :en "To stop it."
+   :es "Para pararla."}
+
+  {:do [[:box-from :play 0 "synth~" 560 430 :as :synth]
+        [:wire :play 1 :synth 1]]
+   :en "A synth."
+   :es "Un sintetizador."}
+
+  {:do [[:box-from :synth 0 "gain~ 0.4" 560 490 :as :gain]]
+   :en "A gain."
+   :es "Una ganancia."}
+
+  {:do [[:box-from :gain 0 "dac~" 560 550 :as :dac]
+        [:wire :gain 0 :dac 1]]
+   :en "The output, on both sides."
+   :es "La salida, por los dos lados."}
+
+  {:do [[:retext :fn "fn mt/retrograde"]]
+   :en "Backwards instead: it ends where it began, on the tonic."
+   :es "Al revés, mejor: acaba donde empezó, en la tónica."}
+
+  {:do [[:drag-number :gain 0 12]]
+   :en "A little louder: 0.7."
+   :es "Un poco más fuerte: 0.7."}
+
+  {:do [[:snapshot "there and back"]]
+   :en "This one is kept."
+   :es "Esta se guarda."}
+
+  {:do [[:retext :tree "grove @answer"]]
+   :en "The phrase goes into a grove, with its history."
+   :es "La frase pasa a un grove, con su historia."}
+
+  {:do [[:enter :tree]
+        [:cut :b2 0 :b3 0]
+        [:box-from :b2 0 "fn mt/retrograde" 240 230 :as :back]]
+   :en "Inside, the answer beside the phrase."
+   :es "Dentro, la respuesta junto a la frase."}
+
+  {:do [[:box-from :b2 0 "mt seq" 40 280 :as :join]
+        [:wire :back 0 :join 1]
+        [:wire :join 0 :b3 0]
+        [:back]]
+   :en "The join under both, to the way out."
+   :es "La unión debajo de las dos, hacia la salida."}
+
+  {:do [[:remove :fn]
+        [:remove :seq]
+        [:wire :tree 0 :score 0]
+        [:wire :tree 0 :play 0]]
+   :en "What was outside is no longer needed: the grove gives the whole."
+   :es "Lo de fuera ya sobra: el grove da el conjunto."}
+
+  {:do [[:move :score 60 130]]
+   :en "The score, up, under it."
+   :es "La partitura, arriba, debajo de él."}
+
+  {:do [[:enter :tree]
+        [:code :b2 "[:piece [:voice
+ [:measure {:meter [3 4]} \"d4/1 f4 a4\"]
+ [:measure \"g4/.5 a4 g4 f4 a4/1\"]]]"]
+        [:back]]
+   :en "Inside, the second bar moves more; the answer follows, and the score outside."
+   :es "Dentro, el segundo compás se mueve más; la respuesta lo sigue, y fuera, la partitura."}
+
+  {:do [[:note "the phrase, then the phrase backwards" 250 57]]
+   :en "What the grove makes."
+   :es "Lo que hace el grove."}
+
+  {:do [[:snapshot "phrase and answer"]]
+   :en "Kept, with a name."
+   :es "Guardada, con nombre."}]}

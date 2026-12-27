@@ -38,7 +38,7 @@ corcheas iguales bajo la palabra *swing*; el retraso y el plato no están en ell
 
 `round.cljs`, `mbira.cljs` y `jazz.cljs` son tres componentes: primero datos y luego funciones que van de la rueda a los
 patterns y a un tree para la partitura. `sounds.edn` tiene los sonidos, en Faust.
-[`../one-round.mjs`](../one-round.mjs) monta el patch en el REPL, cada paso con su porqué.
+[`../one-round.edn`](../one-round.edn) monta el patch en el REPL, cada paso con su porqué.
 
 ## Fuentes
 

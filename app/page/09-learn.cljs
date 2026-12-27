@@ -244,7 +244,7 @@
                   "</ul>"))
            (when (seq (:works t))
              (str "<h4>" (if (es?) "Obras de ejemplo" "Example works") "</h4><p><small>"
-                  (str/join " · " (map (fn [w] (str "<code>examples/works/" (esc w) ".mjs</code>")) (:works t)))
+                  (str/join " · " (map (fn [w] (str "<code>examples/works/" (esc w) ".edn</code>")) (:works t)))
                   "</small></p>"))))
     (str "<p>" (if (es?) "No hay ningún tema con ese nombre." "There is no topic with this name.") "</p>")))
 

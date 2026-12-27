@@ -36,7 +36,7 @@ even eighths under the word *swing*; the delay and the cymbal are not in it.
 ## Files
 
 `round.cljs`, `mbira.cljs` and `jazz.cljs` are three components: data first, then functions from the round to patterns
-and to a tree for the score. `sounds.edn` has the sounds, in Faust. [`../one-round.mjs`](../one-round.mjs) puts the
+and to a tree for the score. `sounds.edn` has the sounds, in Faust. [`../one-round.edn`](../one-round.edn) puts the
 patch together in the REPL, each step with its why.
 
 ## Sources
