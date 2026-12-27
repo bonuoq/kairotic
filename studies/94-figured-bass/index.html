@@ -45,6 +45,8 @@ button { cursor: pointer; }
 .line:hover, .line:focus-visible { border-color: var(--accent); }
 .line .figs, .line .notes { font-family: var(--f-code); font-size: 12px; overflow-wrap: anywhere; display: block; }
 .line .notes { color: var(--ink-soft); }
+.line.redo { margin-left: 14px; width: calc(100% - 14px); }
+.line.redo .new { color: var(--ghost); } .line .why { display: block; font-size: 12px; color: var(--ghost); text-decoration: underline dotted; }
 #roll .added { fill: var(--accent); opacity: 0.6; }
 .figuration { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 6px 12px; margin-top: 6px; }
 .figuration .line, #quarters button, .choices button { margin-top: 0; }
@@ -166,6 +168,7 @@ try {
                       :sharing nil :how nil :held {} :at nil}))
 (defonce written (atom {}))   ; {engine id {:lines [...] :ms n}} for the phrase looked at, JS lines kept as they are
 (defonce run-id (atom 0))
+(defn redone? "A bass redone from where alto and tenor stopped under another (challenge.cljc redo)?" [l] (some? (.-redone l)))
 
 (defn melody [] (aget melodies (:melody @state)))
 (defn phrase [] (aget (.-phrases (melody)) (:phrase @state)))
@@ -277,6 +280,7 @@ try {
       (str "<span class='no'>" (esc (.-why f)) "</span>"))))
 (def ends-text {"root" "ends on ① under 5/3" "inverted" "ends on ①, inverted" "elsewhere" "ends away from ①"})
 
+(defn engine-label [id] (:name (first (filter #(= id (:id %)) engines))))
 (defn draw-engines! []
   (set! (.-innerHTML ($ "engines"))
         (apply str
@@ -287,14 +291,22 @@ try {
                          (when-not (:blind @state) (str "<p class='about'>" (esc (:from e)) " · figures " (esc (:figures e)) "</p>"))
                          (cond (nil? got) "<p class='key'>writing…</p>"
                                (empty? (:lines got)) "<p class='key'>no bass under this phrase</p>"
-                               :else (apply str
-                                            (map-indexed
-                                             (fn [j l]
-                                               (str "<button class='line" (when (= [id j] (:sel @state)) " on") "' data-line='" id "," j "'>"
-                                                    "<span class='figs'>" (esc (str/join " " (map #(if (= % "5/3") "·" %) (.-figures l)))) "</span>"
-                                                    "<span class='notes'>" (esc (str/join " " (map note-name (.-bass l)))) "</span>"
-                                                    "<span class='key'>" (fit-text l) " · " (get ends-text (.-ends l) "") "</span></button>"))
-                                             (:lines got))))
+                               :else (let [ls (vec (map-indexed vector (:lines got)))
+                                           button (fn [j l]
+                                                    (let [r (.-redone l) from (when r (.-from r))
+                                                          part (fn [xs] (if r (str (esc (str/join " " (take from xs))) " <span class='new'>" (esc (str/join " " (drop from xs))) "</span>")
+                                                                            (esc (str/join " " xs))))]
+                                                      (str "<button class='line" (when r " redo") (when (= [id j] (:sel @state)) " on") "' data-line='" id "," j "'>"
+                                                           (when r (str "<span class='why' title='" (esc (.-why l)) "'>↻ redone: keeps " from " of " (.-n r) " quarters"
+                                                                        (when (and (.-engine r) (not (:blind @state))) (str ", the rest from " (esc (engine-label (.-engine r))) "'s bass " (inc (.-line r))))
+                                                                        (when-not (.-engine r) ", the rest drawn anew by the bridge") "</span>"))
+                                                           "<span class='figs'>" (part (map #(if (= % "5/3") "·" %) (.-figures l))) "</span>"
+                                                           "<span class='notes'>" (part (map note-name (.-bass l))) "</span>"
+                                                           "<span class='key'>" (fit-text l) " · " (get ends-text (.-ends l) "") "</span></button>")))]
+                                       (apply str
+                                              (for [[j l] ls :when (not (redone? l))]
+                                                (str (button j l)
+                                                     (apply str (for [[i x] ls :when (and (redone? x) (== j (.. x -redone -of)))] (button i x))))))))
                          (when got (str "<p class='key'>" (.toFixed (/ (:ms got) 1000) 1) " s</p>"))
                          "</div>")))
                 (order)))))
@@ -403,12 +415,31 @@ try {
 ;; ── writing: each engine in a Worker of its own (aside.mjs), all at once, so that the page is not held while they search
 ;; and each column shows as its engine is done; another phrase stops what was being written for the last one ──
 (declare draw-deck! fill-phrases!)
+(defn redo!
+  "Each engine's basses without alto and tenor, redone from the quarter where they stop (challenge.cljc redo), in the
+   engine's Worker, once all four have written: each added to the engine's lines, shown under the bass it redoes."
+  [me p k]
+  (let [all (js-obj) ids (filterv (fn [id] (some #(not (.. % -fit -fits)) (:lines (get @written id)))) (mapv :id engines))
+        left (atom (count ids))
+        done! (fn [] (when (and (= me @run-id) (zero? (swap! left dec)))
+                       (set! (.-textContent ($ "status")) "") (set! (.-kairoticRedone js/window) true)))]
+    (doseq [[id g] @written] (aset all id (into-array (remove redone? (:lines g)))))
+    (if (empty? ids)
+      (set! (.-kairoticRedone js/window) true)
+      (do (set! (.-textContent ($ "status")) "redoing the basses without alto and tenor from where they stop…")
+          (doseq [id ids]
+            (-> (.ask aside id "redo" #js [p k id all])
+                (.then (fn [xs] (when (and (= me @run-id) (pos? (alength xs)))
+                                  (swap! written update-in [id :lines] into (vec xs)) (draw!))
+                         (done!)))
+                (.catch (fn [e] (js/console.error e) (done!)))))))))
 (defn write! []
   (let [me (swap! run-id inc) p (phrase) k (key-of) ids (mapv :id engines) left (atom (count ids))
         done! (fn [] (when (and (= me @run-id) (zero? (swap! left dec)))
-                       (set! (.-textContent ($ "status")) "") (when (:deck @state) (draw-deck!)) (set! (.-kairoticReady js/window) true)))]
+                       (set! (.-textContent ($ "status")) "") (when (:deck @state) (draw-deck!)) (set! (.-kairoticReady js/window) true)
+                       (redo! me p k)))]
     (reset! written {}) (swap! state assoc :sel nil :fixed {} :quarter nil :held {} :at nil) (draw!)
-    (set! (.-kairoticReady js/window) false)
+    (set! (.-kairoticReady js/window) false) (set! (.-kairoticRedone js/window) false)
     (set! (.-textContent ($ "status")) "the engines are writing…")
     (doseq [id ids]
       (-> (.ask aside id "write" #js [p k (clj->js {:engines [id]})] #js {:fresh true})

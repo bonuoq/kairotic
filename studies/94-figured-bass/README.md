@@ -79,6 +79,15 @@ and tenor fit under the first bass in all of them. The melodies are passages, so
 and tenor fit (the first, or any), how many end on the tonic in root position, its steps, leaps and range, its time,
 and how far apart the first basses of two engines are (the share of quarters whose pitch class differs).
 
+**A bass without alto and tenor is redone** from where they stop (`redo` in `engine/challenge.cljc`): its beginning is
+kept up to the quarter where they cannot go on (or the one before), and the rest is taken from a bass of the phrase that
+worked, of any engine, whose notes join it within an octave; failing every one, the bridge draws a new end, the kept
+quarters held to their bass and its chord's root. The original stays; the redone bass is shown under it, what it keeps
+in ink and what is new in violet, saying how many quarters it keeps and whence the rest comes. Over 80 phrases (10 of
+the melodies, 70 of the held-out chorales) 648 of 876 basses without voices are redone, keeping a median of 38 % of
+the original; the 223 that stop on their first quarter keep nothing, and are not redone (another engine's bass is
+already there).
+
 On the page each engine writes in a Worker of its own (`aside.mjs`, the same way as cac's), all four at once: the page is
 not held while they search (on one phrase, its longest stall went from 5.3 s to 57 ms, and the four columns from 9.7 s
 to 5.2 s), each column shows as its engine is done, and choosing another phrase stops what was being written. Where a

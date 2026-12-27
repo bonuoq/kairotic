@@ -82,6 +82,15 @@ frase puede quedar abierta.
 y tenor (el primero, o alguno), cuántos acaban en la tónica en estado fundamental, sus grados, saltos y ámbito, su
 tiempo, y cuánto se separan los primeros bajos de dos motores (la parte de negras cuya clase de altura difiere).
 
+**Un bajo sin contralto ni tenor se rehace** desde donde se paran (`redo` en `engine/challenge.cljc`): se guarda su
+principio hasta la negra donde no pueden seguir (o la anterior), y el resto se toma de un bajo de la frase que sí
+funcionó, de cualquier motor, cuyas notas empalmen a menos de una octava; si no vale ninguno, el puente dibuja un final
+nuevo, con las negras guardadas atadas a su bajo y a la fundamental de su acorde. El original se queda; el bajo rehecho
+sale debajo, lo que guarda en tinta y lo nuevo en violeta, diciendo cuántas negras guarda y de dónde viene el resto. En
+80 frases (10 de las melodías, 70 de los corales apartados) se rehacen 648 de 876 bajos sin voces, que guardan de
+mediana el 38 % del original; los 223 que se paran en la primera negra no guardan nada y no se rehacen (el bajo de otro
+motor ya está ahí).
+
 En la página cada motor escribe en un Worker propio (`aside.mjs`, igual que los de cac), los cuatro a la vez: la página
 no se bloquea mientras buscan (en una frase, su parada más larga pasó de 5,3 s a 57 ms, y las cuatro columnas de 9,7 s
 a 5,2 s), cada columna sale cuando su motor termina y elegir otra frase detiene lo que se estaba escribiendo. Donde un
