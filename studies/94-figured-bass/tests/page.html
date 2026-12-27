@@ -60,6 +60,9 @@ try {
   fill.value = "continuo"; fire(fill, "change");
   is("the figuration shared: the bass alone, and one proposal a sharing", shares().length > 3 && shares()[0].classList.contains("on") && !$("#who"));
   $('[data-sharing="sharing/chorales"]').click();
+  const moves = () => $$("#who .moves").length, level = (v) => { $("#fig-level").value = v; $("#fig-level").dispatchEvent(new Event("change", { bubbles: true })); return moves(); };
+  const asked = moves(), l0 = level("0"), l2 = level("2"), l4 = level("4");
+  is("how much moves is a level: nothing at 0, more at 4 than at 2; and back to what the sharing asks", l0 === 0 && l2 >= asked && l4 > l2 && level("") === asked);
   is("…one chosen: every voice, quarter by quarter, and the notes added drawn", $("#who") && $$("#who tr").length === 5 && who().length === 4 * ($$("#roll .fig").length ? $$("#who th").length - 5 : 0) && $$("#roll .added").length > 0 && $$("#who .moves").length > 0);
   const at = $("#who .moves").dataset.at, cell = () => $(`#who [data-at="${at}"]`);
   cell().click();

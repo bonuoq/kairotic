@@ -164,8 +164,8 @@ try {
 (defonce state (atom {:melody 0 :phrase 0 :blind false :fill nil :tempo 80 :sel nil
                       ;; the figuration: its style, its movement (nil: the bass as it is), what the musician fixed {quarter figure-id}, the quarter looked at
                       :style (.-id (aget (.-styles F) 0)) :movement nil :fixed {} :quarter nil
-                      ;; …or shared among the voices: the sharing (nil: the bass alone), how those that move do (nil: the style's), what is fixed {"tenor:3" …}, the voice and quarter looked at
-                      :sharing nil :how nil :held {} :at nil}))
+                      ;; …or shared among the voices: the sharing (nil: the bass alone), how those that move do (nil: the style's, or the level's), how much moves (nil: as the sharing asks), what is fixed {"tenor:3" …}, the voice and quarter looked at
+                      :sharing nil :how nil :level nil :held {} :at nil}))
 (defonce written (atom {}))   ; {engine id {:lines [...] :ms n}} for the phrase looked at, JS lines kept as they are
 (defonce run-id (atom 0))
 (defn redone? "A bass redone from where alto and tenor stopped under another (challenge.cljc redo)?" [l] (some? (.-redone l)))
@@ -214,7 +214,7 @@ try {
 
 (defn share-opts [l]
   (clj->js (cond-> {:style (:style @state) :fixed (:held @state) :inner (or (:voices (filling (phrase) l)) [])}
-             (:how @state) (assoc :movement (:how @state)) (:sharing @state) (assoc :sharing (:sharing @state)))))
+             (:how @state) (assoc :movement (:how @state)) (:level @state) (assoc :level (:level @state)) (:sharing @state) (assoc :sharing (:sharing @state)))))
 (defn shared "The phrase figured in all its voices, or nil where the bass alone is, or nothing." [l]
   (when (and l (:sharing @state) (not (:deck @state))) (.shared Sh (phrase) l (key-of) (share-opts l))))
 
@@ -347,10 +347,13 @@ try {
          (when (seq no) (str "<details" (when (some #(= (.-id %) mine) no) " open") "><summary>" (count no) " more that a rule refuses, alone or with the other voices as they are <span class='key'>— they can be fixed too: the others make room, or the warning stays</span></summary><div class='choices'>" (apply str (map row no)) "</div></details>")))))
 (defn draw-shared "The figuration shared among the voices: how those that move do, and who moves on each quarter." [l sh]
   (let [vs (vec (.-voices sh)) held (:held @state)]
-    (str "<div class='bar'><label>those that move, <select id='fig-how'>"
+    (str "<div class='bar'><label>how much moves <select id='fig-level'><option value=''>as the sharing asks</option>"
+         (apply str (for [x (.-levels Sh)] (str "<option value='" (.-level x) "'" (when (= (.-level x) (:level @state)) " selected") ">" (.-level x) " · " (esc (.toLowerCase (.-name x))) (when (= 2 (.-level x)) " (counted)") "</option>")))
+         "</select></label><label>those that move, <select id='fig-how'>"
          (apply str (for [m (.-movements F)] (str "<option value='" (.-id m) "'" (when (= (.-id m) (.-movement sh)) " selected") ">" (esc (.toLowerCase (.-name m))) "</option>")))
          "</select></label>"
-         (when (seq held) (str "<button id='held-free'>Let the " (count held) " fixed go</button>")) "</div>"
+         (when (seq held) (str "<button id='held-free'>Let the " (count held) " fixed go</button>"))
+         (when-let [x (first (filter #(= (.-level %) (:level @state)) (.-levels Sh)))] (str "<span class='key'>" (esc (.-why x)) "</span>")) "</div>"
          "<p class='key'>The rules leave " (ways-text (.-ways sh)) " ways to figure these voices. Click a voice on a quarter to see what it can carry, and fix it.</p>"
          "<div class='grid-scroll'><table id='who'><tr><th></th>" (apply str (for [t (range (dec (.-length (.-bass l))))] (str "<th>" (inc t) "</th>"))) "</tr>"
          (apply str (for [v vs]
@@ -619,10 +622,11 @@ try {
                              (swap! state assoc :fill "continuo" :held {} :at nil) (draw-roll!) (draw-figuration!))))
 (.addEventListener ($ "figuration") "change"
   (fn [e]
-    (when-let [k (get {"fig-style" :style "fig-how" :how} (.. e -target -id))]
-      (swap! state assoc k (.. e -target -value))
+    (when-let [k (get {"fig-style" :style "fig-how" :how "fig-level" :level} (.. e -target -id))]
+      ;; (a level says how those that move do, until another way is asked)
+      (let [v (.. e -target -value)] (swap! state merge (if (= k :level) {:level (when (seq v) (js/Number v)) :how nil} {k v})))
       (draw-roll!) (draw-figuration!)
-      (when (= k :how) (play!)))))
+      (when (not= k :style) (play!)))))
 (.addEventListener ($ "figuration") "click"
   (fn [e]
     (let [at (fn [k] (some-> (.closest (.-target e) (str "[" k "]")) (.getAttribute k)))

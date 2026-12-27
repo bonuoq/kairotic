@@ -8,6 +8,10 @@
 ;;               :moving   what it costs that none, one, two, three or four move
 ;;               :again    what it costs a voice to move on two quarters in a row
 ;;               :voices   what it costs a voice to move at all
+;; :levels     how much moves, each more than the one before: :moving, what is added to the cost that none, one, two,
+;;             three or four move (under 0, it favours it); :movement, how those that move do (figuration.edn). Level 2's
+;;             number is counted: over the principal notes of the chorales left out (439 phrases) as many voices move as
+;;             in Bach's, 1.12 a quarter. The others are first proposals
 ;; :recommends the sharing each style of figuration recommends (★): it hides none. Only the first is counted
 ;; :ranges     what a voice may sing, in MIDI; a principal note beyond it widens it
 {:sharings
@@ -23,6 +27,20 @@
    :why "The melody and the bass stay as they are, and what lies between them moves."}
   {:id :sharing/melody :name "The melody ornamented" :counted 0.2 :moving [4 0 0 0 0] :voices {:alto 12 :tenor 12 :bass 12}
    :why "The melody alone moves, over voices that hold."}]
+
+ :levels
+ [{:level 0 :name "The principal notes" :moving [0 100 200 300 400]
+   :why "Nothing moves but what you fix."}
+  {:level 1 :name "The 3rds filled" :moving [0 0 0 0 0] :movement :movement/thirds
+   :why "What Bach's voices would most likely do, and no more: nearly only where there is a 3rd to fill."}
+  {:level 2 :name "As much as in the chorales" :moving [0 -0.27 -0.54 -0.81 -1.08] :movement :movement/thirds
+   :why "As many voices move as in Bach's chorales, 1.12 a quarter over his own principal notes."}
+  {:level 3 :name "Some voice always moves" :moving [9 -0.27 -0.54 -0.81 -1.08] :movement :movement/eighths
+   :why "The movement never stops: it goes from voice to voice."}
+  {:level 4 :name "Two voices or more" :moving [9 5.73 -0.54 -0.81 -1.08] :movement :movement/eighths
+   :why "Two voices at least on every quarter where two can."}
+  {:level 5 :name "With sixteenths" :moving [9 5.73 -0.54 -0.81 -1.08] :movement :movement/sixteenths
+   :why "The voices of level 4, with a turn or a run wherever one fits."}]
 
  :recommends
  {:style/chorale-bass-1 :sharing/chorales
