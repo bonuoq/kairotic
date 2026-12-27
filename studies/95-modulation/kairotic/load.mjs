@@ -6,5 +6,12 @@ var loadExamples = async function () {
 return squint_core.get(readEdn((await readText((new URL("../reger.edn", import.meta.url))))), "examples");
 
 };
+var loadEnharmonies = async function () {
+return squint_core.mapv((function (_PERCENT_1) {
+return squint_core.assoc(_PERCENT_1, "enharmonic", true);
 
-export { loadExamples }
+}), squint_core.get(readEdn((await readText((new URL("../ijzerman.edn", import.meta.url))))), "examples"));
+
+};
+
+export { loadExamples, loadEnharmonies }

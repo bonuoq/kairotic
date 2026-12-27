@@ -38,11 +38,15 @@
   is** (#731). Where `bach-4`'s alto and tenor do not fit under a bass, the page says so and offers to fill it as a
   continuo there; it fills it only when that is clicked. A continuo's right hand above a free melody is no fault: it
   is said in grey, beside the warnings, not among them.
+- **Study 95: the ways through an enharmony, after IJzerman** (#731, #353). Beside Reger's ways, those where a chord is
+  read again as what it sounds like in another key: the dominant 7th and the augmented 6th, the diminished 7th, the
+  augmented triad. 18 moulds that can be switched off, 20 examples of his chapter 9 as data, every way counted exactly;
+  the score writes the chord twice, once for each key.
 - **Study 95, modulation: the ways from one key to another, after Max Reger** (#731, #353). His 100 examples as data
   (`reger.edn`, progressions in our notation), and an engine on Study 91's contract that counts every way made of the
   chords he puts one after another and of the chords he reads in two keys, and offers them in the order of his habits,
   not of their length. Each chord shows what else it could be and how many ways that leaves; one fixed redoes the rest,
-  and what Reger never does stays with ⚠. Four voices let a way be heard. No enharmony yet, and nothing changes in the
+  and what Reger never does stays with ⚠. Four voices let a way be heard. Nothing changes in the
   chorales.
 - **Study 94: a figured bass filled as a chorale or as a continuo** (#731). Each bass can be heard not filled, as a
   chorale (alto and tenor by `bach-4`, as before) or as a continuo: two voices over the bass, a keyboard's right hand,
