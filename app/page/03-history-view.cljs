@@ -447,6 +447,8 @@
    0))
 
 (swap! eng/rt assoc :effect-hook tree-effect!)
+;; the outcome of a box's task: what it shows now is drawn, also with the engine stopped (running, live! draws it)
+(swap! eng/rt assoc :arrived-hook (fn [_] (when-not (eng/running?) (render-overlay!))))
 (js/setInterval (fn [] (when-not (eng/running?) (drain-prints!))) 200)
 
 (defn sync-live-trees!

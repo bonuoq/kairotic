@@ -322,7 +322,9 @@
   [id value remote?]
   (when-let [f (:patch-fn @rt)]
     (binding [*remote* remote?]
-      (try (inject! f id :task value) (catch :default e (js/console.error e))))))
+      (try (inject! f id :task value) (catch :default e (js/console.error e)))
+      ;; (the page draws what the box now shows: while the engine is stopped nothing else would)
+      (when-let [f (:arrived-hook @rt)] (f id)))))
 
 (defn task-of
   "The task k of box id, or nil. Only a class that declares a task of that name sends the engine to the

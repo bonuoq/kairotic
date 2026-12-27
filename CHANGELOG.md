@@ -7,6 +7,16 @@
   still must. Study 94 gives it each phrase alone, which it took for a whole chorale, so every half cadence was refused:
   19 phrases of 80 had no cadence and the Elaboration column stayed empty. As passages the 19 have their basses, and
   alto and tenor fit under the first in all of them.
+- **`cac cadence` and `cac bass`: from a melody to a figured bass** (#323, #731; `@kairotic/cac` 0.22.0). `cac cadence`
+  shows how a phrase may end, a row a type of cadence, with its chords and what it costs beside the one recommended; the
+  one chosen goes out as the bass's last notes, figured, and what does not fit is said with the note that prevents it
+  (`[:cadence :half]` asks for one). `cac bass` writes whole figured basses inside that cadence, a row each: the bridge's,
+  counterpoint, a schema of the partimenti, a figure, a prepared 7th; each says whether it takes `cac inner`'s alto and
+  tenor, a continuo, or both. It needs no cadence first: a melody alone takes the recommended one, `cac bass half` asks
+  for a type, `[:cadence :any]` shows a bass for each. A cadence written by hand, as the bass's last notes, is kept as
+  it is. A phrase is a fragment unless `[:passage false]`. The engine is Study 89's, bundled into the package
+  (`packages/cac/tools/elaboration.mjs`), and it computes in a Worker, so the page goes on meanwhile. What a box shows
+  when a task ends is now drawn with the engine stopped too.
 - **Study 94: the figuration of a bass already chosen** (#731, #353), the last of its layers: principal notes, figures,
   filling, figuration. Study 93's figures, and the octave, are played between the bass's notes in eighths and
   sixteenths; the notes, the chords and the filling above stay as they are. One proposal for each of six movements, in

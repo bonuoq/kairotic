@@ -385,4 +385,48 @@ export async function cac(page, check) {
   const sub = await until(page, `(:sub (second (last-shown ${lc})))`, (x) => /realizations|too many|✗/.test(x), 20000);
   check("a long bass: the box answers in a few seconds, and the page with it", /realizations|too many|✗/.test(sub) && Date.now() - t0 < 15000, `${sub} · ${Date.now() - t0} ms`);
   await cljs(page, `(delete ${lt}) (delete ${lc})`);
+
+  // cac cadence and cac bass: from a melody, how its phrase may end and the basses that lead there (in a Worker)
+  {
+  const PH = "f5 f5 e5 e5 d5 d5 c5 c5", mel = `[:piece {:key "C major"} [:voice ${PH.split(" ").map((p) => `[:note {:pitch "${p}" :dur 1}]`).join(" ")}]]`;
+  const mk = async (t, y) => (await cljs(page, `(box "${t}" 10400 ${y})`)).trim();
+  const ma = await mk("tree", 100), mc = await mk("cac cadence", 300), mt = await mk("tree", 600), mb = await mk("cac bass", 800), mo = await mk("tree", 1100);
+  await until(page, `(io (get-in (current) [:boxes ${mb}]))`, (x) => x === "[1 2]");
+  const treeOf = (id) => `(or (get-in (preview) [:boxes ${id} :data :tree]) (tree-data ${id}))`, shown = (id) => `(second (last-shown ${id}))`;
+  const bassOf = (id, k) => `(mapv #(${k} (second %)) (filter #(= :note (first %)) (drop 2 (last ${treeOf(id)}))))`;
+  await cljs(page, `(tree! ${ma} ${mel}) (connect ${ma} 0 ${mc} 0) (connect ${mc} 0 ${mt} 0) (connect ${mb} 0 ${mo} 0) (send! ${ma} :bang)`);
+  const types = await until(page, `[(:main ${shown(mc)}) (mapv #(re-find #"[^·]+" (:label %)) (:rows ${shown(mc)})) (:chosen ${shown(mc)})]`, (x) => /★/.test(x), 40000);
+  check("cac cadence: a melody in, a row a type of cadence, the one recommended sent", types === '["cac cadence · authentic in C major" ["★ authentic " "plagal " "deceptive " "authentic, by step "] 0]', types);
+  const end = await until(page, `[${bassOf(mt, ":fig")} (select-keys (:cadence (second ${treeOf(mt)})) [:type :key]) (:passage (second ${treeOf(mt)})) (some #(when (= :rest (first %)) (:dur (second %))) (drop 2 (last ${treeOf(mt)})))]`, (x) => /authentic/.test(x), 10000);
+  check("... as the bass's last notes, figured, silent before; the cadence and that it is a fragment at the root", end === '[["6/5" "5/3" "5/3"] {:type :authentic, :key "C major"} true 4]', end);
+  check("... shown as a ghost with its why", /^"cac cadence: authentic, ii6\/5 – V – I \(the least cost/.test(await cljs(page, `(:why (get-in (preview) [:boxes ${mt}]))`)));
+  await cljs(page, `(send! ${mc} [:choose "plagal"])`);
+  check("... another chosen by its type (or its row)", (await cljs(page, `(:main ${shown(mc)})`)) === '"cac cadence · plagal in C major"', await cljs(page, `(:main ${shown(mc)})`));
+  await cljs(page, `(send! ${mc} [:cadence :half])`);
+  const no = await until(page, `(:sub ${shown(mc)})`, (x) => /✗/.test(x), 20000);
+  check("... one that does not fit: the note that prevents it, and none in its place", /last note, C, is not in V/.test(no) && (await cljs(page, `(:rows ${shown(mc)})`)) === "nil", no);
+  await cljs(page, `(send! ${mc} [:cadence nil])`);
+  await until(page, `(:chosen ${shown(mc)})`, (x) => x === "0", 20000);
+
+  // the shortcut: a melody straight into cac bass; the first bass goes out while the page goes on, the others are added
+  await cljs(page, `(connect ${ma} 0 ${mb} 0) (send! ${ma} :bang)`);
+  const first = await until(page, `[(:main ${shown(mb)}) (count (:rows ${shown(mb)})) (:chosen ${shown(mb)})]`, (x) => /[1-9] 0\]$/.test(x), 40000);
+  check("cac bass from the melody alone: the cadence recommended, said in its title", /^\["cac bass · authentic in C major ★" \d 0\]$/.test(first), first);
+  const whole = await until(page, `[(reduce + ${bassOf(mo, ":dur")}) (every? some? ${bassOf(mo, ":fig")}) (= "${PH}" (str/join " " (keep #(:pitch (second %)) (drop 2 (nth ${treeOf(mo)} 2))))) (get-in ${treeOf(mo)} [1 :cadence :type])]`, (x) => /^\[8/.test(x), 10000);
+  check("... the melody as it was given and a whole figured bass, the cadence with it", whole === "[8 true true :authentic]", whole);
+  const all = await until(page, `(let [s ${shown(mb)}] [(count (:rows s)) (count (filter #(str/includes? (str (:side2 %)) "chorale") (:rows s))) (boolean (re-find #"more coming" (:sub s)))])`, (x) => /false\]$/.test(x), 90000);
+  check("... more origins added as they come, each with what it admits", /^\[[4-6] [1-6] false\]$/.test(all), all);
+  await cljs(page, `(send! ${mb} [:choose 1])`);
+  check("... a press on a row sends that one", (await cljs(page, `(:chosen ${shown(mb)})`)) === "1");
+  // the cadence chosen in cac cadence, or asked for in the box's words
+  await cljs(page, `(disconnect ${ma} 0 ${mb} 0) (connect ${mc} 0 ${mb} 0) (send! ${mc} [:choose "plagal"])`);
+  const by = await until(page, `[(:main ${shown(mb)}) (get-in ${treeOf(mo)} [1 :cadence :type])]`, (x) => /plagal.*plagal/.test(x), 40000);
+  check("cac bass after cac cadence: basses inside the one chosen", by === '["cac bass · plagal in C major" :plagal]', by);
+  const mw = await mk("cac bass deceptive", 1300);
+  await until(page, `(io (get-in (current) [:boxes ${mw}]))`, (x) => x === "[1 2]");
+  await cljs(page, `(connect ${ma} 0 ${mw} 0) (send! ${ma} :bang)`);
+  const word = await until(page, `(:main ${shown(mw)})`, (x) => /in C major|✗/.test(x), 40000);
+  check("... or asked for in its words: cac bass deceptive", word === '"cac bass · deceptive in C major"', word);
+  await cljs(page, `(do ${[ma, mc, mt, mb, mo, mw].map((b) => `(delete ${b})`).join(" ")})`);
+  }
 }

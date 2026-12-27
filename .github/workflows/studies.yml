@@ -25,7 +25,7 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.56.0-noble
     steps:
       - uses: actions/checkout@v4
-      - run: npm install --no-save playwright@1.56.0 squint-cljs@0.16.220
+      - run: npm install --no-save playwright@1.56.0 squint-cljs@0.16.220 esbuild@0.28.2
       # the engines of Studies 89, 93, 94 and 95 and the contract of 91 are Clojure compiled by Squint: the .mjs kept in the
       # repository must be what their .cljc compile to
       - run: node studies/89-elaboration/tools/compile.mjs --check
@@ -35,6 +35,9 @@ jobs:
       - run: node studies/95-modulation/tools/compile.mjs --check
       # … and its catalogue of Bach's cadences what its reader reads
       - run: node studies/89-elaboration/tools/catalogue.mjs --check
+      # … and what @kairotic/cac carries of them (cac cadence, cac bass) what they bundle to: a change to those engines is
+      # bundled again (node packages/cac/tools/elaboration.mjs), and the package's version goes up
+      - run: node packages/cac/tools/elaboration.mjs --check
       - name: Serve the repository and run the studies' tests
         run: |
           npx --yes http-server@14 . -p 8000 -s &
