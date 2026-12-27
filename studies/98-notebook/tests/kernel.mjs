@@ -1,0 +1,151 @@
+// SPDX-License-Identifier: MPL-2.0
+// Study 98 · notebook: the tests of the model (notebook.mjs), of what a page runs (runs.mjs) and of the one reader of
+// holes (_shared/live.mjs). In the browser (tests/kernel.html) and in Node:
+//   node -e 'import("./studies/98-notebook/tests/kernel.mjs").then(async m => process.exit(m.report(await m.run())))'
+import { readEdn, readText } from "../../75-voice/kairotic/edn.mjs";
+import * as P from "../../83-plan/kairotic/plan.mjs";
+import * as L from "../../_shared/live.mjs";
+import * as N from "../kairotic/notebook.mjs";
+import * as R from "../kairotic/runs.mjs";
+
+const J = (x) => JSON.stringify(x);
+
+export async function run() {
+  const results = [], notes = [];
+  const is = (what, ok) => results.push([what, !!ok]);
+  const at = (f) => readText(new URL(f, import.meta.url));
+  const src = await at("../notebooks/one-line.edn"), nb = readEdn(src), workSrc = await at("../notebooks/one-line.work.edn"), texts = N.readWork(workSrc);
+
+  // ── the one reader of holes ──
+  {
+    const file = "{:phases [{:tempo 50} {:tempo 60}]}";
+    is("a hole in one file, as Study 81 writes it", L.locate(file, ["phases", 1, "tempo"]).text === "60" && L.writeAt(file, ["phases", 1, "tempo"], "72").text === "{:phases [{:tempo 50} {:tempo 72}]}");
+    const boxes = { b2: "metro 500", b3: "expr (* $1 0.5 2)" };
+    const hole = L.pieces("Every {[:b2 0]} ms, half: {[:b3 1]}.").filter((p) => typeof p !== "string");
+    is(`a hole in a box, as the app's topics write it: its n-th number (${hole.map((h) => N.valueAt(boxes, h))})`, J(hole.map((h) => N.valueAt(boxes, h))) === "[500,2]" && L.writeAt(boxes, ["b2", 0], "250").text === "metro 250");
+    const p = L.pieces("{@line} at {[@line :tempo]}, from {[@answer 0]}; {not a hole} {@} {x}");
+    is(`a hole in a line, and a line named (${p.filter((x) => x.src).map((x) => x.src)})`, J(p.filter((x) => x.src).map((x) => x.src)) === J(["{@line}", "{[@line :tempo]}", "{[@answer 0]}"]) && p[0].ref === true && !p[2].ref);
+    is("…their values: the name, the tempo, the first number of the code", J(p.filter((x) => x.src).map((x) => N.valueAt(texts, x))) === J(["@line", 96, 7]));
+    is("…a number written in a string or a comment is not one of a text's numbers", J(L.numbers('(f 1 "2" [3 -4.5]) ; 6').map((x) => x.text)) === J(["1", "3", "-4.5"]));
+    is("…a hole that names nothing has no value", N.valueAt(texts, { path: ["@line", "nothing"] }) === undefined && N.valueAt(texts, { path: ["@nobody", 0] }) === undefined);
+  }
+
+  // ── the notebook as it is written ──
+  is(`one-line: no problems (${N.problems(nb, texts).join("; ")})`, N.problems(nb, texts).length === 0);
+  for (const t of nb.tests) { const r = P.runTest(nb, t); is(`one-line's own test :${t.id}: ${r.paths.join()} · offers ${r.offers.join(" ") || "nothing"}`, r.ok); }
+  for (const [id, page] of Object.entries(nb.states)) is(`page :${id}: the same paragraphs and holes in English and Spanish`, N.paragraphs(page, "en").length === N.paragraphs(page, "es").length &&
+    J(["en", "es"].map((l) => N.paragraphs(page, l).flatMap((p) => L.pieces(p).filter((x) => x.src).map((x) => x.src)).sort()).map(J).filter((x, i, a) => a.indexOf(x) === i).length) === "1");
+  is("a page reachable from every page by what is offered", (() => {
+    const reach = (a) => { const s = new Set([a]); for (const x of s) for (const t of nb.states[x].on) s.add(t.to); return s.size; };
+    return Object.keys(nb.states).every((x) => reach(x) === Object.keys(nb.states).length);
+  })());
+  {
+    const bad = (f, t = texts) => { const x = structuredClone(nb); f(x); return N.problems(x, t).join(" | "); };
+    const cases = [
+      ["a hole that names nothing", bad((x) => { x.states.line.text = "at {[@line :speed]}"; }), "{[@line :speed]} names nothing"],
+      ["a line that is not there", bad((x) => { x.states.line.lines = ["@lines"]; }), "names @lines"],
+      ["a run unknown", bad((x) => { x.states.play.run = ["dance"]; }), ":run :dance"],
+      ["a page left by itself", bad((x) => { delete x.states.line.on[0].by; }), "a page is left :by :hand"],
+      ["an offer with no why", bad((x) => { delete x.states.line.on[0].why; }), "with no :why"],
+      ["a :do that sets nothing", bad((x) => { x.states.listen.on[0].do = { set: ["@exercise", "pace", 1] }; }), ":do is"],
+      ["a line that reads itself, through another", bad(() => {}, { ...texts, "@answer": "(map inc @own)" }), "@answer reads itself"],
+      ["a key unknown to the plan", bad((x) => { x.states.line.colour = "red"; }), "unknown key :colour"],
+    ];
+    for (const [what, got, want] of cases) is(`said: ${what} (${got.slice(0, 110)})`, got.includes(want));
+  }
+
+  // ── the work and its history ──
+  {
+    const W = N.openWork(texts);
+    is("a line's text is as it is written in the file", W.text("@answer") === "(map (fn [n] (- 7 n)) @line)");
+    W.set(["@line", "notes", 0], "4", { gesture: 1 }); W.set(["@line", "notes", 0], "5", { gesture: 1 }); W.set(["@line", "notes", 0], "6", { gesture: 1 });
+    is(`a drag is one point of the history (${W.lines["@line"].points.length}), the rest of the text as it was`, W.lines["@line"].points.length === 2 && W.text("@line") === '{:notes [6 2 1 0 5 4 3 2] :from "E4" :tempo 96}');
+    W.pin("@line", 0);
+    is("held at the author's point, the reader's kept", W.text("@line") === texts["@line"] && W.lines["@line"].points.length === 2);
+    W.set(["@line", "tempo"], "80", { gesture: 2 }); W.set(["@line", "tempo"], "70", { gesture: 2 });
+    const l = W.lines["@line"];
+    is("a change on it starts from it: a point more, let go, nothing lost", l.points.length === 3 && l.pin === null && l.points[2].from === 0 && W.text("@line").includes(":notes [3 2") && l.points[1].text.includes("[6 2"));
+    W.set(["@answer", 0], "9");
+    is("a number of a line's code", W.text("@answer") === "(map (fn [n] (- 9 n)) @line)");
+    W.set(["@timbre", "partials"], "400");
+    is(`a value stays within its limits (${W.text("@timbre")})`, W.text("@timbre").includes(":partials 32"));
+    is("writing what is already there is not a point", !W.set(["@timbre", "partials"], "32") && W.lines["@timbre"].points.length === 2);
+    is(`what @own reads (${N.reads(W.texts(), "@own")})`, N.reads(W.texts(), "@own").sort().join() === "@answer,@line");
+  }
+
+  // ── a notebook read ──
+  {
+    const W = N.openWork(texts), B = N.openNotebook(nb, W), to = (t) => B.offers(t).map((o) => o.to).join();
+    B.event({ event: "value/changed", of: "@line" }, "line", 3);
+    is(`a note moved: :code is offered, and the reader is where they were (${B.page} · ${to(3)})`, B.page === "line" && to(3) === "code");
+    B.event({ event: "sound/end", of: "@line" }, "line", 9);
+    is("the line heard: :listen is offered beside it", to(9) === "code,listen");
+    B.go("line", 1, 10);
+    is("taken: the page is :listen, and nothing is offered yet", B.page === "listen" && to(10) === "" && B.pages.join() === "line,listen");
+    B.event({ event: "answer/given", right: false }, "listen", 20);
+    const wrong = to(20);
+    B.event({ event: "answer/given", right: true }, "listen", 30);
+    is(`a wrong answer offers one thing (${wrong}), a right one another (${to(30)})`, wrong === "listen,code" && to(30) === "listen,play");
+    const o = B.offers(30)[0];
+    is(`an offer says what it would change (${o.set.path.join(" ")}: ${o.set.was} → ${o.set.value}), and has changed nothing`, o.set.was === 3 && o.set.value === 2 && W.text("@exercise").includes(":step 3"));
+    B.go(o.state, o.tr, 31);
+    const pt = W.lines["@exercise"].points[1];
+    is(`taken, it is written in the line's history, with its why (${pt.why.en})`, W.text("@exercise") === "{:step 2 :tempo 60}" && pt.by === "notebook" && pt.why.en.startsWith("you found it"));
+    B.event({ event: "answer/given", right: true }, "listen", 40); B.go("listen", "smaller", 41);
+    B.event({ event: "answer/given", right: true }, "listen", 50);
+    is(`at the smallest step the smaller one is no longer offered (${to(50)})`, W.text("@exercise").includes(":step 1") && to(50) === "play");
+    B.jump("timbre", 60);
+    is("any page, offered or not, by the reader's own hand", B.page === "timbre" && B.pages.includes("timbre"));
+    B.event({ event: "value/changed", of: "@line" }, "line", 70);
+    is(`a note moved on an earlier page: the reader is back on it (${B.page} · ${to(70)})`, B.page === "line" && to(70) === "code");
+    is(`the walk says every step, what was offered and why (${B.walk.length})`, B.walk[0].offers[0].why.en.startsWith("you have changed it") && B.walk[2].to === "listen" && B.walk[2].why.es.startsWith("ya la has") && B.walk.at(-1).offers[0].to === "code");
+    is("…and none of it is in the work", !J(W.lines).includes("answer/given") && Object.keys(W.lines).length === 5);
+    // the walk run again, on the notebook edited
+    const points = J(W.lines), B2 = N.openNotebook(nb, W, { inputs: B.plan.inputs });
+    is("the walk run again from its inputs: the same page, offers and steps, the work untouched", B2.page === B.page && J(B2.offers(70)) === J(B.offers(70)) && J(B2.walk) === J(B.walk) && J(W.lines) === points);
+    const nb2 = structuredClone(nb); delete nb2.states.timbre; nb2.states.line.on = nb2.states.line.on.slice(1); for (const s of Object.values(nb2.states)) s.on = s.on.filter((t) => t.to !== "timbre");
+    is("…a page taken out while it is read: the walk goes on without it", N.problems(nb2, texts).length === 0 && !N.openNotebook(nb2, W, { inputs: B.plan.inputs }).pages.includes("timbre"));
+  }
+  {
+    // an exercise of Study 81 inside a page: states in a state; the reader leaves it midway, or its end offers a way on
+    const x = structuredClone(nb);
+    x.states.play = { title: "Transpose", text: "", ...P.fromExercise(readEdn(await at("../../81-exercises/exercises/transpose-second.edn"))) };
+    for (const k of Object.keys(x.states.play)) if (!["title", "text", "initial", "states"].includes(k)) delete x.states.play[k];
+    x.states.play.on = [{ when: { event: "plan/done" }, by: "hand", to: "code", why: "done" }];
+    const pr = N.problems(x, texts), B = N.openNotebook(x, N.openWork(texts));
+    B.jump("play", 1);
+    is(`Study 81's exercise as a page's own states (${pr.join("; ") || "no problems"}): inside it the page is still :play (${B.plan.paths})`, pr.length === 0 && B.page === "play" && B.plan.paths[0].startsWith("play/"));
+    is("…left midway by the reader", B.jump("line", 2) && B.page === "line");
+  }
+
+  // ── what a page runs ──
+  {
+    const ns = [3, 2, 1, 0, 5, 4, 3, 2];
+    is(`notes on the white keys (${ns.map((n) => R.midi(n)).join(" ")}; ${R.midi(-3, "E4")} ${R.midi(0, "C5")})`, ns.map((n) => R.midi(n)).join() === "69,67,65,64,72,71,69,67" && R.midi(-3, "E4") === 59 && R.midi(0, "C5") === 72);
+    is("their names in both languages", R.nameOf(3, "E4", "en") === "A" && R.nameOf(3, "E4", "es") === "la");
+    const all = Array.from({ length: 200 }, (_, s) => [1, 2, 3, 5].map((step) => ({ step, ...R.moved(ns, step, s) }))).flat();
+    is("a copy, 800 drawn: one note moved, by the step asked", all.every((m) => Math.abs(m.now - m.was) === m.step && m.notes.filter((n, i) => n !== ns[i]).length === 1 && ns[m.i] === m.was));
+    is("…every note is drawn, and the same seed gives the same copy", new Set(all.map((m) => m.i)).size === 8 && J(R.moved(ns, 3, 7)) === J(R.moved(ns, 3, 7)));
+    const play = (gaps, oct = 0, notes = ns) => { let t = 0; return notes.map((n, i) => ({ t: (t += i ? gaps[i] ?? 1 : 0), midi: R.midi(n) + oct, dur: 0.5 })); };
+    const well = R.told(ns, "E4", play([]), 60), low = R.told(ns, "E4", play([], -24), 60), stopped = R.told(ns, "E4", play({ 4: 3.5 }), 60), slip = R.told(ns, "E4", play([], 0, [3, 2, 1, 0, 6, 4, 3, 2]), 60);
+    is(`played well: ${well.heard} of ${well.of}, ${well.stops} stops`, well.heard === 8 && well.stops === 0 && well.wrong === 0);
+    is("…two octaves lower, as well", low.heard === 8 && low.stops === 0);
+    is(`a stop before the fifth note is told where (${stopped.stopped})`, stopped.stops === 1 && J(stopped.stopped) === "[4]");
+    is(`a wrong note is told, and is not a stop (${slip.heard} of 8, ${slip.wrong} wrong, ${slip.stops} stops)`, slip.heard === 7 && slip.wrong === 1 && slip.stops === 0);
+    is("no mark in what the reader is told", !("total" in well) && !("pulse" in well));
+    const pl = play([]);
+    is("over at the line's last note, or four beats after the last one played", R.over(ns, "E4", pl, 60, 7) && !R.over(ns, "E4", pl.slice(0, 5), 60, 5) && R.over(ns, "E4", pl.slice(0, 5), 60, 8.5) && !R.over(ns, "E4", [], 60, 99));
+    const w = R.wave({ partials: 1, fall: 1 }), saw = R.wave({ partials: 30, fall: 1 });
+    is("one partial is a sine; thirty, falling by 1, a saw", Math.abs(w[30] - 1) < 1e-9 && Math.abs(w[15] - Math.SQRT1_2) < 1e-6 && saw[6] > 0.75 && saw[114] < -0.75 && Math.abs(saw[60]) < 0.1);
+  }
+  notes.push(`one-line: ${Object.keys(nb.states).length} pages over ${Object.keys(texts).length} lines`);
+  return { results, notes };
+}
+
+export function report({ results, notes }) {
+  for (const [w, ok] of results) console.log((ok ? "  ok   " : "  FAIL ") + w);
+  for (const n of notes) console.log("  · " + n);
+  const bad = results.filter((r) => !r[1]).length;
+  console.log(`${results.length - bad} / ${results.length} passed`);
+  return bad ? 1 : 0;
+}

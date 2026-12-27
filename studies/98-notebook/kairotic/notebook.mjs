@@ -66,6 +66,8 @@ export function openWork(texts) {
     lines,
     text: textOf,
     texts: () => Object.fromEntries(Object.keys(lines).map((n) => [n, textOf(n)])),
+    /** The lines as the author left them: what a notebook's texts are written about. */
+    authored: () => Object.fromEntries(Object.entries(lines).map(([n, l]) => [n, l.points[0].text])),
     /** A line written anew: a point of its history. Changes with the same :gesture (a drag) are one point. Writing
      *  on a line that is pinned starts from what it is pinned to, and lets it go. → whether it changed. */
     write(n, text, { by = "reader", t = 0, gesture = null, why } = {}) {

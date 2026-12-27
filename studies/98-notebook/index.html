@@ -36,8 +36,8 @@ main { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); ga
 .page h2 { margin: 0 0 6px; font-size: 21px; }
 .page p { margin: 0 0 10px; max-width: 66ch; }
 .live { font-family: var(--f-code); font-variant-numeric: tabular-nums; font-weight: 600; cursor: ew-resize; user-select: none; -webkit-user-select: none; touch-action: none; padding: 0 2px; border-radius: 3px; }
-.alt .live, .live.dragging { background: var(--ghost-soft); color: var(--ghost); }
-.live.off { font-weight: 400; color: var(--error); cursor: default; }
+.alt .live:not(.off) { background: var(--ghost-soft); color: var(--ghost); }
+.live.off { font-weight: 400; color: var(--ink-soft); cursor: default; }
 .ref { font-family: var(--f-code); font-size: 0.92em; color: var(--accent); text-decoration: underline; background: none; border: 0; padding: 0; cursor: pointer; }
 code.run { font-family: var(--f-code); font-size: 0.92em; padding: 1px 6px; border: 1px solid var(--rule); border-radius: 5px; background: var(--box); cursor: pointer; }
 .view { margin: 10px 0 16px; }
@@ -65,7 +65,7 @@ svg text { font: 13px var(--f-code); fill: var(--ink-soft); }
 textarea { width: 100%; background: var(--box); color: var(--ink); border: 1px solid var(--rule); border-radius: 5px; padding: 8px 10px; font: 14px/1.5 var(--f-code); resize: vertical; }
 textarea.code { font-size: 16px; }
 .wrong { color: var(--error); font: 13px/1.45 var(--f-code); white-space: pre-wrap; min-height: 0; }
-#offers { display: grid; gap: 10px; }
+#offers { display: grid; gap: 10px; } #offers:empty { display: none; }
 .offer { display: block; width: 100%; text-align: left; border: 1.5px dashed var(--ghost); background: none; border-radius: 7px; padding: 9px 14px; cursor: pointer; }
 .offer b { color: var(--ghost); }
 .offer span { display: block; color: var(--ink-soft); }
@@ -87,6 +87,7 @@ textarea.code { font-size: 16px; }
 #walk li { padding: 5px 0; border-bottom: 1px solid var(--grid); }
 #walk .why { display: block; color: var(--ghost); padding-left: 2ch; } #walk .t { color: var(--ink-soft); }
 @media (max-width: 880px) { main { grid-template-columns: minmax(0, 1fr); padding: 0 10px 40px; } #doc { padding: 4px 16px 20px; } .side { position: static; } #panel-work, #panel-walk { max-height: none; } }
+@media (max-width: 560px) { .page svg text { font-size: 20px; } .page .key text { font-size: 13px; } }
 </style>
 <header>
   <div class="top"><h1 id="title">Kairotic Study 98 · notebook</h1><div class="bar"><button id="lang"></button> <button id="again"></button></div></div>
@@ -95,7 +96,7 @@ textarea.code { font-size: 16px; }
   <p id="status" role="status">Loading…</p>
 </header>
 <main>
-  <div id="doc"><div id="pages"></div><div id="offers"></div></div>
+  <div id="doc"><div id="pages"></div></div>
   <div class="side">
     <div class="tabs" role="tablist"></div>
     <div id="panel-notebook"><p data-say="notebook"></p><textarea id="nb-text" spellcheck="false" aria-label="notebook"></textarea><div id="nb-wrong" class="wrong"></div></div>
@@ -147,6 +148,7 @@ window.addEventListener("DOMContentLoaded", function () {
    "say-work" {"en" "What the pages share. Each line keeps its history: press a point to hold the line there, 0 is the author's."
                "es" "Lo que comparten las páginas. Cada línea guarda su historia: pulsa un punto para fijar la línea ahí; el 0 es el del autor."}
    "say-walk" {"en" "What you did, what it offered you and why. It is kept apart from the lines." "es" "Lo que has hecho, qué te ofreció y por qué. Se guarda aparte de las líneas."}
+   "same" {"en" "Again:" "es" "Otra vez:"}
    "nothing" {"en" "Nothing yet." "es" "Aún nada."} "offers" {"en" "offers" "es" "ofrece"} "goto" {"en" "to" "es" "a"} "back" {"en" "by yourself" "es" "por tu cuenta"}
    "partials" {"en" "partials" "es" "armónicos"} "sum" {"en" "their sum" "es" "la suma"} "note" {"en" "note" "es" "nota"}
    "wrong" {"en" "The notebook on the page is the last that could be read." "es" "La página muestra el último cuaderno que se pudo leer."}
@@ -204,7 +206,7 @@ window.addEventListener("DOMContentLoaded", function () {
 ;; ── texts: holes, references, code ──
 (defn hole-html [h]
   (let [path (.-path h) v (try (.valueAt N (texts) h) (catch :default _ js/undefined))]
-    (cond (undefined? v) (str "<span class='live off'>" (esc (.-src h)) "</span>")
+    (cond (undefined? v) (str "<span class='live off' title='" (esc (.-src h)) "'>…</span>")   ; (the reader wrote other code: no such number now)
           (.-ref h) (str "<button class='ref' data-ref='" (esc (first path)) "'>" (esc (first path)) "</button>")
           (number? v) (let [t (.-text (.locate L (texts) path)) k (last path)]
                         (str "<span class='live' role='slider' tabindex='0' aria-valuenow='" v "' aria-label='" (esc (if (number? k) (first path) k)) "' data-path='" (esc (js/JSON.stringify path)) "'>" (esc t) "</span>"))
@@ -305,6 +307,8 @@ window.addEventListener("DOMContentLoaded", function () {
       (str "<div class='line'><b>" (esc n) "</b> <span class='src'>" (esc (.text (work) n)) "</span></div>"))))
 
 ;; ── the page drawn ──
+;; (what is offered goes at the foot of the page it is offered from)
+(defonce OFFERS (doto (js/document.createElement "div") (aset "id" "offers")))
 (defn has-line? [n] (some? (aget (.-lines (work)) n)))
 (defn ensure-pages!
   "A section for each page opened, in the notebook's order; its code editors are kept, not drawn again."
@@ -363,8 +367,9 @@ window.addEventListener("DOMContentLoaded", function () {
         (when-not (= v (.-value t)) (set! (.-value t) v)))
       (doseq [w (array-seq (.querySelectorAll s ".wrong"))] (set! (.-textContent w) (str (when-let [m (:wrong (line (.-line (.-dataset w))))] (str "✗ " m)))))
       (doseq [b (array-seq (.querySelectorAll s ".body"))] (html! b (view-html id (.-line (.-dataset b))))))
-    (html! ($ "offers") (str/join (map-indexed (fn [i o] (str "<button class='offer' data-offer='" i "'><b>" (esc (title-of (.-to o)))
-                                                                (when-let [x (.-set o)] (str " · " (esc (first (.-path x))) " " (.-was x) " → " (.-value x))) "</b><span>" (esc (in-lang (.-why o))) "</span></button>")) os)))
+    (when-let [s ($ (str "p-" here))] (when-not (= s (.-parentNode OFFERS)) (.appendChild s OFFERS)))
+    (html! OFFERS (str/join (map-indexed (fn [i o] (str "<button class='offer' data-offer='" i "'><b>" (when (= here (.-to o)) (str (tr "same") " ")) (esc (title-of (.-to o)))
+                                                                (when-let [x (.-set o)] (str " · " (esc (first (.-path x))) " :" (esc (last (.-path x))) " " (.-was x) " → " (.-value x))) "</b><span>" (esc (in-lang (.-why o))) "</span></button>")) os)))
     (html! ($ "work") (work-html)) (html! ($ "walk") (walk-html))
     (html! (first ($$ ".tabs")) (str/join (for [k ["notebook" "work" "walk"]] (str "<button role='tab' data-tab='" k "' aria-selected='" (= k (:tab @S)) "'>" (tr k) "</button>"))))
     (doseq [k ["notebook" "work" "walk"]] (set! (.-hidden ($ (str "panel-" k))) (not= k (:tab @S))))
@@ -436,7 +441,7 @@ window.addEventListener("DOMContentLoaded", function () {
 (defn edited! []
   (let [src (.-value ($ "nb-text"))]
     (try
-      (let [x ((.-readEdn K) src) ps (array-seq (.problems N x (texts)))]
+      (let [x ((.-readEdn K) src) ps (array-seq (.problems N x (.authored (work))))]
         (if (seq ps) (set! (.-textContent ($ "nb-wrong")) (str (str/join "\n" (map #(str "✗ " %) ps)) "\n" (tr "wrong")))
           (let [inputs (if (book) (.-inputs (.-plan (book))) #js [])]
             (set! (.-textContent ($ "nb-wrong")) "")

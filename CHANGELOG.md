@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Study 98: a notebook to learn with** (#650). Pages of text over the lines of one work: a note dragged, a tempo moved in
+  a sentence or a function rewritten on one page changes every other. Six pages, for a musician new to Kairotic, hear,
+  play, transform and give a sound to the same line. What to do next is offered with its why, never imposed.
+- **A plan's transition `:by :hand` with a `:when` is offered, not taken** (Study 83; #614). It used to move by itself.
+  `open` says which ways are offered, and a plan's tests can expect them (`:offers`). One reader (`studies/_shared/live.mjs`)
+  now takes the holes of an exercise, of a box and of a line.
 - **Study 94: how much moves is a level** (#731, #353), from 0, the principal notes, to 5, two voices or more with
   sixteenths, for a whole phrase or one a quarter; at level 2 as many voices move as in Bach's chorales (1.12 a quarter,
   over 439 phrases left out). The engine also hears the notes a voice brings inside a quarter and its silences.
