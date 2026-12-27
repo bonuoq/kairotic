@@ -1,0 +1,506 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Kairotic Study 96 · under a melody</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Study 96 · under a melody: a modulation under a given melody. The colours are the app's (docs/interface.md): blue your
+   focus, violet and dashed what the engine proposes, solid ink what you chose or fixed. */
+:root { --paper: #eef1f4; --sheet: #f8f9fb; --ink: #1b2430; --ink-soft: #5a6676; --rule: #c3ccd6; --box: #fff;
+        --accent: #2f55d4; --error: #b42318; --warn: #8a5300; --ghost: #8a63d2;
+        --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+        --f-code: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #12161c; --sheet: #171c23; --ink: #e3e8ee; --ink-soft: #95a1b0; --rule: #333c48; --box: #1e252e;
+          --accent: #7d9bff; --error: #ff8a80; --warn: #f0b429; --ghost: #b89cff; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--f-ui); }
+header, main { max-width: 1200px; margin: 0 auto; padding: 16px 20px; }
+main { padding-top: 0; }
+header h1 { margin: 0; font-size: 20px; }
+header p { margin: 6px 0 0; color: var(--ink-soft); max-width: 95ch; }
+section { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; min-width: 0; margin-bottom: 16px; }
+h2 { margin: 0 0 6px; font-size: 16px; }
+.key { color: var(--ink-soft); font-size: 13px; }
+select, button, input { font: inherit; }
+button, select { background: var(--box); color: var(--ink); border: 1px solid var(--rule); border-radius: 6px; padding: 3px 8px; }
+button { cursor: pointer; }
+button:hover, button:focus-visible { border-color: var(--accent); }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.bar label { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; }
+.bar.main label { font-size: 15px; }
+#score { overflow-x: auto; margin: 8px 0; min-height: 40px; }
+#score svg { color: var(--ink); display: block; }
+#score .note { cursor: pointer; }
+#score .note.sel, #score .note.sel * { fill: var(--accent); stroke: var(--accent); }
+.mapbox { overflow-x: auto; margin: 8px 0; padding-bottom: 4px; }
+#map { border-collapse: separate; border-spacing: 2px; }
+#map th, #map td { padding: 0; font-weight: 400; }
+#map th[scope=row] { text-align: right; padding-right: 8px; white-space: nowrap; font-size: 13px; position: sticky; left: 0; background: var(--sheet); z-index: 1; }
+#map button { width: 100%; min-width: 40px; height: 28px; padding: 0 4px; font-size: 13px; white-space: nowrap; }
+#map .q { border-color: transparent; background: none; }
+#map .q.strong { font-weight: 600; }
+#map .q.on { border-color: var(--accent); color: var(--accent); }
+#map .mark { height: 20px; line-height: 1; border-color: transparent; background: none; color: var(--ink-soft); }
+#map .mark.may { color: var(--ink); }
+#map .door { border: 1px dashed var(--ghost); }
+#map .door.on { border: 2px solid var(--ink); }
+#map .none { display: block; text-align: center; color: var(--rule); min-width: 40px; }
+#map .bach button, #map .bach .none { box-shadow: 0 3px 0 -1px var(--accent); }
+#map .chord { height: auto; text-align: left; border: 1px dashed var(--ghost); padding: 3px 6px; line-height: 1.3; }
+#map .chord.fixed { border: 2px solid var(--ink); }
+#map .chord.on { outline: 2px solid var(--accent); outline-offset: 1px; }
+#map .chord.sounding, #map .q.sounding { background: color-mix(in srgb, var(--accent) 18%, var(--box)); }
+#map .chord.warned { border-color: var(--warn); }
+#map .chord b, #map .chord span { display: block; }
+#map .chord span { font-size: 12px; }
+#map tr.gap td, #map tr.gap th { height: 6px; }
+.own { display: none; margin-top: 8px; }
+.own.on { display: block; }
+.own input[type=text] { width: min(100%, 640px); font-family: var(--f-code); background: var(--box); color: var(--ink); border: 1px solid var(--rule); border-radius: 6px; padding: 3px 8px; }
+#doors .alt b { font-size: 15px; }
+#place { margin-top: 8px; border-top: 1px solid var(--rule); padding-top: 8px; }
+.alts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 6px; margin: 6px 0; }
+.alt { text-align: left; border: 1px dashed var(--ghost); }
+.alt.on { border: 2px solid var(--ink); }
+.alt.refused { border-color: var(--rule); color: var(--ink-soft); }
+.mono { font-family: var(--f-code); font-size: 12px; }
+.warn { color: var(--warn); }
+details > summary { cursor: pointer; font-weight: 600; }
+#moulds { columns: 2 380px; font-size: 13px; margin-top: 6px; }
+#moulds label { display: block; break-inside: avoid; }
+#moulds h3 { margin: 8px 0 2px; font-size: 13px; }
+</style>
+<header>
+  <h1>Kairotic Study 96 · under a melody — a modulation under a given melody</h1>
+  <p>A melody that is given, and the places where the harmony under it can turn to another key. The map has the melody
+  from left to right and, down the side, the keys its last note can close in; each cell with a chord is a <i>door</i>:
+  there that chord is read again, in the key where the phrase will end. Choose one, and the chords before and after it
+  are proposed, to be changed one by one. The chords and the readings are those of
+  <a href="../95-modulation/">Study 95</a>: Max Reger's, and the enharmonies of Job IJzerman's chapter 9. Every way is
+  counted; none is hidden for being rare. The model is
+  <a href="https://github.com/bonuoq/kairotic/blob/main/docs/engines.md">Engines that propose</a>; discussions
+  <a href="https://github.com/bonuoq/kairotic/discussions/731">#731</a>,
+  <a href="https://github.com/bonuoq/kairotic/discussions/353">#353</a>.</p>
+</header>
+<main>
+  <section>
+    <div class="bar main">
+      <label>melody <select id="melody"></select></label>
+      <label id="phrase-label">phrase <select id="phrase"></select></label>
+      <label>starts in <select id="from"></select></label>
+      <button id="play">▶ Play</button><button id="stop">■ Stop</button>
+      <label>♩ = <input id="tempo" type="range" min="40" max="160" step="2" value="72"> <span id="tempo-n">72</span></label>
+    </div>
+    <div class="own" id="own">
+      <label class="key" for="text">Its notes, each with its octave and, after a colon, its quarters: <span class="mono">G4 | C5:2 B4 A4 | G4:4</span>. An octave stays until another is said.</label><br>
+      <input type="text" id="text" spellcheck="false"> <label class="key"><select id="beats"><option value="2">2/4</option><option value="3">3/4</option><option value="4" selected>4/4</option></select></label>
+      <span id="text-error" class="warn" role="alert"></span>
+    </div>
+    <div class="bar" style="margin-top:8px">
+      <label title="As a chorale prelude has its chorale: several chords go by under one note">each quarter lasts <select id="stretch"><option value="1">a quarter</option><option value="2">a half note</option><option value="4">a whole note</option></select></label>
+      <label>the chord may change <select id="rhythm"><option value="quarter">at every quarter</option><option value="strong">at the strong quarters</option><option value="note">with each note</option></select></label>
+      <label title="The last rereading is the door; the ones before it pass through other keys">read again, at most <select id="turns"><option value="1">once</option><option value="2">twice</option><option value="3">three times</option></select></label>
+      <label title="IJzerman, chapter 9: a dominant seventh as an augmented sixth, a diminished seventh or an augmented triad in another key"><input type="checkbox" id="enharmonic" checked> through enharmonies too</label>
+    </div>
+    <p id="status" class="key" role="status">Loading…</p>
+  </section>
+  <section>
+    <h2>The doors <span class="key">— dashed, proposed; solid, chosen. Under each note, whether the chord may change there: click to turn it over</span></h2>
+    <div class="mapbox"><table id="map"></table></div>
+    <div class="bar"><label id="bach-label"><input type="checkbox" id="bach"> show where Bach goes into his last key</label></div>
+    <div id="doors"></div>
+  </section>
+  <section>
+    <h2>The way <span id="way-key" class="key"></span></h2>
+    <div class="bar">
+      <label>chords <input id="number" type="range" step="1"> <span id="number-n"></span></label>
+      <label>set as <select id="how"><option value="chorale">a chorale: the melody is the soprano</option><option value="accompanied">an accompanied melody: four voices under it</option></select></label>
+    </div>
+    <div id="score"></div>
+    <p id="turned" class="key"></p>
+    <div id="place"></div>
+  </section>
+  <section><details><summary>The moulds: the chords that are read again</summary>
+    <p class="key">Switch one off and no door uses it. Reger's are counted over his numbers; IJzerman's are the book's, and the number is of its examples: they do not weigh.</p>
+    <div id="moulds"></div></details></section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/scittle@0.7.30/dist/scittle.js" type="application/javascript"></script>
+<script>
+window.kairoticVerovio = new Promise(function (resolve, reject) {
+  var s = document.createElement("script");
+  s.src = "https://cdn.jsdelivr.net/npm/verovio@5.7.0/dist/verovio-toolkit-wasm.js";
+  s.onload = function () {
+    try {
+      var m = verovio.module;
+      if (m.calledRun) { resolve(new verovio.toolkit()); }
+      else { m.onRuntimeInitialized = function () { resolve(new verovio.toolkit()); }; }
+    } catch (e) { reject(e); }
+  };
+  s.onerror = function () { reject(new Error("Could not download Verovio")); };
+  document.head.appendChild(s);
+});
+window.kairoticVerovio.catch(function () {});
+</script>
+<script type="module">
+// The engine (compiled from engine/*.cljc, here and in Study 95) and the melodies first, as window.kairoticUnder; then
+// the page (ClojureScript, below).
+try {
+  const [W, S, L, U, V, M, Score] = await Promise.all(["../95-modulation/kairotic/ways.mjs", "../95-modulation/kairotic/sound.mjs", "../95-modulation/kairotic/load.mjs",
+    "./kairotic/under.mjs", "./kairotic/voices.mjs", "./kairotic/melody.mjs", "./kairotic/score.mjs"].map((p) => import(p)));
+  const [examples, enharmonies, melodies] = await Promise.all([L.loadExamples(), L.loadEnharmonies(), M.loadMelodies()]);
+  let chorales = [];
+  try { chorales = M.chorales((await (await fetch("../_shared/chorales/phrases.json")).json()).phrases); } catch (e) { console.warn("no chorales", e); }
+  window.kairoticUnder = { ways: W, sound: S, under: U, voices: V, melody: M, score: Score, examples, enharmonies, melodies: [...melodies, ...chorales] };
+  if (document.readyState === "loading") await new Promise((r) => window.addEventListener("DOMContentLoaded", r, { once: true }));
+  scittle.core.eval_string(document.getElementById("page-cljs").textContent);
+} catch (e) {
+  const st = document.getElementById("status"); st.textContent = "Error: " + ((e && e.message) || e); st.style.color = "var(--error)"; console.error(e);
+}
+</script>
+<script type="application/x-kairotic" id="page-cljs">
+(ns under-page (:require [clojure.string :as str]))
+
+;; Kairotic · Study 96 · under a melody: the page. One state; what the engine answers is kept in `found`, and every view
+;; is drawn from the two. Each step keeps to what the ones above it say: melody, where the chord may change, door, chords,
+;; bass, voices.
+
+(def B (.-kairoticUnder js/window)) ; (no one-letter names on that object: Scittle, minified, may read them as its own)
+(def Ways (.-ways B))
+(def Sound (.-sound B))
+(def Under (.-under B))
+(def Voices (.-voices B))
+(def Melody (.-melody B))
+(def Score (.-score B))
+(def H (.habits Ways (.-examples B) nil))
+(def BH (.bass_habits Sound (.-examples B)))
+(def melodies (vec (.-melodies B)))
+(defn $ [id] (js/document.getElementById id))
+(defn esc [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace ">" "&gt;") (str/replace "'" "&#39;")))
+
+(defn plain "A title of the corpus, whose accents are written as HTML does." [s] (.. (.parseFromString (js/DOMParser.) s "text/html") -body -textContent))
+
+(defonce state (atom {:melody "ode-to-joy" :phrase 0 :text "G4 | C5:2 B4 A4 | G4:2 E4 G4 | A4:2 B4 C5 | D5:4" :beats 4 :from nil
+                      :stretch 1 :rhythm "quarter" :toggled #{} :turns 1 :enharmonic true :off #{}
+                      :door nil :number nil :pins {} :bass {} :how "chorale" :place 0 :tempo 72 :more false :bach false}))
+(defonce found (atom nil)) ; {:notes :meter :from :slots :marks :map [{:to :doors}] :doors :bests :number :world :chords :alternatives :setting :lines}
+
+;; ── names as they are read ──
+(defn signs [s] (-> s (str/replace "##" "𝄪") (str/replace "#" "♯") (str/replace #"^([A-Ga-g])bb" "$1𝄫") (str/replace #"^([A-Ga-g])b" "$1♭")))
+(defn key-text [k] (signs (.key_words Ways k)))
+(defn key-short [k] (if (str/ends-with? k "m") (str (signs (subs k 0 (dec (count k)))) "m") (signs k)))
+(defn degree-text [d] (str/replace d #"-dorian|-passing" ""))
+(defn chord-text [r]
+  (let [c (.-chord (aget (.-nodes Ways) (.node_of Ways r))) n (.chord_name Ways c)]
+    (cond (str/ends-with? c "m") (str (str/upper-case (subs n 0 1)) (subs (signs n) 1) "m")
+          (str/ends-with? c "d") (str (str/upper-case (subs n 0 1)) (subs (signs n) 1))
+          :else (signs n))))
+(defn reading-text [r] (str (key-short (aget r 0)) ": " (degree-text (aget r 1))))
+(defn place-text "How an id reads: its chord and its readings." [id]
+  (if (= id "=") ["held" "the chord goes on"]
+      (let [p (.id_place Under id)]
+        [(str (chord-text (.-in p)) (when (aget p "six-four") " with its 6/4"))
+         (str (reading-text (.-in p)) (when (.-as p) (str " = " (reading-text (.-as p)))))])))
+(defn why-text [s] (str/replace s #"\b[A-G](##|#|bb|b) (?=major|minor|diminished|augmented|with its)" (fn [m] (signs (if (vector? m) (first m) m)))))
+(defn number-text [n] (if (< n 1e6) (.toLocaleString n "en") (let [e (js/Math.floor (js/Math.log10 n)) sup (apply str (map #(nth "⁰¹²³⁴⁵⁶⁷⁸⁹" (js/Number %)) (str e)))] (str "about " (.toFixed (/ n (js/Math.pow 10 e)) 1) "·10" sup))))
+(defn ways-text [n] (str (number-text n) (if (== 1 n) " way" " ways")))
+(def flat-names ["C" "D♭" "D" "E♭" "E" "F" "G♭" "G" "A♭" "A" "B♭" "B"])
+(def sharp-names ["C" "C♯" "D" "D♯" "E" "F" "F♯" "G" "G♯" "A" "A♯" "B"])
+(defn note-text [m] (nth (if (neg? (.-tonic (.read_name Ways (:from @found)))) flat-names sharp-names) (mod m 12)))
+
+;; ── asking the engine, a step at a time ──
+(defn melody-now [] (first (filter #(= (:melody @state) (.-id %)) melodies)))
+(defn read-melody! "The melody, and the key it starts in: {:error} when it cannot be read." []
+  (let [{:keys [melody phrase text beats stretch from]} @state own? (= melody "own")
+        p (if own? (.read_melody Melody text beats) (aget (.-phrases (melody-now)) phrase))]
+    (if (.-error p)
+      {:error (.-error p)}
+      {:notes (.stretched Melody (.-notes p) stretch) :meter (if (= stretch 1) #js {:beats (.-beats p) :upbeat (.-upbeat p)} #js {:beats 4 :upbeat 0})
+       :from (or from (.-from p) "C") :bach (when (and (.-entry p) (not= (.-from p) (.-to p))) {:to (.-to p) :slot (* stretch (.-entry p))})})))
+(defn question [m]
+  (let [{:keys [turns enharmonic off pins door number]} (merge @state m)]
+    (clj->js (cond-> {:slots (:slots @found) :marks (:marks @found) :from (:from @found) :to (:to door) :turns turns :enharmonic enharmonic :off (vec off)
+                      :door (:slot door) :pins (into {} (map (fn [[k v]] [(str k) v]) (if door (merge {(:slot door) (:id door)} pins) pins)))}
+               (:by-number m) (assoc :by-number true) (:number m) (assoc :number (:number m))))))
+(defn write-voices! "Bass and voices." []
+  (let [{:keys [chords slots notes]} @found {:keys [how bass]} @state]
+    (if (seq chords)
+      (let [cs (into-array chords) st (if (= how "chorale") (.chorale Voices BH cs slots (.passing Under slots) (clj->js bass)) (.accompanied Voices BH cs slots (clj->js bass)))]
+        (swap! found assoc :setting st :lines (.lines Score notes cs st how) :bass (vec (.bass_trace Voices BH cs (.-bass st)))))
+      (swap! found assoc :setting nil :lines nil :bass []))))
+(defn show-way! "The way with the number of chords asked for, and what else each slot could do." []
+  (let [{:keys [bests slots]} @found want (or (:number @state) (.-wanted slots))
+        way (when (seq bests) (reduce (fn [a b] (if (< (js/Math.abs (- (.-number b) want)) (js/Math.abs (- (.-number a) want))) b a)) bests))
+        n (when way (.-number way)) world (when way (.world Under H (question {:number n})))]
+    (swap! found assoc :number n :chords (if way (vec (.-chords way)) []) :world world :alternatives (when world (.alternatives Under world)) :refused nil)
+    (swap! state assoc :more false)
+    (write-voices!)))
+(defn open-door!
+  "The ways through the door that is chosen. keep: chords to hold on to, slot by slot, if a way still has them."
+  [keep]
+  (let [door (:door @state)]
+    (if-not door
+      (do (swap! found assoc :bests [] :chords [] :number nil :alternatives nil) (write-voices!))
+      (let [ask (fn [pins] (vec (.best Under (.world Under H (question {:by-number true :pins pins})))))
+            kept (when (seq keep) (ask (merge keep (:pins @state)))) bests (if (seq kept) kept (ask (:pins @state)))]
+        (swap! found assoc :bests bests)
+        (show-way!)))))
+(defn map-doors! "Every door of every key the last note can close in." []
+  (let [{:keys [slots marks from]} @found]
+    (swap! found assoc :map
+           (vec (for [to (.destinations Under from (.-midi (.at slots -1)))]
+                  (let [w (.world Under H (question {:door {:to to} :pins {} :number nil}))]
+                    {:to to :count (.-count w) :doors (group-by #(.-slot %) (vec (.doors Under w)))}))))))
+(defn cell-doors [door] (get-in (first (filter #(= (:to door) (:to %)) (:map @found))) [:doors (:slot door)]))
+(declare draw!)
+(defn ask!
+  "From the melody down. The door that was chosen stays if it is still one; if not, the likeliest into the nearest key
+   that has any."
+  []
+  (let [m (read-melody!)]
+    (set! (.-textContent ($ "text-error")) (or (:error m) ""))
+    (when-not (:error m)
+      (let [slots (.slots Under (:notes m)) marks (.marks Under slots (:rhythm @state) (clj->js (vec (:toggled @state))))]
+        ;; about a chord a strong quarter, and never more than one a note
+        (set! (.-wanted slots) (min (count (filter #(.-strong %) (vec slots))) (.-length (:notes m))))
+        (reset! found (assoc m :slots slots :marks marks))
+        (swap! state update :place #(min % (dec (.-length slots))))
+        (map-doors!)
+        (let [door (:door @state) there (some #(when (= (:id door) (.-id %)) door) (when door (cell-doors door)))
+              row (first (filter #(seq (:doors %)) (:map @found)))
+              first-door (when (and row (not there)) (first (sort-by #(.-cost %) (mapcat val (:doors row)))))]
+          (swap! state assoc :door (or there (when first-door {:to (:to row) :slot (.-slot first-door) :id (.-id first-door)})))
+          (when-not there (swap! state assoc :pins {} :bass {} :place (if first-door (.-slot first-door) 0))))
+        (open-door! nil)
+        (draw!)))))
+
+;; ── drawing ──
+(defn chord-at "Which chord sounds at a slot." [slot] (last (keep-indexed (fn [i c] (when (<= (.-slot c) slot) i)) (:chords @found))))
+(defn draw-status! []
+  (let [{:keys [from chords bests number] ms :map} @found {:keys [door turns enharmonic]} @state n (reduce + (map :count ms))]
+    (set! (.-textContent ($ "status"))
+          (cond
+            (empty? ms) "The last note is of no other key's tonic chord."
+            (zero? n) (str "No door: under this melody no way leaves " (key-text from) " for a key its last note can close in. Let the chord change more often"
+                           (when (= turns 1) ", let it be read again twice") (when-not enharmonic ", let enharmonies in") ", or make each quarter last longer.")
+            :else (str (ways-text n) " from " (key-text from) " into " (str/join ", " (map #(key-text (:to %)) (filter #(seq (:doors %)) ms))) ".")))
+    (set! (.-textContent ($ "way-key"))
+          (cond (nil? door) ""
+                (empty? chords) (str "to " (key-text (:to door)) ": no way passes through everything you fixed; release a chord")
+                :else (str "to " (key-text (:to door)) ", through " (second (place-text (:id door))) ": " (ways-text (reduce + (map #(.-count %) bests))) " with this door, "
+                           (number-text (.-count (first (filter #(= number (.-number %)) bests)))) " of them in " number " chords")))))
+
+(defn draw-map! []
+  (let [{:keys [slots marks chords bach alternatives] ms :map} @found {:keys [door place pins]} @state T (.-length slots) ts (range T) show-bach (and bach (:bach @state))
+        same-sound? (fn [a b] (let [f (fn [k] (let [r (.read_name Ways k)] [(.-mode r) (mod (* 7 (+ 24 (.-tonic r))) 12)]))] (= (f a) (f b))))]
+    (set! (.-innerHTML ($ "map"))
+          (str "<tr><th scope='row'>the melody</th>"
+               (apply str (for [i ts :let [x (aget slots i)]]
+                            (str "<td><button class='q" (when (.-strong x) " strong") (when (= i place) " on") "' data-slot='" i "' title='Quarter " (inc i) (when (.-strong x) ", strong") ": look at what the harmony does here'>" (if (.-first x) (note-text (.-midi x)) "–") "</button></td>")))
+               "</tr><tr><th scope='row' class='key'>the chord may change</th>"
+               (apply str (for [i ts] (str "<td><button class='mark" (when (aget marks i) " may") "' data-mark='" i "' aria-pressed='" (aget marks i) "' aria-label='The chord may change at quarter " (inc i) "'" (when (zero? i) " disabled") ">" (if (aget marks i) "●" "○") "</button></td>")))
+               "</tr>"
+               (apply str (for [{:keys [to doors]} ms]
+                            (str "<tr><th scope='row'>" (esc (key-text to)) "</th>"
+                                 (apply str (for [i ts :let [ds (get doors i) here? (and (= to (:to door)) (= i (:slot door))) d (or (when here? (first (filter #(= (.-id %) (:id door)) ds))) (first ds))]]
+                                              (str "<td" (when (and show-bach (= i (:slot bach)) (same-sound? to (:to bach))) " class='bach' title='Bach is in this key from here on'") ">"
+                                                   (if d
+                                                     (str "<button class='door" (when here? " on") "' data-door='" to "," i "' title='" (esc (second (place-text (.-id d)))) (when (> (count ds) 1) (str ", and " (dec (count ds)) " more")) "; " (ways-text (reduce + (map #(.-count %) ds))) "'>"
+                                                          (esc (first (place-text (.-id d)))) (when (> (count ds) 1) (str "<span class='key'> +" (dec (count ds)) "</span>")) "</button>")
+                                                     "<span class='none'>·</span>") "</td>")))
+                                 "</tr>")))
+               (when (seq chords)
+                 (str "<tr class='gap'><th></th></tr><tr id='chain'><th scope='row'>the way</th>"
+                      (apply str (map-indexed (fn [i c]
+                                                (let [p (.-place c) s (.-slot c) b (first (filter #(= (str (inc i)) (.. % -place -id)) (:bass @found)))]
+                                                  (str "<td colspan='" (.-len c) "'><button class='chord" (when (or (get pins s) (.-door c)) " fixed") (when (= i (chord-at place)) " on") (when (.-broken c) " warned") "' data-slot='" s "' data-chord='" i "'>"
+                                                       "<b>" (esc (chord-text (.-in p))) (when (and b (= "six" (.-chosen b))) "<sup>6</sup>") (when (aget p "six-four") " <span class='key' style='display:inline'>6/4–5/3</span>") (when (.-broken c) " ⚠") "</b><span>" (esc (reading-text (.-in p))) "</span>"
+                                                       (when (.-as p) (str "<span class='again'>= " (esc (reading-text (.-as p))) "</span>")) "</button></td>")))
+                                              chords))
+                      "</tr>"))))
+    (set! (.. ($ "bach-label") -style -display) (if bach "" "none"))))
+(defn show-door! "A long melody is scrolled to its door." []
+  (when-let [d (.querySelector ($ "map") ".door.on")]
+    (let [box (.-parentElement ($ "map")) x (.. d -parentElement -offsetLeft) wide (.-clientWidth box)]
+      (when-not (< (+ (.-scrollLeft box) 200) x (+ (.-scrollLeft box) wide -80)) (set! (.-scrollLeft box) (- x (/ wide 2)))))))
+
+(defn alt-button [id n chosen refused why note]
+  (let [[a b] (place-text id)]
+    (str "<button class='alt" (when chosen " on") (when refused " refused") "' data-alt='" (esc id) "' title='" (esc (why-text why)) "'><b>" (esc a) "</b> " (esc b) "<br><span class='key'>" (ways-text n) (when note (str " · " note)) "</span></button>")))
+(defn draw-doors! "The chords that open the cell that is chosen." []
+  (let [{:keys [door]} @state ds (when door (cell-doors door))]
+    (set! (.-innerHTML ($ "doors"))
+          (if-not door ""
+            (str "<p class='key'>What is read again at quarter " (inc (:slot door)) " to go into " (esc (key-text (:to door))) ", the likeliest whole way first:</p><div class='alts'>"
+                 (apply str (for [d ds] (alt-button (.-id d) (.-count d) (= (.-id d) (:id door)) false
+                                                    (.why Under H #js [] 1 (.-id d) nil) nil)))
+                 "</div>")))))
+
+(defn draw-place! []
+  (let [{:keys [place pins more door]} @state {:keys [chords alternatives refused slots marks setting bass]} @found i (chord-at place) c (when i (nth chords i))]
+    (set! (.-innerHTML ($ "place"))
+          (if-not c
+            (if (seq pins) "<div class='bar'><button data-do='release-all'>Release all</button></div>" "")
+            (let [starts? (= (.-slot c) place) chosen (if starts? (.-id c) "=") cs (into-array chords) alts (vec (aget alternatives place)) shown (if more alts (take 9 alts))
+                  shown (if (some #(= chosen (.-id %)) shown) shown (concat shown (filter #(= chosen (.-id %)) alts)))
+                  door? (= place (:slot door)) b (nth bass i nil) says (fn [id broken] (.why Under H cs place id broken))]
+              (str "<p><b>Quarter " (inc place) ", under " (note-text (.-midi (aget slots place))) "</b> <span class='key'>" (esc (why-text (says chosen nil))) "</span>"
+                   (when (and starts? (.-broken c)) (str "<br><span class='warn'>⚠ " (esc (why-text (says chosen (.-broken c)))) "</span>")) "</p>"
+                   "<div class='bar'>"
+                   (cond door? "<span class='key'>This is the door: choose another in the map, or a chord for it above.</span>"
+                         (get pins place) "<button data-do='release'>Release it</button>"
+                         (aget marks place) "<button data-do='fix'>Fix it</button>")
+                   (when (seq pins) "<button data-do='release-all'>Release all</button>")
+                   (when (and b (> (.-remain b) 1))
+                     (str "<label>bass of " (esc (chord-text (.. c -place -in))) " <select data-do='bass'>"
+                          (apply str (for [a (.-alternatives b)] (str "<option value='" (.-id a) "'" (when (= (.-id a) (.-chosen b)) " selected") ">" (esc (.-label a)) "</option>")))
+                          "</select></label><span class='key'>" (esc (.-why b)) "</span>"))
+                   "</div>"
+                   (cond
+                     door? ""
+                     (not (aget marks place)) "<p class='key'>The chord may not change here: turn its mark over in the map to let it.</p>"
+                     :else
+                     (str "<p class='key'>What else the harmony could do here, with everything that is fixed as it is and as many chords as now, and how many ways each leaves:</p><div class='alts'>"
+                          (apply str (for [a shown] (alt-button (.-id a) (.-count a) (= chosen (.-id a)) false (says (.-id a) nil) nil))) "</div>"
+                          (when (or (> (count alts) 9) (nil? refused)) (str "<button data-do='more'>" (if more "Show fewer" (str "Show all " (count alts) ", and what the rules refuse")) "</button>"))
+                          (when more
+                            (if (seq refused)
+                              (str "<p class='key'>These arrive too, but break a rule: choose one and it stays, with ⚠ and its reason.</p><div class='alts'>"
+                                   (apply str (for [a refused] (alt-button (.-id a) (.-count a) false true (says (.-id a) (.-broken a))
+                                                                           (case (.-broken a) "note/foreign" "the note is not its own" "mould/off" "switched off" "not in Reger")))) "</div>")
+                              "<p class='key'>Nothing else in this key would arrive, not even against the rules.</p>"))))))))))
+
+(defn draw-number! []
+  (let [{:keys [bests number]} @found el ($ "number") ns (mapv #(.-number %) bests)]
+    (set! (.-disabled el) (< (count ns) 2))
+    (when (seq ns) (set! (.-min el) (first ns)) (set! (.-max el) (last ns)) (set! (.-value el) number))
+    (set! (.-textContent ($ "number-n")) (if (seq ns) (str number " (from " (first ns) " to " (last ns) ")") ""))))
+
+(defn mark! "The chord looked at, or the one sounding, in the score and the map." [sounding]
+  (let [i (or sounding (chord-at (:place @state)))]
+    (doseq [n (array-seq (.querySelectorAll ($ "score") ".note.sel"))] (.remove (.-classList n) "sel"))
+    (when i (doseq [n (array-seq (.querySelectorAll ($ "score") (str ".note[id^='n" i "-']")))] (.add (.-classList n) "sel")))
+    (doseq [c (array-seq (.querySelectorAll ($ "map") ".chord"))] (.toggle (.-classList c) "sounding" (= (str sounding) (.getAttribute c "data-chord"))))))
+
+(defn draw-score! []
+  (let [{:keys [lines setting chords meter]} @found root ($ "score") how (:how @state)]
+    (set! (.-textContent ($ "turned"))
+          (cond (empty? chords) ""
+                (nil? (.-voices setting)) "No four voices go with this melody over these chords, whatever the bass: the melody is written alone. Set it as an accompanied melody, or change a chord."
+                (pos? (.-length (.-turned setting))) (str "The habitual bass left no room for the voices: chord" (when (> (.-length (.-turned setting)) 1) "s") " " (str/join " and " (vec (.-turned setting))) " turned over.")
+                :else ""))
+    (if (empty? chords)
+      (set! (.-textContent root) "")
+      (-> (.-kairoticVerovio js/window)
+          (.then (fn [tk]
+                   (when (identical? lines (:lines @found))
+                     (.setOptions tk (clj->js {:adjustPageHeight true :adjustPageWidth true :breaks "auto" :pageWidth (* 2.2 (max 600 (.-clientWidth root))) :scale 42 :header "none" :footer "none" :pageMarginTop 40 :pageMarginBottom 40 :pageMarginLeft 20 :pageMarginRight 20 :svgViewBox false}))
+                     (.loadData tk (.mei Score lines (into-array chords) how meter))
+                     (set! (.-innerHTML root) (apply str (for [p (range (.getPageCount tk))] (.renderToSVG tk (inc p)))))
+                     (mark! nil)
+                     (set! (.-kairoticScored js/window) (inc (or (.-kairoticScored js/window) 0))))))
+          (.catch (fn [e] (set! (.-textContent root) (str "The score could not be engraved: " (.-message e)))))))))
+
+(defn draw! [] (draw-status!) (draw-map!) (draw-doors!) (draw-number!) (draw-place!) (draw-score!) (mark! nil) (show-door!))
+
+;; ── sound: Study 76's soft organ, the melody louder when it is free ──
+(defonce ac (atom nil)) (defonce sounding (atom [])) (defonce timers (atom []))
+(defn stop! []
+  (doseq [o @sounding] (try (.stop o) (catch :default _ nil))) (reset! sounding [])
+  (doseq [t @timers] (js/clearTimeout t)) (reset! timers []) (mark! nil))
+(defn organ! [ctx m t d amp]
+  (let [g (.createGain ctx) e (+ t d) hz (* 440 (js/Math.pow 2 (/ (- m 69) 12)))]
+    (.setValueAtTime (.-gain g) 0 t) (.linearRampToValueAtTime (.-gain g) amp (+ t 0.03))
+    (.setValueAtTime (.-gain g) amp (max (+ t 0.03) (- e 0.05))) (.linearRampToValueAtTime (.-gain g) 0 e)
+    (.connect g (.-destination ctx))
+    (doseq [[type mul a] [["triangle" 1 1] ["sine" 2 0.35]]]
+      (let [o (.createOscillator ctx) og (.createGain ctx)]
+        (set! (.-type o) type) (set! (.. o -frequency -value) (* mul hz)) (set! (.. og -gain -value) a)
+        (.connect o og) (.connect og g) (.start o t) (.stop o (+ e 0.05)) (swap! sounding conj o)))))
+(defn play! []
+  (stop!)
+  (when-let [ls (:lines @found)]
+    (let [ctx (or @ac (reset! ac (js/AudioContext.))) _ (when (= "suspended" (.-state ctx)) (.resume ctx))
+          q (/ 60 (:tempo @state)) t0 (+ (.-currentTime ctx) 0.1) free? (= "accompanied" (:how @state))]
+      (doseq [n (.sounds Score ls)]
+        (organ! ctx (.-midi n) (+ t0 (* q (.-at n))) (* q (.-len n)) (if free? (if (zero? (.-voice n)) 0.13 0.045) 0.07)))
+      (doseq [[i c] (map-indexed vector (:chords @found))]
+        (swap! timers conj (js/setTimeout #(mark! i) (* 1000 (+ 0.1 (* q (.-slot c)))))))
+      (swap! timers conj (js/setTimeout #(mark! nil) (* 1000 (+ 0.1 (* q (.-length (:slots @found))))))))))
+
+;; ── hands ──
+(defn on [id ev f] (.addEventListener ($ id) ev f))
+(defn val-of [e] (.. e -target -value))
+(def fresh "What another melody leaves behind." {:from nil :toggled #{} :door nil :number nil :pins {} :bass {} :place 0})
+(defn before "The chords before a slot, as pins: what is changed there leaves them as they were." [slot]
+  (into {} (map (fn [c] [(.-slot c) (.-id c)]) (filter #(< (.-slot %) slot) (:chords @found)))))
+
+(def keys-list (->> (array-seq (.-nodes Ways)) (filter #(.-tonic %)) (map #(.-key %)) (filter #(<= (js/Math.abs (.-tonic (.read_name Ways %))) 7)) (sort-by #(.-tonic (.read_name Ways %)))))
+(defn fill-from! [] (set! (.-innerHTML ($ "from"))
+                          (let [minor? #(str/ends-with? % "m") here (:from @found) o (fn [k] (str "<option value='" k "'" (when (= k here) " selected") ">" (esc (key-text k)) "</option>")) ks (if (some #{here} keys-list) keys-list (cons here keys-list))]
+                            (str "<optgroup label='major'>" (apply str (map o (remove minor? ks))) "</optgroup><optgroup label='minor'>" (apply str (map o (filter minor? ks))) "</optgroup>"))))
+(defn fill-phrases! []
+  (let [m (melody-now)]
+    (.toggle (.-classList ($ "own")) "on" (nil? m))
+    (set! (.. ($ "phrase-label") -style -display) (if m "" "none"))
+    (when m
+      (set! (.-innerHTML ($ "phrase"))
+            (apply str (map-indexed (fn [i p] (str "<option value='" i "'" (when (= i (:phrase @state)) " selected") ">" (inc i) (when (and (.-to p) (not= (.-from p) (.-to p))) (str " (Bach: " (key-short (.-from p)) " to " (key-short (.-to p)) ")")) "</option>")) (vec (.-phrases m))))))))
+(defn fill-melodies! []
+  (let [o (fn [m] (str "<option value='" (.-id m) "' title='" (esc (.-ref m)) "'" (when (= (.-id m) (:melody @state)) " selected") ">" (esc (plain (.-name m))) "</option>")) bach? #(str/starts-with? (.-id %) "chorale-")]
+    (set! (.-innerHTML ($ "melody")) (str (apply str (map o (remove bach? melodies))) "<option value='own'>one of your own…</option><optgroup label='chorales, held out'>" (apply str (map o (filter bach? melodies))) "</optgroup>"))))
+(defn another! [m] (stop!) (swap! state merge fresh m) (ask!) (fill-phrases!) (fill-from!))
+(defn again! "The same melody, asked otherwise: what is fixed goes, the door stays if it can." [m] (stop!) (swap! state merge {:pins {} :bass {}} m) (ask!))
+
+(on "melody" "change" (fn [e] (another! {:melody (val-of e) :phrase 0})))
+(on "phrase" "change" (fn [e] (another! {:phrase (js/Number (val-of e))})))
+(on "text" "input" (fn [e] (another! {:text (val-of e) :from (:from @state)})))
+(on "beats" "change" (fn [e] (another! {:beats (js/Number (val-of e)) :from (:from @state)})))
+(on "from" "change" (fn [e] (another! {:from (val-of e)})))
+(on "stretch" "change" (fn [e] (again! {:stretch (js/Number (val-of e)) :toggled #{} :door nil :number nil})))
+(on "rhythm" "change" (fn [e] (again! {:rhythm (val-of e) :toggled #{} :number nil})))
+(on "turns" "change" (fn [e] (again! {:turns (js/Number (val-of e))})))
+(on "enharmonic" "change" (fn [e] (again! {:enharmonic (.. e -target -checked)})))
+(on "bach" "change" (fn [e] (swap! state assoc :bach (.. e -target -checked)) (draw-map!)))
+(on "tempo" "input" (fn [e] (swap! state assoc :tempo (js/Number (val-of e))) (set! (.-textContent ($ "tempo-n")) (val-of e))))
+(on "play" "click" play!) (on "stop" "click" stop!)
+(on "number" "input" (fn [e] (stop!) (swap! state assoc :number (js/Number (val-of e)) :bass {}) (show-way!) (draw!)))
+(on "how" "change" (fn [e] (stop!) (swap! state assoc :how (val-of e)) (write-voices!) (draw!)))
+(defn look! [slot] (swap! state assoc :place slot :more false) (swap! found assoc :refused nil) (draw-map!) (draw-place!) (mark! nil))
+(on "map" "click"
+    (fn [e]
+      (let [t (.closest (.-target e) "button") at #(when t (.getAttribute t %))]
+        (cond
+          (at "data-mark") (let [i (js/Number (at "data-mark"))] (again! {:toggled ((if (contains? (:toggled @state) i) disj conj) (:toggled @state) i) :number nil}))
+          (at "data-door") (let [[to i] (str/split (at "data-door") #",") slot (js/Number i) d (first (cell-doors {:to to :slot slot}))]
+                             (stop!) (swap! state assoc :door {:to to :slot slot :id (.-id d)} :pins {} :bass {} :number nil :place slot) (open-door! nil) (draw!))
+          (at "data-slot") (look! (js/Number (at "data-slot")))))))
+(on "doors" "click" (fn [e] (when-let [b (.closest (.-target e) "[data-alt]")]
+                              (stop!) (swap! state #(-> % (assoc-in [:door :id] (.getAttribute b "data-alt")) (assoc :pins {} :bass {} :place (:slot (:door %))))) (open-door! nil) (draw!))))
+(on "score" "click" (fn [e] (when-let [n (.closest (.-target e) ".note")]
+                              (when-let [c (nth (:chords @found) (js/parseInt (subs (.-id n) 1) 10) nil)] (look! (.-slot c))))))
+(on "place" "click"
+    (fn [e]
+      (let [i (:place @state) alt (.closest (.-target e) "[data-alt]") act (when (= "BUTTON" (.. e -target -tagName)) (.getAttribute (.-target e) "data-do"))
+            pin! (fn [id] (let [had (before i)] (stop!) (swap! state #(-> % (assoc-in [:pins i] id) (assoc :bass {}))) (open-door! had) (draw!)))]
+        (cond
+          alt (pin! (.getAttribute alt "data-alt"))
+          (= act "fix") (let [c (nth (:chords @found) (chord-at i))] (pin! (if (= i (.-slot c)) (.-id c) "=")))
+          (= act "release") (do (stop!) (swap! state update :pins dissoc i) (open-door! nil) (draw!))
+          (= act "release-all") (do (stop!) (swap! state assoc :pins {}) (open-door! nil) (draw!))
+          (= act "more") (do (when-not (:refused @found)
+                               (swap! found assoc :refused (vec (.refused Under H (question {:number (:number @found)}) (into-array (:chords @found)) i (aget (:alternatives @found) i)))))
+                             (swap! state update :more not) (draw-place!))))))
+(on "place" "change" (fn [e] (when (= "bass" (.getAttribute (.-target e) "data-do"))
+                               (stop!) (swap! state assoc-in [:bass (str (inc (chord-at (:place @state))))] (val-of e)) (write-voices!) (draw!))))
+(on "moulds" "change" (fn [e] (when-let [m (.getAttribute (.-target e) "data-mould")] (again! {:off ((if (.. e -target -checked) disj conj) (:off @state) m)}))))
+(set! (.-innerHTML ($ "moulds"))
+      (apply str (for [[title ms] [["Reger's: the same chord, as it is written" (.moulds Ways H)] ["IJzerman's: the same sound, written again" (.enharmonic_moulds Ways (.-enharmonies B))]] m (cons title (vec ms))]
+                   (if (string? m) (str "<h3>" m "</h3>") (str "<label><input type='checkbox' data-mould='" (esc (.-id m)) "' checked> " (esc (.-why m)) " <span class='key'>" (.-n m) " · " (esc (.. m -source -ref)) "</span></label>")))))
+(set! (.-value ($ "text")) (:text @state))
+(fill-melodies!)
+(another! {:melody (:melody @state) :phrase (:phrase @state)})
+(set! (.-kairoticReady js/window) true)
+</script>
