@@ -55,7 +55,9 @@ function basses(xs, pcs) {
       if (!k) { if (!six4(xs[0], j) && !twice(0, j)) go([j]); return; }
       const A = xs[k - 1], i = told[k - 1], a = A.pcs[i], d = (b - a + 12) % 12, c = pcs[xs[k].at - 1], e = pcs[xs[k].at], seven = A.pcs.length === 4;
       if (seven && i === 3 && d !== 10 && d !== 11) return;
-      if (seven && i === 1 && d !== 1 && d !== 8) return;
+      // (the leading tone, before another 7th chord: a semitone down to the 7th of the one a 5th below, a tone either way before the rest)
+      const more = xs[k].pcs.length !== 4 ? [] : (xs[k].pcs[0] - A.pcs[0] + 12) % 12 === 5 ? [11] : [2, 10];
+      if (seven && i === 1 && ![1, 8, ...more].includes(d)) return;
       if ((six4(A, i) || six4(xs[k], j)) && !step(d)) return;
       if (d && c !== e && [0, 7].some((p) => (c - a + 12) % 12 === p && (e - b + 12) % 12 === p)) return;
       go([...told, j]);
@@ -196,6 +198,27 @@ export async function run() {
   is("…no voice over another and no parallel 5ths or octaves where the chord changes, unless the page says so", wrong === 0);
   is("…every note of the statement is there, and every measure of every voice is full", told === said && full);
   notes.push(`${warned} of the ${voiced} with a warning`);
+
+  // the basses the voices can go with
+  {
+    const rnd = H.random(7); let clean = 0, lost = 0, dead = 0, whole = 0, filled = 0, sung = 0;
+    for (const c of chorales.filter((_, i) => i % 12 === 0)) {
+      const p = c.phrases[0], Ph = P.phrase(p, null); if (!Ph.close) continue;
+      const src = P.source(Ph, p), all = []; let left = P.forms.filter((f) => f.rate === 8).flatMap((f) => P.places(Ph, f, src, [], {}, null)).filter((x) => !x.refused);
+      while (left.length && all.length < 6) { all.push(P.statement(left[0].id, [src])); const q = P.question(Ph, all, {}), K = H.counted(q); left = left.map((x) => P.place(Ph, P.statement(x.id, [src]), all, q, K)).filter((x) => !x.refused); }
+      if (!all.length) continue;
+      const r = P.compose(BH, Ph, all, {}, P.usual_number(Ph, all), false, 1); filled++; if (r.setting.voices) sung++;
+      const low = P.sung_basses(BH, Ph, all, r.ids, "preludes", {}); if (low.sung !== "clean") continue; whole++;
+      const any = P.basses(Ph, r.ids, "preludes", {});
+      for (let i = 0; i < 12; i++) {
+        const b = B.draw(any, rnd), x = P.set_voices(BH, Ph, all, r.ids, b), offered = b.every((n, k) => low.low.through[k].some((a) => a.note === n)) && b.every((n, k) => !k || low.low.go[k - 1][b[k - 1]][n] > 0);
+        if (x.setting.voices && !x.warnings.length) { clean++; if (!offered) lost++; } else if (!x.setting.voices && !offered) dead++;
+      }
+    }
+    is(`a bass whose voices have no fault is always among those offered: ${clean} of them in ${whole} phrases`, clean > 10 && lost === 0);
+    is(`…and ${dead} that no voices can go with are not`, dead > 0);
+    is(`voices for a phrase filled eight times quicker: ${sung} of ${filled}`, filled > 4 && sung / filled > 0.9);
+  }
 
   // Study 91's contract
   const sys = P.system(BH, tune("C", [64, 65, 67, 64, 62, 60])), trace = sys.run({});

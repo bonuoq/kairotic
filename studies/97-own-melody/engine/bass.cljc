@@ -8,11 +8,13 @@
 ;;
 ;; The rules, each with its name:
 ;;   seventh       the 7th in the bass falls a step
-;;   leading-tone  the 3rd of a dominant 7th in the bass rises a semitone, or falls to the 5th of its tonic
+;;   leading-tone  the 3rd of a dominant 7th in the bass rises a semitone, or falls to the 5th of its tonic; before the 7th chord a
+;;                 5th below it falls a semitone, to its 7th, and before another 7th chord it may go a tone up or down (counted in the chorales)
 ;;   six-four      a triad's 5th in the bass is come to and left by step, or held
 ;;   perfect       no 5th or octave with the cantus twice in a row, where both move
 ;;   doubled       in a 7th chord the cantus and the bass have the same note only if it is the root
 ;;   close         the last chord has its root
+;;   voices        an alto and a tenor can go from this bass to the next (given by who asks: prelude.cljc)
 ;;
 ;; Every bass that keeps them is counted, and one is drawn, as often as its share: always the likeliest would be to have no
 ;; inversion of a 7th at all.
@@ -48,12 +50,12 @@
   (let [u (nth (:pcs a) i) v (nth (:pcs b) j) d (mod (- v u) 12) seven (== (count (:pcs a)) 4)]
     (cond
       (and seven (== i 3) (not (contains? #{10 11} d))) "bass/seventh"
-      (and seven (== i 1) (not (contains? #{1 8} d))) "bass/leading-tone"
+      (and seven (== i 1) (not (contains? #{1 8} d)) (not (and (== (count (:pcs b)) 4) (if (== (mod (- (nth (:pcs b) 0) (nth (:pcs a) 0)) 12) 5) (== d 11) (contains? #{2 10} d))))) "bass/leading-tone"
       (and (or (and (not seven) (== i 2)) (and (== j 2) (== (count (:pcs b)) 3))) (not (by-step? d))) "bass/six-four"
       (and (not (== d 0)) (not (== c e)) (let [x (mod (- c u) 12)] (and (== x (mod (- e v) 12)) (or (== x 0) (== x 7))))) "bass/perfect"
       :else nil)))
 (def rule-words
-  {"bass/seventh" "the 7th in the bass falls a step" "bass/leading-tone" "the leading tone in the bass rises, or falls to the 5th of its tonic"
+  {"bass/seventh" "the 7th in the bass falls a step" "bass/leading-tone" "the leading tone in the bass rises, or falls to the 5th of its tonic or to the 7th of the next chord"
    "bass/six-four" "a 6/4 is come to and left by step" "bass/perfect" "two 5ths or octaves in a row with the cantus" "bass/doubled" "the bass of a 7th chord doubles the cantus, and not at the root" "bass/close" "the last chord has its root"})
 
 (defn figured "A chord's name with its figures." [name note]
@@ -62,15 +64,15 @@
 
 (defn world
   "Every bass under a way of chords. xs: the chords that sound [{:id :pcs :at (quarter)}]; pcs: the cantus, a quarter at a time;
-   fixed: {place in xs, note}. {:count :xs :through [[{:note :count :mass} …] a chord]}, and the sums one is drawn from."
-  [xs pcs mode style fixed]
+   fixed: {place in xs, note}; sung, if given: (sung k i j), can the voices go from chord k with note i to the next with note j? {:count :xs :through [[{:note :count :mass} …] a chord]}, and the sums one is drawn from."
+  [xs pcs mode style fixed sung]
   (let [n (count xs) make (fn [] (mapv (fn [x] (mapv (fn [_] [0 0]) (:pcs x))) xs)) B (make) F (make)
         doubled (fn [k i] (and (> i 0) (== (count (:pcs (nth xs k))) 4) (.includes (.slice pcs (:at (nth xs k)) (if (< k (dec n)) (:at (nth xs (inc k))) (count pcs))) (nth (:pcs (nth xs k)) i))))
         may (fn [k i] (and (not (doubled k i)) (or (nil? (aget fixed k)) (== (aget fixed k) i)) (or (< k (dec n)) (== i 0)) (not (and (== k 0) (== i 2) (== (count (:pcs (nth xs 0))) 3)))))
         w (mapv (fn [x k] (let [s (shares style mode (:id x) (== k (- n 2)))] (mapv (fn [i] (if (may k i) (nth s i) 0)) (range (count (:pcs x)))))) xs (range n))
         go (vec (for [k (range (dec n))]
                   (let [a (nth xs k) b (nth xs (inc k)) c (nth pcs (dec (:at b))) e (nth pcs (:at b))]
-                    (mapv (fn [i] (mapv (fn [j] (if (refusal a i b j c e) 0 (pull style (== (count (:pcs a)) 4) i (mod (- (nth (:pcs b) j) (nth (:pcs a) i)) 12)))) (range (count (:pcs b))))) (range (count (:pcs a)))))))]
+                    (mapv (fn [i] (mapv (fn [j] (if (or (== (nth (nth w k) i) 0) (== (nth (nth w (inc k)) j) 0) (refusal a i b j c e) (and sung (not (sung k i j)))) 0 (pull style (== (count (:pcs a)) 4) i (mod (- (nth (:pcs b) j) (nth (:pcs a) i)) 12)))) (range (count (:pcs b))))) (range (count (:pcs a)))))))]
     (doseq [i (range (count (nth w (dec n))))] (when (> (nth (nth w (dec n)) i) 0) (aset (nth B (dec n)) i [1 1])))
     (doseq [k (range (- n 2) -1 -1) i (range (count (nth w k)))]
       (when (> (nth (nth w k) i) 0)

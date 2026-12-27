@@ -21,13 +21,14 @@
 (defn spans
   "What sounds, one after another: Study 95's sonorities, each with the slots it takes: [{… :slot :len :top :leaves}]. top
    is the melody's note where it starts, leaves the last one over it. A V with its 6/4 gives its first slot to the 6/4. A chord
-   that has its own :bass, a tone, keeps it, and one that has a :spare tone may be set without it."
+   that has its own :bass, a tone, keeps it, one that has a :spare tone may be set without it, and one with :resolves says itself where its
+   tones go (Study 95's sound, resolves)."
   [chords ss BH pins]
   (let [places (mapv :place chords) sixes (set (keep (fn [[i c]] (when (:six-four (:place c)) i)) (map-indexed vector chords)))]
     (mapv (fn [x]
             (let [c (nth chords (:chord-number x)) two? (contains? sixes (:chord-number x))
                   [from len] (cond (:six-four x) [(:slot c) 1] two? [(inc (:slot c)) (dec (:len c))] :else [(:slot c) (:len c)])]
-              (assoc x :basses (if (some? (:bass c)) [(:bass c)] (:basses x)) :spare (:spare c) :slot from :len len :top (:midi (nth ss from)) :leaves (:midi (nth ss (dec (+ from len)))))))
+              (assoc x :basses (if (some? (:bass c)) [(:bass c)] (:basses x)) :spare (:spare c) :resolves (or (:resolves c) (:resolves x)) :slot from :len len :top (:midi (nth ss from)) :leaves (:midi (nth ss (dec (+ from len)))))))
           (s/sonorities places (bass-trace BH chords pins) sixes))))
 
 (defn- split
@@ -49,17 +50,39 @@
                   (range n))))
         xs)))
 
+(defn- left "How a span is left: its soprano is by then the melody's last note over it." [x v]
+  (let [so (nth v 0)] (if (== (:top x) (:leaves x)) v (.concat [[(:leaves x) (nth so 1) (nth so 2 nil)]] (.slice v 1)))))
+
+(defn singable
+  "Which basses the voices can go with, a chord and the next at a time, and nothing of what comes before or after: (may k i j) says if
+   chord k with its tone i in the bass can be sung, and go on to the next one with its tone j. chords as spans has them, each with its
+   :bass still to be chosen: tone i of a chord c is (with c i). hear: set-chorale's; a move it charges for by limit or more is not taken."
+  [BH chords ss pass with hear limit]
+  (let [n (count chords) xs-of (fn [f] (split (spans (vec (map-indexed f chords)) ss BH (into {} (map (fn [i] [(str (inc i)) "root"]) (range n)))) ss pass))
+        every-bass (mapv (fn [i] (xs-of (fn [_ c] (with c (min i (dec (count (:tones c)))))))) (range 4))
+        xs (nth every-bass 0) seen (js/Map.)
+        once (fn [k f] (if (.has seen k) (.get seen k) (let [r (f)] (.set seen k r) r)))
+        cost (fn [x a b] (if hear (hear x a b) 0))
+        layer (fn [at i] (once (str "v" at ":" i) (fn [] (let [x (nth (nth every-bass i) at)] (s/voicings (assoc x :soprano (:top x)))))))
+        ;; from span at, with tone i, to the next, with tone j
+        goes (fn [at i j] (let [a (nth (nth every-bass i) at) b (nth (nth every-bass j) (inc at)) within (:within b)]
+                           (js/Boolean (some (fn [v] (let [u (left a v)]
+                                                       (some (fn [y] (and (or (not within) (== (nth (nth y 3) 0) (nth (nth u 3) 0)))
+                                                                          (< (s/move_cost u y nil (:resolves a) true) js/Infinity) (< (cost b u y) limit))) (layer (inc at) j)))) (layer at i)))))
+        first-of (fn [k] (.findIndex xs (fn [x] (== (:chord-number x) k)))) last-of (fn [k] (.findLastIndex xs (fn [x] (== (:chord-number x) k))))]
+    (fn [k i j]
+      (and (once (str "in" k ":" i) (fn [] (every? (fn [at] (goes at i i)) (range (first-of k) (last-of k)))))
+           (once (str k ":" i ":" j) (fn [] (goes (last-of k) i j)))))))
+
 (defn- set-chorale
   "The voices that move least with the melody on top, a span at a time; nil when none fit. hear, when given, is what
    another line that sounds with them has to say of each move (Study 97): (hear span before now), a cost, before nil at the start."
   [xs hear]
-  (let [layers (mapv (fn [x] (s/voicings (assoc x :soprano (:top x)))) xs)
-        ;; how a span is left: its soprano is by then the melody's last note over it
-        left (fn [k v] (let [x (nth xs k) so (nth v 0)] (if (== (:top x) (:leaves x)) v (.concat [[(:leaves x) (nth so 1) (nth so 2 nil)]] (.slice v 1)))))]
+  (let [layers (mapv (fn [x] (s/voicings (assoc x :soprano (:top x)))) xs)]
     (when (every? #(> (count %) 0) layers)
       (loop [k 1 costs (mapv (fn [v] (+ (if hear (hear (nth xs 0) nil v) 0) (reduce + 0 (map (fn [i m] (* 0.5 (js/Math.abs (- (nth (nth v i) 0) m)))) [1 2 3] [64 57 48])))) (nth layers 0)) backs []]
         (if (< k (count xs))
-          (let [ls (mapv #(left (dec k) %) (nth layers (dec k))) before (nth xs (dec k)) within (:within (nth xs k)) back [] now []]
+          (let [ls (mapv #(left (nth xs (dec k)) %) (nth layers (dec k))) before (nth xs (dec k)) within (:within (nth xs k)) back [] now []]
             (doseq [y (nth layers k)]
               (loop [i 0 b js/Infinity from -1]
                 (if (< i (count ls))

@@ -52,32 +52,33 @@ So the beat is the line's: a half note where it goes in quarters, a quarter wher
 **recommends a number of chords** from the table and from what is placed, and you can change it and go back to it. Where the
 line runs, a chord may last a quarter; elsewhere, a half note, as before. Off the beat a chord may change too, but weighs a tenth.
 
-On 52 phrases kept out (47 for sixteen times), with one draw each (`node tools/rhythm.mjs 1/36` to `4/36`):
+On 101 phrases kept out (100 for four times, 89 for sixteen), with one draw each (`node tools/rhythm.mjs 1/36` to `8/36`):
 
 | | chords a whole note | asked for | voices found | with no fault |
 |---|---|---|---|---|
-| four times quicker, one statement | 1.48 | 1.48 | 92 % | 83 % |
-| … as many as go in | 1.47 | 1.48 | 90 % | 73 % |
-| eight times, one statement | 1.48 | 1.48 | 100 % | 87 % |
-| … as many as go in | 1.80 | 1.59 | 73 % | 52 % |
-| sixteen times, one statement | 1.59 | 1.60 | 100 % | 98 % |
-| … as many as go in | 2.34 | 2.70 | 64 % | 49 % |
+| four times quicker, one statement | 1.48 | 1.48 | 98 % | 92 % |
+| … as many as go in | 1.48 | 1.48 | 98 % | 86 % |
+| eight times, one statement | 1.48 | 1.48 | 100 % | 93 % |
+| … as many as go in | 1.78 | 1.58 | 100 % | 79 % |
+| sixteen times, one statement | 1.59 | 1.59 | 100 % | 99 % |
+| … as many as go in | 2.34 | 2.71 | 93 % | 75 % |
 
 What is not right yet:
 
-- **a phrase filled with quick statements often has no voices**, or has them with a fault, which the page says with ⚠;
+- in **a phrase filled with quick statements**, one in four or five has voices with a fault, which the page says with ⚠; most
+  often it is a place where the chords the line asks for leave the tenor no other way;
 - eight times quicker, 3 chords in 10 change off the beat, against 1 or 2 in 10 in those preludes: the line's own notes ask
   for them;
 - sixteen times quicker, a phrase filled does not get to all the chords it asks for, and goes back to the chord it has just
-  left 25 % of the times.
+  left 22 % of the times.
 
 ## The bass
 
 Under the chords, which it never changes, each chord takes one of its notes in the bass: root, 3rd, 5th or, in a dominant
 7th, the 7th. How often each has each, and how much more often than by chance the bass goes on by a step, a 3rd or a leap,
 is counted (`bass.edn`) in two places to choose from: **39 preludes of Bach's Orgelbüchlein** with the melody on top, or his
-**chorales**. The rules: the 7th in the bass falls a step; a leading tone in it rises, or falls to the 5th of its tonic; a
-6/4 is come to and left by step; under a dominant 7th it doubles the cantus only at the root; no 5ths or octaves in a row with the cantus; the last chord has its root. Every bass that
+**chorales**. The rules: the 7th in the bass falls a step; a leading tone in it rises, or falls to the 5th of its
+tonic, or to the 7th of the next chord if that is a dominant 7th a 5th below; a 6/4 is come to and left by step; under a dominant 7th it doubles the cantus only at the root; no 5ths or octaves in a row with the cantus; the last chord has its root. Every bass that
 keeps them is counted, and one is drawn. Click a chord: below the chords it could be are the basses it could have, each with
 its share. The one you click stays, with its chord.
 
@@ -86,14 +87,23 @@ Before, no dominant 7th was ever in its 2nd or 3rd inversion. Now, over 436 phra
 
 | dominant 7ths, in % | root | 3rd | 5th | 7th |
 |---|---|---|---|---|
-| as in the preludes (182) | 37 | 31 | 19 | 13 |
+| as in the preludes (201) | 37 | 32 | 20 | 11 |
 | *Bach's preludes (251)* | *25* | *32* | *21* | *22* |
-| as in the chorales (184) | 39 | 43 | 3 | 15 |
+| as in the chorales (201) | 40 | 44 | 3 | 13 |
 | *Bach's chorales (560)* | *15* | *46* | *3* | *37* |
 
 **The 7th is still in the bass about half as often as in Bach.** The counts are not why: on Bach's own chords, without
 the rules, they give his figures (28 of 140 dominants in the preludes' major, where he has 31). The chords are drawn first,
 without hearing the bass, and in 4 of 10 dominants the 7th has no step to fall to, or another rule refuses it.
+
+**Only basses the voices can go with are drawn.** From each chord to the next, a bass is left out when no alto and tenor can go
+with it, or none without a fault, next to the cantus and the line. Before, one was drawn without knowing, and a phrase filled
+eight times quicker had voices in 73 % of 52 phrases; now, the same phrases, in all of them (sixteen times: 47 phrases, from 64
+to 94 %). Nearly every failure was a dominant 7th whose notes had nowhere to go over that bass. When every bass has a fault
+somewhere, the page says so.
+
+Two **linked dominants** also have the way out Bach gives them: before a 7th chord a 5th below, the leading tone falls a semitone
+to its 7th (in the chorales counted, 4 of 6 times in the alto and tenor, and 11 of 13 in the bass).
 
 ## Does the line turn the harmony?
 
@@ -134,9 +144,9 @@ way of chords has no voices, or has them with a fault, others are drawn, up to 3
 
 | | voices found | with no fault |
 |---|---|---|
-| four times quicker (285) | 96 % | 87 % |
-| eight times (296) | 99 % | 90 % |
-| sixteen times (260) | 98 % | 95 % |
+| four times quicker (285) | 99 % | 91 % |
+| eight times (296) | 100 % | 94 % |
+| sixteen times (260) | 98 % | 96 % |
 
 The rest say it with ⚠: 5ths or octaves in a row with the line, or the tenor over it.
 
