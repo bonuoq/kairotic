@@ -6,6 +6,10 @@
   of Dowland's time is, and filled as a Javanese gamelan fills its skeleton, on one clock. Drag a note of the line and
   both musics and both scores follow; more short notes in each long one slow the line down, as *irama* does. Its README
   (English and Spanish) says what it simplifies of each music.
+- **A canon that enters inside a measure is drawn as it sounds** (#650). With `mt canon 2 7` in 4/4, `score` and `tree`
+  drew both voices starting together, and `score` a staff too many. The comes now waits on its rests, its notes barred
+  again and tied over the bar lines. Only the drawing changes; a comes with a tuplet across a bar line, or with grace
+  notes, is still drawn as before.
 - **Study 98: a notebook to learn with** (#650). Pages of text over the lines of one work: a note dragged, a tempo moved in
   a sentence or a function rewritten on one page changes every other. Six pages, for a musician new to Kairotic, hear,
   play, transform and give a sound to the same line. What to do next is offered with its why, never imposed. Three more

@@ -480,7 +480,7 @@
 (defn- written
   "A tree as mt/->mei writes it, with its voices: [root-tag root-attrs voices]."
   [tree]
-  (let [x (mt/with-meters (mt/explicit (mt/expand tree)))]
+  (let [x (mt/late-voices-written (mt/with-meters (mt/explicit (mt/expand tree))))]
     (if (= :voice (mt/tag x))
       [:voice (mt/attrs x) [x]]
       [(mt/tag x) (mt/attrs x) (vec (mt/voices-of x))])))

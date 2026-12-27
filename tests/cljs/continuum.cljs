@@ -251,4 +251,12 @@
           (t/eq "... par of a voice alone and a piece: a voice more" [(first pr) (vs pr)] [:piece [[nil 1] ["m" 1]]])
           (t/is "... both valid trees" (every? #(and (empty? (mt/errors %)) (empty? (mt/warnings %))) [sq pr])))
         (t/eq "trees not in measured voices are joined as they are" (let [j (ct/combine :seq [[:voice "c4"] [:voice "d4"]])] (into [(first j)] (map mt/tag (rest j)))) [:seq :voice :voice]))
+      ;; the comes of a canon that enters inside a measure: where it sounds, and changed as it is seen
+      (let [c (mt/canon 2 7 [:voice {:name "m"} [:measure {:meter [4 4]} "c4/1 d4 e4/2"]])
+            seen (fn [t] (mapv (juxt :beat :wbeats :midi) (ct/voice-events t nil 1)))
+            r (ct/write-note c 1 2 72 "new")]
+        (t/eq "a canon that enters inside a measure: a staff for each voice" (count (ct/staves c nil)) 2)
+        (t/eq "… its comes after its rest, its notes whole" (seen c) [[2 1 67] [3 1 69] [4 2 71]])
+        (t/eq "… a note written in it goes where it is seen, and nothing before it moves"
+              (seen (mt/apply-op c [:set (:path r) (:voice r)])) [[2 1 72] [3 1 67] [4 1 69] [5 2 71]]))
       (t/is "an accidental ends to the left of its head" (re-find #"class=\"ct-acc\" text-anchor=\"end\"" (ct/svg tree 600 200))))))
