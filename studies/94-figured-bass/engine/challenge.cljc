@@ -234,6 +234,76 @@
            (when R {:alto (mapv #(.midi ob %) (:alto R)) :tenor (mapv #(.midi ob %) (:tenor R))}))
          (catch :default _ nil))))
 
+;; ───────── a bass without voices, redone from where they stop ─────────
+;; Where alto and tenor cannot go on under a bass, its beginning is kept up to the quarter where they stop (or the one
+;; before), and the rest taken from a bass that worked: another of the phrase's, of any engine, whose notes join it
+;; within an octave; failing every one, the bridge draws a new end, the kept quarters held to their bass and root. The
+;; original stays; the redone bass is one more, with what it keeps and whence the rest comes.
+
+(defn stop-at
+  "The quarter (from 0) where alto and tenor cannot go on under a figured bass, or nil where they can, or it cannot
+   be read."
+  [phrase l]
+  (when-let [ob (outer-of phrase l)]
+    (when-let [d (try (.deadEnd ob) (catch :default _ nil))] (.-unit d))))
+
+(defn- padded [v n] (mapv (fn [t] (nth (or v []) t nil)) (range n)))
+(defn- spliced
+  "l's first quarters up to from (not included), the rest g's."
+  [l g from]
+  (let [n (count (:bass l)) part (fn [f] (vec (concat (take from (padded (get l f) n)) (drop from (padded (get g f) n)))))]
+    {:bass (part :bass) :figures (part :figures) :chords (part :chords) :keys (part :keys)}))
+
+(def redo-tries "How many basses that worked are tried at each place, at most, nearest join first." 12)
+
+(defn- engine-name [id] (:name (first (filter #(== (:id %) id) ENGINES))))
+
+(defn- redone [phrase k l j u from by]
+  (let [n (count (:bass l))]
+    (assoc by :redone {:of j :stop u :from from :n n :engine (:engine by) :line (:line by)}
+           :cost nil
+           :why (str "alto and tenor stopped at quarter " (inc u) "; the first " from " of its " n " kept, the rest "
+                     (if (:engine by)
+                       (str "from " (engine-name (:engine by)) "'s bass " (inc (:line by)) ", under which they fit")
+                       "drawn anew by the bridge, the kept quarters held to their bass and its chord's root"))
+           :fit (voices-fit phrase by) :ends (ends by k) :moves (moves by))))
+
+(defn- by-splice [phrase l from donors]
+  (let [b (:bass l)
+        near (->> donors
+                  (filter (fn [[_ _ g]] (and (== (count (:bass g)) (count b))
+                                             (<= (js/Math.abs (- (nth (:bass g) from) (nth b (dec from)))) 12)
+                                             (not= (.join (vec (drop from (:bass g))) " ") (.join (vec (drop from b)) " ")))))
+                  (sort-by (fn [[_ _ g]] (js/Math.abs (- (nth (:bass g) from) (nth b (dec from))))))
+                  (take redo-tries))]
+    (some (fn [[id i g]] (let [x (spliced l g from)] (when (:fits (voices-fit phrase x)) (assoc x :engine id :line i)))) near)))
+
+(defn- by-bridge [phrase k l from]
+  (let [allow (into {} (for [t (range from)]
+                         (let [b (mod (nth (:bass l) t) 12) root (:root (nth (or (:chords l) []) t nil))]
+                           [t (fn [s] (and (== (mod (.-b s) 12) b) (or (nil? root) (= root (.-root s)))))])))
+        ds (draws (bridge-of phrase k allow) 16 (+ 94 from))]
+    (some (fn [d] (let [x (spliced l d from)]
+                    (when (and (not= (.join (:bass x) " ") (.join (:bass l) " ")) (:fits (voices-fit phrase x))) x)))
+          ds)))
+
+(defn redo
+  "Engine id's basses under a phrase that alto and tenor cannot fill, each redone from the quarter where they stop
+   (or the one before): [line …], each with :redone {:of j :stop :from :n :engine :line} (:engine nil where the
+   bridge drew the end), its why, :fit, :ends and :moves. all: every engine's lines, {engine id [line …]}, those
+   that fit giving their ends. A bass that stops on its first quarter keeps nothing, and is not redone here."
+  [phrase k id all]
+  (let [donors (vec (for [[e ls] (js/Object.entries all) [i g] (map-indexed vector ls)
+                          :when (and (:fits (:fit g)) (not (:redone g)))] [e i g]))]
+    (vec (keep (fn [[j l]]
+                 (when (and (not (:redone l)) (not (:fits (:fit l))))
+                   (when-let [u (stop-at phrase l)]
+                     (some (fn [from] (when (pos? from)
+                                        (when-let [x (or (by-splice phrase l from donors) (by-bridge phrase k l from))]
+                                          (redone phrase k l j u from x))))
+                           (distinct [u (dec u)])))))
+               (map-indexed vector (get all id))))))
+
 ;; ───────── the continuo: the figured bass filled for a free melody ─────────
 
 (defn- plain-figure "A figure as the rules' tables know it: its accidentals left to the chord's pitch classes." [f]

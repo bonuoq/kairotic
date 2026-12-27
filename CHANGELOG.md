@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Study 94 redoes a bass without alto and tenor from where they stop** (#731). Its beginning is kept up to the
+  quarter where the voices cannot go on (or the one before), the rest taken from a bass of the phrase that worked, or
+  drawn anew by the bridge; the original stays and the redone bass is shown under it, saying what it keeps. Over 80
+  phrases, 648 of 876 basses without voices are redone, keeping a median of 38 % of the original.
 - **Study 94 no longer holds the page while its engines write** (#731). Each engine writes in a Worker of its own
   (`studies/94-figured-bass/aside.mjs`, the way of cac's `aside.mjs`), all four at once; each column shows as its engine
   is done, and another phrase stops what was being written. On one phrase the longest stall went from 5.3 s to 57 ms.

@@ -30,6 +30,17 @@ export async function run() {
   is("counterpoint keeps the skeleton's pitch classes on every quarter, the bridge choosing the chords",
      w.counterpoint.lines.every((l) => l.skeleton.every((m, t) => (m % 12) === (l.bass[t] % 12)) && l.chords.length === l.bass.length));
   is("elaboration's basses come from Study 89's sources", w.elaboration.lines.every((l) => l.source && l.why.startsWith("Study 89")));
+  // a bass without alto and tenor, redone from where they stop
+  {
+    const all = Object.fromEntries(C.ENGINES.map((e) => [e.id, w[e.id].lines]));
+    const redone = C.ENGINES.flatMap((e) => C.redo(p, k, e.id, all).map((x) => [e.id, x]));
+    is("a bass without voices is redone from where they stop: its beginning kept, the rest a bass that worked, alto and tenor fitting",
+       redone.length > 0 && redone.every(([id, x]) => { const r = x.redone, o = all[id][r.of], g = r.engine && all[r.engine][r.line];
+         return !o.fit.fits && x.fit.fits && r.from > 0 && r.from <= r.stop && r.stop === C.stop_at(p, o) &&
+           x.bass.slice(0, r.from).join() === o.bass.slice(0, r.from).join() && (!g || x.bass.slice(r.from).join() === g.bass.slice(r.from).join()) && x.why; }));
+    is("…and a bass whose voices fit is not redone", C.redo(p, k, "x", { x: all.bridge.filter((l) => l.fit.fits) }).length === 0);
+    notes.push(`redone: ${redone.length} of ${C.ENGINES.reduce((n, e) => n + w[e.id].lines.filter((l) => !l.fit.fits).length, 0)} basses without voices under the first phrase`);
+  }
   const mid = melodies.find((m) => m.id === "ah-vous-dirai-je-b");
   const half = C.write(mid.phrases[0], mid.key, { engines: ["elaboration"] }).elaboration.lines;
   is("elaboration writes under a phrase that ends on a half cadence (a passage, not a whole piece)",
