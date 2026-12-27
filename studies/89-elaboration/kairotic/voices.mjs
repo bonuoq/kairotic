@@ -18,11 +18,11 @@ return []};
 })(), t, null);
 const fig_4 = ((squint_core.truth_(ch_1)) ? (squint_core.get(engine_figure, squint_core.get(ch_1, "figure"))) : (null));
 const pcs_5 = ((squint_core.truth_(ch_1)) ? (real.pcsOf(ch_1)) : (null));
-const G__73_6 = ({"midi": m, "units": 1, "strong": [squint_core.boolean$(squint_core.nth(squint_core.get(place, "strong"), t, null))], "key": squint_core.nth(squint_core.get(cand, "keys"), t)});
-const G__73_7 = ((squint_core.truth_(fig_4)) ? (({...G__73_6,["fig"]:fig_4})) : (G__73_6));
+const G__74_6 = ({"midi": m, "units": 1, "strong": [squint_core.boolean$(squint_core.nth(squint_core.get(place, "strong"), t, null))], "key": squint_core.nth(squint_core.get(cand, "keys"), t)});
+const G__74_7 = ((squint_core.truth_(fig_4)) ? (({...G__74_6,["fig"]:fig_4})) : (G__74_6));
 if (squint_core.truth_(pcs_5)) {
-return squint_core.assoc(G__73_7, "pcs", pcs_5)} else {
-return G__73_7};
+return squint_core.assoc(G__74_7, "pcs", pcs_5)} else {
+return G__74_7};
 
 }), squint_core.get(cand, "bass")));
 
@@ -72,8 +72,8 @@ return false};
 
 }), [from_6, at_7])) && (((squint_core.nth(bass_15, to_8) < (m_28 - d_16)) && ((m_28 - d_16) < squint_core.nth(sop_14, to_8))))))))) {
 yield (yield* (function* () {
-const G__74_29 = ({});
-(G__74_29[(((v_20 === "A")) ? ("alto") : ("tenor"))] = squint_core.vec(squint_core.lazy((function* () {
+const G__75_29 = ({});
+(G__75_29[(((v_20 === "A")) ? ("alto") : ("tenor"))] = squint_core.vec(squint_core.lazy((function* () {
 for (let G__30 of squint_core.iterable(squint_core.range(n_13))) {
 const q_31 = G__30;
 yield (((((q_31 === from_6)) || ((q_31 === at_7)))) ? (m_28) : ((((q_31 === to_8)) ? ((m_28 - d_16)) : (null))));
@@ -81,7 +81,7 @@ yield (((((q_31 === from_6)) || ((q_31 === at_7)))) ? (m_28) : ((((q_31 === to_8
 return null;
 
 }))));
-return G__74_29;
+return G__75_29;
 
 })());}
 }
@@ -200,8 +200,8 @@ var trait_cost = function (k) {
 return (-(Math.log(squint_core.get(trait_rates, k))));
 
 };
-var crossing_cost = function (N, p__75) {
-const map___1_3 = p__75;
+var crossing_cost = function (N, p__76) {
+const map___1_3 = p__76;
 const map___1_4 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1_3))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1_3))) ? (map___1_3) : (squint_core.seq_to_map_for_destructuring(map___1_3)))) : (map___1_3));
 const x_5 = squint_core.get(map___1_4, "x");
 const c_6 = ((((N.D(squint_core.nth(x_5, 1)) > N.D(squint_core.nth(x_5, 0)))) ? (trait_cost("alto-above-soprano")) : (0)) + (((N.D(squint_core.nth(x_5, 2)) > N.D(squint_core.nth(x_5, 1)))) ? (trait_cost("tenor-above-alto")) : (0)));
@@ -210,8 +210,8 @@ return ({"bach89-crossing": c_6})} else {
 return ({})};
 
 };
-var apart_cost = function (N, p__76) {
-const map___1_3 = p__76;
+var apart_cost = function (N, p__77) {
+const map___1_3 = p__77;
 const map___1_4 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1_3))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1_3))) ? (map___1_3) : (squint_core.seq_to_map_for_destructuring(map___1_3)))) : (map___1_3));
 const x_5 = squint_core.get(map___1_4, "x");
 const c_6 = (((((N.D(squint_core.nth(x_5, 0)) - N.D(squint_core.nth(x_5, 1))) > 7)) ? (trait_cost("soprano-alto-apart")) : (0)) + ((((N.D(squint_core.nth(x_5, 1)) - N.D(squint_core.nth(x_5, 2))) > 7)) ? (trait_cost("alto-tenor-apart")) : (0)));
@@ -220,8 +220,8 @@ return ({"bach89-apart": c_6})} else {
 return ({})};
 
 };
-var leading_tone_cost = function (N, p__77) {
-const map___1_3 = p__77;
+var leading_tone_cost = function (N, p__78) {
+const map___1_3 = p__78;
 const map___1_4 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1_3))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1_3))) ? (map___1_3) : (squint_core.seq_to_map_for_destructuring(map___1_3)))) : (map___1_3));
 const t_5 = squint_core.get(map___1_4, "t");
 const x_6 = squint_core.get(map___1_4, "x");
@@ -249,8 +249,8 @@ return N.V[i].vertical(t, c).cls;
 }), x)));
 
 };
-var chord_check = function (N, p__78) {
-const map___1_3 = p__78;
+var chord_check = function (N, p__79) {
+const map___1_3 = p__79;
 const map___1_4 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1_3))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1_3))) ? (map___1_3) : (squint_core.seq_to_map_for_destructuring(map___1_3)))) : (map___1_3));
 const t_5 = squint_core.get(map___1_4, "t");
 const x_6 = squint_core.get(map___1_4, "x");
@@ -287,8 +287,8 @@ return `${"the chord asked is "}${fig_10??''}`;
 };
 
 };
-var incomplete_cost = function (N, p__79) {
-const map___1_3 = p__79;
+var incomplete_cost = function (N, p__80) {
+const map___1_3 = p__80;
 const map___1_4 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1_3))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1_3))) ? (map___1_3) : (squint_core.seq_to_map_for_destructuring(map___1_3)))) : (map___1_3));
 const t_5 = squint_core.get(map___1_4, "t");
 const x_6 = squint_core.get(map___1_4, "x");
@@ -455,8 +455,8 @@ return [k, v_3];
 const c_4 = squint_core.reduce(squint_core._PLUS_, 0, squint_core.map(squint_core.second, xs_2));
 if (squint_core.truth_(squint_core.seq(xs_2))) {
 return ({"cost": c_4, "why": (function () {
-return `${"bach-4's "}${squint_core.vec(squint_core.map((function (p__80) {
-const vec___5_8 = p__80;
+return `${"bach-4's "}${squint_core.vec(squint_core.map((function (p__81) {
+const vec___5_8 = p__81;
 const f_9 = squint_core.nth(vec___5_8, 0, null);
 const v_10 = squint_core.nth(vec___5_8, 1, null);
 return `${f_9??''}${" "}${v_10.toFixed(2)??''}`;
@@ -483,8 +483,8 @@ return [k, v_3];
 }), Object.keys(ps_1));
 if (squint_core.truth_(squint_core.seq(xs_2))) {
 return ({"cost": squint_core.reduce(squint_core._PLUS_, 0, squint_core.map(squint_core.second, xs_2)), "why": (function () {
-return `${"bach-4's "}${squint_core.vec(squint_core.map((function (p__81) {
-const vec___4_7 = p__81;
+return `${"bach-4's "}${squint_core.vec(squint_core.map((function (p__82) {
+const vec___4_7 = p__82;
 const f_8 = squint_core.nth(vec___4_7, 0, null);
 const v_9 = squint_core.nth(vec___4_7, 1, null);
 return `${f_8??''}${" "}${v_9.toFixed(2)??''}`;

@@ -131,6 +131,11 @@ The first engine written on this contract from the start, with no translation, i
 a voice for a descending tetrachord, on four levels, drawn as a tree of what can be chosen; its styles recommend, and do
 not take away what they do not recommend.
 
+Both ladders, a chorale's and the tetrachord's, are gone down by one core (Study 89's `core.mjs`, `solve`): it gives each
+step what the ones above chose, and lets none change it. A step either lists its places and their candidates, judged one
+place after another, or brings its own `:search`, for what cannot be chosen without looking to the end. `told` says the
+first kind's trace in the common form; a search writes its own in it already.
+
 Engines stay in `.mjs`, or in `.cljc` compiled to it, never interpreted in the page; moulds and styles are data. The
 contract and Studies 89 and 93 are Clojure in `engine/`, compiled by Squint to a `kairotic/*.mjs` that is kept in the
 repository: `node studies/NN-name/tools/compile.mjs` after a change (one build for all of them,

@@ -45,8 +45,8 @@ yield [(k_12 === (i_9 + 1)), b.join_class(a_10, x_13)];}
 return null;
 
 }));
-var adj = squint_core.frequencies(squint_core.keep((function (p__128) {
-const vec___1_4 = p__128;
+var adj = squint_core.frequencies(squint_core.keep((function (p__129) {
+const vec___1_4 = p__129;
 const j_5 = squint_core.nth(vec___1_4, 0, null);
 const x_6 = squint_core.nth(vec___1_4, 1, null);
 if (squint_core.truth_(j_5)) {
@@ -54,8 +54,8 @@ return x_6;
 };
 
 }), pairs));
-var ind = squint_core.frequencies(squint_core.keep((function (p__129) {
-const vec___1_4 = p__129;
+var ind = squint_core.frequencies(squint_core.keep((function (p__130) {
+const vec___1_4 = p__130;
 const j_5 = squint_core.nth(vec___1_4, 0, null);
 const x_6 = squint_core.nth(vec___1_4, 1, null);
 if (squint_core.truth_(j_5)) {
@@ -80,11 +80,11 @@ for (let G__1 of squint_core.iterable(squint_core.sort_by((function (_PERCENT_1)
 return (-(squint_core.get(pmi, _PERCENT_1)));
 
 }), squint_core.keys(adj)))) {
-let k130 = G__1;
-squint_core.println(`${"  "}${k130.padEnd(14)??''}${" "}${f1(((100 * squint_core.get(adj, k130)) / na)).padStart(5)??''}${" / "}${f1(((100 * squint_core.get(ind, k130)) / ni)).padStart(5)??''}${" → "}${(top - squint_core.get(pmi, k130)).toFixed(2)??''}`)
+let k131 = G__1;
+squint_core.println(`${"  "}${k131.padEnd(14)??''}${" "}${f1(((100 * squint_core.get(adj, k131)) / na)).padStart(5)??''}${" / "}${f1(((100 * squint_core.get(ind, k131)) / ni)).padStart(5)??''}${" → "}${(top - squint_core.get(pmi, k131)).toFixed(2)??''}`)
 };
-let fin131 = squint_core.count(finals);
-let inv132 = squint_core.count(squint_core.filter(squint_core.true_QMARK_, finals));
-squint_core.println(`${"final chords read: "}${fin131??''}${", inverted "}${inv132??''}${" ("}${f1(((100 * inv132) / fin131))??''}${" %)"}`);
+let fin132 = squint_core.count(finals);
+let inv133 = squint_core.count(squint_core.filter(squint_core.true_QMARK_, finals));
+squint_core.println(`${"final chords read: "}${fin132??''}${", inverted "}${inv133??''}${" ("}${f1(((100 * inv133) / fin132))??''}${" %)"}`);
 
 export { top, phrases, by_chorale, ind, adj, ni, f1, finals, pairs, pmi, na, pc }

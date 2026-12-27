@@ -2,7 +2,7 @@
 // GENERATED from engine/tetrachord.cljc by Squint 0.16.220 (tools/compile.mjs): do not edit; edit the .cljc and compile again.
 import * as squint_core from './squint-core.mjs';
 import { readEdn, readText } from '../../75-voice/kairotic/edn.mjs';
-import { rng } from '../../80-answer/kairotic/choose.mjs';
+import { solve, rng } from '../../89-elaboration/kairotic/core.mjs';
 import { matching, whyNot } from '../../91-topoi/kairotic/contract.mjs';
 import { load } from '../../_shared/packages.mjs';
 import * as S from './skeleton.mjs';
@@ -798,34 +798,105 @@ var held = function (s, U) {
 return surface(s, U, null, squint_core.vec(squint_core.repeat(halves, null)));
 
 };
+var step_of = function (id, doc, search) {
+return ({"id": id, "doc": doc, "search": (function (p__29, p__30) {
+const map___1_5 = p__29;
+const map___1_6 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1_5))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1_5))) ? (map___1_5) : (squint_core.seq_to_map_for_destructuring(map___1_5)))) : (map___1_5));
+const style_7 = squint_core.get(map___1_6, "style");
+const fixed_8 = squint_core.get(map___1_6, "fixed");
+const map___3_9 = p__30;
+const map___3_10 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___3_9))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___3_9))) ? (map___3_9) : (squint_core.seq_to_map_for_destructuring(map___3_9)))) : (map___3_9));
+const pins_11 = squint_core.get(map___3_10, "pins");
+const r_12 = squint_core.get(map___3_10, "r");
+const above_15 = (function (step) {
+return squint_core.nth(squint_core.get(fixed_8, step), 0);
+
+});
+const map___13_16 = search(above_15, ({"off": squint_core.get(style_7, "off"), "pins": ((squint_core.truth_(pins_11)) ? (pins_11) : (({}))), "r": ((squint_core.truth_(r_12)) ? (r_12) : (null))}));
+const map___13_17 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___13_16))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___13_16))) ? (map___13_16) : (squint_core.seq_to_map_for_destructuring(map___13_16)))) : (map___13_16));
+const choice_18 = squint_core.get(map___13_17, "choice");
+const entries_19 = squint_core.get(map___13_17, "entries");
+return ({"chosen": [choice_18], "trace": entries_19});
+
+})});
+
+};
+var ladder = function (s) {
+return [step_of("mould", "What the two voices do over the four notes.", (function (_, with$) {
+const map___1_3 = mould_step(s, with$);
+const map___1_4 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1_3))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1_3))) ? (map___1_3) : (squint_core.seq_to_map_for_destructuring(map___1_3)))) : (map___1_3));
+const moulds_5 = squint_core.get(map___1_4, "moulds");
+const mould_6 = squint_core.get(map___1_4, "mould");
+const entry_7 = squint_core.get(map___1_4, "entry");
+return ({"choice": ({"moulds": moulds_5, "mould": mould_6}), "entries": [entry_7]});
+
+})), step_of("skeleton", "The other voice, a note a half bar.", (function (above, with$) {
+const map___8_10 = skeleton_step(s, with$, squint_core.get(above("mould"), "mould"));
+const map___8_11 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___8_10))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___8_10))) ? (map___8_10) : (squint_core.seq_to_map_for_destructuring(map___8_10)))) : (map___8_10));
+const line_12 = squint_core.get(map___8_11, "line");
+const U_13 = squint_core.get(map___8_11, "U");
+const from_14 = squint_core.get(map___8_11, "from");
+const entries_15 = squint_core.get(map___8_11, "entries");
+return ({"choice": ({"line": line_12, "U": U_13, "from": from_14}), "entries": entries_15});
+
+})), step_of("rhythm", "A cell a half bar.", (function (above, with$) {
+const map___16_18 = rhythm_step(s, with$, squint_core.get(above("skeleton"), "U"));
+const map___16_19 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___16_18))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___16_18))) ? (map___16_18) : (squint_core.seq_to_map_for_destructuring(map___16_18)))) : (map___16_18));
+const options_20 = squint_core.get(map___16_19, "options");
+const rhythm_21 = squint_core.get(map___16_19, "rhythm");
+const entries_22 = squint_core.get(map___16_19, "entries");
+return ({"choice": ({"options": options_20, "rhythm": rhythm_21}), "entries": entries_22});
+
+})), step_of("figures", "A figure a half bar, for its cell.", (function (above, with$) {
+const map___23_27 = above("rhythm");
+const map___23_28 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___23_27))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___23_27))) ? (map___23_27) : (squint_core.seq_to_map_for_destructuring(map___23_27)))) : (map___23_27));
+const options_29 = squint_core.get(map___23_28, "options");
+const rhythm_30 = squint_core.get(map___23_28, "rhythm");
+const map___25_31 = figure_step(s, with$, squint_core.get(above("skeleton"), "U"), options_29, rhythm_30);
+const map___25_32 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___25_31))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___25_31))) ? (map___25_31) : (squint_core.seq_to_map_for_destructuring(map___25_31)))) : (map___25_31));
+const spans_33 = squint_core.get(map___25_32, "spans");
+const entries_34 = squint_core.get(map___25_32, "entries");
+return ({"choice": ({"spans": spans_33}), "entries": entries_34});
+
+}))];
+
+};
 var run = function (s, opts) {
-const map___1_11 = opts;
-const map___1_12 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1_11))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1_11))) ? (map___1_11) : (squint_core.seq_to_map_for_destructuring(map___1_11)))) : (map___1_11));
-const off_13 = squint_core.get(map___1_12, "off");
-const pins_14 = squint_core.get(map___1_12, "pins");
-const seed_15 = squint_core.get(map___1_12, "seed");
-const with$_16 = ({"off": ((squint_core.truth_(off_13)) ? (off_13) : ([])), "pins": ((squint_core.truth_(pins_14)) ? (pins_14) : (({}))), "r": (((seed_15 == null)) ? (null) : (rng(seed_15)))});
-const map___3_17 = mould_step(s, with$_16);
-const map___3_18 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___3_17))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___3_17))) ? (map___3_17) : (squint_core.seq_to_map_for_destructuring(map___3_17)))) : (map___3_17));
-const first_step_19 = map___3_18;
-const moulds_20 = squint_core.get(map___3_18, "moulds");
-const mould_21 = squint_core.get(map___3_18, "mould");
-const map___5_22 = skeleton_step(s, with$_16, mould_21);
-const map___5_23 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___5_22))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___5_22))) ? (map___5_22) : (squint_core.seq_to_map_for_destructuring(map___5_22)))) : (map___5_22));
-const second_step_24 = map___5_23;
-const line_25 = squint_core.get(map___5_23, "line");
-const U_26 = squint_core.get(map___5_23, "U");
-const from_27 = squint_core.get(map___5_23, "from");
-const map___7_28 = rhythm_step(s, with$_16, U_26);
-const map___7_29 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___7_28))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___7_28))) ? (map___7_28) : (squint_core.seq_to_map_for_destructuring(map___7_28)))) : (map___7_28));
-const third_step_30 = map___7_29;
-const options_31 = squint_core.get(map___7_29, "options");
-const rhythm_32 = squint_core.get(map___7_29, "rhythm");
-const map___9_33 = figure_step(s, with$_16, U_26, options_31, rhythm_32);
-const map___9_34 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___9_33))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___9_33))) ? (map___9_33) : (squint_core.seq_to_map_for_destructuring(map___9_33)))) : (map___9_33));
-const fourth_step_35 = map___9_34;
-const spans_36 = squint_core.get(map___9_34, "spans");
-return Object.assign([squint_core.get(first_step_19, "entry")].concat(squint_core.get(second_step_24, "entries"), squint_core.get(third_step_30, "entries"), squint_core.get(fourth_step_35, "entries")), ({"voice": ((squint_core.truth_(U_26)) ? (surface(s, U_26, rhythm_32, spans_36)) : (null)), "at": ({"moulds": moulds_20, "mould": mould_21, "line": line_25, "opts": options_31, "rhythm": rhythm_32, "spans": spans_36, "from": from_27}), "skeleton": ((squint_core.truth_(U_26)) ? (({"U": U_26, "sets": squint_core.get(line_25, "sets"), "cost": squint_core.get(line_25, "cost"), "facts": S.factsOf(squint_core.get(s, "g"), U_26), "names": squint_core.mapv(squint_core.get(s, "nm"), U_26)})) : (null))}));
+const map___1_25 = opts;
+const map___1_26 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1_25))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1_25))) ? (map___1_25) : (squint_core.seq_to_map_for_destructuring(map___1_25)))) : (map___1_25));
+const off_27 = squint_core.get(map___1_26, "off");
+const pins_28 = squint_core.get(map___1_26, "pins");
+const seed_29 = squint_core.get(map___1_26, "seed");
+const with$_30 = ({"pins": ((squint_core.truth_(pins_28)) ? (pins_28) : (({}))), "r": (((seed_29 == null)) ? (null) : (rng(seed_29)))});
+const steps_31 = ladder(s);
+const map___3_32 = solve(({"given": s, "steps": steps_31}), ({"off": ((squint_core.truth_(off_27)) ? (off_27) : ([]))}), Object.fromEntries(squint_core.mapv((function (step) {
+return [squint_core.get(step, "id"), with$_30];
+
+}), steps_31)));
+const map___3_33 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___3_32))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___3_32))) ? (map___3_32) : (squint_core.seq_to_map_for_destructuring(map___3_32)))) : (map___3_32));
+const chosen_34 = squint_core.get(map___3_33, "chosen");
+const trace_35 = squint_core.get(map___3_33, "trace");
+const vec___5_36 = squint_core.get(chosen_34, "mould");
+const map___8_37 = squint_core.nth(vec___5_36, 0, null);
+const map___8_38 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___8_37))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___8_37))) ? (map___8_37) : (squint_core.seq_to_map_for_destructuring(map___8_37)))) : (map___8_37));
+const moulds_39 = squint_core.get(map___8_38, "moulds");
+const mould_40 = squint_core.get(map___8_38, "mould");
+const vec___10_41 = squint_core.get(chosen_34, "skeleton");
+const map___13_42 = squint_core.nth(vec___10_41, 0, null);
+const map___13_43 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___13_42))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___13_42))) ? (map___13_42) : (squint_core.seq_to_map_for_destructuring(map___13_42)))) : (map___13_42));
+const line_44 = squint_core.get(map___13_43, "line");
+const U_45 = squint_core.get(map___13_43, "U");
+const from_46 = squint_core.get(map___13_43, "from");
+const vec___15_47 = squint_core.get(chosen_34, "rhythm");
+const map___18_48 = squint_core.nth(vec___15_47, 0, null);
+const map___18_49 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___18_48))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___18_48))) ? (map___18_48) : (squint_core.seq_to_map_for_destructuring(map___18_48)))) : (map___18_48));
+const options_50 = squint_core.get(map___18_49, "options");
+const rhythm_51 = squint_core.get(map___18_49, "rhythm");
+const vec___20_52 = squint_core.get(chosen_34, "figures");
+const map___23_53 = squint_core.nth(vec___20_52, 0, null);
+const map___23_54 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___23_53))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___23_53))) ? (map___23_53) : (squint_core.seq_to_map_for_destructuring(map___23_53)))) : (map___23_53));
+const spans_55 = squint_core.get(map___23_54, "spans");
+return Object.assign(trace_35, ({"voice": ((squint_core.truth_(U_45)) ? (surface(s, U_45, rhythm_51, spans_55)) : (null)), "at": ({"moulds": moulds_39, "mould": mould_40, "line": line_44, "opts": options_50, "rhythm": rhythm_51, "spans": spans_55, "from": from_46}), "skeleton": ((squint_core.truth_(U_45)) ? (({"U": U_45, "sets": squint_core.get(line_44, "sets"), "cost": squint_core.get(line_44, "cost"), "facts": S.factsOf(squint_core.get(s, "g"), U_45), "names": squint_core.mapv(squint_core.get(s, "nm"), U_45)})) : (null))}));
 
 };
 var varied = function (xs, kind) {
@@ -872,24 +943,24 @@ return [(from + t), id];
 }), ids));
 
 };
-var mould_level = function (s, p__29) {
-const map___1_3 = p__29;
+var mould_level = function (s, p__31) {
+const map___1_3 = p__31;
 const map___1_4 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1_3))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1_3))) ? (map___1_3) : (squint_core.seq_to_map_for_destructuring(map___1_3)))) : (map___1_3));
 const moulds_5 = squint_core.get(map___1_4, "moulds");
 const mould_6 = squint_core.get(map___1_4, "mould");
 return ({"step": "mould", "total": squint_core.count(moulds_5), "nodes": squint_core.mapv((function (x) {
 return ({"id": squint_core.get(x, "id"), "label": short_name(squint_core.get(x, "id")), "pins": (() => {
-const G__30_7 = ({});
-(G__30_7[0] = squint_core.get(x, "id"));
-return G__30_7;
+const G__32_7 = ({});
+(G__32_7[0] = squint_core.get(x, "id"));
+return G__32_7;
 
 })(), "chosen": (x === mould_6), "recommended": liked_QMARK_(s, squint_core.get(x, "id")), "why": squint_core.get(squint_core.get(x, "m"), "why"), "ways": squint_core.count(squint_core.get(x, "ls")), "notes": held(s, squint_core.get(squint_core.get(x, "best"), "U"))});
 
 }), moulds_5)});
 
 };
-var skeleton_level = function (s, p__31, show) {
-const map___1_3 = p__31;
+var skeleton_level = function (s, p__33, show) {
+const map___1_3 = p__33;
 const map___1_4 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1_3))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1_3))) ? (map___1_3) : (squint_core.seq_to_map_for_destructuring(map___1_3)))) : (map___1_3));
 const mould_5 = squint_core.get(map___1_4, "mould");
 const line_6 = squint_core.get(map___1_4, "line");
@@ -917,9 +988,9 @@ return false};
 return ({"step": "skeleton", "total": squint_core.count(ls_16), "nodes": squint_core.mapv((function (l) {
 const U_19 = squint_core.get(l, "U");
 const parts_20 = ({});
-const n32_21 = units;
+const n34_21 = units;
 let t_22 = 0;
-for (;t_22<n32_21;t_22++) {
+for (;t_22<n34_21;t_22++) {
 (() => {
 for (let G__23 of squint_core.iterable(Object.entries(S.costParts(g_11, U_19.slice(0, t_22), t_22, squint_core.nth(U_19, t_22), style_13)))) {
 const vec___24_27 = G__23;
@@ -945,8 +1016,8 @@ return squint_core.nth(squint_core.get(l, "U"), _PERCENT_1);
 })), show, same_14))});
 
 };
-var rhythm_level = function (s, p__33, show) {
-const map___1_3 = p__33;
+var rhythm_level = function (s, p__35, show) {
+const map___1_3 = p__35;
 const map___1_4 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1_3))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1_3))) ? (map___1_3) : (squint_core.seq_to_map_for_destructuring(map___1_3)))) : (map___1_3));
 const opts_5 = squint_core.get(map___1_4, "opts");
 const rhythm_6 = squint_core.get(map___1_4, "rhythm");
@@ -980,8 +1051,8 @@ return squint_core.get(G.CELLS, _PERCENT_1);
 }), cut(varied(rs_17, notes_18), show, alike_14))});
 
 };
-var figures_level = function (s, p__34, show) {
-const map___1_3 = p__34;
+var figures_level = function (s, p__36, show) {
+const map___1_3 = p__36;
 const map___1_4 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1_3))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1_3))) ? (map___1_3) : (squint_core.seq_to_map_for_destructuring(map___1_3)))) : (map___1_3));
 const line_5 = squint_core.get(map___1_4, "line");
 const opts_6 = squint_core.get(map___1_4, "opts");
@@ -1063,11 +1134,11 @@ const show_2 = (function (step) {
 return squint_core.get(squint_core.get(opts, "more"), step, 6);
 
 });
-const G__35_3 = [mould_level(s, at_1)];
-const G__35_4 = ((squint_core.truth_(squint_core.get(at_1, "line"))) ? (squint_core.conj(G__35_3, skeleton_level(s, at_1, show_2("skeleton")))) : (G__35_3));
+const G__37_3 = [mould_level(s, at_1)];
+const G__37_4 = ((squint_core.truth_(squint_core.get(at_1, "line"))) ? (squint_core.conj(G__37_3, skeleton_level(s, at_1, show_2("skeleton")))) : (G__37_3));
 if (squint_core.truth_(squint_core.get(at_1, "rhythm"))) {
-return squint_core.conj(G__35_4, rhythm_level(s, at_1, show_2("rhythm")), figures_level(s, at_1, show_2("figures")))} else {
-return G__35_4};
+return squint_core.conj(G__37_4, rhythm_level(s, at_1, show_2("rhythm")), figures_level(s, at_1, show_2("figures")))} else {
+return G__37_4};
 
 };
 var tetrachord = function (M, spec) {

@@ -5,6 +5,12 @@
 - **`?work=<id>` opens an example work already made** (#382). Kairotic Pages makes the example works on every deploy
   (`examples/works/make.mjs` into `works/<id>.kairotic`), and a link such as `?work=canon` opens one as a new solo
   work with its whole history, as *Open a file…* would. A topic's example works are links that open them.
+- **Studies 89 and 93 go down one ladder** (#731, #353). A step of Study 89's core may bring its own `:search`, for what
+  cannot be chosen without looking to the end, and Study 93's mould, skeleton, rhythm and figures are now steps of that
+  core. `told` says the core's trace in the common form of Study 91, which reads the chorales through it. Both choose what
+  they chose. (One count corrected: a pin kept against a rule is now counted among what remains.)
+- **Study 89: the melody is heard with its eighths** (#731), as Bach writes it, dotted quarters and sixteenths too; it
+  sounded a note a quarter. The eighth after a dotted quarter is now drawn as well. The engine still reads the quarters.
 - **Study 89 can be told its phrases are a passage; Study 94 tells it so** (#731). With `:passage true` in its
   `:given`, Study 89's last phrase need not close on the tonic (`cadence/last-in-tonic`); a whole chorale, the default,
   still must. Study 94 gives it each phrase alone, which it took for a whole chorale, so every half cadence was refused:
