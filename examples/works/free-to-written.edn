@@ -1,0 +1,124 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; An example work (#382): a melody played freely, and what it becomes when it is written in measures.
+{:id "free-to-written"
+ :title {:en "From played to written" :es "De lo tocado a lo escrito"}
+ :branch {:en "Notation" :es "Notación"}
+ :steps
+ [{:do [[:box "tree" 60 40 :as :tree]]
+   :en "A tree for what was played."
+   :es "Un tree para lo que se tocó."}
+
+  {:do [[:code :tree "[:voice [:par
+ [:note {:at 0 :dur 0.95 :pitch \"d4\"}]
+ [:note {:at 1.03 :dur 0.45 :pitch \"g4\"}]
+ [:note {:at 1.52 :dur 0.46 :pitch \"a4\"}]
+ [:note {:at 2.02 :dur 0.94 :pitch \"b4\"}]
+ [:note {:at 2.97 :dur 0.98 :pitch \"a4\"}]
+ [:note {:at 4.04 :dur 1.9 :pitch \"f#4\"}]
+ [:note {:at 5.98 :dur 1.95 :pitch \"g4\"}]]]"]]
+   :en "Seven notes with their real times, none quite on the beat."
+   :es "Siete notas con sus tiempos reales, ninguna justo en el pulso."}
+
+  {:do [[:box-from :tree 0 "roll" 640 40 :as :roll]]
+   :en "A roll: how long each one really lasted."
+   :es "Un roll: lo que duró de verdad cada una."}
+
+  {:do [[:box-from :tree 0 "quantize" 60 250 :as :q]]
+   :en "Something that writes it in measures."
+   :es "Algo que la escriba en compases."}
+
+  {:do [[:box-from :q 0 "score" 60 310 :as :score]]
+   :en "A score of what it finds."
+   :es "Una partitura de lo que encuentra."}
+
+  {:do [[:box "msg :bang" 110 200 :as :go]
+        [:wire :go 0 :q 0]
+        [:click :go]]
+   :en "A message that writes it."
+   :es "Un mensaje que la escribe."}
+
+  {:do [[:box "msg [:meter \"3/4\"]" 190 180 :as :three]
+        [:wire :three 0 :q 0]]
+   :en "In three, to compare."
+   :es "A tres, para comparar."}
+
+  {:do [[:box "msg [:meter \"4/4\"]" 340 180 :as :four]
+        [:wire :four 0 :q 0]]
+   :en "And in four."
+   :es "Y a cuatro."}
+
+  {:do [[:click :three]
+        [:click :four]
+        [:move :three 190 200]]
+   :en "Both heard with the eyes: four fits better. The messages, tidier."
+   :es "Los dos, mirados: a cuatro cabe mejor. Los mensajes, más ordenados."}
+
+  {:do [[:move :four 340 200]]
+   :en "In a row."
+   :es "En fila."}
+
+  {:do [[:box "msg [:key \"G\"]" 490 200 :as :key]
+        [:wire :key 0 :q 0]
+        [:click :key]
+        [:click :go]]
+   :en "The key it is written in: G major."
+   :es "La tonalidad en que se escribe: sol mayor."}
+
+  {:do [[:move :score 60 340]]
+   :en "The score lower, to leave the box in view."
+   :es "La partitura más abajo, para que se vea la caja."}
+
+  {:do [[:box-from :tree 0 "mt play" 640 340 :as :play]]
+   :en "To hear it as it was played."
+   :es "Para oírla como se tocó."}
+
+  {:do [[:box "msg :bang" 720 290 :as :bang]
+        [:wire :bang 0 :play 0]]
+   :en "A message to start it."
+   :es "Un mensaje para empezar."}
+
+  {:do [[:box-from :play 0 "synth~" 640 400 :as :synth]
+        [:wire :play 1 :synth 1]]
+   :en "A synth."
+   :es "Un sintetizador."}
+
+  {:do [[:box-from :synth 0 "gain~ 0.4" 640 460 :as :gain]]
+   :en "A gain."
+   :es "Una ganancia."}
+
+  {:do [[:box-from :gain 0 "dac~" 640 520 :as :dac]
+        [:wire :gain 0 :dac 1]]
+   :en "The output."
+   :es "La salida."}
+
+  {:do [[:drag-number :gain 0 12]]
+   :en "A little louder: 0.7."
+   :es "Un poco más fuerte: 0.7."}
+
+  {:do [[:note "as played" 640 30]]
+   :en "What the roll shows."
+   :es "Lo que enseña el roll."}
+
+  {:do [[:note "as written" 60 335]]
+   :en "And what the score shows."
+   :es "Y lo que enseña la partitura."}
+
+  {:do [[:retext :q "grove @written"]]
+   :en "The writing gets a grove of its own: outside, the wires stay."
+   :es "La escritura tiene un grove propio: fuera, los cables se quedan."}
+
+  {:do [[:enter :q]
+        [:retext :b2 "quantize"]
+        [:back]]
+   :en "Inside, what writes it, between the way in and the way out."
+   :es "Dentro, lo que la escribe, entre la entrada y la salida."}
+
+  {:do [[:click :four]
+        [:click :key]
+        [:click :go]]
+   :en "The same messages, and the same score."
+   :es "Los mismos mensajes, y la misma partitura."}
+
+  {:do [[:snapshot "played and written"]]
+   :en "Kept, with a name."
+   :es "Guardada, con nombre."}]}
