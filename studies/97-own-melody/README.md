@@ -15,11 +15,11 @@ then the alto, tenor and bass. **★** is where, in each form, it resembles the 
 ## The seven questions ([Engines that propose](../../docs/engines.md))
 
 1. **Given**: a phrase of a chorale (one of those kept out of the counts, or one of Study 94's melodies).
-2. **Ladder**: the close; the line; a chord a half note, or a quarter where the line runs; the bass; the voices. *What goes first* turns the line and the chords over:
+2. **Ladder**: the close; the line; a chord a half note, or a quarter where the line runs; the bass; the voices; the motive. *What goes first* turns the line and the chords over:
    the line first, and the harmony follows it, or the harmony first, and only the lines that fit it as it is.
 3. **Moulds**: the melody four, eight or sixteen times quicker, as it is or upside down, over the cantus or under it:
    twelve forms. Models: Bach's BWV 668, and the canons by augmentation and inversion of BWV 769. Sixteen times is ours.
-4. **Elaboration**: none yet beside the line itself.
+4. **Elaboration**: the line itself, and the motive in the voices that have none.
 5. **Rules**: where a chord may begin the line has a note of it, or a suspension that falls a step; elsewhere a dissonance
    comes and goes by step; the 7th of a dominant falls; no 5ths or octaves in a row with the cantus; no leap of a tritone
    or a 7th; it stays on its side of the cantus. The bass has its own (below). What you place against a rule stays, with ⚠ and its reason.
@@ -150,18 +150,46 @@ way of chords has no voices, or has them with a fault, others are drawn, up to 3
 
 The rest say it with ⚠: 5ths or octaves in a row with the line, or the tenor over it.
 
+## The motive
+
+The voices that have no line move with **the phrase's own first notes**: a beat of them, in sixteenths. One voice has it at a time,
+and goes from its own note to its next one, so that chords, bass and voices stay as they are. Where the line runs in
+sixteenths, and under the last note, nothing is added.
+
+How strict to be is counted in 39 preludes of the Orgelbüchlein, in the voices that do not have the chorale, a beat at a time (4,653
+beats that move; the median of the pieces). Beside it, what the page draws on 79 phrases kept out, with one statement four times
+quicker (2,203 beats that move; `node tools/motive.mjs 5/16` to `7/16`):
+
+| | Bach | here |
+|---|---|---|
+| the piece's commonest rhythm, of its beats that move | 44 % (18 % in the other pieces) | always |
+| with that rhythm, the commonest shape (up, down, still) | 51 % (12 % in the other pieces) | 47 % |
+| … the same upside down | 13 % | 13 % |
+| … the same intervals exactly | 29 % | 3 % |
+| moves by step | 73 % | 53 % |
+| the voice that has it has it on the next beat | 87 % | 83 % |
+| quarters of a beat, or beats, where something begins | 98 % | 99.5 % |
+
+So the rhythm is kept, the shape nearly always, or with one move turned, and the intervals are free to reach the next chord.
+**It leaps more than Bach, and keeps the intervals less**: each voice has to land on the note it already had, where he
+would choose the notes for the motive too.
+
+A figure's note that is not of the chord is come to and left by step; no leap of a tritone or a 7th; no voice over another; no 5ths or
+octaves in a row. A beat has about 40 figures that keep the rules. Click one to see them: ↕ is upside down, ≈ has one move
+turned. The one you choose stays when the rest is drawn again. A phrase that never moves twice in a beat has no motive.
+
 ## Not here yet
 
 The line's invertible countermotive; more than one phrase, and what comes between them; the quick line in the bass;
-figures in the voices that have no line; ternary metres; the church modes; a likeness that hears the plan of the keys.
+two voices with the motive at once; ternary metres; the church modes; a likeness that hears the plan of the keys.
 
 ## Files
 
 `engine/harmony.cljc` (the chords, the ways, the draw), `engine/bass.cljc` (the bass), `engine/line.cljc` (the line and its rules), `engine/prelude.cljc`
-(the map, the likenesses, the voices, the trace), compiled to `kairotic/*.mjs` by Squint (`node tools/compile.mjs`).
-`tools/measure.mjs`, `tools/rhythm.mjs` and `tools/voices.mjs` make the tables above.
+(the map, the likenesses, the voices, the trace), `engine/motive.cljc` (the motive), compiled to `kairotic/*.mjs` by Squint (`node tools/compile.mjs`).
+`tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs` and `tools/motive.mjs` make the tables above.
 `steps.edn`: the counts, made by `node tools/steps.mjs`; `bass.edn`: the
 bass's, by `node tools/bass.mjs`, from the chorales and from a copy of the
-[Little Organ Book Dataset](https://github.com/yui-u/little-organ-analyses) (CC BY-NC 3.0), which is not kept here. The chords
-under long notes (`begin-under` in `engine/prelude.cljc`) were counted in the scores of the nine preludes at
+[Little Organ Book Dataset](https://github.com/yui-u/little-organ-analyses) (CC BY-NC 3.0), which is not kept here; what
+is said of its motives was counted there too. The chords under long notes (`begin-under` in `engine/prelude.cljc`) were counted in the scores of the nine preludes at
 [Tobis Notenarchiv](https://tobis-notenarchiv.de) (CC BY-NC 4.0), not kept here either: only the numbers. Tests: `tests/kernel.html` and `tests/page.html`.

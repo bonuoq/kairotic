@@ -101,6 +101,10 @@
   is** (#731). Where `bach-4`'s alto and tenor do not fit under a bass, the page says so and offers to fill it as a
   continuo there; it fills it only when that is clicked. A continuo's right hand above a free melody is no fault: it
   is said in grey, beside the warnings, not among them.
+- **Study 97: the other voices move with the phrase's own motive** (#342, #353). Its first notes, in sixteenths, pass from voice
+  to voice between the notes they already have, one voice at a time: the rhythm is kept, the shape nearly always, and the
+  intervals are free, as counted in 39 preludes of Bach's Orgelbüchlein. Each beat shows the other figures it could have, and
+  the one chosen stays. They can also stay still, as before.
 - **Study 97: the harmony goes by the figuration's beat** (#342, #353). Where the line runs, a chord may last a quarter, and
   the page recommends how many chords there are from what is placed, as counted under the long notes of nine of Bach's
   chorale preludes; the number can be changed, and there is a way back to it. The line can also go sixteen times quicker,
