@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **An example work: *One line, two ways*** (#382). One line of sixteen long notes, broken into short ones as a lute strain
+  of Dowland's time is, and filled as a Javanese gamelan fills its skeleton, on one clock. Drag a note of the line and
+  both musics and both scores follow; more short notes in each long one slow the line down, as *irama* does. Its README
+  (English and Spanish) says what it simplifies of each music.
 - **Study 98: a notebook to learn with** (#650). Pages of text over the lines of one work: a note dragged, a tempo moved in
   a sentence or a function rewritten on one page changes every other. Six pages, for a musician new to Kairotic, hear,
   play, transform and give a sound to the same line. What to do next is offered with its why, never imposed.
