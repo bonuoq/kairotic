@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Study 94: the figuration shared among all the voices** (#731, #353). Who moves on each quarter is settled first, and
+  then what each voice plays, hearing the others. Six sharings are proposed, one counted on Bach's chorales (a voice with
+  a 3rd to fill, above all; the voices do not take turns), the rest first proposals; any voice can be fixed to move, to
+  hold or to play a figure, on any quarter. The principal notes and the chords stay as they are.
 - **Studies 89 and 93 go down one ladder** (#731, #353). A step of Study 89's core may bring its own `:search`, for what
   cannot be chosen without looking to the end, and Study 93's mould, skeleton, rhythm and figures are now steps of that
   core. `told` says the core's trace in the common form of Study 91, which reads the chorales through it. Both choose what
