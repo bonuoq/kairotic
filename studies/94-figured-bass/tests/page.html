@@ -52,6 +52,21 @@ try {
   is("…another style, another recommendation", /★/.test(cards()[1].textContent) && /sixteenths/.test(cards()[1].textContent));
   cards()[0].click();
   is("…and back to the bass as it is", !$$("#roll .added").length && !$("#quarters"));
+  // …shared among all the voices
+  const shares = () => $$("#sharings [data-sharing]"), who = () => $$("#who [data-at]");
+  fill.value = "continuo"; fire(fill, "change");
+  is("the figuration shared: the bass alone, and one proposal a sharing", shares().length > 3 && shares()[0].classList.contains("on") && !$("#who"));
+  $('[data-sharing="sharing/chorales"]').click();
+  is("…one chosen: every voice, quarter by quarter, and the notes added drawn", $("#who") && $$("#who tr").length === 5 && who().length === 4 * ($$("#roll .fig").length ? $$("#who th").length - 5 : 0) && $$("#roll .added").length > 0 && $$("#who .moves").length > 0);
+  const at = $("#who .moves").dataset.at, cell = () => $(`#who [data-at="${at}"]`);
+  cell().click();
+  is("…a voice opened: how often Bach's moves there, and what it can carry", /times in 100/.test($("#figuration-body").textContent) && $$("#figuration .choices [data-figure]").length > 3);
+  $('#figuration .choices [data-figure="holds"]').click();
+  is("…told to hold, it holds", cell().classList.contains("fixed") && !cell().classList.contains("moves"));
+  $("#held-free").click();
+  is("…and let go", cell().classList.contains("moves") && !$("#who .fixed"));
+  shares()[0].click(); fill.value = ""; fire(fill, "change");
+  is("…and back to the bass alone", !$("#who") && !$$("#roll .added").length);
   const blind = $("#blind"); blind.checked = true; fire(blind, "change");
   is("blind: the engines are A to D, their names and whys hidden", heads().every((h) => /^Engine [ABCD]$/.test(h)) && !$$(".engine .about").length && !/Study 93/.test($("#said").textContent));
   blind.checked = false; fire(blind, "change");

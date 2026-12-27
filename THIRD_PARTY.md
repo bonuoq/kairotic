@@ -47,6 +47,7 @@ the **Bach Chorales Figured Bass dataset** (Ju, Margot, McKay, Dahn and Fujinaga
 | `studies/63-bridges/kairotic/diminution-tables.mjs` | MPL-2.0 | the diminutions' tables | `studies/63-bridges/tools/diminution-tables.mjs` |
 | `studies/76-continuo/kairotic/under-tables.mjs` | MPL-2.0 | the bass's tables, for Study 76 | its copy from Study 63 |
 | `studies/76-continuo/kairotic/diminution-tables.mjs` | MPL-2.0 | the diminutions' tables, for Study 76 | its copy from Study 63 |
+| `studies/94-figured-bass/kairotic/sharing-tables.mjs` | MPL-2.0 | which voices move on a quarter | `studies/94-figured-bass/tools/sharing-tables.mjs` |
 | `studies/89-elaboration/engine/cadence_tables.cljc` (and its compiled `kairotic/cadence_tables.mjs`) | MPL-2.0 | the cadence step's tables and the plan's | `studies/89-elaboration/tools/count.mjs` |
 | `studies/89-elaboration/engine/bass.cljc` (its `join-costs`, and the compiled `kairotic/bass.mjs`) | MPL-2.0 | how Bach's bass goes on across a fermata, against chance | `studies/89-elaboration/tools/joins.mjs` |
 | `studies/89-elaboration/engine/moulds.cljc` (and its compiled `kairotic/moulds.mjs`) | MPL-2.0 | how often Bach writes each of step 2's moulds of dissonance, where and in which voice | `studies/89-elaboration/tools/moulds.mjs` |
