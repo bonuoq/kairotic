@@ -37,7 +37,8 @@
   those a rule refuses, with why; a voice can hold throughout (the melody does, from the start), a measure can stay as it
   is, and each measure can have its level. The principal notes and the chords never change. Each note added says which
   figure it is (`:figure`, in the analysis layer), and every other cac box reads the principal notes under it. The engine
-  is Study 94's, bundled into the package. A press on a component now says whether ⌥ was held (`:alt`).
+  is Study 94's, bundled into the package. A press on a component now says whether ⌥ was held (`:alt`),
+  and `:receive` gets the box's `:text`, as its view does.
 - **`cac cadence` and `cac bass`: from a melody to a figured bass** (#323, #731; `@kairotic/cac` 0.22.0). `cac cadence`
   shows how a phrase may end, a row a type of cadence, with its chords and what it costs beside the one recommended; the
   one chosen goes out as the bass's last notes, figured, and what does not fit is said with the note that prevents it

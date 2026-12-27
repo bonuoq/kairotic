@@ -465,6 +465,13 @@ export async function cac(page, check) {
   const froz = await ask("[:level 4]", `[(:main ${shown}) (mapv #(vec (take 4 %)) (:who ${shown})) (boolean (some true? (mapcat #(drop 4 %) (:who ${shown}))))]`, (x) => /two voices or more/.test(x));
   const F = "[false false false false]";
   check("... a measure kept as it is while the level changes the rest", froz === `["cac figuration · 4 two voices or more" [${F} ${F} ${F} [true false false false]] true]`, froz);
+  // the level and the sharing in the box's words
+  const fw = await mk("cac figuration 4 in-turn", 11900, 300);
+  await until(page, `(io (get-in (current) [:boxes ${fw}]))`, (x) => x === "[1 2]");
+  await cljs(page, `(connect ${fa} 0 ${fw} 0) (send! ${fa} :bang)`);
+  const said = await until(page, `[(:level (second (last-shown ${fw}))) (:sharing (second (last-shown ${fw})))]`, (x) => /\d/.test(x), 20000);
+  check("... or in its words: cac figuration 4 in-turn", said === "[4 :in-turn]", said);
+  await cljs(page, `(delete ${fw})`);
   await cljs(page, `(tree! ${fa} [:piece {:key "C major"} ${v("melody", "c5 d5 e5")} ${v("bass", "c3 g3 c3")}]) (send! ${fa} :bang)`);
   const none = await until(page, `(:sub ${shown})`, (x) => /✗/.test(x), 20000);
   check("... a bass without figures: said, and no chord made up", /the bass has no figures/.test(none), none);

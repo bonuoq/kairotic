@@ -393,10 +393,11 @@
             :sharing [:sharing (let [ks (mapv first sharings)] (nth ks (mod (inc (or (first (keep-indexed (fn [i x] (when (= x sharing) i)) ks)) 0)) (count ks))))]
             nil)))
       figuration-receive
-      (fn [{:keys [inlet value state args]}]
+      (fn [{:keys [inlet value state args text]}]
+        ;; (the level is the number written in the box: the arguments cannot tell a 4 from their default)
         (let [st (assoc (or state {}) :op :figuration) title "cac figuration"
               words (keep #(get args %) [:voices :key :temp :seed]) word (fn [k] (some #(when (and (or (keyword? %) (symbol? %) (string? %)) (= (name %) (name k))) k) words))
-              level (fn [st] (let [x (if (contains? st :level) (:level st) (first (filter number? [(:voices args) (:key args)])))]
+              level (fn [st] (let [x (if (contains? st :level) (:level st) (some-> (re-find #"\s(\d)(?=\s|$)" (str text)) second js/parseInt))]
                                (cond (number? x) (api/clamp (js/Math.round x) 0 5) (and (sequential? x) (seq x) (every? number? x)) (mapv #(api/clamp (js/Math.round %) 0 5) x) :else best-level)))
               sharing (fn [st] (or (:sharing st) (some (fn [[k]] (word k)) sharings) :chorales))
               ;; (the melody is held from the start, unless it is what the sharing ornaments)
@@ -601,7 +602,7 @@
                    (cond (= "inner" op) [416 (+ inner-top (* row-h (inc inner-rows)))] (phrase-op? op) [416 (+ inner-top (* two-h phrase-rows))] (= "figuration" op) [416 fig-h] :else [190 46])))
    :on-press true   ; a press: another answer — on a row of cac inner, that one
    :gesture (fn [{:keys [hit] :as m}] (cond (figuration? (:args m)) (figuration-press m) (number? hit) [:choose hit] (= hit :any) :any :else :bang))
-   :args [[:op nil] [:voices nil] [:key nil] [:temp 0.5] [:seed 1] [:unit 0] [:staves nil] [:style nil] [:k -7] [:d 2] [:imitation 1] [:species nil] [:invert nil]]
+   :args [[:op nil] [:voices 4] [:key nil] [:temp 0.5] [:seed 1] [:unit 0] [:staves nil] [:style nil] [:k -7] [:d 2] [:imitation 1] [:species nil] [:invert nil]]
 
    ;; ── a task: the kernel over the bass, counted (outside the pure logic) ──
    :tasks {;; cac cadence and cac bass: the phrase, asked of bass.mjs in the box's own Worker (seconds of work); a phrase asked
