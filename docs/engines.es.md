@@ -136,6 +136,11 @@ El primer motor escrito desde el principio sobre este contrato, sin traducción,
 [Estudio 93](../studies/93-tetrachord/): una voz para un tetracordo descendente, en cuatro
 niveles, dibujados como un árbol de lo que se puede elegir; sus estilos recomiendan, y no quitan lo que no recomiendan.
 
+Las dos escaleras, la de un coral y la del tetracordo, las baja un mismo núcleo (`core.mjs` del Estudio 89, `solve`): da a
+cada paso lo que eligieron los de arriba, y no deja que ninguno lo cambie. Un paso o bien lista sus lugares y sus
+candidatos, juzgados un lugar tras otro, o bien trae su propia búsqueda (`:search`), para lo que no se puede elegir sin
+mirar hasta el final. `told` dice la traza de los primeros en la forma común; una búsqueda ya la escribe en ella.
+
 Los motores siguen en `.mjs`, o en `.cljc` compilado a `.mjs`, nunca interpretados en la página; los moldes y los estilos
 son datos. El contrato y los Estudios 89 y 93 son Clojure en `engine/`, compilado por Squint a un `kairotic/*.mjs` que se
 guarda en el repositorio: `node studies/NN-nombre/tools/compile.mjs` tras un cambio (una sola compilación para todos,

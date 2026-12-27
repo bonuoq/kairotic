@@ -14,7 +14,9 @@ each soft rule weighs. What an earlier step chose reaches a later one as given a
 keeps the order of priorities. A pin is the musician's choice; the rest is drawn (the cheapest, or by cost with a
 seed). A soft rule *counted* from a corpus names its context and its outcome, and the same reading counts the corpus
 and costs a candidate. Nothing in the core knows about chorales: a fugue or a spectral field would be other steps and
-rules on it (#731 has the table).
+rules on it (#731 has the table). A step whose places cannot be chosen one by one, without looking to the end, brings its
+own `:search`: the four steps of [Study 93](../93-tetrachord/) are steps of this core. `told` says a trace in the form
+every engine shares ([Engines that propose](../../docs/engines.md)).
 
 ## Above step 1: the plan of the chorale (`engine/plan.cljc`)
 

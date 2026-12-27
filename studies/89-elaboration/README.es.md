@@ -14,7 +14,10 @@ encendidas y cuánto pesa cada regla blanda. Lo que eligió un paso anterior le 
 lo puede cambiar: el núcleo guarda el orden de prioridades. Fijar es la elección del músico; lo demás se sortea (lo más
 barato, o según el coste con una semilla). Una regla blanda *contada* en un corpus nombra su contexto y su resultado, y
 la misma lectura cuenta el corpus y pone precio a un candidato. Nada del núcleo sabe de corales: una fuga o un campo
-espectral serían otros pasos y otras reglas sobre él (la #731 trae la tabla).
+espectral serían otros pasos y otras reglas sobre él (la #731 trae la tabla). Un paso cuyos lugares no se pueden elegir
+uno a uno, sin mirar hasta el final, trae su propia búsqueda (`:search`): los cuatro pasos del
+[Estudio 93](../93-tetrachord/) son pasos de este núcleo. `told` dice una traza en la forma que comparten todos los
+motores ([Motores que proponen](../../docs/engines.es.md)).
 
 ## Encima del paso 1: el plan del coral (`engine/plan.cljc`)
 
