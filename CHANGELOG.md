@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Study 94: the figuration of a bass already chosen** (#731, #353), the last of its layers: principal notes, figures,
+  filling, figuration. Study 93's figures, and the octave, are played between the bass's notes in eighths and
+  sixteenths; the notes, the chords and the filling above stay as they are. One proposal for each of six movements, in
+  the style of Bach's basses (counted, Study 63's tables) or of Study 93's three; every quarter opens to show what it
+  can carry and what a rule refuses, and either can be fixed. Styles and movements are data (`figuration.edn`).
 - **A continuo in the cac boxes** (#323, #731; `@kairotic/rules` 0.46.0, `@kairotic/cac` 0.21.0). A keyboard's right hand,
   two voices, under a melody that is free above it, as Study 94 fills a figured bass. Where `cac inner` finds no alto and
   tenor it offers one in a row, with how many warnings it has, sent only when it is pressed. `cac partimento` writes one

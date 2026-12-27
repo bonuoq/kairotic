@@ -3,6 +3,7 @@
 //   node -e 'import("./studies/94-figured-bass/tests/kernel.mjs").then(async m => process.exit(m.report(await m.run())))'
 import * as K from "../../91-topoi/kairotic/contract.mjs";
 import * as C from "../kairotic/challenge.mjs";
+import * as F from "../kairotic/figuration.mjs";
 import * as M from "../kairotic/measure.mjs";
 import * as D from "../kairotic/deck.mjs";
 
@@ -48,6 +49,41 @@ export async function run() {
   const par = C.melody_warnings({ soprano: [72, 74], strong: [true, false] }, { bass: [48, 50], keys: ["C major", "C major"] }, k, [[65, 67], [64, 65]]);
   is("…octaves in a row with the bass, fifths with the right hand, and the right hand above the melody", par.some((x) => x.rule === "parallels" && /octaves/.test(x.why) && /bass/.test(x.why)) && par.some((x) => x.rule === "parallels" && /fifths/.test(x.why))
      && C.melody_warnings({ soprano: [60], strong: [true] }, { bass: [48] }, k, [[64], [55]]).some((x) => x.rule === "above-melody"));
+
+  // the figuration of a chosen bass: Study 93's figures on the way from each principal note to the next
+  const lines = C.ENGINES.flatMap((e) => w[e.id].lines.slice(0, 3)), withInner = lines.map((l) => [l, C.continuo_of(p, l, k).upper || []]);
+  const every = withInner.flatMap(([l, inner]) => F.styles.map((s) => { const o = { style: s.id, inner }; return { l, inner, s, o, ps: F.proposals(p, l, k, o) }; }));
+  const pro = every.flatMap((x) => x.ps.map((q) => ({ ...x, q })));
+  is(`figuration: ${pro.length} proposed for ${lines.length} basses in ${F.styles.length} styles, one a movement, each another bass, the recommended first`,
+     every.every(({ ps }) => ps.length > 1 && new Set(ps.map((q) => JSON.stringify(q.notes.map((n) => [n.t, n.midi])))).size === ps.length && ps.slice(1).every((q) => !q.recommended)) && every.some(({ ps }) => ps[0].recommended));
+  is("…every quarter still begins on its principal note, and the last stays whole",
+     pro.every(({ l, q }) => l.bass.every((m, t) => { const n = q.notes.find((x) => x.t === t); return n && n.midi === m && !n.added; }) && q.notes.at(-1).d === 1));
+  is("…the notes fill the phrase, end to end", pro.every(({ q, l }) => q.notes.every((n, i) => i === 0 ? n.t === 0 : Math.abs(q.notes[i - 1].t + q.notes[i - 1].d - n.t) < 1e-9) && q.notes.reduce((s, n) => s + n.d, 0) === l.bass.length));
+  const said = () => JSON.stringify(lines.map((l) => [l.bass, l.figures, l.chords, l.keys])), before = said(); lines.forEach((l) => F.trace(p, l, k, {}));
+  is("…and the bass, its figures and its chords are read, not changed", said() === before);
+  is("…none proposed breaks a rule, nor goes above the melody or a voice that fills it",
+     pro.every(({ q, inner }) => !q.warnings.length && q.notes.every((n) => !n.added || [p.soprano, ...inner].every((v) => n.midi <= v[n.t0]))));
+  const fifths = pro.every(({ q, inner, l }) => inner.every((v) => q.notes.every((n, i) => { const b = q.notes[i + 1]; if (!n.added || n.midi === l.bass[n.t0] || !b || b.added || n.midi === b.midi) return true;
+    const i0 = (v[n.t0] - n.midi) % 12, i1 = (v[b.t0] - b.midi) % 12; return !(i0 === i1 && (i0 === 0 || i0 === 7) && Math.sign(b.midi - n.midi) === Math.sign(v[b.t0] - v[n.t0])); })));
+  is("…nor makes parallel fifths or octaves with them", fifths);
+  const cd = { bass: [48, 52, 55, 48], figures: ["5/3", "6/3", "5/3", "5/3"], keys: Array(4).fill("C major") }, up = { soprano: [76, 79, 79, 76], strong: [true, false, true, false] }, ck = { tonic: "C", mode: "major" };
+  const o0 = F.options(up, cd, ck, {}), pass = o0[0].find((x) => x.id === "figure/passing/Q");
+  is("a 3rd is filled by its passing note; and what each quarter can carry is multiplied, not estimated",
+     pass && !pass.refused && pass.midis.join() === "48,50" && String(F.figured(up, cd, ck, {}).ways) === String(o0.reduce((n, os) => n * BigInt(os.filter((x) => !x.refused).length), 1n)));
+  is("a skip goes to a note of the chord, or is refused with the rule and why",
+     o0[0].filter((x) => x.mould === "figure/skip").every((x) => !!x.refused || [0, 4, 7].includes(x.midis[1] % 12)) && o0.flat().filter((x) => x.refused).every((x) => x.refused.rule && x.refused.why));
+  const am = { bass: [52, 56, 57, 57], figures: ["5/♯3", "6/3", "5/3", "5/3"], keys: Array(4).fill("A minor"), chords: [{ root: "E", kind: "", figure: "5/3" }, { root: "E", kind: "", figure: "6/3" }, { root: "A", kind: "m", figure: "5/3" }, { root: "A", kind: "m", figure: "5/3" }] };
+  const o1 = F.options({ soprano: [71, 71, 72, 72], strong: [true, false, true, false] }, am, { tonic: "A", mode: "minor" }, {});
+  is("in minor, ⑥ and ⑦ raised on the way up", o1[0].find((x) => x.id === "figure/passing/Q").midis.join() === "52,54");
+  const bad = o0[0].find((x) => x.refused), fx = F.figured(up, cd, ck, { fixed: { 0: bad.id } });
+  is("what the musician fixes stays, against a rule too, with its warning; and the other quarters as they were",
+     fx.chosen[0] === bad.id && fx.warnings.length === 1 && fx.warnings[0].t === 0 && fx.chosen.slice(1).join() === F.figured(up, cd, ck, {}).chosen.slice(1).join());
+  const same = F.figured(up, cd, ck, { movement: "movement/one-figure", fixed: { 0: "figure/skip+third-up/Q" } });
+  is("one figure throughout: the one fixed, wherever it fits", same.chosen.every((id, t) => id.startsWith("figure/skip") || !o0[t].some((x) => x.mould === "figure/skip" && x.cell === "Q" && !x.refused)));
+  const fs = F.system(up, cd, ck, {}), promised = K.promises(fs);
+  is("…as Study 91's contract: no problems in its trace, and what every system promises (but that fixing a quarter redoes the others, which stand alone)",
+     !K.traceProblems(fs.run({})).length && promised.every((x) => x.kept !== false || x.id === "redo"));
+  notes.push(`figuration: ${every[0].ps[0].ways.toLocaleString("en")} ways over the bridge's first bass, filled as a continuo`);
 
   // each engine as a system of Study 91's contract
   const sys = C.system("partimento", { key: k, phrases: [p] }), tr = sys.run({});

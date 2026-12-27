@@ -33,6 +33,20 @@ warnings, marked in the roll and listed: the musician decides. The right hand ab
 continuo under a free melody: it is said, in grey, not warned of. Where a chorale's alto and tenor do not fit under a
 bass, the page says so and offers the continuo there, without choosing it.
 
+**The figuration** (`figuration.edn`, `engine/figuration.cljc`) is the last of four layers: the bass's principal notes,
+its figures, the filling, and then the notes between them. It changes nothing above it: every quarter still begins on
+its principal note, under its own chord. Study 93's thirteen figures of diminution, and the octave, a bass's own, are
+played on the way from each note to the next, in eighths and sixteenths. A note added belongs to the chord unless its
+figure frees it, and Study 93's surface rules are asked again, against the melody; where the bass is filled, it makes
+no parallels with the filling and does not go above it. The page offers one proposal for each of six movements (the
+thirds filled, the weak beats, running eighths, dotted, an eighth and two sixteenths, one figure throughout), says how
+many the rules leave, and marks with ★ the one the style recommends. The styles are Study 93's three and *Bach's
+basses*, in which a figure costs how seldom the chorales' basses take it there (Study 63's tables; they are nearly all
+eighths, so of the dotted and sixteenth figures they say little). A quarter clicked shows everything it can carry, and
+what a rule refuses, with why: either can be fixed, and a rule broken stays as a warning. What a quarter carries does
+not depend on the others, so the count is exact, and fixing one leaves the rest. The movements, and which one each
+style recommends, are a first proposal, not counted from any music. The deck is heard without figuration.
+
 **The listening deck** (`deck.edn`, read by `engine/deck.cljc`) was fixed before it was heard: ten phrases of the
 melodies, in a fixed order; in each, the first figured bass of every engine, the melody and the bass alone; the
 question *which is the most convincing?*; the engines as letters, balanced so that each is at each letter two or
