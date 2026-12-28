@@ -3739,6 +3739,36 @@ A sound placed around the listener (binaural, HRTF): drag the dot, or send [x y]
 
 See also: `pan~`, `reader`
 
+### spectrogram~ · `@kairotic/analysis`
+
+`spectrogram~ [lo hi] [beats] [lin]`
+
+A sound over time, drawn in the patch: time to the right over `beats` pulses, pitch up from lo to hi Hz (40 and 16000 by default, a log axis; with the word lin, linear in Hz, where harmonics are evenly spaced), darker when louder (-80 dB is white). Each bang on its right inlet is a pulse (a metro, a player's beats, the room's pulse); after `beats` of them it starts again at the left; :reset starts at the first pulse, :clear wipes it. Before any pulse comes it goes one pulse a second. Computed with Meyda.
+
+**Inlets** 
+
+0. the signal
+1. the pulse: a bang each (a metro, a player's beats); after `beats` of them it starts again at the left · :reset starts at the first pulse · :clear wipes it
+
+**Messages and gestures**
+
+- `spectrogram~ 40 1400 16 lin`: a low E (82.4 Hz) and its harmonics, evenly spaced, over sixteen pulses
+- `no pulses`: before any bang comes it goes one pulse a second
+
+**Try:** Press ▶: a line at 220 Hz goes across in eight pulses of the metro. Change the metro to 250: it goes twice as fast. Connect an adc~ instead and sing one note: its harmonics, one above the other.
+
+```clojure
+(box :b1 "osc~ 220" 40 30)
+(box :b2 "metro 500" 200 30)
+(box :b3 "loadbang" 200 0)
+(box :b4 "spectrogram~ 40 2000 8 lin" 40 90)
+(connect :b1 0 :b4 0)
+(connect :b3 0 :b2 0)
+(connect :b2 0 :b4 1)
+```
+
+See also: `spectrum~`, `canvas hz`, `features~`
+
 ### spectrum~ · `@kairotic/analysis`
 
 `spectrum~ [lo hi]`
@@ -3757,7 +3787,7 @@ The spectrum of the signal on its left, drawn in the patch about 30 times a seco
 (connect :b1 0 :b2 0)
 ```
 
-See also: `scope~`, `features~`
+See also: `scope~`, `features~`, `spectrogram~`
 
 ### swap · `@kairotic/rhythm`
 
