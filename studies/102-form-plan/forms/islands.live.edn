@@ -1,0 +1,9 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; The islands, realized: nothing moves by itself. The player takes the next one by hand.
+{:every {:enter [[:send "@drone" 1 [:seeks :tension 0.1 0.9]] [:unmute "@drone"]]}
+ :sections
+ {:a {:enter [[:pin "@drone" 12] [:mute "@motif"]] :show {:all "one long sound"}}
+  :b {:enter [[:pin "@drone" 14] [:pin "@motif" 2] [:unmute "@motif"]] :show {:all "answer each note of the motif"}}
+  :c {:enter [[:pin "@drone" 12] [:pin "@motif" 1] [:unmute "@motif"]] :show {:all "the long sound, and what grows on it"}}
+  :d {:enter [[:pin "@drone" 5] [:mute "@motif"]] :show {:all "alone, short"}}}
+ :at-end {:enter [[:mute "@drone"] [:mute "@motif"]]}}

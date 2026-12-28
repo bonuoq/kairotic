@@ -1,0 +1,14 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; The closed form, realized: an attack goes on once a section has lasted its least, and at its most it goes on anyway.
+{:every {:enter [[:send "@drone" 1 [:seeks :tension 0.1 0.9]]]}
+ :sections
+ {:A {:enter [[:pin "@drone" 12] [:unmute "@drone"] [:mute "@motif"]]
+      :show {:all "long notes, ppp"}
+      :on [{:when {:event :onset/attack} :window [6 12] :why "an attack, from 6 s; at 12 s anyway"}]}
+  :B {:enter [[:pin "@drone" 7] [:pin "@motif" 2] [:unmute "@motif"]]
+      :show {:all "against the motif, never with it"}
+      :on [{:when {:event :onset/attack} :window [12 24] :why "an attack, from 12 s; at 24 s anyway"}]}
+  :A' {:enter [[:pin "@drone" 12] [:pin "@motif" 3]]
+       :show {:all "the long notes again, now with the motif"}
+       :on [{:window [12 12] :why "after 12 s it is over"}]}}
+ :at-end {:enter [[:mute "@drone"] [:mute "@motif"]]}}

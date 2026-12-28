@@ -1,0 +1,12 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Study 102 · islands: four sections in any order, each of them once.
+{:title "Four islands"
+ :order #{:a :b :c :d}
+ :sections
+ {:a {:seeks {:tension 0.25 :density 0.2 :electronics :listen}}
+  :b {:contrasts :a}
+  :c {:grows-from :a
+      :seeks {:tension [:+ 0.3]}}
+  :d {:contrasts :c
+      :length [:* 0.5 :a]
+      :seeks {:electronics :answer}}}}

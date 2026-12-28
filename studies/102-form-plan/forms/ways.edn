@@ -1,0 +1,18 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Study 102 · ways: an open order with the rules of `paths` (Study 70). It ends when a section comes a third time, as in
+;; Klavierstück XI; after a not b; after b only one of a like tension; c once at most.
+{:title "Ways"
+ :order #{:a :b :c :d :e}
+ :end {:repeat 3}
+ :sections
+ {:a {:not #{:b}
+      :seeks {:tension 0.2 :density 0.2}}
+  :b {:near {:tension 0.3}
+      :seeks {:tension 0.8 :density 0.7}}
+  :c {:contrasts :a
+      :times [0 1]}
+  :d {:grows-from :a
+      :seeks {:tension [:+ 0.3]}}
+  :e {:returns :d
+      :length [:* 0.5 :a]
+      :seeks {:density [:+ 0.3]}}}}

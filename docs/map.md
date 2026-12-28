@@ -30,6 +30,7 @@ Everything else is built on this: a work is EDN, with its whole history.
 - 🟡 Compose and Perform — snapshots [#5](https://github.com/bonuoq/kairotic/issues/5)
 - 🟡 Release and sharing — `release` · `presets`; a help patch or a tutorial can become a work or a line of yours, and a work a line of another
 - 🔴 Form — Study 90: states, windows of flexible time and instructions, on the plan of Study 83; open-form micro-works (until a silence, more-less-same, islands)
+- 🔴 The plan of a form — Study 102 [#284](https://github.com/bonuoq/kairotic/discussions/284): sections, their relations and their order, with no clock, performed or laid on a `timeline`; next, a `form` box
 - 🟡 The component API — `api` v1 · `library` ([writing a component](writing-a-component.md))
 - 🟡 Help and tutorials — `help` · [tutorials](tutorials/README.md) (help by topic, one for each branch of this map, with values you can move, [#545](https://github.com/bonuoq/kairotic/issues/545))
 - 🟡 Conventions — [conventions](conventions.md); one look, one meaning: [the visual rule of the interface](interface.md)

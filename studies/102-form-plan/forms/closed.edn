@@ -1,0 +1,12 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Study 102 · a closed form: A, its opposite, twice as long, and A again, denser.
+{:title "A, B, A'"
+ :order [:A :B :A']
+ :sections
+ {:A {:seeks {:tension 0.3 :density 0.3 :key "dm" :electronics :accompany}}
+  :B {:contrasts :A
+      :length [:* 2 :A]
+      :seeks {:key "F"}}
+  :A' {:returns :A
+       :length :A
+       :seeks {:density [:+ 0.3]}}}}

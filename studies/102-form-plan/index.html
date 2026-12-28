@@ -1,0 +1,143 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Kairotic Study 102 · the plan of a form</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Study 102 · the plan of a form: its sections drawn, what each one seeks and why, and two ways of realizing it. */
+:root { --paper: #eef1f4; --sheet: #f8f9fb; --ink: #1b2430; --ink-soft: #5a6676; --rule: #c3ccd6; --box: #fff;
+        --accent: #2f55d4; --accent-soft: rgba(47, 85, 212, .12); --ghost: #7a52cc; --kairos: #b4472e; --error: #b42318;
+        --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; --f-code: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #12161c; --sheet: #171c23; --ink: #e3e8ee; --ink-soft: #95a1b0; --rule: #333c48; --box: #1e252e;
+          --accent: #7d9bff; --accent-soft: rgba(125, 155, 255, .16); --ghost: #b89cff; --kairos: #e58a6f; --error: #ff8a80; color-scheme: dark; }
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--f-ui); }
+header, main { max-width: 1300px; margin: 0 auto; padding: 16px 20px; }
+header { padding-bottom: 0; }
+h1 { margin: 0; font-size: 20px; }
+header p { margin: 6px 0 0; color: var(--ink-soft); max-width: 90ch; }
+section { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 14px; margin-bottom: 16px; }
+h2 { margin: 0 0 8px; font-size: 16px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin-bottom: 10px; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button, select { background: var(--box); border: 1px solid var(--rule); border-radius: 4px; padding: 4px 11px; min-height: 32px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.key { color: var(--ink-soft); font-size: 13px; margin: 6px 0 0; max-width: 100ch; }
+.err { color: var(--error); font-size: 13px; white-space: pre-wrap; margin: 6px 0 0; }
+kbd { font: 12px var(--f-code); border: 1px solid var(--rule); border-radius: 3px; padding: 0 4px; }
+#view { overflow-x: auto; }
+#view svg { display: block; }
+#view text { fill: var(--ink); font: 14px var(--f-ui); }
+#view .ground { fill: var(--accent-soft); }
+#view .soft { fill: var(--ink-soft); }
+#view .join { stroke: var(--ink); stroke-width: 3; }
+#view .arc { fill: none; stroke: var(--ink-soft); stroke-width: 1.25; }
+#view .on-line { paint-order: stroke; stroke: var(--sheet); stroke-width: 5px; }
+#view .sec { cursor: pointer; }
+#view .sec rect.body { fill: var(--box); stroke: var(--ink); stroke-width: 1.5; }
+#view .sec.worked rect.body { stroke: var(--ghost); stroke-dasharray: 5 4; }
+#view .sec .strokes { stroke: var(--ink); stroke-opacity: .5; }
+#view .sec.worked-density .strokes { stroke: var(--ghost); }
+#view .sec .focus { fill: none; stroke: var(--accent); stroke-width: 2; }
+#view .sec .name { font-size: 20px; font-weight: 600; }
+#view .sec.now .name { fill: var(--kairos); }
+#view .grip { fill: transparent; cursor: ns-resize; touch-action: none; }
+.f { display: grid; grid-template-columns: 96px minmax(0, 1fr) 44px; gap: 0 10px; align-items: center; margin-top: 8px; }
+.f input[type="range"] { width: 100%; accent-color: var(--accent); }
+.f select, .f .why { grid-column: 2 / 4; }
+.f b { font-weight: 600; text-align: right; }
+.why { color: var(--ink-soft); font-size: 13px; }
+.f.worked b, .f.worked .why { color: var(--ghost); }
+.f.worked input[type="range"] { accent-color: var(--ghost); }
+.f .why button { min-height: 26px; padding: 0 8px; font-size: 13px; }
+.warn { color: var(--error); }
+textarea { width: 100%; height: 430px; font: 13px/1.5 var(--f-code); background: var(--box); border: 1px solid var(--rule); border-radius: 4px; padding: 8px; white-space: pre; }
+pre { margin: 8px 0 0; font: 13px/1.5 var(--f-code); overflow-x: auto; }
+#now { font-size: 22px; font-weight: 600; } #now.on { color: var(--kairos); }
+#says { font-size: 18px; min-height: 1.6em; }
+.no { opacity: .5; }
+#track { display: flex; gap: 2px; height: 50px; margin: 8px 0; }
+#track div { border: 1.5px solid var(--ink); background: var(--box); border-radius: 4px; padding: 2px 6px; overflow: hidden; white-space: nowrap; font-size: 13px; line-height: 1.35; }
+#track.ghost div { border: 1.5px dashed var(--ghost); color: var(--ghost); }
+#lost { padding-left: 18px; margin: 8px 0 0; font-size: 13px; }
+table { border-collapse: collapse; font-size: 13px; } td, th { padding: 2px 12px 2px 0; text-align: left; vertical-align: top; } th { color: var(--ink-soft); font-weight: 500; }
+#log { max-height: 220px; overflow: auto; }
+</style>
+<header>
+  <h1>Kairotic Study 102 · the plan of a form</h1>
+  <p>What a work is made of, with no clock: its sections, how they are related, what each one seeks, and their order, or that there is none.
+  <b>Drag the top of a section</b> and those that return to it or contrast with it follow. The same plan is then performed, and laid on a timeline.</p>
+</header>
+<main>
+  <section>
+    <div class="bar">
+      <label>Form <select id="form"></select></label>
+      <span id="orders" class="bar" style="margin:0"></span>
+      <button id="add">Add a section</button>
+      <button id="undo" disabled>Undo</button>
+      <span id="status" class="key" style="margin:0">Loading…</span>
+    </div>
+    <div id="view"></div>
+    <p class="key">Width: how much it weighs beside the others. Height: tension. Strokes: density. Violet and dashed, worked out from a relation; ink, written by you.</p>
+    <p id="problems" class="err"></p>
+  </section>
+  <div class="two">
+    <section id="section" aria-label="The section chosen"></section>
+    <section>
+      <div class="bar" id="tabs"></div>
+      <textarea id="edit" spellcheck="false" aria-label="The data, as EDN"></textarea>
+      <p id="edit-problems" class="err"></p>
+      <p class="key">What a gesture changes is written here. Hold <kbd>⌥</kbd> or <kbd>Alt</kbd> and drag a number. The realization is a file of its own: the plan names no line and no second.</p>
+    </section>
+  </div>
+  <div class="two">
+    <section>
+      <h2>Performed</h2>
+      <div class="bar">
+        <button id="play">▶ Play</button>
+        <button id="restart">|◁ From the start</button>
+        <button id="attack">Attack <kbd>Space</kbd></button>
+        <button id="mic">Turn on the microphone</button>
+        <label><input type="checkbox" id="sound" checked> sound</label>
+        <span id="clock"></span>
+      </div>
+      <div id="now"></div>
+      <div id="says" aria-live="polite"></div>
+      <p id="left" class="key"></p>
+      <div class="bar" id="next" style="margin-top:8px"></div>
+      <div id="log"><table></table></div>
+    </section>
+    <section>
+      <h2>On a timeline</h2>
+      <div class="bar">
+        <label>Steps <input type="range" id="steps" min="16" max="256" step="8" value="64"> <span id="steps-says"></span></label>
+        <button id="another">Another way</button>
+        <button id="played">The way played</button>
+      </div>
+      <div id="track"></div>
+      <p id="track-says" class="key"></p>
+      <pre id="keys"></pre>
+      <ul id="lost"></ul>
+    </section>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/scittle@0.7.30/dist/scittle.js" type="application/javascript"></script>
+<script>
+window.addEventListener("DOMContentLoaded", async function () {
+  try {
+    const text = async (u) => { const r = await fetch(u, { cache: "no-cache" }); if (!r.ok) throw new Error(u + ": " + r.status); return r.text(); };
+    const [F, R, E, D, lines, hear, edn, live] = await Promise.all(["./kairotic/form.mjs", "./kairotic/realize.mjs", "./kairotic/edit.mjs", "./kairotic/layout.mjs",
+      "../90-form/kairotic/lines.mjs", "../90-form/kairotic/hearing.mjs", "../75-voice/kairotic/edn.mjs", "../_shared/live.mjs"].map((u) => import(u)));
+    const files = [];
+    for (const n of ["closed", "islands", "ways", "mixed"]) files.push({ name: n, form: await text(`forms/${n}.edn`), live: await text(`forms/${n}.live.edn`) });
+    window.kairoticPlan = { F: { ...F }, R: { ...R }, E: { ...E }, D: { ...D }, H: { ...hear }, V: { ...live }, readEdn: edn.readEdn, sound: lines.testLines(), files };
+    scittle.core.eval_string(await text("kairotic/page.cljs"));
+  } catch (e) { const s = document.getElementById("status"); s.textContent = "Error: " + ((e && e.message) || e); s.className = "err"; console.error(e); }
+});
+</script>
