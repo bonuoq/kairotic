@@ -1,0 +1,36 @@
+# The studies that load the core's modules one by one (../../core/kairotic/ in their index.html), tested on pull requests
+# that change one of those modules: studies.yml only runs when the studies change, so a module that asks for another one
+# could leave their pages not loading (#905). About 3 minutes; studies.yml runs all of them.
+name: studies on the core
+
+on:
+  pull_request:
+    # the modules those pages load; a study that loads one more adds it here
+    paths: ["core/kairotic/bits.cljs", "core/kairotic/canvas.cljs", "core/kairotic/compress.cljs", "core/kairotic/continuum.cljs",
+            "core/kairotic/lens.cljs", "core/kairotic/mei.cljs", "core/kairotic/motif.cljs", "core/kairotic/mt.cljs",
+            "core/kairotic/optics.cljs", "core/kairotic/quantize.cljs", "core/kairotic/score.cljs", "core/kairotic/spell.cljs",
+            "core/kairotic/tempo.cljs", ".github/workflows/studies-core.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: studies-core-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  studies-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # the same image and playwright version as tests.yml; change them together
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save playwright@1.56.0
+      - name: Serve the repository and run the tests of the studies that load the core
+        run: |
+          npx --yes http-server@14 . -p 8000 -s &
+          for i in $(seq 1 30); do curl -sf http://localhost:8000/README.md > /dev/null && break; sleep 1; done
+          node tests/studies.mjs http://localhost:8000/ $(grep -l 'core/kairotic/"' studies/*/index.html | cut -d/ -f2)
