@@ -62,6 +62,7 @@ button:hover, button:focus-visible { border-color: var(--accent); }
 #motives button.used, #counters button.used { border: 2px solid var(--ink); }
 .rhythm { font-family: var(--f-code); font-size: 12px; }
 #score .note.motive { cursor: pointer; }
+#score .note.followed, #score .note.followed * { fill: color-mix(in srgb, var(--accent) 55%, var(--box)); stroke: color-mix(in srgb, var(--accent) 55%, var(--box)); }
 #score .note.sel, #score .note.sel * { fill: var(--accent); stroke: var(--accent); }
 .alts { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .alt { text-align: left; border: 1px dashed var(--ghost); }
@@ -122,6 +123,7 @@ button:hover, button:focus-visible { border-color: var(--accent); }
     <p id="motive-said" class="key" role="status"></p>
     <div id="motion"></div>
     <div id="figure"></div>
+    <div id="leaps" class="key" role="status"></div>
     <div id="score"></div>
     <p id="faults" class="warn"></p>
   </section>
@@ -347,7 +349,21 @@ try {
                    (apply str (for [a shown :let [here (= (.-id a) (.-id now))]]
                                 (str "<button class='alt" (cond (and here (fixed? place)) " fixed" here " on" :else "") "' data-figure='" (esc (.-id a)) "'>"
                                      (if (none? a) "<b>still</b>" (str (figure-text a) " (" (figure-mark a) ")" (when-let [g (.-with a)] (str " + " (figure-text g))) " <span class='key'>" (percent (.-mass a)) "</span>")) "</button>"))) "</div>"))))))
-(defn mark-beat! "The figures of the beat in focus, in the score." []
+(defn note-text [n] (pitches-text #js [n]))
+(defn leaps-now "The leaps of the beat in focus, among the notes that sound: [[figure leap]]." []
+  (let [{W :moves r :shown} @found f (when W (nth (vec (.-filling r)) (:place @state) nil))]
+    (vec (for [g [f (when f (.-with f))] :when (and g (not= "none" (.-id g))) x (vec (.leaps Motive r g))] [g x]))))
+(defn draw-leaps! "What each leap goes on with." []
+  (set! (.-innerHTML ($ "leaps"))
+        (apply str (for [[f x] (leaps-now) :let [k (.-at x) ns (vec (.-notes f)) y (or (nth ns (inc k) nil) (some #(when (= (.-at %) (* 2 (inc (.-beat f)))) %) (nth (vec (.-lines (:shown @found))) (.-voice f)))) w (.-with x)]]
+                     (str "<p data-leap='" (.-how x) "'>The " (nth ["" "alto" "tenor" "bass"] (.-voice f)) " leaps from <b>" (note-text (nth ns k)) "</b> to <b>" (when y (note-text y)) "</b>: "
+                          (case (.-how x)
+                            "line" (if (< (.-at w) (.-at (nth ns k))) (str "it takes up the line it left on <b>" (note-text w) "</b>, a step away.") (str "the line it leaves goes on by step, on <b>" (note-text w) "</b>."))
+                            "back" (str "it turns back by step, to <b>" (note-text w) "</b>.") "same" (str "it comes back to <b>" (note-text w) "</b>, where it was.") "it goes on with nothing near.") "</p>")))))
+(defn mark-beat! "The figures of the beat in focus, in the score, and the notes that their leaps go on with." []
+  (doseq [n (array-seq (.querySelectorAll ($ "score") ".note.followed"))] (.remove (.-classList n) "followed"))
+  (doseq [[f x] (leaps-now) :when (.-with x) n (array-seq (.querySelectorAll ($ "score") (str ".note.at-" (.-voice f) "-" (* 2 (.-at (.-with x))))))] (.add (.-classList n) "followed"))
+  (draw-leaps!)
   (doseq [n (array-seq (.querySelectorAll ($ "score") ".note.motive"))] (.toggle (.-classList n) "sel" (.contains (.-classList n) (str "beat-" (:place @state))))))
 (defn mark! "The chord that sounds." [q]
   (let [bs (array-seq (.querySelectorAll ($ "chain") "[data-place]")) now (when q (last (filter #(<= (js/Number (.getAttribute % "data-place")) q) bs)))]
@@ -360,7 +376,7 @@ try {
           (.then (fn [tk]
                    (when (identical? r (:shown @found))
                      (.setOptions tk (clj->js {:adjustPageHeight true :adjustPageWidth true :breaks "auto" :pageWidth (* 2.2 (max 600 (.-clientWidth root))) :pageHeight 60000 :scale 42 :header "none" :footer "none" :pageMarginTop 40 :pageMarginBottom 40 :pageMarginLeft 20 :pageMarginRight 20 :svgViewBox false}))
-                     (.loadData tk (.mei Prelude r))
+                     (.loadData tk (.mei Prelude (.placed Motive r)))
                      (set! (.-innerHTML root) (apply str (for [p (range (.getPageCount tk))] (.renderToSVG tk (inc p)))))
                      (mark-beat!)
                      (set! (.-kairoticScored js/window) (inc (or (.-kairoticScored js/window) 0))))))

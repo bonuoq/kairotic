@@ -175,16 +175,16 @@ primer motivo y todo en semicorcheas. Se mueve una voz cada vez:
 
 | | Bach | variado | un motivo, semicorcheas |
 |---|---|---|---|
-| en 7 pulsos con movimiento de una voz: ritmos distintos | 2,2 | 2,9 | 1 |
-| … ritmos y dibujos distintos | 4,9 | 5,4 | 4,0 |
-| una voz que sigue moviéndose: el mismo ritmo en el pulso siguiente | 51 % | 43 % | 100 % |
+| en 7 pulsos con movimiento de una voz: ritmos distintos | 2,2 | 2,7 | 1 |
+| … ritmos y dibujos distintos | 4,9 | 5,3 | 4,1 |
+| una voz que sigue moviéndose: el mismo ritmo en el pulso siguiente | 51 % | 46 % | 100 % |
 | … el mismo ritmo y dibujo | 13 % | 3 % | 6 % |
 | la voz que se mueve se mueve en el pulso siguiente | 87 % | 84 % | 81 % |
-| con el dibujo de un motivo, o invertido | – | 84 % | 50 % |
-| los mismos intervalos exactos | 29 % | 9 % | 1 % |
-| movimientos por grado | 73 % | 67 % | 74 % |
+| con el dibujo de un motivo, o invertido | – | 79 % | 47 % |
+| los mismos intervalos exactos | 29 % | 10 % | 2 % |
+| movimientos por grado | 73 % | 76 % | 79 % |
 
-Con más motivos donde elegir hace menos falta girar un movimiento de uno: el 16 % de las figuras, frente al 50 %. Un dibujo de dos notas
+Con más motivos donde elegir hace menos falta girar un movimiento de uno: el 21 % de las figuras, frente al 53 %. Un dibujo de dos notas
 dice poco por sí solo: lo que se oye como motivo son sobre todo las figuras de cuatro.
 
 **Conserva menos los intervalos que Bach**: cada voz tiene que llegar a la nota que ya tenía, y él elegiría
@@ -211,13 +211,13 @@ Contado en el Orgelbüchlein (2307 parejas de voces que se mueven en un mismo pu
 
 | | Bach | aquí |
 |---|---|---|
-| pulsos en que se mueven dos voces (Bach: o más) | 85 % | 82 % |
-| las dos con el mismo ritmo | 20 % | 12 % |
-| empieza algo en cada semicorchea | 80 % | 78 % |
-| atacadas a la vez: una tercera o una sexta | 64 % | 60 % |
-| las mismas dos voces en el pulso siguiente, si en los dos se mueven dos | 63 % | 80 % |
+| pulsos en que se mueven dos voces (Bach: o más) | 85 % | 84 % |
+| las dos con el mismo ritmo | 20 % | 6 % |
+| empieza algo en cada semicorchea | 80 % | 82 % |
+| atacadas a la vez: una tercera o una sexta | 64 % | 57 % |
+| las mismas dos voces en el pulso siguiente, si en los dos se mueven dos | 63 % | 78 % |
 
-★ cabe por los dos lados en el 90 % de los pulsos con movimiento, y los dos se cambian de lado en el 19 % de los que van seguidos.
+★ cabe por los dos lados en el 90 % de los pulsos con movimiento, y los dos se cambian de lado en el 21 % de los que van seguidos.
 
 Lo que Bach no hace ahí, y esto sí: él no se queda con una sola pareja. En ventanas de un pulso, una pareja suya vuelve con las voces cambiadas no más que al
 azar (30 %), y en ventanas de dos pulsos solo en sus preludios largos (13 %, al azar 2 %; sobre todo en BWV 655, 661 y 688). Cada cuánto se cambian aquí es una
@@ -329,16 +329,46 @@ En 24 de los corales reservados (152 frases, 3.381 pulsos, tres sorteos cada uno
 
 | | aquí | *Bach* |
 |---|---|---|
-| semicorcheas en que empieza algo | 87 % | *87 %* |
-| … bajo la última nota de una frase | 89 % | *82 %* |
+| semicorcheas en que empieza algo | 92 % | *87 %* |
+| … bajo la última nota de una frase | 93 % | *82 %* |
 | pulsos en que no se mueve nada | 4 % | *3 %* |
-| pulsos en que se mueven dos voces o más | 76 % | *85 %* |
-| voces que se mueven por pulso: primera frase, las de en medio, última | 1,8; 1,7; 1,7 | *2,1; 2,2; 2,0* |
-| voces que se mueven sin ninguno de los cuatro motivos | 32 % | *44 %* |
+| pulsos en que se mueven dos voces o más | 80 % | *85 %* |
+| voces que se mueven por pulso: primera frase, las de en medio, última | 1,8; 1,8; 1,7 | *2,1; 2,2; 2,0* |
+| voces que se mueven sin ninguno de los cuatro motivos | 39 % | *44 %* |
 
 Con más enlaces libres la última fila llegaría a la de Bach (cerca de 0,7 de las parejas en vez de 0,6) y la cuarta se alejaría más, así que la página se queda entre las dos; ahí lo eliges tú.
 
 Lo que aún no está bien: nunca se mueven más de dos voces a la vez, y Bach a veces mueve tres; y la página tarda unos segundos en buscar qué puede tener cada pulso de un coral entero, frase a frase, y más en blancas o redondas.
+
+### Saltos que siguen una línea, y el pulso oído entero
+
+Dos cosas oídas: algunos saltos rompían la melodía de una voz, cuando en Bach son los que le dan estructura; y aún se notaba un anapesto, sobre todo donde ninguna voz empezaba en la última semicorchea.
+
+**Un salto deja una línea y sigue otra.** Kurth (*Grundlagen des linearen Kontrapunkts*, 1917, cap. VIII) las llama voces aparentes; Davis (2011) pone el umbral en la cuarta. Contado en 35 preludios del
+Orgelbüchlein, sin la voz del coral, a dos pulsos como mucho del salto, y aquí en 24 corales reservados, dos sorteos cada uno (`node tools/leaps.mjs 2/12`, `6/12`, `10/12` y `12/12`):
+
+| | *Bach* | *sus pulsos barajados* | antes | ahora |
+|---|---|---|---|---|
+| contralto y tenor: el salto retoma por grado una línea dejada antes | *69 %* | *51 %* | 63 % | 69 % |
+| … vuelve atrás por grado | *44 %* | *31 %* | 28 % | 34 % |
+| … una nota corta llega por grado al pulso siguiente | *81 %* | | 63 % | 74 % |
+| el bajo: el salto retoma por grado una línea dejada antes | *62 %* | *39 %* | 44 % | 52 % |
+| … o vuelve a la misma nota | *9 %* | *17 %* | 35 % | 28 % |
+
+Así que una figura pesa según cómo llega y según qué sigue cada uno de sus saltos (`landing`, `leaping`): los pesos son nuestros, ajustados en otros 24 corales hasta acercar las cuentas. Haz clic en un pulso y la página lo dice, *the bass leaps from C to G: it takes up the
+line it left on A, a step away* (el bajo salta de Do a Sol: retoma la línea que dejó en La, a un grado), y marca esa nota en la partitura. Que los saltos de Bach volvieran en el mismo lugar de los pulsos siguientes era una hipótesis, y no se cumple: 33 % frente a 34 % por azar en las voces interiores.
+
+**El pulso se oye como el ritmo que hacen todas las voces juntas.** En Bach una voz tiene un anapesto en 8 pulsos de cada 100, y casi siempre lo cubre otra. Así que lo que aquí pesa poco no es el anapesto de una voz, sino el pulso que se queda corto (`:ends`, en `manners`):
+
+| | *Bach* | antes | ahora |
+|---|---|---|---|
+| entre todas, el pulso es un anapesto, `xxx-` | *0,6 %* | 3,5 % | 0,1 % |
+| no empieza nada en su última semicorchea | *8 %* | 19 % | 6 % |
+| anapestos de una voz que cubren las demás | *96 %* | 70 % | 99 % |
+
+(Bach: 1.948 pulsos de 33 preludios; aquí 2.050, sin la última nota larga.) Con pulsos de descanso, o con una sola voz cada vez, solo pesa poco el anapesto desnudo. Las figuras no son menos variadas: en 7 pulsos, 8,4 ritmos y dibujos distintos, antes 7,9.
+
+Lo que aún no está bien: el bajo sigue volviendo a la misma nota tres veces más que el de Bach, porque su nota de cada pulso está puesta antes de que lleguen las figuras; y una voz con puntillo, `x--x`, sale en el 7 % de los pulsos de una voz, en Bach en el 4 %.
 
 ## Lo que aún no está
 
@@ -350,7 +380,7 @@ compases ternarios; los modos eclesiásticos; un parecido que atienda al plan to
 `engine/harmony.cljc` (los acordes, los caminos, el sorteo), `engine/bass.cljc` (el bajo),
 `engine/line.cljc` (la línea y sus reglas),
 `engine/prelude.cljc` (el mapa, los parecidos, las voces, la traza), `engine/motive.cljc` (el motivo), `engine/chorale.cljc` (el plan y el coral entero), compilados a `kairotic/*.mjs` con Squint
-(`node tools/compile.mjs`). `tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs` y `tools/inside.mjs` hacen las tablas de arriba.
+(`node tools/compile.mjs`). `tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs` y `tools/leaps.mjs` hacen las tablas de arriba.
 `steps.edn`: los recuentos, hechos con `node tools/steps.mjs`; `plan.edn`: los de los cierres, con `node tools/plan.mjs`;
 `bass.edn`: los del bajo, con `node tools/bass.mjs`, de los corales y de una copia del
 [Little Organ Book Dataset](https://github.com/yui-u/little-organ-analyses) (CC BY-NC 3.0), que no se guarda aquí; lo que se dice
