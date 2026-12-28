@@ -98,6 +98,7 @@ Rooms where several people play one work, and everything that comes in from outs
 - 🟡 Inverse synthesis — from a sound to a patch [#114](https://github.com/bonuoq/kairotic/discussions/114)
 - 🔴 Listening phrase by phrase — Study 78 [#536](https://github.com/bonuoq/kairotic/discussions/536)
 - 🔴 Flamenco cante — Study 82 [#617](https://github.com/bonuoq/kairotic/discussions/617): an archive of cantes, each with its own record; thirds, four readings of the
+- 🔴 Gestures — Study 100 [#719](https://github.com/bonuoq/kairotic/discussions/719): signs taught with a few takes and named with their why; electronics that accompanies, answers, contradicts, listens or leads, by the moment
   final, listening to a cante without its recording
 - 💡 ONNX models — pitch and pulse [#137](https://github.com/bonuoq/kairotic/discussions/137) (base: `onnx.mjs`)
 

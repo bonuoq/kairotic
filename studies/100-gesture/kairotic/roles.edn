@@ -1,0 +1,20 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Study 100 · the roles the electronics can take, as data. A moment of the piece names one; the player, or whoever is at the
+;; page, can put another in its place at any time.
+;;   :starts  :with  it sounds while the gesture sounds, following it at every instant
+;;            :after it waits for the gesture to end, and :wait seconds more
+;;            :alone it plays what the moment gives it (:plays), and the player follows it
+;;            :never it only listens
+;;   :loud :height :grains   [a b]: what it does for the player's softest (lowest, softest) gesture and for the loudest
+;;            (highest, loudest) one, 0 … 1 on the player's own range as the takes showed it. [0.2 0.8] goes with the
+;;            player, [0.9 0.1] against
+;;   :length  [a b] the same, for the player's shortest and longest (only :after)
+;;   :turn    1 it goes where the gesture goes, -1 the other way, 0 nowhere
+{:listen     {:say "is silent, and listens" :starts :never}
+ :accompany  {:say "sounds with you, inside your sound" :starts :with
+              :loud [0.25 0.7] :height [0 1] :grains [0.2 0.8] :turn 1}
+ :answer     {:say "waits for you to end, and says it in its own way" :starts :after :wait 0.35
+              :loud [0.2 0.8] :height [0.2 0.8] :grains [0.1 0.9] :length [0.15 0.9] :turn 1}
+ :contradict {:say "is loud when you are soft, low when you are high" :starts :with
+              :loud [0.9 0.1] :height [1 0] :grains [0.9 0.1] :turn -1}
+ :lead       {:say "plays, and you follow it" :starts :alone}}

@@ -1,0 +1,150 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Kairotic Study 100 · gesture</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Study 100 · gesture: a pianist's signs, the takes that teach them, and electronics that listens. */
+:root { --paper: #eef1f4; --sheet: #f8f9fb; --ink: #1b2430; --ink-soft: #5a6676; --rule: #c3ccd6; --box: #fff;
+        --accent: #2f55d4; --ghost: #8a63d2; --kairos: #b4472e; --error: #b42318; --ok: #2e7d4f; --sel: #f5b301;
+        --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; --f-code: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #12161c; --sheet: #171c23; --ink: #e3e8ee; --ink-soft: #95a1b0; --rule: #333c48; --box: #1e252e;
+          --accent: #7d9bff; --ghost: #b89cff; --kairos: #e58a6f; --error: #ff8a80; --ok: #7fd1a0; --sel: #ffd34d; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--f-ui); }
+header, main { max-width: 1400px; margin: 0 auto; padding: 16px 20px; }
+header { padding-bottom: 0; }
+h1 { margin: 0; font-size: 20px; }
+header p { margin: 6px 0 0; color: var(--ink-soft); max-width: 90ch; }
+section { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 14px; margin-bottom: 16px; min-width: 0; }
+h2 { margin: 0 0 8px; font-size: 16px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 10px; }
+button, input, textarea { font: inherit; }
+button, .file { background: var(--box); color: var(--ink); border: 1px solid var(--rule); border-radius: 4px; padding: 4px 11px; cursor: pointer; }
+button.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.key { color: var(--ink-soft); font-size: 13px; margin: 6px 0 0; max-width: 100ch; }
+.err { color: var(--error); font-size: 13px; white-space: pre-wrap; }
+.file input { position: absolute; opacity: 0; width: 1px; }
+kbd { font: 12px var(--f-code); border: 1px solid var(--rule); border-radius: 3px; padding: 0 4px; }
+.scroll { overflow-x: auto; }
+svg { display: block; }
+.stroke { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.stroke.fill { fill: currentColor; }
+/* the piece */
+#score { width: 100%; min-width: 1100px; height: auto; }
+.moment { cursor: pointer; color: var(--ink); }
+.moment > rect { fill: transparent; }
+.moment:hover > rect { fill: var(--accent); fill-opacity: .06; }
+.moment.now { color: var(--kairos); }
+.moment.now > rect { fill: var(--kairos); fill-opacity: .08; }
+.moment text { fill: currentColor; font: 13px var(--f-ui); }
+.moment .title { font-weight: 600; font-size: 14px; }
+.moment .small { fill: var(--ink-soft); font-size: 12px; }
+.moment .el { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.moment .mass { fill: currentColor; fill-opacity: .55; }
+.sep { stroke: var(--rule); }
+#says { font-size: 22px; line-height: 1.35; min-height: 60px; margin: 10px 0; }
+#says .why { display: block; font-size: 14px; color: var(--ink-soft); }
+#trace { width: 100%; height: auto; background: var(--box); border: 1px solid var(--rule); border-radius: 4px; }
+#trace .player { fill: var(--ink); } #trace .grains { fill: var(--kairos); fill-opacity: .6; }
+#trace .mid { stroke: var(--rule); } #trace text { font: 12px var(--f-ui); fill: var(--ink-soft); }
+.role { text-align: left; display: flex; gap: 8px; align-items: center; }
+.role svg { width: 68px; height: 34px; }
+.role .el { fill: none; stroke: currentColor; stroke-width: 1.5; } .role .mass { fill: currentColor; fill-opacity: .55; }
+/* the signs */
+#signs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.sign { border: 1px solid var(--rule); border-radius: 4px; background: var(--box); padding: 10px; }
+.sign.now { border-color: var(--kairos); box-shadow: inset 0 0 0 1px var(--kairos); }
+.sign h3 { margin: 0; font-size: 15px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sign h3 svg { width: 76px; height: 46px; }
+.sign p { margin: 4px 0; font-size: 13px; } .sign .margin { color: var(--ink-soft); }
+.takes { display: flex; flex-wrap: wrap; gap: 4px; min-height: 30px; margin: 6px 0; }
+.take { padding: 0; border-radius: 3px; position: relative; color: var(--ink); }
+.take svg { width: 46px; height: 28px; } .take path { fill: currentColor; }
+.take.wrong { border-color: var(--error); } .take.wrong::after { content: "⚠"; position: absolute; right: 1px; top: -5px; color: var(--error); font-size: 12px; }
+.near { height: 4px; background: var(--accent); border-radius: 2px; }
+.near-box { height: 4px; }
+#prompt { display: flex; gap: 20px; align-items: center; border: 1px solid var(--kairos); border-radius: 4px; padding: 10px 16px; margin-bottom: 12px; color: var(--kairos); }
+#prompt[hidden] { display: none; }
+#prompt svg { width: 170px; height: 100px; flex: none; } #prompt b { font-size: 26px; display: block; line-height: 1.2; } #prompt span { font-size: 17px; }
+table { border-collapse: collapse; font-size: 13px; } td, th { padding: 2px 10px 2px 0; text-align: left; vertical-align: top; } th { color: var(--ink-soft); font-weight: 500; }
+#log { max-height: 260px; overflow: auto; }
+textarea { width: 100%; height: 380px; font: 13px/1.5 var(--f-code); background: var(--box); color: var(--ink); border: 1px solid var(--rule); border-radius: 4px; padding: 8px; white-space: pre; }
+meter { width: 160px; }
+</style>
+<header>
+  <h1>Kairotic Study 100 · gesture: electronics that listens to how it is played</h1>
+  <p>A piano part written in gestures, not in notes, and electronics made of nothing but what the pianist plays. Each sign says
+  what to do and what it leaves free; <b>teach the page your own way of playing each one</b>, and it will know them by your takes. In each moment
+  of the piece the electronics has a role: it accompanies, answers, contradicts, listens, or leads, and then it is you who follows.</p>
+</header>
+<main>
+  <section>
+    <h2 id="title">The piece</h2>
+    <div class="bar">
+      <button id="mic">Turn on the microphone</button>
+      <button id="play" disabled>▶ Perform</button>
+      <button id="stop" disabled>■ Stop</button>
+      <button id="next" disabled>Next moment <kbd>Space</kbd></button>
+      <label>quiet below <input id="quiet" type="range" min="-70" max="-25" step="1" value="-50"> <span id="quiet-says">-50 dB</span></label>
+      <meter id="level" min="-80" max="0" low="-50" value="-80" aria-label="What the microphone hears"></meter>
+      <span id="status" class="key">Loading…</span>
+    </div>
+    <p class="key">Use headphones: through loudspeakers the electronics would hear itself. Without a piano, the stand-in below plays for you.</p>
+    <div class="scroll"><svg id="score" role="group" aria-label="The piece, moment by moment"></svg></div>
+    <div id="says" aria-live="polite"></div>
+    <svg id="trace" viewBox="0 0 1200 300" role="img" aria-label="What was heard and what the electronics played, the last twenty seconds"></svg>
+    <p class="key">Above, you: how high, and the thicker the louder. Below, the electronics, grain by grain.</p>
+  </section>
+  <section>
+    <h2>Its role</h2>
+    <div class="bar" id="roles"></div>
+    <p class="key">The piece gives it a role in each moment. Press another (<kbd>1</kbd> to <kbd>5</kbd>) and it takes it at once, until you give the
+      role back to the piece (<kbd>0</kbd>).</p>
+  </section>
+  <section>
+    <h2>Teach it your signs</h2>
+    <div class="bar">
+      <button id="teach" disabled>Teach them all, one after another</button>
+      <button id="undo" disabled>Forget the last take</button>
+      <button id="save" disabled>Download my takes</button>
+      <label class="file">Open a file of takes<input type="file" id="open" accept=".json"></label>
+      <button id="standin-teach">Let the stand-in teach it</button>
+      <span id="counted" class="key"></span>
+    </div>
+    <div id="prompt" hidden></div>
+    <div id="signs"></div>
+    <p class="key">Six takes of each, as different as the sign allows: soft and loud, low and high. The recordings stay in this browser until you
+      download them; nothing is sent anywhere. A take marked ⚠ would be taken for another sign by the rest: point at it to read why, press it to hear it,
+      and with <kbd>⌥</kbd> or <kbd>Alt</kbd> to forget it.</p>
+  </section>
+  <section>
+    <h2>What happened, and why</h2>
+    <div class="bar"><button id="keep" disabled>Keep this performance with the takes</button><span id="kept" class="key"></span></div>
+    <div id="log"><table></table></div>
+  </section>
+  <section>
+    <h2>The data</h2>
+    <div class="bar" id="tabs"></div>
+    <textarea id="edit" spellcheck="false" aria-label="The data, as EDN"></textarea>
+    <p id="problems" class="err"></p>
+    <p class="key">Hold <kbd>⌥</kbd> or <kbd>Alt</kbd> and drag a number. A role changed here is heard while it sounds; the piece and the signs, from the next performance.</p>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/scittle@0.7.30/dist/scittle.js" type="application/javascript"></script>
+<script>
+window.addEventListener("DOMContentLoaded", async function () {
+  try {
+    const text = async (u) => { const r = await fetch(u, { cache: "no-cache" }); if (!r.ok) throw new Error(u + ": " + r.status); return r.text(); };
+    const [L, G, X, T, S, D, H, edn, live, rnd] = await Promise.all(["./kairotic/listen.mjs", "./kairotic/gesture.mjs", "./kairotic/electronics.mjs", "./kairotic/takes.mjs", "./kairotic/sound.mjs",
+      "./kairotic/draw.mjs", "./kairotic/standin.mjs", "../75-voice/kairotic/edn.mjs", "../_shared/live.mjs", "../80-answer/kairotic/choose.mjs"].map((u) => import(u)));
+    const files = {}; for (const n of ["piece", "roles", "signs"]) files[n] = await text("kairotic/" + n + ".edn");
+    window.kairoticGesture = { L: { ...L }, G: { ...G }, X: { ...X }, T: { ...T }, D: { ...D }, H: { ...H }, V: { ...live }, readEdn: edn.readEdn, rng: rnd.rng, sound: S.sound(), files };
+    scittle.core.eval_string(await text("kairotic/page.cljs"));
+  } catch (e) { const s = document.getElementById("status"); s.textContent = "Error: " + ((e && e.message) || e); s.className = "err"; console.error(e); }
+});
+</script>
