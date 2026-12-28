@@ -133,7 +133,7 @@
                          [440 180 "    from low to high and become one sound"]
                          [440 202 "5  Drag a dot: another melody. Lowest, a breath"]
                          [440 224 "6  Drag a bar: how loud that instrument plays"]
-                         [440 246 "7  drift: above 0 stretches the harmonics, below 0 compresses them"]
+                         [440 246 "7  drift: above 0 stretches the series, below 0 squeezes it"]
                          [70 632 "Singer: the harmonics with their numbers, over the low note"]
                          [70 902 "Ensemble: each harmonic as it comes in, and then all of them"]]]
           (mark :notes {:kind :text :at [:patch x y] :txt t}))]]
