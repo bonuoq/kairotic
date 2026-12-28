@@ -44,6 +44,7 @@ import { theory } from "./theory.mjs";
 import { cac } from "./cac.mjs";
 import { oneround } from "./oneround.mjs";
 import { oneline } from "./oneline.mjs";
+import { onesound } from "./onesound.mjs";
 import { data } from "./data.mjs";
 import { words } from "./words.mjs";
 import { claude } from "./claude.mjs";
@@ -150,6 +151,7 @@ const appSuites = [
   ["components", components, "the component tab tests ran"],
   ["oneround", oneround, "the one-round example tests ran"],
   ["oneline", oneline, "the one-line example tests ran"],
+  ["onesound", onesound, "the one-sound example tests ran"],
   ["data", data, "the data tests ran"],
   ["words", words, "the text box tests ran"],
   ["claude", claude, "the Claude tab tests ran"],

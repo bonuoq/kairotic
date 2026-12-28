@@ -1,0 +1,146 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; An example work (#382): one low E and its harmonics, from which a throat singer or a jaw harp player draws a melody and
+;; the opening of Grisey's Partiels makes a timbre. What it simplifies of each music, and its sources:
+;; one-sound/README.md. Its three components and its sounds are the files beside that one.
+{:id "one-sound"
+ :title {:en "One sound, two ways" :es "Un sonido, dos maneras"}
+ :branch {:en "Music of the world" :es "Músicas del mundo"}
+ :steps
+ [{:do [[:repl (add-package! "@kairotic/controls") :until (boolean (comp/lookup "knob"))]]
+   :en "The knobs' package."
+   :es "El paquete de los mandos."}
+
+  {:do [[:repl (box :b2 "component" 0 0) (code :b2 #work/text "one-sound/sound.cljs")]]
+   :en "A component of its own: a low E as a spectrogram, whose dots and bars can be dragged."
+   :es "Un componente propio: un mi grave como espectrograma, con puntos y barras que se arrastran."}
+
+  {:do [[:repl (box :b3 "component" 0 0) (code :b3 #work/text "one-sound/khoomii.cljs")]]
+   :en "Another one keeps the low note and brings out one harmonic after another: a melody out of a timbre."
+   :es "Otro mantiene la nota grave y destaca un armónico tras otro: de un timbre, una melodía."}
+
+  {:do [[:repl (box :b4 "component" 0 0) (code :b4 #work/text "one-sound/partiels.cljs")]]
+   :en "And another gives each harmonic to an instrument, until they are one sound: a timbre out of many notes."
+   :es "Y otro da cada armónico a un instrumento, hasta que son un solo sonido: de muchas notas, un timbre."}
+
+  {:do [[:repl (box :b10 "sound" 40 110) (box :b11 "khoomii" 440 330) (box :b12 "partiels" 640 330)
+         (connect :b10 0 :b11 0) (connect :b10 0 :b12 0)]]
+   :en "One sound, read by both."
+   :es "Un solo sonido, que leen los dos."}
+
+  {:do [[:repl (box :b13 "score" 40 645) (resize :b13 830 230) (lens :b13 [:open {:order :tree}]) (connect :b11 3 :b13 0)]]
+   :en "The score of the singer: the harmonics, with their numbers, over the note that does not move."
+   :es "La partitura del cantante: los armónicos, con su número, sobre la nota que no se mueve."}
+
+  {:do [[:repl (box :b14 "score" 40 915) (resize :b14 830 420) (lens :b14 [:open {:order :tree}]) (connect :b12 3 :b14 0)]]
+   :en "The score of the ensemble: where each harmonic comes in, and the chord they make."
+   :es "La partitura del conjunto: dónde entra cada armónico, y el acorde que forman."}
+
+  {:do [[:repl (box :b15 "lab~ @mouth" 440 490)]
+        [:enter :b15]
+        [:repl (apply delete (keys (:boxes (current)))) (add-package! "@kairotic/patterns")
+         :until (boolean (some (fn [[_ b]] (= "component" (:text b))) (:boxes (current))))]
+        [:repl (box :b10 "inlet" 40 40) (box :b11 "inlet" 940 40)
+         (box :b12 "gain~ 0" 160 500) (box :b13 "gain~ 0" 420 500)
+         (box :b14 "outlet~" 160 560) (box :b15 "outlet~" 420 560) (box :b16 "outlet" 940 560)
+         (connect :b11 0 :b12 1) (connect :b11 0 :b13 1) (connect :b12 0 :b14 0) (connect :b13 0 :b15 0)]
+        [:repl (box :b20 "inlet" 160 40) (box :b30 "player 72" 160 110) (box :b40 "faust~" 160 190)
+         (code :b40 #work/edn ["one-sound/sounds.edn" :low-note])
+         (connect :b10 0 :b30 0) (connect :b20 0 :b30 1) (connect :b30 0 :b40 0)
+         :until (= :ok (:status (cbox/compiled "faust" (source :b40))))]
+        [:repl (connect :b30 1 :b40 1) (connect :b40 0 :b12 0) (connect :b40 0 :b13 0)]
+        [:repl (box :b21 "inlet" 420 40) (box :b31 "player 72" 420 110) (box :b41 "faust~" 420 190)
+         (code :b41 #work/edn ["one-sound/sounds.edn" :harmonic])
+         (connect :b10 0 :b31 0) (connect :b21 0 :b31 1) (connect :b31 0 :b41 0)
+         :until (= :ok (:status (cbox/compiled "faust" (source :b41))))]
+        [:repl (connect :b31 1 :b41 1) (connect :b41 0 :b12 0) (connect :b41 0 :b13 0)]
+        [:repl (box :b22 "inlet" 680 40) (box :b32 "player 72" 680 110) (box :b42 "faust~" 680 190)
+         (code :b42 #work/edn ["one-sound/sounds.edn" :harp])
+         (connect :b10 0 :b32 0) (connect :b22 0 :b32 1) (connect :b32 0 :b42 0)
+         :until (= :ok (:status (cbox/compiled "faust" (source :b42))))]
+        [:repl (connect :b32 1 :b42 1) (connect :b42 0 :b12 0) (connect :b42 0 :b13 0)]
+        [:repl (connect :b30 3 :b16 0)]
+        [:back]]
+   :en "The sound of the voice and of the jaw harp, in a lab of its own."
+   :es "El sonido de la voz y del arpa de boca, en un lab propio."}
+
+  {:do [[:repl (box :b16 "lab~ @ensemble" 640 490)]
+        [:enter :b16]
+        [:repl (apply delete (keys (:boxes (current)))) (add-package! "@kairotic/patterns")
+         :until (boolean (some (fn [[_ b]] (= "component" (:text b))) (:boxes (current))))]
+        [:repl (box :b10 "inlet" 40 40) (box :b11 "inlet" 940 40) (box :b17 "inlet" 1060 40)
+         (box :b12 "gain~ 0" 160 500) (box :b13 "gain~ 0" 420 500)
+         (box :b14 "outlet~" 160 560) (box :b15 "outlet~" 420 560) (box :b16 "outlet" 940 560)
+         (connect :b11 0 :b12 1) (connect :b11 0 :b13 1) (connect :b12 0 :b14 0) (connect :b13 0 :b15 0)]
+        [:repl (box :b20 "inlet" 160 40) (box :b30 "player 72" 160 110) (box :b40 "faust~" 160 190)
+         (code :b40 #work/edn ["one-sound/sounds.edn" :low])
+         (connect :b10 0 :b30 0) (connect :b20 0 :b30 1) (connect :b30 0 :b40 0)
+         :until (= :ok (:status (cbox/compiled "faust" (source :b40))))]
+        [:repl (connect :b30 1 :b40 1) (connect :b40 0 :b12 0) (connect :b40 0 :b13 0)]
+        [:repl (box :b21 "inlet" 420 40) (box :b31 "player 72" 420 110) (box :b41 "faust~" 420 190)
+         (code :b41 #work/edn ["one-sound/sounds.edn" :winds])
+         (connect :b10 0 :b31 0) (connect :b21 0 :b31 1) (connect :b31 0 :b41 0)
+         :until (= :ok (:status (cbox/compiled "faust" (source :b41))))]
+        [:repl (connect :b31 1 :b41 1) (connect :b41 0 :b12 0) (connect :b41 1 :b13 0) (connect :b17 0 :b41 0)]
+        [:repl (box :b22 "inlet" 680 40) (box :b32 "player 72" 680 110) (box :b42 "faust~" 680 190)
+         (code :b42 #work/edn ["one-sound/sounds.edn" :strings])
+         (connect :b10 0 :b32 0) (connect :b22 0 :b32 1) (connect :b32 0 :b42 0)
+         :until (= :ok (:status (cbox/compiled "faust" (source :b42))))]
+        [:repl (connect :b32 1 :b42 1) (connect :b42 0 :b12 0) (connect :b42 1 :b13 0) (connect :b17 0 :b42 0)]
+        [:repl (connect :b30 3 :b16 0)]
+        [:back]]
+   :en "The sound of the ensemble, in another; its last inlet lets the harmonics drift while they sound."
+   :es "El sonido del conjunto, en otro; su última entrada deja que los armónicos se desvíen mientras suenan."}
+
+  {:do [[:repl (doseq [i (range 3)] (connect :b11 i :b15 (inc i)) (connect :b12 i :b16 (inc i)))]]
+   :en "Each pattern to its player."
+   :es "Cada pattern, a su player."}
+
+  {:do [[:repl (box :b17 "dac~" 440 560)
+         (connect :b15 0 :b17 0) (connect :b15 1 :b17 1) (connect :b16 0 :b17 0) (connect :b16 1 :b17 1)]]
+   :en "The output."
+   :es "La salida."}
+
+  {:do [[:repl (box :b18 "buttons :start :stop" 40 40) (connect :b18 0 :b15 0) (connect :b18 0 :b16 0)]]
+   :en "One clock for both: sixteen beats are a breath."
+   :es "Un reloj para los dos: dieciséis pulsos son una respiración."}
+
+  {:do [[:repl (box :b19 "buttons [:by :voice] [:by :harp]" 195 40) (connect :b19 0 :b11 0)]]
+   :en "The same melody sung, or on a jaw harp."
+   :es "La misma melodía cantada, o en un arpa de boca."}
+
+  {:do [[:repl (box :b20 "knob 0 1 0 partiels" 40 350) (box :b21 "fn (fn [[_ x]] (- 1 x))" 40 450) (box :b22 "fn second" 250 450)
+         (connect :b20 0 :b21 0) (connect :b20 0 :b22 0) (connect :b21 0 :b15 4) (connect :b22 0 :b16 4)]]
+   :en "A knob from one to the other, without losing the place in the breath."
+   :es "Un mando que va de uno a otro sin perder el sitio en la respiración."}
+
+  {:do [[:repl (box :b23 "knob 0 1 0 drift" 150 350) (connect :b23 0 :b12 0) (connect :b23 0 :b16 5)]]
+   :en "How far the harmonics drift from the sound they came from: only the ensemble can."
+   :es "Cuánto se alejan los armónicos del sonido del que salieron: solo el conjunto puede."}
+
+  {:do [[:repl (connect :b16 2 :b10 1)]]
+   :en "Where the players are, back to the sound."
+   :es "Por dónde van los players, de vuelta al sonido."}
+
+  {:do [[:repl (box :b25 "loadbang" 290 380) (doseq [b [:b20 :b23 :b10]] (connect :b25 0 b 0))]]
+   :en "On ▶ the knobs and the sound say what they hold, also when the work has just been opened."
+   :es "Con ▶, los mandos y el sonido dicen lo que tienen, también cuando la obra se acaba de abrir."}
+
+  {:do [[:repl (doseq [[x y t] [[440 52 "One low E and its harmonics, two ways of using them"]
+                         [440 80 "1  Press ▶ and :start. Knob: 0 the singer, 1 the ensemble"]
+                         [440 102 "2  Singer: the low note stays and the mouth brings out"]
+                         [440 119 "    one harmonic after another: a melody"]
+                         [440 141 "3  :by :harp: the same on a jaw harp"]
+                         [440 163 "4  Ensemble: each harmonic is an instrument. They come in"]
+                         [440 180 "    from low to high and become one sound"]
+                         [440 202 "5  Drag a dot: another melody. Lowest, a breath"]
+                         [440 224 "6  Drag a bar: how loud that instrument plays"]
+                         [440 246 "7  drift: the harmonics go out of tune and the sound comes apart"]
+                         [70 632 "Singer: the harmonics with their numbers, over the low note"]
+                         [70 902 "Ensemble: each harmonic as it comes in, and then all of them"]]]
+          (mark :notes {:kind :text :at [:patch x y] :txt t}))]]
+   :en "What to try."
+   :es "Qué probar."}
+
+  {:do [[:snapshot "two ways"]]
+   :en "Kept, with a name."
+   :es "Guardada, con nombre."}]}
