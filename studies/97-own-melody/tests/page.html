@@ -99,7 +99,7 @@ try {
   is("…and the side it goes on", withIt().length > 0 && withIt().every((b) => "ATB".indexOf(b.textContent[0]) < "ATB".indexOf(b.textContent.at(-1))));
   await scored(() => set($("#side"), "both"));
   const linked = () => $$("#motion button").filter((b) => b.textContent.includes("~")).length, some = linked(); await scored(() => set($("#links"), "0"));
-  is("the voices are joined by free links, or by none if that is asked for", some > 2 && linked() === 0); await scored(() => set($("#links"), "0.44"));
+  is("the voices are joined by free links, or by none if that is asked for", some > 2 && linked() === 0); await scored(() => set($("#links"), "0.34"));
   await scored(() => $('#counters [data-counter="none"]').click());
   is("…or none, and one voice moves at a time", withIt().length === 0 && on() === 0 && inks() < 4 * moving());
   const beat = $$("#motion button:not(.still)")[3].dataset.beat;

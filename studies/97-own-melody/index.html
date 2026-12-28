@@ -132,7 +132,7 @@ button:hover, button:focus-visible { border-color: var(--accent); }
     <div class="bar"><b>The countermotive</b> <span class="key">— it sounds with the motive, on the same beats, and is right on either side of it: how many beats it can go under it and over it</span></div>
     <div id="counters" class="bar" role="group" aria-label="The countermotive"></div>
     <div class="bar"><label>it goes <select id="side"><option value="both">on both sides, changed over</option><option value="under">under the motive</option><option value="over">over the motive</option></select></label>
-      <label title="Two voices that join one motive to the next with figures of no motive, by step or by 3rd, and share the four sixteenths">free links between the voices <select id="links"><option value="0">none</option><option value="0.44">as often as in Bach's Orgelbüchlein</option><option value="0.7">many</option></select></label></div>
+      <label title="Two voices that join one motive to the next with figures of no motive, by step or by 3rd, and share the four sixteenths">free links between the voices <select id="links"><option value="0">none</option><option value="0.34">as often as in Bach's Orgelbüchlein</option><option value="0.7">many</option></select></label></div>
     <div id="motion"></div>
     <div id="figure"></div>
     <div id="score"></div>
@@ -193,7 +193,7 @@ try {
 
 (defonce state (atom {:melody (if (some #(= "chorale-110" (.-id %)) melodies) "chorale-110" (.-id (first melodies))) :phrase 0 :close nil :source nil
                       :form (.-id (aget (.-forms Prelude) 0)) :first "line" :statements [] :on nil :number nil :how "drawn" :seed 1 :pins {} :bass {} :style "preludes" :place 0 :tempo 84
-                      :moving "varied" :unused #{} :counter nil :side "both" :links "0.44" :figures {} :draw 1 :beat 0}))
+                      :moving "varied" :unused #{} :counter nil :side "both" :links "0.34" :figures {} :draw 1 :beat 0}))
 (defonce found (atom nil)) ; {:phrase :sources :source :cells :starred :result :through}
 
 (def letters ["C" "D" "E" "F" "G" "A" "B"])
@@ -332,7 +332,7 @@ try {
   (let [{W :moves r :shown P :phrase cs :counters with :with} @found {:keys [beat figures moving unused side links]} @state Ms (when W (vec (.-motives W))) F (when (seq Ms) (vec (.-filling r)))]
     (set! (.-value ($ "moving")) moving) (set! (.-hidden ($ "motive-free")) (empty? figures))
     (set! (.-hidden ($ "motive-again")) (empty? Ms))
-    (set! (.-textContent ($ "motive-key")) (if (seq Ms) "— four moves of the phrase each, wherever it moves; in a shorter rhythm, its first notes. A note said again is one longer note. Dashed, left out" ""))
+    (set! (.-textContent ($ "motive-key")) (if (seq Ms) "— four moves of the phrase each, wherever it moves; in a shorter rhythm, its first notes; in -xxx, all but the first. A note said again is one longer note. Dashed, left out" ""))
     (set! (.-innerHTML ($ "motives"))
           (apply str (map-indexed (fn [i m] (let [ns (vec (.-notes m))]
                                               (str "<button class='motive" (when-not (unused i) " used") "' aria-pressed='" (not (unused i)) "' data-motive='" i "' title='" (moves-text (.-moves m)) " (a number says how wide a leap is)'><b>" (letter-of i) "</b> " (pitches-text ns) "</button>"))) Ms)))

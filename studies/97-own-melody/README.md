@@ -167,16 +167,16 @@ first motive, all in sixteenths. One voice moves at a time:
 
 | | Bach | varied | one motive, sixteenths |
 |---|---|---|---|
-| in 7 moving beats of a voice: different rhythms | 2.2 | 2.8 | 1 |
+| in 7 moving beats of a voice: different rhythms | 2.2 | 2.9 | 1 |
 | … different rhythms and shapes | 4.9 | 5.4 | 4.0 |
-| a voice that goes on moving: the same rhythm on the next beat | 51 % | 44 % | 100 % |
+| a voice that goes on moving: the same rhythm on the next beat | 51 % | 43 % | 100 % |
 | … the same rhythm and shape | 13 % | 3 % | 6 % |
 | the voice that moves moves on the next beat | 87 % | 84 % | 81 % |
-| in the shape of a motive, or upside down | – | 82 % | 50 % |
-| the same intervals exactly | 29 % | 8 % | 1 % |
+| in the shape of a motive, or upside down | – | 84 % | 50 % |
+| the same intervals exactly | 29 % | 9 % | 1 % |
 | moves by step | 73 % | 67 % | 74 % |
 
-With more motives to choose from, there is less need to turn a move of one: 18 % of the figures, against 50 %. A shape of two notes says
+With more motives to choose from, there is less need to turn a move of one: 16 % of the figures, against 50 %. A shape of two notes says
 little by itself: what is heard as the motive is mostly the figures of four.
 
 **It keeps the intervals less than Bach**: each voice has to land on the note it already had, where he
@@ -193,7 +193,7 @@ On most beats a second voice moves with the motive, all through the phrase with 
 line sets off the two together, as a note sets off the response of a room. That is an allegory of a convolution: the copies are not
 added up, the harmony filters them. The rhythm and the shape are kept, and the intervals give way.
 
-The countermotives offered are the beginnings of the phrase's own motives, as they are or upside down, in each of the five rhythms.
+The countermotives offered are the beginnings of the phrase's own motives, as they are or upside down, in each of the five rhythms, and headless (below).
 **The two are invertible at the octave**: every pair is judged as it is and changed over. So, besides the rules of a figure, no two 4ths
 in a row, which would be 5ths, and no note struck against one that is not of the chord unless it is a consonance both ways. Each says on how many
 beats it can go under the motive and over it; ★ goes on both sides the most. It can be kept under or over, or change sides, or be left out.
@@ -204,12 +204,12 @@ Counted in the Orgelbüchlein (2,307 pairs of voices moving on one beat, in 30 p
 | | Bach | here |
 |---|---|---|
 | beats on which two voices move (Bach: or more) | 85 % | 82 % |
-| the two in the same rhythm | 20 % | 13 % |
-| something begins on every sixteenth | 80 % | 80 % |
+| the two in the same rhythm | 20 % | 12 % |
+| something begins on every sixteenth | 80 % | 78 % |
 | struck together: a 3rd or a 6th | 64 % | 60 % |
-| the same two voices on the next beat, if two move on both | 63 % | 77 % |
+| the same two voices on the next beat, if two move on both | 63 % | 80 % |
 
-★ can go on both sides on 89 % of the beats that move, and the two are changed over on 19 % of those that follow one another.
+★ can go on both sides on 90 % of the beats that move, and the two are changed over on 19 % of those that follow one another.
 
 What Bach does not do there, and this does: he does not keep to one pair. In windows of a beat, a pair of his comes back changed over no
 more than by chance (30 %), and in windows of two beats only in his longer preludes (13 %, by chance 2 %; most in BWV 655, 661 and 688). How often the two are changed over
@@ -224,32 +224,44 @@ draws, with a statement and without):
 | | Bach | before | now |
 |---|---|---|---|
 | sixteenths that say the note before again | 3.9 % | 22–26 % | 1 % |
-| something begins on every sixteenth of a beat | 71 % | 86–87 % | 71–74 % |
-| … and no voice has all four: they are shared | 38 % | 5–6 % | 27–34 % |
-| the chord stays, and every voice says the same again | 3 % | 19–21 % | 3–4 % |
+| something begins on every sixteenth of a beat | 71 % | 86–87 % | 68–70 % |
+| … and no voice has all four: they are shared | 38 % | 5–6 % | 28–33 % |
+| the chord stays, and every voice says the same again | 3 % | 19–21 % | 2–3 % |
 | the chord changes, and every voice says the same again | 3 % | 11 % | 1 % |
 
-- **A free link** (~) is a beat of two figures of no motive, by step or by 3rd, that fill the four sixteenths between them, neither having them all. 44 % of the beats with two
-  voices are links: as many as the moving voices of Bach that have none of the four commonest motives of their piece (with eight motives, 24 %). They can be none, or many.
+- **A free link** (~) is a beat of two figures of no motive, by step or by 3rd, that fill the four sixteenths between them, neither having them all. They are 28 % of the beats with two
+  voices. Of the moving voices of Bach, 44 % have none of the four commonest motives of their piece, and 24 % none of the eight. They can be none, or many.
 - **Every voice saying the same again on the next beat** weighs a tenth.
 - It was a hypothesis that Bach's free figures come where the chord stays. They do not: 37 % there, 45 % where it changes. So links are not sent to those places.
 
 ### Dactyls, not anapests
 
-Another thing heard: Bach prefers the dactyl (`x-xx`) to the anapest (`xxx-`). By count, in the same 35 preludes, and on this page (Bach 4,111 moving beats of a voice; before, 5,810, on 129 draws; now, 15,131, on 315):
+Another thing heard: Bach prefers the dactyl (`x-xx`) to the anapest (`xxx-`). By count, in the same 35 preludes, and on this page (Bach 4,111 moving beats of a voice; before, 5,810, on 129 draws; now, 11,896, on 255):
 
 | | Bach | before | now |
 |---|---|---|---|
-| dactyls, of a voice's moving beats | 6.5 % | 5.2–5.5 % | 6.6–6.7 % |
-| anapests | 3.5 % | 13.8–13.9 % | 2.8–3.2 % |
-| dactyls for each anapest | 1.9 | 0.4 | 2.1–2.4 |
-| a beat's sixteenths are shared: with an anapest | 16 % | 69–74 % | 11–12 % |
-| … with a voice that begins a sixteenth after the beat, `-xxx`: held from before | 40 % | 12–14 % | 28–29 % |
-| … or after a rest | 33 % | 0 | 57 % |
+| dactyls, of a voice's moving beats | 6.5 % | 5.2–5.5 % | 5.1–5.8 % |
+| anapests | 3.5 % | 13.8–13.9 % | 2.6–3.1 % |
+| dactyls for each anapest | 1.9 | 0.4 | 1.9 |
+| a beat's sixteenths are shared: with an anapest | 16 % | 69–74 % | 7–9 % |
+| … with a voice that begins a sixteenth after the beat, `-xxx`: held from before | 40 % | 12–14 % | 25–30 % |
+| … or after a rest | 33 % | 0 | 58–67 % |
 
 The anapests came from the links: only they could fill the second sixteenth. In Bach a voice that **begins a sixteenth after the beat** does that, the *suspirans*, most often while another has two eighths. So
-there is one more rhythm, for links only: `-xxx`. The voice is tied from before if it was still, or has a rest of a sixteenth, and begins on a note of the chord. The bass comes in so only where it is held.
+there is one more rhythm: `-xxx`. The voice is tied from before if it was still, or has a rest of a sixteenth, and begins on a note of the chord. The bass comes in so only where it is held.
 Bach's preludes differ: some keep to one of the two rhythms (BWV 627 and 629, dactyls; 610 and 640, anapests), and 13 of the 35 have more dactyls, 12 more anapests, 10 as many of each. The preference is of the whole, not of each piece.
+
+### Headless motives
+
+Is that late entry a link, or a motive? Mostly a motive, and what it keeps is its end. In the same preludes 514 figures of 4,274 (12 %) begin so:
+
+- 59 % are one of the four commonest motives of their piece, as often as any figure (57 %).
+- In the 16 preludes that have enough of both, their three moves are the **last** three of one of the piece's two commonest figures of four in 70 % (in another piece's, 27 %); the first three, in 7 %. It is the motive without its first note.
+- The same voice enters so again on the next beat once in 514 times.
+
+So the motive and the countermotive can lose their first note too: the three moves that are left are the motive's, and the one that leads in is free. It happens only while another voice is on the beat, and hardly ever twice in a row in one voice.
+Of the voice's moving beats 13–14 % begin late (Bach 12 %). Of those that have the rhythm for its own sake, 47 % are the motive or the countermotive, and the others links. A rest is written oftener than a tie, against Bach: on the organ, and in Baroque
+practice, a tie there is often articulated as a silence, so the two are taken as one figure.
 
 Who moves on each beat is not taken from Study 94 (`sharing.cljc`): that shares quarters among the voices of a chorale, and here it is the sixteenths of one beat that are shared.
 

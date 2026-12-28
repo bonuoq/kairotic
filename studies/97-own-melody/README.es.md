@@ -175,16 +175,16 @@ primer motivo y todo en semicorcheas. Se mueve una voz cada vez:
 
 | | Bach | variado | un motivo, semicorcheas |
 |---|---|---|---|
-| en 7 pulsos con movimiento de una voz: ritmos distintos | 2,2 | 2,8 | 1 |
+| en 7 pulsos con movimiento de una voz: ritmos distintos | 2,2 | 2,9 | 1 |
 | … ritmos y dibujos distintos | 4,9 | 5,4 | 4,0 |
-| una voz que sigue moviéndose: el mismo ritmo en el pulso siguiente | 51 % | 44 % | 100 % |
+| una voz que sigue moviéndose: el mismo ritmo en el pulso siguiente | 51 % | 43 % | 100 % |
 | … el mismo ritmo y dibujo | 13 % | 3 % | 6 % |
 | la voz que se mueve se mueve en el pulso siguiente | 87 % | 84 % | 81 % |
-| con el dibujo de un motivo, o invertido | – | 82 % | 50 % |
-| los mismos intervalos exactos | 29 % | 8 % | 1 % |
+| con el dibujo de un motivo, o invertido | – | 84 % | 50 % |
+| los mismos intervalos exactos | 29 % | 9 % | 1 % |
 | movimientos por grado | 73 % | 67 % | 74 % |
 
-Con más motivos donde elegir hace menos falta girar un movimiento de uno: el 18 % de las figuras, frente al 50 %. Un dibujo de dos notas
+Con más motivos donde elegir hace menos falta girar un movimiento de uno: el 16 % de las figuras, frente al 50 %. Un dibujo de dos notas
 dice poco por sí solo: lo que se oye como motivo son sobre todo las figuras de cuatro.
 
 **Conserva menos los intervalos que Bach**: cada voz tiene que llegar a la nota que ya tenía, y él elegiría
@@ -201,7 +201,7 @@ En la mayoría de los pulsos una segunda voz se mueve con el motivo, en toda la 
 de la línea dispara los dos a la vez, como una nota dispara la respuesta de una sala. Es una alegoría de la convolución: las copias no
 se suman, la armonía las filtra. El ritmo y el dibujo se conservan, y ceden los intervalos.
 
-Los contramotivos que se ofrecen son los comienzos de los propios motivos de la frase, tal cual o invertidos, en cada uno de los cinco ritmos.
+Los contramotivos que se ofrecen son los comienzos de los propios motivos de la frase, tal cual o invertidos, en cada uno de los cinco ritmos, y acéfalos (más abajo).
 **Los dos son invertibles a la octava**: cada pareja se juzga como está y con las voces cambiadas. Así que, además de las reglas de una figura, ni dos
 cuartas seguidas, que serían quintas, ni una nota atacada contra otra que no es del acorde si no es consonancia de las dos maneras. Cada uno dice en cuántos
 pulsos cabe por debajo del motivo y por encima; ★ es el que más cabe por los dos lados. Puede quedarse debajo o encima, cambiar de lado, o no estar.
@@ -212,12 +212,12 @@ Contado en el Orgelbüchlein (2307 parejas de voces que se mueven en un mismo pu
 | | Bach | aquí |
 |---|---|---|
 | pulsos en que se mueven dos voces (Bach: o más) | 85 % | 82 % |
-| las dos con el mismo ritmo | 20 % | 13 % |
-| empieza algo en cada semicorchea | 80 % | 80 % |
+| las dos con el mismo ritmo | 20 % | 12 % |
+| empieza algo en cada semicorchea | 80 % | 78 % |
 | atacadas a la vez: una tercera o una sexta | 64 % | 60 % |
-| las mismas dos voces en el pulso siguiente, si en los dos se mueven dos | 63 % | 77 % |
+| las mismas dos voces en el pulso siguiente, si en los dos se mueven dos | 63 % | 80 % |
 
-★ cabe por los dos lados en el 89 % de los pulsos con movimiento, y los dos se cambian de lado en el 19 % de los que van seguidos.
+★ cabe por los dos lados en el 90 % de los pulsos con movimiento, y los dos se cambian de lado en el 19 % de los que van seguidos.
 
 Lo que Bach no hace ahí, y esto sí: él no se queda con una sola pareja. En ventanas de un pulso, una pareja suya vuelve con las voces cambiadas no más que al
 azar (30 %), y en ventanas de dos pulsos solo en sus preludios largos (13 %, al azar 2 %; sobre todo en BWV 655, 661 y 688). Cada cuánto se cambian aquí es una
@@ -232,32 +232,44 @@ sorteos, con una entrada y sin ella):
 | | Bach | antes | ahora |
 |---|---|---|---|
 | semicorcheas que repiten la nota anterior | 3,9 % | 22–26 % | 1 % |
-| empieza algo en cada semicorchea del pulso | 71 % | 86–87 % | 71–74 % |
-| … y ninguna voz tiene las cuatro: se reparten | 38 % | 5–6 % | 27–34 % |
-| el acorde sigue, y todas las voces dicen otra vez lo mismo | 3 % | 19–21 % | 3–4 % |
+| empieza algo en cada semicorchea del pulso | 71 % | 86–87 % | 68–70 % |
+| … y ninguna voz tiene las cuatro: se reparten | 38 % | 5–6 % | 28–33 % |
+| el acorde sigue, y todas las voces dicen otra vez lo mismo | 3 % | 19–21 % | 2–3 % |
 | el acorde cambia, y todas las voces dicen otra vez lo mismo | 3 % | 11 % | 1 % |
 
-- **Un enlace libre** (~) es un pulso de dos figuras de ningún motivo, por grado o por terceras, que llenan entre las dos las cuatro semicorcheas, sin que ninguna las tenga todas. El 44 % de los
-  pulsos con dos voces son enlaces: tantos como las voces de Bach en movimiento que no llevan ninguno de los cuatro motivos más frecuentes de su pieza (con ocho motivos, el 24 %). Puede no haber ninguno, o muchos.
+- **Un enlace libre** (~) es un pulso de dos figuras de ningún motivo, por grado o por terceras, que llenan entre las dos las cuatro semicorcheas, sin que ninguna las tenga todas. Son el 28 % de los
+  pulsos con dos voces. De las voces de Bach en movimiento, el 44 % no lleva ninguno de los cuatro motivos más frecuentes de su pieza, y el 24 %, ninguno de los ocho. Puede no haber ninguno, o muchos.
 - **Que todas las voces digan otra vez lo mismo en el pulso siguiente** pesa la décima parte.
 - Era una hipótesis que las figuras libres de Bach estuvieran donde el acorde sigue. No se cumple: el 37 % ahí, el 45 % donde cambia. Así que los enlaces no se mandan a esos sitios.
 
 ### Dáctilos, no anapestos
 
-Otra cosa que se oía: Bach prefiere el dáctilo (`x-xx`) al anapesto (`xxx-`). Contado en los mismos 35 preludios y en esta página (Bach, 4111 pulsos con movimiento de una voz; antes, 5810, en 129 sorteos; ahora, 15 131, en 315):
+Otra cosa que se oía: Bach prefiere el dáctilo (`x-xx`) al anapesto (`xxx-`). Contado en los mismos 35 preludios y en esta página (Bach, 4111 pulsos con movimiento de una voz; antes, 5810, en 129 sorteos; ahora, 11 896, en 255):
 
 | | Bach | antes | ahora |
 |---|---|---|---|
-| dáctilos, de los pulsos con movimiento de una voz | 6,5 % | 5,2–5,5 % | 6,6–6,7 % |
-| anapestos | 3,5 % | 13,8–13,9 % | 2,8–3,2 % |
-| dáctilos por cada anapesto | 1,9 | 0,4 | 2,1–2,4 |
-| las semicorcheas del pulso se reparten: con un anapesto | 16 % | 69–74 % | 11–12 % |
-| … con una voz que empieza una semicorchea después del pulso, `-xxx`: ligada de antes | 40 % | 12–14 % | 28–29 % |
-| … o tras un silencio | 33 % | 0 | 57 % |
+| dáctilos, de los pulsos con movimiento de una voz | 6,5 % | 5,2–5,5 % | 5,1–5,8 % |
+| anapestos | 3,5 % | 13,8–13,9 % | 2,6–3,1 % |
+| dáctilos por cada anapesto | 1,9 | 0,4 | 1,9 |
+| las semicorcheas del pulso se reparten: con un anapesto | 16 % | 69–74 % | 7–9 % |
+| … con una voz que empieza una semicorchea después del pulso, `-xxx`: ligada de antes | 40 % | 12–14 % | 25–30 % |
+| … o tras un silencio | 33 % | 0 | 58–67 % |
 
 Los anapestos venían de los enlaces: solo ellos podían llenar la segunda semicorchea. En Bach lo hace una voz que **empieza una semicorchea después del pulso**, la *suspirans*, casi siempre mientras otra lleva dos corcheas. Así que
-hay un ritmo más, solo para los enlaces: `-xxx`. La voz viene ligada de antes si estaba quieta, o tiene un silencio de semicorchea, y empieza en una nota del acorde. El bajo solo entra así donde viene ligado.
+hay un ritmo más: `-xxx`. La voz viene ligada de antes si estaba quieta, o tiene un silencio de semicorchea, y empieza en una nota del acorde. El bajo solo entra así donde viene ligado.
 Los preludios de Bach son distintos entre sí: algunos se quedan con uno de los dos ritmos (BWV 627 y 629, dáctilos; 610 y 640, anapestos), y de los 35, 13 tienen más dáctilos, 12 más anapestos y 10 tantos de unos como de otros. La preferencia es del conjunto, no de cada pieza.
+
+### Motivos acéfalos
+
+¿Esa entrada tardía es un enlace o un motivo? Casi siempre un motivo, y lo que conserva es su final. En los mismos preludios empiezan así 514 figuras de 4274 (el 12 %):
+
+- El 59 % son uno de los cuatro motivos más frecuentes de su pieza, tantas como en cualquier figura (57 %).
+- En los 16 preludios que tienen bastantes de las dos, sus tres movimientos son los **tres últimos** de una de las dos figuras de cuatro más frecuentes de la pieza en el 70 % (en las de otra pieza, el 27 %); los tres primeros, en el 7 %. Es el motivo sin su primera nota.
+- La misma voz vuelve a entrar así en el pulso siguiente una vez de 514.
+
+Así que el motivo y el contramotivo también pueden perder su primera nota: los tres movimientos que quedan son los del motivo, y el que lleva hasta ellos es libre. Solo ocurre mientras otra voz está en el pulso, y casi nunca dos veces seguidas en una misma voz.
+De los pulsos con movimiento de una voz, empiezan tarde el 13–14 % (Bach, 12 %). De los que tienen ese ritmo como propio, el 47 % son el motivo o el contramotivo, y los demás, enlaces. Se escribe más a menudo un silencio que una ligadura, al revés que en Bach: en el órgano, y en la
+práctica barroca, esa ligadura se articula muchas veces como un silencio, así que las dos se toman por una misma figura.
 
 Quién se mueve en cada pulso no se toma del Estudio 94 (`sharing.cljc`): aquel reparte negras entre las voces de un coral, y aquí se reparten las semicorcheas de un pulso.
 
