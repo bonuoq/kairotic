@@ -19,13 +19,24 @@ export async function onesound(page, check) {
   }
   const sung = await cljs(page, `(let [o ${outs("khoomii")}] (mapv (fn [i] (second (${heard} (get o i)))) (range 3)))`);
   check("khoomii: a low note that lasts, the harmonics of the melody, and no jaw harp", sung === "[[1] [8 9 10 12 10 9 10 8 9 6 8] []]", sung);
-  const harp = await cljs(page, `(let [o ${outs("khoomii", "{:by :harp}")}] (mapv (fn [i] (count (second (${heard} (get o i))))) (range 3)))`);
-  check("... on the jaw harp, two plucks a beat and no voice", harp === "[0 0 28]", harp);
+  const harp = await cljs(page, `(let [o ${outs("khoomii", "{:by :harp}")} es (take-while some? (take 40 ((:make (get o 2)))))
+      beat (reductions + 0 (map :dur es)) breath (take-while (fn [[t]] (< t 15.999)) (map vector beat es))
+      cells (vals (group-by (fn [[t]] (js/Math.floor t)) breath))]
+      [(mapv (fn [i] (count (second (${heard} (get o i))))) [0 1]) (= 16 (count cells)) (every? (fn [c] (= 1 (count (set (map (fn [[_ e]] (:freq e)) c))))) cells) (count (set (map (fn [c] (mapv (fn [[_ e]] (:dur e)) c)) cells)))])`);
+  check("... on the jaw harp, no voice: one harmonic a beat, and more than four ways of plucking it", /^\[\[0 0\] true true [5-9]\]$/.test(harp), harp);
+  const melody = (by, x) => cljs(page, `(let [t (get ${outs("khoomii", `{:melody [8 8 9 10 12 12 10 9 10 8 9 6 8 8 0 0] :by ${by}}`, `[:drift ${x}]`)} 3)] [(mt/errors t) (first (keep (fn [n] (when (and (vector? n) (= :note (first n)) (= "12" (:text (second n)))) (select-keys (second n) [:pitch :cents]))) (tree-seq vector? seq t)))])`);
+  for (const by of [":voice", ":harp"]) {
+    check(`khoomii ${by}: the twelfth harmonic is written where it is`, (await melody(by, 0)) === '[[] {:pitch "b5"}]', await melody(by, 0));
+    check("... and drifts up, as in the ensemble", (await melody(by, 1)) === '[[] {:pitch "d6", :cents 50}]', await melody(by, 1));
+  }
   const shared = await cljs(page, `(let [o ${outs("partiels")}] (mapv (fn [i] (second (${heard} (get o i)))) (range 3)))`);
   check("partiels: each harmonic from the second to the sixteenth on one instrument, from low to high", shared === "[[0.5 1 0.5 0.5] [3 7 9 11 13 15] [2 4 5 6 8 10 12 14 16]]", shared);
   const seventh = (x) => cljs(page, `(let [t (get ${outs("partiels", `{:levels [6]}`, `[:drift ${x}]`)} 3)] (some (fn [n] (when (and (vector? n) (= :note (first n)) (= "7" (:text (second n)))) (select-keys (second n) [:pitch :cents]))) (tree-seq vector? seq t)))`);
   check("partiels: the seventh harmonic is written at its quarter tone", (await seventh(0)) === '{:pitch "c#5", :cents 50}', await seventh(0));
   check("... and drifts up", (await seventh(1)) === '{:pitch "e5", :cents 50}', await seventh(1));
-  const got = await cljs(page, `(let [c ${read("sound")} args (into {} (:args c)) r (fn [v] (second (second (first (:out ((:receive c) {:inlet 0 :value v :args args :state nil}))))))] [(nth (:melody (r [:melody 2 0])) 2) (nth (:levels (r [:level 5 1])) 4) ((:persist c) [:melody 2 0]) ((:persist c) [:level 5 1]) ((:gesture c) {:hit 3 :x 0 :y 190}) ((:gesture c) {:hit 105 :x 51 :y 0})])`);
+  const got = await cljs(page, `(let [c ${read("sound")} args (into {} (:args c)) r (fn [v] (second (second (last (:out ((:receive c) {:inlet 0 :value v :args args :state nil}))))))] [(nth (:melody (r [:melody 2 0])) 2) (nth (:levels (r [:level 5 1])) 4) ((:persist c) [:melody 2 0]) ((:persist c) [:level 5 1]) ((:gesture c) {:hit 3 :x 0 :y 190}) ((:gesture c) {:hit 105 :x 51 :y 0})])`);
   check("sound: a dot or a bar dragged is in the sound and in the text of its box", got === "[0 1 {:m2 0} {:l5 1} [:melody 3 0] [:level 5 5]]", got);
+  const where = await cljs(page, `(let [c ${read("sound")} args (into {} (:args c)) p (second (first (filter (fn [[i]] (= 1 i)) (:out ((:receive c) {:inlet 0 :value :bang :args args :state nil})))))]
+      [(mapv (fn [e] [(:freq e) (:dur e)]) (take 2 ((:make p)))) (mapv (fn [b] (:now (:state ((:receive c) {:inlet 1 :value b :args args :state nil})))) [0 3 4 15 16 17])])`);
+  check("sound: it gives a player its beats, silent, and shows every one of them", where === "[[[:rest 1] [:rest 1]] [0 3 4 15 0 1]]", where);
 }

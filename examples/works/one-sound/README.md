@@ -17,11 +17,13 @@ did influence him.
   the harmonic a mouth brings out in each beat; the bars, how loud each harmonic is.
 - **Singer.** The low note does not move. The mouth makes one of its harmonics much louder than the rest, and what was
   colour is heard as a melody. Drag a dot to change it; take it to the bottom, and the singer breathes.
-- **`:by :harp`.** The same melody on a jaw harp: a steel reed gives the low note, and the mouth chooses the harmonic.
+- **`:by :harp`.** The same melody on a jaw harp: a steel reed gives the low note, and the mouth chooses the harmonic. The
+  reed is plucked in a rhythm of its own, which changes from beat to beat; the score writes it.
 - **Ensemble.** The trombone and the double bass give the low E; then each harmonic comes in, from low to high, on an
   instrument. Up to when do you hear many notes, and from when a single sound? Drag a bar: that instrument plays louder.
-- **`drift`** takes the harmonics out of tune, the high ones more, and the sound comes apart. Only the ensemble can: the
-  harmonics of a voice or of a reed go with their low note.
+- **`drift`** takes the harmonics out of tune with the low note, the high ones more, in the three: the sound of the ensemble
+  comes apart, and the melody of the singer or of the jaw harp leaves its drone. An ensemble can do it; a real voice or a
+  real reed cannot, since their harmonics go with their low note.
 
 ## What it simplifies
 
@@ -31,13 +33,15 @@ This is an exercise, not a transcription of either music.
 12, as is described of singers of Tuva and Mongolia, who avoid the 7th and the 11th to stay pentatonic; the component lets
 you use them. There is one plain way of singing, with none of the styles, ornaments or words, and nothing of the places and
 the reasons for which it is sung. The voice is a rough synthetic one: a source and two resonances on the same harmonic.
-**The jaw harp** plays the singer's melody, not one of its own; we found no source on how it is played in Mongolia.
+**The jaw harp** plays the singer's melody, not one of its own, in a rhythm
+written for this example; we found no source on how it is played in Mongolia.
 
 ***Partiels.*** Only the idea of its opening is here, with none of its score. The clarinet on the third harmonic and the
 cello on the fifth are Grisey's; the rest of the sharing out is ours, as are the loudness of the bars, set by a description
 of the trombone's analysis and not by its figures. The entries are regular and there are sixteen beats: the piece takes its
 time, and repeats and changes the breath. `drift` is a simple formula in place of Grisey's own way out of the harmonic
-series. As in the piece, each instrument plays the nearest quarter tone.
+series. As in the piece, each instrument plays the nearest quarter tone; the voice and the jaw harp
+glide, and only their score is rounded.
 
 ## Files
 

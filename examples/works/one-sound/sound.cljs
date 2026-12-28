@@ -14,20 +14,23 @@
       x (fn [i] (+ 88 (* 17 i)))
       harmonic-at (fn [py] (let [k (js/Math.round (/ (- 190 py) 11))] (if (< k low) 0 (min k high))))
       level-at (fn [px] (api/clamp (js/Math.round (/ (- px 26) 5)) 0 9))
+      ;; the beats of the breath, silent: for a player that only says which one it is
+      beats (api/pbind-pattern {:freq :rest :dur 1} {:repeat :inf})
+      outs (fn [args state] [[1 beats] [0 [:sound (sound args state)]]])
       shown (fn [args state] (assoc (sound args state) :now (:now state)))]
   {;; ── about ──
    :class "sound" :license "MPL-2.0"
    :doc "A low E and its first sixteen harmonics over sixteen beats. Drag a dot: the harmonic brought out in that beat (5 … 13; lower, a breath). Drag a bar: how loud that harmonic is (0 … 9). Out: [:sound {:melody [harmonic …] :levels [level …]}]."
    :usage "sound m0 … m15 l1 … l16"
-   :io [2 1] :size [370 210]
+   :io [2 2] :size [370 210]
    ;; the levels follow what is said of the trombone's low E that Grisey had analysed: the fifth and the ninth harmonics
    ;; louder than the lower ones, and the higher ones trailing off
    :args (into (mapv vector ms [8 8 9 10 12 12 10 9 10 8 9 6 8 8 0 0])
                (mapv vector ls [6 6 6 5 9 6 5 5 8 5 4 4 3 3 2 2]))
    :help {:inlets ["[:melody beat harmonic] · [:level harmonic level] · bang: sends it again" "the beat of a player: lights where it is"]
-          :outlets ["[:sound {:melody [harmonic …] :levels [level …]}]"]}
+          :outlets ["[:sound {:melody [harmonic …] :levels [level …]}]" "its beats, silent: a pattern, for the player that goes back to the inlet on the right"]}
    ;; ── logic ──
-   :retext (fn [{:keys [args state]}] (let [st (dissoc state :melody :levels)] {:state st :out [[0 [:sound (sound args st)]]] :show (shown args st)}))
+   :retext (fn [{:keys [args state]}] (let [st (dissoc state :melody :levels)] {:state st :out (outs args st) :show (shown args st)}))
    :receive (fn [{:keys [inlet value args state]}]
               (if (= inlet 1)
                 (let [now (when (number? value) (mod (js/Math.floor (+ 1e-6 value)) n)) st (assoc state :now now)]
@@ -37,7 +40,7 @@
                                (and (= k :level) (number? a) (number? b)) (assoc state :levels (assoc (:levels s) (dec a) b))
                                :else state)]
                   (if (#{:melody :level :bang} k)
-                    {:state st :out [[0 [:sound (sound args st)]]] :show (shown args st)}
+                    {:state st :out (outs args st) :show (shown args st)}
                     {:state state}))))
    :gesture (fn [{:keys [hit x y]}]
               (cond (not (number? hit)) nil

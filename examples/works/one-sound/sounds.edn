@@ -15,19 +15,25 @@ declare options \"[nvoices:4]\";
 freq = hslider(\"freq\", 440, 40, 12000, 0.01);
 gain = hslider(\"gain\", 0.5, 0, 1, 0.01);
 gate = button(\"gate\");
+drift = hslider(\"drift\", 0, 0, 1, 0.001);
+// the higher the harmonic, the further it drifts from the low note, which stays: no real voice can
+away = exp(0.08 * (drift : si.smoo) * log(max(1, freq / 82.4069)));
 jitter = 1 + 0.003 * os.osc(4.7);
-cords = os.sawtooth(82.4069 * jitter);
-process = cords : fi.resonbp(freq, 30, 1 / 30) : fi.resonbp(freq, 30, 1 / 30) : *(en.asr(0.05, 1, 0.06, gate) * gain * 4);"
+cords = os.sawtooth(82.4069 * away * jitter);
+process = cords : fi.resonbp(freq * away, 30, 1 / 30) : fi.resonbp(freq * away, 30, 1 / 30) : *(en.asr(0.05, 1, 0.06, gate) * gain * 4);"
  :harp "import(\"stdfaust.lib\");
 // a plucked steel reed at the low E, and the mouth that brings out one of its harmonics
 declare options \"[nvoices:4]\";
 freq = hslider(\"freq\", 440, 40, 12000, 0.01);
 gain = hslider(\"gain\", 0.5, 0, 1, 0.01);
 gate = button(\"gate\");
+drift = hslider(\"drift\", 0, 0, 1, 0.001);
 e2 = 82.4069;
+// the higher the harmonic, the further it drifts from the reed, which stays: no real jaw harp can
+away = exp(0.08 * (drift : si.smoo) * log(max(1, freq / e2)));
 pluck = en.ar(0.002, 0.8, gate);
 reed = os.sawtooth(e2) : fi.highpass(1, 200);
-mouth = reed : fi.resonbp(freq, 16, 1 / 16) : fi.resonbp(freq, 10, 1 / 10);
+mouth = os.sawtooth(e2 * away) : fi.highpass(1, 200) : fi.resonbp(freq * away, 16, 1 / 16) : fi.resonbp(freq * away, 10, 1 / 10);
 process = (0.12 * reed + 4 * mouth + 0.4 * (no.noise : fi.resonbp(3000, 2, 1 / 2)) * en.ar(0.001, 0.02, gate)) * pluck * gain * 0.7 * en.asr(0.001, 1, 0.05, gate);"
  :low "import(\"stdfaust.lib\");
 // a trombone, and a double bass an octave below: the harder, the brighter

@@ -18,11 +18,13 @@ Stockhausen, usa canto de armónicos, y sí influyó en él.
 - **Canto.** La nota grave no se mueve. La boca hace que uno de sus armónicos suene mucho más que los demás, y lo que era
   color se oye como melodía. Arrastra un punto para cambiarla; si lo llevas abajo del todo, se respira.
 - **`:by :harp`.** La misma melodía en un arpa de boca: una lengüeta de acero da la nota grave y la boca elige el armónico.
+  La lengüeta se pulsa con un ritmo propio, que cambia de un pulso a otro; la partitura lo escribe.
 - **Conjunto.** El trombón y el contrabajo dan el mi grave; después entra cada armónico, de grave a agudo, en un
   instrumento. ¿Hasta cuándo oyes muchas notas y desde cuándo un solo sonido? Arrastra una barra: ese instrumento toca más
   fuerte.
-- **`drift`** desafina los armónicos, más cuanto más agudos, y el sonido se deshace. Solo puede el conjunto: los armónicos
-  de una voz o de una lengüeta van con su nota grave.
+- **`drift`** desafina los armónicos con la nota grave, más cuanto más agudos, en los tres: el sonido del conjunto se
+  deshace, y la melodía del canto o del arpa de boca se aparta de su bordón. Un conjunto puede hacerlo; una voz o una
+  lengüeta de verdad, no, porque sus armónicos van con su nota grave.
 
 ## Qué simplifica
 
@@ -32,14 +34,16 @@ Es un ejercicio, no una transcripción de ninguna de las dos músicas.
 y 12, como se describe de cantantes de Tuvá y Mongolia, que evitan el 7 y el 11 para seguir siendo pentatónicos; el
 componente te deja usarlos. Hay una sola manera de cantar, sin los estilos, los adornos ni las palabras, y sin nada de los
 lugares y los motivos por los que se canta. La voz es sintética y tosca: una fuente y dos resonancias sobre el mismo
-armónico. **El arpa de boca** toca la melodía del canto, no una suya; no hemos encontrado una fuente sobre cómo se toca en
+armónico. **El arpa de boca** toca la melodía del canto, no una suya, con un
+ritmo escrito para este ejemplo; no hemos encontrado una fuente sobre cómo se toca en
 Mongolia.
 
 ***Partiels.*** Aquí solo está la idea de su comienzo, sin nada de su partitura. El clarinete en el tercer armónico y el
 violonchelo en el quinto son de Grisey; el resto del reparto es nuestro, como la fuerza de las barras, puesta según una
 descripción del análisis del trombón y no según sus cifras. Las entradas son regulares y hay dieciséis pulsos: la pieza se
 toma su tiempo, y repite y cambia la respiración. `drift` es una fórmula simple en lugar del camino de Grisey para salir de
-la serie armónica. Como en la pieza, cada instrumento toca el cuarto de tono más cercano.
+la serie armónica. Como en la pieza, cada instrumento toca el cuarto de tono más cercano; la voz y el arpa de
+boca se deslizan, y solo se redondea su partitura.
 
 ## Archivos
 
