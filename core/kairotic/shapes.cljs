@@ -12,6 +12,10 @@
 ;;   [:path   {:points [[x y] …] :closed true}]   a polyline (a waveform, an envelope…)
 ;;   [:text   {:x :y :anchor :start|:middle|:end :size 11} "text"]
 ;;   [:curve  {:points [[x y] …]}]                 a smooth path through the points (Catmull–Rom)
+;;   [:image  {:x :y :w :h :src "data:image/png;base64,…"}]  a picture painted in a palette colour (:fill,
+;;                                                  :ink by default) where it is opaque: a spectrogram, a
+;;                                                  heat map, too many cells for shapes. Only a PNG as a
+;;                                                  data URL, used as a mask, so it follows the theme
 ;;   [:group  {:x :y :rotate :scale} [shape …]]    shapes moved (x y), turned (degrees, clockwise) and scaled
 ;;                                                  together; groups can hold groups (4 deep)
 ;;
@@ -76,6 +80,22 @@
                                " " (n (- x2 (/ (- x3 x1) 6))) " " (n (- y2 (/ (- y3 y1) 6)))
                                " " (n x2) " " (n y2)))))))))
 
+(def png-src #"data:image/png;base64,[A-Za-z0-9+/]+=*")
+
+(defn image-svg
+  "An :image shape: the rectangle filled in its palette colour through the picture as an alpha mask (a mask
+   id from the picture itself, so the same picture twice is one mask)."
+  [o]
+  (let [src (:src o)]
+    (if-not (and (string? src) (re-matches png-src src))
+      ""
+      (let [id (str "kimg" (js/Math.abs (hash src)))
+            [x y w h] [(n (:x o)) (n (:y o)) (n (max 0 (:w o 0))) (n (max 0 (:h o 0)))]
+            f (if (palette (:fill o)) (:fill o) :ink)]
+        (str "<mask id=\"" id "\" maskUnits=\"userSpaceOnUse\" style=\"mask-type:alpha\"><image href=\"" src "\" x=\"" x "\" y=\"" y
+             "\" width=\"" w "\" height=\"" h "\" preserveAspectRatio=\"none\" style=\"image-rendering:pixelated\"></image></mask>"
+             "<rect x=\"" x "\" y=\"" y "\" width=\"" w "\" height=\"" h "\" mask=\"url(#" id ")\"" (classes (assoc o :fill f) nil f) "></rect>")))))
+
 (defn points-of [o] (filter (fn [p] (and (sequential? p) (= 2 (count p)))) (take 2000 (:points o))))
 
 (declare shapes-str)
@@ -96,6 +116,7 @@
                       (shapes-str text (inc depth)) "</g>"))
         :rect (str "<rect x=\"" (n (:x o)) "\" y=\"" (n (:y o)) "\" width=\"" (n (max 0 (:w o 0))) "\" height=\"" (n (max 0 (:h o 0)))
                    "\" rx=\"" (n (:r o 0)) "\"" (classes o :ink nil) "></rect>")
+        :image (image-svg o)
         :circle (str "<circle cx=\"" (n (:cx o)) "\" cy=\"" (n (:cy o)) "\" r=\"" (n (max 0 (:r o 0))) "\"" (classes o :ink nil) "></circle>")
         :line (str "<line x1=\"" (n (:x1 o)) "\" y1=\"" (n (:y1 o)) "\" x2=\"" (n (:x2 o)) "\" y2=\"" (n (:y2 o)) "\"" (classes o :ink nil) "></line>")
         :arc (if-let [d (arc-d (n (:cx o)) (n (:cy o)) (n (:r o)) (n (:from o 0)) (n (:to o 360)))]

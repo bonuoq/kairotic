@@ -3,6 +3,7 @@
 (ns kairotic.test.views
   (:require [kairotic.components :as comp]
             [kairotic.canvas :as cv]
+            [kairotic.shapes :as shapes]
             [kairotic.test :as t]))
 
 (def fq (-> cv/empty
@@ -82,3 +83,13 @@
     (t/is "an empty canvas too" (string? (comp/source-of {:text "canvas"})))
     (t/eq "a code box gives its source" (comp/source-of {:text "tree" :data {:source "[:voice \"c4\"]"}}) "[:voice \"c4\"]")
     (t/is "a bang has no source" (nil? (comp/source-of {:text "bang"})))))
+
+(t/run! "an :image shape"
+  (fn []
+    (let [png "data:image/png;base64,iVBORw0KGgo="
+          svg (shapes/svg [[:image {:x 4 :y 4 :w 320 :h 160 :src png}]])]
+      (t/is "a PNG as a data URL is drawn as a mask over a rectangle" (and (re-find #"<mask " svg) (re-find #"mask=\"url\(#kimg" svg)))
+      (t/is "... in the ink of the theme by default" (re-find #"f-ink" svg))
+      (t/is "... or in a palette colour" (re-find #"f-accent" (shapes/svg [[:image {:w 1 :h 1 :src png :fill :accent}]])))
+      (t/eq "anything else is not drawn (no markup can come in)" (shapes/svg [[:image {:src "javascript:alert(1)"}] [:image {:src (str png "\"><script>")}]]) "")
+      (t/is "it is a shape a view can hold" (comp/draw-shape? [:image {:src png}])))))

@@ -6,6 +6,11 @@
   draws a melody from them, and an ensemble shares them out until they are one timbre, as at the opening of Grisey's
   *Partiels*. Drag a harmonic of the melody or how loud each one is, and both scores follow; `drift` stretches or
   compresses the series, and is heard and drawn. Its README (English and Spanish) says what it simplifies of each music.
+- **`spectrogram~`, a sound over time (@kairotic/analysis 0.10.0).** Time goes to the right over `beats` pulses (a bang on
+  its right inlet is a pulse, as in `phase`; `:reset` starts at the first one), pitch goes up from lo to hi Hz (a log axis
+  as in `canvas hz` and `spectrum~`, linear in Hz with `lin`), and it is darker when louder. It draws with a new shape,
+  `[:image {:x :y :w :h :src}]`: a PNG used as a mask in a palette colour, so it follows the theme and carries no markup
+  (#650: what was written and what sounds, side by side).
 - **What is pressed in a `cac` box is written in the work** (@kairotic/cac 0.24.0, #323, #650). A cadence, a bass, an
   alternative, another realization, a level, a voice held, a note fixed or a measure kept were lost with ■, on closing the
   work and when the box's text was rewritten. Each press is now a step of the history, in the box's data: ⌘Z undoes it, and
