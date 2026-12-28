@@ -354,7 +354,7 @@
   (cond
     (= k :print) (print! at x label)
     ;; a box keeps what it found (a task's outcome) as its data: a gesture of whoever made it happen
-    (= k :keep) (when-not *remote* (when-let [f (:effect-hook @rt)] (f id [k x] at)))
+    (= k :keep) (when-not *remote* (when-let [f (:effect-hook @rt)] (f id [k x label] at)))
     ;; a take kept for whoever played it (discussion #289): only where it was played, not in a jam's other pages
     (= k :take) (when-not *remote* (when-let [f (:effect-hook @rt)] (f id [k x] at)))
     ;; a timeline box asked to write (its keys, or where its lines stand as their pins): a gesture, not from a jam
@@ -483,7 +483,11 @@
       (doseq [[a oo bb ii] (:lines p) :when (and (= a id) (= oo o))]
         (deliver! p bb ii v at)))))
 
-(defn deliver! [p id inlet value at]
+(defn deliver!
+  "Value reaches inlet `inlet` of box id at instant `at`. `hand?`: a person gave it to this very box (a press on it, the
+   REPL), and no line brought it: :receive reads it as :hand."
+  ([p id inlet value at] (deliver! p id inlet value at false))
+  ([p id inlet value at hand?]
   (cond
     @held nil
     (>= (swap! counter inc) 20000)
@@ -496,14 +500,14 @@
         (when-let [f (:receive d)]
           (let [[bid bdata] (when (:reads-buffer d) (buffer-of p id))
                 r (try (f {:id id :state (get-in @rt [:states id]) :args (comp/args-for d (:text b)) :text (:text b) :data (:data b)
-                           :inlet inlet :value value :at at :buffer bdata :buffer-id bid})
+                           :inlet inlet :value value :at at :hand hand? :buffer bdata :buffer-id bid})
                        (catch :default e
                          {:effects [[:print (str (comp/klass (:text b)) " " (name id) ": " (or (.-message e) e))]]}))]
             (carry-out! p id r at)
             (when (hot-box? d (:text b))
               (cond (and (= inlet 0) (not (keyword? value))) (swap! hot-last assoc id value)
                     (and (number? inlet) (pos? inlet) (contains? @hot-last id))
-                    (deliver! p id 0 (get @hot-last id) at)))))))))
+                    (deliver! p id 0 (get @hot-last id) at))))))))))
 
 (defn report!
   "From the sound back to the messages: an audio node gives its own box a value it found (a level, a
@@ -617,12 +621,14 @@
 
 (defn inject!
   "A gesture (or the REPL) sends a message to a box right now. It travels with or without ▶; without it
-   there is no sound and no time (what a box asks for later only happens with ▶ on)."
-  [patch-fn id inlet value]
+   there is no sound and no time (what a box asks for later only happens with ▶ on). `hand?`: given by a person to
+   this box (:hand in its :receive), and not by the page."
+  ([patch-fn id inlet value] (inject! patch-fn id inlet value false))
+  ([patch-fn id inlet value hand?]
   (swap! rt assoc :patch-fn patch-fn :loops #{})
   (when (:on @rt) (sync!))
   (fresh-instant!)
-  (deliver! (patch) id inlet value (message-time)))
+  (deliver! (patch) id inlet value (message-time) hand?)))
 
 (defn emit!
   "A box sends a value out of its outlet o, as if it had produced it (a data box that changed)."

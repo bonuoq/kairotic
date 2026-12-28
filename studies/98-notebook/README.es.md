@@ -86,7 +86,7 @@ tiene que seguir ahí en la siguiente.
   segundos el primero, hasta cuarenta todos).
 - **`:limits`** dice entre qué valores puede estar un número del texto: `[["@main" :figuration 0] 0 5]`.
 - **Parar es silencio, no ■**: se manda parar a los que tocan y el patch sigue, porque ■ empieza todas las cajas de nuevo y
-  se perdería lo elegido.
+  habría que volver a buscar lo elegido.
 
 La obra se escribe línea a línea como código (`notebooks/canon.work.edn`), como lo muestra la pestaña Code. El enlace es
 un solo archivo, `kairotic/window.cljs`, que se evalúa en el marco, donde está el REPL; de la app solo ha cambiado que `presentation` admite lugares. No se
@@ -101,7 +101,8 @@ Lo que ha enseñado de la app, por decidir allí:
   no era un número entero de compases (`mt canon 2 7` en 4/4). Corregido en la app.
 - Si se arranca desde otra línea antes de que main haya sonado, ▶ no manda los trees; la ventana los pide.
 - Lo que se pulsa en una caja `cac` (un bajo, un nivel, un compás fijado) no queda escrito en el patch: ■ lo pierde, y
-  reescribir el texto de la caja, también.
+  reescribir el texto de la caja, también. Corregido en la app: está en los datos de la caja, y cada pulsación es un paso
+  de la historia.
 - `cac judge` a cuatro voces dice la primera regla rota y nada más; su ayuda promete el tree con un porqué en cada nota.
   Además pide a una melodía dada dos reglas (cómo salta y cómo acaba) que `cac inner` no le pide: aquí un estilo las aparta.
 - En un marco, pulsar en el patch no lleva el foco del teclado; lo da la página.

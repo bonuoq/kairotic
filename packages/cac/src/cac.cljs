@@ -27,9 +27,9 @@
 ;; (Analysis).
 (let [origins ["npm:@kairotic/rules@0.46.0/dist/rules.mjs" "kairotic/packages/rules/rules.mjs"]
       canon-origins ["npm:@kairotic/rules@0.46.0/dist/canon.mjs" "kairotic/packages/rules/canon.mjs"]
-      inner-origins ["npm:@kairotic/cac@0.23.0/dist/inner.mjs" "kairotic/packages/cac/inner.mjs"]
-      continuo-origins ["npm:@kairotic/cac@0.23.0/dist/continuo.mjs" "kairotic/packages/cac/continuo.mjs"]
-      aside-origins ["npm:@kairotic/cac@0.23.0/dist/aside.mjs" "kairotic/packages/cac/aside.mjs"]
+      inner-origins ["npm:@kairotic/cac@0.24.0/dist/inner.mjs" "kairotic/packages/cac/inner.mjs"]
+      continuo-origins ["npm:@kairotic/cac@0.24.0/dist/continuo.mjs" "kairotic/packages/cac/continuo.mjs"]
+      aside-origins ["npm:@kairotic/cac@0.24.0/dist/aside.mjs" "kairotic/packages/cac/aside.mjs"]
       ;; how long the page may count, and search when it cannot (ms): past them the page would freeze (a long bass
       ;; without figures in four parts takes minutes to count), so the box gives up counting and finds a realization
       ;; by search, or says it found none in time
@@ -210,6 +210,30 @@
               (let [dx (/ w (max 1 (count vs))) h (- row-h 8)
                     py (fn [m] (+ y 4 (* h (/ (- hi m) (max 1 (- hi lo))))))]
                 [:path (merge {:points (vec (mapcat (fn [i m] [[(+ x (* i dx)) (py m)] [(+ x (* (inc i) dx)) (py m)]]) (range) vs))} opts)]))
+      ;; ── what is pressed in the box is kept in its data, one step of the history: beside it, what it was chosen for (a
+      ;; digest of the voices given and of what was asked by message), so that it is not applied to anything else. A choice
+      ;; is kept by its id; a realization drawn by chance, by its seed, and only for the same words in the box ──
+      digest (fn [x] (let [s (pr-str x) n (count s)]
+                       (loop [i 0 h 2166136261]
+                         (if (= i n) (.toString (unsigned-bit-shift-right h 0) 36) (recur (inc i) (js/Math.imul (bit-xor h (.charCodeAt s i)) 16777619))))))
+      heard-as (fn [ns] (mapv (juxt :t :dur :pitch :fig :local) ns))
+      chosen-for (fn [st tree text]
+                   (let [given [(:key (api/tree-attrs tree)) (mapv heard-as (voices-of tree)) (vec (sort-by key (:over st)))]]
+                     {:pick (digest [(:op st) given]) :draw (digest [(str/trim (str text)) given])}))
+      ;; what the data keep of kind k, if it was chosen for what the box has now
+      kept-of (fn [st data by k] (when (and (:of data) (= (:of data) (get-in st [:of by]))) (get data k)))
+      place-of (fn [rows id] (first (keep-indexed (fn [i r] (when (= id (:id r)) i)) rows)))
+      unit-of (fn [st args] (let [u (or (:unit st) (:unit args))] (if (and (number? u) (pos? u)) u 1)))
+      ;; what the box would keep, as it is now (nil: nothing chosen)
+      keeps (fn [{:keys [op of ob alts rows chosen made] :as st} args]
+              (case op
+                (:cadence :bass) (when-let [r (when chosen (get rows chosen))] {:of (:pick of) :choose (:id r)})
+                :inner (cond (and (:continuo st) (:sent st)) {:of (:draw of) :continuo made}
+                             (and ob chosen) (let [a (get alts chosen)] (if (:any a) {:of (:draw of) :any (:seed a)} {:of (:pick of) :choose (:id a)})))
+                (:partimento :imitation) (when (and made (or ob (:continuo st))) {:of (:draw of) :draw made})
+                :figuration (let [m (merge (select-keys st [:level :sharing :hold]) (into {} (filter (comp seq val)) (select-keys st [:fixed :frozen])))]
+                              (when (seq m) (assoc m :written (:written st) :over (assoc (:was st) :unit (unit-of st args)))))
+                nil))
       ;; ── cac cadence and cac bass: from a melody, how its phrase may end and the basses that lead there ──
       cadence-types [:authentic :authentic-6 :plagal :half :phrygian :deceptive]
       phrase-op? (fn [op] (contains? #{"cadence" "bass"} (some-> op name)))
@@ -261,7 +285,7 @@
                        worst (when (seq (:claims a)) (apply max-key #(- (:cost %) (cost best (:rule %))) (:claims a)))]
                    (str "costs " (.toFixed (- (:cost a) (:cost best)) 1) " more than ★" (when (:why worst) (str ", most for: " (:why worst)))))))
       phrase-receive
-      (fn [{:keys [inlet value state args]}]
+      (fn [{:keys [inlet value state args text data]}]
         (let [st (assoc (or state {}) :op (keyword (name (:op args)))) cad? (= :cadence (:op st)) title (str "cac " (name (:op st)))
               over? (and (vector? value) (#{:cadence :passage :key :unit} (first value)))
               st (if over? (assoc-in st [:over (first value)] (second value)) st)
@@ -279,7 +303,7 @@
                               ;; (cac bass: the bass's last notes in the tree are the cadence, unless another is asked for)
                               want (cond want (if (and cad? (:any want)) nil want)
                                          (and (not cad?) (some some? (:notes phrase))) {:id (get-in root [:cadence :id]) :notes (:notes phrase)})]
-                          {:state (assoc (dissoc st :rows :chosen :steps :told) :tree tree :phrase phrase :spec spec :want want :turn turn :passage (boolean passage) :waiting true)
+                          {:state (assoc (dissoc st :rows :chosen :steps :told) :of (chosen-for st tree text) :tree tree :phrase phrase :spec spec :want want :turn turn :passage (boolean passage) :waiting true)
                            :show {:main title :sub (if cad? "listening to how it may end…" "looking for a cadence…")}
                            :effects [[:phrase {:turn turn :fresh true :ask (if cad? "cadences" "plan") :spec spec :args [want]}]]})
                         {:state st :show {:main title :sub "✗ a melody: no notes in the tree"}}))
@@ -324,24 +348,32 @@
                                                                       (when-not cad? {:cadence (get-in x [:cadence :id])}))) rows)
                                    :refused (mapv #(select-keys % [:type :why]) (:out st)) :waiting (boolean (:waiting st))}]
                                [0 (phrase-tree st (assoc r :why (str title ": " (:label r) (when cad? (str ", " (str/join " – " (:chords r)))) " (" why ")")) (if cad? (:at r) 0) h c)]]}))
+              ;; the row the data keep, or the first; while more are coming, a kept one is waited for
+              settle (fn [st]
+                       (let [id (kept-of st data :pick :choose) i (when id (place-of (:rows st) id))]
+                         (cond i (offer st i :musician)
+                               (and id (:waiting st)) (let [st (dissoc st :chosen)] {:state st :show (face st)})
+                               :else (offer st 0 :engine))))
               arrived (fn [st {:keys [rows why out] :as v}]
                         (cond
                           cad? (let [st (assoc st :key (:key v) :mode (:mode v) :rows (vec rows) :out out :waiting false)]
-                                 (if (seq rows) (offer st 0 :engine) (fail st why {:key (:key v) :refused (mapv #(select-keys % [:type :why]) out)})))
+                                 (if (seq rows) (settle st) (fail st why {:key (:key v) :refused (mapv #(select-keys % [:type :why]) out)})))
                           ;; the plan: which cadence, and what will be asked for
                           (contains? v :steps) (let [st (assoc st :key (:key v) :mode (:mode v) :cadence (:cadence v) :steps (vec (:steps v)) :rows [] :any (nil? (:cadence v)) :recommended (nil? (:want st)))]
                                                  {:state st :show (face st) :effects (asking st)})
                           (and why (nil? (:rows st))) (fail st why {:key (:key v)})
                           ;; the basses of one origin more: their rows after those there are; the first of all goes out
-                          :else (let [had (count (:rows st)) st (-> st (update :rows into (map #(assoc % :cadence (:cadence v))) rows) (update :steps subvec 1))
+                          :else (let [st (-> st (update :rows into (map #(assoc % :cadence (:cadence v))) rows) (update :steps subvec 1))
                                       st (assoc st :waiting (boolean (seq (:steps st))))]
-                                  (cond (and (zero? had) (seq rows)) (assoc (offer st 0 :engine) :effects (asking st))
+                                  (cond (and (nil? (:chosen st)) (seq (:rows st))) (assoc (settle st) :effects (asking st))
                                         (and (empty? (:rows st)) (not (:waiting st))) (fail st (str "no bass inside it takes an alto and a tenor, nor a continuo" (when-let [c (:cadence st)] (str " (" (:label c) " in " (:key c) ")"))) {:key (:key st)})
                                         :else {:state st :show (face st) :effects (asking st)}))))]
           (cond
             (= inlet :task) (cond (not= (:turn (:arg value)) (:turn st)) {:state st}
                                   (:error value) (fail st (:error value) nil)
                                   :else (arrived st (:value value)))
+            ;; the data changed (⌘Z, a moment of the history): the row they keep now
+            (= inlet :data) (if (and (seq (:rows st)) (not= value (keeps st args))) (settle st) {:state st})
             over? (if (:tree st) (start st (:tree st)) {:state st})
             (and (vector? value) (= :choose (first value)))
             (let [x (second value) i (if (number? x) x (first (keep-indexed (fn [i r] (when (or (= x (:id r)) (= (some-> x name) (:type r))) i)) (:rows st))))]
@@ -393,18 +425,21 @@
             :sharing [:sharing (let [ks (mapv first sharings)] (nth ks (mod (inc (or (first (keep-indexed (fn [i x] (when (= x sharing) i)) ks)) 0)) (count ks))))]
             nil)))
       figuration-receive
-      (fn [{:keys [inlet value state args text]}]
+      (fn [{:keys [inlet value state args text data]}]
         ;; (the level is the number written in the box: the arguments cannot tell a 4 from their default)
-        (let [st (assoc (or state {}) :op :figuration) title "cac figuration"
+        (let [title "cac figuration"
               words (keep #(get args %) [:voices :key :temp :seed]) word (fn [k] (some #(when (and (or (keyword? %) (symbol? %) (string? %)) (= (name %) (name k))) k) words))
-              level (fn [st] (let [x (if (contains? st :level) (:level st) (some-> (re-find #"\s(\d)(?=\s|$)" (str text)) second js/parseInt))]
+              ;; the level and the sharing written in the box: what was chosen instead of others is not kept
+              written {:level (some-> (re-find #"\s(\d)(?=\s|$)" (str text)) second js/parseInt) :sharing (some (fn [[k]] (word k)) sharings)}
+              settings (into {} (filter (fn [[k]] (= (get written k) (get-in data [:written k])))) (select-keys data [:level :sharing]))
+              st (assoc (or state settings) :op :figuration :written written)
+              level (fn [st] (let [x (if (contains? st :level) (:level st) (:level written))]
                                (cond (number? x) (api/clamp (js/Math.round x) 0 5) (and (sequential? x) (seq x) (every? number? x)) (mapv #(api/clamp (js/Math.round %) 0 5) x) :else best-level)))
-              sharing (fn [st] (or (:sharing st) (some (fn [[k]] (word k)) sharings) :chorales))
+              sharing (fn [st] (or (:sharing st) (:sharing written) :chorales))
               ;; (the melody is held from the start, unless it is what the sharing ornaments)
               hold (fn [st] (or (:hold st) (if (= :melody (sharing st)) [] [(first (:names st))])))
-              unit-of (fn [st] (let [u (or (:unit st) (:unit args))] (if (and (number? u) (pos? u)) u 1)))
               spec-of (fn [st]
-                        (let [u (unit-of st)]
+                        (let [u (unit-of st args)]
                           {:voices (mapv (fn [nm ns] {:name nm :notes (mapv (fn [e] (cond-> {:t (:t e) :dur (:dur e) :midi (:pitch e) :name (or (:name e) (api/midi-name (:pitch e)))}
                                                                                       (:fig e) (assoc :fig (str (:fig e))) (:local e) (assoc :key (name (:local e))))) ns)})
                                          (:names st) (:voices st))
@@ -415,8 +450,8 @@
               ask (fn [st] (let [st (assoc st :turn (inc (:turn st 0)))]
                              {:state st :effects [[:figuration {:turn (:turn st) :ask "figure" :spec (spec-of st)}]]}))
               fail (fn [st why] {:state (dissoc st :got :levels :levels-of) :show {:main title :sub (str "✗ " why)} :out [[1 {:why why}]]})
-              ;; a tree: its voices, the melody first and the bass last. What was fixed by hand stays where the voices are as
-              ;; many and as long; a figure, and a measure kept, where its voice is the same
+              ;; a tree: its voices, the melody first and the bass last. What was fixed by hand, here or in the data, stays
+              ;; where the voices are as many and as long; a figure, and a measure kept, where its voice is the same
               start (fn [st tree]
                       (let [vs (voices-of tree)]
                         (if (empty? vs)
@@ -424,13 +459,16 @@
                           (let [mel (melody-of vs) low (first vs) vs (if (next vs) (-> [mel] (into (reverse (remove #(or (= % mel) (= % low)) vs))) (conj low)) [mel])
                                 own (mapv (fn [ns] (let [x (:voice (first ns))] (when (string? x) x))) vs)
                                 names (if (and (every? some? own) (apply distinct? own)) own (mapv #(if (= % (dec (count vs))) "bass" (str "voice " (inc %))) (range (count vs))))
-                                shape (fn [ns] (mapv (juxt :t :dur :pitch) ns)) end (fn [vs] (reduce max 0 (map (fn [ns] (+ (:t (peek ns)) (:dur (peek ns)))) vs)))
-                                alike (and (= names (:names st)) (= (end vs) (end (:voices st)))) same (when alike (set (keep-indexed (fn [i nm] (when (= (shape (nth vs i)) (shape (nth (:voices st) i))) nm)) names)))
-                                keeps (fn [m] (into {} (filter (fn [[[v] x]] (or (keyword? x) (contains? same v))) m)))]
-                            (ask (cond-> (assoc st :tree tree :voices vs :names names :bar-beats (bar-of tree) :fixed (if alike (keeps (:fixed st)) {})
-                                                :frozen (if alike (into {} (for [[b m] (:frozen st) :let [m (keeps m)] :when (seq m)] [b m])) {}))
-                                   (not alike) (dissoc :hold :panel)
-                                   true (dissoc :got)))))))
+                                was {:names names :end (reduce max 0 (map (fn [ns] (+ (:t (peek ns)) (:dur (peek ns)))) vs)) :voices (mapv #(digest (mapv (juxt :t :dur :pitch) %)) vs)}
+                                alike? (fn [x] (and x (= (select-keys was [:names :end]) (select-keys x [:names :end]))))
+                                [from before] (cond (alike? (:was st)) [st (:was st)]
+                                                    (and (alike? (:over data)) (= (unit-of st args) (get-in data [:over :unit]))) [data (:over data)])
+                                same (set (map-indexed (fn [i nm] (when (= (nth (:voices was) i) (get (:voices before) i)) nm)) names))
+                                held-to (fn [m] (into {} (filter (fn [[[v] x]] (or (keyword? x) (contains? same v))) m)))
+                                st (-> (dissoc st :hold :panel :got) (merge (select-keys from [:hold :panel]))
+                                       (assoc :tree tree :voices vs :names names :was was :bar-beats (bar-of tree) :fixed (held-to (:fixed from))
+                                              :frozen (into {} (for [[b m] (:frozen from) :let [m (held-to m)] :when (seq m)] [b m]))))]
+                            (ask (assoc st :by (if (keeps st args) :musician :engine)))))))
               ;; the box's face, and what it says
               face (fn [st]
                      (let [{:keys [got names levels panel]} st {:keys [warnings moving n bar who given still]} got lv (level st) at (fn [v] (first (keep-indexed (fn [i x] (when (= x v) i)) names)))]
@@ -443,7 +481,7 @@
               ;; sent out: the voices figured, with what the tree given says at its root; and the decision, as docs/engines.md
               ;; writes a trace
               offer (fn [st by]
-                      (let [{:keys [got levels names tree]} st lv (level st) nm (sharing-name (sharing st)) u (unit-of st)
+                      (let [{:keys [got levels names tree]} st lv (level st) nm (sharing-name (sharing st)) u (unit-of st args)
                             why (if (number? lv) (str "level " lv ", " (nth level-names lv) "; who moves: " nm) (str "a level a measure: " (str/join " " lv) "; who moves: " nm))
                             end (or (tree-end tree) 0)]
                         [[1 (cond-> {:step :figuration :place {:id "figuration" :label "the notes between the principal ones"} :chosen lv :by by :why why
@@ -474,13 +512,17 @@
                 (= "levels" (:ask arg)) (let [st (assoc st :levels value :levels-of (dissoc (:spec arg) :level))] {:state st :show (face st)})
                 :else (let [st (update st :panel merge value)] {:state st :show (face st) :out [[1 {:step :figures :place {:id (str (:voice value) ":" (:unit value)) :label (str (:voice value) ", quarter " (inc (:unit value)))}
                                                                                                     :now (:now value) :alternatives (vec (remove :no (:rows value))) :refused (filterv :no (:rows value))}]]})))
+            ;; the data changed (⌘Z, a moment of the history): what they keep now, over the same voices
+            (= inlet :data) (if (and (:tree st) (not= value (keeps st args)))
+                              (start (merge (dissoc st :level :sharing :hold :fixed :frozen :was :panel) settings) (:tree st))
+                              {:state st})
             ;; what is asked of the box, by a press or by a message
             (#{:level :sharing :hold :unit :key} k)
             (let [st (-> (if (nil? a) (dissoc st k) (assoc st k (case k :sharing (keyword a) :hold (mapv name a) :key (name a) a))) (assoc :by :musician))]
               (cond (and (= k :sharing) a (not (sharing-name (keyword a)))) {:state state :show (assoc (face state) :sub (str "✗ no sharing " (name a) ": " (str/join ", " (map (comp name first) sharings))))}
                     (:tree st) (ask (cond-> st (= k :unit) (assoc :fixed {} :frozen {}) (= k :unit) (dissoc :panel)))
                     :else {:state st}))
-            (nil? (:got st)) (if (api/tree? value) (start (assoc st :by :engine) value) {:state st})
+            (nil? (:got st)) (if (api/tree? value) (start st value) {:state st})
             (= k :fix) (if (cell? (some-> a name) b) (ask (assoc (if (nil? c) (update st :fixed dissoc [(name a) b]) (assoc-in st [:fixed [(name a) b]] c)) :by :musician)) {:state st})
             ;; a measure (from 1) kept as it is: what each voice plays there, whatever the level says next
             (= k :bar) (let [{:keys [bar n chosen given]} (:got st) units (when (and (number? a) (pos? a)) (range (* bar (dec a)) (min (* bar a) (dec n))))]
@@ -494,7 +536,7 @@
                              (let [st (dissoc st :panel)] {:state st :show (face st)}))
             ;; (the same tree again, and a bang: what there is, sent again)
             (or (= value (:tree st)) (= value :bang)) {:state st :out (offer st (:by st :engine))}
-            (api/tree? value) (start (assoc st :by :engine) value)
+            (api/tree? value) (start st value)
             :else {:state st})))
       figuration-draw
       (fn [{:keys [main sub level levels names hold sharing n bar still who given warned frozen fixed panel]}]
@@ -686,13 +728,23 @@
                                                (.partsOf m (name k)) (assoc :parts (.partsOf m (name k)))
                                                (:extends v) (assoc :extends (:extends v)))]))))))}
 
+   ;; ── data: what was pressed in it, and what for ──
+   :model {:empty nil
+           :step (fn [d _] d)
+           :load (fn [d] (when (map? d) (select-keys d [:of :choose :any :continuo :draw :level :sharing :hold :fixed :frozen :written :over])))
+           :code (fn [id d] (when (seq d) [(str "(keep! " id " " (pr-str d) ")")]))}
+   :on-data true
+
    ;; ── logic ──
-   :receive (fn [{:keys [inlet value state args] :as msg}]
+   ;; what a person asks of this box (a press on it, the REPL) over the same voices is kept in its data, when it chooses
+   ;; something else; what comes by a line is not, nor what the engine chooses by itself
+   :receive (fn [{:keys [hand data args state] :as msg}]
+             (let [r
               (cond
                (phrase-op? (:op args)) (phrase-receive msg)
                (figuration? args) (figuration-receive msg)
                :else
-               (let [st (or state {})
+               (let [{:keys [inlet value text]} msg st (or state {})
                     op (or (some-> (:op args) name keyword) :partimento)
                     st (assoc st :op op)
                     ;; a change asked for on the way: kept, and the tree done again
@@ -701,7 +753,7 @@
                     temp (or (get-in st [:over :temp]) (:temp args) 0.5)
                     arg (fn [k dflt] (let [v (get-in st [:over k] (get args k))] (if (nil? v) dflt v)))
                     build (fn [st tree]
-                            (let [vs (voices-of tree)]
+                            (let [vs (voices-of tree) st (assoc (dissoc st :made :chosen) :of (chosen-for st tree text))]
                               (cond
                                 (empty? vs) {:state st :show {:main "cac" :sub "✗ no notes in the tree"}}
                                 ;; cac imitation: the highest voice is the dux; the comes is found against it
@@ -788,11 +840,15 @@
                                           (lens-msg st))}))
                     alt-of (fn [a] (-> (js->clj a :keywordize-keys true) (select-keys [:id :label :cost :claims :why :warning])
                                        (update :cost #(/ (js/Math.round (* 100 %)) 100)) (assoc :R (.-R a))))
+                    ;; the first seed there is, and how a realization is drawn
+                    seed-0 (arg :seed 1) next-seed (fn [x] (mod (* (or x 1) 48271) 2147483647)) drawn-by (fn [how] (if (= how :any) :any :engine))
                     ;; a continuo: a realization, another than the last one drawn (freer each time it comes out the same: a
                     ;; short phrase has few the engine likes), or any valid one
+                    draw-at (fn [st {:keys [seed how j] :as made}]
+                              (some-> (js->clj (.draw (:continuo st) #js {:seed (+ (* 7919 j) seed) :temp (* temp (inc (/ j 2))) :any (= how :any)}) :keywordize-keys true) (assoc :made made)))
                     draw-one (fn [st how]
                                (loop [j 0]
-                                 (let [d (js->clj (.draw (:continuo st) #js {:seed (+ (* 7919 j) (:seed st 1)) :temp (* temp (inc (/ j 2))) :any (= how :any)}) :keywordize-keys true)]
+                                 (let [d (draw-at st {:seed (:seed st 1) :how (drawn-by how) :j j})]
                                    (if (and d (< j 11) (= (:R d) (:R (:drawn st)))) (recur (inc j)) d))))
                     in-key (fn [ob] (str (.. ob -key -tonic) " " (.. ob -key -mode)))
                     said (fn [ob d] {:warnings (notes-of-units ob (:warnings d)) :facts (notes-of-units ob (:facts d))})
@@ -804,7 +860,7 @@
                                                    (when (seq (:warnings d)) (str ": " (str/join "; " (distinct (map :why (:warnings d))))))
                                                    (when inner (str " · " (:no st))))
                                           tree (continuo-tree ob st (clj->js (:R d)) (:warnings d))]
-                                      {:state (assoc st :drawn d :sent true :seed (mod (* (or (:seed st) 1) 48271) 2147483647))
+                                      {:state (assoc st :drawn d :made (:made d) :sent true :seed (next-seed (:seed (:made d))))
                                        :show (cond-> {:main (str "cac " (name op) " · " (.-style (.-style ob))) :sub (if inner why (str (in-key ob) " · " w))}
                                                inner (assoc :rows [(continuo-row ob d)] :chosen 0))
                                        :out (into [[1 (merge {:count (or n "too many to count here") :key (in-key ob) :style (style-name ob)}
@@ -814,27 +870,39 @@
                                                    [0 (cond-> tree inner (with-meta {:why (str "cac inner: a continuo's right hand, 2 voices, the melody free above it (" w ")")}))]]
                                                   (lens-msg st))}))
                     emit-continuo (fn [st how]
-                                    (if-let [d (draw-one st how)]
-                                      (send-continuo st d :engine)
+                                    (if-let [d (if (map? how) (draw-at st how) (draw-one st how))]
+                                      (send-continuo st d (if (map? how) :musician :engine))
                                       (let [c (:continuo st) ob (.-ob c) where (dead-words ob st (.-dead c))
                                             why (if (nil? (.-count c)) "too long: no continuo found in time" (str "no continuo over this bass" (when where (str " — " where))))]
                                         {:state (dissoc st :continuo) :show {:main (str "cac " (name op)) :sub (str "✗ " why)}
                                          :out [[1 {:count (.-count c) :why why}]]})))
+                    ;; cac inner's alternatives: the one the data keep (one drawn by chance, drawn again), or the first
+                    any-one (fn [st seed by]
+                              (if-let [a ((:any st) seed)]
+                                (let [alts (conj (vec (remove :any (:alts st))) (assoc (alt-of a) :any true :seed seed))]
+                                  (offer (assoc st :alts alts :seed (next-seed seed)) (dec (count alts)) by))
+                                {:state st}))
+                    settle (fn [st]
+                             (let [seed (kept-of st data :draw :any) i (when-let [id (kept-of st data :pick :choose)] (place-of (:alts st) id))]
+                               (cond seed (any-one st seed :musician) i (offer st i :musician) :else (offer st 0 :engine))))
                     found (fn [st {:keys [found any continuo]}]
                             (let [ob (.-ob found) alts (mapv alt-of (.-alternatives found)) st (assoc st :ob ob :count (.-count found) :alts alts :any any)
                                   ;; no alto and tenor: why, and a continuo as a row, sent only when it is chosen
                                   no (fn [why more]
-                                       (let [st (assoc (dissoc st :ob :any) :continuo continuo :no why) d (when continuo (draw-one st :engine)) ob (some-> continuo .-ob)]
+                                       (let [st (assoc (dissoc st :ob :any) :continuo continuo :no why) made (when continuo (kept-of st data :draw :continuo))
+                                             d (when continuo (if made (draw-at st made) (draw-one st :engine))) ob (some-> continuo .-ob)]
+                                        (if (and d made)
+                                         (send-continuo st d :musician)
                                          {:state (if d (assoc st :drawn d) (dissoc st :continuo))
                                           :show (cond-> {:main "cac inner" :sub (str "✗ " why)} d (assoc :rows [(continuo-row ob d)]))
                                           :out [[1 (cond-> (merge {:count 0 :why why} more)
                                                      d (assoc :chosen nil :alternatives [(merge {:id "continuo" :label "a continuo's right hand" :style (style-name ob)
                                                                                                  :why (str "a keyboard's right hand, the melody free above it: " (how-many (count (:warnings d))))}
-                                                                                                (said ob d))]))]]}))]
+                                                                                                (said ob d))]))]]})))]
                               (cond
                                 (seq (.-unknown found))
                                 (no (str "a note of the melody is not in the key: " (str/join ", " (distinct (map (fn [t] (let [e (at (:melody st) (:t (nth (units-of (:bass st)) t)))] (or (:name e) (api/midi-name (:pitch e))))) (.-unknown found))))) nil)
-                                (seq alts) (offer st 0 :engine)
+                                (seq alts) (settle st)
                                 (.-late found) (no "too many to count here, and no voices found in time" {:count nil})
                                 :else (let [d (.-dead found) where (dead-words ob st d)]
                                         (no (str "no alto and tenor between them" (when where (str " — " where))
@@ -864,7 +932,7 @@
                                    {:state st :show {:main "cac imitation" :sub (str "✗ no comes: " (band-name (arg :imitation 1)) " · k " (.-k ob) " · d " (.-d ob))}
                                     :out [[1 (assoc info :count 0 :why "no comes for this dux: another k or d, a freer imitation")]]}
                                    :else
-                                   {:state (update st :seed #(mod (* (or % 1) 48271) 2147483647))
+                                   {:state (assoc st :made {:seed (:seed st 1) :how (drawn-by how)} :seed (next-seed (:seed st)))
                                     :show {:main (str "cac imitation · " (band-name (arg :imitation 1)))
                                            :sub (str (or (:count st) "too many to count:") " comes · k " (.-k ob) " · d " (.-d ob) " · " (.. ob -K -tonic) " " (.. ob -K -mode))}
                                     :out (into [[1 info] [0 (imitation-tree ob st R)]] (lens-msg st))}))
@@ -897,14 +965,24 @@
                                      {:state st :show {:main "cac partimento" :sub (str "✗ " why)}
                                       :out [[1 (cond-> {:count 0 :why why} d (assoc :note (inc (.-note d))))]]})
                                    :else
-                                   {:state (update st :seed #(mod (* (or % 1) 48271) 2147483647))
+                                   {:state (assoc st :made {:seed (:seed st 1) :how (drawn-by how)} :seed (next-seed (:seed st)))
                                     :show (shown ob st)
                                     :out (into [[1 (cond-> {:count (or (:count st) "too many to count here") :key (str (.. ob -key -tonic) " " (.. ob -key -mode))
                                                             :style (style-name ob)}
                                                      (seq (.-unknown ob)) (assoc :unknown (js->clj (.-unknown ob))))]
                                                 [0 (realization ob st (:bass st) R)]]
-                                               (lens-msg st))})))))]
+                                               (lens-msg st))})))))
+                    ;; the realization the data keep, or the first
+                    again (fn [st] (let [made (kept-of st data :draw :draw)]
+                                     (if (:continuo st) (emit-continuo (assoc (dissoc st :drawn) :seed seed-0) (or made :engine)) (emit (assoc st :seed (or (:seed made) seed-0)) (or (:how made) :engine)))))]
                 (cond
+                  ;; the data changed (⌘Z, a moment of the history): what they keep now
+                  (= inlet :data)
+                  (cond (or (nil? (:tree st)) (= op :judge) (= value (keeps st args))) {:state st}
+                        (and (= op :inner) (:ob st)) (settle st)
+                        (= op :inner) (if (:continuo st) (build (dissoc st :continuo :drawn :sent) (:tree st)) {:state st})
+                        (or (:ob st) (:continuo st)) (again st)
+                        :else {:state st})
                   ;; the kernel counted: kept, and the first realization (or the judgement) sent
                   ;; the styles listed (outlet 1)
                   (and (= inlet :task) (= :styles (:task value)))
@@ -941,7 +1019,7 @@
                   (and (= inlet :task) (= :inner (:task value)) (not (:error value))) (found st (:value value))
                   ;; a continuo's style: written, or judged — what it warns of beside whether it keeps the rules, and the
                   ;; voices written again with each :why on its note
-                  (and (= inlet :task) (:continuo (:value value))) (emit-continuo (assoc st :continuo (:continuo (:value value))) :engine)
+                  (and (= inlet :task) (:continuo (:value value))) (again (assoc st :continuo (:continuo (:value value))))
                   (and (= inlet :task) (:judged (:value value)))
                   (let [{:keys [ok why warnings facts chords style version]} (:judged (:value value)) bass (:bass st) us (units-of bass)
                         nth-note (vec (mapcat (fn [i nt] (repeat (:units nt) (inc i))) (range) (:notes bass)))
@@ -958,7 +1036,7 @@
                   (= inlet :task)
                   (if (:error value)
                     {:state st :show {:main (str "cac " (name op)) :sub (str "✗ " (:error value))}}
-                    (emit (assoc st :ob (:ob (:value value)) :count (:count (:value value))) :engine))
+                    (again (assoc st :ob (:ob (:value value)) :count (:count (:value value)))))
                   ;; (a change first: [:voices 3] is a vector with a keyword first, as a tree's node is)
                   over? (if (:tree st) (build (dissoc st :ob :bass-judge :continuo :drawn :sent) (:tree st)) {:state st})
                   ;; the continuo cac inner offers: sent when it is chosen (its row, [:choose 0] or [:choose "continuo"]), and
@@ -973,16 +1051,17 @@
                     (if (get alts i) (offer st i :musician) {:state st}))
                   (and (= op :inner) (:ob st) (#{:bang :engine} value)) (offer st (mod (inc (:chosen st)) (count (:alts st))) :engine)
                   (and (= op :inner) (:ob st) (= value :any))
-                  (if-let [a ((:any st) (:seed st))]
-                    (let [alts (conj (vec (remove :any (:alts st))) (assoc (alt-of a) :any true))]
-                      (offer (assoc st :alts alts :seed (mod (* (or (:seed st) 1) 48271) 2147483647)) (dec (count alts)) :engine))
-                    {:state st})
+                  (any-one st (:seed st) :engine)
                   ;; a tree: the given
                   (api/tree? value) (build (dissoc st :ob :bass-judge :continuo :drawn :sent) value)
                   (nil? (:ob st)) {:state st}
                   (= value :any) (emit st :any)
                   (#{:bang :engine} value) (emit st :engine)
-                  :else {:state st}))))
+                  :else {:state st})))
+                   now (keeps (:state r) args)]
+               (cond-> r
+                 (and hand (contains? r :state) (= (:tree state) (:tree (:state r))) (not= now (keeps state args)) (not= now data) (or now (figuration? args)))
+                 (update :effects (fnil conj []) [:keep now :hand]))))
 
    ;; ── view ──
    ;; what it says; and for cac inner a row an alternative, to press: its alto and its tenor drawn as steps, what it is

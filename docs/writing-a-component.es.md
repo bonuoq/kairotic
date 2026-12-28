@@ -41,6 +41,8 @@ Aplícalo (Ctrl/⌘+Enter). La caja muestra `✓ defines «twice»` y ya puedes 
 | `:state` | lo que la caja guardó la última vez (nil al principio) |
 | `:args` | los argumentos escritos en el texto de la caja |
 | `:at` | el instante del mensaje en el reloj de audio |
+| `:data` | lo que la caja guarda en la obra (su `:model`) |
+| `:hand` | true cuando una persona se lo da a esta misma caja (la pulsa, o desde la REPL) y no lo trae ninguna línea |
 
 …y devuelve un mapa con cualquiera de estas claves:
 
@@ -180,6 +182,15 @@ dato de la caja (lo lee el `:load` de su `:model`) como un gesto de la historia 
 una sala, y volver atrás en la historia no lo pide de nuevo—. `api/http-get` hace la petición (JSON como
 EDN, texto o EDN, con los motivos en palabras si falla) y `api/url-of` lee una URL de un mensaje,
 `github:owner/repo/ruta` incluido. Lee [`fetch`](../packages/data/src/fetch.cljs) (en `@kairotic/data`).
+
+**Lo que se pulsa también se guarda.** ■ vacía el `:state` de todas las cajas, así que lo que una persona elige en una (una
+fila, un nivel, una parte fijada) tiene que estar en su dato, y no solo ahí. Cuando `:hand` es true y la elección ha
+cambiado, devuelve el efecto `[:keep d :hand]`: cada pulsación, un paso de la historia que ⌘Z deshace. Lo que llega por una
+línea se toca y no se escribe, como en un knob. Si `:state` es nil, o llega un tree nuevo, empieza desde `:data`; guarda con
+la elección para qué se hizo, y así no se aplica a otra cosa. Con `:on-data true` en el componente, el cambio de su dato
+(⌘Z, un momento de la historia, otra persona de la sala) llega por la entrada `:data`, para ir a lo que dice ahora; compáralo
+antes con lo que la caja tiene, porque sus propias pulsaciones también vuelven. Lee
+[`cac`](../packages/cac/src/cac.cljs) (`keeps`, `kept-of`).
 
 ## 5½. El mismo valor dos veces
 
