@@ -20,12 +20,13 @@
 ;; inversion of a 7th at all.
 
 (ns bass
-  (:require ["../../75-voice/kairotic/edn.mjs" :refer [readEdn readText]]))
+  (:require ["../../75-voice/kairotic/edn.mjs" :refer [readEdn readText]]
+            ["./harmony.mjs" :as h]))
 
 (def counts (readEdn (js-await (readText (js/URL. "../bass.edn" js/import.meta.url)))))
 (def styles ["preludes" "chorales"])
 
-(defn role "A chord as the bass sees it: the dominant of a degree is a dominant." [id] (nth (.split id "/") 0))
+(defn role "A chord as the bass sees it: the dominant of a degree is a dominant." [id] (nth (.split (h/own id) "/") 0))
 (def motions "How a bass goes on, by its semitones up, whatever the octave."
   ["same" "up-step" "up-step" "up-3rd" "up-3rd" "4th-5th" "tritone" "4th-5th" "down-3rd" "down-3rd" "down-step" "down-step"])
 (defn- by-step? [d] (contains? #{0 1 2 10 11} d))
@@ -63,13 +64,14 @@
     (str (if seven (.slice d 0 -1) d) (nth (if seven ["⁷" "⁶₅" "⁴₃" "⁴₂"] ["" "⁶" "⁶₄"]) note) (if of (str "/" of) ""))))
 
 (defn world
-  "Every bass under a way of chords. xs: the chords that sound [{:id :pcs :at (quarter)}]; pcs: the cantus, a quarter at a time;
+  "Every bass under a way of chords. xs: the chords that sound [{:id :pcs :at (quarter)}]; pcs: the cantus, a quarter at a time (one may say its own :mode, and that it is a :close, as the last chord always is);
    fixed: {place in xs, note}; sung, if given: (sung k i j), can the voices go from chord k with note i to the next with note j? {:count :xs :through [[{:note :count :mass} …] a chord]}, and the sums one is drawn from."
   [xs pcs mode style fixed sung]
   (let [n (count xs) make (fn [] (mapv (fn [x] (mapv (fn [_] [0 0]) (:pcs x))) xs)) B (make) F (make)
         doubled (fn [k i] (and (> i 0) (== (count (:pcs (nth xs k))) 4) (.includes (.slice pcs (:at (nth xs k)) (if (< k (dec n)) (:at (nth xs (inc k))) (count pcs))) (nth (:pcs (nth xs k)) i))))
-        may (fn [k i] (and (not (doubled k i)) (or (nil? (aget fixed k)) (== (aget fixed k) i)) (or (< k (dec n)) (== i 0)) (not (and (== k 0) (== i 2) (== (count (:pcs (nth xs 0))) 3)))))
-        w (mapv (fn [x k] (let [s (shares style mode (:id x) (== k (- n 2)))] (mapv (fn [i] (if (may k i) (nth s i) 0)) (range (count (:pcs x)))))) xs (range n))
+        close? (fn [k] (or (== k (dec n)) (js/Boolean (:close (nth xs k)))))
+        may (fn [k i] (and (not (doubled k i)) (or (nil? (aget fixed k)) (== (aget fixed k) i)) (or (not (close? k)) (== i 0)) (not (and (== k 0) (== i 2) (== (count (:pcs (nth xs 0))) 3)))))
+        w (mapv (fn [x k] (let [s (shares style (or (:mode x) mode) (:id x) (and (< k (dec n)) (close? (inc k))))] (mapv (fn [i] (if (may k i) (nth s i) 0)) (range (count (:pcs x)))))) xs (range n))
         go (vec (for [k (range (dec n))]
                   (let [a (nth xs k) b (nth xs (inc k)) c (nth pcs (dec (:at b))) e (nth pcs (:at b))]
                     (mapv (fn [i] (mapv (fn [j] (if (or (== (nth (nth w k) i) 0) (== (nth (nth w (inc k)) j) 0) (refusal a i b j c e) (and sung (not (sung k i j)))) 0 (pull style (== (count (:pcs a)) 4) i (mod (- (nth (:pcs b) j) (nth (:pcs a) i)) 12)))) (range (count (:pcs b))))) (range (count (:pcs a)))))))]

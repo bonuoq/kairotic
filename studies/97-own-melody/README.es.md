@@ -273,20 +273,54 @@ práctica barroca, esa ligadura se articula muchas veces como un silencio, así 
 
 Quién se mueve en cada pulso no se toma del Estudio 94 (`sharing.cljc`): aquel reparte negras entre las voces de un coral, y aquí se reparten las semicorcheas de un pulso.
 
+## El coral entero
+
+Una segunda página, [chorale.html](chorale.html), tiene un coral entero: sus frases una tras otra, a negra por nota, como en el Orgelbüchlein (o a blanca o a redonda, si
+quieres). Se abre con *Vater unser im Himmelreich*, que Bach trató en BWV 636. La escalera es **el plan**, la armonía, el bajo, las voces.
+
+**El plan** es un mapa: una columna por frase y una fila por acorde en que podría cerrar, con la frecuencia con que Bach cierra así sobre esa nota (`plan.edn`). Haz clic en uno y se queda; se rehace la armonía de debajo
+y los demás cierres siguen como estaban. Los cierres propuestos para *Vater unser*, los más frecuentes, son do menor, Mi♭, do menor, Sol, Mi♭, Do: los acordes de BWV 636 en cinco de los seis (en el tercero pone Do mayor).
+
+Contado antes, en 34 preludios del Orgelbüchlein (199 frases) y en los corales:
+
+- **Entre las frases no hay nada.** De la última nota de una a la siguiente van 2 pulsos; las otras voces siguen.
+- **El plan no tiene memoria.** Que cada cierre dependiera de los anteriores era una hipótesis, y no se cumple: solo con el modo se acierta el 26 % de los cierres, en 364 frases
+  reservadas; con la última nota de la frase, el 69 %; añadiendo su lugar en el coral y el cierre anterior, el 71 %. Así que no hay un motor para el plan: cada frase dice sus cierres.
+- **La frase gira por dentro.** En el Orgelbüchlein, de 113 frases que cierran en otra tonalidad que la anterior, el 50 % empieza en la antigua, el 32 % en la suya y el 19 % en otra.
+
+Por eso la **armonía** de una frase empieza en la tonalidad en que cerró la anterior, o en la suya, y pasa de una a otra una sola vez, en un acorde que tienen las dos, escrito con sus dos nombres (`i = E♭: vi`). Se cuentan todos los caminos,
+sobre las dos tonalidades; las pruebas escriben 1.382 uno a uno. El último acorde de cada frase tiene la fundamental en el bajo, como el 98 % de los de Bach. El bajo y las voces siguen por encima de los enlaces. Lo que vuelves a sortear en
+una frase deja como estaban los acordes y el bajo de las anteriores.
+
+En los 71 corales reservados de tres frases o más (`node tools/chorale.mjs 1 2`, `2 1` y `4 1`; con los cierres más frecuentes):
+
+| una nota del coral dura | una negra | una blanca | una redonda | *Bach* |
+|---|---|---|---|---|
+| sorteos, y sin camino en alguna frase | 142, 0 | 71, 0 | 71, 0 | |
+| con voces | 99 % | 99 % | 100 % | |
+| una frase que cambia de tonalidad empieza en la antigua | 62 % | 73 % | 78 % | *61 % (de las que empiezan en una de las dos)* |
+| … y la deja, de su recorrido | 0,43 | 0,50 | 0,54 | *0,33* |
+| vuelve al acorde que acaba de dejar | 19 % | 15 % | 25 % | *15 %; 22 % en sus corales* |
+
+El acorde en que Bach cierra está entre los ofrecidos en el 94 % de 326 frases, y es el primero en el 74 %; su cierre exacto, con su tonalidad y sus dos últimos acordes, se ofrece en el 65 % y es el primero en el 40 %.
+
+Lo que aún no está bien: una frase pasa por dos tonalidades como mucho, y el 31 % de las de Bach en el Orgelbüchlein cambia más de una vez; los acordes solo cambian en el pulso, y una cuarta parte de los suyos lo hace fuera; y las voces no se mueven
+por sí solas. Los motivos de la otra página vienen aquí después, con una sola colección para todo el coral, como dice el recuento: las cuatro figuras más comunes del resto de la pieza explican el 54 % de los pulsos de una frase, y las de otra pieza el 16 %.
+
 ## Lo que aún no está
 
-Un contramotivo de dos pulsos; armonía en la respuesta, como una dominante antes de cada nota; más de una frase, y lo que va entre ellas; la línea rápida en el bajo;
+Un contramotivo de dos pulsos; armonía en la respuesta, como una dominante antes de cada nota; los motivos en un coral entero; interludios que anticipan la frase que viene, como en los preludios con el coral en notas largas; la línea rápida en el bajo;
 compases ternarios; los modos eclesiásticos; un parecido que atienda al plan tonal.
 
 ## Archivos
 
 `engine/harmony.cljc` (los acordes, los caminos, el sorteo), `engine/bass.cljc` (el bajo),
 `engine/line.cljc` (la línea y sus reglas),
-`engine/prelude.cljc` (el mapa, los parecidos, las voces, la traza), `engine/motive.cljc` (el motivo), compilados a `kairotic/*.mjs` con Squint
-(`node tools/compile.mjs`). `tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs` y `tools/motive.mjs` hacen las tablas de arriba.
-`steps.edn`: los recuentos, hechos con `node tools/steps.mjs`;
+`engine/prelude.cljc` (el mapa, los parecidos, las voces, la traza), `engine/motive.cljc` (el motivo), `engine/chorale.cljc` (el plan y el coral entero), compilados a `kairotic/*.mjs` con Squint
+(`node tools/compile.mjs`). `tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs` y `tools/chorale.mjs` hacen las tablas de arriba.
+`steps.edn`: los recuentos, hechos con `node tools/steps.mjs`; `plan.edn`: los de los cierres, con `node tools/plan.mjs`;
 `bass.edn`: los del bajo, con `node tools/bass.mjs`, de los corales y de una copia del
 [Little Organ Book Dataset](https://github.com/yui-u/little-organ-analyses) (CC BY-NC 3.0), que no se guarda aquí; lo que se dice
 de sus motivos se contó también ahí. Los acordes bajo notas largas (`begin-under`, en `engine/prelude.cljc`) se contaron en las partituras de los nueve preludios de
-[Tobis Notenarchiv](https://tobis-notenarchiv.de) (CC BY-NC 4.0), que tampoco se guardan aquí: solo los números. Pruebas: `tests/kernel.html` y
-`tests/page.html`.
+[Tobis Notenarchiv](https://tobis-notenarchiv.de) (CC BY-NC 4.0), que tampoco se guardan aquí: solo los números. Pruebas: `tests/kernel.html`,
+`tests/page.html`, `tests/chorale-kernel.html` y `tests/chorale.html`.

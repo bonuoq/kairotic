@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: MPL-2.0
+// Study 97 · the whole chorale: the engine's tests, on the compiled engine. In a page (chorale-kernel.html) and in Node:
+//   node -e 'import("./studies/97-own-melody/tests/chorale.mjs").then(async m => process.exit(m.report(await m.run())))'
+import * as S from "../../95-modulation/kairotic/sound.mjs";
+import { loadExamples } from "../../95-modulation/kairotic/load.mjs";
+import { readText } from "../../75-voice/kairotic/edn.mjs";
+import * as C from "../kairotic/chorale.mjs";
+import * as H from "../kairotic/harmony.mjs";
+import * as P from "../kairotic/prelude.mjs";
+export { report } from "./kernel.mjs";
+
+const pc = (f) => (((7 * f) % 12) + 12) % 12, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// every way of a phrase that goes from one key to another, written out one by one: it stays in the old key, or in the new one, and passes once
+function walked(Q) {
+  const T = Q.pcs.length, all = new Map(), old = Q.from?.name, name = Q.key.name;
+  const of = (key) => Q.chords.filter((c) => c.of === key), sounds = (c) => c.tones.map(pc), notes = (c) => [...c.tones].sort((a, b) => a - b).join();
+  const resolves = (a, b) => { if (a.tones.length < 4) return true; const [, t, , s] = sounds(a), has = (x) => sounds(b).includes((x + 12) % 12); return (has(s - 1) || has(s - 2)) && (has(t + 1) || has(t - 4)); };
+  const next = (c) => { const to = H.steps[c.mode].steps[c.own] || {}, xs = of(c.of).filter((d) => to[d.own] && resolves(c, d)), n = xs.reduce((s, d) => s + to[d.own], 0); return xs.map((d) => [d, to[d.own] / n]); };
+  const row = (c) => Object.values(H.steps[c.mode].steps[c.own] || {}).reduce((a, b) => a + b, 0);
+  const twin = (c) => of(name).filter((d) => notes(d) === notes(c) && d.tones[0] === c.tones[0]).sort((a, b) => row(b) - row(a))[0];
+  const fits = (c, t) => sounds(c).includes(Q.pcs[t]) && (!Q.pins[t] || Q.pins[t] === c.id) && (t < T - Q.last || c.id === Q.close.last) && (t !== T - Q.last - 1 || c.id === Q.close.before);
+  const go = (told, share) => {
+    const t = told.length, a = told[t - 1]; if (t === T) { const k = told.map((c) => c.id).join("|"); all.set(k, (all.get(k) || 0) + share); return; }
+    if (fits(a, t)) go([...told, a], share);
+    const steps = [...next(a), ...(a.of === old && twin(a) ? next(twin(a)) : [])];
+    if (a.id === Q.close.before && !steps.some(([d]) => d.id === Q.close.last)) steps.push([Q.chords.find((d) => d.id === Q.close.last), 1]);
+    for (const [d, p] of steps) if (fits(d, t)) go([...told, d], share * p);
+  };
+  for (const c of Q.chords) { const st = H.steps[c.mode].starts; if (st[c.own] && fits(c, 0)) go([c], ((c.of === old ? H.TURN : 1) * st[c.own]) / Object.values(st).reduce((a, b) => a + b, 0)); }
+  return all;
+}
+
+export async function run() {
+  const results = [], notes = [], is = (what, ok) => results.push([what, !!ok]);
+  const BH = S.bass_habits(await loadExamples()), corpus = JSON.parse(await readText(new URL("../../_shared/chorales/phrases.json", import.meta.url))).phrases, ms = C.melodies(corpus);
+  const vater = ms.find((m) => m.id === "chorale-110"), c = C.chorale(vater, 1), plan = C.plan(c, {}, null), n = plan.length;
+
+  is("the chorales are those kept out of the counts, whole", ms.length > 60 && ms.every((m) => Number(m.id.slice(8)) % 5 === 0));
+  is("Vater unser: six phrases one after another, in quarters, the last held to the end of its bar", n === 6 && c.phrases.every((p, i) => p.from === 8 * i) && (c.T - c.meter.upbeat) % 4 === 0 && c.pcs.length === c.T);
+
+  // the plan
+  const all = ms.map((m) => C.chorale(m, 1)), offered = all.flatMap((k) => k.phrases.map((_, i) => [k, i, C.closes(k, i)]));
+  is("every close offered has the phrase's last two notes, and the shares are a whole", offered.every(([k, i, cs]) => {
+    const ph = k.phrases[i], by = (id, key) => H.chords_in(key).find((x) => x.id === id);
+    return cs.length && Math.abs(cs.reduce((s, x) => s + x.share, 0) - 1) < 1e-9 && cs.every((x) => by(x.last, x.key).pcs.includes(ph.pcs.at(-1)) && by(x.before, x.key).pcs.includes(ph.pcs[ph.T - ph.last - 1]));
+  }));
+  is("the plan takes the most frequent that some way goes to", plan.every((x, i) => x.id === C.closes(c, i)[0].id) && all.every((k) => { const pl = C.plan(k, {}, null); return pl.every((x, i) => H.stand(C.question(k, pl, i, {}), true).count > 0); }));
+  const other = C.closes(c, 2)[1], kept = C.plan(c, { 2: other.id }, null);
+  is("a close that is fixed stays, and the others are what they were", kept[2].id === other.id && kept.every((x, i) => i === 2 || x.id === plan[i].id) && C.plan(c, { 2: other.id }, 7)[2].id === other.id);
+  is("a plan that is drawn is the same with the same seed, and others with others", same(C.plan(c, {}, 3).map((x) => x.id), C.plan(c, {}, 3).map((x) => x.id)) && new Set([1, 2, 3, 4, 5, 6].map((s) => C.plan(c, {}, s).map((x) => x.id).join())).size > 2);
+
+  // the ways of a phrase, counted, against the ways written out
+  const short = (Q, from, len) => ({ ...Q, pcs: Q.pcs.slice(from, from + len) });
+  let ways = 0, turned = 0, agree = true, shares = true;
+  for (const i of [1, 2, 4, 5]) {
+    const Q = short(C.question(c, plan, i, {}), c.phrases[i].T - c.phrases[i].last - 4, 4 + c.phrases[i].last), W = walked(Q), st = H.stand(Q, false), mass = [...W.values()].reduce((a, b) => a + b, 0), w = H.world(Q);
+    ways += W.size; turned += [...W.keys()].filter((k) => new Set(k.split("|").map((x) => x.split(".")[0])).size === 2).length;
+    if (st.count !== W.size || w.total !== W.size) agree = false;
+    st.through.forEach((as, x) => as.forEach((a) => { const mine = [...W].filter(([k]) => k.split("|")[x] === a.id); if (mine.length !== a.count || Math.abs(mine.reduce((s, y) => s + y[1], 0) / mass - a.mass) > 1e-9) shares = false; }));
+  }
+  is(`the ways of a phrase that turns are all there and no other: ${ways} of them written out one by one, ${turned} in two keys`, agree && ways > 500 && turned > 100);
+  is("…and what each quarter could have, with its share, is what they say", shares);
+
+  // the whole
+  const seeds = [1, 1, 1, 1, 1, 1], r = C.compose(BH, c, plan, { seeds }), by = Object.fromEntries(plan.flatMap((p, i) => [p.key, i ? plan[i - 1].key : c.home]).flatMap((k) => H.chords_in(k)).map((x) => [x.id, x]));
+  const right = (k, pl, x) => x.stuck === undefined && x.ids.length === k.T && k.phrases.every((ph, i) => { const xs = x.ids.slice(ph.from, ph.from + ph.T), keys = xs.map((id) => id.split(".")[0]).filter((a, j, b) => a !== b[j - 1]); return xs.at(-1) === pl[i].last && xs[ph.T - ph.last - 1] === pl[i].before && keys.length <= 2 && keys.at(-1) === pl[i].key.name; });
+  is("each phrase closes as the plan says and turns once at most", right(c, plan, r));
+  is("each quarter's chord has the chorale's note", r.ids.every((id, x) => by[id].pcs.includes(c.pcs[x])));
+  is("where it turns, the chord is in both keys", r.chords.some((x) => x.read) && r.chords.every((x) => !x.read || (same([...by[x.id].tones].sort(), [...by[x.read].tones].sort()) && by[x.read].of === plan[x.phrase].key.name)));
+  const spans = r.setting.spans, vs = r.setting.voices;
+  is("the voices are found over every join, with the chord's notes, each close on its root", vs && r.sung === "clean" && spans.every((s, k) => vs[k].every((v) => s.tones.some((f) => pc(f) === v[0] % 12))) && r.chords.every((x, k) => !x.close || r.bass[k] === 0));
+  is("the score has every bar full, and what sounds lasts as long as the chorale", (P.mei(r).match(/<measure /g) || []).length === 1 + (c.T - 1) / 4 && P.heard(r).filter((x) => x.voice === 0).reduce((s, x) => s + x.len, 0) === c.T);
+  const third = C.compose(BH, c, plan, { seeds: [1, 1, 9, 1, 1, 1] }), upTo = (x, i) => [x.ids.slice(0, c.phrases[i].from), x.bass.slice(0, x.chords.filter((k) => k.phrase < i).length)];
+  is("the same seeds give the same", same(C.compose(BH, c, plan, { seeds }).lines, r.lines));
+  is("another draw of one phrase leaves the chords of those before it, and their bass", !same(third.ids, r.ids) && same(upTo(third, 2), upTo(r, 2)));
+  const pin = C.through(c, plan, 3, {}, {})[2].find((a) => a.id !== r.ids[c.phrases[3].from + 2]), held = C.compose(BH, c, plan, { seeds, pins: { [c.phrases[3].from + 2]: pin.id } });
+  is("a chord that is fixed stays", held.ids[c.phrases[3].from + 2] === pin.id && right(c, plan, held));
+  const at = r.chords.findIndex((x, k) => k > 3 && !x.close && r.basses.through[k].length > 1), note = r.basses.through[at].find((a) => a.note !== r.bass[at]).note, low = C.compose(BH, c, plan, { seeds, bass: { [r.chords[at].slot]: `${r.chords[at].id}:${note}` } });
+  is("…and so does a bass, with its chord", low.ids[r.chords[at].slot] === r.chords[at].id && low.bass[low.chords.findIndex((x) => x.slot === r.chords[at].slot)] === note);
+  is("a phrase that nothing goes with is said", C.compose(BH, c, plan, { seeds, pins: { [c.phrases[1].from]: "nothing" } }).stuck === 1);
+  is("as many chords as are asked for in a phrase", r.phrases[2].numbers.every(({ number }) => { const x = C.compose(BH, c, plan, { seeds, numbers: { 2: number } }); return x.phrases[2].number === number && x.chords.filter((k) => k.phrase === 2).length === number; }));
+
+  let good = 0, voiced = 0, tried = 0;
+  for (const m of ms.filter((_, i) => i % 6 === 0)) for (const len of [1, 2]) { const k = C.chorale(m, len), pl = C.plan(k, {}, 1), x = C.compose(BH, k, pl, { seeds: pl.map(() => 2) }); tried++; if (right(k, pl, x)) good++; if (x.setting?.voices) voiced++; }
+  is(`other chorales, a note a quarter or a half note, with plans that are drawn: ${good} of ${tried} as their plan says`, good === tried);
+  notes.push(`${voiced} of ${tried} with voices`);
+  is("…nearly all with voices", voiced >= 0.9 * tried);
+  return { results, notes };
+}
