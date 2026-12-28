@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Study 100, gesture** (#719, #284, #650). A piano part written in six signs of our own, and electronics that listens to how they are
+  played. The player teaches each sign with a few takes; a gesture is named by the nearest, with its why; what the sign leaves free
+  (how loud, how high) is what the electronics responds to. In each moment of the piece it listens, accompanies, answers, contradicts or
+  leads, a role given as data, changed by hand while it sounds, or chosen by itself. Takes and performances are kept whole, with their sound.
 - **Study 99, a mixed score** (#217, #650). Half a minute for cello and electronics, one tree on three staves over one time:
   the notes with dynamics, cents and extended techniques, what the bow does, and the electronics as sound objects over the
   spectrogram of what they make. A curve dragged is heard while it is held; each sign is an entry of EDN, with its strokes

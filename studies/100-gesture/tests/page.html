@@ -1,0 +1,65 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 100 · gesture · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../index.html?nothing-kept" style="width:1280px;height:900px;border:0"></iframe>
+<script type="module">
+// The study's page in a frame, hearing samples given by hand: signs taught, a performance, a role changed by hand and in the
+// data, the takes written and read again. ?nothing-kept: it does not touch the takes a player keeps in this browser.
+import { gestureOf } from "../kairotic/standin.mjs";
+import { parse, write } from "../kairotic/takes.mjs";
+import { rng } from "../../80-answer/kairotic/choose.mjs";
+const SR = 24000, results = [], errors = [], is = (what, ok) => results.push([what, !!ok]);
+const frame = document.getElementById("page");
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+const w = frame.contentWindow, d = frame.contentDocument;
+w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+const wait = async (ok, ms = 60000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch {} await new Promise((r) => setTimeout(r, 50)); } return false; };
+const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)], text = (s) => $(s).textContent;
+try {
+  is(`the page loads: seven moments, six signs, five roles (${text("#status")})`, await wait(() => w.kairoticReady) && $$(".moment").length === 7 && $$(".sign").length === 6 && $$(".role").length === 5 && text("#problems") === "");
+  const P = w.kairoticGesturePage, R = rng(4), S = () => P.state();
+  P.test(SR);
+  is("nothing taught: it cannot perform", S().takes.length === 0 && $("#play").disabled);
+  const feed = (x) => { for (let i = 0; i < x.length; i += 960) P.heard(x.subarray(i, i + 960)); }, rest = (s) => feed(new Float32Array(Math.round(s * SR)));
+  P.standinTeach();
+  is(`the stand-in teaches every sign (${text("#counted")})`, await wait(() => S().takes.length === 30) && /of 30 takes are named right/.test(text("#counted")));
+  const again = parse(write([...S().takes]));
+  is("the takes written in a file and read again: the same gestures", again.takes.length === 30 && again.takes.every((t, i) => t.sign === S().takes[i].sign && Math.abs(t.gesture.end - t.gesture.t - (S().takes[i].gesture.end - S().takes[i].gesture.t)) < 1e-6));
+
+  P.teach("short", ["cluster"]); rest(1);
+  is(`it asks for a sign, and how (${text("#prompt b")})`, !$("#prompt").hidden && text("#prompt b") === "short: as you like");
+  for (let i = 0; i < 6; i++) { feed(gestureOf("short", SR, R)); rest(0.3); }
+  is(`six takes of the player's in the place of the stand-in's, and it goes on to the next sign by itself (${text("#prompt b")})`,
+     S().takes.length === 30 && S().takes.filter((t) => t.sign === "short").every((t) => !t.standin) && $$(".sign[data-sign='short'] .take").length === 6 && text("#prompt b").startsWith("cluster"));
+  P.stop(); is("stopped: nothing asked for", $("#prompt").hidden);
+  $("#undo").click(); is("the last take forgotten", S().takes.length === 29);
+
+  P.perform(); is("performing: the first moment", $(".moment.now").dataset.state === "alone" && text("#says").includes("Hear it to its end"));
+  const note = (midi, vel, held) => gestureOf(null, SR, null, { notes: [{ at: 0, midi, vel, held }] });
+  rest(0.5); feed(note(60, 0.5, 4)); rest(0.5);
+  is(`a long note: its name, and why; the piece goes on (${text("#log tr:nth-child(3)")})`, $(".moment.now").dataset.state === "inside" && /youlong/.test(text("#log")));
+  feed(note(60, 0.5, 3)); P.draw();
+  is("the electronics accompanies: its grains are drawn under the player", $$("#trace .grains circle").length > 10 && $("#trace .player").getAttribute("d").length > 100);
+  $(".role[data-role='answer']").click();
+  is("a role pressed: it has it, over the piece's", $(".role[data-role='answer']").classList.contains("on") && S().perf.current() === "answer");
+  d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "0" }));
+  is("0: the piece's again", S().perf.current() === "accompany");
+  P.nudge("roles", ["accompany", "height", 1], -2);
+  const dragged = $("#edit").value.match(/:accompany[\s\S]*?:height \[([^\]]*)\]/)[1];
+  is(`a number of a role dragged: written in its text (${dragged})`, dragged !== "0 1" && text("#problems") === "");
+  $("#next").click(); rest(0.1); is("the next moment, by hand", $(".moment.now").dataset.state === "against");
+  $(".moment[data-state='talk']").dispatchEvent(new w.MouseEvent("click", { bubbles: true })); rest(0.1); is("a moment pressed: there at once", $(".moment.now").dataset.state === "talk");
+  P.stop(); $("#keep").click();
+  is("the performance kept with the takes: its sound and its record", S().performances.length === 1 && S().performances[0].pcm.length > SR * 7 && S().performances[0].record.log.some((e) => e.kind === "voice"));
+  $("#tabs [data-tab='piece']").click(); const ed = $("#edit"), was = ed.value;
+  ed.value = was.replace(":role :contradict", ":role :sulk"); ed.dispatchEvent(new w.Event("input"));
+  is(`a role that does not exist is told (${text("#problems")})`, /no role :sulk/.test(text("#problems")));
+  ed.value = was; ed.dispatchEvent(new w.Event("input")); is("…and put right", text("#problems") === "");
+  is(`no errors (${errors.join("; ")})`, !errors.length);
+} catch (e) { results.push([`error: ${e.message || e}`, false]); }
+const bad = results.filter((r) => !r[1]);
+document.getElementById("out").textContent = `${results.length - bad.length} / ${results.length} passed\n\n` + results.map(([t, ok]) => (ok ? "  ok   " : "  FAIL ") + t).join("\n");
+window.kairoticResults = { total: results.length, failed: bad.map((r) => r[0]) };
+</script>

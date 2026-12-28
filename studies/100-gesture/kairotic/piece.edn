@@ -1,0 +1,60 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Study 100 · Seven moments: a short piece of ours for piano and electronics that listens. It is a form of Study 90:
+;; each moment asks for signs (:ask), tells the electronics its role ([:send "@electronics" 0 {:role …}]) and says what it
+;; waits for to go on. No moment has a clock: the player's gestures and silences move it, and any way out can be taken by hand.
+;; It waits for how a gesture is (long, shy), not for its name: a sign taken for another does not stop the music.
+;; In an event, :loud and :height go from 0 to 1 among the takes the player taught that sign with.
+{:title "Seven moments"
+ :initial :alone
+ :states
+ {:alone   {:title "alone" :ask [:long]
+            :enter [[:send "@electronics" 0 {:role :listen}]]
+            :show {:player "one note. Hear it to its end"}
+            :on [{:id :heard :when {:event :gesture/ends :length [:>= 2]} :to :inside
+                  :why "a long sound is over"}]}
+  :inside  {:title "inside the sound" :ask [:resonance :long]
+            :enter [[:send "@electronics" 0 {:role :accompany}]]
+            :show {:player "chords, each left to fade; the electronics lives in what is left"}
+            :on [{:id :quiet :when {:event :onset/silence :seconds [:>= 3]} :to :against
+                  :why "three seconds of silence after a chord"}]}
+  :against {:title "against" :ask [:cluster]
+            :enter [[:send "@electronics" 0 {:role :contradict}]]
+            :show {:player "violent, and it hides; the shyer you are the more it shouts"}
+            :on [{:id :shy :when {:event :gesture/ends :loud [:< 0.35]} :window [10 nil] :to :led
+                  :why "after ten seconds, a shy gesture gives way"}]}
+  :led     {:title "led" :ask [:glissando :silence]
+            :enter [[:send "@electronics" 0 {:role :lead :plays {:length 14
+                                                                 :loud   [[0 0] [0.25 0.5] [0.4 0.12] [0.75 0.85] [1 0]]
+                                                                 :height [[0 40] [0.4 52] [0.75 86] [1 45]]
+                                                                 :grains [[0 0.2] [0.75 1] [1 0.1]]}}]]
+            :show {:player "listen to it: go up with it, stop when it stops"}
+            :on [{:id :over :when {:event :electronics/ends} :to :talk :why "it has finished what it had to say"}]}
+  :talk    {:title "talk" :ask [:short :glissando]
+            :enter [[:send "@electronics" 0 {:role :answer}]]
+            :show {:player "ask, and let it answer"}
+            :on [{:id :quiet :when {:event :onset/silence :seconds [:>= 4]} :to :free
+                  :why "nobody asks any more"}]}
+  :free    {:title "as it likes" :ask [:cluster :short :glissando :long]
+            :enter [[:send "@electronics" 0 {:role :listen}]]
+            :show {:player "anything; it decides what to do with each gesture"}
+            :choose {:seed 7 :repeat true}
+            :on [{:id :quiet :when {:event :onset/silence :seconds [:>= 5]} :to :last :priority 1
+                  :why "five seconds of silence"}
+                 {:id :soothes :when {:event :gesture/ends :loud [:> 0.6]} :do {:role :contradict} :weight 3
+                  :why "after a loud gesture, it would rather be soft"}
+                 {:id :answers :when {:event :gesture/ends} :do {:role :answer} :weight 2
+                  :why "it has something to say to that"}
+                 {:id :lets-be :when {:event :gesture/ends} :do {:role :listen} :weight 1
+                  :why "it lets that one be"}]}
+  :last    {:title "last" :ask [:long :silence]
+            :enter [[:send "@electronics" 0 {:role :accompany}]]
+            :show {:player "one note, almost nothing. Stay with the silence"}
+            :on [{:id :quiet :when {:event :onset/silence :seconds [:>= 6]} :to :end :why "six seconds of silence: it is over"}]}
+  :end     {:title "end" :final true :enter [[:send "@electronics" 0 {:role :listen}]] :show {:player "—"}}}
+ :tests [{:id :shy-too-soon
+          :moments [[1 {:event :gesture/ends :sign :long :length 4}] [9 {:event :onset/silence :seconds 3}] [12 {:event :gesture/ends :sign :cluster :loud 0.1}]]
+          :expect [:against]}
+         {:id :to-the-end
+          :moments [[1 {:event :gesture/ends :sign :long :length 4}] [9 {:event :onset/silence :seconds 3}] [20 {:event :gesture/ends :sign :cluster :loud 0.1}]
+                    [35 {:event :electronics/ends}] [45 {:event :onset/silence :seconds 4}] [60 {:event :onset/silence :seconds 5}] [75 {:event :onset/silence :seconds 6}]]
+          :expect [:end]}]}

@@ -98,6 +98,7 @@ Salas donde varias personas tocan una misma obra, y todo lo que entra de fuera.
 - 🟡 Síntesis inversa — de un sonido a un patch [#114](https://github.com/bonuoq/kairotic/discussions/114)
 - 🔴 Escuchar por frases — Estudio 78 [#536](https://github.com/bonuoq/kairotic/discussions/536)
 - 🔴 Cante flamenco — Estudio 82 [#617](https://github.com/bonuoq/kairotic/discussions/617): un archivo de cantes, cada uno con su ficha; tercias, cuatro lecturas del
+- 🔴 Gestos — Estudio 100 [#719](https://github.com/bonuoq/kairotic/discussions/719): signos enseñados con unas tomas y nombrados con su porqué; una electrónica que acompaña, contesta, contradice, escucha o guía, según el momento
   final, escuchar un cante sin su grabación
 - 💡 Modelos ONNX — altura y pulso [#137](https://github.com/bonuoq/kairotic/discussions/137) (base: `onnx.mjs`)
 
