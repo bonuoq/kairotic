@@ -60,12 +60,16 @@
 (defn- fused "The phrase's notes, one that is said again joined to the one before." [ns]
   (reduce (fn [out n] (if (and (seq out) (== (:step (.at out -1)) (:step n))) out (conj out n))) [] ns))
 
-(defn motives "The phrase's motives, from its beginning to its end, each shape once. A phrase of fewer than five different notes in a row has shorter ones." [P]
-  (let [ns (fused (:cantus P)) n (count ns) long (js/Math.min PER-BEAT (dec n))]
+(defn moves-of "Every four moves in a row of a phrase's notes, from its beginning to its end: motives, before any is left out for being there already. A phrase
+   of fewer than five different notes in a row has shorter ones." [cantus]
+  (let [ns (fused cantus) n (count ns) long (js/Math.min PER-BEAT (dec n))]
     (if (< long 2) []
-        (reduce (fn [ms i] (let [notes (vec (.slice ns i (+ i long 1))) moves (mapv (fn [j] (- (:step (nth notes (inc j))) (:step (nth notes j)))) (range long)) shape (mapv sign moves)]
-                             (if (some (fn [x] (== (.join (:shape x) " ") (.join shape " "))) ms) ms (conj ms {:moves moves :shape shape :from i :notes notes}))))
-                [] (range (- n long))))))
+        (mapv (fn [i] (let [notes (vec (.slice ns i (+ i long 1))) moves (mapv (fn [j] (- (:step (nth notes (inc j))) (:step (nth notes j)))) (range long))]
+                        {:moves moves :shape (mapv sign moves) :from i :notes notes}))
+              (range (- n long))))))
+(defn motives "The phrase's motives, each shape once; a whole chorale says its own (chorale.cljc)." [P]
+  (or (:motives P)
+      (reduce (fn [ms m] (if (some (fn [x] (== (.join (:shape x) " ") (.join (:shape m) " "))) ms) ms (conj ms m))) [] (moves-of (:cantus P)))))
 
 (defn motive "The first of them, or nil when the phrase never moves twice." [P] (nth (motives P) 0 nil))
 
@@ -103,13 +107,13 @@
       []
       (let [lens (get rhythms rhythm) k (count lens) starts (reduce (fn [a n] (conj a (+ (.at a -1) (* SIXTEENTH n)))) [from] lens) late (== rhythm LATE) spare (if (and (>= k 4) (not late)) 1 0)
             s0 (l/step-of (:midi x) (:fifths x)) s-end (l/step-of (:midi y) (:fifths y))
-            others (filterv (fn [w] (not (== w v))) (range (count lines)))
+            others (filterv (fn [w] (not (== w v))) (range (count lines))) key (if (:keys P) (nth (:keys P) q) (:key P))
             sounding (fn [w at] (note-at (nth lines w) at))
             has (fn [s] (some? (aget (:letters chord) (mod s 7))))
             out []
             ;; the pitches, and what they say against the voices that sound with them
             judge (fn [steps hits]
-                    (let [ns (l/sung (vec (map-indexed (fn [i s] {:at (nth starts i) :len (* SIXTEENTH (nth lens i)) :step s}) steps)) ids (:chords P) (:key P))
+                    (let [ns (l/sung (vec (map-indexed (fn [i s] {:at (nth starts i) :len (* SIXTEENTH (nth lens i)) :step s}) steps)) ids (:chords P) key)
                           all (conj ns {:at to :midi (:midi y) :fifths (:fifths y) :step s-end})]
                       (when (every? (fn [i]
                                       (let [a (nth all (dec i)) b (nth all i) semis (js/Math.abs (- (:midi b) (:midi a))) d (js/Math.abs (- (:step b) (:step a))) inner (< i k)]
@@ -190,10 +194,10 @@
 
 (defn stock
   "Every figure of every beat, from all the motives in all the rhythms, and the free ones: what `world` and `counters` choose from. A beat where the line runs in sixteenths,
-   and those of the last chord, have none."
-  [P r]
+   and those of the last chord, have none. from, to: only these beats, the others empty, so that a long piece can be asked for in parts."
+  [P r from to]
   (let [Ms (motives P) end (- (:T P) (:last P)) ran (filterv (fn [n] (and (:kind n) (<= (:len n) SIXTEENTH))) (vec (mapcat identity (:lines r))))]
-    (mapv (fn [q] (if (or (empty? Ms) (not (:voices (:setting r))) (>= q end) (some (fn [n] (== (js/Math.floor (/ (:at n) l/BEAT)) q)) ran)) []
+    (mapv (fn [q] (if (or (empty? Ms) (and (some? from) (or (< q from) (>= q to))) (not (:voices (:setting r))) (>= q end) (some (fn [n] (== (js/Math.floor (/ (:at n) l/BEAT)) q)) ran)) []
                       (vec (mapcat (fn [v] (.concat (vec (mapcat (fn [rh] (figures-of P r Ms rh v q)) (rhythms-for Ms))) (vec (mapcat (fn [rh] (figures-of P r nil rh v q)) linkers)))) [1 2 3]))))
           (range (:T P)))))
 

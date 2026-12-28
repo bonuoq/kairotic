@@ -6,22 +6,23 @@ import * as w from '../../95-modulation/kairotic/ways.mjs';
 import * as h from './harmony.mjs';
 import * as b from './bass.mjs';
 import * as l from './line.mjs';
+import * as m from './motive.mjs';
 import * as p from './prelude.mjs';
 var counts = readEdn((await readText((new URL("../plan.edn", import.meta.url)))));
 var lengths = [1, 2, 4];
 var on_the_beat = ({"1": 0.75, "2": 1.4, "4": 2.6});
 var TRIES = 24;
-var chorale = function (m, length) {
-const home_1 = w.read_name(squint_core.get(m, "home"));
+var chorale = function (x, length) {
+const home_1 = w.read_name(squint_core.get(x, "home"));
 const beats_2 = (() => {
-const or_3_4 = squint_core.get(m, "beats");
+const or_3_4 = squint_core.get(x, "beats");
 if (squint_core.truth_(or_3_4)) {
 return or_3_4} else {
 return 4};
 
 })();
-const n_5 = squint_core.count(squint_core.get(m, "phrases"));
-const up_6 = squint_core.mod((length * squint_core.get(squint_core.nth(squint_core.get(m, "phrases"), 0), "upbeat")), beats_2);
+const n_5 = squint_core.count(squint_core.get(x, "phrases"));
+const up_6 = squint_core.mod((length * squint_core.get(squint_core.nth(squint_core.get(x, "phrases"), 0), "upbeat")), beats_2);
 const from_7 = squint_core.volatile_BANG_(0);
 const phrases_8 = squint_core.vec(squint_core.map_indexed((function (i, ph) {
 const own_9 = squint_core.mapv((function (x) {
@@ -49,8 +50,8 @@ return squint_core.mod(squint_core.get(x, "midi"), 12);
 
 }), notes_13))});
 
-}), squint_core.get(m, "phrases")));
-return ({"home": home_1, "cantus": l.melody(squint_core.vec(squint_core.mapcat("notes", phrases_8)), home_1), "name": squint_core.get(m, "name"), "phrases": phrases_8, "T": squint_core.deref(from_7), "id": squint_core.get(m, "id"), "meter": ({"beats": beats_2, "upbeat": up_6}), "length": length, "pcs": squint_core.vec(squint_core.mapcat("pcs", phrases_8))});
+}), squint_core.get(x, "phrases")));
+return ({"home": home_1, "cantus": l.melody(squint_core.vec(squint_core.mapcat("notes", phrases_8)), home_1), "name": squint_core.get(x, "name"), "phrases": phrases_8, "T": squint_core.deref(from_7), "id": squint_core.get(x, "id"), "meter": ({"beats": beats_2, "upbeat": up_6}), "length": length, "pcs": squint_core.vec(squint_core.mapcat("pcs", phrases_8))});
 
 };
 var melodies = function (phrases) {
@@ -291,6 +292,67 @@ return [q_7, at_6];
 }), Object.entries(((squint_core.truth_(bass)) ? (bass) : (({}))))));
 
 };
+var USED = 4;
+var LINKS = 0.6;
+var motives = function (C) {
+const all_1 = squint_core.vec(squint_core.mapcat((function (i) {
+return squint_core.mapv((function (x) {
+return squint_core.assoc(x, "phrase", i);
+
+}), m.moves_of(l.melody(squint_core.get(squint_core.nth(squint_core.get(C, "phrases"), i), "notes"), squint_core.get(C, "home"))));
+
+}), squint_core.range(squint_core.count(squint_core.get(C, "phrases")))));
+const long$_2 = squint_core.reduce(squint_core.max, 0, squint_core.map((function (x) {
+return squint_core.count(squint_core.get(x, "moves"));
+
+}), all_1));
+const said_3 = (function (x, k) {
+return squint_core.mapv((function (s) {
+if ((s === 0)) {
+return 0} else {
+return (k * s)};
+
+}), squint_core.get(x, "shape")).join(" ");
+
+});
+const found_4 = [];
+for (let G__5 of squint_core.iterable(squint_core.filterv((function (x) {
+return (squint_core.count(squint_core.get(x, "moves")) === long$_2);
+
+}), all_1))) {
+const x_6 = G__5;
+const had_7 = squint_core.some((function (f) {
+if ((((said_3(f, 1) === said_3(x_6, 1))) || ((said_3(f, 1) === said_3(x_6, -1))))) {
+return f;
+};
+
+}), found_4);
+if ((had_7 == null)) {
+found_4.push(squint_core.assoc(x_6, "upright", 1, "times", 1, "other", null))} else {
+if ((said_3(had_7, 1) === said_3(x_6, 1))) {
+(had_7["upright"] = (squint_core.get(had_7, "upright") + 1));
+(had_7["times"] = (squint_core.get(had_7, "times") + 1))} else {
+(had_7["times"] = (squint_core.get(had_7, "times") + 1));
+if ((squint_core.get(had_7, "other") == null)) {
+(had_7["other"] = x_6)}}}
+};
+return squint_core.vec(squint_core.sort_by((function (f) {
+return (-(squint_core.get(f, "times")));
+
+}), squint_core.mapv((function (f) {
+if (squint_core.truth_((() => {
+const and_8_9 = squint_core.get(f, "other");
+if (squint_core.truth_(and_8_9)) {
+return ((squint_core.get(f, "times") - squint_core.get(f, "upright")) > squint_core.get(f, "upright"))} else {
+return and_8_9};
+
+})())) {
+return squint_core.merge(f, ({"moves": squint_core.get(squint_core.get(f, "other"), "moves"), "shape": squint_core.get(squint_core.get(f, "other"), "shape"), "from": squint_core.get(squint_core.get(f, "other"), "from"), "notes": squint_core.get(squint_core.get(f, "other"), "notes"), "phrase": squint_core.get(squint_core.get(f, "other"), "phrase")}))} else {
+return f};
+
+}), found_4)));
+
+};
 var compose = function (BH, C, pl, how) {
 const map___1_3 = how;
 const map___1_4 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1_3))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1_3))) ? (map___1_3) : (squint_core.seq_to_map_for_destructuring(map___1_3)))) : (map___1_3));
@@ -426,7 +488,14 @@ continue;
 }
 
 })();
-return squint_core.merge(r_55, ({"basses": low_47, "sung": sung_48, "phrases": told_12, "meter": squint_core.get(C, "meter"), "plan": pl}));
+return squint_core.merge(r_55, ({"piece": squint_core.assoc(S_43, "last", squint_core.get(squint_core.get(C, "phrases").at(-1), "last"), "motives", motives(C), "keys", squint_core.vec(squint_core.mapcat((function (x) {
+const k_63 = w.read_name(squint_core.nth(squint_core.get(x, "id").split("."), 0));
+return squint_core.mapv((function (_) {
+return k_63;
+
+}), squint_core.range(squint_core.get(x, "len")));
+
+}), spans_11))), "basses": low_47, "sung": sung_48, "phrases": told_12, "meter": squint_core.get(C, "meter"), "plan": pl}));
 };
 
 };
@@ -435,4 +504,4 @@ return squint_core.get(h.stand(question(C, pl, i, p.with_chords(pins, bass)), fa
 
 };
 
-export { lengths, counts, question, compose, chorale, usual_number, melodies, plan, through, ways, closes }
+export { USED, lengths, LINKS, counts, question, compose, chorale, usual_number, melodies, plan, through, ways, motives, closes }

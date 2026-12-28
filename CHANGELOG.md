@@ -4,7 +4,8 @@
 
 - **Study 97: a whole chorale and its plan of keys** (#342, #353). A second page has all the phrases of a chorale one after another, as in the Orgelbüchlein. A map says on
   which chords each phrase can close and how often Bach closes so on that note; the harmony goes from one close to the next and turns at a chord that both keys have, with one bass and voices
-  over the joins. Counted first: the plan has no memory of its own, the melody carries it. The motives do not move there yet.
+  over the joins. Counted first: the plan has no memory of its own, the melody carries it. The voices move with one stock of motives and one countermotive
+  for the whole chorale, also under the last note of each phrase, and in the key each chord is in; a beat can be chosen and fixed.
 - **Study 100, gesture** (#719, #284, #650). A piano part written in six signs of our own, and electronics that listens to how they are
   played. The player teaches each sign with a few takes; a gesture is named by the nearest, with its why; what the sign leaves free
   (how loud, how high) is what the electronics responds to. In each moment of the piece it listens, accompanies, answers, contradicts or

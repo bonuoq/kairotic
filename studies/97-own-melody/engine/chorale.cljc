@@ -17,6 +17,7 @@
             ["./harmony.mjs" :as h]
             ["./bass.mjs" :as b]
             ["./line.mjs" :as l]
+            ["./motive.mjs" :as m]
             ["./prelude.mjs" :as p]))
 
 (def counts (readEdn (js-await (readText (js/URL. "../plan.edn" js/import.meta.url)))))
@@ -27,18 +28,18 @@
 ;; ───────── the chorale ─────────
 
 (defn chorale
-  "A chorale made ready: {:id :name :home :phrases [{:notes :T :from (its first quarter) :last}] :cantus :pcs :T :meter}. m: {:phrases
+  "A chorale made ready: {:id :name :home :phrases [{:notes :T :from (its first quarter) :last}] :cantus :pcs :T :meter}. x: {:phrases
    [{:id :notes :upbeat}] :home (its key's name) :beats}; length: the quarters a note of one quarter takes. The last note of all holds to the end of its bar."
-  [m length]
-  (let [home (w/read_name (:home m)) beats (or (:beats m) 4) n (count (:phrases m)) up (mod (* length (:upbeat (nth (:phrases m) 0))) beats) from (volatile! 0)
+  [x length]
+  (let [home (w/read_name (:home x)) beats (or (:beats x) 4) n (count (:phrases x)) up (mod (* length (:upbeat (nth (:phrases x) 0))) beats) from (volatile! 0)
         phrases (vec (map-indexed (fn [i ph]
                                     (let [own (mapv (fn [x] {:midi (:midi x) :quarters (* length (:quarters x))}) (:notes ph)) at @from T (reduce + 0 (map :quarters own))
                                           rest-of (if (== i (dec n)) (mod (- up (+ at T)) beats) 0) notes (vec (map-indexed (fn [k x] (if (== k (dec (count own))) (assoc x :quarters (+ rest-of (:quarters x))) x)) own))]
                                       (vswap! from + T rest-of)
                                       {:id (:id ph) :from at :T (+ T rest-of) :last (:quarters (.at notes -1)) :size (count notes) :units (reduce + 0 (map :quarters (:notes ph)))
                                        :notes (mapv (fn [x] {:midi (:midi x) :quarters (/ (:quarters x) 4)}) notes) :pcs (vec (mapcat (fn [x] (mapv (fn [_] (mod (:midi x) 12)) (range (:quarters x)))) notes))}))
-                                  (:phrases m)))]
-    {:id (:id m) :name (:name m) :home home :length length :phrases phrases :T @from :pcs (vec (mapcat :pcs phrases)) :cantus (l/melody (vec (mapcat :notes phrases)) home) :meter {:beats beats :upbeat up}}))
+                                  (:phrases x)))]
+    {:id (:id x) :name (:name x) :home home :length length :phrases phrases :T @from :pcs (vec (mapcat :pcs phrases)) :cantus (l/melody (vec (mapcat :notes phrases)) home) :meter {:beats beats :upbeat up}}))
 
 (defn melodies "The chorales kept out of the count (one in five), whole: those of three phrases or more." [phrases]
   (let [by (js/Map.)]
@@ -124,6 +125,24 @@
      :spans (mapv (fn [x] (let [a (max from (:slot x))] (assoc x :slot (- a from) :len (- (+ (:slot x) (:len x)) a)))) (named (filterv (fn [x] (> (+ (:slot x) (:len x)) from)) spans)))}))
 (defn- within "The basses fixed in a stretch." [bass from T] (into {} (keep (fn [[x at]] (let [q (- (js/Number x) from)] (when (and (>= q 0) (< q T)) [q at]))) (js/Object.entries (or bass {})))))
 
+(def USED "How many motives a chorale has at work unless others are asked for. In the Orgelbüchlein the four commonest of the rest of a piece explain 54 % of a phrase's
+   moving beats, and those of another piece 16 %: one stock for the whole, not one a phrase." 4)
+(def LINKS "How many of the pairs are free links here, asked of motive.cljc. More than on one phrase, since a chord a beat leaves fewer beats that they fit: so 31 % of the moving
+   voices have no motive (tools/moving.mjs); in Bach 44 % have none of their piece's four commonest." 0.6)
+(defn motives
+  "The motives of a whole chorale, as motive.cljc has a phrase's: four moves in a row within a phrase, each shape once, and one with it upside down, the way that comes more. Those
+   said the most often first, each with :times, and the :phrase that says it first."
+  [C]
+  (let [all (vec (mapcat (fn [i] (mapv (fn [x] (assoc x :phrase i)) (m/moves_of (l/melody (:notes (nth (:phrases C) i)) (:home C))))) (range (count (:phrases C))))) long (reduce max 0 (map (fn [x] (count (:moves x))) all))
+        said (fn [x k] (.join (mapv (fn [s] (if (== s 0) 0 (* k s))) (:shape x)) " ")) found []]
+    (doseq [x (filterv (fn [x] (== (count (:moves x)) long)) all)]
+      (let [had (some (fn [f] (when (or (== (said f 1) (said x 1)) (== (said f 1) (said x -1))) f)) found)]
+        (cond (nil? had) (.push found (assoc x :upright 1 :times 1 :other nil))
+              (== (said had 1) (said x 1)) (do (aset had "upright" (inc (:upright had))) (aset had "times" (inc (:times had))))
+              :else (do (aset had "times" (inc (:times had))) (when (nil? (:other had)) (aset had "other" x))))))
+    (vec (sort-by (fn [f] (- (:times f)))
+                  (mapv (fn [f] (if (and (:other f) (> (- (:times f) (:upright f)) (:upright f))) (merge f {:moves (:moves (:other f)) :shape (:shape (:other f)) :from (:from (:other f)) :notes (:notes (:other f)) :phrase (:phrase (:other f))}) f)) found)))))
+
 (defn compose
   "The whole chorale: harmony, bass and voices, as prelude.cljc's compose has a phrase. Each phrase is drawn by itself, up to 24 times until its voices can be sung from the last
    note of the one before, so what is changed in one leaves the harmony of those before it as it was. how: {:pins {quarter id} :bass {quarter \"Eb.V:1\"} :style :seeds [a number a phrase]
@@ -152,6 +171,7 @@
               r (loop [t 0 kept nil]
                   (let [bs (b/draw low (dice t)) r (assoc (p/set_voices BH S [] ids bs) :bass bs) ok (js/Boolean (:voices (:setting r)))]
                     (if (or ok (== t 11)) (if ok r (or kept r)) (recur (inc t) r))))]
-          (merge r {:basses low :sung sung :phrases told :meter (:meter C) :plan pl})))))
+          (merge r {:piece (assoc S :last (:last (.at (:phrases C) -1)) :motives (motives C) :keys (vec (mapcat (fn [x] (let [k (w/read_name (nth (.split (:id x) ".") 0))] (mapv (fn [_] k) (range (:len x))))) spans)))
+                    :basses low :sung sung :phrases told :meter (:meter C) :plan pl})))))
 
 (defn through "What each quarter of a phrase could have, with what is fixed: [[{:id :count :mass}]]." [C pl i pins bass] (:through (h/stand (question C pl i (p/with_chords pins bass)) false)))
