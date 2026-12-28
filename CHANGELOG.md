@@ -131,6 +131,8 @@
   is** (#731). Where `bach-4`'s alto and tenor do not fit under a bass, the page says so and offers to fill it as a
   continuo there; it fills it only when that is clicked. A continuo's right hand above a free melody is no fault: it
   is said in grey, beside the warnings, not among them.
+- **Study 97: dactyls rather than anapests** (#342, #353). As in the Orgelbüchlein, about two for each anapest (before, one for every two or three). What shares the sixteenths is now a voice that begins one
+  after the beat, held from before or after a rest.
 - **Study 97: free links between the voices, and the sixteenths shared** (#342, #353). Between one motive and the next, two voices move freely
   and fill the four sixteenths between them; a note said again is one longer note; and the voices seldom say all the same again on the next beat (3 % of the beats where the chord stays, as in the
   Orgelbüchlein; before, 21 %).

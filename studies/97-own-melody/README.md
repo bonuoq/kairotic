@@ -167,9 +167,9 @@ first motive, all in sixteenths. One voice moves at a time:
 
 | | Bach | varied | one motive, sixteenths |
 |---|---|---|---|
-| in 7 moving beats of a voice: different rhythms | 2.2 | 2.9 | 1 |
-| … different rhythms and shapes | 4.9 | 5.5 | 4.0 |
-| a voice that goes on moving: the same rhythm on the next beat | 51 % | 43 % | 100 % |
+| in 7 moving beats of a voice: different rhythms | 2.2 | 2.8 | 1 |
+| … different rhythms and shapes | 4.9 | 5.4 | 4.0 |
+| a voice that goes on moving: the same rhythm on the next beat | 51 % | 44 % | 100 % |
 | … the same rhythm and shape | 13 % | 3 % | 6 % |
 | the voice that moves moves on the next beat | 87 % | 84 % | 81 % |
 | in the shape of a motive, or upside down | – | 82 % | 50 % |
@@ -206,8 +206,8 @@ Counted in the Orgelbüchlein (2,307 pairs of voices moving on one beat, in 30 p
 | beats on which two voices move (Bach: or more) | 85 % | 82 % |
 | the two in the same rhythm | 20 % | 13 % |
 | something begins on every sixteenth | 80 % | 80 % |
-| struck together: a 3rd or a 6th | 64 % | 61 % |
-| the same two voices on the next beat, if two move on both | 63 % | 76 % |
+| struck together: a 3rd or a 6th | 64 % | 60 % |
+| the same two voices on the next beat, if two move on both | 63 % | 77 % |
 
 ★ can go on both sides on 89 % of the beats that move, and the two are changed over on 19 % of those that follow one another.
 
@@ -224,8 +224,8 @@ draws, with a statement and without):
 | | Bach | before | now |
 |---|---|---|---|
 | sixteenths that say the note before again | 3.9 % | 22–26 % | 1 % |
-| something begins on every sixteenth of a beat | 71 % | 86–87 % | 72–74 % |
-| … and no voice has all four: they are shared | 38 % | 5–6 % | 29–36 % |
+| something begins on every sixteenth of a beat | 71 % | 86–87 % | 71–74 % |
+| … and no voice has all four: they are shared | 38 % | 5–6 % | 27–34 % |
 | the chord stays, and every voice says the same again | 3 % | 19–21 % | 3–4 % |
 | the chord changes, and every voice says the same again | 3 % | 11 % | 1 % |
 
@@ -233,6 +233,23 @@ draws, with a statement and without):
   voices are links: as many as the moving voices of Bach that have none of the four commonest motives of their piece (with eight motives, 24 %). They can be none, or many.
 - **Every voice saying the same again on the next beat** weighs a tenth.
 - It was a hypothesis that Bach's free figures come where the chord stays. They do not: 37 % there, 45 % where it changes. So links are not sent to those places.
+
+### Dactyls, not anapests
+
+Another thing heard: Bach prefers the dactyl (`x-xx`) to the anapest (`xxx-`). By count, in the same 35 preludes, and on this page (Bach 4,111 moving beats of a voice; before, 5,810, on 129 draws; now, 15,131, on 315):
+
+| | Bach | before | now |
+|---|---|---|---|
+| dactyls, of a voice's moving beats | 6.5 % | 5.2–5.5 % | 6.6–6.7 % |
+| anapests | 3.5 % | 13.8–13.9 % | 2.8–3.2 % |
+| dactyls for each anapest | 1.9 | 0.4 | 2.1–2.4 |
+| a beat's sixteenths are shared: with an anapest | 16 % | 69–74 % | 11–12 % |
+| … with a voice that begins a sixteenth after the beat, `-xxx`: held from before | 40 % | 12–14 % | 28–29 % |
+| … or after a rest | 33 % | 0 | 57 % |
+
+The anapests came from the links: only they could fill the second sixteenth. In Bach a voice that **begins a sixteenth after the beat** does that, the *suspirans*, most often while another has two eighths. So
+there is one more rhythm, for links only: `-xxx`. The voice is tied from before if it was still, or has a rest of a sixteenth, and begins on a note of the chord. The bass comes in so only where it is held.
+Bach's preludes differ: some keep to one of the two rhythms (BWV 627 and 629, dactyls; 610 and 640, anapests), and 13 of the 35 have more dactyls, 12 more anapests, 10 as many of each. The preference is of the whole, not of each piece.
 
 Who moves on each beat is not taken from Study 94 (`sharing.cljc`): that shares quarters among the voices of a chorale, and here it is the sixteenths of one beat that are shared.
 
