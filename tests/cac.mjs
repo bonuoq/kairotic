@@ -540,7 +540,8 @@ export async function cac(page, check) {
   // for another melody nothing is applied, and the melody that comes back finds its own
   const was = await cljs(page, row(B.cadence, ":rows"));
   await cljs(page, `(tree! ${from} [:piece {:key "C major"} ${v("melody", "g5 g5 f5 f5 e5 d5 d5 c5")}])`);
-  const other = await until(page, row(B.cadence, ":rows"), (y) => y !== "nil", 40000);
+  // (until the tree is sent, 30 ms later, the box still says the row it had)
+  const other = await until(page, row(B.cadence, ":rows"), (y) => y !== "nil" && y !== was, 40000);
   const star = await cljs(page, `(:chosen ${st(B.cadence)})`);
   await cljs(page, "(undo)");
   const again = await until(page, row(B.cadence, ":rows"), (y) => y === was, 40000);
