@@ -27,19 +27,31 @@
 
 ;; ───────── the chorale ─────────
 
+(defn- by-quarters "What a line says in each quarter: the note that sounds on the beat, and those that begin inside it." [notes]
+  (let [out (mapv (fn [_] []) (range (reduce + 0 (map :quarters notes))))]
+    (loop [i 0 at 0]
+      (when (< i (count notes))
+        (let [n (nth notes i) to (+ at (:quarters n))]
+          (doseq [q (range (js/Math.floor at) (js/Math.ceil to))] (.push (nth out q) (:midi n)))
+          (recur (inc i) to))))
+    out))
+(defn- inside "For the harmony: the notes of each quarter that has more than one, as pitch classes; nil for the others." [sounding]
+  (mapv (fn [ns] (when (> (count ns) 1) (mapv (fn [m] (mod m 12)) ns))) sounding))
+
 (defn chorale
   "A chorale made ready: {:id :name :home :phrases [{:notes :T :from (its first quarter) :last}] :cantus :pcs :T :meter}. x: {:phrases
    [{:id :notes :upbeat}] :home (its key's name) :beats}; length: the quarters a note of one quarter takes. The last note of all holds to the end of its bar."
   [x length]
   (let [home (w/read_name (:home x)) beats (or (:beats x) 4) n (count (:phrases x)) up (mod (* length (:upbeat (nth (:phrases x) 0))) beats) from (volatile! 0)
         phrases (vec (map-indexed (fn [i ph]
-                                    (let [own (mapv (fn [x] {:midi (:midi x) :quarters (* length (:quarters x))}) (:notes ph)) at @from T (reduce + 0 (map :quarters own))
+                                    (let [own (mapv (fn [x] {:midi (:midi x) :quarters (* length (:quarters x))}) (or (:sung ph) (:notes ph))) at @from T (reduce + 0 (map :quarters own))
                                           rest-of (if (== i (dec n)) (mod (- up (+ at T)) beats) 0) notes (vec (map-indexed (fn [k x] (if (== k (dec (count own))) (assoc x :quarters (+ rest-of (:quarters x))) x)) own))]
                                       (vswap! from + T rest-of)
-                                      {:id (:id ph) :from at :T (+ T rest-of) :last (:quarters (.at notes -1)) :size (count notes) :units (reduce + 0 (map :quarters (:notes ph)))
-                                       :notes (mapv (fn [x] {:midi (:midi x) :quarters (/ (:quarters x) 4)}) notes) :pcs (vec (mapcat (fn [x] (mapv (fn [_] (mod (:midi x) 12)) (range (:quarters x)))) notes))}))
+                                      {:id (:id ph) :from at :T (+ T rest-of) :last (:quarters (.at notes -1)) :size (count notes) :units (reduce + 0 (map :quarters (:notes ph))) :sounding (by-quarters notes)
+                                       :notes (mapv (fn [x] {:midi (:midi x) :quarters (/ (:quarters x) 4)}) notes)}))
                                   (:phrases x)))]
-    {:id (:id x) :name (:name x) :home home :length length :phrases phrases :T @from :pcs (vec (mapcat :pcs phrases)) :cantus (l/melody (vec (mapcat :notes phrases)) home) :meter {:beats beats :upbeat up}}))
+    {:id (:id x) :name (:name x) :home home :length length :phrases (mapv (fn [ph] (assoc ph :pcs (mapv (fn [ns] (mod (nth ns 0) 12)) (:sounding ph)))) phrases) :T @from
+     :sounding (vec (mapcat :sounding phrases)) :pcs (vec (mapcat (fn [ph] (mapv (fn [ns] (mod (nth ns 0) 12)) (:sounding ph))) phrases)) :cantus (l/melody (vec (mapcat :notes phrases)) home) :meter {:beats beats :upbeat up}}))
 
 (defn melodies "The chorales kept out of the count (one in five), whole: those of three phrases or more." [phrases]
   (let [by (js/Map.)]
@@ -56,16 +68,17 @@
   "How a phrase of the chorale can close: [{:id \"Eb V I\" :key :before :last (chords' ids) :on (the chord it closes on, its root in fifths and its 3rd) :n
    :share}], the most frequent in Bach first. Those that its last two notes are not in are left out, and those counted once, if there are others."
   [C i]
-  (let [ph (nth (:phrases C) i) home (:home C) pcs (:pcs ph) pc (.at pcs -1) pc-before (nth pcs (- (:T ph) (:last ph) 1))
+  (let [ph (nth (:phrases C) i) home (:home C) pcs (:pcs ph) pc (.at pcs -1) in-it (nth (inside (:sounding ph)) (- (:T ph) (:last ph) 1)) pc-before (nth pcs (- (:T ph) (:last ph) 1))
         T (or (get (get (get counts (if (== i (dec (count (:phrases C)))) "last" "inner")) (:mode home)) (str (mod (- pc (* 7 (:tonic home))) 12))) {})
         all (vec (keep (fn [[k n]]
                          (let [[far mode a b] (.split k " ") key (h/key_named home (js/Number far) mode) by (fn [own] (first (filterv (fn [c] (== (:own c) own)) (h/chords_in key)))) before (by a) final (by b)]
-                           (when (and before final (== (count (:tones final)) 3) (.includes (:pcs final) pc) (.includes (:pcs before) pc-before))
-                             {:id (str (:name key) " " a " " b) :key key :before (:id before) :last (:id final) :root (nth (:tones final) 0) :minor (== (- (nth (:tones final) 1) (nth (:tones final) 0)) -3) :n n})))
+                           (when (and before final (== (count (:tones final)) 3) (.includes (:pcs final) pc) (if in-it (h/lean before in-it) (.includes (:pcs before) pc-before)))
+                             {:id (str (:name key) " " a " " b) :key key :before (:id before) :last (:id final) :leans (when in-it (h/lean before in-it)) :root (nth (:tones final) 0) :minor (== (- (nth (:tones final) 1) (nth (:tones final) 0)) -3) :n n})))
                        (js/Object.entries T)))
         often (filterv (fn [c] (> (:n c) 1)) all) all (if (seq often) often all)
-        sum (reduce + 0 (map :n all))]
-    (vec (sort-by (fn [c] (- (:n c))) (mapv (fn [c] (assoc c :share (/ (:n c) sum))) all)))))
+        ;; where the last quarter but one has two notes, a chord that has only the second is as rare as anywhere
+        weight (fn [c] (* (:n c) (if (== (:leans c) "second") (:second h/LEANS) 1))) sum (reduce + 0 (map weight all))]
+    (vec (sort-by (fn [c] (- (:share c))) (mapv (fn [c] (assoc c :share (/ (weight c) sum))) all)))))
 
 (defn- drawn-of "One of some closes, as often as its share." [xs rnd]
   (let [r (* (rnd) (reduce + 0 (map :share xs)))] (loop [i 0 s 0] (let [s (+ s (:share (nth xs i)))] (if (or (< r s) (== i (dec (count xs)))) (nth xs i) (recur (inc i) s))))))
@@ -73,11 +86,12 @@
 
 (defn question
   "What is asked of a phrase's harmony: it begins in the key the last phrase closed in, the chorale's for the first, or in its own, and it closes as the plan
-   says. pins: {quarter of the chorale, a chord's id}."
-  [C pl i pins]
-  (let [ph (nth (:phrases C) i) c (nth pl i) key (:key c) from (if (== i 0) (:home C) (:key (nth pl (dec i)))) turns (not (== (:name from) (:name key))) own (h/chords_in key)]
+   says. pins: {quarter of the chorale, a chord's id}; leans: {quarter, which of its notes the chord has} (harmony.cljc)."
+  [C pl i pins leans]
+  (let [ph (nth (:phrases C) i) c (nth pl i) key (:key c) from (if (== i 0) (:home C) (:key (nth pl (dec i)))) turns (not (== (:name from) (:name key))) own (h/chords_in key)
+        here (fn [m] (into {} (keep (fn [[x id]] (let [q (- (js/Number x) (:from ph))] (when (and (>= q 0) (< q (:T ph))) [q id]))) (js/Object.entries (or m {})))))]
     {:chords (if turns (vec (concat own (h/chords_in from))) own) :key key :from (if turns from nil) :settled true :pcs (:pcs ph) :last (:last ph) :close {:before (:before c) :last (:last c)} :wish nil :rhythm nil
-     :pins (into {} (keep (fn [[x id]] (let [q (- (js/Number x) (:from ph))] (when (and (>= q 0) (< q (:T ph))) [q id]))) (js/Object.entries (or pins {}))))}))
+     :inside (inside (:sounding ph)) :pins (here pins) :leans (here leans)}))
 
 (defn plan
   "A close a phrase: the ones that are fixed ({phrase id}), and for the rest Bach's most frequent, or, with a seed, one drawn as often as he has
@@ -86,7 +100,7 @@
   (loop [i 0 out []]
     (if (== i (count (:phrases C))) out
         (let [cs (closes C i) kept (first (filterv (fn [c] (== (:id c) (aget (or fixed {}) i))) cs)) before (or (== i 0) (some? (nth out (dec i))))
-              go (if (or kept (not before)) cs (filterv (fn [c] (> (:count (h/stand (question C (conj out c) i {}) true)) 0)) cs)) go (if (seq go) go cs)]
+              go (if (or kept (not before)) cs (filterv (fn [c] (> (:count (h/stand (question C (conj out c) i {} {}) true)) 0)) cs)) go (if (seq go) go cs)]
           (recur (inc i) (conj out (cond kept kept (== (count go) 0) nil (nil? seed) (nth go 0) :else (drawn-of go (h/random (+ (* 7919 seed) i))))))))))
 
 (defn usual-number "The chords recommended for a phrase: as many as begin on a beat in Bach's preludes, by how long the chorale's notes are; one under the last." [C i]
@@ -95,9 +109,9 @@
 (defn ways
   "The closes of a phrase as they stand in the plan, each with how many ways of chords go to it from the key the last one closed in, and how many the next phrase has then:
    [{… :count :next}]."
-  [C pl i pins]
+  [C pl i pins leans]
   (mapv (fn [c] (let [pl2 (assoc pl i c)]
-                  (assoc c :count (:count (h/stand (question C pl2 i pins) true)) :next (when (and (< (inc i) (count pl)) (nth pl (inc i))) (:count (h/stand (question C pl2 (inc i) pins) true))))))
+                  (assoc c :count (:count (h/stand (question C pl2 i pins leans) true)) :next (when (and (< (inc i) (count pl)) (nth pl (inc i))) (:count (h/stand (question C pl2 (inc i) pins leans) true))))))
         (closes C i)))
 
 (defn- phrase-spans
@@ -118,16 +132,19 @@
 
 (defn- stretch "Some phrases as prelude.cljc's steps read one, from the last note of the one before the first of them. spans: from there on." [C spans i j]
   (let [phs (.slice (:phrases C) i (inc j)) before (when (> i 0) (nth (:phrases C) (dec i))) lead (if before (:last before) 0) from (- (:from (nth phs 0)) lead)
-        notes (vec (concat (if before [(.at (:notes before) -1)] []) (mapcat :notes phs))) pcs (vec (.slice (:pcs C) from (+ (:from (.at phs -1)) (:T (.at phs -1)))))
+        notes (vec (concat (if before [(.at (:notes before) -1)] []) (mapcat :notes phs))) sounding (vec (.slice (:sounding C) from (+ (:from (.at phs -1)) (:T (.at phs -1))))) at (volatile! 0)
         seen (js/Map.)]
     (doseq [x spans c (h/chords_in (w/read_name (nth (.split (:id x) ".") 0)))] (.set seen (:id c) c))
-    {:key (:home C) :chords (vec (.values seen)) :cantus (l/melody notes (:home C)) :pcs pcs :T (count pcs) :from from
+    {:key (:home C) :chords (vec (.values seen)) :cantus (l/melody notes (:home C)) :pcs (mapv (fn [ns] (mod (nth ns 0) 12)) sounding) :T (count sounding) :from from
+     :midis (mapv (fn [ns] (nth ns 0)) sounding) :inside (mapv (fn [pcs midis] (when pcs {:pcs pcs :midis midis})) (inside sounding) sounding)
+     ;; the melody in eighths, with the notes that begin inside a quarter
+     :quick (mapv (fn [n] (let [a @at len (* 8 (:quarters n))] (vswap! at + len) {:at a :len len :midi (:midi n) :inner (not (== (mod a 2) 0))})) notes)
      :spans (mapv (fn [x] (let [a (max from (:slot x))] (assoc x :slot (- a from) :len (- (+ (:slot x) (:len x)) a)))) (named (filterv (fn [x] (> (+ (:slot x) (:len x)) from)) spans)))}))
 (defn- within "The basses fixed in a stretch." [bass from T] (into {} (keep (fn [[x at]] (let [q (- (js/Number x) from)] (when (and (>= q 0) (< q T)) [q at]))) (js/Object.entries (or bass {})))))
 
 (def USED "How many motives a chorale has at work unless others are asked for. In the Orgelbüchlein the four commonest of the rest of a piece explain 54 % of a phrase's
    moving beats, and those of another piece 16 %: one stock for the whole, not one a phrase." 4)
-(def LINKS "How many of the pairs are free links here, asked of motive.cljc. More than on one phrase, since a chord a beat leaves fewer beats that they fit: so 31 % of the moving
+(def LINKS "How many of the pairs are free links here, asked of motive.cljc. More than on one phrase, since a chord a beat leaves fewer beats that they fit: so 32 % of the moving
    voices have no motive (tools/moving.mjs); in Bach 44 % have none of their piece's four commonest." 0.6)
 (defn motives
   "The motives of a whole chorale, as motive.cljc has a phrase's: four moves in a row within a phrase, each shape once, and one with it upside down, the way that comes more. Those
@@ -146,14 +163,14 @@
 (defn compose
   "The whole chorale: harmony, bass and voices, as prelude.cljc's compose has a phrase. Each phrase is drawn by itself, up to 24 times until its voices can be sung from the last
    note of the one before, so what is changed in one leaves the harmony of those before it as it was. how: {:pins {quarter id} :bass {quarter \"Eb.V:1\"} :style :seeds [a number a phrase]
-   :numbers {phrase chords}}. {:stuck i} when no way goes with a phrase; else :ids :chords :lines :basses …, and :phrases [{:number :numbers :count :tried}]."
+   :numbers {phrase chords} :leans}. {:stuck i} when no way goes with a phrase; else :ids :chords :lines :basses …, and :phrases [{:number :numbers :count :tried}]."
   [BH C pl how]
-  (let [{:keys [pins bass style seeds numbers]} how all-pins (p/with_chords pins bass) spans [] told []
+  (let [{:keys [pins bass style seeds numbers leans]} how all-pins (p/with_chords pins bass) spans [] told []
         stuck (loop [i 0]
                 (cond (== i (count pl)) nil
                       (nil? (nth pl i)) i
                       :else
-                      (let [Q (question C pl i all-pins) W (h/world Q) ns (:numbers W) want (or (when numbers (aget numbers i)) (usual-number C i))]
+                      (let [Q (question C pl i all-pins leans) W (h/world Q) ns (:numbers W) want (or (when numbers (aget numbers i)) (usual-number C i))]
                         (if (== (count ns) 0) i
                             (let [n (:number (reduce (fn [a x] (if (< (js/Math.abs (- (:number x) want)) (js/Math.abs (- (:number a) want))) x a)) ns)) before (.slice spans) ph (nth (:phrases C) i)
                                   done (loop [t 0 kept nil]
@@ -171,7 +188,10 @@
               r (loop [t 0 kept nil]
                   (let [bs (b/draw low (dice t)) r (assoc (p/set_voices BH S [] ids bs) :bass bs) ok (js/Boolean (:voices (:setting r)))]
                     (if (or ok (== t 11)) (if ok r (or kept r)) (recur (inc t) r))))]
-          (merge r {:piece (assoc S :last (:last (.at (:phrases C) -1)) :motives (motives C) :keys (vec (mapcat (fn [x] (let [k (w/read_name (nth (.split (:id x) ".") 0))] (mapv (fn [_] k) (range (:len x))))) spans)))
+          (merge r {:leans (mapv (fn [x id] (when (:inside x) (h/lean (some (fn [c] (when (== (:id c) id) c)) (:chords S)) (:pcs (:inside x))))) (mapv (fn [x] {:inside x}) (:inside S)) ids)
+                    :piece (assoc S :last (:last (.at (:phrases C) -1)) :motives (motives C) :keys (vec (mapcat (fn [x] (let [k (w/read_name (nth (.split (:id x) ".") 0))] (mapv (fn [_] k) (range (:len x))))) spans)))
                     :basses low :sung sung :phrases told :meter (:meter C) :plan pl})))))
 
-(defn through "What each quarter of a phrase could have, with what is fixed: [[{:id :count :mass}]]." [C pl i pins bass] (:through (h/stand (question C pl i (p/with_chords pins bass)) false)))
+(defn through "What each quarter of a phrase could have, with what is fixed: [[{:id :count :mass}]]; where the melody has more than one note, with :leans, which of them the chord has." [C pl i pins bass leans]
+  (let [Q (question C pl i (p/with_chords pins bass) leans)]
+    (mapv (fn [as notes] (if notes (mapv (fn [a] (assoc a :leans (h/lean (some (fn [c] (when (== (:id c) (:id a)) c)) (:chords Q)) notes))) as) as)) (:through (h/stand Q false)) (:inside Q))))

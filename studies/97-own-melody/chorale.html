@@ -105,6 +105,7 @@ button:hover, button:focus-visible { border-color: var(--accent); }
     </div>
     <div id="chain"></div>
     <div id="place"></div>
+    <div id="eighths"></div>
   </section>
   <section>
     <h2>The motives <span class="key">— from every phrase, those said the most often first; click one to take it or leave it out</span></h2>
@@ -177,8 +178,9 @@ try {
 (defn plain "A title of the corpus, whose accents are written as HTML does." [s] (.. (.parseFromString (js/DOMParser.) s "text/html") -body -textContent))
 
 ;; :fixed {phrase, a close's id}, :pins {quarter, a chord's id}, :bass {quarter "Eb.V:1"}, :seeds {phrase n}, :numbers {phrase n};
-;; :used the motives at work, nil for the first ones; :counter a countermotive's id, "none", or nil for the first; :figures {quarter, a figure's id}
-(def fresh {:fixed {} :plan-seed nil :seeds {} :numbers {} :pins {} :bass {} :phrase 0 :place 0 :used nil :counter nil :figures {} :draw 1})
+;; :used the motives at work, nil for the first ones; :counter a countermotive's id, "none", or nil for the first; :figures {quarter, a figure's id};
+;; :leans {quarter, which of the melody's notes there the chord has: "both", "first" or "second"}
+(def fresh {:leans {} :fixed {} :plan-seed nil :seeds {} :numbers {} :pins {} :bass {} :phrase 0 :place 0 :used nil :counter nil :figures {} :draw 1})
 (defonce state (atom (merge fresh {:melody (if (some #(= "chorale-110" (.-id %)) melodies) "chorale-110" (.-id (first melodies))) :length 1 :style "preludes" :tempo 60 :moving "varied" :side "both" :links (str (.-LINKS Chorale))})))
 (defonce found (atom nil)) ; {:chorale :plan :closes [closes a phrase] :ways [closes of the phrase in focus, counted] :result :through :stock (of :result) :counters :with :moves :shown (the result with its figures)}
 
@@ -206,12 +208,14 @@ try {
                                 (or (some #{of} names) (and (zero? i) (= of (.. C -home -name))))))]
       (swap! state (fn [s] (-> s (update :pins #(into {} (filter there? %))) (update :bass #(into {} (filter there? %)))))))))
 (defn compose! []
-  (let [{C :chorale pl :plan} @found {:keys [pins bass style seeds numbers]} @state]
-    (swap! found assoc :result (.compose Chorale habits C pl #js {:pins (js-of pins) :bass (js-of bass) :style style :numbers (js-of numbers) :seeds (into-array (map #(get seeds % 1) (range (count pl))))}))))
+  (let [{C :chorale pl :plan} @found {:keys [pins bass style seeds numbers leans]} @state]
+    (swap! found assoc :result (.compose Chorale habits C pl #js {:pins (js-of pins) :bass (js-of bass) :leans (js-of leans) :style style :numbers (js-of numbers) :seeds (into-array (map #(get seeds % 1) (range (count pl))))}))))
 (defn look! "What the phrase in focus could have." []
-  (let [{C :chorale pl :plan} @found {:keys [phrase pins bass]} @state ok (every? some? (vec pl))]
-    (swap! found assoc :ways (when ok (vec (.ways Chorale C pl phrase (.with_chords Prelude (js-of pins) (js-of bass)))))
-           :through (when ok (.through Chorale C pl phrase (js-of pins) (js-of bass))))))
+  (let [{C :chorale pl :plan} @found {:keys [phrase place pins bass leans]} @state ok (every? some? (vec pl)) two? (> (count (aget (.-sounding C) place)) 1)]
+    (swap! found assoc :ways (when ok (vec (.ways Chorale C pl phrase (.with_chords Prelude (js-of pins) (js-of bass)) (js-of leans))))
+           ;; the readings of a quarter with two notes, whatever is fixed there
+           :readings (when (and ok two?) (vec (aget (.through Chorale C pl phrase (js-of (dissoc pins place)) (js-of (dissoc bass place)) (js-of (dissoc leans place))) (- place (.-from (aget (.-phrases C) phrase))))))
+           :through (when ok (.through Chorale C pl phrase (js-of pins) (js-of bass) (js-of leans))))))
 (declare draw! draw-motion! draw-score!)
 (defn used-now [] (let [n (count (.-motives (.-piece (:result @found))))] (or (:used @state) (set (range (min n (.-USED Chorale)))))))
 (defn drawn! "One filling of all those there are." []
@@ -266,6 +270,25 @@ try {
                  (apply str (for [c ws :let [now (= (.-id c) (.-id (aget pl phrase)))]]
                               (str "<button class='alt" (cond (and now (get fixed phrase)) " fixed" now " on" :else "") "' data-close='" (esc (.-id c)) "' data-of='" phrase "' title='" (.-n c) " of Bach&#39;s phrases'><b>" (esc (close-chords c)) "</b> in " (esc (key-text (.-key c))) " <span class='key'>" (percent (.-share c)) " · "
                                    (if (pos? (.-count c)) (number-text (.-count c)) "⚠ none") (when (and (some? (.-next c)) (zero? (.-next c))) " · ⚠ the next phrase has none then") "</span></button>"))) "</div>") ""))))
+(defn notes-in "The melody's notes in a quarter, named: the one on the beat first." [C q]
+  (loop [ns (seq (vec (.-cantus C))) at 0 out []]
+    (if (nil? ns) out
+      (let [n (first ns) to (+ at (* 4 (.-units n)))] (recur (next ns) to (if (and (< at (inc q)) (> to q)) (conj out n) out))))))
+(defn lean-text "What the melody's notes are over the chord." [ns lean]
+  (let [[a b] [(place-name (.-fifths (first ns))) (place-name (.-fifths (last ns)))]]
+    (case lean "both" "the chord has both" "first" (str b " passes") "second" (str a " leans on " b) "")))
+(defn draw-eighths! "The melody's quarters with more than one note, and which of them the chord has." []
+  (let [{C :chorale r :result readings :readings} @found {:keys [leans place phrase]} @state ok (and r (nil? (.-stuck r)) (.-leans r)) qs (filter #(> (count (aget (.-sounding C) %)) 1) (range (.-T C)))
+        names (fn [q] (str/join " " (map #(place-name (.-fifths %)) (notes-in C q))))]
+    (set! (.-innerHTML ($ "eighths"))
+          (if (or (not ok) (empty? qs)) ""
+            (str "<p class='key'>The melody's quarters with more than one note, and what they are over the chord:</p><div class='alts'>"
+                 (apply str (for [q qs] (str "<button class='alt" (cond (get leans q) " fixed" (= q place) " on" :else "") "' data-eighths='" q "'>" (inc (phrase-at q)) " · <b>" (names q) "</b> <span class='key'>" (lean-text (notes-in C q) (aget (.-leans r) q)) "</span></button>"))) "</div>"
+                 (when readings
+                   (str "<p class='key'>" (names place) " can be read, with the rest as it is:</p><div class='alts'>"
+                        (apply str (for [k ["both" "first" "second"] :let [mass (reduce + 0 (map #(.-mass %) (filter #(= k (.-leans %)) readings))) here (= k (aget (.-leans r) place))] :when (pos? mass)]
+                                     (str "<button class='alt" (cond (and here (get leans place)) " fixed" here " on" :else "") "' data-lean='" k "'><b>" (lean-text (notes-in C place) k) "</b> <span class='key'>" (percent mass) "</span></button>")))
+                        (when (get leans place) "<button data-do='lean-free'>Release it</button>") "</div>")))))))
 (defn draw-harmony! []
   (let [{C :chorale r :result through :through} @found {:keys [phrase place pins bass numbers]} @state el ($ "number") ok (and r (nil? (.-stuck r))) phs (vec (.-phrases C))]
     (set! (.-value ($ "style")) (:style @state))
@@ -342,7 +365,7 @@ try {
                      (mark-beat!)
                      (set! (.-kairoticScored js/window) (inc (or (.-kairoticScored js/window) 0))))))
           (.catch (fn [e] (set! (.-textContent root) (str "The score could not be engraved: " (.-message e)))))))))
-(defn draw! [] (draw-status!) (draw-plan!) (draw-harmony!))
+(defn draw! [] (draw-status!) (draw-plan!) (draw-harmony!) (draw-eighths!))
 
 ;; ── sound: Study 76's soft organ, the chorale louder ──
 (defonce ac (atom nil)) (defonce sounding (atom [])) (defonce timers (atom []))
@@ -370,7 +393,7 @@ try {
 (defn on [id ev f] (.addEventListener ($ id) ev f))
 (defn val-of [e] (.. e -target -value))
 (defn change! [m] (stop!) (swap! state merge m) (ready!))
-(defn focus! "Another phrase or another chord to look at; nothing is made again." [m] (swap! state merge m) (look!) (draw-plan!) (draw-harmony!) (when (:shown @found) (draw-motion!) (mark-beat!)))
+(defn focus! "Another phrase or another chord to look at; nothing is made again." [m] (swap! state merge m) (look!) (draw-plan!) (draw-harmony!) (draw-eighths!) (when (:shown @found) (draw-motion!) (mark-beat!)))
 (defn phrase! [i] (focus! {:phrase i :place (.-from (aget (.-phrases (:chorale @found)) i))}))
 (defn close! "A close for a phrase; the one that is fixed, let go." [i id]
   (stop!)
@@ -381,7 +404,7 @@ try {
 (defn drawn-again [seeds is] (reduce (fn [m i] (assoc m i (inc (get m i 1)))) seeds is))
 (defn closes-clicked [e] (when-let [b (.closest (.-target e) "[data-close]")] (close! (js/Number (.getAttribute b "data-of")) (.getAttribute b "data-close"))))
 (on "melody" "change" (fn [e] (stop!) (swap! state merge fresh {:melody (val-of e)}) (read-chorale!) (ready!)))
-(on "length" "change" (fn [e] (stop!) (swap! state merge {:length (js/Number (val-of e)) :numbers {} :pins {} :bass {} :figures {} :phrase 0 :place 0}) (read-chorale!) (ready!)))
+(on "length" "change" (fn [e] (stop!) (swap! state merge {:length (js/Number (val-of e)) :numbers {} :pins {} :bass {} :leans {} :figures {} :phrase 0 :place 0}) (read-chorale!) (ready!)))
 (on "tempo" "input" (fn [e] (swap! state assoc :tempo (js/Number (val-of e))) (set! (.-textContent ($ "tempo-n")) (val-of e))))
 (on "play" "click" #(play! 0 (.-T (:chorale @found))))
 (on "play-one" "click" #(let [ph (aget (.-phrases (:chorale @found)) (:phrase @state))] (play! (.-from ph) (+ (.-from ph) (.-T ph)))))
@@ -400,12 +423,19 @@ try {
                               (when-let [h (.closest (.-target e) "[data-phrase]")] (phrase! (js/Number (.getAttribute h "data-phrase")))))))
 (on "place" "click"
     (fn [e]
-      (let [{:keys [place pins bass]} @state alt (.closest (.-target e) "[data-alt]") low (.closest (.-target e) "[data-bass]") act (.getAttribute (.-target e) "data-do")]
-        (cond low (change! {:bass (assoc bass place (.getAttribute low "data-bass")) :pins (dissoc pins place)})
-              alt (change! {:pins (assoc pins place (.getAttribute alt "data-alt")) :bass (dissoc bass place)})
+      (let [{:keys [place pins bass leans]} @state alt (.closest (.-target e) "[data-alt]") low (.closest (.-target e) "[data-bass]") act (.getAttribute (.-target e) "data-do")]
+        (cond low (change! {:bass (assoc bass place (.getAttribute low "data-bass")) :pins (dissoc pins place) :leans (dissoc leans place)})
+              alt (change! {:pins (assoc pins place (.getAttribute alt "data-alt")) :bass (dissoc bass place) :leans (dissoc leans place)})
               (= act "fix") (change! {:pins (assoc pins place (nth (vec (.-ids (:result @found))) place))})
               (= act "release") (change! {:pins (dissoc pins place) :bass (dissoc bass place)})
               (= act "release-all") (change! {:pins {} :bass {}})))))
+(on "eighths" "click"
+    (fn [e]
+      (let [{:keys [place pins bass leans]} @state q (.closest (.-target e) "[data-eighths]") lean (.closest (.-target e) "[data-lean]")]
+        (cond q (let [q (js/Number (.getAttribute q "data-eighths"))] (focus! {:place q :phrase (phrase-at q)}))
+              ;; (a chord fixed there goes: it may not have those notes)
+              lean (change! {:leans (assoc leans place (.getAttribute lean "data-lean")) :pins (dissoc pins place) :bass (dissoc bass place)})
+              (= "lean-free" (.getAttribute (.-target e) "data-do")) (change! {:leans (dissoc leans place)})))))
 (defn moving! "Other figures over the same chords and voices." [m] (stop!) (swap! state merge m) (move!))
 (on "moving" "change" (fn [e] (moving! {:moving (val-of e)})))
 (on "links" "change" (fn [e] (moving! {:links (val-of e)})))
