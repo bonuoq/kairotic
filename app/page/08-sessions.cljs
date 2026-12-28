@@ -107,6 +107,7 @@
   (reset! dismissed-trees {})
   (reset! sent-trees {})
   (reset! sent-data {})
+  (reset! told-data {})
   (reset! sent-shape nil)
   (reset! msg-edits {}))
 

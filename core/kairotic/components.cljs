@@ -25,7 +25,8 @@
 ;;                                           the arguments before. It may answer as :receive does, {:state :show
 ;;                                           :out}, to show it anew or send it again (euclid)
 ;;  :receive  (fn [m] result)                messages; pure. m = {:id :state :args :text :inlet :value :at :data
-;;                                           :buffer :buffer-id}
+;;                                           :hand :buffer :buffer-id} (:hand: a person gave it to this very box, by a press
+;;                                           or from the REPL, and no line brought it)
 ;;                                           result = {:state :out [[o v]] :later [[at i v]] :effects [[k x]] :show v}
 ;;                                           The same value again must change nothing that is going on: data
 ;;                                           boxes send what they hold again after ■, when a line or a box
@@ -40,7 +41,10 @@
 ;;                                           runs the task, with or without ▶, and its outcome comes back on
 ;;                                           inlet :task. box = {:text :args :data :id :state}. The effect
 ;;                                           [:keep d] then writes d as the data of the box (its :model :load
-;;                                           reads it), as a gesture: in the history, the same for everyone.
+;;                                           reads it), as a gesture: in the history, the same for everyone;
+;;                                           [:keep d :hand], what a person pressed in it, however fast (cac).
+;;  :on-data  true                          its data changed (⌘Z, a moment of the history, someone else in the room, its
+;;                                           own [:keep d] too): the new ones arrive on inlet :data
 ;;  :audio    {:create  (fn [ac box env] node)     box = {:text :args (raw) :data :id :state}, env = {:master …}
 ;;                                                 node = {:inlets [[AudioNode i]] :outlets [[AudioNode o]] …}
 ;;                                                 (an inlet can be an AudioParam: a signal is added to it)

@@ -83,8 +83,8 @@ next.
   work, so it all sounds a second after opening, while `cac bass` looks for others (three to five seconds the first, up to
   forty them all).
 - **`:limits`** says what a number of the text may be: `[["@main" :figuration 0] 0 5]`.
-- **Stop is silence, not ■**: the players are told to stop and the patch goes on, for ■ starts every box anew and what was
-  chosen would be lost.
+- **Stop is silence, not ■**: the players are told to stop and the patch goes on, for ■ starts every box anew and
+  what was chosen would be looked for again.
 
 The work is written line by line as code (`notebooks/canon.work.edn`), as the Code tab shows it. The link is one file,
 `kairotic/window.cljs`, evaluated in the frame where the REPL is; the app has not been changed but for the places `presentation` takes. Nothing is saved: the
@@ -99,7 +99,7 @@ What it showed of the app, to be decided there:
   number of measures (`mt canon 2 7` in 4/4). Fixed in the app.
 - Started from another line than main before main has played, ▶ does not send the trees; the window asks for them.
 - What is pressed in a `cac` box (a bass, a level, a measure kept) is not written in the patch: ■ loses it, and so does
-  rewriting the box's text.
+  rewriting the box's text. Fixed in the app: it is in the box's data, a step of the history a press.
 - `cac judge` with four voices says the first rule broken, and no more; its help promises the tree with a why on each note.
   It also asks two rules of a tune that is given (how it leaps, how it ends) that `cac inner` does not: here a style sets
   them aside.

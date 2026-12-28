@@ -225,6 +225,8 @@
 
 (defonce sent-trees (atom {}))     ; engine id → the tree it last sent
 (defonce sent-data (atom {}))      ; engine id → [text data] a data box (a class with :sends) last sent
+(defonce told-data (atom {}))      ; engine id → the data a box of a class with :on-data was last told of
+(defonce keeping (atom {}))        ; engine id → how many of its presses are still to be written ([:keep d :hand])
 (defonce emit-timer (atom nil))
 (defonce msg-edits (atom {}))      ; box → instants it was changed by messages; :stopped #{boxes}
 (defonce echoed (atom {}))         ; engine id → the text a gesture here wrote after sending its value
@@ -336,6 +338,14 @@
           (swap! echoed dissoc f)
           (try (eng/inject! engine-patch f 0 :bang)
                (catch :default e (js/console.error e))))))
+    ;; a class with :on-data (cac) is told of its data when it changes (⌘Z, a moment of the history, someone else in the
+    ;; room): on inlet :data, before the trees go, for a tree that changed with it finds the new one
+    (let [now (into {} (for [[f b] (:boxes p) :when (:on-data (comp/lookup (box-class (:text b))))] [f (:data b)])) old @told-data
+          ;; (not one with a press on its way to the history: its data are older than what it holds)
+          late? (fn [f] (pos? (get @keeping f 0)))]
+      (reset! told-data (into {} (for [[f d] now] [f (if (late? f) (get old f) d)])))
+      (doseq [[f d] now :when (and (contains? old f) (not (late? f)) (not= d (get old f)))]
+        (try (eng/inject! engine-patch f :data d) (catch :default e (js/console.error e)))))
     (doseq [[f b] (:boxes p)
             :when (and (= "tree" (box-class (:text b))) (not (some #{:manual} (eng/args-of (:text b)))))]
       (let [t (mtb/tree-of (:data b))]
@@ -398,6 +408,7 @@
     (swap! dismissed-trees dissoc f)
     (swap! sent-trees dissoc f)
     (swap! sent-data dissoc f)
+    (swap! told-data dissoc f)
     (swap! score-cache dissoc id))))
 
 (defn resume!
@@ -406,22 +417,28 @@
 
 (defn tree-effect!
   "A tree box or a canvas asked (by a message) to change: done as a gesture, unless it keeps happening."
-  [f [k x] _]
+  [f [k x by] _]
+  (when (= by :hand) (swap! keeping update f (fnil inc 0)))
   (js/setTimeout
    (fn []
-     (let [id f now (js/Date.now)
+     (when (= by :hand) (swap! keeping update f dec))
+     (let [;; (a press, in a line that sounds inside another: the box on screen, not its name in the engine)
+           id (or (when (= by :hand) (some (fn [id] (when (= f (fid id)) id)) (keys (:boxes (current))))) f) now (js/Date.now)
            times (filterv (fn [t] (> t (- now 10000))) (get @msg-edits id))]
        (cond
          (not (get-in (current) [:boxes id]))
-         (repl-print! "err" (esc (str "; " (name f) " is inside a sub-patch: edits by message reach only the boxes of the patch on screen")))
+         (repl-print! "err" (esc (str "; " (name f) (if (= by :hand)
+                                                      " is inside a sub-patch: what is pressed there is heard, but not written in the work (open the sub-patch to keep it)"
+                                                      " is inside a sub-patch: edits by message reach only the boxes of the patch on screen"))))
          (contains? (:stopped @msg-edits) id) nil
          ;; a tree on a tree box's inlet: a ghost, which writes nothing (#650)
          (= k :tree-ghost) (ghost-tree! id x)
-         (>= (count times) 20)
+         ;; (what is pressed in a box and kept, [:keep d :hand], is a person's: no loop, however fast)
+         (and (not= by :hand) (>= (count times) 20))
          (do (swap! msg-edits update :stopped (fnil conj #{}) id)
              (repl-print! "err" (esc (str "; loop stopped: " id " was rewritten by messages 20 times in 10 seconds. Look for a line that brings its own tree back to it; (resume! " id ") lets messages change it again."))))
          :else
-         (do (swap! msg-edits assoc id (conj times now))
+         (do (when-not (= by :hand) (swap! msg-edits assoc id (conj times now)))
              (case k
                :tree-edit (gesture! (str "(tree-edit! " id " " (str/join " " (map pr-str x)) ")"))
                :tree-set (gesture! (str "(tree! " id " " (pr-str x) ")"))

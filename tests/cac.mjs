@@ -477,4 +477,84 @@ export async function cac(page, check) {
   check("... a bass without figures: said, and no chord made up", /the bass has no figures/.test(none), none);
   await cljs(page, `(do ${[fa, fb, fo, fj].map((b) => `(delete ${b})`).join(" ")})`);
   }
+
+  // what is pressed in a box is written in its data: ■, ⌘Z, the Code tab and another text keep it
+  {
+  const mk = async (t, x, y) => (await cljs(page, `(box "${t}" ${x} ${y})`)).trim();
+  const v = (name, ps) => `[:voice {:name "${name}"} ${ps.split(" ").map((x) => { const [p, d = 1, fig] = x.split("/"); return `[:note {:pitch "${p}" :dur ${d}${fig ? ` :fig "${fig.replace(".", "/")}"` : ""}}]`; }).join(" ")}]`;
+  const PHRASE = `[:piece {:key "C major"} ${v("melody", "f5 f5 e5 e5 d5 d5 c5 c5")}]`, FRERE = "[:piece {:key \"C major\"} [:voice {:name \"melody\"} " + "c5 d5 e5 c5 c5 d5 e5 c5".split(" ").map((p) => `[:note {:pitch "${p}" :dur 1}]`).join(" ") + "]]";
+  const CONT = `[:piece {:key "C major" :style "continuo-2"} ${v("melody", "c5 c5 g5 g5 a5 a5 g5/2")} ${v("right hand 1", "g4 g4 b4 g4 f4/2 g4/2")} ${v("right hand 2", "e4 c4 d4 c4 a3 c4 b3/2")} ${v("bass", "c4/1/5.3 a3/1/7 g3/1/5.3 e3/1/6.3 f3/1/5.3 d3/1/7 g2/2/5.3")}]`;
+  const from = await mk("tree", 12600, 100), dux = await mk("tree", 14600, 100), ro = await mk("tree", 13100, 100), two = await mk("tree", 13600, 100), con = await mk("tree", 14100, 100);
+  await cljs(page, `(tree! ${from} ${PHRASE}) (tree! ${dux} ${FRERE}) (tree! ${ro} ${RO}) (tree! ${con} ${CONT}) (tree! ${two} [:piece {:key "C major"} ${v("soprano", "e5 f5 d5 e5")} ${v("bass", "c3 f3 g3 c3")}])`);
+  const st = (b) => `(get-in @eng/rt [:states ${b}])`, data = (b) => cljs(page, `(get-in (current) [:boxes ${b} :data])`);
+  // what each box has chosen, and the press that chooses something else
+  const row = (b, k) => `(let [s ${st(b)} r (get (${k} s) (or (:chosen s) -1))] (when-not (:waiting s) (:id r)))`;
+  const made = (b) => `(let [s ${st(b)}] (when (or (:ob s) (:continuo s)) (:made s)))`;
+  const fig = (b) => `(let [s ${st(b)}] (when (:got s) [(:level s) (:sharing s) (:hold s) (:fixed s) (sort (keys (:frozen s))) (get-in s [:got :moving])]))`;
+  const cases = [
+    ["cadence", "cac cadence", from, (b) => row(b, ":rows"), ["[:choose 1]"]],
+    ["bass", "cac bass", from, (b) => row(b, ":rows"), ["[:choose 2]"]],
+    ["inner", "cac inner", two, (b) => row(b, ":alts"), ["[:choose 2]"]],
+    ["inner, any other", "cac inner", two, (b) => `(let [s ${st(b)} a (get (:alts s) (or (:chosen s) -1))] (when a [(:any a) (:seed a) (js->clj (.-alto (:R a))) (js->clj (.-tenor (:R a)))]))`, [":any"]],
+    ["partimento", "cac partimento", ro, made, [":bang", ":any"]],
+    ["partimento, a continuo", "cac partimento 3 C 0.5 1 0 0 continuo-2", ro, made, [":bang"]],
+    ["imitation", "cac imitation 4 C 0.5 1 0 0 0 -7 2 0", dux, made, [":bang"]],
+    ["figuration", "cac figuration", con, fig, ["[:level 4]", '[:fix "bass" 0 :moves]', "[:bar 1 :frozen]", "[:hold []]"]],
+  ];
+  const B = {}, first = {}, last = {}, kept = {};
+  let x = 12600, n = 0;
+  for (const [name, text, src] of cases) {
+    B[name] = await mk(text, x, 400); x += 450;
+    await until(page, `(io (get-in (current) [:boxes ${B[name]}]))`, (y) => y === "[1 2]");
+    await cljs(page, `(connect ${src} 0 ${B[name]} 0)`);
+  }
+  await cljs(page, `(do ${[from, dux, ro, two, con].map((b) => `(send! ${b} :bang)`).join(" ")})`);
+  for (const [name, , , chosen] of cases) first[name] = await until(page, chosen(B[name]), (y) => y !== "nil", 40000);
+  await page.waitForTimeout(500);   // (a tree that came twice is answered twice)
+  const plain = (await Promise.all(cases.map(([name]) => data(B[name])))).every((d) => d === "nil");
+  for (const [name, , , chosen, presses] of cases) {
+    for (const p of presses) { await cljs(page, `(send! ${B[name]} ${p})`); n++; await page.waitForTimeout(60); }
+    last[name] = await until(page, chosen(B[name]), (y) => y !== "nil" && y !== first[name], 20000);
+    if (name === "figuration") { await page.waitForTimeout(800); last[name] = await cljs(page, chosen(B[name])); }
+    kept[name] = await data(B[name]);
+    check(`cac ${name}: what is pressed is written in the box's data; before, nothing was`, plain && kept[name] !== "nil" && last[name] !== first[name], `${plain} · ${kept[name]} · ${first[name]} → ${last[name]}`);
+  }
+  const all = async (want) => {
+    const bad = [];
+    for (const [name, , , chosen] of cases) { const got = await until(page, chosen(B[name]), (y) => y === want[name], 40000); if (got !== want[name]) bad.push(`${name}: ${got} / ${want[name]}`); }
+    return bad.join(" · ");
+  };
+  // ■ takes what the boxes hold: the trees come again, and what was chosen with them
+  await cljs(page, "(play)"); await page.waitForTimeout(150); await cljs(page, "(stop)");
+  const stopped = await all(last);
+  check("... after ■ every box has what was chosen in it", stopped === "", stopped);
+  await cljs(page, `(dotimes [_ ${n}] (undo))`);
+  const undone = await all(first);
+  check("... each press is a step of the history: ⌘Z as many times, and there is what there was", undone === "", undone);
+  await cljs(page, `(dotimes [_ ${n}] (forward))`);
+  const redone = await all(last);
+  check("... and forward again, what was pressed", redone === "" && (await data(B.bass)) === kept.bass, redone);
+  // the work's code writes it
+  const code = await cljs(page, `(let [q (build (patch->code (current)))] (= (get-in q [:boxes ${B.figuration} :data]) (get-in (current) [:boxes ${B.figuration} :data])))`);
+  check("the Code tab writes what was chosen, and reads it back the same", code === "true", code);
+  // for another melody nothing is applied, and the melody that comes back finds its own
+  const was = await cljs(page, row(B.cadence, ":rows"));
+  await cljs(page, `(tree! ${from} [:piece {:key "C major"} ${v("melody", "g5 g5 f5 f5 e5 d5 d5 c5")}])`);
+  const other = await until(page, row(B.cadence, ":rows"), (y) => y !== "nil", 40000);
+  const star = await cljs(page, `(:chosen ${st(B.cadence)})`);
+  await cljs(page, "(undo)");
+  const again = await until(page, row(B.cadence, ":rows"), (y) => y === was, 40000);
+  check("another melody starts from its own ★; the one before, back, has what was chosen for it", star === "0" && other !== was && again === was && (await data(B.cadence)) === kept.cadence, `${other} ${star} · ${again}`);
+  // what comes by a line is played, not written
+  const line = await mk("msg [:choose 0]", 12600, 900);
+  await cljs(page, `(connect ${line} 0 ${B.cadence} 0) (send! ${line} :bang)`);
+  const played = await until(page, `(:chosen ${st(B.cadence)})`, (y) => y === "0");
+  await page.waitForTimeout(100);
+  check("a choice that comes by a line is not written: the data stay as they were", played === "0" && (await data(B.cadence)) === kept.cadence, played);
+  // the text says something else: what it does not touch stays
+  await cljs(page, `(text! ${B.figuration} "cac figuration 1")`);
+  const lv = await until(page, `(let [s ${st(B.figuration)}] (when (:got s) [(:level (second (last-shown ${B.figuration}))) (:hold s) (count (:fixed s))]))`, (y) => y !== "nil", 20000);
+  check("a level written in the box after one was pressed: the text's; what was fixed by hand stays", lv === "[1 [] 1]", lv);
+  await cljs(page, `(do ${[line, from, dux, ro, two, con, ...Object.values(B)].map((b) => `(delete ${b})`).join(" ")})`);
+  }
 }

@@ -40,6 +40,8 @@ called `twice`.
 | `:state` | what the box kept last time (nil at first) |
 | `:args` | the arguments written in the box text |
 | `:at` | the time of the message on the audio clock |
+| `:data` | what the box keeps in the work (its `:model`) |
+| `:hand` | true when a person gave it to this very box (a press on it, the REPL), and no line brought it |
 
 …and returns a map with any of:
 
@@ -177,6 +179,14 @@ to make it part of the work, return the effect `[:keep d]`: `d` becomes the data
 back in the history does not ask again. `api/http-get` makes the request (JSON as EDN, text or EDN, with
 reasons in words when it fails) and `api/url-of` reads a URL from a message, `github:owner/repo/path`
 included. Read [`fetch`](../packages/data/src/fetch.cljs) (in `@kairotic/data`).
+
+**What is pressed: kept too.** ■ empties the `:state` of every box, so what a person chooses in one (a row, a level, a
+part fixed) belongs in its data, and not only there. When `:hand` is true and the choice changed, return the effect
+`[:keep d :hand]`: one step of the history a press, which ⌘Z undoes. What comes by a line is played and not written, as with
+a knob. When `:state` is nil, or a new tree arrives, start from `:data`; keep with the choice what it was made for, so that
+it is not applied to something else. With `:on-data true` in the component, its data changing (⌘Z, a moment of the
+history, someone else in the room) arrives on inlet `:data`, to go to what they say now; compare it first with what the box
+holds, for its own presses come back too. Read [`cac`](../packages/cac/src/cac.cljs) (`keeps`, `kept-of`).
 
 ## 5½. The same value twice
 

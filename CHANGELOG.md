@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **What is pressed in a `cac` box is written in the work** (@kairotic/cac 0.24.0, #323, #650). A cadence, a bass, an
+  alternative, another realization, a level, a voice held, a note fixed or a measure kept were lost with ■, on closing the
+  work and when the box's text was rewritten. Each press is now a step of the history, in the box's data: ⌘Z undoes it, and
+  ■, a copy, the Code tab and a link keep it. It is kept with the melody or the bass it was chosen for, and is not applied
+  to another; what comes by a line is played and not written, as with a knob. Inside a sub-patch it is still only
+  heard (the app says so). For components: `:hand` in `:receive`, `[:keep d :hand]` and `:on-data`
+  ([Writing a component](docs/writing-a-component.md)).
 - **@kairotic/faust-units 0.1.6: `en.asr`, `fi.resonbp` and `os.phasor` as boxes.** The patch view of a faust~ knew
   `en.adsr` and `en.ar` but not `en.asr`, so the sounds of *One line, two ways* opened only in part as a patch (what
   it did not know stayed a box of code; the sound itself was right, Faust compiles the code). With these three, every
