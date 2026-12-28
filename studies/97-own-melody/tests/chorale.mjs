@@ -9,6 +9,7 @@ import * as K from "../kairotic/key.mjs";
 import * as H from "../kairotic/harmony.mjs";
 import * as L from "../kairotic/line.mjs";
 import * as M from "../kairotic/motive.mjs";
+import * as N from "../kairotic/nuance.mjs";
 import * as P from "../kairotic/prelude.mjs";
 export { report } from "./kernel.mjs";
 
@@ -146,6 +147,37 @@ export async function run() {
   is("…no voice goes over another", ordered);
   is("…one countermotive from the first phrase to the last", one);
   is(`…and the voices go on under the last note of each phrase: on ${moved} of ${joins}`, moved > 0.9 * joins);
+
+  // the nuances: a note that is late, or stays, over what does not move
+  {
+  const plainLines = JSON.stringify(r.lines), pcOf = (n) => ((n.midi % 12) + 12) % 12, chordAt = (e) => by[r.ids[Math.min(c.T - 1, Math.floor(e / 2))]].pcs, names = new Set(), said = [];
+  let still = true, held = true, goes = true, fair = true, bars = true, late = 0, sevenths = 0, usual = 0, fits = true, near3 = true;
+  for (let seed = 1; seed <= 12; seed++) {
+    usual += N.nuanced(T, r, { amount: "bach", seed }).nuances.length;
+    const x = N.nuanced(T, r, { amount: "more", seed }), v = x.lines;
+    if (JSON.stringify([v[0], v[3]]) !== JSON.stringify([r.lines[0], r.lines[3]]) || x.ids !== r.ids || x.chords.some((k, i) => k.slot !== r.chords[i].slot || !k.label.startsWith(r.chords[i].label))) still = false;
+    for (const l of v) if (l.reduce((s, n) => s + n.len, 0) !== 2 * c.T || l.some((n, i) => i && n.at !== l[i - 1].at + l[i - 1].len)) bars = false;
+    for (const o of x.nuances) {
+      const e = 2 * o.beat, at = (t) => sounding(v[o.voice], t), n = at(e), before = at(e - 0.5), next = o.notes[1]; names.add(o.name); said.push(o);
+      if (n.midi !== before.midi || !n.tie || e - before.at < 1 || !chordAt(e - 0.5).includes(pcOf(n)) || chordAt(e).includes(pcOf(n))) held = false;
+      if (o.kind === "seventh") { sevenths++; const y = at(e + 2); if (L.step_of(y.midi, y.fifths) !== L.step_of(n.midi, n.fifths) - 1 || !chordAt(e + 2).includes(pcOf(y))) goes = false; if (![0, 1, 2, 3].some((w) => w !== o.voice && pcOf(sounding(v[w], e)) === chordAt(e)[1])) near3 = false; }
+      else { late++; if (L.step_of(next.midi, next.fifths) !== L.step_of(n.midi, n.fifths) - 1 || !chordAt(e).includes(pcOf(next))) goes = false; }
+    }
+    for (let e = 0; e < 2 * c.T; e += 0.5) { const m = v.map((l) => sounding(l, e).midi), w = e && v.map((l) => sounding(l, e - 0.5).midi); if (m.some((y, i) => i && y > m[i - 1])) fair = false; for (const i of [1, 2]) for (const j of [0, 1, 2, 3]) if (w && j !== i && x.nuances.some((o) => o.voice === i && e >= 2 * o.beat - 1 && e <= 2 * o.beat + 2) && m[i] !== w[i] && m[j] !== w[j]) { const [a, b] = [m[i] - m[j], w[i] - w[j]].map((d) => ((d % 12) + 12) % 12); if (a === b && (a === 0 || a === 7)) fair = false; } }
+  }
+  is(`the alto and the tenor can be late, over the same melody, chords and basses: ${late} suspensions and ${sevenths} held 7ths in 12 draws with more than Bach's`, still && late > 15 && sevenths > 5 && JSON.stringify(r.lines) === plainLines);
+  is("…each held from a note of the chord before, an eighth or more, into one that does not have it", held);
+  is("…a suspension goes down a step to a note of its chord; a 7th is a step below on the next beat, over a chord with its 3rd", goes && near3);
+  is("…every bar is full, no voice goes over another, and no 5ths or octaves in a row around them", bars && fair);
+  is(`…named by their figures over the bass: ${[...names].join(", ")}`, names.has("7") && names.has("4–3") && names.has("9–8") && said.every((o) => /^The (alto|tenor) /.test(N.why(o))));
+  is(`…fewer where as many as Bach's are asked for (${usual})`, usual > 5 && usual < late + sevenths);
+  const none = N.nuanced(T, r, { amount: "none", seed: 1 }), q0 = none.could.findIndex((os) => os.length > 3), id0 = none.could[q0][3].id, pinned = N.nuanced(T, r, { amount: "none", seed: 1, pins: { [q0]: id0 } }), some = N.nuanced(T, r, { amount: "more", seed: 3 }), first = some.nuances[0], without = N.nuanced(T, r, { amount: "more", seed: 3, pins: { [first.beat]: "none" } });
+  is("…none where none are asked for; one that is fixed is there, and one taken away is not", !none.nuances.length && JSON.stringify(none.lines) === plainLines && pinned.nuances.length === 1 && pinned.nuances[0].id === id0 && pinned.nuances[0].fixed && !without.nuances.some((o) => o.beat === first.beat) && none.could.every((os) => os.reduce((s, o) => s + o.weight, 0) < 1));
+  is("…and taking one away leaves those that are not next to it", some.nuances.filter((o) => o.beat > first.beat + 2).every((o) => without.nuances.some((y) => y.id === o.id && y.beat === o.beat)));
+  const moreStock = M.stock(T, some), W2 = M.world(T, some, {}, { ...how, stock: moreStock, counter: M.counters(T, moreStock, how)[0].id }), F2 = M.draw(W2, H.random(1)), y2 = M.filled(some, F2);
+  for (const o of some.nuances) { const e = 2 * o.beat; if ([F2[o.beat], F2[o.beat].with].some((f) => f && f.id !== "none" && f.voice === o.voice)) fits = false; o.notes.forEach((n) => { if (sounding(y2.lines[o.voice], n.at).midi !== n.midi) fits = false; }); if (sounding(y2.lines[o.voice], e).midi !== sounding(y2.lines[o.voice], e - 0.5).midi || !sounding(y2.lines[o.voice], e).tie) fits = false; }
+  is(`…the motives go on in the other voices, on ${some.nuances.filter((o) => F2[o.beat].id !== "none").length} of ${some.nuances.length} of those beats, and leave the held note held`, fits && some.nuances.some((o) => F2[o.beat].id !== "none"));
+  }
 
   // the keys a melody can be read in, and the relative major at the end of a chorale in minor
   const m345 = ms.find((m) => m.id === "chorale-345"), ks = K.of_chorale(m345), named = (n) => ks.find((k) => k.name === n);

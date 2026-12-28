@@ -383,7 +383,36 @@ line it left on A, a step away*, and marks that note in the score. It was a hypo
 
 What is not right yet: the bass still comes back to the same note three times as often as Bach's, as its note on each beat stands before the figures come; and a dotted voice, `x--x`, comes on 7 % of a voice's beats, in Bach on 4 %.
 
+### Voices that are late: suspensions and held 7ths
+
+The motives also make harmony that the plan did not have (`engine/nuance.cljc`). What stands is the melody, the closes, and the chord and the bass of each beat; what flows is what the alto and the tenor sing over them.
+So a voice can keep a note of the chord before: a **suspension**, which goes down a step to its own note, late; or a **held 7th**, a note that this chord gets as its 7th, and that is a step below on the next beat.
+The note it goes to may be another of the same chord than the one the voice had, if the chord misses nothing.
+
+First counted in the alto and the tenor of 35 preludes of the Orgelbüchlein (2,123 beats):
+
+- Of the times an inner voice could be late to a note a step below, it is 19 %. It keeps a note it has had for an eighth or more (66 of 69), and nearly always resolves within the same chord (64 of 69), a sixteenth or an eighth late.
+- A held 7th is a step below within two beats 91 % of the times; a 7th that could have been held and was not, 47 %. So it was right that a 7th falls, but often after other notes: in 40 % the voice goes on in three sixteenths, as a motive that has lost its first note.
+- Other voices strike the note of the resolution while it waits, but nearly always the bass: another upper voice has it in 3 of 69.
+- The pieces differ much, from none to 7 in 50 beats: this is a choice of the piece, so the page asks how many.
+
+Then here, on 24 chorales that the rates were not set on, two draws each (`node tools/nuance.mjs 3/12`, `6/12`, `9/12` and `12/12`):
+
+| every 100 beats, alto and tenor | *Bach* | before | now |
+|---|---|---|---|
+| suspensions | *3.3* | 0 | 4.0 |
+| … to the chord's root, its 3rd, its 5th | *1.7, 1.2, 0.3* | | 2.8, 0.8, 0.4 |
+| held 7ths | *7.8* | 0 | 6.5 |
+| … a step below within two beats | *91 %* | | 96 % |
+| sixteenths on which something begins | *87 %* | 92 % | 92 % |
+
+Each has its name in the score, by its figures over the bass, *V 4–3*, or *+7*. On the page each can be clicked, to see what else could be late there and how often it comes, fixed, or taken away; the motives then go on in the other voices.
+
+What is not right yet: more suspensions go to the root than in Bach and fewer to the 3rd; the bass, whose notes stand, is never late, where Bach's is 13 times; two voices are never late together, which in Bach they are on 9 of 69; and only the page of the whole chorale has them.
+
 ## Not here yet
+
+Of the nuances that the motives make: the double neighbour, the appoggiatura, and the chord that passes inside a beat.
 
 The melody's eighths in the page of one phrase, which still reads a note a quarter; a countermotive of two beats; harmony in the response, as a dominant before each note; interludes that say the phrase to come, as in the preludes with the chorale in long notes; the quick line in the bass;
 ternary metres; the church modes; a likeness that hears the plan of the keys.
@@ -391,8 +420,8 @@ ternary metres; the church modes; a likeness that hears the plan of the keys.
 ## Files
 
 `engine/harmony.cljc` (the chords, the ways, the draw), `engine/bass.cljc` (the bass), `engine/line.cljc` (the line and its rules), `engine/prelude.cljc`
-(the map, the likenesses, the voices, the trace), `engine/motive.cljc` (the motive), `engine/chorale.cljc` (the plan and the whole chorale), `engine/key.cljc` (the keys a melody can be read in), compiled to `kairotic/*.mjs` by Squint (`node tools/compile.mjs`).
-`tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs`, `tools/leaps.mjs` and `tools/keys.mjs` make the tables above.
+(the map, the likenesses, the voices, the trace), `engine/motive.cljc` (the motive), `engine/chorale.cljc` (the plan and the whole chorale), `engine/key.cljc` (the keys a melody can be read in), `engine/nuance.cljc` (the voices that are late), compiled to `kairotic/*.mjs` by Squint (`node tools/compile.mjs`).
+`tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs`, `tools/leaps.mjs`, `tools/keys.mjs` and `tools/nuance.mjs` make the tables above.
 `steps.edn`: the counts, made by `node tools/steps.mjs`; `plan.edn`: the closes', by `node tools/plan.mjs`; `keys.edn`: the degrees of the melodies, by `node tools/keys.mjs`; `bass.edn`: the
 bass's, by `node tools/bass.mjs`, from the chorales and from a copy of the
 [Little Organ Book Dataset](https://github.com/yui-u/little-organ-analyses) (CC BY-NC 3.0), which is not kept here; what

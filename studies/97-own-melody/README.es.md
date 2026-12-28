@@ -391,7 +391,36 @@ line it left on A, a step away* (el bajo salta de Do a Sol: retoma la línea que
 
 Lo que aún no está bien: el bajo sigue volviendo a la misma nota tres veces más que el de Bach, porque su nota de cada pulso está puesta antes de que lleguen las figuras; y una voz con puntillo, `x--x`, sale en el 7 % de los pulsos de una voz, en Bach en el 4 %.
 
+### Voces que llegan tarde: retardos y séptimas preparadas
+
+Los motivos también hacen armonía que no estaba en el plan (`engine/nuance.cljc`). Lo que no se mueve es la melodía, los cierres, y el acorde y el bajo de cada pulso; lo fluido es lo que contralto y tenor cantan encima.
+Así, una voz puede guardar una nota del acorde anterior: un **retardo**, que baja por grado a su nota, tarde; o una **séptima preparada**, una nota que este acorde recibe como su 7ª y que está un grado más abajo en el pulso siguiente.
+La nota a la que va puede ser otra del mismo acorde que la que tenía la voz, si al acorde no le falta nada.
+
+Primero, contado en contralto y tenor de 35 preludios del Orgelbüchlein (2.123 pulsos):
+
+- De las veces en que una voz interior podría llegar tarde a una nota un grado más abajo, lo hace el 19 %. Guarda una nota que tiene desde hace una corchea o más (66 de 69) y casi siempre resuelve dentro del mismo acorde (64 de 69), una semicorchea o una corchea tarde.
+- Una séptima preparada está un grado más abajo antes de dos pulsos el 91 % de las veces; una que se podría haber preparado y no se preparó, el 47 %. Era cierto, pues, que la 7ª baja, pero a menudo después de otras notas: en el 40 % la voz sigue en tres semicorcheas, como un motivo que ha perdido su primera nota.
+- Otras voces dan la nota de la resolución mientras espera, pero casi siempre el bajo: otra voz superior la tiene en 3 de 69.
+- Las piezas difieren mucho, de ninguno a 7 en 50 pulsos: es una elección de la pieza, y por eso la página pregunta cuántos.
+
+Y después aquí, en 24 corales con los que no se ajustó nada, dos sorteos de cada uno (`node tools/nuance.mjs 3/12`, `6/12`, `9/12` y `12/12`):
+
+| cada 100 pulsos, contralto y tenor | *Bach* | antes | ahora |
+|---|---|---|---|
+| retardos | *3,3* | 0 | 4,0 |
+| … a la fundamental del acorde, a su 3ª, a su 5ª | *1,7, 1,2, 0,3* | | 2,8, 0,8, 0,4 |
+| séptimas preparadas | *7,8* | 0 | 6,5 |
+| … un grado más abajo antes de dos pulsos | *91 %* | | 96 % |
+| semicorcheas en que empieza algo | *87 %* | 92 % | 92 % |
+
+Cada uno lleva su nombre en la partitura, por sus cifras sobre el bajo, *V 4–3*, o *+7*. En la página se puede pulsar cada uno, para ver qué más podría llegar tarde ahí y cada cuánto sale, fijarlo o quitarlo; los motivos siguen entonces en las otras voces.
+
+Lo que aún no está bien: van a la fundamental más retardos que en Bach, y menos a la 3ª; el bajo, cuyas notas no se mueven, nunca llega tarde, y el de Bach sí, 13 veces; dos voces nunca llegan tarde a la vez, y en Bach lo hacen en 9 de 69; y solo los tiene la página del coral entero.
+
 ## Lo que aún no está
+
+De los matices que hacen los motivos: la doble bordadura, la apoyatura y el acorde que pasa dentro de un pulso.
 
 Las corcheas de la melodía en la página de una frase, que aún lee una nota por negra; un contramotivo de dos pulsos; armonía en la respuesta, como una dominante antes de cada nota; interludios que anticipan la frase que viene, como en los preludios con el coral en notas largas; la línea rápida en el bajo;
 compases ternarios; los modos eclesiásticos; un parecido que atienda al plan tonal.
@@ -400,8 +429,8 @@ compases ternarios; los modos eclesiásticos; un parecido que atienda al plan to
 
 `engine/harmony.cljc` (los acordes, los caminos, el sorteo), `engine/bass.cljc` (el bajo),
 `engine/line.cljc` (la línea y sus reglas),
-`engine/prelude.cljc` (el mapa, los parecidos, las voces, la traza), `engine/motive.cljc` (el motivo), `engine/chorale.cljc` (el plan y el coral entero), `engine/key.cljc` (las tonalidades en que cabe una melodía), compilados a `kairotic/*.mjs` con Squint
-(`node tools/compile.mjs`). `tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs`, `tools/leaps.mjs` y `tools/keys.mjs` hacen las tablas de arriba.
+`engine/prelude.cljc` (el mapa, los parecidos, las voces, la traza), `engine/motive.cljc` (el motivo), `engine/chorale.cljc` (el plan y el coral entero), `engine/key.cljc` (las tonalidades en que cabe una melodía), `engine/nuance.cljc` (las voces que llegan tarde), compilados a `kairotic/*.mjs` con Squint
+(`node tools/compile.mjs`). `tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs`, `tools/leaps.mjs`, `tools/keys.mjs` y `tools/nuance.mjs` hacen las tablas de arriba.
 `steps.edn`: los recuentos, hechos con `node tools/steps.mjs`; `plan.edn`: los de los cierres, con `node tools/plan.mjs`; `keys.edn`: los grados de las melodías, con `node tools/keys.mjs`;
 `bass.edn`: los del bajo, con `node tools/bass.mjs`, de los corales y de una copia del
 [Little Organ Book Dataset](https://github.com/yui-u/little-organ-analyses) (CC BY-NC 3.0), que no se guarda aquí; lo que se dice
