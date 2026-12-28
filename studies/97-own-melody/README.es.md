@@ -418,6 +418,28 @@ Cada uno lleva su nombre en la partitura, por sus cifras sobre el bajo, *V 4–3
 
 Lo que aún no está bien: van a la fundamental más retardos que en Bach, y menos a la 3ª; el bajo, cuyas notas no se mueven, nunca llega tarde, y el de Bach sí, 13 veces; dos voces nunca llegan tarde a la vez, y en Bach lo hacen en 9 de 69; y solo los tiene la página del coral entero.
 
+### Dobles bordaduras, apoyaturas y séptimas por salto
+
+A una nota de paso y a una bordadura se llega por grado y se sale por grado, y hasta aquí una figura no tenía otra nota fuera de su acorde. Las de Bach tienen tres más (`engine/motive.cljc`, *graces*), que hacen una disonancia que el plan no tiene, mientras el acorde, su bajo y la melodía siguen como están:
+
+- una **doble bordadura**: desde una nota del acorde, un grado a un lado, una 3ª al otro, y vuelta (do re si do);
+- una **apoyatura**: un salto a una nota que no es del acorde, y un grado hasta una que sí;
+- una **séptima por salto**: lo mismo, donde la nota es la 7ª que el acorde no tiene.
+
+Ninguna es la primera nota de un pulso, así que el acorde se oye antes que ella. Cada 100 pulsos, en 35 preludios del Orgelbüchlein (2123 pulsos, las voces que rodean la melodía, cada nota entre dos de la tríada), y en 23 corales con los que no se ajustaron los pesos, tres sorteos de cada uno (`node tools/graces.mjs 3/12`, `6/12`, `9/12` y `12/12`):
+
+| | Bach | aquí | antes |
+|---|---|---|---|
+| dobles bordaduras | 5,8 | 6,6 | 0 |
+| apoyaturas | 6,4 | 7,2 | 0 |
+| séptimas por salto | 5,4 | 5,3 | 0 |
+| de las séptimas, las que bajan por grado | 58 % | 53 % | |
+
+Vienen al lado de las demás figuras, cada clase con su parte, así que los motivos y los enlaces conservan la suya, salvo en una cosa: las figuras con un movimiento girado (≈) pasan del 5,6 al 7,5 % de todas.
+En la página, el pulso que tiene una lleva la marca °, y dice cuál es y sobre qué nota; se puede pedir ninguna, tantas como en Bach, o más, y la que se fija se queda. Con ninguna, lo que se sortea es, nota por nota, lo que era.
+
+A Bach se le cuenta frente a las tríadas de los análisis impresos, uno o dos acordes por pulso: alguna de sus apoyaturas puede ser un acorde de paso que ahí no está escrito. En una figura de cinco o seis notas hay dobles bordaduras, pero no apoyaturas. La página de una frase no tiene ninguna de ellas.
+
 ### El pulso en tres, en cuatro o en seis, y patrones propios
 
 Un motivo son movimientos, un grado arriba o una 3ª abajo, y no un ritmo; así, los mismos motivos pueden ir en tresillos o en seisillos, sobre los mismos cierres, acordes y bajos (`engine/pulse.cljc`). En la página del coral entero cada pulso va en tres, en cuatro o en seis,
@@ -438,7 +460,7 @@ Todas las voces tienen la misma subdivisión: tres contra cuatro no está aquí.
 
 ## Lo que aún no está
 
-De los matices que hacen los motivos: la doble bordadura, la apoyatura y el acorde que pasa dentro de un pulso.
+De los matices que hacen los motivos: el acorde que pasa dentro de un pulso.
 
 Las corcheas de la melodía en la página de una frase, que aún lee una nota por negra; un contramotivo de dos pulsos; armonía en la respuesta, como una dominante antes de cada nota; interludios que anticipan la frase que viene, como en los preludios con el coral en notas largas; la línea rápida en el bajo;
 compases ternarios; los modos eclesiásticos; un parecido que atienda al plan tonal.
@@ -448,7 +470,7 @@ compases ternarios; los modos eclesiásticos; un parecido que atienda al plan to
 `engine/harmony.cljc` (los acordes, los caminos, el sorteo), `engine/bass.cljc` (el bajo),
 `engine/line.cljc` (la línea y sus reglas),
 `engine/prelude.cljc` (el mapa, los parecidos, las voces, la traza), `engine/motive.cljc` (el motivo), `engine/chorale.cljc` (el plan y el coral entero), `engine/key.cljc` (las tonalidades en que cabe una melodía), `engine/nuance.cljc` (las voces que llegan tarde), `engine/pulse.cljc` (en cuántas partes va el pulso, y sus patrones), compilados a `kairotic/*.mjs` con Squint
-(`node tools/compile.mjs`). `tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs`, `tools/leaps.mjs`, `tools/keys.mjs` y `tools/nuance.mjs` hacen las tablas de arriba.
+(`node tools/compile.mjs`). `tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs`, `tools/leaps.mjs`, `tools/keys.mjs`, `tools/nuance.mjs` y `tools/graces.mjs` hacen las tablas de arriba.
 `steps.edn`: los recuentos, hechos con `node tools/steps.mjs`; `plan.edn`: los de los cierres, con `node tools/plan.mjs`; `keys.edn`: los grados de las melodías, con `node tools/keys.mjs`;
 `bass.edn`: los del bajo, con `node tools/bass.mjs`, de los corales y de una copia del
 [Little Organ Book Dataset](https://github.com/yui-u/little-organ-analyses) (CC BY-NC 3.0), que no se guarda aquí; lo que se dice
