@@ -48,7 +48,7 @@ No mark is shown: the reader is told what happened (which notes sounded, where t
 
 ## Over a patch
 
-[`patch.html`](patch.html) is the same model over **a patch of Kairotic**: four pages about a melody, its canon,
+[`patch.html`](patch.html) is the same model over **a patch of Kairotic**. It opens on four pages about a melody, its canon,
 the reader playing one of its voices, and the patch that plays them. The app itself is in a frame beside the text, with one work whose lines (`@melody`, `@answer`,
 `@sound`, `@main`) the pages name. There is one work and one history: the patch's.
 
@@ -68,8 +68,26 @@ the reader playing one of its voices, and the patch that plays them. The app its
   the patch plays the first voice against them, at each phase's tempo. Study 81's rubric judges it, unchanged; the reader
   is told what happened, not a mark. With the computer's keys, the keyboard on the page or MIDI.
 
+### A lesson: *From a tune to a prelude*
+
+[`patch.html?notebook=prelude`](patch.html?notebook=prelude) is a whole lesson: *Ah ! vous dirai-je, maman* goes down through
+the `cac` boxes, a layer a page: how it ends, a bass, the voices between (or a continuo's right hand), the notes that
+run. It starts with the prelude made, a number away from bare chords or from sixteenths, and ends with the reader
+changing the tune. It is a notebook and not a lesson of the app because what is chosen on a page has to be there on the
+next.
+
+- **All the layers are in one line**, `@main`, for a row pressed in a `cac` box is a state of that box: another instance of
+  the line would not have it. So a page names the boxes it shows, `:boxes [:melody :ending]`, and they are put one under
+  another. The app's `presentation` takes those places and writes nothing in the patch.
+- **What is under a choice is redone**; what is over it is not touched. The first bass and the first voices are kept in the
+  work, so it all sounds a second after opening, while `cac bass` looks for others (three to five seconds the first, up to
+  forty them all).
+- **`:limits`** says what a number of the text may be: `[["@main" :figuration 0] 0 5]`.
+- **Stop is silence, not ■**: the players are told to stop and the patch goes on, for ■ starts every box anew and
+  what was chosen would be looked for again.
+
 The work is written line by line as code (`notebooks/canon.work.edn`), as the Code tab shows it. The link is one file,
-`kairotic/window.cljs`, evaluated in the frame where the REPL is; the app has not been changed. Nothing is saved: the
+`kairotic/window.cljs`, evaluated in the frame where the REPL is; the app has not been changed but for the places `presentation` takes. Nothing is saved: the
 frame is an embed (`?embed`).
 
 It needs the app beside it: on Pages it is there; in a clone, `node site/build.mjs` first.
@@ -80,6 +98,11 @@ What it showed of the app, to be decided there:
 - `score` and `tree` drew a canon as if both voices began together, with a staff too many, when its delay was not a whole
   number of measures (`mt canon 2 7` in 4/4). Fixed in the app.
 - Started from another line than main before main has played, ▶ does not send the trees; the window asks for them.
+- What is pressed in a `cac` box (a bass, a level, a measure kept) is not written in the patch: ■ loses it, and so does
+  rewriting the box's text. Fixed in the app: it is in the box's data, a step of the history a press.
+- `cac judge` with four voices says the first rule broken, and no more; its help promises the tree with a why on each note.
+  It also asks two rules of a tune that is given (how it leaps, how it ends) that `cac inner` does not: here a style sets
+  them aside.
 - In a frame, a press on the patch does not take the keyboard's focus; the page gives it.
 
 ## What it changed elsewhere
@@ -93,8 +116,8 @@ What it showed of the app, to be decided there:
 ## Not here yet
 
 - The notebook is not saved: reloading the page starts it over.
-- The six pages' lines are the study's own; only the four of `patch.html` are those of a work in the app.
-- No lesson of the app runs inside a page.
+- The six pages' lines are the study's own; only those of `patch.html` are those of a work in the app.
+- No lesson of the app runs inside a page: the prelude's was written as a notebook from the start.
 - The exercise is not played with a microphone, which would hear the patch too; its tempos cannot be dragged in the text.
 
 ## Tests

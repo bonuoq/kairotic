@@ -697,8 +697,8 @@
         n (name f)]
     (if (and pre (str/starts-with? n pre))
       (doseq [path ins]
-        (eng/inject! engine-patch (keyword (str (str/join "." (map name path)) "." (subs n (count pre)))) inlet v))
-      (eng/inject! engine-patch f inlet v)))
+        (eng/inject! engine-patch (keyword (str (str/join "." (map name path)) "." (subs n (count pre)))) inlet v true))
+      (eng/inject! engine-patch f inlet v true)))
   (played! f inlet v))
 (defn root-patch [] (or @scratch (work-patch)))
 

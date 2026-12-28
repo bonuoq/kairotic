@@ -113,6 +113,12 @@ export function openWork(texts) {
   return W;
 }
 
+/** A number's token within what the notebook says that number may be (:limits [[["@main" :figuration 0] 0 5]]). */
+export function within(nb, path, tok) {
+  const l = (nb.limits || []).find(([p]) => p.length === path.length && p.every((k, i) => String(k) === String(path[i])));
+  return l ? token(Math.min(l[2], Math.max(l[1], Number(tok)))) : tok;
+}
+
 /** What a :do {:set [line key value]} would write: → {path, was, value}, the value within its limits; a sign ([:- 1],
  *  Study 90's) changes what the line had. null: it does nothing the notebook knows. */
 export function setting(texts, act) {
@@ -132,11 +138,16 @@ export function problems(nb, texts) {
     for (const r of refs(texts[n])) if (texts[r] === undefined) out.push(`${n} reads ${r}, which is not a line of the work`);
     if (reads(texts, n).includes(n)) out.push(`${n} reads itself`);
   }
+  for (const [path, least, most] of nb.limits || []) {
+    const v = valueAt(texts, { path });
+    if (typeof v !== "number" || !(least <= v && v <= most)) out.push(`:limits [${path.join(" ")}]: ${v === undefined ? "names nothing of the work" : `${v} is not between ${least} and ${most}`}`);
+  }
   for (const [name, page] of Object.entries(nb.states)) {
     const at = `page :${name}`;
     if (!page.title) out.push(`${at}: no :title`);
     for (const l of page.lines || []) if (texts[l] === undefined) out.push(`${at}: :lines names ${l}, which is not a line of the work`);
     for (const r of page.run || []) if (!RUNS[r]) out.push(`${at}: :run :${r} is not one of ${Object.keys(RUNS).map((k) => ":" + k).join(" ")}`);
+    for (const b of page.boxes || []) if ((texts[(page.lines || [])[0]] || {})[b] === undefined) out.push(`${at}: :boxes names :${b}, which is not a box of ${(page.lines || [])[0]}`);
     if (page.hear && (texts["@main"] || {})[page.hear] === undefined) out.push(`${at}: :hear :${page.hear} is not a box of @main`);
     const seen = new Set();
     for (const lang of ["en", "es"]) for (const p of paragraphs(page, lang)) for (const h of pieces(p))

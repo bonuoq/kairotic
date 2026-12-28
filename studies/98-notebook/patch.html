@@ -33,6 +33,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); ga
 #doc p { margin: 0 0 10px; max-width: 66ch; }
 .live { font-family: var(--f-code); font-variant-numeric: tabular-nums; font-weight: 600; cursor: ew-resize; user-select: none; -webkit-user-select: none; touch-action: none; padding: 0 2px; border-radius: 3px; }
 .alt .live, .live.dragged { background: var(--ghost-soft); color: var(--ghost); }
+#others a { color: var(--accent); }
 .ref { font-family: var(--f-code); font-size: 0.92em; color: var(--accent); text-decoration: underline; background: none; border: 0; padding: 0; cursor: pointer; }
 code { font-family: var(--f-code); font-size: 0.92em; }
 .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 36px; }
@@ -59,6 +60,7 @@ code { font-family: var(--f-code); font-size: 0.92em; }
 <header>
   <div class="top"><h1 id="title">Kairotic Study 98 · notebook over a patch</h1><div class="bar"><button id="lang" hidden></button></div></div>
   <p id="about"></p>
+  <p id="others"></p>
   <nav id="map"></nav>
   <p id="status" role="status">Loading…</p>
   <div id="wrong"></div>
@@ -93,14 +95,17 @@ window.addEventListener("DOMContentLoaded", function () {
     });
   }
   var base = there("../../").then(function (y) { return y ? "../../" : there("../../_site/").then(function (y) { if (!y) throw new Error("no app beside the studies: run node site/build.mjs"); return "../../_site/"; }); });
+  // which notebook: patch.html?notebook=prelude
+  var name = new URLSearchParams(location.search).get("notebook") || "canon";
+  if (!/^[a-z0-9-]+$/.test(name)) return show(new Error("no notebook " + name));
   Promise.all([import("./kairotic/notebook.mjs"), import("../_shared/live.mjs"), import("../75-voice/kairotic/edn.mjs"),
-               text("./notebooks/canon.edn"), text("./notebooks/canon.work.edn"), text("./kairotic/window.cljs"), base.then(app),
+               text("./notebooks/" + name + ".edn"), text("./notebooks/" + name + ".work.edn"), text("./kairotic/window.cljs"), base.then(app),
                import("./kairotic/practice.mjs"), import("./kairotic/sound.mjs"), text("./exercises/second-voice.edn")]).then(function (ms) {
     var w = ms[6];
     // the page has its own Hear: the frame shows the patch alone
     var st = w.document.createElement("style"); st.textContent = ".pane-head { display: none !important; }"; w.document.head.appendChild(st);
     w.scittle.core.eval_string("(in-ns 'user)\n" + ms[5]);
-    window.kairoticNotebook = { N: { ...ms[0] }, L: { ...ms[1] }, readEdn: ms[2].readEdn, notebook: ms[3], work: ms[4], win: w.kairoticWindow, app: w,
+    window.kairoticNotebook = { name, N: { ...ms[0] }, L: { ...ms[1] }, readEdn: ms[2].readEdn, notebook: ms[3], work: ms[4], win: w.kairoticWindow, app: w,
                                 P: { ...ms[7] }, sound: ms[8].sound(), exercises: { "second-voice": ms[2].readEdn(ms[9]) } };
     scittle.core.eval_string(document.getElementById("page-cljs").textContent);
   }).catch(show);
@@ -127,7 +132,7 @@ window.addEventListener("DOMContentLoaded", function () {
             "ready" {"en" "I am ready" "es" "Ya estoy"} "start" {"en" "Start" "es" "Empezar"} "over" {"en" "I have finished" "es" "He terminado"}
             "again" {"en" "Once more" "es" "Otra vez"} "keys" {"en" "Computer keys" "es" "Teclas del ordenador"} "midi" {"en" "MIDI keyboard" "es" "Teclado MIDI"}
             "look" {"en" "Look at it" "es" "Míralo"} "count" {"en" "Counting in…" "es" "Entrada…"} "play" {"en" "Play" "es" "Toca"}
-            "whole" {"en" "All its boxes" "es" "Todas sus cajas"}})
+            "whole" {"en" "All its boxes" "es" "Todas sus cajas"} "others" {"en" "Another notebook: " "es" "Otro cuaderno: "}})
 (defn tr [k] (get-in WORDS [k @lang] k))
 (defn in-lang [x] (.inLanguage N x @lang))
 
@@ -139,9 +144,9 @@ window.addEventListener("DOMContentLoaded", function () {
 (defn now [] (/ (- (js/performance.now) T0) 1000))
 (defn texts [] (.texts WIN))
 (defn write!
-  "A value at a hole's path ([\"@answer\" \"b2\" 0]), as the token it is written with."
+  "A value at a hole's path ([\"@answer\" \"b2\" 0]), as the token it is written with, within the notebook's :limits."
   [path token keep?]
-  (let [at (.writeAt L (texts) path token)]
+  (let [at (.writeAt L (texts) path (.within N nb path token))]
     (.write WIN (aget (.-of at) 0) (aget (.-of at) 1) (.-text at) keep?)))
 (def work #js {:texts texts :set (fn [path v _] (write! path (str v) true))})
 (defonce S (atom {:whole false :heard nil}))
@@ -152,6 +157,7 @@ window.addEventListener("DOMContentLoaded", function () {
   (some->> (.-exercise (aget (.-states PAGES) (.-page @BOOK))) (aget (.-exercises K))))
 (defn phase "Its phase now, as the exercise writes it, or nil." []
   (when (exercise) (aget (.-states (here)) (.-phase @BOOK))))
+(def NOTEBOOKS "The notebooks over a patch, and their titles." {"canon" {:en "A melody that follows itself" :es "Una melodía que se sigue a sí misma"} "prelude" {:en "From a tune to a prelude" :es "De una melodía a un preludio"}})
 (defn on-screen [] (.-on (.state WIN)))
 
 ;; ── drawn ──
@@ -163,7 +169,7 @@ window.addEventListener("DOMContentLoaded", function () {
         (if at
           (str "<span class='live" (when (= (js/JSON.stringify path) (:drag @S)) " dragged") "' role='slider' tabindex='0' aria-valuenow='" (.-text at) "' aria-label='" (esc (str/join " " path)) "' data-path='" (esc (js/JSON.stringify path)) "'>" (esc (.-text at)) "</span>")
           (str "<span title='" (esc (.-src h)) "'>…</span>"))))))   ; (the reader took that box away)
-(defn words-html [s] (str/replace (esc s) #"`([^`]+)`" "<code>$1</code>"))
+(defn words-html [s] (-> (esc s) (str/replace #"`([^`]+)`" "<code>$1</code>") (str/replace #"\*([^*]+)\*" "<em>$1</em>")))
 (defn paragraph [p] (str "<p>" (str/join (map #(if (string? %) (words-html %) (hole-html %)) (array-seq (.pieces L p)))) "</p>"))
 (defn button [act k & [attrs]] (str "<button data-act='" act "' " attrs ">" (esc k) "</button>"))
 (defn told-words "What happened, in words: no mark." [j]
@@ -193,6 +199,7 @@ window.addEventListener("DOMContentLoaded", function () {
     (set! (.-textContent ($ "title")) (in-lang (.-title nb)))
     (set! (.-textContent ($ "about")) (in-lang (.-about nb)))
     (set! (.-textContent ($ "lang")) (tr "other"))
+    (html! ($ "others") (str (tr "others") (str/join ", " (for [[k t] NOTEBOOKS :when (not= k (.-name K))] (str "<a href='?notebook=" k "'>" (esc (get t (keyword @lang))) "</a>")))))
     (html! ($ "map") (str/join (for [id (array-seq (js/Object.keys (.-states nb)))]
                                  (str "<button data-go='" id "' class='" (cond (= id (.-page @BOOK)) "here" (some #(= id (.-to %)) os) "offered" (read id) "read" :else "") "'"
                                       (when (= id (.-page @BOOK)) " aria-current='page'") ">" (esc (in-lang (.-title (page-of id)))) "</button>"))))
@@ -214,7 +221,9 @@ window.addEventListener("DOMContentLoaded", function () {
 
 ;; ── what happens ──
 (declare look!)
-(defn show! [line] (.show WIN line (:whole @S)) (render!))
+(defn show! "A line on screen; of the page's own, the boxes the page shows." [line]
+  (.show WIN line (:whole @S) (if (= line (aget (.-lines (here)) 0)) (or (.-boxes (here)) #js []) #js []))
+  (render!))
 (defn happened! [ev] (.event @BOOK (clj->js ev) (.-page @BOOK) (now)))
 (defn stopped!
   "The sound ends: what was heard is told to the plan (three seconds of it at least)."
@@ -241,7 +250,7 @@ window.addEventListener("DOMContentLoaded", function () {
   "Its notes are read from what its line shows: put on screen, or just stopped, it shows them a moment later."
   []
   (quiet!)
-  (let [line (.. (exercise) -material -line)] (when-not (= line (on-screen)) (.show WIN line false)))
+  (let [line (.. (exercise) -material -line)] (when-not (= line (on-screen)) (.show WIN line false #js [])))
   (let [page (.-page @BOOK) t0 (now)]
     ((fn ready [] (when (= page (.-page @BOOK))
                     (if (or (.voices WIN) (> (- (now) t0) 3)) (begin!) (js/setTimeout ready 50)))))))
@@ -336,6 +345,7 @@ window.addEventListener("DOMContentLoaded", function () {
   "What the reader did in the patch itself: a line changed there, another put on screen, the sound stopped."
   []
   (.time @BOOK (now))
+  (.place WIN)
   (judge! false)
   (when-not @DRAG
     (doseq [n (array-seq (.changed WIN))] (happened! {:event "value/changed" :of n}))

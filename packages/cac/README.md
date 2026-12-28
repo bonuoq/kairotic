@@ -69,4 +69,7 @@ and its prototypes (`PROTOTYPES`). Studies 51 and 54 publish copies of it; a cha
 (connect :b1 0 :b2 0) (connect :b2 0 :b3 0) (connect :b3 0 :b4 0) (connect :b3 0 :b4 1)
 ```
 
+**What is pressed in a `cac` box is kept** in its data, one step of the history a press, with the melody or the bass it
+was chosen for: ⌘Z undoes it, ■ keeps it, and another melody starts from its own ★. What comes by a line is not written.
+
 Writing one of its classes in a work brings the package into it. Licence: [MPL-2.0](../../LICENSE).

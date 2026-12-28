@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **What is pressed in a `cac` box is written in the work** (@kairotic/cac 0.24.0, #323, #650). A cadence, a bass, an
+  alternative, another realization, a level, a voice held, a note fixed or a measure kept were lost with ■, on closing the
+  work and when the box's text was rewritten. Each press is now a step of the history, in the box's data: ⌘Z undoes it, and
+  ■, a copy, the Code tab and a link keep it. It is kept with the melody or the bass it was chosen for, and is not applied
+  to another; what comes by a line is played and not written, as with a knob. Inside a sub-patch it is still only
+  heard (the app says so). For components: `:hand` in `:receive`, `[:keep d :hand]` and `:on-data`
+  ([Writing a component](docs/writing-a-component.md)).
 - **@kairotic/faust-units 0.1.6: `en.asr`, `fi.resonbp` and `os.phasor` as boxes.** The patch view of a faust~ knew
   `en.adsr` and `en.ar` but not `en.asr`, so the sounds of *One line, two ways* opened only in part as a patch (what
   it did not know stayed a box of code; the sound itself was right, Faust compiles the code). With these three, every
@@ -16,6 +23,12 @@
   drew both voices starting together, and `score` a staff too many. The comes now waits on its rests, its notes barred
   again and tied over the bar lines. Only the drawing changes; a comes with a tuplet across a bar line, or with grace
   notes, is still drawn as before.
+- **Study 98: a lesson as a notebook, *From a tune to a prelude*** (#650, #323). Eight pages over one patch: a tune, how it
+  ends, a bass, the voices between, a continuo, the notes that run, a rule broken, a tune of your own. What is chosen
+  in one layer stays, and the layers under it are redone, by the `cac` boxes. A page may name the boxes it shows
+  (`:boxes`), and a notebook the limits of its numbers (`:limits`). Its Stop no longer undoes what was chosen in a box.
+- **`(presentation {:b2 [0 0] :b7 [0 260]})`** (#650) presents those boxes there without writing anything in the patch, so
+  one line can be shown in several ways. `(presentation)` and *Present* are as before.
 - **Study 98: an exercise on a page of the notebook** (#650, #613). An exercise of Study 81 may take its notes from a line
   of a work (`:source :line`): the reader plays the second voice of the canon, as they have left it, against the patch.
 - **Study 98: a notebook to learn with** (#650). Pages of text over the lines of one work: a note dragged, a tempo moved in
@@ -109,6 +122,13 @@
   is** (#731). Where `bach-4`'s alto and tenor do not fit under a bass, the page says so and offers to fill it as a
   continuo there; it fills it only when that is clicked. A continuo's right hand above a free melody is no fault: it
   is said in grey, beside the warnings, not among them.
+- **Study 97: a motive and its countermotive** (#342, #353). A second voice moves with the motive on most beats, all through the phrase
+  with one rhythm and one shape, taken from the phrase itself. The two are invertible at the octave, and the page says on how many beats each countermotive can go under the
+  motive and over it. Two voices move on 86 % of the beats, where Bach has two or more on 85 % in the Orgelbüchlein.
+- **Study 97: the voices' figuration is varied** (#342, #353). The motives come from every part of the phrase, not only from its
+  beginning, and a beat has one of five rhythms, not always four sixteenths; a held note is tied. As varied as Bach, by count:
+  in seven beats of a voice, 2.7 rhythms and 5.2 rhythms and shapes, where he has 2.2 and 4.9. Each motive can be left out, and the voices can also rest
+  for some beats or run in sixteenths.
 - **Study 97: the other voices move with the phrase's own motive** (#342, #353). Its first notes, in sixteenths, pass from voice
   to voice between the notes they already have, one voice at a time: the rhythm is kept, the shape nearly always, and the
   intervals are free, as counted in 39 preludes of Bach's Orgelbüchlein. Each beat shows the other figures it could have, and

@@ -502,30 +502,34 @@
 
 ;; ───── presentation mode: only the presented boxes, at their presentation places ─────
 
-(defonce pres-mode (atom false))
+(defonce pres-mode (atom false))   ; or {box [x y]}: the boxes to present and where, for a view the patch does not write
+
+(defn present-at "Where box id is presented, [x y], or nil if it is not." [id b]
+  (if (map? @pres-mode) (get @pres-mode id) (:present b)))
 
 (defn view-box
   "A box as it is placed on screen: in presentation, at its presentation place."
-  [b]
-  (if (and @pres-mode (:present b)) (assoc b :x (first (:present b)) :y (second (:present b))) b))
+  [id b]
+  (if-let [[x y] (when @pres-mode (present-at id b))] (assoc b :x x :y y) b))
 
 (defn scene-of
   "The patch that is drawn: in presentation, only its presented boxes, without lines; never the boxes
    that define components (they are in the Components tab, issue #8)."
   [p]
   (if @pres-mode
-    {:boxes (into (sorted-map) (for [[id b] (:boxes p) :when (and (:present b) (not (definition? b)))] [id (view-box b)])) :lines []}
+    {:boxes (into (sorted-map) (for [[id b] (:boxes p) :when (and (present-at id b) (not (definition? b)))] [id (view-box id b)])) :lines []}
     (update p :boxes without-definitions)))
 
 (defn presentation
-  "Switches the patch between editing and presentation (only the presented boxes, where the performer sees them)."
+  "Switches the patch between editing and presentation (only the presented boxes, where the performer sees them).
+   (presentation {:b2 [0 0] :b7 [0 260]}) presents those boxes there and writes nothing in the patch: a view of it."
   ([] (presentation (not @pres-mode)))
   ([on]
-   (reset! pres-mode (boolean on))
+   (reset! pres-mode (if (map? on) on (boolean on)))
    ;; in presentation nothing is selected (issue #57)
    (when on (swap! ui assoc :sel nil :insp nil :nsel nil :tsel nil :marquee nil))
-   (.toggle (.-classList ($ "canvas-wrap")) "pres" @pres-mode)
-   (.toggle (.-classList ($ "pres-toggle")) "on" @pres-mode)
+   (.toggle (.-classList ($ "canvas-wrap")) "pres" (boolean @pres-mode))
+   (.toggle (.-classList ($ "pres-toggle")) "on" (boolean @pres-mode))
    (set! (.-textContent ($ "pres-toggle")) (if @pres-mode "Edit" "Present"))
    (swap! ui assoc :sel nil :nsel nil)
    (render-all!)
@@ -607,7 +611,7 @@
     [x y]
     (when-let [b (get-in p [:boxes a])]
       ;; in the presentation a box is where it is presented, and one that is not presented is not there
-      (when-let [b (if @pres-mode (when (:present b) (view-box b)) b)]
+      (when-let [b (if @pres-mode (when (present-at a b) (view-box a b)) b)]
         (let [[bx by] (box-pos a b)] [(+ bx x) (+ by y)])))))
 
 (defn mark-points
