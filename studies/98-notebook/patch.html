@@ -36,12 +36,14 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); ga
 #others a { color: var(--accent); }
 .ref { font-family: var(--f-code); font-size: 0.92em; color: var(--accent); text-decoration: underline; background: none; border: 0; padding: 0; cursor: pointer; }
 code { font-family: var(--f-code); font-size: 0.92em; }
+code.code { display: block; white-space: pre-wrap; margin: 2px 0; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 6px; background: var(--box); }
 .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 36px; }
 .bar button { min-height: 36px; padding: 3px 12px; border: 1px solid var(--rule); border-radius: 7px; background: var(--box); cursor: pointer; }
 .bar button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .bar button.sounds { border-color: var(--kairos); color: var(--kairos); }
 .bar .on { font-family: var(--f-code); color: var(--ink-soft); margin-right: auto; }
 #hear { margin: 12px 0 0; }
+#puts { margin: 12px 0 0; } #puts:empty { display: none; } #puts button:disabled { color: var(--ink-soft); border-style: dashed; cursor: default; }
 #offers { display: grid; gap: 10px; margin-top: 16px; } #offers:empty { display: none; }
 .offer { display: block; width: 100%; text-align: left; border: 1.5px dashed var(--ghost); background: none; border-radius: 7px; padding: 9px 14px; cursor: pointer; }
 .offer b { color: var(--ghost); } .offer span { display: block; color: var(--ink-soft); }
@@ -58,7 +60,7 @@ code { font-family: var(--f-code); font-size: 0.92em; }
 @media (max-width: 880px) { main { grid-template-columns: minmax(0, 1fr); padding: 0 10px 40px; } #doc { padding: 14px 16px 18px; } #patch iframe { height: 420px; } }
 </style>
 <header>
-  <div class="top"><h1 id="title">Kairotic Study 98 · notebook over a patch</h1><div class="bar"><button id="lang" hidden></button></div></div>
+  <div class="top"><h1 id="title">Kairotic Study 98 · notebook over a patch</h1><div class="bar"><button id="over" hidden></button><button id="lang" hidden></button></div></div>
   <p id="about"></p>
   <p id="others"></p>
   <nav id="map"></nav>
@@ -66,7 +68,7 @@ code { font-family: var(--f-code); font-size: 0.92em; }
   <div id="wrong"></div>
 </header>
 <main>
-  <section id="doc" aria-live="polite"><h2 id="page-title"></h2><div id="text"></div><div id="hear" class="bar"></div><div id="exercise" hidden></div><div id="offers"></div></section>
+  <section id="doc" aria-live="polite"><h2 id="page-title"></h2><div id="text"></div><div id="puts" class="bar"></div><div id="hear" class="bar"></div><div id="exercise" hidden></div><div id="offers"></div></section>
   <section id="patch" aria-label="patch"><div class="bar" id="window"></div></section>
 </main>
 
@@ -100,13 +102,14 @@ window.addEventListener("DOMContentLoaded", function () {
   if (!/^[a-z0-9-]+$/.test(name)) return show(new Error("no notebook " + name));
   Promise.all([import("./kairotic/notebook.mjs"), import("../_shared/live.mjs"), import("../75-voice/kairotic/edn.mjs"),
                text("./notebooks/" + name + ".edn"), text("./notebooks/" + name + ".work.edn"), text("./kairotic/window.cljs"), base.then(app),
-               import("./kairotic/practice.mjs"), import("./kairotic/sound.mjs"), text("./exercises/second-voice.edn")]).then(function (ms) {
+               import("./kairotic/practice.mjs"), import("./kairotic/sound.mjs"), text("./exercises/second-voice.edn"),
+               base.then(function (b) { return text(b + "kairotic/tutorials.edn"); })]).then(function (ms) {
     var w = ms[6];
     // the page has its own Hear: the frame shows the patch alone
     var st = w.document.createElement("style"); st.textContent = ".pane-head { display: none !important; }"; w.document.head.appendChild(st);
     w.scittle.core.eval_string("(in-ns 'user)\n" + ms[5]);
     window.kairoticNotebook = { name, N: { ...ms[0] }, L: { ...ms[1] }, readEdn: ms[2].readEdn, notebook: ms[3], work: ms[4], win: w.kairoticWindow, app: w,
-                                P: { ...ms[7] }, sound: ms[8].sound(), exercises: { "second-voice": ms[2].readEdn(ms[9]) } };
+                                P: { ...ms[7] }, sound: ms[8].sound(), exercises: { "second-voice": ms[2].readEdn(ms[9]) }, catalog: ms[10] };
     scittle.core.eval_string(document.getElementById("page-cljs").textContent);
   }).catch(show);
 });
@@ -127,27 +130,30 @@ window.addEventListener("DOMContentLoaded", function () {
 
 (defonce lang (atom (let [saved (try (.getItem js/localStorage "kairotic.lang") (catch :default _ nil))]
                       (cond (#{"es" "en"} saved) saved (str/starts-with? (str (.-language js/navigator)) "es") "es" :else "en"))))
-(def WORDS {"hear" {"en" "Hear" "es" "Oír"} "stop" {"en" "Stop" "es" "Parar"} "other" {"en" "Castellano" "es" "English"}
+(def WORDS {"hear" {"en" "▶ Hear" "es" "▶ Oír"} "stop" {"en" "■ Stop" "es" "■ Parar"} "other" {"en" "Castellano" "es" "English"}
             "yours" {"en" "Yours" "es" "La tuya"} "author" {"en" "The author's" "es" "La del autor"}
             "ready" {"en" "I am ready" "es" "Ya estoy"} "start" {"en" "Start" "es" "Empezar"} "over" {"en" "I have finished" "es" "He terminado"}
             "again" {"en" "Once more" "es" "Otra vez"} "keys" {"en" "Computer keys" "es" "Teclas del ordenador"} "midi" {"en" "MIDI keyboard" "es" "Teclado MIDI"}
             "look" {"en" "Look at it" "es" "Míralo"} "count" {"en" "Counting in…" "es" "Entrada…"} "play" {"en" "Play" "es" "Toca"}
-            "whole" {"en" "All its boxes" "es" "Todas sus cajas"} "others" {"en" "Another notebook: " "es" "Otro cuaderno: "}})
+            "whole" {"en" "All its boxes" "es" "Todas sus cajas"} "anew" {"en" "Start over" "es" "Empezar de nuevo"} "others" {"en" "Another notebook: " "es" "Otro cuaderno: "}})
 (defn tr [k] (get-in WORDS [k @lang] k))
 (defn in-lang [x] (.inLanguage N x @lang))
 
 ;; ── the notebook, and the work: the patch in the frame, with what the notebook's model asks of a work ──
-(def PAGES ((.-readEdn K) (.-notebook K)))
+(def READ ((.-readEdn K) (.-notebook K)))
+;; (the topics of the app's help that are pages here: read from its catalog, each with its patch as a line)
+(def LENT (.withTopics N READ (if (some #(.-topic %) (array-seq (js/Object.values (.-states READ)))) (.-topics ((.-readEdn K) (.-catalog K))) #js [])))
+(def PAGES (.-nb LENT))
 (def nb (.parse js/JSON (js/JSON.stringify (.withExercises N PAGES (.-exercises K)))))
-(def LINES (.readWork N (.-work K)))
-(def T0 (js/performance.now))
-(defn now [] (/ (- (js/performance.now) T0) 1000))
+(def LINES (js/Object.assign #js {} (.-lines LENT) (.readWork N (.-work K))))
+(def T0 (atom (js/performance.now)))
+(defn now [] (/ (- (js/performance.now) @T0) 1000))
 (defn texts [] (.texts WIN))
 (defn write!
   "A value at a hole's path ([\"@answer\" \"b2\" 0]), as the token it is written with, within the notebook's :limits."
   [path token keep?]
   (let [at (.writeAt L (texts) path (.within N nb path token))]
-    (.write WIN (aget (.-of at) 0) (aget (.-of at) 1) (.-text at) keep?)))
+    (.write WIN (aget (.-of at) 0) (aget (.-of at) 1) (.-text at) keep? (= "code" (aget (.-of at) 2)))))
 (def work #js {:texts texts :set (fn [path v _] (write! path (str v) true))})
 (defonce S (atom {:whole false :heard nil}))
 (defonce BOOK (atom nil))
@@ -157,21 +163,32 @@ window.addEventListener("DOMContentLoaded", function () {
   (some->> (.-exercise (aget (.-states PAGES) (.-page @BOOK))) (aget (.-exercises K))))
 (defn phase "Its phase now, as the exercise writes it, or nil." []
   (when (exercise) (aget (.-states (here)) (.-phase @BOOK))))
-(def NOTEBOOKS "The notebooks over a patch, and their titles." {"canon" {:en "A melody that follows itself" :es "Una melodía que se sigue a sí misma"} "prelude" {:en "From a tune to a prelude" :es "De una melodía a un preludio"}})
+(def NOTEBOOKS "The notebooks over a patch, and their titles." {"canon" {:en "A melody that follows itself" :es "Una melodía que se sigue a sí misma"} "prelude" {:en "From a tune to a prelude" :es "De una melodía a un preludio"}
+   "patterns" {:en "A pattern of your own" :es "Un pattern tuyo"}})
 (defn on-screen [] (.-on (.state WIN)))
 
 ;; ── drawn ──
+(defn value-html "A number of the work, to be dragged where it is read." [path text]
+  (let [p (js/JSON.stringify path)]
+    (str "<span class='live" (when (= p (:drag @S)) " dragged") "' role='slider' tabindex='0' aria-valuenow='" text "' aria-label='" (esc (str/join " " path)) "' data-path='" (esc p) "'>" (esc text) "</span>")))
 (defn hole-html [h]
   (let [path (.-path h)]
     (if (.-ref h)
       (str "<button class='ref' data-ref='" (esc (first path)) "'>" (esc (first path)) "</button>")
       (let [at (.locate L (texts) path)]
-        (if at
-          (str "<span class='live" (when (= (js/JSON.stringify path) (:drag @S)) " dragged") "' role='slider' tabindex='0' aria-valuenow='" (.-text at) "' aria-label='" (esc (str/join " " path)) "' data-path='" (esc (js/JSON.stringify path)) "'>" (esc (.-text at)) "</span>")
-          (str "<span title='" (esc (.-src h)) "'>…</span>"))))))   ; (the reader took that box away)
+        (cond
+          (nil? at) (str "<span title='" (esc (.-src h)) "'>…</span>")   ; (the reader took that box away)
+          (= 2 (count path)) (str "<code class='code'>" (str/join (for [x (array-seq (.codePieces L (.-text at)))] (if (string? x) (esc x) (value-html (.concat path (.-path x)) (.-text x))))) "</code>")
+          :else (value-html path (.-text at)))))))
 (defn words-html [s] (-> (esc s) (str/replace #"`([^`]+)`" "<code>$1</code>") (str/replace #"\*([^*]+)\*" "<em>$1</em>")))
 (defn paragraph [p] (str "<p>" (str/join (map #(if (string? %) (words-html %) (hole-html %)) (array-seq (.pieces L p)))) "</p>"))
 (defn button [act k & [attrs]] (str "<button data-act='" act "' " attrs ">" (esc k) "</button>"))
+;; what the page can write in the reader's code: pressed while it is there
+(defn puts-html []
+  (let [p (here)]
+    (when (.-puts p)
+      (str/join (map-indexed (fn [i st] (str "<button data-act='put' data-put='" i "' aria-pressed='" (.-on st) "'" (when-not (.-can st) " disabled") ">" (words-html (in-lang (.-say (aget (.-puts p) i)))) "</button>"))
+                             (array-seq (.puts N p (texts))))))))
 (defn told-words "What happened, in words: no mark." [j]
   (let [es (= @lang "es") n (.-wrong j) bars (fn [xs] (str/join ", " (array-seq xs)))]
     (str (if es (str "Han sonado " (.-heard j) " de " (.-of j) " notas") (str (.-heard j) " of " (.-of j) " notes sounded"))
@@ -194,7 +211,7 @@ window.addEventListener("DOMContentLoaded", function () {
   (let [st (.state WIN) on (.-on st) how (aget (.-lines st) on) os (array-seq (.offers @BOOK (now))) p (here) read (set (array-seq (.-pages @BOOK)))
         focus js/document.activeElement
         again (when-let [d (some-> focus .-dataset)] (cond (.-path d) (str "[data-path='" (.-path d) "']") (.-ref d) (str "[data-ref='" (.-ref d) "']")
-                                                          (.-act d) (str "[data-act='" (.-act d) "']") (.-go d) (str "nav [data-go='" (.-go d) "']")))]
+                                                          (.-put d) (str "[data-put='" (.-put d) "']") (.-act d) (str "[data-act='" (.-act d) "']") (.-go d) (str "nav [data-go='" (.-go d) "']")))]
     (set! (.-lang js/document.documentElement) @lang)
     (set! (.-textContent ($ "title")) (in-lang (.-title nb)))
     (set! (.-textContent ($ "about")) (in-lang (.-about nb)))
@@ -205,6 +222,9 @@ window.addEventListener("DOMContentLoaded", function () {
                                       (when (= id (.-page @BOOK)) " aria-current='page'") ">" (esc (in-lang (.-title (page-of id)))) "</button>"))))
     (set! (.-textContent ($ "page-title")) (in-lang (.-title p)))
     (html! ($ "text") (str/join (map paragraph (array-seq (.paragraphs N p @lang)))))
+    (html! ($ "puts") (puts-html))
+    (set! (.-hidden ($ "over")) (not (or (seq (array-seq (.-walk @BOOK))) (some #(= "reader" %) (array-seq (js/Object.values (.-lines st)))))))
+    (set! (.-textContent ($ "over")) (tr "anew"))
     (html! ($ "hear") (if (and (.-playing st) (not (:take @S))) (button "stop" (tr "stop") "class='sounds'") (button "hear" (tr "hear"))))
     (set! (.-hidden ($ "exercise")) (nil? (exercise)))
     (when (exercise) (html! ($ "exercise") (exercise-html)))
@@ -224,7 +244,31 @@ window.addEventListener("DOMContentLoaded", function () {
 (defn show! "A line on screen; of the page's own, the boxes the page shows." [line]
   (.show WIN line (:whole @S) (if (= line (aget (.-lines (here)) 0)) (or (.-boxes (here)) #js []) #js []))
   (render!))
-(defn happened! [ev] (.event @BOOK (clj->js ev) (.-page @BOOK) (now)))
+;; ── kept in this browser: what the reader has made of the lines, and the walk (its inputs run it again) ──
+(def KEY (str "kairotic.notebook." (.-name K)))
+(defonce UNSAVED (atom false))
+(defn save!
+  "The reader's lines, each with the author's text it was made from, and the walk. Nothing leaves the browser."
+  []
+  (reset! UNSAVED false)
+  (let [lines (.saved WIN)]
+    (doseq [n (array-seq (js/Object.keys lines))] (aset (aget lines n) "from" (aget LINES n)))
+    (try (.setItem js/localStorage KEY (js/JSON.stringify #js {:v 1 :lines lines :inputs (.. @BOOK -plan -inputs) :was (clj->js (:was @S {}))}))
+         (catch :default e (js/console.warn "the notebook was not saved:" (.-message e))))))
+(defn saved [] (try (let [x (js/JSON.parse (.getItem js/localStorage KEY))] (when (= 1 (some-> x .-v)) x)) (catch :default _ nil)))
+(defn restore!
+  "→ the inputs of the walk to run again. A line whose author has rewritten it since opens as theirs, the reader's kept
+   beside it (Yours)."
+  []
+  (when-let [x (saved)]
+    (doseq [n (array-seq (js/Object.keys (.-lines x))) :let [l (aget (.-lines x) n)]]
+      (try (.restore WIN n (.-patch l) (or (.-held l) (not= (.-from l) (aget LINES n))))
+           (catch :default e (js/console.warn n "could not be put back:" (.-message e)))))
+    (swap! S assoc :was (js->clj (.-was x)))
+    (let [inputs (.-inputs x) t (reduce max 0 (map #(or (.-t %) 0) (array-seq inputs)))]
+      (reset! T0 (- (js/performance.now) (* 1000 t)))
+      inputs)))
+(defn happened! [ev] (reset! UNSAVED true) (.event @BOOK (clj->js ev) (.-page @BOOK) (now)))
 (defn stopped!
   "The sound ends: what was heard is told to the plan (three seconds of it at least)."
   []
@@ -235,13 +279,31 @@ window.addEventListener("DOMContentLoaded", function () {
 (defn open-page! "The page the reader is on now: silence, and its first line on screen." []
   (when (:take @S) (.stop SOUND) (.stop WIN))
   (swap! S assoc :take nil :played [] :judged nil :why nil :said nil)
-  (when (:heard @S) (.stop WIN) (swap! S assoc :heard nil))
+  (let [struck (.-hear (here))]
+    (if (and struck (= struck (:struck (:heard @S))) (.-playing (.state WIN)))
+      (swap! S update :heard assoc :of (aget (.-lines (here)) 0) :t (now))   ; (this page strikes what already sounds: it goes on)
+      (when (:heard @S) (.stop WIN) (swap! S assoc :heard nil))))
   (swap! S assoc :whole false)
+  (save!)
   (show! (aget (.-lines (here)) 0)))
 (defn hear! []
-  (.hear WIN (.-hear (here)))
-  (swap! S assoc :heard {:of (aget (.-lines (here)) 0) :t (now)})
-  (render!))
+  (let [line (aget (.-lines (here)) 0) struck (.-hear (here))]
+    (if struck (.hear WIN struck) (.playLine WIN line))   ; (a topic's page has no box of @main: its line plays, as a lesson does)
+    (swap! S assoc :heard {:of line :t (now) :struck struck})
+    (render!)))
+(defn put! [i]
+  (when-let [w (.put N (here) (texts) i (clj->js (:was @S {})))]
+    (swap! S assoc :was (js->clj (.-was w)))
+    (.write WIN (aget (.-of w) 0) (aget (.-of w) 1) (.-text w) true true)
+    (look!)))
+(defn anew! "Every line as its author left it (the reader's are kept: Yours), and the walk from its beginning." []
+  (quiet!)
+  (doseq [n (array-seq (js/Object.keys (.-lines (.state WIN)))) :when (= "reader" (aget (.-lines (.state WIN)) n))] (.author WIN n))
+  (.changed WIN)
+  (reset! T0 (js/performance.now))
+  (swap! S assoc :was {})
+  (reset! BOOK (.openNotebook N nb work #js {:t 0}))
+  (open-page!))
 
 ;; ── the page's exercise: counted in, the patch plays its voice and the reader the other ──
 (def TIMBRE #js {:partials 6 :fall 1.4})
@@ -330,6 +392,7 @@ window.addEventListener("DOMContentLoaded", function () {
       (let [d (.-dataset b)]
         (cond
           (= "lang" (.-id b)) (do (swap! lang #(if (= % "es") "en" "es")) (try (.setItem js/localStorage "kairotic.lang" @lang) (catch :default _ nil)) (render!))
+          (= "over" (.-id b)) (anew!)
           (.-ref d) (do (swap! S assoc :whole false) (show! (.-ref d)))
           (.-go d) (when (.jump @BOOK (.-go d) (now)) (open-page!))
           (.-state d) (when (.go @BOOK (.-state d) (js/JSON.parse (.-tr d)) (now)) (open-page!))
@@ -337,8 +400,9 @@ window.addEventListener("DOMContentLoaded", function () {
                   "ready" (do (.end @BOOK "read" (now)) (render!)) "start" (when-not (:take @S) (start!)) "over" (over!)
                   "again" (do (.jump @BOOK (.-page @BOOK) (now)) (open-page!))
                   "hear" (when-not (:take @S) (hear!)) "stop" (do (quiet!) (render!))
+                  "put" (put! (js/parseInt (.-put d) 10))
                   "whole" (do (swap! S update :whole not) (show! (on-screen)))
-                  "author" (do (.author WIN (on-screen)) (render!)) "mine" (do (.mine WIN (on-screen)) (render!))
+                  "author" (do (.author WIN (on-screen)) (save!) (render!)) "mine" (do (.mine WIN (on-screen)) (save!) (render!))
                   nil))))))
 
 (defn look!
@@ -350,13 +414,14 @@ window.addEventListener("DOMContentLoaded", function () {
   (when-not @DRAG
     (doseq [n (array-seq (.changed WIN))] (happened! {:event "value/changed" :of n}))
     (when (and (:heard @S) (not (.-playing (.state WIN)))) (stopped!)))
+  (when (and @UNSAVED (not @DRAG)) (save!))
   (render!))
 
-(let [wrong (.problems N nb (.readPatches N (.-work K)))]
+(let [wrong (.problems N nb (js/Object.assign #js {} (.readPatches N (.-work K)) (js/Object.fromEntries (.map (js/Object.entries (.-lines LENT)) (fn [e] #js [(aget e 0) (.boxes N (aget e 1))])))))]
   (set! (.-textContent ($ "wrong")) (str/join "\n" (array-seq wrong)))
   (-> (.open WIN (js/JSON.stringify (clj->js (for [n (array-seq (js/Object.keys LINES))] [n (let [t (aget LINES n)] (subs t 1 (dec (count t))))]))))
       (.then (fn [_]
-               (reset! BOOK (.openNotebook N nb work #js {:t 0}))
+               (let [inputs (restore!)] (reset! BOOK (.openNotebook N nb work #js {:t 0 :inputs (or inputs #js [])})))
                (set! (.-hidden ($ "lang")) false)
                (set! (.-textContent ($ "status")) "") (set! (.-hidden ($ "status")) true)
                (open-page!)

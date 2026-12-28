@@ -47,8 +47,13 @@
                  (catch :default e (no e))))]
        (go lines)))))
 
-(defn nb-texts "{\"@name\" {box text}}: what a page's holes read. A box with a name (box :melody …) goes by it." []
-  (into {} (for [nm (keys @nb-author)] [nm (into {} (for [[id b] (:boxes (nb-patch (nb-id nm)))] [(name (or (:name b) id)) (:text b)]))])))
+(defn nb-texts
+  "{\"@name\" {box text}}: what a page's holes read; {:text :code} for a box that holds code (a pbind). A box with a name
+   (box :melody …) goes by it."
+  []
+  (into {} (for [nm (keys @nb-author)]
+             [nm (into {} (for [[id b] (:boxes (nb-patch (nb-id nm)))]
+                            [(name (or (:name b) id)) (if-let [src (get-in b [:data :source])] {:text (:text b) :code src} (:text b))]))])))
 
 (defn nb-box "The id of a box of the line on screen, from its id or its name; nil if there is none." [x]
   (let [id (rid (keyword x))] (when (get-in (current) [:boxes id]) id)))
@@ -73,13 +78,14 @@
   (boolean @pres-mode))
 
 (defn nb-write!
-  "The text of a box of a line. Not kept, it is seen and heard while it is dragged (a ghost, on the line on screen);
+  "The text of a box of a line, or its code (code?). Not kept, it is seen and heard while it is dragged (a ghost, on the line on screen);
    kept, it is one point of the line's history."
-  [nm id text keep?]
+  [nm id text keep? code?]
   (let [lid (nb-id nm)]
     (if keep?
-      (nb-on lid (fn [] (let [id (nb-box id)] (discard! id) (when-not (= text (:text (get-in (current) [:boxes id]))) (text! id text)))))
-      (when (= lid (active-line)) (preview! {:texts {(nb-box id) text}})))))
+      (nb-on lid (fn [] (let [id (nb-box id) _ (discard! id) b (get-in (current) [:boxes id])]
+                          (when-not (= text (if code? (get-in b [:data :source]) (:text b))) (if code? (code id text) (text! id text))))))
+      (when (= lid (active-line)) (preview! {(if code? :sources :texts) {(nb-box id) text}})))))
 
 (defn nb-turn!
   "Writes patch p on a line, as one event (the components it carries stay): everything that uses the line follows it."
@@ -98,18 +104,38 @@
   (vec (for [nm (keys @nb-author) :let [p (nb-kept (nb-id nm))] :when (not= p (get @nb-seen nm))]
          (do (swap! nb-seen assoc nm p) (swap! nb-mine dissoc nm) nm))))
 
-(defonce nb-struck (atom nil))   ; the box of @main that was struck and sounds: {:id :speed}
+;; ── kept between visits: what the page writes in the browser, and puts back ──
+(defn nb-saved
+  "What the reader has made of each line, as text: {\"@name\" {:patch :held}}, their patch if it is on, or the one that is
+   kept while the author's is heard. Lines as they came are not in it."
+  []
+  (into {} (for [nm (keys @nb-author) :let [p (nb-kept (nb-id nm)) mine (get @nb-mine nm)] :when (or mine (not= p (get @nb-author nm)))]
+             [nm {:patch (pr-str (or mine p)) :held (boolean mine)}])))
+(defn nb-restore!
+  "Puts it back, over the work just opened: one event a line. A line the author has rewritten since (fresh?) shows theirs,
+   and the reader's is kept, to be asked for."
+  [nm text held?]
+  (when (contains? @nb-author nm)
+    (let [p (update (clojure.edn/read-string text) :boxes (fn [bs] (into (sorted-map) bs)))]
+      (if held? (swap! nb-mine assoc nm p) (nb-turn! nm p)))))
+
+(defonce nb-struck (atom nil))   ; what was struck and sounds: {:id :speed}, a box of @main, or {:line}, a line that plays on its own
 
 (defn nb-fed "The boxes of the line on screen that a box is wired to." [id] (let [id (nb-box id)] (for [[from _ to] (:lines (current)) :when (= from id)] to)))
 
 (defn nb-hush!
-  "Silence: what the struck box started is told to stop. The patch goes on running, for stopping it would undo what the
-   reader has chosen in its boxes (a row pressed is the box's state, and ■ starts them anew)."
+  "Silence: what the struck box started is told to stop, and the player that follows it (a ramp's). The patch goes on
+   running, for stopping it would undo what the reader has chosen in its boxes (a row pressed is the box's state, and ■
+   starts them anew). A line that plays on its own is stopped with ■, as a lesson is."
   []
-  (when-let [{:keys [id speed]} @nb-struck]
+  (when-let [{:keys [id line speed]} @nb-struck]
     (reset! nb-struck nil)
     (when (eng/running?)
-      (nb-on main-line (fn [] (doseq [to (nb-fed id)] (send! to :stop) (when speed (send! to [:speed 1])))))))
+      (if line
+        (stop)
+        (nb-on main-line (fn [] (let [fed (nb-fed id) player? (fn [to] (= "player" (box-class (:text (get-in (current) [:boxes to])))))]
+                                  (doseq [to (distinct (concat fed (filter player? (mapcat nb-fed fed))))]
+                                    (send! to :stop) (when speed (send! to [:speed 1])))))))))
   :ok)
 
 (defn nb-hear!
@@ -118,7 +144,7 @@
    them by itself). speed: that of the mt play it strikes (1, as written)."
   [id speed]
   (nb-hush!)
-  (let [was (eng/running?) mine {:id id :speed speed}]
+  (let [was (and (eng/running?) (= main-line (playing-line))) mine {:id id :speed speed}]
     (when-not was (play) (when-not (= main-line (active-line)) (refill-data!)))
     (reset! nb-struck mine)
     (js/setTimeout (fn [] (when (and (eng/running?) (identical? mine @nb-struck))
@@ -126,6 +152,14 @@
                                                (when speed (doseq [to (nb-fed id)] (send! to [:speed speed])))
                                                (send! (nb-box id) :bang)))))
                    (if was 0 250))))
+
+(defn nb-play-line! "Plays a line on its own, as ▶ plays a lesson (a topic's page): the line must be on screen." [nm]
+  (nb-hush!)
+  (let [was (eng/running?) mine {:line nm}]
+    (when was (stop))
+    (reset! nb-struck mine)
+    ;; (stopped, the boxes send what they hold again: its loadbang goes after them)
+    (js/setTimeout (fn [] (when (identical? mine @nb-struck) (nb-on (nb-id nm) play-line))) (if was 80 0))))
 
 (defn nb-voices
   "The notes of each voice of the tree a line shows: {\"dux\" [{:onset :dur (in beats) :midi} …] …}, or nil while no box
@@ -146,9 +180,10 @@
            :author nb-author! :mine nb-mine!
            :changed (fn [] (clj->js (nb-changed!)))
            :voices (fn [] (clj->js (nb-voices)))
-           :hear nb-hear! :stop nb-hush!
+           :hear nb-hear! :playLine nb-play-line! :stop nb-hush!
+           :saved (fn [] (clj->js (nb-saved))) :restore nb-restore!
            ;; where it is now: the line on screen (the reader follows names in the patch too), whether it sounds, and
            ;; how each line stands: "author" (as it came), "reader", or "held" (the author's, the reader's kept)
-           :state (fn [] (clj->js {:on (nb-name (active-line)) :playing (boolean (and @nb-struck (eng/running?))) :presented (boolean @pres-mode)
+           :state (fn [] (clj->js {:on (nb-name (active-line)) :playing (boolean (and @nb-struck (or (eng/running?) (:line @nb-struck)))) :presented (boolean @pres-mode)
                                    :lines (into {} (for [nm (keys @nb-author)]
                                                      [nm (cond (get @nb-mine nm) "held" (= (nb-kept (nb-id nm)) (get @nb-author nm)) "author" :else "reader")]))}))})

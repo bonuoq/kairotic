@@ -86,9 +86,36 @@ next.
 - **Stop is silence, not ■**: the players are told to stop and the patch goes on, for ■ starts every box anew and
   what was chosen would be looked for again.
 
+### A tutorial made a notebook: *A pattern of your own*
+
+[`patch.html?notebook=patterns`](patch.html?notebook=patterns) is the app's tutorial *Patterns: play them, draw them* as a
+notebook. In the tutorial, a step writes the pattern anew, so what the reader had made of it is left behind. Here there is one
+pattern, theirs, and each page adds something to it: lengths, chance, a harmony, another way through time, a canon drawn.
+The tutorial stays as it is; it also tells what the notebook does not (`keep!`, the `pattern` box, the REPL).
+
+- **The text holds the code of a box**: `{[@main :pattern]}` is all of a `pbind`'s source, its numbers dragged where they
+  are read; `{[@main :pattern :dur 1]}`, one value of it by its keys. A tag (`#pat/shuffle [0 2 4]`) is part of its value.
+- **A page can write in the reader's code**, with `:puts`: `{:at ["@main" :pattern :degree] :as "#pat/shuffle {it}" :say
+  "shuffle the notes"}` is a button. `{it}` is what the reader has there, so their notes go on inside. Pressed again, it is
+  taken out. Two at the same place take each other's. Where one does not fit what is written, it cannot be pressed.
+- **The sound goes on over the pages** when the next one strikes the same box (`:hear`); else a page turned is silent.
+- **A topic of the app's help can be a page**: `:topic "tresillo"`. Its title, its text, its live values and its patch are
+  read from the app's catalogue, `kairotic/tutorials.edn`, and are not copied. Its patch is a line of the work and plays on
+  its own, as it does in the help. Only the first step of a topic, the example that sounds, and what is changed in it stays
+  in it: it does not reach the reader's pattern.
+
+### Kept in the browser
+
+What the reader makes of each line of `patch.html`, and the pages read, are kept in this browser (`localStorage`) and are
+there when it is opened again. The history of each line starts anew: what is kept is how it stood. *Start over* brings back the author's lines and the
+first page, and the reader's are still kept, one press away (*Yours*), until the line is changed again. If the author rewrites a line meanwhile, theirs is shown
+and the reader's is kept in the same way.
+
+### How it is made
+
 The work is written line by line as code (`notebooks/canon.work.edn`), as the Code tab shows it. The link is one file,
-`kairotic/window.cljs`, evaluated in the frame where the REPL is; the app has not been changed but for the places `presentation` takes. Nothing is saved: the
-frame is an embed (`?embed`).
+`kairotic/window.cljs`, evaluated in the frame where the REPL is; the app has not been changed but for the places `presentation` takes. The
+frame is an embed (`?embed`): the app itself saves nothing.
 
 It needs the app beside it: on Pages it is there; in a clone, `node site/build.mjs` first.
 
@@ -110,14 +137,14 @@ What it showed of the app, to be decided there:
 - In Study 83's kernel, a transition `:by :hand` with a `:when` moved by itself, against what its header said. Now it is
   only offered. No plan in the repository had both.
 - `_shared/live.mjs` reads three kinds of holes with one reader: `{[:phases 1 :tempo]}` (one file), `{[:b2 0]}` (the
-  boxes of a patch, as the app's topics write it) and those of a line, or of a box of a line. The app does not use it yet.
+  boxes of a patch, as the app's topics write it) and those of a line, or of a box of a line, or of the code it holds. The app does not use it yet.
 - A plan's state may say what it `:hear`-s (Study 83's list of keys).
 
 ## Not here yet
 
-- The notebook is not saved: reloading the page starts it over.
+- The six pages of `index.html` are not saved, and no notebook can be sent to another person or browser.
 - The six pages' lines are the study's own; only those of `patch.html` are those of a work in the app.
-- No lesson of the app runs inside a page: the prelude's was written as a notebook from the start.
+- A topic as a page is its first step only, and a tutorial cannot be one.
 - The exercise is not played with a microphone, which would hear the patch too; its tempos cannot be dragged in the text.
 
 ## Tests

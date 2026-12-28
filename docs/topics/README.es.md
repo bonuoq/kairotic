@@ -41,5 +41,7 @@ La segunda voz entra {[:b2 0]} tiempos después y a {[:b2 1]} semitonos.
 - La música que se compone (trees, y lo que los transforma) va en un `grove @`: primero se construye en concreto y
   después se encapsula, `(encapsulate "canon" [:b1 :b2])`.
 - Un paso que suena por sí solo empieza limpio con `keep:` bajo su título, como en un [tutorial](../tutorials/README.es.md).
+- Un cuaderno puede enseñar el primer paso de un tema como una de sus páginas ([Estudio
+  98](../../studies/98-notebook/README.es.md)): se lee del mismo catálogo, así que lo que se cambia aquí cambia allí.
 
 `node docs/tutorials/build.mjs` construye tutoriales y temas en `docs/tutorials/catalog.edn`.

@@ -4,7 +4,7 @@ name: studies
 
 on:
   pull_request:
-    paths: ["studies/**", "tests/studies.mjs", "relay/**", ".github/workflows/studies.yml"]
+    paths: ["studies/**", "tests/studies.mjs", "docs/tutorials/catalog.edn", "relay/**", ".github/workflows/studies.yml"]
   workflow_dispatch:
 
 permissions:

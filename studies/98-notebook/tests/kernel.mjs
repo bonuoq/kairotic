@@ -174,6 +174,42 @@ export async function run() {
     is("…left midway by the reader", B.jump("line", 2) && B.page === "line");
   }
 
+  // ── a box that holds code: its values, what a page can write in it, and a topic of the help as a page ──
+  {
+    const src = await at("../notebooks/patterns.work.edn"), T = N.readPatches(src), code = (t) => t["@main"].pattern.code;
+    const val = (...path) => L.locate(T, ["@main", "pattern", ...path])?.text;
+    is(`a value of a box's code, a number of its text, all its code (${val("degree", 2)} · ${val(0)})`, val("degree", 2) === "4" && val(0) === "1" && val() === code(T) && val("amp") === undefined);
+    is("written in its code", L.writeAt(T, ["@main", "pattern", "dur"], "1").text.includes(":dur 1}") && J(L.writeAt(T, ["@main", "pattern", "dur"], "1").of) === J(["@main", "pattern", "code"]));
+    is("a tag is part of its value, and no step of a path", L.spanAt("{:a #pat/x [1 2] :b 3}", ["a"]).text === "#pat/x [1 2]" && L.spanAt("{:a #pat/x [1 2] :b 3}", ["a", 1]).text === "2" && L.spanAt("{:a #pat/x [1 2] :b 3}", ["b"]).text === "3");
+    is("a key put in a map, and taken out as it was", ["{}", "{:a 1}", "{:a [1 2]\n :b 3}"].every((s) => { const more = L.addKey(s, "z", "#t [4]"); return L.spanAt(more, ["z"]).text === "#t [4]" && L.dropKey(more, "z") === s; }) && L.dropKey("{:a 1 :b 2}", "a") === "{:b 2}");
+    is("code in pieces, its numbers with their paths", J(L.codePieces("{:a [1 \"2\"] :b 3}").filter((x) => x.path).map((x) => x.path)) === J([["a", 0], ["b"]]) && L.codePieces("{:a [1 2]}").map((x) => x.text ?? x).join("") === "{:a [1 2]}");
+    const nbp = readEdn(await at("../notebooks/patterns.edn")), { lengths, chance, harmony } = nbp.states;
+    let t = structuredClone(T), was = {};
+    const press = (page, k) => { const w = N.put(page, t, k, was); t["@main"].pattern.code = w.text; was = w.was; return code(t); }, on = (page) => N.puts(page, t).map((x) => +x.on).join("");
+    press(lengths, 0);
+    is(`what is written goes round what the reader has (${L.spanAt(code(t), ["dur"]).text})`, L.spanAt(code(t), ["dur"]).text === "[0.5 0.25 0.25]" && on(lengths) === "10");
+    t["@main"].pattern.code = code(t).replace("0.25 0.25", "0.3 0.1");
+    is("…its numbers dragged, it is still that", on(lengths) === "10" && press(lengths, 0) === code(T));
+    press(chance, 0); press(chance, 1);
+    is(`one takes the other's place, round the same notes (${on(chance)})`, L.spanAt(code(t), ["degree"]).text === "#pat/choose [0 2 4 7]" && on(chance) === "0100");
+    press(chance, 1); press(chance, 3);
+    is("…and one that replaces gives back what was there", code(t).includes(":dur #pat/euclid [3 8]") && press(chance, 3) === code(T));
+    press(harmony, 0); press(harmony, 1);
+    is("a key more, and none left when it is taken out", on(harmony) === "11" && code(t).includes(":scale :dorian}") && (press(harmony, 0), press(harmony, 1)) === code(T));
+    t["@main"].pattern.code = "{:degree #pat/walk [0 1 -4 9] :dur [1 2]}";
+    is("where it does not fit (three lengths round a vector, a shuffle round a walk) it cannot be pressed", !N.puts(lengths, t)[0].can && !N.puts(chance, t)[0].can && N.put(chance, t, 0) === null && N.puts(chance, t)[2].can);
+    is("a limit holds for any number inside what it names, and a whole number stays one", N.within(nbp, ["@main", "pattern", "dur", 1], "0.00") === "0.05" && N.within(nbp, ["@main", "pattern", "dur", 0], "0") === "1" && N.within(nbp, ["@main", "pattern", "dur", 0], "0.50") === "0.50");
+    const { topics } = readEdn(await at("../../../docs/tutorials/catalog.edn").catch(() => at("../../../kairotic/tutorials.edn"))), lent = N.withTopics(nbp, topics), x = lent.nb.states.tresillo;
+    is(`a topic of the help as a page: its title, its text, its patch as a line (${Object.keys(lent.lines)})`, x.title.es === "Cinco sobre ocho" && x.lines.join() === "@tresillo" && x.text.es[0].includes("{[@tresillo :b4 0]}") && !JSON.stringify(x.text).includes("**") && N.boxes(lent.lines["@tresillo"]).b4 === "euclid 3 8" && x.on.length === 2);
+    const all = { ...T, ...Object.fromEntries(Object.entries(lent.lines).map(([n, s]) => [n, N.boxes(s)])) }, pr = N.problems(lent.nb, all);
+    is(`the notebook of patterns, with its topics: ${pr.join("; ") || "no problems"}`, pr.length === 0);
+    for (const x of lent.nb.tests) { const r = P.runTest(lent.nb, x); is(`its own test :${x.id}: offers ${r.offers.join(" ")}`, r.ok); }
+    for (const [id, page] of Object.entries(lent.nb.states)) is(`page :${id}: the same holes in English and Spanish`, J(...[["en", "es"].map((l) => N.paragraphs(page, l).flatMap((p) => L.pieces(p).filter((x) => x.src).map((x) => x.src)).sort().join())].map((x) => x[0] === x[1])) === "true");
+    let told = ""; try { N.withTopics({ states: { a: { topic: "none" } } }, topics); } catch (e) { told = e.message; }
+    is(`a topic there is not (${told})`, told.includes('no topic "none"'));
+    is("a :put on a box with no code is a problem", N.problems({ ...lent.nb, states: { sounds: { ...lent.nb.states.lengths, on: [], puts: [{ at: ["@main", "player", "bpm"], as: "1", say: "x" }] } } }, all).some((p) => p.includes("is not a key of the code of a box")));
+  }
+
   // ── what a page runs ──
   {
     const ns = [3, 2, 1, 0, 5, 4, 3, 2];

@@ -14,7 +14,7 @@
 // Pure: no clock, no sound, no page; the code of a line is evaluated by the page (it is Clojure: Scittle).
 import { machine, problems as planProblems, allStates, fromExercise } from "../../83-plan/kairotic/plan.mjs";
 import { resolve as change, SIGNS } from "../../90-form/kairotic/form.mjs";
-import { tokens, spanAt, pieces, locate, writeAt, numbers } from "../../_shared/live.mjs";
+import { tokens, spanAt, setAt, addKey, dropKey, pieces, locate, writeAt, numbers } from "../../_shared/live.mjs";
 import { readEdn } from "../../75-voice/kairotic/edn.mjs";
 
 /** What a page may :run, and what each reads of the work. */
@@ -41,6 +41,25 @@ export function withExercises(nb, exercises) {
   return { ...nb, states };
 }
 
+/** The notebook with topics of the app's help as pages, each read where it is written (docs/topics, by the catalog the
+ *  app opens its lessons from) and not copied. A page {:topic "tresillo"} takes from the topic's first step, an example
+ *  that sounds, its title and its text (a page may say its own), and its patch as a line of the work, @tresillo.
+ *  → {nb, lines: {"@tresillo": "[(box …) …]"}}. topics: the catalog's :topics. */
+export function withTopics(nb, topics) {
+  const lines = {};
+  const states = Object.fromEntries(Object.entries(nb.states).map(([name, page]) => {
+    if (!page.topic) return [name, page];
+    const topic = topics.find((x) => x.id === page.topic);
+    if (!topic) throw new Error(`page :${name}: no topic "${page.topic}"`);
+    const line = "@" + topic.id, step = topic.steps[0];
+    // (its notes: a hole names a box of its one patch, and strong words are written with two stars)
+    const said = (x, lang) => !x || !x[lang] ? [] : x[lang].split(/\n\s*\n/).map((p) => p.replace(/\{\[(:b\d+ \d+)\]\}/g, `{[${line} $1]}`).replace(/\*\*([^*]+)\*\*/g, "*$1*"));
+    lines[line] = `[${step.code.join("\n ")}]`;
+    return [name, { title: topic.title, text: Object.fromEntries(["en", "es"].map((l) => [l, [...said(step.note, l), ...said(step.try, l)]])), ...page, lines: [line] }];
+  }));
+  return { nb: { ...nb, states }, lines };
+}
+
 // ── the work ──
 /** The file of a work → {"@name": text}: each line's text as it is written there. */
 export function readWork(src) {
@@ -50,13 +69,18 @@ export function readWork(src) {
   return out;
 }
 export const isCode = (text) => String(text).trim()[0] === "(";
-/** The boxes of a line that is a patch, as its file writes them ([(box :b1 "grove @melody" 40 40) …]) → {b1: "grove @melody"}. */
-export const boxes = (text) => Object.fromEntries(readEdn(text).filter((f) => f[0] === "box").map(([, id, t]) => [id, t]));
+/** The boxes of a line that is a patch, as its file writes them ([(box :b1 "grove @melody" 40 40) …]) → {b1: "grove @melody"};
+ *  one that holds code ((code :b2 "{:dur 1}")), {text, code}. */
+export function boxes(text) {
+  const forms = readEdn(text), out = Object.fromEntries(forms.filter((f) => f[0] === "box").map(([, id, t]) => [id, t]));
+  for (const [f, id, code] of forms) if (f === "code" && typeof out[id] === "string") out[id] = { text: out[id], code };
+  return out;
+}
 /** A work whose lines are patches → {"@name": {box: text}}, what holes and problems read. */
 export const readPatches = (src) => Object.fromEntries(Object.entries(readWork(src)).map(([n, t]) => [n, boxes(t)]));
 /** The other lines a line reads: in its code, @name outside its strings and comments; in a patch, the @name of its
  *  boxes (grove @melody). */
-export const refs = (text) => text && typeof text === "object" ? [...new Set(Object.values(text).flatMap((t) => t.split(/\s+/).slice(1, 2).filter(isLine)))]
+export const refs = (text) => text && typeof text === "object" ? [...new Set(Object.values(text).flatMap((t) => (t.text ?? t).split(/\s+/).slice(1, 2).filter(isLine)))]
   : !isCode(text) ? [] : [...new Set(tokens(text).filter((t) => t.type === "atom" && isLine(t.text)).map((t) => t.text))];
 /** The names read by a line's code, by the code of those, and so on; a line that reads itself is among its own. */
 export function reads(texts, name) {
@@ -113,10 +137,13 @@ export function openWork(texts) {
   return W;
 }
 
-/** A number's token within what the notebook says that number may be (:limits [[["@main" :figuration 0] 0 5]]). */
+/** A number's token within what the notebook says that number may be (:limits [[["@main" :figuration 0] 0 5]]), or any
+ *  number inside what is written there ([["@main" :pattern :dur] 0.05 16]). A whole number stays one. */
 export function within(nb, path, tok) {
-  const l = (nb.limits || []).find(([p]) => p.length === path.length && p.every((k, i) => String(k) === String(path[i])));
-  return l ? token(Math.min(l[2], Math.max(l[1], Number(tok)))) : tok;
+  const l = (nb.limits || []).find(([p]) => p.length <= path.length && p.every((k, i) => String(k) === String(path[i])));
+  if (!l) return tok;
+  const v = Math.min(l[2], Math.max(l[1], Number(tok)));
+  return v === Number(tok) ? tok : token(/\./.test(tok) ? v : v > Number(tok) ? Math.ceil(v) : Math.floor(v));
 }
 
 /** What a :do {:set [line key value]} would write: → {path, was, value}, the value within its limits; a sign ([:- 1],
@@ -127,6 +154,46 @@ export function setting(texts, act) {
   if (was === undefined) return null;
   const to = change(v, was), whole = Number.isInteger(was) && typeof to === "number" ? Math.round(to) : to;
   return { path, was, value: typeof whole === "number" ? clamp(whole, path[path.length - 1]) : whole };
+}
+
+// ── what a page can write in the reader's code ──
+//
+// :puts [{:at ["@main" :pattern :degree] :as "#pat/shuffle {it}" :say "…"} …]: each is a button. Pressed, it writes a value
+// of a box's code; {it} is what the reader has there, so theirs goes on inside. Pressed again, what was there comes back.
+// Two :puts at the same place are alternatives: one takes the other's place, over the same {it}.
+const IT = "{it}";
+/** What a value's text has where :as says {it} ("" if :as has none), or null if it is not written that way. The numbers of
+ *  :as may be others: the reader drags them. */
+function inside(as, text) {
+  const any = (s) => s.trim().split(/(\s+|-?\d+(?:\.\d+)?)/).map((x) => (/^\s+$/.test(x) ? "\\s+" : /^-?\d/.test(x) ? "-?\\d+(?:\\.\\d+)?" : x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).join("");
+  const [a, b] = as.split(IT), m = new RegExp(`^${any(a)}${b === undefined ? "" : `\\s*([\\s\\S]+?)\\s*${any(b)}`}$`).exec(text.trim());
+  return m && (m[1] ?? "");
+}
+/** Whether :as can go round a value: inside a vector, round one value; after a tag, round a vector with no tag. */
+const fits = (as, it) => !as.includes(IT) || (it !== null && (as.trim()[0] === "[" ? !/^[[#{(]/.test(it) : it[0] === "["));
+/** The :puts of a page as they stand: [{on, can}]. was: {"@main pattern dur": text}, what a :put with no {it} replaced. */
+export function puts(page, texts) {
+  const all = page.puts || [], at = (p) => locate(texts, p.at);
+  return all.map((p) => {
+    const v = at(p), on = !!v && inside(p.as, v.text) !== null;
+    return { on, can: on || fits(p.as, bare(all, p, v)) };
+  });
+}
+/** What the reader has at a :put's place, out of any :put that is round it now (null: nothing). */
+function bare(all, p, v) {
+  if (!v) return null;
+  for (const o of all) if (String(o.at) === String(p.at)) { const it = inside(o.as, v.text); if (it) return it; }
+  return v.text;
+}
+/** The :put k of a page pressed → {of, text (the box's code), was}, or null if it cannot be written. */
+export function put(page, texts, k, was = {}) {
+  const all = page.puts || [], p = all[k], key = p.at.join(" "), v = locate(texts, p.at), code = texts[p.at[0]][p.at[1]].code, path = p.at.slice(2), of = [p.at[0], p.at[1], "code"];
+  const { on, can } = puts(page, texts)[k];
+  if (!can) return null;
+  const write = (text) => (text === null ? dropKey(code, path[0]) : v ? setAt(code, path, text) : addKey(code, path[0], text));
+  const it = bare(all, p, v), alone = v && all.some((o) => String(o.at) === String(p.at) && !o.as.includes(IT) && inside(o.as, v.text) !== null);
+  if (on) return p.as.includes(IT) ? { of, text: write(it), was } : { of, text: write(was[key] ?? null), was: { ...was, [key]: null } };
+  return { of, text: write(p.as.replace(IT, it)), was: p.as.includes(IT) || alone ? was : { ...was, [key]: it } };
 }
 
 // ── what is wrong ──
@@ -140,6 +207,8 @@ export function problems(nb, texts) {
   }
   for (const [path, least, most] of nb.limits || []) {
     const v = valueAt(texts, { path });
+    // (a key of a box's code may not be written yet: a :put writes it)
+    if (v === undefined && path.length === 3 && typeof ((texts[path[0]] || {})[path[1]] || {}).code === "string" && typeof path[2] === "string") continue;
     if (typeof v !== "number" || !(least <= v && v <= most)) out.push(`:limits [${path.join(" ")}]: ${v === undefined ? "names nothing of the work" : `${v} is not between ${least} and ${most}`}`);
   }
   for (const [name, page] of Object.entries(nb.states)) {
@@ -149,6 +218,11 @@ export function problems(nb, texts) {
     for (const r of page.run || []) if (!RUNS[r]) out.push(`${at}: :run :${r} is not one of ${Object.keys(RUNS).map((k) => ":" + k).join(" ")}`);
     for (const b of page.boxes || []) if ((texts[(page.lines || [])[0]] || {})[b] === undefined) out.push(`${at}: :boxes names :${b}, which is not a box of ${(page.lines || [])[0]}`);
     if (page.hear && (texts["@main"] || {})[page.hear] === undefined) out.push(`${at}: :hear :${page.hear} is not a box of @main`);
+    for (const p of page.puts || []) {
+      const box = (texts[p.at[0]] || {})[p.at[1]];
+      if (!box || typeof box.code !== "string" || p.at.length !== 3) out.push(`${at}: :puts [${p.at.join(" ")}] is not a key of the code of a box`);
+      if (!p.as || !p.say) out.push(`${at}: :puts [${p.at.join(" ")}] needs what it writes (:as) and its words (:say)`);
+    }
     const seen = new Set();
     for (const lang of ["en", "es"]) for (const p of paragraphs(page, lang)) for (const h of pieces(p))
       if (typeof h !== "string" && !seen.has(h.src) && valueAt(texts, h) === undefined) { seen.add(h.src); out.push(`${at}: ${h.src} names nothing of the work`); }

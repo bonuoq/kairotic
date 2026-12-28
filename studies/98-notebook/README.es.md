@@ -88,9 +88,38 @@ tiene que seguir ahí en la siguiente.
 - **Parar es silencio, no ■**: se manda parar a los que tocan y el patch sigue, porque ■ empieza todas las cajas de nuevo y
   habría que volver a buscar lo elegido.
 
+### Un tutorial hecho cuaderno: *Un pattern tuyo*
+
+[`patch.html?notebook=patterns`](patch.html?notebook=patterns) es el tutorial de la app *Patterns: tocarlos, dibujarlos*
+como cuaderno. En el tutorial, un paso escribe el pattern de nuevo, y lo que el lector había hecho con él se queda atrás.
+Aquí hay un solo pattern, el suyo, y cada página le añade algo: duraciones, azar, una armonía, otra manera de recorrer el
+tiempo, un canon dibujado. El tutorial sigue como está; cuenta además lo que el cuaderno no (`keep!`, la caja `pattern`, la
+REPL).
+
+- **El texto contiene el código de una caja**: `{[@main :pattern]}` es toda la fuente de un `pbind`, con sus números para
+  arrastrarlos donde se leen; `{[@main :pattern :dur 1]}`, uno de sus valores, por sus claves. Una etiqueta (`#pat/shuffle
+  [0 2 4]`) es parte de su valor.
+- **Una página puede escribir en el código del lector**, con `:puts`: `{:at ["@main" :pattern :degree] :as "#pat/shuffle
+  {it}" :say "barajar las notas"}` es un botón. `{it}` es lo que el lector tiene ahí, así que sus notas siguen dentro.
+  Pulsado otra vez, se quita. Dos en el mismo sitio se turnan. Donde uno no encaja con lo escrito, no se puede pulsar.
+- **El sonido sigue de una página a otra** si la siguiente pulsa la misma caja (`:hear`); si no, pasar de página es silencio.
+- **Un tema de la ayuda puede ser una página**: `:topic "tresillo"`. Su título, su texto, sus valores vivos y su patch se
+  leen del catálogo de la app, `kairotic/tutorials.edn`, y no se copian. Su patch es una línea de la obra y suena por su
+  cuenta, como en la ayuda. Solo el primer paso del tema, el ejemplo que suena, y lo que se cambia en él se queda en él: no
+  llega al pattern del lector.
+
+### Guardado en el navegador
+
+Lo que el lector hace con cada línea de `patch.html` y las páginas leídas se guardan en ese navegador (`localStorage`) y
+siguen ahí al abrirlo otra vez. La historia de cada línea empieza de nuevo: se guarda cómo estaba. *Empezar de nuevo* devuelve las líneas del autor y la primera página, y las del lector siguen
+guardadas, a una pulsación (*La tuya*), hasta que se vuelve a cambiar la línea. Si mientras tanto el autor reescribe una línea, se enseña la suya y la del
+lector se guarda igual.
+
+### Cómo está hecho
+
 La obra se escribe línea a línea como código (`notebooks/canon.work.edn`), como lo muestra la pestaña Code. El enlace es
-un solo archivo, `kairotic/window.cljs`, que se evalúa en el marco, donde está el REPL; de la app solo ha cambiado que `presentation` admite lugares. No se
-guarda nada: el marco es una incrustación (`?embed`).
+un solo archivo, `kairotic/window.cljs`, que se evalúa en el marco, donde está el REPL; de la app solo ha cambiado que `presentation` admite lugares. El
+marco es una incrustación (`?embed`): la app no guarda nada por su cuenta.
 
 Necesita la app a su lado: en Pages está; en un clon, antes, `node site/build.mjs`.
 
@@ -112,14 +141,14 @@ Lo que ha enseñado de la app, por decidir allí:
 - En el motor del Estudio 83, una transición `:by :hand` con `:when` se tomaba sola, contra lo que decía su cabecera.
   Ahora solo se ofrece. Ningún plan del repositorio tenía las dos cosas.
 - `_shared/live.mjs` lee con un solo lector tres clases de huecos: `{[:phases 1 :tempo]}` (un archivo), `{[:b2 0]}` (las
-  cajas de un patch, como los escriben los temas de la app) y los de una línea, o de una caja de una línea. La app aún no lo usa.
+  cajas de un patch, como los escriben los temas de la app) y los de una línea, los de una caja de una línea o los del código que contiene. La app aún no lo usa.
 - Un estado de un plan puede decir qué se oye, `:hear` (la lista de claves del Estudio 83).
 
 ## Lo que aún no hay
 
-- El cuaderno no se guarda: al recargar la página empieza de nuevo.
+- Las seis páginas de `index.html` no se guardan, y ningún cuaderno se puede enviar a otra persona ni a otro navegador.
 - Las líneas de las seis páginas son del estudio; solo las de `patch.html` son de una obra en la app.
-- Ninguna lección de la app funciona dentro de una página: la del preludio se ha escrito como cuaderno desde el principio.
+- Un tema como página es solo su primer paso, y un tutorial no puede serlo.
 - El ejercicio no se toca con micrófono, que oiría también el patch; sus tempos no se pueden arrastrar en el texto.
 
 ## Pruebas
