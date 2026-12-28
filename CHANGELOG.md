@@ -12,7 +12,7 @@
 - **An example work: *One sound, two ways*** (#382). One low E and its harmonics: a Mongolian throat singer, or a jaw harp,
   draws a melody from them, and an ensemble shares them out until they are one timbre, as at the opening of Grisey's
   *Partiels*. Drag a harmonic of the melody or how loud each one is, and both scores follow; `drift` stretches or
-  compresses the series, and is heard and drawn. Its README (English and Spanish) says what it simplifies of each music.
+  compresses the series, and is heard and drawn; `spectrogram~` shows what sounds under what is asked for. Its README (English and Spanish) says what it simplifies of each music.
 - **`spectrogram~`, a sound over time (@kairotic/analysis 0.10.0).** Time goes to the right over `beats` pulses (a bang on
   its right inlet is a pulse, as in `phase`; `:reset` starts at the first one), pitch goes up from lo to hi Hz (a log axis
   as in `canvas hz` and `spectrum~`, linear in Hz with `lin`), and it is darker when louder. It draws with a new shape,

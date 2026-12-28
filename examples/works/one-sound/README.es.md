@@ -14,7 +14,9 @@ Stockhausen, usa canto de armónicos, y sí influyó en él.
 ## Qué escuchar
 
 - **El sonido** (`sound`) está dibujado como un espectrograma: el tiempo va hacia la derecha y la altura hacia arriba, con
-  una línea por armónico. Los puntos son el armónico que la boca destaca en cada pulso; las barras, la fuerza de cada uno.
+  una línea por armónico. Los puntos son el armónico que la boca destaca en cada pulso; las barras, la fuerza de cada uno. Debajo, `spectrogram~` dibuja
+  lo que suena, en los mismos dieciséis pulsos: una melodía de armónicos sobre líneas que no se mueven, o líneas que entran
+  una a una.
 - **Canto.** La nota grave no se mueve. La boca hace que uno de sus armónicos suene mucho más que los demás, y lo que era
   color se oye como melodía. Arrastra un punto para cambiarla; si lo llevas abajo del todo, se respira.
 - **`:by :harp`.** La misma melodía en un arpa de boca: una lengüeta de acero da la nota grave y la boca elige el armónico.

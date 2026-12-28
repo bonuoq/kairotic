@@ -36,7 +36,7 @@ export async function onesound(page, check) {
   check("partiels: the seventh harmonic is written at its quarter tone", (await seventh(0)) === '{:pitch "c#5", :cents 50}', await seventh(0));
   check("... and drifts up", (await seventh(1)) === '{:pitch "d#5"}', await seventh(1));
   check("... or down, below 0", (await seventh(-1)) === '{:pitch "c5", :cents 50}', await seventh(-1));
-  const got = await cljs(page, `(let [c ${read("sound")} args (into {} (:args c)) r (fn [v] (second (second (last (:out ((:receive c) {:inlet 0 :value v :args args :state nil}))))))] [(nth (:melody (r [:melody 2 0])) 2) (nth (:levels (r [:level 5 1])) 4) ((:persist c) [:melody 2 0]) ((:persist c) [:level 5 1]) ((:gesture c) {:hit 3 :x 0 :y 190}) ((:gesture c) {:hit 105 :x 51 :y 0})])`);
+  const got = await cljs(page, `(let [c ${read("sound")} args (into {} (:args c)) r (fn [v] (second (second (last (:out ((:receive c) {:inlet 0 :value v :args args :state nil}))))))] [(nth (:melody (r [:melody 2 0])) 2) (nth (:levels (r [:level 5 1])) 4) ((:persist c) [:melody 2 0]) ((:persist c) [:level 5 1]) ((:gesture c) {:hit 3 :x 0 :y 190}) ((:gesture c) {:hit 105 :x 42 :y 0})])`);
   check("sound: a dot or a bar dragged is in the sound and in the text of its box", got === "[0 1 {:m2 0} {:l5 1} [:melody 3 0] [:level 5 5]]", got);
   const where = await cljs(page, `(let [c ${read("sound")} args (into {} (:args c)) p (second (first (filter (fn [[i]] (= 1 i)) (:out ((:receive c) {:inlet 0 :value :bang :args args :state nil})))))]
       [(mapv (fn [e] [(:freq e) (:dur e)]) (take 2 ((:make p)))) (mapv (fn [b] (:now (:state ((:receive c) {:inlet 1 :value b :args args :state nil})))) [0 3 4 15 16 17])])`);

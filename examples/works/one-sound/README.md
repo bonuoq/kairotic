@@ -14,7 +14,8 @@ did influence him.
 ## What to listen to
 
 - **The sound** (`sound`) is drawn as a spectrogram: time goes right and pitch up, a line for each harmonic. The dots are
-  the harmonic a mouth brings out in each beat; the bars, how loud each harmonic is.
+  the harmonic a mouth brings out in each beat; the bars, how loud each harmonic is. Under it, `spectrogram~` draws what
+  sounds, over the same sixteen beats: a melody of harmonics over lines that do not move, or lines that come in one by one.
 - **Singer.** The low note does not move. The mouth makes one of its harmonics much louder than the rest, and what was
   colour is heard as a melody. Drag a dot to change it; take it to the bottom, and the singer breathes.
 - **`:by :harp`.** The same melody on a jaw harp: a steel reed gives the low note, and the mouth chooses the harmonic. The
