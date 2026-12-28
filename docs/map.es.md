@@ -114,6 +114,7 @@ Los componentes de notación devuelven árboles musicales ([musical trees](mt.es
 - 🟡 Ottavas y ediciones — lentes fijas [#380](https://github.com/bonuoq/kairotic/discussions/380)
 - 🟡 Letra y prosodia — `@kairotic/melopoeia`: `text` lee un texto en las sílabas de un tree (griego, japonés, alemán), `prosody` encuentra dónde chocan acento y compás, y la partitura marca cada choque en rojo según su coste [#536](https://github.com/bonuoq/kairotic/discussions/536)
 - 🟡 El continuum — notación híbrida [#217](https://github.com/bonuoq/kairotic/discussions/217) y editor de la partitura: escribir notas con un cursor y las teclas de una partitura, zoom y desplazamiento del tiempo, compases completos, una rejilla por niveles, tuplets dentro de tuplets, ritmos proporcionales (`:rtm`) editados donde están escritos, nombres deletreados según la tonalidad
+- 🔴 Música mixta en el tree — Estudio 99 [#217](https://github.com/bonuoq/kairotic/discussions/217): notas con técnicas extendidas, la acción del intérprete y la electrónica en tres pentagramas sobre un mismo tiempo, todo conservado en el MEI
 - 🟡 `grove @` — un taller donde se recombinan trees: fuentes, cadenas de transformaciones `mt`, `mt par` y `mt seq`, una salida comprobada, vistas enlazadas (una nota marcada en su tree y en cada cámara), lo que sale horneado en un tree propio (Estudio 88)
 - 🔴 Wavescapes — Estudio 79 [#554](https://github.com/bonuoq/kairotic/discussions/554)
 - 💡 Partes — exportar la parte de cada instrumento

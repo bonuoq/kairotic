@@ -1,0 +1,124 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 99 · mixed score · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../index.html" style="width:1440px;height:1200px;border:0"></iframe>
+<script type="module">
+// The study's page in a frame: the three staves drawn from the tree, with the clef Verovio's; the MEI that reads back
+// as the same tree; a point of a curve dragged (seen, heard and in the data as it moves; one change when let go), a
+// point more and one less, by the keyboard too; the bow, whose ramps share their points; a sign put on a note, one
+// written new, the chosen node rewritten as text; played from a place, and an MEI opened.
+const results = [], errors = [];
+const is = (what, ok, why) => { results.push([what + (ok || why === undefined ? "" : ` (${why})`), !!ok]); };
+const frame = document.getElementById("page");
+if (frame.contentDocument.readyState !== "complete" || frame.contentWindow.location.href === "about:blank") await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+const w = frame.contentWindow, d = frame.contentDocument;
+w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+const wait = async (ok, ms = 30000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 40)); } return false; };
+const $ = (id) => d.getElementById(id), one = (s) => d.querySelector(s), all = (s) => [...d.querySelectorAll(s)];
+const middle = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+const point = (el, type, [x, y]) => el.dispatchEvent(new w.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 1, button: 0 }));
+const key = (k, o = {}) => $("score").dispatchEvent(new w.KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...o }));
+const press = (el) => point(el, "pointerdown", middle(el));
+try {
+  is("the page is ready", await wait(() => w.kairoticReady), $("status").textContent);
+  const P = w.kairoticPage, tree0 = P.tree();
+  const heads = all("#l-cello .ct-head[data-id]").length;
+  is("the notes, the bow's points and four sound objects are drawn", heads === 15 && all(".handle.pos").length === 10 && all(".handle.weight").length === 10 && all(".object").length === 4,
+     [heads, all(".handle.pos").length, all(".object").length].join(" "));
+  is("a sound of its own for each note and each object", P.parts() === 19, P.parts());
+  is("the clef on the staff's five lines", await wait(() => one("#l-cello .prelude-slot .clef")));
+  is("nothing is drawn at NaN", !/NaN|undefined|null/.test($("score").innerHTML.replace(/href="[^"]*"/g, "")));
+  is("the spectrogram behind the electronics", $("spec").getAttribute("href").startsWith("data:image/png"));
+  is("the MEI reads back as the same tree, signs and curves too", await wait(() => /^✓/.test($("mei-says").textContent)), $("mei-says").textContent);
+
+  // a point of a curve, dragged
+  press(one('.object[data-object="scratch"] .sym'));
+  is("an object chosen shows its points and its data", all('[data-h^="obj|scratch|"]').length === 13 && /:kind :complex/.test($("node").value), all('[data-h^="obj|scratch|"]').length);
+  const h = "obj|scratch|hz|1", at = () => one(`[data-h="${h}"]`), before = P.made("el", "scratch"), wood = P.made("el", "wood"), px = $("spec").getAttribute("href");
+  const p0 = middle(at());
+  point(at(), "pointerdown", p0);
+  point($("score"), "pointermove", [p0[0] + 10, p0[1] - 30]);
+  is("held: the curve is under the pointer, the data says it, nothing is written yet", Math.abs(middle(at())[1] - p0[1] + 30) < 2 && at().classList.contains("held") && P.tree() !== tree0 && !$("node").value.includes("[0.35 260]") && P.history() === 0);
+  is("… its sound is made again while it is held, and heard; the others stay", await wait(() => P.made("el", "scratch") !== before) && P.trying() && P.made("el", "wood") === wood);
+  is("… and its spectrogram", await wait(() => $("spec").getAttribute("href") !== px));
+  point($("score"), "pointerup", [p0[0] + 10, p0[1] - 30]);
+  is("let go: one change, with its why; the trial stops", P.history() === 1 && /scratch: its place/.test($("hist").textContent) && !P.trying());
+  key("ArrowUp");
+  is("↑ moves the point too", P.history() === 2);
+  $("undo").click(); $("undo").click();
+  is("undone, the tree is as it was, and so is its sound", P.tree() === tree0 && P.made("el", "scratch").every((v, i) => v === before[i]));
+  const p1 = middle(at());
+  point(at(), "pointerdown", p1); point($("score"), "pointermove", [p1[0], p1[1] + 40]); key("Escape");
+  is("Esc leaves it where it was", P.tree() === tree0 && P.history() === 0);
+
+  // a point more, a point less
+  const a = middle(one('[data-h="obj|scratch|hi|1"]')), b = middle(one('[data-h="obj|scratch|hi|2"]')), n = all('[data-h^="obj|scratch|hi|"]').length;
+  one('.object[data-object="scratch"] .band').dispatchEvent(new w.MouseEvent("dblclick", { bubbles: true, clientX: (a[0] + b[0]) / 2, clientY: (a[1] + b[1]) / 2 }));
+  is("a double click on a line: a point more", all('[data-h^="obj|scratch|hi|"]').length === n + 1);
+  key("Delete");
+  is("Delete: a point less, and the tree is as it was", all('[data-h^="obj|scratch|hi|"]').length === n && P.tree() === tree0);
+
+  // the bow
+  const bow = () => one('[data-h="bow|bow-position|1"]'), q = middle(bow()), n1 = P.made("cello", "n1"), n9 = P.made("cello", "n9");
+  point(bow(), "pointerdown", q); point($("score"), "pointermove", [q[0], q[1] - 20]); point($("score"), "pointerup", [q[0], q[1] - 20]);
+  const v = P.tree().match(/:to ([\d.]+), :dur 4\}\] \[:param \{:name :bow-weight/) || P.tree().match(/:bow-position, :value 0\.1, :to ([\d.]+)/);
+  is("two ramps that meet move together", v && Number(v[1]) > 0.55 && P.tree().includes(`:bow-position, :value ${v[1]}`), v && v[1]);
+  is("the notes under the bow sound again, not the ones it does not play", P.made("cello", "n1") !== n1 && P.made("cello", "n9") === n9);
+  const wt = one('[data-h="bow|bow-weight|0"]'), wq = middle(wt);
+  point(wt, "pointerdown", wq); point($("score"), "pointermove", [wq[0], wq[1] - 5]); point($("score"), "pointerup", [wq[0], wq[1] - 5]);
+  const heavy = Number((P.tree().match(/:bow-weight, :value ([\d.]+)/) || [])[1]);
+  is("its weight, by the edge of the stroke: five pixels up, thicker by as much", Math.abs(heavy - 0.1 - 5 / 11 * 1400 / $("score").getBoundingClientRect().width) < 0.12, heavy);
+  $("undo").click(); $("undo").click();
+
+  // the signs
+  is("no note chosen, no sign to put", one('[data-tech="air"]').disabled);
+  press(one('.ct-head[data-id="n6"]'));
+  is("a note chosen is marked, and shown as data", one('.ct-head[data-id="n6"]').classList.contains("sel") && /"e4"/.test($("node").value));
+  const n6 = P.made("cello", "n6"), drawn = all("#l-cello .sg").length;
+  one('[data-tech="tremolo"]').click();
+  is("a sign put on it: drawn, heard, in the data", all("#l-cello .sg").length === drawn + 1 && P.made("cello", "n6") !== n6 && /:tech :tremolo/.test($("node").value) && one('[data-tech="tremolo"]').classList.contains("on"));
+  $("signs").value = $("signs").value.replace(/\}$/, ' :flaut {:name "flautando" :draw [{:d "M-1 0L1 0"}] :sound {:partial 0.3}}}');
+  $("signs-ok").click();
+  is("a sign written new is on the palette", !!one('[data-tech="flaut"]') && $("signs-err").textContent === "", $("signs-err").textContent);
+  one('[data-tech="flaut"]').click();
+  is("… and can be put, and the MEI keeps it", /:tech :flaut/.test($("node").value) && P.mei().includes("flautando") && await wait(() => /^✓/.test($("mei-says").textContent)));
+  $("signs").value = "{:broken"; $("signs-ok").click();
+  is("signs that cannot be read are refused, and said", $("signs-err").textContent !== "" && !!one('[data-tech="flaut"]'));
+  one('[data-dyn="fff"]').click();
+  is("a dynamic too", /:dyn "fff"/.test($("node").value));
+  $("node").value = $("node").value.replace('"e4"', '"f4"'); $("node-ok").click();
+  is("the node rewritten as text", /:pitch "f4"/.test(P.tree()) && $("node-err").textContent === "", $("node-err").textContent);
+  const mei = P.mei(), changed = P.tree();
+
+  // an object by its data
+  press(one('.object[data-object="bell"] .sym'));
+  $("node").value = $("node").value.replace(/:hz \[.*\]\]/, ":hz 5"); $("node-ok").click();
+  is("an object whose curve is no curve is refused", /curve/.test($("node-err").textContent) && P.tree() === changed, $("node-err").textContent);
+  one('[data-kind="complex"]').click();
+  is("another kind: another symbol", !!one('.object[data-object="bell"] rect.sym'));
+  const d0 = P.history(), bell = P.made("el", "bell"); $("density").value = 0.9; $("density").dispatchEvent(new w.Event("input", { bubbles: true }));
+  is("its density slides, heard as it does", await wait(() => P.made("el", "bell") !== bell) && P.history() === d0);
+  $("density").dispatchEvent(new w.Event("change", { bubbles: true }));
+  is("… one change when it is let go", P.history() === d0 + 1 && /:density 0.9/.test(P.tree()));
+
+  P.open(mei);
+  is("a MEI opened is the piece it was", P.tree() === changed, $("mei-says").textContent);
+  P.open("<mei xmlns='http://www.music-encoding.org/ns/mei'><music><body><mdiv><score><section/></score></mdiv></body></music></mei>");
+  is("one with no cello is refused, and said", P.tree() === changed && $("mei-says").className === "err");
+
+  // played
+  const paper = one("#l-axis .rule").getBoundingClientRect();
+  point($("score"), "pointerdown", [paper.left + paper.width * 0.5, paper.top - 12]);
+  is("a click on the paper: from there", Math.abs(Number($("cursor").getAttribute("x1")) - 739) < 25, $("cursor").getAttribute("x1"));
+  $("play").click();
+  is("it plays from there, and what sounds is marked", await wait(() => P.playing() && P.now() > 16 && one('.object[data-object="spectrum"]').classList.contains("now"), 5000), P.now());
+  $("play").click();
+  is("and stops", !P.playing() && all(".now").length === 0);
+} catch (e) { is("the tests ran to the end: " + (e.stack || e), false); }
+is("no errors on the page", errors.length === 0, errors.join("; "));
+const bad = results.filter((r) => !r[1]);
+document.getElementById("out").textContent = `${results.length - bad.length} / ${results.length} passed\n\n` + results.map(([t, ok]) => (ok ? "  ok   " : "  FAIL ") + t).join("\n");
+window.kairoticResults = { total: results.length, failed: bad.map((r) => r[0]) };
+</script>

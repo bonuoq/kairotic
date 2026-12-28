@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Study 99, a mixed score** (#217, #650). Half a minute for cello and electronics, one tree on three staves over one time:
+  the notes with dynamics, cents and extended techniques, what the bow does, and the electronics as sound objects over the
+  spectrogram of what they make. A curve dragged is heard while it is held; each sign is an entry of EDN, with its strokes
+  and its sound; its MEI reads back as the same tree.
 - **Nothing of a tree is lost in its MEI** (#217). A hairpin, a dynamic or a text standing between the notes, a curve of a
   parameter (`:param`), a deviation of +30 cents, a chord's dynamic, and trees written with melody strings, `:use`, `:rtm`,
   sections or free time did not come back from the MEI as they were. Now `(mei :bN)` read back is the same tree. If another

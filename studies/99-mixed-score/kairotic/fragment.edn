@@ -1,0 +1,86 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Study 99 · the fragment: 32 seconds for cello and electronics, one tree of three voices on one time.
+;;   cello        notes, with their marks (:dyn :text), their technique (:tech, an entry of signs.edn), their :cents
+;;   bow          what the right hand does: ramps of a parameter, 0 the fingerboard … 1 the bridge; 0 no weight … 1 crushed
+;;   electronics  sound objects, on the rest where each begins (:object). Its curves are [[x value] …], x from 0 to 1
+;;                over the object's :dur (beats), as a note's :gliss and :env are.
+;; The cello tunes to the partials of a low C (32.7 Hz): bb3 -31 is the 7th, e4 -14 the 10th, f#4 -49 the 11th; the
+;; second object is that spectrum.
+[:par {:tempo 60 :name "Mixed fragment"}
+ [:voice {:name "cello" :clef "F" :key 0}
+  [:measure {:meter [4 4]}
+   [:dyn {:mark "<" :dur 6}]
+   [:note {:id "n1" :pitch "c2" :dur 4 :dyn "pp" :text "from nothing" :tie true}]]
+  [:measure {:meter [4 4]}
+   [:note {:pitch "c2" :dur 2}]
+   [:note {:id "n2" :pitch "c2" :dur 2 :dyn "ff" :art [:accent] :tech :overpressure}]]
+  [:measure {:meter [4 4]}
+   [:rest {:dur 1}]
+   [:note {:id "n3" :pitch "c3" :dur 1 :dyn "sf" :tech :snap}]
+   [:rest {:dur 2}]]
+  [:measure {:meter [4 4]}
+   [:note {:id "n4" :pitch "bb3" :cents -31 :dur 3 :dyn "p" :text "into the sound" :tech :harmonic :slur "n5"}]
+   [:note {:id "n5" :pitch "e4" :cents -14 :dur 1 :tech :harmonic}]]
+  [:measure {:meter [4 4]}
+   [:dyn {:mark "<" :dur 4}]
+   [:note {:id "n6" :pitch "e4" :cents -14 :dur 2}]
+   [:note {:id "n7" :pitch "e4" :cents -14 :dur 2 :gliss [[0 0] [0.3 0] [1 165]]}]]
+  [:measure {:meter [4 4]}
+   [:note {:id "n8" :pitch "f#4" :cents -49 :dur 2 :dyn "f" :tech :tremolo}]
+   [:rest {:dur 2}]]
+  [:measure {:meter [4 4]}
+   [:note {:id "n9" :pitch "d3" :dur 0.5 :dyn "mf" :tech :col-legno}]
+   [:note {:id "n10" :pitch "eb3" :dur 0.5 :tech :col-legno}]
+   [:note {:id "n11" :pitch "a2" :dur 0.5 :tech :col-legno}]
+   [:note {:id "n12" :pitch "g#3" :dur 0.5 :tech :col-legno}]
+   [:rest {:dur 0.5}]
+   [:note {:id "n13" :pitch "d3" :dur 0.5 :dyn "p" :tech :col-legno}]
+   [:note {:id "n14" :pitch "c3" :dur 0.5 :tech :snap}]
+   [:rest {:dur 0.5}]]
+  [:measure {:meter [4 4]}
+   [:dyn {:mark ">" :dur 4}]
+   [:note {:id "n15" :pitch "c2" :dur 4 :dyn "p" :text "only the bow" :tech :air}]]]
+ [:voice {:name "bow" :staff "bow"}
+  [:measure {:meter [4 4]}
+   [:param {:name :bow-position :value 0.1 :to 0.5 :dur 4}] [:param {:name :bow-weight :value 0.1 :to 0.45 :dur 4}] [:rest {:dur 4}]]
+  [:measure {:meter [4 4]}
+   [:param {:name :bow-position :value 0.5 :to 0.9 :dur 2}] [:param {:name :bow-weight :value 0.45 :to 0.7 :dur 2}] [:rest {:dur 2}]
+   [:param {:name :bow-position :value 0.9 :to 0.8 :dur 2}] [:param {:name :bow-weight :value 0.7 :to 1 :dur 2}] [:rest {:dur 2}]]
+  [:measure {:meter [4 4]} [:rest {:dur 4}]]
+  [:measure {:meter [4 4]}
+   [:param {:name :bow-position :value 0.3 :to 0.4 :dur 4}] [:param {:name :bow-weight :value 0.2 :to 0.3 :dur 4}] [:rest {:dur 4}]]
+  [:measure {:meter [4 4]}
+   [:param {:name :bow-position :value 0.4 :to 0.75 :dur 4}] [:param {:name :bow-weight :value 0.3 :to 0.55 :dur 4}] [:rest {:dur 4}]]
+  [:measure {:meter [4 4]}
+   [:param {:name :bow-position :value 0.75 :to 1 :dur 2}] [:param {:name :bow-weight :value 0.55 :to 0.4 :dur 2}] [:rest {:dur 4}]]
+  [:measure {:meter [4 4]} [:rest {:dur 4}]]
+  [:measure {:meter [4 4]}
+   [:param {:name :bow-position :value 0.2 :to 0 :dur 4}] [:param {:name :bow-weight :value 0.1 :to 0 :dur 4}] [:rest {:dur 4}]]]
+ [:voice {:name "electronics" :staff "electronics"}
+  [:measure {:meter [4 4]} [:rest {:dur 4}]]
+  [:measure {:meter [4 4]}
+   [:rest {:dur 2}]
+   [:rest {:dur 2 :id "scratch"
+           :object {:kind :complex :dur 7 :like "a bow, crushed" :density 1
+                    :hz [[0 110] [0.35 260] [1 1900]] :lo [[0 60] [0.5 90] [1 1100]] :hi [[0 400] [0.4 1500] [1 3600]]
+                    :amp [[0 0] [0.2 0.9] [0.6 0.7] [1 0]] :grain {:rate [[0 34] [1 6]] :gap 0.7}}}]]
+  [:measure {:meter [4 4]} [:rest {:dur 4}]]
+  [:measure {:meter [4 4]}
+   [:rest {:dur 4 :id "spectrum"
+           :object {:kind :pitched :dur 11 :like "a low C, from inside" :density 0.75
+                    :hz [[0 32.7] [1 32.7]] :lo [[0 190] [0.5 120] [1 330]] :hi [[0 260] [0.55 1250] [1 380]]
+                    :amp [[0 0] [0.4 0.6] [0.8 0.8] [1 0]]}}]]
+  [:measure {:meter [4 4]} [:rest {:dur 4}]]
+  [:measure {:meter [4 4]}
+   [:rest {:dur 2}]
+   [:rest {:dur 2 :id "wood"
+           :object {:kind :complex :dur 5 :like "wood, far away" :density 0.6
+                    :hz [[0 900] [0.5 2600] [1 700]] :lo [[0 500] [0.5 1500] [1 450]] :hi [[0 1700] [0.5 5200] [1 1000]]
+                    :amp [[0 0.2] [0.4 0.8] [1 0]] :grain {:rate [[0 5] [0.5 15] [1 3]] :gap 0.9}}}]]
+  [:measure {:meter [4 4]}
+   [:rest {:dur 3}]
+   [:rest {:dur 1 :id "bell"
+           :object {:kind :dystonic :dur 5 :like "a bell, struck once" :density 0.4
+                    :hz [[0 392] [1 380]] :lo [[0 130] [1 180]] :hi [[0 3400] [0.4 1500] [1 420]]
+                    :amp [[0 1] [0.15 0.55] [0.5 0.2] [1 0]]}}]]
+  [:measure {:meter [4 4]} [:rest {:dur 4}]]]]
