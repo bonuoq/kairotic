@@ -1,0 +1,120 @@
+; SPDX-License-Identifier: MPL-2.0
+; The lesson "From a tune to a prelude", as a notebook over a patch (prelude.work.edn). Its pages are all about one line,
+; @main, and each shows some of its boxes (:boxes, one under another). What is chosen on a page is still chosen on the
+; next, and the layers under it are redone. :limits: what a number of the text may be, [hole least most].
+{:plan/id :prelude
+ :title {:en "From a tune to a prelude" :es "De una melodía a un preludio"}
+ :about {:en "A tune you know, dressed layer by layer: how it ends, a bass, the voices, the notes that run. You choose in each one, and what is under it is redone."
+         :es "Una melodía que conoces, vestida capa a capa: cómo acaba, un bajo, las voces, las notas que corren. En cada una eliges tú, y lo que tiene debajo se rehace."}
+ :limits [[["@main" :figuration 0] 0 5]]
+ :initial :sounds
+ :states
+ {:sounds
+  {:title {:en "It sounds already" :es "Suena ya"}
+   :text {:en ["*Ah ! vous dirai-je, maman*, with its bass, its chords and some notes that run between them. Hear it, and drag this number while it sounds: level {[@main :figuration 0]} of 5."
+               "At 0 only the chords are left; at 5 there are sixteenths. The tune is the same all the time."]
+          :es ["*Ah ! vous dirai-je, maman*, con su bajo, sus acordes y algunas notas que corren entre ellos. Escúchala y arrastra este número mientras suena: nivel {[@main :figuration 0]} de 5."
+               "En 0 solo quedan los acordes; en 5 hay semicorcheas. La melodía es siempre la misma."]}
+   :lines ["@main"]
+   :boxes [:prelude]
+   :hear :hear-prelude
+   :on [{:when {:event :value/changed :of "@main"} :by :hand :to :ending
+         :why {:en "that was the last layer: now from the first one" :es "esa era la última capa: ahora, desde la primera"}}
+        {:when {:event :sound/end :of "@main"} :by :hand :to :ending
+         :why {:en "you have heard where we are going: now from the beginning" :es "ya has oído adónde vamos: ahora, desde el principio"}}]}
+
+  :ending
+  {:title {:en "Only the tune" :es "Solo la melodía"}
+   :text {:en ["Take everything away but the tune. The first thing to decide is how it ends, because the rest goes towards there."
+               "`cac cadence` gives the endings that fit under its last notes, each with its chords. Press one, hear it, press another. The number on the right is how far it is from the most usual one (★). Leave the one you like."]
+          :es ["Quita todo menos la melodía. Lo primero que hay que decidir es cómo acaba, porque lo demás va hacia allí."
+               "`cac cadence` da los finales que caben bajo sus últimas notas, cada uno con sus acordes. Pulsa uno, escúchalo, pulsa otro. El número de la derecha dice cuánto se aparta del más habitual (★). Deja el que te guste."]}
+   :lines ["@main"]
+   :boxes [:melody :ending]
+   :hear :hear-ending
+   :on [{:when {:event :sound/end :of "@main"} :by :hand :to :bass
+         :why {:en "the ending is chosen: now the bass that leads to it" :es "el final ya está elegido: ahora, el bajo que lleva hasta él"}}]}
+
+  :bass
+  {:title {:en "The bass" :es "El bajo"}
+   :text {:en ["`cac bass` writes several whole basses for that ending. The first takes a few seconds and the others keep coming. Each says where it comes from: a schema, a counterpoint, the commonest steps."
+               "Choose one that is not the ★ and compare them: the tune does not change, and yet it says something else."]
+          :es ["`cac bass` escribe varios bajos enteros para ese final. El primero tarda unos segundos y los demás van llegando. Cada uno dice de dónde sale: un esquema, un contrapunto, los pasos más comunes."
+               "Elige uno que no sea el de la ★ y compáralos: la melodía no cambia y, sin embargo, dice otra cosa."]}
+   :lines ["@main"]
+   :boxes [:basses :bass]
+   :hear :hear-bass
+   :on [{:when {:event :sound/end :of "@main"} :by :hand :to :voices
+         :why {:en "two voices already make the harmony: now fill it" :es "dos voces ya hacen la armonía: ahora, rellénala"}}]}
+
+  :voices
+  {:title {:en "The voices between" :es "Las voces de en medio"}
+   :text {:en ["`cac inner` writes the alto and the tenor between your tune and your bass, as in a chorale. Each row is a way of doing it, drawn as two lines: press them and look at the score."
+               "Your bass is still the one you chose. If you go back and choose another, these voices are written again."]
+          :es ["`cac inner` escribe la contralto y el tenor entre tu melodía y tu bajo, como en un coral. Cada fila es una manera de hacerlo, dibujada como dos líneas: púlsalas y mira la partitura."
+               "Tu bajo sigue siendo el que elegiste. Si vuelves y eliges otro, estas voces se escriben de nuevo."]}
+   :lines ["@main"]
+   :boxes [:inner :voices]
+   :hear :hear-voices
+   :on [{:when {:event :sound/end :of "@main"} :by :hand :to :figuration
+         :why {:en "the chords are there: now make them move" :es "los acordes ya están: ahora, que se muevan"}}
+        {:id :keyboard :when {:event :sound/end :of "@main"} :by :hand :to :continuo
+         :why {:en "the same tune and bass, with another character" :es "la misma melodía y el mismo bajo, con otro carácter"}}]}
+
+  :continuo
+  {:title {:en "The same, at the keyboard" :es "Lo mismo, al teclado"}
+   :text {:en ["Under a melody that sings alone, the bass can be a continuo's: the right hand takes the chord close together and leaves the tune in front."
+               "It is `cac partimento` in the style `continuo-2`. Press it and it plays another right hand. The bass is the one you chose; if it does not let the hand go on, the box says at which note."]
+          :es ["Debajo de una melodía que canta sola, el bajo puede ser el de un continuo: la mano derecha toma el acorde recogido y deja la melodía delante."
+               "Es `cac partimento` con el estilo `continuo-2`. Púlsalo y toca otra mano derecha. El bajo es el que elegiste; si no deja seguir a la mano, la caja dice en qué nota."]}
+   :lines ["@main"]
+   :boxes [:continuo :continuo-score]
+   :hear :hear-continuo
+   :on [{:when {:event :sound/end :of "@main"} :by :hand :to :figuration
+         :why {:en "back to the four voices: now make them move" :es "de vuelta a las cuatro voces: ahora, que se muevan"}}]}
+
+  :figuration
+  {:title {:en "The notes that run" :es "Las notas que corren"}
+   :text {:en ["This is the level of the first page, seen from inside. The bars show how many voices move on each quarter. In the grid below each row is a voice and each cell a quarter; a filled one moves."
+               "Press the number of a measure to keep it as it is, or a cell to say that this voice moves there, or that it holds. Then press another level in the box: what you fixed stays, and the rest is redone."]
+          :es ["Este es el nivel de la primera página, visto por dentro. Las barras dicen cuántas voces se mueven en cada negra. En la cuadrícula de abajo cada fila es una voz y cada celda una negra; si está llena, se mueve."
+               "Pulsa el número de un compás para que se quede como está, o una celda para decir que esa voz se mueve ahí, o que se queda quieta. Luego pulsa otro nivel en la caja: lo que has fijado sigue y lo demás se rehace."]}
+   :lines ["@main"]
+   :boxes [:figuration :prelude]
+   :hear :hear-prelude
+   :on [{:when {:event :value/changed :of "@main"} :by :hand :to :rule
+         :why {:en "the prelude is made: now break it" :es "el preludio ya está: ahora, rómpelo"}}
+        {:when {:event :sound/end :of "@main"} :by :hand :to :rule
+         :why {:en "the prelude is made: now break it" :es "el preludio ya está: ahora, rómpelo"}}]}
+
+  :rule
+  {:title {:en "And if I break a rule?" :es "¿Y si rompo una regla?"}
+   :text {:en ["These are the four voices before anything runs. If they are only a proposal (dashed), press `keep`. Then click a note and move it with ↑ and ↓: `cac judge` says the first rule that breaks, at which quarter, and why."
+               "The box between them sets two rules aside: they are about how a top voice leaps and ends, and this tune was not written by the engine. It is data, and can be rewritten."
+               "It judges and does not correct: the note stays where you put it, and the prelude is made with it."]
+          :es ["Estas son las cuatro voces antes de que nada corra. Si solo son una propuesta (a trazos), pulsa `keep`. Después pulsa una nota y muévela con ↑ y ↓: `cac judge` dice la primera regla que se rompe, en qué negra y por qué."
+               "La caja que hay entre las dos aparta dos reglas: tratan de cómo salta y acaba una voz superior, y esta melodía no la ha escrito el motor. Son datos y se pueden reescribir."
+               "Juzga y no corrige: la nota se queda donde la pones, y el preludio se hace con ella."]}
+   :lines ["@main"]
+   :boxes [:voices :given :judge]
+   :hear :hear-voices
+   :on [{:when {:event :value/changed :of "@main"} :by :hand :to :yours
+         :why {:en "the voices are yours now: only the tune is left" :es "las voces ya son tuyas: solo falta la melodía"}}
+        {:when {:event :sound/end :of "@main"} :by :hand :to :yours
+         :why {:en "only the tune is left to change" :es "solo falta cambiar la melodía"}}]}
+
+  :yours
+  {:title {:en "Yours" :es "La tuya"}
+   :text {:en ["Now the tune. Click a note and move it with ↑ and ↓: the ending, the bass, the voices and the figures are written again for it, in a few seconds. What you kept by hand gives way to the new proposal."
+               "The first bass that comes may not leave room for an alto and a tenor, and then the prelude waits: choose a row that says *chorale*. *All its boxes* shows the patch that makes it: one layer under another, as you have been through them."]
+          :es ["Ahora, la melodía. Pulsa una nota y muévela con ↑ y ↓: el final, el bajo, las voces y las figuras se escriben de nuevo para ella, en unos segundos. Lo que habías dejado fijo a mano cede ante la nueva propuesta."
+               "Puede que el primer bajo que llegue no deje sitio a la contralto y al tenor, y entonces el preludio espera: elige una fila que diga *chorale*. *Todas sus cajas* enseña el patch que lo hace: una capa debajo de otra, tal como las has recorrido."]}
+   :lines ["@main"]
+   :boxes [:melody :basses :prelude]
+   :hear :hear-prelude
+   :on [{:when {:event :value/changed :of "@main"} :by :hand :to :ending
+         :why {:en "another tune: go down its layers again" :es "otra melodía: vuelve a recorrer sus capas"}}]}}
+
+ :tests
+ [{:id :down-the-layers :moments [[1 {:event :value/changed :of "@main"}]] :expect [:sounds] :offers [:ending]}
+  {:id :from-the-ending-to-the-bass :moments [[1 {:event :sound/end :of "@main"}] [2 {:event :user/go :state "sounds" :tr 1}] [3 {:event :sound/end :of "@main"}]] :expect [:ending] :offers [:bass]}]}

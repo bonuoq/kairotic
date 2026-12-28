@@ -97,6 +97,19 @@ export async function run() {
     is("the same paragraphs in both languages", Object.values(canon.states).every((x) => N.paragraphs(x, "en").length === N.paragraphs(x, "es").length));
   }
 
+  // ── a lesson over one line of a patch: its pages show some of its boxes ──
+  {
+    const prelude = readEdn(await at("../notebooks/prelude.edn")), patch = N.readPatches(await at("../notebooks/prelude.work.edn"));
+    is(`prelude: no problems (${N.problems(prelude, patch).join("; ")})`, N.problems(prelude, patch).length === 0);
+    for (const t of prelude.tests) { const r = P.runTest(prelude, t); is(`prelude's own test :${t.id}: ${r.paths.join()} · offers ${r.offers.join(" ")}`, r.ok); }
+    const level = ["@main", "figuration", 0];
+    is("a number of the text stays within the notebook's :limits; one without them is as it comes", N.within(prelude, level, "9") === "5" && N.within(prelude, level, "3") === "3" && N.within(prelude, ["@sound", "b4", 0], "9.5") === "9.5");
+    const bad = (f) => { const x = structuredClone(prelude); f(x); return N.problems(x, patch).join(" | "); };
+    is("said: a box to show that the line has not", bad((x) => { x.states.bass.boxes.push("tenor"); }).includes(":boxes names :tenor, which is not a box of @main"));
+    is("said: a limit of nothing, and a number already outside its own", bad((x) => { x.limits[0][0][1] = "figures"; }).includes("names nothing of the work") && bad((x) => { x.limits[0][2] = 1; }).includes("2 is not between 0 and 1"));
+    is("its paragraphs, the same in both languages", Object.values(prelude.states).every((x) => N.paragraphs(x, "en").length === N.paragraphs(x, "es").length));
+  }
+
   // ── the work and its history ──
   {
     const W = N.openWork(texts);

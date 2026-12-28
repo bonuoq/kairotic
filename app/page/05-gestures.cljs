@@ -295,7 +295,7 @@
       (do (swap! ui assoc :num-click [k now before]) nil))))
 
 (defn el-box [el]
-  (let [id (keyword (.. el -dataset -box)) b (get-in (current) [:boxes id])] [id (when b (view-box b))]))
+  (let [id (keyword (.. el -dataset -box)) b (get-in (current) [:boxes id])] [id (when b (view-box id b))]))
 
 (defn pos-click!
   "Ask a buffer for an exact position: the box sends it through its left outlet (and marks it)."
@@ -1607,7 +1607,7 @@
           (start-arg-drag! e id [:tok (number-under e (get-in (current) [:boxes id]))] nil))
 
         (closest e ".box")
-        (let [el (closest e ".box") id (keyword (.. el -dataset -box)) b (some-> (get-in (current) [:boxes id]) view-box)]
+        (let [el (closest e ".box") id (keyword (.. el -dataset -box)) b (some->> (get-in (current) [:boxes id]) (view-box id))]
           (when b
             ;; the first click redraws the box, so a double click on a patch box is detected here
             (let [now (js/Date.now) [lid lt] (:last-box-click @ui) again? (and (= lid id) (< (- now lt) 450))]
