@@ -114,6 +114,7 @@ Notation components return musical trees ([musical trees](mt.md)).
 - 🟡 Ottavas and editions — fixed lenses [#380](https://github.com/bonuoq/kairotic/discussions/380)
 - 🟡 Lyrics and prosody — `@kairotic/melopoeia`: `text` reads a text into the syllables of a tree (Greek, Japanese, German), `prosody` finds where accent and meter clash, and the score marks each clash in red by its cost [#536](https://github.com/bonuoq/kairotic/discussions/536)
 - 🟡 The continuum — hybrid notation [#217](https://github.com/bonuoq/kairotic/discussions/217) and the score's editor: write notes with a cursor and the keys of a score, zoom and pan its time, whole measures, a grid by levels, tuplets inside tuplets, proportional rhythms (`:rtm`) edited where they are written, names spelled by the key
+- 🔴 Mixed music in the tree — Study 99 [#217](https://github.com/bonuoq/kairotic/discussions/217): notes with extended techniques, the player's action and the electronics on three staves over one time, all of it kept in the MEI
 - 🟡 `grove @` — a workshop where trees are recombined: sources, chains of `mt` transformations, `mt par` and `mt seq`, one checked outlet, linked views (a note marked in its tree and in every camera), what comes out baked into a tree of its own (Study 88)
 - 🔴 Wavescapes — Study 79 [#554](https://github.com/bonuoq/kairotic/discussions/554)
 - 💡 Parts — exporting each instrument's part

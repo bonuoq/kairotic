@@ -1,0 +1,186 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Kairotic Study 99 · mixed score</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Study 99 · mixed score: a player, the player's bow and the electronics, on three staves over one time. */
+:root { --paper: #eef1f4; --sheet: #f8f9fb; --ink: #1b2430; --ink-soft: #5a6676; --rule: #c3ccd6; --box: #fff;
+        --accent: #2f55d4; --ghost: #8a63d2; --kairos: #b4472e; --error: #b42318; --ok: #2e7d4f; --sel: #f5b301;
+        --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+        --f-code: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #12161c; --sheet: #171c23; --ink: #e3e8ee; --ink-soft: #95a1b0; --rule: #333c48; --box: #1e252e;
+          --accent: #7d9bff; --ghost: #b89cff; --kairos: #e58a6f; --error: #ff8a80; --ok: #7fd1a0; --sel: #ffd34d; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--f-ui); }
+header, main { max-width: 1480px; margin: 0 auto; padding: 16px 20px; }
+header h1 { margin: 0; font-size: 20px; }
+header p { margin: 6px 0 0; color: var(--ink-soft); max-width: 95ch; }
+section { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; min-width: 0; margin-bottom: 16px; }
+h2 { margin: 0 0 8px; font-size: 15px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 8px; }
+button, input, textarea, select { font: inherit; }
+button { background: var(--box); color: var(--ink); border: 1px solid var(--rule); border-radius: 4px; padding: 3px 10px; cursor: pointer; }
+button.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); }
+.key { color: var(--ink-soft); font-size: 13px; margin: 6px 0 0; }
+.scroll { overflow-x: auto; }
+#score { display: block; width: 100%; min-width: 1000px; height: auto; touch-action: none; user-select: none; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-items: start; }
+.cols section { margin: 0; }
+textarea { width: 100%; height: 26vh; font: 12px/1.5 var(--f-code); background: var(--box); color: var(--ink); border: 1px solid var(--rule); border-radius: 4px; }
+.err { color: var(--error); font-size: 13px; }
+.good { color: var(--ok); }
+#hist { font-size: 13px; margin: 8px 0 0; padding-left: 20px; max-height: 14vh; overflow: auto; color: var(--ink-soft); }
+#palette svg { width: 34px; height: 24px; vertical-align: middle; }
+#palette button { font-size: 13px; }
+#score:focus { outline: none; }
+#score:focus-visible { outline: 2px solid var(--accent); }
+/* the continuum */
+.ct-staff, .ct-ledger { stroke: var(--ink); stroke-width: 1; }
+.ct-bar { stroke: var(--ink); stroke-width: 1; stroke-opacity: 0.55; }
+.ct-barno { font: 9px var(--f-code); fill: var(--ink-soft); cursor: pointer; }
+.ct-semi { stroke: var(--accent); stroke-width: 0.6; }
+.ct-stroke { fill: none; stroke: var(--accent); stroke-linecap: round; }
+.ct-head { fill: var(--ink); stroke: var(--ink); stroke-width: 1.2; cursor: pointer; }
+.ct-line, .ct-stem { stroke: var(--ink); stroke-width: 1.3; fill: none; }
+.ct-flag { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; }
+.ct-acc { font: 14px serif; fill: var(--ink); }
+.ct-cents { font: 9px var(--f-code); fill: var(--ink-soft); }
+/* the signs over it */
+.over { pointer-events: none; }
+.sg { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
+.sg.fill { fill: var(--ink); }
+.ct-head.drawn { fill: transparent; stroke: none; }
+.hollow { fill: var(--sheet); stroke: var(--ink); }
+.pin, .slur, .held-line { fill: none; stroke: var(--ink); stroke-width: 1.3; pointer-events: none; }
+.dyn { font: italic bold 16px "Times New Roman", Georgia, serif; fill: var(--ink); }
+.words { font: italic 13px "Times New Roman", Georgia, serif; fill: var(--ink); }
+.tech { font: 11px var(--f-ui); fill: var(--ink); }
+/* the action and the electronics */
+.rule { stroke: var(--rule); stroke-width: 1; }
+.line { stroke: var(--ink-soft); stroke-width: 0.6; stroke-opacity: 0.6; }
+.lab { font: 10px var(--f-code); fill: var(--ink-soft); }
+.bar-l, line.bar { stroke: var(--ink); stroke-width: 1; stroke-opacity: 0.35; }
+.bow { fill: var(--ink); fill-opacity: 0.8; stroke: var(--ink); stroke-width: 0.5; stroke-linejoin: round; }
+.object { cursor: pointer; }
+.band { fill: var(--accent); fill-opacity: 0.1; }
+.edge { fill: none; stroke: var(--accent); stroke-width: 1; stroke-opacity: 0.8; }
+.width, .comb { fill: none; stroke: var(--ink); stroke-width: 1.4; }
+.contour { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: round; }
+.sym { fill: var(--ink); stroke: var(--sheet); stroke-width: 1; }
+.like { font: 12px var(--f-ui); fill: var(--ink); paint-order: stroke; stroke: var(--sheet); stroke-width: 3px; }
+.amp { fill: var(--ink-soft); fill-opacity: 0.35; stroke: var(--ink-soft); stroke-width: 1; }
+.object.sel .band { fill: var(--sel); fill-opacity: 0.22; }
+.ct-head.sel { fill: var(--sel); stroke: var(--sel); }
+.ct-head.drawn.sel { fill-opacity: 0.7; stroke: none; }
+.ct-head.drawn.now { fill-opacity: 0.4; }
+.object.now .contour, .ct-head.now { stroke: var(--kairos); }
+.object.now .sym, .ct-head.now { fill: var(--kairos); }
+.handle { fill: var(--box); stroke: var(--accent); stroke-width: 1.8; cursor: grab; }
+.handle.held { fill: var(--accent); }
+.handle.pos, .handle.weight { cursor: ns-resize; }
+#cursor { stroke: var(--kairos); stroke-width: 2; pointer-events: none; }
+#spec { pointer-events: none; }
+</style>
+<header>
+  <h1>Kairotic Study 99 · mixed score: a cello, its bow and the electronics in one tree</h1>
+  <p>Half a minute for cello and electronics, on three staves over one time: the <b>notes</b> with their signs, the
+  <b>action</b> (where the bow is between fingerboard and bridge, and how much it weighs), and the <b>electronics</b> as
+  sound objects over the spectrogram of what they sound like. All of it is one tree, and its MEI keeps all of it. The
+  electronics are made from the curves that are drawn: <b>drag a point</b> and the sound changes while you hold it. The
+  cello is a stand-in for the player; its sound follows the bow of the second staff.</p>
+</header>
+<main>
+  <section>
+    <div class="bar">
+      <button id="play" disabled>▶ Play</button>
+      <label><input type="checkbox" id="on-cello" checked> cello (stand-in)</label>
+      <label><input type="checkbox" id="on-el" checked> electronics</label>
+      <label>spectrogram <select id="spec-of"><option value="el">of the electronics</option><option value="all">of both</option><option value="">hidden</option></select></label>
+      <button id="undo" disabled>Undo</button>
+      <span id="status" class="key">Loading…</span>
+    </div>
+    <div class="scroll">
+      <svg id="score" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 696" role="img" aria-label="The score">
+        <g id="l-cello"></g><g id="l-axis"></g><image id="spec" preserveAspectRatio="none"></image><g id="l-bars"></g><g id="l-bow"></g><g id="l-el"></g>
+        <line id="cursor" x1="92" x2="92" y1="24" y2="684"></line>
+      </svg>
+    </div>
+    <p class="key">Click a note, or a sound object, to choose it. <b>Action:</b> a circle moves the bow (up, to the bridge);
+      the triangle over it, its weight. <b>Electronics:</b> choose an object and hold a point: the thick line is its place,
+      the two thin ones the edges of its spectrum, the grey shape under the staff how loud it is. Double click on a line adds a point, Delete
+      takes the held one away; ↑ ↓ ← → move it. Click on empty paper to play from there. ● pitched, ◆ inharmonic, ■ noise; the
+      standing comb is how dense the spectrum is, the lying one its grains.</p>
+  </section>
+  <div class="cols">
+    <section>
+      <h2>The signs</h2>
+      <div id="palette" class="bar"></div>
+      <div id="dyns" class="bar"></div>
+      <p class="key">Choose a note, then its sign: it is drawn and heard at once. A sign is data: its strokes, what the
+        player does, what it sounds like. Change one, or write a new one.</p>
+      <textarea id="signs" spellcheck="false" aria-label="The signs, as EDN"></textarea>
+      <div class="bar"><button id="signs-ok">Apply (Ctrl+Enter)</button><span id="signs-err" class="err"></span></div>
+    </section>
+    <section>
+      <h2>What is chosen, as data</h2>
+      <div id="kinds" class="bar"></div>
+      <textarea id="node" spellcheck="false" aria-label="The chosen node, as EDN"></textarea>
+      <div class="bar"><button id="node-ok">Apply (Ctrl+Enter)</button><span id="node-err" class="err"></span></div>
+      <ol id="hist"></ol>
+    </section>
+    <section>
+      <h2>The MEI</h2>
+      <p class="key" id="mei-says">…</p>
+      <div class="bar"><button id="save">Download the MEI</button><label>Open one <input type="file" id="open" accept=".mei,.xml"></label></div>
+      <p class="key">The notes, dynamics and words are MEI any program reads. Slurs, techniques, the bow and the sound objects
+        have no place in it: they go beside, as Kairotic's data, with the signs the piece uses.</p>
+      <p class="key">After Mattias Sköld, <a href="https://www.tenor-conference.org/proceedings/2020/14_Skold_tenor20.pdf">The Visual
+        Representation of Timbre</a> (TENOR 2020), for the electronics; three staves, for the string, the gesture and the
+        sonogram, after Bihe Wen (<a href="https://www.tenor-conference.org/proceedings.html">TENOR 2025</a>).</p>
+    </section>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/scittle@0.7.30/dist/scittle.js" type="application/javascript"></script>
+<script>
+window.kairoticVerovio = window.kairoticVerovio || new Promise(function (resolve, reject) {
+  var s = document.createElement("script");
+  s.src = "https://cdn.jsdelivr.net/npm/verovio@5.7.0/dist/verovio-toolkit-wasm.js";
+  s.onload = function () {
+    try {
+      var m = verovio.module;
+      if (m.calledRun) { resolve(new verovio.toolkit()); }
+      else { m.onRuntimeInitialized = function () { resolve(new verovio.toolkit()); }; }
+    } catch (e) { reject(e); }
+  };
+  s.onerror = function () { reject(new Error("Could not download Verovio")); };
+  document.head.appendChild(s);
+});
+window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, files) {
+  for (var i = 0; i < files.length; i++) {
+    var f = files[i], text = null;
+    for (var j = 0; j < bases.length && text === null; j++) {
+      var r = await fetch(bases[j] + f, { cache: "no-cache" }).catch(function () { return null; });
+      if (r && r.ok) text = await r.text();
+    }
+    if (text === null) throw new Error("could not read " + f);
+    try { scittle.core.eval_string(text); } catch (e) { throw new Error(f + ": " + (e.message || e)); }
+  }
+};
+window.addEventListener("DOMContentLoaded", async function () {
+  try {
+    var read = async function (f) { var r = await fetch(f, { cache: "no-cache" }); if (!r.ok) throw new Error("could not read " + f); return r.text(); };
+    window.kairoticStudy = { sound: await import("./kairotic/sound.mjs"), fragment: await read("kairotic/fragment.edn"), signs: await read("kairotic/signs.edn") };
+    await window.kairoticLoadCljs(["../../core/kairotic/", "../../kairotic/"],
+      ["score.cljs", "canvas.cljs", "spell.cljs", "mt.cljs", "tempo.cljs", "bits.cljs", "compress.cljs", "motif.cljs", "quantize.cljs", "optics.cljs", "lens.cljs", "mei.cljs", "continuum.cljs"]);
+    await window.kairoticLoadCljs(["kairotic/"], ["mixed.cljs", "page.cljs"]);
+  } catch (e) {
+    var st = document.getElementById("status"); st.textContent = "Error: " + ((e && e.message) || e); st.style.color = "var(--error)"; console.error(e);
+  }
+});
+</script>

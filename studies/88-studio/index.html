@@ -226,7 +226,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
 window.addEventListener("DOMContentLoaded", async function () {
   try {
     await window.kairoticLoadCljs(["../../core/kairotic/", "../../kairotic/"],
-      ["score.cljs", "canvas.cljs", "spell.cljs", "mt.cljs", "optics.cljs", "lens.cljs", "mei.cljs", "continuum.cljs"]);
+      ["score.cljs", "canvas.cljs", "spell.cljs", "mt.cljs", "tempo.cljs", "bits.cljs", "compress.cljs", "motif.cljs", "quantize.cljs", "optics.cljs", "lens.cljs", "mei.cljs", "continuum.cljs"]);
     scittle.core.eval_string(document.getElementById("page-cljs").textContent);
   } catch (e) {
     var st = document.getElementById("status"); st.textContent = "Error: " + ((e && e.message) || e); st.style.color = "var(--error)"; console.error(e);

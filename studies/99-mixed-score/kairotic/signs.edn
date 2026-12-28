@@ -1,0 +1,26 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Study 99 · the signs: each technique a sign may ask for, as data. A note names one in its :tech.
+;;   :name  what it is called        :say  what the player does
+;;   :text  words over the note, if any
+;;   :draw  its strokes, as SVG paths in staff spaces, [0 0] being where it stands: over the staff, or over a note higher
+;;          than it; :fill true fills one. :head :hollow or :cross changes the head itself
+;;   :sound what the stand-in cello does with it: :noise (1 a lot, more for air) and :sub 0…1, :decay seconds, :partial, :tremolo per second,
+;;          :click 0…1 (the attack)
+;; Write one more and it is on the palette, in the score and in the sound.
+{:overpressure {:name "overpressure" :say "the bow pressed until the pitch breaks"
+                :draw [{:d "M-1.4 0H1.4V-1.1H-1.4Z" :fill true} {:d "M0 .2V1.2"}]
+                :sound {:noise 0.8 :sub 0.7}}
+ :snap         {:name "snap pizzicato" :say "the string pulled off, to hit the fingerboard"
+                :draw [{:d "M-.7 0a.7 .7 0 1 0 1.4 0a.7 .7 0 1 0 -1.4 0M0 0V-1.1"}]
+                :sound {:decay 0.5 :click 1}}
+ :harmonic     {:name "harmonic" :say "the string touched, not pressed"
+                :draw [{:d "M-.45 0a.45 .45 0 1 0 .9 0a.45 .45 0 1 0 -.9 0"}]
+                :sound {:partial 0.12 :noise 0.05}}
+ :tremolo      {:name "tremolo" :say "as fast as the bow can"
+                :draw [{:d "M-.9 .5L.9 0M-.9 0L.9 -.5M-.9 -.5L.9 -1"}]
+                :sound {:tremolo 13 :noise 0.1}}
+ :col-legno    {:name "col legno battuto" :text "c.l.b." :say "struck with the wood of the bow" :head :cross
+                :sound {:decay 0.09 :click 0.8 :noise 0.3}}
+ :air          {:name "air" :say "the bow on the string, no pitch" :head :hollow
+                :draw [{:d "M-1.2 0q.4 -.7 .8 0t.8 0t.8 0"}]
+                :sound {:noise 2.5 :partial 0.04}}}
