@@ -41,5 +41,7 @@ La segunda voz entra {[:b2 0]} tiempos después y a {[:b2 1]} semitonos.
 - Music that is composed (trees, and what transforms them) goes in a `grove @`: build it concrete first, then
   encapsulate it, `(encapsulate "canon" [:b1 :b2])`.
 - A step that sounds on its own starts clean with `keep:` under its title, as in a [tutorial](../tutorials/README.md).
+- A notebook may show a topic's first step as one of its pages ([Study 98](../../studies/98-notebook/README.md)): it is read
+  from the same catalogue, so changing it here changes it there.
 
 `node docs/tutorials/build.mjs` builds tutorials and topics into `docs/tutorials/catalog.edn`.

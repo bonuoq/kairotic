@@ -1,0 +1,130 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 98 · the notebook of patterns · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../patch.html?notebook=patterns" style="width:1280px;height:900px;border:0"></iframe>
+<script type="module">
+// The notebook of patterns read as a reader would, with the app in its frame (node site/build.mjs first): their code
+// written from the text and its buttons, the sound going on over the pages, two topics of the help as pages, and what
+// is still there when the page is loaded again.
+localStorage.setItem("kairotic.lang", "en");
+const KEY = "kairotic.notebook.patterns";
+const results = [], errors = [];
+const is = (what, ok) => results.push([what, !!ok]);
+const frame = document.getElementById("page");
+const rest = (ms) => new Promise((r) => setTimeout(r, ms));
+const wait = async (ok, ms = 10000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await rest(30); } return false; };
+let w, d, win, app;
+const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)];
+const opened = async () => {
+  frame.contentWindow.location.reload();
+  await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+  w = frame.contentWindow; d = frame.contentDocument;
+  w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+  if (!(await wait(() => w.kairoticReady || $("#status").textContent.startsWith("Error"), 90000)) || !w.kairoticReady) throw new Error($("#status").textContent);
+  ({ win, app } = w.kairoticNotebook);
+};
+const clj = (s) => app.scittle.core.eval_string(`(in-ns 'user) (pr-str (do ${s}))`);
+const go = (id) => $(`#map [data-go="${id}"]`).click(), press = (act) => $(`[data-act="${act}"]`).click(), put = (k) => $(`[data-put="${k}"]`).click();
+const offers = () => $$("#offers .offer b").map((b) => b.textContent).join();
+const point = (type, el, x, y) => el.dispatchEvent(new w.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+const code = () => win.texts()["@main"].pattern.code;
+const beat = (b = ":player") => +clj(`(or (second (last-shown (rid ${b}))) -1)`);
+const goesOn = async (b) => { const at = beat(b); return wait(() => beat(b) > at, 3000); };
+const drag = (el, steps) => { const b = el.getBoundingClientRect(), x = b.left + 3, y = b.top + 8; point("pointerdown", el, x, y); point("pointermove", w, x + 12 * steps, y); return () => point("pointerup", w, x + 12 * steps, y); };
+try {
+  await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+  localStorage.removeItem(KEY);
+  await opened();
+  is(`it opens on four notes, no problems in the notebook (${$("#wrong").textContent})`, $("#wrong").textContent === "" && $("#page-title").textContent === "Four notes" && offers() === "" && $("#over").hidden);
+  is(`the reader's code is in the text, its numbers to be dragged (${$$("#text .code .live").map((e) => e.textContent)})`, $("#text .code").textContent === code() && $$("#text .code .live").map((e) => e.textContent).join() === "0,2,4,7,0.5");
+  is("…and drawn", await wait(() => clj("(str (last-shown (rid :drawing)))").includes(":note")));
+
+  press("hear");
+  is("heard", await wait(() => beat() > 0.4));
+  const size = () => +clj("(history-size)"), n0 = size(), drawn = clj("(last-shown (rid :drawing))");
+  const drop = drag($$("#text .code .live")[1], 1);
+  is("a number of the code dragged: seen in the drawing, written nowhere yet", code().includes("[0 3 4 7]") && size() === n0 && await wait(() => clj("(last-shown (rid :drawing))") !== drawn));
+  drop();
+  is(`let go: one point of the history, and the way on (${offers()})`, size() === n0 + 1 && offers() === "Each key goes its own way");
+  const before = beat();
+  $("#offers .offer").click();
+  is("the page turned, it goes on sounding from where it was", $("#page-title").textContent === "Each key goes its own way" && win.state().playing && beat() >= before && await goesOn());
+
+  put(0);
+  is(`three lengths, round the one there was (${code()})`, code().includes(":dur [0.5 0.25 0.25]") && $('[data-put="0"]').getAttribute("aria-pressed") === "true" && await goesOn());
+  put(1);
+  is("a key more: loudness", code().includes(":amp [0.8 0.3 0.5]}"));
+  put(1);
+  is("…pressed again, it is gone", !code().includes(":amp") && $('[data-put="1"]').getAttribute("aria-pressed") === "false");
+  is(`two ways on (${offers()})`, offers() === "Chance, always the same,Five over eight");
+
+  // a topic of the help, as a page: its text and its patch are the help's
+  go("tresillo");
+  is("a topic of the help: its title, its text, its patch as a line; and silence", $("#page-title").textContent === "Five over eight" && $("#text").textContent.includes("It is the Euclidean rhythm") && win.state().on === "@tresillo" && !win.state().playing);
+  is(`its numbers (${$$("#text .live").map((e) => e.textContent)})`, $$("#text .live").map((e) => e.textContent).join() === "3,8,110");
+  press("hear");
+  is("it plays as a lesson does, on its own: its player, its circle", await wait(() => beat(":b6") > 0.4) && clj("(line-name (playing-line))") === '"tresillo"' && await wait(() => clj("(str (last-shown :b5))").includes(":pulses [1 0 0 1 0 0 1 0]")));
+  drag($$("#text .live")[0], 2)();
+  is("a number of its text dragged: the circle follows", await wait(() => clj("(str (last-shown :b5))").includes(":pulses [1 0 1 1 0 1 1 0]")) && win.texts()["@tresillo"].b4 === "euclid 5 8");
+
+  go("chance");
+  is("back to the reader's pattern, as it was left", win.state().on === "@main" && code().includes("[0 3 4 7]") && code().includes("[0.5 0.25 0.25]") && !win.state().playing);
+  press("hear");
+  is("…and heard", await wait(() => beat() > 0.4 && clj("(line-name (playing-line))") === '"main"'));
+  put(0); put(1);
+  is("chance round their notes; one kind takes the other's place", code().includes(":degree #pat/choose [0 3 4 7]"));
+  put(3);
+  is("the tresillo in their rhythm", code().includes(":dur #pat/euclid [3 8]") && await goesOn());
+  go("harmony"); put(0);
+  is("a harmony that follows time, still sounding", code().includes(":root #pat/hold [4 [:c :f :g :c]]") && await goesOn());
+
+  go("time");
+  is("another thing moves it: silence first", !win.state().playing && $$("#text .live").map((e) => e.textContent).join() === "0,8,4");
+  press("hear");
+  is("a ramp moves it", await wait(() => beat(":ramp") > 0.4) && await goesOn(":ramp") && await wait(() => Math.abs(beat() - beat(":ramp")) < 0.3));
+  press("stop");
+  await rest(150);
+  const held = beat();
+  await rest(300);
+  is("stopped, both are", beat() === held && !win.state().playing);
+  clj("(send! (rid :step) :bang)");
+  is("a note a press", await wait(() => beat() !== held));
+
+  go("map"); press("hear");
+  is("the canon drawn in time is what is heard", await wait(() => +clj("(first (last-shown (rid :play-map)))") > 0.1) && clj("(str (last-shown (rid :map-score)))").includes(":note"));
+
+  // loaded again
+  const mine = code(), read = $$("#map .read, #map .here").length;
+  await opened();
+  is("loaded again: the same page, their pattern, and the topic's, as they left them", $("#page-title").textContent === "Drawing time" && code() === mine && win.texts()["@tresillo"].b4 === "euclid 5 8" && $$("#map .read, #map .here").length === read);
+  go("sounds");
+  press("author");
+  is("the author's can still be heard", code().includes("[0 2 4 7]\n :dur 0.5}"));
+  press("mine");
+  is("…and theirs", code() === mine);
+  $("#over").click();
+  is("started over: the first page, the author's lines", $("#page-title").textContent === "Four notes" && code().includes("[0 2 4 7]\n :dur 0.5}") && $$("#map .read").length === 0);
+  await opened();
+  is("…and loaded again, theirs is still kept", code().includes("[0 2 4 7]\n :dur 0.5}") && win.state().lines["@main"] === "held");
+  press("mine");
+  is("…to be asked for", code() === mine);
+
+  // the author rewrites a line meanwhile: it opens as the author's now, the reader's beside it
+  await rest(400);
+  const kept = JSON.parse(localStorage.getItem(KEY)); kept.lines["@main"].from = "[]"; localStorage.setItem(KEY, JSON.stringify(kept));
+  await opened();
+  is("a line its author has rewritten since opens as theirs, the reader's kept", win.state().lines["@main"] === "held" && (press("mine"), code() === mine));
+  localStorage.setItem(KEY, "{not json");
+  await opened();
+  is("what cannot be read is as nothing", code().includes("[0 2 4 7]\n :dur 0.5}") && $("#over").hidden);
+  $("#lang").click();
+  is("in Spanish too, the topic's title as well", $("#title").textContent === "Un pattern tuyo" && $('#map [data-go="tresillo"]').textContent === "Cinco sobre ocho");
+} catch (e) { is("no error: " + (e.stack || e), false); }
+localStorage.removeItem(KEY);
+is("no page errors" + (errors.length ? ": " + errors.join(" · ") : ""), !errors.length);
+const failed = results.filter((r) => !r[1]).map((r) => r[0]);
+document.getElementById("out").textContent = results.map((r) => (r[1] ? "✓ " : "✗ ") + r[0]).join("\n");
+window.kairoticResults = { total: results.length, failed };
+</script>

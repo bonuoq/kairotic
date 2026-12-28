@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Study 98: the tutorial on patterns as a notebook** (#650). *A pattern of your own*: the reader has one pattern and each page
+  adds something to it, while it goes on sounding. The text holds the box's code, its numbers dragged where they are read, and
+  buttons write in it round what the reader has. Two topics of the help are pages, read from the app's catalogue and not copied.
+  The notebooks over a patch are now kept in the browser: loaded again, they are where they were left.
 - **Study 97: a whole chorale and its plan of keys** (#342, #353). A second page has all the phrases of a chorale one after another, as in the Orgelbüchlein. A map says on
   which chords each phrase can close and how often Bach closes so on that note; the harmony goes from one close to the next and turns at a chord that both keys have, with one bass and voices
   over the joins. Counted first: the plan has no memory of its own, the melody carries it. The motives do not move there yet.

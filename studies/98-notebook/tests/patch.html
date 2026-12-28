@@ -8,6 +8,7 @@
 // The notebook over a patch, read as a reader would, with the app itself in its frame (node site/build.mjs first): a
 // number of the text dragged into the patch, a note moved in the patch, what each page shows and what sounds.
 localStorage.setItem("kairotic.lang", "en");
+localStorage.removeItem("kairotic.notebook.canon");
 const results = [], errors = [];
 const is = (what, ok) => results.push([what, !!ok]);
 const frame = document.getElementById("page");

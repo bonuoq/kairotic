@@ -44,15 +44,17 @@ const isNumber = (t) => /^[-+]?\d+(\.\d+)?$/.test(t);
 const keyText = (k) => (typeof k === "number" ? null : ":" + String(k).replace(/^:/, ""));
 
 // One walk over the tokens: every value with its path and its span. Vectors and lists are indexed from 0; a map's
-// keys are matched by their text: a keyword's name, or a string's ("@line" as @line).
+// keys are matched by their text: a keyword's name, or a string's ("@line" as @line). A tag is part of the value it is
+// before (#pat/shuffle [0 2 4]) and adds nothing to the paths inside it.
 function walk(src, visit) {
   const ts = tokens(src);
   let i = 0;
-  function value(path) {
+  function value(path, tag = null) {
     const t = ts[i];
     if (!t) return;
-    if (t.type !== "open") { i++; visit(path, t.start, t.end, t); return; }
-    const start = t.start; i++;
+    if (t.type === "atom" && /^#[A-Za-z]/.test(t.text) && ts[i + 1] && ts[i + 1].type !== "close") { i++; value(path, tag ?? t.start); return; }
+    if (t.type !== "open") { i++; visit(path, tag ?? t.start, t.end, t); return; }
+    const start = tag ?? t.start; i++;
     if (t.text === "{") {
       while (ts[i] && ts[i].type !== "close") {
         const k = ts[i];
@@ -93,6 +95,20 @@ export function pathAt(src, pos) {
   });
   return best;
 }
+/** Code in pieces: strings, and the numbers written in it, each with its path ({text, path}). */
+export function codePieces(src) {
+  const out = [];
+  let last = 0;
+  for (const n of numbers(src)) {
+    const at = pathAt(src, n.start);
+    if (!at || at.start !== n.start) continue;
+    if (n.start > last) out.push(src.slice(last, n.start));
+    out.push({ text: n.text, path: at.path });
+    last = n.end;
+  }
+  if (last < src.length) out.push(src.slice(last));
+  return out;
+}
 /** The number written under a place in the text (not in a string or a comment) → {path, start, end, text} or null. */
 export function numberAt(src, pos) {
   const p = pathAt(src, pos);
@@ -105,10 +121,18 @@ export function numbers(src) {
 }
 /** Where a hole's value is written. source: the text of one file, or a map of texts by their names (boxes, lines),
  *  the path's first key saying which; a line that is a patch is itself a map, of its boxes' texts ({[@answer :b2 0]}).
- *  → {of (the name; [line, box] in a patch; null), start, end, text} or null. */
+ *  A box that holds code is {text, code}: a number counts in its text ({[@main :pattern 0]}), a key names a value of its
+ *  code ({[@main :pattern :dur 1]}), and the box alone is its whole code ({[@main :pattern]}).
+ *  → {of (the name; [line, box] in a patch, and "code" after them in a box's; null), start, end, text} or null. */
 export function locate(source, path) {
   if (typeof source === "string") { const sp = spanAt(source, path); return sp && { of: null, ...sp }; }
   const [of, ...rest] = path, src = source[of];
+  if (src && typeof src.code === "string" && typeof src.text === "string") {
+    if (!rest.length) return { of: [of, "code"], start: 0, end: src.code.length, text: src.code };
+    if (typeof rest[0] === "string") { const at = spanAt(src.code, rest); return at && { ...at, of: [of, "code"] }; }
+    const at = locate({ [of]: src.text }, path);
+    return at && { ...at, of: [of, "text"] };
+  }
   if (src && typeof src === "object") { const at = rest.length ? locate(src, rest) : null; return at && { ...at, of: [of].concat(at.of) }; }
   if (typeof src !== "string") return null;
   const sp = rest.length === 1 && typeof rest[0] === "number" ? numbers(src)[rest[0]] : rest.length ? spanAt(src, rest) : { start: 0, end: src.length, text: src };
@@ -120,6 +144,22 @@ export function writeAt(source, path, token) {
   if (!at) throw new Error(`nothing is written at [${path.map((k) => (typeof k === "number" || k[0] === "@" ? k : ":" + k)).join(" ")}]`);
   const src = at.of === null ? source : [].concat(at.of).reduce((x, k) => x[k], source);
   return { of: at.of, text: src.slice(0, at.start) + token + src.slice(at.end) };
+}
+
+/** A map's text with a key more, last ({:dur 0.5}, "amp", "0.3" → {:dur 0.5 :amp 0.3}), on a line of its own if the
+ *  map has several. */
+export function addKey(src, key, text) {
+  const s = String(src), end = s.lastIndexOf("}"), body = s.slice(0, end).replace(/\s+$/, "");
+  return `${body}${body.trim() === "{" ? "" : /\n/.test(body) || body.length > 30 ? "\n " : " "}:${key} ${text}${s.slice(end)}`;
+}
+/** A map's text without one of its keys and its value (as it was, if it does not have it). */
+export function dropKey(src, key) {
+  const s = String(src), at = spanAt(s, [key]);
+  if (!at) return s;
+  let k = null;
+  walk(s, (p, start) => { if (p.length === 1 && typeof p[0] === "object" && p[0].key === ":" + key) k = start; });
+  const before = s.slice(0, k), after = s.slice(at.end);
+  return /\{\s*$/.test(before) ? before + after.replace(/^\s+/, "") : before.replace(/\s+$/, "") + after;
 }
 
 // ── nudging a number ──
@@ -145,6 +185,7 @@ export function nudge(text, n, { fine = false, min } = {}) {
 //   {[@line :tempo]}       in the line @line, the value at a path
 //   {[:b2 0]} {[@answer 0]}   in a box, or in a line that is code: the number written there, counted from 0
 //   {[@answer :b2 0]}      in a line that is a patch: the number written in one of its boxes
+//   {[@main :b1 :dur 1]}   in a box that holds code: the value at a path of its code; {[@main :b1]}, all of it
 //   {@line}                the line itself: a reference to it, not a value (:ref true, its path ["@line"])
 /** A hole's inside, "[:phases 1 :tempo] :note" → {path: ["phases", 1, "tempo"], format: "note"} (or null). */
 function readHole(inside) {

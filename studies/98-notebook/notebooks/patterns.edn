@@ -1,0 +1,130 @@
+; SPDX-License-Identifier: MPL-2.0
+; The tutorial "Patterns: play them, draw them" (docs/tutorials/composition/patterns.md) as a notebook over a patch
+; (patterns.work.edn). The reader has one pattern, and each page adds something to it: a :puts button writes it in their
+; code, round what they have there ({it}). Two pages are topics of the app's help, read from its catalog (:topic).
+{:plan/id :patterns
+ :title {:en "A pattern of your own" :es "Un pattern tuyo"}
+ :about {:en "Four notes that go round, and what can be done to them: other lengths, chance, a harmony, another time. The pattern is one, and yours: what you do to it on a page is there on the next, and it need not stop sounding."
+         :es "Cuatro notas que dan vueltas, y lo que se les puede hacer: otras duraciones, azar, una armonía, otro tiempo. El pattern es uno, y es tuyo: lo que le haces en una página sigue en la siguiente, y no hace falta que deje de sonar."}
+ :limits [[["@main" :player 0] 20 300] [["@main" :pattern :dur] 0.05 16] [["@main" :pattern :amp] 0 1] [["@main" :pattern :root] 1 16]
+          [["@main" :ramp 2] 0.5 60]]
+ :initial :sounds
+ :states
+ {:sounds
+  {:title {:en "Four notes" :es "Cuatro notas"}
+   :text {:en ["This is a *pattern*: each note is an event, and each key says something of it. `:degree` is a degree of the scale, counted from 0, and `:dur` how long it lasts, in beats."
+               "{[@main :pattern]}"
+               "Press ▶ and drag its numbers while it sounds. The change is heard from the beat it is on: nothing starts again. The player goes at {[@main :player 0]} beats a minute."]
+          :es ["Esto es un *pattern*: cada nota es un evento, y cada clave dice algo de ella. `:degree` es un grado de la escala, contado desde 0, y `:dur`, cuánto dura, en tiempos."
+               "{[@main :pattern]}"
+               "Pulsa ▶ y arrastra sus números mientras suena. El cambio se oye desde el tiempo en el que va: nada vuelve a empezar. El player va a {[@main :player 0]} tiempos por minuto."]}
+   :lines ["@main"]
+   :boxes [:drawing]
+   :hear :start
+   :on [{:when {:event :value/changed :of "@main"} :by :hand :to :lengths
+         :why {:en "the notes are yours: now their lengths" :es "las notas ya son tuyas: ahora, sus duraciones"}}
+        {:when {:event :sound/end :of "@main"} :by :hand :to :lengths
+         :why {:en "all the notes last the same: change that" :es "todas las notas duran lo mismo: cámbialo"}}]}
+
+  :lengths
+  {:title {:en "Each key goes its own way" :es "Cada clave va a su paso"}
+   :text {:en ["{[@main :pattern]}"
+               "A key can hold several values, and goes round them on its own. Give `:dur` three values: against four notes, the figure shifts and does not meet itself again until twelve notes have gone by."
+               "Loudness is one more key, `:amp`, from 0 to 1. In the drawing, a louder note is thicker."]
+          :es ["{[@main :pattern]}"
+               "Una clave puede tener varios valores, y les da vueltas por su cuenta. Dale tres a `:dur`: contra cuatro notas, la figura se desplaza y no vuelve a coincidir consigo misma hasta pasadas doce."
+               "La intensidad es una clave más, `:amp`, de 0 a 1. En el dibujo, una nota más fuerte es más gruesa."]}
+   :lines ["@main"]
+   :boxes [:drawing :score]
+   :puts [{:at ["@main" :pattern :dur] :as "[{it} 0.25 0.25]" :say {:en "three lengths" :es "tres duraciones"}}
+          {:at ["@main" :pattern :amp] :as "[0.8 0.3 0.5]" :say {:en "three loudnesses" :es "tres intensidades"}}]
+   :hear :start
+   :on [{:when {:event :value/changed :of "@main"} :by :hand :to :chance
+         :why {:en "it is always the same figure: let chance in" :es "siempre es la misma figura: deja entrar el azar"}}
+        {:id :rhythm :when {:event :value/changed :of "@main"} :by :hand :to :tresillo
+         :why {:en "or a rhythm that is known all over the world, on a circle" :es "o un ritmo que se conoce en todo el mundo, en un círculo"}}]}
+
+  ; a topic of the help, as it is: its text and its patch are read there
+  :tresillo
+  {:topic "tresillo"
+   :on [{:when {:event :sound/end :of "@tresillo"} :by :hand :to :chance
+         :why {:en "back to your pattern, where that rhythm can be put in" :es "de vuelta a tu pattern, donde puedes poner ese ritmo"}}
+        {:when {:event :value/changed :of "@tresillo"} :by :hand :to :chance
+         :why {:en "back to your pattern, where that rhythm can be put in" :es "de vuelta a tu pattern, donde puedes poner ese ritmo"}}]}
+
+  :chance
+  {:title {:en "Chance, always the same" :es "Azar, siempre el mismo"}
+   :text {:en ["{[@main :pattern]}"
+               "What begins with `#pat/` makes values. Put one round your notes: `shuffle` plays them all in a new order each time round; `choose` draws one each time, whichever it is."
+               "It is not chance as it falls. It comes from a seed, {[@main :pattern 0]}: drag it and there are other orders; go back to the number you had and there is the same music. And each key draws on its own, so changing the rhythm leaves the notes as they were drawn."]
+          :es ["{[@main :pattern]}"
+               "Lo que empieza por `#pat/` fabrica valores. Pon uno alrededor de tus notas: `shuffle` las toca todas en un orden nuevo en cada vuelta; `choose` saca una cada vez, la que sea."
+               "No es un azar cualquiera. Sale de una semilla, {[@main :pattern 0]}: arrástrala y salen otros órdenes; vuelve al número que tenías y vuelve la misma música. Y cada clave sortea por su cuenta, así que cambiar el ritmo deja las notas como habían salido."]}
+   :lines ["@main"]
+   :boxes [:drawing :score]
+   :puts [{:at ["@main" :pattern :degree] :as "#pat/shuffle {it}" :say {:en "shuffle the notes" :es "barajar las notas"}}
+          {:at ["@main" :pattern :degree] :as "#pat/choose {it}" :say {:en "choose among them" :es "elegir entre ellas"}}
+          {:at ["@main" :pattern :amp] :as "#pat/white [0.2 0.9]" :say {:en "any loudness" :es "cualquier intensidad"}}
+          {:at ["@main" :pattern :dur] :as "#pat/euclid [3 8]" :say {:en "the tresillo" :es "el tresillo"}}]
+   :hear :start
+   :on [{:when {:event :value/changed :of "@main"} :by :hand :to :harmony
+         :why {:en "the notes change and the harmony does not: move it" :es "las notas cambian y la armonía no: muévela"}}
+        {:when {:event :sound/end :of "@main"} :by :hand :to :harmony
+         :why {:en "the notes change and the harmony does not: move it" :es "las notas cambian y la armonía no: muévela"}}]}
+
+  :harmony
+  {:title {:en "A harmony that follows time" :es "Una armonía que sigue al tiempo"}
+   :text {:en ["{[@main :pattern]}"
+               "So far each note took its own value. `#pat/hold` gives one *every so many beats*, whatever the rhythm: put it in `:root` and the tonic changes every four beats, while your figure goes on over it."
+               "`:scale` says what the degrees are degrees of. Change its name in the code, with { } in the box: `:lydian`, `:minor-pentatonic`, or your own, in semitones, `[0 2.5 5 7 9.5]`."]
+          :es ["{[@main :pattern]}"
+               "Hasta ahora cada nota tomaba su valor. `#pat/hold` da uno *cada tantos tiempos*, sea cual sea el ritmo: ponlo en `:root` y la tónica cambia cada cuatro tiempos, mientras tu figura sigue por encima."
+               "`:scale` dice de qué son grados los grados. Cambia su nombre en el código, con { } en la caja: `:lydian`, `:minor-pentatonic`, o una tuya, en semitonos, `[0 2.5 5 7 9.5]`."]}
+   :lines ["@main"]
+   :boxes [:pattern :drawing :score]
+   :puts [{:at ["@main" :pattern :root] :as "#pat/hold [4 [:c :f :g :c]]" :say {:en "C, F, G, C" :es "do, fa, sol, do"}}
+          {:at ["@main" :pattern :scale] :as ":dorian" :say {:en "in Dorian" :es "en dórico"}}]
+   :hear :start
+   :on [{:when {:event :value/changed :of "@main"} :by :hand :to :time
+         :why {:en "the pattern is made: now move through it another way" :es "el pattern ya está: ahora, recórrelo de otra manera"}}
+        {:id :holes :when {:event :value/changed :of "@main"} :by :hand :to :two-holes
+         :why {:en "or fill its notes and its rhythm from outside" :es "o llena sus notas y su ritmo desde fuera"}}]}
+
+  :two-holes
+  {:topic "two-holes"
+   :on [{:when {:event :sound/end :of "@two-holes"} :by :hand :to :time
+         :why {:en "back to yours: move through it another way" :es "de vuelta al tuyo: recórrelo de otra manera"}}
+        {:when {:event :value/changed :of "@two-holes"} :by :hand :to :time
+         :why {:en "back to yours: move through it another way" :es "de vuelta al tuyo: recórrelo de otra manera"}}]}
+
+  :time
+  {:title {:en "Time in your hand" :es "El tiempo en tu mano"}
+   :text {:en ["The pattern does not say when: the player's clock did. Here something else moves it, a `ramp` that goes from beat {[@main :ramp 0]} to beat {[@main :ramp 1]} in {[@main :ramp 2]} seconds, again and again."
+               "Drag the first above the second: the pattern goes *backwards*, and each note begins at its end. Drag the seconds and it goes slower or faster, at the same pitch."
+               "Or stop it and press the `bang`, below: each press is the next note. The rhythm is no longer in the pattern, but in your hand."]
+          :es ["El pattern no dice cuándo: lo decía el reloj del player. Aquí lo mueve otra cosa, un `ramp` que va del tiempo {[@main :ramp 0]} al {[@main :ramp 1]} en {[@main :ramp 2]} segundos, una y otra vez."
+               "Arrastra el primero por encima del segundo: el pattern va *hacia atrás*, y cada nota empieza por su final. Arrastra los segundos y va más despacio o más deprisa, a la misma altura."
+               "O páralo y pulsa el `bang` de abajo: cada pulsación es la nota siguiente. El ritmo ya no está en el pattern, sino en tu mano."]}
+   :lines ["@main"]
+   :boxes [:ramp :step :drawing]
+   :hear :walk
+   :on [{:when {:event :sound/end :of "@main"} :by :hand :to :map
+         :why {:en "a way through time can be drawn" :es "una manera de recorrer el tiempo se puede dibujar"}}
+        {:when {:event :value/changed :of "@main"} :by :hand :to :map
+         :why {:en "a way through time can be drawn" :es "una manera de recorrer el tiempo se puede dibujar"}}]}
+
+  :map
+  {:title {:en "Drawing time" :es "Dibujar el tiempo"}
+   :text {:en ["In the first box each line is a way through your pattern: across, the time that passes; upwards, the beat of the pattern it is at. One line goes up (as it is), comes down (backwards) and stays flat (a held note). The other begins later and climbs more slowly: a *canon by augmentation*."
+               "Press ▶ to hear it. Drag a line or draw another, and the drawing and the score are made again. They are still your notes: go back, change them, and see what the canon does."]
+          :es ["En la primera caja cada línea es una manera de recorrer tu pattern: a lo ancho, el tiempo que pasa; hacia arriba, el tiempo del pattern en el que está. Una sube (tal cual), baja (hacia atrás) y se queda plana (una nota sostenida). La otra empieza después y sube más despacio: un *canon por aumentación*."
+               "Pulsa ▶ para oírlo. Arrastra una línea o dibuja otra, y el dibujo y la partitura se rehacen. Siguen siendo tus notas: vuelve, cámbialas y mira qué hace el canon."]}
+   :lines ["@main"]
+   :boxes [:time :map-drawing :map-score]
+   :hear :hear-map
+   :on [{:when {:event :value/changed :of "@main"} :by :hand :to :sounds
+         :why {:en "other notes, and all of it again" :es "otras notas, y todo otra vez"}}]}}
+
+ :tests
+ [{:id :from-notes-to-lengths :moments [[1 {:event :value/changed :of "@main"}]] :expect [:sounds] :offers [:lengths]}
+  {:id :two-ways-on :moments [[1 {:event :value/changed :of "@main"}] [2 {:event :user/go :state "sounds" :tr 0}] [3 {:event :value/changed :of "@main"}]] :expect [:lengths] :offers [:chance :rhythm]}]}

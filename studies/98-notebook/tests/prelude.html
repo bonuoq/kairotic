@@ -8,6 +8,7 @@
 // The lesson read as a reader would, with the app and cac's engines in its frame (node site/build.mjs first): each page
 // shows its boxes of one line, what is chosen on one is there on the next, and the layers under it are redone.
 localStorage.setItem("kairotic.lang", "en");
+localStorage.removeItem("kairotic.notebook.prelude");
 const results = [], errors = [];
 const is = (what, ok) => results.push([what, !!ok]);
 const frame = document.getElementById("page");
