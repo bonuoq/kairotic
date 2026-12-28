@@ -41,6 +41,7 @@ jobs:
       - run: node studies/97-own-melody/tools/steps.mjs --check
       - run: node studies/97-own-melody/tools/bass.mjs --check
       - run: node studies/97-own-melody/tools/plan.mjs --check
+      - run: node studies/97-own-melody/tools/keys.mjs --check
       # … and what @kairotic/cac carries of them (cac cadence, cac bass, cac figuration) what they bundle to: a change to those engines is
       # bundled again (node packages/cac/tools/elaboration.mjs), and the package's version goes up
       - run: node packages/cac/tools/elaboration.mjs --check

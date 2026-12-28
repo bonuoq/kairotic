@@ -64,20 +64,26 @@
 
 ;; ───────── the plan ─────────
 
+;; A chorale in minor may end in its relative major: of the 17 counted that end on that chord's 3rd or 5th, one does. So few are no count of
+;; how it closes there: that is taken from the chorales in major that end on the same degree, as chorales 74 and 98 say in major the melody of 345.
+(def RELATIVE "What those closes weigh together, beside the ones counted in minor." (/ 1 17))
 (defn closes
   "How a phrase of the chorale can close: [{:id \"Eb V I\" :key :before :last (chords' ids) :on (the chord it closes on, its root in fifths and its 3rd) :n
-   :share}], the most frequent in Bach first. Those that its last two notes are not in are left out, and those counted once, if there are others."
+   :share :relative (true, counted in the chorales in major)}], the most frequent in Bach first. Those that its last two notes are not in are left out, and those counted once, if there are others."
   [C i]
   (let [ph (nth (:phrases C) i) home (:home C) pcs (:pcs ph) pc (.at pcs -1) in-it (nth (inside (:sounding ph)) (- (:T ph) (:last ph) 1)) pc-before (nth pcs (- (:T ph) (:last ph) 1))
-        T (or (get (get (get counts (if (== i (dec (count (:phrases C)))) "last" "inner")) (:mode home)) (str (mod (- pc (* 7 (:tonic home))) 12))) {})
-        all (vec (keep (fn [[k n]]
-                         (let [[far mode a b] (.split k " ") key (h/key_named home (js/Number far) mode) by (fn [own] (first (filterv (fn [c] (== (:own c) own)) (h/chords_in key)))) before (by a) final (by b)]
-                           (when (and before final (== (count (:tones final)) 3) (.includes (:pcs final) pc) (if in-it (h/lean before in-it) (.includes (:pcs before) pc-before)))
+        last? (== i (dec (count (:phrases C)))) degree (mod (- pc (* 7 (:tonic home))) 12) table (fn [where mode d] (or (get (get (get counts where) mode) (str (mod d 12))) {}))
+        fitting (fn [table off keep?] (vec (keep (fn [[k n]]
+                         (let [[far mode a b] (.split k " ") key (h/key_named home (+ off (js/Number far)) mode) by (fn [own] (first (filterv (fn [c] (== (:own c) own)) (h/chords_in key)))) before (by a) final (by b)]
+                           (when (and before final (keep? far mode b) (== (count (:tones final)) 3) (.includes (:pcs final) pc) (if in-it (h/lean before in-it) (.includes (:pcs before) pc-before)))
                              {:id (str (:name key) " " a " " b) :key key :before (:id before) :last (:id final) :leans (when in-it (h/lean before in-it)) :root (nth (:tones final) 0) :minor (== (- (nth (:tones final) 1) (nth (:tones final) 0)) -3) :n n})))
-                       (js/Object.entries T)))
-        often (filterv (fn [c] (> (:n c) 1)) all) all (if (seq often) often all)
+                       (js/Object.entries table))))
+        own (fitting (table (if last? "last" "inner") (:mode home) degree) 0 (fn [] true)) often (filterv (fn [c] (> (:n c) 1)) own) own (if (seq often) often own)
+        major (fn [where] (filterv (fn [c] (not (some (fn [o] (== (:id o) (:id c))) own))) (fitting (table where "major" (- degree 3)) -3 (fn [far mode b] (and (== far "0") (== mode "major") (== b "I"))))))
+        there (if (and last? (== (:mode home) "minor")) (let [xs (major "last")] (if (seq xs) xs (major "inner"))) []) all (vec (concat own (mapv (fn [c] (assoc c :relative true)) there)))
         ;; where the last quarter but one has two notes, a chord that has only the second is as rare as anywhere
-        weight (fn [c] (* (:n c) (if (== (:leans c) "second") (:second h/LEANS) 1))) sum (reduce + 0 (map weight all))]
+        plain (fn [c] (* (:n c) (if (== (:leans c) "second") (:second h/LEANS) 1))) all-of (fn [xs] (reduce + 0 (map plain xs)))
+        part (if (and (seq own) (seq there)) (/ (* RELATIVE (all-of own)) (* (- 1 RELATIVE) (all-of there))) 1) weight (fn [c] (* (plain c) (if (:relative c) part 1))) sum (reduce + 0 (map weight all))]
     (vec (sort-by (fn [c] (- (:share c))) (mapv (fn [c] (assoc c :share (/ (weight c) sum))) all)))))
 
 (defn- drawn-of "One of some closes, as often as its share." [xs rnd]

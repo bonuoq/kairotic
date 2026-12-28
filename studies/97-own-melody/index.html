@@ -70,7 +70,7 @@ button:hover, button:focus-visible { border-color: var(--accent); }
 #chain button.sounding { background: color-mix(in srgb, var(--accent) 18%, var(--box)); }
 .alts { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .alt { text-align: left; border: 1px dashed var(--ghost); }
-.alt.on { border: 2px solid var(--ink); }
+.alt.on, .alt.fixed { border: 2px solid var(--ink); }
 .warn { color: var(--warn); }
 </style>
 <header>
@@ -94,6 +94,7 @@ button:hover, button:focus-visible { border-color: var(--accent); }
       <button id="play">▶ Play</button><button id="stop">■ Stop</button>
       <label>♩ = <input id="tempo" type="range" min="40" max="160" step="2" value="84"> <span id="tempo-n">84</span></label>
     </div>
+    <div id="keys"></div>
     <p id="status" class="key" role="status">Loading…</p>
   </section>
   <section>
@@ -162,12 +163,12 @@ window.kairoticVerovio.catch(function () {});
 // The engine (compiled from engine/*.cljc, here and in Studies 95 and 96) and the melodies first, as window.kairoticOwn;
 // then the page (ClojureScript, below).
 try {
-  const [Prelude, Harmony, Line, Bass, Motive, Sound, Load] = await Promise.all(["./kairotic/prelude.mjs", "./kairotic/harmony.mjs", "./kairotic/line.mjs", "./kairotic/bass.mjs", "./kairotic/motive.mjs",
+  const [Prelude, Harmony, Line, Bass, Motive, Key, Sound, Load] = await Promise.all(["./kairotic/prelude.mjs", "./kairotic/harmony.mjs", "./kairotic/line.mjs", "./kairotic/bass.mjs", "./kairotic/motive.mjs", "./kairotic/key.mjs",
     "../95-modulation/kairotic/sound.mjs", "../95-modulation/kairotic/load.mjs"].map((p) => import(p)));
   const [examples, melodies] = await Promise.all([Load.loadExamples(), Prelude.loadMelodies()]);
   let chorales = [];
   try { chorales = Prelude.chorales((await (await fetch("../_shared/chorales/phrases.json")).json()).phrases); } catch (e) { console.warn("no chorales", e); }
-  window.kairoticOwn = { prelude: Prelude, harmony: Harmony, line: Line, bass: Bass, motive: Motive, habits: Sound.bass_habits(examples), melodies: [...chorales, ...melodies] };
+  window.kairoticOwn = { prelude: Prelude, harmony: Harmony, line: Line, bass: Bass, motive: Motive, key: Key, habits: Sound.bass_habits(examples), melodies: [...chorales, ...melodies] };
   if (document.readyState === "loading") await new Promise((r) => window.addEventListener("DOMContentLoaded", r, { once: true }));
   scittle.core.eval_string(document.getElementById("page-cljs").textContent);
 } catch (e) {
@@ -186,13 +187,14 @@ try {
 (def Line (.-line B))
 (def Bass (.-bass B))
 (def Motive (.-motive B))
+(def Key (.-key B))
 (def habits (.-habits B))
 (def melodies (vec (.-melodies B)))
 (defn $ [id] (js/document.getElementById id))
 (defn esc [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace ">" "&gt;") (str/replace "'" "&#39;")))
 (defn plain "A title of the corpus, whose accents are written as HTML does." [s] (.. (.parseFromString (js/DOMParser.) s "text/html") -body -textContent))
 
-(defonce state (atom {:melody (if (some #(= "chorale-110" (.-id %)) melodies) "chorale-110" (.-id (first melodies))) :phrase 0 :close nil :source nil
+(defonce state (atom {:melody (if (some #(= "chorale-110" (.-id %)) melodies) "chorale-110" (.-id (first melodies))) :phrase 0 :key nil :close nil :source nil
                       :form (.-id (aget (.-forms Prelude) 0)) :first "line" :statements [] :on nil :number nil :how "drawn" :seed 1 :pins {} :bass {} :style "preludes" :place 0 :tempo 84
                       :moving "varied" :unused #{} :counter nil :side "both" :links "0.34" :figures {} :draw 1 :beat 0}))
 (defonce found (atom nil)) ; {:phrase :sources :source :cells :starred :result :through}
@@ -235,7 +237,7 @@ try {
     (swap! found assoc :maps maps :starred (set (mapcat (fn [cs] (.starred Prelude (into-array cs))) (vals maps))))))
 (defn cells-now [] (get-in @found [:maps (:form @state)]))
 (defn read-phrase! []
-  (let [{:keys [phrase close]} @state ps (vec (.-phrases (melody-now))) P (.phrase Prelude (nth ps phrase) close) sources (mapv #(.source Prelude P %) ps)]
+  (let [{:keys [phrase close]} @state ps (vec (.-phrases (melody-now))) p (nth ps phrase) P (.phrase Prelude (js/Object.assign #js {} p #js {:key (or (:key @state) (.-key p))}) close) sources (mapv #(.source Prelude P %) ps)]
     (reset! found {:phrase P :sources sources :source (nth sources (or (:source @state) phrase))})))
 (declare draw!)
 (defn ready! "After any change: the harmony, the motive, the map, the page." [] (compose!) (move!) (map!) (draw!))
@@ -249,7 +251,7 @@ try {
     (when (and (= "harmony" (:first @state)) (:result @found)) (swap! state assoc :pins (into {} (map-indexed vector (vec (.-ids (:result @found)))))))
     (swap! state #(-> % (update :statements conj st) (assoc :on (.-id cell))))))
 (defn another! "Another phrase: it opens with the place where its melody resembles it most, four times quicker if it can." [m]
-  (swap! state merge {:close nil :source nil :statements [] :on nil :number nil :pins {} :bass {} :place 0 :seed 1 :figures {} :unused #{} :counter nil :draw 1 :beat 0} m)
+  (swap! state merge {:key nil :close nil :source nil :statements [] :on nil :number nil :pins {} :bass {} :place 0 :seed 1 :figures {} :unused #{} :counter nil :draw 1 :beat 0} m)
   (read-phrase!)
   (when (.-close (:phrase @found))
     (map!)
@@ -386,7 +388,20 @@ try {
                      (mark! nil)
                      (set! (.-kairoticScored js/window) (inc (or (.-kairoticScored js/window) 0))))))
           (.catch (fn [e] (set! (.-textContent root) (str "The score could not be engraved: " (.-message e)))))))))
-(defn draw! [] (fill-lists!) (draw-status!) (draw-map!) (draw-statements!) (draw-harmony!) (draw-motion!) (draw-score!))
+(defn keys-now "The keys the phrase can be read in, the likeliest first, and the one it is given." []
+  (let [m (nth (vec (.-phrases (melody-now))) (:phrase @state))] {:given (.-key m) :readings (vec (.offered Key (.of_phrase Key m) (.-key m)))}))
+(defn why-key "Why a melody can be in a key, as counted in Bach's." [k]
+  (let [n (.-length (.-outside k))]
+    (str "it ends on " (aget (aget (.-degree_words Key) (.-mode k)) (.-last k)) ", as " (.-ended k) " of the " (.-of k) " phrases in " (.-mode k) " counted, and "
+         (if (zero? n) "all its notes are in the key" (str n (if (= n 1) " of its notes is" " of its notes are") " outside the key")))))
+(defn draw-keys! "The keys to choose from, with what each weighs, and why the one at work." []
+  (let [{:keys [given readings]} (keys-now) own (:key @state) now (or own given)]
+    (set! (.-innerHTML ($ "keys"))
+          (str "<div class='bar'><span class='key'>Its key, by the melody alone:</span>"
+               (apply str (for [k readings :let [n (.-name k)]]
+                            (str "<button class='alt" (cond (and own (= n now)) " fixed" (= n now) " on" :else "") "' data-key='" n "' title='" (esc (why-key k)) "'><b>" (key-text n) "</b>" (when (= n given) " ★") " <span class='key'>" (percent (.-share k)) "</span></button>")))
+               "</div>" (when-let [k (first (filter #(= now (.-name %)) readings))] (str "<p class='key'>" (key-text (.-name k)) ": " (why-key k) ". ★ is the one Bach's harmony has here, or the edition's.</p>"))))))
+(defn draw! [] (fill-lists!) (draw-keys!) (draw-status!) (draw-map!) (draw-statements!) (draw-harmony!) (draw-motion!) (draw-score!))
 
 ;; ── sound: Study 76's soft organ, the cantus and the line louder ──
 (defonce ac (atom nil)) (defonce sounding (atom [])) (defonce timers (atom []))
@@ -419,6 +434,7 @@ try {
   (let [st (first (filter #(= id (.id_of Line %)) (:statements @state)))]
     (swap! state assoc :on id :form (.-id (first (filter #(and (= (.-rate %) (.-rate st)) (= (.-turned %) (.-turned st)) (= (.-above %) (.-above st))) (.-forms Prelude)))))))
 (defn away! [id] (stop!) (swap! state (fn [s] (-> s (update :statements (fn [xs] (vec (remove #(= id (.id_of Line %)) xs)))) (update :on #(when-not (= id %) %))))) (ready!))
+(on "keys" "click" (fn [e] (when-let [b (.closest (.-target e) "[data-key]")] (stop!) (another! {:key (.getAttribute b "data-key")}))))
 (on "melody" "change" (fn [e] (stop!) (another! {:melody (val-of e) :phrase 0})))
 (on "phrase" "change" (fn [e] (stop!) (another! {:phrase (js/Number (val-of e))})))
 (on "close" "change" (fn [e] (swap! state assoc :close (val-of e) :pins {} :bass {}) (read-phrase!) (change! {})))

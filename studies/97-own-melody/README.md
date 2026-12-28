@@ -298,6 +298,27 @@ The chord Bach closes on is among those offered in 94 % of 326 phrases, and is t
 
 What is not right yet: a phrase goes through two keys at most, where 31 % of Bach's in the Orgelbüchlein change more than once; chords change only on the beat, where a quarter of his do so off it.
 
+### The key
+
+A melody does not say its key. Until now it was given: the edition's for a whole chorale, and for one phrase the key it ends in as Bach harmonises it, read from his four voices. Now both pages **offer the keys the melody alone can be read in**, each
+with what it weighs and why, and you choose; ★ is the one that was given, and stays until you do. A key weighs by how many of Bach's chorale melodies are in its mode, how many of them end on that degree, and how long they stay on each degree (`keys.edn`).
+
+It came from a question: why could chorale 345 not end on I of C major? In A minor it ends on the 5th, and the closes are counted by the mode of the chorale. The melody can be read in C (11 %, against 89 %), and that is how Bach has it in major in chorales 74, 80 and 98,
+where it ends on I. So:
+
+- Read in C, its last phrase closes on I first.
+- In A minor, the last phrase of a chorale can now close on I of the relative major too, with little weight: of the 17 counted in minor that end on the 3rd or the 5th of that chord, one does. How it closes there is taken from the chorales in major.
+
+Measured on the melodies kept out (`node tools/keys.mjs measure`):
+
+| | the key is the first | one of the first two | of the first three |
+|---|---|---|---|
+| a whole chorale (73) | 95 % | 97 % | 97 % |
+| one phrase (439) | 65 % | 83 % | 88 % |
+
+**Did the figures above owe something to a key that came from Bach's harmony?** For the whole chorale, no: the chord Bach closes a phrase on is offered in 94 % and first in 75 %, with the edition's key or with the likeliest one. For one phrase, yes: with the key given, the chord Bach ends on is offered
+in 94 % and first in 87 %; with the one the phrase alone says, in 68 % and 62 %. A phrase by itself often does not say where it goes.
+
 ### The melody's eighths
 
 A chorale's melody is not only quarters: half of the phrases (936 of 1,833) have shorter notes, and *Vater unser* has six pairs of eighths. Here they are all kept, in the score, in the sound and **in the motives**, which are read from the
@@ -370,9 +391,9 @@ ternary metres; the church modes; a likeness that hears the plan of the keys.
 ## Files
 
 `engine/harmony.cljc` (the chords, the ways, the draw), `engine/bass.cljc` (the bass), `engine/line.cljc` (the line and its rules), `engine/prelude.cljc`
-(the map, the likenesses, the voices, the trace), `engine/motive.cljc` (the motive), `engine/chorale.cljc` (the plan and the whole chorale), compiled to `kairotic/*.mjs` by Squint (`node tools/compile.mjs`).
-`tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs` and `tools/leaps.mjs` make the tables above.
-`steps.edn`: the counts, made by `node tools/steps.mjs`; `plan.edn`: the closes', by `node tools/plan.mjs`; `bass.edn`: the
+(the map, the likenesses, the voices, the trace), `engine/motive.cljc` (the motive), `engine/chorale.cljc` (the plan and the whole chorale), `engine/key.cljc` (the keys a melody can be read in), compiled to `kairotic/*.mjs` by Squint (`node tools/compile.mjs`).
+`tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs`, `tools/leaps.mjs` and `tools/keys.mjs` make the tables above.
+`steps.edn`: the counts, made by `node tools/steps.mjs`; `plan.edn`: the closes', by `node tools/plan.mjs`; `keys.edn`: the degrees of the melodies, by `node tools/keys.mjs`; `bass.edn`: the
 bass's, by `node tools/bass.mjs`, from the chorales and from a copy of the
 [Little Organ Book Dataset](https://github.com/yui-u/little-organ-analyses) (CC BY-NC 3.0), which is not kept here; what
 is said of its motives was counted there too. The chords under long notes (`begin-under` in `engine/prelude.cljc`) were counted in the scores of the nine preludes at

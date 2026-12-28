@@ -5,6 +5,7 @@ import * as S from "../../95-modulation/kairotic/sound.mjs";
 import { loadExamples } from "../../95-modulation/kairotic/load.mjs";
 import { readText } from "../../75-voice/kairotic/edn.mjs";
 import * as C from "../kairotic/chorale.mjs";
+import * as K from "../kairotic/key.mjs";
 import * as H from "../kairotic/harmony.mjs";
 import * as L from "../kairotic/line.mjs";
 import * as M from "../kairotic/motive.mjs";
@@ -145,6 +146,16 @@ export async function run() {
   is("…no voice goes over another", ordered);
   is("…one countermotive from the first phrase to the last", one);
   is(`…and the voices go on under the last note of each phrase: on ${moved} of ${joins}`, moved > 0.9 * joins);
+
+  // the keys a melody can be read in, and the relative major at the end of a chorale in minor
+  const m345 = ms.find((m) => m.id === "chorale-345"), ks = K.of_chorale(m345), named = (n) => ks.find((k) => k.name === n);
+  is(`a melody says its keys, the likeliest first: 345 in ${ks.slice(0, 2).map((k) => `${k.name} ${Math.round(100 * k.share)} %`).join(", ")}`, ks.length === 24 && ks[0].name === "am" && ks[1].name === "C" && Math.abs(ks.reduce((s, k) => s + k.share, 0) - 1) < 1e-9 && ks.every((k, i) => !i || ks[i - 1].share >= k.share));
+  is("…each with its why: the degree it ends on, and its notes outside", named("am").last === 7 && named("C").last === 4 && !named("C").outside.length && named("G").outside.length > 0 && K.readings([[{ midi: 60, quarters: 1 }, { midi: 61, quarters: 1 }, { midi: 60, quarters: 2 }]], "chorale", null).find((k) => k.name === "C").outside.join() === "61");
+  is("…the one that is given is always among those offered", K.offered(ks, "f#m").some((k) => k.name === "f#m") && K.offered(ks, "am").length === K.OFFERED);
+  is("…written with the signature nearest to the one given", K.readings([[{ midi: 63, quarters: 1 }]], "phrase", "cm").some((k) => k.name === "Eb") && K.readings([[{ midi: 63, quarters: 1 }]], "phrase", "B").some((k) => k.name === "D#" || k.name === "d#m"));
+  const c345 = C.chorale(m345, 1), ends = C.closes(c345, 5), rel = ends.filter((x) => x.relative), inC = C.chorale({ ...m345, home: "C" }, 1);
+  is(`a chorale in minor can end in its relative major, with little weight: ${rel.map((x) => x.id).join(", ")}`, rel.some((x) => x.id === "C V I") && Math.abs(rel.reduce((s, x) => s + x.share, 0) - C.RELATIVE) < 1e-9 && !ends[0].relative && !C.closes(c345, 0).some((x) => x.relative));
+  is("…and read in the relative major, it closes there first", C.closes(inC, 5)[0].id === "C V I" && !C.closes(inC, 5).some((x) => x.relative));
 
   let good = 0, voiced = 0, tried = 0;
   for (const m of ms.filter((_, i) => i % 6 === 0)) for (const len of [1, 2]) { const k = C.chorale(m, len), pl = C.plan(k, {}, 1), x = C.compose(BH, k, pl, { seeds: pl.map(() => 2) }); tried++; if (right(k, pl, x)) good++; if (x.setting?.voices) voiced++; }
