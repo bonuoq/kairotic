@@ -49,7 +49,7 @@ No hay calificación: al lector se le dice qué ha pasado (qué notas han sonado
 
 ## Sobre un patch
 
-[`patch.html`](patch.html) es el mismo modelo sobre **un patch de Kairotic**: cuatro páginas sobre una melodía, su canon,
+[`patch.html`](patch.html) es el mismo modelo sobre **un patch de Kairotic**. Se abre con cuatro páginas sobre una melodía, su canon,
 el lector que toca una de sus voces y el patch que lo toca todo. La app está en un marco junto al texto, con una sola obra cuyas líneas (`@melody`, `@answer`,
 `@sound`, `@main`) nombran las páginas. Hay una obra y una historia: las del patch.
 
@@ -70,8 +70,26 @@ el lector que toca una de sus voces y el patch que lo toca todo. La app está en
   Estudio 81, sin cambios; al lector se le cuenta lo que ha pasado, sin nota. Se toca con las teclas del ordenador, el
   teclado de la página o MIDI.
 
+### Una lección: *De una melodía a un preludio*
+
+[`patch.html?notebook=prelude`](patch.html?notebook=prelude) es una lección entera: *Ah ! vous dirai-je, maman* baja por
+las cajas `cac`, una capa por página: cómo acaba, un bajo, las voces de en medio (o la mano derecha de un continuo), las
+notas que corren. Empieza con el preludio hecho, a un número de distancia de los acordes solos o de las semicorcheas, y
+acaba con el lector cambiando la melodía. Es un cuaderno, y no una lección de la app, porque lo que se elige en una página
+tiene que seguir ahí en la siguiente.
+
+- **Todas las capas están en una sola línea**, `@main`, porque una fila pulsada en una caja `cac` es un estado de esa caja:
+  otra instancia de la línea no lo tendría. Por eso la página nombra las cajas que enseña, `:boxes [:melody :ending]`, y
+  se colocan una debajo de otra. La `presentation` de la app recibe esos lugares y no escribe nada en el patch.
+- **Se rehace lo que hay debajo de una elección**; lo de encima no se toca. El primer bajo y las primeras voces están
+  guardados en la obra, así que todo suena un segundo después de abrirse, mientras `cac bass` busca otros (de tres a cinco
+  segundos el primero, hasta cuarenta todos).
+- **`:limits`** dice entre qué valores puede estar un número del texto: `[["@main" :figuration 0] 0 5]`.
+- **Parar es silencio, no ■**: se manda parar a los que tocan y el patch sigue, porque ■ empieza todas las cajas de nuevo y
+  se perdería lo elegido.
+
 La obra se escribe línea a línea como código (`notebooks/canon.work.edn`), como lo muestra la pestaña Code. El enlace es
-un solo archivo, `kairotic/window.cljs`, que se evalúa en el marco, donde está el REPL; la app no se ha cambiado. No se
+un solo archivo, `kairotic/window.cljs`, que se evalúa en el marco, donde está el REPL; de la app solo ha cambiado que `presentation` admite lugares. No se
 guarda nada: el marco es una incrustación (`?embed`).
 
 Necesita la app a su lado: en Pages está; en un clon, antes, `node site/build.mjs`.
@@ -82,6 +100,10 @@ Lo que ha enseñado de la app, por decidir allí:
 - `score` y `tree` dibujaban un canon como si las dos voces empezaran juntas, con un pentagrama de más, cuando su retraso
   no era un número entero de compases (`mt canon 2 7` en 4/4). Corregido en la app.
 - Si se arranca desde otra línea antes de que main haya sonado, ▶ no manda los trees; la ventana los pide.
+- Lo que se pulsa en una caja `cac` (un bajo, un nivel, un compás fijado) no queda escrito en el patch: ■ lo pierde, y
+  reescribir el texto de la caja, también.
+- `cac judge` a cuatro voces dice la primera regla rota y nada más; su ayuda promete el tree con un porqué en cada nota.
+  Además pide a una melodía dada dos reglas (cómo salta y cómo acaba) que `cac inner` no le pide: aquí un estilo las aparta.
 - En un marco, pulsar en el patch no lleva el foco del teclado; lo da la página.
 
 ## Qué ha cambiado en otros sitios
@@ -95,8 +117,8 @@ Lo que ha enseñado de la app, por decidir allí:
 ## Lo que aún no hay
 
 - El cuaderno no se guarda: al recargar la página empieza de nuevo.
-- Las líneas de las seis páginas son del estudio; solo las de las cuatro de `patch.html` son de una obra en la app.
-- Ninguna lección de la app funciona dentro de una página.
+- Las líneas de las seis páginas son del estudio; solo las de `patch.html` son de una obra en la app.
+- Ninguna lección de la app funciona dentro de una página: la del preludio se ha escrito como cuaderno desde el principio.
 - El ejercicio no se toca con micrófono, que oiría también el patch; sus tempos no se pueden arrastrar en el texto.
 
 ## Pruebas

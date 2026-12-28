@@ -16,6 +16,12 @@
   drew both voices starting together, and `score` a staff too many. The comes now waits on its rests, its notes barred
   again and tied over the bar lines. Only the drawing changes; a comes with a tuplet across a bar line, or with grace
   notes, is still drawn as before.
+- **Study 98: a lesson as a notebook, *From a tune to a prelude*** (#650, #323). Eight pages over one patch: a tune, how it
+  ends, a bass, the voices between, a continuo, the notes that run, a rule broken, a tune of your own. What is chosen
+  in one layer stays, and the layers under it are redone, by the `cac` boxes. A page may name the boxes it shows
+  (`:boxes`), and a notebook the limits of its numbers (`:limits`). Its Stop no longer undoes what was chosen in a box.
+- **`(presentation {:b2 [0 0] :b7 [0 260]})`** (#650) presents those boxes there without writing anything in the patch, so
+  one line can be shown in several ways. `(presentation)` and *Present* are as before.
 - **Study 98: an exercise on a page of the notebook** (#650, #613). An exercise of Study 81 may take its notes from a line
   of a work (`:source :line`): the reader plays the second voice of the canon, as they have left it, against the patch.
 - **Study 98: a notebook to learn with** (#650). Pages of text over the lines of one work: a note dragged, a tempo moved in

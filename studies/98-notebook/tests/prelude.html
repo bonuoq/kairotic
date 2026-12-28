@@ -1,0 +1,117 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 98 · the lesson from a tune to a prelude · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../patch.html?notebook=prelude" style="width:1280px;height:900px;border:0"></iframe>
+<script type="module">
+// The lesson read as a reader would, with the app and cac's engines in its frame (node site/build.mjs first): each page
+// shows its boxes of one line, what is chosen on one is there on the next, and the layers under it are redone.
+localStorage.setItem("kairotic.lang", "en");
+const results = [], errors = [];
+const is = (what, ok) => results.push([what, !!ok]);
+const frame = document.getElementById("page");
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+frame.contentWindow.location.reload();
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+const w = frame.contentWindow, d = frame.contentDocument;
+w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+const rest = (ms) => new Promise((r) => setTimeout(r, ms));
+const wait = async (ok, ms = 10000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await rest(30); } return false; };
+const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)];
+const offers = () => $$("#offers .offer b").map((b) => b.textContent).join();
+const point = (type, el, x, y) => el.dispatchEvent(new w.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+try {
+  if (!(await wait(() => w.kairoticReady || $("#status").textContent.startsWith("Error"), 90000)) || !w.kairoticReady) throw new Error($("#status").textContent);
+  const { win, app } = w.kairoticNotebook;
+  const clj = (s) => app.scittle.core.eval_string(`(in-ns 'user) (pr-str (do ${s}))`);
+  const state = () => win.state(), go = (id) => $(`#map [data-go="${id}"]`).click();
+  // what a box shows, and the tree it holds or is offered (named as the work names them)
+  const sub = (b) => clj(`(str (:main (second (last-shown (rid ${b})))) " | " (:sub (second (last-shown (rid ${b})))))`);
+  const tree = (b) => clj(`(str (or (get-in (preview) [:boxes (rid ${b}) :data :tree]) (tree-data (rid ${b}))))`);
+  const score = () => clj("(str (:tree (second (last-shown (rid :prelude)))))");
+  const shown = () => clj("(mapv (fn [[id b]] (:name b)) (sort-by (fn [[_ b]] (:y b)) (:boxes (scene-of (current)))))");
+  const size = () => +clj("(history-size)");
+
+  is(`it opens on the whole prelude, no problems in the notebook (${$("#wrong").textContent})`, $("#wrong").textContent === "" && $("#page-title").textContent === "It sounds already" && state().on === "@main" && shown() === "[:prelude]");
+  is("…its bass already chosen, so the prelude is there before cac bass has found one", await wait(() => score().includes("alto")) && !clj("(str (:rows (second (last-shown (rid :basses)))))").includes("label"));
+  is("…and the patch is as its author left it, the way a page shows it written nowhere", state().lines["@main"] === "author");
+
+  // the level dragged in the text, beyond its last one: it stays within what the notebook says
+  const two = score(), n0 = size(), el = $("#text .live"), b = el.getBoundingClientRect(), x = b.left + 3, y = b.top + 8;
+  $('[data-act="hear"]').click();
+  is("heard", await wait(() => +clj("(first (last-shown (rid :play-prelude)))") > 0.2));
+  point("pointerdown", el, x, y); point("pointermove", w, x + 12, y); point("pointermove", w, x + 120, y);
+  is(`dragged past the last level, it stays at 5 (${$("#text .live").textContent})`, $("#text .live").textContent === "5" && size() === n0);
+  is("…and the prelude is written with sixteenths while it is held", await wait(() => score() !== two && score().includes(":dur 0.25")));
+  point("pointerup", w, x + 120, y);
+  is("let go: one point of the history, and the first layer offered", size() === n0 + 1 && offers() === "Only the tune");
+  is("…still sounding", state().playing);
+
+  go("ending");
+  is(`the next page: the tune and how it may end (${shown()})`, shown() === "[:melody :ending]" && !state().playing);
+  go("bass");
+  is("the basses for that ending", shown() === "[:basses :bass]" && await wait(() => +clj("(count (:rows (second (last-shown (rid :basses)))))") > 1, 40000));
+  const bass = tree(":bass"), voices = tree(":voices");
+  clj("(send! (rid :basses) [:choose 1])");
+  is("another bass chosen: it is offered in the tree", await wait(() => tree(":bass") !== bass));
+  is("…and the voices over it written again", await wait(() => tree(":voices") !== voices));
+  const chosen = tree(":bass");
+  $('[data-act="hear"]').click();
+  is("heard on its own page", await wait(() => +clj("(first (last-shown (rid :play-bass)))") > 0.2));
+  $('[data-act="stop"]').click();
+  await rest(400);
+  is("stopped, and what was chosen is still chosen", !state().playing && tree(":bass") === chosen);
+
+  go("voices");
+  is("the voices between, over the bass chosen", shown() === "[:inner :voices]" && tree(":bass") === chosen);
+  const overlap = () => clj("(let [bs (sort-by :y (map (fn [[id b]] (assoc b :h (second (box-dims id b)))) (:boxes (scene-of (current)))))] (every? (fn [[a b]] (<= (+ (:y a) (:h a)) (:y b))) (partition 2 1 bs)))");
+  is("…no box over another", await wait(() => overlap() === "true"));
+  go("continuo");
+  is(`a keyboard's right hand on the same bass (${sub(":continuo")})`, shown() === "[:continuo :continuo-score]" && await wait(() => sub(":continuo").startsWith('"cac partimento · continuo-2')) && tree(":bass") === chosen);
+  go("figuration");
+  is("the figuration, at the level left on the first page", shown() === "[:figuration :prelude]" && sub(":figuration").includes("5 with sixteenths"));
+
+  // a measure kept, and the level changed: that measure is as it was
+  const moves = () => clj('(str (get-in (second (last-shown (rid :figuration))) [:who]))');
+  clj("(send! (rid :figuration) [:bar 1 :frozen])");
+  await rest(700);
+  const measure = () => clj("(mapv (fn [v] (mapv (fn [e] [(:t e) (:pitch e)]) (filter (fn [e] (< (:t e) 4)) (mt/events v)))) (filter vector? (rest (rest (:tree (second (last-shown (rid :prelude))))))))");
+  const one = measure(), who = moves(), whole = score();
+  clj("(send! (rid :figuration) [:level 1])");
+  is(`a measure kept and the level lowered: the rest redone, that one as it was`, await wait(() => moves() !== who && score() !== whole) && measure() === one);
+
+  // a note moved in the voices: the judge says what it breaks
+  go("rule");
+  is("the voices, and who judges them", shown() === "[:voices :given :judge]");
+  clj("(keep! (rid :voices))");
+  await rest(500);
+  is(`the engine's own voices keep the rules (${sub(":judge")})`, await wait(() => sub(":judge").includes("✓ by the rules")));
+  const judged = sub(":judge"), before = tree(":voices");
+  clj("(let [id (rid :voices)] (select-tree-note! id (nth (filter :src (get @ct-pieces id)) 20) id))");
+  for (let k = 0; k < 2; k++) app.document.dispatchEvent(new app.KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
+  is(`a note of a voice moved: another judgement (${judged} → ${sub(":judge")})`, await wait(() => tree(":voices") !== before && sub(":judge") !== judged && sub(":judge").includes("✗")));
+  is(`…and the last page offered (${offers()})`, await wait(() => offers().startsWith("Yours")));
+
+  // another tune: everything under it again
+  go("yours");
+  is("the tune and its prelude", shown() === "[:melody :basses :prelude]");
+  // (the tune as a layer has it: its pitches)
+  const tune = (s) => [...(s.split("[:voice")[1] || "").matchAll(/:pitch \\*"([^"\\]+)/g)].map((m) => m[1]).join(" ");
+  const room = "(defn room [r] (.includes (str (:side2 r)) \"chorale\")) ";
+  clj("(let [id (rid :melody)] (select-tree-note! id (nth (filter :src (get @ct-pieces id)) 4) id))");
+  app.document.dispatchEvent(new app.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+  app.document.dispatchEvent(new app.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+  is("a note of the tune moved: basses for it, and one with room for four voices", await wait(() => tune(tree(":bass")).startsWith("c5 c5 g5 g5 g5 a5") && clj(room + "(boolean (some room (:rows (second (last-shown (rid :basses))))))") === "true", 40000));
+  clj(room + "(let [rows (:rows (second (last-shown (rid :basses))))] (send! (rid :basses) [:choose (first (keep-indexed (fn [i r] (when (room r) i)) rows))]))");
+  is("…chosen: the whole prelude written again for it", await wait(() => tune(score()).startsWith("c5 c5 g5 g5 g5 a5"), 30000));
+  $('[data-act="whole"]').click();
+  is(`all its boxes: the patch that makes it (${clj("(count (:boxes (scene-of (current))))")})`, !state().presented && +clj("(count (:boxes (scene-of (current))))") === 24);
+  $("#lang").click();
+  is("in Spanish too", $("#title").textContent.startsWith("De una melodía"));
+} catch (e) { is("no error: " + (e.stack || e), false); }
+is("no page errors" + (errors.length ? ": " + errors.join(" · ") : ""), !errors.length);
+const failed = results.filter((r) => !r[1]).map((r) => r[0]);
+document.getElementById("out").textContent = results.map((r) => (r[1] ? "✓ " : "✗ ") + r[0]).join("\n");
+window.kairoticResults = { total: results.length, failed };
+</script>

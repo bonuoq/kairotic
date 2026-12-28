@@ -1,0 +1,108 @@
+; SPDX-License-Identifier: MPL-2.0
+; The work of the notebook prelude: one patch of Kairotic, a layer under another, as its author leaves it. The tune (Ah !
+; vous dirai-je, maman, as in K. 265, bars 1–8) goes down through cac: how it ends, a bass, the voices between, the notes
+; that run. Each layer is worked out from the one above, so what is chosen in one stays, and what is under it is redone.
+; They are all in one line, for a choice pressed in a box is that box's: another instance of the line would not have it.
+; The trees written in :bass and :voices are the first that cac bass and cac inner give, kept, so that it all sounds
+; before the engines have found them.
+{"@sound"
+ [(box :b1 "inlet" 40 40)
+  (box :b2 "inlet" 160 40)
+  (box :b3 "synth~" 40 110)
+  (box :b4 "gain~ 0.5" 40 180)
+  (box :b5 "outlet~" 40 250)
+  (connect :b1 0 :b3 0)
+  (connect :b2 0 :b3 1)
+  (connect :b3 0 :b4 0)
+  (connect :b4 0 :b5 0)]
+
+ "@main"
+ [(box :melody "tree" 40 40)
+  (tree! :melody [:voice {:key "C major"} [:measure {:meter [4 4]} "c5/1 c5 g5 g5"]
+                                          [:measure "a5/1 a5 g5/2"]
+                                          [:measure "f5/1 f5 e5 e5"]
+                                          [:measure "d5/1 d5 c5/2"]])
+  (box :ending "cac cadence" 40 190)
+  (box :basses "cac bass" 40 490)
+  (box :bass "tree" 40 790)
+  (tree! :bass [:piece {:key "C major" :passage true :cadence {:type :authentic :key "C major" :id "C|authentic|ii6/5 fa,sol,do|plain|held 1"}}
+                [:voice {:name "soprano"} [:note {:pitch "c5" :dur 1}] [:note {:pitch "c5" :dur 1}] [:note {:pitch "g5" :dur 1}] [:note {:pitch "g5" :dur 1}]
+                                          [:note {:pitch "a5" :dur 1}] [:note {:pitch "a5" :dur 1}] [:note {:pitch "g5" :dur 2}]
+                                          [:note {:pitch "f5" :dur 1}] [:note {:pitch "f5" :dur 1}] [:note {:pitch "e5" :dur 1}] [:note {:pitch "e5" :dur 1}]
+                                          [:note {:pitch "d5" :dur 1}] [:note {:pitch "d5" :dur 1}] [:note {:pitch "c5" :dur 2}]]
+                [:voice {:name "bass"} [:note {:pitch "c3" :dur 1 :fig "5/3"}] [:note {:pitch "a2" :dur 1 :fig "5/3"}] [:note {:pitch "e3" :dur 1 :fig "5/3"}] [:note {:pitch "g3" :dur 1 :fig "5/3"}]
+                                       [:note {:pitch "f3" :dur 1 :fig "6/3"}] [:note {:pitch "d3" :dur 1 :fig "5/3"}] [:note {:pitch "g2" :dur 1 :fig "5/3"}] [:note {:pitch "c3" :dur 1 :fig "5/3"}]
+                                       [:note {:pitch "d3" :dur 1 :fig "5/3"}] [:note {:pitch "b2" :dur 1 :fig "5/3"}] [:note {:pitch "a2" :dur 1 :fig "5/3"}] [:note {:pitch "c3" :dur 1 :fig "5/3"}]
+                                       [:note {:pitch "f2" :dur 1 :fig "6/5"}] [:note {:pitch "g2" :dur 1 :fig "5/3"}] [:note {:pitch "c3" :dur 2 :fig "5/3"}]]])
+  (box :inner "cac inner" 520 40)
+  (box :voices "tree" 520 310)
+  (tree! :voices [:piece {:key "C major" :style "bach-4"}
+                  [:voice {:name "soprano"} [:note {:pitch "c5" :dur 1}] [:note {:pitch "c5" :dur 1}] [:note {:pitch "g5" :dur 1}] [:note {:pitch "g5" :dur 1}]
+                                           [:note {:pitch "a5" :dur 1}] [:note {:pitch "a5" :dur 1}] [:note {:pitch "g5" :dur 2}] [:note {:pitch "f5" :dur 1}]
+                                           [:note {:pitch "f5" :dur 1}] [:note {:pitch "e5" :dur 1}] [:note {:pitch "e5" :dur 1}] [:note {:pitch "d5" :dur 1}]
+                                           [:note {:pitch "d5" :dur 1}] [:note {:pitch "c5" :dur 2}]]
+                  [:voice {:name "alto"} [:note {:pitch "g4" :dur 1}] [:note {:pitch "a4" :dur 1}] [:note {:pitch "b4" :dur 2}] [:note {:pitch "a4" :dur 1}]
+                                        [:note {:pitch "d5" :dur 1}] [:note {:pitch "b4" :dur 1}] [:note {:pitch "c5" :dur 1}] [:note {:pitch "a4" :dur 1}]
+                                        [:note {:pitch "d5" :dur 1}] [:note {:pitch "c5" :dur 3}] [:note {:pitch "b4" :dur 1}] [:note {:pitch "g4" :dur 2}]]
+                  [:voice {:name "tenor"} [:note {:pitch "e4" :dur 3}] [:note {:pitch "d4" :dur 2}] [:note {:pitch "f4" :dur 1}] [:note {:pitch "d4" :dur 1}]
+                                         [:note {:pitch "e4" :dur 1}] [:note {:pitch "d4" :dur 2}] [:note {:pitch "a4" :dur 1}] [:note {:pitch "g4" :dur 1}]
+                                         [:note {:pitch "a4" :dur 1}] [:note {:pitch "g4" :dur 1}] [:note {:pitch "e4" :dur 2}]]
+                  [:voice {:name "bass"} [:note {:pitch "c3" :dur 1 :deg 1 :fig "5/3"}] [:note {:pitch "a2" :dur 1 :deg 6 :fig "5/3"}] [:note {:pitch "e3" :dur 1 :deg 3 :fig "5/3"}] [:note {:pitch "g3" :dur 1 :deg 5 :fig "5/3"}]
+                                        [:note {:pitch "f3" :dur 1 :deg 4 :fig "6/3"}] [:note {:pitch "d3" :dur 1 :deg 2 :fig "5/3"}] [:note {:pitch "g2" :dur 1 :deg 5 :fig "5/3"}] [:note {:pitch "c3" :dur 1 :deg 1 :fig "5/3"}]
+                                        [:note {:pitch "d3" :dur 1 :deg 2 :fig "5/3"}] [:note {:pitch "b2" :dur 1 :deg 7 :fig "5/3"}] [:note {:pitch "a2" :dur 1 :deg 6 :fig "5/3"}] [:note {:pitch "c3" :dur 1 :deg 1 :fig "5/3"}]
+                                        [:note {:pitch "f2" :dur 1 :deg 4 :fig "6/5/3"}] [:note {:pitch "g2" :dur 1 :deg 5 :fig "5/3"}] [:note {:pitch "c3" :dur 2 :deg 1 :fig "5/3"}]]])
+  (box :judge "cac judge" 520 700)
+  ; (the tune is given, not written by the engine: two rules about how a top voice leaps and ends are not asked of it)
+  (box :given "msg [:style {:style :tune-given :extends :bach-4 :voice {:rules [[:leaps {:turn false}] [:edges false]]}}]" 40 1100)
+  (box :figuration "cac figuration 2" 1000 40)
+  (box :prelude "score" 1000 410)
+  (resize :prelude 640 360)
+  (box :continuo "cac partimento 3 nil 0.5 1 0 nil continuo-2" 520 780)
+  (box :continuo-score "score" 520 860)
+  (connect :melody 0 :ending 0)
+  (connect :ending 0 :basses 0)
+  (connect :basses 0 :bass 0)
+  (connect :bass 0 :inner 0)
+  (connect :bass 0 :continuo 0)
+  (connect :continuo 0 :continuo-score 0)
+  (connect :inner 0 :voices 0)
+  (connect :voices 0 :judge 0)
+  (connect :voices 0 :given 0)
+  (connect :given 0 :judge 0)
+  (connect :voices 0 :figuration 0)
+  (connect :figuration 0 :prelude 0)
+  ; what sounds: a player for each layer
+  (box :hear-ending "msg :bang" 1000 900)
+  (box :hear-bass "msg :bang" 1130 900)
+  (box :hear-voices "msg :bang" 1260 900)
+  (box :hear-continuo "msg :bang" 1390 900)
+  (box :hear-prelude "msg :bang" 1520 900)
+  (box :play-ending "mt play loop" 1000 960)
+  (box :play-bass "mt play loop" 1130 960)
+  (box :play-voices "mt play loop" 1260 960)
+  (box :play-continuo "mt play loop" 1390 960)
+  (box :play-prelude "mt play loop" 1520 960)
+  (box :sound "lab~ @sound" 1000 1040)
+  (box :out "dac~" 1000 1100)
+  (connect :ending 0 :play-ending 0)
+  (connect :bass 0 :play-bass 0)
+  (connect :voices 0 :play-voices 0)
+  (connect :continuo 0 :play-continuo 0)
+  (connect :figuration 0 :play-prelude 0)
+  (connect :hear-ending 0 :play-ending 0)
+  (connect :hear-bass 0 :play-bass 0)
+  (connect :hear-voices 0 :play-voices 0)
+  (connect :hear-continuo 0 :play-continuo 0)
+  (connect :hear-prelude 0 :play-prelude 0)
+  (connect :play-ending 0 :sound 0)
+  (connect :play-ending 1 :sound 1)
+  (connect :play-bass 0 :sound 0)
+  (connect :play-bass 1 :sound 1)
+  (connect :play-voices 0 :sound 0)
+  (connect :play-voices 1 :sound 1)
+  (connect :play-continuo 0 :sound 0)
+  (connect :play-continuo 1 :sound 1)
+  (connect :play-prelude 0 :sound 0)
+  (connect :play-prelude 1 :sound 1)
+  (connect :sound 0 :out 0)
+  (connect :sound 0 :out 1)]}

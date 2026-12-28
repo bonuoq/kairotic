@@ -27,6 +27,15 @@ export async function present(page, check) {
   check("... as one event", Number(await cljs(page, events)) === before + 1, await cljs(page, events));
   await cljs(page, `(unpresent ${a}) (unpresent ${b})`);
 
+  // a view of it: the boxes and their places given, nothing written in the patch (Study 98's pages)
+  before = Number(await cljs(page, events));
+  await cljs(page, `(presentation {${a} [0 0] ${c} [10 60]})`);
+  const scene = "(mapv (fn [[_ b]] [(:x b) (:y b)]) (:boxes (scene-of (current))))";
+  check("presentation with places shows those boxes there", (await cljs(page, scene)) === "[[0 0] [10 60]]", await cljs(page, scene));
+  check("... and writes nothing", Number(await cljs(page, events)) === before && (await cljs(page, placed(a))) === "nil");
+  await cljs(page, "(presentation)");
+  check("... (presentation) goes back to the patch", (await cljs(page, "@pres-mode")) === "false" && (await cljs(page, `(:x (get-in (scene-of (current)) [:boxes ${a}]))`)) === "2800");
+
   // the button with boxes selected: it asks first
   await cljs(page, `(swap! ui assoc :sel [:boxes #{${a} ${b}}])`);
   await page.click("#pres-toggle");
