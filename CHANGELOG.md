@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **An example work: *One sound, two ways*** (#382). One low E and its harmonics: a Mongolian throat singer, or a jaw harp,
+  draws a melody from them, and an ensemble shares them out until they are one timbre, as at the opening of Grisey's
+  *Partiels*. Drag a harmonic of the melody or how loud each one is, and both scores follow; `drift` stretches or
+  compresses the series, and is heard and drawn. Its README (English and Spanish) says what it simplifies of each music.
 - **What is pressed in a `cac` box is written in the work** (@kairotic/cac 0.24.0, #323, #650). A cadence, a bass, an
   alternative, another realization, a level, a voice held, a note fixed or a measure kept were lost with ■, on closing the
   work and when the box's text was rewritten. Each press is now a step of the history, in the box's data: ⌘Z undoes it, and
