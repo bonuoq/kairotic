@@ -160,8 +160,8 @@ Las demás lo dicen con ⚠: quintas u octavas seguidas con la línea, o el teno
 
 ## Los motivos
 
-Las voces que no llevan la línea se mueven con **motivos de todas las partes de la propia frase**: un pulso de ella en semicorcheas,
-desde cada una de sus notas, cada dibujo una sola vez (3 o 4 por frase). El motivo lo lleva una voz cada vez, y va de su nota a la siguiente que ya
+Las voces que no llevan la línea se mueven con **motivos de todas las partes de la propia frase**: cuatro de sus movimientos en semicorcheas,
+desde cada una de sus notas, cada dibujo una sola vez (2 o 3 por frase). Una nota que la frase repite es una sola más larga, así que ninguna figura repite nota. El motivo lo lleva una voz cada vez, y va de su nota a la siguiente que ya
 tenía, así que acordes, bajo y voces se quedan como están. Donde la línea va en semicorcheas, y bajo la última nota, no se añade nada.
 
 **No se llenan todas las semicorcheas.** Un pulso tiene uno de cinco ritmos (x empieza, - sigue): `xxxx`, `x-x-`, `x-xx`, `xxx-`, `x--x`. Los más
@@ -171,29 +171,29 @@ pueden moverse *variadas como en el Orgelbüchlein de Bach*, *con pulsos de desc
 Cuánto respetarlos y cuánto variar está contado en 39 preludios del Orgelbüchlein, en las voces que no llevan el coral, pulso a pulso
 (4653 pulsos con movimiento; los ritmos, en los 35 cuyo pulso se divide en cuatro; la mediana de las piezas). Al lado, lo que sortea la página en 82 frases
 apartadas, con una entrada cuatro veces más rápida, cuatro sorteos cada una (`node tools/motive.mjs 5/16` a `7/16`), y lo mismo solo con el
-primer motivo y todo en semicorcheas, casi como estaba antes:
+primer motivo y todo en semicorcheas. Se mueve una voz cada vez:
 
 | | Bach | variado | un motivo, semicorcheas |
 |---|---|---|---|
-| en 7 pulsos con movimiento de una voz: ritmos distintos | 2,2 | 2,7 | 1 |
-| … ritmos y dibujos distintos | 4,9 | 5,2 | 3,4 |
-| una voz que sigue moviéndose: el mismo ritmo en el pulso siguiente | 51 % | 53 % | 100 % |
-| … el mismo ritmo y dibujo | 13 % | 16 % | 39 % |
-| la voz que se mueve se mueve en el pulso siguiente | 87 % | 87 % | 87 % |
-| con el dibujo de un motivo, o invertido | – | 88 % | 57 % |
-| los mismos intervalos exactos | 29 % | 10 % | 2 % |
-| movimientos por grado | 73 % | 58 % | 55 % |
+| en 7 pulsos con movimiento de una voz: ritmos distintos | 2,2 | 2,9 | 1 |
+| … ritmos y dibujos distintos | 4,9 | 5,5 | 4,0 |
+| una voz que sigue moviéndose: el mismo ritmo en el pulso siguiente | 51 % | 43 % | 100 % |
+| … el mismo ritmo y dibujo | 13 % | 3 % | 6 % |
+| la voz que se mueve se mueve en el pulso siguiente | 87 % | 84 % | 81 % |
+| con el dibujo de un motivo, o invertido | – | 82 % | 50 % |
+| los mismos intervalos exactos | 29 % | 8 % | 1 % |
+| movimientos por grado | 73 % | 67 % | 74 % |
 
-Con más motivos donde elegir hace menos falta girar un movimiento de uno: el 12 % de las figuras, frente al 43 %. Un dibujo de dos notas
+Con más motivos donde elegir hace menos falta girar un movimiento de uno: el 18 % de las figuras, frente al 50 %. Un dibujo de dos notas
 dice poco por sí solo: lo que se oye como motivo son sobre todo las figuras de cuatro.
 
-**Sigue saltando más que Bach, y conserva menos los intervalos**: cada voz tiene que llegar a la nota que ya tenía, y él elegiría
+**Conserva menos los intervalos que Bach**: cada voz tiene que llegar a la nota que ya tenía, y él elegiría
 también esas notas para el motivo.
 
 A una nota que no es del acorde se llega y se sale por grado; ni saltos de tritono o de séptima; ninguna voz por encima de otra; ni
-quintas ni octavas seguidas. Un pulso tiene unas 150 figuras que cumplen las reglas. Haz clic en uno para verlas, cada una con su ritmo y la letra
+quintas ni octavas seguidas. Un pulso tiene unas 100 figuras que cumplen las reglas. Haz clic en uno para verlas, cada una con su ritmo y la letra
 de su motivo: ↕ es invertida, ≈ tiene un movimiento girado. La que elijas se queda cuando se sortea el resto. Haz clic en un motivo para dejarlo fuera. Una
-frase que nunca se mueve dos veces en un pulso no tiene ninguno.
+frase que nunca se mueve dos veces no tiene ninguno.
 
 ## El contramotivo
 
@@ -211,17 +211,38 @@ Contado en el Orgelbüchlein (2307 parejas de voces que se mueven en un mismo pu
 
 | | Bach | aquí |
 |---|---|---|
-| pulsos en que se mueven dos voces (Bach: o más) | 85 % | 86 % |
+| pulsos en que se mueven dos voces (Bach: o más) | 85 % | 82 % |
 | las dos con el mismo ritmo | 20 % | 13 % |
-| empieza algo en cada semicorchea | 80 % | 90 % |
-| atacadas a la vez: una tercera o una sexta | 64 % | 62 % |
-| las mismas dos voces en el pulso siguiente, si en los dos se mueven dos | 63 % | 89 % |
+| empieza algo en cada semicorchea | 80 % | 80 % |
+| atacadas a la vez: una tercera o una sexta | 64 % | 61 % |
+| las mismas dos voces en el pulso siguiente, si en los dos se mueven dos | 63 % | 76 % |
 
-★ cabe por los dos lados en el 91 % de los pulsos con movimiento, y los dos se cambian de lado en el 16 % de los que van seguidos.
+★ cabe por los dos lados en el 89 % de los pulsos con movimiento, y los dos se cambian de lado en el 19 % de los que van seguidos.
 
 Lo que Bach no hace ahí, y esto sí: él no se queda con una sola pareja. En ventanas de un pulso, una pareja suya vuelve con las voces cambiadas no más que al
 azar (30 %), y en ventanas de dos pulsos solo en sus preludios largos (13 %, al azar 2 %; sobre todo en BWV 655, 661 y 688). Cada cuánto se cambian aquí es una
 propuesta. Tampoco empieza la respuesta con las notas del coral: sus motivos vienen tanto en el primer pulso de una nota larga como en los demás (80 y 84 %).
+
+## Enlaces libres, y las semicorcheas repartidas
+
+Tras escucharlo: la pareja cansa donde la armonía apenas se mueve, o bajo una nota larga sin línea; a las voces les faltaban enlaces libres y no se repartían las
+semicorcheas; y una semicorchea repetida pide ser una nota más larga. Cada cosa se contó antes, en 35 preludios (2123 pulsos) y en esta página como estaba, y como está ahora (84 y 87
+sorteos, con una entrada y sin ella):
+
+| | Bach | antes | ahora |
+|---|---|---|---|
+| semicorcheas que repiten la nota anterior | 3,9 % | 22–26 % | 1 % |
+| empieza algo en cada semicorchea del pulso | 71 % | 86–87 % | 72–74 % |
+| … y ninguna voz tiene las cuatro: se reparten | 38 % | 5–6 % | 29–36 % |
+| el acorde sigue, y todas las voces dicen otra vez lo mismo | 3 % | 19–21 % | 3–4 % |
+| el acorde cambia, y todas las voces dicen otra vez lo mismo | 3 % | 11 % | 1 % |
+
+- **Un enlace libre** (~) es un pulso de dos figuras de ningún motivo, por grado o por terceras, que llenan entre las dos las cuatro semicorcheas, sin que ninguna las tenga todas. El 44 % de los
+  pulsos con dos voces son enlaces: tantos como las voces de Bach en movimiento que no llevan ninguno de los cuatro motivos más frecuentes de su pieza (con ocho motivos, el 24 %). Puede no haber ninguno, o muchos.
+- **Que todas las voces digan otra vez lo mismo en el pulso siguiente** pesa la décima parte.
+- Era una hipótesis que las figuras libres de Bach estuvieran donde el acorde sigue. No se cumple: el 37 % ahí, el 45 % donde cambia. Así que los enlaces no se mandan a esos sitios.
+
+Quién se mueve en cada pulso no se toma del Estudio 94 (`sharing.cljc`): aquel reparte negras entre las voces de un coral, y aquí se reparten las semicorcheas de un pulso.
 
 ## Lo que aún no está
 

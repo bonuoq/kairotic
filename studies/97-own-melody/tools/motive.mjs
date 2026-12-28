@@ -11,7 +11,7 @@ import { loadExamples } from "../../95-modulation/kairotic/load.mjs";
 import { corpus } from "./steps.mjs";
 
 const [part, of] = (process.argv[2] || "1/1").split("/").map(Number), manner = process.argv[3] || "varied", first = process.argv[4] === "first", two = process.argv[4] === "two", BH = s.bass_habits(await loadExamples());
-const T = { phrases: 0, motives: 0, beats: 0, filled: 0, same: 0, turned: 0, near: 0, exact: 0, next: 0, voice: 0, rhythm: 0, shape: 0, alto: 0, tenor: 0, bass: 0, steps: 0, moves: 0, options: 0, ms: 0, sevens: 0, rhythms: 0, shapes: 0, xxxx: 0, "x-x-": 0, "x-xx": 0, "xxx-": 0, "x--x": 0, pairs: 0, under: 0, full: 0, equal: 0, together: 0, sweet: 0, both: 0, kept: 0, over: 0, fits: 0, sides: 0 };
+const T = { phrases: 0, motives: 0, beats: 0, filled: 0, same: 0, turned: 0, near: 0, exact: 0, next: 0, voice: 0, rhythm: 0, shape: 0, alto: 0, tenor: 0, bass: 0, steps: 0, moves: 0, options: 0, ms: 0, sevens: 0, rhythms: 0, shapes: 0, xxxx: 0, "x-x-": 0, "x-xx": 0, "xxx-": 0, "x--x": 0, pairs: 0, under: 0, full: 0, equal: 0, together: 0, sweet: 0, both: 0, kept: 0, over: 0, fits: 0, sides: 0, free: 0 };
 const shape = (f) => f.moves.map(Math.sign).join();
 corpus().filter((x) => x.chorale % 5 === 0 && x.satb.length >= 3).filter((_, i) => i % of === part - 1).forEach((x, i) => {
   const q = p.chorale_phrase(x), P = p.phrase(q, null); if (!P.close) return;
@@ -23,6 +23,7 @@ corpus().filter((x) => x.chorale % 5 === 0 && x.satb.length >= 3).filter((_, i) 
     F.forEach((f, k) => {
       T.beats++; T.options += W.beats[k].length - 1; if (!some(f)) return;
       T.filled++; T[f.kind]++; T[f.rhythm]++; if (f.exact) T.exact++; T[m.voice_words[f.voice]]++; T.moves += f.moves.length; T.steps += f.moves.filter((d) => Math.abs(d) === 1).length;
+      if (f.kind === "free") T.free++;
       if (f.with) {
         const c = f.with, x = f.sounds, y = c.sounds; T.pairs++; if (f.voice < c.voice) T.under++; if (c.rhythm === f.rhythm) T.equal++;
         const n = [0, 1, 2, 3]; if (n.every((i) => x.struck[i] || y.struck[i])) T.full++;

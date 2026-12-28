@@ -152,8 +152,8 @@ The rest say it with ⚠: 5ths or octaves in a row with the line, or the tenor o
 
 ## The motives
 
-The voices that have no line move with **motives from every part of the phrase itself**: a beat of it in sixteenths, from each of its
-notes, each shape once (3 or 4 in a phrase). One voice has the motive at a time, and goes from its own note to its next one, so that
+The voices that have no line move with **motives from every part of the phrase itself**: four of its moves in sixteenths, from each of its
+notes, each shape once (2 or 3 in a phrase). A note the phrase says again is one longer note, so no figure repeats a note. One voice has the motive at a time, and goes from its own note to its next one, so that
 chords, bass and voices stay as they are. Where the line runs in sixteenths, and under the last note, nothing is added.
 
 **Not every sixteenth is filled.** A beat has one of five rhythms (x begins, - goes on): `xxxx`, `x-x-`, `x-xx`, `xxx-`, `x--x`. A shorter
@@ -163,29 +163,29 @@ one takes the first notes of a motive. A note held from a beat where its voice w
 How strict and how varied to be is counted in 39 preludes of the Orgelbüchlein, in the voices that do not have the chorale, a beat
 at a time (4,653 beats that move; the rhythms in the 35 whose beat goes in four; the median of the pieces). Beside it, what the page draws on 82 phrases kept
 out, with one statement four times quicker, four draws each (`node tools/motive.mjs 5/16` to `7/16`), and the same with only the
-first motive, all in sixteenths, nearly as it was before:
+first motive, all in sixteenths. One voice moves at a time:
 
 | | Bach | varied | one motive, sixteenths |
 |---|---|---|---|
-| in 7 moving beats of a voice: different rhythms | 2.2 | 2.7 | 1 |
-| … different rhythms and shapes | 4.9 | 5.2 | 3.4 |
-| a voice that goes on moving: the same rhythm on the next beat | 51 % | 53 % | 100 % |
-| … the same rhythm and shape | 13 % | 16 % | 39 % |
-| the voice that moves moves on the next beat | 87 % | 87 % | 87 % |
-| in the shape of a motive, or upside down | – | 88 % | 57 % |
-| the same intervals exactly | 29 % | 10 % | 2 % |
-| moves by step | 73 % | 58 % | 55 % |
+| in 7 moving beats of a voice: different rhythms | 2.2 | 2.9 | 1 |
+| … different rhythms and shapes | 4.9 | 5.5 | 4.0 |
+| a voice that goes on moving: the same rhythm on the next beat | 51 % | 43 % | 100 % |
+| … the same rhythm and shape | 13 % | 3 % | 6 % |
+| the voice that moves moves on the next beat | 87 % | 84 % | 81 % |
+| in the shape of a motive, or upside down | – | 82 % | 50 % |
+| the same intervals exactly | 29 % | 8 % | 1 % |
+| moves by step | 73 % | 67 % | 74 % |
 
-With more motives to choose from, there is less need to turn a move of one: 12 % of the figures, against 43 %. A shape of two notes says
+With more motives to choose from, there is less need to turn a move of one: 18 % of the figures, against 50 %. A shape of two notes says
 little by itself: what is heard as the motive is mostly the figures of four.
 
-**It still leaps more than Bach, and keeps the intervals less**: each voice has to land on the note it already had, where he
+**It keeps the intervals less than Bach**: each voice has to land on the note it already had, where he
 would choose the notes for the motive too.
 
 A figure's note that is not of the chord is come to and left by step; no leap of a tritone or a 7th; no voice over another; no 5ths or
-octaves in a row. A beat has about 150 figures that keep the rules. Click one to see them, each with its rhythm and its motive's letter:
+octaves in a row. A beat has about 100 figures that keep the rules. Click one to see them, each with its rhythm and its motive's letter:
 ↕ is upside down, ≈ has one move turned. The one you choose stays when the rest is drawn again. Click a motive to leave it out. A phrase that never moves
-twice in a beat has none.
+twice has none.
 
 ## The countermotive
 
@@ -203,17 +203,38 @@ Counted in the Orgelbüchlein (2,307 pairs of voices moving on one beat, in 30 p
 
 | | Bach | here |
 |---|---|---|
-| beats on which two voices move (Bach: or more) | 85 % | 86 % |
+| beats on which two voices move (Bach: or more) | 85 % | 82 % |
 | the two in the same rhythm | 20 % | 13 % |
-| something begins on every sixteenth | 80 % | 90 % |
-| struck together: a 3rd or a 6th | 64 % | 62 % |
-| the same two voices on the next beat, if two move on both | 63 % | 89 % |
+| something begins on every sixteenth | 80 % | 80 % |
+| struck together: a 3rd or a 6th | 64 % | 61 % |
+| the same two voices on the next beat, if two move on both | 63 % | 76 % |
 
-★ can go on both sides on 91 % of the beats that move, and the two are changed over on 16 % of those that follow one another.
+★ can go on both sides on 89 % of the beats that move, and the two are changed over on 19 % of those that follow one another.
 
 What Bach does not do there, and this does: he does not keep to one pair. In windows of a beat, a pair of his comes back changed over no
 more than by chance (30 %), and in windows of two beats only in his longer preludes (13 %, by chance 2 %; most in BWV 655, 661 and 688). How often the two are changed over
 here is a proposal. Nor does the response begin with the notes of the chorale: his motives come as often on the first beat of a long note as on the others (80 and 84 %).
+
+## Free links, and the sixteenths shared
+
+After listening: the pair tires where the harmony hardly moves, or under a long note with no line; the voices lacked free links and did not share the
+sixteenths; and a sixteenth said again wants to be a longer note. Each was counted first, in 35 preludes (2,123 beats) and on this page as it was, and as it is now (84 and 87
+draws, with a statement and without):
+
+| | Bach | before | now |
+|---|---|---|---|
+| sixteenths that say the note before again | 3.9 % | 22–26 % | 1 % |
+| something begins on every sixteenth of a beat | 71 % | 86–87 % | 72–74 % |
+| … and no voice has all four: they are shared | 38 % | 5–6 % | 29–36 % |
+| the chord stays, and every voice says the same again | 3 % | 19–21 % | 3–4 % |
+| the chord changes, and every voice says the same again | 3 % | 11 % | 1 % |
+
+- **A free link** (~) is a beat of two figures of no motive, by step or by 3rd, that fill the four sixteenths between them, neither having them all. 44 % of the beats with two
+  voices are links: as many as the moving voices of Bach that have none of the four commonest motives of their piece (with eight motives, 24 %). They can be none, or many.
+- **Every voice saying the same again on the next beat** weighs a tenth.
+- It was a hypothesis that Bach's free figures come where the chord stays. They do not: 37 % there, 45 % where it changes. So links are not sent to those places.
+
+Who moves on each beat is not taken from Study 94 (`sharing.cljc`): that shares quarters among the voices of a chorale, and here it is the sixteenths of one beat that are shared.
 
 ## Not here yet
 

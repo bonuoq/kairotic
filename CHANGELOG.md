@@ -122,6 +122,9 @@
   is** (#731). Where `bach-4`'s alto and tenor do not fit under a bass, the page says so and offers to fill it as a
   continuo there; it fills it only when that is clicked. A continuo's right hand above a free melody is no fault: it
   is said in grey, beside the warnings, not among them.
+- **Study 97: free links between the voices, and the sixteenths shared** (#342, #353). Between one motive and the next, two voices move freely
+  and fill the four sixteenths between them; a note said again is one longer note; and the voices seldom say all the same again on the next beat (3 % of the beats where the chord stays, as in the
+  Orgelbüchlein; before, 21 %).
 - **Study 97: a motive and its countermotive** (#342, #353). A second voice moves with the motive on most beats, all through the phrase
   with one rhythm and one shape, taken from the phrase itself. The two are invertible at the octave, and the page says on how many beats each countermotive can go under the
   motive and over it. Two voices move on 86 % of the beats, where Bach has two or more on 85 % in the Orgelbüchlein.
