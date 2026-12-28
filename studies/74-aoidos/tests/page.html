@@ -43,6 +43,8 @@ try {
      P.state().stele && /the stele's melody/.test(report()) && /✓ every rule kept/.test(report()) && /melismas 6/.test(report()) && /the accent the word's highest 9\/10/.test(report()));
   P.set("odyssey", "melody");
   await wait(() => total() === "135,750,965,863,333,805" && status() === "sung");
+  // (the export below is about a melisma, and about one melody in a hundred is drawn with none: sung again until it has one)
+  for (let k = 0; k < 20 && d.querySelectorAll("#sheet rect.dux").length <= 17; k++) { d.getElementById("engine").click(); await wait(() => status() === "sung"); }
   d.getElementById("examine").click();
   await wait(() => d.querySelectorAll("#exam tr").length > 1 && status() === "tried", 60000);
   is("imitable?: the melody tried as a dux at 24 distances, entries and degrees", d.querySelectorAll("#exam tr").length === 25);
