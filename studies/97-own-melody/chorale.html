@@ -74,7 +74,7 @@ button:hover, button:focus-visible { border-color: var(--accent); }
   <h1>Kairotic Study 97 · the whole chorale — its phrases, the keys they close in, and the chords that lead there</h1>
   <p>A chorale from its first phrase to its last, with nothing between them, as in Bach's Orgelbüchlein. First the plan: on which chord each
   phrase closes, among those Bach ends with on that note. Then the harmony, which goes from one close to the next and turns to the new key at a chord
-  that both keys have; then the bass and the voices; and last the motives, one stock of them for the whole chorale, which go on where one phrase meets the next.
+  that both keys have; then the bass and the voices, where the alto and the tenor can be late to a chord; and last the motives, one stock of them for the whole chorale, which go on where one phrase meets the next.
   <a href="./">The page of one phrase</a> also has its melody, quicker, in another voice.
   The contract is <a href="https://github.com/bonuoq/kairotic/blob/main/docs/engines.md">Engines that propose</a>; discussions
   <a href="https://github.com/bonuoq/kairotic/discussions/342">#342</a>,
@@ -108,6 +108,16 @@ button:hover, button:focus-visible { border-color: var(--accent); }
     <div id="chain"></div>
     <div id="place"></div>
     <div id="eighths"></div>
+  </section>
+  <section>
+    <h2>The nuances <span class="key">— a note of the alto or the tenor that is late, or stays, and what the chord says then; the melody, the chords and their basses do not move</span></h2>
+    <div class="bar">
+      <label title="Bach's inner voices, in the Orgelbüchlein: 3 suspensions and 7 held sevenths every 100 beats">how many <select id="amount"><option value="none">none</option><option value="bach">as many as in Bach</option><option value="more">more</option></select></label>
+      <button id="nuance-again" title="Others over the same chords and voices; those you fixed stay">↻ Others</button>
+      <button id="nuance-free" hidden>Release them all</button>
+    </div>
+    <div id="nuances" class="alts" role="group" aria-label="The nuances"></div>
+    <div id="nuance"></div>
   </section>
   <section>
     <h2>The motives <span class="key">— from every phrase, those said the most often first; click one to take it or leave it out</span></h2>
@@ -151,10 +161,10 @@ window.kairoticVerovio.catch(function () {});
 // The engine (compiled from engine/*.cljc, here and in Studies 95 and 96) and the chorales first, as window.kairoticChorale;
 // then the page (ClojureScript, below).
 try {
-  const [Chorale, Prelude, Harmony, Line, Bass, Motive, Key, Sound, Load] = await Promise.all(["./kairotic/chorale.mjs", "./kairotic/prelude.mjs", "./kairotic/harmony.mjs", "./kairotic/line.mjs", "./kairotic/bass.mjs", "./kairotic/motive.mjs", "./kairotic/key.mjs",
+  const [Chorale, Prelude, Harmony, Line, Bass, Motive, Key, Nuance, Sound, Load] = await Promise.all(["./kairotic/chorale.mjs", "./kairotic/prelude.mjs", "./kairotic/harmony.mjs", "./kairotic/line.mjs", "./kairotic/bass.mjs", "./kairotic/motive.mjs", "./kairotic/key.mjs", "./kairotic/nuance.mjs",
     "../95-modulation/kairotic/sound.mjs", "../95-modulation/kairotic/load.mjs"].map((p) => import(p)));
   const [examples, corpus] = await Promise.all([Load.loadExamples(), fetch("../_shared/chorales/phrases.json").then((r) => r.json())]);
-  window.kairoticChorale = { chorale: Chorale, prelude: Prelude, harmony: Harmony, line: Line, bass: Bass, motive: Motive, key: Key, habits: Sound.bass_habits(examples), melodies: Chorale.melodies(corpus.phrases) };
+  window.kairoticChorale = { chorale: Chorale, prelude: Prelude, harmony: Harmony, line: Line, bass: Bass, motive: Motive, key: Key, nuance: Nuance, habits: Sound.bass_habits(examples), melodies: Chorale.melodies(corpus.phrases) };
   if (document.readyState === "loading") await new Promise((r) => window.addEventListener("DOMContentLoaded", r, { once: true }));
   scittle.core.eval_string(document.getElementById("page-cljs").textContent);
 } catch (e) {
@@ -175,6 +185,7 @@ try {
 (def Bass (.-bass B))
 (def Motive (.-motive B))
 (def Key (.-key B))
+(def Nuance (.-nuance B))
 (def habits (.-habits B))
 (def melodies (vec (.-melodies B)))
 (defn $ [id] (js/document.getElementById id))
@@ -183,10 +194,11 @@ try {
 
 ;; :fixed {phrase, a close's id}, :pins {quarter, a chord's id}, :bass {quarter "Eb.V:1"}, :seeds {phrase n}, :numbers {phrase n};
 ;; :used the motives at work, nil for the first ones; :counter a countermotive's id, "none", or nil for the first; :figures {quarter, a figure's id};
+;; :amount how many nuances, :late {quarter, a nuance's id or "none"}, :late-draw which draw of them;
 ;; :key the key it is read in, or nil for the one the edition gives;
 ;; :leans {quarter, which of the melody's notes there the chord has: "both", "first" or "second"}
-(def fresh {:key nil :leans {} :fixed {} :plan-seed nil :seeds {} :numbers {} :pins {} :bass {} :phrase 0 :place 0 :used nil :counter nil :figures {} :draw 1})
-(defonce state (atom (merge fresh {:melody (if (some #(= "chorale-110" (.-id %)) melodies) "chorale-110" (.-id (first melodies))) :length 1 :style "preludes" :tempo 60 :moving "varied" :side "both" :links (str (.-LINKS Chorale))})))
+(def fresh {:key nil :leans {} :fixed {} :plan-seed nil :seeds {} :numbers {} :pins {} :bass {} :phrase 0 :place 0 :used nil :counter nil :figures {} :draw 1 :late {} :late-draw 1})
+(defonce state (atom (merge fresh {:melody (if (some #(= "chorale-110" (.-id %)) melodies) "chorale-110" (.-id (first melodies))) :length 1 :style "preludes" :tempo 60 :moving "varied" :amount "bach" :side "both" :links (str (.-LINKS Chorale))})))
 (defonce found (atom nil)) ; {:chorale :plan :closes [closes a phrase] :ways [closes of the phrase in focus, counted] :result :through :stock (of :result) :counters :with :moves :shown (the result with its figures)}
 
 (def letters ["C" "D" "E" "F" "G" "A" "B"])
@@ -213,16 +225,20 @@ try {
     (let [there? (fn [[q id]] (let [i (phrase-at q) of (first (str/split id #"[.]")) names (keep #(some-> % .-key .-name) [(aget pl i) (when (pos? i) (aget pl (dec i)))])]
                                 (or (some #{of} names) (and (zero? i) (= of (.. C -home -name))))))]
       (swap! state (fn [s] (-> s (update :pins #(into {} (filter there? %))) (update :bass #(into {} (filter there? %)))))))))
+(defn late! "The composed voices, with those that are late to a chord." []
+  (let [r (:composed @found) {:keys [amount late late-draw]} @state]
+    (swap! found assoc :result (if (and r (nil? (.-stuck r)) (.. r -setting -voices)) (.nuanced Nuance (.-piece r) r #js {:amount amount :pins (js-of late) :seed late-draw}) r))))
 (defn compose! []
   (let [{C :chorale pl :plan} @found {:keys [pins bass style seeds numbers leans]} @state]
-    (swap! found assoc :result (.compose Chorale habits C pl #js {:pins (js-of pins) :bass (js-of bass) :leans (js-of leans) :style style :numbers (js-of numbers) :seeds (into-array (map #(get seeds % 1) (range (count pl))))}))))
+    (swap! found assoc :composed (.compose Chorale habits C pl #js {:pins (js-of pins) :bass (js-of bass) :leans (js-of leans) :style style :numbers (js-of numbers) :seeds (into-array (map #(get seeds % 1) (range (count pl))))}))
+    (late!)))
 (defn look! "What the phrase in focus could have." []
   (let [{C :chorale pl :plan} @found {:keys [phrase place pins bass leans]} @state ok (every? some? (vec pl)) two? (> (count (aget (.-sounding C) place)) 1)]
     (swap! found assoc :ways (when ok (vec (.ways Chorale C pl phrase (.with_chords Prelude (js-of pins) (js-of bass)) (js-of leans))))
            ;; the readings of a quarter with two notes, whatever is fixed there
            :readings (when (and ok two?) (vec (aget (.through Chorale C pl phrase (js-of (dissoc pins place)) (js-of (dissoc bass place)) (js-of (dissoc leans place))) (- place (.-from (aget (.-phrases C) phrase))))))
            :through (when ok (.through Chorale C pl phrase (js-of pins) (js-of bass) (js-of leans))))))
-(declare draw! draw-motion! draw-score!)
+(declare draw! draw-motion! draw-score! draw-nuances! stop!)
 (defn used-now [] (let [n (count (.-motives (.-piece (:result @found))))] (or (:used @state) (set (range (min n (.-USED Chorale)))))))
 (defn drawn! "One filling of all those there are." []
   (let [{W :moves r :result} @found] (swap! found assoc :shown (if W (.filled Motive r (.draw Motive W (.random Harmony (:draw @state)))) r)) (draw-motion!) (draw-score!)))
@@ -248,6 +264,15 @@ try {
                              (set! (.-textContent ($ "motive-said")) (str "Finding what each beat can have: phrase " (inc i) " of " (count phs) "…"))
                              (js/setTimeout #(part (inc i) stock) 0)))))]
             (js/setTimeout #(part 0 (js/Array. (.. r -piece -T))) 0)))))
+(defn nuances-of [r] (into {} (map (fn [o] [(.-beat o) (.-id o)]) (vec (.-nuances r)))))
+(defn nuanced! "Other nuances over the same voices: what a beat can have is found again only where a note near it changes." [m]
+  (stop!) (swap! state merge m)
+  (let [{was :result stock :stock of :stock-of} @found _ (late!) r (:result @found) [a b] [(nuances-of was) (nuances-of r)] near (set (mapcat (fn [q] (range (- q 3) (+ q 4))) (filter #(not= (get a %) (get b %)) (range (.. r -piece -T)))))]
+    (if-not (identical? was of) (move!)
+      (let [S (.slice stock)]
+        (doseq [q near :when (< -1 q (.. r -piece -T))] (aset S q (aget (.stock Motive (.-piece r) r q (inc q)) q)))
+        (swap! found assoc :stock S :stock-of r) (move!)))
+    (draw-nuances!)))
 (defn ready! [] (plan!) (compose!) (look!) (draw!) (move!))
 
 ;; ── drawing ──
@@ -309,7 +334,7 @@ try {
               (apply str (for [i (range (count phs))]
                            (str "<div class='phrase" (when (= i phrase) " on") "'><button class='name' data-phrase='" i "'>phrase " (inc i) "</button>"
                                 (apply str (for [x xs :when (= i (.-phrase x))]
-                                             (str "<button data-place='" (.-slot x) "' class='chord" (when (.-read x) " turn") (when (fixed? x) " fixed") (when (= x (nth xs k)) " on") "' style='flex-grow:" (.-len x) "'>" (esc (.-label x)) "</button>"))) "</div>"))))
+                                             (str "<button data-place='" (.-slot x) "' class='chord" (when (.-read x) " turn") (when (fixed? x) " fixed") (when (= x (nth xs k)) " on") "' style='flex-grow:" (.-len x) "'>" (esc (or (.-plain x) (.-label x))) "</button>"))) "</div>"))))
         (set! (.-innerHTML ($ "place"))
               (str "<div class='bar'><span class='key'>What quarter " (inc at) " of phrase " (inc phrase) " can have with what is here, and its share of the likelihood:</span>"
                    (if pinned "<button data-do='release'>Release it</button>" "<button data-do='fix'>Fix it</button>") (when (or (seq pins) (seq bass)) "<button data-do='release-all'>Release all the chords</button>") "</div><div class='alts'>"
@@ -353,6 +378,26 @@ try {
                    (apply str (for [a shown :let [here (= (.-id a) (.-id now))]]
                                 (str "<button class='alt" (cond (and here (fixed? place)) " fixed" here " on" :else "") "' data-figure='" (esc (.-id a)) "'>"
                                      (if (none? a) "<b>still</b>" (str (figure-text a) " (" (figure-mark a) ")" (when-let [g (.-with a)] (str " + " (figure-text g))) " <span class='key'>" (percent (.-mass a)) "</span>")) "</button>"))) "</div>"))))))
+(def voice-names ["" "alto" "tenor" "bass"])
+(defn nuance-text "A nuance as a voice, its figures over the bass and its notes." [o]
+  (str "<b>" (nth voice-names (.-voice o)) " " (if (= "seventh" (.-kind o)) "7th held" (.-name o)) "</b> " (pitches-text (.-notes o)) (when (.-motive o) " <span class='key'>a motive</span>")))
+(defn draw-nuances! "Each beat that has one, and what the beat in focus could have." []
+  (let [{r :result C :chorale} @found {:keys [amount late place phrase]} @state ns (vec (some-> r .-nuances)) could (some-> r .-could (aget place)) os (sort-by #(- (.-weight %)) (vec could)) now (first (filter #(= place (.-beat %)) ns))
+        fixed (get late place) sum (reduce + 0 (map #(.-weight %) os)) in (fn [q] (inc (- q (.-from (aget (.-phrases C) (phrase-at q))))))]
+    (set! (.-value ($ "amount")) amount) (set! (.-hidden ($ "nuance-free")) (empty? late))
+    (set! (.-innerHTML ($ "nuances"))
+          (if (empty? ns) "<span class='key'>None.</span>"
+            (apply str (for [o ns :let [q (.-beat o)]]
+                         (str "<button class='alt" (cond (.-fixed o) " fixed" (= q place) " on" :else "") "' data-late='" q "' title='" (esc (.why Nuance o)) "'>" (inc (phrase-at q)) "." (in q) " " (nuance-text o) "</button>")))))
+    (set! (.-innerHTML ($ "nuance"))
+          (if (or (nil? r) (empty? os)) (if (seq ns) (str "<p class='key'>Quarter " (in place) " of phrase " (inc phrase) ": no voice can be late to its chord there.</p>") "")
+            (let [top (vec (take 10 os)) shown (if (or (nil? now) (some #(= (.-id now) (.-id %)) top)) top (conj top now))]
+              (str "<div class='bar'><span class='key'>What can be late in quarter " (in place) " of phrase " (inc phrase) " (" (count os) (if (= 1 (count os)) " way" " ways") (when (> (count os) 10) ", the likeliest here") "), and how often it comes:</span>"
+                   (if fixed "<button data-do='release'>Release it</button>" "<button data-do='fix'>Fix it</button>") "</div><div class='alts'>"
+                   "<button class='alt" (cond (and (nil? now) fixed) " fixed" (nil? now) " on" :else "") "' data-nuance='none'><b>nothing late</b> <span class='key'>" (percent (- 1 sum)) "</span></button>"
+                   (apply str (for [o shown :let [here (and now (= (.-id o) (.-id now)))]]
+                                (str "<button class='alt" (cond (and here fixed) " fixed" here " on" :else "") "' data-nuance='" (esc (.-id o)) "' title='" (esc (.why Nuance o)) "'>" (nuance-text o) " <span class='key'>" (percent (.-weight o)) "</span></button>"))) "</div>"
+                   (when now (str "<p class='key' id='nuance-why'>" (esc (.why Nuance now)) "</p>"))))))))
 (defn note-text [n] (pitches-text #js [n]))
 (defn leaps-now "The leaps of the beat in focus, among the notes that sound: [[figure leap]]." []
   (let [{W :moves r :shown} @found f (when W (nth (vec (.-filling r)) (:place @state) nil))]
@@ -398,7 +443,7 @@ try {
                (apply str (for [k readings :let [n (.-name k)]]
                             (str "<button class='alt" (cond (and own (= n now)) " fixed" (= n now) " on" :else "") "' data-key='" n "' title='" (esc (why-key k)) "'><b>" (key-text k) "</b>" (when (= n given) " ★") " <span class='key'>" (percent (.-share k)) "</span></button>")))
                "</div>" (when-let [k (first (filter #(= now (.-name %)) readings))] (str "<p class='key'>" (key-text k) ": " (why-key k) ". ★ is the edition's.</p>"))))))
-(defn draw! [] (draw-keys!) (draw-status!) (draw-plan!) (draw-harmony!) (draw-eighths!))
+(defn draw! [] (draw-keys!) (draw-status!) (draw-plan!) (draw-harmony!) (draw-eighths!) (draw-nuances!))
 
 ;; ── sound: Study 76's soft organ, the chorale louder ──
 (defonce ac (atom nil)) (defonce sounding (atom [])) (defonce timers (atom []))
@@ -426,7 +471,7 @@ try {
 (defn on [id ev f] (.addEventListener ($ id) ev f))
 (defn val-of [e] (.. e -target -value))
 (defn change! [m] (stop!) (swap! state merge m) (ready!))
-(defn focus! "Another phrase or another chord to look at; nothing is made again." [m] (swap! state merge m) (look!) (draw-plan!) (draw-harmony!) (draw-eighths!) (when (:shown @found) (draw-motion!) (mark-beat!)))
+(defn focus! "Another phrase or another chord to look at; nothing is made again." [m] (swap! state merge m) (look!) (draw-plan!) (draw-harmony!) (draw-eighths!) (draw-nuances!) (when (:shown @found) (draw-motion!) (mark-beat!)))
 (defn phrase! [i] (focus! {:phrase i :place (.-from (aget (.-phrases (:chorale @found)) i))}))
 (defn close! "A close for a phrase; the one that is fixed, let go." [i id]
   (stop!)
@@ -438,7 +483,7 @@ try {
 (defn closes-clicked [e] (when-let [b (.closest (.-target e) "[data-close]")] (close! (js/Number (.getAttribute b "data-of")) (.getAttribute b "data-close"))))
 (on "keys" "click" (fn [e] (when-let [b (.closest (.-target e) "[data-key]")] (stop!) (swap! state merge fresh {:key (.getAttribute b "data-key")}) (read-chorale!) (ready!))))
 (on "melody" "change" (fn [e] (stop!) (swap! state merge fresh {:melody (val-of e)}) (read-chorale!) (ready!)))
-(on "length" "change" (fn [e] (stop!) (swap! state merge {:length (js/Number (val-of e)) :numbers {} :pins {} :bass {} :leans {} :figures {} :phrase 0 :place 0}) (read-chorale!) (ready!)))
+(on "length" "change" (fn [e] (stop!) (swap! state merge {:length (js/Number (val-of e)) :numbers {} :pins {} :bass {} :leans {} :figures {} :late {} :phrase 0 :place 0}) (read-chorale!) (ready!)))
 (on "tempo" "input" (fn [e] (swap! state assoc :tempo (js/Number (val-of e))) (set! (.-textContent ($ "tempo-n")) (val-of e))))
 (on "play" "click" #(play! 0 (.-T (:chorale @found))))
 (on "play-one" "click" #(let [ph (aget (.-phrases (:chorale @found)) (:phrase @state))] (play! (.-from ph) (+ (.-from ph) (.-T ph)))))
@@ -483,6 +528,14 @@ try {
                                (cond alt (moving! {:figures (assoc figures place (.getAttribute alt "data-figure"))})
                                      (= act "fix") (moving! {:figures (assoc figures place (.-id (nth (vec (.-filling (:shown @found))) place)))})
                                      (= act "release") (moving! {:figures (dissoc figures place)})))))
+(on "amount" "change" (fn [e] (nuanced! {:amount (val-of e)})))
+(on "nuance-again" "click" #(nuanced! {:late-draw (inc (:late-draw @state))}))
+(on "nuance-free" "click" #(nuanced! {:late {}}))
+(on "nuances" "click" (fn [e] (when-let [b (.closest (.-target e) "[data-late]")] (let [q (js/Number (.getAttribute b "data-late"))] (focus! {:place q :phrase (phrase-at q)})))))
+(on "nuance" "click" (fn [e] (let [{:keys [late place]} @state alt (.closest (.-target e) "[data-nuance]") act (.getAttribute (.-target e) "data-do")]
+                               (cond alt (nuanced! {:late (assoc late place (.getAttribute alt "data-nuance"))})
+                                     (= act "fix") (nuanced! {:late (assoc late place (or (some #(when (= place (.-beat %)) (.-id %)) (vec (.-nuances (:result @found)))) "none"))})
+                                     (= act "release") (nuanced! {:late (dissoc late place)})))))
 (on "score" "click" (fn [e] (when-let [n (.closest (.-target e) ".note.motive")] (when-let [[_ q] (re-find #"beat-(\d+)" (.getAttribute n "class"))] (focus! {:place (js/Number q) :phrase (phrase-at (js/Number q))})))))
 (set! (.-innerHTML ($ "melody")) (apply str (for [m melodies] (str "<option value='" (.-id m) "'" (when (= (.-id m) (:melody @state)) " selected") ">" (esc (plain (.-name m))) "</option>"))))
 (read-chorale!)

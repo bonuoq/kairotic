@@ -112,8 +112,8 @@
    they are still."
   [P r Ms rhythm v q]
   (let [{:keys [ids lines]} r line (nth lines v) from (* l/BEAT q) to (+ from l/BEAT) x (note-at line from) y (note-at line to) by (into {} (map (fn [c] [(:id c) c]) (:chords P))) chord (get by (nth ids q))]
-    ;; (a bass that changes is there on the beat)
-    (if (or (and (== rhythm LATE) (== v 3) x (== (:at x) from)) (nil? x) (nil? y) (nil? (:midi x)) (nil? (:midi y)) (:kind x) (< (+ (:at x) (:len x)) to) (nil? (aget (:letters chord) (h/letter (:fifths x)))))
+    ;; (a bass that changes is there on the beat; a note that is held into the next beat, late, stays: nuance.cljc)
+    (if (or (and (== rhythm LATE) (== v 3) x (== (:at x) from)) (nil? x) (nil? y) (nil? (:midi x)) (nil? (:midi y)) (:kind x) (and (:kind y) (:tie y)) (< (+ (:at x) (:len x)) to) (nil? (aget (:letters chord) (h/letter (:fifths x)))))
       []
       (let [lens (get rhythms rhythm) k (count lens) starts (reduce (fn [a n] (conj a (+ (.at a -1) (* SIXTEENTH n)))) [from] lens) late (== rhythm LATE) spare (if (and (>= k 4) (not late)) 1 0)
             s0 (l/step-of (:midi x) (:fifths x)) s-end (l/step-of (:midi y) (:fifths y))
@@ -142,6 +142,8 @@
                                                              (and (or (not inner) (== w 4) (if (< w v) (< (:midi b) (:midi o)) (> (:midi b) (:midi o))))
                                                                   ;; (a note struck with one of the line that is not of the chord)
                                                                   (or (not inner) (not (:kind o)) (not (== (:at o) (:at b))) (has (l/step-of (:midi o) (:fifths o))) (consonant? (:midi b) (:midi o)))
+                                                                  ;; (a note held late over the chord is a dissonance already: another that is not of the chord goes with it only as a consonance)
+                                                                  (or (not inner) (not (:kind o)) (has (:step b)) (has (l/step-of (:midi o) (:fifths o))) (consonant? (:midi b) (:midi o)))
                                                                   (or (nil? before) (nil? (:midi before)) (== (:midi before) (:midi o)) (== (:midi a) (:midi b))
                                                                       (let [p (pc-perfect (:midi a) (:midi before))] (or (== p -1) (not (== p (pc-perfect (:midi b) (:midi o))))))))
                                                              ;; against an inner voice or the bass, only while that voice is still

@@ -66,6 +66,24 @@ try {
   is("another reading chosen: fixed, with a chord that has it", $("#eighths [data-lean].fixed").dataset.lean === reading && $("#eighths [data-eighths]").classList.contains("fixed"));
   await scored(() => $('#eighths [data-do="lean-free"]').click());
   is("…until it is let go", !$("#eighths .fixed"));
+  // the nuances
+  const lates = () => $$("#nuances [data-late]"), harmony = () => $$("#chain [data-place]").map((b) => b.textContent).join(" "), chain = harmony();
+  is("the nuances, each with its voice and its name, and in the score beside its chord", lates().length > 0 && lates().every((b) => /(alto|tenor) (7th held|\d–\d)/.test(b.textContent)) && $$("#score .harm").filter((h) => /\d–\d|\+7/.test(h.textContent)).length === lates().length && $$("#score .note.nuance").length > 1);
+  lates()[0].click();
+  const beat = $("#nuances .on").dataset.late;
+  is("one clicked: what it is, and what else can be late there", /^The (alto|tenor) /.test($("#nuance-why").textContent) && $$("#nuance [data-nuance]").length > 1 && $$("#nuance .on").length === 1);
+  await scored(() => $('#nuance [data-nuance="none"]').click());
+  await scored(() => $("#nuance-again").click());
+  is("taken away, it stays away in another draw, over the same chords", !$(`#nuances [data-late="${beat}"]`) && !!$("#nuance .fixed") && harmony() === chain);
+  const wanted = $$("#nuance [data-nuance]")[1].dataset.nuance;
+  await scored(() => $$("#nuance [data-nuance]")[1].click());
+  is("another chosen: fixed", $("#nuance .fixed").dataset.nuance === wanted && $(`#nuances [data-late="${beat}"]`).classList.contains("fixed"));
+  await scored(() => set($("#amount"), "none"));
+  is("none but the one that is fixed", lates().length === 1);
+  await scored(() => $("#nuance-free").click());
+  is("…until it is let go", lates().length === 0 && !$("#score .note.nuance"));
+  await scored(() => set($("#amount"), "bach"));
+  is("…and as many as in Bach again", lates().length > 0);
   // the motives
   is("the voices move, a beat a quarter: four motives at work, one countermotive, and the figures in the score", $$("#motion [data-beat]").length === 49 && $$("#motives .used").length === 4 && $$("#counters .used").length === 1 && $$("#score .note.motive").length > 100);
   is("…under the last notes of the phrases too", [7, 15, 23, 31, 39].filter((q) => !$(`#motion [data-beat="${q}"]`).classList.contains("still")).length >= 4);
@@ -88,7 +106,7 @@ try {
   await scored(() => $('#counters [data-counter="none"]').click());
   is("no countermotive: one voice at a time", !moved().includes("+"));
   await scored(() => set($("#moving"), "still"));
-  is("the voices still", !$("#motion [data-beat]") && !$("#score .note.motive"));
+  is("the voices still, but for their nuances", !$("#motion [data-beat]") && !$("#score .note.motive:not(.nuance)"));
   await scored(() => set($("#length"), "2"));
   is("each note a half note: twice as long, and more chords", $$("#score .measure").length === 25 && $$("#chain [data-place]").length > 45);
   await scored(() => set($("#melody"), "chorale-290"));
