@@ -410,6 +410,24 @@ Each has its name in the score, by its figures over the bass, *V 4–3*, or *+7*
 
 What is not right yet: more suspensions go to the root than in Bach and fewer to the 3rd; the bass, whose notes stand, is never late, where Bach's is 13 times; two voices are never late together, which in Bach they are on 9 of 69; and only the page of the whole chorale has them.
 
+### The beat in three, four or six, and patterns of your own
+
+A motive is moves, a step up or a 3rd down, and not a rhythm; so the same motives can go in triplets or in sextuplets, over the same closes, chords and basses (`engine/pulse.cljc`). On the page of the whole chorale each beat is in three, four or six,
+and the patterns of its voices are data that can be written: `x` where a note begins, `-` where it goes on, and how often it comes beside the others.
+
+| | the usual patterns |
+|---|---|
+| in three | `xxx` 36, `x-x` 34, `-xx` 18, `xx-` 12 |
+| in four | `x-x-` 38, `xxxx` 28, `x-xx` 14, `-xxx` 12, `xxx-` 4, `x--x` 4 |
+| in six | `x-x-x-` 24, `xxxxxx` 16, `x-x-xx` 14, `x--x--` 12, `x-xxxx` 12, `-xxxxx` 12, `x--xx-` 10 |
+
+*x--xx- 3, x--x-- 1*, for instance, is a siciliana. With patterns written by hand only those are heard, in the motive, the countermotive and the free links; the nuances keep their own. What can not be read is said, and the rest goes on.
+
+**Only the patterns in four are counted in Bach.** Those in three and in six, how often each comes, and what a late voice does there, are a proposal to be changed by ear. In four, what is drawn is note for note what it was.
+
+Three choices: in three, the melody's two eighths are a long and a short, as a dotted figure was often played beside triplets; the score is then in a compound metre, 12/8 for four beats, with no triplet signs; and past the four moves of a motive, a figure of six goes on by step.
+All the voices have the same division: three against four is not here. In six the page takes longer to find what each beat can have.
+
 ## Not here yet
 
 Of the nuances that the motives make: the double neighbour, the appoggiatura, and the chord that passes inside a beat.
@@ -420,7 +438,7 @@ ternary metres; the church modes; a likeness that hears the plan of the keys.
 ## Files
 
 `engine/harmony.cljc` (the chords, the ways, the draw), `engine/bass.cljc` (the bass), `engine/line.cljc` (the line and its rules), `engine/prelude.cljc`
-(the map, the likenesses, the voices, the trace), `engine/motive.cljc` (the motive), `engine/chorale.cljc` (the plan and the whole chorale), `engine/key.cljc` (the keys a melody can be read in), `engine/nuance.cljc` (the voices that are late), compiled to `kairotic/*.mjs` by Squint (`node tools/compile.mjs`).
+(the map, the likenesses, the voices, the trace), `engine/motive.cljc` (the motive), `engine/chorale.cljc` (the plan and the whole chorale), `engine/key.cljc` (the keys a melody can be read in), `engine/nuance.cljc` (the voices that are late), `engine/pulse.cljc` (in how many the beat is divided, and its patterns), compiled to `kairotic/*.mjs` by Squint (`node tools/compile.mjs`).
 `tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs`, `tools/leaps.mjs`, `tools/keys.mjs` and `tools/nuance.mjs` make the tables above.
 `steps.edn`: the counts, made by `node tools/steps.mjs`; `plan.edn`: the closes', by `node tools/plan.mjs`; `keys.edn`: the degrees of the melodies, by `node tools/keys.mjs`; `bass.edn`: the
 bass's, by `node tools/bass.mjs`, from the chorales and from a copy of the

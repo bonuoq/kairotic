@@ -418,6 +418,24 @@ Cada uno lleva su nombre en la partitura, por sus cifras sobre el bajo, *V 4–3
 
 Lo que aún no está bien: van a la fundamental más retardos que en Bach, y menos a la 3ª; el bajo, cuyas notas no se mueven, nunca llega tarde, y el de Bach sí, 13 veces; dos voces nunca llegan tarde a la vez, y en Bach lo hacen en 9 de 69; y solo los tiene la página del coral entero.
 
+### El pulso en tres, en cuatro o en seis, y patrones propios
+
+Un motivo son movimientos, un grado arriba o una 3ª abajo, y no un ritmo; así, los mismos motivos pueden ir en tresillos o en seisillos, sobre los mismos cierres, acordes y bajos (`engine/pulse.cljc`). En la página del coral entero cada pulso va en tres, en cuatro o en seis,
+y los patrones de sus voces son datos que se pueden escribir: `x` donde empieza una nota, `-` donde sigue, y cuánto sale al lado de los demás.
+
+| | los patrones de costumbre |
+|---|---|
+| en tres | `xxx` 36, `x-x` 34, `-xx` 18, `xx-` 12 |
+| en cuatro | `x-x-` 38, `xxxx` 28, `x-xx` 14, `-xxx` 12, `xxx-` 4, `x--x` 4 |
+| en seis | `x-x-x-` 24, `xxxxxx` 16, `x-x-xx` 14, `x--x--` 12, `x-xxxx` 12, `-xxxxx` 12, `x--xx-` 10 |
+
+*x--xx- 3, x--x-- 1*, por ejemplo, es una siciliana. Con patrones escritos a mano suenan solo esos, en el motivo, el contramotivo y los enlaces libres; los matices guardan los suyos. Lo que no se puede leer se dice, y lo demás sigue.
+
+**Solo los patrones en cuatro están contados en Bach.** Los de tres y seis, cuánto sale cada uno y lo que hace ahí una voz que llega tarde son una propuesta, para cambiarla de oído. En cuatro, lo que se sortea es, nota por nota, lo que era.
+
+Tres decisiones: en tres, las dos corcheas de la melodía son una larga y una breve, como se tocaba a menudo una figura con puntillo junto a tresillos; la partitura va entonces en compás compuesto, 12/8 para cuatro pulsos, sin signos de tresillo; y, pasados los cuatro movimientos de un motivo, una figura de seis sigue por grado.
+Todas las voces tienen la misma subdivisión: tres contra cuatro no está aquí. En seis la página tarda más en encontrar lo que puede tener cada pulso.
+
 ## Lo que aún no está
 
 De los matices que hacen los motivos: la doble bordadura, la apoyatura y el acorde que pasa dentro de un pulso.
@@ -429,7 +447,7 @@ compases ternarios; los modos eclesiásticos; un parecido que atienda al plan to
 
 `engine/harmony.cljc` (los acordes, los caminos, el sorteo), `engine/bass.cljc` (el bajo),
 `engine/line.cljc` (la línea y sus reglas),
-`engine/prelude.cljc` (el mapa, los parecidos, las voces, la traza), `engine/motive.cljc` (el motivo), `engine/chorale.cljc` (el plan y el coral entero), `engine/key.cljc` (las tonalidades en que cabe una melodía), `engine/nuance.cljc` (las voces que llegan tarde), compilados a `kairotic/*.mjs` con Squint
+`engine/prelude.cljc` (el mapa, los parecidos, las voces, la traza), `engine/motive.cljc` (el motivo), `engine/chorale.cljc` (el plan y el coral entero), `engine/key.cljc` (las tonalidades en que cabe una melodía), `engine/nuance.cljc` (las voces que llegan tarde), `engine/pulse.cljc` (en cuántas partes va el pulso, y sus patrones), compilados a `kairotic/*.mjs` con Squint
 (`node tools/compile.mjs`). `tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs`, `tools/leaps.mjs`, `tools/keys.mjs` y `tools/nuance.mjs` hacen las tablas de arriba.
 `steps.edn`: los recuentos, hechos con `node tools/steps.mjs`; `plan.edn`: los de los cierres, con `node tools/plan.mjs`; `keys.edn`: los grados de las melodías, con `node tools/keys.mjs`;
 `bass.edn`: los del bajo, con `node tools/bass.mjs`, de los corales y de una copia del

@@ -60,6 +60,8 @@ button:hover, button:focus-visible { border-color: var(--accent); }
 #motives button, #counters button { border: 1px dashed var(--ghost); }
 #motives button:not(.used) { color: var(--rule); }
 #motives button.used, #counters button.used { border: 2px solid var(--ink); }
+#patterns { background: var(--box); color: var(--ink); border: 1px dashed var(--ghost); border-radius: 6px; padding: 3px 8px; }
+#patterns.own { border: 2px solid var(--ink); }
 .rhythm { font-family: var(--f-code); font-size: 12px; }
 #score .note.motive { cursor: pointer; }
 #score .note.followed, #score .note.followed * { fill: color-mix(in srgb, var(--accent) 55%, var(--box)); stroke: color-mix(in srgb, var(--accent) 55%, var(--box)); }
@@ -123,10 +125,13 @@ button:hover, button:focus-visible { border-color: var(--accent); }
     <h2>The motives <span class="key">— from every phrase, those said the most often first; click one to take it or leave it out</span></h2>
     <div class="bar">
       <label>the other voices <select id="moving"><option value="varied">move, varied as in Bach's Orgelbüchlein</option><option value="airy">move, with beats of rest</option><option value="running">move all in sixteenths</option><option value="still">stay still</option></select></label>
+      <label title="The same motives, chords and closes, with each beat in three, four or six">each beat in <select id="per"><option value="3">three</option><option value="4">four</option><option value="6">six</option></select></label>
       <button id="motive-again" title="Other figures over the same chords and voices">↻ Another</button>
       <button id="motive-free" hidden>Release all the beats</button>
       <label title="Two voices that join one motive to the next with figures of no motive, and share the four sixteenths">free links <select id="links"><option value="0">none</option><option value="0.34">some</option><option value="0.6">about as many as in Bach</option><option value="0.85">more</option></select></label>
     </div>
+    <div class="bar"><label style="flex:1 1 420px" title="x where a note begins, - where it goes on; with - first, the voice comes in after the beat. After each, how often it comes beside the others">the patterns <input id="patterns" class="rhythm" style="flex:1" spellcheck="false" autocomplete="off"></label><button id="patterns-usual" hidden>Back to the usual ones</button></div>
+    <p id="patterns-said" class="key" role="status"></p>
     <div id="motives" class="bar" role="group" aria-label="The motives"></div>
     <div class="bar"><b style="margin-top:.6em">The countermotive</b> <span class="key">— one for the whole chorale, on the same beats as the motive, and right on either side of it: how many beats it can go under it and over it</span>
       <label>it goes <select id="side"><option value="both">on both sides, changed over</option><option value="under">under the motive</option><option value="over">over the motive</option></select></label></div>
@@ -161,10 +166,10 @@ window.kairoticVerovio.catch(function () {});
 // The engine (compiled from engine/*.cljc, here and in Studies 95 and 96) and the chorales first, as window.kairoticChorale;
 // then the page (ClojureScript, below).
 try {
-  const [Chorale, Prelude, Harmony, Line, Bass, Motive, Key, Nuance, Sound, Load] = await Promise.all(["./kairotic/chorale.mjs", "./kairotic/prelude.mjs", "./kairotic/harmony.mjs", "./kairotic/line.mjs", "./kairotic/bass.mjs", "./kairotic/motive.mjs", "./kairotic/key.mjs", "./kairotic/nuance.mjs",
+  const [Chorale, Prelude, Harmony, Line, Bass, Motive, Key, Nuance, Pulse, Sound, Load] = await Promise.all(["./kairotic/chorale.mjs", "./kairotic/prelude.mjs", "./kairotic/harmony.mjs", "./kairotic/line.mjs", "./kairotic/bass.mjs", "./kairotic/motive.mjs", "./kairotic/key.mjs", "./kairotic/nuance.mjs", "./kairotic/pulse.mjs",
     "../95-modulation/kairotic/sound.mjs", "../95-modulation/kairotic/load.mjs"].map((p) => import(p)));
   const [examples, corpus] = await Promise.all([Load.loadExamples(), fetch("../_shared/chorales/phrases.json").then((r) => r.json())]);
-  window.kairoticChorale = { chorale: Chorale, prelude: Prelude, harmony: Harmony, line: Line, bass: Bass, motive: Motive, key: Key, nuance: Nuance, habits: Sound.bass_habits(examples), melodies: Chorale.melodies(corpus.phrases) };
+  window.kairoticChorale = { chorale: Chorale, prelude: Prelude, harmony: Harmony, line: Line, bass: Bass, motive: Motive, key: Key, nuance: Nuance, pulse: Pulse, habits: Sound.bass_habits(examples), melodies: Chorale.melodies(corpus.phrases) };
   if (document.readyState === "loading") await new Promise((r) => window.addEventListener("DOMContentLoaded", r, { once: true }));
   scittle.core.eval_string(document.getElementById("page-cljs").textContent);
 } catch (e) {
@@ -186,6 +191,7 @@ try {
 (def Motive (.-motive B))
 (def Key (.-key B))
 (def Nuance (.-nuance B))
+(def Pulse (.-pulse B))
 (def habits (.-habits B))
 (def melodies (vec (.-melodies B)))
 (defn $ [id] (js/document.getElementById id))
@@ -194,11 +200,12 @@ try {
 
 ;; :fixed {phrase, a close's id}, :pins {quarter, a chord's id}, :bass {quarter "Eb.V:1"}, :seeds {phrase n}, :numbers {phrase n};
 ;; :used the motives at work, nil for the first ones; :counter a countermotive's id, "none", or nil for the first; :figures {quarter, a figure's id};
+;; :per in how many each beat is divided, :patterns those written by hand, as text, or nil for the usual ones;
 ;; :amount how many nuances, :late {quarter, a nuance's id or "none"}, :late-draw which draw of them;
 ;; :key the key it is read in, or nil for the one the edition gives;
 ;; :leans {quarter, which of the melody's notes there the chord has: "both", "first" or "second"}
 (def fresh {:key nil :leans {} :fixed {} :plan-seed nil :seeds {} :numbers {} :pins {} :bass {} :phrase 0 :place 0 :used nil :counter nil :figures {} :draw 1 :late {} :late-draw 1})
-(defonce state (atom (merge fresh {:melody (if (some #(= "chorale-110" (.-id %)) melodies) "chorale-110" (.-id (first melodies))) :length 1 :style "preludes" :tempo 60 :moving "varied" :amount "bach" :side "both" :links (str (.-LINKS Chorale))})))
+(defonce state (atom (merge fresh {:melody (if (some #(= "chorale-110" (.-id %)) melodies) "chorale-110" (.-id (first melodies))) :length 1 :style "preludes" :tempo 60 :moving "varied" :per 4 :patterns nil :amount "bach" :side "both" :links (str (.-LINKS Chorale))})))
 (defonce found (atom nil)) ; {:chorale :plan :closes [closes a phrase] :ways [closes of the phrase in focus, counted] :result :through :stock (of :result) :counters :with :moves :shown (the result with its figures)}
 
 (def letters ["C" "D" "E" "F" "G" "A" "B"])
@@ -225,9 +232,13 @@ try {
     (let [there? (fn [[q id]] (let [i (phrase-at q) of (first (str/split id #"[.]")) names (keep #(some-> % .-key .-name) [(aget pl i) (when (pos? i) (aget pl (dec i)))])]
                                 (or (some #{of} names) (and (zero? i) (= of (.. C -home -name))))))]
       (swap! state (fn [s] (-> s (update :pins #(into {} (filter there? %))) (update :bass #(into {} (filter there? %)))))))))
-(defn late! "The composed voices, with those that are late to a chord." []
+(defn own-now "The patterns written by hand, {pattern weight}, or nil: none, or none that can be read." []
+  (when-let [text (:patterns @state)] (let [m (.-patterns (.read_patterns Pulse text (:per @state)))] (when (pos? (count (js/Object.keys m))) m))))
+(defn new-now "Those of them that the division does not have already." []
+  (let [r #js {:per (:per @state)} had (set (vec (.ids Pulse r)))] (vec (remove had (when-let [m (own-now)] (vec (js/Object.keys m)))))))
+(defn late! "The composed voices with their beats divided, and those that are late to a chord." []
   (let [r (:composed @found) {:keys [amount late late-draw]} @state]
-    (swap! found assoc :result (if (and r (nil? (.-stuck r)) (.. r -setting -voices)) (.nuanced Nuance (.-piece r) r #js {:amount amount :pins (js-of late) :seed late-draw}) r))))
+    (swap! found assoc :result (if (and r (nil? (.-stuck r)) (.. r -setting -voices)) (.nuanced Nuance (.-piece r) (.onto Pulse r (:per @state) (clj->js (into {} (map (fn [p] [p 1]) (new-now))))) #js {:amount amount :pins (js-of late) :seed late-draw}) r))))
 (defn compose! []
   (let [{C :chorale pl :plan} @found {:keys [pins bass style seeds numbers leans]} @state]
     (swap! found assoc :composed (.compose Chorale habits C pl #js {:pins (js-of pins) :bass (js-of bass) :leans (js-of leans) :style style :numbers (js-of numbers) :seeds (into-array (map #(get seeds % 1) (range (count pl))))}))
@@ -238,14 +249,14 @@ try {
            ;; the readings of a quarter with two notes, whatever is fixed there
            :readings (when (and ok two?) (vec (aget (.through Chorale C pl phrase (js-of (dissoc pins place)) (js-of (dissoc bass place)) (js-of (dissoc leans place))) (- place (.-from (aget (.-phrases C) phrase))))))
            :through (when ok (.through Chorale C pl phrase (js-of pins) (js-of bass) (js-of leans))))))
-(declare draw! draw-motion! draw-score! draw-nuances! stop!)
+(declare draw! draw-patterns! draw-motion! draw-score! draw-nuances! stop!)
 (defn used-now [] (let [n (count (.-motives (.-piece (:result @found))))] (or (:used @state) (set (range (min n (.-USED Chorale)))))))
 (defn drawn! "One filling of all those there are." []
   (let [{W :moves r :result} @found] (swap! found assoc :shown (if W (.filled Motive r (.draw Motive W (.random Harmony (:draw @state)))) r)) (draw-motion!) (draw-score!)))
 (defn fill! "The figures there are, weighed as is asked for, and one filling." []
   (let [{r :result stock :stock} @found {:keys [moving counter side links figures]} @state P (.-piece r)
-        how #js {:manner moving :motives (clj->js (vec (sort (used-now)))) :side (when-not (= side "both") side) :links (js/Number links) :stock stock}
-        cs (vec (.counters Motive P stock how)) with (cond (= counter "none") nil (some #(= counter (.-id %)) cs) counter (seq cs) (.-id (first cs)))]
+        how #js {:manner moving :motives (clj->js (vec (sort (used-now)))) :side (when-not (= side "both") side) :links (js/Number links) :patterns (own-now) :stock stock}
+        cs (vec (.counters Motive P stock how r)) with (cond (= counter "none") nil (some #(= counter (.-id %)) cs) counter (seq cs) (.-id (first cs)))]
     (aset how "counter" with)
     (swap! found assoc :counters cs :with with :moves (.world Motive P r (js-of figures) how))
     (drawn!)))
@@ -411,7 +422,7 @@ try {
                             "back" (str "it turns back by step, to <b>" (note-text w) "</b>.") "same" (str "it comes back to <b>" (note-text w) "</b>, where it was.") "it goes on with nothing near.") "</p>")))))
 (defn mark-beat! "The figures of the beat in focus, in the score, and the notes that their leaps go on with." []
   (doseq [n (array-seq (.querySelectorAll ($ "score") ".note.followed"))] (.remove (.-classList n) "followed"))
-  (doseq [[f x] (leaps-now) :when (.-with x) n (array-seq (.querySelectorAll ($ "score") (str ".note.at-" (.-voice f) "-" (* 2 (.-at (.-with x))))))] (.add (.-classList n) "followed"))
+  (doseq [[f x] (leaps-now) :when (.-with x) n (array-seq (.querySelectorAll ($ "score") (str ".note.at-" (.-voice f) "-" (.place_of Motive (.-with x)))))] (.add (.-classList n) "followed"))
   (draw-leaps!)
   (doseq [n (array-seq (.querySelectorAll ($ "score") ".note.motive"))] (.toggle (.-classList n) "sel" (.contains (.-classList n) (str "beat-" (:place @state))))))
 (defn mark! "The chord that sounds." [q]
@@ -443,7 +454,16 @@ try {
                (apply str (for [k readings :let [n (.-name k)]]
                             (str "<button class='alt" (cond (and own (= n now)) " fixed" (= n now) " on" :else "") "' data-key='" n "' title='" (esc (why-key k)) "'><b>" (key-text k) "</b>" (when (= n given) " ★") " <span class='key'>" (percent (.-share k)) "</span></button>")))
                "</div>" (when-let [k (first (filter #(= now (.-name %)) readings))] (str "<p class='key'>" (key-text k) ": " (why-key k) ". ★ is the edition's.</p>"))))))
-(defn draw! [] (draw-keys!) (draw-status!) (draw-plan!) (draw-harmony!) (draw-eighths!) (draw-nuances!))
+(defn draw-patterns! "The patterns at work, as they can be written, and what could not be read." []
+  (let [{:keys [per patterns moving]} @state el ($ "patterns") bad (when patterns (vec (.-wrong (.read_patterns Pulse patterns per)))) m (.manner_of Motive #js {:per per} #js {:manner (if (= moving "still") "varied" moving)})]
+    (set! (.-value ($ "per")) (str per))
+    (when-not (and patterns (identical? el js/document.activeElement)) (set! (.-value el) (or patterns (.written Pulse (.-rhythms m)))))
+    (.toggle (.-classList el) "own" (some? patterns)) (set! (.-hidden ($ "patterns-usual")) (nil? patterns))
+    (set! (.-textContent ($ "patterns-said"))
+          (str (if (seq bad) (str "⚠ " (str/join "; " (map #(str (.-text %) ": " (.-why %)) bad)) ". ") "")
+               (if (= per 4) (if (and (nil? patterns) (= moving "varied")) "In four, as often as in Bach's Orgelbüchlein." "") "In three and in six, how often each comes is a proposal, not counted: change it by ear.")
+               (when (and patterns (nil? (own-now))) " Nothing written can be used yet: the usual ones go on.")))))
+(defn draw! [] (draw-patterns!) (draw-keys!) (draw-status!) (draw-plan!) (draw-harmony!) (draw-eighths!) (draw-nuances!))
 
 ;; ── sound: Study 76's soft organ, the chorale louder ──
 (defonce ac (atom nil)) (defonce sounding (atom [])) (defonce timers (atom []))
@@ -516,7 +536,18 @@ try {
               lean (change! {:leans (assoc leans place (.getAttribute lean "data-lean")) :pins (dissoc pins place) :bass (dissoc bass place)})
               (= "lean-free" (.getAttribute (.-target e) "data-do")) (change! {:leans (dissoc leans place)})))))
 (defn moving! "Other figures over the same chords and voices." [m] (stop!) (swap! state merge m) (move!))
-(on "moving" "change" (fn [e] (moving! {:moving (val-of e)})))
+(on "moving" "change" (fn [e] (moving! {:moving (val-of e)}) (draw-patterns!)))
+(on "per" "change" (fn [e] (stop!) (swap! state merge {:per (js/Number (val-of e)) :patterns nil :figures {} :late {} :counter nil}) (late!) (draw-patterns!) (draw-nuances!) (move!)))
+(defonce typing (atom nil))
+(defn patterns! "Other patterns: what the beats can have is found again only if one was not there before." [text]
+  (stop!)
+  (let [had (new-now)]
+    (swap! state merge {:patterns (when-not (str/blank? (or text "")) text) :figures {}})
+    (when-not (= had (new-now)) (late!) (draw-nuances!))
+    (draw-patterns!) (move!)))
+(on "patterns" "input" (fn [e] (let [text (val-of e)] (js/clearTimeout @typing) (reset! typing (js/setTimeout #(patterns! text) 600)))))
+(on "patterns" "change" (fn [e] (js/clearTimeout @typing) (when-not (= (val-of e) (:patterns @state)) (patterns! (val-of e)))))
+(on "patterns-usual" "click" #(patterns! nil))
 (on "links" "change" (fn [e] (moving! {:links (val-of e)})))
 (on "side" "change" (fn [e] (moving! {:side (val-of e)})))
 (on "motive-again" "click" #(moving! {:draw (inc (:draw @state))}))

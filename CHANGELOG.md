@@ -16,6 +16,7 @@
   A leap goes on with a line that was left, as in Bach, and a beat says which; and the voices together hardly ever make an anapest, on the page of one phrase too.
   The keys a melody can be read in are offered, each with its weight in Bach and its why, on both pages; and a chorale in minor can end in its relative major.
   The alto and the tenor can be late to a chord, with suspensions and held 7ths about as often as Bach's, each named in the score, over the same melody, chords and basses.
+  Each beat can go in three, four or six, with the same motives, and the patterns of its voices can be written by hand (`x--xx- 3, x--x-- 1` is a siciliana); in three and six the score is in a compound metre.
   The melody keeps its eighths: they are heard, written and read into the motives, and the chord under two of them has both, the first or the second, as often as in Bach or as you choose.
 - **Study 100, gesture** (#719, #284, #650). A piano part written in six signs of our own, and electronics that listens to how they are
   played. The player teaches each sign with a few takes; a gesture is named by the nearest, with its why; what the sign leaves free
