@@ -265,18 +265,52 @@ practice, a tie there is often articulated as a silence, so the two are taken as
 
 Who moves on each beat is not taken from Study 94 (`sharing.cljc`): that shares quarters among the voices of a chorale, and here it is the sixteenths of one beat that are shared.
 
+## The whole chorale
+
+A second page, [chorale.html](chorale.html), has a whole chorale: its phrases one after another, a note a quarter, as in the Orgelbüchlein (a half note or a whole note if you
+like). It opens with *Vater unser im Himmelreich*, which Bach set in BWV 636. The ladder is **the plan**, the harmony, the bass, the voices.
+
+**The plan** is a map: a column a phrase, a row a chord it could close on, each with how often Bach closes so on that note (`plan.edn`). Click one and it stays; the harmony under it is made
+again, and the other closes are what they were. The closes proposed for *Vater unser*, the most frequent, are C minor, E♭, C minor, G, E♭, C: the chords of BWV 636 in five of the six (in the third he has C major).
+
+Counted first, in 34 preludes of the Orgelbüchlein (199 phrases) and in the chorales:
+
+- **Nothing comes between the phrases.** From the last note of one to the next, 2 beats; the other voices go on.
+- **The plan has no memory.** That each close would depend on those before it was a hypothesis, and it does not hold: with the mode alone 26 % of the closes are guessed, on 364 phrases kept
+  out; with the phrase's last note, 69 %; with its place in the chorale and the close before too, 71 %. So there is no engine for the plan: each phrase says its own closes.
+- **A phrase turns inside.** In the Orgelbüchlein, of 113 phrases that close in another key than the one before, 50 % begin in the old key, 32 % in their own and 19 % elsewhere.
+
+So a phrase's **harmony** begins in the key the last one closed in, or in its own, and passes from one to the other once, at a chord that both have, written with its two names (`i = E♭: vi`). Every way is counted, over the two
+keys; the tests write 1,382 of them out one by one. The last chord of each phrase has its root in the bass, as 98 % of Bach's do. The bass and the voices go on over the joins. What you redraw in one phrase
+leaves the chords and the bass of those before it.
+
+On the 71 chorales kept out that have three phrases or more (`node tools/chorale.mjs 1 2`, `2 1` and `4 1`; with the most frequent closes):
+
+| a note of the chorale lasts | a quarter | a half note | a whole note | *Bach* |
+|---|---|---|---|---|
+| drawn, and with no way in some phrase | 142, 0 | 71, 0 | 71, 0 | |
+| with voices | 99 % | 99 % | 100 % | |
+| a phrase that changes key begins in the old one | 62 % | 73 % | 78 % | *61 % (of those that begin in one of the two)* |
+| … and leaves it, of the way through | 0.43 | 0.50 | 0.54 | *0.33* |
+| goes back to the chord just left | 19 % | 15 % | 25 % | *15 %, 22 % in his chorales* |
+
+The chord Bach closes on is among those offered in 94 % of 326 phrases, and is the first in 74 %; his very close, with its key and its last two chords, is offered in 65 % and is the first in 40 %.
+
+What is not right yet: a phrase goes through two keys at most, where 31 % of Bach's in the Orgelbüchlein change more than once; chords change only on the beat, where a quarter of his do so off it; and the voices do not move
+by themselves. The motives of the other page come here next, with one stock for the whole chorale, as counted: the four commonest figures of the rest of the piece explain 54 % of a phrase's beats, and those of another piece 16 %.
+
 ## Not here yet
 
-A countermotive of two beats; harmony in the response, as a dominant before each note; more than one phrase, and what comes between them; the quick line in the bass;
+A countermotive of two beats; harmony in the response, as a dominant before each note; the motives over a whole chorale; interludes that say the phrase to come, as in the preludes with the chorale in long notes; the quick line in the bass;
 ternary metres; the church modes; a likeness that hears the plan of the keys.
 
 ## Files
 
 `engine/harmony.cljc` (the chords, the ways, the draw), `engine/bass.cljc` (the bass), `engine/line.cljc` (the line and its rules), `engine/prelude.cljc`
-(the map, the likenesses, the voices, the trace), `engine/motive.cljc` (the motive), compiled to `kairotic/*.mjs` by Squint (`node tools/compile.mjs`).
-`tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs` and `tools/motive.mjs` make the tables above.
-`steps.edn`: the counts, made by `node tools/steps.mjs`; `bass.edn`: the
+(the map, the likenesses, the voices, the trace), `engine/motive.cljc` (the motive), `engine/chorale.cljc` (the plan and the whole chorale), compiled to `kairotic/*.mjs` by Squint (`node tools/compile.mjs`).
+`tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs` and `tools/chorale.mjs` make the tables above.
+`steps.edn`: the counts, made by `node tools/steps.mjs`; `plan.edn`: the closes', by `node tools/plan.mjs`; `bass.edn`: the
 bass's, by `node tools/bass.mjs`, from the chorales and from a copy of the
 [Little Organ Book Dataset](https://github.com/yui-u/little-organ-analyses) (CC BY-NC 3.0), which is not kept here; what
 is said of its motives was counted there too. The chords under long notes (`begin-under` in `engine/prelude.cljc`) were counted in the scores of the nine preludes at
-[Tobis Notenarchiv](https://tobis-notenarchiv.de) (CC BY-NC 4.0), not kept here either: only the numbers. Tests: `tests/kernel.html` and `tests/page.html`.
+[Tobis Notenarchiv](https://tobis-notenarchiv.de) (CC BY-NC 4.0), not kept here either: only the numbers. Tests: `tests/kernel.html`, `tests/page.html`, `tests/chorale-kernel.html` and `tests/chorale.html`.

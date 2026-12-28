@@ -153,7 +153,7 @@ Notation components return musical trees ([musical trees](mt.md)).
 - 🔴 A common engine in two voices — Study 93: a mould, a skeleton (rules of counterpoint and of partimento), a rhythm and figures of diminution over a descending tetrachord in six modes; next, nothing given, and both voices moved [#353](https://github.com/bonuoq/kairotic/discussions/353)
 - 🔴 A figured bass under any melody — Study 94: four engines answer the same challenge through Study 91's contract, as a chorale or as a continuo, heard blind; how much moves is a level of the figuration
 - 🔴 Modulation — Study 95: the ways from one key to another after Max Reger's 100 examples, counted and offered in the order of his habits, and the ways through an enharmony after IJzerman; Study 96 finds the doors under a given melody
-- 🔴 Chorale preludes — Study 97 [#342](https://github.com/bonuoq/kairotic/discussions/342): a chorale's phrase in whole notes among its own melody; the bass a step of its own and the harmony by the figuration's beat, counted in Bach's preludes
+- 🔴 Chorale preludes — Study 97 [#342](https://github.com/bonuoq/kairotic/discussions/342): a chorale's phrase in whole notes among its own melody; the bass a step of its own and the harmony by the figuration's beat, counted in Bach's preludes; a whole chorale with its plan of keys
 - 💡 A composition assistant — it judges and suggests while you write in the continuum (not started)
 
 ## Claude in Kairotic (`assistant`, agents)

@@ -114,8 +114,8 @@ return 0};
 
 };
 var of_which = function (Ms, moves, late) {
-return squint_core.reduce((function (best, p__10) {
-const vec___1_4 = p__10;
+return squint_core.reduce((function (best, p__13) {
+const vec___1_4 = p__13;
 const i_5 = squint_core.nth(vec___1_4, 0, null);
 const M_6 = squint_core.nth(vec___1_4, 1, null);
 const kind_7 = kind_of(M_6, moves, late);
@@ -242,8 +242,8 @@ const d_35 = Math.abs((squint_core.get(b_33, "step") - squint_core.get(a_32, "st
 const inner_36 = (i < k_19);
 if (((!inner_36) || ((((squint_core.get(b_33, "midi") >= squint_core.nth(squint_core.nth(room, v), 0))) && ((squint_core.get(b_33, "midi") <= squint_core.nth(squint_core.nth(room, v), 1))))))) {
 const and_39_40 = (() => {
-const G__11_37 = d_35;
-switch (G__11_37) {case 0:
+const G__14_37 = d_35;
+switch (G__14_37) {case 0:
 return (semis_34 === 0);
 
 break;
@@ -1218,8 +1218,8 @@ continue;
 };
 var filled = function (r, filling) {
 return squint_core.assoc(r, "filling", filling, "lines", squint_core.vec(squint_core.map_indexed((function (v, line) {
-return squint_core.reduce((function (acc, p__12) {
-const vec___1_4 = p__12;
+return squint_core.reduce((function (acc, p__15) {
+const vec___1_4 = p__15;
 const f_5 = squint_core.nth(vec___1_4, 0, null);
 const part_6 = squint_core.nth(vec___1_4, 1, null);
 if ((((squint_core.get(f_5, "id") === "none")) || (!(squint_core.get(f_5, "voice") === v)))) {

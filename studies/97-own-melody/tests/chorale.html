@@ -1,0 +1,69 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 97 · the whole chorale · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../chorale.html" style="width:1200px;height:1900px;border:0"></iframe>
+<script type="module">
+// The page of the whole chorale in a frame: the plan and its closes, a close fixed and let go, a chord and a bass fixed, another
+// draw, longer notes, and another chorale.
+const results = [], errors = [];
+const is = (what, ok) => results.push([what, !!ok]);
+const frame = document.getElementById("page");
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+const w = frame.contentWindow, d = frame.contentDocument;
+w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+const wait = async (ok, ms = 60000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 50)); } return false; };
+const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)];
+const set = (el, v, ev = "change") => { el.value = v; el.dispatchEvent(new w.Event(ev, { bubbles: true })); };
+const scored = async (go) => { const n = w.kairoticScored || 0; go(); return wait(() => w.kairoticScored > n); };
+const row = (i) => [...$$("#chain .phrase")[i].querySelectorAll("[data-place]")].map((b) => b.textContent).join(" "), plan = () => $("#status").textContent.split("The plan: ")[1];
+try {
+  is("the page loads: Vater unser, its six phrases, a close proposed for each", await wait(() => w.kairoticReady && w.kairoticScored) && $$("#plan [data-phrase]").length === 6 && $$("#plan .now").length === 6 && !$("#plan .fixed"));
+  is("…closing as the most frequent in Bach: C minor, E♭, C minor, G, E♭, C", plan() === "C minor, E♭ major, C minor, G major, E♭ major, C major.");
+  is("…with a row of chords a phrase, some where it turns, and the score", $$("#chain .phrase").length === 6 && $$("#chain .turn").length > 0 && $$("#score .measure").length === 13 && $$("#score .harm").length === $$("#chain [data-place]").length);
+  const first = row(0);
+  const choice = $$('#plan [data-of="1"]').find((b) => !b.classList.contains("now"));
+  await scored(() => choice.click());
+  is("another close for the second phrase: fixed, and the plan's others stay", $$("#plan .fixed").length === 1 && $("#plan .fixed").dataset.of === "1" && plan().split(", ").filter((x, i) => i !== 1).join() === "C minor,C minor,G major,E♭ major,C major." && !plan().startsWith("C minor, E♭"));
+  is("…the chords of the first phrase too", row(0) === first && $$("#closes .fixed").length === 1);
+  await scored(() => $("#plan .fixed").click());
+  is("…clicked again, it is let go", !$("#plan .fixed") && plan().startsWith("C minor, E♭ major"));
+  await scored(() => $$("#closes [data-close]").find((b) => !b.classList.contains("on") && !b.textContent.includes("⚠")).click());
+  is("a close can be chosen by its two chords", $$("#closes .fixed").length === 1);
+  await scored(() => $("#plan-free").click());
+  await scored(() => $("#plan-again").click());
+  is("another plan is drawn", !$("#plan .fixed") && $$("#plan .now").length === 6);
+  await scored(() => $("#plan-usual").click());
+  // the harmony
+  $$("#chain .phrase")[2].querySelectorAll("[data-place]")[1].click();
+  is("a chord clicked: its phrase in focus, and what else it could be", $$("#chain .phrase")[2].classList.contains("on") && $$("#place [data-alt]").length > 1 && $$("#place [data-alt].on").length === 1 && $$("#place [data-bass].on").length === 1);
+  const alt = $$("#place [data-alt]").find((a) => !a.classList.contains("on")), id = alt.dataset.alt, before = row(1);
+  await scored(() => alt.click());
+  is("another chord chosen: fixed, and the phrase before as it was", $$("#chain .chord.fixed").length === 1 && $("#place [data-alt].fixed").dataset.alt === id && row(1) === before);
+  await scored(() => $("#again").click());
+  is("…and it stays in another draw", $("#place [data-alt].fixed").dataset.alt === id && row(0) !== undefined);
+  await scored(() => $('#place [data-do="release-all"]').click());
+  is("…until it is let go", !$("#chain .chord.fixed"));
+  const find = $$("#chain [data-place]").map((b) => b.dataset.place).find((q) => { $(`#chain [data-place="${q}"]`).click(); return $$("#place [data-bass]").length > 1; }), low = $$("#place [data-bass]").find((a) => !a.classList.contains("on")), note = low.dataset.bass;
+  await scored(() => low.click());
+  is("another bass: fixed with its chord", $("#place [data-bass].fixed").dataset.bass === note && $(`#chain [data-place="${find}"]`).classList.contains("fixed"));
+  await scored(() => $('#place [data-do="release-all"]').click());
+  $("#chain [data-phrase='3']").click();
+  const others = [0, 1, 2].map(row).join("/");
+  await scored(() => $("#again-one").click());
+  is("another draw of one phrase leaves those before it", [0, 1, 2].map(row).join("/") === others);
+  const slider = $("#number"), want = Number(slider.value) - 1;
+  await scored(() => set(slider, want));
+  is("fewer chords in one phrase", $$("#chain .phrase")[3].querySelectorAll("[data-place]").length === want);
+  await scored(() => set($("#length"), "2"));
+  is("each note a half note: twice as long, and more chords", $$("#score .measure").length === 25 && $$("#chain [data-place]").length > 45);
+  await scored(() => set($("#melody"), "chorale-290"));
+  is("another chorale, in major", /^E major, 5 phrases/.test($("#status").textContent) && $$("#chain .phrase").length === 5);
+  $("#play").click(); $("#stop").click();
+} catch (e) { errors.push(String(e.message || e)); }
+is(`no errors on the page${errors.length ? ": " + errors.join("; ") : ""}`, !errors.length);
+const bad = results.filter((r) => !r[1]);
+window.kairoticResults = { total: results.length, failed: bad.map((r) => r[0]) };
+document.getElementById("out").textContent = `${results.length - bad.length} / ${results.length} passed\n\n` + results.map(([t, ok]) => (ok ? "  ok   " : "  FAIL ") + t).join("\n");
+</script>

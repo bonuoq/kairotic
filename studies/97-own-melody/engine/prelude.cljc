@@ -24,7 +24,7 @@
 
 ;; ───────── the melodies ─────────
 
-(defn- corpus-key [k] (let [[t mode] (.split k " ") n (.replace (.replace t "♭" "b") "♯" "#")] (if (== mode "minor") (str (.toLowerCase (.slice n 0 1)) (.slice n 1) "m") n)))
+(defn corpus-key "A key's name, from the corpus's." [k] (let [[t mode] (.split k " ") n (.replace (.replace t "♭" "b") "♯" "#")] (if (== mode "minor") (str (.toLowerCase (.slice n 0 1)) (.slice n 1) "m") n)))
 (defn- first-strong [strong] (max 0 (.findIndex strong (fn [x] (js/Boolean x)))))
 
 (defn chorale-phrase "A phrase of the corpus: its soprano a note at a time, in the key it ends in." [p]
@@ -192,11 +192,12 @@
   [c after]
   (when (and after (== (count (:tones c)) 4) (== (count (:tones after)) 4))
     [[(nth (:tones c) 3) [-1 -2]] [(nth (:tones c) 1) (if (== (- (nth (:tones c) 0) (nth (:tones after) 0)) 1) [1 -4 -1] [1 -4 2 -2])]]))
+(defn- spans-of "The chords that sound; a phrase in several keys says them itself (chorale.cljc)." [P ids] (or (:spans P) (h/spans (:key P) (:chords P) ids)))
 (defn- laid-out
   "What the voices are set from: the chords, each with its bass (a note a chord) if there is one, the cantus a quarter at a time, the statements as they are sung, and what
    the line has to say of each move of the voices."
   [P statements ids]
-  (let [{:keys [key cantus] cs :chords} P by (into {} (map (fn [c] [(:id c) c]) cs)) sp (h/spans key cs ids) tones (fn [i] (:tones (get by (:id (nth sp i)))))
+  (let [{:keys [key cantus] cs :chords} P by (into {} (map (fn [c] [(:id c) c]) cs)) sp (spans-of P ids) tones (fn [i] (:tones (get by (:id (nth sp i)))))
         chords (vec (map-indexed (fn [i c] (let [r (when (< (inc i) (count sp)) (resolving {:tones (tones i)} {:tones (tones (inc i))}))] (cond-> (assoc c :tones (tones i)) r (assoc :resolves r)))) sp))
         notes (mapv (fn [n] {:midi (:midi n) :quarters (* 4 (:units n)) :strong []}) cantus)
         slots (vec (mapcat (fn [[i n]] (mapv (fn [k] {:midi (:midi n) :note i :first (== k 0) :strong (== (mod k 2) 0) :weak false}) (range (:quarters n)))) (map-indexed vector notes)))
@@ -239,7 +240,7 @@
 (defn staves "Which lines go on which staff." [r]
   (let [n (count (:lines r)) voiced (js/Boolean (:voices (:setting r)))]
     (if voiced (if (:over r) [[4] [0 1] [2 3]] [[0] [1] [2 3]]) (vec (reverse (mapv (fn [i] [i]) (range n)))))))
-(defn mei [r] (score/mei (:lines r) (:chords r) (staves r) {:beats 4 :upbeat 0}))
+(defn mei [r] (score/mei (:lines r) (:chords r) (staves r) (or (:meter r) {:beats 4 :upbeat 0})))
 (defn heard "What sounds: [{:midi :at :len (quarters) :voice :line}]; the line, the cantus and the motive say each of their notes, the others hold one that is repeated, and the motive one that is tied." [r]
   (vec (mapcat (fn [[k line]]
                  (let [out []]
@@ -253,7 +254,7 @@
 (defn basses
   "Every bass under a way (bass.cljc). fixed: {quarter \"V7:3\"}. sung: as bass.cljc's world has it, or nil."
   [P ids style fixed sung]
-  (let [by (into {} (map (fn [c] [(:id c) c]) (:chords P))) cs (h/spans (:key P) (:chords P) ids) xs (mapv (fn [c] {:id (:id c) :pcs (:pcs (get by (:id c))) :at (:slot c)}) cs) held {}]
+  (let [by (into {} (map (fn [c] [(:id c) c]) (:chords P))) cs (spans-of P ids) xs (mapv (fn [c] {:id (:id c) :pcs (:pcs (get by (:id c))) :at (:slot c) :mode (:mode (get by (:id c))) :close (:close c)}) cs) held {}]
     (doseq [[x at] (js/Object.entries (or fixed {}))]
       (let [[id note] (.split at ":") k (.findLastIndex xs (fn [y] (<= (:at y) (js/Number x))))] (when (== id (:id (nth xs k))) (aset held k (js/Number note)))))
     (b/world xs (:pcs P) (:mode (:key P)) (or style "preludes") held sung)))

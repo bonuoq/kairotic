@@ -29,18 +29,34 @@
 (defn letter "The letter of a place on the line of fifths, C 0 … B 6." [f] (mod (* 4 f) 7))
 (defn accidental "Its sharps, or its flats below 0." [f] (js/Math.floor (/ (inc f) 7)))
 
+(defn- chord-of-id "A chord of a key, from its name in it." [key id]
+  (let [mode (:mode key) [d of] (.split id "/")
+        place (cond of (let [[f m] (get (get degrees mode) of)] [(:name (t/key_of (+ (:tonic key) f) m)) d])
+                    (and (== mode "minor") (== id "I")) [(:name (t/key_of (:tonic key) "major")) "I"]
+                    :else [(:name key) d])
+        tones (s/tones (w/chord_of (w/read_name (nth place 0)) (nth place 1)))]
+    {:id id :place place :target (or of nil) :tones tones :pcs (mapv t/fifths_pc tones)
+     :letters (into {} (map (fn [f] [(letter f) f]) tones))}))
 (defn chords "The chords of a key that the chorales have in it. key as read-name gives it." [key]
-  (let [mode (:mode key) T (get steps mode) names (js/Set. (js/Object.keys (:steps T)))]
+  (let [T (get steps (:mode key)) names (js/Set. (js/Object.keys (:steps T)))]
     (doseq [m (js/Object.values (:steps T)) k (js/Object.keys m)] (.add names k))
-    (mapv (fn [id]
-            (let [[d of] (.split id "/")
-                  place (cond of (let [[f m] (get (get degrees mode) of)] [(:name (t/key_of (+ (:tonic key) f) m)) d])
-                              (and (== mode "minor") (== id "I")) [(:name (t/key_of (:tonic key) "major")) "I"]
-                              :else [(:name key) d])
-                  tones (s/tones (w/chord_of (w/read_name (nth place 0)) (nth place 1)))]
-              {:id id :place place :target (or of nil) :tones tones :pcs (mapv t/fifths_pc tones)
-               :letters (into {} (map (fn [f] [(letter f) f]) tones))}))
-          (vec names))))
+    (mapv (fn [id] (chord-of-id key id)) (vec names))))
+
+(defn own "A chord's name in its own key: \"V\" of \"Eb.V\", as chords-in names it." [id] (.at (.split id ".") -1))
+(defn chords-in "The chords of a key, each with the key in its id (\"Eb.V\"), so that two keys can be asked for at once." [key]
+  (let [cs (chords key)
+        ;; the tonic of a minor key with its major 3rd, to close on
+        cs (if (and (== (:mode key) "minor") (not (some (fn [c] (== (:id c) "I")) cs))) (conj cs (chord-of-id key "I")) cs)]
+    (mapv (fn [c] (assoc c :id (str (:name key) "." (:id c)) :own (:id c) :of (:name key) :mode (:mode key))) cs)))
+(defn key-named "The key so many fifths from another, with its mode." [home far mode] (w/read_name (:name (t/key_of (+ (:tonic home) far) mode))))
+(defn door
+  "What a chord of the key a phrase comes from is in the key it goes to: the chord of those with the same notes, the one Bach has most, or nil."
+  [cs c to]
+  (let [same (filterv (fn [d] (and (== (:of d) (:name to)) (not (== (:of c) (:of d))) (== (count (:tones d)) (count (:tones c))) (every? (fn [f] (.includes (:tones d) f)) (:tones c)) (== (nth (:tones d) 0) (nth (:tones c) 0)))) cs)
+        had (fn [d] (reduce + 0 (js/Object.values (or (get (:steps (get steps (:mode d))) (:own d)) {}))))]
+    (when (seq same) (reduce (fn [a b] (if (> (had b) (had a)) b a)) same))))
+(def TURN "How much a way that begins in the key the last phrase closed in weighs, against one that is in its own key from the start. In the Orgelbüchlein
+   they are 50 and 32 in 100 of the phrases that close in another key than the last (the rest begin elsewhere)." 1)
 
 (defn closes
   "How a phrase can end: [{:id \"V I\" :last :before :n :share}], the most frequent in Bach first; its last chord a triad that
@@ -75,13 +91,19 @@
 (defn- rhythm-of [rhythm end] (fn [x] (cond (== x end) 1 (nil? rhythm) 1 :else (nth rhythm x))))
 (defn- asked "A question made ready: the steps out of each chord, what fits where, and what a suspension needs."
   [q]
-  (let [{cs :chords key :key pcs :pcs last-len :last close :close wish :wish rhythm :rhythm} q pins (or (:pins q) {})
-        T (count pcs) C (count cs) S (get steps (:mode key)) end (- T last-len)
+  (let [{cs :chords key :key pcs :pcs last-len :last close :close wish :wish rhythm :rhythm from :from settled :settled} q pins (or (:pins q) {})
+        T (count pcs) C (count cs) end (- T last-len)
         at (fn [id] (.findIndex cs (fn [c] (== (:id c) id)))) final (at (:last close)) before (at (:before close))
         ;; the steps: [to, share] from each chord
-        out (mapv (fn [c] (let [m (filterv (fn [[id _]] (follows? c (nth cs (at id)))) (js/Object.entries (or (get (:steps S) (:id c)) {}))) all (reduce + 0 (map (fn [e] (nth e 1)) m))]
-                            (mapv (fn [[id n]] [(at id) (/ n all)]) m))) cs)
+        within (fn [c] (let [name (fn [id] (if (:own c) (str (:of c) "." id) id))
+                             m (filterv (fn [[id _]] (follows? c (nth cs (at (name id))))) (js/Object.entries (or (get (:steps (get steps (or (:mode c) (:mode key)))) (or (:own c) (:id c))) {}))) all (reduce + 0 (map (fn [e] (nth e 1)) m))]
+                         (mapv (fn [[id n]] [(at (name id)) (/ n all)]) m)))
+        ;; from the key it comes from, a chord that is also of its own goes on as that one does: there the phrase turns, once
+        old? (fn [c] (and (some? from) (== (:of c) (:name from))))
+        out (mapv (fn [c] (let [d (when (old? c) (door cs c key))] (if d (vec (concat (within c) (within d))) (within c)))) cs)
         wished (fn [x c] (or (nil? wish) (nth (nth (:ok wish) x) c) (nth (nth (:begins wish) x) c)))
+        ;; the two chords of the close follow one another in Bach, whatever the steps say
+        out (if (or (< before 0) (not settled) (some (fn [e] (== (nth e 0) final)) (nth out before))) out (assoc out before (conj (nth out before) [final 1])))
         fits (mapv (fn [x]
                      (mapv (fn [c]
                              (js/Boolean (and (.includes (:pcs (nth cs c)) (nth pcs x))
@@ -92,10 +114,11 @@
                            (range C)))
                    (range T))
         prepared (preparing cs wish)
-        may (rhythm-of rhythm end) starts (:starts S) all-starts (reduce + 0 (js/Object.values starts))]
+        may (rhythm-of rhythm end)
+        begins (fn [c] (let [starts (:starts (get steps (or (:mode c) (:mode key))))] (* (if (old? c) TURN 1) (/ (or (get starts (or (:own c) (:id c))) 0) (reduce + 0 (js/Object.values starts))))))]
     {:T T :C C :out out :fits fits :prepared prepared :may may :end end :chords cs
-     :shares (mapv (fn [c] (/ (or (get starts (:id c)) 0) all-starts)) cs)
-     :first (mapv (fn [c i] (if (and wish (not (nth (nth (:begins wish) 0) i))) 0 (/ (or (get starts (:id c)) 0) all-starts))) cs (range C))}))
+     :shares (mapv begins cs)
+     :first (mapv (fn [c i] (if (and wish (not (nth (nth (:begins wish) 0) i))) 0 (begins c))) cs (range C))}))
 (defn- asked-again "The same question with another wish and another rhythm: what does not hang on them is not worked out again. A chord fits by a function." [A q]
   (let [{:keys [wish rhythm]} q {:keys [chords end shares fits]} A]
     (assoc A :prepared (preparing chords wish) :may (rhythm-of rhythm end)
@@ -222,7 +245,7 @@
                 o (pick opts)]
             (recur (inc x) (nth o 0) (nth o 1) (conj cs (nth o 0)))))))))
 
-(defn label "A chord's name as it is written." [id] (.replace (.replace id "-dorian" "") "vii" "vii°"))
+(defn label "A chord's name as it is written." [id] (.replace (.replace (own id) "-dorian" "") "vii" "vii°"))
 
 (defn spans "A way as the chords that sound: [{:slot :len (quarters) :id :place :door :broken}], as Study 96 has them." [key cs ids]
   (let [by (into {} (map (fn [c] [(:id c) c]) cs)) out []]
