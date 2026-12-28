@@ -109,6 +109,9 @@
   is** (#731). Where `bach-4`'s alto and tenor do not fit under a bass, the page says so and offers to fill it as a
   continuo there; it fills it only when that is clicked. A continuo's right hand above a free melody is no fault: it
   is said in grey, beside the warnings, not among them.
+- **Study 97: a motive and its countermotive** (#342, #353). A second voice moves with the motive on most beats, all through the phrase
+  with one rhythm and one shape, taken from the phrase itself. The two are invertible at the octave, and the page says on how many beats each countermotive can go under the
+  motive and over it. Two voices move on 86 % of the beats, where Bach has two or more on 85 % in the Orgelbüchlein.
 - **Study 97: the voices' figuration is varied** (#342, #353). The motives come from every part of the phrase, not only from its
   beginning, and a beat has one of five rhythms, not always four sixteenths; a held note is tied. As varied as Bach, by count:
   in seven beats of a voice, 2.7 rhythms and 5.2 rhythms and shapes, where he has 2.2 and 4.9. Each motive can be left out, and the voices can also rest
