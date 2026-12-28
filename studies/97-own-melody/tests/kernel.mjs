@@ -224,20 +224,26 @@ export async function run() {
   // the motive
   {
     const oj = P.phrase(tune("C", [64, 64, 65, 67, 67, 65, 64, 62, 60, 60, 62, 64, 64, 62, 62]), null), mo = M.motive(oj);
-    is("the motive is the phrase's first notes that move twice in a beat, with the note after them", mo.lens.join() === "1,1,1,1" && mo.moves.join() === "0,1,1,0" && M.kind_of(mo, [0, 2, 1, 0]) === "same" && M.kind_of(mo, [0, -1, -3, 0]) === "turned" && M.kind_of(mo, [1, 1, 1, 0]) === "near" && M.kind_of(mo, [1, 1, -1, 0]) === null);
+    is("the motive is the phrase's first notes that move twice in a beat, with the note after them", mo.lens.join() === "1,1,1,1" && mo.moves.join() === "0,1,1,0" && M.kind_of(mo, [0, 2, 1, 0]) === "same" && M.kind_of(mo, [0, -1, -3, 0]) === "turned" && M.kind_of(mo, [1, 1, 1, 0]) === "near" && M.kind_of(mo, [1, 1, -1, 0]) == null && M.kind_of(mo, [0, 2]) === "same" && M.kind_of(mo, [1, 1]) == null);
+    { const ms = M.motives(oj), key = (m) => m.shape.join(); is("…the others, from the rest of the phrase, each shape once", ms.length > 3 && new Set(ms.map(key)).size === ms.length && ms.every((m) => m.lens.reduce((a, b) => a + b) === 4 && m.moves.every((d, i) => d === oj.cantus[m.from + i + 1].step - oj.cantus[m.from + i].step))); }
     is("…and a phrase that never does has none", M.motive(P.phrase(tune("C", [60, 60, 60, 60]), null)) == null);
-    let figs = 0, bad = {}, sums = true, still = 0, beats = 0, kept = true, chordsKept = true, held = 0; const no = (w) => { bad[w] = (bad[w] || 0) + 1; }, rnd = H.random(9), mod = (a) => ((a % 12) + 12) % 12;
+    let figs = 0, bad = {}, sums = true, still = 0, beats = 0, kept = true, chordsKept = true, held = 0, ties = 0, tied = true, rest = 0, only = true; const rhythms = new Set(), used = new Set(); const no = (w) => { bad[w] = (bad[w] || 0) + 1; }, rnd = H.random(9), mod = (a) => ((a % 12) + 12) % 12;
     for (const c of chorales.filter((_, i) => i % 14 === 0)) {
       const Ph = P.phrase(c.phrases[0], null); if (!Ph.close || !M.motive(Ph)) continue;
       const src = P.source(Ph, c.phrases[0]), cell = P.places(Ph, P.forms[4], src, [], {}, null).find((x) => !x.refused), st = cell ? [P.statement(cell.id, [src])] : [];
       const r = P.compose(BH, Ph, st, {}, P.usual_number(Ph, st), false, 1); if (!r.setting.voices) continue;
-      const W = M.world(Ph, r, {}), F = M.draw(W, rnd), f = M.filled(r, F), by = Object.fromEntries(Ph.chords.map((x) => [x.id, x]));
+      const W = M.world(Ph, r, {}, {}), F = M.draw(W, rnd), f = M.filled(r, F), by = Object.fromEntries(Ph.chords.map((x) => [x.id, x]));
       if (W.through.some((as) => Math.abs(as.reduce((a, x) => a + x.mass, 0) - 1) > 1e-9)) sums = false;
       const last = Ph.T - Ph.last; beats += last; still += F.slice(0, last).filter((x) => x.id === "none").length;
       if (F.slice(last).some((x) => x.id !== "none") || !eighths(P.mei(f)).every((x) => x === 8)) kept = false;
       // on every beat each voice has the note it had
       for (let q = 0; q < Ph.T; q++) r.lines.forEach((l, v) => { if (at(l, 2 * q) !== at(f.lines[v], 2 * q)) { chordsKept = false; } });
-      const pin = W.through[5][Math.min(3, W.through[5].length - 1)].id, W2 = M.world(Ph, r, { 5: pin }); if (M.draw(W2, rnd)[5].id === pin) held++; else held = -99;
+      F.forEach((x) => { if (x.id !== "none") { rhythms.add(x.rhythm); used.add(x.motive); } });
+      // held from a beat where the voice was still: tied, not struck again
+      f.lines.forEach((l, v) => { if (v && v < 4) l.forEach((n, i) => { if (n.tie && /^motive/.test(n.kind || "")) { ties++; if (l[i - 1].midi !== n.midi || Math.abs(l[i - 1].at + l[i - 1].len - n.at) > 1e-9 || /^motive/.test(l[i - 1].kind || "")) tied = false; } }); });
+      const air = M.draw(M.world(Ph, r, {}, { manner: "airy" }), rnd).slice(0, last), run = M.draw(M.world(Ph, r, {}, { manner: "running", motives: [0] }), rnd).slice(0, last);
+      rest += air.filter((x) => x.id === "none").length; if (run.some((x) => x.id !== "none" && (x.rhythm !== "xxxx" || x.motive !== 0))) only = false;
+      const pin = W.through[5][Math.min(3, W.through[5].length - 1)].id, W2 = M.world(Ph, r, { 5: pin }, { manner: "running", motives: [] }); if (M.draw(W2, rnd)[5].id === pin) held++; else held = -99;
       // the rules said again, from the pitches, of every figure and not only of those drawn
       W.beats.forEach((fs, q) => fs.forEach((x) => {
         if (x.id === "none") return; figs++;
@@ -248,6 +254,7 @@ export async function run() {
           if (inner && !pcs.includes(mod(ps[i])) && (d > 2 || Math.abs(ps[i + 1] - ps[i]) > 2 || !pcs.includes(mod(ps[i - 1])))) no("passing");
           r.lines.forEach((l, w) => {
             if (w === x.voice) return; const o = at(l, es[i]), b = at(l, es[i] - 0.25); if (o === null) return;
+            if (inner && w === 4) for (let t = es[i] + 0.5; t < es[i + 1] - 1e-9; t += 0.5) { const m = l.find((n) => Math.abs(n.at - t) < 1e-9 && n.midi !== null); if (m && !pcs.includes(mod(ps[i])) && [1, 2, 5, 6, 10, 11].includes(mod(Math.abs(m.midi - ps[i]))) && mod(Math.abs(m.midi - ps[i])) !== 5) no("clash"); }
             if (inner && w < 4 && (w < x.voice ? ps[i] >= o : ps[i] <= o)) no("crossing");
             const u = mod(ps[i] - o); if (b !== null && b !== o && ps[i] !== ps[i - 1] && (u === 0 || u === 7) && mod(ps[i - 1] - b) === u) no("perfect");
           });
@@ -257,7 +264,9 @@ export async function run() {
     is(`every figure keeps its rules: ${figs} of them, read again from their pitches${Object.keys(bad).length ? " " + JSON.stringify(bad) : ""}`, figs > 5000 && !Object.keys(bad).length);
     is("…each voice has on every beat the note it had, and every measure is full", chordsKept && kept);
     is(`…something moves on nearly every beat: still in ${still} of ${beats}`, still / beats < 0.05);
-    is("…the shares of what a beat can have are a whole, and one fixed stays", sums && held > 0);
+    is(`…it is varied: ${rhythms.size} rhythms, ${used.size} motives, and ${ties} notes tied from a beat where their voice was still`, rhythms.size === 5 && used.size > 3 && ties > 0 && tied);
+    is(`…with rests where they are asked for (${rest} of ${beats}), and only the rhythm and the motive that are asked for`, rest > 0.15 * beats && rest < 0.45 * beats && only);
+    is("…the shares of what a beat can have are a whole, and one fixed stays, whatever is asked for then", sums && held > 0);
   }
 
   // Study 91's contract

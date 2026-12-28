@@ -240,12 +240,12 @@
   (let [n (count (:lines r)) voiced (js/Boolean (:voices (:setting r)))]
     (if voiced (if (:over r) [[4] [0 1] [2 3]] [[0] [1] [2 3]]) (vec (reverse (mapv (fn [i] [i]) (range n)))))))
 (defn mei [r] (score/mei (:lines r) (:chords r) (staves r) {:beats 4 :upbeat 0}))
-(defn heard "What sounds: [{:midi :at :len (quarters) :voice :line}]; the line, the cantus and the motive say each of their notes, the others hold one that is repeated." [r]
+(defn heard "What sounds: [{:midi :at :len (quarters) :voice :line}]; the line, the cantus and the motive say each of their notes, the others hold one that is repeated, and the motive one that is tied." [r]
   (vec (mapcat (fn [[k line]]
                  (let [out []]
                    (doseq [n line :when (some? (:midi n))]
                      (let [had (.at out -1) moves (.startsWith (or (:kind n) "") "motive") mine (and (js/Boolean (:kind n)) (not moves))]
-                       (if (and had (not mine) (not moves) (not (:line had)) (not (:moves had)) (> k 0) (== (:midi had) (:midi n)) (== (+ (:at had) (:len had)) (/ (:at n) 2)))
+                       (if (and had (not mine) (or (not moves) (:tie n)) (not (:line had)) (not (and (:moves had) (not (:tie n)))) (> k 0) (== (:midi had) (:midi n)) (== (+ (:at had) (:len had)) (/ (:at n) 2)))
                          (aset had "len" (+ (:len had) (/ (:len n) 2)))
                          (.push out {:midi (:midi n) :at (/ (:at n) 2) :len (/ (:len n) 2) :voice k :line mine :moves moves}))))
                    out)) (map-indexed vector (:lines r)))))
