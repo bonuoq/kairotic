@@ -131,7 +131,8 @@ button:hover, button:focus-visible { border-color: var(--accent); }
     <div id="motives" class="bar" role="group" aria-label="The motives, from each part of the phrase: click one to leave it out or take it again"></div>
     <div class="bar"><b>The countermotive</b> <span class="key">— it sounds with the motive, on the same beats, and is right on either side of it: how many beats it can go under it and over it</span></div>
     <div id="counters" class="bar" role="group" aria-label="The countermotive"></div>
-    <div class="bar"><label>it goes <select id="side"><option value="both">on both sides, changed over</option><option value="under">under the motive</option><option value="over">over the motive</option></select></label></div>
+    <div class="bar"><label>it goes <select id="side"><option value="both">on both sides, changed over</option><option value="under">under the motive</option><option value="over">over the motive</option></select></label>
+      <label title="Two voices that join one motive to the next with figures of no motive, by step or by 3rd, and share the four sixteenths">free links between the voices <select id="links"><option value="0">none</option><option value="0.44">as often as in Bach's Orgelbüchlein</option><option value="0.7">many</option></select></label></div>
     <div id="motion"></div>
     <div id="figure"></div>
     <div id="score"></div>
@@ -192,7 +193,7 @@ try {
 
 (defonce state (atom {:melody (if (some #(= "chorale-110" (.-id %)) melodies) "chorale-110" (.-id (first melodies))) :phrase 0 :close nil :source nil
                       :form (.-id (aget (.-forms Prelude) 0)) :first "line" :statements [] :on nil :number nil :how "drawn" :seed 1 :pins {} :bass {} :style "preludes" :place 0 :tempo 84
-                      :moving "varied" :unused #{} :counter nil :side "both" :figures {} :draw 1 :beat 0}))
+                      :moving "varied" :unused #{} :counter nil :side "both" :links "0.44" :figures {} :draw 1 :beat 0}))
 (defonce found (atom nil)) ; {:phrase :sources :source :cells :starred :result :through}
 
 (def letters ["C" "D" "E" "F" "G" "A" "B"])
@@ -220,9 +221,9 @@ try {
   (let [{W :moves r :result} @found]
     (swap! found assoc :shown (if (and W (seq (.-motives W))) (.filled Motive r (.draw Motive W (.random Harmony (:draw @state)))) r))))
 (defn move! "The voices that have no line, moved by the phrase's motives, or as they are. No countermotive chosen: the one that goes on both sides the most." []
-  (let [{:keys [moving figures unused counter side]} @state {P :phrase r :result} @found moves? (and r (not= moving "still") (.. r -setting -voices))]
+  (let [{:keys [moving figures unused counter side links]} @state {P :phrase r :result} @found moves? (and r (not= moving "still") (.. r -setting -voices))]
     (when (and moves? (not (identical? r (:stock-of @found)))) (swap! found assoc :stock (.stock Motive P r) :stock-of r))
-    (let [how #js {:manner moving :motives (clj->js (vec (remove unused (range (count (.motives Motive P)))))) :side (when-not (= side "both") side) :stock (:stock @found)}
+    (let [how #js {:manner moving :motives (clj->js (vec (remove unused (range (count (.motives Motive P)))))) :side (when-not (= side "both") side) :links (js/Number links) :stock (:stock @found)}
           cs (when moves? (vec (.counters Motive P (:stock @found) how))) with (cond (= counter "none") nil (some #(= counter (.-id %)) cs) counter (seq cs) (.-id (first cs)))]
       (aset how "counter" with)
       (swap! found assoc :counters cs :with with :moves (when moves? (.world Motive P r (js-of figures) how)))
@@ -328,14 +329,14 @@ try {
 (defn moves-text "Moves as arrows, a step or a leap: ↗2 is a 3rd up." [ms] (str/join " " (map (fn [d] (str (cond (pos? d) "↗" (neg? d) "↘" :else "→") (when (> (js/Math.abs d) 1) (inc (js/Math.abs d))))) (vec ms))))
 (defn letter-of "A motive's name: a, b, c…" [i] (str (nth "abcdefghijklmnopqrstuvwxyz" i "z")))
 (defn draw-motion! []
-  (let [{W :moves r :shown P :phrase cs :counters with :with} @found {:keys [beat figures moving unused side]} @state Ms (when W (vec (.-motives W))) F (when (seq Ms) (vec (.-filling r)))]
+  (let [{W :moves r :shown P :phrase cs :counters with :with} @found {:keys [beat figures moving unused side links]} @state Ms (when W (vec (.-motives W))) F (when (seq Ms) (vec (.-filling r)))]
     (set! (.-value ($ "moving")) moving) (set! (.-hidden ($ "motive-free")) (empty? figures))
     (set! (.-hidden ($ "motive-again")) (empty? Ms))
-    (set! (.-textContent ($ "motive-key")) (if (seq Ms) "— a beat of the phrase each, wherever it moves; in a shorter rhythm, its first notes. Dashed, left out" ""))
+    (set! (.-textContent ($ "motive-key")) (if (seq Ms) "— four moves of the phrase each, wherever it moves; in a shorter rhythm, its first notes. A note said again is one longer note. Dashed, left out" ""))
     (set! (.-innerHTML ($ "motives"))
-          (apply str (map-indexed (fn [i m] (let [ns (map #(aget (.-cantus P) (+ (.-from m) %)) (range (inc (count (.-lens m)))))]
+          (apply str (map-indexed (fn [i m] (let [ns (vec (.-notes m))]
                                               (str "<button class='motive" (when-not (unused i) " used") "' aria-pressed='" (not (unused i)) "' data-motive='" i "' title='" (moves-text (.-moves m)) " (a number says how wide a leap is)'><b>" (letter-of i) "</b> " (pitches-text ns) "</button>"))) Ms)))
-    (set! (.-value ($ "side")) side)
+    (set! (.-value ($ "side")) side) (set! (.-value ($ "links")) links)
     (set! (.-innerHTML ($ "counters"))
           (if (empty? cs) ""
               (let [top (vec (take 10 cs)) top (if (or (nil? with) (some #(= with (.-id %)) top)) top (conj top (first (filter #(= with (.-id %)) cs))))]
@@ -344,19 +345,19 @@ try {
                                                   (when (identical? c (first cs)) "★ ") "<span class='rhythm'>" (.-rhythm c) "</span> <b>" (letter-of (.-motive c)) (when (.-turned c) "↕") "</b> " (moves-text (.-shape c)) " <span class='key'>under " (.-under c) " · over " (.-over c) "</span></button>")))))))
     (if (empty? Ms)
       (do (set! (.-innerHTML ($ "motion")) "") (set! (.-innerHTML ($ "figure")) "")
-          (set! (.-textContent ($ "motive-said")) (cond (= moving "still") "" (nil? r) "" W "This phrase has no motive: it never moves twice in a beat." :else "There are no voices to move.")))
+          (set! (.-textContent ($ "motive-said")) (cond (= moving "still") "" (nil? r) "" W "This phrase has no motive: it never moves twice." :else "There are no voices to move.")))
       (let [moved (remove #(= "none" (.-id %)) F) n (count moved) of (fn [k] (count (filter #(= k (.-kind %)) moved)))
             as (vec (aget (.-through W) beat)) now (let [f (nth F beat)] (or (some #(when (= (.-id %) (.-id f)) %) as) f)) shown (let [top (vec (take 12 as))] (if (some #(= (.-id %) (.-id now)) top) top (conj top now)))
             none (first (filter #(= "none" (.-id %)) as)) shown (if (and none (not (some #(= "none" (.-id %)) shown))) (conj shown none) shown)
-            mark (fn [f] (str (letter-of (.-motive f)) (case (.-kind f) "same" "" "turned" "↕" "≈")))]
-        (set! (.-textContent ($ "motive-said")) (str n " beats move: " (of "same") " in a motive's shape, " (of "turned") " upside down, " (of "near") " with one move turned; " (count (filter #(.-with %) moved)) " with the countermotive. " (number-text (.-count W)) " ways."))
+            free? (fn [f] (= "free" (.-kind f))) mark (fn [f] (if (free? f) "~" (str (letter-of (.-motive f)) (case (.-kind f) "same" "" "turned" "↕" "≈"))))]
+        (set! (.-textContent ($ "motive-said")) (str n " beats move: " (of "same") " in a motive's shape, " (of "turned") " upside down, " (of "near") " with one move turned; " (count (filter #(and (.-with %) (not (free? %))) moved)) " with the countermotive; " (of "free") " are free links. " (number-text (.-count W)) " ways."))
         (set! (.-innerHTML ($ "motion"))
-              (apply str (map-indexed (fn [i f] (str "<button data-beat='" i "' class='" (when (get figures i) "fixed") (when (= "none" (.-id f)) " still") (when (= i beat) " on") "' title='" (slot-words i) ": " (if (= "none" (.-id f)) "still" (str "the " (aget (.-voice_words Motive) (.-voice f)) ", " (aget (.-kind_words Motive) (.-kind f)) " " (letter-of (.-motive f)) (when-let [g (.-with f)] (str ", with the countermotive in the " (aget (.-voice_words Motive) (.-voice g)))))) "'>"
+              (apply str (map-indexed (fn [i f] (str "<button data-beat='" i "' class='" (when (get figures i) "fixed") (when (= "none" (.-id f)) " still") (when (= i beat) " on") "' title='" (slot-words i) ": " (if (= "none" (.-id f)) "still" (str "the " (aget (.-voice_words Motive) (.-voice f)) ", " (aget (.-kind_words Motive) (.-kind f)) (when-not (free? f) (str " " (letter-of (.-motive f)))) (when-let [g (.-with f)] (str (if (free? f) " with the " ", with the countermotive in the ") (aget (.-voice_words Motive) (.-voice g)))))) "'>"
                                                      (if (= "none" (.-id f)) "·" (str (nth ["" "A" "T" "B"] (.-voice f)) "&hairsp;" (mark f) (when-let [g (.-with f)] (str "+" (nth ["" "A" "T" "B"] (.-voice g)))))) "</button>")) F)))
         (set! (.-innerHTML ($ "figure"))
               (str "<div class='bar'><span class='key'>What can move in " (slot-words beat) " (" (count (remove #(= "none" (.-id %)) as)) " ways" (when (> (count as) 12) ", the likeliest here") "):</span>"
                    (if (get figures beat) "<button data-do='release'>Release it</button>" "<button data-do='fix'>Fix it</button>") "</div><div class='alts'>"
-                   (apply str (for [a shown] (str "<button class='alt" (when (= (.-id a) (.-id now)) " on") "' data-figure='" (.-id a) "' title='" (aget (.-kind_words Motive) (.-kind a)) (when-not (= "none" (.-id a)) (str " " (letter-of (.-motive a)))) "'>"
+                   (apply str (for [a shown] (str "<button class='alt" (when (= (.-id a) (.-id now)) " on") "' data-figure='" (.-id a) "' title='" (aget (.-kind_words Motive) (.-kind a)) (when-not (or (= "none" (.-id a)) (free? a)) (str " " (letter-of (.-motive a)))) "'>"
                                                   (if (= "none" (.-id a)) "<b>still</b>" (str "<b>" (aget (.-voice_words Motive) (.-voice a)) "</b> <span class='rhythm'>" (.-rhythm a) "</span> " (pitches-text (.-notes a)) " (" (mark a) ")" (when-let [g (.-with a)] (str " + <b>" (aget (.-voice_words Motive) (.-voice g)) "</b> " (pitches-text (.-notes g)))) " <span class='key'>" (percent (.-mass a)) "</span>")) "</button>")))
                    "</div>"))))))
 (defn mark! "The statement in focus, in the score; and the chord that sounds." [sounding]
@@ -454,6 +455,7 @@ try {
 (defn moving! "Another filling over the same chords and voices." [m] (stop!) (swap! state merge m) (move!) (draw-motion!) (draw-score!))
 (on "moving" "change" (fn [e] (moving! {:moving (val-of e)})))
 (on "motive-again" "click" (fn [_] (stop!) (swap! state update :draw inc) (drawn!) (draw-motion!) (draw-score!)))
+(on "links" "change" (fn [e] (moving! {:links (val-of e)})))
 (on "side" "change" (fn [e] (moving! {:side (val-of e)})))
 (on "counters" "click" (fn [e] (when-let [b (.closest (.-target e) "[data-counter]")] (moving! {:counter (.getAttribute b "data-counter")}))))
 (on "motives" "click" (fn [e] (when-let [b (.closest (.-target e) "[data-motive]")]
