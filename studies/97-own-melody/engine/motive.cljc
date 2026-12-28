@@ -5,6 +5,8 @@
 ;;   a motive   four moves of the phrase, from any of its notes, one said again being one note: {:moves (steps) :shape (their signs) :from (which
 ;;              note) :notes}. Each shape once, in the order the phrase says them
 ;;   a rhythm   where in the beat a voice begins, "x-xx": as many notes as it has are taken from the beginning of a motive
+;;   headless   in the rhythm "-xxx" a voice begins a sixteenth after the beat, held from before or after a rest, with a motive that has lost its first note:
+;;              its three last moves. Only while another voice is on the beat
 ;;   a figure   one voice for one beat, from its own note to its next one: {:id "2:xxxx:1 1 -2 1" :voice :rhythm :motive :moves :kind :notes}.
 ;;              Its :kind is "same" shape as its motive's, "turned" upside down, or "near", with one move of four the other way; how far
 ;;              each move goes is free
@@ -37,13 +39,14 @@
 (def shares "What each kind weighs where a voice can have it, and, of the same shape, the one with the same intervals. The first two are as counted; \"near\" weighs
    little, as it is nearly always possible and the others often are not: it still comes more than in Bach (README)." {:same 0.51 :turned 0.13 :near 0.03 :exact 0.57})
 (def rhythms "Where a voice begins in a beat, x, and how many sixteenths each note lasts." {:xxxx [1 1 1 1] :x-x- [2 2] :x-xx [2 1 1] :xxx- [1 1 2] :x--x [3 1] :-xxx [1 1 1 1]})
-(def whole "The rhythms a motive can have: all but the one that comes in late." [:xxxx :x-x- :x-xx :xxx- :x--x])
+(def LATE "-xxx")
+(def late-again "What it weighs that a voice begins after the beat twice in a row: of 514 times in the Orgelbüchlein, once." 0.02)
 (def manners
   "How often each rhythm comes, and how often a beat has nothing. \"varied\" is as counted: of a voice's moving beats, the ones that begin tied or
    after a rest with the rhythm they have after it. Bach has 1.9 dactyls (x-xx) for each anapest (xxx-), counting
-   those struck on the beat: an anapest fits more often than it is wanted, so the two weigh what makes them come out so. \"airy\" is a proposal, not counted; \"running\" fills every sixteenth."
-  {:varied {:rhythms {:xxxx 0.4 :x-x- 0.38 :x-xx 0.15 :xxx- 0.025 :x--x 0.045} :still 0.02 :keeps 0.2 :says "varied, as in Bach's Orgelbüchlein"}
-   :airy {:rhythms {:xxxx 0.15 :x-x- 0.4 :x-xx 0.24 :xxx- 0.1 :x--x 0.11} :still 0.3 :keeps 0.2 :says "airy, with beats of rest"}
+   those struck on the beat: an anapest fits more often than it is wanted, so the two weigh what makes them come out so. A third of the figures of four have lost their first note, and 59 % of those are motives of their piece. \"airy\" is a proposal, not counted; \"running\" fills every sixteenth."
+  {:varied {:rhythms {:xxxx 0.28 :-xxx 0.12 :x-x- 0.38 :x-xx 0.14 :xxx- 0.04 :x--x 0.04} :still 0.02 :keeps 0.2 :says "varied, as in Bach's Orgelbüchlein"}
+   :airy {:rhythms {:xxxx 0.1 :-xxx 0.05 :x-x- 0.4 :x-xx 0.24 :xxx- 0.1 :x--x 0.11} :still 0.3 :keeps 0.2 :says "airy, with beats of rest"}
    :running {:rhythms {:xxxx 1} :still 0 :keeps 1 :says "all in sixteenths"}})
 (def goes-on "How often the same voice simply goes on; else any has it, the same one too. Bach's has it again on 0.87 of the next beats." 0.75)
 (def both-go-on "The same with the countermotive beside it: a proposal, so that the two are changed over every few beats." 0.6)
@@ -66,17 +69,17 @@
 
 (defn motive "The first of them, or nil when the phrase never moves twice." [P] (nth (motives P) 0 nil))
 
-(defn- off "How many of the moves do not go as the motive's first ones do; k -1, as they do upside down." [M moves k]
+(defn- off "How many of the moves do not go as the motive's first ones do; k -1, as they do upside down. In a late figure the first move is not the motive's." [M moves k late]
   (let [shape (:shape M) n (js/Math.min (count moves) (count shape))]
-    (loop [i 0 a 0] (if (== i n) a (recur (inc i) (if (== (sign (aget moves i)) (* k (aget shape i))) a (inc a)))))))
-(defn kind-of "What moves are to the beginning of a motive: \"same\", \"turned\", \"near\" (only of four) or nil." [M moves]
-  (let [a (off M moves 1) b (off M moves -1)]
-    (cond (== a 0) "same" (== b 0) "turned" (and (>= (count moves) 4) (or (== a 1) (== b 1))) "near" :else nil)))
-(defn- far "How far the moves are from the motive's own, in steps." [M moves kind]
-  (let [k (if (== kind "turned") -1 1)] (reduce + 0 (map-indexed (fn [i d] (js/Math.abs (- d (* k (or (nth (:moves M) i nil) 0))))) moves))))
-(defn- of-which "The motive that moves are the nearest to: {:motive (its place in Ms) :kind :far}, or nil." [Ms moves]
+    (loop [i (if late 1 0) a 0] (if (== i n) a (recur (inc i) (if (== (sign (aget moves i)) (* k (aget shape i))) a (inc a)))))))
+(defn kind-of "What moves are to the beginning of a motive: \"same\", \"turned\", \"near\" (only of four) or nil." [M moves late]
+  (let [a (off M moves 1 late) b (off M moves -1 late)]
+    (cond (== a 0) "same" (== b 0) "turned" (and (not late) (>= (count moves) 4) (or (== a 1) (== b 1))) "near" :else nil)))
+(defn- far "How far the moves are from the motive's own, in steps." [M moves kind late]
+  (let [k (if (== kind "turned") -1 1)] (reduce + 0 (map-indexed (fn [i d] (if (and late (== i 0)) 0 (js/Math.abs (- d (* k (or (nth (:moves M) i nil) 0)))))) moves))))
+(defn- of-which "The motive that moves are the nearest to: {:motive (its place in Ms) :kind :far}, or nil." [Ms moves late]
   (reduce (fn [best [i M]]
-            (let [kind (kind-of M moves) x (when kind {:motive i :kind kind :far (far M moves kind)}) rank (fn [y] (+ (* 100 (.indexOf ["same" "turned" "near"] (:kind y))) (:far y)))]
+            (let [kind (kind-of M moves late) x (when kind {:motive i :kind kind :far (far M moves kind late)}) rank (fn [y] (+ (* 100 (.indexOf ["same" "turned" "near"] (:kind y))) (:far y)))]
               (if (and x (or (nil? best) (< (rank x) (rank best)))) x best)))
           nil (map-indexed vector Ms)))
 
@@ -96,9 +99,9 @@
   [P r Ms rhythm v q]
   (let [{:keys [ids lines]} r line (nth lines v) from (* l/BEAT q) to (+ from l/BEAT) x (note-at line from) y (note-at line to) by (into {} (map (fn [c] [(:id c) c]) (:chords P))) chord (get by (nth ids q))]
     ;; (a bass that changes is there on the beat)
-    (if (or (and (== rhythm "-xxx") (== v 3) x (== (:at x) from)) (nil? x) (nil? y) (nil? (:midi x)) (nil? (:midi y)) (:kind x) (< (+ (:at x) (:len x)) to) (nil? (aget (:letters chord) (h/letter (:fifths x)))))
+    (if (or (and (== rhythm LATE) (== v 3) x (== (:at x) from)) (nil? x) (nil? y) (nil? (:midi x)) (nil? (:midi y)) (:kind x) (< (+ (:at x) (:len x)) to) (nil? (aget (:letters chord) (h/letter (:fifths x)))))
       []
-      (let [lens (get rhythms rhythm) k (count lens) starts (reduce (fn [a n] (conj a (+ (.at a -1) (* SIXTEENTH n)))) [from] lens) spare (if (>= k 4) 1 0) late (== rhythm "-xxx")
+      (let [lens (get rhythms rhythm) k (count lens) starts (reduce (fn [a n] (conj a (+ (.at a -1) (* SIXTEENTH n)))) [from] lens) late (== rhythm LATE) spare (if (and (>= k 4) (not late)) 1 0)
             s0 (l/step-of (:midi x) (:fifths x)) s-end (l/step-of (:midi y) (:fifths y))
             others (filterv (fn [w] (not (== w v))) (range (count lines)))
             sounding (fn [w at] (note-at (nth lines w) at))
@@ -134,14 +137,14 @@
         (letfn [(go [steps moves]
                   (let [here (.at steps -1)]
                     (if (== (count moves) (dec k))
-                      (let [moves (conj moves (- s-end here)) of (if Ms (of-which Ms moves) {:motive -1 :kind "free" :far 0})]
+                      (let [moves (conj moves (- s-end here)) of (if Ms (of-which Ms moves late) {:motive -1 :kind "free" :far 0})]
                         (when (and of (or Ms (.includes [1 2] (js/Math.abs (- s-end here)))) (or (has here) (== (js/Math.abs (- s-end here)) 1)))
                           (let [hits []] (when-let [ns (judge steps hits)] (.push out {:id (str (if Ms "" "~") v ":" rhythm ":" (.join moves " ")) :voice v :hits hits :late late :sounds (let [heard (sounds-of ns has (:midi y))] (when late (aset (:struck heard) 0 false)) heard) :beat q :rhythm rhythm :motive (:motive of) :kind (:kind of) :far (:far of) :moves moves :notes ns})))))
                       (doseq [d (if Ms [-5 -4 -3 -2 -1 1 2 3 4 5] [-2 -1 1 2])]
                         (let [s (+ here d) step? (== (js/Math.abs d) 1) to (conj moves d)]
                           (when (and (or (has here) step?)                 ; a passing note is left by step
                                      (or (has s) (and step? (has here) (not (and late (== (count moves) 0)))))   ; and come to by step, from a note of the chord that sounds
-                                     (or (nil? Ms) (some (fn [M] (or (<= (off M to 1) spare) (<= (off M to -1) spare))) Ms)))
+                                     (or (nil? Ms) (some (fn [M] (or (<= (off M to 1 late) spare) (<= (off M to -1 late) spare))) Ms)))
                             (go (conj steps s) to)))))))]
           (go [s0] []))
         out))))
@@ -179,10 +182,11 @@
    that are shared so: in 84 % the second sixteenth is of a voice that begins there, with two eighths in the other most often, and in 16 % of an anapest; those weigh less, as they fit more often."
   {"-xxx x-x-" 0.73 "-xxx x-xx" 0.12 "-xxx x--x" 0.06 "x-xx xxx-" 0.07 "x--x xxx-" 0.02})
 (def ^:private linkers [:-xxx :x-x- :x-xx :xxx- :x--x])
+(defn- rhythms-for "The rhythms that motives can have: a short one can not lose its first note." [Ms] (filterv (fn [rh] (or (not (== rh LATE)) (every? (fn [M] (== (count (:shape M)) PER-BEAT)) Ms))) (js/Object.keys rhythms)))
 (defn- linked-as [f g] (.join (.sort [(:rhythm f) (:rhythm g)]) " "))
 (defn- may-with? "Is the figure right against every voice but w, which moves with it?" [f w] (every? (fn [h] (== h w)) (:hits f)))
 (defn- pair? [f g] (and (not (== (:voice f) (:voice g))) (may-with? f (:voice g)) (may-with? g (:voice f)) (together? f g)))
-(defn- shape-id [f] (str (:rhythm f) " " (.join (mapv sign (:moves f)) " ")))
+(defn- shape-id [f] (str (:rhythm f) " " (.join (mapv sign (if (:late f) (.slice (:moves f) 1) (:moves f))) " ")))
 
 (defn stock
   "Every figure of every beat, from all the motives in all the rhythms, and the free ones: what `world` and `counters` choose from. A beat where the line runs in sixteenths,
@@ -190,18 +194,18 @@
   [P r]
   (let [Ms (motives P) end (- (:T P) (:last P)) ran (filterv (fn [n] (and (:kind n) (<= (:len n) SIXTEENTH))) (vec (mapcat identity (:lines r))))]
     (mapv (fn [q] (if (or (empty? Ms) (not (:voices (:setting r))) (>= q end) (some (fn [n] (== (js/Math.floor (/ (:at n) l/BEAT)) q)) ran)) []
-                      (vec (mapcat (fn [v] (.concat (vec (mapcat (fn [rh] (figures-of P r Ms rh v q)) whole)) (vec (mapcat (fn [rh] (figures-of P r nil rh v q)) linkers)))) [1 2 3]))))
+                      (vec (mapcat (fn [v] (.concat (vec (mapcat (fn [rh] (figures-of P r Ms rh v q)) (rhythms-for Ms))) (vec (mapcat (fn [rh] (figures-of P r nil rh v q)) linkers)))) [1 2 3]))))
           (range (:T P)))))
 
 (defn- fit "The figures as figures of the motives that are used: each with its motive and its kind; the others are left out." [Ms used all]
   (let [figs (filterv (fn [f] (not (== (:kind f) "free"))) all) mine (mapv (fn [i] (nth Ms i)) used)]
     (if (== (count used) (count Ms)) figs
-        (vec (keep (fn [f] (when-let [of (of-which mine (:moves f))] (assoc f :motive (nth used (:motive of)) :kind (:kind of) :far (:far of)))) figs)))))
+        (vec (keep (fn [f] (when-let [of (of-which mine (:moves f) (:late f))] (assoc f :motive (nth used (:motive of)) :kind (:kind of) :far (:far of)))) figs)))))
 
 (def answered "Counted in the Orgelbüchlein: of the beats, those on which two voices or more move (the median); and of two that do, how often they have the same rhythm, and
-   how often between them something begins on every sixteenth, and the rhythms the voices of a pair have, those that begin tied with the rhythm they have after it." {:beats 0.85 :same 0.2 :full 0.8 :rhythms {:xxxx 0.29 :x-x- 0.44 :x-xx 0.12 :xxx- 0.07 :x--x 0.08}})
+   how often between them something begins on every sixteenth, and the rhythms the voices of a pair have, those that begin tied with the rhythm they have after it." {:beats 0.85 :same 0.2 :full 0.8 :rhythms {:xxxx 0.19 :-xxx 0.1 :x-x- 0.44 :x-xx 0.12 :xxx- 0.07 :x--x 0.08}})
 (def links "Of the beats with two voices, how many are free links: figures of no motive, by step or by 3rd, that share the four sixteenths. In Bach 44 % of the moving voices have none of
-   the four commonest motives of their piece, and 24 % none of the eight; no more where the chord stays than where it changes." 0.44)
+   the four commonest motives of their piece, and 24 % none of the eight; no more where the chord stays than where it changes. This is between the two." 0.34)
 (def again-the-same "What it weighs that every voice says on the next beat the same rhythm and shape again. In Bach 3 % of the beats do." 0.1)
 (defn- rhythm-with "What a motive's rhythm weighs beside the countermotive's." [a b]
   (let [full? (every? (fn [i] (or (== (.charAt a i) "x") (== (.charAt b i) "x"))) (range PER-BEAT))]
@@ -213,14 +217,14 @@
   [P S how]
   (let [Ms (motives P) used (or (:motives how) (vec (range (count Ms)))) manner (get manners (or (:manner how) "varied")) found {}
         beats (filterv (fn [fs] (seq fs)) S)]
-    (doseq [[m M] (map-indexed vector Ms) rh whole k [1 -1]]
-      (let [shape (mapv (fn [s] (if (== s 0) 0 (* k s))) (vec (take (count (get rhythms rh)) (:shape M)))) id (str rh " " (.join shape " "))]
+    (doseq [[m M] (map-indexed vector Ms) rh (rhythms-for Ms) k [1 -1]]
+      (let [shape (mapv (fn [s] (if (== s 0) 0 (* k s))) (if (== rh LATE) (.slice (:shape M) 1) (vec (take (count (get rhythms rh)) (:shape M))))) id (str rh " " (.join shape " "))]
         (when (and (some (fn [s] (not (== s 0))) shape) (nil? (aget found id))) (aset found id {:id id :rhythm rh :shape shape :motive m :turned (== k -1) :under 0 :over 0 :of (count beats)}))))
     (doseq [fs beats]
       (let [by {} mine (filterv (fn [f] (get (:rhythms manner) (:rhythm f))) (fit Ms used fs))]
         (doseq [g fs] (let [id (shape-id g)] (when (and (aget found id) (not (== (:kind g) "free"))) (.push (or (aget by id) (aset by id [])) g))))
         (doseq [[id gs] (js/Object.entries by)]
-          (let [c (aget found id) goes (fn [under] (some (fn [g] (some (fn [f] (and (== under (< (:voice f) (:voice g))) (pair? f g))) mine)) gs))]
+          (let [c (aget found id) goes (fn [under] (some (fn [g] (some (fn [f] (and (== under (< (:voice f) (:voice g))) (not (and (:late f) (:late g))) (pair? f g))) mine)) gs))]
             (when (goes true) (aset c "under" (inc (:under c)))) (when (goes false) (aset c "over" (inc (:over c))))))))
     (let [worth (fn [c] (* (min (:under c) (:over c)) (js/Math.sqrt (get (:rhythms answered) (:rhythm c)))))]
       (vec (sort-by (fn [c] (- (worth c))) (filterv (fn [c] (> (+ (:under c) (:over c)) 0)) (js/Object.values found)))))))
@@ -231,11 +235,11 @@
    or \"over\" the motive, or nil for both) :links (how many of the pairs are free links; `links`, if it does not say) :stock (this phrase's, if it is already there)}. {:motives :beats [[figures], \"none\" the last] :count
    :through [[{… :mass}] a beat, the likeliest first]}. A figure with a countermotive has it in :with. One that is fixed stays whatever is asked for."
   [P r pins how]
-  (let [Ms (motives P) pins (or pins {}) used (or (:motives how) (vec (range (count Ms)))) manner (get manners (or (:manner how) "varied")) names whole counter (:counter how) side (:side how) linked (or (:links how) (if (== (:links how) 0) 0 links))
+  (let [Ms (motives P) pins (or pins {}) used (or (:motives how) (vec (range (count Ms)))) manner (get manners (or (:manner how) "varied")) names (rhythms-for Ms) counter (:counter how) side (:side how) linked (or (:links how) (if (== (:links how) 0) 0 links))
         S (or (:stock how) (stock P r))
         none (fn [q w] {:id "none" :voice 0 :beat q :kind "none" :moves [] :notes [] :weight w :told {:voice 0 :says ""}})
         ;; what the next beat hears of a figure: the voice that has the motive, its rhythm, the voice of the countermotive or 0, and all they say
-        told (fn [f g] (let [free (== (:kind f) "free")] {:voice (:voice f) :rhythm (:rhythm f) :with (if g (:voice g) 0) :free free :says (str (:voice f) " " (shape-id f) (if g (str " + " (:voice g) " " (shape-id g)) ""))}))
+        told (fn [f g] (let [free (== (:kind f) "free")] {:voice (:voice f) :rhythm (:rhythm f) :with (if g (:voice g) 0) :late (cond (:late f) (:voice f) (and g (:late g)) (:voice g) :else 0) :free free :says (str (:voice f) " " (shape-id f) (if g (str " + " (:voice g) " " (shape-id g)) ""))}))
         joined (fn [f g weight] (assoc f :id (str (:id f) "+" (:id g)) :with g :weight weight :told (told f g)))
         ;; every voice and rhythm has its share, whatever number of figures it has
         shared (fn [figs] (let [mine (mapv (fn [i] (nth Ms i)) used)]
@@ -247,7 +251,7 @@
                    (let [quiet (fn [g] (js/Math.pow 2 (- (reduce + 0 (map (fn [d] (max 0 (dec (js/Math.abs d)))) (:moves g)))))) sums [0 0 0 0] out []]
                      (doseq [g gs] (aset sums (:voice g) (+ (nth sums (:voice g)) (quiet g))))
                      (doseq [f (shared figs) g gs]
-                       (when (and (or (nil? side) (== (== side "under") (< (:voice f) (:voice g)))) (pair? f g))
+                       (when (and (or (nil? side) (== (== side "under") (< (:voice f) (:voice g)))) (not (and (:late f) (:late g))) (pair? f g))
                          (let [x (:midi (:sounds f)) y (:midi (:sounds g)) sweet (count (filterv (fn [i] (.includes [3 4 8 9] (mod (js/Math.abs (- (aget x i) (aget y i))) 12))) (range PER-BEAT)))]
                            (.push out (joined f g (* (:weight f) (rhythm-with (:rhythm f) (:rhythm g)) (nth in-voice (:voice g)) (/ (quiet g) (nth sums (:voice g))) (inc sweet)))))))
                      out))
@@ -268,7 +272,7 @@
         beats (mapv (fn [q]
                       (let [pin (aget pins q) fixed (when pin (pinned q pin))]
                         (if fixed [fixed]
-                            (let [all (nth S q) figs (if (seq used) (fit Ms used all) []) one (shared (filterv (fn [f] (empty? (:hits f))) figs))
+                            (let [all (nth S q) figs (if (seq used) (fit Ms used all) []) one (shared (filterv (fn [f] (and (empty? (:hits f)) (not (:late f)))) figs))
                                   of-motives (if counter (pairs-of figs (filterv (fn [g] (and (== (shape-id g) counter) (not (== (:kind g) "free")))) all)) []) free (if (and counter (> linked 0)) (links-of all) [])
                                   two (cond (empty? free) of-motives (empty? of-motives) free :else (.concat (scaled-to of-motives (- 1 linked)) (scaled-to free linked)))
                                   figs (cond (empty? two) (if (seq one) (scaled-to one 1) []) (empty? one) (scaled-to two 1) :else (.concat (scaled-to two (:beats answered)) (scaled-to one (- 1 (:beats answered))))) s (:still manner)]
@@ -279,7 +283,7 @@
         ;; A link leaves the next beat free. What says all the same again weighs little
         keeps (:keeps manner) again (fn [much a b share] (+ (- 1 much) (if (== a b) (/ much (share b)) 0)))
         turn (fn [x y] (if (or (== (:voice x) 0) (== (:voice y) 0)) 1
-                           (* (if (== (:says x) (:says y)) again-the-same 1)
+                           (* (if (== (:says x) (:says y)) again-the-same 1) (if (and (> (:late x) 0) (== (:late x) (:late y))) late-again 1)
                               (if (or (:free x) (:free y)) 0.6                    ; (as much as the others come to, so that links keep their share)
                                   (let [v (:voice x) w (:with x) v2 (:voice y) w2 (:with y)]
                                     (* (again (if (and (> w 0) (> w2 0)) both-go-on goes-on) v v2 (fn [v] (nth in-voice v))) (again keeps (:rhythm x) (:rhythm y) (fn [rh] (or (get (:rhythms manner) rh) 1)))

@@ -227,7 +227,7 @@ export async function run() {
     is("the motive is the phrase's first four moves, a note said again being one", mo.moves.join() === "1,1,-1,-1" && M.kind_of(mo, [2, 1, -1, -3]) === "same" && M.kind_of(mo, [-1, -3, 2, 1]) === "turned" && M.kind_of(mo, [1, 1, 1, -1]) === "near" && M.kind_of(mo, [1, -1, 1, -1]) == null && M.kind_of(mo, [1, 2]) === "same" && M.kind_of(mo, [1, -1]) == null);
     { const ms = M.motives(oj); is("…the others, from the rest of the phrase, each shape once", ms.length > 2 && new Set(ms.map((m) => m.shape.join())).size === ms.length && ms.every((m) => m.moves.every((d, i) => d && d === m.notes[i + 1].step - m.notes[i].step))); }
     is("…and a phrase that never does has none", M.motive(P.phrase(tune("C", [60, 60, 60, 60]), null)) == null);
-    let figs = 0, bad = {}, sums = true, still = 0, beats = 0, kept = true, chordsKept = true, held = 0, ties = 0, tied = true, rest = 0, only = true, again = 0, free = 0, shared = true, two = 0, worse = {}, keeps = true, sided = true, told = true, pinned = true, sides = [0, 0], late = true, rests = 0; const feet = {}, rhythms = new Set(), used = new Set(); const no = (w) => { bad[w] = (bad[w] || 0) + 1; }, rnd = H.random(9), mod = (a) => ((a % 12) + 12) % 12;
+    let figs = 0, bad = {}, sums = true, still = 0, beats = 0, kept = true, chordsKept = true, held = 0, ties = 0, tied = true, rest = 0, only = true, again = 0, free = 0, shared = true, two = 0, worse = {}, keeps = true, sided = true, told = true, pinned = true, sides = [0, 0], late = true, rests = 0, headless = 0; const feet = {}, rhythms = new Set(), used = new Set(); const no = (w) => { bad[w] = (bad[w] || 0) + 1; }, rnd = H.random(9), mod = (a) => ((a % 12) + 12) % 12;
     for (const c of chorales.filter((_, i) => i % 14 === 0)) {
       const Ph = P.phrase(c.phrases[0], null); if (!Ph.close || !M.motive(Ph)) continue;
       const src = P.source(Ph, c.phrases[0]), cell = P.places(Ph, P.forms[4], src, [], {}, null).find((x) => !x.refused), st = cell ? [P.statement(cell.id, [src])] : [];
@@ -265,8 +265,9 @@ export async function run() {
       const grid = (x, q) => Array.from({ length: 5 }, (_, i) => { const t = 2 * q + i / 2, n = x.notes.find((n) => n.at <= t && n.at + n.len > t); return i === 4 ? [at(r.lines[x.voice], 2 * q + 2), true] : [n.midi, n.at === t && !(x.late && !i)]; });
       WC.beats.forEach((fs, q) => fs.forEach((x) => {
         if (!x.with) return; two++; const y = x.with, pcs = by[r.ids[q]].pcs, [hi, lo] = x.voice < y.voice ? [grid(x, q), grid(y, q)] : [grid(y, q), grid(x, q)], bad = (w) => { worse[w] = (worse[w] || 0) + 1; };
-        if (x.kind === "free") { free++; for (const z of [x, y]) if (z.late && (z.rhythm !== "-xxx" || !pcs.includes(mod(z.notes[1].midi)) || (z.voice === 3 && !r.lines[3].some((n) => n.at < 2 * q && n.at + n.len >= 2 * q + 2)))) late = false; if (y.kind !== "free" || x.rhythm === "xxxx" || y.rhythm === "xxxx" || [0, 1, 2, 3].some((i) => hi[i][1] === false && lo[i][1] === false) || [x, y].some((z) => z.moves.some((d) => ![1, 2].includes(Math.abs(d))))) shared = false; }
-        else if (x.voice === y.voice || y.rhythm !== top.rhythm || y.moves.map((d) => Math.sign(d) + 0).join() !== top.shape.map((d) => d + 0).join()) keeps = false;
+        if (x.late && y.late) late = false; for (const z of [x, y]) if (z.late && (z.rhythm !== "-xxx" || !pcs.includes(mod(z.notes[1].midi)) || (z.voice === 3 && !r.lines[3].some((n) => n.at < 2 * q && n.at + n.len >= 2 * q + 2)))) late = false; if (x.late && x.kind !== "free") { headless++; const M0 = WC.motives[x.motive].shape, s = x.moves.slice(1).map(Math.sign); if (!s.every((d, i) => d === M0[i + 1]) && !s.every((d, i) => d === -M0[i + 1])) late = false; }
+        if (x.kind === "free") { free++; if (y.kind !== "free" || x.rhythm === "xxxx" || y.rhythm === "xxxx" || [0, 1, 2, 3].some((i) => hi[i][1] === false && lo[i][1] === false) || [x, y].some((z) => z.moves.some((d) => ![1, 2].includes(Math.abs(d))))) shared = false; }
+        else if (x.voice === y.voice || y.rhythm !== top.rhythm || y.moves.slice(y.late ? 1 : 0).map((d) => Math.sign(d) + 0).join() !== top.shape.map((d) => d + 0).join()) keeps = false;
         for (let i = 1; i < 5; i++) {
           const [a, sa] = hi[i], [b, sb] = lo[i], [a0] = hi[i - 1], [b0] = lo[i - 1]; if (i < 4 && a <= b) bad("crossing");
           // as they are, and with the lower one over the other: an interval is then what is left of it to an octave
@@ -290,7 +291,7 @@ export async function run() {
     }
     is(`every pair of a motive and its countermotive keeps its rules, as it is and changed over at the octave: ${two} of them, read again from their pitches${Object.keys(worse).length ? " " + JSON.stringify(worse) : ""}`, two > 5000 && !Object.keys(worse).length);
     is(`…${free} of them free links: by step or by 3rd, the four sixteenths shared between the two`, free > 500 && shared);
-    is(`…a voice that comes in after the beat is held from before or has a rest there (${rests}), begins on a note of the chord, and is the bass only where it is held`, late && rests > 20);
+    is(`…a voice that comes in after the beat is held from before or has a rest there (${rests}), begins on a note of the chord, and is the bass only where it is held; ${headless} say a motive without its first note`, late && rests > 20 && headless > 500);
     is(`…more dactyls than anapests, as in Bach: ${feet["x-xx"]} and ${feet["xxx-"]}`, feet["x-xx"] > 1.3 * feet["xxx-"]);
     is("…no figure says a note again", again === 0);
     is("…the countermotive keeps its rhythm and its shape, under the motive or over it, or on the side that is asked for", keeps && sides[0] > 20 && sides[1] > 20 && sided);
