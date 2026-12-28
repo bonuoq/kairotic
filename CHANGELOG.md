@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Nothing of a tree is lost in its MEI** (#217). A hairpin, a dynamic or a text standing between the notes, a curve of a
+  parameter (`:param`), a deviation of +30 cents, a chord's dynamic, and trees written with melody strings, `:use`, `:rtm`,
+  sections or free time did not come back from the MEI as they were. Now `(mei :bN)` read back is the same tree. If another
+  program changes the notation, the notation is what is read. A tree in free time comes back in free time, no longer
+  quantized. From a MEI or MusicXML made elsewhere, dynamics, hairpins, texts, articulations and cents come in too. A
+  mark with `:at` is drawn where it says, and a two-voice MEI written here no longer opens with a fixed lens and new
+  `:id`s.
 - **An example work: *One sound, two ways*** (#382). One low E and its harmonics: a Mongolian throat singer, or a jaw harp,
   draws a melody from them, and an ensemble shares them out until they are one timbre, as at the opening of Grisey's
   *Partiels*. Drag a harmonic of the melody or how loud each one is, and both scores follow; `drift` stretches or

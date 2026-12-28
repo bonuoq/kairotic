@@ -418,10 +418,18 @@ The functions are in `mt/`: `mt/transpose`, `mt/invert`, `mt/retrograde`, `mt/au
 - `(quantize :bN [opts])` gives a canvas hz's strokes (or a tree without measures) quantized into measures;
 - `(quant :bN opts)`, `(divisions :bN t)`, `(division! :bN t [choice])`: how a canvas hz is quantized, kept in its buffer;
 - `(quantize! :bN [opts])`, `(unquantize! :bN)`, `(to-tree! :bN)`: a tree box's free time in measures and back, a canvas hz's strokes as a tree;
-- `(mei :bN)`, `(export-mei! :bN)`, `(import-mei!)`, `(import-mei! :bN)`: a tree box as MEI (with where its notes really sounded, `@tstamp.real`/`@dur.real`, and what MEI has no place for in `<extMeta type="kairotic">`), and a .mei or MusicXML file as a tree box (a file dropped on the patch too); read back, a MEI written here is the same tree;
+- `(mei :bN)`, `(export-mei! :bN)`, `(import-mei!)`, `(import-mei! :bN)`: a tree box as MEI (with where its notes really sounded, `@tstamp.real`/`@dur.real`, and what MEI has no place for in `<extMeta type="kairotic">`), and a .mei or MusicXML file as a tree box (a file dropped on the patch too); read back, a MEI written here is the same tree (below);
 - `(enharmonic! :bN beat midi [name])`: another name for a note of a canvas hz's quantized reading; `mt/spell`, `mt/transpose "M3"`, and `kairotic.spell` (`sp/parse`, `sp/interval`, `sp/parse-key`, `sp/estimate-key`…);
 - `(keep! :bN)` and `(unlive! :bN)`;
 - `(recipe :bN)` and `(remake! :bN)` (below).
+
+**What the MEI of a tree keeps.** Everything: read back, it is the same tree. Notes, dynamics, hairpins, texts,
+articulations and lyrics are in MEI's own notation, and a deviation in cents is the line of cents under its note, so
+another program can read them. What MEI has no place for goes in `<extMeta type="kairotic">`: a `:param` and its curve,
+a note's own keys. A tree the notation cannot say as it is (melody strings, `:use`, `:rtm`, sections, free time) is kept
+there whole. If another program changes the notation, the notation is what is read: the music comes in with the
+changes, and what only that whole tree said is not there any more. From a MEI or MusicXML made elsewhere,
+dynamics, hairpins, `<dir>` texts and articulations come in too; slurs do not yet.
 
 A component can send trees from its `:receive` and use `mt/…`. See the example `examples/claude/notation/walk.cljs`.
 

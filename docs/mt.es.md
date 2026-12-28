@@ -426,10 +426,19 @@ Las funciones están en `mt/`: `mt/transpose`, `mt/invert`, `mt/retrograde`, `mt
 - `(quantize :bN [opciones])` da los trazos de un canvas hz (o un árbol sin compases) cuantizados en compases;
 - `(quant :bN opciones)`, `(divisions :bN t)`, `(division! :bN t [elección])`: cómo se cuantiza un canvas hz, guardado en su buffer;
 - `(quantize! :bN [opciones])`, `(unquantize! :bN)`, `(to-tree! :bN)`: el tiempo libre de una caja tree en compases y de vuelta, los trazos de un canvas hz como árbol;
-- `(mei :bN)`, `(export-mei! :bN)`, `(import-mei!)`, `(import-mei! :bN)`: una caja tree como MEI (con dónde sonaron de verdad sus notas, `@tstamp.real`/`@dur.real`, y lo que MEI no tiene dónde poner en `<extMeta type="kairotic">`), y un archivo .mei o MusicXML como caja tree (también soltándolo sobre el patch); leído de vuelta, un MEI escrito aquí es el mismo árbol;
+- `(mei :bN)`, `(export-mei! :bN)`, `(import-mei!)`, `(import-mei! :bN)`: una caja tree como MEI (con dónde sonaron de verdad sus notas, `@tstamp.real`/`@dur.real`, y lo que MEI no tiene dónde poner en `<extMeta type="kairotic">`), y un archivo .mei o MusicXML como caja tree (también soltándolo sobre el patch); leído de vuelta, un MEI escrito aquí es el mismo árbol (abajo);
 - `(enharmonic! :bN parte midi [nombre])`: otro nombre para una nota de la lectura cuantizada de un canvas hz; `mt/spell`, `mt/transpose "M3"`, y `kairotic.spell` (`sp/parse`, `sp/interval`, `sp/parse-key`, `sp/estimate-key`…);
 - `(keep! :bN)` y `(unlive! :bN)`;
 - `(recipe :bN)` y `(remake! :bN)` (abajo).
+
+**Qué guarda el MEI de un árbol.** Todo: leído de vuelta, es el mismo árbol. Las notas, las dinámicas, los reguladores,
+los textos, las articulaciones y la letra están en la notación propia de MEI, y una desviación en cents es la línea de
+cents bajo su nota, así que otro programa puede leerlos. Lo que MEI no tiene dónde poner va en
+`<extMeta type="kairotic">`: un `:param` y su curva, las claves propias de una nota. Un árbol que la notación no puede
+decir tal como es (cadenas de melodía, `:use`, `:rtm`, secciones, tiempo libre) se guarda ahí entero. Si otro programa
+cambia la notación, lo que se lee es la notación: la música entra con los cambios, y lo que solo decía ese árbol entero
+ya no está. De un MEI o MusicXML hecho en otra parte entran también las dinámicas, los reguladores, los textos
+`<dir>` y las articulaciones; las ligaduras de expresión, todavía no.
 
 Un componente puede enviar árboles desde su `:receive` y usar `mt/…`. Ver el ejemplo
 `examples/claude/notation/walk.cljs`.

@@ -87,10 +87,61 @@
                    "<note xml:id=\"a\" pname=\"c\" oct=\"5\" dur=\"4\"><verse n=\"1\"><syl wordpos=\"i\" con=\"d\">Μοῦ</syl></verse></note>"
                    "<note xml:id=\"b\" pname=\"d\" oct=\"5\" dur=\"4\"><verse n=\"1\"><syl wordpos=\"t\" con=\"u\">σα</syl></verse><verse n=\"2\" type=\"cents\"><syl>+14</syl></verse></note>"
                    "<note xml:id=\"c\" pname=\"e\" oct=\"5\" dur=\"2\"/></layer></staff></measure></section></score></mdiv></body></music></mei>")]
-      (t/eq "a MEI from elsewhere (as the studies export it): its syllables read into the lyrics layer, the derived :con left out, a line of cents not taken for a verse"
+      (t/eq "a MEI from elsewhere (as the studies export it): its syllables read into the lyrics layer, the derived :con left out, a line of cents read as the note's :cents, not as a verse"
             (mei/<-mei doc)
             [:voice {:name "voice 1" :key 0}
-             [:measure {:meter [4 4]} [:note {:pitch "c5" :dur 1 :syl "Μοῦ" :wordpos :i}] [:note {:pitch "d5" :dur 1 :syl "σα" :wordpos :t}] [:note {:pitch "e5" :dur 2}]]]))
+             [:measure {:meter [4 4]} [:note {:pitch "c5" :dur 1 :syl "Μοῦ" :wordpos :i}] [:note {:pitch "d5" :dur 1 :cents 14 :syl "σα" :wordpos :t}] [:note {:pitch "e5" :dur 2}]]]))
+
+    ;; nothing of a tree is lost on the way to MEI and back
+    (let [c [:note {:pitch "c4" :dur 2}] d [:note {:pitch "d4" :dur 2}]
+          bar (fn [& ks] [:voice {:name "v" :key 0} (into [:measure {:meter [4 4]}] ks)])
+          back (fn [t] (let [m (mei/->mei t) b (mei/<-mei m)] [(= t b) (= m (mei/->mei b)) (boolean (re-find #":tree " m))]))]
+      ;; what the notation says, or the EDN beside it: the tree is not kept whole
+      (doseq [[nm t] [["a hairpin" (bar [:dyn {:mark "<" :dur 2}] c d)]
+                      ["a hairpin over the bar line" [:voice {:name "v" :key 0} [:measure {:meter [2 4]} [:dyn {:mark ">" :dur 3}] c] [:measure {:meter [2 4]} d]]]
+                      ["dynamics between the notes" (bar [:dyn {:mark "mf"}] c [:dyn {:mark "p"}] d)]
+                      ["a text, and one in the middle of a note (:at)" (bar [:text {:text "x" :at 1.5}] c [:text {:text "dolce"}] d)]
+                      ["a curve of a parameter, and a change :at" (bar [:param {:name :cutoff :value 300 :to 3000 :dur 4}] c [:param {:name :q :value 1 :at 3}] d)]
+                      ["30 cents, 3, and 33.3" (bar [:note {:pitch "c4" :dur 1 :cents 30}] [:note {:pitch "c4" :dur 1 :cents 3}] [:note {:pitch "f#4" :dur 2 :cents -33.3}])]
+                      ["cents in a chord" (bar [:chord {:dur 2} [:note {:pitch "c4"}] [:note {:pitch "e4" :cents 30}]] d)]
+                      ["a chord's dynamic, text and articulation" (bar [:chord {:dur 2 :dyn "f" :text "arco" :art [:accent]} [:note {:pitch "c4"}] [:note {:pitch "e4"}]] d)]
+                      ["a note's own keys" (bar [:note {:pitch "c4" :dur 2 :dyn "p" :text "sul pont." :art [:staccato :snap] :gliss [[0 0] [1 -150]] :tech {:slap true}}] d)]
+                      ["a mark of the second voice of a staff" [:par {} [:voice {:name "a" :staff "s" :key 0} [:measure {:meter [4 4]} c d]]
+                                                               [:voice {:name "b" :staff "s" :key 0} [:measure {:meter [4 4]} [:dyn {:mark "p"}] c d]]]]]]
+        (t/eq (str "MEI and back: " nm) (back t) [true true false]))
+      ;; what neither can say: the tree is kept whole
+      (doseq [[nm t] [["melody strings" [:voice [:measure "c4/2 d4"]]]
+                      ["a pitch by its number" (bar [:note {:pitch 60.3 :dur 2}] d)]
+                      ["a fragment, varied" [:voice {:defs {:cell "c4 d4"}} [:measure {:meter [4 4]} [:use {:ref :cell}] [:use {:ref :cell :transpose 5}]]]]
+                      ["sections" [:piece {:tempo 80} [:section {:name "A"} [:voice {:name "a"} [:measure "c4/4"]]] [:section {:name "B"} [:voice {:name "a"} [:measure "d4/4"]]]]]
+                      ["an :rtm" [:voice [:measure {:meter [4 4]} [:rtm {:shares [1 [1 [1 1 1]] -1 2] :pitches "c4 d4 e4"}]]]]
+                      ["parameters beside the voices" [:piece [:param {:name :x :value 1}] [:voice {:name "a"} [:measure "c4/4"]]]]
+                      ["a mark in a tuplet, a grace note with its duration" (bar [:tuplet {:ratio [3 2]} [:note {:pitch "c4" :dur 1}] [:dyn {:mark "p"}] [:note {:pitch "d4" :dur 1}] [:note {:pitch "e4" :dur 1}]]
+                                                                                [:note {:pitch "b3" :grace true :dur 0.25}] d)]
+                      ["free time" [:voice {:tempo 60} [:par [:note {:pitch "c4" :at 0 :dur 1.1}] [:note {:pitch "e4" :at 1.05 :dur 0.9}]]]]
+                      ["a text that would end the CDATA" [:voice [:measure [:note {:pitch "c4" :dur 4 :text "a]]>b"}]]]]]]
+        (t/eq (str "MEI and back, kept whole: " nm) (back t) [true true true]))
+      (let [t [:voice {:name "v"} [:measure {:meter [4 4]} "c4/2 d4"]] m (mei/->mei t)]
+        (t/eq "… and when another program changed the notation, the notation is what is read"
+              (mei/<-mei (str/replace m "pname=\"d\"" "pname=\"e\"")) [:voice {:name "v"} [:measure {:meter [4 4]} c [:note {:pitch "e4" :dur 2}]]])
+        (t/eq "… but new xml:ids are no change" (mei/<-mei (str/replace m "m-k-" "z-")) t))
+      (t/eq "two voices written here open without a lens of their own, and no :id is added"
+            (let [t [:par {} [:voice {:name "a" :key 0} [:measure {:meter [4 4]} c d]] [:voice {:name "b" :key 0} [:measure {:meter [4 4]} d c]]]]
+              (= [t nil] (mei/<-mei+lens (mei/->mei t :open)))) true))
+    ;; the marks of a MEI from elsewhere
+    (let [doc (str "<?xml version=\"1.0\" encoding=\"UTF-8\"?><mei xmlns=\"http://www.music-encoding.org/ns/mei\" meiversion=\"5.0\"><meiHead/>"
+                   "<music><body><mdiv><score><scoreDef key.sig=\"0\" meter.count=\"2\" meter.unit=\"4\"><staffGrp><staffDef n=\"1\" lines=\"5\" clef.shape=\"G\" clef.line=\"2\"/></staffGrp></scoreDef>"
+                   "<section><measure n=\"1\"><staff n=\"1\"><layer n=\"1\"><note xml:id=\"a\" pname=\"c\" oct=\"5\" dur=\"4\" artic=\"stacc acc\"/>"
+                   "<note xml:id=\"b\" pname=\"d\" oct=\"5\" dur=\"4\"><artic artic=\"ten\"/></note></layer></staff>"
+                   "<dynam staff=\"1\" startid=\"#a\">pp</dynam><hairpin staff=\"1\" form=\"cres\" startid=\"#b\" endid=\"#c\"/><dir staff=\"1\" tstamp=\"1.5\">col  legno</dir></measure>"
+                   "<measure n=\"2\"><staff n=\"1\"><layer n=\"1\"><rest xml:id=\"r\" dur=\"4\"/><note xml:id=\"c\" pname=\"e\" oct=\"5\" dur=\"4\"/></layer></staff>"
+                   "<dynam staff=\"1\" tstamp=\"2\">ff</dynam></measure></section></score></mdiv></body></music></mei>")]
+      (t/eq "a MEI from elsewhere: its articulations and dynamics on their notes, a hairpin to the note it ends at, a text inside a note"
+            (mei/<-mei doc)
+            [:voice {:name "voice 1" :key 0}
+             [:measure {:meter [2 4]} [:text {:text "col legno" :at 0.5}] [:note {:pitch "c5" :dur 1 :dyn "pp" :art [:staccato :accent]}]
+              [:dyn {:mark "<" :dur 2}] [:note {:pitch "d5" :dur 1 :art [:tenuto]}]]
+             [:measure {:meter [2 4]} [:rest {:dur 1}] [:dyn {:mark "ff"}] [:note {:pitch "e5" :dur 1}]]]))
 
     ;; what prosody knows of a syllable (#536): its accent, quantity, line end and language, in <syl>'s @type and @xml:lang
     (let [tr [:voice {:name "s" :key 0 :lang "de"}

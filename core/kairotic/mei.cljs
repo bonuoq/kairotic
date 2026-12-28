@@ -15,7 +15,14 @@
 ;; voices) in measures that all say their :meter, a note per measure it sounds in, :tie true into the next, one rest
 ;; per silence per measure —
 ;;   (<-mei (->mei t)) = t      and      (->mei (<-mei m)) = m      (byte for byte).
-;; Any other tree is written all the same (its expansion is what the MEI says).
+;; Any other tree (melody strings, fragments, sections, an :rtm, a voice in free time …) is written all the same: the
+;; notation says its expansion, quantized where it has no measures, and the EDN keeps the tree whole (:tree) with a sum
+;; of the notation (:sum). It comes back as it was, unless another program changed the notation: then the notation is
+;; what is read. So for any tree that is data, (<-mei (->mei t)) = t.
+;;
+;; Marks: dynamics, hairpins and texts are MEI's own (<dynam>, <hairpin>, <dir>), read back as :dyn and :text on their
+;; note (@startid) or as nodes where they stand (@tstamp); the :param of a measure, which MEI has no place for, is in
+;; the EDN (:params). A note's :cents beyond a quarter tone are the line of cents under it (<verse type="cents">).
 ;;
 ;; Takes (discussion #289): several performances of one tree, on its root as :takes [{:id :name :made :audio
 ;; :when {note-id [onset dur]}} …] (seconds; a note not played is absent; :audio a recorded sound's hash or a URL).
@@ -37,6 +44,7 @@
             [kairotic.canvas :as cv]
             [kairotic.spell :as sp]
             [kairotic.mt :as mt]
+            [kairotic.quantize :as qz]
             [kairotic.optics :as o]
             [kairotic.lens :as lens]))
 
@@ -136,7 +144,21 @@
 
 (def accid-alter {"s" 1 "f" -1 "n" 0 "x" 2 "ss" 2 "ff" -2 "1qs" 0 "3qs" 1 "1qf" 0 "3qf" -1})
 (def accid-cents {"1qs" 50 "3qs" 50 "1qf" -50 "3qf" -50})
+(def artic-tags "MEI's articulations as a tree names them." (into {} (keep (fn [[k v]] (when v [v k])) mt/artic-names)))
 (def letters ["c" "d" "e" "f" "g" "a" "b"])
+
+(defn- cents-line
+  "The cents a <note> says under it (<verse type=\"cents\"><syl>+30</syl>), or 0."
+  [el]
+  (let [v (first (filter (fn [x] (and (= "verse" (lname x)) (= "cents" (at x "type")))) (el-kids el)))
+        c (when v (js/parseFloat (.-textContent v)))]
+    (if (and c (not (js/isNaN c))) c 0)))
+
+(defn- artics-of
+  "The articulations of a <note> or a <chord> (@artic, or <artic> in it) as :art, those a tree has a name for; or nil."
+  [el]
+  (seq (keep artic-tags (mapcat (fn [s] (str/split s #"\s+"))
+                                (keep identity (cons (at el "artic") (map #(at % "artic") (filter #(= "artic" (lname %)) (el-kids el)))))))))
 
 (defn- beats-of [el scale]
   (let [d (at el "dur") dots (js/parseInt (or (at el "dots") "0") 10)
@@ -177,12 +199,79 @@
   [doc]
   (into {} (keep (fn [t] (when-let [s (strip-hash (at t "startid"))] [s (strip-hash (at t "endid"))])) (all doc "tie"))))
 
+(defn- ids-in
+  "Where the notes, rests and chords of a voice's segments begin: {xml:id [beat duration id]}, id the one its node is
+   known by (a chord's, for a note in it)."
+  [segs]
+  (letfn [(go [segs b0 scale]
+            (loop [[s & more] segs b b0 out {}]
+              (if (nil? s)
+                out
+                (let [d (if (:grace s) 0 (* scale (:dur s))) id (first (:ids s))]
+                  (recur more (+ b d)
+                         (into (merge out (when (= :tuplet (:kind s)) (go (:kids s) b (let [[n nb] (:ratio s)] (* scale (/ nb n))))))
+                               (for [i (concat (:ids s) (when (= :chord (:kind s)) (mapcat :ids (:kids s)))) :when i]
+                                 [i [b d id]])))))))]
+    (go segs 0 1)))
+
+(defn- marks-of
+  "The dynamics, hairpins and texts of the measures read (each with its control events in :ctl):
+   {:on {xml:id {:dyn \"p\" :text \"…\"}}, what is on a note or a chord (@startid), and :at {[voice-key measure-index]
+   [[beat node] …]}, what stands at a beat (from the start of its measure)}. ours?: written by ->mei, whose texts for a
+   motive or a glissando are drawn from the tree's own keys and are no :text."
+  [measures ours?]
+  (let [lens (mapv (fn [m] (let [[p q] (:meter (:attrs m))] (* p (/ 4 q)))) measures)
+        drawn? (fn [el s] (and ours? (or (re-find #"^gliss\. [↗↘]" s)
+                                         (some (fn [r] (= "bold" (at r "fontweight"))) (el-kids el)))))
+        ;; xml:id → [beat duration id voice-key measure-index], over the whole document (a hairpin may end bars later)
+        places (when (some (comp seq :ctl) measures)
+                 (into {} (for [[mi m] (map-indexed vector measures) [k segs] (:voices m) [id w] (ids-in segs)] [id (conj w k mi)])))
+        ;; beats from the start of measure a to the start of measure b
+        from-to (fn [a b] (reduce + 0 (subvec lens (min a (count lens)) (max a (min b (count lens))))))]
+    (reduce
+     (fn [acc [mi {:keys [attrs voices ctl]}]]
+       (let [q (second (:meter attrs))
+             beat (fn [ts q] (cv/round-to (* (dec (js/parseFloat ts)) (/ 4 q)) 6))]
+         (reduce
+          (fn [acc el]
+            (let [nm (lname el)
+                  s (str/trim (str/replace (.-textContent el) #"\s+" " "))
+                  [b0 _ id vk m0] (get places (strip-hash (at el "startid")))
+                  b (or b0 (some-> (at el "tstamp") (beat q)) 0)
+                  st (first (str/split (or (at el "staff") "") #"\s+"))
+                  mine (sort (filter (fn [[x _]] (= x st)) (keys voices)))
+                  vk (or vk (some #{[st (at el "layer")]} mine) (first mine) (first (sort (keys voices))))
+                  mi (or m0 mi)
+                  k (case nm "dynam" :dyn "dir" :text nil)
+                  stand (fn [node] (if vk (update-in acc [:at [vk mi]] (fnil conj []) [b node]) acc))]
+              (cond
+                (= nm "hairpin")
+                (let [form (case (at el "form") "cres" "<" "dim" ">" nil)
+                      [_ n ts] (re-matches #"(?:(\d+)m\s*\+\s*)?([\d.]+)" (or (at el "tstamp2") ""))
+                      n (js/parseInt (or n "0") 10)
+                      ;; where it ends, in beats from the start of this measure: a beat (@tstamp2), or where a note begins
+                      [e0 ed _ _ me] (get places (strip-hash (at el "endid")))
+                      e0 (when e0 (+ e0 (from-to mi me)))
+                      end (cond ts (+ (from-to mi (+ mi n))
+                                      (beat ts (second (:meter (:attrs (get measures (+ mi n) {:attrs attrs}))))))
+                                e0 (if (> e0 b) e0 (+ e0 ed)))
+                      d (when end (cv/round-to (- end b) 6))]
+                  (if form (stand [:dyn (cond-> {:mark form} (and d (pos? d)) (assoc :dur d))]) acc))
+                (or (= s "") (nil? k) (drawn? el s)) acc
+                (and id (nil? (get-in acc [:on id k]))) (assoc-in acc [:on id k] s)
+                :else (stand (if (= k :dyn) [:dyn {:mark s}] [:text {:text s}])))))
+          acc ctl)))
+     {:on {} :at {}}
+     (map-indexed vector measures))))
+
 (defn segments
   "The written music of a MEI document as measures of voices: [{:attrs {:meter …} :voices {[staff layer] [seg …]}} …]
    where a seg is {:kind :note|:rest|:chord|:tuplet, :ids [xml:id …], :dur beats, :name, :cents, :tie bool,
    :grace bool, :kids (in a tuplet or a chord)} — tied notes inside a measure joined, rests in a row joined, a tie
-   into the next measure kept as :tie. Also :sig (the key at the start) and :labels {staff label}."
-  [doc]
+   into the next measure kept as :tie. Also :sig (the key at the start), :labels {staff label} and :marks (marks-of;
+   ours?: the document was written by ->mei)."
+  ([doc] (segments doc false))
+  ([doc ours?]
   (let [ties (ties-of doc)
         tied-into (set (vals ties))
         sd (first (all doc "scoreDef"))
@@ -212,21 +301,22 @@
                              alter (cond acc (get accid-alter acc 0)
                                          (contains? @mem [step oct]) (get @mem [step oct])
                                          :else (sp/key-alter (:sig @state) step))
-                             cents (get accid-cents acc 0)
+                             cents (+ (get accid-cents acc 0) (cents-line x))
                              _ (when acc (swap! mem assoc [step oct] alter))
                              [nm c] (or (and start (get @pitch-of start)) [(sp/->name {:step step :alter alter :oct oct}) cents])]
                          (swap! pitch-of assoc id [nm c])
                          [(cond-> {:kind :note :ids [id] :dur (beats-of x scale) :name nm :cents c
                                    :grace (some? (at x "grace")) :tie-out (contains? ties id) :tie-in (contains? tied-into id)}
-                            (verses-of x) (assoc :lyr (verses-of x)))])
+                            (verses-of x) (assoc :lyr (verses-of x))
+                            (artics-of x) (assoc :art (vec (artics-of x))))])
                 "chord" (let [ns (filter #(= "note" (lname %)) (el-kids x))
                               ;; each note read as the only child of a layer (layer-segs reads an element's children):
-                              ;; a whole copy (its <accid>s), with the chord's duration, without its <verse>s (the
-                              ;; syllable is the chord's)
+                              ;; a whole copy (its <accid>s, its cents), with the chord's duration, without its
+                              ;; <verse>s (the syllable is the chord's)
                               kids (vec (mapcat (fn [n]
                                                   (let [c (.cloneNode n true)
                                                         w (.createElementNS (.-ownerDocument x) mei-ns "layer")]
-                                                    (doseq [v (filter #(= "verse" (lname %)) (el-kids c))] (.removeChild c v))
+                                                    (doseq [v (filter #(and (= "verse" (lname %)) (not= "cents" (at % "type"))) (el-kids c))] (.removeChild c v))
                                                     (.setAttribute c "dur" (or (at x "dur") "4"))
                                                     (when-let [d (at x "dots")] (.setAttribute c "dots" d))
                                                     (.appendChild w c)
@@ -234,6 +324,7 @@
                                                 ns))]
                           ;; the syllable the chord sings: its own <verse>, or one of its notes' (a MEI from elsewhere)
                           [(cond-> {:kind :chord :ids [(at x "xml:id")] :dur (beats-of x scale) :kids kids}
+                             (artics-of x) (assoc :art (vec (artics-of x)))
                              (or (verses-of x) (some verses-of ns)) (assoc :lyr (or (verses-of x) (some verses-of ns))))])
                 "rest" [{:kind :rest :ids [(at x "xml:id")] :dur (beats-of x scale)}]
                 ("mRest" "mSpace") [{:kind :rest :ids [(at x "xml:id")] :dur :bar}]
@@ -287,16 +378,19 @@
                                             (when (#{:note :chord} (:kind sg)) (swap! figs assoc (first (:ids sg)) f))
                                             (when (< b onset) (recur more (+ b (:dur sg)))))))))))
                               (swap! out conj {:attrs (cond-> meter (and (some? prev-sig) (not= prev-sig sig)) (assoc :key sig))
-                                               :voices voices}))
+                                               :voices voices
+                                               :ctl (filterv #(#{"dynam" "hairpin" "dir"} (lname %)) (el-kids x))}))
                   nil)))]
       (walk (first (all doc "score"))))
-    {:measures @out :sig sig0 :labels labels :figs @figs}))
+    {:measures (mapv #(dissoc % :ctl) @out) :sig sig0 :labels labels :figs @figs :marks (marks-of @out ours?)})))
 
 (defn- seg->node
-  "A segment as a node; figs: {xml:id \"6/5\"} the figured bass read, the note's :fig (its analysis layer)."
-  ([s] (seg->node {} s))
-  ([figs s]
-   (let [f (some #(get figs %) (:ids s))]
+  "A segment as a node; figs: {xml:id \"6/5\"} the figured bass read, the note's :fig (its analysis layer); on: {xml:id
+   {:dyn :text}} the marks on it."
+  ([s] (seg->node {} {} s))
+  ([figs on s]
+   (let [f (some #(get figs %) (:ids s))
+         own (merge (some #(get on %) (:ids s)) (when (:art s) {:art (:art s)}))]
      (case (:kind s)
        :rest [:rest {:dur (:dur s)}]
        :note (with-meta [:note (cond-> {:pitch (:name s) :dur (:dur s)}
@@ -306,14 +400,16 @@
                                  (seq (rest (:lyr s))) (assoc :verses (vec (rest (:lyr s))))
                                  (:grace s) (-> (assoc :grace true) (dissoc :dur))
                                  (:tie-out s) (assoc :tie true)
-                                 f (assoc :fig f))]
+                                 f (assoc :fig f)
+                                 own (merge own))]
                {:written (:name s) :mei-id (first (:ids s))})
        :chord (into [:chord (cond-> {:dur (:dur s)}
                               f (assoc :fig f)
+                              own (merge own)
                               (first (:lyr s)) (merge (first (:lyr s)))
                               (seq (rest (:lyr s))) (assoc :verses (vec (rest (:lyr s)))))]
-                    (map (fn [k] (let [[t a] (seg->node figs k)] [t (dissoc a :dur)])) (:kids s)))
-       :tuplet (into [:tuplet {:ratio (:ratio s)}] (map #(seg->node figs %) (:kids s)))))))
+                    (map (fn [k] (let [[t a] (seg->node figs on k)] [t (dissoc a :dur)])) (:kids s)))
+       :tuplet (into [:tuplet {:ratio (:ratio s)}] (map #(seg->node figs on %) (:kids s)))))))
 
 (def ^:private eps 1e-6)
 
@@ -352,6 +448,33 @@
                    (let [d (if (mt/node? k) (mt/duration k) 0)
                          es (when (= :rest (mt/tag k)) (seq (filter (fn [[x]] (and (>= x (- b eps)) (< x (- (+ b d) eps)))) entries)))]
                      (recur more (+ b d) (if es (into out (cut b d (sort-by first es))) (conj out k))))))]
+      (with-meta (into [:measure (mt/attrs m)] kids) (meta m)))))
+
+(defn- param-extras
+  "The :param nodes written in the measures of a voice, where they stand: [[measure-index beat node] …] (beat from the
+   start of the measure). MEI has no place for them; the extMeta keeps them."
+  [v]
+  (vec (mapcat (fn [mi m]
+                 (loop [[k & more] (mt/kids m) b 0 out []]
+                   (if (nil? k)
+                     out
+                     (recur more (+ b (if (mt/node? k) (mt/duration k) 0))
+                            (if (= :param (mt/tag k)) (conj out [mi (cv/round-to b 6) (with-meta k nil)]) out)))))
+               (range) (filter #(= :measure (mt/tag %)) (mt/kids v)))))
+
+(defn- with-marks
+  "A measure with its marks ([[beat node] …], in order): each before what begins at its beat, or, inside a note, before
+   that note and with its :at."
+  [m entries]
+  (if (empty? entries)
+    m
+    (let [here (fn [b es] (map (fn [[x n]] (if (< (js/Math.abs (- x b)) eps) n (mt/update-attrs n assoc :at x))) es))
+          kids (loop [[k & more] (mt/kids m) b 0 es (sort-by first entries) out []]
+                 (if (nil? k)
+                   (into out (here b es))
+                   (let [e (+ b (if (mt/node? k) (mt/duration k) 0))
+                         [now later] (split-with (fn [[x]] (or (< x (- e eps)) (< (js/Math.abs (- x b)) eps))) es)]
+                     (recur more e later (conj (into out (here b now)) k)))))]
       (with-meta (into [:measure (mt/attrs m)] kids) (meta m)))))
 
 (defn- with-ext
@@ -401,6 +524,20 @@
     (with-meta [:note (assoc (second n) :id (:mei-id (meta n)))] (meta n))
     (node-map n #(with-ids % ids))))
 
+(def ^:private sum-tags #{"scoreDef" "staffDef" "meterSig" "keySig" "measure" "staff" "layer" "note" "rest" "chord" "mRest" "mSpace"
+                          "space" "tuplet" "accid" "artic" "tie" "syl" "f" "dynam" "hairpin" "dir"})
+(def ^:private sum-attrs ["n" "pname" "oct" "dur" "dots" "accid" "artic" "grace" "num" "numbase" "tstamp" "tstamp2" "form"
+                          "count" "unit" "sig" "key.sig" "meter.count" "meter.unit"])
+
+(defn- notation-sum
+  "A number that says whether the notation of a document is still the one it was written with: what is written, not its
+   xml:ids nor its layout. Files keep it (:sum in the extMeta): changing what it looks at makes the trees kept in them
+   unreadable, so it stays as it is."
+  [doc]
+  (hash (str/join "\n" (for [el (all (first (all doc "score")) "*") :let [nm (lname el)] :when (contains? sum-tags nm)]
+                         (str nm (apply str (keep (fn [k] (when-let [v (at el k)] (str " " k "=" v))) sum-attrs))
+                              (when (#{"syl" "f" "dynam" "dir"} nm) (str " " (str/trim (.-textContent el)))))))))
+
 (declare <-mei*)
 
 (defn <-mei
@@ -409,19 +546,18 @@
   (let [doc (.parseFromString (js/DOMParser.) text "application/xml")]
     (when (seq (all doc "parsererror")) (throw (js/Error. "this is not well-formed XML")))
     (when-not (first (all doc "score")) (throw (js/Error. "no <score> in this MEI")))
-    (let [{:keys [measures sig labels figs]} (segments doc)
-          ext (read-ext doc)]
-      (if (and (:tree ext) (mt/tree? (:tree ext)))
-        ;; written through a lens that merged its voices: the tree as it was kept
+    (let [ext (read-ext doc)]
+      (if (and (:tree ext) (mt/tree? (:tree ext)) (or (nil? (:sum ext)) (= (:sum ext) (notation-sum doc))))
+        ;; the tree as it was kept: the notation cannot say it (while nobody has changed that notation), or it was
+        ;; written through a lens that merged its voices (no :sum)
         (:tree ext)
-        (<-mei* doc measures sig labels figs ext)))))
+        (<-mei* doc (segments doc (some? ext)) ext)))))
 
 (defn- <-mei*
   "The tree a MEI's notation and EDN say (<-mei)."
-  [doc measures sig labels figs ext]
+  [doc {:keys [measures sig labels figs marks]} ext]
   (do
-    (let [
-          vkeys (vec (sort-by (fn [[st ly]] [(js/parseInt st 10) (js/parseInt ly 10)]) (distinct (mapcat (comp keys :voices) measures))))
+    (let [vkeys (vec (sort-by (fn [[st ly]] [(js/parseInt st 10) (js/parseInt ly 10)]) (distinct (mapcat (comp keys :voices) measures))))
           kept (:voices ext)
           voice (fn [k]
                   (let [[st ly] k
@@ -432,8 +568,11 @@
                                 (> (count vkeys) 1) (assoc :staff (or label st))))]
                     (into [:voice a]
                           (map (fn [mi {:keys [attrs voices]}]
-                                 (with-rests (with-ext (into [:measure attrs] (map #(seg->node figs %) (get voices k []))) (:notes ext))
-                                   (keep (fn [[v m b x]] (when (and (= v i) (= m mi)) [b x])) (:rests ext))))
+                                 (let [mine (fn [xs] (keep (fn [[v m b x]] (when (and (= v i) (= m mi)) [b x])) xs))]
+                                   (-> (into [:measure attrs] (map #(seg->node figs (:on marks) %) (get voices k [])))
+                                       (with-ext (:notes ext))
+                                       (with-rests (mine (:rests ext)))
+                                       (with-marks (concat (get-in marks [:at [k mi]]) (mine (:params ext)))))))
                                (range) measures))))]
       (let [vs (mapv voice vkeys)
             ;; written through a lens: the voices back in the tree's own order
@@ -488,10 +627,12 @@
 (defn ->mei
   "The MEI of a tree: kairotic.mt's notation, with @tstamp.real, @dur.real and @vel on the notes that sound where they
    were really played, and an <extMeta type=\"kairotic\"> holding, as EDN, the voice's attributes and what each note
-   has beyond its written name, duration and tie (by the xml:id of its first written note). Deterministic."
+   has beyond its written name, duration and tie (by the xml:id of its first written note); a tree the notation cannot
+   say as it is, whole (:tree). One in free time is quantized to be written. Deterministic."
   ([tree] (->mei tree nil))
-  ([tree0 lens-spec]
-  (let [;; through a lens: the notation as it lays the tree out, the EDN the tree's own (its voices' attributes, and their
+  ([source lens-spec]
+  (let [tree0 (if (mt/measured? source) (qz/measure-free-voices source) (qz/quantize-tree source))
+        ;; through a lens: the notation as it lays the tree out, the EDN the tree's own (its voices' attributes, and their
         ;; order: which voice of the tree each written one is)
         tagged (reduce (fn [t [i p]] (o/update-in-node t p #(mt/update-attrs % assoc ::ix i)))
                        tree0 (map-indexed vector (o/paths tree0 :voices)))
@@ -507,7 +648,7 @@
         lens-keys [:cross]
         {:keys [mei]} (mt/->mei tree "k-")
         doc (.parseFromString (js/DOMParser.) mei "application/xml")
-        segs (segments doc)
+        segs (segments doc true)
         sn (seg-notes segs)
         [rtag rattrs voices] (written tree)
         tn (mapv notes-of voices)
@@ -517,11 +658,16 @@
         notes (into (sorted-map)
                     (when same?
                       (keep (fn [[s n]]
-                              (let [a (second n) x (apply dissoc a :dur :tie :pitch :cents :grace (concat lens-keys mt/lyrics-keys))]
+                              (let [a (second n)
+                                    x (cond-> (apply dissoc a :dur :tie :pitch :cents :grace (concat lens-keys mt/lyrics-keys))
+                                        ;; cents the notation leaves out (under 5) or rounds
+                                        (and (string? (:pitch a)) (:cents a) (not= (:cents a) (:cents s))) (assoc :cents (:cents a)))]
                                 (when (seq x) [(first (:ids s)) x])))
                             (map vector (apply concat sn) (apply concat tn)))))
         by-id (into {} (for [x (all doc "note")] [(at x "xml:id") x]))
         rests (vec (mapcat (fn [vi v] (map (fn [[mi b a]] [vi mi b a]) (rest-extras v))) (range) voices))
+        params (vec (mapcat (fn [vi v] (map (fn [[mi b n]] [vi mi b n]) (param-extras v))) (range) voices))
+        merged? (or added? (and order (not same?)))
         ext (cond-> {:kairotic 1 :voices (cond (not lensed) (mapv mt/attrs voices)
                                            (not= (count own) (count voices)) (mapv (comp #(dissoc % :clef :staff :staff-label) mt/attrs) voices)
                                            order (mapv own order)
@@ -529,9 +675,16 @@
               order (assoc :lens {:spec (lens/spec lens-spec) :order order})
               added? (assoc :lens {:spec (lens/spec lens-spec)})
               ;; a lens that merged voices into chords: the notes no longer line up with the tree's, which is kept whole
-              (or added? (and order (not same?))) (assoc :tree tree0)
+              merged? (assoc :tree source)
               (seq rests) (assoc :rests rests)
-              (not= rtag :voice) (assoc :root-tag rtag :root rattrs))]
+              (seq params) (assoc :params params)
+              (not= rtag :voice) (assoc :root-tag rtag :root rattrs))
+        ;; what is read back is not the tree (melody strings, fragments, sections, free time …): it is kept whole, if it
+        ;; is data that can be read again
+        ext (if (or merged? (not (mt/tree? source)) (= source (try (<-mei* doc segs ext) (catch :default _ nil)))
+                    (not= source (try (edn/read-string (pr-str source)) (catch :default _ nil))))
+              ext
+              (assoc ext :tree source :sum (notation-sum doc)))]
     ;; MEI's own gestural attributes, as a mirror of the EDN (what other software can read)
     (doseq [[id x] notes :let [el (get by-id id)] :when el]
       (when-let [t (:tstamp.real x)] (.setAttribute el "tstamp.real" (iso-time t)))
@@ -567,7 +720,7 @@
     (let [head (first (all doc "meiHead"))
           em (.createElementNS doc mei-ns "extMeta")]
       (.setAttribute em "type" "kairotic")
-      (.appendChild em (.createCDATASection doc (pr-str ext)))
+      (.appendChild em (.createCDATASection doc (str/replace (pr-str ext) "]]>" "]]\\u003e")))
       (.appendChild head em))
     (let [s (.serializeToString (js/XMLSerializer.) doc)]
       (if (str/starts-with? s "<?xml") s (str "<?xml version=\"1.0\" encoding=\"UTF-8\"?>" s))))))
@@ -599,6 +752,8 @@
         defs (all doc "staffDef")]
     (cond
       (get-in ext [:lens :spec]) [t (get-in ext [:lens :spec])]
+      ;; written here without a lens: the open score
+      ext [t nil]
       (not= 2 (count defs)) [t nil]
       :else
       (let [brace? (some (fn [g] (= "brace" (at g "symbol"))) (all doc "staffGrp"))
