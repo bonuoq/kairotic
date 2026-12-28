@@ -144,7 +144,7 @@
 
 (def USED "How many motives a chorale has at work unless others are asked for. In the Orgelbüchlein the four commonest of the rest of a piece explain 54 % of a phrase's
    moving beats, and those of another piece 16 %: one stock for the whole, not one a phrase." 4)
-(def LINKS "How many of the pairs are free links here, asked of motive.cljc. More than on one phrase, since a chord a beat leaves fewer beats that they fit: so 32 % of the moving
+(def LINKS "How many of the pairs are free links here, asked of motive.cljc. More than on one phrase, since a chord a beat leaves fewer beats that they fit: so 39 % of the moving
    voices have no motive (tools/moving.mjs); in Bach 44 % have none of their piece's four commonest." 0.6)
 (defn motives
   "The motives of a whole chorale, as motive.cljc has a phrase's: four moves in a row within a phrase, each shape once, and one with it upside down, the way that comes more. Those

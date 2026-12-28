@@ -167,16 +167,16 @@ first motive, all in sixteenths. One voice moves at a time:
 
 | | Bach | varied | one motive, sixteenths |
 |---|---|---|---|
-| in 7 moving beats of a voice: different rhythms | 2.2 | 2.9 | 1 |
-| … different rhythms and shapes | 4.9 | 5.4 | 4.0 |
-| a voice that goes on moving: the same rhythm on the next beat | 51 % | 43 % | 100 % |
+| in 7 moving beats of a voice: different rhythms | 2.2 | 2.7 | 1 |
+| … different rhythms and shapes | 4.9 | 5.3 | 4.1 |
+| a voice that goes on moving: the same rhythm on the next beat | 51 % | 46 % | 100 % |
 | … the same rhythm and shape | 13 % | 3 % | 6 % |
 | the voice that moves moves on the next beat | 87 % | 84 % | 81 % |
-| in the shape of a motive, or upside down | – | 84 % | 50 % |
-| the same intervals exactly | 29 % | 9 % | 1 % |
-| moves by step | 73 % | 67 % | 74 % |
+| in the shape of a motive, or upside down | – | 79 % | 47 % |
+| the same intervals exactly | 29 % | 10 % | 2 % |
+| moves by step | 73 % | 76 % | 79 % |
 
-With more motives to choose from, there is less need to turn a move of one: 16 % of the figures, against 50 %. A shape of two notes says
+With more motives to choose from, there is less need to turn a move of one: 21 % of the figures, against 53 %. A shape of two notes says
 little by itself: what is heard as the motive is mostly the figures of four.
 
 **It keeps the intervals less than Bach**: each voice has to land on the note it already had, where he
@@ -203,13 +203,13 @@ Counted in the Orgelbüchlein (2,307 pairs of voices moving on one beat, in 30 p
 
 | | Bach | here |
 |---|---|---|
-| beats on which two voices move (Bach: or more) | 85 % | 82 % |
-| the two in the same rhythm | 20 % | 12 % |
-| something begins on every sixteenth | 80 % | 78 % |
-| struck together: a 3rd or a 6th | 64 % | 60 % |
-| the same two voices on the next beat, if two move on both | 63 % | 80 % |
+| beats on which two voices move (Bach: or more) | 85 % | 84 % |
+| the two in the same rhythm | 20 % | 6 % |
+| something begins on every sixteenth | 80 % | 82 % |
+| struck together: a 3rd or a 6th | 64 % | 57 % |
+| the same two voices on the next beat, if two move on both | 63 % | 78 % |
 
-★ can go on both sides on 90 % of the beats that move, and the two are changed over on 19 % of those that follow one another.
+★ can go on both sides on 90 % of the beats that move, and the two are changed over on 21 % of those that follow one another.
 
 What Bach does not do there, and this does: he does not keep to one pair. In windows of a beat, a pair of his comes back changed over no
 more than by chance (30 %), and in windows of two beats only in his longer preludes (13 %, by chance 2 %; most in BWV 655, 661 and 688). How often the two are changed over
@@ -321,16 +321,46 @@ On 24 of the chorales kept out (152 phrases, 3,381 beats, three draws each; `nod
 
 | | here | *Bach* |
 |---|---|---|
-| sixteenths on which something begins | 87 % | *87 %* |
-| … under a phrase's last note | 89 % | *82 %* |
+| sixteenths on which something begins | 92 % | *87 %* |
+| … under a phrase's last note | 93 % | *82 %* |
 | beats on which nothing moves | 4 % | *3 %* |
-| beats on which two voices or more move | 76 % | *85 %* |
-| moving voices a beat: first phrase, middle ones, last | 1.8, 1.7, 1.7 | *2.1, 2.2, 2.0* |
-| voices that move with none of the four motives | 32 % | *44 %* |
+| beats on which two voices or more move | 80 % | *85 %* |
+| moving voices a beat: first phrase, middle ones, last | 1.8, 1.8, 1.7 | *2.1, 2.2, 2.0* |
+| voices that move with none of the four motives | 39 % | *44 %* |
 
 More free links would bring the last row to Bach's (about 0.7 of the pairs instead of 0.6) and take the fourth further from it, so the page stops between the two; the choice is yours there.
 
 What is not right yet: never more than two voices move at once, where Bach at times moves three; and the page takes some seconds to find what each beat of a whole chorale can have, a phrase at a time, more in half or whole notes.
+
+### Leaps that go on with a line, and the beat heard as a whole
+
+Two things heard: some leaps broke the melody of a voice, where Bach's make its structure; and an anapest was still heard, above all where no voice began on the last sixteenth.
+
+**A leap leaves one line and goes on with another.** Kurth (*Grundlagen des linearen Kontrapunkts*, 1917, ch. VIII) calls them apparent voices; Davis (2011) takes a 4th as the threshold. Counted in 35 preludes of the
+Orgelbüchlein, without the chorale's voice, within two beats of the leap, and here on 24 chorales kept out, two draws each (`node tools/leaps.mjs 2/12`, `6/12`, `10/12` and `12/12`):
+
+| | *Bach* | *his beats shuffled* | before | now |
+|---|---|---|---|---|
+| alto and tenor: the leap takes up by step a line left before | *69 %* | *51 %* | 63 % | 69 % |
+| … it turns back by step | *44 %* | *31 %* | 28 % | 34 % |
+| … a short note lands on the next beat by step | *81 %* | | 63 % | 74 % |
+| the bass: the leap takes up by step a line left before | *62 %* | *39 %* | 44 % | 52 % |
+| … or comes back to the same note | *9 %* | *17 %* | 35 % | 28 % |
+
+So a figure weighs by how it lands and by what each of its leaps goes on with (`landing`, `leaping`): these weights are ours, set on 24 other chorales until the counts came near. Click a beat and the page says it, *the bass leaps from C to G: it takes up the
+line it left on A, a step away*, and marks that note in the score. It was a hypothesis that Bach's leaps come back at the same place of the next beats. They do not: 33 % against 34 % by chance in the inner voices.
+
+**The beat is heard as the rhythm all the voices make together.** In Bach a voice has an anapest on 8 beats of 100, and another voice covers it nearly always. So it is not the anapest of a voice that weighs little here, but the beat that stops short (`:ends` in `manners`):
+
+| | *Bach* | before | now |
+|---|---|---|---|
+| all together, the beat is an anapest, `xxx-` | *0.6 %* | 3.5 % | 0.1 % |
+| nothing begins on its last sixteenth | *8 %* | 19 % | 6 % |
+| a voice's anapests that the others cover | *96 %* | 70 % | 99 % |
+
+(Bach: 1,948 beats of 33 preludes; here 2,050, without the last long note.) With beats of rest, or one voice at a time, only the bare anapest weighs little. The figures are no less varied: in 7 beats, 8.4 different rhythms and shapes, 7.9 before.
+
+What is not right yet: the bass still comes back to the same note three times as often as Bach's, as its note on each beat stands before the figures come; and a dotted voice, `x--x`, comes on 7 % of a voice's beats, in Bach on 4 %.
 
 ## Not here yet
 
@@ -341,7 +371,7 @@ ternary metres; the church modes; a likeness that hears the plan of the keys.
 
 `engine/harmony.cljc` (the chords, the ways, the draw), `engine/bass.cljc` (the bass), `engine/line.cljc` (the line and its rules), `engine/prelude.cljc`
 (the map, the likenesses, the voices, the trace), `engine/motive.cljc` (the motive), `engine/chorale.cljc` (the plan and the whole chorale), compiled to `kairotic/*.mjs` by Squint (`node tools/compile.mjs`).
-`tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs` and `tools/inside.mjs` make the tables above.
+`tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs` and `tools/leaps.mjs` make the tables above.
 `steps.edn`: the counts, made by `node tools/steps.mjs`; `plan.edn`: the closes', by `node tools/plan.mjs`; `bass.edn`: the
 bass's, by `node tools/bass.mjs`, from the chorales and from a copy of the
 [Little Organ Book Dataset](https://github.com/yui-u/little-organ-analyses) (CC BY-NC 3.0), which is not kept here; what

@@ -74,6 +74,10 @@ try {
   const figure = $$("#figure [data-figure]").find((a) => !a.classList.contains("on") && a.textContent !== "still"), its = figure.dataset.figure, chords = row(1);
   await scored(() => figure.click());
   is("another figure chosen: fixed, and marked in the score", $("#figure .fixed").dataset.figure === its && $('#motion [data-beat="15"]').classList.contains("fixed") && $$("#score .note.sel").length > 0);
+  // the leaps
+  const beats = $$("#motion [data-beat]").length; let line = 0; while (line < beats && !($$('#leaps [data-leap="line"]').length && $("#leaps").textContent.includes("takes up"))) $(`#motion [data-beat="${line++}"]`).click();
+  is("a leap says which line it takes up, and the note it goes on with is marked in the score", /leaps from .+ to .+: it takes up the line it left on .+, a step away/.test($("#leaps").textContent) && $$("#score .note.followed").length > 0 && $$("#score .note.sel").length > 0);
+  $('#motion [data-beat="15"]').click();
   const was = moved();
   await scored(() => $("#motive-again").click());
   is("…and it stays when the others are drawn again, over the same chords", $("#figure .fixed").dataset.figure === its && moved() !== was && row(1) === chords);

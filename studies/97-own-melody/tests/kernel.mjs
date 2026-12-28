@@ -227,7 +227,7 @@ export async function run() {
     is("the motive is the phrase's first four moves, a note said again being one", mo.moves.join() === "1,1,-1,-1" && M.kind_of(mo, [2, 1, -1, -3]) === "same" && M.kind_of(mo, [-1, -3, 2, 1]) === "turned" && M.kind_of(mo, [1, 1, 1, -1]) === "near" && M.kind_of(mo, [1, -1, 1, -1]) == null && M.kind_of(mo, [1, 2]) === "same" && M.kind_of(mo, [1, -1]) == null);
     { const ms = M.motives(oj); is("…the others, from the rest of the phrase, each shape once", ms.length > 2 && new Set(ms.map((m) => m.shape.join())).size === ms.length && ms.every((m) => m.moves.every((d, i) => d && d === m.notes[i + 1].step - m.notes[i].step))); }
     is("…and a phrase that never does has none", M.motive(P.phrase(tune("C", [60, 60, 60, 60]), null)) == null);
-    let figs = 0, bad = {}, sums = true, still = 0, beats = 0, kept = true, chordsKept = true, held = 0, ties = 0, tied = true, rest = 0, only = true, again = 0, free = 0, shared = true, two = 0, worse = {}, keeps = true, sided = true, told = true, pinned = true, sides = [0, 0], late = true, rests = 0, headless = 0; const feet = {}, rhythms = new Set(), used = new Set(); const no = (w) => { bad[w] = (bad[w] || 0) + 1; }, rnd = H.random(9), mod = (a) => ((a % 12) + 12) % 12;
+    let lone = 0, figs = 0, bad = {}, sums = true, still = 0, beats = 0, kept = true, chordsKept = true, held = 0, ties = 0, tied = true, rest = 0, only = true, again = 0, free = 0, shared = true, two = 0, worse = {}, keeps = true, sided = true, told = true, pinned = true, sides = [0, 0], late = true, rests = 0, headless = 0; const feet = {}, rhythms = new Set(), used = new Set(); const no = (w) => { bad[w] = (bad[w] || 0) + 1; }, rnd = H.random(9), mod = (a) => ((a % 12) + 12) % 12;
     for (const c of chorales.filter((_, i) => i % 14 === 0)) {
       const Ph = P.phrase(c.phrases[0], null); if (!Ph.close || !M.motive(Ph)) continue;
       const src = P.source(Ph, c.phrases[0]), cell = P.places(Ph, P.forms[4], src, [], {}, null).find((x) => !x.refused), st = cell ? [P.statement(cell.id, [src])] : [];
@@ -238,7 +238,7 @@ export async function run() {
       if (F.slice(last).some((x) => x.id !== "none") || !eighths(P.mei(f)).every((x) => x === 8)) kept = false;
       // on every beat each voice has the note it had
       for (let q = 0; q < Ph.T; q++) r.lines.forEach((l, v) => { if (at(l, 2 * q) !== at(f.lines[v], 2 * q)) { chordsKept = false; } });
-      F.forEach((x) => { if (x.id !== "none") { rhythms.add(x.rhythm); used.add(x.motive); if ([x, x.with].some((y) => y && y.notes.some((n, i) => i && n.midi === y.notes[i - 1].midi))) again++; } });
+      F.forEach((x) => { if (x.id !== "none") { rhythms.add(x.rhythm); if (x.rhythm === "xxx-" && !x.with) lone++; used.add(x.motive); if ([x, x.with].some((y) => y && y.notes.some((n, i) => i && n.midi === y.notes[i - 1].midi))) again++; } });
       // held from a beat where the voice was still: tied, not struck again
       f.lines.forEach((l, v) => { if (v && v < 4) l.forEach((n, i) => { if (n.tie && /^motive/.test(n.kind || "")) { ties++; if (l[i - 1].midi !== n.midi || Math.abs(l[i - 1].at + l[i - 1].len - n.at) > 1e-9 || /^motive/.test(l[i - 1].kind || "")) tied = false; } }); });
       const air = M.draw(M.world(Ph, r, {}, { manner: "airy" }), rnd).slice(0, last), run = M.draw(M.world(Ph, r, {}, { manner: "running", motives: [0] }), rnd).slice(0, last);
@@ -299,7 +299,8 @@ export async function run() {
     is(`every figure keeps its rules: ${figs} of them, read again from their pitches${Object.keys(bad).length ? " " + JSON.stringify(bad) : ""}`, figs > 5000 && !Object.keys(bad).length);
     is("…each voice has on every beat the note it had, and every measure is full", chordsKept && kept);
     is(`…something moves on nearly every beat: still in ${still} of ${beats}`, still / beats < 0.05);
-    is(`…it is varied: ${rhythms.size} rhythms, ${used.size} motives, and ${ties} notes tied from a beat where their voice was still`, rhythms.size === 5 && used.size > 3 && ties > 0 && tied);
+    is(`…it is varied: ${rhythms.size} rhythms, ${used.size} motives, and ${ties} notes tied from a beat where their voice was still`, ["xxxx", "x-x-", "x-xx", "x--x"].every((x) => rhythms.has(x)) && used.size > 3 && ties > 0 && tied);
+    is(`…and no anapest where the voice moves alone, or hardly ever: ${lone} of ${beats}`, lone / beats < 0.02);
     is(`…with rests where they are asked for (${rest} of ${beats}), and only the rhythm and the motive that are asked for`, rest > 0.15 * beats && rest < 0.45 * beats && only);
     is("…the shares of what a beat can have are a whole, and one fixed stays, whatever is asked for then", sums && held > 0);
   }

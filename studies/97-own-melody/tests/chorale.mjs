@@ -122,6 +122,24 @@ export async function run() {
     for (let e = 0; e < 2 * c.T; e += 0.5) { const m = x.lines.map((l) => sounding(l, e)?.midi).filter((n) => n != null); if (m.some((n, i) => i && n > m[i - 1])) ordered = false; }
     c.phrases.slice(0, -1).forEach((ph) => { joins++; if (F[ph.from + ph.T - 1].id !== "none") moved++; });
   }
+  // the leaps, asked again in plain words: a 4th or more, and what the voice had or has next on either side of it
+  const kinds = {}, step = (n) => L.step_of(n.midi, n.fifths); let told = true, placed = true;
+  const drawn = (other) => { const w = M.world(T, r, {}, { ...how, counter: counter.id, ...other }), t = { leaps: 0, loose: 0, land: 0, step: 0, stuck: 0, anapests: 0, beats: 0 };
+    for (let d = 1; d <= 12; d++) { const F = M.draw(w, H.random(d)), x = M.filled(r, F);
+      F.slice(0, end).forEach((f, q) => { t.beats++; const heard = [0, 1, 2, 3].map((i) => x.lines.some((l) => l.some((n) => n.midi !== null && !n.tie && n.at === 2 * q + i / 2)) ? "x" : "-").join(""); if (heard === "xxx-") t.stuck++;
+        for (const g of [f, f.with].filter((y) => y && y.id !== "none")) { t.land++; if (Math.abs(g.moves.at(-1)) <= 1) t.step++; const ls = M.leaps(x, g);
+          if (ls.length !== g.moves.filter((m, i) => Math.abs(m) >= 3 && Math.abs(m) !== 7 && (i < g.moves.length - 1 || sounding(x.lines[g.voice], 2 * q + 2).midi !== null)).length) told = false;
+          for (const l of ls) { t.leaps++; kinds[l.how] = (kinds[l.how] || 0) + 1; if (l.how === "loose") t.loose++; const a = g.notes[l.at], b = g.notes[l.at + 1] ?? sounding(x.lines[g.voice], 2 * q + 2);
+            if (l.how === "line" && Math.min(Math.abs(step(l.with) - step(b)), Math.abs(step(l.with) - step(a))) !== 1) told = false;
+            if (l.how === "back" && (Math.abs(step(l.with) - step(b)) !== 1 || Math.sign(step(l.with) - step(b)) === Math.sign(step(b) - step(a)))) told = false;
+            if (l.how === "same" && l.with.midi !== b.midi && step(l.with) !== step(b)) told = false; if ((l.how === "loose") !== !l.with) told = false; } } }); }
+    return t; };
+  const now = drawn({}), free = drawn({ lines: false, together: false });
+  is(`each leap says what it goes on with, a step away: ${Object.entries(kinds).map(([k, n]) => `${k} ${n}`).join(", ")}`, told && kinds.line > 50 && kinds.back > 5);
+  is(`…more figures land by step than where that is not asked for (${now.step} of ${now.land}, ${free.step} of ${free.land}), and fewer leaps go on with nothing (${now.loose} of ${now.leaps}, ${free.loose} of ${free.leaps})`, now.step / now.land > free.step / free.land && now.loose / now.leaps < free.loose / free.leaps);
+  is(`…and the voices together hardly ever make an anapest: ${now.stuck} of ${now.beats} beats (${free.stuck} of ${free.beats})`, now.stuck / now.beats < 0.01 && free.stuck > now.stuck);
+  M.placed(M.filled(r, M.draw(W, H.random(1)))).lines.forEach((l, v) => l.forEach((n) => { if (!n.kind.endsWith(`at-${v}-${2 * n.at}`)) placed = false; }));
+  is("…and a score can be asked for a voice's note by where it begins", placed);
   is("moved, each voice still has its own note on every beat, every bar is full, and the last chord is still", whole);
   is("…a note that is not of the chord comes and goes by step, whatever the key", passing);
   is("…no voice goes over another", ordered);
