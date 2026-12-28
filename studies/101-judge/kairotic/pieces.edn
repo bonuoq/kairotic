@@ -1,0 +1,28 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Study 101 · judge: basses to write over, each a tree with an empty or a begun voice, and the style its judge has. Written for this study.
+[{:id :dm :title "D minor, a partimento bass"
+  :style {:extends ["partimento-1" "1.0.0"]}
+  :tree [:piece {:key "dm" :tempo 96}
+         [:voice {:name "melody"}
+          [:measure {:meter [2 2]} "f4/2" [:note {:pitch "a4" :dur 2 :tie true}]] [:measure "a4/2 f4"] [:measure "g4/2 r"] [:measure "r/4"]
+          [:measure "r/4"] [:measure "r/4"] [:measure "r/4"] [:measure "r/4"]]
+         [:voice {:name "bass"}
+          [:measure {:meter [2 2]} "d3/2 c#3"] [:measure "d3/2 f3"] [:measure "g3/2 e3"] [:measure "f3/2 d3"]
+          [:measure "g3/2 a3"] [:measure "bb3/2 g3"] [:measure "a3/2 a2"] [:measure "d3/4"]]]}
+ {:id :g :title "G major, a bass by step"
+  :style {:extends ["partimento-1" "1.0.0"]}
+  :tree [:piece {:key "G" :tempo 96}
+         [:voice {:name "melody"}
+          [:measure {:meter [2 2]} "b3/2 d4"] [:measure "e4/2 f#4"] [:measure "r/4"] [:measure "r/4"]
+          [:measure "r/4"] [:measure "r/4"] [:measure "r/4"]]
+         [:voice {:name "bass"}
+          [:measure {:meter [2 2]} "g3/2 f#3"] [:measure "e3/2 d3"] [:measure "c3/2 b2"] [:measure "a2/2 d3"]
+          [:measure "g3/2 e3"] [:measure "c3/2 d3"] [:measure "g2/4"]]]}
+ {:id :dorian :title "D dorian, the modal rules"
+  :style {:extends ["modal-1" "0.1.0"]}
+  :tree [:piece {:key "D dorian" :tempo 96}
+         [:voice {:name "melody"}
+          [:measure {:meter [2 2]} "a4/2 r"] [:measure "r/4"] [:measure "r/4"] [:measure "r/4"] [:measure "r/4"] [:measure "r/4"]]
+         [:voice {:name "bass"}
+          [:measure {:meter [2 2]} "d3/2 f3"] [:measure "e3/2 d3"] [:measure "g3/2 f3"] [:measure "a3/2 g3"]
+          [:measure "f3/2 e3"] [:measure "d3/4"]]]}]

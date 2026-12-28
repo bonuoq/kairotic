@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Study 101, judge: a composition assistant that a wire turns on** (#650, #323). A tree wired to `cac judge` is judged while a melody
+  is written over its bass: every breach is marked with its reason and stays written; asked, the judge shows what could come next, each note with
+  how many ways to the end it leaves, and whole lines to the end along one criterion. Its rules and what it prefers are the text of its box.
 - **Study 98: the tutorial on patterns as a notebook** (#650). *A pattern of your own*: the reader has one pattern and each page
   adds something to it, while it goes on sounding. The text holds the box's code, its numbers dragged where they are read, and
   buttons write in it round what the reader has. Two topics of the help are pages, read from the app's catalogue and not copied.
