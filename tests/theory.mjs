@@ -62,10 +62,10 @@ const installProbe = (page) => cljs(page, `(do
     (try (alter-var-root (var eng/stop!) (fn [f] (fn [& a] (swap! comes-probe conj [:stop! (eng/now)]) (apply f a)))) (catch :default _ nil))
     (try (alter-var-root (var eng/forget!) (fn [f] (fn [& a] (swap! comes-probe conj [:forget! (vec a) (eng/now)]) (apply f a)))) (catch :default _ nil))
     (try (alter-var-root (var eng/deliver!)
-           (fn [f] (fn [p id inlet value at]
+           (fn [f] (fn [p id inlet value at & more]
                      (when (some-> (get-in p [:boxes id :text]) (clojure.string/starts-with? "comes"))
                        (swap! comes-probe conj [:deliver id inlet (if (coll? value) :coll value) (some? (get-in @eng/rt [:states id]))]))
-                     (f p id inlet value at))))
+                     (apply f p id inlet value at more))))
          (catch :default _ nil)))
   :ok)`);
 const diag = (page, id) => cljs(page, `(let [p (eng/patch)]
