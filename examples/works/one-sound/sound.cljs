@@ -12,11 +12,12 @@
       ;; how high harmonic k is, in times the low note: k in the series, and further when it drifts (the sounds' own rule)
       bend (fn [drift] (+ 1 (* 0.04 (or drift 0))))
       height (fn [k drift] (js/Math.pow k (bend drift)))
-      ;; that height is a row (there is room above for the sixteenth stretched), beat i a column
+      ;; that height is a row (there is room above for the sixteenth stretched), beat i a column, as wide as a beat of the
+      ;; spectrogram~ under it
       y (fn [h] (- 190 (* 10 h)))
-      x (fn [i] (+ 88 (* 17 i)))
+      x (fn [i] (+ 82 (* 20 i)))
       harmonic-at (fn [py drift] (let [k (js/Math.round (js/Math.pow (max 0 (/ (- 190 py) 10)) (/ 1 (bend drift))))] (if (< k low) 0 (min k high))))
-      level-at (fn [px] (api/clamp (js/Math.round (/ (- px 26) 5)) 0 9))
+      level-at (fn [px] (api/clamp (js/Math.round (/ (- px 22) 4)) 0 9))
       ;; the beats of the breath, silent: for a player that only says which one it is
       beats (api/pbind-pattern {:freq :rest :dur 1} {:repeat :inf})
       outs (fn [args state] [[1 beats] [0 [:sound (sound args state)]]])
@@ -25,7 +26,7 @@
    :class "sound" :license "MPL-2.0"
    :doc "A low E and its first sixteen harmonics over sixteen beats. Drag a dot: the harmonic brought out in that beat (5 … 13; lower, a breath). Drag a bar: how loud that harmonic is (0 … 9). [:drift -1…1] draws every harmonic where it goes, stretched or squeezed, and in grey where it was. Out: [:sound {:melody [harmonic …] :levels [level …]}]."
    :usage "sound m0 … m15 l1 … l16"
-   :io [2 2] :size [370 210]
+   :io [2 2] :size [398 210]
    ;; the levels follow what is said of the trombone's low E that Grisey had analysed: the fifth and the ninth harmonics
    ;; louder than the lower ones, and the higher ones trailing off
    :args (into (mapv vector ms [8 8 9 10 12 12 10 9 10 8 9 6 8 8 0 0])
@@ -57,18 +58,18 @@
            (let [{:keys [melody levels now drift]} (if (:melody shown) shown (sound args {}))
                  off? (not (zero? (or drift 0))) at (fn [k] (y (height k drift)))]
              (remove nil? (concat
-              (when now [[:rect {:x (- (x now) 8) :y 8 :w 17 :h 176 :fill :grid :opacity 0.7}]])
+              (when now [[:rect {:x (- (x now) 10) :y 8 :w 20 :h 176 :fill :grid :opacity 0.7}]])
               (mapcat (fn [k l]
-                        [(when off? [:line {:x1 88 :y1 (y k) :x2 352 :y2 (y k) :stroke :grid :weight 1}])
-                         [:line {:x1 74 :y1 (y k) :x2 88 :y2 (at k) :stroke :soft :weight (+ 0.3 (/ l 5)) :opacity 0.45}]
-                         [:line {:x1 88 :y1 (at k) :x2 352 :y2 (at k) :stroke :soft :weight (+ 0.3 (/ l 5)) :opacity 0.45}]
-                         [:rect {:x 24 :y (- (y k) 5) :w 50 :h 10 :fill :bg :opacity 0.01 :hit (+ 100 k)}]
-                         [:rect {:x 26 :y (- (y k) 3.5) :w (max 1.5 (* 5 l)) :h 7 :fill :soft :hit (+ 100 k)}]
-                         [:text {:x 21 :y (+ (y k) 3) :anchor :end :size 9 :fill :soft} (str k)]])
+                        [(when off? [:line {:x1 72 :y1 (y k) :x2 392 :y2 (y k) :stroke :grid :weight 1}])
+                         [:line {:x1 62 :y1 (y k) :x2 72 :y2 (at k) :stroke :soft :weight (+ 0.3 (/ l 5)) :opacity 0.45}]
+                         [:line {:x1 72 :y1 (at k) :x2 392 :y2 (at k) :stroke :soft :weight (+ 0.3 (/ l 5)) :opacity 0.45}]
+                         [:rect {:x 20 :y (- (y k) 5) :w 42 :h 10 :fill :bg :opacity 0.01 :hit (+ 100 k)}]
+                         [:rect {:x 22 :y (- (y k) 3.5) :w (max 1.5 (* 4 l)) :h 7 :fill :soft :hit (+ 100 k)}]
+                         [:text {:x 19 :y (+ (y k) 3) :anchor :end :size 9 :fill :soft} (str k)]])
                       hs levels)
               (mapcat (fn [i k]
-                        [[:rect {:x (- (x i) 8) :y 8 :w 17 :h 176 :fill :bg :opacity 0.01 :hit i}]
+                        [[:rect {:x (- (x i) 10) :y 8 :w 20 :h 176 :fill :bg :opacity 0.01 :hit i}]
                          (when (and off? (pos? k)) [:circle {:cx (x i) :cy (y k) :r 4 :fill :grid}])
                          [:circle (cond-> {:cx (x i) :cy (if (zero? k) 190 (at k)) :r (if (zero? k) 2.5 5) :hit i :fill (if (= i now) :accent :ink)})]])
                       (range n) melody)
-              [[:text {:x 80 :y 204 :size 10 :fill :soft} "drag a dot, or a bar"]]))))})
+              [[:text {:x 72 :y 204 :size 10 :fill :soft} "drag a dot, or a bar"]]))))})
