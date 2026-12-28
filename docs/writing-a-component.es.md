@@ -93,7 +93,9 @@ discontinuo para lo que aún no está escrito.
 
 Figuras: `:rect` `:circle` `:line` `:arc` `:needle` `:path` `:text`, `:curve` (un trazo suave que
 pasa por `:points`) y `:group` (`[:group {:x :y :rotate :scale} [figuras …]]`, figuras movidas, giradas y
-escaladas juntas). Los colores salen de una paleta que sigue el tema claro u oscuro: `:ink` `:soft`
+escaladas juntas), y `:image` (`[:image {:x :y :w :h :src "data:image/png;base64,…"}]`: una imagen hecha en la
+página, como un espectrograma, pintada en un color de la paleta donde es opaca, para lo que llevaría demasiadas
+figuras). Los colores salen de una paleta que sigue el tema claro u oscuro: `:ink` `:soft`
 `:accent` `:kairos` `:bg` `:grid`, en `:stroke` y `:fill`; `:weight` es el grosor y `:opacity` (0…1)
 aclara cualquier figura. Un hueco también puede nombrar un argumento (`:$min`) o `:shown`, `:w`, `:h`.
 

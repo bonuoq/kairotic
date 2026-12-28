@@ -25,6 +25,7 @@ export async function analysis(page, check) {
   const feats = (await cljs(page, '(box "features~ 20 rms centroid" 4200 220)')).trim();
   const chroma = (await cljs(page, '(box "chroma~" 4400 160)')).trim();
   const spec = (await cljs(page, '(box "spectrum~" 4600 160)')).trim();
+  const sgram = (await cljs(page, '(box "spectrogram~ 40 2000 8 lin" 5200 160)')).trim();
   const g = (await cljs(page, '(box "gain~ 0" 4900 100)')).trim();
   const onset = (await cljs(page, '(box "onset~" 4900 160)')).trim();
   const count = (await cljs(page, '(box "counter 1 1000" 4900 220)')).trim();
@@ -33,7 +34,7 @@ export async function analysis(page, check) {
   await cljs(page, `(connect ${onset} 2 ${env} 0)`);
   check("features~ has an outlet per descriptor", (await cljs(page, `(io (get-in (current) [:boxes ${feats}]))`)) === "[1 2]");
   await cljs(page, `(connect ${osc} 0 ${pitch} 0) (connect ${osc} 0 ${feats} 0) (connect ${osc} 0 ${chroma} 0)
-                    (connect ${osc} 0 ${spec} 0) (connect ${osc} 0 ${g} 0) (connect ${g} 0 ${onset} 0) (connect ${onset} 0 ${count} 0)`);
+                    (connect ${osc} 0 ${spec} 0) (connect ${osc} 0 ${sgram} 0) (connect ${osc} 0 ${g} 0) (connect ${g} 0 ${onset} 0) (connect ${onset} 0 ${count} 0)`);
   // monitor: the rms of features~ as a line, the chroma as a strip, the onsets (below) as marks; connected
   // before ▶ so that their first values reach it (they send only what changes, and the osc~ does not change)
   const mon = (await cljs(page, '(box "monitor 6 rms chroma onset" 4600 300)')).trim();
@@ -52,6 +53,23 @@ export async function analysis(page, check) {
   check("chroma~: the strongest class of an A is :a", top === ":a", top);
   const cols = await until(page, `(count (second (last-shown ${spec})))`, (x) => x === "116");
   check("spectrum~ draws 116 columns", cols === "116", cols);
+  // spectrogram~: the sound over time, a picture painted in the theme's ink; a bang on the right is a pulse
+  check("spectrogram~ has a signal inlet and a pulse inlet", (await cljs(page, `(io (get-in (current) [:boxes ${sgram}]))`)) === "[2 0]");
+  const src = await until(page, `(subs (str (:src (second (last-shown ${sgram})))) 0 22)`, (x) => x.includes("data:image/png;base64"));
+  check("spectrogram~ paints what it hears", src.includes("data:image/png;base64"), src);
+  const drawn = await until(page, `(let [el (js/document.querySelector (str "#scene .box[data-box='" (name ${sgram}) "']"))] (boolean (and el (.querySelector el "mask image"))))`, (x) => x === "true");
+  check("... drawn as an image used as a mask, in the ink of the theme", drawn === "true", drawn);
+  // where 220 Hz is on a linear axis from 40 to 2000 Hz: that row of the column just painted is dark
+  const dark = await cljs(page, `(let [rcv (:receive (comp/lookup "spectrogram~")) col (vec (for [r (range 160)] (if (= r (js/Math.floor (* 160 (/ (- 220 40) 1960)))) 255 0)))]
+      (some? (:src (:show (rcv {:id :sgtest :inlet :audio :value col :at 1 :state nil :args {:lo 40 :hi 2000 :beats 8 :lin true}})))))`);
+  check("... a column of levels makes a picture", dark === "true", dark);
+  const beat = await cljs(page, `(let [rcv (:receive (comp/lookup "spectrogram~")) args {:lo 40 :hi 2000 :beats 8 :lin true}
+      st (reduce (fn [st t] (:state (rcv {:id :sgtest :inlet 1 :value :bang :at t :state st :args args}))) nil [0 0.5 1 1.5])
+      r (rcv {:id :sgtest :inlet :audio :value (vec (repeat 160 0)) :at 1.75 :state st :args args})]
+      [(:beat st) (:period st) (:x (:state r))])`);
+  check("... each bang a pulse, at the pace of the last two: 3.5 pulses of 8 are at column 140", beat === "[3 0.5 140]", beat);
+  const reset = await cljs(page, `(let [rcv (:receive (comp/lookup "spectrogram~"))] (:beat (:state (rcv {:id :sgtest :inlet 1 :value :reset :at 9 :state {:beat 5 :t 8} :args {}}))))`);
+  check("... :reset starts at the first pulse", reset === "0", reset);
   const nr = await until(page, `(count (filter (fn [[_ v]] (number? v)) ${lane(0)}))`, (x) => Number(x) > 0);
   check("monitor draws what features~ sends in its first lane", Number(nr) > 0, nr);
   // and some values sent to it directly, for a line and a strip that are fresh in the window
@@ -289,7 +307,7 @@ export async function analysis(page, check) {
   await cljs(page, `(doseq [t (takes ${ftb})] (forget-take! ${ftb} (:id t)))`);
 
   await cljs(page, "(stop)");
-  await cljs(page, `(delete ${osc} ${pitch} ${feats} ${chroma} ${spec} ${g} ${onset} ${count} ${p2} ${tr} ${fq} ${ftb} ${fol})`);
+  await cljs(page, `(delete ${osc} ${pitch} ${feats} ${chroma} ${spec} ${sgram} ${g} ${onset} ${count} ${p2} ${tr} ${fq} ${ftb} ${fol})`);
   page.off("console", onLog);
   check("no errors in the console during the analysis tests", logs.length === 0, logs.join(" | ").slice(0, 800));
 }

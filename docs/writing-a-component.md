@@ -91,7 +91,9 @@ use the named colours (`--accent`, `--ghost`, `--kairos`…), and keep a dashed 
 
 Shapes: `:rect` `:circle` `:line` `:arc` `:needle` `:path` `:text`, `:curve` (a smooth path through
 `:points`) and `:group` (`[:group {:x :y :rotate :scale} [shapes …]]`, shapes moved, turned and scaled
-together). Colours come from a palette that follows the light or dark theme: `:ink` `:soft` `:accent`
+together), and `:image` (`[:image {:x :y :w :h :src "data:image/png;base64,…"}]`: a picture made in the page,
+such as a spectrogram, painted in a palette colour where it is opaque, for what would take too many shapes).
+Colours come from a palette that follows the light or dark theme: `:ink` `:soft` `:accent`
 `:kairos` `:bg` `:grid`, in `:stroke` and `:fill`; `:weight` is the line width and `:opacity` (0…1)
 makes any shape lighter. Holes can also name an argument (`:$min`) or `:shown`, `:w`, `:h`.
 

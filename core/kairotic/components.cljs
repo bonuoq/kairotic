@@ -794,7 +794,7 @@
 ;; Shapes arrive as data and are drawn as the shapes of any component: SVG, in the theme's colours,
 ;; without markup of their own. A shape with :hit k, pressed, sends k out.
 
-(def draw-kinds #{:rect :circle :line :arc :needle :path :text :curve :group})
+(def draw-kinds #{:rect :circle :line :arc :needle :path :text :curve :group :image})
 (def draw-max 600)
 
 (defn draw-shape? [x] (and (vector? x) (contains? draw-kinds (first x)) (or (nil? (second x)) (map? (second x)))))
