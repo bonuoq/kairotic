@@ -6,6 +6,8 @@
 ;;   a chord   {:id "V7/V" :place [key degree] :target the chord it is the dominant of, or nil :tones [fifths] :pcs}
 ;;   a wish    what a line asks of the harmony, a quarter at a time: {:ok [[may chord c go on sounding here?]]
 ;;             :begins [[may it begin here?]] :needs [[the letter the chord before must have, for a suspension, or -1]]}
+;;   a lean    where the melody has more than one note in a quarter, which of them the chord has: "both", the "first" (the second
+;;             passes) or the "second" (the first is an appoggiatura)
 ;;   a rhythm  how readily the chord changes at each quarter: 1 on a beat, less off it, 0 where it may not
 ;;   a world   every way that keeps the wishes, counted exactly, by its number of chords: from it a way is the
 ;;             likeliest, or is drawn, each way as often as its share
@@ -83,6 +85,13 @@
       (let [[_ third _ seventh] (:pcs a) has (fn [pc] (.includes (:pcs b) (mod pc 12)))]
         (and (or (has (+ seventh 11)) (has (+ seventh 10))) (or (has (inc third)) (has (+ third 8)))))))
 
+(def LEANS "How much a chord weighs that has both notes of the melody's in a quarter, only the first, or only the second, so that they come as often as in Bach:
+   18, 75 and 7 in 100 (1,379 quarters of the chorales counted, against the chord of their other voices on the beat)."
+  {:both 7 :first 1 :second 0.03})
+(defn lean "Which of the notes that the melody has in a quarter (pitch classes, the one on the beat first) a chord has: \"both\", \"first\", \"second\" or nil." [chord notes]
+  (let [has (fn [pc] (.includes (:pcs chord) pc))]
+    (cond (every? has notes) "both" (has (nth notes 0)) "first" (has (.at notes -1)) "second")))
+
 (defn- preparing "From one quarter to the next: may the same chord go on, or another begin?" [cs wish]
   (fn [x from c]
     (cond (nil? wish) true
@@ -91,7 +100,7 @@
 (defn- rhythm-of [rhythm end] (fn [x] (cond (== x end) 1 (nil? rhythm) 1 :else (nth rhythm x))))
 (defn- asked "A question made ready: the steps out of each chord, what fits where, and what a suspension needs."
   [q]
-  (let [{cs :chords key :key pcs :pcs last-len :last close :close wish :wish rhythm :rhythm from :from settled :settled} q pins (or (:pins q) {})
+  (let [{cs :chords key :key pcs :pcs last-len :last close :close wish :wish rhythm :rhythm from :from settled :settled} q pins (or (:pins q) {}) inside (or (:inside q) []) leans (or (:leans q) {})
         T (count pcs) C (count cs) end (- T last-len)
         at (fn [id] (.findIndex cs (fn [c] (== (:id c) id)))) final (at (:last close)) before (at (:before close))
         ;; the steps: [to, share] from each chord
@@ -106,7 +115,7 @@
         out (if (or (< before 0) (not settled) (some (fn [e] (== (nth e 0) final)) (nth out before))) out (assoc out before (conj (nth out before) [final 1])))
         fits (mapv (fn [x]
                      (mapv (fn [c]
-                             (js/Boolean (and (.includes (:pcs (nth cs c)) (nth pcs x))
+                             (js/Boolean (and (if-let [notes (nth inside x nil)] (let [l (lean (nth cs c) notes)] (and l (or (nil? (aget leans x)) (== (aget leans x) l)))) (.includes (:pcs (nth cs c)) (nth pcs x)))
                                               (wished x c)
                                               (or (nil? (aget pins x)) (== (aget pins x) (:id (nth cs c))))
                                               (or (< x end) (== c final))
@@ -117,6 +126,7 @@
         may (rhythm-of rhythm end)
         begins (fn [c] (let [starts (:starts (get steps (or (:mode c) (:mode key))))] (* (if (old? c) TURN 1) (/ (or (get starts (or (:own c) (:id c))) 0) (reduce + 0 (js/Object.values starts))))))]
     {:T T :C C :out out :fits fits :prepared prepared :may may :end end :chords cs
+     :weighs (mapv (fn [x] (if-let [notes (nth inside x nil)] (mapv (fn [c] (or (get LEANS (or (lean c notes) "none")) 0)) cs) nil)) (range T))
      :shares (mapv begins cs)
      :first (mapv (fn [c i] (if (and wish (not (nth (nth (:begins wish) 0) i))) 0 (begins c))) cs (range C))}))
 (defn- asked-again "The same question with another wish and another rhythm: what does not hang on them is not worked out again. A chord fits by a function." [A q]
@@ -164,9 +174,9 @@
   "Every way at once, whatever its number of chords: {:count :mass :through [[{:id :count :mass} …] a quarter]}, how many
    have each chord sounding at each quarter, and what share of the likelihood they carry. brief: only :count."
   [q brief]
-  (let [{:keys [T C out fits prepared may first]} (asked q)
+  (let [{:keys [T C out fits prepared may first weighs]} (asked q) weigh (fn [x c] (let [w (nth weighs x)] (if w (nth w c) 1)))
         make (fn [] (mapv (fn [_] (js/Array. C)) (range T))) B (make) F (make)]
-    (doseq [c (range C)] (when (nth (nth fits (dec T)) c) (aset (nth B (dec T)) c [1 1])))
+    (doseq [c (range C)] (when (nth (nth fits (dec T)) c) (aset (nth B (dec T)) c [1 (weigh (dec T) c)])))
     (loop [x (- T 2)]
       (when (>= x 0)
         (doseq [c (range C)]
@@ -176,7 +186,7 @@
               (when (> (may (inc x)) 0)
                 (doseq [[j p0] (nth out c)]
                   (let [g (aget nxt j) p (* p0 (may (inc x)))] (when (and g (prepared (inc x) c j)) (aset r 0 (+ (nth r 0) (nth g 0))) (aset r 1 (+ (nth r 1) (* p (nth g 1))))))))
-              (when (> (nth r 0) 0) (aset (nth B x) c r)))))
+              (when (> (nth r 0) 0) (aset (nth B x) c [(nth r 0) (* (weigh x c) (nth r 1))])))))
         (recur (dec x))))
     (let [firsts (filterv (fn [c] (and (aget (nth B 0) c) (> (nth first c) 0))) (range C)) n (reduce + 0 (map (fn [c] (nth (aget (nth B 0) c) 0)) firsts))]
       (if brief
@@ -186,7 +196,7 @@
           (doseq [x (range 1 T) c (range C)]
             (let [g (aget (nth F (dec x)) c)]
               (when g
-                (let [to (fn [j p] (when (and (aget (nth B x) j) (prepared x c j))
+                (let [g [(nth g 0) (* (weigh (dec x) c) (nth g 1))] to (fn [j p] (when (and (aget (nth B x) j) (prepared x c j))
                                      (let [r (or (aget (nth F x) j) [0 0])] (aset (nth F x) j [(+ (nth r 0) (nth g 0)) (+ (nth r 1) (* p (nth g 1)))]))))]
                   (to c 1) (when (> (may x) 0) (doseq [[j p] (nth out c)] (to j (* p (may x)))))))))
           {:count n :mass mass
@@ -197,7 +207,7 @@
    quarters of its last note) :close {:before :last} :wish :pins {quarter chord-id} :rhythm}.
    Gives {:q :T :N :total (every way) :numbers [{:number :count}]} and the sums a way is read from."
   [q]
-  (let [{:keys [T C out fits prepared may] first-share :first} (asked q)
+  (let [{:keys [T C out fits prepared may weighs] first-share :first} (asked q) weigh (fn [x c] (let [w (nth weighs x)] (if w (nth w c) 1)))
         ;; G[x][k][c]: with chord c sounding at x and k more to come, [how many ways go on, their shares summed, the best share]
         G (mapv (fn [_] (mapv (fn [_] (js/Array. C)) (range T))) (range T))]
     (loop [x (dec T)]
@@ -205,7 +215,7 @@
         (doseq [k (range 0 (- T x)) c (range C)]
           (when (nth (nth fits x) c)
             (if (== x (dec T))
-              (aset (nth (nth G x) 0) c [1 1 1])
+              (aset (nth (nth G x) 0) c [1 (weigh x c) (weigh x c)])
               (let [r [0 0 0] nxt (nth G (inc x)) held (aget (nth nxt k) c)]
                 (when (and held (prepared (inc x) c c)) (aset r 0 (nth held 0)) (aset r 1 (nth held 1)) (aset r 2 (nth held 2)))
                 (when (and (> k 0) (> (may (inc x)) 0))
@@ -213,7 +223,7 @@
                     (let [g (aget (nth nxt (dec k)) j) p (* p0 (may (inc x)))]
                       (when (and g (prepared (inc x) c j))
                         (aset r 0 (+ (nth r 0) (nth g 0))) (aset r 1 (+ (nth r 1) (* p (nth g 1)))) (aset r 2 (js/Math.max (nth r 2) (* p (nth g 2))))))))
-                (when (> (nth r 0) 0) (aset (nth (nth G x) k) c r))))))
+                (when (> (nth r 0) 0) (aset (nth (nth G x) k) c [(nth r 0) (* (weigh x c) (nth r 1)) (* (weigh x c) (nth r 2))]))))))
         (recur (dec x))))
     (let [numbers (filterv (fn [x] (> (:count x) 0))
                            (mapv (fn [k] {:number (inc k) :count (reduce + 0 (map (fn [c] (let [g (aget (nth (nth G 0) k) c)] (if (and g (> (nth first-share c) 0)) (nth g 0) 0))) (range C)))}) (range T)))]

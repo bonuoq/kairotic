@@ -289,7 +289,7 @@ Contado antes, en 34 preludios del Orgelbüchlein (199 frases) y en los corales:
 - **La frase gira por dentro.** En el Orgelbüchlein, de 113 frases que cierran en otra tonalidad que la anterior, el 50 % empieza en la antigua, el 32 % en la suya y el 19 % en otra.
 
 Por eso la **armonía** de una frase empieza en la tonalidad en que cerró la anterior, o en la suya, y pasa de una a otra una sola vez, en un acorde que tienen las dos, escrito con sus dos nombres (`i = E♭: vi`). Se cuentan todos los caminos,
-sobre las dos tonalidades; las pruebas escriben 1.382 uno a uno. El último acorde de cada frase tiene la fundamental en el bajo, como el 98 % de los de Bach. El bajo y las voces siguen por encima de los enlaces. Lo que vuelves a sortear en
+sobre las dos tonalidades; las pruebas escriben 1.777 uno a uno. El último acorde de cada frase tiene la fundamental en el bajo, como el 98 % de los de Bach. El bajo y las voces siguen por encima de los enlaces. Lo que vuelves a sortear en
 una frase deja como estaban los acordes y el bajo de las anteriores.
 
 En los 71 corales reservados de tres frases o más (`node tools/chorale.mjs 1 2`, `2 1` y `4 1`; con los cierres más frecuentes):
@@ -298,18 +298,30 @@ En los 71 corales reservados de tres frases o más (`node tools/chorale.mjs 1 2`
 |---|---|---|---|---|
 | sorteos, y sin camino en alguna frase | 142, 0 | 71, 0 | 71, 0 | |
 | con voces | 99 % | 99 % | 100 % | |
-| una frase que cambia de tonalidad empieza en la antigua | 62 % | 73 % | 78 % | *61 % (de las que empiezan en una de las dos)* |
-| … y la deja, de su recorrido | 0,43 | 0,50 | 0,54 | *0,33* |
-| vuelve al acorde que acaba de dejar | 19 % | 15 % | 25 % | *15 %; 22 % en sus corales* |
+| una frase que cambia de tonalidad empieza en la antigua | 63 % | 73 % | 76 % | *61 % (de las que empiezan en una de las dos)* |
+| … y la deja, de su recorrido | 0,43 | 0,57 | 0,50 | *0,33* |
+| vuelve al acorde que acaba de dejar | 20 % | 18 % | 22 % | *15 %; 22 % en sus corales* |
 
-El acorde en que Bach cierra está entre los ofrecidos en el 94 % de 326 frases, y es el primero en el 74 %; su cierre exacto, con su tonalidad y sus dos últimos acordes, se ofrece en el 65 % y es el primero en el 40 %.
+El acorde en que Bach cierra está entre los ofrecidos en el 94 % de 326 frases, y es el primero en el 75 %; su cierre exacto, con su tonalidad y sus dos últimos acordes, se ofrece en el 66 % y es el primero en el 40 %.
 
 Lo que aún no está bien: una frase pasa por dos tonalidades como mucho, y el 31 % de las de Bach en el Orgelbüchlein cambia más de una vez; los acordes solo cambian en el pulso, y una cuarta parte de los suyos lo hace fuera.
+
+### Las corcheas de la melodía
+
+La melodía de un coral no son solo negras: la mitad de las frases (936 de 1.833) tiene notas más breves, y *Vater unser* tiene seis parejas de corcheas. Aquí se conservan todas, en la partitura, en el sonido y **en los motivos**, que se leen
+de la melodía completa.
+
+Bajo una pareja de corcheas hay un acorde, que puede tener **las dos notas**, solo **la primera** (la segunda es de paso) o solo **la segunda** (la primera se apoya en ella, una apoyatura). En los corales de Bach, frente al acorde de las
+otras voces en el pulso, son 18, 75 y 7 de cada 100, en 1.379 pulsos (`node tools/inside.mjs`), y con ese peso (`LEANS`) se sortean los caminos de acordes. La página enumera las parejas, dice qué es cada una y enseña las lecturas de la que
+tocas, con lo que pesa cada una: elige una y se queda, y la armonía se rehace a su alrededor. En los corales reservados salen 5, 88 y 7: un acorde que tiene dos notas a distancia de grado es uno de séptima, y aquí hay menos que en Bach.
+
+El contralto, el tenor y el bajo oyen también las corcheas: ninguno pasa por encima de ellas, ni va en quintas u octavas con ellas de un acorde al siguiente. Que las otras voces se movieran menos debajo era una hipótesis, y no se cumple: en
+el Orgelbüchlein se mueven 2,1 voces bajo ellas y 2,2 en los demás pulsos, así que por eso no cambia nada. Con el coral en blancas o más, una corchea dura una negra o más y tiene su propio acorde.
 
 ### Los motivos en todo el coral
 
 **Una sola colección para todo el coral**, como dice el recuento: las cuatro figuras más comunes del resto de la pieza explican el 54 % de los pulsos de una frase, y las de otra pieza el 16 %. Los motivos son los dibujos de cuatro
-movimientos de las propias frases del coral, contando como uno el dibujo y su inversión, primero los que más se dicen; *Vater unser* tiene siete, y trabajan cuatro mientras no digas otra cosa. Un solo contramotivo sirve de la primera
+movimientos de las propias frases del coral, contando como uno el dibujo y su inversión, primero los que más se dicen; *Vater unser* tiene siete, casi todos por grado desde que se leen las corcheas, y trabajan cuatro mientras no digas otra cosa. Un solo contramotivo sirve de la primera
 frase a la última, ★ el que cabe a los dos lados del motivo en más pulsos. Las voces siguen **bajo la última nota de cada frase**, hacia la siguiente. Las notas que no son del acorde son las de la tonalidad en que está el acorde,
 así que el mismo motivo cambia de alteraciones donde la frase gira. Cada pulso enseña qué más podría moverse ahí; haz clic, elige, y se queda mientras los demás se sortean otra vez.
 
@@ -318,11 +330,11 @@ En 24 de los corales reservados (152 frases, 3.381 pulsos, tres sorteos cada uno
 | | aquí | *Bach* |
 |---|---|---|
 | semicorcheas en que empieza algo | 87 % | *87 %* |
-| … bajo la última nota de una frase | 87 % | *82 %* |
-| pulsos en que no se mueve nada | 3 % | *3 %* |
-| pulsos en que se mueven dos voces o más | 77 % | *85 %* |
+| … bajo la última nota de una frase | 89 % | *82 %* |
+| pulsos en que no se mueve nada | 4 % | *3 %* |
+| pulsos en que se mueven dos voces o más | 76 % | *85 %* |
 | voces que se mueven por pulso: primera frase, las de en medio, última | 1,8; 1,7; 1,7 | *2,1; 2,2; 2,0* |
-| voces que se mueven sin ninguno de los cuatro motivos | 31 % | *44 %* |
+| voces que se mueven sin ninguno de los cuatro motivos | 32 % | *44 %* |
 
 Con más enlaces libres la última fila llegaría a la de Bach (cerca de 0,7 de las parejas en vez de 0,6) y la cuarta se alejaría más, así que la página se queda entre las dos; ahí lo eliges tú.
 
@@ -330,7 +342,7 @@ Lo que aún no está bien: nunca se mueven más de dos voces a la vez, y Bach a 
 
 ## Lo que aún no está
 
-Un contramotivo de dos pulsos; armonía en la respuesta, como una dominante antes de cada nota; interludios que anticipan la frase que viene, como en los preludios con el coral en notas largas; la línea rápida en el bajo;
+Las corcheas de la melodía en la página de una frase, que aún lee una nota por negra; un contramotivo de dos pulsos; armonía en la respuesta, como una dominante antes de cada nota; interludios que anticipan la frase que viene, como en los preludios con el coral en notas largas; la línea rápida en el bajo;
 compases ternarios; los modos eclesiásticos; un parecido que atienda al plan tonal.
 
 ## Archivos
@@ -338,7 +350,7 @@ compases ternarios; los modos eclesiásticos; un parecido que atienda al plan to
 `engine/harmony.cljc` (los acordes, los caminos, el sorteo), `engine/bass.cljc` (el bajo),
 `engine/line.cljc` (la línea y sus reglas),
 `engine/prelude.cljc` (el mapa, los parecidos, las voces, la traza), `engine/motive.cljc` (el motivo), `engine/chorale.cljc` (el plan y el coral entero), compilados a `kairotic/*.mjs` con Squint
-(`node tools/compile.mjs`). `tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs` y `tools/moving.mjs` hacen las tablas de arriba.
+(`node tools/compile.mjs`). `tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs` y `tools/inside.mjs` hacen las tablas de arriba.
 `steps.edn`: los recuentos, hechos con `node tools/steps.mjs`; `plan.edn`: los de los cierres, con `node tools/plan.mjs`;
 `bass.edn`: los del bajo, con `node tools/bass.mjs`, de los corales y de una copia del
 [Little Organ Book Dataset](https://github.com/yui-u/little-organ-analyses) (CC BY-NC 3.0), que no se guarda aquí; lo que se dice

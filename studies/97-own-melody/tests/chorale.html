@@ -57,6 +57,15 @@ try {
   const slider = $("#number"), want = Number(slider.value) - 1;
   await scored(() => set(slider, want));
   is("fewer chords in one phrase", $$("#chain .phrase")[3].querySelectorAll("[data-place]").length === want);
+  // the melody's eighths
+  is("the six pairs of eighths, with what each is over its chord", $$("#eighths [data-eighths]").length === 6 && $$("#eighths [data-eighths]").every((b) => /passes|leans on|has both/.test(b.textContent)));
+  $("#eighths [data-eighths]").click();
+  const lean = $$("#eighths [data-lean]").find((b) => !b.classList.contains("on")), reading = lean.dataset.lean;
+  is("one clicked: the ways to read it", $$("#eighths [data-lean]").length > 1 && $$("#eighths [data-lean].on").length === 1);
+  await scored(() => lean.click());
+  is("another reading chosen: fixed, with a chord that has it", $("#eighths [data-lean].fixed").dataset.lean === reading && $("#eighths [data-eighths]").classList.contains("fixed"));
+  await scored(() => $('#eighths [data-do="lean-free"]').click());
+  is("…until it is let go", !$("#eighths .fixed"));
   // the motives
   is("the voices move, a beat a quarter: four motives at work, one countermotive, and the figures in the score", $$("#motion [data-beat]").length === 49 && $$("#motives .used").length === 4 && $$("#counters .used").length === 1 && $$("#score .note.motive").length > 100);
   is("…under the last notes of the phrases too", [7, 15, 23, 31, 39].filter((q) => !$(`#motion [data-beat="${q}"]`).classList.contains("still")).length >= 4);

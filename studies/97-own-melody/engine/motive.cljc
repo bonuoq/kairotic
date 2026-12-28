@@ -121,8 +121,10 @@
                                              (case d 0 (== semis 0) 1 (or (== semis 1) (== semis 2)) (not (or (== semis 6) (== semis 10) (== semis 11) (> semis 12))))
                                              ;; (while it is held, the line may go on)
                                              (every? (fn [at]
-                                                       (let [o (note-at (nth lines 4 []) at)]
-                                                         (or (nil? o) (nil? (:midi o)) (not inner) (has (:step b)) (not (== (:at o) at)) (consonant? (:midi b) (:midi o)))))
+                                                       (let [o (note-at (nth lines 4 []) at) c (note-at (nth lines 0) at)]
+                                                         (and (or (nil? o) (nil? (:midi o)) (not inner) (has (:step b)) (not (== (:at o) at)) (consonant? (:midi b) (:midi o)))
+                                                              ;; (and so may the melody, inside its quarter)
+                                                              (or (not inner) (not (:kind c)) (and (> (:midi c) (:midi b)) (or (has (:step b)) (not (== (:at c) at)) (consonant? (:midi b) (:midi c))))))))
                                                      (if inner (mapv (fn [j] (+ (:at b) (* SIXTEENTH j))) (range 1 (nth lens i))) []))
                                              (every? (fn [w]
                                                        (let [o (sounding w (:at b)) before (sounding w (- (:at b) 0.25))]
@@ -196,7 +198,7 @@
   "Every figure of every beat, from all the motives in all the rhythms, and the free ones: what `world` and `counters` choose from. A beat where the line runs in sixteenths,
    and those of the last chord, have none. from, to: only these beats, the others empty, so that a long piece can be asked for in parts."
   [P r from to]
-  (let [Ms (motives P) end (- (:T P) (:last P)) ran (filterv (fn [n] (and (:kind n) (<= (:len n) SIXTEENTH))) (vec (mapcat identity (:lines r))))]
+  (let [Ms (motives P) end (- (:T P) (:last P)) ran (filterv (fn [n] (and (:kind n) (.startsWith (:kind n) "line") (<= (:len n) SIXTEENTH))) (vec (mapcat identity (:lines r))))]
     (mapv (fn [q] (if (or (empty? Ms) (and (some? from) (or (< q from) (>= q to))) (not (:voices (:setting r))) (>= q end) (some (fn [n] (== (js/Math.floor (/ (:at n) l/BEAT)) q)) ran)) []
                       (vec (mapcat (fn [v] (.concat (vec (mapcat (fn [rh] (figures-of P r Ms rh v q)) (rhythms-for Ms))) (vec (mapcat (fn [rh] (figures-of P r nil rh v q)) linkers)))) [1 2 3]))))
           (range (:T P)))))
