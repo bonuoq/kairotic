@@ -41,9 +41,9 @@
                (voice "trombone" [[[:note {:pitch "e2" :dur 4}]] [[:rest {:dur 4}]] [[:rest {:dur 4}]] [[:rest {:dur 4}]]])
                (voice "double bass" [(conj (vec (repeat 3 [:note {:pitch "e1" :dur 1}])) [:rest {:dur 1}]) [[:rest {:dur 4}]] [[:rest {:dur 4}]] [[:rest {:dur 4}]]])])]
   {:class "partiels" :license "MPL-2.0"
-   :doc "The harmonics of a low E shared out among instruments, that enter one by one from low to high, sound together as one timbre, and leave: a breath of sixteen beats. [:drift 0…1] is how far the high ones drift, in the score (the sounds take it on their own)."
+   :doc "The harmonics of a low E shared out among instruments, that enter one by one from low to high, sound together as one timbre, and leave: a breath of sixteen beats. [:drift -1…1] stretches the series (above 0) or compresses it (below): harmonic k at k^(1 + 0.08 drift) times the low note, in the score (the sounds take it on their own)."
    :usage "partiels" :io [1 4]
-   :help {:inlets ["[:sound {:levels [level …]}] · [:drift 0…1]"]
+   :help {:inlets ["[:sound {:levels [level …]}] · [:drift -1…1]"]
           :outlets ["trombone and double bass: a pattern, for a player" "winds" "strings" "the score: a tree, for a score"]}
    :receive (fn [{:keys [value state]}]
               (let [st (merge {:drift 0} state) [k v] (if (vector? value) value [])]

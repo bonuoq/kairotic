@@ -21,7 +21,9 @@ did influence him.
   reed is plucked in a rhythm of its own, which changes from beat to beat; the score writes it.
 - **Ensemble.** The trombone and the double bass give the low E; then each harmonic comes in, from low to high, on an
   instrument. Up to when do you hear many notes, and from when a single sound? Drag a bar: that instrument plays louder.
-- **`drift`** takes the harmonics out of tune with the low note, the high ones more, in the three: the sound of the ensemble
+- **`drift`** takes the harmonics out of tune with the low note, in the three. Harmonic *n* goes to n^(1 + 0.08 · drift)
+  times the low note, so the high ones go further: above 0 the series is stretched, below 0 compressed, and at 1 or −1 each
+  octave is almost a semitone wider or narrower. Then the sound of the ensemble
   comes apart, and the melody of the singer or of the jaw harp leaves its drone. An ensemble can do it; a real voice or a
   real reed cannot, since their harmonics go with their low note.
 

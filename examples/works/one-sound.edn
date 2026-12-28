@@ -111,9 +111,9 @@
    :en "A knob from one to the other, without losing the place in the breath."
    :es "Un mando que va de uno a otro sin perder el sitio en la respiración."}
 
-  {:do [[:repl (box :b23 "knob 0 1 0 drift" 150 350) (doseq [[b i] [[:b11 0] [:b12 0] [:b15 5] [:b16 5]]] (connect :b23 0 b i))]]
-   :en "How far the harmonics drift from the low note, in both: an ensemble can, a real voice or a real reed cannot."
-   :es "Cuánto se alejan los armónicos de la nota grave, en los dos: un conjunto puede; una voz o una lengüeta de verdad, no."}
+  {:do [[:repl (box :b23 "knob -1 1 0 drift" 150 350) (doseq [[b i] [[:b11 0] [:b12 0] [:b15 5] [:b16 5]]] (connect :b23 0 b i))]]
+   :en "How far the harmonics drift from the low note, in both, stretched above 0 and compressed below it: an ensemble can, a real voice or a real reed cannot."
+   :es "Cuánto se apartan los armónicos de la nota grave, en los dos, expandidos por encima de 0 y comprimidos por debajo: un conjunto puede; una voz o una lengüeta de verdad, no."}
 
   {:do [[:repl (box :b26 "player 72" 290 350)
          (connect :b10 1 :b26 1) (connect :b18 0 :b26 0) (connect :b26 3 :b10 1)]]
@@ -133,7 +133,7 @@
                          [440 180 "    from low to high and become one sound"]
                          [440 202 "5  Drag a dot: another melody. Lowest, a breath"]
                          [440 224 "6  Drag a bar: how loud that instrument plays"]
-                         [440 246 "7  drift: the harmonics go out of tune with the low note"]
+                         [440 246 "7  drift: above 0 stretches the harmonics, below 0 compresses them"]
                          [70 632 "Singer: the harmonics with their numbers, over the low note"]
                          [70 902 "Ensemble: each harmonic as it comes in, and then all of them"]]]
           (mark :notes {:kind :text :at [:patch x y] :txt t}))]]

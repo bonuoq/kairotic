@@ -56,9 +56,9 @@
                        [1 (if voice? (line (runs melody) (fn [k] (* k e2)) 0.6) silence)]
                        [0 (if voice? (line (breaths melody) (constantly e2) 0.6) silence)]]))})]
   {:class "khoomii" :license "MPL-2.0"
-   :doc "A low E held in one breath, and over it the melody of its harmonics that the mouth brings out: sung (khöömii), or on a jaw harp. [:drift 0…1] is how far the high ones drift, in the score (the sounds take it on their own)."
+   :doc "A low E held in one breath, and over it the melody of its harmonics that the mouth brings out: sung (khöömii), or on a jaw harp. [:drift -1…1] stretches the series (above 0) or compresses it (below): harmonic k at k^(1 + 0.08 drift) times the low note, in the score (the sounds take it on their own)."
    :usage "khoomii" :io [1 4]
-   :help {:inlets ["[:sound {:melody [harmonic …]}] · [:by :voice] · [:by :harp] · [:drift 0…1]"]
+   :help {:inlets ["[:sound {:melody [harmonic …]}] · [:by :voice] · [:by :harp] · [:drift -1…1]"]
           :outlets ["the low note of the voice: a pattern, for a player" "the harmonics the voice brings out" "the jaw harp, both at once" "the score: a tree, for a score"]}
    :receive (fn [{:keys [value state]}]
               (let [st (merge {:by :voice :drift 0} state) [k v] (if (vector? value) value [])]
