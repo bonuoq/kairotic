@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Study 102, the plan of a form** (#284, #172, #212, #650). What a work is made of, with no clock: its sections, their relations (returns,
+  contrasts, grows from), what each one seeks, and their order, fixed or open. A value worked out from another section says why, and follows it
+  when it is dragged. In an open order every section comes once unless the form decides otherwise, with the rules of `paths`; the ways are counted
+  exactly. The plan is performed with the engine of Study 90, or laid on a `timeline`, which says what it has no place for.
 - **Study 101, judge: a composition assistant that a wire turns on** (#650, #323). A tree wired to `cac judge` is judged while a melody
   is written over its bass: every breach is marked with its reason and stays written; asked, the judge shows what could come next, each note with
   how many ways to the end it leaves, and whole lines to the end along one criterion. Its rules and what it prefers are the text of its box.

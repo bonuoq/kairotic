@@ -1,0 +1,70 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 102 · the plan of a form · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../index.html" style="width:1280px;height:1000px;border:0"></iframe>
+<script type="module">
+// The study's page in a frame, its time moved by hand: a section dragged, its rules, a performance, a timeline, the text.
+const results = [], errors = [], is = (what, ok) => results.push([what, !!ok]);
+const frame = document.getElementById("page");
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+const w = frame.contentWindow, d = frame.contentDocument;
+w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+const wait = async (ok, ms = 60000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch {} await new Promise((r) => setTimeout(r, 50)); } return false; };
+const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)], text = (s) => $(s).textContent;
+const set = (s, v, ev = "change") => { const e = $(s); if (e.type === "checkbox") e.checked = v; else e.value = v; e.dispatchEvent(new w.Event(ev, { bubbles: true })); };
+const mouse = (t, type, y) => t.dispatchEvent(new w.PointerEvent(type, { bubbles: true, cancelable: true, clientX: 0, clientY: y }));
+const pick = (id) => { mouse($(`.sec[data-id="${id}"] .body`), "pointerdown", 0); mouse(w, "pointerup", 0); };
+try {
+  is(`the page loads: three sections, two relations, one way (${text("#status")})`, await wait(() => w.kairoticReady) && $$(".sec").length === 3 && $$(".arc").length === 2 && /one way/.test(text("#status")));
+  const G = w.kairoticPlanPage, S = () => G.state(), v = (id, k) => S().P.value(id, k).v;
+  G.manual(); $("#sound").checked = false;
+  is("what is worked out is a ghost, what is written is not", $('.sec[data-id="B"]').classList.contains("worked") && !$('.sec[data-id="A"]').classList.contains("worked"));
+
+  const grip = $('.grip[data-grip="A"]'); mouse(grip, "pointerdown", 200); mouse(w, "pointermove", 137); mouse(w, "pointerup", 137);
+  is(`A dragged up: B goes down and A' follows (${["A", "B", "A'"].map((x) => v(x, "tension")).join(" ")})`, v("A", "tension") === 0.8 && v("B", "tension") === 0.2 && v("A'", "tension") === 0.8);
+  is("written in the text, under its comments, and told in the section", /^;; SPDX/.test($("#edit").value) && /:A \{:seeks \{:tension 0\.8/.test($("#edit").value.replace(/\s+/g, " ")) && $("#s-tension").value === "0.8");
+  $("#undo").click(); is("undone, in one step", v("A", "tension") === 0.3 && $("#undo").disabled);
+  pick("B"); is(`B chosen: each value with its why (${$$("#section .why")[0].textContent})`, /Section B/.test(text("#section")) && /the opposite of :A \(0\.3\)/.test(text("#section")));
+  set("#s-tension", "0.5", "input"); set("#s-tension", "0.5"); is("B's own tension written; let go, worked out again", v("B", "tension") === 0.5 && !!$("[data-free='tension']"));
+  $("[data-free='tension']").click(); is("…from A", v("B", "tension") === 0.7 && !$("[data-free='tension']"));
+  set("#s-rel", "grows-from A"); is("another relation", v("B", "tension") === 0.3 && /grows from/.test(text("#view"))); $("#undo").click();
+  G.nudge(["sections", "A", "seeks", "tension"], 2); is("a number of the text dragged: the drawing follows", v("B", "tension") === 0.5);
+  $("#undo").click(); is("…and undone", v("B", "tension") === 0.7);
+
+  // performed
+  $("#restart").click(); $("#play").click(); is(`played: it begins with the only one there is (${text("#now")})`, text("#now") === "A" && /long notes/.test(text("#says")) && $('.sec[data-id="A"]').classList.contains("now"));
+  G.at(8); G.attack(); is("an attack in its window goes on", text("#now") === "B");
+  pick("A"); set("#s-tension", "0.6", "input"); set("#s-tension", "0.6");
+  is(`the plan changed while it is played: the way goes on, and the line has the new value (${text("#now")})`, text("#now") === "B" && Math.abs(S().L.perf.lines()["@drone"].sent[1] - 0.42) < 1e-9);
+  G.at(32); G.at(44); is(`it ends (${text("#left")})`, /over/.test(text("#now")) && $$("#log tr").length === 5);
+  is("on the timeline: three spans, its keys, and what it cannot hold", $$("#track div").length === 3 && /"@drone" \[\[0 \["s1" 12\]\] \[16 \["s1" 7\]\]/.test(text("#keys")) && $$("#lost li").length >= 4);
+  set("#steps", "128", "input"); is("twice as long: the same shares", /\[32 \["s1" 7\]\]/.test(text("#keys")));
+
+  // an open order
+  $("[data-order='0']").click(); is(`the order opened: any (${text("#status")})`, /6 ways/.test(text("#status")) && !!$(".ground") && $("#track").classList.contains("ghost") && $$("#next [data-go]").length >= 0);
+  set("#form", "2"); is(`ways (${text("#status")})`, /68,174 ways/.test(text("#status")) && $$(".sec").length === 5);
+  G.go("a"); is(`after a, b is refused, with its why (${text("#next .no")})`, /not :b/.test(text("#next .no")) && $$("#next .no").length === 1);
+  $("#next .no").click(); is("taken all the same: it stays, with its warning", text("#now") === "b" && /against the plan/.test(text("#log")));
+  $("#restart").click(); $("#play").click(); for (let t = 1; t < 300 && !S().L.ended; t++) G.at(t);
+  is(`drawn, it goes to its end by itself (${S().L.path.join(" ")})`, S().L.ended && S().P.legal([...S().L.path]));
+  $("#played").click(); is("the way played, laid on the timeline", S().way.join() === S().L.path.join());
+  const before = S().way.join(); $("#another").click(); is("another way", S().way.join() !== before);
+  pick("e"); set("#s-final", true); is("a rule written from the section", /:final true/.test(S().text)); set("#s-times", "0 1"); is("and another", /:times \[0 1\]/.test(S().text.split(":e ")[1]));
+
+  set("#form", "3"); is(`mixed: three in any order inside a fixed one (${text("#status")})`, /6 ways/.test(text("#status")) && $$(".ground").length === 1 && /isles: in any order/.test(text("#view")));
+  set("[data-end='1']", "after 5"); is("an end given to the order inside", /:end \{:after 5\}/.test(S().text) && S().P.count() === 243);
+  $("#add").click(); is("a section added", $$(".sec").length === 6 && /Section B/.test(text("#section"))); $("#remove").click(); is("and taken away", $$(".sec").length === 5);
+
+  const ed = $("#edit"), was = ed.value; ed.value = was.replace(":returns :A", ":returns :Z"); ed.dispatchEvent(new w.Event("input"));
+  is(`what is wrong is told, and the last good form stays (${text("#problems")})`, /:returns names a section/.test(text("#problems")) && $$(".sec").length === 5);
+  ed.value = was; ed.dispatchEvent(new w.Event("input")); is("put right", text("#problems") === "");
+  $("[data-tab='live']").click(); ed.value = ed.value.replace(":window [15 15]", ":window [15 15] :to :x"); ed.dispatchEvent(new w.Event("input"));
+  is(`a realization cannot say where to go (${text("#edit-problems")})`, /form's to say/.test(text("#edit-problems")));
+  is(`no errors (${errors.join("; ")})`, !errors.length);
+} catch (e) { results.push([`error: ${e.message || e}`, false]); }
+const bad = results.filter((r) => !r[1]);
+document.getElementById("out").textContent = `${results.length - bad.length} / ${results.length} passed\n\n` + results.map(([t, ok]) => (ok ? "  ok   " : "  FAIL ") + t).join("\n");
+window.kairoticResults = { total: results.length, failed: bad.map((r) => r[0]) };
+</script>

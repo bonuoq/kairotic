@@ -1,0 +1,18 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; Study 102 · a mixed form: a measured section that opens into three islands, held by one section, and a short return.
+{:title "Measured, then free"
+ :order [:A :isles :A']
+ :sections
+ {:A {:length 2
+      :seeks {:tension 0.75 :density 0.7 :key "gm" :electronics :contradict}}
+  :isles {:contrasts :A
+          :seeks {:electronics :listen}
+          :order #{:x :y :z}
+          :sections
+          {:x {}
+           :y {:seeks {:density 0.6}}
+           :z {:grows-from :x
+               :seeks {:tension [:+ 0.35]}}}}
+  :A' {:returns :A
+       :length [:* 0.5 :A]
+       :seeks {:tension [:- 0.35]}}}}

@@ -1,0 +1,17 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; The mixed form, realized: A lasts 15 s; the islands are the player's; a silence of 4 s in the last one brings A back.
+{:every {:enter [[:send "@drone" 1 [:seeks :tension 0.1 0.9]] [:unmute "@drone"]]}
+ :sections
+ {:A {:enter [[:pin "@drone" 7] [:pin "@motif" 2] [:unmute "@motif"]]
+      :show {:all "as written"}
+      :on [{:window [15 15] :why "A lasts 15 s"}]}
+  :x {:enter [[:pin "@drone" 12] [:mute "@motif"]] :show {:all "free, near nothing"}
+      :on [{:when {:event :onset/silence :seconds [:>= 4]} :why "four seconds of silence"}]}
+  :y {:enter [[:pin "@drone" 12] [:pin "@motif" 1] [:unmute "@motif"]] :show {:all "free, many notes"}
+      :on [{:when {:event :onset/silence :seconds [:>= 4]} :why "four seconds of silence"}]}
+  :z {:enter [[:pin "@drone" 14] [:mute "@motif"]] :show {:all "free, pressing"}
+      :on [{:when {:event :onset/silence :seconds [:>= 4]} :why "four seconds of silence"}]}
+  :A' {:enter [[:pin "@drone" 7] [:pin "@motif" 2] [:unmute "@motif"]]
+       :show {:all "as written, further off"}
+       :on [{:window [10 10] :why "after 10 s it is over"}]}}
+ :at-end {:enter [[:mute "@drone"] [:mute "@motif"]]}}

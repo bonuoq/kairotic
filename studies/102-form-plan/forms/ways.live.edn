@@ -1,0 +1,12 @@
+;; SPDX-License-Identifier: MPL-2.0
+;; The ways, realized: after 4 s an attack goes on to a section drawn among those that can come. Any other can be taken by hand.
+{:draws 7
+ :every {:enter [[:send "@drone" 1 [:seeks :tension 0.1 0.9]] [:unmute "@drone"]]
+         :on [{:when {:event :onset/attack} :window [4 15] :why "an attack, from 4 s; at 15 s anyway"}]}
+ :sections
+ {:a {:enter [[:pin "@drone" 12] [:mute "@motif"]]}
+  :b {:enter [[:pin "@drone" 19] [:pin "@motif" 2] [:unmute "@motif"]]}
+  :c {:enter [[:pin "@drone" 7] [:pin "@motif" 3] [:unmute "@motif"]]}
+  :d {:enter [[:pin "@drone" 12] [:pin "@motif" 1] [:unmute "@motif"]]}
+  :e {:enter [[:pin "@drone" 12] [:mute "@motif"]]}}
+ :at-end {:enter [[:mute "@drone"] [:mute "@motif"]]}}

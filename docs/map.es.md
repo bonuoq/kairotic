@@ -30,6 +30,7 @@ Todo lo demás se construye sobre esto: una obra es EDN, con toda su historia.
 - 🟡 Compose y Perform — instantáneas [#5](https://github.com/bonuoq/kairotic/issues/5)
 - 🟡 Release y compartir — `release` · `presets`; una ayuda o un tutorial se puede volver obra o línea tuya, y una obra, línea de otra
 - 🔴 Forma — Estudio 90: estados, ventanas de tiempo flexible y consignas, sobre el plan del Estudio 83; microobras de forma abierta (hasta un silencio, más-menos-igual, islas)
+- 🔴 El plan de una forma — Estudio 102 [#284](https://github.com/bonuoq/kairotic/discussions/284): secciones, sus relaciones y su orden, sin reloj, en directo o en una `timeline`; después, una caja `form`
 - 🟡 La API de componentes — `api` v1 · `library` ([escribir un componente](writing-a-component.es.md))
 - 🟡 Ayuda y tutoriales — `help` · [tutoriales](tutorials/README.es.md) (ayuda por temas, uno por cada rama de este mapa, con valores que se pueden mover, [#545](https://github.com/bonuoq/kairotic/issues/545))
 - 🟡 Convenciones — [convenciones](conventions.es.md); un aspecto, un significado: [la norma visual de la interfaz](interface.es.md)
