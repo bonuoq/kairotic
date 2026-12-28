@@ -251,13 +251,14 @@
 (defn staves "Which lines go on which staff." [r]
   (let [n (count (:lines r)) voiced (js/Boolean (:voices (:setting r)))]
     (if voiced (if (:over r) [[4] [0 1] [2 3]] [[0] [1] [2 3]]) (vec (reverse (mapv (fn [i] [i]) (range n)))))))
-(defn mei [r] (score/mei (:lines r) (:chords r) (staves r) (or (:meter r) {:beats 4 :upbeat 0})))
+(defn mei "The score; where the beat is in three or six, in a compound metre." [r]
+  (score/mei (:lines r) (:chords r) (staves r) (assoc (or (:meter r) {:beats 4 :upbeat 0}) :compound (.includes [3 6] (:per r)))))
 (defn heard "What sounds: [{:midi :at :len (quarters) :voice :line}]; the line, the cantus and the motive say each of their notes, the others hold one that is repeated, and the motive one that is tied." [r]
   (vec (mapcat (fn [[k line]]
                  (let [out []]
                    (doseq [n line :when (some? (:midi n))]
                      (let [had (.at out -1) moves (.startsWith (or (:kind n) "") "motive") mine (and (js/Boolean (:kind n)) (not moves))]
-                       (if (and had (not mine) (or (not moves) (:tie n)) (not (:line had)) (not (and (:moves had) (not (:tie n)))) (> k 0) (== (:midi had) (:midi n)) (== (+ (:at had) (:len had)) (/ (:at n) 2)))
+                       (if (and had (not mine) (or (not moves) (:tie n)) (not (:line had)) (not (and (:moves had) (not (:tie n)))) (> k 0) (== (:midi had) (:midi n)) (< (js/Math.abs (- (+ (:at had) (:len had)) (/ (:at n) 2))) 0.001))
                          (aset had "len" (+ (:len had) (/ (:len n) 2)))
                          (.push out {:midi (:midi n) :at (/ (:at n) 2) :len (/ (:len n) 2) :voice k :line mine :moves moves}))))
                    out)) (map-indexed vector (:lines r)))))

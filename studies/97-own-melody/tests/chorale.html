@@ -101,6 +101,15 @@ try {
   is("…and it stays when the others are drawn again, over the same chords", $("#figure .fixed").dataset.figure === its && moved() !== was && row(1) === chords);
   await scored(() => $("#motive-free").click());
   is("…until it is let go", !$("#motion .fixed"));
+  // the beat in three, and patterns written by hand
+  const rhythms = () => new Set($$("#figure [data-figure] .rhythm").map((b) => b.textContent)), its4 = $("#patterns").value;
+  await scored(() => set($("#per"), "3"));
+  is("the beat in three: its patterns, the same chords, and the score in 12/8", /xxx \d+/.test($("#patterns").value) && row(1) === chords && [...rhythms()].every((x) => x.length === 3) && $$("#score .meterSig").length > 0 && $$("#motives .used").length === 4 && /not counted/.test($("#patterns-said").textContent));
+  await scored(() => set($("#patterns"), "x-x 2, -xx 1, xxxx", "input"));
+  is("patterns written by hand: only those are heard, and what can not be read is said", [...rhythms()].every((x) => ["x-x", "-xx"].includes(x)) && /⚠ xxxx: it has 4 parts/.test($("#patterns-said").textContent) && $("#patterns").classList.contains("own"));
+  await scored(() => $("#patterns-usual").click());
+  await scored(() => set($("#per"), "4"));
+  is("…and back in four, as it was", $("#patterns").value === its4 && [...rhythms()].every((x) => x.length === 4));
   await scored(() => $("#motives .used").click());
   is("a motive left out", $$("#motives .used").length === 3 && !moved().includes("a"));
   await scored(() => $('#counters [data-counter="none"]').click());

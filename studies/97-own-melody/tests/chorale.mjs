@@ -11,6 +11,7 @@ import * as L from "../kairotic/line.mjs";
 import * as M from "../kairotic/motive.mjs";
 import * as N from "../kairotic/nuance.mjs";
 import * as P from "../kairotic/prelude.mjs";
+import * as U from "../kairotic/pulse.mjs";
 export { report } from "./kernel.mjs";
 
 const pc = (f) => (((7 * f) % 12) + 12) % 12, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -140,7 +141,7 @@ export async function run() {
   is(`each leap says what it goes on with, a step away: ${Object.entries(kinds).map(([k, n]) => `${k} ${n}`).join(", ")}`, told && kinds.line > 50 && kinds.back > 5);
   is(`…more figures land by step than where that is not asked for (${now.step} of ${now.land}, ${free.step} of ${free.land}), and fewer leaps go on with nothing (${now.loose} of ${now.leaps}, ${free.loose} of ${free.leaps})`, now.step / now.land > free.step / free.land && now.loose / now.leaps < free.loose / free.leaps);
   is(`…and the voices together hardly ever make an anapest: ${now.stuck} of ${now.beats} beats (${free.stuck} of ${free.beats})`, now.stuck / now.beats < 0.01 && free.stuck > now.stuck);
-  M.placed(M.filled(r, M.draw(W, H.random(1)))).lines.forEach((l, v) => l.forEach((n) => { if (!n.kind.endsWith(`at-${v}-${2 * n.at}`)) placed = false; }));
+  M.placed(M.filled(r, M.draw(W, H.random(1)))).lines.forEach((l, v) => l.forEach((n) => { if (!n.kind.endsWith(`at-${v}-${Math.round(12 * n.at)}`)) placed = false; }));
   is("…and a score can be asked for a voice's note by where it begins", placed);
   is("moved, each voice still has its own note on every beat, every bar is full, and the last chord is still", whole);
   is("…a note that is not of the chord comes and goes by step, whatever the key", passing);
@@ -177,6 +178,33 @@ export async function run() {
   const moreStock = M.stock(T, some), W2 = M.world(T, some, {}, { ...how, stock: moreStock, counter: M.counters(T, moreStock, how)[0].id }), F2 = M.draw(W2, H.random(1)), y2 = M.filled(some, F2);
   for (const o of some.nuances) { const e = 2 * o.beat; if ([F2[o.beat], F2[o.beat].with].some((f) => f && f.id !== "none" && f.voice === o.voice)) fits = false; o.notes.forEach((n) => { if (sounding(y2.lines[o.voice], n.at).midi !== n.midi) fits = false; }); if (sounding(y2.lines[o.voice], e).midi !== sounding(y2.lines[o.voice], e - 0.5).midi || !sounding(y2.lines[o.voice], e).tie) fits = false; }
   is(`…the motives go on in the other voices, on ${some.nuances.filter((o) => F2[o.beat].id !== "none").length} of ${some.nuances.length} of those beats, and leave the held note held`, fits && some.nuances.some((o) => F2[o.beat].id !== "none"));
+  }
+
+  // the beat in three, in four or in six, and patterns written by hand
+  {
+    is("a pattern says how long each of its notes is", ["x-xx", "-xxx", "--x-", "x--xx-"].map((x) => U.lens(x).join("")).join() === "211,1111,22,312");
+    const read = U.read_patterns("x-x 3, xxx; xx, x--, abc, xx- no", 3);
+    is("patterns are read as they are written, and what can not be read says why", JSON.stringify(read.patterns) === '{"x-x":3,"xxx":1}' && read.wrong.map((x) => x.text).join() === "xx,x--,abc,xx- no" && /2 parts, and the beat 3/.test(read.wrong[0].why));
+    const pc = (n) => ((n.midi % 12) + 12) % 12, four = U.onto(r, 4, null);
+    is("in four, all is as it was", JSON.stringify(four.lines) === JSON.stringify(r.lines) && JSON.stringify(M.stock(T, four).map((fs) => fs.map((f) => f.id))) === JSON.stringify(stock.map((fs) => fs.map((f) => f.id))));
+    for (const [per, name, text] of [[3, "three", null], [6, "six", "x--xx- 3, x--x-- 1, x-x-x- 1"]]) {
+      const own = text ? U.read_patterns(text, per).patterns : null, x = N.nuanced(T, U.onto(r, per, own), { amount: "more", seed: 1 }), end6 = 12;
+      // (six, on a phrase and a half: what it can have takes longer)
+      const S = M.stock(T, x, 0, per === 6 ? end6 : undefined), h = { ...how, patterns: own, stock: S }, cs = M.counters(T, S, h, x), W = M.world(T, x, {}, { ...h, counter: cs[0].id }), seen = new Set();
+      let full = true, on = true, steps = true, order = true, first = true, same = JSON.stringify(x.ids) === JSON.stringify(r.ids);
+      for (let d = 1; d <= 6; d++) {
+        const F = M.draw(W, H.random(d)), y = M.filled(x, F);
+        for (const l of y.lines) { let e = 0; for (const n of l) { if (Math.abs(n.at - e) > 1e-9) full = false; e = n.at + n.len; if (Math.abs(n.at * per / 2 - Math.round(n.at * per / 2)) > 1e-6) on = false; } if (Math.abs(e - 2 * c.T) > 1e-9) full = false; }
+        F.forEach((f, q) => { for (const g of [f, f.with].filter((z) => z && z.id !== "none")) { seen.add(g.rhythm); const ns = [...g.notes, M.note_at(x.lines[g.voice], 2 * q + 2)], has = (n) => by[x.ids[q]].pcs.includes(pc(n)); if (g.notes[0].midi !== M.note_at(x.lines[g.voice], 2 * q).midi) first = false; g.notes.forEach((n, i) => { if (i && !has(n) && !(Math.abs(n.midi - ns[i - 1].midi) <= 2 && Math.abs(n.midi - ns[i + 1].midi) <= 2)) steps = false; }); } });
+        for (let i = 0; i < c.T * per; i++) { const m = y.lines.map((l) => M.note_at(l, U.part(x, 0, i))?.midi).filter((n) => n != null); if (m.some((n, k) => k && n > m[k - 1])) order = false; }
+        if (d === 1) { const mei = P.mei(y), bars = [...mei.matchAll(/<layer[^>]*>(.*?)<\/layer>/gs)].map((k) => [...k[1].matchAll(/dur='(\d+)'( dots='1')?/g)].reduce((s, [, u, dot]) => s + (8 / u) * (dot ? 1.5 : 1), 0)); if (!mei.includes("meter.count='12' meter.unit='8'") || bars.slice(4, -4).some((b) => Math.abs(b - 12) > 1e-9)) full = false; }
+      }
+      is(`the beat in ${name}: ${[...seen].join(", ")}, over the same chords, each voice with its own note on the beat`, same && first && seen.size >= 3 && [...seen].every((z) => z.length === per));
+      is("…every note on a part of the beat, every bar full, and written in 12/8", full && on);
+      is("…with the same rules: a note that is not of the chord comes and goes by step, no voice over another", steps && order);
+      if (own) is("…and only the patterns that were written", [...seen].every((z) => own[z]));
+      else is("…where the melody has two eighths, a long and a short", x.lines[0].filter((n) => n.len < 2).length === 12 && x.lines[0].every((n) => n.len >= 2 || Math.abs(n.len - 4 / 3) < 1e-9 || Math.abs(n.len - 2 / 3) < 1e-9));
+    }
   }
 
   // the keys a melody can be read in, and the relative major at the end of a chorale in minor
