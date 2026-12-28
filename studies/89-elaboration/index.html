@@ -581,7 +581,7 @@ window.kairoticLoadCljs = window.kairoticLoadCljs || async function (bases, file
     var engine = window.engine ? Promise.resolve() : new Promise(function (r) { window.addEventListener("kairotic-engine", r, { once: true }); });
     await new Promise(function (r) { if (document.readyState !== "loading") r(); else window.addEventListener("DOMContentLoaded", r, { once: true }); });
     await window.kairoticLoadCljs(["../../core/kairotic/", "../../kairotic/"],
-      ["score.cljs", "canvas.cljs", "spell.cljs", "mt.cljs", "optics.cljs", "lens.cljs", "mei.cljs", "continuum.cljs"]);
+      ["score.cljs", "canvas.cljs", "spell.cljs", "mt.cljs", "tempo.cljs", "bits.cljs", "compress.cljs", "motif.cljs", "quantize.cljs", "optics.cljs", "lens.cljs", "mei.cljs", "continuum.cljs"]);
     await engine;
     scittle.core.eval_string(document.getElementById("page-cljs").textContent);
   } catch (e) {
