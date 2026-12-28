@@ -126,6 +126,12 @@ try {
   is("another phrase, with its own line", said() === 1 && $$("#map .placed").length === 1);
   set($("#source"), "0");
   is("the melody of another phrase against this one: another map", $$("#map button").length > 0);
+  // the key
+  await scored(() => set($("#melody"), "chorale-345"));
+  await scored(() => set($("#phrase"), "5"));
+  is("the keys a phrase can be read in, with what each weighs and why", $$("#keys [data-key]").length >= 4 && /ends on/.test($("#keys").textContent) && $("#keys .on").dataset.key === "am" && $("#keys .on").textContent.includes("★"));
+  await scored(() => $('#keys [data-key="C"]').click());
+  is("another key chosen: its closes, and the chords in it", $("#keys .fixed").dataset.key === "C" && /C major/.test(ways()) && /I/.test($("#close").textContent));
   await scored(() => set($("#melody"), "ode-to-joy"));
   is("a melody that is not one of Bach's", said() === 1 && /D major/.test(ways()) && !!$("#score .harm"));
 } catch (e) { errors.push(String(e.message || e)); }

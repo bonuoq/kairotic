@@ -93,6 +93,14 @@ try {
   is("each note a half note: twice as long, and more chords", $$("#score .measure").length === 25 && $$("#chain [data-place]").length > 45);
   await scored(() => set($("#melody"), "chorale-290"));
   is("another chorale, in major", /^E major, 5 phrases/.test($("#status").textContent) && $$("#chain .phrase").length === 5);
+  // the key
+  await scored(() => set($("#length"), "1"));
+  await scored(() => set($("#melody"), "chorale-345"));
+  is("the keys a melody can be read in, with what each weighs and why: chorale 345 in A minor, the edition's, or in C", $$("#keys [data-key]")[0].dataset.key === "am" && $("#keys .on").dataset.key === "am" && $("#keys .on").textContent.includes("★") && !!$('#keys [data-key="C"]') && /A minor: it ends on its 5th, as 16 of the 139 chorales in minor counted, and all its notes are in the key/.test($("#keys").textContent));
+  $$("#plan [data-phrase]")[5].click();
+  is("…in A minor its last phrase can close in C major too", $$("#closes [data-close]").some((b) => b.dataset.close === "C V I" && /relative major/.test(b.title)));
+  await scored(() => $('#keys [data-key="C"]').click());
+  is("…and read in C, it does", $("#keys .fixed").dataset.key === "C" && /^C major, 6 phrases/.test($("#status").textContent) && /it ends on its 3rd/.test($("#keys").textContent));
   $("#play").click(); $("#stop").click();
 } catch (e) { errors.push(String(e.message || e)); }
 is(`no errors on the page${errors.length ? ": " + errors.join("; ") : ""}`, !errors.length);

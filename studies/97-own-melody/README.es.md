@@ -306,6 +306,27 @@ El acorde en que Bach cierra está entre los ofrecidos en el 94 % de 326 frases,
 
 Lo que aún no está bien: una frase pasa por dos tonalidades como mucho, y el 31 % de las de Bach en el Orgelbüchlein cambia más de una vez; los acordes solo cambian en el pulso, y una cuarta parte de los suyos lo hace fuera.
 
+### La tonalidad
+
+Una melodía no dice su tonalidad. Hasta ahora venía dada: la de la edición en el coral entero, y en una frase, la tonalidad en que acaba según la armoniza Bach, leída de sus cuatro voces. Ahora las dos páginas **ofrecen las tonalidades en que cabe la melodía sola**, cada
+una con su peso y su porqué, y eliges tú; ★ es la que venía dada, y se queda hasta que elijas. Una tonalidad pesa según cuántas melodías de los corales de Bach están en su modo, cuántas de ellas acaban en ese grado y cuánto se quedan en cada grado (`keys.edn`).
+
+Salió de una pregunta: ¿por qué el coral 345 no podía acabar en I de Do mayor? En La menor acaba en la 5.ª, y los cierres se cuentan por el modo del coral. La melodía cabe en Do (11 %, frente a 89 %), y así la tiene Bach en mayor en los corales 74, 80 y 98,
+donde acaba en I. Por eso:
+
+- Leída en Do, su última frase cierra primero en I.
+- En La menor, la última frase de un coral puede cerrar ahora también en I del relativo mayor, con poco peso: de los 17 contados en menor que acaban en la 3.ª o la 5.ª de ese acorde, lo hace uno. Cómo se cierra ahí se toma de los corales en mayor.
+
+Medido en las melodías reservadas (`node tools/keys.mjs measure`):
+
+| | la tonalidad es la primera | una de las dos primeras | de las tres primeras |
+|---|---|---|---|
+| un coral entero (73) | 95 % | 97 % | 97 % |
+| una frase (439) | 65 % | 83 % | 88 % |
+
+**¿Debían algo las cifras de arriba a una tonalidad que venía de la armonía de Bach?** En el coral entero, no: el acorde en que Bach cierra una frase se ofrece en el 94 % y es el primero en el 75 %, con la tonalidad de la edición o con la más probable. En una frase, sí: con la tonalidad dada, el acorde en que acaba Bach se ofrece
+en el 94 % y es el primero en el 87 %; con la que dice la frase sola, en el 68 % y el 62 %. Una frase suelta muchas veces no dice adónde va.
+
 ### Las corcheas de la melodía
 
 La melodía de un coral no son solo negras: la mitad de las frases (936 de 1.833) tiene notas más breves, y *Vater unser* tiene seis parejas de corcheas. Aquí se conservan todas, en la partitura, en el sonido y **en los motivos**, que se leen
@@ -379,9 +400,9 @@ compases ternarios; los modos eclesiásticos; un parecido que atienda al plan to
 
 `engine/harmony.cljc` (los acordes, los caminos, el sorteo), `engine/bass.cljc` (el bajo),
 `engine/line.cljc` (la línea y sus reglas),
-`engine/prelude.cljc` (el mapa, los parecidos, las voces, la traza), `engine/motive.cljc` (el motivo), `engine/chorale.cljc` (el plan y el coral entero), compilados a `kairotic/*.mjs` con Squint
-(`node tools/compile.mjs`). `tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs` y `tools/leaps.mjs` hacen las tablas de arriba.
-`steps.edn`: los recuentos, hechos con `node tools/steps.mjs`; `plan.edn`: los de los cierres, con `node tools/plan.mjs`;
+`engine/prelude.cljc` (el mapa, los parecidos, las voces, la traza), `engine/motive.cljc` (el motivo), `engine/chorale.cljc` (el plan y el coral entero), `engine/key.cljc` (las tonalidades en que cabe una melodía), compilados a `kairotic/*.mjs` con Squint
+(`node tools/compile.mjs`). `tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs`, `tools/leaps.mjs` y `tools/keys.mjs` hacen las tablas de arriba.
+`steps.edn`: los recuentos, hechos con `node tools/steps.mjs`; `plan.edn`: los de los cierres, con `node tools/plan.mjs`; `keys.edn`: los grados de las melodías, con `node tools/keys.mjs`;
 `bass.edn`: los del bajo, con `node tools/bass.mjs`, de los corales y de una copia del
 [Little Organ Book Dataset](https://github.com/yui-u/little-organ-analyses) (CC BY-NC 3.0), que no se guarda aquí; lo que se dice
 de sus motivos se contó también ahí. Los acordes bajo notas largas (`begin-under`, en `engine/prelude.cljc`) se contaron en las partituras de los nueve preludios de
