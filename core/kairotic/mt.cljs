@@ -1072,7 +1072,7 @@
 (def artic-names {:staccato "stacc" :accent "acc" :tenuto "ten" :marcato "marc" :staccatissimo "stacciss"
                   :fermata nil :spiccato "spicc" :up-bow "upbow" :down-bow "dnbow"})
 
-(defn esc-xml [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace "\"" "&quot;")))
+(defn esc-xml [s] (-> (str s) (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace ">" "&gt;") (str/replace "\"" "&quot;")))
 
 (defn measured? [tree] (boolean (some (fn [x] (and (node? x) (= :measure (tag x)))) (tree-seq node? kids (expand tree)))))
 
@@ -1554,19 +1554,22 @@
                                       (apply str (map (fn [x] (str "<f>" (esc-xml x) "</f>")) fs)) "</fb></harm>"))))))
         ;; writes the children of a container; scale converts written beats to sounding beats (tuplets);
         ;; spans: where beams may run (:all inside a tuplet)
-        layer (fn layer [ks staff bar abs scale spans]
-                (loop [ks ks abs abs items []]
+        layer (fn layer [ks staff bar start scale spans]
+                (loop [ks ks abs start items []]
                   (if (empty? ks)
                     [(beam-join items spans) abs]
                     (let [k (first ks) a (attrs k) tg (tag k)]
                       (cond
                         (not (node? k)) (recur (rest ks) abs items)
                         (mark-tags tg)
-                        (let [[b beat] (where abs)]
+                        ;; where it is written, or :at beats from the start of what holds it; on its voice's layer
+                        (let [t0 (if (:at a) (+ start (* scale (:at a))) abs)
+                              [b beat] (where t0)
+                              staff (str staff (when (> @cur-layer 1) (str "\" layer=\"" @cur-layer)))]
                           (case tg
                             :dyn (let [mk (str (:mark a))]
                                    (if (#{"<" ">"} mk)
-                                     (let [[b2 beat2] (where (+ abs (* scale (or (:dur a) 1))))]
+                                     (let [[b2 beat2] (where (+ t0 (* scale (or (:dur a) 1))))]
                                        (ctl! b (str "<hairpin staff=\"" staff "\" form=\"" (if (= "<" mk) "cres" "dim") "\" tstamp=\"" (tstamp b beat)
                                                     "\" tstamp2=\"" (- b2 b) "m+" (tstamp b2 beat2) "\"/>")))
                                      (ctl! b (str "<dynam staff=\"" staff "\" tstamp=\"" (tstamp b beat) "\">" (esc-xml mk) "</dynam>"))))
