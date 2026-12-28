@@ -12,7 +12,7 @@
 //                 plan's inputs are enough to run it again
 //
 // Pure: no clock, no sound, no page; the code of a line is evaluated by the page (it is Clojure: Scittle).
-import { machine, problems as planProblems, allStates } from "../../83-plan/kairotic/plan.mjs";
+import { machine, problems as planProblems, allStates, fromExercise } from "../../83-plan/kairotic/plan.mjs";
 import { resolve as change, SIGNS } from "../../90-form/kairotic/form.mjs";
 import { tokens, spanAt, pieces, locate, writeAt, numbers } from "../../_shared/live.mjs";
 import { readEdn } from "../../75-voice/kairotic/edn.mjs";
@@ -27,6 +27,19 @@ const isLine = (x) => typeof x === "string" && /^@[A-Za-z0-9_-]+$/.test(x);
 export const inLanguage = (x, lang) => (x && typeof x === "object" && !Array.isArray(x) ? x[lang] ?? x.en ?? x.es : x) ?? "";
 /** A page's paragraphs in a language. */
 export const paragraphs = (page, lang) => [].concat(inLanguage(page && page.text, lang)).filter(Boolean);
+
+/** The notebook with its exercises inside: a page that names one (:exercise "second-voice") holds the states Study 81's
+ *  exercise runs as, and stays the page while they go by. exercises: {name: exercise}. */
+export function withExercises(nb, exercises) {
+  const states = Object.fromEntries(Object.entries(nb.states).map(([name, page]) => {
+    if (!page.exercise) return [name, page];
+    const ex = exercises[page.exercise];
+    if (!ex) throw new Error(`page :${name}: no exercise "${page.exercise}"`);
+    const { exercise, ...rest } = page, { initial, states } = fromExercise(ex);
+    return [name, { ...rest, initial, states }];
+  }));
+  return { ...nb, states };
+}
 
 // ── the work ──
 /** The file of a work → {"@name": text}: each line's text as it is written there. */
@@ -172,6 +185,20 @@ export function openNotebook(nb, work, { t = 0, inputs = [] } = {}) {
         return { state: o.state, tr: o.tr, to: o.to.split("/")[0], why: o.why, event: o.offered, set };
       }).filter((o) => !o.set || o.set.value !== o.set.was);
     },
+    /** Where the reader is inside the page: the phase of its exercise ("read", "play"… "done"), or null. */
+    get phase() { return M.paths[0].split("/")[1] ?? null; },
+    /** The time passing: a phase whose time is over ends. → whether one did. */
+    time(now) {
+      if (!M.flows(now).some((f) => !f.ended && f.p !== null && f.p >= 1)) return false;
+      const from = R.phase;
+      M.at(now);
+      note({ t: now, page: page(), event: { event: "flow/end" }, from, phase: R.phase });
+      return true;
+    },
+    /** A phase ended before its time ("read": the reader has looked enough). */
+    end(name, now) { const from = R.phase; M.end(name, now); note({ t: now, page: page(), event: { event: "flow/end" }, from, phase: R.phase }); },
+    /** The seconds left of the phase, or null if it has no time. */
+    left(now) { const f = M.flows(now).find((x) => !x.ended && x.p !== null); return f ? Math.max(0, f.value) : null; },
     /** A way taken: its page, and what it changes of the work (a point of that line's history, with its why). */
     go(state, tr, now) {
       const from = page(), r = M.step([{ event: "user/go", state, tr }], now), s = r.steps[0];
@@ -195,6 +222,8 @@ export function openNotebook(nb, work, { t = 0, inputs = [] } = {}) {
   for (const i of inputs) {
     const from = page();
     if (i.kind === "jump") { if (!M.jump(i.to, i.t).refused) note({ t: i.t, page: from, event: { event: "user/jump" }, to: page(), why: "" }); }
+    else if (i.kind === "at") M.at(i.t);
+    else if (i.kind === "end") M.end(i.name, i.t);
     else if (i.kind === "step") {
       const r = M.step(i.events, i.t), s = r.steps[0], go = i.events[0].event === "user/go";
       if (!go || s) note({ t: i.t, page: from, event: go ? { event: "user/go" } : i.events[0], ...(go ? { to: page(), why: s.why } : { offers: told(r) }) });

@@ -118,10 +118,17 @@ export function problems(ex, instruments) {
   const ins = instruments && instruments[ex.instrument];
   if (ex.instrument !== undefined && !ins) bad(`no instrument :${ex.instrument} (${Object.keys(instruments || {}).map((k) => ":" + k).join(" ")})`);
   const m = ex.material || {};
-  if (ex.material && m.source !== "chorales") bad(`:material :source :${m.source}: the only source so far is :chorales`);
+  // (:line: the notes of a line of a work, its voices by their names there; whoever runs the exercise reads them from it)
+  const ofLine = m.source === "line", isVoice = (v) => (ofLine ? typeof v === "string" && v !== "" : VOICES.includes(v));
+  if (ex.material && m.source !== "chorales" && !ofLine) bad(`:material :source :${m.source} (:chorales :line)`);
+  if (ofLine) {
+    if (!/^@[A-Za-z0-9_-]+$/.test(m.line || "")) bad(`:material :line: the name of a line ("@answer")`);
+    if (!(ex.answer && (ex.answer.play || []).length)) bad(":answer :play: which voices of the line are played");
+    for (const k of Object.keys(m)) if (!["source", "line", "against"].includes(k)) bad(`:material: of a line, an unknown :${k} (:line :against)`);
+  }
   if (m.phrases !== undefined && !(Number.isInteger(m.phrases) && m.phrases >= 1 && m.phrases <= 6)) bad(":material :phrases is 1 to 6");
   if (m.quarters !== undefined && !(Array.isArray(m.quarters) && m.quarters.length === 2 && m.quarters[0] <= m.quarters[1])) bad(":material :quarters is [fewest most]");
-  for (const k of Object.keys(m)) if (!["source", "phrases", "meter", "meters", "accidentals-max", "quarters", "shortest", "written", "chords", "transposed-accidentals-max"].includes(k)) bad(`:material: an unknown :${k} (:source :phrases :meter :meters :accidentals-max :transposed-accidentals-max :quarters :shortest :written :chords)`);
+  if (!ofLine) for (const k of Object.keys(m)) if (!["source", "phrases", "meter", "meters", "accidentals-max", "quarters", "shortest", "written", "chords", "transposed-accidentals-max"].includes(k)) bad(`:material: an unknown :${k} (:source :phrases :meter :meters :accidentals-max :transposed-accidentals-max :quarters :shortest :written :chords)`);
   if (m.chords) {
     for (const k of Object.keys(m.chords)) if (!["every", "families"].includes(k)) bad(`:material :chords: an unknown :${k} (:every :families)`);
     for (const f of m.chords.families || []) if (!FAMILIES.includes(f)) bad(`:material :chords :families: :${f} (${FAMILIES.map((x) => ":" + x).join(" ")})`);
@@ -134,7 +141,7 @@ export function problems(ex, instruments) {
     for (const k of Object.keys(v)) if (!VIEW_KEYS.includes(k)) bad(`view :${name}: an unknown :${k} (${VIEW_KEYS.map((x) => ":" + x).join(" ")})`);
     if (v.from !== undefined && (!vs[v.from] || vs[v.from].from)) bad(`view :${name}: :from :${v.from} is not a view of its own`);
     const voices = shownVoices(ex, name);
-    for (const x of voices) if (!VOICES.includes(x)) bad(`view :${name}: a voice :${x} (${VOICES.map((y) => ":" + y).join(" ")})`);
+    for (const x of voices) if (!isVoice(x)) bad(`view :${name}: a voice :${x} (${VOICES.map((y) => ":" + y).join(" ")})`);
     const clefs = view(ex, name).clefs;
     if (clefs) {
       if (!Array.isArray(clefs) || clefs.length !== voices.length) bad(`view :${name}: :clefs, one clef a voice shown`);
@@ -142,9 +149,9 @@ export function problems(ex, instruments) {
     }
   }
   const voices = shownVoices(ex);
-  for (const v of (ex.answer && ex.answer.play) || []) if (!VOICES.includes(v)) bad(`:answer :play: a voice :${v}`);
+  for (const v of (ex.answer && ex.answer.play) || []) if (!isVoice(v)) bad(`:answer :play: a voice :${v}`);
   if (ins && !ins.poly && (((ex.answer && ex.answer.play) || voices).length > 1 || (ex.answer && ex.answer.chords))) bad(`a ${ins.name} plays one line: :answer :play one voice, no chords`);
-  for (const v of ex.structural || []) if (!VOICES.includes(v) && v !== "chords") bad(`:structural: a voice :${v} (or :chords)`);
+  for (const v of ex.structural || []) if (!isVoice(v) && v !== "chords") bad(`:structural: a voice :${v} (or :chords)`);
   const phases = Array.isArray(ex.phases) ? ex.phases : [];
   if (ex.phases !== undefined && !phases.some((p) => p.phase === "play")) bad(":phases needs a :play phase");
   for (const p of phases) {
