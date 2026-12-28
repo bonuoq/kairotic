@@ -410,6 +410,28 @@ Each has its name in the score, by its figures over the bass, *V 4–3*, or *+7*
 
 What is not right yet: more suspensions go to the root than in Bach and fewer to the 3rd; the bass, whose notes stand, is never late, where Bach's is 13 times; two voices are never late together, which in Bach they are on 9 of 69; and only the page of the whole chorale has them.
 
+### Double neighbours, appoggiaturas and 7ths by leap
+
+A passing note and a neighbour are come to and left by step, and until here a figure had no other note outside its chord. Bach's have three more (`engine/motive.cljc`, *graces*), which make a dissonance that the plan does not have while the chord, its bass and the melody stay as they are:
+
+- a **double neighbour**: from a note of the chord a step to one side, a 3rd to the other, and back (C D B C);
+- an **appoggiatura**: a leap to a note that is not of the chord, and a step to one that is;
+- a **7th by leap**: the same, where the note is the 7th that the chord does not have.
+
+None is a beat's first note, so the chord is heard before it. Every 100 beats, in 35 preludes of the Orgelbüchlein (2123 beats, the voices round the melody, each note come to from one of the triad and left to one), and in 23 chorales that the weights were not set on, three draws each (`node tools/graces.mjs 3/12`, `6/12`, `9/12` and `12/12`):
+
+| | Bach | here | before |
+|---|---|---|---|
+| double neighbours | 5.8 | 6.6 | 0 |
+| appoggiaturas | 6.4 | 7.2 | 0 |
+| 7ths by leap | 5.4 | 5.3 | 0 |
+| of the 7ths, those that go down by step | 58 % | 53 % | |
+
+They come beside the other figures, each kind with its share, so the motives and the links keep theirs, but for one thing: figures with one move turned (≈) go from 5.6 to 7.5 % of all.
+On the page a beat that has one is marked °, and says which and on what note; they can be none, as many as in Bach, or more, and one that is fixed stays. With none, what is drawn is note for note what it was.
+
+Bach is counted against the triads of the printed analyses, a chord or two a beat: some of his appoggiaturas may be a chord that passes and is not written there. In a figure of five or six notes there are double neighbours, but no appoggiatura. The page of one phrase has none of them.
+
 ### The beat in three, four or six, and patterns of your own
 
 A motive is moves, a step up or a 3rd down, and not a rhythm; so the same motives can go in triplets or in sextuplets, over the same closes, chords and basses (`engine/pulse.cljc`). On the page of the whole chorale each beat is in three, four or six,
@@ -430,7 +452,7 @@ All the voices have the same division: three against four is not here. In six th
 
 ## Not here yet
 
-Of the nuances that the motives make: the double neighbour, the appoggiatura, and the chord that passes inside a beat.
+Of the nuances that the motives make: the chord that passes inside a beat.
 
 The melody's eighths in the page of one phrase, which still reads a note a quarter; a countermotive of two beats; harmony in the response, as a dominant before each note; interludes that say the phrase to come, as in the preludes with the chorale in long notes; the quick line in the bass;
 ternary metres; the church modes; a likeness that hears the plan of the keys.
@@ -439,7 +461,7 @@ ternary metres; the church modes; a likeness that hears the plan of the keys.
 
 `engine/harmony.cljc` (the chords, the ways, the draw), `engine/bass.cljc` (the bass), `engine/line.cljc` (the line and its rules), `engine/prelude.cljc`
 (the map, the likenesses, the voices, the trace), `engine/motive.cljc` (the motive), `engine/chorale.cljc` (the plan and the whole chorale), `engine/key.cljc` (the keys a melody can be read in), `engine/nuance.cljc` (the voices that are late), `engine/pulse.cljc` (in how many the beat is divided, and its patterns), compiled to `kairotic/*.mjs` by Squint (`node tools/compile.mjs`).
-`tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs`, `tools/leaps.mjs`, `tools/keys.mjs` and `tools/nuance.mjs` make the tables above.
+`tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs`, `tools/leaps.mjs`, `tools/keys.mjs`, `tools/nuance.mjs` and `tools/graces.mjs` make the tables above.
 `steps.edn`: the counts, made by `node tools/steps.mjs`; `plan.edn`: the closes', by `node tools/plan.mjs`; `keys.edn`: the degrees of the melodies, by `node tools/keys.mjs`; `bass.edn`: the
 bass's, by `node tools/bass.mjs`, from the chorales and from a copy of the
 [Little Organ Book Dataset](https://github.com/yui-u/little-organ-analyses) (CC BY-NC 3.0), which is not kept here; what

@@ -101,6 +101,15 @@ try {
   is("…and it stays when the others are drawn again, over the same chords", $("#figure .fixed").dataset.figure === its && moved() !== was && row(1) === chords);
   await scored(() => $("#motive-free").click());
   is("…until it is let go", !$("#motion .fixed"));
+  // double neighbours, appoggiaturas and 7ths by leap
+  const marked = () => $$("#motion [data-beat]").filter((b) => b.textContent.includes("°"));
+  await scored(() => set($("#graces"), "more"));
+  is("more graces: they are marked, over the same chords", marked().length > 3 && row(1) === chords && $("#motive-said").textContent.includes(marked().length + " have a double neighbour"));
+  marked()[0].click();
+  is("…and a beat says which it has", /(double neighbour round|appoggiatura on|7th by leap on) [A-G]/.test($("#grace-why").textContent));
+  await scored(() => set($("#graces"), "none"));
+  is("…and none, when none is asked for", marked().length === 0 && !$("#grace-why"));
+  await scored(() => set($("#graces"), "bach"));
   // the beat in three, and patterns written by hand
   const rhythms = () => new Set($$("#figure [data-figure] .rhythm").map((b) => b.textContent)), its4 = $("#patterns").value;
   await scored(() => set($("#per"), "3"));

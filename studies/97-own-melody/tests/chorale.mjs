@@ -180,6 +180,40 @@ export async function run() {
   is(`…the motives go on in the other voices, on ${some.nuances.filter((o) => F2[o.beat].id !== "none").length} of ${some.nuances.length} of those beats, and leave the held note held`, fits && some.nuances.some((o) => F2[o.beat].id !== "none"));
   }
 
+  // the graces: double neighbours, appoggiaturas and 7ths by leap
+  {
+    const S = M.stock(T, r, 0, 16, true), had = M.stock(T, r, 0, 16), all = S.flat().filter((f) => f.graces.length), kinds = new Set(all.flatMap((f) => f.graces.map((g) => g.kind))), pc = (n) => ((n.midi % 12) + 12) % 12;
+    is("without the graces, the stock is what it was", JSON.stringify(M.plain(S).map((fs) => fs.map((f) => f.id))) === JSON.stringify(had.map((fs) => fs.map((f) => f.id))) && had.flat().every((f) => !f.graces.length));
+    is(`a stock with graces: ${[...kinds].sort().join(", ")}`, [...kinds].sort().join() === "lean,seventh,turn");
+    const step = (a, b) => Math.abs(a.midi - b.midi) <= 2 && a.midi !== b.midi;
+    const right = (f) => {
+      const c = by[r.ids[f.beat]].pcs, ns = [...f.notes, M.note_at(r.lines[f.voice], 2 * f.beat + 2)], out = (n) => !c.includes(pc(n));
+      return f.graces.every(({ kind, at }) => {
+        if (at === 0 || !out(ns[at]) || out(ns[at - 1])) return false;
+        const [a, b, d, e] = ns.slice(at - 1);
+        if (kind === "turn") return out(d) && e.midi === a.midi && step(a, b) && step(d, e) && Math.sign(b.midi - a.midi) === -Math.sign(d.midi - a.midi);
+        return Math.abs(b.midi - a.midi) > 2 && step(b, d) && (at + 1 === f.notes.length || !out(d));
+      });
+    };
+    is("each comes from a note of the chord, never on the beat, and goes on by step: the double neighbour back to its own note", all.every(right));
+    const h = { ...how, stock: S }, c0 = M.counters(T, S, h, r)[0].id, W = (graces, pins = {}) => M.world(T, r, pins, { ...h, counter: c0, graces });
+    const count = (w) => { let n = 0; for (let d = 1; d <= 20; d++) for (const f of M.draw(w, H.random(d))) for (const g of [f, f.with]) n += g?.graces?.length || 0; return n; }, some = count(W("bach"));
+    is("none, as many as in Bach, more", count(W("none")) === 0 && some > 0 && count(W("more")) > 1.5 * some);
+    is("none is note for note what it was", JSON.stringify(M.draw(W("none"), H.random(3)).map((f) => f.id)) === JSON.stringify(M.draw(M.world(T, r, {}, { ...h, stock: had, counter: c0 }), H.random(3)).map((f) => f.id)));
+    const one = all.find((f) => !f.hits.length && f.kind !== "free"), kept = M.draw(W("none", { [one.beat]: one.id }), H.random(1))[one.beat];
+    is("one that is fixed stays, whatever is asked for, and says what it is", kept.id === one.id && /^(a double neighbour round|an appoggiatura on|a 7th by leap on) x$/.test(M.grace_says(one, () => "x")[0]));
+    let still = true, order = true;
+    for (let d = 1; d <= 8; d++) {
+      const x = M.filled(r, M.draw(W("more"), H.random(d)));
+      if (JSON.stringify(x.lines[0]) !== JSON.stringify(r.lines[0]) || x.ids.join() !== r.ids.join()) still = false;
+      for (let q = 0; q < c.T; q++) {
+        if (pc(M.note_at(x.lines[3], 2 * q)) !== pc(M.note_at(r.lines[3], 2 * q))) still = false;
+        for (let i = 0; i < 4; i++) { const m = x.lines.map((l) => M.note_at(l, 2 * q + i / 2)?.midi).filter((n) => n != null); if (m.some((n, k) => k && n > m[k - 1])) order = false; }
+      }
+    }
+    is("the melody, the chords and their basses do not move, and no voice goes over another", still && order);
+  }
+
   // the beat in three, in four or in six, and patterns written by hand
   {
     is("a pattern says how long each of its notes is", ["x-xx", "-xxx", "--x-", "x--xx-"].map((x) => U.lens(x).join("")).join() === "211,1111,22,312");
