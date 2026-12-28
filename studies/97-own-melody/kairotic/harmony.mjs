@@ -113,8 +113,8 @@ const by_2 = squint_core.into(({}), squint_core.map((function (c) {
 return [squint_core.get(c, "id"), c];
 
 }), cs));
-const all_3 = squint_core.filterv((function (p__6) {
-const vec___4_7 = p__6;
+const all_3 = squint_core.filterv((function (p__11) {
+const vec___4_7 = p__11;
 const k_8 = squint_core.nth(vec___4_7, 0, null);
 const n_9 = squint_core.nth(vec___4_7, 1, null);
 const vec___10_13 = k_8.split(" ");
@@ -144,8 +144,8 @@ return squint_core.nth(e, 1);
 return squint_core.vec(squint_core.sort_by((function (x) {
 return (-(squint_core.get(x, "n")));
 
-}), squint_core.mapv((function (p__7) {
-const vec___22_25 = p__7;
+}), squint_core.mapv((function (p__12) {
+const vec___22_25 = p__12;
 const k_26 = squint_core.nth(vec___22_25, 0, null);
 const n_27 = squint_core.nth(vec___22_25, 1, null);
 const vec___28_31 = k_26.split(" ");
@@ -312,8 +312,8 @@ return `${squint_core.get(c, "of")??''}${"."}${id??''}`} else {
 return id};
 
 });
-const m_31 = squint_core.filterv((function (p__8) {
-const vec___32_35 = p__8;
+const m_31 = squint_core.filterv((function (p__13) {
+const vec___32_35 = p__13;
 const id_36 = squint_core.nth(vec___32_35, 0, null);
 const __37 = squint_core.nth(vec___32_35, 1, null);
 return follows_QMARK_(c, squint_core.nth(cs_7, at_26(name_30(id_36))));
@@ -341,8 +341,8 @@ const all_44 = squint_core.reduce(squint_core._PLUS_, 0, squint_core.map((functi
 return squint_core.nth(e, 1);
 
 }), m_31));
-return squint_core.mapv((function (p__9) {
-const vec___45_48 = p__9;
+return squint_core.mapv((function (p__14) {
+const vec___45_48 = p__14;
 const id_49 = squint_core.nth(vec___45_48, 0, null);
 const n_50 = squint_core.nth(vec___45_48, 1, null);
 return [at_26(name_30(id_49)), (n_50 / all_44)];
@@ -497,8 +497,8 @@ return p};
 }), shares_13, squint_core.range(squint_core.count(shares_13))));
 
 };
-var counts_back = function (p__10, fit_QMARK_, x, nxt) {
-const map___1_3 = p__10;
+var counts_back = function (p__15, fit_QMARK_, x, nxt) {
+const map___1_3 = p__15;
 const map___1_4 = ((squint_core.truth_(squint_core.sequential_QMARK_(map___1_3))) ? (((squint_core.truth_(squint_core.vector_QMARK_(map___1_3))) ? (map___1_3) : (squint_core.seq_to_map_for_destructuring(map___1_3)))) : (map___1_3));
 const C_5 = squint_core.get(map___1_4, "C");
 const out_6 = squint_core.get(map___1_4, "out");
@@ -999,8 +999,8 @@ return squint_core.get(squint_core.nth(squint_core.get(squint_core.get(W, "q"), 
 }), cs_26)} else {
 const nxt_27 = squint_core.nth(G_10, x_23);
 const held_28 = squint_core.nth(nxt_27, k_25)[c_24];
-const opts_29 = squint_core.vec(squint_core.concat(((squint_core.truth_(((squint_core.truth_(k_25)) ? ((((k_25 > 0)) && ((may_9(x_23) > 0)))) : (k_25)))) ? (squint_core.keep((function (p__11) {
-const vec___30_33 = p__11;
+const opts_29 = squint_core.vec(squint_core.concat(((squint_core.truth_(((squint_core.truth_(k_25)) ? ((((k_25 > 0)) && ((may_9(x_23) > 0)))) : (k_25)))) ? (squint_core.keep((function (p__16) {
+const vec___30_33 = p__16;
 const j_34 = squint_core.nth(vec___30_33, 0, null);
 const p_35 = squint_core.nth(vec___30_33, 1, null);
 const g_36 = squint_core.nth(nxt_27, (k_25 - 1))[j_34];

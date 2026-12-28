@@ -66,6 +66,25 @@ try {
   is("another reading chosen: fixed, with a chord that has it", $("#eighths [data-lean].fixed").dataset.lean === reading && $("#eighths [data-eighths]").classList.contains("fixed"));
   await scored(() => $('#eighths [data-do="lean-free"]').click());
   is("…until it is let go", !$("#eighths .fixed"));
+  // the figures of the piece
+  const made = () => $$("#figures [data-out]").map((b) => b.dataset.out), beatsOf = (i) => Number(/(\d+) beats/.exec($$("#figures [data-out]")[i].textContent)[1]), chainNow = () => $$("#chain [data-place]").map((b) => b.textContent).join(" "), over = chainNow(), said = () => $("#figures-said").textContent;
+  is("four figures of the piece, proposed, the main one on the most beats", made().length === 4 && made()[0] === "xxxx 1 -1 -1 -1" && beatsOf(0) === Math.max(...[0, 1, 2, 3].map(beatsOf)) && !$("#figures .fixed") && /They lead \d+ of the 47 beats/.test(said()) && ["①", "②", "③"].every((k) => $("#motion").textContent.includes(k)));
+  is("…and others, each with the beats it could go on", await wait(() => $$("#figures-more [data-in]").length > 10) && $$("#figures-more [data-in]").every((b) => /\d+ of 47/.test(b.textContent)) && $$("#figures-more [data-in]").some((b) => /BWV .*625/.test(b.title)));
+  await scored(() => $('#figures-more [data-in="xxxx 1 -2 1 -2"]').click());
+  is("one of Bach's added: five, and they are yours", made().length === 5 && made()[4] === "xxxx 1 -2 1 -2" && $$("#figures .fixed").length === 5 && beatsOf(4) > 0 && chainNow() === over);
+  await scored(() => $('#figures [data-main="xxxx 1 -2 1 -2"]').click());
+  is("…made the main one", made()[0] === "xxxx 1 -2 1 -2" && beatsOf(0) > beatsOf(4));
+  await scored(() => $("#figures [data-out]").click());
+  is("…and left out", made().length === 4 && !made().includes("xxxx 1 -2 1 -2"));
+  $("#figure-own").value = "xxxx 1 2"; $("#figure-add").click();
+  is("one written by hand that can not be read says why", /⚠ xxxx 1 2: .*4 moves/.test(said()) && made().length === 4);
+  $("#figure-own").value = "xxxx -1 -1 -1 2"; await scored(() => $("#figure-add").click());
+  is("…and one that can leads the piece", made()[0] === "xxxx -1 -1 -1 2");
+  await scored(() => $("#figures-usual").click());
+  await scored(() => set($("#lead"), "none"));
+  is("no figure leads, over the same chords", !made().length && !$("#motion").textContent.includes("①") && chainNow() === over);
+  await scored(() => set($("#lead"), "bach"));
+  is("…and as many as in Bach again", made().length === 4 && made()[0] === "xxxx 1 -1 -1 -1");
   // the nuances
   const lates = () => $$("#nuances [data-late]"), harmony = () => $$("#chain [data-place]").map((b) => b.textContent).join(" "), chain = harmony();
   is("the nuances, each with its voice and its name, and in the score beside its chord", lates().length > 0 && lates().every((b) => /(alto|tenor) (7th held|\d–\d)/.test(b.textContent)) && $$("#score .harm").filter((h) => /\d–\d|\+7/.test(h.textContent)).length === lates().length && $$("#score .note.nuance").length > 1);

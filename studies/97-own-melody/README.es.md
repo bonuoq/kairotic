@@ -440,6 +440,39 @@ En la página, el pulso que tiene una lleva la marca °, y dice cuál es y sobre
 
 A Bach se le cuenta frente a las tríadas de los análisis impresos, uno o dos acordes por pulso: alguna de sus apoyaturas puede ser un acorde de paso que ahí no está escrito. En una figura de cinco o seis notas hay dobles bordaduras, pero no apoyaturas. La página de una frase no tiene ninguna de ellas.
 
+### Las figuras de la pieza, que guían al contralto y al tenor
+
+Algo que se oía: lo que volvía en estos preludios era un ritmo, y no una figura melódica. Contado en 35 preludios del Orgelbüchlein (1.765 figuras: tres o cuatro notas en un pulso de las voces que rodean la melodía, y la nota a la que llegan), así es. En Bach una figura vuelve con sus intervalos; aquí casi nunca,
+porque las notas de contralto y tenor en cada pulso estaban puestas antes, y la figura tenía que caber entre ellas.
+
+Ahora una pieza tiene unas pocas **figuras**, cada una con su patrón y sus movimientos exactos, `xxxx 1 -1 -1 -1`, y contralto y tenor van adonde ellas llevan (`engine/figure.cljc`). La melodía, los cierres y el acorde y el bajo de cada pulso no se mueven; de todas las notas de los acordes que podrían tener las dos voces
+se eligen, para la pieza entera a la vez, las que dejan ir cada figura en tantos pulsos como le tocan, sin quintas ni octavas seguidas, sin cruces, con la 3ª en cada acorde y las séptimas que bajan. En los pulsos sin figura que guíe, los motivos siguen como antes, y en la mayoría de los otros una segunda voz se une a la figura.
+
+Cómo las reparte Bach, en los 25 preludios con 20 figuras o más:
+
+- La más frecuente es el 19 % de las figuras de una pieza, y las tres siguientes el 12, el 8 y el 6 % (medianas). El 54 % de los pulsos con figura tiene una de esas cuatro: aquí se piden en la mitad de los pulsos, con ese reparto.
+- La figura más frecuente, invertida, es una de las tres siguientes en 5 preludios de 25. Así que aquí ninguna se invierte, si no se toma como una figura más.
+- Las tres siguientes tienen el ritmo de la primera el 61 % de las veces.
+- La misma figura no vuelve en el pulso siguiente más de lo que daría su parte (29 % frente a 31 %).
+
+En 23 corales reservados, dos sorteos de cada uno, con las figuras de salida (`node tools/figures.mjs 3/12`, `6/12`, `9/12` y `12/12`):
+
+| | *Bach* | antes | ahora |
+|---|---|---|---|
+| dos figuras del mismo ritmo tienen los mismos intervalos, en una pieza | *14,4 %* | 2,5 % | 10,6 % |
+| … en dos piezas | *2,8 %* | 2,1 % | 2,6 % |
+| la figura más frecuente de una pieza, y las cuatro primeras (medianas) | *19, 49 %* | 6, 20 % | 16, 40 % |
+| de su nota más baja a la más alta, una figura tiene una 4ª | *39,5 %* | 25,2 % | 35,0 % |
+| … una 3ª | *24,0 %* | 41,2 % | 34,3 % |
+| en el pulso siguiente la voz vuelve a la nota en que empezó | *6,8 %* | 28,5 % | 21,8 % |
+| retardos y séptimas preparadas, cada 100 pulsos | *11,1* | 10,9 | 13,5 |
+
+Las cuatro de salida son de la propia melodía, las que caben en más pulsos y ella dice más veces: tres enteras y una sin su primera nota. **Que Bach sacara las suyas de la melodía tiene poco apoyo**: las tres figuras más frecuentes de un preludio están en su propia melodía el 59 % de las veces, y en la de otro el 51 %.
+Por eso la página ofrece también las que están entre las cuatro más frecuentes de dos preludios o más, con su BWV, y las escritas a mano; cada una dice en cuántos pulsos de este coral podría ir, antes de elegirla. Sirve a *enseñar lo posible* y a *el músico decide*.
+
+Lo que aún no está bien: una voz vuelve a su nota tres veces más que en Bach, en los pulsos sin figura que guíe; en Bach dos voces llevan a la vez una de las cuatro en el 10 % de los pulsos, y aquí nunca; el bajo, cuyas notas no se mueven, las lleva menos que el de Bach (el 10 % de ellas, y 15);
+algo empieza en el 93 % de las semicorcheas (antes 89, y 87 en Bach); y con seis figuras o pocos pulsos alguna puede quedarse corta. Cambiar una figura abre otro camino por toda la pieza, así que pueden cambiar otros pulsos. Las tablas de arriba se hicieron sin figuras que guíen; sin ninguna, lo que se sortea es nota por nota lo que era.
+
 ### El pulso en tres, en cuatro o en seis, y patrones propios
 
 Un motivo son movimientos, un grado arriba o una 3ª abajo, y no un ritmo; así, los mismos motivos pueden ir en tresillos o en seisillos, sobre los mismos cierres, acordes y bajos (`engine/pulse.cljc`). En la página del coral entero cada pulso va en tres, en cuatro o en seis,
@@ -469,8 +502,8 @@ compases ternarios; los modos eclesiásticos; un parecido que atienda al plan to
 
 `engine/harmony.cljc` (los acordes, los caminos, el sorteo), `engine/bass.cljc` (el bajo),
 `engine/line.cljc` (la línea y sus reglas),
-`engine/prelude.cljc` (el mapa, los parecidos, las voces, la traza), `engine/motive.cljc` (el motivo), `engine/chorale.cljc` (el plan y el coral entero), `engine/key.cljc` (las tonalidades en que cabe una melodía), `engine/nuance.cljc` (las voces que llegan tarde), `engine/pulse.cljc` (en cuántas partes va el pulso, y sus patrones), compilados a `kairotic/*.mjs` con Squint
-(`node tools/compile.mjs`). `tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs`, `tools/leaps.mjs`, `tools/keys.mjs`, `tools/nuance.mjs` y `tools/graces.mjs` hacen las tablas de arriba.
+`engine/prelude.cljc` (el mapa, los parecidos, las voces, la traza), `engine/motive.cljc` (el motivo), `engine/chorale.cljc` (el plan y el coral entero), `engine/key.cljc` (las tonalidades en que cabe una melodía), `engine/nuance.cljc` (las voces que llegan tarde), `engine/pulse.cljc` (en cuántas partes va el pulso, y sus patrones), `engine/figure.cljc` (las figuras que guían al contralto y al tenor), compilados a `kairotic/*.mjs` con Squint
+(`node tools/compile.mjs`). `tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs`, `tools/leaps.mjs`, `tools/keys.mjs`, `tools/nuance.mjs`, `tools/graces.mjs` y `tools/figures.mjs` hacen las tablas de arriba.
 `steps.edn`: los recuentos, hechos con `node tools/steps.mjs`; `plan.edn`: los de los cierres, con `node tools/plan.mjs`; `keys.edn`: los grados de las melodías, con `node tools/keys.mjs`;
 `bass.edn`: los del bajo, con `node tools/bass.mjs`, de los corales y de una copia del
 [Little Organ Book Dataset](https://github.com/yui-u/little-organ-analyses) (CC BY-NC 3.0), que no se guarda aquí; lo que se dice

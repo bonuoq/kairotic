@@ -432,6 +432,39 @@ On the page a beat that has one is marked °, and says which and on what note; t
 
 Bach is counted against the triads of the printed analyses, a chord or two a beat: some of his appoggiaturas may be a chord that passes and is not written there. In a figure of five or six notes there are double neighbours, but no appoggiatura. The page of one phrase has none of them.
 
+### The figures of the piece, that lead the alto and the tenor
+
+Something heard: what came again in these preludes was a rhythm and not a melodic figure. Counted, in 35 preludes of the Orgelbüchlein (1,765 figures: three or four notes in a beat of the voices round the melody, and the one they land on), it is so. In Bach a figure comes again with its intervals; here it hardly did,
+because the notes of the alto and the tenor on each beat were there first, and a figure had to fit between them.
+
+Now a piece has a few **figures**, each a pattern and its exact moves, `xxxx 1 -1 -1 -1`, and the alto and the tenor go where they lead (`engine/figure.cljc`). The melody, the closes, and the chord and the bass of each beat stand; of all the notes of the chords that the two voices could have,
+the ones are chosen, for the whole piece at once, that let each figure go on as many beats as its part, with no two 5ths or octaves in a row, no voice over another, the 3rd in every chord and the 7ths falling. On the beats where none leads the motives go on as before, and a second voice joins the figure on most of the others.
+
+How Bach shares them out, in the 25 preludes with 20 figures or more:
+
+- The commonest is 19 % of a piece's figures, and the next three 12, 8 and 6 % (medians). 54 % of the beats that have a figure have one of those four: here they are asked for on half of the beats, in those parts.
+- The commonest figure upside down is one of the next three in 5 preludes of 25. So none is turned here, unless it is taken as a figure of its own.
+- The next three have the first one's rhythm 61 % of the times.
+- The same figure does not come on the next beat more than its part would give (29 % against 31 %).
+
+On 23 chorales kept out, two draws each, the notes of the figures at their usual (`node tools/figures.mjs 3/12`, `6/12`, `9/12` and `12/12`):
+
+| | *Bach* | before | now |
+|---|---|---|---|
+| two figures of one rhythm have the same intervals, in one piece | *14.4 %* | 2.5 % | 10.6 % |
+| … in two pieces | *2.8 %* | 2.1 % | 2.6 % |
+| the commonest figure of a piece, and its four commonest (medians) | *19, 49 %* | 6, 20 % | 16, 40 % |
+| from its lowest note to its highest, a figure has a 4th | *39.5 %* | 25.2 % | 35.0 % |
+| … a 3rd | *24.0 %* | 41.2 % | 34.3 % |
+| on the next beat the voice is back on the note it began on | *6.8 %* | 28.5 % | 21.8 % |
+| suspensions and held 7ths, every 100 beats | *11.1* | 10.9 | 13.5 |
+
+The usual four are the melody's own, those that can go on the most beats and that it says the most: three whole and one without its first note. **That Bach took his from the melody has little evidence**: a prelude's three commonest figures are in its own melody 59 % of the times, and in another's 51 %.
+So the page also offers the ones that are among the four commonest of two preludes or more, with their BWV, and those written by hand; each says on how many beats of this chorale it could go, before it is chosen. It serves *show what is possible* and *the musician decides*.
+
+What is not right yet: a voice still comes back to its note three times as often as Bach's, on the beats that no figure leads; in Bach two voices have one of the four at once on 10 % of the beats, and here never; the bass, whose notes stand, has them less than Bach's (10 % of them, and 15);
+something begins on 93 % of the sixteenths (89 before, and 87 in Bach); and with six figures or few beats a part can fall short. A figure changed anywhere is a new way through the whole piece, so other beats can change too. The tables above were made with no figure that leads; with none, what is drawn is note for note what it was.
+
 ### The beat in three, four or six, and patterns of your own
 
 A motive is moves, a step up or a 3rd down, and not a rhythm; so the same motives can go in triplets or in sextuplets, over the same closes, chords and basses (`engine/pulse.cljc`). On the page of the whole chorale each beat is in three, four or six,
@@ -460,8 +493,8 @@ ternary metres; the church modes; a likeness that hears the plan of the keys.
 ## Files
 
 `engine/harmony.cljc` (the chords, the ways, the draw), `engine/bass.cljc` (the bass), `engine/line.cljc` (the line and its rules), `engine/prelude.cljc`
-(the map, the likenesses, the voices, the trace), `engine/motive.cljc` (the motive), `engine/chorale.cljc` (the plan and the whole chorale), `engine/key.cljc` (the keys a melody can be read in), `engine/nuance.cljc` (the voices that are late), `engine/pulse.cljc` (in how many the beat is divided, and its patterns), compiled to `kairotic/*.mjs` by Squint (`node tools/compile.mjs`).
-`tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs`, `tools/leaps.mjs`, `tools/keys.mjs`, `tools/nuance.mjs` and `tools/graces.mjs` make the tables above.
+(the map, the likenesses, the voices, the trace), `engine/motive.cljc` (the motive), `engine/chorale.cljc` (the plan and the whole chorale), `engine/key.cljc` (the keys a melody can be read in), `engine/nuance.cljc` (the voices that are late), `engine/pulse.cljc` (in how many the beat is divided, and its patterns), `engine/figure.cljc` (the figures that lead the alto and the tenor), compiled to `kairotic/*.mjs` by Squint (`node tools/compile.mjs`).
+`tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs`, `tools/leaps.mjs`, `tools/keys.mjs`, `tools/nuance.mjs`, `tools/graces.mjs` and `tools/figures.mjs` make the tables above.
 `steps.edn`: the counts, made by `node tools/steps.mjs`; `plan.edn`: the closes', by `node tools/plan.mjs`; `keys.edn`: the degrees of the melodies, by `node tools/keys.mjs`; `bass.edn`: the
 bass's, by `node tools/bass.mjs`, from the chorales and from a copy of the
 [Little Organ Book Dataset](https://github.com/yui-u/little-organ-analyses) (CC BY-NC 3.0), which is not kept here; what
