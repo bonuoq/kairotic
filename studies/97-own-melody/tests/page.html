@@ -90,10 +90,18 @@ try {
   set($("#first"), "line");
   // the motive
   const moving = () => $$("#motion button:not(.still)").length, inks = () => new Set($$("#score .note.motive").map((n) => n.id)).size;
-  is("the other voices move with motives of the phrase, one voice a beat, in more than one rhythm", $$("#motion button").length === 32 && moving() > 20 && inks() > 2 * moving() && inks() < 4 * moving());
+  is("the other voices move with motives of the phrase, one voice a beat, in more than one rhythm", $$("#motion button").length === 32 && moving() > 20 && inks() > 2 * moving());
+  const withIt = () => $$("#motion button").filter((b) => b.textContent.includes("+")), on = () => new Set($$("#score .note.counter").map((n) => n.id)).size;
+  is("the countermotive sounds with it; the page says on how many beats it can, under and over", withIt().length > 10 && on() > 20 && $$("#counters [data-counter]").length > 2 && $$("#counters .used").length === 1 && /under [0-9]+ · over [0-9]+/.test($("#counters .used").textContent));
+  const second = $$("#counters [data-counter]")[2].dataset.counter; await scored(() => $$("#counters [data-counter]")[2].click());
+  is("…another one can be chosen", $("#counters .used").dataset.counter === second && withIt().length > 5);
+  await scored(() => set($("#side"), "under"));
+  is("…and the side it goes on", withIt().length > 0 && withIt().every((b) => "ATB".indexOf(b.textContent[0]) < "ATB".indexOf(b.textContent.at(-1))));
+  await scored(() => set($("#side"), "both")); await scored(() => $('#counters [data-counter="none"]').click());
+  is("…or none, and one voice moves at a time", withIt().length === 0 && on() === 0 && inks() < 4 * moving());
   const beat = $$("#motion button:not(.still)")[3].dataset.beat;
   $(`#motion [data-beat="${beat}"]`).click();
-  is("…a beat chosen: marked in the score, with what else can move there", $$("#score .note.chosen").length > 1 && $$("#figure [data-figure]").length > 2 && $$("#figure [data-figure].on").length === 1);
+  is("…a beat chosen: marked in the score, with what else can move there", !$("#figure").textContent.includes("NaN") && $$("#score .note.chosen").length > 1 && $$("#figure [data-figure]").length > 2 && $$("#figure [data-figure].on").length === 1);
   const fig = $$("#figure [data-figure]").find((b) => !b.classList.contains("on") && b.dataset.figure !== "none").dataset.figure, chords = way();
   await scored(() => $(`#figure [data-figure="${fig}"]`).click());
   await scored(() => $("#motive-again").click());

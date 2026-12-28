@@ -227,7 +227,7 @@ export async function run() {
     is("the motive is the phrase's first notes that move twice in a beat, with the note after them", mo.lens.join() === "1,1,1,1" && mo.moves.join() === "0,1,1,0" && M.kind_of(mo, [0, 2, 1, 0]) === "same" && M.kind_of(mo, [0, -1, -3, 0]) === "turned" && M.kind_of(mo, [1, 1, 1, 0]) === "near" && M.kind_of(mo, [1, 1, -1, 0]) == null && M.kind_of(mo, [0, 2]) === "same" && M.kind_of(mo, [1, 1]) == null);
     { const ms = M.motives(oj), key = (m) => m.shape.join(); is("…the others, from the rest of the phrase, each shape once", ms.length > 3 && new Set(ms.map(key)).size === ms.length && ms.every((m) => m.lens.reduce((a, b) => a + b) === 4 && m.moves.every((d, i) => d === oj.cantus[m.from + i + 1].step - oj.cantus[m.from + i].step))); }
     is("…and a phrase that never does has none", M.motive(P.phrase(tune("C", [60, 60, 60, 60]), null)) == null);
-    let figs = 0, bad = {}, sums = true, still = 0, beats = 0, kept = true, chordsKept = true, held = 0, ties = 0, tied = true, rest = 0, only = true; const rhythms = new Set(), used = new Set(); const no = (w) => { bad[w] = (bad[w] || 0) + 1; }, rnd = H.random(9), mod = (a) => ((a % 12) + 12) % 12;
+    let figs = 0, bad = {}, sums = true, still = 0, beats = 0, kept = true, chordsKept = true, held = 0, ties = 0, tied = true, rest = 0, only = true, two = 0, worse = {}, keeps = true, sided = true, told = true, pinned = true, sides = [0, 0]; const rhythms = new Set(), used = new Set(); const no = (w) => { bad[w] = (bad[w] || 0) + 1; }, rnd = H.random(9), mod = (a) => ((a % 12) + 12) % 12;
     for (const c of chorales.filter((_, i) => i % 14 === 0)) {
       const Ph = P.phrase(c.phrases[0], null); if (!Ph.close || !M.motive(Ph)) continue;
       const src = P.source(Ph, c.phrases[0]), cell = P.places(Ph, P.forms[4], src, [], {}, null).find((x) => !x.refused), st = cell ? [P.statement(cell.id, [src])] : [];
@@ -245,6 +245,7 @@ export async function run() {
       rest += air.filter((x) => x.id === "none").length; if (run.some((x) => x.id !== "none" && (x.rhythm !== "xxxx" || x.motive !== 0))) only = false;
       const pin = W.through[5][Math.min(3, W.through[5].length - 1)].id, W2 = M.world(Ph, r, { 5: pin }, { manner: "running", motives: [] }); if (M.draw(W2, rnd)[5].id === pin) held++; else held = -99;
       // the rules said again, from the pitches, of every figure and not only of those drawn
+      const S = M.stock(Ph, r), cs = M.counters(Ph, S, {}), top = cs[0], both = (side) => M.world(Ph, r, {}, { stock: S, counter: top.id, side }), WC = both(null);
       W.beats.forEach((fs, q) => fs.forEach((x) => {
         if (x.id === "none") return; figs++;
         const pcs = by[r.ids[q]].pcs, to = 2 * q + 2, end = at(r.lines[x.voice], to), ps = [...x.notes.map((n) => n.midi), end], es = [...x.notes.map((n) => n.at), to];
@@ -260,7 +261,30 @@ export async function run() {
           });
         }
       }));
+      // the pairs, sixteenth by sixteenth: what each voice sounds and what it strikes, and the note after the beat
+      const grid = (x, q) => Array.from({ length: 5 }, (_, i) => { const t = 2 * q + i / 2, n = x.notes.find((n) => n.at <= t && n.at + n.len > t); return i === 4 ? [at(r.lines[x.voice], 2 * q + 2), true] : [n.midi, n.at === t]; });
+      WC.beats.forEach((fs, q) => fs.forEach((x) => {
+        if (!x.with) return; two++; const y = x.with, pcs = by[r.ids[q]].pcs, [hi, lo] = x.voice < y.voice ? [grid(x, q), grid(y, q)] : [grid(y, q), grid(x, q)], bad = (w) => { worse[w] = (worse[w] || 0) + 1; };
+        if (x.voice === y.voice || y.rhythm !== top.rhythm || y.moves.map((d) => Math.sign(d) + 0).join() !== top.shape.map((d) => d + 0).join()) keeps = false;
+        for (let i = 1; i < 5; i++) {
+          const [a, sa] = hi[i], [b, sb] = lo[i], [a0] = hi[i - 1], [b0] = lo[i - 1]; if (i < 4 && a <= b) bad("crossing");
+          // as they are, and with the lower one over the other: an interval is then what is left of it to an octave
+          for (const [u, u0] of [[mod(a - b), mod(a0 - b0)], [mod(b - a), mod(b0 - a0)]]) {
+            if (sa && sb && a !== a0 && b !== b0 && (u === 0 || u === 7) && u === u0) bad("perfect");
+            if (i < 4 && (sa || sb) && [1, 2, 6, 10, 11].includes(u)) { const ca = pcs.includes(mod(a)), cb = pcs.includes(mod(b)); if ((sa && !cb) || (sb && !ca) || (sa && sb && !(ca && cb))) bad("clash"); }
+          }
+        }
+        // the voices that are still: nothing crosses them
+        r.lines.slice(0, 4).forEach((l, w) => { for (const z of [x, y]) if (w !== x.voice && w !== y.voice) z.notes.slice(1).forEach((n) => { const o = at(l, n.at); if (o !== null && (w < z.voice ? n.midi >= o : n.midi <= o)) bad("crossing"); }); });
+      }));
+      for (let d = 0; d < 6; d++) M.draw(WC, rnd).forEach((x) => { if (x.with) sides[x.voice < x.with.voice ? 0 : 1]++; });
+      for (const side of ["under", "over"]) { const w = both(side); if (w.beats.some((fs) => fs.some((x) => x.with && (x.voice < x.with.voice) !== (side === "under")))) sided = false; if (w.beats.filter((fs) => fs.some((x) => x.with)).length !== top[side]) told = false; }
+      const q2 = WC.beats.findIndex((fs) => fs.some((x) => x.with)), id2 = WC.beats[q2].find((x) => x.with).id, F2 = M.draw(M.world(Ph, r, { [q2]: id2 }, {}), rnd), f2 = M.filled(r, F2);
+      if (F2[q2].id !== id2 || !F2[q2].with || !eighths(P.mei(f2)).every((x) => x === 8) || f2.lines.filter((l) => l.some((n) => (n.kind || "").startsWith("motive") && n.kind.endsWith(` beat-${q2}`))).length !== 2) pinned = false;
     }
+    is(`every pair of a motive and its countermotive keeps its rules, as it is and changed over at the octave: ${two} of them, read again from their pitches${Object.keys(worse).length ? " " + JSON.stringify(worse) : ""}`, two > 5000 && !Object.keys(worse).length);
+    is("…the countermotive keeps its rhythm and its shape, under the motive or over it, or on the side that is asked for", keeps && sides[0] > 20 && sides[1] > 20 && sided);
+    is("…how many beats it can go on each side is told right, and a pair that is fixed stays", told && pinned);
     is(`every figure keeps its rules: ${figs} of them, read again from their pitches${Object.keys(bad).length ? " " + JSON.stringify(bad) : ""}`, figs > 5000 && !Object.keys(bad).length);
     is("…each voice has on every beat the note it had, and every measure is full", chordsKept && kept);
     is(`…something moves on nearly every beat: still in ${still} of ${beats}`, still / beats < 0.05);

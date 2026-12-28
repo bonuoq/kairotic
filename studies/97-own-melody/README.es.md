@@ -161,7 +161,7 @@ Las demás lo dicen con ⚠: quintas u octavas seguidas con la línea, o el teno
 ## Los motivos
 
 Las voces que no llevan la línea se mueven con **motivos de todas las partes de la propia frase**: un pulso de ella en semicorcheas,
-desde cada una de sus notas, cada dibujo una sola vez (3 o 4 por frase). Se mueve una voz cada vez, y va de su nota a la siguiente que ya
+desde cada una de sus notas, cada dibujo una sola vez (3 o 4 por frase). El motivo lo lleva una voz cada vez, y va de su nota a la siguiente que ya
 tenía, así que acordes, bajo y voces se quedan como están. Donde la línea va en semicorcheas, y bajo la última nota, no se añade nada.
 
 **No se llenan todas las semicorcheas.** Un pulso tiene uno de cinco ritmos (x empieza, - sigue): `xxxx`, `x-x-`, `x-xx`, `xxx-`, `x--x`. Los más
@@ -188,17 +188,45 @@ Con más motivos donde elegir hace menos falta girar un movimiento de uno: el 12
 dice poco por sí solo: lo que se oye como motivo son sobre todo las figuras de cuatro.
 
 **Sigue saltando más que Bach, y conserva menos los intervalos**: cada voz tiene que llegar a la nota que ya tenía, y él elegiría
-también esas notas para el motivo. Y en la mitad de los pulsos él mueve dos voces a la vez; aquí, siempre una.
+también esas notas para el motivo.
 
 A una nota que no es del acorde se llega y se sale por grado; ni saltos de tritono o de séptima; ninguna voz por encima de otra; ni
 quintas ni octavas seguidas. Un pulso tiene unas 150 figuras que cumplen las reglas. Haz clic en uno para verlas, cada una con su ritmo y la letra
 de su motivo: ↕ es invertida, ≈ tiene un movimiento girado. La que elijas se queda cuando se sortea el resto. Haz clic en un motivo para dejarlo fuera. Una
 frase que nunca se mueve dos veces en un pulso no tiene ninguno.
 
+## El contramotivo
+
+En la mayoría de los pulsos una segunda voz se mueve con el motivo, en toda la frase con **un solo ritmo y un solo dibujo: su contramotivo**. Cada pulso
+de la línea dispara los dos a la vez, como una nota dispara la respuesta de una sala. Es una alegoría de la convolución: las copias no
+se suman, la armonía las filtra. El ritmo y el dibujo se conservan, y ceden los intervalos.
+
+Los contramotivos que se ofrecen son los comienzos de los propios motivos de la frase, tal cual o invertidos, en cada uno de los cinco ritmos.
+**Los dos son invertibles a la octava**: cada pareja se juzga como está y con las voces cambiadas. Así que, además de las reglas de una figura, ni dos
+cuartas seguidas, que serían quintas, ni una nota atacada contra otra que no es del acorde si no es consonancia de las dos maneras. Cada uno dice en cuántos
+pulsos cabe por debajo del motivo y por encima; ★ es el que más cabe por los dos lados. Puede quedarse debajo o encima, cambiar de lado, o no estar.
+
+Contado en el Orgelbüchlein (2307 parejas de voces que se mueven en un mismo pulso, en 30 preludios; la mediana), y en las 82 frases de antes con ★
+(`node tools/motive.mjs 5/16 varied two` a `7/16`):
+
+| | Bach | aquí |
+|---|---|---|
+| pulsos en que se mueven dos voces (Bach: o más) | 85 % | 86 % |
+| las dos con el mismo ritmo | 20 % | 13 % |
+| empieza algo en cada semicorchea | 80 % | 90 % |
+| atacadas a la vez: una tercera o una sexta | 64 % | 62 % |
+| las mismas dos voces en el pulso siguiente, si en los dos se mueven dos | 63 % | 89 % |
+
+★ cabe por los dos lados en el 91 % de los pulsos con movimiento, y los dos se cambian de lado en el 16 % de los que van seguidos.
+
+Lo que Bach no hace ahí, y esto sí: él no se queda con una sola pareja. En ventanas de un pulso, una pareja suya vuelve con las voces cambiadas no más que al
+azar (30 %), y en ventanas de dos pulsos solo en sus preludios largos (13 %, al azar 2 %; sobre todo en BWV 655, 661 y 688). Cada cuánto se cambian aquí es una
+propuesta. Tampoco empieza la respuesta con las notas del coral: sus motivos vienen tanto en el primer pulso de una nota larga como en los demás (80 y 84 %).
+
 ## Lo que aún no está
 
-El contramotivo invertible de la línea; más de una frase, y lo que va entre ellas; la línea rápida en el bajo; el
-motivo en dos voces a la vez; compases ternarios; los modos eclesiásticos; un parecido que atienda al plan tonal.
+Un contramotivo de dos pulsos; armonía en la respuesta, como una dominante antes de cada nota; más de una frase, y lo que va entre ellas; la línea rápida en el bajo;
+compases ternarios; los modos eclesiásticos; un parecido que atienda al plan tonal.
 
 ## Archivos
 
