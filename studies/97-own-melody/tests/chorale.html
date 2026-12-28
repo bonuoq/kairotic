@@ -17,6 +17,7 @@ const wait = async (ok, ms = 60000) => { const t0 = performance.now(); while (pe
 const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)];
 const set = (el, v, ev = "change") => { el.value = v; el.dispatchEvent(new w.Event(ev, { bubbles: true })); };
 const scored = async (go) => { const n = w.kairoticScored || 0; go(); return wait(() => w.kairoticScored > n); };
+const moved = () => $$("#motion [data-beat]").map((b) => b.textContent).join(" ");
 const row = (i) => [...$$("#chain .phrase")[i].querySelectorAll("[data-place]")].map((b) => b.textContent).join(" "), plan = () => $("#status").textContent.split("The plan: ")[1];
 try {
   is("the page loads: Vater unser, its six phrases, a close proposed for each", await wait(() => w.kairoticReady && w.kairoticScored) && $$("#plan [data-phrase]").length === 6 && $$("#plan .now").length === 6 && !$("#plan .fixed"));
@@ -56,6 +57,25 @@ try {
   const slider = $("#number"), want = Number(slider.value) - 1;
   await scored(() => set(slider, want));
   is("fewer chords in one phrase", $$("#chain .phrase")[3].querySelectorAll("[data-place]").length === want);
+  // the motives
+  is("the voices move, a beat a quarter: four motives at work, one countermotive, and the figures in the score", $$("#motion [data-beat]").length === 49 && $$("#motives .used").length === 4 && $$("#counters .used").length === 1 && $$("#score .note.motive").length > 100);
+  is("…under the last notes of the phrases too", [7, 15, 23, 31, 39].filter((q) => !$(`#motion [data-beat="${q}"]`).classList.contains("still")).length >= 4);
+  $('#motion [data-beat="15"]').click();
+  is("a beat clicked: its phrase in focus, and what else can move there", $('#motion [data-beat="15"]').classList.contains("on") && $$("#figure [data-figure]").length > 3 && $$("#chain .phrase")[1].classList.contains("on"));
+  const figure = $$("#figure [data-figure]").find((a) => !a.classList.contains("on") && a.textContent !== "still"), its = figure.dataset.figure, chords = row(1);
+  await scored(() => figure.click());
+  is("another figure chosen: fixed, and marked in the score", $("#figure .fixed").dataset.figure === its && $('#motion [data-beat="15"]').classList.contains("fixed") && $$("#score .note.sel").length > 0);
+  const was = moved();
+  await scored(() => $("#motive-again").click());
+  is("…and it stays when the others are drawn again, over the same chords", $("#figure .fixed").dataset.figure === its && moved() !== was && row(1) === chords);
+  await scored(() => $("#motive-free").click());
+  is("…until it is let go", !$("#motion .fixed"));
+  await scored(() => $("#motives .used").click());
+  is("a motive left out", $$("#motives .used").length === 3 && !moved().includes("a"));
+  await scored(() => $('#counters [data-counter="none"]').click());
+  is("no countermotive: one voice at a time", !moved().includes("+"));
+  await scored(() => set($("#moving"), "still"));
+  is("the voices still", !$("#motion [data-beat]") && !$("#score .note.motive"));
   await scored(() => set($("#length"), "2"));
   is("each note a half note: twice as long, and more chords", $$("#score .measure").length === 25 && $$("#chain [data-place]").length > 45);
   await scored(() => set($("#melody"), "chorale-290"));

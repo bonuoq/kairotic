@@ -6,6 +6,8 @@ import { loadExamples } from "../../95-modulation/kairotic/load.mjs";
 import { readText } from "../../75-voice/kairotic/edn.mjs";
 import * as C from "../kairotic/chorale.mjs";
 import * as H from "../kairotic/harmony.mjs";
+import * as L from "../kairotic/line.mjs";
+import * as M from "../kairotic/motive.mjs";
 import * as P from "../kairotic/prelude.mjs";
 export { report } from "./kernel.mjs";
 
@@ -80,6 +82,43 @@ export async function run() {
   is("…and so does a bass, with its chord", low.ids[r.chords[at].slot] === r.chords[at].id && low.bass[low.chords.findIndex((x) => x.slot === r.chords[at].slot)] === note);
   is("a phrase that nothing goes with is said", C.compose(BH, c, plan, { seeds, pins: { [c.phrases[1].from]: "nothing" } }).stuck === 1);
   is("as many chords as are asked for in a phrase", r.phrases[2].numbers.every(({ number }) => { const x = C.compose(BH, c, plan, { seeds, numbers: { 2: number } }); return x.phrases[2].number === number && x.chords.filter((k) => k.phrase === 2).length === number; }));
+
+  // the motives, one stock for the whole
+  const T = r.piece, end = c.T - T.last, sign = (m) => m.map(Math.sign).join(), upside = (m) => m.map((x) => -x);
+  const times = (m) => {
+    let k = 0;
+    for (const ph of c.phrases) {
+      const ns = L.melody(ph.notes, c.home).map((x) => x.step).filter((x, i, a) => x !== a[i - 1]);
+      for (let i = 0; i + 4 < ns.length; i++) { const d = [0, 1, 2, 3].map((j) => ns[i + j + 1] - ns[i + j]); if ([sign(d), sign(upside(d))].includes(sign(m.moves))) k++; }
+    }
+    return k;
+  };
+  is("the motives are four moves within a phrase, none there twice or upside down, those said the most first", T.motives.length > 4 && T.motives.every((m, i, a) => m.times === times(m) && (!i || a[i - 1].times >= m.times)) && new Set(T.motives.flatMap((m) => [sign(m.moves), sign(upside(m.moves))])).size === 2 * T.motives.length);
+  const stock = M.stock(T, r), parts = c.phrases.map((ph) => M.stock(T, r, ph.from, ph.from + ph.T)), how = { manner: "varied", motives: [0, 1, 2, 3], links: C.LINKS, stock };
+  is("what each beat can have, asked for a phrase at a time, is the same", stock.every((fs, q) => same(fs.map((f) => f.id), parts[c.phrases.findLastIndex((ph) => ph.from <= q)][q].map((f) => f.id))));
+  const counter = M.counters(T, stock, how)[0], W = M.world(T, r, {}, { ...how, counter: counter.id }), sounding = (line, x) => line.find((n) => n.at <= x && n.at + n.len > x);
+  let passing = true, whole = true, ordered = true, one = true, joins = 0, moved = 0;
+  for (let d = 1; d <= 6; d++) {
+    const F = M.draw(W, H.random(d)), x = M.filled(r, F);
+    for (const l of x.lines) if (l.reduce((s, n) => s + n.len, 0) !== 2 * c.T) whole = false;
+    F.forEach((f, q) => {
+      if (f.id === "none") return;
+      if (q >= end) whole = false;
+      if (f.with && f.kind !== "free" && `${f.with.rhythm} ${(f.with.late ? f.with.moves.slice(1) : f.with.moves).map(Math.sign).join(" ")}` !== counter.id) one = false;
+      for (const g of [f, f.with].filter(Boolean)) {
+        const ns = [...g.notes, sounding(r.lines[g.voice], 2 * q + 2)], has = (n) => by[r.ids[q]].pcs.includes(((n.midi % 12) + 12) % 12), near = (a, b) => Math.abs(a.midi - b.midi) <= 2;
+        if (g.notes[0].midi !== sounding(r.lines[g.voice], 2 * q).midi) whole = false;
+        g.notes.forEach((n, i) => { if (i && !has(n) && !(near(n, ns[i - 1]) && near(n, ns[i + 1]))) passing = false; });
+      }
+    });
+    for (let e = 0; e < 2 * c.T; e += 0.5) { const m = x.lines.map((l) => sounding(l, e)?.midi).filter((n) => n != null); if (m.some((n, i) => i && n > m[i - 1])) ordered = false; }
+    c.phrases.slice(0, -1).forEach((ph) => { joins++; if (F[ph.from + ph.T - 1].id !== "none") moved++; });
+  }
+  is("moved, each voice still has its own note on every beat, every bar is full, and the last chord is still", whole);
+  is("…a note that is not of the chord comes and goes by step, whatever the key", passing);
+  is("…no voice goes over another", ordered);
+  is("…one countermotive from the first phrase to the last", one);
+  is(`…and the voices go on under the last note of each phrase: on ${moved} of ${joins}`, moved > 0.9 * joins);
 
   let good = 0, voiced = 0, tried = 0;
   for (const m of ms.filter((_, i) => i % 6 === 0)) for (const len of [1, 2]) { const k = C.chorale(m, len), pl = C.plan(k, {}, 1), x = C.compose(BH, k, pl, { seeds: pl.map(() => 2) }); tried++; if (right(k, pl, x)) good++; if (x.setting?.voices) voiced++; }
