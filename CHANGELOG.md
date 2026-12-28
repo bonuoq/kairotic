@@ -101,6 +101,10 @@
   is** (#731). Where `bach-4`'s alto and tenor do not fit under a bass, the page says so and offers to fill it as a
   continuo there; it fills it only when that is clicked. A continuo's right hand above a free melody is no fault: it
   is said in grey, beside the warnings, not among them.
+- **Study 97: the voices' figuration is varied** (#342, #353). The motives come from every part of the phrase, not only from its
+  beginning, and a beat has one of five rhythms, not always four sixteenths; a held note is tied. As varied as Bach, by count:
+  in seven beats of a voice, 2.7 rhythms and 5.2 rhythms and shapes, where he has 2.2 and 4.9. Each motive can be left out, and the voices can also rest
+  for some beats or run in sixteenths.
 - **Study 97: the other voices move with the phrase's own motive** (#342, #353). Its first notes, in sixteenths, pass from voice
   to voice between the notes they already have, one voice at a time: the rhythm is kept, the shape nearly always, and the
   intervals are free, as counted in 39 preludes of Bach's Orgelbüchlein. Each beat shows the other figures it could have, and

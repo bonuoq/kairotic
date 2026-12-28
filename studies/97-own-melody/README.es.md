@@ -158,34 +158,42 @@ estado fundamental puede quedarse sin la quinta, como en Bach. Con una entrada, 
 
 Las demás lo dicen con ⚠: quintas u octavas seguidas con la línea, o el tenor por encima de ella.
 
-## El motivo
+## Los motivos
 
-Las voces que no llevan la línea se mueven con **las primeras notas de la propia frase**: un pulso de ellas, en semicorcheas. Lo
-lleva una voz cada vez, y va de su nota a la siguiente que ya tenía, así que acordes, bajo y voces se quedan como están. Donde la
-línea va en semicorcheas, y bajo la última nota, no se añade nada.
+Las voces que no llevan la línea se mueven con **motivos de todas las partes de la propia frase**: un pulso de ella en semicorcheas,
+desde cada una de sus notas, cada dibujo una sola vez (3 o 4 por frase). Se mueve una voz cada vez, y va de su nota a la siguiente que ya
+tenía, así que acordes, bajo y voces se quedan como están. Donde la línea va en semicorcheas, y bajo la última nota, no se añade nada.
 
-Cuánto hay que respetarlo está contado en 39 preludios del Orgelbüchlein, en las voces que no llevan el coral, pulso a pulso
-(4653 pulsos con movimiento; la mediana de las piezas). Al lado, lo que sortea la página en 79 frases apartadas, con una entrada
-cuatro veces más rápida (2203 pulsos con movimiento; `node tools/motive.mjs 5/16` a `7/16`):
+**No se llenan todas las semicorcheas.** Un pulso tiene uno de cinco ritmos (x empieza, - sigue): `xxxx`, `x-x-`, `x-xx`, `xxx-`, `x--x`. Los más
+cortos toman las primeras notas de un motivo. Una nota que viene de un pulso en que su voz estaba quieta se liga, no se repite. Las voces
+pueden moverse *variadas como en el Orgelbüchlein de Bach*, *con pulsos de descanso* (una propuesta, sin contar), *todo en semicorcheas*, o quedarse quietas.
 
-| | Bach | aquí |
-|---|---|---|
-| el ritmo más frecuente de la pieza, en sus pulsos con movimiento | 44 % (18 % en las otras piezas) | siempre |
-| con ese ritmo, el dibujo más frecuente (sube, baja, repite) | 51 % (12 % en las otras piezas) | 47 % |
-| … el mismo invertido | 13 % | 13 % |
-| … los mismos intervalos exactos | 29 % | 3 % |
-| movimientos por grado | 73 % | 53 % |
-| la voz que lo lleva lo sigue llevando en el pulso siguiente | 87 % | 83 % |
-| cuartos de pulso, o pulsos, donde empieza algo | 98 % | 99,5 % |
+Cuánto respetarlos y cuánto variar está contado en 39 preludios del Orgelbüchlein, en las voces que no llevan el coral, pulso a pulso
+(4653 pulsos con movimiento; los ritmos, en los 35 cuyo pulso se divide en cuatro; la mediana de las piezas). Al lado, lo que sortea la página en 82 frases
+apartadas, con una entrada cuatro veces más rápida, cuatro sorteos cada una (`node tools/motive.mjs 5/16` a `7/16`), y lo mismo solo con el
+primer motivo y todo en semicorcheas, casi como estaba antes:
 
-Así que el ritmo se mantiene, el dibujo casi siempre, o con un movimiento girado, y los intervalos quedan libres para llegar al
-acorde siguiente. **Salta más que Bach, y conserva menos los intervalos**: cada voz tiene que llegar a la nota que ya tenía,
-y él elegiría también esas notas para el motivo.
+| | Bach | variado | un motivo, semicorcheas |
+|---|---|---|---|
+| en 7 pulsos con movimiento de una voz: ritmos distintos | 2,2 | 2,7 | 1 |
+| … ritmos y dibujos distintos | 4,9 | 5,2 | 3,4 |
+| una voz que sigue moviéndose: el mismo ritmo en el pulso siguiente | 51 % | 53 % | 100 % |
+| … el mismo ritmo y dibujo | 13 % | 16 % | 39 % |
+| la voz que se mueve se mueve en el pulso siguiente | 87 % | 87 % | 87 % |
+| con el dibujo de un motivo, o invertido | – | 88 % | 57 % |
+| los mismos intervalos exactos | 29 % | 10 % | 2 % |
+| movimientos por grado | 73 % | 58 % | 55 % |
+
+Con más motivos donde elegir hace menos falta girar un movimiento de uno: el 12 % de las figuras, frente al 43 %. Un dibujo de dos notas
+dice poco por sí solo: lo que se oye como motivo son sobre todo las figuras de cuatro.
+
+**Sigue saltando más que Bach, y conserva menos los intervalos**: cada voz tiene que llegar a la nota que ya tenía, y él elegiría
+también esas notas para el motivo. Y en la mitad de los pulsos él mueve dos voces a la vez; aquí, siempre una.
 
 A una nota que no es del acorde se llega y se sale por grado; ni saltos de tritono o de séptima; ninguna voz por encima de otra; ni
-quintas ni octavas seguidas. Un pulso tiene unas 40 figuras que cumplen las reglas. Haz clic en uno para verlas: ↕ es
-invertida, ≈ tiene un movimiento girado. La que elijas se queda cuando se sortea el resto. Una frase que nunca se mueve dos
-veces en un pulso no tiene motivo.
+quintas ni octavas seguidas. Un pulso tiene unas 150 figuras que cumplen las reglas. Haz clic en uno para verlas, cada una con su ritmo y la letra
+de su motivo: ↕ es invertida, ≈ tiene un movimiento girado. La que elijas se queda cuando se sortea el resto. Haz clic en un motivo para dejarlo fuera. Una
+frase que nunca se mueve dos veces en un pulso no tiene ninguno.
 
 ## Lo que aún no está
 

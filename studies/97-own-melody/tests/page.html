@@ -90,19 +90,26 @@ try {
   set($("#first"), "line");
   // the motive
   const moving = () => $$("#motion button:not(.still)").length, inks = () => new Set($$("#score .note.motive").map((n) => n.id)).size;
-  is("the other voices move with the phrase's first notes, one a beat", $$("#motion button").length === 32 && moving() > 20 && inks() === 4 * moving());
+  is("the other voices move with motives of the phrase, one voice a beat, in more than one rhythm", $$("#motion button").length === 32 && moving() > 20 && inks() > 2 * moving() && inks() < 4 * moving());
   const beat = $$("#motion button:not(.still)")[3].dataset.beat;
   $(`#motion [data-beat="${beat}"]`).click();
-  is("…a beat chosen: marked in the score, with what else can move there", $$("#score .note.chosen").length === 4 && $$("#figure [data-figure]").length > 2 && $$("#figure [data-figure].on").length === 1);
+  is("…a beat chosen: marked in the score, with what else can move there", $$("#score .note.chosen").length > 1 && $$("#figure [data-figure]").length > 2 && $$("#figure [data-figure].on").length === 1);
   const fig = $$("#figure [data-figure]").find((b) => !b.classList.contains("on") && b.dataset.figure !== "none").dataset.figure, chords = way();
   await scored(() => $(`#figure [data-figure="${fig}"]`).click());
   await scored(() => $("#motive-again").click());
   is("…another chosen stays in another draw, and the chords are the same", $("#motion .fixed").dataset.beat === beat && $("#figure .on").dataset.figure === fig && way() === chords);
   await scored(() => $("#motive-free").click());
   is("…until it is let go", !$("#motion .fixed"));
+  const many = $$("#motives button").length; for (let i = 1; i < many; i++) $(`#motives [data-motive="${i}"]`).click();
+  is("the motives come from each part of the phrase, and one left out is not used", many > 2 && $$("#motives .used").length === 1 && moving() > 0 && $$("#motion button:not(.still)").every((b) => /a/.test(b.textContent.slice(1))));
+  for (let i = 1; i < many; i++) $(`#motives [data-motive="${i}"]`).click();
+  await scored(() => set($("#moving"), "running"));
+  is("all in sixteenths, if that is asked for", inks() === 4 * moving());
+  const ran = moving(); await scored(() => set($("#moving"), "airy"));
+  is("…or with beats of rest", moving() < ran);
   await scored(() => set($("#moving"), "still"));
   is("or they stay still", inks() === 0 && $$("#motion button").length === 0 && way() === chords);
-  await scored(() => set($("#moving"), "motive"));
+  await scored(() => set($("#moving"), "varied"));
   // other phrases
   await scored(() => set($("#phrase"), "1"));
   is("another phrase, with its own line", said() === 1 && $$("#map .placed").length === 1);
