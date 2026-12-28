@@ -175,9 +175,9 @@ primer motivo y todo en semicorcheas. Se mueve una voz cada vez:
 
 | | Bach | variado | un motivo, semicorcheas |
 |---|---|---|---|
-| en 7 pulsos con movimiento de una voz: ritmos distintos | 2,2 | 2,9 | 1 |
-| … ritmos y dibujos distintos | 4,9 | 5,5 | 4,0 |
-| una voz que sigue moviéndose: el mismo ritmo en el pulso siguiente | 51 % | 43 % | 100 % |
+| en 7 pulsos con movimiento de una voz: ritmos distintos | 2,2 | 2,8 | 1 |
+| … ritmos y dibujos distintos | 4,9 | 5,4 | 4,0 |
+| una voz que sigue moviéndose: el mismo ritmo en el pulso siguiente | 51 % | 44 % | 100 % |
 | … el mismo ritmo y dibujo | 13 % | 3 % | 6 % |
 | la voz que se mueve se mueve en el pulso siguiente | 87 % | 84 % | 81 % |
 | con el dibujo de un motivo, o invertido | – | 82 % | 50 % |
@@ -214,8 +214,8 @@ Contado en el Orgelbüchlein (2307 parejas de voces que se mueven en un mismo pu
 | pulsos en que se mueven dos voces (Bach: o más) | 85 % | 82 % |
 | las dos con el mismo ritmo | 20 % | 13 % |
 | empieza algo en cada semicorchea | 80 % | 80 % |
-| atacadas a la vez: una tercera o una sexta | 64 % | 61 % |
-| las mismas dos voces en el pulso siguiente, si en los dos se mueven dos | 63 % | 76 % |
+| atacadas a la vez: una tercera o una sexta | 64 % | 60 % |
+| las mismas dos voces en el pulso siguiente, si en los dos se mueven dos | 63 % | 77 % |
 
 ★ cabe por los dos lados en el 89 % de los pulsos con movimiento, y los dos se cambian de lado en el 19 % de los que van seguidos.
 
@@ -232,8 +232,8 @@ sorteos, con una entrada y sin ella):
 | | Bach | antes | ahora |
 |---|---|---|---|
 | semicorcheas que repiten la nota anterior | 3,9 % | 22–26 % | 1 % |
-| empieza algo en cada semicorchea del pulso | 71 % | 86–87 % | 72–74 % |
-| … y ninguna voz tiene las cuatro: se reparten | 38 % | 5–6 % | 29–36 % |
+| empieza algo en cada semicorchea del pulso | 71 % | 86–87 % | 71–74 % |
+| … y ninguna voz tiene las cuatro: se reparten | 38 % | 5–6 % | 27–34 % |
 | el acorde sigue, y todas las voces dicen otra vez lo mismo | 3 % | 19–21 % | 3–4 % |
 | el acorde cambia, y todas las voces dicen otra vez lo mismo | 3 % | 11 % | 1 % |
 
@@ -241,6 +241,23 @@ sorteos, con una entrada y sin ella):
   pulsos con dos voces son enlaces: tantos como las voces de Bach en movimiento que no llevan ninguno de los cuatro motivos más frecuentes de su pieza (con ocho motivos, el 24 %). Puede no haber ninguno, o muchos.
 - **Que todas las voces digan otra vez lo mismo en el pulso siguiente** pesa la décima parte.
 - Era una hipótesis que las figuras libres de Bach estuvieran donde el acorde sigue. No se cumple: el 37 % ahí, el 45 % donde cambia. Así que los enlaces no se mandan a esos sitios.
+
+### Dáctilos, no anapestos
+
+Otra cosa que se oía: Bach prefiere el dáctilo (`x-xx`) al anapesto (`xxx-`). Contado en los mismos 35 preludios y en esta página (Bach, 4111 pulsos con movimiento de una voz; antes, 5810, en 129 sorteos; ahora, 15 131, en 315):
+
+| | Bach | antes | ahora |
+|---|---|---|---|
+| dáctilos, de los pulsos con movimiento de una voz | 6,5 % | 5,2–5,5 % | 6,6–6,7 % |
+| anapestos | 3,5 % | 13,8–13,9 % | 2,8–3,2 % |
+| dáctilos por cada anapesto | 1,9 | 0,4 | 2,1–2,4 |
+| las semicorcheas del pulso se reparten: con un anapesto | 16 % | 69–74 % | 11–12 % |
+| … con una voz que empieza una semicorchea después del pulso, `-xxx`: ligada de antes | 40 % | 12–14 % | 28–29 % |
+| … o tras un silencio | 33 % | 0 | 57 % |
+
+Los anapestos venían de los enlaces: solo ellos podían llenar la segunda semicorchea. En Bach lo hace una voz que **empieza una semicorchea después del pulso**, la *suspirans*, casi siempre mientras otra lleva dos corcheas. Así que
+hay un ritmo más, solo para los enlaces: `-xxx`. La voz viene ligada de antes si estaba quieta, o tiene un silencio de semicorchea, y empieza en una nota del acorde. El bajo solo entra así donde viene ligado.
+Los preludios de Bach son distintos entre sí: algunos se quedan con uno de los dos ritmos (BWV 627 y 629, dáctilos; 610 y 640, anapestos), y de los 35, 13 tienen más dáctilos, 12 más anapestos y 10 tantos de unos como de otros. La preferencia es del conjunto, no de cada pieza.
 
 Quién se mueve en cada pulso no se toma del Estudio 94 (`sharing.cljc`): aquel reparte negras entre las voces de un coral, y aquí se reparten las semicorcheas de un pulso.
 
