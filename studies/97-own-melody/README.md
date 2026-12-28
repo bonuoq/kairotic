@@ -268,7 +268,7 @@ Who moves on each beat is not taken from Study 94 (`sharing.cljc`): that shares 
 ## The whole chorale
 
 A second page, [chorale.html](chorale.html), has a whole chorale: its phrases one after another, a note a quarter, as in the Orgelbüchlein (a half note or a whole note if you
-like). It opens with *Vater unser im Himmelreich*, which Bach set in BWV 636. The ladder is **the plan**, the harmony, the bass, the voices.
+like). It opens with *Vater unser im Himmelreich*, which Bach set in BWV 636. The ladder is **the plan**, the harmony, the bass, the voices, the motives.
 
 **The plan** is a map: a column a phrase, a row a chord it could close on, each with how often Bach closes so on that note (`plan.edn`). Click one and it stays; the harmony under it is made
 again, and the other closes are what they were. The closes proposed for *Vater unser*, the most frequent, are C minor, E♭, C minor, G, E♭, C: the chords of BWV 636 in five of the six (in the third he has C major).
@@ -296,19 +296,40 @@ On the 71 chorales kept out that have three phrases or more (`node tools/chorale
 
 The chord Bach closes on is among those offered in 94 % of 326 phrases, and is the first in 74 %; his very close, with its key and its last two chords, is offered in 65 % and is the first in 40 %.
 
-What is not right yet: a phrase goes through two keys at most, where 31 % of Bach's in the Orgelbüchlein change more than once; chords change only on the beat, where a quarter of his do so off it; and the voices do not move
-by themselves. The motives of the other page come here next, with one stock for the whole chorale, as counted: the four commonest figures of the rest of the piece explain 54 % of a phrase's beats, and those of another piece 16 %.
+What is not right yet: a phrase goes through two keys at most, where 31 % of Bach's in the Orgelbüchlein change more than once; chords change only on the beat, where a quarter of his do so off it.
+
+### The motives over the whole chorale
+
+**One stock for the whole chorale**, as counted: the four commonest figures of the rest of the piece explain 54 % of a phrase's beats, and those of another piece 16 %. The motives are the shapes of four moves in the chorale's
+own phrases, a shape and the same upside down being one, those said the most first; *Vater unser* has seven, and four are at work until you say otherwise. One countermotive serves from the first phrase to the last, ★ the one
+that goes on both sides of the motive on the most beats. The voices go on **under the last note of each phrase**, into the next one. The notes that are not of the chord are those of the key the chord is in, so the same motive
+changes its accidentals where a phrase turns. Each beat shows what else could move there; click it, choose, and it stays while the others are drawn again.
+
+On 24 of the chorales kept out (152 phrases, 3,381 beats, three draws each; `node tools/moving.mjs 1/12`, `5/12`, `9/12` and `11/12`), beside 34 preludes of the Orgelbüchlein:
+
+| | here | *Bach* |
+|---|---|---|
+| sixteenths on which something begins | 87 % | *87 %* |
+| … under a phrase's last note | 87 % | *82 %* |
+| beats on which nothing moves | 3 % | *3 %* |
+| beats on which two voices or more move | 77 % | *85 %* |
+| moving voices a beat: first phrase, middle ones, last | 1.8, 1.7, 1.7 | *2.1, 2.2, 2.0* |
+| voices that move with none of the four motives | 31 % | *44 %* |
+
+More free links would bring the last row to Bach's (about 0.7 of the pairs instead of 0.6) and take the fourth further from it, so the page stops between the two; the choice is yours there.
+
+What is not right yet: never more than two voices move at once, where Bach at times moves three; and the page takes some seconds to find what each beat of a whole chorale can have, a phrase at a time, more in half or whole notes.
 
 ## Not here yet
 
-A countermotive of two beats; harmony in the response, as a dominant before each note; the motives over a whole chorale; interludes that say the phrase to come, as in the preludes with the chorale in long notes; the quick line in the bass;
+A countermotive of two beats; harmony in the response, as a dominant before each note; interludes that say the phrase to come, as in the preludes with the chorale in long notes; the quick line in the bass;
 ternary metres; the church modes; a likeness that hears the plan of the keys.
 
 ## Files
 
 `engine/harmony.cljc` (the chords, the ways, the draw), `engine/bass.cljc` (the bass), `engine/line.cljc` (the line and its rules), `engine/prelude.cljc`
 (the map, the likenesses, the voices, the trace), `engine/motive.cljc` (the motive), `engine/chorale.cljc` (the plan and the whole chorale), compiled to `kairotic/*.mjs` by Squint (`node tools/compile.mjs`).
-`tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs` and `tools/chorale.mjs` make the tables above.
+`tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs` and `tools/moving.mjs` make the tables above.
 `steps.edn`: the counts, made by `node tools/steps.mjs`; `plan.edn`: the closes', by `node tools/plan.mjs`; `bass.edn`: the
 bass's, by `node tools/bass.mjs`, from the chorales and from a copy of the
 [Little Organ Book Dataset](https://github.com/yui-u/little-organ-analyses) (CC BY-NC 3.0), which is not kept here; what

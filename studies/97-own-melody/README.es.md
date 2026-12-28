@@ -276,7 +276,7 @@ Quién se mueve en cada pulso no se toma del Estudio 94 (`sharing.cljc`): aquel 
 ## El coral entero
 
 Una segunda página, [chorale.html](chorale.html), tiene un coral entero: sus frases una tras otra, a negra por nota, como en el Orgelbüchlein (o a blanca o a redonda, si
-quieres). Se abre con *Vater unser im Himmelreich*, que Bach trató en BWV 636. La escalera es **el plan**, la armonía, el bajo, las voces.
+quieres). Se abre con *Vater unser im Himmelreich*, que Bach trató en BWV 636. La escalera es **el plan**, la armonía, el bajo, las voces, los motivos.
 
 **El plan** es un mapa: una columna por frase y una fila por acorde en que podría cerrar, con la frecuencia con que Bach cierra así sobre esa nota (`plan.edn`). Haz clic en uno y se queda; se rehace la armonía de debajo
 y los demás cierres siguen como estaban. Los cierres propuestos para *Vater unser*, los más frecuentes, son do menor, Mi♭, do menor, Sol, Mi♭, Do: los acordes de BWV 636 en cinco de los seis (en el tercero pone Do mayor).
@@ -304,12 +304,33 @@ En los 71 corales reservados de tres frases o más (`node tools/chorale.mjs 1 2`
 
 El acorde en que Bach cierra está entre los ofrecidos en el 94 % de 326 frases, y es el primero en el 74 %; su cierre exacto, con su tonalidad y sus dos últimos acordes, se ofrece en el 65 % y es el primero en el 40 %.
 
-Lo que aún no está bien: una frase pasa por dos tonalidades como mucho, y el 31 % de las de Bach en el Orgelbüchlein cambia más de una vez; los acordes solo cambian en el pulso, y una cuarta parte de los suyos lo hace fuera; y las voces no se mueven
-por sí solas. Los motivos de la otra página vienen aquí después, con una sola colección para todo el coral, como dice el recuento: las cuatro figuras más comunes del resto de la pieza explican el 54 % de los pulsos de una frase, y las de otra pieza el 16 %.
+Lo que aún no está bien: una frase pasa por dos tonalidades como mucho, y el 31 % de las de Bach en el Orgelbüchlein cambia más de una vez; los acordes solo cambian en el pulso, y una cuarta parte de los suyos lo hace fuera.
+
+### Los motivos en todo el coral
+
+**Una sola colección para todo el coral**, como dice el recuento: las cuatro figuras más comunes del resto de la pieza explican el 54 % de los pulsos de una frase, y las de otra pieza el 16 %. Los motivos son los dibujos de cuatro
+movimientos de las propias frases del coral, contando como uno el dibujo y su inversión, primero los que más se dicen; *Vater unser* tiene siete, y trabajan cuatro mientras no digas otra cosa. Un solo contramotivo sirve de la primera
+frase a la última, ★ el que cabe a los dos lados del motivo en más pulsos. Las voces siguen **bajo la última nota de cada frase**, hacia la siguiente. Las notas que no son del acorde son las de la tonalidad en que está el acorde,
+así que el mismo motivo cambia de alteraciones donde la frase gira. Cada pulso enseña qué más podría moverse ahí; haz clic, elige, y se queda mientras los demás se sortean otra vez.
+
+En 24 de los corales reservados (152 frases, 3.381 pulsos, tres sorteos cada uno; `node tools/moving.mjs 1/12`, `5/12`, `9/12` y `11/12`), junto a 34 preludios del Orgelbüchlein:
+
+| | aquí | *Bach* |
+|---|---|---|
+| semicorcheas en que empieza algo | 87 % | *87 %* |
+| … bajo la última nota de una frase | 87 % | *82 %* |
+| pulsos en que no se mueve nada | 3 % | *3 %* |
+| pulsos en que se mueven dos voces o más | 77 % | *85 %* |
+| voces que se mueven por pulso: primera frase, las de en medio, última | 1,8; 1,7; 1,7 | *2,1; 2,2; 2,0* |
+| voces que se mueven sin ninguno de los cuatro motivos | 31 % | *44 %* |
+
+Con más enlaces libres la última fila llegaría a la de Bach (cerca de 0,7 de las parejas en vez de 0,6) y la cuarta se alejaría más, así que la página se queda entre las dos; ahí lo eliges tú.
+
+Lo que aún no está bien: nunca se mueven más de dos voces a la vez, y Bach a veces mueve tres; y la página tarda unos segundos en buscar qué puede tener cada pulso de un coral entero, frase a frase, y más en blancas o redondas.
 
 ## Lo que aún no está
 
-Un contramotivo de dos pulsos; armonía en la respuesta, como una dominante antes de cada nota; los motivos en un coral entero; interludios que anticipan la frase que viene, como en los preludios con el coral en notas largas; la línea rápida en el bajo;
+Un contramotivo de dos pulsos; armonía en la respuesta, como una dominante antes de cada nota; interludios que anticipan la frase que viene, como en los preludios con el coral en notas largas; la línea rápida en el bajo;
 compases ternarios; los modos eclesiásticos; un parecido que atienda al plan tonal.
 
 ## Archivos
@@ -317,7 +338,7 @@ compases ternarios; los modos eclesiásticos; un parecido que atienda al plan to
 `engine/harmony.cljc` (los acordes, los caminos, el sorteo), `engine/bass.cljc` (el bajo),
 `engine/line.cljc` (la línea y sus reglas),
 `engine/prelude.cljc` (el mapa, los parecidos, las voces, la traza), `engine/motive.cljc` (el motivo), `engine/chorale.cljc` (el plan y el coral entero), compilados a `kairotic/*.mjs` con Squint
-(`node tools/compile.mjs`). `tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs` y `tools/chorale.mjs` hacen las tablas de arriba.
+(`node tools/compile.mjs`). `tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs` y `tools/moving.mjs` hacen las tablas de arriba.
 `steps.edn`: los recuentos, hechos con `node tools/steps.mjs`; `plan.edn`: los de los cierres, con `node tools/plan.mjs`;
 `bass.edn`: los del bajo, con `node tools/bass.mjs`, de los corales y de una copia del
 [Little Organ Book Dataset](https://github.com/yui-u/little-organ-analyses) (CC BY-NC 3.0), que no se guarda aquí; lo que se dice

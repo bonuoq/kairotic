@@ -153,7 +153,7 @@ Los componentes de notación devuelven árboles musicales ([musical trees](mt.es
 - 🔴 Un motor común a dos voces — Estudio 93: un molde, un esqueleto (reglas de contrapunto y de partimento), un ritmo y figuras de disminución sobre un tetracordo descendente en seis modos; después, sin nada dado y con las dos voces en movimiento [#353](https://github.com/bonuoq/kairotic/discussions/353)
 - 🔴 Un bajo cifrado bajo cualquier melodía — Estudio 94: cuatro motores responden al mismo reto a través del contrato del Estudio 91, como coral o como continuo, escuchados a ciegas; cuánto se mueve es un nivel de la figuración
 - 🔴 Modulación — Estudio 95: los caminos de una tonalidad a otra según los 100 ejemplos de Max Reger, contados y ofrecidos en el orden de sus costumbres, y los caminos por una enarmonía según IJzerman; el Estudio 96 encuentra las puertas bajo una melodía dada
-- 🔴 Preludios corales — Estudio 97 [#342](https://github.com/bonuoq/kairotic/discussions/342): una frase de un coral en redondas entre su propia melodía; el bajo como paso propio y la armonía al pulso de la figuración, contados en los preludios de Bach; un coral entero con su plan tonal
+- 🔴 Preludios corales — Estudio 97 [#342](https://github.com/bonuoq/kairotic/discussions/342): una frase de un coral en redondas entre su propia melodía; el bajo como paso propio y la armonía al pulso de la figuración, contados en los preludios de Bach; un coral entero con su plan tonal y una sola colección de motivos
 - 💡 Un asistente de composición — juzga y sugiere mientras escribes en el continuum (sin empezar)
 
 ## Claude en Kairotic (`assistant`, agentes)

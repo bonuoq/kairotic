@@ -39,27 +39,36 @@ return squint_core.conj(out, n)};
 }), [], ns);
 
 };
-var motives = function (P) {
-const ns_1 = fused(squint_core.get(P, "cantus"));
+var moves_of = function (cantus) {
+const ns_1 = fused(cantus);
 const n_2 = squint_core.count(ns_1);
 const long$_3 = Math.min(PER_BEAT, (n_2 - 1));
 if ((long$_3 < 2)) {
 return []} else {
-return squint_core.reduce((function (ms, i) {
+return squint_core.mapv((function (i) {
 const notes_4 = squint_core.vec(ns_1.slice(i, (i + long$_3 + 1)));
 const moves_5 = squint_core.mapv((function (j) {
 return (squint_core.get(squint_core.nth(notes_4, (j + 1)), "step") - squint_core.get(squint_core.nth(notes_4, j), "step"));
 
 }), squint_core.range(long$_3));
-const shape_6 = squint_core.mapv(sign, moves_5);
+return ({"moves": moves_5, "shape": squint_core.mapv(sign, moves_5), "from": i, "notes": notes_4});
+
+}), squint_core.range((n_2 - long$_3)))};
+
+};
+var motives = function (P) {
+const or_1_2 = squint_core.get(P, "motives");
+if (squint_core.truth_(or_1_2)) {
+return or_1_2} else {
+return squint_core.reduce((function (ms, m) {
 if (squint_core.truth_(squint_core.some((function (x) {
-return (squint_core.get(x, "shape").join(" ") === shape_6.join(" "));
+return (squint_core.get(x, "shape").join(" ") === squint_core.get(m, "shape").join(" "));
 
 }), ms))) {
 return ms} else {
-return squint_core.conj(ms, ({"moves": moves_5, "shape": shape_6, "from": i, "notes": notes_4}))};
+return squint_core.conj(ms, m)};
 
-}), [], squint_core.range((n_2 - long$_3)))};
+}), [], moves_of(squint_core.get(P, "cantus")))};
 
 };
 var motive = function (P) {
@@ -219,103 +228,104 @@ const others_25 = squint_core.filterv((function (w) {
 return !(w === v);
 
 }), squint_core.range(squint_core.count(lines_6)));
-const sounding_26 = (function (w, at) {
+const key_26 = ((squint_core.truth_(squint_core.get(P, "keys"))) ? (squint_core.nth(squint_core.get(P, "keys"), q)) : (squint_core.get(P, "key")));
+const sounding_27 = (function (w, at) {
 return note_at(squint_core.nth(lines_6, w), at);
 
 });
-const has_27 = (function (s) {
+const has_28 = (function (s) {
 return !(squint_core.get(chord_13, "letters")[squint_core.mod(s, 7)] == null);
 
 });
-const out_28 = [];
-const judge_29 = (function (steps, hits) {
-const ns_30 = l.sung(squint_core.vec(squint_core.map_indexed((function (i, s) {
+const out_29 = [];
+const judge_30 = (function (steps, hits) {
+const ns_31 = l.sung(squint_core.vec(squint_core.map_indexed((function (i, s) {
 return ({"at": squint_core.nth(starts_20, i), "len": (SIXTEENTH * squint_core.nth(lens_18, i)), "step": s});
 
-}), steps)), ids_5, squint_core.get(P, "chords"), squint_core.get(P, "key"));
-const all_31 = squint_core.conj(ns_30, ({"at": to_9, "midi": squint_core.get(y_11, "midi"), "fifths": squint_core.get(y_11, "fifths"), "step": s_end_24}));
+}), steps)), ids_5, squint_core.get(P, "chords"), key_26);
+const all_32 = squint_core.conj(ns_31, ({"at": to_9, "midi": squint_core.get(y_11, "midi"), "fifths": squint_core.get(y_11, "fifths"), "step": s_end_24}));
 if (squint_core.every_QMARK_((function (i) {
-const a_32 = squint_core.nth(all_31, (i - 1));
-const b_33 = squint_core.nth(all_31, i);
-const semis_34 = Math.abs((squint_core.get(b_33, "midi") - squint_core.get(a_32, "midi")));
-const d_35 = Math.abs((squint_core.get(b_33, "step") - squint_core.get(a_32, "step")));
-const inner_36 = (i < k_19);
-if (((!inner_36) || ((((squint_core.get(b_33, "midi") >= squint_core.nth(squint_core.nth(room, v), 0))) && ((squint_core.get(b_33, "midi") <= squint_core.nth(squint_core.nth(room, v), 1))))))) {
-const and_39_40 = (() => {
-const G__14_37 = d_35;
-switch (G__14_37) {case 0:
-return (semis_34 === 0);
+const a_33 = squint_core.nth(all_32, (i - 1));
+const b_34 = squint_core.nth(all_32, i);
+const semis_35 = Math.abs((squint_core.get(b_34, "midi") - squint_core.get(a_33, "midi")));
+const d_36 = Math.abs((squint_core.get(b_34, "step") - squint_core.get(a_33, "step")));
+const inner_37 = (i < k_19);
+if (((!inner_37) || ((((squint_core.get(b_34, "midi") >= squint_core.nth(squint_core.nth(room, v), 0))) && ((squint_core.get(b_34, "midi") <= squint_core.nth(squint_core.nth(room, v), 1))))))) {
+const and_40_41 = (() => {
+const G__14_38 = d_36;
+switch (G__14_38) {case 0:
+return (semis_35 === 0);
 
 break;
 case 1:
-if ((semis_34 === 1)) {
+if ((semis_35 === 1)) {
 return true} else {
-return (semis_34 === 2)};
+return (semis_35 === 2)};
 
 break;
 default:
-return !(((semis_34 === 6)) || ((((semis_34 === 10)) || ((((semis_34 === 11)) || ((semis_34 > 12)))))))};
+return !(((semis_35 === 6)) || ((((semis_35 === 10)) || ((((semis_35 === 11)) || ((semis_35 > 12)))))))};
 
 })();
-if (squint_core.truth_(and_39_40)) {
+if (squint_core.truth_(and_40_41)) {
 if (squint_core.every_QMARK_((function (at) {
-const o_41 = note_at(squint_core.nth(lines_6, 4, []), at);
-if ((o_41 == null)) {
+const o_42 = note_at(squint_core.nth(lines_6, 4, []), at);
+if ((o_42 == null)) {
 return true} else {
-if ((squint_core.get(o_41, "midi") == null)) {
+if ((squint_core.get(o_42, "midi") == null)) {
 return true} else {
-if (!inner_36) {
+if (!inner_37) {
 return true} else {
-const or_42_43 = has_27(squint_core.get(b_33, "step"));
-if (squint_core.truth_(or_42_43)) {
-return or_42_43} else {
-if (!(squint_core.get(o_41, "at") === at)) {
+const or_43_44 = has_28(squint_core.get(b_34, "step"));
+if (squint_core.truth_(or_43_44)) {
+return or_43_44} else {
+if (!(squint_core.get(o_42, "at") === at)) {
 return true} else {
-return consonant_QMARK_(squint_core.get(b_33, "midi"), squint_core.get(o_41, "midi"))}};
+return consonant_QMARK_(squint_core.get(b_34, "midi"), squint_core.get(o_42, "midi"))}};
 }}};
 
-}), ((inner_36) ? (squint_core.mapv((function (j) {
-return (squint_core.get(b_33, "at") + (SIXTEENTH * j));
+}), ((inner_37) ? (squint_core.mapv((function (j) {
+return (squint_core.get(b_34, "at") + (SIXTEENTH * j));
 
 }), squint_core.range(1, squint_core.nth(lens_18, i)))) : ([])))) {
 return squint_core.every_QMARK_((function (w) {
-const o_44 = sounding_26(w, squint_core.get(b_33, "at"));
-const before_45 = sounding_26(w, (squint_core.get(b_33, "at") - 0.25));
-if ((o_44 == null)) {
+const o_45 = sounding_27(w, squint_core.get(b_34, "at"));
+const before_46 = sounding_27(w, (squint_core.get(b_34, "at") - 0.25));
+if ((o_45 == null)) {
 return true} else {
-if ((squint_core.get(o_44, "midi") == null)) {
+if ((squint_core.get(o_45, "midi") == null)) {
 return true} else {
-const or_53_54 = (() => {
-const and_46_47 = ((!inner_36) || ((((w === 4)) || ((((w < v)) ? ((squint_core.get(b_33, "midi") < squint_core.get(o_44, "midi"))) : ((squint_core.get(b_33, "midi") > squint_core.get(o_44, "midi"))))))));
-if (squint_core.truth_(and_46_47)) {
-const and_50_51 = ((!inner_36) || (((squint_core.not(squint_core.get(o_44, "kind"))) || (((!(squint_core.get(o_44, "at") === squint_core.get(b_33, "at"))) || ((() => {
-const or_48_49 = has_27(l.step_of(squint_core.get(o_44, "midi"), squint_core.get(o_44, "fifths")));
-if (squint_core.truth_(or_48_49)) {
-return or_48_49} else {
-return consonant_QMARK_(squint_core.get(b_33, "midi"), squint_core.get(o_44, "midi"))};
+const or_54_55 = (() => {
+const and_47_48 = ((!inner_37) || ((((w === 4)) || ((((w < v)) ? ((squint_core.get(b_34, "midi") < squint_core.get(o_45, "midi"))) : ((squint_core.get(b_34, "midi") > squint_core.get(o_45, "midi"))))))));
+if (squint_core.truth_(and_47_48)) {
+const and_51_52 = ((!inner_37) || (((squint_core.not(squint_core.get(o_45, "kind"))) || (((!(squint_core.get(o_45, "at") === squint_core.get(b_34, "at"))) || ((() => {
+const or_49_50 = has_28(l.step_of(squint_core.get(o_45, "midi"), squint_core.get(o_45, "fifths")));
+if (squint_core.truth_(or_49_50)) {
+return or_49_50} else {
+return consonant_QMARK_(squint_core.get(b_34, "midi"), squint_core.get(o_45, "midi"))};
 
 })()))))));
-if (squint_core.truth_(and_50_51)) {
-if ((before_45 == null)) {
+if (squint_core.truth_(and_51_52)) {
+if ((before_46 == null)) {
 return true} else {
-if ((squint_core.get(before_45, "midi") == null)) {
+if ((squint_core.get(before_46, "midi") == null)) {
 return true} else {
-if ((squint_core.get(before_45, "midi") === squint_core.get(o_44, "midi"))) {
+if ((squint_core.get(before_46, "midi") === squint_core.get(o_45, "midi"))) {
 return true} else {
-if ((squint_core.get(a_32, "midi") === squint_core.get(b_33, "midi"))) {
+if ((squint_core.get(a_33, "midi") === squint_core.get(b_34, "midi"))) {
 return true} else {
-const p_52 = pc_perfect(squint_core.get(a_32, "midi"), squint_core.get(before_45, "midi"));
-if ((p_52 === -1)) {
+const p_53 = pc_perfect(squint_core.get(a_33, "midi"), squint_core.get(before_46, "midi"));
+if ((p_53 === -1)) {
 return true} else {
-return !(p_52 === pc_perfect(squint_core.get(b_33, "midi"), squint_core.get(o_44, "midi")))};
+return !(p_53 === pc_perfect(squint_core.get(b_34, "midi"), squint_core.get(o_45, "midi")))};
 }}}}} else {
-return and_50_51};
+return and_51_52};
 } else {
-return and_46_47};
+return and_47_48};
 
 })();
-if (squint_core.truth_(or_53_54)) {
-return or_53_54} else {
+if (squint_core.truth_(or_54_55)) {
+return or_54_55} else {
 if ((((w > 0)) && ((w < 4)))) {
 if (squint_core.truth_(hits.includes(w))) {
 } else {
@@ -326,93 +336,93 @@ return true;
 
 }), others_25)} else {
 return false}} else {
-return and_39_40};
+return and_40_41};
 } else {
 return false};
 
 }), squint_core.range(1, (k_19 + 1)))) {
-return ns_30;
+return ns_31;
 };
 
 });
-const go_55 = (function (steps, moves) {
-const here_56 = steps.at(-1);
+const go_56 = (function (steps, moves) {
+const here_57 = steps.at(-1);
 if ((squint_core.count(moves) === (k_19 - 1))) {
-const moves_57 = squint_core.conj(moves, (s_end_24 - here_56));
-const of_58 = ((squint_core.truth_(Ms)) ? (of_which(Ms, moves_57, late_21)) : (({"motive": -1, "kind": "free", "far": 0})));
-if (squint_core.truth_(((squint_core.truth_(of_58)) ? ((() => {
-const and_59_60 = ((squint_core.truth_(Ms)) ? (Ms) : ([1, 2].includes(Math.abs((s_end_24 - here_56)))));
-if (squint_core.truth_(and_59_60)) {
-const or_61_62 = has_27(here_56);
-if (squint_core.truth_(or_61_62)) {
-return or_61_62} else {
-return (Math.abs((s_end_24 - here_56)) === 1)};
+const moves_58 = squint_core.conj(moves, (s_end_24 - here_57));
+const of_59 = ((squint_core.truth_(Ms)) ? (of_which(Ms, moves_58, late_21)) : (({"motive": -1, "kind": "free", "far": 0})));
+if (squint_core.truth_(((squint_core.truth_(of_59)) ? ((() => {
+const and_60_61 = ((squint_core.truth_(Ms)) ? (Ms) : ([1, 2].includes(Math.abs((s_end_24 - here_57)))));
+if (squint_core.truth_(and_60_61)) {
+const or_62_63 = has_28(here_57);
+if (squint_core.truth_(or_62_63)) {
+return or_62_63} else {
+return (Math.abs((s_end_24 - here_57)) === 1)};
 } else {
-return and_59_60};
+return and_60_61};
 
-})()) : (of_58)))) {
-const hits_63 = [];
-const temp__23171__auto___64 = judge_29(steps, hits_63);
-if (squint_core.truth_(temp__23171__auto___64)) {
-const ns_65 = temp__23171__auto___64;
-return out_28.push(({"beat": q, "late": late_21, "moves": moves_57, "voice": v, "hits": hits_63, "motive": squint_core.get(of_58, "motive"), "id": `${((squint_core.truth_(Ms)) ? ("") : ("~"))??''}${v??''}${":"}${rhythm??''}${":"}${moves_57.join(" ")??''}`, "kind": squint_core.get(of_58, "kind"), "notes": ns_65, "rhythm": rhythm, "sounds": (() => {
-const heard_66 = sounds_of(ns_65, has_27, squint_core.get(y_11, "midi"));
+})()) : (of_59)))) {
+const hits_64 = [];
+const temp__23171__auto___65 = judge_30(steps, hits_64);
+if (squint_core.truth_(temp__23171__auto___65)) {
+const ns_66 = temp__23171__auto___65;
+return out_29.push(({"beat": q, "late": late_21, "moves": moves_58, "voice": v, "hits": hits_64, "motive": squint_core.get(of_59, "motive"), "id": `${((squint_core.truth_(Ms)) ? ("") : ("~"))??''}${v??''}${":"}${rhythm??''}${":"}${moves_58.join(" ")??''}`, "kind": squint_core.get(of_59, "kind"), "notes": ns_66, "rhythm": rhythm, "sounds": (() => {
+const heard_67 = sounds_of(ns_66, has_28, squint_core.get(y_11, "midi"));
 if (late_21) {
-(squint_core.get(heard_66, "struck")[0] = false)};
-return heard_66;
+(squint_core.get(heard_67, "struck")[0] = false)};
+return heard_67;
 
-})(), "far": squint_core.get(of_58, "far")}));
+})(), "far": squint_core.get(of_59, "far")}));
 };
 };
 } else {
-for (let G__67 of squint_core.iterable(((squint_core.truth_(Ms)) ? ([-5, -4, -3, -2, -1, 1, 2, 3, 4, 5]) : ([-2, -1, 1, 2])))) {
-const d_68 = G__67;
-const s_69 = (here_56 + d_68);
-const step_QMARK__70 = (Math.abs(d_68) === 1);
-const to_71 = squint_core.conj(moves, d_68);
+for (let G__68 of squint_core.iterable(((squint_core.truth_(Ms)) ? ([-5, -4, -3, -2, -1, 1, 2, 3, 4, 5]) : ([-2, -1, 1, 2])))) {
+const d_69 = G__68;
+const s_70 = (here_57 + d_69);
+const step_QMARK__71 = (Math.abs(d_69) === 1);
+const to_72 = squint_core.conj(moves, d_69);
 if (squint_core.truth_((() => {
-const and_74_75 = (() => {
-const or_72_73 = has_27(here_56);
-if (squint_core.truth_(or_72_73)) {
-return or_72_73} else {
-return step_QMARK__70};
+const and_75_76 = (() => {
+const or_73_74 = has_28(here_57);
+if (squint_core.truth_(or_73_74)) {
+return or_73_74} else {
+return step_QMARK__71};
 
 })();
-if (squint_core.truth_(and_74_75)) {
-const and_80_81 = (() => {
-const or_76_77 = has_27(s_69);
-if (squint_core.truth_(or_76_77)) {
-return or_76_77} else {
-if (step_QMARK__70) {
-const and_78_79 = has_27(here_56);
-if (squint_core.truth_(and_78_79)) {
+if (squint_core.truth_(and_75_76)) {
+const and_81_82 = (() => {
+const or_77_78 = has_28(s_70);
+if (squint_core.truth_(or_77_78)) {
+return or_77_78} else {
+if (step_QMARK__71) {
+const and_79_80 = has_28(here_57);
+if (squint_core.truth_(and_79_80)) {
 return squint_core.not(((late_21) ? ((squint_core.count(moves) === 0)) : (late_21)))} else {
-return and_78_79};
+return and_79_80};
 } else {
-return step_QMARK__70}};
+return step_QMARK__71}};
 
 })();
-if (squint_core.truth_(and_80_81)) {
+if (squint_core.truth_(and_81_82)) {
 if ((Ms == null)) {
 return true} else {
 return squint_core.some((function (M) {
-if ((off(M, to_71, 1, late_21) <= spare_22)) {
+if ((off(M, to_72, 1, late_21) <= spare_22)) {
 return true} else {
-return (off(M, to_71, -1, late_21) <= spare_22)};
+return (off(M, to_72, -1, late_21) <= spare_22)};
 
 }), Ms)}} else {
-return and_80_81};
+return and_81_82};
 } else {
-return and_74_75};
+return and_75_76};
 
 })())) {
-go_55(squint_core.conj(steps, s_69), to_71)}
+go_56(squint_core.conj(steps, s_70), to_72)}
 }
 return null};
 
 });
-go_55([s0_23], []);
-return out_28;
+go_56([s0_23], []);
+return out_29;
 };
 
 };
@@ -569,7 +579,7 @@ var shape_id = function (f) {
 return `${squint_core.get(f, "rhythm")??''}${" "}${squint_core.mapv(sign, ((squint_core.truth_(squint_core.get(f, "late"))) ? (squint_core.get(f, "moves").slice(1)) : (squint_core.get(f, "moves")))).join(" ")??''}`;
 
 };
-var stock = function (P, r) {
+var stock = function (P, r, from, to) {
 const Ms_1 = motives(P);
 const end_2 = (squint_core.get(P, "T") - squint_core.get(P, "last"));
 const ran_3 = squint_core.filterv((function (n) {
@@ -580,10 +590,10 @@ return and_4_5};
 
 }), squint_core.vec(squint_core.mapcat(squint_core.identity, squint_core.get(r, "lines"))));
 return squint_core.mapv((function (q) {
-if (squint_core.truth_(((squint_core.empty_QMARK_(Ms_1)) || (((squint_core.not(squint_core.get(squint_core.get(r, "setting"), "voices"))) || ((((q >= end_2)) || (squint_core.some((function (n) {
+if (squint_core.truth_(((squint_core.empty_QMARK_(Ms_1)) || (((((!(from == null)) && ((((q < from)) || ((q >= to)))))) || (((squint_core.not(squint_core.get(squint_core.get(r, "setting"), "voices"))) || ((((q >= end_2)) || (squint_core.some((function (n) {
 return (Math.floor((squint_core.get(n, "at") / l.BEAT)) === q);
 
-}), ran_3))))))))) {
+}), ran_3))))))))))) {
 return []} else {
 return squint_core.vec(squint_core.mapcat((function (v) {
 return squint_core.vec(squint_core.mapcat((function (rh) {
@@ -1258,4 +1268,4 @@ return [[f, "motive"]]};
 
 };
 
-export { shares, stock, kind_words, manners, LATE, both_go_on, counters, kind_of, filled, goes_on, again_the_same, links, late_again, rhythms, voice_words, draw, linking, SIXTEENTH, answered, in_voice, motives, PER_BEAT, motive, note_at, world }
+export { shares, stock, kind_words, manners, LATE, both_go_on, counters, kind_of, filled, goes_on, again_the_same, links, late_again, rhythms, voice_words, draw, linking, SIXTEENTH, answered, moves_of, in_voice, motives, PER_BEAT, motive, note_at, world }
