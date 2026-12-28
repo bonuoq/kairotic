@@ -111,7 +111,7 @@
    :en "A knob from one to the other, without losing the place in the breath."
    :es "Un mando que va de uno a otro sin perder el sitio en la respiración."}
 
-  {:do [[:repl (box :b23 "knob -1 1 0 drift" 150 350) (doseq [[b i] [[:b11 0] [:b12 0] [:b15 5] [:b16 5]]] (connect :b23 0 b i))]]
+  {:do [[:repl (box :b23 "knob -1 1 0 drift" 150 350) (doseq [[b i] [[:b10 0] [:b11 0] [:b12 0] [:b15 5] [:b16 5]]] (connect :b23 0 b i))]]
    :en "How far the harmonics drift from the low note, in both, stretched above 0 and compressed below it: an ensemble can, a real voice or a real reed cannot."
    :es "Cuánto se apartan los armónicos de la nota grave, en los dos, expandidos por encima de 0 y comprimidos por debajo: un conjunto puede; una voz o una lengüeta de verdad, no."}
 

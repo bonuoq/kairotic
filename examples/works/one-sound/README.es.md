@@ -25,7 +25,8 @@ Stockhausen, usa canto de armónicos, y sí influyó en él.
 - **`drift`** desafina los armónicos con la nota grave, en los tres. El armónico *n* va a n^(1 + 0,08 · drift) veces la
   nota grave, así que los agudos se apartan más: por encima de 0 la serie se expande, por debajo se comprime, y en 1 o −1
   cada octava es casi un semitono más ancha o más estrecha. Entonces el sonido del conjunto se
-  deshace, y la melodía del canto o del arpa de boca se aparta de su bordón. Un conjunto puede hacerlo; una voz o una
+  deshace, y la melodía del canto o del arpa de boca se aparta de su bordón. El dibujo
+  enseña adónde va cada armónico y, en gris, dónde estaba. Un conjunto puede hacerlo; una voz o una
   lengüeta de verdad, no, porque sus armónicos van con su nota grave.
 
 ## Qué simplifica

@@ -24,7 +24,8 @@ did influence him.
 - **`drift`** takes the harmonics out of tune with the low note, in the three. Harmonic *n* goes to n^(1 + 0.08 · drift)
   times the low note, so the high ones go further: above 0 the series is stretched, below 0 compressed, and at 1 or −1 each
   octave is almost a semitone wider or narrower. Then the sound of the ensemble
-  comes apart, and the melody of the singer or of the jaw harp leaves its drone. An ensemble can do it; a real voice or a
+  comes apart, and the melody of the singer or of the jaw harp leaves its drone. The drawing
+  shows where each harmonic goes, and in grey where it was. An ensemble can do it; a real voice or a
   real reed cannot, since their harmonics go with their low note.
 
 ## What it simplifies

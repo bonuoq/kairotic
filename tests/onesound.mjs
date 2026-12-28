@@ -41,4 +41,9 @@ export async function onesound(page, check) {
   const where = await cljs(page, `(let [c ${read("sound")} args (into {} (:args c)) p (second (first (filter (fn [[i]] (= 1 i)) (:out ((:receive c) {:inlet 0 :value :bang :args args :state nil})))))]
       [(mapv (fn [e] [(:freq e) (:dur e)]) (take 2 ((:make p)))) (mapv (fn [b] (:now (:state ((:receive c) {:inlet 1 :value b :args args :state nil})))) [0 3 4 15 16 17])])`);
   check("sound: it gives a player its beats, silent, and shows every one of them", where === "[[[:rest 1] [:rest 1]] [0 3 4 15 0 1]]", where);
+  const drift = await cljs(page, `(let [c ${read("sound")} args (into {} (:args c)) r (fn [x] ((:receive c) {:inlet 0 :value [:drift x] :args args :state nil}))
+      dots (fn [x] (mapv :cy (keep (fn [[k m]] (when (and (= :circle k) (= 4 (:hit m)) ) m)) ((:draw c) {:shown (:show (r x)) :args args}))))
+      grab (fn [x] ((:gesture c) {:hit 4 :x 0 :y (first (dots x)) :start (:show (r x))}))]
+      [(:out (r 1)) (apply > (mapv (comp first dots) [-1 0 1])) (mapv grab [-1 0 1])])`);
+  check("sound: drift moves a dot up or down, sends nothing, and a dot pressed where it is drawn keeps its harmonic", drift === "[nil true [[:melody 4 12] [:melody 4 12] [:melody 4 12]]]", drift);
 }
