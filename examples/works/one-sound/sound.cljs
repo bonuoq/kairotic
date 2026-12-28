@@ -10,12 +10,12 @@
       high 13
       sound (fn [args state] {:melody (or (:melody state) (mapv args ms)) :levels (or (:levels state) (mapv args ls))})
       ;; how high harmonic k is, in times the low note: k in the series, and further when it drifts (the sounds' own rule)
-      bend (fn [drift] (+ 1 (* 0.08 (or drift 0))))
+      bend (fn [drift] (+ 1 (* 0.04 (or drift 0))))
       height (fn [k drift] (js/Math.pow k (bend drift)))
       ;; that height is a row (there is room above for the sixteenth stretched), beat i a column
-      y (fn [h] (- 190 (* 9 h)))
+      y (fn [h] (- 190 (* 10 h)))
       x (fn [i] (+ 88 (* 17 i)))
-      harmonic-at (fn [py drift] (let [k (js/Math.round (js/Math.pow (max 0 (/ (- 190 py) 9)) (/ 1 (bend drift))))] (if (< k low) 0 (min k high))))
+      harmonic-at (fn [py drift] (let [k (js/Math.round (js/Math.pow (max 0 (/ (- 190 py) 10)) (/ 1 (bend drift))))] (if (< k low) 0 (min k high))))
       level-at (fn [px] (api/clamp (js/Math.round (/ (- px 26) 5)) 0 9))
       ;; the beats of the breath, silent: for a player that only says which one it is
       beats (api/pbind-pattern {:freq :rest :dur 1} {:repeat :inf})
@@ -62,9 +62,9 @@
                         [(when off? [:line {:x1 88 :y1 (y k) :x2 352 :y2 (y k) :stroke :grid :weight 1}])
                          [:line {:x1 74 :y1 (y k) :x2 88 :y2 (at k) :stroke :soft :weight (+ 0.3 (/ l 5)) :opacity 0.45}]
                          [:line {:x1 88 :y1 (at k) :x2 352 :y2 (at k) :stroke :soft :weight (+ 0.3 (/ l 5)) :opacity 0.45}]
-                         [:rect {:x 24 :y (- (y k) 4.5) :w 50 :h 9 :fill :bg :opacity 0.01 :hit (+ 100 k)}]
-                         [:rect {:x 26 :y (- (y k) 3) :w (max 1.5 (* 5 l)) :h 6 :fill :soft :hit (+ 100 k)}]
-                         [:text {:x 21 :y (+ (y k) 3) :anchor :end :size 8 :fill :soft} (str k)]])
+                         [:rect {:x 24 :y (- (y k) 5) :w 50 :h 10 :fill :bg :opacity 0.01 :hit (+ 100 k)}]
+                         [:rect {:x 26 :y (- (y k) 3.5) :w (max 1.5 (* 5 l)) :h 7 :fill :soft :hit (+ 100 k)}]
+                         [:text {:x 21 :y (+ (y k) 3) :anchor :end :size 9 :fill :soft} (str k)]])
                       hs levels)
               (mapcat (fn [i k]
                         [[:rect {:x (- (x i) 8) :y 8 :w 17 :h 176 :fill :bg :opacity 0.01 :hit i}]

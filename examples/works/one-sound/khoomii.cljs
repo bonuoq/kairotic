@@ -6,7 +6,7 @@
       ;; harmonic k as written: the nearest quarter tone, x how far it has drifted (the same rule as partiels)
       note-names ["c" "c#" "d" "d#" "e" "f" "f#" "g" "g#" "a" "a#" "b"]
       pitch (fn [x k]
-              (let [q (/ (js/Math.round (* 2 (+ 40 (* 12 (+ 1 (* 0.08 x)) (js/Math.log2 k))))) 2) m (js/Math.floor q)]
+              (let [q (/ (js/Math.round (* 2 (+ 40 (* 12 (+ 1 (* 0.04 x)) (js/Math.log2 k))))) 2) m (js/Math.floor q)]
                 (cond-> {:pitch (str (nth note-names (mod m 12)) (dec (js/Math.floor (/ m 12))))} (> q m) (assoc :cents 50))))
       ;; [[harmonic beats] …]: the same one in the next beat is one longer note
       runs (fn [melody] (mapv (fn [g] [(first g) (count g)]) (partition-by identity melody)))
@@ -56,7 +56,7 @@
                        [1 (if voice? (line (runs melody) (fn [k] (* k e2)) 0.6) silence)]
                        [0 (if voice? (line (breaths melody) (constantly e2) 0.6) silence)]]))})]
   {:class "khoomii" :license "MPL-2.0"
-   :doc "A low E held in one breath, and over it the melody of its harmonics that the mouth brings out: sung (khöömii), or on a jaw harp. [:drift -1…1] stretches the series (above 0) or compresses it (below): harmonic k at k^(1 + 0.08 drift) times the low note, in the score (the sounds take it on their own)."
+   :doc "A low E held in one breath, and over it the melody of its harmonics that the mouth brings out: sung (khöömii), or on a jaw harp. [:drift -1…1] stretches the series (above 0) or compresses it (below): harmonic k at k^(1 + 0.04 drift) times the low note, in the score (the sounds take it on their own)."
    :usage "khoomii" :io [1 4]
    :help {:inlets ["[:sound {:melody [harmonic …]}] · [:by :voice] · [:by :harp] · [:drift -1…1]"]
           :outlets ["the low note of the voice: a pattern, for a player" "the harmonics the voice brings out" "the jaw harp, both at once" "the score: a tree, for a score"]}

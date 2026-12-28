@@ -25,7 +25,7 @@
       ;; the pitch an instrument plays: the nearest quarter tone, as the sounds do (sounds.edn has the same rule)
       note-names ["c" "c#" "d" "d#" "e" "f" "f#" "g" "g#" "a" "a#" "b"]
       pitch (fn [x k]
-              (let [q (/ (js/Math.round (* 2 (+ e2-midi (* 12 (+ 1 (* 0.08 x)) (js/Math.log2 k))))) 2) m (js/Math.floor q)]
+              (let [q (/ (js/Math.round (* 2 (+ e2-midi (* 12 (+ 1 (* 0.04 x)) (js/Math.log2 k))))) 2) m (js/Math.floor q)]
                 (cond-> {:pitch (str (nth note-names (mod m 12)) (dec (js/Math.floor (/ m 12))))} (> q m) (assoc :cents 50))))
       voice (fn [part bars] (into [:voice {:name part}] (map (fn [b] (into [:measure {:meter [4 4]}] b)) bars)))
       ;; each harmonic where it comes in, with its number, and the whole chord once they are all there
@@ -41,7 +41,7 @@
                (voice "trombone" [[[:note {:pitch "e2" :dur 4}]] [[:rest {:dur 4}]] [[:rest {:dur 4}]] [[:rest {:dur 4}]]])
                (voice "double bass" [(conj (vec (repeat 3 [:note {:pitch "e1" :dur 1}])) [:rest {:dur 1}]) [[:rest {:dur 4}]] [[:rest {:dur 4}]] [[:rest {:dur 4}]]])])]
   {:class "partiels" :license "MPL-2.0"
-   :doc "The harmonics of a low E shared out among instruments, that enter one by one from low to high, sound together as one timbre, and leave: a breath of sixteen beats. [:drift -1…1] stretches the series (above 0) or compresses it (below): harmonic k at k^(1 + 0.08 drift) times the low note, in the score (the sounds take it on their own)."
+   :doc "The harmonics of a low E shared out among instruments, that enter one by one from low to high, sound together as one timbre, and leave: a breath of sixteen beats. [:drift -1…1] stretches the series (above 0) or compresses it (below): harmonic k at k^(1 + 0.04 drift) times the low note, in the score (the sounds take it on their own)."
    :usage "partiels" :io [1 4]
    :help {:inlets ["[:sound {:levels [level …]}] · [:drift -1…1]"]
           :outlets ["trombone and double bass: a pattern, for a player" "winds" "strings" "the score: a tree, for a score"]}

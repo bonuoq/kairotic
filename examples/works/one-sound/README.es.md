@@ -22,9 +22,9 @@ Stockhausen, usa canto de armónicos, y sí influyó en él.
 - **Conjunto.** El trombón y el contrabajo dan el mi grave; después entra cada armónico, de grave a agudo, en un
   instrumento. ¿Hasta cuándo oyes muchas notas y desde cuándo un solo sonido? Arrastra una barra: ese instrumento toca más
   fuerte.
-- **`drift`** desafina los armónicos con la nota grave, en los tres. El armónico *n* va a n^(1 + 0,08 · drift) veces la
+- **`drift`** desafina los armónicos con la nota grave, en los tres. El armónico *n* va a n^(1 + 0,04 · drift) veces la
   nota grave, así que los agudos se apartan más: por encima de 0 la serie se expande, por debajo se comprime, y en 1 o −1
-  cada octava es casi un semitono más ancha o más estrecha. Entonces el sonido del conjunto se
+  cada octava es un cuarto de tono más ancha o más estrecha, y el armónico 16 queda a un tono de su sitio. Entonces el sonido del conjunto se
   deshace, y la melodía del canto o del arpa de boca se aparta de su bordón. El dibujo
   enseña adónde va cada armónico y, en gris, dónde estaba. Un conjunto puede hacerlo; una voz o una
   lengüeta de verdad, no, porque sus armónicos van con su nota grave.

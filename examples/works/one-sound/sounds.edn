@@ -17,7 +17,7 @@ gain = hslider(\"gain\", 0.5, 0, 1, 0.01);
 gate = button(\"gate\");
 drift = hslider(\"drift\", 0, -1, 1, 0.001);
 // the higher the harmonic, the further it drifts (up above 0, down below it) from the low note, which stays: no real voice can
-away = exp(0.08 * (drift : si.smoo) * log(max(1, freq / 82.4069)));
+away = exp(0.04 * (drift : si.smoo) * log(max(1, freq / 82.4069)));
 jitter = 1 + 0.003 * os.osc(4.7);
 cords = os.sawtooth(82.4069 * away * jitter);
 process = cords : fi.resonbp(freq * away, 30, 1 / 30) : fi.resonbp(freq * away, 30, 1 / 30) : *(en.asr(0.05, 1, 0.06, gate) * gain * 4);"
@@ -30,7 +30,7 @@ gate = button(\"gate\");
 drift = hslider(\"drift\", 0, -1, 1, 0.001);
 e2 = 82.4069;
 // the higher the harmonic, the further it drifts (up above 0, down below it) from the reed, which stays: no real jaw harp can
-away = exp(0.08 * (drift : si.smoo) * log(max(1, freq / e2)));
+away = exp(0.04 * (drift : si.smoo) * log(max(1, freq / e2)));
 pluck = en.ar(0.002, 0.8, gate);
 reed = os.sawtooth(e2) : fi.highpass(1, 200);
 mouth = os.sawtooth(e2 * away) : fi.highpass(1, 200) : fi.resonbp(freq * away, 16, 1 / 16) : fi.resonbp(freq * away, 10, 1 / 10);
@@ -51,7 +51,7 @@ gate = button(\"gate\");
 drift = hslider(\"drift\", 0, -1, 1, 0.001);
 // the higher the harmonic, the further it drifts (up above 0, down below it); then the nearest quarter tone, as an instrument plays it
 e2 = 82.4069;
-key = 40 + 12 * (1 + 0.08 * drift) * log(max(1, freq / e2)) / log(2);
+key = 40 + 12 * (1 + 0.04 * drift) * log(max(1, freq / e2)) / log(2);
 f = (floor(2 * key + 0.5) / 2) : ba.midikey2hz : si.smoo;
 process = (os.osc(f) + 0.12 * os.osc(3 * f) + 0.12 * (no.noise : fi.resonbp(f, 8, 1 / 8))) * en.asr(0.5, 1, 1.5, gate) * gain * 0.13 <: _ * 0.8, _ * 0.5;"
  :strings "import(\"stdfaust.lib\");
@@ -63,6 +63,6 @@ gate = button(\"gate\");
 drift = hslider(\"drift\", 0, -1, 1, 0.001);
 // the higher the harmonic, the further it drifts (up above 0, down below it); then the nearest quarter tone, as an instrument plays it
 e2 = 82.4069;
-key = 40 + 12 * (1 + 0.08 * drift) * log(max(1, freq / e2)) / log(2);
+key = 40 + 12 * (1 + 0.04 * drift) * log(max(1, freq / e2)) / log(2);
 f = (floor(2 * key + 0.5) / 2) : ba.midikey2hz : si.smoo;
 process = (os.sawtooth(f) : fi.lowpass(2, 1.6 * f + 200)) * en.asr(0.7, 1, 1.5, gate) * gain * 0.13 <: _ * 0.5, _ * 0.8;"}
