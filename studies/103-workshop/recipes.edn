@@ -1,0 +1,72 @@
+; SPDX-License-Identifier: MPL-2.0
+; Recipes: how some bars of a work become an exercise. Each says where in the work it looks (:bars, :parts), what it keeps
+; and what may change, and how the player is judged (Study 81's :rubric). The reader's choices are in the notebook's work
+; (notebooks/op5-2.work.edn); the music is in works/.
+{:ladder
+ {:make :levels
+  :bars [26 34]
+  :parts {:cello 0 :right 1 :left 2}
+  :melody :cello
+  ; The levels, from the frame to the page as printed. A melody note is [bar beat from-bar from-beat]: the note that begins at
+  ; that place of the score, and where the level puts it; it lasts until the next one. Written by hand: Study 61's reduction does
+  ; not find them (see the README).
+  :levels
+  [{:id :frame :melody [[26 2 26 0] [27 0 27 0] [28 2 28 0] [29 0 29 0] [30 2 30 0] [31 0 31 0] [32 2 32 0] [33 1 33 0] [34 0 34 0]]
+    :bass :bar :chords nil
+    :title {:en "The climb" :es "La subida"}
+    :why {:en "B♭, C, D, E♭: each upbeat climbs one step over a bass that climbs too, and D falls to G. The notes that come late on the page are put here where their bar begins."
+          :es "Si♭, do, re, mi♭: cada anacrusa sube un grado sobre un bajo que también sube, y el re cae a sol. Las notas que en la página llegan tarde están aquí al principio de su compás."}}
+   {:id :sighs :melody [[26 2 26 2] [27 0 27 0] [27 2.5 27 2] [28 1 28 0] [28 2 28 2] [29 0 29 0] [29 2.5 29 2] [30 1 30 0] [30 2 30 2] [31 0 31 0] [31 2.5 31 2] [32 1 32 0] [32 2 32 2] [33 1 33 0] [33 2 33 2] [34 0 34 0]]
+    :bass :bar :chords :bar
+    :title {:en "Down and up again" :es "Caer y volver a subir"}
+    :why {:en "Each step of the climb falls back before the next one: under B♭, C, D, E♭ there is a second line, F♯, G, A, going up as well."
+          :es "Cada grado de la subida vuelve a caer antes del siguiente: debajo de si♭, do, re, mi♭ hay otra línea, fa♯, sol, la, que también sube."}}
+   {:id :tune :melody :all :bass :all :chords :beat
+    :title {:en "The tune, over chords" :es "La melodía, sobre acordes"}
+    :why {:en "The leaning notes are here: G on F♯, A on G, B♭ on A. The triplets are still chords, to hear what they are made of."
+          :es "Aquí están las apoyaturas: sol sobre fa♯, la sobre sol, si♭ sobre la. Los tresillos son todavía acordes, para oír de qué están hechos."}}
+   {:id :page :melody :all :bass :all :chords :all
+    :title {:en "As it is written" :es "Como está escrito"}
+    :why {:en "The triplets run under the tune: three against its two quavers in bars 27, 29 and 31. Only the last bar is changed, to close here."
+          :es "Los tresillos corren bajo la melodía: tres contra sus dos corcheas en los compases 27, 29 y 31. Solo cambia el último compás, para cerrar aquí."}}]
+  :rubric {:pulse 0.4 :structural 0.4 :surface 0.2}}
+
+ :leap
+ {:make :sequence
+  :bars [26 39]
+  ; What is looked for, a bar of three crotchets: the first leans on the second, a step below it, and the third leaps up.
+  :find {:parts [0 1] :step -1 :leap [:>= 2]}
+  ; The exercise is a sequence of three of them. It always climbs a step a time, whatever the leap: the scale that comes back
+  ; grows with it. In G minor, with a fifth, it is bars 28 to 34 of the cello.
+  :keep [:rhythm :leaning :climb]
+  :vary {:key 12 :leap [4 8]}
+  :links 3
+  :rubric {:pulse 0.3 :structural 0.4 :surface 0.3}}
+
+ :phrase
+ {:make :weights
+  :bars [26 34]
+  :melody 0
+  ; Three ways to weigh the same notes, each a point of the same three numbers.
+  :readings
+  [{:id :sigh :set {:lean 0.6 :leap 0.2 :grow 0.1}
+    :title {:en "The sigh" :es "El suspiro"}
+    :why {:en "The dissonance weighs and its resolution is let go, as when speaking: two notes, one syllable."
+          :es "La disonancia pesa y su resolución se suelta, como al hablar: dos notas, una sílaba."}
+    :image {:en "Someone who sighs at every step, and climbs all the same." :es "Alguien que suspira en cada escalón, y aun así sube."}}
+   {:id :question :set {:lean 0.2 :leap 0.8 :grow 0.2}
+    :title {:en "The question" :es "La pregunta"}
+    :why {:en "The leap weighs: the short note is thrown up and stays in the air, and the slur after it answers."
+          :es "Pesa el salto: la nota picada se lanza hacia arriba y queda en el aire, y la ligadura que sigue le contesta."}
+    :image {:en "The same question, asked louder each time to someone who does not reply." :es "La misma pregunta, cada vez más insistente, a alguien que no responde."}}
+   {:id :climb :set {:lean 0.2 :leap 0.3 :grow 0.9}
+    :title {:en "The climb" :es "La subida"}
+    :why {:en "Nothing weighs inside a bar; each bar weighs more than the last, up to E♭, the highest note."
+          :es "Nada pesa dentro del compás; cada compás pesa más que el anterior, hasta el mi♭, la nota más alta."}
+    :image {:en "Water rising behind a door." :es "Agua que sube detrás de una puerta."}}]
+  ; Elsewhere in the repertoire: the same two notes, falling a semitone, in another place of the bar.
+  :beside
+  {:title "Mozart, K. 550, I" :fifths -2 :meter [4 4] :first 0 :clef "G2"
+   :bars ["r/3 (Eb5/.5 D5/.5)" "D5/1 (Eb5/.5 D5/.5) D5/1 (Eb5/.5 D5/.5)" "D5/1 Bb5/1 r/2"]
+   :why {:en "Mozart's G minor symphony has the same falling semitone, E♭ to D, before the beat: there the D gets the weight. In Beethoven the note that leans is on the beat. Hear one after the other."
+         :es "La Sinfonía en sol menor de Mozart tiene el mismo semitono que cae, mi♭ a re, antes del tiempo: allí el peso llega con el re. En Beethoven la nota que se apoya está en el tiempo. Oye una detrás de otra."}}}}

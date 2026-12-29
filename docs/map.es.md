@@ -38,6 +38,7 @@ Todo lo demás se construye sobre esto: una obra es EDN, con toda su historia.
 - 🔴 Ejercicios como datos — Estudio 81 [#613](https://github.com/bonuoq/kairotic/discussions/613): vistas con nombre, niveles, cifrados y ramas; corre como un plan
 - 🟡 Plegar la historia — la History se lee a varias distancias (cada cambio, por caja, por tipo, pasajes de marca a marca) sin olvidar nada, y enseña los cambios de la caja seleccionada; Estudio 92 [#298](https://github.com/bonuoq/kairotic/discussions/298)
 - 🔴 Un cuaderno para aprender — Estudio 98 [#650](https://github.com/bonuoq/kairotic/discussions/650): páginas sobre una sola línea de música: oírla, encontrar de oído qué ha cambiado, tocarla, responderla en código, construir su sonido, escribir una pieza propia
+- 🔴 Una obra desmontada para estudiarla — Estudio 103 [#650](https://github.com/bonuoq/kairotic/discussions/650): unos compases de una obra como ejercicios hechos por recetas: leerlos nivel a nivel, practicar una figura sola, pesar la frase
 
 ## Patcher y código (`app`, `code`, `corefns`)
 

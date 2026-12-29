@@ -1,0 +1,59 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 103 · workshop · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" style="width:1280px;height:1000px;border:0"></iframe>
+<script type="module">
+// The study's page in a frame, used as a player would: levels, a study played on the keys, weights dragged, recipes rewritten.
+const results = [], errors = [], is = (what, ok) => results.push([what, !!ok]);
+localStorage.removeItem("kairotic.workshop.op5-2"); localStorage.setItem("kairotic.lang", "en");
+const frame = document.getElementById("page"); let w, d;
+const wait = async (ok, ms = 60000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch {} await new Promise((r) => setTimeout(r, 40)); } return false; };
+const load = async () => { frame.src = "../index.html"; await new Promise((r) => frame.addEventListener("load", r, { once: true })); w = frame.contentWindow; d = frame.contentDocument; w.addEventListener("error", (e) => errors.push(String(e.message || e))); return wait(() => w.kairoticWorkshopPage && d.querySelector(".score svg")); };
+const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)], V = (n) => w.kairoticWorkshopPage.value(n), P = () => w.kairoticWorkshopPage;
+const click = (s) => { const el = typeof s === "string" ? $(s) : s; if (!el) throw new Error("no " + s); el.dispatchEvent(new w.MouseEvent("click", { bubbles: true })); };
+const point = (el, type, x) => el.dispatchEvent(new w.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x }));
+const heads = (s) => $$(`[data-score='${s}'] .note`).length;
+// (the clock by hand: every note of the exercise at its time)
+const playAll = (n) => { const p = P(), t0 = 1000, tempo = V(n).tempo, evs = p.take().evs; p.open(); for (const e of evs) { p.clock(t0 + e.beat * 60 / tempo); p.heard(e.midi); } const end = Math.max(...evs.map((e) => e.beat + e.dur)); p.clock(t0 + end * 60 / tempo + 4); if (p.take()) p.judge(); };
+try {
+  is("the page loads, with the ladder", await load() && $$(".page").length === 1);
+  const n0 = heads("@ladder"); is(`the frame: ${n0} notes, and the page below with what it leaves out in half light`, n0 === 18 && $$("[data-score='@ladder/page'] .out").length > 40 && $$("[data-score='@ladder/page'] .note:not(.out)").length > 0);
+  click("#p-ladder [data-v='2']"); is(`level 2: more notes (${heads("@ladder")}), the number in the text too`, heads("@ladder") > n0 && $("#p-ladder .live").textContent === "2");
+  click("#p-ladder [data-v='3']"); is("level 3 is the page, once", heads("@ladder") > 100 && !$("[data-score='@ladder/page']"));
+  click("#p-ladder [data-v='0']");
+  click("#p-ladder [data-act='play']"); is("counted in: the keys are shown", !!P().take() && !!$(".keys svg"));
+  P().heard(58); is("a note before the count ends is not taken", P().take().played === 0);
+  playAll("@ladder");
+  is(`played: what happened is told, with no mark (${$("#p-ladder .say").textContent.trim()})`, /9 of 9 notes/.test($("#p-ladder .say").textContent) && !/%|\d\.\d/.test($("#p-ladder .say").textContent));
+  is(`…and the next level offered (${P().offers().join(" ")})`, P().offers().length === 1 && /0 → 1/.test($(".offer").textContent));
+  click(".offer"); is("taken: level 1", V("@ladder").level === 1 && $$("[data-score='@ladder'] .note").length > n0);
+
+  click("[data-go='leap']"); is("the leap: 60 studies, the sonata's one marked and chosen", $$("[data-act='cell']").length === 60 && $("td .home").getAttribute("aria-pressed") === "true");
+  const before = $("[data-score='@leap']").innerHTML; click("[data-leap='7'][data-key='3']"); is("another is another score", V("@leap").leap === 7 && V("@leap").key === 3 && $("[data-score='@leap']").innerHTML !== before);
+  click("#p-leap [data-act='play']"); playAll("@leap"); is(`played, it is filled in (${P().offers().join(" ")})`, $("[data-leap='7'][data-key='3']").classList.contains("done") && P().offers().includes("leap"));
+  click("#player [data-v='\"piano\"']"); is("the pianist's study is higher, in the treble clef", V("@player").instrument === "piano" && $("[data-score='@leap']").innerHTML !== before); click("#player [data-v='\"cello\"']");
+
+  click("[data-go='phrase']"); const bars = () => $$(".weights rect").map((r) => +r.getAttribute("height"));
+  is(`the phrase: a weight under each note (${bars().length})`, bars().length === heads("@phrase"));
+  const flat = P().weight("m28-1-0"); const live = $$("#p-phrase .live")[0];
+  point(live, "pointerdown", 100); point(d.body, "pointermove", 160); point(d.body, "pointerup", 160);
+  is(`a number dragged weighs the notes (${flat} → ${P().weight("m28-1-0")})`, V("@phrase").lean > 0 && P().weight("m28-1-0") > flat && P().offers().includes("ladder"));
+  is("no image is shown before it is asked for", !$(".readings i")); click("#p-phrase [data-act='images']"); is("…then one for each", $$(".readings i").length === 3);
+  click("[data-act='reading'][data-id='question']"); is("a reading is three numbers", V("@phrase").leap === 0.8 && $("[data-id='question']").getAttribute("aria-pressed") === "true"); click("#p-phrase [data-act='stop']");
+  const im = $("#image"); im.value = 'She says "no"'; im.dispatchEvent(new w.Event("input", { bubbles: true })); is("an image of one's own is kept", V("@phrase").image === 'She says "no"');
+
+  const rt = $("#recipes-text"), src = rt.value, write = (s) => { rt.value = s; rt.dispatchEvent(new w.Event("input", { bubbles: true })); };
+  write(src.replace(":leap [4 8]", ":leap [4 6]")); is(`a recipe rewritten: its grid follows, and the leap chosen comes within it (${V("@leap").leap})`, $$("[data-act='cell']").length === 36 && V("@leap").leap === 6);
+  write(src.replace(":make :levels", ":make :nothing")); is(`one that cannot be is told, and the pages stay (${$("#recipes-wrong").textContent.slice(0, 70)})`, $("#recipes-wrong").textContent.length > 10 && $$("[data-act='cell']").length === 36); write(src);
+  click("#lang"); is("in Spanish", /La escalera/.test($("#map").textContent) && $("#image").value === 'She says "no"');
+  is("loaded again, what was chosen is still there", await load() && V("@phrase").leap === 0.8 && V("@leap").leap === 6);
+  click("#again"); is("start over: as it was written", V("@phrase").leap === 0 && V("@ladder").level === 0);
+} catch (e) { errors.push(String(e.stack || e)); }
+is(`no errors on the page (${errors.join(" · ")})`, !errors.length);
+localStorage.removeItem("kairotic.workshop.op5-2"); localStorage.removeItem("kairotic.lang");
+const bad = results.filter((r) => !r[1]);
+document.getElementById("out").textContent = `${results.length - bad.length} / ${results.length} passed\n\n` + results.map(([x, ok]) => (ok ? "  ok   " : "  FAIL ") + x).join("\n");
+window.kairoticResults = { total: results.length, failed: bad.map((r) => r[0]) };
+</script>
