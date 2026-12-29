@@ -87,6 +87,19 @@ var row = function(mode, d) {
   }
   ;
 };
+var degree_words = { "IV": "the subdominant", "VII": "the VII", "I": "the tonic", "v": "the minor dominant", "vii": "the diminished vii", "ii": "the ii", "ii-dorian": "the minor ii (Dorian sixth)", "iii": "the iii", "III+": "the augmented III", "iv": "the minor subdominant", "vii7": "the diminished 7th", "Ger": "the augmented 6th", "V/V": "the dominant of the dominant", "Ger-passing": "the augmented 6th", "VI+": "the augmented triad on the flat 6th", "I+": "the tonic with its 5th raised", "V": "the dominant", "VI": "the VI", "vii7/V": "the diminished 7th on the raised 4th", "III": "the III", "V7": "the dominant 7th", "N": "the Neapolitan", "i": "the tonic", "vi": "the vi" };
+var degree_word = function(mode, d) {
+  if (mode === "minor" && d === "IV") {
+    return "the major IV (Dorian sixth)";
+  } else {
+    if (mode === "minor" && d === "iv") {
+      return "the subdominant";
+    } else {
+      return get(degree_words, d);
+    }
+  }
+  ;
+};
 var read_name = function(s) {
   const minor_1 = s.endsWith("m");
   const n_2 = truth_(minor_1) ? s.slice(0, -1) : s;
@@ -161,6 +174,12 @@ var on_chord = (() => {
   }));
   return m_1;
 })();
+var node_of = function(p__8) {
+  const vec___1_4 = p__8;
+  const k_5 = nth(vec___1_4, 0, null);
+  const d_6 = nth(vec___1_4, 1, null);
+  return index.get(`${k_5 ?? ""}${" "}${d_6 ?? ""}`);
+};
 var pc2 = function(f) {
   return mod(7 * mod(f, 12), 12);
 };
@@ -209,6 +228,9 @@ var tonic_of = (() => {
     return m_1.get(k);
   };
 })();
+var number_of = function(e) {
+  return get(e, "id").replace(new RegExp("[ab]$"), "");
+};
 
 // studies/75-voice/kairotic/edn.mjs
 function readEdn(text) {
@@ -305,6 +327,461 @@ function readEdn(text) {
   return v;
 }
 
+// studies/95-modulation/kairotic/sound.mjs
+var tones = function(c) {
+  const vec___1_4 = chord_parts(c);
+  const f_5 = nth(vec___1_4, 0, null);
+  const q_6 = nth(vec___1_4, 1, null);
+  return mapv((function(_PERCENT_1) {
+    return f_5 + _PERCENT_1;
+  }), { "M": [0, 4, 1], "m": [0, -3, 1], "d": [0, -3, -6], "s": [0, 4, 1, -2], "g": [0, 4, 1, 10], "o": [0, -3, -6, -9], "+": [0, 4, 8] }[q_6]);
+};
+var to_six_four = /* @__PURE__ */ new Set(["Ger", "Ger-passing", "VI+", "vii7/V"]);
+var enharmonic_QMARK_ = function(p) {
+  const and_1_2 = get(p, "as");
+  if (truth_(and_1_2)) {
+    return chromatic_QMARK_(node_of(get(p, "in")));
+  } else {
+    return and_1_2;
+  }
+  ;
+};
+var written_again = function(f, ts) {
+  return first(filterv((function(_PERCENT_1) {
+    return fifths_pc(_PERCENT_1) === fifths_pc(f);
+  }), ts));
+};
+var resolves = function(k, d) {
+  const o_1 = get(k, "tonic");
+  const G__1_2 = d;
+  switch (G__1_2) {
+    case "V7":
+      return [[o_1 - 1, [-1, -2]], [o_1 + 5, [1, -4]]];
+      break;
+    case "vii7":
+      return [[o_1 - 4, [-1]], [o_1 + 5, [1, 0]]];
+      break;
+    case "Ger":
+      return [[o_1 + 6, [1]], [o_1 - 4, [-1]]];
+      break;
+    case "Ger-passing":
+      return [[o_1 + 6, [1]], [o_1 - 4, [-1]]];
+      break;
+    case "vii7/V":
+      return [[o_1 + 6, [1, 0]]];
+      break;
+    case "VI+":
+      return [[o_1 - 4, [-1]]];
+      break;
+  }
+  ;
+};
+var last_reading = function(p) {
+  const or_1_2 = get(p, "as");
+  if (truth_(or_1_2)) {
+    return or_1_2;
+  } else {
+    return get(p, "in");
+  }
+  ;
+};
+var state = function(p__2) {
+  const vec___1_4 = p__2;
+  const k_5 = nth(vec___1_4, 0, null);
+  const d_6 = nth(vec___1_4, 1, null);
+  return `${get(read_name(k_5), "mode") ?? ""}${" "}${d_6 ?? ""}`;
+};
+var bass_habits = function(examples) {
+  const out_1 = { "figures": {}, "compound": {}, "simple": {} };
+  const add_2 = (function(m2, k, n) {
+    return m2[k] = n + (() => {
+      const or_3_4 = m2[k];
+      if (truth_(or_3_4)) {
+        return or_3_4;
+      } else {
+        return 0;
+      }
+      ;
+    })();
+  });
+  for (let G__5 of iterable(examples)) {
+    const e_6 = G__5;
+    const n_7 = number_of(e_6) === get(e_6, "id") ? 1 : 0.5;
+    const cs_8 = get(e_6, "chords");
+    const before_9 = (() => {
+      let i_10 = count(cs_8) - 1;
+      while (true) {
+        if (i_10 < 0) {
+          return null;
+        } else {
+          if (contains_QMARK_(/* @__PURE__ */ new Set(["V", "vii"]), nth(last_reading(nth(cs_8, i_10)), 1))) {
+            let j_11 = i_10;
+            while (true) {
+              if (j_11 < 0) {
+                return null;
+              } else {
+                if (contains_QMARK_(/* @__PURE__ */ new Set(["V", "vii"]), nth(last_reading(nth(cs_8, j_11)), 1))) {
+                  let G__12 = j_11 - 1;
+                  j_11 = G__12;
+                  continue;
+                } else {
+                  return nth(last_reading(nth(cs_8, j_11)), 1);
+                }
+              }
+              ;
+              ;
+              break;
+            }
+          } else {
+            let G__13 = i_10 - 1;
+            i_10 = G__13;
+            continue;
+          }
+        }
+        ;
+        ;
+        break;
+      }
+    })();
+    if (truth_(before_9)) {
+      add_2(get(get(e_6, "cadence"), "form") === "compound" ? out_1["compound"] : out_1["simple"], before_9, n_7);
+    }
+    ;
+    for (let G__14 of iterable(range(1, count(cs_8)))) {
+      const i_15 = G__14;
+      const c_16 = nth(cs_8, i_15);
+      const f_17 = get(c_16, "figure");
+      const s_18 = state(last_reading(c_16));
+      const nxt_19 = i_15 + 1 < count(cs_8) ? nth(cs_8, i_15 + 1) : null;
+      const chord_20 = (function(c) {
+        return chord_of(read_name(nth(get(c, "in"), 0)), nth(get(c, "in"), 1));
+      });
+      const again_QMARK__21 = truth_(nxt_19) ? chord_20(nxt_19) === chord_20(c_16) : nxt_19;
+      if (truth_(truth_(again_QMARK__21) ? again_QMARK__21 : f_17 === "6/4" || f_17 === "4/3")) {
+      } else {
+        if (truth_(out_1["figures"][s_18])) {
+        } else {
+          out_1["figures"][s_18] = { "root": 0, "six": 0 };
+        }
+        ;
+        add_2(out_1["figures"][s_18], contains_QMARK_(/* @__PURE__ */ new Set(["6", "6/5"]), f_17) ? "six" : "root", n_7);
+      }
+    }
+  }
+  ;
+  return out_1;
+};
+var bass_trace = function(BH, places3, pins) {
+  const pins_1 = truth_(pins) ? pins : {};
+  const n_2 = count(places3);
+  const entry_3 = (function(id, label2, opts, chosen, by, why2) {
+    return { "step": "bass", "place": { "id": id, "label": label2 }, "chosen": chosen, "by": by, "why": why2, "remain": count(opts), "refused": [], "alternatives": mapv((function(p__3) {
+      const vec___4_7 = p__3;
+      const o_8 = nth(vec___4_7, 0, null);
+      const words_9 = nth(vec___4_7, 1, null);
+      const k_10 = nth(vec___4_7, 2, null);
+      const all_11 = nth(vec___4_7, 3, null);
+      return { "id": o_8, "label": words_9, "topos": null, "claims": [{ "claim": "modulation/bass", "rule": "habit/figure", "by": "engine", "at": [["chord", id]], "odds": k_10, "why": `${words_9 ?? ""}${": "}${k_10 ?? ""}${" of "}${all_11 ?? ""}${" times in Reger"}` }] };
+    }), opts) };
+  });
+  const chords_12 = mapv((function(i) {
+    const p_13 = nth(places3, i);
+    const id_14 = `${i + 1}`;
+    const h_15 = (() => {
+      const or_16_17 = get(get(BH, "figures"), state(last_reading(p_13)));
+      if (truth_(or_16_17)) {
+        return or_16_17;
+      } else {
+        return { "root": 0, "six": 0 };
+      }
+      ;
+    })();
+    const all_18 = get(h_15, "root") + get(h_15, "six");
+    const end_QMARK__19 = i === 0 || i === n_2 - 1;
+    const drawn_20 = enharmonic_QMARK_(p_13);
+    const opts_21 = truth_(drawn_20) ? [["any", "the voices choose", 1, 1]] : end_QMARK__19 ? [["root", "root position", 1, 1]] : [["root", "root position", get(h_15, "root"), all_18], ["six", "6th chord", get(h_15, "six"), all_18]];
+    const pin_22 = pins_1[id_14];
+    const habit_23 = !end_QMARK__19 && get(h_15, "six") > get(h_15, "root") ? "six" : "root";
+    const chosen_24 = truth_(drawn_20) ? "any" : truth_(truth_(pin_22) ? !end_QMARK__19 : pin_22) ? pin_22 : habit_23;
+    return entry_3(id_14, `${"bass of chord "}${id_14}`, opts_21, chosen_24, truth_(truth_(pin_22) ? !end_QMARK__19 && not(drawn_20) : pin_22) ? "musician" : "engine", truth_(drawn_20) ? "a chord written twice: its bass is what the new reading asks, or what moves least" : end_QMARK__19 ? "a way starts and ends on its tonic in root position" : `${(chosen_24 === "six" ? "6th chord" : "root position") ?? ""}${": "}${get(h_15, chosen_24) ?? ""}${" of "}${all_18}${" times in Reger"}`);
+  }), range(n_2));
+  const before_25 = n_2 > 2 ? nth(last_reading(nth(places3, n_2 - 3)), 1) : null;
+  const dom_26 = n_2 > 1 ? nth(last_reading(nth(places3, n_2 - 2)), 1) : null;
+  const c_27 = (() => {
+    const or_28_29 = get(get(BH, "compound"), before_25);
+    if (truth_(or_28_29)) {
+      return or_28_29;
+    } else {
+      return 0;
+    }
+    ;
+  })();
+  const s_30 = (() => {
+    const or_31_32 = get(get(BH, "simple"), before_25);
+    if (truth_(or_31_32)) {
+      return or_31_32;
+    } else {
+      return 0;
+    }
+    ;
+  })();
+  const pin_33 = pins_1["cadence"];
+  const chosen_34 = truth_(pin_33) ? pin_33 : c_27 > s_30 ? "compound" : "simple";
+  if (dom_26 === "V" && contains_QMARK_(to_six_four, before_25)) {
+    return conj(chords_12, entry_3("cadence", "the cadence", [["compound", "with the 6/4", 1, 1]], "compound", "engine", `${"with the 6/4: "}${degree_word("", before_25) ?? ""}${" goes to it (IJzerman, chapter 9)"}`));
+  } else {
+    if (dom_26 === "V") {
+      return conj(chords_12, entry_3("cadence", "the cadence", [["compound", "with the 6/4", c_27, c_27 + s_30], ["simple", "without the 6/4", s_30, c_27 + s_30]], chosen_34, truth_(pin_33) ? "musician" : "engine", `${(chosen_34 === "compound" ? "with the 6/4: " : "without the 6/4: ") ?? ""}${(chosen_34 === "compound" ? c_27 : s_30) ?? ""}${" of "}${c_27 + s_30}${" times in Reger after "}${(truth_(before_25) ? before_25 : "nothing") ?? ""}`));
+    } else {
+      return chords_12;
+    }
+  }
+  ;
+};
+var sonorities = function(places3, entries, six_fours) {
+  const n_1 = count(places3);
+  const at_2 = into({}, map((function(e) {
+    return [get(get(e, "place"), "id"), get(e, "chosen")];
+  }), entries));
+  const out_3 = [];
+  for (let G__4 of iterable(range(n_1))) {
+    const i_5 = G__4;
+    const p_12 = nth(places3, i_5);
+    const vec___6_13 = last_reading(p_12);
+    const k_14 = nth(vec___6_13, 0, null);
+    const d_15 = nth(vec___6_13, 1, null);
+    const ch_16 = chord_of(read_name(k_14), d_15);
+    const ts_17 = tones(ch_16);
+    const key_18 = read_name(k_14);
+    const nxt_19 = i_5 + 1 < n_1 ? nth(places3, i_5 + 1) : null;
+    const leads_QMARK__20 = truth_(nxt_19) ? contains_QMARK_(/* @__PURE__ */ new Set(["V", "vii", "V7", "vii7"]), d_15) && (contains_QMARK_(/* @__PURE__ */ new Set(["I", "i"]), nth(get(nxt_19, "in"), 1)) && nth(get(nxt_19, "in"), 0) === k_14) : nxt_19;
+    const six_21 = get(at_2, `${i_5 + 1}`) === "six";
+    const vec___9_22 = get(p_12, "in");
+    const k_in_23 = nth(vec___9_22, 0, null);
+    const d_in_24 = nth(vec___9_22, 1, null);
+    const before_25 = i_5 > 0 ? nth(last_reading(nth(places3, i_5 - 1)), 1) : null;
+    const turn_26 = enharmonic_QMARK_(p_12);
+    const here_27 = tones(chord_of(read_name(k_in_23), d_in_24));
+    const basses_28 = truth_(turn_26) ? contains_QMARK_(/* @__PURE__ */ new Set(["Ger", "V7"]), d_15) ? [nth(ts_17, 0)] : d_15 === "VI+" ? [get(key_18, "tonic") - 4] : d_15 === "vii7/V" ? nth(get(nxt_19, "in"), 1) === "Ger-passing" ? [get(key_18, "tonic") + 3] : [get(key_18, "tonic") + 6, get(key_18, "tonic") + 3] : ts_17 : before_25 === "vii7" ? i_5 === n_1 - 1 ? [nth(ts_17, 0)] : [nth(ts_17, 0), nth(ts_17, 1)] : null;
+    const compound_29 = truth_(six_fours) ? contains_QMARK_(six_fours, i_5) : d_in_24 === "V" && (contains_QMARK_(to_six_four, before_25) || i_5 === n_1 - 2 && get(at_2, "cadence") === "compound");
+    if (truth_(compound_29)) {
+      const q_30 = read_name(k_in_23);
+      const ts2_31 = tones(chord_of(q_30, get(q_30, "mode") === "major" ? "I" : "i"));
+      out_3.push({ "chord-number": i_5, "tones": ts2_31, "basses": [nth(ts2_31, 2)], "six-four": true, "lead": null });
+    }
+    ;
+    out_3.push((() => {
+      const G__4_32 = { "chord-number": i_5, "tones": truth_(turn_26) ? here_27 : ts_17, "basses": truth_(compound_29) ? [nth(ts_17, 0)] : truth_(basses_28) ? basses_28 : six_21 ? [nth(ts_17, 1)] : [nth(ts_17, 0)], "six-four": false, "lead": truth_(leads_QMARK__20) ? get(key_18, "tonic") + 5 : null, "resolves": resolves(key_18, d_15) };
+      if (truth_(turn_26)) {
+        return { ...G__4_32, ["again"]: ts_17 };
+      } else {
+        return G__4_32;
+      }
+      ;
+    })());
+  }
+  ;
+  return out_3;
+};
+var ranges = [[60, 79], [55, 74], [48, 67], [40, 60]];
+var pitches = function(f, p__5) {
+  const vec___1_4 = p__5;
+  const lo_5 = nth(vec___1_4, 0, null);
+  const hi_6 = nth(vec___1_4, 1, null);
+  return filterv((function(_PERCENT_1) {
+    return mod(_PERCENT_1, 12) === fifths_pc(f);
+  }), range(lo_5, hi_6 + 1));
+};
+var voicings = function(s) {
+  const ts_4 = get(s, "tones");
+  const again_5 = get(s, "again");
+  const note_6 = (function(f, r) {
+    const g_7 = truth_(again_5) ? written_again(f, again_5) : null;
+    return mapv((function(m2) {
+      if (truth_(again_5)) {
+        return [m2, f, g_7];
+      } else {
+        return [m2, f];
+      }
+      ;
+    }), pitches(f, r));
+  });
+  const any_8 = (function(r) {
+    return vec(mapcat((function(f) {
+      return note_6(f, r);
+    }), ts_4));
+  });
+  const vec___1_9 = ranges;
+  const S_10 = nth(vec___1_9, 0, null);
+  const A_11 = nth(vec___1_9, 1, null);
+  const T_12 = nth(vec___1_9, 2, null);
+  const B_13 = nth(vec___1_9, 3, null);
+  const sops_14 = !(get(s, "soprano") == null) ? vec(mapcat((function(f) {
+    return note_6(f, [get(s, "soprano"), get(s, "soprano")]);
+  }), ts_4)) : any_8(S_10);
+  const alts_15 = any_8(A_11);
+  const tens_16 = any_8(T_12);
+  const out_17 = [];
+  for (let G__18 of iterable(vec(mapcat((function(f) {
+    return note_6(truth_(again_5) ? written_again(f, ts_4) : f, B_13);
+  }), get(s, "basses"))))) {
+    const b_19 = G__18;
+    for (let G__20 of iterable(tens_16)) {
+      const tn_21 = G__20;
+      if (nth(tn_21, 0) >= nth(b_19, 0)) {
+        for (let G__22 of iterable(alts_15)) {
+          const a_23 = G__22;
+          if (nth(a_23, 0) >= nth(tn_21, 0) && nth(a_23, 0) - nth(tn_21, 0) <= 12) {
+            for (let G__24 of iterable(sops_14)) {
+              const so_25 = G__24;
+              if (nth(so_25, 0) >= nth(a_23, 0) && nth(so_25, 0) - nth(a_23, 0) <= 12) {
+                const fs_26 = [nth(so_25, 1), nth(a_23, 1), nth(tn_21, 1), nth(b_19, 1)];
+                const n_27 = (function(f) {
+                  return count(filterv((function(_PERCENT_1) {
+                    return _PERCENT_1 === f;
+                  }), fs_26));
+                });
+                if (truth_(every_QMARK_((function(f) {
+                  if (n_27(f) > 0) {
+                    return true;
+                  } else {
+                    return f === get(s, "spare");
+                  }
+                  ;
+                }), ts_4) && (() => {
+                  const and_28_29 = truth_(again_5) ? again_5 : get(s, "lead") == null || n_27(get(s, "lead")) === 1;
+                  if (truth_(and_28_29)) {
+                    if (not(get(s, "six-four"))) {
+                      return true;
+                    } else {
+                      return n_27(nth(get(s, "basses"), 0)) === 2;
+                    }
+                  } else {
+                    return and_28_29;
+                  }
+                  ;
+                })())) {
+                  out_17.push([so_25, a_23, tn_21, b_19]);
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  ;
+  return out_17;
+};
+var semis = function(a, b) {
+  return Math.abs(b[0] - a[0]);
+};
+var leaves = function(a) {
+  if (!(a[2] == null)) {
+    return a[2];
+  } else {
+    return a[1];
+  }
+  ;
+};
+var awkward_QMARK_ = function(a, b) {
+  const far_1 = Math.abs(b[1] - leaves(a));
+  const d_2 = semis(a, b);
+  if (far_1 >= 6) {
+    if (d_2 > 1) {
+      return !(far_1 === 10 && d_2 === 2);
+    } else {
+      return false;
+    }
+  } else {
+    return false;
+  }
+  ;
+};
+var move_cost = function(x, y, lead, resolves2, given) {
+  let i_1 = 0;
+  let c_2 = 0;
+  while (true) {
+    if (i_1 === 4) {
+      return c_2;
+    } else {
+      const a_3 = x[i_1];
+      const b_4 = y[i_1];
+      const d_5 = semis(a_3, b_4);
+      const free_6 = truth_(given) ? i_1 === 0 : given;
+      const bad_7 = not(free_6) && d_5 > (i_1 === 3 ? 12 : 9) || (i_1 === 0 && (!(lead == null) && (leaves(a_3) === lead && !(b_4[0] - a_3[0] === 1))) || (() => {
+        const or_8_9 = truth_(resolves2) ? not(free_6) && some((function(r) {
+          if (nth(r, 0) === leaves(a_3)) {
+            return not(nth(r, 1).includes(b_4[0] - a_3[0]));
+          } else {
+            return false;
+          }
+          ;
+        }), resolves2) : resolves2;
+        if (truth_(or_8_9)) {
+          return or_8_9;
+        } else {
+          let j_10 = i_1 + 1;
+          while (true) {
+            if (j_10 === 4) {
+              return false;
+            } else {
+              const p_11 = x[j_10];
+              const q_12 = y[j_10];
+              const u_13 = mod(a_3[0] - p_11[0], 12);
+              const v_14 = mod(b_4[0] - q_12[0], 12);
+              if (u_13 === v_14 && ((u_13 === 0 || u_13 === 7) && (!(a_3[0] === b_4[0]) && !(p_11[0] === q_12[0])))) {
+                return true;
+              } else {
+                let G__15 = j_10 + 1;
+                j_10 = G__15;
+                continue;
+              }
+              ;
+            }
+            ;
+            ;
+            break;
+          }
+        }
+        ;
+      })());
+      if (truth_(bad_7)) {
+        return Infinity;
+      } else {
+        const crossed_16 = (() => {
+          let j_17 = 0;
+          let n_18 = 0;
+          while (true) {
+            if (j_17 === 4) {
+              return n_18;
+            } else {
+              let G__19 = j_17 + 1;
+              let G__20 = !(j_17 === i_1) && (Math.abs(y[j_17][1] - leaves(a_3)) === 7 && !(Math.abs(b_4[1] - leaves(a_3)) === 7)) ? n_18 + 1 : n_18;
+              j_17 = G__19;
+              n_18 = G__20;
+              continue;
+            }
+            ;
+            ;
+            break;
+          }
+        })();
+        let G__21 = i_1 + 1;
+        let G__22 = c_2 + d_5 + (truth_(not(free_6) && awkward_QMARK_(a_3, b_4)) ? 1e4 : 0) + 100 * crossed_16;
+        i_1 = G__21;
+        c_2 = G__22;
+        continue;
+      }
+      ;
+    }
+    ;
+    ;
+    break;
+  }
+  ;
+};
+
 // studies/97-own-melody/kairotic/harmony.mjs
 var steps = readEdn(await `;; SPDX-License-Identifier: MPL-2.0
 ;; Kairotic · Study 97 · steps: which chord follows which in Bach's chorales. GENERATED by tools/steps.mjs: do not edit.
@@ -365,11 +842,695 @@ var steps = readEdn(await `;; SPDX-License-Identifier: MPL-2.0
           "V7/III" {"III" 14 "i" 5 "V" 2 "VI" 2 "iv" 2 "V7/iv" 1 "VII" 1 "v" 1}
           "V7/VI" {"VI" 4 "iv" 2 "V7/iv" 1}}}}
 `);
+var degrees = { "major": { "ii": [2, "minor"], "iii": [4, "minor"], "IV": [-1, "major"], "V": [1, "major"], "vi": [3, "minor"] }, "minor": { "iv": [-1, "minor"], "III": [-3, "major"], "V": [1, "major"], "VI": [-4, "major"], "VII": [-2, "major"] } };
 var letter = function(f) {
   return mod(4 * f, 7);
 };
 var accidental = function(f) {
   return Math.floor((f + 1) / 7);
+};
+var chord_of_id = function(key, id) {
+  const mode_4 = get(key, "mode");
+  const vec___1_5 = id.split("/");
+  const d_6 = nth(vec___1_5, 0, null);
+  const of_7 = nth(vec___1_5, 1, null);
+  const place_8 = truth_(of_7) ? (() => {
+    const vec___9_12 = get(get(degrees, mode_4), of_7);
+    const f_13 = nth(vec___9_12, 0, null);
+    const m_14 = nth(vec___9_12, 1, null);
+    return [get(key_of(get(key, "tonic") + f_13, m_14), "name"), d_6];
+  })() : mode_4 === "minor" && id === "I" ? [get(key_of(get(key, "tonic"), "major"), "name"), "I"] : [get(key, "name"), d_6];
+  const tones_15 = tones(chord_of(read_name(nth(place_8, 0)), nth(place_8, 1)));
+  return { "id": id, "place": place_8, "target": truth_(of_7) ? of_7 : null, "tones": tones_15, "pcs": mapv(fifths_pc, tones_15), "letters": into({}, map((function(f) {
+    return [letter(f), f];
+  }), tones_15)) };
+};
+var chords = function(key) {
+  const T_1 = get(steps, get(key, "mode"));
+  const names_2 = new Set(Object.keys(get(T_1, "steps")));
+  for (let G__3 of iterable(Object.values(get(T_1, "steps")))) {
+    const m_4 = G__3;
+    for (let G__5 of iterable(Object.keys(m_4))) {
+      const k_6 = G__5;
+      names_2.add(k_6);
+    }
+  }
+  ;
+  return mapv((function(id) {
+    return chord_of_id(key, id);
+  }), vec(names_2));
+};
+var own = function(id) {
+  return id.split(".").at(-1);
+};
+var chords_in = function(key) {
+  const cs_1 = chords(key);
+  const cs_2 = get(key, "mode") === "minor" && not(some((function(c) {
+    return get(c, "id") === "I";
+  }), cs_1)) ? conj(cs_1, chord_of_id(key, "I")) : cs_1;
+  return mapv((function(c) {
+    return assoc(c, "id", `${get(key, "name") ?? ""}${"."}${get(c, "id") ?? ""}`, "own", get(c, "id"), "of", get(key, "name"), "mode", get(key, "mode"));
+  }), cs_2);
+};
+var key_named = function(home, far2, mode) {
+  return read_name(get(key_of(get(home, "tonic") + far2, mode), "name"));
+};
+var door = function(cs, c, to) {
+  const same_1 = filterv((function(d) {
+    if (get(d, "of") === get(to, "name")) {
+      if (!(get(c, "of") === get(d, "of"))) {
+        if (count(get(d, "tones")) === count(get(c, "tones"))) {
+          if (every_QMARK_((function(f) {
+            return get(d, "tones").includes(f);
+          }), get(c, "tones"))) {
+            return nth(get(d, "tones"), 0) === nth(get(c, "tones"), 0);
+          } else {
+            return false;
+          }
+        } else {
+          return false;
+        }
+      } else {
+        return false;
+      }
+    } else {
+      return false;
+    }
+    ;
+  }), cs);
+  const had_2 = (function(d) {
+    return reduce(_PLUS_, 0, Object.values((() => {
+      const or_3_4 = get(get(get(steps, get(d, "mode")), "steps"), get(d, "own"));
+      if (truth_(or_3_4)) {
+        return or_3_4;
+      } else {
+        return {};
+      }
+      ;
+    })()));
+  });
+  if (truth_(seq(same_1))) {
+    return reduce((function(a, b) {
+      if (had_2(b) > had_2(a)) {
+        return b;
+      } else {
+        return a;
+      }
+      ;
+    }), same_1);
+  }
+  ;
+};
+var TURN = 1;
+var follows_QMARK_ = function(a, b) {
+  if (count(get(a, "tones")) < 4) {
+    return true;
+  } else {
+    const vec___1_4 = get(a, "pcs");
+    const __5 = nth(vec___1_4, 0, null);
+    const third_6 = nth(vec___1_4, 1, null);
+    const __7 = nth(vec___1_4, 2, null);
+    const seventh_8 = nth(vec___1_4, 3, null);
+    const has_9 = (function(pc6) {
+      return get(b, "pcs").includes(mod(pc6, 12));
+    });
+    const and_12_13 = (() => {
+      const or_10_11 = has_9(seventh_8 + 11);
+      if (truth_(or_10_11)) {
+        return or_10_11;
+      } else {
+        return has_9(seventh_8 + 10);
+      }
+      ;
+    })();
+    if (truth_(and_12_13)) {
+      const or_14_15 = has_9(third_6 + 1);
+      if (truth_(or_14_15)) {
+        return or_14_15;
+      } else {
+        return has_9(third_6 + 8);
+      }
+      ;
+    } else {
+      return and_12_13;
+    }
+    ;
+  }
+  ;
+};
+var LEANS = { "both": 7, "first": 1, "second": 0.03 };
+var lean = function(chord, notes) {
+  const has_1 = (function(pc6) {
+    return get(chord, "pcs").includes(pc6);
+  });
+  if (every_QMARK_(has_1, notes)) {
+    return "both";
+  } else {
+    if (truth_(has_1(nth(notes, 0)))) {
+      return "first";
+    } else {
+      if (truth_(has_1(notes.at(-1)))) {
+        return "second";
+      } else {
+        return null;
+      }
+    }
+  }
+  ;
+};
+var preparing = function(cs, wish2) {
+  return function(x, from, c) {
+    if (wish2 == null) {
+      return true;
+    } else {
+      if (from === c) {
+        return get(wish2, "ok")[x][c];
+      } else {
+        const and_1_2 = get(wish2, "begins")[x][c];
+        if (truth_(and_1_2)) {
+          const l_3 = get(wish2, "needs")[x][c];
+          if (l_3 < 0) {
+            return true;
+          } else {
+            return !(get(nth(cs, from), "letters")[l_3] == null);
+          }
+          ;
+        } else {
+          return and_1_2;
+        }
+        ;
+      }
+    }
+    ;
+  };
+};
+var rhythm_of = function(rhythm, end) {
+  return function(x) {
+    if (x === end) {
+      return 1;
+    } else {
+      if (rhythm == null) {
+        return 1;
+      } else {
+        return nth(rhythm, x);
+      }
+    }
+    ;
+  };
+};
+var asked = function(q) {
+  const map___1_3 = q;
+  const map___1_4 = truth_(sequential_QMARK_(map___1_3)) ? truth_(vector_QMARK_(map___1_3)) ? map___1_3 : seq_to_map_for_destructuring(map___1_3) : map___1_3;
+  const pcs_5 = get(map___1_4, "pcs");
+  const key_6 = get(map___1_4, "key");
+  const cs_7 = get(map___1_4, "chords");
+  const last_len_8 = get(map___1_4, "last");
+  const wish_9 = get(map___1_4, "wish");
+  const close_10 = get(map___1_4, "close");
+  const settled_11 = get(map___1_4, "settled");
+  const from_12 = get(map___1_4, "from");
+  const rhythm_13 = get(map___1_4, "rhythm");
+  const pins_14 = (() => {
+    const or_15_16 = get(q, "pins");
+    if (truth_(or_15_16)) {
+      return or_15_16;
+    } else {
+      return {};
+    }
+    ;
+  })();
+  const inside_17 = (() => {
+    const or_18_19 = get(q, "inside");
+    if (truth_(or_18_19)) {
+      return or_18_19;
+    } else {
+      return [];
+    }
+    ;
+  })();
+  const leans_20 = (() => {
+    const or_21_22 = get(q, "leans");
+    if (truth_(or_21_22)) {
+      return or_21_22;
+    } else {
+      return {};
+    }
+    ;
+  })();
+  const T_23 = count(pcs_5);
+  const C_24 = count(cs_7);
+  const end_25 = T_23 - last_len_8;
+  const at_26 = (function(id) {
+    return cs_7.findIndex((function(c) {
+      return get(c, "id") === id;
+    }));
+  });
+  const final$_27 = at_26(get(close_10, "last"));
+  const before_28 = at_26(get(close_10, "before"));
+  const within_29 = (function(c) {
+    const name_30 = (function(id) {
+      if (truth_(get(c, "own"))) {
+        return `${get(c, "of") ?? ""}${"."}${id ?? ""}`;
+      } else {
+        return id;
+      }
+      ;
+    });
+    const m_31 = filterv((function(p__18) {
+      const vec___32_35 = p__18;
+      const id_36 = nth(vec___32_35, 0, null);
+      const __37 = nth(vec___32_35, 1, null);
+      return follows_QMARK_(c, nth(cs_7, at_26(name_30(id_36))));
+    }), Object.entries((() => {
+      const or_42_43 = get(get(get(steps, (() => {
+        const or_38_39 = get(c, "mode");
+        if (truth_(or_38_39)) {
+          return or_38_39;
+        } else {
+          return get(key_6, "mode");
+        }
+        ;
+      })()), "steps"), (() => {
+        const or_40_41 = get(c, "own");
+        if (truth_(or_40_41)) {
+          return or_40_41;
+        } else {
+          return get(c, "id");
+        }
+        ;
+      })());
+      if (truth_(or_42_43)) {
+        return or_42_43;
+      } else {
+        return {};
+      }
+      ;
+    })()));
+    const all_44 = reduce(_PLUS_, 0, map((function(e) {
+      return nth(e, 1);
+    }), m_31));
+    return mapv((function(p__19) {
+      const vec___45_48 = p__19;
+      const id_49 = nth(vec___45_48, 0, null);
+      const n_50 = nth(vec___45_48, 1, null);
+      return [at_26(name_30(id_49)), n_50 / all_44];
+    }), m_31);
+  });
+  const old_QMARK__51 = (function(c) {
+    if (!(from_12 == null)) {
+      return get(c, "of") === get(from_12, "name");
+    } else {
+      return false;
+    }
+    ;
+  });
+  const out_52 = mapv((function(c) {
+    const d_53 = truth_(old_QMARK__51(c)) ? door(cs_7, c, key_6) : null;
+    if (truth_(d_53)) {
+      return vec(concat(within_29(c), within_29(d_53)));
+    } else {
+      return within_29(c);
+    }
+    ;
+  }), cs_7);
+  const wished_54 = (function(x, c) {
+    if (wish_9 == null) {
+      return true;
+    } else {
+      const or_55_56 = nth(nth(get(wish_9, "ok"), x), c);
+      if (truth_(or_55_56)) {
+        return or_55_56;
+      } else {
+        return nth(nth(get(wish_9, "begins"), x), c);
+      }
+      ;
+    }
+    ;
+  });
+  const out_57 = truth_(before_28 < 0 || (not(settled_11) || some((function(e) {
+    return nth(e, 0) === final$_27;
+  }), nth(out_52, before_28)))) ? out_52 : assoc(out_52, before_28, conj(nth(out_52, before_28), [final$_27, 1]));
+  const fits_58 = mapv((function(x) {
+    return mapv((function(c) {
+      return Boolean((() => {
+        const and_62_63 = (() => {
+          const temp__23135__auto___59 = nth(inside_17, x, null);
+          if (truth_(temp__23135__auto___59)) {
+            const notes_60 = temp__23135__auto___59;
+            const l_61 = lean(nth(cs_7, c), notes_60);
+            if (truth_(l_61)) {
+              if (leans_20[x] == null) {
+                return true;
+              } else {
+                return leans_20[x] === l_61;
+              }
+            } else {
+              return l_61;
+            }
+            ;
+          } else {
+            return get(nth(cs_7, c), "pcs").includes(nth(pcs_5, x));
+          }
+          ;
+        })();
+        if (truth_(and_62_63)) {
+          const and_64_65 = wished_54(x, c);
+          if (truth_(and_64_65)) {
+            if (pins_14[x] == null || pins_14[x] === get(nth(cs_7, c), "id")) {
+              if (x < end_25 || c === final$_27) {
+                if (!(x === end_25 - 1)) {
+                  return true;
+                } else {
+                  return c === before_28;
+                }
+              } else {
+                return false;
+              }
+            } else {
+              return false;
+            }
+          } else {
+            return and_64_65;
+          }
+          ;
+        } else {
+          return and_62_63;
+        }
+        ;
+      })());
+    }), range(C_24));
+  }), range(T_23));
+  const prepared_66 = preparing(cs_7, wish_9);
+  const may_67 = rhythm_of(rhythm_13, end_25);
+  const begins_68 = (function(c) {
+    const starts_69 = get(get(steps, (() => {
+      const or_70_71 = get(c, "mode");
+      if (truth_(or_70_71)) {
+        return or_70_71;
+      } else {
+        return get(key_6, "mode");
+      }
+      ;
+    })()), "starts");
+    return (truth_(old_QMARK__51(c)) ? TURN : 1) * ((() => {
+      const or_74_75 = get(starts_69, (() => {
+        const or_72_73 = get(c, "own");
+        if (truth_(or_72_73)) {
+          return or_72_73;
+        } else {
+          return get(c, "id");
+        }
+        ;
+      })());
+      if (truth_(or_74_75)) {
+        return or_74_75;
+      } else {
+        return 0;
+      }
+      ;
+    })() / reduce(_PLUS_, 0, Object.values(starts_69)));
+  });
+  return { "T": T_23, "C": C_24, "weighs": mapv((function(x) {
+    const temp__23135__auto___76 = nth(inside_17, x, null);
+    if (truth_(temp__23135__auto___76)) {
+      const notes_77 = temp__23135__auto___76;
+      return mapv((function(c) {
+        const or_80_81 = get(LEANS, (() => {
+          const or_78_79 = lean(c, notes_77);
+          if (truth_(or_78_79)) {
+            return or_78_79;
+          } else {
+            return "none";
+          }
+          ;
+        })());
+        if (truth_(or_80_81)) {
+          return or_80_81;
+        } else {
+          return 0;
+        }
+        ;
+      }), cs_7);
+    } else {
+      return null;
+    }
+    ;
+  }), range(T_23)), "fits": fits_58, "out": out_57, "may": may_67, "prepared": prepared_66, "chords": cs_7, "first": mapv((function(c, i) {
+    if (truth_(truth_(wish_9) ? not(nth(nth(get(wish_9, "begins"), 0), i)) : wish_9)) {
+      return 0;
+    } else {
+      return begins_68(c);
+    }
+    ;
+  }), cs_7, range(C_24)), "end": end_25, "shares": mapv(begins_68, cs_7) };
+};
+var stand = function(q, brief) {
+  const map___1_3 = asked(q);
+  const map___1_4 = truth_(sequential_QMARK_(map___1_3)) ? truth_(vector_QMARK_(map___1_3)) ? map___1_3 : seq_to_map_for_destructuring(map___1_3) : map___1_3;
+  const T_5 = get(map___1_4, "T");
+  const C_6 = get(map___1_4, "C");
+  const out_7 = get(map___1_4, "out");
+  const fits_8 = get(map___1_4, "fits");
+  const prepared_9 = get(map___1_4, "prepared");
+  const may_10 = get(map___1_4, "may");
+  const first_11 = get(map___1_4, "first");
+  const weighs_12 = get(map___1_4, "weighs");
+  const weigh_13 = (function(x, c) {
+    const w_14 = nth(weighs_12, x);
+    if (truth_(w_14)) {
+      return nth(w_14, c);
+    } else {
+      return 1;
+    }
+    ;
+  });
+  const make_15 = (function() {
+    return mapv((function(_2) {
+      return new Array(C_6);
+    }), range(T_5));
+  });
+  const B_16 = make_15();
+  const F_17 = make_15();
+  for (let G__18 of iterable(range(C_6))) {
+    const c_19 = G__18;
+    if (truth_(nth(nth(fits_8, T_5 - 1), c_19))) {
+      nth(B_16, T_5 - 1)[c_19] = [1, weigh_13(T_5 - 1, c_19)];
+    }
+  }
+  ;
+  let x_20 = T_5 - 2;
+  while (true) {
+    if (x_20 >= 0) {
+      for (let G__21 of iterable(range(C_6))) {
+        const c_22 = G__21;
+        if (truth_(nth(nth(fits_8, x_20), c_22))) {
+          const r_23 = [0, 0];
+          const nxt_24 = nth(B_16, x_20 + 1);
+          const held_25 = nxt_24[c_22];
+          if (truth_(truth_(held_25) ? prepared_9(x_20 + 1, c_22, c_22) : held_25)) {
+            r_23[0] = nth(held_25, 0);
+            r_23[1] = nth(held_25, 1);
+          }
+          ;
+          if (may_10(x_20 + 1) > 0) {
+            for (let G__26 of iterable(nth(out_7, c_22))) {
+              const vec___27_30 = G__26;
+              const j_31 = nth(vec___27_30, 0, null);
+              const p0_32 = nth(vec___27_30, 1, null);
+              const g_33 = nxt_24[j_31];
+              const p_34 = p0_32 * may_10(x_20 + 1);
+              if (truth_(truth_(g_33) ? prepared_9(x_20 + 1, c_22, j_31) : g_33)) {
+                r_23[0] = nth(r_23, 0) + nth(g_33, 0);
+                r_23[1] = nth(r_23, 1) + p_34 * nth(g_33, 1);
+              }
+            }
+          }
+          ;
+          if (nth(r_23, 0) > 0) {
+            nth(B_16, x_20)[c_22] = [nth(r_23, 0), weigh_13(x_20, c_22) * nth(r_23, 1)];
+          }
+        }
+      }
+      ;
+      let G__35 = x_20 - 1;
+      x_20 = G__35;
+      continue;
+    }
+    ;
+    break;
+  }
+  ;
+  const firsts_36 = filterv((function(c) {
+    const and_37_38 = nth(B_16, 0)[c];
+    if (truth_(and_37_38)) {
+      return nth(first_11, c) > 0;
+    } else {
+      return and_37_38;
+    }
+    ;
+  }), range(C_6));
+  const n_39 = reduce(_PLUS_, 0, map((function(c) {
+    return nth(nth(B_16, 0)[c], 0);
+  }), firsts_36));
+  if (truth_(brief)) {
+    return { "count": n_39 };
+  } else {
+    const mass_40 = reduce(_PLUS_, 0, map((function(c) {
+      return nth(first_11, c) * nth(nth(B_16, 0)[c], 1);
+    }), firsts_36));
+    for (let G__41 of iterable(firsts_36)) {
+      const c_42 = G__41;
+      nth(F_17, 0)[c_42] = [1, nth(first_11, c_42)];
+    }
+    ;
+    for (let G__43 of iterable(range(1, T_5))) {
+      const x_44 = G__43;
+      for (let G__45 of iterable(range(C_6))) {
+        const c_46 = G__45;
+        const g_47 = nth(F_17, x_44 - 1)[c_46];
+        if (truth_(g_47)) {
+          const g_48 = [nth(g_47, 0), weigh_13(x_44 - 1, c_46) * nth(g_47, 1)];
+          const to_49 = (function(j, p) {
+            if (truth_((() => {
+              const and_50_51 = nth(B_16, x_44)[j];
+              if (truth_(and_50_51)) {
+                return prepared_9(x_44, c_46, j);
+              } else {
+                return and_50_51;
+              }
+              ;
+            })())) {
+              const r_52 = (() => {
+                const or_53_54 = nth(F_17, x_44)[j];
+                if (truth_(or_53_54)) {
+                  return or_53_54;
+                } else {
+                  return [0, 0];
+                }
+                ;
+              })();
+              return nth(F_17, x_44)[j] = [nth(r_52, 0) + nth(g_48, 0), nth(r_52, 1) + p * nth(g_48, 1)];
+            }
+            ;
+          });
+          to_49(c_46, 1);
+          if (may_10(x_44) > 0) {
+            for (let G__55 of iterable(nth(out_7, c_46))) {
+              const vec___56_59 = G__55;
+              const j_60 = nth(vec___56_59, 0, null);
+              const p_61 = nth(vec___56_59, 1, null);
+              to_49(j_60, p_61 * may_10(x_44));
+            }
+          }
+        }
+      }
+    }
+    ;
+    return { "count": n_39, "mass": mass_40, "through": mapv((function(x) {
+      return vec(sort_by((function(a) {
+        return -get(a, "mass");
+      }), keep((function(c) {
+        const f_62 = nth(F_17, x)[c];
+        const b_63 = nth(B_16, x)[c];
+        if (truth_(truth_(f_62) ? b_63 : f_62)) {
+          return { "id": get(nth(get(q, "chords"), c), "id"), "count": nth(f_62, 0) * nth(b_63, 0), "mass": nth(f_62, 1) * nth(b_63, 1) / mass_40 };
+        }
+        ;
+      }), range(C_6))));
+    }), range(T_5)) };
+  }
+  ;
+};
+var world = function(q) {
+  const map___1_3 = asked(q);
+  const map___1_4 = truth_(sequential_QMARK_(map___1_3)) ? truth_(vector_QMARK_(map___1_3)) ? map___1_3 : seq_to_map_for_destructuring(map___1_3) : map___1_3;
+  const T_5 = get(map___1_4, "T");
+  const C_6 = get(map___1_4, "C");
+  const out_7 = get(map___1_4, "out");
+  const fits_8 = get(map___1_4, "fits");
+  const prepared_9 = get(map___1_4, "prepared");
+  const may_10 = get(map___1_4, "may");
+  const weighs_11 = get(map___1_4, "weighs");
+  const first_share_12 = get(map___1_4, "first");
+  const weigh_13 = (function(x, c) {
+    const w_14 = nth(weighs_11, x);
+    if (truth_(w_14)) {
+      return nth(w_14, c);
+    } else {
+      return 1;
+    }
+    ;
+  });
+  const G_15 = mapv((function(_2) {
+    return mapv((function(_3) {
+      return new Array(C_6);
+    }), range(T_5));
+  }), range(T_5));
+  let x_16 = T_5 - 1;
+  while (true) {
+    if (x_16 >= 0) {
+      for (let G__17 of iterable(range(0, T_5 - x_16))) {
+        const k_18 = G__17;
+        for (let G__19 of iterable(range(C_6))) {
+          const c_20 = G__19;
+          if (truth_(nth(nth(fits_8, x_16), c_20))) {
+            if (x_16 === T_5 - 1) {
+              nth(nth(G_15, x_16), 0)[c_20] = [1, weigh_13(x_16, c_20), weigh_13(x_16, c_20)];
+            } else {
+              const r_21 = [0, 0, 0];
+              const nxt_22 = nth(G_15, x_16 + 1);
+              const held_23 = nth(nxt_22, k_18)[c_20];
+              if (truth_(truth_(held_23) ? prepared_9(x_16 + 1, c_20, c_20) : held_23)) {
+                r_21[0] = nth(held_23, 0);
+                r_21[1] = nth(held_23, 1);
+                r_21[2] = nth(held_23, 2);
+              }
+              ;
+              if (k_18 > 0 && may_10(x_16 + 1) > 0) {
+                for (let G__24 of iterable(nth(out_7, c_20))) {
+                  const vec___25_28 = G__24;
+                  const j_29 = nth(vec___25_28, 0, null);
+                  const p0_30 = nth(vec___25_28, 1, null);
+                  const g_31 = nth(nxt_22, k_18 - 1)[j_29];
+                  const p_32 = p0_30 * may_10(x_16 + 1);
+                  if (truth_(truth_(g_31) ? prepared_9(x_16 + 1, c_20, j_29) : g_31)) {
+                    r_21[0] = nth(r_21, 0) + nth(g_31, 0);
+                    r_21[1] = nth(r_21, 1) + p_32 * nth(g_31, 1);
+                    r_21[2] = Math.max(nth(r_21, 2), p_32 * nth(g_31, 2));
+                  }
+                }
+              }
+              ;
+              if (nth(r_21, 0) > 0) {
+                nth(nth(G_15, x_16), k_18)[c_20] = [nth(r_21, 0), weigh_13(x_16, c_20) * nth(r_21, 1), weigh_13(x_16, c_20) * nth(r_21, 2)];
+              }
+            }
+          }
+        }
+      }
+      ;
+      let G__33 = x_16 - 1;
+      x_16 = G__33;
+      continue;
+    }
+    ;
+    break;
+  }
+  ;
+  const numbers_34 = filterv((function(x) {
+    return get(x, "count") > 0;
+  }), mapv((function(k) {
+    return { "number": k + 1, "count": reduce(_PLUS_, 0, map((function(c) {
+      const g_35 = nth(nth(G_15, 0), k)[c];
+      if (truth_(truth_(g_35) ? nth(first_share_12, c) > 0 : g_35)) {
+        return nth(g_35, 0);
+      } else {
+        return 0;
+      }
+      ;
+    }), range(C_6))) };
+  }), range(T_5)));
+  return { "q": q, "numbers": numbers_34, "T": T_5, "C": C_6, "total": reduce(_PLUS_, 0, map("count", numbers_34)), "G": G_15, "out": out_7, "may": may_10, "prepared": prepared_9, "first": first_share_12 };
 };
 var random = function(seed) {
   const a_1 = volatile_BANG_(seed | 0);
@@ -383,12 +1544,160 @@ var random = function(seed) {
     return ((t_4 ^ t_4 >>> 14) >>> 0) / 4294967296;
   };
 };
+var way = function(W, number, likeliest, rnd) {
+  const map___1_3 = W;
+  const map___1_4 = truth_(sequential_QMARK_(map___1_3)) ? truth_(vector_QMARK_(map___1_3)) ? map___1_3 : seq_to_map_for_destructuring(map___1_3) : map___1_3;
+  const T_5 = get(map___1_4, "T");
+  const C_6 = get(map___1_4, "C");
+  const out_7 = get(map___1_4, "out");
+  const prepared_8 = get(map___1_4, "prepared");
+  const may_9 = get(map___1_4, "may");
+  const G_10 = get(map___1_4, "G");
+  const share_11 = truth_(likeliest) ? 2 : 1;
+  const pick_12 = (function(opts) {
+    const all_13 = reduce(_PLUS_, 0, map((function(o) {
+      return nth(o, 2);
+    }), opts));
+    if (all_13 === 0) {
+      return null;
+    } else {
+      if (truth_(likeliest)) {
+        return reduce((function(a, b) {
+          if (nth(b, 2) > nth(a, 2)) {
+            return b;
+          } else {
+            return a;
+          }
+          ;
+        }), opts);
+      } else {
+        const r_14 = all_13 * rnd();
+        let i_15 = 0;
+        let s_16 = 0;
+        while (true) {
+          const s2_17 = s_16 + nth(nth(opts, i_15), 2);
+          if (r_14 < s2_17 || i_15 === count(opts) - 1) {
+            return nth(opts, i_15);
+          } else {
+            let G__18 = i_15 + 1;
+            let G__19 = s2_17;
+            i_15 = G__18;
+            s_16 = G__19;
+            continue;
+          }
+          ;
+          ;
+          break;
+        }
+        ;
+      }
+    }
+    ;
+  });
+  const k0_20 = number - 1;
+  const first_pick_21 = k0_20 < T_5 ? pick_12(vec(keep((function(c) {
+    const g_22 = nth(nth(G_10, 0), k0_20)[c];
+    if (truth_(truth_(g_22) ? nth(get(W, "first"), c) > 0 : g_22)) {
+      return [c, k0_20, nth(get(W, "first"), c) * nth(g_22, share_11)];
+    }
+    ;
+  }), range(C_6)))) : null;
+  if (truth_(first_pick_21)) {
+    let x_23 = 1;
+    let c_24 = nth(first_pick_21, 0);
+    let k_25 = k0_20;
+    let cs_26 = [nth(first_pick_21, 0)];
+    while (true) {
+      if (x_23 === T_5) {
+        return mapv((function(i) {
+          return get(nth(get(get(W, "q"), "chords"), i), "id");
+        }), cs_26);
+      } else {
+        const nxt_27 = nth(G_10, x_23);
+        const held_28 = nth(nxt_27, k_25)[c_24];
+        const opts_29 = vec(concat(truth_(truth_(k_25) ? k_25 > 0 && may_9(x_23) > 0 : k_25) ? keep((function(p__21) {
+          const vec___30_33 = p__21;
+          const j_34 = nth(vec___30_33, 0, null);
+          const p_35 = nth(vec___30_33, 1, null);
+          const g_36 = nth(nxt_27, k_25 - 1)[j_34];
+          if (truth_(truth_(g_36) ? prepared_8(x_23, c_24, j_34) : g_36)) {
+            return [j_34, k_25 - 1, p_35 * may_9(x_23) * nth(g_36, share_11)];
+          }
+          ;
+        }), nth(out_7, c_24)) : [], truth_(truth_(held_28) ? prepared_8(x_23, c_24, c_24) : held_28) ? [[c_24, k_25, nth(held_28, share_11)]] : []));
+        const o_37 = pick_12(opts_29);
+        let G__38 = x_23 + 1;
+        let G__39 = nth(o_37, 0);
+        let G__40 = nth(o_37, 1);
+        let G__41 = conj(cs_26, nth(o_37, 0));
+        x_23 = G__38;
+        c_24 = G__39;
+        k_25 = G__40;
+        cs_26 = G__41;
+        continue;
+      }
+      ;
+      ;
+      break;
+    }
+    ;
+  }
+  ;
+};
+var label = function(id) {
+  return own(id).replace("-dorian", "").replace("vii", "vii°");
+};
+var spans = function(key, cs, ids2) {
+  const by_1 = into({}, map((function(c) {
+    return [get(c, "id"), c];
+  }), cs));
+  const out_2 = [];
+  for (let G__3 of iterable(map_indexed(vector, ids2))) {
+    const vec___4_7 = G__3;
+    const x_8 = nth(vec___4_7, 0, null);
+    const id_9 = nth(vec___4_7, 1, null);
+    const had_10 = out_2.at(-1);
+    const c_11 = get(by_1, id_9);
+    if (truth_(truth_(had_10) ? get(had_10, "id") === id_9 : had_10)) {
+      had_10["len"] = get(had_10, "len") + 1;
+    } else {
+      const d_12 = truth_(had_10) ? get(by_1, get(had_10, "id")) : null;
+      const root_13 = nth(get(c_11, "tones"), 0);
+      const led_14 = truth_(truth_(d_12) ? !(get(d_12, "target") == null) && get(c_11, "target") == null : d_12) ? (() => {
+        const k_15 = read_name(nth(get(d_12, "place"), 0));
+        const tonic_16 = get(k_15, "mode") === "minor" ? "i" : "I";
+        const at_17 = chord_of(k_15, tonic_16);
+        if (get(k_15, "tonic") === root_13 && at_17 === chord_of(read_name(nth(get(c_11, "place"), 0)), nth(get(c_11, "place"), 1))) {
+          return [get(k_15, "name"), tonic_16];
+        }
+        ;
+      })() : null;
+      out_2.push({ "slot": x_8, "len": 1, "id": id_9, "label": label(id_9), "place": truth_(led_14) ? { "in": led_14, "as": get(c_11, "place") } : { "in": get(c_11, "place") }, "door": false, "broken": null });
+    }
+  }
+  ;
+  return out_2;
+};
+var going_back = function(ids2) {
+  const xs_1 = filterv(some_QMARK_, map_indexed((function(i, x) {
+    if (i > 0 && x === nth(ids2, i - 1)) {
+      return null;
+    } else {
+      return x;
+    }
+    ;
+  }), ids2));
+  return { "back": count(filterv((function(i) {
+    return nth(xs_1, i) === nth(xs_1, i - 2);
+  }), range(2, count(xs_1)))), "of": max(0, count(xs_1) - 2) };
+};
 
 // studies/97-own-melody/kairotic/line.mjs
 var BEAT = 2;
+var WHOLE = 8;
 var naturals = [0, 2, 4, 5, 7, 9, 11];
-var midi_of = function(step, f) {
-  return nth(naturals, mod(step, 7)) + 12 * (Math.floor(step / 7) + 1) + accidental(f);
+var midi_of = function(step2, f) {
+  return nth(naturals, mod(step2, 7)) + 12 * (Math.floor(step2 / 7) + 1) + accidental(f);
 };
 var step_of = function(midi, f) {
   const n_1 = midi - accidental(f);
@@ -418,13 +1727,59 @@ var melody = function(notes, key) {
     return { "midi": get(n, "midi"), "fifths": f_1, "step": step_of(get(n, "midi"), f_1), "units": get(n, "quarters") };
   }), notes);
 };
+var cantus_at = function(cantus, at) {
+  let i_1 = 0;
+  let q_2 = 0;
+  while (true) {
+    const q2_3 = q_2 + WHOLE * get(nth(cantus, i_1), "units");
+    if (at < q2_3 || i_1 === count(cantus) - 1) {
+      return i_1;
+    } else {
+      let G__4 = i_1 + 1;
+      let G__5 = q2_3;
+      i_1 = G__4;
+      q_2 = G__5;
+      continue;
+    }
+    ;
+    ;
+    break;
+  }
+  ;
+};
+var sounds = function(st, source, cantus, key) {
+  const unit_1 = WHOLE / get(st, "rate");
+  const d0_2 = get(nth(source, 0), "step");
+  const at_3 = volatile_BANG_(get(st, "at"));
+  const raw_4 = mapv((function(n) {
+    const a_5 = deref(at_3);
+    const len_6 = unit_1 * get(n, "units");
+    vreset_BANG_(at_3, a_5 + len_6);
+    return { "at": a_5, "len": len_6, "step": get(st, "from") + (truth_(get(st, "turned")) ? 2 * d0_2 - get(n, "step") : get(n, "step")) };
+  }), source);
+  const end_7 = deref(at_3);
+  const gaps_8 = vec(mapcat((function(x) {
+    return mapv((function(i) {
+      return get(x, "step") - get(nth(cantus, i), "step");
+    }), range(cantus_at(cantus, get(x, "at")), cantus_at(cantus, get(x, "at") + get(x, "len") - 1) + 1));
+  }), raw_4));
+  const shift_9 = truth_(get(st, "above")) ? 7 * Math.ceil(-reduce(min, Infinity, gaps_8) / 7) : -(7 * Math.ceil(reduce(max, -Infinity, gaps_8) / 7));
+  const out_10 = mapv((function(x) {
+    return assoc(x, "step", get(x, "step") + shift_9);
+  }), raw_4);
+  const sound_11 = (function(x) {
+    return midi_of(get(x, "step"), scale(key, mod(get(x, "step"), 7)));
+  });
+  const ps_12 = mapv(sound_11, out_10);
+  return { "notes": out_10, "end": end_7, "room": reduce(min, Infinity, ps_12) >= 55 && reduce(max, 0, ps_12) <= 84 };
+};
 var next_to_QMARK_ = function(a, b) {
   return Math.abs(a - b) === 1;
 };
-var sung = function(notes, ids2, chords, key) {
+var sung = function(notes, ids2, chords2, key) {
   const by_1 = into({}, map((function(c) {
     return [get(c, "id"), c];
-  }), chords));
+  }), chords2));
   const chord_2 = (function(x) {
     return get(by_1, nth(ids2, Math.floor(get(x, "at") / BEAT)));
   });
@@ -469,6 +1824,7 @@ var sung = function(notes, ids2, chords, key) {
 var BEAT2 = 2;
 var usual = { "3": { "varied": { "x-x": 0.34, "xxx": 0.36, "-xx": 0.18, "xx-": 0.12 }, "airy": { "x-x": 0.6, "xxx": 0.15, "-xx": 0.15, "xx-": 0.1 }, "running": { "xxx": 1 } }, "6": { "varied": { "x-x-x-": 0.24, "x--x--": 0.12, "x-xxxx": 0.12, "x-x-xx": 0.14, "x--xx-": 0.1, "xxxxxx": 0.16, "-xxxxx": 0.12 }, "airy": { "x--x--": 0.35, "x-x-x-": 0.35, "x--xx-": 0.3 }, "running": { "xxxxxx": 1 } } };
 var four = ["xxxx", "x-x-", "x-xx", "xxx-", "x--x", "-xxx"];
+var forms = { "3": { "suspension": { "-x-": 0.5, "--x": 0.2, "-xx": 0.3 }, "seventh": { "---": 0.12, "-x-": 0.24, "--x": 0.2, "-xx": 0.44 } }, "6": { "suspension": { "---x--": 0.46, "--x-x-": 0.24, "---xxx": 0.3 }, "seventh": { "------": 0.12, "---x--": 0.3, "--x-x-": 0.24, "---xxx": 0.34 } } };
 var snap = function(x) {
   return Math.round(12 * x) / 12;
 };
@@ -516,7 +1872,7 @@ var ids = function(r) {
   const n_4 = per(r);
   return vec(new Set((n_4 === 4 ? four : Object.keys(get(get(usual, n_4), "varied"))).concat(own_1)));
 };
-var onto = function(r, n, own2) {
+var onto = function(r, n, own3) {
   const bend_1 = (function(t) {
     const b_2 = BEAT2 * Math.floor(t / BEAT2);
     if (t - b_2 === 1) {
@@ -526,7 +1882,7 @@ var onto = function(r, n, own2) {
     }
     ;
   });
-  return assoc(r, "per", n, "patterns", Object.keys(truth_(own2) ? own2 : {}), "lines", n === 3 ? mapv((function(line) {
+  return assoc(r, "per", n, "patterns", Object.keys(truth_(own3) ? own3 : {}), "lines", n === 3 ? mapv((function(line) {
     return mapv((function(x) {
       const a_3 = bend_1(get(x, "at"));
       return assoc(x, "at", a_3, "len", snap(bend_1(ends(x)) - a_3));
@@ -617,6 +1973,338 @@ var counts = readEdn(await `;; SPDX-License-Identifier: MPL-2.0
           "triad 1" {"up-step" [1271 938] "up-3rd" [565 524] "down-step" [498 443] "4th-5th" [223 489] "down-3rd" [169 192] "tritone" [31 182] "same" [101 89]}
           "triad 2" {"same" [131 87] "down-step" [105 69] "up-step" [33 32] "up-3rd" [5 51] "4th-5th" [12 39] "down-3rd" [3 7] "tritone" [1 4]}}}}
 `);
+var role = function(id) {
+  return nth(own(id).split("/"), 0);
+};
+var motions = ["same", "up-step", "up-step", "up-3rd", "up-3rd", "4th-5th", "tritone", "4th-5th", "down-3rd", "down-3rd", "down-step", "down-step"];
+var by_step_QMARK_ = function(d) {
+  return contains_QMARK_(/* @__PURE__ */ new Set([0, 1, 2, 10, 11]), d);
+};
+var smooth = function(ns, k, others) {
+  const ns_1 = truth_(ns) ? ns : [0, 0, 0, 0];
+  const all_2 = k + reduce(_PLUS_, 0, ns_1);
+  return mapv((function(n, o) {
+    return (n + k * o) / all_2;
+  }), ns_1, others);
+};
+var shares = function(style, mode, id, last_QMARK_) {
+  const r_1 = role(id);
+  const seven_2 = r_1 === "V7";
+  const any_3 = seven_2 ? [0.25, 0.25, 0.25, 0.25] : [0.34, 0.33, 0.33, 0];
+  const of_4 = (function(st) {
+    if (truth_(last_QMARK_)) {
+      return get(get(get(counts, st), "last"), r_1);
+    } else {
+      return get(get(get(get(counts, st), "notes"), mode), r_1);
+    }
+    ;
+  });
+  const chorales_5 = smooth(of_4("chorales"), 1, any_3);
+  if (style === "chorales") {
+    return chorales_5;
+  } else {
+    return smooth(of_4(style), 5, chorales_5);
+  }
+  ;
+};
+var pull = function(style, seven, note, d) {
+  const vec___1_4 = (() => {
+    const or_5_6 = get(get(get(get(counts, style), "moves"), `${(truth_(seven) ? "7th-chord " : "triad ") ?? ""}${note ?? ""}`), nth(motions, d));
+    if (truth_(or_5_6)) {
+      return or_5_6;
+    } else {
+      return [0, 0];
+    }
+    ;
+  })();
+  const n_7 = nth(vec___1_4, 0, null);
+  const by_8 = nth(vec___1_4, 1, null);
+  return (n_7 + 5) / (by_8 + 5);
+};
+var refusal = function(a, i, b, j, c, e) {
+  const u_1 = nth(get(a, "pcs"), i);
+  const v_2 = nth(get(b, "pcs"), j);
+  const d_3 = mod(v_2 - u_1, 12);
+  const seven_4 = count(get(a, "pcs")) === 4;
+  if (truth_(seven_4 ? i === 3 && !contains_QMARK_(/* @__PURE__ */ new Set([10, 11]), d_3) : seven_4)) {
+    return "bass/seventh";
+  } else {
+    if (truth_(seven_4 ? i === 1 && (!contains_QMARK_(/* @__PURE__ */ new Set([1, 8]), d_3) && not(count(get(b, "pcs")) === 4 && (mod(nth(get(b, "pcs"), 0) - nth(get(a, "pcs"), 0), 12) === 5 ? d_3 === 11 : contains_QMARK_(/* @__PURE__ */ new Set([2, 10]), d_3)))) : seven_4)) {
+      return "bass/leading-tone";
+    } else {
+      if ((!seven_4 && i === 2 || j === 2 && count(get(b, "pcs")) === 3) && not(by_step_QMARK_(d_3))) {
+        return "bass/six-four";
+      } else {
+        if (truth_(!(d_3 === 0) && (!(c === e) && (() => {
+          const x_5 = mod(c - u_1, 12);
+          if (x_5 === mod(e - v_2, 12)) {
+            if (x_5 === 0) {
+              return true;
+            } else {
+              return x_5 === 7;
+            }
+          } else {
+            return false;
+          }
+          ;
+        })()))) {
+          return "bass/perfect";
+        } else {
+          return null;
+        }
+      }
+    }
+  }
+  ;
+};
+var figured = function(name2, note) {
+  const vec___1_4 = name2.split("/");
+  const d_5 = nth(vec___1_4, 0, null);
+  const of_6 = nth(vec___1_4, 1, null);
+  const seven_7 = d_5.endsWith("7");
+  return `${(truth_(seven_7) ? d_5.slice(0, -1) : d_5) ?? ""}${nth(truth_(seven_7) ? ["⁷", "⁶₅", "⁴₃", "⁴₂"] : ["", "⁶", "⁶₄"], note) ?? ""}${(truth_(of_6) ? `${"/"}${of_6 ?? ""}` : "") ?? ""}`;
+};
+var world2 = function(xs, pcs2, mode, style, fixed, sung2) {
+  const n_1 = count(xs);
+  const make_2 = (function() {
+    return mapv((function(x) {
+      return mapv((function(_2) {
+        return [0, 0];
+      }), get(x, "pcs"));
+    }), xs);
+  });
+  const B_3 = make_2();
+  const F_4 = make_2();
+  const doubled_5 = (function(k, i) {
+    if (i > 0) {
+      if (count(get(nth(xs, k), "pcs")) === 4) {
+        return pcs2.slice(get(nth(xs, k), "at"), k < n_1 - 1 ? get(nth(xs, k + 1), "at") : count(pcs2)).includes(nth(get(nth(xs, k), "pcs"), i));
+      } else {
+        return false;
+      }
+    } else {
+      return false;
+    }
+    ;
+  });
+  const close_QMARK__6 = (function(k) {
+    if (k === n_1 - 1) {
+      return true;
+    } else {
+      return Boolean(get(nth(xs, k), "close"));
+    }
+    ;
+  });
+  const may_7 = (function(k, i) {
+    if (not(doubled_5(k, i))) {
+      if (fixed[k] == null || fixed[k] === i) {
+        if (not(close_QMARK__6(k)) || i === 0) {
+          return !(k === 0 && (i === 2 && count(get(nth(xs, 0), "pcs")) === 3));
+        } else {
+          return false;
+        }
+      } else {
+        return false;
+      }
+    } else {
+      return false;
+    }
+    ;
+  });
+  const w_8 = mapv((function(x, k) {
+    const s_9 = shares(style, (() => {
+      const or_10_11 = get(x, "mode");
+      if (truth_(or_10_11)) {
+        return or_10_11;
+      } else {
+        return mode;
+      }
+      ;
+    })(), get(x, "id"), k < n_1 - 1 && close_QMARK__6(k + 1));
+    return mapv((function(i) {
+      if (truth_(may_7(k, i))) {
+        return nth(s_9, i);
+      } else {
+        return 0;
+      }
+      ;
+    }), range(count(get(x, "pcs"))));
+  }), xs, range(n_1));
+  const go_12 = vec(lazy((function* () {
+    for (let G__13 of iterable(range(n_1 - 1))) {
+      const k_14 = G__13;
+      yield yield* (function* () {
+        const a_15 = nth(xs, k_14);
+        const b_16 = nth(xs, k_14 + 1);
+        const c_17 = nth(pcs2, get(b_16, "at") - 1);
+        const e_18 = nth(pcs2, get(b_16, "at"));
+        return mapv((function(i) {
+          return mapv((function(j) {
+            if (truth_(nth(nth(w_8, k_14), i) === 0 || (nth(nth(w_8, k_14 + 1), j) === 0 || (() => {
+              const or_19_20 = refusal(a_15, i, b_16, j, c_17, e_18);
+              if (truth_(or_19_20)) {
+                return or_19_20;
+              } else {
+                if (truth_(sung2)) {
+                  return not(sung2(k_14, i, j));
+                } else {
+                  return sung2;
+                }
+              }
+              ;
+            })()))) {
+              return 0;
+            } else {
+              return pull(style, count(get(a_15, "pcs")) === 4, i, mod(nth(get(b_16, "pcs"), j) - nth(get(a_15, "pcs"), i), 12));
+            }
+            ;
+          }), range(count(get(b_16, "pcs"))));
+        }), range(count(get(a_15, "pcs"))));
+      })();
+    }
+    return null;
+  })));
+  for (let G__21 of iterable(range(count(nth(w_8, n_1 - 1))))) {
+    const i_22 = G__21;
+    if (nth(nth(w_8, n_1 - 1), i_22) > 0) {
+      nth(B_3, n_1 - 1)[i_22] = [1, 1];
+    }
+  }
+  ;
+  for (let G__23 of iterable(range(n_1 - 2, -1, -1))) {
+    const k_24 = G__23;
+    for (let G__25 of iterable(range(count(nth(w_8, k_24))))) {
+      const i_26 = G__25;
+      if (nth(nth(w_8, k_24), i_26) > 0) {
+        nth(B_3, k_24)[i_26] = reduce((function(p__1, j) {
+          const vec___27_30 = p__1;
+          const c_31 = nth(vec___27_30, 0, null);
+          const m_32 = nth(vec___27_30, 1, null);
+          const g_36 = nth(nth(nth(go_12, k_24), i_26), j);
+          const vec___33_37 = nth(nth(B_3, k_24 + 1), j);
+          const c2_38 = nth(vec___33_37, 0, null);
+          const m2_39 = nth(vec___33_37, 1, null);
+          if (g_36 > 0) {
+            return [c_31 + c2_38, m_32 + g_36 * nth(nth(w_8, k_24 + 1), j) * m2_39];
+          } else {
+            return [c_31, m_32];
+          }
+          ;
+        }), [0, 0], range(count(nth(w_8, k_24 + 1))));
+      }
+    }
+  }
+  ;
+  for (let G__40 of iterable(range(count(nth(w_8, 0))))) {
+    const i_41 = G__40;
+    if (nth(nth(w_8, 0), i_41) > 0) {
+      nth(F_4, 0)[i_41] = [1, nth(nth(w_8, 0), i_41)];
+    }
+  }
+  ;
+  for (let G__42 of iterable(range(1, n_1))) {
+    const k_43 = G__42;
+    for (let G__44 of iterable(range(count(nth(w_8, k_43))))) {
+      const j_45 = G__44;
+      if (nth(nth(w_8, k_43), j_45) > 0) {
+        nth(F_4, k_43)[j_45] = reduce((function(p__2, i) {
+          const vec___46_49 = p__2;
+          const c_50 = nth(vec___46_49, 0, null);
+          const m_51 = nth(vec___46_49, 1, null);
+          const g_55 = nth(nth(nth(go_12, k_43 - 1), i), j_45);
+          const vec___52_56 = nth(nth(F_4, k_43 - 1), i);
+          const c2_57 = nth(vec___52_56, 0, null);
+          const m2_58 = nth(vec___52_56, 1, null);
+          if (g_55 > 0) {
+            return [c_50 + c2_57, m_51 + g_55 * nth(nth(w_8, k_43), j_45) * m2_58];
+          } else {
+            return [c_50, m_51];
+          }
+          ;
+        }), [0, 0], range(count(nth(w_8, k_43 - 1))));
+      }
+    }
+  }
+  ;
+  const sum_59 = (function(t) {
+    return reduce(_PLUS_, 0, map_indexed((function(i, b) {
+      return nth(b, t) * (t === 0 ? nth(nth(w_8, 0), i) > 0 ? 1 : 0 : nth(nth(w_8, 0), i));
+    }), nth(B_3, 0)));
+  });
+  const all_60 = sum_59(1);
+  return { "count": sum_59(0), "xs": xs, "w": w_8, "go": go_12, "B": B_3, "through": mapv((function(k) {
+    return vec(sort_by((function(a) {
+      return -get(a, "mass");
+    }), keep((function(i) {
+      const vec___61_67 = nth(nth(F_4, k), i);
+      const c_68 = nth(vec___61_67, 0, null);
+      const m_69 = nth(vec___61_67, 1, null);
+      const vec___64_70 = nth(nth(B_3, k), i);
+      const c2_71 = nth(vec___64_70, 0, null);
+      const m2_72 = nth(vec___64_70, 1, null);
+      if (c_68 * c2_71 > 0) {
+        return { "note": i, "count": c_68 * c2_71, "mass": m_69 * m2_72 / all_60 };
+      }
+      ;
+    }), range(count(nth(w_8, k))))));
+  }), range(n_1)) };
+};
+var draw = function(W, rnd) {
+  if (get(W, "count") > 0) {
+    const map___1_3 = W;
+    const map___1_4 = truth_(sequential_QMARK_(map___1_3)) ? truth_(vector_QMARK_(map___1_3)) ? map___1_3 : seq_to_map_for_destructuring(map___1_3) : map___1_3;
+    const w_5 = get(map___1_4, "w");
+    const go_6 = get(map___1_4, "go");
+    const B_7 = get(map___1_4, "B");
+    const xs_8 = get(map___1_4, "xs");
+    const pick_9 = (function(ms) {
+      const r_10 = rnd() * reduce(_PLUS_, 0, ms);
+      let i_11 = 0;
+      let s_12 = 0;
+      while (true) {
+        const s_13 = s_12 + nth(ms, i_11);
+        if (r_10 < s_13 || i_11 === ms.findLastIndex((function(m2) {
+          return m2 > 0;
+        }))) {
+          return i_11;
+        } else {
+          let G__14 = i_11 + 1;
+          let G__15 = s_13;
+          i_11 = G__14;
+          s_12 = G__15;
+          continue;
+        }
+        ;
+        ;
+        break;
+      }
+      ;
+    });
+    let k_16 = 1;
+    let out_17 = [pick_9(mapv((function(x, b) {
+      return x * nth(b, 1);
+    }), nth(w_5, 0), nth(B_7, 0)))];
+    while (true) {
+      if (k_16 === count(xs_8)) {
+        return out_17;
+      } else {
+        const g_18 = nth(nth(go_6, k_16 - 1), nth(out_17, k_16 - 1));
+        let G__19 = k_16 + 1;
+        let G__20 = conj(out_17, pick_9(mapv((function(x, y, b) {
+          return x * y * nth(b, 1);
+        }), g_18, nth(w_5, k_16), nth(B_7, k_16))));
+        k_16 = G__19;
+        out_17 = G__20;
+        continue;
+      }
+      ;
+      ;
+      break;
+    }
+    ;
+  }
+  ;
+};
 
 // studies/97-own-melody/kairotic/passing.mjs
 var weights = { "half": { "3rd down": 1.65, "4th down": 2.4, "4th up": 8, "other": 2 }, "quarter": { "3rd down": 0.16, "4th down": 6, "4th up": 1.1, "other": 2 } };
@@ -800,9 +2488,9 @@ var main = function(ks) {
   }
   ;
 };
-var weigher = function(P, r, q, amount, own2) {
+var weigher = function(P, r, q, amount, own3) {
   const much_1 = get(amounts, truth_(amount) ? amount : "free");
-  const W_2 = truth_(own2) ? own2 : weights;
+  const W_2 = truth_(own3) ? own3 : weights;
   const g_3 = !(much_1 == null) ? ground(P, r, q) : null;
   if (truth_(g_3)) {
     return function(f) {
@@ -821,11 +2509,118 @@ var weigher = function(P, r, q, amount, own2) {
   }
   ;
 };
+var letters = ["C", "D", "E", "F", "G", "A", "B"];
+var spelled = function(r, q, k, f) {
+  const from_1 = 2 * q;
+  const out_2 = {};
+  for (let G__3 of iterable(concat(get(f, "notes"), truth_(get(f, "with")) ? get(get(f, "with"), "notes") : [], filterv((function(n) {
+    if (get(n, "at") < from_1 + 2) {
+      return ends(n) > from_1;
+    } else {
+      return false;
+    }
+    ;
+  }), vec(mapcat(identity, get(r, "lines"))))))) {
+    const n_4 = G__3;
+    if (truth_(truth_(n_4) ? !(get(n_4, "midi") == null) && (!(get(n_4, "fifths") == null) && (out_2[pc3(get(n_4, "midi"))] == null && (get(k, "pcs") & 1 << pc3(get(n_4, "midi"))) > 0)) : n_4)) {
+      out_2[pc3(get(n_4, "midi"))] = get(n_4, "fifths");
+    }
+  }
+  ;
+  return out_2;
+};
+var named2 = function(P, r, q, k, f) {
+  const written_1 = spelled(r, q, k, f);
+  const key_2 = truth_(get(P, "keys")) ? nth(get(P, "keys"), q) : get(P, "key");
+  const mine_3 = filterv((function(c) {
+    if (get(c, "of") == null) {
+      return true;
+    } else {
+      return get(c, "of") === get(key_2, "name");
+    }
+    ;
+  }), get(P, "chords"));
+  const root_4 = truth_(get(k, "full")) ? Number(nth(reduce((function(a, b) {
+    if (nth(b, 1) > nth(a, 1)) {
+      return b;
+    } else {
+      return a;
+    }
+    ;
+  }), Object.entries(written_1)), 0)) : get(k, "root");
+  const c_5 = (() => {
+    const or_6_7 = some((function(c) {
+      if (bits(get(c, "pcs")) === get(k, "pcs")) {
+        return c;
+      }
+      ;
+    }), mine_3);
+    if (truth_(or_6_7)) {
+      return or_6_7;
+    } else {
+      return some((function(c) {
+        if (count(get(c, "pcs")) === 3 && (pc3(nth(get(c, "pcs"), 0)) === root_4 && (bits(get(c, "pcs")) & get(k, "pcs")) === bits(get(c, "pcs")))) {
+          return c;
+        }
+        ;
+      }), mine_3);
+    }
+    ;
+  })();
+  const third_8 = get(k, "kind") === "" ? 4 : 3;
+  const fifth_9 = get(k, "kind") === "°" ? 6 : 7;
+  const place_10 = get(k, "bass") == null ? 0 : (() => {
+    const d_11 = pc3(get(k, "bass") - root_4);
+    if (d_11 === 0) {
+      return 0;
+    } else {
+      if (d_11 === third_8) {
+        return 1;
+      } else {
+        if (d_11 === fifth_9) {
+          return 2;
+        } else {
+          return 3;
+        }
+      }
+    }
+    ;
+  })();
+  if (truth_(c_5)) {
+    const vec___12_15 = label(get(c_5, "id")).split("/");
+    const d_16 = nth(vec___12_15, 0, null);
+    const of_17 = nth(vec___12_15, 1, null);
+    return figured(`${d_16 ?? ""}${(truth_((() => {
+      const and_18_19 = get(k, "seventh");
+      if (truth_(and_18_19)) {
+        return not(d_16.endsWith("7"));
+      } else {
+        return and_18_19;
+      }
+      ;
+    })()) ? "7" : "") ?? ""}${(truth_(of_17) ? `${"/"}${of_17 ?? ""}` : "") ?? ""}`, place_10);
+  } else {
+    const f_20 = written_1[root_4];
+    const n_21 = accidental(f_20);
+    return `${nth(letters, letter(f_20)) ?? ""}${(n_21 < 0 ? "♭" : "♯").repeat(Math.abs(n_21)) ?? ""}${get(k, "kind") ?? ""}${(truth_(get(k, "seventh")) ? "7" : "") ?? ""}`;
+  }
+  ;
+};
+var told = function(P, r) {
+  return vec(keep((function(q) {
+    const temp__23171__auto___1 = main(passes(ground(P, r, q), { "voice": 0 }));
+    if (truth_(temp__23171__auto___1)) {
+      const k_2 = temp__23171__auto___1;
+      return { "beat": q, "part": get(k_2, "part"), "at": q + get(k_2, "part") / per(r), "where": get(k_2, "where"), "which": get(k_2, "which"), "name": named2(P, r, q, k_2, { "notes": [] }) };
+    }
+    ;
+  }), range(get(P, "T"))));
+};
 
 // studies/97-own-melody/kairotic/motive.mjs
 var SIXTEENTH = 0.5;
 var MOVES = 4;
-var shares = { "same": 0.51, "turned": 0.13, "near": 0.03, "exact": 0.57 };
+var shares2 = { "same": 0.51, "turned": 0.13, "near": 0.03, "exact": 0.57 };
 var late_again = 0.02;
 var manners = { "varied": { "rhythms": { "xxxx": 0.28, "-xxx": 0.12, "x-x-": 0.38, "x-xx": 0.14, "xxx-": 0.04, "x--x": 0.04 }, "still": 0.02, "keeps": 0.2, "ends": { "empty": 0.12, "stuck": 0.05 }, "says": "varied, as in Bach's Orgelbüchlein" }, "airy": { "rhythms": { "xxxx": 0.1, "-xxx": 0.05, "x-x-": 0.4, "x-xx": 0.24, "xxx-": 0.1, "x--x": 0.11 }, "still": 0.3, "keeps": 0.2, "ends": { "empty": 1, "stuck": 0.05 }, "says": "airy, with beats of rest" }, "running": { "rhythms": { "xxxx": 1 }, "still": 0, "keeps": 1, "says": "all in sixteenths" } };
 var manner_of = function(r, how) {
@@ -1951,14 +3746,14 @@ var weighed = function(Ms, figs) {
       const all_10 = reduce(_PLUS_, 0, map((function(f) {
         return like_1(f);
       }), rest_of_9));
-      const part_11 = truth_(exact_8) ? truth_(seq(rest_of_9)) ? 1 - get(shares, "exact") : 0 : 1;
+      const part_11 = truth_(exact_8) ? truth_(seq(rest_of_9)) ? 1 - get(shares2, "exact") : 0 : 1;
       if (truth_(exact_8)) {
-        out_2.push(assoc(exact_8, "exact", true, "weight", get(shares, kind_6) * (1 - part_11)));
+        out_2.push(assoc(exact_8, "exact", true, "weight", get(shares2, kind_6) * (1 - part_11)));
       }
       ;
       for (let G__12 of iterable(rest_of_9)) {
         const f_13 = G__12;
-        out_2.push(assoc(f_13, "exact", false, "weight", get(shares, kind_6) * part_11 * (like_1(f_13) / all_10)));
+        out_2.push(assoc(f_13, "exact", false, "weight", get(shares2, kind_6) * part_11 * (like_1(f_13) / all_10)));
       }
     }
   }
@@ -2051,13 +3846,13 @@ var together_QMARK_ = function(f, g) {
   ;
 };
 var linking = { "-xxx x-x-": 0.73, "-xxx x-xx": 0.12, "-xxx x--x": 0.06, "x-xx xxx-": 0.07, "x--x xxx-": 0.02 };
-var links_in = function(r, own2) {
-  if (per(r) === 4 && own2 == null) {
+var links_in = function(r, own3) {
+  if (per(r) === 4 && own3 == null) {
     return linking;
   } else {
     return into({}, map((function(ab) {
       return [ab.sort().join(" "), 1];
-    }), shared(truth_(own2) ? own2 : ids(r))));
+    }), shared(truth_(own3) ? own3 : ids(r))));
   }
   ;
 };
@@ -2524,7 +4319,7 @@ var musts = function(figs, a) {
   }
   ;
 };
-var world = function(P, r, pins, how) {
+var world3 = function(P, r, pins, how) {
   const asks_1 = (() => {
     const or_2_3 = get(how, "asks");
     if (truth_(or_2_3)) {
@@ -3204,7 +4999,7 @@ var world = function(P, r, pins, how) {
     }), xs_221)));
   }), range(n_194)) };
 };
-var draw = function(W, rnd) {
+var draw2 = function(W, rnd) {
   const map___1_3 = W;
   const map___1_4 = truth_(sequential_QMARK_(map___1_3)) ? truth_(vector_QMARK_(map___1_3)) ? map___1_3 : seq_to_map_for_destructuring(map___1_3) : map___1_3;
   const groups_5 = get(map___1_4, "groups");
@@ -3341,7 +5136,7 @@ var chord_of2 = function(id, root, ivs, key) {
     return [letter(t), t];
   }), tones_2)), "of": get(key, "name") };
 };
-var ready = function(G, kinds, parts, own2) {
+var ready = function(G, kinds, parts, own3) {
   const vs_1 = get(G, "voices");
   const places_of_2 = get(places, count(vs_1));
   const T_3 = count(get(G, "chords"));
@@ -3435,7 +5230,7 @@ var ready = function(G, kinds, parts, own2) {
       return G__13_30;
     }
     ;
-  })()), "cantus": vec(mapcat(identity, read_28)), "motives": all_29 } }, truth_(parts) ? parts : 4, own2);
+  })()), "cantus": vec(mapcat(identity, read_28)), "motives": all_29 } }, truth_(parts) ? parts : 4, own3);
 };
 var stock2 = function(r) {
   return mapv((function(fs) {
@@ -3498,8 +5293,8 @@ var moved = function(r, how) {
     ;
   })(), "links": LINKS, "stock": S_2, "asks": get(how, "asks") };
   const counter_15 = truth_(get(how, "was")) ? get(get(how, "was"), "counter") : get(nth(counters(P_1, S_2, base_8, r), 0, null), "id");
-  const world_16 = truth_(get(how, "was")) ? get(get(how, "was"), "world") : world(P_1, r, {}, { ...base_8, ["counter"]: counter_15 });
-  const filling_17 = draw(world_16, random((() => {
+  const world_16 = truth_(get(how, "was")) ? get(get(how, "was"), "world") : world3(P_1, r, {}, { ...base_8, ["counter"]: counter_15 });
+  const filling_17 = draw2(world_16, random((() => {
     const or_18_19 = get(how, "seed");
     if (truth_(or_18_19)) {
       return or_18_19;
@@ -3548,9 +5343,9 @@ var moved = function(r, how) {
     ;
   })()))) };
 };
-var ways = function(world2, q, v) {
+var ways = function(world4, q, v) {
   const by_1 = {};
-  for (let G__2 of iterable(nth(get(world2, "through"), q))) {
+  for (let G__2 of iterable(nth(get(world4, "through"), q))) {
     const f_3 = G__2;
     for (let G__4 of iterable([f_3, get(f_3, "with")])) {
       const g_5 = G__4;
@@ -3574,8 +5369,3915 @@ var ways = function(world2, q, v) {
     return -get(g, "share");
   }), Object.values(by_1)));
 };
+
+// studies/95-modulation/kairotic/load.mjs
+var loadExamples = async function() {
+  return get(readEdn(await `;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · modulation: the 100 examples of Max Reger's Supplement to the Theory of Modulation (Leipzig, Kahnt, 1904),
+;; as data in our notation: no page, no text and no voice leading of the book is copied.
+;;
+;; Nos. 42-46 and 86-100 close in major or in minor: they are two entries, a and b, so there are 120 modulations.
+;; :chords   each chord :in the key it is heard in; :as, the key and degree it is read again in (the pivot).
+;; :figure   its inversion, as Reger marks it under his Roman numerals; "6/4" is always the cadential one, over the V.
+;;           Every bass was read against the score; where the mark and the score disagree, the score is followed.
+;; Degrees   as kairotic's tonal.cljc names them, and: :N the Neapolitan (Reger's IV with a minor 6th), :V/V his second
+;;           superdominant, :ii-dorian the minor chord on re in minor and :IV the major one on fa (his Dorian sixths),
+;;           :iv and :v in major the minor chords borrowed from the minor.
+;; :cadence  :compound when it passes through the 6/4, :simple when not (IJzerman, appendix II), and the degree before
+;;           the dominant, when the target key has one.
+{:source {:author "Max Reger" :book "Supplement to the Theory of Modulation" :year 1904}
+ :examples
+ [{:id "1" :page 6 :from "C" :to "G" :cadence {:form :compound :from :ii}
+   :chords [{:in ["C" :I] :as ["G" :IV]} {:in ["G" :ii] :figure "6"} {:in ["G" :V] :figure "6/4"} {:in ["G" :V]} {:in ["G" :I]}]}
+  {:id "2" :page 6 :from "C" :to "D" :cadence {:form :compound :from :ii}
+   :chords [{:in ["C" :I]} {:in ["C" :iii] :as ["D" :ii] :figure "6"} {:in ["D" :V] :figure "6/4"} {:in ["D" :V]} {:in ["D" :I]}]}
+  {:id "3" :page 7 :from "C" :to "A" :cadence {:form :compound :from :iv}
+   :chords [{:in ["C" :I]} {:in ["C" :ii] :as ["A" :iv]} {:in ["A" :V] :figure "6/4"} {:in ["A" :V]} {:in ["A" :I]}]}
+  {:id "4" :page 7 :from "C" :to "E" :cadence {:form :compound :from :iv}
+   :chords [{:in ["C" :I]} {:in ["C" :vi] :as ["E" :iv]} {:in ["E" :V] :figure "6/4"} {:in ["E" :V]} {:in ["E" :I]}]}
+  {:id "5" :page 7 :from "C" :to "B" :cadence {:form :compound :from :iv}
+   :chords [{:in ["C" :I]} {:in ["C" :iii] :as ["B" :iv]} {:in ["B" :V] :figure "6/4"} {:in ["B" :V]} {:in ["B" :I]}]}
+  {:id "6" :page 7 :from "C" :to "F#" :cadence {:form :compound :from :N}
+   :chords [{:in ["C" :I]} {:in ["C" :V] :as ["F#" :N] :figure "6"} {:in ["F#" :V] :figure "6/4"} {:in ["F#" :V]} {:in ["F#" :I]}]}
+  {:id "7" :page 8 :from "C" :to "C#" :cadence {:form :simple :from :IV}
+   :chords [{:in ["C" :I]} {:in ["C" :iii] :as ["B" :iv]} {:in ["B" :V] :as ["C#" :IV]} {:in ["C#" :V]} {:in ["C#" :I]}]}
+  {:id "8" :page 8 :from "C" :to "G#" :cadence {:form :simple :from :N}
+   :chords [{:in ["C" :I]} {:in ["C" :ii] :as ["dm" :i]} {:in ["dm" :V]} {:in ["dm" :V] :as ["G#" :N] :figure "6"} {:in ["G#" :V]} {:in ["G#" :I]}]}
+  {:id "9" :page 9 :from "C" :to "D#" :cadence {:form :compound :from :N}
+   :chords [{:in ["C" :I]} {:in ["C" :ii] :as ["am" :iv]} {:in ["am" :V]} {:in ["am" :V] :as ["D#" :N] :figure "6"} {:in ["D#" :V] :figure "6/4"} {:in ["D#" :V]} {:in ["D#" :I]}]}
+  {:id "10" :page 10 :from "C" :to "A#" :cadence {:form :compound :from :N}
+   :chords [{:in ["C" :I]} {:in ["C" :vi] :as ["em" :iv]} {:in ["em" :V]} {:in ["em" :V] :as ["A#" :N] :figure "6"} {:in ["A#" :V] :figure "6/4"} {:in ["A#" :V]} {:in ["A#" :I]}]}
+  {:id "11" :page 10 :from "C" :to "E#" :cadence {:form :compound :from :N}
+   :chords [{:in ["C" :I]} {:in ["C" :iii] :as ["bm" :iv]} {:in ["bm" :V]} {:in ["bm" :V] :as ["E#" :N] :figure "6"} {:in ["E#" :V] :figure "6/4"} {:in ["E#" :V]} {:in ["E#" :I]}]}
+  {:id "12" :page 11 :from "C" :to "B#" :cadence {:form :compound :from :N}
+   :chords [{:in ["C" :I]} {:in ["C" :iii] :as ["bm" :iv]} {:in ["bm" :V] :as ["F#" :I]} {:in ["F#" :V] :as ["B#" :N] :figure "6"} {:in ["B#" :V] :figure "6/4"} {:in ["B#" :V]} {:in ["B#" :I]}]}
+  {:id "13" :page 11 :from "C" :to "F" :cadence {:form :simple :from :ii}
+   :chords [{:in ["C" :I]} {:in ["C" :ii] :as ["F" :vi]} {:in ["F" :ii] :figure "7"} {:in ["F" :V]} {:in ["F" :I]}]}
+  {:id "14" :page 11 :from "C" :to "Bb" :cadence {:form :simple :from :V/V}
+   :chords [{:in ["C" :I] :as ["Bb" :V/V]} {:in ["Bb" :V] :figure "7"} {:in ["Bb" :I]}]}
+  {:id "15" :page 12 :from "C" :to "Eb" :cadence {:form :compound :from :ii}
+   :chords [{:in ["C" :I]} {:in ["C" :iv] :as ["Eb" :ii] :figure "6"} {:in ["Eb" :V] :figure "6/4"} {:in ["Eb" :V]} {:in ["Eb" :I]}]}
+  {:id "16" :page 12 :from "C" :to "Ab" :cadence {:form :compound :from :IV}
+   :chords [{:in ["C" :I]} {:in ["C" :N] :as ["Ab" :IV] :figure "6"} {:in ["Ab" :V] :figure "6/4"} {:in ["Ab" :V]} {:in ["Ab" :I]}]}
+  {:id "17" :page 13 :from "C" :to "Db" :cadence {:form :simple :from :IV}
+   :chords [{:in ["C" :I]} {:in ["C" :N] :as ["Db" :I] :figure "6"} {:in ["Db" :IV]} {:in ["Db" :V]} {:in ["Db" :I]}]}
+  {:id "18" :page 13 :from "C" :to "Gb" :cadence {:form :simple :from :IV}
+   :chords [{:in ["C" :I]} {:in ["C" :N] :as ["Gb" :V] :figure "6"} {:in ["Gb" :IV] :figure "6"} {:in ["Gb" :V]} {:in ["Gb" :I]}]}
+  {:id "19" :page 13 :from "C" :to "Cb" :cadence {:form :compound :from :V/V}
+   :chords [{:in ["C" :I]} {:in ["C" :N] :as ["Cb" :V/V] :figure "6"} {:in ["Cb" :V] :figure "6/4"} {:in ["Cb" :V]} {:in ["Cb" :I]}]}
+  {:id "20" :page 13 :from "C" :to "Fb" :cadence {:form :simple :from :ii}
+   :chords [{:in ["C" :I]} {:in ["C" :N] :as ["gbm" :V] :figure "6"} {:in ["gbm" :i] :as ["Fb" :ii]} {:in ["Fb" :V]} {:in ["Fb" :I]}]}
+  {:id "21" :page 14 :from "C" :to "Bbb" :cadence {:form :compound :from :ii}
+   :chords [{:in ["C" :I]} {:in ["C" :N] :as ["Gb" :V] :figure "6"} {:in ["Gb" :I] :as ["cbm" :V]} {:in ["cbm" :i] :as ["Bbb" :ii]} {:in ["Bbb" :V] :figure "6/4"} {:in ["Bbb" :V]} {:in ["Bbb" :I]}]}
+  {:id "22" :page 14 :from "C" :to "am" :cadence {:form :compound :from :iv}
+   :chords [{:in ["C" :I]} {:in ["C" :ii] :as ["am" :iv]} {:in ["am" :V] :figure "6/4"} {:in ["am" :V]} {:in ["am" :i]}]}
+  {:id "23" :page 15 :from "C" :to "em" :cadence {:form :compound :from :iv}
+   :chords [{:in ["C" :I]} {:in ["C" :vi] :as ["em" :iv]} {:in ["em" :V] :figure "6/4"} {:in ["em" :V]} {:in ["em" :i]}]}
+  {:id "24" :page 15 :from "C" :to "bm" :cadence {:form :compound :from :N}
+   :chords [{:in ["C" :I]} {:in ["C" :I] :as ["bm" :N] :figure "6"} {:in ["bm" :V] :figure "6/4"} {:in ["bm" :V]} {:in ["bm" :i]}]}
+  {:id "25" :page 15 :from "C" :to "f#m" :cadence {:form :compound :from :N}
+   :chords [{:in ["C" :I]} {:in ["C" :V] :as ["f#m" :N] :figure "6"} {:in ["f#m" :V] :figure "6/4"} {:in ["f#m" :V] :figure "7"} {:in ["f#m" :i]}]}
+  {:id "26" :page 15 :from "C" :to "c#m" :cadence {:form :simple :from :N}
+   :chords [{:in ["C" :I]} {:in ["C" :V] :as ["D" :IV]} {:in ["D" :I] :as ["c#m" :N] :figure "6"} {:in ["c#m" :V]} {:in ["c#m" :i]}]}
+  {:id "27" :page 16 :from "C" :to "g#m" :cadence {:form :simple :from :N}
+   :chords [{:in ["C" :I]} {:in ["C" :ii] :as ["dm" :i]} {:in ["dm" :V] :as ["g#m" :N] :figure "6"} {:in ["g#m" :V]} {:in ["g#m" :i]}]}
+  {:id "28" :page 16 :from "C" :to "d#m" :cadence {:form :simple :from :N}
+   :chords [{:in ["C" :I]} {:in ["C" :vi] :as ["am" :i]} {:in ["am" :V] :as ["d#m" :N] :figure "6"} {:in ["d#m" :V]} {:in ["d#m" :i]}]}
+  {:id "29" :page 17 :from "C" :to "a#m" :cadence {:form :compound :from :N}
+   :chords [{:in ["C" :I]} {:in ["C" :vi] :as ["em" :iv]} {:in ["em" :V]} {:in ["em" :V] :as ["a#m" :N] :figure "6"} {:in ["a#m" :V] :figure "6/4"} {:in ["a#m" :V]} {:in ["a#m" :i]}]}
+  {:id "30" :page 17 :from "C" :to "e#m" :cadence {:form :simple :from :N}
+   :chords [{:in ["C" :I]} {:in ["C" :I] :as ["B" :N] :figure "6"} {:in ["B" :V] :as ["e#m" :N] :figure "6"} {:in ["e#m" :V]} {:in ["e#m" :i]}]}
+  {:id "31" :page 17 :from "C" :to "b#m" :cadence {:form :simple :from :N}
+   :chords [{:in ["C" :I]} {:in ["C" :V] :as ["F#" :N] :figure "6"} {:in ["F#" :V] :as ["b#m" :N] :figure "6"} {:in ["b#m" :V]} {:in ["b#m" :i]}]}
+  {:id "32" :page 18 :from "C" :to "dm" :cadence {:form :compound :from :iv}
+   :chords [{:in ["C" :I] :as ["F" :V]} {:in ["F" :ii] :as ["dm" :iv]} {:in ["dm" :V] :figure "6/4"} {:in ["dm" :V]} {:in ["dm" :i]}]}
+  {:id "33" :page 18 :from "C" :to "gm" :cadence {:form :simple :from :IV}
+   :chords [{:in ["C" :I] :as ["gm" :IV]} {:in ["gm" :V] :figure "4/3"} {:in ["gm" :i]}]}
+  {:id "34" :page 19 :from "C" :to "cm" :cadence {:form :compound :from :iv}
+   :chords [{:in ["C" :I]} {:in ["C" :iv] :as ["cm" :iv]} {:in ["cm" :V] :figure "6/4"} {:in ["cm" :V]} {:in ["cm" :i]}]}
+  {:id "35" :page 19 :from "C" :to "fm" :cadence {:form :simple :from :ii}
+   :chords [{:in ["C" :I] :as ["fm" :V]} {:in ["fm" :i]} {:in ["fm" :ii] :figure "6"} {:in ["fm" :V]} {:in ["fm" :i]}]}
+  {:id "36" :page 20 :from "C" :to "bbm" :cadence {:form :simple :from :V/V}
+   :chords [{:in ["C" :I] :as ["bbm" :V/V]} {:in ["bbm" :V] :figure "7"} {:in ["bbm" :i]}]}
+  {:id "37" :page 20 :from "C" :to "ebm" :cadence {:form :simple :from :ii-dorian}
+   :chords [{:in ["C" :I]} {:in ["C" :iv] :as ["ebm" :ii-dorian]} {:in ["ebm" :V] :figure "7"} {:in ["ebm" :i]}]}
+  {:id "38" :page 20 :from "C" :to "abm" :cadence {:form :simple :from :IV}
+   :note "The bracket leaves the V in root position; the score has it over ti."
+   :chords [{:in ["C" :I]} {:in ["C" :N] :as ["abm" :IV] :figure "6"} {:in ["abm" :V] :figure "6"} {:in ["abm" :i]}]}
+  {:id "39" :page 20 :from "C" :to "dbm" :cadence {:form :simple}
+   :chords [{:in ["C" :I]} {:in ["C" :N] :as ["Ab" :IV] :figure "6"} {:in ["Ab" :V] :figure "6/5"} {:in ["Ab" :I] :as ["dbm" :V] :figure "7"} {:in ["dbm" :i]}]}
+  {:id "40" :page 21 :from "C" :to "gbm" :cadence {:form :simple}
+   :chords [{:in ["C" :I]} {:in ["C" :N] :as ["gbm" :V] :figure "6"} {:in ["gbm" :V] :figure "6/5"} {:in ["gbm" :i]}]}
+  {:id "41" :page 21 :from "C" :to "cbm" :cadence {:form :simple}
+   :note "The bracket marks the last V as a 6th chord; the score has it in root position."
+   :chords [{:in ["C" :I]} {:in ["C" :N] :as ["Gb" :V] :figure "6"} {:in ["Gb" :V] :figure "6/5"} {:in ["Gb" :I] :as ["cbm" :V]} {:in ["cbm" :i]}]}
+  {:id "42a" :page 22 :from "C#" :to "Eb" :cadence {:form :simple :from :ii}
+   :chords [{:in ["C#" :I]} {:in ["C#" :N] :as ["cm" :V/V] :figure "6"} {:in ["cm" :V]} {:in ["cm" :iv] :as ["Eb" :ii] :figure "6"} {:in ["Eb" :V]} {:in ["Eb" :I]}]}
+  {:id "42b" :page 22 :from "C#" :to "ebm" :cadence {:form :simple :from :ii-dorian}
+   :chords [{:in ["C#" :I]} {:in ["C#" :N] :as ["cm" :V/V] :figure "6"} {:in ["cm" :V]} {:in ["cm" :iv] :as ["ebm" :ii-dorian] :figure "6"} {:in ["ebm" :V]} {:in ["ebm" :i]}]}
+  {:id "43a" :page 23 :from "C#" :to "Ab" :cadence {:form :simple :from :iii}
+   :chords [{:in ["C#" :I]} {:in ["C#" :N] :as ["cm" :V/V] :figure "6"} {:in ["cm" :V]} {:in ["cm" :i] :as ["Ab" :iii]} {:in ["Ab" :V]} {:in ["Ab" :I]}]}
+  {:id "43b" :page 23 :from "C#" :to "abm" :cadence {:form :simple}
+   :note "Reger finds the major third more natural."
+   :chords [{:in ["C#" :I]} {:in ["C#" :N] :as ["cm" :V/V] :figure "6"} {:in ["cm" :V]} {:in ["cm" :i] :as ["Ab" :iii]} {:in ["Ab" :V] :as ["abm" :V]} {:in ["abm" :i]}]}
+  {:id "44a" :page 23 :from "C#" :to "Db" :cadence {:form :simple :from :iii}
+   :chords [{:in ["C#" :I]} {:in ["C#" :N] :as ["cm" :V/V] :figure "6"} {:in ["cm" :V]} {:in ["cm" :i]} {:in ["cm" :iv] :as ["Db" :iii] :figure "6"} {:in ["Db" :V]} {:in ["Db" :I]}]}
+  {:id "44b" :page 23 :from "C#" :to "dbm" :cadence {:form :simple}
+   :note "Reger finds the major third more natural."
+   :chords [{:in ["C#" :I]} {:in ["C#" :N] :as ["cm" :V/V] :figure "6"} {:in ["cm" :V]} {:in ["cm" :i]} {:in ["cm" :iv] :as ["Db" :iii] :figure "6"} {:in ["Db" :V] :as ["dbm" :V]} {:in ["dbm" :i]}]}
+  {:id "45a" :page 24 :from "C#" :to "Gb" :cadence {:form :simple}
+   :chords [{:in ["C#" :I]} {:in ["C#" :N] :as ["cm" :V/V] :figure "6"} {:in ["cm" :V]} {:in ["cm" :iv] :as ["Db" :iii] :figure "6"} {:in ["Db" :IV] :figure "6"} {:in ["Db" :I] :as ["Gb" :V] :figure "7"} {:in ["Gb" :I]}]}
+  {:id "45b" :page 24 :from "C#" :to "gbm" :cadence {:form :simple}
+   :note "Reger finds the major third more natural."
+   :chords [{:in ["C#" :I]} {:in ["C#" :N] :as ["cm" :V/V] :figure "6"} {:in ["cm" :V]} {:in ["cm" :iv] :as ["Db" :iii] :figure "6"} {:in ["Db" :IV] :figure "6"} {:in ["Db" :I] :as ["gbm" :V] :figure "7"} {:in ["gbm" :i]}]}
+  {:id "46a" :page 25 :from "C#" :to "Cb" :cadence {:form :simple}
+   :chords [{:in ["C#" :I]} {:in ["C#" :N] :as ["cm" :V/V] :figure "6"} {:in ["cm" :V]} {:in ["cm" :iv] :as ["Db" :iii] :figure "6"} {:in ["Db" :IV] :as ["Cb" :V] :figure "6"} {:in ["Cb" :I]}]}
+  {:id "46b" :page 25 :from "C#" :to "cbm" :cadence {:form :simple}
+   :note "Reger finds the major third more natural."
+   :chords [{:in ["C#" :I]} {:in ["C#" :N] :as ["cm" :V/V] :figure "6"} {:in ["cm" :V]} {:in ["cm" :iv] :as ["Db" :iii] :figure "6"} {:in ["Db" :IV] :as ["cbm" :V] :figure "6"} {:in ["cbm" :i]}]}
+  {:id "47" :page 26 :from "am" :to "em" :cadence {:form :compound :from :ii}
+   :chords [{:in ["am" :i] :as ["em" :iv]} {:in ["em" :ii] :figure "7"} {:in ["em" :V] :figure "6/4"} {:in ["em" :V] :figure "7"} {:in ["em" :i]}]}
+  {:id "48" :page 26 :from "am" :to "bm" :cadence {:form :compound :from :iv}
+   :chords [{:in ["am" :i]} {:in ["am" :v] :as ["bm" :iv]} {:in ["bm" :V] :figure "6/4"} {:in ["bm" :V]} {:in ["bm" :i]}]}
+  {:id "49" :page 26 :from "am" :to "f#m" :cadence {:form :compound :from :ii}
+   :chords [{:in ["am" :i]} {:in ["am" :vii] :as ["f#m" :ii] :figure "6"} {:in ["f#m" :V] :figure "6/4"} {:in ["f#m" :V]} {:in ["f#m" :i]}]}
+  {:id "50" :page 26 :from "am" :to "c#m" :cadence {:form :simple :from :iv}
+   :chords [{:in ["am" :i]} {:in ["am" :vii] :as ["f#m" :ii] :figure "6"} {:in ["f#m" :i] :as ["c#m" :iv]} {:in ["c#m" :V]} {:in ["c#m" :i]}]}
+  {:id "51" :page 27 :from "am" :to "g#m" :cadence {:form :simple :from :IV}
+   :note "The bracket marks IV as a 6th chord and V as plain; the score has IV in root position and V4/3."
+   :chords [{:in ["am" :i]} {:in ["am" :vii] :as ["f#m" :ii] :figure "6"} {:in ["f#m" :V] :as ["g#m" :IV]} {:in ["g#m" :V] :figure "4/3"} {:in ["g#m" :i]}]}
+  {:id "52" :page 27 :from "am" :to "d#m" :cadence {:form :compound :from :N}
+   :chords [{:in ["am" :i]} {:in ["am" :V] :as ["d#m" :N] :figure "6"} {:in ["d#m" :V] :figure "6/4"} {:in ["d#m" :V]} {:in ["d#m" :i]}]}
+  {:id "53" :page 28 :from "am" :to "a#m" :cadence {:form :compound :from :N}
+   :chords [{:in ["am" :i]} {:in ["am" :V]} {:in ["am" :V/V] :as ["a#m" :N] :figure "6"} {:in ["a#m" :V] :figure "6/4"} {:in ["a#m" :V]} {:in ["a#m" :i]}]}
+  {:id "54" :page 28 :from "am" :to "e#m" :cadence {:form :simple :from :IV}
+   :note "Reger: the diminished 7th on the leading tone stands for the dominant."
+   :chords [{:in ["am" :i]} {:in ["am" :V] :as ["d#m" :N] :figure "6"} {:in ["d#m" :V] :as ["e#m" :IV] :figure "6"} {:in ["e#m" :vii] :figure "7"} {:in ["e#m" :i]}]}
+  {:id "55" :page 29 :from "am" :to "dm" :cadence {:form :simple :from :ii}
+   :chords [{:in ["am" :i]} {:in ["am" :iv] :as ["dm" :i]} {:in ["dm" :ii] :figure "6"} {:in ["dm" :V]} {:in ["dm" :i]}]}
+  {:id "56" :page 29 :from "am" :to "gm" :cadence {:form :simple :from :ii-dorian}
+   :chords [{:in ["am" :i] :as ["gm" :ii-dorian]} {:in ["gm" :vii] :figure "6"} {:in ["gm" :i]}]}
+  {:id "57" :page 29 :from "am" :to "cm" :cadence {:form :simple :from :ii-dorian}
+   :chords [{:in ["am" :i]} {:in ["am" :iv] :as ["cm" :ii-dorian]} {:in ["cm" :V] :figure "7"} {:in ["cm" :i]}]}
+  {:id "58" :page 29 :from "am" :to "fm" :cadence {:form :simple :from :IV}
+   :note "The bracket marks the vii7 as inverted; the score has it over ti."
+   :chords [{:in ["am" :i]} {:in ["am" :N] :as ["fm" :IV] :figure "6"} {:in ["fm" :vii] :figure "7"} {:in ["fm" :i]}]}
+  {:id "59" :page 29 :from "am" :to "bbm" :cadence {:form :simple :from :V/V}
+   :chords [{:in ["am" :i]} {:in ["am" :iv]} {:in ["am" :III] :as ["bbm" :V/V] :figure "6"} {:in ["bbm" :V] :figure "7"} {:in ["bbm" :i]}]}
+  {:id "60" :page 30 :from "am" :to "ebm" :cadence {:form :simple}
+   :chords [{:in ["am" :i]} {:in ["am" :N] :as ["ebm" :V] :figure "6"} {:in ["ebm" :V] :figure "6/5"} {:in ["ebm" :i]}]}
+  {:id "61" :page 30 :from "am" :to "abm" :cadence {:form :simple :from :V/V}
+   :chords [{:in ["am" :i]} {:in ["am" :N] :as ["abm" :V/V] :figure "6"} {:in ["abm" :V] :figure "7"} {:in ["abm" :i]}]}
+  {:id "62" :page 31 :from "am" :to "dbm" :cadence {:form :simple}
+   :chords [{:in ["am" :i]} {:in ["am" :N] :as ["Ab" :V/V] :figure "6"} {:in ["Ab" :V] :figure "7"} {:in ["Ab" :I] :as ["dbm" :V] :figure "7"} {:in ["dbm" :i]}]}
+  {:id "63" :page 31 :from "am" :to "gbm" :cadence {:form :simple}
+   :chords [{:in ["am" :i]} {:in ["am" :N] :as ["Ab" :V/V] :figure "6"} {:in ["Ab" :V] :figure "7"} {:in ["Ab" :I] :as ["Db" :V] :figure "7"} {:in ["Db" :I] :as ["gbm" :V] :figure "7"} {:in ["gbm" :i]}]}
+  {:id "64" :page 32 :from "am" :to "cbm" :cadence {:form :simple}
+   :chords [{:in ["am" :i]} {:in ["am" :VI] :as ["F" :I] :figure "6"} {:in ["F" :N] :as ["cbm" :V] :figure "6"} {:in ["cbm" :V] :figure "7"} {:in ["cbm" :i]}]}
+  {:id "65" :page 32 :from "am" :to "fbm" :cadence {:form :simple}
+   :chords [{:in ["am" :i]} {:in ["am" :VI] :as ["F" :I] :figure "6"} {:in ["F" :N] :as ["Cb" :V] :figure "6"} {:in ["Cb" :V] :figure "7"} {:in ["Cb" :I] :as ["fbm" :V] :figure "7"} {:in ["fbm" :i]}]}
+  {:id "66" :page 32 :from "am" :to "C" :cadence {:form :simple :from :ii}
+   :chords [{:in ["am" :i]} {:in ["am" :iv] :as ["C" :ii]} {:in ["C" :V]} {:in ["C" :I]}]}
+  {:id "67" :page 33 :from "am" :to "G" :cadence {:form :compound :from :ii}
+   :chords [{:in ["am" :i]} {:in ["am" :i] :as ["G" :ii] :figure "6"} {:in ["G" :V] :figure "6/4"} {:in ["G" :V]} {:in ["G" :I]}]}
+  {:id "68" :page 33 :from "am" :to "D" :cadence {:form :compound :from :ii}
+   :chords [{:in ["am" :i]} {:in ["am" :v] :as ["D" :ii]} {:in ["D" :V] :figure "6/4"} {:in ["D" :V]} {:in ["D" :I]}]}
+  {:id "69" :page 33 :from "am" :to "A" :cadence {:form :compound :from :iv}
+   :chords [{:in ["am" :i]} {:in ["am" :iv] :as ["A" :iv]} {:in ["A" :V] :figure "6/4"} {:in ["A" :V]} {:in ["A" :I]}]}
+  {:id "70" :page 33 :from "am" :to "E" :cadence {:form :simple :from :iv}
+   :chords [{:in ["am" :i] :as ["E" :iv]} {:in ["E" :V]} {:in ["E" :I]}]}
+  {:id "71" :page 34 :from "am" :to "B" :cadence {:form :compound :from :iv}
+   :chords [{:in ["am" :i]} {:in ["am" :v] :as ["B" :iv]} {:in ["B" :V] :figure "6/4"} {:in ["B" :V]} {:in ["B" :I]}]}
+  {:id "72" :page 34 :from "am" :to "F#" :cadence {:form :simple :from :IV}
+   :chords [{:in ["am" :i]} {:in ["am" :v] :as ["B" :iv]} {:in ["B" :I] :as ["F#" :IV]} {:in ["F#" :V]} {:in ["F#" :I]}]}
+  {:id "73" :page 35 :from "am" :to "C#" :cadence {:form :simple :from :N}
+   :note "The bracket prints III for the Dorian IV that the text names (f# a d)."
+   :chords [{:in ["am" :i]} {:in ["am" :IV] :as ["C#" :N] :figure "6"} {:in ["C#" :V] :figure "7"} {:in ["C#" :I]}]}
+  {:id "74" :page 35 :from "am" :to "G#" :cadence {:form :simple}
+   :chords [{:in ["am" :i]} {:in ["am" :V] :as ["D#" :N] :figure "6"} {:in ["D#" :V]} {:in ["D#" :I] :as ["G#" :V]} {:in ["G#" :I]}]}
+  {:id "75" :page 35 :from "am" :to "D#" :cadence {:form :simple :from :N}
+   :chords [{:in ["am" :i]} {:in ["am" :V] :as ["D#" :N] :figure "6"} {:in ["D#" :V]} {:in ["D#" :I]}]}
+  {:id "76" :page 35 :from "am" :to "A#" :cadence {:form :simple :from :N}
+   :chords [{:in ["am" :i]} {:in ["am" :v] :as ["B" :iv]} {:in ["B" :I] :as ["A#" :N] :figure "6"} {:in ["A#" :V]} {:in ["A#" :I]}]}
+  {:id "77" :page 36 :from "am" :to "E#" :cadence {:form :simple}
+   :chords [{:in ["am" :i]} {:in ["am" :v] :as ["B" :iv]} {:in ["B" :I] :as ["A#" :N] :figure "6"} {:in ["A#" :V] :as ["E#" :I]} {:in ["E#" :V]} {:in ["E#" :I]}]}
+  {:id "78" :page 36 :from "am" :to "F" :cadence {:form :simple :from :ii}
+   :chords [{:in ["am" :i]} {:in ["am" :iv] :as ["F" :vi]} {:in ["F" :ii] :figure "7"} {:in ["F" :V]} {:in ["F" :I]}]}
+  {:id "79" :page 37 :from "am" :to "Bb" :cadence {:form :simple}
+   :chords [{:in ["am" :i]} {:in ["am" :VI] :as ["Bb" :V] :figure "7"} {:in ["Bb" :I]}]}
+  {:id "80" :page 37 :from "am" :to "Eb" :cadence {:form :simple}
+   :chords [{:in ["am" :i]} {:in ["am" :N] :as ["Eb" :V] :figure "6"} {:in ["Eb" :I]}]}
+  {:id "81" :page 37 :from "am" :to "Ab" :cadence {:form :simple :from :V/V}
+   :chords [{:in ["am" :i]} {:in ["am" :N] :as ["Ab" :V/V] :figure "6"} {:in ["Ab" :V] :figure "7"} {:in ["Ab" :I]}]}
+  {:id "82" :page 38 :from "am" :to "Db" :cadence {:form :simple :from :ii}
+   :chords [{:in ["am" :i]} {:in ["am" :N] :as ["ebm" :V] :figure "6"} {:in ["ebm" :i] :as ["Db" :ii]} {:in ["Db" :V]} {:in ["Db" :I]}]}
+  {:id "83" :page 38 :from "am" :to "Gb" :cadence {:form :simple :from :ii}
+   :chords [{:in ["am" :i]} {:in ["am" :N] :as ["ebm" :V] :figure "6"} {:in ["ebm" :i] :as ["Gb" :vi]} {:in ["Gb" :ii] :figure "6"} {:in ["Gb" :V]} {:in ["Gb" :I]}]}
+  {:id "84" :page 39 :from "am" :to "Cb" :cadence {:form :simple}
+   :chords [{:in ["am" :i]} {:in ["am" :VI] :as ["F" :I] :figure "6"} {:in ["F" :N] :as ["Cb" :V] :figure "6"} {:in ["Cb" :V] :figure "7"} {:in ["Cb" :I]}]}
+  {:id "85" :page 39 :from "am" :to "Fb" :cadence {:form :simple :from :V/V}
+   :chords [{:in ["am" :i]} {:in ["am" :VI] :as ["F" :I] :figure "6"} {:in ["F" :N] :as ["Fb" :V/V] :figure "6"} {:in ["Fb" :V]} {:in ["Fb" :I]}]}
+  {:id "86a" :page 40 :from "Cb" :to "F#" :cadence {:form :simple :from :IV}
+   :note "Reger marks V (VII): the chord has no root, the vii6 stands for the dominant."
+   :chords [{:in ["Cb" :I]} {:in ["Cb" :V] :as ["F" :N] :figure "6"} {:in ["F" :V] :as ["B" :N] :figure "6"} {:in ["B" :I] :as ["F#" :IV]} {:in ["F#" :V] :figure "4/3"} {:in ["F#" :I]}]}
+  {:id "86b" :page 40 :from "Cb" :to "f#m" :cadence {:form :simple :from :IV}
+   :note "Reger marks V (VII): the chord has no root, the vii6 stands for the dominant."
+   :chords [{:in ["Cb" :I]} {:in ["Cb" :V] :as ["F" :N] :figure "6"} {:in ["F" :V] :as ["B" :N] :figure "6"} {:in ["B" :I] :as ["f#m" :IV]} {:in ["f#m" :V] :figure "4/3"} {:in ["f#m" :i]}]}
+  {:id "87a" :page 40 :from "Cb" :to "C#" :cadence {:form :simple :from :IV}
+   :chords [{:in ["Cb" :I]} {:in ["Cb" :V] :as ["F" :N] :figure "6"} {:in ["F" :V] :as ["B" :N] :figure "6"} {:in ["B" :I]} {:in ["B" :V] :as ["C#" :IV] :figure "6"} {:in ["C#" :V] :figure "6"} {:in ["C#" :I]}]}
+  {:id "87b" :page 40 :from "Cb" :to "c#m" :cadence {:form :simple :from :IV}
+   :chords [{:in ["Cb" :I]} {:in ["Cb" :V] :as ["F" :N] :figure "6"} {:in ["F" :V] :as ["B" :N] :figure "6"} {:in ["B" :I]} {:in ["B" :V] :as ["c#m" :IV] :figure "6"} {:in ["c#m" :V] :figure "6"} {:in ["c#m" :i]}]}
+  {:id "88a" :page 41 :from "Cb" :to "G#" :cadence {:form :simple :from :N}
+   :chords [{:in ["Cb" :I]} {:in ["Cb" :V] :as ["F" :N] :figure "6"} {:in ["F" :I]} {:in ["F" :vi] :as ["dm" :i]} {:in ["dm" :V] :as ["G#" :N] :figure "6"} {:in ["G#" :V]} {:in ["G#" :I]}]}
+  {:id "88b" :page 41 :from "Cb" :to "g#m" :cadence {:form :simple :from :N}
+   :chords [{:in ["Cb" :I]} {:in ["Cb" :V] :as ["F" :N] :figure "6"} {:in ["F" :I]} {:in ["F" :vi] :as ["dm" :i]} {:in ["dm" :V] :as ["g#m" :N] :figure "6"} {:in ["g#m" :V]} {:in ["g#m" :i]}]}
+  {:id "89a" :page 42 :from "dbm" :to "E" :cadence {:form :simple :from :iv}
+   :chords [{:in ["dbm" :i]} {:in ["dbm" :V] :as ["G" :N] :figure "6"} {:in ["G" :V] :as ["E" :VII]} {:in ["E" :iv] :figure "6"} {:in ["E" :V]} {:in ["E" :I]}]}
+  {:id "89b" :page 42 :from "dbm" :to "em" :cadence {:form :simple :from :iv}
+   :chords [{:in ["dbm" :i]} {:in ["dbm" :V] :as ["G" :N] :figure "6"} {:in ["G" :V] :as ["em" :VII]} {:in ["em" :iv] :figure "6"} {:in ["em" :V]} {:in ["em" :i]}]}
+  {:id "90a" :page 43 :from "dbm" :to "B" :cadence {:form :simple}
+   :chords [{:in ["dbm" :i]} {:in ["dbm" :V] :as ["G" :N] :figure "6"} {:in ["G" :V] :as ["bm" :III]} {:in ["bm" :V] :as ["B" :V] :figure "4/3"} {:in ["B" :I]}]}
+  {:id "90b" :page 43 :from "dbm" :to "bm" :cadence {:form :simple :from :III}
+   :chords [{:in ["dbm" :i]} {:in ["dbm" :V] :as ["G" :N] :figure "6"} {:in ["G" :V] :as ["bm" :III]} {:in ["bm" :V] :figure "4/3"} {:in ["bm" :i]}]}
+  {:id "91a" :page 43 :from "dbm" :to "F#" :cadence {:form :simple :from :iv}
+   :note "Reger marks (V) and VII7: the diminished 7th on the leading tone stands for the dominant."
+   :chords [{:in ["dbm" :i]} {:in ["dbm" :V] :as ["G" :N] :figure "6"} {:in ["G" :V]} {:in ["G" :iii] :as ["F#" :iv]} {:in ["F#" :V] :figure "6"} {:in ["F#" :I]}]}
+  {:id "91b" :page 43 :from "dbm" :to "f#m" :cadence {:form :simple :from :iv}
+   :note "Reger marks (V) and VII7: the diminished 7th on the leading tone stands for the dominant."
+   :chords [{:in ["dbm" :i]} {:in ["dbm" :V] :as ["G" :N] :figure "6"} {:in ["G" :V]} {:in ["G" :iii] :as ["f#m" :iv]} {:in ["f#m" :V] :figure "6"} {:in ["f#m" :i]}]}
+  {:id "92a" :page 44 :from "dbm" :to "C#" :cadence {:form :simple :from :N}
+   :chords [{:in ["dbm" :i]} {:in ["dbm" :V] :as ["G" :N] :figure "6"} {:in ["G" :V] :as ["C#" :N] :figure "6"} {:in ["C#" :V]} {:in ["C#" :I]}]}
+  {:id "92b" :page 44 :from "dbm" :to "c#m" :cadence {:form :simple :from :N}
+   :chords [{:in ["dbm" :i]} {:in ["dbm" :V] :as ["G" :N] :figure "6"} {:in ["G" :V] :as ["c#m" :N] :figure "6"} {:in ["c#m" :V]} {:in ["c#m" :i]}]}
+  {:id "93a" :page 45 :from "dbm" :to "G#" :cadence {:form :simple :from :N}
+   :chords [{:in ["dbm" :i]} {:in ["dbm" :V] :as ["G" :N] :figure "6"} {:in ["G" :V] :as ["D" :I]} {:in ["D" :V] :as ["G#" :N] :figure "6"} {:in ["G#" :V]} {:in ["G#" :I]}]}
+  {:id "93b" :page 45 :from "dbm" :to "g#m" :cadence {:form :simple :from :N}
+   :chords [{:in ["dbm" :i]} {:in ["dbm" :V] :as ["G" :N] :figure "6"} {:in ["G" :V] :as ["D" :I]} {:in ["D" :V] :as ["g#m" :N] :figure "6"} {:in ["g#m" :V]} {:in ["g#m" :i]}]}
+  {:id "94a" :page 45 :from "dbm" :to "D#" :cadence {:form :simple :from :N}
+   :chords [{:in ["dbm" :i]} {:in ["dbm" :V] :as ["G" :N] :figure "6"} {:in ["G" :V]} {:in ["G" :v] :as ["am" :iv]} {:in ["am" :V] :as ["D#" :N] :figure "6"} {:in ["D#" :V]} {:in ["D#" :I]}]}
+  {:id "94b" :page 45 :from "dbm" :to "d#m" :cadence {:form :simple :from :N}
+   :chords [{:in ["dbm" :i]} {:in ["dbm" :V] :as ["G" :N] :figure "6"} {:in ["G" :V]} {:in ["G" :v] :as ["am" :iv]} {:in ["am" :V] :as ["d#m" :N] :figure "6"} {:in ["d#m" :V]} {:in ["d#m" :i]}]}
+  {:id "95a" :page 46 :from "a#m" :to "Bb" :cadence {:form :simple}
+   :chords [{:in ["a#m" :i]} {:in ["a#m" :N] :as ["em" :V] :figure "6"} {:in ["em" :i]} {:in ["em" :N] :as ["Bb" :V] :figure "6"} {:in ["Bb" :I]}]}
+  {:id "95b" :page 46 :from "a#m" :to "bbm" :cadence {:form :simple}
+   :chords [{:in ["a#m" :i]} {:in ["a#m" :N] :as ["em" :V] :figure "6"} {:in ["em" :i]} {:in ["em" :N] :as ["bbm" :V] :figure "6"} {:in ["bbm" :i]}]}
+  {:id "96a" :page 47 :from "a#m" :to "Eb" :cadence {:form :simple :from :V/V}
+   :chords [{:in ["a#m" :i]} {:in ["a#m" :N] :as ["em" :V] :figure "6"} {:in ["em" :i]} {:in ["em" :N] :as ["Eb" :V/V] :figure "6"} {:in ["Eb" :V]} {:in ["Eb" :I]}]}
+  {:id "96b" :page 47 :from "a#m" :to "ebm" :cadence {:form :simple :from :V/V}
+   :chords [{:in ["a#m" :i]} {:in ["a#m" :N] :as ["em" :V] :figure "6"} {:in ["em" :i]} {:in ["em" :N] :as ["ebm" :V/V] :figure "6"} {:in ["ebm" :V]} {:in ["ebm" :i]}]}
+  {:id "97a" :page 47 :from "a#m" :to "Ab" :cadence {:form :simple :from :V/V}
+   :chords [{:in ["a#m" :i]} {:in ["a#m" :N] :as ["em" :V] :figure "6"} {:in ["em" :i]} {:in ["em" :N] :as ["Bb" :V] :figure "6"} {:in ["Bb" :I] :as ["Ab" :V/V]} {:in ["Ab" :V] :figure "6/5"} {:in ["Ab" :I]}]}
+  {:id "97b" :page 47 :from "a#m" :to "abm" :cadence {:form :simple :from :V/V}
+   :chords [{:in ["a#m" :i]} {:in ["a#m" :N] :as ["em" :V] :figure "6"} {:in ["em" :i]} {:in ["em" :N] :as ["Bb" :V] :figure "6"} {:in ["Bb" :I] :as ["abm" :V/V]} {:in ["abm" :V] :figure "6/5"} {:in ["abm" :i]}]}
+  {:id "98a" :page 48 :from "a#m" :to "Db" :cadence {:form :simple}
+   :chords [{:in ["a#m" :i]} {:in ["a#m" :N] :as ["E" :V] :figure "6"} {:in ["E" :I] :figure "6"} {:in ["E" :iv] :as ["am" :i]} {:in ["am" :N] :as ["Ab" :V/V] :figure "6"} {:in ["Ab" :V]} {:in ["Ab" :I] :as ["Db" :V]} {:in ["Db" :I]}]}
+  {:id "98b" :page 48 :from "a#m" :to "dbm" :cadence {:form :simple}
+   :chords [{:in ["a#m" :i]} {:in ["a#m" :N] :as ["E" :V] :figure "6"} {:in ["E" :I] :figure "6"} {:in ["E" :iv] :as ["am" :i]} {:in ["am" :N] :as ["Ab" :V/V] :figure "6"} {:in ["Ab" :V]} {:in ["Ab" :I] :as ["dbm" :V]} {:in ["dbm" :i]}]}
+  {:id "99a" :page 49 :from "a#m" :to "Gb" :cadence {:form :simple :from :V/V}
+   :chords [{:in ["a#m" :i]} {:in ["a#m" :N] :as ["E" :V] :figure "6"} {:in ["E" :I]} {:in ["E" :I] :as ["am" :V] :figure "6"} {:in ["am" :i]} {:in ["am" :N] :as ["Ab" :V/V] :figure "6"} {:in ["Ab" :V]} {:in ["Ab" :I] :as ["Gb" :V/V]} {:in ["Gb" :V] :figure "6/5"} {:in ["Gb" :I]}]}
+  {:id "99b" :page 49 :from "a#m" :to "gbm" :cadence {:form :simple :from :V/V}
+   :chords [{:in ["a#m" :i]} {:in ["a#m" :N] :as ["E" :V] :figure "6"} {:in ["E" :I]} {:in ["E" :I] :as ["am" :V] :figure "6"} {:in ["am" :i]} {:in ["am" :N] :as ["Ab" :V/V] :figure "6"} {:in ["Ab" :V]} {:in ["Ab" :I] :as ["gbm" :V/V]} {:in ["gbm" :V] :figure "6/5"} {:in ["gbm" :i]}]}
+  {:id "100a" :page 50 :from "a#m" :to "Cb" :cadence {:form :simple}
+   :chords [{:in ["a#m" :i]} {:in ["a#m" :N] :as ["E" :V] :figure "6"} {:in ["E" :I] :as ["am" :V] :figure "6"} {:in ["am" :i]} {:in ["am" :N] :as ["Bb" :I] :figure "6"} {:in ["Bb" :IV]} {:in ["Bb" :N] :as ["Cb" :I] :figure "6"} {:in ["Cb" :V]} {:in ["Cb" :I]}]}
+  {:id "100b" :page 50 :from "a#m" :to "cbm" :cadence {:form :simple}
+   :chords [{:in ["a#m" :i]} {:in ["a#m" :N] :as ["E" :V] :figure "6"} {:in ["E" :I] :as ["am" :V] :figure "6"} {:in ["am" :i]} {:in ["am" :N] :as ["Bb" :I] :figure "6"} {:in ["Bb" :IV]} {:in ["Bb" :N] :as ["Cb" :I] :figure "6"} {:in ["Cb" :V] :as ["cbm" :V]} {:in ["cbm" :i]}]}]}
+`), "examples");
+};
+
+// studies/96-under-a-melody/kairotic/voices.mjs
+var bass_trace2 = function(BH, chords2, pins) {
+  return filterv((function(e) {
+    return !(get(get(e, "place"), "id") === "cadence");
+  }), bass_trace(BH, mapv("place", chords2), pins));
+};
+var spans2 = function(chords2, ss, BH, pins) {
+  const places_1 = mapv("place", chords2);
+  const sixes_2 = set(keep((function(p__14) {
+    const vec___3_6 = p__14;
+    const i_7 = nth(vec___3_6, 0, null);
+    const c_8 = nth(vec___3_6, 1, null);
+    if (truth_(get(get(c_8, "place"), "six-four"))) {
+      return i_7;
+    }
+    ;
+  }), map_indexed(vector, chords2)));
+  return mapv((function(x) {
+    const c_12 = nth(chords2, get(x, "chord-number"));
+    const two_QMARK__13 = contains_QMARK_(sixes_2, get(x, "chord-number"));
+    const vec___9_14 = truth_(get(x, "six-four")) ? [get(c_12, "slot"), 1] : two_QMARK__13 ? [get(c_12, "slot") + 1, get(c_12, "len") - 1] : [get(c_12, "slot"), get(c_12, "len")];
+    const from_15 = nth(vec___9_14, 0, null);
+    const len_16 = nth(vec___9_14, 1, null);
+    return assoc(x, "basses", !(get(c_12, "bass") == null) ? [get(c_12, "bass")] : get(x, "basses"), "spare", get(c_12, "spare"), "resolves", (() => {
+      const or_17_18 = get(c_12, "resolves");
+      if (truth_(or_17_18)) {
+        return or_17_18;
+      } else {
+        return get(x, "resolves");
+      }
+      ;
+    })(), "slot", from_15, "len", len_16, "top", get(nth(ss, from_15), "midi"), "leaves", get(nth(ss, from_15 + len_16 - 1), "midi"));
+  }), sonorities(places_1, bass_trace2(BH, chords2, pins), sixes_2));
+};
+var split = function(xs, ss, pass) {
+  return vec(mapcat((function(x) {
+    const own_1 = (function(m2) {
+      return !(first(filterv((function(_PERCENT_1) {
+        return fifths_pc(_PERCENT_1) === mod(m2, 12);
+      }), get(x, "tones"))) == null);
+    });
+    const cuts_2 = filterv((function(k) {
+      const a_3 = get(nth(ss, k - 1), "midi");
+      const m_4 = get(nth(ss, k), "midi");
+      if (!(a_3 === m_4)) {
+        const and_5_6 = own_1(m_4);
+        if (truth_(and_5_6)) {
+          return not(nth(pass, k));
+        } else {
+          return and_5_6;
+        }
+        ;
+      } else {
+        return false;
+      }
+      ;
+    }), range(get(x, "slot") + 1, get(x, "slot") + get(x, "len")));
+    const starts_7 = vec(concat([get(x, "slot")], cuts_2));
+    const n_8 = count(starts_7);
+    return mapv((function(k) {
+      const from_9 = nth(starts_7, k);
+      const to_10 = k + 1 < n_8 ? nth(starts_7, k + 1) : get(x, "slot") + get(x, "len");
+      const y_11 = assoc(x, "slot", from_9, "len", to_10 - from_9, "top", get(nth(ss, from_9), "midi"), "leaves", get(nth(ss, to_10 - 1), "midi"), "within", k > 0);
+      const y_12 = truth_(k > 0 && get(x, "again")) ? assoc(y_11, "tones", get(x, "again"), "again", null) : y_11;
+      if (k + 1 < n_8) {
+        return assoc(y_12, "resolves", null);
+      } else {
+        return y_12;
+      }
+      ;
+    }), range(n_8));
+  }), xs));
+};
+var left = function(x, v) {
+  const so_1 = nth(v, 0);
+  if (get(x, "top") === get(x, "leaves")) {
+    return v;
+  } else {
+    return [[get(x, "leaves"), nth(so_1, 1), nth(so_1, 2, null)]].concat(v.slice(1));
+  }
+  ;
+};
+var singable = function(BH, chords2, ss, pass, with$, hear, limit) {
+  const n_1 = count(chords2);
+  const xs_of_2 = (function(f) {
+    return split(spans2(vec(map_indexed(f, chords2)), ss, BH, into({}, map((function(i) {
+      return [`${i + 1}`, "root"];
+    }), range(n_1)))), ss, pass);
+  });
+  const every_bass_3 = mapv((function(i) {
+    return xs_of_2((function(_2, c) {
+      return with$(c, min(i, count(get(c, "tones")) - 1));
+    }));
+  }), range(4));
+  const xs_4 = nth(every_bass_3, 0);
+  const seen_5 = /* @__PURE__ */ new Map();
+  const once_6 = (function(k, f) {
+    if (truth_(seen_5.has(k))) {
+      return seen_5.get(k);
+    } else {
+      const r_7 = f();
+      seen_5.set(k, r_7);
+      return r_7;
+    }
+    ;
+  });
+  const cost_8 = (function(x, a, b) {
+    if (truth_(hear)) {
+      return hear(x, a, b);
+    } else {
+      return 0;
+    }
+    ;
+  });
+  const layer_9 = (function(at, i) {
+    return once_6(`v${at ?? ""}${":"}${i ?? ""}`, (function() {
+      const x_10 = nth(nth(every_bass_3, i), at);
+      return voicings(assoc(x_10, "soprano", get(x_10, "top")));
+    }));
+  });
+  const goes_11 = (function(at, i, j) {
+    const a_12 = nth(nth(every_bass_3, i), at);
+    const b_13 = nth(nth(every_bass_3, j), at + 1);
+    const within_14 = get(b_13, "within");
+    return Boolean(some((function(v) {
+      const u_15 = left(a_12, v);
+      return some((function(y) {
+        if (not(within_14) || nth(nth(y, 3), 0) === nth(nth(u_15, 3), 0)) {
+          if (move_cost(u_15, y, null, get(a_12, "resolves"), true) < Infinity) {
+            return cost_8(b_13, u_15, y) < limit;
+          } else {
+            return false;
+          }
+        } else {
+          return false;
+        }
+        ;
+      }), layer_9(at + 1, j));
+    }), layer_9(at, i)));
+  });
+  const first_of_16 = (function(k) {
+    return xs_4.findIndex((function(x) {
+      return get(x, "chord-number") === k;
+    }));
+  });
+  const last_of_17 = (function(k) {
+    return xs_4.findLastIndex((function(x) {
+      return get(x, "chord-number") === k;
+    }));
+  });
+  return function(k, i, j) {
+    const and_18_19 = once_6(`in${k ?? ""}${":"}${i ?? ""}`, (function() {
+      return every_QMARK_((function(at) {
+        return goes_11(at, i, i);
+      }), range(first_of_16(k), last_of_17(k)));
+    }));
+    if (truth_(and_18_19)) {
+      return once_6(`${k ?? ""}${":"}${i ?? ""}${":"}${j ?? ""}`, (function() {
+        return goes_11(last_of_17(k), i, j);
+      }));
+    } else {
+      return and_18_19;
+    }
+    ;
+  };
+};
+var set_chorale = function(xs, hear) {
+  const layers_1 = mapv((function(x) {
+    return voicings(assoc(x, "soprano", get(x, "top")));
+  }), xs);
+  if (every_QMARK_((function(_PERCENT_1) {
+    return count(_PERCENT_1) > 0;
+  }), layers_1)) {
+    let k_2 = 1;
+    let costs_3 = mapv((function(v) {
+      return (truth_(hear) ? hear(nth(xs, 0), null, v) : 0) + reduce(_PLUS_, 0, map((function(i, m2) {
+        return 0.5 * Math.abs(nth(nth(v, i), 0) - m2);
+      }), [1, 2, 3], [64, 57, 48]));
+    }), nth(layers_1, 0));
+    let backs_4 = [];
+    while (true) {
+      if (k_2 < count(xs)) {
+        const ls_5 = mapv((function(_PERCENT_1) {
+          return left(nth(xs, k_2 - 1), _PERCENT_1);
+        }), nth(layers_1, k_2 - 1));
+        const before_6 = nth(xs, k_2 - 1);
+        const within_7 = get(nth(xs, k_2), "within");
+        const back_8 = [];
+        const now_9 = [];
+        for (let G__10 of iterable(nth(layers_1, k_2))) {
+          const y_11 = G__10;
+          let i_12 = 0;
+          let b_13 = Infinity;
+          let from_14 = -1;
+          while (true) {
+            if (i_12 < count(ls_5)) {
+              if (nth(costs_3, i_12) < b_13 && (not(within_7) || nth(nth(y_11, 3), 0) === nth(nth(nth(ls_5, i_12), 3), 0))) {
+                const c_15 = nth(costs_3, i_12) + move_cost(nth(ls_5, i_12), y_11, null, get(before_6, "resolves"), true) + (truth_(hear) ? hear(nth(xs, k_2), nth(ls_5, i_12), y_11) : 0);
+                if (c_15 < b_13) {
+                  let G__16 = i_12 + 1;
+                  let G__17 = c_15;
+                  let G__18 = i_12;
+                  i_12 = G__16;
+                  b_13 = G__17;
+                  from_14 = G__18;
+                  continue;
+                } else {
+                  let G__19 = i_12 + 1;
+                  let G__20 = b_13;
+                  let G__21 = from_14;
+                  i_12 = G__19;
+                  b_13 = G__20;
+                  from_14 = G__21;
+                  continue;
+                }
+              } else {
+                let G__22 = i_12 + 1;
+                let G__23 = b_13;
+                let G__24 = from_14;
+                i_12 = G__22;
+                b_13 = G__23;
+                from_14 = G__24;
+                continue;
+              }
+            } else {
+              now_9.push(b_13);
+              back_8.push(from_14);
+            }
+            ;
+            break;
+          }
+        }
+        ;
+        let G__25 = k_2 + 1;
+        let G__26 = now_9;
+        let G__27 = conj(backs_4, back_8);
+        k_2 = G__25;
+        costs_3 = G__26;
+        backs_4 = G__27;
+        continue;
+      } else {
+        const m_28 = reduce(min, Infinity, costs_3);
+        if (m_28 < Infinity) {
+          let k_29 = count(layers_1) - 1;
+          let i_30 = costs_3.indexOf(m_28);
+          let out_31 = [];
+          while (true) {
+            out_31.unshift(nth(nth(layers_1, k_29), i_30));
+            if (k_29 === 0) {
+              return out_31;
+            } else {
+              let G__32 = k_29 - 1;
+              let G__33 = nth(nth(backs_4, k_29 - 1), i_30);
+              let G__34 = out_31;
+              k_29 = G__32;
+              i_30 = G__33;
+              out_31 = G__34;
+              continue;
+            }
+            ;
+            ;
+            break;
+          }
+          ;
+        }
+        ;
+      }
+      ;
+      ;
+      break;
+    }
+    ;
+  }
+  ;
+};
+var turned = function(trace, pins) {
+  const free_1 = filterv(some_QMARK_, mapv((function(e) {
+    const id_2 = get(get(e, "place"), "id");
+    const alts_3 = get(e, "alternatives");
+    if (count(alts_3) === 2 && not(pins[id_2])) {
+      const odds_4 = (function(o) {
+        return get(nth(get(alts_3.find((function(a) {
+          return get(a, "id") === get(e, "chosen") === o;
+        })), "claims"), 0), "odds") + 1;
+      });
+      const other_5 = get(alts_3.find((function(a) {
+        return !(get(a, "id") === get(e, "chosen"));
+      })), "id");
+      return { "id": id_2, "to": other_5, "loss": Math.log2(odds_4(true) / odds_4(false)) };
+    }
+    ;
+  }), trace));
+  const ones_6 = mapv((function(a) {
+    return { "loss": get(a, "loss"), "turn": [a] };
+  }), free_1);
+  const twos_7 = vec(lazy((function* () {
+    for (let G__8 of iterable(free_1)) {
+      const a_9 = G__8;
+      for (let G__10 of iterable(free_1)) {
+        const b_11 = G__10;
+        if (Number(get(a_9, "id")) < Number(get(b_11, "id"))) {
+          yield { "loss": get(a_9, "loss") + get(b_11, "loss"), "turn": [a_9, b_11] };
+        }
+      }
+    }
+    return null;
+  })));
+  return vec(concat(sort_by("loss", ones_6), sort_by("loss", twos_7)));
+};
+var chorale = function(BH, chords2, ss, pass, pins, hear) {
+  const pins_1 = truth_(pins) ? pins : {};
+  const make_2 = (function(p) {
+    const xs_3 = split(spans2(chords2, ss, BH, p), ss, pass);
+    return { "spans": xs_3, "voices": set_chorale(xs_3, hear), "bass": p, "turned": [] };
+  });
+  const first_try_4 = make_2(pins_1);
+  if (truth_(get(first_try_4, "voices"))) {
+    return first_try_4;
+  } else {
+    let os_5 = turned(bass_trace2(BH, chords2, pins_1), pins_1);
+    let i_6 = 0;
+    while (true) {
+      if (i_6 < count(os_5)) {
+        const o_7 = get(nth(os_5, i_6), "turn");
+        const r_8 = make_2(reduce((function(p, a) {
+          return assoc(p, get(a, "id"), get(a, "to"));
+        }), pins_1, o_7));
+        if (truth_(get(r_8, "voices"))) {
+          return assoc(r_8, "turned", mapv("id", o_7));
+        } else {
+          let G__9 = os_5;
+          let G__10 = i_6 + 1;
+          os_5 = G__9;
+          i_6 = G__10;
+          continue;
+        }
+        ;
+      } else {
+        return first_try_4;
+      }
+      ;
+      ;
+      break;
+    }
+  }
+  ;
+};
+
+// studies/96-under-a-melody/kairotic/score.mjs
+var tonic_in = function(chords2, x) {
+  const p_1 = get(nth(chords2, get(x, "chord-number")), "place");
+  return get(read_name(nth(get(p_1, "in"), 0)), "tonic");
+};
+var named3 = function(midi, x, tonic) {
+  const pc_1 = mod(midi, 12);
+  const f_2 = first(filterv((function(_PERCENT_1) {
+    return fifths_pc(_PERCENT_1) === pc_1;
+  }), get(x, "tones")));
+  if (!(f_2 == null)) {
+    return f_2;
+  } else {
+    return first(sort_by((function(f) {
+      return Math.abs(f - (tonic + 2));
+    }), filterv((function(_PERCENT_1) {
+      return fifths_pc(_PERCENT_1) === pc_1;
+    }), range(tonic - 9, tonic + 15))));
+  }
+  ;
+};
+var lines = function(notes, chords2, setting, how) {
+  const xs_1 = get(setting, "spans");
+  const vs_2 = get(setting, "voices");
+  const span_at_3 = (function(slot) {
+    return xs_1.findLast((function(x) {
+      return get(x, "slot") <= slot;
+    }));
+  });
+  const melody_4 = (() => {
+    const out_5 = [];
+    let i_6 = 0;
+    let q_7 = 0;
+    while (true) {
+      if (i_6 < count(notes)) {
+        const n_8 = nth(notes, i_6);
+        const x_9 = span_at_3(q_7);
+        out_5.push({ "at": 2 * q_7, "len": 2 * get(n_8, "quarters"), "midi": get(n_8, "midi"), "fifths": named3(get(n_8, "midi"), x_9, tonic_in(chords2, x_9)), "chord": get(x_9, "chord-number"), "tie": false });
+        let G__10 = i_6 + 1;
+        let G__11 = q_7 + get(n_8, "quarters");
+        i_6 = G__10;
+        q_7 = G__11;
+        continue;
+      }
+      ;
+      break;
+    }
+    ;
+    return out_5;
+  })();
+  const voice_12 = (function(v) {
+    const out_13 = [];
+    for (let G__14 of iterable(map_indexed(vector, xs_1))) {
+      const vec___15_18 = G__14;
+      const k_19 = nth(vec___15_18, 0, null);
+      const x_20 = nth(vec___15_18, 1, null);
+      const n_21 = nth(nth(vs_2, k_19), v);
+      const f2_22 = nth(n_21, 2, null);
+      const at_23 = 2 * get(x_20, "slot");
+      const len_24 = 2 * get(x_20, "len");
+      const had_25 = out_13.at(-1);
+      const one_26 = { "midi": nth(n_21, 0), "chord": get(x_20, "chord-number") };
+      if (truth_(truth_(had_25) ? get(had_25, "chord") === get(x_20, "chord-number") && (get(had_25, "midi") === nth(n_21, 0) && get(had_25, "fifths") === nth(n_21, 1)) : had_25)) {
+        had_25["len"] = get(had_25, "len") + len_24;
+      } else {
+        if (!(f2_22 == null) && !(f2_22 === nth(n_21, 1))) {
+          const h_27 = Math.floor(len_24 / 2);
+          out_13.push({ ...one_26, ["at"]: at_23, ["len"]: h_27, ["fifths"]: nth(n_21, 1), ["tie"]: false });
+          out_13.push({ ...one_26, ["at"]: at_23 + h_27, ["len"]: len_24 - h_27, ["fifths"]: f2_22, ["tie"]: true });
+        } else {
+          out_13.push({ ...one_26, ["at"]: at_23, ["len"]: len_24, ["fifths"]: nth(n_21, 1), ["tie"]: false });
+        }
+      }
+    }
+    ;
+    return out_13;
+  });
+  return vec(concat([melody_4], truth_(vs_2) ? mapv(voice_12, how === "chorale" ? [1, 2, 3] : [0, 1, 2, 3]) : []));
+};
+
+// studies/97-own-melody/kairotic/prelude.mjs
+var forms2 = vec(lazy((function* () {
+  for (let G__1 of iterable([4, 8, 16])) {
+    const rate_2 = G__1;
+    for (let G__3 of iterable([false, true])) {
+      const turned_4 = G__3;
+      for (let G__5 of iterable([false, true])) {
+        const above_6 = G__5;
+        yield { "id": `${"line/x"}${rate_2 ?? ""}${(truth_(turned_4) ? "-upside-down" : "") ?? ""}${(truth_(above_6) ? "-above" : "-below") ?? ""}`, "family": "line", "rate": rate_2, "turned": turned_4, "above": above_6, "holes": ["from", "at"], "source": rate_2 === 16 ? { "work": "Study 97" } : { "work": truth_(turned_4) ? "BWV 668, BWV 769 (variation V)" : "BWV 668, BWV 769 (variations IV and V)" }, "why": `${"the melody "}${{ "4": "four", "8": "eight", "16": "sixteen" }[`${rate_2 ?? ""}`] ?? ""}${" times quicker, "}${(truth_(turned_4) ? "upside down" : "as it is") ?? ""}${", "}${(truth_(above_6) ? "over" : "under") ?? ""}${" the cantus"}` };
+      }
+    }
+  }
+  return null;
+})));
+var with_chords = function(pins, bass) {
+  return merge({}, into({}, map((function(p__35) {
+    const vec___1_4 = p__35;
+    const x_5 = nth(vec___1_4, 0, null);
+    const at_6 = nth(vec___1_4, 1, null);
+    return [x_5, nth(at_6.split(":"), 0)];
+  }), Object.entries(truth_(bass) ? bass : {}))), truth_(pins) ? pins : {});
+};
+var perfect_QMARK_ = function(a, b, c, d) {
+  const u_1 = mod(a - b, 12);
+  const x_2 = mod(c - d, 12);
+  if (u_1 === x_2) {
+    if (u_1 === 0 || u_1 === 7) {
+      if (!(a === c)) {
+        return !(b === d);
+      } else {
+        return false;
+      }
+    } else {
+      return false;
+    }
+  } else {
+    return false;
+  }
+  ;
+};
+var line_at = function(line, e) {
+  return first(filterv((function(n) {
+    if (get(n, "at") <= e) {
+      return get(n, "at") + get(n, "len") > e;
+    } else {
+      return false;
+    }
+    ;
+  }), line));
+};
+var faults = function(line, above_QMARK_, x, before, now) {
+  const e_1 = 2 * get(x, "slot");
+  const a_2 = line_at(line, e_1 - 1);
+  const b_3 = line_at(line, e_1);
+  const end_4 = e_1 + 2 * get(x, "len");
+  const while_there_5 = filterv((function(n) {
+    if (get(n, "at") < end_4) {
+      return get(n, "at") + get(n, "len") > e_1;
+    } else {
+      return false;
+    }
+    ;
+  }), line);
+  return vec(concat(truth_(truth_(before) ? truth_(a_2) ? b_3 : a_2 : before) ? keep((function(i) {
+    if (truth_(perfect_QMARK_(get(a_2, "midi"), nth(nth(before, i), 0), get(b_3, "midi"), nth(nth(now, i), 0)))) {
+      return { "rule": "voices/parallel", "voice": i, "at": e_1 };
+    }
+    ;
+  }), truth_(above_QMARK_) ? [1, 2, 3] : [2, 3]) : [], truth_(above_QMARK_) ? [] : keep((function(n) {
+    if (get(n, "midi") < nth(nth(now, 2), 0)) {
+      return { "rule": "voices/crossing", "voice": 2, "at": get(n, "at") };
+    }
+    ;
+  }), while_there_5)));
+};
+var crossed = function(line, x, now) {
+  const e_1 = 2 * get(x, "slot");
+  const end_2 = e_1 + 2 * get(x, "len");
+  return filterv((function(n) {
+    const and_3_4 = get(n, "inner");
+    if (truth_(and_3_4)) {
+      if (get(n, "at") < end_2) {
+        if (get(n, "at") + get(n, "len") > e_1) {
+          return get(n, "midi") < nth(nth(now, 1), 0);
+        } else {
+          return false;
+        }
+      } else {
+        return false;
+      }
+    } else {
+      return and_3_4;
+    }
+    ;
+  }), line);
+};
+var lacks_QMARK_ = function(line, x, now) {
+  if (!(get(x, "spare") == null)) {
+    const pc_1 = mod(7 * (84 + get(x, "spare")), 12);
+    const e_2 = 2 * get(x, "slot");
+    const has_3 = (function(m2) {
+      return mod(m2, 12) === pc_1;
+    });
+    return not((() => {
+      const or_4_5 = some((function(v) {
+        return has_3(nth(v, 0));
+      }), now);
+      if (truth_(or_4_5)) {
+        return or_4_5;
+      } else {
+        return some((function(n) {
+          if (get(n, "at") < e_2 + 2 * get(x, "len")) {
+            if (get(n, "at") + get(n, "len") > e_2) {
+              return has_3(get(n, "midi"));
+            } else {
+              return false;
+            }
+          } else {
+            return false;
+          }
+          ;
+        }), line);
+      }
+      ;
+    })());
+  } else {
+    return false;
+  }
+  ;
+};
+var bare_QMARK_ = function(line, x, now) {
+  const e_1 = 2 * get(x, "slot");
+  const third_2 = mod(7 * (84 + nth(get(x, "tones"), 1)), 12);
+  const has_3 = (function(m2) {
+    return mod(m2, 12) === third_2;
+  });
+  const and_4_5 = line_at(line, e_1);
+  if (truth_(and_4_5)) {
+    if (not(some((function(i) {
+      return has_3(nth(nth(now, i), 0));
+    }), [0, 2, 3]))) {
+      return not(some((function(n) {
+        if (get(n, "at") >= e_1) {
+          if (get(n, "at") < e_1 + 4) {
+            return has_3(get(n, "midi"));
+          } else {
+            return false;
+          }
+        } else {
+          return false;
+        }
+        ;
+      }), line));
+    } else {
+      return false;
+    }
+  } else {
+    return and_4_5;
+  }
+  ;
+};
+var resolving = function(c, after) {
+  if (truth_(truth_(after) ? count(get(c, "tones")) === 4 && count(get(after, "tones")) === 4 : after)) {
+    return [[nth(get(c, "tones"), 3), [-1, -2]], [nth(get(c, "tones"), 1), nth(get(c, "tones"), 0) - nth(get(after, "tones"), 0) === 1 ? [1, -4, -1] : [1, -4, 2, -2]]];
+  }
+  ;
+};
+var spans_of = function(P, ids2) {
+  const or_1_2 = get(P, "spans");
+  if (truth_(or_1_2)) {
+    return or_1_2;
+  } else {
+    return spans(get(P, "key"), get(P, "chords"), ids2);
+  }
+  ;
+};
+var laid_out = function(P, statements, ids2) {
+  const map___1_3 = P;
+  const map___1_4 = truth_(sequential_QMARK_(map___1_3)) ? truth_(vector_QMARK_(map___1_3)) ? map___1_3 : seq_to_map_for_destructuring(map___1_3) : map___1_3;
+  const key_5 = get(map___1_4, "key");
+  const cantus_6 = get(map___1_4, "cantus");
+  const T_7 = get(map___1_4, "T");
+  const cs_8 = get(map___1_4, "chords");
+  const by_9 = into({}, map((function(c) {
+    return [get(c, "id"), c];
+  }), cs_8));
+  const sp_10 = spans_of(P, ids2);
+  const tones_11 = (function(i) {
+    return get(get(by_9, get(nth(sp_10, i), "id")), "tones");
+  });
+  const chords_12 = vec(map_indexed((function(i, c) {
+    const r_13 = i + 1 < count(sp_10) ? resolving({ "tones": tones_11(i) }, { "tones": tones_11(i + 1) }) : null;
+    const G__36_14 = assoc(c, "tones", tones_11(i));
+    if (truth_(r_13)) {
+      return assoc(G__36_14, "resolves", r_13);
+    } else {
+      return G__36_14;
+    }
+    ;
+  }), sp_10));
+  const inside_15 = get(P, "inside");
+  const led_16 = truth_(inside_15) ? mapv((function(x, id) {
+    const in$_17 = nth(inside_15, x);
+    if (truth_(truth_(in$_17) ? lean(get(by_9, id), get(in$_17, "pcs")) === "second" : in$_17)) {
+      return get(in$_17, "midis").at(-1);
+    } else {
+      return nth(get(P, "midis"), x);
+    }
+    ;
+  }), range(T_7), mapv((function(x) {
+    return get(sp_10.findLast((function(c) {
+      return get(c, "slot") <= x;
+    })), "id");
+  }), range(T_7))) : null;
+  const quick_18 = truth_(truth_(inside_15) ? some(identity, inside_15) : inside_15) ? get(P, "quick") : null;
+  const notes_19 = truth_(led_16) ? mapv((function(m2) {
+    return { "midi": m2, "quarters": 1, "strong": [] };
+  }), led_16) : mapv((function(n) {
+    return { "midi": get(n, "midi"), "quarters": 4 * get(n, "units"), "strong": [] };
+  }), cantus_6);
+  const slots_20 = vec(mapcat((function(p__37) {
+    const vec___21_24 = p__37;
+    const i_25 = nth(vec___21_24, 0, null);
+    const n_26 = nth(vec___21_24, 1, null);
+    return mapv((function(k) {
+      return { "midi": get(n_26, "midi"), "note": i_25, "first": k === 0, "strong": mod(k, 2) === 0, "weak": false };
+    }), range(get(n_26, "quarters")));
+  }), map_indexed(vector, notes_19)));
+  const sung_27 = vec(map_indexed((function(i, st) {
+    return { "above": get(st, "above"), "notes": mapv((function(n) {
+      return assoc(n, "kind", `${"line line-"}${i ?? ""}`);
+    }), sung(get(sounds(st, get(get(st, "source"), "notes"), cantus_6, key_5), "notes"), ids2, cs_8, key_5)) };
+  }), statements));
+  const over_28 = vec(mapcat("notes", filterv("above", sung_27)));
+  const under_29 = vec(mapcat("notes", filterv((function(x) {
+    return not(get(x, "above"));
+  }), sung_27)));
+  const both_30 = vec(concat(under_29, over_28));
+  return { "slots": slots_20, "hear": (function(x, before, now) {
+    return (truth_(quick_18) ? 300 * (count(crossed(quick_18, x, now)) + (truth_(get(line_at(quick_18, 2 * get(x, "slot") - 1), "inner")) ? count(faults(quick_18, true, x, before, now)) : 0)) : 0) + 300 * count(faults(over_28, true, x, before, now)) + 300 * count(faults(under_29, false, x, before, now)) + (truth_(bare_QMARK_(under_29, x, now)) ? 40 : 0) + (truth_(lacks_QMARK_(both_30, x, now)) ? 30 : 0);
+  }), "with": (function(c, i) {
+    return assoc(c, "bass", nth(get(c, "tones"), i), "spare", i === 0 ? nth(get(c, "tones"), 2) : null);
+  }), "notes": notes_19, "chords": chords_12, "pass": mapv((function(_2) {
+    return false;
+  }), slots_20), "over": over_28, "quick": quick_18, "under": under_29 };
+};
+var set_voices = function(BH, P, statements, ids2, bass) {
+  const T_3 = get(P, "T");
+  const map___1_4 = laid_out(P, statements, ids2);
+  const map___1_5 = truth_(sequential_QMARK_(map___1_4)) ? truth_(vector_QMARK_(map___1_4)) ? map___1_4 : seq_to_map_for_destructuring(map___1_4) : map___1_4;
+  const L_6 = map___1_5;
+  const notes_7 = get(map___1_5, "notes");
+  const slots_8 = get(map___1_5, "slots");
+  const pass_9 = get(map___1_5, "pass");
+  const over_10 = get(map___1_5, "over");
+  const under_11 = get(map___1_5, "under");
+  const with$_12 = get(map___1_5, "with");
+  const hear_13 = get(map___1_5, "hear");
+  const quick_14 = get(map___1_5, "quick");
+  const chords_15 = vec(map_indexed((function(i, c) {
+    if (truth_(bass)) {
+      return assoc(with$_12(c, nth(bass, i)), "label", figured(get(c, "label"), nth(bass, i)));
+    } else {
+      return c;
+    }
+    ;
+  }), get(L_6, "chords")));
+  const setting_16 = chorale(BH, chords_15, slots_8, pass_9, truth_(bass) ? into({}, map((function(i) {
+    return [`${i + 1}`, "root"];
+  }), range(count(chords_15)))) : {}, hear_13);
+  const ls_17 = lines(notes_7, chords_15, setting_16, "chorale");
+  const chord_at_18 = (function(e) {
+    return chords_15.findLastIndex((function(c) {
+      return 2 * get(c, "slot") <= e;
+    }));
+  });
+  const said_19 = (function(ns) {
+    return mapv((function(n) {
+      return assoc(n, "chord", chord_at_18(get(n, "at")), "tie", false);
+    }), sort_by("at", ns));
+  });
+  const without_20 = (function(line, ns) {
+    return reduce((function(acc, n) {
+      const from_21 = get(n, "at");
+      const to_22 = from_21 + get(n, "len");
+      return vec(mapcat((function(x) {
+        const a_23 = get(x, "at");
+        const b_24 = a_23 + get(x, "len");
+        if (b_24 <= from_21 || a_23 >= to_22) {
+          return [x];
+        } else {
+          return filterv(some_QMARK_, [a_23 < from_21 ? assoc(x, "len", from_21 - a_23) : null, b_24 > to_22 ? assoc(x, "at", to_22, "len", b_24 - to_22, "tie", false) : null]);
+        }
+        ;
+      }), acc));
+    }), line, ns);
+  });
+  const rests_25 = (function(ns) {
+    const out_26 = [];
+    const end_27 = BEAT * T_3;
+    let i_28 = 0;
+    let e_29 = 0;
+    while (true) {
+      if (i_28 < count(ns)) {
+        const n_30 = nth(ns, i_28);
+        if (get(n_30, "at") > e_29) {
+          out_26.push({ "at": e_29, "len": get(n_30, "at") - e_29, "midi": null, "chord": 0 });
+        }
+        ;
+        out_26.push(n_30);
+        let G__31 = i_28 + 1;
+        let G__32 = get(n_30, "at") + get(n_30, "len");
+        i_28 = G__31;
+        e_29 = G__32;
+        continue;
+      } else {
+        if (e_29 < end_27) {
+          out_26.push({ "at": e_29, "len": end_27 - e_29, "midi": null, "chord": 0 });
+        }
+      }
+      ;
+      break;
+    }
+    ;
+    return out_26;
+  });
+  const vs_33 = get(setting_16, "voices");
+  const xs_34 = get(setting_16, "spans");
+  const top_35 = !(quick_14 == null) ? mapv((function(n) {
+    const k_36 = chord_at_18(get(n, "at"));
+    const c_37 = nth(chords_15, k_36);
+    const f_38 = first(filterv((function(f) {
+      return mod(7 * (84 + f), 12) === mod(get(n, "midi"), 12);
+    }), get(c_37, "tones")));
+    return { "at": get(n, "at"), "len": get(n, "len"), "midi": get(n, "midi"), "fifths": !(f_38 == null) ? f_38 : named(get(n, "midi"), read_name(nth(get(c_37, "id").split("."), 0))), "chord": k_36, "tie": false, "kind": truth_(get(n, "inner")) ? "inner" : null };
+  }), quick_14) : nth(ls_17, 0);
+  return { "ids": ids2, "chords": chords_15, "setting": setting_16, "back": going_back(ids2), "lines": truth_(vs_33) ? vec(concat([top_35, vec(sort_by("at", concat(without_20(nth(ls_17, 1), under_11), said_19(under_11)))), nth(ls_17, 2), nth(ls_17, 3)], truth_(seq(over_10)) ? [rests_25(said_19(over_10))] : [])) : vec(concat([top_35], truth_(seq(under_11)) ? [rests_25(said_19(under_11))] : [], truth_(seq(over_10)) ? [rests_25(said_19(over_10))] : [])), "over": Boolean(seq(over_10)), "warnings": truth_(vs_33) ? vec(mapcat((function(k) {
+    const before_39 = k > 0 ? (() => {
+      const u_40 = nth(vs_33, k - 1).slice();
+      return u_40;
+    })() : null;
+    return concat(faults(over_10, true, nth(xs_34, k), before_39, nth(vs_33, k)), faults(under_11, false, nth(xs_34, k), before_39, nth(vs_33, k)));
+  }), range(count(xs_34)))) : [] };
+};
+var basses = function(P, ids2, style, fixed, sung2) {
+  const by_1 = into({}, map((function(c) {
+    return [get(c, "id"), c];
+  }), get(P, "chords")));
+  const cs_2 = spans_of(P, ids2);
+  const xs_3 = mapv((function(c) {
+    return { "id": get(c, "id"), "pcs": get(get(by_1, get(c, "id")), "pcs"), "at": get(c, "slot"), "mode": get(get(by_1, get(c, "id")), "mode"), "close": get(c, "close") };
+  }), cs_2);
+  const held_4 = {};
+  for (let G__5 of iterable(Object.entries(truth_(fixed) ? fixed : {}))) {
+    const vec___6_9 = G__5;
+    const x_10 = nth(vec___6_9, 0, null);
+    const at_11 = nth(vec___6_9, 1, null);
+    const vec___12_15 = at_11.split(":");
+    const id_16 = nth(vec___12_15, 0, null);
+    const note_17 = nth(vec___12_15, 1, null);
+    const k_18 = xs_3.findLastIndex((function(y) {
+      return get(y, "at") <= Number(x_10);
+    }));
+    if (id_16 === get(nth(xs_3, k_18), "id")) {
+      held_4[k_18] = Number(note_17);
+    }
+  }
+  ;
+  return world2(xs_3, get(P, "pcs"), get(get(P, "key"), "mode"), truth_(style) ? style : "preludes", held_4, sung2);
+};
+var sung_basses = function(BH, P, statements, ids2, style, fixed) {
+  const map___1_3 = laid_out(P, statements, ids2);
+  const map___1_4 = truth_(sequential_QMARK_(map___1_3)) ? truth_(vector_QMARK_(map___1_3)) ? map___1_3 : seq_to_map_for_destructuring(map___1_3) : map___1_3;
+  const chords_5 = get(map___1_4, "chords");
+  const slots_6 = get(map___1_4, "slots");
+  const pass_7 = get(map___1_4, "pass");
+  const with$_8 = get(map___1_4, "with");
+  const hear_9 = get(map___1_4, "hear");
+  const able_10 = (function(limit) {
+    return singable(BH, chords_5, slots_6, pass_7, with$_8, hear_9, limit);
+  });
+  const clean_11 = able_10(300);
+  const low_12 = basses(P, ids2, style, fixed, clean_11);
+  if (get(low_12, "count") > 0) {
+    return { "low": low_12, "sung": "clean" };
+  } else {
+    const sung_13 = able_10(Infinity);
+    const tones_14 = (function(k) {
+      return range(count(get(nth(chords_5, k), "tones")));
+    });
+    const stuck_15 = mapv((function(k) {
+      return not(some((function(i) {
+        return some((function(j) {
+          return clean_11(k, i, j);
+        }), tones_14(k + 1));
+      }), tones_14(k)));
+    }), range(count(chords_5) - 1));
+    const low_16 = basses(P, ids2, style, fixed, (function(k, i, j) {
+      if (truth_(nth(stuck_15, k))) {
+        return sung_13(k, i, j);
+      } else {
+        return clean_11(k, i, j);
+      }
+      ;
+    }));
+    const low_17 = get(low_16, "count") > 0 ? low_16 : basses(P, ids2, style, fixed, sung_13);
+    if (get(low_17, "count") > 0) {
+      return { "low": low_17, "sung": "with a fault" };
+    } else {
+      return { "low": basses(P, ids2, style, fixed, null), "sung": null };
+    }
+    ;
+  }
+  ;
+};
+
+// studies/97-own-melody/kairotic/chorale.mjs
+var counts2 = readEdn(await `;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 97 · plan: how Bach ends a phrase of a chorale, by the note it ends on. GENERATED by tools/plan.mjs: do not edit.
+;; Counts over every chorale but one in five (kept out to measure against), of two phrases or more: {the chorale's mode {the note, in
+;; semitones over its tonic {"how far the key is from the chorale's, in fifths; its mode; the last two chords, in that key" how-many}}}.
+;; :last, the phrase that ends the chorale; :inner, the others.
+;; Source of the counts: Craig Stuart Sapp's digital edition of the 370 chorales, © 2009, CC BY-NC-SA 4.0,
+;; https://github.com/craigsapp/bach-370-chorales. These tables are counts taken from it and include none of the edition's
+;; content (THIRD_PARTY.md, "Tables counted from Bach's chorales").
+{:inner {"major" {"0" {"0 major V I" 98 "0 major V7 I" 20 "3 minor V i" 20 "0 major I IV" 11 "0 major ii I" 9 "0 major IV I" 8 "0 major iii I" 8 "-1 major V7 I" 7 "0 major vii I" 7 "0 major V vi" 5 "3 minor vii i" 4 "0 major vi I" 3 "3 minor V7 i" 3 "3 minor ii i" 3 "-1 major vi IV" 2 "-2 major V/V V" 2 "-1 major vi I" 1 "-1 major vii I" 1 "0 major I V" 1 "0 major I vi" 1 "0 major vi IV" 1 "0 major vii vi" 1 "3 minor V7/VII i" 1 "3 minor iv i" 1 "3 minor v i" 1}
+   "2" {"0 major I V" 56 "2 minor V i" 15 "0 major ii I" 6 "0 major ii V" 6 "0 major IV V" 5 "0 major vi V" 5 "1 major V7 I" 5 "2 minor V7 i" 5 "0 major V I" 4 "0 major V7/V V" 3 "1 major vii I" 3 "2 minor iv i" 3 "-2 major V I" 2 "0 major V/V V" 2 "0 major iii V" 2 "0 major vii V" 2 "0 major vii/V V" 2 "1 major ii I" 2 "2 minor ii i" 2 "-1 major I IV" 1 "-1 major IV V/ii" 1 "-2 major V7 I" 1 "0 major I IV" 1 "0 major I ii" 1 "0 major IV I" 1 "0 major V7 V" 1 "0 major ii V7" 1 "0 major vi ii" 1 "1 major IV I" 1 "1 minor i V" 1 "2 minor i V" 1 "2 minor vii i" 1}
+   "4" {"0 major V I" 35 "0 major V7 I" 30 "0 major ii I" 11 "2 minor i V" 10 "0 major ii V/vi" 7 "0 major ii V/ii" 6 "0 major IV I" 4 "0 major vii I" 3 "3 minor ii V" 3 "-1 major I V" 2 "0 major ii vi" 2 "0 major vii V/vi" 2 "3 minor iv V" 2 "-1 major vi vii" 1 "0 major I ii" 1 "0 major I vii/IV" 1 "0 major IV ii" 1 "0 major V vi" 1 "0 major V7/IV I" 1 "0 major vi I" 1 "0 major vi ii" 1 "0 major vii V7/vi" 1 "0 major vii/vi I" 1 "2 minor III V" 1 "2 minor V i" 1 "2 minor V7 i" 1 "2 minor VI V" 1 "2 minor VII V" 1 "2 minor i v" 1 "3 minor V V7" 1 "3 minor V i" 1 "3 minor V7 i" 1}
+   "5" {"-1 major V I" 9 "2 minor V i" 4 "-2 major I V" 3 "-1 major V7 I" 2 "-1 major vii I" 2 "0 major IV ii" 2 "2 minor V7 i" 2 "2 minor ii i" 2 "-1 major V vi" 1 "-1 major ii V" 1 "-1 major iii I" 1 "-2 major V7 I" 1 "0 major I IV" 1 "2 minor i V7/VII" 1 "2 minor ii III" 1 "2 minor vii i" 1}
+   "6" {"0 major V V7/iii" 1 "1 minor V7/VII vii" 1 "2 major V I" 1}
+   "7" {"1 major V I" 79 "1 major V7 I" 16 "0 major V/V V" 11 "0 major IV I" 10 "0 major vi V" 9 "0 major I V" 8 "0 major V7/V V" 6 "1 major vii I" 6 "1 major ii I" 5 "4 minor V7 i" 4 "0 major vii/V V" 3 "1 major iii I" 3 "1 minor V I" 3 "1 minor V7 I" 3 "-1 major I V" 2 "0 major vi iii" 2 "-2 major V vi" 1 "0 major I IV" 1 "0 major I V7/ii" 1 "0 major I vii/V" 1 "0 major IV V7" 1 "0 major IV V7/IV" 1 "0 major V7 I" 1 "0 major V7/IV I" 1 "0 major ii V7/IV" 1 "0 major iii I" 1 "0 major iii V" 1 "0 major vii I" 1 "0 major vii iii" 1 "1 major I V" 1 "1 major I vi" 1 "1 major IV I" 1 "1 major V vi" 1 "1 minor ii I" 1 "1 minor ii-dorian V7" 1 "1 minor vii I" 1 "1 minor vii i" 1 "4 minor iv IV" 1}
+   "8" {"3 minor i V" 1}
+   "9" {"3 minor V i" 12 "3 minor V7 i" 5 "1 major I V" 4 "0 major I IV" 3 "-1 major V7 I" 2 "3 minor V7 VI" 2 "3 minor iv i" 2 "-1 major I V/ii" 1 "-1 major V I" 1 "-1 major vii V/vi" 1 "0 major V/vi IV" 1 "1 major ii V" 1 "3 minor ii i" 1}
+   "10" {"1 minor ii i" 1}
+   "11" {"1 major V7 I" 13 "0 major vi V/vi" 7 "1 major vii I" 4 "3 minor i V" 3 "1 major V I" 2 "0 major I V" 1 "0 major IV V/vi" 1 "0 major V vi" 1 "0 major V/V V" 1 "0 major V/vi V" 1 "0 major V7/V V" 1 "0 major vi V" 1 "0 major vii V/vi" 1 "0 major vii/V V" 1 "1 major V vi" 1 "3 minor V7 i" 1 "3 minor V7/V V" 1}}
+  "minor" {"0" {"0 minor V i" 99 "0 minor V VI" 7 "0 minor V7 i" 7 "0 minor V I" 5 "-2 major I V" 4 "0 minor VI i" 4 "0 minor ii i" 3 "-2 major V7/V V" 2 "-2 minor i V" 2 "-3 major ii IV" 2 "-3 major vi V" 2 "0 minor III i" 2 "0 minor V7 VI" 2 "0 minor ii V" 2 "0 minor ii VI" 2 "0 minor vii/VII i" 2 "-1 minor V7 i" 1 "-1 minor ii-dorian V7" 1 "-1 minor iv V" 1 "-1 minor v i" 1 "-1 minor vii/V V" 1 "-2 major ii V" 1 "-2 minor III V" 1 "-3 major IV ii" 1 "-4 major I V/vi" 1 "-5 major V/ii V" 1 "0 minor IV i" 1 "0 minor V ii-dorian" 1 "0 minor VI V" 1 "0 minor ii I" 1 "0 minor ii-dorian i" 1 "0 minor iv i" 1 "0 minor vii i" 1}
+   "2" {"0 minor i V" 46 "-2 major V I" 13 "0 minor VI V" 7 "0 minor ii V" 7 "-3 major vi V" 5 "0 minor V i" 5 "-2 major iii I" 4 "0 minor iv V" 4 "-3 major V/V V" 3 "-2 major V7 I" 2 "-3 major ii V" 2 "0 minor III V" 2 "0 minor i V7/VII" 2 "0 minor vii ii" 2 "0 minor vii/VII V" 2 "-2 major vii I" 1 "-3 major I vi" 1 "0 minor IV V" 1 "0 minor V7 i" 1 "0 minor V7/VII i" 1 "0 minor VI V/V" 1 "0 minor VII V" 1 "0 minor i iv" 1 "0 minor i v" 1 "0 minor ii-dorian v" 1 "0 minor iv V7" 1 "0 minor iv i" 1 "1 minor ii V" 1 "1 minor iv III" 1 "1 minor iv V" 1}
+   "3" {"-3 major V I" 71 "-3 major V7 I" 11 "-3 major IV I" 4 "0 minor V i" 4 "-3 major I IV" 3 "-3 major iii I" 3 "-4 major vi V" 2 "-3 major I V" 1 "-3 major V vi" 1 "-3 major ii I" 1 "-3 major iii vi" 1 "-3 major vi I" 1 "-3 major vii I" 1 "-4 major I V" 1 "-4 major V I" 1 "-4 major iii I" 1 "-4 major vii/V V" 1 "0 minor ii i" 1 "0 minor iv i" 1 "0 minor vii i" 1}
+   "5" {"-1 minor V i" 11 "-3 major I V" 6 "-2 major V7 I" 4 "-3 major V/V V" 3 "-1 minor ii i" 2 "-1 minor ii-dorian i" 2 "-3 major V ii" 2 "-4 major V vi" 2 "-1 major V I" 1 "-1 minor III VI" 1 "-1 minor V I" 1 "-1 minor V7 i" 1 "-1 minor V7/VII i" 1 "-2 major I V" 1 "-2 major IV I" 1 "-2 minor i V" 1 "-3 major IV V" 1 "-3 major IV V7" 1 "-3 major V I" 1 "0 minor i V7" 1}
+   "7" {"-3 major V I" 26 "0 minor ii V" 18 "0 minor iv V" 13 "1 minor V I" 13 "-1 minor i V" 11 "1 minor V i" 7 "-3 major V7 I" 6 "0 minor V/V V" 6 "-1 minor ii V" 5 "-1 minor VI V" 4 "0 minor iv i" 4 "1 minor ii i" 3 "-1 minor VII V" 2 "-3 major IV ii" 2 "-3 major V V/vi" 2 "-3 major vi I" 2 "-4 major vi V" 2 "-4 major vi V/vi" 2 "0 minor V i" 2 "0 minor i V" 2 "0 minor v V" 2 "-1 minor V7 i" 1 "-1 minor V7/VII V" 1 "-1 minor iv V" 1 "-2 major iii IV" 1 "-2 major vii vi" 1 "-3 major IV I" 1 "-3 major V iii" 1 "-3 major V vi" 1 "-3 major ii I" 1 "-3 major ii V/ii" 1 "-3 major ii vi" 1 "-3 major iii I" 1 "-4 major I V" 1 "-4 major IV V/vi" 1 "-4 major IV iii" 1 "-4 major V/V V" 1 "-4 major V/vi vi" 1 "-4 major iii V" 1 "0 minor III V7" 1 "0 minor V/iv iv" 1 "0 minor V7 V" 1 "0 minor V7 i" 1 "0 minor V7/III V" 1 "0 minor V7/V V" 1 "0 minor VI V" 1 "0 minor VII V" 1 "0 minor ii i" 1 "0 minor iv V7" 1 "0 minor v VI" 1 "0 minor vii/VII V" 1 "1 minor V7 I" 1 "1 minor V7 i" 1 "1 minor VI V" 1 "1 minor VI i" 1 "1 minor ii ii-dorian" 1}
+   "8" {"-4 major IV I" 1 "-4 major V I" 1 "-5 major V I" 1}
+   "9" {"-1 major V7 I" 1}
+   "10" {"-2 major V I" 17 "1 minor V i" 5 "-3 major vi V" 3 "-2 major IV I" 2 "-3 major V/V V" 2 "-2 major V7 I" 1 "-2 major iii I" 1 "-3 major I V" 1 "-3 major I iii" 1 "-3 major IV I" 1 "-3 major V vii" 1 "0 minor VI III" 1 "0 minor ii v" 1 "1 minor V7 i" 1 "1 minor ii i" 1 "1 minor vii/VII i" 1}
+   "11" {"0 minor ii V" 9 "0 minor VI V" 5 "0 minor i V" 3 "0 minor iv V" 2 "0 minor V7/V V" 1 "0 minor ii V7" 1 "0 minor vii/VII V" 1 "1 minor V I" 1}}}
+ :last {"major" {"0" {"0 major V I" 106 "0 major V7 I" 26 "0 major IV I" 7 "0 major ii I" 7 "0 major iii I" 2 "-1 major I V" 1 "-1 major IV V7" 1 "-1 major ii V7" 1 "0 major V7/V I" 1 "0 major vi I" 1}
+   "4" {"0 major V I" 2 "0 major V7 I" 1}
+   "7" {"1 major V I" 1}}
+  "minor" {"0" {"0 minor V I" 76 "0 minor V7 I" 12 "0 minor V i" 4 "0 minor i I" 4 "-1 minor V/V V" 3 "0 minor V7 i" 3 "0 minor ii I" 3 "0 minor i V" 2 "-1 minor i V" 1 "-4 major I vi" 1 "-4 major vii V/vi" 1 "0 minor IV V" 1 "0 minor V iv" 1}
+   "2" {"0 minor V7/V V" 2}
+   "3" {"-3 major ii V" 1}
+   "4" {"0 minor V I" 1}
+   "6" {"1 minor V7/V V" 2}
+   "7" {"0 minor VI V" 2 "0 minor i V" 2 "-1 minor V7 i" 1 "-3 major IV I" 1 "-3 major V V7/vi" 1 "-3 major V iii" 1 "-3 major V7 vi" 1 "0 minor III V" 1 "0 minor V/V V" 1 "0 minor V7 i" 1 "0 minor V7/V V" 1 "0 minor ii V" 1}}}}
+`);
+var on_the_beat = { "1": 0.75, "2": 1.4, "4": 2.6 };
+var TRIES = 24;
+var by_quarters = function(notes) {
+  const out_1 = mapv((function(_2) {
+    return [];
+  }), range(reduce(_PLUS_, 0, map("quarters", notes))));
+  let i_2 = 0;
+  let at_3 = 0;
+  while (true) {
+    if (i_2 < count(notes)) {
+      const n_4 = nth(notes, i_2);
+      const to_5 = at_3 + get(n_4, "quarters");
+      for (let G__6 of iterable(range(Math.floor(at_3), Math.ceil(to_5)))) {
+        const q_7 = G__6;
+        nth(out_1, q_7).push(get(n_4, "midi"));
+      }
+      ;
+      let G__8 = i_2 + 1;
+      let G__9 = to_5;
+      i_2 = G__8;
+      at_3 = G__9;
+      continue;
+    }
+    ;
+    break;
+  }
+  ;
+  return out_1;
+};
+var inside = function(sounding) {
+  return mapv((function(ns) {
+    if (count(ns) > 1) {
+      return mapv((function(m2) {
+        return mod(m2, 12);
+      }), ns);
+    }
+    ;
+  }), sounding);
+};
+var chorale2 = function(x, length) {
+  const home_1 = read_name(get(x, "home"));
+  const beats_2 = (() => {
+    const or_3_4 = get(x, "beats");
+    if (truth_(or_3_4)) {
+      return or_3_4;
+    } else {
+      return 4;
+    }
+    ;
+  })();
+  const n_5 = count(get(x, "phrases"));
+  const up_6 = mod(length * get(nth(get(x, "phrases"), 0), "upbeat"), beats_2);
+  const from_7 = volatile_BANG_(0);
+  const phrases_8 = vec(map_indexed((function(i, ph) {
+    const own_9 = mapv((function(x2) {
+      return { "midi": get(x2, "midi"), "quarters": length * get(x2, "quarters") };
+    }), (() => {
+      const or_10_11 = get(ph, "sung");
+      if (truth_(or_10_11)) {
+        return or_10_11;
+      } else {
+        return get(ph, "notes");
+      }
+      ;
+    })());
+    const at_12 = deref(from_7);
+    const T_13 = reduce(_PLUS_, 0, map("quarters", own_9));
+    const rest_of_14 = i === n_5 - 1 ? mod(up_6 - (at_12 + T_13), beats_2) : 0;
+    const notes_15 = vec(map_indexed((function(k, x2) {
+      if (k === count(own_9) - 1) {
+        return assoc(x2, "quarters", rest_of_14 + get(x2, "quarters"));
+      } else {
+        return x2;
+      }
+      ;
+    }), own_9));
+    vreset_BANG_(from_7, deref(from_7) + T_13 + rest_of_14);
+    return { "id": get(ph, "id"), "from": at_12, "T": T_13 + rest_of_14, "last": get(notes_15.at(-1), "quarters"), "size": count(notes_15), "units": reduce(_PLUS_, 0, map("quarters", get(ph, "notes"))), "sounding": by_quarters(notes_15), "notes": mapv((function(x2) {
+      return { "midi": get(x2, "midi"), "quarters": get(x2, "quarters") / 4 };
+    }), notes_15) };
+  }), get(x, "phrases")));
+  return { "home": home_1, "cantus": melody(vec(mapcat("notes", phrases_8)), home_1), "name": get(x, "name"), "sounding": vec(mapcat("sounding", phrases_8)), "phrases": mapv((function(ph) {
+    return assoc(ph, "pcs", mapv((function(ns) {
+      return mod(nth(ns, 0), 12);
+    }), get(ph, "sounding")));
+  }), phrases_8), "T": deref(from_7), "id": get(x, "id"), "meter": { "beats": beats_2, "upbeat": up_6 }, "length": length, "pcs": vec(mapcat((function(ph) {
+    return mapv((function(ns) {
+      return mod(nth(ns, 0), 12);
+    }), get(ph, "sounding"));
+  }), phrases_8)) };
+};
+var RELATIVE = 1 / 17;
+var closes2 = function(C, i) {
+  const ph_1 = nth(get(C, "phrases"), i);
+  const home_2 = get(C, "home");
+  const pcs_3 = get(ph_1, "pcs");
+  const pc_4 = pcs_3.at(-1);
+  const in_it_5 = nth(inside(get(ph_1, "sounding")), get(ph_1, "T") - get(ph_1, "last") - 1);
+  const pc_before_6 = nth(pcs_3, get(ph_1, "T") - get(ph_1, "last") - 1);
+  const last_QMARK__7 = i === count(get(C, "phrases")) - 1;
+  const degree_8 = mod(pc_4 - 7 * get(home_2, "tonic"), 12);
+  const table_9 = (function(where, mode, d) {
+    const or_10_11 = get(get(get(counts2, where), mode), `${mod(d, 12) ?? ""}`);
+    if (truth_(or_10_11)) {
+      return or_10_11;
+    } else {
+      return {};
+    }
+    ;
+  });
+  const fitting_12 = (function(table, off2, keep_QMARK_) {
+    return vec(keep((function(p__3) {
+      const vec___13_16 = p__3;
+      const k_17 = nth(vec___13_16, 0, null);
+      const n_18 = nth(vec___13_16, 1, null);
+      const vec___19_22 = k_17.split(" ");
+      const far_23 = nth(vec___19_22, 0, null);
+      const mode_24 = nth(vec___19_22, 1, null);
+      const a_25 = nth(vec___19_22, 2, null);
+      const b_26 = nth(vec___19_22, 3, null);
+      const key_27 = key_named(home_2, off2 + Number(far_23), mode_24);
+      const by_28 = (function(own3) {
+        return first(filterv((function(c) {
+          return get(c, "own") === own3;
+        }), chords_in(key_27)));
+      });
+      const before_29 = by_28(a_25);
+      const final$_30 = by_28(b_26);
+      if (truth_(truth_(before_29) ? truth_(final$_30) ? (() => {
+        const and_31_32 = keep_QMARK_(far_23, mode_24, b_26);
+        if (truth_(and_31_32)) {
+          if (count(get(final$_30, "tones")) === 3) {
+            const and_33_34 = get(final$_30, "pcs").includes(pc_4);
+            if (truth_(and_33_34)) {
+              if (truth_(in_it_5)) {
+                return lean(before_29, in_it_5);
+              } else {
+                return get(before_29, "pcs").includes(pc_before_6);
+              }
+            } else {
+              return and_33_34;
+            }
+            ;
+          } else {
+            return false;
+          }
+        } else {
+          return and_31_32;
+        }
+        ;
+      })() : final$_30 : before_29)) {
+        return { "id": `${get(key_27, "name") ?? ""}${" "}${a_25 ?? ""}${" "}${b_26 ?? ""}`, "key": key_27, "before": get(before_29, "id"), "last": get(final$_30, "id"), "leans": truth_(in_it_5) ? lean(before_29, in_it_5) : null, "root": nth(get(final$_30, "tones"), 0), "minor": nth(get(final$_30, "tones"), 1) - nth(get(final$_30, "tones"), 0) === -3, "n": n_18 };
+      }
+      ;
+    }), Object.entries(table)));
+  });
+  const own_35 = fitting_12(table_9(last_QMARK__7 ? "last" : "inner", get(home_2, "mode"), degree_8), 0, (function() {
+    return true;
+  }));
+  const often_36 = filterv((function(c) {
+    return get(c, "n") > 1;
+  }), own_35);
+  const own_37 = truth_(seq(often_36)) ? often_36 : own_35;
+  const major_38 = (function(where) {
+    return filterv((function(c) {
+      return not(some((function(o) {
+        return get(o, "id") === get(c, "id");
+      }), own_37));
+    }), fitting_12(table_9(where, "major", degree_8 - 3), -3, (function(far2, mode, b) {
+      if (far2 === "0") {
+        if (mode === "major") {
+          return b === "I";
+        } else {
+          return false;
+        }
+      } else {
+        return false;
+      }
+      ;
+    })));
+  });
+  const there_39 = truth_(last_QMARK__7 ? get(home_2, "mode") === "minor" : last_QMARK__7) ? (() => {
+    const xs_40 = major_38("last");
+    if (truth_(seq(xs_40))) {
+      return xs_40;
+    } else {
+      return major_38("inner");
+    }
+    ;
+  })() : [];
+  const all_41 = vec(concat(own_37, mapv((function(c) {
+    return assoc(c, "relative", true);
+  }), there_39)));
+  const plain_42 = (function(c) {
+    return get(c, "n") * (get(c, "leans") === "second" ? get(LEANS, "second") : 1);
+  });
+  const all_of_43 = (function(xs) {
+    return reduce(_PLUS_, 0, map(plain_42, xs));
+  });
+  const part_44 = truth_((() => {
+    const and_45_46 = seq(own_37);
+    if (truth_(and_45_46)) {
+      return seq(there_39);
+    } else {
+      return and_45_46;
+    }
+    ;
+  })()) ? RELATIVE * all_of_43(own_37) / ((1 - RELATIVE) * all_of_43(there_39)) : 1;
+  const weight_47 = (function(c) {
+    return plain_42(c) * (truth_(get(c, "relative")) ? part_44 : 1);
+  });
+  const sum_48 = reduce(_PLUS_, 0, map(weight_47, all_41));
+  return vec(sort_by((function(c) {
+    return -get(c, "share");
+  }), mapv((function(c) {
+    return assoc(c, "share", weight_47(c) / sum_48);
+  }), all_41)));
+};
+var drawn_of = function(xs, rnd) {
+  const r_1 = rnd() * reduce(_PLUS_, 0, map("share", xs));
+  let i_2 = 0;
+  let s_3 = 0;
+  while (true) {
+    const s_4 = s_3 + get(nth(xs, i_2), "share");
+    if (r_1 < s_4 || i_2 === count(xs) - 1) {
+      return nth(xs, i_2);
+    } else {
+      let G__5 = i_2 + 1;
+      let G__6 = s_4;
+      i_2 = G__5;
+      s_3 = G__6;
+      continue;
+    }
+    ;
+    ;
+    break;
+  }
+  ;
+};
+var question = function(C, pl, i, pins, leans) {
+  const ph_1 = nth(get(C, "phrases"), i);
+  const c_2 = nth(pl, i);
+  const key_3 = get(c_2, "key");
+  const from_4 = i === 0 ? get(C, "home") : get(nth(pl, i - 1), "key");
+  const turns_5 = !(get(from_4, "name") === get(key_3, "name"));
+  const own_6 = chords_in(key_3);
+  const here_7 = (function(m2) {
+    return into({}, keep((function(p__4) {
+      const vec___8_11 = p__4;
+      const x_12 = nth(vec___8_11, 0, null);
+      const id_13 = nth(vec___8_11, 1, null);
+      const q_14 = Number(x_12) - get(ph_1, "from");
+      if (q_14 >= 0 && q_14 < get(ph_1, "T")) {
+        return [q_14, id_13];
+      }
+      ;
+    }), Object.entries(truth_(m2) ? m2 : {})));
+  });
+  return { "leans": here_7(leans), "inside": inside(get(ph_1, "sounding")), "pins": here_7(pins), "key": key_3, "wish": null, "close": { "before": get(c_2, "before"), "last": get(c_2, "last") }, "settled": true, "from": turns_5 ? from_4 : null, "rhythm": null, "chords": turns_5 ? vec(concat(own_6, chords_in(from_4))) : own_6, "pcs": get(ph_1, "pcs"), "last": get(ph_1, "last") };
+};
+var plan = function(C, fixed, seed) {
+  let i_1 = 0;
+  let out_2 = [];
+  while (true) {
+    if (i_1 === count(get(C, "phrases"))) {
+      return out_2;
+    } else {
+      const cs_3 = closes2(C, i_1);
+      const kept_4 = first(filterv((function(c) {
+        return get(c, "id") === (truth_(fixed) ? fixed : {})[i_1];
+      }), cs_3));
+      const before_5 = i_1 === 0 || !(nth(out_2, i_1 - 1) == null);
+      const go_6 = truth_(truth_(kept_4) ? kept_4 : !before_5) ? cs_3 : filterv((function(c) {
+        return get(stand(question(C, conj(out_2, c), i_1, {}, {}), true), "count") > 0;
+      }), cs_3);
+      const go_7 = truth_(seq(go_6)) ? go_6 : cs_3;
+      let G__8 = i_1 + 1;
+      let G__9 = conj(out_2, truth_(kept_4) ? kept_4 : count(go_7) === 0 ? null : seed == null ? nth(go_7, 0) : drawn_of(go_7, random(7919 * seed + i_1)));
+      i_1 = G__8;
+      out_2 = G__9;
+      continue;
+    }
+    ;
+    ;
+    break;
+  }
+  ;
+};
+var usual_number = function(C, i) {
+  const ph_1 = nth(get(C, "phrases"), i);
+  return Math.round(get(on_the_beat, `${get(C, "length") ?? ""}`) * (get(ph_1, "units") - 1)) + 1;
+};
+var phrase_spans = function(Q, ids2, i, from) {
+  const cs_1 = get(Q, "chords");
+  const xs_2 = spans(get(Q, "key"), cs_1, ids2);
+  const of_3 = (function(id) {
+    return nth(id.split("."), 0);
+  });
+  const by_4 = (function(id) {
+    return first(filterv((function(c) {
+      return get(c, "id") === id;
+    }), cs_1));
+  });
+  return vec(map_indexed((function(k, x) {
+    const nxt_5 = nth(xs_2, k + 1, null);
+    const turns_6 = truth_(nxt_5) ? !(of_3(get(x, "id")) === of_3(get(nxt_5, "id"))) : nxt_5;
+    const new$_7 = truth_(turns_6) ? door(cs_1, by_4(get(x, "id")), get(Q, "key")) : null;
+    return assoc(x, "slot", from + get(x, "slot"), "phrase", i, "close", k === count(xs_2) - 1, "read", truth_(new$_7) ? get(new$_7, "id") : null);
+  }), xs_2));
+};
+var signs = function(name2) {
+  const minor_1 = name2.endsWith("m");
+  const n_2 = truth_(minor_1) ? name2.slice(0, -1) : name2;
+  return `${n_2.slice(0, 1) ?? ""}${n_2.slice(1).replaceAll("b", "♭").replaceAll("#", "♯") ?? ""}${(truth_(minor_1) ? "m" : "") ?? ""}`;
+};
+var named4 = function(xs) {
+  const now_1 = volatile_BANG_(null);
+  return mapv((function(x) {
+    const of_2 = nth(get(x, "id").split("."), 0);
+    const before_3 = deref(now_1);
+    vreset_BANG_(now_1, truth_(get(x, "read")) ? nth(get(x, "read").split("."), 0) : of_2);
+    return assoc(x, "label", `${(before_3 === of_2 ? "" : `${signs(of_2) ?? ""}${": "}`) ?? ""}${label(get(x, "id")) ?? ""}${(truth_(get(x, "read")) ? `${" = "}${signs(deref(now_1)) ?? ""}${": "}${label(get(x, "read")) ?? ""}` : "") ?? ""}`);
+  }), xs);
+};
+var stretch = function(C, spans3, i, j) {
+  const phs_1 = get(C, "phrases").slice(i, j + 1);
+  const before_2 = i > 0 ? nth(get(C, "phrases"), i - 1) : null;
+  const lead_3 = truth_(before_2) ? get(before_2, "last") : 0;
+  const from_4 = get(nth(phs_1, 0), "from") - lead_3;
+  const notes_5 = vec(concat(truth_(before_2) ? [get(before_2, "notes").at(-1)] : [], mapcat("notes", phs_1)));
+  const sounding_6 = vec(get(C, "sounding").slice(from_4, get(phs_1.at(-1), "from") + get(phs_1.at(-1), "T")));
+  const at_7 = volatile_BANG_(0);
+  const seen_8 = /* @__PURE__ */ new Map();
+  for (let G__9 of iterable(spans3)) {
+    const x_10 = G__9;
+    for (let G__11 of iterable(chords_in(read_name(nth(get(x_10, "id").split("."), 0))))) {
+      const c_12 = G__11;
+      seen_8.set(get(c_12, "id"), c_12);
+    }
+  }
+  ;
+  return { "inside": mapv((function(pcs2, midis) {
+    if (truth_(pcs2)) {
+      return { "pcs": pcs2, "midis": midis };
+    }
+    ;
+  }), inside(sounding_6), sounding_6), "spans": mapv((function(x) {
+    const a_13 = max(from_4, get(x, "slot"));
+    return assoc(x, "slot", a_13 - from_4, "len", get(x, "slot") + get(x, "len") - a_13);
+  }), named4(filterv((function(x) {
+    return get(x, "slot") + get(x, "len") > from_4;
+  }), spans3))), "key": get(C, "home"), "cantus": melody(notes_5, get(C, "home")), "midis": mapv((function(ns) {
+    return nth(ns, 0);
+  }), sounding_6), "T": count(sounding_6), "from": from_4, "chords": vec(seen_8.values()), "pcs": mapv((function(ns) {
+    return mod(nth(ns, 0), 12);
+  }), sounding_6), "quick": mapv((function(n) {
+    const a_14 = deref(at_7);
+    const len_15 = 8 * get(n, "quarters");
+    vreset_BANG_(at_7, deref(at_7) + len_15);
+    return { "at": a_14, "len": len_15, "midi": get(n, "midi"), "inner": !(mod(a_14, 2) === 0) };
+  }), notes_5) };
+};
+var within = function(bass, from, T) {
+  return into({}, keep((function(p__5) {
+    const vec___1_4 = p__5;
+    const x_5 = nth(vec___1_4, 0, null);
+    const at_6 = nth(vec___1_4, 1, null);
+    const q_7 = Number(x_5) - from;
+    if (q_7 >= 0 && q_7 < T) {
+      return [q_7, at_6];
+    }
+    ;
+  }), Object.entries(truth_(bass) ? bass : {})));
+};
+var USED2 = 4;
+var LINKS2 = 0.6;
+var motives2 = function(C) {
+  return said_most(mapv((function(ph) {
+    return melody(get(ph, "notes"), get(C, "home"));
+  }), get(C, "phrases")));
+};
+var compose = function(BH, C, pl, how) {
+  const map___1_3 = how;
+  const map___1_4 = truth_(sequential_QMARK_(map___1_3)) ? truth_(vector_QMARK_(map___1_3)) ? map___1_3 : seq_to_map_for_destructuring(map___1_3) : map___1_3;
+  const pins_5 = get(map___1_4, "pins");
+  const bass_6 = get(map___1_4, "bass");
+  const style_7 = get(map___1_4, "style");
+  const seeds_8 = get(map___1_4, "seeds");
+  const numbers_9 = get(map___1_4, "numbers");
+  const leans_10 = get(map___1_4, "leans");
+  const all_pins_11 = with_chords(pins_5, bass_6);
+  const spans_12 = [];
+  const told_13 = [];
+  const stuck_14 = (() => {
+    let i_15 = 0;
+    while (true) {
+      if (i_15 === count(pl)) {
+        return null;
+      } else {
+        if (nth(pl, i_15) == null) {
+          return i_15;
+        } else {
+          const Q_16 = question(C, pl, i_15, all_pins_11, leans_10);
+          const W_17 = world(Q_16);
+          const ns_18 = get(W_17, "numbers");
+          const want_19 = (() => {
+            const or_20_21 = truth_(numbers_9) ? numbers_9[i_15] : null;
+            if (truth_(or_20_21)) {
+              return or_20_21;
+            } else {
+              return usual_number(C, i_15);
+            }
+            ;
+          })();
+          if (count(ns_18) === 0) {
+            return i_15;
+          } else {
+            const n_22 = get(reduce((function(a, x) {
+              if (Math.abs(get(x, "number") - want_19) < Math.abs(get(a, "number") - want_19)) {
+                return x;
+              } else {
+                return a;
+              }
+              ;
+            }), ns_18), "number");
+            const before_23 = spans_12.slice();
+            const ph_24 = nth(get(C, "phrases"), i_15);
+            const done_25 = (() => {
+              let t_26 = 0;
+              let kept_27 = null;
+              while (true) {
+                const rnd_28 = random(7919 * (() => {
+                  const or_29_30 = nth(truth_(seeds_8) ? seeds_8 : [], i_15, null);
+                  if (truth_(or_29_30)) {
+                    return or_29_30;
+                  } else {
+                    return 1;
+                  }
+                  ;
+                })() + 104729 * (i_15 + 1) + t_26);
+                const ids_31 = way(W_17, n_22, false, rnd_28);
+                const xs_32 = vec(concat(before_23, phrase_spans(Q_16, ids_31, i_15, get(ph_24, "from"))));
+                const S_33 = stretch(C, xs_32, i_15, i_15);
+                const low_34 = sung_basses(BH, S_33, [], null, truth_(style_7) ? style_7 : "preludes", within(bass_6, get(S_33, "from"), get(S_33, "T")));
+                const clean_35 = get(low_34, "sung") === "clean" && get(get(low_34, "low"), "count") > 0;
+                const r_36 = clean_35 ? { "ids": ids_31, "spans": xs_32, "tried": t_26 + 1, "sung": true } : truth_(kept_27) ? kept_27 : { "ids": ids_31, "spans": xs_32, "tried": t_26 + 1, "sung": false };
+                if (truth_(clean_35 ? clean_35 : t_26 === TRIES - 1)) {
+                  return r_36;
+                } else {
+                  let G__37 = t_26 + 1;
+                  let G__38 = r_36;
+                  t_26 = G__37;
+                  kept_27 = G__38;
+                  continue;
+                }
+                ;
+                ;
+                break;
+              }
+            })();
+            for (let G__39 of iterable(get(done_25, "spans").slice(count(before_23)))) {
+              const x_40 = G__39;
+              spans_12.push(x_40);
+            }
+            ;
+            told_13.push({ "number": n_22, "numbers": ns_18, "count": get(W_17, "total"), "tried": get(done_25, "tried"), "sung": get(done_25, "sung"), "asked": usual_number(C, i_15) });
+            let G__41 = i_15 + 1;
+            i_15 = G__41;
+            continue;
+          }
+          ;
+        }
+      }
+      ;
+      ;
+      break;
+    }
+  })();
+  if (!(stuck_14 == null)) {
+    return { "stuck": stuck_14 };
+  } else {
+    const S_44 = stretch(C, spans_12, 0, count(pl) - 1);
+    const ids_45 = vec(mapcat((function(x) {
+      return mapv((function(_2) {
+        return get(x, "id");
+      }), range(get(x, "len")));
+    }), spans_12));
+    const map___42_46 = sung_basses(BH, S_44, [], null, truth_(style_7) ? style_7 : "preludes", truth_(bass_6) ? bass_6 : {});
+    const map___42_47 = truth_(sequential_QMARK_(map___42_46)) ? truth_(vector_QMARK_(map___42_46)) ? map___42_46 : seq_to_map_for_destructuring(map___42_46) : map___42_46;
+    const low_48 = get(map___42_47, "low");
+    const sung_49 = get(map___42_47, "sung");
+    const dice_50 = (function(t) {
+      const k_51 = volatile_BANG_(-1);
+      return function() {
+        vreset_BANG_(k_51, deref(k_51) + 1);
+        const x_52 = nth(spans_12, min(deref(k_51), count(spans_12) - 1));
+        const i_53 = get(x_52, "phrase");
+        return random(7919 * (() => {
+          const or_54_55 = nth(truth_(seeds_8) ? seeds_8 : [], i_53, null);
+          if (truth_(or_54_55)) {
+            return or_54_55;
+          } else {
+            return 1;
+          }
+          ;
+        })() + 1299709 * (i_53 + 1) + 613 * (get(x_52, "slot") - get(nth(get(C, "phrases"), i_53), "from")) + t)();
+      };
+    });
+    const r_56 = (() => {
+      let t_57 = 0;
+      let kept_58 = null;
+      while (true) {
+        const bs_59 = draw(low_48, dice_50(t_57));
+        const r_60 = assoc(set_voices(BH, S_44, [], ids_45, bs_59), "bass", bs_59);
+        const ok_61 = Boolean(get(get(r_60, "setting"), "voices"));
+        if (truth_(truth_(ok_61) ? ok_61 : t_57 === 11)) {
+          if (truth_(ok_61)) {
+            return r_60;
+          } else {
+            if (truth_(kept_58)) {
+              return kept_58;
+            } else {
+              return r_60;
+            }
+          }
+        } else {
+          let G__62 = t_57 + 1;
+          let G__63 = r_60;
+          t_57 = G__62;
+          kept_58 = G__63;
+          continue;
+        }
+        ;
+        ;
+        break;
+      }
+    })();
+    return merge(r_56, { "leans": mapv((function(x, id) {
+      if (truth_(get(x, "inside"))) {
+        return lean(some((function(c) {
+          if (get(c, "id") === id) {
+            return c;
+          }
+          ;
+        }), get(S_44, "chords")), get(get(x, "inside"), "pcs"));
+      }
+      ;
+    }), mapv((function(x) {
+      return { "inside": x };
+    }), get(S_44, "inside")), ids_45), "piece": assoc(S_44, "last", get(get(C, "phrases").at(-1), "last"), "motives", motives2(C), "keys", vec(mapcat((function(x) {
+      const k_64 = read_name(nth(get(x, "id").split("."), 0));
+      return mapv((function(_2) {
+        return k_64;
+      }), range(get(x, "len")));
+    }), spans_12))), "basses": low_48, "sung": sung_49, "phrases": told_13, "meter": get(C, "meter"), "plan": pl });
+  }
+  ;
+};
+
+// studies/97-own-melody/kairotic/key.mjs
+var counts3 = readEdn(await `;; SPDX-License-Identifier: MPL-2.0
+;; Kairotic · Study 97 · keys: on which degree Bach's chorale melodies end, and how long they stay on each. GENERATED by tools/keys.mjs: do not edit.
+;; Counts over every chorale but one in five (kept out to measure against): {:chorale (whole ones, in the edition's key) or :phrase (one phrase, in the key it
+;; ends in as Bach harmonises it) {mode {:n (how many) :last {semitones over the tonic, how many end there} :degrees {semitones over the tonic, quarters}}}}.
+;; Source of the counts: Craig Stuart Sapp's digital edition of the 370 chorales, © 2009, CC BY-NC-SA 4.0,
+;; https://github.com/craigsapp/bach-370-chorales. These tables are counts taken from it and include none of the edition's
+;; content (THIRD_PARTY.md, "Tables counted from Bach's chorales").
+{:chorale
+  {"major" {:n 158
+    :last {"0" 154 "4" 3 "7" 1}
+    :degrees {"0" 1779 "1" 21 "2" 1597 "3" 2 "4" 1550 "5" 821 "6" 84 "7" 1306 "8" 15 "9" 665 "10" 29 "11" 520}}
+   "minor" {:n 139
+    :last {"0" 115 "2" 4 "3" 1 "4" 1 "6" 2 "7" 16}
+    :degrees {"0" 1460 "1" 13 "2" 1185 "3" 1216 "4" 14 "5" 1020 "6" 19 "7" 1371 "8" 288 "9" 146 "10" 527 "11" 199}}}
+ :phrase
+  {"major" {:n 1106
+    :last {"0" 579 "2" 132 "4" 214 "5" 3 "6" 1 "7" 118 "9" 17 "11" 42}
+    :degrees {"0" 2159 "1" 9 "2" 1841 "3" 1 "4" 1801 "5" 975 "6" 37 "7" 1314 "8" 3 "9" 720 "10" 38 "11" 573}}
+   "minor" {:n 727
+    :last {"0" 359 "2" 153 "3" 77 "4" 2 "5" 1 "7" 101 "10" 2 "11" 32}
+    :degrees {"0" 1428 "1" 3 "2" 1275 "3" 1050 "4" 16 "5" 761 "6" 11 "7" 1045 "8" 142 "9" 100 "10" 290 "11" 255}}}}
+`);
+var HALF2 = 0.5;
+var FEW = 0.3;
+var scales = { "major": [0, 2, 4, 5, 7, 9, 11], "minor": [0, 2, 3, 5, 7, 8, 9, 10, 11] };
+var letters2 = ["F", "C", "G", "D", "A", "E", "B"];
+var signature = function(tonic, mode) {
+  if (mode === "minor") {
+    return tonic - 3;
+  } else {
+    return tonic;
+  }
+  ;
+};
+var spelled2 = function(pc6, mode, near2) {
+  const f0_1 = mod(7 * pc6, 12);
+  return reduce((function(a, b) {
+    if (Math.abs(signature(b, mode) - near2) < Math.abs(signature(a, mode) - near2)) {
+      return b;
+    } else {
+      return a;
+    }
+    ;
+  }), [f0_1, f0_1 - 12]);
+};
+var name_of = function(tonic, mode) {
+  const x_1 = tonic + 1;
+  const n_2 = nth(letters2, mod(x_1, 7));
+  const k_3 = Math.floor(x_1 / 7);
+  const s_4 = (k_3 < 0 ? "b" : "#").repeat(Math.abs(k_3));
+  if (mode === "minor") {
+    return `${n_2.toLowerCase() ?? ""}${s_4 ?? ""}m`;
+  } else {
+    return `${n_2 ?? ""}${s_4 ?? ""}`;
+  }
+  ;
+};
+var readings2 = function(phrases, what, near2) {
+  const T_1 = get(counts3, what);
+  const notes_2 = vec(mapcat((function(ns) {
+    return ns;
+  }), phrases));
+  const end_3 = get(notes_2.at(-1), "midi");
+  const all_4 = get(get(T_1, "major"), "n") + get(get(T_1, "minor"), "n");
+  const near_5 = truth_(near2) ? (() => {
+    const k_6 = read_name(near2);
+    return signature(get(k_6, "tonic"), get(k_6, "mode"));
+  })() : 0;
+  const logs_7 = vec(mapcat((function(mode) {
+    const t_8 = get(T_1, mode);
+    const long$_9 = reduce(_PLUS_, 0, Object.values(get(t_8, "degrees")));
+    const in$_10 = (function(m2, k, n) {
+      return Math.log((FEW + (() => {
+        const or_11_12 = get(m2, `${k ?? ""}`);
+        if (truth_(or_11_12)) {
+          return or_11_12;
+        } else {
+          return 0;
+        }
+        ;
+      })()) / (n + 12 * FEW));
+    });
+    return mapv((function(pc6) {
+      const deg_13 = (function(m2) {
+        return mod(m2 - pc6, 12);
+      });
+      const last_14 = deg_13(end_3);
+      const tonic_15 = spelled2(pc6, mode, near_5);
+      return { "name": name_of(tonic_15, mode), "tonic": tonic_15, "mode": mode, "last": last_14, "ended": (() => {
+        const or_16_17 = get(get(t_8, "last"), `${last_14 ?? ""}`);
+        if (truth_(or_16_17)) {
+          return or_16_17;
+        } else {
+          return 0;
+        }
+        ;
+      })(), "of": get(t_8, "n"), "outside": vec(distinct(map("midi", filterv((function(n) {
+        return not(get(scales, mode).includes(deg_13(get(n, "midi"))));
+      }), notes_2)))), "log": Math.log(get(t_8, "n") / all_4) + in$_10(get(t_8, "last"), last_14, get(t_8, "n")) + HALF2 * reduce((function(a, n) {
+        return a + get(n, "quarters") * in$_10(get(t_8, "degrees"), deg_13(get(n, "midi")), long$_9);
+      }), 0, notes_2) };
+    }), range(12));
+  }), ["major", "minor"]));
+  const top_18 = reduce(max, map("log", logs_7));
+  const sum_19 = reduce(_PLUS_, 0, map((function(x) {
+    return Math.exp(get(x, "log") - top_18);
+  }), logs_7));
+  return vec(sort_by((function(x) {
+    return -get(x, "share");
+  }), mapv((function(x) {
+    return dissoc(assoc(x, "share", Math.exp(get(x, "log") - top_18) / sum_19), "log");
+  }), logs_7)));
+};
+var OFFERED = 4;
+var offered = function(ks, given) {
+  return filterv(identity, vec(map_indexed((function(i, k) {
+    if (i < OFFERED || get(k, "name") === given) {
+      return k;
+    }
+    ;
+  }), ks)));
+};
+
+// studies/97-own-melody/kairotic/figure.mjs
+var PARTS = [19, 12, 8, 6, 5, 4];
+var USED3 = 4;
+var amounts2 = { "none": 0, "bach": 0.5, "more": 0.8 };
+var known = [["xxxx 1 -1 -1 -1", [600, 606, 609, 610, 628, 630, 635, 638, 644]], ["-xxx -1 -1 -1", [606, 610, 613, 628, 630, 637, 638, 644]], ["xxxx -1 1 1 1", [600, 606, 620, 628, 644]], ["-xxx -1 1 -2", [602, 625, 627, 643]], ["xxxx 2 -1 -1 -1", [600, 609, 638]], ["xxxx -1 -1 -1 -1", [601, 613, 644]], ["xxxx 1 -2 1 -2", [602, 609, 625]], ["-xxx 1 1 1", [627, 628, 630]], ["xxxx 1 -1 1 -2", [602, 625]], ["xxxx -1 1 -1 -1", [603, 620]], ["-xxx -1 -1 1", [606, 630]], ["xxxx -1 -1 -1 1", [613, 623]], ["x-xx -4 1 1", [620, 637]], ["x-xx 1 -1 -1", [621, 629]], ["x-xx 2 -1 1", [623, 627]], ["-xxx -2 1 -2", [625, 627]], ["x-xx -1 1 1", [629, 637]]];
+var room2 = [[0, 127], [53, 77], [46, 69], [36, 62]];
+var pc4 = function(x) {
+  return mod(x, 12);
+};
+var perfect = function(a, b) {
+  const d_1 = mod(a - b, 12);
+  if (d_1 === 0 || d_1 === 7) {
+    return d_1;
+  } else {
+    return -1;
+  }
+  ;
+};
+var id_of2 = function(pattern, moves) {
+  return `${pattern ?? ""}${" "}${moves.join(" ") ?? ""}`;
+};
+var moves_in = function(pattern) {
+  return count(filterv((function(c) {
+    return c === "x";
+  }), pattern.split("")));
+};
+var read_figure = function(text, n) {
+  const vec___1_4 = text.trim().split(new RegExp("\\s+"));
+  const seq___2_5 = seq(vec___1_4);
+  const first___3_6 = first(seq___2_5);
+  const seq___2_7 = next(seq___2_5);
+  const pattern_8 = first___3_6;
+  const moves_9 = seq___2_7;
+  const moves_10 = mapv((function(x) {
+    return Number(x.replace("−", "-"));
+  }), truth_(moves_9) ? moves_9 : []);
+  if (not(new RegExp("^[x-]+$").test(pattern_8))) {
+    return { "why": "write its pattern, x where a note begins and - where it goes on, then its moves in steps" };
+  } else {
+    if (!(count(pattern_8) === n)) {
+      return { "why": `${"its pattern has "}${count(pattern_8) ?? ""}${" parts, and the beat "}${n ?? ""}` };
+    } else {
+      if (moves_in(pattern_8) < 2) {
+        return { "why": "a figure has two notes or more" };
+      } else {
+        if (!(count(moves_10) === moves_in(pattern_8))) {
+          return { "why": `${"a pattern of "}${moves_in(pattern_8) ?? ""}${" notes has "}${moves_in(pattern_8) ?? ""}${" moves, the last to the next beat"}` };
+        } else {
+          if (!every_QMARK_((function(x) {
+            const and_11_12 = Number.isInteger(x);
+            if (truth_(and_11_12)) {
+              if (!(x === 0)) {
+                if (Math.abs(x) <= 7) {
+                  return !(Math.abs(x) === 6);
+                } else {
+                  return false;
+                }
+              } else {
+                return false;
+              }
+            } else {
+              return and_11_12;
+            }
+            ;
+          }), moves_10)) {
+            return { "why": "a move is a number of steps, up or down (-): 1 to 5, or 7" };
+          } else {
+            if (Math.abs(reduce(_PLUS_, 0, moves_10)) > 7) {
+              return { "why": "it goes further than an octave" };
+            } else {
+              return { "id": id_of2(pattern_8, moves_10), "pattern": pattern_8, "moves": moves_10 };
+            }
+          }
+        }
+      }
+    }
+  }
+  ;
+};
+var patterns_for = function(n) {
+  const G__6_1 = n;
+  switch (G__6_1) {
+    case 3:
+      return ["xxx", "-xx"];
+      break;
+    case 6:
+      return ["x-x-xx", null];
+      break;
+    default:
+      return ["xxxx", "-xxx"];
+  }
+  ;
+};
+var own2 = function(P, n) {
+  const vec___1_4 = patterns_for(n);
+  const whole_5 = nth(vec___1_4, 0, null);
+  const late_6 = nth(vec___1_4, 1, null);
+  const k_7 = moves_in(whole_5);
+  const out_8 = [];
+  const add_9 = (function(pattern, moves, M) {
+    const f_10 = read_figure(id_of2(pattern, moves), n);
+    if (not(get(f_10, "why")) && not(some((function(x) {
+      return get(x, "id") === get(f_10, "id");
+    }), out_8))) {
+      return out_8.push(assoc(f_10, "times", (() => {
+        const or_11_12 = get(M, "times");
+        if (truth_(or_11_12)) {
+          return or_11_12;
+        } else {
+          return 1;
+        }
+        ;
+      })(), "from", "melody"));
+    }
+    ;
+  });
+  for (let G__13 of iterable(motives(P))) {
+    const M_14 = G__13;
+    if (count(get(M_14, "moves")) >= k_7) {
+      add_9(whole_5, get(M_14, "moves").slice(0, k_7), M_14);
+    }
+  }
+  ;
+  if (truth_(late_6)) {
+    for (let G__15 of iterable(motives(P))) {
+      const M_16 = G__15;
+      if (count(get(M_16, "moves")) >= k_7) {
+        add_9(late_6, get(M_16, "moves").slice(1, k_7), M_16);
+      }
+    }
+  }
+  ;
+  return out_8;
+};
+var offered2 = function(P, n) {
+  const mine_1 = own2(P, n);
+  const of_2 = (function(id) {
+    return some((function(p__7) {
+      const vec___3_6 = p__7;
+      const k_7 = nth(vec___3_6, 0, null);
+      const ps_8 = nth(vec___3_6, 1, null);
+      if (k_7 === id) {
+        return ps_8;
+      }
+      ;
+    }), known);
+  });
+  return vec(concat(mapv((function(f) {
+    return assoc(f, "of", of_2(get(f, "id")));
+  }), mine_1), n === 4 ? keep((function(p__8) {
+    const vec___9_12 = p__8;
+    const id_13 = nth(vec___9_12, 0, null);
+    const ps_14 = nth(vec___9_12, 1, null);
+    if (truth_(some((function(f) {
+      return get(f, "id") === id_13;
+    }), mine_1))) {
+      return null;
+    } else {
+      return assoc(read_figure(id_13, 4), "of", ps_14, "from", "bach");
+    }
+    ;
+  }), known) : []));
+};
+var midi_in = function(chord, s) {
+  return midi_of(s, get(chord, "letters")[mod(s, 7)]);
+};
+var places2 = function(chord, top, under, low, key) {
+  const out_1 = [];
+  const tones_2 = mapv((function(f) {
+    return pc4(7 * (84 + f));
+  }), get(chord, "tones"));
+  const third_3 = nth(tones_2, 1);
+  const seventh_4 = nth(tones_2, 3, null);
+  const leading_5 = pc4(7 * (84 + get(key, "tonic")) + 11);
+  const dominant_6 = nth(get(chord, "tones"), 1) - nth(get(chord, "tones"), 0) === 4;
+  const notes_7 = (function(v, hi) {
+    return filterv(some_QMARK_, mapv((function(s) {
+      if (!(get(chord, "letters")[mod(s, 7)] == null)) {
+        const x_8 = midi_in(chord, s);
+        if (x_8 >= nth(nth(room2, v), 0) && (x_8 <= nth(nth(room2, v), 1) && x_8 <= hi)) {
+          return [s, x_8];
+        }
+        ;
+      }
+      ;
+    }), range(20, 46)));
+  });
+  for (let G__9 of iterable(notes_7(1, under))) {
+    const vec___10_13 = G__9;
+    const a_14 = nth(vec___10_13, 0, null);
+    const am_15 = nth(vec___10_13, 1, null);
+    for (let G__16 of iterable(notes_7(2, am_15))) {
+      const vec___17_20 = G__16;
+      const t_21 = nth(vec___17_20, 0, null);
+      const tm_22 = nth(vec___17_20, 1, null);
+      if (tm_22 >= low && (!(a_14 === t_21) || am_15 === tm_22)) {
+        const ps_23 = [pc4(top), pc4(am_15), pc4(tm_22), pc4(low)];
+        const times_24 = (function(x) {
+          return count(filterv((function(y) {
+            return x === y;
+          }), ps_23));
+        });
+        out_1.push({ "s": [null, a_14, t_21, null], "m": [top, am_15, tm_22, low], "cost": (times_24(third_3) === 0 ? 50 : 0) + (times_24(nth(tones_2, 0)) === 0 ? 3 : 0) + (truth_(truth_(seventh_4) ? times_24(seventh_4) === 0 : seventh_4) ? 3 : 0) + (truth_(truth_(seventh_4) ? times_24(seventh_4) > 1 : seventh_4) ? 50 : 0) + (truth_(dominant_6 ? times_24(third_3) > 1 : dominant_6) ? third_3 === leading_5 ? 50 : 1.5 : 0) + (!(third_3 === leading_5) && times_24(leading_5) > 1 ? 50 : 0) + (top - am_15 > 12 ? 2 : 0) + (am_15 - tm_22 > 12 ? 2 : 0) + (am_15 === tm_22 ? 1 : 0) + (tm_22 === low ? 2 : 0) });
+      }
+    }
+  }
+  ;
+  const out_25 = sort_by("cost", out_1);
+  const best_26 = get(nth(out_25, 0, { "cost": 0 }), "cost");
+  return vec(filterv((function(x) {
+    return get(x, "cost") < best_26 + 8;
+  }), out_25)).slice(0, 90);
+};
+var STAYS = 1;
+var RETURNS = 2.5;
+var way_of = function(from, to, semis2, stays) {
+  const d_1 = Math.abs(to - from);
+  const x_2 = Math.abs(semis2);
+  if (d_1 === 0) {
+    if (x_2 === 0) {
+      return stays;
+    } else {
+      return 9;
+    }
+  } else {
+    if (x_2 === 6 || (x_2 > 9 || d_1 === 1 && x_2 > 2)) {
+      return 9;
+    } else {
+      if (d_1 === 1) {
+        return 0.1;
+      } else {
+        if (d_1 === 2) {
+          return 0.6;
+        } else {
+          if (d_1 === 3) {
+            return 1.6;
+          } else {
+            return 2.6;
+          }
+        }
+      }
+    }
+  }
+  ;
+};
+var ground2 = function(P, r) {
+  const by_4 = into({}, map((function(c) {
+    return [get(c, "id"), c];
+  }), get(P, "chords")));
+  const vec___1_5 = get(r, "lines");
+  const tune_6 = nth(vec___1_5, 0, null);
+  const __7 = nth(vec___1_5, 1, null);
+  const __8 = nth(vec___1_5, 2, null);
+  const bass_9 = nth(vec___1_5, 3, null);
+  const at_10 = (function(line, t) {
+    return note_at(line, t);
+  });
+  return { "end": get(P, "T") - get(P, "last"), "beats": mapv((function(q) {
+    const t_11 = BEAT * q;
+    const chord_12 = get(by_4, nth(get(r, "ids"), q));
+    const top_13 = at_10(tune_6, t_11);
+    const end_14 = at_10(tune_6, t_11 + 1.75);
+    const low_15 = at_10(bass_9, t_11);
+    return { "chord": chord_12, "top": get(top_13, "midi"), "end": get(end_14, "midi"), "low": low_15, "low-step": step_of(get(low_15, "midi"), get(low_15, "fifths")), "places": places2(chord_12, get(top_13, "midi"), min(get(top_13, "midi"), get(end_14, "midi")), get(low_15, "midi"), truth_(get(P, "keys")) ? nth(get(P, "keys"), q) : get(P, "key")) };
+  }), range(get(P, "T"))) };
+};
+var goings = function(P, r, G, f, q, graces_QMARK_) {
+  const here_1 = nth(get(G, "beats"), q);
+  const next_2 = nth(get(G, "beats"), q + 1);
+  const late_3 = late_QMARK_(get(f, "pattern"));
+  const out_4 = [];
+  const has_5 = get(get(here_1, "chord"), "letters");
+  const then_6 = get(get(next_2, "chord"), "letters");
+  for (let G__7 of iterable([1, 2, 3])) {
+    const v_8 = G__7;
+    const B_9 = beat_of(P, r, get(f, "pattern"), v_8, q);
+    const steps_of_10 = (function(b) {
+      if (v_8 === 3) {
+        return [get(b, "low-step")];
+      } else {
+        return vec(new Set(mapv((function(x) {
+          return nth(get(x, "s"), v_8);
+        }), get(b, "places"))));
+      }
+      ;
+    });
+    const new_bass_11 = v_8 === 3 && get(get(here_1, "low"), "at") === BEAT * q;
+    const to_notes_12 = steps_of_10(next_2);
+    if (truth_(truth_(late_3) ? new_bass_11 : late_3)) {
+    } else {
+      for (let G__13 of iterable(steps_of_10(here_1))) {
+        const s0_14 = G__13;
+        for (let G__15 of iterable(truth_(late_3) ? v_8 === 3 ? [1, -1, 2, -2] : [0, 1, -1, 2, -2, 3, -3, 4, -4] : [null])) {
+          const come_16 = G__15;
+          const moves_17 = truth_(late_3) ? into([come_16], get(f, "moves")) : get(f, "moves");
+          const steps_18 = reduce((function(acc, d) {
+            return conj(acc, acc.at(-1) + d);
+          }), [s0_14], moves_17);
+          const to_19 = steps_18.at(-1);
+          if (truth_((() => {
+            const and_20_21 = to_notes_12.includes(to_19);
+            if (truth_(and_20_21)) {
+              return proper_QMARK_(B_9, steps_18, graces_QMARK_);
+            } else {
+              return and_20_21;
+            }
+            ;
+          })())) {
+            const y_22 = { "midi": v_8 === 3 ? get(get(next_2, "low"), "midi") : midi_in(get(next_2, "chord"), to_19), "fifths": then_6[mod(to_19, 7)] };
+            const hits_23 = [];
+            const ns_24 = !(y_22["fifths"] == null) ? judged(B_9, steps_18.slice(0, -1), y_22, hits_23, v_8 === 3 ? [0] : [0, 3]) : null;
+            if (truth_(truth_(ns_24) ? empty_QMARK_(hits_23) : ns_24)) {
+              const ms_25 = mapv((function(n) {
+                return get(n, "midi");
+              }), ns_24.slice(1));
+              out_4.push({ "voice": v_8, "from": s0_14, "to": to_19, "moves": moves_17, "lo": reduce(min, 999, ms_25), "hi": reduce(max, 0, ms_25), "last": ms_25.at(-1), "come": Math.abs(truth_(come_16) ? come_16 : 0) });
+            }
+          }
+        }
+      }
+    }
+  }
+  ;
+  return out_4;
+};
+var fits = function(P, r, f, graces_QMARK_) {
+  const G_1 = ground2(P, r);
+  return { "of": get(G_1, "end"), "on": count(filterv((function(q) {
+    return seq(goings(P, r, G_1, f, q, graces_QMARK_));
+  }), range(get(G_1, "end")))) };
+};
+var home_QMARK_2 = function(f) {
+  if (not(late_QMARK_(get(f, "pattern")))) {
+    return reduce(_PLUS_, 0, get(f, "moves")) === 0;
+  } else {
+    return false;
+  }
+  ;
+};
+var usual2 = function(P, r, graces_QMARK_, n) {
+  const worth_1 = (function(f) {
+    const x_2 = fits(P, r, f, graces_QMARK_);
+    return assoc(f, "on", get(x_2, "on"), "beats", get(x_2, "of"), "worth", get(x_2, "on") / get(x_2, "of") * Math.sqrt((() => {
+      const or_3_4 = get(f, "times");
+      if (truth_(or_3_4)) {
+        return or_3_4;
+      } else {
+        return 1;
+      }
+      ;
+    })()) * (truth_(home_QMARK_2(f)) ? 0.3 : 1));
+  });
+  const good_5 = (function(fs) {
+    return vec(sort_by((function(f) {
+      return -get(f, "worth");
+    }), filterv((function(f) {
+      return get(f, "on") >= 0.1 * get(f, "beats");
+    }), mapv(worth_1, fs))));
+  });
+  const mine_6 = good_5(own2(P, n));
+  const whole_7 = filterv((function(f) {
+    return not(late_QMARK_(get(f, "pattern")));
+  }), mine_6);
+  const tail_8 = (function(f) {
+    return get(f, "moves").slice(truth_(late_QMARK_(get(f, "pattern"))) ? 0 : 1).join(" ");
+  });
+  const first3_9 = whole_7.slice(0, 3);
+  const late_10 = filterv((function(f) {
+    const and_11_12 = late_QMARK_(get(f, "pattern"));
+    if (truth_(and_11_12)) {
+      return not(some((function(x) {
+        return tail_8(x) === tail_8(f);
+      }), first3_9));
+    } else {
+      return and_11_12;
+    }
+    ;
+  }), mine_6);
+  const chosen_13 = vec(concat(first3_9, late_10.slice(0, USED3 - count(first3_9))));
+  if (count(chosen_13) >= USED3 || !(n === 4)) {
+    return chosen_13;
+  } else {
+    return vec(concat(chosen_13, filterv((function(f) {
+      return not(some((function(x) {
+        return get(x, "id") === get(f, "id");
+      }), chosen_13));
+    }), good_5(mapv((function(p__9) {
+      const vec___14_17 = p__9;
+      const id_18 = nth(vec___14_17, 0, null);
+      const ps_19 = nth(vec___14_17, 1, null);
+      return assoc(read_figure(id_18, 4), "from", "bach", "times", count(ps_19));
+    }), known))).slice(0, USED3 - count(chosen_13))));
+  }
+  ;
+};
+var crossings = function(P, r, G, q, goes, stays, returns) {
+  const here_1 = nth(get(G, "beats"), q);
+  const next_2 = nth(get(G, "beats"), q + 1);
+  const as_3 = get(here_1, "places");
+  const bs_4 = get(next_2, "places");
+  const still_5 = q >= get(G, "end");
+  const chord_6 = get(here_1, "chord");
+  const changes_7 = !(get(chord_6, "id") === get(get(next_2, "chord"), "id"));
+  const seventh_8 = count(get(chord_6, "tones")) > 3 ? pc4(7 * (84 + nth(get(chord_6, "tones"), 3))) : null;
+  const A_9 = [];
+  const B_10 = [];
+  const cost_11 = [];
+  const figure_12 = [];
+  const go_13 = [];
+  const by_14 = {};
+  const put_15 = (function(a, b, c, f, g) {
+    A_9.push(a);
+    B_10.push(b);
+    cost_11.push(c);
+    figure_12.push(f);
+    return go_13.push(g);
+  });
+  for (let G__16 of iterable(map_indexed(vector, goes))) {
+    const vec___17_20 = G__16;
+    const i_21 = nth(vec___17_20, 0, null);
+    const gs_22 = nth(vec___17_20, 1, null);
+    for (let G__23 of iterable(gs_22)) {
+      const g_24 = G__23;
+      const k_25 = `${get(g_24, "voice") ?? ""}${" "}${get(g_24, "from") ?? ""}${" "}${get(g_24, "to") ?? ""}`;
+      (() => {
+        const or_26_27 = by_14[k_25];
+        if (truth_(or_26_27)) {
+          return or_26_27;
+        } else {
+          return by_14[k_25] = [];
+        }
+        ;
+      })().push(assoc(g_24, "figure", i_21));
+    }
+  }
+  ;
+  for (let G__28 of iterable(map_indexed(vector, as_3))) {
+    const vec___29_32 = G__28;
+    const ia_33 = nth(vec___29_32, 0, null);
+    const a_34 = nth(vec___29_32, 1, null);
+    for (let G__35 of iterable(map_indexed(vector, bs_4))) {
+      const vec___36_39 = G__35;
+      const ib_40 = nth(vec___36_39, 0, null);
+      const b_41 = nth(vec___36_39, 1, null);
+      const am_42 = get(a_34, "m");
+      const bm_43 = get(b_41, "m");
+      const clean_44 = (function(from) {
+        let i_45 = 0;
+        let j_46 = 1;
+        while (true) {
+          if (i_45 === 3) {
+            return true;
+          } else {
+            if (j_46 === 4) {
+              let G__47 = i_45 + 1;
+              let G__48 = i_45 + 2;
+              i_45 = G__47;
+              j_46 = G__48;
+              continue;
+            } else {
+              if (i_45 === 0 && j_46 === 3) {
+                let G__49 = i_45;
+                let G__50 = j_46 + 1;
+                i_45 = G__49;
+                j_46 = G__50;
+                continue;
+              } else {
+                if (!(from[i_45] === bm_43[i_45]) && (!(from[j_46] === bm_43[j_46]) && (perfect(from[i_45], from[j_46]) >= 0 && perfect(from[i_45], from[j_46]) === perfect(bm_43[i_45], bm_43[j_46])))) {
+                  return false;
+                } else {
+                  let G__51 = i_45;
+                  let G__52 = j_46 + 1;
+                  i_45 = G__51;
+                  j_46 = G__52;
+                  continue;
+                }
+              }
+            }
+          }
+          ;
+          ;
+          break;
+        }
+        ;
+      });
+      if (truth_((() => {
+        const and_53_54 = clean_44(am_42);
+        if (truth_(and_53_54)) {
+          if (get(here_1, "top") === get(here_1, "end")) {
+            return true;
+          } else {
+            return clean_44([get(here_1, "end"), am_42[1], am_42[2], am_42[3]]);
+          }
+        } else {
+          return and_53_54;
+        }
+        ;
+      })())) {
+        const ways_55 = mapv((function(v) {
+          if (v === 0) {
+            return 0;
+          } else {
+            return way_of(nth(get(a_34, "s"), v), nth(get(b_41, "s"), v), bm_43[v] - am_42[v], stays);
+          }
+          ;
+        }), [0, 1, 2]);
+        const falls_56 = reduce(_PLUS_, 0, mapv((function(v) {
+          if (truth_(changes_7 ? !(seventh_8 == null) && (pc4(am_42[v]) === seventh_8 && not([0, 1, 2].includes(am_42[v] - bm_43[v]))) : changes_7)) {
+            return 6;
+          } else {
+            return 0;
+          }
+          ;
+        }), [1, 2]));
+        const base_57 = get(b_41, "cost") + falls_56 + (still_5 ? 4 * (nth(ways_55, 1) + nth(ways_55, 2)) : 0);
+        put_15(ia_33, ib_40, base_57 + nth(ways_55, 1) + nth(ways_55, 2), -1, null);
+        if (still_5) {
+        } else {
+          const best_58 = {};
+          for (let G__59 of iterable([1, 2, 3])) {
+            const v_60 = G__59;
+            for (let G__61 of iterable((() => {
+              const or_62_63 = by_14[`${v_60 ?? ""}${" "}${(v_60 === 3 ? get(here_1, "low-step") : nth(get(a_34, "s"), v_60)) ?? ""}${" "}${(v_60 === 3 ? get(next_2, "low-step") : nth(get(b_41, "s"), v_60)) ?? ""}`];
+              if (truth_(or_62_63)) {
+                return or_62_63;
+              } else {
+                return [];
+              }
+              ;
+            })())) {
+              const g_64 = G__61;
+              if ((v_60 === 1 || (am_42[1] > get(g_64, "hi") || v_60 === 3)) && ((v_60 === 2 || (am_42[2] < get(g_64, "lo") || v_60 === 3)) && ((!(v_60 === 3) || am_42[2] > get(g_64, "hi")) && every_QMARK_((function(u) {
+                if (u === v_60) {
+                  return true;
+                } else {
+                  if (am_42[u] === bm_43[u]) {
+                    return true;
+                  } else {
+                    if (get(g_64, "last") === bm_43[v_60]) {
+                      return true;
+                    } else {
+                      const x_65 = perfect(get(g_64, "last"), am_42[u]);
+                      if (x_65 === -1) {
+                        return true;
+                      } else {
+                        return !(x_65 === perfect(bm_43[v_60], bm_43[u]));
+                      }
+                      ;
+                    }
+                  }
+                }
+                ;
+              }), [1, 2])))) {
+                const c_66 = base_57 + (v_60 === 1 ? 0 : nth(ways_55, 1)) + (v_60 === 2 ? 0 : nth(ways_55, 2)) + 0.25 * get(g_64, "come") + (v_60 === 3 ? 0.5 : 0) + (get(g_64, "from") === get(g_64, "to") ? returns : 0);
+                const had_67 = best_58[get(g_64, "figure")];
+                if (had_67 == null || c_66 < get(had_67, "cost")) {
+                  best_58[get(g_64, "figure")] = { "cost": c_66, "go": g_64 };
+                }
+              }
+            }
+          }
+          ;
+          for (let G__68 of iterable(Object.entries(best_58))) {
+            const vec___69_72 = G__68;
+            const i_73 = nth(vec___69_72, 0, null);
+            const x_74 = nth(vec___69_72, 1, null);
+            put_15(ia_33, ib_40, get(x_74, "cost"), Number(i_73), get(x_74, "go"));
+          }
+        }
+      }
+    }
+  }
+  ;
+  return { "a": A_9, "b": B_10, "cost": cost_11, "figure": figure_12, "go": go_13, "size": count(bs_4) };
+};
+var walk = function(beats, first_costs, worth) {
+  const n_1 = count(beats);
+  const back_2 = [];
+  let q_3 = 0;
+  let now_4 = first_costs;
+  while (true) {
+    if (q_3 === n_1) {
+      const end_5 = reduce((function(b, i) {
+        if (now_4[i] < now_4[b]) {
+          return i;
+        } else {
+          return b;
+        }
+        ;
+      }), 0, range(count(now_4)));
+      if (truth_(Number.isFinite(now_4[end_5]))) {
+        let q_6 = n_1 - 1;
+        let at_7 = end_5;
+        let out_8 = [];
+        while (true) {
+          if (q_6 < 0) {
+            return vec(out_8.reverse());
+          } else {
+            const k_9 = back_2[q_6][at_7];
+            out_8.push(k_9);
+            let G__10 = q_6 - 1;
+            let G__11 = get(nth(beats, q_6), "a")[k_9];
+            let G__12 = out_8;
+            q_6 = G__10;
+            at_7 = G__11;
+            out_8 = G__12;
+            continue;
+          }
+          ;
+          ;
+          break;
+        }
+        ;
+      }
+      ;
+    } else {
+      const X_13 = nth(beats, q_3);
+      const A_14 = get(X_13, "a");
+      const B_15 = get(X_13, "b");
+      const C_16 = get(X_13, "cost");
+      const F_17 = get(X_13, "figure");
+      const w_18 = worth(q_3);
+      const then_19 = new Array(get(X_13, "size")).fill(Infinity);
+      const from_20 = new Array(get(X_13, "size")).fill(-1);
+      const m_21 = count(A_14);
+      let k_22 = 0;
+      while (true) {
+        if (k_22 < m_21) {
+          const f_23 = F_17[k_22];
+          const c_24 = now_4[A_14[k_22]] + C_16[k_22] - (f_23 < 0 ? 0 : w_18[f_23]);
+          const b_25 = B_15[k_22];
+          if (c_24 < then_19[b_25]) {
+            then_19[b_25] = c_24;
+            from_20[b_25] = k_22;
+          }
+          ;
+          let G__26 = k_22 + 1;
+          k_22 = G__26;
+          continue;
+        }
+        ;
+        break;
+      }
+      ;
+      back_2[q_3] = from_20;
+      let G__27 = q_3 + 1;
+      let G__28 = then_19;
+      q_3 = G__27;
+      now_4 = G__28;
+      continue;
+    }
+    ;
+    ;
+    break;
+  }
+  ;
+};
+var parts_of = function(n, beats, amount) {
+  const ps_1 = PARTS.slice(0, n);
+  const all_2 = reduce(_PLUS_, 0, ps_1);
+  return mapv((function(x) {
+    return beats * get(amounts2, amount) * x / all_2;
+  }), ps_1);
+};
+var led2 = function(P, r, figures, how) {
+  const map___1_3 = how;
+  const map___1_4 = truth_(sequential_QMARK_(map___1_3)) ? truth_(vector_QMARK_(map___1_3)) ? map___1_3 : seq_to_map_for_destructuring(map___1_3) : map___1_3;
+  const amount_5 = get(map___1_4, "amount");
+  const seed_6 = get(map___1_4, "seed");
+  const graces_QMARK__7 = !(get(how, "graces") === false);
+  const figs_8 = (truth_(figures) ? figures : []).slice(0, count(PARTS));
+  const T_9 = get(P, "T");
+  if (empty_QMARK_(figs_8) || (get(get(r, "setting"), "voices") == null || (get(amounts2, truth_(amount_5) ? amount_5 : "bach") === 0 || count(get(r, "lines")) > 4))) {
+    return assoc(r, "lead", null, "told", []);
+  } else {
+    const G_10 = ground2(P, r);
+    const end_11 = get(G_10, "end");
+    const beats_12 = mapv((function(q) {
+      return crossings(P, r, G_10, q, q < end_11 ? mapv((function(f) {
+        return goings(P, r, G_10, f, q, graces_QMARK__7);
+      }), figs_8) : [], get(how, "stays") == null ? STAYS : get(how, "stays"), get(how, "returns") == null ? RETURNS : get(how, "returns"));
+    }), range(T_9 - 1));
+    const asked_13 = parts_of(count(figs_8), end_11, truth_(amount_5) ? amount_5 : "bach");
+    const firsts_14 = mapv("cost", get(nth(get(G_10, "beats"), 0), "places"));
+    const luck_15 = mapv((function(q) {
+      const rnd_16 = random(7919 * (truth_(seed_6) ? seed_6 : 1) + 613 * (q + 1));
+      return mapv((function(_2) {
+        return -Math.log(-Math.log(max(1e-9, rnd_16())));
+      }), figs_8);
+    }), range(T_9 - 1));
+    const count_in_17 = (function(way2) {
+      return reduce((function(out, p__10) {
+        const vec___18_21 = p__10;
+        const q_22 = nth(vec___18_21, 0, null);
+        const k_23 = nth(vec___18_21, 1, null);
+        const f_24 = get(nth(beats_12, q_22), "figure")[k_23];
+        if (f_24 >= 0) {
+          out[f_24] = nth(out, f_24) + 1;
+        }
+        ;
+        return out;
+      }), mapv((function(_2) {
+        return 0;
+      }), figs_8), map_indexed(vector, way2));
+    });
+    const found_25 = (() => {
+      let i_26 = 0;
+      let much_27 = mapv((function(_2) {
+        return 1.5;
+      }), figs_8);
+      let best_28 = null;
+      while (true) {
+        const way_29 = walk(beats_12, firsts_14, (function(q) {
+          return mapv((function(w, x) {
+            return w + 0.7 * x;
+          }), much_27, nth(luck_15, q));
+        }));
+        const had_30 = truth_(way_29) ? count_in_17(way_29) : null;
+        const miss_31 = truth_(way_29) ? reduce(_PLUS_, 0, mapv((function(a, b) {
+          return Math.abs(a - b);
+        }), had_30, asked_13)) : null;
+        const best_32 = truth_(truth_(way_29) ? best_28 == null || miss_31 < get(best_28, "miss") : way_29) ? { "way": way_29, "had": had_30, "miss": miss_31 } : best_28;
+        if (way_29 == null || (i_26 === 11 || get(best_32, "miss") < 0.5 * count(figs_8))) {
+          return best_32;
+        } else {
+          let G__33 = i_26 + 1;
+          let G__34 = mapv((function(w, a, b) {
+            return max(-8, min(9, w + (i_26 < 6 ? 1 : 0.5) * Math.log((b + 0.5) / (a + 0.5))));
+          }), much_27, had_30, asked_13);
+          let G__35 = best_32;
+          i_26 = G__33;
+          much_27 = G__34;
+          best_28 = G__35;
+          continue;
+        }
+        ;
+        ;
+        break;
+      }
+    })();
+    if (found_25 == null) {
+      return assoc(r, "lead", null, "told", []);
+    } else {
+      const way_36 = get(found_25, "way");
+      const places_at_37 = (function(q) {
+        if (q === 0) {
+          return get(nth(beats_12, 0), "a")[nth(way_36, 0)];
+        } else {
+          return get(nth(beats_12, q - 1), "b")[nth(way_36, q - 1)];
+        }
+        ;
+      });
+      const lead_38 = mapv((function(q) {
+        if (q < T_9 - 1) {
+          const X_39 = nth(beats_12, q);
+          const k_40 = nth(way_36, q);
+          const f_41 = get(X_39, "figure")[k_40];
+          const g_42 = get(X_39, "go")[k_40];
+          if (f_41 >= 0) {
+            return { "figure": f_41, "voice": get(g_42, "voice"), "rhythm": get(nth(figs_8, f_41), "pattern"), "moves": get(g_42, "moves"), "rests": (() => {
+              const and_43_44 = late_QMARK_(get(nth(figs_8, f_41), "pattern"));
+              if (truth_(and_43_44)) {
+                return nth(get(g_42, "moves"), 0) === 0;
+              } else {
+                return and_43_44;
+              }
+              ;
+            })() };
+          }
+          ;
+        }
+        ;
+      }), range(T_9));
+      const line_of_45 = (function(v) {
+        return reduce((function(out, q) {
+          const b_46 = nth(get(G_10, "beats"), q);
+          const x_47 = nth(get(b_46, "places"), places_at_37(q));
+          const s_48 = nth(get(x_47, "s"), v);
+          const midi_49 = nth(get(x_47, "m"), v);
+          const k_50 = get(r, "chords").findLastIndex((function(c) {
+            return get(c, "slot") <= q;
+          }));
+          const had_51 = out.at(-1);
+          const L_52 = nth(lead_38, q);
+          if (truth_(truth_(had_51) ? get(had_51, "midi") === midi_49 && (get(had_51, "chord") === k_50 && not(truth_(L_52) ? get(L_52, "voice") === v && get(L_52, "rests") : L_52)) : had_51)) {
+            had_51["len"] = get(had_51, "len") + BEAT;
+            return out;
+          } else {
+            out.push({ "midi": midi_49, "chord": k_50, "at": BEAT * q, "len": BEAT, "fifths": get(get(b_46, "chord"), "letters")[mod(s_48, 7)], "tie": false });
+            return out;
+          }
+          ;
+        }), [], range(T_9));
+      });
+      return assoc(r, "lead", lead_38, "told", mapv((function(f, a, b) {
+        return { "id": get(f, "id"), "on": a, "asked": b };
+      }), figs_8, get(found_25, "had"), asked_13), "lines", vec(map_indexed((function(v, line) {
+        if (v === 1 || v === 2) {
+          return line_of_45(v);
+        } else {
+          return line;
+        }
+        ;
+      }), get(r, "lines"))));
+    }
+    ;
+  }
+  ;
+};
+
+// studies/97-own-melody/kairotic/nuance.mjs
+var forms3 = { "suspension": { "--x-": 0.46, "--xx": 0.16, "-xx-": 0.16, "-xxx": 0.22 }, "seventh": { "----": 0.12, "--x-": 0.23, "--xx": 0.11, "-xx-": 0.14, "-xxx": 0.4 } };
+var forms_in = function(r) {
+  if (per(r) === 4) {
+    return forms3;
+  } else {
+    return get(forms, per(r));
+  }
+  ;
+};
+var plain_form = function(r) {
+  const G__32_1 = per(r);
+  switch (G__32_1) {
+    case 3:
+      return "-x-";
+      break;
+    case 6:
+      return "---x--";
+      break;
+    default:
+      return "--x-";
+  }
+  ;
+};
+var RATES = { "root": 0.15, "third": 0.08, "fifth": 0.04, "seventh": 0.75 };
+var MOTIVES = 0.59;
+var amounts3 = { "none": 0, "bach": 1, "more": 2.5 };
+var LED = 4;
+var room3 = [[0, 127], [53, 77], [46, 69], [36, 62]];
+var voice_words = ["", "alto", "tenor", "bass"];
+var pc5 = function(x) {
+  return mod(x, 12);
+};
+var step_of2 = function(n) {
+  return step_of(get(n, "midi"), get(n, "fifths"));
+};
+var consonant_QMARK_2 = function(a, b) {
+  return [0, 3, 4, 5, 7, 8, 9].includes(mod(a - b, 12));
+};
+var perfect2 = function(a, b) {
+  const d_1 = mod(a - b, 12);
+  if (d_1 === 0 || d_1 === 7) {
+    return d_1;
+  } else {
+    return -1;
+  }
+  ;
+};
+var written2 = function(line, from, to, ns) {
+  return vec(concat(mapcat((function(n) {
+    if (ends(n) <= from) {
+      return [n];
+    } else {
+      if (get(n, "at") < from) {
+        return [assoc(n, "len", snap(from - get(n, "at")))];
+      } else {
+        return [];
+      }
+    }
+    ;
+  }), line), ns, mapcat((function(n) {
+    if (get(n, "at") >= to) {
+      return [n];
+    } else {
+      if (ends(n) > to) {
+        const had_1 = ns.at(-1);
+        return [assoc(n, "at", to, "len", snap(ends(n) - to), "tie", get(had_1, "midi") === get(n, "midi"))];
+      } else {
+        return [];
+      }
+    }
+    ;
+  }), line)));
+};
+var right_QMARK_ = function(r, lines2, v, from, to, has_at) {
+  const line_1 = nth(lines2, v);
+  const others_2 = filterv((function(w) {
+    return !(w === v);
+  }), range(min(4, count(lines2))));
+  const at_3 = (function(w, e) {
+    return note_at(nth(lines2, w), e);
+  });
+  return every_QMARK_((function(k) {
+    const e_4 = part(r, from, k);
+    const b_5 = note_at(line_1, e_4);
+    const a_6 = note_at(line_1, part(r, from, k - 1));
+    if (b_5 == null) {
+      return true;
+    } else {
+      if (get(b_5, "midi") == null) {
+        return true;
+      } else {
+        return every_QMARK_((function(w) {
+          const o_7 = at_3(w, e_4);
+          const before_8 = at_3(w, part(r, from, k - 1));
+          if (o_7 == null) {
+            return true;
+          } else {
+            if (get(o_7, "midi") == null) {
+              return true;
+            } else {
+              const and_9_10 = w < v ? get(b_5, "midi") < get(o_7, "midi") : get(b_5, "midi") > get(o_7, "midi");
+              if (truth_(and_9_10)) {
+                const and_19_20 = !(get(o_7, "at") === e_4) || (!(get(b_5, "at") === e_4) || (() => {
+                  const or_11_12 = get(b_5, "tie");
+                  if (truth_(or_11_12)) {
+                    return or_11_12;
+                  } else {
+                    const or_13_14 = get(o_7, "tie");
+                    if (truth_(or_13_14)) {
+                      return or_13_14;
+                    } else {
+                      const or_17_18 = (() => {
+                        const and_15_16 = has_at(e_4, b_5);
+                        if (truth_(and_15_16)) {
+                          return has_at(e_4, o_7);
+                        } else {
+                          return and_15_16;
+                        }
+                        ;
+                      })();
+                      if (truth_(or_17_18)) {
+                        return or_17_18;
+                      } else {
+                        return consonant_QMARK_2(get(b_5, "midi"), get(o_7, "midi"));
+                      }
+                      ;
+                    }
+                    ;
+                  }
+                  ;
+                })());
+                if (truth_(and_19_20)) {
+                  if (a_6 == null) {
+                    return true;
+                  } else {
+                    if (before_8 == null) {
+                      return true;
+                    } else {
+                      if (get(a_6, "midi") == null) {
+                        return true;
+                      } else {
+                        if (get(before_8, "midi") == null) {
+                          return true;
+                        } else {
+                          if (get(a_6, "midi") === get(b_5, "midi")) {
+                            return true;
+                          } else {
+                            if (get(before_8, "midi") === get(o_7, "midi")) {
+                              return true;
+                            } else {
+                              if (perfect2(get(a_6, "midi"), get(before_8, "midi")) === -1) {
+                                return true;
+                              } else {
+                                return !(perfect2(get(a_6, "midi"), get(before_8, "midi")) === perfect2(get(b_5, "midi"), get(o_7, "midi")));
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                } else {
+                  return and_19_20;
+                }
+                ;
+              } else {
+                return and_9_10;
+              }
+              ;
+            }
+          }
+          ;
+        }), others_2);
+      }
+    }
+    ;
+  }), range(Math.round((to - from) / unit(r)) + 1));
+};
+var easy_QMARK_ = function(a, b) {
+  const d_1 = Math.abs(step_of2(a) - step_of2(b));
+  const semis_2 = Math.abs(get(a, "midi") - get(b, "midi"));
+  const G__33_3 = d_1;
+  switch (G__33_3) {
+    case 0:
+      return semis_2 === 0;
+      break;
+    case 1:
+      if (semis_2 === 1) {
+        return true;
+      } else {
+        return semis_2 === 2;
+      }
+      ;
+      break;
+    default:
+      return !(semis_2 === 6 || (semis_2 === 10 || (semis_2 === 11 || semis_2 > 12)));
+  }
+  ;
+};
+var beats_of = function(r, form, held2, own_step, seventh_QMARK_, end_step, has, from) {
+  const ls_1 = lens(form);
+  const k_2 = count(ls_1);
+  const out_3 = [];
+  const has_QMARK__4 = (function(s) {
+    const or_5_6 = has(s);
+    if (truth_(or_5_6)) {
+      return or_5_6;
+    } else {
+      if (truth_(seventh_QMARK_)) {
+        return mod(s - held2, 7) === 0;
+      } else {
+        return seventh_QMARK_;
+      }
+    }
+    ;
+  });
+  const go_7 = (function(steps2) {
+    const here_8 = steps2.at(-1);
+    const n_9 = count(steps2);
+    if (n_9 === k_2) {
+      if (truth_(!(here_8 === end_step && k_2 > 2) && (() => {
+        const or_10_11 = has_QMARK__4(here_8);
+        if (truth_(or_10_11)) {
+          return or_10_11;
+        } else {
+          return Math.abs(end_step - here_8) === 1;
+        }
+        ;
+      })())) {
+        return out_3.push(steps2);
+      }
+    } else {
+      for (let G__12 of iterable(n_9 === 1 && not(seventh_QMARK_) ? [own_step - held2] : [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5])) {
+        const d_13 = G__12;
+        const s_14 = here_8 + d_13;
+        const step_QMARK__15 = Math.abs(d_13) === 1;
+        if (truth_((() => {
+          const and_18_19 = step_QMARK__15 ? step_QMARK__15 : (() => {
+            const or_16_17 = has_QMARK__4(here_8);
+            if (truth_(or_16_17)) {
+              return or_16_17;
+            } else {
+              if (n_9 === 1) {
+                return seventh_QMARK_;
+              } else {
+                return false;
+              }
+            }
+            ;
+          })();
+          if (truth_(and_18_19)) {
+            const or_20_21 = has_QMARK__4(s_14);
+            if (truth_(or_20_21)) {
+              return or_20_21;
+            } else {
+              if (step_QMARK__15) {
+                const and_22_23 = has_QMARK__4(here_8);
+                if (truth_(and_22_23)) {
+                  return nth(ls_1, n_9) < 2;
+                } else {
+                  return and_22_23;
+                }
+                ;
+              } else {
+                return step_QMARK__15;
+              }
+            }
+            ;
+          } else {
+            return and_18_19;
+          }
+          ;
+        })())) {
+          go_7(conj(steps2, s_14));
+        }
+      }
+      return null;
+    }
+    ;
+  });
+  go_7([held2]);
+  return mapv((function(steps2) {
+    const at_24 = volatile_BANG_(0);
+    return vec(map_indexed((function(i, s) {
+      const a_25 = deref(at_24);
+      const n_26 = nth(ls_1, i);
+      vreset_BANG_(at_24, deref(at_24) + n_26);
+      return { "at": part(r, from, a_25), "len": snap(n_26 * unit(r)), "step": s };
+    }), steps2));
+  }), out_3);
+};
+var giving_way = function(r, by, v, q, step2, end, key) {
+  const lines_1 = get(r, "lines");
+  const line_2 = nth(lines_1, v);
+  const from_3 = BEAT * q;
+  const to_4 = from_3 + BEAT;
+  const x_5 = note_at(line_2, from_3);
+  const next_6 = note_at(line_2, to_4);
+  const chord_7 = get(by, nth(get(r, "ids"), q, null));
+  const f_8 = truth_(chord_7) ? get(chord_7, "letters")[mod(step2, 7)] : null;
+  if (truth_(x_5 == null || (get(x_5, "midi") == null || (() => {
+    const or_9_10 = get(x_5, "kind");
+    if (truth_(or_9_10)) {
+      return or_9_10;
+    } else {
+      return ends(x_5) < to_4;
+    }
+    ;
+  })()))) {
+    return null;
+  } else {
+    if (step_of2(x_5) === step2) {
+      return lines_1;
+    } else {
+      if (f_8 == null || q >= end) {
+        return null;
+      } else {
+        const pcs_11 = mapv((function(t) {
+          return pc5(7 * (84 + t));
+        }), get(chord_7, "tones"));
+        const had_12 = pc5(get(x_5, "midi"));
+        const y_13 = { "midi": midi_of(step2, f_8), "fifths": f_8 };
+        const new$_14 = pc5(y_13["midi"]);
+        const third_15 = nth(pcs_11, 1);
+        const leading_16 = pc5(7 * (84 + get(key, "tonic")) + 11);
+        const others_17 = vec(keep((function(w) {
+          if (w === v) {
+            return null;
+          } else {
+            const n_18 = note_at(nth(lines_1, w), from_3);
+            if (truth_(truth_(n_18) ? !(get(n_18, "midi") == null) : n_18)) {
+              return pc5(get(n_18, "midi"));
+            }
+            ;
+          }
+          ;
+        }), range(4)));
+        if (truth_((() => {
+          const and_19_20 = new$_14 === third_15 || others_17.includes(third_15);
+          if (truth_(and_19_20)) {
+            if (not(new$_14 === leading_16 && others_17.includes(new$_14))) {
+              if (count(pcs_11) < 4 || !(had_12 === nth(pcs_11, 3)) && !(new$_14 === nth(pcs_11, 3))) {
+                const and_21_22 = !(had_12 === nth(pcs_11, 0)) || others_17.includes(had_12);
+                if (truth_(and_21_22)) {
+                  if (next_6 == null) {
+                    return true;
+                  } else {
+                    if (get(next_6, "midi") == null) {
+                      return true;
+                    } else {
+                      return easy_QMARK_(y_13, next_6);
+                    }
+                  }
+                } else {
+                  return and_21_22;
+                }
+                ;
+              } else {
+                return false;
+              }
+            } else {
+              return false;
+            }
+          } else {
+            return and_19_20;
+          }
+          ;
+        })())) {
+          return vec(map_indexed((function(i, ln) {
+            if (i === v) {
+              return written2(ln, from_3, to_4, [assoc(x_5, "at", from_3, "len", BEAT, "midi", y_13["midi"], "fifths", f_8, "tie", false)]);
+            } else {
+              return ln;
+            }
+            ;
+          }), lines_1));
+        }
+        ;
+      }
+    }
+  }
+  ;
+};
+var interval = function(step2, low) {
+  const n_1 = mod(step2 - low, 7) + 1;
+  if (n_1 === 1) {
+    return 8;
+  } else {
+    if (n_1 === 2) {
+      return 9;
+    } else {
+      return n_1;
+    }
+  }
+  ;
+};
+var leads_QMARK_ = function(r, q, v) {
+  const x_1 = nth((() => {
+    const or_2_3 = get(r, "lead");
+    if (truth_(or_2_3)) {
+      return or_2_3;
+    } else {
+      return [];
+    }
+    ;
+  })(), q, null);
+  if (truth_(x_1)) {
+    return get(x_1, "voice") === v;
+  } else {
+    return x_1;
+  }
+  ;
+};
+var leads_on_QMARK_ = function(P, r, lines2, q) {
+  if (get(r, "lead") == null) {
+    return true;
+  } else {
+    return every_QMARK_((function(b) {
+      if (nth(get(r, "lead"), b, null) == null) {
+        return true;
+      } else {
+        const f_1 = leader(P, assoc(r, "lines", lines2), b);
+        if (truth_(f_1)) {
+          return empty_QMARK_(get(f_1, "hits"));
+        } else {
+          return f_1;
+        }
+        ;
+      }
+      ;
+    }), [q - 1, q, q + 1]);
+  }
+  ;
+};
+var options = function(P, r, q) {
+  const map___1_3 = r;
+  const map___1_4 = truth_(sequential_QMARK_(map___1_3)) ? truth_(vector_QMARK_(map___1_3)) ? map___1_3 : seq_to_map_for_destructuring(map___1_3) : map___1_3;
+  const ids_5 = get(map___1_4, "ids");
+  const lines_6 = get(map___1_4, "lines");
+  const all_forms_7 = forms_in(r);
+  const plain_8 = plain_form(r);
+  const half_9 = per(r) === 3 ? 4 / 3 : 1;
+  const end_10 = get(P, "T") - get(P, "last");
+  const from_11 = BEAT * q;
+  const back_12 = from_11 - BEAT;
+  const to_13 = from_11 + BEAT;
+  const out_14 = [];
+  const by_15 = into({}, map((function(c) {
+    return [get(c, "id"), c];
+  }), get(P, "chords")));
+  const Ms_16 = motives(P);
+  const key_17 = truth_(get(P, "keys")) ? nth(get(P, "keys"), q) : get(P, "key");
+  if (truth_((() => {
+    const and_18_19 = get(get(r, "setting"), "voices");
+    if (truth_(and_18_19)) {
+      if (q > 0) {
+        if (q <= end_10) {
+          if (q < get(P, "T")) {
+            return !(nth(ids_5, q) === nth(ids_5, q - 1));
+          } else {
+            return false;
+          }
+        } else {
+          return false;
+        }
+      } else {
+        return false;
+      }
+    } else {
+      return and_18_19;
+    }
+    ;
+  })())) {
+    const chord_20 = get(by_15, nth(ids_5, q));
+    const was_21 = get(by_15, nth(ids_5, q - 1));
+    const has_22 = (function(s) {
+      return !(get(chord_20, "letters")[mod(s, 7)] == null);
+    });
+    const root_23 = letter(nth(get(chord_20, "tones"), 0));
+    const third_24 = pc5(7 * (84 + nth(get(chord_20, "tones"), 1)));
+    const root_pc_25 = pc5(7 * (84 + nth(get(chord_20, "tones"), 0)));
+    const low_26 = note_at(nth(lines_6, 3), from_11);
+    const pcs_at_27 = (function(e, v) {
+      return vec(keep((function(w) {
+        if (w === v) {
+          return null;
+        } else {
+          const n_28 = note_at(nth(lines_6, w), e);
+          if (truth_(truth_(n_28) ? !(get(n_28, "midi") == null) : n_28)) {
+            return pc5(get(n_28, "midi"));
+          }
+          ;
+        }
+        ;
+      }), range(4)));
+    });
+    const has_at_29 = (function(e, n) {
+      const c_30 = e < from_11 ? was_21 : e < to_13 ? chord_20 : get(by_15, nth(ids_5, min(get(P, "T") - 1, Math.floor(e / BEAT))));
+      return get(c_30, "pcs").includes(pc5(get(n, "midi")));
+    });
+    for (let G__31 of iterable(filterv((function(v) {
+      return not((() => {
+        const or_32_33 = leads_QMARK_(r, q, v);
+        if (truth_(or_32_33)) {
+          return or_32_33;
+        } else {
+          return leads_QMARK_(r, q - 1, v);
+        }
+        ;
+      })());
+    }), [1, 2]))) {
+      const v_34 = G__31;
+      const line_35 = nth(lines_6, v_34);
+      const x0_36 = note_at(line_35, from_11);
+      const y0_37 = note_at(line_35, to_13);
+      const w_38 = note_at(line_35, part(r, from_11, -1));
+      if (truth_(truth_(x0_36) ? truth_(w_38) ? truth_(low_26) ? !(get(x0_36, "midi") == null) && (!(get(w_38, "midi") == null) && (not(get(x0_36, "kind")) && (ends(x0_36) >= to_13 && (Math.max(back_12, get(w_38, "at")) === (truth_(get(w_38, "kind")) ? get(w_38, "at") : back_12) && from_11 - get(w_38, "at") >= 1.99 - half_9)))) : low_26 : w_38 : x0_36)) {
+        for (let G__39 of iterable(Object.entries(get(was_21, "letters")))) {
+          const vec___40_43 = G__39;
+          const l_44 = nth(vec___40_43, 0, null);
+          const f_45 = nth(vec___40_43, 1, null);
+          for (let G__46 of iterable([-1, 0, 1])) {
+            const oct_47 = G__46;
+            const step_48 = Number(l_44) + 7 * (oct_47 + Math.floor(step_of2(w_38) / 7));
+            const held_49 = { "midi": midi_of(step_48, f_45), "fifths": f_45 };
+            const foreign_50 = not(get(chord_20, "pcs").includes(pc5(held_49["midi"])));
+            const seventh_QMARK__51 = mod(step_48 - root_23, 7) === 6;
+            const down_52 = step_48 - 1;
+            const kept_53 = held_49["midi"] === get(w_38, "midi");
+            const led_54 = truth_(foreign_50 ? not(seventh_QMARK__51 ? leads_QMARK_(r, q + 1, v_34) : seventh_QMARK__51) : foreign_50) ? giving_way(r, by_15, v_34, seventh_QMARK__51 ? q + 1 : q, down_52, end_10, key_17) : null;
+            const line2_55 = truth_(led_54) ? nth(led_54, v_34) : null;
+            const x_56 = truth_(led_54) ? note_at(line2_55, from_11) : null;
+            const y_57 = truth_(led_54) ? note_at(line2_55, to_13) : null;
+            const own_58 = truth_(led_54) ? step_of2(x_56) : null;
+            const other_59 = truth_(led_54) ? !(step_of2(seventh_QMARK__51 ? y0_37 : x0_36) === down_52) : null;
+            if (truth_(foreign_50 ? truth_(led_54) ? (() => {
+              const and_60_61 = kept_53 ? kept_53 : get(w_38, "kind") == null && easy_QMARK_(w_38, held_49);
+              if (truth_(and_60_61)) {
+                if (held_49["midi"] >= nth(nth(room3, v_34), 0)) {
+                  if (held_49["midi"] <= nth(nth(room3, v_34), 1)) {
+                    if (seventh_QMARK__51) {
+                      const there_62 = pcs_at_27(from_11, v_34);
+                      if (q < end_10) {
+                        if (truth_(y_57)) {
+                          if (!(get(y_57, "midi") == null)) {
+                            if (step_of2(y_57) === down_52) {
+                              const and_63_64 = easy_QMARK_(held_49, y_57);
+                              if (truth_(and_63_64)) {
+                                const and_65_66 = there_62.includes(third_24);
+                                if (truth_(and_65_66)) {
+                                  return there_62.includes(root_pc_25);
+                                } else {
+                                  return and_65_66;
+                                }
+                                ;
+                              } else {
+                                return and_63_64;
+                              }
+                              ;
+                            } else {
+                              return false;
+                            }
+                          } else {
+                            return false;
+                          }
+                        } else {
+                          return y_57;
+                        }
+                      } else {
+                        return false;
+                      }
+                      ;
+                    } else {
+                      if (own_58 === down_52) {
+                        const and_67_68 = easy_QMARK_(held_49, x_56);
+                        if (truth_(and_67_68)) {
+                          return not(vec(map((function(w) {
+                            const n_69 = w === v_34 ? null : note_at(nth(lines_6, w), from_11);
+                            if (truth_(n_69)) {
+                              return pc5(get(n_69, "midi"));
+                            } else {
+                              return -1;
+                            }
+                            ;
+                          }), [0, 1, 2])).slice(0).includes(pc5(get(x_56, "midi"))));
+                        } else {
+                          return and_67_68;
+                        }
+                        ;
+                      } else {
+                        return false;
+                      }
+                    }
+                  } else {
+                    return false;
+                  }
+                } else {
+                  return false;
+                }
+              } else {
+                return and_60_61;
+              }
+              ;
+            })() : led_54 : foreign_50)) {
+              const kind_70 = seventh_QMARK__51 ? "seventh" : "suspension";
+              const share_71 = get(all_forms_7, kind_70);
+              for (let G__72 of iterable(Object.keys(share_71))) {
+                const form_73 = G__72;
+                if (q < end_10 || form_73 === plain_8) {
+                  for (let G__74 of iterable(beats_of(r, form_73, step_48, own_58, seventh_QMARK__51, truth_(y_57) ? step_of2(y_57) : own_58, has_22, from_11))) {
+                    const ss_75 = G__74;
+                    const ns_76 = sung(ss_75, ids_5, get(P, "chords"), key_17);
+                    const ns_77 = mapv((function(n, i) {
+                      if (i === 0) {
+                        return assoc(n, "midi", held_49["midi"], "fifths", held_49["fifths"]);
+                      } else {
+                        return n;
+                      }
+                      ;
+                    }), ns_76, range(count(ns_76)));
+                    const all_78 = truth_(truth_(y_57) ? !(get(y_57, "midi") == null) : y_57) ? conj(ns_77, y_57) : ns_77;
+                    const moves_79 = mapv((function(i) {
+                      return step_of2(nth(all_78, i + 1)) - step_of2(nth(all_78, i));
+                    }), range(count(all_78) - 1));
+                    const of_80 = `${"motive nuance beat-"}`;
+                    const before_81 = truth_(kept_53 ? kept_53 : get(w_38, "kind")) ? [assoc(w_38, "at", Math.max(back_12, get(w_38, "at")), "len", snap(from_11 - Math.max(back_12, get(w_38, "at"))), "tie", get(w_38, "at") < back_12 ? true : get(w_38, "tie"))] : [assoc(w_38, "at", back_12, "len", snap(half_9), "kind", `${of_80}${q ?? ""}`, "tie", get(w_38, "at") < back_12), assoc(w_38, "at", snap(back_12 + half_9), "len", snap(BEAT - half_9), "midi", held_49["midi"], "fifths", held_49["fifths"], "kind", `${of_80}${q ?? ""}`, "tie", false)];
+                    const notes_82 = vec(concat(before_81, map_indexed((function(i, n) {
+                      return { "at": get(n, "at"), "len": get(n, "len"), "midi": get(n, "midi"), "fifths": get(n, "fifths"), "chord": get(x_56, "chord"), "tie": i === 0, "kind": `${of_80}${q ?? ""}` };
+                    }), ns_77)));
+                    const lines2_83 = vec(map_indexed((function(i, ln) {
+                      if (i === v_34) {
+                        return written2(ln, get(nth(before_81, 0), "at"), to_13, notes_82);
+                      } else {
+                        return ln;
+                      }
+                      ;
+                    }), led_54));
+                    if (truth_(every_QMARK_((function(i) {
+                      return easy_QMARK_(nth(all_78, i), nth(all_78, i + 1));
+                    }), range(count(all_78) - 1)) && (every_QMARK_((function(n) {
+                      if (get(n, "midi") >= nth(nth(room3, v_34), 0)) {
+                        return get(n, "midi") <= nth(nth(room3, v_34), 1);
+                      } else {
+                        return false;
+                      }
+                      ;
+                    }), ns_77) && (() => {
+                      const and_84_85 = right_QMARK_(r, lines2_83, v_34, back_12, truth_(seventh_QMARK__51 ? other_59 : seventh_QMARK__51) ? to_13 + BEAT : to_13, has_at_29);
+                      if (truth_(and_84_85)) {
+                        return leads_on_QMARK_(P, r, lines2_83, q);
+                      } else {
+                        return and_84_85;
+                      }
+                      ;
+                    })()))) {
+                      out_14.push({ "beat": q, "kept": kept_53, "own": { "midi": get(x_56, "midi"), "fifths": get(x_56, "fifths") }, "moves": moves_79, "other": truth_(other_59) ? (() => {
+                        const n_86 = seventh_QMARK__51 ? y0_37 : x0_36;
+                        return { "midi": get(n_86, "midi"), "fifths": get(n_86, "fifths") };
+                      })() : null, "name": seventh_QMARK__51 ? "7" : `${interval(step_48, step_of2(low_26)) ?? ""}${"–"}${(() => {
+                        const n_87 = interval(down_52, step_of2(low_26));
+                        return n_87;
+                      })() ?? ""}`, "lines": lines2_83, "held": held_49, "voice": v_34, "motive": Boolean(count(moves_79) === MOVES && some((function(M) {
+                        return ["same", "turned"].includes(kind_of(M, moves_79, true));
+                      }), Ms_16)), "id": `${v_34 ?? ""}${" "}${kind_70 ?? ""}${" "}${(kept_53 ? "" : "to ") ?? ""}${(truth_(other_59) ? "other " : "") ?? ""}${form_73 ?? ""}${" "}${moves_79.join(" ") ?? ""}`, "kind": kind_70, "notes": vec(ns_77), "form": form_73, "to": seventh_QMARK__51 ? "seventh" : nth(["root", "third", "fifth", "seventh"], vec(map((function(t) {
+                        return letter(t);
+                      }), get(chord_20, "tones"))).indexOf(mod(down_52, 7))) });
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  ;
+  return out_14;
+};
+var weighed2 = function(os, rates, forms4) {
+  const place_1 = (function(o) {
+    return `${get(o, "voice") ?? ""}${get(o, "kind") ?? ""}${get(get(o, "held"), "midi") ?? ""}`;
+  });
+  const smooth_2 = (function(o) {
+    return Math.pow(2, -reduce(_PLUS_, 0, map((function(d) {
+      return max(0, Math.abs(d) - 1);
+    }), get(o, "moves"))));
+  });
+  const out_3 = [];
+  for (let G__4 of iterable(vec(new Set(mapv(place_1, os))))) {
+    const p_5 = G__4;
+    const mine_6 = filterv((function(o) {
+      return place_1(o) === p_5;
+    }), os);
+    const there_7 = vec(new Set(mapv("form", mine_6)));
+    const share_8 = get(forms4, get(nth(mine_6, 0), "kind"));
+    const all_9 = reduce(_PLUS_, 0, map((function(f) {
+      return get(share_8, f);
+    }), there_7));
+    for (let G__10 of iterable(there_7)) {
+      const f_11 = G__10;
+      const fs_12 = filterv((function(o) {
+        return get(o, "form") === f_11;
+      }), mine_6);
+      const sum_13 = (function(a, b) {
+        return reduce(_PLUS_, 0, map((function(o) {
+          if (get(o, "motive") === a) {
+            return smooth_2(o);
+          } else {
+            return 0;
+          }
+          ;
+        }), fs_12));
+      });
+      const a_14 = sum_13(true);
+      const b_15 = sum_13(false);
+      for (let G__16 of iterable(fs_12)) {
+        const o_17 = G__16;
+        out_3.push(assoc(o_17, "weight", (() => {
+          const or_18_19 = get(rates, get(o_17, "to"));
+          if (truth_(or_18_19)) {
+            return or_18_19;
+          } else {
+            return 0;
+          }
+          ;
+        })() * (get(share_8, f_11) / all_9) * (truth_(get(o_17, "motive")) ? (b_15 > 0 ? MOTIVES : 1) * (smooth_2(o_17) / a_14) : (a_14 > 0 ? 1 - MOTIVES : 1) * (smooth_2(o_17) / b_15))));
+      }
+    }
+  }
+  ;
+  const sum_20 = reduce(_PLUS_, 0, map("weight", out_3));
+  const most_21 = 0.95;
+  if (sum_20 > most_21) {
+    return mapv((function(o) {
+      return assoc(o, "weight", most_21 * get(o, "weight") / sum_20);
+    }), out_3);
+  } else {
+    return out_3;
+  }
+  ;
+};
+var marked = function(r, o) {
+  return assoc(r, "chords", (() => {
+    const k_1 = get(r, "chords").findLastIndex((function(c) {
+      return get(c, "slot") <= get(o, "beat");
+    }));
+    return vec(map_indexed((function(i, c) {
+      if (i === k_1) {
+        return assoc(c, "plain", (() => {
+          const or_2_3 = get(c, "plain");
+          if (truth_(or_2_3)) {
+            return or_2_3;
+          } else {
+            return get(c, "label");
+          }
+          ;
+        })(), "label", `${(() => {
+          const or_4_5 = get(c, "plain");
+          if (truth_(or_4_5)) {
+            return or_4_5;
+          } else {
+            return get(c, "label");
+          }
+          ;
+        })() ?? ""}${" "}${(get(o, "kind") === "seventh" ? "+7" : get(o, "name")) ?? ""}`);
+      } else {
+        return c;
+      }
+      ;
+    }), get(r, "chords")));
+  })());
+};
+var nuanced = function(P, r, how) {
+  const map___1_3 = how;
+  const map___1_4 = truth_(sequential_QMARK_(map___1_3)) ? truth_(vector_QMARK_(map___1_3)) ? map___1_3 : seq_to_map_for_destructuring(map___1_3) : map___1_3;
+  const amount_5 = get(map___1_4, "amount");
+  const pins_6 = get(map___1_4, "pins");
+  const seed_7 = get(map___1_4, "seed");
+  const rates_8 = (() => {
+    const or_9_10 = get(how, "rates");
+    if (truth_(or_9_10)) {
+      return or_9_10;
+    } else {
+      return RATES;
+    }
+    ;
+  })();
+  const much_11 = get(amounts3, truth_(amount_5) ? amount_5 : "bach") * (truth_(get(r, "lead")) ? LED : 1);
+  const pins_12 = truth_(pins_6) ? pins_6 : {};
+  let q_13 = 0;
+  let r_14 = assoc(r, "plain-lines", get(r, "lines"));
+  let had_15 = [];
+  let could_16 = [];
+  while (true) {
+    if (q_13 === get(P, "T")) {
+      return assoc(r_14, "nuances", had_15, "could", could_16);
+    } else {
+      const os_17 = weighed2(options(P, r_14, q_13), rates_8, forms_in(r_14));
+      const pin_18 = pins_12[q_13];
+      const kept_19 = truth_(pin_18) ? some((function(o) {
+        if (get(o, "id") === pin_18) {
+          return o;
+        }
+        ;
+      }), os_17) : null;
+      const x_20 = random(7919 * (truth_(seed_7) ? seed_7 : 1) + 613 * (q_13 + 1))() / max(much_11, 1e-9);
+      const drawn_21 = truth_(truth_(kept_19) ? kept_19 : pin_18 === "none" || much_11 === 0) ? null : (() => {
+        let i_22 = 0;
+        let s_23 = 0;
+        while (true) {
+          if (i_22 < count(os_17)) {
+            const s_24 = s_23 + get(nth(os_17, i_22), "weight");
+            if (x_20 < s_24) {
+              return nth(os_17, i_22);
+            } else {
+              let G__25 = i_22 + 1;
+              let G__26 = s_24;
+              i_22 = G__25;
+              s_23 = G__26;
+              continue;
+            }
+            ;
+          }
+          ;
+          ;
+          break;
+        }
+      })();
+      const o_27 = truth_(kept_19) ? kept_19 : drawn_21;
+      const lean_28 = mapv((function(o) {
+        return dissoc(o, "lines");
+      }), os_17);
+      let G__29 = q_13 + 1;
+      let G__30 = truth_(o_27) ? marked(assoc(r_14, "lines", get(o_27, "lines")), o_27) : r_14;
+      let G__31 = truth_(o_27) ? conj(had_15, assoc(dissoc(o_27, "lines"), "fixed", Boolean(kept_19))) : had_15;
+      let G__32 = conj(could_16, lean_28);
+      q_13 = G__29;
+      r_14 = G__30;
+      had_15 = G__31;
+      could_16 = G__32;
+      continue;
+    }
+    ;
+    ;
+    break;
+  }
+  ;
+};
+var why = function(o) {
+  return `${"The "}${nth(voice_words, get(o, "voice")) ?? ""}${(truth_(get(o, "kept")) ? " keeps" : " goes halfway to") ?? ""}${(get(o, "kind") === "seventh" ? " a note that is the 7th of this chord, and is a step below on the next beat" : " a note of the chord before, and is late to its own, a step below") ?? ""}${(truth_(get(o, "motive")) ? ". What it does next is a motive that has lost its first note." : ".") ?? ""}`;
+};
+
+// studies/97-own-melody/kairotic/whole.mjs
+var habits = bass_habits(await loadExamples());
+var near = 1e-6;
+var whole_QMARK_ = function(x) {
+  return Math.abs(x - Math.round(x)) < near;
+};
+var phrases_of = function(notes, ends2, upbeat) {
+  const xs_1 = vec(sort_by("at", notes));
+  const n_2 = count(xs_1);
+  const out_3 = [];
+  const stops_4 = [];
+  const now_5 = volatile_BANG_([]);
+  const ends_6 = truth_(ends2) ? ends2 : [];
+  for (let G__7 of iterable(map_indexed(vector, xs_1))) {
+    const vec___8_11 = G__7;
+    const i_12 = nth(vec___8_11, 0, null);
+    const x_13 = nth(vec___8_11, 1, null);
+    const y_14 = nth(xs_1, i_12 + 1, null);
+    const stop_15 = get(x_13, "at") + get(x_13, "len");
+    const to_16 = truth_(y_14) ? get(y_14, "at") : stop_15;
+    const end_QMARK__17 = y_14 == null || (to_16 - stop_15 > near || some((function(e) {
+      return Math.abs(e - to_16) < near;
+    }), ends_6));
+    deref(now_5).push({ "midi": get(x_13, "midi"), "quarters": to_16 - get(x_13, "at") });
+    if (truth_(end_QMARK__17)) {
+      out_3.push(deref(now_5));
+      stops_4.push(to_16);
+      vreset_BANG_(now_5, []);
+    }
+  }
+  ;
+  const from_18 = n_2 > 0 ? get(nth(xs_1, 0), "at") : 0;
+  const starts_19 = concat([from_18], stops_4.slice(0, -1));
+  const bar_20 = (function(t) {
+    return Math.floor((t + near) / 4) + 1;
+  });
+  if (n_2 === 0) {
+    return { "why": "no melody: a voice with notes is asked for" };
+  } else {
+    if (truth_(some((function(p__43) {
+      const vec___21_24 = p__43;
+      const i_25 = nth(vec___21_24, 0, null);
+      const x_26 = nth(vec___21_24, 1, null);
+      if (i_25 + 1 < n_2) {
+        return get(nth(xs_1, i_25 + 1), "at") - (get(x_26, "at") + get(x_26, "len")) < -near;
+      } else {
+        return false;
+      }
+      ;
+    }), map_indexed(vector, xs_1)))) {
+      return { "why": "more than one voice: the melody by itself is asked for" };
+    } else {
+      if (truth_(some((function(t) {
+        return not(whole_QMARK_(t));
+      }), stops_4))) {
+        return { "why": `${"a phrase ends off the beat, at quarter "}${some((function(t) {
+          if (truth_(whole_QMARK_(t))) {
+            return null;
+          } else {
+            return t;
+          }
+          ;
+        }), stops_4).toFixed(2) ?? ""}` };
+      } else {
+        if (not(whole_QMARK_(from_18))) {
+          return { "why": "the melody begins off the beat" };
+        } else {
+          if (truth_(some((function(x) {
+            return get(x, "quarters") < 0.5 - near;
+          }), mapcat(identity, out_3)))) {
+            return { "why": "a note shorter than an eighth: the melody has quarters, with eighths between them" };
+          } else {
+            if (truth_(some((function(ph) {
+              return reduce(_PLUS_, 0, map("quarters", ph)) < 3;
+            }), out_3))) {
+              return { "why": "a phrase has three quarters or more" };
+            } else {
+              return { "from": from_18, "ends": stops_4, "phrases": vec(map_indexed((function(i, ph) {
+                return { "id": `phrase-${i + 1}`, "sung": ph, "notes": ph, "upbeat": i === 0 ? truth_(upbeat) ? upbeat : 0 : 0 };
+              }), out_3)) };
+            }
+          }
+        }
+      }
+    }
+  }
+  ;
+};
+var label_of = function(cl) {
+  return `${label(get(cl, "before")) ?? ""}${"–"}${label(get(cl, "last")) ?? ""}`;
+};
+var step = function(store, nm, asked2, make) {
+  const id_1 = JSON.stringify(asked2);
+  const had_2 = store[nm];
+  if (truth_(truth_(had_2) ? get(had_2, "id") === id_1 : had_2)) {
+    return get(had_2, "got");
+  } else {
+    const got_3 = make();
+    store[nm] = { "id": id_1, "got": got_3 };
+    return got_3;
+  }
+  ;
+};
+var said_of = function(g, f) {
+  const kind_1 = get(g, "kind");
+  if (kind_1 === "free") {
+    return "a free link";
+  } else {
+    if (kind_1 === "figure") {
+      return `${"figure "}${(() => {
+        const or_2_3 = get(g, "figure");
+        if (truth_(or_2_3)) {
+          return or_2_3;
+        } else {
+          return 0;
+        }
+        ;
+      })() + 1}`;
+    } else {
+      if (g === get(f, "with")) {
+        return "the countermotive";
+      } else {
+        return `${"motive "}${get(g, "motive") + 1}${(kind_1 === "turned" ? ", upside down" : kind_1 === "near" ? ", with one move turned" : "") ?? ""}`;
+      }
+    }
+  }
+  ;
+};
+var prelude = function(store, asked2) {
+  const map___1_6 = asked2;
+  const map___1_7 = truth_(sequential_QMARK_(map___1_6)) ? truth_(vector_QMARK_(map___1_6)) ? map___1_6 : seq_to_map_for_destructuring(map___1_6) : map___1_6;
+  const notes_8 = get(map___1_7, "notes");
+  const ends_9 = get(map___1_7, "ends");
+  const upbeat_10 = get(map___1_7, "upbeat");
+  const length_11 = get(map___1_7, "length");
+  const beats_12 = get(map___1_7, "beats");
+  const fixed_13 = get(map___1_7, "fixed");
+  const plan_seed_14 = get(map___1_7, "plan-seed");
+  const numbers_15 = get(map___1_7, "numbers");
+  const seeds_16 = get(map___1_7, "seeds");
+  const style_17 = get(map___1_7, "style");
+  const lead_18 = get(map___1_7, "lead");
+  const figures_19 = get(map___1_7, "figures");
+  const lead_draw_20 = get(map___1_7, "lead-draw");
+  const late_21 = get(map___1_7, "late");
+  const late_draw_22 = get(map___1_7, "late-draw");
+  const kind_23 = get(map___1_7, "kind");
+  const links_24 = get(map___1_7, "links");
+  const per_25 = get(map___1_7, "per");
+  const draw_26 = get(map___1_7, "draw");
+  const asks_27 = get(map___1_7, "asks");
+  const vec___3_28 = [get(asked2, "planSeed"), (() => {
+    const or_29_30 = get(asked2, "leadDraw");
+    if (truth_(or_29_30)) {
+      return or_29_30;
+    } else {
+      return 1;
+    }
+    ;
+  })(), (() => {
+    const or_31_32 = get(asked2, "lateDraw");
+    if (truth_(or_31_32)) {
+      return or_31_32;
+    } else {
+      return 1;
+    }
+    ;
+  })()];
+  const plan_seed_33 = nth(vec___3_28, 0, null);
+  const lead_draw_34 = nth(vec___3_28, 1, null);
+  const late_draw_35 = nth(vec___3_28, 2, null);
+  const length_36 = truth_(length_11) ? length_11 : 1;
+  const per_37 = truth_(per_25) ? per_25 : 4;
+  const lead_38 = truth_(lead_18) ? lead_18 : "bach";
+  const late_39 = truth_(late_21) ? late_21 : "bach";
+  const kind_40 = truth_(kind_23) ? kind_23 : "varied";
+  const R_41 = phrases_of(notes_8, ends_9, upbeat_10);
+  if (truth_(get(R_41, "why"))) {
+    return R_41;
+  } else {
+    const phs_42 = mapv("sung", get(R_41, "phrases"));
+    const read_as_43 = count(phs_42) > 1 ? "chorale" : "phrase";
+    const ks_44 = readings2(phs_42, read_as_43, get(asked2, "key"));
+    const home_45 = (() => {
+      const or_46_47 = get(asked2, "key");
+      if (truth_(or_46_47)) {
+        return or_46_47;
+      } else {
+        return get(nth(ks_44, 0), "name");
+      }
+      ;
+    })();
+    const A_48 = [notes_8, ends_9, upbeat_10, length_36, beats_12, home_45];
+    const C_49 = step(store, "chorale", A_48, (function() {
+      return chorale2({ "id": "melody", "name": "", "home": home_45, "beats": truth_(beats_12) ? beats_12 : 4, "phrases": get(R_41, "phrases") }, length_36);
+    }));
+    const n_50 = count(get(C_49, "phrases"));
+    const cs_51 = step(store, "closes", A_48, (function() {
+      return mapv((function(i) {
+        return closes2(C_49, i);
+      }), range(n_50));
+    }));
+    const bare_52 = cs_51.findIndex((function(xs) {
+      return count(xs) === 0;
+    }));
+    const head_53 = { "key": home_45, "keys": mapv((function(x) {
+      return { "name": get(x, "name"), "share": get(x, "share"), "why": get(x, "why") };
+    }), offered(ks_44, home_45)), "T": get(C_49, "T"), "from": get(R_41, "from"), "ends": get(R_41, "ends"), "per": per_37 };
+    if (bare_52 >= 0) {
+      return { ...head_53, ["why"]: `${"no close counted in Bach ends on the last note of phrase "}${bare_52 + 1}${" in this key: another key, or another place for the end of the phrase"}` };
+    } else {
+      const B_54 = [A_48, fixed_13, plan_seed_33];
+      const pl_55 = step(store, "plan", B_54, (function() {
+        return plan(C_49, truth_(fixed_13) ? fixed_13 : {}, plan_seed_33);
+      }));
+      const D_56 = [B_54, numbers_15, seeds_16, style_17];
+      const r0_57 = step(store, "voices", D_56, (function() {
+        return compose(habits, C_49, pl_55, { "pins": {}, "bass": {}, "leans": {}, "style": truth_(style_17) ? style_17 : "preludes", "numbers": truth_(numbers_15) ? numbers_15 : {}, "seeds": mapv((function(i) {
+          const or_58_59 = (truth_(seeds_16) ? seeds_16 : {})[i];
+          if (truth_(or_58_59)) {
+            return or_58_59;
+          } else {
+            return 1;
+          }
+          ;
+        }), range(n_50)) });
+      }));
+      const told_60 = (function() {
+        return mapv((function(ph, i) {
+          return { "from": get(ph, "from"), "T": get(ph, "T"), "close": get(nth(pl_55, i), "id"), "number": get(nth((() => {
+            const or_61_62 = get(r0_57, "phrases");
+            if (truth_(or_61_62)) {
+              return or_61_62;
+            } else {
+              return [];
+            }
+            ;
+          })(), i, null), "number"), "closes": mapv((function(x) {
+            return { "id": get(x, "id"), "label": label_of(x), "key": get(get(x, "key"), "name"), "share": get(x, "share"), "relative": Boolean(get(x, "relative")) };
+          }), nth(cs_51, i)) };
+        }), get(C_49, "phrases"), range(n_50));
+      });
+      if (!(get(r0_57, "stuck") == null)) {
+        return { ...head_53, ["phrases"]: told_60(), ["why"]: `${"no way of chords goes with phrase "}${get(r0_57, "stuck") + 1}${" as it is fixed: another close for it, or for the one before"}` };
+      } else {
+        if (not(get(get(r0_57, "setting"), "voices"))) {
+          return { ...head_53, ["phrases"]: told_60(), ["why"]: "no alto and tenor go with these chords: other chords, or another close" };
+        } else {
+          const P_63 = get(r0_57, "piece");
+          const E_64 = [D_56, per_37];
+          const free_QMARK__65 = lead_38 === "none";
+          const r1_66 = step(store, "beats", E_64, (function() {
+            return onto(r0_57, per_37, null);
+          }));
+          const offered_67 = step(store, "offered", E_64, (function() {
+            return offered2(P_63, per_37);
+          }));
+          const usual_68 = truth_(free_QMARK__65 ? free_QMARK__65 : seq(figures_19)) ? [] : step(store, "usual", E_64, (function() {
+            return usual2(P_63, r1_66, true, per_37);
+          }));
+          const made_69 = free_QMARK__65 ? [] : truth_(seq(figures_19)) ? filterv((function(x) {
+            return not(get(x, "why"));
+          }), mapv((function(x) {
+            return read_figure(x, per_37);
+          }), figures_19)) : usual_68;
+          const F_70 = [E_64, lead_38, lead_draw_34, mapv("id", made_69), late_39, late_draw_35];
+          const r2_71 = step(store, "led", F_70, (function() {
+            return nuanced(P_63, led2(P_63, r1_66, made_69, { "amount": lead_38, "graces": true, "seed": lead_draw_34 }), { "amount": late_39, "pins": {}, "seed": late_draw_35 });
+          }));
+          const still_72 = kind_40 === "still";
+          const stock_73 = still_72 ? null : step(store, "stock", F_70, (function() {
+            return stock(P_63, r2_71, null, null, true);
+          }));
+          const G_74 = [F_70, kind_40, links_24, asks_27];
+          const W_75 = still_72 ? null : step(store, "world", G_74, (function() {
+            const how_76 = { "manner": kind_40, "motives": vec(range(min(USED2, count(get(P_63, "motives"))))), "links": !(links_24 == null) ? links_24 : LINKS2, "graces": "bach", "passing": "bach", "home": !free_QMARK__65, "stock": stock_73 };
+            return world3(P_63, r2_71, truth_(asks_27) ? asks_27 : {}, { ...how_76, ["counter"]: get(nth(counters(P_63, stock_73, how_76, r2_71), 0, null), "id") });
+          }));
+          const r_77 = still_72 ? r2_71 : filled(r2_71, draw2(W_75, random(truth_(draw_26) ? draw_26 : 1)));
+          const fill_78 = (() => {
+            const or_79_80 = get(r_77, "filling");
+            if (truth_(or_79_80)) {
+              return or_79_80;
+            } else {
+              return [];
+            }
+            ;
+          })();
+          const plays_81 = (function(q, v) {
+            const g_82 = nth(fill_78, q, null);
+            return some((function(x) {
+              if (truth_(truth_(x) ? !(get(x, "id") === "none") && get(x, "voice") === v : x)) {
+                return x;
+              }
+              ;
+            }), [g_82, truth_(g_82) ? get(g_82, "with") : null]);
+          });
+          const key_of_83 = (function(q) {
+            return nth(get(P_63, "keys"), q);
+          });
+          return { ...head_53, ["phrases"]: told_60(), ["chords"]: mapv((function(x) {
+            return { "at": get(x, "slot") / 1, "label": get(x, "label") };
+          }), get(r_77, "chords")), ["ids"]: get(r_77, "ids"), ["keyed"]: mapv("name", get(P_63, "keys")), ["plan"]: mapv("id", pl_55), ["tones"]: mapv((function(id) {
+            return some((function(x) {
+              if (get(x, "id") === id) {
+                return get(x, "pcs");
+              }
+              ;
+            }), get(P_63, "chords"));
+          }), get(r_77, "ids")), ["voices"]: mapv((function(line, v) {
+            return vec(keep((function(x) {
+              if (!(get(x, "midi") == null)) {
+                const b_84 = Math.floor(get(x, "at") / BEAT2 + near);
+                const q_85 = new RegExp("beat-(\\d+)").exec((() => {
+                  const or_86_87 = get(x, "kind");
+                  if (truth_(or_86_87)) {
+                    return or_86_87;
+                  } else {
+                    return "";
+                  }
+                  ;
+                })());
+                const q_88 = truth_(q_85) ? Number(nth(q_85, 1)) : null;
+                const g_89 = !(q_88 == null) ? plays_81(q_88, v) : null;
+                return { "at": get(x, "at") / BEAT2, "len": get(x, "len") / BEAT2, "midi": get(x, "midi"), "fifths": get(x, "fifths"), "tie": Boolean(get(x, "tie")), "kind": (() => {
+                  const or_90_91 = get(x, "kind");
+                  if (truth_(or_90_91)) {
+                    return or_90_91;
+                  } else {
+                    return null;
+                  }
+                  ;
+                })(), "said": truth_(g_89) ? said_of(g_89, nth(fill_78, q_88)) : null };
+              }
+              ;
+            }), line));
+          }), get(r_77, "lines").slice(0, 4), range(4)), ["moving"]: mapv((function(q) {
+            return vec(keep((function(v) {
+              const temp__23171__auto___92 = plays_81(q, v);
+              if (truth_(temp__23171__auto___92)) {
+                const g_93 = temp__23171__auto___92;
+                return { "voice": v, "id": own_id(g_93), "said": said_of(g_93, nth(fill_78, q)) };
+              }
+              ;
+            }), range(4)));
+          }), range(get(P_63, "T"))), ["figures"]: mapv((function(x, i) {
+            return { "id": get(x, "id"), "on": (() => {
+              const or_96_97 = get(nth((() => {
+                const or_94_95 = get(r2_71, "told");
+                if (truth_(or_94_95)) {
+                  return or_94_95;
+                } else {
+                  return [];
+                }
+                ;
+              })(), i, null), "on");
+              if (truth_(or_96_97)) {
+                return or_96_97;
+              } else {
+                return 0;
+              }
+              ;
+            })(), "from": (() => {
+              const or_98_99 = get(x, "from");
+              if (truth_(or_98_99)) {
+                return or_98_99;
+              } else {
+                return "hand";
+              }
+              ;
+            })() };
+          }), made_69, range(count(made_69))), ["offered"]: mapv((function(x) {
+            return { "id": get(x, "id"), "from": get(x, "from"), "times": (() => {
+              const or_100_101 = get(x, "times");
+              if (truth_(or_100_101)) {
+                return or_100_101;
+              } else {
+                return null;
+              }
+              ;
+            })() };
+          }), offered_67), ["late"]: mapv((function(o) {
+            return { "beat": get(o, "beat"), "id": get(o, "id"), "name": get(o, "name"), "voice": get(o, "voice"), "why": why(o) };
+          }), (() => {
+            const or_102_103 = get(r2_71, "nuances");
+            if (truth_(or_102_103)) {
+              return or_102_103;
+            } else {
+              return [];
+            }
+            ;
+          })()), ["motives"]: count(get(P_63, "motives")), ["passing"]: mapv((function(x) {
+            return { "beat": get(x, "beat"), "name": get(x, "name") };
+          }), told(P_63, r_77)) };
+        }
+      }
+      ;
+    }
+    ;
+  }
+  ;
+};
 export {
   moved,
+  prelude,
   ready,
   stock2 as stock,
   ways

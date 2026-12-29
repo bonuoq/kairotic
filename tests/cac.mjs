@@ -511,6 +511,39 @@ export async function cac(page, check) {
   await cljs(page, `(do ${[fa, fb, fo, fj].map((b) => `(delete ${b})`).join(" ")})`);
   }
 
+  // cac prelude: a melody in, a chorale prelude out (Study 97's engine, in a Worker); its parts pressed
+  {
+  const mk = async (t, x, y) => (await cljs(page, `(box "${t}" ${x} ${y})`)).trim();
+  const TUNE = "g4 g4 eb4 f4 g4/0.5 f4/0.5 eb4 d4 c4 g4 g4 f4 bb4 g4/0.5 f4/0.5 eb4 f4 g4";
+  const mel = `[:piece {:key "C minor"} [:voice {:name "melody"} ${TUNE.split(" ").map((x) => { const [p, d = 1] = x.split("/"); return `[:note {:pitch "${p}" :dur ${d}}]`; }).join(" ")}]]`;
+  const a = await mk("tree", 15200, 100), b = await mk("cac prelude", 15200, 300), o = await mk("tree", 15200, 700);
+  await until(page, `(io (get-in (current) [:boxes ${b}]))`, (x) => x === "[1 2]");
+  const treeOf = `(or (get-in (preview) [:boxes ${o} :data :tree]) (tree-data ${o}))`, shown = `(second (last-shown ${b}))`;
+  const ns = (k, f) => `(filterv some? (map (fn [n] (${f} (second n))) (filter #(= :note (first %)) (drop 2 (nth ${treeOf} ${k + 2})))))`;
+  const ask = async (msg, src, ok) => { await cljs(page, `(send! ${b} ${msg})`); return until(page, src, ok, 30000); };
+  await cljs(page, `(tree! ${a} ${mel}) (connect ${a} 0 ${b} 0) (connect ${b} 0 ${o} 0) (send! ${a} :bang)`);
+  const one = await until(page, `[(count (:phrases ${shown})) (:key ${shown}) (count (:figures ${shown})) (:n ${shown})]`, (x) => /"C minor" 4 16\]$/.test(x), 60000);
+  check("cac prelude: a melody in, read as one phrase; its key and four figures shown", one === '[1 "C minor" 4 16]', one);
+  const two = await ask("[:end 8]", `[(count (:phrases ${shown})) (:ends ${shown})]`, (x) => /^\[2 /.test(x));
+  check("... told where the first phrase ends, two, each with its close", two === "[2 [8 16]]", two);
+  const out = await cljs(page, `[(= "${TUNE.replace(/\/0\.5/g, "")}" (str/join " " ${ns(0, ":pitch")})) (mapv (comp :name second) (drop 2 ${treeOf})) (mapv (fn [v] (reduce + (map (comp :dur second) (drop 2 v)))) (drop 2 ${treeOf})) (pos? (count ${ns(1, ":figure")})) (pos? (count ${ns(3, ":fig")}))]`);
+  check("... the melody as it was given over an alto, a tenor and a figured bass, that move", out === '[true ["soprano" "alto" "tenor" "bass"] [16 16 16 16] true true]', out);
+  const press = (hit, alt = false) => cljs(page, `((:gesture (box-def (get-in (current) [:boxes ${b}]))) {:hit ${hit} :alt ${alt} :shown ${shown} :args {:op 'prelude}})`);
+  const asks = [await press("[:end 4]"), await press("[:close 1]"), await press("[:close 1]", true), await press("[:figure 0]"), await press("[:lead]"), await press("[:kind]"), await press("[:per]"), await press("[:another]")].join(" ");
+  check("... a press on its parts asks for another end, close, figure, or amount; with ⌥, the engine's", /^\[:end 4\] \[:close 1 "[^"]+"\] \[:close 1 nil\] \[:figures \["[^"]+" "[^"]+" "[^"]+" "[^"]+"\]\] \[:lead :\w+\] \[:kind :airy\] \[:per 3\] :bang$/.test(asks), asks);
+  const bass = ns(3, "#(when (:fig %) [(:pitch %) (:fig %)])"), chords = await cljs(page, bass), before = await cljs(page, treeOf);
+  const again = await ask(":bang", `(not= ${treeOf} (quote ${before}))`, (x) => x === "true");
+  check("... a bang draws others over the same chords", again === "true" && (await cljs(page, bass)) === chords, `${again} ${chords}`);
+  const free = await ask("[:lead :none]", `[(count (:figures ${shown})) (boolean (some #(str/starts-with? % "figure") ${ns(1, ":figure")}))]`, (x) => /^\[0 false/.test(x));
+  check("... free figuration: no figure leads", free === "[0 false]", free);
+  const saved = await cljs(page, `(let [d (get-in (current) [:boxes ${b} :data])] (str (:prelude d)))`);
+  check("... what is asked of it is kept in its data", saved === '"{:ends [8], :draw 2, :lead :none}"', saved);
+  await cljs(page, `(tree! ${a} [:piece {:key "C major"} [:voice [:note {:pitch "c5" :dur 0.25}] [:note {:pitch "d5" :dur 0.75}] [:note {:pitch "e5" :dur 1}] [:note {:pitch "c5" :dur 1}]]]) (send! ${a} :bang)`);
+  const none = await until(page, `(:sub ${shown})`, (x) => /✗/.test(x), 20000);
+  check("... what it cannot do is said", /shorter than an eighth/.test(none), none);
+  await cljs(page, `(do ${[a, b, o].map((x) => `(delete ${x})`).join(" ")})`);
+  }
+
   // what is pressed in a box is written in its data: ■, ⌘Z, the Code tab and another text keep it
   {
   const mk = async (t, x, y) => (await cljs(page, `(box "${t}" ${x} ${y})`)).trim();
@@ -533,6 +566,7 @@ export async function cac(page, check) {
     ["partimento, a continuo", "cac partimento 3 C 0.5 1 0 0 continuo-2", ro, made, [":bang"]],
     ["imitation", "cac imitation 4 C 0.5 1 0 0 0 -7 2 0", dux, made, [":bang"]],
     ["figuration", "cac figuration", con, fig, ["[:level 4]", '[:fix "bass" 0 :moves]', "[:bar 1 :frozen]", "[:hold []]"]],
+    ["prelude", "cac prelude", from, (b) => `(let [g (:got ${st(b)})] (when (:voices g) [(mapv :close (:phrases g)) (mapv :id (:figures g)) (:moving g)]))`, [":bang", "[:lead :none]"]],
   ];
   const B = {}, first = {}, last = {}, kept = {};
   let x = 12600, n = 0;

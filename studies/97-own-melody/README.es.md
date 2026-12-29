@@ -543,6 +543,11 @@ Es la manera `motive` de la caja [`cac figuration`](../../packages/cac/README.md
 
 La caja tiene menos que esta página: no hay voces que lleguen tarde ni figuras que guíen al contralto y al tenor (vienen dados), y el pulso va siempre en cuatro.
 
+## Cualquier melodía, todos los pasos a la vez
+
+`engine/whole.cljc` toma una melodía como notas, con el final de cada frase, y hace lo que la página hace paso a paso: el plan, los acordes y las voces, las figuras que guían, las voces que llegan tarde, el surtido y un dibujo. En el coral 110 el preludio es el de la página, nota por nota (`tests/chorale.mjs`). Lo que no ha cambiado no se vuelve a calcular: otro dibujo tarda unas centésimas de segundo.
+Es la caja [`cac prelude`](../../packages/cac/README.md). Lo que no puede hacer lo dice, con lo que ya se sabe: una nota más corta que una corchea, una frase de menos de tres negras, un cierre con el que no va ningún contralto ni tenor.
+
 ## Lo que aún no está
 
 Las corcheas de la melodía en la página de una frase, que aún lee una nota por negra; un contramotivo de dos pulsos; armonía en la respuesta, como una dominante antes de cada nota; la línea rápida en el bajo;
@@ -553,7 +558,7 @@ Los interludios se dejan fuera a propósito: son de los preludios con el coral e
 
 `engine/harmony.cljc` (los acordes, los caminos, el sorteo), `engine/bass.cljc` (el bajo),
 `engine/line.cljc` (la línea y sus reglas),
-`engine/prelude.cljc` (el mapa, los parecidos, las voces, la traza), `engine/motive.cljc` (el motivo), `engine/chorale.cljc` (el plan y el coral entero), `engine/key.cljc` (las tonalidades en que cabe una melodía), `engine/nuance.cljc` (las voces que llegan tarde), `engine/pulse.cljc` (en cuántas partes va el pulso, y sus patrones), `engine/figure.cljc` (las figuras que guían al contralto y al tenor), `engine/passing.cljc` (los acordes que pasan dentro del pulso), `engine/given.cljc` (los motivos en unas voces ya escritas), compilados a `kairotic/*.mjs` con Squint
+`engine/prelude.cljc` (el mapa, los parecidos, las voces, la traza), `engine/motive.cljc` (el motivo), `engine/chorale.cljc` (el plan y el coral entero), `engine/key.cljc` (las tonalidades en que cabe una melodía), `engine/nuance.cljc` (las voces que llegan tarde), `engine/pulse.cljc` (en cuántas partes va el pulso, y sus patrones), `engine/whole.cljc` (todos los pasos a la vez, desde cualquier melodía), `engine/figure.cljc` (las figuras que guían al contralto y al tenor), `engine/passing.cljc` (los acordes que pasan dentro del pulso), `engine/given.cljc` (los motivos en unas voces ya escritas), compilados a `kairotic/*.mjs` con Squint
 (`node tools/compile.mjs`). `tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs`, `tools/leaps.mjs`, `tools/keys.mjs`, `tools/nuance.mjs`, `tools/graces.mjs`, `tools/figures.mjs` y `tools/passing.mjs` hacen las tablas de arriba.
 `steps.edn`: los recuentos, hechos con `node tools/steps.mjs`; `plan.edn`: los de los cierres, con `node tools/plan.mjs`; `keys.edn`: los grados de las melodías, con `node tools/keys.mjs`;
 `bass.edn`: los del bajo, con `node tools/bass.mjs`, de los corales y de una copia del

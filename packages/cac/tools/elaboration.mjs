@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // @kairotic/cac · the engine by elaboration in one file (discussions #323, #731): Study 89's steps 1 and 2, with what
 // they stand on (Study 76's bridge, Study 93's skeleton), and Study 94's figuration, bundled into assets/elaboration.mjs, kept in the repository;
-// and Study 97's motives, that cac figuration asks for by themselves, into assets/motive.mjs.
+// and Study 97's motives, that cac figuration asks for by themselves, and its whole prelude, cac prelude's, into assets/motive.mjs.
 // The engine is written and tested in its studies; the package takes it from them and changes nothing.
 //
 //   npm install --no-save esbuild@0.28.2
@@ -59,8 +59,8 @@ export async function load(pkg, file) { if (pkg !== "rules") throw new Error("no
     }
     return { contents: head + `export const { ${[...names].sort().join(", ")} } = m;` };
   });
-  // Studies 94 and 97 read their data (figures and sharings, Study 93's moulds; steps and basses) from EDN beside them: written in, as text
-  b.onLoad({ filter: /(94-figured-bass|97-own-melody)\/kairotic\/\w+\.mjs$/ }, ({ path }) => ({ contents: readFileSync(path, "utf8")
+  // Studies 94 and 97 read their data (figures and sharings, Study 93's moulds; steps and basses; Reger's modulations, for how often a chord is in which inversion) from EDN beside them: written in, as text
+  b.onLoad({ filter: /(94-figured-bass|95-modulation|97-own-melody)\/kairotic\/\w+\.mjs$/ }, ({ path }) => ({ contents: readFileSync(path, "utf8")
     .replace(/readText\(\(new URL\("([^"]+\.edn)", import\.meta\.url\)\)\)/g, (_, edn) => `(${JSON.stringify(readFileSync(new URL(edn, "file://" + path), "utf8"))})`) }));
   // a module of @kairotic/rules: its exports, by name, from the module loaded
   b.onLoad({ filter: /.*/, namespace: "rules" }, async ({ path }) => {

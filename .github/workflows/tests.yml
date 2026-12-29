@@ -67,6 +67,8 @@ jobs:
       - run: node packages/cac/tools/elaboration.mjs --check
       - run: node tests/bass.mjs
       - run: node tests/figuration.mjs
+      # cac prelude: a chorale prelude from a melody
+      - run: node tests/prelude.mjs
       # The image has no python3, so the built app is served with http-server. The server and the tests
       # share a step, and the tests start once the page answers (up to 30 s), not after a fixed sleep.
       - name: Serve the built app and run the tests

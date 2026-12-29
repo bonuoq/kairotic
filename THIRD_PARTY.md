@@ -44,7 +44,7 @@ the **Bach Chorales Figured Bass dataset** (Ju, Margot, McKay, Dahn and Fujinaga
 |---|---|---|---|
 | `packages/rules/assets/continuo.mjs` | MPL-2.0 | the `BACH_…` tables of `bach-4` and of the figured bass | `studies/_shared/chorales/tools/continuo.mjs` |
 | `packages/cac/assets/elaboration.mjs` | MPL-2.0 | the tables of Studies 76, 89, 63 and 94 (the bass's, the cadence step's, the join's, the moulds', the figures', who moves), bundled with their engines | their copies in the studies, by `packages/cac/tools/elaboration.mjs` |
-| `packages/cac/assets/motive.mjs` | MPL-2.0 | Study 97's engine of motives, with the weights counted in it (chorales and the Orgelbüchlein; only numbers) | its copy in the study, by `packages/cac/tools/elaboration.mjs` |
+| `packages/cac/assets/motive.mjs` | MPL-2.0 | Study 97's engine, with the weights counted in it (chorales and the Orgelbüchlein; only numbers), and the tables of Study 95 it reads its plans by (`reger.edn`, `ijzerman.edn`: counts) | its copy in the study, by `packages/cac/tools/elaboration.mjs` |
 | `studies/63-bridges/kairotic/under-tables.mjs` | MPL-2.0 | the bass's tables | `studies/63-bridges/tools/under-tables.mjs` |
 | `studies/63-bridges/kairotic/diminution-tables.mjs` | MPL-2.0 | the diminutions' tables | `studies/63-bridges/tools/diminution-tables.mjs` |
 | `studies/76-continuo/kairotic/under-tables.mjs` | MPL-2.0 | the bass's tables, for Study 76 | its copy from Study 63 |
