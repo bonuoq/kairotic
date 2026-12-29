@@ -97,6 +97,13 @@ for (const [name, s] of Object.entries(all)) {
   is("a cell's figures by their share; one fixed is played, and a voice held holds", c.rows.length > 5 && f.chosen[3][1] === pick.id && !f.who[3][0] && !f.who[2].some(Boolean) && !f.who[1][1] && !f.warnings.length, JSON.stringify([pick, f.chosen[3], f.warnings]));
   const no = await K.figure({ ...s, hold: ["alto", "tenor"], fixed: { "bass:1": "3:xxxx:9 9 9 9" } });
   is("... what can not be done is said, and the rest goes on", no.warnings.some((w) => w.rule === "asked" && w.unit === 1 && /bass/.test(w.why)) && no.who[3].some(Boolean), JSON.stringify(no.warnings));
+  // Vater unser, bars 1 and 2 as cac bass and cac inner write them: over d f a c the bass says "C major" for its figure's sake alone
+  const vater = (local) => { const v = spec("C minor", { soprano: "g4 g4 eb4 f4 g4 eb4 d4 c4", alto: "c4 b3 c4*2 d4 c4 d4 g3", tenor: "eb3 g3*2 f3*2 eb3 f3 eb3", bass: "c3:5/3 eb3:5/3 c3:5/3 d3:7 b2:6/5/3 c3:(5)/3 b2:5/3 c3:5/3" }, { manner: "motive", hold: ["soprano"] });
+    v.voices[3].notes.forEach((n) => { if (local.includes(n.t)) n.key = "C major"; }); return v; };
+  const added = async (local) => { const out = new Set(); for (let seed = 1; seed <= 40; seed++) for (const v of (await K.figure({ ...vater(local), seed })).voices) for (const n of v.notes) if (n.added && n.t > 3 && n.t < 4) out.add(n.name.slice(0, -1)); return out; };
+  const alone = await added([3]), gone = await added([3, 4]);
+  is("a chord read in another key by itself: what is added keeps the melody's key, but for the chord's own notes", alone.has("eb") && !alone.has("e") && !alone.has("ab"), [...alone].join(" "));
+  is("... two in a row in it: the music has gone there", gone.has("e") && !gone.has("eb"), [...gone].join(" "));
   const flat = await K.figure({ ...spec("C major", { soprano: "c5 c5 c5 c5", bass: "c3:5/3 c3:5/3 c3:5/3 c3:5/3" }), manner: "motive" });
   is("a melody without a motive: said, and nothing moves", flat.warnings.some((w) => w.rule === "motive") && !flat.who.some((w) => w.some(Boolean)));
 }

@@ -203,12 +203,32 @@ const saidOf = (f) => (f.kind === "free" ? "a free link" : `motive ${f.motive + 
 const ownId = (f) => f.id.split("+")[0], short = (k) => k.tonic + (k.mode === "minor" ? "m" : "");
 let engine = null, kept = null;
 
+const FIFTHS = ["F", "C", "G", "D", "A", "E", "B"], SCALE = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10] };
+const fifthOf = (t) => FIFTHS.indexOf(t[0]) + 7 * [...t.slice(1)].reduce((a, c) => a + (c === "#" ? 1 : -1), 0);
+const byFifth = (f) => { const n = Math.floor(f / 7); return FIFTHS[mod(f, 7)] + (n < 0 ? "b".repeat(-n) : "#".repeat(n)); };
+const scaleOf = (k) => SCALE[k.mode].map((x) => mod(x + 7 * (fifthOf(k.tonic) - 1), 12));
+/** The key whose notes the figures of each unit take. A tree's :local is written so that a figure needs no accidental: where
+ *  it is one unit's alone, it says how its chord is read, not that the music has gone there; its figures then take the key
+ *  nearest to the melody's that has the chord (over d f a c in C minor, eb and not e). Two units or more in it have gone there. */
+function heardIn(P) {
+  const ks = P.line.keys, home = P.key, first = scaleOf(home);
+  return ks.map((text, i) => {
+    const c = P.line.chords[i], local = readKey(text, []);
+    if (!c || !kinds[c.kind] || text === keyText(home) || text === ks[i - 1] || text === ks[i + 1]) return local;
+    const root = pcOf(c.root), pcs = kinds[c.kind].map((x) => mod(root + x, 12));
+    const has = (k) => { const t = mod(7 * (fifthOf(k.tonic) - 1), 12), r = mod(root - t, 12), scale = scaleOf(k), lead = k.mode === "minor" && (r === 7 || r === 11);
+      return pcs.every((p) => (lead && mod(p - t, 12) >= 10 ? mod(p - t, 12) === 11 : scale.includes(p))); };
+    const far = (k) => { const scale = scaleOf(k); return first.filter((p) => !scale.includes(p)).length; };
+    const near = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6].flatMap((d) => ["major", "minor"].map((mode) => ({ tonic: byFifth(fifthOf(home.tonic) + d), mode })));
+    return [local, ...near].filter(has).reduce((a, k) => (!a || far(k) < far(a) ? k : a), null) || local;
+  });
+}
 /** The voices as Study 97 reads them, and what it had for them: every figure, and the last answer. */
 async function motiveOf(spec) {
   engine = engine || (await import("./motive.mjs"));
   const P = read(spec);
   if (kept && kept.P === P) return kept;
-  const keys = P.line.keys.map((k) => short(readKey(k, []))), beats = (ns) => ns.map((x) => ({ at: x.t / P.u, len: x.dur / P.u, midi: x.midi }));
+  const keys = heardIn(P).map(short), beats = (ns) => ns.map((x) => ({ at: x.t / P.u, len: x.dur / P.u, midi: x.midi }));
   const r = engine.ready({ key: short(P.key), keys, chords: P.line.chords.map((c) => c && { root: pcOf(c.root), kind: c.kind }), voices: P.voices.map((v) => beats(v.notes)), still: P.still }, kinds, 4, null);
   return (kept = { P, r, stock: engine.stock(r), id: null, got: null });
 }
