@@ -1,0 +1,98 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Study 98 · the lesson of a figured chorale, two ways · page tests</title>
+<pre id="out">Running…</pre>
+<iframe id="page" src="../patch.html?notebook=chorale" style="width:1280px;height:900px;border:0"></iframe>
+<script type="module">
+// The lesson read as a reader would, with the app and cac's engines in its frame (node site/build.mjs first): a phrase
+// goes down its layers, the same phrase is made at once by cac prelude, and what the text says of the two is so.
+localStorage.setItem("kairotic.lang", "en");
+localStorage.removeItem("kairotic.notebook.chorale");
+const results = [], errors = [];
+const is = (what, ok) => results.push([what, !!ok]);
+const frame = document.getElementById("page");
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+frame.contentWindow.location.reload();
+await new Promise((r) => frame.addEventListener("load", r, { once: true }));
+const w = frame.contentWindow, d = frame.contentDocument;
+w.addEventListener("error", (e) => errors.push(String(e.message || e)));
+const rest = (ms) => new Promise((r) => setTimeout(r, ms));
+const wait = async (ok, ms = 60000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (ok()) return true; } catch (e) {} await rest(50); } return false; };
+const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)];
+const offers = () => $$("#offers .offer b").map((b) => b.textContent).join();
+const point = (type, el, x, y) => el.dispatchEvent(new w.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+try {
+  if (!(await wait(() => w.kairoticReady || $("#status").textContent.startsWith("Error"), 90000)) || !w.kairoticReady) throw new Error($("#status").textContent);
+  const { win, app } = w.kairoticNotebook;
+  const clj = (s) => app.scittle.core.eval_string(`(in-ns 'user) (pr-str (do ${s}))`);
+  const go = (id) => $(`#map [data-go="${id}"]`).click();
+  const main = (b) => clj(`(str (:main (second (last-shown (rid ${b})))))`);
+  const shown = () => clj("(mapv (fn [[id b]] (:name b)) (sort-by (fn [[_ b]] (:y b)) (:boxes (scene-of (current)))))");
+  // what a camera shows: the pitches of a voice of its tree, by its place (a phrase alone has none: all of it), without the notes the figures added
+  const line = (b, k, all = false) => clj(`(let [t (:tree (second (last-shown (rid ${b})))) vs (filter #(and (vector? %) (= :voice (first %))) (tree-seq vector? seq t))] (str/join " " (keep (fn [n] (when (and (vector? n) (= :note (first n)) ${all ? "true" : "(not (:figure (second n)))"}) (:pitch (second n)))) (tree-seq vector? seq (nth vs ${k} (when (= 0 ${k}) t))))))`).replace(/"/g, "");
+  // cac prelude: how many phrases, and the key each one closes in
+  const closes = (b) => clj(`(str/join "," (map (fn [p] (:key (some #(when (= (:id %) (:close p)) %) (:closes p)))) (:phrases (second (last-shown (rid ${b}))))))`).replace(/"/g, "");
+  const ONE = "a4 a4 f4 g4 a4 f4 e4 d4", FIVE = "d5 c5 b4 c5 a4 a4 g4 f4", SIX = "a4 bb4 a4 f4 g4 f4 e4 d4";
+
+  is(`it opens on the first phrase, no problems in the notebook (${$("#wrong").textContent})`, $("#wrong").textContent === "" && $("#page-title").textContent === "A phrase" && shown() === "[:phrase-score :motives-score]" && line(":phrase-score", 0) === ONE);
+  is("…figured by its motives under the tune, before cac bass has found a bass of its own", await wait(() => line(":motives-score", 0) === ONE && line(":motives-score", 3, true).split(" ").length > 9));
+  is("…and the patch is as its author left it", win.state().lines["@main"] === "author");
+
+  // the phrase chosen in the text: another tune for everything under it
+  const el = $("#text .live"), b = el.getBoundingClientRect(), x = b.left + 3, y = b.top + 8;
+  point("pointerdown", el, x, y); point("pointermove", w, x + 12, y); point("pointermove", w, x + 160, y); point("pointerup", w, x + 160, y);
+  is(`the number of the phrase dragged beyond the last: the sixth (${$("#text .live").textContent})`, $("#text .live").textContent === "6" && await wait(() => line(":phrase-score", 0) === SIX));
+  is(`…and its layers are written again, the ways on offered (${offers()})`, offers() === "Where it goes" && await wait(() => line(":motives-score", 0) === SIX));
+
+  // the fifth, that ends on F: by layers in the tune's key, at once in its own
+  clj('(text! (rid :phrase) "get % 5")');
+  go("ending");
+  is("the fifth phrase: how it may end", shown() === "[:phrase-score :ending]" && await wait(() => main(":ending").includes("D minor") && line(":motives-score", 0) === FIVE));
+  is(`…by layers in D minor (${main(":ending")}), at once in F major (${closes(":once")})`, main(":ending").endsWith("in D minor\"") && await wait(() => closes(":once") === "F major"));
+  go("both");
+  is("the two of them one after the other: the tune twice in the first voices", shown() === "[:once :both-score]" && await wait(() => line(":both-score", 0) === FIVE && line(":both-score", 4) === FIVE));
+  is("…and not the same alto", line(":both-score", 1, true) !== line(":both-score", 5, true));
+  $('[data-act="hear"]').click();
+  is("heard", await wait(() => +clj("(first (last-shown (rid :play-both)))") > 0.2, 10000));
+  $('[data-act="stop"]').click();
+  go("key");
+  const under = line(":motives-score", 3);
+  clj("(send! (rid :in-f) :bang)");
+  is("asked for F major: the ending in it, and another bass under the same phrase", await wait(() => main(":ending").includes("F major") && main(":basses").includes("F major") && line(":motives-score", 0) === FIVE && line(":motives-score", 3) !== under));
+  clj("(send! (rid :in-d) :bang)");
+  is("…and back to D minor", await wait(() => main(":ending").includes("D minor") && main(":basses").includes("D minor")));
+
+  // levels: a number of the text again
+  go("levels");
+  is("the levels of the same chorale", shown() === "[:levels :levels-score]" && await wait(() => line(":levels-score", 0) === FIVE));
+  clj('(text! (rid :levels) "cac figuration 0")');
+  is("…at 0 nothing is added to it", await wait(() => [1, 2, 3].every((k) => line(":levels-score", k) !== "" && line(":levels-score", k) === line(":levels-score", k, true))));
+
+  // the whole chorale
+  go("whole");
+  is(`the six phrases found by their breaths, and the plan of their closes (${closes(":whole")})`, shown() === "[:whole :whole-roll]" && await wait(() => closes(":whole").split(",").length === 6) && closes(":whole").split(",")[4] === "F major" && closes(":whole").startsWith("D minor") && closes(":whole").endsWith("D minor"));
+  is("…four voices, the tune whole above", line(":whole-roll", 0).split(" ").length === 48 && [1, 2, 3].every((k) => line(":whole-roll", k, true).length > 48));
+  const alto = line(":whole-roll", 1, true), bass = line(":whole-roll", 3);
+  clj("(send! (rid :whole) :bang)");
+  is("another drawing: other notes in the voices", await wait(() => line(":whole-roll", 1, true) !== alto));
+  const once = (l) => l.split(" ").filter((n, i, a) => n !== a[i - 1]).join(" ");
+  is("…over the same bass, but for a note struck again or held", once(line(":whole-roll", 3)) === once(bass));
+
+  // another tune, by both ways
+  go("yours");
+  clj('(text! (rid :phrase) "get % 1")');
+  is("the tune and the whole of it", shown() === "[:tune :whole-roll]" && await wait(() => line(":motives-score", 0) === ONE));
+  clj("(let [id (rid :tune)] (select-tree-note! id (nth (filter :src (get @ct-pieces id)) 1) id))");
+  app.document.dispatchEvent(new app.KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
+  const moved = () => line(":phrase-score", 0);
+  is("a note of the tune moved, a step up", await wait(() => moved() !== ONE, 5000) && /^a4 b(b)?4 f4/.test(moved()));
+  is("…and both ways are written again for it", await wait(() => line(":whole-roll", 0).startsWith(moved()) && line(":motives-score", 0) === moved()));
+  $("#lang").click();
+  is("in Spanish too", $("#title").textContent === "Un coral figurado, por dos caminos");
+} catch (e) { is("no error: " + (e.stack || e), false); }
+is("no page errors" + (errors.length ? ": " + errors.join(" · ") : ""), !errors.length);
+const failed = results.filter((r) => !r[1]).map((r) => r[0]);
+document.getElementById("out").textContent = results.map((r) => (r[1] ? "✓ " : "✗ ") + r[0]).join("\n");
+window.kairoticResults = { total: results.length, failed };
+</script>

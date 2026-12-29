@@ -1,0 +1,136 @@
+; SPDX-License-Identifier: MPL-2.0
+; The work of the notebook chorale: one patch, two ways from a chorale's tune to a figured chorale. The tune is Vater unser
+; im Himmelreich (Luther, 1539), in D minor: one voice of six phrases, each with its upbeat and a breath before it.
+; By layers, a phrase at a time: get takes one out of the tune, by its number, and it goes down through cac, each layer
+; worked out from the one above. At once: the whole tune goes into cac prelude, and so does the same phrase alone.
+; The trees written in :bass and :voices are the first that cac bass and cac inner give for the first phrase, kept, so that
+; it all sounds before the engines have found them.
+{"@sound"
+ [(box :b1 "inlet" 40 40)
+  (box :b2 "inlet" 160 40)
+  (box :b3 "synth~" 40 110)
+  (box :b4 "gain~ 0.5" 40 180)
+  (box :b5 "outlet~" 40 250)
+  (connect :b1 0 :b3 0)
+  (connect :b2 0 :b3 1)
+  (connect :b3 0 :b4 0)
+  (connect :b4 0 :b5 0)]
+
+ "@main"
+ [(box :tune "tree" 40 40)
+  (tree! :tune [:voice [:seq {:key "D minor"} [:measure {:meter [2 4]} "r/1 a4"] [:measure "a4/1 f4"] [:measure "g4/1 a4"] [:measure "f4/1 e4"] [:measure "d4/2"]]
+                        [:seq {:key "D minor"} [:measure {:meter [2 4]} "r/1 a4"] [:measure "a4/1 g4"] [:measure "c5/1 a4"] [:measure "f4/1 g4"] [:measure "a4/2"]]
+                        [:seq {:key "D minor"} [:measure {:meter [2 4]} "r/1 a4"] [:measure "c5/1 d5"] [:measure "f5/1 e5"] [:measure "d5/1 c#5"] [:measure "d5/2"]]
+                        [:seq {:key "D minor"} [:measure {:meter [2 4]} "r/1 d5"] [:measure "e5/1 d5"] [:measure "c5/1 b4"] [:measure "a4/1 b4"] [:measure "a4/2"]]
+                        [:seq {:key "D minor"} [:measure {:meter [2 4]} "r/1 d5"] [:measure "c5/1 b4"] [:measure "c5/1 a4"] [:measure "a4/1 g4"] [:measure "f4/2"]]
+                        [:seq {:key "D minor"} [:measure {:meter [2 4]} "r/1 a4"] [:measure "bb4/1 a4"] [:measure "f4/1 g4"] [:measure "f4/1 e4"] [:measure "d4/2"]]])
+  ; by layers
+  (box :phrase "get % 1" 40 300)
+  (box :phrase-score "score" 40 360)
+  (resize :phrase-score 520 130)
+  (box :ending "cac cadence" 40 520)
+  ; (a cadence asked of it in another key than the tune's, and back)
+  (box :in-f "msg [:cadence {:type :authentic :key \"F major\"}]" 40 760)
+  (box :in-d "msg [:cadence {:type :authentic :key \"D minor\"}]" 40 790)
+  (box :basses "cac bass" 40 820)
+  (box :bass "tree" 800 40)
+  (tree! :bass [:piece {:key "D minor", :passage true, :cadence {:type :authentic, :key "D minor", :id "dm|authentic|V sol,sol,do|sixfour|held 1"}}
+                 [:voice {:name "soprano"} [:rest {:dur 1}] [:note {:pitch "a4", :dur 1}] [:note {:pitch "a4", :dur 1}] [:note {:pitch "f4", :dur 1}] [:note {:pitch "g4", :dur 1}] [:note {:pitch "a4", :dur 1}] [:note {:pitch "f4", :dur 1}] [:note {:pitch "e4", :dur 1}] [:note {:pitch "d4", :dur 2}]]
+                 [:voice {:name "bass"} [:rest {:dur 1}] [:note {:pitch "a2", :dur 1, :fig "5/3", :local "F major"}] [:note {:pitch "a2", :dur 1, :fig "6/3", :local "F major"}] [:note {:pitch "bb2", :dur 1, :fig "5/3", :local "F major"}] [:note {:pitch "g2", :dur 1, :fig "5/3", :local "F major"}] [:note {:pitch "f#2", :dur 1, :fig "6/3"}] [:note {:pitch "a2", :dur 1, :fig "6/4"}] [:note {:pitch "a2", :dur 1, :fig "5/3"}] [:note {:pitch "d2", :dur 2, :fig "5/3"}]]])
+  (box :inner "cac inner" 800 300)
+  (box :voices "tree" 800 580)
+  (tree! :voices [:piece {:key "D minor", :style "bach-4"}
+                 [:voice {:name "soprano"} [:rest {:dur 1}] [:note {:pitch "a4", :dur 1}] [:note {:pitch "a4", :dur 1}] [:note {:pitch "f4", :dur 1}] [:note {:pitch "g4", :dur 1}] [:note {:pitch "a4", :dur 1}] [:note {:pitch "f4", :dur 1}] [:note {:pitch "e4", :dur 1}] [:note {:pitch "d4", :dur 2}]]
+                 [:voice {:name "alto"} [:rest {:dur 1}] [:note {:pitch "e4", :dur 1}] [:note {:pitch "f4", :dur 1}] [:note {:pitch "d4", :dur 4}] [:note {:pitch "c#4", :dur 1}] [:note {:pitch "a3", :dur 2}]]
+                 [:voice {:name "tenor"} [:rest {:dur 1}] [:note {:pitch "c4", :dur 2}] [:note {:pitch "bb3", :dur 2}] [:note {:pitch "a3", :dur 3}] [:note {:pitch "f3", :dur 2}]]
+                 [:voice {:name "bass"} [:rest {:dur 1}] [:note {:pitch "a2", :dur 1, :deg 3, :fig "5/3", :local "F major"}] [:note {:pitch "a2", :dur 1, :deg 3, :fig "6/3", :local "F major"}] [:note {:pitch "bb2", :dur 1, :deg 4, :fig "5/3", :local "F major"}] [:note {:pitch "g2", :dur 1, :deg 2, :fig "5/3", :local "F major"}] [:note {:pitch "f#2", :dur 1, :deg 3, :fig "6/3"}] [:note {:pitch "a2", :dur 1, :deg 5, :fig "6/4"}] [:note {:pitch "a2", :dur 1, :deg 5, :fig "5/3"}] [:note {:pitch "d2", :dur 2, :deg 1, :fig "5/3"}]]])
+  (box :levels "cac figuration 2" 1300 40)
+  (box :levels-score "score" 1300 420)
+  (resize :levels-score 640 340)
+  (box :motives "cac figuration motive" 1300 800)
+  (box :motives-score "score" 1300 1180)
+  (resize :motives-score 640 340)
+  ; at once: the same phrase, and the two of them one after the other
+  (box :once "cac prelude" 2000 40)
+  (box :both "mt seq" 2000 400)
+  (box :both-score "score" 2000 460)
+  (resize :both-score 960 230)
+  ; at once: the whole tune
+  (box :whole "cac prelude" 2000 880)
+  (box :whole-score "score" 2000 1240)
+  (resize :whole-score 760 420)
+  (box :whole-roll "roll" 2000 1700)
+  (resize :whole-roll 640 220)
+  (connect :tune 0 :phrase 0)
+  (connect :phrase 0 :phrase-score 0)
+  (connect :phrase 0 :ending 0)
+  (connect :in-f 0 :ending 0)
+  (connect :in-d 0 :ending 0)
+  (connect :ending 0 :basses 0)
+  (connect :basses 0 :bass 0)
+  (connect :bass 0 :inner 0)
+  (connect :inner 0 :voices 0)
+  (connect :voices 0 :levels 0)
+  (connect :voices 0 :motives 0)
+  (connect :levels 0 :levels-score 0)
+  (connect :motives 0 :motives-score 0)
+  (connect :phrase 0 :once 0)
+  (connect :once 0 :both 1)
+  (connect :motives 0 :both 0)
+  (connect :both 0 :both-score 0)
+  (connect :tune 0 :whole 0)
+  (connect :whole 0 :whole-score 0)
+  (connect :whole 0 :whole-roll 0)
+  ; what sounds: a player for each layer
+  (box :hear-phrase "msg :bang" 40 1340)
+  (box :play-phrase "mt play loop" 40 1400)
+  (box :hear-ending "msg :bang" 190 1340)
+  (box :play-ending "mt play loop" 190 1400)
+  (box :hear-bass "msg :bang" 340 1340)
+  (box :play-bass "mt play loop" 340 1400)
+  (box :hear-voices "msg :bang" 490 1340)
+  (box :play-voices "mt play loop" 490 1400)
+  (box :hear-levels "msg :bang" 640 1340)
+  (box :play-levels "mt play loop" 640 1400)
+  (box :hear-motives "msg :bang" 790 1340)
+  (box :play-motives "mt play loop" 790 1400)
+  (box :hear-both "msg :bang" 940 1340)
+  (box :play-both "mt play loop" 940 1400)
+  (box :hear-whole "msg :bang" 1090 1340)
+  (box :play-whole "mt play loop" 1090 1400)
+  (box :sound "lab~ @sound" 40 1500)
+  (box :out "dac~" 40 1560)
+  (connect :phrase 0 :play-phrase 0)
+  (connect :hear-phrase 0 :play-phrase 0)
+  (connect :play-phrase 0 :sound 0)
+  (connect :play-phrase 1 :sound 1)
+  (connect :ending 0 :play-ending 0)
+  (connect :hear-ending 0 :play-ending 0)
+  (connect :play-ending 0 :sound 0)
+  (connect :play-ending 1 :sound 1)
+  (connect :bass 0 :play-bass 0)
+  (connect :hear-bass 0 :play-bass 0)
+  (connect :play-bass 0 :sound 0)
+  (connect :play-bass 1 :sound 1)
+  (connect :voices 0 :play-voices 0)
+  (connect :hear-voices 0 :play-voices 0)
+  (connect :play-voices 0 :sound 0)
+  (connect :play-voices 1 :sound 1)
+  (connect :levels 0 :play-levels 0)
+  (connect :hear-levels 0 :play-levels 0)
+  (connect :play-levels 0 :sound 0)
+  (connect :play-levels 1 :sound 1)
+  (connect :motives 0 :play-motives 0)
+  (connect :hear-motives 0 :play-motives 0)
+  (connect :play-motives 0 :sound 0)
+  (connect :play-motives 1 :sound 1)
+  (connect :both 0 :play-both 0)
+  (connect :hear-both 0 :play-both 0)
+  (connect :play-both 0 :sound 0)
+  (connect :play-both 1 :sound 1)
+  (connect :whole 0 :play-whole 0)
+  (connect :hear-whole 0 :play-whole 0)
+  (connect :play-whole 0 :sound 0)
+  (connect :play-whole 1 :sound 1)
+  (connect :sound 0 :out 0)
+  (connect :sound 0 :out 1)]}

@@ -88,6 +88,20 @@ tiene que seguir ahí en la siguiente.
 - **Parar es silencio, no ■**: se manda parar a los que tocan y el patch sigue, porque ■ empieza todas las cajas de nuevo y
   habría que volver a buscar lo elegido.
 
+### La lección siguiente: *Un coral figurado, por dos caminos*
+
+[`patch.html?notebook=chorale`](patch.html?notebook=chorale) viste dos veces *Vater unser im Himmelreich* (once páginas). Primero
+capa a capa, frase a frase: cómo acaba (`cac cadence`), su bajo, su contralto y su tenor, y después sus figuras, por niveles y
+por motivos (`cac figuration`). Luego de una vez: la misma frase, y las seis, en `cac prelude`. Las dos versiones se oyen
+seguidas, y el texto dice por qué son distintas y cuándo conviene cada una.
+
+- **Un número elige la frase** (`get % 1`), y se escriben de nuevo todas las capas que tiene debajo.
+- **Capa a capa se va frase a frase**: `cac inner` no encuentra contralto y tenor para las 48 notas de la melodía tomadas como
+  una sola frase. `cac prelude` encuentra las frases por sus respiraciones y planea sus cierres.
+- **Cada camino oye la tonalidad a su manera**: la quinta frase, que acaba en fa, cierra en re menor capa a capa y en fa mayor de
+  una vez. El lector puede pedirle fa mayor a `cac cadence` con un mensaje.
+- **Cada frase empieza con un silencio**, porque empieza en anacrusa: así sus últimas notas caen donde las quiere una cadencia.
+
 ### Un tutorial hecho cuaderno: *Un pattern tuyo*
 
 [`patch.html?notebook=patterns`](patch.html?notebook=patterns) es el tutorial de la app *Patterns: tocarlos, dibujarlos*
@@ -134,6 +148,7 @@ Lo que ha enseñado de la app, por decidir allí:
   de la historia.
 - `cac judge` a cuatro voces dice la primera regla rota y nada más; su ayuda promete el tree con un porqué en cada nota.
   Además pide a una melodía dada dos reglas (cómo salta y cómo acaba) que `cac inner` no le pide: aquí un estilo las aparta.
+- `score` no escribe la armadura de un tree sin compases, aunque el tree diga su tonalidad: las alteraciones van en las notas.
 - En un marco, pulsar en el patch no lleva el foco del teclado; lo da la página.
 
 ## Qué ha cambiado en otros sitios
