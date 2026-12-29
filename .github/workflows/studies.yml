@@ -17,8 +17,12 @@ concurrency:
 jobs:
   browser:
     runs-on: ubuntu-latest
-    # the studies' tests take 8–11 minutes on a hosted runner: 10 cut whole runs that had passed; 20 leaves room for one
-    # page that takes up to its 300 s (tests/studies.mjs)
+    # the studies' tests take 14–20 minutes on one hosted runner, and 20 cut a whole run that was passing: two share them, a page
+    # each in turn. 20 leaves room for one page that takes up to its 300 s (tests/studies.mjs)
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["1/2", "2/2"]
     timeout-minutes: 20
     # the same image and playwright version as tests.yml; change them together
     container:
@@ -51,7 +55,7 @@ jobs:
         run: |
           npx --yes http-server@14 . -p 8000 -s &
           for i in $(seq 1 30); do curl -sf http://localhost:8000/README.md > /dev/null && break; sleep 1; done
-          node tests/studies.mjs http://localhost:8000/
+          node tests/studies.mjs http://localhost:8000/ ${{ matrix.part }}
 
   # The pages that need a relay: its OSC bridge (studies/34-io/tests/osc.html; --osc with a target back to
   # its own UDP port, so what a page sends comes back to it) and its rooms (tests/net.html, two pages).
