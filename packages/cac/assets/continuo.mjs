@@ -8,7 +8,7 @@
 // and what a free melody does against what sounds below it. The right hand above the melody is no fault of a continuo:
 // it is said apart, as a fact.
 
-import { onlyWritten } from "./figures.mjs";
+import { onlyWritten, sounding } from "./figures.mjs";
 
 // the box's random numbers (Park–Miller, as cac.cljs's)
 const rng = (seed) => { let s = Math.max(1, seed % 2147483647); return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; };
@@ -98,6 +98,7 @@ export function continuo(rules, { soprano = null, bass: given, key, style = "con
     return { R, warnings: sorted([...strict(rules, spec, style, R), ...a.warnings]), facts: a.facts };
   };
   const d = count === "0" ? ob.deadEnd() : null;
+  sounding(ob);
   return { ob, count, draw, dead: d && { ...d, reasons: d.reasons.map((x) => x[0]) } };
 }
 

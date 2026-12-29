@@ -28,8 +28,8 @@
 ;; What an analysis finds is written on the tree as its analysis layer (:fig the chord over a bass note, :deg its
 ;; degree, :local the key it is read in, :why a rule broken there), which a tree box's code window shows or hides
 ;; (Analysis).
-(let [origins ["npm:@kairotic/rules@0.47.0/dist/rules.mjs" "kairotic/packages/rules/rules.mjs"]
-      canon-origins ["npm:@kairotic/rules@0.47.0/dist/canon.mjs" "kairotic/packages/rules/canon.mjs"]
+(let [origins ["npm:@kairotic/rules@0.48.0/dist/rules.mjs" "kairotic/packages/rules/rules.mjs"]
+      canon-origins ["npm:@kairotic/rules@0.48.0/dist/canon.mjs" "kairotic/packages/rules/canon.mjs"]
       inner-origins ["npm:@kairotic/cac@0.28.0/dist/inner.mjs" "kairotic/packages/cac/inner.mjs"]
       continuo-origins ["npm:@kairotic/cac@0.28.0/dist/continuo.mjs" "kairotic/packages/cac/continuo.mjs"]
       figures-origins ["npm:@kairotic/cac@0.28.0/dist/figures.mjs" "kairotic/packages/cac/figures.mjs"]
@@ -202,7 +202,7 @@
                               (concat (when (:melody st) [(mark (into [:voice {:name "melody"}] (given-line (:melody st) (:u bass) (tree-end (:tree st)))))])
                                       (map (fn [nm codes] (mark (into [:voice {:name nm}] (concat (line ob (vec codes) us) end))))
                                            ["right hand 1" "right hand 2"] [(.-top R) (.-middle R)])
-                                      [(into [:voice {:name "bass"}] (concat (bass-line ob bass (clj->js (mapv #(or %1 %2) asked made))) end))]))))
+                                      [(into [:voice {:name "bass"}] (concat (bass-line ob bass (clj->js (mapv #(if (or (nil? %1) (and (signed? %2) (not (signed? %1)))) %2 %1) asked made))) end))]))))
       ;; what it warns of, or says: [{:note (the bass's, from 1) :voice :rule :why}]; and how many, in words
       notes-of-units (fn [ob xs] (mapv (fn [x] (-> x (assoc :note (inc (.-note (aget (.-units ob) (:unit x)))) :unit (inc (:unit x))))) xs))
       how-many (fn [n] (case n 0 "no warnings" 1 "1 warning" (str n " warnings")))
@@ -971,6 +971,7 @@
                                      (let [;; (written, in minor, with the figures' ⑥ and ⑦ and no others; judging takes what is there)
                                            notes (if count? (.onlyWritten (aget ms 2) m notes key) notes)
                                            ob (.fromNotes m (clj->js (cond-> {:notes notes :key key :voices voices :fill fill} sj (assoc :style sj))))
+                                           _ (when count? (.sounding (aget ms 2) ob))
                                            ;; counted within count-ms (nil: too long to count here); judging needs no count
                                            n (when count? (if (fn? (.-countWithin ob)) (.countWithin ob count-ms) (.count ob)))]
                                        {:ob ob :count (some-> n str) :module m})))))))

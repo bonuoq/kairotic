@@ -47,6 +47,10 @@ for (const [name, s, b, key, style] of [
   const vu = run("g4 g4 eb4 f4 g4 eb4 d4 c4", "c3:5/3 eb3:5/3 c3:5/3 d3:7 b2:6/5 c3:5/3 b2:5/3 c3:5/3", "C minor");
   is("in minor, III with its own ⑦: no b natural over e flat", all(vu, 1, (p) => [3, 7, 10].includes(p)), written(vu));
   is("... the dominant with its leading tone, and ii with its own ⑥", all(vu, 4, (p) => [11, 2, 5, 7].includes(p)) && all(vu, 6, (p) => p !== 10) && all(vu, 3, (p) => p !== 9), written(vu));
+  // the melodic minor: the ⑥ of iv raised in a voice that goes up through it to the raised ⑦, and there alone; the figure says it
+  const iv = run("c5 bb4 c5 d5 c5", "c3:5/3 eb3:5/3 f3:5/3 g3:5/3 c3:5/3", "C minor");
+  const up = iv.alternatives.map((a) => { const v = [a.R.alto, a.R.tenor].find((x) => pcs(iv, x, 2) === 9); return { v, fig: iv.ob.chords(a.R)[2] }; });
+  is("... iv: f a♭ c, or f a♮ c with the a♮ going up to b♮, its figure saying so", up.some((x) => x.v) && up.some((x) => !x.v) && up.every(({ v, fig }) => (v ? pcs(iv, v, 3) === 11 && iv.ob.midi(v[3]) - iv.ob.midi(v[2]) === 2 && fig === "5/♮3" : fig === "5/3")), written(iv));
   const sung = run("g4 b4 c5 c5", "c3:5/3 eb3:5/3 c3:5/3 c3:5/3", "C minor", { style: "chorale-4" });
   is("... what the melody sings is not taken from it", sung.unknown.length === 0 && !/scale|not a note/.test((sung.dead?.reasons || []).join()), JSON.stringify(sung.dead));
 }

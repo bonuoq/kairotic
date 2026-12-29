@@ -9,7 +9,7 @@
 // under what a musician would call it, as Study 89's step 4 does (studies/89-elaboration/engine/voices.cljc), and said
 // in the form of docs/engines.md (claims).
 
-import { onlyWritten } from "./figures.mjs";
+import { onlyWritten, sounding } from "./figures.mjs";
 
 /** The rules of a style's costs, by what a musician would call them: each names the costs (@kairotic/rules' SOFT_RULES
  *  and SOFT_BETWEEN) it gathers. */
@@ -158,7 +158,10 @@ export function inner(rules, { soprano, bass: given, key, style, seed = 1, want 
   for (let share = 0.5; kept.length < want && share > 0.01; share /= 2)
     for (const a of all) if (kept.length < want && !kept.includes(a) && kept.every((k) => apart(a, k) >= share * a.R.alto.length)) kept.push(a);
   for (const a of all) if (kept.length < want && !kept.includes(a)) kept.push(a);
-  return { ob, count, unknown, verdict: (R) => verdict(make, bass, ob, R), alternatives: kept.sort((a, b) => a.cost - b.cost).map((a) => explain(a, best)) };
+  const rows = kept.sort((a, b) => a.cost - b.cost).map((a) => explain(a, best));
+  // (from here on, its figures say what the voices raise)
+  sounding(ob);
+  return { ob, count, unknown, verdict: (R) => verdict(make, bass, ob, R), alternatives: rows };
 }
 
 /** Any valid one, each as likely (too many to count: by a freer search), as one more alternative beside the best; null

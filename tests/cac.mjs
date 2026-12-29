@@ -435,13 +435,27 @@ export async function cac(page, check) {
   const v = (name, ps) => `[:voice {:name "${name}"} ${ps.split(" ").map((x) => { const [p, fig] = x.split(":"); return `[:note {:pitch "${p}" :dur 1${fig ? ` :fig "${fig}"` : ""}}]`; }).join(" ")}]`;
   const SOP = v("soprano", "g4 g4 c5 c5 b4 c5 b4 c5"), BASS = v("bass", "c3:5/3 g3:5/3 ab3:5/3 f3:5/♮3 g3:5/3 c3:5/3 g3:5/3 c3:5/3");
   const mk = async (t, x, y) => (await cljs(page, `(box "${t}" ${x} ${y})`)).trim();
-  // (in minor, the figures' own ⑥ and ⑦ and no others: of the 13 ways the rules know over this bass, 4 had an a♮ or a b♮ over e♭ or f)
+  // (in minor, the figures' ⑥ and ⑦, and the ⑥ raised where its voice goes up through it to the ⑦: of the 97 ways the rules know over this
+  // bass, 41; 23 of them with no a♮ at all)
   {
     const a = await mk("tree", 12600, 1300), b = await mk("cac partimento 3", 12600, 1450);
     await until(page, `(io (get-in (current) [:boxes ${b}]))`, (x) => /^\[\d \d\]$/.test(x));
-    await cljs(page, `(tree! ${a} [:piece {:key "C minor"} ${v("bass", "c3:5/3 eb3:5/3 f3:5/3 g3:5/3 c3:5/3")}]) (connect ${a} 0 ${b} 0) (send! ${a} :bang)`);
+    await cljs(page, `(tree! ${a} [:piece {:key "C minor"} ${v("bass", "c3:5/3 g3:6/3 c3:5/3 f3:5/3 g3:5/3 c3:5/3")}]) (connect ${a} 0 ${b} 0) (send! ${a} :bang)`);
     const ways = await until(page, `(:sub (second (last-shown ${b})))`, (x) => /\d|✗/.test(x));
-    check("cac partimento, in minor: the ⑥ and the ⑦ its figures say, and no others", /^"9 /.test(ways), ways);
+    check("cac partimento, in minor: the ⑥ and the ⑦ its figures say, and the melodic minor's going up", /^"41 /.test(ways), ways);
+    // drawn until one has it: its figure says so
+    const o = await mk("tree", 12600, 1600), t = `(or (get-in (preview) [:boxes ${o} :data :tree]) (tree-data ${o}))`;
+    await cljs(page, `(connect ${b} 0 ${o} 0)`);
+    let got = "";
+    for (let j = 0; j < 12 && !/♮/.test(got); j++) {
+      const was = await cljs(page, `(pr-str ${t})`);
+      await cljs(page, `(send! ${b} :any)`);
+      await until(page, `(not= (pr-str ${t}) (quote ${was}))`, (x) => x === "true", 3000);
+      // (the bass's figure at quarter 3, and what each voice goes on to from an a there)
+      got = await cljs(page, `(let [es (filter #(= :note (:kind %)) (api/tree-events ${t})) at (fn [x] (into {} (for [e es :when (and (<= (:t e) x) (< x (+ (:t e) (:dur e))))] [(:voice e) (:pitch e)]))) a (at 3) b (at 4)] [(:fig (second (nth (filterv #(= :note (first %)) (drop 2 (last ${t}))) 3))) (vec (for [[v p] a :when (= 9 (mod p 12))] (- (b v) p)))])`);
+    }
+    check("... and where a voice does, a♮ to b♮ over f, the figure says it", got === '["5/♮3" [2]]', got);
+    await cljs(page, `(delete ${o})`);
     await cljs(page, `(do (delete ${a}) (delete ${b}))`);
   }
   for (const [op, tree] of [["cac inner", `[:piece {:key "C minor"} ${SOP} ${BASS}]`], ["cac partimento", `[:piece {:key "C minor"} ${BASS}]`]]) {
