@@ -232,6 +232,8 @@ async function motiveOf(spec) {
   const r = engine.ready({ key: short(P.key), keys, chords: P.line.chords.map((c) => c && { root: pcOf(c.root), kind: c.kind }), voices: P.voices.map((v) => beats(v.notes)), still: P.still }, kinds, 4, null);
   return (kept = { P, r, stock: engine.stock(r), id: null, got: null });
 }
+// (a second voice with a shape of its own, all through the piece, is the countermotive: it is made from the beginning of a motive)
+const counters = (f, g) => !!g && g === f.with && g.kind !== "free";
 const PLAYED = (f, v) => [f, f.with].find((g) => g && g.voice === v && g.notes.length);
 async function moved(spec) {
   const K = await motiveOf(spec), { P, r } = K, at = PLACES[P.names.length], asks = {}, ask = (i, k, x) => { if (k > 0 && i < P.n - 1) (asks[i] = asks[i] || {})[at[k]] = x; };
@@ -255,7 +257,7 @@ function rewritten(P, k, line) {
 }
 async function motiveFigure(spec) {
   const { P, r, got, at, used } = await moved(spec), F = got.filling, plays = (i, k) => PLAYED(F[i], at[k]), units = Array.from({ length: P.n - 1 }, (_, i) => i);
-  const say = (line, k) => line.map((n) => { const q = /beat-(\d+)/.exec(n.kind || ""), f = q && plays(+q[1], k); return f ? { ...n, said: saidOf(f) } : n; });
+  const say = (line, k) => line.map((n) => { const q = /beat-(\d+)/.exec(n.kind || ""), f = q && plays(+q[1], k); return f ? { ...n, said: counters(F[+q[1]], f) ? "the countermotive" : saidOf(f) } : n; });
   const who = P.names.map((_, k) => units.map((i) => k > 0 && !!plays(i, k))), sets = units.map((i) => who.reduce((a, w, k) => a | (w[i] << k), 0));
   const rests = new Set([...P.silent, ...P.broken, ...Object.keys(P.own)]), warnings = got.missed.map(([unit, v]) => ({ unit, rule: "asked", why: `the ${P.names[at.indexOf(v)]} finds nothing for what is asked of it, beside the others` }));
   if (!r.piece.motives.length) warnings.push({ unit: 0, rule: "motive", why: "the melody never has three different notes in a row: it has no motive" });
@@ -264,7 +266,8 @@ async function motiveFigure(spec) {
            given: P.roles.map((role, k) => units.map((i) => !k || rests.has(`${role}:${i}`))),
            voices: P.names.map((name, k) => ({ name, notes: rewritten(P, k, k ? say(got.lines[at[k]], k) : r.lines[0]) })),
            motives: r.piece.motives.map((m, i) => ({ notes: m.notes.map((x) => fifthsName(x.fifths, x.midi)), times: m.times, used: used.includes(i),
-                                                     per: units.map((q) => P.names.filter((_, k) => k && plays(q, k)?.kind !== "free" && plays(q, k)?.motive === i).length) })),
+                                                     per: units.map((q) => P.names.filter((_, k) => k && plays(q, k)?.kind !== "free" && !counters(F[q], plays(q, k)) && plays(q, k)?.motive === i).length) })),
+           counter: units.map((q) => P.names.filter((_, k) => k && counters(F[q], plays(q, k))).length),
            links: units.map((q) => P.names.filter((_, k) => k && plays(q, k)?.kind === "free").length), warnings };
 }
 async function motiveChoices(spec, voice, unit) {

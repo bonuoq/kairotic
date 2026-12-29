@@ -85,7 +85,7 @@ for (const [name, s] of Object.entries(all)) {
   const by = (more) => K.figure({ ...s, manner: "motive", hold: [s.voices[0].name], ...more }), r = await by({}), r2 = await by({ seed: 2 }), run = await by({ kind: "running" });
   is(`${name}, by motives: the principal notes stay, each as long as it was, and struck on its beat`, [r, r2, run].every((x) => same(principal(x), given(s))), JSON.stringify(principal(r)));
   is("... the melody does not move, some voice under it does, and none after the last chord", [r, r2, run].every((x) => !x.who[0].some(Boolean) && x.who.slice(1).some((w) => w.some(Boolean)) && x.who.every((w) => w.every((y, i) => !y || i < x.still))));
-  is("... each note added says its motive and its name", r.voices.every((v) => v.notes.every((n) => (n.added ? /^motive \d|^a free link$/.test(n.added) && midi(n.name) === n.midi : n.first || !n.name))), JSON.stringify(r.voices.at(-1)));
+  is("... each note added says its motive and its name", r.voices.every((v) => v.notes.every((n) => (n.added ? /^motive \d|^the countermotive$|^a free link$/.test(n.added) && midi(n.name) === n.midi : n.first || !n.name))), JSON.stringify(r.voices.at(-1)));
   // (between them: two voices of a link share the sixteenths)
   const full = (x, i) => [0, 0.25, 0.5, 0.75].every((d) => x.voices.some((v) => v.notes.some((n) => Math.abs(n.t - i - d) < 1e-6)));
   is("... the same with the same seed; where that is asked, a beat that moves goes all in sixteenths", same((await by({})).voices, r.voices) && run.sets.every((m, i) => !m || full(run, i)), JSON.stringify(run.sets));
@@ -104,6 +104,11 @@ for (const [name, s] of Object.entries(all)) {
   const alone = await added([3]), gone = await added([3, 4]);
   is("a chord read in another key by itself: what is added keeps the melody's key, but for the chord's own notes", alone.has("eb") && !alone.has("e") && !alone.has("ab"), [...alone].join(" "));
   is("... two in a row in it: the music has gone there", gone.has("e") && !gone.has("eb"), [...gone].join(" "));
+  // a melody with eighths keeps them, and its motives have them; what only a second voice says is the countermotive, of no motive's row
+  const eighths = { ...s, voices: [voice("soprano", "c5 d5 e5*0.5 f5*0.5 g5 a5 a5 g5*2"), ...s.voices.slice(1)] }, e = await K.figure(eighths);
+  is("the melody's eighths stay, and are in the motives", same(e.voices[0].notes.map((n) => [n.t, n.dur, n.midi]), eighths.voices[0].notes.map((n) => [n.t, n.dur, n.midi])) && e.motives.some((m) => m.notes.join(" ").includes("e5 f5 g5")), JSON.stringify(e.motives));
+  const many = await Promise.all([1, 2, 3, 4, 5, 6].map((seed) => K.figure({ ...s, seed })));
+  is("the countermotive is told apart: a motive left out is said nowhere", many.some((x) => x.counter.some(Boolean)) && many.every((x) => x.motives.every((m) => m.used || !m.per.some(Boolean))) && many.every((x) => x.counter.some(Boolean) === x.voices.some((v) => v.notes.some((n) => n.added === "the countermotive"))), JSON.stringify(many.map((x) => x.counter)));
   const flat = await K.figure({ ...spec("C major", { soprano: "c5 c5 c5 c5", bass: "c3:5/3 c3:5/3 c3:5/3 c3:5/3" }), manner: "motive" });
   is("a melody without a motive: said, and nothing moves", flat.warnings.some((w) => w.rule === "motive") && !flat.who.some((w) => w.some(Boolean)));
 }

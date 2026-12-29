@@ -395,7 +395,7 @@
       kinds [[:varied "varied, as in the Orgelbüchlein"] [:airy "airy, with beats of rest"] [:running "all in sixteenths"]]
       kind-name (fn [k] (some (fn [[id nm]] (when (= id k) nm)) kinds))
       motive? (fn [shown] (= :motive (:manner shown)))
-      motive-rows 5   ; (and one for the free links)
+      motive-rows 4   ; (and one for the countermotive, and one for the free links)
       after-of (fn [ks x] (nth ks (mod (inc (or (first (keep-indexed (fn [i k] (when (= k x) i)) ks)) 0)) (count ks))))
       ;; the box: the levels' rows, or a cell's figures in their place (six of them, and the way to more), then who moves
       ;; under the measures, a cell a unit
@@ -488,7 +488,7 @@
               face (fn [st]
                      (let [{:keys [got names levels panel]} st by-motive (motive? st) {:keys [warnings moving n bar who given still]} got lv (level st) at (fn [v] (first (keep-indexed (fn [i x] (when (= x v) i)) names)))]
                        {:main (str title " · " (cond by-motive "the melody's motives" (number? lv) (str lv " " (nth level-names lv)) :else (str "levels " (str/join " " lv))))
-                        :manner (manner st) :kind (kind st) :motives (:motives got) :links (:links got)
+                        :manner (manner st) :kind (kind st) :motives (:motives got) :links (:links got) :counter (:counter got)
                         :sub (str (.toFixed (or moving 0) 2) " voices move a quarter · " (:key got) (when (seq warnings) (str " · ⚠ " (when (next warnings) (str (count warnings) ": ")) (:why (first warnings)) " (quarter " (inc (:unit (first warnings))) ")")))
                         :level lv :levels levels :names names :hold (hold st) :sharing (sharing st) :n n :bar bar :still still :who who :given given
                         :warned (set (map :unit warnings)) :frozen (set (keys (:frozen st)))
@@ -565,7 +565,7 @@
             (api/tree? value) (start st value)
             :else {:state st})))
       figuration-draw
-      (fn [{:keys [main sub level levels names hold sharing n bar still who given warned frozen fixed panel kind motives links] :as shown}]
+      (fn [{:keys [main sub level levels names hold sharing n bar still who given warned frozen fixed panel kind motives links counter] :as shown}]
         (let [q (max 1 (dec (or n 1))) dx (/ grid-w q) x-of (fn [i] (+ grid-x (* i dx))) cut (fn [x m] (if (> (count x) m) (str (subs x 0 (dec m)) "…") x))]
           (concat
            [[:rect {:x 2 :y 2 :w 412 :h (- inner-top 4) :r 3 :stroke :grid :fill :bg}]
@@ -598,8 +598,8 @@
                   [[:group {:hit [:more (if (pos? more) (+ from fig-rows) 0)]}
                     [[:rect {:x 2 :y (- grid-y 16) :w 90 :h 13 :r 3 :stroke :grid :fill :bg}]
                      [:text {:x 10 :y (- grid-y 6) :size 8 :fill :soft} (if (pos? more) (str more " more ▾") "the first ▴")]]]])))
-             ;; the melody's motives, the ones said the most first: its notes, how often the melody says it, and where it is said now; and the
-             ;; free links, that are of none
+             ;; the melody's motives, the ones said the most first: its notes, how often the melody says it, and where it is said now; the
+             ;; countermotive, that goes with them in a second voice; and the free links, that are of none
              (motive? shown)
              (let [top (max 1 (dec (count names))) h (- row-h 9)
                    row (fn [j hit on label right per]
@@ -610,7 +610,8 @@
                                            (keep-indexed (fn [i c] (when (pos? c) (let [bh (* h (/ c top))] [:rect {:x (+ (x-of i) 0.5) :y (- (+ y 3 h) bh) :w (max 1 (- dx 1)) :h bh :r 0 :stroke nil :fill (if on :accent :soft)}]))) per))]
                            (if hit [[:group {:hit hit} shape]] shape)))]
                (concat (mapcat (fn [j {:keys [notes times used per]}] (row j [:motive j] used (str (inc j) "  " (str/join " " notes)) (str "×" times) per)) (range motive-rows) motives)
-                       (row (min motive-rows (count motives)) nil false "free links" "" links)))
+                       (row (min motive-rows (count motives)) nil false "countermotive" "" counter)
+                       (row (inc (min motive-rows (count motives))) nil false "free links" "" links)))
              ;; the levels: how many voices each has moving on each quarter, and how many on average
              :else
              (mapcat (fn [l]

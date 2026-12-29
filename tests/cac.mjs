@@ -475,7 +475,7 @@ export async function cac(page, check) {
   // the other manner: the melody's own motives
   const byMotive = await ask("[:manner :motive]", `[(:main ${shown}) (count (:motives ${shown})) (count (filter :used (:motives ${shown}))) (every? false? (first (:who ${shown}))) (boolean (some true? (last (:who ${shown}))))]`, (x) => /motives" [1-9]/.test(x));
   check("... by motives: the melody's, at work, under the melody as it was", /^\["cac figuration · the melody's motives" [1-9]\d* [1-4] true true\]$/.test(byMotive), byMotive);
-  const stands = await cljs(page, `[${ns(3, "#(when-not (:figure %) (:pitch %))")} (every? #(re-find #"^motive \\d|^a free link" %) (remove #{"principal"} ${ns(3, ":figure")})) (reduce + ${ns(3, ":dur")})]`);
+  const stands = await cljs(page, `[${ns(3, "#(when-not (:figure %) (:pitch %))")} (every? #(re-find #"^motive \\d|^the countermotive|^a free link" %) (remove #{"principal"} ${ns(3, ":figure")})) (reduce + ${ns(3, ":dur")})]`);
   check("... the principal notes stand here too, and each note added says of which motive it is", stands === '[["c4" "a3" "g3" "e3" "f3" "d3" "g2"] true 8]', stands);
   const mp = [await press("[:motive 0]"), await press("[:kind]"), await press("[:another]"), await press("[:manner]")].join(" ");
   check("... a press leaves a motive out, asks for more or less, for another drawing, or for the levels again", /^\[:motives \[[^0]*\]\] \[:kind :airy\] :bang \[:manner :levels\]$/.test(mp), mp);
