@@ -535,6 +535,11 @@ It is the manner `motive` of the box [`cac figuration`](../../packages/cac/READM
 
 The box has less than this page: no voices that are late, no figures that lead the alto and the tenor (they are given), and the beat always in four.
 
+## Any melody, all the steps at once
+
+`engine/whole.cljc` takes a melody as notes, with where its phrases end, and does what the page does step by step: the plan, the chords and the voices, the figures that lead, the voices that are late, the stock and a drawing. For the chorale 110 the prelude is the page's, note for note (`tests/chorale.mjs`). What has not changed is not worked out again: another drawing takes some hundredths of a second.
+It is the box [`cac prelude`](../../packages/cac/README.md). What it cannot do it says, with what is known so far: a note shorter than an eighth, a phrase of fewer than three quarters, a close that no alto and tenor go with.
+
 ## Not here yet
 
 The melody's eighths in the page of one phrase, which still reads a note a quarter; a countermotive of two beats; harmony in the response, as a dominant before each note; the quick line in the bass;
@@ -544,7 +549,7 @@ Interludes are left out on purpose: they belong to the preludes with the chorale
 ## Files
 
 `engine/harmony.cljc` (the chords, the ways, the draw), `engine/bass.cljc` (the bass), `engine/line.cljc` (the line and its rules), `engine/prelude.cljc`
-(the map, the likenesses, the voices, the trace), `engine/motive.cljc` (the motive), `engine/chorale.cljc` (the plan and the whole chorale), `engine/key.cljc` (the keys a melody can be read in), `engine/nuance.cljc` (the voices that are late), `engine/pulse.cljc` (in how many the beat is divided, and its patterns), `engine/figure.cljc` (the figures that lead the alto and the tenor), `engine/passing.cljc` (the chords that pass inside a beat), `engine/given.cljc` (the motives in voices already written), compiled to `kairotic/*.mjs` by Squint (`node tools/compile.mjs`).
+(the map, the likenesses, the voices, the trace), `engine/motive.cljc` (the motive), `engine/chorale.cljc` (the plan and the whole chorale), `engine/key.cljc` (the keys a melody can be read in), `engine/nuance.cljc` (the voices that are late), `engine/pulse.cljc` (in how many the beat is divided, and its patterns), `engine/whole.cljc` (all the steps together, from any melody), `engine/figure.cljc` (the figures that lead the alto and the tenor), `engine/passing.cljc` (the chords that pass inside a beat), `engine/given.cljc` (the motives in voices already written), compiled to `kairotic/*.mjs` by Squint (`node tools/compile.mjs`).
 `tools/measure.mjs`, `tools/rhythm.mjs`, `tools/voices.mjs`, `tools/motive.mjs`, `tools/chorale.mjs`, `tools/moving.mjs`, `tools/inside.mjs`, `tools/leaps.mjs`, `tools/keys.mjs`, `tools/nuance.mjs`, `tools/graces.mjs`, `tools/figures.mjs` and `tools/passing.mjs` make the tables above.
 `steps.edn`: the counts, made by `node tools/steps.mjs`; `plan.edn`: the closes', by `node tools/plan.mjs`; `keys.edn`: the degrees of the melodies, by `node tools/keys.mjs`; `bass.edn`: the
 bass's, by `node tools/bass.mjs`, from the chorales and from a copy of the

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **`cac prelude`: a chorale prelude from a melody** (#342, #323; `@kairotic/cac` 0.26.0). The whole engine of Study 97 in a box: send it a melody
+  and it writes the prelude under it, as the study's page does — its plan of closes, its harmony, the figures that lead the voices, the
+  voices that are late. What it decides is shown and can be changed: the key, where a phrase ends, each close, each figure, or free figuration.
+  A bang draws another over the same chords. `cac figuration` stays for voices that are already written.
 - **`cac figuration` by motives** (#323, #342; `@kairotic/cac` 0.25.0). A second manner beside the six levels: the voices under a melody
   move with the melody's own motives, and with free links between them (Study 97's engine). Each motive is a row, with the beats where it is
   said, and a press leaves it out; a bang draws another. The melody, the principal notes and the chords stay as they are, and so does

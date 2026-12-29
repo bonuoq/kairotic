@@ -15,6 +15,7 @@ import * as N from "../kairotic/nuance.mjs";
 import * as A from "../kairotic/passing.mjs";
 import * as P from "../kairotic/prelude.mjs";
 import * as U from "../kairotic/pulse.mjs";
+import * as Whole from "../kairotic/whole.mjs";
 import { KIND_INTERVALS } from "../../76-continuo/kairotic/under.mjs";
 export { report } from "./kernel.mjs";
 
@@ -339,6 +340,19 @@ export async function run() {
     const y = G.moved(r, { stock, seed: 1, asks: { 3: { 1: "holds", 2: "holds", 3: "moves" } } }), at3 = y.filling[3], again = G.moved(r, { stock, seed: 1 }), twice = G.moved(r, { stock, seed: 1 });
     is("…a voice is asked to move, and the others to hold, on a beat", !y.missed.length && [at3, at3.with].filter(Boolean).every((f) => f.voice === 3) && at3.id !== "none", at3.id);
     is("…the same seed, the same drawing", JSON.stringify(again.lines) === JSON.stringify(twice.lines));
+  }
+
+  // from any melody to its prelude, all the steps together (cac prelude): the same as asking them one after another, as the page does
+  {
+    const m = ms.find((x) => x.id === "chorale-110"), two = { ...m, phrases: m.phrases.slice(0, 2) }, c = C.chorale(two, 1), pl = C.plan(c, {}, null), r0 = C.compose(BH, c, pl, { seeds: pl.map(() => 1), style: "preludes", pins: {}, bass: {}, leans: {}, numbers: {} });
+    const r1 = U.onto(r0, 4, null), Q = r0.piece, made = F.usual(Q, r1, true, 4), r = N.nuanced(Q, F.led(Q, r1, made, { amount: "bach", graces: true, seed: 1 }), { amount: "bach", pins: {}, seed: 1 }), stock = M.stock(Q, r, undefined, undefined, true);
+    const how = { manner: "varied", motives: Q.motives.map((_, i) => i).slice(0, C.USED), links: C.LINKS, graces: "bach", passing: "bach", home: true, stock }, x = M.filled(r, M.draw(M.world(Q, r, {}, { ...how, counter: M.counters(Q, stock, how, r)[0]?.id }), H.random(1)));
+    const notes = [], ends = []; let at = 0; for (const ph of two.phrases) { for (const n of ph.sung) { notes.push({ at, len: n.quarters, midi: n.midi }); at += n.quarters; } ends.push(at); }
+    const asked = { notes, ends, key: m.home, beats: m.beats, upbeat: two.phrases[0].upbeat }, store = {}, y = Whole.prelude(store, asked), plain = (ls) => JSON.stringify(ls.slice(0, 4).map((l) => l.filter((n) => n.midi != null).map((n) => [n.at / 2, n.len / 2, n.midi].map((v) => +v.toFixed(6)))));
+    is("a melody given by its notes has the prelude that the page gives", !y.why && plain(y.voices.map((l) => l.map((n) => ({ at: 2 * n.at, len: 2 * n.len, midi: n.midi })))) === plain(x.lines) && y.figures.map((f) => f.id).join() === made.map((f) => f.id).join(), y.why);
+    const had = store.stock.got, z = Whole.prelude(store, { ...asked, draw: 2 });
+    is("…another drawing does not find again what each beat can have", store.stock.got === had && JSON.stringify(z.voices) !== JSON.stringify(y.voices) && z.ids.join() === y.ids.join());
+    is("…and where it can not be, it says why", /shorter than an eighth/.test(Whole.prelude({}, { ...asked, notes: [{ at: 0, len: 0.25, midi: 60 }, ...notes.slice(1)].map((n, i) => (i === 1 ? { ...n, at: 0.25, len: n.at + n.len - 0.25 } : n)) }).why));
   }
 
   let good = 0, voiced = 0, tried = 0;

@@ -56,6 +56,11 @@ function accidentals(fig) {
   return out;
 }
 
+/** The chord of some pitch classes, its root first: {root, kind}, or null. */
+export function chordOf(pcs) {
+  const kind = Object.keys(KINDS).find((x) => KINDS[x].length === pcs.length && KINDS[x].every((iv, i) => mod(pcs[0] + iv, 12) === mod(pcs[i], 12)));
+  return kind === undefined ? null : { root: mod(pcs[0], 12), kind };
+}
 /** The chord of a figured note {midi, name, fig} in a key: {root (a pitch class), kind, pcs, figure}, or null where its
  *  notes are no chord of the tables. In minor a dominant and a leading tone's chord have ⑦ raised unless a figure says it. */
 export function chordIn(note, key) {
@@ -70,8 +75,8 @@ export function chordIn(note, key) {
   const flat = mod(k.tonic - 2, 12), five = mod(k.tonic + 7, 12);
   if (!said && k.mode === "minor" && pcs[0] === five && pcs[1] === flat) pcs[1] = mod(flat + 1, 12);
   if (!said && k.mode === "minor" && pcs[0] === flat && pcs[2] === mod(k.tonic + 5, 12) && mod(note.midi, 12) !== flat) pcs[0] = mod(flat + 1, 12);
-  const kind = Object.keys(KINDS).find((x) => KINDS[x].length === pcs.length && KINDS[x].every((iv, i) => mod(pcs[0] + iv, 12) === pcs[i]));
-  return kind === undefined ? null : { root: pcs[0], kind, pcs, figure };
+  const chord = chordOf(pcs);
+  return chord && { ...chord, pcs, figure };
 }
 
 /** Is a chord one of a key's? In minor, those of the dominant with its leading tone. */
