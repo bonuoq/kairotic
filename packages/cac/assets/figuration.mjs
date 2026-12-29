@@ -62,11 +62,13 @@ const rolesOf = (n) => ["soprano", ...["alto", "tenor"].slice(0, n - 2), "bass"]
 /** The key whose notes the figures of each unit take: the bass's (its :local, or the melody's), as the engine found it. Where
  *  the chord has a note from outside it, the nearest key to it that has the chord: over d f a c in C minor, eb and not e, a
  *  and not ab. */
-function heardIn(keys, chords) {
+function heardIn(keys, chords, bass) {
   return keys.map((own, i) => {
     const c = chords[i] && kinds[chords[i].kind] ? { root: pcOf(chords[i].root), kind: chords[i].kind } : null, has = (k) => belongs(c, keyIn(k));
-    if (!c || has(own)) return own;
-    const first = scaleOf(own), far = (k) => { const scale = scaleOf(k); return first.filter((p) => !scale.includes(p)).length; };
+    // (only what the bass itself says, by its figure or its own note: a voice's raised ⑦ in minor leaves no key)
+    const first = scaleOf(own), out = altered(bass[i].fig) || ![...first, ...(own.mode === "minor" ? [mod(keyIn(own).tonic + 11, 12)] : [])].includes(mod(bass[i].midi, 12));
+    if (!c || !out || has(own)) return own;
+    const far = (k) => { const scale = scaleOf(k); return first.filter((p) => !scale.includes(p)).length; };
     const near = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6].flatMap((d) => ["major", "minor"].map((mode) => ({ tonic: byFifth(fifthOf(own.tonic) + d), mode })));
     return near.filter(has).reduce((a, k) => (!a || far(k) < far(a) ? k : a), null) || own;
   });
@@ -107,7 +109,7 @@ function read(spec) {
   return (last = { id, u, bar, n, roles, names: vs.map((v) => v.name), voices: vs, at, own, silent, broken, key, still,
                    strong: Array.from({ length: n }, (_, i) => (bar >= 4 && bar % 2 === 0 ? i % (bar / 2) === 0 : bar === 1 ? i % 2 === 0 : i % bar === 0)),
                    inner: heard.slice(1, -1).map((h) => h.map((x) => x.midi)),
-                   phrase: { soprano: heard[0].map((x) => x.midi) }, line: { bass: low.map((x) => x.midi), figures, chords, keys: heardIn(keys, chords).map(keyText) } });
+                   phrase: { soprano: heard[0].map((x) => x.midi) }, line: { bass: low.map((x) => x.midi), figures, chords, keys: heardIn(keys, chords, low).map(keyText) } });
 }
 
 /** The engine's options: what is fixed by name, by role; the voices that hold, and the last note, unless a unit of theirs

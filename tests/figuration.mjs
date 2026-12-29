@@ -104,6 +104,8 @@ for (const [name, s] of Object.entries(all)) {
   const motives = Array.from({ length: 40 }, (_, i) => ({ manner: "motive", seed: i + 1 })), levels = [1, 2, 3, 4, 5].flatMap((level) => ["chorales", "unbroken", "in-turn", "in-pairs", "inner", "melody"].map((sharing) => ({ level, sharing })));
   const home = await added(vater("7/♮5"), motives), free = await added(vater("7/♮5"), levels), gone = await added(vater("7", "C major"), motives);
   is("a chord with a note from outside the key: what is added keeps the key the bass says, but for that note", home.has("eb") && ![home, free].some((x) => x.has("e") || x.has("ab")), `${[...home].join(" ")} | ${[...free].join(" ")}`);
+  const names = async (x) => (await K.figure({ ...vater("7/♮5"), ...x })).voices.flatMap((v) => v.notes.filter((n) => n.added).map((n) => n.name));
+  is("... and a voice's b natural over e flat, no accidental in the bass, leaves no key: nothing is written in sharps", !(await Promise.all(motives.slice(0, 12).concat(levels.slice(6, 12)).map(names))).flat().some((x) => x.includes("#")));
   is("... a key of its own is the bass's to say: its figures take it", gone.has("e") && !gone.has("eb"), [...gone].join(" "));
   // a melody with eighths keeps them, and its motives have them; what only a second voice says is the countermotive, of no motive's row
   const eighths = { ...s, voices: [voice("soprano", "c5 d5 e5*0.5 f5*0.5 g5 a5 a5 g5*2"), ...s.voices.slice(1)] }, e = await K.figure(eighths);
