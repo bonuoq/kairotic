@@ -135,7 +135,8 @@ try {
   passes()[0].click();
   is("…one clicked: which it is, and that the beat's own stays; and which the others would make", /another chord, .+(halfway through it|on the \d\w\w of its 4 parts).*stay as they are/.test($("#passing-why").textContent) && $$("#figure [data-figure]").some((b) => b.textContent.includes("›")));
   await scored(() => set($("#passing"), "none"));
-  is("…none, when none is asked for, over the same chords", passes().length === 0 && brackets() === 0 && !$("#passing-why") && row(1) === chords);
+  // (the melody's eighths can make one by themselves, over voices that are still: they are not the figures' to leave out)
+  is("…no figure makes one, when none is asked for, over the same chords", passes().length < 3 && passes().every((b) => b.textContent.trim() === "·›") && brackets() === passes().length && !$("#passing-why") && row(1) === chords);
   await scored(() => set($("#passing"), "bach"));
   // the beat in three, and patterns written by hand
   const rhythms = () => new Set($$("#figure [data-figure] .rhythm").map((b) => b.textContent)), its4 = $("#patterns").value;

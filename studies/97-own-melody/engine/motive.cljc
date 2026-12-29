@@ -368,13 +368,15 @@
     (let [worth (fn [c] (* (min (:under c) (:over c)) (js/Math.sqrt (if counted (get (:rhythms answered) (:rhythm c)) (or (get (:rhythms manner) (:rhythm c)) 0.01)))))]
       (vec (sort-by (fn [c] (- (worth c))) (filterv (fn [c] (> (+ (:under c) (:over c)) 0)) (js/Object.values found)))))))
 
+(def HOME "What it weighs that a figure brings its voice back to the note it left, on the next beat, where that is asked." 0.15)
+(defn- home? [f] (and (> (count (:moves f)) 0) (== (reduce + 0 (:moves f)) 0)))
 (defn world
   "Every filling of a phrase that has its voices (prelude.cljc's result r). pins {beat, a figure's id, two joined by + or \"none\"}. how {:manner (of manners, or
    \"varied\") :motives (the places in (motives P) of those that are used, or all) :counter (a countermotive's id, or nil for one voice at a time) :side (\"under\"
-   or \"over\" the motive, or nil for both) :lines (false: leaps and landings are not asked what they go on with) :together (false: what a beat's voices make together is not weighed) :graces (how many: \"none\", \"bach\" or \"more\"; with a stock that has them) :links (how many of the pairs are free links; `links`, if it does not say) :passing (the chords that pass inside a beat: \"none\", \"bach\" or \"more\"; if it does not say, those the figures make by themselves) :stock (this phrase's, if it is already there)}. {:motives :beats [[figures], \"none\" the last] :count
+   or \"over\" the motive, or nil for both) :lines (false: leaps and landings are not asked what they go on with) :together (false: what a beat's voices make together is not weighed) :graces (how many: \"none\", \"bach\" or \"more\"; with a stock that has them) :links (how many of the pairs are free links; `links`, if it does not say) :home (true: a voice comes back to its note less often) :passing (the chords that pass inside a beat: \"none\", \"bach\" or \"more\"; if it does not say, those the figures make by themselves) :stock (this phrase's, if it is already there)}. {:motives :beats [[figures], \"none\" the last] :count
    :through [[{… :mass}] a beat, the likeliest first]}. A figure with a countermotive has it in :with. One that is fixed stays whatever is asked for."
   [P r pins how]
-  (let [Ms (motives P) pins (or pins {}) used (or (:motives how) (vec (range (count Ms)))) manner (manner-of r how) names (rhythms-for Ms r) linking (links-in r (when (:own manner) (filterv (fn [x] (get (:rhythms manner) x)) (p/ids r)))) parts (range (p/per r)) stuck (str (.repeat "x" (dec (p/per r))) "-") counter (:counter how) side (:side how) linked (or (:links how) (if (== (:links how) 0) 0 links))
+  (let [home (when (:home how) (if (== (:home how) true) HOME (:home how))) Ms (motives P) pins (or pins {}) used (or (:motives how) (vec (range (count Ms)))) manner (manner-of r how) names (rhythms-for Ms r) linking (links-in r (when (:own manner) (filterv (fn [x] (get (:rhythms manner) x)) (p/ids r)))) parts (range (p/per r)) stuck (str (.repeat "x" (dec (p/per r))) "-") counter (:counter how) side (:side how) linked (or (:links how) (if (== (:links how) 0) 0 links))
         amount (or (:graces how) "none") with-graces (> (get grace-amounts amount) 0) all-of (or (:stock how) (stock P r nil nil with-graces)) S (if with-graces all-of (plain all-of))
         led (fn [f] (* (grace-led f) (if (== (:lines how) false) 1 (:led f))))
         none (fn [q w] {:id "none" :voice 0 :beat q :kind "none" :moves [] :notes [] :weight w :told {:voice 0 :says ""}})
@@ -450,7 +452,8 @@
                                   ;; (the others can still be asked for)
                                   figs (if (seq lead) (.concat lead (if (seq figs) (scaled-to figs 1e-6) [])) figs)
                                   ;; (what the voices say together inside the beat: passing.cljc)
-                                  weighs (pass/weigher P r q (:passing how) (:passes how)) figs (if weighs (mapv (fn [f] (assoc f :weight (* (weighs f) (:weight f)))) figs) figs)]
+                                  weighs (pass/weigher P r q (:passing how) (:passes how)) figs (if weighs (mapv (fn [f] (assoc f :weight (* (weighs f) (:weight f)))) figs) figs)
+                                  figs (if home (mapv (fn [f] (assoc f :weight (* (if (home? f) home 1) (if (and (:with f) (home? (:with f))) home 1) (:weight f)))) figs) figs)]
                               (.concat figs [(none q (if (seq figs) (max (if (seq lead) 1e-6 0.0001) (/ s (- 1 s))) 1))])))))
                     (range (:T P)))
         ;; from one beat to the next: does the voice go on, and the rhythm? So often the same again, and else any, as often as it comes:

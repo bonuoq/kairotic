@@ -22,7 +22,7 @@ async function counts([part, of]) {
     const c = C.chorale(m, 1), plan = C.plan(c, {}, null); if (plan.some((p) => !p)) continue;
     const r0 = C.compose(BH, c, plan, { seeds: plan.map(() => 1) }); if (!r0.setting?.voices) continue;
     const P = r0.piece, r = N.nuanced(P, F.led(P, r0, F.usual(P, r0, true, 4), { amount: "bach", seed: 1 }), { amount: "bach", seed: 1 }), stock = M.stock(P, r, undefined, undefined, true);
-    const how = { manner: "varied", motives: P.motives.map((_, i) => i).slice(0, C.USED), stock, links: C.LINKS, graces: "bach" }; how.counter = M.counters(P, stock, how, r)[0]?.id;
+    const how = { manner: "varied", motives: P.motives.map((_, i) => i).slice(0, C.USED), stock, links: C.LINKS, graces: "bach", home: true }; how.counter = M.counters(P, stock, how, r)[0]?.id;
     for (const a of asked) {
       const W = M.world(P, r, {}, { ...how, passing: a }), n = out[a], add = (k, x = 1) => (n[k] = (n[k] || 0) + x); add("chorales");
       for (const d of [1, 2, 3]) {

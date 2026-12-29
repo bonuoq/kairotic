@@ -78,8 +78,10 @@
                                (if (> (- top am) 12) 2 0) (if (> (- am tm) 12) 2 0) (if (== am tm) 1 0) (if (== tm low) 2 0))}))))
     (let [out (sort-by :cost out) best (:cost (nth out 0 {:cost 0}))] (.slice (vec (filterv (fn [x] (< (:cost x) (+ best 8))) out)) 0 90))))
 
-(defn- way-of "What it costs a voice to go on to its next note, when nothing leads it." [from to semis]
-  (let [d (js/Math.abs (- to from)) x (js/Math.abs semis)] (cond (== d 0) (if (== x 0) 0 9) (or (== x 6) (> x 9) (and (== d 1) (> x 2))) 9 (== d 1) 0.1 (== d 2) 0.6 (== d 3) 1.6 :else 2.6)))
+(def STAYS "What it costs an inner voice to have the same note on the next beat, whether it moves in between or not: with it and `motive/HOME`, set on 12 chorales that are not in the measure (tools/figures.mjs). Bach's has it again on 24 % of the beats." 1)
+(def RETURNS "What it costs more that a figure which leads brings its voice back to the note it left." 2.5)
+(defn- way-of "What it costs a voice to go on to its next note, when nothing leads it." [from to semis stays]
+  (let [d (js/Math.abs (- to from)) x (js/Math.abs semis)] (cond (== d 0) (if (== x 0) stays 9) (or (== x 6) (> x 9) (and (== d 1) (> x 2))) 9 (== d 1) 0.1 (== d 2) 0.6 (== d 3) 1.6 :else 2.6)))
 
 (defn- ground
   "What each beat has before anything leads: the melody, the bass and every voicing. {:beats [{:chord :places :top :end (the melody's last note in the beat) :low}] :end (the last beats, that are still)}."
@@ -114,11 +116,13 @@
   [P r f graces?]
   (let [G (ground P r)] {:of (:end G) :on (count (filterv (fn [q] (seq (goings P r G f q graces?))) (range (:end G))))}))
 
+(defn- home? "Does it land on the note it left?" [f] (and (not (p/late? (:pattern f))) (== (reduce + 0 (:moves f)) 0)))
+
 (defn usual
   "The figures a piece has when none is chosen: the four of its own melody that go on the most beats and are said the most, the first and two more whole, and one that has lost its first
-   note, since of Bach's next three 61 % have the first one's rhythm. Fewer where fewer go on a tenth of the beats; then Bach's take their place."
+   note, since of Bach's next three 61 % have the first one's rhythm. One that lands on the note it left is worth less, 0.3. Fewer where fewer go on a tenth of the beats; then Bach's take their place."
   [P r graces? n]
-  (let [worth (fn [f] (let [x (fits P r f graces?)] (assoc f :on (:on x) :beats (:of x) :worth (* (/ (:on x) (:of x)) (js/Math.sqrt (or (:times f) 1)))))) good (fn [fs] (vec (sort-by (fn [f] (- (:worth f))) (filterv (fn [f] (>= (:on f) (* 0.1 (:beats f)))) (mapv worth fs)))))
+  (let [worth (fn [f] (let [x (fits P r f graces?)] (assoc f :on (:on x) :beats (:of x) :worth (* (/ (:on x) (:of x)) (js/Math.sqrt (or (:times f) 1)) (if (home? f) 0.3 1))))) good (fn [fs] (vec (sort-by (fn [f] (- (:worth f))) (filterv (fn [f] (>= (:on f) (* 0.1 (:beats f)))) (mapv worth fs)))))
         mine (good (own P n)) whole (filterv (fn [f] (not (p/late? (:pattern f)))) mine)
         tail (fn [f] (.join (.slice (:moves f) (if (p/late? (:pattern f)) 0 1)) " ")) first3 (.slice whole 0 3) late (filterv (fn [f] (and (p/late? (:pattern f)) (not (some (fn [x] (== (tail x) (tail f))) first3)))) mine)
         chosen (vec (concat first3 (.slice late 0 (- USED (count first3)))))]
@@ -129,7 +133,7 @@
 
 (defn- crossings
   "Every way from a voicing of beat q to one of the next, alone and with each figure: flat arrays {:a :b :cost :figure (-1, none) :go}. Of the ways that a figure has between two voicings, the smoothest."
-  [P r G q goes]
+  [P r G q goes stays returns]
   (let [here (nth (:beats G) q) next (nth (:beats G) (inc q)) as (:places here) bs (:places next) still (>= q (:end G)) chord (:chord here) changes (not (== (:id chord) (:id (:chord next)))) seventh (when (> (count (:tones chord)) 3) (pc (* 7 (+ 84 (nth (:tones chord) 3)))))
         A [] B [] cost [] figure [] go [] by {} put (fn [a b c f g] (.push A a) (.push B b) (.push cost c) (.push figure f) (.push go g))]
     (doseq [[i gs] (map-indexed vector goes) g gs] (let [k (str (:voice g) " " (:from g) " " (:to g))] (.push (or (aget by k) (aset by k [])) (assoc g :figure i))))
@@ -140,7 +144,7 @@
                                                    (and (not (== (aget from i) (aget bm i))) (not (== (aget from j) (aget bm j))) (>= (perfect (aget from i) (aget from j)) 0) (== (perfect (aget from i) (aget from j)) (perfect (aget bm i) (aget bm j)))) false
                                                    :else (recur i (inc j)))))]
         (when (and (clean am) (or (== (:top here) (:end here)) (clean [(:end here) (aget am 1) (aget am 2) (aget am 3)])))
-          (let [ways (mapv (fn [v] (if (== v 0) 0 (way-of (nth (:s a) v) (nth (:s b) v) (- (aget bm v) (aget am v))))) [0 1 2])
+          (let [ways (mapv (fn [v] (if (== v 0) 0 (way-of (nth (:s a) v) (nth (:s b) v) (- (aget bm v) (aget am v)) stays))) [0 1 2])
                 falls (reduce + 0 (mapv (fn [v] (if (and changes (some? seventh) (== (pc (aget am v)) seventh) (not (.includes [0 1 2] (- (aget am v) (aget bm v))))) 6 0)) [1 2]))
                 base (+ (:cost b) falls (if still (* 4 (+ (nth ways 1) (nth ways 2))) 0))]
             (put ia ib (+ base (nth ways 1) (nth ways 2)) -1 nil)
@@ -150,7 +154,7 @@
                   (doseq [g (or (aget by (str v " " (if (== v 3) (:low-step here) (nth (:s a) v)) " " (if (== v 3) (:low-step next) (nth (:s b) v)))) [])]
                     (when (and (or (== v 1) (> (aget am 1) (:hi g)) (== v 3)) (or (== v 2) (< (aget am 2) (:lo g)) (== v 3)) (or (not (== v 3)) (> (aget am 2) (:hi g)))
                                (every? (fn [u] (or (== u v) (== (aget am u) (aget bm u)) (== (:last g) (aget bm v)) (let [x (perfect (:last g) (aget am u))] (or (== x -1) (not (== x (perfect (aget bm v) (aget bm u)))))))) [1 2]))
-                      (let [c (+ base (if (== v 1) 0 (nth ways 1)) (if (== v 2) 0 (nth ways 2)) (* 0.25 (:come g)) (if (== v 3) 0.5 0)) had (aget best (:figure g))]
+                      (let [c (+ base (if (== v 1) 0 (nth ways 1)) (if (== v 2) 0 (nth ways 2)) (* 0.25 (:come g)) (if (== v 3) 0.5 0) (if (== (:from g) (:to g)) returns 0)) had (aget best (:figure g))]
                         (when (or (nil? had) (< c (:cost had))) (aset best (:figure g) {:cost c :go g}))))))
                 (doseq [[i x] (js/Object.entries best)] (put ia ib (:cost x) (js/Number i) (:go x)))))))))
     {:a A :b B :cost cost :figure figure :go go :size (count bs)}))
@@ -177,7 +181,7 @@
   [P r figures how]
   (let [{:keys [amount seed]} how graces? (not (== (:graces how) false)) figs (.slice (or figures []) 0 (count PARTS)) T (:T P)]
     (if (or (empty? figs) (nil? (:voices (:setting r))) (== (get amounts (or amount "bach")) 0) (> (count (:lines r)) 4)) (assoc r :lead nil :told [])
-        (let [G (ground P r) end (:end G) beats (mapv (fn [q] (crossings P r G q (if (< q end) (mapv (fn [f] (goings P r G f q graces?)) figs) []))) (range (dec T)))
+        (let [G (ground P r) end (:end G) beats (mapv (fn [q] (crossings P r G q (if (< q end) (mapv (fn [f] (goings P r G f q graces?)) figs) []) (if (nil? (:stays how)) STAYS (:stays how)) (if (nil? (:returns how)) RETURNS (:returns how)))) (range (dec T)))
               asked (parts-of (count figs) end (or amount "bach")) firsts (mapv :cost (:places (nth (:beats G) 0)))
               ;; one way of all those there are: each figure is worth a little more or less on each beat, by chance
               luck (mapv (fn [q] (let [rnd (h/random (+ (* 7919 (or seed 1)) (* 613 (inc q))))] (mapv (fn [_] (- (js/Math.log (- (js/Math.log (max 1e-9 (rnd))))))) figs))) (range (dec T)))

@@ -225,12 +225,14 @@ return (squint_core.get(x, "cost") < (best_26 + 8));
 }), out_25)).slice(0, 90);
 
 };
-var way_of = function (from, to, semis) {
+var STAYS = 1;
+var RETURNS = 2.5;
+var way_of = function (from, to, semis, stays) {
 const d_1 = Math.abs((to - from));
 const x_2 = Math.abs(semis);
 if ((d_1 === 0)) {
 if ((x_2 === 0)) {
-return 0} else {
+return stays} else {
 return 9}} else {
 if ((((x_2 === 6)) || ((((x_2 > 9)) || ((((d_1 === 1)) && ((x_2 > 2)))))))) {
 return 9} else {
@@ -331,6 +333,12 @@ return squint_core.seq(goings(P, r, G_1, f, q, graces_QMARK_));
 }), squint_core.range(squint_core.get(G_1, "end"))))});
 
 };
+var home_QMARK_ = function (f) {
+if (squint_core.not(p.late_QMARK_(squint_core.get(f, "pattern")))) {
+return (squint_core.reduce(squint_core._PLUS_, 0, squint_core.get(f, "moves")) === 0)} else {
+return false};
+
+};
 var usual = function (P, r, graces_QMARK_, n) {
 const worth_1 = (function (f) {
 const x_2 = fits(P, r, f, graces_QMARK_);
@@ -340,7 +348,7 @@ if (squint_core.truth_(or_3_4)) {
 return or_3_4} else {
 return 1};
 
-})())));
+})()) * ((squint_core.truth_(home_QMARK_(f))) ? (0.3) : (1))));
 
 });
 const good_5 = (function (fs) {
@@ -391,7 +399,7 @@ return squint_core.assoc(read_figure(id_18, 4), "from", "bach", "times", squint_
 }), known))).slice(0, (USED - squint_core.count(chosen_13)))))};
 
 };
-var crossings = function (P, r, G, q, goes) {
+var crossings = function (P, r, G, q, goes, stays, returns) {
 const here_1 = squint_core.nth(squint_core.get(G, "beats"), q);
 const next_2 = squint_core.nth(squint_core.get(G, "beats"), (q + 1));
 const as_3 = squint_core.get(here_1, "places");
@@ -485,7 +493,7 @@ return and_53_54};
 const ways_55 = squint_core.mapv((function (v) {
 if ((v === 0)) {
 return 0} else {
-return way_of(squint_core.nth(squint_core.get(a_34, "s"), v), squint_core.nth(squint_core.get(b_41, "s"), v), (bm_43[v] - am_42[v]))};
+return way_of(squint_core.nth(squint_core.get(a_34, "s"), v), squint_core.nth(squint_core.get(b_41, "s"), v), (bm_43[v] - am_42[v]), stays)};
 
 }), [0, 1, 2]);
 const falls_56 = squint_core.reduce(squint_core._PLUS_, 0, squint_core.mapv((function (v) {
@@ -523,7 +531,7 @@ return !(x_65 === perfect(bm_43[v_60], bm_43[u]))};
 }}};
 
 }), [1, 2])))))))) {
-const c_66 = (base_57 + (((v_60 === 1)) ? (0) : (squint_core.nth(ways_55, 1))) + (((v_60 === 2)) ? (0) : (squint_core.nth(ways_55, 2))) + (0.25 * squint_core.get(g_64, "come")) + (((v_60 === 3)) ? (0.5) : (0)));
+const c_66 = (base_57 + (((v_60 === 1)) ? (0) : (squint_core.nth(ways_55, 1))) + (((v_60 === 2)) ? (0) : (squint_core.nth(ways_55, 2))) + (0.25 * squint_core.get(g_64, "come")) + (((v_60 === 3)) ? (0.5) : (0)) + (((squint_core.get(g_64, "from") === squint_core.get(g_64, "to"))) ? (returns) : (0)));
 const had_67 = best_58[squint_core.get(g_64, "figure")];
 if ((((had_67 == null)) || ((c_66 < squint_core.get(had_67, "cost"))))) {
 (best_58[squint_core.get(g_64, "figure")] = ({"cost": c_66, "go": g_64}))}}
@@ -636,7 +644,7 @@ const beats_12 = squint_core.mapv((function (q) {
 return crossings(P, r, G_10, q, (((q < end_11)) ? (squint_core.mapv((function (f) {
 return goings(P, r, G_10, f, q, graces_QMARK__7);
 
-}), figs_8)) : ([])));
+}), figs_8)) : ([])), (((squint_core.get(how, "stays") == null)) ? (STAYS) : (squint_core.get(how, "stays"))), (((squint_core.get(how, "returns") == null)) ? (RETURNS) : (squint_core.get(how, "returns"))));
 
 }), squint_core.range((T_9 - 1)));
 const asked_13 = parts_of(squint_core.count(figs_8), end_11, ((squint_core.truth_(amount_5)) ? (amount_5) : ("bach")));
@@ -767,4 +775,4 @@ return line};
 
 };
 
-export { id_of, offered, PARTS, USED, read_figure, moves_in, fits, amounts, read_figures, parts_of, own, known, usual, led }
+export { id_of, offered, PARTS, USED, read_figure, moves_in, STAYS, fits, amounts, read_figures, parts_of, own, known, RETURNS, usual, led }

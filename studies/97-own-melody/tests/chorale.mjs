@@ -246,6 +246,11 @@ export async function run() {
     const n = N.nuanced(P0, y, { amount: "more", seed: 1 }), S = M.stock(P0, n, undefined, undefined, true), h = { manner: "varied", motives: [0, 1, 2, 3], links: C.LINKS, stock: S, graces: "bach" }, W = M.world(P0, n, {}, { ...h, counter: M.counters(P0, S, h, n)[0].id });
     let kept = true, alone = 0; for (let d = 1; d <= 5; d++) M.draw(W, H.random(d)).forEach((f, q) => { if (n.lead[q] && f.kind !== "figure") kept = false; if (f.kind === "figure" && !f.with) alone++; });
     is("the nuances leave them where they are, and the drawing keeps them, most with a second voice", n.nuances.length > 2 && kept && alone < 0.4 * 5 * n.lead.filter(Boolean).length);
+    // a voice does not come back to its note so often
+    const same_note = (y) => { let k = 0; for (const v of [1, 2]) for (let q = 1; q < c.T; q++) if (midi(y.lines[v], q) === midi(y.lines[v], q - 1)) k++; return k; }, all = (o) => [1, 2, 3, 4].reduce((a, seed) => a + same_note(F.led(P0, x0, us, { amount: "bach", seed, ...o })), 0), [stay, go] = [all({ stays: 0, returns: 0 }), all({})];
+    is(`the alto and the tenor have their note again on the next beat less often: ${go} times, and ${stay} where it costs nothing`, go < 0.8 * stay && go > 0);
+    const H0 = { ...h, counter: null }, back = (home) => { let k = 0; const W = M.world(P0, n, {}, { ...H0, home }); for (let d = 1; d <= 20; d++) for (const f of M.draw(W, H.random(d))) if (f.id !== "none" && f.moves.reduce((a, b) => a + b, 0) === 0) k++; return k; }, [free, less] = [back(false), back(true)];
+    is(`…and so do the figures, where that is asked: ${less} come back, and ${free} where it is not`, less < 0.6 * free && back(undefined) === free);
     const q = n.lead.findIndex(Boolean), other = W.through[q].find((f) => f.kind !== "figure" && f.id !== "none"), pinned = M.draw(M.world(P0, n, { [q]: other.id }, { ...h, counter: null }), H.random(1))[q];
     is("…but for a beat where another is fixed", pinned.id === other.id);
     const Q = F.led(P0, U.onto(x0, 3, null), F.usual(P0, U.onto(x0, 3, null), true, 3), { seed: 1 }); is("in three, the same: a figure of three notes", Q.lead.filter(Boolean).length > 10 && Q.lead.every((l) => !l || l.rhythm.length === 3));
