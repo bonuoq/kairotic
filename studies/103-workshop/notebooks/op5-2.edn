@@ -1,0 +1,68 @@
+; SPDX-License-Identifier: MPL-2.0
+; A notebook (Study 98) about some bars of a work. Each page is about one line, and its line is a recipe's (recipes.edn): the page
+; draws what the recipe makes. What to do next is offered with its why; the reader goes there, or anywhere else.
+{:plan/id :op5-2
+ :title {:en "A workshop for the Sonata op. 5 no. 2" :es "Taller de la Sonata op. 5 n.º 2"}
+ :about {:en "Beethoven, Allegro molto più tosto presto, bars 26 to 34, for cello and piano. Three exercises made of the same bars: read them, take their leap apart, and decide what they say."
+         :es "Beethoven, Allegro molto più tosto presto, compases 26 a 34, para violonchelo y piano. Tres ejercicios con los mismos compases: leerlos, desmontar su salto y decidir qué dicen."}
+ :initial :ladder
+ :limits [[["@ladder" :level] 0 3] [["@leap" :leap] 4 8] [["@leap" :key] 0 11] [["@phrase" :lean] 0 1] [["@phrase" :leap] 0 1] [["@phrase" :grow] 0 1]]
+ :states
+ {:ladder
+  {:title {:en "The ladder" :es "La escalera"}
+   :text {:en ["The same nine bars at four levels, from their frame (0) to the page (3). Read level {[@ladder :level]} at sight, at {[@ladder :tempo]} a minute, without stopping. When it goes, climb one."]
+          :es ["Los mismos nueve compases en cuatro niveles, del armazón (0) a la página (3). Lee el nivel {[@ladder :level]} a primera vista, a {[@ladder :tempo]} por minuto, sin pararte. Cuando salga, sube uno."]}
+   :lines ["@ladder"]
+   :on [{:id :up :when {:event :rubric/judged :of "@ladder" :total [:>= 0.75] :level [:< 3]} :by :hand :to :ladder
+         :do {:set ["@ladder" :level [:+ 1]]}
+         :why {:en "it holds together: the next level puts notes between the ones you have just played" :es "se sostiene: el nivel siguiente pone notas entre las que acabas de tocar"}}
+        {:id :down :when {:event :rubric/judged :of "@ladder" :total [:< 0.5] :level [:> 0]} :by :hand :to :ladder
+         :do {:set ["@ladder" :level [:- 1]]}
+         :why {:en "it came apart: one level down there are fewer notes and the same path" :es "se ha roto: un nivel más abajo hay menos notas y el mismo camino"}}
+        {:id :slower :when {:event :rubric/judged :of "@ladder" :total [:< 0.75]} :by :hand :to :ladder
+         :do {:set ["@ladder" :tempo [:* 0.8]]}
+         :why {:en "the same level, slower" :es "el mismo nivel, más despacio"}}
+        {:when {:event :rubric/judged :of "@ladder" :level [:>= 2]} :by :hand :to :leap
+         :why {:en "in bars 28, 30 and 32 the hand leaps: here that leap is by itself" :es "en los compases 28, 30 y 32 la mano salta: aquí está ese salto solo"}}
+        {:when {:event :sound/end :of "@ladder"} :by :hand :to :phrase
+         :why {:en "you have heard where it goes: now decide what weighs" :es "ya has oído adónde va: decide ahora qué pesa"}}]}
+
+  :leap
+  {:title {:en "The leap" :es "El salto"}
+   :text {:en ["A note leans on the one below it, and from there the line leaps up. Here is that figure alone, with a leap of {[@leap :leap]} (4 is a fourth, 8 an octave), at {[@leap :tempo]} a minute."
+               "With a 5 and in G minor it is what the cello plays in bars 28 to 34. Go away from there and come back."]
+          :es ["Una nota se apoya en la de debajo, y desde ahí la línea salta hacia arriba. Aquí está esa figura sola, con un salto de {[@leap :leap]} (4 es una cuarta, 8 una octava), a {[@leap :tempo]} por minuto."
+               "Con un 5 y en sol menor es lo que toca el violonchelo en los compases 28 a 34. Aléjate de ahí y vuelve."]}
+   :lines ["@leap"]
+   :on [{:id :wider :when {:event :rubric/judged :of "@leap" :total [:>= 0.75] :leap [:< 8]} :by :hand :to :leap
+         :do {:set ["@leap" :leap [:+ 1]]}
+         :why {:en "you have this one: a step wider, and the written one will feel near" :es "este ya lo tienes: un grado más ancho, y el escrito te parecerá cerca"}}
+        {:id :slower :when {:event :rubric/judged :of "@leap" :total [:< 0.75]} :by :hand :to :leap
+         :do {:set ["@leap" :tempo [:* 0.8]]}
+         :why {:en "the same leap, slower: more tries that come out are worth more than more tries" :es "el mismo salto, más despacio: vale más acertar más veces que repetir más veces"}}
+        {:id :home :when {:event :rubric/judged :of "@leap" :home false} :by :hand :to :leap
+         :do {:set ["@leap" :leap 5]}
+         :why {:en "back to the fifth of the sonata, before you leave it" :es "vuelve a la quinta de la sonata antes de dejarlo"}}
+        {:when {:event :rubric/judged :of "@leap" :home true} :by :hand :to :phrase
+         :why {:en "the hand knows where to go: now, what does the leap say?" :es "la mano ya sabe adónde ir: ahora, ¿qué dice el salto?"}}
+        {:when {:event :sound/end :of "@leap"} :by :hand :to :ladder
+         :why {:en "find it again among the other notes" :es "búscalo otra vez entre las demás notas"}}]}
+
+  :phrase
+  {:title {:en "The phrase" :es "La frase"}
+   :text {:en ["What weighs in these bars? The note that leans, {[@phrase :lean]}; the leap, {[@phrase :leap]}; each step more than the last, {[@phrase :grow]}. Drag the numbers from 0 to 1 and hear it at {[@phrase :tempo]} a minute."
+               "What you decide goes with you: the tune sounds so on the ladder too."]
+          :es ["¿Qué pesa en estos compases? La nota que se apoya, {[@phrase :lean]}; el salto, {[@phrase :leap]}; cada escalón más que el anterior, {[@phrase :grow]}. Arrastra los números de 0 a 1 y óyelo a {[@phrase :tempo]} por minuto."
+               "Lo que decidas va contigo: en la escalera la melodía también suena así."]}
+   :lines ["@phrase"]
+   :on [{:when {:event :value/changed :of "@phrase"} :by :hand :to :ladder
+         :do {:set ["@ladder" :level 3]}
+         :why {:en "the whole page, now with your weights" :es "la página entera, ahora con tus pesos"}}
+        {:when {:event :sound/end :of "@phrase"} :by :hand :to :leap
+         :why {:en "is the leap free enough to say that?" :es "¿está el salto lo bastante libre para decir eso?"}}]}}
+
+ :tests
+ [{:id :climbs :moments [[1 {:event :rubric/judged :of "@ladder" :total 0.9 :level 0}]] :expect [:ladder] :offers [:up]}
+  {:id :comes-apart :moments [[1 {:event :rubric/judged :of "@ladder" :total 0.3 :level 1}]] :expect [:ladder] :offers [:down :slower]}
+  {:id :at-the-page :moments [[1 {:event :rubric/judged :of "@ladder" :total 0.9 :level 3}]] :expect [:ladder] :offers [:leap]}
+  {:id :leap-then-home :moments [[1 {:event :user/go :state "ladder" :tr 1}]] :expect [:ladder] :offers []}]}

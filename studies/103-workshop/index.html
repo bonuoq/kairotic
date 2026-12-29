@@ -1,0 +1,90 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Kairotic Study 103 · workshop</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Study 103 · workshop. The colours and marks are the interface's rule (docs/interface.md): violet and dashed, what is offered; oxide,
+   what sounds; blue, what is chosen; half light, what is left out; a violet tint, a number to drag. */
+:root { --paper: #eef1f4; --sheet: #f8f9fb; --ink: #1b2430; --ink-soft: #5a6676; --rule: #c3ccd6; --grid: #dde3e9; --box: #fff;
+        --accent: #2f55d4; --accent-soft: #2f55d41f; --kairos: #b4472e; --ghost: #7a52cc; --ghost-soft: #7a52cc1f; --error: #b42318; --white-key: #fff; --black-key: #2a333f;
+        --f-ui: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; --f-code: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #12161c; --sheet: #171c23; --ink: #e3e8ee; --ink-soft: #95a1b0; --rule: #333c48; --grid: #252d37; --box: #1e252e;
+          --accent: #7d9bff; --accent-soft: #7d9bff29; --kairos: #e58a6f; --ghost: #b89cff; --ghost-soft: #b89cff2b; --error: #ff8a80; --white-key: #cfd6de; --black-key: #0c1015; color-scheme: dark; }
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 var(--f-ui); }
+button, textarea, select { font: inherit; color: inherit; }
+header, main { max-width: 1100px; margin: 0 auto; padding: 16px 20px; } main { padding-top: 0; }
+.top { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; }
+h1 { margin: 0; font-size: 26px; line-height: 1.15; } header p { margin: 6px 0 0; color: var(--ink-soft); max-width: 78ch; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+.bar button, .bar select { min-height: 38px; padding: 4px 13px; border: 1px solid var(--rule); border-radius: 7px; background: var(--box); cursor: pointer; }
+.bar button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.bar label { display: flex; gap: 6px; align-items: center; min-height: 38px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#map button { border-radius: 20px; border: 1.5px solid var(--rule); background: none; color: var(--ink-soft); }
+#map button.read { color: var(--ink); border-color: var(--ink-soft); } #map button.offered { border: 1.5px dashed var(--ghost); color: var(--ghost); }
+#map button.here { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
+.page { background: var(--sheet); border: 1px solid var(--rule); border-radius: 8px; padding: 18px 26px 22px; margin-bottom: 16px; scroll-margin-top: 8px; }
+.page h2 { margin: 0 0 6px; font-size: 22px; } .page p { margin: 0 0 10px; max-width: 70ch; } .page h3 { margin: 18px 0 4px; font-size: 16px; }
+.soft { color: var(--ink-soft); } .small { font-size: 14px; }
+.live { font-family: var(--f-code); font-weight: 600; cursor: ew-resize; user-select: none; -webkit-user-select: none; touch-action: none; padding: 1px 6px; border-radius: 4px; background: var(--ghost-soft); }
+.scroll { overflow-x: auto; background: var(--box); border: 1px solid var(--grid); border-radius: 6px; margin: 10px 0; }
+.score svg { display: block; width: 100%; min-width: var(--least, 640px); height: auto; color: var(--ink); fill: currentColor; }
+.score svg path, .score svg polygon, .score svg polyline, .score svg rect, .score svg ellipse { stroke: currentColor; }
+.score[data-score="@phrase/beside"] { max-width: 560px; }
+.score .on, .score .on * { color: var(--kairos); fill: var(--kairos); stroke: var(--kairos); }
+.score .out { opacity: .28; } .score .lost { color: var(--error); fill: var(--error); } .score .lost * { stroke: var(--error); }
+.weights { fill: var(--accent); }
+.offer { display: block; width: 100%; text-align: left; border: 1.5px dashed var(--ghost); background: none; border-radius: 7px; padding: 9px 14px; margin-top: 10px; cursor: pointer; }
+.offer b { color: var(--ghost); } .offer span { display: block; color: var(--ink-soft); }
+.readings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px; margin: 10px 0; }
+.readings button { text-align: left; border: 1.5px solid var(--rule); border-radius: 7px; background: var(--box); padding: 9px 13px; cursor: pointer; }
+.readings button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); } .readings span { display: block; font-size: 14px; color: var(--ink-soft); }
+table { border-collapse: separate; border-spacing: 3px; width: 100%; min-width: 560px; table-layout: fixed; font-size: 14px; }
+th { font-weight: 400; color: var(--ink-soft); } th:first-child { width: 74px; text-align: left; }
+td button { width: 100%; height: 34px; border: 1px solid var(--rule); border-radius: 4px; background: var(--box); cursor: pointer; padding: 0; }
+td button.home { border: 2px solid var(--ink); } td button.done { background: var(--ink-soft); color: var(--sheet); } td button[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 1px; background: var(--accent-soft); color: var(--ink); }
+textarea { width: 100%; background: var(--box); border: 1px solid var(--rule); border-radius: 6px; padding: 9px 11px; font-size: 16px; resize: vertical; }
+#recipes-text { font: 13px/1.5 var(--f-code); height: 50vh; white-space: pre; } .wrong { color: var(--error); font: 13px/1.45 var(--f-code); white-space: pre-wrap; }
+details { margin-bottom: 24px; } summary { cursor: pointer; min-height: 32px; }
+.keys svg { display: block; width: 100%; max-width: 680px; } .white { fill: var(--white-key); stroke: var(--ink-soft); } .black { fill: var(--black-key); stroke: var(--ink-soft); }
+.key { cursor: pointer; } .key text { fill: #46505d; font: 11px var(--f-code); } .key.down rect { fill: var(--kairos); }
+.say { min-height: 1.6em; } .page p.say { margin: 0; }
+@media (max-width: 600px) { header, main { padding-left: 10px; padding-right: 10px; } .page { padding: 14px 14px 18px; } }
+</style>
+<header>
+  <div class="top"><h1 id="title">Kairotic Study 103 · workshop</h1><div class="bar" style="margin:0"><button id="lang"></button><button id="again"></button></div></div>
+  <p id="about"></p>
+  <nav id="map" class="bar"></nav>
+  <div id="player" class="bar"></div>
+  <p id="status" class="small" role="status">Loading…</p>
+</header>
+<main>
+  <div id="pages"></div>
+  <details><summary id="recipes-title"></summary><p class="soft small" id="recipes-say"></p><textarea id="recipes-text" spellcheck="false" aria-label="recipes.edn"></textarea><div id="recipes-wrong" class="wrong"></div></details>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/scittle@0.7.30/dist/scittle.js" type="application/javascript"></script>
+<script>
+// Verovio draws the scores; the kernels (plain JS) are window.kairoticWorkshop; then the page (kairotic/page.cljs).
+window.kairoticVerovio = new Promise(function (resolve, reject) {
+  var s = document.createElement("script");
+  s.src = "https://cdn.jsdelivr.net/npm/verovio@5.7.0/dist/verovio-toolkit-wasm.js";
+  s.onload = function () { try { var m = verovio.module; if (m.calledRun) resolve(new verovio.toolkit()); else m.onRuntimeInitialized = function () { resolve(new verovio.toolkit()); }; } catch (e) { reject(e); } };
+  s.onerror = function () { reject(new Error("Could not download Verovio")); };
+  document.head.appendChild(s);
+});
+window.addEventListener("DOMContentLoaded", async function () {
+  try {
+    const text = async (u) => { const r = await fetch(u, { cache: "no-cache" }); if (!r.ok) throw new Error(u + ": " + r.status); return r.text(); };
+    const [N, L, S, W, X, snd, edn, verovio, notebook, work, recipes, mei, page] = await Promise.all([
+      import("../98-notebook/kairotic/notebook.mjs"), import("../_shared/live.mjs"), import("./kairotic/score.mjs"), import("./kairotic/workshop.mjs"),
+      import("../98-notebook/kairotic/practice.mjs"), import("./kairotic/sound.mjs"), import("../75-voice/kairotic/edn.mjs"), window.kairoticVerovio,
+      text("notebooks/op5-2.edn"), text("notebooks/op5-2.work.edn"), text("recipes.edn"), text("works/op5-2-allegro.mei"), text("kairotic/page.cljs")]);
+    window.kairoticWorkshop = { N: { ...N }, L: { ...L }, S: { ...S }, W: { ...W }, X: { ...X }, sound: snd.sound(), readEdn: edn.readEdn, verovio, notebook, work, recipes, mei };
+    scittle.core.eval_string(page);
+  } catch (e) { const s = document.getElementById("status"); s.textContent = "Error: " + ((e && e.message) || e); s.style.color = "var(--error)"; console.error(e); }
+});
+</script>

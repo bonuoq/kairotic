@@ -1,0 +1,7 @@
+; SPDX-License-Identifier: MPL-2.0
+; The work of the notebook op5-2: what the reader sets for each exercise (recipes.edn says how each is made). The numbers of
+; @phrase weigh the notes wherever the tune sounds, on the other pages too. :key counts the minor keys up from G (0).
+{"@ladder" {:level 0 :tempo 60}
+ "@leap"   {:leap 5 :key 0 :tempo 72}
+ "@phrase" {:lean 0.0 :leap 0.0 :grow 0.0 :tempo 96 :image ""}
+ "@player" {:instrument "cello" :with false}}
